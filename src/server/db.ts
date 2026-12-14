@@ -1,9 +1,8 @@
 import { Kysely, PostgresDialect } from "kysely";
 import pg from "pg";
+import type { LegacyTables } from "./legacy-types.js";
 
-// T3 sustituirá este tipo vacío por las tablas.
-// biome-ignore lint/complexity/noBannedTypes: sin tablas hasta T3
-export type Database = {};
+export type Database = LegacyTables;
 
 export function createDb(databaseUrl: string): Kysely<Database> {
   return new Kysely<Database>({

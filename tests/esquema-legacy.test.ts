@@ -1,0 +1,244 @@
+import { sql } from "kysely";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ajustarIdentidades } from "../src/server/identidades.js";
+import { crearMigrator } from "../src/server/migrator.js";
+import { type BdTemporal, crearBd } from "./pg.js";
+
+const TABLAS = [
+  "tbestados",
+  "tborganoscontratacion",
+  "tboficinasprograma",
+  "tbejercitos",
+  "tbgradosclasificacion",
+  "tbcomerciales",
+  "tbcpv",
+  "tblugaresejecucion",
+  "tbpecal",
+  "tbracs",
+  "tbsuministradores",
+  "tbjuridicas",
+  "tbresponsablesporrol",
+  "tbexpedientes",
+  "tbexpedientesconentidades",
+  "tbexpedientesanualidades",
+  "tbexpedienteshitos",
+  "tbexpedientesmodificados",
+  "tbexpedientessuministradores",
+  "tbexpedientesjuridicas",
+  "tbexpedientescomerciales",
+  "tbexpedientescpvs",
+  "tbexpedienteslugaresejecucion",
+  "tbexpedientespecal",
+  "tbexpedientesracs",
+  "tbexpedientesresponsables",
+];
+
+async function tablasLegacy(bd: BdTemporal): Promise<string[]> {
+  const r = await sql<{ table_name: string }>`
+    SELECT table_name FROM information_schema.tables
+    WHERE table_schema = 'expedientes_legacy' ORDER BY table_name`.execute(bd.db);
+  return r.rows.map((f) => f.table_name);
+}
+
+async function columnas(bd: BdTemporal, tabla: string) {
+  const r = await sql<{ column_name: string; data_type: string; is_nullable: string }>`
+    SELECT column_name, data_type, is_nullable FROM information_schema.columns
+    WHERE table_schema = 'expedientes_legacy' AND table_name = ${tabla}
+    ORDER BY ordinal_position`.execute(bd.db);
+  return r.rows;
+}
+
+describe("migración 0002: expedientes_legacy", () => {
+  it("se aplica sobre una base vacía y down() la retira entera", async () => {
+    const bd = await crearBd(false);
+    try {
+      const migrator = crearMigrator(bd.db);
+      const subida = await migrator.migrateToLatest();
+      expect(subida.error).toBeUndefined();
+      expect(subida.results?.map((r) => r.migrationName)).toEqual([
+        "0001_schemas",
+        "0002_expedientes_legacy",
+      ]);
+      expect(await tablasLegacy(bd)).toEqual([...TABLAS].sort());
+
+      const bajada = await migrator.migrateDown();
+      expect(bajada.error).toBeUndefined();
+      expect(bajada.results?.[0]).toMatchObject({
+        migrationName: "0002_expedientes_legacy",
+        status: "Success",
+      });
+      expect(await tablasLegacy(bd)).toEqual([]);
+
+      // El esquema es de 0001 y sigue ahí; volver a subir funciona.
+      expect((await migrator.migrateToLatest()).error).toBeUndefined();
+      expect(await tablasLegacy(bd)).toHaveLength(TABLAS.length);
+    } finally {
+      await bd.cerrar();
+    }
+  });
+});
+
+describe("forma legacy", () => {
+  let bd: BdTemporal;
+  beforeAll(async () => {
+    bd = await crearBd();
+  });
+  afterAll(async () => {
+    await bd.cerrar();
+  });
+
+  it("conserva los nombres legacy en minúsculas, incluido el typo y la ñ", async () => {
+    const exp = await columnas(bd, "tbexpedientes");
+    expect(exp).toHaveLength(61);
+    expect(exp[0]?.column_name).toBe("idexpediente");
+    expect(exp.map((c) => c.column_name)).toEqual(
+      expect.arrayContaining(["aplicaestado", "aplicatareas4h", "fechaoferta", "ordinale2e"]),
+    );
+    expect(await columnas(bd, "tbexpedientesconentidades")).toHaveLength(21);
+    const sum = (await columnas(bd, "tbexpedientessuministradores")).map((c) => c.column_name);
+    expect(sum).toContain("descripcon");
+    const anu = (await columnas(bd, "tbexpedientesanualidades")).map((c) => c.column_name);
+    expect(anu).toContain("año");
+    for (const tabla of TABLAS) {
+      for (const c of await columnas(bd, tabla)) {
+        expect(c.column_name).toBe(c.column_name.toLowerCase());
+      }
+    }
+  });
+
+  it("los Sí/No de estas tablas son texto de 2 caracteres, no Yes/No: aceptan 'Sí' y 'No'", async () => {
+    // Access los guarda como Text(2) (las consultas legacy comparan con el literal 'Sí'); el
+    // smallint 0/-1 con CHECK es solo para columnas Yes/No de Access y aquí no hay ninguna.
+    const r = await sql<{ table_name: string; column_name: string }>`
+      SELECT table_name, column_name FROM information_schema.columns
+      WHERE table_schema = 'expedientes_legacy' AND data_type = 'smallint'`.execute(bd.db);
+    expect(r.rows).toEqual([{ table_name: "tbexpedientesanualidades", column_name: "año" }]);
+
+    const ins = await bd.db
+      .insertInto("expedientes_legacy.tbexpedientes")
+      .values({ aplicaestado: "Sí", adjudicado: "No" })
+      .returning(["aplicaestado", "adjudicado"])
+      .executeTakeFirstOrThrow();
+    expect(ins).toEqual({ aplicaestado: "Sí", adjudicado: "No" });
+    await expect(
+      sql`INSERT INTO expedientes_legacy.tbexpedientes (aplicaestado) VALUES ('Sí, claro')`.execute(
+        bd.db,
+      ),
+    ).rejects.toMatchObject({ code: "22001" });
+  });
+
+  it("los autonuméricos aceptan ids legacy explícitos y continúan tras el máximo", async () => {
+    const t = "expedientes_legacy.tbestados" as const;
+    await bd.db
+      .insertInto(t)
+      .values([
+        { idestado: 100, estado: "Oferta" },
+        { idestado: 250, estado: "Cerrado" },
+      ])
+      .execute();
+    await ajustarIdentidades(bd.db, "expedientes_legacy");
+    const nuevo = await bd.db
+      .insertInto(t)
+      .values({ estado: "Nuevo" })
+      .returning("idestado")
+      .executeTakeFirstOrThrow();
+    expect(nuevo.idestado).toBe(251);
+  });
+
+  it("ajustarIdentidades deja las tablas vacías en 1 sin consumirlo", async () => {
+    await ajustarIdentidades(bd.db, "expedientes_legacy");
+    const primero = await bd.db
+      .insertInto("expedientes_legacy.tbcpv")
+      .values({ cpv: "35000000-4" })
+      .returning("idcpv")
+      .executeTakeFirstOrThrow();
+    expect(primero.idcpv).toBe(1);
+  });
+
+  it("el índice único sobre lower() rechaza duplicados que solo difieren en mayúsculas", async () => {
+    const t = "expedientes_legacy.tbresponsablesporrol" as const;
+    await bd.db.insertInto(t).values({ idusuario: 7, rol: "Calidad" }).execute();
+    await expect(
+      bd.db.insertInto(t).values({ idusuario: 7, rol: "calidad" }).execute(),
+    ).rejects.toMatchObject({ code: "23505", constraint: "tbresponsablesporrol_idusuario_rol_ci" });
+    await expect(
+      bd.db.insertInto(t).values({ idusuario: 7, rol: "Calidad" }).execute(),
+    ).rejects.toMatchObject({ code: "23505" });
+    // Otro usuario con el mismo rol, y el mismo usuario con otro rol, sí entran.
+    await bd.db
+      .insertInto(t)
+      .values([
+        { idusuario: 8, rol: "calidad" },
+        { idusuario: 7, rol: "Técnico" },
+      ])
+      .execute();
+  });
+
+  it("ordinale2e es único; varios nulos conviven", async () => {
+    const t = "expedientes_legacy.tbexpedientes" as const;
+    await bd.db
+      .insertInto(t)
+      .values([{ ordinale2e: null }, { ordinale2e: null }])
+      .execute();
+    await bd.db.insertInto(t).values({ ordinale2e: 5 }).execute();
+    await expect(bd.db.insertInto(t).values({ ordinale2e: 5 }).execute()).rejects.toMatchObject({
+      code: "23505",
+      constraint: "tbexpedientes_unico",
+    });
+  });
+
+  it("solo hay claves foráneas hacia tbexpedientes y suministradores, sin cascada ni usuarios", async () => {
+    const r = await sql<{ origen: string; destino: string; borrado: string }>`
+      SELECT conrelid::regclass::text AS origen, confrelid::regclass::text AS destino,
+             confdeltype AS borrado
+      FROM pg_constraint WHERE contype = 'f' AND connamespace = 'expedientes_legacy'::regnamespace`.execute(
+      bd.db,
+    );
+    expect(r.rows).toHaveLength(13);
+    expect(r.rows.every((f) => f.borrado === "a")).toBe(true); // NO ACTION
+    const destinos = new Set(r.rows.map((f) => f.destino));
+    expect(destinos).toEqual(
+      new Set(["expedientes_legacy.tbexpedientes", "expedientes_legacy.tbsuministradores"]),
+    );
+
+    // Sin FK hacia usuarios (#290): un id de usuario opaco cualquiera es válido.
+    await bd.db
+      .insertInto("expedientes_legacy.tbexpedientes")
+      .values({ idresponsablecalidad: 987654, idusuariocreacion: "usr-0001" })
+      .execute();
+
+    await expect(
+      bd.db
+        .insertInto("expedientes_legacy.tbexpedienteshitos")
+        .values({ idexpediente: 999999 })
+        .execute(),
+    ).rejects.toMatchObject({ code: "23503" });
+  });
+
+  it("existen las columnas de las seis listas de Mis tareas", async () => {
+    const necesarias: Record<string, string[]> = {
+      tbexpedientes: [
+        "aplicaestado",
+        "estado",
+        "fechafincontrato",
+        "esbasado",
+        "esexpediente",
+        "fechainiciocontrato",
+        "garantiameses",
+        "fechaadjudicacion",
+        "adjudicado",
+        "cods4h",
+        "aplicatareas4h",
+        "fechaoferta",
+        "fechaperdida",
+        "fechadesestimada",
+      ],
+      tbexpedienteshitos: ["idexpediente", "fechahito"],
+      tbexpedientesconentidades: ["idexpediente", "cadenacontratistas"],
+    };
+    for (const [tabla, esperadas] of Object.entries(necesarias)) {
+      const reales = (await columnas(bd, tabla)).map((c) => c.column_name);
+      expect(reales).toEqual(expect.arrayContaining(esperadas));
+    }
+  });
+});
