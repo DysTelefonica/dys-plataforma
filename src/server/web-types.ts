@@ -35,7 +35,7 @@ export type SuplantacionesTable = {
   /** Momento en que se escaló a «Actuar como», con su segundo motivo. */
   modo_actuar_desde: Date | null;
   motivo_actuar: string | null;
-  finalizada_por: "actor" | "caducada" | null;
+  finalizada_por: "actor" | "caducada" | "revocada" | null;
 };
 
 export type AuditoriaTable = {

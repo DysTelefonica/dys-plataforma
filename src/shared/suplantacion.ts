@@ -61,7 +61,7 @@ export const suplantacionHistorialSchema = z.object({
   duracionSegundos: z.number().int(),
   modo: modoSchema,
   motivoActuar: z.string().nullable(),
-  finalizadaPor: z.enum(["actor", "caducada"]).nullable(),
+  finalizadaPor: z.enum(["actor", "caducada", "revocada"]).nullable(),
   enCurso: z.boolean(),
 });
 export type SuplantacionHistorial = z.infer<typeof suplantacionHistorialSchema>;

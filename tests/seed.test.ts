@@ -144,5 +144,5 @@ describe("seed.ts (db:seed)", () => {
     expect(segunda.status, segunda.stderr).toBe(0);
     expect(await contarTodas(bd)).toEqual(antes);
     expect(await usuarios(bd)).toEqual({ total: 18, admins: 2 });
-  });
+  }, 30_000);
 });

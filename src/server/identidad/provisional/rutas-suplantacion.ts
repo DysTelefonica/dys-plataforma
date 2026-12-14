@@ -8,8 +8,10 @@ import {
   type ResumenSalida,
   type SuplantacionActiva,
 } from "../../../shared/suplantacion.js";
+import { rutaDe } from "../../acceso.js";
 import type { AuthDeps } from "./auth.js";
 import {
+  anotarEvento,
   aSuplantacionPublica,
   caducarVencidas,
   cargarSuplantacion,
@@ -23,6 +25,7 @@ import {
 
 const LIMITE_HISTORIAL = 200;
 class YaEnCurso extends Error {}
+const EVENTO_SALIR = { evento: "salir" };
 const NO_HAY = { error: "No hay ninguna suplantación en curso." };
 
 async function escriturasHechas({ db }: AuthDeps, id: number): Promise<number> {
@@ -100,6 +103,21 @@ export function registrarSuplantacion(app: FastifyInstance, deps: AuthDeps): voi
           .executeTakeFirst();
         // Perdió la carrera con otro inicio de la misma sesión: se lanza para deshacer también el insert.
         if (numUpdatedRows === 0n) throw new YaEnCurso();
+        // La auditoría del inicio va en la misma transacción: si falla, el inicio no se confirma.
+        await trx
+          .insertInto("expedientes.auditoria")
+          .values({
+            momento: inicio,
+            actor_id: contexto.actorId,
+            sujeto_id: sujeto.id,
+            suplantacion_id: id,
+            metodo: request.method,
+            ruta: rutaDe(request),
+            ip: request.ip,
+            resultado: 201,
+            detalle: { modo: "ver", evento: "inicio", motivo, minutos },
+          })
+          .execute();
         return id;
       });
     } catch (error) {
@@ -111,14 +129,6 @@ export function registrarSuplantacion(app: FastifyInstance, deps: AuthDeps): voi
 
     const fila = await cargarSuplantacion(db, id);
     if (!fila) throw new Error("Suplantación recién creada no encontrada");
-    request.auditoria = {
-      suplantacionId: id,
-      actorId: contexto.actorId,
-      actorNombre: fila.actor_nombre,
-      sujetoId: sujeto.id,
-      motivoActuar: null,
-      detalle: { modo: "ver", evento: "inicio", motivo, minutos },
-    };
     return reply.code(201).send({ suplantacion: aSuplantacionPublica(fila) });
   });
 
@@ -131,17 +141,24 @@ export function registrarSuplantacion(app: FastifyInstance, deps: AuthDeps): voi
     if (!entrada.success) {
       return reply.code(400).send({ error: "Indica un motivo de al menos 10 caracteres." });
     }
-    const { numUpdatedRows } = await db
-      .updateTable("expedientes.suplantaciones")
-      .set({ modo_actuar_desde: ahora(), motivo_actuar: entrada.data.motivo })
-      .where("id", "=", actual.id)
-      .where("modo_actuar_desde", "is", null)
-      .where("fin_real", "is", null)
-      .executeTakeFirst();
-    if (numUpdatedRows === 0n) {
+    const evento = { evento: "actuar", motivo: entrada.data.motivo };
+    // El evento se anota en la misma transacción: si la auditoría falla, no se pasa a «actuar».
+    const actuando = await db.transaction().execute(async (trx) => {
+      const { numUpdatedRows } = await trx
+        .updateTable("expedientes.suplantaciones")
+        .set({ modo_actuar_desde: ahora(), motivo_actuar: entrada.data.motivo })
+        .where("id", "=", actual.id)
+        .where("modo_actuar_desde", "is", null)
+        .where("fin_real", "is", null)
+        .executeTakeFirst();
+      if (numUpdatedRows === 0n) return false;
+      await anotarEvento(trx, request.auditoria?.filaId, evento);
+      return true;
+    });
+    if (!actuando) {
       return reply.code(409).send({ error: "Ya estás actuando como esta persona." });
     }
-    nota(request, { evento: "actuar", motivo: entrada.data.motivo });
+    nota(request, evento);
     const fila = await cargarSuplantacion(db, actual.id);
     if (!fila) throw new Error("Suplantación en curso no encontrada");
     const suplantacion: SuplantacionActiva = aSuplantacionPublica(fila);
@@ -159,11 +176,16 @@ export function registrarSuplantacion(app: FastifyInstance, deps: AuthDeps): voi
         return undefined;
       }
       const fin = ahora();
-      if (!(await finalizar(db, actual.id, fin))) {
+      if (
+        !(await finalizar(db, actual.id, fin, {
+          filaId: request.auditoria?.filaId,
+          detalle: EVENTO_SALIR,
+        }))
+      ) {
         await reply.code(409).send(NO_HAY);
         return undefined;
       }
-      nota(request, { evento: "salir" });
+      nota(request, EVENTO_SALIR);
       const publica = suplantacionPublica(actual);
       return {
         actor: publica.actor,

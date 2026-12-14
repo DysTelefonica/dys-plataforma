@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import type { Kysely, Transaction } from "kysely";
+import { type Kysely, sql, type Transaction } from "kysely";
 import type { Modo, SuplantacionActiva } from "../../../shared/suplantacion.js";
 import { esApi, METODOS_SEGUROS, rutaDe } from "../../acceso.js";
 import type { Database } from "../../db.js";
@@ -59,6 +59,8 @@ const RUTAS_DE_CONTROL = new Set([
   "/api/auth/logout",
 ]);
 
+const RUTA_AVISO_LEIDO = "/api/avisos/:id/leido";
+const AVISOS_SUPLANTANDO = "No puedes gestionar los avisos de otra persona mientras la ves.";
 export const SOLO_LECTURA = "Solo lectura: estás viendo como otra persona";
 const CONFIRMACION_SIN_ACTUAR =
   "X-Confirmar-Actuar solo vale mientras estás actuando como otra persona.";
@@ -83,6 +85,8 @@ export function consultaSuplantaciones(db: Kysely<Database>) {
       "s.modo_actuar_desde",
       "s.motivo_actuar",
       "s.finalizada_por",
+      "a.es_admin as actor_es_admin",
+      "u.es_admin as sujeto_es_admin",
     ]);
 }
 export type FilaSuplantacion = Awaited<
@@ -121,7 +125,7 @@ export const aSuplantacionPublica = (f: FilaSuplantacion) => suplantacionPublica
 async function cerrar(
   trx: Transaction<Database>,
   id: number,
-  por: "actor" | "caducada",
+  por: "actor" | "caducada" | "revocada",
   fin: Date,
 ): Promise<boolean> {
   const { numUpdatedRows } = await trx
@@ -139,9 +143,61 @@ async function cerrar(
   return true;
 }
 
-/** Termina la suplantación y devuelve la sesión a la persona administradora. `false` si ya estaba terminada. */
-export function finalizar(db: Kysely<Database>, id: number, fin: Date): Promise<boolean> {
-  return db.transaction().execute((trx) => cerrar(trx, id, "actor", fin));
+/** Añade el evento al detalle de la fila de auditoría de la petición, dentro de la transacción de quien lo provoca. */
+export async function anotarEvento(
+  trx: Transaction<Database>,
+  filaId: number | undefined,
+  detalle: Record<string, unknown>,
+): Promise<void> {
+  if (filaId === undefined) return;
+  await trx
+    .updateTable("expedientes.auditoria")
+    .set({ detalle: sql`detalle || ${JSON.stringify(detalle)}::jsonb` })
+    .where("id", "=", filaId)
+    .execute();
+}
+
+/**
+ * Termina la suplantación y devuelve la sesión a la persona administradora. `false` si ya estaba terminada.
+ * El evento de la petición se anota en la misma transacción: si falla, no se cierra nada.
+ */
+export function finalizar(
+  db: Kysely<Database>,
+  id: number,
+  fin: Date,
+  anotar?: { filaId: number | undefined; detalle: Record<string, unknown> },
+): Promise<boolean> {
+  return db.transaction().execute(async (trx) => {
+    if (!(await cerrar(trx, id, "actor", fin))) return false;
+    if (anotar) await anotarEvento(trx, anotar.filaId, anotar.detalle);
+    return true;
+  });
+}
+
+/** Cierra como «revocada» una suplantación cuyos roles ya no la permiten, con su evento en la auditoría. */
+async function revocar(
+  db: Kysely<Database>,
+  request: FastifyRequest,
+  fila: Pick<FilaSuplantacion, "id" | "actor_id" | "sujeto_id">,
+  momento: Date,
+): Promise<void> {
+  await db.transaction().execute(async (trx) => {
+    if (!(await cerrar(trx, fila.id, "revocada", momento))) return;
+    await trx
+      .insertInto("expedientes.auditoria")
+      .values({
+        momento,
+        actor_id: fila.actor_id,
+        sujeto_id: fila.sujeto_id,
+        suplantacion_id: fila.id,
+        metodo: "SISTEMA",
+        ruta: "revocada",
+        ip: request.ip,
+        resultado: null,
+        detalle: { evento: "revocada" },
+      })
+      .execute();
+  });
 }
 
 /** Cierra como «caducada» las suplantaciones vencidas, con su evento en la auditoría. */
@@ -208,6 +264,11 @@ export async function resolverContexto(
     await caducar(db, request, [fila]);
     return propia;
   }
+  // Los roles se vuelven a comprobar en cada petición: quien suplanta debe seguir siendo admin y el sujeto no.
+  if (!fila.actor_es_admin || fila.sujeto_es_admin) {
+    await revocar(db, request, fila, momento);
+    return propia;
+  }
   return { ...propia, efectivoId: fila.sujeto_id, suplantacion: aEnCurso(fila) };
 }
 
@@ -252,6 +313,10 @@ export function registrarControlSuplantacion(app: FastifyInstance, deps: AuthDep
       return reply.code(409).send({ error: LOGIN_SUPLANTANDO });
     }
     if (METODOS_SEGUROS.has(request.method)) return;
+    // Quien suplanta nunca gestiona los avisos de la persona vista, ni en «ver» ni en «actuar».
+    if (request.routeOptions.url === RUTA_AVISO_LEIDO) {
+      return reply.code(409).send({ error: AVISOS_SUPLANTANDO });
+    }
     if (request.method === "POST" && RUTAS_DE_CONTROL.has(request.routeOptions.url ?? "")) return;
 
     if (s.modo === "ver") return reply.code(403).send({ error: SOLO_LECTURA });
@@ -309,20 +374,27 @@ export function registrarControlSuplantacion(app: FastifyInstance, deps: AuthDep
     if (!a) return payload;
     if (a.filaId === undefined) {
       // Rechazada antes del manejador, o ruta de control que anota su evento al final.
-      await db
-        .insertInto("expedientes.auditoria")
-        .values({
-          momento: ahora(),
-          actor_id: a.actorId,
-          sujeto_id: a.sujetoId,
-          suplantacion_id: a.suplantacionId,
-          metodo: request.method,
-          ruta: rutaDe(request),
-          ip: request.ip,
-          resultado: reply.statusCode,
-          detalle: a.detalle,
-        })
-        .execute();
+      try {
+        await db
+          .insertInto("expedientes.auditoria")
+          .values({
+            momento: ahora(),
+            actor_id: a.actorId,
+            sujeto_id: a.sujetoId,
+            suplantacion_id: a.suplantacionId,
+            metodo: request.method,
+            ruta: rutaDe(request),
+            ip: request.ip,
+            resultado: reply.statusCode,
+            detalle: a.detalle,
+          })
+          .execute();
+      } catch (error) {
+        // Solo se perdona en los rechazos (p. ej. el 403 de solo lectura), donde no se hizo nada:
+        // se conserva la respuesta y se deja constancia en el log. Un éxito sin auditoría no se oculta.
+        if (reply.statusCode < 400) throw error;
+        request.log.error({ err: error }, "no se pudo registrar la petición rechazada");
+      }
       return payload;
     }
     try {
