@@ -1,0 +1,119 @@
+import type { FastifyInstance } from "fastify";
+import { type Kysely, type RawBuilder, type SqlBool, sql } from "kysely";
+import {
+  type ColumnaOrden,
+  consultaExpedientesSchema,
+  type FiltrosDisponibles,
+  type PaginaExpedientes,
+} from "../shared/expedientes.js";
+import type { Database } from "./db.js";
+import { hoyEnMadrid } from "./fechas.js";
+import { CODIGO, condicionTarea } from "./tareas.js";
+
+/** Minúsculas y sin tildes (la ñ se conserva): la búsqueda no distingue mayúsculas ni acentos. */
+const plegar = (texto: RawBuilder<unknown>) =>
+  sql`translate(lower(${texto}), 'áàâäéèêëíìîïóòôöúùûü', 'aaaaeeeeiiiioooouuuu')`;
+
+const TIPO = sql`CASE WHEN lower(e.esam) = 'sí' THEN 'acuerdo_marco'
+  WHEN lower(e.esbasado) = 'sí' THEN 'basado'
+  WHEN lower(e.esexpediente) = 'sí' THEN 'expediente' END`;
+
+const ORGANO = sql`o.organocontratacion`;
+
+/** Columna de orden → expresión SQL. Es la lista blanca: nada del cliente llega al SQL sin pasar por aquí. */
+const ORDEN: Record<ColumnaOrden, RawBuilder<unknown>> = {
+  codigo: CODIGO,
+  titulo: sql`e.titulo`,
+  organo: ORGANO,
+  estado: sql`e.estado`,
+  tipo: TIPO,
+  adjudicado: sql`e.adjudicado`,
+  importe: sql`e.importelicitacion`,
+  fin: sql`e.fechafincontrato`,
+  adjudicacion: sql`e.fechaadjudicacion`,
+  oferta: sql`e.fechaoferta`,
+};
+
+const DESDE_BANDEJA = sql`expedientes_legacy.tbexpedientes e
+  LEFT JOIN expedientes_legacy.tborganoscontratacion o
+    ON o.idorganocontratacion = e.idorganocontratacion`;
+
+const dia = (columna: RawBuilder<unknown>) => sql`to_char(${columna}, 'YYYY-MM-DD')`;
+
+export function registrarExpedientes(
+  app: FastifyInstance,
+  db: Kysely<Database>,
+  ahora: () => Date,
+): void {
+  app.get("/api/expedientes", async (request, reply): Promise<PaginaExpedientes> => {
+    const parsed = consultaExpedientesSchema.safeParse(request.query);
+    if (!parsed.success) {
+      const campos = [...new Set(parsed.error.issues.map((i) => i.path.join(".") || "consulta"))];
+      return reply.code(400).send({ error: `Parámetros no válidos: ${campos.join(", ")}.` });
+    }
+    const c = parsed.data;
+
+    const condiciones: RawBuilder<SqlBool>[] = [];
+    // Cada palabra debe aparecer en el código, el título o el órgano de contratación.
+    for (const palabra of (c.q ?? "").split(/\s+/).filter(Boolean).slice(0, 10)) {
+      const buscada = plegar(sql`${palabra}::text`);
+      condiciones.push(sql<SqlBool>`(
+        strpos(${plegar(CODIGO)}, ${buscada}) > 0
+        OR strpos(${plegar(sql`coalesce(e.titulo, '')`)}, ${buscada}) > 0
+        OR strpos(${plegar(sql`coalesce(${ORGANO}, '')`)}, ${buscada}) > 0)`);
+    }
+    if (c.estado) condiciones.push(sql<SqlBool>`e.estado = ${c.estado}`);
+    if (c.organo) condiciones.push(sql<SqlBool>`e.idorganocontratacion = ${c.organo}`);
+    if (c.tipo) condiciones.push(sql<SqlBool>`${TIPO} = ${c.tipo}`);
+    if (c.adjudicado) condiciones.push(sql<SqlBool>`lower(e.adjudicado) = lower(${c.adjudicado})`);
+    if (c.tarea) condiciones.push(condicionTarea(c.tarea, hoyEnMadrid(ahora())));
+    const rangos = [
+      ["e.fechaadjudicacion", c.adjudicacionDesde, c.adjudicacionHasta],
+      ["e.fechafincontrato", c.finDesde, c.finHasta],
+      ["e.fechaoferta", c.ofertaDesde, c.ofertaHasta],
+    ] as const;
+    for (const [columna, desde, hasta] of rangos) {
+      const col = sql.raw(columna);
+      if (desde) condiciones.push(sql<SqlBool>`${col} >= ${desde}::date`);
+      // «Hasta» incluye todo ese día.
+      if (hasta) condiciones.push(sql<SqlBool>`${col} < ${hasta}::date + 1`);
+    }
+    const donde = condiciones.length ? sql`WHERE ${sql.join(condiciones, sql` AND `)}` : sql``;
+    const sentido = c.dir === "desc" ? sql`DESC` : sql`ASC`;
+
+    const [total, filas] = await Promise.all([
+      sql<{ n: string }>`SELECT count(*) AS n FROM ${DESDE_BANDEJA} ${donde}`.execute(db),
+      sql<PaginaExpedientes["items"][number]>`
+        SELECT e.idexpediente AS id, ${CODIGO} AS codigo, coalesce(e.titulo, '') AS titulo,
+               ${ORGANO} AS organo, e.estado AS estado, ${TIPO} AS tipo,
+               e.adjudicado AS adjudicado, e.importelicitacion AS importe,
+               ${dia(sql`e.fechafincontrato`)} AS fin,
+               ${dia(sql`e.fechaadjudicacion`)} AS adjudicacion,
+               ${dia(sql`e.fechaoferta`)} AS oferta
+        FROM ${DESDE_BANDEJA}
+        ${donde}
+        ORDER BY ${ORDEN[c.sort]} ${sentido} NULLS LAST, e.idexpediente
+        LIMIT ${c.size} OFFSET ${(c.page - 1) * c.size}`.execute(db),
+    ]);
+    const n = Number(total.rows[0]?.n ?? 0);
+    return {
+      total: n,
+      page: c.page,
+      size: c.size,
+      paginas: Math.ceil(n / c.size),
+      items: filas.rows,
+    };
+  });
+
+  app.get("/api/expedientes/filtros", async (): Promise<FiltrosDisponibles> => {
+    const [estados, organos] = await Promise.all([
+      db.selectFrom("expedientes_legacy.tbestados").select("estado").orderBy("idestado").execute(),
+      db
+        .selectFrom("expedientes_legacy.tborganoscontratacion")
+        .select(["idorganocontratacion as id", "organocontratacion as nombre"])
+        .orderBy("organocontratacion")
+        .execute(),
+    ]);
+    return { estados: estados.map((e) => e.estado), organos };
+  });
+}

@@ -57,7 +57,7 @@ export const TAREAS = [
 
 export type TareaId = (typeof TAREAS)[number]["id"];
 
-export const tareaIdSchema = z.coerce.number().int().min(1).max(6);
+export const tareaIdSchema = z.coerce.number().pipe(z.literal([1, 2, 3, 4, 5, 6]));
 
 /** Sin miembros una lista está «ok»; con miembros conserva su urgencia propia. */
 export const urgenciaSchema = z.enum(["urgente", "atencion", "revisar", "ok"]);

@@ -20,3 +20,11 @@ export const numeroDia = (dia: string) => Number(dia.slice(8, 10));
 /** Días de calendario de `desde` a `hasta` (negativo si es anterior). */
 export const diasEntre = (desde: string, hasta: string) =>
   Math.round((utc(hasta).getTime() - utc(desde).getTime()) / 86_400_000);
+
+/** `2026-12-16` → `16/12/26`, para la rejilla: dos cifras de año bastan en datos de 2024 a 2027. */
+export const fechaNumerica = (dia: string) =>
+  `${dia.slice(8, 10)}/${dia.slice(5, 7)}/${dia.slice(2, 4)}`;
+
+/** `2026-12-16` → `16/12/2026`, para los filtros. */
+export const fechaNumericaLarga = (dia: string) =>
+  `${dia.slice(8, 10)}/${dia.slice(5, 7)}/${dia.slice(0, 4)}`;

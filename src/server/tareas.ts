@@ -77,7 +77,8 @@ function fechaTarea(
   }
 }
 
-const CODIGO = sql<string>`coalesce(nullif(e.codexplargo, ''), e.codexp, '')`;
+/** El código con el que se conoce al expediente (EXP-2026-0412). */
+export const CODIGO = sql<string>`coalesce(nullif(e.codexplargo, ''), e.codexp, '')`;
 
 async function resolverTarea(db: Kysely<Database>, id: TareaId, hoy: string) {
   const condicion = condicionTarea(id, hoy);

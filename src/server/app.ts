@@ -7,6 +7,7 @@ import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { registrarAcceso } from "./acceso.js";
 import type { Database } from "./db.js";
+import { registrarExpedientes } from "./expedientes.js";
 import { crearIdentidadProvisional } from "./identidad/provisional/index.js";
 import { registrarMe } from "./rutas-me.js";
 import { registrarTareas } from "./tareas.js";
@@ -51,6 +52,7 @@ export async function buildApp({
   identidad.registrar(app);
   registrarMe(app, ahora);
   registrarTareas(app, db, ahora);
+  registrarExpedientes(app, db, ahora);
   for (const plugin of plugins) await app.register(plugin);
 
   if (webRoot && existsSync(join(webRoot, "index.html"))) {

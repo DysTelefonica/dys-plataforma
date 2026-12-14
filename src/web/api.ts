@@ -1,5 +1,11 @@
 import { type Me, meSchema } from "../shared/auth";
 import {
+  type FiltrosDisponibles,
+  filtrosDisponiblesSchema,
+  type PaginaExpedientes,
+  paginaExpedientesSchema,
+} from "../shared/expedientes";
+import {
   type Avisos,
   avisosSchema,
   type IniciarSuplantacion,
@@ -91,4 +97,14 @@ export async function fetchTareas(): Promise<Tareas> {
 
 export async function fetchProximos(): Promise<Proximos> {
   return proximosSchema.parse(await (await enviar("/api/proximos")).json());
+}
+
+export async function fetchExpedientes(params: URLSearchParams): Promise<PaginaExpedientes> {
+  return paginaExpedientesSchema.parse(
+    await (await enviar(`/api/expedientes?${params.toString()}`)).json(),
+  );
+}
+
+export async function fetchFiltros(): Promise<FiltrosDisponibles> {
+  return filtrosDisponiblesSchema.parse(await (await enviar("/api/expedientes/filtros")).json());
 }
