@@ -12,5 +12,6 @@ const app = await buildApp({
   db: createDb(config.databaseUrl),
   sessionSecret: config.sessionSecret,
   webRoot,
+  trustProxy: config.trustProxy,
 });
 await app.listen({ port: config.port, host: "0.0.0.0" });

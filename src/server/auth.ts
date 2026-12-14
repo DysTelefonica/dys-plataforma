@@ -10,19 +10,8 @@ export const BLOQUEO_MS = 15 * 60 * 1000;
 
 export type AuthDeps = { db: Kysely<Database>; ahora: () => Date };
 
-// Hash de relleno: verificarlo cuando el correo no existe iguala el tiempo de respuesta.
-let relleno: Promise<string> | undefined;
-
 const incorrecto = (reply: FastifyReply) =>
   reply.code(401).send({ error: "Correo o contraseña incorrectos." });
-
-function bloqueado(reply: FastifyReply, hasta: Date, ahora: Date) {
-  const segundos = Math.max(1, Math.ceil((hasta.getTime() - ahora.getTime()) / 1000));
-  return reply
-    .code(429)
-    .header("Retry-After", String(segundos))
-    .send({ error: "Cuenta bloqueada temporalmente por demasiados intentos fallidos." });
-}
 
 /** Exige sesión: responde 401 y devuelve `null` si no la hay. */
 export async function requerirSesion(
@@ -40,6 +29,8 @@ export async function requerirSesion(
 
 export function registrarAuth(app: FastifyInstance, deps: AuthDeps): void {
   const { db, ahora } = deps;
+  // Hash de relleno, calculado al arrancar: verificarlo cuando el correo no existe iguala el tiempo de respuesta.
+  const relleno = hash("relleno-sin-usuario");
 
   app.post("/api/auth/login", async (request, reply) => {
     const entrada = loginSchema.safeParse(request.body);
@@ -57,12 +48,14 @@ export function registrarAuth(app: FastifyInstance, deps: AuthDeps): void {
         .executeTakeFirst();
 
       if (!usuario) {
-        relleno ??= hash("relleno-sin-usuario");
         await verify(await relleno, password).catch(() => false);
         return { tipo: "incorrecto" } as const;
       }
+      // Bloqueada: misma respuesta que una contraseña incorrecta (no revela que la cuenta existe),
+      // sin comprobar la contraseña ni tocar el contador.
       if (usuario.bloqueado_hasta && usuario.bloqueado_hasta > ahoraMs) {
-        return { tipo: "bloqueado", hasta: usuario.bloqueado_hasta } as const;
+        await verify(await relleno, password).catch(() => false);
+        return { tipo: "incorrecto" } as const;
       }
 
       const acierto = await verify(usuario.password_hash, password).catch(() => false);
@@ -84,10 +77,9 @@ export function registrarAuth(app: FastifyInstance, deps: AuthDeps): void {
         .set({ fallos_login: fallos, bloqueado_hasta: hasta })
         .where("id", "=", usuario.id)
         .execute();
-      return hasta ? ({ tipo: "bloqueado", hasta } as const) : ({ tipo: "incorrecto" } as const);
+      return { tipo: "incorrecto" } as const;
     });
 
-    if (resultado.tipo === "bloqueado") return bloqueado(reply, resultado.hasta, ahoraMs);
     if (resultado.tipo === "incorrecto") return incorrecto(reply);
     await iniciarSesion(db, request, reply, resultado.usuarioId, ahoraMs);
     return reply.code(204).send();

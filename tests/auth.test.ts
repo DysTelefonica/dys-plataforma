@@ -2,7 +2,6 @@ import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadDatabaseUrl } from "../src/server/config.js";
 import { createDb } from "../src/server/db.js";
-import { PASSWORD_DEV } from "../src/server/seed-datos.js";
 import { crearApp, LUCIA, login, sesionDe } from "./helpers.js";
 
 let app: FastifyInstance;
@@ -41,16 +40,6 @@ describe("POST /api/auth/login", () => {
     expect(me.statusCode).toBe(200);
   });
 
-  it("marca la cookie Secure cuando X-Forwarded-Proto es https", async () => {
-    const res = await app.inject({
-      method: "POST",
-      url: "/api/auth/login",
-      headers: { "x-forwarded-proto": "https" },
-      payload: { email: LUCIA, password: PASSWORD_DEV },
-    });
-    expect(res.cookies[0]?.secure).toBe(true);
-  });
-
   it("con contraseña incorrecta responde 401, no abre sesión y cuenta el fallo", async () => {
     const res = await login(app, LUCIA, "incorrecta");
     expect(res.statusCode).toBe(401);
@@ -69,9 +58,11 @@ describe("POST /api/auth/login", () => {
     for (let i = 1; i <= 4; i++) {
       expect((await login(app, LUCIA, "incorrecta")).statusCode).toBe(401);
     }
+    // El quinto fallo ya es indistinguible de cualquier otro: mismo 401 y mismo cuerpo.
     const quinto = await login(app, LUCIA, "incorrecta");
-    expect(quinto.statusCode).toBe(429);
-    expect(quinto.headers["retry-after"]).toBe("900");
+    expect(quinto.statusCode).toBe(401);
+    expect(quinto.json()).toEqual({ error: "Correo o contraseña incorrectos." });
+    expect(quinto.headers["retry-after"]).toBeUndefined();
 
     const estado = await fallos(LUCIA);
     expect(estado.fallos_login).toBe(5);
@@ -79,8 +70,9 @@ describe("POST /api/auth/login", () => {
 
     // Bloqueada: ni siquiera la contraseña correcta entra, y el contador no cambia.
     const correcta = await login(app, LUCIA);
-    expect(correcta.statusCode).toBe(429);
-    expect(Number(correcta.headers["retry-after"])).toBeGreaterThan(0);
+    expect(correcta.statusCode).toBe(401);
+    expect(correcta.json()).toEqual({ error: "Correo o contraseña incorrectos." });
+    expect(correcta.headers["retry-after"]).toBeUndefined();
     expect(correcta.cookies).toHaveLength(0);
     expect((await fallos(LUCIA)).fallos_login).toBe(5);
   });

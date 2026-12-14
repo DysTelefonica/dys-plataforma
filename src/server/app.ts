@@ -20,6 +20,8 @@ export type AppOptions = {
   webRoot?: string;
   resumen?: ProveedorResumen;
   ahora?: () => Date;
+  /** Proxies de confianza para X-Forwarded-*; por defecto ninguno. */
+  trustProxy?: boolean | number | string[];
 };
 
 export async function buildApp({
@@ -29,9 +31,14 @@ export async function buildApp({
   webRoot,
   resumen = resumenSintetico,
   ahora = () => new Date(),
+  trustProxy = false,
 }: AppOptions): Promise<FastifyInstance> {
-  // Detrás del proxy de la plataforma: X-Forwarded-Proto decide si la cookie es Secure.
-  const app = Fastify({ logger: process.env.NODE_ENV !== "test", trustProxy: true });
+  // Con un proxy de confianza (TRUST_PROXY), X-Forwarded-Proto decide si la cookie es Secure.
+  const app = Fastify({
+    logger: process.env.NODE_ENV !== "test",
+    trustProxy:
+      typeof trustProxy === "number" ? (_direccion, salto) => salto < trustProxy : trustProxy,
+  });
   app.addHook("onClose", async () => {
     await db.destroy();
   });

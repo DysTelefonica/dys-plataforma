@@ -5,8 +5,6 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
-    /** Segundos indicados por Retry-After en un 429. */
-    readonly retryAfter: number | null = null,
   ) {
     super(message);
   }
@@ -16,8 +14,7 @@ async function enviar(url: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(url, { credentials: "same-origin", ...init });
   if (res.ok) return res;
   const cuerpo = (await res.json().catch(() => null)) as { error?: string } | null;
-  const retry = Number(res.headers.get("Retry-After"));
-  throw new ApiError(res.status, cuerpo?.error ?? `Error ${res.status}`, retry > 0 ? retry : null);
+  throw new ApiError(res.status, cuerpo?.error ?? `Error ${res.status}`);
 }
 
 /** `null` si no hay sesión. */

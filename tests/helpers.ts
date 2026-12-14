@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { buildApp } from "../src/server/app.js";
+import { type AppOptions, buildApp } from "../src/server/app.js";
 import { loadDatabaseUrl } from "../src/server/config.js";
 import { createDb } from "../src/server/db.js";
 import { PASSWORD_DEV, sembrar } from "../src/server/seed-datos.js";
@@ -8,10 +8,13 @@ export const SESSION_SECRET = "NO-USAR-e3327-xxxxxxxxxxxxxxxxxxxxxxxxxx";
 export const LUCIA = "persona.prueba25@ejemplo.invalid";
 
 /** App sobre la BD real, con los usuarios sintéticos en su estado inicial. */
-export async function crearApp(ahora?: () => Date): Promise<FastifyInstance> {
+export async function crearApp(
+  ahora?: () => Date,
+  trustProxy?: AppOptions["trustProxy"],
+): Promise<FastifyInstance> {
   const db = createDb(loadDatabaseUrl());
   await sembrar(db);
-  return buildApp({ commit: "test", db, sessionSecret: SESSION_SECRET, ahora });
+  return buildApp({ commit: "test", db, sessionSecret: SESSION_SECRET, ahora, trustProxy });
 }
 
 export function login(app: FastifyInstance, email: string, password = PASSWORD_DEV) {

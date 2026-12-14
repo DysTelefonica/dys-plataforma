@@ -4,10 +4,6 @@ import { ApiError, iniciarSesion } from "./api";
 import { Icon } from "./Icon";
 
 function mensaje(error: unknown): string {
-  if (error instanceof ApiError && error.status === 429) {
-    const min = Math.max(1, Math.ceil((error.retryAfter ?? 900) / 60));
-    return `Cuenta bloqueada temporalmente por demasiados intentos. Inténtalo de nuevo en ${min} min.`;
-  }
   if (error instanceof ApiError && error.status === 401) return error.message;
   return "No se ha podido iniciar sesión. Inténtalo de nuevo.";
 }

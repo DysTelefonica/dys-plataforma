@@ -1,9 +1,40 @@
+import { isIP } from "node:net";
 import { z } from "zod";
+
+/** Una IP o un CIDR válidos. */
+function esIpOCidr(valor: string): boolean {
+  const [ip, prefijo, ...resto] = valor.split("/");
+  if (!ip || resto.length > 0) return false;
+  const version = isIP(ip);
+  if (version === 0) return false;
+  if (prefijo === undefined) return true;
+  return /^\d{1,3}$/.test(prefijo) && Number(prefijo) <= (version === 4 ? 32 : 128);
+}
+
+/** Sin definir: false; un número: saltos de proxy de confianza; si no, lista de IP/CIDR. */
+const trustProxySchema = z
+  .string()
+  .optional()
+  .transform((valor, ctx): boolean | number | string[] => {
+    const texto = valor?.trim();
+    if (!texto) return false;
+    if (/^\d+$/.test(texto)) return Number(texto);
+    const lista = texto.split(",").map((e) => e.trim());
+    if (!lista.every(esIpOCidr)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "TRUST_PROXY: número de saltos o lista de IP/CIDR separados por comas",
+      });
+      return z.NEVER;
+    }
+    return lista;
+  });
 
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   SESSION_SECRET: z.string().min(32),
   APP_COMMIT: z.string().min(1).default("dev"),
+  TRUST_PROXY: trustProxySchema,
   PORT: z.coerce.number().int().min(1).max(65535).default(8000),
 });
 
@@ -12,6 +43,7 @@ export type Config = {
   sessionSecret: string;
   commit: string;
   port: number;
+  trustProxy: boolean | number | string[];
 };
 
 /** Para las órdenes de línea (migrar, sembrar) que solo necesitan la BD. */
@@ -26,5 +58,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     sessionSecret: parsed.SESSION_SECRET,
     commit: parsed.APP_COMMIT,
     port: parsed.PORT,
+    trustProxy: parsed.TRUST_PROXY,
   };
 }
