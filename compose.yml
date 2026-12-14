@@ -17,6 +17,7 @@ services:
     build: .
     environment:
       DATABASE_URL: postgres://expedientes:NO-USAR-d385a-xxxxxx@db:5432/expedientes
+      SESSION_SECRET: NO-USAR-600ea-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
     ports:
       - "8000:8000"
     depends_on:
