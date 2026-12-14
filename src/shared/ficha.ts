@@ -1,0 +1,122 @@
+import { z } from "zod";
+import { TIPOS } from "./expedientes.js";
+
+/** Las pestañas de la ficha, en el orden del legacy (FormExpediente), y su clave en `?pestana=`. */
+export const PESTANAS = [
+  { clave: "general", etiqueta: "General" },
+  { clave: "fechas", etiqueta: "Fechas" },
+  { clave: "entidades", etiqueta: "Entidades" },
+  { clave: "suministradores", etiqueta: "Suministradores" },
+  { clave: "hitos", etiqueta: "Hitos" },
+  { clave: "modificados", etiqueta: "Modificados" },
+] as const;
+export type Pestana = (typeof PESTANAS)[number]["clave"];
+export const PESTANA_DEFECTO: Pestana = "general";
+
+export const esPestana = (valor: string | null): valor is Pestana =>
+  PESTANAS.some((p) => p.clave === valor);
+
+/** El id de la dirección: solo dígitos y dentro del rango de un `integer` de PostgreSQL. */
+export const idExpedienteSchema = z
+  .string()
+  .regex(/^\d+$/)
+  .transform(Number)
+  .pipe(z.number().int().max(2_147_483_647));
+
+/** Un dato de solo lectura con su etiqueta; `largo` es texto libre que ocupa la fila entera. */
+export const campoSchema = z.object({
+  clave: z.string(),
+  etiqueta: z.string(),
+  tipo: z.enum(["texto", "largo", "fecha", "euros", "numero"]),
+  valor: z.union([z.string(), z.number()]).nullable(),
+});
+export type Campo = z.infer<typeof campoSchema>;
+
+const dia = z.string().nullable();
+const euros = z.number().nullable();
+
+export type NodoSuministrador = {
+  id: number;
+  suministradorId: number;
+  nombre: string;
+  nemotecnico: string | null;
+  cif: string;
+  principal: boolean;
+  empresaPropia: boolean;
+  juridica: string | null;
+  descripcion: string | null;
+  /** En una UTE, los demás contratistas principales del expediente. */
+  socios: string[];
+  hijos: NodoSuministrador[];
+};
+
+const nodoSchema: z.ZodType<NodoSuministrador> = z.lazy(() =>
+  z.object({
+    id: z.number().int(),
+    suministradorId: z.number().int(),
+    nombre: z.string(),
+    nemotecnico: z.string().nullable(),
+    cif: z.string(),
+    principal: z.boolean(),
+    empresaPropia: z.boolean(),
+    juridica: z.string().nullable(),
+    descripcion: z.string().nullable(),
+    socios: z.array(z.string()),
+    hijos: z.array(nodoSchema),
+  }),
+);
+
+export const fichaSchema = z.object({
+  id: z.number().int(),
+  codigo: z.string(),
+  titulo: z.string(),
+  estado: z.string().nullable(),
+  tipo: z.enum(TIPOS).nullable(),
+  general: z.array(campoSchema),
+  fechas: z.array(campoSchema),
+  entidades: z.object({
+    pecal: z.array(z.string()),
+    cpvs: z.array(z.string()),
+    lugares: z.array(z.string()),
+    comerciales: z.array(z.string()),
+    racs: z.array(z.object({ nombre: z.string(), correo: z.string().nullable() })),
+    responsables: z.array(
+      z.object({
+        id: z.number().int(),
+        nombre: z.string(),
+        jefeProyecto: z.boolean(),
+        avisos: z.boolean(),
+      }),
+    ),
+    anualidades: z.array(
+      z.object({
+        anio: z.number().int().nullable(),
+        biiva: euros,
+        biipsi: euros,
+        biigic: euros,
+        biexenta: euros,
+        presupuesto: z.number(),
+      }),
+    ),
+  }),
+  suministradores: z.object({ organo: z.string().nullable(), nodos: z.array(nodoSchema) }),
+  hitos: z.array(
+    z.object({
+      id: z.number().int(),
+      descripcion: z.string().nullable(),
+      fecha: dia,
+      finGarantia: dia,
+      importe: euros,
+    }),
+  ),
+  modificados: z.array(
+    z.object({
+      id: z.number().int(),
+      numero: z.string().nullable(),
+      firma: dia,
+      fin: dia,
+      descripcion: z.string().nullable(),
+    }),
+  ),
+});
+export type Ficha = z.infer<typeof fichaSchema>;

@@ -14,7 +14,7 @@ import { CODIGO, condicionTarea } from "./tareas.js";
 const plegar = (texto: RawBuilder<unknown>) =>
   sql`translate(lower(${texto}), 'áàâäéèêëíìîïóòôöúùûü', 'aaaaeeeeiiiioooouuuu')`;
 
-const TIPO = sql`CASE WHEN lower(e.esam) = 'sí' THEN 'acuerdo_marco'
+export const TIPO = sql`CASE WHEN lower(e.esam) = 'sí' THEN 'acuerdo_marco'
   WHEN lower(e.esbasado) = 'sí' THEN 'basado'
   WHEN lower(e.esexpediente) = 'sí' THEN 'expediente' END`;
 

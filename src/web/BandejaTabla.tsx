@@ -23,8 +23,13 @@ const texto = (valor: string | null) =>
 const columnas = helper.columns([
   helper.accessor("codigo", {
     header: "Código",
+    // El enlace lleva la consulta de la bandeja en el estado de la navegación; la ficha la devuelve.
     cell: (c) => (
-      <Link className="code num" to={`/expedientes/${c.row.original.id}`}>
+      <Link
+        className="code num"
+        to={`/expedientes/${c.row.original.id}`}
+        state={{ bandeja: window.location.search }}
+      >
         {c.getValue()}
       </Link>
     ),
@@ -140,7 +145,9 @@ export function BandejaTabla({ filas, sort, dir, alOrdenar, cargando }: Props) {
               className="bj-tr"
               onClick={(e) => {
                 if (!(e.target as HTMLElement).closest("a")) {
-                  navigate(`/expedientes/${fila.original.id}`);
+                  navigate(`/expedientes/${fila.original.id}`, {
+                    state: { bandeja: window.location.search },
+                  });
                 }
               }}
             >

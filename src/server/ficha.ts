@@ -1,0 +1,302 @@
+import type { FastifyInstance } from "fastify";
+import { type Kysely, type RawBuilder, sql } from "kysely";
+import {
+  type Campo,
+  type Ficha,
+  idExpedienteSchema,
+  type NodoSuministrador,
+} from "../shared/ficha.js";
+import type { Database } from "./db.js";
+import { TIPO } from "./expedientes.js";
+import { CODIGO } from "./tareas.js";
+
+type Definicion = {
+  clave: string;
+  etiqueta: string;
+  tipo: Campo["tipo"];
+  /** Si no es la columna de `tbexpedientes` que se llama como la clave. */
+  expr?: RawBuilder<unknown>;
+};
+
+/**
+ * Pestaña General: Form_FormExpedienteGeneral, en el orden en que el formulario las dispone
+ * (de arriba abajo y de izquierda a derecha). Las etiquetas son las del legacy, en castellano.
+ */
+const GENERAL: Definicion[] = [
+  { clave: "ambito", etiqueta: "Ámbito", tipo: "texto" },
+  { clave: "aplicaestado", etiqueta: "Aplica estado", tipo: "texto" },
+  {
+    clave: "agedys",
+    etiqueta: "AGEDYS",
+    tipo: "texto",
+    // Las tres opciones del desplegable: No / Sí expediente normal / Sí expediente genérico.
+    expr: sql`CASE WHEN lower(e.agedysgenerico) = 'sí' THEN 'Sí, genérico (OTROS_COMERCIALES)'
+      WHEN lower(e.agedysaplica) = 'sí' THEN 'Sí, expediente normal'
+      WHEN e.agedysaplica IS NOT NULL THEN 'No' END`,
+  },
+  { clave: "hpsaplica", etiqueta: "Aplica HPS", tipo: "texto" },
+  { clave: "codexp", etiqueta: "Código", tipo: "texto" },
+  { clave: "codexplargo", etiqueta: "Código largo", tipo: "texto" },
+  { clave: "importelicitacion", etiqueta: "Importe de licitación", tipo: "euros" },
+  { clave: "importecontratacion", etiqueta: "Importe de contratación", tipo: "euros" },
+  { clave: "titulo", etiqueta: "Título", tipo: "largo" },
+  {
+    clave: "clasificacion",
+    etiqueta: "Clasificación",
+    tipo: "texto",
+    expr: sql`g.gradoclasificacion`,
+  },
+  { clave: "ordinal", etiqueta: "N.º de lote", tipo: "texto" },
+  { clave: "aplicatareas4h", etiqueta: "Tarea S4H", tipo: "texto" },
+  { clave: "nemotecnico", etiqueta: "Nemotécnico", tipo: "texto" },
+  {
+    clave: "organo",
+    etiqueta: "Órgano de contratación",
+    tipo: "texto",
+    expr: sql`o.organocontratacion`,
+  },
+  { clave: "ejercito", etiqueta: "Ejército", tipo: "texto", expr: sql`j.ejercito` },
+  {
+    clave: "oficina",
+    etiqueta: "Oficina de programa",
+    tipo: "texto",
+    expr: sql`f.oficinaprograma`,
+  },
+  {
+    clave: "responsablecalidad",
+    etiqueta: "Responsable de calidad",
+    tipo: "texto",
+    expr: sql`c.responsablecalidad`,
+  },
+  { clave: "cods4h", etiqueta: "Código S4H", tipo: "texto" },
+  { clave: "npedido", etiqueta: "N.º de pedido", tipo: "texto" },
+  {
+    clave: "responsableseguridad",
+    etiqueta: "Responsable de seguridad",
+    tipo: "texto",
+    expr: sql`c.responsableseguridad`,
+  },
+  { clave: "codproyecto", etiqueta: "Código de proyecto", tipo: "texto" },
+  { clave: "tipo", etiqueta: "Tipo", tipo: "texto" },
+  { clave: "codigoactividad", etiqueta: "Código de actividad", tipo: "texto" },
+  { clave: "accesosharepoint", etiqueta: "Acceso a SharePoint", tipo: "largo" },
+  { clave: "objetocontrato", etiqueta: "Objeto del contrato", tipo: "largo" },
+  { clave: "observaciones", etiqueta: "Observaciones", tipo: "largo" },
+];
+
+/** Pestaña Fechas: Form_FormExpedienteFechas, por filas del formulario. */
+const FECHAS: Definicion[] = [
+  { clave: "fechainiciolicitacion", etiqueta: "Inicio de licitación", tipo: "fecha" },
+  { clave: "fechapreoferta", etiqueta: "Preoferta", tipo: "fecha" },
+  { clave: "fechaperdida", etiqueta: "Pérdida", tipo: "fecha" },
+  { clave: "fechaoferta", etiqueta: "Oferta", tipo: "fecha" },
+  { clave: "fechadesestimada", etiqueta: "Desestimación", tipo: "fecha" },
+  { clave: "garantiameses", etiqueta: "Meses de garantía", tipo: "texto" },
+  { clave: "fechainiciocontrato", etiqueta: "Inicio de contrato", tipo: "fecha" },
+  { clave: "fechafincontrato", etiqueta: "Fin de contrato", tipo: "fecha" },
+  { clave: "fechafingarantia", etiqueta: "Fin de garantía", tipo: "fecha" },
+  { clave: "fechaadjudicacion", etiqueta: "Adjudicación", tipo: "fecha" },
+  { clave: "fechafirmacontrato", etiqueta: "Firma del contrato", tipo: "fecha" },
+  { clave: "fechacertificacion", etiqueta: "Recepción", tipo: "fecha" },
+];
+
+const dia = (columna: string) => sql`to_char(${sql.ref(columna)}, 'YYYY-MM-DD')`;
+const columna = (d: Definicion) =>
+  d.expr ?? (d.tipo === "fecha" ? dia(`e.${d.clave}`) : sql.ref(`e.${d.clave}`));
+
+const campos = (defs: Definicion[], fila: Record<string, string | number | null>): Campo[] =>
+  defs.map((d) => ({
+    clave: d.clave,
+    etiqueta: d.etiqueta,
+    tipo: d.tipo,
+    valor: fila[d.clave] ?? null,
+  }));
+
+const esSi = (valor: string | null) => valor?.toLowerCase() === "sí";
+
+type FilaSuministrador = {
+  id: number;
+  suministradorId: number;
+  nombre: string;
+  nemotecnico: string | null;
+  cif: string;
+  principal: string | null;
+  idpadre: number | null;
+  descripcion: string | null;
+  consorciopropio: string | null;
+  juridica: string | null;
+};
+
+/** Árbol por `idpadre`; las raíces son los contratistas principales (varios = UTE). */
+function arbol(filas: FilaSuministrador[]): NodoSuministrador[] {
+  const nodos = new Map<number, NodoSuministrador>();
+  for (const f of filas) {
+    nodos.set(f.id, {
+      id: f.id,
+      suministradorId: f.suministradorId,
+      nombre: f.nombre,
+      nemotecnico: f.nemotecnico,
+      cif: f.cif,
+      principal: esSi(f.principal),
+      empresaPropia: esSi(f.consorciopropio),
+      juridica: f.juridica,
+      descripcion: f.descripcion,
+      socios: [],
+      hijos: [],
+    });
+  }
+  const raices: NodoSuministrador[] = [];
+  for (const f of filas) {
+    const nodo = nodos.get(f.id) as NodoSuministrador;
+    const padre = f.idpadre === null ? undefined : nodos.get(f.idpadre);
+    // Sin padre, o con un padre que no existe, el nodo es una raíz.
+    if (padre && padre !== nodo) padre.hijos.push(nodo);
+    else raices.push(nodo);
+  }
+  // Un ciclo en idpadre dejaría filas fuera del árbol: se muestran como raíces antes que perderlas.
+  const alcanzados = new Set<number>();
+  const recorrer = (n: NodoSuministrador) => {
+    if (alcanzados.has(n.id)) return;
+    alcanzados.add(n.id);
+    n.hijos.forEach(recorrer);
+  };
+  raices.forEach(recorrer);
+  for (const n of nodos.values()) {
+    if (!alcanzados.has(n.id)) {
+      raices.push(n);
+      recorrer(n);
+    }
+  }
+  if (raices.length > 1) {
+    for (const r of raices) r.socios = raices.filter((x) => x !== r).map((x) => x.nombre);
+  }
+  return raices;
+}
+
+export function registrarFicha(app: FastifyInstance, db: Kysely<Database>): void {
+  app.get("/api/expedientes/:id", async (request, reply): Promise<Ficha | undefined> => {
+    const parsed = idExpedienteSchema.safeParse((request.params as { id: string }).id);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: "El identificador del expediente no es válido." });
+    }
+    const id = parsed.data;
+
+    const defs = [...GENERAL, ...FECHAS];
+    const principal = await sql<Record<string, string | number | null>>`
+      SELECT ${CODIGO} AS "_codigo", coalesce(e.titulo, '') AS "_titulo", e.estado AS "_estado",
+             ${TIPO} AS "_tipo",
+             ${sql.join(defs.map((d) => sql`${columna(d)} AS ${sql.id(d.clave)}`))}
+      FROM expedientes_legacy.tbexpedientes e
+      LEFT JOIN expedientes_legacy.tbgradosclasificacion g
+        ON g.idgradoclasificacion = e.idgradoclasificacion
+      LEFT JOIN expedientes_legacy.tborganoscontratacion o
+        ON o.idorganocontratacion = e.idorganocontratacion
+      LEFT JOIN expedientes_legacy.tboficinasprograma f ON f.idoficinaprograma = e.idoficinaprograma
+      LEFT JOIN expedientes_legacy.tbejercitos j ON j.idejercito = e.idejercito
+      LEFT JOIN expedientes_legacy.tbexpedientesconentidades c ON c.idexpediente = e.idexpediente
+      WHERE e.idexpediente = ${id}`.execute(db);
+    const fila = principal.rows[0];
+    if (!fila) return reply.code(404).send({ error: "Expediente no encontrado." });
+
+    const nombres = async (consulta: RawBuilder<{ n: string }>) =>
+      (await consulta.execute(db)).rows.map((r) => r.n);
+    const [pecal, cpvs, lugares, comerciales, racs, responsables, anualidades, sums, hitos, mods] =
+      await Promise.all([
+        nombres(sql<{ n: string }>`
+          SELECT p.pecal AS n FROM expedientes_legacy.tbexpedientespecal x
+          JOIN expedientes_legacy.tbpecal p ON p.idpecal = x.idpecal
+          WHERE x.idexpediente = ${id} ORDER BY p.pecal, x.idpecalexpediente`),
+        nombres(sql<{ n: string }>`
+          SELECT p.cpv AS n FROM expedientes_legacy.tbexpedientescpvs x
+          JOIN expedientes_legacy.tbcpv p ON p.idcpv = x.idcpv
+          WHERE x.idexpediente = ${id} ORDER BY p.cpv, x.idcpvexpediente`),
+        nombres(sql<{ n: string }>`
+          SELECT p.lugarejecucion AS n FROM expedientes_legacy.tbexpedienteslugaresejecucion x
+          JOIN expedientes_legacy.tblugaresejecucion p ON p.idlugarejecucion = x.idlugarejecucion
+          WHERE x.idexpediente = ${id} ORDER BY p.lugarejecucion, x.idexpedientelugarejecucion`),
+        nombres(sql<{ n: string }>`
+          SELECT p.comercial AS n FROM expedientes_legacy.tbexpedientescomerciales x
+          JOIN expedientes_legacy.tbcomerciales p ON p.idcomercial = x.idcomercial
+          WHERE x.idexpediente = ${id} ORDER BY p.comercial, x.idcomercialexpediente`),
+        sql<Ficha["entidades"]["racs"][number]>`
+          SELECT p.rac AS nombre, p.correo FROM expedientes_legacy.tbexpedientesracs x
+          JOIN expedientes_legacy.tbracs p ON p.idrac = x.idrac
+          WHERE x.idexpediente = ${id} ORDER BY p.rac, x.idracexpediente`.execute(db),
+        // Los ids de usuario son opacos; el nombre sale de la tabla de personas del adaptador.
+        sql<{
+          id: number;
+          nombre: string;
+          jp: string | null;
+          avisos: string | null;
+        }>`
+          SELECT r.idusuario AS id, coalesce(u.nombre, 'Usuario ' || r.idusuario) AS nombre,
+                 r.esjefeproyecto AS jp, r.correosiempre AS avisos
+          FROM expedientes_legacy.tbexpedientesresponsables r
+          LEFT JOIN expedientes.usuarios u ON u.id = r.idusuario
+          WHERE r.idexpediente = ${id} ORDER BY r.idexpedienteresponsable`.execute(db),
+        sql<Ficha["entidades"]["anualidades"][number]>`
+          SELECT "año" AS anio, biiva, biipsi, biigic, biexenta,
+                 round((coalesce(biiva, 0) + coalesce(biipsi, 0) + coalesce(biigic, 0)
+                        + coalesce(biexenta, 0))::numeric, 2)::float8 AS presupuesto
+          FROM expedientes_legacy.tbexpedientesanualidades
+          WHERE idexpediente = ${id} ORDER BY "año", idanualidad`.execute(db),
+        sql<FilaSuministrador>`
+          SELECT x.idexpedientesuministrador AS id, x.idsuministrador AS "suministradorId",
+                 coalesce(s.nombre, s.nemotecnico, '') AS nombre, s.nemotecnico, s.cif,
+                 x.contratistaprincipal AS principal, x.idpadre,
+                 nullif(x.descripcon, '') AS descripcion, s.consorciopropio,
+                 (SELECT string_agg(ju.juridica, ', ' ORDER BY ju.juridica)
+                  FROM expedientes_legacy.tbexpedientesjuridicas ej
+                  JOIN expedientes_legacy.tbjuridicas ju ON ju.idjuridica = ej.idjuridica
+                  WHERE ej.idexpediente = x.idexpediente
+                    AND ej.idsuministrador = x.idsuministrador) AS juridica
+          FROM expedientes_legacy.tbexpedientessuministradores x
+          JOIN expedientes_legacy.tbsuministradores s ON s.idsuministrador = x.idsuministrador
+          WHERE x.idexpediente = ${id} ORDER BY x.idexpedientesuministrador`.execute(db),
+        sql<Ficha["hitos"][number]>`
+          SELECT idhitoexpediente AS id, descripcion, ${dia("fechahito")} AS fecha,
+                 ${dia("fechagarantiahito")} AS "finGarantia", importe
+          FROM expedientes_legacy.tbexpedienteshitos
+          WHERE idexpediente = ${id} ORDER BY fechahito, idhitoexpediente`.execute(db),
+        sql<Ficha["modificados"][number]>`
+          SELECT idexpedientemodificado AS id, nmodificado AS numero,
+                 ${dia("fechafirmamodificado")} AS firma, ${dia("fechafinmodificado")} AS fin,
+                 descripcion
+          FROM expedientes_legacy.tbexpedientesmodificados
+          WHERE idexpediente = ${id} ORDER BY fechafirmamodificado, idexpedientemodificado`.execute(
+          db,
+        ),
+      ]);
+
+    const general = campos(GENERAL, fila);
+    return {
+      id,
+      codigo: String(fila._codigo),
+      titulo: String(fila._titulo),
+      estado: (fila._estado as string | null) ?? null,
+      tipo: (fila._tipo as Ficha["tipo"]) ?? null,
+      general,
+      fechas: campos(FECHAS, fila),
+      entidades: {
+        pecal,
+        cpvs,
+        lugares,
+        comerciales,
+        racs: racs.rows,
+        responsables: responsables.rows.map((r) => ({
+          id: r.id,
+          nombre: r.nombre,
+          jefeProyecto: esSi(r.jp),
+          avisos: esSi(r.avisos),
+        })),
+        anualidades: anualidades.rows,
+      },
+      suministradores: {
+        organo: (general.find((c) => c.clave === "organo")?.valor as string | null) ?? null,
+        nodos: arbol(sums.rows),
+      },
+      hitos: hitos.rows,
+      modificados: mods.rows,
+    };
+  });
+}

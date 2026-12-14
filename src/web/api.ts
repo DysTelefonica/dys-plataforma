@@ -5,6 +5,7 @@ import {
   type PaginaExpedientes,
   paginaExpedientesSchema,
 } from "../shared/expedientes";
+import { type Ficha, fichaSchema } from "../shared/ficha";
 import {
   type Avisos,
   avisosSchema,
@@ -107,4 +108,10 @@ export async function fetchExpedientes(params: URLSearchParams): Promise<PaginaE
 
 export async function fetchFiltros(): Promise<FiltrosDisponibles> {
   return filtrosDisponiblesSchema.parse(await (await enviar("/api/expedientes/filtros")).json());
+}
+
+export async function fetchFicha(id: string): Promise<Ficha> {
+  return fichaSchema.parse(
+    await (await enviar(`/api/expedientes/${encodeURIComponent(id)}`)).json(),
+  );
 }
