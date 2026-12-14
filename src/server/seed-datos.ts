@@ -38,6 +38,17 @@ const redondear = (n: number): number => Math.round(n * 100) / 100;
 const sinAcentos = (s: string): string => s.normalize("NFD").replace(/\p{Diacritic}/gu, "");
 const unir = (xs: readonly string[]): string => xs.join(", ").slice(0, 255);
 
+/** Personas ficticias: un nombre por id de usuario opaco (1..16). Son los responsables de los expedientes. */
+export const PERSONAS = NOMBRES.map((n, i) => {
+  const a1 = APELLIDOS[i] ?? "";
+  const a2 = APELLIDOS[(i + 5) % APELLIDOS.length] ?? "";
+  return {
+    id: i + 1,
+    nombre: `${n} ${a1} ${a2}`,
+    correo: `${sinAcentos(`${n}.${a1}`).toLowerCase()}@ejemplo.invalid`,
+  };
+});
+
 function mulberry32(semilla: number): () => number {
   let a = semilla;
   return () => {
@@ -187,16 +198,7 @@ export function generarDatos(): DatosSemilla {
     tbexpedientesresponsables: [],
   };
 
-  // Personas ficticias: un nombre por id de usuario opaco (1..16).
-  const personas = NOMBRES.map((n, i) => {
-    const a1 = APELLIDOS[i] ?? "";
-    const a2 = APELLIDOS[(i + 5) % APELLIDOS.length] ?? "";
-    return {
-      id: i + 1,
-      nombre: `${n} ${a1} ${a2}`,
-      correo: `${sinAcentos(`${n}.${a1}`).toLowerCase()}@ejemplo.invalid`,
-    };
-  });
+  const personas = PERSONAS;
   const persona = (id: number) => personas[id - 1]?.nombre ?? "";
 
   // Roles: 1-2 administran, 3-6 calidad, 7-11 técnicos.

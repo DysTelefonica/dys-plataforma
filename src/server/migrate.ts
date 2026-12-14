@@ -1,8 +1,8 @@
-import { loadConfig } from "./config.js";
+import { loadDatabaseUrl } from "./config.js";
 import { createDb } from "./db.js";
 import { crearMigrator } from "./migrator.js";
 
-const db = createDb(loadConfig().databaseUrl);
+const db = createDb(loadDatabaseUrl());
 
 const { error, results } = await crearMigrator(db).migrateToLatest();
 for (const r of results ?? []) {

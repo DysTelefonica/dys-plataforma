@@ -1,19 +1,55 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import fastifyCookie from "@fastify/cookie";
 import fastifyStatic from "@fastify/static";
-import Fastify, { type FastifyInstance } from "fastify";
+import Fastify, { type FastifyInstance, type FastifyPluginAsync } from "fastify";
+import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
+import { registrarAcceso } from "./acceso.js";
+import type { Database } from "./db.js";
+import { crearIdentidadProvisional } from "./identidad/provisional/index.js";
+import { registrarMe } from "./rutas-me.js";
 
 export type AppOptions = {
   commit: string;
+  /** Conexión a la BD; quien la crea la cierra. */
+  db: Kysely<Database>;
+  sessionSecret: string;
   /** Directorio con la SPA compilada. Si se omite, no se sirve. */
   webRoot?: string;
+  ahora?: () => Date;
+  /** Proxies de confianza para X-Forwarded-*; por defecto ninguno. */
+  trustProxy?: boolean | number | string[];
+  /** Plugins extra, registrados tras el control de acceso. Hoy solo los usan las pruebas. */
+  plugins?: FastifyPluginAsync[];
 };
 
-export async function buildApp({ commit, webRoot }: AppOptions): Promise<FastifyInstance> {
-  const app = Fastify({ logger: process.env.NODE_ENV !== "test" });
+export async function buildApp({
+  commit,
+  db,
+  sessionSecret,
+  webRoot,
+  ahora = () => new Date(),
+  trustProxy = false,
+  plugins = [],
+}: AppOptions): Promise<FastifyInstance> {
+  // Con un proxy de confianza (TRUST_PROXY), X-Forwarded-Proto decide si la cookie es Secure.
+  const app = Fastify({
+    logger: process.env.NODE_ENV !== "test",
+    trustProxy:
+      typeof trustProxy === "number" ? (_direccion, salto) => salto < trustProxy : trustProxy,
+  });
+
+  await app.register(fastifyCookie, { secret: sessionSecret });
+
+  // El acceso va antes que cualquier ruta o plugin: sus hooks solo alcanzan lo registrado después.
+  const identidad = crearIdentidadProvisional({ db, ahora });
+  registrarAcceso(app, identidad.resolverIdentidad, identidad.rutasPublicas);
 
   app.get("/api/healthz", async (): Promise<Health> => ({ status: "ok", commit }));
+  identidad.registrar(app);
+  registrarMe(app, ahora);
+  for (const plugin of plugins) await app.register(plugin);
 
   if (webRoot && existsSync(join(webRoot, "index.html"))) {
     await app.register(fastifyStatic, { root: webRoot });

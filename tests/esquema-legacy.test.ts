@@ -54,7 +54,7 @@ describe("migración 0002: expedientes_legacy", () => {
     const bd = await crearBd(false);
     try {
       const migrator = crearMigrator(bd.db);
-      const subida = await migrator.migrateToLatest();
+      const subida = await migrator.migrateTo("0002_expedientes_legacy");
       expect(subida.error).toBeUndefined();
       expect(subida.results?.map((r) => r.migrationName)).toEqual([
         "0001_schemas",

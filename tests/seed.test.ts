@@ -54,6 +54,13 @@ async function listas(bd: BdTemporal): Promise<number[]> {
   ];
 }
 
+async function usuarios(bd: BdTemporal): Promise<{ total: number; admins: number }> {
+  const r = await sql<{ total: string; admins: string }>`
+    SELECT count(*) AS total, count(*) FILTER (WHERE es_admin) AS admins
+    FROM expedientes.usuarios`.execute(bd.db);
+  return { total: Number(r.rows[0]?.total), admins: Number(r.rows[0]?.admins) };
+}
+
 describe("generarDatos", () => {
   it("es determinista", () => {
     expect(generarDatos()).toEqual(generarDatos());
@@ -151,6 +158,7 @@ describe("seed.ts (db:seed)", () => {
     expect(r.stderr).toContain("ALLOW_DEV_SEED=1");
     expect(r.stdout).toBe("");
     expect(await contar(bd, "tbexpedientes")).toBe(0);
+    expect(await usuarios(bd)).toEqual({ total: 0, admins: 0 });
   });
 
   it("con ALLOW_DEV_SEED=1 siembra, y repetirlo no duplica", async () => {
@@ -159,9 +167,17 @@ describe("seed.ts (db:seed)", () => {
     expect(primera.stdout).toContain("seed:");
     const antes = await contarTodas(bd);
     expect(antes.tbexpedientes).toBe(150);
+    // Las 16 personas responsables de los expedientes y 2 administradores.
+    expect(await usuarios(bd)).toEqual({ total: 18, admins: 2 });
+    const sinUsuario = await sql<{ nombre: string }>`
+      SELECT DISTINCT cadenajps AS nombre FROM expedientes_legacy.tbexpedientesconentidades
+      WHERE cadenajps <> ''
+        AND cadenajps NOT IN (SELECT nombre FROM expedientes.usuarios)`.execute(bd.db);
+    expect(sinUsuario.rows).toEqual([]);
 
     const segunda = ejecutar({ ALLOW_DEV_SEED: "1" });
     expect(segunda.status, segunda.stderr).toBe(0);
     expect(await contarTodas(bd)).toEqual(antes);
+    expect(await usuarios(bd)).toEqual({ total: 18, admins: 2 });
   });
 });
