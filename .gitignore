@@ -2,4 +2,6 @@ node_modules/
 dist/
 *.log
 *.local
+deploy/pruebas/.env
+deploy/pruebas/logs/
 .DS_Store

@@ -4,7 +4,7 @@ import type { Perfil } from "../../../shared/perfil.js";
 import type { Database } from "../../db.js";
 import { PERSONAS } from "../../seed-datos.js";
 
-/** Contraseña de desarrollo de todos los usuarios sintéticos. Solo local y pruebas. */
+/** Contraseña de desarrollo de todos los usuarios sintéticos (tramitadoras y administradores). Solo local y pruebas. */
 export const PASSWORD_DEV = "CONTRASENA-DE-PRUEBA";
 
 type Usuario = {
@@ -41,9 +41,14 @@ const ADMINISTRADORES: Usuario[] = [
 
 export const USUARIOS: readonly Usuario[] = [...TRAMITADORAS, ...ADMINISTRADORES];
 
-/** Deja los usuarios sintéticos en su estado inicial (también sin bloqueos); se puede repetir. */
-export async function sembrarUsuarios(db: Kysely<Database>): Promise<void> {
-  const passwordHash = await hash(PASSWORD_DEV);
+/** Deja los usuarios sintéticos en su estado inicial (también sin bloqueos); se puede repetir. `passwordAdmin` es la de los administradores. */
+export async function sembrarUsuarios(
+  db: Kysely<Database>,
+  password: string = PASSWORD_DEV,
+  passwordAdmin: string = PASSWORD_DEV,
+): Promise<void> {
+  const passwordHash = await hash(password);
+  const passwordHashAdmin = await hash(passwordAdmin);
   await db.transaction().execute(async (trx) => {
     for (const u of USUARIOS) {
       const fila = {
@@ -51,7 +56,7 @@ export async function sembrarUsuarios(db: Kysely<Database>): Promise<void> {
         cargo: u.cargo,
         perfil: u.perfil,
         es_admin: u.esAdmin,
-        password_hash: passwordHash,
+        password_hash: u.esAdmin ? passwordHashAdmin : passwordHash,
         fallos_login: 0,
         bloqueado_hasta: null,
       };
