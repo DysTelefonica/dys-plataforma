@@ -9,6 +9,7 @@ import {
   respuestaSuplantacionSchema,
   resumenSalidaSchema,
 } from "../shared/suplantacion";
+import { type Proximos, proximosSchema, type Tareas, tareasSchema } from "../shared/tareas";
 
 export class ApiError extends Error {
   constructor(
@@ -82,4 +83,12 @@ export async function fetchAvisos(): Promise<Avisos> {
 
 export async function marcarAvisoLeido(id: number): Promise<void> {
   await enviar(`/api/avisos/${id}/leido`, { method: "POST" });
+}
+
+export async function fetchTareas(): Promise<Tareas> {
+  return tareasSchema.parse(await (await enviar("/api/tareas")).json());
+}
+
+export async function fetchProximos(): Promise<Proximos> {
+  return proximosSchema.parse(await (await enviar("/api/proximos")).json());
 }

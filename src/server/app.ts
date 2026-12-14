@@ -9,6 +9,7 @@ import { registrarAcceso } from "./acceso.js";
 import type { Database } from "./db.js";
 import { crearIdentidadProvisional } from "./identidad/provisional/index.js";
 import { registrarMe } from "./rutas-me.js";
+import { registrarTareas } from "./tareas.js";
 
 export type AppOptions = {
   commit: string;
@@ -49,6 +50,7 @@ export async function buildApp({
   app.get("/api/healthz", async (): Promise<Health> => ({ status: "ok", commit }));
   identidad.registrar(app);
   registrarMe(app, ahora);
+  registrarTareas(app, db, ahora);
   for (const plugin of plugins) await app.register(plugin);
 
   if (webRoot && existsSync(join(webRoot, "index.html"))) {

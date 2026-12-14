@@ -4,6 +4,7 @@ import type { Me } from "../shared/auth";
 import { Banner } from "./Banner";
 import { Cabecera } from "./Cabecera";
 import { DialogoSalida, type Salida } from "./DialogoSalida";
+import { Sidebar } from "./Sidebar";
 
 /** Marco, banner y diálogo de salida mientras hay suplantación; cabecera de quien se ve. */
 export function Layout({ me, children }: { me: Me; children: ReactNode }) {
@@ -43,7 +44,10 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
       ) : (
         <>
           <Cabecera me={me} />
-          <main id="main">{children}</main>
+          <div className="shell">
+            <Sidebar me={me} />
+            <main id="main">{children}</main>
+          </div>
         </>
       )}
       {salida && <DialogoSalida salida={salida} onCerrar={() => setSalida(null)} />}

@@ -17,7 +17,7 @@ export function App() {
     <Layout me={datos}>
       <Routes>
         <Route path="/admin/personas" element={<Personas me={datos} />} />
-        <Route path="*" element={<Home />} />
+        <Route path="*" element={<Home me={datos} />} />
       </Routes>
     </Layout>
   );

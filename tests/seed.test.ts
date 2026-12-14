@@ -1,7 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { FECHA_REFERENCIA, generarDatos, sembrar } from "../src/server/seed-datos.js";
+import { generarDatos, sembrar } from "../src/server/seed-datos.js";
+import { listas } from "./listas-sql.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 const TABLAS = Object.keys(generarDatos());
@@ -16,42 +17,6 @@ async function contarTodas(bd: BdTemporal): Promise<Record<string, number>> {
   const res: Record<string, number> = {};
   for (const t of TABLAS) res[t] = await contar(bd, t);
   return res;
-}
-
-/** Condiciones de constructor.bas (getExpedientesEstadoDesconocido ... FaseOfertaPorMuchoTiempo). Jet
- * compara el texto sin distinguir mayúsculas, de ahí el lower(); DateDiff('d') cuenta días de calendario. */
-async function listas(bd: BdTemporal): Promise<number[]> {
-  const hoy = sql`${FECHA_REFERENCIA}::date`;
-  const n = async (consulta: ReturnType<typeof sql<{ n: string }>>) =>
-    Number((await consulta.execute(bd.db)).rows[0]?.n);
-  return [
-    await n(sql<{ n: string }>`
-      SELECT count(*) AS n FROM expedientes_legacy.tbexpedientes
-      WHERE lower(aplicaestado) = 'sí' AND lower(estado) = 'desconocido'`),
-    await n(sql<{ n: string }>`
-      SELECT count(*) AS n FROM expedientes_legacy.tbexpedientes
-      WHERE (fechafincontrato::date - ${hoy}) BETWEEN 0 AND 14
-        AND (lower(esbasado) = 'sí' OR lower(esexpediente) = 'sí')`),
-    await n(sql<{ n: string }>`
-      SELECT count(DISTINCT e.idexpediente) AS n
-      FROM expedientes_legacy.tbexpedienteshitos h
-      JOIN expedientes_legacy.tbexpedientes e ON e.idexpediente = h.idexpediente
-      WHERE (h.fechahito::date - ${hoy}) BETWEEN 0 AND 14`),
-    await n(sql<{ n: string }>`
-      SELECT count(*) AS n FROM expedientes_legacy.tbexpedientes
-      WHERE fechainiciocontrato IS NULL AND garantiameses IS NULL AND fechafincontrato IS NULL
-        AND fechaadjudicacion IS NOT NULL AND lower(aplicaestado) <> 'no'`),
-    await n(sql<{ n: string }>`
-      SELECT count(*) AS n FROM expedientes_legacy.tbexpedientes e
-      JOIN expedientes_legacy.tbexpedientesconentidades c ON c.idexpediente = e.idexpediente
-      WHERE lower(c.cadenacontratistas) = 'tsol' AND lower(e.adjudicado) = 'sí'
-        AND e.cods4h IS NULL AND lower(e.aplicatareas4h) <> 'no'`),
-    await n(sql<{ n: string }>`
-      SELECT count(*) AS n FROM expedientes_legacy.tbexpedientes e
-      JOIN expedientes_legacy.tbexpedientesconentidades c ON c.idexpediente = e.idexpediente
-      WHERE e.fechaoferta IS NOT NULL AND e.fechaperdida IS NULL AND e.fechadesestimada IS NULL
-        AND e.fechaadjudicacion IS NULL AND (${hoy} - e.fechaoferta::date) >= 45`),
-  ];
 }
 
 async function usuarios(bd: BdTemporal): Promise<{ total: number; admins: number }> {
