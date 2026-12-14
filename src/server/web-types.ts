@@ -18,11 +18,52 @@ export type SesionesTable = {
   /** Hash SHA-256 del identificador opaco que viaja firmado en la cookie. */
   id: string;
   usuario_id: number;
+  /** La suplantación en curso de esta sesión, si la hay: el sujeto sale de ella. */
+  suplantacion_id: number | null;
   creada_en: Generated<Date>;
   expira_en: Date;
+};
+
+export type SuplantacionesTable = {
+  id: Generated<number>;
+  actor_id: number;
+  sujeto_id: number;
+  motivo: string;
+  inicio: Date;
+  fin_previsto: Date;
+  fin_real: Date | null;
+  /** Momento en que se escaló a «Actuar como», con su segundo motivo. */
+  modo_actuar_desde: Date | null;
+  motivo_actuar: string | null;
+  finalizada_por: "actor" | "caducada" | null;
+};
+
+export type AuditoriaTable = {
+  id: Generated<number>;
+  momento: Date;
+  actor_id: number;
+  sujeto_id: number | null;
+  suplantacion_id: number | null;
+  metodo: string;
+  ruta: string;
+  ip: string;
+  /** Código de estado HTTP de la respuesta; `null` en los eventos del sistema (caducidad). */
+  resultado: number | null;
+  detalle: Record<string, unknown>;
+};
+
+export type AvisosUsuarioTable = {
+  id: Generated<number>;
+  usuario_id: number;
+  momento: Date;
+  texto: string;
+  leido: Generated<boolean>;
 };
 
 export type WebTables = {
   "expedientes.usuarios": UsuariosTable;
   "expedientes.sesiones": SesionesTable;
+  "expedientes.suplantaciones": SuplantacionesTable;
+  "expedientes.auditoria": AuditoriaTable;
+  "expedientes.avisos_usuario": AvisosUsuarioTable;
 };

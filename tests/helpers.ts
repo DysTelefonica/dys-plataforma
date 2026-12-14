@@ -23,9 +23,9 @@ export async function crearApp(bd: BdTemporal, opciones: Opciones = {}): Promise
   return buildApp({ commit: "test", db: bd.db, sessionSecret: SESSION_SECRET, ...opciones });
 }
 
-const TABLAS_DE_ESTADO = ["sesiones"];
+const TABLAS_DE_ESTADO = ["auditoria", "avisos_usuario", "sesiones", "suplantaciones"];
 
-/** Vacía sesiones (y lo que cuelga de ellas) para que cada prueba parta de cero. */
+/** Vacía sesiones, suplantaciones, auditoría y avisos para que cada prueba parta de cero. */
 export async function limpiarEstado(db: Kysely<Database>): Promise<void> {
   const tablas = TABLAS_DE_ESTADO.map((t) => `expedientes.${t}`).join(", ");
   await sql`truncate ${sql.raw(tablas)} restart identity cascade`.execute(db);

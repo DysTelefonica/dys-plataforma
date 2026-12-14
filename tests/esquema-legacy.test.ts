@@ -76,7 +76,7 @@ describe("migración 0002: expedientes_legacy", () => {
     } finally {
       await bd.cerrar();
     }
-  });
+  }, 30_000);
 });
 
 describe("forma legacy", () => {

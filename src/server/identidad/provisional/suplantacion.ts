@@ -1,0 +1,370 @@
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { Kysely, Transaction } from "kysely";
+import type { Modo, SuplantacionActiva } from "../../../shared/suplantacion.js";
+import { esApi, METODOS_SEGUROS, rutaDe } from "../../acceso.js";
+import type { Database } from "../../db.js";
+import type { AuthDeps } from "./auth.js";
+import { sesionDe } from "./sesiones.js";
+
+export type PersonaRef = { id: number; nombre: string };
+
+export type SuplantacionEnCurso = {
+  id: number;
+  actor: PersonaRef;
+  sujeto: PersonaRef;
+  motivo: string;
+  inicio: Date;
+  finPrevisto: Date;
+  modo: Modo;
+  motivoActuar: string | null;
+};
+
+/** Lo que el adaptador sabe de la sesión: la sesión ya resuelta, con la caducidad aplicada. */
+export type Contexto = {
+  sesionId: string;
+  /** La persona que ha iniciado sesión; es quien debe ser administradora para controlar la suplantación. */
+  actorId: number;
+  /** De quién son los datos que se devuelven: el sujeto mientras dura la suplantación, si no el actor. */
+  efectivoId: number;
+  suplantacion: SuplantacionEnCurso | null;
+};
+
+/** Lo que se anota en `auditoria` al responder una petición hecha durante una suplantación. */
+export type AuditoriaPeticion = {
+  suplantacionId: number;
+  actorId: number;
+  actorNombre: string;
+  sujetoId: number;
+  motivoActuar: string | null;
+  detalle: Record<string, unknown>;
+  /** Fila «pendiente» ya insertada en `auditoria` antes de ejecutar el manejador. */
+  filaId?: number;
+  /** Aviso ya insertado junto a la fila pendiente (solo escrituras actuando). */
+  avisoId?: number;
+};
+
+declare module "fastify" {
+  interface FastifyRequest {
+    /** Detalle propio del adaptador provisional; el resto de la aplicación usa `request.identidad`. */
+    contexto: Contexto | null;
+    auditoria: AuditoriaPeticion | null;
+  }
+}
+
+/** Los únicos POST que siguen permitidos en solo lectura y sin confirmación (por patrón de ruta). */
+const RUTAS_DE_CONTROL = new Set([
+  "/api/suplantacion",
+  "/api/suplantacion/actuar",
+  "/api/suplantacion/salir",
+  "/api/auth/logout",
+]);
+
+export const SOLO_LECTURA = "Solo lectura: estás viendo como otra persona";
+const CONFIRMACION_SIN_ACTUAR =
+  "X-Confirmar-Actuar solo vale mientras estás actuando como otra persona.";
+const LOGIN_SUPLANTANDO = "Sal de la suplantación antes de iniciar sesión.";
+const FALTA_CONFIRMACION = "Confirma la acción: falta la cabecera X-Confirmar-Actuar.";
+
+export function consultaSuplantaciones(db: Kysely<Database>) {
+  return db
+    .selectFrom("expedientes.suplantaciones as s")
+    .innerJoin("expedientes.usuarios as a", "a.id", "s.actor_id")
+    .innerJoin("expedientes.usuarios as u", "u.id", "s.sujeto_id")
+    .select([
+      "s.id",
+      "s.actor_id",
+      "a.nombre as actor_nombre",
+      "s.sujeto_id",
+      "u.nombre as sujeto_nombre",
+      "s.motivo",
+      "s.inicio",
+      "s.fin_previsto",
+      "s.fin_real",
+      "s.modo_actuar_desde",
+      "s.motivo_actuar",
+      "s.finalizada_por",
+    ]);
+}
+export type FilaSuplantacion = Awaited<
+  ReturnType<ReturnType<typeof consultaSuplantaciones>["executeTakeFirstOrThrow"]>
+>;
+
+export const modoDe = (fila: Pick<FilaSuplantacion, "modo_actuar_desde">): Modo =>
+  fila.modo_actuar_desde ? "actuar" : "ver";
+
+export function cargarSuplantacion(db: Kysely<Database>, id: number) {
+  return consultaSuplantaciones(db).where("s.id", "=", id).executeTakeFirst();
+}
+
+const aEnCurso = (f: FilaSuplantacion): SuplantacionEnCurso => ({
+  id: f.id,
+  actor: { id: f.actor_id, nombre: f.actor_nombre },
+  sujeto: { id: f.sujeto_id, nombre: f.sujeto_nombre },
+  motivo: f.motivo,
+  inicio: f.inicio,
+  finPrevisto: f.fin_previsto,
+  modo: modoDe(f),
+  motivoActuar: f.motivo_actuar,
+});
+
+/** La forma que se envía a la interfaz: los ids son opacos (cadenas). */
+export const suplantacionPublica = (s: SuplantacionEnCurso): SuplantacionActiva => ({
+  actor: { id: String(s.actor.id), nombre: s.actor.nombre },
+  sujeto: { id: String(s.sujeto.id), nombre: s.sujeto.nombre },
+  motivo: s.motivo,
+  finPrevisto: s.finPrevisto.toISOString(),
+  modo: s.modo,
+});
+
+export const aSuplantacionPublica = (f: FilaSuplantacion) => suplantacionPublica(aEnCurso(f));
+
+async function cerrar(
+  trx: Transaction<Database>,
+  id: number,
+  por: "actor" | "caducada",
+  fin: Date,
+): Promise<boolean> {
+  const { numUpdatedRows } = await trx
+    .updateTable("expedientes.suplantaciones")
+    .set({ fin_real: fin, finalizada_por: por })
+    .where("id", "=", id)
+    .where("fin_real", "is", null)
+    .executeTakeFirst();
+  if (numUpdatedRows === 0n) return false;
+  await trx
+    .updateTable("expedientes.sesiones")
+    .set({ suplantacion_id: null })
+    .where("suplantacion_id", "=", id)
+    .execute();
+  return true;
+}
+
+/** Termina la suplantación y devuelve la sesión a la persona administradora. `false` si ya estaba terminada. */
+export function finalizar(db: Kysely<Database>, id: number, fin: Date): Promise<boolean> {
+  return db.transaction().execute((trx) => cerrar(trx, id, "actor", fin));
+}
+
+/** Cierra como «caducada» las suplantaciones vencidas, con su evento en la auditoría. */
+async function caducar(
+  db: Kysely<Database>,
+  request: FastifyRequest,
+  vencidas: Pick<FilaSuplantacion, "id" | "actor_id" | "sujeto_id" | "fin_previsto">[],
+): Promise<void> {
+  for (const v of vencidas) {
+    await db.transaction().execute(async (trx) => {
+      if (!(await cerrar(trx, v.id, "caducada", v.fin_previsto))) return;
+      await trx
+        .insertInto("expedientes.auditoria")
+        .values({
+          momento: v.fin_previsto,
+          actor_id: v.actor_id,
+          sujeto_id: v.sujeto_id,
+          suplantacion_id: v.id,
+          // Evento del sistema: no es la petición que lo detectó.
+          metodo: "SISTEMA",
+          ruta: "caducidad",
+          ip: request.ip,
+          resultado: null,
+          detalle: { evento: "caducada" },
+        })
+        .execute();
+    });
+  }
+}
+
+/** Cierra todas las vencidas, las use o no alguien (p. ej. la sesión ya no existe). */
+export async function caducarVencidas(
+  { db, ahora }: AuthDeps,
+  request: FastifyRequest,
+): Promise<void> {
+  const vencidas = await db
+    .selectFrom("expedientes.suplantaciones")
+    .select(["id", "actor_id", "sujeto_id", "fin_previsto"])
+    .where("fin_real", "is", null)
+    .where("fin_previsto", "<=", ahora())
+    .execute();
+  await caducar(db, request, vencidas);
+}
+
+/** Resuelve la sesión de la petición; si su suplantación ha vencido, la cierra y devuelve a la persona administradora. */
+export async function resolverContexto(
+  { db, ahora }: AuthDeps,
+  request: FastifyRequest,
+): Promise<Contexto | null> {
+  const momento = ahora();
+  const sesion = await sesionDe(db, request, momento);
+  if (!sesion) return null;
+  const propia: Contexto = {
+    sesionId: sesion.id,
+    actorId: sesion.usuarioId,
+    efectivoId: sesion.usuarioId,
+    suplantacion: null,
+  };
+  if (sesion.suplantacionId === null) return propia;
+
+  const fila = await cargarSuplantacion(db, sesion.suplantacionId);
+  if (!fila || fila.fin_real) return propia;
+  if (fila.fin_previsto <= momento) {
+    await caducar(db, request, [fila]);
+    return propia;
+  }
+  return { ...propia, efectivoId: fila.sujeto_id, suplantacion: aEnCurso(fila) };
+}
+
+/**
+ * Un único punto de control para toda petición a `/api` (los estáticos y la SPA no tocan la BD).
+ * Va después del hook de acceso, que ya ha resuelto la sesión (con la caducidad):
+ * - `onRequest`: durante una suplantación aplica solo lectura («ver») o la confirmación
+ *   obligatoria («actuar»);
+ * - `preHandler` anota la petición ANTES de ejecutar el manejador. Para una escritura actuando,
+ *   la fila de auditoría (con ambas identidades) y el aviso a la persona se insertan juntos en una
+ *   transacción: si falla, la petición responde 500 y el manejador no llega a escribir nada.
+ *   Así una escritura nunca se confirma sin su auditoría ni su aviso (diseño elegido por ser el
+ *   más simple: el manejador usa su propia conexión y no puede compartir transacción);
+ * - `onSend` completa el resultado de esa fila (y retira el aviso si la escritura fue rechazada
+ *   con 4xx) o, si la petición se rechazó antes del manejador, inserta la fila ya completa.
+ */
+export function registrarControlSuplantacion(app: FastifyInstance, deps: AuthDeps): void {
+  const { db, ahora } = deps;
+  app.decorateRequest("contexto", null);
+  app.decorateRequest("auditoria", null);
+
+  app.addHook("onRequest", async (request, reply) => {
+    // Solo se libran de la BD las lecturas de estáticos y de la SPA; cualquier escritura se controla.
+    if (!esApi(request) && METODOS_SEGUROS.has(request.method)) return;
+    const s = request.contexto?.suplantacion;
+    if (!s) {
+      if (request.headers["x-confirmar-actuar"] !== undefined) {
+        return reply.code(409).send({ error: CONFIRMACION_SIN_ACTUAR });
+      }
+      return;
+    }
+
+    request.auditoria = {
+      suplantacionId: s.id,
+      actorId: s.actor.id,
+      actorNombre: s.actor.nombre,
+      sujetoId: s.sujeto.id,
+      motivoActuar: s.motivoActuar,
+      detalle: { modo: s.modo },
+    };
+    if (request.method === "POST" && request.routeOptions.url === "/api/auth/login") {
+      return reply.code(409).send({ error: LOGIN_SUPLANTANDO });
+    }
+    if (METODOS_SEGUROS.has(request.method)) return;
+    if (request.method === "POST" && RUTAS_DE_CONTROL.has(request.routeOptions.url ?? "")) return;
+
+    if (s.modo === "ver") return reply.code(403).send({ error: SOLO_LECTURA });
+    if (request.headers["x-confirmar-actuar"] !== "1") {
+      return reply.code(428).send({ error: FALTA_CONFIRMACION });
+    }
+    request.auditoria.detalle.escritura = true;
+  });
+
+  app.addHook("preHandler", async (request) => {
+    const a = request.auditoria;
+    if (!a) return;
+    const momento = ahora();
+    const ruta = rutaDe(request);
+    try {
+      await db.transaction().execute(async (trx) => {
+        const { id } = await trx
+          .insertInto("expedientes.auditoria")
+          .values({
+            momento,
+            actor_id: a.actorId,
+            sujeto_id: a.sujetoId,
+            suplantacion_id: a.suplantacionId,
+            metodo: request.method,
+            ruta,
+            ip: request.ip,
+            resultado: null,
+            detalle: a.detalle,
+          })
+          .returning("id")
+          .executeTakeFirstOrThrow();
+        a.filaId = id;
+        if (a.detalle.escritura) {
+          const aviso = await trx
+            .insertInto("expedientes.avisos_usuario")
+            .values({
+              usuario_id: a.sujetoId,
+              momento,
+              texto: `${a.actorNombre} realizó ${request.method} ${ruta} actuando como tú. Motivo: ${a.motivoActuar}`,
+            })
+            .returning("id")
+            .executeTakeFirstOrThrow();
+          a.avisoId = aviso.id;
+        }
+      });
+    } catch (error) {
+      // No se ejecuta el manejador; la respuesta de error no intenta auditarse otra vez.
+      request.auditoria = null;
+      throw error;
+    }
+  });
+
+  app.addHook("onSend", async (request, reply, payload) => {
+    const a = request.auditoria;
+    if (!a) return payload;
+    if (a.filaId === undefined) {
+      // Rechazada antes del manejador, o ruta de control que anota su evento al final.
+      await db
+        .insertInto("expedientes.auditoria")
+        .values({
+          momento: ahora(),
+          actor_id: a.actorId,
+          sujeto_id: a.sujetoId,
+          suplantacion_id: a.suplantacionId,
+          metodo: request.method,
+          ruta: rutaDe(request),
+          ip: request.ip,
+          resultado: reply.statusCode,
+          detalle: a.detalle,
+        })
+        .execute();
+      return payload;
+    }
+    try {
+      const { filaId, avisoId } = a;
+      const rechazada = reply.statusCode >= 400 && reply.statusCode < 500;
+      await db.transaction().execute(async (trx) => {
+        await trx
+          .updateTable("expedientes.auditoria")
+          .set({ resultado: reply.statusCode, detalle: a.detalle })
+          .where("id", "=", filaId)
+          .execute();
+        if (avisoId !== undefined && rechazada) {
+          await trx.deleteFrom("expedientes.avisos_usuario").where("id", "=", avisoId).execute();
+        }
+      });
+    } catch (error) {
+      // Lo ya confirmado no se puede deshacer: la fila pendiente queda como rastro de la petición.
+      request.log.error({ err: error }, "no se pudo completar la auditoría de la petición");
+    }
+    return payload;
+  });
+}
+
+/** Exige sesión y que quien la inició sea administrador, también mientras está viendo como otra persona. */
+export async function requerirAdmin(
+  { db }: AuthDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<Contexto | null> {
+  const contexto = request.contexto;
+  if (!contexto) {
+    await reply.code(401).send({ error: "Sesión no iniciada." });
+    return null;
+  }
+  const actor = await db
+    .selectFrom("expedientes.usuarios")
+    .select("es_admin")
+    .where("id", "=", contexto.actorId)
+    .executeTakeFirst();
+  if (!actor?.es_admin) {
+    await reply.code(403).send({ error: "Solo las personas administradoras pueden hacer esto." });
+    return null;
+  }
+  return contexto;
+}

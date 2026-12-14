@@ -1,7 +1,9 @@
 import type { FastifyInstance } from "fastify";
 import type { Identidad, ResolverIdentidad } from "../puerto.js";
 import { type AuthDeps, registrarAuth } from "./auth.js";
-import { sesionDe } from "./sesiones.js";
+import { registrarAvisos } from "./avisos.js";
+import { registrarSuplantacion } from "./rutas-suplantacion.js";
+import { registrarControlSuplantacion, resolverContexto } from "./suplantacion.js";
 
 /**
  * Adaptador PROVISIONAL del puerto de identidad: lista cerrada de usuarios sembrados, Argon2id,
@@ -17,22 +19,33 @@ export type IdentidadProvisional = {
 };
 
 export function crearIdentidadProvisional(deps: AuthDeps): IdentidadProvisional {
-  const { db, ahora } = deps;
+  const { db } = deps;
 
   const resolverIdentidad: ResolverIdentidad = async (request): Promise<Identidad | null> => {
-    const sesion = await sesionDe(db, request, ahora());
-    if (!sesion) return null;
+    const contexto = await resolverContexto(deps, request);
+    request.contexto = contexto;
+    if (!contexto) return null;
     const usuario = await db
       .selectFrom("expedientes.usuarios")
       .select(["id", "nombre", "perfil", "es_admin"])
-      .where("id", "=", sesion.usuarioId)
+      .where("id", "=", contexto.efectivoId)
       .executeTakeFirst();
     if (!usuario) return null;
+    const s = contexto.suplantacion;
     return {
       usuarioId: String(usuario.id),
       nombre: usuario.nombre,
       perfil: usuario.perfil,
       esAdmin: usuario.es_admin,
+      ...(s && {
+        suplantacion: {
+          actor: { id: String(s.actor.id), nombre: s.actor.nombre },
+          sujeto: { id: String(s.sujeto.id), nombre: s.sujeto.nombre },
+          motivo: s.motivo,
+          finPrevisto: s.finPrevisto,
+          modo: s.modo,
+        },
+      }),
     };
   };
 
@@ -40,7 +53,11 @@ export function crearIdentidadProvisional(deps: AuthDeps): IdentidadProvisional 
     resolverIdentidad,
     rutasPublicas: ["/api/auth/login"],
     registrar: (app) => {
+      // El control de suplantación va antes que las rutas: sus hooks solo alcanzan lo registrado después.
+      registrarControlSuplantacion(app, deps);
       registrarAuth(app, deps);
+      registrarSuplantacion(app, deps);
+      registrarAvisos(app, deps);
     },
   };
 }

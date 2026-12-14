@@ -11,8 +11,9 @@ const hashId = (token: string) => createHash("sha256").update(token).digest("hex
 export type Sesion = {
   /** Hash del identificador de la sesión (la clave en BD). */
   id: string;
-  /** La persona que ha iniciado sesión. */
+  /** La persona que ha iniciado sesión, también durante una suplantación. */
   usuarioId: number;
+  suplantacionId: number | null;
 };
 
 /** Crea la sesión en BD y la deja en una cookie firmada con el identificador opaco. */
@@ -59,11 +60,11 @@ export async function sesionDe(
   const id = hashId(token);
   const fila = await db
     .selectFrom("expedientes.sesiones")
-    .select("usuario_id")
+    .select(["usuario_id", "suplantacion_id"])
     .where("id", "=", id)
     .where("expira_en", ">", ahora)
     .executeTakeFirst();
-  return fila ? { id, usuarioId: fila.usuario_id } : null;
+  return fila ? { id, usuarioId: fila.usuario_id, suplantacionId: fila.suplantacion_id } : null;
 }
 
 export async function cerrarSesion(

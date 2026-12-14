@@ -4,6 +4,7 @@ import type { Kysely } from "kysely";
 import { loginSchema } from "../../../shared/auth.js";
 import type { Database } from "../../db.js";
 import { cerrarSesion, iniciarSesion } from "./sesiones.js";
+import { finalizar } from "./suplantacion.js";
 
 export const MAX_FALLOS = 5;
 export const BLOQUEO_MS = 15 * 60 * 1000;
@@ -72,6 +73,11 @@ export function registrarAuth(app: FastifyInstance, deps: AuthDeps): void {
   });
 
   app.post("/api/auth/logout", async (request, reply) => {
+    const suplantacion = request.contexto?.suplantacion;
+    if (suplantacion) {
+      await finalizar(db, suplantacion.id, ahora());
+      if (request.auditoria) request.auditoria.detalle.evento = "logout";
+    }
     await cerrarSesion(db, request, reply);
     return reply.code(204).send();
   });
