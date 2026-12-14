@@ -1,0 +1,382 @@
+import ExcelJS from "exceljs";
+import type { FastifyInstance } from "fastify";
+import { sql } from "kysely";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { sembrar } from "../src/server/seed-datos.js";
+import {
+  type OpcionesBusqueda,
+  type ResultadoBusqueda,
+  resultadoBusquedaSchema,
+} from "../src/shared/busqueda.js";
+import { crearApp, limpiarEstado, sesionDe, TRAMITADORA } from "./helpers.js";
+import { type BdTemporal, crearBd } from "./pg.js";
+
+let bd: BdTemporal;
+let app: FastifyInstance;
+let cookie: { cookie: string };
+
+/**
+ * Seis expedientes propios (ids 9001..9006) con valores únicos, sobre la semilla:
+ * AM 9001 ▸ lote 9002 ▸ basado 9003; individual 9004; basado 9005 directo del AM; basado 9006 fuera.
+ * Todos llevan «zzfix» en el título para poder acotar los criterios que no son únicos.
+ */
+beforeAll(async () => {
+  bd = await crearBd();
+  await sembrar(bd.db);
+  await sql`INSERT INTO expedientes_legacy.tbgradosclasificacion (idgradoclasificacion, gradoclasificacion)
+    VALUES (9001, 'ZZGRADO')`.execute(bd.db);
+  await sql`
+    INSERT INTO expedientes_legacy.tbexpedientes
+      (idexpediente, idexpedientepadre, titulo, nemotecnico, codexplargo, esam, eslote, esbasado,
+       esexpediente, estado, ambito, pecal, postagedo, idgradoclasificacion, fechainiciocontrato)
+    VALUES
+      (9001, NULL, 'Zzfix marco', 'ZZNEMO1', 'ZZ-0001', 'Sí', 'No', 'No', 'No', 'Cerrado', 'DEFENSA', 'No', NULL, NULL, NULL),
+      (9002, 9001, 'Zzfix lote', 'ZZNEMO2', 'ZZ-0002', 'No', 'sí', 'No', 'No', 'Cerrado', 'DEFENSA', 'No', NULL, NULL, NULL),
+      (9003, 9002, 'Zzfix basado', 'ZZNEMO3', 'ZZ-0003', 'No', 'No', 'Sí', 'No', 'ZZESTADO', 'ZZAMB', 'Sí', 'Sí', 9001, '2026-01-31'),
+      (9004, NULL, 'Zzfix Instalación', 'ZZNEMO4', 'ZZ-0004', 'No', 'No', 'No', 'Sí', 'Cerrado', 'ZZAMB', 'No', 'No', NULL, NULL),
+      (9005, 9001, 'Zzfix basado directo', 'ZZNEMO5', 'ZZ-0005', 'No', 'No', 'Sí', 'No', 'Cerrado', 'DEFENSA', 'Sí', NULL, NULL, NULL),
+      (9006, NULL, 'Zzfix otro', 'ZZNEMO6', 'ZZ-0006', 'No', 'No', 'No', 'Sí', 'Cerrado', 'DEFENSA', 'No', 'No', NULL, NULL)`.execute(
+    bd.db,
+  );
+  await sql`
+    INSERT INTO expedientes_legacy.tbexpedientesconentidades
+      (idexpediente, cadenacontratistas, responsableseguridad, responsablecalidad,
+       cadenacomerciales, cadenajps, cadenaracs, ejercito)
+    VALUES
+      (9003, 'ZZCONTRA, OTRA', 'Zoe Zeta', 'Quim Zeta', 'Ana Zz, Bea Zz', 'Jose Zz', 'Rac Zz', 'ZZEJERCITO'),
+      (9004, 'OTRA', '0', 'Quim Zeta', NULL, NULL, NULL, NULL)`.execute(bd.db);
+});
+afterAll(async () => {
+  await bd.cerrar();
+});
+beforeEach(async () => {
+  await limpiarEstado(bd.db);
+  app = await crearApp(bd, { ahora: () => new Date("2026-12-14T10:00:00Z") });
+  cookie = await sesionDe(app, TRAMITADORA);
+});
+afterEach(async () => {
+  await app.close();
+});
+
+const buscar = (query = "") =>
+  app.inject({ method: "GET", url: `/api/busqueda${query}`, headers: cookie });
+const resultado = async (query: string): Promise<ResultadoBusqueda> => {
+  const res = await buscar(query);
+  expect(res.statusCode, res.body).toBe(200);
+  return resultadoBusquedaSchema.parse(res.json());
+};
+/** Ids de los nodos que cumplen los criterios (no los de contexto), ordenados. */
+const coinciden = async (query: string) =>
+  (await resultado(query)).nodos
+    .filter((n) => n.coincide)
+    .map((n) => n.id)
+    .sort((a, b) => a - b);
+
+describe("GET /api/busqueda: criterios", () => {
+  it.each([
+    ["q: cada palabra, sin tildes ni mayúsculas", "?q=ZZFIX%20instalacion", [9004]],
+    ["q: nemotécnico", "?q=zznemo3", [9003]],
+    ["q: Nº Exp", "?q=zz-0005", [9005]],
+    ["q: idexpediente", "?q=9005", [9005]],
+    ["q: las palabras pueden estar en campos distintos", "?q=zznemo3%20zz-0003", [9003]],
+    ["estado", "?estado=ZZESTADO", [9003]],
+    ["contratista contiene el nombre", "?contratista=zzcontra", [9003]],
+    ["pecal con", "?q=zzfix&pecal=con", [9003, 9005]],
+    ["pecal sin", "?q=zzfix&pecal=sin", [9001, 9002, 9004, 9006]],
+    ["seguridad por grado", "?seguridad=zzgrado", [9003]],
+    ["ámbito sin distinguir mayúsculas", "?ambito=zzamb", [9003, 9004]],
+    ["Nº Exp igual al código", "?codigo=ZZ-0005", [9005]],
+    ["idexp", "?idexp=9002", [9002]],
+    ["técnico de seguridad", "?tecnico=zoe%20zeta", [9003]],
+    ["calidad", "?calidad=Quim%20Zeta", [9003, 9004]],
+    ["comercial contiene el nombre", "?comercial=bea", [9003]],
+    ["jefe de proyecto", "?jp=jose", [9003]],
+    ["rac", "?rac=rac%20zz", [9003]],
+    ["post-AGEDO solo", "?q=zzfix&postagedo=solo", [9003]],
+    ["post-AGEDO no: No o nulo", "?q=zzfix&postagedo=no", [9001, 9002, 9004, 9005, 9006]],
+    ["combinados", "?q=zzfix&ambito=zzamb&pecal=sin", [9004]],
+    ["un valor sin coincidencias", "?estado=NoExiste", []],
+  ])("%s", async (_nombre, query, ids) => {
+    expect(await coinciden(query)).toEqual(ids);
+  });
+
+  it("el tipo sale de esam, eslote, esbasado y, si no, C (sin distinguir mayúsculas)", async () => {
+    const { nodos } = await resultado("?q=zzfix");
+    expect(nodos.map((n) => [n.id, n.tipo])).toEqual([
+      [9001, "AM"],
+      [9002, "L"],
+      [9003, "B"],
+      [9004, "C"],
+      [9005, "B"],
+      [9006, "C"],
+    ]);
+  });
+
+  it("sin criterios devuelve todos los expedientes", async () => {
+    const { nodos } = await resultado("");
+    expect(nodos).toHaveLength(156);
+  });
+
+  it("un q en blanco no filtra", async () => {
+    expect((await resultado("?q=%20%20")).nodos).toHaveLength(156);
+  });
+});
+
+describe("GET /api/busqueda: árbol", () => {
+  it("un basado bajo un lote bajo un AM que no coinciden trae AM ▸ lote ▸ basado", async () => {
+    const { nodos } = await resultado("?idexp=9003");
+    expect(nodos.map((n) => [n.id, n.padre, n.coincide])).toEqual([
+      [9001, null, false],
+      [9002, 9001, false],
+      [9003, 9002, true],
+    ]);
+  });
+
+  it("si coinciden varios, los ancestros no se repiten y se ordena por código", async () => {
+    const { nodos } = await resultado("?q=zzfix&ambito=defensa");
+    expect(nodos.map((n) => [n.id, n.padre, n.coincide])).toEqual([
+      [9001, null, true],
+      [9002, 9001, true],
+      [9005, 9001, true],
+      [9006, null, true],
+    ]);
+  });
+
+  it("los campos del nodo salen de la cabecera y de la caché", async () => {
+    const { nodos } = await resultado("?idexp=9003");
+    expect(nodos.find((n) => n.id === 9003)).toEqual({
+      id: 9003,
+      padre: 9002,
+      tipo: "B",
+      codigo: "ZZ-0003",
+      titulo: "Zzfix basado",
+      nemotecnico: "ZZNEMO3",
+      estado: "ZZESTADO",
+      organo: null,
+      ejercito: "ZZEJERCITO",
+      inicio: "2026-01-31",
+      fin: null,
+      contratista: "ZZCONTRA, OTRA",
+      coincide: true,
+    });
+  });
+
+  it("recuentos cuenta solo las coincidencias, no el contexto", async () => {
+    expect((await resultado("?idexp=9003")).recuentos).toEqual({
+      am: 0,
+      individuales: 0,
+      lotes: 0,
+      basados: 1,
+    });
+    expect((await resultado("?q=zzfix")).recuentos).toEqual({
+      am: 1,
+      individuales: 2,
+      lotes: 1,
+      basados: 2,
+    });
+  });
+
+  it("un valor con comillas o SQL es solo un valor", async () => {
+    const res = await buscar(
+      `?q=${encodeURIComponent("x'; DROP TABLE expedientes_legacy.tbexpedientes;--")}`,
+    );
+    expect(res.statusCode).toBe(200);
+    expect((await resultado("?idexp=9001")).nodos).toHaveLength(1);
+  });
+});
+
+describe("GET /api/busqueda: errores", () => {
+  it.each([
+    ["pecal fuera de su lista", "?pecal=otro"],
+    ["idexp no numérico", "?idexp=abc"],
+    ["idexp negativo", "?idexp=-3"],
+    ["un parámetro desconocido", "?foo=1"],
+    ["la paginación de la bandeja no existe aquí", "?page=2"],
+  ])("%s responde 400", async (_nombre, query) => {
+    const res = await buscar(query);
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error).toMatch(/^Parámetros no válidos: /);
+  });
+
+  it("nombra el parámetro no válido", async () => {
+    expect((await buscar("?pecal=otro")).json()).toEqual({
+      error: "Parámetros no válidos: pecal.",
+    });
+  });
+
+  it.each(["/api/busqueda", "/api/busqueda/opciones", "/api/busqueda/exportar"])(
+    "%s sin sesión responde 401",
+    async (url) => {
+      expect((await app.inject({ method: "GET", url })).statusCode).toBe(401);
+    },
+  );
+});
+
+describe("GET /api/busqueda/opciones", () => {
+  const opciones = async (): Promise<OpcionesBusqueda> => {
+    const res = await app.inject({ method: "GET", url: "/api/busqueda/opciones", headers: cookie });
+    expect(res.statusCode, res.body).toBe(200);
+    return res.json();
+  };
+
+  it("trae los valores de los datos, partiendo las cadenas por la coma", async () => {
+    const o = await opciones();
+    expect(o.estados).toContain("ZZESTADO");
+    expect(o.contratistas).toEqual(expect.arrayContaining(["ZZCONTRA", "OTRA"]));
+    expect(o.contratistas).not.toContain("ZZCONTRA, OTRA");
+    expect(o.seguridad).toContain("ZZGRADO");
+    expect(o.ambitos).toEqual(expect.arrayContaining(["ZZAMB", "DEFENSA"]));
+    expect(o.codigos).toContain("ZZ-0003");
+    expect(o.ids).toEqual(expect.arrayContaining([1, 150, 9001, 9006]));
+    expect(o.tecnicos).toContain("Zoe Zeta");
+    expect(o.calidad).toContain("Quim Zeta");
+    expect(o.comerciales).toEqual(expect.arrayContaining(["Ana Zz", "Bea Zz"]));
+    expect(o.jps).toContain("Jose Zz");
+    expect(o.racs).toContain("Rac Zz");
+  });
+
+  it("sin vacíos ni «0», sin repetidos y ordenados", async () => {
+    const o = await opciones();
+    for (const [nombre, lista] of Object.entries(o)) {
+      if (nombre === "ids") {
+        expect(lista).toEqual([...(lista as number[])].sort((a, b) => a - b));
+        expect(new Set<unknown>(lista).size).toBe(lista.length);
+        continue;
+      }
+      const textos = lista as string[];
+      expect(
+        textos.every((t) => t.trim() !== ""),
+        nombre,
+      ).toBe(true);
+      expect(new Set(textos).size, nombre).toBe(textos.length);
+      expect(textos, nombre).toEqual([...textos].sort(new Intl.Collator("es").compare));
+    }
+    expect(o.tecnicos).not.toContain("0");
+  });
+});
+
+describe("GET /api/busqueda/exportar", () => {
+  const exportar = (query = "") =>
+    app.inject({ method: "GET", url: `/api/busqueda/exportar${query}`, headers: cookie });
+  const libro = async (query: string) => {
+    const res = await exportar(query);
+    expect(res.statusCode, res.body).toBe(200);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(res.rawPayload as unknown as ArrayBuffer);
+    return { res, hoja: wb.getWorksheet("Expedientes") as ExcelJS.Worksheet };
+  };
+
+  it("es un .xlsx con una fila por coincidencia, sin los ancestros de contexto", async () => {
+    const { res, hoja } = await libro("?idexp=9003");
+    expect(res.headers["content-type"]).toBe(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
+    expect(res.headers["content-disposition"]).toBe(
+      'attachment; filename="busqueda-expedientes-20261214.xlsx"',
+    );
+    expect(hoja.rowCount).toBe(2);
+    expect(hoja.getRow(1).getCell(1).value).toBe("ID");
+    expect(hoja.getRow(2).getCell(1).value).toBe(9003);
+  });
+
+  it("tiene las mismas columnas que la exportación de la bandeja", async () => {
+    const { hoja } = await libro("?q=zzfix");
+    expect(hoja.rowCount).toBe(7);
+    expect(hoja.columnCount).toBe(52);
+    expect(hoja.getRow(1).getCell(3).value).toBe("Contratistas");
+    expect(hoja.getRow(1).getCell(52).value).toBe("Hitos");
+  });
+
+  it("filas igual a las coincidencias de la búsqueda", async () => {
+    const consulta = "?ambito=defensa";
+    const { hoja } = await libro(consulta);
+    expect(hoja.rowCount - 1).toBe((await coinciden(consulta)).length);
+  });
+
+  it("un parámetro no válido responde 400", async () => {
+    expect((await exportar("?foo=1")).statusCode).toBe(400);
+  });
+});
+
+describe("GET /api/busqueda: tope", () => {
+  beforeAll(async () => {
+    await sql`
+      INSERT INTO expedientes_legacy.tbexpedientes (idexpediente, titulo, codexp, estado, ambito)
+      SELECT 20000 + n, 'Relleno ' || n, 'REL/' || n, 'Cerrado', 'RELLENO' FROM generate_series(1, 10001) n`.execute(
+      bd.db,
+    );
+  });
+  afterAll(async () => {
+    await sql`DELETE FROM expedientes_legacy.tbexpedientes WHERE codexp LIKE 'REL/%'`.execute(
+      bd.db,
+    );
+  });
+
+  it("por encima de 2.000 coincidencias la búsqueda responde 400 y pide acotar", async () => {
+    const res = await buscar("?ambito=relleno");
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error).toBe(
+      "La búsqueda admite como máximo 2000 resultados y hay 10.001 con estos criterios. Acota la búsqueda.",
+    );
+  });
+
+  it("por encima de 10.000 la exportación responde 400 y pide acotar", async () => {
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/busqueda/exportar?ambito=relleno",
+      headers: cookie,
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error).toBe(
+      "La exportación admite como máximo 10.000 expedientes y hay 10.001 con estos filtros. Acota la búsqueda.",
+    );
+  });
+});
+
+describe("semilla: jerarquía", () => {
+  const SEMILLA = sql`idexpediente <= 150`;
+  const filasSemilla = async () =>
+    (
+      await sql<{
+        id: number;
+        padre: number | null;
+        tipo: string;
+      }>`
+        SELECT idexpediente AS id, idexpedientepadre AS padre,
+          CASE WHEN esam = 'Sí' THEN 'AM' WHEN eslote = 'Sí' THEN 'L'
+               WHEN esbasado = 'Sí' THEN 'B' ELSE 'C' END AS tipo
+        FROM expedientes_legacy.tbexpedientes WHERE ${SEMILLA}`.execute(bd.db)
+    ).rows;
+
+  it("AM con 2 a 4 lotes, basados de un AM o de un lote, individuales sin padre", async () => {
+    const filas = await filasSemilla();
+    const tipoDe = new Map(filas.map((f) => [f.id, f.tipo]));
+    const lotesPorAm = new Map<number, number>();
+    for (const f of filas) {
+      if (f.tipo === "L") {
+        expect(f.padre !== null && tipoDe.get(f.padre) === "AM", `lote ${f.id}`).toBe(true);
+        lotesPorAm.set(f.padre as number, (lotesPorAm.get(f.padre as number) ?? 0) + 1);
+      }
+      if (f.tipo === "B") expect(["AM", "L"], `basado ${f.id}`).toContain(tipoDe.get(f.padre ?? 0));
+      if (f.tipo === "C" || f.tipo === "AM") expect(f.padre, `${f.tipo} ${f.id}`).toBeNull();
+    }
+    expect(lotesPorAm.size).toBeGreaterThan(0);
+    for (const n of lotesPorAm.values()) {
+      expect(n).toBeGreaterThanOrEqual(2);
+      expect(n).toBeLessThanOrEqual(4);
+    }
+    const basadosDeLote = filas.filter((f) => f.tipo === "B" && tipoDe.get(f.padre ?? 0) === "L");
+    const basadosDeAm = filas.filter((f) => f.tipo === "B" && tipoDe.get(f.padre ?? 0) === "AM");
+    expect(basadosDeLote.length).toBeGreaterThan(0);
+    expect(basadosDeAm.length).toBeGreaterThan(0);
+  });
+
+  it("hay postagedo Sí y una mezcla de ámbitos", async () => {
+    const r = await sql<{ p: string; a: string }>`
+      SELECT count(*) FILTER (WHERE postagedo = 'Sí')::text AS p,
+             count(DISTINCT ambito)::text AS a
+      FROM expedientes_legacy.tbexpedientes WHERE ${SEMILLA}`.execute(bd.db);
+    expect(Number(r.rows[0]?.p)).toBeGreaterThan(0);
+    expect(Number(r.rows[0]?.a)).toBeGreaterThanOrEqual(3);
+  });
+});

@@ -13,7 +13,7 @@ import { hoyEnMadrid } from "./fechas.js";
 import { CODIGO, condicionTarea } from "./tareas.js";
 
 /** Minúsculas y sin tildes (la ñ se conserva): la búsqueda no distingue mayúsculas ni acentos. */
-const plegar = (texto: RawBuilder<unknown>) =>
+export const plegar = (texto: RawBuilder<unknown>) =>
   sql`translate(lower(${texto}), 'áàâäéèêëíìîïóòôöúùûü', 'aaaaeeeeiiiioooouuuu')`;
 
 export const TIPO = sql`CASE WHEN lower(e.esam) = 'sí' THEN 'acuerdo_marco'

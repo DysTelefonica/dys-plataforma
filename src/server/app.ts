@@ -6,6 +6,7 @@ import Fastify, { type FastifyInstance, type FastifyPluginAsync } from "fastify"
 import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { registrarAcceso } from "./acceso.js";
+import { registrarBusqueda } from "./busqueda.js";
 import type { Database } from "./db.js";
 import { registrarExpedientes } from "./expedientes.js";
 import { registrarExportacion } from "./exportar.js";
@@ -56,6 +57,7 @@ export async function buildApp({
   registrarTareas(app, db, ahora);
   registrarExpedientes(app, db, ahora);
   registrarExportacion(app, db, ahora);
+  registrarBusqueda(app, db, ahora);
   registrarFicha(app, db);
   for (const plugin of plugins) await app.register(plugin);
 

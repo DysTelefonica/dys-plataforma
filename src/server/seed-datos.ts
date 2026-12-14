@@ -98,6 +98,9 @@ const PERFILES: readonly [Perfil, number][] = [
   ["w6", 8],
 ];
 const NUM_AM = 10;
+/** Los AM 1..6 tienen lotes (2, 3 o 4 según su id); los AM 7..10 no. */
+const AM_CON_LOTES = 6;
+const lotesDelAm = (am: number): number => (am <= AM_CON_LOTES ? 2 + (am % 3) : 0);
 
 /** Fechas como días respecto a la de referencia. */
 type Plan = {
@@ -259,6 +262,15 @@ export function generarDatos(): DatosSemilla {
     const j = Math.floor(rnd() * (i + 1));
     [perfiles[i], perfiles[j]] = [perfiles[j] as Perfil, perfiles[i] as Perfil];
   }
+  // Jerarquía: los expedientes que siguen a los AM son sus lotes (ids consecutivos por AM).
+  const lotesPorAm = new Map<number, number[]>();
+  const amDeLote = new Map<number, number>();
+  let siguienteLote = NUM_AM + 1;
+  for (let am = 1; am <= NUM_AM; am++) {
+    const ids = Array.from({ length: lotesDelAm(am) }, () => siguienteLote++);
+    lotesPorAm.set(am, ids);
+    for (const lote of ids) amDeLote.set(lote, am);
+  }
   const secuencia: Perfil[] = [...Array<Perfil>(NUM_AM).fill("am"), ...perfiles];
 
   const planDe = (perfil: Perfil): Plan => {
@@ -402,7 +414,19 @@ export function generarDatos(): DatosSemilla {
     const anyo = new Date(BASE + creacion * MS_DIA).getUTCFullYear();
     const numero = String(id).padStart(4, "0");
 
-    const padre = plan.kind === "B" ? entre(1, NUM_AM) : null;
+    // Lotes: cuelgan de su AM. Basados: de un AM o, en los AM con lotes, la mitad de uno de sus lotes.
+    // Individuales (C) y AM: sin padre.
+    const amBasado = entre(1, NUM_AM);
+    const esLote = amDeLote.has(id);
+    const kind: "AM" | "C" | "L" | "B" = esLote ? "L" : plan.kind;
+    const lotesDelBasado = lotesPorAm.get(amBasado) ?? [];
+    let padre: number | null = null;
+    if (esLote) padre = amDeLote.get(id) ?? null;
+    else if (kind === "B") {
+      const lote =
+        id % 2 === 0 ? lotesDelBasado[id % Math.max(lotesDelBasado.length, 1)] : undefined;
+      padre = lote ?? amBasado;
+    }
     const ambito = elegir(["DEFENSA", "DEFENSA", "DEFENSA", "FUERA", "HPS"]);
 
     // Suministradores: contratista principal y, a veces, subcontratistas
@@ -577,10 +601,10 @@ export function generarDatos(): DatosSemilla {
       fechainiciocontrato: fechaDia(plan.ini),
       fechafincontrato: fechaDia(plan.fin),
       fechafingarantia: fechaDia(plan.fing),
-      esam: plan.kind === "AM" ? "Sí" : "No",
-      eslote: prob(0.1) ? "Sí" : "No",
-      esbasado: plan.kind === "B" ? "Sí" : "No",
-      esexpediente: plan.kind === "C" ? "Sí" : "No",
+      esam: kind === "AM" ? "Sí" : "No",
+      eslote: kind === "L" ? "Sí" : "No",
+      esbasado: kind === "B" ? "Sí" : "No",
+      esexpediente: kind === "C" ? "Sí" : "No",
       ordinal: String(id),
       idgradoclasificacion: grado,
       idorganocontratacion: organo,
@@ -601,14 +625,20 @@ export function generarDatos(): DatosSemilla {
       adjudicado: plan.adj !== undefined ? "Sí" : "No",
       enperiododeadjudicacion: plan.estado === "Oferta" ? "Sí" : "No",
       tipo:
-        plan.kind === "AM" ? "Acuerdo marco" : plan.kind === "B" ? "Contrato basado" : "Contrato",
+        kind === "AM"
+          ? "Acuerdo marco"
+          : kind === "L"
+            ? "Lote"
+            : kind === "B"
+              ? "Contrato basado"
+              : "Contrato",
       tipoinforme: null,
       agedysaplica: prob(0.5) ? "Sí" : "No",
       agedysgenerico: "No",
       hpsaplica: ambito === "HPS" ? "Sí" : "No",
       cadenapecal: unir(pecals.map((p) => p.pecal)),
       pecal: pecals.length ? "Sí" : "No",
-      postagedo: "No",
+      postagedo: id % 6 === 0 ? "Sí" : "No",
       fechapreoferta: fechaDia(plan.pre),
       aplicaestado: plan.aplicaEstado,
       fechainiciolicitacion: fechaDia(plan.inilic),
@@ -656,7 +686,7 @@ export function generarDatos(): DatosSemilla {
       cadenaracs: unir(racs.map((r) => r.rac)),
       cadenacorreoracs: unir(racs.map((r) => r.correo ?? "")),
       cadenahitos: unir(hitos),
-      tipoparalista: plan.kind === "AM" ? "AM" : plan.kind === "C" ? "C" : "",
+      tipoparalista: kind === "AM" ? "AM" : kind === "C" ? "C" : "",
       cadenalugares: unir(lugares.map((l) => l.lugarejecucion)),
       cadenajuridicas: unir(
         idsSum.map((sid) => d.tbjuridicas.find((j) => j.idsuministrador === sid)?.juridica ?? ""),

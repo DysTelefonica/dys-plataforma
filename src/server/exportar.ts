@@ -1,6 +1,6 @@
 import { PassThrough } from "node:stream";
 import ExcelJS from "exceljs";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply } from "fastify";
 import { type Kysely, type RawBuilder, sql } from "kysely";
 import { ESTADO_TEXTO, filtrosExpedientesSchema } from "../shared/expedientes.js";
 import type { Database } from "./db.js";
@@ -127,6 +127,47 @@ function celda(columna: Columna, bruto: string | number | null): ExcelJS.CellVal
   return String(valor);
 }
 
+/** Las columnas del informe como `SELECT`, con el alias `c0..cN` que lee `responderXlsx`. */
+export const SELECT_COLUMNAS = sql.join(
+  COLUMNAS.map((c, i) => sql`${c.expr} AS ${sql.id(`c${i}`)}`),
+);
+
+/** El 400 de una exportación por encima del tope. */
+export const errorDeTope = (total: number) => {
+  const n = (x: number) => x.toLocaleString("es-ES");
+  return `La exportación admite como máximo ${n(MAX_FILAS_EXPORTACION)} expedientes y hay ${n(total)} con estos filtros. Acota la búsqueda.`;
+};
+
+/** Responde con el libro xlsx de las filas (columnas `c0..cN` de `SELECT_COLUMNAS`). */
+export function responderXlsx(
+  reply: FastifyReply,
+  rows: Record<string, string | number | null>[],
+  nombre: string,
+) {
+  // El libro se escribe en flujo: la respuesta empieza sin esperar a tenerlo entero en memoria.
+  const flujo = new PassThrough();
+  const libro = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: flujo, useStyles: true });
+  const hoja = libro.addWorksheet("Expedientes", { views: [{ state: "frozen", ySplit: 1 }] });
+  hoja.columns = COLUMNAS.map((c) => ({
+    width: c.ancho ?? 16,
+    style: FORMATO[c.tipo] ? { numFmt: FORMATO[c.tipo] } : {},
+  }));
+  hoja.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: COLUMNAS.length } };
+  const cabecera = hoja.addRow(COLUMNAS.map((c) => c.cabecera));
+  cabecera.font = { bold: true };
+  cabecera.commit();
+  for (const fila of rows) {
+    hoja.addRow(COLUMNAS.map((c, i) => celda(c, fila[`c${i}`] ?? null))).commit();
+  }
+  hoja.commit();
+  libro.commit().catch((error: Error) => flujo.destroy(error));
+
+  return reply
+    .header("Content-Type", XLSX)
+    .header("Content-Disposition", `attachment; filename="${nombre}"`)
+    .send(flujo);
+}
+
 export function registrarExportacion(
   app: FastifyInstance,
   db: Kysely<Database>,
@@ -143,46 +184,16 @@ export function registrarExportacion(
       (await sql<{ n: string }>`SELECT count(*) AS n FROM ${DESDE_BANDEJA} ${donde}`.execute(db))
         .rows[0]?.n ?? 0,
     );
-    if (total > MAX_FILAS_EXPORTACION) {
-      const n = (x: number) => x.toLocaleString("es-ES");
-      return reply.code(400).send({
-        error: `La exportación admite como máximo ${n(MAX_FILAS_EXPORTACION)} expedientes y hay ${n(total)} con estos filtros. Acota la búsqueda.`,
-      });
-    }
+    if (total > MAX_FILAS_EXPORTACION) return reply.code(400).send({ error: errorDeTope(total) });
 
-    const columnas = sql.join(COLUMNAS.map((c, i) => sql`${c.expr} AS ${sql.id(`c${i}`)}`));
     const { rows } = await sql<Record<string, string | number | null>>`
-      SELECT ${columnas}
+      SELECT ${SELECT_COLUMNAS}
       FROM ${DESDE_BANDEJA}
       LEFT JOIN expedientes_legacy.tbexpedientesconentidades c ON c.idexpediente = e.idexpediente
       ${donde}
       ${orden}
       LIMIT ${MAX_FILAS_EXPORTACION}`.execute(db);
 
-    // El libro se escribe en flujo: la respuesta empieza sin esperar a tenerlo entero en memoria.
-    const flujo = new PassThrough();
-    const libro = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: flujo, useStyles: true });
-    const hoja = libro.addWorksheet("Expedientes", { views: [{ state: "frozen", ySplit: 1 }] });
-    hoja.columns = COLUMNAS.map((c) => ({
-      width: c.ancho ?? 16,
-      style: FORMATO[c.tipo] ? { numFmt: FORMATO[c.tipo] } : {},
-    }));
-    hoja.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: COLUMNAS.length } };
-    const cabecera = hoja.addRow(COLUMNAS.map((c) => c.cabecera));
-    cabecera.font = { bold: true };
-    cabecera.commit();
-    for (const fila of rows) {
-      hoja.addRow(COLUMNAS.map((c, i) => celda(c, fila[`c${i}`] ?? null))).commit();
-    }
-    hoja.commit();
-    libro.commit().catch((error: Error) => flujo.destroy(error));
-
-    return reply
-      .header("Content-Type", XLSX)
-      .header(
-        "Content-Disposition",
-        `attachment; filename="expedientes-${hoy.replaceAll("-", "")}.xlsx"`,
-      )
-      .send(flujo);
+    return responderXlsx(reply, rows, `expedientes-${hoy.replaceAll("-", "")}.xlsx`);
   });
 }

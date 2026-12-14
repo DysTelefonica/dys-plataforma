@@ -1,0 +1,193 @@
+import type { FastifyInstance } from "fastify";
+import { type Kysely, type RawBuilder, type SqlBool, sql } from "kysely";
+import {
+  type CriteriosBusqueda,
+  criteriosBusquedaSchema,
+  type NodoBusqueda,
+  type OpcionesBusqueda,
+  type ResultadoBusqueda,
+} from "../shared/busqueda.js";
+import type { Database } from "./db.js";
+import { DESDE_BANDEJA, dia, errorDeConsulta, plegar } from "./expedientes.js";
+import { errorDeTope, MAX_FILAS_EXPORTACION, responderXlsx, SELECT_COLUMNAS } from "./exportar.js";
+import { hoyEnMadrid } from "./fechas.js";
+import { CODIGO } from "./tareas.js";
+
+/** Tope de coincidencias de una búsqueda; por encima, 400 y se pide acotarla. */
+export const MAX_RESULTADOS_BUSQUEDA = 2000;
+
+/** La bandeja más la caché de entidades (`c`) y el grado de clasificación (`g`). */
+const DESDE_BUSQUEDA = sql`${DESDE_BANDEJA}
+  LEFT JOIN expedientes_legacy.tbexpedientesconentidades c ON c.idexpediente = e.idexpediente
+  LEFT JOIN expedientes_legacy.tbgradosclasificacion g
+    ON g.idgradoclasificacion = e.idgradoclasificacion`;
+
+/** AM, lote, basado o individual, como el legacy (sin distinguir mayúsculas). */
+const TIPO_NODO = sql`CASE WHEN lower(e.esam) = 'sí' THEN 'AM'
+  WHEN lower(e.eslote) = 'sí' THEN 'L'
+  WHEN lower(e.esbasado) = 'sí' THEN 'B'
+  ELSE 'C' END`;
+
+const SEPARADOR = ", ";
+
+/** Sin distinguir mayúsculas ni tildes: la columna contiene el texto. */
+const contiene = (columna: RawBuilder<unknown>, texto: string) =>
+  sql<SqlBool>`strpos(${plegar(sql`coalesce(${columna}, '')`)}, ${plegar(sql`${texto}::text`)}) > 0`;
+const igual = (columna: RawBuilder<unknown>, texto: string) =>
+  sql<SqlBool>`lower(${columna}) = lower(${texto})`;
+
+/** El WHERE de los 14 criterios; todo valor del cliente va como parámetro. */
+function condicionesDe(c: CriteriosBusqueda): RawBuilder<SqlBool> {
+  const cond: RawBuilder<SqlBool>[] = [];
+  for (const palabra of (c.q ?? "").split(/\s+/).filter(Boolean).slice(0, 10)) {
+    cond.push(sql<SqlBool>`(
+      ${contiene(sql`e.titulo`, palabra)}
+      OR ${contiene(sql`e.nemotecnico`, palabra)}
+      OR ${contiene(CODIGO, palabra)}
+      OR ${contiene(sql`e.idexpediente::text`, palabra)})`);
+  }
+  if (c.estado) cond.push(sql<SqlBool>`e.estado = ${c.estado}`);
+  if (c.contratista) cond.push(contiene(sql`c.cadenacontratistas`, c.contratista));
+  if (c.pecal) cond.push(sql<SqlBool>`lower(e.pecal) = ${c.pecal === "con" ? "sí" : "no"}`);
+  if (c.seguridad) cond.push(igual(sql`g.gradoclasificacion`, c.seguridad));
+  if (c.ambito) cond.push(igual(sql`e.ambito`, c.ambito));
+  if (c.codigo) cond.push(igual(CODIGO, c.codigo));
+  if (c.idexp !== undefined) cond.push(sql<SqlBool>`e.idexpediente = ${c.idexp}`);
+  if (c.tecnico) cond.push(igual(sql`c.responsableseguridad`, c.tecnico));
+  if (c.calidad) cond.push(igual(sql`c.responsablecalidad`, c.calidad));
+  if (c.comercial) cond.push(contiene(sql`c.cadenacomerciales`, c.comercial));
+  if (c.jp) cond.push(contiene(sql`c.cadenajps`, c.jp));
+  if (c.rac) cond.push(contiene(sql`c.cadenaracs`, c.rac));
+  if (c.postagedo === "solo") cond.push(sql<SqlBool>`lower(e.postagedo) = 'sí'`);
+  if (c.postagedo === "no") {
+    cond.push(sql<SqlBool>`(e.postagedo IS NULL OR lower(e.postagedo) = 'no')`);
+  }
+  return cond.length ? sql<SqlBool>`${sql.join(cond, sql` AND `)}` : sql<SqlBool>`true`;
+}
+
+const collator = new Intl.Collator("es");
+const ordenadas = (xs: string[]) => [...new Set(xs)].sort(collator.compare);
+
+type FilaNodo = Omit<NodoBusqueda, "id"> & { id: number };
+
+export function registrarBusqueda(
+  app: FastifyInstance,
+  db: Kysely<Database>,
+  ahora: () => Date,
+): void {
+  const coincidencias = async (c: CriteriosBusqueda) => {
+    const donde = condicionesDe(c);
+    const total = Number(
+      (
+        await sql<{
+          n: string;
+        }>`SELECT count(*) AS n FROM ${DESDE_BUSQUEDA} WHERE ${donde}`.execute(db)
+      ).rows[0]?.n ?? 0,
+    );
+    return { donde, total };
+  };
+
+  app.get("/api/busqueda", async (request, reply): Promise<ResultadoBusqueda> => {
+    const parsed = criteriosBusquedaSchema.safeParse(request.query);
+    if (!parsed.success) return reply.code(400).send({ error: errorDeConsulta(parsed.error) });
+    const { donde, total } = await coincidencias(parsed.data);
+    if (total > MAX_RESULTADOS_BUSQUEDA) {
+      const n = (x: number) => x.toLocaleString("es-ES");
+      return reply.code(400).send({
+        error: `La búsqueda admite como máximo ${n(MAX_RESULTADOS_BUSQUEDA)} resultados y hay ${n(total)} con estos criterios. Acota la búsqueda.`,
+      });
+    }
+
+    // Las coincidencias y, subiendo por idexpedientepadre, todos sus ancestros (UNION corta ciclos).
+    const { rows } = await sql<FilaNodo>`
+      WITH RECURSIVE coincidencias AS (
+        SELECT e.idexpediente AS id FROM ${DESDE_BUSQUEDA} WHERE ${donde}
+      ), arbol AS (
+        SELECT id FROM coincidencias
+        UNION
+        SELECT p.idexpedientepadre
+        FROM arbol a JOIN expedientes_legacy.tbexpedientes p ON p.idexpediente = a.id
+        WHERE p.idexpedientepadre IS NOT NULL
+      )
+      SELECT e.idexpediente AS id,
+             CASE WHEN e.idexpedientepadre IN (SELECT id FROM arbol)
+                  THEN e.idexpedientepadre END AS padre,
+             ${TIPO_NODO} AS tipo, ${CODIGO} AS codigo, coalesce(e.titulo, '') AS titulo,
+             e.nemotecnico AS nemotecnico, e.estado AS estado,
+             o.organocontratacion AS organo, c.ejercito AS ejercito,
+             ${dia(sql`e.fechainiciocontrato`)} AS inicio, ${dia(sql`e.fechafincontrato`)} AS fin,
+             c.cadenacontratistas AS contratista,
+             e.idexpediente IN (SELECT id FROM coincidencias) AS coincide
+      FROM ${DESDE_BUSQUEDA}
+      WHERE e.idexpediente IN (SELECT id FROM arbol)
+      ORDER BY ${CODIGO}, e.idexpediente`.execute(db);
+
+    const recuentos = { am: 0, individuales: 0, lotes: 0, basados: 0 };
+    const clave = { AM: "am", C: "individuales", L: "lotes", B: "basados" } as const;
+    for (const n of rows) if (n.coincide) recuentos[clave[n.tipo]]++;
+    return { nodos: rows, recuentos };
+  });
+
+  app.get("/api/busqueda/opciones", async (): Promise<OpcionesBusqueda> => {
+    const texto = async (valores: RawBuilder<unknown>) =>
+      ordenadas(
+        (await sql<{ v: string | null }>`${valores}`.execute(db)).rows
+          .map((r) => r.v?.trim() ?? "")
+          .filter(Boolean),
+      );
+    /** Los nombres de una cadena `unir` de la caché de entidades. */
+    const cadena = (columna: string) =>
+      texto(sql`SELECT unnest(string_to_array(c.${sql.ref(columna)}, ${SEPARADOR})) AS v
+        FROM expedientes_legacy.tbexpedientesconentidades c`);
+    const [estados, seguridad, ambitos, codigos, ids] = await Promise.all([
+      texto(sql`SELECT e.estado AS v FROM expedientes_legacy.tbexpedientes e`),
+      texto(sql`SELECT g.gradoclasificacion AS v FROM expedientes_legacy.tbexpedientes e
+        JOIN expedientes_legacy.tbgradosclasificacion g
+          ON g.idgradoclasificacion = e.idgradoclasificacion`),
+      texto(sql`SELECT e.ambito AS v FROM expedientes_legacy.tbexpedientes e`),
+      texto(sql`SELECT ${CODIGO} AS v FROM expedientes_legacy.tbexpedientes e`),
+      sql<{ id: number }>`SELECT idexpediente AS id FROM expedientes_legacy.tbexpedientes
+        ORDER BY idexpediente`.execute(db),
+    ]);
+    const [contratistas, tecnicos, calidad, comerciales, jps, racs] = await Promise.all([
+      cadena("cadenacontratistas"),
+      texto(sql`SELECT nullif(c.responsableseguridad, '0') AS v
+        FROM expedientes_legacy.tbexpedientesconentidades c`),
+      texto(
+        sql`SELECT c.responsablecalidad AS v FROM expedientes_legacy.tbexpedientesconentidades c`,
+      ),
+      cadena("cadenacomerciales"),
+      cadena("cadenajps"),
+      cadena("cadenaracs"),
+    ]);
+    return {
+      estados,
+      contratistas,
+      seguridad,
+      ambitos,
+      codigos,
+      ids: ids.rows.map((r) => r.id),
+      tecnicos,
+      calidad,
+      comerciales,
+      jps,
+      racs,
+    };
+  });
+
+  app.get("/api/busqueda/exportar", async (request, reply) => {
+    const parsed = criteriosBusquedaSchema.safeParse(request.query);
+    if (!parsed.success) return reply.code(400).send({ error: errorDeConsulta(parsed.error) });
+    const { donde, total } = await coincidencias(parsed.data);
+    if (total > MAX_FILAS_EXPORTACION) return reply.code(400).send({ error: errorDeTope(total) });
+
+    const { rows } = await sql<Record<string, string | number | null>>`
+      SELECT ${SELECT_COLUMNAS}
+      FROM ${DESDE_BUSQUEDA}
+      WHERE ${donde}
+      ORDER BY ${CODIGO}, e.idexpediente
+      LIMIT ${MAX_FILAS_EXPORTACION}`.execute(db);
+    const hoy = hoyEnMadrid(ahora());
+    return responderXlsx(reply, rows, `busqueda-expedientes-${hoy.replaceAll("-", "")}.xlsx`);
+  });
+}
