@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { sql } from "kysely";
 import { type AppOptions, buildApp } from "../src/server/app.js";
 import { loadDatabaseUrl } from "../src/server/config.js";
 import { createDb } from "../src/server/db.js";
@@ -11,10 +12,30 @@ export const LUCIA = "persona.prueba25@ejemplo.invalid";
 export async function crearApp(
   ahora?: () => Date,
   trustProxy?: AppOptions["trustProxy"],
+  plugins?: AppOptions["plugins"],
 ): Promise<FastifyInstance> {
   const db = createDb(loadDatabaseUrl());
   await sembrar(db);
-  return buildApp({ commit: "test", db, sessionSecret: SESSION_SECRET, ahora, trustProxy });
+  return buildApp({
+    commit: "test",
+    db,
+    sessionSecret: SESSION_SECRET,
+    ahora,
+    trustProxy,
+    plugins,
+  });
+}
+
+/** Vacía sesiones, suplantaciones, auditoría y avisos para que cada prueba parta de cero. */
+export async function limpiarSuplantaciones(): Promise<void> {
+  const db = createDb(loadDatabaseUrl());
+  try {
+    await sql`truncate lanzadera.auditoria, lanzadera.avisos_usuario, lanzadera.sesiones, lanzadera.suplantaciones restart identity cascade`.execute(
+      db,
+    );
+  } finally {
+    await db.destroy();
+  }
 }
 
 export function login(app: FastifyInstance, email: string, password = PASSWORD_DEV) {

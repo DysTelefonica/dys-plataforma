@@ -3,7 +3,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Kysely } from "kysely";
 import { loginSchema, type Me } from "../shared/auth.js";
 import type { Database } from "./db.js";
-import { cerrarSesion, iniciarSesion, type Sesion, sesionDe } from "./sesiones.js";
+import { cerrarSesion, iniciarSesion } from "./sesiones.js";
+import { finalizar, type Identidad, suplantacionPublica } from "./suplantacion.js";
 
 export const MAX_FALLOS = 5;
 export const BLOQUEO_MS = 15 * 60 * 1000;
@@ -13,18 +14,20 @@ export type AuthDeps = { db: Kysely<Database>; ahora: () => Date };
 const incorrecto = (reply: FastifyReply) =>
   reply.code(401).send({ error: "Correo o contraseña incorrectos." });
 
-/** Exige sesión: responde 401 y devuelve `null` si no la hay. */
+/**
+ * Exige sesión: responde 401 y devuelve `null` si no la hay. La identidad la resuelve el control
+ * de suplantación en cada petición; `efectivoId` es de quien son los datos (el sujeto si hay suplantación).
+ */
 export async function requerirSesion(
-  { db, ahora }: AuthDeps,
+  _deps: AuthDeps,
   request: FastifyRequest,
   reply: FastifyReply,
-): Promise<Sesion | null> {
-  const sesion = await sesionDe(db, request, ahora());
-  if (!sesion) {
+): Promise<Identidad | null> {
+  if (!request.identidad) {
     await reply.code(401).send({ error: "Sesión no iniciada." });
     return null;
   }
-  return sesion;
+  return request.identidad;
 }
 
 export function registrarAuth(app: FastifyInstance, deps: AuthDeps): void {
@@ -86,6 +89,11 @@ export function registrarAuth(app: FastifyInstance, deps: AuthDeps): void {
   });
 
   app.post("/api/auth/logout", async (request, reply) => {
+    const suplantacion = request.identidad?.suplantacion;
+    if (suplantacion) {
+      await finalizar(db, suplantacion.id, ahora());
+      if (request.auditoria) request.auditoria.detalle.evento = "logout";
+    }
     await cerrarSesion(db, request, reply);
     return reply.code(204).send();
   });
@@ -96,7 +104,7 @@ export function registrarAuth(app: FastifyInstance, deps: AuthDeps): void {
     const usuario = await db
       .selectFrom("usuarios")
       .select(["id", "email", "nombre", "cargo", "es_admin"])
-      .where("id", "=", sesion.usuarioId)
+      .where("id", "=", sesion.efectivoId)
       .executeTakeFirstOrThrow();
     const apps = await db
       .selectFrom("aplicaciones as a")
@@ -114,6 +122,7 @@ export function registrarAuth(app: FastifyInstance, deps: AuthDeps): void {
       else otrasAplicaciones.push(app);
     }
     return {
+      ahora: ahora().toISOString(),
       usuario: {
         id: usuario.id,
         email: usuario.email,
@@ -123,6 +132,7 @@ export function registrarAuth(app: FastifyInstance, deps: AuthDeps): void {
       esAdmin: usuario.es_admin,
       aplicaciones,
       otrasAplicaciones,
+      suplantacion: sesion.suplantacion ? suplantacionPublica(sesion.suplantacion) : null,
     };
   });
 }

@@ -2,9 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Me } from "../shared/auth";
 import type { Resumen, ResumenApp } from "../shared/resumen";
 import { fetchResumen } from "./api";
-import { Cabecera } from "./Cabecera";
 import { Icon, iconoDe } from "./Icon";
-import { Lateral } from "./Lateral";
 import { diaRelativo, horaDe, minutosDesde, paraAtencion, porClave, totales } from "./resumen";
 
 type App = Me["aplicaciones"][number];
@@ -192,7 +190,7 @@ export function Home({ me }: { me: Me }) {
     isFetching,
     refetch,
   } = useQuery({
-    queryKey: ["resumen"],
+    queryKey: ["resumen", me.usuario.id],
     queryFn: fetchResumen,
   });
   const ahora = new Date();
@@ -207,83 +205,74 @@ export function Home({ me }: { me: Me }) {
 
   return (
     <>
-      <a className="skip" href="#main">
-        Saltar al contenido
-      </a>
-      <Cabecera me={me} />
-      <div className="shell">
-        <Lateral me={me} resumen={resumen} />
-        <main id="main">
-          <div className="hello">
-            <div>
-              <h1>{saludo(me.usuario.nombre, ahora)}</h1>
-              <p>
-                {fechaLarga(ahora)}
-                {total && (
-                  <>
-                    {" · "}
-                    <b className="num">{total.pendientes} tareas</b> pendientes en tus aplicaciones,{" "}
-                    <b className="num">{total.urgentes} urgentes</b>.
-                    {nombresCaidas.length > 0 && (
-                      <span className="warn-txt">
-                        {" "}
-                        Sin contar {nombresCaidas.join(", ")} (no disponible).
-                      </span>
-                    )}
-                  </>
+      <div className="hello">
+        <div>
+          <h1>{saludo(me.usuario.nombre, ahora)}</h1>
+          <p>
+            {fechaLarga(ahora)}
+            {total && (
+              <>
+                {" · "}
+                <b className="num">{total.pendientes} tareas</b> pendientes en tus aplicaciones,{" "}
+                <b className="num">{total.urgentes} urgentes</b>.
+                {nombresCaidas.length > 0 && (
+                  <span className="warn-txt">
+                    {" "}
+                    Sin contar {nombresCaidas.join(", ")} (no disponible).
+                  </span>
                 )}
-              </p>
-            </div>
-            {ultima && (
-              <span className="fresh">
-                <span className="pulse" aria-hidden="true" />
-                Contadores sincronizados a las {horaDe(ultima)}
-              </span>
+              </>
             )}
-          </div>
-
-          {error && !resumen && (
-            <p className="degbox" role="alert">
-              <Icon nombre="alert" />
-              <span>
-                No se ha podido cargar el resumen.{" "}
-                <button className="btn mini" type="button" onClick={() => refetch()}>
-                  Reintentar
-                </button>
-              </span>
-            </p>
-          )}
-
-          {resumen && <Atencion resumen={resumen} apps={me.aplicaciones} />}
-
-          <section aria-labelledby="apps">
-            <div className="sect">
-              <h2 id="apps">Tus aplicaciones</h2>
-              <span>
-                Solo ves las <span className="num">{me.aplicaciones.length}</span> a las que tienes
-                acceso · cada tarjeta muestra los contadores que aporta su aplicación
-              </span>
-            </div>
-            <ul className="tiles">
-              {me.aplicaciones.map((app) => (
-                <Tesela
-                  key={app.clave}
-                  app={app}
-                  estado={porClave(resumen, app.clave)}
-                  generadoEn={resumen?.generadoEn ?? ahora.toISOString()}
-                  reintentando={isFetching}
-                  onReintentar={() => refetch()}
-                />
-              ))}
-            </ul>
-          </section>
-
-          <p className="foot">
-            <span>Portal ligero: el detalle de cada tarea vive en su aplicación.</span>
-            <span>Datos de demostración sintéticos.</span>
           </p>
-        </main>
+        </div>
+        {ultima && (
+          <span className="fresh">
+            <span className="pulse" aria-hidden="true" />
+            Contadores sincronizados a las {horaDe(ultima)}
+          </span>
+        )}
       </div>
+
+      {error && !resumen && (
+        <p className="degbox" role="alert">
+          <Icon nombre="alert" />
+          <span>
+            No se ha podido cargar el resumen.{" "}
+            <button className="btn mini" type="button" onClick={() => refetch()}>
+              Reintentar
+            </button>
+          </span>
+        </p>
+      )}
+
+      {resumen && <Atencion resumen={resumen} apps={me.aplicaciones} />}
+
+      <section aria-labelledby="apps">
+        <div className="sect">
+          <h2 id="apps">Tus aplicaciones</h2>
+          <span>
+            Solo ves las <span className="num">{me.aplicaciones.length}</span> a las que tienes
+            acceso · cada tarjeta muestra los contadores que aporta su aplicación
+          </span>
+        </div>
+        <ul className="tiles">
+          {me.aplicaciones.map((app) => (
+            <Tesela
+              key={app.clave}
+              app={app}
+              estado={porClave(resumen, app.clave)}
+              generadoEn={resumen?.generadoEn ?? ahora.toISOString()}
+              reintentando={isFetching}
+              onReintentar={() => refetch()}
+            />
+          ))}
+        </ul>
+      </section>
+
+      <p className="foot">
+        <span>Portal ligero: el detalle de cada tarea vive en su aplicación.</span>
+        <span>Datos de demostración sintéticos.</span>
+      </p>
     </>
   );
 }

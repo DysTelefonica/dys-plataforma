@@ -1,8 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import type { Me } from "../shared/auth";
+import { Avisos } from "./Avisos";
 import { cerrarSesion } from "./api";
 import { Icon } from "./Icon";
+import { Candado, enSoloLectura, explicacionBloqueo } from "./SoloLectura";
 
 const iniciales = (nombre: string) =>
   nombre
@@ -13,13 +15,39 @@ const iniciales = (nombre: string) =>
     .join("")
     .toUpperCase();
 
+/** Acción de escritura bloqueada en «Ver como»: se puede enfocar para leer por qué. */
+function BotonBloqueado({
+  icono,
+  nombre,
+  accion,
+}: {
+  icono: "catalog" | "bulb";
+  nombre: string;
+  accion: string;
+}) {
+  const explicacion = explicacionBloqueo(accion);
+  return (
+    <button className="iconbtn wb" type="button" aria-disabled="true" title={explicacion}>
+      <Icon nombre={icono} />
+      <Candado />
+      <span className="sr">
+        {nombre}. {explicacion}
+      </span>
+    </button>
+  );
+}
+
 export function Cabecera({ me }: { me: Me }) {
   const queryClient = useQueryClient();
+  const bloqueado = enSoloLectura(me);
   const buscador = useRef<HTMLInputElement>(null);
   const salir = useMutation({
     mutationFn: cerrarSesion,
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: ["resumen"] });
+      queryClient.removeQueries({ queryKey: ["avisos"] });
+      queryClient.removeQueries({ queryKey: ["suplantaciones"] });
+      queryClient.removeQueries({ queryKey: ["personas"] });
       queryClient.setQueryData(["me"], null);
     },
   });
@@ -67,23 +95,42 @@ export function Cabecera({ me }: { me: Me }) {
         </form>
       </search>
       <span className="grow" />
-      <button
-        className="iconbtn"
-        type="button"
-        disabled
-        title="Catálogo de aplicaciones · Próximamente"
-      >
-        <Icon nombre="catalog" />
-        <span className="sr">Catálogo de aplicaciones (próximamente)</span>
-      </button>
-      <button className="iconbtn" type="button" disabled title="Proponer una mejora · Próximamente">
-        <Icon nombre="bulb" />
-        <span className="sr">Proponer una mejora (próximamente)</span>
-      </button>
-      <button className="iconbtn" type="button" disabled title="Notificaciones · Próximamente">
-        <Icon nombre="bell" />
-        <span className="sr">Notificaciones (próximamente)</span>
-      </button>
+      {bloqueado ? (
+        <>
+          <BotonBloqueado
+            icono="catalog"
+            nombre="Catálogo de aplicaciones"
+            accion="pedir acceso a otras aplicaciones"
+          />
+          <BotonBloqueado
+            icono="bulb"
+            nombre="Proponer una mejora"
+            accion="enviar propuestas de mejora"
+          />
+        </>
+      ) : (
+        <>
+          <button
+            className="iconbtn"
+            type="button"
+            disabled
+            title="Catálogo de aplicaciones · Próximamente"
+          >
+            <Icon nombre="catalog" />
+            <span className="sr">Catálogo de aplicaciones (próximamente)</span>
+          </button>
+          <button
+            className="iconbtn"
+            type="button"
+            disabled
+            title="Proponer una mejora · Próximamente"
+          >
+            <Icon nombre="bulb" />
+            <span className="sr">Proponer una mejora (próximamente)</span>
+          </button>
+        </>
+      )}
+      <Avisos />
       <div className="me">
         <span className="av" aria-hidden="true">
           {iniciales(me.usuario.nombre)}

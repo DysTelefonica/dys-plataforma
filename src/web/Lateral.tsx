@@ -1,7 +1,9 @@
+import { NavLink } from "react-router";
 import type { Me } from "../shared/auth";
 import type { Resumen, ResumenApp } from "../shared/resumen";
 import { Icon, iconoDe } from "./Icon";
 import { porClave, totales } from "./resumen";
+import { Candado, enSoloLectura, explicacionBloqueo } from "./SoloLectura";
 
 function Insignia({ estado }: { estado: ResumenApp | undefined }) {
   if (!estado) return null;
@@ -41,12 +43,13 @@ function Insignia({ estado }: { estado: ResumenApp | undefined }) {
 
 export function Lateral({ me, resumen }: { me: Me; resumen: Resumen | undefined }) {
   const total = resumen ? totales(resumen) : undefined;
+  const bloqueado = enSoloLectura(me);
   return (
     <nav className="side" aria-label="Lanzadera">
       <p className="eyebrow">Tus aplicaciones</p>
       <ul>
         <li>
-          <a href="/" aria-current="page">
+          <NavLink to="/" end>
             <Icon nombre="home" />
             <span className="nm">Inicio</span>
             {total && (
@@ -54,7 +57,7 @@ export function Lateral({ me, resumen }: { me: Me; resumen: Resumen | undefined 
                 {total.pendientes}
               </span>
             )}
-          </a>
+          </NavLink>
         </li>
         <li className="sep" aria-hidden="true" />
         {me.aplicaciones.map((app) => (
@@ -89,27 +92,69 @@ export function Lateral({ me, resumen }: { me: Me; resumen: Resumen | undefined 
         </>
       )}
 
+      {me.esAdmin && (
+        <>
+          <p className="eyebrow grp" id="admin">
+            Administración
+          </p>
+          <ul aria-labelledby="admin">
+            <li>
+              <NavLink to="/admin/personas">
+                <Icon nombre="users" />
+                <span className="nm">Personas</span>
+              </NavLink>
+            </li>
+            <li>
+              <NavLink to="/admin/suplantaciones">
+                <Icon nombre="eye" />
+                <span className="nm">Historial de suplantaciones</span>
+              </NavLink>
+            </li>
+          </ul>
+        </>
+      )}
+
       <div className="sep" aria-hidden="true" />
       <ul aria-label="Catálogo y propuestas">
         <li>
-          <button className="nv" type="button" aria-disabled="true">
+          <button
+            className={bloqueado ? "nv wb" : "nv"}
+            type="button"
+            aria-disabled="true"
+            title={bloqueado ? explicacionBloqueo("pedir acceso a otras aplicaciones") : undefined}
+          >
             <Icon nombre="catalog" />
             <span className="nm">
               Catálogo de aplicaciones
               <small className="pd">Próximamente</small>
+              {bloqueado && (
+                <span className="sr">
+                  {explicacionBloqueo("pedir acceso a otras aplicaciones")}
+                </span>
+              )}
             </span>
             <span className="nb" aria-hidden="true">
               {me.aplicaciones.length + me.otrasAplicaciones.length}
             </span>
+            {bloqueado && <Candado />}
           </button>
         </li>
         <li>
-          <button className="nv" type="button" aria-disabled="true">
+          <button
+            className={bloqueado ? "nv wb" : "nv"}
+            type="button"
+            aria-disabled="true"
+            title={bloqueado ? explicacionBloqueo("enviar propuestas de mejora") : undefined}
+          >
             <Icon nombre="bulb" />
             <span className="nm">
               Mejoras y propuestas
               <small className="pd">Próximamente</small>
+              {bloqueado && (
+                <span className="sr">{explicacionBloqueo("enviar propuestas de mejora")}</span>
+              )}
             </span>
+            {bloqueado && <Candado />}
           </button>
         </li>
       </ul>

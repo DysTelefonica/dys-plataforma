@@ -19,7 +19,7 @@ export function registrarResumen(
       .selectFrom("accesos as x")
       .innerJoin("aplicaciones as a", "a.id", "x.aplicacion_id")
       .select("a.clave")
-      .where("x.usuario_id", "=", sesion.usuarioId)
+      .where("x.usuario_id", "=", sesion.efectivoId)
       .orderBy("a.id")
       .execute();
 
