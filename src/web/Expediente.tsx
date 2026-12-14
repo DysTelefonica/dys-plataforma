@@ -12,6 +12,12 @@ const bandejaDe = (state: unknown): string => {
   return typeof valor === "string" ? valor : "";
 };
 
+/** La búsqueda de la que se llegó (`?ambito=…`, posiblemente vacía), si se llegó de ella. */
+const busquedaDe = (state: unknown): string | undefined => {
+  const valor = (state as { busqueda?: unknown } | null)?.busqueda;
+  return typeof valor === "string" ? valor : undefined;
+};
+
 /** Posición a la que lleva cada tecla de navegación de las pestañas, o -1 si no es una de ellas. */
 const destinoDe = (tecla: string, indice: number): number => {
   const n = PESTANAS.length;
@@ -37,11 +43,17 @@ export function Expediente() {
     retry: false,
   });
 
-  const volver = (
-    <Link className="btn" to={{ pathname: "/bandeja", search: bandejaDe(location.state) }}>
-      Volver a la bandeja
-    </Link>
-  );
+  const busqueda = busquedaDe(location.state);
+  const volver =
+    busqueda !== undefined ? (
+      <Link className="btn" to={{ pathname: "/expedientes", search: busqueda }}>
+        Volver a la búsqueda
+      </Link>
+    ) : (
+      <Link className="btn" to={{ pathname: "/bandeja", search: bandejaDe(location.state) }}>
+        Volver a la bandeja
+      </Link>
+    );
 
   const elegir = (pestana: Pestana) => {
     const siguiente = new URLSearchParams(params);

@@ -1,56 +1,62 @@
 import { useQuery } from "@tanstack/react-query";
-import { NavLink } from "react-router";
+import { Link, useLocation } from "react-router";
 import type { Me } from "../shared/auth";
 import { fetchTareas } from "./api";
 import { Icon, type NombreIcono } from "./Icon";
 
-const PROXIMAMENTE: { nombre: string; icono: NombreIcono }[] = [
-  { nombre: "Hitos", icono: "flag" },
-  { nombre: "Modificados", icono: "edit" },
-  { nombre: "Suministradores", icono: "truck" },
-  { nombre: "Órganos de contratación", icono: "org" },
-  { nombre: "Anualidades", icono: "cal" },
-  { nombre: "Garantías", icono: "shield" },
+// El menú principal del legacy tras el splash (Form0BDOpciones). Hitos, modificados, anualidades,
+// garantías y órganos son datos de cada expediente (pestañas de la ficha), no secciones del menú.
+// El MVP es de solo lectura: lo que escribe o abre otro formulario llegará más adelante.
+const PROXIMAMENTE: { nombre: string; icono: NombreIcono; nota: string }[] = [
+  { nombre: "Alta AM/Lote/Exp", icono: "edit", nota: "Próximamente · MVP de solo lectura" },
+  { nombre: "Entidades", icono: "org", nota: "Próximamente" },
+  { nombre: "Gestión batch E2E", icono: "batch", nota: "Próximamente · MVP de solo lectura" },
+  { nombre: "Abrir como técnico", icono: "shield", nota: "Próximamente" },
 ];
 
-/** Barra lateral de la aplicación: panel, bandeja y las secciones de entidad que llegarán. */
+/** Barra lateral: el menú principal del legacy. Tareas abre el panel; la búsqueda, el árbol de expedientes. */
 export function Sidebar({ me }: { me: Me }) {
+  const { pathname } = useLocation();
   const tareas = useQuery({
     queryKey: ["tareas", me.usuario.id],
     queryFn: fetchTareas,
     staleTime: 30_000,
   });
   const total = tareas.data?.tareas.reduce((suma, t) => suma + t.recuento, 0);
+  const enTareas = pathname === "/" || pathname === "/bandeja";
+  const enBusqueda = pathname === "/expedientes" || pathname.startsWith("/expedientes/");
 
   return (
-    <nav className="side" aria-label="Expedientes">
-      <p className="eyebrow">Expedientes</p>
+    <nav className="side" aria-label="Menú principal de Expedientes">
       <ul>
         <li>
-          <NavLink className="sl" to="/" end>
-            <Icon nombre="home" />
-            <span>Panel</span>
-          </NavLink>
-        </li>
-        <li>
-          <NavLink className="sl" to="/bandeja">
+          <Link className="sl" to="/" aria-current={enTareas ? "page" : undefined}>
             <Icon nombre="inbox" />
-            <span>Bandeja de tareas</span>
+            <span>Tareas</span>
             {total !== undefined && total > 0 && (
               <span className="nb num">
                 {total}
                 <span className="sr"> tareas pendientes</span>
               </span>
             )}
-          </NavLink>
+          </Link>
         </li>
-        {PROXIMAMENTE.map(({ nombre, icono }) => (
+      </ul>
+      <p className="eyebrow sd-tit">Expedientes</p>
+      <ul>
+        <li>
+          <Link className="sl" to="/expedientes" aria-current={enBusqueda ? "page" : undefined}>
+            <Icon nombre="search" />
+            <span>Búsqueda de expedientes</span>
+          </Link>
+        </li>
+        {PROXIMAMENTE.map(({ nombre, icono, nota }) => (
           <li key={nombre}>
             <span className="sl off" aria-disabled="true">
               <Icon nombre={icono} />
               <span className="sl-t">
                 {nombre}
-                <small>Próximamente</small>
+                <small>{nota}</small>
               </span>
             </span>
           </li>

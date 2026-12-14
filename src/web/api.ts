@@ -1,5 +1,11 @@
 import { type Me, meSchema } from "../shared/auth";
 import {
+  type OpcionesBusqueda,
+  opcionesBusquedaSchema,
+  type ResultadoBusqueda,
+  resultadoBusquedaSchema,
+} from "../shared/busqueda";
+import {
   type FiltrosDisponibles,
   filtrosDisponiblesSchema,
   type PaginaExpedientes,
@@ -114,6 +120,16 @@ export async function fetchFicha(id: string): Promise<Ficha> {
   return fichaSchema.parse(
     await (await enviar(`/api/expedientes/${encodeURIComponent(id)}`)).json(),
   );
+}
+
+export async function fetchBusqueda(criterios: URLSearchParams): Promise<ResultadoBusqueda> {
+  return resultadoBusquedaSchema.parse(
+    await (await enviar(`/api/busqueda?${criterios.toString()}`)).json(),
+  );
+}
+
+export async function fetchOpcionesBusqueda(): Promise<OpcionesBusqueda> {
+  return opcionesBusquedaSchema.parse(await (await enviar("/api/busqueda/opciones")).json());
 }
 
 /** El .xlsx de la bandeja con los mismos filtros, búsqueda y orden (sin paginación). */

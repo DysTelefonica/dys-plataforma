@@ -2,7 +2,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    include: ["tests/**/*.test.ts"],
+    include: ["tests/**/*.test.ts", "src/web/**/*.test.ts"],
     // Un postgres:16 desechable por ejecución; cada fichero crea su propia base dentro de él.
     globalSetup: ["tests/global-setup.ts"],
     // Crear la base de cada fichero y migrarla tarda más con la máquina cargada; 10 s se quedaban cortos.

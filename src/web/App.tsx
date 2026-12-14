@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Route, Routes } from "react-router";
 import { fetchMe } from "./api";
 import { Bandeja } from "./Bandeja";
+import { Busqueda } from "./Busqueda";
 import { Expediente } from "./Expediente";
 import { Home } from "./Home";
 import { Layout } from "./Layout";
@@ -20,6 +21,7 @@ export function App() {
       <Routes>
         <Route path="/admin/personas" element={<Personas me={datos} />} />
         <Route path="/bandeja" element={<Bandeja me={datos} />} />
+        <Route path="/expedientes" element={<Busqueda me={datos} />} />
         <Route path="/expedientes/:id" element={<Expediente />} />
         <Route path="*" element={<Home me={datos} />} />
       </Routes>
