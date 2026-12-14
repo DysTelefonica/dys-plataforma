@@ -1,6 +1,7 @@
 import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ajustarIdentidades } from "../src/server/identidades.js";
+import { down } from "../src/server/migrations/0002_expedientes_legacy.js";
 import { crearMigrator } from "../src/server/migrator.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -84,7 +85,20 @@ describe("forma legacy", () => {
     bd = await crearBd();
   });
   afterAll(async () => {
-    await bd.cerrar();
+    await bd?.cerrar();
+  });
+
+  it("down() se niega fuera de tests sin ALLOW_LEGACY_DOWN y no borra nada", async () => {
+    const entorno = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      await expect(down(bd.db as unknown as Parameters<typeof down>[0])).rejects.toThrow(
+        /ALLOW_LEGACY_DOWN/,
+      );
+    } finally {
+      process.env.NODE_ENV = entorno;
+    }
+    expect(await tablasLegacy(bd)).toEqual([...TABLAS].sort());
   });
 
   it("conserva los nombres legacy en minúsculas, incluido el typo y la ñ", async () => {

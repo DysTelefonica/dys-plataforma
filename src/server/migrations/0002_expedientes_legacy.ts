@@ -325,7 +325,14 @@ export async function up(db: Kysely<unknown>): Promise<void> {
 }
 
 export async function down(db: Kysely<unknown>): Promise<void> {
-  // Solo para desarrollo: orden inverso al de creación (las hijas antes que sus padres).
+  // Solo para desarrollo y tests: en una base donde el legacy escribe, esto borraría sus datos
+  // (AGENTS.md prohíbe DROP sobre expedientes_legacy). Fuera de ahí se niega.
+  if (process.env.NODE_ENV !== "test" && process.env.ALLOW_LEGACY_DOWN !== "1") {
+    throw new Error(
+      "Rollback de expedientes_legacy rechazado: solo en tests o con ALLOW_LEGACY_DOWN=1.",
+    );
+  }
+  // Orden inverso al de creación (las hijas antes que sus padres).
   for (const tabla of Object.keys(TABLAS).reverse()) {
     await sql.raw(`DROP TABLE IF EXISTS expedientes_legacy.${tabla}`).execute(db);
   }
