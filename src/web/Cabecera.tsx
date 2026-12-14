@@ -1,0 +1,108 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
+import type { Me } from "../shared/auth";
+import { cerrarSesion } from "./api";
+import { Icon } from "./Icon";
+
+const iniciales = (nombre: string) =>
+  nombre
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join("")
+    .toUpperCase();
+
+export function Cabecera({ me }: { me: Me }) {
+  const queryClient = useQueryClient();
+  const buscador = useRef<HTMLInputElement>(null);
+  const salir = useMutation({
+    mutationFn: cerrarSesion,
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: ["resumen"] });
+      queryClient.setQueryData(["me"], null);
+    },
+  });
+
+  // "/" enfoca el buscador, salvo que ya se esté escribiendo en un campo.
+  useEffect(() => {
+    function atajo(e: KeyboardEvent) {
+      const activo = document.activeElement?.tagName ?? "";
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(activo)) return;
+      e.preventDefault();
+      buscador.current?.focus();
+    }
+    document.addEventListener("keydown", atajo);
+    return () => document.removeEventListener("keydown", atajo);
+  }, []);
+
+  return (
+    <header className="top">
+      <a className="brand" href="/" aria-label="Lanzadera, inicio">
+        <span className="logo">
+          <Icon nombre="grid" />
+        </span>
+        <span>
+          Lanzadera<small>· Defensa y Seguridad</small>
+        </span>
+      </a>
+      <search className="search">
+        <form onSubmit={(e) => e.preventDefault()}>
+          <label className="sr" htmlFor="busqueda">
+            Buscar en todas las aplicaciones
+          </label>
+          <Icon nombre="search" tam="sm" />
+          <input
+            id="busqueda"
+            ref={buscador}
+            type="search"
+            placeholder="Buscar en todas tus aplicaciones…"
+            autoComplete="off"
+            title="La búsqueda global llegará próximamente"
+          />
+          <span className="kb" aria-hidden="true">
+            /
+          </span>
+        </form>
+      </search>
+      <span className="grow" />
+      <button
+        className="iconbtn"
+        type="button"
+        disabled
+        title="Catálogo de aplicaciones · Próximamente"
+      >
+        <Icon nombre="catalog" />
+        <span className="sr">Catálogo de aplicaciones (próximamente)</span>
+      </button>
+      <button className="iconbtn" type="button" disabled title="Proponer una mejora · Próximamente">
+        <Icon nombre="bulb" />
+        <span className="sr">Proponer una mejora (próximamente)</span>
+      </button>
+      <button className="iconbtn" type="button" disabled title="Notificaciones · Próximamente">
+        <Icon nombre="bell" />
+        <span className="sr">Notificaciones (próximamente)</span>
+      </button>
+      <div className="me">
+        <span className="av" aria-hidden="true">
+          {iniciales(me.usuario.nombre)}
+        </span>
+        <div className="me-datos">
+          <b>{me.usuario.nombre}</b>
+          <span>{me.usuario.cargo}</span>
+        </div>
+        <button
+          className="iconbtn"
+          type="button"
+          onClick={() => salir.mutate()}
+          disabled={salir.isPending}
+          title="Cerrar sesión"
+        >
+          <Icon nombre="logout" />
+          <span className="sr">Cerrar sesión</span>
+        </button>
+      </div>
+    </header>
+  );
+}

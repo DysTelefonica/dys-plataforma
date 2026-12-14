@@ -1,11 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { buildApp } from "../src/server/app.js";
 import { loadConfig } from "../src/server/config.js";
+import { createDb } from "../src/server/db.js";
+import { SESSION_SECRET } from "./helpers.js";
 
 const DATABASE_URL = "postgres://u:p@localhost:5432/db";
 
 async function getHealth(env: NodeJS.ProcessEnv) {
-  const app = await buildApp({ commit: loadConfig(env).commit });
+  const config = loadConfig({ SESSION_SECRET, ...env });
+  // La conexión es perezosa: este test no toca la BD.
+  const app = await buildApp({
+    commit: config.commit,
+    db: createDb(config.databaseUrl),
+    sessionSecret: config.sessionSecret,
+  });
   const res = await app.inject({ method: "GET", url: "/api/healthz" });
   await app.close();
   return res;
