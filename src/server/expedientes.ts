@@ -1,9 +1,11 @@
 import type { FastifyInstance } from "fastify";
 import { type Kysely, type RawBuilder, type SqlBool, sql } from "kysely";
+import type { ZodError } from "zod";
 import {
   type ColumnaOrden,
   consultaExpedientesSchema,
   type FiltrosDisponibles,
+  type FiltrosExpedientes,
   type PaginaExpedientes,
 } from "../shared/expedientes.js";
 import type { Database } from "./db.js";
@@ -34,11 +36,53 @@ const ORDEN: Record<ColumnaOrden, RawBuilder<unknown>> = {
   oferta: sql`e.fechaoferta`,
 };
 
-const DESDE_BANDEJA = sql`expedientes_legacy.tbexpedientes e
+export const DESDE_BANDEJA = sql`expedientes_legacy.tbexpedientes e
   LEFT JOIN expedientes_legacy.tborganoscontratacion o
     ON o.idorganocontratacion = e.idorganocontratacion`;
 
-const dia = (columna: RawBuilder<unknown>) => sql`to_char(${columna}, 'YYYY-MM-DD')`;
+export const dia = (columna: RawBuilder<unknown>) => sql`to_char(${columna}, 'YYYY-MM-DD')`;
+
+/** El mensaje de un 400 por parámetros no válidos (el mismo en la bandeja y en la exportación). */
+export const errorDeConsulta = (error: ZodError) =>
+  `Parámetros no válidos: ${[...new Set(error.issues.map((i) => i.path.join(".") || "consulta"))].join(", ")}.`;
+
+/**
+ * WHERE y ORDER BY de la bandeja sobre `DESDE_BANDEJA`: los comparten el listado y la exportación,
+ * así ambos aplican exactamente los mismos filtros, búsqueda y orden.
+ */
+export function filtrarYOrdenar(c: FiltrosExpedientes, hoy: string) {
+  const condiciones: RawBuilder<SqlBool>[] = [];
+  // Cada palabra debe aparecer en el código, el título o el órgano de contratación.
+  for (const palabra of (c.q ?? "").split(/\s+/).filter(Boolean).slice(0, 10)) {
+    const buscada = plegar(sql`${palabra}::text`);
+    condiciones.push(sql<SqlBool>`(
+        strpos(${plegar(CODIGO)}, ${buscada}) > 0
+        OR strpos(${plegar(sql`coalesce(e.titulo, '')`)}, ${buscada}) > 0
+        OR strpos(${plegar(sql`coalesce(${ORGANO}, '')`)}, ${buscada}) > 0)`);
+  }
+  if (c.estado) condiciones.push(sql<SqlBool>`e.estado = ${c.estado}`);
+  if (c.organo) condiciones.push(sql<SqlBool>`e.idorganocontratacion = ${c.organo}`);
+  if (c.tipo) condiciones.push(sql<SqlBool>`${TIPO} = ${c.tipo}`);
+  if (c.adjudicado) condiciones.push(sql<SqlBool>`lower(e.adjudicado) = lower(${c.adjudicado})`);
+  if (c.tarea) condiciones.push(condicionTarea(c.tarea, hoy));
+  const rangos = [
+    ["e.fechaadjudicacion", c.adjudicacionDesde, c.adjudicacionHasta],
+    ["e.fechafincontrato", c.finDesde, c.finHasta],
+    ["e.fechaoferta", c.ofertaDesde, c.ofertaHasta],
+  ] as const;
+  for (const [columna, desde, hasta] of rangos) {
+    const col = sql.raw(columna);
+    if (desde) condiciones.push(sql<SqlBool>`${col} >= ${desde}::date`);
+    // «Hasta» incluye todo ese día.
+    if (hasta) condiciones.push(sql<SqlBool>`${col} < ${hasta}::date + 1`);
+  }
+  const donde = condiciones.length ? sql`WHERE ${sql.join(condiciones, sql` AND `)}` : sql``;
+  const sentido = c.dir === "desc" ? sql`DESC` : sql`ASC`;
+  return {
+    donde,
+    orden: sql`ORDER BY ${ORDEN[c.sort]} ${sentido} NULLS LAST, e.idexpediente`,
+  };
+}
 
 export function registrarExpedientes(
   app: FastifyInstance,
@@ -47,39 +91,9 @@ export function registrarExpedientes(
 ): void {
   app.get("/api/expedientes", async (request, reply): Promise<PaginaExpedientes> => {
     const parsed = consultaExpedientesSchema.safeParse(request.query);
-    if (!parsed.success) {
-      const campos = [...new Set(parsed.error.issues.map((i) => i.path.join(".") || "consulta"))];
-      return reply.code(400).send({ error: `Parámetros no válidos: ${campos.join(", ")}.` });
-    }
+    if (!parsed.success) return reply.code(400).send({ error: errorDeConsulta(parsed.error) });
     const c = parsed.data;
-
-    const condiciones: RawBuilder<SqlBool>[] = [];
-    // Cada palabra debe aparecer en el código, el título o el órgano de contratación.
-    for (const palabra of (c.q ?? "").split(/\s+/).filter(Boolean).slice(0, 10)) {
-      const buscada = plegar(sql`${palabra}::text`);
-      condiciones.push(sql<SqlBool>`(
-        strpos(${plegar(CODIGO)}, ${buscada}) > 0
-        OR strpos(${plegar(sql`coalesce(e.titulo, '')`)}, ${buscada}) > 0
-        OR strpos(${plegar(sql`coalesce(${ORGANO}, '')`)}, ${buscada}) > 0)`);
-    }
-    if (c.estado) condiciones.push(sql<SqlBool>`e.estado = ${c.estado}`);
-    if (c.organo) condiciones.push(sql<SqlBool>`e.idorganocontratacion = ${c.organo}`);
-    if (c.tipo) condiciones.push(sql<SqlBool>`${TIPO} = ${c.tipo}`);
-    if (c.adjudicado) condiciones.push(sql<SqlBool>`lower(e.adjudicado) = lower(${c.adjudicado})`);
-    if (c.tarea) condiciones.push(condicionTarea(c.tarea, hoyEnMadrid(ahora())));
-    const rangos = [
-      ["e.fechaadjudicacion", c.adjudicacionDesde, c.adjudicacionHasta],
-      ["e.fechafincontrato", c.finDesde, c.finHasta],
-      ["e.fechaoferta", c.ofertaDesde, c.ofertaHasta],
-    ] as const;
-    for (const [columna, desde, hasta] of rangos) {
-      const col = sql.raw(columna);
-      if (desde) condiciones.push(sql<SqlBool>`${col} >= ${desde}::date`);
-      // «Hasta» incluye todo ese día.
-      if (hasta) condiciones.push(sql<SqlBool>`${col} < ${hasta}::date + 1`);
-    }
-    const donde = condiciones.length ? sql`WHERE ${sql.join(condiciones, sql` AND `)}` : sql``;
-    const sentido = c.dir === "desc" ? sql`DESC` : sql`ASC`;
+    const { donde, orden } = filtrarYOrdenar(c, hoyEnMadrid(ahora()));
 
     const [total, filas] = await Promise.all([
       sql<{ n: string }>`SELECT count(*) AS n FROM ${DESDE_BANDEJA} ${donde}`.execute(db),
@@ -92,7 +106,7 @@ export function registrarExpedientes(
                ${dia(sql`e.fechaoferta`)} AS oferta
         FROM ${DESDE_BANDEJA}
         ${donde}
-        ORDER BY ${ORDEN[c.sort]} ${sentido} NULLS LAST, e.idexpediente
+        ${orden}
         LIMIT ${c.size} OFFSET ${(c.page - 1) * c.size}`.execute(db),
     ]);
     const n = Number(total.rows[0]?.n ?? 0);

@@ -1,20 +1,19 @@
-import type { Tipo } from "../shared/expedientes";
+import { ESTADO_TEXTO, type Tipo } from "../shared/expedientes";
 
-/** Los estados se guardan como identificadores (`EnEjecucion`); aquí su texto y su color de insignia. */
-const ESTADOS: Record<string, { texto: string; clase: string }> = {
-  Preoferta: { texto: "Preoferta", clase: "blu" },
-  Oferta: { texto: "Oferta", clase: "blu" },
-  Adjudicada: { texto: "Adjudicada", clase: "amb" },
-  EnEjecucion: { texto: "En ejecución", clase: "grn" },
-  EnGarantia: { texto: "En garantía", clase: "gry" },
-  Cerrado: { texto: "Cerrado", clase: "gry" },
-  Desestimado: { texto: "Desestimado", clase: "gry" },
-  Perdido: { texto: "Perdido", clase: "gry" },
-  Desconocido: { texto: "Desconocido", clase: "red" },
+const CLASES: Record<string, string> = {
+  Preoferta: "blu",
+  Oferta: "blu",
+  Adjudicada: "amb",
+  EnEjecucion: "grn",
+  EnGarantia: "gry",
+  Cerrado: "gry",
+  Desestimado: "gry",
+  Perdido: "gry",
+  Desconocido: "red",
 };
 
-export const estadoTexto = (estado: string) => ESTADOS[estado]?.texto ?? estado;
-export const estadoClase = (estado: string) => ESTADOS[estado]?.clase ?? "gry";
+export const estadoTexto = (estado: string) => ESTADO_TEXTO[estado] ?? estado;
+export const estadoClase = (estado: string) => CLASES[estado] ?? "gry";
 
 export const TIPO_TEXTO: Record<Tipo, string> = {
   expediente: "Expediente",

@@ -5,5 +5,7 @@ export default defineConfig({
     include: ["tests/**/*.test.ts"],
     // Un postgres:16 desechable por ejecución; cada fichero crea su propia base dentro de él.
     globalSetup: ["tests/global-setup.ts"],
+    // Crear la base de cada fichero y migrarla tarda más con la máquina cargada; 10 s se quedaban cortos.
+    hookTimeout: 60_000,
   },
 });

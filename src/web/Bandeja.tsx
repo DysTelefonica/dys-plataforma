@@ -1,10 +1,10 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import type { Me } from "../shared/auth";
 import { type ConsultaExpedientes, PAGINA_MAX, RANGOS_FECHA } from "../shared/expedientes";
 import { TAREAS } from "../shared/tareas";
-import { fetchExpedientes, fetchFiltros } from "./api";
+import { exportarExpedientes, fetchExpedientes, fetchFiltros } from "./api";
 import { BandejaFiltros } from "./BandejaFiltros";
 import { BandejaTabla } from "./BandejaTabla";
 import { escribirConsulta, leerConsulta } from "./bandeja-url";
@@ -94,6 +94,24 @@ export function Bandeja({ me }: { me: Me }) {
   const chips = chipsDe(consulta, nombreOrgano);
   const datos = pagina.data;
 
+  // Exporta lo que se ve: los mismos filtros, búsqueda y orden, y todas las páginas.
+  const exportar = useMutation({
+    mutationFn: () => {
+      const filtros = new URLSearchParams(peticion);
+      filtros.delete("page");
+      filtros.delete("size");
+      return exportarExpedientes(filtros);
+    },
+    onSuccess: ({ blob, nombre }) => {
+      const url = URL.createObjectURL(blob);
+      const enlace = document.createElement("a");
+      enlace.href = url;
+      enlace.download = nombre;
+      enlace.click();
+      URL.revokeObjectURL(url);
+    },
+  });
+
   const buscar = (e: FormEvent) => {
     e.preventDefault();
     cambiar({ q: texto.trim() || undefined });
@@ -123,7 +141,21 @@ export function Bandeja({ me }: { me: Me }) {
               : "Cargando…"}
           </p>
         </div>
+        <button
+          type="button"
+          className="btn"
+          disabled={exportar.isPending || !datos || datos.total === 0}
+          onClick={() => exportar.mutate()}
+        >
+          <Icon nombre="download" />
+          {exportar.isPending ? "Exportando…" : "Exportar a Excel"}
+        </button>
       </div>
+      {exportar.isError && (
+        <p className="note red" role="alert">
+          {exportar.error.message}
+        </p>
+      )}
       {invalida && (
         <p className="note red" role="alert">
           Algunos parámetros de la dirección no son válidos y se han ignorado.

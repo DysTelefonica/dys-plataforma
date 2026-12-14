@@ -115,3 +115,12 @@ export async function fetchFicha(id: string): Promise<Ficha> {
     await (await enviar(`/api/expedientes/${encodeURIComponent(id)}`)).json(),
   );
 }
+
+/** El .xlsx de la bandeja con los mismos filtros, búsqueda y orden (sin paginación). */
+export async function exportarExpedientes(
+  filtros: URLSearchParams,
+): Promise<{ blob: Blob; nombre: string }> {
+  const res = await enviar(`/api/expedientes/exportar.xlsx?${filtros.toString()}`);
+  const nombre = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1];
+  return { blob: await res.blob(), nombre: nombre ?? "expedientes.xlsx" };
+}

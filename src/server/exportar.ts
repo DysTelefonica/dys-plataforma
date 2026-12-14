@@ -1,0 +1,188 @@
+import { PassThrough } from "node:stream";
+import ExcelJS from "exceljs";
+import type { FastifyInstance } from "fastify";
+import { type Kysely, type RawBuilder, sql } from "kysely";
+import { ESTADO_TEXTO, filtrosExpedientesSchema } from "../shared/expedientes.js";
+import type { Database } from "./db.js";
+import { DESDE_BANDEJA, dia, errorDeConsulta, filtrarYOrdenar } from "./expedientes.js";
+import { hoyEnMadrid } from "./fechas.js";
+
+/** Tope de filas de una exportación; por encima, 400 y se pide acotar la búsqueda. */
+export const MAX_FILAS_EXPORTACION = 10_000;
+
+const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const FORMATO_FECHA = "dd/mm/yyyy";
+const FORMATO_EUROS = '#,##0.00 "€"';
+
+type Tipo = "texto" | "numero" | "fecha" | "euros";
+type Columna = {
+  cabecera: string;
+  expr: RawBuilder<unknown>;
+  tipo: Tipo;
+  ancho?: number;
+  /** Lo que se escribe en la celda cuando no es el valor tal cual de la BD. */
+  convertir?: (valor: string | number | null) => string | number | null;
+};
+
+const e = (columna: string): RawBuilder<unknown> => sql.ref(`e.${columna}`);
+const cache = (columna: string): RawBuilder<unknown> => sql.ref(`c.${columna}`);
+const fecha = (cabecera: string, columna: string): Columna => ({
+  cabecera,
+  expr: dia(e(columna)),
+  tipo: "fecha",
+  ancho: 13,
+});
+
+/**
+ * Las columnas del «Informe completo» del legacy, con su orden y sus cabeceras: el diccionario
+ * `Entorno.ColCamposInformeCompleto` (access2web-blueprint, expedientes/src/classes/Entorno.cls),
+ * que es lo que escribe `Helper_ExpedientesExportExcel.GenerarConsultaExpedientes`. Las cadenas
+ * (contratistas, jefes de proyecto, comerciales, RAC, hitos…) y los nombres vienen de la caché
+ * `tbexpedientesconentidades`, como las lee el legacy.
+ */
+const COLUMNAS: Columna[] = [
+  { cabecera: "ID", expr: e("idexpediente"), tipo: "numero", ancho: 8 },
+  { cabecera: "IDExpedientePadre", expr: e("idexpedientepadre"), tipo: "numero", ancho: 12 },
+  { cabecera: "Contratistas", expr: cache("cadenacontratistas"), tipo: "texto", ancho: 24 },
+  { cabecera: "Nemotécnico", expr: e("nemotecnico"), tipo: "texto", ancho: 16 },
+  { cabecera: "Título", expr: e("titulo"), tipo: "texto", ancho: 60 },
+  { cabecera: "ObjetoContrato", expr: e("objetocontrato"), tipo: "texto", ancho: 40 },
+  { cabecera: "Importe Licitación", expr: e("importelicitacion"), tipo: "euros", ancho: 18 },
+  { cabecera: "Importe Contratación", expr: e("importecontratacion"), tipo: "euros", ancho: 18 },
+  { cabecera: "Cod Proyecto", expr: e("codproyecto"), tipo: "texto", ancho: 14 },
+  { cabecera: "Nº Exp. Corto", expr: e("codexp"), tipo: "texto", ancho: 14 },
+  { cabecera: "Nº Exp. Largo", expr: e("codexplargo"), tipo: "texto", ancho: 18 },
+  { cabecera: "CodS4H", expr: e("cods4h"), tipo: "texto", ancho: 12 },
+  { cabecera: "Cod. Actividad", expr: e("codigoactividad"), tipo: "texto", ancho: 14 },
+  fecha("Fecha Inicio", "fechainiciocontrato"),
+  fecha("Fecha Fin", "fechafincontrato"),
+  { cabecera: "Garantía (meses)", expr: e("garantiameses"), tipo: "numero", ancho: 12 },
+  fecha("Fecha Fin Garantía", "fechafingarantia"),
+  { cabecera: "AM", expr: e("esam"), tipo: "texto", ancho: 6 },
+  { cabecera: "Lote", expr: e("eslote"), tipo: "texto", ancho: 6 },
+  { cabecera: "Basado", expr: e("esbasado"), tipo: "texto", ancho: 8 },
+  { cabecera: "Expediente", expr: e("esexpediente"), tipo: "texto", ancho: 11 },
+  { cabecera: "Número", expr: e("ordinal"), tipo: "texto", ancho: 9 },
+  { cabecera: "Clasificación", expr: cache("clasificacion"), tipo: "texto", ancho: 20 },
+  { cabecera: "OrganoContratación", expr: sql`o.organocontratacion`, tipo: "texto", ancho: 36 },
+  { cabecera: "Oficina de Programa", expr: cache("oficinaprograma"), tipo: "texto", ancho: 24 },
+  { cabecera: "Ejército", expr: cache("ejercito"), tipo: "texto", ancho: 18 },
+  { cabecera: "AccesoSharepoint", expr: e("accesosharepoint"), tipo: "texto", ancho: 30 },
+  { cabecera: "Observaciones", expr: e("observaciones"), tipo: "texto", ancho: 40 },
+  { cabecera: "Se Ejecuta en Defensa", expr: e("ambito"), tipo: "texto", ancho: 14 },
+  { cabecera: "NPedido", expr: e("npedido"), tipo: "texto", ancho: 14 },
+  { cabecera: "Calidad", expr: cache("responsablecalidad"), tipo: "texto", ancho: 24 },
+  {
+    cabecera: "Seguridad",
+    // Como el legacy: sin responsable de seguridad (vacío o 0), «N/A».
+    expr: sql`coalesce(nullif(nullif(c.responsableseguridad, ''), '0'), 'N/A')`,
+    tipo: "texto",
+    ancho: 24,
+  },
+  { cabecera: "Para AGEDYS", expr: e("agedysaplica"), tipo: "texto", ancho: 12 },
+  { cabecera: "AGEDYS Genérico", expr: e("agedysgenerico"), tipo: "texto", ancho: 14 },
+  { cabecera: "Para HPS", expr: e("hpsaplica"), tipo: "texto", ancho: 10 },
+  { cabecera: "Tipo", expr: e("tipo"), tipo: "texto", ancho: 18 },
+  { cabecera: "CadenaPecal", expr: e("cadenapecal"), tipo: "texto", ancho: 16 },
+  { cabecera: "Pecal", expr: e("pecal"), tipo: "texto", ancho: 7 },
+  { cabecera: "POSTAGEDO", expr: e("postagedo"), tipo: "texto", ancho: 11 },
+  { cabecera: "Aplica Estado", expr: e("aplicaestado"), tipo: "texto", ancho: 13 },
+  fecha("F.PreOferta", "fechapreoferta"),
+  fecha("F.Oferta", "fechaoferta"),
+  fecha("F.Adjudicación", "fechaadjudicacion"),
+  fecha("F.Firma", "fechafirmacontrato"),
+  fecha("F.Certificación", "fechacertificacion"),
+  fecha("F.Perdida", "fechaperdida"),
+  fecha("F.Desestimada", "fechadesestimada"),
+  {
+    // El legacy rotula esta columna con el nombre del campo calculado (ESTADOCalculadoTexto).
+    cabecera: "Estado",
+    expr: e("estado"),
+    tipo: "texto",
+    ancho: 14,
+    convertir: (v) => (typeof v === "string" ? (ESTADO_TEXTO[v] ?? v) : v),
+  },
+  { cabecera: "Jefe Proyecto", expr: cache("cadenajps"), tipo: "texto", ancho: 24 },
+  { cabecera: "Comerciales", expr: cache("cadenacomerciales"), tipo: "texto", ancho: 24 },
+  { cabecera: "Racs", expr: cache("cadenaracs"), tipo: "texto", ancho: 24 },
+  { cabecera: "Hitos", expr: cache("cadenahitos"), tipo: "texto", ancho: 30 },
+];
+
+const FORMATO: Record<Tipo, string | undefined> = {
+  texto: undefined,
+  numero: undefined,
+  fecha: FORMATO_FECHA,
+  euros: FORMATO_EUROS,
+};
+
+/** El valor de la celda: `YYYY-MM-DD` es una fecha de verdad (a medianoche UTC) y no un texto. */
+function celda(columna: Columna, bruto: string | number | null): ExcelJS.CellValue {
+  const valor = columna.convertir ? columna.convertir(bruto) : bruto;
+  if (valor === null || valor === "") return null;
+  if (columna.tipo === "fecha") return new Date(`${valor}T00:00:00Z`);
+  if (columna.tipo === "numero" || columna.tipo === "euros") {
+    const n = Number(valor);
+    return Number.isFinite(n) ? n : String(valor);
+  }
+  return String(valor);
+}
+
+export function registrarExportacion(
+  app: FastifyInstance,
+  db: Kysely<Database>,
+  ahora: () => Date,
+): void {
+  app.get("/api/expedientes/exportar.xlsx", async (request, reply) => {
+    // Los mismos filtros, búsqueda y orden que la bandeja (y su validación); sin paginación.
+    const parsed = filtrosExpedientesSchema.safeParse(request.query);
+    if (!parsed.success) return reply.code(400).send({ error: errorDeConsulta(parsed.error) });
+    const hoy = hoyEnMadrid(ahora());
+    const { donde, orden } = filtrarYOrdenar(parsed.data, hoy);
+
+    const total = Number(
+      (await sql<{ n: string }>`SELECT count(*) AS n FROM ${DESDE_BANDEJA} ${donde}`.execute(db))
+        .rows[0]?.n ?? 0,
+    );
+    if (total > MAX_FILAS_EXPORTACION) {
+      const n = (x: number) => x.toLocaleString("es-ES");
+      return reply.code(400).send({
+        error: `La exportación admite como máximo ${n(MAX_FILAS_EXPORTACION)} expedientes y hay ${n(total)} con estos filtros. Acota la búsqueda.`,
+      });
+    }
+
+    const columnas = sql.join(COLUMNAS.map((c, i) => sql`${c.expr} AS ${sql.id(`c${i}`)}`));
+    const { rows } = await sql<Record<string, string | number | null>>`
+      SELECT ${columnas}
+      FROM ${DESDE_BANDEJA}
+      LEFT JOIN expedientes_legacy.tbexpedientesconentidades c ON c.idexpediente = e.idexpediente
+      ${donde}
+      ${orden}
+      LIMIT ${MAX_FILAS_EXPORTACION}`.execute(db);
+
+    // El libro se escribe en flujo: la respuesta empieza sin esperar a tenerlo entero en memoria.
+    const flujo = new PassThrough();
+    const libro = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: flujo, useStyles: true });
+    const hoja = libro.addWorksheet("Expedientes", { views: [{ state: "frozen", ySplit: 1 }] });
+    hoja.columns = COLUMNAS.map((c) => ({
+      width: c.ancho ?? 16,
+      style: FORMATO[c.tipo] ? { numFmt: FORMATO[c.tipo] } : {},
+    }));
+    hoja.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: COLUMNAS.length } };
+    const cabecera = hoja.addRow(COLUMNAS.map((c) => c.cabecera));
+    cabecera.font = { bold: true };
+    cabecera.commit();
+    for (const fila of rows) {
+      hoja.addRow(COLUMNAS.map((c, i) => celda(c, fila[`c${i}`] ?? null))).commit();
+    }
+    hoja.commit();
+    libro.commit().catch((error: Error) => flujo.destroy(error));
+
+    return reply
+      .header("Content-Type", XLSX)
+      .header(
+        "Content-Disposition",
+        `attachment; filename="expedientes-${hoy.replaceAll("-", "")}.xlsx"`,
+      )
+      .send(flujo);
+  });
+}

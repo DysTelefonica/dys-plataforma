@@ -22,6 +22,7 @@ const TRAZOS = {
   clock: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 7v5l3 2",
   help: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7 M12 17h.01",
   euro: "M17 6a7 7 0 1 0 0 12 M4 10h9 M4 14h9",
+  download: "M12 4v11 M7 11l5 5 5-5 M5 20h14",
 } as const;
 
 export type NombreIcono = keyof typeof TRAZOS;

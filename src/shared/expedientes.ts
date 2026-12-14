@@ -22,12 +22,23 @@ export type ColumnaOrden = (typeof COLUMNAS_ORDEN)[number];
 export const TIPOS = ["expediente", "basado", "acuerdo_marco"] as const;
 export type Tipo = (typeof TIPOS)[number];
 
+/** Los estados se guardan como identificadores (`EnEjecucion`); este es el texto que se muestra. */
+export const ESTADO_TEXTO: Record<string, string> = {
+  Preoferta: "Preoferta",
+  Oferta: "Oferta",
+  Adjudicada: "Adjudicada",
+  EnEjecucion: "En ejecución",
+  EnGarantia: "En garantía",
+  Cerrado: "Cerrado",
+  Desestimado: "Desestimado",
+  Perdido: "Perdido",
+  Desconocido: "Desconocido",
+};
+
 const fecha = z.iso.date();
 
-/** `?page=&size=&sort=&dir=&q=&estado=&organo=&tipo=&adjudicado=&tarea=&…Desde=&…Hasta=`. */
-const camposConsulta = {
-  page: z.coerce.number().int().min(1).default(1),
-  size: z.coerce.number().int().min(1).max(PAGINA_MAX).default(PAGINA_DEFECTO),
+/** Filtros, búsqueda y orden: `?sort=&dir=&q=&estado=&organo=&tipo=&adjudicado=&tarea=&…Desde=&…Hasta=`. */
+const camposFiltro = {
   sort: z.enum(COLUMNAS_ORDEN).default("codigo"),
   dir: z.enum(["asc", "desc"]).default("asc"),
   q: z.string().trim().max(200).optional(),
@@ -44,13 +55,23 @@ const camposConsulta = {
   ofertaHasta: fecha.optional(),
 };
 
+/** La bandeja añade la paginación; la exportación a Excel no. */
+const camposConsulta = {
+  page: z.coerce.number().int().min(1).default(1),
+  size: z.coerce.number().int().min(1).max(PAGINA_MAX).default(PAGINA_DEFECTO),
+  ...camposFiltro,
+};
+
 export const RANGOS_FECHA = [
   { clave: "adjudicacion", etiqueta: "Adjudicación" },
   { clave: "fin", etiqueta: "Fin de contrato" },
   { clave: "oferta", etiqueta: "Oferta" },
 ] as const;
 
-export const consultaExpedientesSchema = z.strictObject(camposConsulta).superRefine((c, ctx) => {
+const validarRangos = (
+  c: Partial<Record<`${(typeof RANGOS_FECHA)[number]["clave"]}${"Desde" | "Hasta"}`, string>>,
+  ctx: z.RefinementCtx,
+) => {
   for (const { clave } of RANGOS_FECHA) {
     const desde = c[`${clave}Desde`];
     const hasta = c[`${clave}Hasta`];
@@ -62,7 +83,11 @@ export const consultaExpedientesSchema = z.strictObject(camposConsulta).superRef
       });
     }
   }
-});
+};
+
+export const consultaExpedientesSchema = z.strictObject(camposConsulta).superRefine(validarRangos);
+export const filtrosExpedientesSchema = z.strictObject(camposFiltro).superRefine(validarRangos);
+export type FiltrosExpedientes = z.infer<typeof filtrosExpedientesSchema>;
 export type ConsultaExpedientes = z.infer<typeof consultaExpedientesSchema>;
 
 export const expedienteFilaSchema = z.object({
