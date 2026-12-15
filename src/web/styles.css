@@ -2976,3 +2976,67 @@ tr.flag th[scope="row"] {
     margin-left: 0;
   }
 }
+
+/* Cambiar Tipo */
+.ct-form {
+  display: grid;
+  gap: 14px;
+}
+.ct-padre {
+  display: flex;
+  gap: 8px;
+}
+.ct-busca {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f6f8fc;
+}
+.ct-busca input:not([type="radio"]) {
+  border: 1px solid #6d7b94;
+  border-radius: 8px;
+  padding: 8px 10px;
+  min-height: 38px;
+  background: #fff;
+}
+.fld .ct-padre input,
+.ct-busca .ct-padre input:not([type="radio"]) {
+  flex: 1;
+  width: auto;
+}
+.ct-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+.ct-fila {
+  display: grid;
+  grid-template-columns: 56px 80px 120px 1fr;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ct-fila:hover,
+.ct-fila:focus-visible {
+  background: #eef3fc;
+}
+.ct-ok {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #eaf6ee;
+}

@@ -35,7 +35,12 @@ const pendiente = (id: AccionId, etiqueta: string): Accion => ({
 const alta = pendiente("alta", "Alta");
 const altaDerivado = pendiente("alta-derivado", "Alta Deriv.");
 const detalle: Accion = { id: "detalle", etiqueta: "Detalle", escribe: false, operativa: true };
-const cambiarTipo = pendiente("cambiar-tipo", "Cambiar Tipo");
+const cambiarTipo: Accion = {
+  id: "cambiar-tipo",
+  etiqueta: "Cambiar Tipo",
+  escribe: true,
+  operativa: true,
+};
 const enlazarE2e = pendiente("enlazar-e2e", "Enlazar a E2E");
 const eliminar: Accion = { id: "eliminar", etiqueta: "Eliminar", escribe: true, operativa: true };
 const excel: Accion = { id: "excel", etiqueta: "Excel", escribe: false, operativa: true };

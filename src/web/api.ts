@@ -8,6 +8,13 @@ import {
   resultadoBusquedaSchema,
 } from "../shared/busqueda";
 import {
+  type CambiarTipo,
+  type Padres,
+  padresSchema,
+  type ResultadoCambioTipo,
+  resultadoCambioTipoSchema,
+} from "../shared/cambiar-tipo";
+import {
   type Catalogo,
   catalogoSchema,
   type GuardarRespuesta,
@@ -302,3 +309,30 @@ export const quitarEmpresa = (expediente: number, relacion: number, actuando: bo
     null,
     actuando,
   );
+
+/** Cambiar Tipo: devuelve el expediente y cómo ha quedado. «Actuar como» exige su confirmación. */
+export async function cambiarTipo(
+  expediente: number,
+  cuerpo: CambiarTipo,
+  actuando: boolean,
+): Promise<ResultadoCambioTipo> {
+  const res = await enviar(
+    `/api/expedientes/${encodeURIComponent(String(expediente))}/cambiar-tipo`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(actuando && { "X-Confirmar-Actuar": "1" }),
+      },
+      body: JSON.stringify(cuerpo),
+    },
+  );
+  return resultadoCambioTipoSchema.parse(await res.json());
+}
+
+/** El buscador de padre del cambio de tipo. */
+export async function fetchPadres(q: string): Promise<Padres> {
+  return padresSchema.parse(
+    await (await enviar(`/api/cambiar-tipo/padres?${new URLSearchParams({ q })}`)).json(),
+  );
+}

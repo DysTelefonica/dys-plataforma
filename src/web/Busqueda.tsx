@@ -3,6 +3,7 @@ import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import type { Me } from "../shared/auth";
 import type { CriteriosBusqueda, NodoBusqueda } from "../shared/busqueda";
+import { MENSAJES, type ResultadoCambioTipo } from "../shared/cambiar-tipo";
 import { esTramitador } from "../shared/perfil";
 import {
   eliminarExpediente,
@@ -39,9 +40,16 @@ import {
   seGuarda,
   valorMostrado,
 } from "./busqueda-mostrar-estado";
+import { CambiarTipo } from "./CambiarTipo";
 
 const RETARDO_PALABRA_CLAVE = 400;
 const n = (x: number) => x.toLocaleString("es-ES");
+const TIPO_NUEVO: Record<ResultadoCambioTipo["tipo"], string> = {
+  AM: "ahora es un Acuerdo Marco",
+  C: "ahora es un Expediente individual",
+  L: "ahora es un Lote",
+  B: "ahora es un Contrato basado",
+};
 
 /** Búsqueda de expedientes (legacy `FormExpedientesGestion`): criterios arriba y tres columnas AM | Lotes | Basados. */
 export function Busqueda({ me }: { me: Me }) {
@@ -209,6 +217,48 @@ export function Busqueda({ me }: { me: Me }) {
     });
   };
 
+  // Cambiar Tipo (legacy `m_FormCambioTipo_CambioRealizado`): al terminar se vuelve a filtrar, así que
+  // el legacy borra la selección y las listas se rellenan de nuevo con los criterios.
+  const [cambiando, setCambiando] = useState<number | null>(null);
+  const [hecho, setHecho] = useState<string | null>(null);
+  const [bloqueo, setBloqueo] = useState<string | null>(null);
+  const nodoCambiando = cambiando === null ? undefined : conocidos.get(cambiando);
+  const tipoCambiado = (r: ResultadoCambioTipo) => {
+    setCambiando(null);
+    setGuardado(null);
+    setHecho(`Tipo cambiado: ${TIPO_NUEVO[r.tipo]}.`);
+    void queryClient.invalidateQueries({ queryKey: ["busqueda"] });
+    void queryClient.invalidateQueries({ queryKey: ["busqueda-hijos"] });
+    void queryClient.invalidateQueries({ queryKey: ["ficha"] });
+  };
+
+  // `CambiarTipo` del legacy: con derivados no se abre (por lista: un individual de la lista de AM
+  // recibe el mensaje del AM); el servidor lo vuelve a comprobar.
+  const abrirCambiarTipo = async (id: number) => {
+    setHecho(null);
+    setBloqueo(null);
+    const nodo = conocidos.get(id);
+    if (!nodo) return;
+    if (nodo.tipo === "AM" || nodo.tipo === "C" || nodo.tipo === "L") {
+      setOcupado(true);
+      try {
+        const { nodos: hijos } = await queryClient.fetchQuery({
+          queryKey: ["busqueda-hijos", me.usuario.id, id],
+          queryFn: () => fetchHijosBusqueda(id),
+          staleTime: 0,
+        });
+        if (hijos.length > 0) {
+          return setBloqueo(nodo.tipo === "L" ? MENSAJES.derivadosLote : MENSAJES.derivadosAM);
+        }
+      } catch {
+        return setErrorHijos(true);
+      } finally {
+        setOcupado(false);
+      }
+    }
+    setCambiando(id);
+  };
+
   // Como el legacy tras borrar: se vuelve a filtrar (la selección se limpia) y, si el padre sigue
   // en su lista (lote → AM, basado → lote), se vuelve a pulsar para ver sus hijos al día.
   const eliminar = async (lista: Lista, id: number) => {
@@ -332,8 +382,28 @@ export function Busqueda({ me }: { me: Me }) {
           alElegir={elegir}
           alQuitar={() => setGuardado(null)}
           alAbrir={abrir}
+          alCambiarTipo={abrirCambiarTipo}
           alEliminar={eliminar}
           excelDe={(ids) => `/api/busqueda/exportar?${new URLSearchParams({ ids: ids.join(",") })}`}
+        />
+      )}
+      {bloqueo && (
+        <p className="err" role="alert">
+          {bloqueo}
+        </p>
+      )}
+      {hecho && (
+        <p className="ct-ok" role="status">
+          {hecho}
+        </p>
+      )}
+      {nodoCambiando && (
+        <CambiarTipo
+          nodo={nodoCambiando}
+          conocidos={conocidos}
+          actuando={me.suplantacion?.modo === "actuar"}
+          onCerrar={() => setCambiando(null)}
+          onHecho={tipoCambiado}
         />
       )}
       <BusquedaSeleccion ruta={ruta} alAbrir={abrir} alQuitar={() => setGuardado(null)} />

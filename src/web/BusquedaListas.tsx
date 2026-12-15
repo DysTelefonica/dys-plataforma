@@ -130,6 +130,8 @@ type Props = {
   alElegir: (lista: Lista, id: number) => void;
   alQuitar: () => void;
   alAbrir: (id: number) => void;
+  /** Abre el diálogo de Cambiar Tipo para la fila pulsada. */
+  alCambiarTipo: (id: number) => void;
   /** Elimina el expediente de esa lista; rechaza con `ApiError` (el mensaje es el del legacy) si no se puede. */
   alEliminar: (lista: Lista, id: number) => Promise<void>;
   /** Dirección de descarga del Excel de una lista. */
@@ -148,6 +150,7 @@ export function BusquedaListas({
   alElegir,
   alQuitar,
   alAbrir,
+  alCambiarTipo,
   alEliminar,
   excelDe,
 }: Props) {
@@ -162,6 +165,7 @@ export function BusquedaListas({
     alElegir,
     alQuitar,
     alAbrir,
+    alCambiarTipo,
     alEliminar,
     excelDe,
   };
@@ -256,6 +260,7 @@ type PropsColumna = Pick<
   | "alElegir"
   | "alQuitar"
   | "alAbrir"
+  | "alCambiarTipo"
   | "alEliminar"
   | "excelDe"
 > & { lista: Lista; conocidos: ReadonlyMap<number, NodoBusqueda> };
@@ -271,6 +276,7 @@ function Columna({
   alElegir,
   alQuitar,
   alAbrir,
+  alCambiarTipo,
   alEliminar,
   excelDe,
 }: PropsColumna) {
@@ -384,6 +390,7 @@ function Columna({
         filas={filas}
         rol={rol}
         alAbrir={alAbrir}
+        alCambiarTipo={alCambiarTipo}
         alEliminar={alEliminar}
         excelDe={excelDe}
       />
@@ -397,6 +404,7 @@ function Acciones({
   filas,
   rol,
   alAbrir,
+  alCambiarTipo,
   alEliminar,
   excelDe,
 }: {
@@ -405,6 +413,7 @@ function Acciones({
   filas: NodoBusqueda[];
   rol: Rol;
   alAbrir: (id: number) => void;
+  alCambiarTipo: (id: number) => void;
   alEliminar: (lista: Lista, id: number) => Promise<void>;
   excelDe: (ids: number[]) => string;
 }) {
@@ -457,6 +466,19 @@ function Acciones({
           className="btn mini"
           disabled={elegida === null}
           onClick={() => elegida !== null && alAbrir(elegida)}
+        >
+          {a.etiqueta}
+        </button>
+      );
+    }
+    if (a.id === "cambiar-tipo") {
+      return (
+        <button
+          key={a.id}
+          type="button"
+          className="btn mini"
+          disabled={elegida === null}
+          onClick={() => elegida !== null && alCambiarTipo(elegida)}
         >
           {a.etiqueta}
         </button>

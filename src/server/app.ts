@@ -7,6 +7,7 @@ import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { registrarAcceso } from "./acceso.js";
 import { registrarBusqueda } from "./busqueda.js";
+import { registrarCambiarTipo } from "./cambiar-tipo.js";
 import { registrarCatalogo } from "./catalogo.js";
 import type { Database } from "./db.js";
 import { adaptadorSinDependencias } from "./dependencias-externas/mvp.js";
@@ -74,6 +75,7 @@ export async function buildApp({
   registrarBusqueda(app, db, ahora);
   registrarFicha(app, db);
   registrarSuministradores(app, db, ahora);
+  registrarCambiarTipo(app, db, ahora);
   registrarEliminar(app, db, dependenciasExternas);
   registrarCatalogo(app, db, ahora);
   registrarEntidades(app, db);

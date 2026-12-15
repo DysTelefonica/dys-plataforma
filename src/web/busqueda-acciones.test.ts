@@ -27,10 +27,11 @@ describe("accionesDe", () => {
     ]);
   });
 
-  it("Detalle, Eliminar y Excel están operativos; las demás que escriben llevan «Próximamente»", () => {
+  it("Detalle, Cambiar Tipo, Eliminar y Excel están operativos; las demás que escriben llevan «Próximamente»", () => {
     const acciones = accionesDe("am", tramita);
     expect(acciones.filter((a) => a.operativa).map((a) => a.id)).toEqual([
       "detalle",
+      "cambiar-tipo",
       "eliminar",
       "excel",
     ]);
