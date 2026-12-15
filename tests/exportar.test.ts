@@ -199,19 +199,21 @@ describe("GET /api/expedientes/exportar.xlsx: hoja", () => {
     const wb = await libro();
     const estados = new Set(filas(wb).map((f) => f.Estado));
     expect(estados.has("En ejecución")).toBe(true);
-    expect([...estados].some((e) => e === "EnEjecucion")).toBe(false);
+    expect([...estados].some((e) => e === "EnEjecucion" || e === "Ejecución")).toBe(false);
+    expect(estados.has("No aplica")).toBe(true);
+    expect(estados.has("NoAPlica")).toBe(false);
   });
 });
 
 describe("GET /api/expedientes/exportar.xlsx: mismos filtros, búsqueda y orden que la bandeja", () => {
   it.each([
-    ["estado", "?estado=EnEjecucion"],
+    ["estado", "?estado=Ejecuci%C3%B3n"],
     ["tipo", "?tipo=basado"],
     ["adjudicado", "?adjudicado=S%C3%AD"],
     ["texto", "?q=radar"],
     ["lista de tarea", "?tarea=2"],
     ["rango de fechas", "?finDesde=2026-12-01&finHasta=2027-06-30"],
-    ["combinados", "?estado=EnEjecucion&tipo=expediente&adjudicado=S%C3%AD"],
+    ["combinados", "?estado=Ejecuci%C3%B3n&tipo=expediente&adjudicado=S%C3%AD"],
   ])("filtro %s: %s", async (_nombre, query) => {
     const total = await totalBandeja(query.replace("?", "&"));
     const exportadas = filas(await libro(query));
@@ -230,7 +232,7 @@ describe("GET /api/expedientes/exportar.xlsx: mismos filtros, búsqueda y orden 
   it.each([
     "?sort=importe&dir=desc",
     "?sort=titulo",
-    "?sort=fin&dir=desc&estado=EnEjecucion",
+    "?sort=fin&dir=desc&estado=Ejecuci%C3%B3n",
     "?sort=organo",
   ])("el orden %s es el de la bandeja", async (query) => {
     const exportadas = filas(await libro(query));
@@ -291,7 +293,7 @@ describe("GET /api/expedientes/exportar.xlsx: tope de filas", () => {
   });
 
   it("acotando el filtro vuelve a funcionar", async () => {
-    const res = await get("?estado=EnEjecucion");
+    const res = await get("?estado=Ejecuci%C3%B3n");
     expect(res.statusCode).toBe(200);
   });
 
@@ -322,8 +324,8 @@ describe("GET /api/expedientes/exportar.xlsx: suplantación", () => {
       payload: { sujetoId: sujeto, motivo: "Incidencia: revisar su exportación", minutos: 30 },
     });
     expect(inicio.statusCode).toBe(201);
-    const propio = filas(await libro("?estado=EnEjecucion"));
-    const visto = filas(await libro("?estado=EnEjecucion", marta));
+    const propio = filas(await libro("?estado=Ejecuci%C3%B3n"));
+    const visto = filas(await libro("?estado=Ejecuci%C3%B3n", marta));
     expect(visto).toEqual(propio);
     const auditoria = await bd.db
       .selectFrom("expedientes.auditoria")

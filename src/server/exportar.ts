@@ -2,7 +2,8 @@ import { PassThrough } from "node:stream";
 import ExcelJS from "exceljs";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { type Kysely, type RawBuilder, sql } from "kysely";
-import { ESTADO_TEXTO, filtrosExpedientesSchema } from "../shared/expedientes.js";
+import { ESTADO_TEXTO } from "../shared/estados.js";
+import { filtrosExpedientesSchema } from "../shared/expedientes.js";
 import type { Database } from "./db.js";
 import { DESDE_BANDEJA, dia, errorDeConsulta, filtrarYOrdenar } from "./expedientes.js";
 import { hoyEnMadrid } from "./fechas.js";
@@ -104,7 +105,8 @@ const COLUMNAS: Columna[] = [
     expr: e("estado"),
     tipo: "texto",
     ancho: 14,
-    convertir: (v) => (typeof v === "string" ? (ESTADO_TEXTO[v] ?? v) : v),
+    convertir: (v) =>
+      typeof v === "string" ? ((ESTADO_TEXTO as Readonly<Record<string, string>>)[v] ?? v) : v,
   },
   { cabecera: "Jefe Proyecto", expr: cache("cadenajps"), tipo: "texto", ancho: 24 },
   { cabecera: "Comerciales", expr: cache("cadenacomerciales"), tipo: "texto", ancho: 24 },

@@ -8,6 +8,7 @@ import {
   type ResultadoBusqueda,
   resultadoBusquedaSchema,
 } from "../src/shared/busqueda.js";
+import { ESTADOS_TITULO } from "../src/shared/estados.js";
 import { crearApp, limpiarEstado, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -101,6 +102,20 @@ describe("GET /api/busqueda: criterios", () => {
     ["un valor sin coincidencias", "?estado=NoExiste", []],
   ])("%s", async (_nombre, query, ids) => {
     expect(await coinciden(query)).toEqual(ids);
+  });
+
+  it("el estado se busca por el título guardado (Ejecución), sin distinguir mayúsculas", async () => {
+    const esperado = (
+      await sql<{ id: number }>`
+        SELECT idexpediente AS id FROM expedientes_legacy.tbexpedientes
+        WHERE estado = 'Ejecución' ORDER BY idexpediente`.execute(bd.db)
+    ).rows.map((r) => r.id);
+    expect(esperado.length).toBeGreaterThan(0);
+    const encontrados = await coinciden("?estado=Ejecuci%C3%B3n");
+    expect(encontrados.length).toBeGreaterThan(0);
+    for (const id of encontrados) expect(esperado).toContain(id);
+    expect(await coinciden("?estado=EJECUCI%C3%93N")).toEqual(encontrados);
+    expect(await coinciden("?estado=EnEjecucion")).toEqual([]);
   });
 
   it("el tipo sale de esam, eslote, esbasado y, si no, C (sin distinguir mayúsculas)", async () => {
@@ -274,9 +289,14 @@ describe("GET /api/busqueda/opciones", () => {
     return res.json();
   };
 
+  it("los estados son los diez títulos de ColEstadosTitulo en el orden del legacy, no los de los datos", async () => {
+    const o = await opciones();
+    expect(o.estados).toEqual([...ESTADOS_TITULO]);
+    expect(o.estados).not.toContain("ZZESTADO");
+  });
+
   it("trae los valores de los datos, partiendo las cadenas por la coma", async () => {
     const o = await opciones();
-    expect(o.estados).toContain("ZZESTADO");
     expect(o.contratistas).toEqual(expect.arrayContaining(["ZZCONTRA", "OTRA"]));
     expect(o.contratistas).not.toContain("ZZCONTRA, OTRA");
     expect(o.seguridad).toContain("ZZGRADO");
@@ -304,6 +324,8 @@ describe("GET /api/busqueda/opciones", () => {
         nombre,
       ).toBe(true);
       expect(new Set(textos).size, nombre).toBe(textos.length);
+      // `estados` va en el orden del combo del legacy, no alfabético (test propio).
+      if (nombre === "estados") continue;
       expect(textos, nombre).toEqual([...textos].sort(new Intl.Collator("es").compare));
     }
     expect(o.tecnicos).not.toContain("0");

@@ -22,19 +22,6 @@ export type ColumnaOrden = (typeof COLUMNAS_ORDEN)[number];
 export const TIPOS = ["expediente", "basado", "acuerdo_marco"] as const;
 export type Tipo = (typeof TIPOS)[number];
 
-/** Los estados se guardan como identificadores (`EnEjecucion`); este es el texto que se muestra. */
-export const ESTADO_TEXTO: Record<string, string> = {
-  Preoferta: "Preoferta",
-  Oferta: "Oferta",
-  Adjudicada: "Adjudicada",
-  EnEjecucion: "En ejecución",
-  EnGarantia: "En garantía",
-  Cerrado: "Cerrado",
-  Desestimado: "Desestimado",
-  Perdido: "Perdido",
-  Desconocido: "Desconocido",
-};
-
 const fecha = z.iso.date();
 
 /** Filtros, búsqueda y orden: `?sort=&dir=&q=&estado=&organo=&tipo=&adjudicado=&tarea=&…Desde=&…Hasta=`. */

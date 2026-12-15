@@ -1,4 +1,5 @@
 import type { Insertable, Kysely } from "kysely";
+import type { EstadoTitulo } from "../shared/estados.js";
 import type { Database } from "./db.js";
 import { ajustarIdentidades } from "./identidades.js";
 import type { LegacyTables } from "./legacy-types.js";
@@ -7,6 +8,7 @@ import {
   CPVS,
   DESTINOS,
   EJERCITOS,
+  ESTADO_TITULO_A_IDESTADO,
   ESTADOS,
   GRADOS,
   HITOS,
@@ -69,6 +71,8 @@ type Perfil =
   | "cerrado"
   | "perdida"
   | "desestimada"
+  | "noaplica" // APLICAESTADO = 'No': estado «NoAPlica»
+  | "sinestado" // expediente recién creado: ESTADO sin valor (NULL)
   | "w1" // Estado desconocido
   | "w1ruido" // desconocido pero con APLICAESTADO = 'No': no entra
   | "w2" // fin de contrato en los próximos 15 días
@@ -80,14 +84,16 @@ type Perfil =
 
 /** Cuántos expedientes de cada perfil: 10 acuerdos marco + 140 = 150. */
 const PERFILES: readonly [Perfil, number][] = [
-  ["preoferta", 14],
-  ["oferta", 16],
-  ["adjudicada", 8],
-  ["enejecucion", 28],
-  ["engarantia", 14],
-  ["cerrado", 9],
-  ["perdida", 5],
-  ["desestimada", 3],
+  ["preoferta", 1],
+  ["oferta", 4],
+  ["adjudicada", 2],
+  ["enejecucion", 8],
+  ["engarantia", 20],
+  ["cerrado", 37],
+  ["perdida", 7],
+  ["desestimada", 10],
+  ["noaplica", 6],
+  ["sinestado", 2],
   ["w1", 6],
   ["w1ruido", 2],
   ["w2", 7],
@@ -104,7 +110,7 @@ const lotesDelAm = (am: number): number => (am <= AM_CON_LOTES ? 2 + (am % 3) : 
 
 /** Fechas como días respecto a la de referencia. */
 type Plan = {
-  estado: (typeof ESTADOS)[number][0];
+  estado: EstadoTitulo | null;
   aplicaEstado: SiNo;
   pre?: number;
   inilic?: number;
@@ -279,10 +285,10 @@ export function generarDatos(): DatosSemilla {
       case "am": {
         const ini = -entre(500, 800);
         const fin = entre(40, 380);
-        return base("EnEjecucion", { adj: ini - 30, ini, fin, fing: garantia(fin), kind: "AM" });
+        return base("Ejecución", { adj: ini - 30, ini, fin, fing: garantia(fin), kind: "AM" });
       }
       case "preoferta":
-        return base("Preoferta", { pre: entre(-60, 90), kind: "C", conContrato: false });
+        return base("PreOferta", { pre: entre(-60, 90), kind: "C", conContrato: false });
       case "oferta": {
         const oferta = entre(-44, 60);
         return base("Oferta", { oferta, conContrato: false });
@@ -303,7 +309,7 @@ export function generarDatos(): DatosSemilla {
         if (fin < 20) fin = entre(20, 200);
         if (fin > 380) fin = entre(60, 380);
         if (perfil === "w2") fin = entre(0, 14);
-        return base("EnEjecucion", {
+        return base("Ejecución", {
           adj: ini - entre(15, 40),
           ini,
           fin,
@@ -316,7 +322,7 @@ export function generarDatos(): DatosSemilla {
       case "engarantia": {
         const fin = -entre(20, 380);
         const ini = fin - entre(300, 500);
-        return base("EnGarantia", { adj: ini - entre(15, 40), ini, fin, fing: entre(15, 400) });
+        return base("Garantía", { adj: ini - entre(15, 40), ini, fin, fing: entre(15, 400) });
       }
       case "cerrado": {
         const fin = -entre(430, 600);
@@ -327,20 +333,19 @@ export function generarDatos(): DatosSemilla {
         return base("Perdido", { oferta: -entre(100, 500), perd: 0, conContrato: false });
       case "desestimada":
         return base("Desestimado", { oferta: -entre(100, 500), des: 0, conContrato: false });
+      case "noaplica":
+        return base("NoAPlica", { pre: -entre(5, 300), conContrato: false, aplicaEstado: "No" });
+      case "sinestado":
+        return base(null, { conContrato: false });
       case "w1":
+        return base("Desconocido", { pre: -entre(5, 300), conContrato: false });
       case "w1ruido":
-        return base("Desconocido", {
-          pre: -entre(5, 300),
-          conContrato: false,
-          aplicaEstado: perfil === "w1" ? "Sí" : "No",
-        });
+        // Con APLICAESTADO = 'No' el legacy calcula «NoAPlica» (`GetESTADOCalculado`, FUNCIONES UTILES.bas:4887-4892).
+        return base("NoAPlica", { pre: -entre(5, 300), conContrato: false, aplicaEstado: "No" });
       case "w4":
+        return base("Adjudicada", { adj: -entre(10, 200), conContrato: false });
       case "w4ruido":
-        return base("Adjudicada", {
-          adj: -entre(10, 200),
-          conContrato: false,
-          aplicaEstado: perfil === "w4" ? "Sí" : "No",
-        });
+        return base("NoAPlica", { adj: -entre(10, 200), conContrato: false, aplicaEstado: "No" });
       case "w6":
         return base("Oferta", { oferta: -entre(45, 300), conContrato: false });
     }
@@ -368,7 +373,6 @@ export function generarDatos(): DatosSemilla {
     return plan;
   }
 
-  const idEstado = (nombre: string) => ESTADOS.findIndex(([e]) => e === nombre) + 1;
   const importes = { lic: [Math.log(60_000), Math.log(40_000_000)] as const };
   /** Ninguna fecha de contrato ni de hito debe caer sin querer en la ventana de aviso (0..14). */
   const fueraDeVentana = (n: number) => (n >= 0 && n <= 14 ? n + 15 : n);
@@ -618,7 +622,8 @@ export function generarDatos(): DatosSemilla {
       idusuariocreacion: `usr-${String(entre(1, 11)).padStart(4, "0")}`,
       fechaultimocambio: dia(cambio),
       idusuarioultimocambio: `usr-${String(entre(1, 11)).padStart(4, "0")}`,
-      idestado: idEstado(plan.estado),
+      // Como en los datos reales, `idestado` no es la fuente del estado y queda NULL en la mayoría.
+      idestado: id % 5 < 2 && plan.estado ? (ESTADO_TITULO_A_IDESTADO[plan.estado] ?? null) : null,
       ambito,
       npedido: plan.adj !== undefined ? String(4500000000 + id * 17) : null,
       idresponsablecalidad: calidad,
@@ -651,9 +656,7 @@ export function generarDatos(): DatosSemilla {
       garantiameses:
         plan.fing !== undefined ? String(plan.fing - (plan.fin ?? 0) > 400 ? 24 : 12) : null,
       fechacertificacion:
-        plan.estado === "Cerrado" || plan.estado === "EnGarantia"
-          ? dia((plan.fin ?? 0) - 10)
-          : null,
+        plan.estado === "Cerrado" || plan.estado === "Garantía" ? dia((plan.fin ?? 0) - 10) : null,
       fechaperdida: fechaDia(plan.perd),
       fechadesestimada: fechaDia(plan.des),
       estado: plan.estado,

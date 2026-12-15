@@ -24,7 +24,7 @@ const nodo = (
   titulo: `Expediente ${id}`,
   nemotecnico: `NEM${id}`,
   ordinal: null,
-  estado: "EnEjecucion",
+  estado: "Ejecución",
   organo: null,
   ejercito: null,
   inicio: null,

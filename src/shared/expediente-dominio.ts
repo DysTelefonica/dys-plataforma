@@ -10,6 +10,8 @@
  * - Los mensajes son literales del legacy, con sus erratas (por ejemplo, «mneses»).
  */
 
+import { ESTADOS_TITULO, type EstadoTitulo } from "./estados.js";
+
 export type Valor = string | number | null | undefined;
 
 /** Los campos de `TbExpedientes` que usan estas reglas, con los nombres de columna. */
@@ -179,19 +181,13 @@ export function estadoCalculado(c: CabeceraExpediente, hoy: string): EstadoCalcu
   return hoy > texto(c.fechafingarantia) ? "Cerrado" : "EnGarantia"; // :4949-4955
 }
 
-/** `Entorno.ColEstadosTitulo` (`classes/Entorno.cls:1535`): lo que `ESTADOCalculadoTexto` devuelve. */
-const TEXTO: Record<EstadoCalculado, string> = {
-  Preoferta: "PreOferta",
-  Oferta: "Oferta",
-  Adjudicada: "Adjudicada",
-  EnEjecucion: "Ejecución",
-  EnGarantia: "Garantía",
-  Cerrado: "Cerrado",
-  Desestimado: "Desestimado",
-  Perdido: "Perdido",
-  NoAPlica: "NoAPlica",
-  Desconocido: "Desconocido",
-};
+/**
+ * `Entorno.ColEstadosTitulo` (`classes/Entorno.cls:1535`): lo que `ESTADOCalculadoTexto` devuelve. Los
+ * títulos viven solo en `ESTADOS_TITULO` (`estados.ts`), en el mismo orden que `EnumEstados`.
+ */
+const TEXTO = Object.fromEntries(
+  ESTADOS.map((e, i) => [e, ESTADOS_TITULO[i] as EstadoTitulo]),
+) as Record<EstadoCalculado, EstadoTitulo>;
 
 /** `Entorno.ColEstadosTituloMejorado` (`classes/Entorno.cls:1567`): `ESTADOCalculadoTitulo`. */
 const TITULO: Record<EstadoCalculado, string> = {
@@ -211,7 +207,7 @@ const IDENTIFICADOR: Record<EstadoCalculado, string> = {
 };
 
 /** `Expediente.ESTADOCalculadoTexto` (`classes/Expediente.cls:618`): lo que escribe Registrar (`Operaciones:79`). */
-export const estadoTexto = (e: EstadoCalculado): string => TEXTO[e];
+export const estadoTexto = (e: EstadoCalculado): EstadoTitulo => TEXTO[e];
 /** `Expediente.ESTADOCalculadoTitulo` (`classes/Expediente.cls:641`). */
 export const estadoTitulo = (e: EstadoCalculado): string => TITULO[e];
 /** El identificador de `Entorno.ColEstados`, el que la web usa en la bandeja (`EnEjecucion`). */

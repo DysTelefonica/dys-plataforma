@@ -118,6 +118,39 @@ describe("GET /api/tareas", () => {
   });
 });
 
+describe("GET /api/expedientes?tarea=: la guarda APLICAESTADO", () => {
+  // La semilla ya no guarda «Desconocido»/«Adjudicada» con APLICAESTADO = 'No' (el legacy calcula
+  // «NoAPlica»), así que las filas que prueban la guarda se insertan aquí a propósito.
+  it("las tareas 1 y 4 excluyen los expedientes con APLICAESTADO = 'No' y conservan los de 'Sí'", async () => {
+    await sql`
+      INSERT INTO expedientes_legacy.tbexpedientes
+        (idexpediente, titulo, estado, aplicaestado, fechaadjudicacion)
+      VALUES
+        (9101, 'Zzguarda desconocido no', 'Desconocido', 'No', NULL),
+        (9102, 'Zzguarda desconocido si', 'Desconocido', 'Sí', NULL),
+        (9103, 'Zzguarda adjudicada no', 'Adjudicada', 'No', '2026-11-01'),
+        (9104, 'Zzguarda adjudicada si', 'Adjudicada', 'Sí', '2026-11-01')`.execute(bd.db);
+    try {
+      const cookie = await sesionDe(app, TRAMITADORA);
+      const ids = async (tarea: number) =>
+        (
+          (await get(cookie, `/api/expedientes?tarea=${tarea}&size=200`)).json() as {
+            items: { id: number }[];
+          }
+        ).items.map((i) => i.id);
+      const t1 = await ids(1);
+      expect(t1).toContain(9102);
+      expect(t1).not.toContain(9101);
+      const t4 = await ids(4);
+      expect(t4).toContain(9104);
+      expect(t4).not.toContain(9103);
+    } finally {
+      await sql`DELETE FROM expedientes_legacy.tbexpedientes
+        WHERE idexpediente IN (9101, 9102, 9103, 9104)`.execute(bd.db);
+    }
+  });
+});
+
 describe("GET /api/proximos", () => {
   it("sin sesión responde 401", async () => {
     const res = await app.inject({ method: "GET", url: "/api/proximos" });

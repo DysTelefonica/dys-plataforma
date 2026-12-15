@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { type Kysely, type RawBuilder, type SqlBool, sql } from "kysely";
 import type { ZodError } from "zod";
+import { ESTADOS_TITULO } from "../shared/estados.js";
 import {
   type ColumnaOrden,
   consultaExpedientesSchema,
@@ -60,7 +61,8 @@ export function filtrarYOrdenar(c: FiltrosExpedientes, hoy: string) {
         OR strpos(${plegar(sql`coalesce(e.titulo, '')`)}, ${buscada}) > 0
         OR strpos(${plegar(sql`coalesce(${ORGANO}, '')`)}, ${buscada}) > 0)`);
   }
-  if (c.estado) condiciones.push(sql<SqlBool>`e.estado = ${c.estado}`);
+  // `Estado='…'` de `FUNCIONES UTILES.bas:284-287`; Jet no distingue mayúsculas.
+  if (c.estado) condiciones.push(sql<SqlBool>`lower(e.estado) = lower(${c.estado})`);
   if (c.organo) condiciones.push(sql<SqlBool>`e.idorganocontratacion = ${c.organo}`);
   if (c.tipo) condiciones.push(sql<SqlBool>`${TIPO} = ${c.tipo}`);
   if (c.adjudicado) condiciones.push(sql<SqlBool>`lower(e.adjudicado) = lower(${c.adjudicado})`);
@@ -120,14 +122,12 @@ export function registrarExpedientes(
   });
 
   app.get("/api/expedientes/filtros", async (): Promise<FiltrosDisponibles> => {
-    const [estados, organos] = await Promise.all([
-      db.selectFrom("expedientes_legacy.tbestados").select("estado").orderBy("idestado").execute(),
-      db
-        .selectFrom("expedientes_legacy.tborganoscontratacion")
-        .select(["idorganocontratacion as id", "organocontratacion as nombre"])
-        .orderBy("organocontratacion")
-        .execute(),
-    ]);
-    return { estados: estados.map((e) => e.estado), organos };
+    // El combo del legacy lista los títulos de ColEstadosTitulo (`RellenarComboEstado`), no `tbestados`.
+    const organos = await db
+      .selectFrom("expedientes_legacy.tborganoscontratacion")
+      .select(["idorganocontratacion as id", "organocontratacion as nombre"])
+      .orderBy("organocontratacion")
+      .execute();
+    return { estados: [...ESTADOS_TITULO], organos };
   });
 }

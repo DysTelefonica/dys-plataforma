@@ -34,7 +34,7 @@ describe("criterios ⇄ dirección", () => {
   it("ida y vuelta de los 15 criterios", () => {
     const c = {
       q: "radar costero",
-      estado: "EnEjecucion",
+      estado: "Ejecución",
       contratista: "Radares y Control Aéreo Albacete, S.A.",
       pecal: "con",
       seguridad: "Reservado",
@@ -97,7 +97,9 @@ describe("criterios ⇄ dirección", () => {
   });
 
   it("los chips muestran el texto del estado y de los grupos de opciones", () => {
-    const activos = criteriosActivos(leer("estado=EnEjecucion&pecal=sin&postagedo=solo&q=radar"));
+    const activos = criteriosActivos(
+      leer("estado=Ejecuci%C3%B3n&pecal=sin&postagedo=solo&q=radar"),
+    );
     expect(activos.map((a) => `${a.etiqueta}: ${a.valor}`)).toEqual([
       "Palabra clave: «radar»",
       "Estado: En ejecución",

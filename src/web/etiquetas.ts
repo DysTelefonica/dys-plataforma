@@ -1,18 +1,22 @@
-import { ESTADO_TEXTO, type Tipo } from "../shared/expedientes";
+import { ESTADO_TEXTO } from "../shared/estados";
+import type { Tipo } from "../shared/expedientes";
 
 const CLASES: Record<string, string> = {
-  Preoferta: "blu",
+  PreOferta: "blu",
   Oferta: "blu",
   Adjudicada: "amb",
-  EnEjecucion: "grn",
-  EnGarantia: "gry",
+  Ejecución: "grn",
+  Garantía: "gry",
   Cerrado: "gry",
   Desestimado: "gry",
   Perdido: "gry",
+  NoAPlica: "gry",
   Desconocido: "red",
 };
 
-export const estadoTexto = (estado: string) => ESTADO_TEXTO[estado] ?? estado;
+/** El valor guardado en `tbexpedientes.estado` (un título del legacy, o NULL) y su texto. */
+export const estadoTexto = (estado: string | null) =>
+  estado === null ? "—" : ((ESTADO_TEXTO as Readonly<Record<string, string>>)[estado] ?? estado);
 export const estadoClase = (estado: string) => CLASES[estado] ?? "gry";
 
 export const TIPO_TEXTO: Record<Tipo, string> = {

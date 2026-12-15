@@ -4,6 +4,7 @@ import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PASSWORD_DEV } from "../src/server/identidad/provisional/seed-usuarios.js";
 import { generarDatos, sembrar } from "../src/server/seed-datos.js";
+import { ESTADOS_TITULO } from "../src/shared/estados.js";
 import { listas } from "./listas-sql.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -31,6 +32,49 @@ async function usuarios(bd: BdTemporal): Promise<{ total: number; admins: number
 describe("generarDatos", () => {
   it("es determinista", () => {
     expect(generarDatos()).toEqual(generarDatos());
+  });
+
+  it("el estado de los expedientes usa solo los títulos del legacy (o NULL), en proporciones parecidas a las reales", () => {
+    const { tbexpedientes, tbexpedientesconentidades } = generarDatos();
+    const cuenta = new Map<string | null, number>();
+    for (const e of tbexpedientes) {
+      const k = e.estado ?? null;
+      cuenta.set(k, (cuenta.get(k) ?? 0) + 1);
+    }
+    const permitidos = new Set<string | null>([...ESTADOS_TITULO, null]);
+    expect([...cuenta.keys()].filter((k) => !permitidos.has(k))).toEqual([]);
+    // Datos reales: Cerrado > Ejecución > Garantía > Oferta; hay NoAPlica y NULL; Preoferta es residual.
+    const n = (k: string | null) => cuenta.get(k) ?? 0;
+    expect(n("Cerrado")).toBeGreaterThanOrEqual(n("Ejecución"));
+    expect(n("Ejecución")).toBeGreaterThan(n("Garantía"));
+    expect(n("Garantía")).toBeGreaterThan(n("Oferta"));
+    expect(n("NoAPlica")).toBeGreaterThan(0);
+    expect(n(null)).toBeGreaterThan(0);
+    expect(n("Desconocido")).toBeGreaterThan(0);
+    expect(n("PreOferta")).toBeLessThan(5);
+    expect(cuenta.has("EnEjecucion") || cuenta.has("EnGarantia") || cuenta.has("Preoferta")).toBe(
+      false,
+    );
+    // La caché de entidades repite el mismo estado que la tabla.
+    for (const c of tbexpedientesconentidades) {
+      expect(c.estado, String(c.idexpediente)).toBe(
+        tbexpedientes.find((e) => e.idexpediente === c.idexpediente)?.estado,
+      );
+    }
+  });
+
+  it("tbestados conserva los textos del catálogo del legacy, distintos de los títulos del estado", () => {
+    expect(generarDatos().tbestados.map((e) => [e.idestado, e.estado])).toEqual([
+      [1, "Prefoerta"],
+      [2, "Oferta"],
+      [3, "Desestimada"],
+      [4, "Perdida"],
+      [5, "En Ejecución"],
+      [6, "En Garantía"],
+      [7, "Cerrado"],
+      [8, "N/A"],
+      [9, "Adjudicada"],
+    ]);
   });
 
   it("no usa nombres de personas reales: los correos son del dominio de ejemplo", () => {

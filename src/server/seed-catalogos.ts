@@ -1,16 +1,34 @@
 /** Catálogos sintéticos de la semilla. Organismos y programas son plausibles; todo lo demás es ficticio. */
 
+/**
+ * El catálogo `tbestados` tal cual está en el legacy (ensayo): textos distintos de los títulos que
+ * guarda `tbexpedientes.estado` (`ESTADO_TITULO_A_IDESTADO` los relaciona solo para `idestado`). No es la
+ * fuente del estado; la incoherencia está en docs/defectos-legacy.md.
+ */
 export const ESTADOS = [
-  ["Preoferta", "Oportunidad en estudio, aún sin oferta presentada"],
+  ["Prefoerta", "Oportunidad en estudio, aún sin oferta presentada"],
   ["Oferta", "Oferta presentada a la espera de resolución"],
-  ["Adjudicada", "Adjudicada, pendiente de formalizar el contrato"],
-  ["EnEjecucion", "Contrato formalizado y en ejecución"],
-  ["EnGarantia", "Ejecución terminada, dentro del plazo de garantía"],
+  ["Desestimada", "Oportunidad descartada por la empresa"],
+  ["Perdida", "Oferta no adjudicada"],
+  ["En Ejecución", "Contrato formalizado y en ejecución"],
+  ["En Garantía", "Ejecución terminada, dentro del plazo de garantía"],
   ["Cerrado", "Contrato y garantía finalizados"],
-  ["Desestimado", "Oportunidad descartada por la empresa"],
-  ["Perdido", "Oferta no adjudicada"],
-  ["Desconocido", "Estado no calculable con las fechas informadas"],
+  ["N/A", "El estado no aplica al expediente"],
+  ["Adjudicada", "Adjudicada, pendiente de formalizar el contrato"],
 ] as const;
+
+/** `idestado` de `tbestados` que corresponde a cada título del estado (sin entrada: «Desconocido»). */
+export const ESTADO_TITULO_A_IDESTADO: Readonly<Record<string, number>> = {
+  PreOferta: 1,
+  Oferta: 2,
+  Desestimado: 3,
+  Perdido: 4,
+  Ejecución: 5,
+  Garantía: 6,
+  Cerrado: 7,
+  NoAPlica: 8,
+  Adjudicada: 9,
+};
 
 export const ORGANOS = [
   "Dirección General de Armamento y Material",

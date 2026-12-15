@@ -102,7 +102,7 @@ const COLUMNAS: Record<ClaveColumna, Definicion> = {
     cabecera: "Estado",
     ancho: 104,
     celda: (n) =>
-      n.estado === "NoAplica" ? (
+      n.estado === "NoAPlica" ? (
         <span className="nul" title="No aplica">
           --
         </span>

@@ -10,6 +10,7 @@ import {
   type OpcionesBusqueda,
   type ResultadoBusqueda,
 } from "../shared/busqueda.js";
+import { ESTADOS_TITULO } from "../shared/estados.js";
 import type { Database } from "./db.js";
 import { DESDE_BANDEJA, dia, errorDeConsulta, plegar } from "./expedientes.js";
 import { errorDeTope, MAX_FILAS_EXPORTACION, responderXlsx, SELECT_COLUMNAS } from "./exportar.js";
@@ -56,7 +57,8 @@ function condicionesDe(c: CriteriosBusqueda): RawBuilder<SqlBool> {
       OR ${contiene(CODIGO, palabra)}
       OR ${contiene(sql`e.idexpediente::text`, palabra)})`);
   }
-  if (c.estado) cond.push(sql<SqlBool>`e.estado = ${c.estado}`);
+  // `Estado='…'` de `FUNCIONES UTILES.bas:284-287`; Jet no distingue mayúsculas.
+  if (c.estado) cond.push(sql<SqlBool>`lower(e.estado) = lower(${c.estado})`);
   if (c.contratista) cond.push(contiene(sql`c.cadenacontratistas`, c.contratista));
   if (c.pecal) cond.push(sql<SqlBool>`lower(e.pecal) = ${c.pecal === "con" ? "sí" : "no"}`);
   if (c.seguridad) cond.push(igual(sql`g.gradoclasificacion`, c.seguridad));
@@ -167,8 +169,7 @@ export function registrarBusqueda(
     const cadena = (columna: string) =>
       texto(sql`SELECT unnest(string_to_array(c.${sql.ref(columna)}, ${SEPARADOR})) AS v
         FROM expedientes_legacy.tbexpedientesconentidades c`);
-    const [estados, seguridad, ambitos, codigos, ids] = await Promise.all([
-      texto(sql`SELECT e.estado AS v FROM expedientes_legacy.tbexpedientes e`),
+    const [seguridad, ambitos, codigos, ids] = await Promise.all([
       texto(sql`SELECT g.gradoclasificacion AS v FROM expedientes_legacy.tbexpedientes e
         JOIN expedientes_legacy.tbgradosclasificacion g
           ON g.idgradoclasificacion = e.idgradoclasificacion`),
@@ -189,7 +190,8 @@ export function registrarBusqueda(
       cadena("cadenaracs"),
     ]);
     return {
-      estados,
+      // El combo del legacy es `ColEstadosTitulo` (`RellenarComboEstado`, `FUNCIONES UTILES.bas:83-107`).
+      estados: [...ESTADOS_TITULO],
       contratistas,
       seguridad,
       ambitos,

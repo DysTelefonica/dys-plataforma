@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { type RawBuilder, sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sembrar } from "../src/server/seed-datos.js";
+import { ESTADOS_TITULO } from "../src/shared/estados.js";
 import { crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
 import { listas } from "./listas-sql.js";
 import { type BdTemporal, crearBd } from "./pg.js";
@@ -196,6 +197,42 @@ describe("GET /api/expedientes: filtros", () => {
     for (const i of items) expect(i.estado).toBe("Oferta");
   });
 
+  it.each(ESTADOS_TITULO)(
+    "estado %s: el título guardado, con su tilde codificada",
+    async (titulo) => {
+      const esperado = await contar(sql`e.estado = ${titulo}`);
+      expect(esperado).toBeGreaterThan(0);
+      const items = await todos(`&estado=${encodeURIComponent(titulo)}`);
+      expect(items).toHaveLength(esperado);
+      for (const i of items) expect(i.estado).toBe(titulo);
+    },
+  );
+
+  it("los títulos y los expedientes sin estado (NULL) suman todos los expedientes", async () => {
+    let suma = await contar(sql`e.estado IS NULL`);
+    expect(suma).toBeGreaterThan(0);
+    for (const t of ESTADOS_TITULO) {
+      suma += (await pagina(`?estado=${encodeURIComponent(t)}&size=1`)).total;
+    }
+    expect(suma).toBe(150);
+  });
+
+  it("el estado no distingue mayúsculas, como Jet", async () => {
+    const exacto = await pagina("?estado=Ejecuci%C3%B3n&size=1");
+    expect((await pagina("?estado=EJECUCI%C3%93N&size=1")).total).toBe(exacto.total);
+  });
+
+  it("los identificadores de ColEstados no son valores guardados: no devuelven nada", async () => {
+    expect((await pagina("?estado=EnEjecucion&size=1")).total).toBe(0);
+    expect((await pagina("?estado=EnGarantia&size=1")).total).toBe(0);
+  });
+
+  it("la lista de tareas «estado desconocido» devuelve expedientes con estado «Desconocido»", async () => {
+    const items = await todos("&tarea=1");
+    expect(items.length).toBeGreaterThan(0);
+    for (const i of items) expect(i.estado).toBe("Desconocido");
+  });
+
   it("órgano de contratación (por id del catálogo)", async () => {
     const organo = await sql<{ id: number; nombre: string }>`
       SELECT idorganocontratacion AS id, organocontratacion AS nombre
@@ -367,6 +404,15 @@ describe("GET /api/expedientes/filtros", () => {
   it("sin sesión responde 401", async () => {
     const res = await app.inject({ method: "GET", url: "/api/expedientes/filtros" });
     expect(res.statusCode).toBe(401);
+  });
+
+  it("los estados son los títulos del legacy (ColEstadosTitulo), no los textos de tbestados", async () => {
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/expedientes/filtros",
+      headers: cookie,
+    });
+    expect((res.json() as { estados: string[] }).estados).toEqual([...ESTADOS_TITULO]);
   });
 
   it("devuelve los estados y los órganos de contratación de los catálogos", async () => {

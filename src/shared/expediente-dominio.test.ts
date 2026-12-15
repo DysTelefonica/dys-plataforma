@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { ESTADOS_TITULO } from "./estados.js";
 import {
   type CabeceraExpediente,
   type ContextoMotivoNoOK,
+  ESTADOS,
   estadoCalculado,
   estadoIdentificador,
   estadoTexto,
@@ -134,6 +136,12 @@ describe("textos del estado (Entorno.ColEstados*)", () => {
         id,
       ]);
     }
+  });
+});
+
+describe("una sola fuente de los títulos del estado", () => {
+  it("lo que escribe Registrar (ESTADOCalculadoTexto) son exactamente los títulos de estados.ts", () => {
+    expect(ESTADOS.map((e) => estadoTexto(e))).toEqual([...ESTADOS_TITULO]);
   });
 });
 
