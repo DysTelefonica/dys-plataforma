@@ -15,6 +15,7 @@ import { registrarExportacion } from "./exportar.js";
 import { registrarFicha } from "./ficha.js";
 import { crearIdentidadProvisional } from "./identidad/provisional/index.js";
 import { registrarMe } from "./rutas-me.js";
+import { registrarSuministradores } from "./suministradores.js";
 import { registrarTareas } from "./tareas.js";
 
 export type AppOptions = {
@@ -61,6 +62,7 @@ export async function buildApp({
   registrarExportacion(app, db, ahora);
   registrarBusqueda(app, db, ahora);
   registrarFicha(app, db);
+  registrarSuministradores(app, db);
   registrarCatalogo(app, db, ahora);
   registrarEntidades(app, db);
   for (const plugin of plugins) await app.register(plugin);

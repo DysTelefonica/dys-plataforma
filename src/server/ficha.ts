@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { type Kysely, type RawBuilder, sql } from "kysely";
+import { type Kysely, type QueryExecutorProvider, type RawBuilder, sql } from "kysely";
 import {
   type Campo,
   type Ficha,
@@ -114,7 +114,7 @@ const campos = (defs: Definicion[], fila: Record<string, string | number | null>
 
 const esSi = (valor: string | null) => valor?.toLowerCase() === "sí";
 
-type FilaSuministrador = {
+export type FilaSuministrador = {
   id: number;
   suministradorId: number;
   nombre: string;
@@ -124,11 +124,33 @@ type FilaSuministrador = {
   idpadre: number | null;
   descripcion: string | null;
   consorciopropio: string | null;
-  juridica: string | null;
 };
 
-/** Árbol por `idpadre`; las raíces son los contratistas principales (varios = UTE). */
-function arbol(filas: FilaSuministrador[]): NodoSuministrador[] {
+/** Las relaciones de un expediente con su empresa, para pintar el árbol (también dentro de una transacción). */
+export async function filasSuministradores(
+  db: QueryExecutorProvider,
+  id: number,
+): Promise<FilaSuministrador[]> {
+  const { rows } = await sql<FilaSuministrador>`
+    SELECT x.idexpedientesuministrador AS id, x.idsuministrador AS "suministradorId",
+           coalesce(s.nombre, s.nemotecnico, '') AS nombre, s.nemotecnico, s.cif,
+           x.contratistaprincipal AS principal, x.idpadre,
+           nullif(x.descripcon, '') AS descripcion, s.consorciopropio
+    FROM expedientes_legacy.tbexpedientessuministradores x
+    JOIN expedientes_legacy.tbsuministradores s ON s.idsuministrador = x.idsuministrador
+    WHERE x.idexpediente = ${id} ORDER BY x.idexpedientesuministrador`.execute(db);
+  return rows;
+}
+
+/**
+ * Árbol por `idpadre`; las raíces son contratistas principales (varios = UTE) o participaciones.
+ * Una fila con un padre inexistente es una raíz; un ciclo en `idpadre` se corta en la fila que lo
+ * cierra (que pasa a raíz) y se avisa por `aviso`: cada fila sale una sola vez.
+ */
+export function arbol(
+  filas: FilaSuministrador[],
+  aviso: (mensaje: string) => void,
+): NodoSuministrador[] {
   const nodos = new Map<number, NodoSuministrador>();
   for (const f of filas) {
     nodos.set(f.id, {
@@ -139,36 +161,33 @@ function arbol(filas: FilaSuministrador[]): NodoSuministrador[] {
       cif: f.cif,
       principal: esSi(f.principal),
       empresaPropia: esSi(f.consorciopropio),
-      juridica: f.juridica,
       descripcion: f.descripcion,
       socios: [],
       hijos: [],
     });
   }
+  const padres = new Map<number, number>();
   const raices: NodoSuministrador[] = [];
   for (const f of filas) {
     const nodo = nodos.get(f.id) as NodoSuministrador;
     const padre = f.idpadre === null ? undefined : nodos.get(f.idpadre);
-    // Sin padre, o con un padre que no existe, el nodo es una raíz.
-    if (padre && padre !== nodo) padre.hijos.push(nodo);
-    else raices.push(nodo);
-  }
-  // Un ciclo en idpadre dejaría filas fuera del árbol: se muestran como raíces antes que perderlas.
-  const alcanzados = new Set<number>();
-  const recorrer = (n: NodoSuministrador) => {
-    if (alcanzados.has(n.id)) return;
-    alcanzados.add(n.id);
-    n.hijos.forEach(recorrer);
-  };
-  raices.forEach(recorrer);
-  for (const n of nodos.values()) {
-    if (!alcanzados.has(n.id)) {
-      raices.push(n);
-      recorrer(n);
+    if (padre) {
+      // ¿El padre ya cuelga, directa o indirectamente, de esta fila? Entonces la relación cierra un ciclo.
+      let ancestro: number | undefined = padre.id;
+      while (ancestro !== undefined && ancestro !== f.id) ancestro = padres.get(ancestro);
+      if (ancestro === undefined) {
+        padres.set(f.id, padre.id);
+        padre.hijos.push(nodo);
+        continue;
+      }
+      aviso(`idpadre en ciclo: la fila ${f.id} se muestra como raíz (padre ${f.idpadre}).`);
     }
+    raices.push(nodo);
   }
-  if (raices.length > 1) {
-    for (const r of raices) r.socios = raices.filter((x) => x !== r).map((x) => x.nombre);
+  // La UTE la forman los contratistas principales; una participación (raíz sin ese rol) no cuenta.
+  const principales = raices.filter((r) => r.principal);
+  if (principales.length > 1) {
+    for (const r of principales) r.socios = principales.filter((x) => x !== r).map((x) => x.nombre);
   }
   return raices;
 }
@@ -240,19 +259,7 @@ export function registrarFicha(app: FastifyInstance, db: Kysely<Database>): void
                         + coalesce(biexenta, 0))::numeric, 2)::float8 AS presupuesto
           FROM expedientes_legacy.tbexpedientesanualidades
           WHERE idexpediente = ${id} ORDER BY "año", idanualidad`.execute(db),
-        sql<FilaSuministrador>`
-          SELECT x.idexpedientesuministrador AS id, x.idsuministrador AS "suministradorId",
-                 coalesce(s.nombre, s.nemotecnico, '') AS nombre, s.nemotecnico, s.cif,
-                 x.contratistaprincipal AS principal, x.idpadre,
-                 nullif(x.descripcon, '') AS descripcion, s.consorciopropio,
-                 (SELECT string_agg(ju.juridica, ', ' ORDER BY ju.juridica)
-                  FROM expedientes_legacy.tbexpedientesjuridicas ej
-                  JOIN expedientes_legacy.tbjuridicas ju ON ju.idjuridica = ej.idjuridica
-                  WHERE ej.idexpediente = x.idexpediente
-                    AND ej.idsuministrador = x.idsuministrador) AS juridica
-          FROM expedientes_legacy.tbexpedientessuministradores x
-          JOIN expedientes_legacy.tbsuministradores s ON s.idsuministrador = x.idsuministrador
-          WHERE x.idexpediente = ${id} ORDER BY x.idexpedientesuministrador`.execute(db),
+        filasSuministradores(db, id),
         sql<Ficha["hitos"][number]>`
           SELECT idhitoexpediente AS id, descripcion, ${dia("fechahito")} AS fecha,
                  ${dia("fechagarantiahito")} AS "finGarantia", importe
@@ -293,7 +300,7 @@ export function registrarFicha(app: FastifyInstance, db: Kysely<Database>): void
       },
       suministradores: {
         organo: (general.find((c) => c.clave === "organo")?.valor as string | null) ?? null,
-        nodos: arbol(sums.rows),
+        nodos: arbol(sums, (m) => request.log.warn({ expediente: id }, m)),
       },
       hitos: hitos.rows,
       modificados: mods.rows,

@@ -1,0 +1,320 @@
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { type Kysely, type SqlBool, sql, type Transaction } from "kysely";
+import { idExpedienteSchema, type Suministradores } from "../shared/ficha.js";
+import { esTramitador } from "../shared/perfil.js";
+import {
+  type CatalogoEmpresas,
+  colocarEmpresaSchema,
+  consultaEmpresasSchema,
+  MAX_EMPRESAS_CATALOGO,
+  moverEmpresaSchema,
+} from "../shared/suministradores.js";
+import { contiene } from "./busqueda.js";
+import type { Database } from "./db.js";
+import { errorDeConsulta, plegar } from "./expedientes.js";
+import { arbol, filasSuministradores } from "./ficha.js";
+
+/*
+ * Escritura de las empresas de un expediente (pestaña Suministradores). Escribe en tablas legacy
+ * EXACTAMENTE lo que escribe el Access, para que los datos sigan siendo válidos para él:
+ *  - ExpedienteSuministradorServicio.cls: AgregarSuministrador (:18-85), MoverRelacion (:87-150),
+ *    EliminarRelacion (:239-281), AsignarRolPorTipo (:421-429) y RecalcularFlagContratistaPrincipal
+ *    (:284-311); ExpedienteSuministradorRepositorio.bas: InsertarRelacion (:37-83),
+ *    ActualizarPadreRelacion (:222-254), ExisteSuministradorBajoPadre (:361-408).
+ *  - Cadenas: Expediente.cls GetCadenaJerarquica (:~818-880), volcadas por
+ *    ExpedienteEntidadOperaciones.cls (:90-98).
+ *
+ * Pendiente de la convivencia con el legacy (S5, no se replica en el MVP): la actualización de
+ * TbNoConformidades.JuridicaExp (ActualizarNCsContratistas, que el legacy ejecuta cuando cambia
+ * CadenaContratistas) y el aviso a E2E (modNotifyChangeE2E.NotificarCambioE2E).
+ */
+
+const SOLO_PERFIL = "Solo las personas tramitadoras pueden modificar las empresas del expediente.";
+const DUPLICADA = "La empresa ya está vinculada directamente a este nivel.";
+const CICLO = "No se puede mover una empresa dentro de sí misma ni de sus dependientes.";
+const DEPENDENCIAS = "Tiene dependencias.";
+
+/** Una escritura rechazada: deshace la transacción y responde con este estado. */
+class Rechazo extends Error {
+  constructor(
+    readonly estado: 404 | 409,
+    mensaje: string,
+  ) {
+    super(mensaje);
+  }
+}
+
+type Relacion = { id: number; idsuministrador: number; idpadre: number | null };
+type Trx = Transaction<Database>;
+
+/** Sin distinguir mayúsculas, como Jet; lo que se escribe es siempre 'Sí' / 'No'. */
+const SI = sql`'sí'`;
+
+/** AsignarRolPorTipo: raíz = contratista principal («Adjudicatario»); bajo un nodo = subcontratista. */
+const rolDe = (idpadre: number | null) =>
+  idpadre === null
+    ? { contratistaprincipal: "Sí", subcontratista: "No", descripcon: "Adjudicatario" }
+    : { contratistaprincipal: "No", subcontratista: "Sí", descripcon: "Subcontratista" };
+
+/** El eslabón `rel` está en el camino de `desde` hacia la raíz (o es él): mover bajo `desde` haría un ciclo. */
+function cuelgaDe(relaciones: Relacion[], desde: number, rel: number): boolean {
+  const padres = new Map(relaciones.map((r) => [r.id, r.idpadre]));
+  const vistos = new Set<number>();
+  for (let n: number | null | undefined = desde; n != null && !vistos.has(n); n = padres.get(n)) {
+    if (n === rel) return true;
+    vistos.add(n);
+  }
+  return false;
+}
+
+/** Como Expediente.GetCadenaJerarquica: nemotécnico o, si falta, nombre; unidos con '|'. */
+function unir(filas: { nemotecnico: string | null; nombre: string | null }[]): string {
+  let cadena = "";
+  for (const f of filas) {
+    const nombre = f.nemotecnico || f.nombre || "";
+    cadena = cadena === "" ? nombre : `${cadena}|${nombre}`;
+  }
+  return cadena;
+}
+
+/**
+ * Lo que el legacy hace tras cada alta, movimiento o borrado, en la misma transacción:
+ * TbExpedientes.ContratistaPrincipal (RecalcularFlagContratistaPrincipal) y las dos cadenas de
+ * TbExpedientesConEntidades (vacías = NULL; si la fila no existe, se crea, como el AddNew del legacy).
+ */
+async function sincronizar(trx: Trx, id: number): Promise<void> {
+  const { rows } = await sql<{ n: string }>`
+    SELECT count(*) AS n
+    FROM expedientes_legacy.tbexpedientessuministradores x
+    JOIN expedientes_legacy.tbsuministradores s ON s.idsuministrador = x.idsuministrador
+    WHERE x.idexpediente = ${id} AND x.idpadre IS NULL
+      AND lower(x.contratistaprincipal) = ${SI} AND lower(s.consorciopropio) = ${SI}`.execute(trx);
+  await sql`UPDATE expedientes_legacy.tbexpedientes
+    SET contratistaprincipal = ${Number(rows[0]?.n) > 0 ? "Sí" : "No"}
+    WHERE idexpediente = ${id}`.execute(trx);
+
+  const cadena = async (criterio: ReturnType<typeof sql>) =>
+    unir(
+      (
+        await sql<{ nemotecnico: string | null; nombre: string | null }>`
+          SELECT s.nemotecnico, s.nombre
+          FROM expedientes_legacy.tbexpedientessuministradores x
+          JOIN expedientes_legacy.tbsuministradores s ON s.idsuministrador = x.idsuministrador
+          WHERE x.idexpediente = ${id} AND (${criterio})
+          ORDER BY ${plegar(sql`s.nemotecnico`)} NULLS FIRST, ${plegar(sql`s.nombre`)} NULLS FIRST,
+                   x.idexpedientesuministrador`.execute(trx)
+      ).rows,
+    ) || null;
+  const contratistas = await cadena(
+    sql`x.idpadre IS NULL AND lower(x.contratistaprincipal) = ${SI}`,
+  );
+  const subcontratistas = await cadena(
+    sql`x.idpadre IS NOT NULL OR (x.idpadre IS NULL AND lower(x.subcontratista) = ${SI})`,
+  );
+  await sql`
+    INSERT INTO expedientes_legacy.tbexpedientesconentidades
+      (idexpediente, cadenacontratistas, cadenasubcontratistas)
+    VALUES (${id}, ${contratistas}, ${subcontratistas})
+    ON CONFLICT (idexpediente) DO UPDATE
+      SET cadenacontratistas = EXCLUDED.cadenacontratistas,
+          cadenasubcontratistas = EXCLUDED.cadenasubcontratistas`.execute(trx);
+}
+
+const identidadDe = (request: FastifyRequest) => {
+  const identidad = request.identidad;
+  if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
+  return identidad;
+};
+
+/** Con una suplantación `identidad` es el sujeto: manda su perfil. `false` ya ha respondido 403. */
+function exigirTramitacion(request: FastifyRequest, reply: FastifyReply): boolean {
+  if (esTramitador(identidadDe(request).perfil)) return true;
+  reply.code(403).send({ error: SOLO_PERFIL });
+  return false;
+}
+
+export function registrarSuministradores(app: FastifyInstance, db: Kysely<Database>): void {
+  app.get("/api/suministradores", async (request, reply): Promise<CatalogoEmpresas | undefined> => {
+    const parsed = consultaEmpresasSchema.safeParse(request.query);
+    if (!parsed.success) return reply.code(400).send({ error: errorDeConsulta(parsed.error) });
+    const { q, propias } = parsed.data;
+    const donde: ReturnType<typeof sql<SqlBool>>[] = [];
+    if (q) {
+      donde.push(sql<SqlBool>`(${contiene(sql`s.nombre`, q)} OR ${contiene(sql`s.cif`, q)}
+        OR ${contiene(sql`s.nemotecnico`, q)})`);
+    }
+    if (propias === "1") donde.push(sql<SqlBool>`lower(s.consorciopropio) = ${SI}`);
+    const { rows } = await sql<{
+      id: number;
+      nombre: string | null;
+      nemotecnico: string | null;
+      cif: string;
+      propia: boolean;
+    }>`
+      SELECT s.idsuministrador AS id, s.nombre, s.nemotecnico, s.cif,
+             coalesce(lower(s.consorciopropio) = ${SI}, false) AS propia
+      FROM expedientes_legacy.tbsuministradores s
+      ${donde.length ? sql`WHERE ${sql.join(donde, sql` AND `)}` : sql``}
+      ORDER BY ${plegar(sql`s.nombre`)} NULLS FIRST, s.idsuministrador
+      LIMIT ${MAX_EMPRESAS_CATALOGO + 1}`.execute(db);
+    return {
+      empresas: rows
+        .slice(0, MAX_EMPRESAS_CATALOGO)
+        .map((r) => ({ ...r, nombre: r.nombre ?? r.nemotecnico ?? "" })),
+      truncada: rows.length > MAX_EMPRESAS_CATALOGO,
+    };
+  });
+
+  /**
+   * Una escritura de un expediente: permiso, ids, y en una transacción que bloquea la fila del
+   * expediente (las ediciones de uno se serializan) la acción, la sincronización de cabecera y
+   * cadenas, y el árbol resultante. Un `Rechazo` o cualquier error deshace todo.
+   */
+  async function escribir(
+    request: FastifyRequest<{ Params: { id: string; rel?: string } }>,
+    reply: FastifyReply,
+    exito: 200 | 201,
+    accion: (trx: Trx, relaciones: Relacion[], id: number) => Promise<void>,
+    relParam?: number,
+  ): Promise<Suministradores | undefined> {
+    const id = idExpedienteSchema.parse(request.params.id);
+    try {
+      const resultado = await db.transaction().execute(async (trx) => {
+        const bloqueado = await sql`SELECT 1 FROM expedientes_legacy.tbexpedientes
+          WHERE idexpediente = ${id} FOR UPDATE`.execute(trx);
+        if (!bloqueado.rows.length) throw new Rechazo(404, "Expediente no encontrado.");
+        const { rows } = await sql<Relacion>`
+          SELECT idexpedientesuministrador AS id, idsuministrador, idpadre
+          FROM expedientes_legacy.tbexpedientessuministradores
+          WHERE idexpediente = ${id} ORDER BY idexpedientesuministrador`.execute(trx);
+        if (relParam !== undefined && !rows.some((r) => r.id === relParam)) {
+          throw new Rechazo(404, "La empresa no está en este expediente.");
+        }
+        await accion(trx, rows, id);
+        await sincronizar(trx, id);
+        const organo = await sql<{ organo: string | null }>`
+          SELECT o.organocontratacion AS organo FROM expedientes_legacy.tbexpedientes e
+          LEFT JOIN expedientes_legacy.tborganoscontratacion o
+            ON o.idorganocontratacion = e.idorganocontratacion
+          WHERE e.idexpediente = ${id}`.execute(trx);
+        return {
+          organo: organo.rows[0]?.organo ?? null,
+          nodos: arbol(await filasSuministradores(trx, id), (m) =>
+            request.log.warn({ expediente: id }, m),
+          ),
+        };
+      });
+      return reply.code(exito).send(resultado);
+    } catch (error) {
+      if (error instanceof Rechazo) return reply.code(error.estado).send({ error: error.message });
+      throw error;
+    }
+  }
+
+  const ID_NO_VALIDO = "El identificador del expediente no es válido.";
+  const idRelacion = (valor: string) => idExpedienteSchema.safeParse(valor);
+
+  /** El destino (null = raíz) existe en el expediente. */
+  const comprobarPadre = (relaciones: Relacion[], idpadre: number | null) => {
+    if (idpadre !== null && !relaciones.some((r) => r.id === idpadre)) {
+      throw new Rechazo(404, "La posición de destino no está en este expediente.");
+    }
+  };
+  const yaBajo = (
+    relaciones: Relacion[],
+    suministrador: number,
+    idpadre: number | null,
+    salvo?: number,
+  ) =>
+    relaciones.some(
+      (r) => r.id !== salvo && r.idsuministrador === suministrador && r.idpadre === idpadre,
+    );
+
+  app.post<{ Params: { id: string } }>(
+    "/api/expedientes/:id/suministradores",
+    async (request, reply) => {
+      if (!exigirTramitacion(request, reply)) return reply;
+      if (!idExpedienteSchema.safeParse(request.params.id).success) {
+        return reply.code(400).send({ error: ID_NO_VALIDO });
+      }
+      const cuerpo = colocarEmpresaSchema.safeParse(request.body);
+      if (!cuerpo.success) return reply.code(400).send({ error: errorDeConsulta(cuerpo.error) });
+      const { idsuministrador, idpadre } = cuerpo.data;
+      return escribir(request, reply, 201, async (trx, relaciones, id) => {
+        const empresa = await sql`SELECT 1 FROM expedientes_legacy.tbsuministradores
+        WHERE idsuministrador = ${idsuministrador}`.execute(trx);
+        if (!empresa.rows.length) throw new Rechazo(404, "Empresa no encontrada.");
+        comprobarPadre(relaciones, idpadre);
+        if (yaBajo(relaciones, idsuministrador, idpadre)) throw new Rechazo(409, DUPLICADA);
+        await sql`INSERT INTO expedientes_legacy.tbexpedientessuministradores
+        (idexpediente, idsuministrador, idpadre, contratistaprincipal, subcontratista, descripcon)
+        VALUES (${id}, ${idsuministrador}, ${idpadre},
+                ${rolDe(idpadre).contratistaprincipal}, ${rolDe(idpadre).subcontratista},
+                ${rolDe(idpadre).descripcon})`.execute(trx);
+      });
+    },
+  );
+
+  app.patch<{ Params: { id: string; rel: string } }>(
+    "/api/expedientes/:id/suministradores/:rel",
+    async (request, reply) => {
+      if (!exigirTramitacion(request, reply)) return reply;
+      const rel = idRelacion(request.params.rel);
+      if (!idExpedienteSchema.safeParse(request.params.id).success || !rel.success) {
+        return reply.code(400).send({ error: ID_NO_VALIDO });
+      }
+      const cuerpo = moverEmpresaSchema.safeParse(request.body);
+      if (!cuerpo.success) return reply.code(400).send({ error: errorDeConsulta(cuerpo.error) });
+      const { idpadre } = cuerpo.data;
+      return escribir(
+        request,
+        reply,
+        200,
+        async (trx, relaciones) => {
+          comprobarPadre(relaciones, idpadre);
+          // El legacy no lo impide (un ciclo deja el subárbol sin raíz): aquí se rechaza.
+          if (idpadre !== null && cuelgaDe(relaciones, idpadre, rel.data)) {
+            throw new Rechazo(409, CICLO);
+          }
+          const actual = relaciones.find((r) => r.id === rel.data) as Relacion;
+          if (yaBajo(relaciones, actual.idsuministrador, idpadre, rel.data)) {
+            throw new Rechazo(409, DUPLICADA);
+          }
+          // ActualizarPadreRelacion: idpadre y los dos roles; la descripción no se toca.
+          const rol = rolDe(idpadre);
+          await sql`UPDATE expedientes_legacy.tbexpedientessuministradores
+            SET idpadre = ${idpadre}, contratistaprincipal = ${rol.contratistaprincipal},
+                subcontratista = ${rol.subcontratista}
+            WHERE idexpedientesuministrador = ${rel.data}`.execute(trx);
+        },
+        rel.data,
+      );
+    },
+  );
+
+  app.delete<{ Params: { id: string; rel: string } }>(
+    "/api/expedientes/:id/suministradores/:rel",
+    async (request, reply) => {
+      if (!exigirTramitacion(request, reply)) return reply;
+      const rel = idRelacion(request.params.rel);
+      if (!idExpedienteSchema.safeParse(request.params.id).success || !rel.success) {
+        return reply.code(400).send({ error: ID_NO_VALIDO });
+      }
+      return escribir(
+        request,
+        reply,
+        200,
+        async (trx, relaciones) => {
+          // Como el legacy: «la raíz» que no se borra es el nodo del órgano (FES:572), que no es una fila;
+          // una empresa raíz sí se borra si no tiene hijos (SRV:249).
+          if (relaciones.some((r) => r.idpadre === rel.data)) {
+            throw new Rechazo(409, DEPENDENCIAS);
+          }
+          await sql`DELETE FROM expedientes_legacy.tbexpedientessuministradores
+            WHERE idexpedientesuministrador = ${rel.data}`.execute(trx);
+        },
+        rel.data,
+      );
+    },
+  );
+}

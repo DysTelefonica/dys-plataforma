@@ -332,7 +332,12 @@ describe("GET /api/expedientes/:id: Suministradores", () => {
       JOIN expedientes_legacy.tbsuministradores s ON s.idsuministrador = x.idsuministrador
       WHERE x.idexpedientesuministrador = ${raiz?.id}`.execute(bd.db);
     expect(raiz).toMatchObject(rows[0] ?? {});
-    expect(raiz?.juridica).toEqual(expect.any(String));
+    const propia = await sql<{ propia: boolean }>`
+      SELECT lower(s.consorciopropio) = 'sí' AS propia
+      FROM expedientes_legacy.tbexpedientessuministradores x
+      JOIN expedientes_legacy.tbsuministradores s ON s.idsuministrador = x.idsuministrador
+      WHERE x.idexpedientesuministrador = ${raiz?.id}`.execute(bd.db);
+    expect(raiz?.empresaPropia).toBe(propia.rows[0]?.propia ?? false);
   });
 
   it("el órgano de contratación es la raíz del árbol", async () => {
@@ -365,6 +370,77 @@ describe("GET /api/expedientes/:id: Suministradores", () => {
         bd.db,
       );
       await sql`DELETE FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ${ute}`.execute(
+        bd.db,
+      );
+    }
+  });
+});
+
+describe("GET /api/expedientes/:id: Suministradores y participaciones", () => {
+  it("una raíz sin contratistaprincipal es una participación y no forma UTE", async () => {
+    const nuevo = await sql<{ id: number }>`
+      INSERT INTO expedientes_legacy.tbexpedientes (titulo, codexp) VALUES ('HPS de prueba', 'HPS/1')
+      RETURNING idexpediente AS id`.execute(bd.db);
+    const exp = nuevo.rows[0]?.id as number;
+    try {
+      await sql`
+        INSERT INTO expedientes_legacy.tbexpedientessuministradores
+          (idexpediente, idsuministrador, contratistaprincipal, subcontratista)
+        VALUES (${exp}, 1, 'Sí', 'No'), (${exp}, 2, 'No', 'Sí'), (${exp}, 3, 'sí', 'No')`.execute(
+        bd.db,
+      );
+      const { suministradores } = await ficha(exp);
+      const [a, participacion, b] = suministradores.nodos;
+      expect(suministradores.nodos).toHaveLength(3);
+      expect([a?.principal, participacion?.principal, b?.principal]).toEqual([true, false, true]);
+      expect(participacion?.socios).toEqual([]);
+      expect(a?.socios).toEqual([b?.nombre]);
+      expect(b?.socios).toEqual([a?.nombre]);
+    } finally {
+      await sql`DELETE FROM expedientes_legacy.tbexpedientessuministradores WHERE idexpediente = ${exp}`.execute(
+        bd.db,
+      );
+      await sql`DELETE FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ${exp}`.execute(
+        bd.db,
+      );
+    }
+  });
+});
+
+describe("GET /api/expedientes/:id: ciclo en idpadre", () => {
+  it("un ciclo de dos filas no cuelga la ficha y cada relación sale una sola vez", async () => {
+    const nuevo = await sql<{ id: number }>`
+      INSERT INTO expedientes_legacy.tbexpedientes (titulo, codexp) VALUES ('Ciclo de prueba', 'CIC/1')
+      RETURNING idexpediente AS id`.execute(bd.db);
+    const exp = nuevo.rows[0]?.id as number;
+    try {
+      const filas = await sql<{ id: number }>`
+        INSERT INTO expedientes_legacy.tbexpedientessuministradores
+          (idexpediente, idsuministrador, contratistaprincipal, subcontratista)
+        VALUES (${exp}, 1, 'Sí', 'No'), (${exp}, 2, 'No', 'Sí')
+        RETURNING idexpedientesuministrador AS id`.execute(bd.db);
+      const [a, b] = filas.rows.map((r) => r.id) as [number, number];
+      await sql`UPDATE expedientes_legacy.tbexpedientessuministradores SET idpadre = ${b} WHERE idexpedientesuministrador = ${a}`.execute(
+        bd.db,
+      );
+      await sql`UPDATE expedientes_legacy.tbexpedientessuministradores SET idpadre = ${a} WHERE idexpedientesuministrador = ${b}`.execute(
+        bd.db,
+      );
+      const respuesta = await app.inject({
+        method: "GET",
+        url: `/api/expedientes/${exp}`,
+        headers: cookie,
+      });
+      expect(respuesta.statusCode).toBe(200);
+      const { suministradores } = respuesta.json<Ficha>();
+      const aplanar = (nodos: Ficha["suministradores"]["nodos"]): number[] =>
+        nodos.flatMap((n) => [n.id, ...aplanar(n.hijos)]);
+      expect(aplanar(suministradores.nodos).sort()).toEqual([a, b].sort());
+    } finally {
+      await sql`DELETE FROM expedientes_legacy.tbexpedientessuministradores WHERE idexpediente = ${exp}`.execute(
+        bd.db,
+      );
+      await sql`DELETE FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ${exp}`.execute(
         bd.db,
       );
     }

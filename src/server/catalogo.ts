@@ -34,7 +34,7 @@ function identidadDe(request: FastifyRequest) {
 }
 
 /** Los resultados son de las personas administradoras; `false` ya ha respondido 403 (el handler async debe devolver `reply`). */
-export function exigirAdmin(request: FastifyRequest, reply: FastifyReply): boolean {
+function exigirAdmin(request: FastifyRequest, reply: FastifyReply): boolean {
   if (identidadDe(request).esAdmin) return true;
   reply.code(403).send({ error: SOLO_ADMIN });
   return false;

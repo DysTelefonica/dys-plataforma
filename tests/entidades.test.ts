@@ -3,7 +3,7 @@ import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sembrar } from "../src/server/seed-datos.js";
 import { CLAVES_ENTIDAD, type ListaEntidad, listaEntidadSchema } from "../src/shared/entidades.js";
-import { crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
+import { CONSULTA, crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 let bd: BdTemporal;
@@ -28,7 +28,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await limpiarEstado(bd.db);
   app = await crearApp(bd);
-  cookie = await sesionDe(app, MARTA);
+  cookie = await sesionDe(app, TRAMITADORA);
 });
 afterEach(async () => {
   await app.close();
@@ -46,33 +46,36 @@ describe("GET /api/entidades/:clave", () => {
     expect(res.statusCode).toBe(401);
   });
 
-  it("como en el legacy, solo lo ven las personas administradoras", async () => {
+  it("como en el legacy (EsAdministrador), un técnico no lo ve", async () => {
     const res = await app.inject({
       method: "GET",
       url: "/api/entidades/comerciales",
-      headers: await sesionDe(app, TRAMITADORA),
+      headers: await sesionDe(app, CONSULTA),
     });
     expect(res.statusCode).toBe(403);
-    expect(res.json()).toEqual({ error: "Solo las personas administradoras pueden hacer esto." });
+    expect(res.json()).toEqual({
+      error: "Solo las personas tramitadoras pueden consultar las entidades.",
+    });
   });
 
-  it("una administradora en «Ver como» de una tramitadora recibe 403", async () => {
+  it("una administradora de plataforma en «Ver como» de un técnico recibe 403", async () => {
+    const admin = await sesionDe(app, MARTA);
     const { id } = await bd.db
       .selectFrom("expedientes.usuarios")
       .select("id")
-      .where("email", "=", TRAMITADORA)
+      .where("email", "=", CONSULTA)
       .executeTakeFirstOrThrow();
     const inicio = await app.inject({
       method: "POST",
       url: "/api/suplantacion",
-      headers: cookie,
+      headers: admin,
       payload: { sujetoId: id, motivo: "Revisar lo que ve en entidades", minutos: 30 },
     });
     expect(inicio.statusCode).toBe(201);
     const res = await app.inject({
       method: "GET",
       url: "/api/entidades/comerciales",
-      headers: cookie,
+      headers: admin,
     });
     expect(res.statusCode).toBe(403);
   });
@@ -148,5 +151,64 @@ describe("GET /api/entidades/:clave", () => {
       .execute(bd.db)
       .then((r) => r.rows[0] ?? { count: "?" });
     expect(count).toBe("0");
+  });
+
+  it("una administradora de plataforma con perfil Responsable sí lo ve", async () => {
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/entidades/comerciales",
+      headers: await sesionDe(app, MARTA),
+    });
+    expect(res.statusCode).toBe(200);
+  });
+
+  it("a un técnico se le niega antes de validar el catálogo o los parámetros", async () => {
+    const h = await sesionDe(app, CONSULTA);
+    for (const url of ["/api/entidades/noexiste", "/api/entidades/comerciales?x=1"]) {
+      const res = await app.inject({ method: "GET", url, headers: h });
+      expect(res.statusCode, url).toBe(403);
+      expect(res.json()).toEqual({
+        error: "Solo las personas tramitadoras pueden consultar las entidades.",
+      });
+    }
+  });
+
+  it("los perfiles Tramitación y Responsable sin es_admin lo ven", async () => {
+    const filas = await bd.db
+      .selectFrom("expedientes.usuarios")
+      .select(["email", "perfil", "es_admin"])
+      .execute();
+    for (const perfil of ["Tramitación", "Responsable"]) {
+      const usuario = filas.find((f) => f.perfil === perfil && !f.es_admin);
+      expect(usuario, perfil).toBeTruthy();
+      const res = await app.inject({
+        method: "GET",
+        url: "/api/entidades/cpv",
+        headers: await sesionDe(app, usuario?.email as string),
+      });
+      expect(res.statusCode, perfil).toBe(200);
+    }
+  });
+
+  it("en «Ver como» de una tramitadora, la administradora sí lo ve", async () => {
+    const admin = await sesionDe(app, MARTA);
+    const { id } = await bd.db
+      .selectFrom("expedientes.usuarios")
+      .select("id")
+      .where("email", "=", TRAMITADORA)
+      .executeTakeFirstOrThrow();
+    const inicio = await app.inject({
+      method: "POST",
+      url: "/api/suplantacion",
+      headers: admin,
+      payload: { sujetoId: id, motivo: "Revisar lo que ve en entidades", minutos: 30 },
+    });
+    expect(inicio.statusCode).toBe(201);
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/entidades/comerciales",
+      headers: admin,
+    });
+    expect(res.statusCode).toBe(200);
   });
 });

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router";
 import type { Me } from "../shared/auth";
+import { esTramitador } from "../shared/perfil";
 import { fetchTareas } from "./api";
 import { Icon, type NombreIcono } from "./Icon";
 
@@ -8,10 +9,16 @@ import { Icon, type NombreIcono } from "./Icon";
 // garantías y órganos son datos de cada expediente (pestañas de la ficha), no secciones del menú.
 // El MVP es de solo lectura: lo que escribe o abre otro formulario llegará más adelante.
 // Las entradas van en el orden del legacy; las que tienen `ruta` ya existen en la web.
-const MENU: { nombre: string; icono: NombreIcono; nota?: string; ruta?: string; admin?: true }[] = [
+const MENU: {
+  nombre: string;
+  icono: NombreIcono;
+  nota?: string;
+  ruta?: string;
+  tramitador?: true;
+}[] = [
   { nombre: "Alta AM/Lote/Exp", icono: "edit", nota: "Próximamente · MVP de solo lectura" },
-  // Como en el legacy, el gestor de entidades solo se habilita a las personas administradoras.
-  { nombre: "Entidades", icono: "org", ruta: "/entidades", admin: true },
+  // Como en el legacy, el gestor de entidades solo se habilita con EsAdministrador (el tramitador).
+  { nombre: "Entidades", icono: "org", ruta: "/entidades", tramitador: true },
   { nombre: "Gestión batch E2E", icono: "batch", nota: "Próximamente · MVP de solo lectura" },
   { nombre: "Abrir como técnico", icono: "shield", nota: "Próximamente" },
 ];
@@ -54,8 +61,8 @@ export function Sidebar({ me }: { me: Me }) {
             <span>Búsqueda de expedientes</span>
           </Link>
         </li>
-        {MENU.map(({ nombre, icono, nota, ruta, admin }) => {
-          const permitida = !admin || me.esAdmin;
+        {MENU.map(({ nombre, icono, nota, ruta, tramitador }) => {
+          const permitida = !tramitador || esTramitador(me.perfil);
           return (
             <li key={nombre}>
               {ruta && permitida ? (
@@ -74,7 +81,7 @@ export function Sidebar({ me }: { me: Me }) {
                   <Icon nombre={icono} />
                   <span className="sl-t">
                     {nombre}
-                    <small>{permitida ? nota : "Solo personas administradoras"}</small>
+                    <small>{permitida ? nota : "Solo personas tramitadoras"}</small>
                   </span>
                 </span>
               )}

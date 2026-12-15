@@ -43,7 +43,6 @@ export type NodoSuministrador = {
   cif: string;
   principal: boolean;
   empresaPropia: boolean;
-  juridica: string | null;
   descripcion: string | null;
   /** En una UTE, los demás contratistas principales del expediente. */
   socios: string[];
@@ -59,12 +58,17 @@ const nodoSchema: z.ZodType<NodoSuministrador> = z.lazy(() =>
     cif: z.string(),
     principal: z.boolean(),
     empresaPropia: z.boolean(),
-    juridica: z.string().nullable(),
     descripcion: z.string().nullable(),
     socios: z.array(z.string()),
     hijos: z.array(nodoSchema),
   }),
 );
+
+export const suministradoresSchema = z.object({
+  organo: z.string().nullable(),
+  nodos: z.array(nodoSchema),
+});
+export type Suministradores = z.infer<typeof suministradoresSchema>;
 
 export const fichaSchema = z.object({
   id: z.number().int(),
@@ -99,7 +103,7 @@ export const fichaSchema = z.object({
       }),
     ),
   }),
-  suministradores: z.object({ organo: z.string().nullable(), nodos: z.array(nodoSchema) }),
+  suministradores: suministradoresSchema,
   hitos: z.array(
     z.object({
       id: z.number().int(),

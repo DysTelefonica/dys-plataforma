@@ -182,6 +182,11 @@ input {
   color: #38465f;
   border-color: var(--line);
 }
+.b-blu {
+  background: #e6effd;
+  color: #0a4aa6;
+  border-color: #b5ccf2;
+}
 .sub,
 .hint {
   color: var(--muted);
@@ -1813,25 +1818,131 @@ tr.live td:first-child {
 .fi-tabla tbody tr:nth-child(even) {
   background: #fafbfd;
 }
-.fi-arbol ul {
-  margin-left: 22px;
+.fi-barra {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.fi-barra h2 {
+  font-size: 16px;
+}
+.fi-aviso {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid var(--amb-b);
+  background: var(--amb-t);
+  color: var(--amb);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+.fi-arbol {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px 12px;
+  background: #fff;
+  overflow-x: auto;
+}
+.fi-org {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  color: var(--navy);
+  padding: 4px 0 8px;
+}
+.fi-raiz {
+  margin-left: 14px;
+  padding-left: 12px;
   border-left: 2px solid var(--line);
 }
-.fi-arbol > li > ul {
-  margin-left: 10px;
+.fi-arbol ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fi-arbol li > ul {
+  margin-left: 30px;
+  border-left: 2px solid var(--line);
 }
 .fi-arbol li {
-  padding: 4px 0 4px 12px;
+  padding: 3px 0 3px 12px;
+}
+.fi-nivel > li {
+  padding-left: 0;
+}
+.fi-ute {
+  border: 2px solid #b5ccf2;
+  border-left: 6px solid var(--pri);
+  border-radius: 8px;
+  background: #f6f8fc;
+  margin: 2px 0 6px;
+  padding: 4px 8px 6px;
+}
+.fi-uh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #0a4aa6;
+  padding: 2px 4px;
 }
 .fi-nodo {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
+  gap: 9px;
+  min-height: 36px;
+  padding: 4px 8px;
   font-size: 13.5px;
 }
-.fi-nodo.raiz {
+.fi-txt {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fi-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+.fi-nemo {
   color: var(--navy);
+}
+.fi-eic {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  flex: none;
+  border: 1px solid var(--line);
+  background: #f1f4fa;
+  color: #38465f;
+}
+.fi-eic.propia {
+  background: var(--amb-t);
+  border-color: var(--amb-b);
+  color: var(--amb);
+}
+.fi-eic.org {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+.fi-eic.ute {
+  background: #e6effd;
+  border-color: #b5ccf2;
+  color: #0a4aa6;
 }
 @media (max-width: 1100px) {
   .fi-campos {

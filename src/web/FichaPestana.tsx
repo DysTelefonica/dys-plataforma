@@ -2,6 +2,15 @@ import type { ReactNode } from "react";
 import type { Campo, Ficha, NodoSuministrador, Pestana } from "../shared/ficha";
 import { euros } from "./etiquetas";
 import { fechaNumericaLarga } from "./fechas";
+import {
+  contarEmpresas,
+  etiquetaUte,
+  nombreUte,
+  nombreVisible,
+  principales,
+  rolDelNodo,
+  textoCuenta,
+} from "./ficha-suministradores";
 
 const Vacio = () => <span className="nul">—</span>;
 
@@ -162,28 +171,75 @@ function Entidades({ e }: { e: Ficha["entidades"] }) {
   );
 }
 
-function Nodo({ nodo }: { nodo: NodoSuministrador }) {
+const ICONOS_EMPRESA = {
+  org: "M4 21V8l8-5 8 5v13M9 21v-6h6v6M9 10h.01M12 10h.01M15 10h.01",
+  empresa: "M3 21V10l6 3V10l6 3V6h3l3 1v14zM7 17h2M12 17h2M17 17h2",
+  propia:
+    "M9 4.8a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3.2 3.2 0 0 1 0 5.6M18 14.3c1.8.8 3 2.8 3 5.7",
+  ute: "M9 6.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11zM15 6.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11z",
+} as const;
+
+function IconoEmpresa({ tipo, clase }: { tipo: keyof typeof ICONOS_EMPRESA; clase?: string }) {
+  return (
+    <span className={`fi-eic ${clase ?? ""}`.trim()}>
+      <svg
+        className="ic sm"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path d={ICONOS_EMPRESA[tipo]} />
+      </svg>
+    </span>
+  );
+}
+
+const CLASE_ROL = (nodo: NodoSuministrador, padre: NodoSuministrador | null) =>
+  padre ? "b-gry" : nodo.principal ? "b-grn" : "b-blu";
+
+function Nodo({
+  nodo,
+  padre,
+  raices,
+}: {
+  nodo: NodoSuministrador;
+  padre: NodoSuministrador | null;
+  raices: NodoSuministrador[];
+}) {
+  const ute = padre ? null : etiquetaUte(nodo, raices);
+  const nombre = nombreVisible(nodo);
   return (
     <li>
       <div className="fi-nodo">
-        <b>{nodo.descripcion ?? nodo.nombre}</b>
-        {nodo.socios.length > 0 && (
-          <span className="sub"> (UTE con: {nodo.socios.join(", ")})</span>
-        )}
-        <span className={`badge ${nodo.principal ? "b-grn" : "b-gry"}`}>
-          {nodo.principal ? "Contratista principal" : "Subcontratista"}
-        </span>
-        {nodo.empresaPropia && <span className="badge b-amb">Empresa del grupo</span>}
-        <span className="sub num">
-          {nodo.cif}
-          {nodo.nemotecnico && ` · ${nodo.nemotecnico}`}
-          {nodo.juridica && ` · ${nodo.juridica}`}
+        <IconoEmpresa
+          tipo={nodo.empresaPropia ? "propia" : "empresa"}
+          clase={nodo.empresaPropia ? "propia" : undefined}
+        />
+        <span className="fi-txt">
+          <span>
+            <b className="fi-nemo">{nombre}</b>
+            {nombre !== nodo.nombre && ` · ${nodo.nombre}`}
+          </span>
+          <span className="fi-tags">
+            <span className={`badge ${CLASE_ROL(nodo, padre)}`}>{rolDelNodo(nodo, padre)}</span>
+            {ute && <span className="badge b-blu">{ute}</span>}
+            {nodo.empresaPropia && <span className="badge b-amb">Empresa del grupo</span>}
+            <span className="sub num">
+              <span className="sr">CIF </span>
+              {nodo.cif}
+            </span>
+          </span>
         </span>
       </div>
       {nodo.hijos.length > 0 && (
-        <ul>
+        <ul aria-label={`Suministradores de ${nombre}`}>
           {nodo.hijos.map((h) => (
-            <Nodo key={h.id} nodo={h} />
+            <Nodo key={h.id} nodo={h} padre={nodo} raices={raices} />
           ))}
         </ul>
       )}
@@ -192,21 +248,76 @@ function Nodo({ nodo }: { nodo: NodoSuministrador }) {
 }
 
 function Suministradores({ s }: { s: Ficha["suministradores"] }) {
-  if (s.nodos.length === 0) return <p className="nul">Este expediente no tiene suministradores.</p>;
+  const ps = principales(s.nodos);
+  const nombreDeUte = nombreUte(s.nodos);
+  const otras = s.nodos.filter((n) => !n.principal);
+  const lista = (nodos: NodoSuministrador[]) =>
+    nodos.map((n) => <Nodo key={n.id} nodo={n} padre={null} raices={s.nodos} />);
   return (
-    <ul className="fi-arbol" aria-label="Suministradores del expediente">
-      <li>
-        <div className="fi-nodo raiz">
-          <b>Órgano de contratación</b>
-          {s.organo && <span> ({s.organo})</span>}
+    <>
+      <div className="fi-barra">
+        <h2>
+          Empresas del expediente{" "}
+          <span className="badge b-gry num">{textoCuenta(contarEmpresas(s.nodos))}</span>
+        </h2>
+      </div>
+      <div className="fi-aviso" role="note">
+        <svg
+          className="ic sm"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M5 11h14v10H5z M8 11V8a4 4 0 0 1 8 0v3 M12 15v2" />
+        </svg>
+        <span>
+          <b>Solo lectura.</b> Las empresas del expediente se consultan aquí; para modificarlas
+          utilice, por ahora, la aplicación de Access.
+        </span>
+      </div>
+      <div className="fi-arbol">
+        <div className="fi-org">
+          <IconoEmpresa tipo="org" clase="org" />
+          <span>Órgano de contratación{s.organo ? ` (${s.organo})` : ""}</span>
         </div>
-        <ul>
-          {s.nodos.map((n) => (
-            <Nodo key={n.id} nodo={n} />
-          ))}
-        </ul>
-      </li>
-    </ul>
+        <div className="fi-raiz">
+          {s.nodos.length === 0 ? (
+            <p className="nul">Este expediente aún no tiene empresas.</p>
+          ) : (
+            <>
+              {nombreDeUte ? (
+                <section
+                  className="fi-ute"
+                  aria-label={`Unión temporal de empresas: ${ps.map(nombreVisible).join(", ")}`}
+                >
+                  <div className="fi-uh">
+                    <IconoEmpresa tipo="ute" clase="ute" />
+                    {nombreDeUte}
+                  </div>
+                  <ul className="fi-nivel" aria-label="Contratistas principales">
+                    {lista(ps)}
+                  </ul>
+                </section>
+              ) : (
+                <ul className="fi-nivel" aria-label="Empresas del expediente">
+                  {lista(s.nodos)}
+                </ul>
+              )}
+              {nombreDeUte && otras.length > 0 && (
+                <ul className="fi-nivel" aria-label="Participaciones de Telefónica">
+                  {lista(otras)}
+                </ul>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </>
   );
 }
 

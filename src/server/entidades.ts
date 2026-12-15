@@ -7,10 +7,12 @@ import {
   type FilaEntidad,
   type ListaEntidad,
 } from "../shared/entidades.js";
+import { esTramitador } from "../shared/perfil.js";
 import { contiene } from "./busqueda.js";
-import { exigirAdmin } from "./catalogo.js";
 import type { Database } from "./db.js";
 import { errorDeConsulta, plegar } from "./expedientes.js";
+
+const SOLO_TRAMITADORES = "Solo las personas tramitadoras pueden consultar las entidades.";
 
 /** Tabla, id y nombre de cada catálogo: la lista blanca que llega al SQL; nada sale del cliente. */
 const TABLAS: Record<ClaveEntidad, { tabla: string; id: string; nombre: string }> = {
@@ -36,11 +38,14 @@ const TABLAS: Record<ClaveEntidad, { tabla: string; id: string; nombre: string }
 
 /**
  * Gestor de entidades (legacy `Form0BDGestorEntidades`): consulta y búsqueda en solo lectura.
- * Como en el legacy, solo para las personas administradoras.
+ * Como en el legacy (`EsAdministrador`), solo para quien tiene el permiso de tramitador.
  */
 export function registrarEntidades(app: FastifyInstance, db: Kysely<Database>) {
   app.get<{ Params: { clave: string } }>("/api/entidades/:clave", async (request, reply) => {
-    if (!exigirAdmin(request, reply)) return reply;
+    const identidad = request.identidad;
+    if (!identidad || !esTramitador(identidad.perfil)) {
+      return reply.code(403).send({ error: SOLO_TRAMITADORES });
+    }
     const clave = claveEntidadSchema.safeParse(request.params.clave);
     if (!clave.success) return reply.code(404).send({ error: "Catálogo desconocido." });
     const consulta = consultaEntidadSchema.safeParse(request.query);

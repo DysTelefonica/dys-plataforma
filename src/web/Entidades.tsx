@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import type { Me } from "../shared/auth";
 import { CLAVES_ENTIDAD, claveEntidadSchema, NOMBRE_ENTIDAD } from "../shared/entidades";
+import { esTramitador } from "../shared/perfil";
 import { fetchEntidad } from "./api";
 import { Icon } from "./Icon";
 import { SinAcceso } from "./SinAcceso";
@@ -14,13 +15,14 @@ const texto = (valor: string | null | undefined) =>
 /**
  * Gestor de entidades (legacy `Form0BDGestorEntidades`): los catálogos a la izquierda y la lista
  * del elegido a la derecha, con el filtro del legacy (contiene, con Intro o «Buscar»). Solo lectura
- * y, como en el legacy, solo para las personas administradoras.
+ * y, como en el legacy (`EsAdministrador`), solo para quien tiene el permiso de tramitador.
  */
 export function Entidades({ me }: { me: Me }) {
   const { clave: claveUrl } = useParams();
   const [params, setParams] = useSearchParams();
   const clave = claveEntidadSchema.safeParse(claveUrl);
   const q = params.get("q")?.trim() || undefined;
+  const tramitador = esTramitador(me.perfil);
 
   const [busqueda, setBusqueda] = useState(q ?? "");
   useEffect(() => setBusqueda(q ?? ""), [q]);
@@ -28,11 +30,11 @@ export function Entidades({ me }: { me: Me }) {
   const lista = useQuery({
     queryKey: ["entidades", me.usuario.id, claveUrl, q],
     queryFn: () => fetchEntidad(clave.data ?? "comerciales", q),
-    enabled: me.esAdmin && clave.success,
+    enabled: tramitador && clave.success,
     placeholderData: keepPreviousData,
   });
 
-  if (!me.esAdmin) return <SinAcceso />;
+  if (!tramitador) return <SinAcceso titulo="Solo para personas tramitadoras" />;
   if (!claveUrl) return <Navigate to={`/entidades/${CLAVES_ENTIDAD[0]}`} replace />;
 
   const buscar = (e: FormEvent) => {
