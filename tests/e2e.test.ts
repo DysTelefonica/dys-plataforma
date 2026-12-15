@@ -2,7 +2,6 @@ import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../src/server/app.js";
-import { registrarEnlaceE2E } from "../src/server/conentidades.js";
 import {
   adaptadorColaMvp,
   type PuertoColaExportacionE2E,
@@ -91,6 +90,8 @@ beforeEach(async () => {
   }
   await sql`DROP TRIGGER IF EXISTS e2e_fallo ON expedientes_legacy.tbe2eenlaces`.execute(bd.db);
   await sql`DELETE FROM expedientes_legacy.tbexpedientesconentidades
+    WHERE idexpediente = ANY(${IDS}::int[])`.execute(bd.db);
+  await sql`DELETE FROM expedientes_legacy.tbexpedientesresponsables
     WHERE idexpediente = ANY(${IDS}::int[])`.execute(bd.db);
   await sql`DELETE FROM expedientes_legacy.tbexpedientes
     WHERE idexpediente = ANY(${IDS}::int[])`.execute(bd.db);
@@ -238,36 +239,28 @@ describe("Enlazar: la familia entera, desde cualquier miembro", () => {
     ]);
   });
 
-  it("si no tenía fila, se crea solo con las columnas E2E", async () => {
+  it("si no tenía fila, se crea entera (ámbito Todo), no solo con las columnas E2E", async () => {
+    await sql`INSERT INTO expedientes_legacy.tbexpedientesresponsables
+      (idexpediente, idusuario, esjefeproyecto, correosiempre)
+      SELECT ${IND}, id, 'Sí', 'No' FROM expedientes.usuarios ORDER BY id LIMIT 1`.execute(bd.db);
+    const nombre = (
+      await sql<{
+        n: string;
+      }>`SELECT nombre AS n FROM expedientes.usuarios ORDER BY id LIMIT 1`.execute(bd.db)
+    ).rows[0]?.n;
     await alternar(IND);
     const { rows } = await sql<Record<string, unknown>>`
       SELECT * FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = ${IND}`.execute(
       bd.db,
     );
-    const llenas = Object.entries(rows[0] ?? {}).filter(([, v]) => v !== null);
-    expect(Object.fromEntries(llenas)).toEqual({
+    expect(rows[0]).toMatchObject({
       idexpediente: IND,
       enlazadoe2e: "Sí",
       ordinale2e: "501",
+      tipoparalista: "C",
+      pecal: "No",
+      cadenajps: nombre,
     });
-  });
-
-  it("crear una fila parcial deja una traza con sus ids; actualizar una existente, no", async () => {
-    await sql`INSERT INTO expedientes_legacy.tbexpedientesconentidades (idexpediente, ejercito)
-      VALUES (${AM}, 'Tierra')`.execute(bd.db);
-    const warn = vi.fn();
-    await bd.db.transaction().execute(async (trx) => {
-      await registrarEnlaceE2E(trx, [AM, IND], { warn });
-    });
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0]?.[0]).toEqual({ expedientes: [IND] });
-    expect(String(warn.mock.calls[0]?.[1])).toMatch(/parcial/i);
-
-    warn.mockClear();
-    await bd.db.transaction().execute(async (trx) => {
-      await registrarEnlaceE2E(trx, [AM, IND], { warn });
-    });
-    expect(warn).not.toHaveBeenCalled();
   });
 
   it("ante un ciclo en los padres, la raíz es el primer repetido y nadie se repite", async () => {

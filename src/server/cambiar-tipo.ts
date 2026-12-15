@@ -15,7 +15,7 @@ import {
 import { idExpedienteSchema } from "../shared/ficha.js";
 import { esTramitador } from "../shared/perfil.js";
 import { contiene } from "./busqueda.js";
-import { registrarTipoParaLista } from "./conentidades.js";
+import { registrarExpEntidades } from "./conentidades.js";
 import type { Database } from "./db.js";
 import { errorDeConsulta } from "./expedientes.js";
 import { CODIGO } from "./tareas.js";
@@ -229,7 +229,8 @@ export function registrarCambiarTipo(
           eslote = ${nuevo.banderas.eslote}, esbasado = ${nuevo.banderas.esbasado},
           esexpediente = ${nuevo.banderas.esexpediente}, tipo = ${nuevo.tipo}
       WHERE idexpediente = ${id}`.execute(trx);
-    await registrarTipoParaLista(trx, id);
+    // RegistrarCambioTipo llama a RegistrarExpEntidades sin ámbito, es decir, Todo (ExpedienteOperaciones.cls:2060).
+    await registrarExpEntidades(trx, [id]);
     return { id, tipo: nuevo.nodo, idpadre: nuevo.idpadre };
   }
 

@@ -137,6 +137,121 @@ describe("POST /api/expedientes/:id/suministradores: colocar", () => {
     expect(e.principal).toBe("No");
   });
 
+  it("sin fila en la caché, colocar una empresa la crea entera (ámbito Todo), no solo las cadenas", async () => {
+    expect((await poner(EXP, { idsuministrador: ALFA, idpadre: null })).statusCode).toBe(201);
+    const { rows } = await sql`SELECT * FROM expedientes_legacy.tbexpedientesconentidades
+      WHERE idexpediente = ${EXP}`.execute(bd.db);
+    expect(rows).toEqual([
+      {
+        idexpediente: EXP,
+        clasificacion: null,
+        organocontratacion: null,
+        oficinaprograma: null,
+        ejercito: null,
+        estado: null,
+        responsablecalidad: null,
+        responsableseguridad: null,
+        cadenapecal: null,
+        pecal: "No",
+        cadenacontratistas: "ALFA",
+        cadenasubcontratistas: null,
+        cadenasuministradores: null,
+        cadenacomerciales: null,
+        cadenajps: null,
+        cadenaracs: null,
+        cadenacorreoracs: null,
+        cadenahitos: null,
+        tipoparalista: null,
+        cadenalugares: null,
+        cadenajuridicas: null,
+        enlazadoe2e: "No",
+        ordinale2e: null,
+      },
+    ]);
+  });
+
+  it("con una fila de caché obsoleta y datos hijos, colocar, mover y quitar recalculan todas las columnas (Todo)", async () => {
+    await sql`INSERT INTO expedientes.usuarios (id, email, nombre, cargo, perfil, password_hash)
+      OVERRIDING SYSTEM VALUE
+      VALUES (9501, 'jp9501@ejemplo.invalid', 'Juan JP', 'Cargo', 'Consulta', 'x'),
+             (9502, 'no9502@ejemplo.invalid', 'Eva Técnica', 'Cargo', 'Consulta', 'x')`.execute(bd.db);
+    await sql`INSERT INTO expedientes_legacy.tbpecal (idpecal, pecal) VALUES (9501, 'PX')`.execute(
+      bd.db,
+    );
+    await sql`INSERT INTO expedientes_legacy.tbexpedientesresponsables
+        (idexpediente, idusuario, esjefeproyecto, correosiempre)
+      VALUES (${EXP}, 9502, 'No', 'No'), (${EXP}, 9501, 'Sí', 'No')`.execute(bd.db);
+    await sql`INSERT INTO expedientes_legacy.tbexpedienteshitos (idexpediente, descripcion, fechahito)
+      VALUES (${EXP}, 'Entrega', '2026-03-05 00:00:00')`.execute(bd.db);
+    await sql`INSERT INTO expedientes_legacy.tbexpedientespecal (idexpediente, idpecal)
+      VALUES (${EXP}, 9501)`.execute(bd.db);
+    await sql`INSERT INTO expedientes_legacy.tbexpedientesconentidades (idexpediente, estado,
+        cadenasuministradores, cadenajuridicas)
+      VALUES (${EXP}, 'Vigente', 'S', 'J')`.execute(bd.db);
+    const obsoletas = () =>
+      sql`UPDATE expedientes_legacy.tbexpedientesconentidades
+        SET ejercito = 'X', cadenajps = 'X', cadenahitos = 'X', cadenapecal = 'X', pecal = 'Sí',
+            enlazadoe2e = 'Sí', tipoparalista = 'X'
+        WHERE idexpediente = ${EXP}`.execute(bd.db);
+    const cache = async () =>
+      (
+        await sql`SELECT * FROM expedientes_legacy.tbexpedientesconentidades
+          WHERE idexpediente = ${EXP}`.execute(bd.db)
+      ).rows[0];
+    const recalculada = {
+      ejercito: null,
+      cadenajps: "Juan JP",
+      cadenahitos: "Entrega;05/03/2026",
+      cadenapecal: "PX",
+      pecal: "Sí",
+      enlazadoe2e: "No",
+      tipoparalista: null,
+      estado: "Vigente",
+      cadenasuministradores: "S",
+      cadenajuridicas: "J",
+    };
+    try {
+      await obsoletas();
+      const a = await poner(EXP, { idsuministrador: ALFA, idpadre: null });
+      expect(a.statusCode, a.body).toBe(201);
+      expect(await cache()).toMatchObject({
+        ...recalculada,
+        cadenacontratistas: "ALFA",
+        cadenasubcontratistas: null,
+      });
+      const alfa = (await estado()).filas[0]?.id as number;
+
+      await obsoletas();
+      const b = await poner(EXP, { idsuministrador: BETA, idpadre: null });
+      expect(b.statusCode, b.body).toBe(201);
+      const beta = (await estado()).filas.find((f) => f.idsuministrador === BETA)?.id as number;
+
+      await obsoletas();
+      expect((await mover(EXP, beta, { idpadre: alfa })).statusCode).toBe(200);
+      expect(await cache()).toMatchObject({
+        ...recalculada,
+        cadenacontratistas: "ALFA",
+        cadenasubcontratistas: "BETA",
+      });
+
+      await obsoletas();
+      expect((await quitar(EXP, beta)).statusCode).toBe(200);
+      expect(await cache()).toMatchObject({
+        ...recalculada,
+        cadenacontratistas: "ALFA",
+        cadenasubcontratistas: null,
+      });
+    } finally {
+      for (const t of ["tbexpedientesresponsables", "tbexpedienteshitos", "tbexpedientespecal"]) {
+        await sql`DELETE FROM ${sql.table(`expedientes_legacy.${t}`)} WHERE idexpediente = ${EXP}`.execute(
+          bd.db,
+        );
+      }
+      await sql`DELETE FROM expedientes_legacy.tbpecal WHERE idpecal = 9501`.execute(bd.db);
+      await sql`DELETE FROM expedientes.usuarios WHERE id IN (9501, 9502)`.execute(bd.db);
+    }
+  });
+
   it("bajo un contratista principal: subcontratista", async () => {
     const alfa = await rel(ALFA, null);
     const res = await poner(EXP, { idsuministrador: BETA, idpadre: alfa });

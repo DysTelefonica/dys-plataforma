@@ -564,21 +564,92 @@ describe("TbExpedientesConEntidades", () => {
         WHERE idexpediente = ${id}`.execute(bd.db)
     ).rows[0] as Record<string, unknown> | undefined;
 
-  it("solo cambia TipoParaLista: AM, C o vacío (NULL) para lote y basado; el resto de la fila no se toca", async () => {
+  it("recalcula la fila entera con el ámbito Todo (RegistrarExpEntidades, ExpedienteOperaciones.cls:2060): TipoParaLista AM, C o vacío; las columnas que el legacy no escribe no se tocan", async () => {
     await sql`INSERT INTO expedientes_legacy.tbexpedientesconentidades
       (idexpediente, ejercito, cadenacontratistas, cadenasubcontratistas, cadenajps, cadenahitos,
-       cadenapecal, pecal, tipoparalista)
-      VALUES (${IND}, 'Tierra', 'ALFA', 'BETA', 'Juan', 'h;2026', 'P1', 'Sí', 'C')`.execute(bd.db);
+       cadenapecal, pecal, tipoparalista, estado, cadenasuministradores, cadenajuridicas)
+      VALUES (${IND}, 'Tierra', 'ALFA', 'BETA', 'Juan', 'h;2026', 'P1', 'Sí', 'C', 'Vigente',
+              'S1', 'J1')`.execute(bd.db);
     const previa = await entidades(IND);
+    // IND no tiene datos hijos: Todo vacía los bloques y deja pecal y enlazadoe2e en «No».
+    const recalculada = {
+      ...previa,
+      ejercito: null,
+      cadenacontratistas: null,
+      cadenasubcontratistas: null,
+      cadenajps: null,
+      cadenahitos: null,
+      cadenapecal: null,
+      pecal: "No",
+      enlazadoe2e: "No",
+    };
 
     expect((await cambiar(IND, { tipo: "acuerdo-marco" })).statusCode).toBe(200);
-    expect(await entidades(IND)).toEqual({ ...previa, tipoparalista: "AM" });
+    expect(await entidades(IND)).toEqual({ ...recalculada, tipoparalista: "AM" });
 
     expect((await cambiar(IND, { tipo: "lote", idpadre: AM_DESTINO })).statusCode).toBe(200);
-    expect(await entidades(IND)).toEqual({ ...previa, tipoparalista: null });
+    expect(await entidades(IND)).toEqual({ ...recalculada, tipoparalista: null });
 
     expect((await cambiar(IND, { tipo: "independiente" })).statusCode).toBe(200);
-    expect(await entidades(IND)).toEqual({ ...previa, tipoparalista: "C" });
+    expect(await entidades(IND)).toEqual({ ...recalculada, tipoparalista: "C" });
+  });
+
+  it("con datos hijos (JP, hitos, empresa, PECAL), el recálculo Todo escribe los valores calculados sobre una fila obsoleta", async () => {
+    await sql`INSERT INTO expedientes.usuarios (id, email, nombre, cargo, perfil, password_hash)
+      OVERRIDING SYSTEM VALUE
+      VALUES (9501, 'jp9501@ejemplo.invalid', 'Juan JP', 'Cargo', 'Consulta', 'x'),
+             (9502, 'no9502@ejemplo.invalid', 'Eva Técnica', 'Cargo', 'Consulta', 'x')`.execute(bd.db);
+    await sql`INSERT INTO expedientes_legacy.tbsuministradores
+        (idsuministrador, nombre, cif, nemotecnico, consorciopropio)
+      VALUES (9501, 'Delta', 'B9501', 'DLT', 'No')`.execute(bd.db);
+    await sql`INSERT INTO expedientes_legacy.tbpecal (idpecal, pecal) VALUES (9501, 'PX')`.execute(
+      bd.db,
+    );
+    await sql`INSERT INTO expedientes_legacy.tbexpedientesresponsables
+        (idexpediente, idusuario, esjefeproyecto, correosiempre)
+      VALUES (${IND}, 9502, 'No', 'No'), (${IND}, 9501, 'Sí', 'No')`.execute(bd.db);
+    await sql`INSERT INTO expedientes_legacy.tbexpedienteshitos (idexpediente, descripcion, fechahito)
+      VALUES (${IND}, 'Entrega', '2026-03-05 00:00:00')`.execute(bd.db);
+    await sql`INSERT INTO expedientes_legacy.tbexpedientessuministradores
+        (idexpediente, idsuministrador, idpadre, contratistaprincipal, subcontratista)
+      VALUES (${IND}, 9501, NULL, 'Sí', 'No')`.execute(bd.db);
+    await sql`INSERT INTO expedientes_legacy.tbexpedientespecal (idexpediente, idpecal)
+      VALUES (${IND}, 9501)`.execute(bd.db);
+    await sql`INSERT INTO expedientes_legacy.tbexpedientesconentidades
+      (idexpediente, ejercito, cadenacontratistas, cadenajps, cadenahitos, cadenapecal, pecal,
+       tipoparalista, estado)
+      VALUES (${IND}, 'Tierra', 'OBSOLETA', 'X', 'X', 'X', 'No', 'X', 'Vigente')`.execute(bd.db);
+    try {
+      expect((await cambiar(IND, { tipo: "acuerdo-marco" })).statusCode).toBe(200);
+      expect(await entidades(IND)).toMatchObject({
+        ejercito: null,
+        cadenacontratistas: "DLT",
+        cadenajps: "Juan JP",
+        cadenahitos: "Entrega;05/03/2026",
+        cadenapecal: "PX",
+        pecal: "Sí",
+        tipoparalista: "AM",
+        enlazadoe2e: "No",
+        estado: "Vigente",
+      });
+    } finally {
+      for (const t of [
+        "tbexpedientesconentidades",
+        "tbexpedientesresponsables",
+        "tbexpedienteshitos",
+        "tbexpedientessuministradores",
+        "tbexpedientespecal",
+      ]) {
+        await sql`DELETE FROM ${sql.table(`expedientes_legacy.${t}`)} WHERE idexpediente = ${IND}`.execute(
+          bd.db,
+        );
+      }
+      await sql`DELETE FROM expedientes_legacy.tbpecal WHERE idpecal = 9501`.execute(bd.db);
+      await sql`DELETE FROM expedientes_legacy.tbsuministradores WHERE idsuministrador = 9501`.execute(
+        bd.db,
+      );
+      await sql`DELETE FROM expedientes.usuarios WHERE id IN (9501, 9502)`.execute(bd.db);
+    }
   });
 
   it("si el expediente no tiene fila, se crea con su TipoParaLista, como el AddNew del legacy", async () => {
