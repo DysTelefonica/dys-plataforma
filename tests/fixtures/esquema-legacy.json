@@ -1,0 +1,1628 @@
+{
+  "tbcomerciales": {
+    "columnas": [
+      {
+        "nombre": "idcomercial",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "comercial",
+        "tipo": "character varying(255)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "descripcion",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idcomercial"]
+  },
+  "tbcpv": {
+    "columnas": [
+      {
+        "nombre": "idcpv",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "cpv",
+        "tipo": "character varying(255)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "descripcion",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idcpv"]
+  },
+  "tbejercitos": {
+    "columnas": [
+      {
+        "nombre": "idejercito",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "ejercito",
+        "tipo": "character varying(255)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "descripcion",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idejercito"]
+  },
+  "tbestados": {
+    "columnas": [
+      {
+        "nombre": "idestado",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "estado",
+        "tipo": "character varying(255)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "descripcion",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idestado"]
+  },
+  "tbexpedientes": {
+    "columnas": [
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idexpedientepadre",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "nemotecnico",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "titulo",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "importelicitacion",
+        "tipo": "double precision",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "importecontratacion",
+        "tipo": "double precision",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "codproyecto",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "codexp",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "codexplargo",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "cods4h",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "fechainiciocontrato",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "fechafincontrato",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "fechafingarantia",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "esam",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "eslote",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "esbasado",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "esexpediente",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "ordinal",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idgradoclasificacion",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idorganocontratacion",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idoficinaprograma",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idejercito",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "accesosharepoint",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "observaciones",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "fechacreacion",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idusuariocreacion",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "fechaultimocambio",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idusuarioultimocambio",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idestado",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "ambito",
+        "tipo": "character varying(10)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "npedido",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idresponsablecalidad",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "adjudicado",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "enperiododeadjudicacion",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "tipo",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "tipoinforme",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "agedysaplica",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "agedysgenerico",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "hpsaplica",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "cadenapecal",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "pecal",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "postagedo",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "fechapreoferta",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "aplicaestado",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "fechainiciolicitacion",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "fechaoferta",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "fechaadjudicacion",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "fechafirmacontrato",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "garantiameses",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "fechacertificacion",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "fechaperdida",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "fechadesestimada",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "estado",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "codigoactividad",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "aplicatareas4h",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "contratistaprincipal",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idresponsableseguridad",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "objetocontrato",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "ordinale2e",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "hashactual",
+        "tipo": "character varying(64)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "hashultimaexportacion",
+        "tipo": "character varying(64)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idexpediente"]
+  },
+  "tbexpedientesanualidades": {
+    "columnas": [
+      {
+        "nombre": "idanualidad",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "año",
+        "tipo": "smallint",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "biiva",
+        "tipo": "double precision",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "biipsi",
+        "tipo": "double precision",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "biigic",
+        "tipo": "double precision",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "biexenta",
+        "tipo": "double precision",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "iva",
+        "tipo": "double precision",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "ipsi",
+        "tipo": "double precision",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "igic",
+        "tipo": "double precision",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "periodofacturacion",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idanualidad"]
+  },
+  "tbexpedientescomerciales": {
+    "columnas": [
+      {
+        "nombre": "idcomercialexpediente",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idcomercial",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idcomercialexpediente"]
+  },
+  "tbexpedientesconentidades": {
+    "columnas": [
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "clasificacion",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "organocontratacion",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "oficinaprograma",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "ejercito",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "estado",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "responsablecalidad",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "responsableseguridad",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "cadenapecal",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "pecal",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "cadenacontratistas",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "cadenasubcontratistas",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "cadenasuministradores",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "cadenacomerciales",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "cadenajps",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "cadenaracs",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "cadenacorreoracs",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "cadenahitos",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "tipoparalista",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "cadenalugares",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "cadenajuridicas",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idexpediente"]
+  },
+  "tbexpedientescpvs": {
+    "columnas": [
+      {
+        "nombre": "idcpvexpediente",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idcpv",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idcpvexpediente"]
+  },
+  "tbexpedienteshitos": {
+    "columnas": [
+      {
+        "nombre": "idhitoexpediente",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "descripcion",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "fechahito",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "fechagarantiahito",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "importe",
+        "tipo": "double precision",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idhitoexpediente"]
+  },
+  "tbexpedientesjuridicas": {
+    "columnas": [
+      {
+        "nombre": "idexpedientejuridica",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idjuridica",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idsuministrador",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "contratistaprincipal",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "subcontratista",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idexpedientejuridica"]
+  },
+  "tbexpedienteslugaresejecucion": {
+    "columnas": [
+      {
+        "nombre": "idexpedientelugarejecucion",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idlugarejecucion",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idexpedientelugarejecucion"]
+  },
+  "tbexpedientesmodificados": {
+    "columnas": [
+      {
+        "nombre": "idexpedientemodificado",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "nmodificado",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "fechafirmamodificado",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "fechafinmodificado",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "descripcion",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idexpedientemodificado"]
+  },
+  "tbexpedientespecal": {
+    "columnas": [
+      {
+        "nombre": "idpecalexpediente",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idpecal",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idpecalexpediente"]
+  },
+  "tbexpedientesracs": {
+    "columnas": [
+      {
+        "nombre": "idracexpediente",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idrac",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idracexpediente"]
+  },
+  "tbexpedientesresponsables": {
+    "columnas": [
+      {
+        "nombre": "idexpedienteresponsable",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idusuario",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "correosiempre",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "esjefeproyecto",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "espreventa",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idexpedienteresponsable"]
+  },
+  "tbexpedientessuministradores": {
+    "columnas": [
+      {
+        "nombre": "idexpedientesuministrador",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idsuministrador",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "descripcon",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "contratistaprincipal",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "subcontratista",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idpadre",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idexpedientesuministrador"]
+  },
+  "tbgradosclasificacion": {
+    "columnas": [
+      {
+        "nombre": "idgradoclasificacion",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "gradoclasificacion",
+        "tipo": "character varying(255)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "descripcion",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idgradoclasificacion"]
+  },
+  "tbjuridicas": {
+    "columnas": [
+      {
+        "nombre": "idjuridica",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "juridica",
+        "tipo": "character varying(255)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "descripcion",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idsuministrador",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idjuridica"]
+  },
+  "tblugaresejecucion": {
+    "columnas": [
+      {
+        "nombre": "idlugarejecucion",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "lugarejecucion",
+        "tipo": "text",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "descripcion",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idlugarejecucion"]
+  },
+  "tboficinasprograma": {
+    "columnas": [
+      {
+        "nombre": "idoficinaprograma",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "oficinaprograma",
+        "tipo": "character varying(255)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "descripcion",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idoficinaprograma"]
+  },
+  "tborganoscontratacion": {
+    "columnas": [
+      {
+        "nombre": "idorganocontratacion",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "organocontratacion",
+        "tipo": "character varying(255)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "descripcion",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idorganocontratacion"]
+  },
+  "tbpecal": {
+    "columnas": [
+      {
+        "nombre": "idpecal",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "pecal",
+        "tipo": "character varying(255)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "descripcion",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idpecal"]
+  },
+  "tbracs": {
+    "columnas": [
+      {
+        "nombre": "idrac",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "rac",
+        "tipo": "character varying(255)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "correo",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "descripcion",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idrac"]
+  },
+  "tbresponsablesporrol": {
+    "columnas": [
+      {
+        "nombre": "idresponsableporrol",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idusuario",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "rol",
+        "tipo": "character varying(50)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idresponsableporrol"]
+  },
+  "tbsuministradores": {
+    "columnas": [
+      {
+        "nombre": "idsuministrador",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "nombre",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "cif",
+        "tipo": "character varying(255)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "descripcion",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "tramitadorahps",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "nemotecnico",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "direccion",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "cp",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "ciudad",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "consorciopropio",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idsuministrador"]
+  }
+}
