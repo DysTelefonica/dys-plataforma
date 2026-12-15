@@ -13,6 +13,7 @@ import { contiene } from "./busqueda.js";
 import type { Database } from "./db.js";
 import { errorDeConsulta, plegar } from "./expedientes.js";
 import { arbol, filasSuministradores } from "./ficha.js";
+import { registrarUltimoCambio } from "./ultimo-cambio.js";
 
 /*
  * Escritura de las empresas de un expediente (pestaña Suministradores). Escribe en tablas legacy
@@ -26,7 +27,8 @@ import { arbol, filasSuministradores } from "./ficha.js";
  *
  * Pendiente de la convivencia con el legacy (S5, no se replica en el MVP): la actualización de
  * TbNoConformidades.JuridicaExp (ActualizarNCsContratistas, que el legacy ejecuta cuando cambia
- * CadenaContratistas) y el aviso a E2E (modNotifyChangeE2E.NotificarCambioE2E).
+ * CadenaContratistas) y el aviso a E2E (modNotifyChangeE2E.NotificarCambioE2E). Tras confirmar cada
+ * escritura se registra el último cambio (RegistrarUltimoCambio, ultimo-cambio.ts).
  */
 
 const SOLO_PERFIL = "Solo las personas tramitadoras pueden modificar las empresas del expediente.";
@@ -133,7 +135,11 @@ function exigirTramitacion(request: FastifyRequest, reply: FastifyReply): boolea
   return false;
 }
 
-export function registrarSuministradores(app: FastifyInstance, db: Kysely<Database>): void {
+export function registrarSuministradores(
+  app: FastifyInstance,
+  db: Kysely<Database>,
+  ahora: () => Date = () => new Date(),
+): void {
   app.get("/api/suministradores", async (request, reply): Promise<CatalogoEmpresas | undefined> => {
     const parsed = consultaEmpresasSchema.safeParse(request.query);
     if (!parsed.success) return reply.code(400).send({ error: errorDeConsulta(parsed.error) });
@@ -204,6 +210,12 @@ export function registrarSuministradores(app: FastifyInstance, db: Kysely<Databa
           ),
         };
       });
+      // Como el legacy, tras confirmar: un fallo aquí se registra y no deshace la escritura.
+      try {
+        await registrarUltimoCambio(db, id, identidadDe(request), ahora(), request.log);
+      } catch (error) {
+        request.log.error({ err: error, expediente: id }, "No se pudo registrar el último cambio");
+      }
       return reply.code(exito).send(resultado);
     } catch (error) {
       if (error instanceof Rechazo) return reply.code(error.estado).send({ error: error.message });

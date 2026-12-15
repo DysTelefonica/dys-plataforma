@@ -64,7 +64,7 @@ export async function buildApp({
   registrarExportacion(app, db, ahora);
   registrarBusqueda(app, db, ahora);
   registrarFicha(app, db);
-  registrarSuministradores(app, db);
+  registrarSuministradores(app, db, ahora);
   registrarCatalogo(app, db, ahora);
   registrarEntidades(app, db);
   for (const plugin of plugins) await app.register(plugin);
