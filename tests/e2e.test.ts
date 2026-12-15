@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../src/server/app.js";
+import { registrarEnlaceE2E } from "../src/server/conentidades.js";
 import {
   adaptadorColaMvp,
   type PuertoColaExportacionE2E,
@@ -249,6 +250,24 @@ describe("Enlazar: la familia entera, desde cualquier miembro", () => {
       enlazadoe2e: "Sí",
       ordinale2e: "501",
     });
+  });
+
+  it("crear una fila parcial deja una traza con sus ids; actualizar una existente, no", async () => {
+    await sql`INSERT INTO expedientes_legacy.tbexpedientesconentidades (idexpediente, ejercito)
+      VALUES (${AM}, 'Tierra')`.execute(bd.db);
+    const warn = vi.fn();
+    await bd.db.transaction().execute(async (trx) => {
+      await registrarEnlaceE2E(trx, [AM, IND], { warn });
+    });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toEqual({ expedientes: [IND] });
+    expect(String(warn.mock.calls[0]?.[1])).toMatch(/parcial/i);
+
+    warn.mockClear();
+    await bd.db.transaction().execute(async (trx) => {
+      await registrarEnlaceE2E(trx, [AM, IND], { warn });
+    });
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it("ante un ciclo en los padres, la raíz es el primer repetido y nadie se repite", async () => {

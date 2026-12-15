@@ -31,13 +31,16 @@ export async function registrarTipoParaLista(
  * escribe solo dos columnas: OrdinalE2E (el de TbExpedientes, NULL si no tiene; texto en la caché) y
  * EnlazadoE2E, «Sí» si hay un enlace vivo (FechaBaja nula) y «No» si no. Un miembro sin enlace pero
  * con un ordinal residual conserva ese ordinal. Si el expediente no tiene fila, se crea solo con
- * esas columnas (el legacy la crearía entera, con ámbito Todo, :57-62).
+ * esas columnas: BRECHA DE PARIDAD provisional (el legacy la crea entera, con ámbito Todo, :57-62,
+ * y otros fronts leen sus cadenas). Se cierra al portar «RegistrarExpEntidades (Todo)» con el
+ * formulario completo del expediente; mientras, cada fila parcial creada deja una traza.
  */
 export async function registrarEnlaceE2E(
   trx: Transaction<Database>,
   idsExpedientes: number[],
+  log: { warn: (objeto: object, mensaje: string) => void },
 ): Promise<void> {
-  await sql`
+  const { rows } = await sql<{ id: number; creada: boolean }>`
     INSERT INTO expedientes_legacy.tbexpedientesconentidades (idexpediente, enlazadoe2e, ordinale2e)
     SELECT e.idexpediente,
            CASE WHEN EXISTS (SELECT 1 FROM expedientes_legacy.tbe2eenlaces l
@@ -47,5 +50,13 @@ export async function registrarEnlaceE2E(
     FROM expedientes_legacy.tbexpedientes e
     WHERE e.idexpediente = ANY(${idsExpedientes}::int[])
     ON CONFLICT (idexpediente) DO UPDATE
-      SET enlazadoe2e = EXCLUDED.enlazadoe2e, ordinale2e = EXCLUDED.ordinale2e`.execute(trx);
+      SET enlazadoe2e = EXCLUDED.enlazadoe2e, ordinale2e = EXCLUDED.ordinale2e
+    RETURNING idexpediente AS id, (xmax = 0) AS creada`.execute(trx);
+  const parciales = rows.filter((r) => r.creada).map((r) => r.id);
+  if (parciales.length > 0) {
+    log.warn(
+      { expedientes: parciales },
+      "TbExpedientesConEntidades: fila parcial creada solo con las columnas E2E (brecha de paridad)",
+    );
+  }
 }

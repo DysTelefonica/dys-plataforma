@@ -214,7 +214,7 @@ export function registrarE2E(
               WHERE idexpediente = ${miembro}`.execute(trx);
             cantidad++;
           }
-          await registrarEnlaceE2E(trx, familia);
+          await registrarEnlaceE2E(trx, familia, request.log);
           return { accion: "desvincular", cantidad, enlazado: false };
         }
 
@@ -236,7 +236,7 @@ export function registrarE2E(
             WHERE idexpediente = ${miembro}`.execute(trx);
           cantidad++;
         }
-        await registrarEnlaceE2E(trx, familia);
+        await registrarEnlaceE2E(trx, familia, request.log);
         if (cantidad > 0) {
           const ordinales = new Map(
             (
