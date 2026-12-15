@@ -537,3 +537,85 @@ describe("GET /api/expedientes/:id: suplantación", () => {
     });
   });
 });
+
+describe("GET /api/expedientes/:id: ids para la edición", () => {
+  const COLUMNAS = [
+    "idgradoclasificacion",
+    "idorganocontratacion",
+    "idejercito",
+    "idoficinaprograma",
+    "idresponsablecalidad",
+    "idresponsableseguridad",
+    "agedysaplica",
+    "agedysgenerico",
+    "postagedo",
+    "aplicaestado",
+    "garantiameses",
+    "ordinal",
+  ] as const;
+
+  it("trae los ids de los combos y los valores crudos de la cabecera, como están en la base", async () => {
+    const { rows } = await sql<{ id: number }>`
+      SELECT idexpediente AS id FROM expedientes_legacy.tbexpedientes
+      WHERE idgradoclasificacion IS NOT NULL AND idorganocontratacion IS NOT NULL
+        AND idejercito IS NOT NULL AND idoficinaprograma IS NOT NULL
+        AND idresponsablecalidad IS NOT NULL AND idresponsableseguridad IS NOT NULL
+        AND agedysaplica IS NOT NULL AND agedysgenerico IS NOT NULL AND postagedo IS NOT NULL
+        AND aplicaestado IS NOT NULL AND garantiameses IS NOT NULL
+      ORDER BY idexpediente LIMIT 1`.execute(bd.db);
+    const completo = rows[0]?.id;
+    if (!completo) throw new Error("la semilla no tiene un expediente con todos los ids");
+    const fila = (
+      await sql<Record<string, unknown>>`
+        SELECT to_jsonb(e) AS fila FROM expedientes_legacy.tbexpedientes e
+        WHERE idexpediente = ${completo}`.execute(bd.db)
+    ).rows[0]?.fila as Record<string, string | number | null>;
+    const { edicion } = await ficha(completo);
+    expect(edicion).toEqual(Object.fromEntries(COLUMNAS.map((c) => [c, fila[c]])));
+    for (const c of COLUMNAS) expect(edicion[c], c).not.toBeNull();
+  });
+
+  it("un dato sin valor sale como null", async () => {
+    const antes = await legacy();
+    try {
+      await sql`
+        UPDATE expedientes_legacy.tbexpedientes
+        SET idejercito = NULL, idresponsablecalidad = NULL, agedysgenerico = NULL,
+            garantiameses = NULL, ordinal = NULL
+        WHERE idexpediente = ${id}`.execute(bd.db);
+      const { edicion } = await ficha();
+      expect(edicion).toMatchObject({
+        idejercito: null,
+        idresponsablecalidad: null,
+        agedysgenerico: null,
+        garantiameses: null,
+        ordinal: null,
+      });
+    } finally {
+      await sql`
+        UPDATE expedientes_legacy.tbexpedientes
+        SET idejercito = ${antes.idejercito}, idresponsablecalidad = ${antes.idresponsablecalidad},
+            agedysgenerico = ${antes.agedysgenerico}, garantiameses = ${antes.garantiameses},
+            ordinal = ${antes.ordinal}
+        WHERE idexpediente = ${id}`.execute(bd.db);
+    }
+  });
+
+  it("no cambia los campos que ya devolvía la ficha", async () => {
+    const { edicion: _edicion, ...resto } = await ficha();
+    expect(Object.keys(resto)).toEqual([
+      "id",
+      "codigo",
+      "titulo",
+      "estado",
+      "tipo",
+      "general",
+      "fechas",
+      "entidades",
+      "suministradores",
+      "hitos",
+      "modificados",
+    ]);
+    expect(resto.general.map((c) => c.clave)).toContain("aplicaestado");
+  });
+});

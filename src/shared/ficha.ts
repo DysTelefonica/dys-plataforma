@@ -70,6 +70,23 @@ export const suministradoresSchema = z.object({
 });
 export type Suministradores = z.infer<typeof suministradoresSchema>;
 
+/** Los ids de los combos y los valores crudos de la cabecera que necesita el modo de edición. */
+export const edicionSchema = z.object({
+  idgradoclasificacion: z.number().int().nullable(),
+  idorganocontratacion: z.number().int().nullable(),
+  idejercito: z.number().int().nullable(),
+  idoficinaprograma: z.number().int().nullable(),
+  idresponsablecalidad: z.number().int().nullable(),
+  idresponsableseguridad: z.number().int().nullable(),
+  agedysaplica: z.string().nullable(),
+  agedysgenerico: z.string().nullable(),
+  postagedo: z.string().nullable(),
+  aplicaestado: z.string().nullable(),
+  garantiameses: z.string().nullable(),
+  ordinal: z.string().nullable(),
+});
+export type Edicion = z.infer<typeof edicionSchema>;
+
 export const fichaSchema = z.object({
   id: z.number().int(),
   codigo: z.string(),
@@ -122,5 +139,6 @@ export const fichaSchema = z.object({
       descripcion: z.string().nullable(),
     }),
   ),
+  edicion: edicionSchema,
 });
 export type Ficha = z.infer<typeof fichaSchema>;

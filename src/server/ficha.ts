@@ -112,6 +112,22 @@ const campos = (defs: Definicion[], fila: Record<string, string | number | null>
     valor: fila[d.clave] ?? null,
   }));
 
+/** Las columnas crudas de `tbexpedientes` que la ficha ofrece al modo de edición (`Ficha.edicion`). */
+const EDICION = [
+  "idgradoclasificacion",
+  "idorganocontratacion",
+  "idejercito",
+  "idoficinaprograma",
+  "idresponsablecalidad",
+  "idresponsableseguridad",
+  "agedysaplica",
+  "agedysgenerico",
+  "postagedo",
+  "aplicaestado",
+  "garantiameses",
+  "ordinal",
+] as const;
+
 const esSi = (valor: string | null) => valor?.toLowerCase() === "sí";
 
 export type FilaSuministrador = {
@@ -204,6 +220,7 @@ export function registrarFicha(app: FastifyInstance, db: Kysely<Database>): void
     const principal = await sql<Record<string, string | number | null>>`
       SELECT ${CODIGO} AS "_codigo", coalesce(e.titulo, '') AS "_titulo", e.estado AS "_estado",
              ${TIPO} AS "_tipo",
+             ${sql.join(EDICION.map((k) => sql`e.${sql.ref(k)} AS ${sql.id(`_${k}`)}`))},
              ${sql.join(defs.map((d) => sql`${columna(d)} AS ${sql.id(d.clave)}`))}
       FROM expedientes_legacy.tbexpedientes e
       LEFT JOIN expedientes_legacy.tbgradosclasificacion g
@@ -304,6 +321,9 @@ export function registrarFicha(app: FastifyInstance, db: Kysely<Database>): void
       },
       hitos: hitos.rows,
       modificados: mods.rows,
+      edicion: Object.fromEntries(
+        EDICION.map((k) => [k, fila[`_${k}`] ?? null]),
+      ) as Ficha["edicion"],
     };
   });
 }
