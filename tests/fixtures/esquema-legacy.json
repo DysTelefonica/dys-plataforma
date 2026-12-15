@@ -57,6 +57,192 @@
     ],
     "clavePrimaria": ["idcpv"]
   },
+  "tbe2ecola": {
+    "columnas": [
+      {
+        "nombre": "idcola",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "ordinale2e",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "hashdetectado",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "fechadeteccion",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "tipoorigen",
+        "tipo": "character varying(10)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "estado",
+        "tipo": "character varying(20)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "fechaprocesado",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idusuarioorigen",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "jsongenerado",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "errormessage",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "estadoimportacion",
+        "tipo": "character varying(20)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "fechaverificacion",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "motivofallo",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idcola"]
+  },
+  "tbe2eenlaces": {
+    "columnas": [
+      {
+        "nombre": "idenlace",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "ordinale2e",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "fechaalta",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "fechabaja",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idusuarioalta",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idusuariobaja",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "motivobaja",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idenlace"]
+  },
   "tbejercitos": {
     "columnas": [
       {
@@ -1624,5 +1810,42 @@
       }
     ],
     "clavePrimaria": ["idsuministrador"]
+  },
+  "tbultimocambio": {
+    "columnas": [
+      {
+        "nombre": "id",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "fechacambio",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idusuariocambio",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["id"]
   }
 }

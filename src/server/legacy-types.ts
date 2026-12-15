@@ -215,3 +215,43 @@ export type LegacyTables = {
     espreventa: string | null;
   };
 };
+
+/**
+ * Réplica de TbE2ECola, TbE2EEnlaces y TbUltimoCambio (migración 0007). Fuera de `LegacyTables`
+ * a propósito: la semilla de desarrollo se deriva de ese tipo y estas tablas no se siembran; la web
+ * aún no las lee. Se une a `Database` el día que haga falta.
+ */
+export type ReplicaLegacyTables = {
+  "expedientes_legacy.tbe2ecola": {
+    idcola: Id;
+    idexpediente: number;
+    ordinale2e: number;
+    hashdetectado: string | null;
+    fechadeteccion: Ts;
+    tipoorigen: string;
+    estado: string;
+    fechaprocesado: Ts | null;
+    idusuarioorigen: number | null;
+    jsongenerado: string | null;
+    errormessage: string | null;
+    estadoimportacion: string;
+    fechaverificacion: Ts | null;
+    motivofallo: string | null;
+  };
+  "expedientes_legacy.tbe2eenlaces": {
+    idenlace: Id;
+    idexpediente: number;
+    ordinale2e: number | null;
+    fechaalta: Ts;
+    fechabaja: Ts | null;
+    idusuarioalta: number;
+    idusuariobaja: number | null;
+    motivobaja: string | null;
+  };
+  "expedientes_legacy.tbultimocambio": {
+    id: Id;
+    idexpediente: number;
+    fechacambio: Ts | null;
+    idusuariocambio: number | null;
+  };
+};

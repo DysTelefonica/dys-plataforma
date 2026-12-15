@@ -29,7 +29,8 @@ describe("migraciones 0003 y 0004: esquema expedientes", () => {
       const legacy = await tablas(bd, "expedientes_legacy");
       expect(await tablas(bd, "expedientes")).toEqual([]);
 
-      const subida = await migrator.migrateToLatest();
+      // Hasta 0006: la 0007 completa la réplica de `expedientes_legacy` y la cubre esquema-legacy.
+      const subida = await migrator.migrateTo("0006_catalogo_funciones");
       expect(subida.error).toBeUndefined();
       expect(subida.results?.map((r) => r.migrationName)).toEqual([
         "0003_acceso_provisional",

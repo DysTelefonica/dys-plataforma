@@ -2,6 +2,7 @@ import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ajustarIdentidades } from "../src/server/identidades.js";
 import { down } from "../src/server/migrations/0002_expedientes_legacy.js";
+import { down as bajar0007 } from "../src/server/migrations/0007_replica_ultimocambio_e2e.js";
 import { crearMigrator } from "../src/server/migrator.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -33,6 +34,9 @@ const TABLAS = [
   "tbexpedientesracs",
   "tbexpedientesresponsables",
 ];
+
+// Réplica completada por 0007 (TbE2ECola, TbE2EEnlaces, TbUltimoCambio).
+const TABLAS_0007 = ["tbe2ecola", "tbe2eenlaces", "tbultimocambio"];
 
 async function tablasLegacy(bd: BdTemporal): Promise<string[]> {
   const r = await sql<{ table_name: string }>`
@@ -72,7 +76,27 @@ describe("migración 0002: expedientes_legacy", () => {
 
       // El esquema es de 0001 y sigue ahí; volver a subir funciona.
       expect((await migrator.migrateToLatest()).error).toBeUndefined();
-      expect(await tablasLegacy(bd)).toHaveLength(TABLAS.length);
+      expect(await tablasLegacy(bd)).toHaveLength(TABLAS.length + TABLAS_0007.length);
+    } finally {
+      await bd.cerrar();
+    }
+  }, 60_000);
+});
+
+describe("migración 0007: réplica de TbUltimoCambio y la cola E2E", () => {
+  it("crea solo esas tres tablas y down() retira solo esas", async () => {
+    const bd = await crearBd(false);
+    try {
+      const migrator = crearMigrator(bd.db);
+      expect((await migrator.migrateToLatest()).error).toBeUndefined();
+      expect(await tablasLegacy(bd)).toEqual([...TABLAS, ...TABLAS_0007].sort());
+
+      const bajada = await migrator.migrateTo("0006_catalogo_funciones");
+      expect(bajada.error).toBeUndefined();
+      expect(bajada.results?.map((r) => r.migrationName)).toEqual([
+        "0007_replica_ultimocambio_e2e",
+      ]);
+      expect(await tablasLegacy(bd)).toEqual([...TABLAS].sort());
     } finally {
       await bd.cerrar();
     }
@@ -98,7 +122,58 @@ describe("forma legacy", () => {
     } finally {
       process.env.NODE_ENV = entorno;
     }
-    expect(await tablasLegacy(bd)).toEqual([...TABLAS].sort());
+    expect(await tablasLegacy(bd)).toEqual([...TABLAS, ...TABLAS_0007].sort());
+  });
+
+  it("down() de 0007 se niega fuera de tests sin ALLOW_LEGACY_DOWN y no borra nada", async () => {
+    const entorno = process.env.NODE_ENV;
+    const permiso = process.env.ALLOW_LEGACY_DOWN;
+    process.env.NODE_ENV = "production";
+    delete process.env.ALLOW_LEGACY_DOWN;
+    try {
+      await expect(bajar0007(bd.db as unknown as Parameters<typeof bajar0007>[0])).rejects.toThrow(
+        /ALLOW_LEGACY_DOWN/,
+      );
+    } finally {
+      process.env.NODE_ENV = entorno;
+      if (permiso !== undefined) process.env.ALLOW_LEGACY_DOWN = permiso;
+    }
+    expect(await tablasLegacy(bd)).toEqual([...TABLAS, ...TABLAS_0007].sort());
+  });
+
+  it("0007 reproduce las secuencias e índices del DDL certificado", async () => {
+    const secuencias = await sql<{ s: string }>`
+      SELECT pg_get_serial_sequence('expedientes_legacy.' || t, c) AS s FROM (VALUES
+        ('tbe2ecola', 'idcola'), ('tbe2eenlaces', 'idenlace'), ('tbultimocambio', 'id')) v(t, c)`.execute(
+      bd.db,
+    );
+    expect(secuencias.rows.map((r) => r.s)).toEqual([
+      "expedientes_legacy.tbe2ecola_idcola_seq",
+      "expedientes_legacy.tbe2eenlaces_idenlace_seq",
+      "expedientes_legacy.tbultimocambio_id_seq",
+    ]);
+    const opciones = await sql<{ n: string }>`
+      SELECT sequencename AS n FROM pg_sequences WHERE schemaname = 'expedientes_legacy'
+        AND sequencename IN ('tbe2ecola_idcola_seq', 'tbe2eenlaces_idenlace_seq', 'tbultimocambio_id_seq')
+        AND start_value = 1 AND increment_by = 1 AND min_value = 1 AND max_value = 2147483647
+        AND cache_size = 1 AND NOT cycle`.execute(bd.db);
+    expect(opciones.rows).toHaveLength(3);
+    const indices = await sql<{ d: string }>`
+      SELECT indexdef AS d FROM pg_indexes WHERE schemaname = 'expedientes_legacy'
+        AND tablename IN ('tbe2ecola', 'tbe2eenlaces', 'tbultimocambio') ORDER BY indexname`.execute(
+      bd.db,
+    );
+    expect(indices.rows.map((r) => r.d)).toEqual([
+      "CREATE UNIQUE INDEX tbe2ecola_idcola ON expedientes_legacy.tbe2ecola USING btree (idcola)",
+      "CREATE UNIQUE INDEX tbe2ecola_primarykey ON expedientes_legacy.tbe2ecola USING btree (idcola)",
+      "CREATE UNIQUE INDEX tbe2ecola_ux_tbe2ecola_ordinale2e ON expedientes_legacy.tbe2ecola USING btree (ordinale2e)",
+      "CREATE UNIQUE INDEX tbe2eenlaces_idenlace ON expedientes_legacy.tbe2eenlaces USING btree (idenlace)",
+      "CREATE UNIQUE INDEX tbe2eenlaces_primarykey ON expedientes_legacy.tbe2eenlaces USING btree (idenlace)",
+      "CREATE INDEX tbultimocambio_id1 ON expedientes_legacy.tbultimocambio USING btree (id)",
+      "CREATE INDEX tbultimocambio_idexpediente ON expedientes_legacy.tbultimocambio USING btree (idexpediente)",
+      "CREATE INDEX tbultimocambio_idusuariocambio ON expedientes_legacy.tbultimocambio USING btree (idusuariocambio)",
+      "CREATE UNIQUE INDEX tbultimocambio_primarykey ON expedientes_legacy.tbultimocambio USING btree (id)",
+    ]);
   });
 
   it("conserva los nombres legacy en minúsculas, incluido el typo y la ñ", async () => {
