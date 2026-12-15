@@ -1,4 +1,5 @@
 import type { Generated } from "kysely";
+import type { Decision } from "../shared/catalogo.js";
 import type { Perfil } from "../shared/perfil.js";
 
 /** Tablas del esquema `expedientes`: lo que añade la web, sin tocar `expedientes_legacy`. */
@@ -60,10 +61,28 @@ export type AvisosUsuarioTable = {
   leido: Generated<boolean>;
 };
 
+export type CatalogoRespuestasTable = {
+  usuario_id: number;
+  funcion_id: string;
+  decision: Decision | null;
+  comentario: Generated<string>;
+  /** Versión del catálogo de funciones con la que se respondió. */
+  version: string;
+  actualizada_en: Date;
+};
+
+export type CatalogoCierresTable = {
+  usuario_id: number;
+  version: string;
+  terminado_en: Date;
+};
+
 export type WebTables = {
   "expedientes.usuarios": UsuariosTable;
   "expedientes.sesiones": SesionesTable;
   "expedientes.suplantaciones": SuplantacionesTable;
   "expedientes.auditoria": AuditoriaTable;
   "expedientes.avisos_usuario": AvisosUsuarioTable;
+  "expedientes.catalogo_respuestas": CatalogoRespuestasTable;
+  "expedientes.catalogo_cierres": CatalogoCierresTable;
 };

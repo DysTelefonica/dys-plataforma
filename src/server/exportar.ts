@@ -24,6 +24,10 @@ type Columna = {
   convertir?: (valor: string | number | null) => string | number | null;
 };
 
+/** Lo que `responderXlsx` necesita de una columna para escribir el libro. */
+export type ColumnaXlsx = Pick<Columna, "cabecera" | "tipo" | "ancho" | "convertir">;
+export type LibroXlsx = { hoja: string; columnas: ColumnaXlsx[] };
+
 const e = (columna: string): RawBuilder<unknown> => sql.ref(`e.${columna}`);
 const cache = (columna: string): RawBuilder<unknown> => sql.ref(`c.${columna}`);
 const fecha = (cabecera: string, columna: string): Columna => ({
@@ -116,7 +120,7 @@ const FORMATO: Record<Tipo, string | undefined> = {
 };
 
 /** El valor de la celda: `YYYY-MM-DD` es una fecha de verdad (a medianoche UTC) y no un texto. */
-function celda(columna: Columna, bruto: string | number | null): ExcelJS.CellValue {
+function celda(columna: ColumnaXlsx, bruto: string | number | null): ExcelJS.CellValue {
   const valor = columna.convertir ? columna.convertir(bruto) : bruto;
   if (valor === null || valor === "") return null;
   if (columna.tipo === "fecha") return new Date(`${valor}T00:00:00Z`);
@@ -138,26 +142,33 @@ export const errorDeTope = (total: number) => {
   return `La exportación admite como máximo ${n(MAX_FILAS_EXPORTACION)} expedientes y hay ${n(total)} con estos filtros. Acota la búsqueda.`;
 };
 
-/** Responde con el libro xlsx de las filas (columnas `c0..cN` de `SELECT_COLUMNAS`). */
+const LIBRO_EXPEDIENTES: LibroXlsx = { hoja: "Expedientes", columnas: COLUMNAS };
+
+/**
+ * Responde con el libro xlsx de las filas (columnas `c0..cN`, en el orden de `definicion.columnas`;
+ * por defecto las del informe de expedientes, que da `SELECT_COLUMNAS`).
+ */
 export function responderXlsx(
   reply: FastifyReply,
   rows: Record<string, string | number | null>[],
   nombre: string,
+  definicion: LibroXlsx = LIBRO_EXPEDIENTES,
 ) {
+  const { columnas } = definicion;
   // El libro se escribe en flujo: la respuesta empieza sin esperar a tenerlo entero en memoria.
   const flujo = new PassThrough();
   const libro = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: flujo, useStyles: true });
-  const hoja = libro.addWorksheet("Expedientes", { views: [{ state: "frozen", ySplit: 1 }] });
-  hoja.columns = COLUMNAS.map((c) => ({
+  const hoja = libro.addWorksheet(definicion.hoja, { views: [{ state: "frozen", ySplit: 1 }] });
+  hoja.columns = columnas.map((c) => ({
     width: c.ancho ?? 16,
     style: FORMATO[c.tipo] ? { numFmt: FORMATO[c.tipo] } : {},
   }));
-  hoja.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: COLUMNAS.length } };
-  const cabecera = hoja.addRow(COLUMNAS.map((c) => c.cabecera));
+  hoja.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: columnas.length } };
+  const cabecera = hoja.addRow(columnas.map((c) => c.cabecera));
   cabecera.font = { bold: true };
   cabecera.commit();
   for (const fila of rows) {
-    hoja.addRow(COLUMNAS.map((c, i) => celda(c, fila[`c${i}`] ?? null))).commit();
+    hoja.addRow(columnas.map((c, i) => celda(c, fila[`c${i}`] ?? null))).commit();
   }
   hoja.commit();
   libro.commit().catch((error: Error) => flujo.destroy(error));

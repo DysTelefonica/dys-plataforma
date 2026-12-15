@@ -3,7 +3,15 @@ import { describe, expect, it } from "vitest";
 import { crearMigrator } from "../src/server/migrator.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
-const TABLAS_WEB = ["auditoria", "avisos_usuario", "sesiones", "suplantaciones", "usuarios"];
+const TABLAS_WEB = [
+  "auditoria",
+  "avisos_usuario",
+  "catalogo_cierres",
+  "catalogo_respuestas",
+  "sesiones",
+  "suplantaciones",
+  "usuarios",
+];
 
 async function tablas(bd: BdTemporal, esquema: string): Promise<string[]> {
   const r = await sql<{ table_name: string }>`
@@ -27,11 +35,13 @@ describe("migraciones 0003 y 0004: esquema expedientes", () => {
         "0003_acceso_provisional",
         "0004_suplantaciones",
         "0005_suplantacion_revocada",
+        "0006_catalogo_funciones",
       ]);
       expect(await tablas(bd, "expedientes")).toEqual(TABLAS_WEB);
       expect(await tablas(bd, "expedientes_legacy")).toEqual(legacy);
 
       for (const nombre of [
+        "0006_catalogo_funciones",
         "0005_suplantacion_revocada",
         "0004_suplantaciones",
         "0003_acceso_provisional",

@@ -24,6 +24,8 @@ export function Sidebar({ me }: { me: Me }) {
   });
   const total = tareas.data?.tareas.reduce((suma, t) => suma + t.recuento, 0);
   const enTareas = pathname === "/" || pathname === "/bandeja";
+  const enCuestionario = pathname === "/catalogo";
+  const enResultados = pathname === "/catalogo/resultados";
   const enBusqueda = pathname === "/expedientes" || pathname.startsWith("/expedientes/");
 
   return (
@@ -61,6 +63,27 @@ export function Sidebar({ me }: { me: Me }) {
             </span>
           </li>
         ))}
+      </ul>
+      <p className="eyebrow sd-tit">Migración</p>
+      <ul>
+        <li>
+          <Link className="sl" to="/catalogo" aria-current={enCuestionario ? "page" : undefined}>
+            <Icon nombre="file" />
+            <span>Catálogo de funciones</span>
+          </Link>
+        </li>
+        {me.esAdmin && (
+          <li>
+            <Link
+              className="sl"
+              to="/catalogo/resultados"
+              aria-current={enResultados ? "page" : undefined}
+            >
+              <Icon nombre="flag" />
+              <span>Resultados del catálogo</span>
+            </Link>
+          </li>
+        )}
       </ul>
     </nav>
   );
