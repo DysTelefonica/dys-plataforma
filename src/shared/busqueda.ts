@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * Búsqueda de expedientes (legacy `FormExpedientesGestion`): los 14 criterios del formulario y el
+ * Búsqueda de expedientes (legacy `FormExpedientesGestion`): los 15 criterios del formulario y el
  * resultado como árbol Acuerdo marco ▸ Lote ▸ Basado sobre `idexpedientepadre`.
  */
 
@@ -12,6 +12,8 @@ export type TipoNodo = (typeof TIPOS_NODO)[number];
 /** Opciones de los grupos de opciones del legacy (`MarcoPecal`, `MarcoPostAgedo`). */
 export const OPCIONES_PECAL = ["con", "sin"] as const;
 export const OPCIONES_POSTAGEDO = ["no", "solo"] as const;
+/** «Enlazado a E2E» del legacy (combo Todos/Sí/No): ausente = «Todos». */
+export const OPCIONES_E2E = ["si", "no"] as const;
 
 /**
  * Criterios en la query string. Ausente = «Todos». Los valores por defecto del legacy
@@ -35,6 +37,8 @@ export const criteriosBusquedaSchema = z.strictObject({
   jp: z.string().min(1).max(255).optional(),
   rac: z.string().min(1).max(255).optional(),
   postagedo: z.enum(OPCIONES_POSTAGEDO).optional(),
+  /** Enlace vivo en `tbe2eenlaces` (`fechabaja` nula): `si` lo exige, `no` lo excluye. */
+  e2e: z.enum(OPCIONES_E2E).optional(),
 });
 export type CriteriosBusqueda = z.infer<typeof criteriosBusquedaSchema>;
 

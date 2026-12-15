@@ -12,6 +12,7 @@ import { registrarCatalogo } from "./catalogo.js";
 import type { Database } from "./db.js";
 import { adaptadorSinDependencias } from "./dependencias-externas/mvp.js";
 import type { PuertoDependenciasExternas } from "./dependencias-externas/puerto.js";
+import { adaptadorColaMvp, type PuertoColaExportacionE2E, registrarE2E } from "./e2e.js";
 import { registrarEliminar } from "./eliminar.js";
 import { registrarEntidades } from "./entidades.js";
 import { registrarExpedientes } from "./expedientes.js";
@@ -40,6 +41,11 @@ export type AppOptions = {
    * adaptador del MVP, que responde «sin dependencias» y NO vale contra datos reales.
    */
   dependenciasExternas?: PuertoDependenciasExternas;
+  /**
+   * Cola de exportación E2E: donde Enlazar encola la familia. Por defecto, el adaptador del MVP, que
+   * NO escribe en TbE2ECola y NO vale contra datos reales (requisito previo de la convivencia, #42).
+   */
+  colaExportacionE2E?: PuertoColaExportacionE2E;
 };
 
 export async function buildApp({
@@ -51,6 +57,7 @@ export async function buildApp({
   trustProxy = false,
   plugins = [],
   dependenciasExternas = adaptadorSinDependencias,
+  colaExportacionE2E = adaptadorColaMvp,
 }: AppOptions): Promise<FastifyInstance> {
   // Con un proxy de confianza (TRUST_PROXY), X-Forwarded-Proto decide si la cookie es Secure.
   const app = Fastify({
@@ -77,6 +84,7 @@ export async function buildApp({
   registrarSuministradores(app, db, ahora);
   registrarCambiarTipo(app, db, ahora);
   registrarEliminar(app, db, dependenciasExternas);
+  registrarE2E(app, db, ahora, colaExportacionE2E);
   registrarCatalogo(app, db, ahora);
   registrarEntidades(app, db);
   for (const plugin of plugins) await app.register(plugin);

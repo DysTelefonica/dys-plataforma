@@ -46,7 +46,7 @@ export const contiene = (columna: RawBuilder<unknown>, texto: string) =>
 const igual = (columna: RawBuilder<unknown>, texto: string) =>
   sql<SqlBool>`lower(${columna}) = lower(${texto})`;
 
-/** El WHERE de los 14 criterios; todo valor del cliente va como parámetro. */
+/** El WHERE de los 15 criterios; todo valor del cliente va como parámetro. */
 function condicionesDe(c: CriteriosBusqueda): RawBuilder<SqlBool> {
   const cond: RawBuilder<SqlBool>[] = [];
   for (const palabra of (c.q ?? "").split(/\s+/).filter(Boolean).slice(0, 10)) {
@@ -71,6 +71,13 @@ function condicionesDe(c: CriteriosBusqueda): RawBuilder<SqlBool> {
   if (c.postagedo === "solo") cond.push(sql<SqlBool>`lower(e.postagedo) = 'sí'`);
   if (c.postagedo === "no") {
     cond.push(sql<SqlBool>`(e.postagedo IS NULL OR lower(e.postagedo) = 'no')`);
+  }
+  if (c.e2e) {
+    // EnlazadoE2E_PasaCriterioExpediente (E2EEnlacesUIHelper.bas:66-108): enlace vivo = FechaBaja nula;
+    // un ordinal residual en TbExpedientes no cuenta.
+    const vivo = sql`EXISTS (SELECT 1 FROM expedientes_legacy.tbe2eenlaces l
+      WHERE l.idexpediente = e.idexpediente AND l.fechabaja IS NULL)`;
+    cond.push(c.e2e === "si" ? sql<SqlBool>`${vivo}` : sql<SqlBool>`NOT ${vivo}`);
   }
   return cond.length ? sql<SqlBool>`${sql.join(cond, sql` AND `)}` : sql<SqlBool>`true`;
 }

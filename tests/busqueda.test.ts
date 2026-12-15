@@ -125,6 +125,56 @@ describe("GET /api/busqueda: criterios", () => {
   });
 });
 
+describe("GET /api/busqueda: criterio E2E (enlace vivo = fechabaja nula)", () => {
+  // 9001 con enlace vivo; 9002 con una baja y un enlace vivo posterior; 9003 solo con una baja; el resto, sin enlaces.
+  beforeEach(async () => {
+    await sql`DELETE FROM expedientes_legacy.tbe2eenlaces`.execute(bd.db);
+    await sql`INSERT INTO expedientes_legacy.tbe2eenlaces
+      (idexpediente, ordinale2e, fechaalta, fechabaja, idusuarioalta)
+      VALUES (9001, 1, '2026-01-01 00:00:00', NULL, 1),
+             (9002, 2, '2026-01-01 00:00:00', '2026-02-01 00:00:00', 1),
+             (9002, 3, '2026-03-01 00:00:00', NULL, 1),
+             (9003, 4, '2026-01-01 00:00:00', '2026-02-01 00:00:00', 1)`.execute(bd.db);
+    // Un ordinal residual no cuenta como enlace.
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET ordinale2e = 4
+      WHERE idexpediente = 9003`.execute(bd.db);
+  });
+  afterEach(async () => {
+    await sql`DELETE FROM expedientes_legacy.tbe2eenlaces`.execute(bd.db);
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET ordinale2e = NULL
+      WHERE idexpediente = 9003`.execute(bd.db);
+  });
+
+  it.each([
+    ["Sí: con un enlace vivo", "?q=zzfix&e2e=si", [9001, 9002]],
+    [
+      "No: sin enlace vivo (la baja y el ordinal residual no cuentan)",
+      "?q=zzfix&e2e=no",
+      [9003, 9004, 9005, 9006],
+    ],
+    ["Todos (por defecto): sin filtrar", "?q=zzfix", [9001, 9002, 9003, 9004, 9005, 9006]],
+  ])("%s", async (_nombre, query, ids) => {
+    expect(await coinciden(query)).toEqual(ids);
+  });
+
+  it("se combina con los demás criterios", async () => {
+    expect(await coinciden("?q=zzfix&e2e=si&idexp=9002")).toEqual([9002]);
+    expect(await coinciden("?q=zzfix&e2e=no&pecal=sin")).toEqual([9004, 9006]);
+  });
+
+  it("la exportación de una lista respeta el criterio", async () => {
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/busqueda/exportar?q=zzfix&e2e=si",
+      headers: cookie,
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    const libro = new ExcelJS.Workbook();
+    await libro.xlsx.load(res.rawPayload as unknown as ArrayBuffer);
+    expect((libro.worksheets[0]?.rowCount ?? 0) - 1).toBe(2);
+  });
+});
+
 describe("GET /api/busqueda: árbol", () => {
   it("un basado bajo un lote bajo un AM que no coinciden trae AM ▸ lote ▸ basado", async () => {
     const { nodos } = await resultado("?idexp=9003");
@@ -196,6 +246,7 @@ describe("GET /api/busqueda: errores", () => {
     ["idexp negativo", "?idexp=-3"],
     ["un parámetro desconocido", "?foo=1"],
     ["la paginación de la bandeja no existe aquí", "?page=2"],
+    ["e2e fuera de su lista", "?e2e=quizas"],
   ])("%s responde 400", async (_nombre, query) => {
     const res = await buscar(query);
     expect(res.statusCode).toBe(400);

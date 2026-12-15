@@ -1,13 +1,22 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import type { Me } from "../shared/auth";
 import type { CriteriosBusqueda, NodoBusqueda } from "../shared/busqueda";
 import { MENSAJES, type ResultadoCambioTipo } from "../shared/cambiar-tipo";
+import { mensajeResultado } from "../shared/e2e";
 import { esTramitador } from "../shared/perfil";
 import {
+  alternarE2e,
   eliminarExpediente,
   fetchBusqueda,
+  fetchEstadoE2e,
   fetchHijosBusqueda,
   fetchMostrarEstado,
   fetchOpcionesBusqueda,
@@ -16,6 +25,7 @@ import {
 import { BusquedaCriterios } from "./BusquedaCriterios";
 import { BusquedaListas } from "./BusquedaListas";
 import { BusquedaSeleccion, etiquetaDe } from "./BusquedaSeleccion";
+import { refiltraTrasE2e } from "./busqueda-acciones";
 import {
   criteriosActivos,
   escribirApi,
@@ -283,6 +293,37 @@ export function Busqueda({ me }: { me: Me }) {
     }
   };
 
+  // Enlazar a E2E / Desvincular de E2E (`EnlazarDesvincular`, Form_FormExpedientesGestion.cls:3773-3830):
+  // el servidor alterna según el estado; se cuenta el resultado y el título del botón se refresca. AM y
+  // Lotes vuelven a filtrar, para que el cambio entre en el criterio E2E activo; Basados no.
+  const rolEscribe = esTramitador(me.perfil) && me.suplantacion?.modo !== "ver";
+  const estadosE2e = useQueries({
+    queries: (["am", "lo", "ba"] as const).map((lista) => {
+      const id = estado.sel[lista];
+      return {
+        queryKey: ["e2e-estado", me.usuario.id, id],
+        queryFn: () => fetchEstadoE2e(id as number),
+        enabled: rolEscribe && id !== null,
+      };
+    }),
+  });
+  const enlazadoE2e = {
+    am: estadosE2e[0]?.data?.enlazado,
+    lo: estadosE2e[1]?.data?.enlazado,
+    ba: estadosE2e[2]?.data?.enlazado,
+  };
+  const enlazarE2e = async (lista: Lista, id: number) => {
+    setHecho(null);
+    setBloqueo(null);
+    const r = await alternarE2e(id, me.suplantacion?.modo === "actuar");
+    setHecho(mensajeResultado(r));
+    void queryClient.invalidateQueries({ queryKey: ["e2e-estado"] });
+    if (!refiltraTrasE2e(lista)) return;
+    setGuardado(null);
+    void queryClient.invalidateQueries({ queryKey: ["busqueda"] });
+    void queryClient.invalidateQueries({ queryKey: ["busqueda-hijos"] });
+  };
+
   const abrir = (id: number) => navigate(`/expedientes/${id}`, { state: { busqueda: search } });
   const rol = {
     tramitador: esTramitador(me.perfil),
@@ -384,6 +425,8 @@ export function Busqueda({ me }: { me: Me }) {
           alAbrir={abrir}
           alCambiarTipo={abrirCambiarTipo}
           alEliminar={eliminar}
+          enlazadoE2e={enlazadoE2e}
+          alEnlazarE2e={enlazarE2e}
           excelDe={(ids) => `/api/busqueda/exportar?${new URLSearchParams({ ids: ids.join(",") })}`}
         />
       )}

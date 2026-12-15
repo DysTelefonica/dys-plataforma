@@ -31,7 +31,7 @@ describe("criterios ⇄ dirección", () => {
     expect(leerCriterios(url)).toEqual({});
   });
 
-  it("ida y vuelta de los 14 criterios", () => {
+  it("ida y vuelta de los 15 criterios", () => {
     const c = {
       q: "radar costero",
       estado: "EnEjecucion",
@@ -47,10 +47,26 @@ describe("criterios ⇄ dirección", () => {
       jp: "Persona Prueba21",
       rac: "Persona Prueba22",
       postagedo: "no",
+      e2e: "si",
     } as const;
     const url = escribirUrl(c);
     expect(leerCriterios(new URLSearchParams(url.toString()))).toEqual(c);
     expect(escribirApi(c).toString()).toBe(url.toString());
+  });
+
+  it("E2E (Todos/Sí/No): «Todos» es el valor por defecto y no se escribe; Sí y No van en la dirección y en la API", () => {
+    expect(leer("").e2e).toBeUndefined();
+    expect(leer("e2e=quizas").e2e).toBeUndefined();
+    for (const valor of ["si", "no"] as const) {
+      const c = { ...DEFECTOS, e2e: valor };
+      expect(escribirUrl(c).toString()).toBe(`e2e=${valor}`);
+      expect(leer(`e2e=${valor}`).e2e).toBe(valor);
+      expect(escribirApi(c).toString()).toBe(`ambito=DEFENSA&postagedo=solo&e2e=${valor}`);
+    }
+    expect(criteriosActivos({ e2e: "si" }).map((a) => [a.etiqueta, a.valor])).toEqual([
+      ["Enlazado a E2E", "Sí"],
+    ]);
+    expect(criteriosActivos({ e2e: "no" }).map((a) => a.valor)).toEqual(["No"]);
   });
 
   it("la API recibe solo lo que filtra: sin Todos ni valores vacíos", () => {

@@ -24,6 +24,12 @@ import {
   resultadosSchema,
   terminadoSchema,
 } from "../shared/catalogo";
+import {
+  type EstadoE2e,
+  estadoE2eSchema,
+  type RespuestaE2e,
+  respuestaE2eSchema,
+} from "../shared/e2e";
 import { type RespuestaEliminar, respuestaEliminarSchema } from "../shared/eliminar";
 import { type ClaveEntidad, type ListaEntidad, listaEntidadSchema } from "../shared/entidades";
 import {
@@ -335,4 +341,21 @@ export async function fetchPadres(q: string): Promise<Padres> {
   return padresSchema.parse(
     await (await enviar(`/api/cambiar-tipo/padres?${new URLSearchParams({ q })}`)).json(),
   );
+}
+
+const urlE2e = (expediente: number) =>
+  `/api/expedientes/${encodeURIComponent(String(expediente))}/e2e`;
+
+/** ¿Tiene el expediente un enlace vivo con E2E? (`EstaVinculado`). */
+export async function fetchEstadoE2e(expediente: number): Promise<EstadoE2e> {
+  return estadoE2eSchema.parse(await (await enviar(urlE2e(expediente))).json());
+}
+
+/** Enlaza o desvincula la familia del expediente según su estado. «Actuar como» exige su confirmación. */
+export async function alternarE2e(expediente: number, actuando: boolean): Promise<RespuestaE2e> {
+  const res = await enviar(urlE2e(expediente), {
+    method: "POST",
+    headers: actuando ? { "X-Confirmar-Actuar": "1" } : undefined,
+  });
+  return respuestaE2eSchema.parse(await res.json());
 }

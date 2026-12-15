@@ -23,3 +23,29 @@ export async function registrarTipoParaLista(
     WHERE e.idexpediente = ${idExpediente}
     ON CONFLICT (idexpediente) DO UPDATE SET tipoparalista = EXCLUDED.tipoparalista`.execute(trx);
 }
+
+/*
+ * Caché TbExpedientesConEntidades tras enlazar o desvincular de E2E. El legacy ejecuta
+ * ExpedienteEntidadOperaciones.Registrar con el ámbito E2E para cada miembro de la familia
+ * (E2EEnlacesService.bas:128-135 y :209-216); ese bloque (ExpedienteEntidadOperaciones.cls:133-141)
+ * escribe solo dos columnas: OrdinalE2E (el de TbExpedientes, NULL si no tiene; texto en la caché) y
+ * EnlazadoE2E, «Sí» si hay un enlace vivo (FechaBaja nula) y «No» si no. Un miembro sin enlace pero
+ * con un ordinal residual conserva ese ordinal. Si el expediente no tiene fila, se crea solo con
+ * esas columnas (el legacy la crearía entera, con ámbito Todo, :57-62).
+ */
+export async function registrarEnlaceE2E(
+  trx: Transaction<Database>,
+  idsExpedientes: number[],
+): Promise<void> {
+  await sql`
+    INSERT INTO expedientes_legacy.tbexpedientesconentidades (idexpediente, enlazadoe2e, ordinale2e)
+    SELECT e.idexpediente,
+           CASE WHEN EXISTS (SELECT 1 FROM expedientes_legacy.tbe2eenlaces l
+                             WHERE l.idexpediente = e.idexpediente AND l.fechabaja IS NULL)
+                THEN 'Sí' ELSE 'No' END,
+           e.ordinale2e::text
+    FROM expedientes_legacy.tbexpedientes e
+    WHERE e.idexpediente = ANY(${idsExpedientes}::int[])
+    ON CONFLICT (idexpediente) DO UPDATE
+      SET enlazadoe2e = EXCLUDED.enlazadoe2e, ordinale2e = EXCLUDED.ordinale2e`.execute(trx);
+}

@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import {
   type CriteriosBusqueda,
+  OPCIONES_E2E,
   OPCIONES_PECAL,
   OPCIONES_POSTAGEDO,
   type OpcionesBusqueda,
@@ -298,6 +299,15 @@ export function BusquedaCriterios({
                 alCambiar={(postagedo) =>
                   cambiar({ postagedo: postagedo as CriteriosBusqueda["postagedo"] })
                 }
+              />
+              <Grupo
+                clave="e2e"
+                valor={c.e2e}
+                opciones={[
+                  { valor: OPCIONES_E2E[0], texto: "Sí" },
+                  { valor: OPCIONES_E2E[1], texto: "No" },
+                ]}
+                alCambiar={(e2e) => cambiar({ e2e: e2e as CriteriosBusqueda["e2e"] })}
               />
             </div>
           </fieldset>

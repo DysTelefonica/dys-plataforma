@@ -10,7 +10,7 @@ import {
 import type { NodoBusqueda, TipoNodo } from "../shared/busqueda";
 import { PREGUNTA_ELIMINAR } from "../shared/eliminar";
 import { ApiError } from "./api";
-import { type Accion, accionesDe, type Rol } from "./busqueda-acciones";
+import { type Accion, accionesDe, etiquetaE2e, type Rol } from "./busqueda-acciones";
 import {
   ANCHO_MINIMO,
   ANCHOS_INICIALES,
@@ -134,6 +134,10 @@ type Props = {
   alCambiarTipo: (id: number) => void;
   /** Elimina el expediente de esa lista; rechaza con `ApiError` (el mensaje es el del legacy) si no se puede. */
   alEliminar: (lista: Lista, id: number) => Promise<void>;
+  /** Estado del enlace E2E de la fila pulsada de cada lista (para el título del botón). */
+  enlazadoE2e: Record<Lista, boolean | undefined>;
+  /** Enlaza o desvincula la familia de la fila pulsada; rechaza con `ApiError` si no se puede. */
+  alEnlazarE2e: (lista: Lista, id: number) => Promise<void>;
   /** Dirección de descarga del Excel de una lista. */
   excelDe: (ids: number[]) => string;
 };
@@ -152,6 +156,8 @@ export function BusquedaListas({
   alAbrir,
   alCambiarTipo,
   alEliminar,
+  enlazadoE2e,
+  alEnlazarE2e,
   excelDe,
 }: Props) {
   const [anchos, setAnchos] = useState<Anchos>(ANCHOS_INICIALES);
@@ -167,6 +173,8 @@ export function BusquedaListas({
     alAbrir,
     alCambiarTipo,
     alEliminar,
+    enlazadoE2e,
+    alEnlazarE2e,
     excelDe,
   };
 
@@ -262,6 +270,8 @@ type PropsColumna = Pick<
   | "alAbrir"
   | "alCambiarTipo"
   | "alEliminar"
+  | "enlazadoE2e"
+  | "alEnlazarE2e"
   | "excelDe"
 > & { lista: Lista; conocidos: ReadonlyMap<number, NodoBusqueda> };
 
@@ -278,6 +288,8 @@ function Columna({
   alAbrir,
   alCambiarTipo,
   alEliminar,
+  enlazadoE2e,
+  alEnlazarE2e,
   excelDe,
 }: PropsColumna) {
   const filas = vistas[lista];
@@ -392,6 +404,8 @@ function Columna({
         alAbrir={alAbrir}
         alCambiarTipo={alCambiarTipo}
         alEliminar={alEliminar}
+        enlazado={enlazadoE2e[lista]}
+        alEnlazarE2e={alEnlazarE2e}
         excelDe={excelDe}
       />
     </section>
@@ -406,6 +420,8 @@ function Acciones({
   alAbrir,
   alCambiarTipo,
   alEliminar,
+  enlazado,
+  alEnlazarE2e,
   excelDe,
 }: {
   lista: Lista;
@@ -415,6 +431,8 @@ function Acciones({
   alAbrir: (id: number) => void;
   alCambiarTipo: (id: number) => void;
   alEliminar: (lista: Lista, id: number) => Promise<void>;
+  enlazado: boolean | undefined;
+  alEnlazarE2e: (lista: Lista, id: number) => Promise<void>;
   excelDe: (ids: number[]) => string;
 }) {
   const [confirmando, setConfirmando] = useState<number | null>(null);
@@ -435,6 +453,22 @@ function Acciones({
     } finally {
       setOcupado(false);
       setConfirmando(null);
+    }
+  };
+  // Enlazar a E2E / Desvincular de E2E: sin confirmación, como el legacy; el resultado lo cuenta la página.
+  const alternarE2e = async (id: number) => {
+    setOcupado(true);
+    setError(null);
+    try {
+      await alEnlazarE2e(lista, id);
+    } catch (fallo) {
+      setError(
+        fallo instanceof ApiError
+          ? fallo.message
+          : "No se ha podido enlazar o desvincular el expediente. Inténtelo de nuevo.",
+      );
+    } finally {
+      setOcupado(false);
     }
   };
   const boton = (a: Accion) => {
@@ -481,6 +515,19 @@ function Acciones({
           onClick={() => elegida !== null && alCambiarTipo(elegida)}
         >
           {a.etiqueta}
+        </button>
+      );
+    }
+    if (a.id === "enlazar-e2e") {
+      return (
+        <button
+          key={a.id}
+          type="button"
+          className="btn mini"
+          disabled={elegida === null || ocupado}
+          onClick={() => elegida !== null && void alternarE2e(elegida)}
+        >
+          {etiquetaE2e(lista, enlazado)}
         </button>
       );
     }

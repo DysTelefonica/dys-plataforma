@@ -41,7 +41,12 @@ const cambiarTipo: Accion = {
   escribe: true,
   operativa: true,
 };
-const enlazarE2e = pendiente("enlazar-e2e", "Enlazar a E2E");
+const enlazarE2e: Accion = {
+  id: "enlazar-e2e",
+  etiqueta: "Enlazar a E2E",
+  escribe: true,
+  operativa: true,
+};
 const eliminar: Accion = { id: "eliminar", etiqueta: "Eliminar", escribe: true, operativa: true };
 const excel: Accion = { id: "excel", etiqueta: "Excel", escribe: false, operativa: true };
 
@@ -50,6 +55,20 @@ const BARRAS: Record<Lista, Accion[]> = {
   lo: [alta, altaDerivado, detalle, cambiarTipo, enlazarE2e, eliminar, excel],
   ba: [detalle, cambiarTipo, enlazarE2e, eliminar, excel],
 };
+
+/**
+ * El título del botón E2E según el estado de la fila pulsada (`RefrescarCaptionEnlaceE2E`,
+ * Form_FormExpedientesGestion.cls:3737-3760): «Enlazar a E2E» / «Desvincular de E2E» y, en Lotes, el
+ * corto «Enlazar E2E» / «Desvincular E2E» (:3846, :3882, :3918). Sin fila pulsada, el de enlazar.
+ */
+export function etiquetaE2e(lista: Lista, enlazado: boolean | undefined): string {
+  const corto = lista === "lo";
+  if (enlazado) return corto ? "Desvincular E2E" : "Desvincular de E2E";
+  return corto ? "Enlazar E2E" : "Enlazar a E2E";
+}
+
+/** Tras enlazar o desvincular, AM y Lotes vuelven a filtrar (`Filtrar`, :3850-3857 y :3886-3893); Basados no (:3918-3930). */
+export const refiltraTrasE2e = (lista: Lista): boolean => lista !== "ba";
 
 export type Rol = { tramitador: boolean; verComo: boolean };
 
