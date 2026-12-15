@@ -638,7 +638,8 @@ export function generarDatos(): DatosSemilla {
       hpsaplica: ambito === "HPS" ? "Sí" : "No",
       cadenapecal: unir(pecals.map((p) => p.pecal)),
       pecal: pecals.length ? "Sí" : "No",
-      postagedo: id % 6 === 0 ? "Sí" : "No",
+      // Mayoría posterior a AGEDO («Sólo» es el valor por defecto): 4 de cada 6 «Sí», uno «No» y uno sin valor.
+      postagedo: id % 6 === 0 ? "No" : id % 6 === 3 ? null : "Sí",
       fechapreoferta: fechaDia(plan.pre),
       aplicaestado: plan.aplicaEstado,
       fechainiciolicitacion: fechaDia(plan.inilic),

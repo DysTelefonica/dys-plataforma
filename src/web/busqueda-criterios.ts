@@ -3,9 +3,9 @@ import { estadoTexto } from "./etiquetas";
 
 /**
  * Los 14 criterios del legacy en el orden de la URL. Ausente = «Todos», salvo Ámbito y Post-AGEDO,
- * que abren con el valor del legacy (DEFENSA / No); ahí «Todos» se escribe vacío (`?ambito=`).
+ * que abren con el valor del legacy (DEFENSA / Sólo); ahí «Todos» se escribe vacío (`?ambito=`).
  */
-export const DEFECTOS: CriteriosBusqueda = { ambito: "DEFENSA", postagedo: "no" };
+export const DEFECTOS: CriteriosBusqueda = { ambito: "DEFENSA", postagedo: "solo" };
 
 const TEXTOS = [
   "estado",
@@ -91,7 +91,7 @@ export type ClaveCriterio = (typeof CLAVES)[number];
 /** Los 14 criterios en blanco («Todos»), lo que deja «Quitar todos». */
 export const TODOS: CriteriosBusqueda = {};
 
-/** «Limpiar» del legacy: Ámbito = DEFENSA y Post-AGEDO = No. */
+/** «Limpiar» del legacy: Ámbito = DEFENSA y Post-AGEDO = Sólo. */
 export const limpiar = (): CriteriosBusqueda => ({ ...DEFECTOS });
 
 export const ETIQUETA: Record<ClaveCriterio, string> = {
@@ -130,7 +130,7 @@ export function criteriosActivos(criterios: CriteriosBusqueda): Activo[] {
           : clave === "pecal"
             ? VALOR_PECAL[criterios.pecal ?? "con"]
             : clave === "postagedo"
-              ? VALOR_POSTAGEDO[criterios.postagedo ?? "no"]
+              ? VALOR_POSTAGEDO[criterios.postagedo ?? "solo"]
               : String(valor);
     activos.push({ clave, etiqueta: ETIQUETA[clave], valor: texto });
   }

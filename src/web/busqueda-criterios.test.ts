@@ -12,12 +12,12 @@ import {
 const leer = (url: string) => leerCriterios(new URLSearchParams(url));
 
 describe("criterios ⇄ dirección", () => {
-  it("la primera entrada (sin query) abre con Ámbito = DEFENSA y Post-AGEDO = No, activos", () => {
+  it("la primera entrada (sin query) abre con Ámbito = DEFENSA y Post-AGEDO = Sólo, activos", () => {
     const c = leer("");
-    expect(c).toEqual({ ambito: "DEFENSA", postagedo: "no" });
+    expect(c).toEqual({ ambito: "DEFENSA", postagedo: "solo" });
     expect(criteriosActivos(c).map((a) => [a.clave, a.valor])).toEqual([
       ["ambito", "DEFENSA"],
-      ["postagedo", "No"],
+      ["postagedo", "Sólo"],
     ]);
   });
 
@@ -46,7 +46,7 @@ describe("criterios ⇄ dirección", () => {
       comercial: "Persona Prueba20",
       jp: "Persona Prueba21",
       rac: "Persona Prueba22",
-      postagedo: "solo",
+      postagedo: "no",
     } as const;
     const url = escribirUrl(c);
     expect(leerCriterios(new URLSearchParams(url.toString()))).toEqual(c);
@@ -55,18 +55,27 @@ describe("criterios ⇄ dirección", () => {
 
   it("la API recibe solo lo que filtra: sin Todos ni valores vacíos", () => {
     expect(escribirApi(TODOS).toString()).toBe("");
-    expect(escribirApi({ ...DEFECTOS, q: "" }).toString()).toBe("ambito=DEFENSA&postagedo=no");
+    expect(escribirApi({ ...DEFECTOS, q: "" }).toString()).toBe("ambito=DEFENSA&postagedo=solo");
   });
 
   it("ignora valores no válidos: idexp no numérico, PECAL desconocido", () => {
     expect(leer("idexp=abc&pecal=quizas")).toEqual(DEFECTOS);
     expect(leer("idexp=0")).toEqual(DEFECTOS);
-    expect(leer("postagedo=quizas").postagedo).toBe("no");
+    expect(leer("postagedo=quizas").postagedo).toBe("solo");
+  });
+
+  it("«No» explícito se escribe en la dirección y se distingue del valor por defecto y de «Todos»", () => {
+    const c = { ...DEFECTOS, postagedo: "no" } as const;
+    expect(escribirUrl(c).toString()).toBe("postagedo=no");
+    expect(leer("postagedo=no").postagedo).toBe("no");
+    expect(leer("postagedo=").postagedo).toBeUndefined();
+    expect(leer("").postagedo).toBe("solo");
   });
 
   it("Limpiar restaura los valores por defecto y quita el resto", () => {
     const sucio = leer("q=radar&estado=Oferta&ambito=&postagedo=solo&pecal=sin");
     expect(sucio.ambito).toBeUndefined();
+    expect(limpiar().postagedo).toBe("solo");
     expect(escribirUrl(limpiar()).toString()).toBe("");
     expect(leerCriterios(escribirUrl(limpiar()))).toEqual(DEFECTOS);
   });
