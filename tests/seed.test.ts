@@ -263,3 +263,125 @@ describe("seed.ts (db:seed)", () => {
     expect(r.stderr).toContain("SEED_ADMIN_PASSWORD");
   });
 });
+
+describe("seed.ts: correos configurables (SEED_TRAMITADORA_EMAIL, SEED_ADMIN_EMAIL)", () => {
+  let bd: BdTemporal;
+  beforeAll(async () => {
+    bd = await crearBd();
+  });
+  afterAll(async () => {
+    await bd.cerrar();
+  });
+
+  const ejecutarEn = (destino: BdTemporal, extra: Record<string, string>) => {
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      DATABASE_URL: destino.url,
+      ALLOW_DEV_SEED: "1",
+    };
+    delete env.SEED_TRAMITADORA_EMAIL;
+    delete env.SEED_ADMIN_EMAIL;
+    Object.assign(env, extra);
+    return spawnSync(process.execPath, ["--import", "tsx", "src/server/seed.ts"], {
+      cwd: process.cwd(),
+      env,
+      encoding: "utf8",
+    });
+  };
+
+  const filas = async (destino: BdTemporal) =>
+    (
+      await sql<{ id: number; email: string; nombre: string; es_admin: boolean }>`
+        SELECT id, email, nombre, es_admin FROM expedientes.usuarios ORDER BY id`.execute(
+        destino.db,
+      )
+    ).rows;
+  const de = (lista: Awaited<ReturnType<typeof filas>>, nombre: string) =>
+    lista.find((f) => f.nombre.startsWith(nombre));
+
+  it("sin las variables, Carla y Marta mantienen sus correos de ejemplo", async () => {
+    const r = ejecutarEn(bd, {});
+    expect(r.status, r.stderr).toBe(0);
+    const lista = await filas(bd);
+    expect(de(lista, "Persona Prueba06")?.email).toBe("persona.prueba06@ejemplo.invalid");
+    expect(de(lista, "Persona Prueba01")?.email).toBe("persona.prueba01@ejemplo.invalid");
+  }, 30_000);
+
+  it("sustituyen los correos de la tramitadora y de la administradora, en minúsculas, conservando la cuenta", async () => {
+    const antes = await filas(bd);
+    const r = ejecutarEn(bd, {
+      SEED_TRAMITADORA_EMAIL: "Tramitadora.Uno@Empresa.test",
+      SEED_ADMIN_EMAIL: "admin.uno@empresa.test",
+    });
+    expect(r.status, r.stderr).toBe(0);
+    const lista = await filas(bd);
+    expect(lista).toHaveLength(18);
+    const carla = de(lista, "Persona Prueba06");
+    const marta = de(lista, "Persona Prueba01");
+    expect(carla).toMatchObject({ email: "tramitadora.uno@empresa.test", es_admin: false });
+    expect(marta).toMatchObject({ email: "admin.uno@empresa.test", es_admin: true });
+    // La misma fila (mismo id): sus sesiones, auditoría y tareas siguen siendo suyas.
+    expect(carla?.id).toBe(de(antes, "Persona Prueba06")?.id);
+    expect(marta?.id).toBe(de(antes, "Persona Prueba01")?.id);
+    expect(lista.map((f) => f.email)).not.toContain("persona.prueba06@ejemplo.invalid");
+    expect(lista.map((f) => f.email)).not.toContain("persona.prueba01@ejemplo.invalid");
+  }, 30_000);
+
+  it("cambiarlos otra vez no deja cuentas con el correo anterior", async () => {
+    const r = ejecutarEn(bd, {
+      SEED_TRAMITADORA_EMAIL: "tramitadora.dos@empresa.test",
+      SEED_ADMIN_EMAIL: "admin.dos@empresa.test",
+    });
+    expect(r.status, r.stderr).toBe(0);
+    const correos = (await filas(bd)).map((f) => f.email);
+    expect(correos).toHaveLength(18);
+    expect(correos).toContain("tramitadora.dos@empresa.test");
+    expect(correos).toContain("admin.dos@empresa.test");
+    expect(correos).not.toContain("tramitadora.uno@empresa.test");
+    expect(correos).not.toContain("admin.uno@empresa.test");
+  }, 30_000);
+
+  it("quitar las variables devuelve los correos de ejemplo", async () => {
+    const r = ejecutarEn(bd, {});
+    expect(r.status, r.stderr).toBe(0);
+    const lista = await filas(bd);
+    expect(lista).toHaveLength(18);
+    expect(de(lista, "Persona Prueba06")?.email).toBe("persona.prueba06@ejemplo.invalid");
+    expect(de(lista, "Persona Prueba01")?.email).toBe("persona.prueba01@ejemplo.invalid");
+  }, 30_000);
+
+  it.each([
+    [
+      "un correo no válido",
+      { SEED_TRAMITADORA_EMAIL: "no-es-un-correo" },
+      "SEED_TRAMITADORA_EMAIL",
+    ],
+    ["un correo de administración no válido", { SEED_ADMIN_EMAIL: "admin@" }, "SEED_ADMIN_EMAIL"],
+    [
+      "el mismo correo en las dos",
+      { SEED_TRAMITADORA_EMAIL: "misma@empresa.test", SEED_ADMIN_EMAIL: "Misma@empresa.test" },
+      "distintos",
+    ],
+    [
+      "el correo de otro usuario sembrado",
+      { SEED_ADMIN_EMAIL: "persona.prueba03@ejemplo.invalid" },
+      "SEED_ADMIN_EMAIL",
+    ],
+  ])(
+    "se niega con %s y no toca la BD",
+    async (_caso, vars, mensaje) => {
+      const limpia = await crearBd();
+      try {
+        const r = ejecutarEn(limpia, vars);
+        expect(r.status).toBe(1);
+        expect(r.stderr).toContain(mensaje);
+        expect(r.stdout).toBe("");
+        expect(await contar(limpia, "tbexpedientes")).toBe(0);
+        expect(await filas(limpia)).toEqual([]);
+      } finally {
+        await limpia.cerrar();
+      }
+    },
+    30_000,
+  );
+});

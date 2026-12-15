@@ -41,16 +41,45 @@ const ADMINISTRADORES: Usuario[] = [
 
 export const USUARIOS: readonly Usuario[] = [...TRAMITADORAS, ...ADMINISTRADORES];
 
+/** Las dos cuentas de demostración cuyo correo se puede cambiar (SEED_TRAMITADORA_EMAIL, SEED_ADMIN_EMAIL). */
+export const CORREO_TRAMITADORA_DEMO = "persona.prueba06@ejemplo.invalid";
+export const CORREO_ADMIN_DEMO = "persona.prueba01@ejemplo.invalid";
+
+/** Correos que sustituyen a los de las cuentas de demostración; ausente = el de ejemplo. */
+export type CorreosDemo = { tramitadora?: string; admin?: string };
+
 /** Deja los usuarios sintéticos en su estado inicial (también sin bloqueos); se puede repetir. `passwordAdmin` es la de los administradores. */
 export async function sembrarUsuarios(
   db: Kysely<Database>,
   password: string = PASSWORD_DEV,
   passwordAdmin: string = PASSWORD_DEV,
+  correos: CorreosDemo = {},
 ): Promise<void> {
   const passwordHash = await hash(password);
   const passwordHashAdmin = await hash(passwordAdmin);
+  const sustituto: Record<string, string | undefined> = {
+    [CORREO_TRAMITADORA_DEMO]: correos.tramitadora,
+    [CORREO_ADMIN_DEMO]: correos.admin,
+  };
+  const usuarios = USUARIOS.map((u) => ({
+    ...u,
+    email: sustituto[u.email] ?? u.email,
+    demo: u.email in sustituto,
+  }));
   await db.transaction().execute(async (trx) => {
-    for (const u of USUARIOS) {
+    // Las cuentas de demostración se reconocen por su nombre: si su correo cambió (o vuelve al de
+    // ejemplo), se renombra la misma fila, así no queda una cuenta con el correo anterior y su id
+    // (sesiones, auditoría) se conserva.
+    for (const u of usuarios.filter((x) => x.demo)) {
+      await trx
+        .updateTable("expedientes.usuarios")
+        .set({ email: u.email })
+        .where("nombre", "=", u.nombre)
+        .where("es_admin", "=", u.esAdmin)
+        .where("email", "<>", u.email)
+        .execute();
+    }
+    for (const u of usuarios) {
       const fila = {
         nombre: u.nombre,
         cargo: u.cargo,

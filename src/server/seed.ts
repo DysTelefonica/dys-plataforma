@@ -1,6 +1,12 @@
+import { z } from "zod";
 import { loadDatabaseUrl } from "./config.js";
 import { createDb } from "./db.js";
-import { sembrarUsuarios } from "./identidad/provisional/seed-usuarios.js";
+import {
+  CORREO_ADMIN_DEMO,
+  CORREO_TRAMITADORA_DEMO,
+  sembrarUsuarios,
+  USUARIOS,
+} from "./identidad/provisional/seed-usuarios.js";
 import { sembrar } from "./seed-datos.js";
 
 // La imagen de producción incluye este script: solo corre si se pide de forma explícita.
@@ -41,10 +47,31 @@ if (seedPassword !== undefined && seedPassword === seedAdminPassword) {
   rechazar("SEED_PASSWORD y SEED_ADMIN_PASSWORD deben ser distintas.");
 }
 
+// Correos de acceso de las dos cuentas de demostración (la tramitadora y la administradora);
+// sin ellos se usan los de ejemplo. No son secretos, pero tampoco van al repositorio.
+const correoTramitadora = process.env.SEED_TRAMITADORA_EMAIL?.trim().toLowerCase() || undefined;
+const correoAdmin = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase() || undefined;
+for (const [nombre, valor, propio] of [
+  ["SEED_TRAMITADORA_EMAIL", correoTramitadora, CORREO_TRAMITADORA_DEMO],
+  ["SEED_ADMIN_EMAIL", correoAdmin, CORREO_ADMIN_DEMO],
+] as const) {
+  if (valor === undefined) continue;
+  if (!z.email().safeParse(valor).success) rechazar(`${nombre} no es un correo válido.`);
+  if (USUARIOS.some((u) => u.email === valor && u.email !== propio)) {
+    rechazar(`${nombre} coincide con el correo de otro usuario sembrado.`);
+  }
+}
+if (correoTramitadora !== undefined && correoTramitadora === correoAdmin) {
+  rechazar("SEED_TRAMITADORA_EMAIL y SEED_ADMIN_EMAIL deben ser distintos.");
+}
+
 const db = createDb(loadDatabaseUrl());
 try {
   await sembrar(db);
-  await sembrarUsuarios(db, seedPassword, seedAdminPassword);
+  await sembrarUsuarios(db, seedPassword, seedAdminPassword, {
+    tramitadora: correoTramitadora,
+    admin: correoAdmin,
+  });
   console.log("seed: expedientes y usuarios sintéticos listos");
 } finally {
   await db.destroy();
