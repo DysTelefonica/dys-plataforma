@@ -11,7 +11,12 @@ export type Columna = {
   /** `true` si Access no puede leer el tipo por ODBC (jsonb, arrays, uuid, enums, intervalos...). */
   noOdbc: boolean;
 };
-export type Tabla = { columnas: Columna[]; clavePrimaria: string[] };
+export type ClaveForanea = { nombre: string; definicion: string };
+export type Tabla = {
+  columnas: Columna[];
+  clavePrimaria: string[];
+  clavesForaneas: ClaveForanea[];
+};
 export type Esquema = Record<string, Tabla>;
 
 export const AYUDA =
@@ -51,13 +56,20 @@ const FILAS_CLAVES = sql<{ tabla: string; columna: string }>`
   WHERE i.indisprimary AND c.relnamespace = 'expedientes_legacy'::regnamespace
   ORDER BY c.relname, k.orden`;
 
+const FILAS_FORANEAS = sql<{ tabla: string; nombre: string; definicion: string }>`
+  SELECT c.relname AS tabla, k.conname AS nombre, pg_get_constraintdef(k.oid) AS definicion
+  FROM pg_constraint k
+  JOIN pg_class c ON c.oid = k.conrelid
+  WHERE k.contype = 'f' AND k.connamespace = 'expedientes_legacy'::regnamespace
+  ORDER BY c.relname, k.conname`;
+
 const TIPOS_NO_ODBC = new Set(["json", "jsonb", "uuid", "interval", "timestamptz", "timetz"]);
 
 /** Lee de la base migrada la forma de `expedientes_legacy`. */
 export async function leerEsquema(bd: BdTemporal): Promise<Esquema> {
   const esquema: Esquema = {};
   for (const f of (await FILAS_COLUMNAS.execute(bd.db)).rows) {
-    esquema[f.tabla] ??= { columnas: [], clavePrimaria: [] };
+    esquema[f.tabla] ??= { columnas: [], clavePrimaria: [], clavesForaneas: [] };
     const tabla = esquema[f.tabla] as Tabla;
     tabla.columnas.push({
       nombre: f.nombre,
@@ -70,6 +82,9 @@ export async function leerEsquema(bd: BdTemporal): Promise<Esquema> {
   }
   for (const f of (await FILAS_CLAVES.execute(bd.db)).rows) {
     esquema[f.tabla]?.clavePrimaria.push(f.columna);
+  }
+  for (const f of (await FILAS_FORANEAS.execute(bd.db)).rows) {
+    esquema[f.tabla]?.clavesForaneas.push({ nombre: f.nombre, definicion: f.definicion });
   }
   return esquema;
 }
@@ -92,6 +107,12 @@ export function compararEsquemas(referencia: Esquema, actual: Esquema): string[]
     if (ref.clavePrimaria.join(",") !== act.clavePrimaria.join(",")) {
       rompen.push(
         `${nombreTabla}: la clave primaria era (${ref.clavePrimaria}) y ahora es (${act.clavePrimaria})`,
+      );
+    }
+    const foraneas = (t: Tabla) => t.clavesForaneas.map((k) => `${k.nombre} ${k.definicion}`);
+    if (foraneas(ref).join("\n") !== foraneas(act).join("\n")) {
+      rompen.push(
+        `${nombreTabla}: las claves foráneas eran [${foraneas(ref).join("; ")}] y ahora son [${foraneas(act).join("; ")}]`,
       );
     }
     for (const c of ref.columnas) {

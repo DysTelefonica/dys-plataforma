@@ -64,6 +64,17 @@ describe("contrato de expedientes_legacy (docs/contrato-postgresql.md)", () => {
     expect(r).toContain("cambia la columna de identidad");
   });
 
+  it("rechaza un cambio en las claves foráneas", () => {
+    const roto = copia();
+    const fk = roto.tbexpedientesracs?.clavesForaneas[0];
+    if (!fk) throw new Error("tbexpedientesracs sin clave foránea");
+    fk.definicion = fk.definicion.replace(" ON DELETE CASCADE", "");
+    const r = compararEsquemas(referencia(), roto);
+    expect(r).toHaveLength(1);
+    expect(r[0]).toContain("tbexpedientesracs: las claves foráneas eran");
+    expect(r[0]).toContain("docs/contrato-postgresql.md");
+  });
+
   it("rechaza una columna NOT NULL sin valor por defecto", () => {
     const roto = copia();
     roto.tbestados?.columnas.push({

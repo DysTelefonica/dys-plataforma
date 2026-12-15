@@ -26,7 +26,8 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idcomercial"]
+    "clavePrimaria": ["idcomercial"],
+    "clavesForaneas": []
   },
   "tbconfmostrarestado": {
     "columnas": [
@@ -55,7 +56,8 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["id"]
+    "clavePrimaria": ["id"],
+    "clavesForaneas": []
   },
   "tbcpv": {
     "columnas": [
@@ -84,7 +86,8 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idcpv"]
+    "clavePrimaria": ["idcpv"],
+    "clavesForaneas": []
   },
   "tbe2ecola": {
     "columnas": [
@@ -201,7 +204,8 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idcola"]
+    "clavePrimaria": ["idcola"],
+    "clavesForaneas": []
   },
   "tbe2eenlaces": {
     "columnas": [
@@ -270,7 +274,8 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idenlace"]
+    "clavePrimaria": ["idenlace"],
+    "clavesForaneas": []
   },
   "tbejercitos": {
     "columnas": [
@@ -299,7 +304,8 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idejercito"]
+    "clavePrimaria": ["idejercito"],
+    "clavesForaneas": []
   },
   "tbestados": {
     "columnas": [
@@ -328,7 +334,8 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idestado"]
+    "clavePrimaria": ["idestado"],
+    "clavesForaneas": []
   },
   "tbexpedientes": {
     "columnas": [
@@ -821,7 +828,8 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idexpediente"]
+    "clavePrimaria": ["idexpediente"],
+    "clavesForaneas": []
   },
   "tbexpedientesanualidades": {
     "columnas": [
@@ -914,7 +922,13 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idanualidad"]
+    "clavePrimaria": ["idanualidad"],
+    "clavesForaneas": [
+      {
+        "nombre": "fk_tbexpedientestbexpedientesanualidades",
+        "definicion": "FOREIGN KEY (idexpediente) REFERENCES expedientes_legacy.tbexpedientes(idexpediente) ON UPDATE CASCADE ON DELETE CASCADE"
+      }
+    ]
   },
   "tbexpedientescomerciales": {
     "columnas": [
@@ -943,7 +957,13 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idcomercialexpediente"]
+    "clavePrimaria": ["idcomercialexpediente"],
+    "clavesForaneas": [
+      {
+        "nombre": "fk_tbexpedientestbexpedientescomerciales",
+        "definicion": "FOREIGN KEY (idexpediente) REFERENCES expedientes_legacy.tbexpedientes(idexpediente) ON UPDATE CASCADE ON DELETE CASCADE"
+      }
+    ]
   },
   "tbexpedientesconentidades": {
     "columnas": [
@@ -1116,7 +1136,13 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idexpediente"]
+    "clavePrimaria": ["idexpediente"],
+    "clavesForaneas": [
+      {
+        "nombre": "fk_tbexpedientestbexpedientesconentidades",
+        "definicion": "FOREIGN KEY (idexpediente) REFERENCES expedientes_legacy.tbexpedientes(idexpediente) ON UPDATE CASCADE ON DELETE CASCADE"
+      }
+    ]
   },
   "tbexpedientescpvs": {
     "columnas": [
@@ -1145,7 +1171,13 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idcpvexpediente"]
+    "clavePrimaria": ["idcpvexpediente"],
+    "clavesForaneas": [
+      {
+        "nombre": "fk_tbexpedientestbexpedientescpvs",
+        "definicion": "FOREIGN KEY (idexpediente) REFERENCES expedientes_legacy.tbexpedientes(idexpediente) ON UPDATE CASCADE ON DELETE CASCADE"
+      }
+    ]
   },
   "tbexpedienteshitos": {
     "columnas": [
@@ -1198,7 +1230,8 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idhitoexpediente"]
+    "clavePrimaria": ["idhitoexpediente"],
+    "clavesForaneas": []
   },
   "tbexpedientesjuridicas": {
     "columnas": [
@@ -1251,7 +1284,13 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idexpedientejuridica"]
+    "clavePrimaria": ["idexpedientejuridica"],
+    "clavesForaneas": [
+      {
+        "nombre": "fk_tbexpedientestbexpedientesjuridicas",
+        "definicion": "FOREIGN KEY (idexpediente) REFERENCES expedientes_legacy.tbexpedientes(idexpediente) ON UPDATE CASCADE ON DELETE CASCADE"
+      }
+    ]
   },
   "tbexpedienteslugaresejecucion": {
     "columnas": [
@@ -1280,7 +1319,13 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idexpedientelugarejecucion"]
+    "clavePrimaria": ["idexpedientelugarejecucion"],
+    "clavesForaneas": [
+      {
+        "nombre": "fk_tbexpedientestbexpedienteslugaresejecucion",
+        "definicion": "FOREIGN KEY (idexpediente) REFERENCES expedientes_legacy.tbexpedientes(idexpediente) ON UPDATE CASCADE ON DELETE CASCADE"
+      }
+    ]
   },
   "tbexpedientesmodificados": {
     "columnas": [
@@ -1333,7 +1378,8 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idexpedientemodificado"]
+    "clavePrimaria": ["idexpedientemodificado"],
+    "clavesForaneas": []
   },
   "tbexpedientespecal": {
     "columnas": [
@@ -1362,7 +1408,13 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idpecalexpediente"]
+    "clavePrimaria": ["idpecalexpediente"],
+    "clavesForaneas": [
+      {
+        "nombre": "fk_tbexpedientestbexpedientespecal",
+        "definicion": "FOREIGN KEY (idexpediente) REFERENCES expedientes_legacy.tbexpedientes(idexpediente) ON UPDATE CASCADE ON DELETE CASCADE"
+      }
+    ]
   },
   "tbexpedientesracs": {
     "columnas": [
@@ -1391,7 +1443,13 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idracexpediente"]
+    "clavePrimaria": ["idracexpediente"],
+    "clavesForaneas": [
+      {
+        "nombre": "fk_tbexpedientestbexpedientesracs",
+        "definicion": "FOREIGN KEY (idexpediente) REFERENCES expedientes_legacy.tbexpedientes(idexpediente) ON UPDATE CASCADE ON DELETE CASCADE"
+      }
+    ]
   },
   "tbexpedientesresponsables": {
     "columnas": [
@@ -1444,7 +1502,13 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idexpedienteresponsable"]
+    "clavePrimaria": ["idexpedienteresponsable"],
+    "clavesForaneas": [
+      {
+        "nombre": "fk_tbexpedientestbexpedientesresponsables",
+        "definicion": "FOREIGN KEY (idexpediente) REFERENCES expedientes_legacy.tbexpedientes(idexpediente) ON UPDATE CASCADE ON DELETE CASCADE"
+      }
+    ]
   },
   "tbexpedientessuministradores": {
     "columnas": [
@@ -1505,7 +1569,17 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idexpedientesuministrador"]
+    "clavePrimaria": ["idexpedientesuministrador"],
+    "clavesForaneas": [
+      {
+        "nombre": "fk_tbexpedientestbexpedientessuministradores",
+        "definicion": "FOREIGN KEY (idexpediente) REFERENCES expedientes_legacy.tbexpedientes(idexpediente) ON UPDATE CASCADE ON DELETE CASCADE"
+      },
+      {
+        "nombre": "fk_tbsuministradorestbexpedientessuministradores",
+        "definicion": "FOREIGN KEY (idsuministrador) REFERENCES expedientes_legacy.tbsuministradores(idsuministrador) ON UPDATE CASCADE ON DELETE CASCADE"
+      }
+    ]
   },
   "tbgradosclasificacion": {
     "columnas": [
@@ -1534,7 +1608,8 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idgradoclasificacion"]
+    "clavePrimaria": ["idgradoclasificacion"],
+    "clavesForaneas": []
   },
   "tbjuridicas": {
     "columnas": [
@@ -1571,7 +1646,8 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idjuridica"]
+    "clavePrimaria": ["idjuridica"],
+    "clavesForaneas": []
   },
   "tblugaresejecucion": {
     "columnas": [
@@ -1600,7 +1676,8 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idlugarejecucion"]
+    "clavePrimaria": ["idlugarejecucion"],
+    "clavesForaneas": []
   },
   "tboficinasprograma": {
     "columnas": [
@@ -1629,7 +1706,8 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idoficinaprograma"]
+    "clavePrimaria": ["idoficinaprograma"],
+    "clavesForaneas": []
   },
   "tborganoscontratacion": {
     "columnas": [
@@ -1658,7 +1736,8 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idorganocontratacion"]
+    "clavePrimaria": ["idorganocontratacion"],
+    "clavesForaneas": []
   },
   "tbpecal": {
     "columnas": [
@@ -1687,7 +1766,8 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idpecal"]
+    "clavePrimaria": ["idpecal"],
+    "clavesForaneas": []
   },
   "tbracs": {
     "columnas": [
@@ -1724,7 +1804,8 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idrac"]
+    "clavePrimaria": ["idrac"],
+    "clavesForaneas": []
   },
   "tbresponsablesporrol": {
     "columnas": [
@@ -1753,7 +1834,8 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idresponsableporrol"]
+    "clavePrimaria": ["idresponsableporrol"],
+    "clavesForaneas": []
   },
   "tbsuministradores": {
     "columnas": [
@@ -1838,7 +1920,8 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["idsuministrador"]
+    "clavePrimaria": ["idsuministrador"],
+    "clavesForaneas": []
   },
   "tbultimocambio": {
     "columnas": [
@@ -1875,6 +1958,7 @@
         "noOdbc": false
       }
     ],
-    "clavePrimaria": ["id"]
+    "clavePrimaria": ["id"],
+    "clavesForaneas": []
   }
 }

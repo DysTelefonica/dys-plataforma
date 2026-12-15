@@ -4,6 +4,7 @@ import { ajustarIdentidades } from "../src/server/identidades.js";
 import { down } from "../src/server/migrations/0002_expedientes_legacy.js";
 import { down as bajar0007 } from "../src/server/migrations/0007_replica_ultimocambio_e2e.js";
 import { down as bajar0008 } from "../src/server/migrations/0008_replica_confmostrarestado.js";
+import { down as bajar0010 } from "../src/server/migrations/0010_alinear_fk_replica.js";
 import { crearMigrator } from "../src/server/migrator.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -128,6 +129,42 @@ describe("migración 0008: réplica de TbConfMostrarEstado", () => {
   }, 60_000);
 });
 
+describe("migración 0010: claves foráneas alineadas con el ensayo", () => {
+  it("down() restaura las 13 FK de 0002 y up() vuelve a alinearlas", async () => {
+    const bd = await crearBd(false);
+    try {
+      const migrator = crearMigrator(bd.db);
+      // Hasta 0010 exacta: el test no depende de que sea la última migración.
+      expect((await migrator.migrateTo("0010_alinear_fk_replica")).error).toBeUndefined();
+      const nombres = async () =>
+        (
+          await sql<{ n: string }>`
+            SELECT conname AS n FROM pg_constraint
+            WHERE contype = 'f' AND connamespace = 'expedientes_legacy'::regnamespace
+            ORDER BY 1`.execute(bd.db)
+        ).rows.map((f) => f.n);
+      const alineadas = await nombres();
+      expect(alineadas).toHaveLength(11);
+
+      const bajada = await migrator.migrateDown();
+      expect(bajada.error).toBeUndefined();
+      expect(bajada.results?.[0]).toMatchObject({
+        migrationName: "0010_alinear_fk_replica",
+        status: "Success",
+      });
+      const antiguas = await nombres();
+      expect(antiguas).toHaveLength(13);
+      expect(antiguas).toContain("tbexpedienteshitos_idexpediente_fk");
+      expect(antiguas).toContain("tbexpedientessuministradores_idsuministrador_fk");
+
+      expect((await migrator.migrateTo("0010_alinear_fk_replica")).error).toBeUndefined();
+      expect(await nombres()).toEqual(alineadas);
+    } finally {
+      await bd.cerrar();
+    }
+  }, 60_000);
+});
+
 describe("forma legacy", () => {
   let bd: BdTemporal;
   beforeAll(async () => {
@@ -135,6 +172,72 @@ describe("forma legacy", () => {
   });
   afterAll(async () => {
     await bd?.cerrar();
+  });
+
+  it("borrar un expediente arrastra sus 10 hijas y deja hitos y modificados (sin FK, como el ensayo)", async () => {
+    const q = async (t: string) =>
+      (await sql.raw(t).execute(bd.db)).rows as Record<string, unknown>[];
+    const insertar = async (tabla: string, valores: Record<string, string>) => {
+      const obligatorias = await q(
+        `SELECT column_name c, data_type d FROM information_schema.columns
+         WHERE table_schema = 'expedientes_legacy' AND table_name = '${tabla}'
+           AND is_nullable = 'NO' AND column_default IS NULL AND is_identity = 'NO'`,
+      );
+      const todas: Record<string, string> = {};
+      for (const r of obligatorias) {
+        const tipo = String(r.d);
+        todas[String(r.c)] = /int|numeric|double|real/.test(tipo)
+          ? "1"
+          : /time|date/.test(tipo)
+            ? "now()"
+            : "'x'";
+      }
+      Object.assign(todas, valores);
+      await q(
+        `INSERT INTO expedientes_legacy.${tabla} (${Object.keys(todas).join(",")}) VALUES (${Object.values(todas).join(",")})`,
+      );
+    };
+    const hijas = [
+      "tbexpedientesanualidades",
+      "tbexpedientescomerciales",
+      "tbexpedientesconentidades",
+      "tbexpedientescpvs",
+      "tbexpedientesjuridicas",
+      "tbexpedienteslugaresejecucion",
+      "tbexpedientespecal",
+      "tbexpedientesracs",
+      "tbexpedientesresponsables",
+      "tbexpedientessuministradores",
+    ];
+    const [s] = await q(
+      "INSERT INTO expedientes_legacy.tbsuministradores (cif) VALUES ('B00000000') RETURNING idsuministrador AS id",
+    );
+    const [e] = await q(
+      "INSERT INTO expedientes_legacy.tbexpedientes DEFAULT VALUES RETURNING idexpediente AS id",
+    );
+    const id = String(e?.id);
+    for (const h of hijas) {
+      await insertar(h, {
+        ...(h === "tbexpedientessuministradores" ? { idsuministrador: String(s?.id) } : {}),
+        idexpediente: id,
+      });
+    }
+    await insertar("tbexpedienteshitos", { idexpediente: id });
+    await insertar("tbexpedientesmodificados", { idexpediente: id });
+    await q(`DELETE FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ${id}`);
+    for (const h of hijas) {
+      const [f] = await q(
+        `SELECT count(*)::int n FROM expedientes_legacy.${h} WHERE idexpediente = ${id}`,
+      );
+      expect(f?.n, h).toBe(0);
+    }
+    for (const h of ["tbexpedienteshitos", "tbexpedientesmodificados"]) {
+      const [f] = await q(
+        `SELECT count(*)::int n FROM expedientes_legacy.${h} WHERE idexpediente = ${id}`,
+      );
+      expect(f?.n, h).toBe(1);
+    }
+    await insertar("tbexpedientesmodificados", { idexpediente: "999998" });
   });
 
   it("down() se niega fuera de tests sin ALLOW_LEGACY_DOWN y no borra nada", async () => {
@@ -145,7 +248,8 @@ describe("forma legacy", () => {
         /ALLOW_LEGACY_DOWN/,
       );
     } finally {
-      process.env.NODE_ENV = entorno;
+      if (entorno === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = entorno;
     }
     expect(await tablasLegacy(bd)).toEqual([...TABLAS, ...TABLAS_REPLICA].sort());
   });
@@ -160,7 +264,8 @@ describe("forma legacy", () => {
         /ALLOW_LEGACY_DOWN/,
       );
     } finally {
-      process.env.NODE_ENV = entorno;
+      if (entorno === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = entorno;
       if (permiso !== undefined) process.env.ALLOW_LEGACY_DOWN = permiso;
     }
     expect(await tablasLegacy(bd)).toEqual([...TABLAS, ...TABLAS_REPLICA].sort());
@@ -176,7 +281,8 @@ describe("forma legacy", () => {
         /ALLOW_LEGACY_DOWN/,
       );
     } finally {
-      process.env.NODE_ENV = entorno;
+      if (entorno === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = entorno;
       if (permiso !== undefined) process.env.ALLOW_LEGACY_DOWN = permiso;
     }
     expect(await tablasLegacy(bd)).toEqual([...TABLAS, ...TABLAS_REPLICA].sort());
@@ -214,6 +320,50 @@ describe("forma legacy", () => {
       WHERE table_schema = 'expedientes_legacy' AND table_name = 'tbconfmostrarestado'
         AND column_name = 'mostrarestado'`.execute(bd.db);
     expect(defecto.rows).toEqual([{ d: null }]);
+  });
+
+  it("down() de 0010 se niega fuera de tests sin ALLOW_LEGACY_DOWN y no toca las FK", async () => {
+    const entorno = process.env.NODE_ENV;
+    const permiso = process.env.ALLOW_LEGACY_DOWN;
+    process.env.NODE_ENV = "production";
+    delete process.env.ALLOW_LEGACY_DOWN;
+    try {
+      await expect(bajar0010(bd.db as unknown as Parameters<typeof bajar0010>[0])).rejects.toThrow(
+        /ALLOW_LEGACY_DOWN/,
+      );
+    } finally {
+      if (entorno === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = entorno;
+      if (permiso !== undefined) process.env.ALLOW_LEGACY_DOWN = permiso;
+    }
+    const r = await sql<{ n: string }>`
+      SELECT count(*)::text AS n FROM pg_constraint
+      WHERE contype = 'f' AND connamespace = 'expedientes_legacy'::regnamespace`.execute(bd.db);
+    expect(r.rows[0]?.n).toBe("11");
+  });
+
+  it("borrar una empresa del catálogo arrastra sus relaciones en expedientes", async () => {
+    const [sum] = (
+      await sql<{ id: number }>`
+        INSERT INTO expedientes_legacy.tbsuministradores (cif) VALUES ('A00000000') RETURNING idsuministrador AS id`.execute(
+        bd.db,
+      )
+    ).rows;
+    const [exp] = (
+      await sql<{ id: number }>`
+        INSERT INTO expedientes_legacy.tbexpedientes DEFAULT VALUES RETURNING idexpediente AS id`.execute(
+        bd.db,
+      )
+    ).rows;
+    await sql`INSERT INTO expedientes_legacy.tbexpedientessuministradores (idexpediente, idsuministrador)
+      VALUES (${exp?.id}, ${sum?.id})`.execute(bd.db);
+    await sql`DELETE FROM expedientes_legacy.tbsuministradores WHERE idsuministrador = ${sum?.id}`.execute(
+      bd.db,
+    );
+    const r = await sql<{ n: string }>`
+      SELECT count(*)::text AS n FROM expedientes_legacy.tbexpedientessuministradores
+      WHERE idexpediente = ${exp?.id}`.execute(bd.db);
+    expect(r.rows[0]?.n).toBe("0");
   });
 
   it("0007 reproduce las secuencias e índices del DDL certificado", async () => {
@@ -351,19 +501,39 @@ describe("forma legacy", () => {
     });
   });
 
-  it("solo hay claves foráneas hacia tbexpedientes y suministradores, sin cascada ni usuarios", async () => {
-    const r = await sql<{ origen: string; destino: string; borrado: string }>`
-      SELECT conrelid::regclass::text AS origen, confrelid::regclass::text AS destino,
-             confdeltype AS borrado
-      FROM pg_constraint WHERE contype = 'f' AND connamespace = 'expedientes_legacy'::regnamespace`.execute(
-      bd.db,
-    );
-    expect(r.rows).toHaveLength(13);
-    expect(r.rows.every((f) => f.borrado === "a")).toBe(true); // NO ACTION
-    const destinos = new Set(r.rows.map((f) => f.destino));
-    expect(destinos).toEqual(
-      new Set(["expedientes_legacy.tbexpedientes", "expedientes_legacy.tbsuministradores"]),
-    );
+  it("las claves foráneas son exactamente las del ensayo a2w_expedientes", async () => {
+    const r = await sql<{ origen: string; nombre: string; definicion: string }>`
+      SELECT conrelid::regclass::text AS origen, conname AS nombre,
+             pg_get_constraintdef(oid) AS definicion
+      FROM pg_constraint WHERE contype = 'f' AND connamespace = 'expedientes_legacy'::regnamespace
+      ORDER BY 1, 2`.execute(bd.db);
+    const hacia = "REFERENCES expedientes_legacy.tbexpedientes(idexpediente)";
+    const cascada = "ON UPDATE CASCADE ON DELETE CASCADE";
+    const hijas = [
+      "tbexpedientesanualidades",
+      "tbexpedientescomerciales",
+      "tbexpedientesconentidades",
+      "tbexpedientescpvs",
+      "tbexpedientesjuridicas",
+      "tbexpedienteslugaresejecucion",
+      "tbexpedientespecal",
+      "tbexpedientesracs",
+      "tbexpedientesresponsables",
+      "tbexpedientessuministradores",
+    ];
+    const esperadas = hijas.map((h) => ({
+      origen: `expedientes_legacy.${h}`,
+      nombre: `fk_tbexpedientes${h}`,
+      definicion: `FOREIGN KEY (idexpediente) ${hacia} ${cascada}`,
+    }));
+    esperadas.push({
+      origen: "expedientes_legacy.tbexpedientessuministradores",
+      nombre: "fk_tbsuministradorestbexpedientessuministradores",
+      definicion: `FOREIGN KEY (idsuministrador) REFERENCES expedientes_legacy.tbsuministradores(idsuministrador) ${cascada}`,
+    });
+    const orden = (a: { origen: string; nombre: string }, b: { origen: string; nombre: string }) =>
+      `${a.origen} ${a.nombre}`.localeCompare(`${b.origen} ${b.nombre}`, "en");
+    expect([...r.rows].sort(orden)).toEqual(esperadas.sort(orden));
 
     // Sin FK hacia usuarios (#290): un id de usuario opaco cualquiera es válido.
     await bd.db
@@ -373,10 +543,15 @@ describe("forma legacy", () => {
 
     await expect(
       bd.db
-        .insertInto("expedientes_legacy.tbexpedienteshitos")
+        .insertInto("expedientes_legacy.tbexpedientesracs")
         .values({ idexpediente: 999999 })
         .execute(),
     ).rejects.toMatchObject({ code: "23503" });
+    // Sin FK en hitos: el ensayo no la tiene.
+    await bd.db
+      .insertInto("expedientes_legacy.tbexpedienteshitos")
+      .values({ idexpediente: 999999 })
+      .execute();
   });
 
   it("existen las columnas de las seis listas de Mis tareas", async () => {
