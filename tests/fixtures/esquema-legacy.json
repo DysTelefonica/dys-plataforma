@@ -314,7 +314,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": true,
+        "identidad": false,
         "noOdbc": false
       },
       {
@@ -943,7 +943,7 @@
       {
         "nombre": "idcomercial",
         "tipo": "integer",
-        "nulo": true,
+        "nulo": false,
         "defecto": null,
         "identidad": false,
         "noOdbc": false
@@ -1134,6 +1134,22 @@
         "defecto": null,
         "identidad": false,
         "noOdbc": false
+      },
+      {
+        "nombre": "enlazadoe2e",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "ordinale2e",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
       }
     ],
     "clavePrimaria": ["idexpediente"],
@@ -1157,7 +1173,7 @@
       {
         "nombre": "idcpv",
         "tipo": "integer",
-        "nulo": true,
+        "nulo": false,
         "defecto": null,
         "identidad": false,
         "noOdbc": false
@@ -1165,7 +1181,7 @@
       {
         "nombre": "idexpediente",
         "tipo": "integer",
-        "nulo": true,
+        "nulo": false,
         "defecto": null,
         "identidad": false,
         "noOdbc": false
@@ -1239,15 +1255,15 @@
         "nombre": "idexpedientejuridica",
         "tipo": "integer",
         "nulo": false,
-        "defecto": null,
-        "identidad": true,
+        "defecto": "0",
+        "identidad": false,
         "noOdbc": false
       },
       {
         "nombre": "idexpediente",
         "tipo": "integer",
         "nulo": true,
-        "defecto": null,
+        "defecto": "0",
         "identidad": false,
         "noOdbc": false
       },
@@ -1255,7 +1271,7 @@
         "nombre": "idjuridica",
         "tipo": "integer",
         "nulo": true,
-        "defecto": null,
+        "defecto": "0",
         "identidad": false,
         "noOdbc": false
       },
@@ -1305,7 +1321,7 @@
       {
         "nombre": "idexpediente",
         "tipo": "integer",
-        "nulo": true,
+        "nulo": false,
         "defecto": null,
         "identidad": false,
         "noOdbc": false
@@ -1313,7 +1329,7 @@
       {
         "nombre": "idlugarejecucion",
         "tipo": "integer",
-        "nulo": true,
+        "nulo": false,
         "defecto": null,
         "identidad": false,
         "noOdbc": false
@@ -1394,7 +1410,7 @@
       {
         "nombre": "idexpediente",
         "tipo": "integer",
-        "nulo": true,
+        "nulo": false,
         "defecto": null,
         "identidad": false,
         "noOdbc": false
@@ -1402,7 +1418,7 @@
       {
         "nombre": "idpecal",
         "tipo": "integer",
-        "nulo": true,
+        "nulo": false,
         "defecto": null,
         "identidad": false,
         "noOdbc": false
@@ -1429,7 +1445,7 @@
       {
         "nombre": "idexpediente",
         "tipo": "integer",
-        "nulo": true,
+        "nulo": false,
         "defecto": null,
         "identidad": false,
         "noOdbc": false
@@ -1437,7 +1453,7 @@
       {
         "nombre": "idrac",
         "tipo": "integer",
-        "nulo": true,
+        "nulo": false,
         "defecto": null,
         "identidad": false,
         "noOdbc": false
@@ -1618,7 +1634,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": true,
+        "identidad": false,
         "noOdbc": false
       },
       {
@@ -1662,7 +1678,7 @@
       {
         "nombre": "lugarejecucion",
         "tipo": "text",
-        "nulo": false,
+        "nulo": true,
         "defecto": null,
         "identidad": false,
         "noOdbc": false
@@ -1814,7 +1830,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": true,
+        "identidad": false,
         "noOdbc": false
       },
       {

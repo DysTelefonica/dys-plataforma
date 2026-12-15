@@ -54,13 +54,13 @@ describe("contrato de expedientes_legacy (docs/contrato-postgresql.md)", () => {
 
   it("rechaza un cambio de clave primaria o de identidad", () => {
     const roto = copia();
-    if (!roto.tbestados) throw new Error("falta tbestados");
-    roto.tbestados.clavePrimaria = ["estado"];
-    const id = roto.tbestados.columnas[0];
-    if (!id) throw new Error("tbestados sin columnas");
+    if (!roto.tbcpv) throw new Error("falta tbcpv");
+    roto.tbcpv.clavePrimaria = ["cpv"];
+    const id = roto.tbcpv.columnas[0];
+    if (!id) throw new Error("tbcpv sin columnas");
     id.identidad = false;
     const r = compararEsquemas(referencia(), roto).join("\n");
-    expect(r).toContain("tbestados: la clave primaria era");
+    expect(r).toContain("tbcpv: la clave primaria era");
     expect(r).toContain("cambia la columna de identidad");
   });
 

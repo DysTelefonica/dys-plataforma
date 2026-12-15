@@ -4,9 +4,10 @@ import type { ColumnType, Generated } from "kysely";
 type Ts = ColumnType<Date, Date | string, Date | string>;
 type Id = Generated<number>;
 
-type Catalogo<Clave extends string, Nombre extends string> = {
-  [K in Clave]: Id;
-} & { [K in Nombre]: string } & { descripcion: string | null };
+/** `IdTipo`: `Id` (identidad) o `number` (id que asigna quien da el alta, sin identidad). */
+type Catalogo<Clave extends string, Nombre extends string, IdTipo = Id, NombreTipo = string> = {
+  [K in Clave]: IdTipo;
+} & { [K in Nombre]: NombreTipo } & { descripcion: string | null };
 
 export type TbExpedientes = {
   idexpediente: Id;
@@ -94,10 +95,13 @@ export type TbExpedientesConEntidades = {
   tipoparalista: string | null;
   cadenalugares: string | null;
   cadenajuridicas: string | null;
+  /** Caché del enlace E2E (ExpedienteEntidadOperaciones.cls:130-141); la escribe el legacy. */
+  enlazadoe2e: string | null;
+  ordinale2e: string | null;
 };
 
 export type LegacyTables = {
-  "expedientes_legacy.tbestados": Catalogo<"idestado", "estado">;
+  "expedientes_legacy.tbestados": Catalogo<"idestado", "estado", number>;
   "expedientes_legacy.tborganoscontratacion": Catalogo<
     "idorganocontratacion",
     "organocontratacion"
@@ -110,7 +114,12 @@ export type LegacyTables = {
   >;
   "expedientes_legacy.tbcomerciales": Catalogo<"idcomercial", "comercial">;
   "expedientes_legacy.tbcpv": Catalogo<"idcpv", "cpv">;
-  "expedientes_legacy.tblugaresejecucion": Catalogo<"idlugarejecucion", "lugarejecucion">;
+  "expedientes_legacy.tblugaresejecucion": Catalogo<
+    "idlugarejecucion",
+    "lugarejecucion",
+    Id,
+    string | null
+  >;
   "expedientes_legacy.tbpecal": Catalogo<"idpecal", "pecal">;
   "expedientes_legacy.tbracs": Catalogo<"idrac", "rac"> & { correo: string | null };
   "expedientes_legacy.tbsuministradores": {
@@ -125,11 +134,11 @@ export type LegacyTables = {
     ciudad: string | null;
     consorciopropio: string | null;
   };
-  "expedientes_legacy.tbjuridicas": Catalogo<"idjuridica", "juridica"> & {
+  "expedientes_legacy.tbjuridicas": Catalogo<"idjuridica", "juridica", number> & {
     idsuministrador: number | null;
   };
   "expedientes_legacy.tbresponsablesporrol": {
-    idresponsableporrol: Id;
+    idresponsableporrol: number;
     idusuario: number;
     rol: string;
   };
@@ -174,7 +183,7 @@ export type LegacyTables = {
     idpadre: number | null;
   };
   "expedientes_legacy.tbexpedientesjuridicas": {
-    idexpedientejuridica: Id;
+    idexpedientejuridica: ColumnType<number, number | undefined, number>;
     idexpediente: number | null;
     idjuridica: number | null;
     idsuministrador: number | null;
@@ -183,28 +192,28 @@ export type LegacyTables = {
   };
   "expedientes_legacy.tbexpedientescomerciales": {
     idcomercialexpediente: Id;
-    idcomercial: number | null;
+    idcomercial: number;
     idexpediente: number | null;
   };
   "expedientes_legacy.tbexpedientescpvs": {
     idcpvexpediente: Id;
-    idcpv: number | null;
-    idexpediente: number | null;
+    idcpv: number;
+    idexpediente: number;
   };
   "expedientes_legacy.tbexpedienteslugaresejecucion": {
     idexpedientelugarejecucion: Id;
-    idexpediente: number | null;
-    idlugarejecucion: number | null;
+    idexpediente: number;
+    idlugarejecucion: number;
   };
   "expedientes_legacy.tbexpedientespecal": {
     idpecalexpediente: Id;
-    idexpediente: number | null;
-    idpecal: number | null;
+    idexpediente: number;
+    idpecal: number;
   };
   "expedientes_legacy.tbexpedientesracs": {
     idracexpediente: Id;
-    idexpediente: number | null;
-    idrac: number | null;
+    idexpediente: number;
+    idrac: number;
   };
   "expedientes_legacy.tbexpedientesresponsables": {
     idexpedienteresponsable: Id;

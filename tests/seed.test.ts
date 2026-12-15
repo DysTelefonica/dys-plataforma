@@ -62,6 +62,15 @@ describe("sembrar", () => {
     expect(await contarTodas(bd)).toEqual(primera);
   });
 
+  it("respeta los índices únicos del ensayo: ninguna fila generada se descarta por duplicada", async () => {
+    // La semilla usa ON CONFLICT DO NOTHING: un duplicado de nombre, CIF o par se perdería sin avisar.
+    const generadas = generarDatos();
+    const sembradas = await contarTodas(bd);
+    for (const tabla of TABLAS) {
+      expect(sembradas[tabla], tabla).toBe(generadas[tabla as keyof typeof generadas].length);
+    }
+  });
+
   it("reparte las fechas entre 2024 y 2027 y los importes en euros", async () => {
     const r = await sql<{ minimo: string; maximo: string; sin_importe: string }>`
       SELECT min(f)::text AS minimo, max(f)::text AS maximo,

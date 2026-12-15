@@ -688,7 +688,7 @@ export function generarDatos(): DatosSemilla {
       cadenacorreoracs: unir(racs.map((r) => r.correo ?? "")),
       cadenahitos: unir(hitos),
       tipoparalista: kind === "AM" ? "AM" : kind === "C" ? "C" : "",
-      cadenalugares: unir(lugares.map((l) => l.lugarejecucion)),
+      cadenalugares: unir(lugares.map((l) => l.lugarejecucion ?? "")),
       cadenajuridicas: unir(
         idsSum.map((sid) => d.tbjuridicas.find((j) => j.idsuministrador === sid)?.juridica ?? ""),
       ),

@@ -230,7 +230,7 @@ export function registrarFicha(app: FastifyInstance, db: Kysely<Database>): void
           JOIN expedientes_legacy.tbcpv p ON p.idcpv = x.idcpv
           WHERE x.idexpediente = ${id} ORDER BY p.cpv, x.idcpvexpediente`),
         nombres(sql<{ n: string }>`
-          SELECT p.lugarejecucion AS n FROM expedientes_legacy.tbexpedienteslugaresejecucion x
+          SELECT coalesce(p.lugarejecucion, '') AS n FROM expedientes_legacy.tbexpedienteslugaresejecucion x
           JOIN expedientes_legacy.tblugaresejecucion p ON p.idlugarejecucion = x.idlugarejecucion
           WHERE x.idexpediente = ${id} ORDER BY p.lugarejecucion, x.idexpedientelugarejecucion`),
         nombres(sql<{ n: string }>`

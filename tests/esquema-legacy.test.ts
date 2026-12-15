@@ -522,7 +522,7 @@ describe("forma legacy", () => {
     expect(exp.map((c) => c.column_name)).toEqual(
       expect.arrayContaining(["aplicaestado", "aplicatareas4h", "fechaoferta", "ordinale2e"]),
     );
-    expect(await columnas(bd, "tbexpedientesconentidades")).toHaveLength(21);
+    expect(await columnas(bd, "tbexpedientesconentidades")).toHaveLength(23);
     const sum = (await columnas(bd, "tbexpedientessuministradores")).map((c) => c.column_name);
     expect(sum).toContain("descripcon");
     const anu = (await columnas(bd, "tbexpedientesanualidades")).map((c) => c.column_name);
@@ -556,21 +556,21 @@ describe("forma legacy", () => {
   });
 
   it("los autonuméricos aceptan ids legacy explícitos y continúan tras el máximo", async () => {
-    const t = "expedientes_legacy.tbestados" as const;
+    const t = "expedientes_legacy.tbejercitos" as const;
     await bd.db
       .insertInto(t)
       .values([
-        { idestado: 100, estado: "Oferta" },
-        { idestado: 250, estado: "Cerrado" },
+        { idejercito: 100, ejercito: "Tierra" },
+        { idejercito: 250, ejercito: "Aire" },
       ])
       .execute();
     await ajustarIdentidades(bd.db, "expedientes_legacy");
     const nuevo = await bd.db
       .insertInto(t)
-      .values({ estado: "Nuevo" })
-      .returning("idestado")
+      .values({ ejercito: "Armada" })
+      .returning("idejercito")
       .executeTakeFirstOrThrow();
-    expect(nuevo.idestado).toBe(251);
+    expect(nuevo.idejercito).toBe(251);
   });
 
   it("ajustarIdentidades deja las tablas vacías en 1 sin consumirlo", async () => {
@@ -585,22 +585,31 @@ describe("forma legacy", () => {
 
   it("el índice único sobre lower() rechaza duplicados que solo difieren en mayúsculas", async () => {
     const t = "expedientes_legacy.tbresponsablesporrol" as const;
-    await bd.db.insertInto(t).values({ idusuario: 7, rol: "Calidad" }).execute();
+    await bd.db
+      .insertInto(t)
+      .values({ idresponsableporrol: 1, idusuario: 7, rol: "Calidad" })
+      .execute();
     await expect(
-      bd.db.insertInto(t).values({ idusuario: 7, rol: "calidad" }).execute(),
+      bd.db
+        .insertInto(t)
+        .values({ idresponsableporrol: 2, idusuario: 7, rol: "calidad" })
+        .execute(),
     ).rejects.toMatchObject({
       code: "23505",
       constraint: "tbresponsablesporrol_ux_tbresponsablesporrol_usuariorol_ci",
     });
     await expect(
-      bd.db.insertInto(t).values({ idusuario: 7, rol: "Calidad" }).execute(),
+      bd.db
+        .insertInto(t)
+        .values({ idresponsableporrol: 2, idusuario: 7, rol: "Calidad" })
+        .execute(),
     ).rejects.toMatchObject({ code: "23505" });
     // Otro usuario con el mismo rol, y el mismo usuario con otro rol, sí entran.
     await bd.db
       .insertInto(t)
       .values([
-        { idusuario: 8, rol: "calidad" },
-        { idusuario: 7, rol: "Técnico" },
+        { idresponsableporrol: 3, idusuario: 8, rol: "calidad" },
+        { idresponsableporrol: 4, idusuario: 7, rol: "Técnico" },
       ])
       .execute();
   });
@@ -661,7 +670,7 @@ describe("forma legacy", () => {
     await expect(
       bd.db
         .insertInto("expedientes_legacy.tbexpedientesracs")
-        .values({ idexpediente: 999999 })
+        .values({ idexpediente: 999999, idrac: 1 })
         .execute(),
     ).rejects.toMatchObject({ code: "23503" });
     // Sin FK en hitos: el ensayo no la tiene.

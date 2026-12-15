@@ -196,10 +196,9 @@ describe("DELETE /api/expedientes/:id", () => {
         .then((r) => Number(r.rows[0]?.n));
     for (const id of [INDIVIDUAL, TESTIGO]) {
       await sql`INSERT INTO expedientes_legacy.tbexpedientesjuridicas
-        (idexpediente, idjuridica, idsuministrador, contratistaprincipal, subcontratista)
-        VALUES (${id}, 1, ${EMPRESA}, 'Sí', 'No'), (${id}, 2, ${EMPRESA}, 'No', 'Sí')`.execute(
-        bd.db,
-      );
+        (idexpedientejuridica, idexpediente, idjuridica, idsuministrador, contratistaprincipal, subcontratista)
+        VALUES (${id * 10 + 1}, ${id}, 1, ${EMPRESA}, 'Sí', 'No'),
+               (${id * 10 + 2}, ${id}, 2, ${EMPRESA}, 'No', 'Sí')`.execute(bd.db);
     }
     const res = await eliminar(INDIVIDUAL);
     expect(res.statusCode, res.body).toBe(200);
