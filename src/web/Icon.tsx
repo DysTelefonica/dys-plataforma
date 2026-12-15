@@ -25,6 +25,9 @@ const TRAZOS = {
   download: "M12 4v11 M7 11l5 5 5-5 M5 20h14",
   batch: "M4 6h16 M4 12h16 M4 18h10 M18 16l2 2 3-4",
   chev: "M9 6l6 6-6 6",
+  plus: "M12 5v14 M5 12h14",
+  trash: "M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6",
+  move: "M12 3v18 M3 12h18 M12 3l-3 3 M12 3l3 3 M12 21l-3-3 M12 21l3-3 M3 12l3-3 M3 12l3 3 M21 12l-3-3 M21 12l-3 3",
 } as const;
 
 export type NombreIcono = keyof typeof TRAZOS;

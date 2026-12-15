@@ -3,9 +3,14 @@ import type { NodoSuministrador } from "../shared/ficha";
 import {
   contarEmpresas,
   etiquetaUte,
+  idsDelArbol,
   nombreUte,
   nombreVisible,
+  padreDe,
+  posicionesParaAnadir,
+  posicionesParaMover,
   principales,
+  puedeQuitar,
   rolDelNodo,
   textoCuenta,
 } from "./ficha-suministradores";
@@ -96,5 +101,115 @@ describe("contarEmpresas", () => {
     expect(textoCuenta(0)).toBe("0 empresas");
     expect(textoCuenta(1)).toBe("1 empresa");
     expect(textoCuenta(4)).toBe("4 empresas");
+  });
+});
+
+describe("posiciones para añadir una empresa", () => {
+  const hijo = nodo(3, "Mecanizados", { nemotecnico: "MPL", principal: false });
+  const ina = nodo(1, "Ingeniería Naval", { nemotecnico: "INA", hijos: [hijo] });
+  const ctd = nodo(2, "Comunicaciones del Duero", { nemotecnico: "CTD" });
+
+  it("ofrece la raíz y cada nodo, con el rol en la etiqueta", () => {
+    const posiciones = posicionesParaAnadir([ina], 9);
+    expect(posiciones.map((p) => p.idpadre)).toEqual([null, 1, 3]);
+    expect(posiciones.map((p) => p.etiqueta)).toEqual([
+      "Colocar aquí como contratista principal",
+      "Colocar aquí como suministrador de INA",
+      "Colocar aquí como suministrador de MPL",
+    ]);
+    expect(posiciones.map((p) => p.rol)).toEqual([
+      "contratista principal",
+      "suministrador de INA",
+      "suministrador de MPL",
+    ]);
+  });
+
+  it("avisa de la UTE en la raíz cuando ya hay contratistas principales", () => {
+    expect(posicionesParaAnadir([], 9)[0]?.aviso).toBeNull();
+    expect(posicionesParaAnadir([ina], 9)[0]?.aviso).toBe("Formará una UTE con: INA");
+    expect(posicionesParaAnadir([ina, ctd], 9)[0]?.aviso).toBe("Formará una UTE con: INA, CTD");
+    expect(posicionesParaAnadir([ina], 9)[1]?.aviso).toBeNull();
+  });
+
+  it("una participación de Telefónica no cuenta para el aviso de UTE", () => {
+    const hps = nodo(4, "Participada", { principal: false });
+    expect(posicionesParaAnadir([hps], 9)[0]?.aviso).toBeNull();
+  });
+
+  it("no ofrece las posiciones donde la misma empresa ya está bajo ese padre", () => {
+    // La empresa 3 ya cuelga de INA: puede ir en la raíz y bajo MPL, no bajo INA.
+    expect(posicionesParaAnadir([ina], 3).map((p) => p.idpadre)).toEqual([null, 3]);
+    // La empresa 1 ya es raíz: no se ofrece la raíz.
+    expect(posicionesParaAnadir([ina], 1).map((p) => p.idpadre)).toEqual([1, 3]);
+  });
+});
+
+describe("posiciones para mover una empresa", () => {
+  const nieto = nodo(4, "Cables", { nemotecnico: "CCA", principal: false });
+  const hijo = nodo(3, "Mecanizados", { nemotecnico: "MPL", principal: false, hijos: [nieto] });
+  const ina = nodo(1, "Ingeniería Naval", { nemotecnico: "INA", hijos: [hijo] });
+  const ctd = nodo(2, "Comunicaciones del Duero", { nemotecnico: "CTD" });
+  const raices = [ina, ctd];
+
+  it("excluye la propia empresa, sus descendientes y su padre actual", () => {
+    // Mover MPL (hijo de INA, con CCA debajo): no INA (actual), ni MPL, ni CCA.
+    expect(posicionesParaMover(raices, 3).map((p) => p.idpadre)).toEqual([null, 2]);
+  });
+
+  it("una raíz puede pasar bajo otra empresa, no bajo sí misma ni sus dependientes", () => {
+    expect(posicionesParaMover(raices, 1).map((p) => p.idpadre)).toEqual([2]);
+  });
+
+  it("no ofrece la raíz a un contratista principal, que ya está en ella", () => {
+    expect(posicionesParaMover(raices, 2).some((p) => p.idpadre === null)).toBe(false);
+  });
+
+  it("una participación de Telefónica sí puede pasar a la raíz, donde se convierte en principal", () => {
+    const hps = nodo(5, "Participada", { principal: false });
+    const posiciones = posicionesParaMover([ina, hps], 5);
+    expect(posiciones[0]?.idpadre).toBeNull();
+    expect(posiciones[0]?.aviso).toBe("Formará una UTE con: INA");
+  });
+
+  it("el aviso de UTE al mover a la raíz nombra a los principales actuales", () => {
+    expect(posicionesParaMover(raices, 4)[0]).toMatchObject({
+      idpadre: null,
+      etiqueta: "Colocar aquí como contratista principal",
+      aviso: "Formará una UTE con: INA, CTD",
+    });
+  });
+
+  it("no ofrece donde la misma empresa ya está bajo ese padre", () => {
+    // La empresa del nodo 6 (misma que la 2) ya cuelga de INA: no se le ofrece INA.
+    const copia = nodo(6, "Comunicaciones del Duero", {
+      nemotecnico: "CTD",
+      principal: false,
+      suministradorId: 2,
+    });
+    const ina2 = nodo(1, "Ingeniería Naval", { nemotecnico: "INA", hijos: [copia] });
+    const ctd2 = nodo(2, "Comunicaciones del Duero", { nemotecnico: "CTD" });
+    const otra = nodo(7, "Otra", { nemotecnico: "OTR", suministradorId: 2 });
+    expect(posicionesParaMover([ina2, ctd2, otra], 7).map((p) => p.idpadre)).toEqual([6, 2]);
+  });
+
+  it("un nodo desconocido no tiene posiciones", () => {
+    expect(posicionesParaMover(raices, 99)).toEqual([]);
+  });
+});
+
+describe("puedeQuitar", () => {
+  it("solo un nodo sin suministradores, aunque sea raíz", () => {
+    expect(puedeQuitar(nodo(1, "A"))).toBe(true);
+    expect(puedeQuitar(nodo(1, "A", { hijos: [nodo(2, "B")] }))).toBe(false);
+  });
+});
+
+describe("recorrer el árbol", () => {
+  const arbol = [nodo(1, "A", { hijos: [nodo(3, "C", { hijos: [nodo(4, "D")] })] }), nodo(2, "B")];
+  it("lista las relaciones y encuentra el padre de cada una", () => {
+    expect(idsDelArbol(arbol)).toEqual([1, 3, 4, 2]);
+    expect(padreDe(arbol, 4)).toBe(3);
+    expect(padreDe(arbol, 1)).toBeNull();
+    expect(padreDe(arbol, 99)).toBeNull();
   });
 });

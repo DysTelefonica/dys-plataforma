@@ -22,7 +22,14 @@ import {
   type PaginaExpedientes,
   paginaExpedientesSchema,
 } from "../shared/expedientes";
-import { type Ficha, fichaSchema } from "../shared/ficha";
+import { type Ficha, fichaSchema, type Suministradores } from "../shared/ficha";
+import {
+  arbolSuministradoresSchema,
+  type CatalogoEmpresas,
+  type ColocarEmpresa,
+  catalogoEmpresasSchema,
+  type MoverEmpresa,
+} from "../shared/suministradores";
 import {
   type Avisos,
   avisosSchema,
@@ -208,3 +215,57 @@ export async function exportarResultadosCatalogo(): Promise<{ blob: Blob; nombre
   const nombre = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1];
   return { blob: await res.blob(), nombre: nombre ?? "catalogo-funciones.xlsx" };
 }
+
+export async function fetchEmpresas(q: string, propias: boolean): Promise<CatalogoEmpresas> {
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (propias) params.set("propias", "1");
+  return catalogoEmpresasSchema.parse(
+    await (await enviar(`/api/suministradores?${params.toString()}`)).json(),
+  );
+}
+
+/** Escritura del árbol de empresas: devuelve el árbol actualizado. «Actuar como» exige su confirmación. */
+async function escribirSuministradores(
+  method: "POST" | "PATCH" | "DELETE",
+  url: string,
+  cuerpo: ColocarEmpresa | MoverEmpresa | null,
+  actuando: boolean,
+): Promise<Suministradores> {
+  const res = await enviar(url, {
+    method,
+    headers: {
+      ...(cuerpo && { "Content-Type": "application/json" }),
+      ...(actuando && { "X-Confirmar-Actuar": "1" }),
+    },
+    body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+  });
+  return arbolSuministradoresSchema.parse(await res.json());
+}
+
+const urlSuministradores = (expediente: number) =>
+  `/api/expedientes/${encodeURIComponent(String(expediente))}/suministradores`;
+
+export const colocarEmpresa = (expediente: number, cuerpo: ColocarEmpresa, actuando: boolean) =>
+  escribirSuministradores("POST", urlSuministradores(expediente), cuerpo, actuando);
+
+export const moverEmpresa = (
+  expediente: number,
+  relacion: number,
+  cuerpo: MoverEmpresa,
+  actuando: boolean,
+) =>
+  escribirSuministradores(
+    "PATCH",
+    `${urlSuministradores(expediente)}/${relacion}`,
+    cuerpo,
+    actuando,
+  );
+
+export const quitarEmpresa = (expediente: number, relacion: number, actuando: boolean) =>
+  escribirSuministradores(
+    "DELETE",
+    `${urlSuministradores(expediente)}/${relacion}`,
+    null,
+    actuando,
+  );

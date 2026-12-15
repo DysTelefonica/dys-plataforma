@@ -1895,6 +1895,7 @@ tr.live td:first-child {
 }
 .fi-nodo {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 9px;
   min-height: 36px;
@@ -1938,6 +1939,11 @@ tr.live td:first-child {
   background: var(--navy);
   border-color: var(--navy);
   color: #fff;
+}
+.fi-nodo.mov {
+  background: var(--amb-t);
+  border-radius: 8px;
+  outline: 2px solid var(--amb-b);
 }
 .fi-eic.ute {
   background: #e6effd;
@@ -2576,5 +2582,165 @@ tr.flag th[scope="row"] {
   }
   .tbl td.ct-com:empty {
     display: none;
+  }
+}
+
+/* Ficha · edición de las empresas del expediente */
+.fi-barra .fi-anadir {
+  margin-left: auto;
+}
+.fi-acc {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.fi-colocando {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  background: var(--blu);
+  color: #fff;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+}
+.fi-colocando span {
+  flex: 1;
+  min-width: 220px;
+}
+.fi-colocando :focus-visible {
+  outline-color: #fff;
+}
+.fi-colocando .btn:not(:hover) {
+  color: var(--ink);
+}
+.fi-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--red-b);
+  background: var(--red-t);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+}
+.fi-hueco {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  width: 100%;
+  min-height: 38px;
+  margin: 3px 0;
+  padding: 4px 12px;
+  border: 2px dashed var(--pri);
+  background: #eaf1fd;
+  color: var(--blu);
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.fi-hueco:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.fi-hueco:hover:not(:disabled) {
+  background: var(--blu-t);
+  border-style: solid;
+}
+.fi-hueco small {
+  margin-left: auto;
+  font-weight: 600;
+  font-size: 12px;
+}
+.fi-pop {
+  min-width: 0;
+  margin-inline: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 520px;
+  margin-bottom: 10px;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #6d7b94;
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(15, 27, 51, 0.28);
+}
+.fi-sin {
+  position: relative;
+}
+.fi-pop .fi-sin .ic {
+  position: absolute;
+  left: 10px;
+  top: 11px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.fi-pop .fi-sin input {
+  width: 100%;
+  height: 38px;
+  padding: 0 10px 0 34px;
+  border: 1px solid #6d7b94;
+  border-radius: 8px;
+  background: #fff;
+}
+.fi-pie-pop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fi-res {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.fi-res li {
+  border-bottom: 1px solid #e5e9f1;
+}
+.fi-res li:last-child {
+  border-bottom: 0;
+}
+.fi-res li button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 10px;
+  background: #fff;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.fi-res li button:hover {
+  background: #eaf1fd;
+}
+.fi-res li button:focus-visible {
+  outline-offset: -3px;
+}
+.fi-res .sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+@media (max-width: 640px) {
+  .fi-acc {
+    margin-left: 0;
+    width: 100%;
+  }
+  .fi-hueco small {
+    margin-left: 0;
   }
 }
