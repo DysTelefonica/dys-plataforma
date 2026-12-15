@@ -1,5 +1,7 @@
 import { type Me, meSchema } from "../shared/auth";
 import {
+  type HijosBusqueda,
+  hijosBusquedaSchema,
   type OpcionesBusqueda,
   opcionesBusquedaSchema,
   type ResultadoBusqueda,
@@ -144,6 +146,11 @@ export async function fetchBusqueda(criterios: URLSearchParams): Promise<Resulta
   return resultadoBusquedaSchema.parse(
     await (await enviar(`/api/busqueda?${criterios.toString()}`)).json(),
   );
+}
+
+/** Hijos directos de un AM o de un lote, sin filtrar por los criterios (como los muestra el legacy al pulsar). */
+export async function fetchHijosBusqueda(id: number): Promise<HijosBusqueda> {
+  return hijosBusquedaSchema.parse(await (await enviar(`/api/busqueda/hijos?id=${id}`)).json());
 }
 
 export async function fetchEntidad(clave: ClaveEntidad, q?: string): Promise<ListaEntidad> {

@@ -3,6 +3,9 @@ import { type Kysely, type RawBuilder, type SqlBool, sql } from "kysely";
 import {
   type CriteriosBusqueda,
   criteriosBusquedaSchema,
+  exportarBusquedaSchema,
+  type HijosBusqueda,
+  hijosBusquedaQuerySchema,
   type NodoBusqueda,
   type OpcionesBusqueda,
   type ResultadoBusqueda,
@@ -27,6 +30,13 @@ const TIPO_NODO = sql`CASE WHEN lower(e.esam) = 'sí' THEN 'AM'
   WHEN lower(e.eslote) = 'sí' THEN 'L'
   WHEN lower(e.esbasado) = 'sí' THEN 'B'
   ELSE 'C' END`;
+
+/** Los campos de un nodo que no dependen de la búsqueda (todos menos `padre` y `coincide`). */
+const CAMPOS_NODO = sql`${TIPO_NODO} AS tipo, ${CODIGO} AS codigo, coalesce(e.titulo, '') AS titulo,
+  e.nemotecnico AS nemotecnico, e.ordinal AS ordinal, e.estado AS estado,
+  o.organocontratacion AS organo, c.ejercito AS ejercito,
+  ${dia(sql`e.fechainiciocontrato`)} AS inicio, ${dia(sql`e.fechafincontrato`)} AS fin,
+  c.cadenacontratistas AS contratista`;
 
 const SEPARADOR = ", ";
 
@@ -75,8 +85,11 @@ export function registrarBusqueda(
   db: Kysely<Database>,
   ahora: () => Date,
 ): void {
-  const coincidencias = async (c: CriteriosBusqueda) => {
-    const donde = condicionesDe(c);
+  const coincidencias = async (c: CriteriosBusqueda, ids?: number[]) => {
+    const criterios = condicionesDe(c);
+    const donde = ids
+      ? sql<SqlBool>`(${criterios} AND e.idexpediente = ANY(${ids}::int[]))`
+      : criterios;
     const total = Number(
       (
         await sql<{
@@ -112,11 +125,7 @@ export function registrarBusqueda(
       SELECT e.idexpediente AS id,
              CASE WHEN e.idexpedientepadre IN (SELECT id FROM arbol)
                   THEN e.idexpedientepadre END AS padre,
-             ${TIPO_NODO} AS tipo, ${CODIGO} AS codigo, coalesce(e.titulo, '') AS titulo,
-             e.nemotecnico AS nemotecnico, e.estado AS estado,
-             o.organocontratacion AS organo, c.ejercito AS ejercito,
-             ${dia(sql`e.fechainiciocontrato`)} AS inicio, ${dia(sql`e.fechafincontrato`)} AS fin,
-             c.cadenacontratistas AS contratista,
+             ${CAMPOS_NODO},
              e.idexpediente IN (SELECT id FROM coincidencias) AS coincide
       FROM ${DESDE_BUSQUEDA}
       WHERE e.idexpediente IN (SELECT id FROM arbol)
@@ -126,6 +135,18 @@ export function registrarBusqueda(
     const clave = { AM: "am", C: "individuales", L: "lotes", B: "basados" } as const;
     for (const n of rows) if (n.coincide) recuentos[clave[n.tipo]]++;
     return { nodos: rows, recuentos };
+  });
+
+  // Lo que el legacy muestra al pulsar un AM o un lote: sus hijos directos, estén o no en los criterios.
+  app.get("/api/busqueda/hijos", async (request, reply): Promise<HijosBusqueda> => {
+    const parsed = hijosBusquedaQuerySchema.safeParse(request.query);
+    if (!parsed.success) return reply.code(400).send({ error: errorDeConsulta(parsed.error) });
+    const { rows } = await sql<FilaNodo>`
+      SELECT e.idexpediente AS id, e.idexpedientepadre AS padre, ${CAMPOS_NODO}, true AS coincide
+      FROM ${DESDE_BUSQUEDA}
+      WHERE e.idexpedientepadre = ${parsed.data.id} AND ${TIPO_NODO} IN ('L', 'B')
+      ORDER BY ${CODIGO}, e.idexpediente`.execute(db);
+    return { nodos: rows };
   });
 
   app.get("/api/busqueda/opciones", async (): Promise<OpcionesBusqueda> => {
@@ -176,9 +197,10 @@ export function registrarBusqueda(
   });
 
   app.get("/api/busqueda/exportar", async (request, reply) => {
-    const parsed = criteriosBusquedaSchema.safeParse(request.query);
+    const parsed = exportarBusquedaSchema.safeParse(request.query);
     if (!parsed.success) return reply.code(400).send({ error: errorDeConsulta(parsed.error) });
-    const { donde, total } = await coincidencias(parsed.data);
+    const { ids, ...criterios } = parsed.data;
+    const { donde, total } = await coincidencias(criterios, ids);
     if (total > MAX_FILAS_EXPORTACION) return reply.code(400).send({ error: errorDeTope(total) });
 
     const { rows } = await sql<Record<string, string | number | null>>`

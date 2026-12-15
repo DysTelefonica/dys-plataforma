@@ -38,6 +38,25 @@ export const criteriosBusquedaSchema = z.strictObject({
 });
 export type CriteriosBusqueda = z.infer<typeof criteriosBusquedaSchema>;
 
+/** Tope de `ids` al exportar una lista: el de coincidencias de una búsqueda. */
+export const MAX_IDS_EXPORTACION = 2000;
+
+/**
+ * La exportación acepta los criterios y, además, `ids` (lista separada por comas) para quedarse con
+ * esos expedientes; el cliente lo usa para exportar exactamente las filas que muestra una lista.
+ */
+export const exportarBusquedaSchema = criteriosBusquedaSchema.extend({
+  ids: z
+    .string()
+    .regex(/^[1-9]\d{0,8}(,[1-9]\d{0,8})*$/, "Lista de ids no válida.")
+    .transform((v) => v.split(",").map(Number))
+    .refine((v) => v.length <= MAX_IDS_EXPORTACION, `Como máximo ${MAX_IDS_EXPORTACION} ids.`)
+    .optional(),
+});
+
+/** Hijos directos de un AM (lotes y basados) o de un lote (basados): `GET /api/busqueda/hijos?id=`. */
+export const hijosBusquedaQuerySchema = z.strictObject({ id: z.coerce.number().int().positive() });
+
 export const nodoBusquedaSchema = z.object({
   id: z.number().int(),
   /** Id del nodo padre si también viene en `nodos`; null en las raíces (AM o C). */
@@ -46,6 +65,8 @@ export const nodoBusquedaSchema = z.object({
   codigo: z.string(),
   titulo: z.string(),
   nemotecnico: z.string().nullable(),
+  /** Nº del lote o del basado dentro de su padre (`ordinal`). */
+  ordinal: z.string().nullable(),
   estado: z.string().nullable(),
   organo: z.string().nullable(),
   ejercito: z.string().nullable(),
@@ -56,6 +77,9 @@ export const nodoBusquedaSchema = z.object({
   coincide: z.boolean(),
 });
 export type NodoBusqueda = z.infer<typeof nodoBusquedaSchema>;
+
+export const hijosBusquedaSchema = z.object({ nodos: z.array(nodoBusquedaSchema) });
+export type HijosBusqueda = z.infer<typeof hijosBusquedaSchema>;
 
 export const resultadoBusquedaSchema = z.object({
   /** Coincidencias más sus ancestros de contexto, ordenados por código. */

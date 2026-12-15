@@ -38,6 +38,9 @@ beforeAll(async () => {
       (9006, NULL, 'Zzfix otro', 'ZZNEMO6', 'ZZ-0006', 'No', 'No', 'No', 'Sí', 'Cerrado', 'DEFENSA', 'No', 'No', NULL, NULL)`.execute(
     bd.db,
   );
+  await sql`UPDATE expedientes_legacy.tbexpedientes SET ordinal = '07' WHERE idexpediente = 9003`.execute(
+    bd.db,
+  );
   await sql`
     INSERT INTO expedientes_legacy.tbexpedientesconentidades
       (idexpediente, cadenacontratistas, responsableseguridad, responsablecalidad,
@@ -151,6 +154,7 @@ describe("GET /api/busqueda: árbol", () => {
       codigo: "ZZ-0003",
       titulo: "Zzfix basado",
       nemotecnico: "ZZNEMO3",
+      ordinal: "07",
       estado: "ZZESTADO",
       organo: null,
       ejercito: "ZZEJERCITO",
@@ -255,6 +259,45 @@ describe("GET /api/busqueda/opciones", () => {
   });
 });
 
+describe("GET /api/busqueda/hijos", () => {
+  const hijos = (query: string) =>
+    app.inject({ method: "GET", url: `/api/busqueda/hijos${query}`, headers: cookie });
+  const de = async (id: number) => {
+    const res = await hijos(`?id=${id}`);
+    expect(res.statusCode, res.body).toBe(200);
+    return (res.json() as { nodos: ResultadoBusqueda["nodos"] }).nodos;
+  };
+
+  it("un AM devuelve sus lotes y sus basados directos, no los de sus lotes", async () => {
+    expect((await de(9001)).map((n) => [n.id, n.tipo, n.padre])).toEqual([
+      [9002, "L", 9001],
+      [9005, "B", 9001],
+    ]);
+  });
+
+  it("un lote devuelve sus basados", async () => {
+    expect((await de(9002)).map((n) => [n.id, n.tipo, n.padre])).toEqual([[9003, "B", 9002]]);
+  });
+
+  it("no filtra por criterios: salen también los que no coincidirían con ninguna búsqueda", async () => {
+    const nodos = await de(9002);
+    expect(nodos[0]).toMatchObject({
+      id: 9003,
+      estado: "ZZESTADO",
+      ejercito: "ZZEJERCITO",
+      ordinal: "07",
+    });
+  });
+
+  it("sin hijos devuelve una lista vacía", async () => {
+    expect(await de(9006)).toEqual([]);
+  });
+
+  it.each(["", "?id=", "?id=abc", "?id=0", "?id=1&otro=2"])("%s responde 400", async (query) => {
+    expect((await hijos(query)).statusCode).toBe(400);
+  });
+});
+
 describe("GET /api/busqueda/exportar", () => {
   const exportar = (query = "") =>
     app.inject({ method: "GET", url: `/api/busqueda/exportar${query}`, headers: cookie });
@@ -295,6 +338,29 @@ describe("GET /api/busqueda/exportar", () => {
 
   it("un parámetro no válido responde 400", async () => {
     expect((await exportar("?foo=1")).statusCode).toBe(400);
+  });
+
+  it("ids restringe la exportación a esos expedientes, en el orden de la búsqueda", async () => {
+    const { hoja } = await libro("?ids=9004,9002,9003");
+    expect(hoja.rowCount).toBe(4);
+    expect([2, 3, 4].map((f) => hoja.getRow(f).getCell(1).value)).toEqual([9002, 9003, 9004]);
+  });
+
+  it("ids se combina con los criterios: solo salen los que cumplen ambas cosas", async () => {
+    const { hoja } = await libro("?ids=9002,9003,9004&estado=ZZESTADO");
+    expect(hoja.rowCount).toBe(2);
+    expect(hoja.getRow(2).getCell(1).value).toBe(9003);
+  });
+
+  it.each([
+    ["vacío", "?ids="],
+    ["no numérico", "?ids=9002,abc"],
+    ["con un id no positivo", "?ids=0"],
+    ["con más de 2.000 ids", `?ids=${Array.from({ length: 2001 }, (_, i) => i + 1).join(",")}`],
+  ])("ids %s responde 400 y no exporta nada", async (_nombre, query) => {
+    const res = await exportar(query);
+    expect(res.statusCode).toBe(400);
+    expect(res.headers["content-type"]).toContain("application/json");
   });
 });
 

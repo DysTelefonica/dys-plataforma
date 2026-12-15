@@ -1,12 +1,13 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import type { Me } from "../shared/auth";
-import type { CriteriosBusqueda, ResultadoBusqueda } from "../shared/busqueda";
-import { fetchBusqueda, fetchOpcionesBusqueda } from "./api";
-import { BusquedaArbol } from "./BusquedaArbol";
+import type { CriteriosBusqueda, NodoBusqueda } from "../shared/busqueda";
+import { esTramitador } from "../shared/perfil";
+import { fetchBusqueda, fetchHijosBusqueda, fetchOpcionesBusqueda } from "./api";
 import { BusquedaCriterios } from "./BusquedaCriterios";
-import { abiertosPorDefecto, construirArbol, idsConHijos } from "./busqueda-arbol";
+import { BusquedaListas } from "./BusquedaListas";
+import { BusquedaSeleccion, etiquetaDe } from "./BusquedaSeleccion";
 import {
   criteriosActivos,
   escribirApi,
@@ -15,17 +16,28 @@ import {
   limpiar,
   TODOS,
 } from "./busqueda-criterios";
-import { Icon } from "./Icon";
+import {
+  type Estado,
+  estadoPara,
+  type Lista,
+  pulsar,
+  rutaDe,
+  totales,
+  vistasDe,
+} from "./busqueda-listas";
 
 const RETARDO_PALABRA_CLAVE = 400;
 const n = (x: number) => x.toLocaleString("es-ES");
 
-/** Búsqueda de expedientes (legacy `FormExpedientesGestion`): criterios a la izquierda y árbol AM ▸ Lote ▸ Basado. */
+/** Búsqueda de expedientes (legacy `FormExpedientesGestion`): criterios arriba y tres columnas AM | Lotes | Basados. */
 export function Busqueda({ me }: { me: Me }) {
   const [params, setParams] = useSearchParams();
   const { search } = useLocation();
+  const navigate = useNavigate();
   const criterios = useMemo(() => leerCriterios(params), [params]);
   const activos = criteriosActivos(criterios);
+  const [criteriosAbiertos, setCriteriosAbiertos] = useState(true);
+  const [mostrarEstado, setMostrarEstado] = useState(true);
 
   // Los criterios viven en la dirección: atrás/adelante y «Volver a la búsqueda» de la ficha los conservan.
   const cambiar = useCallback(
@@ -66,8 +78,9 @@ export function Busqueda({ me }: { me: Me }) {
   };
 
   const peticion = escribirApi(criterios);
+  const clave = peticion.toString();
   const resultado = useQuery({
-    queryKey: ["busqueda", me.usuario.id, peticion.toString()],
+    queryKey: ["busqueda", me.usuario.id, clave],
     queryFn: () => fetchBusqueda(peticion),
     placeholderData: keepPreviousData,
   });
@@ -77,164 +90,165 @@ export function Busqueda({ me }: { me: Me }) {
     staleTime: 300_000,
   });
   const datos = resultado.data;
+  const nodos = useMemo(() => datos?.nodos ?? [], [datos]);
 
-  const arbol = useMemo(() => (datos ? construirArbol(datos.nodos) : undefined), [datos]);
-  // Abiertos de partida: el camino hasta lo que coincide; «Expandir/Contraer todo» y los botones lo sustituyen.
-  const [manual, setManual] = useState<{ para: ResultadoBusqueda; ids: Set<number> } | null>(null);
-  const abiertos = useMemo(
-    () =>
-      manual && manual.para === datos
-        ? manual.ids
-        : arbol
-          ? abiertosPorDefecto(arbol)
-          : new Set<number>(),
-    [manual, datos, arbol],
+  // Lo pulsado vale solo para los criterios con los que se hizo: al filtrar se limpia.
+  const queryClient = useQueryClient();
+  const [guardado, setGuardado] = useState<{
+    para: string;
+    estado: Estado;
+    /** Hijos traídos al pulsar que la búsqueda no devolvió (no cumplen los criterios). */
+    extra: NodoBusqueda[];
+  } | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [errorHijos, setErrorHijos] = useState(false);
+  const estado = estadoPara(guardado, clave);
+  const extra = guardado?.para === clave ? guardado.extra : [];
+  const conocidos = useMemo(
+    () => new Map([...nodos, ...extra].map((n) => [n.id, n])),
+    [nodos, extra],
   );
-  const fijarAbiertos = (ids: Set<number>) => datos && setManual({ para: datos, ids });
-  const alternar = (id: number) => {
-    const siguientes = new Set(abiertos);
-    if (!siguientes.delete(id)) siguientes.add(id);
-    fijarAbiertos(siguientes);
+  const vistas = useMemo(() => vistasDe(nodos, estado), [nodos, estado]);
+  const cuentas = totales(vistas);
+  const ruta = useMemo(
+    () => (estado.ultimo === null ? [] : rutaDe(conocidos, estado.ultimo)),
+    [conocidos, estado.ultimo],
+  );
+  // Como el legacy, al pulsar un AM o un lote se leen sus hijos directos, estén o no en los criterios.
+  const elegir = async (lista: Lista, id: number) => {
+    const nodo = [...vistas.am, ...vistas.lo, ...vistas.ba].find((n) => n.id === id);
+    if (!nodo) return;
+    let hijos: NodoBusqueda[] = [];
+    if (lista !== "ba") {
+      setOcupado(true);
+      setErrorHijos(false);
+      try {
+        hijos = (
+          await queryClient.fetchQuery({
+            queryKey: ["busqueda-hijos", me.usuario.id, id],
+            queryFn: () => fetchHijosBusqueda(id),
+          })
+        ).nodos;
+      } catch {
+        setErrorHijos(true);
+        return;
+      } finally {
+        setOcupado(false);
+      }
+    }
+    setGuardado((previo) => {
+      const base =
+        previo?.para === clave
+          ? previo
+          : { para: clave, estado: estadoPara(null, clave), extra: [] };
+      const nuevos = [...base.extra, ...hijos];
+      const mapa = new Map([...nodos, ...nuevos].map((n) => [n.id, n]));
+      return {
+        para: clave,
+        extra: nuevos,
+        estado: pulsar(base.estado, lista, nodo, { conocidos: mapa, hijos }),
+      };
+    });
   };
 
-  const total = datos
-    ? datos.recuentos.am +
-      datos.recuentos.individuales +
-      datos.recuentos.lotes +
-      datos.recuentos.basados
-    : 0;
+  const abrir = (id: number) => navigate(`/expedientes/${id}`, { state: { busqueda: search } });
+  const rol = {
+    tramitador: esTramitador(me.perfil),
+    verComo: me.suplantacion?.modo === "ver",
+  };
+  const elegido = ruta[ruta.length - 1];
+  const anuncio = datos
+    ? `Acuerdos Marco e individuales: ${cuentas.am}. Lotes: ${cuentas.lo}. Basados: ${cuentas.ba}. ${
+        elegido ? `Selección: ${etiquetaDe(elegido)}.` : "Sin selección."
+      }`
+    : "";
 
   return (
-    <div className="bq">
+    <div className="bq-pg" data-criterios={criteriosAbiertos ? "abiertos" : "plegados"}>
+      <div className="ph bq-ph">
+        <h1>Búsqueda de expedientes</h1>
+        <div className="bq-acts">
+          <fieldset className="bq-modo">
+            <legend className="bq-cl">Mostrar estado</legend>
+            <div className="seg">
+              <label>
+                <input
+                  type="radio"
+                  name="bq-modo"
+                  checked={mostrarEstado}
+                  onChange={() => setMostrarEstado(true)}
+                />
+                Sí
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="bq-modo"
+                  checked={!mostrarEstado}
+                  onChange={() => setMostrarEstado(false)}
+                />
+                No
+              </label>
+            </div>
+          </fieldset>
+          <ul className="bq-tally num" aria-label="Contadores de resultados">
+            <li>
+              AMS <b>{n(cuentas.am)}</b>
+            </li>
+            <li>
+              LOTES <b>{n(cuentas.lo)}</b>
+            </li>
+            <li>
+              CBS <b>{n(cuentas.ba)}</b>
+            </li>
+            <li className="bq-tot">
+              TOT <b>{n(cuentas.total)}</b>
+            </li>
+          </ul>
+        </div>
+      </div>
       <BusquedaCriterios
         criterios={criterios}
+        activos={activos}
         opciones={opciones.data}
         opcionesError={opciones.isError}
         texto={texto}
         alEscribir={setTexto}
         alAplicarTexto={aplicarTexto}
         cambiar={cambiar}
-        alLimpiar={() => reiniciar(limpiar())}
+        alRestablecer={() => reiniciar(limpiar())}
+        alQuitarTodos={() => reiniciar(TODOS)}
+        alPlegar={setCriteriosAbiertos}
       />
-      <div className="bq-res">
-        <div className="ph">
-          <div>
-            <h1>Búsqueda de expedientes</h1>
-            <p className="ph-sub" aria-live="polite">
-              {datos
-                ? `${n(total)} ${total === 1 ? "expediente" : "expedientes"} · Acuerdo marco ▸ Lote ▸ Basado`
-                : "Cargando…"}
-            </p>
-          </div>
-          {total > 0 ? (
-            <a className="btn" href={`/api/busqueda/exportar?${peticion.toString()}`}>
-              <Icon nombre="download" />
-              Exportar a Excel
-            </a>
-          ) : (
-            <button type="button" className="btn" disabled>
-              <Icon nombre="download" />
-              Exportar a Excel
-            </button>
-          )}
-        </div>
-        {activos.length > 0 ? (
-          <ul className="bj-chips" aria-label="Criterios activos">
-            {activos.map((a) => (
-              <li key={a.clave}>
-                <span className="chip">
-                  {a.etiqueta}: {a.valor}
-                  <button
-                    type="button"
-                    className="chip-x"
-                    onClick={() => reiniciar({ ...criterios, [a.clave]: undefined })}
-                  >
-                    <Icon nombre="x" tam="sm" />
-                    <span className="sr">
-                      Quitar el criterio {a.etiqueta}: {a.valor}
-                    </span>
-                  </button>
-                </span>
-              </li>
-            ))}
-            <li>
-              <button type="button" className="btn mini" onClick={() => reiniciar(TODOS)}>
-                Quitar todos
-              </button>
-            </li>
-          </ul>
-        ) : (
-          <p className="bq-sin ph-sub">Sin criterios activos · se muestran todos los expedientes</p>
-        )}
-        {resultado.isError ? (
-          <p className="err" role="alert">
-            No se ha podido hacer la búsqueda.
-          </p>
-        ) : !datos || !arbol ? (
-          <p className="cargando">Cargando…</p>
-        ) : datos.nodos.length === 0 ? (
-          <div className="card empty">
-            {activos.length > 0 ? (
-              <>
-                <b>Ningún expediente coincide con los criterios</b>
-                Quita alguno o vuelve a «Todos».
-                <div className="bj-vacio">
-                  <button type="button" className="btn" onClick={() => reiniciar(TODOS)}>
-                    Quitar todos los criterios
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <b>Aún no hay expedientes</b>
-                Cuando se den de alta aparecerán aquí.
-              </>
-            )}
-          </div>
-        ) : (
-          <section className="card bq-card" aria-labelledby="bq-rt">
-            <div className="bq-bar">
-              <h2 id="bq-rt">Resultados</h2>
-              <span className="bq-sp" />
-              <button
-                type="button"
-                className="btn"
-                onClick={() => fijarAbiertos(idsConHijos(arbol))}
-              >
-                Expandir todo
-              </button>
-              <button type="button" className="btn" onClick={() => fijarAbiertos(new Set())}>
-                Contraer todo
-              </button>
-              <ul className="bq-tally num" aria-live="polite">
-                <li>
-                  Acuerdos marco <b>{n(datos.recuentos.am)}</b>
-                </li>
-                <li>
-                  Exp. individuales <b>{n(datos.recuentos.individuales)}</b>
-                </li>
-                <li>
-                  Lotes <b>{n(datos.recuentos.lotes)}</b>
-                </li>
-                <li>
-                  Basados <b>{n(datos.recuentos.basados)}</b>
-                </li>
-                <li className="bq-tot">
-                  Total <b>{n(total)}</b>
-                </li>
-              </ul>
-            </div>
-            <div className={resultado.isPlaceholderData ? "bq-arbol cargando-datos" : "bq-arbol"}>
-              <BusquedaArbol
-                arbol={arbol}
-                abiertos={abiertos}
-                alternar={alternar}
-                recuentos={datos.recuentos}
-                busqueda={search}
-              />
-            </div>
-          </section>
-        )}
+      {errorHijos && (
+        <p className="err" role="alert">
+          No se han podido cargar los elementos de esa fila.
+        </p>
+      )}
+      {resultado.isError ? (
+        <p className="err" role="alert">
+          No se ha podido hacer la búsqueda.
+        </p>
+      ) : !datos ? (
+        <p className="cargando">Cargando…</p>
+      ) : (
+        <BusquedaListas
+          conocidos={conocidos}
+          vistas={vistas}
+          seleccion={estado.sel}
+          mostrarEstado={mostrarEstado}
+          rol={rol}
+          conCriterios={activos.length > 0}
+          cargando={resultado.isPlaceholderData || ocupado}
+          alElegir={elegir}
+          alQuitar={() => setGuardado(null)}
+          alAbrir={abrir}
+          excelDe={(ids) => `/api/busqueda/exportar?${new URLSearchParams({ ids: ids.join(",") })}`}
+        />
+      )}
+      <BusquedaSeleccion ruta={ruta} alAbrir={abrir} alQuitar={() => setGuardado(null)} />
+      <div className="sr" role="status" aria-live="polite">
+        {anuncio}
       </div>
     </div>
   );
