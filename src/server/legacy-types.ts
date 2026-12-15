@@ -254,4 +254,10 @@ export type ReplicaLegacyTables = {
     fechacambio: Ts | null;
     idusuariocambio: number | null;
   };
+  /** Preferencia «Mostrar estado» por persona; sin valor por defecto en BD: el «Sí» lo pone el código. */
+  "expedientes_legacy.tbconfmostrarestado": {
+    id: Id;
+    usuariored: string | null;
+    mostrarestado: string | null;
+  };
 };

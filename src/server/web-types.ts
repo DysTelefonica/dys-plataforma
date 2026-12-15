@@ -13,6 +13,10 @@ export type UsuariosTable = {
   password_hash: string;
   fallos_login: Generated<number>;
   bloqueado_hasta: Date | null;
+  /** `TbUsuariosAplicaciones.ID` de la persona en el legacy; en el provisional, un id sintético desde 900001. */
+  id_lanzadera: number | null;
+  /** `TbUsuariosAplicaciones.UsuarioRed`: la clave del legacy en sus tablas de configuración. */
+  usuario_red: string | null;
 };
 
 export type SesionesTable = {

@@ -14,6 +14,7 @@ import { registrarExpedientes } from "./expedientes.js";
 import { registrarExportacion } from "./exportar.js";
 import { registrarFicha } from "./ficha.js";
 import { crearIdentidadProvisional } from "./identidad/provisional/index.js";
+import { registrarMostrarEstado } from "./mostrar-estado.js";
 import { registrarMe } from "./rutas-me.js";
 import { registrarSuministradores } from "./suministradores.js";
 import { registrarTareas } from "./tareas.js";
@@ -57,6 +58,7 @@ export async function buildApp({
   app.get("/api/healthz", async (): Promise<Health> => ({ status: "ok", commit }));
   identidad.registrar(app);
   registrarMe(app, ahora);
+  registrarMostrarEstado(app, db);
   registrarTareas(app, db, ahora);
   registrarExpedientes(app, db, ahora);
   registrarExportacion(app, db, ahora);

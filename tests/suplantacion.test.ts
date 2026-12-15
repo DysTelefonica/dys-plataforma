@@ -768,6 +768,8 @@ describe("puerto de identidad durante una suplantación", () => {
       nombre: NOMBRE_TRAMITADORA,
       perfil: "Tramitación",
       esAdmin: false,
+      idLanzadera: expect.any(Number),
+      usuarioRed: "persona.prueba06",
       suplantacion: {
         actor: { id: String(marta), nombre: NOMBRE_MARTA },
         sujeto: { id: String(sujeto), nombre: NOMBRE_TRAMITADORA },

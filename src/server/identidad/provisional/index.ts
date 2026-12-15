@@ -27,7 +27,7 @@ export function crearIdentidadProvisional(deps: AuthDeps): IdentidadProvisional 
     if (!contexto) return null;
     const usuario = await db
       .selectFrom("expedientes.usuarios")
-      .select(["id", "nombre", "perfil", "es_admin"])
+      .select(["id", "nombre", "perfil", "es_admin", "id_lanzadera", "usuario_red"])
       .where("id", "=", contexto.efectivoId)
       .executeTakeFirst();
     if (!usuario) return null;
@@ -37,6 +37,8 @@ export function crearIdentidadProvisional(deps: AuthDeps): IdentidadProvisional 
       nombre: usuario.nombre,
       perfil: usuario.perfil,
       esAdmin: usuario.es_admin,
+      idLanzadera: usuario.id_lanzadera,
+      usuarioRed: usuario.usuario_red,
       ...(s && {
         suplantacion: {
           actor: { id: String(s.actor.id), nombre: s.actor.nombre },

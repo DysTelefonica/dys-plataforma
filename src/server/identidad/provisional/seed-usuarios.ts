@@ -41,6 +41,15 @@ const ADMINISTRADORES: Usuario[] = [
 
 export const USUARIOS: readonly Usuario[] = [...TRAMITADORAS, ...ADMINISTRADORES];
 
+/** Los ids sintéticos de la Lanzadera empiezan aquí: un rango reservado que no choca con ningún id real. */
+export const ID_LANZADERA_BASE = 900000;
+
+/** Mapeo sintético y estable: orden en `USUARIOS` y parte local del correo de ejemplo (nunca el de un usuario de red real). */
+const mapeoLanzadera = (indice: number, emailEjemplo: string) => ({
+  id_lanzadera: ID_LANZADERA_BASE + indice + 1,
+  usuario_red: emailEjemplo.split("@")[0] as string,
+});
+
 /** Las dos cuentas de demostración cuyo correo se puede cambiar (SEED_TRAMITADORA_EMAIL, SEED_ADMIN_EMAIL). */
 export const CORREO_TRAMITADORA_DEMO = "persona.prueba06@ejemplo.invalid";
 export const CORREO_ADMIN_DEMO = "persona.prueba01@ejemplo.invalid";
@@ -61,8 +70,9 @@ export async function sembrarUsuarios(
     [CORREO_TRAMITADORA_DEMO]: correos.tramitadora,
     [CORREO_ADMIN_DEMO]: correos.admin,
   };
-  const usuarios = USUARIOS.map((u) => ({
+  const usuarios = USUARIOS.map((u, i) => ({
     ...u,
+    ...mapeoLanzadera(i, u.email),
     email: sustituto[u.email] ?? u.email,
     demo: u.email in sustituto,
   }));
@@ -79,6 +89,31 @@ export async function sembrarUsuarios(
         .where("email", "<>", u.email)
         .execute();
     }
+    // El mapeo es único (id y usuario de red sin mayúsculas): se libera el de las filas que se van a
+    // reasignar (relleno de 0009 en otro orden, correos renombrados) antes de asignar el definitivo.
+    await trx
+      .updateTable("expedientes.usuarios")
+      .set({ id_lanzadera: null, usuario_red: null })
+      .where((eb) =>
+        eb.or([
+          eb(
+            "email",
+            "in",
+            usuarios.map((u) => u.email),
+          ),
+          eb(
+            "id_lanzadera",
+            "in",
+            usuarios.map((u) => u.id_lanzadera),
+          ),
+          eb(
+            eb.fn("lower", ["usuario_red"]),
+            "in",
+            usuarios.map((u) => u.usuario_red.toLowerCase()),
+          ),
+        ]),
+      )
+      .execute();
     for (const u of usuarios) {
       const fila = {
         nombre: u.nombre,
@@ -88,6 +123,8 @@ export async function sembrarUsuarios(
         password_hash: u.esAdmin ? passwordHashAdmin : passwordHash,
         fallos_login: 0,
         bloqueado_hasta: null,
+        id_lanzadera: u.id_lanzadera,
+        usuario_red: u.usuario_red,
       };
       await trx
         .insertInto("expedientes.usuarios")

@@ -28,6 +28,35 @@
     ],
     "clavePrimaria": ["idcomercial"]
   },
+  "tbconfmostrarestado": {
+    "columnas": [
+      {
+        "nombre": "id",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "usuariored",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "mostrarestado",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["id"]
+  },
   "tbcpv": {
     "columnas": [
       {

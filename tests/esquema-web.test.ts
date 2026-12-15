@@ -58,3 +58,43 @@ describe("migraciones 0003 y 0004: esquema expedientes", () => {
     }
   }, 30_000);
 });
+
+describe("migración 0009: mapeo a la Lanzadera en expedientes.usuarios", () => {
+  it("rellena las filas existentes con la regla de la semilla, exige unicidad sin mayúsculas y down() la retira", async () => {
+    const bd = await crearBd(false);
+    try {
+      const migrator = crearMigrator(bd.db);
+      await migrator.migrateTo("0006_catalogo_funciones");
+      await sql`INSERT INTO expedientes.usuarios (email, nombre, cargo, perfil, password_hash)
+        VALUES ('ana.uno@ejemplo.invalid', 'Ana', 'c', 'Consulta', 'x'),
+               ('beto.dos@ejemplo.invalid', 'Beto', 'c', 'Consulta', 'x'),
+               ('persona.real@otro.example', 'Real', 'c', 'Consulta', 'x')`.execute(bd.db);
+
+      const subida = await migrator.migrateTo("0009_mapeo_lanzadera");
+      expect(subida.error).toBeUndefined();
+      const filas = await sql`SELECT email, id_lanzadera, usuario_red
+        FROM expedientes.usuarios ORDER BY id`.execute(bd.db);
+      expect(filas.rows).toEqual([
+        { email: "ana.uno@ejemplo.invalid", id_lanzadera: 900001, usuario_red: "ana.uno" },
+        { email: "beto.dos@ejemplo.invalid", id_lanzadera: 900002, usuario_red: "beto.dos" },
+        // Un correo que no es de @ejemplo.invalid no se copia como usuario de red.
+        { email: "persona.real@otro.example", id_lanzadera: 900003, usuario_red: "usuario.web.3" },
+      ]);
+      await expect(
+        sql`UPDATE expedientes.usuarios SET usuario_red = 'ANA.UNO' WHERE usuario_red = 'beto.dos'`.execute(
+          bd.db,
+        ),
+      ).rejects.toMatchObject({ code: "23505" });
+
+      const bajada = await migrator.migrateDown();
+      expect(bajada.error).toBeUndefined();
+      const columnas = await sql<{ column_name: string }>`
+        SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'expedientes' AND table_name = 'usuarios'`.execute(bd.db);
+      expect(columnas.rows.map((c) => c.column_name)).not.toContain("usuario_red");
+      expect(columnas.rows.map((c) => c.column_name)).not.toContain("id_lanzadera");
+    } finally {
+      await bd.cerrar();
+    }
+  }, 30_000);
+});

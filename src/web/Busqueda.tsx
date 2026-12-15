@@ -1,10 +1,16 @@
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import type { Me } from "../shared/auth";
 import type { CriteriosBusqueda, NodoBusqueda } from "../shared/busqueda";
 import { esTramitador } from "../shared/perfil";
-import { fetchBusqueda, fetchHijosBusqueda, fetchOpcionesBusqueda } from "./api";
+import {
+  fetchBusqueda,
+  fetchHijosBusqueda,
+  fetchMostrarEstado,
+  fetchOpcionesBusqueda,
+  guardarMostrarEstado,
+} from "./api";
 import { BusquedaCriterios } from "./BusquedaCriterios";
 import { BusquedaListas } from "./BusquedaListas";
 import { BusquedaSeleccion, etiquetaDe } from "./BusquedaSeleccion";
@@ -25,6 +31,12 @@ import {
   totales,
   vistasDe,
 } from "./busqueda-listas";
+import {
+  claveMostrarEstado,
+  debeRegistrarPorDefecto,
+  seGuarda,
+  valorMostrado,
+} from "./busqueda-mostrar-estado";
 
 const RETARDO_PALABRA_CLAVE = 400;
 const n = (x: number) => x.toLocaleString("es-ES");
@@ -37,7 +49,49 @@ export function Busqueda({ me }: { me: Me }) {
   const criterios = useMemo(() => leerCriterios(params), [params]);
   const activos = criteriosActivos(criterios);
   const [criteriosAbiertos, setCriteriosAbiertos] = useState(true);
-  const [mostrarEstado, setMostrarEstado] = useState(true);
+  const queryClient = useQueryClient();
+  // «Mostrar estado» es una preferencia por persona (la del sujeto): se carga al abrir y se guarda al pulsar.
+  const claveEstado = claveMostrarEstado(me);
+  const sujetoEstado = claveEstado.join("/");
+  const { data: preferencia } = useQuery({ queryKey: claveEstado, queryFn: fetchMostrarEstado });
+  const [eleccion, setEleccion] = useState<boolean | null>(null);
+  const registrado = useRef<string | null>(null);
+  const [errorEstado, setErrorEstado] = useState<string | null>(null);
+  const mostrarEstado = valorMostrado(eleccion, preferencia?.mostrarEstado);
+  const guardarEstado = useMutation({
+    mutationFn: (valor: boolean) => guardarMostrarEstado(valor, me.suplantacion?.modo === "actuar"),
+    onSuccess: (guardado) => queryClient.setQueryData(claveEstado, guardado),
+    // Si no se pudo guardar, vuelve a lo que hay guardado y lo dice.
+    onError: () => {
+      setEleccion(null);
+      setErrorEstado("No se ha podido guardar «Mostrar estado». Inténtalo de nuevo.");
+    },
+  });
+  // Al cambiar de sujeto («Ver como», «Actuar como», salir) no se arrastra la elección de otro.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: se reinicia solo al cambiar el sujeto
+  useEffect(() => {
+    setEleccion(null);
+    setErrorEstado(null);
+    registrado.current = null;
+  }, [sujetoEstado]);
+  // Como el legacy al abrir (`RegistrarMostrarEstado("Sí")`): sin fila, se guarda «Sí» una vez por sujeto.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `guardarEstado.mutate` es estable
+  useEffect(() => {
+    if (
+      registrado.current === sujetoEstado ||
+      !debeRegistrarPorDefecto(me, preferencia?.guardado)
+    ) {
+      return;
+    }
+    registrado.current = sujetoEstado;
+    guardarEstado.mutate(true);
+  }, [sujetoEstado, preferencia?.guardado, me]);
+  const elegirEstado = (valor: boolean) => {
+    if (guardarEstado.isPending) return; // un guardado a la vez: los pulsos rápidos no compiten
+    setEleccion(valor);
+    setErrorEstado(null);
+    if (seGuarda(me)) guardarEstado.mutate(valor);
+  };
 
   // Los criterios viven en la dirección: atrás/adelante y «Volver a la búsqueda» de la ficha los conservan.
   const cambiar = useCallback(
@@ -93,7 +147,6 @@ export function Busqueda({ me }: { me: Me }) {
   const nodos = useMemo(() => datos?.nodos ?? [], [datos]);
 
   // Lo pulsado vale solo para los criterios con los que se hizo: al filtrar se limpia.
-  const queryClient = useQueryClient();
   const [guardado, setGuardado] = useState<{
     para: string;
     estado: Estado;
@@ -176,7 +229,8 @@ export function Busqueda({ me }: { me: Me }) {
                   type="radio"
                   name="bq-modo"
                   checked={mostrarEstado}
-                  onChange={() => setMostrarEstado(true)}
+                  disabled={guardarEstado.isPending}
+                  onChange={() => elegirEstado(true)}
                 />
                 Sí
               </label>
@@ -185,12 +239,18 @@ export function Busqueda({ me }: { me: Me }) {
                   type="radio"
                   name="bq-modo"
                   checked={!mostrarEstado}
-                  onChange={() => setMostrarEstado(false)}
+                  disabled={guardarEstado.isPending}
+                  onChange={() => elegirEstado(false)}
                 />
                 No
               </label>
             </div>
           </fieldset>
+          {errorEstado && (
+            <p className="err" role="alert">
+              {errorEstado}
+            </p>
+          )}
           <ul className="bq-tally num" aria-label="Contadores de resultados">
             <li>
               AMS <b>{n(cuentas.am)}</b>

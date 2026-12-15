@@ -24,6 +24,10 @@ export type Identidad = {
   nombre: string;
   perfil: Perfil;
   esAdmin: boolean;
+  /** `TbUsuariosAplicaciones.ID` del sujeto en el legacy; `null` si no consta. */
+  idLanzadera: number | null;
+  /** `TbUsuariosAplicaciones.UsuarioRed` del sujeto: la clave del legacy en sus tablas de configuración; `null` si no consta. */
+  usuarioRed: string | null;
   suplantacion?: Suplantacion;
 };
 

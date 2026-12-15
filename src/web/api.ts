@@ -25,6 +25,7 @@ import {
   paginaExpedientesSchema,
 } from "../shared/expedientes";
 import { type Ficha, fichaSchema, type Suministradores } from "../shared/ficha";
+import { type MostrarEstado, mostrarEstadoSchema } from "../shared/mostrar-estado";
 import {
   arbolSuministradoresSchema,
   type CatalogoEmpresas,
@@ -171,6 +172,18 @@ export async function exportarExpedientes(
   const res = await enviar(`/api/expedientes/exportar.xlsx?${filtros.toString()}`);
   const nombre = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1];
   return { blob: await res.blob(), nombre: nombre ?? "expedientes.xlsx" };
+}
+
+export async function fetchMostrarEstado(): Promise<MostrarEstado> {
+  return mostrarEstadoSchema.parse(await (await enviar("/api/preferencias/mostrar-estado")).json());
+}
+
+export async function guardarMostrarEstado(
+  mostrarEstado: boolean,
+  actuando: boolean,
+): Promise<MostrarEstado> {
+  const res = await enviarPut("/api/preferencias/mostrar-estado", { mostrarEstado }, actuando);
+  return mostrarEstadoSchema.parse(await res.json());
 }
 
 export async function fetchCatalogo(): Promise<Catalogo> {
