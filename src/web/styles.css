@@ -2440,6 +2440,12 @@ fieldset.bq-g legend {
   border-top: 1px solid var(--line);
   background: #f6f8fc;
 }
+.bq-err {
+  margin: 0;
+  padding: 6px 10px;
+  border-top: 1px solid var(--line);
+  white-space: pre-line;
+}
 .bq-lf .btn.mini {
   padding: 0 8px;
   font-size: 12.5px;

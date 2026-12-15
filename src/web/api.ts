@@ -17,6 +17,7 @@ import {
   resultadosSchema,
   terminadoSchema,
 } from "../shared/catalogo";
+import { type RespuestaEliminar, respuestaEliminarSchema } from "../shared/eliminar";
 import { type ClaveEntidad, type ListaEntidad, listaEntidadSchema } from "../shared/entidades";
 import {
   type FiltrosDisponibles,
@@ -261,6 +262,18 @@ async function escribirSuministradores(
     body: cuerpo ? JSON.stringify(cuerpo) : undefined,
   });
   return arbolSuministradoresSchema.parse(await res.json());
+}
+
+/** Elimina el expediente (borrado duro). Rechazos con el mensaje del legacy: `ApiError` 409. «Actuar como» exige su confirmación. */
+export async function eliminarExpediente(
+  id: number,
+  actuando: boolean,
+): Promise<RespuestaEliminar> {
+  const res = await enviar(`/api/expedientes/${encodeURIComponent(String(id))}`, {
+    method: "DELETE",
+    headers: actuando ? { "X-Confirmar-Actuar": "1" } : undefined,
+  });
+  return respuestaEliminarSchema.parse(await res.json());
 }
 
 const urlSuministradores = (expediente: number) =>

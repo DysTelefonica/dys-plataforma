@@ -3,9 +3,13 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  useEffect,
+  useRef,
   useState,
 } from "react";
 import type { NodoBusqueda, TipoNodo } from "../shared/busqueda";
+import { PREGUNTA_ELIMINAR } from "../shared/eliminar";
+import { ApiError } from "./api";
 import { type Accion, accionesDe, type Rol } from "./busqueda-acciones";
 import {
   ANCHO_MINIMO,
@@ -22,6 +26,7 @@ import {
   nemotecnicoDe,
   type Vistas,
 } from "./busqueda-listas";
+import { Dialogo } from "./Dialogo";
 import { estadoClase, estadoTexto } from "./etiquetas";
 import { fechaNumerica } from "./fechas";
 import { Icon } from "./Icon";
@@ -125,6 +130,8 @@ type Props = {
   alElegir: (lista: Lista, id: number) => void;
   alQuitar: () => void;
   alAbrir: (id: number) => void;
+  /** Elimina el expediente de esa lista; rechaza con `ApiError` (el mensaje es el del legacy) si no se puede. */
+  alEliminar: (lista: Lista, id: number) => Promise<void>;
   /** Dirección de descarga del Excel de una lista. */
   excelDe: (ids: number[]) => string;
 };
@@ -141,6 +148,7 @@ export function BusquedaListas({
   alElegir,
   alQuitar,
   alAbrir,
+  alEliminar,
   excelDe,
 }: Props) {
   const [anchos, setAnchos] = useState<Anchos>(ANCHOS_INICIALES);
@@ -154,6 +162,7 @@ export function BusquedaListas({
     alElegir,
     alQuitar,
     alAbrir,
+    alEliminar,
     excelDe,
   };
 
@@ -247,6 +256,7 @@ type PropsColumna = Pick<
   | "alElegir"
   | "alQuitar"
   | "alAbrir"
+  | "alEliminar"
   | "excelDe"
 > & { lista: Lista; conocidos: ReadonlyMap<number, NodoBusqueda> };
 
@@ -261,6 +271,7 @@ function Columna({
   alElegir,
   alQuitar,
   alAbrir,
+  alEliminar,
   excelDe,
 }: PropsColumna) {
   const filas = vistas[lista];
@@ -373,6 +384,7 @@ function Columna({
         filas={filas}
         rol={rol}
         alAbrir={alAbrir}
+        alEliminar={alEliminar}
         excelDe={excelDe}
       />
     </section>
@@ -385,6 +397,7 @@ function Acciones({
   filas,
   rol,
   alAbrir,
+  alEliminar,
   excelDe,
 }: {
   lista: Lista;
@@ -392,8 +405,29 @@ function Acciones({
   filas: NodoBusqueda[];
   rol: Rol;
   alAbrir: (id: number) => void;
+  alEliminar: (lista: Lista, id: number) => Promise<void>;
   excelDe: (ids: number[]) => string;
 }) {
+  const [confirmando, setConfirmando] = useState<number | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // Como el MsgBox del legacy: solo tras confirmar, y con el mensaje del servidor si se rechaza.
+  const eliminar = async (id: number) => {
+    setOcupado(true);
+    setError(null);
+    try {
+      await alEliminar(lista, id);
+    } catch (fallo) {
+      setError(
+        fallo instanceof ApiError
+          ? fallo.message
+          : "No se ha podido eliminar el expediente. Inténtelo de nuevo.",
+      );
+    } finally {
+      setOcupado(false);
+      setConfirmando(null);
+    }
+  };
   const boton = (a: Accion) => {
     if (a.id === "excel") {
       const etiqueta = `Exportar a Excel: ${NOMBRE[lista]}`;
@@ -428,6 +462,22 @@ function Acciones({
         </button>
       );
     }
+    if (a.id === "eliminar") {
+      return (
+        <button
+          key={a.id}
+          type="button"
+          className="btn mini"
+          disabled={elegida === null || ocupado}
+          onClick={() => {
+            setError(null);
+            setConfirmando(elegida);
+          }}
+        >
+          {a.etiqueta}
+        </button>
+      );
+    }
     // Acción que aún no existe: se ve, se enfoca y explica por qué no hace nada.
     return (
       <button
@@ -443,8 +493,50 @@ function Acciones({
     );
   };
   return (
-    <div className="bq-lf" role="toolbar" aria-label={`Acciones: ${NOMBRE[lista]}`}>
-      {accionesDe(lista, rol).map(boton)}
-    </div>
+    <>
+      {error && (
+        <p className="err bq-err" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="bq-lf" role="toolbar" aria-label={`Acciones: ${NOMBRE[lista]}`}>
+        {accionesDe(lista, rol).map(boton)}
+      </div>
+      {confirmando !== null && (
+        <ConfirmarEliminar
+          alConfirmar={() => void eliminar(confirmando)}
+          alCancelar={() => setConfirmando(null)}
+          ocupado={ocupado}
+        />
+      )}
+    </>
+  );
+}
+
+/** El MsgBox del legacy: título «Eliminar», Sí/No y «No» por defecto. */
+function ConfirmarEliminar({
+  alConfirmar,
+  alCancelar,
+  ocupado,
+}: {
+  alConfirmar: () => void;
+  alCancelar: () => void;
+  /** Mientras se borra, «Sí» no reenvía la petición (un doble clic daría un 404 falso). */
+  ocupado: boolean;
+}) {
+  // El diálogo se abre en el efecto de `Dialogo` (hijo), que corre antes que este: «No» toma el foco después.
+  const no = useRef<HTMLButtonElement>(null);
+  useEffect(() => no.current?.focus(), []);
+  return (
+    <Dialogo titulo="Eliminar" descripcion={PREGUNTA_ELIMINAR} icono="trash" onCerrar={alCancelar}>
+      <div className="dfoot">
+        <button type="button" className="btn" onClick={alCancelar} ref={no}>
+          No
+        </button>
+        <button type="button" className="btn pri dng" onClick={alConfirmar} disabled={ocupado}>
+          Sí
+        </button>
+      </div>
+    </Dialogo>
   );
 }

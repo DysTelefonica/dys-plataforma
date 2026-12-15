@@ -37,7 +37,7 @@ const altaDerivado = pendiente("alta-derivado", "Alta Deriv.");
 const detalle: Accion = { id: "detalle", etiqueta: "Detalle", escribe: false, operativa: true };
 const cambiarTipo = pendiente("cambiar-tipo", "Cambiar Tipo");
 const enlazarE2e = pendiente("enlazar-e2e", "Enlazar a E2E");
-const eliminar = pendiente("eliminar", "Eliminar");
+const eliminar: Accion = { id: "eliminar", etiqueta: "Eliminar", escribe: true, operativa: true };
 const excel: Accion = { id: "excel", etiqueta: "Excel", escribe: false, operativa: true };
 
 const BARRAS: Record<Lista, Accion[]> = {

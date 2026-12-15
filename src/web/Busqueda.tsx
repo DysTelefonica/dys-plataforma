@@ -5,6 +5,7 @@ import type { Me } from "../shared/auth";
 import type { CriteriosBusqueda, NodoBusqueda } from "../shared/busqueda";
 import { esTramitador } from "../shared/perfil";
 import {
+  eliminarExpediente,
   fetchBusqueda,
   fetchHijosBusqueda,
   fetchMostrarEstado,
@@ -23,6 +24,7 @@ import {
   TODOS,
 } from "./busqueda-criterios";
 import {
+  ESTADO_INICIAL,
   type Estado,
   estadoPara,
   type Lista,
@@ -170,7 +172,10 @@ export function Busqueda({ me }: { me: Me }) {
   // Como el legacy, al pulsar un AM o un lote se leen sus hijos directos, estén o no en los criterios.
   const elegir = async (lista: Lista, id: number) => {
     const nodo = [...vistas.am, ...vistas.lo, ...vistas.ba].find((n) => n.id === id);
-    if (!nodo) return;
+    if (nodo) await pulsarNodo(lista, nodo, nodos);
+  };
+  const pulsarNodo = async (lista: Lista, nodo: NodoBusqueda, base: readonly NodoBusqueda[]) => {
+    const id = nodo.id;
     let hijos: NodoBusqueda[] = [];
     if (lista !== "ba") {
       setOcupado(true);
@@ -190,18 +195,42 @@ export function Busqueda({ me }: { me: Me }) {
       }
     }
     setGuardado((previo) => {
-      const base =
+      const previa =
         previo?.para === clave
           ? previo
           : { para: clave, estado: estadoPara(null, clave), extra: [] };
-      const nuevos = [...base.extra, ...hijos];
-      const mapa = new Map([...nodos, ...nuevos].map((n) => [n.id, n]));
+      const nuevos = [...previa.extra, ...hijos];
+      const mapa = new Map([...base, ...nuevos].map((n) => [n.id, n]));
       return {
         para: clave,
         extra: nuevos,
-        estado: pulsar(base.estado, lista, nodo, { conocidos: mapa, hijos }),
+        estado: pulsar(previa.estado, lista, nodo, { conocidos: mapa, hijos }),
       };
     });
+  };
+
+  // Como el legacy tras borrar: se vuelve a filtrar (la selección se limpia) y, si el padre sigue
+  // en su lista (lote → AM, basado → lote), se vuelve a pulsar para ver sus hijos al día.
+  const eliminar = async (lista: Lista, id: number) => {
+    const { idpadre } = await eliminarExpediente(id, me.suplantacion?.modo === "actuar");
+    setGuardado(null);
+    void queryClient.invalidateQueries({ queryKey: ["busqueda-hijos"] });
+    void queryClient.invalidateQueries({ queryKey: ["busqueda"] });
+    const listaPadre: Lista | null = lista === "lo" ? "am" : lista === "ba" ? "lo" : null;
+    if (idpadre === null || listaPadre === null) return;
+    try {
+      const frescos = (
+        await queryClient.fetchQuery({
+          queryKey: ["busqueda", me.usuario.id, clave],
+          queryFn: () => fetchBusqueda(peticion),
+          staleTime: 0,
+        })
+      ).nodos;
+      const padre = vistasDe(frescos, ESTADO_INICIAL)[listaPadre].find((n) => n.id === idpadre);
+      if (padre) await pulsarNodo(listaPadre, padre, frescos);
+    } catch {
+      // El expediente ya está eliminado: si no se puede reseleccionar el padre, la búsqueda se recarga sola.
+    }
   };
 
   const abrir = (id: number) => navigate(`/expedientes/${id}`, { state: { busqueda: search } });
@@ -303,6 +332,7 @@ export function Busqueda({ me }: { me: Me }) {
           alElegir={elegir}
           alQuitar={() => setGuardado(null)}
           alAbrir={abrir}
+          alEliminar={eliminar}
           excelDe={(ids) => `/api/busqueda/exportar?${new URLSearchParams({ ids: ids.join(",") })}`}
         />
       )}

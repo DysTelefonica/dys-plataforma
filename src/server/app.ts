@@ -9,6 +9,9 @@ import { registrarAcceso } from "./acceso.js";
 import { registrarBusqueda } from "./busqueda.js";
 import { registrarCatalogo } from "./catalogo.js";
 import type { Database } from "./db.js";
+import { adaptadorSinDependencias } from "./dependencias-externas/mvp.js";
+import type { PuertoDependenciasExternas } from "./dependencias-externas/puerto.js";
+import { registrarEliminar } from "./eliminar.js";
 import { registrarEntidades } from "./entidades.js";
 import { registrarExpedientes } from "./expedientes.js";
 import { registrarExportacion } from "./exportar.js";
@@ -31,6 +34,11 @@ export type AppOptions = {
   trustProxy?: boolean | number | string[];
   /** Plugins extra, registrados tras el control de acceso. Hoy solo los usan las pruebas. */
   plugins?: FastifyPluginAsync[];
+  /**
+   * Lo que otras aplicaciones tienen vinculado a un expediente (impide eliminarlo). Por defecto, el
+   * adaptador del MVP, que responde «sin dependencias» y NO vale contra datos reales.
+   */
+  dependenciasExternas?: PuertoDependenciasExternas;
 };
 
 export async function buildApp({
@@ -41,6 +49,7 @@ export async function buildApp({
   ahora = () => new Date(),
   trustProxy = false,
   plugins = [],
+  dependenciasExternas = adaptadorSinDependencias,
 }: AppOptions): Promise<FastifyInstance> {
   // Con un proxy de confianza (TRUST_PROXY), X-Forwarded-Proto decide si la cookie es Secure.
   const app = Fastify({
@@ -65,6 +74,7 @@ export async function buildApp({
   registrarBusqueda(app, db, ahora);
   registrarFicha(app, db);
   registrarSuministradores(app, db, ahora);
+  registrarEliminar(app, db, dependenciasExternas);
   registrarCatalogo(app, db, ahora);
   registrarEntidades(app, db);
   for (const plugin of plugins) await app.register(plugin);

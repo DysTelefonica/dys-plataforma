@@ -27,9 +27,13 @@ describe("accionesDe", () => {
     ]);
   });
 
-  it("solo Detalle y Excel están operativos; las que escriben llevan «Próximamente»", () => {
+  it("Detalle, Eliminar y Excel están operativos; las demás que escriben llevan «Próximamente»", () => {
     const acciones = accionesDe("am", tramita);
-    expect(acciones.filter((a) => a.operativa).map((a) => a.id)).toEqual(["detalle", "excel"]);
+    expect(acciones.filter((a) => a.operativa).map((a) => a.id)).toEqual([
+      "detalle",
+      "eliminar",
+      "excel",
+    ]);
     for (const a of acciones.filter((x) => !x.operativa))
       expect(a.proximamente).toBe("Próximamente");
   });
