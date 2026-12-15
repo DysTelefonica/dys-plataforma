@@ -1863,6 +1863,16 @@ tr.live td:first-child {
 .bq-res {
   min-width: 0;
 }
+.en-cat {
+  position: sticky;
+  top: 12px;
+  padding: 12px;
+}
+.en-lista {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
 .bq-crit {
   position: sticky;
   top: 12px;
@@ -2189,6 +2199,14 @@ tr.live td:first-child {
   .bq-crit {
     position: static;
     max-height: none;
+  }
+  .en-cat {
+    position: static;
+  }
+  .en-lista {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
   }
   .bq-thead {
     display: none;

@@ -5,6 +5,7 @@ import { Bandeja } from "./Bandeja";
 import { Busqueda } from "./Busqueda";
 import { Catalogo } from "./Catalogo";
 import { CatalogoResultados } from "./CatalogoResultados";
+import { Entidades } from "./Entidades";
 import { Expediente } from "./Expediente";
 import { Home } from "./Home";
 import { Layout } from "./Layout";
@@ -25,6 +26,8 @@ export function App() {
         <Route path="/bandeja" element={<Bandeja me={datos} />} />
         <Route path="/catalogo" element={<Catalogo me={datos} />} />
         <Route path="/catalogo/resultados" element={<CatalogoResultados me={datos} />} />
+        <Route path="/entidades" element={<Entidades me={datos} />} />
+        <Route path="/entidades/:clave" element={<Entidades me={datos} />} />
         <Route path="/expedientes" element={<Busqueda me={datos} />} />
         <Route path="/expedientes/:id" element={<Expediente />} />
         <Route path="*" element={<Home me={datos} />} />

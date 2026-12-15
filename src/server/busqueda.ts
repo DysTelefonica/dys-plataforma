@@ -31,7 +31,7 @@ const TIPO_NODO = sql`CASE WHEN lower(e.esam) = 'sí' THEN 'AM'
 const SEPARADOR = ", ";
 
 /** Sin distinguir mayúsculas ni tildes: la columna contiene el texto. */
-const contiene = (columna: RawBuilder<unknown>, texto: string) =>
+export const contiene = (columna: RawBuilder<unknown>, texto: string) =>
   sql<SqlBool>`strpos(${plegar(sql`coalesce(${columna}, '')`)}, ${plegar(sql`${texto}::text`)}) > 0`;
 const igual = (columna: RawBuilder<unknown>, texto: string) =>
   sql<SqlBool>`lower(${columna}) = lower(${texto})`;

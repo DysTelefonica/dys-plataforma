@@ -15,6 +15,7 @@ import {
   resultadosSchema,
   terminadoSchema,
 } from "../shared/catalogo";
+import { type ClaveEntidad, type ListaEntidad, listaEntidadSchema } from "../shared/entidades";
 import {
   type FiltrosDisponibles,
   filtrosDisponiblesSchema,
@@ -135,6 +136,13 @@ export async function fetchFicha(id: string): Promise<Ficha> {
 export async function fetchBusqueda(criterios: URLSearchParams): Promise<ResultadoBusqueda> {
   return resultadoBusquedaSchema.parse(
     await (await enviar(`/api/busqueda?${criterios.toString()}`)).json(),
+  );
+}
+
+export async function fetchEntidad(clave: ClaveEntidad, q?: string): Promise<ListaEntidad> {
+  const params = new URLSearchParams(q ? { q } : {});
+  return listaEntidadSchema.parse(
+    await (await enviar(`/api/entidades/${clave}?${params.toString()}`)).json(),
   );
 }
 
