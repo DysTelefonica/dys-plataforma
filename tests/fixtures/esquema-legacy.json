@@ -813,7 +813,7 @@
       },
       {
         "nombre": "hashactual",
-        "tipo": "character varying(64)",
+        "tipo": "character varying(255)",
         "nulo": true,
         "defecto": null,
         "identidad": false,
@@ -821,7 +821,7 @@
       },
       {
         "nombre": "hashultimaexportacion",
-        "tipo": "character varying(64)",
+        "tipo": "character varying(255)",
         "nulo": true,
         "defecto": null,
         "identidad": false,

@@ -5,6 +5,7 @@ import { down } from "../src/server/migrations/0002_expedientes_legacy.js";
 import { down as bajar0007 } from "../src/server/migrations/0007_replica_ultimocambio_e2e.js";
 import { down as bajar0008 } from "../src/server/migrations/0008_replica_confmostrarestado.js";
 import { down as bajar0010 } from "../src/server/migrations/0010_alinear_fk_replica.js";
+import { down as bajar0011 } from "../src/server/migrations/0011_alinear_replica_ensayo.js";
 import { crearMigrator } from "../src/server/migrator.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -159,6 +160,55 @@ describe("migración 0010: claves foráneas alineadas con el ensayo", () => {
 
       expect((await migrator.migrateTo("0010_alinear_fk_replica")).error).toBeUndefined();
       expect(await nombres()).toEqual(alineadas);
+    } finally {
+      await bd.cerrar();
+    }
+  }, 60_000);
+});
+
+describe("migración 0011: réplica alineada con el ensayo", () => {
+  const hashes = async (bd: BdTemporal) =>
+    (
+      await sql<{ c: string; t: string }>`
+        SELECT column_name AS c, character_maximum_length::text AS t FROM information_schema.columns
+        WHERE table_schema = 'expedientes_legacy' AND table_name = 'tbexpedientes'
+          AND column_name IN ('hashactual', 'hashultimaexportacion') ORDER BY 1`.execute(bd.db)
+    ).rows;
+  const pk = async (bd: BdTemporal) =>
+    (
+      await sql<{ n: string }>`
+        SELECT conname AS n FROM pg_constraint
+        WHERE contype = 'p' AND conrelid = 'expedientes_legacy.tbcpv'::regclass`.execute(bd.db)
+    ).rows[0]?.n;
+
+  it("down() restaura varchar(64) y los nombres de 0010, y up() vuelve a alinearlos", async () => {
+    const bd = await crearBd(false);
+    try {
+      const migrator = crearMigrator(bd.db);
+      expect((await migrator.migrateTo("0011_alinear_replica_ensayo")).error).toBeUndefined();
+      expect(await hashes(bd)).toEqual([
+        { c: "hashactual", t: "255" },
+        { c: "hashultimaexportacion", t: "255" },
+      ]);
+      expect(await pk(bd)).toBe("tbcpv_primarykey");
+
+      const bajada = await migrator.migrateDown();
+      expect(bajada.error).toBeUndefined();
+      expect(bajada.results?.[0]).toMatchObject({
+        migrationName: "0011_alinear_replica_ensayo",
+        status: "Success",
+      });
+      expect(await hashes(bd)).toEqual([
+        { c: "hashactual", t: "64" },
+        { c: "hashultimaexportacion", t: "64" },
+      ]);
+      expect(await pk(bd)).toBe("tbcpv_pkey");
+
+      expect((await migrator.migrateTo("0011_alinear_replica_ensayo")).error).toBeUndefined();
+      expect(await hashes(bd)).toEqual([
+        { c: "hashactual", t: "255" },
+        { c: "hashultimaexportacion", t: "255" },
+      ]);
     } finally {
       await bd.cerrar();
     }
@@ -342,6 +392,70 @@ describe("forma legacy", () => {
     expect(r.rows[0]?.n).toBe("11");
   });
 
+  it("down() de 0011 se niega fuera de tests sin ALLOW_LEGACY_DOWN y no toca nada", async () => {
+    const entorno = process.env.NODE_ENV;
+    const permiso = process.env.ALLOW_LEGACY_DOWN;
+    process.env.NODE_ENV = "production";
+    delete process.env.ALLOW_LEGACY_DOWN;
+    try {
+      await expect(bajar0011(bd.db as unknown as Parameters<typeof bajar0011>[0])).rejects.toThrow(
+        /ALLOW_LEGACY_DOWN/,
+      );
+    } finally {
+      if (entorno === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = entorno;
+      if (permiso !== undefined) process.env.ALLOW_LEGACY_DOWN = permiso;
+    }
+    const r = await sql<{ t: string }>`
+      SELECT character_maximum_length::text AS t FROM information_schema.columns
+      WHERE table_schema = 'expedientes_legacy' AND table_name = 'tbexpedientes'
+        AND column_name = 'hashactual'`.execute(bd.db);
+    expect(r.rows).toEqual([{ t: "255" }]);
+  });
+
+  it("0011 deja hashactual y hashultimaexportacion en 255 y acepta valores largos", async () => {
+    const largo = "h".repeat(255);
+    const fila = await bd.db
+      .insertInto("expedientes_legacy.tbexpedientes")
+      .values({ hashactual: largo, hashultimaexportacion: largo })
+      .returning(["hashactual", "hashultimaexportacion"])
+      .executeTakeFirstOrThrow();
+    expect(fila).toEqual({ hashactual: largo, hashultimaexportacion: largo });
+    await expect(
+      bd.db
+        .insertInto("expedientes_legacy.tbexpedientes")
+        .values({ hashactual: "h".repeat(256) })
+        .execute(),
+    ).rejects.toMatchObject({ code: "22001" });
+  });
+
+  it("0011 nombra las claves primarias como el ensayo y no cambia sus columnas", async () => {
+    const r = await sql<{ t: string; n: string }>`
+      SELECT conrelid::regclass::text AS t, conname AS n FROM pg_constraint
+      WHERE contype = 'p' AND connamespace = 'expedientes_legacy'::regnamespace`.execute(bd.db);
+    expect(r.rows).toHaveLength(30);
+    for (const { t, n } of r.rows) {
+      const tabla = t.replace("expedientes_legacy.", "");
+      expect(n, tabla).toBe(
+        tabla === "tbresponsablesporrol"
+          ? "tbresponsablesporrol_pk_tbresponsablesporrol"
+          : `${tabla}_primarykey`,
+      );
+    }
+  });
+
+  it("0011 crea los índices del ensayo que no cambian el comportamiento", async () => {
+    const r = await sql<{ d: string }>`
+      SELECT indexdef AS d FROM pg_indexes WHERE schemaname = 'expedientes_legacy'
+        AND indexname IN ('tbexpedientes_idexpediente1', 'tbexpedientessuministradores_idexpedientejuridica',
+                          'tbexpedientesresponsables_sec') ORDER BY indexname`.execute(bd.db);
+    expect(r.rows.map((f) => f.d)).toEqual([
+      "CREATE INDEX tbexpedientes_idexpediente1 ON expedientes_legacy.tbexpedientes USING btree (idexpedientepadre)",
+      "CREATE INDEX tbexpedientesresponsables_sec ON expedientes_legacy.tbexpedientesresponsables USING btree (idexpediente, idusuario)",
+      "CREATE UNIQUE INDEX tbexpedientessuministradores_idexpedientejuridica ON expedientes_legacy.tbexpedientessuministradores USING btree (idexpedientesuministrador)",
+    ]);
+  });
+
   it("borrar una empresa del catálogo arrastra sus relaciones en expedientes", async () => {
     const [sum] = (
       await sql<{ id: number }>`
@@ -474,7 +588,10 @@ describe("forma legacy", () => {
     await bd.db.insertInto(t).values({ idusuario: 7, rol: "Calidad" }).execute();
     await expect(
       bd.db.insertInto(t).values({ idusuario: 7, rol: "calidad" }).execute(),
-    ).rejects.toMatchObject({ code: "23505", constraint: "tbresponsablesporrol_idusuario_rol_ci" });
+    ).rejects.toMatchObject({
+      code: "23505",
+      constraint: "tbresponsablesporrol_ux_tbresponsablesporrol_usuariorol_ci",
+    });
     await expect(
       bd.db.insertInto(t).values({ idusuario: 7, rol: "Calidad" }).execute(),
     ).rejects.toMatchObject({ code: "23505" });
