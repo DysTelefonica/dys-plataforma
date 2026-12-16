@@ -62,6 +62,25 @@ export const idsDelArbol = (raices: NodoSuministrador[]): number[] => raices.fla
 export const padreDe = (raices: NodoSuministrador[], nodoId: number): number | null =>
   aplanar(raices).find((t) => t.nodo.id === nodoId)?.padre ?? null;
 
+/** Localiza una relación del árbol junto con su nodo padre (null si es raíz). */
+export function buscarNodo(
+  raices: NodoSuministrador[],
+  nodoId: number,
+): { nodo: NodoSuministrador; padre: NodoSuministrador | null } | null {
+  const buscar = (
+    nodos: NodoSuministrador[],
+    padre: NodoSuministrador | null,
+  ): { nodo: NodoSuministrador; padre: NodoSuministrador | null } | null => {
+    for (const n of nodos) {
+      if (n.id === nodoId) return { nodo: n, padre };
+      const dentro = buscar(n.hijos, n);
+      if (dentro) return dentro;
+    }
+    return null;
+  };
+  return buscar(raices, null);
+}
+
 /**
  * Posiciones que ofrece el árbol: la raíz y bajo cada nodo, salvo las que no valen. `excluidos` son las
  * relaciones que no pueden ser destino (el nodo que se mueve y sus dependientes); su padre actual
@@ -118,3 +137,44 @@ export function posicionesParaMover(raices: NodoSuministrador[], nodoId: number)
 export const puedeQuitar = (nodo: NodoSuministrador): boolean => nodo.hijos.length === 0;
 
 export const DEPENDENCIAS = "Tiene dependencias: mueva o quite antes sus suministradores.";
+
+export type AccionDestino =
+  | { tipo: "anadir"; empresaId: number }
+  | { tipo: "mover"; nodoId: number };
+
+export type EvaluacionDestino =
+  | { valido: true; posicion: Posicion; etiquetaSuelta: string }
+  | { valido: false; motivo: string };
+
+/** Evalúa si soltar una empresa o un nodo sobre `idpadre` (null = Órgano) es válido y devuelve la insignia o el motivo. */
+export function evaluarDestino(
+  raices: NodoSuministrador[],
+  accion: AccionDestino,
+  idpadre: number | null,
+): EvaluacionDestino {
+  const permitidas =
+    accion.tipo === "anadir"
+      ? posicionesParaAnadir(raices, accion.empresaId)
+      : posicionesParaMover(raices, accion.nodoId);
+  const posicion = permitidas.find((p) => p.idpadre === idpadre);
+  if (posicion) {
+    const etiquetaSuelta =
+      posicion.idpadre === null && posicion.aviso
+        ? posicion.aviso.replace(/^Formará una UTE con:\s*/, "Formará UTE con ")
+        : `Soltar como ${posicion.rol}`;
+    return { valido: true, posicion, etiquetaSuelta };
+  }
+  if (accion.tipo === "anadir") {
+    return { valido: false, motivo: "Ya existe en este nivel" };
+  }
+  const todos = aplanar(raices);
+  const actual = todos.find((t) => t.nodo.id === accion.nodoId);
+  if (!actual) return { valido: false, motivo: "No se ha encontrado la empresa" };
+  if (idpadre !== null && idsDe(actual.nodo).includes(idpadre)) {
+    return { valido: false, motivo: "No puede depender de sí misma" };
+  }
+  if (actual.padre === idpadre && (idpadre !== null || actual.nodo.principal)) {
+    return { valido: false, motivo: "Ya está en este nivel" };
+  }
+  return { valido: false, motivo: "Ya existe en este nivel" };
+}

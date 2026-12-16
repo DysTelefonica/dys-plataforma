@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { type DragEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import type { Suministradores as Arbol, Ficha, NodoSuministrador } from "../shared/ficha";
 import { esTramitador } from "../shared/perfil";
 import { type EmpresaCatalogo, MAX_EMPRESAS_CATALOGO } from "../shared/suministradores";
@@ -13,9 +13,12 @@ import {
 } from "./api";
 import { Dialogo } from "./Dialogo";
 import {
+  type AccionDestino,
+  buscarNodo,
   contarEmpresas,
   DEPENDENCIAS,
   etiquetaUte,
+  evaluarDestino,
   idsDelArbol,
   nombreUte,
   nombreVisible,
@@ -58,58 +61,128 @@ function IconoEmpresa({ tipo, clase }: { tipo: keyof typeof ICONOS_EMPRESA; clas
   );
 }
 
+function IconoAgarre() {
+  return (
+    <span className="fs-grip" aria-hidden="true">
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <circle cx="9" cy="6" r="1.6" />
+        <circle cx="15" cy="6" r="1.6" />
+        <circle cx="9" cy="12" r="1.6" />
+        <circle cx="15" cy="12" r="1.6" />
+        <circle cx="9" cy="18" r="1.6" />
+        <circle cx="15" cy="18" r="1.6" />
+      </svg>
+    </span>
+  );
+}
+
 const CLASE_ROL = (nodo: NodoSuministrador, padre: NodoSuministrador | null) =>
   padre ? "b-gry" : nodo.principal ? "b-grn" : "b-blu";
 
-/** Qué se está colocando: una empresa del catálogo que se añade, o una relación del árbol que se mueve. */
+const CONSEJO_REPOSO =
+  "Arrastre una empresa sobre el Órgano (contratista principal) o sobre una tarjeta (suministrador).";
+
+/** Qué se está colocando o arrastrando: una empresa del catálogo o una relación del árbol. */
 type Colocando =
   | { tipo: "anadir"; empresa: EmpresaCatalogo }
   | { tipo: "mover"; nodo: NodoSuministrador };
 
-/** Lo que el árbol necesita para editar; sin él, es de solo lectura. */
-type Edicion = {
-  /** Huecos ofrecidos por posición (clave null = la raíz); vacío si no se está colocando nada. */
-  huecos: Map<number | null, Posicion>;
-  moviendo: number | null;
-  ocupado: boolean;
-  onColocar: (posicion: Posicion) => void;
-  onMover: (nodo: NodoSuministrador) => void;
-  onQuitar: (nodo: NodoSuministrador) => void;
+type EstadoFranja = {
+  tipo: "idle" | "active" | "ok" | "err";
+  texto: string;
 };
 
-function Hueco({ posicion, edicion }: { posicion: Posicion; edicion: Edicion }) {
-  return (
-    <button
-      type="button"
-      className="fi-hueco"
-      data-hueco={posicion.idpadre === null ? "raiz" : "nodo"}
-      disabled={edicion.ocupado}
-      onClick={() => edicion.onColocar(posicion)}
-    >
-      <Icon nombre="plus" tam="sm" />
-      <span>{posicion.etiqueta}</span>
-      {posicion.aviso && <small>{posicion.aviso}</small>}
-    </button>
-  );
-}
+const accionDe = (item: Colocando): AccionDestino =>
+  item.tipo === "anadir"
+    ? { tipo: "anadir", empresaId: item.empresa.id }
+    : { tipo: "mover", nodoId: item.nodo.id };
+
+type ContextoArbol = {
+  raices: NodoSuministrador[];
+  puedeEditar: boolean;
+  ocupado: boolean;
+  seleccionado: number | "root" | null;
+  colocando: Colocando | null;
+  huecos: Map<number | null, Posicion>;
+  arrastrando: Colocando | null;
+  sobreDestino: number | null | undefined;
+  onSeleccionar: (id: number | "root") => void;
+  onColocar: (posicion: Posicion) => void;
+  onDragStartNodo: (nodo: NodoSuministrador, evento: DragEvent) => void;
+  onDragEnd: () => void;
+  onDragOverDestino: (idpadre: number | null, evento: DragEvent) => void;
+  onDragLeaveDestino: (idpadre: number | null, evento: DragEvent) => void;
+  onDropDestino: (idpadre: number | null, evento: DragEvent) => void;
+};
 
 function Nodo({
   nodo,
   padre,
-  raices,
-  edicion,
+  ctx,
 }: {
   nodo: NodoSuministrador;
   padre: NodoSuministrador | null;
-  raices: NodoSuministrador[];
-  edicion: Edicion | null;
+  ctx: ContextoArbol;
 }) {
-  const ute = padre ? null : etiquetaUte(nodo, raices);
+  const ute = padre ? null : etiquetaUte(nodo, ctx.raices);
   const nombre = nombreVisible(nodo);
-  const hueco = edicion?.huecos.get(nodo.id);
+  const seleccionada = ctx.seleccionado === nodo.id;
+  const moviendo =
+    (ctx.colocando?.tipo === "mover" && ctx.colocando.nodo.id === nodo.id) ||
+    (ctx.arrastrando?.tipo === "mover" && ctx.arrastrando.nodo.id === nodo.id);
+  const hueco = ctx.puedeEditar ? ctx.huecos.get(nodo.id) : undefined;
+  const evalArrastre =
+    ctx.puedeEditar && ctx.arrastrando
+      ? evaluarDestino(ctx.raices, accionDe(ctx.arrastrando), nodo.id)
+      : null;
+  const esHover = ctx.sobreDestino === nodo.id && evalArrastre !== null;
+  const esDestinoListo =
+    Boolean(hueco) || (Boolean(evalArrastre?.valido) && ctx.sobreDestino !== nodo.id);
+
+  const clases = [
+    "fi-nodo",
+    "fs-card",
+    seleccionada ? "sel" : "",
+    moviendo ? "mov" : "",
+    esDestinoListo ? "drop-target-ready" : "",
+    esHover ? (evalArrastre.valido ? "drop-over" : "drop-bad") : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const tecladoTarjeta = (evento: KeyboardEvent) => {
+    if (evento.key === "Enter" || evento.key === " ") {
+      evento.preventDefault();
+      ctx.onSeleccionar(nodo.id);
+    }
+  };
+
   return (
     <li>
-      <div className={`fi-nodo${edicion?.moviendo === nodo.id ? " mov" : ""}`}>
+      {/* biome-ignore lint/a11y/useSemanticElements: la tarjeta admite arrastre directo y contiene botones secundarios */}
+      <div
+        className={clases}
+        role="button"
+        tabIndex={0}
+        aria-pressed={seleccionada}
+        data-nodo={nodo.id}
+        data-foco={`nodo-${nodo.id}`}
+        draggable={ctx.puedeEditar && !ctx.ocupado}
+        onClick={() => ctx.onSeleccionar(nodo.id)}
+        onKeyDown={tecladoTarjeta}
+        onDragStart={(e) => ctx.onDragStartNodo(nodo, e)}
+        onDragEnd={ctx.onDragEnd}
+        onDragOver={(e) => ctx.onDragOverDestino(nodo.id, e)}
+        onDragLeave={(e) => ctx.onDragLeaveDestino(nodo.id, e)}
+        onDrop={(e) => ctx.onDropDestino(nodo.id, e)}
+      >
         <IconoEmpresa
           tipo={nodo.empresaPropia ? "propia" : "empresa"}
           clase={nodo.empresaPropia ? "propia" : undefined}
@@ -123,59 +196,63 @@ function Nodo({
             <span className={`badge ${CLASE_ROL(nodo, padre)}`}>{rolDelNodo(nodo, padre)}</span>
             {ute && <span className="badge b-blu">{ute}</span>}
             {nodo.empresaPropia && <span className="badge b-amb">Empresa del grupo</span>}
+            {nodo.hijos.length > 0 && (
+              <span className="badge b-gry">
+                {nodo.hijos.length} {nodo.hijos.length === 1 ? "subcontrata" : "subcontratas"}
+              </span>
+            )}
             <span className="sub num">
               <span className="sr">CIF </span>
               {nodo.cif}
             </span>
           </span>
         </span>
-        {edicion && (
-          <span className="fi-acc">
-            <button
-              type="button"
-              className="btn mini"
-              data-foco={`mover-${nodo.id}`}
-              disabled={edicion.ocupado}
-              onClick={() => edicion.onMover(nodo)}
-            >
-              <Icon nombre="move" tam="sm" />
-              Mover<span className="sr"> {nombre}</span>
-            </button>
-            <button
-              type="button"
-              className="btn mini dng"
-              data-foco={`quitar-${nodo.id}`}
-              disabled={edicion.ocupado}
-              onClick={() => edicion.onQuitar(nodo)}
-            >
-              <Icon nombre="trash" tam="sm" />
-              Quitar<span className="sr"> {nombre}</span>
-            </button>
+        {esHover && evalArrastre && (
+          <span className={`fs-role-cue${evalArrastre.valido ? "" : " bad"}`}>
+            {evalArrastre.valido ? evalArrastre.etiquetaSuelta : evalArrastre.motivo}
           </span>
         )}
+        {hueco && !esHover && (
+          <button
+            type="button"
+            className="btn mini pri fs-place-btn"
+            data-hueco="nodo"
+            disabled={ctx.ocupado}
+            aria-label={hueco.etiqueta}
+            onClick={(e) => {
+              e.stopPropagation();
+              ctx.onColocar(hueco);
+            }}
+          >
+            Colocar aquí
+          </button>
+        )}
       </div>
-      {(nodo.hijos.length > 0 || hueco) && (
+      {nodo.hijos.length > 0 && (
         <ul aria-label={`Suministradores de ${nombre}`}>
           {nodo.hijos.map((h) => (
-            <Nodo key={h.id} nodo={h} padre={nodo} raices={raices} edicion={edicion} />
+            <Nodo key={h.id} nodo={h} padre={nodo} ctx={ctx} />
           ))}
-          {hueco && edicion && (
-            <li>
-              <Hueco posicion={hueco} edicion={edicion} />
-            </li>
-          )}
         </ul>
       )}
     </li>
   );
 }
 
-function BuscadorEmpresas({
+function BuscadorLateral({
+  ocupado,
+  colocando,
+  arrastrandoId,
   onElegir,
-  onCerrar,
+  onDragStart,
+  onDragEnd,
 }: {
+  ocupado: boolean;
+  colocando: Colocando | null;
+  arrastrandoId: number | null;
   onElegir: (empresa: EmpresaCatalogo) => void;
-  onCerrar: () => void;
+  onDragStart: (empresa: EmpresaCatalogo, evento: DragEvent) => void;
+  onDragEnd: () => void;
 }) {
   const id = useId();
   const [texto, setTexto] = useState("");
@@ -184,10 +261,7 @@ function BuscadorEmpresas({
   const entrada = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    entrada.current?.focus();
-  }, []);
-  useEffect(() => {
-    const espera = setTimeout(() => setQ(texto.trim()), 250);
+    const espera = setTimeout(() => setQ(texto.trim()), 200);
     return () => clearTimeout(espera);
   }, [texto]);
 
@@ -199,13 +273,6 @@ function BuscadorEmpresas({
   });
   const empresas = busqueda.data?.empresas ?? [];
 
-  const teclado = (evento: KeyboardEvent) => {
-    if (evento.key !== "Escape") return;
-    evento.preventDefault();
-    evento.stopPropagation();
-    onCerrar();
-  };
-
   let estado = "Buscando…";
   if (busqueda.isError) estado = "No se ha podido buscar. Inténtelo de nuevo.";
   else if (busqueda.data) {
@@ -213,65 +280,157 @@ function BuscadorEmpresas({
       ? `Se muestran las primeras ${MAX_EMPRESAS_CATALOGO} empresas: escriba más para afinar la búsqueda.`
       : empresas.length === 0
         ? "Ninguna empresa coincide con la búsqueda."
-        : `${textoCuenta(empresas.length)} en el catálogo.`;
+        : "Arrastre una fila al árbol o pulse «Colocar» para elegir destino con teclado.";
   }
 
+  const limpiar = () => {
+    setTexto("");
+    setQ("");
+    setPropias(false);
+    entrada.current?.focus();
+  };
+
   return (
-    <fieldset className="fi-pop" onKeyDown={teclado}>
-      <legend className="sr">Buscar empresa para añadir</legend>
-      <div className="fi-sin">
-        <label className="sr" htmlFor={`${id}-q`}>
-          Buscar empresa por nombre, CIF o nemotécnico
-        </label>
-        <Icon nombre="search" tam="sm" />
-        <input
-          ref={entrada}
-          id={`${id}-q`}
-          type="search"
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          placeholder="Nombre, CIF o nemotécnico"
-          autoComplete="off"
-        />
+    <aside className="fs-pane fs-catalog" aria-labelledby={`${id}-titulo`}>
+      <div className="fs-pane-hd">
+        <h2 id={`${id}-titulo`} className="fs-pane-title">
+          Buscador de empresas
+        </h2>
+        <span className="fs-pane-hint num">
+          {busqueda.data
+            ? busqueda.data.truncada
+              ? `${MAX_EMPRESAS_CATALOGO}+ empresas`
+              : textoCuenta(empresas.length)
+            : "…"}
+        </span>
       </div>
-      <div className="fi-pie-pop">
-        <label className="chk2">
-          <input type="checkbox" checked={propias} onChange={(e) => setPropias(e.target.checked)} />
-          Nuestras Empresas
-        </label>
-        <button type="button" className="btn mini" onClick={onCerrar}>
-          Cerrar
-        </button>
+
+      <div className="fs-cat-filters">
+        <div className="fs-search-row">
+          <div className="fs-search-wrap">
+            <label className="sr" htmlFor={`${id}-q`}>
+              Buscar empresa por nombre, CIF o nemotécnico
+            </label>
+            <span className="fs-search-ic" aria-hidden="true">
+              <Icon nombre="search" tam="sm" />
+            </span>
+            <input
+              ref={entrada}
+              id={`${id}-q`}
+              className="fs-search-input"
+              type="search"
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+              placeholder="Nombre, CIF o nemotécnico"
+              autoComplete="off"
+            />
+          </div>
+          <button
+            type="button"
+            className="btn mini"
+            disabled={!texto && !propias}
+            onClick={limpiar}
+          >
+            Limpiar
+          </button>
+        </div>
+
+        <fieldset className="fs-pills">
+          <legend className="sr">Filtro rápido por tipo de empresa</legend>
+          <button
+            type="button"
+            className="fs-pill"
+            aria-pressed={!propias}
+            onClick={() => setPropias(false)}
+          >
+            Todas
+          </button>
+          <button
+            type="button"
+            className="fs-pill"
+            aria-pressed={propias}
+            onClick={() => setPropias(true)}
+          >
+            Nuestras Empresas
+          </button>
+        </fieldset>
+
+        <p className="fs-tip" role="status" aria-live="polite">
+          {estado}
+        </p>
       </div>
-      {empresas.length > 0 && (
-        <ul className="fi-res" aria-label="Empresas encontradas">
-          {empresas.map((e) => (
-            <li key={e.id}>
-              <button type="button" onClick={() => onElegir(e)}>
+
+      <div className="fs-cat-hd">
+        <span>Empresa / Suministrador</span>
+        <span>Arrastrar o colocar</span>
+      </div>
+
+      <ul className="fs-cat-list" aria-label="Empresas encontradas">
+        {empresas.length === 0 && !busqueda.isLoading ? (
+          <li className="fs-empty-list">
+            <b>Sin empresas que coincidan</b>
+            Pulse «Limpiar» para ver el catálogo completo.
+          </li>
+        ) : (
+          empresas.map((e) => {
+            const elegida = colocando?.tipo === "anadir" && colocando.empresa.id === e.id;
+            const arrastrando = arrastrandoId === e.id;
+            const nombre = nombreVisible(e);
+            return (
+              <li
+                key={e.id}
+                className={`fs-cat-item${elegida ? " picked" : ""}${arrastrando ? " dragging" : ""}`}
+                data-empresa={e.id}
+                draggable={!ocupado}
+                onDragStart={(ev) => onDragStart(e, ev)}
+                onDragEnd={onDragEnd}
+              >
+                <IconoAgarre />
                 <IconoEmpresa
                   tipo={e.propia ? "propia" : "empresa"}
                   clase={e.propia ? "propia" : undefined}
                 />
-                <span className="fi-txt">
-                  <span>
-                    <b className="fi-nemo">{nombreVisible(e)}</b>
-                    {nombreVisible(e) !== e.nombre && ` · ${e.nombre}`}
+                <span className="fs-c-info">
+                  <span className={`fs-c-name${e.propia ? " propia" : ""}`}>
+                    {nombre}
+                    {nombre !== e.nombre && <span className="fs-c-full"> · {e.nombre}</span>}
                   </span>
-                  <span className="sub num">
-                    <span className="sr">CIF </span>
-                    {e.cif}
+                  <span className="fs-c-sub">
+                    <span className="num">
+                      <span className="sr">CIF </span>
+                      {e.cif}
+                    </span>
                     {e.propia && <span className="badge b-amb">Empresa del grupo</span>}
                   </span>
                 </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="hint" role="status" aria-live="polite">
-        {estado}
-      </p>
-    </fieldset>
+                <button
+                  type="button"
+                  className={`btn mini${elegida ? " pri" : ""}`}
+                  disabled={ocupado}
+                  onClick={() => onElegir(e)}
+                >
+                  {elegida ? "Elegida" : "Colocar"}
+                  <span className="sr"> {e.nombre}</span>
+                </button>
+              </li>
+            );
+          })
+        )}
+      </ul>
+
+      <div className="fs-pane-ft">
+        <span className="fs-pane-ft-hint">¿Empresa no registrada?</span>
+        <button
+          type="button"
+          className="btn mini pri fs-sp fs-disabled"
+          aria-disabled="true"
+          title="Próximamente (catálogo editable de empresas)"
+          onClick={(e) => e.preventDefault()}
+        >
+          Nuevo suministrador
+        </button>
+      </div>
+    </aside>
   );
 }
 
@@ -288,7 +447,6 @@ function ConfirmarQuitar({
   onConfirmar: () => void;
   onCancelar: () => void;
 }) {
-  // El diálogo se abre en el efecto de `Dialogo` (hijo), que corre antes que este: la opción segura toma el foco después.
   const cancelar = useRef<HTMLButtonElement>(null);
   useEffect(() => cancelar.current?.focus(), []);
   return (
@@ -304,6 +462,50 @@ function ConfirmarQuitar({
         </button>
         <button type="button" className="btn pri dng" disabled={ocupado} onClick={onConfirmar}>
           Quitar del expediente
+        </button>
+      </div>
+    </Dialogo>
+  );
+}
+
+function DetalleEmpresa({
+  nodo,
+  padre,
+  raices,
+  onCerrar,
+}: {
+  nodo: NodoSuministrador;
+  padre: NodoSuministrador | null;
+  raices: NodoSuministrador[];
+  onCerrar: () => void;
+}) {
+  const cerrar = useRef<HTMLButtonElement>(null);
+  useEffect(() => cerrar.current?.focus(), []);
+  const ute = padre ? null : etiquetaUte(nodo, raices);
+  return (
+    <Dialogo titulo="Detalle de la empresa" icono="info" onCerrar={onCerrar}>
+      <div className="db">
+        <dl className="fs-dl">
+          <dt>Nombre</dt>
+          <dd>
+            <strong>{nodo.nombre}</strong>
+          </dd>
+          <dt>Nemotécnico</dt>
+          <dd>{nodo.nemotecnico?.trim() || "—"}</dd>
+          <dt>CIF</dt>
+          <dd className="num">{nodo.cif}</dd>
+          <dt>Tipo</dt>
+          <dd>{nodo.empresaPropia ? "Empresa propia (Nuestras Empresas)" : "Empresa externa"}</dd>
+          <dt>Rol en el expediente</dt>
+          <dd>
+            {rolDelNodo(nodo, padre)}
+            {ute ? ` (${ute})` : ""}
+          </dd>
+        </dl>
+      </div>
+      <div className="dfoot">
+        <button type="button" className="btn pri" onClick={onCerrar} ref={cerrar}>
+          Cerrar
         </button>
       </div>
     </Dialogo>
@@ -333,14 +535,28 @@ export function Suministradores({ ficha }: { ficha: Ficha }) {
 
   const raiz = useRef<HTMLDivElement>(null);
   const foco = useRef<string | null>(null);
-  const [buscando, setBuscando] = useState(false);
-  const [colocando, setColocando] = useState<Colocando | null>(null);
-  const [quitando, setQuitando] = useState<NodoSuministrador | null>(null);
-  const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [anuncio, setAnuncio] = useState("");
+  const arrastrandoRef = useRef<Colocando | null>(null);
 
-  // Lleva el foco al elemento pedido en cuanto existe (tras refrescar el árbol o cerrar un panel).
+  const [seleccionado, setSeleccionado] = useState<number | "root" | null>(null);
+  const [colocando, setColocando] = useState<Colocando | null>(null);
+  const [arrastrando, setArrastrando] = useState<Colocando | null>(null);
+  const [sobreDestino, setSobreDestino] = useState<number | null | undefined>(undefined);
+  const [quitando, setQuitando] = useState<NodoSuministrador | null>(null);
+  const [viendoDetalle, setViendoDetalle] = useState<boolean>(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [estado, setEstado] = useState<EstadoFranja>({ tipo: "idle", texto: CONSEJO_REPOSO });
+
+  const seleccionada = typeof seleccionado === "number" ? buscarNodo(s.nodos, seleccionado) : null;
+
+  // Si el nodo seleccionado ya no existe tras recargar, limpiar selección.
+  useEffect(() => {
+    if (typeof seleccionado === "number" && !buscarNodo(s.nodos, seleccionado)) {
+      setSeleccionado(null);
+      setViendoDetalle(false);
+    }
+  }, [s.nodos, seleccionado]);
+
+  // Lleva el foco al elemento pedido en cuanto existe (tras refrescar el árbol o abrir colocación).
   useEffect(() => {
     const clave = foco.current;
     if (!clave) return;
@@ -356,9 +572,8 @@ export function Suministradores({ ficha }: { ficha: Ficha }) {
     }
   });
 
-  const aviso = (mensaje: string, esError = false) => {
-    setError(esError ? mensaje : null);
-    setAnuncio(mensaje);
+  const aviso = (texto: string, tipo: EstadoFranja["tipo"] = "ok") => {
+    setEstado({ tipo, texto });
   };
 
   const posiciones: Posicion[] = !colocando
@@ -369,85 +584,75 @@ export function Suministradores({ ficha }: { ficha: Ficha }) {
   const huecos = new Map(posiciones.map((p) => [p.idpadre, p]));
 
   const cancelar = () => {
-    foco.current = colocando?.tipo === "mover" ? `mover-${colocando.nodo.id}` : "anadir";
+    if (colocando?.tipo === "mover") foco.current = `nodo-${colocando.nodo.id}`;
     setColocando(null);
-    aviso("Colocación cancelada.");
+    setEstado({ tipo: "idle", texto: CONSEJO_REPOSO });
   };
 
   const elegirEmpresa = (empresa: EmpresaCatalogo) => {
-    setBuscando(false);
+    if (colocando?.tipo === "anadir" && colocando.empresa.id === empresa.id) {
+      cancelar();
+      return;
+    }
     if (posicionesParaAnadir(s.nodos, empresa.id).length === 0) {
-      foco.current = "anadir";
-      aviso(`${nombreVisible(empresa)} ya figura en todas las posiciones posibles.`, true);
+      aviso(`${nombreVisible(empresa)} ya figura en todas las posiciones posibles.`, "err");
       return;
     }
     setColocando({ tipo: "anadir", empresa });
     foco.current = "primer-hueco";
-    aviso(`${nombreVisible(empresa)} elegida. Marque su posición en el árbol.`);
+    aviso(`Añadir ${nombreVisible(empresa)}: elija una posición del árbol.`, "active");
   };
 
   const empezarMover = (nodo: NodoSuministrador) => {
-    setBuscando(false);
     if (posicionesParaMover(s.nodos, nodo.id).length === 0) {
-      aviso(`${nombreVisible(nodo)} no tiene otra posición a la que moverse.`, true);
+      aviso(`${nombreVisible(nodo)} no tiene otra posición a la que moverse.`, "err");
       return;
     }
     setColocando({ tipo: "mover", nodo });
     foco.current = "primer-hueco";
-    aviso(`Elija la nueva posición de ${nombreVisible(nodo)}.`);
+    aviso(`Mover ${nombreVisible(nodo)}: elija una posición del árbol.`, "active");
   };
 
   const empezarQuitar = (nodo: NodoSuministrador) => {
-    setBuscando(false);
     if (!puedeQuitar(nodo)) {
-      foco.current = `quitar-${nodo.id}`;
-      aviso(DEPENDENCIAS, true);
+      aviso(DEPENDENCIAS, "err");
       return;
     }
-    setError(null);
     setQuitando(nodo);
-  };
-
-  const cerrarQuitar = () => {
-    if (quitando) foco.current = `quitar-${quitando.id}`;
-    setQuitando(null);
   };
 
   /** Una escritura: el árbol de la respuesta sustituye al de la ficha; si falla, se mantiene lo que había. */
   const ejecutar = async (
     operacion: () => Promise<Arbol>,
-    resultado: (nuevo: Arbol) => { mensaje: string; foco: string },
+    resultado: (nuevo: Arbol) => { mensaje: string; seleccion?: number | null; foco?: string },
   ) => {
     setOcupado(true);
-    setError(null);
     try {
       const nuevo = await operacion();
       cliente.setQueriesData<Ficha>({ queryKey: ["ficha"] }, (previa) =>
         previa && previa.id === ficha.id ? { ...previa, suministradores: nuevo } : previa,
       );
       const fin = resultado(nuevo);
-      foco.current = fin.foco;
+      if (fin.seleccion !== undefined) setSeleccionado(fin.seleccion);
+      if (fin.foco) foco.current = fin.foco;
       setColocando(null);
       setQuitando(null);
-      aviso(fin.mensaje);
+      aviso(fin.mensaje, "ok");
     } catch (fallo) {
-      // Un 404 indica que el árbol cambió desde otro sitio: se vuelve a cargar.
       if (fallo instanceof ApiError && fallo.status === 404) {
         void cliente.invalidateQueries({ queryKey: ["ficha"] });
         setColocando(null);
       }
-      if (quitando) foco.current = `quitar-${quitando.id}`;
       setQuitando(null);
-      aviso(textoError(fallo), true);
+      aviso(textoError(fallo), "err");
     } finally {
       setOcupado(false);
     }
   };
 
-  const colocar = (posicion: Posicion) => {
-    if (!colocando) return;
-    if (colocando.tipo === "anadir") {
-      const { empresa } = colocando;
+  const ejecutarColocacion = (item: Colocando, posicion: Posicion) => {
+    if (item.tipo === "anadir") {
+      const { empresa } = item;
       const antes = idsDelArbol(s.nodos);
       void ejecutar(
         () =>
@@ -460,20 +665,27 @@ export function Suministradores({ ficha }: { ficha: Ficha }) {
           const creada = idsDelArbol(nuevo.nodos).find((i) => !antes.includes(i));
           return {
             mensaje: `${nombreVisible(empresa)} añadida como ${posicion.rol}.`,
-            foco: creada ? `mover-${creada}` : "anadir",
+            seleccion: creada ?? null,
+            foco: creada ? `nodo-${creada}` : undefined,
           };
         },
       );
     } else {
-      const { nodo } = colocando;
+      const { nodo } = item;
       void ejecutar(
         () => moverEmpresa(ficha.id, nodo.id, { idpadre: posicion.idpadre }, actuando),
         () => ({
           mensaje: `${nombreVisible(nodo)} pasa a ser ${posicion.rol}.`,
-          foco: `mover-${nodo.id}`,
+          seleccion: nodo.id,
+          foco: `nodo-${nodo.id}`,
         }),
       );
     }
+  };
+
+  const colocar = (posicion: Posicion) => {
+    if (!colocando) return;
+    ejecutarColocacion(colocando, posicion);
   };
 
   const quitar = () => {
@@ -484,74 +696,141 @@ export function Suministradores({ ficha }: { ficha: Ficha }) {
       () => quitarEmpresa(ficha.id, nodo.id, actuando),
       () => ({
         mensaje: `${nombreVisible(nodo)} quitada del expediente.`,
-        foco: padre === null ? "anadir" : `mover-${padre}`,
+        seleccion: padre,
+        foco: padre !== null ? `nodo-${padre}` : "raiz",
       }),
     );
   };
 
-  const edicion: Edicion | null = puedeEditar
-    ? {
-        huecos,
-        moviendo: colocando?.tipo === "mover" ? colocando.nodo.id : null,
-        ocupado,
-        onColocar: colocar,
-        onMover: empezarMover,
-        onQuitar: empezarQuitar,
-      }
-    : null;
+  const iniciarArrastreEmpresa = (empresa: EmpresaCatalogo, evento: DragEvent) => {
+    if (!puedeEditar || ocupado) {
+      evento.preventDefault();
+      return;
+    }
+    const item: Colocando = { tipo: "anadir", empresa };
+    arrastrandoRef.current = item;
+    setArrastrando(item);
+    setColocando(null);
+    evento.dataTransfer.effectAllowed = "copy";
+    evento.dataTransfer.setData("text/plain", `anadir:${empresa.id}`);
+    aviso(
+      `Arrastrando «${nombreVisible(empresa)}»: suelte sobre el Órgano o sobre una empresa del árbol.`,
+      "active",
+    );
+  };
+
+  const iniciarArrastreNodo = (nodo: NodoSuministrador, evento: DragEvent) => {
+    if (!puedeEditar || ocupado) {
+      evento.preventDefault();
+      return;
+    }
+    evento.stopPropagation();
+    const item: Colocando = { tipo: "mover", nodo };
+    arrastrandoRef.current = item;
+    setArrastrando(item);
+    setColocando(null);
+    evento.dataTransfer.effectAllowed = "move";
+    evento.dataTransfer.setData("text/plain", `mover:${nodo.id}`);
+    aviso(
+      `Moviendo «${nombreVisible(nodo)}»: suelte sobre el Órgano o sobre otra empresa del árbol.`,
+      "active",
+    );
+  };
+
+  const terminarArrastre = () => {
+    arrastrandoRef.current = null;
+    setArrastrando(null);
+    setSobreDestino(undefined);
+    setEstado((actual) =>
+      actual.tipo === "active" ? { tipo: "idle", texto: CONSEJO_REPOSO } : actual,
+    );
+  };
+
+  const sobreUnDestino = (idpadre: number | null, evento: DragEvent) => {
+    const activo = arrastrandoRef.current;
+    if (!puedeEditar || ocupado || !activo) return;
+    evento.preventDefault();
+    evento.stopPropagation();
+    evento.dataTransfer.dropEffect = activo.tipo === "anadir" ? "copy" : "move";
+    if (sobreDestino !== idpadre) setSobreDestino(idpadre);
+  };
+
+  const salirDeDestino = (idpadre: number | null, evento: DragEvent) => {
+    if (evento.currentTarget.contains(evento.relatedTarget as Node | null)) return;
+    if (sobreDestino === idpadre) setSobreDestino(undefined);
+  };
+
+  const soltarEnDestino = (idpadre: number | null, evento: DragEvent) => {
+    evento.preventDefault();
+    evento.stopPropagation();
+    const activo = arrastrandoRef.current;
+    arrastrandoRef.current = null;
+    setArrastrando(null);
+    setSobreDestino(undefined);
+    if (!puedeEditar || ocupado || !activo) return;
+    const evalRes = evaluarDestino(s.nodos, accionDe(activo), idpadre);
+    if (!evalRes.valido) {
+      aviso(evalRes.motivo, "err");
+      return;
+    }
+    ejecutarColocacion(activo, evalRes.posicion);
+  };
 
   const teclado = (evento: KeyboardEvent) => {
-    if (evento.key === "Escape" && colocando && !quitando) {
+    if (evento.key === "Escape" && colocando && !quitando && !viendoDetalle) {
       evento.preventDefault();
       cancelar();
     }
+  };
+
+  const ctx: ContextoArbol = {
+    raices: s.nodos,
+    puedeEditar,
+    ocupado,
+    seleccionado,
+    colocando,
+    huecos,
+    arrastrando,
+    sobreDestino,
+    onSeleccionar: setSeleccionado,
+    onColocar: colocar,
+    onDragStartNodo: iniciarArrastreNodo,
+    onDragEnd: terminarArrastre,
+    onDragOverDestino: sobreUnDestino,
+    onDragLeaveDestino: salirDeDestino,
+    onDropDestino: soltarEnDestino,
   };
 
   const ps = principales(s.nodos);
   const nombreDeUte = nombreUte(s.nodos);
   const otras = s.nodos.filter((n) => !n.principal);
   const lista = (nodos: NodoSuministrador[]) =>
-    nodos.map((n) => <Nodo key={n.id} nodo={n} padre={null} raices={s.nodos} edicion={edicion} />);
-  const huecoRaiz = huecos.get(null);
-  const nombreColocado = colocando
-    ? nombreVisible(colocando.tipo === "anadir" ? colocando.empresa : colocando.nodo)
-    : "";
+    nodos.map((n) => <Nodo key={n.id} nodo={n} padre={null} ctx={ctx} />);
+
+  const huecoRaiz = puedeEditar ? huecos.get(null) : undefined;
+  const evalRaiz =
+    puedeEditar && arrastrando ? evaluarDestino(s.nodos, accionDe(arrastrando), null) : null;
+  const raizHover = sobreDestino === null && evalRaiz !== null;
+  const raizClases = [
+    "fi-org",
+    "fs-root-drop",
+    seleccionado === "root" ? "sel" : "",
+    huecoRaiz || (evalRaiz?.valido && sobreDestino !== null) ? "drop-target-ready" : "",
+    raizHover ? (evalRaiz.valido ? "drop-over" : "drop-bad") : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const pistaPie = seleccionada
+    ? `Seleccionada: ${nombreVisible(seleccionada.nodo)}`
+    : seleccionado === "root"
+      ? "Órgano de contratación seleccionado"
+      : "Seleccione una empresa del árbol";
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: Esc cancela la colocación desde cualquier punto del árbol
+    // biome-ignore lint/a11y/noStaticElementInteractions: Esc cancela la colocación desde cualquier punto del panel
     <div ref={raiz} onKeyDown={teclado}>
-      <div className="fi-barra">
-        <h2>
-          Empresas del expediente{" "}
-          <span className="badge b-gry num">{textoCuenta(contarEmpresas(s.nodos))}</span>
-        </h2>
-        {edicion && (
-          <button
-            type="button"
-            className="btn pri fi-anadir"
-            data-foco="anadir"
-            aria-expanded={buscando}
-            disabled={ocupado}
-            onClick={() => {
-              setColocando(null);
-              setBuscando(!buscando);
-            }}
-          >
-            <Icon nombre="plus" tam="sm" />
-            Añadir empresa
-          </button>
-        )}
-      </div>
-      {edicion && buscando && (
-        <BuscadorEmpresas
-          onElegir={elegirEmpresa}
-          onCerrar={() => {
-            foco.current = "anadir";
-            setBuscando(false);
-          }}
-        />
-      )}
-      {!edicion && (
+      {!puedeEditar && (
         <div className="fi-aviso" role="note">
           <Icon nombre="lock" tam="sm" />
           {modo === "ver" ? (
@@ -567,87 +846,183 @@ export function Suministradores({ ficha }: { ficha: Ficha }) {
           )}
         </div>
       )}
-      {colocando && (
-        <div className="fi-colocando" role="status">
-          <span>
-            {colocando.tipo === "anadir" ? "Añadir" : "Mover"} <b>{nombreColocado}</b>: elija una
-            posición del árbol.
-          </span>
-          <button type="button" className="btn mini" onClick={cancelar} disabled={ocupado}>
-            Cancelar
-          </button>
-        </div>
-      )}
-      {error && (
-        <p className="err fi-error" role="alert">
-          <Icon nombre="alert" tam="sm" /> {error}
-        </p>
-      )}
-      <div className="fi-arbol">
-        <div className="fi-org">
-          <IconoEmpresa tipo="org" clase="org" />
-          <span>Órgano de contratación{s.organo ? ` (${s.organo})` : ""}</span>
-        </div>
-        <div className="fi-raiz">
-          {s.nodos.length === 0 ? (
-            <p className="nul">Este expediente aún no tiene empresas.</p>
-          ) : (
-            <>
-              {nombreDeUte ? (
-                <section
-                  className="fi-ute"
-                  aria-label={`Unión temporal de empresas: ${ps.map(nombreVisible).join(", ")}`}
+
+      <div className={`fs-split${puedeEditar ? "" : " readonly"}`}>
+        <section className="fs-pane" aria-label="Árbol de empresas del expediente">
+          <div className="fs-pane-hd">
+            <h2 className="fs-pane-title">
+              Empresas del expediente{" "}
+              <span className="badge b-gry num">{textoCuenta(contarEmpresas(s.nodos))}</span>
+            </h2>
+            <span className="fs-pane-hint">
+              {puedeEditar ? "Suelte sobre el Órgano o cualquier tarjeta" : "Solo lectura"}
+            </span>
+          </div>
+
+          <div className="fs-pane-body">
+            {puedeEditar && (
+              <div
+                className={`fs-live ${estado.tipo}`}
+                role={estado.tipo === "err" ? "alert" : "status"}
+                aria-live={estado.tipo === "err" ? "assertive" : "polite"}
+              >
+                <span>
+                  {estado.tipo === "err" && <Icon nombre="alert" tam="sm" />} {estado.texto}
+                </span>
+                {colocando && (
+                  <button type="button" className="btn mini" disabled={ocupado} onClick={cancelar}>
+                    Cancelar
+                  </button>
+                )}
+              </div>
+            )}
+
+            <div className="fi-arbol fs-arbol">
+              {/* biome-ignore lint/a11y/useSemanticElements: cabecera raíz interactiva y destino de suelta */}
+              <div
+                className={raizClases}
+                role="button"
+                tabIndex={0}
+                aria-pressed={seleccionado === "root"}
+                data-foco="raiz"
+                data-destino="raiz"
+                onClick={() => setSeleccionado("root")}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setSeleccionado("root");
+                  }
+                }}
+                onDragOver={(e) => sobreUnDestino(null, e)}
+                onDragLeave={(e) => salirDeDestino(null, e)}
+                onDrop={(e) => soltarEnDestino(null, e)}
+              >
+                <span className="fs-root-left">
+                  <IconoEmpresa tipo="org" clase="org" />
+                  <span>Órgano de contratación{s.organo ? ` (${s.organo})` : ""}</span>
+                </span>
+                {raizHover && evalRaiz && (
+                  <span className={`fs-role-cue${evalRaiz.valido ? "" : " bad"}`}>
+                    {evalRaiz.valido ? evalRaiz.etiquetaSuelta : evalRaiz.motivo}
+                  </span>
+                )}
+                {huecoRaiz && !raizHover && (
+                  <button
+                    type="button"
+                    className="btn mini pri fs-place-btn"
+                    data-hueco="raiz"
+                    disabled={ocupado}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      colocar(huecoRaiz);
+                    }}
+                  >
+                    {huecoRaiz.etiqueta}
+                    {huecoRaiz.aviso ? ` · ${huecoRaiz.aviso}` : ""}
+                  </button>
+                )}
+              </div>
+
+              <div className="fi-raiz fs-branch">
+                {s.nodos.length === 0 ? (
+                  <p className="nul fs-empty">Este expediente aún no tiene empresas.</p>
+                ) : (
+                  <>
+                    {nombreDeUte ? (
+                      <section
+                        className="fi-ute"
+                        aria-label={`Unión temporal de empresas: ${ps.map(nombreVisible).join(", ")}`}
+                      >
+                        <div className="fi-uh">
+                          <IconoEmpresa tipo="ute" clase="ute" />
+                          <span>{nombreDeUte}</span>
+                        </div>
+                        <ul className="fi-nivel" aria-label="Contratistas principales">
+                          {lista(ps)}
+                        </ul>
+                      </section>
+                    ) : (
+                      <ul className="fi-nivel" aria-label="Empresas del expediente">
+                        {lista(s.nodos)}
+                      </ul>
+                    )}
+                    {nombreDeUte && otras.length > 0 && (
+                      <ul className="fi-nivel" aria-label="Participaciones de Telefónica">
+                        {lista(otras)}
+                      </ul>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="fs-pane-ft">
+            {puedeEditar && (
+              <>
+                <button
+                  type="button"
+                  className="btn mini dng"
+                  disabled={ocupado || !seleccionada}
+                  onClick={() => seleccionada && empezarQuitar(seleccionada.nodo)}
                 >
-                  <div className="fi-uh">
-                    <IconoEmpresa tipo="ute" clase="ute" />
-                    {nombreDeUte}
-                  </div>
-                  <ul className="fi-nivel" aria-label="Contratistas principales">
-                    {lista(ps)}
-                  </ul>
-                </section>
-              ) : (
-                <ul className="fi-nivel" aria-label="Empresas del expediente">
-                  {lista(s.nodos)}
-                </ul>
-              )}
-              {nombreDeUte && otras.length > 0 && (
-                <ul className="fi-nivel" aria-label="Participaciones de Telefónica">
-                  {lista(otras)}
-                </ul>
-              )}
-            </>
-          )}
-          {huecoRaiz && edicion && <Hueco posicion={huecoRaiz} edicion={edicion} />}
-        </div>
+                  <Icon nombre="trash" tam="sm" />
+                  Quitar de expediente
+                </button>
+                <button
+                  type="button"
+                  className="btn mini"
+                  disabled={ocupado || !seleccionada}
+                  onClick={() => seleccionada && empezarMover(seleccionada.nodo)}
+                >
+                  <Icon nombre="move" tam="sm" />
+                  Mover
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className="btn mini"
+              disabled={!seleccionada}
+              onClick={() => seleccionada && setViendoDetalle(true)}
+            >
+              <Icon nombre="eye" tam="sm" />
+              Ver detalle
+            </button>
+            <span className="fs-pane-ft-hint fs-sp">{pistaPie}</span>
+          </div>
+        </section>
+
+        {puedeEditar && (
+          <BuscadorLateral
+            ocupado={ocupado}
+            colocando={colocando}
+            arrastrandoId={arrastrando?.tipo === "anadir" ? arrastrando.empresa.id : null}
+            onElegir={elegirEmpresa}
+            onDragStart={iniciarArrastreEmpresa}
+            onDragEnd={terminarArrastre}
+          />
+        )}
       </div>
-      <div className="sr" role="status" aria-live="polite">
-        {anuncio}
-      </div>
+
       {quitando && (
         <ConfirmarQuitar
           nodo={quitando}
-          padre={padreNodo(s.nodos, quitando.id)}
+          padre={buscarNodo(s.nodos, quitando.id)?.padre ?? null}
           ocupado={ocupado}
           onConfirmar={quitar}
-          onCancelar={cerrarQuitar}
+          onCancelar={() => setQuitando(null)}
+        />
+      )}
+
+      {viendoDetalle && seleccionada && (
+        <DetalleEmpresa
+          nodo={seleccionada.nodo}
+          padre={seleccionada.padre}
+          raices={s.nodos}
+          onCerrar={() => setViendoDetalle(false)}
         />
       )}
     </div>
   );
-}
-
-/** El nodo del que cuelga `nodoId`, para decir su rol en palabras. */
-function padreNodo(raices: NodoSuministrador[], nodoId: number): NodoSuministrador | null {
-  const idPadre = padreDe(raices, nodoId);
-  if (idPadre === null) return null;
-  const buscar = (nodos: NodoSuministrador[]): NodoSuministrador | null => {
-    for (const n of nodos) {
-      if (n.id === idPadre) return n;
-      const dentro = buscar(n.hijos);
-      if (dentro) return dentro;
-    }
-    return null;
-  };
-  return buscar(raices);
 }

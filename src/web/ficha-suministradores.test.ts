@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { NodoSuministrador } from "../shared/ficha";
 import {
+  buscarNodo,
   contarEmpresas,
   etiquetaUte,
+  evaluarDestino,
   idsDelArbol,
   nombreUte,
   nombreVisible,
@@ -211,5 +213,78 @@ describe("recorrer el árbol", () => {
     expect(padreDe(arbol, 4)).toBe(3);
     expect(padreDe(arbol, 1)).toBeNull();
     expect(padreDe(arbol, 99)).toBeNull();
+  });
+
+  it("localiza un nodo junto a su padre por id de relación", () => {
+    const encontrado = buscarNodo(arbol, 4);
+    expect(encontrado?.nodo.nombre).toBe("D");
+    expect(encontrado?.padre?.nombre).toBe("C");
+    expect(buscarNodo(arbol, 1)?.padre).toBeNull();
+    expect(buscarNodo(arbol, 99)).toBeNull();
+  });
+});
+
+describe("evaluarDestino para arrastre directo", () => {
+  const nieto = nodo(4, "Cables", { nemotecnico: "CCA", principal: false });
+  const hijo = nodo(3, "Mecanizados", { nemotecnico: "MPL", principal: false, hijos: [nieto] });
+  const ina = nodo(1, "Ingeniería Naval", { nemotecnico: "INA", hijos: [hijo] });
+  const ctd = nodo(2, "Comunicaciones del Duero", { nemotecnico: "CTD" });
+  const raices = [ina, ctd];
+
+  it("valida añadir en la raíz y avisa de UTE cuando ya hay principales", () => {
+    expect(evaluarDestino([], { tipo: "anadir", empresaId: 9 }, null)).toMatchObject({
+      valido: true,
+      etiquetaSuelta: "Soltar como contratista principal",
+    });
+    expect(evaluarDestino([ina], { tipo: "anadir", empresaId: 9 }, null)).toMatchObject({
+      valido: true,
+      etiquetaSuelta: "Formará UTE con INA",
+    });
+    expect(evaluarDestino(raices, { tipo: "anadir", empresaId: 9 }, null)).toMatchObject({
+      valido: true,
+      etiquetaSuelta: "Formará UTE con INA, CTD",
+    });
+  });
+
+  it("valida añadir bajo un nodo y rechaza duplicados bajo el mismo padre", () => {
+    expect(evaluarDestino([ina], { tipo: "anadir", empresaId: 9 }, 1)).toMatchObject({
+      valido: true,
+      etiquetaSuelta: "Soltar como suministrador de INA",
+    });
+    expect(evaluarDestino([ina], { tipo: "anadir", empresaId: 1 }, null)).toEqual({
+      valido: false,
+      motivo: "Ya existe en este nivel",
+    });
+    expect(evaluarDestino([ina], { tipo: "anadir", empresaId: 3 }, 1)).toEqual({
+      valido: false,
+      motivo: "Ya existe en este nivel",
+    });
+  });
+
+  it("valida mover un nodo y rechaza ciclos, mismo nivel y duplicados", () => {
+    expect(evaluarDestino(raices, { tipo: "mover", nodoId: 3 }, 2)).toMatchObject({
+      valido: true,
+      etiquetaSuelta: "Soltar como suministrador de CTD",
+    });
+    expect(evaluarDestino(raices, { tipo: "mover", nodoId: 3 }, null)).toMatchObject({
+      valido: true,
+      etiquetaSuelta: "Formará UTE con INA, CTD",
+    });
+    expect(evaluarDestino(raices, { tipo: "mover", nodoId: 3 }, 1)).toEqual({
+      valido: false,
+      motivo: "Ya está en este nivel",
+    });
+    expect(evaluarDestino(raices, { tipo: "mover", nodoId: 3 }, 3)).toEqual({
+      valido: false,
+      motivo: "No puede depender de sí misma",
+    });
+    expect(evaluarDestino(raices, { tipo: "mover", nodoId: 3 }, 4)).toEqual({
+      valido: false,
+      motivo: "No puede depender de sí misma",
+    });
+    expect(evaluarDestino(raices, { tipo: "mover", nodoId: 1 }, null)).toEqual({
+      valido: false,
+      motivo: "Ya está en este nivel",
+    });
   });
 });

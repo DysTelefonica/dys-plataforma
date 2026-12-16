@@ -82,11 +82,12 @@ test(titulo("U02"), async ({ page }) => {
   await foto(page, "U02", "modificados");
 
   await pestana(page, "Suministradores").click();
-  await expect(panel.getByRole("button", { name: "Añadir empresa" })).toBeVisible();
+  await expect(panel.getByLabel("Buscar empresa")).toBeVisible();
   const nEmpresas = await panel.locator(".fi-nodo").count();
   expect(nEmpresas).toBeGreaterThan(0);
-  await expect(panel.getByRole("button", { name: /^Mover/ })).toHaveCount(nEmpresas);
-  await expect(panel.getByRole("button", { name: /^Quitar/ })).toHaveCount(nEmpresas);
+  await expect(panel.getByRole("button", { name: "Quitar de expediente" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Mover", exact: true })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Ver detalle" })).toBeVisible();
   await foto(page, "U02", "suministradores");
 
   await pestana(page, "Entidades").click();
