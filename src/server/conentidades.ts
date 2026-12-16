@@ -45,6 +45,45 @@ const SI = sql`'sí'`;
 type Expr = RawBuilder<unknown>;
 
 /*
+ * Longitud de las columnas Cadena* de la caché: varchar(255) todas (migración 0002; las de la
+ * réplica del ensayo no la cambian). El legacy no recorta en ningún sitio: si una cadena la supera,
+ * el hijo se guarda y la caché falla y queda desactualizada (docs/defectos-legacy.md). La web guarda
+ * el hijo y escribe la caché recortada al último elemento completo que quepa (decisión de
+ * SANEAMIENTO, 2026-12-16): nunca a mitad de un elemento ni de un separador. Si ni el primero cabe,
+ * NULL, que es como el legacy guarda lo vacío. Cada recorte deja un aviso en el log.
+ */
+const MAXIMO = 255;
+/** Columnas con límite y el separador de nivel superior de sus elementos. */
+const SEPARADORES = {
+  cadenapecal: "|",
+  cadenacontratistas: "|",
+  cadenasubcontratistas: "|",
+  cadenacomerciales: "|",
+  cadenajps: "|",
+  cadenaracs: "|",
+  cadenacorreoracs: ";",
+  cadenahitos: "|",
+  cadenalugares: "|",
+} as const;
+const limitada = (c: string): c is keyof typeof SEPARADORES => c in SEPARADORES;
+
+/** Registro de avisos mínimo: lo cumplen `request.log` de Fastify y `console`. */
+export type Aviso = { warn: (objeto: object, mensaje: string) => void };
+const SIN_AVISO: Aviso = { warn: () => {} };
+
+/**
+ * Recorta `valor` al último elemento completo que quepa en MAXIMO: se toma un carácter más del
+ * máximo, de modo que si el siguiente carácter ya es un separador no se pierde el último elemento,
+ * y se corta justo antes del último separador. Sin separadores (ni el primer elemento cabe), NULL.
+ */
+const recortada = (valor: Expr, separador: string): Expr => {
+  const hastaUltimoSeparador = `^(.*)\\${separador}`;
+  return sql`(CASE WHEN length(${valor}) <= ${sql.lit(MAXIMO)} THEN ${valor}
+    ELSE nullif(rtrim(substring(left(${valor}, ${sql.lit(MAXIMO + 1)}) from ${sql.lit(hastaUltimoSeparador)}),
+                      ${sql.lit(separador)}), '') END)`;
+};
+
+/*
  * Une los valores `v` (ordenados por `ord`) con `separador`, como el bucle de las propiedades
  * Cadena* del legacy: `If cadena = "" Then cadena = v Else cadena = cadena & sep & v`, de modo que
  * los elementos vacíos del principio no cuentan y los demás sí. Sin elementos, NULL.
@@ -247,41 +286,84 @@ const COLUMNAS: Record<Ambito, readonly Columna[]> = {
 /**
  * Registrar (cls:17-167) para cada expediente de `ids`: si no tiene fila, la crea entera con el
  * ámbito Todo; si la tiene, reescribe solo las columnas del ámbito. Un id que no existe en
- * TbExpedientes se ignora.
+ * TbExpedientes se ignora. Las Cadena* que superan su columna se recortan (véase MAXIMO) y se
+ * avisa en `log`.
  */
 export async function registrarExpEntidades(
   trx: Transaction<Database>,
   ids: number[],
   ambito: Ambito = "Todo",
+  log: Aviso = SIN_AVISO,
 ): Promise<void> {
-  await escribir(trx, ids, COLUMNAS[ambito]);
+  await escribir(trx, ids, COLUMNAS[ambito], log);
+}
+
+/** Valores completos de las columnas, calculados una sola vez por expediente (`calc`). */
+const calculo = (ids: number[], columnas: readonly Columna[]): Expr =>
+  sql`SELECT e.idexpediente, ${sql.join(
+    columnas.map((c) => sql`${EXPRESIONES[c]} AS ${sql.id(c)}`),
+  )}
+    FROM ${sql.table(`${L}.tbexpedientes`)} e
+    WHERE e.idexpediente = ANY(${ids}::int[])`;
+
+/** Lo que se escribe de cada columna: el valor de `calc`, recortado si tiene límite. */
+const valorEscrito = (c: Columna): Expr =>
+  limitada(c) ? recortada(sql`calc.${sql.id(c)}`, SEPARADORES[c]) : sql`calc.${sql.id(c)}`;
+
+/** Longitudes de las columnas con límite, para detectar y avisar de los recortes. */
+const longitudes = (columnas: readonly Columna[]): Expr =>
+  sql.join(
+    columnas.filter(limitada).map((c) => sql`length(calc.${sql.id(c)}) AS ${sql.id(`l_${c}`)}`),
+  );
+
+type FilaLongitudes = { idexpediente: number } & Record<string, number | null>;
+
+function avisarRecortes(log: Aviso, filas: FilaLongitudes[]): void {
+  for (const f of filas) {
+    for (const [clave, longitud] of Object.entries(f)) {
+      if (!clave.startsWith("l_") || longitud === null || longitud <= MAXIMO) continue;
+      log.warn(
+        { expediente: f.idexpediente, columna: clave.slice(2), longitud, maximo: MAXIMO },
+        "Cadena de la caché recortada al último elemento completo que cabe en la columna",
+      );
+    }
+  }
 }
 
 async function escribir(
   trx: Transaction<Database>,
   ids: number[],
   columnas: readonly Columna[],
+  log: Aviso,
 ): Promise<void> {
   const lista = [...new Set(ids)];
   // Primero el alta (ON CONFLICT DO NOTHING no pisa la fila de otra transacción) y luego el resto.
-  const { rows: altas } = await sql<{ id: number }>`
-    INSERT INTO ${sql.table(`${L}.tbexpedientesconentidades`)}
-      (idexpediente, ${sql.join(COLUMNAS.Todo.map((c) => sql.id(c)))})
-    SELECT e.idexpediente, ${sql.join(COLUMNAS.Todo.map((c) => EXPRESIONES[c]))}
-    FROM ${sql.table(`${L}.tbexpedientes`)} e
-    WHERE e.idexpediente = ANY(${lista}::int[])
-    ON CONFLICT (idexpediente) DO NOTHING
-    RETURNING idexpediente AS id`.execute(trx);
-  const creadas = new Set(altas.map((r) => r.id));
+  // El cálculo se hace una vez (`calc`); el alta devuelve las longitudes de las filas que crea.
+  const { rows: altas } = await sql<FilaLongitudes>`
+    WITH calc AS MATERIALIZED (${calculo(lista, COLUMNAS.Todo)}),
+    alta AS (
+      INSERT INTO ${sql.table(`${L}.tbexpedientesconentidades`)}
+        (idexpediente, ${sql.join(COLUMNAS.Todo.map((c) => sql.id(c)))})
+      SELECT calc.idexpediente, ${sql.join(COLUMNAS.Todo.map(valorEscrito))} FROM calc
+      ON CONFLICT (idexpediente) DO NOTHING
+      RETURNING idexpediente)
+    SELECT calc.idexpediente, ${longitudes(COLUMNAS.Todo)}
+    FROM calc JOIN alta ON alta.idexpediente = calc.idexpediente`.execute(trx);
+  avisarRecortes(log, altas);
+  const creadas = new Set(altas.map((r) => r.idexpediente));
   const existentes = lista.filter((id) => !creadas.has(id));
   if (existentes.length === 0) return;
-  await sql`
-    UPDATE ${sql.table(`${L}.tbexpedientesconentidades`)} c
-    SET ${sql.join(columnas.map((col) => sql`${sql.id(col)} = ${EXPRESIONES[col]}`))}
-    FROM ${sql.table(`${L}.tbexpedientes`)} e
-    WHERE c.idexpediente = e.idexpediente AND e.idexpediente = ANY(${existentes}::int[])`.execute(
-    trx,
-  );
+  const { rows: cambiadas } = await sql<FilaLongitudes>`
+    WITH calc AS MATERIALIZED (${calculo(existentes, columnas)}),
+    cambio AS (
+      UPDATE ${sql.table(`${L}.tbexpedientesconentidades`)} c
+      SET ${sql.join(columnas.map((col) => sql`${sql.id(col)} = ${valorEscrito(col)}`))}
+      FROM calc
+      WHERE c.idexpediente = calc.idexpediente
+      RETURNING c.idexpediente)
+    SELECT calc.idexpediente${columnas.some(limitada) ? sql`, ${longitudes(columnas)}` : sql``}
+    FROM calc JOIN cambio ON cambio.idexpediente = calc.idexpediente`.execute(trx);
+  avisarRecortes(log, cambiadas);
 }
 
 /*
@@ -292,6 +374,7 @@ async function escribir(
 export async function registrarEnlaceE2E(
   trx: Transaction<Database>,
   idsExpedientes: number[],
+  log?: Aviso,
 ): Promise<void> {
-  await registrarExpEntidades(trx, idsExpedientes, "E2E");
+  await registrarExpEntidades(trx, idsExpedientes, "E2E", log);
 }

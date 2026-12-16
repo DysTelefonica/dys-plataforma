@@ -15,7 +15,7 @@ import {
 import { idExpedienteSchema } from "../shared/ficha.js";
 import { esTramitador } from "../shared/perfil.js";
 import { contiene } from "./busqueda.js";
-import { registrarExpEntidades } from "./conentidades.js";
+import { type Aviso, registrarExpEntidades } from "./conentidades.js";
 import type { Database } from "./db.js";
 import { errorDeConsulta } from "./expedientes.js";
 import { CODIGO } from "./tareas.js";
@@ -181,6 +181,7 @@ export function registrarCambiarTipo(
     id: number,
     tipoElegido: string | undefined,
     idpadre: number | null,
+    log: Aviso,
   ): Promise<ResultadoCambioTipo> {
     const ids = idpadre === null || idpadre === id ? [id] : [id, idpadre];
     const { rows } = await sql<Fila>`
@@ -230,7 +231,7 @@ export function registrarCambiarTipo(
           esexpediente = ${nuevo.banderas.esexpediente}, tipo = ${nuevo.tipo}
       WHERE idexpediente = ${id}`.execute(trx);
     // RegistrarCambioTipo llama a RegistrarExpEntidades sin ámbito, es decir, Todo (ExpedienteOperaciones.cls:2060).
-    await registrarExpEntidades(trx, [id]);
+    await registrarExpEntidades(trx, [id], "Todo", log);
     return { id, tipo: nuevo.nodo, idpadre: nuevo.idpadre };
   }
 
@@ -246,7 +247,9 @@ export function registrarCambiarTipo(
       try {
         const resultado = await db
           .transaction()
-          .execute((trx) => aplicar(trx, id, cuerpo.data.tipo, cuerpo.data.idpadre ?? null));
+          .execute((trx) =>
+            aplicar(trx, id, cuerpo.data.tipo, cuerpo.data.idpadre ?? null, request.log),
+          );
         // Como el legacy, tras confirmar: un fallo aquí se registra y no deshace el cambio.
         try {
           await registrarUltimoCambio(db, id, identidadDe(request), ahora(), request.log);

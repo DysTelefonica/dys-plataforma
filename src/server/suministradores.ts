@@ -10,7 +10,7 @@ import {
   moverEmpresaSchema,
 } from "../shared/suministradores.js";
 import { contiene } from "./busqueda.js";
-import { registrarExpEntidades } from "./conentidades.js";
+import { type Aviso, registrarExpEntidades } from "./conentidades.js";
 import type { Database } from "./db.js";
 import { errorDeConsulta, plegar } from "./expedientes.js";
 import { arbol, filasSuministradores } from "./ficha.js";
@@ -76,7 +76,7 @@ function cuelgaDe(relaciones: Relacion[], desde: number, rel: number): boolean {
  * TbExpedientesConEntidades, recalculando la fila entera con RegistrarExpEntidades (ámbito Todo,
  * conentidades.ts), como la fachada del legacy; si la fila no existe, se crea entera.
  */
-async function sincronizar(trx: Trx, id: number): Promise<void> {
+async function sincronizar(trx: Trx, id: number, log: Aviso): Promise<void> {
   const { rows } = await sql<{ n: string }>`
     SELECT count(*) AS n
     FROM expedientes_legacy.tbexpedientessuministradores x
@@ -87,7 +87,7 @@ async function sincronizar(trx: Trx, id: number): Promise<void> {
     SET contratistaprincipal = ${Number(rows[0]?.n) > 0 ? "Sí" : "No"}
     WHERE idexpediente = ${id}`.execute(trx);
 
-  await registrarExpEntidades(trx, [id]);
+  await registrarExpEntidades(trx, [id], "Todo", log);
 }
 
 const identidadDe = (request: FastifyRequest) => {
@@ -165,7 +165,7 @@ export function registrarSuministradores(
           throw new Rechazo(404, "La empresa no está en este expediente.");
         }
         await accion(trx, rows, id);
-        await sincronizar(trx, id);
+        await sincronizar(trx, id, request.log);
         const organo = await sql<{ organo: string | null }>`
           SELECT o.organocontratacion AS organo FROM expedientes_legacy.tbexpedientes e
           LEFT JOIN expedientes_legacy.tborganoscontratacion o

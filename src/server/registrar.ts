@@ -25,7 +25,7 @@ import {
   registrarSchema,
 } from "../shared/registrar.js";
 import { cargarCombos } from "./catalogo-combos.js";
-import { registrarExpEntidades } from "./conentidades.js";
+import { type Aviso, registrarExpEntidades } from "./conentidades.js";
 import type { Database } from "./db.js";
 import type { PuertoDependenciasExternas } from "./dependencias-externas/puerto.js";
 import { errorDeConsulta } from "./expedientes.js";
@@ -165,6 +165,7 @@ export function registrarRegistrar(
     trx: Trx,
     id: number,
     cuerpo: CuerpoRegistrar,
+    log: Aviso,
   ): Promise<RespuestaRegistrar> {
     const bloqueada = await sql<{ f: Fila }>`SELECT to_jsonb(e) AS f
       FROM expedientes_legacy.tbexpedientes e WHERE idexpediente = ${id} FOR UPDATE`.execute(trx);
@@ -377,7 +378,7 @@ export function registrarRegistrar(
       WHERE idexpediente = ${id}`.execute(trx);
 
     // La fachada recalcula siempre el ámbito Todo (ExpedienteOperaciones.cls:655-656).
-    await registrarExpEntidades(trx, [id]);
+    await registrarExpEntidades(trx, [id], "Todo", log);
     return { estado: nulo(estado), avisos };
   }
 
@@ -394,7 +395,9 @@ export function registrarRegistrar(
     const id = parsed.data;
 
     try {
-      const respuesta = await db.transaction().execute((trx) => aplicar(trx, id, cuerpo.data));
+      const respuesta = await db
+        .transaction()
+        .execute((trx) => aplicar(trx, id, cuerpo.data, request.log));
 
       // Tras confirmar, como el legacy: el aviso a E2E no es fatal (:577-583) y el último cambio no
       // deshace lo guardado. `PintarTareas` no escribe nada (véase arriba).

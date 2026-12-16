@@ -736,6 +736,7 @@ export async function sembrar(db: Kysely<Database>): Promise<void> {
       trx,
       datos.tbexpedientes.flatMap((e) => e.idexpediente ?? []),
       "Todo",
+      console,
     );
   });
   await ajustarIdentidades(db, ESQUEMA);
