@@ -31,6 +31,7 @@ import type { PuertoDependenciasExternas } from "./dependencias-externas/puerto.
 import { errorDeConsulta } from "./expedientes.js";
 import { hoyEnMadrid } from "./fechas.js";
 import type { PuertoAvisoCambioE2E } from "./notificar-e2e.js";
+import { sinEspacios } from "./texto.js";
 import { registrarUltimoCambio } from "./ultimo-cambio.js";
 
 /*
@@ -148,6 +149,16 @@ const asignarFecha = (columna: string, dia: string | null): RawBuilder<unknown> 
     THEN ${col} ELSE ${dia}::timestamp END`;
 };
 
+/**
+ * Lo que el formulario entrega tras recortar cada cuadro de texto de Access (solo los espacios del
+ * principio y del final): se hace antes de comparar y de validar, así que un texto de solo espacios es
+ * vacío (y va a NULL). Los números, los ids y los combos no son texto escrito y no cambian.
+ */
+const recortado = (cuerpo: CuerpoRegistrar): CuerpoRegistrar =>
+  Object.fromEntries(
+    Object.entries(cuerpo).map(([k, v]) => [k, typeof v === "string" ? sinEspacios(v) : v]),
+  ) as CuerpoRegistrar;
+
 const identidadDe = (request: FastifyRequest) => {
   if (!request.identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
   return request.identidad;
@@ -164,9 +175,10 @@ export function registrarRegistrar(
   async function aplicar(
     trx: Trx,
     id: number,
-    cuerpo: CuerpoRegistrar,
+    cuerpoOriginal: CuerpoRegistrar,
     log: Aviso,
   ): Promise<RespuestaRegistrar> {
+    const cuerpo = recortado(cuerpoOriginal);
     const bloqueada = await sql<{ f: Fila }>`SELECT to_jsonb(e) AS f
       FROM expedientes_legacy.tbexpedientes e WHERE idexpediente = ${id} FOR UPDATE`.execute(trx);
     const guardada = bloqueada.rows[0]?.f;

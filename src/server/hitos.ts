@@ -15,6 +15,7 @@ import { type Aviso, registrarExpEntidades } from "./conentidades.js";
 import type { Database } from "./db.js";
 import { errorDeConsulta } from "./expedientes.js";
 import type { PuertoAvisoCambioE2E } from "./notificar-e2e.js";
+import { textoRecortado } from "./texto.js";
 import { registrarUltimoCambio } from "./ultimo-cambio.js";
 
 /*
@@ -106,11 +107,13 @@ export function registrarHitos(
     cuerpo: CuerpoHito,
     log: Aviso,
   ): Promise<void> {
-    const fecha = cuerpo.fecha ?? "";
+    const fecha = textoRecortado(cuerpo.fecha);
     // El formulario comprueba la fecha antes que la descripción (Form_FormExpedienteHitos.cls:21-24).
     if (!esDiaDeHito(fecha)) throw new Rechazo(409, MENSAJES_HITOS.fechaObligatoria);
-    const descripcion = cuerpo.descripcion ?? "";
+    const descripcion = textoRecortado(cuerpo.descripcion);
     if (descripcion === "") throw new Rechazo(409, MENSAJES_HITOS.descripcionObligatoria);
+
+    const finGarantia = textoRecortado(cuerpo.finGarantia);
 
     await bloquear(trx, id);
     await sql`DELETE FROM expedientes_legacy.tbexpedienteshitos
@@ -118,9 +121,7 @@ export function registrarHitos(
     await sql`INSERT INTO expedientes_legacy.tbexpedienteshitos
       (idexpediente, descripcion, fechahito, fechagarantiahito, importe)
       VALUES (${id}, ${descripcion}, ${dia(fecha)},
-        ${cuerpo.finGarantia ? dia(cuerpo.finGarantia) : null}, ${cuerpo.importe ?? null})`.execute(
-      trx,
-    );
+        ${finGarantia ? dia(finGarantia) : null}, ${cuerpo.importe ?? null})`.execute(trx);
     await registrarExpEntidades(trx, [id], "Todo", log);
   }
 
@@ -163,9 +164,13 @@ export function registrarHitos(
     const cuerpo = hitoSchema.safeParse(request.body);
     if (!cuerpo.success) return reply.code(400).send({ error: errorDeConsulta(cuerpo.error) });
     const { id } = params.data;
-    const hito = cuerpo.data;
+    const hito = {
+      ...cuerpo.data,
+      descripcion: textoRecortado(cuerpo.data.descripcion),
+      finGarantia: textoRecortado(cuerpo.data.finGarantia),
+    };
     // Fronteras de la base de datos que el Access no tiene: se rechazan en vez de fallar al insertar.
-    if ((hito.descripcion ?? "").length > MAX_DESCRIPCION_HITO) {
+    if (hito.descripcion.length > MAX_DESCRIPCION_HITO) {
       return reply.code(400).send({ error: MENSAJES_HITOS.descripcionLarga });
     }
     if (hito.finGarantia && !esDiaDeHito(hito.finGarantia)) {

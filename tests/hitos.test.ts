@@ -212,9 +212,23 @@ describe("alta de un hito (RegistrarHito)", () => {
     ]);
   });
 
-  it("guarda la descripción tal cual llega, sin recortar", async () => {
-    await alta(EXP, { ...HITO, descripcion: "  con espacios  " });
-    expect((await hitos(EXP))[2]?.descripcion).toBe("  con espacios  ");
+  it("guarda la descripción sin los espacios del principio y del final, como un cuadro de texto de Access", async () => {
+    expect((await alta(EXP, { ...HITO, descripcion: "  con espacios  " })).statusCode).toBe(204);
+    expect((await hitos(EXP))[2]?.descripcion).toBe("con espacios");
+  });
+
+  it("solo recorta espacios: conserva tabuladores, saltos de línea y otro espacio Unicode", async () => {
+    expect(
+      (await alta(EXP, { ...HITO, descripcion: " \tlínea 1\r\nlínea 2\u00a0\t " })).statusCode,
+    ).toBe(204);
+    expect((await hitos(EXP))[2]?.descripcion).toBe("\tlínea 1\r\nlínea 2\u00a0\t");
+  });
+
+  it("la longitud máxima se comprueba con la descripción ya recortada", async () => {
+    expect((await alta(EXP, { ...HITO, descripcion: ` ${"x".repeat(255)} ` })).statusCode).toBe(
+      204,
+    );
+    expect((await hitos(EXP))[2]?.descripcion).toBe("x".repeat(255));
   });
 
   it("recalcula la fila entera de la caché (ámbito Todo) con CadenaHitos en el orden del id", async () => {
@@ -424,6 +438,7 @@ describe("validaciones: mensajes literales del legacy y nada cambia al rechazar"
     ["ausente", undefined],
     ["null", null],
     ["vacía", ""],
+    ["solo espacios", "   "],
   ] as const) {
     it(`descripción ${nombre}: 409 «${DESCRIPCION_OBLIGATORIA}»`, async () => {
       await rechaza(() => alta(EXP, { ...HITO, descripcion }), 409, DESCRIPCION_OBLIGATORIA);

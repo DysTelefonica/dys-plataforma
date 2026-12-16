@@ -1341,3 +1341,88 @@ describe("ContratistaPrincipal: la única columna que Registrar no pasa a NULL (
     expect((await fila(IND)).contratistaprincipal).toBeNull();
   });
 });
+
+describe("recorte de espacios como un cuadro de texto de Access (L-T10)", () => {
+  it("un título solo de espacios se rechaza como vacío: 409 con el mensaje literal y no cambia nada", async () => {
+    await rechaza(IND, { titulo: "   " }, 409, "El título del expediente es obligatorio");
+  });
+
+  it("un código de expediente solo de espacios se rechaza como vacío", async () => {
+    await rechaza(
+      IND,
+      { codexp: "  " },
+      409,
+      "El código de Expediente es obligatorio (salvo para Lotes)",
+    );
+  });
+
+  it("guarda los textos sin los espacios del principio y del final", async () => {
+    const res = await registrar(IND, {
+      titulo: "  Título nuevo  ",
+      codexp: " EXP/9314-B ",
+      observaciones: "  con espacios  ",
+      garantiameses: " 12 ",
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    const f = await fila(IND);
+    expect(f.titulo).toBe("Título nuevo");
+    expect(f.codexp).toBe("EXP/9314-B");
+    expect(f.observaciones).toBe("con espacios");
+    expect(f.garantiameses).toBe("12");
+  });
+
+  it("un texto opcional solo de espacios se guarda como NULL, nunca como cadena vacía", async () => {
+    const res = await registrar(IND, {
+      objetocontrato: "   ",
+      observaciones: " ",
+      codexplargo: "  ",
+      cods4h: " ",
+      npedido: " ",
+      codproyecto: " ",
+      codigoactividad: " ",
+      accesosharepoint: "   ",
+      nemotecnico: " ",
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    const f = await fila(IND);
+    for (const k of [
+      "objetocontrato",
+      "observaciones",
+      "codexplargo",
+      "cods4h",
+      "npedido",
+      "codproyecto",
+      "codigoactividad",
+      "accesosharepoint",
+      "nemotecnico",
+    ]) {
+      expect(f[k], k).toBeNull();
+    }
+  });
+
+  it("conserva tabuladores, saltos de línea y otro espacio Unicode: solo se recortan los espacios", async () => {
+    const res = await registrar(IND, {
+      observaciones: " \tlínea 1\r\n\nlínea 3\t ",
+      objetocontrato: "\u00a0objeto\u00a0",
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    const f = await fila(IND);
+    expect(f.observaciones).toBe("\tlínea 1\r\n\nlínea 3\t");
+    expect(f.objetocontrato).toBe("\u00a0objeto\u00a0");
+  });
+
+  it("un cuerpo que solo añade espacios alrededor no es un cambio: 409 «Ningún cambio que guardar»", async () => {
+    await rechaza(
+      IND,
+      { titulo: " Expediente base ", observaciones: "Observaciones  ", garantiameses: " 12" },
+      409,
+      "Ningún cambio que guardar",
+    );
+  });
+
+  it("el ordinal con espacios se normaliza antes de comprobar que es numérico", async () => {
+    const res = await registrar(LOTE_A, { ...CUERPO_LOTE_A, ordinal: " 5 " });
+    expect(res.statusCode, res.body).toBe(200);
+    expect((await fila(LOTE_A)).ordinal).toBe("05");
+  });
+});

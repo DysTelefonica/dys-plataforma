@@ -225,6 +225,37 @@ describe("alta de un modificado (RegistrarModificado, número nuevo)", () => {
     ]);
   });
 
+  it("el número con espacios alrededor se guarda recortado (R3-002)", async () => {
+    expect(
+      (await alta(EXP, { numero: " 5 ", descripcion: "Con número", firma: "" })).statusCode,
+    ).toBe(204);
+    expect(resumen((await modificados(EXP)).slice(3))).toEqual([["5", "Con número", null, null]]);
+  });
+
+  it("la búsqueda de número repetido usa el número recortado: actualiza la fila existente (R3-002)", async () => {
+    const antes = await modificados(EXP);
+    const res = await alta(EXP, { numero: " 2 ", descripcion: "Segundo corregido", firma: "" });
+    expect(res.statusCode, res.body).toBe(204);
+    const despues = await modificados(EXP);
+    expect(despues).toHaveLength(antes.length);
+    expect(resumen(despues.filter((m) => m.idexpedientemodificado === ids.Segundo))).toEqual([
+      ["2", "Segundo corregido", null, null],
+    ]);
+  });
+
+  it("solo recorta espacios: conserva tabuladores, saltos de línea y otro espacio Unicode (R3-001)", async () => {
+    expect(
+      (await alta(EXP, { numero: "9", descripcion: " \t\u00a0línea 1\r\nlínea 2\u00a0\t " }))
+        .statusCode,
+    ).toBe(204);
+    expect((await modificados(EXP))[3]?.descripcion).toBe("\t\u00a0línea 1\r\nlínea 2\u00a0\t");
+  });
+
+  it("una descripción solo de espacios Unicode no se rechaza (solo se recorta U+0020)", async () => {
+    expect((await alta(EXP, { numero: "9", descripcion: "\u00a0" })).statusCode).toBe(204);
+    expect((await modificados(EXP))[3]?.descripcion).toBe("\u00a0");
+  });
+
   it("el número se guarda tal cual, con la coma o el punto decimal que se escriba (`IsNumeric`)", async () => {
     await alta(EXP, { numero: "7,5", descripcion: "Coma" });
     await alta(EXP, { numero: "8.5", descripcion: "Punto" });

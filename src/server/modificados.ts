@@ -15,6 +15,7 @@ import { esTramitador } from "../shared/perfil.js";
 import type { Database } from "./db.js";
 import { errorDeConsulta } from "./expedientes.js";
 import type { PuertoAvisoCambioE2E } from "./notificar-e2e.js";
+import { textoRecortado } from "./texto.js";
 import { registrarUltimoCambio } from "./ultimo-cambio.js";
 
 /*
@@ -88,10 +89,10 @@ const dia = (fecha: string | null | undefined) => (fecha ? sql`${fecha}::timesta
 
 /**
  * El texto de un campo que puede faltar, como lo lee el legacy de un cuadro de texto de Access:
- * Access recorta los espacios al principio y al final de lo que se escribe (solo espacios queda
- * Null), y luego `Nz(x, "")`.
+ * Access recorta los espacios (solo U+0020) al principio y al final de lo que se escribe (solo
+ * espacios queda Null), y luego `Nz(x, "")`.
  */
-const texto = (valor: string | null | undefined): string => (valor ?? "").trim();
+const texto = textoRecortado;
 
 /** Fila guardada, con las fechas en `YYYY-MM-DD` (o NULL) para compararlas con las del cuerpo. */
 type Guardado = {
