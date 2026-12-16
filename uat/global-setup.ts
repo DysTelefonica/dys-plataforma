@@ -1,0 +1,125 @@
+import { type ChildProcess, execFileSync, spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { createWriteStream, mkdirSync, readFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { join } from "node:path";
+import pg from "pg";
+
+/*
+ * Prepara un entorno limpio y desechable para el UAT: un postgres:16 en un puerto aleatorio, las
+ * migraciones, la semilla sintética (`ALLOW_DEV_SEED=1`, contraseñas de desarrollo documentadas),
+ * `docs/uat/preparacion-ficha.sql` y la aplicación compilada. Al terminar retira el contenedor.
+ * `UAT_OMITIR_BUILD=1` reutiliza `dist/` si ya está compilado.
+ */
+
+const RAIZ = join(import.meta.dirname, "..");
+const RESULTADOS = join(import.meta.dirname, ".resultados");
+const docker = (...args: string[]) => execFileSync("docker", args, { encoding: "utf8" });
+const node = (...args: string[]) => ({ file: process.execPath, args });
+
+async function puertoLibre(): Promise<number> {
+  return await new Promise((resolver, rechazar) => {
+    const s = createServer();
+    s.once("error", rechazar);
+    s.listen(0, "127.0.0.1", () => {
+      const { port } = s.address() as { port: number };
+      s.close(() => resolver(port));
+    });
+  });
+}
+
+async function esperar(comprobar: () => Promise<boolean>, que: string, segundos: number) {
+  for (let i = 0; i < segundos * 2; i++) {
+    if (await comprobar().catch(() => false)) return;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error(`${que} no respondió en ${segundos} s`);
+}
+
+export default async function setup(): Promise<() => Promise<void>> {
+  mkdirSync(RESULTADOS, { recursive: true });
+  const contenedor = `expedientes-web-uat-${randomBytes(4).toString("hex")}`;
+  let app: ChildProcess | undefined;
+
+  const retirar = async () => {
+    if (app && app.exitCode === null) {
+      app.kill();
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    try {
+      docker("rm", "-f", contenedor);
+    } catch {
+      // ya retirado
+    }
+  };
+
+  try {
+    docker(
+      ...["run", "-d", "--rm", "--name", contenedor],
+      ...["-e", "POSTGRES_PASSWORD=uat", "-e", "POSTGRES_DB=expedientes"],
+      ...["-p", "127.0.0.1::5432", "postgres:16"],
+    );
+    const puertoBd = docker("port", contenedor, "5432/tcp").trim().split("\n")[0]?.split(":").pop();
+    const databaseUrl = `postgres://postgres:uat@127.0.0.1:${puertoBd}/expedientes`;
+    await esperar(
+      async () => {
+        const c = new pg.Client({ connectionString: databaseUrl });
+        try {
+          await c.connect();
+          await c.query("SELECT 1");
+          return true;
+        } finally {
+          await c.end().catch(() => {});
+        }
+      },
+      "PostgreSQL",
+      60,
+    );
+
+    const entorno = {
+      ...process.env,
+      DATABASE_URL: databaseUrl,
+      SESSION_SECRET: randomBytes(32).toString("hex"),
+      ALLOW_DEV_SEED: "1",
+    };
+    const tsx = join(RAIZ, "node_modules", "tsx", "dist", "cli.mjs");
+    for (const guion of ["migrate.ts", "seed.ts"]) {
+      const { file, args } = node(tsx, join("src", "server", guion));
+      execFileSync(file, args, { cwd: RAIZ, env: entorno, stdio: "inherit" });
+    }
+
+    // Preparación de datos de U16 y U21.
+    const cliente = new pg.Client({ connectionString: databaseUrl });
+    await cliente.connect();
+    try {
+      await cliente.query(readFileSync(join(RAIZ, "docs", "uat", "preparacion-ficha.sql"), "utf8"));
+    } finally {
+      await cliente.end();
+    }
+
+    if (process.env.UAT_OMITIR_BUILD !== "1") {
+      execFileSync("pnpm", ["build"], { cwd: RAIZ, env: entorno, stdio: "inherit", shell: true });
+    }
+
+    const puerto = await puertoLibre();
+    const registro = createWriteStream(join(RESULTADOS, "app.log"));
+    app = spawn(process.execPath, [join("dist", "server", "index.js")], {
+      cwd: RAIZ,
+      env: { ...entorno, NODE_ENV: "production", PORT: String(puerto), APP_COMMIT: "uat" },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    app.stdout?.pipe(registro);
+    app.stderr?.pipe(registro);
+    const url = `http://127.0.0.1:${puerto}`;
+    await esperar(async () => (await fetch(`${url}/api/healthz`)).ok, "La aplicación", 60);
+
+    process.env.UAT_CONTENEDOR = contenedor;
+    process.env.UAT_BASE_URL = url;
+    process.env.UAT_DATABASE_URL = databaseUrl;
+    process.env.UAT_APP_LOG = join(RESULTADOS, "app.log");
+  } catch (e) {
+    await retirar();
+    throw e;
+  }
+  return retirar;
+}

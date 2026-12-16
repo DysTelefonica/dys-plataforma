@@ -5,3 +5,4 @@ dist/
 deploy/pruebas/.env
 deploy/pruebas/logs/
 .DS_Store
+uat/.resultados/
