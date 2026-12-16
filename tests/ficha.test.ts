@@ -455,10 +455,12 @@ describe("GET /api/expedientes/:id: Hitos y Modificados", () => {
       id: number;
       descripcion: string;
       fecha: string;
+      instante: string;
       fin: string;
       importe: number;
     }>`
       SELECT idhitoexpediente AS id, descripcion, to_char(fechahito, 'YYYY-MM-DD') AS fecha,
+             to_char(fechahito, 'YYYY-MM-DD"T"HH24:MI:SS') AS instante,
              to_char(fechagarantiahito, 'YYYY-MM-DD') AS fin, importe
       FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = ${id}
       ORDER BY fechahito, idhitoexpediente`.execute(bd.db);
@@ -468,6 +470,7 @@ describe("GET /api/expedientes/:id: Hitos y Modificados", () => {
         id: h.id,
         descripcion: h.descripcion,
         fecha: h.fecha,
+        instante: h.instante,
         finGarantia: h.fin,
         importe: h.importe,
       })),

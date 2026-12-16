@@ -279,6 +279,7 @@ export function registrarFicha(app: FastifyInstance, db: Kysely<Database>): void
         filasSuministradores(db, id),
         sql<Ficha["hitos"][number]>`
           SELECT idhitoexpediente AS id, descripcion, ${dia("fechahito")} AS fecha,
+                 to_char(fechahito, 'YYYY-MM-DD"T"HH24:MI:SS') AS instante,
                  ${dia("fechagarantiahito")} AS "finGarantia", importe
           FROM expedientes_legacy.tbexpedienteshitos
           WHERE idexpediente = ${id} ORDER BY fechahito, idhitoexpediente`.execute(db),

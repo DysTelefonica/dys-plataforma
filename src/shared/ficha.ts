@@ -126,6 +126,8 @@ export const fichaSchema = z.object({
       id: z.number().int(),
       descripcion: z.string().nullable(),
       fecha: dia,
+      /** El valor exacto de `FechaHito` (`YYYY-MM-DDTHH:MM:SS`): con él se identifica el hito en la baja. */
+      instante: dia,
       finGarantia: dia,
       importe: euros,
     }),

@@ -39,6 +39,7 @@ import {
   paginaExpedientesSchema,
 } from "../shared/expedientes";
 import { type Ficha, fichaSchema, type Suministradores } from "../shared/ficha";
+import type { CuerpoHito } from "../shared/hitos";
 import { type MostrarEstado, mostrarEstadoSchema } from "../shared/mostrar-estado";
 import {
   type CuerpoRegistrar,
@@ -306,6 +307,34 @@ async function escribirSuministradores(
     body: cuerpo ? JSON.stringify(cuerpo) : undefined,
   });
   return arbolSuministradoresSchema.parse(await res.json());
+}
+
+/** Alta de un hito (con «upsert» por fecha). Rechazos con el mensaje del legacy: `ApiError` 409. «Actuar como» exige su confirmación. */
+export async function anadirHito(
+  expediente: number,
+  cuerpo: CuerpoHito,
+  actuando: boolean,
+): Promise<void> {
+  await enviar(`/api/expedientes/${encodeURIComponent(String(expediente))}/hitos`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(actuando && { "X-Confirmar-Actuar": "1" }) },
+    body: JSON.stringify(cuerpo),
+  });
+}
+
+/**
+ * Baja de los hitos con ese valor exacto de `FechaHito` (`YYYY-MM-DD` o `YYYY-MM-DDTHH:MM:SS`).
+ * «Actuar como» exige su confirmación.
+ */
+export async function eliminarHitos(
+  expediente: number,
+  instante: string,
+  actuando: boolean,
+): Promise<void> {
+  await enviar(
+    `/api/expedientes/${encodeURIComponent(String(expediente))}/hitos/${encodeURIComponent(instante)}`,
+    { method: "DELETE", headers: actuando ? { "X-Confirmar-Actuar": "1" } : undefined },
+  );
 }
 
 /** Elimina el expediente (borrado duro). Rechazos con el mensaje del legacy: `ApiError` 409. «Actuar como» exige su confirmación. */

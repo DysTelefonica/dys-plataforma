@@ -3080,3 +3080,11 @@ tr.flag th[scope="row"] {
   border-radius: 8px;
   background: #eaf6ee;
 }
+
+/* Pestaña Hitos: alta (Descripción, Fecha, Fin de garantía, Importe) sobre la lista */
+.fi-hito-alta {
+  margin-bottom: 14px;
+}
+.fi-hito-boton {
+  align-self: end;
+}

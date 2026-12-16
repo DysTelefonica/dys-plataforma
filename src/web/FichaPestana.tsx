@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Campo, Ficha, Pestana } from "../shared/ficha";
 import { euros } from "./etiquetas";
 import { EdicionFechas, EdicionGeneral } from "./FichaEdicion";
+import { Hitos } from "./FichaHitos";
 import { BarraRegistrar, type Registrar, useRegistrar } from "./FichaRegistrar";
 import { Suministradores } from "./FichaSuministradores";
 import { fechaNumericaLarga } from "./fechas";
@@ -165,34 +166,6 @@ function Entidades({ e }: { e: Ficha["entidades"] }) {
   );
 }
 
-function Hitos({ hitos }: { hitos: Ficha["hitos"] }) {
-  if (hitos.length === 0) return <p className="nul">Este expediente no tiene hitos.</p>;
-  return (
-    <table className="fi-tabla">
-      <thead>
-        <tr>
-          <th scope="col">Descripción</th>
-          <th scope="col">Fecha</th>
-          <th scope="col">Fin de garantía</th>
-          <th scope="col" className="r">
-            Importe
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {hitos.map((h) => (
-          <tr key={h.id}>
-            <td>{texto(h.descripcion)}</td>
-            <td className="num">{fecha(h.fecha)}</td>
-            <td className="num">{fecha(h.finGarantia)}</td>
-            <td className="r num">{importe(h.importe)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
 function Modificados({ modificados }: { modificados: Ficha["modificados"] }) {
   if (modificados.length === 0) return <p className="nul">Este expediente no tiene modificados.</p>;
   return (
@@ -262,7 +235,7 @@ function Contenido({ ficha, pestana }: { ficha: Ficha; pestana: Pestana }) {
     case "suministradores":
       return <Suministradores ficha={ficha} />;
     case "hitos":
-      return <Hitos hitos={ficha.hitos} />;
+      return <Hitos ficha={ficha} />;
     case "modificados":
       return <Modificados modificados={ficha.modificados} />;
   }
