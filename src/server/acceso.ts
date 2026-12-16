@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { ResolverIdentidad } from "./identidad/puerto.js";
+import { setTraceUser, userContextFromIdentity } from "./logging/index.js";
 
 export const METODOS_SEGUROS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -37,6 +38,7 @@ export function registrarAcceso(
     const api = esApi(request);
     if (!api && METODOS_SEGUROS.has(request.method)) return;
     request.identidad = await resolverIdentidad(request);
+    setTraceUser(userContextFromIdentity(request.identidad));
     // Se decide por la ruta que Fastify ha enrutado, no por el texto de la URL: una ruta sin
     // enrutar (404) o con otra forma de escribirse nunca queda pública.
     if (api && !request.identidad && !publicas.has(request.routeOptions.url ?? "")) {

@@ -291,12 +291,22 @@ export function registrarExportacion(
     );
     if (total > MAX_FILAS_EXPORTACION) return reply.code(400).send({ error: errorDeTope(total) });
 
-    const { rows } = await sql<Record<string, string | number | null>>`
+    const { rows } = await app.observability.measureBlock("export.expedientes_query", () =>
+      sql<Record<string, string | number | null>>`
       SELECT ${SELECT_COLUMNAS}
       FROM ${DESDE_EXPEDIENTE_ENTIDADES}
       ${donde}
       ${orden}
-      LIMIT ${MAX_FILAS_EXPORTACION}`.execute(db);
+      LIMIT ${MAX_FILAS_EXPORTACION}`.execute(db),
+    );
+
+    app.observability.audit({
+      action: "expediente.export_xlsx",
+      outcome: "success",
+      resource: { type: "expedientes_export", id: hoy },
+      message: "Expedientes exported to Excel",
+      details: { row_count: rows.length },
+    });
 
     return responderXlsx(reply, rows, `expedientes-${hoy.replaceAll("-", "")}.xlsx`);
   });

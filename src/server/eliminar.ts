@@ -99,7 +99,15 @@ export function registrarEliminar(
         if (derivados.rows.length) throw new Rechazo(409, DERIVADOS);
 
         const externo = motivoExterno(
-          await dependencias.de({ id, codExp: fila.codexp ?? "", codS4H: fila.cods4h ?? "" }),
+          await app.observability.measureDependency(
+            {
+              type: "service",
+              target: "dependencias-externas",
+              operation: "check_expediente",
+              details: { expediente_id: id },
+            },
+            () => dependencias.de({ id, codExp: fila.codexp ?? "", codS4H: fila.cods4h ?? "" }),
+          ),
         );
         if (externo) throw new Rechazo(409, externo);
 
@@ -109,9 +117,25 @@ export function registrarEliminar(
         }
         return { id, idpadre: fila.idpadre };
       });
+      app.observability.audit({
+        action: "expediente.delete",
+        outcome: "success",
+        resource: { type: "expediente", id: String(id) },
+        message: "Expediente deleted",
+        details: { has_parent: resultado.idpadre !== null },
+      });
       return reply.send(resultado);
     } catch (error) {
-      if (error instanceof Rechazo) return reply.code(error.estado).send({ error: error.message });
+      if (error instanceof Rechazo) {
+        app.observability.audit({
+          action: "expediente.delete",
+          outcome: "failure",
+          resource: { type: "expediente", id: String(id) },
+          message: "Expediente deletion rejected",
+          details: { status_code: error.estado },
+        });
+        return reply.code(error.estado).send({ error: error.message });
+      }
       throw error;
     }
   });

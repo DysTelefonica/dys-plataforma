@@ -56,6 +56,13 @@ export function registrarAuth(app: FastifyInstance, deps: AuthDeps): void {
     // El intento se reserva como fallo ANTES de esperar a Argon2, para que una ráfaga concurrente
     // no pase entera antes de contarse; si acaba bien, se devuelve.
     if (fallosDe(request.ip, ahora().getTime()) >= MAX_INTENTOS_IP) {
+      app.observability.audit({
+        action: "auth.login",
+        outcome: "failure",
+        resource: { type: "session", id: "login" },
+        message: "Login blocked by IP rate limit",
+        details: { reason: "rate_limited" },
+      });
       return reply
         .code(429)
         .header("Retry-After", String(VENTANA_INTENTOS_MS / 1000))
@@ -109,9 +116,25 @@ export function registrarAuth(app: FastifyInstance, deps: AuthDeps): void {
       return { tipo: "incorrecto" } as const;
     });
 
-    if (resultado.tipo === "incorrecto") return incorrecto(reply);
+    if (resultado.tipo === "incorrecto") {
+      app.observability.audit({
+        action: "auth.login",
+        outcome: "failure",
+        resource: { type: "session", id: "login" },
+        message: "Login failed due to invalid credentials or locked account",
+        details: { reason: "invalid_credentials" },
+      });
+      return incorrecto(reply);
+    }
     devolverFallo(request.ip);
     await iniciarSesion(db, request, reply, resultado.usuarioId, ahoraMs);
+    app.observability.audit({
+      action: "auth.login",
+      outcome: "success",
+      resource: { type: "session", id: String(resultado.usuarioId) },
+      user: { id: String(resultado.usuarioId) },
+      message: "User session started",
+    });
     return reply.code(204).send();
   });
 
@@ -122,6 +145,12 @@ export function registrarAuth(app: FastifyInstance, deps: AuthDeps): void {
       if (request.auditoria) request.auditoria.detalle.evento = "logout";
     }
     await cerrarSesion(db, request, reply);
+    app.observability.audit({
+      action: "auth.logout",
+      outcome: "success",
+      resource: { type: "session", id: request.identidad?.usuarioId ?? "anonymous" },
+      message: "User session closed",
+    });
     return reply.code(204).send();
   });
 }

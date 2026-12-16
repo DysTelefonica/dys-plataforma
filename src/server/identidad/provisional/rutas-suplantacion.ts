@@ -129,6 +129,18 @@ export function registrarSuplantacion(app: FastifyInstance, deps: AuthDeps): voi
 
     const fila = await cargarSuplantacion(db, id);
     if (!fila) throw new Error("Suplantación recién creada no encontrada");
+    app.observability.audit({
+      action: "impersonation.start",
+      outcome: "success",
+      resource: { type: "impersonation", id: String(id) },
+      message: "Administrator started impersonation in view mode",
+      details: {
+        mode: "ver",
+        actor_id: String(contexto.actorId),
+        subject_id: String(sujeto.id),
+        duration_minutes: minutos,
+      },
+    });
     return reply.code(201).send({ suplantacion: aSuplantacionPublica(fila) });
   });
 
@@ -161,6 +173,13 @@ export function registrarSuplantacion(app: FastifyInstance, deps: AuthDeps): voi
     nota(request, evento);
     const fila = await cargarSuplantacion(db, actual.id);
     if (!fila) throw new Error("Suplantación en curso no encontrada");
+    app.observability.audit({
+      action: "impersonation.elevate_act",
+      outcome: "success",
+      resource: { type: "impersonation", id: String(actual.id) },
+      message: "Administrator elevated impersonation to act mode",
+      details: { mode: "actuar", actor_id: String(contexto.actorId) },
+    });
     const suplantacion: SuplantacionActiva = aSuplantacionPublica(fila);
     return { suplantacion };
   });
@@ -187,6 +206,19 @@ export function registrarSuplantacion(app: FastifyInstance, deps: AuthDeps): voi
       }
       nota(request, EVENTO_SALIR);
       const publica = suplantacionPublica(actual);
+      const duracionSegundos = segundosEntre(actual.inicio, fin);
+      const escrituras = await escriturasHechas(deps, actual.id);
+      app.observability.audit({
+        action: "impersonation.end",
+        outcome: "success",
+        resource: { type: "impersonation", id: String(actual.id) },
+        message: "Administrator ended impersonation",
+        details: {
+          mode: actual.modo,
+          duration_seconds: duracionSegundos,
+          writes_count: escrituras,
+        },
+      });
       return {
         actor: publica.actor,
         sujeto: publica.sujeto,
@@ -194,8 +226,8 @@ export function registrarSuplantacion(app: FastifyInstance, deps: AuthDeps): voi
         modo: actual.modo,
         inicio: actual.inicio.toISOString(),
         fin: fin.toISOString(),
-        duracionSegundos: segundosEntre(actual.inicio, fin),
-        escrituras: await escriturasHechas(deps, actual.id),
+        duracionSegundos,
+        escrituras,
       };
     },
   );

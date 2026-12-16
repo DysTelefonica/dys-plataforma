@@ -1,0 +1,147 @@
+export type LogLevel = "DEBUG" | "INFO" | "WARN" | "ERROR" | "FATAL";
+
+export const LOG_LEVEL_WEIGHT: Record<LogLevel, number> = {
+  DEBUG: 10,
+  INFO: 20,
+  WARN: 30,
+  ERROR: 40,
+  FATAL: 50,
+};
+
+export type EventCategory = "http" | "dependency" | "audit" | "error" | "application";
+
+export type EventOutcome = "success" | "failure";
+
+export type DependencyType = "database" | "http" | "cache" | "queue" | "service";
+
+export type UserLogContext = {
+  id: string;
+  name?: string;
+  roles?: string[];
+  actor_id?: string;
+  actor_name?: string;
+  impersonation_mode?: "ver" | "actuar";
+};
+
+export type TraceContext = {
+  correlation_id: string;
+  trace_id: string;
+  span_id: string;
+  request_id: string;
+  user?: UserLogContext;
+};
+
+export type HttpLogContext = {
+  request?: {
+    method: string;
+    path: string;
+    route?: string;
+  };
+  response?: {
+    status_code: number;
+  };
+};
+
+export type ClientLogContext = {
+  ip: string;
+};
+
+export type DependencyLogContext = {
+  type: DependencyType;
+  target: string;
+  operation: string;
+};
+
+export type ResourceLogContext = {
+  type: string;
+  id: string;
+};
+
+export type ErrorLogContext = {
+  type: string;
+  message: string;
+  code?: string;
+  stack_trace?: string;
+};
+
+export type StructuredLogEvent = {
+  "@timestamp": string;
+  log: {
+    level: LogLevel;
+  };
+  service: {
+    name: string;
+    environment: string;
+    version?: string;
+  };
+  correlation: {
+    id: string;
+  };
+  trace?: {
+    id: string;
+  };
+  span?: {
+    id: string;
+  };
+  request?: {
+    id: string;
+  };
+  event: {
+    category: EventCategory;
+    action: string;
+    outcome?: EventOutcome;
+    duration_ms?: number;
+  };
+  message: string;
+  user?: UserLogContext;
+  http?: HttpLogContext;
+  client?: ClientLogContext;
+  dependency?: DependencyLogContext;
+  resource?: ResourceLogContext;
+  error?: ErrorLogContext;
+  details?: Record<string, unknown>;
+};
+
+export type LogFields = {
+  category?: EventCategory;
+  outcome?: EventOutcome;
+  duration_ms?: number;
+  user?: UserLogContext;
+  http?: HttpLogContext;
+  client?: ClientLogContext;
+  dependency?: DependencyLogContext;
+  resource?: ResourceLogContext;
+  details?: Record<string, unknown>;
+};
+
+export type AuditLogInput = {
+  action: string;
+  resource: ResourceLogContext;
+  outcome: EventOutcome;
+  message?: string;
+  user?: UserLogContext;
+  duration_ms?: number;
+  details?: Record<string, unknown>;
+};
+
+export type DependencyMeasureInput = {
+  type: DependencyType;
+  target: string;
+  operation: string;
+  details?: Record<string, unknown>;
+};
+
+export type LogSink = {
+  write: (line: string) => void;
+};
+
+export type LoggerOptions = {
+  serviceName: string;
+  environment: string;
+  version?: string;
+  level?: LogLevel;
+  enabled?: boolean;
+  stdout?: LogSink;
+  stderr?: LogSink;
+  now?: () => Date;
+};

@@ -22,6 +22,7 @@ import { registrarExportacion } from "./exportar.js";
 import { registrarFicha } from "./ficha.js";
 import { registrarHitos } from "./hitos.js";
 import { crearIdentidadProvisional } from "./identidad/provisional/index.js";
+import { createLogger, registerObservability, type StructuredLogger } from "./logging/index.js";
 import { registrarModificados } from "./modificados.js";
 import { registrarMostrarEstado } from "./mostrar-estado.js";
 import { adaptadorAvisoMvp, type PuertoAvisoCambioE2E } from "./notificar-e2e.js";
@@ -58,6 +59,8 @@ export type AppOptions = {
    * la convivencia, #42).
    */
   avisoCambioE2E?: PuertoAvisoCambioE2E;
+  /** Structured ECS logger. Defaults to a standard instance disabled under NODE_ENV=test. */
+  logger?: StructuredLogger;
 };
 
 export async function buildApp({
@@ -71,13 +74,37 @@ export async function buildApp({
   dependenciasExternas = adaptadorSinDependencias,
   colaExportacionE2E = adaptadorColaMvp,
   avisoCambioE2E = adaptadorAvisoMvp,
+  logger,
 }: AppOptions): Promise<FastifyInstance> {
+  const rawLevel = process.env.LOG_LEVEL?.trim().toUpperCase();
+  const fallbackLevel =
+    rawLevel === "DEBUG" ||
+    rawLevel === "INFO" ||
+    rawLevel === "WARN" ||
+    rawLevel === "ERROR" ||
+    rawLevel === "FATAL"
+      ? rawLevel
+      : "INFO";
+
+  const observability =
+    logger ??
+    createLogger({
+      serviceName: process.env.SERVICE_NAME ?? "expedientes-web",
+      environment:
+        process.env.SERVICE_ENV ?? (process.env.NODE_ENV === "production" ? "pro" : "dev"),
+      version: commit,
+      level: fallbackLevel,
+      enabled: process.env.NODE_ENV !== "test",
+    });
+
   // Con un proxy de confianza (TRUST_PROXY), X-Forwarded-Proto decide si la cookie es Secure.
   const app = Fastify({
-    logger: process.env.NODE_ENV !== "test",
+    logger: false,
     trustProxy:
       typeof trustProxy === "number" ? (_direccion, salto) => salto < trustProxy : trustProxy,
   });
+
+  registerObservability(app, observability);
 
   await app.register(fastifyCookie, { secret: sessionSecret });
 
