@@ -1,0 +1,273 @@
+import {
+  type CabeceraExpediente,
+  estadoCalculado,
+  estadoTitulo,
+  finGarantiaDelFormulario,
+  nemotecnicoCalculado,
+  TIPO_EXPEDIENTE,
+  tipoCalculado,
+  tipoCalculadoTexto,
+} from "../shared/expediente-dominio";
+import type { Campo, Ficha } from "../shared/ficha";
+import {
+  AGEDYS,
+  type CuerpoRegistrar,
+  type DatosEdicion,
+  type OpcionCombo,
+  opcionAgedys,
+} from "../shared/registrar";
+
+/*
+ * Funciones puras del modo de edición de General y Fechas, para poder probarlas sin pintar nada.
+ * Calcan los manejadores de `forms/Form_FormExpedienteGeneral.cls` y `Form_FormExpedienteFechas.cls`.
+ * El formulario guarda todo como texto, como los controles de Access; `cuerpoDe` lo convierte a lo que
+ * valida el servidor.
+ */
+
+export type Formulario = { [K in keyof CuerpoRegistrar]: string };
+
+const texto = (v: string | number | null | undefined): string =>
+  v === null || v === undefined ? "" : String(v);
+const valorDe = (campos: Campo[], clave: string) => campos.find((c) => c.clave === clave)?.valor;
+
+/** El formulario con lo que está guardado (`EstablecerDatos` de los dos subformularios). */
+export function formularioDe(ficha: Ficha): Formulario {
+  const g = (clave: string) => texto(valorDe(ficha.general, clave));
+  const f = (clave: string) => texto(valorDe(ficha.fechas, clave));
+  const e = ficha.edicion;
+  return {
+    ambito: g("ambito"),
+    aplicaestado: texto(e.aplicaestado),
+    agedys: opcionAgedys(e.agedysaplica, e.agedysgenerico) ?? "",
+    hpsaplica: g("hpsaplica"),
+    codexp: g("codexp"),
+    codexplargo: g("codexplargo"),
+    importelicitacion: g("importelicitacion"),
+    importecontratacion: g("importecontratacion"),
+    titulo: g("titulo"),
+    objetocontrato: g("objetocontrato"),
+    idgradoclasificacion: texto(e.idgradoclasificacion),
+    nemotecnico: g("nemotecnico"),
+    ordinal: texto(e.ordinal),
+    idorganocontratacion: texto(e.idorganocontratacion),
+    idejercito: texto(e.idejercito),
+    idoficinaprograma: texto(e.idoficinaprograma),
+    idresponsablecalidad: texto(e.idresponsablecalidad),
+    idresponsableseguridad: texto(e.idresponsableseguridad),
+    cods4h: g("cods4h"),
+    npedido: g("npedido"),
+    codproyecto: g("codproyecto"),
+    codigoactividad: g("codigoactividad"),
+    accesosharepoint: g("accesosharepoint"),
+    observaciones: g("observaciones"),
+    // Sin valor, el control muestra «Sí» (`Form_FormExpedienteGeneral.cls:411-413`).
+    postagedo: texto(e.postagedo) || "Sí",
+    aplicatareas4h: g("aplicatareas4h"),
+    fechainiciolicitacion: f("fechainiciolicitacion"),
+    fechapreoferta: f("fechapreoferta"),
+    fechaoferta: f("fechaoferta"),
+    fechadesestimada: f("fechadesestimada"),
+    fechaperdida: f("fechaperdida"),
+    fechainiciocontrato: f("fechainiciocontrato"),
+    fechafincontrato: f("fechafincontrato"),
+    garantiameses: texto(e.garantiameses),
+    fechaadjudicacion: f("fechaadjudicacion"),
+    fechafirmacontrato: f("fechafirmacontrato"),
+    fechacertificacion: f("fechacertificacion"),
+  };
+}
+
+/**
+ * Un importe escrito a mano: coma o punto decimal y, si hay coma, el punto es de millares
+ * («1.234,56»). Vacío es «sin importe» (`null`); `undefined` si no es un número.
+ */
+export function parseImporte(valor: string): number | null | undefined {
+  const t = valor.trim();
+  if (t === "") return null;
+  const normal = t.includes(",") ? t.replaceAll(".", "").replace(",", ".") : t;
+  if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(normal)) return undefined;
+  const n = Number(normal);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+const idDe = (valor: string): number | null => (valor === "" ? null : Number(valor));
+
+/** El cuerpo del `PUT`, o el motivo por el que el formulario no se puede enviar. */
+export function cuerpoDe(f: Formulario): { cuerpo: CuerpoRegistrar } | { error: string } {
+  const licitacion = parseImporte(f.importelicitacion);
+  if (licitacion === undefined)
+    return { error: "El importe de licitación no es un número válido." };
+  const contratacion = parseImporte(f.importecontratacion);
+  if (contratacion === undefined) {
+    return { error: "El importe de contratación no es un número válido." };
+  }
+  const agedys = f.agedys === "" ? null : (AGEDYS.find((a) => a === f.agedys) ?? null);
+  if (f.agedys !== "" && agedys === null) return { error: "La opción de AGEDYS no es válida." };
+  const siNo = (v: string): "" | "Sí" | "No" => (v === "Sí" || v === "No" ? v : "");
+  return {
+    cuerpo: {
+      ...f,
+      agedys,
+      aplicaestado: siNo(f.aplicaestado),
+      hpsaplica: siNo(f.hpsaplica),
+      postagedo: siNo(f.postagedo),
+      aplicatareas4h: siNo(f.aplicatareas4h),
+      importelicitacion: licitacion,
+      importecontratacion: contratacion,
+      idgradoclasificacion: idDe(f.idgradoclasificacion),
+      idorganocontratacion: idDe(f.idorganocontratacion),
+      idejercito: idDe(f.idejercito),
+      idoficinaprograma: idDe(f.idoficinaprograma),
+      idresponsablecalidad: idDe(f.idresponsablecalidad),
+      idresponsableseguridad: idDe(f.idresponsableseguridad),
+    },
+  };
+}
+
+/** Las opciones del combo Ordinal: «01» a «20» (`EstablecerCombos`, `Form_FormExpedienteGeneral.cls:566-568`). */
+export const ORDINALES = Array.from({ length: 20 }, (_, i) => String(i + 1).padStart(2, "0"));
+
+/** La opción «N/A» del responsable de seguridad (`:537`) y las personas con ese rol. */
+export const opcionesSeguridad = (edicion: DatosEdicion): OpcionCombo[] => [
+  { id: 0, nombre: "N/A" },
+  ...edicion.seguridad,
+];
+
+const AMBITOS = ["DEFENSA", "FUERA", "HPS"];
+
+/** Los ámbitos que ofrece el combo; el valor guardado se conserva tal cual aunque difiera en mayúsculas. */
+export function opcionesAmbito(actual: string): string[] {
+  if (actual === "") return AMBITOS;
+  const igual = AMBITOS.findIndex((a) => a.toLowerCase() === actual.toLowerCase());
+  return igual === -1 ? [...AMBITOS, actual] : AMBITOS.map((a, i) => (i === igual ? actual : a));
+}
+
+/** `Ambito_AfterUpdate` (`Form_FormExpedienteGeneral.cls:21-31`): el ámbito HPS marca «Aplica HPS». */
+export function alElegirAmbito(f: Formulario, ambito: string): Formulario {
+  return { ...f, ambito, ...(ambito === "HPS" ? { hpsaplica: "Sí" } : {}) };
+}
+
+/** Los campos que tienen botón «Hoy» (`Form_FormExpedienteFechas.cls:7-48`). */
+export const CAMPOS_HOY = [
+  "fechainiciolicitacion",
+  "fechapreoferta",
+  "fechaoferta",
+  "fechadesestimada",
+  "fechaperdida",
+  "fechaadjudicacion",
+  "fechafirmacontrato",
+  "fechacertificacion",
+] as const;
+export type CampoHoy = (typeof CAMPOS_HOY)[number];
+
+/** El día de hoy (`Date` de VBA) como `YYYY-MM-DD` en la hora local del navegador. */
+export function hoyLocal(ahora: Date = new Date()): string {
+  const dos = (n: number) => String(n).padStart(2, "0");
+  return `${ahora.getFullYear()}-${dos(ahora.getMonth() + 1)}-${dos(ahora.getDate())}`;
+}
+
+export const ponerHoy = (f: Formulario, campo: CampoHoy, hoy: string): Formulario => ({
+  ...f,
+  [campo]: hoy,
+});
+
+/**
+ * Lo que el formulario sabe de la cabecera para las reglas de dominio: las banderas son las guardadas
+ * y `fechafingarantia` la del campo Fin de garantía (vacía si no se pasa).
+ */
+export function cabeceraDe(
+  f: Formulario,
+  edicion: DatosEdicion,
+  fechafingarantia = "",
+): CabeceraExpediente {
+  return {
+    ...edicion.banderas,
+    fechafingarantia,
+    aplicaestado: f.aplicaestado,
+    nemotecnico: f.nemotecnico,
+    ordinal: f.ordinal,
+    garantiameses: f.garantiameses,
+    fechapreoferta: f.fechapreoferta,
+    fechaoferta: f.fechaoferta,
+    fechaadjudicacion: f.fechaadjudicacion,
+    fechadesestimada: f.fechadesestimada,
+    fechaperdida: f.fechaperdida,
+    fechainiciocontrato: f.fechainiciocontrato,
+    fechafincontrato: f.fechafincontrato,
+    fechafirmacontrato: f.fechafirmacontrato,
+    fechacertificacion: f.fechacertificacion,
+  };
+}
+
+/** El Fin de garantía que muestra la pestaña Fechas, solo lectura (`BeforeUpdate` de los tres campos). */
+export function finGarantiaVista(
+  inicial: Formulario,
+  f: Formulario,
+  edicion: DatosEdicion,
+  finGuardado: string,
+): string {
+  return finGarantiaDelFormulario(
+    cabeceraDe(inicial, edicion, finGuardado),
+    cabeceraDe(f, edicion),
+  );
+}
+
+/**
+ * «ESTADO: …» de la pestaña Fechas (`Form_FormExpedienteFechas.cls:224`): `ESTADOCalculadoTitulo` en
+ * mayúsculas; si el estado no se puede calcular, el motivo. `finGuardado` es el Fin de garantía guardado.
+ */
+export function estadoVista(
+  inicial: Formulario,
+  f: Formulario,
+  edicion: DatosEdicion,
+  hoy: string,
+  finGuardado: string,
+): { texto: string } | { error: string } {
+  const cabecera = cabeceraDe(f, edicion, finGarantiaVista(inicial, f, edicion, finGuardado));
+  try {
+    return { texto: estadoTitulo(estadoCalculado(cabecera, hoy)).toUpperCase() };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/** El texto del campo Tipo, solo lectura (`TipoCalculadoTexto`, `Form_FormExpedienteGeneral.cls:393-395`). */
+export function tipoVista(edicion: DatosEdicion): string {
+  return tipoCalculadoTexto(tipoCalculado(edicion.banderas, edicion.padre)) ?? "";
+}
+
+/**
+ * Qué se ve del ordinal y del botón «Nemotécnico» según el tipo (`EstablecerDatos`, `:313-340`):
+ * el AM y el expediente individual no tienen ordinal ni botón; el lote lo llama «N.º de lote» y los
+ * basados «N.º de basado» (los «Nº DE LOTE» y «Nº BASADO» del legacy), y solo ellos tienen el botón.
+ */
+export function reglasOrdinal(edicion: DatosEdicion): {
+  visible: boolean;
+  etiqueta: string;
+  botonNemotecnico: boolean;
+} {
+  const tipo = tipoCalculado(edicion.banderas, edicion.padre);
+  if (tipo === TIPO_EXPEDIENTE.AM || tipo === TIPO_EXPEDIENTE.EXPIndividual) {
+    return { visible: false, etiqueta: "", botonNemotecnico: false };
+  }
+  const lote = tipo === TIPO_EXPEDIENTE.Lote;
+  const basado = tipo === TIPO_EXPEDIENTE.BasadoDeAM || tipo === TIPO_EXPEDIENTE.BasadoDeLote;
+  return {
+    visible: true,
+    etiqueta: lote ? "N.º de lote" : "N.º de basado",
+    botonNemotecnico: lote || basado,
+  };
+}
+
+/**
+ * El botón «Nemotécnico» (`ComandoRellenarNemotecnico_Click`, `:162-182`): el nemotécnico que sale
+ * del padre, el ordinal y el ejército elegidos en el formulario.
+ */
+export function nemotecnicoDe(
+  f: Formulario,
+  edicion: DatosEdicion,
+  ejercitos: OpcionCombo[],
+): string {
+  const ejercito = ejercitos.find((e) => String(e.id) === f.idejercito)?.nombre ?? null;
+  return nemotecnicoCalculado(cabeceraDe(f, edicion), { padre: edicion.padre, ejercito });
+}

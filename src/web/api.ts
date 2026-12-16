@@ -41,6 +41,13 @@ import {
 import { type Ficha, fichaSchema, type Suministradores } from "../shared/ficha";
 import { type MostrarEstado, mostrarEstadoSchema } from "../shared/mostrar-estado";
 import {
+  type CuerpoRegistrar,
+  type DatosEdicion,
+  datosEdicionSchema,
+  type RespuestaRegistrar,
+  respuestaRegistrarSchema,
+} from "../shared/registrar";
+import {
   arbolSuministradoresSchema,
   type CatalogoEmpresas,
   type ColocarEmpresa,
@@ -155,6 +162,30 @@ export async function fetchFicha(id: string): Promise<Ficha> {
   return fichaSchema.parse(
     await (await enviar(`/api/expedientes/${encodeURIComponent(id)}`)).json(),
   );
+}
+
+/** Combos y datos del modo de edición de la cabecera (solo para quien puede editar). */
+export async function fetchEdicion(id: number): Promise<DatosEdicion> {
+  return datosEdicionSchema.parse(
+    await (await enviar(`/api/expedientes/${encodeURIComponent(String(id))}/edicion`)).json(),
+  );
+}
+
+/**
+ * «Registrar» de la ficha: guarda General y Fechas. Los rechazos de las reglas del legacy llegan como
+ * `ApiError` 409 con su mensaje. «Actuar como» exige su confirmación.
+ */
+export async function registrarCabecera(
+  id: number,
+  cuerpo: CuerpoRegistrar,
+  actuando: boolean,
+): Promise<RespuestaRegistrar> {
+  const res = await enviarPut(
+    `/api/expedientes/${encodeURIComponent(String(id))}`,
+    cuerpo,
+    actuando,
+  );
+  return respuestaRegistrarSchema.parse(await res.json());
 }
 
 export async function fetchBusqueda(criterios: URLSearchParams): Promise<ResultadoBusqueda> {

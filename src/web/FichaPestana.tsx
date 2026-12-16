@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import type { Campo, Ficha, Pestana } from "../shared/ficha";
 import { euros } from "./etiquetas";
+import { EdicionFechas, EdicionGeneral } from "./FichaEdicion";
+import { BarraRegistrar, type Registrar, useRegistrar } from "./FichaRegistrar";
 import { Suministradores } from "./FichaSuministradores";
 import { fechaNumericaLarga } from "./fechas";
 
@@ -217,7 +219,39 @@ function Modificados({ modificados }: { modificados: Ficha["modificados"] }) {
   );
 }
 
+/** General y Fechas en edición: los controles del formulario; sin datos de edición aún, un aviso de carga. */
+function Edicion({ reg, pestana }: { reg: Registrar; pestana: "general" | "fechas" }) {
+  const { sesion, datos } = reg;
+  if (!sesion) return null;
+  if (!datos.data) return datos.isError ? null : <p className="cargando">Cargando…</p>;
+  const props = {
+    form: sesion.form,
+    inicial: sesion.inicial,
+    finGuardado: sesion.finGuardado,
+    datos: datos.data,
+    cambiar: reg.cambiar,
+    reemplazar: reg.reemplazar,
+    ocupado: reg.ocupado,
+  };
+  return pestana === "general" ? <EdicionGeneral {...props} /> : <EdicionFechas {...props} />;
+}
+
 export function FichaPestana({ ficha, pestana }: { ficha: Ficha; pestana: Pestana }) {
+  const reg = useRegistrar(ficha);
+  const cabecera = pestana === "general" || pestana === "fechas";
+  return (
+    <>
+      <BarraRegistrar reg={reg} cabecera={cabecera} />
+      {reg.sesion && cabecera ? (
+        <Edicion reg={reg} pestana={pestana} />
+      ) : (
+        <Contenido ficha={ficha} pestana={pestana} />
+      )}
+    </>
+  );
+}
+
+function Contenido({ ficha, pestana }: { ficha: Ficha; pestana: Pestana }) {
   switch (pestana) {
     case "general":
       return <Campos campos={ficha.general} />;
