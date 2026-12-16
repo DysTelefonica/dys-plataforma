@@ -1,0 +1,835 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import type { AltaAnualidad, OpcionCatalogo, OpcionRac } from "../shared/entidades-ficha";
+import type { Ficha } from "../shared/ficha";
+import { esTramitador } from "../shared/perfil";
+import {
+  ApiError,
+  anadirAnualidad,
+  anadirComercial,
+  anadirCpv,
+  anadirLugar,
+  anadirPecal,
+  anadirRac,
+  anadirResponsable,
+  editarResponsable,
+  fetchMe,
+  fetchOpcionesEntidades,
+  quitarAnualidad,
+  quitarComercial,
+  quitarCpv,
+  quitarLugar,
+  quitarPecal,
+  quitarRac,
+  quitarResponsable,
+} from "./api";
+import { Dialogo } from "./Dialogo";
+import { euros } from "./etiquetas";
+import { parseImporte } from "./ficha-edicion";
+import { Icon } from "./Icon";
+
+/*
+ * Pestaña Entidades editable (`Form_FormExpedienteEntidades` y `Form_FormExpedientesResponsables`):
+ * PECAL, CPV, Lugares de ejecución, Comerciales, RAC, Responsables y Anualidades.
+ * Quien tiene el permiso Tramitador (y no está en «Ver como») puede añadir, editar responsables y
+ * quitar con confirmación; técnicos y «Ver como» ven los siete bloques en solo lectura.
+ */
+
+const Vacio = () => <span className="nul">—</span>;
+const importe = (valor: number | null) => (valor === null ? <Vacio /> : euros(valor));
+
+const textoError = (error: unknown) =>
+  error instanceof ApiError
+    ? error.message
+    : "No se ha podido guardar el cambio. Inténtelo de nuevo.";
+
+type Confirmacion = {
+  titulo: string;
+  descripcion: string;
+  ejecutar: () => Promise<void>;
+  mensajeExito: string;
+};
+
+function ConfirmarQuitar({
+  confirmacion,
+  ocupado,
+  onConfirmar,
+  onCancelar,
+}: {
+  confirmacion: Confirmacion;
+  ocupado: boolean;
+  onConfirmar: () => void;
+  onCancelar: () => void;
+}) {
+  const cancelar = useRef<HTMLButtonElement>(null);
+  useEffect(() => cancelar.current?.focus(), []);
+  return (
+    <Dialogo
+      titulo={confirmacion.titulo}
+      descripcion={confirmacion.descripcion}
+      icono="trash"
+      onCerrar={onCancelar}
+    >
+      <div className="dfoot">
+        <button type="button" className="btn" onClick={onCancelar} ref={cancelar}>
+          Cancelar
+        </button>
+        <button type="button" className="btn pri dng" disabled={ocupado} onClick={onConfirmar}>
+          Quitar
+        </button>
+      </div>
+    </Dialogo>
+  );
+}
+
+type ItemCatalogo = {
+  id: number;
+  nombre: string;
+  extra?: ReactNode;
+};
+
+function BloqueCatalogo({
+  titulo,
+  etiquetaSelector,
+  items,
+  opciones,
+  puedeEditar,
+  ocupado,
+  copiarTexto,
+  onAnadir,
+  onQuitar,
+  onCopiar,
+}: {
+  titulo: string;
+  etiquetaSelector: string;
+  items: ItemCatalogo[];
+  opciones: (OpcionCatalogo | OpcionRac)[];
+  puedeEditar: boolean;
+  ocupado: boolean;
+  copiarTexto?: boolean;
+  onAnadir: (idCatalogo: number) => void;
+  onQuitar: (item: ItemCatalogo) => void;
+  onCopiar?: (texto: string) => void;
+}) {
+  const selectId = useId();
+  const [seleccion, setSeleccion] = useState("");
+
+  const enviar = (evento: FormEvent) => {
+    evento.preventDefault();
+    const id = Number(seleccion);
+    if (!Number.isInteger(id) || id <= 0) return;
+    onAnadir(id);
+    setSeleccion("");
+  };
+
+  return (
+    <section className="fi-grupo fe-bloque">
+      <h2>
+        {titulo} <span className="num fi-n">{items.length}</span>
+      </h2>
+      {puedeEditar && (
+        <form className="fe-alta-inline" onSubmit={enviar}>
+          <label className="sr" htmlFor={selectId}>
+            {etiquetaSelector}
+          </label>
+          <select
+            id={selectId}
+            className="fe-select"
+            value={seleccion}
+            disabled={ocupado || opciones.length === 0}
+            onChange={(e) => setSeleccion(e.target.value)}
+          >
+            <option value="">Seleccionar…</option>
+            {opciones.map((op) => (
+              <option key={op.id} value={op.id}>
+                {"correo" in op && op.correo ? `${op.nombre} (${op.correo})` : op.nombre}
+              </option>
+            ))}
+          </select>
+          <button type="submit" className="btn mini" disabled={ocupado || seleccion === ""}>
+            Añadir
+          </button>
+        </form>
+      )}
+      {items.length === 0 ? (
+        <p className="nul">Ninguno</p>
+      ) : (
+        <ul className="fe-lista">
+          {items.map((item) => (
+            <li key={item.id} className="fe-item">
+              <span className="fe-item-txt">
+                {item.nombre}
+                {item.extra}
+              </span>
+              {(copiarTexto || puedeEditar) && (
+                <span className="fe-item-acts">
+                  {copiarTexto && onCopiar && (
+                    <button
+                      type="button"
+                      className="btn mini"
+                      aria-label={`Copiar ${item.nombre}`}
+                      onClick={() => onCopiar(item.nombre)}
+                    >
+                      Copiar
+                    </button>
+                  )}
+                  {puedeEditar && (
+                    <button
+                      type="button"
+                      className="btn mini"
+                      disabled={ocupado}
+                      aria-label={`Quitar ${item.nombre}`}
+                      onClick={() => onQuitar(item)}
+                    >
+                      Quitar
+                    </button>
+                  )}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+type FormAnualidad = {
+  anio: string;
+  biiva: string;
+  biipsi: string;
+  biigic: string;
+  biexenta: string;
+};
+
+const ANUALIDAD_VACIA: FormAnualidad = {
+  anio: "",
+  biiva: "",
+  biipsi: "",
+  biigic: "",
+  biexenta: "",
+};
+
+export function FichaEntidades({ ficha }: { ficha: Ficha }) {
+  const { detalle, anualidades } = ficha.entidades;
+  const cliente = useQueryClient();
+  const me = useQuery({ queryKey: ["me"], queryFn: fetchMe, retry: false, staleTime: 60_000 });
+  const modo = me.data?.suplantacion?.modo;
+  const puedeEditar = !!me.data && esTramitador(me.data.perfil) && modo !== "ver";
+  const actuando = modo === "actuar";
+
+  const opciones = useQuery({
+    queryKey: ["entidades-opciones", ficha.id],
+    queryFn: () => fetchOpcionesEntidades(ficha.id),
+    enabled: puedeEditar,
+    staleTime: 60_000,
+  });
+
+  const base = useId();
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [confirmando, setConfirmando] = useState<Confirmacion | null>(null);
+
+  // Estado del formulario de alta de responsable
+  const [idUsuario, setIdUsuario] = useState("");
+  const [esPreventa, setEsPreventa] = useState(false);
+  const [esJefeProyecto, setEsJefeProyecto] = useState(false);
+  const [correoSiempre, setCorreoSiempre] = useState(false);
+
+  // Estado del formulario de alta de anualidad
+  const [formAnio, setFormAnio] = useState<FormAnualidad>(ANUALIDAD_VACIA);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: solo importa el cambio de expediente
+  useEffect(() => {
+    setError(null);
+    setAviso(null);
+    setConfirmando(null);
+    setIdUsuario("");
+    setEsPreventa(false);
+    setEsJefeProyecto(false);
+    setCorreoSiempre(false);
+    setFormAnio(ANUALIDAD_VACIA);
+  }, [ficha.id]);
+
+  const escribir = async (
+    operacion: () => Promise<void>,
+    mensaje: string,
+    despues?: () => void,
+  ) => {
+    setOcupado(true);
+    setError(null);
+    setAviso(null);
+    try {
+      await operacion();
+      await cliente.invalidateQueries({ queryKey: ["ficha"] });
+      despues?.();
+      setAviso(mensaje);
+    } catch (fallo) {
+      setError(textoError(fallo));
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  const copiar = async (texto: string, etiqueta: string) => {
+    setError(null);
+    try {
+      await navigator.clipboard.writeText(texto);
+      setAviso(`${etiqueta} copiado al portapapeles.`);
+    } catch {
+      setError("No se ha podido copiar al portapapeles.");
+    }
+  };
+
+  const confirmar = () => {
+    const accion = confirmando;
+    if (!accion) return;
+    setConfirmando(null);
+    void escribir(accion.ejecutar, accion.mensajeExito);
+  };
+
+  const enviarResponsable = (evento: FormEvent) => {
+    evento.preventDefault();
+    const uid = Number(idUsuario);
+    if (!Number.isInteger(uid) || uid <= 0) {
+      setError("Debe seleccionar una persona responsable.");
+      return;
+    }
+    void escribir(
+      () =>
+        anadirResponsable(
+          ficha.id,
+          { idUsuario: uid, esPreventa, esJefeProyecto, correoSiempre },
+          actuando,
+        ),
+      "Responsable añadido.",
+      () => {
+        setIdUsuario("");
+        setEsPreventa(false);
+        setEsJefeProyecto(false);
+        setCorreoSiempre(false);
+      },
+    );
+  };
+
+  const enviarAnualidad = (evento: FormEvent) => {
+    evento.preventDefault();
+    const anioTexto = formAnio.anio.trim();
+    let anio: number | null = null;
+    if (anioTexto !== "") {
+      if (!/^\d{4}$/.test(anioTexto)) {
+        setError("El año indicado no es válido.");
+        return;
+      }
+      anio = Number(anioTexto);
+    }
+    const biiva = parseImporte(formAnio.biiva);
+    const biipsi = parseImporte(formAnio.biipsi);
+    const biigic = parseImporte(formAnio.biigic);
+    const biexenta = parseImporte(formAnio.biexenta);
+    if (
+      biiva === undefined ||
+      biipsi === undefined ||
+      biigic === undefined ||
+      biexenta === undefined
+    ) {
+      setError("Alguno de los importes no es un número válido.");
+      return;
+    }
+    const cuerpo: AltaAnualidad = { anio, biiva, biipsi, biigic, biexenta };
+    void escribir(
+      () => anadirAnualidad(ficha.id, cuerpo, actuando),
+      "Anualidad guardada.",
+      () => {
+        setFormAnio({
+          anio: anio !== null ? String(anio + 1) : "",
+          biiva: "",
+          biipsi: "",
+          biigic: "",
+          biexenta: "",
+        });
+      },
+    );
+  };
+
+  const ops = opciones.data;
+
+  return (
+    <div className="fe-wrap">
+      {error && (
+        <p className="err fi-error" role="alert">
+          <Icon nombre="alert" tam="sm" /> {error}
+        </p>
+      )}
+      {aviso && !error && (
+        <p className="hint" role="status">
+          {aviso}
+        </p>
+      )}
+
+      <div className="fi-entidades">
+        <BloqueCatalogo
+          titulo="PECAL"
+          etiquetaSelector="Añadir PECAL"
+          items={detalle.pecal}
+          opciones={ops?.pecal ?? []}
+          puedeEditar={puedeEditar}
+          ocupado={ocupado}
+          onAnadir={(idPecal) =>
+            void escribir(() => anadirPecal(ficha.id, idPecal, actuando), "PECAL añadida.")
+          }
+          onQuitar={(item) =>
+            setConfirmando({
+              titulo: "¿Quitar PECAL?",
+              descripcion: `Se quitará «${item.nombre}» de este expediente.`,
+              ejecutar: () => quitarPecal(ficha.id, item.id, actuando),
+              mensajeExito: "PECAL quitada.",
+            })
+          }
+        />
+
+        <BloqueCatalogo
+          titulo="CPV"
+          etiquetaSelector="Añadir CPV"
+          items={detalle.cpvs}
+          opciones={ops?.cpvs ?? []}
+          puedeEditar={puedeEditar}
+          ocupado={ocupado}
+          copiarTexto
+          onCopiar={(texto) => void copiar(texto, "CPV")}
+          onAnadir={(idCpv) =>
+            void escribir(() => anadirCpv(ficha.id, idCpv, actuando), "CPV añadido.")
+          }
+          onQuitar={(item) =>
+            setConfirmando({
+              titulo: "¿Quitar CPV?",
+              descripcion: `Se quitará «${item.nombre}» de este expediente.`,
+              ejecutar: () => quitarCpv(ficha.id, item.id, actuando),
+              mensajeExito: "CPV quitado.",
+            })
+          }
+        />
+
+        <BloqueCatalogo
+          titulo="Lugares de ejecución"
+          etiquetaSelector="Añadir lugar de ejecución"
+          items={detalle.lugares}
+          opciones={ops?.lugares ?? []}
+          puedeEditar={puedeEditar}
+          ocupado={ocupado}
+          copiarTexto
+          onCopiar={(texto) => void copiar(texto, "Lugar de ejecución")}
+          onAnadir={(idLugar) =>
+            void escribir(
+              () => anadirLugar(ficha.id, idLugar, actuando),
+              "Lugar de ejecución añadido.",
+            )
+          }
+          onQuitar={(item) =>
+            setConfirmando({
+              titulo: "¿Quitar lugar de ejecución?",
+              descripcion: `Se quitará «${item.nombre}» de este expediente.`,
+              ejecutar: () => quitarLugar(ficha.id, item.id, actuando),
+              mensajeExito: "Lugar de ejecución quitado.",
+            })
+          }
+        />
+
+        <BloqueCatalogo
+          titulo="Comerciales"
+          etiquetaSelector="Añadir comercial"
+          items={detalle.comerciales}
+          opciones={ops?.comerciales ?? []}
+          puedeEditar={puedeEditar}
+          ocupado={ocupado}
+          onAnadir={(idComercial) =>
+            void escribir(
+              () => anadirComercial(ficha.id, idComercial, actuando),
+              "Comercial añadido.",
+            )
+          }
+          onQuitar={(item) =>
+            setConfirmando({
+              titulo: "¿Quitar comercial?",
+              descripcion: `Se quitará «${item.nombre}» de este expediente.`,
+              ejecutar: () => quitarComercial(ficha.id, item.id, actuando),
+              mensajeExito: "Comercial quitado.",
+            })
+          }
+        />
+
+        <BloqueCatalogo
+          titulo="RAC"
+          etiquetaSelector="Añadir RAC"
+          items={detalle.racs.map((r) => ({
+            id: r.id,
+            nombre: r.nombre,
+            extra: r.correo ? <span className="sub"> · {r.correo}</span> : undefined,
+          }))}
+          opciones={ops?.racs ?? []}
+          puedeEditar={puedeEditar}
+          ocupado={ocupado}
+          onAnadir={(idRac) =>
+            void escribir(() => anadirRac(ficha.id, idRac, actuando), "RAC añadido.")
+          }
+          onQuitar={(item) =>
+            setConfirmando({
+              titulo: "¿Quitar RAC?",
+              descripcion: `Se quitará «${item.nombre}» de este expediente.`,
+              ejecutar: () => quitarRac(ficha.id, item.id, actuando),
+              mensajeExito: "RAC quitado.",
+            })
+          }
+        />
+
+        <section className="fi-grupo ancho">
+          <h2>
+            Responsables <span className="num fi-n">{detalle.responsables.length}</span>
+          </h2>
+          {puedeEditar && (
+            <form className="fe-resp-alta" onSubmit={enviarResponsable} noValidate>
+              <div className="fld fe-resp-sel">
+                <label htmlFor={`${base}-resp-usuario`}>Persona</label>
+                <select
+                  id={`${base}-resp-usuario`}
+                  value={idUsuario}
+                  disabled={ocupado || !ops}
+                  onChange={(e) => {
+                    setError(null);
+                    setIdUsuario(e.target.value);
+                  }}
+                >
+                  <option value="">Seleccionar…</option>
+                  {(ops?.usuarios ?? []).map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <label className="fe-check">
+                <input
+                  type="checkbox"
+                  checked={esPreventa}
+                  disabled={ocupado}
+                  onChange={(e) => setEsPreventa(e.target.checked)}
+                />
+                Preventa
+              </label>
+              <label className="fe-check">
+                <input
+                  type="checkbox"
+                  checked={esJefeProyecto}
+                  disabled={ocupado}
+                  onChange={(e) => setEsJefeProyecto(e.target.checked)}
+                />
+                Jefe de proyecto
+              </label>
+              <label className="fe-check">
+                <input
+                  type="checkbox"
+                  checked={correoSiempre}
+                  disabled={ocupado}
+                  onChange={(e) => setCorreoSiempre(e.target.checked)}
+                />
+                Avisos por correo
+              </label>
+              <button type="submit" className="btn pri" disabled={ocupado}>
+                Añadir responsable
+              </button>
+            </form>
+          )}
+          {detalle.responsables.length === 0 ? (
+            <p className="nul">Ninguno</p>
+          ) : (
+            <table className="fi-tabla">
+              <thead>
+                <tr>
+                  <th scope="col">Nombre</th>
+                  <th scope="col">Preventa</th>
+                  <th scope="col">Jefe de proyecto</th>
+                  <th scope="col">Avisos por correo</th>
+                  {puedeEditar && (
+                    <th scope="col">
+                      <span className="sr">Acciones</span>
+                    </th>
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {detalle.responsables.map((r) => (
+                  <tr key={r.id}>
+                    <td>{r.nombre}</td>
+                    <td>
+                      {puedeEditar ? (
+                        <input
+                          type="checkbox"
+                          checked={r.esPreventa}
+                          disabled={ocupado}
+                          aria-label={`Preventa para ${r.nombre}`}
+                          onChange={(e) =>
+                            void escribir(
+                              () =>
+                                editarResponsable(
+                                  ficha.id,
+                                  r.id,
+                                  { esPreventa: e.target.checked },
+                                  actuando,
+                                ),
+                              "Responsable actualizado.",
+                            )
+                          }
+                        />
+                      ) : r.esPreventa ? (
+                        "Sí"
+                      ) : (
+                        "No"
+                      )}
+                    </td>
+                    <td>
+                      {puedeEditar ? (
+                        <input
+                          type="checkbox"
+                          checked={r.jefeProyecto}
+                          disabled={ocupado}
+                          aria-label={`Jefe de proyecto para ${r.nombre}`}
+                          onChange={(e) =>
+                            void escribir(
+                              () =>
+                                editarResponsable(
+                                  ficha.id,
+                                  r.id,
+                                  { esJefeProyecto: e.target.checked },
+                                  actuando,
+                                ),
+                              "Responsable actualizado.",
+                            )
+                          }
+                        />
+                      ) : r.jefeProyecto ? (
+                        "Sí"
+                      ) : (
+                        "No"
+                      )}
+                    </td>
+                    <td>
+                      {puedeEditar ? (
+                        <input
+                          type="checkbox"
+                          checked={r.avisos}
+                          disabled={ocupado}
+                          aria-label={`Avisos por correo para ${r.nombre}`}
+                          onChange={(e) =>
+                            void escribir(
+                              () =>
+                                editarResponsable(
+                                  ficha.id,
+                                  r.id,
+                                  { correoSiempre: e.target.checked },
+                                  actuando,
+                                ),
+                              "Responsable actualizado.",
+                            )
+                          }
+                        />
+                      ) : r.avisos ? (
+                        "Sí"
+                      ) : (
+                        "No"
+                      )}
+                    </td>
+                    {puedeEditar && (
+                      <td className="r">
+                        <button
+                          type="button"
+                          className="btn mini"
+                          disabled={ocupado}
+                          aria-label={`Quitar a ${r.nombre}`}
+                          onClick={() =>
+                            setConfirmando({
+                              titulo: "¿Quitar responsable?",
+                              descripcion: `Se quitará a «${r.nombre}» de los responsables de este expediente.`,
+                              ejecutar: () => quitarResponsable(ficha.id, r.id, actuando),
+                              mensajeExito: "Responsable quitado.",
+                            })
+                          }
+                        >
+                          Quitar
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+
+        <section className="fi-grupo ancho">
+          <h2>
+            Anualidades <span className="num fi-n">{anualidades.length}</span>
+          </h2>
+          {puedeEditar && (
+            <form className="fe-anual-alta" onSubmit={enviarAnualidad} noValidate>
+              <div className="fld fe-anual-anio">
+                <label htmlFor={`${base}-anio`}>Año</label>
+                <input
+                  id={`${base}-anio`}
+                  type="text"
+                  inputMode="numeric"
+                  value={formAnio.anio}
+                  disabled={ocupado}
+                  onChange={(e) => {
+                    setError(null);
+                    setFormAnio((f) => ({ ...f, anio: e.target.value }));
+                  }}
+                />
+              </div>
+              <div className="fld">
+                <label htmlFor={`${base}-biiva`}>BI IVA (€)</label>
+                <input
+                  id={`${base}-biiva`}
+                  type="text"
+                  inputMode="decimal"
+                  value={formAnio.biiva}
+                  disabled={ocupado}
+                  onChange={(e) => {
+                    setError(null);
+                    setFormAnio((f) => ({ ...f, biiva: e.target.value }));
+                  }}
+                />
+              </div>
+              <div className="fld">
+                <label htmlFor={`${base}-biipsi`}>BI IPSI (€)</label>
+                <input
+                  id={`${base}-biipsi`}
+                  type="text"
+                  inputMode="decimal"
+                  value={formAnio.biipsi}
+                  disabled={ocupado}
+                  onChange={(e) => {
+                    setError(null);
+                    setFormAnio((f) => ({ ...f, biipsi: e.target.value }));
+                  }}
+                />
+              </div>
+              <div className="fld">
+                <label htmlFor={`${base}-biigic`}>BI IGIC (€)</label>
+                <input
+                  id={`${base}-biigic`}
+                  type="text"
+                  inputMode="decimal"
+                  value={formAnio.biigic}
+                  disabled={ocupado}
+                  onChange={(e) => {
+                    setError(null);
+                    setFormAnio((f) => ({ ...f, biigic: e.target.value }));
+                  }}
+                />
+              </div>
+              <div className="fld">
+                <label htmlFor={`${base}-biexenta`}>BI exenta (€)</label>
+                <input
+                  id={`${base}-biexenta`}
+                  type="text"
+                  inputMode="decimal"
+                  value={formAnio.biexenta}
+                  disabled={ocupado}
+                  onChange={(e) => {
+                    setError(null);
+                    setFormAnio((f) => ({ ...f, biexenta: e.target.value }));
+                  }}
+                />
+              </div>
+              <div className="fld fe-anual-btn">
+                <button type="submit" className="btn pri" disabled={ocupado}>
+                  Añadir anualidad
+                </button>
+              </div>
+            </form>
+          )}
+          {anualidades.length === 0 ? (
+            <p className="nul">Ninguna</p>
+          ) : (
+            <table className="fi-tabla">
+              <thead>
+                <tr>
+                  <th scope="col">Año</th>
+                  <th scope="col" className="r">
+                    BI IVA
+                  </th>
+                  <th scope="col" className="r">
+                    BI IPSI
+                  </th>
+                  <th scope="col" className="r">
+                    BI IGIC
+                  </th>
+                  <th scope="col" className="r">
+                    BI exenta
+                  </th>
+                  <th scope="col" className="r">
+                    Presupuesto
+                  </th>
+                  {puedeEditar && (
+                    <th scope="col">
+                      <span className="sr">Acciones</span>
+                    </th>
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {anualidades.map((a, i) => (
+                  // El año puede repetirse o faltar en el legacy: la posición es la única clave segura.
+                  // biome-ignore lint/suspicious/noArrayIndexKey: lista que puede tener años repetidos o nulos del legacy
+                  <tr key={i}>
+                    <td className="num">{a.anio ?? <Vacio />}</td>
+                    <td className="r num">{importe(a.biiva)}</td>
+                    <td className="r num">{importe(a.biipsi)}</td>
+                    <td className="r num">{importe(a.biigic)}</td>
+                    <td className="r num">{importe(a.biexenta)}</td>
+                    <td className="r num">
+                      <b>{euros(a.presupuesto)}</b>
+                    </td>
+                    {puedeEditar && (
+                      <td className="r">
+                        {a.anio !== null && (
+                          <button
+                            type="button"
+                            className="btn mini"
+                            disabled={ocupado}
+                            aria-label={`Quitar la anualidad ${a.anio}`}
+                            onClick={() => {
+                              const anio = a.anio as number;
+                              setConfirmando({
+                                titulo: `¿Quitar la anualidad ${anio}?`,
+                                descripcion: `Se eliminará la anualidad del año ${anio} de este expediente.`,
+                                ejecutar: () => quitarAnualidad(ficha.id, anio, actuando),
+                                mensajeExito: "Anualidad quitada.",
+                              });
+                            }}
+                          >
+                            Quitar
+                          </button>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      </div>
+
+      {confirmando && (
+        <ConfirmarQuitar
+          confirmacion={confirmando}
+          ocupado={ocupado}
+          onConfirmar={confirmar}
+          onCancelar={() => setConfirmando(null)}
+        />
+      )}
+    </div>
+  );
+}

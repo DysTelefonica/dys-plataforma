@@ -87,6 +87,12 @@ export const edicionSchema = z.object({
 });
 export type Edicion = z.infer<typeof edicionSchema>;
 
+const entidadVinculoSchema = z.object({
+  id: z.number().int(),
+  catalogoId: z.number().int(),
+  nombre: z.string(),
+});
+
 export const fichaSchema = z.object({
   id: z.number().int(),
   codigo: z.string(),
@@ -119,6 +125,24 @@ export const fichaSchema = z.object({
         presupuesto: z.number(),
       }),
     ),
+    /** Vínculos con sus ids y `esPreventa` para la edición de la pestaña Entidades. */
+    detalle: z.object({
+      pecal: z.array(entidadVinculoSchema),
+      cpvs: z.array(entidadVinculoSchema),
+      lugares: z.array(entidadVinculoSchema),
+      comerciales: z.array(entidadVinculoSchema),
+      racs: z.array(entidadVinculoSchema.extend({ correo: z.string().nullable() })),
+      responsables: z.array(
+        z.object({
+          id: z.number().int(),
+          usuarioId: z.number().int(),
+          nombre: z.string(),
+          esPreventa: z.boolean(),
+          jefeProyecto: z.boolean(),
+          avisos: z.boolean(),
+        }),
+      ),
+    }),
   }),
   suministradores: suministradoresSchema,
   hitos: z.array(

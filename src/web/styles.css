@@ -3099,3 +3099,85 @@ tr.flag th[scope="row"] {
 .fi-modificado-edicion {
   padding: 14px 18px;
 }
+
+/* Pestaña Entidades editable (prefijo único .fe-*) */
+.fe-wrap {
+  display: grid;
+  gap: 10px;
+}
+.fe-alta-inline {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.fe-select {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  padding: 2px 8px;
+  border: 1px solid #6d7b94;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 13px;
+}
+.fe-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fe-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid #e5e9f1;
+}
+.fe-item:last-child {
+  border-bottom: 0;
+}
+.fe-item-txt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fe-item-acts {
+  display: inline-flex;
+  gap: 4px;
+  flex: none;
+}
+.fe-resp-alta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+  margin-bottom: 12px;
+}
+.fe-resp-sel {
+  min-width: 220px;
+  flex: 1;
+}
+.fe-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fe-anual-alta {
+  display: grid;
+  grid-template-columns: 96px repeat(4, minmax(0, 1fr)) auto;
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 12px;
+}
+.fe-anual-btn {
+  align-self: end;
+}
+@media (max-width: 900px) {
+  .fe-anual-alta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

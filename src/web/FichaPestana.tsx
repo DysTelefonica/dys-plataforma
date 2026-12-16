@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Campo, Ficha, Pestana } from "../shared/ficha";
 import { euros } from "./etiquetas";
 import { EdicionFechas, EdicionGeneral } from "./FichaEdicion";
+import { FichaEntidades } from "./FichaEntidades";
 import { Hitos } from "./FichaHitos";
 import { Modificados } from "./FichaModificados";
 import { BarraRegistrar, type Registrar, useRegistrar } from "./FichaRegistrar";
@@ -9,8 +10,6 @@ import { Suministradores } from "./FichaSuministradores";
 import { fechaNumericaLarga } from "./fechas";
 
 const Vacio = () => <span className="nul">—</span>;
-
-const importe = (valor: number | null) => (valor === null ? <Vacio /> : euros(valor));
 
 function valorDe(campo: Campo): ReactNode {
   const { valor } = campo;
@@ -38,130 +37,6 @@ function Campos({ campos }: { campos: Campo[] }) {
         </div>
       ))}
     </dl>
-  );
-}
-
-function Lista({
-  titulo,
-  items,
-}: {
-  titulo: string;
-  items: { clave: string; texto: ReactNode }[];
-}) {
-  return (
-    <section className="fi-grupo">
-      <h2>
-        {titulo} <span className="num fi-n">{items.length}</span>
-      </h2>
-      {items.length === 0 ? (
-        <p className="nul">Ninguno</p>
-      ) : (
-        <ul>
-          {items.map((item) => (
-            <li key={item.clave}>{item.texto}</li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-const simples = (valores: string[]) => valores.map((v, i) => ({ clave: `${i}-${v}`, texto: v }));
-
-function Entidades({ e }: { e: Ficha["entidades"] }) {
-  return (
-    <div className="fi-entidades">
-      <Lista titulo="PECAL" items={simples(e.pecal)} />
-      <Lista titulo="CPV" items={simples(e.cpvs)} />
-      <Lista titulo="Lugares de ejecución" items={simples(e.lugares)} />
-      <Lista titulo="Comerciales" items={simples(e.comerciales)} />
-      <Lista
-        titulo="RAC"
-        items={e.racs.map((r, i) => ({
-          clave: `${i}-${r.nombre}`,
-          texto: (
-            <>
-              {r.nombre}
-              {r.correo && <span className="sub"> · {r.correo}</span>}
-            </>
-          ),
-        }))}
-      />
-      <section className="fi-grupo ancho">
-        <h2>
-          Responsables <span className="num fi-n">{e.responsables.length}</span>
-        </h2>
-        {e.responsables.length === 0 ? (
-          <p className="nul">Ninguno</p>
-        ) : (
-          <table className="fi-tabla">
-            <thead>
-              <tr>
-                <th scope="col">Nombre</th>
-                <th scope="col">Jefe de proyecto</th>
-                <th scope="col">Avisos por correo</th>
-              </tr>
-            </thead>
-            <tbody>
-              {e.responsables.map((r) => (
-                <tr key={r.id}>
-                  <td>{r.nombre}</td>
-                  <td>{r.jefeProyecto ? "Sí" : "No"}</td>
-                  <td>{r.avisos ? "Sí" : "No"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
-      <section className="fi-grupo ancho">
-        <h2>
-          Anualidades <span className="num fi-n">{e.anualidades.length}</span>
-        </h2>
-        {e.anualidades.length === 0 ? (
-          <p className="nul">Ninguna</p>
-        ) : (
-          <table className="fi-tabla">
-            <thead>
-              <tr>
-                <th scope="col">Año</th>
-                <th scope="col" className="r">
-                  BI IVA
-                </th>
-                <th scope="col" className="r">
-                  BI IPSI
-                </th>
-                <th scope="col" className="r">
-                  BI IGIC
-                </th>
-                <th scope="col" className="r">
-                  BI exenta
-                </th>
-                <th scope="col" className="r">
-                  Presupuesto
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {e.anualidades.map((a, i) => (
-                // El año puede repetirse o faltar en el legacy: la posición es la única clave segura.
-                // biome-ignore lint/suspicious/noArrayIndexKey: lista fija de solo lectura
-                <tr key={i}>
-                  <td className="num">{a.anio ?? <Vacio />}</td>
-                  <td className="r num">{importe(a.biiva)}</td>
-                  <td className="r num">{importe(a.biipsi)}</td>
-                  <td className="r num">{importe(a.biigic)}</td>
-                  <td className="r num">{importe(a.biexenta)}</td>
-                  <td className="r num">
-                    <b>{euros(a.presupuesto)}</b>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
-    </div>
   );
 }
 
@@ -204,7 +79,7 @@ function Contenido({ ficha, pestana }: { ficha: Ficha; pestana: Pestana }) {
     case "fechas":
       return <Campos campos={ficha.fechas} />;
     case "entidades":
-      return <Entidades e={ficha.entidades} />;
+      return <FichaEntidades ficha={ficha} />;
     case "suministradores":
       return <Suministradores ficha={ficha} />;
     case "hitos":

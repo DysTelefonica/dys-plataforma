@@ -33,6 +33,13 @@ import {
 import { type RespuestaEliminar, respuestaEliminarSchema } from "../shared/eliminar";
 import { type ClaveEntidad, type ListaEntidad, listaEntidadSchema } from "../shared/entidades";
 import {
+  type AltaAnualidad,
+  type AltaResponsable,
+  type EditarResponsable,
+  type OpcionesEntidadesFicha,
+  opcionesEntidadesFichaSchema,
+} from "../shared/entidades-ficha";
+import {
   type FiltrosDisponibles,
   filtrosDisponiblesSchema,
   type PaginaExpedientes,
@@ -466,3 +473,87 @@ export async function alternarE2e(expediente: number, actuando: boolean): Promis
   });
   return respuestaE2eSchema.parse(await res.json());
 }
+
+const urlExp = (expediente: number) => `/api/expedientes/${encodeURIComponent(String(expediente))}`;
+
+/** Opciones de catálogo para la pestaña Entidades editable (solo tramitadoras). */
+export async function fetchOpcionesEntidades(expediente: number): Promise<OpcionesEntidadesFicha> {
+  return opcionesEntidadesFichaSchema.parse(
+    await (await enviar(`${urlExp(expediente)}/entidades/opciones`)).json(),
+  );
+}
+
+async function postEntidad(
+  expediente: number,
+  bloque: string,
+  cuerpo: unknown,
+  actuando: boolean,
+): Promise<void> {
+  await enviar(`${urlExp(expediente)}/${bloque}`, {
+    method: "POST",
+    headers: cabecerasEscritura(actuando),
+    body: JSON.stringify(cuerpo),
+  });
+}
+
+async function deleteEntidad(
+  expediente: number,
+  bloque: string,
+  clave: number,
+  actuando: boolean,
+): Promise<void> {
+  await enviar(`${urlExp(expediente)}/${bloque}/${encodeURIComponent(String(clave))}`, {
+    method: "DELETE",
+    headers: actuando ? { "X-Confirmar-Actuar": "1" } : undefined,
+  });
+}
+
+export const anadirComercial = (expediente: number, idComercial: number, actuando: boolean) =>
+  postEntidad(expediente, "comerciales", { idComercial }, actuando);
+export const quitarComercial = (expediente: number, idRel: number, actuando: boolean) =>
+  deleteEntidad(expediente, "comerciales", idRel, actuando);
+
+export const anadirCpv = (expediente: number, idCpv: number, actuando: boolean) =>
+  postEntidad(expediente, "cpvs", { idCpv }, actuando);
+export const quitarCpv = (expediente: number, idRel: number, actuando: boolean) =>
+  deleteEntidad(expediente, "cpvs", idRel, actuando);
+
+export const anadirLugar = (expediente: number, idLugar: number, actuando: boolean) =>
+  postEntidad(expediente, "lugares", { idLugar }, actuando);
+export const quitarLugar = (expediente: number, idRel: number, actuando: boolean) =>
+  deleteEntidad(expediente, "lugares", idRel, actuando);
+
+export const anadirPecal = (expediente: number, idPecal: number, actuando: boolean) =>
+  postEntidad(expediente, "pecal", { idPecal }, actuando);
+export const quitarPecal = (expediente: number, idRel: number, actuando: boolean) =>
+  deleteEntidad(expediente, "pecal", idRel, actuando);
+
+export const anadirRac = (expediente: number, idRac: number, actuando: boolean) =>
+  postEntidad(expediente, "racs", { idRac }, actuando);
+export const quitarRac = (expediente: number, idRel: number, actuando: boolean) =>
+  deleteEntidad(expediente, "racs", idRel, actuando);
+
+export const anadirResponsable = (expediente: number, cuerpo: AltaResponsable, actuando: boolean) =>
+  postEntidad(expediente, "responsables", cuerpo, actuando);
+
+export async function editarResponsable(
+  expediente: number,
+  idRel: number,
+  cuerpo: EditarResponsable,
+  actuando: boolean,
+): Promise<void> {
+  await enviar(`${urlExp(expediente)}/responsables/${encodeURIComponent(String(idRel))}`, {
+    method: "PATCH",
+    headers: cabecerasEscritura(actuando),
+    body: JSON.stringify(cuerpo),
+  });
+}
+
+export const quitarResponsable = (expediente: number, idRel: number, actuando: boolean) =>
+  deleteEntidad(expediente, "responsables", idRel, actuando);
+
+export const anadirAnualidad = (expediente: number, cuerpo: AltaAnualidad, actuando: boolean) =>
+  postEntidad(expediente, "anualidades", cuerpo, actuando);
+
+export const quitarAnualidad = (expediente: number, anio: number, actuando: boolean) =>
+  deleteEntidad(expediente, "anualidades", anio, actuando);

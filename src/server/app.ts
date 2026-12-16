@@ -16,6 +16,7 @@ import type { PuertoDependenciasExternas } from "./dependencias-externas/puerto.
 import { adaptadorColaMvp, type PuertoColaExportacionE2E, registrarE2E } from "./e2e.js";
 import { registrarEliminar } from "./eliminar.js";
 import { registrarEntidades } from "./entidades.js";
+import { registrarEntidadesFicha } from "./entidades-ficha.js";
 import { registrarExpedientes } from "./expedientes.js";
 import { registrarExportacion } from "./exportar.js";
 import { registrarFicha } from "./ficha.js";
@@ -97,6 +98,7 @@ export async function buildApp({
   registrarRegistrar(app, db, ahora, avisoCambioE2E, dependenciasExternas);
   registrarHitos(app, db, ahora, avisoCambioE2E);
   registrarModificados(app, db, ahora, avisoCambioE2E);
+  registrarEntidadesFicha(app, db, ahora, avisoCambioE2E);
   registrarSuministradores(app, db, ahora);
   registrarCambiarTipo(app, db, ahora);
   registrarEliminar(app, db, dependenciasExternas);
