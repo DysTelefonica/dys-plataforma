@@ -12,6 +12,8 @@
     "start": "node dist/server/index.js",
     "test": "vitest run",
     "check": "biome check .",
+    "docs:check": "node scripts/docs-check.mjs",
+    "docs:fix": "node scripts/docs-check.mjs --fix",
     "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit && tsc -p uat/tsconfig.json --noEmit",
     "db:migrate": "tsx src/server/migrate.ts",
     "db:seed": "tsx src/server/seed.ts",
