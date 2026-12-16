@@ -15,7 +15,6 @@ import {
 import { idExpedienteSchema } from "../shared/ficha.js";
 import { esTramitador } from "../shared/perfil.js";
 import { contiene } from "./busqueda.js";
-import { type Aviso, registrarExpEntidades } from "./conentidades.js";
 import type { Database } from "./db.js";
 import { errorDeConsulta } from "./expedientes.js";
 import { CODIGO } from "./tareas.js";
@@ -29,8 +28,8 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  *    cada conversión, con sus mensajes; :222-251 (EstablecerDatos): las conversiones de cada tipo.
  *  - ExpedienteOperaciones.cls:1994-2083 (RegistrarCambioTipo): UPDATE de IDExpedientePadre, EsAM,
  *    EsLote, EsBasado, EsExpediente y TIpo (= TipoCalculadoTexto, FUNCIONES UTILES.bas:4836 y
- *    Entorno.cls:367-377), RegistrarExpEntidades (conentidades.ts) y RegistrarUltimoCambio, que
- *    corre tras confirmar. Ordinal, Nemotécnico y Título no se tocan.
+ *    Entorno.cls:367-377) y RegistrarUltimoCambio, que corre tras confirmar. Ordinal, Nemotécnico
+ *    y Título no se tocan.
  *
  * Pendiente (fase E2E, docs/roadmap.md): NotificarCambioE2EPorFamilia para la familia nueva y la que
  * deja el expediente (ExpedienteOperaciones.cls:2065-2074). No se replica todavía: nada la consume.
@@ -181,7 +180,6 @@ export function registrarCambiarTipo(
     id: number,
     tipoElegido: string | undefined,
     idpadre: number | null,
-    log: Aviso,
   ): Promise<ResultadoCambioTipo> {
     const ids = idpadre === null || idpadre === id ? [id] : [id, idpadre];
     const { rows } = await sql<Fila>`
@@ -230,8 +228,6 @@ export function registrarCambiarTipo(
           eslote = ${nuevo.banderas.eslote}, esbasado = ${nuevo.banderas.esbasado},
           esexpediente = ${nuevo.banderas.esexpediente}, tipo = ${nuevo.tipo}
       WHERE idexpediente = ${id}`.execute(trx);
-    // RegistrarCambioTipo llama a RegistrarExpEntidades sin ámbito, es decir, Todo (ExpedienteOperaciones.cls:2060).
-    await registrarExpEntidades(trx, [id], "Todo", log);
     return { id, tipo: nuevo.nodo, idpadre: nuevo.idpadre };
   }
 
@@ -247,9 +243,7 @@ export function registrarCambiarTipo(
       try {
         const resultado = await db
           .transaction()
-          .execute((trx) =>
-            aplicar(trx, id, cuerpo.data.tipo, cuerpo.data.idpadre ?? null, request.log),
-          );
+          .execute((trx) => aplicar(trx, id, cuerpo.data.tipo, cuerpo.data.idpadre ?? null));
         // Como el legacy, tras confirmar: un fallo aquí se registra y no deshace el cambio.
         try {
           await registrarUltimoCambio(db, id, identidadDe(request), ahora(), request.log);

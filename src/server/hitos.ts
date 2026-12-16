@@ -11,7 +11,6 @@ import {
   MENSAJES_HITOS,
 } from "../shared/hitos.js";
 import { esTramitador } from "../shared/perfil.js";
-import { type Aviso, registrarExpEntidades } from "./conentidades.js";
 import type { Database } from "./db.js";
 import { errorDeConsulta } from "./expedientes.js";
 import type { PuertoAvisoCambioE2E } from "./notificar-e2e.js";
@@ -26,14 +25,11 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  *    «La fecha del hito es obligatoria» (:1779-1786; el formulario comprueba antes la fecha, Form_FormExpedienteHitos.cls:21-24);
  *    busca por IDExpediente y FechaHito exacta (`FechaHito=#d#`, :1790-1791), borra lo que haya con esa
  *    fecha para sobrescribir (:1796-1799) e inserta IdExpediente, DESCRIPCION, FechaHito y, solo si
- *    son fecha o número, FechaGarantiaHito e Importe (:1802-1817); luego RegistrarExpEntidades (:1819),
- *    RegistrarUltimoCambio (:1821) y, como no recibe `p_db`, el aviso a E2E (:1829,
- *    NotificarE2ESiAutonomo :19-23);
+ *    son fecha o número, FechaGarantiaHito e Importe (:1802-1817); luego RegistrarUltimoCambio (:1821)
+ *    y, como no recibe `p_db`, el aviso a E2E (:1829, NotificarE2ESiAutonomo :19-23);
  *  - EliminarHito (:1838-1872): `DELETE … WHERE IDExpediente AND FechaHito=#d#` (:1854-1858) y, aunque
- *    no haya borrado nada, RegistrarExpEntidades (:1861), RegistrarUltimoCambio (:1863) y el aviso (:1864).
- *  - La fachada RegistrarExpEntidades recalcula siempre el ámbito Todo, aunque se le pida Hitos
- *    (:629-686, :655-656); aquí también (conentidades.ts). Ni RegistrarHito ni EliminarHito llaman
- *    directamente a ExpedienteEntidadOperaciones.
+ *    no haya borrado nada, RegistrarUltimoCambio (:1863) y el aviso (:1864).
+ *  - La web no mantiene la caché desnormalizada `tbexpedientesconentidades` (Opción B, SANEAMIENTO).
  *  - Permiso: solo EsAdministrador (Form_FormExpedienteHitos.cls:112-115 y Form_Load :168-188), es decir,
  *    esTramitador; en «Ver como» la escritura ya la rechaza el hook de la suplantación.
  *
@@ -101,12 +97,7 @@ export function registrarHitos(
   }
 
   /** `RegistrarHito` con sus validaciones, en la transacción de quien llama. */
-  async function registrarHito(
-    trx: Trx,
-    id: number,
-    cuerpo: CuerpoHito,
-    log: Aviso,
-  ): Promise<void> {
+  async function registrarHito(trx: Trx, id: number, cuerpo: CuerpoHito): Promise<void> {
     const fecha = textoRecortado(cuerpo.fecha);
     // El formulario comprueba la fecha antes que la descripción (Form_FormExpedienteHitos.cls:21-24).
     if (!esDiaDeHito(fecha)) throw new Rechazo(409, MENSAJES_HITOS.fechaObligatoria);
@@ -122,7 +113,6 @@ export function registrarHitos(
       (idexpediente, descripcion, fechahito, fechagarantiahito, importe)
       VALUES (${id}, ${descripcion}, ${dia(fecha)},
         ${finGarantia ? dia(finGarantia) : null}, ${cuerpo.importe ?? null})`.execute(trx);
-    await registrarExpEntidades(trx, [id], "Todo", log);
   }
 
   /**
@@ -131,11 +121,10 @@ export function registrarHitos(
    * (`Format(p_FechaHito, "mm/dd/yyyy")`, `classes/ExpedienteOperaciones.cls:1856`): un hito con hora
    * no se borraba y no daba error (docs/defectos-legacy.md).
    */
-  async function eliminarHito(trx: Trx, id: number, fecha: string, log: Aviso): Promise<void> {
+  async function eliminarHito(trx: Trx, id: number, fecha: string): Promise<void> {
     await bloquear(trx, id);
     await sql`DELETE FROM expedientes_legacy.tbexpedienteshitos
       WHERE idexpediente = ${id} AND fechahito = ${dia(fecha)}`.execute(trx);
-    await registrarExpEntidades(trx, [id], "Todo", log);
   }
 
   async function escribir(
@@ -176,7 +165,7 @@ export function registrarHitos(
     if (hito.finGarantia && !esDiaDeHito(hito.finGarantia)) {
       return reply.code(400).send({ error: MENSAJES_HITOS.finGarantiaNoValida });
     }
-    return escribir(request, reply, id, (trx) => registrarHito(trx, id, hito, request.log));
+    return escribir(request, reply, id, (trx) => registrarHito(trx, id, hito));
   });
 
   app.delete<{ Params: { id: string; fecha: string } }>(
@@ -193,7 +182,7 @@ export function registrarHitos(
         });
       }
       const { id, fecha } = params.data;
-      return escribir(request, reply, id, (trx) => eliminarHito(trx, id, fecha, request.log));
+      return escribir(request, reply, id, (trx) => eliminarHito(trx, id, fecha));
     },
   );
 }

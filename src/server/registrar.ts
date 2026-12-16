@@ -25,7 +25,6 @@ import {
   registrarSchema,
 } from "../shared/registrar.js";
 import { cargarCombos } from "./catalogo-combos.js";
-import { type Aviso, registrarExpEntidades } from "./conentidades.js";
 import type { Database } from "./db.js";
 import type { PuertoDependenciasExternas } from "./dependencias-externas/puerto.js";
 import { errorDeConsulta } from "./expedientes.js";
@@ -41,8 +40,8 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  *    es esTramitador aquí y «Ver como» es solo lectura;
  *  - ExpedienteOperaciones.cls:28-625 (Registrar), en este orden y en una transacción: POSTAGEDO,
  *    MotivoNoOK (:861-1100, en expediente-dominio.ts), ámbito HPS, ordinal, ESTADO, FechaFinGarantia,
- *    Tipo y TipoInforme (:68-94), UPDATE de TbExpedientes con cada valor vacío como NULL (:101-410),
- *    RegistrarExpEntidades (:563; la fachada recalcula siempre Todo, :655-656) y COMMIT (:569);
+ *    Tipo y TipoInforme (:68-94), UPDATE de TbExpedientes con cada valor vacío como NULL (:101-410)
+ *    y COMMIT (:569); la web no escribe en la caché `tbexpedientesconentidades` (Opción B, SANEAMIENTO);
  *  - tras confirmar: NotifyChange a E2E (:578, no fatal, puerto notificar-e2e.ts), PintarTareas (:600)
  *    y RegistrarUltimoCambio (:603).
  * PintarTareas (`FUNCIONES UTILES.bas:3391-3500`) solo vacía las colecciones de tareas de la sesión de
@@ -176,7 +175,6 @@ export function registrarRegistrar(
     trx: Trx,
     id: number,
     cuerpoOriginal: CuerpoRegistrar,
-    log: Aviso,
   ): Promise<RespuestaRegistrar> {
     const cuerpo = recortado(cuerpoOriginal);
     const bloqueada = await sql<{ f: Fila }>`SELECT to_jsonb(e) AS f
@@ -389,8 +387,6 @@ export function registrarRegistrar(
     await sql`UPDATE expedientes_legacy.tbexpedientes SET ${sql.join(asignaciones)}
       WHERE idexpediente = ${id}`.execute(trx);
 
-    // La fachada recalcula siempre el ámbito Todo (ExpedienteOperaciones.cls:655-656).
-    await registrarExpEntidades(trx, [id], "Todo", log);
     return { estado: nulo(estado), avisos };
   }
 
@@ -407,9 +403,7 @@ export function registrarRegistrar(
     const id = parsed.data;
 
     try {
-      const respuesta = await db
-        .transaction()
-        .execute((trx) => aplicar(trx, id, cuerpo.data, request.log));
+      const respuesta = await db.transaction().execute((trx) => aplicar(trx, id, cuerpo.data));
 
       // Tras confirmar, como el legacy: el aviso a E2E no es fatal (:577-583) y el último cambio no
       // deshace lo guardado. `PintarTareas` no escribe nada (véase arriba).

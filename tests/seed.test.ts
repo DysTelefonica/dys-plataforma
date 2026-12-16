@@ -2,18 +2,14 @@ import { spawnSync } from "node:child_process";
 import { verify } from "@node-rs/argon2";
 import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { registrarExpEntidades } from "../src/server/conentidades.js";
-import {
-  PASSWORD_DEV,
-  sembrarUsuarios,
-} from "../src/server/identidad/provisional/seed-usuarios.js";
+import { PASSWORD_DEV } from "../src/server/identidad/provisional/seed-usuarios.js";
 import { generarDatos, sembrar } from "../src/server/seed-datos.js";
 import { ESTADOS_TITULO } from "../src/shared/estados.js";
 import { listas } from "./listas-sql.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 const TABLAS_GENERADAS = Object.keys(generarDatos());
-const TABLAS = [...TABLAS_GENERADAS, "tbexpedientesconentidades"];
+const TABLAS = [...TABLAS_GENERADAS];
 
 async function contar(bd: BdTemporal, tabla: string): Promise<number> {
   const r = await sql<{ n: string }>`
@@ -83,51 +79,24 @@ describe("generarDatos", () => {
   });
 });
 
-describe("caché TbExpedientesConEntidades sembrada", () => {
+describe("sembrar", () => {
   let bd: BdTemporal;
   beforeAll(async () => {
     bd = await crearBd();
-    // Los usuarios primero: los nombres de los responsables salen de expedientes.usuarios.
-    await sembrarUsuarios(bd.db);
-    await sembrar(bd.db);
   });
   afterAll(async () => {
     await bd.cerrar();
   });
 
-  const leer = async (q: typeof bd.db) =>
-    (
-      await sql<Record<string, unknown>>`
-        SELECT * FROM expedientes_legacy.tbexpedientesconentidades ORDER BY idexpediente`.execute(q)
-    ).rows;
+  it("siembra unos 150 expedientes con todas sus relaciones, no puebla tbexpedientesconentidades y no duplica al repetirse", async () => {
+    await sembrar(bd.db);
+    const primera = await contarTodas(bd);
+    expect(primera.tbexpedientes).toBe(150);
+    expect(await contar(bd, "tbexpedientesconentidades")).toBe(0);
+    for (const [tabla, n] of Object.entries(primera)) {
+      expect(n, tabla).toBeGreaterThan(0);
+    }
 
-  it("es exactamente lo que recalcula RegistrarExpEntidades (ámbito Todo), con el formato del legacy", async () => {
-    const sembrada = await leer(bd.db);
-    expect(sembrada).toHaveLength(150);
-    class Revertir extends Error {}
-    let recalculada: Record<string, unknown>[] = [];
-    await bd.db
-      .transaction()
-      .execute(async (trx) => {
-        const ids = sembrada.map((f) => f.idexpediente as number);
-        await registrarExpEntidades(trx, ids, "Todo");
-        recalculada = await leer(trx);
-        throw new Revertir();
-      })
-      .catch((e) => {
-        if (!(e instanceof Revertir)) throw e;
-      });
-    expect(sembrada).toEqual(recalculada);
-
-    // Formato del legacy: «|» (y «;» en los correos de RAC), TipoParaLista NULL en lotes y basados,
-    // y nada en las columnas que el legacy no escribe.
-    const con = (col: string) => sembrada.map((f) => f[col]).filter((v): v is string => !!v);
-    expect(con("cadenasubcontratistas").some((v) => v.includes("|"))).toBe(true);
-    expect(con("cadenaracs").some((v) => v.includes("|"))).toBe(true);
-    expect(con("cadenacorreoracs").some((v) => v.includes(";"))).toBe(true);
-    for (const col of ["cadenacontratistas", "cadenasubcontratistas", "cadenaracs", "cadenahitos"])
-      for (const v of con(col)) expect(v, col).not.toContain(", ");
-    for (const v of con("cadenahitos")) expect(v).toMatch(/;\d{2}\/\d{2}\/\d{4}/);
     // TbExpedientes.CadenaPECAL como `ActualizarCadenaPECAL`: ordenada por PECAL y unida con «|».
     const { rows: pecales } = await sql<{ c: string }>`SELECT cadenapecal AS c
       FROM expedientes_legacy.tbexpedientes WHERE cadenapecal <> ''`.execute(bd.db);
@@ -138,33 +107,6 @@ describe("caché TbExpedientesConEntidades sembrada", () => {
       expect(partes).toEqual(
         [...partes].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" })),
       );
-    }
-    expect(sembrada.some((f) => f.tipoparalista === null)).toBe(true);
-    expect(sembrada.some((f) => f.tipoparalista === "")).toBe(false);
-    for (const f of sembrada) {
-      expect(f.estado, String(f.idexpediente)).toBeNull();
-      expect(f.cadenasuministradores).toBeNull();
-      expect(f.cadenajuridicas).toBeNull();
-    }
-  });
-});
-
-describe("sembrar", () => {
-  let bd: BdTemporal;
-  beforeAll(async () => {
-    bd = await crearBd();
-  });
-  afterAll(async () => {
-    await bd.cerrar();
-  });
-
-  it("siembra unos 150 expedientes con todas sus relaciones y no duplica al repetirse", async () => {
-    await sembrar(bd.db);
-    const primera = await contarTodas(bd);
-    expect(primera.tbexpedientes).toBe(150);
-    expect(primera.tbexpedientesconentidades).toBe(150);
-    for (const [tabla, n] of Object.entries(primera)) {
-      expect(n, tabla).toBeGreaterThan(0);
     }
 
     await sembrar(bd.db);
@@ -254,10 +196,9 @@ describe("seed.ts (db:seed)", () => {
     expect(antes.tbexpedientes).toBe(150);
     // Las 16 personas responsables de los expedientes y 2 administradores.
     expect(await usuarios(bd)).toEqual({ total: 18, admins: 2 });
-    const sinUsuario = await sql<{ nombre: string }>`
-      SELECT DISTINCT cadenajps AS nombre FROM expedientes_legacy.tbexpedientesconentidades
-      WHERE cadenajps <> ''
-        AND cadenajps NOT IN (SELECT nombre FROM expedientes.usuarios)`.execute(bd.db);
+    const sinUsuario = await sql<{ idusuario: number }>`
+      SELECT DISTINCT r.idusuario FROM expedientes_legacy.tbexpedientesresponsables r
+      WHERE r.idusuario NOT IN (SELECT id FROM expedientes.usuarios)`.execute(bd.db);
     expect(sinUsuario.rows).toEqual([]);
 
     const segunda = ejecutar({ ALLOW_DEV_SEED: "1" });

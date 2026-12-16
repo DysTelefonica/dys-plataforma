@@ -172,9 +172,12 @@ describe("GET /api/expedientes/:id: General", () => {
 
   it("los responsables salen con su nombre", async () => {
     const { general } = await ficha();
-    const { rows } = await sql<{ c: string; s: string }>`
-      SELECT responsablecalidad AS c, responsableseguridad AS s
-      FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = ${id}`.execute(bd.db);
+    const { rows } = await sql<{ c: string | null; s: string | null }>`
+      SELECT uc.nombre AS c, us.nombre AS s
+      FROM expedientes_legacy.tbexpedientes e
+      LEFT JOIN expedientes.usuarios uc ON uc.id = e.idresponsablecalidad
+      LEFT JOIN expedientes.usuarios us ON us.id = e.idresponsableseguridad
+      WHERE e.idexpediente = ${id}`.execute(bd.db);
     expect(valor(general, "responsablecalidad")).toBe(rows[0]?.c);
     expect(valor(general, "responsableseguridad")).toBe(rows[0]?.s);
   });

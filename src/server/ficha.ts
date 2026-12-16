@@ -66,7 +66,7 @@ const GENERAL: Definicion[] = [
     clave: "responsablecalidad",
     etiqueta: "Responsable de calidad",
     tipo: "texto",
-    expr: sql`c.responsablecalidad`,
+    expr: sql`nullif(uc.nombre, '')`,
   },
   { clave: "cods4h", etiqueta: "Código S4H", tipo: "texto" },
   { clave: "npedido", etiqueta: "N.º de pedido", tipo: "texto" },
@@ -74,7 +74,7 @@ const GENERAL: Definicion[] = [
     clave: "responsableseguridad",
     etiqueta: "Responsable de seguridad",
     tipo: "texto",
-    expr: sql`c.responsableseguridad`,
+    expr: sql`nullif(us.nombre, '')`,
   },
   { clave: "codproyecto", etiqueta: "Código de proyecto", tipo: "texto" },
   { clave: "tipo", etiqueta: "Tipo", tipo: "texto" },
@@ -229,7 +229,8 @@ export function registrarFicha(app: FastifyInstance, db: Kysely<Database>): void
         ON o.idorganocontratacion = e.idorganocontratacion
       LEFT JOIN expedientes_legacy.tboficinasprograma f ON f.idoficinaprograma = e.idoficinaprograma
       LEFT JOIN expedientes_legacy.tbejercitos j ON j.idejercito = e.idejercito
-      LEFT JOIN expedientes_legacy.tbexpedientesconentidades c ON c.idexpediente = e.idexpediente
+      LEFT JOIN expedientes.usuarios uc ON uc.id = e.idresponsablecalidad
+      LEFT JOIN expedientes.usuarios us ON us.id = e.idresponsableseguridad
       WHERE e.idexpediente = ${id}`.execute(db);
     const fila = principal.rows[0];
     if (!fila) return reply.code(404).send({ error: "Expediente no encontrado." });

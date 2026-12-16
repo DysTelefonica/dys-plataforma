@@ -44,8 +44,6 @@ beforeEach(async () => {
   await limpiarEstado(bd.db);
   await sql`DELETE FROM expedientes_legacy.tbexpedientessuministradores
     WHERE idexpediente IN (${EXP}, ${OTRO})`.execute(bd.db);
-  await sql`DELETE FROM expedientes_legacy.tbexpedientesconentidades
-    WHERE idexpediente IN (${EXP}, ${OTRO})`.execute(bd.db);
   await sql`UPDATE expedientes_legacy.tbexpedientes SET contratistaprincipal = 'No'
     WHERE idexpediente IN (${EXP}, ${OTRO})`.execute(bd.db);
   app = await crearApp(bd, { ahora: () => new Date("2026-12-14T10:00:00Z") });
@@ -92,7 +90,7 @@ async function rel(
     RETURNING idexpedientesuministrador AS id`.execute(bd.db);
   return rows[0]?.id as number;
 }
-/** Todo lo que las escrituras tocan: las relaciones, la cabecera y la caché de cadenas. */
+/** Todo lo que las escrituras tocan: las relaciones y la cabecera. */
 async function estado(exp = EXP) {
   const filas = await sql<Fila>`
     SELECT idexpedientesuministrador AS id, idsuministrador, idpadre, contratistaprincipal,
@@ -102,13 +100,9 @@ async function estado(exp = EXP) {
   const cabecera = await sql<{ principal: string | null }>`
     SELECT contratistaprincipal AS principal FROM expedientes_legacy.tbexpedientes
     WHERE idexpediente = ${exp}`.execute(bd.db);
-  const cache = await sql<{ contratistas: string | null; subcontratistas: string | null }>`
-    SELECT cadenacontratistas AS contratistas, cadenasubcontratistas AS subcontratistas
-    FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = ${exp}`.execute(bd.db);
   return {
     filas: filas.rows,
     principal: cabecera.rows[0]?.principal,
-    cadenas: cache.rows[0] ?? null,
   };
 }
 const fila = async (id: number) => (await estado()).filas.find((f) => f.id === id);
@@ -116,7 +110,7 @@ const sinCambios = async (antes: Awaited<ReturnType<typeof estado>>) =>
   expect(await estado()).toEqual(antes);
 
 describe("POST /api/expedientes/:id/suministradores: colocar", () => {
-  it("en la raíz: contratista principal 'Adjudicatario' y cadenas con el formato del legacy", async () => {
+  it("en la raíz: contratista principal 'Adjudicatario'", async () => {
     const res = await poner(EXP, { idsuministrador: ALFA, idpadre: null });
     expect(res.statusCode, res.body).toBe(201);
     const arbol = arbolSuministradoresSchema.parse(res.json());
@@ -132,124 +126,7 @@ describe("POST /api/expedientes/:id/suministradores: colocar", () => {
         descripcon: "Adjudicatario",
       },
     ]);
-    // La fila de la caché no existía y se crea; sin subcontratistas la cadena es NULL, no ''.
-    expect(e.cadenas).toEqual({ contratistas: "ALFA", subcontratistas: null });
     expect(e.principal).toBe("No");
-  });
-
-  it("sin fila en la caché, colocar una empresa la crea entera (ámbito Todo), no solo las cadenas", async () => {
-    expect((await poner(EXP, { idsuministrador: ALFA, idpadre: null })).statusCode).toBe(201);
-    const { rows } = await sql`SELECT * FROM expedientes_legacy.tbexpedientesconentidades
-      WHERE idexpediente = ${EXP}`.execute(bd.db);
-    expect(rows).toEqual([
-      {
-        idexpediente: EXP,
-        clasificacion: null,
-        organocontratacion: null,
-        oficinaprograma: null,
-        ejercito: null,
-        estado: null,
-        responsablecalidad: null,
-        responsableseguridad: null,
-        cadenapecal: null,
-        pecal: "No",
-        cadenacontratistas: "ALFA",
-        cadenasubcontratistas: null,
-        cadenasuministradores: null,
-        cadenacomerciales: null,
-        cadenajps: null,
-        cadenaracs: null,
-        cadenacorreoracs: null,
-        cadenahitos: null,
-        tipoparalista: null,
-        cadenalugares: null,
-        cadenajuridicas: null,
-        enlazadoe2e: "No",
-        ordinale2e: null,
-      },
-    ]);
-  });
-
-  it("con una fila de caché obsoleta y datos hijos, colocar, mover y quitar recalculan todas las columnas (Todo)", async () => {
-    await sql`INSERT INTO expedientes.usuarios (id, email, nombre, cargo, perfil, password_hash)
-      OVERRIDING SYSTEM VALUE
-      VALUES (9501, 'jp9501@ejemplo.invalid', 'Juan JP', 'Cargo', 'Consulta', 'x'),
-             (9502, 'no9502@ejemplo.invalid', 'Eva Técnica', 'Cargo', 'Consulta', 'x')`.execute(bd.db);
-    await sql`INSERT INTO expedientes_legacy.tbpecal (idpecal, pecal) VALUES (9501, 'PX')`.execute(
-      bd.db,
-    );
-    await sql`INSERT INTO expedientes_legacy.tbexpedientesresponsables
-        (idexpediente, idusuario, esjefeproyecto, correosiempre)
-      VALUES (${EXP}, 9502, 'No', 'No'), (${EXP}, 9501, 'Sí', 'No')`.execute(bd.db);
-    await sql`INSERT INTO expedientes_legacy.tbexpedienteshitos (idexpediente, descripcion, fechahito)
-      VALUES (${EXP}, 'Entrega', '2026-03-05 00:00:00')`.execute(bd.db);
-    await sql`INSERT INTO expedientes_legacy.tbexpedientespecal (idexpediente, idpecal)
-      VALUES (${EXP}, 9501)`.execute(bd.db);
-    await sql`INSERT INTO expedientes_legacy.tbexpedientesconentidades (idexpediente, estado,
-        cadenasuministradores, cadenajuridicas)
-      VALUES (${EXP}, 'Vigente', 'S', 'J')`.execute(bd.db);
-    const obsoletas = () =>
-      sql`UPDATE expedientes_legacy.tbexpedientesconentidades
-        SET ejercito = 'X', cadenajps = 'X', cadenahitos = 'X', cadenapecal = 'X', pecal = 'Sí',
-            enlazadoe2e = 'Sí', tipoparalista = 'X'
-        WHERE idexpediente = ${EXP}`.execute(bd.db);
-    const cache = async () =>
-      (
-        await sql`SELECT * FROM expedientes_legacy.tbexpedientesconentidades
-          WHERE idexpediente = ${EXP}`.execute(bd.db)
-      ).rows[0];
-    const recalculada = {
-      ejercito: null,
-      cadenajps: "Juan JP",
-      cadenahitos: "Entrega;05/03/2026",
-      cadenapecal: "PX",
-      pecal: "Sí",
-      enlazadoe2e: "No",
-      tipoparalista: null,
-      estado: "Vigente",
-      cadenasuministradores: "S",
-      cadenajuridicas: "J",
-    };
-    try {
-      await obsoletas();
-      const a = await poner(EXP, { idsuministrador: ALFA, idpadre: null });
-      expect(a.statusCode, a.body).toBe(201);
-      expect(await cache()).toMatchObject({
-        ...recalculada,
-        cadenacontratistas: "ALFA",
-        cadenasubcontratistas: null,
-      });
-      const alfa = (await estado()).filas[0]?.id as number;
-
-      await obsoletas();
-      const b = await poner(EXP, { idsuministrador: BETA, idpadre: null });
-      expect(b.statusCode, b.body).toBe(201);
-      const beta = (await estado()).filas.find((f) => f.idsuministrador === BETA)?.id as number;
-
-      await obsoletas();
-      expect((await mover(EXP, beta, { idpadre: alfa })).statusCode).toBe(200);
-      expect(await cache()).toMatchObject({
-        ...recalculada,
-        cadenacontratistas: "ALFA",
-        cadenasubcontratistas: "BETA",
-      });
-
-      await obsoletas();
-      expect((await quitar(EXP, beta)).statusCode).toBe(200);
-      expect(await cache()).toMatchObject({
-        ...recalculada,
-        cadenacontratistas: "ALFA",
-        cadenasubcontratistas: null,
-      });
-    } finally {
-      for (const t of ["tbexpedientesresponsables", "tbexpedienteshitos", "tbexpedientespecal"]) {
-        await sql`DELETE FROM ${sql.table(`expedientes_legacy.${t}`)} WHERE idexpediente = ${EXP}`.execute(
-          bd.db,
-        );
-      }
-      await sql`DELETE FROM expedientes_legacy.tbpecal WHERE idpecal = 9501`.execute(bd.db);
-      await sql`DELETE FROM expedientes.usuarios WHERE id IN (9501, 9502)`.execute(bd.db);
-    }
   });
 
   it("bajo un contratista principal: subcontratista", async () => {
@@ -264,12 +141,11 @@ describe("POST /api/expedientes/:id/suministradores: colocar", () => {
       subcontratista: "Sí",
       descripcon: "Subcontratista",
     });
-    expect(e.cadenas).toEqual({ contratistas: "ALFA", subcontratistas: "BETA" });
     const hijo = arbolSuministradoresSchema.parse(res.json()).nodos[0]?.hijos[0];
     expect(hijo?.suministradorId).toBe(BETA);
   });
 
-  it("bajo un subcontratista: otro nivel, con las cadenas ordenadas por nemotécnico y '|'", async () => {
+  it("bajo un subcontratista: otro nivel", async () => {
     const alfa = await rel(ALFA, null);
     const beta = await rel(BETA, alfa);
     const res = await poner(EXP, { idsuministrador: GAMA, idpadre: beta });
@@ -281,13 +157,9 @@ describe("POST /api/expedientes/:id/suministradores: colocar", () => {
       subcontratista: "Sí",
       descripcon: "Subcontratista",
     });
-    expect((await estado()).cadenas).toEqual({
-      contratistas: "ALFA",
-      subcontratistas: "BETA|GAMA",
-    });
   });
 
-  it("UTE: dos raíces son contratistas principales y ambas salen en la cadena; una propia marca la cabecera", async () => {
+  it("UTE: dos raíces son contratistas principales; una propia marca la cabecera", async () => {
     const a = await poner(EXP, { idsuministrador: ALFA, idpadre: null });
     expect(a.statusCode, a.body).toBe(201);
     expect((await estado()).principal).toBe("No");
@@ -298,16 +170,9 @@ describe("POST /api/expedientes/:id/suministradores: colocar", () => {
       [null, "Sí", "No"],
       [null, "Sí", "No"],
     ]);
-    expect(e.cadenas).toEqual({ contratistas: "ALFA|GAMA", subcontratistas: null });
     expect(e.principal).toBe("Sí");
     const nodos = arbolSuministradoresSchema.parse(g.json()).nodos;
     expect(nodos.map((n) => n.socios.length)).toEqual([1, 1]);
-  });
-
-  it("la cadena usa el nombre si no hay nemotécnico y ordena sin nemotécnico primero, como Access", async () => {
-    await poner(EXP, { idsuministrador: ALFA, idpadre: null });
-    await poner(EXP, { idsuministrador: DELTA, idpadre: null });
-    expect((await estado()).cadenas?.contratistas).toBe("Delta|ALFA");
   });
 
   it("la misma empresa dos veces bajo el mismo padre da 409 y no cambia nada", async () => {
@@ -332,13 +197,13 @@ describe("POST /api/expedientes/:id/suministradores: colocar", () => {
     expect((await estado()).filas.filter((f) => f.idsuministrador === GAMA)).toHaveLength(2);
   });
 
-  it("dos altas simultáneas en el mismo expediente se serializan y las cadenas quedan completas", async () => {
+  it("dos altas simultáneas en el mismo expediente se serializan", async () => {
     const [a, b] = await Promise.all([
       poner(EXP, { idsuministrador: ALFA, idpadre: null }),
       poner(EXP, { idsuministrador: BETA, idpadre: null }),
     ]);
     expect([a.statusCode, b.statusCode]).toEqual([201, 201]);
-    expect((await estado()).cadenas?.contratistas).toBe("ALFA|BETA");
+    expect((await estado()).filas.map((f) => f.idsuministrador).sort()).toEqual([ALFA, BETA]);
   });
 });
 
@@ -357,7 +222,6 @@ describe("PATCH /api/expedientes/:id/suministradores/:rel: mover", () => {
       descripcon: "Adjudicatario",
     });
     let e = await estado();
-    expect(e.cadenas).toEqual({ contratistas: "ALFA", subcontratistas: "GAMA" });
     expect(e.principal).toBe("No");
     const hijo = arbolSuministradoresSchema.parse(baja.json()).nodos[0]?.hijos[0];
     expect(hijo?.suministradorId).toBe(GAMA);
@@ -371,7 +235,6 @@ describe("PATCH /api/expedientes/:id/suministradores/:rel: mover", () => {
       descripcon: "Adjudicatario",
     });
     e = await estado();
-    expect(e.cadenas).toEqual({ contratistas: "ALFA|GAMA", subcontratistas: null });
     expect(e.principal).toBe("Sí");
   });
 
@@ -405,7 +268,7 @@ describe("PATCH /api/expedientes/:id/suministradores/:rel: mover", () => {
 });
 
 describe("DELETE /api/expedientes/:id/suministradores/:rel: quitar", () => {
-  it("una hoja que no es raíz se borra y las cadenas se recalculan (vacías = NULL)", async () => {
+  it("una hoja que no es raíz se borra", async () => {
     const alfa = await rel(ALFA, null);
     const gama = await rel(GAMA, alfa);
     const res = await quitar(EXP, gama);
@@ -414,7 +277,6 @@ describe("DELETE /api/expedientes/:id/suministradores/:rel: quitar", () => {
     expect(await estado()).toMatchObject({
       filas: [{ id: alfa, idsuministrador: ALFA, idpadre: null }],
       principal: "No",
-      cadenas: { contratistas: "ALFA", subcontratistas: null },
     });
   });
 
@@ -428,7 +290,6 @@ describe("DELETE /api/expedientes/:id/suministradores/:rel: quitar", () => {
     expect(await estado()).toMatchObject({
       filas: [{ id: alfa, idsuministrador: ALFA, idpadre: null }],
       principal: "No",
-      cadenas: { contratistas: "ALFA", subcontratistas: null },
     });
   });
 
@@ -445,7 +306,7 @@ describe("DELETE /api/expedientes/:id/suministradores/:rel: quitar", () => {
 });
 
 describe("Participación Telefónica", () => {
-  it("una raíz de participación no se toca al editar el resto y solo cuenta como subcontratista en las cadenas", async () => {
+  it("una raíz de participación no se toca al editar el resto y no marca contratista principal", async () => {
     const alfa = await rel(ALFA, null);
     const hps = await rel(GAMA, null, ["No", "Sí", "Participación Telefónica (HPS)"]);
     const antesHps = await fila(hps);
@@ -456,7 +317,6 @@ describe("Participación Telefónica", () => {
     expect((await quitar(EXP, beta)).statusCode).toBe(200);
     expect(await fila(hps)).toEqual(antesHps);
     const e = await estado();
-    expect(e.cadenas).toEqual({ contratistas: "ALFA", subcontratistas: "GAMA" });
     // Una propia que solo participa no es contratista principal.
     expect(e.principal).toBe("No");
   });

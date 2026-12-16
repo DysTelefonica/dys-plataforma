@@ -12,19 +12,20 @@ import {
 } from "../shared/busqueda.js";
 import { ESTADOS_TITULO } from "../shared/estados.js";
 import type { Database } from "./db.js";
-import { DESDE_BANDEJA, dia, errorDeConsulta, plegar } from "./expedientes.js";
-import { errorDeTope, MAX_FILAS_EXPORTACION, responderXlsx, SELECT_COLUMNAS } from "./exportar.js";
+import { dia, errorDeConsulta, plegar } from "./expedientes.js";
+import {
+  CADENA_CONTRATISTAS,
+  DESDE_EXPEDIENTE_ENTIDADES,
+  errorDeTope,
+  MAX_FILAS_EXPORTACION,
+  responderXlsx,
+  SELECT_COLUMNAS,
+} from "./exportar.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { CODIGO } from "./tareas.js";
 
 /** Tope de coincidencias de una búsqueda; por encima, 400 y se pide acotarla. */
 export const MAX_RESULTADOS_BUSQUEDA = 2000;
-
-/** La bandeja más la caché de entidades (`c`) y el grado de clasificación (`g`). */
-const DESDE_BUSQUEDA = sql`${DESDE_BANDEJA}
-  LEFT JOIN expedientes_legacy.tbexpedientesconentidades c ON c.idexpediente = e.idexpediente
-  LEFT JOIN expedientes_legacy.tbgradosclasificacion g
-    ON g.idgradoclasificacion = e.idgradoclasificacion`;
 
 /** AM, lote, basado o individual, como el legacy (sin distinguir mayúsculas). */
 const TIPO_NODO = sql`CASE WHEN lower(e.esam) = 'sí' THEN 'AM'
@@ -35,11 +36,9 @@ const TIPO_NODO = sql`CASE WHEN lower(e.esam) = 'sí' THEN 'AM'
 /** Los campos de un nodo que no dependen de la búsqueda (todos menos `padre` y `coincide`). */
 const CAMPOS_NODO = sql`${TIPO_NODO} AS tipo, ${CODIGO} AS codigo, coalesce(e.titulo, '') AS titulo,
   e.nemotecnico AS nemotecnico, e.ordinal AS ordinal, e.estado AS estado,
-  o.organocontratacion AS organo, c.ejercito AS ejercito,
+  o.organocontratacion AS organo, nullif(j.ejercito, '') AS ejercito,
   ${dia(sql`e.fechainiciocontrato`)} AS inicio, ${dia(sql`e.fechafincontrato`)} AS fin,
-  c.cadenacontratistas AS contratista`;
-
-const SEPARADOR = ", ";
+  ${CADENA_CONTRATISTAS} AS contratista`;
 
 /** Sin distinguir mayúsculas ni tildes: la columna contiene el texto. */
 export const contiene = (columna: RawBuilder<unknown>, texto: string) =>
@@ -59,17 +58,43 @@ function condicionesDe(c: CriteriosBusqueda): RawBuilder<SqlBool> {
   }
   // `Estado='…'` de `FUNCIONES UTILES.bas:284-287`; Jet no distingue mayúsculas.
   if (c.estado) cond.push(sql<SqlBool>`lower(e.estado) = lower(${c.estado})`);
-  if (c.contratista) cond.push(contiene(sql`c.cadenacontratistas`, c.contratista));
+  if (c.contratista) {
+    cond.push(sql<SqlBool>`EXISTS (
+      SELECT 1 FROM expedientes_legacy.tbexpedientessuministradores x
+      JOIN expedientes_legacy.tbsuministradores s ON s.idsuministrador = x.idsuministrador
+      WHERE x.idexpediente = e.idexpediente
+        AND x.idpadre IS NULL AND lower(x.contratistaprincipal) = 'sí'
+        AND ${contiene(sql`coalesce(nullif(s.nemotecnico, ''), s.nombre, '')`, c.contratista)})`);
+  }
   if (c.pecal) cond.push(sql<SqlBool>`lower(e.pecal) = ${c.pecal === "con" ? "sí" : "no"}`);
   if (c.seguridad) cond.push(igual(sql`g.gradoclasificacion`, c.seguridad));
   if (c.ambito) cond.push(igual(sql`e.ambito`, c.ambito));
   if (c.codigo) cond.push(igual(CODIGO, c.codigo));
   if (c.idexp !== undefined) cond.push(sql<SqlBool>`e.idexpediente = ${c.idexp}`);
-  if (c.tecnico) cond.push(igual(sql`c.responsableseguridad`, c.tecnico));
-  if (c.calidad) cond.push(igual(sql`c.responsablecalidad`, c.calidad));
-  if (c.comercial) cond.push(contiene(sql`c.cadenacomerciales`, c.comercial));
-  if (c.jp) cond.push(contiene(sql`c.cadenajps`, c.jp));
-  if (c.rac) cond.push(contiene(sql`c.cadenaracs`, c.rac));
+  if (c.tecnico) cond.push(igual(sql`nullif(us.nombre, '')`, c.tecnico));
+  if (c.calidad) cond.push(igual(sql`nullif(uc.nombre, '')`, c.calidad));
+  if (c.comercial) {
+    cond.push(sql<SqlBool>`EXISTS (
+      SELECT 1 FROM expedientes_legacy.tbexpedientescomerciales x
+      JOIN expedientes_legacy.tbcomerciales cm ON cm.idcomercial = x.idcomercial
+      WHERE x.idexpediente = e.idexpediente
+        AND ${contiene(sql`cm.comercial`, c.comercial)})`);
+  }
+  if (c.jp) {
+    cond.push(sql<SqlBool>`lower(coalesce(e.agedysgenerico, '')) <> 'sí' AND EXISTS (
+      SELECT 1 FROM expedientes_legacy.tbexpedientesresponsables r
+      JOIN expedientes.usuarios u ON u.id = r.idusuario
+      WHERE r.idexpediente = e.idexpediente
+        AND lower(coalesce(r.esjefeproyecto, '')) <> 'no'
+        AND ${contiene(sql`u.nombre`, c.jp)})`);
+  }
+  if (c.rac) {
+    cond.push(sql<SqlBool>`EXISTS (
+      SELECT 1 FROM expedientes_legacy.tbexpedientesracs x
+      JOIN expedientes_legacy.tbracs r ON r.idrac = x.idrac
+      WHERE x.idexpediente = e.idexpediente
+        AND ${contiene(sql`r.rac`, c.rac)})`);
+  }
   if (c.postagedo === "solo") cond.push(sql<SqlBool>`lower(e.postagedo) = 'sí'`);
   if (c.postagedo === "no") {
     cond.push(sql<SqlBool>`(e.postagedo IS NULL OR lower(e.postagedo) = 'no')`);
@@ -103,7 +128,7 @@ export function registrarBusqueda(
       (
         await sql<{
           n: string;
-        }>`SELECT count(*) AS n FROM ${DESDE_BUSQUEDA} WHERE ${donde}`.execute(db)
+        }>`SELECT count(*) AS n FROM ${DESDE_EXPEDIENTE_ENTIDADES} WHERE ${donde}`.execute(db)
       ).rows[0]?.n ?? 0,
     );
     return { donde, total };
@@ -123,7 +148,7 @@ export function registrarBusqueda(
     // Las coincidencias y, subiendo por idexpedientepadre, todos sus ancestros (UNION corta ciclos).
     const { rows } = await sql<FilaNodo>`
       WITH RECURSIVE coincidencias AS (
-        SELECT e.idexpediente AS id FROM ${DESDE_BUSQUEDA} WHERE ${donde}
+        SELECT e.idexpediente AS id FROM ${DESDE_EXPEDIENTE_ENTIDADES} WHERE ${donde}
       ), arbol AS (
         SELECT id FROM coincidencias
         UNION
@@ -136,7 +161,7 @@ export function registrarBusqueda(
                   THEN e.idexpedientepadre END AS padre,
              ${CAMPOS_NODO},
              e.idexpediente IN (SELECT id FROM coincidencias) AS coincide
-      FROM ${DESDE_BUSQUEDA}
+      FROM ${DESDE_EXPEDIENTE_ENTIDADES}
       WHERE e.idexpediente IN (SELECT id FROM arbol)
       ORDER BY ${CODIGO}, e.idexpediente`.execute(db);
 
@@ -152,7 +177,7 @@ export function registrarBusqueda(
     if (!parsed.success) return reply.code(400).send({ error: errorDeConsulta(parsed.error) });
     const { rows } = await sql<FilaNodo>`
       SELECT e.idexpediente AS id, e.idexpedientepadre AS padre, ${CAMPOS_NODO}, true AS coincide
-      FROM ${DESDE_BUSQUEDA}
+      FROM ${DESDE_EXPEDIENTE_ENTIDADES}
       WHERE e.idexpedientepadre = ${parsed.data.id} AND ${TIPO_NODO} IN ('L', 'B')
       ORDER BY ${CODIGO}, e.idexpediente`.execute(db);
     return { nodos: rows };
@@ -165,10 +190,6 @@ export function registrarBusqueda(
           .map((r) => r.v?.trim() ?? "")
           .filter(Boolean),
       );
-    /** Los nombres de una cadena `unir` de la caché de entidades. */
-    const cadena = (columna: string) =>
-      texto(sql`SELECT unnest(string_to_array(c.${sql.ref(columna)}, ${SEPARADOR})) AS v
-        FROM expedientes_legacy.tbexpedientesconentidades c`);
     const [seguridad, ambitos, codigos, ids] = await Promise.all([
       texto(sql`SELECT g.gradoclasificacion AS v FROM expedientes_legacy.tbexpedientes e
         JOIN expedientes_legacy.tbgradosclasificacion g
@@ -179,15 +200,28 @@ export function registrarBusqueda(
         ORDER BY idexpediente`.execute(db),
     ]);
     const [contratistas, tecnicos, calidad, comerciales, jps, racs] = await Promise.all([
-      cadena("cadenacontratistas"),
-      texto(sql`SELECT nullif(c.responsableseguridad, '0') AS v
-        FROM expedientes_legacy.tbexpedientesconentidades c`),
-      texto(
-        sql`SELECT c.responsablecalidad AS v FROM expedientes_legacy.tbexpedientesconentidades c`,
-      ),
-      cadena("cadenacomerciales"),
-      cadena("cadenajps"),
-      cadena("cadenaracs"),
+      texto(sql`SELECT coalesce(nullif(s.nemotecnico, ''), s.nombre, '') AS v
+        FROM expedientes_legacy.tbexpedientessuministradores x
+        JOIN expedientes_legacy.tbsuministradores s ON s.idsuministrador = x.idsuministrador
+        WHERE x.idpadre IS NULL AND lower(x.contratistaprincipal) = 'sí'`),
+      texto(sql`SELECT nullif(u.nombre, '0') AS v
+        FROM expedientes_legacy.tbexpedientes e
+        JOIN expedientes.usuarios u ON u.id = e.idresponsableseguridad`),
+      texto(sql`SELECT u.nombre AS v
+        FROM expedientes_legacy.tbexpedientes e
+        JOIN expedientes.usuarios u ON u.id = e.idresponsablecalidad`),
+      texto(sql`SELECT cm.comercial AS v
+        FROM expedientes_legacy.tbexpedientescomerciales x
+        JOIN expedientes_legacy.tbcomerciales cm ON cm.idcomercial = x.idcomercial`),
+      texto(sql`SELECT u.nombre AS v
+        FROM expedientes_legacy.tbexpedientes e
+        JOIN expedientes_legacy.tbexpedientesresponsables r ON r.idexpediente = e.idexpediente
+        JOIN expedientes.usuarios u ON u.id = r.idusuario
+        WHERE lower(coalesce(e.agedysgenerico, '')) <> 'sí'
+          AND lower(coalesce(r.esjefeproyecto, '')) <> 'no'`),
+      texto(sql`SELECT r.rac AS v
+        FROM expedientes_legacy.tbexpedientesracs x
+        JOIN expedientes_legacy.tbracs r ON r.idrac = x.idrac`),
     ]);
     return {
       // El combo del legacy es `ColEstadosTitulo` (`RellenarComboEstado`, `FUNCIONES UTILES.bas:83-107`).
@@ -214,7 +248,7 @@ export function registrarBusqueda(
 
     const { rows } = await sql<Record<string, string | number | null>>`
       SELECT ${SELECT_COLUMNAS}
-      FROM ${DESDE_BUSQUEDA}
+      FROM ${DESDE_EXPEDIENTE_ENTIDADES}
       WHERE ${donde}
       ORDER BY ${CODIGO}, e.idexpediente
       LIMIT ${MAX_FILAS_EXPORTACION}`.execute(db);

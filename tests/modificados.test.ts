@@ -80,11 +80,9 @@ afterAll(async () => {
 const ids: Record<string, number> = {};
 
 async function sembrarExpedientes() {
-  for (const t of ["tbexpedientesmodificados", "tbexpedientesconentidades"]) {
-    await sql`DELETE FROM ${sql.table(`expedientes_legacy.${t}`)} WHERE idexpediente = ANY(${[...IDS]}::int[])`.execute(
-      bd.db,
-    );
-  }
+  await sql`DELETE FROM expedientes_legacy.tbexpedientesmodificados WHERE idexpediente = ANY(${[...IDS]}::int[])`.execute(
+    bd.db,
+  );
   await sql`DELETE FROM expedientes_legacy.tbultimocambio`.execute(bd.db);
   await sql`DELETE FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ANY(${[...IDS]}::int[])`.execute(
     bd.db,
@@ -107,10 +105,6 @@ async function sembrarExpedientes() {
            (${OTRO}, '3', NULL, NULL, 'Ampliación de plazo')
     RETURNING idexpedientemodificado AS id, descripcion`.execute(bd.db);
   for (const r of rows) ids[r.descripcion] = r.id;
-  // La caché de EXP está desfasada a propósito: este módulo no debe recalcularla.
-  await sql`INSERT INTO expedientes_legacy.tbexpedientesconentidades
-      (idexpediente, cadenahitos, cadenacomerciales)
-    VALUES (${EXP}, 'desfasada', 'desfasada')`.execute(bd.db);
 }
 
 beforeEach(async () => {
@@ -152,11 +146,6 @@ const modificados = async (id: number): Promise<Fila[]> =>
 /** Lo que importa de cada modificado, sin el id. */
 const resumen = (filas: Fila[]) =>
   filas.map((m) => [m.nmodificado, m.descripcion, m.fechafirmamodificado, m.fechafinmodificado]);
-const cache = async (id: number) =>
-  (
-    await sql<Fila>`SELECT * FROM expedientes_legacy.tbexpedientesconentidades
-      WHERE idexpediente = ${id}`.execute(bd.db)
-  ).rows[0];
 const ultimoCambio = async () =>
   (
     await sql<Fila>`SELECT idexpediente, to_char(fechacambio, 'YYYY-MM-DD"T"HH24:MI:SS') AS fechacambio,
@@ -166,16 +155,14 @@ const efectoCarla = () => [
   { idexpediente: EXP, fechacambio: "2026-12-14T11:00:00", idusuariocambio: CARLA.lanzadera },
 ];
 
-/** Todo lo que/ las operaciones pueden tocar, para comprobar que un rechazo no cambia nada. */
+/** Todo lo que las operaciones pueden tocar, para comprobar que un rechazo no cambia nada. */
 async function instantanea() {
   const e = await sql`SELECT * FROM expedientes_legacy.tbexpedientes
     WHERE idexpediente = ANY(${[...IDS]}::int[]) ORDER BY idexpediente`.execute(bd.db);
   const m = await sql`SELECT * FROM expedientes_legacy.tbexpedientesmodificados
     ORDER BY idexpedientemodificado`.execute(bd.db);
-  const c = await sql`SELECT * FROM expedientes_legacy.tbexpedientesconentidades
-    WHERE idexpediente = ANY(${[...IDS]}::int[]) ORDER BY idexpediente`.execute(bd.db);
   const u = await sql`SELECT * FROM expedientes_legacy.tbultimocambio ORDER BY id`.execute(bd.db);
-  return JSON.stringify([e.rows, m.rows, c.rows, u.rows]);
+  return JSON.stringify([e.rows, m.rows, u.rows]);
 }
 
 async function rechaza(
@@ -262,8 +249,7 @@ describe("alta de un modificado (RegistrarModificado, número nuevo)", () => {
     expect((await modificados(EXP)).slice(3).map((m) => m.nmodificado)).toEqual(["7,5", "8.5"]);
   });
 
-  it("registra el último cambio de quien guarda, tras confirmar, y no toca la caché de entidades", async () => {
-    const antes = await cache(EXP);
+  it("registra el último cambio de quien guarda, tras confirmar", async () => {
     await alta(EXP, NUEVO);
     expect(await ultimoCambio()).toEqual(efectoCarla());
     const { rows } =
@@ -276,9 +262,6 @@ describe("alta de un modificado (RegistrarModificado, número nuevo)", () => {
         idusuarioultimocambio: String(CARLA.lanzadera),
       },
     ]);
-    expect(await cache(EXP)).toEqual(antes);
-    expect((await cache(EXP))?.cadenahitos).toBe("desfasada");
-    expect(await cache(OTRO)).toBeUndefined();
   });
 
   it("avisa a E2E una vez, con el modificado ya confirmado", async () => {
@@ -375,8 +358,7 @@ describe("edición de un modificado (ExpedienteModificadoOperaciones.Registrar)"
     expect(resumen(await modificados(OTRO))).toHaveLength(2);
   });
 
-  it("registra el último cambio y avisa a E2E (el legacy se olvida del aviso), sin tocar la caché", async () => {
-    const antes = await cache(EXP);
+  it("registra el último cambio y avisa a E2E (el legacy se olvida del aviso)", async () => {
     await edita(EXP, ids.Segundo as number, {
       numero: "2",
       descripcion: "Otra",
@@ -384,7 +366,6 @@ describe("edición de un modificado (ExpedienteModificadoOperaciones.Registrar)"
     });
     expect(await ultimoCambio()).toEqual(efectoCarla());
     expect(avisos).toEqual([{ expediente: EXP, modificadosVisibles: 3 }]);
-    expect(await cache(EXP)).toEqual(antes);
   });
 
   it("si el aviso a E2E falla, no es fatal", async () => {
@@ -634,7 +615,6 @@ describe("baja de un modificado (EliminarModificado)", () => {
     expect(await modificados(OTRO)).toHaveLength(2);
     expect(await ultimoCambio()).toEqual(efectoCarla());
     expect(avisos).toEqual([{ expediente: EXP, modificadosVisibles: 2 }]);
-    expect((await cache(EXP))?.cadenahitos).toBe("desfasada");
   });
 
   it("un id que no existe no falla y, como el legacy, registra el último cambio y avisa", async () => {

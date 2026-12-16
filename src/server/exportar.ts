@@ -5,7 +5,7 @@ import { type Kysely, type RawBuilder, sql } from "kysely";
 import { ESTADO_TEXTO } from "../shared/estados.js";
 import { filtrosExpedientesSchema } from "../shared/expedientes.js";
 import type { Database } from "./db.js";
-import { DESDE_BANDEJA, dia, errorDeConsulta, filtrarYOrdenar } from "./expedientes.js";
+import { DESDE_BANDEJA, dia, errorDeConsulta, filtrarYOrdenar, plegar } from "./expedientes.js";
 import { hoyEnMadrid } from "./fechas.js";
 
 /** Tope de filas de una exportación; por encima, 400 y se pide acotar la búsqueda. */
@@ -30,7 +30,6 @@ export type ColumnaXlsx = Pick<Columna, "cabecera" | "tipo" | "ancho" | "convert
 export type LibroXlsx = { hoja: string; columnas: ColumnaXlsx[] };
 
 const e = (columna: string): RawBuilder<unknown> => sql.ref(`e.${columna}`);
-const cache = (columna: string): RawBuilder<unknown> => sql.ref(`c.${columna}`);
 const fecha = (cabecera: string, columna: string): Columna => ({
   cabecera,
   expr: dia(e(columna)),
@@ -38,17 +37,100 @@ const fecha = (cabecera: string, columna: string): Columna => ({
   ancho: 13,
 });
 
+/** La bandeja más las tablas de catálogos y personas de cabecera (todas 1:0..1, sin multiplicar filas). */
+export const DESDE_EXPEDIENTE_ENTIDADES = sql`${DESDE_BANDEJA}
+  LEFT JOIN expedientes_legacy.tbgradosclasificacion g
+    ON g.idgradoclasificacion = e.idgradoclasificacion
+  LEFT JOIN expedientes_legacy.tboficinasprograma f
+    ON f.idoficinaprograma = e.idoficinaprograma
+  LEFT JOIN expedientes_legacy.tbejercitos j
+    ON j.idejercito = e.idejercito
+  LEFT JOIN expedientes.usuarios uc
+    ON uc.id = e.idresponsablecalidad
+  LEFT JOIN expedientes.usuarios us
+    ON us.id = e.idresponsableseguridad`;
+
+const unir = (origen: RawBuilder<unknown>, separador = "|"): RawBuilder<unknown> => sql`(
+  SELECT string_agg(t.v, ${sql.lit(separador)} ORDER BY t.ord)
+  FROM (SELECT o.v, o.ord, bool_or(o.v <> '') OVER (ORDER BY o.ord) AS iniciada
+        FROM (${origen}) o) t
+  WHERE t.iniciada)`;
+
+const cadenaDeVinculo = (
+  vinculo: string,
+  idVinculo: string,
+  tablaCatalogo: string,
+  idCatalogo: string,
+  valor: string,
+): RawBuilder<unknown> =>
+  unir(sql`SELECT d.v, d.ord FROM (
+    SELECT DISTINCT ON (x.${sql.id(idCatalogo)})
+           coalesce(c.${sql.id(valor)}, '') AS v, x.${sql.id(idVinculo)} AS ord
+    FROM ${sql.table(`expedientes_legacy.${vinculo}`)} x
+    JOIN ${sql.table(`expedientes_legacy.${tablaCatalogo}`)} c
+      ON c.${sql.id(idCatalogo)} = x.${sql.id(idCatalogo)}
+    WHERE x.idexpediente = e.idexpediente
+    ORDER BY x.${sql.id(idCatalogo)}, x.${sql.id(idVinculo)}) d`);
+
+/** Contratistas principales del expediente, como `GetCadenaJerarquica` del legacy. */
+export const CADENA_CONTRATISTAS = sql`nullif(${unir(
+  sql`SELECT coalesce(nullif(s.nemotecnico, ''), s.nombre, '') AS v,
+             row_number() OVER (ORDER BY ${plegar(sql`s.nemotecnico`)} NULLS FIRST,
+                                ${plegar(sql`s.nombre`)} NULLS FIRST,
+                                x.idexpedientesuministrador) AS ord
+      FROM expedientes_legacy.tbexpedientessuministradores x
+      JOIN expedientes_legacy.tbsuministradores s ON s.idsuministrador = x.idsuministrador
+      WHERE x.idexpediente = e.idexpediente
+        AND x.idpadre IS NULL AND lower(x.contratistaprincipal) = 'sí'`,
+)}, '')`;
+
+const CADENA_JPS = sql`nullif(CASE
+  WHEN lower(coalesce(e.agedysgenerico, '')) = 'sí' THEN NULL
+  ELSE ${unir(
+    sql`SELECT u.nombre AS v, r.idexpedienteresponsable AS ord
+        FROM expedientes_legacy.tbexpedientesresponsables r
+        JOIN expedientes.usuarios u ON u.id = r.idusuario
+        WHERE r.idexpediente = e.idexpediente AND lower(coalesce(r.esjefeproyecto, '')) <> 'no'`,
+  )} END, '')`;
+
+const CADENA_COMERCIALES = sql`nullif(${cadenaDeVinculo(
+  "tbexpedientescomerciales",
+  "idcomercialexpediente",
+  "tbcomerciales",
+  "idcomercial",
+  "comercial",
+)}, '')`;
+
+const CADENA_RACS = sql`nullif(${cadenaDeVinculo(
+  "tbexpedientesracs",
+  "idracexpediente",
+  "tbracs",
+  "idrac",
+  "rac",
+)}, '')`;
+
+const CADENA_HITOS = sql`nullif(${unir(
+  sql`SELECT coalesce(h.descripcion, '') || ';' || coalesce(
+             to_char(h.fechahito, 'DD/MM/YYYY')
+             || CASE WHEN h.fechahito::time <> time '00:00:00'
+                     THEN ' ' || extract(hour FROM h.fechahito)::int || to_char(h.fechahito, ':MI:SS')
+                     ELSE '' END, '') AS v,
+             h.idhitoexpediente AS ord
+      FROM expedientes_legacy.tbexpedienteshitos h
+      WHERE h.idexpediente = e.idexpediente`,
+)}, '')`;
+
 /**
  * Las columnas del «Informe completo» del legacy, con su orden y sus cabeceras: el diccionario
  * `Entorno.ColCamposInformeCompleto` (access2web-blueprint, expedientes/src/classes/Entorno.cls),
  * que es lo que escribe `Helper_ExpedientesExportExcel.GenerarConsultaExpedientes`. Las cadenas
- * (contratistas, jefes de proyecto, comerciales, RAC, hitos…) y los nombres vienen de la caché
- * `tbexpedientesconentidades`, como las lee el legacy.
+ * (contratistas, jefes de proyecto, comerciales, RAC, hitos…) y los nombres se derivan directamente
+ * de las tablas normalizadas y `expedientes.usuarios`.
  */
 const COLUMNAS: Columna[] = [
   { cabecera: "ID", expr: e("idexpediente"), tipo: "numero", ancho: 8 },
   { cabecera: "IDExpedientePadre", expr: e("idexpedientepadre"), tipo: "numero", ancho: 12 },
-  { cabecera: "Contratistas", expr: cache("cadenacontratistas"), tipo: "texto", ancho: 24 },
+  { cabecera: "Contratistas", expr: CADENA_CONTRATISTAS, tipo: "texto", ancho: 24 },
   { cabecera: "Nemotécnico", expr: e("nemotecnico"), tipo: "texto", ancho: 16 },
   { cabecera: "Título", expr: e("titulo"), tipo: "texto", ancho: 60 },
   { cabecera: "ObjetoContrato", expr: e("objetocontrato"), tipo: "texto", ancho: 40 },
@@ -68,19 +150,29 @@ const COLUMNAS: Columna[] = [
   { cabecera: "Basado", expr: e("esbasado"), tipo: "texto", ancho: 8 },
   { cabecera: "Expediente", expr: e("esexpediente"), tipo: "texto", ancho: 11 },
   { cabecera: "Número", expr: e("ordinal"), tipo: "texto", ancho: 9 },
-  { cabecera: "Clasificación", expr: cache("clasificacion"), tipo: "texto", ancho: 20 },
+  {
+    cabecera: "Clasificación",
+    expr: sql`nullif(g.gradoclasificacion, '')`,
+    tipo: "texto",
+    ancho: 20,
+  },
   { cabecera: "OrganoContratación", expr: sql`o.organocontratacion`, tipo: "texto", ancho: 36 },
-  { cabecera: "Oficina de Programa", expr: cache("oficinaprograma"), tipo: "texto", ancho: 24 },
-  { cabecera: "Ejército", expr: cache("ejercito"), tipo: "texto", ancho: 18 },
+  {
+    cabecera: "Oficina de Programa",
+    expr: sql`nullif(f.oficinaprograma, '')`,
+    tipo: "texto",
+    ancho: 24,
+  },
+  { cabecera: "Ejército", expr: sql`nullif(j.ejercito, '')`, tipo: "texto", ancho: 18 },
   { cabecera: "AccesoSharepoint", expr: e("accesosharepoint"), tipo: "texto", ancho: 30 },
   { cabecera: "Observaciones", expr: e("observaciones"), tipo: "texto", ancho: 40 },
   { cabecera: "Se Ejecuta en Defensa", expr: e("ambito"), tipo: "texto", ancho: 14 },
   { cabecera: "NPedido", expr: e("npedido"), tipo: "texto", ancho: 14 },
-  { cabecera: "Calidad", expr: cache("responsablecalidad"), tipo: "texto", ancho: 24 },
+  { cabecera: "Calidad", expr: sql`nullif(uc.nombre, '')`, tipo: "texto", ancho: 24 },
   {
     cabecera: "Seguridad",
     // Como el legacy: sin responsable de seguridad (vacío o 0), «N/A».
-    expr: sql`coalesce(nullif(nullif(c.responsableseguridad, ''), '0'), 'N/A')`,
+    expr: sql`coalesce(nullif(nullif(us.nombre, ''), '0'), 'N/A')`,
     tipo: "texto",
     ancho: 24,
   },
@@ -108,10 +200,10 @@ const COLUMNAS: Columna[] = [
     convertir: (v) =>
       typeof v === "string" ? ((ESTADO_TEXTO as Readonly<Record<string, string>>)[v] ?? v) : v,
   },
-  { cabecera: "Jefe Proyecto", expr: cache("cadenajps"), tipo: "texto", ancho: 24 },
-  { cabecera: "Comerciales", expr: cache("cadenacomerciales"), tipo: "texto", ancho: 24 },
-  { cabecera: "Racs", expr: cache("cadenaracs"), tipo: "texto", ancho: 24 },
-  { cabecera: "Hitos", expr: cache("cadenahitos"), tipo: "texto", ancho: 30 },
+  { cabecera: "Jefe Proyecto", expr: CADENA_JPS, tipo: "texto", ancho: 24 },
+  { cabecera: "Comerciales", expr: CADENA_COMERCIALES, tipo: "texto", ancho: 24 },
+  { cabecera: "Racs", expr: CADENA_RACS, tipo: "texto", ancho: 24 },
+  { cabecera: "Hitos", expr: CADENA_HITOS, tipo: "texto", ancho: 30 },
 ];
 
 const FORMATO: Record<Tipo, string | undefined> = {
@@ -201,8 +293,7 @@ export function registrarExportacion(
 
     const { rows } = await sql<Record<string, string | number | null>>`
       SELECT ${SELECT_COLUMNAS}
-      FROM ${DESDE_BANDEJA}
-      LEFT JOIN expedientes_legacy.tbexpedientesconentidades c ON c.idexpediente = e.idexpediente
+      FROM ${DESDE_EXPEDIENTE_ENTIDADES}
       ${donde}
       ${orden}
       LIMIT ${MAX_FILAS_EXPORTACION}`.execute(db);

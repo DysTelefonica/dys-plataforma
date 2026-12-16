@@ -26,29 +26,50 @@ beforeAll(async () => {
   await sembrar(bd.db);
   await sql`INSERT INTO expedientes_legacy.tbgradosclasificacion (idgradoclasificacion, gradoclasificacion)
     VALUES (9001, 'ZZGRADO')`.execute(bd.db);
+  await sql`INSERT INTO expedientes_legacy.tbejercitos (idejercito, ejercito)
+    VALUES (9001, 'ZZEJERCITO')`.execute(bd.db);
+  await sql`INSERT INTO expedientes.usuarios (id, email, nombre, cargo, perfil, password_hash)
+    OVERRIDING SYSTEM VALUE
+    VALUES (9001, 'zoe@ejemplo.invalid', 'Zoe Zeta', 'Cargo', 'Consulta', 'x'),
+           (9002, 'quim@ejemplo.invalid', 'Quim Zeta', 'Cargo', 'Consulta', 'x'),
+           (9003, 'jose@ejemplo.invalid', 'Jose Zz', 'Cargo', 'Consulta', 'x')`.execute(bd.db);
   await sql`
     INSERT INTO expedientes_legacy.tbexpedientes
       (idexpediente, idexpedientepadre, titulo, nemotecnico, codexplargo, esam, eslote, esbasado,
-       esexpediente, estado, ambito, pecal, postagedo, idgradoclasificacion, fechainiciocontrato)
+       esexpediente, estado, ambito, pecal, postagedo, idgradoclasificacion, idejercito,
+       idresponsableseguridad, idresponsablecalidad, fechainiciocontrato)
     VALUES
-      (9001, NULL, 'Zzfix marco', 'ZZNEMO1', 'ZZ-0001', 'Sí', 'No', 'No', 'No', 'Cerrado', 'DEFENSA', 'No', NULL, NULL, NULL),
-      (9002, 9001, 'Zzfix lote', 'ZZNEMO2', 'ZZ-0002', 'No', 'sí', 'No', 'No', 'Cerrado', 'DEFENSA', 'No', NULL, NULL, NULL),
-      (9003, 9002, 'Zzfix basado', 'ZZNEMO3', 'ZZ-0003', 'No', 'No', 'Sí', 'No', 'ZZESTADO', 'ZZAMB', 'Sí', 'Sí', 9001, '2026-01-31'),
-      (9004, NULL, 'Zzfix Instalación', 'ZZNEMO4', 'ZZ-0004', 'No', 'No', 'No', 'Sí', 'Cerrado', 'ZZAMB', 'No', 'No', NULL, NULL),
-      (9005, 9001, 'Zzfix basado directo', 'ZZNEMO5', 'ZZ-0005', 'No', 'No', 'Sí', 'No', 'Cerrado', 'DEFENSA', 'Sí', NULL, NULL, NULL),
-      (9006, NULL, 'Zzfix otro', 'ZZNEMO6', 'ZZ-0006', 'No', 'No', 'No', 'Sí', 'Cerrado', 'DEFENSA', 'No', 'No', NULL, NULL)`.execute(
+      (9001, NULL, 'Zzfix marco', 'ZZNEMO1', 'ZZ-0001', 'Sí', 'No', 'No', 'No', 'Cerrado', 'DEFENSA', 'No', NULL, NULL, NULL, NULL, NULL, NULL),
+      (9002, 9001, 'Zzfix lote', 'ZZNEMO2', 'ZZ-0002', 'No', 'sí', 'No', 'No', 'Cerrado', 'DEFENSA', 'No', NULL, NULL, NULL, NULL, NULL, NULL),
+      (9003, 9002, 'Zzfix basado', 'ZZNEMO3', 'ZZ-0003', 'No', 'No', 'Sí', 'No', 'ZZESTADO', 'ZZAMB', 'Sí', 'Sí', 9001, 9001, 9001, 9002, '2026-01-31'),
+      (9004, NULL, 'Zzfix Instalación', 'ZZNEMO4', 'ZZ-0004', 'No', 'No', 'No', 'Sí', 'Cerrado', 'ZZAMB', 'No', 'No', NULL, NULL, 0, 9002, NULL),
+      (9005, 9001, 'Zzfix basado directo', 'ZZNEMO5', 'ZZ-0005', 'No', 'No', 'Sí', 'No', 'Cerrado', 'DEFENSA', 'Sí', NULL, NULL, NULL, NULL, NULL, NULL),
+      (9006, NULL, 'Zzfix otro', 'ZZNEMO6', 'ZZ-0006', 'No', 'No', 'No', 'Sí', 'Cerrado', 'DEFENSA', 'No', 'No', NULL, NULL, NULL, NULL, NULL)`.execute(
     bd.db,
   );
   await sql`UPDATE expedientes_legacy.tbexpedientes SET ordinal = '07' WHERE idexpediente = 9003`.execute(
     bd.db,
   );
-  await sql`
-    INSERT INTO expedientes_legacy.tbexpedientesconentidades
-      (idexpediente, cadenacontratistas, responsableseguridad, responsablecalidad,
-       cadenacomerciales, cadenajps, cadenaracs, ejercito)
-    VALUES
-      (9003, 'ZZCONTRA, OTRA', 'Zoe Zeta', 'Quim Zeta', 'Ana Zz, Bea Zz', 'Jose Zz', 'Rac Zz', 'ZZEJERCITO'),
-      (9004, 'OTRA', '0', 'Quim Zeta', NULL, NULL, NULL, NULL)`.execute(bd.db);
+  await sql`INSERT INTO expedientes_legacy.tbsuministradores
+      (idsuministrador, nombre, cif, nemotecnico, consorciopropio)
+    VALUES (9001, 'ZZCONTRA', 'B9001', 'ZZCONTRA', 'No'),
+           (9002, 'OTRA', 'B9002', 'OTRA', 'No')`.execute(bd.db);
+  await sql`INSERT INTO expedientes_legacy.tbexpedientessuministradores
+      (idexpediente, idsuministrador, idpadre, contratistaprincipal, subcontratista)
+    VALUES (9003, 9001, NULL, 'Sí', 'No'),
+           (9003, 9002, NULL, 'Sí', 'No'),
+           (9004, 9002, NULL, 'Sí', 'No')`.execute(bd.db);
+  await sql`INSERT INTO expedientes_legacy.tbcomerciales (idcomercial, comercial)
+    VALUES (9001, 'Ana Zz'), (9002, 'Bea Zz')`.execute(bd.db);
+  await sql`INSERT INTO expedientes_legacy.tbexpedientescomerciales (idexpediente, idcomercial)
+    VALUES (9003, 9001), (9003, 9002)`.execute(bd.db);
+  await sql`INSERT INTO expedientes_legacy.tbexpedientesresponsables
+      (idexpediente, idusuario, esjefeproyecto, correosiempre)
+    VALUES (9003, 9003, 'Sí', 'No')`.execute(bd.db);
+  await sql`INSERT INTO expedientes_legacy.tbracs (idrac, rac)
+    VALUES (9001, 'Rac Zz')`.execute(bd.db);
+  await sql`INSERT INTO expedientes_legacy.tbexpedientesracs (idexpediente, idrac)
+    VALUES (9003, 9001)`.execute(bd.db);
 });
 afterAll(async () => {
   await bd.cerrar();
@@ -210,7 +231,7 @@ describe("GET /api/busqueda: árbol", () => {
     ]);
   });
 
-  it("los campos del nodo salen de la cabecera y de la caché", async () => {
+  it("los campos del nodo salen de la cabecera y de las tablas normalizadas", async () => {
     const { nodos } = await resultado("?idexp=9003");
     expect(nodos.find((n) => n.id === 9003)).toEqual({
       id: 9003,
@@ -225,7 +246,7 @@ describe("GET /api/busqueda: árbol", () => {
       ejercito: "ZZEJERCITO",
       inicio: "2026-01-31",
       fin: null,
-      contratista: "ZZCONTRA, OTRA",
+      contratista: "OTRA|ZZCONTRA",
       coincide: true,
     });
   });
@@ -295,10 +316,10 @@ describe("GET /api/busqueda/opciones", () => {
     expect(o.estados).not.toContain("ZZESTADO");
   });
 
-  it("trae los valores de los datos, partiendo las cadenas por la coma", async () => {
+  it("trae los valores de las tablas normalizadas sin concatenar", async () => {
     const o = await opciones();
     expect(o.contratistas).toEqual(expect.arrayContaining(["ZZCONTRA", "OTRA"]));
-    expect(o.contratistas).not.toContain("ZZCONTRA, OTRA");
+    expect(o.contratistas).not.toContain("OTRA|ZZCONTRA");
     expect(o.seguridad).toContain("ZZGRADO");
     expect(o.ambitos).toEqual(expect.arrayContaining(["ZZAMB", "DEFENSA"]));
     expect(o.codigos).toContain("ZZ-0003");

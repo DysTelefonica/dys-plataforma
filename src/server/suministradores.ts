@@ -10,7 +10,6 @@ import {
   moverEmpresaSchema,
 } from "../shared/suministradores.js";
 import { contiene } from "./busqueda.js";
-import { type Aviso, registrarExpEntidades } from "./conentidades.js";
 import type { Database } from "./db.js";
 import { errorDeConsulta, plegar } from "./expedientes.js";
 import { arbol, filasSuministradores } from "./ficha.js";
@@ -23,8 +22,7 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  *    EliminarRelacion (:239-281), AsignarRolPorTipo (:421-429) y RecalcularFlagContratistaPrincipal
  *    (:284-311); ExpedienteSuministradorRepositorio.bas: InsertarRelacion (:37-83),
  *    ActualizarPadreRelacion (:222-254), ExisteSuministradorBajoPadre (:361-408).
- *  - Caché: ExpedienteSuministradorServicio.cls :130, :213 y :265 llaman a RegistrarExpEntidades, cuya
- *    fachada recalcula siempre Todo (ExpedienteOperaciones.cls:655-656); en conentidades.ts.
+ *  - La web no mantiene la caché desnormalizada `tbexpedientesconentidades` (Opción B, SANEAMIENTO).
  *
  * Pendiente de la convivencia con el legacy (S5, no se replica en el MVP): la actualización de
  * TbNoConformidades.JuridicaExp (ActualizarNCsContratistas, que el legacy ejecuta cuando cambia
@@ -72,11 +70,9 @@ function cuelgaDe(relaciones: Relacion[], desde: number, rel: number): boolean {
 
 /**
  * Lo que el legacy hace tras cada alta, movimiento o borrado, en la misma transacción:
- * TbExpedientes.ContratistaPrincipal (RecalcularFlagContratistaPrincipal) y las dos cadenas de
- * TbExpedientesConEntidades, recalculando la fila entera con RegistrarExpEntidades (ámbito Todo,
- * conentidades.ts), como la fachada del legacy; si la fila no existe, se crea entera.
+ * recalcular `TbExpedientes.ContratistaPrincipal` (`RecalcularFlagContratistaPrincipal`).
  */
-async function sincronizar(trx: Trx, id: number, log: Aviso): Promise<void> {
+async function sincronizar(trx: Trx, id: number): Promise<void> {
   const { rows } = await sql<{ n: string }>`
     SELECT count(*) AS n
     FROM expedientes_legacy.tbexpedientessuministradores x
@@ -86,8 +82,6 @@ async function sincronizar(trx: Trx, id: number, log: Aviso): Promise<void> {
   await sql`UPDATE expedientes_legacy.tbexpedientes
     SET contratistaprincipal = ${Number(rows[0]?.n) > 0 ? "Sí" : "No"}
     WHERE idexpediente = ${id}`.execute(trx);
-
-  await registrarExpEntidades(trx, [id], "Todo", log);
 }
 
 const identidadDe = (request: FastifyRequest) => {
@@ -165,7 +159,7 @@ export function registrarSuministradores(
           throw new Rechazo(404, "La empresa no está en este expediente.");
         }
         await accion(trx, rows, id);
-        await sincronizar(trx, id, request.log);
+        await sincronizar(trx, id);
         const organo = await sql<{ organo: string | null }>`
           SELECT o.organocontratacion AS organo FROM expedientes_legacy.tbexpedientes e
           LEFT JOIN expedientes_legacy.tborganoscontratacion o

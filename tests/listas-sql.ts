@@ -27,12 +27,24 @@ export async function listas(bd: BdTemporal, fecha: string = FECHA_REFERENCIA): 
         AND fechaadjudicacion IS NOT NULL AND lower(aplicaestado) <> 'no'`),
     await n(sql<{ n: string }>`
       SELECT count(*) AS n FROM expedientes_legacy.tbexpedientes e
-      JOIN expedientes_legacy.tbexpedientesconentidades c ON c.idexpediente = e.idexpediente
-      WHERE lower(c.cadenacontratistas) = 'tsol' AND lower(e.adjudicado) = 'sí'
+      WHERE lower((
+          SELECT string_agg(t.v, '|' ORDER BY t.ord)
+          FROM (
+            SELECT o.v, o.ord, bool_or(o.v <> '') OVER (ORDER BY o.ord) AS iniciada
+            FROM (
+              SELECT coalesce(nullif(s.nemotecnico, ''), s.nombre, '') AS v,
+                     x.idexpedientesuministrador AS ord
+              FROM expedientes_legacy.tbexpedientessuministradores x
+              JOIN expedientes_legacy.tbsuministradores s ON s.idsuministrador = x.idsuministrador
+              WHERE x.idexpediente = e.idexpediente
+                AND x.idpadre IS NULL AND lower(x.contratistaprincipal) = 'sí'
+            ) o
+          ) t
+          WHERE t.iniciada
+        )) = 'tsol' AND lower(e.adjudicado) = 'sí'
         AND e.cods4h IS NULL AND lower(e.aplicatareas4h) <> 'no'`),
     await n(sql<{ n: string }>`
       SELECT count(*) AS n FROM expedientes_legacy.tbexpedientes e
-      JOIN expedientes_legacy.tbexpedientesconentidades c ON c.idexpediente = e.idexpediente
       WHERE e.fechaoferta IS NOT NULL AND e.fechaperdida IS NULL AND e.fechadesestimada IS NULL
         AND e.fechaadjudicacion IS NULL AND (${hoy} - e.fechaoferta::date) >= 45`),
   ];

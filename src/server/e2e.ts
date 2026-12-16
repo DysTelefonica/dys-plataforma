@@ -3,7 +3,6 @@ import { type Kysely, sql, type Transaction } from "kysely";
 import { type EstadoE2e, MENSAJES_E2E, type RespuestaE2e } from "../shared/e2e.js";
 import { idExpedienteSchema } from "../shared/ficha.js";
 import { esTramitador } from "../shared/perfil.js";
-import { registrarEnlaceE2E } from "./conentidades.js";
 import type { Database } from "./db.js";
 import { ahoraEnMadrid } from "./ultimo-cambio.js";
 
@@ -15,7 +14,7 @@ import { ahoraEnMadrid } from "./ultimo-cambio.js";
  *    transacción: por cada miembro de la familia sin enlace vivo, una fila en TbE2EEnlaces y
  *    TbExpedientes.OrdinalE2E = MAX(OrdinalE2E de TbExpedientes, leído una vez) + su posición en la
  *    familia (con huecos si algún miembro ya estaba enlazado); al desvincular, FechaBaja, MotivoBaja e
- *    IDUsuarioBaja y OrdinalE2E a NULL; en ambos casos la caché de cada miembro (conentidades.ts);
+ *    IDUsuarioBaja y OrdinalE2E a NULL;
  *  - E2EFamilyExportHelper.bas:164-265: la familia es todo el árbol desde la raíz (se sube por
  *    IDExpedientePadre y se baja en anchura, los hijos por OrdinalE2E con los nulos al final y por id);
  *  - no llaman a RegistrarUltimoCambio ni a NotificarCambioE2E (ni el formulario, ni el servicio, ni
@@ -214,7 +213,6 @@ export function registrarE2E(
               WHERE idexpediente = ${miembro}`.execute(trx);
             cantidad++;
           }
-          await registrarEnlaceE2E(trx, familia, request.log);
           return { accion: "desvincular", cantidad, enlazado: false };
         }
 
@@ -236,7 +234,6 @@ export function registrarE2E(
             WHERE idexpediente = ${miembro}`.execute(trx);
           cantidad++;
         }
-        await registrarEnlaceE2E(trx, familia, request.log);
         if (cantidad > 0) {
           const ordinales = new Map(
             (

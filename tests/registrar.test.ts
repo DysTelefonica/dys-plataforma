@@ -213,11 +213,7 @@ afterAll(async () => {
 
 async function sembrarExpedientes() {
   const ids = [...IDS];
-  for (const t of [
-    "tbexpedientespecal",
-    "tbexpedientesconentidades",
-    "tbexpedientesresponsables",
-  ]) {
+  for (const t of ["tbexpedientespecal", "tbexpedientesresponsables"]) {
     await sql`DELETE FROM ${sql.table(`expedientes_legacy.${t}`)} WHERE idexpediente = ANY(${ids}::int[])`.execute(
       bd.db,
     );
@@ -295,9 +291,6 @@ async function sembrarExpedientes() {
 
 beforeEach(async () => {
   await limpiarEstado(bd.db);
-  await sql`DROP TRIGGER IF EXISTS cache_fallo ON expedientes_legacy.tbexpedientesconentidades`.execute(
-    bd.db,
-  );
   await sembrarExpedientes();
   avisos = [];
   fallaElAviso = false;
@@ -338,21 +331,13 @@ async function fila(id: number): Promise<Fila> {
     FROM expedientes_legacy.tbexpedientes e WHERE idexpediente = ${id}`.execute(bd.db);
   return (rows[0] as { f: Fila }).f;
 }
-const cache = async (id: number) =>
-  (
-    await sql<Fila>`SELECT * FROM expedientes_legacy.tbexpedientesconentidades
-      WHERE idexpediente = ${id}`.execute(bd.db)
-  ).rows[0];
-
 /** Todo lo que la operación puede tocar, para comprobar que un rechazo no cambia nada. */
 async function instantanea() {
   const ids = [...IDS];
   const e = await sql`SELECT * FROM expedientes_legacy.tbexpedientes
     WHERE idexpediente = ANY(${ids}::int[]) ORDER BY idexpediente`.execute(bd.db);
-  const c = await sql`SELECT * FROM expedientes_legacy.tbexpedientesconentidades
-    WHERE idexpediente = ANY(${ids}::int[]) ORDER BY idexpediente`.execute(bd.db);
   const u = await sql`SELECT * FROM expedientes_legacy.tbultimocambio ORDER BY id`.execute(bd.db);
-  return JSON.stringify([e.rows, c.rows, u.rows]);
+  return JSON.stringify([e.rows, u.rows]);
 }
 
 async function rechaza(
@@ -907,44 +892,6 @@ describe("el aviso del ordinal repetido (no bloquea)", () => {
   });
 });
 
-describe("TbExpedientesConEntidades", () => {
-  it("recalcula la fila entera (ámbito Todo) y crea la que faltaba", async () => {
-    expect(await cache(IND)).toBeUndefined();
-    const res = await registrar(IND, {
-      idgradoclasificacion: 9302,
-      idejercito: 9302,
-      idresponsablecalidad: CARLA.id,
-    });
-    expect(res.statusCode, res.body).toBe(200);
-    expect(await cache(IND)).toMatchObject({
-      clasificacion: "Grado B",
-      organocontratacion: "Órgano X",
-      oficinaprograma: "Oficina 1",
-      ejercito: "Aire",
-      responsablecalidad: expect.any(String),
-      tipoparalista: "C",
-      pecal: "No",
-    });
-  });
-
-  it("reescribe también las columnas de otros ámbitos que estaban desfasadas", async () => {
-    await sql`INSERT INTO expedientes_legacy.tbexpedientesconentidades
-      (idexpediente, cadenaracs, cadenacomerciales, cadenahitos, cadenalugares, clasificacion)
-      VALUES (${IND}, 'RAC VIEJO', 'COMERCIAL VIEJO', 'HITO VIEJO', 'LUGAR VIEJO', 'Grado B')`.execute(
-      bd.db,
-    );
-    const res = await registrar(IND, { observaciones: "x" });
-    expect(res.statusCode, res.body).toBe(200);
-    expect(await cache(IND)).toMatchObject({
-      cadenaracs: null,
-      cadenacomerciales: null,
-      cadenahitos: null,
-      cadenalugares: null,
-      clasificacion: "Grado A",
-    });
-  });
-});
-
 describe("el aviso a E2E tras confirmar", () => {
   it("se avisa una vez, con los datos ya confirmados", async () => {
     const res = await registrar(IND, { titulo: "Avisado" });
@@ -993,23 +940,6 @@ describe("el aviso a E2E tras confirmar", () => {
     } finally {
       await mvp.close();
     }
-  });
-});
-
-describe("una sola transacción", () => {
-  it("si falla la caché no queda nada escrito, ni último cambio ni aviso", async () => {
-    await sql
-      .raw(`
-      CREATE OR REPLACE FUNCTION expedientes_legacy.cache_fallo() RETURNS trigger AS $$
-      BEGIN RAISE EXCEPTION 'fallo de prueba'; END $$ LANGUAGE plpgsql;
-      CREATE TRIGGER cache_fallo BEFORE INSERT OR UPDATE ON expedientes_legacy.tbexpedientesconentidades
-        FOR EACH ROW EXECUTE FUNCTION expedientes_legacy.cache_fallo();`)
-      .execute(bd.db);
-    const antes = await instantanea();
-    const res = await registrar(IND, { titulo: "No debe quedar" });
-    expect(res.statusCode).toBe(500);
-    expect(await instantanea()).toBe(antes);
-    expect(avisos).toEqual([]);
   });
 });
 
@@ -1240,11 +1170,10 @@ describe("lo que ya existía sigue igual", () => {
   });
 });
 
-/** Huella de todo lo que Registrar puede tocar (md5 del JSON de las tres tablas). */
+/** Huella de todo lo que Registrar puede tocar (md5 del JSON de las dos tablas). */
 async function huella(): Promise<string> {
   const { rows } = await sql<{ h: string }>`SELECT md5(
       coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY idexpediente) FROM expedientes_legacy.tbexpedientes e)::text, '') ||
-      coalesce((SELECT jsonb_agg(to_jsonb(c) ORDER BY idexpediente) FROM expedientes_legacy.tbexpedientesconentidades c)::text, '') ||
       coalesce((SELECT jsonb_agg(to_jsonb(u) ORDER BY id) FROM expedientes_legacy.tbultimocambio u)::text, '')) AS h`.execute(
     bd.db,
   );

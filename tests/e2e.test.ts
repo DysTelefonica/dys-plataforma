@@ -24,7 +24,7 @@ import { type BdTemporal, crearBd } from "./pg.js";
  * Enlazar a E2E / Desvincular de E2E (Form_FormExpedientesGestion.cls:3773-3830;
  * E2EEnlacesService.bas:75-231; E2EFamilyExportHelper.bas:164-265; ExpedienteEntidadOperaciones.cls
  * :133-141): la familia es todo el árbol desde la raíz, en el orden del BFS del legacy, y se escribe
- * TbE2EEnlaces, TbExpedientes.OrdinalE2E y la caché de TbExpedientesConEntidades; la cola va detrás
+ * TbE2EEnlaces y TbExpedientes.OrdinalE2E; la cola va detrás
  * de un puerto.
  */
 
@@ -89,8 +89,6 @@ beforeEach(async () => {
     await sql`DELETE FROM ${sql.table(`expedientes_legacy.${t}`)}`.execute(bd.db);
   }
   await sql`DROP TRIGGER IF EXISTS e2e_fallo ON expedientes_legacy.tbe2eenlaces`.execute(bd.db);
-  await sql`DELETE FROM expedientes_legacy.tbexpedientesconentidades
-    WHERE idexpediente = ANY(${IDS}::int[])`.execute(bd.db);
   await sql`DELETE FROM expedientes_legacy.tbexpedientesresponsables
     WHERE idexpediente = ANY(${IDS}::int[])`.execute(bd.db);
   await sql`DELETE FROM expedientes_legacy.tbexpedientes
@@ -144,26 +142,16 @@ async function ordinales(ids: number[] = IDS) {
     WHERE idexpediente = ANY(${ids}::int[]) ORDER BY idexpediente`.execute(bd.db);
   return Object.fromEntries(rows.map((r) => [r.id, r.o]));
 }
-async function cache(id: number) {
-  return (
-    await sql<{ enlazadoe2e: string | null; ordinale2e: string | null }>`
-      SELECT enlazadoe2e, ordinale2e FROM expedientes_legacy.tbexpedientesconentidades
-      WHERE idexpediente = ${id}`.execute(bd.db)
-  ).rows[0];
-}
-
 /** Todo lo que la operación puede tocar, para comprobar que un rechazo no cambia nada. */
 async function instantanea() {
   const e = await sql`SELECT * FROM expedientes_legacy.tbexpedientes
-    WHERE idexpediente = ANY(${IDS}::int[]) ORDER BY idexpediente`.execute(bd.db);
-  const c = await sql`SELECT * FROM expedientes_legacy.tbexpedientesconentidades
     WHERE idexpediente = ANY(${IDS}::int[]) ORDER BY idexpediente`.execute(bd.db);
   const l = await sql`SELECT * FROM expedientes_legacy.tbe2eenlaces ORDER BY idenlace`.execute(
     bd.db,
   );
   const q = await sql`SELECT * FROM expedientes_legacy.tbe2ecola ORDER BY idcola`.execute(bd.db);
   const u = await sql`SELECT * FROM expedientes_legacy.tbultimocambio ORDER BY id`.execute(bd.db);
-  return JSON.stringify([e.rows, c.rows, l.rows, q.rows, u.rows]);
+  return JSON.stringify([e.rows, l.rows, q.rows, u.rows]);
 }
 
 async function rechaza(
@@ -208,58 +196,6 @@ describe("Enlazar: la familia entera, desde cualquier miembro", () => {
       [BAS_LOTE]: 505,
       [IND]: null,
       [OTRO_AM]: MAX_PREVIO,
-    });
-  });
-
-  it("escribe la caché de cada miembro (Sí y el ordinal como texto) y no toca a los demás", async () => {
-    await alternar(AM);
-    for (const [i, id] of FAMILIA.entries()) {
-      expect(await cache(id)).toEqual({ enlazadoe2e: "Sí", ordinale2e: String(501 + i) });
-    }
-    expect(await cache(IND)).toBeUndefined();
-    expect(await cache(OTRO_AM)).toBeUndefined();
-  });
-
-  it("si el expediente ya tenía fila en la caché, solo cambia enlazadoe2e y ordinale2e", async () => {
-    await sql`INSERT INTO expedientes_legacy.tbexpedientesconentidades
-      (idexpediente, ejercito, cadenacontratistas, tipoparalista)
-      VALUES (${LOTE_A}, 'Tierra', 'ALFA', NULL)`.execute(bd.db);
-    await alternar(AM);
-    const { rows } = await sql`SELECT ejercito, cadenacontratistas, tipoparalista,
-      enlazadoe2e, ordinale2e FROM expedientes_legacy.tbexpedientesconentidades
-      WHERE idexpediente = ${LOTE_A}`.execute(bd.db);
-    expect(rows).toEqual([
-      {
-        ejercito: "Tierra",
-        cadenacontratistas: "ALFA",
-        tipoparalista: null,
-        enlazadoe2e: "Sí",
-        ordinale2e: "502",
-      },
-    ]);
-  });
-
-  it("si no tenía fila, se crea entera (ámbito Todo), no solo con las columnas E2E", async () => {
-    await sql`INSERT INTO expedientes_legacy.tbexpedientesresponsables
-      (idexpediente, idusuario, esjefeproyecto, correosiempre)
-      SELECT ${IND}, id, 'Sí', 'No' FROM expedientes.usuarios ORDER BY id LIMIT 1`.execute(bd.db);
-    const nombre = (
-      await sql<{
-        n: string;
-      }>`SELECT nombre AS n FROM expedientes.usuarios ORDER BY id LIMIT 1`.execute(bd.db)
-    ).rows[0]?.n;
-    await alternar(IND);
-    const { rows } = await sql<Record<string, unknown>>`
-      SELECT * FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = ${IND}`.execute(
-      bd.db,
-    );
-    expect(rows[0]).toMatchObject({
-      idexpediente: IND,
-      enlazadoe2e: "Sí",
-      ordinale2e: "501",
-      tipoparalista: "C",
-      pecal: "No",
-      cadenajps: nombre,
     });
   });
 
@@ -389,9 +325,6 @@ describe("Desvincular", () => {
       })),
     );
     expect(await ordinales(FAMILIA)).toEqual(Object.fromEntries(FAMILIA.map((id) => [id, null])));
-    for (const id of FAMILIA) {
-      expect(await cache(id)).toEqual({ enlazadoe2e: "No", ordinale2e: null });
-    }
   });
 
   it("no encola nada", async () => {
@@ -403,14 +336,13 @@ describe("Desvincular", () => {
     expect(rows).toEqual([]);
   });
 
-  it("la caché de un miembro sin enlace conserva su ordinal residual, como el legacy", async () => {
+  it("un miembro sin enlace vivo conserva su ordinal residual, como el legacy", async () => {
     await alternar(AM);
     await sql`UPDATE expedientes_legacy.tbe2eenlaces SET fechabaja = '2026-12-01 00:00:00'
       WHERE idexpediente = ${LOTE_B}`.execute(bd.db);
     await alternar(AM);
-    // LOTE_B no tenía enlace vivo: no se da de baja, pero su ordinal residual (503) sigue en TbExpedientes y en la caché.
+    // LOTE_B no tenía enlace vivo: no se da de baja, pero su ordinal residual (503) sigue en TbExpedientes.
     expect((await ordinales([LOTE_B]))[LOTE_B]).toBe(503);
-    expect(await cache(LOTE_B)).toEqual({ enlazadoe2e: "No", ordinale2e: "503" });
     expect((await enlaces()).find((l) => l.idexpediente === LOTE_B)?.baja).toBe(
       "2026-12-01 00:00:00",
     );

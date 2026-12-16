@@ -9,7 +9,7 @@ import { type BdTemporal, crearBd } from "./pg.js";
 /*
  * Cambiar Tipo (Form_FormExpedienteCambioTipo.cls:84-155 y :222-251; ExpedienteOperaciones.cls
  * :1994-2083; Form_FormExpedientesGestion.cls:2584-2686): las conversiones de cada tipo, los padres
- * que exigen, los mensajes del legacy y lo que se escribe en TbExpedientes, TbExpedientesConEntidades
+ * que exigen, los mensajes del legacy y lo que se escribe en TbExpedientes y TbUltimoCambio.
  * y el último cambio.
  */
 
@@ -59,12 +59,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await limpiarEstado(bd.db);
   await sql`DROP TRIGGER IF EXISTS ct_fallo ON expedientes_legacy.tbultimocambio`.execute(bd.db);
-  await sql`DROP TRIGGER IF EXISTS ct_fallo ON expedientes_legacy.tbexpedientesconentidades`.execute(
-    bd.db,
-  );
   await sql`DELETE FROM expedientes_legacy.tbultimocambio`.execute(bd.db);
-  await sql`DELETE FROM expedientes_legacy.tbexpedientesconentidades
-    WHERE idexpediente = ANY(${[...IDS]}::int[])`.execute(bd.db);
   await sql`DELETE FROM expedientes_legacy.tbexpedientes
     WHERE idexpediente = ANY(${[...IDS]}::int[])`.execute(bd.db);
   await crear(AM_DESTINO, F_AM, "Acuerdo Marco", null);
@@ -97,11 +92,9 @@ async function fila(id: number) {
     ordinal: string | null;
     nemotecnico: string;
     titulo: string;
-    tipoparalista: string | null;
   }>`SELECT e.idexpedientepadre AS padre, e.esam, e.eslote, e.esbasado, e.esexpediente, e.tipo,
-            e.ordinal, e.nemotecnico, e.titulo, c.tipoparalista
+            e.ordinal, e.nemotecnico, e.titulo
      FROM expedientes_legacy.tbexpedientes e
-     LEFT JOIN expedientes_legacy.tbexpedientesconentidades c ON c.idexpediente = e.idexpediente
      WHERE e.idexpediente = ${id}`.execute(bd.db);
   return rows[0];
 }
@@ -110,10 +103,8 @@ async function fila(id: number) {
 async function instantanea() {
   const e = await sql`SELECT * FROM expedientes_legacy.tbexpedientes
     WHERE idexpediente = ANY(${[...IDS]}::int[]) ORDER BY idexpediente`.execute(bd.db);
-  const c = await sql`SELECT * FROM expedientes_legacy.tbexpedientesconentidades
-    WHERE idexpediente = ANY(${[...IDS]}::int[]) ORDER BY idexpediente`.execute(bd.db);
   const u = await sql`SELECT * FROM expedientes_legacy.tbultimocambio ORDER BY id`.execute(bd.db);
-  return JSON.stringify([e.rows, c.rows, u.rows]);
+  return JSON.stringify([e.rows, u.rows]);
 }
 
 async function rechaza(
@@ -257,8 +248,8 @@ describe("conversiones permitidas", () => {
   ];
 
   it.each(casos)(
-    "%s escribe banderas, TIpo, padre y TipoParaLista; no toca ordinal, nemotécnico ni título",
-    async (_n, id, tipo, idpadre, flags, texto, padre, paraLista) => {
+    "%s escribe banderas, TIpo y padre; no toca ordinal, nemotécnico ni título",
+    async (_n, id, tipo, idpadre, flags, texto, padre) => {
       const antes = await fila(id);
       const res = await cambiar(id, { tipo, idpadre });
       expect(res.statusCode, res.body).toBe(200);
@@ -266,7 +257,6 @@ describe("conversiones permitidas", () => {
         ...flags,
         tipo: texto,
         padre,
-        tipoparalista: paraLista,
         ordinal: antes?.ordinal,
         nemotecnico: antes?.nemotecnico,
         titulo: antes?.titulo,
@@ -291,7 +281,7 @@ describe("conversiones permitidas", () => {
     const antes = await fila(IND);
     expect((await cambiar(IND, { tipo: "lote", idpadre: AM_DESTINO })).statusCode).toBe(200);
     expect((await cambiar(IND, { tipo: "independiente" })).statusCode).toBe(200);
-    expect(await fila(IND)).toEqual({ ...antes, tipoparalista: "C" });
+    expect(await fila(IND)).toEqual(antes);
   });
 });
 
@@ -365,7 +355,6 @@ describe("conversiones no permitidas y mensajes del legacy", () => {
         ...F_LOTE,
         padre: null,
         tipo: "Lote",
-        tipoparalista: null,
       });
     }
     const { rows } = await sql`SELECT 1 FROM expedientes_legacy.tbultimocambio
@@ -554,126 +543,6 @@ describe("permisos y suplantación", () => {
     const { rows } = await sql<{ usuario: number }>`
       SELECT idusuariocambio AS usuario FROM expedientes_legacy.tbultimocambio`.execute(bd.db);
     expect(rows).toEqual([{ usuario: carla }]);
-  });
-});
-
-describe("TbExpedientesConEntidades", () => {
-  const entidades = async (id: number) =>
-    (
-      await sql`SELECT * FROM expedientes_legacy.tbexpedientesconentidades
-        WHERE idexpediente = ${id}`.execute(bd.db)
-    ).rows[0] as Record<string, unknown> | undefined;
-
-  it("recalcula la fila entera con el ámbito Todo (RegistrarExpEntidades, ExpedienteOperaciones.cls:2060): TipoParaLista AM, C o vacío; las columnas que el legacy no escribe no se tocan", async () => {
-    await sql`INSERT INTO expedientes_legacy.tbexpedientesconentidades
-      (idexpediente, ejercito, cadenacontratistas, cadenasubcontratistas, cadenajps, cadenahitos,
-       cadenapecal, pecal, tipoparalista, estado, cadenasuministradores, cadenajuridicas)
-      VALUES (${IND}, 'Tierra', 'ALFA', 'BETA', 'Juan', 'h;2026', 'P1', 'Sí', 'C', 'Vigente',
-              'S1', 'J1')`.execute(bd.db);
-    const previa = await entidades(IND);
-    // IND no tiene datos hijos: Todo vacía los bloques y deja pecal y enlazadoe2e en «No».
-    const recalculada = {
-      ...previa,
-      ejercito: null,
-      cadenacontratistas: null,
-      cadenasubcontratistas: null,
-      cadenajps: null,
-      cadenahitos: null,
-      cadenapecal: null,
-      pecal: "No",
-      enlazadoe2e: "No",
-    };
-
-    expect((await cambiar(IND, { tipo: "acuerdo-marco" })).statusCode).toBe(200);
-    expect(await entidades(IND)).toEqual({ ...recalculada, tipoparalista: "AM" });
-
-    expect((await cambiar(IND, { tipo: "lote", idpadre: AM_DESTINO })).statusCode).toBe(200);
-    expect(await entidades(IND)).toEqual({ ...recalculada, tipoparalista: null });
-
-    expect((await cambiar(IND, { tipo: "independiente" })).statusCode).toBe(200);
-    expect(await entidades(IND)).toEqual({ ...recalculada, tipoparalista: "C" });
-  });
-
-  it("con datos hijos (JP, hitos, empresa, PECAL), el recálculo Todo escribe los valores calculados sobre una fila obsoleta", async () => {
-    await sql`INSERT INTO expedientes.usuarios (id, email, nombre, cargo, perfil, password_hash)
-      OVERRIDING SYSTEM VALUE
-      VALUES (9501, 'jp9501@ejemplo.invalid', 'Juan JP', 'Cargo', 'Consulta', 'x'),
-             (9502, 'no9502@ejemplo.invalid', 'Eva Técnica', 'Cargo', 'Consulta', 'x')`.execute(bd.db);
-    await sql`INSERT INTO expedientes_legacy.tbsuministradores
-        (idsuministrador, nombre, cif, nemotecnico, consorciopropio)
-      VALUES (9501, 'Delta', 'B9501', 'DLT', 'No')`.execute(bd.db);
-    await sql`INSERT INTO expedientes_legacy.tbpecal (idpecal, pecal) VALUES (9501, 'PX')`.execute(
-      bd.db,
-    );
-    await sql`INSERT INTO expedientes_legacy.tbexpedientesresponsables
-        (idexpediente, idusuario, esjefeproyecto, correosiempre)
-      VALUES (${IND}, 9502, 'No', 'No'), (${IND}, 9501, 'Sí', 'No')`.execute(bd.db);
-    await sql`INSERT INTO expedientes_legacy.tbexpedienteshitos (idexpediente, descripcion, fechahito)
-      VALUES (${IND}, 'Entrega', '2026-03-05 00:00:00')`.execute(bd.db);
-    await sql`INSERT INTO expedientes_legacy.tbexpedientessuministradores
-        (idexpediente, idsuministrador, idpadre, contratistaprincipal, subcontratista)
-      VALUES (${IND}, 9501, NULL, 'Sí', 'No')`.execute(bd.db);
-    await sql`INSERT INTO expedientes_legacy.tbexpedientespecal (idexpediente, idpecal)
-      VALUES (${IND}, 9501)`.execute(bd.db);
-    await sql`INSERT INTO expedientes_legacy.tbexpedientesconentidades
-      (idexpediente, ejercito, cadenacontratistas, cadenajps, cadenahitos, cadenapecal, pecal,
-       tipoparalista, estado)
-      VALUES (${IND}, 'Tierra', 'OBSOLETA', 'X', 'X', 'X', 'No', 'X', 'Vigente')`.execute(bd.db);
-    try {
-      expect((await cambiar(IND, { tipo: "acuerdo-marco" })).statusCode).toBe(200);
-      expect(await entidades(IND)).toMatchObject({
-        ejercito: null,
-        cadenacontratistas: "DLT",
-        cadenajps: "Juan JP",
-        cadenahitos: "Entrega;05/03/2026",
-        cadenapecal: "PX",
-        pecal: "Sí",
-        tipoparalista: "AM",
-        enlazadoe2e: "No",
-        estado: "Vigente",
-      });
-    } finally {
-      for (const t of [
-        "tbexpedientesconentidades",
-        "tbexpedientesresponsables",
-        "tbexpedienteshitos",
-        "tbexpedientessuministradores",
-        "tbexpedientespecal",
-      ]) {
-        await sql`DELETE FROM ${sql.table(`expedientes_legacy.${t}`)} WHERE idexpediente = ${IND}`.execute(
-          bd.db,
-        );
-      }
-      await sql`DELETE FROM expedientes_legacy.tbpecal WHERE idpecal = 9501`.execute(bd.db);
-      await sql`DELETE FROM expedientes_legacy.tbsuministradores WHERE idsuministrador = 9501`.execute(
-        bd.db,
-      );
-      await sql`DELETE FROM expedientes.usuarios WHERE id IN (9501, 9502)`.execute(bd.db);
-    }
-  });
-
-  it("si el expediente no tiene fila, se crea con su TipoParaLista, como el AddNew del legacy", async () => {
-    expect(await entidades(AM_LIBRE)).toBeUndefined();
-    expect((await cambiar(AM_LIBRE, { tipo: "independiente" })).statusCode).toBe(200);
-    expect((await entidades(AM_LIBRE))?.tipoparalista).toBe("C");
-  });
-
-  it("es una sola transacción: si falla la caché, no queda ningún cambio en TbExpedientes", async () => {
-    await sql`CREATE OR REPLACE FUNCTION expedientes_legacy.ct_fallo() RETURNS trigger
-      LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'fallo de prueba'; END $$`.execute(bd.db);
-    await sql`CREATE TRIGGER ct_fallo BEFORE INSERT ON expedientes_legacy.tbexpedientesconentidades
-      FOR EACH ROW EXECUTE FUNCTION expedientes_legacy.ct_fallo()`.execute(bd.db);
-    try {
-      const antes = await instantanea();
-      const res = await cambiar(IND, { tipo: "acuerdo-marco" });
-      expect(res.statusCode).toBe(500);
-      expect(await instantanea()).toBe(antes);
-    } finally {
-      await sql`DROP TRIGGER IF EXISTS ct_fallo ON expedientes_legacy.tbexpedientesconentidades`.execute(
-        bd.db,
-      );
-      await sql`DROP FUNCTION IF EXISTS expedientes_legacy.ct_fallo()`.execute(bd.db);
-    }
   });
 });
 

@@ -1,6 +1,5 @@
 import type { Insertable, Kysely } from "kysely";
 import type { EstadoTitulo } from "../shared/estados.js";
-import { registrarExpEntidades } from "./conentidades.js";
 import type { Database } from "./db.js";
 import { ajustarIdentidades } from "./identidades.js";
 import type { LegacyTables } from "./legacy-types.js";
@@ -137,7 +136,7 @@ type Plan = {
   hitoEn?: number;
 };
 
-/** Las tablas que se siembran; la caché `tbexpedientesconentidades` se calcula (véase `sembrar`). */
+/** Las tablas que se siembran (la web no usa ni puebla la caché `tbexpedientesconentidades`). */
 export type DatosSemilla = {
   [K in keyof LegacyTables as K extends `${typeof ESQUEMA}.tbexpedientesconentidades`
     ? never
@@ -714,9 +713,7 @@ const ORDEN: (keyof DatosSemilla & string)[] = [
 
 /**
  * Inserta la semilla con los ids explícitos y `ON CONFLICT DO NOTHING`: repetirla no duplica nada y
- * no toca filas existentes. La caché TbExpedientesConEntidades no se siembra a mano: se calcula con
- * `registrarExpEntidades` (ámbito Todo), como la deja el legacy. Los nombres de los responsables salen
- * de `expedientes.usuarios`, así que `sembrarUsuarios` ha de ir antes (sin ellos quedan en NULL).
+ * no toca filas existentes. No puebla la caché `tbexpedientesconentidades` (Opción B, SANEAMIENTO).
  * Después realinea las identidades, como haría el cargador legacy.
  */
 export async function sembrar(db: Kysely<Database>): Promise<void> {
@@ -732,12 +729,6 @@ export async function sembrar(db: Kysely<Database>): Promise<void> {
         .onConflict((oc) => oc.doNothing())
         .execute();
     }
-    await registrarExpEntidades(
-      trx,
-      datos.tbexpedientes.flatMap((e) => e.idexpediente ?? []),
-      "Todo",
-      console,
-    );
   });
   await ajustarIdentidades(db, ESQUEMA);
 }

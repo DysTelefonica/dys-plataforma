@@ -38,15 +38,24 @@ export function condicionTarea(id: TareaId, hoy: string): Condicion {
         AND e.fechafincontrato IS NULL AND e.fechaadjudicacion IS NOT NULL
         AND lower(e.aplicaestado) <> 'no'`;
     case 5:
-      return sql<SqlBool>`EXISTS (
-          SELECT 1 FROM expedientes_legacy.tbexpedientesconentidades c
-          WHERE c.idexpediente = e.idexpediente AND lower(c.cadenacontratistas) = 'tsol')
+      return sql<SqlBool>`lower((
+          SELECT string_agg(t.v, '|' ORDER BY t.ord)
+          FROM (
+            SELECT o.v, o.ord, bool_or(o.v <> '') OVER (ORDER BY o.ord) AS iniciada
+            FROM (
+              SELECT coalesce(nullif(s.nemotecnico, ''), s.nombre, '') AS v,
+                     x.idexpedientesuministrador AS ord
+              FROM expedientes_legacy.tbexpedientessuministradores x
+              JOIN expedientes_legacy.tbsuministradores s ON s.idsuministrador = x.idsuministrador
+              WHERE x.idexpediente = e.idexpediente
+                AND x.idpadre IS NULL AND lower(x.contratistaprincipal) = 'sí'
+            ) o
+          ) t
+          WHERE t.iniciada
+        )) = 'tsol'
         AND lower(e.adjudicado) = 'sí' AND e.cods4h IS NULL AND lower(e.aplicatareas4h) <> 'no'`;
     case 6:
-      return sql<SqlBool>`EXISTS (
-          SELECT 1 FROM expedientes_legacy.tbexpedientesconentidades c
-          WHERE c.idexpediente = e.idexpediente)
-        AND e.fechaoferta IS NOT NULL AND e.fechaperdida IS NULL AND e.fechadesestimada IS NULL
+      return sql<SqlBool>`e.fechaoferta IS NOT NULL AND e.fechaperdida IS NULL AND e.fechadesestimada IS NULL
         AND e.fechaadjudicacion IS NULL
         AND e.fechaoferta < ${dia} + ${1 - DIAS_OFERTA_SIN_DECISION}::int`;
   }
@@ -132,22 +141,25 @@ export function registrarTareas(
       SELECT * FROM (
         SELECT 'hito' AS tipo, to_char(h.fechahito, 'YYYY-MM-DD') AS fecha, e.idexpediente AS id,
                ${CODIGO} AS codigo, coalesce(e.titulo, '') AS titulo, h.descripcion AS detalle,
-               c.organocontratacion AS organo
+               nullif(o.organocontratacion, '') AS organo
         FROM expedientes_legacy.tbexpedienteshitos h
         JOIN expedientes_legacy.tbexpedientes e ON e.idexpediente = h.idexpediente
-        LEFT JOIN expedientes_legacy.tbexpedientesconentidades c ON c.idexpediente = e.idexpediente
+        LEFT JOIN expedientes_legacy.tborganoscontratacion o
+          ON o.idorganocontratacion = e.idorganocontratacion
         WHERE h.fechahito >= ${dia} AND h.fechahito < ${fin}
         UNION ALL
         SELECT 'fin_contrato', to_char(e.fechafincontrato, 'YYYY-MM-DD'), e.idexpediente,
-               ${CODIGO}, coalesce(e.titulo, ''), NULL, c.organocontratacion
+               ${CODIGO}, coalesce(e.titulo, ''), NULL, nullif(o.organocontratacion, '')
         FROM expedientes_legacy.tbexpedientes e
-        LEFT JOIN expedientes_legacy.tbexpedientesconentidades c ON c.idexpediente = e.idexpediente
+        LEFT JOIN expedientes_legacy.tborganoscontratacion o
+          ON o.idorganocontratacion = e.idorganocontratacion
         WHERE e.fechafincontrato >= ${dia} AND e.fechafincontrato < ${fin}
         UNION ALL
         SELECT 'fin_garantia', to_char(e.fechafingarantia, 'YYYY-MM-DD'), e.idexpediente,
-               ${CODIGO}, coalesce(e.titulo, ''), NULL, c.organocontratacion
+               ${CODIGO}, coalesce(e.titulo, ''), NULL, nullif(o.organocontratacion, '')
         FROM expedientes_legacy.tbexpedientes e
-        LEFT JOIN expedientes_legacy.tbexpedientesconentidades c ON c.idexpediente = e.idexpediente
+        LEFT JOIN expedientes_legacy.tborganoscontratacion o
+          ON o.idorganocontratacion = e.idorganocontratacion
         WHERE e.fechafingarantia >= ${dia} AND e.fechafingarantia < ${fin}
       ) ev
       ORDER BY fecha, tipo, id

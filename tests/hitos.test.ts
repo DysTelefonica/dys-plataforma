@@ -18,7 +18,7 @@ import { type BdTemporal, crearBd } from "./pg.js";
 /*
  * Alta y baja de hitos desde la ficha (Form_FormExpedienteHitos.cls:9-88 y :92-164;
  * ExpedienteOperaciones.cls RegistrarHito :1743-1836 y EliminarHito :1838-1872): validaciones con su
- * mensaje literal, alta con «upsert» por fecha, baja por fecha, caché TbExpedientesConEntidades (ámbito
+ * mensaje literal, alta con «upsert» por fecha, baja por fecha, último cambio y aviso a E2E.
  * Todo), último cambio y aviso a E2E tras confirmar. Cada valor esperado está escrito a mano.
  */
 
@@ -68,11 +68,9 @@ afterAll(async () => {
 
 async function sembrarExpedientes() {
   const ids = [...IDS, SIN_CACHE];
-  for (const t of ["tbexpedienteshitos", "tbexpedientesconentidades"]) {
-    await sql`DELETE FROM ${sql.table(`expedientes_legacy.${t}`)} WHERE idexpediente = ANY(${ids}::int[])`.execute(
-      bd.db,
-    );
-  }
+  await sql`DELETE FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = ANY(${ids}::int[])`.execute(
+    bd.db,
+  );
   await sql`DELETE FROM expedientes_legacy.tbultimocambio`.execute(bd.db);
   await sql`DELETE FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ANY(${ids}::int[])`.execute(
     bd.db,
@@ -80,30 +78,22 @@ async function sembrarExpedientes() {
   for (const [id, titulo] of [
     [EXP, "Con hitos"],
     [OTRO, "Otro"],
-    [SIN_CACHE, "Sin caché"],
+    [SIN_CACHE, "Sin hitos"],
   ] as const) {
     await sql`INSERT INTO expedientes_legacy.tbexpedientes
       (idexpediente, titulo, codexp, fechacreacion, idusuariocreacion)
       VALUES (${id}, ${titulo}, ${`HIT/${id}`}, '2025-01-01 08:00:00', '1')`.execute(bd.db);
   }
-  // Dos hitos de EXP y uno de OTRO con la misma fecha que uno de EXP; la caché de EXP está desfasada.
+  // Dos hitos de EXP y uno de OTRO con la misma fecha que uno de EXP.
   await sql`INSERT INTO expedientes_legacy.tbexpedienteshitos
       (idexpediente, descripcion, fechahito, fechagarantiahito, importe)
     VALUES (${EXP}, 'Inicio', '2026-03-05', '2027-03-05', 100),
            (${EXP}, 'Recepción', '2026-06-06', NULL, NULL),
            (${OTRO}, 'Del otro', '2026-05-04', NULL, 7)`.execute(bd.db);
-  await sql`INSERT INTO expedientes_legacy.tbexpedientesconentidades
-      (idexpediente, cadenahitos, cadenacomerciales)
-    VALUES (${EXP}, 'desfasada', 'desfasada'), (${OTRO}, 'Del otro;04/05/2026', 'conservada')`.execute(
-    bd.db,
-  );
 }
 
 beforeEach(async () => {
   await limpiarEstado(bd.db);
-  await sql`DROP TRIGGER IF EXISTS cache_fallo ON expedientes_legacy.tbexpedientesconentidades`.execute(
-    bd.db,
-  );
   await sembrarExpedientes();
   avisos = [];
   fallaElAviso = false;
@@ -139,11 +129,6 @@ const hitos = async (id: number): Promise<Fila[]> =>
 /** Lo que importa de cada hito, sin el id. */
 const resumen = (filas: Fila[]) =>
   filas.map((h) => [h.descripcion, h.fechahito, h.fechagarantiahito, h.importe]);
-const cache = async (id: number) =>
-  (
-    await sql<Fila>`SELECT * FROM expedientes_legacy.tbexpedientesconentidades
-      WHERE idexpediente = ${id}`.execute(bd.db)
-  ).rows[0];
 const ultimoCambio = async () =>
   (
     await sql<Fila>`SELECT idexpediente, to_char(fechacambio, 'YYYY-MM-DD"T"HH24:MI:SS') AS fechacambio,
@@ -157,10 +142,8 @@ async function instantanea() {
     WHERE idexpediente = ANY(${ids}::int[]) ORDER BY idexpediente`.execute(bd.db);
   const h = await sql`SELECT * FROM expedientes_legacy.tbexpedienteshitos
     ORDER BY idhitoexpediente`.execute(bd.db);
-  const c = await sql`SELECT * FROM expedientes_legacy.tbexpedientesconentidades
-    WHERE idexpediente = ANY(${ids}::int[]) ORDER BY idexpediente`.execute(bd.db);
   const u = await sql`SELECT * FROM expedientes_legacy.tbultimocambio ORDER BY id`.execute(bd.db);
-  return JSON.stringify([e.rows, h.rows, c.rows, u.rows]);
+  return JSON.stringify([e.rows, h.rows, u.rows]);
 }
 
 async function rechaza(
@@ -231,24 +214,6 @@ describe("alta de un hito (RegistrarHito)", () => {
     expect((await hitos(EXP))[2]?.descripcion).toBe("x".repeat(255));
   });
 
-  it("recalcula la fila entera de la caché (ámbito Todo) con CadenaHitos en el orden del id", async () => {
-    await alta(EXP, HITO);
-    const c = await cache(EXP);
-    expect(c?.cadenahitos).toBe(
-      "Inicio;05/03/2026|Recepción;06/06/2026|Entrega parcial;04/05/2026",
-    );
-    // El ámbito es Todo: otras columnas desfasadas también se recalculan.
-    expect(c?.cadenacomerciales).toBeNull();
-    expect(await cache(OTRO)).toMatchObject({ cadenahitos: "Del otro;04/05/2026" });
-    expect((await cache(OTRO))?.cadenacomerciales).toBe("conservada");
-  });
-
-  it("si el expediente no tenía fila en la caché, la crea entera", async () => {
-    expect(await cache(SIN_CACHE)).toBeUndefined();
-    await alta(SIN_CACHE, HITO);
-    expect((await cache(SIN_CACHE))?.cadenahitos).toBe("Entrega parcial;04/05/2026");
-  });
-
   it("registra el último cambio de quien guarda, tras confirmar", async () => {
     await alta(EXP, HITO);
     expect(await ultimoCambio()).toEqual([
@@ -297,9 +262,6 @@ describe("«upsert» por fecha (RegistrarHito :1790-1823)", () => {
       ["Inicio corregido", "2026-03-05T00:00:00", null, 250],
     ]);
     expect(despues[1]?.idhitoexpediente).not.toBe(antes[0]?.idhitoexpediente);
-    expect((await cache(EXP))?.cadenahitos).toBe(
-      "Recepción;06/06/2026|Inicio corregido;05/03/2026",
-    );
     expect(avisos).toEqual([{ expediente: EXP, hitosVisibles: 2 }]);
     expect(await ultimoCambio()).toHaveLength(1);
   });
@@ -334,12 +296,11 @@ describe("«upsert» por fecha (RegistrarHito :1790-1823)", () => {
 });
 
 describe("baja de un hito por fecha (EliminarHito)", () => {
-  it("borra los hitos de esa fecha del expediente, recalcula la caché, registra el último cambio y avisa", async () => {
+  it("borra los hitos de esa fecha del expediente, registra el último cambio y avisa", async () => {
     const res = await baja(EXP, "2026-03-05");
     expect(res.statusCode, res.body).toBe(204);
     expect(resumen(await hitos(EXP))).toEqual([["Recepción", "2026-06-06T00:00:00", null, null]]);
     expect(resumen(await hitos(OTRO))).toHaveLength(1);
-    expect((await cache(EXP))?.cadenahitos).toBe("Recepción;06/06/2026");
     expect(await ultimoCambio()).toEqual([
       { idexpediente: EXP, fechacambio: "2026-12-14T11:00:00", idusuariocambio: CARLA.lanzadera },
     ]);
@@ -355,11 +316,10 @@ describe("baja de un hito por fecha (EliminarHito)", () => {
     expect(await hitos(EXP)).toHaveLength(2);
   });
 
-  it("sin ningún hito en esa fecha no falla y, como el legacy, recalcula la caché, registra el último cambio y avisa", async () => {
+  it("sin ningún hito en esa fecha no falla y, como el legacy, registra el último cambio y avisa", async () => {
     const res = await baja(EXP, "2030-01-01");
     expect(res.statusCode, res.body).toBe(204);
     expect(await hitos(EXP)).toHaveLength(2);
-    expect((await cache(EXP))?.cadenahitos).toBe("Inicio;05/03/2026|Recepción;06/06/2026");
     expect(await ultimoCambio()).toHaveLength(1);
     expect(avisos).toEqual([{ expediente: EXP, hitosVisibles: 2 }]);
   });
@@ -378,9 +338,6 @@ describe("baja de un hito por fecha (EliminarHito)", () => {
       expect(resumen((await hitos(EXP)).slice(2))).toEqual([
         ["A medianoche", "2026-09-09T00:00:00", null, null],
       ]);
-      expect((await cache(EXP))?.cadenahitos).toBe(
-        "Inicio;05/03/2026|Recepción;06/06/2026|A medianoche;09/09/2026",
-      );
       expect(avisos).toEqual([{ expediente: EXP, hitosVisibles: 3 }]);
       expect(await ultimoCambio()).toHaveLength(1);
     });
@@ -517,19 +474,14 @@ describe("concurrencia", () => {
     const ese = (await hitos(EXP)).filter((h) => h.fechahito === "2026-10-10T00:00:00");
     expect(ese).toHaveLength(1);
     expect(["Uno", "Dos", "Tres"]).toContain(ese[0]?.descripcion);
-    expect((await cache(EXP))?.cadenahitos).toBe(
-      `Inicio;05/03/2026|Recepción;06/06/2026|${ese[0]?.descripcion};10/10/2026`,
-    );
   });
 });
 
-describe("CadenaHitos de más de 255 caracteres (la caché se recorta, no falla)", () => {
-  /** Nueve hitos de 21 caracteres de descripción: cada elemento «desc;dd/mm/aaaa» mide 32. */
+describe("muchos hitos y longitud de descripción", () => {
   const descripcion = (i: number) => `Hito de control ${i}`.padEnd(21, ".");
   const fechaDe = (i: number) => `2026-0${i}-10`;
-  const elemento = (i: number) => `${descripcion(i)};10/0${i}/2026`;
 
-  it("nueve altas seguidas: todas dan 204, existen las nueve filas y la caché es un prefijo de elementos completos", async () => {
+  it("nueve altas seguidas: todas dan 204 y existen las nueve filas", async () => {
     for (let i = 1; i <= 9; i++) {
       const res = await alta(SIN_CACHE, { descripcion: descripcion(i), fecha: fechaDe(i) });
       expect(res.statusCode, `alta ${i}: ${res.body}`).toBe(204);
@@ -537,14 +489,10 @@ describe("CadenaHitos de más de 255 caracteres (la caché se recorta, no falla)
     expect((await hitos(SIN_CACHE)).map((h) => h.descripcion)).toEqual(
       [1, 2, 3, 4, 5, 6, 7, 8, 9].map(descripcion),
     );
-    const cadena = (await cache(SIN_CACHE))?.cadenahitos as string;
-    // 32 caracteres por elemento y «|» entre ellos: siete elementos miden 230 y ocho, 263.
-    expect(cadena).toBe([1, 2, 3, 4, 5, 6, 7].map(elemento).join("|"));
-    expect(cadena.length).toBeLessThanOrEqual(255);
     expect(avisos).toHaveLength(9);
   });
 
-  it("con hitos del legacy cuya cadena ya excede 255, borrar uno da 204 y lo borra", async () => {
+  it("con nueve hitos ya guardados, borrar uno da 204 y lo borra", async () => {
     for (let i = 1; i <= 9; i++) {
       await sql`INSERT INTO expedientes_legacy.tbexpedienteshitos (idexpediente, descripcion, fechahito)
         VALUES (${SIN_CACHE}, ${descripcion(i)}, ${fechaDe(i)})`.execute(bd.db);
@@ -554,17 +502,13 @@ describe("CadenaHitos de más de 255 caracteres (la caché se recorta, no falla)
     expect((await hitos(SIN_CACHE)).map((h) => h.descripcion)).toEqual(
       [1, 2, 3, 4, 6, 7, 8, 9].map(descripcion),
     );
-    expect((await cache(SIN_CACHE))?.cadenahitos).toBe(
-      [1, 2, 3, 4, 6, 7, 8].map(elemento).join("|"),
-    );
     expect(avisos).toEqual([{ expediente: SIN_CACHE, hitosVisibles: 8 }]);
   });
 
-  it("una descripción de 255 caracteres se guarda y la caché queda NULL (no cabe ni el primer elemento); con 256, 400", async () => {
+  it("una descripción de 255 caracteres se guarda; con 256, 400", async () => {
     const res = await alta(SIN_CACHE, { descripcion: "x".repeat(255), fecha: "2026-05-04" });
     expect(res.statusCode, res.body).toBe(204);
     expect((await hitos(SIN_CACHE)).map((h) => h.descripcion)).toEqual(["x".repeat(255)]);
-    expect((await cache(SIN_CACHE))?.cadenahitos).toBeNull();
     const antes = await instantanea();
     const rechazada = await alta(SIN_CACHE, { descripcion: "x".repeat(256), fecha: "2026-06-04" });
     expect(rechazada.statusCode).toBe(400);
@@ -573,34 +517,6 @@ describe("CadenaHitos de más de 255 caracteres (la caché se recorta, no falla)
     );
     expect(await instantanea()).toBe(antes);
     expect(avisos).toHaveLength(1);
-  });
-});
-
-describe("una sola transacción", () => {
-  const rompeLaCache = () =>
-    sql
-      .raw(`
-      CREATE OR REPLACE FUNCTION expedientes_legacy.cache_fallo() RETURNS trigger AS $$
-      BEGIN RAISE EXCEPTION 'fallo de prueba'; END $$ LANGUAGE plpgsql;
-      CREATE TRIGGER cache_fallo BEFORE INSERT OR UPDATE ON expedientes_legacy.tbexpedientesconentidades
-        FOR EACH ROW EXECUTE FUNCTION expedientes_legacy.cache_fallo();`)
-      .execute(bd.db);
-
-  it("si falla la caché, el alta no deja nada: ni el hito sustituido, ni último cambio, ni aviso", async () => {
-    await rompeLaCache();
-    const antes = await instantanea();
-    const res = await alta(EXP, { descripcion: "No debe quedar", fecha: "2026-03-05" });
-    expect(res.statusCode).toBe(500);
-    expect(await instantanea()).toBe(antes);
-    expect(avisos).toEqual([]);
-  });
-
-  it("si falla la caché, la baja no borra nada", async () => {
-    await rompeLaCache();
-    const antes = await instantanea();
-    expect((await baja(EXP, "2026-03-05")).statusCode).toBe(500);
-    expect(await instantanea()).toBe(antes);
-    expect(avisos).toEqual([]);
   });
 });
 
