@@ -19,6 +19,8 @@ export default defineConfig({
     ["list"],
     ["html", { outputFolder: "./.resultados/informe", open: "never" }],
     ["json", { outputFile: "./.resultados/resultados.json" }],
+    // Al terminar genera docs/uat/ejecucion-<fecha>.html con las evidencias enlazadas.
+    ["./informe-html.ts"],
   ],
   use: {
     viewport: { width: 1366, height: 768 },
