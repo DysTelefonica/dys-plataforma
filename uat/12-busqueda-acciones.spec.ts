@@ -1,0 +1,251 @@
+import type { Page } from "@playwright/test";
+import ExcelJS from "exceljs";
+import { abrirBusqueda, expect, foto, iniciarSesion, test, titulo } from "./ayudas";
+
+const lista = (page: Page, id: "am" | "lo" | "ba") => page.locator(`.bq-lc-${id}`);
+const barra = (page: Page, id: "am" | "lo" | "ba") => lista(page, id).getByRole("toolbar");
+const filaId = (page: Page, idLista: "am" | "lo" | "ba", idExp: number) =>
+  lista(page, idLista).locator(`tbody tr[data-id="${idExp}"]`);
+
+test(titulo("BU20"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+
+  const nAm = await lista(page, "am").locator("tbody tr").count();
+  const enlace = barra(page, "am").getByRole("link", { name: /Exportar a Excel/ });
+  const href = await enlace.getAttribute("href");
+  expect(href).toBeTruthy();
+
+  const resp = await page.request.get(href as string);
+  expect(resp.status()).toBe(200);
+  expect(resp.headers()["content-type"]).toContain(
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  );
+  const wb = new ExcelJS.Workbook();
+  const buf = await resp.body();
+  await wb.xlsx.load(buf as unknown as ArrayBuffer);
+  const hoja = wb.worksheets[0];
+  expect(hoja).toBeDefined();
+  // 1 fila de cabecera + nAm filas de datos
+  expect(hoja?.rowCount).toBe(nAm + 1);
+  await foto(page, "BU20", "excel-habilitado");
+
+  // Con listas vacías, Excel queda deshabilitado
+  const kw = page.getByLabel("Palabra clave");
+  await kw.fill("zzz-sin-resultados-uat");
+  await kw.press("Enter");
+  for (const id of ["am", "lo", "ba"] as const) {
+    await expect(lista(page, id).locator("tbody tr")).toHaveCount(0);
+    await expect(barra(page, id).getByRole("button", { name: /Exportar a Excel/ })).toBeDisabled();
+  }
+  await foto(page, "BU20", "excel-deshabilitado-en-vacio");
+});
+
+test(titulo("BU21"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+
+  await filaId(page, "am", 116).click();
+  await barra(page, "am").getByRole("button", { name: "Cambiar Tipo" }).click();
+  const dialogo = page.getByRole("dialog");
+  await expect(dialogo.getByLabel("Tipo actual")).toHaveValue("Expediente individual");
+  await dialogo.getByLabel("Tipo", { exact: true }).selectOption("basado");
+  await dialogo.getByRole("button", { name: "Buscar padre" }).click();
+  await dialogo.getByLabel("Palabra clave: Nº Exp., título o nemotécnico").fill("EXP-2025-0004");
+  await dialogo.getByRole("button", { name: "Buscar", exact: true }).click();
+  await dialogo.getByRole("button", { name: /EXP-2025-0004/ }).click();
+  await expect(dialogo.getByLabel("ID padre")).toHaveValue("4");
+  await foto(page, "BU21", "dialogo-cambiar-tipo-con-buscador");
+
+  await dialogo.getByRole("button", { name: "Registrar" }).click();
+  await expect(dialogo).toHaveCount(0);
+  await expect(page.locator(".ct-ok")).toHaveText("Tipo cambiado: ahora es un Contrato basado.");
+  await expect(filaId(page, "ba", 116)).toBeVisible();
+  await foto(page, "BU21", "convertido-a-basado");
+});
+
+test(titulo("BU22"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+
+  await filaId(page, "am", 119).click();
+  await barra(page, "am").getByRole("button", { name: "Cambiar Tipo" }).click();
+  const dialogo = page.getByRole("dialog");
+  await dialogo.getByLabel("Tipo", { exact: true }).selectOption("lote");
+  await expect(dialogo.getByLabel("ID padre")).toHaveValue("");
+  await foto(page, "BU22", "convertir-a-lote-sin-padre");
+
+  await dialogo.getByRole("button", { name: "Registrar" }).click();
+  await expect(dialogo).toHaveCount(0);
+  await expect(page.locator(".ct-ok")).toHaveText("Tipo cambiado: ahora es un Lote.");
+  await expect(filaId(page, "lo", 119)).toBeVisible();
+  await foto(page, "BU22", "lote-sin-padre-en-lista");
+});
+
+test(titulo("BU23"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+
+  await filaId(page, "am", 4).click();
+  await barra(page, "am").getByRole("button", { name: "Cambiar Tipo" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("alert")).toContainText(
+    "El AM tiene derivados, por lo que no se puede cambiar de tipo hasta que no tenga descendencia",
+  );
+  await foto(page, "BU23", "bloqueo-am-con-derivados");
+
+  await abrirBusqueda(page);
+  await filaId(page, "lo", 11).click();
+  await barra(page, "lo").getByRole("button", { name: "Cambiar Tipo" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("alert")).toContainText(
+    "El Lote tiene derivados, por lo que no se puede cambiar de tipo hasta que no tenga descendencia",
+  );
+  await foto(page, "BU23", "bloqueo-lote-con-derivados");
+});
+
+test(titulo("BU24"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+
+  await filaId(page, "lo", 28).click();
+  await barra(page, "lo").getByRole("button", { name: "Cambiar Tipo" }).click();
+  const dialogo = page.getByRole("dialog");
+
+  // 1. Propio padre
+  await dialogo.getByLabel("Tipo", { exact: true }).selectOption("basado");
+  await dialogo.getByLabel("ID padre").fill("28");
+  await dialogo.getByRole("button", { name: "Registrar" }).click();
+  await expect(dialogo.getByRole("alert")).toHaveText("Un expediente no puede ser su propio padre");
+  await foto(page, "BU24", "rechaza-propio-padre");
+
+  // 2. Lote de AM con padre inexistente
+  await dialogo.getByLabel("Tipo", { exact: true }).selectOption("lote-de-acuerdo-marco");
+  await dialogo.getByLabel("ID padre").fill("999999");
+  await dialogo.getByRole("button", { name: "Registrar" }).click();
+  await expect(dialogo.getByRole("alert")).toHaveText(
+    "El IDExpediente indicado no se encuentra registrado",
+  );
+
+  // 3. Lote de AM con padre individual (no AM)
+  await dialogo.getByLabel("ID padre").fill("128");
+  await dialogo.getByRole("button", { name: "Registrar" }).click();
+  await expect(dialogo.getByRole("alert")).toHaveText(
+    "Un Lote puede tener un padre sólo de tipo Acuerdo Marco",
+  );
+  await foto(page, "BU24", "rechaza-padre-no-am");
+
+  await dialogo.getByRole("button", { name: "Salir" }).click();
+  await expect(dialogo).toHaveCount(0);
+});
+
+test(titulo("BU25"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+
+  // AM 8 tiene familia de 3: AM 8 + Basados 101 y 142.
+  await filaId(page, "am", 8).click();
+  const btnE2e = barra(page, "am").getByRole("button", { name: /E2E/ });
+  await expect(btnE2e).toHaveText("Enlazar a E2E");
+  await btnE2e.click();
+
+  await expect(page.locator(".ct-ok")).toHaveText("3 expedientes vinculados a E2E");
+  // AM vuelve a filtrar -> selección se limpia
+  await expect(page.locator(".bq-strip")).toContainText(
+    "Seleccione un acuerdo marco, un lote o un basado",
+  );
+  await foto(page, "BU25", "am-enlazado-y-refrescado");
+
+  await filaId(page, "am", 8).click();
+  await expect(btnE2e).toHaveText("Desvincular de E2E");
+  await btnE2e.click();
+  await expect(page.locator(".ct-ok")).toHaveText("3 expedientes desvinculados de E2E");
+  await foto(page, "BU25", "am-desvinculado");
+});
+
+test(titulo("BU26"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+
+  // Basado 65 pertenece a la familia de AM 10 {10, 65, 87} (3 expedientes).
+  await filaId(page, "ba", 65).click();
+  const btnE2e = barra(page, "ba").getByRole("button", { name: /E2E/ });
+  await expect(btnE2e).toHaveText("Enlazar a E2E");
+  await btnE2e.click();
+
+  await expect(page.locator(".ct-ok")).toHaveText("3 expedientes vinculados a E2E");
+  // Basados NO vuelve a filtrar -> mantiene la selección y alterna el botón.
+  await expect(filaId(page, "ba", 65)).toHaveAttribute("aria-selected", "true");
+  await expect(btnE2e).toHaveText("Desvincular de E2E");
+  await foto(page, "BU26", "basado-enlazado-sin-refiltrar");
+
+  await btnE2e.click();
+  await expect(page.locator(".ct-ok")).toHaveText("3 expedientes desvinculados de E2E");
+  await expect(filaId(page, "ba", 65)).toHaveAttribute("aria-selected", "true");
+  await expect(btnE2e).toHaveText("Enlazar a E2E");
+  await foto(page, "BU26", "basado-desvinculado-sin-refiltrar");
+});
+
+test(titulo("BU27"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+
+  await filaId(page, "am", 140).click();
+  await barra(page, "am").getByRole("button", { name: "Eliminar" }).click();
+  const dialogo = page.getByRole("dialog");
+  await expect(dialogo).toContainText("Eliminar");
+  await expect(dialogo).toContainText("¿Desea realmente borrar el expediente seleccionado?");
+  const btnNo = dialogo.getByRole("button", { name: "No", exact: true });
+  await expect(btnNo).toBeFocused();
+  await foto(page, "BU27", "confirmacion-eliminar-foco-no");
+
+  await btnNo.click();
+  await expect(dialogo).toHaveCount(0);
+  await expect(filaId(page, "am", 140)).toBeVisible();
+});
+
+test(titulo("BU28"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+
+  // AM 4 tiene Lotes 20, 21, 22; Lote 20 no tiene derivados.
+  await filaId(page, "am", 4).click();
+  await expect(lista(page, "lo").locator("tbody tr")).toHaveCount(3);
+  await filaId(page, "lo", 20).click();
+  await barra(page, "lo").getByRole("button", { name: "Eliminar" }).click();
+  const dialogo = page.getByRole("dialog");
+  await dialogo.getByRole("button", { name: "Sí", exact: true }).click();
+  await expect(dialogo).toHaveCount(0);
+
+  // Vuelve a filtrar y reselecciona el padre AM 4, mostrando solo sus 2 lotes restantes (21 y 22).
+  await expect(filaId(page, "am", 4)).toHaveAttribute("aria-selected", "true");
+  await expect(lista(page, "lo").locator("h2")).toHaveText(
+    "Lotes del Acuerdo Marco: EXP-2025-0004",
+  );
+  await expect(lista(page, "lo").locator("tbody tr")).toHaveCount(2);
+  await expect(filaId(page, "lo", 20)).toHaveCount(0);
+  await foto(page, "BU28", "lote-eliminado-y-padre-seleccionado");
+});
+
+test(titulo("BU29"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+
+  const mensajeDerivados =
+    "De este elemento derivan otros expedientes (Lotes o Basados). Elimínelos primero.";
+
+  await filaId(page, "am", 4).click();
+  await barra(page, "am").getByRole("button", { name: "Eliminar" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Sí", exact: true }).click();
+  await expect(lista(page, "am").getByRole("alert")).toHaveText(mensajeDerivados);
+  await expect(filaId(page, "am", 4)).toBeVisible();
+  await foto(page, "BU29", "rechaza-eliminar-am-con-derivados");
+
+  await abrirBusqueda(page);
+  await filaId(page, "lo", 11).click();
+  await barra(page, "lo").getByRole("button", { name: "Eliminar" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Sí", exact: true }).click();
+  await expect(lista(page, "lo").getByRole("alert")).toHaveText(mensajeDerivados);
+  await expect(filaId(page, "lo", 11)).toBeVisible();
+  await foto(page, "BU29", "rechaza-eliminar-lote-con-derivados");
+});

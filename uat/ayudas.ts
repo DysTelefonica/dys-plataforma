@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test as base, expect, type Page } from "@playwright/test";
 
@@ -36,6 +36,14 @@ export async function abrirFicha(page: Page, id: number, pestana?: string) {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("EXP-");
 }
 
+export async function abrirBusqueda(page: Page, consulta?: string) {
+  await page.goto(`/expedientes${consulta ? `?${consulta}` : ""}`);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Búsqueda de expedientes" }),
+  ).toBeVisible();
+  await expect(page.locator(".bq-trio")).toBeVisible();
+}
+
 /** Contador de capturas por caso: `U05-1-slug.png`, `U05-2-slug.png`… */
 const contadores = new Map<string, number>();
 
@@ -46,7 +54,7 @@ export async function foto(page: Page, id: string, slug: string) {
 }
 
 export function idDe(titulo: string): string {
-  return titulo.slice(0, 3);
+  return titulo.split(" ")[0] ?? titulo.slice(0, 3);
 }
 
 /** `hoy` + `meses` en `dd/mm/aaaa` (como el legacy, sin pasar del último día del mes). */
@@ -60,14 +68,15 @@ export function fechaMasMeses(meses: number, base = new Date()): string {
 }
 
 type Caso = { id: string; titulo: string; audiencia: string; pasos: string[]; esperado: string };
-const CASOS: Caso[] = JSON.parse(
-  readFileSync(join(import.meta.dirname, "..", "docs", "uat", "casos-ficha.json"), "utf8"),
-);
+const CASOS: Caso[] = ["casos-ficha.json", "casos-busqueda.json"].flatMap((archivo) => {
+  const ruta = join(import.meta.dirname, "..", "docs", "uat", archivo);
+  return existsSync(ruta) ? (JSON.parse(readFileSync(ruta, "utf8")) as Caso[]) : [];
+});
 
-/** Título del test: el id del caso y su título tal como figura en `casos-ficha.json`. */
+/** Título del test: el id del caso y su título tal como figura en `casos-<parte>.json`. */
 export function titulo(id: string): string {
   const caso = CASOS.find((c) => c.id === id);
-  if (!caso) throw new Error(`El caso ${id} no existe en casos-ficha.json`);
+  if (!caso) throw new Error(`El caso ${id} no existe en casos-ficha.json ni casos-busqueda.json`);
   return `${id} · ${caso.titulo}`;
 }
 

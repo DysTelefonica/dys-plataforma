@@ -16,7 +16,7 @@ export default class InformeHtml implements Reporter {
   private readonly resultados = new Map<string, ResultadoCaso>();
 
   onTestEnd(test: TestCase, result: TestResult): void {
-    const id = test.title.match(/^([UD]\d{2})\b/)?.[1];
+    const id = test.title.match(/^([A-Z]*[UD]\d{2})\b/)?.[1];
     if (!id) return;
     const previo = this.resultados.get(id);
     const estado = result.status === "passed" && previo?.estado !== "FALLA" ? "PASA" : "FALLA";
@@ -32,15 +32,27 @@ export default class InformeHtml implements Reporter {
   onEnd(): void {
     if (this.resultados.size === 0) return;
     const ruta = path.join(RAIZ, "uat", ".resultados", "casos-resultado.json");
+    const ids = [...this.resultados.keys()];
+    const partes: ("ficha" | "busqueda")[] = [];
+    if (ids.some((id) => /^[UD]\d{2}$/.test(id))) partes.push("ficha");
+    if (ids.some((id) => /^B[UD]\d{2}$/.test(id))) partes.push("busqueda");
     try {
       fs.mkdirSync(path.dirname(ruta), { recursive: true });
       fs.writeFileSync(ruta, JSON.stringify([...this.resultados.values()], null, 2));
-      const salida = execFileSync(
-        process.execPath,
-        [path.join(RAIZ, "docs", "uat", "generar-informe.mjs"), "--resultados", ruta],
-        { cwd: RAIZ, encoding: "utf8" },
-      );
-      console.log(`Informe HTML: ${salida.trim()}`);
+      for (const parte of partes) {
+        const salida = execFileSync(
+          process.execPath,
+          [
+            path.join(RAIZ, "docs", "uat", "generar-informe.mjs"),
+            "--parte",
+            parte,
+            "--resultados",
+            ruta,
+          ],
+          { cwd: RAIZ, encoding: "utf8" },
+        );
+        console.log(`Informe HTML (${parte}): ${salida.trim()}`);
+      }
     } catch (e) {
       console.error(`No se pudo generar el informe HTML de la UAT: ${e}`);
     }

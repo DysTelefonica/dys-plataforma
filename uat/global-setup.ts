@@ -1,6 +1,6 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { createWriteStream, mkdirSync, readFileSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import pg from "pg";
@@ -58,6 +58,7 @@ export default async function setup(): Promise<() => Promise<void>> {
       ...["run", "-d", "--rm", "--name", contenedor],
       ...["-e", "POSTGRES_PASSWORD=uat", "-e", "POSTGRES_DB=expedientes"],
       ...["-p", "127.0.0.1::5432", "postgres:16"],
+      ...["-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"],
     );
     const puertoBd = docker("port", contenedor, "5432/tcp").trim().split("\n")[0]?.split(":").pop();
     const databaseUrl = `postgres://postgres:uat@127.0.0.1:${puertoBd}/expedientes`;
@@ -88,11 +89,14 @@ export default async function setup(): Promise<() => Promise<void>> {
       execFileSync(file, args, { cwd: RAIZ, env: entorno, stdio: "inherit" });
     }
 
-    // Preparación de datos de U16 y U21.
+    // Preparación de datos sintéticos para ficha y buscador.
     const cliente = new pg.Client({ connectionString: databaseUrl });
     await cliente.connect();
     try {
-      await cliente.query(readFileSync(join(RAIZ, "docs", "uat", "preparacion-ficha.sql"), "utf8"));
+      for (const archivo of ["preparacion-ficha.sql", "preparacion-busqueda.sql"]) {
+        const rutaSql = join(RAIZ, "docs", "uat", archivo);
+        if (existsSync(rutaSql)) await cliente.query(readFileSync(rutaSql, "utf8"));
+      }
     } finally {
       await cliente.end();
     }

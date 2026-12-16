@@ -23,9 +23,12 @@ export class Registro {
   private readonly ruta: string;
   constructor(readonly id: string) {
     this.ruta = join(EVIDENCIAS, `${id}.txt`);
+    const parte = id.startsWith("B")
+      ? "UAT del buscador de expedientes"
+      : "UAT de la ficha del expediente";
     writeFileSync(
       this.ruta,
-      `Evidencia del caso ${id} (UAT de la ficha del expediente). Base y aplicación desechables, datos sintéticos.\n`,
+      `Evidencia del caso ${id} (${parte}). Base y aplicación desechables, datos sintéticos.\n`,
     );
   }
   nota(texto: string) {

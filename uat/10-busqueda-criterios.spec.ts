@@ -1,0 +1,177 @@
+import type { Page } from "@playwright/test";
+import { abrirBusqueda, expect, foto, iniciarSesion, test, titulo } from "./ayudas";
+
+const total = async (page: Page) => {
+  const txt = (await page.locator(".bq-tally .bq-tot b").textContent()) ?? "";
+  return Number(txt.replace(/\./g, "").trim());
+};
+
+const grupo = (page: Page, leyenda: string) =>
+  page.locator("fieldset.bq-grupo").filter({ has: page.locator("legend", { hasText: leyenda }) });
+
+test(titulo("BU05"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+
+  await expect(page.getByLabel("Ámbito")).toHaveValue("DEFENSA");
+  await expect(grupo(page, "Post-AGEDO").getByLabel("Sólo", { exact: true })).toBeChecked();
+  const inicial = await total(page);
+  expect(inicial).toBeGreaterThan(0);
+  expect(inicial).toBeLessThan(150);
+  await foto(page, "BU05", "criterios-iniciales");
+
+  await page.getByRole("button", { name: "Quitar todos" }).click();
+  await expect(page.getByLabel("Ámbito")).toHaveValue("");
+  await expect(grupo(page, "Post-AGEDO").getByLabel("Todos", { exact: true })).toBeChecked();
+  await expect(page.locator(".bq-tally .bq-tot b")).toHaveText("150");
+  await foto(page, "BU05", "quitar-todos");
+
+  await page.getByRole("button", { name: "Restablecer criterios" }).click();
+  await expect(page.getByLabel("Ámbito")).toHaveValue("DEFENSA");
+  await expect(grupo(page, "Post-AGEDO").getByLabel("Sólo", { exact: true })).toBeChecked();
+  await expect(page.locator(".bq-tally .bq-tot b")).toHaveText(String(inicial));
+  await foto(page, "BU05", "restablecer-criterios");
+});
+
+test(titulo("BU06"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+
+  const kw = page.getByLabel("Palabra clave");
+  await kw.fill("municion artilleria armada");
+  await kw.press("Enter");
+  await expect(page).toHaveURL(/q=municion/);
+  await expect.poll(async () => await page.locator(".bq-lc-am tbody tr").count()).toBeLessThan(10);
+  await expect(page.locator(".bq-lc-am tbody")).toContainText("EXP-2026-0038");
+  const filasAm = await page.locator(".bq-lc-am tbody tr").count();
+  expect(filasAm).toBeGreaterThanOrEqual(1);
+  await foto(page, "BU06", "varias-palabras-sin-tildes");
+
+  await kw.fill("EXP-2025-0004");
+  await kw.press("Enter");
+  await expect(page.locator(".bq-lc-am tbody tr")).toHaveCount(1);
+  await expect(page.locator(".bq-lc-am tbody tr")).toContainText("EXP-2025-0004");
+  await foto(page, "BU06", "busqueda-por-codigo");
+});
+
+test(titulo("BU07"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+  await page.getByRole("button", { name: "Quitar todos" }).click();
+  await expect(page.locator(".bq-tally .bq-tot b")).toHaveText("150");
+
+  // Identificación: IDExp exacto
+  await page.getByLabel("IDExp").selectOption("38");
+  await expect(page.locator(".bq-tally .bq-tot b")).toHaveText("1");
+  await expect(page.locator(".bq-lc-am tbody tr")).toContainText("EXP-2026-0038");
+  await foto(page, "BU07", "filtro-idexp");
+  await page.getByLabel("IDExp").selectOption("");
+  await expect(page.locator(".bq-tally .bq-tot b")).toHaveText("150");
+
+  // Estado + PECAL + Seguridad
+  await page.getByLabel("Estado").selectOption("Ejecución");
+  await expect.poll(async () => await total(page)).toBeLessThan(150);
+  const soloEjecucion = await total(page);
+  expect(soloEjecucion).toBeGreaterThan(0);
+
+  await grupo(page, "PECAL").getByLabel("Con PECAL", { exact: true }).click();
+  await expect.poll(async () => await total(page)).toBeLessThanOrEqual(soloEjecucion);
+  const conPecal = await total(page);
+  expect(conPecal).toBeGreaterThan(0);
+
+  const primeraSeguridad = await grupo(page, "Seguridad")
+    .locator("input[type='radio']")
+    .first()
+    .getAttribute("value");
+  expect(primeraSeguridad).toBeTruthy();
+  await grupo(page, "Seguridad").locator("input[type='radio']").first().click();
+  await expect.poll(async () => await total(page)).toBeLessThanOrEqual(conPecal);
+  await foto(page, "BU07", "filtros-clasificacion");
+
+  // Contratista y Post-AGEDO = No
+  await page.getByRole("button", { name: "Quitar todos" }).click();
+  const primerContratista = await page
+    .getByLabel("Contratista")
+    .locator("option:not([value=''])")
+    .first()
+    .getAttribute("value");
+  expect(primerContratista).toBeTruthy();
+  await page.getByLabel("Contratista").selectOption(primerContratista as string);
+  await grupo(page, "Post-AGEDO").getByLabel("No", { exact: true }).click();
+  await expect.poll(async () => await total(page)).toBeLessThan(150);
+  await foto(page, "BU07", "filtros-empresa-y-postagedo");
+});
+
+test(titulo("BU08"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+  const todos = await total(page);
+
+  await grupo(page, "Enlazado a E2E").getByLabel("Sí", { exact: true }).click();
+  await expect(page).toHaveURL(/e2e=si/);
+  await expect(page.locator(".bq-lc-am tbody tr")).toHaveCount(1);
+  await expect(page.locator(".bq-lc-am tbody")).toContainText("EXP-2024-0134");
+  const si = await total(page);
+  expect(si).toBe(1);
+  await foto(page, "BU08", "e2e-si");
+
+  await grupo(page, "Enlazado a E2E").getByLabel("No", { exact: true }).click();
+  await expect(page).toHaveURL(/e2e=no/);
+  await expect(page.locator(".bq-tally .bq-tot b")).toHaveText(String(todos - si));
+  await expect(page.locator(".bq-lc-am tbody")).not.toContainText("EXP-2024-0134");
+  const no = await total(page);
+  expect(si + no).toBe(todos);
+  await foto(page, "BU08", "e2e-no");
+
+  await grupo(page, "Enlazado a E2E").getByLabel("Todos", { exact: true }).click();
+  await expect(page.locator(".bq-tally .bq-tot b")).toHaveText(String(todos));
+});
+
+test(titulo("BU09"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+
+  await page.getByLabel("Estado").selectOption("Ejecución");
+  await grupo(page, "PECAL").getByLabel("Con PECAL", { exact: true }).click();
+  const kw = page.getByLabel("Palabra clave");
+  await kw.fill("armada");
+  await kw.press("Enter");
+
+  await expect(page).toHaveURL(/estado=Ejecuci/);
+  await expect(page).toHaveURL(/pecal=con/);
+  await expect(page).toHaveURL(/q=armada/);
+  const antes = await total(page);
+  await foto(page, "BU09", "antes-de-recargar");
+
+  await page.reload();
+  await expect(page.locator(".bq-trio")).toBeVisible();
+  await expect(page.getByLabel("Estado")).toHaveValue("Ejecución");
+  await expect(grupo(page, "PECAL").getByLabel("Con PECAL", { exact: true })).toBeChecked();
+  await expect(page.getByLabel("Palabra clave")).toHaveValue("armada");
+  await expect(page.locator(".bq-tally .bq-tot b")).toHaveText(String(antes));
+  await foto(page, "BU09", "despues-de-recargar");
+});
+
+test(titulo("BU10"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+
+  const toggle = page.getByRole("button", { name: "Criterios de búsqueda" });
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#bq-cpb")).toBeHidden();
+  await expect(page.locator(".bq-resumen")).toHaveText("Ámbito DEFENSA · Post-AGEDO Sólo");
+  await foto(page, "BU10", "panel-plegado-con-resumen");
+
+  await page.getByRole("button", { name: "Quitar todos" }).click();
+  await expect(page.locator(".bq-resumen")).toHaveText(
+    "Sin criterios: se muestran todos los expedientes",
+  );
+  await foto(page, "BU10", "panel-plegado-sin-criterios");
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#bq-cpb")).toBeVisible();
+  await expect(page.locator(".bq-resumen")).toHaveText("");
+});
