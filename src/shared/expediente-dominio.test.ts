@@ -10,6 +10,7 @@ import {
   estadoTitulo,
   fechaFinGarantia,
   fechasIrregulares,
+  finGarantiaDelFormulario,
   motivoNoOK,
   nemotecnicoCalculado,
   normalizarCabecera,
@@ -257,6 +258,47 @@ describe("fechaFinGarantia (Expediente.FechaFinGarantiaCalculada)", () => {
     expect(fechaFinGarantia({ fechafincontrato: "2026-03-15", garantiameses: "" })).toBeNull();
     expect(fechaFinGarantia({ fechafincontrato: "2026-03-15", garantiameses: "x" })).toBeNull();
     expect(fechaFinGarantia({ fechacertificacion: "2026-05-20", garantiameses: "6" })).toBeNull();
+  });
+});
+
+describe("finGarantiaDelFormulario (BeforeUpdate de la pestaña Fechas)", () => {
+  const guardada: CabeceraExpediente = {
+    fechafincontrato: "2026-06-30",
+    garantiameses: "12",
+    fechacertificacion: null,
+    fechafingarantia: "2020-01-01",
+  };
+
+  it("si no se toca ninguno de los tres campos, queda la fecha guardada, aunque no coincida con el cálculo", () => {
+    expect(finGarantiaDelFormulario(guardada, { ...guardada, titulo: "otro" })).toBe("2020-01-01");
+    expect(finGarantiaDelFormulario({ ...guardada, fechafingarantia: null }, guardada)).toBe("");
+  });
+
+  it("si cambia el fin de contrato, los meses o la recepción, se recalcula", () => {
+    expect(finGarantiaDelFormulario(guardada, { ...guardada, garantiameses: "6" })).toBe(
+      "2026-12-30",
+    );
+    expect(
+      finGarantiaDelFormulario(guardada, { ...guardada, fechafincontrato: "2026-07-31" }),
+    ).toBe("2027-07-31");
+    expect(
+      finGarantiaDelFormulario(guardada, {
+        ...guardada,
+        fechacertificacion: "2026-01-31",
+        garantiameses: "1",
+      }),
+    ).toBe("2026-02-28");
+  });
+
+  it("al recalcular, vacío si faltan los meses o el fin de contrato", () => {
+    expect(finGarantiaDelFormulario(guardada, { ...guardada, garantiameses: "" })).toBe("");
+    expect(finGarantiaDelFormulario(guardada, { ...guardada, fechafincontrato: "" })).toBe("");
+  });
+
+  it("vacío y ausente son lo mismo: no cuenta como cambio", () => {
+    expect(finGarantiaDelFormulario(guardada, { ...guardada, fechacertificacion: "" })).toBe(
+      "2020-01-01",
+    );
   });
 });
 

@@ -9,6 +9,7 @@ import { registrarAcceso } from "./acceso.js";
 import { registrarBusqueda } from "./busqueda.js";
 import { registrarCambiarTipo } from "./cambiar-tipo.js";
 import { registrarCatalogo } from "./catalogo.js";
+import { registrarCombos } from "./catalogo-combos.js";
 import type { Database } from "./db.js";
 import { adaptadorSinDependencias } from "./dependencias-externas/mvp.js";
 import type { PuertoDependenciasExternas } from "./dependencias-externas/puerto.js";
@@ -20,6 +21,8 @@ import { registrarExportacion } from "./exportar.js";
 import { registrarFicha } from "./ficha.js";
 import { crearIdentidadProvisional } from "./identidad/provisional/index.js";
 import { registrarMostrarEstado } from "./mostrar-estado.js";
+import { adaptadorAvisoMvp, type PuertoAvisoCambioE2E } from "./notificar-e2e.js";
+import { registrarRegistrar } from "./registrar.js";
 import { registrarMe } from "./rutas-me.js";
 import { registrarSuministradores } from "./suministradores.js";
 import { registrarTareas } from "./tareas.js";
@@ -46,6 +49,12 @@ export type AppOptions = {
    * NO escribe en TbE2ECola y NO vale contra datos reales (requisito previo de la convivencia, #42).
    */
   colaExportacionE2E?: PuertoColaExportacionE2E;
+  /**
+   * Aviso de cambio a E2E tras registrar un expediente (`HashActual`). Por defecto, el adaptador del
+   * MVP, que NO escribe `HashActual` ni encola nada y NO vale contra datos reales (requisito previo de
+   * la convivencia, #42).
+   */
+  avisoCambioE2E?: PuertoAvisoCambioE2E;
 };
 
 export async function buildApp({
@@ -58,6 +67,7 @@ export async function buildApp({
   plugins = [],
   dependenciasExternas = adaptadorSinDependencias,
   colaExportacionE2E = adaptadorColaMvp,
+  avisoCambioE2E = adaptadorAvisoMvp,
 }: AppOptions): Promise<FastifyInstance> {
   // Con un proxy de confianza (TRUST_PROXY), X-Forwarded-Proto decide si la cookie es Secure.
   const app = Fastify({
@@ -81,6 +91,8 @@ export async function buildApp({
   registrarExportacion(app, db, ahora);
   registrarBusqueda(app, db, ahora);
   registrarFicha(app, db);
+  registrarCombos(app, db);
+  registrarRegistrar(app, db, ahora, avisoCambioE2E, dependenciasExternas);
   registrarSuministradores(app, db, ahora);
   registrarCambiarTipo(app, db, ahora);
   registrarEliminar(app, db, dependenciasExternas);

@@ -74,9 +74,9 @@ describe("GET /api/expedientes/:id: acceso y errores", () => {
     expect(res.json()).toEqual({ error: "El identificador del expediente no es válido." });
   });
 
-  // DELETE es Eliminar (tests/eliminar.test.ts); la ficha no edita la cabecera.
-  it("no edita la cabecera: PUT y POST responden 404", async () => {
-    for (const method of ["PUT", "POST"] as const) {
+  // DELETE es Eliminar (tests/eliminar.test.ts) y PUT es Registrar (tests/registrar.test.ts); el resto no existe.
+  it("no hay otras escrituras sobre la ficha: POST y PATCH responden 404", async () => {
+    for (const method of ["POST", "PATCH"] as const) {
       const res = await app.inject({ method, url: `/api/expedientes/${id}`, headers: cookie });
       expect(res.statusCode, method).toBe(404);
     }

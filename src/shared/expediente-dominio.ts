@@ -155,6 +155,9 @@ export const ESTADOS = [
 /** `EnumEstados` (`modules/Variables Globales.bas:200`). */
 export type EstadoCalculado = (typeof ESTADOS)[number];
 
+/** El error de tipos de `GetESTADOCalculado` (`FUNCIONES UTILES.bas:4964`): una regla del legacy, no un fallo. */
+export class ErrorEstadoLegacy extends Error {}
+
 /**
  * `GetESTADOCalculado` (`modules/FUNCIONES UTILES.bas:4878-4966`; el error, `:4964`) con `hoy` (`Date`) como
  * `YYYY-MM-DD`. Usa el `fechafingarantia` de la cabecera, no el recalculado, como el legacy. Si ya
@@ -174,7 +177,7 @@ export function estadoCalculado(c: CabeceraExpediente, hoy: string): EstadoCalcu
   const final = esFecha(c.fechacertificacion) ? c.fechacertificacion : c.fechafincontrato; // :4939-4942
   if (hoy <= texto(final)) return "EnEjecucion"; // :4944-4947
   if (!esFecha(c.fechafingarantia)) {
-    throw new Error(
+    throw new ErrorEstadoLegacy(
       "El método GetESTADOCalculado ha devuelto el p_Error: \nNo coinciden los tipos",
     ); // :4964
   }
@@ -225,6 +228,22 @@ export function fechaFinGarantia(c: CabeceraExpediente): string | null {
   if (!esNumerico(c.garantiameses)) return null; // :480-482
   const base = esFecha(c.fechacertificacion) ? c.fechacertificacion : c.fechafincontrato; // :484-488
   return sumarMeses(texto(base), aNumero(c.garantiameses));
+}
+
+/**
+ * La fecha de fin de garantía que lleva el formulario al registrar: la recalculan los `BeforeUpdate`
+ * de Fin de contrato, Meses de garantía y Recepción (`forms/Form_FormExpedienteFechas.cls:51-120`,
+ * `:259-290`) con la regla de `fechaFinGarantia`; si no se toca ninguno de los tres, el campo
+ * conserva la fecha guardada (que `estadoCalculado` usa tal cual, `Operaciones:79-80`). Vacía como `""`.
+ */
+export function finGarantiaDelFormulario(
+  inicial: CabeceraExpediente,
+  formulario: CabeceraExpediente,
+): string {
+  const cambia = (["fechafincontrato", "garantiameses", "fechacertificacion"] as const).some(
+    (k) => texto(inicial[k]).toLowerCase() !== texto(formulario[k]).toLowerCase(),
+  );
+  return cambia ? (fechaFinGarantia(formulario) ?? "") : texto(inicial.fechafingarantia);
 }
 
 // ── Tipo ───────────────────────────────────────────────────────────────────────────────────────

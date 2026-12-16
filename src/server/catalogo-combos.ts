@@ -1,0 +1,136 @@
+import type { FastifyInstance } from "fastify";
+import { type Kysely, type QueryExecutorProvider, sql } from "kysely";
+import { idExpedienteSchema } from "../shared/ficha.js";
+import { esTramitador } from "../shared/perfil.js";
+import { type DatosEdicion, MENSAJES_REGISTRAR, type OpcionCombo } from "../shared/registrar.js";
+import type { Database } from "./db.js";
+
+/*
+ * Lo que el modo de edición de la ficha necesita para pintar los combos de General y para calcular el
+ * tipo y el nemotécnico. Calca `Form_FormExpedienteGeneral.EstablecerCombos`
+ * (`forms/Form_FormExpedienteGeneral.cls:435-575`):
+ *  - grados, órganos, ejércitos y oficinas son los catálogos enteros (`Entorno`, `constructor.bas:2806`,
+ *    `:2863`, `:3226`, `:3558`: `SELECT * FROM Tb…`, sin orden; aquí por nombre, que es solo de
+ *    presentación);
+ *  - responsables de calidad y de seguridad: las personas con ese rol en `TbResponsablesPorRol` más el
+ *    responsable que ya tiene el expediente aunque no tenga el rol (`modResponsablePorRolHelper.bas
+ *    :70-150`, regla 4). La opción «N/A» de seguridad (id 0, `:537`) la añade la interfaz.
+ * Los nombres salen de `expedientes.usuarios`, la tabla de personas del adaptador de identidad.
+ */
+
+const L = "expedientes_legacy";
+
+const catalogo = async (
+  db: QueryExecutorProvider,
+  tabla: string,
+  id: string,
+  nombre: string,
+): Promise<OpcionCombo[]> =>
+  (
+    await sql<OpcionCombo>`SELECT ${sql.id(id)} AS id, coalesce(${sql.id(nombre)}, '') AS nombre
+      FROM ${sql.table(`${L}.${tabla}`)} ORDER BY lower(${sql.id(nombre)}), ${sql.id(id)}`.execute(
+      db,
+    )
+  ).rows;
+
+const porRol = async (
+  db: QueryExecutorProvider,
+  rol: "Calidad" | "Seguridad",
+  actual: number | null,
+): Promise<OpcionCombo[]> =>
+  (
+    await sql<OpcionCombo>`SELECT u.id, u.nombre FROM expedientes.usuarios u
+      WHERE u.id = ${actual}
+         OR u.id IN (SELECT r.idusuario FROM ${sql.table(`${L}.tbresponsablesporrol`)} r
+                     WHERE lower(r.rol) = lower(${rol}))
+      ORDER BY lower(u.nombre), u.id`.execute(db)
+  ).rows;
+
+export type Combos = Pick<
+  DatosEdicion,
+  "grados" | "organos" | "ejercitos" | "oficinas" | "calidad" | "seguridad"
+>;
+
+/** Las listas de los seis combos; `actual` son los responsables que ya tiene el expediente. */
+export async function cargarCombos(
+  db: QueryExecutorProvider,
+  actual: { calidad: number | null; seguridad: number | null },
+): Promise<Combos> {
+  return {
+    grados: await catalogo(
+      db,
+      "tbgradosclasificacion",
+      "idgradoclasificacion",
+      "gradoclasificacion",
+    ),
+    organos: await catalogo(
+      db,
+      "tborganoscontratacion",
+      "idorganocontratacion",
+      "organocontratacion",
+    ),
+    ejercitos: await catalogo(db, "tbejercitos", "idejercito", "ejercito"),
+    oficinas: await catalogo(db, "tboficinasprograma", "idoficinaprograma", "oficinaprograma"),
+    calidad: await porRol(db, "Calidad", actual.calidad),
+    seguridad: await porRol(db, "Seguridad", actual.seguridad),
+  };
+}
+
+export function registrarCombos(app: FastifyInstance, db: Kysely<Database>): void {
+  app.get<{ Params: { id: string } }>(
+    "/api/expedientes/:id/edicion",
+    async (request, reply): Promise<DatosEdicion | undefined> => {
+      // Con una suplantación `identidad` es el sujeto: manda su perfil.
+      if (!request.identidad)
+        throw new Error("Falta la identidad: el hook de acceso debe ir antes");
+      if (!esTramitador(request.identidad.perfil)) {
+        return reply.code(403).send({ error: MENSAJES_REGISTRAR.soloPerfil });
+      }
+      const parsed = idExpedienteSchema.safeParse(request.params.id);
+      if (!parsed.success) return reply.code(400).send({ error: MENSAJES_REGISTRAR.idNoValido });
+      const id = parsed.data;
+
+      const { rows } = await sql<{
+        esam: string | null;
+        eslote: string | null;
+        esbasado: string | null;
+        esexpediente: string | null;
+        calidad: number | null;
+        seguridad: number | null;
+        padre_esam: string | null;
+        padre_eslote: string | null;
+        padre_nemotecnico: string | null;
+        tiene_padre: boolean;
+        enlazado: boolean;
+        ordinale2e: number | null;
+      }>`SELECT e.esam, e.eslote, e.esbasado, e.esexpediente,
+                e.idresponsablecalidad AS calidad, e.idresponsableseguridad AS seguridad,
+                p.esam AS padre_esam, p.eslote AS padre_eslote, p.nemotecnico AS padre_nemotecnico,
+                p.idexpediente IS NOT NULL AS tiene_padre,
+                EXISTS (SELECT 1 FROM ${sql.table(`${L}.tbe2eenlaces`)} l
+                        WHERE l.idexpediente = e.idexpediente AND l.fechabaja IS NULL) AS enlazado,
+                e.ordinale2e
+         FROM ${sql.table(`${L}.tbexpedientes`)} e
+         LEFT JOIN ${sql.table(`${L}.tbexpedientes`)} p ON p.idexpediente = e.idexpedientepadre
+         WHERE e.idexpediente = ${id}`.execute(db);
+      const f = rows[0];
+      if (!f) return reply.code(404).send({ error: MENSAJES_REGISTRAR.noEncontrado });
+
+      return {
+        ...(await cargarCombos(db, { calidad: f.calidad, seguridad: f.seguridad })),
+        banderas: {
+          esam: f.esam,
+          eslote: f.eslote,
+          esbasado: f.esbasado,
+          esexpediente: f.esexpediente,
+        },
+        padre: f.tiene_padre
+          ? { esam: f.padre_esam, eslote: f.padre_eslote, nemotecnico: f.padre_nemotecnico }
+          : null,
+        // `OrdinalE2E` solo se ve con el enlace vivo; un valor residual no cuenta (`:250-274`).
+        enlazadoE2E: f.enlazado,
+        ordinalE2E: f.enlazado ? f.ordinale2e : null,
+      };
+    },
+  );
+}
