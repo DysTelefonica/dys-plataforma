@@ -40,6 +40,7 @@ import {
 } from "../shared/expedientes";
 import { type Ficha, fichaSchema, type Suministradores } from "../shared/ficha";
 import type { CuerpoHito } from "../shared/hitos";
+import type { CuerpoModificado } from "../shared/modificados";
 import { type MostrarEstado, mostrarEstadoSchema } from "../shared/mostrar-estado";
 import {
   type CuerpoRegistrar,
@@ -335,6 +336,52 @@ export async function eliminarHitos(
     `/api/expedientes/${encodeURIComponent(String(expediente))}/hitos/${encodeURIComponent(instante)}`,
     { method: "DELETE", headers: actuando ? { "X-Confirmar-Actuar": "1" } : undefined },
   );
+}
+
+const urlModificados = (expediente: number) =>
+  `/api/expedientes/${encodeURIComponent(String(expediente))}/modificados`;
+const cabecerasEscritura = (actuando: boolean) => ({
+  "Content-Type": "application/json",
+  ...(actuando && { "X-Confirmar-Actuar": "1" }),
+});
+
+/** Alta de un modificado (si ya hay uno con ese número, lo edita). Rechazos con el mensaje del legacy: `ApiError` 409. */
+export async function anadirModificado(
+  expediente: number,
+  cuerpo: CuerpoModificado,
+  actuando: boolean,
+): Promise<void> {
+  await enviar(urlModificados(expediente), {
+    method: "POST",
+    headers: cabecerasEscritura(actuando),
+    body: JSON.stringify(cuerpo),
+  });
+}
+
+/** Edición de un modificado guardado. Rechazos con el mensaje del legacy: `ApiError` 404 o 409. */
+export async function editarModificado(
+  expediente: number,
+  id: number,
+  cuerpo: CuerpoModificado,
+  actuando: boolean,
+): Promise<void> {
+  await enviar(`${urlModificados(expediente)}/${encodeURIComponent(String(id))}`, {
+    method: "PUT",
+    headers: cabecerasEscritura(actuando),
+    body: JSON.stringify(cuerpo),
+  });
+}
+
+/** Baja de un modificado. «Actuar como» exige su confirmación. */
+export async function eliminarModificado(
+  expediente: number,
+  id: number,
+  actuando: boolean,
+): Promise<void> {
+  await enviar(`${urlModificados(expediente)}/${encodeURIComponent(String(id))}`, {
+    method: "DELETE",
+    headers: actuando ? { "X-Confirmar-Actuar": "1" } : undefined,
+  });
 }
 
 /** Elimina el expediente (borrado duro). Rechazos con el mensaje del legacy: `ApiError` 409. «Actuar como» exige su confirmación. */

@@ -21,6 +21,7 @@ import { registrarExportacion } from "./exportar.js";
 import { registrarFicha } from "./ficha.js";
 import { registrarHitos } from "./hitos.js";
 import { crearIdentidadProvisional } from "./identidad/provisional/index.js";
+import { registrarModificados } from "./modificados.js";
 import { registrarMostrarEstado } from "./mostrar-estado.js";
 import { adaptadorAvisoMvp, type PuertoAvisoCambioE2E } from "./notificar-e2e.js";
 import { registrarRegistrar } from "./registrar.js";
@@ -95,6 +96,7 @@ export async function buildApp({
   registrarCombos(app, db);
   registrarRegistrar(app, db, ahora, avisoCambioE2E, dependenciasExternas);
   registrarHitos(app, db, ahora, avisoCambioE2E);
+  registrarModificados(app, db, ahora, avisoCambioE2E);
   registrarSuministradores(app, db, ahora);
   registrarCambiarTipo(app, db, ahora);
   registrarEliminar(app, db, dependenciasExternas);

@@ -3,6 +3,7 @@ import type { Campo, Ficha, Pestana } from "../shared/ficha";
 import { euros } from "./etiquetas";
 import { EdicionFechas, EdicionGeneral } from "./FichaEdicion";
 import { Hitos } from "./FichaHitos";
+import { Modificados } from "./FichaModificados";
 import { BarraRegistrar, type Registrar, useRegistrar } from "./FichaRegistrar";
 import { Suministradores } from "./FichaSuministradores";
 import { fechaNumericaLarga } from "./fechas";
@@ -10,8 +11,6 @@ import { fechaNumericaLarga } from "./fechas";
 const Vacio = () => <span className="nul">—</span>;
 
 const importe = (valor: number | null) => (valor === null ? <Vacio /> : euros(valor));
-const fecha = (dia: string | null) => (dia ? fechaNumericaLarga(dia) : <Vacio />);
-const texto = (valor: string | null) => (valor ? valor : <Vacio />);
 
 function valorDe(campo: Campo): ReactNode {
   const { valor } = campo;
@@ -166,32 +165,6 @@ function Entidades({ e }: { e: Ficha["entidades"] }) {
   );
 }
 
-function Modificados({ modificados }: { modificados: Ficha["modificados"] }) {
-  if (modificados.length === 0) return <p className="nul">Este expediente no tiene modificados.</p>;
-  return (
-    <table className="fi-tabla">
-      <thead>
-        <tr>
-          <th scope="col">N.º</th>
-          <th scope="col">Firma</th>
-          <th scope="col">Fin</th>
-          <th scope="col">Descripción</th>
-        </tr>
-      </thead>
-      <tbody>
-        {modificados.map((m) => (
-          <tr key={m.id}>
-            <td className="num">{texto(m.numero)}</td>
-            <td className="num">{fecha(m.firma)}</td>
-            <td className="num">{fecha(m.fin)}</td>
-            <td>{texto(m.descripcion)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
 /** General y Fechas en edición: los controles del formulario; sin datos de edición aún, un aviso de carga. */
 function Edicion({ reg, pestana }: { reg: Registrar; pestana: "general" | "fechas" }) {
   const { sesion, datos } = reg;
@@ -237,6 +210,6 @@ function Contenido({ ficha, pestana }: { ficha: Ficha; pestana: Pestana }) {
     case "hitos":
       return <Hitos ficha={ficha} />;
     case "modificados":
-      return <Modificados modificados={ficha.modificados} />;
+      return <Modificados ficha={ficha} />;
   }
 }

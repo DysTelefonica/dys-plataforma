@@ -3088,3 +3088,14 @@ tr.flag th[scope="row"] {
 .fi-hito-boton {
   align-self: end;
 }
+
+/* Pestaña Modificados: alta (Nº, Firma, Fecha de fin, Descripción) sobre la lista */
+.fi-modificado-alta {
+  margin-bottom: 14px;
+}
+.fi-modificado-boton {
+  align-self: end;
+}
+.fi-modificado-edicion {
+  padding: 14px 18px;
+}
