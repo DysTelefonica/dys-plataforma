@@ -7,5 +7,7 @@ export default defineConfig({
     globalSetup: ["tests/global-setup.ts"],
     // Crear la base de cada fichero y migrarla tarda más con la máquina cargada; 10 s se quedaban cortos.
     hookTimeout: 60_000,
+    // Tests pesados (exportar 10.000 filas Excel, varios argon2 seguidos) pasan de 5 s con la máquina cargada.
+    testTimeout: 15_000,
   },
 });

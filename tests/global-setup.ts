@@ -13,7 +13,7 @@ declare module "vitest" {
 const docker = (...args: string[]) => execFileSync("docker", args, { encoding: "utf8" });
 
 async function esperarConexion(url: string): Promise<void> {
-  for (let intento = 0; intento < 60; intento++) {
+  for (let intento = 0; intento < 120; intento++) {
     const cliente = new pg.Client({ connectionString: url });
     try {
       await cliente.connect();
@@ -24,7 +24,7 @@ async function esperarConexion(url: string): Promise<void> {
       await new Promise((r) => setTimeout(r, 500));
     }
   }
-  throw new Error("PostgreSQL de pruebas no respondió en 30 s");
+  throw new Error("PostgreSQL de pruebas no respondió en 60 s");
 }
 
 /** Un postgres:16 desechable en un puerto aleatorio de loopback; se elimina al terminar. */
@@ -34,6 +34,8 @@ export default async function setup(project: TestProject): Promise<() => void> {
     docker(
       ...["run", "-d", "--rm", "--name", nombre],
       ...["-e", "POSTGRES_PASSWORD=test", "-p", "127.0.0.1::5432", "postgres:16"],
+      ...["-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"],
+      ...["-c", "max_connections=300"],
     );
   } catch (e) {
     throw new Error(`Las pruebas necesitan Docker para levantar postgres:16: ${e}`);
