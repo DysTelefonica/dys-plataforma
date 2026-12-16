@@ -1,5 +1,6 @@
 import type { Insertable, Kysely } from "kysely";
 import type { EstadoTitulo } from "../shared/estados.js";
+import { registrarExpEntidades } from "./conentidades.js";
 import type { Database } from "./db.js";
 import { ajustarIdentidades } from "./identidades.js";
 import type { LegacyTables } from "./legacy-types.js";
@@ -38,7 +39,12 @@ const BASE = Date.parse(`${FECHA_REFERENCIA}T00:00:00Z`);
 const dia = (n: number): string => new Date(BASE + n * MS_DIA).toISOString().slice(0, 10);
 const redondear = (n: number): number => Math.round(n * 100) / 100;
 const sinAcentos = (s: string): string => s.normalize("NFD").replace(/\p{Diacritic}/gu, "");
-const unir = (xs: readonly string[]): string => xs.join(", ").slice(0, 255);
+/** `ActualizarCadenaPECAL` (`ExpedienteOperaciones.cls:1580-1620`): ordenada por PECAL y unida con «|». */
+const cadenaPecal = (xs: readonly string[]): string =>
+  [...xs]
+    .sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }))
+    .join("|")
+    .slice(0, 255);
 
 /** Personas ficticias: un nombre por id de usuario opaco (1..16). Son los responsables de los expedientes. */
 export const PERSONAS = NOMBRES.map((n, i) => {
@@ -131,8 +137,13 @@ type Plan = {
   hitoEn?: number;
 };
 
+/** Las tablas que se siembran; la caché `tbexpedientesconentidades` se calcula (véase `sembrar`). */
 export type DatosSemilla = {
-  [K in keyof LegacyTables as K extends `${typeof ESQUEMA}.${infer T}` ? T : never]: Fila<K>[];
+  [K in keyof LegacyTables as K extends `${typeof ESQUEMA}.tbexpedientesconentidades`
+    ? never
+    : K extends `${typeof ESQUEMA}.${infer T}`
+      ? T
+      : never]: Fila<K>[];
 };
 
 export function generarDatos(): DatosSemilla {
@@ -193,7 +204,6 @@ export function generarDatos(): DatosSemilla {
     tbjuridicas: [],
     tbresponsablesporrol: [],
     tbexpedientes: [],
-    tbexpedientesconentidades: [],
     tbexpedientesanualidades: [],
     tbexpedienteshitos: [],
     tbexpedientesmodificados: [],
@@ -208,7 +218,6 @@ export function generarDatos(): DatosSemilla {
   };
 
   const personas = PERSONAS;
-  const persona = (id: number) => personas[id - 1]?.nombre ?? "";
 
   // Roles: 1-2 administran, 3-6 calidad, 7-11 técnicos.
   const roles = [
@@ -441,7 +450,6 @@ export function generarDatos(): DatosSemilla {
           1,
           3,
         );
-    const nemo = (sid: number) => d.tbsuministradores[sid - 1]?.nemotecnico ?? "";
     let idPrincipalFila = 0;
     const principales: number[] = [];
     const subcontratistas: number[] = [];
@@ -641,7 +649,7 @@ export function generarDatos(): DatosSemilla {
       agedysaplica: prob(0.5) ? "Sí" : "No",
       agedysgenerico: "No",
       hpsaplica: ambito === "HPS" ? "Sí" : "No",
-      cadenapecal: unir(pecals.map((p) => p.pecal)),
+      cadenapecal: cadenaPecal(pecals.map((p) => p.pecal)),
       pecal: pecals.length ? "Sí" : "No",
       // Mayoría posterior a AGEDO («Sólo» es el valor por defecto): 4 de cada 6 «Sí», uno «No» y uno sin valor.
       postagedo: id % 6 === 0 ? "No" : id % 6 === 3 ? null : "Sí",
@@ -670,32 +678,6 @@ export function generarDatos(): DatosSemilla {
       hashultimaexportacion: null,
     };
     d.tbexpedientes.push(exp);
-
-    d.tbexpedientesconentidades.push({
-      idexpediente: id,
-      clasificacion: GRADOS[grado - 1],
-      organocontratacion: ORGANOS[organo - 1],
-      oficinaprograma: OFICINAS[oficina - 1],
-      ejercito: EJERCITOS[ejercito - 1],
-      estado: plan.estado,
-      responsablecalidad: persona(calidad),
-      responsableseguridad: persona(seguridad),
-      cadenapecal: exp.cadenapecal,
-      pecal: exp.pecal,
-      cadenacontratistas: unir(principales.map(nemo)),
-      cadenasubcontratistas: unir(subcontratistas.map(nemo)),
-      cadenasuministradores: unir(idsSum.map(nemo)),
-      cadenacomerciales: unir(comerciales.map((c) => c.comercial)),
-      cadenajps: persona(resp[0] ?? 0),
-      cadenaracs: unir(racs.map((r) => r.rac)),
-      cadenacorreoracs: unir(racs.map((r) => r.correo ?? "")),
-      cadenahitos: unir(hitos),
-      tipoparalista: kind === "AM" ? "AM" : kind === "C" ? "C" : "",
-      cadenalugares: unir(lugares.map((l) => l.lugarejecucion ?? "")),
-      cadenajuridicas: unir(
-        idsSum.map((sid) => d.tbjuridicas.find((j) => j.idsuministrador === sid)?.juridica ?? ""),
-      ),
-    });
   });
 
   return d;
@@ -717,7 +699,6 @@ const ORDEN: (keyof DatosSemilla & string)[] = [
   "tbjuridicas",
   "tbresponsablesporrol",
   "tbexpedientes",
-  "tbexpedientesconentidades",
   "tbexpedientesanualidades",
   "tbexpedienteshitos",
   "tbexpedientesmodificados",
@@ -733,7 +714,10 @@ const ORDEN: (keyof DatosSemilla & string)[] = [
 
 /**
  * Inserta la semilla con los ids explícitos y `ON CONFLICT DO NOTHING`: repetirla no duplica nada y
- * no toca filas existentes. Después realinea las identidades, como haría el cargador legacy.
+ * no toca filas existentes. La caché TbExpedientesConEntidades no se siembra a mano: se calcula con
+ * `registrarExpEntidades` (ámbito Todo), como la deja el legacy. Los nombres de los responsables salen
+ * de `expedientes.usuarios`, así que `sembrarUsuarios` ha de ir antes (sin ellos quedan en NULL).
+ * Después realinea las identidades, como haría el cargador legacy.
  */
 export async function sembrar(db: Kysely<Database>): Promise<void> {
   const datos = generarDatos();
@@ -748,6 +732,11 @@ export async function sembrar(db: Kysely<Database>): Promise<void> {
         .onConflict((oc) => oc.doNothing())
         .execute();
     }
+    await registrarExpEntidades(
+      trx,
+      datos.tbexpedientes.flatMap((e) => e.idexpediente ?? []),
+      "Todo",
+    );
   });
   await ajustarIdentidades(db, ESQUEMA);
 }

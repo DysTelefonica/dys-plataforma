@@ -2,13 +2,18 @@ import { spawnSync } from "node:child_process";
 import { verify } from "@node-rs/argon2";
 import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { PASSWORD_DEV } from "../src/server/identidad/provisional/seed-usuarios.js";
+import { registrarExpEntidades } from "../src/server/conentidades.js";
+import {
+  PASSWORD_DEV,
+  sembrarUsuarios,
+} from "../src/server/identidad/provisional/seed-usuarios.js";
 import { generarDatos, sembrar } from "../src/server/seed-datos.js";
 import { ESTADOS_TITULO } from "../src/shared/estados.js";
 import { listas } from "./listas-sql.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
-const TABLAS = Object.keys(generarDatos());
+const TABLAS_GENERADAS = Object.keys(generarDatos());
+const TABLAS = [...TABLAS_GENERADAS, "tbexpedientesconentidades"];
 
 async function contar(bd: BdTemporal, tabla: string): Promise<number> {
   const r = await sql<{ n: string }>`
@@ -35,7 +40,7 @@ describe("generarDatos", () => {
   });
 
   it("el estado de los expedientes usa solo los títulos del legacy (o NULL), en proporciones parecidas a las reales", () => {
-    const { tbexpedientes, tbexpedientesconentidades } = generarDatos();
+    const { tbexpedientes } = generarDatos();
     const cuenta = new Map<string | null, number>();
     for (const e of tbexpedientes) {
       const k = e.estado ?? null;
@@ -55,12 +60,6 @@ describe("generarDatos", () => {
     expect(cuenta.has("EnEjecucion") || cuenta.has("EnGarantia") || cuenta.has("Preoferta")).toBe(
       false,
     );
-    // La caché de entidades repite el mismo estado que la tabla.
-    for (const c of tbexpedientesconentidades) {
-      expect(c.estado, String(c.idexpediente)).toBe(
-        tbexpedientes.find((e) => e.idexpediente === c.idexpediente)?.estado,
-      );
-    }
   });
 
   it("tbestados conserva los textos del catálogo del legacy, distintos de los títulos del estado", () => {
@@ -81,6 +80,72 @@ describe("generarDatos", () => {
     const correos = generarDatos().tbracs.map((r) => r.correo);
     expect(correos.length).toBeGreaterThan(0);
     for (const c of correos) expect(c).toMatch(/@ejemplo\.invalid$/);
+  });
+});
+
+describe("caché TbExpedientesConEntidades sembrada", () => {
+  let bd: BdTemporal;
+  beforeAll(async () => {
+    bd = await crearBd();
+    // Los usuarios primero: los nombres de los responsables salen de expedientes.usuarios.
+    await sembrarUsuarios(bd.db);
+    await sembrar(bd.db);
+  });
+  afterAll(async () => {
+    await bd.cerrar();
+  });
+
+  const leer = async (q: typeof bd.db) =>
+    (
+      await sql<Record<string, unknown>>`
+        SELECT * FROM expedientes_legacy.tbexpedientesconentidades ORDER BY idexpediente`.execute(q)
+    ).rows;
+
+  it("es exactamente lo que recalcula RegistrarExpEntidades (ámbito Todo), con el formato del legacy", async () => {
+    const sembrada = await leer(bd.db);
+    expect(sembrada).toHaveLength(150);
+    class Revertir extends Error {}
+    let recalculada: Record<string, unknown>[] = [];
+    await bd.db
+      .transaction()
+      .execute(async (trx) => {
+        const ids = sembrada.map((f) => f.idexpediente as number);
+        await registrarExpEntidades(trx, ids, "Todo");
+        recalculada = await leer(trx);
+        throw new Revertir();
+      })
+      .catch((e) => {
+        if (!(e instanceof Revertir)) throw e;
+      });
+    expect(sembrada).toEqual(recalculada);
+
+    // Formato del legacy: «|» (y «;» en los correos de RAC), TipoParaLista NULL en lotes y basados,
+    // y nada en las columnas que el legacy no escribe.
+    const con = (col: string) => sembrada.map((f) => f[col]).filter((v): v is string => !!v);
+    expect(con("cadenasubcontratistas").some((v) => v.includes("|"))).toBe(true);
+    expect(con("cadenaracs").some((v) => v.includes("|"))).toBe(true);
+    expect(con("cadenacorreoracs").some((v) => v.includes(";"))).toBe(true);
+    for (const col of ["cadenacontratistas", "cadenasubcontratistas", "cadenaracs", "cadenahitos"])
+      for (const v of con(col)) expect(v, col).not.toContain(", ");
+    for (const v of con("cadenahitos")) expect(v).toMatch(/;\d{2}\/\d{2}\/\d{4}/);
+    // TbExpedientes.CadenaPECAL como `ActualizarCadenaPECAL`: ordenada por PECAL y unida con «|».
+    const { rows: pecales } = await sql<{ c: string }>`SELECT cadenapecal AS c
+      FROM expedientes_legacy.tbexpedientes WHERE cadenapecal <> ''`.execute(bd.db);
+    expect(pecales.some((r) => r.c.includes("|"))).toBe(true);
+    for (const { c } of pecales) {
+      expect(c).not.toContain(", ");
+      const partes = c.split("|");
+      expect(partes).toEqual(
+        [...partes].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" })),
+      );
+    }
+    expect(sembrada.some((f) => f.tipoparalista === null)).toBe(true);
+    expect(sembrada.some((f) => f.tipoparalista === "")).toBe(false);
+    for (const f of sembrada) {
+      expect(f.estado, String(f.idexpediente)).toBeNull();
+      expect(f.cadenasuministradores).toBeNull();
+      expect(f.cadenajuridicas).toBeNull();
+    }
   });
 });
 
@@ -110,7 +175,7 @@ describe("sembrar", () => {
     // La semilla usa ON CONFLICT DO NOTHING: un duplicado de nombre, CIF o par se perdería sin avisar.
     const generadas = generarDatos();
     const sembradas = await contarTodas(bd);
-    for (const tabla of TABLAS) {
+    for (const tabla of TABLAS_GENERADAS) {
       expect(sembradas[tabla], tabla).toBe(generadas[tabla as keyof typeof generadas].length);
     }
   });
