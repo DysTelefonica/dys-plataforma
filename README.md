@@ -5,6 +5,8 @@
 docker compose up   # http://localhost:8000
 ```
 
+El `compose.yml` local define `MIGRAR_REPLICA=1`: la entrada construye también la réplica de `expedientes_legacy` en esa base desechable. Sin esa variable solo migra el esquema `expedientes`.
+
 Datos de prueba sintéticos (se niega a ejecutarse sin `ALLOW_DEV_SEED=1`):
 
 ```sh

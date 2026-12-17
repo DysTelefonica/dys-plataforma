@@ -1,8 +1,8 @@
 import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ajustarIdentidades } from "../src/server/identidades.js";
-import { down as bajar0012 } from "../src/server/migrations/0012_alinear_replica_ensayo_2.js";
-import { crearMigrator } from "../src/server/migrator.js";
+import { down as bajar0012 } from "../src/server/migrations/replica/0012_alinear_replica_ensayo_2.js";
+import { crearMigratorReplica } from "../src/server/migrator.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 const ESQUEMA = "expedientes_legacy";
@@ -25,7 +25,7 @@ describe("migración 0012: down() y up()", () => {
   it("down() restaura la forma de 0011 (con identidades) y up() vuelve a alinearla", async () => {
     const bd = await crearBd(false);
     try {
-      const migrator = crearMigrator(bd.db);
+      const migrator = crearMigratorReplica(bd.db);
       expect((await migrator.migrateTo("0012_alinear_replica_ensayo_2")).error).toBeUndefined();
       expect(await forma(bd)).toEqual({ unicos: 1, identidades: 0, e2e: 2 });
 

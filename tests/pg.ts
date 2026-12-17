@@ -3,7 +3,7 @@ import type { Kysely } from "kysely";
 import pg from "pg";
 import { inject } from "vitest";
 import { createDb, type Database } from "../src/server/db.js";
-import { crearMigrator } from "../src/server/migrator.js";
+import { crearMigratorReplica } from "../src/server/migrator.js";
 
 export type BdTemporal = {
   url: string;
@@ -25,7 +25,7 @@ export async function crearBd(migrar = true): Promise<BdTemporal> {
   const url = admin.href;
   const db = createDb(url);
   if (migrar) {
-    const { error } = await crearMigrator(db).migrateToLatest();
+    const { error } = await crearMigratorReplica(db).migrateToLatest();
     if (error) throw error;
   }
   return {

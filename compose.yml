@@ -18,6 +18,8 @@ services:
     environment:
       DATABASE_URL: postgres://expedientes:NO-USAR-d385a-xxxxxx@db:5432/expedientes
       SESSION_SECRET: NO-USAR-600ea-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      # Base local desechable: la entrada construye también la réplica de expedientes_legacy.
+      MIGRAR_REPLICA: "1"
     ports:
       - "8000:8000"
     depends_on:

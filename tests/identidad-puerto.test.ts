@@ -6,7 +6,7 @@ import {
   sembrarUsuarios,
   USUARIOS,
 } from "../src/server/identidad/provisional/seed-usuarios.js";
-import { crearMigrator } from "../src/server/migrator.js";
+import { crearMigratorReplica } from "../src/server/migrator.js";
 import { crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -78,7 +78,7 @@ describe("puerto de identidad", () => {
   it("sembrar no falla si las filas existen en otro orden o ya las rellenó 0009", async () => {
     const otra = await crearBd(false);
     try {
-      const migrator = crearMigrator(otra.db);
+      const migrator = crearMigratorReplica(otra.db);
       await migrator.migrateTo("0006_catalogo_funciones");
       // Alta en orden inverso: el relleno de 0009 asigna ids y usuarios de red cruzados con los de la semilla.
       for (const u of [...USUARIOS].reverse()) {

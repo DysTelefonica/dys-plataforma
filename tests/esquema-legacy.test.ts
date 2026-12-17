@@ -1,12 +1,12 @@
 import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ajustarIdentidades } from "../src/server/identidades.js";
-import { down } from "../src/server/migrations/0002_expedientes_legacy.js";
-import { down as bajar0007 } from "../src/server/migrations/0007_replica_ultimocambio_e2e.js";
-import { down as bajar0008 } from "../src/server/migrations/0008_replica_confmostrarestado.js";
-import { down as bajar0010 } from "../src/server/migrations/0010_alinear_fk_replica.js";
-import { down as bajar0011 } from "../src/server/migrations/0011_alinear_replica_ensayo.js";
-import { crearMigrator } from "../src/server/migrator.js";
+import { down } from "../src/server/migrations/replica/0002_expedientes_legacy.js";
+import { down as bajar0007 } from "../src/server/migrations/replica/0007_replica_ultimocambio_e2e.js";
+import { down as bajar0008 } from "../src/server/migrations/replica/0008_replica_confmostrarestado.js";
+import { down as bajar0010 } from "../src/server/migrations/replica/0010_alinear_fk_replica.js";
+import { down as bajar0011 } from "../src/server/migrations/replica/0011_alinear_replica_ensayo.js";
+import { crearMigratorReplica } from "../src/server/migrator.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 const TABLAS = [
@@ -63,7 +63,7 @@ describe("migración 0002: expedientes_legacy", () => {
   it("se aplica sobre una base vacía y down() la retira entera", async () => {
     const bd = await crearBd(false);
     try {
-      const migrator = crearMigrator(bd.db);
+      const migrator = crearMigratorReplica(bd.db);
       const subida = await migrator.migrateTo("0002_expedientes_legacy");
       expect(subida.error).toBeUndefined();
       expect(subida.results?.map((r) => r.migrationName)).toEqual([
@@ -93,7 +93,7 @@ describe("migración 0007: réplica de TbUltimoCambio y la cola E2E", () => {
   it("crea solo esas tres tablas y down() retira solo esas", async () => {
     const bd = await crearBd(false);
     try {
-      const migrator = crearMigrator(bd.db);
+      const migrator = crearMigratorReplica(bd.db);
       expect((await migrator.migrateTo("0007_replica_ultimocambio_e2e")).error).toBeUndefined();
       expect(await tablasLegacy(bd)).toEqual([...TABLAS, ...TABLAS_0007].sort());
 
@@ -113,7 +113,7 @@ describe("migración 0008: réplica de TbConfMostrarEstado", () => {
   it("solo la crea esa tabla y down() retira solo esa", async () => {
     const bd = await crearBd(false);
     try {
-      const migrator = crearMigrator(bd.db);
+      const migrator = crearMigratorReplica(bd.db);
       const subida = await migrator.migrateTo("0008_replica_confmostrarestado");
       expect(subida.error).toBeUndefined();
       expect(await tablasLegacy(bd)).toEqual([...TABLAS, ...TABLAS_0007, ...TABLAS_0008].sort());
@@ -134,7 +134,7 @@ describe("migración 0010: claves foráneas alineadas con el ensayo", () => {
   it("down() restaura las 13 FK de 0002 y up() vuelve a alinearlas", async () => {
     const bd = await crearBd(false);
     try {
-      const migrator = crearMigrator(bd.db);
+      const migrator = crearMigratorReplica(bd.db);
       // Hasta 0010 exacta: el test no depende de que sea la última migración.
       expect((await migrator.migrateTo("0010_alinear_fk_replica")).error).toBeUndefined();
       const nombres = async () =>
@@ -184,7 +184,7 @@ describe("migración 0011: réplica alineada con el ensayo", () => {
   it("down() restaura varchar(64) y los nombres de 0010, y up() vuelve a alinearlos", async () => {
     const bd = await crearBd(false);
     try {
-      const migrator = crearMigrator(bd.db);
+      const migrator = crearMigratorReplica(bd.db);
       expect((await migrator.migrateTo("0011_alinear_replica_ensayo")).error).toBeUndefined();
       expect(await hashes(bd)).toEqual([
         { c: "hashactual", t: "255" },

@@ -84,8 +84,8 @@ export default async function setup(): Promise<() => Promise<void>> {
       ALLOW_DEV_SEED: "1",
     };
     const tsx = join(RAIZ, "node_modules", "tsx", "dist", "cli.mjs");
-    for (const guion of ["migrate.ts", "seed.ts"]) {
-      const { file, args } = node(tsx, join("src", "server", guion));
+    for (const [guion, ...extra] of [["migrate.ts", "--replica"], ["seed.ts"]] as const) {
+      const { file, args } = node(tsx, join("src", "server", guion), ...extra);
       execFileSync(file, args, { cwd: RAIZ, env: entorno, stdio: "inherit" });
     }
 

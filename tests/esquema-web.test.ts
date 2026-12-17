@@ -1,6 +1,6 @@
 import { sql } from "kysely";
 import { describe, expect, it } from "vitest";
-import { crearMigrator } from "../src/server/migrator.js";
+import { crearMigratorReplica } from "../src/server/migrator.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 const TABLAS_WEB = [
@@ -16,7 +16,9 @@ const TABLAS_WEB = [
 async function tablas(bd: BdTemporal, esquema: string): Promise<string[]> {
   const r = await sql<{ table_name: string }>`
     SELECT table_name FROM information_schema.tables
-    WHERE table_schema = ${esquema} ORDER BY table_name`.execute(bd.db);
+    WHERE table_schema = ${esquema} AND table_name NOT LIKE 'kysely\_migration%' ORDER BY table_name`.execute(
+    bd.db,
+  );
   return r.rows.map((f) => f.table_name);
 }
 
@@ -24,7 +26,7 @@ describe("migraciones 0003 y 0004: esquema expedientes", () => {
   it("añaden solo tablas en `expedientes` sin tocar `expedientes_legacy`, y se retiran con down()", async () => {
     const bd = await crearBd(false);
     try {
-      const migrator = crearMigrator(bd.db);
+      const migrator = crearMigratorReplica(bd.db);
       await migrator.migrateTo("0002_expedientes_legacy");
       const legacy = await tablas(bd, "expedientes_legacy");
       expect(await tablas(bd, "expedientes")).toEqual([]);
@@ -63,7 +65,7 @@ describe("migración 0009: mapeo a la Lanzadera en expedientes.usuarios", () => 
   it("rellena las filas existentes con la regla de la semilla, exige unicidad sin mayúsculas y down() la retira", async () => {
     const bd = await crearBd(false);
     try {
-      const migrator = crearMigrator(bd.db);
+      const migrator = crearMigratorReplica(bd.db);
       await migrator.migrateTo("0006_catalogo_funciones");
       await sql`INSERT INTO expedientes.usuarios (email, nombre, cargo, perfil, password_hash)
         VALUES ('ana.uno@ejemplo.invalid', 'Ana', 'c', 'Consulta', 'x'),
