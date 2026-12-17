@@ -3,6 +3,7 @@ import { abrirFicha, expect, foto, iniciarSesion, pestana, test, titulo } from "
 import {
   cacheDe,
   filasDeCache,
+  lineasDeRegistro,
   psql,
   Registro,
   retirarCache,
@@ -191,10 +192,21 @@ test(titulo("D04"), async ({ page }) => {
   expect.soft(vitest(reg, "tests/ultimo-cambio.test.ts")).toMatch(/^8 passed/);
 });
 
+const AVISO_E2E_SIN_ENVIAR =
+  "Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)";
+/** Avisos del expediente 111 que hay ahora en el registro de la aplicación (JSON ECS de una línea). */
+const avisosDe111 = (reg: Registro) =>
+  lineasDeRegistro(reg, "Aviso a E2E sin enviar").filter(
+    (l) =>
+      l.message === AVISO_E2E_SIN_ENVIAR &&
+      (l.details as { expediente?: number } | undefined)?.expediente === 111,
+  ).length;
+
 test(titulo("D05"), async ({ page }) => {
   const reg = new Registro("D05");
   reg.nota("Paso 1: un cambio confirmado y un rechazo en el expediente 111");
   await iniciarSesion(page, "tramitadora");
+  const previos = avisosDe111(reg);
   await observaciones(page, 111, "UAT D05");
   await foto(page, "D05", "cambio-confirmado");
   await editar(page);
@@ -208,12 +220,16 @@ test(titulo("D05"), async ({ page }) => {
     "SELECT observaciones, titulo <> '' AS con_titulo FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 111;",
   );
   expect(cabecera.filas).toEqual([["UAT D05", "t"]]);
-  reg.nota("Paso 3: el adaptador del MVP no escribe HashActual");
+  reg.nota(
+    "Paso 3: el registro de la aplicación tiene un aviso por el cambio confirmado y ninguno por el rechazo",
+  );
+  await expect.poll(() => avisosDe111(reg), { timeout: 10_000 }).toBe(previos + 1);
+  reg.nota("Paso 4: el adaptador del MVP no escribe HashActual");
   expect(
     psql(reg, "SELECT count(*) FROM expedientes_legacy.tbexpedientes WHERE hashactual IS NOT NULL;")
       .filas,
   ).toEqual([["0"]]);
-  reg.nota("Paso 4: pruebas automáticas");
+  reg.nota("Paso 5: pruebas automáticas");
   expect.soft(vitest(reg, "tests/registrar.test.ts", "-t", "el aviso a E2E")).toMatch(pasan);
 });
 

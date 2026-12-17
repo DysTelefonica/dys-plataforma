@@ -1,0 +1,64 @@
+import type { FastifyBaseLogger } from "fastify";
+import type { StructuredLogger } from "./logger.js";
+import type { LogLevel } from "./types.js";
+
+type Metodo = "trace" | "debug" | "info" | "warn" | "error" | "fatal";
+
+const NIVEL: Record<Metodo, LogLevel> = {
+  trace: "DEBUG",
+  debug: "DEBUG",
+  info: "INFO",
+  warn: "WARN",
+  error: "ERROR",
+  fatal: "FATAL",
+};
+
+/**
+ * Logger de Fastify (`request.log`, `app.log`) que delega en el logger estructurado ECS.
+ * Acepta la forma de pino que usa el servidor: `(objeto, mensaje)`, `(mensaje)` o `(error)`.
+ * `err` pasa a `error.*`; el resto del objeto va a `details`, que redacta `redactRecord`.
+ */
+export function createFastifyLogger(logger: StructuredLogger): FastifyBaseLogger {
+  const emitir = (metodo: Metodo, primero: unknown, segundo?: unknown): void => {
+    const nivel = NIVEL[metodo];
+    if (!logger.isLevelEnabled(nivel)) return;
+    let mensaje = typeof segundo === "string" ? segundo : "";
+    let err: unknown;
+    let details: Record<string, unknown> | undefined;
+    if (typeof primero === "string") {
+      mensaje = primero;
+    } else if (primero instanceof Error) {
+      err = primero;
+      mensaje ||= primero.message;
+    } else if (primero && typeof primero === "object") {
+      const { err: error, ...resto } = primero as Record<string, unknown>;
+      err = error;
+      if (Object.keys(resto).length > 0) details = resto;
+    }
+    logger.emit(
+      nivel,
+      "app.log",
+      mensaje,
+      {
+        ...(details ? { details } : {}),
+        ...(err !== undefined || nivel === "ERROR" || nivel === "FATAL"
+          ? { outcome: "failure" as const }
+          : {}),
+      },
+      err,
+    );
+  };
+
+  const adaptador: FastifyBaseLogger = {
+    level: "trace",
+    silent: () => {},
+    trace: (a: unknown, b?: unknown) => emitir("trace", a, b),
+    debug: (a: unknown, b?: unknown) => emitir("debug", a, b),
+    info: (a: unknown, b?: unknown) => emitir("info", a, b),
+    warn: (a: unknown, b?: unknown) => emitir("warn", a, b),
+    error: (a: unknown, b?: unknown) => emitir("error", a, b),
+    fatal: (a: unknown, b?: unknown) => emitir("fatal", a, b),
+    child: () => adaptador,
+  } as unknown as FastifyBaseLogger;
+  return adaptador;
+}

@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import fastifyCookie from "@fastify/cookie";
 import fastifyStatic from "@fastify/static";
-import Fastify, { type FastifyInstance, type FastifyPluginAsync } from "fastify";
+import Fastify, { type FastifyInstance, type FastifyPluginAsync, LogController } from "fastify";
 import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { registrarAcceso } from "./acceso.js";
@@ -23,7 +23,12 @@ import { registrarExportacion } from "./exportar.js";
 import { registrarFicha } from "./ficha.js";
 import { registrarHitos } from "./hitos.js";
 import { crearIdentidadProvisional } from "./identidad/provisional/index.js";
-import { createLogger, registerObservability, type StructuredLogger } from "./logging/index.js";
+import {
+  createFastifyLogger,
+  createLogger,
+  registerObservability,
+  type StructuredLogger,
+} from "./logging/index.js";
 import { registrarModificados } from "./modificados.js";
 import { registrarMostrarEstado } from "./mostrar-estado.js";
 import { adaptadorAvisoMvp, type PuertoAvisoCambioE2E } from "./notificar-e2e.js";
@@ -100,7 +105,10 @@ export async function buildApp({
 
   // Con un proxy de confianza (TRUST_PROXY), X-Forwarded-Proto decide si la cookie es Secure.
   const app = Fastify({
-    logger: false,
+    // `request.log` / `app.log` van al logger estructurado; `request.start`/`request.end` ya los
+    // emite `registerObservability`, así que se apaga el registro de peticiones propio de Fastify.
+    loggerInstance: createFastifyLogger(observability),
+    logController: new LogController({ disableRequestLogging: true }),
     trustProxy:
       typeof trustProxy === "number" ? (_direccion, salto) => salto < trustProxy : trustProxy,
   });

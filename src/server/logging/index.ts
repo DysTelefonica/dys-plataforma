@@ -15,6 +15,7 @@ export {
   userContextFromIdentity,
   withChildSpan,
 } from "./context.js";
+export { createFastifyLogger } from "./fastify-logger.js";
 export { logRequestStart, registerObservability } from "./fastify-plugin.js";
 export { createKyselyLogHandler } from "./kysely-plugin.js";
 export { createLogger, StructuredLogger } from "./logger.js";
