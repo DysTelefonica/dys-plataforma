@@ -1,5 +1,5 @@
 import { expect, iniciarSesion, test, titulo } from "./ayudas";
-import { psql, Registro, vitest } from "./desarrollo";
+import { cacheDe, psql, Registro, retirarCache, sembrarCacheDesfasada, vitest } from "./desarrollo";
 
 test.setTimeout(600_000);
 
@@ -81,14 +81,13 @@ test(titulo("BD03"), async ({ page }) => {
   const consultaExp =
     "SELECT esam, eslote, esbasado, esexpediente, idexpedientepadre, tipo FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 103;";
 
-  reg.nota("Paso 1: estado previo de idexpediente = 103 (basado de AM 1) y desfase de caché");
+  reg.nota(
+    "Paso 1: estado previo de idexpediente = 103 (basado de AM 1) y fila desfasada de la caché",
+  );
   const antes = psql(reg, consultaExp);
   expect(antes.filas[0]?.[2]).toBe("Sí");
   expect(antes.filas[0]?.[4]).toBe("1");
-  psql(
-    reg,
-    "UPDATE expedientes_legacy.tbexpedientesconentidades SET ejercito = 'DESFASADO', tipoparalista = 'AM' WHERE idexpediente = 103;",
-  );
+  const desfasada = sembrarCacheDesfasada(reg, 103);
 
   reg.nota("Paso 2: cambiar 103 a basado del lote 22");
   await iniciarSesion(page, "tramitadora");
@@ -99,17 +98,12 @@ test(titulo("BD03"), async ({ page }) => {
   reg.literal(`POST /api/expedientes/103/cambiar-tipo -> ${resp.status()}`, cuerpo);
   expect(resp.status()).toBe(200);
 
-  reg.nota("Paso 3: columnas legacy, TIpo según nuevo padre, caché recalculada y TbUltimoCambio");
+  reg.nota("Paso 3: columnas legacy, TIpo según nuevo padre, caché sin tocar y TbUltimoCambio");
   const despues = psql(reg, consultaExp);
   expect(despues.filas).toEqual([["No", "No", "Sí", "No", "22", "Contrato Basado de Lote"]]);
 
-  const cache = psql(
-    reg,
-    "SELECT ejercito, coalesce(tipoparalista, '<NULL>') AS tipoparalista FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 103;",
-  );
-  expect(cache.filas).toHaveLength(1);
-  expect(cache.filas[0]?.[0]).not.toBe("DESFASADO");
-  expect(cache.filas[0]?.[1]).toBe("<NULL>");
+  expect(cacheDe(reg, 103)).toEqual([desfasada]);
+  retirarCache(reg, 103);
 
   const ultimo = psql(
     reg,
@@ -124,11 +118,14 @@ test(titulo("BD03"), async ({ page }) => {
 test(titulo("BD04"), async ({ page }) => {
   const reg = new Registro("BD04");
 
-  reg.nota("Paso 1: marca en columna no-E2E de caché y estado de TbUltimoCambio antes de enlazar");
-  psql(
-    reg,
-    "UPDATE expedientes_legacy.tbexpedientesconentidades SET ejercito = 'MARCA_BD04' WHERE idexpediente = 8;",
+  reg.nota(
+    "Paso 1: fila desfasada de la caché, máximo de OrdinalE2E y TbUltimoCambio antes de enlazar",
   );
+  const desfasada = sembrarCacheDesfasada(reg, 8);
+  const maximo = Number(
+    psql(reg, "SELECT max(ordinale2e) FROM expedientes_legacy.tbexpedientes;").filas[0]?.[0],
+  );
+  expect(maximo).toBeGreaterThan(0);
   const ultimoAntes = psql(
     reg,
     "SELECT idexpediente, fechacambio FROM expedientes_legacy.tbultimocambio WHERE idusuariocambio = 900003;",
@@ -142,20 +139,29 @@ test(titulo("BD04"), async ({ page }) => {
   expect(enlazar.status()).toBe(200);
   expect(JSON.parse(cuerpoEnlazar)).toEqual({ accion: "enlazar", cantidad: 3, enlazado: true });
 
-  reg.nota("Paso 3: verificar TbE2EEnlaces, caché intacta salvo columnas E2E y sin TbUltimoCambio");
+  reg.nota(
+    "Paso 3: TbE2EEnlaces y OrdinalE2E en el orden de la familia, caché sin tocar y sin TbUltimoCambio",
+  );
   const enlaces = psql(
     reg,
-    "SELECT idexpediente, ordinale2e, idusuarioalta, fechabaja FROM expedientes_legacy.tbe2eenlaces WHERE idexpediente IN (8, 101, 142) AND fechabaja IS NULL ORDER BY idexpediente;",
+    "SELECT idexpediente, ordinale2e, idusuarioalta, fechabaja FROM expedientes_legacy.tbe2eenlaces WHERE idexpediente IN (8, 101, 142) AND fechabaja IS NULL ORDER BY ordinale2e;",
   );
-  expect(enlaces.filas).toHaveLength(3);
-  expect(enlaces.filas.map((f) => f[0])).toEqual(["8", "101", "142"]);
+  // La familia se recorre en anchura desde la raíz; el ordinal es MAX + posición (1, 2, 3).
+  expect(enlaces.filas.map((f) => [f[0], f[1]])).toEqual([
+    ["8", String(maximo + 1)],
+    ["101", String(maximo + 2)],
+    ["142", String(maximo + 3)],
+  ]);
   expect(enlaces.filas.every((f) => f[2] === "900003" && f[3] === "")).toBe(true);
+  expect(
+    psql(
+      reg,
+      "SELECT idexpediente, ordinale2e FROM expedientes_legacy.tbexpedientes WHERE idexpediente IN (8, 101, 142) ORDER BY ordinale2e;",
+    ).filas,
+  ).toEqual(enlaces.filas.map((f) => [f[0], f[1]]));
 
-  const cache = psql(
-    reg,
-    "SELECT ejercito FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 8;",
-  );
-  expect(cache.filas).toEqual([["MARCA_BD04"]]);
+  expect(cacheDe(reg, 8)).toEqual([desfasada]);
+  retirarCache(reg, 8);
 
   const ultimoDespues = psql(
     reg,
@@ -175,6 +181,12 @@ test(titulo("BD04"), async ({ page }) => {
     "SELECT count(*) FROM expedientes_legacy.tbe2eenlaces WHERE idexpediente IN (8, 101, 142) AND fechabaja IS NULL;",
   );
   expect(bajas.filas).toEqual([["0"]]);
+  expect(
+    psql(
+      reg,
+      "SELECT count(*) FROM expedientes_legacy.tbexpedientes WHERE idexpediente IN (8, 101, 142) AND ordinale2e IS NOT NULL;",
+    ).filas,
+  ).toEqual([["0"]]);
 
   expect.soft(vitest(reg, "tests/e2e.test.ts")).toMatch(/passed/);
 });

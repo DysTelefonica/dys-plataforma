@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Page } from "@playwright/test";
 import { EVIDENCIAS } from "./ayudas";
 
 /*
@@ -72,6 +73,39 @@ export function psql(
   const lineas = texto.replaceAll("\r\n", "\n").trimEnd().split("\n");
   const [cabecera = "", ...cuerpo] = lineas;
   return { columnas: cabecera.split("¦"), filas: cuerpo.map((l) => l.split("¦")), texto };
+}
+
+const CACHE = "expedientes_legacy.tbexpedientesconentidades";
+
+/**
+ * La web no escribe `TbExpedientesConEntidades` (opción B de SANEAMIENTO, PR #65): la semilla no la
+ * puebla. Para comprobar que ninguna operación la toca se siembra una fila desfasada de un expediente
+ * (como la dejaría otra aplicación Access) y después se verifica que sigue igual.
+ */
+export function sembrarCacheDesfasada(registro: Registro, idExpediente: number): string[] {
+  psql(
+    registro,
+    `INSERT INTO ${CACHE} (idexpediente, ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas) VALUES (${idExpediente}, 'DESFASADO', 'DESFASADO', 'DESFASADO', 'AM', 'DESFASADO');`,
+  );
+  return ["DESFASADO", "DESFASADO", "DESFASADO", "AM", "DESFASADO"];
+}
+
+/** Fila de la caché de un expediente (`[]` si no tiene), con las mismas columnas que `sembrarCacheDesfasada`. */
+export function cacheDe(registro: Registro, idExpediente: number): string[][] {
+  return psql(
+    registro,
+    `SELECT ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas FROM ${CACHE} WHERE idexpediente = ${idExpediente};`,
+  ).filas;
+}
+
+/** Retira la fila sembrada para que no afecte a los casos siguientes. */
+export function retirarCache(registro: Registro, idExpediente: number): void {
+  psql(registro, `DELETE FROM ${CACHE} WHERE idexpediente = ${idExpediente};`);
+}
+
+/** Número de filas de la caché en toda la tabla. */
+export function filasDeCache(registro: Registro): string {
+  return psql(registro, `SELECT count(*) FROM ${CACHE};`).filas[0]?.[0] ?? "";
 }
 
 /** Lanza Vitest sobre las pruebas del repositorio, registra la salida y devuelve su resumen de pruebas. */
@@ -161,4 +195,71 @@ export function aplicarPreparacion(archivo: string): void {
     ],
     { input: readFileSync(join(RAIZ, "docs", "uat", archivo), "utf8") },
   );
+}
+
+/**
+ * Da de alta por la API un Acuerdo Marco propio del caso (código único) y devuelve su id. Cada caso del
+ * alta crea así sus datos, en lugar de apoyarse en lo que dejó otro caso.
+ */
+export async function altaAmPorApi(
+  page: Page,
+  registro: Registro,
+  datos: { titulo: string; codexp: string },
+): Promise<number> {
+  const { cuerpo } = await (
+    await page.request.get("/api/expedientes/alta/propuesta?tipo=am")
+  ).json();
+  const alta = await page.request.post("/api/expedientes", {
+    data: {
+      ...cuerpo,
+      tipoAlta: "am",
+      idexpedientepadre: null,
+      titulo: datos.titulo,
+      codexp: datos.codexp,
+      ambito: "DEFENSA",
+      aplicaestado: "Sí",
+      agedys: "no",
+    },
+  });
+  registro.literal(
+    `POST /api/expedientes (AM ${datos.codexp}) -> ${alta.status()}`,
+    await alta.text(),
+  );
+  if (alta.status() !== 201)
+    throw new Error(`El alta del AM ${datos.codexp} devolvió ${alta.status()}`);
+  return (await alta.json()).id;
+}
+
+/** Da de alta por la API un lote derivado de `padre` (con la propuesta de la web) y devuelve su id. */
+export async function altaLotePorApi(
+  page: Page,
+  registro: Registro,
+  padre: number,
+  datos: { titulo: string; nemotecnico: string; ordinal?: string },
+): Promise<number> {
+  const propuesta = await page.request.get(
+    `/api/expedientes/alta/propuesta?tipo=lote&padre=${padre}`,
+  );
+  if (propuesta.status() !== 200)
+    throw new Error(`La propuesta del lote devolvió ${propuesta.status()}`);
+  const { cuerpo } = await propuesta.json();
+  const alta = await page.request.post("/api/expedientes", {
+    data: {
+      ...cuerpo,
+      tipoAlta: "lote",
+      idexpedientepadre: padre,
+      npedido: "",
+      codproyecto: "",
+      titulo: datos.titulo,
+      nemotecnico: datos.nemotecnico,
+      ...(datos.ordinal ? { ordinal: datos.ordinal } : {}),
+    },
+  });
+  registro.literal(
+    `POST /api/expedientes (lote ${datos.nemotecnico}) -> ${alta.status()}`,
+    await alta.text(),
+  );
+  if (alta.status() !== 201)
+    throw new Error(`El alta del lote ${datos.nemotecnico} devolvió ${alta.status()}`);
+  return (await alta.json()).id;
 }

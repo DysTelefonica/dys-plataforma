@@ -127,6 +127,26 @@ test(titulo("BU08"), async ({ page }) => {
   await expect(page.locator(".bq-tally .bq-tot b")).toHaveText(String(todos));
 });
 
+/** Espera la respuesta de la búsqueda que lleva todos los trozos indicados en su dirección. */
+const respuestaDeBusqueda = (page: Page, ...trozos: string[]) =>
+  page.waitForResponse(
+    (r) => r.url().includes("/api/busqueda?") && trozos.every((t) => r.url().includes(t)),
+  );
+
+/**
+ * Lee el total cuando la lista ya se ha refrescado con la respuesta de la búsqueda: el contador
+ * conserva el resultado anterior mientras llega el nuevo, así que se espera a que muestre los
+ * resultados de esa respuesta antes de leerlo.
+ */
+async function totalTrasRespuesta(
+  page: Page,
+  respuesta: Awaited<ReturnType<typeof respuestaDeBusqueda>>,
+) {
+  const { nodos } = (await respuesta.json()) as { nodos: unknown[] };
+  await expect(page.locator(".bq-tally .bq-tot b")).toHaveText(String(nodos.length));
+  return total(page);
+}
+
 test(titulo("BU09"), async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page);
@@ -134,21 +154,24 @@ test(titulo("BU09"), async ({ page }) => {
   await page.getByLabel("Estado").selectOption("Ejecución");
   await grupo(page, "PECAL").getByLabel("Con PECAL", { exact: true }).click();
   const kw = page.getByLabel("Palabra clave");
-  await kw.fill("armada");
+  await kw.fill("EXP-2024");
+  const buscada = respuestaDeBusqueda(page, "q=EXP-2024", "pecal=con", "estado=Ejecuci");
   await kw.press("Enter");
 
   await expect(page).toHaveURL(/estado=Ejecuci/);
   await expect(page).toHaveURL(/pecal=con/);
-  await expect(page).toHaveURL(/q=armada/);
-  const antes = await total(page);
+  await expect(page).toHaveURL(/q=EXP-2024/);
+  const antes = await totalTrasRespuesta(page, await buscada);
+  expect(antes).toBeGreaterThan(0);
   await foto(page, "BU09", "antes-de-recargar");
 
+  const recargada = respuestaDeBusqueda(page, "q=EXP-2024", "pecal=con", "estado=Ejecuci");
   await page.reload();
   await expect(page.locator(".bq-trio")).toBeVisible();
   await expect(page.getByLabel("Estado")).toHaveValue("Ejecución");
   await expect(grupo(page, "PECAL").getByLabel("Con PECAL", { exact: true })).toBeChecked();
-  await expect(page.getByLabel("Palabra clave")).toHaveValue("armada");
-  await expect(page.locator(".bq-tally .bq-tot b")).toHaveText(String(antes));
+  await expect(page.getByLabel("Palabra clave")).toHaveValue("EXP-2024");
+  expect(await totalTrasRespuesta(page, await recargada)).toBe(antes);
   await foto(page, "BU09", "despues-de-recargar");
 });
 

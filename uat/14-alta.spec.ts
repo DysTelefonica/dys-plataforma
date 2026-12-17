@@ -1,12 +1,13 @@
 import type { Page } from "@playwright/test";
 import { abrirBusqueda, expect, foto, iniciarSesion, test, titulo, valorCampo } from "./ayudas";
-import { aplicarPreparacion } from "./desarrollo";
+import { altaAmPorApi, altaLotePorApi, aplicarPreparacion, Registro } from "./desarrollo";
 
 /*
  * UAT del alta de expedientes (docs/uat/casos-alta.json, casos AU*). Datos de docs/uat/preparacion-alta.sql:
- * AM 9501 «AM de pruebas de alta» con su lote 01 (9502) y el individual 9503. Los casos van en orden: AU09
- * cuenta con el lote 02 que crea AU06. La preparación se aplica aquí y no en global-setup: sus expedientes
- * cambiarían los totales del buscador (las suites 14 y 15 van después de las demás).
+ * AM 9501 «AM de pruebas de alta» con su lote 01 (9502) y el individual 9503. Cada caso crea lo que
+ * necesita (AU09 su propio AM y lote), de modo que se puede ejecutar solo. La preparación se aplica aquí y
+ * no en global-setup: sus expedientes cambiarían los totales del buscador (las suites 14 y 15 van después
+ * de las demás).
  */
 
 test.beforeAll(() => aplicarPreparacion("preparacion-alta.sql"));
@@ -166,16 +167,22 @@ test(titulo("AU08"), async ({ page }) => {
 });
 
 test(titulo("AU09"), async ({ page }) => {
+  const reg = new Registro("AU09");
   await iniciarSesion(page, "tramitadora");
-  await page.goto("/expedientes/nuevo?tipo=lote&padre=9501");
-  await campo(page, "N.º de lote").selectOption({ label: "02" });
-  await campo(page, "Nemotécnico").fill("UATALTA_L02B");
+  // Un AM propio con un lote 05 creado por la API: el caso no depende de lo que dejen otros.
+  const am = await altaAmPorApi(page, reg, { titulo: "AM UAT AU09", codexp: "UAT-AU09" });
+  await altaLotePorApi(page, reg, am, {
+    titulo: "Lote UAT AU09 existente",
+    nemotecnico: "UATAU09_05",
+    ordinal: "05",
+  });
+  await page.goto(`/expedientes/nuevo?tipo=lote&padre=${am}`);
+  await campo(page, "N.º de lote").selectOption({ label: "05" });
+  await campo(page, "Nemotécnico").fill("UATAU09_05B");
   await campo(page, "Título").fill("Lote UAT AU09");
-  await campo(page, "N.º de pedido").fill("");
-  await campo(page, "Código de proyecto").fill("");
   await registrar(page);
   const creado = page.getByRole("status").filter({ hasText: "Expediente dado de alta." });
-  await expect(creado).toContainText("El número ya ha sido usado para el Expediente : UATALTA_L02");
+  await expect(creado).toContainText("El número ya ha sido usado para el Expediente : UATAU09_05");
   await expect(page.getByRole("link", { name: "Abrir la ficha" })).toBeVisible();
   await foto(page, "AU09", "aviso-numero-usado");
 });
@@ -216,4 +223,12 @@ test(titulo("AU11"), async ({ page }) => {
     0,
   );
   await foto(page, "AU11", "ver-como-sin-alta");
+  await abrirBusqueda(page);
+  for (const id of ["am", "lo"] as const) {
+    await expect(barra(page, id).getByRole("button", { name: "Alta", exact: true })).toHaveCount(0);
+    await expect(
+      barra(page, id).getByRole("button", { name: "Alta Deriv.", exact: true }),
+    ).toHaveCount(0);
+  }
+  await foto(page, "AU11", "ver-como-buscador-sin-alta");
 });

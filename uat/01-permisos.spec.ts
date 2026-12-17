@@ -91,8 +91,14 @@ test(titulo("U02"), async ({ page }) => {
   await foto(page, "U02", "suministradores");
 
   await pestana(page, "Entidades").click();
-  await expect(page.getByRole("button", { name: BOTONES_EDICION })).toHaveCount(0);
-  await foto(page, "U02", "entidades-solo-lectura");
+  await expect(panel.getByRole("button", { name: "Añadir", exact: true })).toHaveCount(5);
+  await expect(panel.getByRole("button", { name: "Añadir responsable" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Añadir anualidad" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: /^Quitar/ }).first()).toBeVisible();
+  await expect(
+    panel.getByRole("checkbox", { name: /^Jefe de proyecto para / }).first(),
+  ).toBeEnabled();
+  await foto(page, "U02", "entidades-editable");
 });
 
 async function empezarVerComo(page: Page, id: string) {

@@ -125,7 +125,9 @@ test(titulo("BU16"), async ({ page }) => {
   await filaId(page, "ba", 148).click();
   const strip = page.locator(".bq-strip");
   await expect(strip.locator(".bq-cad")).toContainText("EXP-2024-0002");
-  await expect(strip.locator(".bq-cad")).toContainText("Lote 14");
+  // La franja nombra el lote por el número que consta en su ficha: 14 en la semilla y 02 desde que U12
+  // le asigna el número «02» (la ficha se ejecuta antes que el buscador).
+  await expect(strip.locator(".bq-cad")).toContainText(/Lote (02|14)/);
   await expect(strip.locator(".bq-cad")).toContainText("Basado EXP-2026-0148");
   await expect(strip.getByRole("button", { name: "Abrir ficha" })).toBeEnabled();
   await foto(page, "BU16", "franja-ruta-seleccion");
