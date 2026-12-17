@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CUERPO_VACIO } from "../shared/alta";
 import type { Campo, Ficha } from "../shared/ficha";
 import type { DatosEdicion } from "../shared/registrar";
 import {
@@ -9,6 +10,7 @@ import {
   estadoVista,
   finGarantiaVista,
   formularioDe,
+  formularioDeCuerpo,
   hoyLocal,
   nemotecnicoDe,
   ORDINALES,
@@ -375,5 +377,28 @@ describe("estado y fin de garantía vivos (pestaña Fechas)", () => {
         estadoVista(terminado, { ...terminado, garantiameses: "3" }, individual, "2026-12-16", ""),
       ).toEqual({ texto: "CERRADO" });
     });
+  });
+});
+
+describe("formularioDeCuerpo (alta)", () => {
+  it("la cabecera vacía del alta da un formulario de texto con POSTAGEDO «Sí» y vuelve igual", () => {
+    const f = formularioDeCuerpo(CUERPO_VACIO);
+    expect(f.postagedo).toBe("Sí");
+    expect(f.agedys).toBe("");
+    expect(f.idorganocontratacion).toBe("");
+    expect(cuerpoDe(f)).toEqual({ cuerpo: CUERPO_VACIO });
+  });
+
+  it("los valores heredados del padre pasan a texto y vuelven con su tipo", () => {
+    const heredado = {
+      ...CUERPO_VACIO,
+      agedys: "normal" as const,
+      idorganocontratacion: 12,
+      importelicitacion: 1000.5,
+      ordinal: "03",
+    };
+    const f = formularioDeCuerpo(heredado);
+    expect(f).toMatchObject({ agedys: "normal", idorganocontratacion: "12", ordinal: "03" });
+    expect(cuerpoDe(f)).toEqual({ cuerpo: heredado });
   });
 });

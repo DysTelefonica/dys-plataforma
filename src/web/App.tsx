@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Route, Routes } from "react-router";
+import { AltaExpediente } from "./AltaExpediente";
 import { fetchMe } from "./api";
 import { Bandeja } from "./Bandeja";
 import { Busqueda } from "./Busqueda";
@@ -29,6 +30,7 @@ export function App() {
         <Route path="/entidades" element={<Entidades me={datos} />} />
         <Route path="/entidades/:clave" element={<Entidades me={datos} />} />
         <Route path="/expedientes" element={<Busqueda me={datos} />} />
+        <Route path="/expedientes/nuevo" element={<AltaExpediente me={datos} />} />
         <Route path="/expedientes/:id" element={<Expediente />} />
         <Route path="*" element={<Home me={datos} />} />
       </Routes>

@@ -7,10 +7,11 @@ import {
   useRef,
   useState,
 } from "react";
+import { useNavigate } from "react-router";
 import type { NodoBusqueda, TipoNodo } from "../shared/busqueda";
 import { PREGUNTA_ELIMINAR } from "../shared/eliminar";
 import { ApiError } from "./api";
-import { type Accion, accionesDe, etiquetaE2e, type Rol } from "./busqueda-acciones";
+import { type Accion, accionesDe, destinoAlta, etiquetaE2e, type Rol } from "./busqueda-acciones";
 import {
   ANCHO_MINIMO,
   ANCHOS_INICIALES,
@@ -471,7 +472,26 @@ function Acciones({
       setOcupado(false);
     }
   };
+  const navegar = useNavigate();
   const boton = (a: Accion) => {
+    if (a.id === "alta" || a.id === "alta-derivado") {
+      const destino = destinoAlta(
+        lista,
+        a.id,
+        filas.find((n) => n.id === elegida),
+      );
+      return (
+        <button
+          key={a.id}
+          type="button"
+          className="btn mini"
+          disabled={destino === null}
+          onClick={() => destino !== null && navegar(destino)}
+        >
+          {a.etiqueta}
+        </button>
+      );
+    }
     if (a.id === "excel") {
       const etiqueta = `Exportar a Excel: ${NOMBRE[lista]}`;
       return filas.length > 0 ? (

@@ -1,3 +1,11 @@
+import {
+  type CuerpoAlta,
+  type PropuestaAlta,
+  propuestaAltaSchema,
+  type RespuestaAlta,
+  respuestaAltaSchema,
+  type TipoAlta,
+} from "../shared/alta";
 import { type Me, meSchema } from "../shared/auth";
 import {
   type HijosBusqueda,
@@ -557,3 +565,30 @@ export const anadirAnualidad = (expediente: number, cuerpo: AltaAnualidad, actua
 
 export const quitarAnualidad = (expediente: number, anio: number, actuando: boolean) =>
   deleteEntidad(expediente, "anualidades", anio, actuando);
+
+/** La cabecera con que se abre el alta: vacía o, con `padre`, la del derivado (`FormExpedienteAltaTipo`). */
+export async function fetchPropuestaAlta(
+  tipo: TipoAlta,
+  padre: number | null,
+): Promise<PropuestaAlta> {
+  const params = new URLSearchParams({ tipo, ...(padre !== null && { padre: String(padre) }) });
+  return propuestaAltaSchema.parse(
+    await (await enviar(`/api/expedientes/alta/propuesta?${params.toString()}`)).json(),
+  );
+}
+
+/** Alta de un expediente. Rechazos con el mensaje del legacy: `ApiError` 409. «Actuar como» exige su confirmación. */
+export async function crearExpediente(
+  cuerpo: CuerpoAlta,
+  actuando: boolean,
+): Promise<RespuestaAlta> {
+  const res = await enviar("/api/expedientes", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(actuando && { "X-Confirmar-Actuar": "1" }),
+    },
+    body: JSON.stringify(cuerpo),
+  });
+  return respuestaAltaSchema.parse(await res.json());
+}

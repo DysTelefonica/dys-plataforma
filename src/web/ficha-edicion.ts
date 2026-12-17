@@ -77,6 +77,15 @@ export function formularioDe(ficha: Ficha): Formulario {
   };
 }
 
+/** El formulario de un alta con la cabecera que propone el servidor (vacía o heredada del padre). */
+export function formularioDeCuerpo(c: CuerpoRegistrar): Formulario {
+  const f = Object.fromEntries(
+    Object.entries(c).map(([k, v]) => [k, texto(v as string | number | null)]),
+  ) as Formulario;
+  // Sin valor, el control muestra «Sí» (`Form_FormExpedienteGeneral.cls:411-413`).
+  return { ...f, agedys: c.agedys ?? "", postagedo: c.postagedo || "Sí" };
+}
+
 /**
  * Un importe escrito a mano: coma o punto decimal y, si hay coma, el punto es de millares
  * («1.234,56»). Vacío es «sin importe» (`null`); `undefined` si no es un número.

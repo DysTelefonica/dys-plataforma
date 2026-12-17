@@ -15,8 +15,16 @@ const MENU: {
   nota?: string;
   ruta?: string;
   tramitador?: true;
+  /** Escribe datos: además, fuera de «Ver como». */
+  escribe?: true;
 }[] = [
-  { nombre: "Alta AM/Lote/Exp", icono: "edit", nota: "Próximamente · MVP de solo lectura" },
+  {
+    nombre: "Alta AM/Lote/Exp",
+    icono: "edit",
+    ruta: "/expedientes/nuevo",
+    tramitador: true,
+    escribe: true,
+  },
   // Como en el legacy, el gestor de entidades solo se habilita con EsAdministrador (el tramitador).
   { nombre: "Entidades", icono: "org", ruta: "/entidades", tramitador: true },
   { nombre: "Gestión batch E2E", icono: "batch", nota: "Próximamente · MVP de solo lectura" },
@@ -35,7 +43,9 @@ export function Sidebar({ me }: { me: Me }) {
   const enTareas = pathname === "/" || pathname === "/bandeja";
   const enCuestionario = pathname === "/catalogo";
   const enResultados = pathname === "/catalogo/resultados";
-  const enBusqueda = pathname === "/expedientes" || pathname.startsWith("/expedientes/");
+  const enBusqueda =
+    pathname === "/expedientes" ||
+    (pathname.startsWith("/expedientes/") && pathname !== "/expedientes/nuevo");
 
   return (
     <nav className="side" aria-label="Menú principal de Expedientes">
@@ -61,8 +71,9 @@ export function Sidebar({ me }: { me: Me }) {
             <span>Búsqueda de expedientes</span>
           </Link>
         </li>
-        {MENU.map(({ nombre, icono, nota, ruta, tramitador }) => {
-          const permitida = !tramitador || esTramitador(me.perfil);
+        {MENU.map(({ nombre, icono, nota, ruta, tramitador, escribe }) => {
+          const verComo = escribe && me.suplantacion?.modo === "ver";
+          const permitida = (!tramitador || esTramitador(me.perfil)) && !verComo;
           return (
             <li key={nombre}>
               {ruta && permitida ? (
@@ -81,7 +92,13 @@ export function Sidebar({ me }: { me: Me }) {
                   <Icon nombre={icono} />
                   <span className="sl-t">
                     {nombre}
-                    <small>{permitida ? nota : "Solo personas tramitadoras"}</small>
+                    <small>
+                      {permitida
+                        ? nota
+                        : verComo
+                          ? "No disponible en «Ver como»"
+                          : "Solo personas tramitadoras"}
+                    </small>
                   </span>
                 </span>
               )}

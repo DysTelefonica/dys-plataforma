@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accionesDe, etiquetaE2e, refiltraTrasE2e } from "./busqueda-acciones";
+import { accionesDe, destinoAlta, etiquetaE2e, refiltraTrasE2e } from "./busqueda-acciones";
 
 const ids = (lista: "am" | "lo" | "ba", rol: { tramitador: boolean; verComo: boolean }) =>
   accionesDe(lista, rol).map((a) => a.id);
@@ -27,17 +27,10 @@ describe("accionesDe", () => {
     ]);
   });
 
-  it("Detalle, Cambiar Tipo, Enlazar a E2E, Eliminar y Excel están operativos; las demás que escriben llevan «Próximamente»", () => {
-    const acciones = accionesDe("am", tramita);
-    expect(acciones.filter((a) => a.operativa).map((a) => a.id)).toEqual([
-      "detalle",
-      "cambiar-tipo",
-      "enlazar-e2e",
-      "eliminar",
-      "excel",
-    ]);
-    for (const a of acciones.filter((x) => !x.operativa))
-      expect(a.proximamente).toBe("Próximamente");
+  it("todas las acciones de la barra están operativas, también Alta y Alta Deriv.", () => {
+    for (const lista of ["am", "lo", "ba"] as const) {
+      expect(accionesDe(lista, tramita).filter((a) => !a.operativa)).toEqual([]);
+    }
   });
 
   it.each([
@@ -69,5 +62,29 @@ describe("Enlazar a E2E: título y refresco por lista (Form_FormExpedientesGesti
     expect(refiltraTrasE2e("am")).toBe(true);
     expect(refiltraTrasE2e("lo")).toBe(true);
     expect(refiltraTrasE2e("ba")).toBe(false);
+  });
+});
+
+describe("destinoAlta (FormExpedientesGestion: Alta y Alta Deriv.)", () => {
+  const am = { id: 7, tipo: "AM" as const };
+  const individual = { id: 8, tipo: "C" as const };
+  const lote = { id: 9, tipo: "L" as const };
+
+  it("«Alta» en AM elige el tipo; en Lotes, un lote sin AM; en Basados no hay", () => {
+    expect(destinoAlta("am", "alta", undefined)).toBe("/expedientes/nuevo");
+    expect(destinoAlta("lo", "alta", undefined)).toBe("/expedientes/nuevo?tipo=lote");
+    expect(destinoAlta("ba", "alta", undefined)).toBeNull();
+  });
+
+  it("«Alta Deriv.» en AM solo con un Acuerdo Marco pulsado, nunca con un individual", () => {
+    expect(destinoAlta("am", "alta-derivado", am)).toBe("/expedientes/nuevo?padre=7");
+    expect(destinoAlta("am", "alta-derivado", individual)).toBeNull();
+    expect(destinoAlta("am", "alta-derivado", undefined)).toBeNull();
+  });
+
+  it("«Alta Deriv.» en Lotes crea el contrato basado del lote pulsado", () => {
+    expect(destinoAlta("lo", "alta-derivado", lote)).toBe("/expedientes/nuevo?tipo=basado&padre=9");
+    expect(destinoAlta("lo", "alta-derivado", undefined)).toBeNull();
+    expect(destinoAlta("ba", "alta-derivado", lote)).toBeNull();
   });
 });

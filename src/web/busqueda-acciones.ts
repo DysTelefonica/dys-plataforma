@@ -1,3 +1,4 @@
+import type { NodoBusqueda } from "../shared/busqueda";
 import type { Lista } from "./busqueda-listas";
 
 /**
@@ -24,16 +25,13 @@ export type Accion = {
   proximamente?: string;
 };
 
-const PROXIMAMENTE = "Próximamente";
-const pendiente = (id: AccionId, etiqueta: string): Accion => ({
-  id,
-  etiqueta,
+const alta: Accion = { id: "alta", etiqueta: "Alta", escribe: true, operativa: true };
+const altaDerivado: Accion = {
+  id: "alta-derivado",
+  etiqueta: "Alta Deriv.",
   escribe: true,
-  operativa: false,
-  proximamente: PROXIMAMENTE,
-});
-const alta = pendiente("alta", "Alta");
-const altaDerivado = pendiente("alta-derivado", "Alta Deriv.");
+  operativa: true,
+};
 const detalle: Accion = { id: "detalle", etiqueta: "Detalle", escribe: false, operativa: true };
 const cambiarTipo: Accion = {
   id: "cambiar-tipo",
@@ -76,4 +74,25 @@ export type Rol = { tramitador: boolean; verComo: boolean };
 export function accionesDe(lista: Lista, rol: Rol): Accion[] {
   const puedeEscribir = rol.tramitador && !rol.verComo;
   return BARRAS[lista].filter((a) => !a.escribe || puedeEscribir);
+}
+
+/**
+ * Adónde llevan «Alta» y «Alta Deriv.» (`null`: deshabilitada). Como `FormExpedientesGestion`:
+ * - «Alta» en AM abre la elección de AM, Lote o Expediente individual (`ComandoAltaAMoC_Click`,
+ *   :853-864); en Lotes, el alta de un lote sin AM (`ComandoAltaLote_Click`, :919-930).
+ * - «Alta Deriv.» en AM, con un Acuerdo Marco pulsado, ofrece Lote o Contrato basado (:2485-2529); en
+ *   Lotes, con un lote pulsado, el Contrato basado del lote (:2533). Para un expediente individual no
+ *   se ofrece (el legacy lo rehabilita por error, `docs/defectos-legacy.md`).
+ */
+export function destinoAlta(
+  lista: Lista,
+  accion: "alta" | "alta-derivado",
+  pulsado: Pick<NodoBusqueda, "id" | "tipo"> | undefined,
+): string | null {
+  if (lista === "ba") return null;
+  if (accion === "alta")
+    return lista === "am" ? "/expedientes/nuevo" : "/expedientes/nuevo?tipo=lote";
+  if (lista === "am")
+    return pulsado?.tipo === "AM" ? `/expedientes/nuevo?padre=${pulsado.id}` : null;
+  return pulsado?.tipo === "L" ? `/expedientes/nuevo?tipo=basado&padre=${pulsado.id}` : null;
 }
