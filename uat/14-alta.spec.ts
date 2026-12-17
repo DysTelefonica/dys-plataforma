@@ -1,0 +1,219 @@
+import type { Page } from "@playwright/test";
+import { abrirBusqueda, expect, foto, iniciarSesion, test, titulo, valorCampo } from "./ayudas";
+import { aplicarPreparacion } from "./desarrollo";
+
+/*
+ * UAT del alta de expedientes (docs/uat/casos-alta.json, casos AU*). Datos de docs/uat/preparacion-alta.sql:
+ * AM 9501 «AM de pruebas de alta» con su lote 01 (9502) y el individual 9503. Los casos van en orden: AU09
+ * cuenta con el lote 02 que crea AU06. La preparación se aplica aquí y no en global-setup: sus expedientes
+ * cambiarían los totales del buscador (las suites 14 y 15 van después de las demás).
+ */
+
+test.beforeAll(() => aplicarPreparacion("preparacion-alta.sql"));
+
+const barra = (page: Page, id: "am" | "lo") => page.locator(`.bq-lc-${id}`).getByRole("toolbar");
+const pulsarFila = (page: Page, id: "am" | "lo", expediente: number) =>
+  page.locator(`.bq-lc-${id} tbody tr[data-id="${expediente}"]`).click();
+const campo = (page: Page, etiqueta: string) => page.getByLabel(etiqueta, { exact: true });
+const registrar = (page: Page) =>
+  page.getByRole("button", { name: "Registrar", exact: true }).click();
+const errorAlta = (page: Page) => page.locator(".fi-error");
+
+/** Los combos obligatorios de una cabecera nueva. */
+async function datosBasicos(page: Page) {
+  await campo(page, "Ámbito").selectOption({ label: "DEFENSA" });
+  await campo(page, "Aplica estado").selectOption({ label: "Sí" });
+  await campo(page, "AGEDYS").selectOption({ label: "No" });
+}
+
+async function empezarVerComo(page: Page) {
+  await iniciarSesion(page, "admin");
+  await page.getByRole("link", { name: "Personas" }).click();
+  await expect(page.getByRole("heading", { name: "Personas", level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: "Ver como Carla" }).click();
+  const dialogo = page.getByRole("dialog");
+  await dialogo.getByLabel("Motivo").fill("Prueba UAT del alta");
+  await dialogo.getByRole("button", { name: "Empezar a ver como Carla" }).click();
+  await expect(page.getByLabel("Suplantación activa: solo lectura")).toBeVisible();
+}
+
+test(titulo("AU01"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await page.getByRole("link", { name: "Alta AM/Lote/Exp" }).click();
+  const tipos = page.getByRole("region", { name: "Tipo de expediente" });
+  await expect(tipos.getByRole("button")).toHaveText([
+    "Acuerdo Marco",
+    "Lote",
+    "Expediente individual",
+  ]);
+  await foto(page, "AU01", "elegir-tipo");
+  await tipos.getByRole("button", { name: "Acuerdo Marco" }).click();
+  await datosBasicos(page);
+  await campo(page, "Código").fill("UAT-AU01");
+  await campo(page, "Título").fill("Acuerdo Marco UAT AU01");
+  await foto(page, "AU01", "formulario-relleno");
+  await registrar(page);
+  await expect(page).toHaveURL(/\/expedientes\/\d+$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("UAT-AU01");
+  await expect(valorCampo(page, "Tipo")).toHaveText("Acuerdo Marco");
+  await foto(page, "AU01", "ficha-nueva");
+});
+
+test(titulo("AU02"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+  await barra(page, "lo").getByRole("button", { name: "Alta", exact: true }).click();
+  await expect(page).toHaveURL(/\/expedientes\/nuevo\?tipo=lote$/);
+  await datosBasicos(page);
+  await campo(page, "Título").fill("Lote UAT AU02");
+  await registrar(page);
+  await expect(page).toHaveURL(/\/expedientes\/\d+$/);
+  await expect(valorCampo(page, "Tipo")).toHaveText("Lote");
+  await foto(page, "AU02", "ficha-lote-sin-am");
+});
+
+test(titulo("AU03"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await page.goto("/expedientes/nuevo");
+  await page
+    .getByRole("region", { name: "Tipo de expediente" })
+    .getByRole("button", { name: "Expediente individual" })
+    .click();
+  await datosBasicos(page);
+  await campo(page, "Código").fill("UAT-AU03");
+  await campo(page, "Título").fill("Individual UAT AU03");
+  await registrar(page);
+  await expect(page).toHaveURL(/\/expedientes\/\d+$/);
+  await expect(valorCampo(page, "Tipo")).toHaveText("Expediente individual");
+  await foto(page, "AU03", "ficha-individual");
+});
+
+test(titulo("AU04"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await page.goto("/expedientes/nuevo?tipo=am");
+  await datosBasicos(page);
+  await campo(page, "Código").fill("UAT-AU04");
+  await campo(page, "Título").fill("AM de pruebas de alta");
+  await registrar(page);
+  await expect(errorAlta(page)).toContainText("El Título ya existe en el Expediente ID: 9501");
+  await expect(page).toHaveURL(/\/expedientes\/nuevo\?tipo=am$/);
+  await foto(page, "AU04", "titulo-repetido");
+});
+
+test(titulo("AU05"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await page.goto("/expedientes/nuevo?tipo=am");
+  await datosBasicos(page);
+  await campo(page, "Título").fill("AM UAT AU05");
+  await registrar(page);
+  await expect(errorAlta(page)).toContainText(
+    "El código de Expediente es obligatorio (salvo para Lotes)",
+  );
+  await expect(page).toHaveURL(/\/expedientes\/nuevo\?tipo=am$/);
+  await foto(page, "AU05", "codigo-obligatorio");
+});
+
+test(titulo("AU06"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+  await pulsarFila(page, "am", 9501);
+  await barra(page, "am").getByRole("button", { name: "Alta Deriv.", exact: true }).click();
+  const tipos = page.getByRole("region", { name: "Tipo de expediente" });
+  await expect(tipos.getByRole("button")).toHaveText(["Lote", "Contrato basado"]);
+  await tipos.getByRole("button", { name: "Lote" }).click();
+  await expect(campo(page, "N.º de lote")).toHaveValue("02");
+  await expect(campo(page, "Nemotécnico")).toHaveValue("UATALTA_L02");
+  await expect(campo(page, "Título")).toHaveValue("L2 del AM de pruebas de alta");
+  await expect(campo(page, "Código")).toHaveValue("");
+  await foto(page, "AU06", "propuesta-del-lote");
+  await registrar(page);
+  await expect(errorAlta(page)).toContainText("El NPedido ya existe en el Expediente ID: 9501");
+  await foto(page, "AU06", "pedido-heredado-repetido");
+  await campo(page, "N.º de pedido").fill("");
+  await campo(page, "Código de proyecto").fill("");
+  await registrar(page);
+  await expect(page).toHaveURL(/\/expedientes\/\d+$/);
+  await expect(valorCampo(page, "Tipo")).toHaveText("Lote");
+  await foto(page, "AU06", "ficha-lote-derivado");
+});
+
+test(titulo("AU07"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+  await pulsarFila(page, "am", 9501);
+  await pulsarFila(page, "lo", 9502);
+  await barra(page, "lo").getByRole("button", { name: "Alta Deriv.", exact: true }).click();
+  await expect(page).toHaveURL(/\/expedientes\/nuevo\?tipo=basado&padre=9502$/);
+  await expect(campo(page, "N.º de basado")).toHaveValue("01");
+  await expect(campo(page, "Nemotécnico")).toHaveValue(/^UATALTA_L01_CB01_.+/);
+  await foto(page, "AU07", "propuesta-del-basado");
+  await campo(page, "Código").fill("UAT-AU07");
+  await registrar(page);
+  await expect(page).toHaveURL(/\/expedientes\/\d+$/);
+  await expect(valorCampo(page, "Tipo")).toHaveText("Contrato Basado de Lote");
+  await foto(page, "AU07", "ficha-basado");
+});
+
+test(titulo("AU08"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+  await pulsarFila(page, "am", 9503);
+  await expect(
+    barra(page, "am").getByRole("button", { name: "Alta Deriv.", exact: true }),
+  ).toBeDisabled();
+  await expect(barra(page, "am").getByRole("button", { name: "Alta", exact: true })).toBeEnabled();
+  await foto(page, "AU08", "individual-sin-alta-derivada");
+});
+
+test(titulo("AU09"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await page.goto("/expedientes/nuevo?tipo=lote&padre=9501");
+  await campo(page, "N.º de lote").selectOption({ label: "02" });
+  await campo(page, "Nemotécnico").fill("UATALTA_L02B");
+  await campo(page, "Título").fill("Lote UAT AU09");
+  await campo(page, "N.º de pedido").fill("");
+  await campo(page, "Código de proyecto").fill("");
+  await registrar(page);
+  const creado = page.getByRole("status").filter({ hasText: "Expediente dado de alta." });
+  await expect(creado).toContainText("El número ya ha sido usado para el Expediente : UATALTA_L02");
+  await expect(page.getByRole("link", { name: "Abrir la ficha" })).toBeVisible();
+  await foto(page, "AU09", "aviso-numero-usado");
+});
+
+test(titulo("AU10"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await page.goto("/expedientes/nuevo?tipo=lote&padre=9501");
+  await campo(page, "Título").fill("Lote UAT AU10");
+  await campo(page, "N.º de pedido").fill("");
+  await campo(page, "Código de proyecto").fill("");
+  await page.getByRole("tab", { name: "Fechas", exact: true }).click();
+  await campo(page, "Adjudicación").fill("2026-11-01");
+  await registrar(page);
+  await expect(errorAlta(page)).toContainText(
+    "Expediente adjudicado con PECAL requiere un Responsable de Calidad",
+  );
+  await foto(page, "AU10", "pecal-sin-responsable-calidad");
+});
+
+test(titulo("AU11"), async ({ page }) => {
+  await iniciarSesion(page, "tecnico");
+  const menu = page.locator(".side");
+  await expect(menu.getByRole("link", { name: "Alta AM/Lote/Exp" })).toHaveCount(0);
+  await expect(menu).toContainText("Solo personas tramitadoras");
+  await abrirBusqueda(page);
+  for (const id of ["am", "lo"] as const) {
+    await expect(barra(page, id).getByRole("button", { name: /^Alta/ })).toHaveCount(0);
+  }
+  await foto(page, "AU11", "tecnico-sin-alta");
+  await page.goto("/expedientes/nuevo");
+  await expect(page.getByText("Solo para personas tramitadoras")).toBeVisible();
+  await foto(page, "AU11", "tecnico-pantalla-de-alta");
+
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await empezarVerComo(page);
+  await expect(page.locator(".side")).toContainText("No disponible en «Ver como»");
+  await expect(page.locator(".side").getByRole("link", { name: "Alta AM/Lote/Exp" })).toHaveCount(
+    0,
+  );
+  await foto(page, "AU11", "ver-como-sin-alta");
+});

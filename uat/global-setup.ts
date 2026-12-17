@@ -89,7 +89,7 @@ export default async function setup(): Promise<() => Promise<void>> {
       execFileSync(file, args, { cwd: RAIZ, env: entorno, stdio: "inherit" });
     }
 
-    // Preparación de datos sintéticos para ficha y buscador.
+    // Preparación de datos sintéticos para ficha y buscador (la del alta la aplican sus suites).
     const cliente = new pg.Client({ connectionString: databaseUrl });
     await cliente.connect();
     try {

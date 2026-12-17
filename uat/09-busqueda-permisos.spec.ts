@@ -57,11 +57,10 @@ test(titulo("BU01"), async ({ page }) => {
   ]);
 
   for (const id of ["am", "lo"] as const) {
-    for (const nombre of ["Alta", "Alta Deriv."]) {
-      const btn = barra(page, id).getByRole("button", { name: nombre, exact: true });
-      await expect(btn).toHaveAttribute("aria-disabled", "true");
-      await expect(btn).toHaveAttribute("title", "Próximamente");
-    }
+    await expect(barra(page, id).getByRole("button", { name: "Alta", exact: true })).toBeEnabled();
+    await expect(
+      barra(page, id).getByRole("button", { name: "Alta Deriv.", exact: true }),
+    ).toBeDisabled();
   }
   await foto(page, "BU01", "tramitadora-tres-listas-y-acciones");
 });

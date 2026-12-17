@@ -33,9 +33,10 @@ export default class InformeHtml implements Reporter {
     if (this.resultados.size === 0) return;
     const ruta = path.join(RAIZ, "uat", ".resultados", "casos-resultado.json");
     const ids = [...this.resultados.keys()];
-    const partes: ("ficha" | "busqueda")[] = [];
+    const partes: ("ficha" | "busqueda" | "alta")[] = [];
     if (ids.some((id) => /^[UD]\d{2}$/.test(id))) partes.push("ficha");
     if (ids.some((id) => /^B[UD]\d{2}$/.test(id))) partes.push("busqueda");
+    if (ids.some((id) => /^A[UD]\d{2}$/.test(id))) partes.push("alta");
     try {
       fs.mkdirSync(path.dirname(ruta), { recursive: true });
       fs.writeFileSync(ruta, JSON.stringify([...this.resultados.values()], null, 2));

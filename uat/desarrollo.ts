@@ -25,7 +25,9 @@ export class Registro {
     this.ruta = join(EVIDENCIAS, `${id}.txt`);
     const parte = id.startsWith("B")
       ? "UAT del buscador de expedientes"
-      : "UAT de la ficha del expediente";
+      : id.startsWith("A")
+        ? "UAT del alta de expedientes"
+        : "UAT de la ficha del expediente";
     writeFileSync(
       this.ruta,
       `Evidencia del caso ${id} (${parte}). Base y aplicación desechables, datos sintéticos.\n`,
@@ -133,4 +135,30 @@ export function lineasDeRegistro(registro: Registro, texto: string): Record<stri
     encontradas.map((l) => JSON.stringify(l)).join("\n") || "(sin coincidencias)",
   );
   return encontradas;
+}
+
+/**
+ * Aplica un fichero de preparación de `docs/uat/` en la base del contenedor. Lo usan las suites cuya
+ * preparación no debe verse en las demás partes (alta: sus expedientes cambiarían los totales del
+ * buscador); debe ser idempotente.
+ */
+export function aplicarPreparacion(archivo: string): void {
+  const contenedor = process.env.UAT_CONTENEDOR;
+  if (!contenedor) throw new Error("Falta UAT_CONTENEDOR");
+  execFileSync(
+    "docker",
+    [
+      "exec",
+      "-i",
+      contenedor,
+      "psql",
+      "-U",
+      "postgres",
+      "-d",
+      "expedientes",
+      "-v",
+      "ON_ERROR_STOP=1",
+    ],
+    { input: readFileSync(join(RAIZ, "docs", "uat", archivo), "utf8") },
+  );
 }
