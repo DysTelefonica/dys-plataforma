@@ -18,6 +18,7 @@
     "db:migrate": "tsx src/server/migrate.ts",
     "db:migrate:replica": "tsx src/server/migrate.ts --replica",
     "db:seed": "tsx src/server/seed.ts",
+    "cert:recorrido": "tsx scripts/cert/recorrido-escrituras.ts",
     "uat": "playwright test -c uat/playwright.config.ts"
   },
   "dependencies": {
