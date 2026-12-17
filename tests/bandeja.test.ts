@@ -67,9 +67,15 @@ describe("GET /api/expedientes: acceso", () => {
     expect(res.statusCode).toBe(401);
   });
 
-  it("no tiene escrituras: POST responde 404", async () => {
+  it("la colección solo admite el alta (POST, tests/alta.test.ts): sin cuerpo válido no crea nada, y PUT y DELETE responden 404", async () => {
+    const antes = (await pagina()).total;
     const res = await app.inject({ method: "POST", url: "/api/expedientes", headers: cookie });
-    expect(res.statusCode).toBe(404);
+    expect(res.statusCode).toBe(400);
+    expect((await pagina()).total).toBe(antes);
+    for (const method of ["PUT", "DELETE"] as const) {
+      const otra = await app.inject({ method, url: "/api/expedientes", headers: cookie });
+      expect(otra.statusCode).toBe(404);
+    }
   });
 });
 

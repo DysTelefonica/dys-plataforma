@@ -72,7 +72,7 @@ function cuelgaDe(relaciones: Relacion[], desde: number, rel: number): boolean {
  * Lo que el legacy hace tras cada alta, movimiento o borrado, en la misma transacción:
  * recalcular `TbExpedientes.ContratistaPrincipal` (`RecalcularFlagContratistaPrincipal`).
  */
-async function sincronizar(trx: Trx, id: number): Promise<void> {
+export async function sincronizar(trx: Trx, id: number): Promise<void> {
   const { rows } = await sql<{ n: string }>`
     SELECT count(*) AS n
     FROM expedientes_legacy.tbexpedientessuministradores x

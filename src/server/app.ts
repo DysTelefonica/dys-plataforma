@@ -6,6 +6,7 @@ import Fastify, { type FastifyInstance, type FastifyPluginAsync } from "fastify"
 import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { registrarAcceso } from "./acceso.js";
+import { registrarAlta } from "./alta.js";
 import { registrarBusqueda } from "./busqueda.js";
 import { registrarCambiarTipo } from "./cambiar-tipo.js";
 import { registrarCatalogo } from "./catalogo.js";
@@ -123,6 +124,7 @@ export async function buildApp({
   registrarFicha(app, db);
   registrarCombos(app, db);
   registrarRegistrar(app, db, ahora, avisoCambioE2E, dependenciasExternas);
+  registrarAlta(app, db, ahora, avisoCambioE2E);
   registrarHitos(app, db, ahora, avisoCambioE2E);
   registrarModificados(app, db, ahora, avisoCambioE2E);
   registrarEntidadesFicha(app, db, ahora, avisoCambioE2E);

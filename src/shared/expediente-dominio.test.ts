@@ -15,9 +15,11 @@ import {
   nemotecnicoCalculado,
   normalizarCabecera,
   ordinalCalculado,
+  ordinalPropuestoDerivado,
   tipoCalculado,
   tipoCalculadoTexto,
   tipoInformeCalculado,
+  tituloPropuestoDerivado,
 } from "./expediente-dominio.js";
 
 const HOY = "2026-06-15";
@@ -418,6 +420,47 @@ describe("ordinalCalculado (Expediente.OrdinalCalculado)", () => {
   it("si el último no es numérico no propone nada", () => {
     expect(ordinalCalculado(["01", "x"])).toBe("");
     expect(ordinalCalculado([null])).toBe("");
+  });
+});
+
+describe("ordinalPropuestoDerivado (FormExpedienteAltaTipo:140-159)", () => {
+  it("sin hermanos propone 01", () => {
+    expect(ordinalPropuestoDerivado([])).toBe("01");
+  });
+
+  it("propone el siguiente al último con dos cifras", () => {
+    expect(ordinalPropuestoDerivado(["01", "03", "02"])).toBe("04");
+    expect(ordinalPropuestoDerivado(["09"])).toBe("10");
+  });
+
+  it("el último es el mayor como texto (ORDER BY Ordinal DESC)", () => {
+    expect(ordinalPropuestoDerivado(["9", "10"])).toBe("10");
+  });
+
+  it("si el último no es numérico propone 01", () => {
+    expect(ordinalPropuestoDerivado(["01", "x"])).toBe("01");
+    expect(ordinalPropuestoDerivado([null])).toBe("01");
+  });
+});
+
+describe("tituloPropuestoDerivado (modExpedienteDerivado:64-87)", () => {
+  it("lote: L<n> del título del padre, sin ceros", () => {
+    expect(tituloPropuestoDerivado({ eslote: "Sí", esbasado: "No", ordinal: "03" }, "Radios")).toBe(
+      "L3 del Radios",
+    );
+  });
+
+  it("basado: CB<n> del título del padre", () => {
+    expect(tituloPropuestoDerivado({ eslote: "No", esbasado: "Sí", ordinal: "12" }, "Radios")).toBe(
+      "CB12 del Radios",
+    );
+  });
+
+  it("conserva el título si el ordinal no es numérico, no es derivado o el padre no tiene título", () => {
+    const c = { titulo: "Propio", eslote: "Sí", esbasado: "No", ordinal: "x" };
+    expect(tituloPropuestoDerivado(c, "Radios")).toBe("Propio");
+    expect(tituloPropuestoDerivado({ ...c, ordinal: "01" }, "")).toBe("Propio");
+    expect(tituloPropuestoDerivado({ ...c, ordinal: "01", eslote: "No" }, "Radios")).toBe("Propio");
   });
 });
 

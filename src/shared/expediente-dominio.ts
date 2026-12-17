@@ -346,6 +346,34 @@ export function ordinalCalculado(ordinalesHermanos: readonly Valor[] | null): st
   return esNumerico(ultimo) ? formato00(redondeoVba(aNumero(ultimo)) + 1) : ""; // :1734-1736
 }
 
+/**
+ * El ordinal que propone el alta de un derivado (`forms/Form_FormExpedienteAltaTipo.cls:140-159`):
+ * `ordinalesHermanos` son los de los lotes (alta de lote) o de los basados (alta de basado) que ya
+ * cuelgan del padre (`UltimoLoteDerivado` / `UltimoBasadoDerivado`, el primero de
+ * `ORDER BY Ordinal DESC`). Sin hermanos o con el último no numérico, «01»; si no, el siguiente con
+ * dos cifras (`Format(CInt(ultimo) + 1, "00")`). A diferencia de `ordinalCalculado`, nunca vacío.
+ */
+export function ordinalPropuestoDerivado(ordinalesHermanos: readonly Valor[]): string {
+  if (ordinalesHermanos.length === 0) return "01"; // :150-151
+  const ultimo = ordinalesHermanos
+    .map((o) => texto(o))
+    .reduce((mayor, o) => (o.toLowerCase() > mayor.toLowerCase() ? o : mayor));
+  return esNumerico(ultimo) ? formato00(redondeoVba(aNumero(ultimo)) + 1) : "01"; // :153-157
+}
+
+/**
+ * `AsignarTituloPropuestoDerivado` (`modules/modExpedienteDerivado.bas:64-87`): «L<n> del <título del
+ * padre>» para un lote y «CB<n> del <título del padre>» para un basado, con `n` sin ceros a la
+ * izquierda (`CStr(CLng(Ordinal))`). Si el ordinal no es numérico, no es lote ni basado o el padre no
+ * tiene título, conserva el título que trae.
+ */
+export function tituloPropuestoDerivado(c: CabeceraExpediente, tituloPadre: Valor): string {
+  if (!esNumerico(c.ordinal)) return texto(c.titulo); // :72
+  const prefijo = esSi(c.eslote) ? "L" : esSi(c.esbasado) ? "CB" : null; // :73-79
+  if (prefijo === null || vacio(tituloPadre)) return texto(c.titulo); // :84-85
+  return `${prefijo}${redondeoVba(aNumero(c.ordinal))} del ${texto(tituloPadre)}`; // :86
+}
+
 // ── Normalización y validación ─────────────────────────────────────────────────────────────────
 
 /**

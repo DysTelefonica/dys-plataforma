@@ -65,7 +65,7 @@ async function bloquear(trx: Trx, id: number): Promise<void> {
   if (rows.length === 0) throw new Rechazo(404, "Expediente no encontrado.");
 }
 
-async function sincronizarCabeceraPecal(trx: Trx, id: number): Promise<void> {
+export async function sincronizarCabeceraPecal(trx: Trx, id: number): Promise<void> {
   const { rows } = await sql<{ pecal: string }>`
     SELECT DISTINCT p.pecal
     FROM expedientes_legacy.tbexpedientespecal x

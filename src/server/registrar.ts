@@ -153,10 +153,33 @@ const asignarFecha = (columna: string, dia: string | null): RawBuilder<unknown> 
  * principio y del final): se hace antes de comparar y de validar, así que un texto de solo espacios es
  * vacío (y va a NULL). Los números, los ids y los combos no son texto escrito y no cambian.
  */
-const recortado = (cuerpo: CuerpoRegistrar): CuerpoRegistrar =>
+export const recortado = (cuerpo: CuerpoRegistrar): CuerpoRegistrar =>
   Object.fromEntries(
     Object.entries(cuerpo).map(([k, v]) => [k, typeof v === "string" ? sinEspacios(v) : v]),
   ) as CuerpoRegistrar;
+
+/**
+ * Un expediente con el mismo valor (`getExpedientePorCampo`, `getExpediente`): sin distinguir
+ * mayúsculas, con parámetros (el legacy concatena el valor en el SQL) y el primero por id. Cuáles
+ * cuentan (solo los que cambian, o todos en un alta) lo decide `motivoNoOK`.
+ */
+export async function buscarDuplicados(
+  trx: Trx,
+  c: Cabecera,
+): Promise<ContextoMotivoNoOK["duplicados"]> {
+  const valor = (k: string): string | null => nulo(t(c[k]));
+  const repetido = (k: string) =>
+    sql<number | null>`(SELECT min(o.idexpediente) FROM expedientes_legacy.tbexpedientes o
+      WHERE lower(o.${sql.ref(k)}) = lower(${valor(k)}::text))`;
+  return (
+    await sql<Record<string, number | null>>`SELECT
+      ${repetido("titulo")} AS titulo, ${repetido("codexp")} AS codexp,
+      ${repetido("codexplargo")} AS codexplargo, ${repetido("npedido")} AS npedido,
+      ${repetido("nemotecnico")} AS nemotecnico, ${repetido("codproyecto")} AS codproyecto`.execute(
+      trx,
+    )
+  ).rows[0] as ContextoMotivoNoOK["duplicados"];
+}
 
 const identidadDe = (request: FastifyRequest) => {
   if (!request.identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
@@ -284,21 +307,7 @@ export function registrarRegistrar(
     );
     const tienePecal = cadenaPecal !== "" && cadenaPecal.toLowerCase() !== "n/a";
 
-    // Un expediente con el mismo valor (`getExpedientePorCampo`, `getExpediente`): sin distinguir
-    // mayúsculas, con parámetros (el legacy concatena el valor en el SQL) y el primero por id. Solo
-    // cuentan los valores que cambian (lo decide `motivoNoOK`).
-    const valor = (k: string): string | null => nulo(t(c[k]));
-    const repetido = (k: string) =>
-      sql<number | null>`(SELECT min(o.idexpediente) FROM expedientes_legacy.tbexpedientes o
-        WHERE lower(o.${sql.ref(k)}) = lower(${valor(k)}::text))`;
-    const duplicados = (
-      await sql<Record<string, number | null>>`SELECT
-        ${repetido("titulo")} AS titulo, ${repetido("codexp")} AS codexp,
-        ${repetido("codexplargo")} AS codexplargo, ${repetido("npedido")} AS npedido,
-        ${repetido("nemotecnico")} AS nemotecnico, ${repetido("codproyecto")} AS codproyecto`.execute(
-        trx,
-      )
-    ).rows[0] as ContextoMotivoNoOK["duplicados"];
+    const duplicados = await buscarDuplicados(trx, c);
 
     const motivo = motivoNoOK(c, { inicial, padre, tieneDpds, tienePecal, duplicados });
     if (motivo !== null) throw new Rechazo(409, motivo);
