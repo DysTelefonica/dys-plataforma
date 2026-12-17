@@ -83,7 +83,7 @@ function condicionesDe(c: CriteriosBusqueda): RawBuilder<SqlBool> {
   if (c.jp) {
     cond.push(sql<SqlBool>`lower(coalesce(e.agedysgenerico, '')) <> 'sí' AND EXISTS (
       SELECT 1 FROM expedientes_legacy.tbexpedientesresponsables r
-      JOIN expedientes.usuarios u ON u.id = r.idusuario
+      JOIN expedientes.usuarios u ON u.id_lanzadera = r.idusuario
       WHERE r.idexpediente = e.idexpediente
         AND lower(coalesce(r.esjefeproyecto, '')) <> 'no'
         AND ${contiene(sql`u.nombre`, c.jp)})`);
@@ -206,17 +206,17 @@ export function registrarBusqueda(
         WHERE x.idpadre IS NULL AND lower(x.contratistaprincipal) = 'sí'`),
       texto(sql`SELECT nullif(u.nombre, '0') AS v
         FROM expedientes_legacy.tbexpedientes e
-        JOIN expedientes.usuarios u ON u.id = e.idresponsableseguridad`),
+        JOIN expedientes.usuarios u ON u.id_lanzadera = e.idresponsableseguridad`),
       texto(sql`SELECT u.nombre AS v
         FROM expedientes_legacy.tbexpedientes e
-        JOIN expedientes.usuarios u ON u.id = e.idresponsablecalidad`),
+        JOIN expedientes.usuarios u ON u.id_lanzadera = e.idresponsablecalidad`),
       texto(sql`SELECT cm.comercial AS v
         FROM expedientes_legacy.tbexpedientescomerciales x
         JOIN expedientes_legacy.tbcomerciales cm ON cm.idcomercial = x.idcomercial`),
       texto(sql`SELECT u.nombre AS v
         FROM expedientes_legacy.tbexpedientes e
         JOIN expedientes_legacy.tbexpedientesresponsables r ON r.idexpediente = e.idexpediente
-        JOIN expedientes.usuarios u ON u.id = r.idusuario
+        JOIN expedientes.usuarios u ON u.id_lanzadera = r.idusuario
         WHERE lower(coalesce(e.agedysgenerico, '')) <> 'sí'
           AND lower(coalesce(r.esjefeproyecto, '')) <> 'no'`),
       texto(sql`SELECT r.rac AS v

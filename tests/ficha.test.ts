@@ -170,13 +170,30 @@ describe("GET /api/expedientes/:id: General", () => {
     expect(general.find((c) => c.clave === "titulo")?.tipo).toBe("largo");
   });
 
+  it("un responsable de calidad guardado con el id de la Lanzadera sale con el nombre de esa persona", async () => {
+    const persona = (
+      await sql<{ lanzadera: number; nombre: string }>`
+        SELECT id_lanzadera AS lanzadera, nombre FROM expedientes.usuarios
+        WHERE email = ${MARTA}`.execute(bd.db)
+    ).rows[0];
+    const antes = (await legacy())?.idresponsablecalidad ?? null;
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET idresponsablecalidad = ${persona?.lanzadera}
+      WHERE idexpediente = ${id}`.execute(bd.db);
+    try {
+      expect(valor((await ficha()).general, "responsablecalidad")).toBe(persona?.nombre);
+    } finally {
+      await sql`UPDATE expedientes_legacy.tbexpedientes SET idresponsablecalidad = ${antes}
+        WHERE idexpediente = ${id}`.execute(bd.db);
+    }
+  });
+
   it("los responsables salen con su nombre", async () => {
     const { general } = await ficha();
     const { rows } = await sql<{ c: string | null; s: string | null }>`
       SELECT uc.nombre AS c, us.nombre AS s
       FROM expedientes_legacy.tbexpedientes e
-      LEFT JOIN expedientes.usuarios uc ON uc.id = e.idresponsablecalidad
-      LEFT JOIN expedientes.usuarios us ON us.id = e.idresponsableseguridad
+      LEFT JOIN expedientes.usuarios uc ON uc.id_lanzadera = e.idresponsablecalidad
+      LEFT JOIN expedientes.usuarios us ON us.id_lanzadera = e.idresponsableseguridad
       WHERE e.idexpediente = ${id}`.execute(bd.db);
     expect(valor(general, "responsablecalidad")).toBe(rows[0]?.c);
     expect(valor(general, "responsableseguridad")).toBe(rows[0]?.s);
@@ -283,7 +300,7 @@ describe("GET /api/expedientes/:id: Entidades", () => {
     }>`
       SELECT r.idusuario, r.esjefeproyecto, r.correosiempre, u.nombre
       FROM expedientes_legacy.tbexpedientesresponsables r
-      JOIN expedientes.usuarios u ON u.id = r.idusuario
+      JOIN expedientes.usuarios u ON u.id_lanzadera = r.idusuario
       WHERE r.idexpediente = ${id} ORDER BY r.idexpedienteresponsable`.execute(bd.db);
     expect(entidades.responsables).toEqual(
       rows.map((r) => ({

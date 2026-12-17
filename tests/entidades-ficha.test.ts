@@ -350,7 +350,7 @@ describe("RAC", () => {
 describe("Responsables", () => {
   it("alta (permite 0 JPs y 0 avisos, rechaza duplicado), edición de flags y baja", async () => {
     const alta = await post(`/api/expedientes/${EXP}/responsables`, {
-      idUsuario: CARLA.id,
+      idUsuario: CARLA.lanzadera,
       esPreventa: true,
       esJefeProyecto: false,
       correoSiempre: false,
@@ -360,7 +360,7 @@ describe("Responsables", () => {
 
     // Duplicado -> 409
     const dup = await post(`/api/expedientes/${EXP}/responsables`, {
-      idUsuario: CARLA.id,
+      idUsuario: CARLA.lanzadera,
       esPreventa: false,
       esJefeProyecto: true,
       correoSiempre: true,
@@ -371,7 +371,7 @@ describe("Responsables", () => {
     expect(f.entidades.detalle.responsables).toHaveLength(1);
     const resp = f.entidades.detalle.responsables[0];
     expect(resp).toMatchObject({
-      usuarioId: CARLA.id,
+      usuarioId: CARLA.lanzadera,
       esPreventa: true,
       jefeProyecto: false,
       avisos: false,
@@ -415,6 +415,48 @@ describe("Responsables", () => {
     expect(
       (await get(`/api/expedientes/${EXP}`)).json<Ficha>().entidades.detalle.responsables,
     ).toEqual([]);
+  });
+
+  it("el legacy guarda el id de la Lanzadera: las opciones, el alta y la lectura lo usan, nunca el id web", async () => {
+    expect(CARLA.id).not.toBe(CARLA.lanzadera);
+    const opciones = (
+      await get(`/api/expedientes/${EXP}/entidades/opciones`)
+    ).json<OpcionesEntidadesFicha>();
+    expect(opciones.usuarios.map((u) => u.id)).toContain(CARLA.lanzadera);
+    expect(opciones.usuarios.map((u) => u.id)).not.toContain(CARLA.id);
+
+    // El id web de una persona no es un responsable: se rechaza y no queda nada escrito.
+    const web = await post(`/api/expedientes/${EXP}/responsables`, { idUsuario: CARLA.id });
+    expect(web.statusCode).toBe(409);
+    expect(web.json()).toEqual({ error: "El usuario indicado no existe." });
+
+    const alta = await post(`/api/expedientes/${EXP}/responsables`, { idUsuario: CARLA.lanzadera });
+    expect(alta.statusCode, alta.body).toBe(204);
+    const dup = await post(`/api/expedientes/${EXP}/responsables`, { idUsuario: CARLA.lanzadera });
+    expect(dup.statusCode).toBe(409);
+    expect(dup.json()).toEqual({ error: "Ese usuario ya es responsable de este expediente." });
+
+    // Una fila escrita por el Access (id de la Lanzadera) se muestra con el nombre de la persona.
+    await sql`INSERT INTO expedientes_legacy.tbexpedientesresponsables (idexpediente, idusuario)
+      VALUES (${EXP}, ${MARTA_ID.lanzadera})`.execute(bd.db);
+    const { rows } = await sql<{ idusuario: number }>`
+      SELECT idusuario FROM expedientes_legacy.tbexpedientesresponsables
+      WHERE idexpediente = ${EXP} ORDER BY idexpedienteresponsable`.execute(bd.db);
+    expect(rows.map((r) => r.idusuario)).toEqual([CARLA.lanzadera, MARTA_ID.lanzadera]);
+    const nombres = await sql<{ email: string; nombre: string }>`
+      SELECT email, nombre FROM expedientes.usuarios WHERE email IN (${TRAMITADORA}, ${MARTA})`.execute(
+      bd.db,
+    );
+    const nombre = (email: string) => nombres.rows.find((n) => n.email === email)?.nombre;
+    const lista = (await get(`/api/expedientes/${EXP}`)).json<Ficha>().entidades.detalle
+      .responsables;
+    expect(lista.map((r) => [r.usuarioId, r.nombre])).toEqual([
+      [CARLA.lanzadera, nombre(TRAMITADORA)],
+      [MARTA_ID.lanzadera, nombre(MARTA)],
+    ]);
+    await sql`DELETE FROM expedientes_legacy.tbexpedientesresponsables WHERE idexpediente = ${EXP}`.execute(
+      bd.db,
+    );
   });
 });
 

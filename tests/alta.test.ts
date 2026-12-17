@@ -28,7 +28,7 @@ let app: FastifyInstance;
 let cookie: { cookie: string };
 let avisos: number[];
 const CARLA = { id: 0, lanzadera: 0 };
-const MARTA_ID = { id: 0 };
+const MARTA_ID = { id: 0, lanzadera: 0 };
 
 const AM = 9411;
 const LOTE_1 = 9412;
@@ -74,7 +74,7 @@ beforeAll(async () => {
     WHERE email IN (${TRAMITADORA}, ${MARTA})`.execute(bd.db);
   for (const u of usuarios.rows) {
     if (u.email === TRAMITADORA) Object.assign(CARLA, { id: u.id, lanzadera: u.lanzadera });
-    else MARTA_ID.id = u.id;
+    else Object.assign(MARTA_ID, { id: u.id, lanzadera: u.lanzadera });
   }
   await q(sql`INSERT INTO expedientes_legacy.tbgradosclasificacion (idgradoclasificacion, gradoclasificacion)
     VALUES (9401, 'Grado A')`);
@@ -191,8 +191,8 @@ async function sembrar(): Promise<void> {
     VALUES (${AM}, 9401), (${AM}, 9401), (${AM}, 9499)`);
   await q(sql`INSERT INTO expedientes_legacy.tbexpedientesresponsables
       (idexpediente, idusuario, esjefeproyecto, correosiempre, espreventa)
-    VALUES (${AM}, ${CARLA.id}, 'Sí', NULL, ' '), (${AM}, ${MARTA_ID.id}, '', 'Sí', 'No'),
-           (${AM}, ${CARLA.id}, 'No', 'Sí', 'Sí')`);
+    VALUES (${AM}, ${CARLA.lanzadera}, 'Sí', NULL, ' '), (${AM}, ${MARTA_ID.lanzadera}, '', 'Sí', 'No'),
+           (${AM}, ${CARLA.lanzadera}, 'No', 'Sí', 'Sí')`);
   await q(sql`INSERT INTO expedientes_legacy.tbexpedienteshitos (idexpediente, descripcion, fechahito)
     VALUES (${AM}, 'Hito AM', '2026-05-01')`);
   await q(sql`INSERT INTO expedientes_legacy.tbexpedientesmodificados (idexpediente, nmodificado)
@@ -471,8 +471,13 @@ describe("alta de un derivado: las colecciones del padre (EstablecerDTODeExpedie
       FROM expedientes_legacy.tbexpedientesresponsables WHERE idexpediente = ${id}
       ORDER BY idexpedienteresponsable`.execute(bd.db);
     expect(rows).toEqual([
-      { idusuario: CARLA.id, esjefeproyecto: "Sí", correosiempre: "No", espreventa: "No" },
-      { idusuario: MARTA_ID.id, esjefeproyecto: "No", correosiempre: "Sí", espreventa: "No" },
+      { idusuario: CARLA.lanzadera, esjefeproyecto: "Sí", correosiempre: "No", espreventa: "No" },
+      {
+        idusuario: MARTA_ID.lanzadera,
+        esjefeproyecto: "No",
+        correosiempre: "Sí",
+        espreventa: "No",
+      },
     ]);
   });
 
@@ -710,5 +715,36 @@ describe("más reglas del alta", () => {
     expect(combo.json()).toEqual({ error: "Parámetros no válidos: idorganocontratacion." });
     expect(await total()).toBe(antes);
     expect(avisos).toEqual([]);
+  });
+  it("los responsables de calidad y seguridad del alta son los ids de la Lanzadera, no los de la web", async () => {
+    await q(sql`INSERT INTO expedientes_legacy.tbresponsablesporrol (idresponsableporrol, idusuario, rol)
+      VALUES (9491, ${CARLA.lanzadera}, 'Calidad'), (9492, ${MARTA_ID.lanzadera}, 'Seguridad')`);
+    try {
+      expect(CARLA.id).not.toBe(CARLA.lanzadera);
+      const { edicion } = (await propuesta("tipo=am")).json();
+      expect(edicion.calidad.map((o: { id: number }) => o.id)).toEqual([CARLA.lanzadera]);
+      expect(edicion.seguridad.map((o: { id: number }) => o.id)).toEqual([MARTA_ID.lanzadera]);
+
+      const antes = await total();
+      const web = await alta({ ...AM_NUEVO, idresponsablecalidad: CARLA.id });
+      expect(web.statusCode).toBe(400);
+      expect(web.json()).toEqual({ error: "Parámetros no válidos: idresponsablecalidad." });
+      expect(await total()).toBe(antes);
+
+      const res = await alta({
+        ...AM_NUEVO,
+        idresponsablecalidad: CARLA.lanzadera,
+        idresponsableseguridad: MARTA_ID.lanzadera,
+      });
+      expect(res.statusCode, res.body).toBe(201);
+      expect(await cabecera(res.json().id)).toMatchObject({
+        idresponsablecalidad: CARLA.lanzadera,
+        idresponsableseguridad: MARTA_ID.lanzadera,
+      });
+    } finally {
+      await q(
+        sql`DELETE FROM expedientes_legacy.tbresponsablesporrol WHERE idresponsableporrol IN (9491, 9492)`,
+      );
+    }
   });
 });

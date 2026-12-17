@@ -45,12 +45,17 @@ const cadenaPecal = (xs: readonly string[]): string =>
     .join("|")
     .slice(0, 255);
 
-/** Personas ficticias: un nombre por id de usuario opaco (1..16). Son los responsables de los expedientes. */
+/** Los ids sintéticos de la Lanzadera empiezan aquí: un rango reservado que no choca con ningún id real. */
+export const ID_LANZADERA_BASE = 900000;
+
+/** Personas ficticias: un nombre por id de persona (1..16). Son los responsables de los expedientes. */
 export const PERSONAS = NOMBRES.map((n, i) => {
   const a1 = APELLIDOS[i] ?? "";
   const a2 = APELLIDOS[(i + 5) % APELLIDOS.length] ?? "";
   return {
     id: i + 1,
+    /** El id de la Lanzadera de la persona: el que el legacy guarda en sus columnas de responsables. */
+    idLanzadera: ID_LANZADERA_BASE + i + 1,
     nombre: `${n} ${a1} ${a2}`,
     correo: `${sinAcentos(`${n}.${a1}`).toLowerCase()}@ejemplo.invalid`,
   };
@@ -226,7 +231,7 @@ export function generarDatos(): DatosSemilla {
   ];
   d.tbresponsablesporrol = roles.map(([idusuario, rol], i) => ({
     idresponsableporrol: i + 1,
-    idusuario,
+    idusuario: ID_LANZADERA_BASE + idusuario,
     rol,
   }));
 
@@ -420,8 +425,8 @@ export function generarDatos(): DatosSemilla {
     const oficina = entre(1, OFICINAS.length);
     const ejercito = entre(1, EJERCITOS.length);
     const grado = entre(1, GRADOS.length);
-    const calidad = entre(3, 6);
-    const seguridad = entre(9, 12);
+    const calidad = ID_LANZADERA_BASE + entre(3, 6);
+    const seguridad = ID_LANZADERA_BASE + entre(9, 12);
     const sistema = elegir(SISTEMAS);
     const anyo = new Date(BASE + creacion * MS_DIA).getUTCFullYear();
     const numero = String(id).padStart(4, "0");
@@ -481,7 +486,7 @@ export function generarDatos(): DatosSemilla {
     const pecals = muestra(d.tbpecal, prob(0.3) ? 0 : 1, 2);
     const racs = muestra(d.tbracs, 1, 2);
     const resp = muestra(
-      personas.map((p) => p.id),
+      personas.map((p) => p.idLanzadera),
       2,
       4,
     );

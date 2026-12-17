@@ -15,7 +15,10 @@ import type { Database } from "./db.js";
  *  - responsables de calidad y de seguridad: las personas con ese rol en `TbResponsablesPorRol` más el
  *    responsable que ya tiene el expediente aunque no tenga el rol (`modResponsablePorRolHelper.bas
  *    :70-150`, regla 4). La opción «N/A» de seguridad (id 0, `:537`) la añade la interfaz.
- * Los nombres salen de `expedientes.usuarios`, la tabla de personas del adaptador de identidad.
+ * Los ids de las opciones son los de la Lanzadera (`TbUsuariosAplicaciones.ID`), los que el legacy guarda
+ * en `IDResponsableCalidad`/`IDResponsableSeguridad` y `TbResponsablesPorRol.IDUsuario`. Los nombres salen
+ * de `expedientes.usuarios` (tabla de personas del adaptador de identidad), que se une por `id_lanzadera`;
+ * quien no lo tiene no se puede proponer.
  */
 
 const L = "expedientes_legacy";
@@ -39,11 +42,11 @@ const porRol = async (
   actual: number | null,
 ): Promise<OpcionCombo[]> =>
   (
-    await sql<OpcionCombo>`SELECT u.id, u.nombre FROM expedientes.usuarios u
-      WHERE u.id = ${actual}
-         OR u.id IN (SELECT r.idusuario FROM ${sql.table(`${L}.tbresponsablesporrol`)} r
+    await sql<OpcionCombo>`SELECT u.id_lanzadera AS id, u.nombre FROM expedientes.usuarios u
+      WHERE u.id_lanzadera = ${actual}
+         OR u.id_lanzadera IN (SELECT r.idusuario FROM ${sql.table(`${L}.tbresponsablesporrol`)} r
                      WHERE lower(r.rol) = lower(${rol}))
-      ORDER BY lower(u.nombre), u.id`.execute(db)
+      ORDER BY lower(u.nombre), u.id_lanzadera`.execute(db)
   ).rows;
 
 export type Combos = Pick<

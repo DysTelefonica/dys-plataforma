@@ -46,9 +46,9 @@ export const DESDE_EXPEDIENTE_ENTIDADES = sql`${DESDE_BANDEJA}
   LEFT JOIN expedientes_legacy.tbejercitos j
     ON j.idejercito = e.idejercito
   LEFT JOIN expedientes.usuarios uc
-    ON uc.id = e.idresponsablecalidad
+    ON uc.id_lanzadera = e.idresponsablecalidad
   LEFT JOIN expedientes.usuarios us
-    ON us.id = e.idresponsableseguridad`;
+    ON us.id_lanzadera = e.idresponsableseguridad`;
 
 const unir = (origen: RawBuilder<unknown>, separador = "|"): RawBuilder<unknown> => sql`(
   SELECT string_agg(t.v, ${sql.lit(separador)} ORDER BY t.ord)
@@ -89,7 +89,7 @@ const CADENA_JPS = sql`nullif(CASE
   ELSE ${unir(
     sql`SELECT u.nombre AS v, r.idexpedienteresponsable AS ord
         FROM expedientes_legacy.tbexpedientesresponsables r
-        JOIN expedientes.usuarios u ON u.id = r.idusuario
+        JOIN expedientes.usuarios u ON u.id_lanzadera = r.idusuario
         WHERE r.idexpediente = e.idexpediente AND lower(coalesce(r.esjefeproyecto, '')) <> 'no'`,
   )} END, '')`;
 

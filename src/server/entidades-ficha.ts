@@ -170,9 +170,10 @@ export function registrarEntidadesFicha(
           FROM expedientes_legacy.tbracs
           ORDER BY lower(rac), idrac`.execute(db),
         sql<{ id: number; nombre: string }>`
-          SELECT id, nombre
+          SELECT id_lanzadera AS id, nombre
           FROM expedientes.usuarios
-          ORDER BY lower(nombre), id`.execute(db),
+          WHERE id_lanzadera IS NOT NULL
+          ORDER BY lower(nombre), id_lanzadera`.execute(db),
       ]);
       return {
         comerciales: comerciales.rows,
@@ -398,8 +399,9 @@ export function registrarEntidadesFicha(
   // 6. Responsables
   async function altaResponsable(trx: Trx, id: number, datos: AltaResponsable): Promise<boolean> {
     await bloquear(trx, id);
+    // `idUsuario` es el id de la Lanzadera, el que el legacy guarda en `IDUsuario`; sin él no se asigna.
     const usuario = await sql`SELECT 1 FROM expedientes.usuarios
-      WHERE id = ${datos.idUsuario}`.execute(trx);
+      WHERE id_lanzadera = ${datos.idUsuario}`.execute(trx);
     if (usuario.rows.length === 0) {
       throw new Rechazo(409, MENSAJES_ENTIDADES_FICHA.usuarioNoEncontrado);
     }

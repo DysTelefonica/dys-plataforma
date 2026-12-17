@@ -198,7 +198,7 @@ describe("seed.ts (db:seed)", () => {
     expect(await usuarios(bd)).toEqual({ total: 18, admins: 2 });
     const sinUsuario = await sql<{ idusuario: number }>`
       SELECT DISTINCT r.idusuario FROM expedientes_legacy.tbexpedientesresponsables r
-      WHERE r.idusuario NOT IN (SELECT id FROM expedientes.usuarios)`.execute(bd.db);
+      WHERE r.idusuario NOT IN (SELECT id_lanzadera FROM expedientes.usuarios)`.execute(bd.db);
     expect(sinUsuario.rows).toEqual([]);
 
     const segunda = ejecutar({ ALLOW_DEV_SEED: "1" });

@@ -229,8 +229,8 @@ export function registrarFicha(app: FastifyInstance, db: Kysely<Database>): void
         ON o.idorganocontratacion = e.idorganocontratacion
       LEFT JOIN expedientes_legacy.tboficinasprograma f ON f.idoficinaprograma = e.idoficinaprograma
       LEFT JOIN expedientes_legacy.tbejercitos j ON j.idejercito = e.idejercito
-      LEFT JOIN expedientes.usuarios uc ON uc.id = e.idresponsablecalidad
-      LEFT JOIN expedientes.usuarios us ON us.id = e.idresponsableseguridad
+      LEFT JOIN expedientes.usuarios uc ON uc.id_lanzadera = e.idresponsablecalidad
+      LEFT JOIN expedientes.usuarios us ON us.id_lanzadera = e.idresponsableseguridad
       WHERE e.idexpediente = ${id}`.execute(db);
     const fila = principal.rows[0];
     if (!fila) return reply.code(404).send({ error: "Expediente no encontrado." });
@@ -279,7 +279,7 @@ export function registrarFicha(app: FastifyInstance, db: Kysely<Database>): void
                  coalesce(u.nombre, 'Usuario ' || r.idusuario) AS nombre,
                  r.espreventa AS preventa, r.esjefeproyecto AS jp, r.correosiempre AS avisos
           FROM expedientes_legacy.tbexpedientesresponsables r
-          LEFT JOIN expedientes.usuarios u ON u.id = r.idusuario
+          LEFT JOIN expedientes.usuarios u ON u.id_lanzadera = r.idusuario
           WHERE r.idexpediente = ${id} ORDER BY r.idexpedienteresponsable`.execute(db),
         sql<Ficha["entidades"]["anualidades"][number]>`
           SELECT "año" AS anio, biiva, biipsi, biigic, biexenta,

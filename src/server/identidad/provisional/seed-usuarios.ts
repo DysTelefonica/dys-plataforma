@@ -2,7 +2,7 @@ import { hash } from "@node-rs/argon2";
 import type { Kysely } from "kysely";
 import type { Perfil } from "../../../shared/perfil.js";
 import type { Database } from "../../db.js";
-import { PERSONAS } from "../../seed-datos.js";
+import { ID_LANZADERA_BASE, PERSONAS } from "../../seed-datos.js";
 
 /** Contraseña de desarrollo de todos los usuarios sintéticos (tramitadoras y administradores). Solo local y pruebas. */
 export const PASSWORD_DEV = "CONTRASENA-DE-PRUEBA";
@@ -41,8 +41,7 @@ const ADMINISTRADORES: Usuario[] = [
 
 export const USUARIOS: readonly Usuario[] = [...TRAMITADORAS, ...ADMINISTRADORES];
 
-/** Los ids sintéticos de la Lanzadera empiezan aquí: un rango reservado que no choca con ningún id real. */
-export const ID_LANZADERA_BASE = 900000;
+export { ID_LANZADERA_BASE };
 
 /** Mapeo sintético y estable: orden en `USUARIOS` y parte local del correo de ejemplo (nunca el de un usuario de red real). */
 const mapeoLanzadera = (indice: number, emailEjemplo: string) => ({

@@ -28,11 +28,11 @@ beforeAll(async () => {
     VALUES (9001, 'ZZGRADO')`.execute(bd.db);
   await sql`INSERT INTO expedientes_legacy.tbejercitos (idejercito, ejercito)
     VALUES (9001, 'ZZEJERCITO')`.execute(bd.db);
-  await sql`INSERT INTO expedientes.usuarios (id, email, nombre, cargo, perfil, password_hash)
+  await sql`INSERT INTO expedientes.usuarios (id, email, nombre, cargo, perfil, password_hash, id_lanzadera)
     OVERRIDING SYSTEM VALUE
-    VALUES (9001, 'zoe@ejemplo.invalid', 'Zoe Zeta', 'Cargo', 'Consulta', 'x'),
-           (9002, 'quim@ejemplo.invalid', 'Quim Zeta', 'Cargo', 'Consulta', 'x'),
-           (9003, 'jose@ejemplo.invalid', 'Jose Zz', 'Cargo', 'Consulta', 'x')`.execute(bd.db);
+    VALUES (9001, 'zoe@ejemplo.invalid', 'Zoe Zeta', 'Cargo', 'Consulta', 'x', 9101),
+           (9002, 'quim@ejemplo.invalid', 'Quim Zeta', 'Cargo', 'Consulta', 'x', 9102),
+           (9003, 'jose@ejemplo.invalid', 'Jose Zz', 'Cargo', 'Consulta', 'x', 9103)`.execute(bd.db);
   await sql`
     INSERT INTO expedientes_legacy.tbexpedientes
       (idexpediente, idexpedientepadre, titulo, nemotecnico, codexplargo, esam, eslote, esbasado,
@@ -41,8 +41,8 @@ beforeAll(async () => {
     VALUES
       (9001, NULL, 'Zzfix marco', 'ZZNEMO1', 'ZZ-0001', 'Sí', 'No', 'No', 'No', 'Cerrado', 'DEFENSA', 'No', NULL, NULL, NULL, NULL, NULL, NULL),
       (9002, 9001, 'Zzfix lote', 'ZZNEMO2', 'ZZ-0002', 'No', 'sí', 'No', 'No', 'Cerrado', 'DEFENSA', 'No', NULL, NULL, NULL, NULL, NULL, NULL),
-      (9003, 9002, 'Zzfix basado', 'ZZNEMO3', 'ZZ-0003', 'No', 'No', 'Sí', 'No', 'ZZESTADO', 'ZZAMB', 'Sí', 'Sí', 9001, 9001, 9001, 9002, '2026-01-31'),
-      (9004, NULL, 'Zzfix Instalación', 'ZZNEMO4', 'ZZ-0004', 'No', 'No', 'No', 'Sí', 'Cerrado', 'ZZAMB', 'No', 'No', NULL, NULL, 0, 9002, NULL),
+      (9003, 9002, 'Zzfix basado', 'ZZNEMO3', 'ZZ-0003', 'No', 'No', 'Sí', 'No', 'ZZESTADO', 'ZZAMB', 'Sí', 'Sí', 9001, 9001, 9101, 9102, '2026-01-31'),
+      (9004, NULL, 'Zzfix Instalación', 'ZZNEMO4', 'ZZ-0004', 'No', 'No', 'No', 'Sí', 'Cerrado', 'ZZAMB', 'No', 'No', NULL, NULL, 0, 9102, NULL),
       (9005, 9001, 'Zzfix basado directo', 'ZZNEMO5', 'ZZ-0005', 'No', 'No', 'Sí', 'No', 'Cerrado', 'DEFENSA', 'Sí', NULL, NULL, NULL, NULL, NULL, NULL),
       (9006, NULL, 'Zzfix otro', 'ZZNEMO6', 'ZZ-0006', 'No', 'No', 'No', 'Sí', 'Cerrado', 'DEFENSA', 'No', 'No', NULL, NULL, NULL, NULL, NULL)`.execute(
     bd.db,
@@ -65,7 +65,7 @@ beforeAll(async () => {
     VALUES (9003, 9001), (9003, 9002)`.execute(bd.db);
   await sql`INSERT INTO expedientes_legacy.tbexpedientesresponsables
       (idexpediente, idusuario, esjefeproyecto, correosiempre)
-    VALUES (9003, 9003, 'Sí', 'No')`.execute(bd.db);
+    VALUES (9003, 9103, 'Sí', 'No')`.execute(bd.db);
   await sql`INSERT INTO expedientes_legacy.tbracs (idrac, rac)
     VALUES (9001, 'Rac Zz')`.execute(bd.db);
   await sql`INSERT INTO expedientes_legacy.tbexpedientesracs (idexpediente, idrac)
