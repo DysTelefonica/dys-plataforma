@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, renameSync } from "node:fs";
+import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { abrirFicha, expect, foto, iniciarSesion, pestana, test, titulo } from "./ayudas";
 import {
@@ -192,21 +195,20 @@ test(titulo("D04"), async ({ page }) => {
   expect.soft(vitest(reg, "tests/ultimo-cambio.test.ts")).toMatch(/^8 passed/);
 });
 
-const AVISO_E2E_SIN_ENVIAR =
-  "Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)";
-/** Avisos del expediente 111 que hay ahora en el registro de la aplicación (JSON ECS de una línea). */
-const avisosDe111 = (reg: Registro) =>
-  lineasDeRegistro(reg, "Aviso a E2E sin enviar").filter(
-    (l) =>
-      l.message === AVISO_E2E_SIN_ENVIAR &&
-      (l.details as { expediente?: number } | undefined)?.expediente === 111,
-  ).length;
+const ESTADO_E2E_111 =
+  "SELECT (SELECT count(*) FROM expedientes_legacy.tbe2ecola) AS cola, (SELECT count(*) FROM expedientes_legacy.tbe2eenlaces WHERE idexpediente = 111) AS enlaces, (SELECT count(*) FROM expedientes_legacy.tbexpedientes WHERE hashactual IS NOT NULL) AS con_hash_actual;";
 
 test(titulo("D05"), async ({ page }) => {
   const reg = new Registro("D05");
-  reg.nota("Paso 1: un cambio confirmado y un rechazo en el expediente 111");
+  const carpeta = process.env.UAT_CARPETA_E2E;
+  if (!carpeta) throw new Error("Falta UAT_CARPETA_E2E");
+  reg.nota(
+    "Paso 1: un cambio confirmado y un rechazo en el expediente 111, que no está enlazado a E2E",
+  );
+  const antes = psql(reg, ESTADO_E2E_111);
+  expect(antes.filas[0]?.[1]).toBe("0");
+  const ficheros = readdirSync(carpeta);
   await iniciarSesion(page, "tramitadora");
-  const previos = avisosDe111(reg);
   await observaciones(page, 111, "UAT D05");
   await foto(page, "D05", "cambio-confirmado");
   await editar(page);
@@ -221,16 +223,13 @@ test(titulo("D05"), async ({ page }) => {
   );
   expect(cabecera.filas).toEqual([["UAT D05", "t"]]);
   reg.nota(
-    "Paso 3: el registro de la aplicación tiene un aviso por el cambio confirmado y ninguno por el rechazo",
+    "Paso 3: el expediente no está enlazado: el aviso no exporta nada (ni fila, ni fichero, ni HashActual)",
   );
-  await expect.poll(() => avisosDe111(reg), { timeout: 10_000 }).toBe(previos + 1);
-  reg.nota("Paso 4: el adaptador del MVP no escribe HashActual");
-  expect(
-    psql(reg, "SELECT count(*) FROM expedientes_legacy.tbexpedientes WHERE hashactual IS NOT NULL;")
-      .filas,
-  ).toEqual([["0"]]);
-  reg.nota("Paso 5: pruebas automáticas");
+  expect(psql(reg, ESTADO_E2E_111).filas).toEqual(antes.filas);
+  expect(readdirSync(carpeta)).toEqual(ficheros);
+  reg.nota("Paso 4: pruebas automáticas");
   expect.soft(vitest(reg, "tests/registrar.test.ts", "-t", "el aviso a E2E")).toMatch(pasan);
+  expect.soft(vitest(reg, "tests/e2e-aviso.test.ts", "-t", "sin enlazar")).toMatch(pasan);
 });
 
 test(titulo("D06"), async ({ page }) => {
@@ -320,4 +319,145 @@ test(titulo("D07"), async ({ page }) => {
   expect(despues.filas).toEqual(antes.filas);
   reg.nota("Paso 4: prueba de contrato");
   expect.soft(vitest(reg, "tests/contrato-legacy.test.ts")).toMatch(/^8 passed/);
+});
+
+const ID_E2E = 104;
+/** La raíz de la familia del 104: a ella se asocian la fila de la cola y los hashes. */
+const RAIZ_E2E = `WITH RECURSIVE s(id, padre) AS (SELECT idexpediente, idexpedientepadre FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ${ID_E2E} UNION ALL SELECT e.idexpediente, e.idexpedientepadre FROM expedientes_legacy.tbexpedientes e JOIN s ON e.idexpediente = s.padre) SELECT id FROM s WHERE padre IS NULL;`;
+const colaE2e = (raiz: string) =>
+  `SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = ${raiz} ORDER BY idcola;`;
+const hashesE2e = (raiz: string) =>
+  `SELECT coalesce(hashultimaexportacion, 'NULL') AS ultima, coalesce(hashactual, 'NULL') AS actual FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ${raiz};`;
+const enlacesVivosE2e = (raiz: string) =>
+  `SELECT count(*) FROM expedientes_legacy.tbe2eenlaces WHERE idexpediente IN (${ID_E2E}, ${raiz}) AND fechabaja IS NULL;`;
+
+/** «Enlazar a E2E» / «Desvincular de E2E» sobre un expediente (la API que usa el botón del buscador). */
+async function alternarE2e(page: Page, id: number) {
+  const respuesta = await page.request.post(`/api/expedientes/${id}/e2e`, { data: {} });
+  expect(respuesta.status()).toBe(200);
+}
+
+test(titulo("D08"), async ({ page }) => {
+  const reg = new Registro("D08");
+  const carpeta = process.env.UAT_CARPETA_E2E;
+  if (!carpeta) throw new Error("Falta UAT_CARPETA_E2E");
+
+  const raiz = psql(reg, RAIZ_E2E).filas[0]?.[0] ?? "";
+  expect(raiz).toMatch(/^\d+$/);
+  reg.nota(
+    `Paso 1: se enlaza el expediente ${ID_E2E} (familia de la raíz ${raiz}) a E2E: primera exportación, la del enlace`,
+  );
+  await iniciarSesion(page, "tramitadora");
+  await alternarE2e(page, ID_E2E);
+  const enlazado = psql(reg, colaE2e(raiz));
+  expect(enlazado.filas).toHaveLength(1);
+  const hashEnlace = enlazado.filas[0]?.[8];
+  expect(psql(reg, hashesE2e(raiz)).filas).toEqual([[hashEnlace, "NULL"]]);
+  const ficheros = readdirSync(carpeta);
+
+  reg.nota("Paso 2: Registrar un cambio en la ficha (Observaciones «UAT D08»)");
+  await observaciones(page, ID_E2E, "UAT D08");
+  await foto(page, "D08", "registrado");
+
+  reg.nota("Paso 3: una fila nueva en la cola, con el contrato del aviso de cambio");
+  const cambio = psql(reg, colaE2e(raiz));
+  expect(cambio.filas).toHaveLength(2);
+  const [, ordinal, origen, estado, importacion, usuario, marca, md5, hash] = cambio.filas[1] ?? [];
+  expect([origen, estado, importacion, usuario]).toEqual(["Auto", "Enviado", "Pendiente", "NULL"]);
+  expect(hash).toMatch(/^\d{10}$/);
+  expect(hash).not.toBe(hashEnlace);
+
+  reg.nota("Paso 4: el fichero nuevo tiene el nombre y los bytes de JSONGenerado");
+  const nombre = `${raiz}_${ordinal}_${marca}.json`;
+  expect(readdirSync(carpeta).filter((f) => !ficheros.includes(f))).toEqual([nombre]);
+  const bytes = readFileSync(join(carpeta, nombre));
+  reg.literal(`${nombre}: ${bytes.length} bytes`, bytes.subarray(0, 300).toString("utf8"));
+  expect(createHash("md5").update(bytes).digest("hex")).toBe(md5);
+  expect(bytes.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf]))).toBe(false);
+  expect(bytes.toString("utf8")).toContain("UAT D08");
+
+  reg.nota(
+    "Paso 5: HashUltimaExportacion y HashActual de la raíz = HashDetectado de la fila nueva",
+  );
+  expect(psql(reg, hashesE2e(raiz)).filas).toEqual([[hash, hash]]);
+
+  reg.nota("Paso 6: añadir un hito cambia lo exportado: otra fila y otro fichero");
+  await anadirHito(page, ID_E2E, "UAT D08", "2027-03-01");
+  const conHito = psql(reg, colaE2e(raiz));
+  expect(conHito.filas).toHaveLength(3);
+  const hashHito = conHito.filas[2]?.[8];
+  expect(hashHito).not.toBe(hash);
+  expect(psql(reg, hashesE2e(raiz)).filas).toEqual([[hashHito, hashHito]]);
+  const ficherosHito = readdirSync(carpeta);
+  expect(ficherosHito).toHaveLength(ficheros.length + 2);
+
+  reg.nota("Paso 7: repetir el mismo hito no cambia lo exportado: ni fila, ni fichero, ni hashes");
+  await abrirFicha(page, ID_E2E, "hitos");
+  await page.getByLabel("Descripción", { exact: true }).fill("UAT D08");
+  await page.getByLabel("Fecha", { exact: true }).fill("2027-03-01");
+  await page.getByRole("button", { name: "Añadir hito" }).click();
+  await page.getByRole("button", { name: "Sustituir" }).click();
+  await expect(page.getByText("Hito guardado.")).toBeVisible();
+  expect(psql(reg, colaE2e(raiz)).filas).toEqual(conHito.filas);
+  expect(psql(reg, hashesE2e(raiz)).filas).toEqual([[hashHito, hashHito]]);
+  expect(readdirSync(carpeta)).toEqual(ficherosHito);
+
+  reg.nota(
+    "Paso 8: se desvincula para no afectar a las demás pruebas; la cola y la carpeta no cambian",
+  );
+  await alternarE2e(page, ID_E2E);
+  expect(psql(reg, enlacesVivosE2e(raiz)).filas).toEqual([["0"]]);
+  expect(psql(reg, colaE2e(raiz)).filas).toEqual(conHito.filas);
+
+  reg.nota("Paso 9: pruebas automáticas");
+  expect.soft(vitest(reg, "tests/e2e-aviso.test.ts")).toMatch(pasan);
+});
+
+test(titulo("D09"), async ({ page }) => {
+  const reg = new Registro("D09");
+  const carpeta = process.env.UAT_CARPETA_E2E;
+  if (!carpeta) throw new Error("Falta UAT_CARPETA_E2E");
+  const apartada = `${carpeta}-apartada`;
+
+  const raiz = psql(reg, RAIZ_E2E).filas[0]?.[0] ?? "";
+  expect(raiz).toMatch(/^\d+$/);
+  reg.nota(
+    `Paso 1: se enlaza el expediente ${ID_E2E} (familia de la raíz ${raiz}); queda su primera exportación y se toma el estado`,
+  );
+  await iniciarSesion(page, "tramitadora");
+  await alternarE2e(page, ID_E2E);
+  const antes = { cola: psql(reg, colaE2e(raiz)).filas, hashes: psql(reg, hashesE2e(raiz)).filas };
+  const ficheros = readdirSync(carpeta);
+  const erroresAviso = () =>
+    lineasDeRegistro(reg, "No se pudo exportar a E2E el cambio del expediente").filter(
+      (l) => (l.log as { level?: string } | undefined)?.level === "ERROR",
+    ).length;
+  const erroresPrevios = erroresAviso();
+
+  reg.nota("Paso 2: la carpeta de entrada de E2E deja de estar disponible y se registra un cambio");
+  renameSync(carpeta, apartada);
+  try {
+    await observaciones(page, ID_E2E, "UAT D09");
+    await foto(page, "D09", "guardado-sin-entrega");
+  } finally {
+    renameSync(apartada, carpeta);
+  }
+
+  reg.nota("Paso 3: lo guardado se mantiene; no hay fila, ni fichero, ni cambio de hashes");
+  expect(
+    psql(
+      reg,
+      `SELECT observaciones FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ${ID_E2E};`,
+    ).filas,
+  ).toEqual([["UAT D09"]]);
+  expect(psql(reg, colaE2e(raiz)).filas).toEqual(antes.cola);
+  expect(psql(reg, hashesE2e(raiz)).filas).toEqual(antes.hashes);
+  expect(readdirSync(carpeta)).toEqual(ficheros);
+
+  reg.nota("Paso 4: el registro de la aplicación deja un ERROR del aviso de esta ejecución");
+  await expect.poll(erroresAviso, { timeout: 10_000 }).toBe(erroresPrevios + 1);
+
+  reg.nota("Paso 5: se desvincula");
+  await alternarE2e(page, ID_E2E);
+  expect(psql(reg, enlacesVivosE2e(raiz)).filas).toEqual([["0"]]);
 });
