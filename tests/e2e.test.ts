@@ -443,6 +443,33 @@ describe("rechazos: no cambian nada", () => {
   });
 });
 
+describe("enlaces simultáneos de familias distintas", () => {
+  it("los dos terminan en 200 con ordinales consecutivos y sin duplicados (el cálculo del máximo se serializa)", async () => {
+    // Fuerza la carrera: tras leer el máximo, cada enlace de IND y OTRO_AM espera 0,5 s antes de escribir,
+    // así que sin bloqueo las dos transacciones leen el mismo máximo y la segunda choca con el índice único.
+    await sql`CREATE OR REPLACE FUNCTION expedientes_legacy.e2e_pausa() RETURNS trigger
+      LANGUAGE plpgsql AS $$ BEGIN
+        PERFORM pg_sleep(0.5); RETURN NEW; END $$`.execute(bd.db);
+    await sql`CREATE TRIGGER e2e_pausa BEFORE INSERT ON expedientes_legacy.tbe2eenlaces
+      FOR EACH ROW EXECUTE FUNCTION expedientes_legacy.e2e_pausa()`.execute(bd.db);
+    try {
+      const [a, b] = await Promise.all([alternar(IND), alternar(OTRO_AM)]);
+      expect(a.statusCode, a.body).toBe(200);
+      expect(b.statusCode, b.body).toBe(200);
+      const o = await ordinales([IND, OTRO_AM]);
+      const ambos = [o[IND], o[OTRO_AM]] as number[];
+      expect(new Set(ambos).size).toBe(2);
+      expect(ambos.sort((x, y) => x - y)).toEqual([MAX_PREVIO + 1, MAX_PREVIO + 2]);
+      expect((await enlaces()).map((e) => e.ordinale2e).sort()).toEqual(
+        [MAX_PREVIO + 1, MAX_PREVIO + 2].sort(),
+      );
+    } finally {
+      await sql`DROP TRIGGER IF EXISTS e2e_pausa ON expedientes_legacy.tbe2eenlaces`.execute(bd.db);
+      await sql`DROP FUNCTION IF EXISTS expedientes_legacy.e2e_pausa()`.execute(bd.db);
+    }
+  });
+});
+
 describe("suplantación", () => {
   async function suplantar(modo: "ver" | "actuar") {
     const headers = await sesionDe(app, MARTA);

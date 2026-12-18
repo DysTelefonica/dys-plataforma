@@ -20,9 +20,10 @@ import { ahoraEnMadrid } from "./ultimo-cambio.js";
  *  - no llaman a RegistrarUltimoCambio ni a NotificarCambioE2E (ni el formulario, ni el servicio, ni
  *    ExpedienteEntidadOperaciones.Registrar): aquí tampoco.
  * El usuario es el id de la Lanzadera del sujeto (en «Actuar como», el sujeto); sin él no se escribe
- * nada (409). Las filas de la familia se bloquean por id, sin interbloqueos; si dos familias
- * disjuntas reservan a la vez el mismo ordinal, el índice único lo rechaza: 409, todo se deshace y
- * no hay reintento automático.
+ * nada (409). Las filas de la familia se bloquean por id, sin interbloqueos, y el cálculo del ordinal
+ * de dos familias disjuntas se serializa con un bloqueo de aviso (como el alta); si aun así se
+ * reserva el mismo ordinal (p. ej. un front de Access), el índice único lo rechaza: 409, todo se
+ * deshace y no hay reintento automático.
  */
 
 /**
@@ -87,6 +88,9 @@ type Trx = Transaction<Database>;
 
 const SIN_ORDINAL = 2147483647; // E2E_FAMILY_ORDINAL_MAX_NULL_SORT (E2EFamilyExportHelper.bas:5)
 const MOTIVO_BAJA = "Manual desde Gestión";
+
+/** La clave del bloqueo de aviso que serializa el cálculo del ordinal al enlazar (como `CLAVE_BLOQUEO_ALTA`). */
+export const CLAVE_BLOQUEO_E2E = "expedientes_legacy.tbexpedientes.ordinale2e";
 
 /** `FindRootExpedienteId` (:164-189): sube por el padre hasta la raíz; ante un ciclo, el primer repetido. */
 async function raizDe(trx: Trx, id: number): Promise<number | null> {
@@ -217,6 +221,9 @@ export function registrarE2E(
         }
 
         // EnlazarFamilia (:75-158): el MAX se lee una vez; el ordinal es MAX + posición (1..N).
+        // El bloqueo de aviso serializa el cálculo entre familias distintas (el FOR UPDATE solo protege
+        // la propia); se libera al cerrar la transacción. Desvincular no lee ningún máximo: no lo toma.
+        await sql`SELECT pg_advisory_xact_lock(hashtext(${CLAVE_BLOQUEO_E2E}))`.execute(trx);
         const maximo = Number(
           (
             await sql<{ m: number | null }>`SELECT max(ordinale2e) AS m
