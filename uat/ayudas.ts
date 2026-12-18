@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test as base, expect, type Page } from "@playwright/test";
+import { PARTES } from "./partes";
 
 export { expect };
 
@@ -68,20 +69,15 @@ export function fechaMasMeses(meses: number, base = new Date()): string {
 }
 
 type Caso = { id: string; titulo: string; audiencia: string; pasos: string[]; esperado: string };
-const CASOS: Caso[] = ["casos-ficha.json", "casos-busqueda.json", "casos-alta.json"].flatMap(
-  (archivo) => {
-    const ruta = join(import.meta.dirname, "..", "docs", "uat", archivo);
-    return existsSync(ruta) ? (JSON.parse(readFileSync(ruta, "utf8")) as Caso[]) : [];
-  },
-);
+const CASOS: Caso[] = PARTES.map((p) => p.casos).flatMap((archivo) => {
+  const ruta = join(import.meta.dirname, "..", "docs", "uat", archivo);
+  return existsSync(ruta) ? (JSON.parse(readFileSync(ruta, "utf8")) as Caso[]) : [];
+});
 
 /** Título del test: el id del caso y su título tal como figura en `casos-<parte>.json`. */
 export function titulo(id: string): string {
   const caso = CASOS.find((c) => c.id === id);
-  if (!caso)
-    throw new Error(
-      `El caso ${id} no existe en casos-ficha.json, casos-busqueda.json ni casos-alta.json`,
-    );
+  if (!caso) throw new Error(`El caso ${id} no existe en ${PARTES.map((p) => p.casos).join(", ")}`);
   return `${id} · ${caso.titulo}`;
 }
 

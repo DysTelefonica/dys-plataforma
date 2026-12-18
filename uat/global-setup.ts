@@ -4,6 +4,7 @@ import { createWriteStream, existsSync, mkdirSync, readFileSync } from "node:fs"
 import { createServer } from "node:net";
 import { join } from "node:path";
 import pg from "pg";
+import { PARTES } from "./partes";
 
 /*
  * Prepara un entorno limpio y desechable para el UAT: un postgres:16 en un puerto aleatorio, las
@@ -89,11 +90,13 @@ export default async function setup(): Promise<() => Promise<void>> {
       execFileSync(file, args, { cwd: RAIZ, env: entorno, stdio: "inherit" });
     }
 
-    // Preparación de datos sintéticos para ficha y buscador (la del alta la aplican sus suites).
+    // Preparación de las partes de ámbito global (las de ámbito `suite` las aplican sus suites).
     const cliente = new pg.Client({ connectionString: databaseUrl });
     await cliente.connect();
     try {
-      for (const archivo of ["preparacion-ficha.sql", "preparacion-busqueda.sql"]) {
+      for (const { archivo } of PARTES.map((p) => p.preparacion).filter(
+        (p) => p.ambito === "global",
+      )) {
         const rutaSql = join(RAIZ, "docs", "uat", archivo);
         if (existsSync(rutaSql)) await cliente.query(readFileSync(rutaSql, "utf8"));
       }

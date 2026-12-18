@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import type { Reporter, TestCase, TestResult } from "@playwright/test/reporter";
+import { PARTES } from "./partes";
 
 /*
  * Al terminar `pnpm uat`, guarda el resultado de cada caso (el id va al principio del título del test)
@@ -33,10 +34,9 @@ export default class InformeHtml implements Reporter {
     if (this.resultados.size === 0) return;
     const ruta = path.join(RAIZ, "uat", ".resultados", "casos-resultado.json");
     const ids = [...this.resultados.keys()];
-    const partes: ("ficha" | "busqueda" | "alta")[] = [];
-    if (ids.some((id) => /^[UD]\d{2}$/.test(id))) partes.push("ficha");
-    if (ids.some((id) => /^B[UD]\d{2}$/.test(id))) partes.push("busqueda");
-    if (ids.some((id) => /^A[UD]\d{2}$/.test(id))) partes.push("alta");
+    const partes = PARTES.filter((p) => ids.some((id) => new RegExp(p.prefijoId).test(id))).map(
+      (p) => p.nombre,
+    );
     try {
       fs.mkdirSync(path.dirname(ruta), { recursive: true });
       fs.writeFileSync(ruta, JSON.stringify([...this.resultados.values()], null, 2));

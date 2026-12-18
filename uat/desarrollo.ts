@@ -3,6 +3,7 @@ import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { EVIDENCIAS } from "./ayudas";
+import { parteDeId } from "./partes";
 
 /*
  * Utilidades de los casos D*: consultas SQL con el `psql` del contenedor desechable del UAT, órdenes de
@@ -24,11 +25,8 @@ export class Registro {
   private readonly ruta: string;
   constructor(readonly id: string) {
     this.ruta = join(EVIDENCIAS, `${id}.txt`);
-    const parte = id.startsWith("B")
-      ? "UAT del buscador de expedientes"
-      : id.startsWith("A")
-        ? "UAT del alta de expedientes"
-        : "UAT de la ficha del expediente";
+    const parte = parteDeId(id)?.registro;
+    if (!parte) throw new Error(`El caso ${id} no pertenece a ninguna parte de uat/partes.json`);
     writeFileSync(
       this.ruta,
       `Evidencia del caso ${id} (${parte}). Base y aplicación desechables, datos sintéticos.\n`,

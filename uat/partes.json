@@ -1,0 +1,35 @@
+[
+  {
+    "nombre": "ficha",
+    "casos": "casos-ficha.json",
+    "prefijoId": "^[UD]\\d{2}$",
+    "funcionalidad": "Ficha del expediente",
+    "idFuncionalidad": "EXPWEB-FICHA",
+    "enlace": "http://localhost:8000",
+    "sufijo": "",
+    "registro": "UAT de la ficha del expediente",
+    "preparacion": { "archivo": "preparacion-ficha.sql", "ambito": "global" }
+  },
+  {
+    "nombre": "busqueda",
+    "casos": "casos-busqueda.json",
+    "prefijoId": "^B[UD]\\d{2}$",
+    "funcionalidad": "Buscador de expedientes",
+    "idFuncionalidad": "EXPWEB-BUSQUEDA",
+    "enlace": "http://localhost:8000/expedientes",
+    "sufijo": "-busqueda",
+    "registro": "UAT del buscador de expedientes",
+    "preparacion": { "archivo": "preparacion-busqueda.sql", "ambito": "global" }
+  },
+  {
+    "nombre": "alta",
+    "casos": "casos-alta.json",
+    "prefijoId": "^A[UD]\\d{2}$",
+    "funcionalidad": "Alta de expedientes",
+    "idFuncionalidad": "EXPWEB-ALTA",
+    "enlace": "http://localhost:8000/expedientes/nuevo",
+    "sufijo": "-alta",
+    "registro": "UAT del alta de expedientes",
+    "preparacion": { "archivo": "preparacion-alta.sql", "ambito": "suite" }
+  }
+]
