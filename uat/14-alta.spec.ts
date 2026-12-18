@@ -62,8 +62,14 @@ test(titulo("AU01"), async ({ page }) => {
 
 test(titulo("AU02"), async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
+  // La lista y su barra se pintan al llegar la búsqueda: se espera a esa respuesta y al botón
+  // habilitado antes de pulsar, y se comprueba la navegación antes de rellenar.
+  const buscada = page.waitForResponse((r) => r.url().includes("/api/busqueda?"));
   await abrirBusqueda(page);
-  await barra(page, "lo").getByRole("button", { name: "Alta", exact: true }).click();
+  await buscada;
+  const alta = barra(page, "lo").getByRole("button", { name: "Alta", exact: true });
+  await expect(alta).toBeEnabled();
+  await alta.click();
   await expect(page).toHaveURL(/\/expedientes\/nuevo\?tipo=lote$/);
   await datosBasicos(page);
   await campo(page, "Título").fill("Lote UAT AU02");
