@@ -2,7 +2,7 @@ import { sql } from "kysely";
 import { MENSAJES_E2E } from "../../shared/e2e.js";
 import { MENSAJE_FALLO_ENTREGA, Rechazo, type Trx } from "../e2e.js";
 import { generarJsonE2E } from "../e2e-json/index.js";
-import type { PuertoEntregaE2E } from "../entrega-e2e/puerto.js";
+import { causaFalloEntrega, type PuertoEntregaE2E } from "../entrega-e2e/puerto.js";
 import { ahoraEnMadrid } from "../ultimo-cambio.js";
 
 /**
@@ -126,7 +126,14 @@ export async function exportarFamiliaE2E(
       await entrega.entregar({ nombre, contenido: json });
     } catch (error) {
       solicitud.log.error(
-        { raiz: solicitud.raiz, ordinal, error: String(error) },
+        {
+          event_code: "e2e.entrega.fallida",
+          raiz: solicitud.raiz,
+          ordinal,
+          nombre,
+          causa: causaFalloEntrega(error),
+          error: String(error),
+        },
         `No se pudo entregar el JSON a la carpeta de entrada de E2E: se deshace ${solicitud.operacion}`,
       );
       throw new Rechazo(502, MENSAJE_FALLO_ENTREGA);

@@ -14,6 +14,9 @@ import {
   type StructuredLogEvent,
 } from "./types.js";
 
+/** `event.code`: minúsculas, dígitos y `_`, en segmentos separados por `.`; máximo 64 caracteres. */
+export const CODIGO_EVENTO_VALIDO = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$/;
+
 function normalizeDurationMs(raw: number | undefined): number | undefined {
   if (raw === undefined || !Number.isFinite(raw) || raw < 0) return undefined;
   return Math.round(raw * 100) / 100;
@@ -70,6 +73,11 @@ export class StructuredLogger {
       event: {
         category,
         action,
+        ...(fields.code !== undefined &&
+        fields.code.length <= 64 &&
+        CODIGO_EVENTO_VALIDO.test(fields.code)
+          ? { code: fields.code }
+          : {}),
         ...(fields.outcome ? { outcome: fields.outcome } : {}),
         ...(durationMs !== undefined ? { duration_ms: durationMs } : {}),
       },

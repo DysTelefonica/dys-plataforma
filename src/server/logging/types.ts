@@ -89,6 +89,8 @@ export type StructuredLogEvent = {
   event: {
     category: EventCategory;
     action: string;
+    /** Identificador estable del suceso (p. ej. `e2e.entrega.fallida`), para alertas sobre los logs. */
+    code?: string;
     outcome?: EventOutcome;
     duration_ms?: number;
   };
@@ -104,6 +106,8 @@ export type StructuredLogEvent = {
 
 export type LogFields = {
   category?: EventCategory;
+  /** `event.code`: identificador corto y estable, sin datos de usuario (ver `CODIGO_EVENTO_VALIDO`). */
+  code?: string;
   outcome?: EventOutcome;
   duration_ms?: number;
   user?: UserLogContext;

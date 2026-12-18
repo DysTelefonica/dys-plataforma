@@ -1,27 +1,32 @@
-import { open, readFile, rename, stat, unlink } from "node:fs/promises";
+import { open, readFile, stat, unlink } from "node:fs/promises";
 import { join } from "node:path";
-import type { EntregaE2E, PuertoEntregaE2E } from "./puerto.js";
+import { type EntregaE2E, ErrorEntregaE2E, type PuertoEntregaE2E } from "./puerto.js";
 
-/** Un nombre simple `.json`: no empieza por punto (así nunca choca con un temporal), sin separadores ni `..`. */
+/** Un nombre simple `.json`: no empieza por punto, sin separadores ni `..`. */
 const NOMBRE_VALIDO = /^[A-Za-z0-9_][A-Za-z0-9_.-]*\.json$/;
-
-/**
- * Nombre del temporal, acordado con SANEAMIENTO y Automatización: `<nombre>.tmp` en la MISMA carpeta
- * (así el renombrado es atómico) y el hook de E2E solo recoge `.json`. Un temporal que quedara de una
- * ejecución cortada se sobrescribe en el reintento.
- */
-function nombreTemporal(nombre: string): string {
-  return `${nombre}.tmp`;
-}
 
 function esNoExiste(error: unknown): boolean {
   return (error as NodeJS.ErrnoException)?.code === "ENOENT";
 }
 
+function esExiste(error: unknown): boolean {
+  return (error as NodeJS.ErrnoException)?.code === "EEXIST";
+}
+
 /**
- * Adaptador de carpeta del puerto de entrega: escribe en `directorio` (un volumen hoy). No crea la
- * carpeta (si falta, falla) y no escribe fuera de ella. UTF-8 sin BOM, exactamente el texto dado:
- * temporal en la misma carpeta, `fsync` y renombrado, así el fichero final nunca aparece a medias.
+ * Adaptador de carpeta del puerto de entrega: escribe en `directorio` (un volumen hoy), calcado del
+ * drainer del legacy `Copy-JsonToFolder` (`00_Automatizacion/bats/vbs/E2E_ProcesarCola.ps1:132-156`,
+ * con el borrado ante fallo de `:303-312`): escritura DIRECTA al nombre final, sin temporal ni
+ * renombrado, UTF-8 sin BOM y exactamente el texto dado. El verificador de E2E solo lee
+ * `[TEST_]<ID>_<Ord>_<ts>.json` y el hook procesa el fichero cuando aparece, igual que con el legacy.
+ *
+ * - Creación exclusiva (`wx`): nunca sobrescribe, y no hay carrera entre «existe» y «escribe».
+ * - Si ya existe: mismos bytes → termina bien sin escribir (idempotente); otros → error y el fichero
+ *   queda intacto.
+ * - Si la escritura falla después de crear el fichero, se borra ESE fichero (lo creamos nosotros) y se
+ *   relanza; un fichero que no creamos nunca se borra.
+ * - NO crea la carpeta (a diferencia del legacy, que sí): decisión de la web, porque con un volumen de
+ *   Docker sin montar acabaría escribiendo dentro del contenedor, donde E2E no lo ve. Si falta, falla.
  */
 export function adaptadorEntregaCarpeta(directorio: string): PuertoEntregaE2E {
   return {
@@ -36,38 +41,40 @@ export function adaptadorEntregaCarpeta(directorio: string): PuertoEntregaE2E {
         throw error;
       });
       if (!info?.isDirectory()) {
-        throw new Error("La carpeta de entrada de E2E no existe o no es una carpeta.");
+        throw new ErrorEntregaE2E(
+          "carpeta-inexistente",
+          "La carpeta de entrada de E2E no existe, no está montada o no es una carpeta; no se crea.",
+        );
       }
 
       const bytes = Buffer.from(contenido, "utf8");
       const destino = join(directorio, nombre);
 
-      let existente: Buffer | null = null;
+      let fichero: Awaited<ReturnType<typeof open>>;
       try {
-        existente = await readFile(destino);
+        fichero = await open(destino, "wx");
       } catch (error) {
-        if (!esNoExiste(error)) throw error;
-      }
-      if (existente) {
+        if (!esExiste(error)) throw error;
+        const existente = await readFile(destino);
         if (existente.equals(bytes)) return;
-        throw new Error(
+        throw new ErrorEntregaE2E(
+          "fichero-distinto",
           `El fichero ${nombre} ya existe en la carpeta de entrada de E2E con otros bytes; no se sobrescribe.`,
         );
       }
-
-      const temporal = join(directorio, nombreTemporal(nombre));
       try {
-        const fichero = await open(temporal, "w");
         try {
           await fichero.writeFile(bytes);
-          await fichero.sync();
         } finally {
           await fichero.close();
         }
-        await rename(temporal, destino);
       } catch (error) {
-        await unlink(temporal).catch(() => undefined);
-        throw error;
+        await unlink(destino).catch(() => undefined);
+        throw new ErrorEntregaE2E(
+          "escritura-parcial",
+          `No se pudo escribir ${nombre} en la carpeta de entrada de E2E; se ha borrado el fichero incompleto.`,
+          { cause: error },
+        );
       }
     },
   };

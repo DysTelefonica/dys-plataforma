@@ -14,10 +14,34 @@ export type EntregaE2E = {
   contenido: string;
 };
 
+/** Por qué falló una entrega, para el registro y las alertas (sin el contenido del JSON). */
+export type CausaFalloEntregaE2E =
+  | "carpeta-inexistente"
+  | "fichero-distinto"
+  | "escritura-parcial"
+  | "error-escritura";
+
+/** Fallo de entrega con causa estable; cualquier otro error de un adaptador cuenta como `error-escritura`. */
+export class ErrorEntregaE2E extends Error {
+  constructor(
+    readonly causa: CausaFalloEntregaE2E,
+    mensaje: string,
+    opciones?: ErrorOptions,
+  ) {
+    super(mensaje, opciones);
+    this.name = "ErrorEntregaE2E";
+  }
+}
+
+export function causaFalloEntrega(error: unknown): CausaFalloEntregaE2E {
+  return error instanceof ErrorEntregaE2E ? error.causa : "error-escritura";
+}
+
 export interface PuertoEntregaE2E {
   /**
    * Entrega el fichero. Un reintento con el mismo nombre y los mismos bytes termina bien (idempotente);
-   * con el mismo nombre y otros bytes lanza y deja intacto lo ya entregado. Cualquier fallo lanza.
+   * con el mismo nombre y otros bytes lanza y deja intacto lo ya entregado. Cualquier fallo lanza
+   * (`ErrorEntregaE2E` con su causa) y no deja a medias un fichero que el propio adaptador creó.
    */
   entregar(entrega: EntregaE2E): Promise<void>;
 }

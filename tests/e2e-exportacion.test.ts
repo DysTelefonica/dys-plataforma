@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
@@ -7,8 +7,11 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { buildApp } from "../src/server/app.js";
 import { loadConfig } from "../src/server/config.js";
 import { MENSAJE_FALLO_ENTREGA } from "../src/server/e2e.js";
+import { crearAdaptadorColaE2E } from "../src/server/e2e-exportacion/index.js";
 import { generarJsonE2E } from "../src/server/e2e-json/index.js";
+import { ErrorEntregaE2E } from "../src/server/entrega-e2e/puerto.js";
 import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
+import { createLogger, type StructuredLogEvent } from "../src/server/logging/index.js";
 import { sembrar } from "../src/server/seed-datos.js";
 import { MENSAJES_E2E } from "../src/shared/e2e.js";
 import { limpiarEstado, SESSION_SECRET, sesionDe, TRAMITADORA } from "./helpers.js";
@@ -25,6 +28,7 @@ let bd: BdTemporal;
 let app: FastifyInstance;
 let cookie: { cookie: string };
 let carpeta: string;
+let stderr: string[] = [];
 
 const RAIZ = 9401;
 const HIJO = 9402;
@@ -42,7 +46,14 @@ async function crear(id: number, flags: [string, string, string, string], padre:
             ${esam}, ${eslote}, ${esbasado}, ${esexpediente})`.execute(bd.db);
 }
 
-async function montar(opciones: { carpeta?: string } = {}): Promise<FastifyInstance> {
+const erroresEntrega = (): StructuredLogEvent[] =>
+  stderr
+    .map((linea) => JSON.parse(linea) as StructuredLogEvent)
+    .filter((e) => e.event.code === "e2e.entrega.fallida");
+
+async function montar(
+  opciones: { carpeta?: string; entrega?: { entregar: () => Promise<void> } } = {},
+): Promise<FastifyInstance> {
   await sembrarUsuarios(bd.db);
   return buildApp({
     commit: "test",
@@ -50,6 +61,18 @@ async function montar(opciones: { carpeta?: string } = {}): Promise<FastifyInsta
     sessionSecret: SESSION_SECRET,
     ahora: () => INSTANTE,
     ...(opciones.carpeta !== undefined && { carpetaEntradaE2E: opciones.carpeta }),
+    ...(opciones.entrega && {
+      colaExportacionE2E: crearAdaptadorColaE2E({
+        entrega: opciones.entrega,
+        ahora: () => INSTANTE,
+      }),
+    }),
+    logger: createLogger({
+      serviceName: "expedientes-web",
+      environment: "test",
+      stdout: { write: () => {} },
+      stderr: { write: (linea) => stderr.push(linea) },
+    }),
   });
 }
 
@@ -127,6 +150,7 @@ beforeEach(async () => {
   await crear(OTRO, ["No", "No", "No", "Sí"], null);
   await fijarSecuencia(100);
   carpeta = mkdtempSync(join(tmpdir(), "e2e-entrada-"));
+  stderr = [];
   app = await montar({ carpeta });
   cookie = await sesionDe(app, TRAMITADORA);
 });
@@ -203,7 +227,63 @@ describe("Enlazar con la exportación real", () => {
     expect(readdirSync(carpeta)).toEqual([]);
     const { rows } = await sql`SELECT 1 FROM expedientes_legacy.tbe2eenlaces`.execute(bd.db);
     expect(rows).toEqual([]);
+    expect(await cola()).toEqual([]);
+    const hashes = await sql<{ h: string | null; a: string | null }>`
+      SELECT hashultimaexportacion AS h, hashactual AS a FROM expedientes_legacy.tbexpedientes
+      WHERE idexpediente = ANY(${IDS}::int[])`.execute(bd.db);
+    expect(hashes.rows.every((r) => r.h === null && r.a === null)).toBe(true);
+    const lineas = erroresEntrega();
+    expect(lineas).toHaveLength(1);
+    expect(lineas[0]?.log.level).toBe("ERROR");
+    expect(lineas[0]?.details).toMatchObject({ raiz: RAIZ, causa: "carpeta-inexistente" });
+    expect(lineas[0]?.message).not.toContain("{");
   });
+
+  it("si ya existe otro fichero con ese nombre: 502, el fichero queda intacto, sin fila, y un ERROR con la causa", async () => {
+    const nombre = `${RAIZ}_101_20261214110000.json`;
+    writeFileSync(join(carpeta, nombre), "ajeno");
+    const antes = await instantanea();
+
+    const res = await alternar(RAIZ);
+    expect(res.statusCode, res.body).toBe(502);
+    expect(readFileSync(join(carpeta, nombre), "utf8")).toBe("ajeno");
+    expect(await instantanea()).toBe(antes);
+    const lineas = erroresEntrega();
+    expect(lineas).toHaveLength(1);
+    expect(lineas[0]?.details).toMatchObject({
+      raiz: RAIZ,
+      ordinal: 101,
+      causa: "fichero-distinto",
+    });
+    expect(JSON.stringify(lineas[0])).not.toContain("ajeno");
+  });
+
+  it.each([
+    ["escritura-parcial", new ErrorEntregaE2E("escritura-parcial", "No se pudo escribir")],
+    ["error-escritura", new Error("EACCES simulado")],
+  ])(
+    "un fallo de entrega con causa %s deshace la operación y se registra con su causa",
+    async (causa, fallo) => {
+      await app.close();
+      app = await montar({
+        entrega: {
+          entregar: async () => {
+            throw fallo;
+          },
+        },
+      });
+      cookie = await sesionDe(app, TRAMITADORA);
+      const antes = await instantanea();
+
+      const res = await alternar(RAIZ);
+      expect(res.statusCode, res.body).toBe(502);
+      expect(await instantanea()).toBe(antes);
+      const lineas = erroresEntrega();
+      expect(lineas).toHaveLength(1);
+      expect(lineas[0]?.details).toMatchObject({ raiz: RAIZ, causa });
+      expect(lineas[0]?.event.outcome).toBe("failure");
+    },
+  );
 
   it("una secuencia por detrás de filas escritas por Access (MAX+1): reintenta con el siguiente valor", async () => {
     for (const o of [101, 102]) {

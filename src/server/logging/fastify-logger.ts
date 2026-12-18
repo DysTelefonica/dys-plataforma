@@ -16,7 +16,8 @@ const NIVEL: Record<Metodo, LogLevel> = {
 /**
  * Logger de Fastify (`request.log`, `app.log`) que delega en el logger estructurado ECS.
  * Acepta la forma de pino que usa el servidor: `(objeto, mensaje)`, `(mensaje)` o `(error)`.
- * `err` pasa a `error.*`; el resto del objeto va a `details`, que redacta `redactRecord`.
+ * `err` pasa a `error.*`; `event_code` (opcional) pasa a `event.code` y no se copia a `details`; el resto
+ * del objeto va a `details`, que redacta `redactRecord`.
  */
 export function createFastifyLogger(logger: StructuredLogger): FastifyBaseLogger {
   const emitir = (metodo: Metodo, primero: unknown, segundo?: unknown): void => {
@@ -25,14 +26,16 @@ export function createFastifyLogger(logger: StructuredLogger): FastifyBaseLogger
     let mensaje = typeof segundo === "string" ? segundo : "";
     let err: unknown;
     let details: Record<string, unknown> | undefined;
+    let code: string | undefined;
     if (typeof primero === "string") {
       mensaje = primero;
     } else if (primero instanceof Error) {
       err = primero;
       mensaje ||= primero.message;
     } else if (primero && typeof primero === "object") {
-      const { err: error, ...resto } = primero as Record<string, unknown>;
+      const { err: error, event_code: codigo, ...resto } = primero as Record<string, unknown>;
       err = error;
+      if (typeof codigo === "string") code = codigo;
       if (Object.keys(resto).length > 0) details = resto;
     }
     logger.emit(
@@ -40,6 +43,7 @@ export function createFastifyLogger(logger: StructuredLogger): FastifyBaseLogger
       "app.log",
       mensaje,
       {
+        ...(code !== undefined ? { code } : {}),
         ...(details ? { details } : {}),
         ...(err !== undefined || nivel === "ERROR" || nivel === "FATAL"
           ? { outcome: "failure" as const }

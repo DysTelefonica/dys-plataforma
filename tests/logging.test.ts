@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { loadConfig } from "../src/server/config.js";
 import type { Identidad } from "../src/server/identidad/puerto.js";
 import {
+  createFastifyLogger,
   createKyselyLogHandler,
   createLogger,
   extractOrCreateTraceContext,
@@ -44,6 +45,41 @@ function at<T>(items: readonly T[], index: number): T {
 }
 
 describe("structured logging (ECS JSON)", () => {
+  it("event.code: sale con el código estable y no se copia a details; sin código la línea no cambia", () => {
+    const sinks = createMemorySinks();
+    const logger = createLogger({
+      serviceName: "expedientes-web",
+      environment: "test",
+      stdout: sinks.stdout,
+      stderr: sinks.stderr,
+      now: () => new Date("2026-04-10T10:15:30.123Z"),
+    });
+    const log = createFastifyLogger(logger);
+
+    log.error({ raiz: 7 }, "Fallo corriente");
+    expect(sinks.stderrLines[0]).not.toContain('"code"');
+    const [sinCodigo] = sinks.allEvents();
+    expect(sinCodigo?.event).toEqual({
+      category: "application",
+      action: "app.log",
+      outcome: "failure",
+    });
+    expect(sinCodigo?.details).toEqual({ raiz: 7 });
+
+    log.error({ event_code: "e2e.entrega.fallida", raiz: 7 }, "Fallo con código");
+    const conCodigo = sinks.allEvents()[1];
+    expect(conCodigo?.event).toEqual({
+      category: "application",
+      action: "app.log",
+      code: "e2e.entrega.fallida",
+      outcome: "failure",
+    });
+    expect(conCodigo?.details).toEqual({ raiz: 7 });
+
+    logger.error("x.y", "Código no válido", undefined, { code: "Con Espacios y datos 123" });
+    expect(sinks.allEvents()[2]?.event).not.toHaveProperty("code");
+  });
+
   it("emits single-line JSON with consistent ECS fields and respects log levels", () => {
     const sinks = createMemorySinks();
     const fixedDate = new Date("2026-04-10T10:15:30.123Z");
