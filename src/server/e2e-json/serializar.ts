@@ -63,18 +63,38 @@ function meta(total: number, m: MetaE2E): MiembroE2E {
 }
 
 /**
- * `CStr` de un Double de VBA, con el punto decimal (`Replace(JsonValue, ",", ".")`, JsonConverter.bas:449):
- * 15 cifras significativas como máximo. VBA pasa a notación científica fuera de [1E-3, 1E15); ese
- * formato no está contrastado con el legacy, así que se rechaza en lugar de arriesgar una divergencia.
+ * Texto de un Double de VBA con el punto decimal (`Replace(JsonValue, ",", ".")`,
+ * JsonConverter.bas:447-449; `VarBstrFromR8` de OLE). Regla, contrastada con la referencia `ext1`
+ * (odd/contraste-paridad-42.md, L22 de odd/tasks/e2e-exportador.md):
+ * - hasta 15 cifras significativas, redondeadas; la mantisa sin ceros finales;
+ * - con e = exponente decimal del valor ya redondeado: plano si -15 <= e < 15
+ *   (`999999999999999`, `0.0001`, `0.000000000000001`); científico si e >= 15 (`1E+15`, `1.5E+20`)
+ *   o e <= -20 (`1E-20`, `1.5E-30`);
+ * - científico: mantisa (`d` o `d.ddd`), `E`, signo `+`/`-` y exponente sin relleno de ceros;
+ * - e entre -19 y -16 (valores en (1E-20, 1E-15)) la referencia no los cubre: se rechazan.
+ * El redondeo a 15 cifras de valores como 0.1+0.2 o 1/3 y de los científicos con más de 3 cifras
+ * (1234567890123456 -> 1.23456789012346E+15) sigue la regla de OLE, pero la referencia no los incluye.
  */
 function numero(n: number): string {
   if (!Number.isFinite(n)) throw new Error(`E2E: número no finito: ${n}`);
   if (n === 0) return "0";
-  const abs = Math.abs(n);
-  if (abs >= 1e15 || abs < 1e-3) {
-    throw new Error(`E2E: ${n} se escribiría en notación científica y no está contrastada`);
+  const [mantisa = "", exp = "0"] = Math.abs(n).toExponential(14).split("e");
+  const digitos = mantisa.replace(".", "").replace(/0+$/, "");
+  const e = Number(exp);
+  const signo = n < 0 ? "-" : "";
+
+  if (e >= 15 || e <= -20) {
+    const m = digitos.length > 1 ? `${digitos[0]}.${digitos.slice(1)}` : digitos;
+    return `${signo}${m}E${e < 0 ? "-" : "+"}${Math.abs(e)}`;
   }
-  return String(Number(n.toPrecision(15)));
+  if (e < -15) {
+    throw new Error(
+      `E2E: ${n} está entre 1E-20 y 1E-15, que la referencia del legacy no contrasta`,
+    );
+  }
+  if (e < 0) return `${signo}0.${"0".repeat(-e - 1)}${digitos}`;
+  if (digitos.length <= e + 1) return `${signo}${digitos.padEnd(e + 1, "0")}`;
+  return `${signo}${digitos.slice(0, e + 1)}.${digitos.slice(e + 1)}`;
 }
 
 /**

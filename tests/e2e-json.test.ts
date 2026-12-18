@@ -185,9 +185,7 @@ describe("serialización de valores (reglas de JsonConverter.ConvertToJson)", ()
     expect(una(-5.5)).toBe("-5.5");
   });
 
-  it("rechaza un número que el VBA escribiría en notación científica", () => {
-    expect(() => una(1e15)).toThrow(/notación científica/);
-    expect(() => una(0.000001)).toThrow(/notación científica/);
+  it("rechaza los números no finitos", () => {
     expect(() => una(Number.NaN)).toThrow();
   });
 
