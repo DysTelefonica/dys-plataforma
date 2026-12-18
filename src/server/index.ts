@@ -25,6 +25,7 @@ const app = await buildApp({
   sessionSecret: config.sessionSecret,
   webRoot,
   trustProxy: config.trustProxy,
+  carpetaEntradaE2E: config.carpetaEntradaE2E,
   logger,
 });
 app.addHook("onClose", async () => {

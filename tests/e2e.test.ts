@@ -527,7 +527,8 @@ describe("cola de exportación E2E (puerto)", () => {
         miembros: [{ id: AM, ordinal: 1, nuevo: true }],
         tipoOrigen: "Auto",
         idUsuario: 1,
-        log: { info },
+        usuario: "persona.prueba06",
+        log: { info, error: vi.fn() },
       });
     });
     expect(info).toHaveBeenCalledTimes(1);

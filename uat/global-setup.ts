@@ -1,7 +1,15 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { createWriteStream, existsSync, mkdirSync, readFileSync } from "node:fs";
+import {
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import { createServer } from "node:net";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pg from "pg";
 import { PARTES } from "./partes";
@@ -10,7 +18,9 @@ import { PARTES } from "./partes";
  * Prepara un entorno limpio y desechable para el UAT: un postgres:16 en un puerto aleatorio, las
  * migraciones, la semilla sintética (`ALLOW_DEV_SEED=1`, contraseñas de desarrollo documentadas),
  * `docs/uat/preparacion-ficha.sql` y la aplicación compilada. Al terminar retira el contenedor.
- * `UAT_OMITIR_BUILD=1` reutiliza `dist/` si ya está compilado.
+ * `UAT_OMITIR_BUILD=1` reutiliza `dist/` si ya está compilado. La aplicación lleva `E2E_CARPETA_ENTRADA`
+ * apuntando a una carpeta temporal propia (`UAT_CARPETA_E2E`), nunca a una carpeta real de E2E: allí
+ * entrega Enlazar a E2E el JSON de la familia.
  */
 
 const RAIZ = join(import.meta.dirname, "..");
@@ -41,6 +51,7 @@ export default async function setup(): Promise<() => Promise<void>> {
   mkdirSync(RESULTADOS, { recursive: true });
   const contenedor = `expedientes-web-uat-${randomBytes(4).toString("hex")}`;
   let app: ChildProcess | undefined;
+  const carpetaE2e = mkdtempSync(join(tmpdir(), "expedientes-web-uat-e2e-"));
 
   const retirar = async () => {
     if (app && app.exitCode === null) {
@@ -52,6 +63,7 @@ export default async function setup(): Promise<() => Promise<void>> {
     } catch {
       // ya retirado
     }
+    rmSync(carpetaE2e, { recursive: true, force: true });
   };
 
   try {
@@ -112,7 +124,13 @@ export default async function setup(): Promise<() => Promise<void>> {
     const registro = createWriteStream(join(RESULTADOS, "app.log"));
     app = spawn(process.execPath, [join("dist", "server", "index.js")], {
       cwd: RAIZ,
-      env: { ...entorno, NODE_ENV: "production", PORT: String(puerto), APP_COMMIT: "uat" },
+      env: {
+        ...entorno,
+        NODE_ENV: "production",
+        PORT: String(puerto),
+        APP_COMMIT: "uat",
+        E2E_CARPETA_ENTRADA: carpetaE2e,
+      },
       stdio: ["ignore", "pipe", "pipe"],
     });
     app.stdout?.pipe(registro);
@@ -123,6 +141,7 @@ export default async function setup(): Promise<() => Promise<void>> {
     process.env.UAT_CONTENEDOR = contenedor;
     process.env.UAT_BASE_URL = url;
     process.env.UAT_DATABASE_URL = databaseUrl;
+    process.env.UAT_CARPETA_E2E = carpetaE2e;
     process.env.UAT_APP_LOG = join(RESULTADOS, "app.log");
   } catch (e) {
     await retirar();

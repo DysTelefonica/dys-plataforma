@@ -1,5 +1,16 @@
-import { expect, iniciarSesion, test, titulo } from "./ayudas";
-import { cacheDe, psql, Registro, retirarCache, sembrarCacheDesfasada, vitest } from "./desarrollo";
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, renameSync } from "node:fs";
+import { join } from "node:path";
+import { abrirBusqueda, expect, foto, iniciarSesion, test, titulo } from "./ayudas";
+import {
+  cacheDe,
+  lineasDeRegistro,
+  psql,
+  Registro,
+  retirarCache,
+  sembrarCacheDesfasada,
+  vitest,
+} from "./desarrollo";
 
 test.setTimeout(600_000);
 
@@ -274,4 +285,122 @@ test(titulo("BD06"), async ({ page }) => {
 
   reg.nota("Paso 3: pruebas automáticas de mostrar-estado");
   expect.soft(vitest(reg, "tests/mostrar-estado.test.ts")).toMatch(/passed/);
+});
+
+test(titulo("BD07"), async ({ page }) => {
+  const reg = new Registro("BD07");
+  const carpeta = process.env.UAT_CARPETA_E2E;
+  if (!carpeta) throw new Error("Falta UAT_CARPETA_E2E");
+  const cola =
+    "SELECT idexpediente, ordinale2e, tipoorigen, estado, estadoimportacion, idusuarioorigen, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS f, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 10 ORDER BY idcola;";
+
+  reg.nota("Paso 1: cola y carpeta de E2E antes de enlazar la familia de AM 10 ({10, 65, 87})");
+  const antes = psql(reg, cola);
+  const ficherosAntes = readdirSync(carpeta);
+  reg.literal("ls <carpeta de entrada de E2E>", ficherosAntes.join("\n") || "(vacía)");
+
+  reg.nota(
+    "Paso 2: pulsar «Enlazar a E2E» sobre el basado 65 (de la familia de AM 10) en el buscador",
+  );
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+  await page.locator(`.bq-lc-ba tbody tr[data-id="65"]`).click();
+  const boton = page.locator(".bq-lc-ba").getByRole("toolbar").getByRole("button", { name: /E2E/ });
+  await expect(boton).toHaveText("Enlazar a E2E");
+  await boton.click();
+  await expect(page.locator(".ct-ok")).toHaveText("3 expedientes vinculados a E2E");
+  await foto(page, "BD07", "enlazado-con-entrega");
+
+  reg.nota("Paso 3: una fila nueva en TbE2ECola con los valores del contrato");
+  const despues = psql(reg, cola);
+  expect(despues.filas).toHaveLength(antes.filas.length + 1);
+  const fila = despues.filas[despues.filas.length - 1] ?? [];
+  const [, ordinal, origen, estado, importacion, usuario, marca, md5, hash] = fila;
+  expect([origen, estado, importacion, usuario]).toEqual([
+    "Auto",
+    "Enviado",
+    "Pendiente",
+    "900003",
+  ]);
+  expect(hash).toMatch(/^\d{10}$/);
+
+  reg.nota("Paso 4: el fichero de la carpeta tiene el nombre y los bytes de JSONGenerado");
+  const nombre = `10_${ordinal}_${marca}.json`;
+  expect(readdirSync(carpeta).filter((f) => !ficherosAntes.includes(f))).toEqual([nombre]);
+  const bytes = readFileSync(join(carpeta, nombre));
+  reg.literal(
+    `${nombre}: ${bytes.length} bytes, md5 ${createHash("md5").update(bytes).digest("hex")}`,
+    bytes.subarray(0, 400).toString("utf8"),
+  );
+  expect(createHash("md5").update(bytes).digest("hex")).toBe(md5);
+  expect(bytes.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf]))).toBe(false);
+  expect(bytes.toString("utf8")).toMatch(new RegExp(`"IDExportacion": ${ordinal}[,\\r\\n]`));
+
+  reg.nota("Paso 5: HashUltimaExportacion de la raíz = HashDetectado");
+  expect(
+    psql(
+      reg,
+      "SELECT hashultimaexportacion FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 10;",
+    ).filas,
+  ).toEqual([[hash]]);
+
+  reg.nota("Paso 6: desvincular no toca la cola ni la carpeta");
+  await boton.click();
+  await expect(page.locator(".ct-ok")).toHaveText("3 expedientes desvinculados de E2E");
+  expect(psql(reg, cola).filas).toEqual(despues.filas);
+  expect(readdirSync(carpeta)).toContain(nombre);
+
+  reg.nota("Paso 7: pruebas automáticas de la exportación");
+  expect.soft(vitest(reg, "tests/e2e-exportacion.test.ts")).toMatch(/passed/);
+});
+
+test(titulo("BD08"), async ({ page }) => {
+  const reg = new Registro("BD08");
+  const carpeta = process.env.UAT_CARPETA_E2E;
+  if (!carpeta) throw new Error("Falta UAT_CARPETA_E2E");
+  const apartada = `${carpeta}-apartada`;
+  const estadoBd =
+    "SELECT (SELECT count(*) FROM expedientes_legacy.tbe2ecola) AS cola, (SELECT count(*) FROM expedientes_legacy.tbe2eenlaces WHERE idexpediente IN (10, 65, 87) AND fechabaja IS NULL) AS enlaces, (SELECT count(*) FROM expedientes_legacy.tbexpedientes WHERE idexpediente IN (10, 65, 87) AND ordinale2e IS NOT NULL) AS ordinales, (SELECT hashultimaexportacion FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 10) AS hash;";
+
+  reg.nota("Paso 1: estado de la cola, los enlaces y los ordinales de la familia de AM 10");
+  const antes = psql(reg, estadoBd);
+  const ficherosAntes = readdirSync(carpeta);
+  expect(antes.filas[0]?.[1]).toBe("0");
+
+  reg.nota(
+    "Paso 2: la carpeta de entrada de E2E deja de estar disponible y se pulsa «Enlazar a E2E»",
+  );
+  renameSync(carpeta, apartada);
+  try {
+    await iniciarSesion(page, "tramitadora");
+    await abrirBusqueda(page);
+    await page.locator(`.bq-lc-ba tbody tr[data-id="65"]`).click();
+    const boton = page
+      .locator(".bq-lc-ba")
+      .getByRole("toolbar")
+      .getByRole("button", { name: /E2E/ });
+    await expect(boton).toHaveText("Enlazar a E2E");
+    await boton.click();
+    await expect(page.getByRole("alert")).toHaveText(
+      "No se ha podido entregar el fichero a E2E. No se ha cambiado nada: vuelva a intentarlo y, si persiste, avise a soporte.",
+    );
+    await foto(page, "BD08", "entrega-fallida");
+  } finally {
+    renameSync(apartada, carpeta);
+  }
+
+  reg.nota(
+    "Paso 3: no cambia nada: ni fila en la cola, ni enlaces, ni ordinales, ni hash; el botón sigue en «Enlazar»",
+  );
+  expect(psql(reg, estadoBd).filas).toEqual(antes.filas);
+  expect(readdirSync(carpeta)).toEqual(ficherosAntes);
+  await expect(
+    page.locator(".bq-lc-ba").getByRole("toolbar").getByRole("button", { name: /E2E/ }),
+  ).toHaveText("Enlazar a E2E");
+
+  reg.nota(
+    "Paso 4: el registro de la aplicación deja constancia del fallo, sin la ruta de la carpeta",
+  );
+  const lineas = lineasDeRegistro(reg, "No se pudo entregar el JSON");
+  expect(lineas.length).toBeGreaterThan(0);
 });

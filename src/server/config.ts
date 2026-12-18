@@ -45,6 +45,10 @@ const envSchema = z.object({
   LOG_LEVEL: logLevelSchema,
   SERVICE_NAME: z.string().min(1).default("expedientes-web"),
   SERVICE_ENV: z.string().min(1).optional(),
+  E2E_CARPETA_ENTRADA: z
+    .string()
+    .optional()
+    .transform((valor) => valor?.trim() || undefined),
   LOG_SLOW_QUERY_MS: z.coerce.number().int().min(1).max(600_000).default(200),
 });
 
@@ -58,6 +62,8 @@ export type Config = {
   serviceName: string;
   serviceEnv: string;
   slowQueryThresholdMs: number;
+  /** Carpeta de entrada de E2E donde se entrega el JSON al enlazar; sin ella, adaptador del MVP. */
+  carpetaEntradaE2E: string | undefined;
 };
 
 /** Para las órdenes de línea (migrar, sembrar) que solo necesitan la BD. */
@@ -79,5 +85,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     serviceName: parsed.SERVICE_NAME,
     serviceEnv,
     slowQueryThresholdMs: parsed.LOG_SLOW_QUERY_MS,
+    carpetaEntradaE2E: parsed.E2E_CARPETA_ENTRADA,
   };
 }

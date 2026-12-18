@@ -15,9 +15,11 @@ import type { Database } from "./db.js";
 import { adaptadorSinDependencias } from "./dependencias-externas/mvp.js";
 import type { PuertoDependenciasExternas } from "./dependencias-externas/puerto.js";
 import { adaptadorColaMvp, type PuertoColaExportacionE2E, registrarE2E } from "./e2e.js";
+import { crearAdaptadorColaE2E } from "./e2e-exportacion/index.js";
 import { registrarEliminar } from "./eliminar.js";
 import { registrarEntidades } from "./entidades.js";
 import { registrarEntidadesFicha } from "./entidades-ficha.js";
+import { adaptadorEntregaCarpeta } from "./entrega-e2e/carpeta.js";
 import { registrarExpedientes } from "./expedientes.js";
 import { registrarExportacion } from "./exportar.js";
 import { registrarFicha } from "./ficha.js";
@@ -60,6 +62,11 @@ export type AppOptions = {
    */
   colaExportacionE2E?: PuertoColaExportacionE2E;
   /**
+   * Carpeta de entrada de E2E (`E2E_CARPETA_ENTRADA`). Si se da y no hay `colaExportacionE2E`, Enlazar
+   * usa el adaptador real: fila en TbE2ECola y JSON entregado a esa carpeta. Sin ella, el del MVP.
+   */
+  carpetaEntradaE2E?: string;
+  /**
    * Aviso de cambio a E2E tras registrar un expediente (`HashActual`). Por defecto, el adaptador del
    * MVP, que NO escribe `HashActual` ni encola nada y NO vale contra datos reales (requisito previo de
    * la convivencia, #42).
@@ -78,7 +85,8 @@ export async function buildApp({
   trustProxy = false,
   plugins = [],
   dependenciasExternas = adaptadorSinDependencias,
-  colaExportacionE2E = adaptadorColaMvp,
+  colaExportacionE2E,
+  carpetaEntradaE2E,
   avisoCambioE2E = adaptadorAvisoMvp,
   logger,
 }: AppOptions): Promise<FastifyInstance> {
@@ -102,6 +110,23 @@ export async function buildApp({
       level: fallbackLevel,
       enabled: process.env.NODE_ENV !== "test",
     });
+
+  const colaE2E =
+    colaExportacionE2E ??
+    (carpetaEntradaE2E
+      ? crearAdaptadorColaE2E({ entrega: adaptadorEntregaCarpeta(carpetaEntradaE2E), ahora })
+      : adaptadorColaMvp);
+  if (colaE2E === adaptadorColaMvp) {
+    observability.warn(
+      "e2e.cola",
+      "E2E_CARPETA_ENTRADA sin definir: Enlazar a E2E no escribe en TbE2ECola ni entrega ficheros (adaptador del MVP; no vale contra datos reales)",
+    );
+  } else {
+    observability.info(
+      "e2e.cola",
+      "Exportación a E2E activa: Enlazar escribe en TbE2ECola y entrega el JSON a la carpeta de entrada de E2E",
+    );
+  }
 
   // Con un proxy de confianza (TRUST_PROXY), X-Forwarded-Proto decide si la cookie es Secure.
   const app = Fastify({
@@ -139,7 +164,7 @@ export async function buildApp({
   registrarSuministradores(app, db, ahora);
   registrarCambiarTipo(app, db, ahora);
   registrarEliminar(app, db, dependenciasExternas);
-  registrarE2E(app, db, ahora, colaExportacionE2E);
+  registrarE2E(app, db, ahora, colaE2E);
   registrarCatalogo(app, db, ahora);
   registrarEntidades(app, db);
   for (const plugin of plugins) await app.register(plugin);

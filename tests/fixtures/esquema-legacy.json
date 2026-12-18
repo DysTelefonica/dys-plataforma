@@ -111,7 +111,7 @@
         "nombre": "ordinale2e",
         "tipo": "integer",
         "nulo": false,
-        "defecto": null,
+        "defecto": "nextval('expedientes_legacy.tbe2ecola_ordinale2e_seq'::regclass)",
         "identidad": false,
         "noOdbc": false
       },

@@ -150,7 +150,7 @@ describe("migraciones en el PostgreSQL común: la web nunca ejecuta DDL sobre *_
           .execute(bd.db)
           .then((r) => r.rows);
       const antiguo = await leer("public.kysely_migration");
-      expect(antiguo).toHaveLength(12);
+      expect(antiguo).toHaveLength(13);
 
       for (const crear of [crearMigratorWeb, crearMigratorReplica]) {
         const r = await crear(bd.db).migrateToLatest();
@@ -212,7 +212,7 @@ describe("migraciones en el PostgreSQL común: la web nunca ejecuta DDL sobre *_
             )
           ).rows,
         ).toEqual(antiguo);
-        expect(antiguo).toHaveLength(12);
+        expect(antiguo).toHaveLength(13);
         expect(await huella(bd)).toEqual(antes);
       } finally {
         for (const d of extra) await d.destroy();
@@ -236,7 +236,7 @@ describe("migraciones en el PostgreSQL común: la web nunca ejecuta DDL sobre *_
           await sql<{ n: number }>`SELECT count(*)::int AS n FROM expedientes.kysely_migration k
             JOIN public.kysely_migration p USING (name, timestamp)`.execute(bd.db)
         ).rows[0]?.n;
-        expect(n).toBe(12);
+        expect(n).toBe(13);
       } finally {
         await bd.cerrar();
       }
@@ -285,7 +285,7 @@ describe("migraciones en el PostgreSQL común: la web nunca ejecuta DDL sobre *_
               n: number;
             }>`SELECT count(*)::int AS n FROM public.kysely_migration`.execute(bd.db)
           ).rows[0]?.n,
-        ).toBe(12);
+        ).toBe(13);
       } finally {
         await db.destroy();
       }
@@ -321,7 +321,7 @@ describe("migrate.ts (línea de órdenes)", () => {
     return { codigo: r.status, nombres, stderr: r.stderr };
   };
 
-  it("sin opción aplica 5 migraciones web; con MIGRAR_REPLICA=1 aplica las 12", async () => {
+  it("sin opción aplica 5 migraciones web; con MIGRAR_REPLICA=1 aplica las 13", async () => {
     const web = await crearBd(false);
     const replica = await crearBd(false);
     try {
@@ -330,7 +330,7 @@ describe("migrate.ts (línea de órdenes)", () => {
       expect(a.nombres).toEqual(MIGRACIONES_WEB);
       const b = ejecutar(replica.url, [], { MIGRAR_REPLICA: "1" });
       expect(b.codigo).toBe(0);
-      expect(b.nombres).toHaveLength(12);
+      expect(b.nombres).toHaveLength(13);
     } finally {
       await web.cerrar();
       await replica.cerrar();
