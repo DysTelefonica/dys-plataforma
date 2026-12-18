@@ -1,3 +1,7 @@
+import { type Kysely, sql } from "kysely";
+import type { Database } from "./db.js";
+import { familiaDe } from "./e2e.js";
+
 /**
  * PUERTO «aviso de cambio a E2E» — REQUISITO PREVIO DE LA CONVIVENCIA (issue #42).
  *
@@ -16,6 +20,9 @@
  * MVP (`adaptadorAvisoMvp`) NO escribe nada: no encola, no calcula el hash y no escribe `HashActual`;
  * contra datos reales, un cambio hecho desde la web no sería detectado por el lote nocturno. Se elige en
  * `buildApp`.
+ *
+ * Los avisos de varios expedientes a la vez (Cambiar Tipo) pasan por `avisarPorFamilia`, que calca
+ * `NotificarCambioE2EPorFamilia` (`modNotifyChangeE2E.bas:186-248`).
  *
  * Como en el legacy, se llama DESPUÉS de confirmar la transacción y nunca es fatal: quien llama
  * registra el fallo y sigue, porque lo guardado ya está confirmado
@@ -48,3 +55,56 @@ export const adaptadorAvisoMvp: PuertoAvisoCambioE2E = {
     );
   },
 };
+
+/**
+ * El `meta.user` del JSON: el usuario de red del sujeto o, si no consta, su nombre (como el usuario de
+ * los enlaces a E2E). Es el `Environ("USERNAME")` del legacy; no entra en el hash.
+ */
+export const usuarioDeAviso = (identidad: { usuarioRed: string | null; nombre: string }): string =>
+  identidad.usuarioRed ?? identidad.nombre;
+
+/**
+ * `NotificarCambioE2EPorFamilia` (`modNotifyChangeE2E.bas:186-248`): una escritura que toca varios
+ * expedientes avisa una vez por familia. Se salta los expedientes sin enlace vivo (`EstaVinculado`) y avisa
+ * con el primero de los enlazados de cada raíz, en el orden dado. Nunca lanza: un fallo al descubrir las
+ * familias se registra y no deshace lo ya confirmado.
+ */
+export async function avisarPorFamilia(
+  db: Kysely<Database>,
+  puerto: PuertoAvisoCambioE2E,
+  {
+    expedientes,
+    usuario,
+    log,
+  }: Pick<SolicitudAvisoE2E, "usuario" | "log"> & {
+    expedientes: number[];
+  },
+): Promise<void> {
+  let elegidos: number[];
+  try {
+    elegidos = await db.transaction().execute(async (trx) => {
+      const raices = new Set<number>();
+      const primeros: number[] = [];
+      for (const id of expedientes) {
+        const enlazado = await sql`SELECT 1 FROM expedientes_legacy.tbe2eenlaces
+          WHERE idexpediente = ${id} AND fechabaja IS NULL`.execute(trx);
+        if (enlazado.rows.length === 0) continue;
+        const raiz = (await familiaDe(trx, id))[0] as number;
+        if (raices.has(raiz)) continue;
+        raices.add(raiz);
+        primeros.push(id);
+      }
+      return primeros;
+    });
+  } catch (error) {
+    log.error({ expedientes, err: error }, "No se pudo descubrir la familia para avisar a E2E");
+    return;
+  }
+  for (const expediente of elegidos) {
+    try {
+      await puerto.avisar({ expediente, ...(usuario !== undefined && { usuario }), log });
+    } catch (error) {
+      log.error({ expediente, err: error }, "No se pudo avisar del cambio a E2E");
+    }
+  }
+}

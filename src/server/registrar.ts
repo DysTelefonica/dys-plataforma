@@ -29,7 +29,7 @@ import type { Database } from "./db.js";
 import type { PuertoDependenciasExternas } from "./dependencias-externas/puerto.js";
 import { errorDeConsulta } from "./expedientes.js";
 import { hoyEnMadrid } from "./fechas.js";
-import type { PuertoAvisoCambioE2E } from "./notificar-e2e.js";
+import { type PuertoAvisoCambioE2E, usuarioDeAviso } from "./notificar-e2e.js";
 import { sinEspacios } from "./texto.js";
 import { registrarUltimoCambio } from "./ultimo-cambio.js";
 
@@ -417,7 +417,11 @@ export function registrarRegistrar(
       // Tras confirmar, como el legacy: el aviso a E2E no es fatal (:577-583) y el último cambio no
       // deshace lo guardado. `PintarTareas` no escribe nada (véase arriba).
       try {
-        await avisoE2E.avisar({ expediente: id, log: request.log });
+        await avisoE2E.avisar({
+          expediente: id,
+          usuario: usuarioDeAviso(identidadDe(request)),
+          log: request.log,
+        });
       } catch (error) {
         request.log.error({ err: error, expediente: id }, "No se pudo avisar del cambio a E2E");
       }

@@ -35,7 +35,8 @@ const FAMILIA = [RAIZ, HIJO];
 const IDS = [RAIZ, HIJO, LIBRE, NUEVO];
 const INSTANTE = new Date("2026-12-14T10:00:00Z"); // 11:00 en Madrid
 const SECUENCIA = "expedientes_legacy.tbe2ecola_ordinale2e_seq";
-const USUARIO = "expedientes-web";
+/** `UsuarioRed` de la tramitadora de las pruebas: el meta.user del JSON (el Environ("USERNAME") del legacy). */
+const USUARIO = "persona.prueba06";
 
 const hito = (descripcion: string, fecha: string) => ({
   descripcion,
@@ -212,6 +213,16 @@ describe("Aviso de cambio con la exportación real", () => {
       [LIBRE, null, null],
     ]);
     expect(eventos(stderr)).toEqual([]);
+  });
+
+  it("el meta.user del fichero entregado es el UsuarioRed del sujeto", async () => {
+    const res = await nuevoHito(HIJO, HITO_A);
+    expect(res.statusCode, res.body).toBeLessThan(300);
+
+    const [nombre] = readdirSync(carpeta);
+    const json = readFileSync(join(carpeta, nombre as string), "utf8");
+    expect(json).toContain(`"user": "${USUARIO}"`);
+    expect(json).not.toContain("expedientes-web");
   });
 
   it("otra escritura que no cambia lo exportado no vuelve a exportar", async () => {

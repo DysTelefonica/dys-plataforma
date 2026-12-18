@@ -175,8 +175,8 @@ export async function buildApp({
   registrarHitos(app, db, ahora, avisoE2E);
   registrarModificados(app, db, ahora, avisoE2E);
   registrarEntidadesFicha(app, db, ahora, avisoE2E);
-  registrarSuministradores(app, db, ahora);
-  registrarCambiarTipo(app, db, ahora);
+  registrarSuministradores(app, db, ahora, avisoE2E);
+  registrarCambiarTipo(app, db, ahora, avisoE2E);
   registrarEliminar(app, db, dependenciasExternas);
   registrarE2E(app, db, ahora, colaE2E);
   registrarCatalogo(app, db, ahora);

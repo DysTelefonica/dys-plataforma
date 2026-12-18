@@ -14,7 +14,7 @@ import {
 import { esTramitador } from "../shared/perfil.js";
 import type { Database } from "./db.js";
 import { errorDeConsulta } from "./expedientes.js";
-import type { PuertoAvisoCambioE2E } from "./notificar-e2e.js";
+import { type PuertoAvisoCambioE2E, usuarioDeAviso } from "./notificar-e2e.js";
 import { textoRecortado } from "./texto.js";
 import { registrarUltimoCambio } from "./ultimo-cambio.js";
 
@@ -116,7 +116,11 @@ export function registrarModificados(
       request.log.error({ err: error, expediente: id }, "No se pudo registrar el último cambio");
     }
     try {
-      await avisoE2E.avisar({ expediente: id, log: request.log });
+      await avisoE2E.avisar({
+        expediente: id,
+        usuario: usuarioDeAviso(identidadDe(request)),
+        log: request.log,
+      });
     } catch (error) {
       request.log.error({ err: error, expediente: id }, "No se pudo avisar del cambio a E2E");
     }

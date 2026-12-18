@@ -404,3 +404,82 @@ test(titulo("BD08"), async ({ page }) => {
   const lineas = lineasDeRegistro(reg, "No se pudo entregar el JSON");
   expect(lineas.length).toBeGreaterThan(0);
 });
+
+test(titulo("BD09"), async ({ page }) => {
+  const reg = new Registro("BD09");
+  const carpeta = process.env.UAT_CARPETA_E2E;
+  if (!carpeta) throw new Error("Falta UAT_CARPETA_E2E");
+  const cola =
+    "SELECT idexpediente, ordinale2e, tipoorigen, estado, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS f, md5(jsongenerado) AS md5 FROM expedientes_legacy.tbe2ecola WHERE idexpediente IN (1, 10) ORDER BY idcola;";
+  const padre = (id: number) =>
+    `SELECT idexpedientepadre FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ${id};`;
+
+  async function cambiarABasado(idPadre: string) {
+    await abrirBusqueda(page);
+    await page.locator(`.bq-lc-ba tbody tr[data-id="65"]`).click();
+    await page
+      .locator(".bq-lc-ba")
+      .getByRole("toolbar")
+      .getByRole("button", { name: "Cambiar Tipo" })
+      .click();
+    const dialogo = page.getByRole("dialog");
+    await dialogo.getByLabel("Tipo", { exact: true }).selectOption("basado");
+    await dialogo.getByLabel("ID padre").fill(idPadre);
+    await dialogo.getByRole("button", { name: "Registrar" }).click();
+    await expect(dialogo).toHaveCount(0);
+    await expect(page.locator(".ct-ok")).toHaveText("Tipo cambiado: ahora es un Contrato basado.");
+  }
+
+  reg.nota(
+    "Paso 1: se enlaza la familia de AM 10 ({10, 65, 87}) y se toma la cola de las familias 1 y 10",
+  );
+  await iniciarSesion(page, "tramitadora");
+  const alternar = await page.request.post("/api/expedientes/65/e2e", { data: {} });
+  expect(alternar.status()).toBe(200);
+  expect(psql(reg, padre(65)).filas).toEqual([["10"]]);
+  const antes = psql(reg, cola);
+  const ficherosAntes = readdirSync(carpeta);
+
+  reg.nota("Paso 2: en el buscador, Cambiar Tipo del basado 65 a basado del AM 1");
+  await cambiarABasado("1");
+  await foto(page, "BD09", "cambiado-a-otro-am");
+  expect(psql(reg, padre(65)).filas).toEqual([["1"]]);
+
+  reg.nota(
+    "Paso 3: una fila por familia: primero la nueva (raíz 1), después la que deja (raíz 10)",
+  );
+  const despues = psql(reg, cola);
+  expect(despues.filas).toHaveLength(antes.filas.length + 2);
+  const nuevas = despues.filas.slice(antes.filas.length);
+  expect(nuevas.map((f) => [f[0], f[2], f[3]])).toEqual([
+    ["1", "Auto", "Enviado"],
+    ["10", "Auto", "Enviado"],
+  ]);
+  const nombres = nuevas.map((f) => `${f[0]}_${f[1]}_${f[4]}.json`);
+  expect(
+    readdirSync(carpeta)
+      .filter((f) => !ficherosAntes.includes(f))
+      .sort(),
+  ).toEqual([...nombres].sort());
+  for (const [i, nombre] of nombres.entries()) {
+    const bytes = readFileSync(join(carpeta, nombre));
+    reg.literal(`${nombre}: ${bytes.length} bytes`, bytes.subarray(0, 200).toString("utf8"));
+    expect(createHash("md5").update(bytes).digest("hex")).toBe(nuevas[i]?.[5]);
+  }
+  const familia1 = readFileSync(join(carpeta, nombres[0] as string), "utf8");
+  const familia10 = readFileSync(join(carpeta, nombres[1] as string), "utf8");
+  expect(familia1).toMatch(/"idexpediente": 65[,\r\n]/i);
+  expect(familia10).not.toMatch(/"idexpediente": 65[,\r\n]/i);
+
+  reg.nota(
+    "Paso 4: se devuelve el 65 a su padre (AM 10): solo avisa la familia 10, porque el AM 1 no está enlazado",
+  );
+  await cambiarABasado("10");
+  expect(psql(reg, padre(65)).filas).toEqual([["10"]]);
+  expect(psql(reg, cola).filas).toHaveLength(despues.filas.length + 1);
+  const desvincular = await page.request.post("/api/expedientes/65/e2e", { data: {} });
+  expect(desvincular.status()).toBe(200);
+
+  reg.nota("Paso 5: pruebas automáticas");
+  expect.soft(vitest(reg, "tests/e2e-aviso-escrituras.test.ts")).toMatch(/passed/);
+});

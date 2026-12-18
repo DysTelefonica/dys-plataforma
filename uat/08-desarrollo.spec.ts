@@ -461,3 +461,81 @@ test(titulo("D09"), async ({ page }) => {
   await alternarE2e(page, ID_E2E);
   expect(psql(reg, enlacesVivosE2e(raiz)).filas).toEqual([["0"]]);
 });
+
+test(titulo("D10"), async ({ page }) => {
+  const reg = new Registro("D10");
+  const carpeta = process.env.UAT_CARPETA_E2E;
+  if (!carpeta) throw new Error("Falta UAT_CARPETA_E2E");
+  const empresa = page
+    .getByRole("list", { name: "Empresas encontradas" })
+    .getByRole("listitem")
+    .filter({ hasText: "Comunicaciones Tácticas del Duero, S.L." });
+
+  const tarjetaCtd = page
+    .locator(".fi-nodo")
+    .filter({ hasText: "Comunicaciones Tácticas del Duero, S.L." });
+
+  const raiz = psql(reg, RAIZ_E2E).filas[0]?.[0] ?? "";
+  expect(raiz).toMatch(/^\d+$/);
+  const usuarioRed = psql(
+    reg,
+    "SELECT usuario_red FROM expedientes.usuarios WHERE email = 'persona.prueba06@ejemplo.invalid';",
+  ).filas[0]?.[0];
+  expect(usuarioRed).toBeTruthy();
+  reg.nota(`Paso 1: se enlaza el expediente ${ID_E2E} (familia de la raíz ${raiz}) a E2E`);
+  await iniciarSesion(page, "tramitadora");
+  await alternarE2e(page, ID_E2E);
+  const enlazado = psql(reg, colaE2e(raiz));
+  expect(enlazado.filas).toHaveLength(1);
+  const ficheros = readdirSync(carpeta);
+
+  reg.nota("Paso 2: en Suministradores se arrastra «Comunicaciones Tácticas del Duero» al Órgano");
+  await abrirFicha(page, ID_E2E, "suministradores");
+  await page.getByLabel("Buscar empresa por nombre, CIF o nemotécnico").fill("Duero");
+  await expect(empresa).toBeVisible();
+  await empresa.dragTo(page.locator('[data-destino="raiz"]'));
+  await expect(page.locator(".fs-live")).toContainText("CTD añadida como contratista principal.");
+  await foto(page, "D10", "empresa-colocada");
+
+  reg.nota(
+    "Paso 3: fila nueva «Auto»/«Enviado» sin usuario de origen y fichero nuevo con la empresa",
+  );
+  const colocada = psql(reg, colaE2e(raiz));
+  expect(colocada.filas).toHaveLength(2);
+  const [, ordinal, origen, estado, importacion, usuario, marca, md5, hash] =
+    colocada.filas[1] ?? [];
+  expect([origen, estado, importacion, usuario]).toEqual(["Auto", "Enviado", "Pendiente", "NULL"]);
+  expect(hash).not.toBe(enlazado.filas[0]?.[8]);
+  const nombre = `${raiz}_${ordinal}_${marca}.json`;
+  expect(readdirSync(carpeta).filter((f) => !ficheros.includes(f))).toEqual([nombre]);
+  const bytes = readFileSync(join(carpeta, nombre));
+  reg.literal(`${nombre}: ${bytes.length} bytes`, bytes.subarray(0, 300).toString("utf8"));
+  expect(createHash("md5").update(bytes).digest("hex")).toBe(md5);
+  expect(bytes.toString("utf8")).toContain("Comunicaciones Tácticas del Duero");
+
+  reg.nota("Paso 4: meta.user es el usuario de red de la tramitadora, no un valor fijo");
+  expect(bytes.toString("utf8")).toContain(`"user": "${usuarioRed}"`);
+  expect(bytes.toString("utf8")).not.toContain("expedientes-web");
+  expect(psql(reg, hashesE2e(raiz)).filas).toEqual([[hash, hash]]);
+
+  reg.nota("Paso 5: quitar la empresa cambia lo exportado: otra fila y otro fichero");
+  await tarjetaCtd.click();
+  await page.getByRole("button", { name: "Quitar de expediente" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Quitar del expediente" }).click();
+  await expect(tarjetaCtd).toHaveCount(0);
+  await foto(page, "D10", "empresa-quitada");
+  const quitada = psql(reg, colaE2e(raiz));
+  expect(quitada.filas).toHaveLength(3);
+  const hashQuitada = quitada.filas[2]?.[8];
+  expect(hashQuitada).not.toBe(hash);
+  expect(readdirSync(carpeta)).toHaveLength(ficheros.length + 2);
+  expect(psql(reg, hashesE2e(raiz)).filas).toEqual([[hashQuitada, hashQuitada]]);
+
+  reg.nota("Paso 6: se desvincula; la cola no cambia");
+  await alternarE2e(page, ID_E2E);
+  expect(psql(reg, enlacesVivosE2e(raiz)).filas).toEqual([["0"]]);
+  expect(psql(reg, colaE2e(raiz)).filas).toEqual(quitada.filas);
+
+  reg.nota("Paso 7: pruebas automáticas");
+  expect.soft(vitest(reg, "tests/e2e-aviso-escrituras.test.ts")).toMatch(pasan);
+});

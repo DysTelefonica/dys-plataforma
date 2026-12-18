@@ -13,6 +13,7 @@ import { contiene } from "./busqueda.js";
 import type { Database } from "./db.js";
 import { errorDeConsulta, plegar } from "./expedientes.js";
 import { arbol, filasSuministradores } from "./ficha.js";
+import { type PuertoAvisoCambioE2E, usuarioDeAviso } from "./notificar-e2e.js";
 import { registrarUltimoCambio } from "./ultimo-cambio.js";
 
 /*
@@ -26,8 +27,10 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  *
  * Pendiente de la convivencia con el legacy (S5, no se replica en el MVP): la actualización de
  * TbNoConformidades.JuridicaExp (ActualizarNCsContratistas, que el legacy ejecuta cuando cambia
- * CadenaContratistas) y el aviso a E2E (modNotifyChangeE2E.NotificarCambioE2E). Tras confirmar cada
- * escritura se registra el último cambio (RegistrarUltimoCambio, ultimo-cambio.ts).
+ * CadenaContratistas). Tras confirmar cada escritura se registra el último cambio
+ * (RegistrarUltimoCambio, ultimo-cambio.ts) y se avisa a E2E con el expediente
+ * (modNotifyChangeE2E.NotificarCambioE2E, ExpedienteSuministradorServicio.cls:77, :136 y :270): el aviso
+ * no es fatal.
  */
 
 const SOLO_PERFIL = "Solo las personas tramitadoras pueden modificar las empresas del expediente.";
@@ -101,6 +104,7 @@ export function registrarSuministradores(
   app: FastifyInstance,
   db: Kysely<Database>,
   ahora: () => Date = () => new Date(),
+  avisoE2E: PuertoAvisoCambioE2E,
 ): void {
   app.get("/api/suministradores", async (request, reply): Promise<CatalogoEmpresas | undefined> => {
     const parsed = consultaEmpresasSchema.safeParse(request.query);
@@ -177,6 +181,15 @@ export function registrarSuministradores(
         await registrarUltimoCambio(db, id, identidadDe(request), ahora(), request.log);
       } catch (error) {
         request.log.error({ err: error, expediente: id }, "No se pudo registrar el último cambio");
+      }
+      try {
+        await avisoE2E.avisar({
+          expediente: id,
+          usuario: usuarioDeAviso(identidadDe(request)),
+          log: request.log,
+        });
+      } catch (error) {
+        request.log.error({ err: error, expediente: id }, "No se pudo avisar del cambio a E2E");
       }
       return reply.code(exito).send(resultado);
     } catch (error) {

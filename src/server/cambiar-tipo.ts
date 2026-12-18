@@ -17,6 +17,7 @@ import { esTramitador } from "../shared/perfil.js";
 import { contiene } from "./busqueda.js";
 import type { Database } from "./db.js";
 import { errorDeConsulta } from "./expedientes.js";
+import { avisarPorFamilia, type PuertoAvisoCambioE2E, usuarioDeAviso } from "./notificar-e2e.js";
 import { CODIGO } from "./tareas.js";
 import { registrarUltimoCambio } from "./ultimo-cambio.js";
 
@@ -31,8 +32,9 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  *    Entorno.cls:367-377) y RegistrarUltimoCambio, que corre tras confirmar. Ordinal, Nemotécnico
  *    y Título no se tocan.
  *
- * Pendiente (fase E2E, docs/roadmap.md): NotificarCambioE2EPorFamilia para la familia nueva y la que
- * deja el expediente (ExpedienteOperaciones.cls:2065-2074). No se replica todavía: nada la consume.
+ * Tras confirmar avisa a E2E como el legacy (ExpedienteOperaciones.cls:2065-2074): NotificarCambioE2EPorFamilia
+ * con el expediente (su familia nueva) y su padre anterior si cambió (la familia que deja), una vez por
+ * familia (`avisarPorFamilia`). El aviso no es fatal.
  */
 
 const SOLO_PERFIL = "Solo las personas tramitadoras pueden cambiar el tipo de un expediente.";
@@ -173,6 +175,7 @@ export function registrarCambiarTipo(
   app: FastifyInstance,
   db: Kysely<Database>,
   ahora: () => Date = () => new Date(),
+  avisoE2E: PuertoAvisoCambioE2E,
 ): void {
   /** Todo en una transacción que bloquea el expediente y el padre indicado (siempre por id: sin interbloqueos). */
   async function aplicar(
@@ -180,7 +183,7 @@ export function registrarCambiarTipo(
     id: number,
     tipoElegido: string | undefined,
     idpadre: number | null,
-  ): Promise<ResultadoCambioTipo> {
+  ): Promise<{ resultado: ResultadoCambioTipo; padreAnterior: number | null }> {
     const ids = idpadre === null || idpadre === id ? [id] : [id, idpadre];
     const { rows } = await sql<Fila>`
       SELECT idexpediente AS id, idexpedientepadre AS padre, esam, eslote, esbasado, esexpediente
@@ -228,7 +231,10 @@ export function registrarCambiarTipo(
           eslote = ${nuevo.banderas.eslote}, esbasado = ${nuevo.banderas.esbasado},
           esexpediente = ${nuevo.banderas.esexpediente}, tipo = ${nuevo.tipo}
       WHERE idexpediente = ${id}`.execute(trx);
-    return { id, tipo: nuevo.nodo, idpadre: nuevo.idpadre };
+    return {
+      resultado: { id, tipo: nuevo.nodo, idpadre: nuevo.idpadre },
+      padreAnterior: actual.padre,
+    };
   }
 
   app.post<{ Params: { id: string } }>(
@@ -241,7 +247,7 @@ export function registrarCambiarTipo(
       if (!cuerpo.success) return reply.code(400).send({ error: errorDeConsulta(cuerpo.error) });
       const id = idParam.data;
       try {
-        const resultado = await db
+        const { resultado, padreAnterior } = await db
           .transaction()
           .execute((trx) => aplicar(trx, id, cuerpo.data.tipo, cuerpo.data.idpadre ?? null));
         // Como el legacy, tras confirmar: un fallo aquí se registra y no deshace el cambio.
@@ -253,6 +259,16 @@ export function registrarCambiarTipo(
             "No se pudo registrar el último cambio",
           );
         }
+        // El expediente (familia nueva) y, si cambió, su padre anterior (familia que deja).
+        const expedientes = [id];
+        if (padreAnterior !== null && padreAnterior !== resultado.idpadre) {
+          expedientes.push(padreAnterior);
+        }
+        await avisarPorFamilia(db, avisoE2E, {
+          expedientes,
+          usuario: usuarioDeAviso(identidadDe(request)),
+          log: request.log,
+        });
         return reply.send(resultado);
       } catch (error) {
         if (error instanceof Rechazo)
