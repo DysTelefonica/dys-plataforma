@@ -1604,13 +1604,17 @@ async function e2e(run: Run, familia: number[]): Promise<void> {
         JOIN expedientes_legacy.tbexpedientes e ON e.idexpediente = l.idexpediente
         WHERE l.idexpediente = ANY(${familia}::int[]) ORDER BY l.idenlace`,
     );
-  const maximo = Number(
+  // Los ordinales de miembro salen de la secuencia compartida con el Access (L28 de odd/tasks/e2e-exportador.md):
+  // se esperan crecientes en el orden de la familia y por encima del último valor de la secuencia, con huecos
+  // permitidos. `pg_sequence_last_value` lee la secuencia sin consumir valores (NULL si aún no se ha usado).
+  const previo = Number(
     (
       await sql<{
-        m: string | null;
-      }>`SELECT max(ordinale2e) AS m FROM expedientes_legacy.tbexpedientes
-        WHERE ordinale2e IS NOT NULL`.execute(run.db)
-    ).rows[0]?.m ?? 0,
+        v: string | null;
+      }>`SELECT pg_sequence_last_value('expedientes_legacy.tbexpedientes_ordinale2e_seq'::regclass) AS v`.execute(
+        run.db,
+      )
+    ).rows[0]?.v ?? 0,
   );
   const cola0 = await colas();
 
@@ -1630,16 +1634,28 @@ async function e2e(run: Run, familia: number[]): Promise<void> {
     cantidad: 3,
     enlazado: true,
   });
-  // e2e.ts: OrdinalE2E = MAX(OrdinalE2E de TbExpedientes, leído una vez) + posición en la familia (raíz, hijos…).
+  // e2e.ts: un nextval de la secuencia por miembro, en el orden de la familia (raíz, hijos…); con huecos.
+  const enlazadas = await enlaces();
+  const ordinales = enlazadas.map((f) => Number(f.ordinale2e));
+  comprobar(
+    run,
+    S,
+    `OrdinalE2E de la familia: de la secuencia, estrictamente crecientes en el orden de la familia y por encima del último valor previo de la secuencia (${previo}), huecos permitidos`,
+    ordinales.length === familia.length &&
+      ordinales.every(
+        (o, i) => Number.isInteger(o) && o > (i === 0 ? previo : (ordinales[i - 1] as number)),
+      ),
+    `previo ${previo}, ordinales ${ordinales.join(", ")}`,
+  );
   comprobarIgual(
     run,
     S,
-    `tbe2eenlaces y OrdinalE2E: ordinales ${maximo + 1}..${maximo + 3} (máximo previo ${maximo} + posición), enlace vivo de la persona ${run.u0}`,
-    (await enlaces()).map((f) => ({ ...f, alta: enVentana(f.alta, desde, hasta) })),
+    `tbe2eenlaces y OrdinalE2E de TbExpedientes igual al del enlace, enlace vivo de la persona ${run.u0}`,
+    enlazadas.map((f) => ({ ...f, alta: enVentana(f.alta, desde, hasta) })),
     familia.map((id, i) => ({
       idexpediente: id,
-      ordinale2e: maximo + i + 1,
-      ordinal_expediente: maximo + i + 1,
+      ordinale2e: ordinales[i],
+      ordinal_expediente: ordinales[i],
       alta: "en-ventana",
       baja: null,
       idusuarioalta: run.u0,
@@ -1684,7 +1700,7 @@ async function e2e(run: Run, familia: number[]): Promise<void> {
     })),
     familia.map((id, i) => ({
       idexpediente: id,
-      ordinale2e: maximo + i + 1,
+      ordinale2e: ordinales[i],
       ordinal_expediente: null,
       alta: "en-ventana",
       baja: "en-ventana",

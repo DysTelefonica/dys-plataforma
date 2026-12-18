@@ -11,9 +11,10 @@ import { exportarFamiliaE2E, type OpcionesExportacionE2E } from "./exportar.js";
  *
  *  1. Si el expediente avisado no está enlazado a E2E (`EstaVinculado`: un enlace sin `FechaBaja`), no
  *     hace nada (:61).
- *  2. Raíz y familia (`DescubrirFamilia`, :65-79); a los miembros sin `OrdinalE2E` se les asigna el
- *     siguiente de MAX+1 en orden de id (`AssignMissingOrdinals`, E2EFamilyExportHelper.bas:60-117, que
- *     el JSON del legacy invoca en ExpedienteJsonExporter.bas:385) y se conserva aunque el hash no
+ *  2. Raíz y familia (`DescubrirFamilia`, :65-79); a los miembros sin `OrdinalE2E` se les asigna un
+ *     `nextval` de `tbexpedientes_ordinale2e_seq` en orden de id, con huecos y sin MAX+1 (L28;
+ *     `AssignMissingOrdinals`, E2EFamilyExportHelper.bas:60-117, que el JSON del legacy invoca en
+ *     ExpedienteJsonExporter.bas:385) y se conserva aunque el hash no
  *     cambie; después JSON y hash con ordinal 0 (:88-96): el hash no depende del `meta`, así que sirve
  *     para comparar sin gastar un valor de la secuencia.
  *  3. Si `HashUltimaExportacion` de la raíz no está vacío y es igual al hash, no hace nada (:111).

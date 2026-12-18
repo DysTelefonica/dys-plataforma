@@ -130,13 +130,17 @@ test(titulo("BD04"), async ({ page }) => {
   const reg = new Registro("BD04");
 
   reg.nota(
-    "Paso 1: fila desfasada de la caché, máximo de OrdinalE2E y TbUltimoCambio antes de enlazar",
+    "Paso 1: fila desfasada de la caché, último valor de la secuencia de OrdinalE2E y TbUltimoCambio antes de enlazar",
   );
   const desfasada = sembrarCacheDesfasada(reg, 8);
-  const maximo = Number(
-    psql(reg, "SELECT max(ordinale2e) FROM expedientes_legacy.tbexpedientes;").filas[0]?.[0],
+  // pg_sequence_last_value lee la secuencia sin consumir valores (vacío si aún no se ha usado).
+  const previo = Number(
+    psql(
+      reg,
+      "SELECT coalesce(pg_sequence_last_value('expedientes_legacy.tbexpedientes_ordinale2e_seq'::regclass), 0);",
+    ).filas[0]?.[0],
   );
-  expect(maximo).toBeGreaterThan(0);
+  expect(previo).toBeGreaterThanOrEqual(0);
   const ultimoAntes = psql(
     reg,
     "SELECT idexpediente, fechacambio FROM expedientes_legacy.tbultimocambio WHERE idusuariocambio = 900003;",
@@ -157,12 +161,13 @@ test(titulo("BD04"), async ({ page }) => {
     reg,
     "SELECT idexpediente, ordinale2e, idusuarioalta, fechabaja FROM expedientes_legacy.tbe2eenlaces WHERE idexpediente IN (8, 101, 142) AND fechabaja IS NULL ORDER BY ordinale2e;",
   );
-  // La familia se recorre en anchura desde la raíz; el ordinal es MAX + posición (1, 2, 3).
-  expect(enlaces.filas.map((f) => [f[0], f[1]])).toEqual([
-    ["8", String(maximo + 1)],
-    ["101", String(maximo + 2)],
-    ["142", String(maximo + 3)],
-  ]);
+  // La familia se recorre en anchura desde la raíz (8, 101, 142) y cada miembro toma un valor de la
+  // secuencia: estrictamente creciente y por encima del previo; se aceptan huecos (no MAX + posición).
+  expect(enlaces.filas.map((f) => f[0])).toEqual(["8", "101", "142"]);
+  const ordinales = enlaces.filas.map((f) => Number(f[1]));
+  expect(ordinales[0]).toBeGreaterThan(previo);
+  expect(ordinales[1]).toBeGreaterThan(ordinales[0] as number);
+  expect(ordinales[2]).toBeGreaterThan(ordinales[1] as number);
   expect(enlaces.filas.every((f) => f[2] === "900003" && f[3] === "")).toBe(true);
   expect(
     psql(

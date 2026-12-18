@@ -12,18 +12,19 @@ import { ahoraEnMadrid } from "./ultimo-cambio.js";
  *    expediente pulsado; motivo de baja «Manual desde Gestión»;
  *  - E2EEnlacesService.bas:75-158 (EnlazarFamilia) y :166-231 (DesvincularFamilia), en una
  *    transacción: por cada miembro de la familia sin enlace vivo, una fila en TbE2EEnlaces y
- *    TbExpedientes.OrdinalE2E = MAX(OrdinalE2E de TbExpedientes, leído una vez) + su posición en la
- *    familia (con huecos si algún miembro ya estaba enlazado); al desvincular, FechaBaja, MotivoBaja e
- *    IDUsuarioBaja y OrdinalE2E a NULL;
+ *    TbExpedientes.OrdinalE2E = un `nextval` de `tbexpedientes_ordinale2e_seq` por miembro que se enlaza,
+ *    en el orden de la familia (SANEAMIENTO, odd/tasks/e2e-exportador.md L28: ya no MAX + posición; se
+ *    aceptan huecos); al desvincular, FechaBaja, MotivoBaja e IDUsuarioBaja y OrdinalE2E a NULL;
  *  - E2EFamilyExportHelper.bas:164-265: la familia es todo el árbol desde la raíz (se sube por
  *    IDExpedientePadre y se baja en anchura, los hijos por OrdinalE2E con los nulos al final y por id);
  *  - no llaman a RegistrarUltimoCambio ni a NotificarCambioE2E (ni el formulario, ni el servicio, ni
  *    ExpedienteEntidadOperaciones.Registrar): aquí tampoco.
  * El usuario es el id de la Lanzadera del sujeto (en «Actuar como», el sujeto); sin él no se escribe
- * nada (409). Las filas de la familia se bloquean por id, sin interbloqueos, y el cálculo del ordinal
- * de dos familias disjuntas se serializa con un bloqueo de aviso (como el alta); si aun así se
- * reserva el mismo ordinal (p. ej. un front de Access), el índice único lo rechaza: 409, todo se
- * deshace y no hay reintento automático.
+ * nada (409). Las filas de la familia se bloquean por id, sin interbloqueos, y la asignación de
+ * ordinales de dos familias disjuntas se sigue serializando con un bloqueo de aviso (como el alta; también
+ * serializa las exportaciones de familia); la secuencia ya evita el valor repetido entre escritores,
+ * pero si aun así llega un ordinal ya usado (secuencia por detrás de filas escritas a mano), el índice
+ * único lo rechaza: 409, todo se deshace y no hay reintento automático.
  */
 
 /**
@@ -150,34 +151,33 @@ export async function familiaDe(trx: Trx, id: number): Promise<number[]> {
 }
 
 /**
- * `GetMaxOrdinalE2E` (E2EFamilyExportHelper.bas:300-307): el mayor `TbExpedientes.OrdinalE2E`. Quien llama
- * debe tener tomado el bloqueo de aviso `CLAVE_BLOQUEO_E2E`: es lo que hace seguro el MAX.
+ * Siguiente ordinal de miembro (`TbExpedientes.OrdinalE2E`): `nextval` de la secuencia que SANEAMIENTO
+ * comparte con el Access (identidad de `TbReservaOrdinalE2EExpediente`), nunca MAX + 1: son dos
+ * escritores. Se aceptan huecos (una transacción deshecha no devuelve el valor). La web no ejecuta DDL
+ * sobre ella; en la réplica la crea la migración 0014.
  */
-export async function maximoOrdinalE2E(trx: Trx): Promise<number> {
-  return Number(
-    (
-      await sql<{ m: number | null }>`SELECT max(ordinale2e) AS m
-        FROM expedientes_legacy.tbexpedientes WHERE ordinale2e IS NOT NULL`.execute(trx)
-    ).rows[0]?.m ?? 0,
-  );
+export async function siguienteOrdinalE2E(trx: Trx): Promise<number> {
+  const { rows } = await sql<{
+    n: string;
+  }>`SELECT nextval('expedientes_legacy.tbexpedientes_ordinale2e_seq') AS n`.execute(trx);
+  return Number(rows[0]?.n);
 }
 
 /**
  * `E2EFamilyExport_AssignMissingOrdinals` (E2EFamilyExportHelper.bas:60-117): a cada miembro de la
- * familia sin `OrdinalE2E`, en orden de id, el siguiente de `MAX + 1` (consecutivos, sin huecos). Solo
- * escribe `TbExpedientes.OrdinalE2E`: no crea filas en `TbE2EEnlaces`. Con el bloqueo de aviso
- * `CLAVE_BLOQUEO_E2E` ya tomado por quien llama. Devuelve cuántos asignó.
+ * familia sin `OrdinalE2E`, en orden de id, un `nextval` de la secuencia de ordinales de miembro (huecos
+ * aceptados). Solo escribe `TbExpedientes.OrdinalE2E`: no crea filas en `TbE2EEnlaces`. Con el bloqueo de
+ * aviso `CLAVE_BLOQUEO_E2E` ya tomado por quien llama. Devuelve cuántos asignó.
  */
 export async function asignarOrdinalesFaltantes(trx: Trx, familia: number[]): Promise<number> {
-  let siguiente = (await maximoOrdinalE2E(trx)) + 1;
   const { rows } = await sql<{ id: number }>`SELECT idexpediente AS id
     FROM expedientes_legacy.tbexpedientes
     WHERE idexpediente = ANY(${familia}::int[]) AND ordinale2e IS NULL
     ORDER BY idexpediente`.execute(trx);
   for (const { id } of rows) {
-    await sql`UPDATE expedientes_legacy.tbexpedientes SET ordinale2e = ${siguiente}
+    const ordinal = await siguienteOrdinalE2E(trx);
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET ordinale2e = ${ordinal}
       WHERE idexpediente = ${id}`.execute(trx);
-    siguiente++;
   }
   return rows.length;
 }
@@ -265,15 +265,15 @@ export function registrarE2E(
           return { accion: "desvincular", cantidad, enlazado: false };
         }
 
-        // EnlazarFamilia (:75-158): el MAX se lee una vez; el ordinal es MAX + posición (1..N).
-        // El bloqueo de aviso serializa el cálculo entre familias distintas (el FOR UPDATE solo protege
-        // la propia); se libera al cerrar la transacción. Desvincular no lee ningún máximo: no lo toma.
+        // EnlazarFamilia (:75-158): un nextval por miembro que se enlaza, en el orden de la familia.
+        // El bloqueo de aviso serializa la asignación entre familias distintas y con las exportaciones
+        // (el FOR UPDATE solo protege la propia); se libera al cerrar la transacción. Desvincular no
+        // asigna ordinales: no lo toma.
         await sql`SELECT pg_advisory_xact_lock(hashtext(${CLAVE_BLOQUEO_E2E}))`.execute(trx);
-        const maximo = await maximoOrdinalE2E(trx);
         let cantidad = 0;
-        for (const [i, miembro] of familia.entries()) {
+        for (const miembro of familia) {
           if (vivos.has(miembro)) continue;
-          const ordinal = maximo + i + 1;
+          const ordinal = await siguienteOrdinalE2E(trx);
           await sql`INSERT INTO expedientes_legacy.tbe2eenlaces
             (idexpediente, idusuarioalta, fechaalta, fechabaja, ordinale2e)
             VALUES (${miembro}, ${usuario}, ${fecha}::timestamp(0), NULL, ${ordinal})`.execute(trx);

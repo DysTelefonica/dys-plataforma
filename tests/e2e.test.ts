@@ -44,6 +44,7 @@ const OTRO_AM = 9307; // otra familia, con un ordinal alto
 const FAMILIA = [AM, LOTE_A, LOTE_B, BAS_AM, BAS_LOTE]; // orden del BFS: hijos por ordinal (nulo al final) e id
 const IDS = [AM, LOTE_A, LOTE_B, BAS_LOTE, BAS_AM, IND, OTRO_AM];
 const MAX_PREVIO = 500;
+const SECUENCIA_PREVIA = 800; // la secuencia va muy por delante del máximo: el siguiente es 801
 
 const FECHA_FIJA = "2026-12-14 11:00:00"; // 10:00 UTC en Madrid
 
@@ -103,6 +104,9 @@ beforeEach(async () => {
   await crear(OTRO_AM, ["Sí", "No", "No", "No"], null);
   await sql`UPDATE expedientes_legacy.tbexpedientes SET ordinale2e = ${MAX_PREVIO}
     WHERE idexpediente = ${OTRO_AM}`.execute(bd.db);
+  await sql`SELECT setval('expedientes_legacy.tbexpedientes_ordinale2e_seq', ${SECUENCIA_PREVIA})`.execute(
+    bd.db,
+  );
   llamadas = [];
   cola = {
     encolar: async (_trx, solicitud) => {
@@ -177,10 +181,10 @@ describe("Enlazar: la familia entera, desde cualquier miembro", () => {
     expect(res.json()).toEqual({ accion: "enlazar", cantidad: 5, enlazado: true });
     expect(mensajeResultado(res.json())).toBe("5 expedientes vinculados a E2E");
 
-    // MAX(TbExpedientes.OrdinalE2E) = 500, una sola vez; el ordinal es MAX + posición en la familia.
+    // Un nextval de la secuencia por miembro, en el orden de la familia (nunca MAX + posición).
     const esperado = FAMILIA.map((id, i) => ({
       idexpediente: id,
-      ordinale2e: MAX_PREVIO + i + 1,
+      ordinale2e: SECUENCIA_PREVIA + i + 1,
       alta: FECHA_FIJA,
       baja: null,
       idusuarioalta: carla,
@@ -189,11 +193,11 @@ describe("Enlazar: la familia entera, desde cualquier miembro", () => {
     }));
     expect(await enlaces()).toEqual(esperado);
     expect(await ordinales()).toEqual({
-      [AM]: 501,
-      [LOTE_A]: 502,
-      [LOTE_B]: 503,
-      [BAS_AM]: 504,
-      [BAS_LOTE]: 505,
+      [AM]: 801,
+      [LOTE_A]: 802,
+      [LOTE_B]: 803,
+      [BAS_AM]: 804,
+      [BAS_LOTE]: 805,
       [IND]: null,
       [OTRO_AM]: MAX_PREVIO,
     });
@@ -222,7 +226,7 @@ describe("Enlazar: la familia entera, desde cualquier miembro", () => {
   it("un individual sin hijos es una familia de uno", async () => {
     const res = await alternar(IND);
     expect(res.json()).toEqual({ accion: "enlazar", cantidad: 1, enlazado: true });
-    expect((await enlaces()).map((l) => [l.idexpediente, l.ordinale2e])).toEqual([[IND, 501]]);
+    expect((await enlaces()).map((l) => [l.idexpediente, l.ordinale2e])).toEqual([[IND, 801]]);
   });
 
   it("los hijos se ordenan por OrdinalE2E (los nulos al final) y después por id", async () => {
@@ -251,17 +255,17 @@ describe("familias a medias", () => {
       WHERE idexpediente = ${id}`.execute(bd.db);
   }
 
-  it("desde un miembro sin enlace, enlaza los que faltan: el ordinal usa la posición, con huecos", async () => {
+  it("desde un miembro sin enlace, enlaza los que faltan: los ordinales salen de la secuencia, sin hueco por el ya enlazado", async () => {
     await enlazarYa(LOTE_A, 7);
     const res = await alternar(AM);
     expect(res.json()).toEqual({ accion: "enlazar", cantidad: 4, enlazado: true });
     const nuevos = (await enlaces()).slice(1);
-    // Posiciones 1, 3, 4 y 5 (la 2, LOTE_A, ya estaba enlazado): MAX(500)+i.
+    // Un nextval por cada miembro que se enlaza, en el orden de la familia; LOTE_A (ya enlazado) conserva el suyo.
     expect(nuevos.map((l) => [l.idexpediente, l.ordinale2e])).toEqual([
-      [AM, 501],
-      [LOTE_B, 503],
-      [BAS_AM, 504],
-      [BAS_LOTE, 505],
+      [AM, 801],
+      [LOTE_B, 802],
+      [BAS_AM, 803],
+      [BAS_LOTE, 804],
     ]);
     expect((await ordinales())[LOTE_A]).toBe(7);
     expect((await enlaces())[0]).toMatchObject({ idexpediente: LOTE_A, ordinale2e: 7, baja: null });
@@ -276,11 +280,11 @@ describe("familias a medias", () => {
       tipoOrigen: "Auto",
       idUsuario: await lanzaderaDe(TRAMITADORA),
       miembros: [
-        { id: AM, ordinal: 501, nuevo: true },
+        { id: AM, ordinal: 801, nuevo: true },
         { id: LOTE_A, ordinal: 7, nuevo: false },
-        { id: LOTE_B, ordinal: 503, nuevo: true },
-        { id: BAS_AM, ordinal: 504, nuevo: true },
-        { id: BAS_LOTE, ordinal: 505, nuevo: true },
+        { id: LOTE_B, ordinal: 802, nuevo: true },
+        { id: BAS_AM, ordinal: 803, nuevo: true },
+        { id: BAS_LOTE, ordinal: 804, nuevo: true },
       ],
     });
   });
@@ -300,8 +304,8 @@ describe("familias a medias", () => {
     expect(res.json()).toEqual({ accion: "enlazar", cantidad: 1, enlazado: true });
     const filas = await enlaces();
     expect(filas.map((l) => [l.ordinale2e, l.baja])).toEqual([
-      [501, FECHA_FIJA],
-      [501, null],
+      [801, FECHA_FIJA],
+      [802, null], // al desvincular el ordinal se libera; al enlazar otra vez sale otro nextval
     ]);
   });
 });
@@ -316,7 +320,7 @@ describe("Desvincular", () => {
     expect(await enlaces()).toEqual(
       FAMILIA.map((id, i) => ({
         idexpediente: id,
-        ordinale2e: 501 + i,
+        ordinale2e: SECUENCIA_PREVIA + 1 + i,
         alta: FECHA_FIJA,
         baja: FECHA_FIJA,
         idusuarioalta: carla,
@@ -341,8 +345,8 @@ describe("Desvincular", () => {
     await sql`UPDATE expedientes_legacy.tbe2eenlaces SET fechabaja = '2026-12-01 00:00:00'
       WHERE idexpediente = ${LOTE_B}`.execute(bd.db);
     await alternar(AM);
-    // LOTE_B no tenía enlace vivo: no se da de baja, pero su ordinal residual (503) sigue en TbExpedientes.
-    expect((await ordinales([LOTE_B]))[LOTE_B]).toBe(503);
+    // LOTE_B no tenía enlace vivo: no se da de baja, pero su ordinal residual (803) sigue en TbExpedientes.
+    expect((await ordinales([LOTE_B]))[LOTE_B]).toBe(803);
     expect((await enlaces()).find((l) => l.idexpediente === LOTE_B)?.baja).toBe(
       "2026-12-01 00:00:00",
     );
@@ -444,9 +448,9 @@ describe("rechazos: no cambian nada", () => {
 });
 
 describe("enlaces simultáneos de familias distintas", () => {
-  it("los dos terminan en 200 con ordinales consecutivos y sin duplicados (el cálculo del máximo se serializa)", async () => {
-    // Fuerza la carrera: tras leer el máximo, cada enlace de IND y OTRO_AM espera 0,5 s antes de escribir,
-    // así que sin bloqueo las dos transacciones leen el mismo máximo y la segunda choca con el índice único.
+  it("los dos terminan en 200 con ordinales distintos de la secuencia y sin duplicados", async () => {
+    // Fuerza la carrera: cada enlace de IND y OTRO_AM espera 0,5 s antes de escribir,
+    // así que las dos transacciones se solapan; cada una toma su `nextval` y ninguna choca con el índice único.
     await sql`CREATE OR REPLACE FUNCTION expedientes_legacy.e2e_pausa() RETURNS trigger
       LANGUAGE plpgsql AS $$ BEGIN
         PERFORM pg_sleep(0.5); RETURN NEW; END $$`.execute(bd.db);
@@ -459,10 +463,8 @@ describe("enlaces simultáneos de familias distintas", () => {
       const o = await ordinales([IND, OTRO_AM]);
       const ambos = [o[IND], o[OTRO_AM]] as number[];
       expect(new Set(ambos).size).toBe(2);
-      expect(ambos.sort((x, y) => x - y)).toEqual([MAX_PREVIO + 1, MAX_PREVIO + 2]);
-      expect((await enlaces()).map((e) => e.ordinale2e).sort()).toEqual(
-        [MAX_PREVIO + 1, MAX_PREVIO + 2].sort(),
-      );
+      expect(ambos.sort((x, y) => x - y)).toEqual([801, 802]);
+      expect((await enlaces()).map((e) => e.ordinale2e).sort()).toEqual([801, 802]);
     } finally {
       await sql`DROP TRIGGER IF EXISTS e2e_pausa ON expedientes_legacy.tbe2eenlaces`.execute(bd.db);
       await sql`DROP FUNCTION IF EXISTS expedientes_legacy.e2e_pausa()`.execute(bd.db);

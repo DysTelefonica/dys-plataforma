@@ -484,9 +484,11 @@ test(titulo("D10"), async ({ page }) => {
   expect(usuarioRed).toBeTruthy();
   reg.nota(`Paso 1: se enlaza el expediente ${ID_E2E} (familia de la raíz ${raiz}) a E2E`);
   await iniciarSesion(page, "tramitadora");
+  // D08 y D09 ya dejan filas de esta raíz en la cola: se cuenta desde lo que hubiera.
+  const previas = psql(reg, colaE2e(raiz)).filas.length;
   await alternarE2e(page, ID_E2E);
   const enlazado = psql(reg, colaE2e(raiz));
-  expect(enlazado.filas).toHaveLength(1);
+  expect(enlazado.filas).toHaveLength(previas + 1);
   const ficheros = readdirSync(carpeta);
 
   reg.nota("Paso 2: en Suministradores se arrastra «Comunicaciones Tácticas del Duero» al Órgano");
@@ -501,11 +503,11 @@ test(titulo("D10"), async ({ page }) => {
     "Paso 3: fila nueva «Auto»/«Enviado» sin usuario de origen y fichero nuevo con la empresa",
   );
   const colocada = psql(reg, colaE2e(raiz));
-  expect(colocada.filas).toHaveLength(2);
+  expect(colocada.filas).toHaveLength(previas + 2);
   const [, ordinal, origen, estado, importacion, usuario, marca, md5, hash] =
-    colocada.filas[1] ?? [];
+    colocada.filas[previas + 1] ?? [];
   expect([origen, estado, importacion, usuario]).toEqual(["Auto", "Enviado", "Pendiente", "NULL"]);
-  expect(hash).not.toBe(enlazado.filas[0]?.[8]);
+  expect(hash).not.toBe(enlazado.filas[previas]?.[8]);
   const nombre = `${raiz}_${ordinal}_${marca}.json`;
   expect(readdirSync(carpeta).filter((f) => !ficheros.includes(f))).toEqual([nombre]);
   const bytes = readFileSync(join(carpeta, nombre));
@@ -525,8 +527,8 @@ test(titulo("D10"), async ({ page }) => {
   await expect(tarjetaCtd).toHaveCount(0);
   await foto(page, "D10", "empresa-quitada");
   const quitada = psql(reg, colaE2e(raiz));
-  expect(quitada.filas).toHaveLength(3);
-  const hashQuitada = quitada.filas[2]?.[8];
+  expect(quitada.filas).toHaveLength(previas + 3);
+  const hashQuitada = quitada.filas[previas + 2]?.[8];
   expect(hashQuitada).not.toBe(hash);
   expect(readdirSync(carpeta)).toHaveLength(ficheros.length + 2);
   expect(psql(reg, hashesE2e(raiz)).filas).toEqual([[hashQuitada, hashQuitada]]);

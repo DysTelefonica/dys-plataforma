@@ -319,15 +319,17 @@ describe("Aviso de cambio con la exportación real", () => {
     expect(readdirSync(carpeta)).toHaveLength(1);
   });
 
-  it("un miembro de la familia sin ordinal recibe MAX+1 antes de exportar y el JSON no lleva OrdinalE2E null", async () => {
+  it("un miembro de la familia sin ordinal recibe un nextval de la secuencia antes de exportar y el JSON no lleva OrdinalE2E null", async () => {
+    await sql`SELECT setval('expedientes_legacy.tbexpedientes_ordinale2e_seq', 40)`.execute(bd.db);
     await crear(NUEVO, RAIZ);
     const res = await nuevoHito(RAIZ, HITO_A);
     expect(res.statusCode, res.body).toBeLessThan(300);
 
-    // MAX era 2 (RAIZ=1, HIJO=2): el nuevo recibe 3 en TbExpedientes y no se crea enlace.
+    // El máximo era 2 (RAIZ=1, HIJO=2) y la secuencia está en 40: el nuevo recibe 41 (no MAX+1) en
+    // TbExpedientes y no se crea enlace.
     const { rows } = await sql<{ o: number | null }>`SELECT ordinale2e AS o
       FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ${NUEVO}`.execute(bd.db);
-    expect(rows[0]?.o).toBe(3);
+    expect(rows[0]?.o).toBe(41);
     const enlaces = await sql`SELECT 1 FROM expedientes_legacy.tbe2eenlaces
       WHERE idexpediente = ${NUEVO}`.execute(bd.db);
     expect(enlaces.rows).toEqual([]);
@@ -336,7 +338,7 @@ describe("Aviso de cambio con la exportación real", () => {
     expect(filas).toHaveLength(1);
     const json = filas[0]?.jsongenerado ?? "";
     expect(json).not.toMatch(/"OrdinalE2E": null/);
-    expect(json).toContain('"OrdinalE2E": 3');
+    expect(json).toContain('"OrdinalE2E": 41');
     const esperado = await generarJsonE2E(bd.db, [RAIZ, HIJO, NUEVO], {
       generadoEn: INSTANTE,
       usuario: USUARIO,

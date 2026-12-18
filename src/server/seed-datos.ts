@@ -1,4 +1,4 @@
-import type { Insertable, Kysely } from "kysely";
+import { type Insertable, type Kysely, sql } from "kysely";
 import type { EstadoTitulo } from "../shared/estados.js";
 import type { Database } from "./db.js";
 import { ajustarIdentidades } from "./identidades.js";
@@ -736,4 +736,11 @@ export async function sembrar(db: Kysely<Database>): Promise<void> {
     }
   });
   await ajustarIdentidades(db, ESQUEMA);
+  // Los ordinales sembrados (1000 + id) quedan por encima de la secuencia de los ordinales de miembro:
+  // se adelanta para que Enlazar no choque con ellos (réplica 0014).
+  await sql`SELECT setval(s, greatest((SELECT coalesce(max(ordinale2e), 0)
+      FROM expedientes_legacy.tbexpedientes),
+      coalesce(pg_sequence_last_value(s), 0), 1))
+    FROM to_regclass('expedientes_legacy.tbexpedientes_ordinale2e_seq') AS s
+    WHERE s IS NOT NULL`.execute(db);
 }
