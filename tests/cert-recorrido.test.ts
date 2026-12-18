@@ -136,7 +136,8 @@ describe("recorrido de certificación de las escrituras", () => {
     const sin = ejecutar(undefined);
     expect(sin.codigo).toBe(2);
     expect(sin.errores).toContain("DATABASE_URL");
-  }, 60_000);
+    // Cuatro arranques de tsx: unos 50 s en reposo y más con la suite completa en paralelo.
+  }, 240_000);
 
   it("recorre todas las operaciones por la API y comprueba el estado de las tablas legacy", async () => {
     const bd = await baseEnsayo();
