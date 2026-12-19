@@ -16,6 +16,7 @@ import { adaptadorSinDependencias } from "./dependencias-externas/mvp.js";
 import type { PuertoDependenciasExternas } from "./dependencias-externas/puerto.js";
 import { adaptadorColaMvp, type PuertoColaExportacionE2E, registrarE2E } from "./e2e.js";
 import { crearAdaptadorAvisoE2E, crearAdaptadorColaE2E } from "./e2e-exportacion/index.js";
+import { registrarGestorE2E } from "./e2e-gestor.js";
 import { registrarEliminar } from "./eliminar.js";
 import { registrarEntidades } from "./entidades.js";
 import { registrarEntidadesFicha } from "./entidades-ficha.js";
@@ -179,6 +180,7 @@ export async function buildApp({
   registrarCambiarTipo(app, db, ahora, avisoE2E);
   registrarEliminar(app, db, dependenciasExternas);
   registrarE2E(app, db, ahora, colaE2E);
+  registrarGestorE2E(app, db, ahora);
   registrarCatalogo(app, db, ahora);
   registrarEntidades(app, db);
   for (const plugin of plugins) await app.register(plugin);

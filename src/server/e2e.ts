@@ -182,8 +182,51 @@ export async function asignarOrdinalesFaltantes(trx: Trx, familia: number[]): Pr
   return rows.length;
 }
 
+/**
+ * Bloquea la familia entera, siempre por id (sin interbloqueos), y devuelve los miembros con enlace vivo
+ * (`EstaVinculado`, E2EEnlacesService.bas:309-313). Lo comparten Enlazar/Desvincular y el Gestor E2E.
+ */
+export async function bloquearFamilia(trx: Trx, familia: number[]): Promise<Set<number>> {
+  await sql`SELECT idexpediente FROM expedientes_legacy.tbexpedientes
+    WHERE idexpediente = ANY(${familia}::int[]) ORDER BY idexpediente FOR UPDATE`.execute(trx);
+  return new Set(
+    (
+      await sql<{ id: number }>`SELECT DISTINCT idexpediente AS id
+        FROM expedientes_legacy.tbe2eenlaces
+        WHERE idexpediente = ANY(${familia}::int[]) AND fechabaja IS NULL`.execute(trx)
+    ).rows.map((r) => r.id),
+  );
+}
+
+/**
+ * `DesvincularFamilia` (E2EEnlacesService.bas:166-231): a cada miembro con enlace vivo, `FechaBaja`,
+ * `MotivoBaja` e `IDUsuarioBaja`, y su `OrdinalE2E` a NULL. El motivo lo pone quien llama: la búsqueda usa
+ * «Manual desde Gestión» (`MOTIVO_BAJA`) y el Gestor E2E «Baja desde form de Gestión». Devuelve cuántos
+ * enlaces dio de baja.
+ */
+export async function desvincularMiembros(
+  trx: Trx,
+  familia: number[],
+  vivos: Set<number>,
+  fecha: string,
+  usuario: number,
+  motivo: string,
+): Promise<number> {
+  let cantidad = 0;
+  for (const miembro of familia) {
+    if (!vivos.has(miembro)) continue;
+    await sql`UPDATE expedientes_legacy.tbe2eenlaces
+      SET fechabaja = ${fecha}::timestamp(0), motivobaja = ${motivo}, idusuariobaja = ${usuario}
+      WHERE idexpediente = ${miembro} AND fechabaja IS NULL`.execute(trx);
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET ordinale2e = NULL
+      WHERE idexpediente = ${miembro}`.execute(trx);
+    cantidad++;
+  }
+  return cantidad;
+}
+
 /** Solo el choque en el índice único del ordinal E2E de `tbexpedientes`; otra violación sigue siendo un error. */
-const esChoqueUnico = (error: unknown) =>
+export const esChoqueUnico = (error: unknown) =>
   typeof error === "object" &&
   error !== null &&
   (error as { code?: unknown }).code === "23505" &&
@@ -236,32 +279,17 @@ export function registrarE2E(
         if (existe.rows.length === 0) throw new Rechazo(404, MENSAJES_E2E.noEncontrado);
 
         const familia = await familiaDe(trx, id);
-        // Se bloquea la familia entera, siempre por id.
-        await sql`SELECT idexpediente FROM expedientes_legacy.tbexpedientes
-          WHERE idexpediente = ANY(${familia}::int[]) ORDER BY idexpediente FOR UPDATE`.execute(
-          trx,
-        );
-        const vivos = new Set(
-          (
-            await sql<{ id: number }>`SELECT DISTINCT idexpediente AS id
-              FROM expedientes_legacy.tbe2eenlaces
-              WHERE idexpediente = ANY(${familia}::int[]) AND fechabaja IS NULL`.execute(trx)
-          ).rows.map((r) => r.id),
-        );
+        const vivos = await bloquearFamilia(trx, familia);
 
         if (vivos.has(id)) {
-          // DesvincularFamilia (:166-231)
-          let cantidad = 0;
-          for (const miembro of familia) {
-            if (!vivos.has(miembro)) continue;
-            await sql`UPDATE expedientes_legacy.tbe2eenlaces
-              SET fechabaja = ${fecha}::timestamp(0), motivobaja = ${MOTIVO_BAJA},
-                  idusuariobaja = ${usuario}
-              WHERE idexpediente = ${miembro} AND fechabaja IS NULL`.execute(trx);
-            await sql`UPDATE expedientes_legacy.tbexpedientes SET ordinale2e = NULL
-              WHERE idexpediente = ${miembro}`.execute(trx);
-            cantidad++;
-          }
+          const cantidad = await desvincularMiembros(
+            trx,
+            familia,
+            vivos,
+            fecha,
+            usuario,
+            MOTIVO_BAJA,
+          );
           return { accion: "desvincular", cantidad, enlazado: false };
         }
 
