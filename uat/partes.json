@@ -31,5 +31,16 @@
     "sufijo": "-alta",
     "registro": "UAT del alta de expedientes",
     "preparacion": { "archivo": "preparacion-alta.sql", "ambito": "suite" }
+  },
+  {
+    "nombre": "gestor-e2e",
+    "casos": "casos-gestor-e2e.json",
+    "prefijoId": "^E[UD]\\d{2}$",
+    "funcionalidad": "Gestor E2E",
+    "idFuncionalidad": "EXPWEB-GESTOR-E2E",
+    "enlace": "http://localhost:8000/e2e",
+    "sufijo": "-gestor-e2e",
+    "registro": "UAT del Gestor E2E",
+    "preparacion": { "archivo": "preparacion-gestor-e2e.sql", "ambito": "suite" }
   }
 ]

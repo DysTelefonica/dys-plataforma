@@ -27,7 +27,8 @@ const MENU: {
   },
   // Como en el legacy, el gestor de entidades solo se habilita con EsAdministrador (el tramitador).
   { nombre: "Entidades", icono: "org", ruta: "/entidades", tramitador: true },
-  { nombre: "Gestión batch E2E", icono: "batch", nota: "Próximamente · MVP de solo lectura" },
+  // El Gestor E2E del legacy (`Form_FormE2EGestionEnlaces`, `EsAdministrador`): en «Ver como» se ve, sin acciones.
+  { nombre: "Gestor E2E", icono: "batch", ruta: "/e2e", tramitador: true },
   { nombre: "Abrir como técnico", icono: "shield", nota: "Próximamente" },
 ];
 

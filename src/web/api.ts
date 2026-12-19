@@ -38,6 +38,19 @@ import {
   type RespuestaE2e,
   respuestaE2eSchema,
 } from "../shared/e2e";
+import {
+  type FamiliaE2e,
+  familiaE2eSchema,
+  type ListaEnlaces,
+  listaEnlacesSchema,
+  type ModoEnlaces,
+  type PanelCola,
+  panelColaSchema,
+  type RespuestaDesvincularGestor,
+  type RespuestaExportar,
+  respuestaDesvincularGestorSchema,
+  respuestaExportarSchema,
+} from "../shared/e2e-gestor";
 import { type RespuestaEliminar, respuestaEliminarSchema } from "../shared/eliminar";
 import { type ClaveEntidad, type ListaEntidad, listaEntidadSchema } from "../shared/entidades";
 import {
@@ -591,4 +604,57 @@ export async function crearExpediente(
     body: JSON.stringify(cuerpo),
   });
   return respuestaAltaSchema.parse(await res.json());
+}
+
+/*
+ * Gestor E2E (`/api/e2e/*` y `/api/expedientes/:id/e2e/{exportar,json,desvincular}`). Solo para
+ * tramitadores; las escrituras no valen en «Ver como» y, «Actuando como», llevan su confirmación.
+ */
+
+export async function fetchEnlacesE2e(modo: ModoEnlaces, q?: string): Promise<ListaEnlaces> {
+  const params = new URLSearchParams({ modo });
+  if (q) params.set("q", q);
+  return listaEnlacesSchema.parse(
+    await (await enviar(`/api/e2e/enlaces?${params.toString()}`)).json(),
+  );
+}
+
+export async function fetchFamiliaE2e(id: number): Promise<FamiliaE2e> {
+  return familiaE2eSchema.parse(
+    await (await enviar(`/api/e2e/enlaces/${encodeURIComponent(String(id))}/familia`)).json(),
+  );
+}
+
+export async function fetchColaE2e(): Promise<PanelCola> {
+  return panelColaSchema.parse(await (await enviar("/api/e2e/cola")).json());
+}
+
+const escribirE2e = (id: number, accion: "exportar" | "json" | "desvincular", actuando: boolean) =>
+  enviar(`/api/expedientes/${encodeURIComponent(String(id))}/e2e/${accion}`, {
+    method: "POST",
+    headers: actuando ? { "X-Confirmar-Actuar": "1" } : undefined,
+  });
+
+/** «Exportar a E2E ahora»: encola la familia (fila Manual/Pendiente). Rechazos: `ApiError` 409. */
+export async function exportarAhoraE2e(id: number, actuando: boolean): Promise<RespuestaExportar> {
+  return respuestaExportarSchema.parse(await (await escribirE2e(id, "exportar", actuando)).json());
+}
+
+/** «Desvincular» del Gestor: da de baja a toda la familia. */
+export async function desvincularGestorE2e(
+  id: number,
+  actuando: boolean,
+): Promise<RespuestaDesvincularGestor> {
+  return respuestaDesvincularGestorSchema.parse(
+    await (await escribirE2e(id, "desvincular", actuando)).json(),
+  );
+}
+
+/** «Generar JSON»: el adjunto del servidor (sin BOM) con su nombre; asigna los ordinales que faltan. */
+export async function generarJsonE2e(
+  id: number,
+  actuando: boolean,
+): Promise<{ blob: Blob; contentDisposition: string | null }> {
+  const res = await escribirE2e(id, "json", actuando);
+  return { blob: await res.blob(), contentDisposition: res.headers.get("Content-Disposition") };
 }
