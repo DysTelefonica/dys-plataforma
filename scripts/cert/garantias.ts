@@ -98,6 +98,13 @@ async function secuencia(db: Kysely<Database>, tabla: string, columna: string) {
   return v ? Number(v.last_value) - (v.is_called ? 0 : 1) : null;
 }
 
+/**
+ * MARCA DE AGUA, no MAX+1: el recorrido lee `max(columna)` de cada tabla legacy con identidad una vez al
+ * empezar y otra al terminar, solo para detectar residuos (filas nuevas que no sean suyas) y comprobar que
+ * las identidades avanzan por la secuencia. No genera ningún id: las inserciones de la web omiten la clave
+ * primaria y la toma la identidad. Quien lea el log del servidor verá estas lecturas (26 en una ejecución,
+ * 13 tablas × 2) y no debe confundirlas con un MAX+1 (SANEAMIENTO, 2026-12-19).
+ */
 async function maximo(db: Kysely<Database>, tabla: string, columna: string): Promise<number> {
   return Number(
     (
