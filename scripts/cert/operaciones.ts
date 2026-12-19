@@ -1,6 +1,7 @@
 import { sql } from "kysely";
 import { CUERPO_VACIO } from "../../src/shared/alta.js";
 import { MENSAJES } from "../../src/shared/cambiar-tipo.js";
+import { MENSAJES_GESTOR_E2E, mensajeDesvincularGestor } from "../../src/shared/e2e-gestor.js";
 import { MENSAJES_REGISTRAR } from "../../src/shared/registrar.js";
 import {
   ahoraMadrid,
@@ -13,6 +14,7 @@ import {
   comprobarSiNo,
   cuenta,
   dia,
+  diferencias,
   ejecutar,
   type Fila,
   filas,
@@ -24,8 +26,10 @@ import {
   peticion,
   type Run,
   relacionDe,
+  ultimoCambioDe,
 } from "./comprobaciones.js";
-import { POR_EXPEDIENTE } from "./garantias.js";
+import { CORREO_TECNICO, prepararTecnico } from "./datos.js";
+import { huella, POR_EXPEDIENTE } from "./garantias.js";
 
 /*
  * Las operaciones de escritura de la Fase 2, por la API y con sus comprobaciones. Cada valor esperado
@@ -1718,6 +1722,405 @@ async function e2e(run: Run, familia: number[]): Promise<void> {
   );
 }
 
+// ── Gestor E2E ───────────────────────────────────────────────────────────────────────────────────
+
+const SECUENCIA_COLA = "expedientes_legacy.tbe2ecola_ordinale2e_seq";
+const SECUENCIA_MIEMBROS = "expedientes_legacy.tbexpedientes_ordinale2e_seq";
+/** `MOTIVO_BAJA_GESTOR` literal: el motivo exacto del Access (`Form_FormE2EGestionEnlaces.cls:98`). */
+const MOTIVO_GESTOR = "Baja desde form de Gestión";
+
+/** Último valor entregado por una secuencia, SIN consumir ninguno (`pg_sequence_last_value`; 0 si aún no se usó). */
+async function ultimoValor(run: Run, secuencia: string): Promise<number> {
+  const { rows } = await sql<{
+    v: string | null;
+  }>`SELECT pg_sequence_last_value(${secuencia}::regclass) AS v`.execute(run.db);
+  return Number(rows[0]?.v ?? 0);
+}
+
+/** Las filas de TbE2ECola de los expedientes dados (en la base compartida solo se miran las de la familia de la ejecución). */
+const colaDe = (run: Run, ids: number[]) =>
+  filas(
+    run.db,
+    sql`SELECT idcola, idexpediente, ordinale2e, tipoorigen, estado, estadoimportacion,
+        fechaprocesado, idusuarioorigen, coalesce(length(btrim(hashdetectado)), 0)::int AS largo_hash,
+        to_char(fechadeteccion, 'YYYY-MM-DD HH24:MI:SS') AS deteccion
+      FROM expedientes_legacy.tbe2ecola WHERE idexpediente = ANY(${ids}::int[]) ORDER BY idcola`,
+  );
+
+/** Los enlaces de los expedientes dados, vivos y dados de baja. */
+const enlacesDe = (run: Run, ids: number[]) =>
+  filas(
+    run.db,
+    sql`SELECT idenlace, idexpediente, ordinale2e,
+        to_char(fechaalta, 'YYYY-MM-DD HH24:MI:SS') AS alta, to_char(fechabaja, 'YYYY-MM-DD HH24:MI:SS') AS baja,
+        idusuarioalta, idusuariobaja, motivobaja
+      FROM expedientes_legacy.tbe2eenlaces WHERE idexpediente = ANY(${ids}::int[]) ORDER BY idenlace`,
+  );
+
+/** `OrdinalE2E` de TbExpedientes por id. */
+async function ordinalesDe(run: Run, ids: number[]): Promise<Record<number, number | null>> {
+  const rows = await filas(
+    run.db,
+    sql`SELECT idexpediente, ordinale2e FROM expedientes_legacy.tbexpedientes
+      WHERE idexpediente = ANY(${ids}::int[]) ORDER BY idexpediente`,
+  );
+  return Object.fromEntries(
+    rows.map((f) => [Number(f.idexpediente), f.ordinale2e === null ? null : Number(f.ordinale2e)]),
+  );
+}
+
+/** Huella de las tres tablas en las que escribe el Gestor E2E, sin las filas de los expedientes `excluir`. */
+async function huellasGestor(run: Run, excluir: number[]) {
+  return {
+    tbe2ecola: await huella(run.db, "tbe2ecola", excluir, run.u0),
+    tbe2eenlaces: await huella(run.db, "tbe2eenlaces", excluir, run.u0),
+    tbexpedientes: await huella(run.db, "tbexpedientes", excluir, run.u0),
+  };
+}
+
+/**
+ * Gestor E2E (src/server/e2e-gestor.ts; L13 de odd/tasks/gestor-e2e.md, SANEAMIENTO): «Exportar a E2E ahora»,
+ * «Generar JSON» y «Desvincular» escriben en tablas `*_legacy` compartidas (TbE2ECola, OrdinalE2E de
+ * TbExpedientes y TbE2EEnlaces) y la web solo deja pasar a tramitadores. Todo sobre la familia de la
+ * ejecución (marcada CERT-…) más un lote nuevo, también suyo, que se elimina al final por la API.
+ */
+async function gestorE2e(run: Run, familia: number[]): Promise<void> {
+  const S = "gestor-e2e";
+  const [raiz, lote, hoja] = familia;
+  if (raiz === undefined || lote === undefined || hoja === undefined)
+    throw new Interrumpido("Familia E2E incompleta");
+  const u0 = run.u0;
+  const url = (id: number, accion: string) => `${URL_EXP(id)}/e2e/${accion}`;
+
+  // Preparación: la familia enlazada (el Gestor solo exporta y desvincula enlaces vivos).
+  const enlazar = await ejecutar(
+    run,
+    S,
+    "preparación: enlazar la familia a E2E (desde el basado)",
+    hoja,
+    () => peticion(run, "POST", `${URL_EXP(hoja)}/e2e`),
+    200,
+    "no-registra",
+  );
+  comprobarFila(run, S, "preparación: enlaza 3 expedientes", cuerpoDe(enlazar), {
+    accion: "enlazar",
+    cantidad: 3,
+    enlazado: true,
+  });
+
+  // 1) «Exportar a E2E ahora» (desde el basado: la fila es de la raíz).
+  const colaPrevia = await colaDe(run, familia);
+  const secuenciaCola = await ultimoValor(run, SECUENCIA_COLA);
+  const cabeceraPrevia = await cabecera(run.db, raiz);
+  const desdeX = ahoraMadrid();
+  const exportar = await ejecutar(
+    run,
+    S,
+    "Exportar a E2E ahora",
+    hoja,
+    () => peticion(run, "POST", url(hoja, "exportar")),
+    200,
+    "no-registra",
+  );
+  const hastaX = ahoraMadrid();
+  const colaAhora = await colaDe(run, familia);
+  const previas = new Set(colaPrevia.map((f) => f.idcola));
+  const nuevas = colaAhora.filter((f) => !previas.has(f.idcola));
+  const fila = nuevas[0];
+  const filaColaX = fila && { ...fila, deteccion: enVentana(fila.deteccion, desdeX, hastaX) };
+  const difCola = diferencias(filaColaX, {
+    idexpediente: raiz,
+    tipoorigen: "Manual",
+    estado: "Pendiente",
+    estadoimportacion: "Pendiente",
+    fechaprocesado: null,
+    idusuarioorigen: u0,
+    deteccion: "en-ventana",
+  });
+  comprobar(
+    run,
+    S,
+    `Exportar a E2E ahora: TbE2ECola gana una única fila de la raíz, Manual/Pendiente/Pendiente, FechaProcesado NULL e IDUsuarioOrigen=${u0}`,
+    colaAhora.length === colaPrevia.length + 1 && nuevas.length === 1 && difCola.length === 0,
+    `filas ${colaPrevia.length} → ${colaAhora.length}, nuevas ${nuevas.length}; ${difCola.join("; ")}`,
+  );
+  const ordinalCola = Number(fila?.ordinale2e);
+  comprobar(
+    run,
+    S,
+    `Exportar a E2E ahora: OrdinalE2E de la cola de tbe2ecola_ordinale2e_seq (${ordinalCola} > last_value previo ${secuenciaCola}, sin MAX+1) y HashDetectado presente`,
+    Number.isInteger(ordinalCola) && ordinalCola > secuenciaCola && Number(fila?.largo_hash) > 0,
+    `ordinal ${fila?.ordinale2e}, previo ${secuenciaCola}, largo del hash ${fila?.largo_hash}`,
+  );
+  comprobarFila(
+    run,
+    S,
+    "Exportar a E2E ahora: respuesta con la fila, el ordinal y el mensaje «encolado»",
+    cuerpoDe(exportar),
+    {
+      idCola: fila?.idcola as number,
+      idExpediente: raiz,
+      ordinal: ordinalCola,
+      miembros: 3,
+      mensaje: MENSAJES_GESTOR_E2E.exportado,
+    },
+  );
+  const cabeceraX = await cabecera(run.db, raiz);
+  const hashes = (c: Fila | undefined) => ({
+    hashactual: c?.hashactual ?? null,
+    hashultimaexportacion: c?.hashultimaexportacion ?? null,
+  });
+  comprobarIgual(
+    run,
+    S,
+    "Exportar a E2E ahora: HashActual y HashUltimaExportacion de la raíz no cambian",
+    hashes(cabeceraX),
+    hashes(cabeceraPrevia),
+  );
+
+  // Preparación del «Generar JSON»: un lote nuevo (propio) bajo el AM, sin OrdinalE2E, en una familia ya enlazada.
+  const propuesta = await ejecutar(
+    run,
+    S,
+    "preparación: GET propuesta (lote nuevo del AM, el miembro sin OrdinalE2E)",
+    null,
+    () => peticion(run, "GET", `/api/expedientes/alta/propuesta?tipo=lote&padre=${raiz}`),
+    200,
+    "ignora",
+  );
+  const altaNuevo = await ejecutar(
+    run,
+    S,
+    "preparación: POST /api/expedientes (lote nuevo)",
+    null,
+    () =>
+      peticion(run, "POST", "/api/expedientes", {
+        ...((cuerpoDe(propuesta).cuerpo ?? {}) as Cuerpo),
+        codexp: "",
+        tipoAlta: "lote",
+        idexpedientepadre: raiz,
+      }),
+    201,
+    "ignora",
+  );
+  const nuevo = nuevoId(altaNuevo, "El alta del lote del Gestor E2E");
+  run.creados.push(nuevo);
+  const miembros = [...familia, nuevo];
+  const ordinalesPrevios = await ordinalesDe(run, miembros);
+  comprobar(
+    run,
+    S,
+    "preparación: el lote nuevo no tiene OrdinalE2E y los tres miembros enlazados sí",
+    ordinalesPrevios[nuevo] === null && familia.every((id) => ordinalesPrevios[id] !== null),
+    JSON.stringify(ordinalesPrevios),
+  );
+
+  // 4) El permiso, con la familia enlazada y un miembro sin ordinal: si el guardián faltara, escribiría.
+  const passwordTecnico = await prepararTecnico(run.db, run.datos);
+  if (passwordTecnico === null) {
+    omitir(
+      run,
+      S,
+      "Permiso: una persona sin tramitador recibe 403 en exportar, json y desvincular",
+      "no hay ninguna persona de la Lanzadera sin persona web a la que mapear la persona técnica",
+    );
+  } else {
+    const login = await run.app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email: CORREO_TECNICO, password: passwordTecnico },
+    });
+    const cookie = login.cookies[0];
+    comprobar(
+      run,
+      S,
+      "Permiso: la persona técnica (perfil Consulta) inicia sesión",
+      login.statusCode === 204 && !!cookie,
+      `HTTP ${login.statusCode}`,
+    );
+    if (cookie) {
+      const tecnico = { ...run, cookie: `${cookie.name}=${cookie.value}` };
+      const antes = await huellasGestor(run, []);
+      const rechazos: Fila[] = [];
+      for (const accion of ["exportar", "json", "desvincular"]) {
+        rechazos.push(
+          cuerpoDe(
+            await ejecutar(
+              tecnico,
+              S,
+              `Permiso: sin tramitador, POST ${accion}`,
+              null,
+              () => peticion(tecnico, "POST", url(raiz, accion)),
+              403,
+              "ignora",
+            ),
+          ),
+        );
+      }
+      comprobar(
+        run,
+        S,
+        "Permiso: una persona sin tramitador recibe 403 en exportar, json y desvincular, con el mensaje del Gestor",
+        rechazos.every((r) => r.error === MENSAJES_GESTOR_E2E.soloPerfil),
+        JSON.stringify(rechazos),
+      );
+      comprobarIgual(
+        run,
+        S,
+        "Permiso: no cambia nada (huellas de TbE2ECola, TbE2EEnlaces y TbExpedientes)",
+        await huellasGestor(run, []),
+        antes,
+      );
+      await peticion(tecnico, "POST", "/api/auth/logout");
+    }
+  }
+
+  // 2) «Generar JSON»: asigna y guarda el ordinal del miembro que no lo tiene.
+  const secuenciaMiembros = await ultimoValor(run, SECUENCIA_MIEMBROS);
+  const colaJson = await colaDe(run, miembros);
+  const cambiosJson = await ultimoCambioDe(run);
+  const descarga: { bytes?: Buffer; disposicion?: string } = {};
+  await ejecutar(
+    run,
+    S,
+    "Generar JSON",
+    raiz,
+    async () => {
+      const res = await run.app.inject({
+        method: "POST",
+        url: url(raiz, "json"),
+        headers: { cookie: run.cookie },
+      });
+      descarga.bytes = res.rawPayload;
+      descarga.disposicion = String(res.headers["content-disposition"] ?? "");
+      return { estado: res.statusCode, cuerpo: null };
+    },
+    200,
+    "no-registra",
+  );
+  const ordinalesJson = await ordinalesDe(run, miembros);
+  const nuevoOrdinal = ordinalesJson[nuevo];
+  comprobar(
+    run,
+    S,
+    `Generar JSON: el miembro sin ordinal recibe el suyo de tbexpedientes_ordinale2e_seq (${nuevoOrdinal} > last_value previo ${secuenciaMiembros}) y los que ya tenían ordinal lo conservan`,
+    typeof nuevoOrdinal === "number" &&
+      nuevoOrdinal > secuenciaMiembros &&
+      familia.every((id) => ordinalesJson[id] === ordinalesPrevios[id]),
+    `antes ${JSON.stringify(ordinalesPrevios)}, después ${JSON.stringify(ordinalesJson)}`,
+  );
+  const bytes = descarga.bytes ?? Buffer.alloc(0);
+  const sinBom = !(bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf);
+  let datosJson: Fila[] = [];
+  try {
+    datosJson = (JSON.parse(bytes.toString("utf8")) as { data?: Fila[] }).data ?? [];
+  } catch {
+    // El contenido ilegible se refleja abajo como descarga no válida.
+  }
+  comprobar(
+    run,
+    S,
+    `Generar JSON: descarga sin BOM y sin OrdinalE2E nulo (E2E_Expediente_${raiz}_<yyyymmddhhnnss>.json, ${datosJson.length} miembros)`,
+    sinBom &&
+      new RegExp(`^attachment; filename="E2E_Expediente_${raiz}_\\d{14}\\.json"$`).test(
+        descarga.disposicion ?? "",
+      ) &&
+      datosJson.length === miembros.length &&
+      datosJson.every((m) => {
+        const id = Number(m.idexpediente);
+        return Number.isInteger(m.OrdinalE2E) && m.OrdinalE2E === ordinalesJson[id];
+      }),
+    `BOM ${!sinBom}, ${descarga.disposicion}, ordinales ${JSON.stringify(datosJson.map((m) => [m.idexpediente, m.OrdinalE2E]))}`,
+  );
+  comprobar(
+    run,
+    S,
+    "Generar JSON: no escribe TbE2ECola ni TbUltimoCambio",
+    JSON.stringify(await colaDe(run, miembros)) === JSON.stringify(colaJson) &&
+      JSON.stringify(await ultimoCambioDe(run)) === JSON.stringify(cambiosJson),
+    "cambió una fila de la cola de la familia o de TbUltimoCambio de la persona",
+  );
+
+  // 3) «Desvincular»: baja de los enlaces vivos con el motivo del Gestor; no toca otras familias.
+  const enlacesPrevios = await enlacesDe(run, miembros);
+  const vivos = enlacesPrevios.filter((f) => f.baja === null);
+  const fuera = await huellasGestor(run, miembros);
+  const desdeD = ahoraMadrid();
+  const desvincular = await ejecutar(
+    run,
+    S,
+    "Desvincular (Gestor)",
+    lote,
+    () => peticion(run, "POST", url(lote, "desvincular")),
+    200,
+    "no-registra",
+  );
+  const hastaD = ahoraMadrid();
+  comprobarFila(
+    run,
+    S,
+    "Desvincular (Gestor): respuesta con la familia entera y su mensaje",
+    cuerpoDe(desvincular),
+    {
+      accion: "desvincular",
+      cantidad: 3,
+      enlazado: false,
+      mensaje: mensajeDesvincularGestor(lote),
+    },
+  );
+  const enlacesDespues = await enlacesDe(run, miembros);
+  const eranVivos = new Set(vivos.map((f) => f.idenlace));
+  const ordinalesD = await ordinalesDe(run, familia);
+  comprobar(
+    run,
+    S,
+    `Desvincular (Gestor): enlaces vivos con FechaBaja (ahora, Madrid), MotivoBaja «${MOTIVO_GESTOR}» e IDUsuarioBaja=${u0}; OrdinalE2E de los enlazados a NULL`,
+    vivos.length === 3 &&
+      JSON.stringify(
+        enlacesDespues
+          .filter((f) => eranVivos.has(f.idenlace))
+          .map((f) => ({ ...f, baja: enVentana(f.baja, desdeD, hastaD) })),
+      ) ===
+        JSON.stringify(
+          vivos.map((f) => ({
+            ...f,
+            baja: "en-ventana",
+            idusuariobaja: u0,
+            motivobaja: MOTIVO_GESTOR,
+          })),
+        ) &&
+      familia.every((id) => ordinalesD[id] === null),
+    `vivos antes ${JSON.stringify(vivos)}, después ${JSON.stringify(enlacesDespues)}, ordinales ${JSON.stringify(ordinalesD)}, ventana ${desdeD}..${hastaD}`,
+  );
+  comprobar(
+    run,
+    S,
+    "Desvincular (Gestor): no toca otras familias ni las bajas anteriores (huellas de TbE2EEnlaces y TbExpedientes fuera de la familia)",
+    JSON.stringify(await huellasGestor(run, miembros)) === JSON.stringify(fuera) &&
+      JSON.stringify(enlacesDespues.filter((f) => !eranVivos.has(f.idenlace))) ===
+        JSON.stringify(enlacesPrevios.filter((f) => !eranVivos.has(f.idenlace))),
+    "cambió una fila de otra familia o una baja anterior",
+  );
+
+  // Limpieza: el lote nuevo es de la ejecución; sale por la misma vía que «eliminar».
+  await ejecutar(
+    run,
+    S,
+    "limpieza: DELETE del lote nuevo (propio de la ejecución)",
+    nuevo,
+    () => peticion(run, "DELETE", URL_EXP(nuevo)),
+    200,
+    "no-registra",
+  );
+  comprobar(
+    run,
+    S,
+    "limpieza: el lote nuevo ya no tiene filas en ninguna tabla del expediente",
+    Object.values(await conteos(run, [nuevo])).every((n) => n === 0),
+    JSON.stringify(await conteos(run, [nuevo])),
+  );
+}
+
 // ── Eliminar ─────────────────────────────────────────────────────────────────────────────────────
 
 async function conteos(run: Run, ids: number[]): Promise<Record<string, number>> {
@@ -1841,6 +2244,7 @@ export async function seccionesDeOperaciones(run: Run): Promise<void> {
   const z = await individual(run);
   await cambiarTipo(run, am.id, z);
   await e2e(run, [am.id, lote, basado]);
+  await gestorE2e(run, [am.id, lote, basado]);
   await eliminar(run, [am.id, lote, basado], z);
   await comprobarCacheVacia(run);
 }

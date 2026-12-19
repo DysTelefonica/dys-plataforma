@@ -12,6 +12,7 @@ import { type Ctx, Interrumpido, info } from "./comprobaciones.js";
  */
 
 export const CORREO_CERT = "cert-recorrido@ejemplo.invalid";
+export const CORREO_TECNICO = "cert-tecnico@ejemplo.invalid";
 
 export type Datos = {
   /** `TbUsuariosAplicaciones.ID` de la persona que escribe. */
@@ -229,5 +230,34 @@ export async function prepararPersonas(db: Kysely<Database>, datos: Datos): Prom
     ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash,
       perfil = 'Tramitación', es_admin = false, id_lanzadera = EXCLUDED.id_lanzadera,
       fallos_login = 0, bloqueado_hasta = NULL`.execute(db);
+  return password;
+}
+
+/**
+ * La persona web SIN tramitador (perfil Consulta = técnico) con la que se comprueba el permiso del Gestor
+ * E2E, en el esquema `expedientes` y sin ids explícitos. Se reutiliza la de una ejecución anterior (mismo
+ * correo); si no existe, se mapea a la persona de menor id de la Lanzadera que no tenga ya una persona web
+ * (`id_lanzadera` es único). Devuelve su contraseña de esta ejecución (nunca se muestra) o `null` si no hay
+ * ninguna persona libre.
+ */
+export async function prepararTecnico(db: Kysely<Database>, datos: Datos): Promise<string | null> {
+  const password = randomBytes(24).toString("hex");
+  const hashPassword = await hash(password);
+  const previa = await sql`UPDATE expedientes.usuarios
+    SET password_hash = ${hashPassword}, perfil = 'Consulta', es_admin = false,
+      fallos_login = 0, bloqueado_hasta = NULL
+    WHERE email = ${CORREO_TECNICO} RETURNING id`.execute(db);
+  if (previa.rows.length > 0) return password;
+  const libre = (
+    await sql<{ id: number }>`SELECT l.id FROM lanzadera_legacy.tbusuariosaplicaciones l
+      WHERE l.id <> ${datos.u0}
+        AND NOT EXISTS (SELECT 1 FROM expedientes.usuarios u WHERE u.id_lanzadera = l.id)
+      ORDER BY l.id LIMIT 1`.execute(db)
+  ).rows[0]?.id;
+  if (libre === undefined) return null;
+  await sql`INSERT INTO expedientes.usuarios
+      (email, nombre, cargo, perfil, es_admin, password_hash, id_lanzadera)
+    VALUES (${CORREO_TECNICO}, 'Persona técnica de certificación', 'Certificación', 'Consulta',
+      false, ${hashPassword}, ${libre})`.execute(db);
   return password;
 }

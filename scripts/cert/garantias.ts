@@ -44,12 +44,12 @@ export const POR_EXPEDIENTE = [
   "tbexpedientessuministradores",
   "tbexpedientesjuridicas",
   "tbe2eenlaces",
+  "tbe2ecola",
 ];
 
-/** El resto: catálogos, la cola de E2E y el último cambio (que la web escribe solo por persona). */
+/** El resto: catálogos y el último cambio (que la web escribe solo por persona). */
 const OTRAS = [
   "tbultimocambio",
-  "tbe2ecola",
   "tbestados",
   "tborganoscontratacion",
   "tboficinasprograma",
@@ -116,7 +116,7 @@ async function maximo(db: Kysely<Database>, tabla: string, columna: string): Pro
 }
 
 /** Huella de una tabla sin las filas de los expedientes `excluir` (ni las de la persona, en TbUltimoCambio). */
-async function huella(db: Kysely<Database>, tabla: string, excluir: number[], u0: number) {
+export async function huella(db: Kysely<Database>, tabla: string, excluir: number[], u0: number) {
   const donde: RawBuilder<unknown> = POR_EXPEDIENTE.includes(tabla)
     ? sql`x.idexpediente <> ALL(${excluir}::int[])`
     : tabla === "tbultimocambio"
