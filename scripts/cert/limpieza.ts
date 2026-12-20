@@ -1,10 +1,17 @@
-import { sql } from "kysely";
-import { comprobar, info, type Run } from "./comprobaciones.js";
+import { randomBytes } from "node:crypto";
+import { type Kysely, sql } from "kysely";
+import { buildApp } from "../../src/server/app.js";
+import type { Database } from "../../src/server/db.js";
+import { createLogger } from "../../src/server/logging/index.js";
+import { type Ctx, comprobar, Interrumpido, info, peticion, type Run } from "./comprobaciones.js";
+import { CORREO_CERT, elegirDatos, prepararPersonas } from "./datos.js";
 
 /*
- * Limpieza y comprobación final del recorrido (T6, L14 de odd/tasks/gestor-e2e.md).
+ * Limpieza y comprobación final del recorrido (T6 y T7, L14 y L15 de odd/tasks/gestor-e2e.md).
  *
- * «Eliminar» (src/server/eliminar.ts) borra solo las 12 tablas del expediente, como el legacy. El Gestor E2E
+ * Primero se borran los expedientes que creó la ejecución, hijas primero y por la misma vía que usa la
+ * aplicación (`DELETE /api/expedientes/:id`, src/server/eliminar.ts). «Eliminar» borra solo las 12 tablas del
+ * expediente, como el legacy. El Gestor E2E
  * y los avisos a E2E escriben, además, en tablas compartidas que el recorrido no puede dejar con restos:
  * una fila Manual/Pendiente en `tbe2ecola` la recogería el drainer de PostgreSQL y la enviaría a E2E.
  * Es limpieza de la prueba, no una función de la aplicación: SQL plano con parámetros, siempre con
@@ -13,30 +20,119 @@ import { comprobar, info, type Run } from "./comprobaciones.js";
 
 const L = "expedientes_legacy";
 
+type FilaExpediente = { id: number; padre: number | null; marcado: boolean };
+
 /**
- * Tablas propias del expediente en las que es legítimo que sigan las filas de los expedientes que el
- * recorrido conserva a propósito (la familia AM/lote/basado): las 12 de «eliminar» y `tbe2eenlaces`.
+ * Valida los ids y los devuelve en el orden de borrado (hijas primero, por profundidad en `idexpedientepadre`
+ * dentro de la lista, no por id). Se niega, sin borrar nada, si un id es de un expediente cuyo título y
+ * nemotécnico no contienen «CERT-» (protege los datos reales), si tiene derivados que no están en la lista
+ * o, salvo `toleraAusentes`, si no existe. Con `toleraAusentes` los que ya no existen se descartan.
  */
-const PROPIAS = [
-  "tbexpedientesconentidades",
-  "tbexpedientessuministradores",
-  "tbexpedienteshitos",
-  "tbexpedientesanualidades",
-  "tbexpedientesmodificados",
-  "tbexpedientesresponsables",
-  "tbexpedientescomerciales",
-  "tbexpedientescpvs",
-  "tbexpedienteslugaresejecucion",
-  "tbexpedientespecal",
-  "tbexpedientesracs",
-  "tbexpedientes",
-  "tbe2eenlaces",
-];
+async function ordenarParaBorrar(
+  db: Kysely<Database>,
+  pedidos: number[],
+  toleraAusentes: boolean,
+): Promise<number[]> {
+  const ids = [...new Set(pedidos)];
+  const filas = (
+    await sql<FilaExpediente>`SELECT idexpediente AS id, idexpedientepadre AS padre,
+        (coalesce(titulo, '') LIKE '%CERT-%' OR coalesce(nemotecnico, '') LIKE '%CERT-%') AS marcado
+      FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ANY(${ids}::int[])`.execute(db)
+  ).rows;
+  const existentes = new Map(filas.map((f) => [f.id, f]));
+  const ausentes = ids.filter((id) => !existentes.has(id));
+  if (ausentes.length > 0 && !toleraAusentes)
+    throw new Error(`No son expedientes existentes: ${ausentes.join(", ")}. No se borra nada.`);
+  const ajenos = filas.filter((f) => !f.marcado).map((f) => f.id);
+  if (ajenos.length > 0)
+    throw new Error(
+      `Los expedientes ${ajenos.join(", ")} no llevan «CERT-» en el título ni en el nemotécnico. No se borra nada.`,
+    );
+  const sueltos = (
+    await sql<{ id: number }>`SELECT idexpediente AS id FROM expedientes_legacy.tbexpedientes
+      WHERE idexpedientepadre = ANY(${[...existentes.keys()]}::int[])
+        AND NOT idexpediente = ANY(${[...existentes.keys()]}::int[])`.execute(db)
+  ).rows.map((r) => r.id);
+  if (sueltos.length > 0)
+    throw new Error(
+      `Los expedientes ${sueltos.join(", ")} derivan de la lista y no están en ella. No se borra nada.`,
+    );
+  const profundidad = (id: number): number => {
+    let n = 0;
+    for (let f = existentes.get(id); f?.padre != null && existentes.has(f.padre); n++)
+      f = existentes.get(f.padre);
+    return n;
+  };
+  return [...existentes.keys()].sort((a, b) => profundidad(b) - profundidad(a) || a - b);
+}
+
+/** Borra por la API (la ruta de la aplicación) los ya ordenados y validados; un rechazo corta con error. */
+async function borrarPorApi(ctx: Pick<Ctx, "app" | "cookie" | "salida">, orden: number[]) {
+  for (const id of orden) {
+    const res = await peticion(ctx, "DELETE", `/api/expedientes/${id}`);
+    if (res.estado !== 200)
+      throw new Error(`DELETE del expediente ${id}: HTTP ${res.estado}; se corta el borrado`);
+    info(ctx, `limpieza: expediente ${id} eliminado`);
+  }
+}
+
+/**
+ * Borra los expedientes de la ejecución que siguen existiendo (T7), hijas primero y solo por los ids capturados.
+ * Se llama antes de `limpiarRestos`.
+ */
+export async function borrarCreados(run: Run): Promise<void> {
+  const orden = await ordenarParaBorrar(run.db, run.creados, true);
+  await borrarPorApi(run, orden);
+}
+
+/**
+ * Purga una lista explícita de expedientes de certificación (borrado puntual, p. ej. restos de ejecuciones
+ * anteriores): hijas primero, por la ruta de la aplicación, y luego `limpiarRestos` sobre esos ids. Se niega
+ * (lanza, sin borrar nada) si algún id no es un expediente que lleve «CERT-» en el título o el nemotécnico.
+ * Abre su propia sesión como el recorrido: la persona web de certificación (perfil Tramitación).
+ */
+export async function purgarExpedientes(
+  db: Kysely<Database>,
+  ids: number[],
+  salida: (linea: string) => void = () => undefined,
+): Promise<void> {
+  const orden = await ordenarParaBorrar(db, ids, false);
+  const datos = await elegirDatos({ db, salida });
+  const password = await prepararPersonas(db, datos);
+  const app = await buildApp({
+    commit: "purga",
+    db,
+    sessionSecret: randomBytes(32).toString("hex"),
+    logger: createLogger({
+      serviceName: "expedientes-web-cert",
+      environment: "cert",
+      version: "purga",
+      level: "ERROR",
+    }),
+  });
+  try {
+    const login = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email: CORREO_CERT, password },
+    });
+    const cookie = login.cookies[0];
+    if (login.statusCode !== 204 || !cookie) throw new Interrumpido("Sin sesión");
+    await borrarPorApi({ app, cookie: `${cookie.name}=${cookie.value}`, salida }, orden);
+    await peticion({ app, cookie: `${cookie.name}=${cookie.value}` }, "POST", "/api/auth/logout");
+  } finally {
+    await app.close().catch(() => undefined);
+  }
+  await limpiarRestos({ db, salida }, orden);
+}
 
 /** Borra los restos de la ejecución por los ids capturados y lo cuenta en líneas INFO (solo ids y recuentos). */
-export async function limpiarRestos(run: Run): Promise<void> {
+export async function limpiarRestos(
+  run: Pick<Ctx, "db" | "salida">,
+  creados: number[],
+): Promise<void> {
   const { db } = run;
-  const ids = [...run.creados];
+  const ids = [...creados];
   if (ids.length === 0) {
     info(run, "limpieza: la ejecución no creó ningún expediente; nada que borrar");
     return;
@@ -53,21 +149,16 @@ export async function limpiarRestos(run: Run): Promise<void> {
     run,
     `limpieza: tbultimocambio ${cambio.numAffectedRows ?? 0} filas (idexpediente ${lista})`,
   );
-  // Los enlaces de un expediente eliminado (eliminar no los toca); los de los que siguen existiendo se quedan.
-  const enlaces = await sql`DELETE FROM expedientes_legacy.tbe2eenlaces e
-    WHERE e.idexpediente = ANY(${ids}::int[])
-      AND NOT EXISTS (SELECT 1 FROM expedientes_legacy.tbexpedientes x WHERE x.idexpediente = e.idexpediente)`.execute(
-    db,
-  );
-  info(
-    run,
-    `limpieza: tbe2eenlaces ${enlaces.numAffectedRows ?? 0} filas de expedientes eliminados (idexpediente ${lista})`,
-  );
+  // Los enlaces de los expedientes eliminados (eliminar no los toca).
+  const enlaces = await sql`DELETE FROM expedientes_legacy.tbe2eenlaces
+    WHERE idexpediente = ANY(${ids}::int[])`.execute(db);
+  info(run, `limpieza: tbe2eenlaces ${enlaces.numAffectedRows ?? 0} filas (idexpediente ${lista})`);
 }
 
 /**
- * Última comprobación: ninguna tabla de `expedientes_legacy` con `idexpediente` o `idexpedientepadre` conserva
- * filas de los expedientes creados, salvo las tablas propias del expediente respecto de los que siguen existiendo.
+ * Última comprobación, sin excepciones: ninguna tabla de `expedientes_legacy` con `idexpediente` o
+ * `idexpedientepadre` conserva filas de los expedientes creados y ningún `tbexpedientes` lleva la marca de la
+ * ejecución en el nemotécnico (ni en el título, donde también va).
  */
 export async function comprobarSinRestos(run: Run): Promise<void> {
   const { db } = run;
@@ -85,25 +176,23 @@ export async function comprobarSinRestos(run: Run): Promise<void> {
   ).rows;
   const restos: string[] = [];
   for (const { tabla, columna } of columnas) {
-    // Solo las propias del expediente pueden conservar filas, y solo de expedientes que siguen existiendo.
-    const exenta = PROPIAS.includes(tabla)
-      ? sql`EXISTS (SELECT 1 FROM expedientes_legacy.tbexpedientes x WHERE x.idexpediente = t.idexpediente)`
-      : sql`false`;
     const n = (
       await sql<{ n: number }>`SELECT count(*)::int AS n
         FROM ${sql.table(`${L}.${tabla}`)} t
-        WHERE ${sql.ref(`t.${columna}`)} = ANY(${ids}::int[]) AND NOT ${exenta}`.execute(db)
+        WHERE ${sql.ref(`t.${columna}`)} = ANY(${ids}::int[])`.execute(db)
     ).rows[0]?.n as number;
     if (n > 0) restos.push(`${tabla}.${columna}=${n}`);
   }
-  const vivos = (
+  const conMarca = (
     await sql<{ n: number }>`SELECT count(*)::int AS n FROM expedientes_legacy.tbexpedientes
-      WHERE idexpediente = ANY(${ids}::int[])`.execute(db)
+      WHERE position(${run.marca} in coalesce(nemotecnico, '')) > 0
+        OR position(${run.marca} in coalesce(titulo, '')) > 0`.execute(db)
   ).rows[0]?.n as number;
+  if (conMarca > 0) restos.push(`tbexpedientes con la marca ${run.marca}=${conMarca}`);
   comprobar(
     run,
     "restos",
-    `ninguna fila de expedientes_legacy referencia a los ${ids.length} expedientes creados (${columnas.length} columnas idexpediente/idexpedientepadre revisadas); solo se conservan, en las tablas propias del expediente y tbe2eenlaces, las de los ${vivos} que siguen existiendo`,
+    `ninguna fila de expedientes_legacy referencia a los ${ids.length} expedientes creados (${columnas.length} columnas idexpediente/idexpedientepadre revisadas, sin excepciones) y ningún expediente lleva la marca ${run.marca} en el nemotécnico ni en el título`,
     restos.length === 0,
     `quedan filas: ${restos.join(", ")}`,
   );

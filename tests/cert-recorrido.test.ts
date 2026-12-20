@@ -278,37 +278,39 @@ describe("recorrido de certificación de las escrituras", () => {
       const restos: Record<string, number> = {};
       for (const { tabla, hija } of await tablasLegacy(bd)) {
         if (!hija) continue;
-        // Las tablas propias del expediente conservan lo de los expedientes que siguen existiendo (los tres de arriba).
-        const propia = !["tbe2ecola", "tbultimocambio"].includes(tabla);
         const n = (
           await sql<{ n: number }>`SELECT count(*)::int AS n
-            FROM ${sql.table(`expedientes_legacy.${tabla}`)} t WHERE t.idexpediente > ${maximo}
-            AND (${!propia} OR NOT EXISTS (SELECT 1 FROM expedientes_legacy.tbexpedientes e
-              WHERE e.idexpediente = t.idexpediente))`.execute(bd.db)
+            FROM ${sql.table(`expedientes_legacy.${tabla}`)} t
+            WHERE t.idexpediente > ${maximo}`.execute(bd.db)
         ).rows[0]?.n as number;
         if (n > 0) restos[tabla] = n;
       }
       expect(restos).toEqual({});
       const finales = lineas.filter((l) => /^(PASA|FALLA|OMITE)/.test(l));
-      expect(finales[finales.length - 1]).toMatch(/^PASA\s+\[restos\] /);
+      expect(finales[finales.length - 1]).toMatch(
+        /^PASA\s+\[restos\] ninguna fila de expedientes_legacy referencia a los \d+ expedientes creados .* sin excepciones\) y ningún expediente lleva la marca CERT-\w+ en el nemotécnico ni en el título$/,
+      );
+      // T7 (L15): cada expediente que la ejecución dejaba vivo se elimina, hijas primero, por su id.
+      expect(
+        lineas.filter((l) => /^INFO\s+limpieza: expediente \d+ eliminado$/.test(l)),
+      ).toHaveLength(3);
       expect(r.salida).toMatch(/^INFO\s+limpieza: tbe2ecola .*\d+ filas/m);
       expect(r.salida).toMatch(/^INFO\s+limpieza: tbultimocambio .*\d+ filas/m);
-      // Las filas nuevas son de la ejecución: expedientes con id nuevo.
+      // T7 (L15): la ejecución no deja ningún expediente (ni nuevo ni con su marca); el previo sigue.
       const nuevos = (
-        await sql<{
-          n: number;
-          minimo: number;
-        }>`SELECT count(*)::int AS n, min(idexpediente) AS minimo
-          FROM expedientes_legacy.tbexpedientes WHERE idexpediente > ${maximo}`.execute(bd.db)
-      ).rows[0];
-      expect(nuevos?.n).toBe(3); // AM, lote y basado; el individual se eliminó
-      expect(nuevos?.minimo).toBeGreaterThan(maximo);
-      // Todos los nuevos llevan la marca de la ejecución en el título.
-      const sinMarca = (
-        await sql<{ n: number }>`SELECT count(*)::int AS n FROM expedientes_legacy.tbexpedientes
-          WHERE idexpediente > ${maximo} AND titulo NOT LIKE '%CERT-%'`.execute(bd.db)
+        await sql<{ n: number }>`SELECT count(*)::int AS n
+          FROM expedientes_legacy.tbexpedientes
+          WHERE idexpediente > ${maximo} OR titulo LIKE '%CERT-%' OR nemotecnico LIKE '%CERT-%'`.execute(
+          bd.db,
+        )
       ).rows[0]?.n;
-      expect(sinMarca).toBe(0);
+      expect(nuevos).toBe(0);
+      expect(
+        (
+          await sql`SELECT 1 FROM expedientes_legacy.tbexpedientes
+            WHERE idexpediente = ${previo}`.execute(bd.db)
+        ).rows,
+      ).toHaveLength(1);
 
       // Se puede repetir sobre la misma base: la persona ya mapeada se reutiliza, la limpieza no dejó su fila de
       // TbUltimoCambio y lo que dejó la primera ejecución cuenta ya como previo.

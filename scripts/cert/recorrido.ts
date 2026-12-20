@@ -17,7 +17,7 @@ import {
 } from "./comprobaciones.js";
 import { CORREO_CERT, elegirDatos, prepararPersonas } from "./datos.js";
 import { instantanea, seccionIntactos, seccionSecuencias } from "./garantias.js";
-import { comprobarSinRestos, limpiarRestos } from "./limpieza.js";
+import { borrarCreados, comprobarSinRestos, limpiarRestos } from "./limpieza.js";
 import { seccionesDeOperaciones, seccionPersonas } from "./operaciones.js";
 
 /*
@@ -38,8 +38,9 @@ import { seccionesDeOperaciones, seccionPersonas } from "./operaciones.js";
  *    DDL sobre `*_legacy`.
  *  - Todo lo que se escribe en `*_legacy` pasa por la API, sin ids explícitos (los asigna la identidad);
  *    solo trabaja sobre los expedientes que crea, marcados con «CERT-<UTC>» en el título; no borra datos
- *    previos (solo «eliminar» sobre lo que ha creado y, al final, sus filas de tbe2ecola, tbultimocambio y
- *    los enlaces de los eliminados, por los ids capturados: `limpieza.ts`).
+ *    previos (solo «eliminar» sobre lo que ha creado y, al final, borra por la API los expedientes que
+ *    siguen existiendo, hijas primero, y sus filas de tbe2ecola, tbultimocambio y tbe2eenlaces, por los ids
+ *    capturados: `limpieza.ts`).
  *  - Personas, responsables y catálogos se eligen por consulta, de forma determinista (el id más bajo).
  */
 
@@ -203,7 +204,6 @@ export async function ejecutarRecorrido(
     // ── Identidad y lo que ya había ─────────────────────────────────────────────────────────────
     await seccionSecuencias(run);
     await seccionIntactos(run);
-    await peticion(run, "POST", "/api/auth/logout");
   } catch (error) {
     interrumpido = true;
     const mensaje = sinSecretos(error instanceof Error ? error.message : String(error), url);
@@ -213,7 +213,19 @@ export async function ejecutarRecorrido(
     // Limpieza por los ids capturados y comprobación final, también si el recorrido se interrumpió.
     if (run) {
       try {
-        await limpiarRestos(run);
+        // Primero los expedientes creados (hijas primero, por la API); si falla, la limpieza y la comprobación siguen.
+        try {
+          await borrarCreados(run);
+        } catch (error) {
+          informe.total++;
+          salida(
+            `FALLA [restos] no se pudieron borrar los expedientes creados — ${sinSecretos(error instanceof Error ? error.message : String(error), url)}`,
+          );
+          interrumpido = true;
+        }
+        // La sesión sigue abierta hasta aquí porque el borrado va por la API.
+        await peticion(run, "POST", "/api/auth/logout").catch(() => undefined);
+        await limpiarRestos(run, run.creados);
         await comprobarSinRestos(run);
       } catch (error) {
         informe.total++;
