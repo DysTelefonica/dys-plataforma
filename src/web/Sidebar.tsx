@@ -29,7 +29,8 @@ const MENU: {
   { nombre: "Entidades", icono: "org", ruta: "/entidades", tramitador: true },
   // El Gestor E2E del legacy (`Form_FormE2EGestionEnlaces`, `EsAdministrador`): en «Ver como» se ve, sin acciones.
   { nombre: "Gestor E2E", icono: "batch", ruta: "/e2e", tramitador: true },
-  { nombre: "Abrir como técnico", icono: "shield", nota: "Próximamente" },
+  // La Búsqueda Simplificada del menú técnico del legacy (`FormExpedientesGestionTecnica`): solo lectura, para cualquier perfil.
+  { nombre: "Abrir como técnico", icono: "shield", ruta: "/expedientes/tecnico" },
 ];
 
 /** Barra lateral: el menú principal del legacy. Tareas abre el panel; la búsqueda, el árbol de expedientes. */
@@ -46,7 +47,9 @@ export function Sidebar({ me }: { me: Me }) {
   const enResultados = pathname === "/catalogo/resultados";
   const enBusqueda =
     pathname === "/expedientes" ||
-    (pathname.startsWith("/expedientes/") && pathname !== "/expedientes/nuevo");
+    (pathname.startsWith("/expedientes/") &&
+      pathname !== "/expedientes/nuevo" &&
+      pathname !== "/expedientes/tecnico");
 
   return (
     <nav className="side" aria-label="Menú principal de Expedientes">

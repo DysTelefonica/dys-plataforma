@@ -16,6 +16,12 @@ import {
   resultadoBusquedaSchema,
 } from "../shared/busqueda";
 import {
+  type OpcionesTecnicas,
+  opcionesTecnicasSchema,
+  type ResultadoTecnico,
+  resultadoTecnicoSchema,
+} from "../shared/busqueda-tecnica";
+import {
   type CambiarTipo,
   type Padres,
   padresSchema,
@@ -238,6 +244,27 @@ export async function fetchEntidad(clave: ClaveEntidad, q?: string): Promise<Lis
 
 export async function fetchOpcionesBusqueda(): Promise<OpcionesBusqueda> {
   return opcionesBusquedaSchema.parse(await (await enviar("/api/busqueda/opciones")).json());
+}
+
+export async function fetchBusquedaTecnica(criterios: URLSearchParams): Promise<ResultadoTecnico> {
+  return resultadoTecnicoSchema.parse(
+    await (await enviar(`/api/expedientes/tecnica?${criterios.toString()}`)).json(),
+  );
+}
+
+export async function fetchOpcionesTecnicas(): Promise<OpcionesTecnicas> {
+  return opcionesTecnicasSchema.parse(
+    await (await enviar("/api/expedientes/tecnica/opciones")).json(),
+  );
+}
+
+/** El .xlsx de la Búsqueda Simplificada con los mismos criterios, por id y sin tope. */
+export async function exportarBusquedaTecnica(
+  criterios: URLSearchParams,
+): Promise<{ blob: Blob; nombre: string }> {
+  const res = await enviar(`/api/expedientes/tecnica/exportar.xlsx?${criterios.toString()}`);
+  const nombre = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1];
+  return { blob: await res.blob(), nombre: nombre ?? "busqueda-simplificada.xlsx" };
 }
 
 /** El .xlsx de la bandeja con los mismos filtros, búsqueda y orden (sin paginación). */

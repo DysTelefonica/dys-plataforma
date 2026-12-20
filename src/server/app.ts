@@ -8,6 +8,7 @@ import type { Health } from "../shared/health.js";
 import { registrarAcceso } from "./acceso.js";
 import { registrarAlta } from "./alta.js";
 import { registrarBusqueda } from "./busqueda.js";
+import { registrarBusquedaTecnica } from "./busqueda-tecnica.js";
 import { registrarCambiarTipo } from "./cambiar-tipo.js";
 import { registrarCatalogo } from "./catalogo.js";
 import { registrarCombos } from "./catalogo-combos.js";
@@ -169,6 +170,7 @@ export async function buildApp({
   registrarExpedientes(app, db, ahora);
   registrarExportacion(app, db, ahora);
   registrarBusqueda(app, db, ahora);
+  registrarBusquedaTecnica(app, db, ahora);
   registrarFicha(app, db);
   registrarCombos(app, db);
   registrarRegistrar(app, db, ahora, avisoE2E, dependenciasExternas);

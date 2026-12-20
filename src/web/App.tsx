@@ -4,6 +4,7 @@ import { AltaExpediente } from "./AltaExpediente";
 import { fetchMe } from "./api";
 import { Bandeja } from "./Bandeja";
 import { Busqueda } from "./Busqueda";
+import { BusquedaTecnica } from "./BusquedaTecnica";
 import { Catalogo } from "./Catalogo";
 import { CatalogoResultados } from "./CatalogoResultados";
 import { Entidades } from "./Entidades";
@@ -32,6 +33,7 @@ export function App() {
         <Route path="/entidades" element={<Entidades me={datos} />} />
         <Route path="/entidades/:clave" element={<Entidades me={datos} />} />
         <Route path="/expedientes" element={<Busqueda me={datos} />} />
+        <Route path="/expedientes/tecnico" element={<BusquedaTecnica me={datos} />} />
         <Route path="/expedientes/nuevo" element={<AltaExpediente me={datos} />} />
         <Route path="/expedientes/:id" element={<Expediente />} />
         <Route path="*" element={<Home me={datos} />} />

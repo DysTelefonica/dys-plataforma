@@ -18,6 +18,12 @@ const busquedaDe = (state: unknown): string | undefined => {
   return typeof valor === "string" ? valor : undefined;
 };
 
+/** La Búsqueda Simplificada de la que se llegó (`?estado=…`, posiblemente vacía), si se llegó de ella. */
+const busquedaTecnicaDe = (state: unknown): string | undefined => {
+  const valor = (state as { busquedaTecnica?: unknown } | null)?.busquedaTecnica;
+  return typeof valor === "string" ? valor : undefined;
+};
+
 /** Posición a la que lleva cada tecla de navegación de las pestañas, o -1 si no es una de ellas. */
 const destinoDe = (tecla: string, indice: number): number => {
   const n = PESTANAS.length;
@@ -44,8 +50,13 @@ export function Expediente() {
   });
 
   const busqueda = busquedaDe(location.state);
+  const busquedaTecnica = busquedaTecnicaDe(location.state);
   const volver =
-    busqueda !== undefined ? (
+    busquedaTecnica !== undefined ? (
+      <Link className="btn" to={{ pathname: "/expedientes/tecnico", search: busquedaTecnica }}>
+        Volver a la búsqueda simplificada
+      </Link>
+    ) : busqueda !== undefined ? (
       <Link className="btn" to={{ pathname: "/expedientes", search: busqueda }}>
         Volver a la búsqueda
       </Link>

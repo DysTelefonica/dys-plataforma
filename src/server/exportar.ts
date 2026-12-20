@@ -206,6 +206,9 @@ const COLUMNAS: Columna[] = [
   { cabecera: "Hitos", expr: CADENA_HITOS, tipo: "texto", ancho: 30 },
 ];
 
+/** El índice (`c<N>`) de la columna «Estado» del informe, para quien la sustituye por el estado calculado. */
+export const INDICE_COLUMNA_ESTADO = COLUMNAS.findIndex((c) => c.cabecera === "Estado");
+
 const FORMATO: Record<Tipo, string | undefined> = {
   texto: undefined,
   numero: undefined,

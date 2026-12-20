@@ -28,7 +28,7 @@ import { CODIGO } from "./tareas.js";
 export const MAX_RESULTADOS_BUSQUEDA = 2000;
 
 /** AM, lote, basado o individual, como el legacy (sin distinguir mayúsculas). */
-const TIPO_NODO = sql`CASE WHEN lower(e.esam) = 'sí' THEN 'AM'
+export const TIPO_NODO = sql`CASE WHEN lower(e.esam) = 'sí' THEN 'AM'
   WHEN lower(e.eslote) = 'sí' THEN 'L'
   WHEN lower(e.esbasado) = 'sí' THEN 'B'
   ELSE 'C' END`;
@@ -46,16 +46,25 @@ export const contiene = (columna: RawBuilder<unknown>, texto: string) =>
 const igual = (columna: RawBuilder<unknown>, texto: string) =>
   sql<SqlBool>`lower(${columna}) = lower(${texto})`;
 
-/** El WHERE de los 15 criterios; todo valor del cliente va como parámetro. */
-function condicionesDe(c: CriteriosBusqueda): RawBuilder<SqlBool> {
-  const cond: RawBuilder<SqlBool>[] = [];
-  for (const palabra of (c.q ?? "").split(/\s+/).filter(Boolean).slice(0, 10)) {
-    cond.push(sql<SqlBool>`(
+/** Cada palabra (hasta 10) debe aparecer en el título, el nemotécnico, el Nº Exp o el id. */
+export function condicionesPalabraClave(q: string | undefined): RawBuilder<SqlBool>[] {
+  return (q ?? "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 10)
+    .map(
+      (palabra) => sql<SqlBool>`(
       ${contiene(sql`e.titulo`, palabra)}
       OR ${contiene(sql`e.nemotecnico`, palabra)}
       OR ${contiene(CODIGO, palabra)}
-      OR ${contiene(sql`e.idexpediente::text`, palabra)})`);
-  }
+      OR ${contiene(sql`e.idexpediente::text`, palabra)})`,
+    );
+}
+
+/** El WHERE de los 15 criterios; todo valor del cliente va como parámetro. */
+function condicionesDe(c: CriteriosBusqueda): RawBuilder<SqlBool> {
+  const cond: RawBuilder<SqlBool>[] = [];
+  cond.push(...condicionesPalabraClave(c.q));
   // `Estado='…'` de `FUNCIONES UTILES.bas:284-287`; Jet no distingue mayúsculas.
   if (c.estado) cond.push(sql<SqlBool>`lower(e.estado) = lower(${c.estado})`);
   if (c.contratista) {
