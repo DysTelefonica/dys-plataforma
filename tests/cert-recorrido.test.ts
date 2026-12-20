@@ -170,13 +170,37 @@ describe("recorrido de certificación de las escrituras", () => {
       ).toHaveLength(1);
       await sql`DELETE FROM auditoria_ddl.ddl`.execute(bd.db);
 
+      // Filas previas de otro expediente y de otra persona en las tablas compartidas: el recorrido no las toca.
+      const otroExpediente = await sql<{ id: number }>`SELECT min(idexpediente) AS id
+        FROM expedientes_legacy.tbexpedientes`.execute(bd.db);
+      const previo = otroExpediente.rows[0]?.id as number;
+      await sql`INSERT INTO expedientes_legacy.tbe2ecola (idexpediente, ordinale2e, fechadeteccion, tipoorigen,
+          estado, idusuarioorigen, estadoimportacion)
+        VALUES (${previo}, 987654, '2020-01-02 03:04:05', 'Manual', 'Pendiente', 39, 'Pendiente')`.execute(
+        bd.db,
+      );
+      await sql`INSERT INTO expedientes_legacy.tbultimocambio (idexpediente, fechacambio, idusuariocambio)
+        VALUES (${previo}, '2020-01-02 03:04:05', 39)`.execute(bd.db);
+      const sembradas = async () =>
+        (
+          await sql<{ h: string }>`SELECT (SELECT string_agg(x::text, '|' ORDER BY x::text)
+              FROM expedientes_legacy.tbe2ecola x WHERE idexpediente = ${previo}) || '#' ||
+            (SELECT string_agg(x::text, '|' ORDER BY x::text)
+              FROM expedientes_legacy.tbultimocambio x WHERE idusuariocambio = 39) AS h`.execute(
+            bd.db,
+          )
+        ).rows[0]?.h;
+      const huellaSembradas = await sembradas();
+      expect(huellaSembradas).toContain("987654");
       const maximo = await idMaximo(bd);
       const antes = await instantanea(bd, maximo);
+      // Las del recorrido: las de las demás personas (solo la sembrada es de otra persona).
       const roles = async () =>
         (
           await sql<{
             n: number;
-          }>`SELECT count(*)::int AS n FROM expedientes_legacy.tbultimocambio`.execute(bd.db)
+          }>`SELECT count(*)::int AS n FROM expedientes_legacy.tbultimocambio
+            WHERE idusuariocambio IS DISTINCT FROM 39`.execute(bd.db)
         ).rows[0]?.n;
       expect(await roles()).toBe(0);
 
@@ -190,7 +214,7 @@ describe("recorrido de certificación de las escrituras", () => {
       const resultado = /^RESULTADO (\d+)\/(\d+) /m.exec(r.salida);
       expect(resultado, `${r.salida}\n${r.errores}`).not.toBeNull();
       expect(resultado?.[1]).toBe(resultado?.[2]);
-      expect(Number(resultado?.[2])).toBeGreaterThanOrEqual(358);
+      expect(Number(resultado?.[2])).toBeGreaterThanOrEqual(359);
       expect(r.salida).toMatch(
         /PASA\s+\[personas\] persona de la Lanzadera \d+: .*es distinto del de la Lanzadera/,
       );
@@ -247,8 +271,29 @@ describe("recorrido de certificación de las escrituras", () => {
       const despues = await instantanea(bd, maximo);
       expect(despues.cuentas).toEqual(antes.cuentas);
       expect(despues.huellas).toEqual(antes.huellas);
-      // Las filas nuevas son de la ejecución: el último cambio de la persona y expedientes con id nuevo.
-      expect(await roles()).toBe(1);
+      // T6 (L14 de odd/tasks/gestor-e2e.md): ningún resto de la ejecución en las tablas compartidas, y lo previo
+      // de otro expediente y otra persona sigue igual.
+      expect(await roles()).toBe(0);
+      expect(await sembradas()).toBe(huellaSembradas);
+      const restos: Record<string, number> = {};
+      for (const { tabla, hija } of await tablasLegacy(bd)) {
+        if (!hija) continue;
+        // Las tablas propias del expediente conservan lo de los expedientes que siguen existiendo (los tres de arriba).
+        const propia = !["tbe2ecola", "tbultimocambio"].includes(tabla);
+        const n = (
+          await sql<{ n: number }>`SELECT count(*)::int AS n
+            FROM ${sql.table(`expedientes_legacy.${tabla}`)} t WHERE t.idexpediente > ${maximo}
+            AND (${!propia} OR NOT EXISTS (SELECT 1 FROM expedientes_legacy.tbexpedientes e
+              WHERE e.idexpediente = t.idexpediente))`.execute(bd.db)
+        ).rows[0]?.n as number;
+        if (n > 0) restos[tabla] = n;
+      }
+      expect(restos).toEqual({});
+      const finales = lineas.filter((l) => /^(PASA|FALLA|OMITE)/.test(l));
+      expect(finales[finales.length - 1]).toMatch(/^PASA\s+\[restos\] /);
+      expect(r.salida).toMatch(/^INFO\s+limpieza: tbe2ecola .*\d+ filas/m);
+      expect(r.salida).toMatch(/^INFO\s+limpieza: tbultimocambio .*\d+ filas/m);
+      // Las filas nuevas son de la ejecución: expedientes con id nuevo.
       const nuevos = (
         await sql<{
           n: number;
@@ -265,11 +310,11 @@ describe("recorrido de certificación de las escrituras", () => {
       ).rows[0]?.n;
       expect(sinMarca).toBe(0);
 
-      // Se puede repetir sobre la misma base: la persona ya mapeada y su fila de TbUltimoCambio se reutilizan,
-      // y lo que dejó la primera ejecución cuenta ya como previo.
+      // Se puede repetir sobre la misma base: la persona ya mapeada se reutiliza, la limpieza no dejó su fila de
+      // TbUltimoCambio y lo que dejó la primera ejecución cuenta ya como previo.
       const otra = ejecutar(conNombre(bd));
       expect(otra.salida.split("\n").filter((l) => l.startsWith("FALLA"))).toEqual([]);
-      expect(otra.salida).toMatch(/^OMITE \[secuencias\] tbultimocambio\.id/m);
+      expect(otra.salida).toMatch(/^PASA\s+\[secuencias\] tbultimocambio\.id: /m);
       expect(otra.codigo, otra.errores).toBe(0);
     } finally {
       await bd.cerrar();

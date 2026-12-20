@@ -17,6 +17,7 @@ import {
 } from "./comprobaciones.js";
 import { CORREO_CERT, elegirDatos, prepararPersonas } from "./datos.js";
 import { instantanea, seccionIntactos, seccionSecuencias } from "./garantias.js";
+import { comprobarSinRestos, limpiarRestos } from "./limpieza.js";
 import { seccionesDeOperaciones, seccionPersonas } from "./operaciones.js";
 
 /*
@@ -37,7 +38,8 @@ import { seccionesDeOperaciones, seccionPersonas } from "./operaciones.js";
  *    DDL sobre `*_legacy`.
  *  - Todo lo que se escribe en `*_legacy` pasa por la API, sin ids explícitos (los asigna la identidad);
  *    solo trabaja sobre los expedientes que crea, marcados con «CERT-<UTC>» en el título; no borra datos
- *    previos (solo «eliminar» sobre lo que ha creado).
+ *    previos (solo «eliminar» sobre lo que ha creado y, al final, sus filas de tbe2ecola, tbultimocambio y
+ *    los enlaces de los eliminados, por los ids capturados: `limpieza.ts`).
  *  - Personas, responsables y catálogos se eligen por consulta, de forma determinista (el id más bajo).
  */
 
@@ -100,6 +102,7 @@ export async function ejecutarRecorrido(
   const commit = versionDelCodigo();
   const db = createDb(url);
   let interrumpido = false;
+  let run: Run | undefined;
   let app: Awaited<ReturnType<typeof buildApp>> | undefined;
   const base = { db, salida, informe };
   try {
@@ -185,7 +188,7 @@ export async function ejecutarRecorrido(
     );
 
     // ── Las operaciones ─────────────────────────────────────────────────────────────────────────
-    const run: Run = {
+    run = {
       ...ctx,
       datos,
       creados: [],
@@ -207,6 +210,19 @@ export async function ejecutarRecorrido(
     informe.total++;
     salida(`FALLA [recorrido] interrumpido — ${mensaje}`);
   } finally {
+    // Limpieza por los ids capturados y comprobación final, también si el recorrido se interrumpió.
+    if (run) {
+      try {
+        await limpiarRestos(run);
+        await comprobarSinRestos(run);
+      } catch (error) {
+        informe.total++;
+        salida(
+          `FALLA [restos] limpieza o comprobación final interrumpida — ${sinSecretos(error instanceof Error ? error.message : String(error), url)}`,
+        );
+        interrumpido = true;
+      }
+    }
     await app?.close().catch(() => undefined);
     await db.destroy().catch(() => undefined);
   }
