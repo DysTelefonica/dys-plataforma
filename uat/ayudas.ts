@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test as base, expect, type Page } from "@playwright/test";
+import ExcelJS from "exceljs";
 import { PARTES } from "./partes";
 
 export { expect };
@@ -48,10 +49,123 @@ export async function abrirBusqueda(page: Page, consulta?: string) {
 /** Contador de capturas por caso: `U05-1-slug.png`, `U05-2-slug.png`… */
 const contadores = new Map<string, number>();
 
-export async function foto(page: Page, id: string, slug: string) {
+function siguienteRuta(id: string, slug: string): string {
   const n = (contadores.get(id) ?? 0) + 1;
   contadores.set(id, n);
-  await page.screenshot({ path: join(EVIDENCIAS, `${id}-${n}-${slug}.png`), fullPage: true });
+  return join(EVIDENCIAS, `${id}-${n}-${slug}.png`);
+}
+
+/** Tamaño de la ventana solo para la captura (`ancho` y `alto` en píxeles); después se restaura. */
+export type TamanoFoto = { ancho?: number; alto?: number };
+
+/**
+ * Captura la página entera. Con `tam`, la ventana cambia de tamaño solo para la foto (una tabla ancha o una
+ * lista con scroll propio no caben en 1366×768 y la captura cortaría lo que el caso afirma) y se restaura.
+ */
+export async function foto(page: Page, id: string, slug: string, tam?: TamanoFoto) {
+  const ruta = siguienteRuta(id, slug);
+  const original = page.viewportSize();
+  if (tam && original) {
+    await page.setViewportSize({
+      width: tam.ancho ?? original.width,
+      height: tam.alto ?? original.height,
+    });
+    // Dos fotogramas: las listas virtualizadas repintan su ventana al cambiar el tamaño.
+    await page.evaluate(
+      () => new Promise((fin) => requestAnimationFrame(() => requestAnimationFrame(fin))),
+    );
+  }
+  try {
+    await page.screenshot({ path: ruta, fullPage: true });
+  } finally {
+    if (tam && original) await page.setViewportSize(original);
+  }
+}
+
+/** Una celda de un libro de Excel, tal como la lee `exceljs`. */
+export type CeldaLibro = ExcelJS.CellValue;
+
+const esc = (t: string) =>
+  t
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+
+function textoCelda(v: CeldaLibro): string {
+  if (v === null || v === undefined) return "";
+  if (v instanceof Date) {
+    const dos = (n: number) => String(n).padStart(2, "0");
+    return `${dos(v.getUTCDate())}/${dos(v.getUTCMonth() + 1)}/${v.getUTCFullYear()}`;
+  }
+  if (typeof v === "object")
+    return "formula" in v ? `[fórmula] ${String(v.formula)}` : JSON.stringify(v);
+  return String(v);
+}
+
+export type VistaLibro = {
+  /** El nombre del archivo descargado. */
+  archivo: string;
+  hoja: string;
+  cabeceras: string[];
+  filas: Record<string, CeldaLibro>[];
+  /** Con más columnas que estas, la vista pasa a «una columna por línea» (si no, la tabla no cabe). */
+  maxColumnas?: number;
+  /** Cuántas filas se pintan (las primeras y las últimas); el resto se resume. */
+  maxFilas?: number;
+  /** Líneas de lo comprobado en el archivo (tipo de celda, formato…), bajo la tabla. */
+  notas?: string[];
+};
+
+function htmlLibro(v: VistaLibro): string {
+  const maxFilas = v.maxFilas ?? 30;
+  const maxColumnas = v.maxColumnas ?? 14;
+  const visibles =
+    v.filas.length <= maxFilas
+      ? v.filas
+      : [...v.filas.slice(0, maxFilas - 5), ...v.filas.slice(-5)];
+  const omitidas = v.filas.length - visibles.length;
+  const resumen = `<p class="r">Archivo descargado <b>${esc(v.archivo)}</b> · hoja «${esc(v.hoja)}» · ${v.filas.length} filas de datos × ${v.cabeceras.length} columnas${omitidas > 0 ? ` · se muestran ${visibles.length} (se omiten ${omitidas} del medio)` : ""}</p>`;
+  let tabla: string;
+  if (v.cabeceras.length <= maxColumnas) {
+    tabla = `<table><thead><tr><th class="n">#</th>${v.cabeceras.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${visibles
+      .map(
+        (f, i) =>
+          `<tr><td class="n">${i + 1 + (omitidas > 0 && i >= maxFilas - 5 ? omitidas : 0)}</td>${v.cabeceras.map((c) => `<td>${esc(textoCelda(f[c]))}</td>`).join("")}</tr>`,
+      )
+      .join("")}</tbody></table>`;
+  } else {
+    tabla = `<table><thead><tr><th class="n">Col.</th><th>Cabecera</th>${visibles.map((_, i) => `<th>Fila ${i + 1}</th>`).join("")}</tr></thead><tbody>${v.cabeceras
+      .map(
+        (c, j) =>
+          `<tr><td class="n">${j + 1}</td><th>${esc(c)}</th>${visibles.map((f) => `<td>${esc(textoCelda(f[c]))}</td>`).join("")}</tr>`,
+      )
+      .join("")}</tbody></table>`;
+  }
+  const notas = v.notas?.length
+    ? `<ul>${v.notas.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`
+    : "";
+  return `<!doctype html><html lang="es"><meta charset="utf-8"><style>
+body{font:13px/1.35 "Segoe UI",Arial,sans-serif;margin:16px;color:#111;background:#fff}
+.r{margin:0 0 10px;font-size:14px}table{border-collapse:collapse}th,td{border:1px solid #9aa;padding:3px 8px;text-align:left;vertical-align:top;white-space:pre-wrap}
+thead th{background:#e3edf7}tbody th{background:#f0f4f8}.n{color:#567;text-align:right;background:#f6f6f6}ul{margin:10px 0 0;padding-left:20px}
+</style><body>${resumen}${tabla}${notas}</body></html>`;
+}
+
+/**
+ * Captura lo que contiene un libro de Excel descargado, leído del propio archivo, en una pestaña aparte con el
+ * ancho que haga falta: una captura de la aplicación no enseña el contenido de un archivo.
+ */
+export async function fotoLibro(page: Page, id: string, slug: string, vista: VistaLibro) {
+  const ruta = siguienteRuta(id, slug);
+  const visor = await page.context().newPage();
+  try {
+    await visor.setViewportSize({ width: 1700, height: 600 });
+    await visor.setContent(htmlLibro(vista));
+    await visor.screenshot({ path: ruta, fullPage: true });
+  } finally {
+    await visor.close();
+  }
 }
 
 export function idDe(titulo: string): string {
@@ -95,3 +209,19 @@ export const pestana = (page: Page, nombre: string) =>
 /** Fila de una tabla de la ficha que contiene el texto dado. */
 export const fila = (page: Page, texto: string | RegExp) =>
   page.locator(".fi-tabla tbody tr").filter({ hasText: texto });
+
+/** El libro descargado: cabeceras de la primera hoja y una fila por expediente, como `{ cabecera: valor }`. */
+export async function leerLibro(ruta: string) {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(ruta);
+  const hoja = wb.worksheets[0];
+  if (!hoja) throw new Error("El libro no tiene hoja");
+  const cabeceras = (hoja.getRow(1).values as ExcelJS.CellValue[]).slice(1) as string[];
+  const filas: Record<string, ExcelJS.CellValue>[] = [];
+  hoja.eachRow((fila, n) => {
+    if (n > 1) {
+      filas.push(Object.fromEntries(cabeceras.map((c, i) => [c, fila.getCell(i + 1).value])));
+    }
+  });
+  return { wb, hoja, cabeceras, filas, hojas: wb.worksheets.length };
+}

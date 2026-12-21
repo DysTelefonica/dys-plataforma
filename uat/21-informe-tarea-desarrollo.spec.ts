@@ -189,3 +189,81 @@ test(titulo("ID06"), async () => {
   expect(resumen).toMatch(/passed/);
   expect(resumen).not.toMatch(/failed/);
 });
+
+test(titulo("ID07"), async ({ page }) => {
+  const reg = new Registro("ID07");
+  reg.nota("Paso 1: las fronteras en SQL, con hoy en Madrid");
+  const fines = psql(
+    reg,
+    `SELECT e.idexpediente, e.fechafincontrato::date - ${HOY} AS dias FROM ${E} WHERE e.idexpediente BETWEEN 9812 AND 9816 ORDER BY 1;`,
+  ).filas;
+  expect(Object.fromEntries(fines)).toEqual({
+    9812: "0",
+    9813: "14",
+    9814: "15",
+    9815: "-1",
+    9816: "3",
+  });
+  const hitos = psql(
+    reg,
+    `SELECT h.descripcion, h.fechahito::date - ${HOY} AS dias FROM ${HITOS} WHERE h.idexpediente = 9817 ORDER BY h.fechahito, h.idhitoexpediente;`,
+  ).filas;
+  expect(hitos.map((f) => f[1])).toEqual(["-1", "0", "14", "14", "15"]);
+  const ofertas = psql(
+    reg,
+    `SELECT e.idexpediente, ${HOY} - e.fechaoferta::date AS dias FROM ${E} WHERE e.idexpediente BETWEEN 9818 AND 9821 ORDER BY 1;`,
+  ).filas;
+  expect(Object.fromEntries(ofertas)).toEqual({ 9818: "45", 9819: "44", 9820: "90", 9821: "90" });
+  const sql2 = psql(reg, IDS[2] as string).filas.map((f) => f[0]);
+  const sql6 = psql(reg, IDS[6] as string).filas.map((f) => f[0]);
+  const entran = (ids: (string | undefined)[], bordes: number[]) =>
+    bordes.filter((id) => ids.includes(String(id)));
+  expect(entran(sql2, [9812, 9813, 9814, 9815, 9816])).toEqual([9812, 9813]);
+  expect(entran(sql6, [9818, 9819, 9820, 9821])).toEqual([9818]);
+
+  reg.nota("Paso 2: los informes de los tipos 2, 3 y 6");
+  await iniciarSesion(page, "tramitadora");
+  const dos = await informe(page, 2);
+  const tres = await informe(page, 3);
+  const seis = await informe(page, 6);
+  const ids = (i: Informe) => i.filas.map((f) => Number(f[0]));
+  reg.literal(
+    "IDExp de los bordes",
+    `tipo 2: ${ids(dos).filter((id) => id >= 9812 && id <= 9816)}\ntipo 3: ${tres.filas
+      .filter((f) => f[0] === "9817")
+      .map((f) => `${f[10]} (${f[12]})`)
+      .join(", ")}\ntipo 6: ${ids(seis).filter((id) => id >= 9818 && id <= 9821)}`,
+  );
+  expect(ids(dos).filter((id) => id >= 9812 && id <= 9816)).toEqual([9812, 9813]);
+  expect(
+    dos.filas.filter((f) => ["9812", "9813"].includes(f[0] ?? "")).map((f) => f.at(-1)),
+  ).toEqual(["0", "14"]);
+  expect(tres.filas.filter((f) => f[0] === "9817").map((f) => [f[10], f.at(-1)])).toEqual([
+    ["Hito de hoy", "0"],
+    ["Hito del último día A", "14"],
+    ["Hito del último día B", "14"],
+  ]);
+  expect(ids(seis).filter((id) => id >= 9818 && id <= 9821)).toEqual([9818]);
+});
+
+test(titulo("ID08"), async ({ page }) => {
+  const reg = new Registro("ID08");
+  const cuenta = () =>
+    psql(
+      reg,
+      "SELECT (SELECT count(*) FROM expedientes_legacy.tbexpedientes) AS expedientes, (SELECT count(*) FROM expedientes_legacy.tbexpedienteshitos) AS hitos;",
+    ).filas[0];
+  reg.nota("Paso 1: recuentos antes");
+  const antes = cuenta();
+  reg.nota("Paso 2: tipos que no existen");
+  await iniciarSesion(page, "tramitadora");
+  for (const tipo of ["0", "7", "abc"]) {
+    const res = await page.request.get(`/api/tareas/${tipo}/informe`);
+    const cuerpo = (await res.json()) as { error: string };
+    reg.literal(`GET /api/tareas/${tipo}/informe -> ${res.status()}`, cuerpo.error);
+    expect(res.status(), tipo).toBe(400);
+    expect(cuerpo).toEqual({ error: "Tipo de tarea no codificada" });
+  }
+  reg.nota("Paso 3: recuentos después");
+  expect(cuenta()).toEqual(antes);
+});

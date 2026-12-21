@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { expect, foto, iniciarSesion, test, titulo } from "./ayudas";
+import { expect, foto as fotoBase, iniciarSesion, test, titulo } from "./ayudas";
 import { aplicarPreparacion } from "./desarrollo";
 
 /*
@@ -11,6 +11,12 @@ import { aplicarPreparacion } from "./desarrollo";
  */
 
 test.beforeAll(() => aplicarPreparacion("preparacion-informe-tarea.sql"));
+
+/**
+ * La tabla del informe tiene hasta 13 columnas y en 1366 px se corta por la derecha (la última, «Días para el
+ * FIN», queda fuera): las fotos del informe se hacen con una ventana de 1920 px de ancho.
+ */
+const foto = (page: Page, id: string, slug: string) => fotoBase(page, id, slug, { ancho: 1920 });
 
 const HOY = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(new Date());
 /** El día de hoy más `dias`, en `dd/mm/aaaa` como el informe. */
@@ -357,4 +363,161 @@ test(titulo("IU13"), async ({ page }) => {
   await expect(page.locator(".ph-sub")).toHaveText("Tipo de tarea no codificada");
   await expect(tabla(page)).toHaveCount(0);
   await foto(page, "IU13", "tipo-no-codificado");
+});
+
+const comunesDe = (id: number, nombre: string) => [
+  String(id),
+  `UAT-IT-${id - 9800}`,
+  `UATIT${id - 9800}`,
+  nombre,
+  "",
+  "",
+];
+
+test(titulo("IU14"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirInforme(page, "A punto de recepcionar", 2);
+  expect(await celdas(filasDe(page, 9812))).toEqual([
+    ...comunesDe(9812, "UAT informe: fin de contrato hoy"),
+    en(-100),
+    en(0),
+    en(365),
+    "12",
+    "",
+    "0",
+  ]);
+  expect(await celdas(filasDe(page, 9813))).toEqual([
+    ...comunesDe(9813, "UAT informe: fin dentro de 14 días sin garantía"),
+    en(-100),
+    en(14),
+    "",
+    "0",
+    "",
+    "14",
+  ]);
+  for (const id of [9814, 9815, 9816]) await expect(filasDe(page, id)).toHaveCount(0);
+  const ids = (await idsDe(page)).map(Number);
+  expect(ids).toEqual([...ids].sort((a, b) => a - b));
+  await foto(page, "IU14", "fronteras-de-la-ventana");
+});
+
+test(titulo("IU15"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirInforme(page, "Algún hito a punto de recepcionar", 3);
+  const filas = filasDe(page, 9817);
+  await expect(filas).toHaveCount(3);
+  const comunes = [...comunesDe(9817, "UAT informe: hitos en los bordes"), "", "", "", ""];
+  expect(await celdas(filas.nth(0))).toEqual([...comunes, "Hito de hoy", en(0), "0"]);
+  expect(await celdas(filas.nth(1))).toEqual([...comunes, "Hito del último día A", en(14), "14"]);
+  expect(await celdas(filas.nth(2))).toEqual([...comunes, "Hito del último día B", en(14), "14"]);
+  await expect(tabla(page)).not.toContainText("Hito dentro de 15 días");
+  await expect(tabla(page)).not.toContainText("Hito de ayer");
+  await foto(page, "IU15", "hitos-en-los-bordes");
+});
+
+test(titulo("IU16"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirInforme(page, "En fase de oferta por mucho tiempo", 6);
+  expect(await celdas(filasDe(page, 9818))).toEqual([
+    ...comunesDe(9818, "UAT informe: oferta de hace 45 días"),
+    en(-45),
+  ]);
+  for (const id of [9819, 9820, 9821]) await expect(filasDe(page, id)).toHaveCount(0);
+  await foto(page, "IU16", "ofertas-de-45-dias");
+});
+
+test(titulo("IU17"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirInforme(page, "Estado desconocido", 1);
+  expect(await celdas(filasDe(page, 9823))).toEqual([
+    ...comunesDe(9823, "UAT informe: desconocido con cálculo fallido"),
+    en(-400),
+    en(-5),
+    "12",
+    "",
+  ]);
+  await expect(filasDe(page, 9822)).toHaveCount(0);
+  await foto(page, "IU17", "calculo-fallido-en-blanco");
+});
+
+test(titulo("IU18"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirInforme(page, "Adjudicados sin contrato", 4);
+  await expect(filasDe(page, 9806)).toHaveCount(1);
+  for (const id of [9824, 9825]) await expect(filasDe(page, id)).toHaveCount(0);
+  await foto(page, "IU18", "adjudicados-sin-contrato");
+
+  await page.getByRole("link", { name: "Volver a la bandeja" }).click();
+  await expect(page).toHaveURL(/\/bandeja\?tarea=4$/);
+  await page.getByRole("button", { name: /^Filtros/ }).click();
+  await page.getByLabel("Lista de trabajo").selectOption({ label: "Adjudicados TSOL sin CodS4H" });
+  await page.getByRole("link", { name: "Ver informe" }).click();
+  await expect(page).toHaveURL(/\/tareas\/5\/informe$/);
+  await expect(tabla(page)).toBeVisible();
+  await expect(filasDe(page, 9807)).toHaveCount(1);
+  for (const id of [9826, 9827]) await expect(filasDe(page, id)).toHaveCount(0);
+  await foto(page, "IU18", "adjudicados-tsol");
+});
+
+test(titulo("IU19"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirInforme(page, "Adjudicados sin contrato", 4);
+  const ids = (await idsDe(page)).map(Number);
+  expect(ids).toEqual([...ids].sort((a, b) => a - b));
+  expect(ids).toContain(9806);
+  const masivos = ids.filter((id) => id >= 9830 && id <= 9874);
+  expect(masivos).toEqual(Array.from({ length: 45 }, (_, i) => 9830 + i));
+  const resumen = (await page.locator(".ph-sub").textContent()) ?? "";
+  const n = Number(/· (\d+) filas ·/.exec(resumen)?.[1]);
+  expect(n).toBe(ids.length);
+  expect(n).toBeGreaterThanOrEqual(46);
+  expect(await celdas(filasDe(page, 9874))).toEqual([
+    "9874",
+    "UAT-IM-45",
+    "UATIM45",
+    "UAT informe masivo 45",
+    "",
+    "",
+    "",
+    "",
+    en(-50),
+  ]);
+  await expect(page.getByRole("button", { name: /Siguiente|Página/ })).toHaveCount(0);
+  await foto(page, "IU19", "informe-con-decenas-de-filas");
+});
+
+test(titulo("IU20"), async ({ page }) => {
+  await page.goto("/tareas/2/informe");
+  await expect(page.getByLabel("Correo electrónico")).toBeVisible();
+  await expect(page.getByLabel("Contraseña")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Informe de la tarea" })).toHaveCount(0);
+  await expect(tabla(page)).toHaveCount(0);
+  await foto(page, "IU20", "sin-sesion");
+
+  await iniciarSesion(page, "tramitadora");
+  await page.goto("/tareas/2/informe");
+  await expect(page.getByRole("heading", { level: 1, name: "Informe de la tarea" })).toBeVisible();
+  await expect(tabla(page).locator("caption")).toHaveText(
+    "EXPEDIENTES A PUNTO DE FINALIZAR/RECEPCIONAR",
+  );
+  await foto(page, "IU20", "con-sesion");
+});
+
+test(titulo("IU21"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  let peticiones = 0;
+  page.on("request", (r) => {
+    if (r.url().includes("/api/tareas/") && r.url().endsWith("/informe")) peticiones++;
+  });
+  for (const tipo of ["0", "7", "abc"]) {
+    await page.goto(`/tareas/${tipo}/informe`);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Informe de la tarea" }),
+    ).toBeVisible();
+    await expect(page.locator(".ph-sub")).toHaveText("Tipo de tarea no codificada");
+    await expect(tabla(page)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Imprimir" })).toBeDisabled();
+    await foto(page, "IU21", `tipo-${tipo}`);
+  }
+  expect(peticiones).toBe(0);
 });

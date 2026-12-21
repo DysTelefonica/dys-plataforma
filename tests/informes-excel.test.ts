@@ -1,3 +1,4 @@
+import type { AddressInfo } from "node:net";
 import ExcelJS from "exceljs";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
@@ -507,5 +508,26 @@ describe("GET /api/busqueda/informe-unificado (EXP-052)", () => {
     });
     expect(res.statusCode).toBe(400);
     expect(res.headers["content-type"]).toContain("application/json");
+  });
+});
+
+describe("GET /api/busqueda/exportar: el tope de ids por HTTP real", () => {
+  it("2.000 ids de nueve cifras (una URL de unos 20 KB) llegan a la ruta y no los corta el límite de cabeceras", async () => {
+    // `inject` no pasa por el analizador HTTP de Node, que rechaza con 431 las cabeceras de más de 16 KB:
+    // hace falta un servidor de verdad. Los ids son los más largos que admite la validación.
+    await app.listen({ port: 0, host: "127.0.0.1" });
+    const { port } = app.server.address() as AddressInfo;
+    const ids = Array.from({ length: 2000 }, (_, i) => 999_998_000 + i).join(",");
+    const url = `http://127.0.0.1:${port}/api/busqueda/exportar?consulta=simple&ids=${ids}`;
+    expect(url.length).toBeGreaterThan(20_000);
+    const res = await fetch(url, { headers: cookie });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-disposition")).toMatch(
+      /^attachment; filename="busqueda-expedientes-\d{8}\.xlsx"$/,
+    );
+    const libro = new ExcelJS.Workbook();
+    await libro.xlsx.load((await res.arrayBuffer()) as ExcelJS.Buffer);
+    // Ningún id existe: solo la fila de cabeceras.
+    expect(libro.worksheets[0]?.rowCount).toBe(1);
   });
 });

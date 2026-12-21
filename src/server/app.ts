@@ -153,6 +153,9 @@ export async function buildApp({
     logController: new LogController({ disableRequestLogging: true }),
     trustProxy:
       typeof trustProxy === "number" ? (_direccion, salto) => salto < trustProxy : trustProxy,
+    // Exportar una lista envía hasta MAX_IDS_EXPORTACION (2.000) ids de hasta nueve cifras en la URL (unos
+    // 20 KB), más que los 16 KB de cabeceras que Node admite por defecto (respondería 431).
+    http: { maxHeaderSize: 32_768 },
   });
 
   registerObservability(app, observability);

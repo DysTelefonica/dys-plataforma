@@ -224,3 +224,96 @@ test(titulo("TD06"), async () => {
   expect(resumen).toMatch(/passed/);
   expect(resumen).not.toMatch(/failed/);
 });
+
+test(titulo("TD07"), async ({ page }) => {
+  const reg = new Registro("TD07");
+  reg.nota("Paso 1: los expedientes de borde en la tabla");
+  const tabla = psql(
+    reg,
+    `SELECT idexpediente, codexp, titulo FROM ${EXPEDIENTES} WHERE idexpediente BETWEEN 9711 AND 9719 ORDER BY 1;`,
+  ).filas;
+  expect(tabla.map((f) => f[0])).toEqual([
+    "9711",
+    "9712",
+    "9713",
+    "9714",
+    "9715",
+    "9716",
+    "9717",
+    "9718",
+    "9719",
+  ]);
+
+  reg.nota("Paso 2: caracteres especiales de la palabra clave");
+  await iniciarSesion(page, "tecnico");
+  const pedir = async (query: string) => {
+    const res = await page.request.get(`/api/expedientes/tecnica?${query}`);
+    expect(res.status()).toBe(200);
+    const { filas } = (await res.json()) as { filas: Fila[] };
+    reg.literal(
+      `GET /api/expedientes/tecnica?${query} -> ${res.status()}`,
+      filas.map((f) => `${f.id}\t${f.codExp}\t${f.estado}`).join("\n") || "(vacío)",
+    );
+    return filas;
+  };
+  expect((await pedir("q=50%25")).map((f) => f.id)).toEqual([9711]);
+  expect((await pedir("q=y_guion")).map((f) => f.id)).toEqual([9711]);
+  expect((await pedir("q=o'brien")).map((f) => f.id)).toEqual([9712]);
+  expect((await pedir("q=%3Cb%3Enegrita%3C%2Fb%3E")).map((f) => f.id)).toEqual([9712]);
+
+  reg.nota("Paso 3: el Nº Exp repetido y las opciones");
+  expect((await pedir("codexp=uat-tb-99")).map((f) => f.id)).toEqual([9713, 9714]);
+  const opciones = await page.request.get("/api/expedientes/tecnica/opciones");
+  const { codigos } = (await opciones.json()) as { codigos: string[] };
+  reg.literal(
+    `GET /api/expedientes/tecnica/opciones -> ${opciones.status()}`,
+    `veces que sale UAT-TB-99 en codigos: ${codigos.filter((c) => c === "UAT-TB-99").length}`,
+  );
+  expect(codigos.filter((c) => c === "UAT-TB-99")).toHaveLength(1);
+
+  reg.nota("Paso 4: estado calculado en las fronteras de hoy");
+  const estados = Object.fromEntries((await pedir("q=UAT%20borde")).map((f) => [f.id, f.estado]));
+  expect(estados).toMatchObject({
+    9715: "Ejecución",
+    9716: "Garantía",
+    9717: "Cerrado",
+    9718: "Desconocido",
+  });
+  expect((await pedir("q=UAT%20borde&estado=Desconocido")).map((f) => f.id)).toEqual([9718]);
+  const sinDatos = await pedir("q=UATTB09");
+  expect(sinDatos.map((f) => [f.id, f.codExp, f.estado])).toEqual([[9719, null, "Oferta"]]);
+});
+
+test(titulo("TD08"), async ({ page }) => {
+  const reg = new Registro("TD08");
+  const TABLAS = [
+    EXPEDIENTES,
+    "expedientes_legacy.tbexpedientesresponsables",
+    "expedientes_legacy.tbexpedientessuministradores",
+  ];
+  const recuentos = () =>
+    TABLAS.map((t) => `${t}=${psql(reg, `SELECT count(*) FROM ${t};`).filas[0]?.[0]}`).join(", ");
+  reg.nota("Paso 1: recuentos antes");
+  const antes = recuentos();
+
+  reg.nota("Paso 2: peticiones no válidas con la sesión del técnico");
+  await iniciarSesion(page, "tecnico");
+  const rutas = [
+    "/api/expedientes/tecnica?pecal=con",
+    "/api/expedientes/tecnica?codexp=",
+    "/api/expedientes/tecnica?estado=",
+    "/api/expedientes/tecnica?miembro=",
+    "/api/expedientes/tecnica?empresa=",
+    "/api/expedientes/tecnica/exportar.xlsx?consulta=otra",
+  ];
+  for (const ruta of rutas) {
+    const res = await page.request.get(ruta);
+    const cuerpo = (await res.json()) as { error: string };
+    reg.literal(`GET ${ruta} -> ${res.status()}`, cuerpo.error);
+    expect(res.status(), ruta).toBe(400);
+    expect(cuerpo.error, ruta).toMatch(/^Parámetros no válidos: /);
+  }
+
+  reg.nota("Paso 3: recuentos después");
+  expect(recuentos()).toBe(antes);
+});

@@ -356,6 +356,71 @@ describe("GET /api/tareas/:tipo/informe", () => {
   });
 });
 
+/**
+ * Las fronteras de las ventanas con «hoy» = 2026-12-14: el fin de contrato y los hitos entran en
+ * [hoy, hoy+15) (el último día es el 28) y una oferta sin resolver, a partir de 45 días (la del 30/10).
+ */
+describe("informe de la tarea: fronteras de las ventanas de aviso y de oferta", () => {
+  const IDS = [9601, 9602, 9603, 9604, 9605, 9606, 9607, 9608, 9609];
+  beforeAll(async () => {
+    await sql`
+      INSERT INTO expedientes_legacy.tbexpedientes
+        (idexpediente, titulo, nemotecnico, codexp, codexplargo, esam, eslote, esbasado, esexpediente,
+         estado, aplicaestado, agedysgenerico, fechaoferta, fechaperdida, fechafincontrato, garantiameses)
+      VALUES
+        (9601, 'Frontera fin hoy', 'FRN1', 'FR/01', 'FRN-0001', 'No', 'No', 'No', 'Sí', 'Ejecución', 'Sí', 'No', NULL, NULL, '2026-12-14', 12),
+        (9602, 'Frontera fin hoy+14', 'FRN2', 'FR/02', 'FRN-0002', 'No', 'No', 'No', 'Sí', 'Ejecución', 'Sí', 'No', NULL, NULL, '2026-12-28', 0),
+        (9603, 'Frontera fin hoy+15', 'FRN3', 'FR/03', 'FRN-0003', 'No', 'No', 'No', 'Sí', 'Ejecución', 'Sí', 'No', NULL, NULL, '2026-12-29', 12),
+        (9604, 'Frontera fin ayer', 'FRN4', 'FR/04', 'FRN-0004', 'No', 'No', 'No', 'Sí', 'Ejecución', 'Sí', 'No', NULL, NULL, '2026-12-13', 12),
+        (9605, 'Frontera acuerdo marco', 'FRN5', 'FR/05', 'FRN-0005', 'Sí', 'No', 'No', 'No', 'Ejecución', 'Sí', 'No', NULL, NULL, '2026-12-20', 12),
+        (9606, 'Frontera hitos', 'FRN6', 'FR/06', 'FRN-0006', 'No', 'No', 'No', 'Sí', 'Oferta', 'Sí', 'No', NULL, NULL, NULL, NULL),
+        (9607, 'Frontera oferta 45 días', 'FRN7', 'FR/07', 'FRN-0007', 'No', 'No', 'No', 'Sí', 'Oferta', 'Sí', 'No', '2026-10-30', NULL, NULL, NULL),
+        (9608, 'Frontera oferta 44 días', 'FRN8', 'FR/08', 'FRN-0008', 'No', 'No', 'No', 'Sí', 'Oferta', 'Sí', 'No', '2026-10-31', NULL, NULL, NULL),
+        (9609, 'Frontera oferta perdida', 'FRN9', 'FR/09', 'FRN-0009', 'No', 'No', 'No', 'Sí', 'Perdido', 'Sí', 'No', '2026-10-01', '2026-11-01', NULL, NULL)`.execute(
+      bd.db,
+    );
+    await sql`
+      INSERT INTO expedientes_legacy.tbexpedienteshitos (idexpediente, descripcion, fechahito)
+      VALUES (9606, 'Hito de hoy', '2026-12-14'), (9606, 'Hito del día 28 A', '2026-12-28'),
+             (9606, 'Hito del día 28 B', '2026-12-28'), (9606, 'Hito del día 29', '2026-12-29'),
+             (9606, 'Hito de ayer', '2026-12-13')`.execute(bd.db);
+  });
+  afterAll(async () => {
+    await sql`DELETE FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = ANY(${IDS}::int[])`.execute(
+      bd.db,
+    );
+    await sql`DELETE FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ANY(${IDS}::int[])`.execute(
+      bd.db,
+    );
+  });
+  const propios = (filas: string[][], desde = 9601, hasta = 9609) =>
+    filas.filter((f) => Number(f[0]) >= desde && Number(f[0]) <= hasta);
+
+  it("tipo 2: entra el fin de hoy y el de hoy+14 (con «Días para el FIN» 0 y 14), no el de ayer, el de hoy+15 ni un acuerdo marco", async () => {
+    const { cuerpo } = await informe(2);
+    expect(propios(cuerpo.filas).map((f) => [f[0], f.at(-1)])).toEqual([
+      ["9601", "0"],
+      ["9602", "14"],
+    ]);
+    // Con 0 meses de garantía hay dato: «MESES GARANTÍA» «0» y no queda en blanco.
+    expect(propios(cuerpo.filas).map((f) => f[9])).toEqual(["12", "0"]);
+  });
+
+  it("tipo 3: entran los hitos de hoy y de hoy+14 (el empate, por id), no el de hoy+15 ni el de ayer", async () => {
+    const { cuerpo } = await informe(3);
+    expect(propios(cuerpo.filas).map((f) => [f[10], f[11], f[12]])).toEqual([
+      ["Hito de hoy", "14/12/2026", "0"],
+      ["Hito del día 28 A", "28/12/2026", "14"],
+      ["Hito del día 28 B", "28/12/2026", "14"],
+    ]);
+  });
+
+  it("tipo 6: entra la oferta de hace 45 días, no la de hace 44 ni la que ya está perdida", async () => {
+    const { cuerpo } = await informe(6);
+    expect(propios(cuerpo.filas).map((f) => [f[0], f[6]])).toEqual([["9607", "30/10/2026"]]);
+  });
+});
+
 /** `dd/mm/aaaa` → orden cronológico. */
 function porFecha(a: string | undefined, b: string | undefined): number {
   const k = (x: string | undefined) => (x ?? "").split("/").reverse().join("");

@@ -215,3 +215,112 @@ test(titulo("XD05"), async ({ page }) => {
     { nombre: "Fecha Fin", esFecha: true, dia: "2027-03-05", formato: "dd/mm/yyyy" },
   ]);
 });
+
+test(titulo("XD06"), async ({ page }) => {
+  const reg = new Registro("XD06");
+  reg.nota("Paso 1: títulos, contratistas y responsables en las tablas");
+  const titulos = psql(
+    reg,
+    "SELECT idexpediente, titulo FROM expedientes_legacy.tbexpedientes WHERE idexpediente BETWEEN 9921 AND 9925 ORDER BY 1;",
+  ).filas;
+  expect(titulos.map((f) => f[0])).toEqual(["9921", "9922", "9923", "9924", "9925"]);
+  psql(
+    reg,
+    "SELECT x.idsuministrador, x.idpadre IS NULL AS raiz, x.contratistaprincipal, s.nombre, s.nemotecnico FROM expedientes_legacy.tbexpedientessuministradores x JOIN expedientes_legacy.tbsuministradores s ON s.idsuministrador = x.idsuministrador WHERE x.idexpediente = 9924 ORDER BY x.idexpedientesuministrador;",
+  );
+  const responsables = psql(
+    reg,
+    "SELECT r.idusuario, r.esjefeproyecto, u.nombre FROM expedientes_legacy.tbexpedientesresponsables r LEFT JOIN expedientes.usuarios u ON u.id_lanzadera = r.idusuario WHERE r.idexpediente = 9925 ORDER BY r.idusuario;",
+  ).filas;
+  expect(responsables.map((f) => f[2] ?? "")).toEqual(["Ana Informes JP", ""]);
+
+  reg.nota("Paso 2: libro de la consulta simple de los cinco");
+  await iniciarSesion(page, "tramitadora");
+  const { hoja, cabeceras, filas } = await libro(
+    page,
+    reg,
+    "/api/busqueda/exportar?consulta=simple&ids=9921,9922,9923,9924,9925",
+  );
+  expect(filas.map((f) => f["Nº Exp. Corto"])).toEqual([
+    "UAT-IX-01",
+    "UAT-IX-02",
+    "UAT-IX-03",
+    "UAT-IX-04",
+    "UAT-IX-05",
+  ]);
+  const columnaTitulo = cabeceras.indexOf("Título") + 1;
+  const tipos: string[] = [];
+  for (const [i, fila] of filas.slice(0, 2).entries()) {
+    const celda = hoja.getRow(i + 2).getCell(columnaTitulo);
+    tipos.push(
+      `${String(fila["Nº Exp. Corto"])}: tipo ${ExcelJS.ValueType[celda.type]}, fórmula ${celda.formula ?? "(ninguna)"}`,
+    );
+    expect(celda.value).toBe(titulos[i]?.[1]);
+    expect(celda.type).toBe(ExcelJS.ValueType.String);
+    expect(celda.formula).toBeUndefined();
+  }
+  reg.literal("Tipo de las celdas «Título» de 9921 y 9922", tipos.join("\n"));
+
+  reg.nota("Paso 3: expediente sin datos, contratistas y jefe de proyecto");
+  const sinDatos = filas[2];
+  for (const vacia of [
+    "Contratistas",
+    "Ejército",
+    "Fecha Inicio",
+    "Fecha Fin",
+    "Jefe Proyecto",
+    "Calidad",
+    "OrdinalE2E",
+  ]) {
+    expect(sinDatos?.[vacia] ?? null, vacia).toBeNull();
+  }
+  expect(sinDatos?.Seguridad).toBe("N/A");
+  expect(sinDatos?.EnlazadoE2E).toBe("No");
+  expect(filas[3]?.Contratistas).toBe("UAT Informes Beta, S.L.|UATINF");
+  expect(filas[4]?.["Jefe Proyecto"]).toBe("Ana Informes JP (JP)");
+});
+
+test(titulo("XD07"), async ({ page }) => {
+  const reg = new Registro("XD07");
+  const ids = (n: number) => Array.from({ length: n }, (_, i) => 300001 + i).join(",");
+  const cuenta = () =>
+    psql(reg, "SELECT count(*) FROM expedientes_legacy.tbexpedientes;").filas[0]?.[0];
+  reg.nota("Paso 1: recuento antes");
+  const antes = cuenta();
+
+  reg.nota("Paso 2: exactamente 2.000 ids de seis cifras");
+  await iniciarSesion(page, "tramitadora");
+  const dosMil = await page.request.get(`/api/busqueda/exportar?consulta=simple&ids=${ids(2000)}`);
+  reg.literal(
+    "GET /api/busqueda/exportar?consulta=simple&ids=300001,…,302000 (2.000 ids)",
+    `-> ${dosMil.status()}`,
+  );
+  expect(dosMil.status()).toBe(200);
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load((await dosMil.body()) as unknown as ArrayBuffer);
+  const hoja = wb.worksheets[0];
+  reg.literal("Filas de datos del libro", `${(hoja?.rowCount ?? 0) - 1}`);
+  expect((hoja?.rowCount ?? 0) - 1).toBe(2000);
+
+  reg.nota("Paso 3: 2.001 ids y ids mal escritos");
+  const rechazadas = [
+    ["2.001 ids", `ids=${ids(2001)}`],
+    ["ids=abc", "ids=abc"],
+    ["ids=0", "ids=0"],
+    ["ids=1,,2", "ids=1,,2"],
+    ["ids=1234567890", "ids=1234567890"],
+  ] as const;
+  for (const [nombre, consulta] of rechazadas) {
+    const res = await page.request.get(`/api/busqueda/exportar?consulta=simple&${consulta}`);
+    const cuerpo = (await res.json()) as { error: string };
+    reg.literal(
+      `GET /api/busqueda/exportar?consulta=simple&${nombre} -> ${res.status()}`,
+      cuerpo.error,
+    );
+    expect(res.status(), nombre).toBe(400);
+    expect(cuerpo.error, nombre).toBe("Parámetros no válidos: ids.");
+  }
+
+  reg.nota("Paso 4: recuento después");
+  expect(cuenta()).toBe(antes);
+});
