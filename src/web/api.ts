@@ -59,7 +59,14 @@ import {
   respuestaExportarSchema,
 } from "../shared/e2e-gestor";
 import { type RespuestaEliminar, respuestaEliminarSchema } from "../shared/eliminar";
-import { type ClaveEntidad, type ListaEntidad, listaEntidadSchema } from "../shared/entidades";
+import {
+  type ClaveEntidad,
+  type CuerpoEntidad,
+  type ListaEntidad,
+  listaEntidadSchema,
+  type RespuestaEntidad,
+  respuestaEntidadSchema,
+} from "../shared/entidades";
 import {
   type AltaAnualidad,
   type AltaResponsable,
@@ -246,6 +253,50 @@ export async function fetchEntidad(clave: ClaveEntidad, q?: string): Promise<Lis
   return listaEntidadSchema.parse(
     await (await enviar(`/api/entidades/${clave}?${params.toString()}`)).json(),
   );
+}
+
+const urlEntidad = (clave: ClaveEntidad, id?: number) =>
+  `/api/entidades/${clave}${id === undefined ? "" : `/${encodeURIComponent(String(id))}`}`;
+
+/** Alta en un catálogo. Rechazos con el mensaje del legacy: `ApiError` 400 o 409. «Actuar como» exige su confirmación. */
+export async function crearEntidad(
+  clave: ClaveEntidad,
+  cuerpo: CuerpoEntidad,
+  actuando: boolean,
+): Promise<RespuestaEntidad> {
+  const res = await enviar(urlEntidad(clave), {
+    method: "POST",
+    headers: cabecerasEscritura(actuando),
+    body: JSON.stringify(cuerpo),
+  });
+  return respuestaEntidadSchema.parse(await res.json());
+}
+
+/** Edición de una fila de un catálogo. Rechazos con el mensaje del legacy: `ApiError` 400, 404 o 409. */
+export async function editarEntidad(
+  clave: ClaveEntidad,
+  id: number,
+  cuerpo: CuerpoEntidad,
+  actuando: boolean,
+): Promise<RespuestaEntidad> {
+  const res = await enviar(urlEntidad(clave, id), {
+    method: "PUT",
+    headers: cabecerasEscritura(actuando),
+    body: JSON.stringify(cuerpo),
+  });
+  return respuestaEntidadSchema.parse(await res.json());
+}
+
+/** Baja de una fila de un catálogo. Rechazos con el mensaje del legacy: `ApiError` 404 o 409. */
+export async function eliminarEntidad(
+  clave: ClaveEntidad,
+  id: number,
+  actuando: boolean,
+): Promise<void> {
+  await enviar(urlEntidad(clave, id), {
+    method: "DELETE",
+    headers: actuando ? { "X-Confirmar-Actuar": "1" } : undefined,
+  });
 }
 
 export async function fetchOpcionesBusqueda(): Promise<OpcionesBusqueda> {

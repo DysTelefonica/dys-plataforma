@@ -15,7 +15,7 @@ import { errorDeConsulta, plegar } from "./expedientes.js";
 const SOLO_TRAMITADORES = "Solo las personas tramitadoras pueden consultar las entidades.";
 
 /** Tabla, id y nombre de cada catálogo: la lista blanca que llega al SQL; nada sale del cliente. */
-const TABLAS: Record<ClaveEntidad, { tabla: string; id: string; nombre: string }> = {
+export const TABLAS: Record<ClaveEntidad, { tabla: string; id: string; nombre: string }> = {
   comerciales: { tabla: "tbcomerciales", id: "idcomercial", nombre: "comercial" },
   cpv: { tabla: "tbcpv", id: "idcpv", nombre: "cpv" },
   ejercitos: { tabla: "tbejercitos", id: "idejercito", nombre: "ejercito" },

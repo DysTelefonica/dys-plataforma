@@ -20,6 +20,7 @@ import { crearAdaptadorAvisoE2E, crearAdaptadorColaE2E } from "./e2e-exportacion
 import { registrarGestorE2E } from "./e2e-gestor.js";
 import { registrarEliminar } from "./eliminar.js";
 import { registrarEntidades } from "./entidades.js";
+import { registrarEntidadesEscritura } from "./entidades-escritura.js";
 import { registrarEntidadesFicha } from "./entidades-ficha.js";
 import { adaptadorEntregaCarpeta } from "./entrega-e2e/carpeta.js";
 import { registrarExpedientes } from "./expedientes.js";
@@ -190,6 +191,7 @@ export async function buildApp({
   registrarGestorE2E(app, db, ahora);
   registrarCatalogo(app, db, ahora);
   registrarEntidades(app, db);
+  registrarEntidadesEscritura(app, db);
   for (const plugin of plugins) await app.register(plugin);
 
   if (webRoot && existsSync(join(webRoot, "index.html"))) {

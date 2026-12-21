@@ -1,10 +1,18 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import type { Me } from "../shared/auth";
-import { CLAVES_ENTIDAD, claveEntidadSchema, NOMBRE_ENTIDAD } from "../shared/entidades";
+import {
+  CLAVES_ENTIDAD,
+  type ClaveEditable,
+  claveEntidadSchema,
+  esEditable,
+  type FilaEntidad,
+  NOMBRE_ENTIDAD,
+} from "../shared/entidades";
 import { esTramitador } from "../shared/perfil";
-import { fetchEntidad } from "./api";
+import { crearEntidad, editarEntidad, eliminarEntidad, fetchEntidad } from "./api";
+import { ConfirmarBajaEntidad, FormularioEntidad } from "./EntidadesEdicion";
 import { Icon } from "./Icon";
 import { SinAcceso } from "./SinAcceso";
 
@@ -14,8 +22,9 @@ const texto = (valor: string | null | undefined) =>
 
 /**
  * Gestor de entidades (legacy `Form0BDGestorEntidades`): los catálogos a la izquierda y la lista
- * del elegido a la derecha, con el filtro del legacy (contiene, con Intro o «Buscar»). Solo lectura
- * y, como en el legacy (`EsAdministrador`), solo para quien tiene el permiso de tramitador.
+ * del elegido a la derecha, con el filtro del legacy (contiene, con Intro o «Buscar»). Solo para quien
+ * tiene el permiso de tramitador (`EsAdministrador`). Los catálogos editables (`esEditable`) permiten
+ * además alta, edición y baja, salvo en «Ver como», que es de solo lectura; el resto son de solo lectura.
  */
 export function Entidades({ me }: { me: Me }) {
   const { clave: claveUrl } = useParams();
@@ -23,9 +32,22 @@ export function Entidades({ me }: { me: Me }) {
   const clave = claveEntidadSchema.safeParse(claveUrl);
   const q = params.get("q")?.trim() || undefined;
   const tramitador = esTramitador(me.perfil);
+  const modo = me.suplantacion?.modo;
+  const actuando = modo === "actuar";
+  const cliente = useQueryClient();
+  const [formulario, setFormulario] = useState<{ fila: FilaEntidad | null } | null>(null);
+  const [quitando, setQuitando] = useState<FilaEntidad | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   const [busqueda, setBusqueda] = useState(q ?? "");
   useEffect(() => setBusqueda(q ?? ""), [q]);
+  // Otro catálogo: lo abierto y el aviso del anterior no se arrastran.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: solo importa el cambio de catálogo
+  useEffect(() => {
+    setFormulario(null);
+    setQuitando(null);
+    setAviso(null);
+  }, [claveUrl]);
 
   const lista = useQuery({
     queryKey: ["entidades", me.usuario.id, claveUrl, q],
@@ -48,6 +70,9 @@ export function Entidades({ me }: { me: Me }) {
   };
 
   const datos = lista.data?.clave === clave.data ? lista.data : undefined;
+  const editable: ClaveEditable | null =
+    clave.success && esEditable(clave.data) ? clave.data : null;
+  const puedeEscribir = editable !== null && modo !== "ver";
   const empresas = clave.data === "empresas";
   const racs = clave.data === "racs";
 
@@ -82,13 +107,30 @@ export function Entidades({ me }: { me: Me }) {
                 <h1>{NOMBRE_ENTIDAD[clave.data]}</h1>
                 <p className="ph-sub" aria-live="polite">
                   {datos
-                    ? `${n(datos.filas.length)} ${datos.filas.length === 1 ? "registro" : "registros"} · Solo lectura`
+                    ? `${n(datos.filas.length)} ${datos.filas.length === 1 ? "registro" : "registros"}${puedeEscribir ? "" : " · Solo lectura"}`
                     : lista.isError
                       ? ""
                       : "Cargando…"}
                 </p>
               </div>
+              {editable && puedeEscribir && (
+                <button
+                  type="button"
+                  className="btn pri"
+                  onClick={() => {
+                    setAviso(null);
+                    setFormulario({ fila: null });
+                  }}
+                >
+                  <Icon nombre="plus" tam="sm" /> Nuevo
+                </button>
+              )}
             </div>
+            {aviso && (
+              <p className="hint" role="status">
+                {aviso}
+              </p>
+            )}
             <search className="card qs">
               <form className="qsf" onSubmit={buscar}>
                 <div className="f">
@@ -130,6 +172,11 @@ export function Entidades({ me }: { me: Me }) {
                       <th scope="col">{empresas ? "Nombre" : NOMBRE_ENTIDAD[clave.data]}</th>
                       {racs && <th scope="col">Correo</th>}
                       <th scope="col">Descripción</th>
+                      {puedeEscribir && (
+                        <th scope="col">
+                          <span className="sr">Acciones</span>
+                        </th>
+                      )}
                     </tr>
                   </thead>
                   <tbody>
@@ -143,11 +190,37 @@ export function Entidades({ me }: { me: Me }) {
                         <th scope="row">{texto(f.nombre)}</th>
                         {racs && <td data-l="Correo">{texto(f.correo)}</td>}
                         <td data-l="Descripción">{texto(f.descripcion)}</td>
+                        {editable && puedeEscribir && (
+                          <td className="en-acc">
+                            <button
+                              type="button"
+                              className="btn mini"
+                              aria-label={`Editar ${f.nombre ?? ""}`}
+                              onClick={() => {
+                                setAviso(null);
+                                setFormulario({ fila: f });
+                              }}
+                            >
+                              <Icon nombre="edit" tam="sm" /> Editar
+                            </button>
+                            <button
+                              type="button"
+                              className="btn mini dng"
+                              aria-label={`Eliminar ${f.nombre ?? ""}`}
+                              onClick={() => {
+                                setAviso(null);
+                                setQuitando(f);
+                              }}
+                            >
+                              <Icon nombre="trash" tam="sm" /> Eliminar
+                            </button>
+                          </td>
+                        )}
                       </tr>
                     ))}
                     {datos.filas.length === 0 && (
                       <tr>
-                        <td colSpan={2 + Number(empresas) + Number(racs)}>
+                        <td colSpan={2 + Number(empresas) + Number(racs) + Number(puedeEscribir)}>
                           {q ? `Ningún registro contiene «${q}».` : "El catálogo está vacío."}
                         </td>
                       </tr>
@@ -155,6 +228,36 @@ export function Entidades({ me }: { me: Me }) {
                   </tbody>
                 </table>
               </div>
+            )}
+            {editable && formulario && (
+              <FormularioEntidad
+                clave={editable}
+                fila={formulario.fila}
+                onCerrar={() => setFormulario(null)}
+                onGuardar={async (cuerpo) => {
+                  const { fila } = formulario;
+                  const guardada = fila
+                    ? await editarEntidad(editable, fila.id, cuerpo, actuando)
+                    : await crearEntidad(editable, cuerpo, actuando);
+                  await cliente.invalidateQueries({ queryKey: ["entidades"] });
+                  setFormulario(null);
+                  setAviso(`Registro «${guardada.nombre}» ${fila ? "guardado" : "dado de alta"}.`);
+                  return guardada;
+                }}
+              />
+            )}
+            {editable && quitando && (
+              <ConfirmarBajaEntidad
+                clave={editable}
+                fila={quitando}
+                onCerrar={() => setQuitando(null)}
+                onConfirmar={async () => {
+                  await eliminarEntidad(editable, quitando.id, actuando);
+                  await cliente.invalidateQueries({ queryKey: ["entidades"] });
+                  setAviso(`Registro «${quitando.nombre ?? ""}» eliminado.`);
+                  setQuitando(null);
+                }}
+              />
             )}
           </>
         )}

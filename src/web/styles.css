@@ -4465,3 +4465,13 @@ tr.flag th[scope="row"] {
     break-inside: avoid;
   }
 }
+
+/* Gestor de entidades editable (prefijo .en-*) */
+.en-acc {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.en-txt {
+  white-space: pre-line;
+}
