@@ -621,3 +621,140 @@ test(titulo("D11"), async ({ page, request }) => {
   reg.nota("Paso 4: la huella es idéntica");
   expect(psql(reg, huella).filas).toEqual(antes.filas);
 });
+
+test(titulo("D12"), async ({ page, request }) => {
+  const reg = new Registro("D12");
+  const filas = `SELECT idexpedienteresponsable AS id, idusuario, espreventa, esjefeproyecto, correosiempre FROM expedientes_legacy.tbexpedientesresponsables WHERE idexpediente = 127 ORDER BY idexpedienteresponsable;`;
+  const huella =
+    "SELECT (SELECT coalesce(md5(string_agg(x::text, ',' ORDER BY x::text)), 'vacía') FROM expedientes_legacy.tbexpedientesresponsables x WHERE x.idexpediente = 127) AS responsables, (SELECT count(*) FROM expedientes_legacy.tbultimocambio) AS ultimo_cambio, (SELECT coalesce(md5(string_agg(x::text, ',' ORDER BY x::text)), 'vacía') FROM expedientes_legacy.tbultimocambio x) AS filas_ultimo_cambio;";
+  const idDe = (usuario: string) => {
+    const fila = psql(reg, filas).filas.find((f) => f[1] === usuario);
+    if (!fila) throw new Error(`No hay responsable ${usuario} en el expediente 127`);
+    return fila[0] as string;
+  };
+
+  reg.nota("Paso 1: estado de partida y caso límite del Access (casilla vacía y casilla nula)");
+  expect(psql(reg, filas).filas.map((f) => f.slice(1))).toEqual([["900012", "No", "No", "No"]]);
+  psql(
+    reg,
+    "INSERT INTO expedientes_legacy.tbexpedientesresponsables (idexpediente, idusuario, espreventa, esjefeproyecto, correosiempre) VALUES (127, 900013, '', NULL, 'Sí') RETURNING idexpedienteresponsable;",
+  );
+
+  await iniciarSesion(page, "tramitadora");
+  const ruta = "/api/expedientes/127/responsables";
+  const lanzar = async (metodo: string, url: string, data?: object) => {
+    const res = await page.request.fetch(url, { method: metodo, data });
+    const cuerpo = (await res.text()).trim();
+    reg.literal(`${metodo} ${url} ${data ? JSON.stringify(data) : ""} → ${res.status()}`, cuerpo);
+    return { estado: res.status(), cuerpo };
+  };
+
+  reg.nota(
+    "Paso 2: añadir a 900014 como jefe de proyecto; el resto sin marcar se guarda como «No»",
+  );
+  expect((await lanzar("POST", ruta, { idUsuario: 900014, esJefeProyecto: true })).estado).toBe(
+    204,
+  );
+  expect(psql(reg, filas).filas.map((f) => f.slice(1))).toEqual([
+    ["900012", "No", "No", "No"],
+    ["900013", "", "", "Sí"],
+    ["900014", "No", "Sí", "No"],
+  ]);
+  await foto(page, "D12", "alta-por-la-api");
+
+  reg.nota("Paso 3: editar a 900013: lo vacío y lo nulo pasan a «No» y Avisos pasa de «Sí» a «No»");
+  expect(
+    (await lanzar("PATCH", `${ruta}/${idDe("900013")}`, { correoSiempre: false })).estado,
+  ).toBe(204);
+  expect(psql(reg, filas).filas.map((f) => f.slice(1))).toEqual([
+    ["900012", "No", "No", "No"],
+    ["900013", "No", "No", "No"],
+    ["900014", "No", "Sí", "No"],
+  ]);
+
+  reg.nota(
+    "Paso 4: quitar a 900014; el último cambio queda a nombre de Carla en el expediente 127",
+  );
+  expect((await lanzar("DELETE", `${ruta}/${idDe("900014")}`)).estado).toBe(204);
+  expect(psql(reg, filas).filas.map((f) => f[1])).toEqual(["900012", "900013"]);
+  expect(
+    psql(
+      reg,
+      "SELECT idusuariocambio, idexpediente FROM expedientes_legacy.tbultimocambio WHERE idusuariocambio = 900003;",
+    ).filas,
+  ).toEqual([["900003", "127"]]);
+
+  reg.nota("Paso 5: los rechazos no cambian ni los responsables ni TbUltimoCambio");
+  const antes = psql(reg, huella);
+  const ajeno = psql(
+    reg,
+    "SELECT min(idexpedienteresponsable) FROM expedientes_legacy.tbexpedientesresponsables WHERE idexpediente <> 127;",
+  ).filas[0]?.[0];
+  const rechazos: [string, string, object | undefined, number, RegExp][] = [
+    ["POST", ruta, {}, 409, /No se ha indicado el usuario del responsable/],
+    [
+      "POST",
+      ruta,
+      { idUsuario: 900013, esPreventa: true },
+      409,
+      /Ese usuario ya es responsable de este expediente\./,
+    ],
+    ["POST", ruta, { idUsuario: 2_000_000_001 }, 409, /El usuario indicado no existe\./],
+    [
+      "PATCH",
+      `${ruta}/${ajeno}`,
+      { esPreventa: true },
+      404,
+      /Responsable no encontrado en este expediente\./,
+    ],
+    ["PATCH", `${ruta}/${idDe("900013")}`, {}, 400, /Parámetros no válidos/],
+  ];
+  for (const [metodo, url, data, estado, texto] of rechazos) {
+    const r = await lanzar(metodo, url, data);
+    expect(r.estado).toBe(estado);
+    expect(r.cuerpo).toMatch(texto);
+  }
+  expect(psql(reg, huella).filas).toEqual(antes.filas);
+
+  const escrituras = (id: string): [string, string, object?][] => [
+    ["POST", ruta, { idUsuario: 900015 }],
+    ["PATCH", `${ruta}/${id}`, { esPreventa: true }],
+    ["DELETE", `${ruta}/${id}`],
+  ];
+  const sinSesion: string[] = [];
+  for (const [metodo, url, data] of escrituras(idDe("900013"))) {
+    const res = await request.fetch(url, { method: metodo, data });
+    sinSesion.push(
+      `${metodo} ${url} → ${res.status()} ${((await res.json()) as { error: string }).error}`,
+    );
+  }
+  reg.literal("Sin sesión", sinSesion.join("\n"));
+  for (const linea of sinSesion) expect(linea).toMatch(/→ 401 Sesión no iniciada\.$/);
+
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await iniciarSesion(page, "tecnico");
+  for (const [metodo, url, data] of escrituras(idDe("900013"))) {
+    const r = await lanzar(metodo, url, data);
+    expect(r.estado).toBe(403);
+    expect(r.cuerpo).toContain(
+      "Solo las personas tramitadoras pueden modificar las entidades del expediente.",
+    );
+  }
+  await foto(page, "D12", "tecnico-con-sesion");
+  expect(psql(reg, huella).filas).toEqual(antes.filas);
+
+  reg.nota(
+    "Paso 6: quitar un responsable no escribe fuera de expedientes_legacy (GR-1 no se porta)",
+  );
+  expect(
+    psql(
+      reg,
+      "SELECT count(*) FROM information_schema.tables WHERE table_name ILIKE 'tbproyectos_riesgos';",
+    ).filas,
+  ).toEqual([["0"]]);
+
+  reg.nota("Paso 7: pruebas automáticas");
+  expect
+    .soft(vitest(reg, "tests/entidades-ficha.test.ts", "-t", "Responsables: paridad con el legacy"))
+    .toMatch(pasan);
+});

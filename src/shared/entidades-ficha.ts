@@ -16,6 +16,8 @@ export const MENSAJES_ENTIDADES_FICHA = {
     "Se ha elegido un Lugar de Ejecución que parece no estar registrado previamente",
   pecalNoEncontrado: "Se ha elegido una PECAL que parece no estar registrada previamente",
   racNoEncontrado: "Se ha elegido un RAC que parece no estar registrado previamente",
+  // `AbrirEditorResponsable`, Form_FormExpedienteEntidades.cls:1483.
+  usuarioNoIndicado: "No se ha indicado el usuario del responsable",
   usuarioNoEncontrado: "El usuario indicado no existe.",
   responsableDuplicado: "Ese usuario ya es responsable de este expediente.",
   responsableNoEncontrado: "Responsable no encontrado en este expediente.",
@@ -54,7 +56,8 @@ export const altaPecalSchema = z.strictObject({ idPecal: idPositivo });
 export const altaRacSchema = z.strictObject({ idRac: idPositivo });
 
 export const altaResponsableSchema = z.strictObject({
-  idUsuario: idPositivo,
+  // Sin usuario no se asigna a nadie: lo rechaza el servidor con el mensaje del legacy (409).
+  idUsuario: idPositivo.nullish(),
   esPreventa: z.boolean().default(false),
   esJefeProyecto: z.boolean().default(false),
   correoSiempre: z.boolean().default(false),

@@ -8,6 +8,7 @@ import type { OpcionesEntidadesFicha } from "../src/shared/entidades-ficha.js";
 import type { Ficha } from "../src/shared/ficha.js";
 import {
   CONSULTA,
+  IVAN,
   limpiarEstado,
   MARTA,
   SESSION_SECRET,
@@ -25,6 +26,7 @@ let fallaElAviso = false;
 const CARLA = { id: 0, lanzadera: 0 };
 const MARTA_ID = { id: 0, lanzadera: 0 };
 const CONSULTA_ID = { id: 0 };
+const IVAN_ID = { lanzadera: 0 };
 
 const EXP = 9611;
 const OTRO = 9612;
@@ -53,7 +55,7 @@ beforeAll(async () => {
   await sembrarUsuarios(bd.db);
   const usuarios = await sql<{ id: number; email: string; lanzadera: number }>`
     SELECT id, email, id_lanzadera AS lanzadera FROM expedientes.usuarios
-    WHERE email IN (${TRAMITADORA}, ${MARTA}, ${CONSULTA})`.execute(bd.db);
+    WHERE email IN (${TRAMITADORA}, ${MARTA}, ${CONSULTA}, ${IVAN})`.execute(bd.db);
   for (const u of usuarios.rows) {
     if (u.email === TRAMITADORA) {
       CARLA.id = u.id;
@@ -63,6 +65,8 @@ beforeAll(async () => {
       MARTA_ID.lanzadera = u.lanzadera;
     } else if (u.email === CONSULTA) {
       CONSULTA_ID.id = u.id;
+    } else if (u.email === IVAN) {
+      IVAN_ID.lanzadera = u.lanzadera;
     }
   }
 
@@ -458,6 +462,373 @@ describe("Responsables", () => {
       bd.db,
     );
   });
+});
+
+describe("Responsables: paridad con el legacy (modResponsablesEdit, EliminarResponsable)", () => {
+  type Fila = {
+    idusuario: number;
+    espreventa: string | null;
+    esjefeproyecto: string | null;
+    correosiempre: string | null;
+  };
+  const filas = async (id = EXP) =>
+    (
+      await sql<Fila & { id: number }>`
+        SELECT idexpedienteresponsable AS id, idusuario, espreventa, esjefeproyecto, correosiempre
+        FROM expedientes_legacy.tbexpedientesresponsables
+        WHERE idexpediente = ${id} ORDER BY idexpedienteresponsable`.execute(bd.db)
+    ).rows;
+  // Todo lo que el legacy puede dejar escrito: filas de ambos expedientes, último cambio y avisos.
+  const huella = async () => ({
+    exp: await filas(EXP),
+    otro: await filas(OTRO),
+    ultimoCambio: await ultimoCambio(),
+    avisos: [...avisos],
+  });
+  const sembrar = async (
+    id: number,
+    usuario: number,
+    flags: [string | null, string | null, string | null],
+  ) =>
+    (
+      await sql<{ id: number }>`
+        INSERT INTO expedientes_legacy.tbexpedientesresponsables
+          (idexpediente, idusuario, espreventa, esjefeproyecto, correosiempre)
+        VALUES (${id}, ${usuario}, ${flags[0]}, ${flags[1]}, ${flags[2]})
+        RETURNING idexpedienteresponsable AS id`.execute(bd.db)
+    ).rows[0]?.id as number;
+  const ruta = (id: number, rel?: number) =>
+    `/api/expedientes/${id}/responsables${rel === undefined ? "" : `/${rel}`}`;
+  const HOY = "2026-12-16T13:00:00";
+  const cambioDeCarla = () => [
+    { idexpediente: EXP, fechacambio: HOY, idusuariocambio: CARLA.lanzadera },
+  ];
+
+  describe("alta (ProcesarEdit create :260, InsertarResponsable)", () => {
+    it("feliz: sin marcar nada guarda «No»/«No»/«No» (NormalizarBlancoANo), avisa a E2E y registra el último cambio", async () => {
+      const res = await post(ruta(EXP), { idUsuario: MARTA_ID.lanzadera });
+      expect(res.statusCode, res.body).toBe(204);
+      expect(await filas()).toEqual([
+        {
+          id: expect.any(Number),
+          idusuario: MARTA_ID.lanzadera,
+          espreventa: "No",
+          esjefeproyecto: "No",
+          correosiempre: "No",
+        },
+      ]);
+      expect(avisos).toEqual([EXP]);
+      expect(await ultimoCambio()).toEqual(cambioDeCarla());
+    });
+
+    it("feliz: cada casilla marcada se guarda como «Sí» y las demás como «No»", async () => {
+      const casos = [
+        [{ esPreventa: true }, ["Sí", "No", "No"]],
+        [{ esJefeProyecto: true }, ["No", "Sí", "No"]],
+        [{ correoSiempre: true }, ["No", "No", "Sí"]],
+        [{ esPreventa: true, esJefeProyecto: true, correoSiempre: true }, ["Sí", "Sí", "Sí"]],
+      ] as const;
+      for (const [cuerpo, [prev, jp, correo]] of casos) {
+        await sembrarExpedientes();
+        const res = await post(ruta(EXP), { idUsuario: MARTA_ID.lanzadera, ...cuerpo });
+        expect(res.statusCode, res.body).toBe(204);
+        expect(await filas()).toEqual([
+          expect.objectContaining({ espreventa: prev, esjefeproyecto: jp, correosiempre: correo }),
+        ]);
+      }
+    });
+
+    it("límite: un expediente sin JP ni avisos es válido (UAT 2026-10-23) y admite a varias personas", async () => {
+      expect((await post(ruta(EXP), { idUsuario: MARTA_ID.lanzadera })).statusCode).toBe(204);
+      expect((await post(ruta(EXP), { idUsuario: IVAN_ID.lanzadera })).statusCode).toBe(204);
+      expect((await filas()).map((f) => f.idusuario)).toEqual([
+        MARTA_ID.lanzadera,
+        IVAN_ID.lanzadera,
+      ]);
+    });
+
+    it("triste: sin indicar el usuario responde 409 con el mensaje del legacy y no escribe nada", async () => {
+      const antes = await huella();
+      for (const cuerpo of [{}, { idUsuario: null }, { esPreventa: true }]) {
+        const res = await post(ruta(EXP), cuerpo);
+        expect(res.statusCode, res.body).toBe(409);
+        expect(res.json()).toEqual({ error: "No se ha indicado el usuario del responsable" });
+      }
+      expect(await huella()).toEqual(antes);
+    });
+
+    it("triste: usuario no válido (0, negativo, texto) o con campos extra responde 400 y no escribe nada", async () => {
+      const antes = await huella();
+      for (const cuerpo of [
+        { idUsuario: 0 },
+        { idUsuario: -3 },
+        { idUsuario: "x" },
+        { idUsuario: MARTA_ID.lanzadera, esPreventa: "Sí" },
+        { idUsuario: MARTA_ID.lanzadera, otro: true },
+      ]) {
+        expect((await post(ruta(EXP), cuerpo)).statusCode).toBe(400);
+      }
+      expect((await post(ruta(-4), { idUsuario: MARTA_ID.lanzadera })).statusCode).toBe(400);
+      expect(await huella()).toEqual(antes);
+    });
+
+    it("triste: usuario que no existe y expediente que no existe se rechazan y no escriben nada", async () => {
+      const antes = await huella();
+      const sinUsuario = await post(ruta(EXP), { idUsuario: 2_000_000_001 });
+      expect(sinUsuario.statusCode).toBe(409);
+      expect(sinUsuario.json()).toEqual({ error: "El usuario indicado no existe." });
+      const sinExpediente = await post(ruta(999_999), { idUsuario: MARTA_ID.lanzadera });
+      expect(sinExpediente.statusCode).toBe(404);
+      expect(sinExpediente.json()).toEqual({ error: "Expediente no encontrado." });
+      expect(await huella()).toEqual(antes);
+    });
+
+    it("triste: repetir al responsable responde 409 y no cambia sus casillas, ni el último cambio, ni avisa", async () => {
+      await sembrar(EXP, MARTA_ID.lanzadera, ["No", "Sí", "No"]);
+      const antes = await huella();
+      const res = await post(ruta(EXP), {
+        idUsuario: MARTA_ID.lanzadera,
+        esPreventa: true,
+        esJefeProyecto: false,
+        correoSiempre: true,
+      });
+      expect(res.statusCode).toBe(409);
+      expect(res.json()).toEqual({ error: "Ese usuario ya es responsable de este expediente." });
+      expect(await huella()).toEqual(antes);
+    });
+
+    it("límite: la misma persona puede ser responsable de otro expediente", async () => {
+      await sembrar(OTRO, MARTA_ID.lanzadera, ["No", "No", "No"]);
+      expect((await post(ruta(EXP), { idUsuario: MARTA_ID.lanzadera })).statusCode).toBe(204);
+      expect(await filas(OTRO)).toHaveLength(1);
+      expect(await filas(EXP)).toHaveLength(1);
+    });
+  });
+
+  describe("edición (ProcesarEdit edit :331-336, GuardarResponsable :375-416)", () => {
+    it("feliz: cada casilla cambia sola y conserva las otras dos", async () => {
+      const casos = [
+        [{ esPreventa: true }, ["Sí", "No", "Sí"]],
+        [{ esJefeProyecto: true }, ["No", "Sí", "Sí"]],
+        [{ correoSiempre: false }, ["No", "No", "No"]],
+      ] as const;
+      for (const [cuerpo, [prev, jp, correo]] of casos) {
+        await sembrarExpedientes();
+        avisos = [];
+        const rel = await sembrar(EXP, MARTA_ID.lanzadera, ["No", "No", "Sí"]);
+        const res = await patch(ruta(EXP, rel), cuerpo);
+        expect(res.statusCode, res.body).toBe(204);
+        expect(await filas()).toEqual([
+          expect.objectContaining({
+            id: rel,
+            idusuario: MARTA_ID.lanzadera,
+            espreventa: prev,
+            esjefeproyecto: jp,
+            correosiempre: correo,
+          }),
+        ]);
+        expect(avisos).toEqual([EXP]);
+        expect(await ultimoCambio()).toEqual(cambioDeCarla());
+      }
+    });
+
+    it("feliz: las tres casillas a la vez, y solo cambia esa fila", async () => {
+      const rel = await sembrar(EXP, MARTA_ID.lanzadera, ["No", "No", "No"]);
+      const otra = await sembrar(EXP, IVAN_ID.lanzadera, ["Sí", "Sí", "Sí"]);
+      const res = await patch(ruta(EXP, rel), {
+        esPreventa: true,
+        esJefeProyecto: true,
+        correoSiempre: true,
+      });
+      expect(res.statusCode).toBe(204);
+      expect(await filas()).toEqual([
+        expect.objectContaining({
+          id: rel,
+          espreventa: "Sí",
+          esjefeproyecto: "Sí",
+          correosiempre: "Sí",
+        }),
+        expect.objectContaining({
+          id: otra,
+          espreventa: "Sí",
+          esjefeproyecto: "Sí",
+          correosiempre: "Sí",
+        }),
+      ]);
+    });
+
+    it("límite: guardar sin cambiar nada vuelve a escribir las mismas casillas y, como el legacy, registra el último cambio y avisa a E2E", async () => {
+      const rel = await sembrar(EXP, MARTA_ID.lanzadera, ["No", "Sí", "No"]);
+      const antes = await filas();
+      const res = await patch(ruta(EXP, rel), {
+        esPreventa: false,
+        esJefeProyecto: true,
+        correoSiempre: false,
+      });
+      expect(res.statusCode).toBe(204);
+      expect(await filas()).toEqual(antes);
+      expect(avisos).toEqual([EXP]);
+      expect(await ultimoCambio()).toHaveLength(1);
+    });
+
+    it("límite: una casilla vacía o nula del Access se guarda como «No» al editar otra (NormalizarBlancoANo)", async () => {
+      const rel = await sembrar(EXP, MARTA_ID.lanzadera, ["", null, "Sí"]);
+      expect((await patch(ruta(EXP, rel), { correoSiempre: false })).statusCode).toBe(204);
+      expect(await filas()).toEqual([
+        expect.objectContaining({ espreventa: "No", esjefeproyecto: "No", correosiempre: "No" }),
+      ]);
+    });
+
+    it("triste: el responsable no existe (o es de otro expediente) responde 404 y no escribe nada", async () => {
+      const ajeno = await sembrar(OTRO, MARTA_ID.lanzadera, ["No", "No", "No"]);
+      const antes = await huella();
+      for (const rel of [ajeno, 2_000_000_001]) {
+        const res = await patch(ruta(EXP, rel), { esPreventa: true });
+        expect(res.statusCode).toBe(404);
+        expect(res.json()).toEqual({ error: "Responsable no encontrado en este expediente." });
+      }
+      const sinExpediente = await patch(ruta(999_999, ajeno), { esPreventa: true });
+      expect(sinExpediente.statusCode).toBe(404);
+      expect(await huella()).toEqual(antes);
+    });
+
+    it("triste: cuerpo vacío, casilla que no es booleana o campo ajeno responde 400 y no escribe nada", async () => {
+      const rel = await sembrar(EXP, MARTA_ID.lanzadera, ["No", "Sí", "No"]);
+      const antes = await huella();
+      for (const cuerpo of [{}, { esPreventa: "Sí" }, { esJefeProyecto: null }, { idUsuario: 1 }]) {
+        expect((await patch(ruta(EXP, rel), cuerpo)).statusCode).toBe(400);
+      }
+      expect((await patch(ruta(EXP, -2), { esPreventa: true })).statusCode).toBe(400);
+      expect(await huella()).toEqual(antes);
+    });
+  });
+
+  describe("baja (EliminarResponsable :2597-2627, DELETE :2610)", () => {
+    it("feliz: quita solo a ese responsable, registra el último cambio y avisa a E2E; el resto del expediente no cambia", async () => {
+      const rel = await sembrar(EXP, MARTA_ID.lanzadera, ["Sí", "Sí", "Sí"]);
+      await sembrar(EXP, IVAN_ID.lanzadera, ["No", "No", "No"]);
+      await sembrar(OTRO, MARTA_ID.lanzadera, ["No", "No", "No"]);
+      const res = await del(ruta(EXP, rel));
+      expect(res.statusCode, res.body).toBe(204);
+      expect((await filas()).map((f) => f.idusuario)).toEqual([IVAN_ID.lanzadera]);
+      expect(await filas(OTRO)).toHaveLength(1);
+      expect(avisos).toEqual([EXP]);
+      expect(await ultimoCambio()).toEqual(cambioDeCarla());
+    });
+
+    it("límite: se puede quitar al último jefe de proyecto y al último responsable (la elección es libre desde la UAT 2026-10-23)", async () => {
+      const jp = await sembrar(EXP, MARTA_ID.lanzadera, ["No", "Sí", "No"]);
+      const otro = await sembrar(EXP, IVAN_ID.lanzadera, ["No", "No", "Sí"]);
+      expect((await del(ruta(EXP, jp))).statusCode).toBe(204);
+      expect((await filas()).filter((f) => f.esjefeproyecto === "Sí")).toEqual([]);
+      expect((await del(ruta(EXP, otro))).statusCode).toBe(204);
+      expect(await filas()).toEqual([]);
+      expect(avisos).toEqual([EXP, EXP]);
+    });
+
+    it("límite: quitar uno que ya no está no falla y, como el legacy (el DELETE no comprueba filas), registra el último cambio y avisa", async () => {
+      const ajeno = await sembrar(OTRO, MARTA_ID.lanzadera, ["No", "No", "No"]);
+      for (const rel of [ajeno, 2_000_000_001]) {
+        await limpiarAvisosYUltimoCambio();
+        const res = await del(ruta(EXP, rel));
+        expect(res.statusCode, res.body).toBe(204);
+        expect(avisos).toEqual([EXP]);
+        expect(await ultimoCambio()).toHaveLength(1);
+      }
+      expect(await filas(OTRO)).toHaveLength(1);
+    });
+
+    it("triste: expediente inexistente responde 404 y identificadores no válidos 400, sin escribir nada", async () => {
+      const rel = await sembrar(EXP, MARTA_ID.lanzadera, ["No", "No", "No"]);
+      const antes = await huella();
+      expect((await del(ruta(999_999, rel))).statusCode).toBe(404);
+      expect((await del(ruta(EXP, -1))).statusCode).toBe(400);
+      expect((await del(`${ruta(EXP)}/abc`)).statusCode).toBe(400);
+      expect(await huella()).toEqual(antes);
+    });
+  });
+
+  describe("quién puede (EsAdministrador = Tramitador), «Ver como» y «Actuar como»", () => {
+    it("sin sesión 401 y técnico 403 en las tres escrituras; nada queda escrito", async () => {
+      const rel = await sembrar(EXP, MARTA_ID.lanzadera, ["No", "Sí", "No"]);
+      const antes = await huella();
+      const tecnico = await sesionDe(app, CONSULTA);
+      for (const cabeceras of [{}, tecnico]) {
+        const esperado = Object.keys(cabeceras).length === 0 ? 401 : 403;
+        expect(
+          (await post(ruta(EXP), { idUsuario: IVAN_ID.lanzadera }, cabeceras)).statusCode,
+        ).toBe(esperado);
+        expect((await patch(ruta(EXP, rel), { esPreventa: true }, cabeceras)).statusCode).toBe(
+          esperado,
+        );
+        expect((await del(ruta(EXP, rel), cabeceras)).statusCode).toBe(esperado);
+      }
+      expect(await huella()).toEqual(antes);
+    });
+
+    it("«Ver como» 403; «Actuar como» exige confirmación (428) y, confirmada, atribuye alta, edición y baja al sujeto", async () => {
+      const rel = await sembrar(EXP, IVAN_ID.lanzadera, ["No", "No", "No"]);
+      const marta = await sesionDe(app, MARTA);
+      expect(
+        (
+          await post(
+            "/api/suplantacion",
+            { sujetoId: CARLA.id, motivo: "Comprobar responsables", minutos: 30 },
+            marta,
+          )
+        ).statusCode,
+      ).toBe(201);
+      const antes = await huella();
+      const intentos = () => [
+        post(ruta(EXP), { idUsuario: MARTA_ID.lanzadera }, marta),
+        patch(ruta(EXP, rel), { esPreventa: true }, marta),
+        del(ruta(EXP, rel), marta),
+      ];
+      for (const r of await Promise.all(intentos())) expect(r.statusCode).toBe(403);
+      expect(await huella()).toEqual(antes);
+
+      expect(
+        (
+          await post(
+            "/api/suplantacion/actuar",
+            { motivo: "Cambiar responsables en su nombre" },
+            marta,
+          )
+        ).statusCode,
+      ).toBe(200);
+      for (const r of await Promise.all(intentos())) expect(r.statusCode).toBe(428);
+      expect(await huella()).toEqual(antes);
+
+      const confirmada = { ...marta, "X-Confirmar-Actuar": "1" };
+      expect(
+        (await post(ruta(EXP), { idUsuario: MARTA_ID.lanzadera }, confirmada)).statusCode,
+      ).toBe(204);
+      expect((await patch(ruta(EXP, rel), { esPreventa: true }, confirmada)).statusCode).toBe(204);
+      expect((await del(ruta(EXP, rel), confirmada)).statusCode).toBe(204);
+      expect(avisos).toEqual([EXP, EXP, EXP]);
+      expect(await ultimoCambio()).toEqual(cambioDeCarla());
+    });
+  });
+
+  it("un fallo del aviso a E2E no deshace el alta, la edición ni la baja de un responsable", async () => {
+    fallaElAviso = true;
+    const alta = await post(ruta(EXP), { idUsuario: MARTA_ID.lanzadera, esJefeProyecto: true });
+    expect(alta.statusCode).toBe(204);
+    const [fila] = await filas();
+    expect(fila).toMatchObject({ esjefeproyecto: "Sí" });
+    expect((await patch(ruta(EXP, fila?.id as number), { esJefeProyecto: false })).statusCode).toBe(
+      204,
+    );
+    expect(await filas()).toEqual([expect.objectContaining({ esjefeproyecto: "No" })]);
+    expect((await del(ruta(EXP, fila?.id as number))).statusCode).toBe(204);
+    expect(await filas()).toEqual([]);
+    expect(avisos).toEqual([EXP, EXP, EXP]);
+  });
+
+  const limpiarAvisosYUltimoCambio = async () => {
+    avisos = [];
+    await sql`DELETE FROM expedientes_legacy.tbultimocambio`.execute(bd.db);
+  };
 });
 
 describe("Anualidades", () => {

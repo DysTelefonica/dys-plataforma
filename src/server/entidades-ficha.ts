@@ -403,6 +403,9 @@ export function registrarEntidadesFicha(
   // 6. Responsables
   async function altaResponsable(trx: Trx, id: number, datos: AltaResponsable): Promise<boolean> {
     await bloquear(trx, id);
+    if (datos.idUsuario == null) {
+      throw new Rechazo(409, MENSAJES_ENTIDADES_FICHA.usuarioNoIndicado);
+    }
     // `idUsuario` es el id de la Lanzadera, el que el legacy guarda en `IDUsuario`; sin él no se asigna.
     const usuario = await sql`SELECT 1 FROM expedientes.usuarios
       WHERE id_lanzadera = ${datos.idUsuario}`.execute(trx);
@@ -437,14 +440,14 @@ export function registrarEntidadesFicha(
       WHERE idexpedienteresponsable = ${idRel} AND idexpediente = ${id}`.execute(trx);
     const fila = actual.rows[0];
     if (!fila) throw new Rechazo(404, MENSAJES_ENTIDADES_FICHA.responsableNoEncontrado);
+    // El legacy guarda las tres casillas y un valor vacío o nulo pasa a «No» (`NormalizarBlancoANo`,
+    // modResponsablesEdit.bas:173-190): lo que no se edita se conserva, salvo lo vacío.
     const preventa =
-      datos.esPreventa !== undefined ? siNo(datos.esPreventa) : (fila.espreventa ?? "No");
+      datos.esPreventa !== undefined ? siNo(datos.esPreventa) : fila.espreventa || "No";
     const jp =
-      datos.esJefeProyecto !== undefined
-        ? siNo(datos.esJefeProyecto)
-        : (fila.esjefeproyecto ?? "No");
+      datos.esJefeProyecto !== undefined ? siNo(datos.esJefeProyecto) : fila.esjefeproyecto || "No";
     const avisos =
-      datos.correoSiempre !== undefined ? siNo(datos.correoSiempre) : (fila.correosiempre ?? "No");
+      datos.correoSiempre !== undefined ? siNo(datos.correoSiempre) : fila.correosiempre || "No";
     await sql`UPDATE expedientes_legacy.tbexpedientesresponsables
       SET espreventa = ${preventa}, esjefeproyecto = ${jp}, correosiempre = ${avisos}
       WHERE idexpedienteresponsable = ${idRel} AND idexpediente = ${id}`.execute(trx);

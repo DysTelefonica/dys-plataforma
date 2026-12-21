@@ -1,7 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { type ClaveEditable, NOMBRE_SINGULAR, type RespuestaEntidad } from "../shared/entidades";
-import type { AltaAnualidad, OpcionCatalogo, OpcionRac } from "../shared/entidades-ficha";
+import {
+  type AltaAnualidad,
+  MENSAJES_ENTIDADES_FICHA,
+  type OpcionCatalogo,
+  type OpcionRac,
+} from "../shared/entidades-ficha";
 import type { Ficha } from "../shared/ficha";
 import { esTramitador } from "../shared/perfil";
 import { AltaRapida, ETIQUETA_ALTA } from "./AltaRapida";
@@ -31,6 +36,7 @@ import { Dialogo } from "./Dialogo";
 import { euros } from "./etiquetas";
 import { parseImporte } from "./ficha-edicion";
 import { Icon } from "./Icon";
+import { responsableExistente } from "./responsable-existente";
 
 /*
  * Pestaña Entidades editable (`Form_FormExpedienteEntidades` y `Form_FormExpedientesResponsables`):
@@ -241,6 +247,16 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
   const [esPreventa, setEsPreventa] = useState(false);
   const [esJefeProyecto, setEsJefeProyecto] = useState(false);
   const [correoSiempre, setCorreoSiempre] = useState(false);
+  // Id de la relación del responsable que se edita en el formulario (quien ya lo era al elegirlo); null = alta.
+  const [editandoRel, setEditandoRel] = useState<number | null>(null);
+
+  const limpiarFormularioResponsable = () => {
+    setIdUsuario("");
+    setEsPreventa(false);
+    setEsJefeProyecto(false);
+    setCorreoSiempre(false);
+    setEditandoRel(null);
+  };
 
   // Estado del formulario de alta de anualidad
   const [formAnio, setFormAnio] = useState<FormAnualidad>(ANUALIDAD_VACIA);
@@ -251,10 +267,7 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
     setAviso(null);
     setConfirmando(null);
     setAlta(null);
-    setIdUsuario("");
-    setEsPreventa(false);
-    setEsJefeProyecto(false);
-    setCorreoSiempre(false);
+    limpiarFormularioResponsable();
     setFormAnio(ANUALIDAD_VACIA);
   }, [ficha.id]);
 
@@ -315,7 +328,34 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
     evento.preventDefault();
     const uid = Number(idUsuario);
     if (!Number.isInteger(uid) || uid <= 0) {
-      setError("Debe seleccionar una persona responsable.");
+      setError(MENSAJES_ENTIDADES_FICHA.usuarioNoIndicado);
+      return;
+    }
+    const existente = editandoRel === null ? responsableExistente(detalle.responsables, uid) : null;
+    if (existente) {
+      // Como el Access: quien ya es responsable abre su edición con sus valores; no se escribe hasta guardar.
+      setError(null);
+      setEditandoRel(existente.id);
+      setEsPreventa(existente.esPreventa);
+      setEsJefeProyecto(existente.jefeProyecto);
+      setCorreoSiempre(existente.avisos);
+      setAviso(
+        `«${existente.nombre}» ya es responsable: se abre su edición. Cambie las casillas y pulse «Guardar responsable».`,
+      );
+      return;
+    }
+    if (editandoRel !== null) {
+      void escribir(
+        () =>
+          editarResponsable(
+            ficha.id,
+            editandoRel,
+            { esPreventa, esJefeProyecto, correoSiempre },
+            actuando,
+          ),
+        "Responsable actualizado.",
+        limpiarFormularioResponsable,
+      );
       return;
     }
     void escribir(
@@ -326,12 +366,7 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
           actuando,
         ),
       "Responsable añadido.",
-      () => {
-        setIdUsuario("");
-        setEsPreventa(false);
-        setEsJefeProyecto(false);
-        setCorreoSiempre(false);
-      },
+      limpiarFormularioResponsable,
     );
   };
 
@@ -572,7 +607,7 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
                 <select
                   id={`${base}-resp-usuario`}
                   value={idUsuario}
-                  disabled={ocupado || !ops}
+                  disabled={ocupado || !ops || editandoRel !== null}
                   onChange={(e) => {
                     setError(null);
                     setIdUsuario(e.target.value);
@@ -614,8 +649,18 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
                 Avisos por correo
               </label>
               <button type="submit" className="btn pri" disabled={ocupado}>
-                Añadir responsable
+                {editandoRel === null ? "Añadir responsable" : "Guardar responsable"}
               </button>
+              {editandoRel !== null && (
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={ocupado}
+                  onClick={limpiarFormularioResponsable}
+                >
+                  Cancelar
+                </button>
+              )}
             </form>
           )}
           {detalle.responsables.length === 0 ? (
