@@ -7,6 +7,7 @@ import {
   alElegirAmbito,
   CAMPOS_HOY,
   cabeceraDe,
+  camposGeneralVista,
   cuerpoDe,
   estadoVista,
   finGarantiaVista,
@@ -216,6 +217,63 @@ describe("parseImporte", () => {
 
   it.each(["abc", "1,2,3", "12 €", "1e5", "--1"])("«%s» no es un número", (texto) => {
     expect(parseImporte(texto)).toBeUndefined();
+  });
+});
+
+describe("formularioDe: el N.º de lote guardado (Form_FormExpedienteGeneral.cls:341-344)", () => {
+  /** El ordinal que muestra el formulario de una ficha cuyo ordinal guardado es `guardado`. */
+  const ordinalMostrado = (guardado: string | null) => {
+    const f = ficha();
+    (f.edicion as unknown as { ordinal: string | null }).ordinal = guardado;
+    return formularioDe(f).ordinal;
+  };
+
+  it.each([
+    ["01", "01"],
+    ["3", "3"],
+    ["100", "100"],
+    [null, ""],
+  ])("el ordinal numérico «%s» se muestra tal cual", (guardado, esperado) => {
+    expect(ordinalMostrado(guardado)).toBe(esperado);
+  });
+
+  it.each(["x", "1a", "bis"])(
+    "el ordinal no numérico «%s» no se muestra: el combo queda vacío y al guardar se escribe NULL",
+    (guardado) => {
+      expect(ordinalMostrado(guardado)).toBe("");
+    },
+  );
+});
+
+describe("camposGeneralVista: el N.º de lote en la lectura (EstablecerDatos, :329-355)", () => {
+  const general = (tipo: string) => [
+    campo("titulo", "Un título"),
+    { ...campo("ordinal", "03"), etiqueta: "N.º de lote" },
+    campo("tipo", tipo),
+  ];
+  const etiquetas = (tipo: string) => camposGeneralVista(general(tipo)).map((c) => c.etiqueta);
+
+  it("un lote lo llama «N.º de lote»", () => {
+    expect(etiquetas("Lote")).toEqual(["titulo", "N.º de lote", "tipo"]);
+  });
+
+  it.each(["Contrato Basado de AM", "Contrato Basado de Lote"])(
+    "un basado lo llama «N.º de basado» (%s)",
+    (tipo) => {
+      expect(etiquetas(tipo)).toEqual(["titulo", "N.º de basado", "tipo"]);
+      expect(camposGeneralVista(general(tipo))[1]?.valor).toBe("03");
+    },
+  );
+
+  it.each(["Acuerdo Marco", "Expediente individual"])(
+    "un %s no tiene número: el legacy oculta el rótulo y el control",
+    (tipo) => {
+      expect(etiquetas(tipo)).toEqual(["titulo", "tipo"]);
+    },
+  );
+
+  it("sin tipo calculado se deja como estaba", () => {
+    expect(etiquetas("")).toEqual(["titulo", "N.º de lote", "tipo"]);
   });
 });
 

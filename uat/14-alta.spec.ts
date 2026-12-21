@@ -238,3 +238,113 @@ test(titulo("AU11"), async ({ page }) => {
   }
   await foto(page, "AU11", "ver-como-buscador-sin-alta");
 });
+
+/*
+ * EXP-080: Nº de lote / Nº de basado. Cada caso usa su propio Acuerdo Marco de docs/uat/preparacion-alta.sql
+ * (P4): 9511 (lotes 01, 02 y 03; el lote 02 tiene basados 01, 03 y «x»), 9521 (un lote 99), 9531 (sin
+ * derivados) y 9541 (un lote cuyo número guardado es «x»).
+ */
+const creado = (page: Page) =>
+  page.getByRole("status").filter({ hasText: "Expediente dado de alta." });
+const editarFicha = (page: Page) =>
+  page.getByRole("button", { name: "Editar", exact: true }).click();
+
+test(titulo("AU12"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+  await pulsarFila(page, "am", 9511);
+  const lotes = page.locator(".bq-lc-lo tbody tr[data-id]");
+  await expect(lotes).toHaveCount(3);
+  await expect(lotes.nth(0)).toContainText("L1 del AM UAT ordinales");
+  await expect(lotes.nth(0).locator("td").first()).toHaveText("01");
+  await expect(lotes.nth(1).locator("td").first()).toHaveText("02");
+  await expect(lotes.nth(2).locator("td").first()).toHaveText("03");
+  await foto(page, "AU12", "lotes-01-02-03");
+  await barra(page, "am").getByRole("button", { name: "Alta Deriv.", exact: true }).click();
+  await page
+    .getByRole("region", { name: "Tipo de expediente" })
+    .getByRole("button", { name: "Lote" })
+    .click();
+  await expect(campo(page, "N.º de lote")).toHaveValue("04");
+  await expect(campo(page, "Nemotécnico")).toHaveValue("UATORD_L04");
+  await expect(campo(page, "Título")).toHaveValue("L4 del AM UAT ordinales");
+  await foto(page, "AU12", "propuesta-04");
+});
+
+test(titulo("AU13"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await page.goto("/expedientes/nuevo?tipo=basado&padre=9513");
+  await expect(campo(page, "N.º de basado")).toHaveValue("01");
+  await foto(page, "AU13", "propuesta-01");
+  await campo(page, "Código").fill("UAT-AU13");
+  await registrar(page);
+  // Sin aviso, el alta va directa a la ficha (con aviso se detiene en «Expediente dado de alta.»).
+  await expect(page).toHaveURL(/\/expedientes\/\d+$/);
+  await expect(page.getByText("El número ya ha sido usado")).toHaveCount(0);
+  await expect(valorCampo(page, "N.º de basado")).toHaveText("01");
+  await foto(page, "AU13", "alta-sin-aviso");
+});
+
+test(titulo("AU14"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await page.goto("/expedientes/nuevo?tipo=basado&padre=9513");
+  await campo(page, "N.º de basado").selectOption({ label: "03" });
+  await campo(page, "Código").fill("UAT-AU14");
+  await campo(page, "Nemotécnico").fill("UATORD_L02_CB03B");
+  await campo(page, "Título").fill("Basado UAT AU14");
+  await foto(page, "AU14", "numero-03-elegido");
+  await registrar(page);
+  await expect(creado(page)).toContainText(
+    "El número ya ha sido usado para el Expediente : UAT-ORD-B3",
+  );
+  await expect(page.getByRole("link", { name: "Abrir la ficha" })).toBeVisible();
+  await foto(page, "AU14", "aviso-numero-usado");
+});
+
+test(titulo("AU15"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await page.goto("/expedientes/nuevo?tipo=lote&padre=9521");
+  await expect(campo(page, "N.º de lote")).toHaveValue("100");
+  await expect(campo(page, "Nemotécnico")).toHaveValue("UATCIEN_L100");
+  await foto(page, "AU15", "propuesta-100");
+  await registrar(page);
+  await expect(page).toHaveURL(/\/expedientes\/\d+$/);
+  await expect(page.getByText("El número ya ha sido usado")).toHaveCount(0);
+  await editarFicha(page);
+  await expect(campo(page, "N.º de lote")).toHaveValue("100");
+  await foto(page, "AU15", "ficha-con-100");
+});
+
+test(titulo("AU16"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await page.goto("/expedientes/nuevo?tipo=lote&padre=9531");
+  await expect(campo(page, "N.º de lote")).toHaveValue("01");
+  await campo(page, "N.º de lote").selectOption({ label: "—" });
+  await campo(page, "Nemotécnico").fill("UATVAC_L");
+  await campo(page, "Título").fill("Lote UAT AU16 sin número");
+  await foto(page, "AU16", "numero-vacio");
+  await registrar(page);
+  await expect(page).toHaveURL(/\/expedientes\/\d+$/);
+  await expect(page.getByText("El número ya ha sido usado")).toHaveCount(0);
+  await editarFicha(page);
+  await expect(campo(page, "N.º de lote")).toHaveValue("");
+  await foto(page, "AU16", "ficha-sin-numero");
+});
+
+test(titulo("AU17"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  // El lote 9542 no tiene código: el título de la página no empieza por «EXP-» y `abrirFicha` no vale.
+  await page.goto("/expedientes/9542");
+  await expect(valorCampo(page, "Tipo")).toHaveText("Lote");
+  await editarFicha(page);
+  await expect(campo(page, "N.º de lote")).toHaveValue("");
+  await foto(page, "AU17", "numero-guardado-x-se-ve-vacio");
+  await campo(page, "Observaciones").fill("UAT AU17: solo cambia la observación");
+  await registrar(page);
+  await expect(page.getByText("Expediente registrado.")).toBeVisible();
+  await expect(errorAlta(page)).toHaveCount(0);
+  await foto(page, "AU17", "registrado-sin-error");
+  await editarFicha(page);
+  await expect(campo(page, "N.º de lote")).toHaveValue("");
+  await foto(page, "AU17", "numero-vacio-tras-registrar");
+});

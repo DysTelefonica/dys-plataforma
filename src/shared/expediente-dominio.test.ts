@@ -441,6 +441,15 @@ describe("ordinalPropuestoDerivado (FormExpedienteAltaTipo:140-159)", () => {
     expect(ordinalPropuestoDerivado(["01", "x"])).toBe("01");
     expect(ordinalPropuestoDerivado([null])).toBe("01");
   });
+
+  it("borde 99 → 100 (Format no recorta) y un hueco no se rellena", () => {
+    expect(ordinalPropuestoDerivado(["99"])).toBe("100");
+    expect(ordinalPropuestoDerivado(["01", "05"])).toBe("06");
+  });
+
+  it("un hermano sin número (NULL) no es el último si hay otro con número", () => {
+    expect(ordinalPropuestoDerivado([null, "03", ""])).toBe("04");
+  });
 });
 
 describe("tituloPropuestoDerivado (modExpedienteDerivado:64-87)", () => {

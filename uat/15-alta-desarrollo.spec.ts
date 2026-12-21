@@ -133,3 +133,39 @@ test(titulo("AD04"), async () => {
   reg.nota("Paso 1: prueba de concurrencia del alta");
   expect(vitest(reg, "tests/alta.test.ts", "-t", "un alta espera")).toMatch(/1 passed/);
 });
+
+test(titulo("AD05"), async ({ page }) => {
+  const reg = new Registro("AD05");
+  await iniciarSesion(page, "tramitadora");
+  reg.nota(
+    "Paso 1: el último basado del lote 9513 como lo lee el legacy (ORDER BY Ordinal DESC, orden de texto): «x» gana a los números",
+  );
+  const ultimo = psql(
+    reg,
+    "SELECT ordinal FROM expedientes_legacy.tbexpedientes WHERE idexpedientepadre = 9513 AND esbasado = 'Sí' ORDER BY ordinal DESC LIMIT 1",
+  );
+  expect(ultimo.filas).toEqual([["x"]]);
+
+  reg.nota("Paso 2: propuesta del servidor para cada padre de la preparación");
+  const propuesto = async (consulta: string) => {
+    const res = await page.request.get(`/api/expedientes/alta/propuesta?${consulta}`);
+    const cuerpo = await res.json();
+    reg.literal(
+      `GET /api/expedientes/alta/propuesta?${consulta} -> ${res.status()}`,
+      JSON.stringify({ ordinal: cuerpo.cuerpo?.ordinal }),
+    );
+    return cuerpo.cuerpo?.ordinal;
+  };
+  expect(await propuesto("tipo=lote&padre=9511")).toBe("04");
+  expect(await propuesto("tipo=basado&padre=9511")).toBe("01");
+  expect(await propuesto("tipo=basado&padre=9513")).toBe("01");
+  expect(await propuesto("tipo=lote&padre=9521")).toBe("100");
+  expect(await propuesto("tipo=lote&padre=9531")).toBe("01");
+
+  reg.nota("Paso 3: pruebas automáticas de la propuesta, el aviso y la edición del número");
+  expect.soft(vitest(reg, "tests/alta.test.ts", "-t", "EXP-080")).toMatch(/passed/);
+  expect.soft(vitest(reg, "tests/registrar.test.ts", "-t", "EXP-080")).toMatch(/passed/);
+  expect
+    .soft(vitest(reg, "src/web/ficha-edicion.test.ts", "-t", "el N.º de lote guardado"))
+    .toMatch(/passed/);
+});

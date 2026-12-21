@@ -9,7 +9,7 @@ import { Modificados } from "./FichaModificados";
 import { BarraRegistrar, type Registrar, useRegistrar } from "./FichaRegistrar";
 import { Suministradores } from "./FichaSuministradores";
 import { fechaNumericaLarga } from "./fechas";
-import type { ClaveAltaGeneral } from "./ficha-edicion";
+import { type ClaveAltaGeneral, camposGeneralVista } from "./ficha-edicion";
 
 const Vacio = () => <span className="nul">—</span>;
 
@@ -91,7 +91,7 @@ export function FichaPestana({ ficha, pestana }: { ficha: Ficha; pestana: Pestan
 function Contenido({ ficha, pestana }: { ficha: Ficha; pestana: Pestana }) {
   switch (pestana) {
     case "general":
-      return <Campos campos={ficha.general} />;
+      return <Campos campos={camposGeneralVista(ficha.general)} />;
     case "fechas":
       return <Campos campos={ficha.fechas} />;
     case "entidades":

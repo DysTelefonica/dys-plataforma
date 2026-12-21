@@ -891,6 +891,37 @@ describe("el aviso del ordinal repetido (no bloquea)", () => {
     res = await registrar(LOTE_A, lote("07"));
     expect(res.json().avisos).toEqual([]);
   });
+
+  it("EXP-080: un número vacío se guarda como NULL sin aviso, y vaciar un «x» heredado del Access lo deja en NULL", async () => {
+    let res = await registrar(LOTE_A, lote(""));
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().avisos).toEqual([]);
+    expect((await fila(LOTE_A)).ordinal).toBeNull();
+
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET ordinal = 'x' WHERE idexpediente = ${LOTE_A}`.execute(
+      bd.db,
+    );
+    res = await registrar(LOTE_A, lote(""));
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().avisos).toEqual([]);
+    expect((await fila(LOTE_A)).ordinal).toBeNull();
+  });
+
+  it("EXP-080: un número no numérico se rechaza sin escribir nada", async () => {
+    await rechaza(LOTE_A, lote("abc"), 409, "El ordinal ha de ser un valor numérico");
+    expect((await fila(LOTE_A)).ordinal).toBe("01");
+  });
+
+  it("EXP-080: una persona técnica no cambia el número ni recibe aviso", async () => {
+    await rechaza(
+      LOTE_A,
+      lote("02"),
+      403,
+      /Solo las personas tramitadoras/,
+      await sesionDe(app, CONSULTA),
+    );
+    expect((await fila(LOTE_A)).ordinal).toBe("01");
+  });
 });
 
 describe("el aviso a E2E tras confirmar", () => {

@@ -35,7 +35,18 @@ const LOTE_1 = 9412;
 const LOTE_2 = 9413;
 const IND = 9414;
 const AJENO = 9419;
-const IDS = [AM, LOTE_1, LOTE_2, IND, AJENO];
+// EXP-080: los AM de los ordinales y sus derivados (ver «sembrarOrdinales»).
+const AM_ORD = 9421; // lotes 01, 02 y 03; un basado «07»; el lote 02 tiene basados «01», «03» y «x»
+const LOTE_ORD_02 = 9423;
+const BASADO_ORD_01 = 9426;
+const BASADO_ORD_03 = 9427;
+const AM_99 = 9431; // un solo lote, el 99
+const AM_X = 9433; // un lote «x» y un basado «05»
+const AM_VACIO = 9436; // sin derivados
+const IDS_ORD = [
+  9421, 9422, 9423, 9424, 9425, 9426, 9427, 9428, 9431, 9432, 9433, 9434, 9435, 9436,
+];
+const IDS = [AM, LOTE_1, LOTE_2, IND, AJENO, ...IDS_ORD];
 const HIJAS = [
   "tbexpedientescomerciales",
   "tbexpedientescpvs",
@@ -210,9 +221,60 @@ async function sembrar(): Promise<void> {
            (${AM}, 9403, NULL, 'No', 'Sí', 'Participación Telefónica')`);
 }
 
+/**
+ * Fixture de EXP-080 (Nº de lote / Nº de basado): los hermanos con huecos, con un ordinal no numérico y
+ * en el borde 99 → 100. `UltimoLoteDerivado` / `UltimoBasadoDerivado` leen el último por
+ * `ORDER BY Ordinal DESC` (texto), por eso «x» gana a los numéricos.
+ */
+async function sembrarOrdinales(): Promise<void> {
+  const am = (id: number, nemotecnico: string): Fila => ({
+    ...banderas("Sí", "No", "No", "No"),
+    titulo: `AM ${nemotecnico}`,
+    codexp: `AM/${id}`,
+    nemotecnico,
+    ambito: "Defensa",
+    aplicaestado: "Sí",
+    agedysaplica: "No",
+    tipo: "Acuerdo Marco",
+  });
+  const hijo = (
+    padre: number,
+    tipo: "lote" | "basado",
+    ordinal: string,
+    nemotecnico: string,
+    codexp: string | null = null,
+  ): Fila => ({
+    ...(tipo === "lote" ? banderas("No", "Sí", "No", "No") : banderas("No", "No", "Sí", "No")),
+    idexpedientepadre: padre,
+    titulo: `${nemotecnico} (${ordinal})`,
+    ordinal,
+    nemotecnico,
+    codexp,
+    aplicaestado: "Sí",
+    agedysaplica: "No",
+    ambito: "Defensa",
+    tipo: tipo === "lote" ? "Lote" : "Contrato Basado de AM",
+  });
+  await crear(AM_ORD, am(AM_ORD, "NEM-O"));
+  await crear(9422, hijo(AM_ORD, "lote", "01", "NEM-O_L01"));
+  await crear(LOTE_ORD_02, hijo(AM_ORD, "lote", "02", "NEM-O_L02"));
+  await crear(9424, hijo(AM_ORD, "lote", "03", "NEM-O_L03"));
+  await crear(9425, hijo(AM_ORD, "basado", "07", "NEM-O_CB07", "CB/O7"));
+  await crear(BASADO_ORD_01, hijo(LOTE_ORD_02, "basado", "01", "NEM-O_L02_CB01-ant", "CB/O1"));
+  await crear(BASADO_ORD_03, hijo(LOTE_ORD_02, "basado", "03", "NEM-O_L02_CB03", "CB/O3"));
+  await crear(9428, hijo(LOTE_ORD_02, "basado", "x", "NEM-O_L02_CBx", "CB/Ox"));
+  await crear(AM_99, am(AM_99, "NEM-99"));
+  await crear(9432, hijo(AM_99, "lote", "99", "NEM-99_L99"));
+  await crear(AM_X, am(AM_X, "NEM-X"));
+  await crear(9434, hijo(AM_X, "lote", "x", "NEM-X_Lx"));
+  await crear(9435, hijo(AM_X, "basado", "05", "NEM-X_CB05", "CB/X5"));
+  await crear(AM_VACIO, am(AM_VACIO, "NEM-V"));
+}
+
 beforeEach(async () => {
   await limpiarEstado(bd.db);
   await sembrar();
+  await sembrarOrdinales();
   avisos = [];
   const aviso: PuertoAvisoCambioE2E = {
     async avisar({ expediente }) {
@@ -408,6 +470,125 @@ describe("propuesta de un derivado (Form_FormExpedienteAltaTipo.cls:110-185)", (
       error: MENSAJES_ALTA.padreNoValido,
     });
     expect((await propuesta("tipo=lote&padre=8999")).statusCode).toBe(404);
+  });
+});
+
+describe("EXP-080: Nº de lote / Nº de basado propuesto y aviso de número repetido", () => {
+  const ordinalPropuesto = async (consulta: string) =>
+    (await propuesta(consulta)).json().cuerpo.ordinal;
+  const ordinalesDe = async (padre: number) =>
+    (
+      await sql<{ ordinal: string | null }>`SELECT ordinal FROM expedientes_legacy.tbexpedientes
+        WHERE idexpedientepadre = ${padre} ORDER BY idexpediente`.execute(bd.db)
+    ).rows.map((r) => r.ordinal);
+
+  describe("propuesta (Form_FormExpedienteAltaTipo.cls:140-159, UltimoLoteDerivado / UltimoBasadoDerivado)", () => {
+    it("lotes 01, 02 y 03: propone el 04 con su nemotécnico y su título", async () => {
+      const res = await propuesta(`tipo=lote&padre=${AM_ORD}`);
+      expect(res.statusCode, res.body).toBe(200);
+      expect(res.json().cuerpo).toMatchObject({
+        ordinal: "04",
+        nemotecnico: "NEM-O_L04",
+        titulo: "L4 del AM NEM-O",
+      });
+    });
+
+    it("el basado del AM solo cuenta los basados del AM (el «07»), no los lotes ni los basados del lote", async () => {
+      expect(await ordinalPropuesto(`tipo=basado&padre=${AM_ORD}`)).toBe("08");
+    });
+
+    it("con un último ordinal no numérico («x» ordena por encima de los dígitos) propone el 01", async () => {
+      expect(await ordinalPropuesto(`tipo=basado&padre=${LOTE_ORD_02}`)).toBe("01");
+      expect(await ordinalPropuesto(`tipo=lote&padre=${AM_X}`)).toBe("01");
+    });
+
+    it("el basado del AM_X no cuenta el lote «x»: el 05 da el 06", async () => {
+      expect(await ordinalPropuesto(`tipo=basado&padre=${AM_X}`)).toBe("06");
+    });
+
+    it('borde 99 → 100 (Format(100, "00") no recorta)', async () => {
+      const res = await propuesta(`tipo=lote&padre=${AM_99}`);
+      expect(res.json().cuerpo).toMatchObject({ ordinal: "100", nemotecnico: "NEM-99_L100" });
+    });
+
+    it("sin derivados propone el 01, para lote y para basado", async () => {
+      expect(await ordinalPropuesto(`tipo=lote&padre=${AM_VACIO}`)).toBe("01");
+      expect(await ordinalPropuesto(`tipo=basado&padre=${AM_VACIO}`)).toBe("01");
+    });
+  });
+
+  describe("alta de un derivado: el aviso de «Ordinal_AfterUpdate» no bloquea y solo salta si se escribe el número", () => {
+    const darDeAlta = async (consulta: string, cambios: Record<string, unknown> = {}) => {
+      const { cuerpo } = (await propuesta(consulta)).json();
+      const tipoAlta = consulta.includes("tipo=lote") ? "lote" : "basado";
+      const padre = Number(consulta.split("padre=")[1]);
+      return alta({
+        ...cuerpo,
+        tipoAlta,
+        idexpedientepadre: padre,
+        codexp: tipoAlta === "basado" ? "CB/NUEVO" : "",
+        ...cambios,
+      });
+    };
+
+    it("un número escrito que ya usa un hermano avisa con su código y crea el expediente", async () => {
+      const res = await darDeAlta(`tipo=basado&padre=${LOTE_ORD_02}`, {
+        ordinal: "3",
+        nemotecnico: "NEM-O_L02_CB03-nuevo",
+      });
+      expect(res.statusCode, res.body).toBe(201);
+      expect(res.json().avisos).toEqual(["El número ya ha sido usado para el Expediente : CB/O3"]);
+      expect((await cabecera(res.json().id)).ordinal).toBe("03");
+    });
+
+    it("el número propuesto sin tocar no avisa, aunque lo use un hermano (el Access lo pone por código, sin AfterUpdate)", async () => {
+      const antes = await ordinalesDe(LOTE_ORD_02);
+      const res = await darDeAlta(`tipo=basado&padre=${LOTE_ORD_02}`);
+      expect(res.statusCode, res.body).toBe(201);
+      expect(res.json().avisos).toEqual([]);
+      expect((await ordinalesDe(LOTE_ORD_02)).sort()).toEqual([...antes, "01"].sort());
+    });
+
+    it("un número libre no avisa; el 100 propuesto se guarda con tres cifras", async () => {
+      let res = await darDeAlta(`tipo=lote&padre=${AM_ORD}`);
+      expect(res.statusCode, res.body).toBe(201);
+      expect(res.json().avisos).toEqual([]);
+      res = await darDeAlta(`tipo=lote&padre=${AM_99}`);
+      expect(res.statusCode, res.body).toBe(201);
+      expect(res.json().avisos).toEqual([]);
+      expect((await cabecera(res.json().id)).ordinal).toBe("100");
+    });
+
+    it("el aviso mira a los hermanos de cualquier tipo: un lote con el número de un basado del AM avisa del basado", async () => {
+      const res = await darDeAlta(`tipo=lote&padre=${AM_ORD}`, { ordinal: "07" });
+      expect(res.statusCode, res.body).toBe(201);
+      expect(res.json().avisos).toEqual(["El número ya ha sido usado para el Expediente : CB/O7"]);
+    });
+
+    it("sin número se crea sin aviso y con el ordinal vacío (NULL)", async () => {
+      const res = await darDeAlta(`tipo=lote&padre=${AM_ORD}`, {
+        ordinal: "",
+        nemotecnico: "NEM-O_L",
+      });
+      expect(res.statusCode, res.body).toBe(201);
+      expect(res.json().avisos).toEqual([]);
+      expect((await cabecera(res.json().id)).ordinal).toBeNull();
+    });
+
+    it("un número no numérico se rechaza sin escribir nada (MotivoNoOK)", async () => {
+      const antes = await total();
+      const res = await darDeAlta(`tipo=lote&padre=${AM_ORD}`, { ordinal: "abc" });
+      expect(res.statusCode).toBe(409);
+      expect(res.json()).toEqual({ error: "El ordinal ha de ser un valor numérico" });
+      expect(await total()).toBe(antes);
+    });
+
+    it("«Ver como» no da de alta ni propone en el alta: no cambia ningún ordinal", async () => {
+      const antes = await ordinalesDe(AM_ORD);
+      const tecnico = await sesionDe(app, CONSULTA);
+      expect((await propuesta(`tipo=lote&padre=${AM_ORD}`, tecnico)).statusCode).toBe(403);
+      expect(await ordinalesDe(AM_ORD)).toEqual(antes);
+    });
   });
 });
 

@@ -1,5 +1,6 @@
 import {
   type CabeceraExpediente,
+  esNumerico,
   estadoCalculado,
   estadoTitulo,
   finGarantiaDelFormulario,
@@ -48,7 +49,9 @@ export function formularioDe(ficha: Ficha): Formulario {
     objetocontrato: g("objetocontrato"),
     idgradoclasificacion: texto(e.idgradoclasificacion),
     nemotecnico: g("nemotecnico"),
-    ordinal: texto(e.ordinal),
+    // `EstablecerDatos` (`:341-344`) solo carga el ordinal guardado si es numérico: uno que no lo es
+    // queda vacío en el combo y `Registrar` lo escribe como NULL (`ExpedienteOperaciones.cls:204-208`).
+    ordinal: esNumerico(e.ordinal) ? texto(e.ordinal) : "",
     idorganocontratacion: texto(e.idorganocontratacion),
     idejercito: texto(e.idejercito),
     idoficinaprograma: texto(e.idoficinaprograma),
@@ -278,6 +281,22 @@ export function estadoVista(
 /** El texto del campo Tipo, solo lectura (`TipoCalculadoTexto`, `Form_FormExpedienteGeneral.cls:393-395`). */
 export function tipoVista(edicion: DatosEdicion): string {
   return tipoCalculadoTexto(tipoCalculado(edicion.banderas, edicion.padre)) ?? "";
+}
+
+/**
+ * Los campos de General en lectura, con el número según el tipo guardado como lo muestra el formulario
+ * (`EstablecerDatos`, `:329-355`): el AM y el expediente individual no lo tienen (se ocultan rótulo y
+ * control), el lote lo llama «N.º de lote» y los basados «N.º de basado». Sin tipo se deja tal cual.
+ */
+export function camposGeneralVista(campos: Campo[]): Campo[] {
+  const tipo = texto(valorDe(campos, "tipo"));
+  if (tipo === "Acuerdo Marco" || tipo === "Expediente individual") {
+    return campos.filter((c) => c.clave !== "ordinal");
+  }
+  if (tipo.startsWith("Contrato Basado")) {
+    return campos.map((c) => (c.clave === "ordinal" ? { ...c, etiqueta: "N.º de basado" } : c));
+  }
+  return campos;
 }
 
 /**

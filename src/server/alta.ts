@@ -492,6 +492,12 @@ export function registrarAlta(
         ? []
         : [["aplicatareas4h", dia("aplicatareas4h")] as [string, unknown]]),
     ];
+    // El número que ya trae el formulario (`.Ordinal = Format(CInt(último) + 1, "00")`, `:153-157`): se
+    // calcula antes de insertar, con los hermanos que hay.
+    const ordinalPropuesto =
+      idexpedientepadre !== null && (tipoAlta === "lote" || tipoAlta === "basado")
+        ? ordinalPropuestoDerivado(await ordinalesHermanos(trx, idexpedientepadre, tipoAlta))
+        : null;
     const { rows } = await sql<{ id: number }>`
       INSERT INTO expedientes_legacy.tbexpedientes
         (${sql.join(columnas.map(([k]) => sql.ref(k)))})
@@ -502,9 +508,10 @@ export function registrarAlta(
     if (idexpedientepadre !== null) await copiarColecciones(trx, idexpedientepadre, id);
     await sincronizarCabeceraPecal(trx, id);
 
-    // El aviso de `Ordinal_AfterUpdate` (Form_FormExpedienteGeneral.cls:779-830): no bloquea.
+    // El aviso de `Ordinal_AfterUpdate` (Form_FormExpedienteGeneral.cls:779-830): no bloquea y solo salta
+    // al elegir un número en el combo; el que propone el alta se asigna por código, sin avisar.
     const avisos: string[] = [];
-    if (idexpedientepadre !== null && esNumerico(c.ordinal)) {
+    if (idexpedientepadre !== null && esNumerico(c.ordinal) && t(c.ordinal) !== ordinalPropuesto) {
       const otro = (
         await sql<{ codexp: string | null; nemotecnico: string | null; titulo: string | null }>`
           SELECT codexp, nemotecnico, titulo FROM expedientes_legacy.tbexpedientes
