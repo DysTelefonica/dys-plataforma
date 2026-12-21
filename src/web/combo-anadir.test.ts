@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type EstadoCombo, filtrarOpciones, pulsar } from "./combo-anadir";
+import { type EstadoCombo, filtrarOpciones, pulsar, yaEstabaAnadida } from "./combo-anadir";
 
 const OPCIONES = [
   { id: 1, texto: "Persona Prueba23" },
@@ -156,5 +156,44 @@ describe("pulsar: cerrar sin elegir", () => {
       const estado = { abierto: true, activa: 1 };
       expect(pulsar(estado, tecla, 4)).toEqual({ estado, elegir: null, consumida: false });
     }
+  });
+});
+
+describe("yaEstabaAnadida", () => {
+  const detalle = {
+    pecal: [{ id: 1, catalogoId: 11 }],
+    cpvs: [{ id: 2, catalogoId: 21 }],
+    lugares: [{ id: 3, catalogoId: 31 }],
+    comerciales: [{ id: 4, catalogoId: 41 }],
+    racs: [{ id: 5, catalogoId: 51 }],
+  };
+
+  it.each([
+    ["pecal", 11],
+    ["cpvs", 21],
+    ["lugares", 31],
+    ["comerciales", 41],
+    ["racs", 51],
+  ] as const)("%s: una fila ya enlazada al expediente ya estaba añadida", (familia, id) => {
+    expect(yaEstabaAnadida(detalle, familia, id)).toBe(true);
+  });
+
+  it.each([
+    ["pecal", 21],
+    ["cpvs", 31],
+    ["lugares", 41],
+    ["comerciales", 51],
+    ["racs", 11],
+  ] as const)("%s: una fila enlazada solo en otra familia no ya estaba añadida", (familia, id) => {
+    expect(yaEstabaAnadida(detalle, familia, id)).toBe(false);
+  });
+
+  it("compara con el id del catálogo, no con el id del enlace", () => {
+    expect(yaEstabaAnadida(detalle, "pecal", 1)).toBe(false);
+  });
+
+  it("sin filas enlazadas ninguna ya estaba añadida", () => {
+    const vacio = { pecal: [], cpvs: [], lugares: [], comerciales: [], racs: [] };
+    expect(yaEstabaAnadida(vacio, "pecal", 11)).toBe(false);
   });
 });

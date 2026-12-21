@@ -26,6 +26,7 @@ import {
   quitarResponsable,
 } from "./api";
 import { ComboAnadir } from "./ComboAnadir";
+import { type FamiliaCombo, yaEstabaAnadida } from "./combo-anadir";
 import { Dialogo } from "./Dialogo";
 import { euros } from "./etiquetas";
 import { parseImporte } from "./ficha-edicion";
@@ -287,6 +288,22 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
     }
   };
 
+  /** Elegir en un combo: si la fila ya está enlazada se avisa y no se llama al endpoint (L14); si no, se añade. */
+  const anadirAlElegir = (
+    familia: FamiliaCombo,
+    idCatalogo: number,
+    operacion: () => Promise<void>,
+    añadida: string,
+    yaEstaba: string,
+  ) => {
+    if (!yaEstabaAnadida(detalle, familia, idCatalogo)) {
+      void escribir(operacion, añadida);
+      return;
+    }
+    setError(null);
+    setAviso(yaEstaba);
+  };
+
   const confirmar = () => {
     const accion = confirmando;
     if (!accion) return;
@@ -406,7 +423,13 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
           puedeEditar={puedeEditar}
           ocupado={ocupado}
           onAnadir={(idPecal) =>
-            void escribir(() => anadirPecal(ficha.id, idPecal, actuando), "PECAL añadida.")
+            anadirAlElegir(
+              "pecal",
+              idPecal,
+              () => anadirPecal(ficha.id, idPecal, actuando),
+              "PECAL añadida.",
+              "PECAL ya estaba añadida.",
+            )
           }
           onQuitar={(item) =>
             setConfirmando({
@@ -430,7 +453,13 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
           copiarTexto
           onCopiar={(texto) => void copiar(texto, "CPV")}
           onAnadir={(idCpv) =>
-            void escribir(() => anadirCpv(ficha.id, idCpv, actuando), "CPV añadido.")
+            anadirAlElegir(
+              "cpvs",
+              idCpv,
+              () => anadirCpv(ficha.id, idCpv, actuando),
+              "CPV añadido.",
+              "CPV ya estaba añadido.",
+            )
           }
           onQuitar={(item) =>
             setConfirmando({
@@ -454,9 +483,12 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
           copiarTexto
           onCopiar={(texto) => void copiar(texto, "Lugar de ejecución")}
           onAnadir={(idLugar) =>
-            void escribir(
+            anadirAlElegir(
+              "lugares",
+              idLugar,
               () => anadirLugar(ficha.id, idLugar, actuando),
               "Lugar de ejecución añadido.",
+              "Lugar de ejecución ya estaba añadido.",
             )
           }
           onQuitar={(item) =>
@@ -479,9 +511,12 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
           puedeEditar={puedeEditar}
           ocupado={ocupado}
           onAnadir={(idComercial) =>
-            void escribir(
+            anadirAlElegir(
+              "comerciales",
+              idComercial,
               () => anadirComercial(ficha.id, idComercial, actuando),
               "Comercial añadido.",
+              "Comercial ya estaba añadido.",
             )
           }
           onQuitar={(item) =>
@@ -508,7 +543,13 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
           puedeEditar={puedeEditar}
           ocupado={ocupado}
           onAnadir={(idRac) =>
-            void escribir(() => anadirRac(ficha.id, idRac, actuando), "RAC añadido.")
+            anadirAlElegir(
+              "racs",
+              idRac,
+              () => anadirRac(ficha.id, idRac, actuando),
+              "RAC añadido.",
+              "RAC ya estaba añadido.",
+            )
           }
           onQuitar={(item) =>
             setConfirmando({

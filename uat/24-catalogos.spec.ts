@@ -1278,3 +1278,59 @@ test(titulo("GU56"), async ({ page }) => {
   await foto(page, "GU56", "baja-actuando-como");
   await page.getByRole("button", { name: "Salir", exact: true }).click();
 });
+
+// ---- Elegir una fila que el expediente ya tiene (L14, GU57) ----
+
+test(titulo("GU57"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 99636, "entidades");
+  for (const b of BLOQUES) {
+    await expect(grupo(page, b.bloque).locator(".fi-n")).toHaveText("1");
+    await expect(grupo(page, b.bloque).locator(".fe-lista")).toContainText(b.fila);
+  }
+  // Ninguna petición de escritura sobre el expediente mientras se eligen filas ya enlazadas.
+  const escrituras: string[] = [];
+  page.on("request", (peticion) => {
+    if (peticion.method() !== "GET" && peticion.url().includes("/api/expedientes/99636")) {
+      escrituras.push(`${peticion.method()} ${peticion.url()}`);
+    }
+  });
+  const ya = [
+    { ...BLOQUES[0], texto: "PECAL ya estaba añadida." },
+    { ...BLOQUES[1], texto: "CPV ya estaba añadido." },
+    { ...BLOQUES[2], texto: "Lugar de ejecución ya estaba añadido." },
+    { ...BLOQUES[3], texto: "Comercial ya estaba añadido." },
+    { ...BLOQUES[4], texto: "RAC ya estaba añadido." },
+  ];
+  for (const b of ya) {
+    const g = grupo(page, b.bloque);
+    await elegirConRaton(g, b.etiqueta, /^UAT sel uno/);
+    await expect(avisoFicha(page, b.texto)).toBeVisible();
+    await expect(avisoFicha(page, b.aviso)).toHaveCount(0);
+    await expect(g.locator(".fi-n")).toHaveText("1");
+    await expect(g.locator(".fe-lista")).toContainText(b.fila);
+    await expect(comboDe(g, b.etiqueta)).toHaveValue("");
+    await expect(g.getByRole("option")).toHaveCount(0);
+  }
+  expect(escrituras).toEqual([]);
+  await foto(page, "GU57", "rac-ya-estaba-anadido", { alto: 1300 });
+  // Con el teclado (Intro) ocurre lo mismo que con el ratón.
+  const pecal = grupo(page, "PECAL");
+  await comboDe(pecal, "Añadir PECAL").fill("UAT sel uno");
+  await comboDe(pecal, "Añadir PECAL").press("Enter");
+  await expect(avisoFicha(page, "PECAL ya estaba añadida.")).toBeVisible();
+  await expect(pecal.locator(".fi-n")).toHaveText("1");
+  expect(escrituras).toEqual([]);
+  // Otra fila del mismo combo sí se añade.
+  await elegirConRaton(pecal, "Añadir PECAL", /^UAT sel dos/);
+  await expect(avisoFicha(page, "PECAL añadida.")).toBeVisible();
+  await expect(pecal.locator(".fi-n")).toHaveText("2");
+  expect(escrituras).toHaveLength(1);
+  await foto(page, "GU57", "otra-fila-si-se-anade", { alto: 1300 });
+  await page.reload();
+  await expect(grupo(page, "PECAL").locator(".fi-n")).toHaveText("2");
+  for (const b of BLOQUES.slice(1)) {
+    await expect(grupo(page, b.bloque).locator(".fi-n")).toHaveText("1");
+  }
+  await foto(page, "GU57", "tras-recargar", { alto: 1300 });
+});

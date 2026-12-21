@@ -72,3 +72,18 @@ export function pulsar(estado: EstadoCombo, tecla: string, total: number): Resul
       return sin(estado, false);
   }
 }
+
+export type FamiliaCombo = "pecal" | "cpvs" | "lugares" | "comerciales" | "racs";
+
+/**
+ * Si la fila elegida en el combo ya está enlazada al expediente (L14 de odd/tasks/fase3-catalogos.md): el endpoint de
+ * enlace es idempotente (204 sin escribir), así que la web lo sabe antes de llamarlo con las filas que ya trae la ficha (`catalogoId`, no el id del enlace)
+ * y avisa «ya estaba añadida» en lugar de «añadida», sin llamar.
+ */
+export function yaEstabaAnadida(
+  detalle: Record<FamiliaCombo, { catalogoId: number }[]>,
+  familia: FamiliaCombo,
+  idCatalogo: number,
+): boolean {
+  return detalle[familia].some((fila) => fila.catalogoId === idCatalogo);
+}
