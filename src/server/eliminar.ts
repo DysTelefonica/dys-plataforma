@@ -4,9 +4,11 @@ import type { RespuestaEliminar } from "../shared/eliminar.js";
 import { idExpedienteSchema } from "../shared/ficha.js";
 import { esTramitador } from "../shared/perfil.js";
 import type { Database } from "./db.js";
-import type {
-  DependenciasExternas,
-  PuertoDependenciasExternas,
+import {
+  type Aplicacion,
+  type PuertoUsoExpediente,
+  type UsoAplicacion,
+  UsoNoComprobable,
 } from "./dependencias-externas/puerto.js";
 
 /*
@@ -16,9 +18,11 @@ import type {
  *  - nada más: no escribe TbUltimoCambio ni avisa a E2E (Eliminar no llama a RegistrarUltimoCambio
  *    ni a NotificarCambioE2E), no toca TbE2EEnlaces/TbE2ECola ni los anexos, y no borra ni
  *    actualiza filas de otras aplicaciones.
- * Las comprobaciones contra otras aplicaciones van detrás del puerto `PuertoDependenciasExternas`;
- * el adaptador del MVP responde «sin dependencias» y NO vale contra datos reales (véase
- * `dependencias-externas/mvp.ts` y docs/estado-mvp.md).
+ * Las comprobaciones contra otras aplicaciones van detrás del puerto `PuertoUsoExpediente` y su adaptador
+ * real (`dependencias-externas/real.ts`, EXP-130): tras bloquear la fila del expediente y en la misma transacción
+ * que el borrado, cuenta las filas que lo usan en TODAS las aplicaciones vivas (las cuatro que mira el Access y
+ * las columnas que el Access no mira) y, si hay alguna, rechaza con un 409 que nombra cada aplicación y sus filas
+ * (los textos del Access se conservan para las cuatro). Si no puede leer una tabla, 503 y no borra nada.
  */
 
 const SOLO_PERFIL = "Solo las personas tramitadoras pueden eliminar expedientes.";
@@ -43,25 +47,41 @@ const TABLAS = [
   "tbexpedientes",
 ] as const;
 
-/** Como el legacy, la primera aplicación con elementos decide el mensaje: DPD, riesgos, HPS y no conformidades. */
-const MOTIVOS: [keyof DependenciasExternas, string][] = [
-  ["dpds", "Este expediente está vinculado a los DPDs: "],
-  ["gestionesDeRiesgo", "Este expediente tiene Gestiones de Riesgo asociadas: "],
-  ["usuariosHps", "Este expediente está en uso por usuarios de HPS: "],
-  ["noConformidades", "Este expediente tiene No Conformidades asociadas: "],
-];
+/** Los textos de `MotivoEliminarNoOK` (:2203-2264) de las cuatro aplicaciones que mira el Access, que se conservan al listar sus elementos. */
+const MOTIVOS: Partial<Record<Aplicacion, string>> = {
+  AGEDYS: "Este expediente está vinculado a los DPDs: ",
+  "Gestión de Riesgos": "Este expediente tiene Gestiones de Riesgo asociadas: ",
+  HPS: "Este expediente está en uso por usuarios de HPS: ",
+  "No Conformidades": "Este expediente tiene No Conformidades asociadas: ",
+};
 
-function motivoExterno(dependencias: DependenciasExternas): string | null {
-  for (const [clave, texto] of MOTIVOS) {
-    if (dependencias[clave].length > 0) return `${texto}\n${dependencias[clave].join("\n")}`;
-  }
-  return null;
+const filas = (n: number) => `${n} ${n === 1 ? "fila" : "filas"}`;
+
+/**
+ * El rechazo por uso: una línea con todas las aplicaciones y sus filas y, debajo, lo que el Access listaría de cada
+ * una (en su orden: DPDs, riesgos, HPS, no conformidades). A diferencia del Access, que se detiene en la primera
+ * aplicación con elementos, no oculta las demás.
+ */
+function motivoExterno(usos: UsoAplicacion[]): string | null {
+  if (usos.length === 0) return null;
+  const partes = usos.map((u) => `${u.aplicacion} (${filas(u.filas)})`);
+  const ultima = partes.pop() as string;
+  const resumen = `Este expediente se usa en otras aplicaciones y no se puede eliminar: ${
+    partes.length ? `${partes.join(", ")} y ${ultima}` : ultima
+  }.`;
+  const detalle = usos
+    .filter((u) => u.elementos.length > 0)
+    .map((u) => `${MOTIVOS[u.aplicacion]}\n${u.elementos.join("\n")}`);
+  return [resumen, ...detalle].join("\n");
 }
+
+const NO_COMPROBABLE = (aplicacion: string) =>
+  `No se ha podido comprobar si el expediente se usa en ${aplicacion}. No se ha eliminado nada; inténtelo más tarde o avise al administrador.`;
 
 /** Una eliminación rechazada: deshace la transacción y responde con este estado. */
 class Rechazo extends Error {
   constructor(
-    readonly estado: 404 | 409,
+    readonly estado: 404 | 409 | 503,
     mensaje: string,
   ) {
     super(mensaje);
@@ -71,7 +91,7 @@ class Rechazo extends Error {
 export function registrarEliminar(
   app: FastifyInstance,
   db: Kysely<Database>,
-  dependencias: PuertoDependenciasExternas,
+  usoExpediente: PuertoUsoExpediente,
 ): void {
   app.delete<{ Params: { id: string } }>("/api/expedientes/:id", async (request, reply) => {
     const identidad = request.identidad;
@@ -98,17 +118,36 @@ export function registrarEliminar(
           WHERE idexpedientepadre = ${id} LIMIT 1`.execute(trx);
         if (derivados.rows.length) throw new Rechazo(409, DERIVADOS);
 
-        const externo = motivoExterno(
-          await app.observability.measureDependency(
+        // Con la fila bloqueada y en esta misma transacción: ninguna acción de la web puede enlazar el
+        // expediente entre la comprobación y el borrado. Las otras aplicaciones no bloquean esta fila y sus
+        // tablas no tienen FK, así que una que escriba en ese instante puede dejar una fila huérfana (el Access
+        // tiene la misma ventana). Si una tabla falta o no se puede leer, falla cerrado (503).
+        let usos: UsoAplicacion[];
+        try {
+          usos = await app.observability.measureDependency(
             {
               type: "service",
               target: "dependencias-externas",
               operation: "check_expediente",
               details: { expediente_id: id },
             },
-            () => dependencias.de({ id, codExp: fila.codexp ?? "", codS4H: fila.cods4h ?? "" }),
-          ),
-        );
+            () =>
+              usoExpediente.usos({ id, codExp: fila.codexp ?? "", codS4H: fila.cods4h ?? "" }, trx),
+          );
+        } catch (error) {
+          if (!(error instanceof UsoNoComprobable)) throw error;
+          request.log.error(
+            {
+              event_code: "expediente.baja.uso_no_comprobable",
+              tabla: error.tabla,
+              aplicacion: error.aplicacion,
+              err: error.causa,
+            },
+            "No se pudo comprobar si el expediente se usa: baja rechazada",
+          );
+          throw new Rechazo(503, NO_COMPROBABLE(error.aplicacion));
+        }
+        const externo = motivoExterno(usos);
         if (externo) throw new Rechazo(409, externo);
 
         for (const tabla of TABLAS) {

@@ -13,8 +13,11 @@ import { registrarCambiarTipo } from "./cambiar-tipo.js";
 import { registrarCatalogo } from "./catalogo.js";
 import { registrarCombos } from "./catalogo-combos.js";
 import type { Database } from "./db.js";
-import { adaptadorSinDependencias } from "./dependencias-externas/mvp.js";
-import type { PuertoDependenciasExternas } from "./dependencias-externas/puerto.js";
+import type {
+  PuertoDependenciasExternas,
+  PuertoUsoExpediente,
+} from "./dependencias-externas/puerto.js";
+import { crearAdaptadorDependencias } from "./dependencias-externas/real.js";
 import { adaptadorColaMvp, type PuertoColaExportacionE2E, registrarE2E } from "./e2e.js";
 import { crearAdaptadorAvisoE2E, crearAdaptadorColaE2E } from "./e2e-exportacion/index.js";
 import { registrarGestorE2E } from "./e2e-gestor.js";
@@ -57,10 +60,15 @@ export type AppOptions = {
   /** Plugins extra, registrados tras el control de acceso. Hoy solo los usan las pruebas. */
   plugins?: FastifyPluginAsync[];
   /**
-   * Lo que otras aplicaciones tienen vinculado a un expediente (impide eliminarlo). Por defecto, el
-   * adaptador del MVP, que responde «sin dependencias» y NO vale contra datos reales.
+   * Lo que otras aplicaciones tienen vinculado a un expediente (Registrar lo consulta al quitar AGEDYS). Por
+   * defecto, el adaptador real, que lee sus tablas `*_legacy`.
    */
   dependenciasExternas?: PuertoDependenciasExternas;
+  /**
+   * Cuántas filas de cada aplicación usan un expediente (impide eliminarlo, EXP-130). Por defecto, el
+   * adaptador real, que cuenta en la transacción de la eliminación y falla cerrado si no puede leer una tabla.
+   */
+  usoExpediente?: PuertoUsoExpediente;
   /**
    * Cola de exportación E2E: donde Enlazar encola la familia. Por defecto, el adaptador del MVP, que
    * NO escribe en TbE2ECola y NO vale contra datos reales (requisito previo de la convivencia, #42).
@@ -90,7 +98,8 @@ export async function buildApp({
   ahora = () => new Date(),
   trustProxy = false,
   plugins = [],
-  dependenciasExternas = adaptadorSinDependencias,
+  dependenciasExternas,
+  usoExpediente,
   colaExportacionE2E,
   carpetaEntradaE2E,
   avisoCambioE2E,
@@ -180,14 +189,15 @@ export async function buildApp({
   registrarBusquedaTecnica(app, db, ahora);
   registrarFicha(app, db);
   registrarCombos(app, db);
-  registrarRegistrar(app, db, ahora, avisoE2E, dependenciasExternas);
+  const adaptadorDependencias = crearAdaptadorDependencias(db);
+  registrarRegistrar(app, db, ahora, avisoE2E, dependenciasExternas ?? adaptadorDependencias);
   registrarAlta(app, db, ahora, avisoE2E);
   registrarHitos(app, db, ahora, avisoE2E);
   registrarModificados(app, db, ahora, avisoE2E);
   registrarEntidadesFicha(app, db, ahora, avisoE2E);
   registrarSuministradores(app, db, ahora, avisoE2E);
   registrarCambiarTipo(app, db, ahora, avisoE2E);
-  registrarEliminar(app, db, dependenciasExternas);
+  registrarEliminar(app, db, usoExpediente ?? adaptadorDependencias);
   registrarE2E(app, db, ahora, colaE2E);
   registrarGestorE2E(app, db, ahora);
   registrarCatalogo(app, db, ahora);

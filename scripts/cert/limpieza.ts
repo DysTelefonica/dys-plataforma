@@ -77,11 +77,29 @@ async function borrarPorApi(ctx: Pick<Ctx, "app" | "cookie" | "salida">, orden: 
 }
 
 /**
+ * Quita las filas de E2E (cola y enlaces) de los ids ya validados. Va ANTES del borrado por la API: «Eliminar»
+ * rechaza un expediente con cualquier fila en `tbe2ecola` o `tbe2eenlaces` (EXP-130, L3 de
+ * odd/tasks/eliminar-dependencias.md), y el recorrido las crea al exportar.
+ */
+async function soltarDeE2E(ctx: Pick<Ctx, "db" | "salida">, orden: number[]): Promise<void> {
+  if (orden.length === 0) return;
+  const cola = await sql`DELETE FROM expedientes_legacy.tbe2ecola
+    WHERE idexpediente = ANY(${orden}::int[])`.execute(ctx.db);
+  const enlaces = await sql`DELETE FROM expedientes_legacy.tbe2eenlaces
+    WHERE idexpediente = ANY(${orden}::int[])`.execute(ctx.db);
+  info(
+    ctx,
+    `limpieza: antes de eliminar, tbe2ecola ${cola.numAffectedRows ?? 0} y tbe2eenlaces ${enlaces.numAffectedRows ?? 0} filas (idexpediente ${orden.join(",")})`,
+  );
+}
+
+/**
  * Borra los expedientes de la ejecución que siguen existiendo (T7), hijas primero y solo por los ids capturados.
  * Se llama antes de `limpiarRestos`.
  */
 export async function borrarCreados(run: Run): Promise<void> {
   const orden = await ordenarParaBorrar(run.db, run.creados, true);
+  await soltarDeE2E(run, orden);
   await borrarPorApi(run, orden);
 }
 
@@ -97,6 +115,7 @@ export async function purgarExpedientes(
   salida: (linea: string) => void = () => undefined,
 ): Promise<void> {
   const orden = await ordenarParaBorrar(db, ids, false);
+  await soltarDeE2E({ db, salida }, orden);
   const datos = await elegirDatos({ db, salida });
   const password = await prepararPersonas(db, datos);
   const app = await buildApp({

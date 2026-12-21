@@ -488,3 +488,60 @@ test(titulo("BD09"), async ({ page }) => {
   reg.nota("Paso 5: pruebas automáticas");
   expect.soft(vitest(reg, "tests/e2e-aviso-escrituras.test.ts")).toMatch(/passed/);
 });
+
+test(titulo("BU31"), async ({ page }) => {
+  const reg = new Registro("BU31");
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+  // La tabla de No Conformidades deja de estar disponible mientras dura el caso y se restablece siempre.
+  psql(
+    reg,
+    "ALTER TABLE noconformidades_legacy.tbnoconformidades RENAME TO tbnoconformidades_apartada",
+  );
+  try {
+    await page.locator(".bq-lc-am").locator('tbody tr[data-id="140"]').click();
+    await page
+      .locator(".bq-lc-am")
+      .getByRole("toolbar")
+      .getByRole("button", { name: "Eliminar" })
+      .click();
+    await page.getByRole("dialog").getByRole("button", { name: "Sí", exact: true }).click();
+    await expect(page.locator(".bq-lc-am").getByRole("alert")).toHaveText(
+      "No se ha podido comprobar si el expediente se usa en No Conformidades. No se ha eliminado nada; inténtelo más tarde o avise al administrador.",
+    );
+    await expect(page.locator(".bq-lc-am").locator('tbody tr[data-id="140"]')).toBeVisible();
+    await foto(page, "BU31", "503-no-se-puede-comprobar");
+  } finally {
+    psql(
+      reg,
+      "ALTER TABLE noconformidades_legacy.tbnoconformidades_apartada RENAME TO tbnoconformidades",
+    );
+  }
+  const n = psql(
+    reg,
+    "SELECT count(*) FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 140",
+  );
+  expect(n.filas[0]?.[0]).toBe("1");
+});
+
+test(titulo("BD10"), async () => {
+  const reg = new Registro("BD10");
+  const fks = psql(
+    reg,
+    "SELECT count(*) FROM pg_constraint WHERE contype = 'f' AND conrelid::regclass::text IN ('agedys_legacy.tbexpedientesanualidades','agedys_legacy.tbexpedientescodigocompras','agedys_legacy.tbfacturascliente','agedys_legacy.tbgtvcontratosexpedientes','agedys_legacy.tbproyectos','gestion_riesgos_legacy.tbproyectos','hpst_legacy.tbusuariosentidades','noconformidades_legacy.tbnoconformidades')",
+  );
+  expect(fks.filas[0]?.[0]).toBe("0");
+  const dpd = psql(
+    reg,
+    "SELECT codproyectos FROM agedys_legacy.tbproyectos WHERE idexpediente = 140 ORDER BY id_proyectos",
+  );
+  expect(dpd.filas.map((f) => f[0])).toEqual(["DPD-UAT-0140-A", "DPD-UAT-0140-B"]);
+  const salida = vitest(
+    reg,
+    "tests/eliminar-dependencias.test.ts",
+    "tests/esquema-legacy-0016.test.ts",
+    "tests/eliminar.test.ts",
+  );
+  expect(salida).toMatch(/\d+ passed/);
+  expect(salida).not.toMatch(/failed/);
+});

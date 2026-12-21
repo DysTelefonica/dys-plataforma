@@ -2,10 +2,11 @@ import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../src/server/app.js";
-import type {
-  DependenciasExternas,
-  ExpedienteConsultado,
-  PuertoDependenciasExternas,
+import {
+  type ExpedienteConsultado,
+  type PuertoUsoExpediente,
+  type UsoAplicacion,
+  UsoNoComprobable,
 } from "../src/server/dependencias-externas/puerto.js";
 import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
 import { sembrar } from "../src/server/seed-datos.js";
@@ -49,33 +50,26 @@ const TABLAS = [
   "tbexpedientes",
 ] as const;
 
-const SIN: DependenciasExternas = {
-  dpds: [],
-  gestionesDeRiesgo: [],
-  usuariosHps: [],
-  noConformidades: [],
-};
-
 /** Adaptador de prueba: devuelve lo que se le diga y anota con qué expedientes se le consultó. */
-function adaptador(devuelve: Partial<DependenciasExternas> = {}) {
+function adaptador(devuelve: UsoAplicacion[] = []) {
   const consultas: ExpedienteConsultado[] = [];
-  const puerto: PuertoDependenciasExternas = {
-    async de(expediente) {
+  const puerto: PuertoUsoExpediente = {
+    async usos(expediente) {
       consultas.push(expediente);
-      return { ...SIN, ...devuelve };
+      return devuelve;
     },
   };
   return { puerto, consultas };
 }
 
-async function arrancar(puerto?: PuertoDependenciasExternas) {
+async function arrancar(puerto?: PuertoUsoExpediente) {
   await sembrarUsuarios(bd.db);
   return buildApp({
     commit: "test",
     db: bd.db,
     sessionSecret: SESSION_SECRET,
     ahora: () => new Date("2026-12-14T10:00:00Z"),
-    dependenciasExternas: puerto,
+    usoExpediente: puerto,
   });
 }
 
@@ -224,7 +218,9 @@ describe("DELETE /api/expedientes/:id", () => {
 
   it("si de él derivan otros expedientes lo rechaza con 409 y el mensaje del legacy, sin consultar al puerto ni cambiar nada", async () => {
     await app.close();
-    const { puerto, consultas } = adaptador({ dpds: ["DPD-1"] });
+    const { puerto, consultas } = adaptador([
+      { aplicacion: "AGEDYS", filas: 1, elementos: ["DPD-1"] },
+    ]);
     app = await arrancar(puerto);
     cookie = await sesionDe(app, TRAMITADORA);
     const antes = await foto();
@@ -250,17 +246,17 @@ describe("DELETE /api/expedientes/:id", () => {
   });
 });
 
-describe("puerto de dependencias externas", () => {
-  it("sin adaptador propio, el del MVP responde «sin dependencias» y se elimina", async () => {
-    // `app` se creó sin adaptador: es el del MVP.
+describe("puerto de uso del expediente", () => {
+  it("sin adaptador propio se usa el real y un expediente sin uso en otras aplicaciones se elimina", async () => {
+    // `app` se creó sin adaptador: es el real (sus casos por tabla están en eliminar-dependencias.test.ts).
     const res = await eliminar(TESTIGO);
     expect(res.statusCode, res.body).toBe(200);
   });
 
-  it("si el adaptador no puede leer otra aplicación, la baja falla y no se borra nada", async () => {
+  it("si el adaptador falla con un error que no es de lectura, la baja falla y no se borra nada", async () => {
     await app.close();
     app = await arrancar({
-      async de() {
+      async usos() {
         throw new Error("otra aplicación no responde");
       },
     });
@@ -268,6 +264,24 @@ describe("puerto de dependencias externas", () => {
     const antes = await foto();
     const res = await eliminar(INDIVIDUAL);
     expect(res.statusCode).toBe(500);
+    expect(await foto()).toEqual(antes);
+  });
+
+  it("si el adaptador no puede leer una tabla (UsoNoComprobable), 503 con el mensaje de la aplicación y no se borra nada", async () => {
+    await app.close();
+    app = await arrancar({
+      async usos() {
+        throw new UsoNoComprobable("HPS", "hpst_legacy.tbusuarios", new Error("denegado"));
+      },
+    });
+    cookie = await sesionDe(app, TRAMITADORA);
+    const antes = await foto();
+    const res = await eliminar(INDIVIDUAL);
+    expect(res.statusCode).toBe(503);
+    expect(res.json()).toEqual({
+      error:
+        "No se ha podido comprobar si el expediente se usa en HPS. No se ha eliminado nada; inténtelo más tarde o avise al administrador.",
+    });
     expect(await foto()).toEqual(antes);
   });
 
@@ -284,31 +298,36 @@ describe("puerto de dependencias externas", () => {
     ]);
   });
 
-  const BLOQUEOS: [string, Partial<DependenciasExternas>, string][] = [
+  const BLOQUEOS: [string, UsoAplicacion[], string][] = [
     [
       "DPD de AGEDYS",
-      { dpds: ["DPD-1", "DPD-2"] },
-      "Este expediente está vinculado a los DPDs: \nDPD-1\nDPD-2",
+      [{ aplicacion: "AGEDYS", filas: 2, elementos: ["DPD-1", "DPD-2"] }],
+      "Este expediente se usa en otras aplicaciones y no se puede eliminar: AGEDYS (2 filas).\nEste expediente está vinculado a los DPDs: \nDPD-1\nDPD-2",
     ],
     [
       "gestiones de riesgo",
-      { gestionesDeRiesgo: ["RIE-1", "RIE-2"] },
-      "Este expediente tiene Gestiones de Riesgo asociadas: \nRIE-1\nRIE-2",
+      [{ aplicacion: "Gestión de Riesgos", filas: 2, elementos: ["RIE-1", "RIE-2"] }],
+      "Este expediente se usa en otras aplicaciones y no se puede eliminar: Gestión de Riesgos (2 filas).\nEste expediente tiene Gestiones de Riesgo asociadas: \nRIE-1\nRIE-2",
     ],
     [
       "usuarios de HPS",
-      { usuariosHps: ["Persona Prueba04"] },
-      "Este expediente está en uso por usuarios de HPS: \nPersona Prueba04",
+      [{ aplicacion: "HPS", filas: 1, elementos: ["Persona Prueba04"] }],
+      "Este expediente se usa en otras aplicaciones y no se puede eliminar: HPS (1 fila).\nEste expediente está en uso por usuarios de HPS: \nPersona Prueba04",
     ],
     [
       "no conformidades",
-      { noConformidades: ["NC-7", "NC-8"] },
-      "Este expediente tiene No Conformidades asociadas: \nNC-7\nNC-8",
+      [{ aplicacion: "No Conformidades", filas: 2, elementos: ["NC-7", "NC-8"] }],
+      "Este expediente se usa en otras aplicaciones y no se puede eliminar: No Conformidades (2 filas).\nEste expediente tiene No Conformidades asociadas: \nNC-7\nNC-8",
+    ],
+    [
+      "una aplicación sin textos del Access (solo recuento)",
+      [{ aplicacion: "Automatización", filas: 3, elementos: [] }],
+      "Este expediente se usa en otras aplicaciones y no se puede eliminar: Automatización (3 filas).",
     ],
   ];
 
   it.each(BLOQUEOS)(
-    "%s: bloquea con 409 y el mensaje del legacy, y no cambia nada",
+    "%s: bloquea con 409, el recuento y los textos del legacy, y no cambia nada",
     async (_n, devuelve, mensaje) => {
       await app.close();
       app = await arrancar(adaptador(devuelve).puerto);
@@ -321,33 +340,21 @@ describe("puerto de dependencias externas", () => {
     },
   );
 
-  it("con varias dependencias gana la primera del legacy: DPD, riesgos, HPS, no conformidades", async () => {
+  it("con varias aplicaciones, el mensaje las nombra todas y lista las del Access en su orden (a diferencia del Access, que se detiene en la primera)", async () => {
     await app.close();
-    const todas = {
-      dpds: ["DPD-1"],
-      gestionesDeRiesgo: ["RIE-1"],
-      usuariosHps: ["Ana"],
-      noConformidades: ["NC-1"],
-    };
-    const orden: [Partial<DependenciasExternas>, RegExp][] = [
-      [todas, /^Este expediente está vinculado a los DPDs/],
-      [{ ...todas, dpds: [] }, /^Este expediente tiene Gestiones de Riesgo/],
-      [
-        { ...todas, dpds: [], gestionesDeRiesgo: [] },
-        /^Este expediente está en uso por usuarios de HPS/,
-      ],
-      [{ noConformidades: ["NC-1"] }, /^Este expediente tiene No Conformidades/],
-    ];
-    for (const [devuelve, mensaje] of orden) {
-      app = await arrancar(adaptador(devuelve).puerto);
-      cookie = await sesionDe(app, TRAMITADORA);
-      const res = await eliminar(INDIVIDUAL);
-      expect(res.statusCode).toBe(409);
-      expect(res.json().error).toMatch(mensaje);
-      await app.close();
-    }
-    app = await arrancar();
+    app = await arrancar(
+      adaptador([
+        { aplicacion: "AGEDYS", filas: 1, elementos: ["DPD-1"] },
+        { aplicacion: "HPS", filas: 2, elementos: ["Ana"] },
+        { aplicacion: "Solicitudes HPS", filas: 1, elementos: [] },
+      ]).puerto,
+    );
     cookie = await sesionDe(app, TRAMITADORA);
+    const res = await eliminar(INDIVIDUAL);
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error).toBe(
+      "Este expediente se usa en otras aplicaciones y no se puede eliminar: AGEDYS (1 fila), HPS (2 filas) y Solicitudes HPS (1 fila).\nEste expediente está vinculado a los DPDs: \nDPD-1\nEste expediente está en uso por usuarios de HPS: \nAna",
+    );
   });
 });
 
