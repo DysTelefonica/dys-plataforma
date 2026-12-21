@@ -62,7 +62,11 @@ export function registrarEntidades(app: FastifyInstance, db: Kysely<Database>) {
         ? sql<SqlBool>`${contiene(nombre, q)} OR ${contiene(sql.ref("t.cif"), q)}`
         : contiene(nombre, q)
       : sql<SqlBool>`true`;
-    const extra = empresas ? sql`, t.cif` : clave.data === "racs" ? sql`, t.correo` : sql``;
+    const extra = empresas
+      ? sql`, t.cif, t.nemotecnico, t.direccion, t.cp, t.ciudad, t.tramitadorahps AS "tramitadoraHps"`
+      : clave.data === "racs"
+        ? sql`, t.correo`
+        : sql``;
 
     const { rows } = await sql<FilaEntidad>`
       SELECT ${sql.ref(`t.${t.id}`)} AS id, ${nombre} AS nombre, t.descripcion ${extra}

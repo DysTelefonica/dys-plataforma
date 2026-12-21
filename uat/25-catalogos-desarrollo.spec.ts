@@ -574,11 +574,11 @@ test(titulo("GD09"), async ({ page, browser }) => {
   const antes = cuenta();
   const r = await llamar(
     reg,
-    page.request.post("/api/entidades/empresas", { data: { nombre: "UAT todavía no" } }),
+    page.request.post("/api/entidades/empresas", { data: { nombre: "UAT sin CIF", cif: "" } }),
     "POST /api/entidades/empresas",
   );
-  expect(r.estado).toBe(404);
-  expect(r.json().error).toBe("Este catálogo todavía no se puede modificar.");
+  expect(r.estado).toBe(409);
+  expect(r.json().error).toBe("Falta el campo CIF");
   expect(cuenta()).toEqual(antes);
 });
 

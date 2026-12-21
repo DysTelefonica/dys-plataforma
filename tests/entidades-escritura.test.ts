@@ -675,17 +675,8 @@ describe("lo que ya existía sigue igual (PRESERVE)", () => {
     ]);
   });
 
-  it("los catálogos que aún no se editan responden 404 a las escrituras y no escriben", async () => {
+  it("un catálogo desconocido responde 404 a las escrituras y no escribe", async () => {
     const antes = await instantanea();
-    for (const clave of ["empresas"]) {
-      const res = await app.inject({
-        method: "POST",
-        url: `/api/entidades/${clave}`,
-        headers: tramitadora,
-        payload: { nombre: "UAT todavía no" },
-      });
-      expect(res.statusCode, clave).toBe(404);
-    }
     const desconocido = await app.inject({
       method: "POST",
       url: "/api/entidades/usuarios",

@@ -5,14 +5,23 @@ import type { Me } from "../shared/auth";
 import {
   CLAVES_ENTIDAD,
   type ClaveEditable,
+  type ClaveEscribible,
   claveEntidadSchema,
   esEditable,
+  esEscribible,
   type FilaEntidad,
   NOMBRE_ENTIDAD,
 } from "../shared/entidades";
 import { esTramitador } from "../shared/perfil";
-import { crearEntidad, editarEntidad, eliminarEntidad, fetchEntidad } from "./api";
-import { ConfirmarBajaEntidad, FormularioEntidad } from "./EntidadesEdicion";
+import {
+  crearEmpresa,
+  crearEntidad,
+  editarEmpresa,
+  editarEntidad,
+  eliminarEntidad,
+  fetchEntidad,
+} from "./api";
+import { ConfirmarBajaEntidad, FormularioEmpresa, FormularioEntidad } from "./EntidadesEdicion";
 import { Icon } from "./Icon";
 import { SinAcceso } from "./SinAcceso";
 
@@ -23,8 +32,8 @@ const texto = (valor: string | null | undefined) =>
 /**
  * Gestor de entidades (legacy `Form0BDGestorEntidades`): los catálogos a la izquierda y la lista
  * del elegido a la derecha, con el filtro del legacy (contiene, con Intro o «Buscar»). Solo para quien
- * tiene el permiso de tramitador (`EsAdministrador`). Los catálogos editables (`esEditable`) permiten
- * además alta, edición y baja, salvo en «Ver como», que es de solo lectura; el resto son de solo lectura.
+ * tiene el permiso de tramitador (`EsAdministrador`). Los catálogos editables (`esEscribible`: los nueve simples y
+ * Empresas, cada uno con su formulario) permiten además alta, edición y baja, salvo en «Ver como», que es de solo lectura; el resto son de solo lectura.
  */
 export function Entidades({ me }: { me: Me }) {
   const { clave: claveUrl } = useParams();
@@ -70,9 +79,11 @@ export function Entidades({ me }: { me: Me }) {
   };
 
   const datos = lista.data?.clave === clave.data ? lista.data : undefined;
+  const escribible: ClaveEscribible | null =
+    clave.success && esEscribible(clave.data) ? clave.data : null;
   const editable: ClaveEditable | null =
     clave.success && esEditable(clave.data) ? clave.data : null;
-  const puedeEscribir = editable !== null && modo !== "ver";
+  const puedeEscribir = escribible !== null && modo !== "ver";
   const empresas = clave.data === "empresas";
   const racs = clave.data === "racs";
 
@@ -113,7 +124,7 @@ export function Entidades({ me }: { me: Me }) {
                       : "Cargando…"}
                 </p>
               </div>
-              {editable && puedeEscribir && (
+              {escribible && puedeEscribir && (
                 <button
                   type="button"
                   className="btn pri"
@@ -190,7 +201,7 @@ export function Entidades({ me }: { me: Me }) {
                         <th scope="row">{texto(f.nombre)}</th>
                         {racs && <td data-l="Correo">{texto(f.correo)}</td>}
                         <td data-l="Descripción">{texto(f.descripcion)}</td>
-                        {editable && puedeEscribir && (
+                        {escribible && puedeEscribir && (
                           <td className="en-acc">
                             <button
                               type="button"
@@ -246,13 +257,29 @@ export function Entidades({ me }: { me: Me }) {
                 }}
               />
             )}
-            {editable && quitando && (
+            {empresas && puedeEscribir && formulario && (
+              <FormularioEmpresa
+                fila={formulario.fila}
+                onCerrar={() => setFormulario(null)}
+                onGuardar={async (cuerpo) => {
+                  const { fila } = formulario;
+                  const guardada = fila
+                    ? await editarEmpresa(fila.id, cuerpo, actuando)
+                    : await crearEmpresa(cuerpo, actuando);
+                  await cliente.invalidateQueries({ queryKey: ["entidades"] });
+                  setFormulario(null);
+                  setAviso(`Registro «${guardada.nombre}» ${fila ? "guardado" : "dado de alta"}.`);
+                  return guardada;
+                }}
+              />
+            )}
+            {escribible && quitando && (
               <ConfirmarBajaEntidad
-                clave={editable}
+                clave={escribible}
                 fila={quitando}
                 onCerrar={() => setQuitando(null)}
                 onConfirmar={async () => {
-                  await eliminarEntidad(editable, quitando.id, actuando);
+                  await eliminarEntidad(escribible, quitando.id, actuando);
                   await cliente.invalidateQueries({ queryKey: ["entidades"] });
                   setAviso(`Registro «${quitando.nombre ?? ""}» eliminado.`);
                   setQuitando(null);

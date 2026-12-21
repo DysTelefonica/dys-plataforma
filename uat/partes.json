@@ -86,5 +86,16 @@
     "sufijo": "-catalogos",
     "registro": "UAT de la edición de catálogos",
     "preparacion": { "archivo": "preparacion-catalogos.sql", "ambito": "suite" }
+  },
+  {
+    "nombre": "empresas",
+    "casos": "casos-empresas.json",
+    "prefijoId": "^M[UD]\\d{2}$",
+    "funcionalidad": "Edición de empresas (alta, edición y baja con comprobación de uso en todas las aplicaciones)",
+    "idFuncionalidad": "EXPWEB-EMPRESAS",
+    "enlace": "http://localhost:8000/entidades/empresas",
+    "sufijo": "-empresas",
+    "registro": "UAT de la edición de empresas",
+    "preparacion": { "archivo": "preparacion-empresas.sql", "ambito": "suite" }
   }
 ]

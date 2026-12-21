@@ -34,6 +34,15 @@ afterEach(async () => {
   await app.close();
 });
 
+/** Los campos del formulario de edición de una empresa que la preparación de esta prueba no rellena. */
+const SIN_FORMULARIO = {
+  nemotecnico: null,
+  direccion: null,
+  cp: null,
+  ciudad: null,
+  tramitadoraHps: null,
+};
+
 async function lista(url: string): Promise<ListaEntidad> {
   const res = await app.inject({ method: "GET", url, headers: cookie });
   expect(res.statusCode).toBe(200);
@@ -120,8 +129,14 @@ describe("GET /api/entidades/:clave", () => {
   it("en Empresas filtra por nombre o CIF y devuelve el CIF", async () => {
     const porNombre = await lista("/api/entidades/empresas?q=ZZFIX");
     expect(porNombre.filas).toEqual([
-      { id: 9002, nombre: "Otra zzfix", descripcion: null, cif: "B99900002" },
-      { id: 9001, nombre: "Zzfix Ingeniería", descripcion: "Empresa de prueba", cif: "B99900001" },
+      { id: 9002, nombre: "Otra zzfix", descripcion: null, cif: "B99900002", ...SIN_FORMULARIO },
+      {
+        id: 9001,
+        nombre: "Zzfix Ingeniería",
+        descripcion: "Empresa de prueba",
+        cif: "B99900001",
+        ...SIN_FORMULARIO,
+      },
     ]);
     const porCif = await lista("/api/entidades/empresas?q=zzcif");
     expect(porCif.filas.map((f) => f.id)).toEqual([9003]);
@@ -136,21 +151,6 @@ describe("GET /api/entidades/:clave", () => {
 
   it("sin coincidencias devuelve una lista vacía", async () => {
     expect((await lista("/api/entidades/cpv?q=no-existe-zz")).filas).toEqual([]);
-  });
-
-  it("Empresas es de solo lectura (aún no acepta escrituras)", async () => {
-    const res = await app.inject({
-      method: "POST",
-      url: "/api/entidades/empresas",
-      headers: { ...cookie, "content-type": "application/json" },
-      payload: { nombre: "Nuevo" },
-    });
-    expect(res.statusCode).toBe(404);
-    const { count } = await sql<{ count: string }>`
-      SELECT count(*) FROM expedientes_legacy.tbsuministradores WHERE nombre = 'Nuevo'`
-      .execute(bd.db)
-      .then((r) => r.rows[0] ?? { count: "?" });
-    expect(count).toBe("0");
   });
 
   it("una administradora de plataforma con perfil Responsable sí lo ve", async () => {

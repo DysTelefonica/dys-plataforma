@@ -1,9 +1,12 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import {
   type ClaveEditable,
+  type ClaveEscribible,
+  type CuerpoEmpresa,
   type CuerpoRac,
   type FilaEntidad,
   NOMBRE_SINGULAR,
+  type RespuestaEmpresa,
   type RespuestaEntidad,
 } from "../shared/entidades";
 import { ApiError } from "./api";
@@ -128,13 +131,116 @@ export function FormularioEntidad({
   );
 }
 
+/**
+ * Alta o edición de una empresa (legacy `FormSuministrador`): nombre, CIF, nemotécnico, dirección, código postal,
+ * ciudad y «Tramitadora de HPS». La descripción y el consorcio propio no se editan (el formulario del legacy no los
+ * tiene). Los rechazos (campo vacío, CIF o nemotécnico repetidos, sin cambios) los da el servidor con el mensaje del legacy.
+ */
+export function FormularioEmpresa({
+  fila,
+  onGuardar,
+  onCerrar,
+}: {
+  /** La empresa que se edita; sin ella es un alta. */
+  fila: FilaEntidad | null;
+  onGuardar: (cuerpo: CuerpoEmpresa) => Promise<RespuestaEmpresa>;
+  onCerrar: () => void;
+}) {
+  const base = useId();
+  const [nombre, setNombre] = useState(fila?.nombre ?? "");
+  const [cif, setCif] = useState(fila?.cif ?? "");
+  const [nemotecnico, setNemotecnico] = useState(fila?.nemotecnico ?? "");
+  const [direccion, setDireccion] = useState(fila?.direccion ?? "");
+  const [cp, setCp] = useState(fila?.cp ?? "");
+  const [ciudad, setCiudad] = useState(fila?.ciudad ?? "");
+  const [tramitadoraHps, setTramitadoraHps] = useState(fila?.tramitadoraHps === "Sí" ? "Sí" : "No");
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const enviar = async (evento: FormEvent) => {
+    evento.preventDefault();
+    setOcupado(true);
+    setError(null);
+    try {
+      await onGuardar({ nombre, cif, nemotecnico, direccion, cp, ciudad, tramitadoraHps });
+    } catch (fallo) {
+      setError(textoError(fallo));
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  const campo = (etiqueta: string, valor: string, cambiar: (v: string) => void, ancho = true) => {
+    const id = `${base}-${etiqueta}`;
+    return (
+      <div className={ancho ? "fld ancho" : "fld"}>
+        <label htmlFor={id}>{etiqueta}</label>
+        <input
+          id={id}
+          type="text"
+          value={valor}
+          disabled={ocupado}
+          autoComplete="off"
+          onChange={(e) => {
+            setError(null);
+            cambiar(e.target.value);
+          }}
+        />
+      </div>
+    );
+  };
+
+  return (
+    <Dialogo
+      titulo={`${fila ? "Edición" : "Alta"} de ${NOMBRE_SINGULAR.empresas}`}
+      icono={fila ? "edit" : "plus"}
+      onCerrar={onCerrar}
+    >
+      <form className="fi-form fi-modificado-edicion" onSubmit={enviar} noValidate>
+        {campo("Nombre", nombre, setNombre)}
+        {campo("CIF", cif, setCif, false)}
+        {campo("Nemotécnico", nemotecnico, setNemotecnico, false)}
+        {campo("Dirección", direccion, setDireccion)}
+        {campo("Código postal", cp, setCp, false)}
+        {campo("Ciudad", ciudad, setCiudad, false)}
+        <div className="fld">
+          <label htmlFor={`${base}-hps`}>Tramitadora de HPS</label>
+          <select
+            id={`${base}-hps`}
+            value={tramitadoraHps}
+            disabled={ocupado}
+            onChange={(e) => {
+              setError(null);
+              setTramitadoraHps(e.target.value);
+            }}
+          >
+            <option value="No">No</option>
+            <option value="Sí">Sí</option>
+          </select>
+        </div>
+        <div className="ancho">
+          <MensajeError mensaje={error} />
+        </div>
+        <div className="dfoot ancho">
+          <button type="button" className="btn" onClick={onCerrar}>
+            Cancelar
+          </button>
+          <button type="submit" className="btn pri" disabled={ocupado}>
+            Registrar
+          </button>
+        </div>
+      </form>
+    </Dialogo>
+  );
+}
+
 export function ConfirmarBajaEntidad({
   clave,
   fila,
   onConfirmar,
   onCerrar,
 }: {
-  clave: ClaveEditable;
+  clave: ClaveEscribible;
   fila: FilaEntidad;
   onConfirmar: () => Promise<void>;
   onCerrar: () => void;

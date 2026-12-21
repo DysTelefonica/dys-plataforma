@@ -61,10 +61,13 @@ import {
 import { type RespuestaEliminar, respuestaEliminarSchema } from "../shared/eliminar";
 import {
   type ClaveEntidad,
+  type CuerpoEmpresa,
   type CuerpoRac,
   type ListaEntidad,
   listaEntidadSchema,
+  type RespuestaEmpresa,
   type RespuestaEntidad,
+  respuestaEmpresaSchema,
   respuestaEntidadSchema,
 } from "../shared/entidades";
 import {
@@ -287,7 +290,34 @@ export async function editarEntidad(
   return respuestaEntidadSchema.parse(await res.json());
 }
 
-/** Baja de una fila de un catálogo. Rechazos con el mensaje del legacy: `ApiError` 404 o 409. */
+/** Alta de una empresa. Rechazos con el mensaje del legacy: `ApiError` 400 o 409. «Actuar como» exige su confirmación. */
+export async function crearEmpresa(
+  cuerpo: CuerpoEmpresa,
+  actuando: boolean,
+): Promise<RespuestaEmpresa> {
+  const res = await enviar(urlEntidad("empresas"), {
+    method: "POST",
+    headers: cabecerasEscritura(actuando),
+    body: JSON.stringify(cuerpo),
+  });
+  return respuestaEmpresaSchema.parse(await res.json());
+}
+
+/** Edición de una empresa. Rechazos con el mensaje del legacy: `ApiError` 400, 404 o 409. */
+export async function editarEmpresa(
+  id: number,
+  cuerpo: CuerpoEmpresa,
+  actuando: boolean,
+): Promise<RespuestaEmpresa> {
+  const res = await enviar(urlEntidad("empresas", id), {
+    method: "PUT",
+    headers: cabecerasEscritura(actuando),
+    body: JSON.stringify(cuerpo),
+  });
+  return respuestaEmpresaSchema.parse(await res.json());
+}
+
+/** Baja de una fila de un catálogo o de una empresa. Rechazos con el mensaje de la web o del legacy: `ApiError` 404, 409 o 503 (no se pudo comprobar el uso de la empresa). */
 export async function eliminarEntidad(
   clave: ClaveEntidad,
   id: number,

@@ -12,6 +12,7 @@ import {
   MAX_CORREO_RAC,
   MAX_NOMBRE_ENTIDAD,
   NOMBRE_LARGO,
+  type RespuestaEmpresa,
   type RespuestaEntidad,
 } from "../shared/entidades.js";
 import { esTramitador } from "../shared/perfil.js";
@@ -52,25 +53,28 @@ import { avisarPorFamilia, type PuertoAvisoCambioE2E, usuarioDeAviso } from "./n
  * la cadena con la capitalización antigua). Lugares es `text` y no tiene el tope de 255; el correo del RAC es
  * `varchar(255)` y el legacy no valida su formato. Alta de los cuatro: por identity (L4 (1)).
  *
+ * Empresas (`tbsuministradores`) tiene sus propias reglas y su propia ruta en `empresas-escritura.ts`, que reutiliza
+ * de aquí `responderEscritura` (auditoría, aviso a E2E y respuesta de rechazos) y `expedientesQueUsan`.
+ *
  * Concurrencia (S6, S10): el último que edita gana; la edición y la baja bloquean la fila del catálogo
  * (`FOR UPDATE`) y la baja comprueba «en uso» después de bloquearla y antes del `DELETE`, en la misma
  * transacción. El nombre repetido lo decide también el índice único sin mayúsculas: dos altas iguales a la
  * vez terminan una en 201 y la otra en 409.
  */
 
-const SOLO_TRAMITADORES = "Solo las personas tramitadoras pueden modificar las entidades.";
+export const SOLO_TRAMITADORES = "Solo las personas tramitadoras pueden modificar las entidades.";
 const NO_EDITABLE = "Este catálogo todavía no se puede modificar.";
-const NO_ENCONTRADO = "No se ha encontrado ese registro.";
-const SIN_CAMBIOS = "No hay cambios que guardar";
-const ID_NO_VALIDO = "Parámetros no válidos: id.";
+export const NO_ENCONTRADO = "No se ha encontrado ese registro.";
+export const SIN_CAMBIOS = "No hay cambios que guardar";
+export const ID_NO_VALIDO = "Parámetros no válidos: id.";
 const ESTRUCTURAL = "Es una opción Estructural que otras herramientas necesitan.No se puede borrar";
 
-type Trx = Transaction<Database>;
+export type Trx = Transaction<Database>;
 
-/** Una escritura rechazada: deshace la transacción y responde con este estado. */
-class Rechazo extends Error {
+/** Una escritura rechazada: deshace la transacción y responde con este estado (503: no se puede comprobar una regla). */
+export class Rechazo extends Error {
   constructor(
-    readonly estado: 400 | 404 | 409,
+    readonly estado: 400 | 404 | 409 | 503,
     mensaje: string,
   ) {
     super(mensaje);
@@ -94,14 +98,14 @@ type Catalogo = {
   correo?: true;
 };
 
-type Relacion = { tabla: string; columna: string };
+export type Relacion = { tabla: string; columna: string };
 const RELACION_COMERCIALES = { tabla: "tbexpedientescomerciales", columna: "idcomercial" };
 const RELACION_LUGARES = { tabla: "tbexpedienteslugaresejecucion", columna: "idlugarejecucion" };
 const RELACION_PECAL = { tabla: "tbexpedientespecal", columna: "idpecal" };
 const RELACION_RACS = { tabla: "tbexpedientesracs", columna: "idrac" };
 
 /** Los expedientes que usan una fila del catálogo (`SELECT DISTINCT IDExpediente` de `ResyncCatalogo`), por id. */
-async function expedientesQueUsan(trx: Trx, r: Relacion, id: number): Promise<number[]> {
+export async function expedientesQueUsan(trx: Trx, r: Relacion, id: number): Promise<number[]> {
   const { rows } = await sql<{ idexpediente: number }>`
     SELECT DISTINCT idexpediente FROM ${sql.table(`expedientes_legacy.${r.tabla}`)}
     WHERE ${sql.ref(r.columna)} = ${id} ORDER BY idexpediente`.execute(trx);
@@ -205,41 +209,98 @@ const CATALOGOS: Record<ClaveEditable, Catalogo> = {
   },
 };
 
-const identidadDe = (request: FastifyRequest) => {
+export const identidadDe = (request: FastifyRequest) => {
   if (!request.identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
   return request.identidad;
 };
 
-const idSchema = z
+export const idSchema = z
   .string()
   .regex(/^\d+$/)
   .transform(Number)
   .pipe(z.number().int().positive().max(2_147_483_647));
 
 /** El texto recortado de un cuadro de texto: sin espacios (ni tabuladores ni saltos) al principio y al final. */
-const recortar = (texto: string | null | undefined) => (texto ?? "").trim();
+export const recortar = (texto: string | null | undefined) => (texto ?? "").trim();
 
 /** Longitud en caracteres, como cuenta `varchar(255)` (un emoji cuenta uno, no dos). */
-const longitud = (texto: string) => [...texto].length;
+export const longitud = (texto: string) => [...texto].length;
 
 /** Un texto que no cabe en el índice único del nombre (`lugarejecucion` es `text`: sin tope de 255, pero con el del índice). */
 const noCabeEnElIndice = (error: unknown) =>
   typeof error === "object" && error !== null && (error as { code?: unknown }).code === "54000";
 const NOMBRE_NO_CABE = "El nombre es demasiado largo para guardarse.";
 
-const esChoqueDeUnicidad = (error: unknown) =>
+export const esChoqueDeUnicidad = (error: unknown) =>
   typeof error === "object" && error !== null && (error as { code?: unknown }).code === "23505";
 
 type Contexto = { clave: ClaveEditable; catalogo: Catalogo };
 type Visto = { nombre?: string };
-type Salida = {
+export type Salida = {
   estado: 200 | 201 | 204;
   id: number;
-  cuerpo?: RespuestaEntidad;
+  cuerpo?: RespuestaEntidad | RespuestaEmpresa;
   /** Expedientes a los que avisar a E2E (por familia) una vez confirmada la escritura. */
   avisar?: number[];
 };
 type Datos = { nombre: string; descripcion: string | null; correo: string | null };
+
+export type Escritura = {
+  app: FastifyInstance;
+  db: Kysely<Database>;
+  avisoE2E: PuertoAvisoCambioE2E;
+  request: FastifyRequest;
+  reply: FastifyReply;
+  /** El catálogo, en el recurso de la auditoría (`entidad:<clave>[:<id>]`). */
+  clave: string;
+  accion: "create" | "update" | "delete";
+  idPedido: number | undefined;
+  /** Convierte un fallo de la base en un rechazo con el mensaje del legacy; `undefined` si no es uno. */
+  rechazoDe: (error: unknown) => Promise<Rechazo | undefined>;
+};
+
+/**
+ * Ejecuta la escritura, la audita y responde. Un `Rechazo` (o el fallo que `rechazoDe` convierte en uno) responde con
+ * su estado y su mensaje y no deja nada escrito; cualquier otro fallo sigue siendo un error. El aviso a E2E va después
+ * de confirmar y no es fatal.
+ */
+export async function responderEscritura(
+  { app, db, avisoE2E, request, reply, clave, accion, idPedido, rechazoDe }: Escritura,
+  trabajo: () => Promise<Salida>,
+) {
+  const auditar = (
+    outcome: "success" | "failure",
+    mensaje: string,
+    id: number | undefined,
+    extra: Record<string, unknown> = {},
+  ) =>
+    app.observability.audit({
+      action: `entidad.${accion}`,
+      outcome,
+      resource: { type: "entidad", id: id === undefined ? clave : `${clave}:${id}` },
+      message: mensaje,
+      details: { catalogo: clave, ...extra },
+    });
+  try {
+    const salida = await trabajo();
+    auditar("success", `Entidad ${accion} done`, salida.id);
+    // Como el legacy, el aviso va después de confirmar y no es fatal (`avisarPorFamilia` no lanza).
+    if (salida.avisar?.length) {
+      await avisarPorFamilia(db, avisoE2E, {
+        expedientes: salida.avisar,
+        usuario: usuarioDeAviso(identidadDe(request)),
+        log: request.log,
+      });
+    }
+    const respuesta = reply.code(salida.estado);
+    return salida.cuerpo ? respuesta.send(salida.cuerpo) : respuesta.send();
+  } catch (error) {
+    const rechazo = error instanceof Rechazo ? error : await rechazoDe(error);
+    if (!rechazo) throw error;
+    auditar("failure", `Entidad ${accion} rejected`, idPedido, { status_code: rechazo.estado });
+    return reply.code(rechazo.estado).send({ error: rechazo.message });
+  }
+}
 
 export function registrarEntidadesEscritura(
   app: FastifyInstance,
@@ -317,11 +378,11 @@ export function registrarEntidadesEscritura(
   }
 
   /**
-   * Ejecuta la escritura, la audita y responde. Un `Rechazo` y el choque con el índice único (dos altas o
-   * dos renombrados iguales a la vez, que la comprobación previa no ve) responden con el mensaje del
-   * legacy y no dejan nada escrito; cualquier otro fallo sigue siendo un error.
+   * Ejecuta la escritura de un catálogo simple (`responderEscritura`). El choque con el índice único (dos altas o dos
+   * renombrados iguales a la vez, que la comprobación previa no ve) responde con el mensaje del legacy; un nombre
+   * que no cabe en el índice, con el suyo.
    */
-  async function manejar(
+  function manejar(
     request: FastifyRequest,
     reply: FastifyReply,
     { clave, catalogo }: Contexto,
@@ -329,50 +390,31 @@ export function registrarEntidadesEscritura(
     idPedido: number | undefined,
     trabajo: (visto: Visto) => Promise<Salida>,
   ) {
-    const auditar = (
-      outcome: "success" | "failure",
-      mensaje: string,
-      id: number | undefined,
-      extra: Record<string, unknown> = {},
-    ) =>
-      app.observability.audit({
-        action: `entidad.${accion}`,
-        outcome,
-        resource: { type: "entidad", id: id === undefined ? clave : `${clave}:${id}` },
-        message: mensaje,
-        details: { catalogo: clave, ...extra },
-      });
     const visto: Visto = {};
-    try {
-      const salida = await trabajo(visto);
-      auditar("success", `Entidad ${accion} done`, salida.id);
-      // Como el legacy, el aviso va después de confirmar y no es fatal (`avisarPorFamilia` no lanza).
-      if (salida.avisar?.length) {
-        await avisarPorFamilia(db, avisoE2E, {
-          expedientes: salida.avisar,
-          usuario: usuarioDeAviso(identidadDe(request)),
-          log: request.log,
-        });
-      }
-      const respuesta = reply.code(salida.estado);
-      return salida.cuerpo ? respuesta.send(salida.cuerpo) : respuesta.send();
-    } catch (error) {
-      let rechazo = error instanceof Rechazo ? error : undefined;
-      if (!rechazo && visto.nombre !== undefined && noCabeEnElIndice(error)) {
-        rechazo = new Rechazo(400, NOMBRE_NO_CABE);
-      }
-      if (
-        !rechazo &&
-        visto.nombre !== undefined &&
-        esChoqueDeUnicidad(error) &&
-        (await hayOtraConNombre(db, clave, visto.nombre, idPedido))
-      ) {
-        rechazo = new Rechazo(409, yaRegistrado(catalogo));
-      }
-      if (!rechazo) throw error;
-      auditar("failure", `Entidad ${accion} rejected`, idPedido, { status_code: rechazo.estado });
-      return reply.code(rechazo.estado).send({ error: rechazo.message });
-    }
+    return responderEscritura(
+      {
+        app,
+        db,
+        avisoE2E,
+        request,
+        reply,
+        clave,
+        accion,
+        idPedido,
+        rechazoDe: async (error) => {
+          if (visto.nombre === undefined) return undefined;
+          if (noCabeEnElIndice(error)) return new Rechazo(400, NOMBRE_NO_CABE);
+          if (
+            esChoqueDeUnicidad(error) &&
+            (await hayOtraConNombre(db, clave, visto.nombre, idPedido))
+          ) {
+            return new Rechazo(409, yaRegistrado(catalogo));
+          }
+          return undefined;
+        },
+      },
+      () => trabajo(visto),
+    );
   }
 
   app.post<{ Params: { clave: string } }>("/api/entidades/:clave", async (request, reply) => {

@@ -19,6 +19,7 @@ import { adaptadorColaMvp, type PuertoColaExportacionE2E, registrarE2E } from ".
 import { crearAdaptadorAvisoE2E, crearAdaptadorColaE2E } from "./e2e-exportacion/index.js";
 import { registrarGestorE2E } from "./e2e-gestor.js";
 import { registrarEliminar } from "./eliminar.js";
+import { registrarEmpresasEscritura } from "./empresas-escritura.js";
 import { registrarEntidades } from "./entidades.js";
 import { registrarEntidadesEscritura } from "./entidades-escritura.js";
 import { registrarEntidadesFicha } from "./entidades-ficha.js";
@@ -192,6 +193,7 @@ export async function buildApp({
   registrarCatalogo(app, db, ahora);
   registrarEntidades(app, db);
   registrarEntidadesEscritura(app, db, avisoE2E);
+  registrarEmpresasEscritura(app, db, avisoE2E);
   for (const plugin of plugins) await app.register(plugin);
 
   if (webRoot && existsSync(join(webRoot, "index.html"))) {
