@@ -988,3 +988,146 @@ test(titulo("GD19"), async ({ page }) => {
   expect(noCabe.json().error).toBe("El nombre es demasiado largo para guardarse.");
   expect(psql(reg, `SELECT count(*) FROM ${T("tblugaresejecucion")};`).filas[0]?.[0]).toBe(antes);
 });
+
+// ---- Alta rápida desde la ficha (T10) ----
+
+test(titulo("GD20"), async ({ page }) => {
+  const reg = new Registro("GD20");
+  await iniciarSesion(page, "tramitadora");
+  const ENLACE = "/api/expedientes/99628/comerciales";
+  const estado = () => {
+    const f = psql(
+      reg,
+      `SELECT (SELECT count(*) FROM ${T("tbexpedientescomerciales")} WHERE idexpediente = 99628) AS vinculos,
+              (SELECT count(*) > 0 FROM ${T("tbultimocambio")} WHERE idexpediente = 99628) AS con_ultimo_cambio,
+              (SELECT string_agg(DISTINCT idusuariocambio::text, ',') FROM ${T("tbultimocambio")} WHERE idexpediente = 99628) AS usuario;`,
+    ).filas[0];
+    return f ?? [];
+  };
+  const limpiarUltimoCambio = () =>
+    psql(reg, `DELETE FROM ${T("tbultimocambio")} WHERE idexpediente = 99628;`);
+
+  reg.nota("Antes de nada: el expediente 99628 está enlazado a E2E y sin comerciales");
+  expect(estado()).toEqual(["0", "f", ""]);
+  const desde = maxCola(reg);
+
+  reg.nota("1. Alta en el catálogo (lo que hace el «+»): ni vínculo, ni último cambio, ni aviso");
+  const alta = await llamar(
+    reg,
+    page.request.post("/api/entidades/comerciales", { data: { nombre: "UAT AR GD20" } }),
+    "POST /api/entidades/comerciales",
+  );
+  expect(alta.estado).toBe(201);
+  const id: number = alta.json().id;
+  expect(estado()).toEqual(["0", "f", ""]);
+  expect(encoladas(reg, desde)).toEqual([]);
+
+  reg.nota("2. Enlace de la fila nueva (lo que hace después el «+»)");
+  const enlace = await llamar(
+    reg,
+    page.request.post(ENLACE, { data: { idComercial: id } }),
+    `POST ${ENLACE}`,
+  );
+  expect(enlace.estado).toBe(204);
+  const efecto = estado();
+  expect(efecto).toEqual(["1", "t", "900003"]);
+  expect(encoladas(reg, desde)).toEqual([99628]);
+
+  reg.nota("3. Control: se quita el vínculo y se enlaza un comercial que ya existía (997001)");
+  const idRel = psql(
+    reg,
+    `SELECT idcomercialexpediente FROM ${T("tbexpedientescomerciales")} WHERE idexpediente = 99628;`,
+  ).filas[0]?.[0];
+  const baja = await llamar(
+    reg,
+    page.request.delete(`${ENLACE}/${idRel}`),
+    `DELETE ${ENLACE}/${idRel}`,
+  );
+  expect(baja.estado).toBe(204);
+  limpiarUltimoCambio();
+  const vuelta = maxCola(reg);
+  const normal = await llamar(
+    reg,
+    page.request.post(ENLACE, { data: { idComercial: 997001 } }),
+    `POST ${ENLACE}`,
+  );
+  expect(normal.estado).toBe(204);
+  expect(estado()).toEqual(efecto);
+  expect(encoladas(reg, vuelta)).toEqual([99628]);
+  psql(
+    reg,
+    `SELECT idcola, idexpediente, tipoorigen, estado FROM ${T("tbe2ecola")} WHERE idcola > ${desde} ORDER BY idcola;`,
+  );
+  // Se deja el expediente como estaba.
+  const idRel2 = psql(
+    reg,
+    `SELECT idcomercialexpediente FROM ${T("tbexpedientescomerciales")} WHERE idexpediente = 99628;`,
+  ).filas[0]?.[0];
+  await llamar(reg, page.request.delete(`${ENLACE}/${idRel2}`), `DELETE ${ENLACE}/${idRel2}`);
+});
+
+test(titulo("GD21"), async ({ page }) => {
+  const reg = new Registro("GD21");
+  await iniciarSesion(page, "tramitadora");
+  const huellaExpedientes = () =>
+    psql(
+      reg,
+      `SELECT md5(concat_ws('/', ${[
+        "tbexpedientes",
+        ...Object.values(TABLA_RELACION),
+        "tbexpedientescpvs",
+      ]
+        .map(
+          (t) =>
+            `(SELECT coalesce(md5(string_agg(x::text, '|' ORDER BY x::text)), '-') FROM ${T(t)} x)`,
+        )
+        .join(", ")})) AS huella;`,
+    ).filas[0]?.[0];
+
+  reg.nota("1. El alta del «+» de General (un grado) no escribe ningún expediente");
+  const antes = huellaExpedientes();
+  const grados = Number(
+    psql(reg, `SELECT count(*) FROM ${T("tbgradosclasificacion")};`).filas[0]?.[0],
+  );
+  const alta = await llamar(
+    reg,
+    page.request.post("/api/entidades/grados", { data: { nombre: "UAT AR GD21" } }),
+    "POST /api/entidades/grados",
+  );
+  expect(alta.estado).toBe(201);
+  expect(
+    Number(psql(reg, `SELECT count(*) FROM ${T("tbgradosclasificacion")};`).filas[0]?.[0]),
+  ).toBe(grados + 1);
+  expect(huellaExpedientes()).toBe(antes);
+
+  reg.nota(
+    "2. Los rechazos del «+» (vacío, espacios y duplicado) no dejan rastro en ninguna tabla",
+  );
+  const huellaAntes = huella(reg);
+  for (const c of CATS) {
+    const url = `/api/entidades/${c.clave}`;
+    const duplicado = `Ese nombre de ${c.enDuplicado ?? c.etiqueta} ya está registrado`;
+    for (const [nombre, mensaje] of [
+      ["", `Falta el campo ${c.etiqueta}`],
+      ["     ", `Falta el campo ${c.etiqueta}`],
+      ["UAT CAT OTRO", duplicado],
+    ] as const) {
+      const r = await llamar(
+        reg,
+        page.request.post(url, { data: { nombre } }),
+        `POST ${url} «${nombre}»`,
+      );
+      expect(r.estado, `${c.clave} «${nombre}»`).toBe(409);
+      expect(r.json().error).toBe(mensaje);
+    }
+  }
+  expect(huella(reg)).toBe(huellaAntes);
+});
+
+test(titulo("GD22"), async () => {
+  const reg = new Registro("GD22");
+  const resumen = vitest(reg, "tests/entidades-ficha.test.ts", "src/web/ficha-edicion.test.ts");
+  reg.nota(`Resumen de Vitest: ${resumen}`);
+  expect(resumen).toMatch(/^\d+ passed/);
+  expect(resumen).not.toMatch(/failed/);
+});

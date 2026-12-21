@@ -1,5 +1,5 @@
-import type { Locator, Page } from "@playwright/test";
-import { expect, foto, iniciarSesion, test, titulo } from "./ayudas";
+import type { Browser, Locator, Page } from "@playwright/test";
+import { abrirFicha, expect, foto, iniciarSesion, test, titulo, valorCampo } from "./ayudas";
 import { aplicarPreparacion } from "./desarrollo";
 
 /*
@@ -673,4 +673,323 @@ test(titulo("GU36"), async ({ page }) => {
   });
   expect(intento.status()).toBe(403);
   expect(await intento.text()).toContain("Solo lectura: estás viendo como otra persona");
+});
+
+// ---- Alta rápida desde la ficha (T10): el «+» de los combos de General y de los bloques de Entidades ----
+// Expedientes 99621-99627 de docs/uat/preparacion-catalogos.sql (sin ninguna fila de catálogo ni vínculo).
+
+const editarFicha = (page: Page) => page.getByRole("button", { name: "Editar", exact: true });
+const combo = (page: Page, etiqueta: string) => page.getByLabel(etiqueta, { exact: true });
+const elegida = (page: Page, etiqueta: string) => combo(page, etiqueta).locator("option:checked");
+const mas = (page: Page, nombre: string) => page.getByRole("button", { name: nombre, exact: true });
+const grupo = (page: Page, nombre: string) =>
+  page
+    .getByRole("tabpanel")
+    .locator(".fi-grupo")
+    .filter({ has: page.getByRole("heading", { name: nombre }) });
+const avisoFicha = (page: Page, texto: string) =>
+  page.getByRole("status").filter({ hasText: texto });
+
+/** Pulsa un «+», rellena la ventana de alta y la envía. */
+async function altaDesdeMas(
+  page: Page,
+  boton: string,
+  datos: { nombre: string; descripcion?: string; correo?: string },
+) {
+  await mas(page, boton).click();
+  const dlg = dialogo(page);
+  await dlg.getByLabel("Nombre").fill(datos.nombre);
+  if (datos.correo !== undefined) await dlg.getByLabel("Correo").fill(datos.correo);
+  if (datos.descripcion !== undefined) await dlg.getByLabel("Descripción").fill(datos.descripcion);
+  await dlg.getByRole("button", { name: "Registrar", exact: true }).click();
+  return dlg;
+}
+
+/** Cuántas filas tiene un catálogo, leído por la API (lo que ve el Gestor de entidades). */
+async function filasDe(page: Page, clave: string): Promise<string[]> {
+  const res = await page.request.get(`/api/entidades/${clave}`);
+  expect(res.status()).toBe(200);
+  return ((await res.json()) as { filas: { nombre: string }[] }).filas.map((f) => f.nombre);
+}
+
+async function otraSesion(browser: Browser, modo: "ver" | "actuar" | "tecnico"): Promise<Page> {
+  const contexto = await browser.newContext({ baseURL: process.env.UAT_BASE_URL });
+  const page = await contexto.newPage();
+  if (modo === "tecnico") await iniciarSesion(page, "tecnico");
+  else await empezarComo(page, modo);
+  return page;
+}
+
+test(titulo("GU37"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 99621);
+  await editarFicha(page).click();
+  await expect(elegida(page, "Clasificación")).toHaveText("—");
+  await page.getByLabel("Título", { exact: true }).fill("UAT AR título sin registrar");
+  await foto(page, "GU37", "antes-del-alta");
+  const dlg = await altaDesdeMas(page, "Nuevo grado de clasificación", {
+    nombre: "UAT AR grado",
+    descripcion: "Alta rápida desde la ficha",
+  });
+  await expect(dlg).toHaveCount(0);
+  await expect(elegida(page, "Clasificación")).toHaveText("UAT AR grado");
+  // Lo escrito sin registrar sigue ahí: el alta solo recarga y elige en su combo.
+  await expect(page.getByLabel("Título", { exact: true })).toHaveValue(
+    "UAT AR título sin registrar",
+  );
+  await foto(page, "GU37", "grado-elegido");
+  await page.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await expect(valorCampo(page, "Clasificación")).toHaveText("—");
+  await expect(valorCampo(page, "Título")).toHaveText("UAT alta rápida: grado sin guardar");
+  await foto(page, "GU37", "expediente-sin-guardar");
+  expect(await filasDe(page, "grados")).toContain("UAT AR grado");
+  await abrir(page, "grados");
+  await expect(fila(page, "UAT AR grado")).toBeVisible();
+  await foto(page, "GU37", "grado-en-el-catalogo");
+});
+
+test(titulo("GU38"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 99622);
+  await editarFicha(page).click();
+  await altaDesdeMas(page, "Nuevo ejército", { nombre: "UAT AR ejército" });
+  await expect(dialogo(page)).toHaveCount(0);
+  await expect(elegida(page, "Ejército")).toHaveText("UAT AR ejército");
+  await expect(elegida(page, "Órgano de contratación")).toHaveText("—");
+  await altaDesdeMas(page, "Nuevo órgano de contratación", { nombre: "UAT AR órgano" });
+  await expect(dialogo(page)).toHaveCount(0);
+  await expect(elegida(page, "Órgano de contratación")).toHaveText("UAT AR órgano");
+  await altaDesdeMas(page, "Nueva oficina de programa", { nombre: "UAT AR oficina" });
+  await expect(dialogo(page)).toHaveCount(0);
+  await expect(elegida(page, "Oficina de programa")).toHaveText("UAT AR oficina");
+  await expect(elegida(page, "Ejército")).toHaveText("UAT AR ejército");
+  await expect(elegida(page, "Clasificación")).toHaveText("—");
+  await foto(page, "GU38", "tres-elegidos");
+  await page.getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(page.getByText("Expediente registrado.")).toBeVisible();
+  await page.reload();
+  await expect(valorCampo(page, "Ejército")).toHaveText("UAT AR ejército");
+  await expect(valorCampo(page, "Órgano de contratación")).toHaveText("UAT AR órgano");
+  await expect(valorCampo(page, "Oficina de programa")).toHaveText("UAT AR oficina");
+  await expect(valorCampo(page, "Clasificación")).toHaveText("—");
+  await foto(page, "GU38", "registrado-tras-recargar");
+});
+
+test(titulo("GU39"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  const antes = await filasDe(page, "ejercitos");
+  await abrirFicha(page, 99623);
+  await editarFicha(page).click();
+  const opciones = await combo(page, "Ejército").locator("option").allTextContents();
+  for (const nombre of ["", "     "]) {
+    await mas(page, "Nuevo ejército").click();
+    const dlg = dialogo(page);
+    await dlg.getByLabel("Nombre").fill(nombre);
+    await dlg.getByRole("button", { name: "Registrar", exact: true }).click();
+    await expect(error(dlg)).toContainText("Falta el campo Ejercito");
+    await expect(dlg).toBeVisible();
+    if (nombre === "") await foto(page, "GU39", "falta-el-campo");
+    await dlg.getByRole("button", { name: "Cancelar" }).click();
+    await expect(dlg).toHaveCount(0);
+  }
+  await expect(elegida(page, "Ejército")).toHaveText("—");
+  expect(await combo(page, "Ejército").locator("option").allTextContents()).toEqual(opciones);
+  expect(await filasDe(page, "ejercitos")).toEqual(antes);
+  await foto(page, "GU39", "combo-sin-cambios");
+});
+
+test(titulo("GU40"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  const antes = await filasDe(page, "organos");
+  await abrirFicha(page, 99623);
+  await editarFicha(page).click();
+  const opciones = await combo(page, "Órgano de contratación").locator("option").allTextContents();
+  expect(opciones.filter((o) => o === "UAT cat otro")).toHaveLength(1);
+  const dlg = await altaDesdeMas(page, "Nuevo órgano de contratación", { nombre: "UAT CAT OTRO" });
+  await expect(error(dlg)).toContainText("Ese nombre de OrganoContratacion ya está registrado");
+  await expect(dlg).toBeVisible();
+  await foto(page, "GU40", "duplicado-rechazado");
+  await dlg.getByRole("button", { name: "Cancelar" }).click();
+  await expect(elegida(page, "Órgano de contratación")).toHaveText("—");
+  expect(await combo(page, "Órgano de contratación").locator("option").allTextContents()).toEqual(
+    opciones,
+  );
+  expect(await filasDe(page, "organos")).toEqual(antes);
+  await foto(page, "GU40", "combo-sin-cambios");
+});
+
+test(titulo("GU41"), async ({ page, browser }) => {
+  await iniciarSesion(page, "tecnico");
+  await abrirFicha(page, 99623);
+  await expect(editarFicha(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Nuev[ao] / })).toHaveCount(0);
+  await foto(page, "GU41", "tecnico-sin-editar");
+  const ver = await otraSesion(browser, "ver");
+  await abrirFicha(ver, 99623);
+  await expect(editarFicha(ver)).toHaveCount(0);
+  await expect(ver.getByRole("button", { name: /^Nuev[ao] / })).toHaveCount(0);
+  await foto(ver, "GU41", "ver-como-sin-editar");
+  const intento = await ver.request.post("/api/entidades/grados", {
+    data: { nombre: "UAT AR ver como no puede" },
+  });
+  expect(intento.status()).toBe(403);
+  expect(await intento.text()).toContain("Solo lectura: estás viendo como otra persona");
+  await ver.getByRole("button", { name: "Salir", exact: true }).click();
+});
+
+test(titulo("GU42"), async ({ page }) => {
+  await empezarComo(page, "actuar");
+  await abrirFicha(page, 99623);
+  await editarFicha(page).click();
+  await altaDesdeMas(page, "Nuevo ejército", { nombre: "UAT AR actuando" });
+  await expect(dialogo(page)).toHaveCount(0);
+  await expect(elegida(page, "Ejército")).toHaveText("UAT AR actuando");
+  await expect(page.getByLabel("Suplantación activa: actuando como otra persona")).toContainText(
+    "Actuando como Persona Prueba06 · cada acción queda firmada con tu usuario",
+  );
+  await foto(page, "GU42", "alta-actuando-como");
+  await page.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await expect(valorCampo(page, "Ejército")).toHaveText("—");
+  expect(await filasDe(page, "ejercitos")).toContain("UAT AR actuando");
+  await page.getByRole("button", { name: "Salir", exact: true }).click();
+});
+
+test(titulo("GU43"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 99624, "entidades");
+  const comerciales = grupo(page, "Comerciales");
+  await expect(comerciales.locator(".fi-n")).toHaveText("0");
+  await expect(comerciales.getByText("Ninguno")).toBeVisible();
+  await foto(page, "GU43", "sin-comerciales");
+  const dlg = await altaDesdeMas(page, "Nuevo comercial", {
+    nombre: "UAT AR comercial",
+    descripcion: "Alta rápida desde la ficha",
+  });
+  await expect(dlg).toHaveCount(0);
+  await expect(avisoFicha(page, "dado de alta y añadido al expediente")).toHaveText(
+    "Comercial «UAT AR comercial» dado de alta y añadido al expediente.",
+  );
+  await expect(comerciales.locator(".fi-n")).toHaveText("1");
+  await expect(comerciales.locator(".fe-lista")).toContainText("UAT AR comercial");
+  await expect(
+    comerciales.getByLabel("Añadir comercial").locator("option", { hasText: "UAT AR comercial" }),
+  ).toHaveCount(1);
+  await foto(page, "GU43", "comercial-enlazado");
+  await page.reload();
+  await expect(grupo(page, "Comerciales").locator(".fe-lista")).toContainText("UAT AR comercial");
+  await expect(grupo(page, "Comerciales").locator(".fi-n")).toHaveText("1");
+  await foto(page, "GU43", "tras-recargar");
+});
+
+test(titulo("GU44"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 99625, "entidades");
+  await altaDesdeMas(page, "Nuevo CPV", { nombre: "UAT AR CPV" });
+  await expect(avisoFicha(page, "UAT AR CPV")).toHaveText(
+    "CPV «UAT AR CPV» dado de alta y añadido al expediente.",
+  );
+  await expect(grupo(page, "CPV").locator(".fi-n")).toHaveText("1");
+  await expect(grupo(page, "CPV").locator(".fe-lista")).toContainText("UAT AR CPV");
+  await altaDesdeMas(page, "Nuevo lugar de ejecución", { nombre: "UAT AR lugar" });
+  await expect(avisoFicha(page, "UAT AR lugar")).toHaveText(
+    "Lugar de ejecución «UAT AR lugar» dado de alta y añadido al expediente.",
+  );
+  await expect(grupo(page, "Lugares de ejecución").locator(".fi-n")).toHaveText("1");
+  await expect(grupo(page, "Lugares de ejecución").locator(".fe-lista")).toContainText(
+    "UAT AR lugar",
+  );
+  await expect(
+    grupo(page, "CPV").getByLabel("Añadir CPV").locator("option", { hasText: "UAT AR CPV" }),
+  ).toHaveCount(1);
+  await expect(
+    grupo(page, "Lugares de ejecución")
+      .getByLabel("Añadir lugar de ejecución")
+      .locator("option", { hasText: "UAT AR lugar" }),
+  ).toHaveCount(1);
+  await foto(page, "GU44", "cpv-y-lugar-enlazados");
+});
+
+test(titulo("GU45"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 99626, "entidades");
+  await altaDesdeMas(page, "Nueva PECAL", { nombre: "UAT AR PECAL" });
+  await expect(avisoFicha(page, "UAT AR PECAL")).toHaveText(
+    "PECAL «UAT AR PECAL» dada de alta y añadida al expediente.",
+  );
+  await expect(grupo(page, "PECAL").locator(".fe-lista")).toContainText("UAT AR PECAL");
+  await altaDesdeMas(page, "Nuevo RAC", { nombre: "UAT AR RAC", correo: "ar.rac@ejemplo.invalid" });
+  await expect(avisoFicha(page, "UAT AR RAC")).toHaveText(
+    "RAC «UAT AR RAC» dado de alta y añadido al expediente.",
+  );
+  await expect(grupo(page, "RAC").locator(".fi-n")).toHaveText("1");
+  await expect(grupo(page, "RAC").locator(".fe-lista")).toContainText(
+    "UAT AR RAC · ar.rac@ejemplo.invalid",
+  );
+  await expect(grupo(page, "PECAL").locator(".fi-n")).toHaveText("1");
+  await foto(page, "GU45", "pecal-y-rac-enlazados");
+});
+
+test(titulo("GU46"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  const antes = await filasDe(page, "comerciales");
+  await abrirFicha(page, 99627, "entidades");
+  const comerciales = grupo(page, "Comerciales");
+  const opciones = await comerciales.getByLabel("Añadir comercial").locator("option").count();
+  const dlg = await altaDesdeMas(page, "Nuevo comercial", { nombre: "     " });
+  await expect(error(dlg)).toContainText("Falta el campo Comercial");
+  await expect(dlg).toBeVisible();
+  await foto(page, "GU46", "falta-el-campo");
+  await dlg.getByRole("button", { name: "Cancelar" }).click();
+  await expect(dlg).toHaveCount(0);
+  await expect(comerciales.locator(".fi-n")).toHaveText("0");
+  await expect(comerciales.getByLabel("Añadir comercial").locator("option")).toHaveCount(opciones);
+  await expect(page.getByRole("status").filter({ hasText: "dado de alta" })).toHaveCount(0);
+  expect(await filasDe(page, "comerciales")).toEqual(antes);
+  await foto(page, "GU46", "sin-cambios");
+});
+
+test(titulo("GU47"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  const antes = await filasDe(page, "pecal");
+  await abrirFicha(page, 99627, "entidades");
+  const pecal = grupo(page, "PECAL");
+  const dlg = await altaDesdeMas(page, "Nueva PECAL", { nombre: "UAT CAT OTRO" });
+  await expect(error(dlg)).toContainText("Ese nombre de PECAL ya está registrado");
+  await expect(dlg).toBeVisible();
+  await foto(page, "GU47", "duplicado-rechazado");
+  await dlg.getByRole("button", { name: "Cancelar" }).click();
+  await expect(pecal.locator(".fi-n")).toHaveText("0");
+  await expect(pecal.getByText("Ninguno")).toBeVisible();
+  await expect(
+    pecal.getByLabel("Añadir PECAL").locator("option", { hasText: /^UAT cat otro$/ }),
+  ).toHaveCount(1);
+  expect(await filasDe(page, "pecal")).toEqual(antes);
+  await foto(page, "GU47", "sin-cambios");
+});
+
+test(titulo("GU48"), async ({ page, browser }) => {
+  await iniciarSesion(page, "tecnico");
+  await abrirFicha(page, 99623, "entidades");
+  await expect(page.getByRole("button", { name: /^Nuev[ao] / })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Añadir", exact: true })).toHaveCount(0);
+  await foto(page, "GU48", "tecnico-sin-botones");
+  const prohibido = await page.request.post("/api/entidades/comerciales", {
+    data: { nombre: "UAT AR técnico no puede" },
+  });
+  expect(prohibido.status()).toBe(403);
+  expect(await prohibido.text()).toContain(
+    "Solo las personas tramitadoras pueden modificar las entidades.",
+  );
+  const ver = await otraSesion(browser, "ver");
+  await abrirFicha(ver, 99623, "entidades");
+  await expect(grupo(ver, "Comerciales")).toBeVisible();
+  await expect(ver.getByRole("button", { name: /^Nuev[ao] / })).toHaveCount(0);
+  await expect(ver.getByRole("button", { name: "Añadir", exact: true })).toHaveCount(0);
+  await foto(ver, "GU48", "ver-como-sin-botones");
+  const intento = await ver.request.post("/api/entidades/comerciales", {
+    data: { nombre: "UAT AR ver como no puede" },
+  });
+  expect(intento.status()).toBe(403);
+  expect(await intento.text()).toContain("Solo lectura: estás viendo como otra persona");
+  await ver.getByRole("button", { name: "Salir", exact: true }).click();
 });

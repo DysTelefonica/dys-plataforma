@@ -563,3 +563,93 @@ describe("Permisos, suplantación y aviso E2E no fatal", () => {
     expect(f.entidades.comerciales).toEqual(["Comercial Beta"]);
   });
 });
+
+describe("Alta rápida desde la ficha: la fila nueva del catálogo y su enlace al expediente", () => {
+  // Cada «+» de Entidades da de alta en el catálogo (`POST /api/entidades/:clave`) y enlaza la fila a continuación con
+  // el endpoint de siempre (`ComandoAlta<X>_Click`, `Form_FormExpedienteEntidades.cls:1318-1990`): los efectos del enlace
+  // (último cambio, aviso a E2E, cabecera PECAL) han de ser los de enlazar una fila que ya existía.
+  const familias = [
+    { clave: "comerciales", bloque: "comerciales", campo: "idComercial", avisa: true },
+    { clave: "cpv", bloque: "cpvs", campo: "idCpv", avisa: false },
+    { clave: "lugares", bloque: "lugares", campo: "idLugar", avisa: true },
+    { clave: "pecal", bloque: "pecal", campo: "idPecal", avisa: true },
+    { clave: "racs", bloque: "racs", campo: "idRac", avisa: true },
+  ] as const;
+  const existente = () => ({
+    comerciales: idCom1,
+    cpv: idCpv1,
+    lugares: idLugar1,
+    pecal: idPecalA,
+    racs: idRac1,
+  });
+  const contar = async (clave: string) =>
+    (await get(`/api/entidades/${clave}`)).json<{ filas: unknown[] }>().filas.length;
+  const enlazadas = async (bloque: (typeof familias)[number]["bloque"]) =>
+    (await get(`/api/expedientes/${EXP}`)).json<Ficha>().entidades.detalle[bloque];
+
+  for (const { clave, bloque, campo, avisa } of familias) {
+    it(`${clave}: el alta en el catálogo no toca el expediente y el enlace deja lo mismo que enlazar una fila existente`, async () => {
+      const nombre = `Alta rápida ${clave}`;
+      const antes = await contar(clave);
+      const alta = await post(`/api/entidades/${clave}`, { nombre });
+      expect(alta.statusCode, alta.body).toBe(201);
+      const { id } = alta.json<{ id: number }>();
+      expect(await contar(clave)).toBe(antes + 1);
+
+      // Solo el catálogo: ni vínculo, ni último cambio, ni aviso a E2E.
+      expect(await enlazadas(bloque)).toEqual([]);
+      expect(await ultimoCambio()).toEqual([]);
+      expect(avisos).toEqual([]);
+      // La opción nueva ya sale en el desplegable de la pestaña.
+      const opciones = (await get(`/api/expedientes/${EXP}/entidades/opciones`)).json<
+        Record<string, { id: number }[]>
+      >();
+      expect(opciones[bloque]?.some((o) => o.id === id)).toBe(true);
+
+      const enlace = await post(`/api/expedientes/${EXP}/${bloque}`, { [campo]: id });
+      expect(enlace.statusCode, enlace.body).toBe(204);
+      const efectos = { avisos: [...avisos], cambios: await ultimoCambio() };
+      expect(efectos.avisos).toEqual(avisa ? [EXP] : []);
+      expect(efectos.cambios).toEqual([
+        { idexpediente: EXP, fechacambio: "2026-12-16T13:00:00", idusuariocambio: CARLA.lanzadera },
+      ]);
+      const unida = await enlazadas(bloque);
+      expect(unida.map((r) => r.nombre)).toEqual([nombre]);
+      if (clave === "pecal") {
+        expect(await cabeceraPecal()).toEqual({ cadenapecal: nombre, pecal: "Sí" });
+      }
+
+      // Control: enlazar una fila que ya existía deja exactamente los mismos efectos.
+      expect((await del(`/api/expedientes/${EXP}/${bloque}/${unida[0]?.id}`)).statusCode).toBe(204);
+      avisos = [];
+      await sql`DELETE FROM expedientes_legacy.tbultimocambio`.execute(bd.db);
+      const normal = await post(`/api/expedientes/${EXP}/${bloque}`, {
+        [campo]: existente()[clave],
+      });
+      expect(normal.statusCode, normal.body).toBe(204);
+      expect({ avisos, cambios: await ultimoCambio() }).toEqual(efectos);
+    });
+  }
+
+  it("el nombre repetido (con otras mayúsculas) o vacío se rechaza con el mensaje del legacy y no escribe nada", async () => {
+    const antes = await contar("comerciales");
+    const repetido = await post("/api/entidades/comerciales", { nombre: "comercial ALFA" });
+    expect(repetido.statusCode).toBe(409);
+    expect(repetido.json().error).toBe("Ese nombre de comercial ya está registrado");
+    const vacio = await post("/api/entidades/comerciales", { nombre: "   " });
+    expect(vacio.statusCode).toBe(409);
+    expect(vacio.json().error).toBe("Falta el campo Comercial");
+    expect(await contar("comerciales")).toBe(antes);
+    expect(await enlazadas("comerciales")).toEqual([]);
+    expect(await ultimoCambio()).toEqual([]);
+    expect(avisos).toEqual([]);
+  });
+
+  it("un técnico no puede dar de alta en el catálogo y nada se escribe", async () => {
+    const antes = await contar("racs");
+    const tecnico = await sesionDe(app, CONSULTA);
+    const res = await post("/api/entidades/racs", { nombre: "Alta del técnico" }, tecnico);
+    expect(res.statusCode).toBe(403);
+    expect(await contar("racs")).toBe(antes);
+  });
+});

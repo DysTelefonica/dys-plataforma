@@ -1,10 +1,12 @@
 import { type ReactNode, useId } from "react";
 import { AGEDYS, AGEDYS_TEXTO, type DatosEdicion, type OpcionCombo } from "../shared/registrar";
+import { ETIQUETA_ALTA } from "./AltaRapida";
 import { fechaNumericaLarga } from "./fechas";
 import {
   alElegirAmbito,
   CAMPOS_HOY,
   type CampoHoy,
+  type ClaveAltaGeneral,
   estadoVista,
   type Formulario,
   finGarantiaVista,
@@ -36,6 +38,8 @@ export type EdicionProps = {
   /** Sustituye todo el formulario (los manejadores del legacy que cambian varios campos). */
   reemplazar: (nuevo: Formulario) => void;
   ocupado: boolean;
+  /** Abre el alta rápida del catálogo del combo («+»); sin ella (quien no puede editar) no hay botones. */
+  onAlta?: (clave: ClaveAltaGeneral) => void;
 };
 
 const SI_NO = ["Sí", "No"] as const;
@@ -98,7 +102,14 @@ const deCombo = (lista: OpcionCombo[]) =>
   lista.map((o) => ({ valor: String(o.id), texto: o.nombre }));
 const siNo = SI_NO.map((v) => ({ valor: v, texto: v }));
 
-export function EdicionGeneral({ form, datos, cambiar, reemplazar, ocupado }: EdicionProps) {
+export function EdicionGeneral({
+  form,
+  datos,
+  cambiar,
+  reemplazar,
+  ocupado,
+  onAlta,
+}: EdicionProps) {
   const p = useId();
   const id = (n: string) => `${p}-${n}`;
   const texto = (n: keyof Formulario, etiqueta: string, clase?: string, maximo = 255) => (
@@ -118,8 +129,9 @@ export function EdicionGeneral({ form, datos, cambiar, reemplazar, ocupado }: Ed
     etiqueta: string,
     opciones: { valor: string; texto: string }[],
     vacio: string | null = "—",
-  ) => (
-    <Campo etiqueta={etiqueta} id={id(n)}>
+    alta?: ClaveAltaGeneral,
+  ) => {
+    const combo = (
       <Seleccion
         id={id(n)}
         valor={form[n]}
@@ -128,8 +140,29 @@ export function EdicionGeneral({ form, datos, cambiar, reemplazar, ocupado }: Ed
         deshabilitado={ocupado}
         onChange={(valor) => cambiar({ [n]: valor })}
       />
-    </Campo>
-  );
+    );
+    return (
+      <Campo etiqueta={etiqueta} id={id(n)}>
+        {alta && onAlta ? (
+          <div className="fi-hoy">
+            {combo}
+            <button
+              type="button"
+              className="btn mini"
+              disabled={ocupado}
+              aria-label={ETIQUETA_ALTA[alta]}
+              title={ETIQUETA_ALTA[alta]}
+              onClick={() => onAlta(alta)}
+            >
+              +
+            </button>
+          </div>
+        ) : (
+          combo
+        )}
+      </Campo>
+    );
+  };
   const ordinal = reglasOrdinal(datos);
   const ambitos = opcionesAmbito(form.ambito).map((a) => ({ valor: a, texto: a }));
 
@@ -156,7 +189,7 @@ export function EdicionGeneral({ form, datos, cambiar, reemplazar, ocupado }: Ed
       {texto("importelicitacion", "Importe de licitación (€)")}
       {texto("importecontratacion", "Importe de contratación (€)")}
       {texto("titulo", "Título", "ancho", 10_000)}
-      {lista("idgradoclasificacion", "Clasificación", deCombo(datos.grados))}
+      {lista("idgradoclasificacion", "Clasificación", deCombo(datos.grados), "—", "grados")}
       {ordinal.visible && (
         <Campo etiqueta={ordinal.etiqueta} id={id("ordinal")}>
           <Seleccion
@@ -197,9 +230,15 @@ export function EdicionGeneral({ form, datos, cambiar, reemplazar, ocupado }: Ed
           )}
         </div>
       </Campo>
-      {lista("idorganocontratacion", "Órgano de contratación", deCombo(datos.organos))}
-      {lista("idejercito", "Ejército", deCombo(datos.ejercitos))}
-      {lista("idoficinaprograma", "Oficina de programa", deCombo(datos.oficinas))}
+      {lista(
+        "idorganocontratacion",
+        "Órgano de contratación",
+        deCombo(datos.organos),
+        "—",
+        "organos",
+      )}
+      {lista("idejercito", "Ejército", deCombo(datos.ejercitos), "—", "ejercitos")}
+      {lista("idoficinaprograma", "Oficina de programa", deCombo(datos.oficinas), "—", "oficinas")}
       {lista("idresponsablecalidad", "Responsable de calidad", deCombo(datos.calidad))}
       {texto("cods4h", "Código S4H")}
       {texto("npedido", "N.º de pedido")}

@@ -3,6 +3,7 @@ import { CUERPO_VACIO } from "../shared/alta";
 import type { Campo, Ficha } from "../shared/ficha";
 import type { DatosEdicion } from "../shared/registrar";
 import {
+  alAltaGeneral,
   alElegirAmbito,
   CAMPOS_HOY,
   cabeceraDe,
@@ -400,5 +401,55 @@ describe("formularioDeCuerpo (alta)", () => {
     const f = formularioDeCuerpo(heredado);
     expect(f).toMatchObject({ agedys: "normal", idorganocontratacion: "12", ordinal: "03" });
     expect(cuerpoDe(f)).toEqual({ cuerpo: heredado });
+  });
+});
+
+describe("alAltaGeneral: el alta rápida de General añade la opción al combo y la elige", () => {
+  const datos: DatosEdicion = {
+    ...individual,
+    grados: [{ id: 1, nombre: "Secreto" }],
+    organos: [{ id: 5, nombre: "Junta" }],
+    oficinas: [{ id: 6, nombre: "Oficina B" }],
+  };
+  const form = { ...formularioDe(ficha()), titulo: "Sin registrar" };
+
+  it("cada combo de General tiene su catálogo y su campo, y elige solo ese campo", () => {
+    const casos = [
+      ["grados", "grados", "idgradoclasificacion"],
+      ["organos", "organos", "idorganocontratacion"],
+      ["ejercitos", "ejercitos", "idejercito"],
+      ["oficinas", "oficinas", "idoficinaprograma"],
+    ] as const;
+    for (const [clave, lista, campo] of casos) {
+      const tras = alAltaGeneral(datos, form, clave, { id: 77, nombre: "Nueva" });
+      expect(tras.datos[lista].some((o) => o.id === 77 && o.nombre === "Nueva")).toBe(true);
+      expect(tras.form[campo]).toBe("77");
+      // El resto del formulario (incluido lo escrito sin registrar) y de los combos queda igual.
+      expect({ ...tras.form, [campo]: form[campo] }).toEqual(form);
+      for (const otra of ["grados", "organos", "ejercitos", "oficinas"] as const) {
+        if (otra !== lista) expect(tras.datos[otra]).toBe(datos[otra]);
+      }
+    }
+  });
+
+  it("deja la opción en su sitio por nombre sin distinguir mayúsculas y no toca los datos de entrada", () => {
+    const antes = structuredClone(datos);
+    const tras = alAltaGeneral(datos, form, "ejercitos", { id: 9, nombre: "aire" });
+    expect(tras.datos.ejercitos.map((o) => o.nombre)).toEqual(["aire", "N/A", "Tierra"]);
+    expect(datos).toEqual(antes);
+  });
+
+  it("límites: combo vacío, nombre repetido con otro id (empate por id) y mismo id ya presente", () => {
+    const vacio = alAltaGeneral({ ...datos, organos: [] }, form, "organos", {
+      id: 3,
+      nombre: "Único",
+    });
+    expect(vacio.datos.organos).toEqual([{ id: 3, nombre: "Único" }]);
+    const empate = alAltaGeneral(datos, form, "oficinas", { id: 4, nombre: "Oficina B" });
+    expect(empate.datos.oficinas.map((o) => o.id)).toEqual([4, 6]);
+    // El servidor ya la había devuelto: no se duplica.
+    const yaEsta = alAltaGeneral(datos, form, "organos", { id: 5, nombre: "Junta" });
+    expect(yaEsta.datos.organos).toEqual([{ id: 5, nombre: "Junta" }]);
+    expect(yaEsta.form.idorganocontratacion).toBe("5");
   });
 });

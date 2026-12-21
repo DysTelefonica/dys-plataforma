@@ -133,6 +133,41 @@ export function cuerpoDe(f: Formulario): { cuerpo: CuerpoRegistrar } | { error: 
   };
 }
 
+/**
+ * Los cuatro combos de General con «+» (`ComandoNuevaClasificacion`, `ComandoNuevoEjercito`, `ComandoNuevoOC`
+ * y `ComandoNuevaOficinaPrograma`, `Form_FormExpedienteGeneral.cls:40-160`): el catálogo que se da de alta, la
+ * lista del combo que se recarga y el campo del formulario que queda elegido.
+ */
+export const ALTA_GENERAL = {
+  grados: { lista: "grados", campo: "idgradoclasificacion" },
+  organos: { lista: "organos", campo: "idorganocontratacion" },
+  ejercitos: { lista: "ejercitos", campo: "idejercito" },
+  oficinas: { lista: "oficinas", campo: "idoficinaprograma" },
+} as const;
+export type ClaveAltaGeneral = keyof typeof ALTA_GENERAL;
+
+const porNombre = (a: OpcionCombo, b: OpcionCombo) =>
+  a.nombre.toLowerCase().localeCompare(b.nombre.toLowerCase(), "es") || a.id - b.id;
+
+/**
+ * Lo que hacen `m_FormClasificacion_Alta`, `m_FormEjercito_Alta`, `m_FormOC_Alta` y `m_FormOficinaPrograma_Alta`
+ * (`Form_FormExpedienteGeneral.cls:601-720`): recargar el combo con el catálogo y elegir la fila nueva. Solo
+ * eso: el resto del formulario no cambia y el expediente no se guarda (no llaman a `Registrar`).
+ */
+export function alAltaGeneral(
+  datos: DatosEdicion,
+  form: Formulario,
+  clave: ClaveAltaGeneral,
+  nueva: OpcionCombo,
+): { datos: DatosEdicion; form: Formulario } {
+  const { lista, campo } = ALTA_GENERAL[clave];
+  const opciones = [...datos[lista].filter((o) => o.id !== nueva.id), nueva].sort(porNombre);
+  return {
+    datos: { ...datos, [lista]: opciones },
+    form: { ...form, [campo]: String(nueva.id) },
+  };
+}
+
 /** Las opciones del combo Ordinal: «01» a «20» (`EstablecerCombos`, `Form_FormExpedienteGeneral.cls:566-568`). */
 export const ORDINALES = Array.from({ length: 20 }, (_, i) => String(i + 1).padStart(2, "0"));
 

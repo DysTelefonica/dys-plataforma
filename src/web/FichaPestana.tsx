@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import type { Campo, Ficha, Pestana } from "../shared/ficha";
+import { AltaRapida } from "./AltaRapida";
 import { euros } from "./etiquetas";
 import { EdicionFechas, EdicionGeneral } from "./FichaEdicion";
 import { FichaEntidades } from "./FichaEntidades";
@@ -8,6 +9,7 @@ import { Modificados } from "./FichaModificados";
 import { BarraRegistrar, type Registrar, useRegistrar } from "./FichaRegistrar";
 import { Suministradores } from "./FichaSuministradores";
 import { fechaNumericaLarga } from "./fechas";
+import type { ClaveAltaGeneral } from "./ficha-edicion";
 
 const Vacio = () => <span className="nul">—</span>;
 
@@ -43,6 +45,7 @@ function Campos({ campos }: { campos: Campo[] }) {
 /** General y Fechas en edición: los controles del formulario; sin datos de edición aún, un aviso de carga. */
 function Edicion({ reg, pestana }: { reg: Registrar; pestana: "general" | "fechas" }) {
   const { sesion, datos } = reg;
+  const [alta, setAlta] = useState<ClaveAltaGeneral | null>(null);
   if (!sesion) return null;
   if (!datos.data) return datos.isError ? null : <p className="cargando">Cargando…</p>;
   const props = {
@@ -54,7 +57,20 @@ function Edicion({ reg, pestana }: { reg: Registrar; pestana: "general" | "fecha
     reemplazar: reg.reemplazar,
     ocupado: reg.ocupado,
   };
-  return pestana === "general" ? <EdicionGeneral {...props} /> : <EdicionFechas {...props} />;
+  if (pestana === "fechas") return <EdicionFechas {...props} />;
+  return (
+    <>
+      <EdicionGeneral {...props} onAlta={reg.puedeEditar ? setAlta : undefined} />
+      {alta && (
+        <AltaRapida
+          clave={alta}
+          actuando={reg.actuando}
+          onCerrar={() => setAlta(null)}
+          onCreada={(fila) => reg.altaGeneral(alta, fila)}
+        />
+      )}
+    </>
+  );
 }
 
 export function FichaPestana({ ficha, pestana }: { ficha: Ficha; pestana: Pestana }) {

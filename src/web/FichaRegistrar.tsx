@@ -1,9 +1,18 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import type { RespuestaEntidad } from "../shared/entidades";
 import type { Ficha } from "../shared/ficha";
 import { esTramitador } from "../shared/perfil";
+import type { DatosEdicion } from "../shared/registrar";
 import { ApiError, fetchEdicion, fetchMe, registrarCabecera } from "./api";
-import { cuerpoDe, type Formulario, formularioDe } from "./ficha-edicion";
+import {
+  ALTA_GENERAL,
+  alAltaGeneral,
+  type ClaveAltaGeneral,
+  cuerpoDe,
+  type Formulario,
+  formularioDe,
+} from "./ficha-edicion";
 import { Icon } from "./Icon";
 
 /*
@@ -69,6 +78,20 @@ export function useRegistrar(ficha: Ficha) {
     setSesion((s) => (s ? { ...s, form: { ...s.form, ...cambios } } : s));
   };
 
+  // Tras el alta rápida de un combo de General: la lista recargada y la fila nueva elegida; no se guarda el
+  // expediente (los `m_Form*_Alta` no llaman a `Registrar`). La lista que vuelve del servidor sustituye después
+  // a la que se ha completado aquí.
+  const altaGeneral = (clave: ClaveAltaGeneral, nueva: RespuestaEntidad) => {
+    const actual = cliente.getQueryData<DatosEdicion>(["edicion", ficha.id]);
+    if (!actual || !sesion) return;
+    const tras = alAltaGeneral(actual, sesion.form, clave, { id: nueva.id, nombre: nueva.nombre });
+    cliente.setQueryData(["edicion", ficha.id], tras.datos);
+    setError(null);
+    const campo = ALTA_GENERAL[clave].campo;
+    setSesion((s) => (s ? { ...s, form: { ...s.form, [campo]: tras.form[campo] } } : s));
+    void cliente.invalidateQueries({ queryKey: ["edicion", ficha.id] });
+  };
+
   const registrar = async () => {
     if (!sesion) return;
     const convertido = cuerpoDe(sesion.form);
@@ -92,6 +115,7 @@ export function useRegistrar(ficha: Ficha) {
 
   return {
     puedeEditar,
+    actuando,
     sesion,
     datos,
     ocupado,
@@ -101,6 +125,7 @@ export function useRegistrar(ficha: Ficha) {
     cancelar,
     cambiar,
     reemplazar,
+    altaGeneral,
     registrar,
   };
 }

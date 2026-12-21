@@ -1,8 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ClaveEditable, NOMBRE_SINGULAR, type RespuestaEntidad } from "../shared/entidades";
 import type { AltaAnualidad, OpcionCatalogo, OpcionRac } from "../shared/entidades-ficha";
 import type { Ficha } from "../shared/ficha";
 import { esTramitador } from "../shared/perfil";
+import { AltaRapida, ETIQUETA_ALTA } from "./AltaRapida";
 import {
   ApiError,
   anadirAnualidad,
@@ -96,6 +98,8 @@ function BloqueCatalogo({
   puedeEditar,
   ocupado,
   copiarTexto,
+  alta,
+  onAlta,
   onAnadir,
   onQuitar,
   onCopiar,
@@ -107,6 +111,9 @@ function BloqueCatalogo({
   puedeEditar: boolean;
   ocupado: boolean;
   copiarTexto?: boolean;
+  /** El catálogo del bloque, para el «+» (alta rápida); solo con permiso para editar. */
+  alta: ClaveEditable;
+  onAlta: (clave: ClaveEditable) => void;
   onAnadir: (idCatalogo: number) => void;
   onQuitar: (item: ItemCatalogo) => void;
   onCopiar?: (texto: string) => void;
@@ -148,6 +155,16 @@ function BloqueCatalogo({
           </select>
           <button type="submit" className="btn mini" disabled={ocupado || seleccion === ""}>
             Añadir
+          </button>
+          <button
+            type="button"
+            className="btn mini"
+            disabled={ocupado}
+            aria-label={ETIQUETA_ALTA[alta]}
+            title={ETIQUETA_ALTA[alta]}
+            onClick={() => onAlta(alta)}
+          >
+            +
           </button>
         </form>
       )}
@@ -230,6 +247,7 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [confirmando, setConfirmando] = useState<Confirmacion | null>(null);
+  const [alta, setAlta] = useState<ClaveEditable | null>(null);
 
   // Estado del formulario de alta de responsable
   const [idUsuario, setIdUsuario] = useState("");
@@ -245,6 +263,7 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
     setError(null);
     setAviso(null);
     setConfirmando(null);
+    setAlta(null);
     setIdUsuario("");
     setEsPreventa(false);
     setEsJefeProyecto(false);
@@ -353,6 +372,28 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
     );
   };
 
+  // Los `m_Form<X>_Alta`: recargan el combo, eligen la fila nueva y llaman a `ComandoAlta<X>_Click`, que la enlaza
+  // al expediente (`Form_FormExpedienteEntidades.cls:1318-1990`); aquí con el mismo endpoint que «Añadir».
+  const enlazarNueva = (clave: ClaveEditable, fila: RespuestaEntidad) => {
+    const enlace: Partial<Record<ClaveEditable, () => Promise<void>>> = {
+      pecal: () => anadirPecal(ficha.id, fila.id, actuando),
+      cpv: () => anadirCpv(ficha.id, fila.id, actuando),
+      lugares: () => anadirLugar(ficha.id, fila.id, actuando),
+      comerciales: () => anadirComercial(ficha.id, fila.id, actuando),
+      racs: () => anadirRac(ficha.id, fila.id, actuando),
+    };
+    const operacion = enlace[clave];
+    if (!operacion) return;
+    // PECAL es femenino en el legacy («Esa PECAL»).
+    const f = clave === "pecal";
+    const singular = NOMBRE_SINGULAR[clave];
+    const mensaje = `${singular.charAt(0).toUpperCase()}${singular.slice(1)} «${fila.nombre}» ${f ? "dada" : "dado"} de alta y ${f ? "añadida" : "añadido"} al expediente.`;
+    void escribir(async () => {
+      await cliente.invalidateQueries({ queryKey: ["entidades-opciones", ficha.id] });
+      await operacion();
+    }, mensaje);
+  };
+
   const ops = opciones.data;
 
   return (
@@ -371,6 +412,8 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
       <div className="fi-entidades">
         <BloqueCatalogo
           titulo="PECAL"
+          alta="pecal"
+          onAlta={setAlta}
           etiquetaSelector="Añadir PECAL"
           items={detalle.pecal}
           opciones={ops?.pecal ?? []}
@@ -391,6 +434,8 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
 
         <BloqueCatalogo
           titulo="CPV"
+          alta="cpv"
+          onAlta={setAlta}
           etiquetaSelector="Añadir CPV"
           items={detalle.cpvs}
           opciones={ops?.cpvs ?? []}
@@ -413,6 +458,8 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
 
         <BloqueCatalogo
           titulo="Lugares de ejecución"
+          alta="lugares"
+          onAlta={setAlta}
           etiquetaSelector="Añadir lugar de ejecución"
           items={detalle.lugares}
           opciones={ops?.lugares ?? []}
@@ -438,6 +485,8 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
 
         <BloqueCatalogo
           titulo="Comerciales"
+          alta="comerciales"
+          onAlta={setAlta}
           etiquetaSelector="Añadir comercial"
           items={detalle.comerciales}
           opciones={ops?.comerciales ?? []}
@@ -461,6 +510,8 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
 
         <BloqueCatalogo
           titulo="RAC"
+          alta="racs"
+          onAlta={setAlta}
           etiquetaSelector="Añadir RAC"
           items={detalle.racs.map((r) => ({
             id: r.id,
@@ -821,6 +872,15 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
           )}
         </section>
       </div>
+
+      {alta && puedeEditar && (
+        <AltaRapida
+          clave={alta}
+          actuando={actuando}
+          onCerrar={() => setAlta(null)}
+          onCreada={(fila) => enlazarNueva(alta, fila)}
+        />
+      )}
 
       {confirmando && (
         <ConfirmarQuitar
