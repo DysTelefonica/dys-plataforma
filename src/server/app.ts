@@ -46,6 +46,7 @@ import { registrarRegistrar } from "./registrar.js";
 import { registrarMe } from "./rutas-me.js";
 import { registrarSuministradores } from "./suministradores.js";
 import { registrarTareas } from "./tareas.js";
+import { registrarUsuarioTecnico } from "./usuario-tecnico.js";
 
 export type AppOptions = {
   commit: string;
@@ -204,6 +205,7 @@ export async function buildApp({
   registrarEntidades(app, db);
   registrarEntidadesEscritura(app, db, avisoE2E);
   registrarEmpresasEscritura(app, db, avisoE2E);
+  registrarUsuarioTecnico(app, db, ahora);
   for (const plugin of plugins) await app.register(plugin);
 
   if (webRoot && existsSync(join(webRoot, "index.html"))) {

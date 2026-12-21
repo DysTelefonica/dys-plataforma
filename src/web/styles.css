@@ -3173,6 +3173,15 @@ tr.flag th[scope="row"] {
   min-width: 220px;
   flex: 1;
 }
+.fe-resp-persona {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.fe-resp-persona select {
+  flex: 1;
+  min-width: 0;
+}
 .fe-check {
   display: inline-flex;
   align-items: center;

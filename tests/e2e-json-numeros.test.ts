@@ -57,9 +57,6 @@ async function insertar(tabla: string, fila: Fila) {
 }
 
 beforeAll(async () => {
-  await sql`CREATE SCHEMA lanzadera_legacy`.execute(bd.db);
-  await sql`CREATE TABLE lanzadera_legacy.tbusuariosaplicaciones (
-      id integer PRIMARY KEY, correousuario varchar(255), nombre varchar(255))`.execute(bd.db);
   await insertar("tbestados", { IDEstado: 1, Estado: "Adjudicado" });
   for (const e of entrada.expedientes) {
     const { key: _key, colecciones, ...cabecera } = e;

@@ -10,6 +10,7 @@ import {
 import type { Ficha } from "../shared/ficha";
 import { esTramitador } from "../shared/perfil";
 import { AltaRapida, ETIQUETA_ALTA } from "./AltaRapida";
+import { AltaTecnico } from "./AltaTecnico";
 import {
   ApiError,
   anadirAnualidad,
@@ -241,6 +242,7 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
   const [aviso, setAviso] = useState<string | null>(null);
   const [confirmando, setConfirmando] = useState<Confirmacion | null>(null);
   const [alta, setAlta] = useState<ClaveEditable | null>(null);
+  const [altaTecnico, setAltaTecnico] = useState(false);
 
   // Estado del formulario de alta de responsable
   const [idUsuario, setIdUsuario] = useState("");
@@ -267,6 +269,7 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
     setAviso(null);
     setConfirmando(null);
     setAlta(null);
+    setAltaTecnico(false);
     limpiarFormularioResponsable();
     setFormAnio(ANUALIDAD_VACIA);
   }, [ficha.id]);
@@ -324,6 +327,18 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
     void escribir(accion.ejecutar, accion.mensajeExito);
   };
 
+  /** Como el Access: quien ya es responsable abre su edición con sus valores; no se escribe hasta guardar. */
+  const abrirEdicion = (existente: (typeof detalle.responsables)[number]) => {
+    setError(null);
+    setEditandoRel(existente.id);
+    setEsPreventa(existente.esPreventa);
+    setEsJefeProyecto(existente.jefeProyecto);
+    setCorreoSiempre(existente.avisos);
+    setAviso(
+      `«${existente.nombre}» ya es responsable: se abre su edición. Cambie las casillas y pulse «Guardar responsable».`,
+    );
+  };
+
   const enviarResponsable = (evento: FormEvent) => {
     evento.preventDefault();
     const uid = Number(idUsuario);
@@ -333,15 +348,7 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
     }
     const existente = editandoRel === null ? responsableExistente(detalle.responsables, uid) : null;
     if (existente) {
-      // Como el Access: quien ya es responsable abre su edición con sus valores; no se escribe hasta guardar.
-      setError(null);
-      setEditandoRel(existente.id);
-      setEsPreventa(existente.esPreventa);
-      setEsJefeProyecto(existente.jefeProyecto);
-      setCorreoSiempre(existente.avisos);
-      setAviso(
-        `«${existente.nombre}» ya es responsable: se abre su edición. Cambie las casillas y pulse «Guardar responsable».`,
-      );
+      abrirEdicion(existente);
       return;
     }
     if (editandoRel !== null) {
@@ -430,6 +437,22 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
       await cliente.invalidateQueries({ queryKey: ["entidades-opciones", ficha.id] });
       await operacion();
     }, mensaje);
+  };
+
+  // `m_FormAltaUsuario_Alta`: recarga el combo de responsables y abre el editor del responsable con el usuario nuevo
+  // (`Form_FormExpedienteEntidades.cls:1167-1190`); aquí, el formulario de alta de responsable con esa persona elegida.
+  const usuarioTecnicoAlta = (idNuevo: number) => {
+    setAltaTecnico(false);
+    void (async () => {
+      await cliente.invalidateQueries({ queryKey: ["entidades-opciones", ficha.id] });
+      setError(null);
+      setIdUsuario(String(idNuevo));
+      // `AbrirEditorResponsable`: si ya es responsable abre su edición; si no, el alta con esa persona elegida.
+      const yaEs = responsableExistente(detalle.responsables, idNuevo);
+      if (yaEs) abrirEdicion(yaEs);
+      else
+        setAviso("Usuario técnico registrado. Marque sus opciones y pulse «Añadir responsable».");
+    })();
   };
 
   const ops = opciones.data;
@@ -604,22 +627,34 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
             <form className="fe-resp-alta" onSubmit={enviarResponsable} noValidate>
               <div className="fld fe-resp-sel">
                 <label htmlFor={`${base}-resp-usuario`}>Persona</label>
-                <select
-                  id={`${base}-resp-usuario`}
-                  value={idUsuario}
-                  disabled={ocupado || !ops || editandoRel !== null}
-                  onChange={(e) => {
-                    setError(null);
-                    setIdUsuario(e.target.value);
-                  }}
-                >
-                  <option value="">Seleccionar…</option>
-                  {(ops?.usuarios ?? []).map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.nombre}
-                    </option>
-                  ))}
-                </select>
+                <div className="fe-resp-persona">
+                  <select
+                    id={`${base}-resp-usuario`}
+                    value={idUsuario}
+                    disabled={ocupado || !ops || editandoRel !== null}
+                    onChange={(e) => {
+                      setError(null);
+                      setIdUsuario(e.target.value);
+                    }}
+                  >
+                    <option value="">Seleccionar…</option>
+                    {(ops?.usuarios ?? []).map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.nombre}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="btn mini"
+                    disabled={ocupado}
+                    aria-label="Nuevo técnico"
+                    title="Dar de alta un usuario nuevo"
+                    onClick={() => setAltaTecnico(true)}
+                  >
+                    +
+                  </button>
+                </div>
               </div>
               <label className="fe-check">
                 <input
@@ -951,6 +986,14 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
           actuando={actuando}
           onCerrar={() => setAlta(null)}
           onCreada={(fila) => enlazarNueva(alta, fila)}
+        />
+      )}
+
+      {altaTecnico && puedeEditar && (
+        <AltaTecnico
+          actuando={actuando}
+          onAlta={usuarioTecnicoAlta}
+          onCerrar={() => setAltaTecnico(false)}
         />
       )}
 

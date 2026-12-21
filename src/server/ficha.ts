@@ -276,10 +276,11 @@ export function registrarFicha(app: FastifyInstance, db: Kysely<Database>): void
           avisos: string | null;
         }>`
           SELECT r.idexpedienteresponsable AS "relId", r.idusuario AS id,
-                 coalesce(u.nombre, 'Usuario ' || r.idusuario) AS nombre,
+                 coalesce(l.nombre, u.nombre, 'Usuario ' || r.idusuario) AS nombre,
                  r.espreventa AS preventa, r.esjefeproyecto AS jp, r.correosiempre AS avisos
           FROM expedientes_legacy.tbexpedientesresponsables r
           LEFT JOIN expedientes.usuarios u ON u.id_lanzadera = r.idusuario
+          LEFT JOIN lanzadera_legacy.tbusuariosaplicaciones l ON l.id = r.idusuario
           WHERE r.idexpediente = ${id} ORDER BY r.idexpedienteresponsable`.execute(db),
         sql<Ficha["entidades"]["anualidades"][number]>`
           SELECT "año" AS anio, biiva, biipsi, biigic, biexenta,

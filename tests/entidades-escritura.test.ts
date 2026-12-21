@@ -1147,11 +1147,6 @@ describe.each(RELACIONES)("catálogo $clave: baja concurrente", (c) => {
 describe("aviso real a E2E al renombrar (adaptador de la carpeta de entrada)", () => {
   let carpeta: string;
 
-  beforeAll(async () => {
-    await sql`CREATE SCHEMA IF NOT EXISTS lanzadera_legacy`.execute(bd.db);
-    await sql`CREATE TABLE IF NOT EXISTS lanzadera_legacy.tbusuariosaplicaciones (
-      id integer PRIMARY KEY, correousuario varchar(255), nombre varchar(255))`.execute(bd.db);
-  });
   beforeEach(async () => {
     await app.close();
     carpeta = mkdtempSync(join(tmpdir(), "catalogos-e2e-"));

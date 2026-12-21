@@ -65,6 +65,21 @@ async function bloquear(trx: Trx, id: number): Promise<void> {
   if (rows.length === 0) throw new Rechazo(404, "Expediente no encontrado.");
 }
 
+/**
+ * Las personas que se pueden elegir como responsables: las de `getUsuariosTecnicos` (`constructor.bas:278-318`; combo
+ * en `Form_FormExpedienteEntidades.cls:1901-1913`), todas las de `TbUsuariosAplicaciones` con `FechaBaja Is Null`, con su
+ * `Nombre` y sin mirar sus permisos. Mientras el acceso sea el provisional, las personas con cuenta web que la Lanzadera
+ * no tiene (su `id_lanzadera` es sintético) se ofrecen igual; si la Lanzadera las tiene, manda ella: de baja no se ofrecen.
+ */
+const USUARIOS_ELEGIBLES = sql`(
+  SELECT l.id, coalesce(l.nombre, '') AS nombre FROM lanzadera_legacy.tbusuariosaplicaciones l
+  WHERE l.fechabaja IS NULL
+  UNION ALL
+  SELECT w.id_lanzadera AS id, w.nombre FROM expedientes.usuarios w
+  WHERE w.id_lanzadera IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM lanzadera_legacy.tbusuariosaplicaciones l WHERE l.id = w.id_lanzadera)
+)`;
+
 export async function sincronizarCabeceraPecal(trx: Trx, id: number): Promise<void> {
   const { rows } = await sql<{ pecal: string }>`
     SELECT DISTINCT p.pecal
@@ -174,10 +189,7 @@ export function registrarEntidadesFicha(
           FROM expedientes_legacy.tbracs
           ORDER BY lower(rac), idrac`.execute(db),
         sql<{ id: number; nombre: string }>`
-          SELECT id_lanzadera AS id, nombre
-          FROM expedientes.usuarios
-          WHERE id_lanzadera IS NOT NULL
-          ORDER BY lower(nombre), id_lanzadera`.execute(db),
+          SELECT id, nombre FROM ${USUARIOS_ELEGIBLES} u ORDER BY lower(nombre), id`.execute(db),
       ]);
       return {
         comerciales: comerciales.rows,
@@ -407,8 +419,9 @@ export function registrarEntidadesFicha(
       throw new Rechazo(409, MENSAJES_ENTIDADES_FICHA.usuarioNoIndicado);
     }
     // `idUsuario` es el id de la Lanzadera, el que el legacy guarda en `IDUsuario`; sin él no se asigna.
-    const usuario = await sql`SELECT 1 FROM expedientes.usuarios
-      WHERE id_lanzadera = ${datos.idUsuario}`.execute(trx);
+    // Solo a quien ofrece el combo (`USUARIOS_ELEGIBLES`).
+    const usuario =
+      await sql`SELECT 1 FROM ${USUARIOS_ELEGIBLES} u WHERE u.id = ${datos.idUsuario}`.execute(trx);
     if (usuario.rows.length === 0) {
       throw new Rechazo(409, MENSAJES_ENTIDADES_FICHA.usuarioNoEncontrado);
     }

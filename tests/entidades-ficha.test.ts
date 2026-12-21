@@ -464,6 +464,95 @@ describe("Responsables", () => {
   });
 });
 
+describe("Responsables: usuarios de la Lanzadera sin cuenta web (alta de técnico desde la ficha, EXP-104)", () => {
+  const ALTA = 777001;
+  const BAJA = 777002;
+
+  beforeEach(async () => {
+    await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones
+      (id, correousuario, nombre, usuariored, activado, fechabaja)
+      VALUES (${ALTA}, 'usuario-bf8e32d5@telefonica.com', 'Lanzadera Alta Uat', 'lanz.alta', -1, NULL),
+             (${BAJA}, 'usuario-46159042@telefonica.com', 'Lanzadera Baja Uat', 'lanz.baja', 0, '2026-01-01 00:00:00')`.execute(
+      bd.db,
+    );
+  });
+  afterEach(async () => {
+    await sql`DELETE FROM expedientes_legacy.tbexpedientesresponsables
+      WHERE idexpediente = ${EXP}`.execute(bd.db);
+    await sql`DELETE FROM lanzadera_legacy.tbusuariosaplicaciones
+      WHERE id IN (${ALTA}, ${BAJA})`.execute(bd.db);
+  });
+
+  it("el combo recoge a los activos de la Lanzadera (como getUsuariosTecnicos) sin repetir a los que ya tienen cuenta web y sin los de baja", async () => {
+    const opciones = (
+      await get(`/api/expedientes/${EXP}/entidades/opciones`)
+    ).json<OpcionesEntidadesFicha>();
+    expect(opciones.usuarios).toContainEqual({ id: ALTA, nombre: "Lanzadera Alta Uat" });
+    expect(opciones.usuarios.map((u) => u.id)).not.toContain(BAJA);
+    expect(opciones.usuarios.filter((u) => u.id === CARLA.lanzadera)).toHaveLength(1);
+    const nombres = opciones.usuarios.map((u) => u.nombre.toLowerCase());
+    expect(nombres).toEqual([...nombres].sort((a, b) => a.localeCompare(b, "es")));
+  });
+
+  it("se puede añadir como responsable y la ficha lo muestra con su nombre; el de baja se rechaza sin escribir", async () => {
+    const baja = await post(`/api/expedientes/${EXP}/responsables`, { idUsuario: BAJA });
+    expect(baja.statusCode).toBe(409);
+    expect(baja.json()).toEqual({ error: "El usuario indicado no existe." });
+    const alta = await post(`/api/expedientes/${EXP}/responsables`, { idUsuario: ALTA });
+    expect(alta.statusCode, alta.body).toBe(204);
+    const lista = (await get(`/api/expedientes/${EXP}`)).json<Ficha>().entidades.detalle
+      .responsables;
+    expect(lista.map((r) => [r.usuarioId, r.nombre])).toEqual([[ALTA, "Lanzadera Alta Uat"]]);
+  });
+
+  // Paridad con `getUsuariosTecnicos` (constructor.bas:278-318): TbUsuariosAplicaciones con FechaBaja Is Null, sin mirar
+  // permisos, con el Nombre de la Lanzadera (Usuario.Nombre; Form_FormExpedienteEntidades.cls:1901-1913).
+  it("si la persona con cuenta web existe en la Lanzadera manda la Lanzadera: su nombre en el combo y en la ficha, y de baja no se ofrece ni se acepta", async () => {
+    await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones
+      (id, correousuario, nombre, activado, fechabaja)
+      VALUES (${CARLA.lanzadera}, 'usuario-dc5caaf0@telefonica.com', 'Carla En La Lanzadera', -1, NULL),
+             (${MARTA_ID.lanzadera}, 'usuario-f1bf2177@telefonica.com', 'Marta De Baja', 0, '2026-01-01 00:00:00')`.execute(
+      bd.db,
+    );
+    try {
+      const opciones = (
+        await get(`/api/expedientes/${EXP}/entidades/opciones`)
+      ).json<OpcionesEntidadesFicha>();
+      expect(opciones.usuarios.filter((u) => u.id === CARLA.lanzadera)).toEqual([
+        { id: CARLA.lanzadera, nombre: "Carla En La Lanzadera" },
+      ]);
+      expect(opciones.usuarios.map((u) => u.id)).not.toContain(MARTA_ID.lanzadera);
+      const marta = await post(`/api/expedientes/${EXP}/responsables`, {
+        idUsuario: MARTA_ID.lanzadera,
+      });
+      expect(marta.statusCode).toBe(409);
+      expect(marta.json()).toEqual({ error: "El usuario indicado no existe." });
+      const carla = await post(`/api/expedientes/${EXP}/responsables`, {
+        idUsuario: CARLA.lanzadera,
+      });
+      expect(carla.statusCode, carla.body).toBe(204);
+      const lista = (await get(`/api/expedientes/${EXP}`)).json<Ficha>().entidades.detalle
+        .responsables;
+      expect(lista.map((r) => r.nombre)).toEqual(["Carla En La Lanzadera"]);
+    } finally {
+      await sql`DELETE FROM lanzadera_legacy.tbusuariosaplicaciones
+        WHERE id IN (${CARLA.lanzadera}, ${MARTA_ID.lanzadera})`.execute(bd.db);
+    }
+  });
+
+  it("un activo de la Lanzadera sin ningún permiso de Expedientes también se ofrece (el Access no filtra por EsUsuarioTecnico)", async () => {
+    await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicacionespermisos
+      (correousuario, idaplicacion, esusuariotecnico, esusuariosinacceso)
+      VALUES ('usuario-bf8e32d5@telefonica.com', 19, 'No', 'Sí')`.execute(bd.db);
+    const opciones = (
+      await get(`/api/expedientes/${EXP}/entidades/opciones`)
+    ).json<OpcionesEntidadesFicha>();
+    expect(opciones.usuarios.map((u) => u.id)).toContain(ALTA);
+    await sql`DELETE FROM lanzadera_legacy.tbusuariosaplicacionespermisos
+      WHERE correousuario = 'usuario-bf8e32d5@telefonica.com'`.execute(bd.db);
+  });
+});
+
 describe("Responsables: paridad con el legacy (modResponsablesEdit, EliminarResponsable)", () => {
   type Fila = {
     idusuario: number;

@@ -113,11 +113,20 @@ import {
   resumenSalidaSchema,
 } from "../shared/suplantacion";
 import { type Proximos, proximosSchema, type Tareas, tareasSchema } from "../shared/tareas";
+import {
+  type AltaUsuarioTecnico,
+  type RespuestaAltaTecnico,
+  respuestaAltaTecnicoSchema,
+  respuestaExistenteSchema,
+  type UsuarioExistente,
+} from "../shared/usuario-tecnico";
 
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** El cuerpo JSON de la respuesta de error, por si lleva más que el mensaje. */
+    readonly cuerpo: Record<string, unknown> | null = null,
   ) {
     super(message);
   }
@@ -126,8 +135,10 @@ export class ApiError extends Error {
 async function enviar(url: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(url, { credentials: "same-origin", ...init });
   if (res.ok) return res;
-  const cuerpo = (await res.json().catch(() => null)) as { error?: string } | null;
-  throw new ApiError(res.status, cuerpo?.error ?? `Error ${res.status}`);
+  const cuerpo = (await res.json().catch(() => null)) as
+    | ({ error?: string } & Record<string, unknown>)
+    | null;
+  throw new ApiError(res.status, cuerpo?.error ?? `Error ${res.status}`, cuerpo);
 }
 
 /** `null` si no hay sesión. */
@@ -723,6 +734,27 @@ export async function editarResponsable(
 
 export const quitarResponsable = (expediente: number, idRel: number, actuando: boolean) =>
   deleteEntidad(expediente, "responsables", idRel, actuando);
+
+/** `UsuarioRegistrado_BuscarPorCorreo`: el usuario que ya tiene ese correo, o `null`. */
+export async function fetchUsuarioExistente(correo: string): Promise<UsuarioExistente | null> {
+  const params = new URLSearchParams({ correo });
+  return respuestaExistenteSchema.parse(
+    await (await enviar(`/api/usuarios-tecnicos/existente?${params.toString()}`)).json(),
+  ).existente;
+}
+
+/** Alta de un usuario técnico (`UsuarioRegistrado_Alta`). Rechazos con el mensaje del legacy: `ApiError` 400 o 409. */
+export async function altaUsuarioTecnico(
+  cuerpo: AltaUsuarioTecnico,
+  actuando: boolean,
+): Promise<RespuestaAltaTecnico> {
+  const res = await enviar("/api/usuarios-tecnicos", {
+    method: "POST",
+    headers: cabecerasEscritura(actuando),
+    body: JSON.stringify(cuerpo),
+  });
+  return respuestaAltaTecnicoSchema.parse(await res.json());
+}
 
 export const anadirAnualidad = (expediente: number, cuerpo: AltaAnualidad, actuando: boolean) =>
   postEntidad(expediente, "anualidades", cuerpo, actuando);

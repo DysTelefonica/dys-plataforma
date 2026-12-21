@@ -128,10 +128,7 @@ async function usuarioRedDeCarla(): Promise<string> {
 beforeAll(async () => {
   bd = await crearBd();
   await sembrar(bd.db);
-  // Lanzadera no está en la réplica: el JSON lee de ella los responsables (vacía, salen a null).
-  await sql`CREATE SCHEMA lanzadera_legacy`.execute(bd.db);
-  await sql`CREATE TABLE lanzadera_legacy.tbusuariosaplicaciones (
-      id integer PRIMARY KEY, correousuario varchar(255), nombre varchar(255))`.execute(bd.db);
+  // `lanzadera_legacy.tbusuariosaplicaciones` (réplica 0017) está vacía: el JSON saca los responsables a null.
 });
 afterAll(async () => {
   await bd.cerrar();

@@ -77,9 +77,6 @@ const ficheros = () => readdirSync(carpeta).sort();
 beforeAll(async () => {
   bd = await crearBd();
   await sembrarUsuarios(bd.db);
-  await sql`CREATE SCHEMA lanzadera_legacy`.execute(bd.db);
-  await sql`CREATE TABLE lanzadera_legacy.tbusuariosaplicaciones (
-      id integer PRIMARY KEY, correousuario varchar(255), nombre varchar(255))`.execute(bd.db);
   await sql`INSERT INTO expedientes_legacy.tbsuministradores
     (idsuministrador, nombre, cif, nemotecnico, consorciopropio)
     VALUES (${EMPRESA}, 'Empresa Sintética Uno', 'B99970001', 'ESU', 'No'),

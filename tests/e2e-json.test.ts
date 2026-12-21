@@ -82,10 +82,7 @@ async function insertar(tabla: string, fila: Fila) {
 }
 
 beforeAll(async () => {
-  // Lanzadera no está en la réplica: la persona de cada responsable vive en su propio esquema.
-  await sql`CREATE SCHEMA lanzadera_legacy`.execute(bd.db);
-  await sql`CREATE TABLE lanzadera_legacy.tbusuariosaplicaciones (
-      id integer PRIMARY KEY, correousuario varchar(255), nombre varchar(255))`.execute(bd.db);
+  // La persona de cada responsable vive en `lanzadera_legacy.tbusuariosaplicaciones` (réplica 0017).
   for (const u of semilla.usuarios) {
     await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones (id, correousuario, nombre)
       VALUES (${u.ID}, ${u.CorreoUsuario}, ${u.Nombre})`.execute(bd.db);
