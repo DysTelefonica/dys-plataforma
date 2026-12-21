@@ -419,9 +419,10 @@ describe("GET /api/busqueda/exportar", () => {
   it("tiene las mismas columnas que la exportación de la bandeja", async () => {
     const { hoja } = await libro("?q=zzfix");
     expect(hoja.rowCount).toBe(7);
-    expect(hoja.columnCount).toBe(52);
+    expect(hoja.columnCount).toBe(54);
     expect(hoja.getRow(1).getCell(3).value).toBe("Contratistas");
     expect(hoja.getRow(1).getCell(52).value).toBe("Hitos");
+    expect(hoja.getRow(1).getCell(54).value).toBe("OrdinalE2E");
   });
 
   it("filas igual a las coincidencias de la búsqueda", async () => {
@@ -434,10 +435,10 @@ describe("GET /api/busqueda/exportar", () => {
     expect((await exportar("?foo=1")).statusCode).toBe(400);
   });
 
-  it("ids restringe la exportación a esos expedientes, en el orden de la búsqueda", async () => {
+  it("ids restringe la exportación a esos expedientes, en el orden de la lista", async () => {
     const { hoja } = await libro("?ids=9004,9002,9003");
     expect(hoja.rowCount).toBe(4);
-    expect([2, 3, 4].map((f) => hoja.getRow(f).getCell(1).value)).toEqual([9002, 9003, 9004]);
+    expect([2, 3, 4].map((f) => hoja.getRow(f).getCell(1).value)).toEqual([9004, 9002, 9003]);
   });
 
   it("ids se combina con los criterios: solo salen los que cumplen ambas cosas", async () => {

@@ -8,13 +8,16 @@ import {
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import type { Me } from "../shared/auth";
-import type { CriteriosBusqueda, NodoBusqueda } from "../shared/busqueda";
+import type { Consulta, CriteriosBusqueda, NodoBusqueda } from "../shared/busqueda";
 import { MENSAJES, type ResultadoCambioTipo } from "../shared/cambiar-tipo";
 import { mensajeResultado } from "../shared/e2e";
 import { esTramitador } from "../shared/perfil";
 import {
+  ApiError,
   alternarE2e,
   eliminarExpediente,
+  exportarInformeUnificado,
+  exportarListaBusqueda,
   fetchBusqueda,
   fetchEstadoE2e,
   fetchHijosBusqueda,
@@ -51,6 +54,8 @@ import {
   valorMostrado,
 } from "./busqueda-mostrar-estado";
 import { CambiarTipo } from "./CambiarTipo";
+import { DialogoConsulta } from "./DialogoConsulta";
+import { descargar } from "./descarga";
 
 const RETARDO_PALABRA_CLAVE = 400;
 const n = (x: number) => x.toLocaleString("es-ES");
@@ -324,6 +329,37 @@ export function Busqueda({ me }: { me: Me }) {
     void queryClient.invalidateQueries({ queryKey: ["busqueda-hijos"] });
   };
 
+  // Los Excel de la búsqueda (`ComandoExportarExcel*` e `ComandoInformeUnificado`) preguntan antes el
+  // tipo de consulta (`FormEleccionTipoConsulta`): Simple o Completa. Con una lista, sus filas; sin ella,
+  // el Informe Unificado de las tres.
+  const [exportando, setExportando] = useState<number[] | "unificado" | null>(null);
+  const exportar = useMutation({
+    mutationFn: ({ que, consulta }: { que: number[] | "unificado"; consulta: Consulta }) =>
+      que === "unificado"
+        ? exportarInformeUnificado(
+            peticion,
+            {
+              am: vistas.am.map((x) => x.id),
+              lo: vistas.lo.map((x) => x.id),
+              ba: vistas.ba.map((x) => x.id),
+            },
+            consulta,
+          )
+        : exportarListaBusqueda(que, consulta),
+    onSuccess: ({ blob, nombre }) => {
+      descargar(blob, nombre);
+      setBloqueo(null);
+      setHecho(`Excel descargado: ${nombre}.`);
+    },
+    onError: (fallo) => {
+      setHecho(null);
+      setBloqueo(
+        fallo instanceof ApiError
+          ? fallo.message
+          : "No se ha podido generar el Excel. Inténtelo de nuevo.",
+      );
+    },
+  });
   const abrir = (id: number) => navigate(`/expedientes/${id}`, { state: { busqueda: search } });
   const rol = {
     tramitador: esTramitador(me.perfil),
@@ -371,6 +407,15 @@ export function Busqueda({ me }: { me: Me }) {
               {errorEstado}
             </p>
           )}
+          <button
+            type="button"
+            className="btn"
+            disabled={cuentas.total === 0 || exportar.isPending}
+            title="Va a generar un excel partiendo de los registros padres con los hijos en sus posiciones correspondientes"
+            onClick={() => setExportando("unificado")}
+          >
+            Informe Unificado
+          </button>
           <ul className="bq-tally num" aria-label="Contadores de resultados">
             <li>
               AMS <b>{n(cuentas.am)}</b>
@@ -427,7 +472,16 @@ export function Busqueda({ me }: { me: Me }) {
           alEliminar={eliminar}
           enlazadoE2e={enlazadoE2e}
           alEnlazarE2e={enlazarE2e}
-          excelDe={(ids) => `/api/busqueda/exportar?${new URLSearchParams({ ids: ids.join(",") })}`}
+          alExportar={setExportando}
+        />
+      )}
+      {exportando !== null && (
+        <DialogoConsulta
+          onEjecutar={(consulta) => {
+            exportar.mutate({ que: exportando, consulta });
+            setExportando(null);
+          }}
+          onCerrar={() => setExportando(null)}
         />
       )}
       {bloqueo && (

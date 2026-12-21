@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { TIPOS_NODO } from "./busqueda.js";
+import { OPCIONES_CONSULTA, TIPOS_NODO } from "./busqueda.js";
 
 /**
  * Búsqueda Simplificada (legacy `FormExpedientesGestionTecnica`, «Abrir como técnico»): cinco criterios
@@ -18,6 +18,11 @@ export const criteriosTecnicosSchema = z.strictObject({
   empresa: z.string().min(1).max(1000).optional(),
 });
 export type CriteriosTecnicos = z.infer<typeof criteriosTecnicosSchema>;
+
+/** «Exportar»: los mismos criterios y la elección Completa/Simple del diálogo (sin ella, la completa). */
+export const exportarTecnicaSchema = criteriosTecnicosSchema.extend({
+  consulta: z.enum(OPCIONES_CONSULTA).optional(),
+});
 
 export const filaTecnicaSchema = z.object({
   id: z.number().int(),

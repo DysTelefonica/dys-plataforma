@@ -81,6 +81,8 @@ const CABECERAS = [
   "Comerciales",
   "Racs",
   "Hitos",
+  "EnlazadoE2E",
+  "OrdinalE2E",
 ];
 
 const get = (query = "", headers: { cookie: string } = cookie) =>
@@ -142,7 +144,7 @@ describe("GET /api/expedientes/exportar.xlsx: hoja", () => {
     const hoja = wb.getWorksheet("Expedientes") as ExcelJS.Worksheet;
     expect((hoja.getRow(1).values as ExcelJS.CellValue[]).slice(1)).toEqual(CABECERAS);
     expect(hoja.views[0]).toMatchObject({ state: "frozen", ySplit: 1 });
-    expect(hoja.autoFilter).toBe("A1:AZ1");
+    expect(hoja.autoFilter).toBe("A1:BB1");
   });
 
   it("sin filtros trae tantas filas como el total de la bandeja", async () => {

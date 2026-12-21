@@ -6,6 +6,7 @@ import {
   exportarBusquedaSchema,
   type HijosBusqueda,
   hijosBusquedaQuerySchema,
+  informeUnificadoSchema,
   type NodoBusqueda,
   type OpcionesBusqueda,
   type ResultadoBusqueda,
@@ -17,9 +18,9 @@ import {
   CADENA_CONTRATISTAS,
   DESDE_EXPEDIENTE_ENTIDADES,
   errorDeTope,
+  INFORMES,
   MAX_FILAS_EXPORTACION,
   responderXlsx,
-  SELECT_COLUMNAS,
 } from "./exportar.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { CODIGO } from "./tareas.js";
@@ -251,17 +252,137 @@ export function registrarBusqueda(
   app.get("/api/busqueda/exportar", async (request, reply) => {
     const parsed = exportarBusquedaSchema.safeParse(request.query);
     if (!parsed.success) return reply.code(400).send({ error: errorDeConsulta(parsed.error) });
-    const { ids, ...criterios } = parsed.data;
+    const { ids, consulta = "completa", ...criterios } = parsed.data;
+    const informe = INFORMES[consulta];
     const { donde, total } = await coincidencias(criterios, ids);
     if (total > MAX_FILAS_EXPORTACION) return reply.code(400).send({ error: errorDeTope(total) });
 
+    // Con `ids`, las filas van en el orden de la lista que se exporta (el legacy conserva el de la lista).
+    const orden = ids
+      ? sql`array_position(${ids}::int[], e.idexpediente)`
+      : sql`${CODIGO}, e.idexpediente`;
     const { rows } = await sql<Record<string, string | number | null>>`
-      SELECT ${SELECT_COLUMNAS}
+      SELECT ${informe.select}
       FROM ${DESDE_EXPEDIENTE_ENTIDADES}
       WHERE ${donde}
-      ORDER BY ${CODIGO}, e.idexpediente
+      ORDER BY ${orden}
       LIMIT ${MAX_FILAS_EXPORTACION}`.execute(db);
     const hoy = hoyEnMadrid(ahora());
-    return responderXlsx(reply, rows, `busqueda-expedientes-${hoy.replaceAll("-", "")}.xlsx`);
+    return responderXlsx(
+      reply,
+      rows,
+      `busqueda-expedientes-${hoy.replaceAll("-", "")}.xlsx`,
+      informe.libro,
+    );
   });
+
+  // «Informe Unificado» (`ComandoInformeUnificado_Click` y `getExcelConsulta`,
+  // `Form_FormEleccionTipoConsulta.cls:314-370`): las tres listas, en el orden AM, Lotes y Basados.
+  app.get("/api/busqueda/informe-unificado", async (request, reply) => {
+    const parsed = informeUnificadoSchema.safeParse(request.query);
+    if (!parsed.success) return reply.code(400).send({ error: errorDeConsulta(parsed.error) });
+    const { am = [], lo = [], ba = [], consulta = "completa", ...criterios } = parsed.data;
+    const informe = INFORMES[consulta];
+
+    const orden = await app.observability.measureBlock("export.informe_unificado_orden", () =>
+      ordenUnificado(db, [...am, ...lo, ...ba], criterios),
+    );
+    if (orden.length > MAX_FILAS_EXPORTACION) {
+      return reply.code(400).send({ error: errorDeTope(orden.length) });
+    }
+    const { rows } = await app.observability.measureBlock("export.informe_unificado_query", () =>
+      sql<Record<string, string | number | null>>`
+        SELECT ${informe.select}
+        FROM ${DESDE_EXPEDIENTE_ENTIDADES}
+        WHERE e.idexpediente = ANY(${orden}::int[])
+        ORDER BY array_position(${orden}::int[], e.idexpediente)`.execute(db),
+    );
+
+    const hoy = hoyEnMadrid(ahora());
+    app.observability.audit({
+      action: "expediente.export_xlsx",
+      outcome: "success",
+      resource: { type: "informe_unificado_export", id: hoy },
+      message: "Unified report exported to Excel",
+      details: { row_count: rows.length },
+    });
+    return responderXlsx(
+      reply,
+      rows,
+      `informe-unificado-${hoy.replaceAll("-", "")}.xlsx`,
+      informe.libro,
+    );
+  });
+}
+
+/**
+ * Los criterios que acotan los derivados del Informe Unificado: los de `BusquedaVivo_TieneCriterios`
+ * (`modBusquedaVivo.bas:293-310`: PECAL, contratista, comercial, JP, RAC, calidad, técnico de
+ * seguridad y grado de clasificación). Los demás (palabra clave, estado, ámbito, Nº Exp, IDExp,
+ * Post-AGEDO, E2E) no cuentan para ellos aunque filtren las listas.
+ */
+const CRITERIOS_DE_DERIVADOS = [
+  "pecal",
+  "contratista",
+  "comercial",
+  "jp",
+  "rac",
+  "calidad",
+  "tecnico",
+  "seguridad",
+] as const satisfies readonly (keyof CriteriosBusqueda)[];
+
+/**
+ * Los ids del Informe Unificado en su orden (`RellenarLinea`, `FUNCIONES UTILES.bas:1925-2010`): cada
+ * fila de las listas, seguida en profundidad de sus derivados (`idexpedientepadre`), cada id una
+ * sola vez. Con algún criterio vivo, un derivado que no lo cumple no entra ni lo recorre. El legacy
+ * no ordena los derivados (`constructor.bas:1300-1361`, sin ORDER BY): aquí, por id.
+ */
+async function ordenUnificado(
+  db: Kysely<Database>,
+  raices: number[],
+  criterios: CriteriosBusqueda,
+): Promise<number[]> {
+  if (raices.length === 0) return [];
+  const { rows: aristas } = await sql<{ id: number; padre: number }>`
+    WITH RECURSIVE derivados AS (
+      SELECT idexpediente AS id, idexpedientepadre AS padre
+      FROM expedientes_legacy.tbexpedientes
+      WHERE idexpedientepadre = ANY(${raices}::int[])
+      UNION
+      SELECT c.idexpediente, c.idexpedientepadre
+      FROM expedientes_legacy.tbexpedientes c JOIN derivados d ON c.idexpedientepadre = d.id)
+    SELECT id, padre FROM derivados ORDER BY padre, id`.execute(db);
+  const hijos = new Map<number, number[]>();
+  for (const { id, padre } of aristas) hijos.set(padre, [...(hijos.get(padre) ?? []), id]);
+
+  const vivos: CriteriosBusqueda = {};
+  for (const clave of CRITERIOS_DE_DERIVADOS) {
+    if (criterios[clave] !== undefined) Object.assign(vivos, { [clave]: criterios[clave] });
+  }
+  let entran: Set<number> | null = null;
+  if (Object.keys(vivos).length > 0) {
+    const candidatos = [...new Set(aristas.map((a) => a.id))];
+    const { rows } = await sql<{ id: number }>`
+      SELECT e.idexpediente AS id FROM ${DESDE_EXPEDIENTE_ENTIDADES}
+      WHERE ${condicionesDe(vivos)} AND e.idexpediente = ANY(${candidatos}::int[])`.execute(db);
+    entran = new Set(rows.map((r) => r.id));
+  }
+
+  const usados = new Set<number>();
+  const orden: number[] = [];
+  for (const raiz of raices) {
+    const pila = [raiz];
+    for (let id = pila.pop(); id !== undefined; id = pila.pop()) {
+      if (usados.has(id)) continue;
+      usados.add(id);
+      orden.push(id);
+      const derivados = hijos.get(id) ?? [];
+      for (let i = derivados.length - 1; i >= 0; i--) {
+        const derivado = derivados[i] as number;
+        if (entran === null || entran.has(derivado)) pila.push(derivado);
+      }
+    }
+  }
+  return orden;
 }

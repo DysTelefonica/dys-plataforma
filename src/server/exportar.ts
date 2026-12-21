@@ -2,6 +2,7 @@ import { PassThrough } from "node:stream";
 import ExcelJS from "exceljs";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { type Kysely, type RawBuilder, sql } from "kysely";
+import type { Consulta } from "../shared/busqueda.js";
 import { ESTADO_TEXTO } from "../shared/estados.js";
 import { filtrosExpedientesSchema } from "../shared/expedientes.js";
 import type { Database } from "./db.js";
@@ -84,14 +85,27 @@ export const CADENA_CONTRATISTAS = sql`nullif(${unir(
         AND x.idpadre IS NULL AND lower(x.contratistaprincipal) = 'sí'`,
 )}, '')`;
 
-const CADENA_JPS = sql`nullif(CASE
-  WHEN lower(coalesce(e.agedysgenerico, '')) = 'sí' THEN NULL
-  ELSE ${unir(
-    sql`SELECT u.nombre AS v, r.idexpedienteresponsable AS ord
-        FROM expedientes_legacy.tbexpedientesresponsables r
-        JOIN expedientes.usuarios u ON u.id_lanzadera = r.idusuario
-        WHERE r.idexpediente = e.idexpediente AND lower(coalesce(r.esjefeproyecto, '')) <> 'no'`,
-  )} END, '')`;
+/**
+ * «Jefe Proyecto» como `InformeVivo_LeerJPs` (`modInformeVivo.bas:221-274`): todos los responsables
+ * con usuario, por `idexpedienteresponsable`, unidos con «|» y con su rol: « (JP)» si `EsJefeProyecto`
+ * es «Sí», « (Preventa)» si `esPreventa` lo es (ambos si los dos) y « (Técnico)» si ninguno
+ * (`InformeVivo_ResponsableConRol`, `:265-274`). Sin más filtro: el AGEDYS genérico no lo vacía.
+ */
+const CADENA_JPS = sql`nullif(${unir(
+  sql`SELECT coalesce(u.nombre, '') || CASE
+        WHEN lower(coalesce(r.esjefeproyecto, '')) = 'sí' OR lower(coalesce(r.espreventa, '')) = 'sí'
+        THEN (CASE WHEN lower(coalesce(r.esjefeproyecto, '')) = 'sí' THEN ' (JP)' ELSE '' END)
+          || (CASE WHEN lower(coalesce(r.espreventa, '')) = 'sí' THEN ' (Preventa)' ELSE '' END)
+        ELSE ' (Técnico)' END AS v,
+      r.idexpedienteresponsable AS ord
+    FROM expedientes_legacy.tbexpedientesresponsables r
+    JOIN expedientes.usuarios u ON u.id_lanzadera = r.idusuario
+    WHERE r.idexpediente = e.idexpediente`,
+)}, '')`;
+
+/** Enlace E2E vivo (`FechaBaja` nula), como `ExpedienteCompleto.getPropiedad` (`ExpedienteCompleto.cls:572-610`). */
+const ENLACE_E2E_VIVO = sql`EXISTS (SELECT 1 FROM expedientes_legacy.tbe2eenlaces l
+  WHERE l.idexpediente = e.idexpediente AND l.fechabaja IS NULL)`;
 
 const CADENA_COMERCIALES = sql`nullif(${cadenaDeVinculo(
   "tbexpedientescomerciales",
@@ -204,10 +218,48 @@ const COLUMNAS: Columna[] = [
   { cabecera: "Comerciales", expr: CADENA_COMERCIALES, tipo: "texto", ancho: 24 },
   { cabecera: "Racs", expr: CADENA_RACS, tipo: "texto", ancho: 24 },
   { cabecera: "Hitos", expr: CADENA_HITOS, tipo: "texto", ancho: 30 },
+  // Como el Access (`ExpedienteCompleto.cls:572-610`): «Sí»/«No» por enlace vivo, y el ordinal
+  // solo si lo hay (un valor residual en TbExpedientes tras la baja no se muestra).
+  {
+    cabecera: "EnlazadoE2E",
+    expr: sql`CASE WHEN ${ENLACE_E2E_VIVO} THEN 'Sí' ELSE 'No' END`,
+    tipo: "texto",
+    ancho: 13,
+  },
+  {
+    cabecera: "OrdinalE2E",
+    expr: sql`CASE WHEN ${ENLACE_E2E_VIVO} THEN e.ordinale2e END`,
+    tipo: "numero",
+    ancho: 12,
+  },
 ];
 
-/** El índice (`c<N>`) de la columna «Estado» del informe, para quien la sustituye por el estado calculado. */
-export const INDICE_COLUMNA_ESTADO = COLUMNAS.findIndex((c) => c.cabecera === "Estado");
+/**
+ * Las 13 columnas de `Entorno.ColCamposInformeSimple` (`Entorno.cls:182-215`), en su orden y con los
+ * mismos valores que la completa (`InformeExpedientes_ValorCelda`, `modInformeExpedientesHelper.bas:6-33`).
+ * El rótulo «Estado» sustituye al `ESTADOCalculadoTexto` del legacy y las fechas son fechas de verdad,
+ * no el texto mm/dd/yyyy (docs/defectos-legacy.md).
+ */
+const CABECERAS_SIMPLE = [
+  "Contratistas",
+  "Tipo",
+  "Título",
+  "Nº Exp. Corto",
+  "Ejército",
+  "Estado",
+  "Fecha Inicio",
+  "Fecha Fin",
+  "Jefe Proyecto",
+  "Calidad",
+  "Seguridad",
+  "EnlazadoE2E",
+  "OrdinalE2E",
+];
+const COLUMNAS_SIMPLE: Columna[] = CABECERAS_SIMPLE.map((cabecera) => {
+  const columna = COLUMNAS.find((c) => c.cabecera === cabecera);
+  if (!columna) throw new Error(`Falta la columna ${cabecera} del informe completo`);
+  return columna;
+});
 
 const FORMATO: Record<Tipo, string | undefined> = {
   texto: undefined,
@@ -228,10 +280,28 @@ function celda(columna: ColumnaXlsx, bruto: string | number | null): ExcelJS.Cel
   return String(valor);
 }
 
-/** Las columnas del informe como `SELECT`, con el alias `c0..cN` que lee `responderXlsx`. */
-export const SELECT_COLUMNAS = sql.join(
-  COLUMNAS.map((c, i) => sql`${c.expr} AS ${sql.id(`c${i}`)}`),
-);
+/** Un informe: su libro y el `SELECT` de sus columnas (alias `c0..cN`, más `id_fila` con el id del expediente). */
+export type Informe = {
+  libro: LibroXlsx;
+  select: RawBuilder<unknown>;
+  /** El índice (`c<N>`) de la columna «Estado», para quien la sustituye por el estado calculado. */
+  indiceEstado: number;
+};
+
+const informeDe = (columnas: Columna[]): Informe => ({
+  libro: { hoja: "Expedientes", columnas },
+  select: sql.join([
+    ...columnas.map((c, i) => sql`${c.expr} AS ${sql.id(`c${i}`)}`),
+    sql`e.idexpediente AS id_fila`,
+  ]),
+  indiceEstado: columnas.findIndex((c) => c.cabecera === "Estado"),
+});
+
+/** «Consulta Completa» y «Consulta Simple» del legacy (`FormEleccionTipoConsulta`). */
+export const INFORMES: Record<Consulta, Informe> = {
+  completa: informeDe(COLUMNAS),
+  simple: informeDe(COLUMNAS_SIMPLE),
+};
 
 /** El 400 de una exportación por encima del tope. */
 export const errorDeTope = (total: number) => {
@@ -239,17 +309,15 @@ export const errorDeTope = (total: number) => {
   return `La exportación admite como máximo ${n(MAX_FILAS_EXPORTACION)} expedientes y hay ${n(total)} con estos filtros. Acota la búsqueda.`;
 };
 
-const LIBRO_EXPEDIENTES: LibroXlsx = { hoja: "Expedientes", columnas: COLUMNAS };
-
 /**
  * Responde con el libro xlsx de las filas (columnas `c0..cN`, en el orden de `definicion.columnas`;
- * por defecto las del informe de expedientes, que da `SELECT_COLUMNAS`).
+ * por defecto las del informe completo, que da `INFORMES.completa.select`).
  */
 export function responderXlsx(
   reply: FastifyReply,
   rows: Record<string, string | number | null>[],
   nombre: string,
-  definicion: LibroXlsx = LIBRO_EXPEDIENTES,
+  definicion: LibroXlsx = INFORMES.completa.libro,
 ) {
   const { columnas } = definicion;
   // El libro se escribe en flujo: la respuesta empieza sin esperar a tenerlo entero en memoria.
@@ -296,7 +364,7 @@ export function registrarExportacion(
 
     const { rows } = await app.observability.measureBlock("export.expedientes_query", () =>
       sql<Record<string, string | number | null>>`
-      SELECT ${SELECT_COLUMNAS}
+      SELECT ${INFORMES.completa.select}
       FROM ${DESDE_EXPEDIENTE_ENTIDADES}
       ${donde}
       ${orden}

@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import type { Me } from "../shared/auth";
+import type { Consulta } from "../shared/busqueda";
 import type { CriteriosTecnicos } from "../shared/busqueda-tecnica";
 import { exportarBusquedaTecnica, fetchBusquedaTecnica, fetchOpcionesTecnicas } from "./api";
 import { BusquedaTecnicaLista, NOMBRE_TIPO } from "./BusquedaTecnicaLista";
@@ -15,6 +16,8 @@ import {
   miles,
   sinCriterio,
 } from "./busqueda-tecnica";
+import { DialogoConsulta } from "./DialogoConsulta";
+import { descargar } from "./descarga";
 import { estadoTexto } from "./etiquetas";
 import { Icon } from "./Icon";
 
@@ -87,16 +90,6 @@ function Desplegable({
       <p className="bt-hint">&nbsp;</p>
     </div>
   );
-}
-
-/** Descarga un blob con el nombre dado (como la bandeja y los resultados del catálogo). */
-function descargar(blob: Blob, nombre: string) {
-  const url = URL.createObjectURL(blob);
-  const enlace = document.createElement("a");
-  enlace.href = url;
-  enlace.download = nombre;
-  enlace.click();
-  URL.revokeObjectURL(url);
 }
 
 /**
@@ -206,8 +199,10 @@ export function BusquedaTecnica({ me }: { me: Me }) {
   // El aviso de «Exportar» vale solo para los criterios con los que se hizo.
   const [descarga, setDescarga] = useState<{ para: string; texto: string } | null>(null);
   const hecho = descarga?.para === clave ? descarga.texto : null;
+  // «Exportar» abre antes el diálogo «Tipo de consulta» (`FormEleccionTipoConsulta`).
+  const [eligiendo, setEligiendo] = useState(false);
   const exportar = useMutation({
-    mutationFn: () => exportarBusquedaTecnica(peticion),
+    mutationFn: (consulta: Consulta) => exportarBusquedaTecnica(peticion, consulta),
     onSuccess: ({ blob, nombre }) => {
       descargar(blob, nombre);
       setDescarga({
@@ -389,7 +384,7 @@ export function BusquedaTecnica({ me }: { me: Me }) {
             className="btn pri"
             disabled={total === 0 || cargando || exportar.isPending}
             aria-describedby="bt-why"
-            onClick={() => exportar.mutate()}
+            onClick={() => setEligiendo(true)}
           >
             <Icon nombre="download" tam="sm" />
             Exportar
@@ -426,6 +421,15 @@ export function BusquedaTecnica({ me }: { me: Me }) {
           </span>
         </div>
       </section>
+      {eligiendo && (
+        <DialogoConsulta
+          onEjecutar={(consulta) => {
+            setEligiendo(false);
+            exportar.mutate(consulta);
+          }}
+          onCerrar={() => setEligiendo(false)}
+        />
+      )}
       <div className="sr" role="status" aria-live="polite">
         {resultado.data
           ? `${miles(total)} ${total === 1 ? "expediente" : "expedientes"} filtrados`

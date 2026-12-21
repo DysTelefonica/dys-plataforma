@@ -8,6 +8,7 @@ import {
 } from "../shared/alta";
 import { type Me, meSchema } from "../shared/auth";
 import {
+  type Consulta,
   type HijosBusqueda,
   hijosBusquedaSchema,
   type OpcionesBusqueda,
@@ -261,10 +262,40 @@ export async function fetchOpcionesTecnicas(): Promise<OpcionesTecnicas> {
 /** El .xlsx de la Búsqueda Simplificada con los mismos criterios, por id y sin tope. */
 export async function exportarBusquedaTecnica(
   criterios: URLSearchParams,
+  consulta: Consulta,
 ): Promise<{ blob: Blob; nombre: string }> {
-  const res = await enviar(`/api/expedientes/tecnica/exportar.xlsx?${criterios.toString()}`);
+  const params = new URLSearchParams(criterios);
+  params.set("consulta", consulta);
+  return descargaXlsx(`/api/expedientes/tecnica/exportar.xlsx?${params.toString()}`);
+}
+
+/** El .xlsx de una lista de la búsqueda: exactamente esos expedientes, en el orden de la lista. */
+export async function exportarListaBusqueda(
+  ids: number[],
+  consulta: Consulta,
+): Promise<{ blob: Blob; nombre: string }> {
+  const params = new URLSearchParams({ ids: ids.join(","), consulta });
+  return descargaXlsx(`/api/busqueda/exportar?${params.toString()}`);
+}
+
+/** El Informe Unificado: el contenido de las tres listas y los criterios con que se buscó. */
+export async function exportarInformeUnificado(
+  criterios: URLSearchParams,
+  listas: { am: number[]; lo: number[]; ba: number[] },
+  consulta: Consulta,
+): Promise<{ blob: Blob; nombre: string }> {
+  const params = new URLSearchParams(criterios);
+  params.set("consulta", consulta);
+  for (const [clave, ids] of Object.entries(listas)) {
+    if (ids.length > 0) params.set(clave, ids.join(","));
+  }
+  return descargaXlsx(`/api/busqueda/informe-unificado?${params.toString()}`);
+}
+
+async function descargaXlsx(url: string): Promise<{ blob: Blob; nombre: string }> {
+  const res = await enviar(url);
   const nombre = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1];
-  return { blob: await res.blob(), nombre: nombre ?? "busqueda-simplificada.xlsx" };
+  return { blob: await res.blob(), nombre: nombre ?? "expedientes.xlsx" };
 }
 
 /** El .xlsx de la bandeja con los mismos filtros, búsqueda y orden (sin paginación). */

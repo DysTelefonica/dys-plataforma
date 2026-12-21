@@ -12,18 +12,20 @@ test(titulo("BU20"), async ({ page }) => {
   await abrirBusqueda(page);
 
   const nAm = await lista(page, "am").locator("tbody tr").count();
-  const enlace = barra(page, "am").getByRole("link", { name: /Exportar a Excel/ });
-  const href = await enlace.getAttribute("href");
-  expect(href).toBeTruthy();
-
-  const resp = await page.request.get(href as string);
-  expect(resp.status()).toBe(200);
-  expect(resp.headers()["content-type"]).toContain(
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  );
+  // El botón abre antes el diálogo «Tipo de consulta»; con «Consulta Simple» (la preseleccionada) y «Ejecutar consulta» se descarga.
+  await barra(page, "am")
+    .getByRole("button", { name: /Exportar a Excel/ })
+    .click();
+  const [descarga] = await Promise.all([
+    page.waitForEvent("download"),
+    page
+      .getByRole("dialog", { name: "Tipo de consulta" })
+      .getByRole("button", { name: "Ejecutar consulta" })
+      .click(),
+  ]);
+  expect(descarga.suggestedFilename()).toMatch(/^busqueda-expedientes-\d{8}\.xlsx$/);
   const wb = new ExcelJS.Workbook();
-  const buf = await resp.body();
-  await wb.xlsx.load(buf as unknown as ArrayBuffer);
+  await wb.xlsx.readFile((await descarga.path()) as string);
   const hoja = wb.worksheets[0];
   expect(hoja).toBeDefined();
   // 1 fila de cabecera + nAm filas de datos

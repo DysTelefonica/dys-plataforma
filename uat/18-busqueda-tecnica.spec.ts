@@ -290,7 +290,14 @@ test(titulo("TU14"), async ({ page }) => {
   await esperarFilas(page, TODOS_UAT);
   const [descarga] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("button", { name: "Exportar" }).click(),
+    (async () => {
+      // «Exportar» abre antes el diálogo «Tipo de consulta» (Simple preseleccionada).
+      await page.getByRole("button", { name: "Exportar" }).click();
+      await page
+        .getByRole("dialog", { name: "Tipo de consulta" })
+        .getByRole("button", { name: "Ejecutar consulta" })
+        .click();
+    })(),
   ]);
   expect(descarga.suggestedFilename()).toMatch(/^busqueda-simplificada-\d{8}\.xlsx$/);
   const bytes = readFileSync((await descarga.path()) as string);

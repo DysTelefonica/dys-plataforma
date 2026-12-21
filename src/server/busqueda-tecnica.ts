@@ -3,6 +3,7 @@ import { type Kysely, type RawBuilder, type SqlBool, sql } from "kysely";
 import {
   type CriteriosTecnicos,
   criteriosTecnicosSchema,
+  exportarTecnicaSchema,
   type FilaTecnica,
   type OpcionesTecnicas,
   type ResultadoTecnico,
@@ -12,12 +13,7 @@ import { ErrorEstadoLegacy, estadoCalculado, estadoTexto } from "../shared/exped
 import { condicionesPalabraClave, TIPO_NODO } from "./busqueda.js";
 import type { Database } from "./db.js";
 import { dia, errorDeConsulta, plegar } from "./expedientes.js";
-import {
-  DESDE_EXPEDIENTE_ENTIDADES,
-  INDICE_COLUMNA_ESTADO,
-  responderXlsx,
-  SELECT_COLUMNAS,
-} from "./exportar.js";
+import { DESDE_EXPEDIENTE_ENTIDADES, INFORMES, responderXlsx } from "./exportar.js";
 import { hoyEnMadrid } from "./fechas.js";
 
 /**
@@ -191,15 +187,17 @@ export function registrarBusquedaTecnica(
     };
   });
 
-  // «Exportar» del legacy: `FormEleccionTipoConsulta` sobre la lista filtrada (Consulta Completa).
+  // «Exportar» del legacy: `FormEleccionTipoConsulta` sobre la lista filtrada (Consulta Completa o Simple).
   app.get("/api/expedientes/tecnica/exportar.xlsx", async (request, reply) => {
-    const parsed = criteriosTecnicosSchema.safeParse(request.query);
+    const parsed = exportarTecnicaSchema.safeParse(request.query);
     if (!parsed.success) return reply.code(400).send({ error: errorDeConsulta(parsed.error) });
-    const filas = await buscar(parsed.data);
+    const { consulta = "completa", ...criterios } = parsed.data;
+    const informe = INFORMES[consulta];
+    const filas = await buscar(criterios);
     const ids = filas.map((f) => f.id);
     const { rows } = await app.observability.measureBlock("export.busqueda_tecnica_query", () =>
       sql<Record<string, string | number | null>>`
-        SELECT ${SELECT_COLUMNAS}
+        SELECT ${informe.select}
         FROM ${DESDE_EXPEDIENTE_ENTIDADES}
         WHERE e.idexpediente = ANY(${ids}::int[])
         ORDER BY e.idexpediente`.execute(db),
@@ -207,7 +205,7 @@ export function registrarBusquedaTecnica(
     // La columna «Estado» del informe es el estado calculado, el mismo que la lista.
     const estados = new Map(filas.map((f) => [f.id, f.estado]));
     for (const fila of rows) {
-      fila[`c${INDICE_COLUMNA_ESTADO}`] = estados.get(Number(fila.c0)) ?? null;
+      fila[`c${informe.indiceEstado}`] = estados.get(Number(fila.id_fila)) ?? null;
     }
     const hoy = hoyEnMadrid(ahora());
     app.observability.audit({
@@ -217,6 +215,11 @@ export function registrarBusquedaTecnica(
       message: "Technical search exported to Excel",
       details: { row_count: rows.length },
     });
-    return responderXlsx(reply, rows, `busqueda-simplificada-${hoy.replaceAll("-", "")}.xlsx`);
+    return responderXlsx(
+      reply,
+      rows,
+      `busqueda-simplificada-${hoy.replaceAll("-", "")}.xlsx`,
+      informe.libro,
+    );
   });
 }

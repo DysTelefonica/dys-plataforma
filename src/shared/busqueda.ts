@@ -46,17 +46,43 @@ export type CriteriosBusqueda = z.infer<typeof criteriosBusquedaSchema>;
 export const MAX_IDS_EXPORTACION = 2000;
 
 /**
+ * Las dos consultas de `FormEleccionTipoConsulta`: «Consulta Completa» (todas las columnas del informe)
+ * y «Consulta Simple» (las 13 de `Entorno.ColCamposInformeSimple`). Sin indicarla, la completa.
+ */
+export const OPCIONES_CONSULTA = ["completa", "simple"] as const;
+export type Consulta = (typeof OPCIONES_CONSULTA)[number];
+
+/** Ids separados por comas, en el orden en que se piden. */
+const listaIds = z
+  .string()
+  .regex(/^[1-9]\d{0,8}(,[1-9]\d{0,8})*$/, "Lista de ids no válida.")
+  .transform((v) => v.split(",").map(Number))
+  .refine((v) => v.length <= MAX_IDS_EXPORTACION, `Como máximo ${MAX_IDS_EXPORTACION} ids.`);
+
+/**
  * La exportación acepta los criterios y, además, `ids` (lista separada por comas) para quedarse con
- * esos expedientes; el cliente lo usa para exportar exactamente las filas que muestra una lista.
+ * esos expedientes, en ese orden; el cliente lo usa para exportar exactamente las filas que muestra una lista.
  */
 export const exportarBusquedaSchema = criteriosBusquedaSchema.extend({
-  ids: z
-    .string()
-    .regex(/^[1-9]\d{0,8}(,[1-9]\d{0,8})*$/, "Lista de ids no válida.")
-    .transform((v) => v.split(",").map(Number))
-    .refine((v) => v.length <= MAX_IDS_EXPORTACION, `Como máximo ${MAX_IDS_EXPORTACION} ids.`)
-    .optional(),
+  ids: listaIds.optional(),
+  consulta: z.enum(OPCIONES_CONSULTA).optional(),
 });
+
+/**
+ * Informe Unificado (`ComandoInformeUnificado`): el contenido de las tres listas, en su orden, más los
+ * criterios con que se hizo la búsqueda (los derivados solo entran si los cumplen).
+ */
+export const informeUnificadoSchema = criteriosBusquedaSchema
+  .extend({
+    am: listaIds.optional(),
+    lo: listaIds.optional(),
+    ba: listaIds.optional(),
+    consulta: z.enum(OPCIONES_CONSULTA).optional(),
+  })
+  .refine(
+    (v) => (v.am?.length ?? 0) + (v.lo?.length ?? 0) + (v.ba?.length ?? 0) <= MAX_IDS_EXPORTACION,
+    { message: `Como máximo ${MAX_IDS_EXPORTACION} ids.`, path: ["ids"] },
+  );
 
 /** Hijos directos de un AM (lotes y basados) o de un lote (basados): `GET /api/busqueda/hijos?id=`. */
 export const hijosBusquedaQuerySchema = z.strictObject({ id: z.coerce.number().int().positive() });

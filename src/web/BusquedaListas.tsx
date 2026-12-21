@@ -139,8 +139,8 @@ type Props = {
   enlazadoE2e: Record<Lista, boolean | undefined>;
   /** Enlaza o desvincula la familia de la fila pulsada; rechaza con `ApiError` si no se puede. */
   alEnlazarE2e: (lista: Lista, id: number) => Promise<void>;
-  /** Dirección de descarga del Excel de una lista. */
-  excelDe: (ids: number[]) => string;
+  /** Pide exportar a Excel las filas de una lista (abre el diálogo «Tipo de consulta»). */
+  alExportar: (ids: number[]) => void;
 };
 
 /** Las tres columnas con sus separadores y la barra de acciones bajo cada una. */
@@ -159,7 +159,7 @@ export function BusquedaListas({
   alEliminar,
   enlazadoE2e,
   alEnlazarE2e,
-  excelDe,
+  alExportar,
 }: Props) {
   const [anchos, setAnchos] = useState<Anchos>(ANCHOS_INICIALES);
   const comun = {
@@ -176,7 +176,7 @@ export function BusquedaListas({
     alEliminar,
     enlazadoE2e,
     alEnlazarE2e,
-    excelDe,
+    alExportar,
   };
 
   return (
@@ -273,7 +273,7 @@ type PropsColumna = Pick<
   | "alEliminar"
   | "enlazadoE2e"
   | "alEnlazarE2e"
-  | "excelDe"
+  | "alExportar"
 > & { lista: Lista; conocidos: ReadonlyMap<number, NodoBusqueda> };
 
 function Columna({
@@ -291,7 +291,7 @@ function Columna({
   alEliminar,
   enlazadoE2e,
   alEnlazarE2e,
-  excelDe,
+  alExportar,
 }: PropsColumna) {
   const filas = vistas[lista];
   const elegida = seleccion[lista];
@@ -407,7 +407,7 @@ function Columna({
         alEliminar={alEliminar}
         enlazado={enlazadoE2e[lista]}
         alEnlazarE2e={alEnlazarE2e}
-        excelDe={excelDe}
+        alExportar={alExportar}
       />
     </section>
   );
@@ -423,7 +423,7 @@ function Acciones({
   alEliminar,
   enlazado,
   alEnlazarE2e,
-  excelDe,
+  alExportar,
 }: {
   lista: Lista;
   elegida: number | null;
@@ -434,7 +434,7 @@ function Acciones({
   alEliminar: (lista: Lista, id: number) => Promise<void>;
   enlazado: boolean | undefined;
   alEnlazarE2e: (lista: Lista, id: number) => Promise<void>;
-  excelDe: (ids: number[]) => string;
+  alExportar: (ids: number[]) => void;
 }) {
   const [confirmando, setConfirmando] = useState<number | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -494,19 +494,16 @@ function Acciones({
     }
     if (a.id === "excel") {
       const etiqueta = `Exportar a Excel: ${NOMBRE[lista]}`;
-      return filas.length > 0 ? (
-        <a
+      return (
+        <button
           key={a.id}
+          type="button"
           className="btn mini"
-          href={excelDe(filas.map((n) => n.id))}
+          disabled={filas.length === 0}
           aria-label={etiqueta}
           title={etiqueta}
+          onClick={() => alExportar(filas.map((n) => n.id))}
         >
-          <Icon nombre="download" tam="sm" />
-          {a.etiqueta}
-        </a>
-      ) : (
-        <button key={a.id} type="button" className="btn mini" disabled aria-label={etiqueta}>
           <Icon nombre="download" tam="sm" />
           {a.etiqueta}
         </button>
