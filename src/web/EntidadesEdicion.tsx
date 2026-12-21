@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import {
   type ClaveEditable,
+  type CuerpoRac,
   type FilaEntidad,
   NOMBRE_SINGULAR,
   type RespuestaEntidad,
@@ -38,12 +39,14 @@ export function FormularioEntidad({
   clave: ClaveEditable;
   /** La fila que se edita; sin ella es un alta. */
   fila: FilaEntidad | null;
-  onGuardar: (cuerpo: { nombre: string; descripcion: string }) => Promise<RespuestaEntidad>;
+  onGuardar: (cuerpo: CuerpoRac) => Promise<RespuestaEntidad>;
   onCerrar: () => void;
 }) {
   const base = useId();
   const [nombre, setNombre] = useState(fila?.nombre ?? "");
   const [descripcion, setDescripcion] = useState(fila?.descripcion ?? "");
+  const [correo, setCorreo] = useState(fila?.correo ?? "");
+  const conCorreo = clave === "racs";
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -52,7 +55,7 @@ export function FormularioEntidad({
     setOcupado(true);
     setError(null);
     try {
-      await onGuardar({ nombre, descripcion });
+      await onGuardar(conCorreo ? { nombre, descripcion, correo } : { nombre, descripcion });
     } catch (fallo) {
       setError(textoError(fallo));
     } finally {
@@ -81,6 +84,22 @@ export function FormularioEntidad({
             }}
           />
         </div>
+        {conCorreo && (
+          <div className="fld ancho">
+            <label htmlFor={`${base}-correo`}>Correo</label>
+            <input
+              id={`${base}-correo`}
+              type="text"
+              value={correo}
+              disabled={ocupado}
+              autoComplete="off"
+              onChange={(e) => {
+                setError(null);
+                setCorreo(e.target.value);
+              }}
+            />
+          </div>
+        )}
         <div className="fld ancho">
           <label htmlFor={`${base}-descripcion`}>Descripción</label>
           <textarea

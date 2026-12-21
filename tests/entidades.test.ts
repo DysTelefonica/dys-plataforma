@@ -138,16 +138,16 @@ describe("GET /api/entidades/:clave", () => {
     expect((await lista("/api/entidades/cpv?q=no-existe-zz")).filas).toEqual([]);
   });
 
-  it("es de solo lectura: no acepta escrituras", async () => {
+  it("Empresas es de solo lectura (aún no acepta escrituras)", async () => {
     const res = await app.inject({
       method: "POST",
-      url: "/api/entidades/comerciales",
+      url: "/api/entidades/empresas",
       headers: { ...cookie, "content-type": "application/json" },
-      payload: { comercial: "Nuevo" },
+      payload: { nombre: "Nuevo" },
     });
     expect(res.statusCode).toBe(404);
     const { count } = await sql<{ count: string }>`
-      SELECT count(*) FROM expedientes_legacy.tbcomerciales WHERE comercial = 'Nuevo'`
+      SELECT count(*) FROM expedientes_legacy.tbsuministradores WHERE nombre = 'Nuevo'`
       .execute(bd.db)
       .then((r) => r.rows[0] ?? { count: "?" });
     expect(count).toBe("0");

@@ -94,7 +94,7 @@ export function Entidades({ me }: { me: Me }) {
           ))}
         </ul>
       </nav>
-      <div className="bq-res">
+      <div className="bq-res en-res">
         {!clave.success ? (
           <p className="degbox" role="alert">
             <Icon nombre="alert" />

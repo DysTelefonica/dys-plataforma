@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import type { APIResponse, Browser, Page } from "@playwright/test";
 import { expect, iniciarSesion, test, titulo } from "./ayudas";
 import {
@@ -14,8 +15,9 @@ import {
 
 /*
  * UAT de la edición de catálogos: casos de desarrollo (GD*). Datos de docs/uat/preparacion-catalogos.sql
- * (ids 99N001-99N006 y expedientes 99601-99603). Cada caso crea sus propias filas por la API; los que usan las
- * filas del fixture solo las leen o deshacen lo que hacen.
+ * (ids 99N001-99N008 y expedientes 99601-99604 y 99611-99614). Cada caso crea sus propias filas por la API; los
+ * que usan las filas del fixture solo las leen o deshacen lo que hacen. Los avisos a E2E se ven en `tbe2ecola`,
+ * porque la aplicación del UAT lleva `E2E_CARPETA_ENTRADA` (adaptador real).
  */
 test.setTimeout(600_000);
 test.beforeAll(() => aplicarPreparacion("preparacion-catalogos.sql"));
@@ -28,6 +30,8 @@ type Cat = {
   etiqueta: string;
   base: number;
   enUso: string;
+  /** Cómo nombra el legacy el campo en «Ese nombre de … ya está registrado» si no es la etiqueta. */
+  enDuplicado?: string;
 };
 const LISTA = "\nUAT-CT-01\nUAT-CT-02";
 const CATS: Cat[] = [
@@ -76,7 +80,52 @@ const CATS: Cat[] = [
     base: 995000,
     enUso: "Al menos un expediente usa este OficinaPrograma",
   },
+  {
+    clave: "comerciales",
+    tabla: "tbcomerciales",
+    id: "idcomercial",
+    nombre: "comercial",
+    etiqueta: "Comercial",
+    enDuplicado: "comercial",
+    base: 997000,
+    enUso: `Ese comercial forma parte de estos expedientes ${LISTA}`,
+  },
+  {
+    clave: "lugares",
+    tabla: "tblugaresejecucion",
+    id: "idlugarejecucion",
+    nombre: "lugarejecucion",
+    etiqueta: "LugarEjecucion",
+    base: 998000,
+    enUso: `Ese Lugar de Ejecución forma parte de estos expedientes ${LISTA}`,
+  },
+  {
+    clave: "pecal",
+    tabla: "tbpecal",
+    id: "idpecal",
+    nombre: "pecal",
+    etiqueta: "PECAL",
+    base: 999000,
+    enUso: `Esa PECAL forma parte de estos expedientes ${LISTA}`,
+  },
+  {
+    clave: "racs",
+    tabla: "tbracs",
+    id: "idrac",
+    nombre: "rac",
+    etiqueta: "RAC",
+    base: 9910000,
+    enUso: `Ese RAC forma parte de estos expedientes ${LISTA}`,
+  },
 ];
+/** Los cuatro catálogos con tabla de relación con los expedientes (los que recalculan y avisan a E2E al renombrarse). */
+const RELACIONES = CATS.slice(5);
+const TABLA_RELACION: Record<string, string> = {
+  comerciales: "tbexpedientescomerciales",
+  lugares: "tbexpedienteslugaresejecucion",
+  pecal: "tbexpedientespecal",
+  racs: "tbexpedientesracs",
+};
 const NA = "Es una opción Estructural que otras herramientas necesitan.No se puede borrar";
 
 const T = (t: string) => `expedientes_legacy.${t}`;
@@ -89,13 +138,17 @@ async function llamar(reg: Registro, respuesta: Promise<APIResponse>, que: strin
   return { estado: res.status(), cuerpo, json: () => JSON.parse(cuerpo || "null") };
 }
 
-/** Huella (md5) del contenido de los cinco catálogos y de lo que podrían tocar. */
+/** Huella (md5) del contenido de los nueve catálogos y de lo que podrían tocar. */
 function huella(reg: Registro): string {
   const tablas = [
     ...CATS.map((c) => c.tabla),
     "tbexpedientes",
     "tbexpedientescpvs",
+    ...Object.values(TABLA_RELACION),
     "tbexpedientesconentidades",
+    "tbe2eenlaces",
+    "tbe2ecola",
+    "tbultimocambio",
   ];
   const partes = tablas.map(
     (t) => `(SELECT coalesce(md5(string_agg(x::text, '|' ORDER BY x::text)), '-') FROM ${T(t)} x)`,
@@ -174,7 +227,7 @@ test(titulo("GD02"), async ({ page, browser }) => {
   reg.nota(`Huella antes: ${antes}`);
   for (const c of CATS) {
     const url = `/api/entidades/${c.clave}`;
-    const duplicado = `Ese nombre de ${c.etiqueta} ya está registrado`;
+    const duplicado = `Ese nombre de ${c.enDuplicado ?? c.etiqueta} ya está registrado`;
     const falta = `Falta el campo ${c.etiqueta}`;
     const casos: [string, () => Promise<APIResponse>, number, string][] = [
       [
@@ -301,7 +354,16 @@ test(titulo("GD03"), async ({ page }) => {
       "SELECT idcpvexpediente, idcpv, idexpediente FROM expedientes_legacy.tbexpedientescpvs WHERE idexpediente IN (99601, 99602) ORDER BY 1;",
     ).texto,
   ];
+  const relaciones = () =>
+    Object.values(TABLA_RELACION).map(
+      (t) =>
+        psql(
+          reg,
+          `SELECT count(*), md5(coalesce(string_agg(x::text, '|' ORDER BY x::text), '')) FROM ${T(t)} x;`,
+        ).texto,
+    );
   const antes = leer();
+  const relacionesAntes = relaciones();
   expect(antes[1]).toContain("992004¦99601");
   for (const c of CATS) {
     const r = await llamar(
@@ -316,6 +378,7 @@ test(titulo("GD03"), async ({ page }) => {
     expect(sigue).toBe("1");
   }
   expect(leer()).toEqual(antes);
+  expect(relaciones()).toEqual(relacionesAntes);
 });
 
 test(titulo("GD04"), async ({ page }) => {
@@ -503,27 +566,19 @@ test(titulo("GD09"), async ({ page, browser }) => {
   );
   expect(s.estado).toBe(401);
   expect(s.json().error).toBe("Sesión no iniciada.");
-  const tablas = ["tbcomerciales", "tbsuministradores", "tblugaresejecucion", "tbpecal", "tbracs"];
   const cuenta = () =>
     psql(
       reg,
-      `SELECT ${tablas
-        .map(
-          (x) =>
-            `(SELECT md5(coalesce(string_agg(t::text, '|' ORDER BY t::text), '')) FROM ${T(x)} t)`,
-        )
-        .join(", ")};`,
+      `SELECT md5(coalesce(string_agg(t::text, '|' ORDER BY t::text), '')) FROM ${T("tbsuministradores")} t;`,
     ).filas;
   const antes = cuenta();
-  for (const clave of ["comerciales", "empresas", "lugares", "pecal", "racs"]) {
-    const r = await llamar(
-      reg,
-      page.request.post(`/api/entidades/${clave}`, { data: { nombre: "UAT todavía no" } }),
-      `POST /api/entidades/${clave}`,
-    );
-    expect(r.estado).toBe(404);
-    expect(r.json().error).toBe("Este catálogo todavía no se puede modificar.");
-  }
+  const r = await llamar(
+    reg,
+    page.request.post("/api/entidades/empresas", { data: { nombre: "UAT todavía no" } }),
+    "POST /api/entidades/empresas",
+  );
+  expect(r.estado).toBe(404);
+  expect(r.json().error).toBe("Este catálogo todavía no se puede modificar.");
   expect(cuenta()).toEqual(antes);
 });
 
@@ -531,5 +586,405 @@ test(titulo("GD10"), async () => {
   const reg = new Registro("GD10");
   const resumen = vitest(reg, "tests/entidades-escritura.test.ts");
   reg.nota(`Resumen de Vitest: ${resumen}`);
-  expect(resumen).toMatch(/^141 passed/);
+  expect(resumen).toMatch(/^317 passed/);
+});
+
+/** El cuerpo de la fila «UAT cat familia» (99N007) de cada catálogo con relaciones, con otro nombre si se pide. */
+const familia = (c: Cat, nombre = "UAT cat familia") => ({
+  nombre,
+  descripcion: "Usada por una familia enlazada",
+  ...(c.clave === "racs" ? { correo: "familia@ejemplo.invalid" } : {}),
+});
+
+/** Mayor `idcola` de la cola de E2E y las raíces encoladas después, en orden. */
+const maxCola = (reg: Registro) =>
+  Number(psql(reg, `SELECT coalesce(max(idcola), 0) FROM ${T("tbe2ecola")};`).filas[0]?.[0]);
+const encoladas = (reg: Registro, desde: number) =>
+  psql(reg, `SELECT idexpediente FROM ${T("tbe2ecola")} WHERE idcola > ${desde} ORDER BY idcola;`)
+    .filas.map((f) => Number(f[0]))
+    .filter((n) => !Number.isNaN(n));
+
+const cadenas = (reg: Registro) =>
+  psql(
+    reg,
+    `SELECT idexpediente, coalesce(cadenapecal, '(NULL)') AS cadenapecal, coalesce(pecal, '(NULL)') AS pecal FROM ${T("tbexpedientes")} WHERE idexpediente BETWEEN 99601 AND 99614 ORDER BY 1;`,
+  ).filas;
+
+test(titulo("GD11"), async ({ page }) => {
+  const reg = new Registro("GD11");
+  await iniciarSesion(page, "tramitadora");
+  const pecal = CATS[7] as Cat;
+  const antes = cadenas(reg);
+  expect(antes.find((f) => f[0] === "99612")).toEqual([
+    "99612",
+    "UAT cat familia|UAT cat otro",
+    "Sí",
+  ]);
+  const r = await llamar(
+    reg,
+    page.request.put(`/api/entidades/pecal/${pecal.base + 7}`, {
+      data: familia(pecal, "ZZ UAT renombrada"),
+    }),
+    `PUT /api/entidades/pecal/${pecal.base + 7} «ZZ UAT renombrada»`,
+  );
+  expect(r.estado).toBe(200);
+  const despues = cadenas(reg);
+  const cambia = (f: string[]) => {
+    const [id] = f;
+    if (id === "99612") return ["99612", "UAT cat otro|ZZ UAT renombrada", "Sí"];
+    if (id === "99611" || id === "99613" || id === "99614") return [id, "ZZ UAT renombrada", "Sí"];
+    return f;
+  };
+  expect(despues).toEqual(antes.map(cambia));
+  for (const id of ["99601", "99602", "99603", "99604"]) {
+    expect(despues.find((f) => f[0] === id)).toEqual(antes.find((f) => f[0] === id));
+  }
+  const devuelve = await llamar(
+    reg,
+    page.request.put(`/api/entidades/pecal/${pecal.base + 7}`, { data: familia(pecal) }),
+    `PUT /api/entidades/pecal/${pecal.base + 7} (se deja como estaba)`,
+  );
+  expect(devuelve.estado).toBe(200);
+  expect(cadenas(reg)).toEqual(antes);
+});
+
+test(titulo("GD12"), async ({ page }) => {
+  const reg = new Registro("GD12");
+  await iniciarSesion(page, "tramitadora");
+  const pecal = CATS[7] as Cat;
+  const largo = "p".repeat(255);
+  const cabe = await llamar(
+    reg,
+    page.request.put(`/api/entidades/pecal/${pecal.base + 4}`, {
+      data: { nombre: largo, descripcion: "Usada por expedientes" },
+    }),
+    `PUT /api/entidades/pecal/${pecal.base + 4} (nombre de 255 caracteres)`,
+  );
+  expect(cabe.estado).toBe(200);
+  expect(
+    psql(
+      reg,
+      `SELECT length(cadenapecal), pecal FROM ${T("tbexpedientes")} WHERE idexpediente = 99601;`,
+    ).filas,
+  ).toEqual([["255", "Sí"]]);
+  const devuelve = await llamar(
+    reg,
+    page.request.put(`/api/entidades/pecal/${pecal.base + 4}`, {
+      data: { nombre: "UAT cat en uso", descripcion: "Usada por expedientes" },
+    }),
+    `PUT /api/entidades/pecal/${pecal.base + 4} (se deja como estaba)`,
+  );
+  expect(devuelve.estado).toBe(200);
+  const antes = huella(reg);
+  reg.nota(`Huella antes: ${antes}`);
+  const noCabe = await llamar(
+    reg,
+    page.request.put(`/api/entidades/pecal/${pecal.base + 7}`, {
+      data: familia(pecal, "q".repeat(250)),
+    }),
+    `PUT /api/entidades/pecal/${pecal.base + 7} (250 caracteres: la cadena del 99612 pasaría de 255)`,
+  );
+  expect(noCabe.estado).toBe(409);
+  expect(noCabe.json().error).toBe(
+    "Con ese nombre, la cadena de PECAL de algún expediente superaría los 255 caracteres.",
+  );
+  const despues = huella(reg);
+  reg.nota(`Huella después: ${despues}`);
+  expect(despues).toBe(antes);
+});
+
+test(titulo("GD13"), async ({ page }) => {
+  const reg = new Registro("GD13");
+  await iniciarSesion(page, "tramitadora");
+  for (const c of RELACIONES) {
+    reg.nota(
+      `${c.clave}: renombrar «UAT cat familia» (usada por 99611-99614; 99604 usa otra fila)`,
+    );
+    const desde = maxCola(reg);
+    const r = await llamar(
+      reg,
+      page.request.put(`/api/entidades/${c.clave}/${c.base + 7}`, {
+        data: familia(c, "UAT cat familia renombrada"),
+      }),
+      `PUT /api/entidades/${c.clave}/${c.base + 7}`,
+    );
+    expect(r.estado).toBe(200);
+    expect(encoladas(reg, desde), c.clave).toEqual([99611, 99613]);
+    const vuelta = maxCola(reg);
+    const d = await llamar(
+      reg,
+      page.request.put(`/api/entidades/${c.clave}/${c.base + 7}`, { data: familia(c) }),
+      `PUT /api/entidades/${c.clave}/${c.base + 7} (se deja como estaba)`,
+    );
+    expect(d.estado).toBe(200);
+    expect(encoladas(reg, vuelta), `${c.clave} (vuelta)`).toEqual([99611, 99613]);
+    reg.nota(`${c.clave}: renombrar una fila sin uso («UAT cat libre editar») no encola nada`);
+    const sinUso = maxCola(reg);
+    const libre = await llamar(
+      reg,
+      page.request.put(`/api/entidades/${c.clave}/${c.base + 1}`, {
+        data: {
+          nombre: "UAT cat libre editar renombrada",
+          descripcion: "Descripción original",
+        },
+      }),
+      `PUT /api/entidades/${c.clave}/${c.base + 1}`,
+    );
+    expect(libre.estado).toBe(200);
+    expect(encoladas(reg, sinUso), `${c.clave} (sin uso)`).toEqual([]);
+    const l = await llamar(
+      reg,
+      page.request.put(`/api/entidades/${c.clave}/${c.base + 1}`, {
+        data: { nombre: "UAT cat libre editar", descripcion: "Descripción original" },
+      }),
+      `PUT /api/entidades/${c.clave}/${c.base + 1} (se deja como estaba)`,
+    );
+    expect(l.estado).toBe(200);
+  }
+  reg.nota("La cola, con los expedientes que enlazó la preparación y los avisos de este caso");
+  psql(
+    reg,
+    `SELECT idcola, idexpediente, tipoorigen, estado FROM ${T("tbe2ecola")} ORDER BY idcola;`,
+  );
+});
+
+test(titulo("GD14"), async ({ page }) => {
+  const reg = new Registro("GD14");
+  await iniciarSesion(page, "tramitadora");
+  const rac = CATS[8] as Cat;
+  const cuerpo = (correo: string, descripcion = "Usada por una familia enlazada") => ({
+    nombre: "UAT cat familia",
+    descripcion,
+    correo,
+  });
+  const correoDe = (id: number) =>
+    psql(reg, `SELECT coalesce(correo, '(NULL)') FROM ${T("tbracs")} WHERE idrac = ${id};`)
+      .filas[0]?.[0];
+  const url = (n: number) => `/api/entidades/racs/${rac.base + n}`;
+  let desde = maxCola(reg);
+  const soloCorreo = await llamar(
+    reg,
+    page.request.put(url(7), { data: cuerpo("solo.correo@ejemplo.invalid") }),
+    `PUT ${url(7)} (solo el correo)`,
+  );
+  expect(soloCorreo.estado).toBe(200);
+  expect(correoDe(rac.base + 7)).toBe("solo.correo@ejemplo.invalid");
+  expect(encoladas(reg, desde)).toEqual([99611, 99613]);
+  desde = maxCola(reg);
+  const soloDescripcion = await llamar(
+    reg,
+    page.request.put(url(7), {
+      data: cuerpo("solo.correo@ejemplo.invalid", "Solo cambia la descripción"),
+    }),
+    `PUT ${url(7)} (solo la descripción)`,
+  );
+  expect(soloDescripcion.estado).toBe(200);
+  expect(encoladas(reg, desde)).toEqual([]);
+  const vuelve = await llamar(
+    reg,
+    page.request.put(url(7), { data: cuerpo("familia@ejemplo.invalid") }),
+    `PUT ${url(7)} (se deja como estaba)`,
+  );
+  expect(vuelve.estado).toBe(200);
+  desde = maxCola(reg);
+  const sinUso = await llamar(
+    reg,
+    page.request.put(url(8), {
+      data: {
+        nombre: "UAT cat con correo",
+        descripcion: "Para el correo",
+        correo: "otro.sin.uso@ejemplo.invalid",
+      },
+    }),
+    `PUT ${url(8)} (RAC sin uso, solo el correo)`,
+  );
+  expect(sinUso.estado).toBe(200);
+  expect(encoladas(reg, desde)).toEqual([]);
+  const resto = await llamar(
+    reg,
+    page.request.put(url(8), {
+      data: {
+        nombre: "UAT cat con correo",
+        descripcion: "Para el correo",
+        correo: "con.correo@ejemplo.invalid",
+      },
+    }),
+    `PUT ${url(8)} (se deja como estaba)`,
+  );
+  expect(resto.estado).toBe(200);
+});
+
+test(titulo("GD15"), async ({ page }) => {
+  const reg = new Registro("GD15");
+  await iniciarSesion(page, "tramitadora");
+  const relaciones = () =>
+    RELACIONES.map(
+      (c) =>
+        psql(
+          reg,
+          `SELECT count(*), md5(coalesce(string_agg(x::text, '|' ORDER BY x::text), '')) FROM ${T(TABLA_RELACION[c.clave] as string)} x;`,
+        ).texto,
+    );
+  const antes = relaciones();
+  for (const c of RELACIONES) {
+    for (const n of [4, 7]) {
+      const r = await llamar(
+        reg,
+        page.request.delete(`/api/entidades/${c.clave}/${c.base + n}`),
+        `DELETE /api/entidades/${c.clave}/${c.base + n}`,
+      );
+      expect(r.estado).toBe(409);
+      const prefijo = c.enUso.slice(0, c.enUso.indexOf("\n"));
+      expect(r.json().error).toBe(
+        n === 4 ? c.enUso : `${prefijo}\nUAT-CT-11\nUAT-CT-12\nUAT-CT-13\nUAT-CT-14`,
+      );
+      expect(
+        psql(reg, `SELECT count(*) FROM ${T(c.tabla)} WHERE ${c.id} = ${c.base + n};`)
+          .filas[0]?.[0],
+      ).toBe("1");
+    }
+  }
+  expect(relaciones()).toEqual(antes);
+});
+
+test(titulo("GD16"), async ({ page }) => {
+  const reg = new Registro("GD16");
+  await iniciarSesion(page, "tramitadora");
+  const desfasada = sembrarCacheDesfasada(reg, 99611);
+  try {
+    const estado = () =>
+      [
+        psql(reg, `SELECT count(*) FROM ${T("tbultimocambio")};`).filas[0]?.[0],
+        ...Object.values(TABLA_RELACION).map(
+          (t) =>
+            psql(
+              reg,
+              `SELECT count(*), md5(coalesce(string_agg(x::text, '|' ORDER BY x::text), '')) FROM ${T(t)} x;`,
+            ).texto,
+        ),
+      ] as const;
+    const antes = estado();
+    for (const c of RELACIONES) {
+      const r = await llamar(
+        reg,
+        page.request.put(`/api/entidades/${c.clave}/${c.base + 7}`, {
+          data: familia(c, "UAT cat familia renombrada"),
+        }),
+        `PUT /api/entidades/${c.clave}/${c.base + 7}`,
+      );
+      expect(r.estado).toBe(200);
+      const d = await llamar(
+        reg,
+        page.request.put(`/api/entidades/${c.clave}/${c.base + 7}`, { data: familia(c) }),
+        `PUT /api/entidades/${c.clave}/${c.base + 7} (se deja como estaba)`,
+      );
+      expect(d.estado).toBe(200);
+      expect(cacheDe(reg, 99611)).toEqual([desfasada]);
+    }
+    expect(estado()).toEqual(antes);
+  } finally {
+    retirarCache(reg, 99611);
+  }
+});
+
+test(titulo("GD17"), async () => {
+  const reg = new Registro("GD17");
+  const resumen = vitest(reg, "tests/entidades-escritura.test.ts", "-t", "S10: una fila enlazada");
+  reg.nota(`Resumen de Vitest: ${resumen}`);
+  expect(resumen).toMatch(/^4 passed/);
+});
+
+test(titulo("GD18"), async ({ page }) => {
+  const reg = new Registro("GD18");
+  await iniciarSesion(page, "tramitadora");
+  for (const [clave, tabla, columna, mensaje] of [
+    [
+      "lugares",
+      "tblugaresejecucion",
+      "lugarejecucion",
+      "Ese nombre de LugarEjecucion ya está registrado",
+    ],
+    ["racs", "tbracs", "rac", "Ese nombre de RAC ya está registrado"],
+  ] as const) {
+    const [x, y] = await Promise.all([
+      llamar(
+        reg,
+        page.request.post(`/api/entidades/${clave}`, { data: { nombre: "UAT GD18 carrera" } }),
+        `POST /api/entidades/${clave} «UAT GD18 carrera»`,
+      ),
+      llamar(
+        reg,
+        page.request.post(`/api/entidades/${clave}`, { data: { nombre: "uat gd18 CARRERA" } }),
+        `POST /api/entidades/${clave} «uat gd18 CARRERA»`,
+      ),
+    ]);
+    expect([x.estado, y.estado].sort()).toEqual([201, 409]);
+    expect((x.estado === 409 ? x : y).json().error).toBe(mensaje);
+    expect(
+      psql(reg, `SELECT count(*) FROM ${T(tabla)} WHERE lower(${columna}) = 'uat gd18 carrera';`)
+        .filas,
+    ).toEqual([["1"]]);
+  }
+});
+
+test(titulo("GD19"), async ({ page }) => {
+  const reg = new Registro("GD19");
+  await iniciarSesion(page, "tramitadora");
+  const correoDe = (id: number) =>
+    psql(reg, `SELECT coalesce(correo, '(NULL)') FROM ${T("tbracs")} WHERE idrac = ${id};`)
+      .filas[0]?.[0];
+  const alta = async (nombre: string, correo?: string | null) =>
+    llamar(
+      reg,
+      page.request.post("/api/entidades/racs", { data: { nombre, correo } }),
+      `POST /api/entidades/racs «${nombre}» (correo: ${JSON.stringify(correo)})`,
+    );
+  const recortado = await alta("UAT GD19 recortado", "  x@ejemplo.invalid  ");
+  expect(recortado.estado).toBe(201);
+  expect(correoDe(recortado.json().id)).toBe("x@ejemplo.invalid");
+  for (const [nombre, correo] of [
+    ["UAT GD19 sin correo", undefined],
+    ["UAT GD19 espacios", "   "],
+  ] as const) {
+    const r = await alta(nombre, correo);
+    expect(r.estado).toBe(201);
+    expect(correoDe(r.json().id)).toBe("(NULL)");
+  }
+  const justo = await alta("UAT GD19 255", "c".repeat(255));
+  expect(justo.estado).toBe(201);
+  expect(
+    psql(reg, `SELECT length(correo) FROM ${T("tbracs")} WHERE idrac = ${justo.json().id};`).filas,
+  ).toEqual([["255"]]);
+  const largo = await alta("UAT GD19 256", "c".repeat(256));
+  expect(largo.estado).toBe(400);
+  expect(largo.json().error).toBe("El correo no puede tener más de 255 caracteres.");
+  expect(
+    psql(reg, `SELECT count(*) FROM ${T("tbracs")} WHERE rac = 'UAT GD19 256';`).filas,
+  ).toEqual([["0"]]);
+  // Distinto del lugar de 300 caracteres de GU23, que ya está en la tabla.
+  const texto = Array.from({ length: 80 }, (_, i) => `Sede${i + 1}`)
+    .join(";")
+    .slice(0, 300);
+  const lugar = await llamar(
+    reg,
+    page.request.post("/api/entidades/lugares", { data: { nombre: texto } }),
+    "POST /api/entidades/lugares (300 caracteres)",
+  );
+  expect(lugar.estado).toBe(201);
+  expect(
+    psql(
+      reg,
+      `SELECT length(lugarejecucion) FROM ${T("tblugaresejecucion")} WHERE idlugarejecucion = ${lugar.json().id};`,
+    ).filas,
+  ).toEqual([["300"]]);
+  const antes = psql(reg, `SELECT count(*) FROM ${T("tblugaresejecucion")};`).filas[0]?.[0];
+  const aleatorio = randomBytes(12_000).toString("base64");
+  const noCabe = await llamar(
+    reg,
+    page.request.post("/api/entidades/lugares", { data: { nombre: aleatorio } }),
+    "POST /api/entidades/lugares (12.000 caracteres sin repeticiones)",
+  );
+  expect(noCabe.estado).toBe(400);
+  expect(noCabe.json().error).toBe("El nombre es demasiado largo para guardarse.");
+  expect(psql(reg, `SELECT count(*) FROM ${T("tblugaresejecucion")};`).filas[0]?.[0]).toBe(antes);
 });

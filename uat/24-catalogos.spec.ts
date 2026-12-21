@@ -4,8 +4,8 @@ import { aplicarPreparacion } from "./desarrollo";
 
 /*
  * UAT de la edición de catálogos (docs/uat/casos-catalogos.json, casos GU*). Datos de
- * docs/uat/preparacion-catalogos.sql: seis filas «UAT cat …» por catálogo y tres expedientes «UAT catálogos»
- * (ids 99601-99603). La preparación se aplica aquí y no en global-setup: esos expedientes cambiarían los totales
+ * docs/uat/preparacion-catalogos.sql: seis filas «UAT cat …» por catálogo (siete en Comerciales, Lugares, PECAL y
+ * RAC, y ocho en RAC) y expedientes «UAT catálogos» (ids 99601-99604 y 99611-99614). La preparación se aplica aquí y no en global-setup: esos expedientes cambiarían los totales
  * de las demás partes. Cada caso usa sus propias filas (no dependen del orden) y deja al final de cada captura lo
  * que el caso afirma: el mensaje con la ventana abierta y la lista tras cancelar.
  */
@@ -13,6 +13,10 @@ import { aplicarPreparacion } from "./desarrollo";
 test.beforeAll(() => aplicarPreparacion("preparacion-catalogos.sql"));
 
 const CLAVE_DE_TITULO: Record<string, string> = {
+  comerciales: "Comerciales",
+  lugares: "Lugares de ejecución",
+  pecal: "PECAL",
+  racs: "RAC",
   ejercitos: "Ejércitos",
   cpv: "CPV",
   grados: "Grados de clasificación",
@@ -381,4 +385,292 @@ test(titulo("GU19"), async ({ page }) => {
   );
   await foto(page, "GU19", "alta-actuando-como");
   await page.getByRole("button", { name: "Salir", exact: true }).click();
+});
+
+/** Una fila del fixture se deja como estaba por la API: los casos siguientes parten de los mismos datos. */
+async function devolver(page: Page, clave: string, id: number, cuerpo: object) {
+  const res = await page.request.put(`/api/entidades/${clave}/${id}`, { data: cuerpo });
+  expect(res.status(), await res.text()).toBe(200);
+}
+
+// ---- Comerciales, Lugares de ejecución, PECAL y RAC (T5-T7) ----
+
+test(titulo("GU20"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrir(page, "comerciales");
+  const antes = await registros(page);
+  const dlg = await altaPorFormulario(page, "UAT alta comercial", "Alta desde la web");
+  await expect(dlg).toHaveCount(0);
+  await expect(aviso(page)).toHaveText("Registro «UAT alta comercial» dado de alta.");
+  await expect(fila(page, "UAT alta comercial")).toContainText("Alta desde la web");
+  expect(await registros(page)).toBe(antes + 1);
+  await foto(page, "GU20", "comercial-dado-de-alta");
+});
+
+test(titulo("GU21"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrir(page, "comerciales");
+  const dlg = await eliminarFila(page, "N/A");
+  await expect(error(dlg)).toContainText(
+    "Es una opción Estructural que otras herramientas necesitan.No se puede borrar",
+  );
+  await foto(page, "GU21", "na-protegida");
+  await dlg.getByRole("button", { name: "Cancelar" }).click();
+  await expect(fila(page, "N/A")).toBeVisible();
+  await foto(page, "GU21", "na-sigue-en-la-lista");
+});
+
+test(titulo("GU22"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrir(page, "comerciales");
+  const dlg = await eliminarFila(page, "UAT cat en uso");
+  expect(await lineas(dlg)).toEqual([
+    "Ese comercial forma parte de estos expedientes",
+    "UAT-CT-01",
+    "UAT-CT-02",
+  ]);
+  await foto(page, "GU22", "comercial-en-uso");
+  await dlg.getByRole("button", { name: "Cancelar" }).click();
+  await expect(fila(page, "UAT cat en uso")).toBeVisible();
+  await foto(page, "GU22", "la-fila-sigue");
+});
+
+test(titulo("GU23"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrir(page, "lugares");
+  const antes = await registros(page);
+  const largo = Array.from({ length: 80 }, (_, i) => `Base${i + 1}`)
+    .join(",")
+    .slice(0, 300);
+  expect(largo.length).toBe(300);
+  const dlg = await altaPorFormulario(page, largo);
+  await expect(dlg).toHaveCount(0);
+  await expect(aviso(page)).toContainText("dado de alta.");
+  const guardada = fila(page, largo);
+  await expect(guardada).toBeVisible();
+  // El nombre completo, de 300 caracteres, está en la celda (la captura lo parte en líneas).
+  await expect(guardada.getByRole("rowheader")).toHaveText(largo);
+  expect(await registros(page)).toBe(antes + 1);
+  await foto(page, "GU23", "lugar-de-300-caracteres");
+});
+
+test(titulo("GU24"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrir(page, "lugares");
+  await expect(fila(page, "UAT cat otro")).toBeVisible();
+  const antes = await registros(page);
+  await altaPorFormulario(page, "UAT CAT OTRO");
+  const dlg = dialogo(page);
+  await expect(error(dlg)).toContainText("Ese nombre de LugarEjecucion ya está registrado");
+  await foto(page, "GU24", "duplicado-rechazado");
+  await dlg.getByRole("button", { name: "Cancelar" }).click();
+  expect(await registros(page)).toBe(antes);
+  await expect(page.getByRole("rowheader", { name: "UAT CAT OTRO", exact: true })).toHaveCount(0);
+  await foto(page, "GU24", "lista-sin-cambios");
+});
+
+test(titulo("GU25"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrir(page, "lugares");
+  const dlg = await eliminarFila(page, "UAT cat en uso");
+  expect(await lineas(dlg)).toEqual([
+    "Ese Lugar de Ejecución forma parte de estos expedientes",
+    "UAT-CT-01",
+    "UAT-CT-02",
+  ]);
+  await foto(page, "GU25", "lugar-en-uso");
+  await dlg.getByRole("button", { name: "Cancelar" }).click();
+  await expect(fila(page, "UAT cat en uso")).toBeVisible();
+  await foto(page, "GU25", "la-fila-sigue");
+});
+
+test(titulo("GU26"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrir(page, "pecal");
+  await expect(fila(page, "UAT cat familia")).toContainText("Usada por una familia enlazada");
+  await foto(page, "GU26", "antes");
+  const dlg = await editarFila(page, "UAT cat familia");
+  await dlg.getByLabel("Nombre").fill("UAT PECAL renombrado");
+  await dlg.getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(aviso(page)).toHaveText("Registro «UAT PECAL renombrado» guardado.");
+  await expect(fila(page, "UAT PECAL renombrado")).toContainText("Usada por una familia enlazada");
+  await expect(page.getByRole("rowheader", { name: "UAT cat familia" })).toHaveCount(0);
+  await foto(page, "GU26", "despues");
+  await devolver(page, "pecal", 999007, {
+    nombre: "UAT cat familia",
+    descripcion: "Usada por una familia enlazada",
+  });
+});
+
+test(titulo("GU27"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrir(page, "pecal");
+  const dlg = await eliminarFila(page, "UAT cat en uso");
+  expect(await lineas(dlg)).toEqual([
+    "Esa PECAL forma parte de estos expedientes",
+    "UAT-CT-01",
+    "UAT-CT-02",
+  ]);
+  await foto(page, "GU27", "pecal-en-uso");
+  await dlg.getByRole("button", { name: "Cancelar" }).click();
+  await expect(fila(page, "UAT cat en uso")).toBeVisible();
+  await foto(page, "GU27", "la-fila-sigue");
+});
+
+test(titulo("GU28"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrir(page, "pecal");
+  const dlg = await eliminarFila(page, "N/A");
+  await expect(error(dlg)).toContainText(
+    "Es una opción Estructural que otras herramientas necesitan.No se puede borrar",
+  );
+  await foto(page, "GU28", "na-protegida");
+  await dlg.getByRole("button", { name: "Cancelar" }).click();
+  await expect(fila(page, "N/A")).toBeVisible();
+  await foto(page, "GU28", "na-sigue-en-la-lista");
+});
+
+/** El campo «Correo» de la ventana de un RAC. */
+const correo = (dlg: Locator) => dlg.getByLabel("Correo");
+
+test(titulo("GU29"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrir(page, "racs");
+  await expect(page.getByRole("columnheader", { name: "Correo" })).toBeVisible();
+  await nuevo(page).click();
+  const dlg = dialogo(page);
+  await dlg.getByLabel("Nombre").fill("UAT alta RAC");
+  await correo(dlg).fill("  alta.rac@ejemplo.invalid  ");
+  await dlg.getByLabel("Descripción").fill("RAC con correo");
+  await dlg.getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(dlg).toHaveCount(0);
+  await expect(aviso(page)).toHaveText("Registro «UAT alta RAC» dado de alta.");
+  const nueva = fila(page, "UAT alta RAC");
+  await expect(nueva.locator('td[data-l="Correo"]')).toHaveText("alta.rac@ejemplo.invalid");
+  await expect(nueva).toContainText("RAC con correo");
+  await foto(page, "GU29", "rac-con-correo");
+});
+
+test(titulo("GU30"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrir(page, "racs");
+  await expect(fila(page, "UAT cat con correo").locator('td[data-l="Correo"]')).toHaveText(
+    "con.correo@ejemplo.invalid",
+  );
+  await foto(page, "GU30", "antes");
+  const dlg = await editarFila(page, "UAT cat con correo");
+  await expect(correo(dlg)).toHaveValue("con.correo@ejemplo.invalid");
+  await correo(dlg).fill("cambiado.rac@ejemplo.invalid");
+  await dlg.getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(aviso(page)).toHaveText("Registro «UAT cat con correo» guardado.");
+  const guardada = fila(page, "UAT cat con correo");
+  await expect(guardada.locator('td[data-l="Correo"]')).toHaveText("cambiado.rac@ejemplo.invalid");
+  await expect(guardada).toContainText("Para el correo");
+  await foto(page, "GU30", "despues");
+  await devolver(page, "racs", 9910008, {
+    nombre: "UAT cat con correo",
+    descripcion: "Para el correo",
+    correo: "con.correo@ejemplo.invalid",
+  });
+});
+
+test(titulo("GU31"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrir(page, "racs");
+  const dlg = await editarFila(page, "UAT cat sin cambios");
+  await dlg.getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(error(dlg)).toContainText("No hay cambios que guardar");
+  await foto(page, "GU31", "sin-cambios");
+  await dlg.getByRole("button", { name: "Cancelar" }).click();
+  await expect(fila(page, "UAT cat sin cambios")).toContainText("Sin tocar");
+  await foto(page, "GU31", "fila-igual");
+});
+
+test(titulo("GU32"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrir(page, "racs");
+  const dlg = await eliminarFila(page, "UAT cat en uso");
+  expect(await lineas(dlg)).toEqual([
+    "Ese RAC forma parte de estos expedientes",
+    "UAT-CT-01",
+    "UAT-CT-02",
+  ]);
+  await foto(page, "GU32", "rac-en-uso");
+  await dlg.getByRole("button", { name: "Cancelar" }).click();
+  await expect(fila(page, "UAT cat en uso")).toBeVisible();
+  await foto(page, "GU32", "la-fila-sigue");
+});
+
+test(titulo("GU33"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrir(page, "racs");
+  const antes = await registros(page);
+  await nuevo(page).click();
+  const dlg = dialogo(page);
+  await dlg.getByLabel("Nombre").fill("UAT RAC correo largo");
+  const largo = "c".repeat(256);
+  await correo(dlg).fill(largo);
+  await dlg.getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(error(dlg)).toContainText("El correo no puede tener más de 255 caracteres.");
+  expect(await registros(page)).toBe(antes);
+  await foto(page, "GU33", "256-rechazado");
+  await correo(dlg).fill(largo.slice(1));
+  await dlg.getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(dlg).toHaveCount(0);
+  await expect(fila(page, "UAT RAC correo largo")).toBeVisible();
+  expect(await registros(page)).toBe(antes + 1);
+  await foto(page, "GU33", "255-guardado");
+});
+
+test(titulo("GU34"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrir(page, "racs");
+  const antes = await registros(page);
+  await nuevo(page).click();
+  const dlg = dialogo(page);
+  await correo(dlg).fill("sin.nombre@ejemplo.invalid");
+  await dlg.getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(error(dlg)).toContainText("Falta el campo RAC");
+  await foto(page, "GU34", "falta-el-campo");
+  await dlg.getByRole("button", { name: "Cancelar" }).click();
+  await expect(dlg).toHaveCount(0);
+  expect(await registros(page)).toBe(antes);
+  await foto(page, "GU34", "lista-sin-cambios");
+});
+
+test(titulo("GU35"), async ({ page }) => {
+  await iniciarSesion(page, "tecnico");
+  await page.goto("/entidades/racs");
+  await expect(page.getByText("Solo para personas tramitadoras")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Nuevo", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^(Editar|Eliminar)/ })).toHaveCount(0);
+  await foto(page, "GU35", "sin-acceso-a-rac");
+  for (const clave of ["comerciales", "lugares", "pecal", "racs"]) {
+    const intento = await page.request.post(`/api/entidades/${clave}`, {
+      data: { nombre: "UAT técnico no puede" },
+    });
+    expect(intento.status(), clave).toBe(403);
+    expect(await intento.text()).toContain(
+      "Solo las personas tramitadoras pueden modificar las entidades.",
+    );
+  }
+});
+
+test(titulo("GU36"), async ({ page }) => {
+  await empezarComo(page, "ver");
+  await page.goto("/entidades/racs");
+  await expect(page.getByRole("heading", { level: 1, name: "RAC" })).toBeVisible();
+  await expect(page.locator(".ph-sub")).toContainText("Solo lectura");
+  await expect(page.getByRole("columnheader", { name: "Correo" })).toBeVisible();
+  await expect(fila(page, "UAT cat con correo").locator('td[data-l="Correo"]')).toHaveText(
+    "con.correo@ejemplo.invalid",
+  );
+  await expect(page.getByRole("button", { name: "Nuevo", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^(Editar|Eliminar) / })).toHaveCount(0);
+  await foto(page, "GU36", "ver-como-solo-lectura");
+  const intento = await page.request.post("/api/entidades/racs", {
+    data: { nombre: "UAT ver como no puede", correo: "x@ejemplo.invalid" },
+  });
+  expect(intento.status()).toBe(403);
+  expect(await intento.text()).toContain("Solo lectura: estás viendo como otra persona");
 });

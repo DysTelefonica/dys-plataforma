@@ -4474,4 +4474,11 @@ tr.flag th[scope="row"] {
 }
 .en-txt {
   white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+/* Un nombre largo y sin espacios (los lugares no tienen tope de 255) se parte en la tabla y en el aviso, no ensancha la página. */
+.en-res .hint,
+.en-res .tbl th[scope="row"],
+.en-res .tbl td[data-l] {
+  overflow-wrap: anywhere;
 }

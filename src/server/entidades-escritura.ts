@@ -3,9 +3,13 @@ import { type Kysely, sql, type Transaction } from "kysely";
 import { z } from "zod";
 import {
   type ClaveEditable,
+  CORREO_LARGO,
+  type CuerpoRac,
   claveEntidadSchema,
   cuerpoEntidadSchema,
+  cuerpoRacSchema,
   esEditable,
+  MAX_CORREO_RAC,
   MAX_NOMBRE_ENTIDAD,
   NOMBRE_LARGO,
   type RespuestaEntidad,
@@ -13,11 +17,14 @@ import {
 import { esTramitador } from "../shared/perfil.js";
 import type { Database } from "./db.js";
 import { TABLAS } from "./entidades.js";
+import { sincronizarCabeceraPecal } from "./entidades-ficha.js";
 import { errorDeConsulta } from "./expedientes.js";
+import { avisarPorFamilia, type PuertoAvisoCambioE2E, usuarioDeAviso } from "./notificar-e2e.js";
 
 /*
- * Alta, edición y baja de los catálogos simples (Gestor de entidades). Calca los `Registrar` y `Eliminar` de
- * classes/{Ejercito,CPV,GradoClasificacion,OrganoContratacion,OficinaPrograma}Operaciones.cls:
+ * Alta, edición y baja de los catálogos (Gestor de entidades). Calca los `Registrar` y `Eliminar` de
+ * classes/{Ejercito,CPV,GradoClasificacion,OrganoContratacion,OficinaPrograma,Comercial,LugarEjecucion,PECAL,RAC}
+ * Operaciones.cls:
  *  - «Falta el campo X» (nombre vacío) y «Ese nombre de X ya está registrado» (sin distinguir mayúsculas,
  *    solo si el nombre cambia), con el literal de cada catálogo (X es el nombre del campo en el legacy);
  *  - la descripción vacía se guarda a NULL; el alta sale por identity y la edición y la baja, por id;
@@ -34,8 +41,16 @@ import { errorDeConsulta } from "./expedientes.js";
  * la consulta de nombres repetidos; la comparación de «sin cambios» distingue mayúsculas, así que se puede
  * corregir solo la capitalización de un nombre.
  *
- * Ninguno de estos cinco catálogos avisa a E2E ni recalcula `cadenapecal` al renombrarse (decisión de SANEAMIENTO,
- * S9); `trasRenombrar` es el punto donde los demás catálogos engancharán ese efecto, en la misma transacción.
+ * Ejército, CPV, Grados, Órganos y Oficinas no avisan a E2E ni recalculan nada al renombrarse (decisión de
+ * SANEAMIENTO, S9). Comerciales, Lugares, PECAL y RAC sí, como `ResyncCatalogo`
+ * (ExpedienteOperaciones.cls:696-812): al renombrarse (y, en RAC, al cambiar solo el correo, #267) PECAL recalcula
+ * `cadenapecal` y `pecal` de los expedientes que lo usan (`trasRenombrar`, en la transacción de la edición, con
+ * `sincronizarCabeceraPecal` de la pestaña Entidades) y los cuatro avisan a E2E por familia
+ * (`NotificarCambioE2EPorFamilia`) después de confirmar y sin que un fallo del aviso deshaga lo guardado, igual
+ * que el resto de escrituras. No se escribe `TbExpedientesConEntidades` (Opción B) ni el último cambio.
+ * Ese recalculado cambia tambien con solo cambiar las mayúsculas del nombre (el legacy, que no lo detecta, dejaba
+ * la cadena con la capitalización antigua). Lugares es `text` y no tiene el tope de 255; el correo del RAC es
+ * `varchar(255)` y el legacy no valida su formato. Alta de los cuatro: por identity (L4 (1)).
  *
  * Concurrencia (S6, S10): el último que edita gana; la edición y la baja bloquean la fila del catálogo
  * (`FOR UPDATE`) y la baja comprueba «en uso» después de bloquearla y antes del `DELETE`, en la misma
@@ -65,15 +80,40 @@ class Rechazo extends Error {
 type Catalogo = {
   /** Nombre del campo en los mensajes del legacy («Falta el campo Ejercito»). */
   etiqueta: string;
+  /** Cómo nombra el legacy el campo en «Ese nombre de … ya está registrado» si no es la etiqueta (Comerciales: «comercial»). */
+  enDuplicado?: string;
   /** Mensaje con el que se rechaza la baja si la fila está en uso, o `null` si no lo está. */
   enUso: (trx: Trx, id: number) => Promise<string | null>;
-  /** Efectos de renombrar en otras tablas (E2E, cadenapecal…), dentro de la transacción de la edición. */
-  trasRenombrar?: (trx: Trx, id: number, antes: string, despues: string) => Promise<void>;
+  /** Efectos de renombrar en otras tablas (cadenapecal…), dentro de la transacción de la edición. */
+  trasRenombrar?: (trx: Trx, id: number) => Promise<void>;
+  /** Tabla de relación con los expedientes: a los de este catálogo se avisa a E2E al renombrarlo. */
+  avisaE2E?: Relacion;
+  /** El nombre no tiene tope de 255 (columna `text`). */
+  sinTopeDeNombre?: true;
+  /** Solo RAC: tiene el campo `correo`. */
+  correo?: true;
 };
+
+type Relacion = { tabla: string; columna: string };
+const RELACION_COMERCIALES = { tabla: "tbexpedientescomerciales", columna: "idcomercial" };
+const RELACION_LUGARES = { tabla: "tbexpedienteslugaresejecucion", columna: "idlugarejecucion" };
+const RELACION_PECAL = { tabla: "tbexpedientespecal", columna: "idpecal" };
+const RELACION_RACS = { tabla: "tbexpedientesracs", columna: "idrac" };
+
+/** Los expedientes que usan una fila del catálogo (`SELECT DISTINCT IDExpediente` de `ResyncCatalogo`), por id. */
+async function expedientesQueUsan(trx: Trx, r: Relacion, id: number): Promise<number[]> {
+  const { rows } = await sql<{ idexpediente: number }>`
+    SELECT DISTINCT idexpediente FROM ${sql.table(`expedientes_legacy.${r.tabla}`)}
+    WHERE ${sql.ref(r.columna)} = ${id} ORDER BY idexpediente`.execute(trx);
+  return rows.map((x) => x.idexpediente);
+}
+
+const CADENA_PECAL_LARGA =
+  "Con ese nombre, la cadena de PECAL de algún expediente superaría los 255 caracteres.";
 
 const EXPEDIENTES = sql.table("expedientes_legacy.tbexpedientes");
 
-/** Ejército y CPV (`getExpedientesCon…`): el mensaje lleva el código de los expedientes que lo usan. */
+/** Ejército, CPV, Comerciales, Lugares, PECAL y RAC (`getExpedientesCon…`): el mensaje lleva el código de los expedientes. */
 const conListaDeExpedientes =
   (mensaje: string, consulta: (id: number) => ReturnType<typeof sql<{ codexp: string }>>) =>
   async (trx: Trx, id: number) => {
@@ -88,6 +128,16 @@ const porId = (mensaje: string, columna: string) => async (trx: Trx, id: number)
   return rows.length ? mensaje : null;
 };
 
+const porRelacion = (mensaje: string, r: Relacion) =>
+  conListaDeExpedientes(
+    mensaje,
+    (id) => sql<{ codexp: string }>`SELECT coalesce(e.codexp, '') AS codexp
+      FROM ${EXPEDIENTES} e
+      WHERE EXISTS (SELECT 1 FROM ${sql.table(`expedientes_legacy.${r.tabla}`)} x
+        WHERE x.idexpediente = e.idexpediente AND ${sql.ref(`x.${r.columna}`)} = ${id})
+      ORDER BY e.idexpediente`,
+  );
+
 const CATALOGOS: Record<ClaveEditable, Catalogo> = {
   ejercitos: {
     etiqueta: "Ejercito",
@@ -99,14 +149,47 @@ const CATALOGOS: Record<ClaveEditable, Catalogo> = {
   },
   cpv: {
     etiqueta: "CPV",
-    enUso: conListaDeExpedientes(
-      "Ese CPV forma parte de estos expedientes",
-      (id) => sql<{ codexp: string }>`SELECT coalesce(e.codexp, '') AS codexp
-        FROM ${EXPEDIENTES} e
-        WHERE EXISTS (SELECT 1 FROM expedientes_legacy.tbexpedientescpvs c
-          WHERE c.idexpediente = e.idexpediente AND c.idcpv = ${id})
-        ORDER BY e.idexpediente`,
-    ),
+    enUso: porRelacion("Ese CPV forma parte de estos expedientes", {
+      tabla: "tbexpedientescpvs",
+      columna: "idcpv",
+    }),
+  },
+  comerciales: {
+    etiqueta: "Comercial",
+    enDuplicado: "comercial",
+    enUso: porRelacion("Ese comercial forma parte de estos expedientes", RELACION_COMERCIALES),
+    avisaE2E: RELACION_COMERCIALES,
+  },
+  lugares: {
+    etiqueta: "LugarEjecucion",
+    enUso: porRelacion("Ese Lugar de Ejecución forma parte de estos expedientes", RELACION_LUGARES),
+    avisaE2E: RELACION_LUGARES,
+    sinTopeDeNombre: true,
+  },
+  pecal: {
+    etiqueta: "PECAL",
+    enUso: porRelacion("Esa PECAL forma parte de estos expedientes", RELACION_PECAL),
+    avisaE2E: RELACION_PECAL,
+    // `ActualizarCadenaPECAL` de cada expediente afectado, en la misma transacción que el renombrado.
+    trasRenombrar: async (trx, id) => {
+      try {
+        for (const expediente of await expedientesQueUsan(trx, RELACION_PECAL, id)) {
+          await sincronizarCabeceraPecal(trx, expediente);
+        }
+      } catch (error) {
+        // `cadenapecal` es `varchar(255)`: más largo no cabe (el legacy dejaba el renombrado hecho y la cadena vieja).
+        if ((error as { code?: unknown }).code === "22001") {
+          throw new Rechazo(409, CADENA_PECAL_LARGA);
+        }
+        throw error;
+      }
+    },
+  },
+  racs: {
+    etiqueta: "RAC",
+    enUso: porRelacion("Ese RAC forma parte de estos expedientes", RELACION_RACS),
+    avisaE2E: RELACION_RACS,
+    correo: true,
   },
   grados: {
     etiqueta: "GradoClasificacion",
@@ -139,15 +222,32 @@ const recortar = (texto: string | null | undefined) => (texto ?? "").trim();
 /** Longitud en caracteres, como cuenta `varchar(255)` (un emoji cuenta uno, no dos). */
 const longitud = (texto: string) => [...texto].length;
 
+/** Un texto que no cabe en el índice único del nombre (`lugarejecucion` es `text`: sin tope de 255, pero con el del índice). */
+const noCabeEnElIndice = (error: unknown) =>
+  typeof error === "object" && error !== null && (error as { code?: unknown }).code === "54000";
+const NOMBRE_NO_CABE = "El nombre es demasiado largo para guardarse.";
+
 const esChoqueDeUnicidad = (error: unknown) =>
   typeof error === "object" && error !== null && (error as { code?: unknown }).code === "23505";
 
 type Contexto = { clave: ClaveEditable; catalogo: Catalogo };
 type Visto = { nombre?: string };
-type Salida = { estado: 200 | 201 | 204; id: number; cuerpo?: RespuestaEntidad };
+type Salida = {
+  estado: 200 | 201 | 204;
+  id: number;
+  cuerpo?: RespuestaEntidad;
+  /** Expedientes a los que avisar a E2E (por familia) una vez confirmada la escritura. */
+  avisar?: number[];
+};
+type Datos = { nombre: string; descripcion: string | null; correo: string | null };
 
-export function registrarEntidadesEscritura(app: FastifyInstance, db: Kysely<Database>): void {
-  const yaRegistrado = (c: Catalogo) => `Ese nombre de ${c.etiqueta} ya está registrado`;
+export function registrarEntidadesEscritura(
+  app: FastifyInstance,
+  db: Kysely<Database>,
+  avisoE2E: PuertoAvisoCambioE2E,
+): void {
+  const yaRegistrado = (c: Catalogo) =>
+    `Ese nombre de ${c.enDuplicado ?? c.etiqueta} ya está registrado`;
 
   /** Permiso y catálogo: lo que decide la ruta antes de mirar el id y el cuerpo. */
   function contexto(
@@ -177,20 +277,28 @@ export function registrarEntidadesEscritura(app: FastifyInstance, db: Kysely<Dat
     return id.success ? id.data : undefined;
   }
 
-  /** Nombre y descripción del cuerpo ya validados y recortados; rechaza el nombre vacío o demasiado largo. */
-  function datos(
-    cuerpo: unknown,
-    catalogo: Catalogo,
-    visto: Visto,
-  ): { nombre: string; descripcion: string | null } {
-    const parsed = cuerpoEntidadSchema.safeParse(cuerpo);
+  /** Nombre, descripción y (RAC) correo del cuerpo, ya validados y recortados; rechaza el nombre vacío o demasiado largo. */
+  function datos(cuerpo: unknown, catalogo: Catalogo, visto: Visto): Datos {
+    const parsed = (catalogo.correo ? cuerpoRacSchema : cuerpoEntidadSchema).safeParse(cuerpo);
     if (!parsed.success) throw new Rechazo(400, errorDeConsulta(parsed.error));
     const nombre = recortar(parsed.data.nombre);
     if (nombre === "") throw new Rechazo(409, `Falta el campo ${catalogo.etiqueta}`);
-    if (longitud(nombre) > MAX_NOMBRE_ENTIDAD) throw new Rechazo(400, NOMBRE_LARGO);
+    if (!catalogo.sinTopeDeNombre && longitud(nombre) > MAX_NOMBRE_ENTIDAD) {
+      throw new Rechazo(400, NOMBRE_LARGO);
+    }
+    const correo = catalogo.correo ? recortar((parsed.data as CuerpoRac).correo) || null : null;
+    if (correo !== null && longitud(correo) > MAX_CORREO_RAC) throw new Rechazo(400, CORREO_LARGO);
     visto.nombre = nombre;
-    return { nombre, descripcion: recortar(parsed.data.descripcion) || null };
+    return { nombre, descripcion: recortar(parsed.data.descripcion) || null, correo };
   }
+
+  /** La fila tal como se responde: el RAC lleva además su correo. */
+  const respuesta = (catalogo: Catalogo, id: number, d: Datos): RespuestaEntidad => ({
+    id,
+    nombre: d.nombre,
+    descripcion: d.descripcion,
+    ...(catalogo.correo && { correo: d.correo }),
+  });
 
   /** ¿Hay otra fila con ese nombre, sin distinguir mayúsculas? (`getEjercito(p_Ejercito)` y análogas). */
   async function hayOtraConNombre(
@@ -214,6 +322,7 @@ export function registrarEntidadesEscritura(app: FastifyInstance, db: Kysely<Dat
    * legacy y no dejan nada escrito; cualquier otro fallo sigue siendo un error.
    */
   async function manejar(
+    request: FastifyRequest,
     reply: FastifyReply,
     { clave, catalogo }: Contexto,
     accion: "create" | "update" | "delete",
@@ -237,10 +346,21 @@ export function registrarEntidadesEscritura(app: FastifyInstance, db: Kysely<Dat
     try {
       const salida = await trabajo(visto);
       auditar("success", `Entidad ${accion} done`, salida.id);
+      // Como el legacy, el aviso va después de confirmar y no es fatal (`avisarPorFamilia` no lanza).
+      if (salida.avisar?.length) {
+        await avisarPorFamilia(db, avisoE2E, {
+          expedientes: salida.avisar,
+          usuario: usuarioDeAviso(identidadDe(request)),
+          log: request.log,
+        });
+      }
       const respuesta = reply.code(salida.estado);
       return salida.cuerpo ? respuesta.send(salida.cuerpo) : respuesta.send();
     } catch (error) {
       let rechazo = error instanceof Rechazo ? error : undefined;
+      if (!rechazo && visto.nombre !== undefined && noCabeEnElIndice(error)) {
+        rechazo = new Rechazo(400, NOMBRE_NO_CABE);
+      }
       if (
         !rechazo &&
         visto.nombre !== undefined &&
@@ -259,21 +379,21 @@ export function registrarEntidadesEscritura(app: FastifyInstance, db: Kysely<Dat
     const ctx = contexto(request, reply);
     if (!ctx) return reply;
     const t = TABLAS[ctx.clave];
-    return manejar(reply, ctx, "create", undefined, async (visto) => {
+    return manejar(request, reply, ctx, "create", undefined, async (visto) => {
       const d = datos(request.body, ctx.catalogo, visto);
       const fila = await db.transaction().execute(async (trx) => {
         if (await hayOtraConNombre(trx, ctx.clave, d.nombre)) {
           throw new Rechazo(409, yaRegistrado(ctx.catalogo));
         }
-        const { rows } = await sql<RespuestaEntidad>`
-          INSERT INTO ${sql.table(`expedientes_legacy.${t.tabla}`)} (${sql.ref(t.nombre)}, descripcion)
-          VALUES (${d.nombre}, ${d.descripcion})
-          RETURNING ${sql.ref(t.id)} AS id, ${sql.ref(t.nombre)} AS nombre, descripcion`.execute(
-          trx,
-        );
-        return rows[0] as RespuestaEntidad;
+        const conCorreo = ctx.catalogo.correo === true;
+        const { rows } = await sql<{ id: number }>`
+          INSERT INTO ${sql.table(`expedientes_legacy.${t.tabla}`)}
+            (${sql.ref(t.nombre)}, ${conCorreo ? sql`correo, ` : sql``}descripcion)
+          VALUES (${d.nombre}, ${conCorreo ? sql`${d.correo}, ` : sql``}${d.descripcion})
+          RETURNING ${sql.ref(t.id)} AS id`.execute(trx);
+        return (rows[0] as { id: number }).id;
       });
-      return { estado: 201, id: fila.id, cuerpo: fila };
+      return { estado: 201, id: fila, cuerpo: respuesta(ctx.catalogo, fila, d) };
     });
   });
 
@@ -285,30 +405,36 @@ export function registrarEntidadesEscritura(app: FastifyInstance, db: Kysely<Dat
       const id = idDe(request, reply);
       if (id === undefined) return reply;
       const t = TABLAS[ctx.clave];
-      return manejar(reply, ctx, "update", id, async (visto) => {
+      return manejar(request, reply, ctx, "update", id, async (visto) => {
         const d = datos(request.body, ctx.catalogo, visto);
-        const fila = await db.transaction().execute(async (trx) => {
+        const { catalogo } = ctx;
+        const avisar = await db.transaction().execute(async (trx) => {
           // La edición se serializa por la fila del catálogo; el último que escribe gana.
-          const { rows } = await sql<{ nombre: string; descripcion: string | null }>`
-            SELECT ${sql.ref(t.nombre)} AS nombre, descripcion
+          const { rows } = await sql<{
+            nombre: string;
+            descripcion: string | null;
+            correo: string | null;
+          }>`SELECT ${sql.ref(t.nombre)} AS nombre, descripcion, ${catalogo.correo ? sql.ref("correo") : sql`NULL`} AS correo
             FROM ${sql.table(`expedientes_legacy.${t.tabla}`)}
             WHERE ${sql.ref(t.id)} = ${id} FOR UPDATE`.execute(trx);
           const actual = rows[0];
           if (!actual) throw new Rechazo(404, NO_ENCONTRADO);
           const renombra = d.nombre !== actual.nombre;
-          if (!renombra && d.descripcion === actual.descripcion) {
+          const cambiaCorreo = catalogo.correo === true && d.correo !== actual.correo;
+          if (!renombra && !cambiaCorreo && d.descripcion === actual.descripcion) {
             throw new Rechazo(409, SIN_CAMBIOS);
           }
           if (renombra && (await hayOtraConNombre(trx, ctx.clave, d.nombre, id))) {
-            throw new Rechazo(409, yaRegistrado(ctx.catalogo));
+            throw new Rechazo(409, yaRegistrado(catalogo));
           }
           await sql`UPDATE ${sql.table(`expedientes_legacy.${t.tabla}`)}
-            SET ${sql.ref(t.nombre)} = ${d.nombre}, descripcion = ${d.descripcion}
+            SET ${sql.ref(t.nombre)} = ${d.nombre}, ${catalogo.correo ? sql`correo = ${d.correo}, ` : sql``}descripcion = ${d.descripcion}
             WHERE ${sql.ref(t.id)} = ${id}`.execute(trx);
-          if (renombra) await ctx.catalogo.trasRenombrar?.(trx, id, actual.nombre, d.nombre);
-          return { id, nombre: d.nombre, descripcion: d.descripcion };
+          if (!renombra && !cambiaCorreo) return [];
+          await catalogo.trasRenombrar?.(trx, id);
+          return catalogo.avisaE2E ? await expedientesQueUsan(trx, catalogo.avisaE2E, id) : [];
         });
-        return { estado: 200, id, cuerpo: fila };
+        return { estado: 200, id, cuerpo: respuesta(catalogo, id, d), avisar };
       });
     },
   );
@@ -321,7 +447,7 @@ export function registrarEntidadesEscritura(app: FastifyInstance, db: Kysely<Dat
       const id = idDe(request, reply);
       if (id === undefined) return reply;
       const t = TABLAS[ctx.clave];
-      return manejar(reply, ctx, "delete", id, async () => {
+      return manejar(request, reply, ctx, "delete", id, async () => {
         await db.transaction().execute(async (trx) => {
           // Se bloquea la fila antes de comprobar «en uso» y se borra en la misma transacción (S10).
           const { rows } = await sql<{ nombre: string }>`

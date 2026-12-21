@@ -191,7 +191,7 @@ export async function buildApp({
   registrarGestorE2E(app, db, ahora);
   registrarCatalogo(app, db, ahora);
   registrarEntidades(app, db);
-  registrarEntidadesEscritura(app, db);
+  registrarEntidadesEscritura(app, db, avisoE2E);
   for (const plugin of plugins) await app.register(plugin);
 
   if (webRoot && existsSync(join(webRoot, "index.html"))) {

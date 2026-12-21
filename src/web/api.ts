@@ -61,7 +61,7 @@ import {
 import { type RespuestaEliminar, respuestaEliminarSchema } from "../shared/eliminar";
 import {
   type ClaveEntidad,
-  type CuerpoEntidad,
+  type CuerpoRac,
   type ListaEntidad,
   listaEntidadSchema,
   type RespuestaEntidad,
@@ -261,7 +261,7 @@ const urlEntidad = (clave: ClaveEntidad, id?: number) =>
 /** Alta en un catálogo. Rechazos con el mensaje del legacy: `ApiError` 400 o 409. «Actuar como» exige su confirmación. */
 export async function crearEntidad(
   clave: ClaveEntidad,
-  cuerpo: CuerpoEntidad,
+  cuerpo: CuerpoRac,
   actuando: boolean,
 ): Promise<RespuestaEntidad> {
   const res = await enviar(urlEntidad(clave), {
@@ -276,7 +276,7 @@ export async function crearEntidad(
 export async function editarEntidad(
   clave: ClaveEntidad,
   id: number,
-  cuerpo: CuerpoEntidad,
+  cuerpo: CuerpoRac,
   actuando: boolean,
 ): Promise<RespuestaEntidad> {
   const res = await enviar(urlEntidad(clave, id), {
