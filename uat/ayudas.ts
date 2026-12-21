@@ -61,6 +61,8 @@ export type TamanoFoto = { ancho?: number; alto?: number };
 /**
  * Captura la página entera. Con `tam`, la ventana cambia de tamaño solo para la foto (una tabla ancha o una
  * lista con scroll propio no caben en 1366×768 y la captura cortaría lo que el caso afirma) y se restaura.
+ * Con una ventana modal abierta se captura lo que se ve (la ventana y su velo): en una captura de página entera el
+ * velo solo cubre la altura de la ventana del navegador y la ventana queda a mitad de la página.
  */
 export async function foto(page: Page, id: string, slug: string, tam?: TamanoFoto) {
   const ruta = siguienteRuta(id, slug);
@@ -76,7 +78,8 @@ export async function foto(page: Page, id: string, slug: string, tam?: TamanoFot
     );
   }
   try {
-    await page.screenshot({ path: ruta, fullPage: true });
+    const conVentanaModal = await page.getByRole("dialog").first().isVisible();
+    await page.screenshot({ path: ruta, fullPage: !conVentanaModal });
   } finally {
     if (tam && original) await page.setViewportSize(original);
   }

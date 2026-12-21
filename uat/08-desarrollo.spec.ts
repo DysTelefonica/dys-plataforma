@@ -541,3 +541,83 @@ test(titulo("D10"), async ({ page }) => {
   reg.nota("Paso 7: pruebas automáticas");
   expect.soft(vitest(reg, "tests/e2e-aviso-escrituras.test.ts")).toMatch(pasan);
 });
+
+/** Todas las escrituras de la ficha (cabecera, hitos, modificados, empresas, entidades, responsables y anualidades). */
+const ESCRITURAS_DE_LA_FICHA: [string, string, object?][] = [
+  ["PUT", "/api/expedientes/108", { titulo: "UAT D11 no debe guardarse" }],
+  ["POST", "/api/expedientes/108/hitos", { fecha: "2027-06-01", descripcion: "UAT D11" }],
+  ["DELETE", "/api/expedientes/108/hitos/2027-06-01"],
+  ["POST", "/api/expedientes/108/modificados", { numero: 99, descripcion: "UAT D11" }],
+  ["PUT", "/api/expedientes/108/modificados/1", { numero: 99, descripcion: "UAT D11" }],
+  ["DELETE", "/api/expedientes/108/modificados/1"],
+  ["POST", "/api/expedientes/108/suministradores", { idSuministrador: 1 }],
+  ["PATCH", "/api/expedientes/108/suministradores/1", { idPadre: null }],
+  ["DELETE", "/api/expedientes/108/suministradores/1"],
+  ["POST", "/api/expedientes/108/comerciales", { idComercial: 1 }],
+  ["DELETE", "/api/expedientes/108/comerciales/1"],
+  ["POST", "/api/expedientes/108/cpvs", { idCpv: 1 }],
+  ["DELETE", "/api/expedientes/108/cpvs/1"],
+  ["POST", "/api/expedientes/108/lugares", { idLugar: 1 }],
+  ["DELETE", "/api/expedientes/108/lugares/1"],
+  ["POST", "/api/expedientes/108/pecal", { idPecal: 1 }],
+  ["DELETE", "/api/expedientes/108/pecal/1"],
+  ["POST", "/api/expedientes/108/racs", { idRac: 1 }],
+  ["DELETE", "/api/expedientes/108/racs/1"],
+  ["POST", "/api/expedientes/108/responsables", { idUsuario: 1, rol: "Jefe de proyecto" }],
+  ["PATCH", "/api/expedientes/108/responsables/1", { rol: "Jefe de proyecto" }],
+  ["DELETE", "/api/expedientes/108/responsables/1"],
+  ["POST", "/api/expedientes/108/anualidades", { anio: 2027, importe: 1 }],
+  ["DELETE", "/api/expedientes/108/anualidades/2027"],
+];
+
+test(titulo("D11"), async ({ page, request }) => {
+  const reg = new Registro("D11");
+  const tablas = [
+    "tbexpedientes",
+    "tbexpedienteshitos",
+    "tbexpedientesmodificados",
+    "tbexpedientessuministradores",
+    "tbexpedientescomerciales",
+    "tbexpedientescpvs",
+    "tbexpedienteslugaresejecucion",
+    "tbexpedientespecal",
+    "tbexpedientesracs",
+    "tbexpedientesresponsables",
+    "tbexpedientesanualidades",
+  ];
+  const huella = `SELECT ${tablas
+    .map(
+      (t) =>
+        `(SELECT coalesce(md5(string_agg(x::text, ',' ORDER BY x::text)), 'vacía') FROM expedientes_legacy.${t} x WHERE x.idexpediente = 108) AS ${t}`,
+    )
+    .join(
+      ", ",
+    )}, (SELECT count(*) FROM expedientes_legacy.tbultimocambio) AS ultimo_cambio, (SELECT count(*) FROM expedientes_legacy.tbe2ecola) AS cola_e2e;`;
+
+  reg.nota("Paso 1: huella del expediente 108 y de lo que cuelga de él");
+  const antes = psql(reg, huella);
+
+  const respuestas = async (cliente: Page["request"], etiqueta: string) => {
+    const lineas: string[] = [];
+    for (const [metodo, url, data] of ESCRITURAS_DE_LA_FICHA) {
+      const res = await cliente.fetch(url, { method: metodo, data });
+      const cuerpo = (await res.json().catch(() => ({}))) as { error?: string };
+      lineas.push(`${metodo} ${url} → ${res.status()} ${cuerpo.error ?? ""}`.trimEnd());
+    }
+    reg.literal(`${etiqueta}: ${lineas.length} escrituras`, lineas.join("\n"));
+    return lineas;
+  };
+
+  reg.nota("Paso 2: sin sesión, cada escritura responde 401");
+  const sinSesion = await respuestas(request, "Sin sesión");
+  for (const linea of sinSesion) expect(linea).toMatch(/→ 401 Sesión no iniciada\.$/);
+
+  reg.nota("Paso 3: con sesión de técnico, cada escritura responde 403");
+  await iniciarSesion(page, "tecnico");
+  await foto(page, "D11", "tecnico-con-sesion");
+  const tecnico = await respuestas(page.request, "Técnico");
+  for (const linea of tecnico) expect(linea).toMatch(/→ 403 Solo las personas tramitadoras/);
+
+  reg.nota("Paso 4: la huella es idéntica");
+  expect(psql(reg, huella).filas).toEqual(antes.filas);
+});

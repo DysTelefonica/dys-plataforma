@@ -52,6 +52,7 @@ const E = {
   sinNemotecnicoB: 99700020,
   juridica: 99700021,
   vinculoYJuridica: 99700022,
+  soloReparto: 99700029,
 } as const;
 
 const SOLO_TRAMITADORES = "Solo las personas tramitadoras pueden modificar las entidades.";
@@ -333,6 +334,25 @@ describe("alta (POST)", () => {
       expect(res.json().nemotecnico).toBeNull();
       expect((await fila(res.json().id))?.nemotecnico).toBeNull();
     }
+  });
+
+  it("límite: apóstrofo, comillas y punto y coma en nombre, CIF y nemotécnico se guardan tal cual y repetirlos da el duplicado, no un 500 (el legacy rompía la consulta con la comilla)", async () => {
+    const cuerpo = {
+      nombre: 'UAT O\'Brien; "Hnos"',
+      cif: "UATN-O'1;2",
+      nemotecnico: "O'N1;",
+    };
+    const res = await alta(cuerpo);
+    expect(res.statusCode, res.body).toBe(201);
+    expect(await fila(res.json().id)).toMatchObject(cuerpo);
+    const repetido = await alta({ ...cuerpo, nombre: "UAT O'Brien otra", nemotecnico: undefined });
+    expect(repetido.statusCode, repetido.body).toBe(409);
+    expect(repetido.json().error).toBe("Ese CIF de Suministrador ya está registrado");
+    const nem = await alta({ nombre: "UAT O'Brien otra", cif: "UATN-O'3", nemotecnico: "o'n1;" });
+    expect(nem.statusCode, nem.body).toBe(409);
+    expect(nem.json().error).toBe("Ese Nemotécnico de Suministrador ya está registrado");
+    expect((await porCif("UATN-O'1;2")).length).toBe(1);
+    expect((await porCif("UATN-O'3")).length).toBe(0);
   });
 
   it("límite: el CIF y el nemotécnico distintos solo por espacios interiores o por la letra son distintos de los existentes", async () => {
@@ -772,6 +792,23 @@ describe("baja (DELETE)", () => {
     // Se vuelve a crear para las demás pruebas (mismo id).
     await sql`INSERT INTO expedientes_legacy.tbsuministradores (idsuministrador, nombre, cif, tramitadorahps, nemotecnico)
       VALUES (${E.borrar}, 'UAT emp libre borrar', 'UATE-0002', 'No', 'UATE02')`.execute(bd.db);
+  });
+
+  it("L11: una empresa que solo figura en TbExpedientesJuridicas.IDSuministrador no está en uso: se borra y la fila del reparto no se toca", async () => {
+    const reparto = sql<{
+      n: number;
+    }>`SELECT count(*)::int AS n FROM expedientes_legacy.tbexpedientesjuridicas
+      WHERE idsuministrador = ${E.soloReparto}`;
+    expect((await reparto.execute(bd.db)).rows[0]?.n).toBe(1);
+    const res = await baja(E.soloReparto);
+    expect(res.statusCode, res.body).toBe(204);
+    expect(await fila(E.soloReparto)).toBeUndefined();
+    expect((await reparto.execute(bd.db)).rows[0]?.n).toBe(1);
+    // Se vuelve a crear para las demás pruebas (mismo id).
+    await sql`INSERT INTO expedientes_legacy.tbsuministradores (idsuministrador, nombre, cif, tramitadorahps, nemotecnico)
+      VALUES (${E.soloReparto}, 'UAT emp solo en reparto de jurídicas', 'UATE-0029', 'No', 'UATE29')`.execute(
+      bd.db,
+    );
   });
 
   it("feliz: la que no tiene nemotécnico ni nada más también se borra", async () => {

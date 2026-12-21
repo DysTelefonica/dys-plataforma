@@ -173,3 +173,16 @@ test(titulo("U04"), async ({ page }) => {
   await page.getByRole("button", { name: "Salir", exact: true }).click();
   await expect(aviso).toHaveCount(0);
 });
+
+test(titulo("U35"), async ({ page }) => {
+  await page.goto("/expedientes/31");
+  await expect(page.getByLabel("Correo electrónico")).toBeVisible();
+  await expect(page.getByLabel("Contraseña")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Entrar" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).not.toContainText("EXP-");
+  await expect(page.getByRole("button", { name: "Cerrar sesión" })).toHaveCount(0);
+  await foto(page, "U35", "sin-sesion-pide-acceso");
+  const lectura = await page.request.get("/api/expedientes/31");
+  expect(lectura.status()).toBe(401);
+  expect(await lectura.text()).toContain("Sesión no iniciada.");
+});

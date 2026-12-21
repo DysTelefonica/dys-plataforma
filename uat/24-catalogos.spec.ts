@@ -801,6 +801,8 @@ test(titulo("GU39"), async ({ page }) => {
   const antes = await filasDe(page, "ejercitos");
   await abrirFicha(page, 99623);
   await editarFicha(page).click();
+  // Las opciones llegan con el catálogo: se espera a la fila «N/A» antes de leerlas.
+  await expect(combo(page, "Ejército").locator("option", { hasText: "N/A" })).toHaveCount(1);
   const opciones = await combo(page, "Ejército").locator("option").allTextContents();
   for (const nombre of ["", "     "]) {
     await mas(page, "Nuevo ejército").click();
@@ -824,6 +826,10 @@ test(titulo("GU40"), async ({ page }) => {
   const antes = await filasDe(page, "organos");
   await abrirFicha(page, 99623);
   await editarFicha(page).click();
+  // Las opciones llegan con el catálogo: se espera a «UAT cat otro» antes de leerlas.
+  await expect(
+    combo(page, "Órgano de contratación").locator("option", { hasText: "UAT cat otro" }),
+  ).toHaveCount(1);
   const opciones = await combo(page, "Órgano de contratación").locator("option").allTextContents();
   expect(opciones.filter((o) => o === "UAT cat otro")).toHaveLength(1);
   const dlg = await altaDesdeMas(page, "Nuevo órgano de contratación", { nombre: "UAT CAT OTRO" });
@@ -1199,4 +1205,76 @@ test(titulo("GU53"), async ({ page }) => {
   await expect(pecal.locator(".fi-n")).toHaveText("1");
   await expect(pecal.locator(".fe-lista")).toContainText("UAT sel dos");
   await foto(page, "GU53", "combo-sigue-usable");
+});
+
+// ---- Cierre de la fase 3: casos añadidos tras la auditoría de fixtures (GU54-GU56) ----
+
+test(titulo("GU54"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrir(page, "grados");
+  await altaPorFormulario(page, "UAT mayus original");
+  await expect(aviso(page)).toHaveText("Registro «UAT mayus original» dado de alta.");
+  const tras = await registros(page);
+  await foto(page, "GU54", "alta-en-minusculas");
+  const dlg = await editarFila(page, "UAT mayus original");
+  await dlg.getByLabel("Nombre").fill("UAT MAYUS ORIGINAL");
+  await dlg.getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(dlg).toHaveCount(0);
+  await expect(aviso(page)).toHaveText("Registro «UAT MAYUS ORIGINAL» guardado.");
+  await expect(fila(page, "UAT MAYUS ORIGINAL")).toBeVisible();
+  await expect(
+    page.getByRole("rowheader", { name: "UAT mayus original", exact: true }),
+  ).toHaveCount(0);
+  expect(await registros(page)).toBe(tras);
+  await foto(page, "GU54", "renombrado-solo-mayusculas");
+});
+
+test(titulo("GU55"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrir(page, "ejercitos");
+  await altaPorFormulario(page, "UAT solo descripción", "Primera");
+  await expect(fila(page, "UAT solo descripción")).toContainText("Primera");
+  const tras = await registros(page);
+  const dlg = await editarFila(page, "UAT solo descripción");
+  await expect(dlg.getByLabel("Nombre")).toHaveValue("UAT solo descripción");
+  await dlg.getByLabel("Descripción").fill("Segunda");
+  await dlg.getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(dlg).toHaveCount(0);
+  await expect(aviso(page)).toHaveText("Registro «UAT solo descripción» guardado.");
+  await expect(fila(page, "UAT solo descripción")).toContainText("Segunda");
+  await foto(page, "GU55", "descripcion-cambiada");
+  const vacia = await editarFila(page, "UAT solo descripción");
+  await vacia.getByLabel("Descripción").fill("");
+  await vacia.getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(vacia).toHaveCount(0);
+  const nueva = fila(page, "UAT solo descripción");
+  await expect(nueva.locator('td[data-l="Descripción"] .nul')).toHaveText("—");
+  expect(await registros(page)).toBe(tras);
+  await foto(page, "GU55", "descripcion-vacia");
+});
+
+test(titulo("GU56"), async ({ page }) => {
+  await empezarComo(page, "actuar");
+  await page.goto("/entidades/oficinas");
+  await expect(page.getByRole("heading", { level: 1, name: "Oficinas de programa" })).toBeVisible();
+  const suplantacion = page.getByLabel("Suplantación activa: actuando como otra persona");
+  const firma = "Actuando como Persona Prueba06 · cada acción queda firmada con tu usuario";
+  await altaPorFormulario(page, "UAT actuar oficina");
+  await expect(aviso(page)).toHaveText("Registro «UAT actuar oficina» dado de alta.");
+  await expect(fila(page, "UAT actuar oficina")).toBeVisible();
+  await expect(suplantacion).toContainText(firma);
+  await foto(page, "GU56", "alta-actuando-como");
+  const dlg = await editarFila(page, "UAT actuar oficina");
+  await dlg.getByLabel("Nombre").fill("UAT actuar oficina editada");
+  await dlg.getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(aviso(page)).toHaveText("Registro «UAT actuar oficina editada» guardado.");
+  await expect(fila(page, "UAT actuar oficina editada")).toBeVisible();
+  await expect(suplantacion).toContainText(firma);
+  await foto(page, "GU56", "edicion-actuando-como");
+  await eliminarFila(page, "UAT actuar oficina editada");
+  await expect(aviso(page)).toHaveText("Registro «UAT actuar oficina editada» eliminado.");
+  await expect(page.getByRole("rowheader", { name: "UAT actuar oficina editada" })).toHaveCount(0);
+  await expect(suplantacion).toContainText(firma);
+  await foto(page, "GU56", "baja-actuando-como");
+  await page.getByRole("button", { name: "Salir", exact: true }).click();
 });

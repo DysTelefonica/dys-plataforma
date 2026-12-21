@@ -845,3 +845,109 @@ test(titulo("MU31"), async ({ page, browser }) => {
   ).toEqual([]);
   await ver.getByRole("button", { name: "Salir", exact: true }).click();
 });
+
+// ---- Cierre de la fase 3: casos añadidos tras la auditoría de fixtures (MU32-MU35) ----
+
+test(titulo("MU32"), async ({ page }) => {
+  await iniciarSesion(page, "admin");
+  await page.getByRole("link", { name: "Personas" }).click();
+  await expect(page.getByRole("heading", { name: "Personas", level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: "Ver como Carla" }).click();
+  const motivo = page.getByRole("dialog");
+  await motivo.getByLabel("Motivo").fill("Prueba UAT de las empresas");
+  await motivo.getByRole("button", { name: "Empezar a ver como Carla" }).click();
+  await expect(page.getByLabel("Suplantación activa: solo lectura")).toBeVisible();
+  await page.getByRole("button", { name: "Actuar como Carla" }).click();
+  const actuar = page.getByRole("dialog");
+  await actuar.getByLabel("Motivo para actuar").fill("Alta, edición y baja UAT de una empresa");
+  await actuar.getByRole("button", { name: "Empezar a actuar como Carla" }).click();
+  const suplantacion = page.getByLabel("Suplantación activa: actuando como otra persona");
+  await expect(suplantacion).toBeVisible();
+  const firma = "Actuando como Persona Prueba06 · cada acción queda firmada con tu usuario";
+  await abrir(page);
+  const antes = await registros(page);
+  const dlg = await alta(page, { nombre: "UAT actuar empresa", cif: "UATN-UI32" });
+  await expect(dlg).toHaveCount(0);
+  await expect(aviso(page)).toHaveText("Registro «UAT actuar empresa» dado de alta.");
+  await expect(fila(page, "UAT actuar empresa")).toContainText("UATN-UI32");
+  await expect(suplantacion).toContainText(firma);
+  await foto(page, "MU32", "alta-actuando-como");
+  const edicion = await editar(page, "UAT actuar empresa");
+  await rellenar(edicion, { ciudad: "Cádiz" });
+  await registrar(edicion).click();
+  await expect(aviso(page)).toHaveText("Registro «UAT actuar empresa» guardado.");
+  const reabierta = await editar(page, "UAT actuar empresa");
+  expect((await valores(reabierta)).ciudad).toBe("Cádiz");
+  await foto(page, "MU32", "edicion-actuando-como");
+  await cancelar(reabierta).click();
+  await eliminar(page, "UAT actuar empresa");
+  await expect(aviso(page)).toHaveText("Registro «UAT actuar empresa» eliminado.");
+  await expect(page.getByRole("rowheader", { name: "UAT actuar empresa" })).toHaveCount(0);
+  expect(await registros(page)).toBe(antes);
+  await expect(suplantacion).toContainText(firma);
+  await foto(page, "MU32", "baja-actuando-como");
+  await page.getByRole("button", { name: "Salir", exact: true }).click();
+});
+
+test(titulo("MU33"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrir(page);
+  const antes = await registros(page);
+  const nombre = "UAT O'Brien; «Hnos»";
+  await alta(page, { nombre, cif: "UATN-O'1;2", nemotecnico: "O'N1;" });
+  await expect(dialogo(page)).toHaveCount(0);
+  await expect(aviso(page)).toHaveText(`Registro «${nombre}» dado de alta.`);
+  await expect(fila(page, nombre)).toContainText("UATN-O'1;2");
+  expect(await registros(page)).toBe(antes + 1);
+  await foto(page, "MU33", "alta-con-apostrofo");
+  const reabierta = await editar(page, nombre);
+  expect(await valores(reabierta)).toMatchObject({
+    nombre,
+    cif: "UATN-O'1;2",
+    nemotecnico: "O'N1;",
+  });
+  await cancelar(reabierta).click();
+  const dlg = await alta(page, { nombre: "UAT O'Brien otra", cif: "UATN-O'1;2" });
+  await expect(error(dlg)).toContainText("Ese CIF de Suministrador ya está registrado");
+  await foto(page, "MU33", "cif-repetido-rechazado");
+  await cancelar(dlg).click();
+  expect(await registros(page)).toBe(antes + 1);
+  await expect(page.getByRole("rowheader", { name: "UAT O'Brien otra" })).toHaveCount(0);
+  await foto(page, "MU33", "lista-sin-segunda-empresa");
+});
+
+test(titulo("MU34"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrir(page);
+  const total = await registros(page);
+  expect(total).toBeGreaterThan(20);
+  const busquedas: [string, string][] = [
+    ["UAT emp%", "emp-con-porcentaje"],
+    ["UAT_emp", "emp-con-guion-bajo"],
+    ["%", "solo-porcentaje"],
+  ];
+  for (const [texto, slug] of busquedas) {
+    await buscar(page, texto);
+    await expect(page.locator(".ph-sub")).toHaveText("0 registros");
+    await expect(page.getByText(`Ningún registro contiene «${texto}».`)).toBeVisible();
+    await foto(page, "MU34", `filtro-${slug}`);
+  }
+  await buscar(page, "");
+  await expect(page.locator(".ph-sub")).toHaveText(`${total} registros`);
+  await foto(page, "MU34", "filtro-vacio-lista-completa");
+});
+
+test(titulo("MU35"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrir(page);
+  const antes = await registros(page);
+  const nombre = "UAT emp solo en reparto de jurídicas";
+  await expect(fila(page, nombre)).toBeVisible();
+  await foto(page, "MU35", "antes");
+  await eliminar(page, nombre);
+  await expect(aviso(page)).toHaveText(`Registro «${nombre}» eliminado.`);
+  await expect(page.getByRole("rowheader", { name: nombre })).toHaveCount(0);
+  expect(await registros(page)).toBe(antes - 1);
+  await foto(page, "MU35", "eliminada");
+  await expect(fila(page, "UAT emp en jurídica")).toBeVisible();
+});
