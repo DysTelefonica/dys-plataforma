@@ -1,17 +1,22 @@
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type DragEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import type { RespuestaEmpresa } from "../shared/entidades";
 import type { Suministradores as Arbol, Ficha, NodoSuministrador } from "../shared/ficha";
 import { esTramitador } from "../shared/perfil";
 import { type EmpresaCatalogo, MAX_EMPRESAS_CATALOGO } from "../shared/suministradores";
 import {
   ApiError,
   colocarEmpresa,
+  crearEmpresa,
+  editarEmpresa,
+  fetchEmpresa,
   fetchEmpresas,
   fetchMe,
   moverEmpresa,
   quitarEmpresa,
 } from "./api";
 import { Dialogo } from "./Dialogo";
+import { FormularioEmpresa } from "./EntidadesEdicion";
 import {
   type AccionDestino,
   buscarNodo,
@@ -239,18 +244,26 @@ function Nodo({
   );
 }
 
+/** Filtro que fija el alta de una empresa nueva: el nombre en el buscador y «Nuestras Empresas» desmarcada. */
+type FiltroImpuesto = { nombre: string };
+
 function BuscadorLateral({
   ocupado,
   colocando,
   arrastrandoId,
+  filtro,
   onElegir,
+  onNuevo,
   onDragStart,
   onDragEnd,
 }: {
   ocupado: boolean;
   colocando: Colocando | null;
   arrastrandoId: number | null;
+  /** Cada alta trae un objeto nuevo, aunque el nombre se repita. */
+  filtro: FiltroImpuesto | null;
   onElegir: (empresa: EmpresaCatalogo) => void;
+  onNuevo: () => void;
   onDragStart: (empresa: EmpresaCatalogo, evento: DragEvent) => void;
   onDragEnd: () => void;
 }) {
@@ -264,6 +277,16 @@ function BuscadorLateral({
     const espera = setTimeout(() => setQ(texto.trim()), 200);
     return () => clearTimeout(espera);
   }, [texto]);
+
+  // `m_FormAltaSuministrador_Alta`: tras un alta desmarca «Nuestras empresas», pone el nombre en el filtro, le da el
+  // foco y recarga la lista al momento (Form_FormExpedienteSuministradores.cls:730-751); la empresa no entra en el árbol.
+  useEffect(() => {
+    if (!filtro) return;
+    setTexto(filtro.nombre);
+    setQ(filtro.nombre.trim());
+    setPropias(false);
+    entrada.current?.focus();
+  }, [filtro]);
 
   const busqueda = useQuery({
     queryKey: ["empresas", q, propias],
@@ -420,13 +443,7 @@ function BuscadorLateral({
 
       <div className="fs-pane-ft">
         <span className="fs-pane-ft-hint">¿Empresa no registrada?</span>
-        <button
-          type="button"
-          className="btn mini pri fs-sp fs-disabled"
-          aria-disabled="true"
-          title="Próximamente (catálogo editable de empresas)"
-          onClick={(e) => e.preventDefault()}
-        >
+        <button type="button" className="btn mini pri fs-sp" disabled={ocupado} onClick={onNuevo}>
           Nuevo suministrador
         </button>
       </div>
@@ -468,43 +485,62 @@ function ConfirmarQuitar({
   );
 }
 
+/**
+ * «Ver detalle» (`cmdVerDetalle_Click`, Form_FormExpedienteSuministradores.cls:584-594): abre el formulario de la empresa
+ * (`FormSuministrador`, el mismo del Gestor de entidades) con la empresa de la relación seleccionada. Lo abre cualquiera
+ * que vea la ficha; guardar solo con permiso de tramitador y fuera de «Ver como» (Form_FormSuministrador.cls:218), y
+ * entonces es la misma edición que en Entidades (con su aviso a E2E al renombrar).
+ */
 function DetalleEmpresa({
-  nodo,
-  padre,
-  raices,
+  idEmpresa,
+  puedeEditar,
+  actuando,
+  onGuardada,
   onCerrar,
 }: {
-  nodo: NodoSuministrador;
-  padre: NodoSuministrador | null;
-  raices: NodoSuministrador[];
+  idEmpresa: number;
+  puedeEditar: boolean;
+  actuando: boolean;
+  onGuardada: (empresa: RespuestaEmpresa) => void;
   onCerrar: () => void;
 }) {
-  const cerrar = useRef<HTMLButtonElement>(null);
-  useEffect(() => cerrar.current?.focus(), []);
-  const ute = padre ? null : etiquetaUte(nodo, raices);
+  const empresa = useQuery({
+    queryKey: ["empresa", idEmpresa],
+    queryFn: () => fetchEmpresa(idEmpresa),
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 0,
+    retry: false,
+  });
+  if (empresa.data) {
+    return (
+      <FormularioEmpresa
+        fila={empresa.data}
+        soloLectura={!puedeEditar}
+        onCerrar={onCerrar}
+        onGuardar={async (cuerpo) => {
+          const guardada = await editarEmpresa(idEmpresa, cuerpo, actuando);
+          onGuardada(guardada);
+          return guardada;
+        }}
+      />
+    );
+  }
   return (
     <Dialogo titulo="Detalle de la empresa" icono="info" onCerrar={onCerrar}>
       <div className="db">
-        <dl className="fs-dl">
-          <dt>Nombre</dt>
-          <dd>
-            <strong>{nodo.nombre}</strong>
-          </dd>
-          <dt>Nemotécnico</dt>
-          <dd>{nodo.nemotecnico?.trim() || "—"}</dd>
-          <dt>CIF</dt>
-          <dd className="num">{nodo.cif}</dd>
-          <dt>Tipo</dt>
-          <dd>{nodo.empresaPropia ? "Empresa propia (Nuestras Empresas)" : "Empresa externa"}</dd>
-          <dt>Rol en el expediente</dt>
-          <dd>
-            {rolDelNodo(nodo, padre)}
-            {ute ? ` (${ute})` : ""}
-          </dd>
-        </dl>
+        {empresa.isError ? (
+          <p className="err fi-error" role="alert">
+            <Icon nombre="alert" tam="sm" />{" "}
+            {empresa.error instanceof ApiError
+              ? empresa.error.message
+              : "No se ha podido cargar la empresa. Inténtelo de nuevo."}
+          </p>
+        ) : (
+          <p role="status">Cargando…</p>
+        )}
       </div>
       <div className="dfoot">
-        <button type="button" className="btn pri" onClick={onCerrar} ref={cerrar}>
+        <button type="button" className="btn pri" onClick={onCerrar}>
           Cerrar
         </button>
       </div>
@@ -543,6 +579,8 @@ export function Suministradores({ ficha }: { ficha: Ficha }) {
   const [sobreDestino, setSobreDestino] = useState<number | null | undefined>(undefined);
   const [quitando, setQuitando] = useState<NodoSuministrador | null>(null);
   const [viendoDetalle, setViendoDetalle] = useState<boolean>(false);
+  const [nuevoSuministrador, setNuevoSuministrador] = useState(false);
+  const [filtro, setFiltro] = useState<FiltroImpuesto | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [estado, setEstado] = useState<EstadoFranja>({ tipo: "idle", texto: CONSEJO_REPOSO });
 
@@ -601,6 +639,31 @@ export function Suministradores({ ficha }: { ficha: Ficha }) {
     setColocando({ tipo: "anadir", empresa });
     foco.current = "primer-hueco";
     aviso(`Añadir ${nombreVisible(empresa)}: elija una posición del árbol.`, "active");
+  };
+
+  /** Lo que cambia una empresa del catálogo lo ven el árbol de la ficha, el buscador y el Gestor de entidades. */
+  const refrescarEmpresas = () =>
+    Promise.all(
+      ["ficha", "empresas", "entidades"].map((clave) =>
+        cliente.invalidateQueries({ queryKey: [clave] }),
+      ),
+    );
+
+  const detalleGuardado = (empresa: RespuestaEmpresa) => {
+    setViendoDetalle(false);
+    void refrescarEmpresas();
+    aviso(`Empresa «${empresa.nombre}» guardada.`);
+  };
+
+  // `m_FormAltaSuministrador_Alta` (Form_FormExpedienteSuministradores.cls:730-751): solo filtra la lista por el nombre
+  // nuevo; no la añade al árbol (L13 de odd/tasks/fase3-catalogos.md): la persona la coloca después como cualquier otra.
+  const altaGuardada = (empresa: RespuestaEmpresa) => {
+    setNuevoSuministrador(false);
+    setFiltro({ nombre: empresa.nombre });
+    void refrescarEmpresas();
+    aviso(
+      `Empresa «${empresa.nombre}» dada de alta. Aún no está en el expediente: colóquela desde el buscador.`,
+    );
   };
 
   const empezarMover = (nodo: NodoSuministrador) => {
@@ -777,7 +840,13 @@ export function Suministradores({ ficha }: { ficha: Ficha }) {
   };
 
   const teclado = (evento: KeyboardEvent) => {
-    if (evento.key === "Escape" && colocando && !quitando && !viendoDetalle) {
+    if (
+      evento.key === "Escape" &&
+      colocando &&
+      !quitando &&
+      !viendoDetalle &&
+      !nuevoSuministrador
+    ) {
       evento.preventDefault();
       cancelar();
     }
@@ -998,7 +1067,9 @@ export function Suministradores({ ficha }: { ficha: Ficha }) {
             ocupado={ocupado}
             colocando={colocando}
             arrastrandoId={arrastrando?.tipo === "anadir" ? arrastrando.empresa.id : null}
+            filtro={filtro}
             onElegir={elegirEmpresa}
+            onNuevo={() => setNuevoSuministrador(true)}
             onDragStart={iniciarArrastreEmpresa}
             onDragEnd={terminarArrastre}
           />
@@ -1017,10 +1088,23 @@ export function Suministradores({ ficha }: { ficha: Ficha }) {
 
       {viendoDetalle && seleccionada && (
         <DetalleEmpresa
-          nodo={seleccionada.nodo}
-          padre={seleccionada.padre}
-          raices={s.nodos}
+          idEmpresa={seleccionada.nodo.suministradorId}
+          puedeEditar={puedeEditar}
+          actuando={actuando}
+          onGuardada={detalleGuardado}
           onCerrar={() => setViendoDetalle(false)}
+        />
+      )}
+
+      {nuevoSuministrador && puedeEditar && (
+        <FormularioEmpresa
+          fila={null}
+          onCerrar={() => setNuevoSuministrador(false)}
+          onGuardar={async (cuerpo) => {
+            const creada = await crearEmpresa(cuerpo, actuando);
+            altaGuardada(creada);
+            return creada;
+          }}
         />
       )}
     </div>

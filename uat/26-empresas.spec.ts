@@ -1,10 +1,12 @@
-import type { Locator, Page } from "@playwright/test";
-import { expect, foto, iniciarSesion, test, titulo } from "./ayudas";
+import type { Browser, Locator, Page } from "@playwright/test";
+import { abrirFicha, expect, foto, iniciarSesion, test, titulo } from "./ayudas";
 import { aplicarPreparacion } from "./desarrollo";
 
 /*
  * UAT de la edición de empresas (docs/uat/casos-empresas.json, casos MU*). Datos de docs/uat/preparacion-empresas.sql:
- * veintidós empresas «UAT emp …» (ids 99700001-99700022) y nueve expedientes (99701-99709). La preparación se aplica aquí
+ * veintidós empresas «UAT emp …» (ids 99700001-99700022) y nueve expedientes (99701-99709), y, para «Ver detalle» y
+ * «Nuevo suministrador» de la ficha (MU23-MU31), seis empresas «UAT emp ficha …» (99700023-99700028) y siete expedientes
+ * (99720-99726). La preparación se aplica aquí
  * y no en global-setup: esos expedientes cambiarían los totales de las demás partes. Cada caso usa sus propias filas
  * (no dependen del orden) y deja al final de cada captura lo que el caso afirma: el mensaje con la ventana abierta y la
  * lista tras cancelar.
@@ -481,4 +483,365 @@ test(titulo("MU21"), async ({ page }) => {
   await expect(fila(page, largo.slice(1))).toBeVisible();
   expect(await registros(page)).toBe(antes + 1);
   await foto(page, "MU21", "255-guardado");
+});
+
+// ---- «Ver detalle» y «Nuevo suministrador» de la pestaña Suministradores de la ficha (T10, EXP-112 y EXP-113) ----
+// Expedientes 99720-99726 de docs/uat/preparacion-empresas.sql.
+
+const tarjeta = (page: Page, nombre: string) =>
+  page.locator(".fi-nodo", { hasText: nombre }).first();
+const btnDetalle = (page: Page) => page.getByRole("button", { name: "Ver detalle" });
+const btnNuevoSuministrador = (page: Page) =>
+  page.getByRole("button", { name: "Nuevo suministrador" });
+const franja = (page: Page) => page.locator(".fs-live");
+const buscador = (page: Page) => page.getByLabel("Buscar empresa por nombre, CIF o nemotécnico");
+const listaBuscador = (page: Page) => page.getByRole("list", { name: "Empresas encontradas" });
+const organo = (page: Page) => page.locator('[data-destino="raiz"]');
+const cuenta = (page: Page) => page.locator(".fs-pane-title .badge");
+
+/** Selecciona una tarjeta del árbol y abre «Ver detalle». */
+async function verDetalle(page: Page, nombre: string) {
+  await tarjeta(page, nombre).click();
+  await btnDetalle(page).click();
+  const dlg = dialogo(page);
+  await expect(dlg).toBeVisible();
+  return dlg;
+}
+
+async function otraSesion(browser: Browser): Promise<Page> {
+  const contexto = await browser.newContext({ baseURL: process.env.UAT_BASE_URL });
+  return await contexto.newPage();
+}
+
+async function empezarVerComo(page: Page) {
+  await iniciarSesion(page, "admin");
+  await page.getByRole("link", { name: "Personas" }).click();
+  await expect(page.getByRole("heading", { name: "Personas", level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: "Ver como Carla" }).click();
+  const dlg = page.getByRole("dialog");
+  await dlg.getByLabel("Motivo").fill("Prueba UAT de las empresas");
+  await dlg.getByRole("button", { name: "Empezar a ver como Carla" }).click();
+  await expect(page.getByLabel("Suplantación activa: solo lectura")).toBeVisible();
+}
+
+/** Lo que el servidor guarda de una empresa, tal como lo ve «Ver detalle» (lo lee cualquier perfil). */
+async function empresaPorApi(page: Page, id: number) {
+  const res = await page.request.get(`/api/suministradores/${id}`);
+  expect(res.status(), await res.text()).toBe(200);
+  return await res.json();
+}
+
+const FICHA_DETALLE = {
+  nombre: "UAT emp ficha detalle",
+  cif: "UATE-0023",
+  nemotecnico: "UATE23",
+  direccion: "Calle Ficticia 23",
+  cp: "45001",
+  ciudad: "Toledo",
+  hps: "Sí",
+};
+
+test(titulo("MU23"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 99720, "suministradores");
+  await expect(cuenta(page)).toHaveText("2 empresas");
+  await expect(tarjeta(page, "UAT emp ficha detalle")).toBeVisible();
+  await foto(page, "MU23", "arbol-con-dos-empresas");
+  const antes = await empresaPorApi(page, 99700023);
+  const dlg = await verDetalle(page, "UAT emp ficha detalle");
+  await expect(dlg.getByRole("heading", { name: "Edición de empresa" })).toBeVisible();
+  expect(await valores(dlg)).toEqual(FICHA_DETALLE);
+  await expect(registrar(dlg)).toBeVisible();
+  await expect(cancelar(dlg)).toBeVisible();
+  await expect(dlg.getByLabel("Nombre")).toBeEditable();
+  await foto(page, "MU23", "detalle-con-todos-los-campos");
+  await cancelar(dlg).click();
+  await expect(dlg).toHaveCount(0);
+  await expect(tarjeta(page, "UAT emp ficha detalle")).toBeVisible();
+  expect(await empresaPorApi(page, 99700023)).toEqual(antes);
+  await foto(page, "MU23", "tras-cancelar");
+});
+
+test(titulo("MU24"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 99721, "suministradores");
+  await expect(tarjeta(page, "UAT emp ficha guardar")).toBeVisible();
+  const dlg = await verDetalle(page, "UAT emp ficha guardar");
+  await rellenar(dlg, { nombre: "UAT emp ficha guardada", ciudad: "Cádiz", hps: "Sí" });
+  await foto(page, "MU24", "cambios-escritos");
+  await registrar(dlg).click();
+  await expect(dlg).toHaveCount(0);
+  await expect(franja(page)).toContainText("Empresa «UAT emp ficha guardada» guardada.");
+  await expect(tarjeta(page, "UATE24")).toContainText("UAT emp ficha guardada");
+  await expect(page.getByText("UAT emp ficha guardar", { exact: true })).toHaveCount(0);
+  await foto(page, "MU24", "guardada-en-el-arbol");
+  const reabierta = await verDetalle(page, "UAT emp ficha guardada");
+  expect(await valores(reabierta)).toEqual({
+    nombre: "UAT emp ficha guardada",
+    cif: "UATE-0024",
+    nemotecnico: "UATE24",
+    direccion: "Calle Ficticia 24",
+    cp: "28024",
+    ciudad: "Cádiz",
+    hps: "Sí",
+  });
+  await foto(page, "MU24", "reabierta-con-lo-guardado");
+  await cancelar(reabierta).click();
+  // La misma empresa en el Gestor de entidades: es la misma fila.
+  await page.goto("/entidades/empresas");
+  await buscar(page, "UATE-0024");
+  await expect(fila(page, "UAT emp ficha guardada")).toContainText("UATE-0024");
+  await foto(page, "MU24", "misma-fila-en-entidades");
+  await devolver(page, 99700024, {
+    nombre: "UAT emp ficha guardar",
+    cif: "UATE-0024",
+    nemotecnico: "UATE24",
+    direccion: "Calle Ficticia 24",
+    cp: "28024",
+    ciudad: "Madrid",
+    tramitadoraHps: "No",
+  });
+});
+
+test(titulo("MU25"), async ({ page }) => {
+  await iniciarSesion(page, "tecnico");
+  await abrirFicha(page, 99720, "suministradores");
+  await expect(cuenta(page)).toHaveText("2 empresas");
+  await expect(btnDetalle(page)).toBeDisabled();
+  await expect(page.getByRole("button", { name: /^(Mover|Quitar)/ })).toHaveCount(0);
+  const antes = await empresaPorApi(page, 99700023);
+  const dlg = await verDetalle(page, "UAT emp ficha detalle");
+  await expect(dlg.getByRole("heading", { name: "Detalle de la empresa" })).toBeVisible();
+  expect(await valores(dlg)).toEqual(FICHA_DETALLE);
+  for (const campo of ["Nombre", "CIF", "Nemotécnico", "Dirección", "Código postal", "Ciudad"]) {
+    await expect(dlg.getByLabel(campo), campo).not.toBeEditable();
+  }
+  await expect(dlg.getByLabel("Tramitadora de HPS")).toBeDisabled();
+  await expect(registrar(dlg)).toHaveCount(0);
+  await expect(dlg.locator(".dfoot").getByRole("button", { name: "Cerrar" })).toBeVisible();
+  await foto(page, "MU25", "tecnico-detalle-solo-lectura");
+  await dlg.locator(".dfoot").getByRole("button", { name: "Cerrar" }).click();
+  await expect(dlg).toHaveCount(0);
+  // El servidor también lo impide, y el Gestor de entidades sigue sin dejar entrar al técnico (S5).
+  const intento = await page.request.put("/api/entidades/empresas/99700023", {
+    data: { nombre: "UAT técnico no puede", cif: "UATE-0023" },
+  });
+  expect(intento.status()).toBe(403);
+  expect(await intento.text()).toContain(
+    "Solo las personas tramitadoras pueden modificar las entidades.",
+  );
+  const gestor = await page.request.get("/api/entidades/empresas");
+  expect(gestor.status()).toBe(403);
+  expect(await gestor.text()).toContain(
+    "Solo las personas tramitadoras pueden consultar las entidades.",
+  );
+  expect(await empresaPorApi(page, 99700023)).toEqual(antes);
+});
+
+test(titulo("MU26"), async ({ page }) => {
+  await empezarVerComo(page);
+  await abrirFicha(page, 99720, "suministradores");
+  await expect(page.getByText("Solo lectura en «Ver como».")).toBeVisible();
+  const antes = await empresaPorApi(page, 99700023);
+  const dlg = await verDetalle(page, "UAT emp ficha detalle");
+  await expect(dlg.getByRole("heading", { name: "Detalle de la empresa" })).toBeVisible();
+  expect(await valores(dlg)).toEqual(FICHA_DETALLE);
+  await expect(dlg.getByLabel("Nombre")).not.toBeEditable();
+  await expect(registrar(dlg)).toHaveCount(0);
+  await foto(page, "MU26", "ver-como-detalle-solo-lectura");
+  await dlg.locator(".dfoot").getByRole("button", { name: "Cerrar" }).click();
+  const intento = await page.request.put("/api/entidades/empresas/99700023", {
+    data: { nombre: "UAT ver como no puede", cif: "UATE-0023" },
+  });
+  expect(intento.status()).toBe(403);
+  expect(await intento.text()).toContain("Solo lectura: estás viendo como otra persona");
+  expect(await empresaPorApi(page, 99700023)).toEqual(antes);
+});
+
+test(titulo("MU27"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 99724, "suministradores");
+  const antes = await empresaPorApi(page, 99700026);
+  const dlg = await verDetalle(page, "UAT emp ficha rechazo");
+  // Sin cambios.
+  await registrar(dlg).click();
+  await expect(error(dlg)).toContainText("No hay cambios que guardar");
+  await foto(page, "MU27", "sin-cambios");
+  // CIF de otra empresa.
+  await rellenar(dlg, { cif: "UATE-0003" });
+  await registrar(dlg).click();
+  await expect(error(dlg)).toContainText("Ese CIF de Suministrador ya está registrado");
+  await foto(page, "MU27", "cif-repetido");
+  // Nombre vacío.
+  await rellenar(dlg, { cif: "UATE-0026", nombre: "   " });
+  await registrar(dlg).click();
+  await expect(error(dlg)).toContainText("Falta el campo Nombre");
+  await expect(dlg).toBeVisible();
+  await foto(page, "MU27", "falta-el-nombre");
+  await cancelar(dlg).click();
+  await expect(dlg).toHaveCount(0);
+  await expect(franja(page)).not.toContainText("guardada");
+  await expect(tarjeta(page, "UAT emp ficha rechazo")).toBeVisible();
+  expect(await empresaPorApi(page, 99700026)).toEqual(antes);
+  await foto(page, "MU27", "sin-cambios-en-la-empresa");
+});
+
+test(titulo("MU28"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 99720, "suministradores");
+  // Sin selección: deshabilitado.
+  await expect(btnDetalle(page)).toBeDisabled();
+  await foto(page, "MU28", "sin-seleccion");
+  // El Órgano de contratación (la raíz del árbol) no tiene empresa: sigue deshabilitado.
+  await organo(page).click();
+  await expect(organo(page)).toHaveAttribute("aria-pressed", "true");
+  await expect(btnDetalle(page)).toBeDisabled();
+  await foto(page, "MU28", "organo-seleccionado");
+  // Una empresa raíz (contratista principal) sí.
+  await tarjeta(page, "UAT emp ficha raíz").click();
+  await expect(btnDetalle(page)).toBeEnabled();
+  await btnDetalle(page).click();
+  const dlg = dialogo(page);
+  expect((await valores(dlg)).nombre).toBe("UAT emp ficha raíz");
+  await foto(page, "MU28", "empresa-raiz");
+  await cancelar(dlg).click();
+  // Volver al Órgano lo deshabilita otra vez.
+  await organo(page).click();
+  await expect(btnDetalle(page)).toBeDisabled();
+});
+
+test(titulo("MU29"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 99725, "suministradores");
+  await expect(cuenta(page)).toHaveText("1 empresa");
+  await expect(btnNuevoSuministrador(page)).toBeEnabled();
+  await page.getByRole("button", { name: "Nuestras Empresas" }).click();
+  await expect(page.getByRole("button", { name: "Nuestras Empresas" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await foto(page, "MU29", "antes-del-alta");
+  await btnNuevoSuministrador(page).click();
+  const dlg = dialogo(page);
+  await expect(dlg.getByRole("heading", { name: "Alta de empresa" })).toBeVisible();
+  await rellenar(dlg, {
+    nombre: "UAT emp ficha alta",
+    cif: "UATN-FD29",
+    nemotecnico: "UATNFD29",
+    ciudad: "Madrid",
+  });
+  await registrar(dlg).click();
+  await expect(dlg).toHaveCount(0);
+  // Como `m_FormAltaSuministrador_Alta`: filtra la lista por el nombre nuevo, desmarca «Nuestras Empresas» y NO la añade al árbol.
+  await expect(franja(page)).toContainText(
+    "Empresa «UAT emp ficha alta» dada de alta. Aún no está en el expediente: colóquela desde el buscador.",
+  );
+  await expect(buscador(page)).toHaveValue("UAT emp ficha alta");
+  await expect(buscador(page)).toBeFocused();
+  await expect(page.getByRole("button", { name: "Todas" })).toHaveAttribute("aria-pressed", "true");
+  await expect(listaBuscador(page).getByRole("listitem")).toHaveCount(2);
+  await expect(listaBuscador(page).getByRole("listitem").nth(0)).toContainText("UATNFD29");
+  await expect(listaBuscador(page).getByRole("listitem").nth(1)).toContainText("UATE27");
+  await expect(cuenta(page)).toHaveText("1 empresa");
+  await expect(page.locator(".fi-nodo")).toHaveCount(1);
+  await foto(page, "MU29", "alta-filtra-la-lista-sin-anadir-al-arbol");
+  // Se coloca después, como cualquier otra empresa del catálogo.
+  await listaBuscador(page)
+    .getByRole("listitem")
+    .filter({ hasText: "UATNFD29" })
+    .getByRole("button", { name: /^Colocar/ })
+    .click();
+  await page
+    .locator('[data-hueco="raiz"]')
+    .filter({ hasText: "Colocar aquí como contratista principal" })
+    .click();
+  await expect(cuenta(page)).toHaveText("2 empresas");
+  await expect(franja(page)).toContainText("UATNFD29 añadida como contratista principal.");
+  await foto(page, "MU29", "colocada-en-el-arbol");
+  // Está en el catálogo con lo escrito.
+  const guardada = await page.request.get("/api/entidades/empresas?q=UATN-FD29");
+  const { filas } = (await guardada.json()) as { filas: Record<string, string | null>[] };
+  expect(filas).toHaveLength(1);
+  expect(filas[0]).toMatchObject({
+    nombre: "UAT emp ficha alta",
+    cif: "UATN-FD29",
+    nemotecnico: "UATNFD29",
+    ciudad: "Madrid",
+    tramitadoraHps: "No",
+  });
+});
+
+test(titulo("MU30"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 99726, "suministradores");
+  await expect(cuenta(page)).toHaveText("1 empresa");
+  const empresasAntes = await (
+    await page.request.get("/api/suministradores?q=UAT emp ficha")
+  ).json();
+  await btnNuevoSuministrador(page).click();
+  const dlg = dialogo(page);
+  // Sin nombre ni CIF.
+  await registrar(dlg).click();
+  await expect(error(dlg)).toContainText("Falta el campo Nombre");
+  await foto(page, "MU30", "falta-el-nombre");
+  // Sin CIF.
+  await rellenar(dlg, { nombre: "UAT emp ficha rechazada" });
+  await registrar(dlg).click();
+  await expect(error(dlg)).toContainText("Falta el campo CIF");
+  // CIF de otra empresa.
+  await rellenar(dlg, { cif: "UATE-0003" });
+  await registrar(dlg).click();
+  await expect(error(dlg)).toContainText("Ese CIF de Suministrador ya está registrado");
+  await foto(page, "MU30", "cif-repetido");
+  // Nemotécnico de otra empresa.
+  await rellenar(dlg, { cif: "UATN-FD30", nemotecnico: "UATE03" });
+  await registrar(dlg).click();
+  await expect(error(dlg)).toContainText("Ese Nemotécnico de Suministrador ya está registrado");
+  await expect(dlg).toBeVisible();
+  await foto(page, "MU30", "nemotecnico-repetido");
+  await cancelar(dlg).click();
+  await expect(dlg).toHaveCount(0);
+  // Nada cambia: ni el buscador, ni el árbol, ni el catálogo.
+  await expect(buscador(page)).toHaveValue("");
+  await expect(cuenta(page)).toHaveText("1 empresa");
+  await expect(franja(page)).not.toContainText("dada de alta");
+  expect(await (await page.request.get("/api/suministradores?q=UAT emp ficha")).json()).toEqual(
+    empresasAntes,
+  );
+  expect(
+    (await (await page.request.get("/api/suministradores?q=UATN-FD30")).json()).empresas,
+  ).toEqual([]);
+  await foto(page, "MU30", "sin-cambios");
+});
+
+test(titulo("MU31"), async ({ page, browser }) => {
+  await iniciarSesion(page, "tecnico");
+  await abrirFicha(page, 99725, "suministradores");
+  await expect(tarjeta(page, "UAT emp ficha alta previa")).toBeVisible();
+  await expect(btnNuevoSuministrador(page)).toHaveCount(0);
+  await expect(buscador(page)).toHaveCount(0);
+  await foto(page, "MU31", "tecnico-sin-nuevo-suministrador");
+  const intento = await page.request.post("/api/entidades/empresas", {
+    data: { nombre: "UAT técnico no puede", cif: "UATN-FD31" },
+  });
+  expect(intento.status()).toBe(403);
+  expect(await intento.text()).toContain(
+    "Solo las personas tramitadoras pueden modificar las entidades.",
+  );
+  const ver = await otraSesion(browser);
+  await empezarVerComo(ver);
+  await abrirFicha(ver, 99725, "suministradores");
+  await expect(tarjeta(ver, "UAT emp ficha alta previa")).toBeVisible();
+  await expect(btnNuevoSuministrador(ver)).toHaveCount(0);
+  await expect(buscador(ver)).toHaveCount(0);
+  await foto(ver, "MU31", "ver-como-sin-nuevo-suministrador");
+  const bloqueado = await ver.request.post("/api/entidades/empresas", {
+    data: { nombre: "UAT ver como no puede", cif: "UATN-FD31" },
+  });
+  expect(bloqueado.status()).toBe(403);
+  expect(await bloqueado.text()).toContain("Solo lectura: estás viendo como otra persona");
+  expect(
+    (await (await page.request.get("/api/suministradores?q=UATN-FD31")).json()).empresas,
+  ).toEqual([]);
+  await ver.getByRole("button", { name: "Salir", exact: true }).click();
 });

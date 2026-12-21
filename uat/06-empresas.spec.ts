@@ -23,10 +23,7 @@ test(titulo("U29"), async ({ page }) => {
   await abrirFicha(page, 3, "suministradores");
   await expect(cuenta(page)).toHaveText("1 empresa");
   await expect(buscador(page)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Nuevo suministrador" })).toHaveAttribute(
-    "aria-disabled",
-    "true",
-  );
+  await expect(page.getByRole("button", { name: "Nuevo suministrador" })).toBeEnabled();
 
   await buscador(page).fill("Duero");
   await expect(resultados(page).getByRole("listitem")).toHaveCount(1);
@@ -78,11 +75,14 @@ test(titulo("U30"), async ({ page }) => {
   await expect(btnMover(page)).toBeEnabled();
   await expect(btnDetalle(page)).toBeEnabled();
   await btnDetalle(page).click();
-  await expect(dialogo(page).getByRole("heading")).toHaveText("Detalle de la empresa");
-  await expect(dialogo(page)).toContainText("Comunicaciones Tácticas del Duero, S.L.");
-  await expect(dialogo(page)).toContainText("Suministrador de SIMED");
+  await expect(dialogo(page).getByRole("heading")).toHaveText("Edición de empresa");
+  await expect(dialogo(page).getByLabel("Nombre")).toHaveValue(
+    "Comunicaciones Tácticas del Duero, S.L.",
+  );
+  await expect(dialogo(page).getByLabel("Nemotécnico")).toHaveValue("CTD");
+  await expect(dialogo(page).getByLabel("CIF")).toHaveValue("A99000007");
   await foto(page, "U30", "detalle-empresa");
-  await dialogo(page).locator(".dfoot").getByRole("button", { name: "Cerrar" }).click();
+  await dialogo(page).getByRole("button", { name: "Cancelar" }).click();
   await expect(dialogo(page)).toHaveCount(0);
 
   // Mover CTD a contratista principal.

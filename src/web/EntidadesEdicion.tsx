@@ -135,14 +135,18 @@ export function FormularioEntidad({
  * Alta o edición de una empresa (legacy `FormSuministrador`): nombre, CIF, nemotécnico, dirección, código postal,
  * ciudad y «Tramitadora de HPS». La descripción y el consorcio propio no se editan (el formulario del legacy no los
  * tiene). Los rechazos (campo vacío, CIF o nemotécnico repetidos, sin cambios) los da el servidor con el mensaje del legacy.
+ * Con `soloLectura` (técnicos y «Ver como» que abren «Ver detalle» desde la ficha) los campos no se pueden cambiar y no hay
+ * «Registrar»: en el legacy solo `EsAdministrador` lo habilita (Form_FormSuministrador.cls:218).
  */
 export function FormularioEmpresa({
   fila,
+  soloLectura = false,
   onGuardar,
   onCerrar,
 }: {
   /** La empresa que se edita; sin ella es un alta. */
   fila: FilaEntidad | null;
+  soloLectura?: boolean;
   onGuardar: (cuerpo: CuerpoEmpresa) => Promise<RespuestaEmpresa>;
   onCerrar: () => void;
 }) {
@@ -159,6 +163,7 @@ export function FormularioEmpresa({
 
   const enviar = async (evento: FormEvent) => {
     evento.preventDefault();
+    if (soloLectura) return;
     setOcupado(true);
     setError(null);
     try {
@@ -180,6 +185,7 @@ export function FormularioEmpresa({
           type="text"
           value={valor}
           disabled={ocupado}
+          readOnly={soloLectura}
           autoComplete="off"
           onChange={(e) => {
             setError(null);
@@ -192,8 +198,12 @@ export function FormularioEmpresa({
 
   return (
     <Dialogo
-      titulo={`${fila ? "Edición" : "Alta"} de ${NOMBRE_SINGULAR.empresas}`}
-      icono={fila ? "edit" : "plus"}
+      titulo={
+        soloLectura
+          ? "Detalle de la empresa"
+          : `${fila ? "Edición" : "Alta"} de ${NOMBRE_SINGULAR.empresas}`
+      }
+      icono={soloLectura ? "info" : fila ? "edit" : "plus"}
       onCerrar={onCerrar}
     >
       <form className="fi-form fi-modificado-edicion" onSubmit={enviar} noValidate>
@@ -208,7 +218,7 @@ export function FormularioEmpresa({
           <select
             id={`${base}-hps`}
             value={tramitadoraHps}
-            disabled={ocupado}
+            disabled={ocupado || soloLectura}
             onChange={(e) => {
               setError(null);
               setTramitadoraHps(e.target.value);
@@ -222,12 +232,20 @@ export function FormularioEmpresa({
           <MensajeError mensaje={error} />
         </div>
         <div className="dfoot ancho">
-          <button type="button" className="btn" onClick={onCerrar}>
-            Cancelar
-          </button>
-          <button type="submit" className="btn pri" disabled={ocupado}>
-            Registrar
-          </button>
+          {soloLectura ? (
+            <button type="button" className="btn pri" onClick={onCerrar}>
+              Cerrar
+            </button>
+          ) : (
+            <>
+              <button type="button" className="btn" onClick={onCerrar}>
+                Cancelar
+              </button>
+              <button type="submit" className="btn pri" disabled={ocupado}>
+                Registrar
+              </button>
+            </>
+          )}
         </div>
       </form>
     </Dialogo>

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { type ClaveEditable, NOMBRE_SINGULAR, type RespuestaEntidad } from "../shared/entidades";
 import type { AltaAnualidad, OpcionCatalogo, OpcionRac } from "../shared/entidades-ficha";
 import type { Ficha } from "../shared/ficha";
@@ -25,6 +25,7 @@ import {
   quitarRac,
   quitarResponsable,
 } from "./api";
+import { ComboAnadir } from "./ComboAnadir";
 import { Dialogo } from "./Dialogo";
 import { euros } from "./etiquetas";
 import { parseImporte } from "./ficha-edicion";
@@ -34,7 +35,9 @@ import { Icon } from "./Icon";
  * Pestaña Entidades editable (`Form_FormExpedienteEntidades` y `Form_FormExpedientesResponsables`):
  * PECAL, CPV, Lugares de ejecución, Comerciales, RAC, Responsables y Anualidades.
  * Quien tiene el permiso Tramitador (y no está en «Ver como») puede añadir, editar responsables y
- * quitar con confirmación; técnicos y «Ver como» ven los siete bloques en solo lectura.
+ * quitar con confirmación; técnicos y «Ver como» ven los siete bloques en solo lectura. PECAL, CPV, lugares,
+ * comerciales y RAC se añaden al elegir en su combo, sin botón «Añadir» (`ComboAnadir`, L12), como el
+ * `AfterUpdate` del Access (`Form_FormExpedienteEntidades.cls:1290-1315` y `:2018-2027`).
  */
 
 const Vacio = () => <span className="nul">—</span>;
@@ -118,44 +121,27 @@ function BloqueCatalogo({
   onQuitar: (item: ItemCatalogo) => void;
   onCopiar?: (texto: string) => void;
 }) {
-  const selectId = useId();
-  const [seleccion, setSeleccion] = useState("");
-
-  const enviar = (evento: FormEvent) => {
-    evento.preventDefault();
-    const id = Number(seleccion);
-    if (!Number.isInteger(id) || id <= 0) return;
-    onAnadir(id);
-    setSeleccion("");
-  };
-
+  const opcionesCombo = useMemo(
+    () =>
+      opciones.map((op) => ({
+        id: op.id,
+        texto: "correo" in op && op.correo ? `${op.nombre} (${op.correo})` : op.nombre,
+      })),
+    [opciones],
+  );
   return (
     <section className="fi-grupo fe-bloque">
       <h2>
         {titulo} <span className="num fi-n">{items.length}</span>
       </h2>
       {puedeEditar && (
-        <form className="fe-alta-inline" onSubmit={enviar}>
-          <label className="sr" htmlFor={selectId}>
-            {etiquetaSelector}
-          </label>
-          <select
-            id={selectId}
-            className="fe-select"
-            value={seleccion}
-            disabled={ocupado || opciones.length === 0}
-            onChange={(e) => setSeleccion(e.target.value)}
-          >
-            <option value="">Seleccionar…</option>
-            {opciones.map((op) => (
-              <option key={op.id} value={op.id}>
-                {"correo" in op && op.correo ? `${op.nombre} (${op.correo})` : op.nombre}
-              </option>
-            ))}
-          </select>
-          <button type="submit" className="btn mini" disabled={ocupado || seleccion === ""}>
-            Añadir
-          </button>
+        <div className="fe-alta-inline">
+          <ComboAnadir
+            etiqueta={etiquetaSelector}
+            opciones={opcionesCombo}
+            ocupado={ocupado}
+            onElegir={onAnadir}
+          />
           <button
             type="button"
             className="btn mini"
@@ -166,7 +152,7 @@ function BloqueCatalogo({
           >
             +
           </button>
-        </form>
+        </div>
       )}
       {items.length === 0 ? (
         <p className="nul">Ninguno</p>
@@ -373,7 +359,7 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
   };
 
   // Los `m_Form<X>_Alta`: recargan el combo, eligen la fila nueva y llaman a `ComandoAlta<X>_Click`, que la enlaza
-  // al expediente (`Form_FormExpedienteEntidades.cls:1318-1990`); aquí con el mismo endpoint que «Añadir».
+  // al expediente (`Form_FormExpedienteEntidades.cls:1318-1990`); aquí con el mismo endpoint que al elegir en el combo.
   const enlazarNueva = (clave: ClaveEditable, fila: RespuestaEntidad) => {
     const enlace: Partial<Record<ClaveEditable, () => Promise<void>>> = {
       pecal: () => anadirPecal(ficha.id, fila.id, actuando),

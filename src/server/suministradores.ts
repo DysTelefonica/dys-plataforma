@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { type Kysely, type SqlBool, sql, type Transaction } from "kysely";
+import type { RespuestaEmpresa } from "../shared/entidades.js";
 import { idExpedienteSchema, type Suministradores } from "../shared/ficha.js";
 import { esTramitador } from "../shared/perfil.js";
 import {
@@ -11,6 +12,11 @@ import {
 } from "../shared/suministradores.js";
 import { contiene } from "./busqueda.js";
 import type { Database } from "./db.js";
+import {
+  ID_NO_VALIDO as ID_EMPRESA_NO_VALIDO,
+  idSchema,
+  NO_ENCONTRADO,
+} from "./entidades-escritura.js";
 import { errorDeConsulta, plegar } from "./expedientes.js";
 import { arbol, filasSuministradores } from "./ficha.js";
 import { type PuertoAvisoCambioE2E, usuarioDeAviso } from "./notificar-e2e.js";
@@ -136,6 +142,28 @@ export function registrarSuministradores(
       truncada: rows.length > MAX_EMPRESAS_CATALOGO,
     };
   });
+
+  /**
+   * Los datos de una empresa para «Ver detalle» de la ficha (`cmdVerDetalle_Click`,
+   * Form_FormExpedienteSuministradores.cls:584-594: abre `FormSuministrador` con la empresa de la relación
+   * seleccionada). El legacy lo ofrece a cualquiera que vea la ficha (solo «Registrar» exige `EsAdministrador`,
+   * Form_FormSuministrador.cls:218), así que lo lee cualquier perfil, a diferencia de `GET /api/entidades/empresas`
+   * (Gestor de entidades, solo tramitadores, S5). Solo lectura: guardar es `PUT /api/entidades/empresas/:id`.
+   */
+  app.get<{ Params: { id: string } }>(
+    "/api/suministradores/:id",
+    async (request, reply): Promise<RespuestaEmpresa | undefined> => {
+      const id = idSchema.safeParse(request.params.id);
+      if (!id.success) return reply.code(400).send({ error: ID_EMPRESA_NO_VALIDO });
+      const { rows } = await sql<RespuestaEmpresa>`
+        SELECT idsuministrador AS id, coalesce(nombre, '') AS nombre, cif, nemotecnico, direccion, cp, ciudad,
+               CASE WHEN lower(tramitadorahps) = 'sí' THEN 'Sí' ELSE 'No' END AS "tramitadoraHps", descripcion
+        FROM expedientes_legacy.tbsuministradores WHERE idsuministrador = ${id.data}`.execute(db);
+      const empresa = rows[0];
+      if (!empresa) return reply.code(404).send({ error: NO_ENCONTRADO });
+      return empresa;
+    },
+  );
 
   /**
    * Una escritura de un expediente: permiso, ids, y en una transacción que bloquea la fila del

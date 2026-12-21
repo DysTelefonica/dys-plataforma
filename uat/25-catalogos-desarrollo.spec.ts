@@ -15,7 +15,7 @@ import {
 
 /*
  * UAT de la edición de catálogos: casos de desarrollo (GD*). Datos de docs/uat/preparacion-catalogos.sql
- * (ids 99N001-99N008 y expedientes 99601-99604 y 99611-99614). Cada caso crea sus propias filas por la API; los
+ * (ids 99N001-99N008 y expedientes 99601-99604, 99611-99614, 99621-99628 y 99630-99635). Cada caso crea sus propias filas por la API; los
  * que usan las filas del fixture solo las leen o deshacen lo que hacen. Los avisos a E2E se ven en `tbe2ecola`,
  * porque la aplicación del UAT lleva `E2E_CARPETA_ENTRADA` (adaptador real).
  */
@@ -1127,6 +1127,88 @@ test(titulo("GD21"), async ({ page }) => {
 test(titulo("GD22"), async () => {
   const reg = new Registro("GD22");
   const resumen = vitest(reg, "tests/entidades-ficha.test.ts", "src/web/ficha-edicion.test.ts");
+  reg.nota(`Resumen de Vitest: ${resumen}`);
+  expect(resumen).toMatch(/^\d+ passed/);
+  expect(resumen).not.toMatch(/failed/);
+});
+
+test(titulo("GD23"), async ({ page }) => {
+  const reg = new Registro("GD23");
+  await iniciarSesion(page, "tramitadora");
+  await page.goto("/expedientes/99634?pestana=entidades");
+  const bloque = (nombre: string) =>
+    page
+      .getByRole("tabpanel")
+      .locator(".fi-grupo")
+      .filter({ has: page.getByRole("heading", { name: nombre }) });
+  const elegir = async (nombre: string, etiqueta: string, aviso: string) => {
+    const g = bloque(nombre);
+    await g.getByRole("combobox", { name: etiqueta, exact: true }).click();
+    await g.getByRole("option", { name: /^UAT sel uno/ }).click();
+    await expect(page.getByRole("status").filter({ hasText: aviso })).toBeVisible();
+    await expect(g.locator(".fi-n")).toHaveText("1");
+  };
+  const vinculos = (tabla: string) =>
+    psql(reg, `SELECT count(*) FROM ${T(tabla)} WHERE idexpediente = 99634;`).filas[0]?.[0];
+  const ultimoCambio = () =>
+    psql(
+      reg,
+      `SELECT count(*) > 0 AS con_ultimo_cambio, string_agg(DISTINCT idusuariocambio::text, ',') AS usuario FROM ${T("tbultimocambio")} WHERE idexpediente = 99634;`,
+    ).filas[0];
+  const avisados = (desde: number) => [...new Set(encoladas(reg, desde))];
+
+  reg.nota(
+    "Antes de nada: el expediente 99634 está enlazado a E2E y sin ninguna fila de los cinco catálogos",
+  );
+  for (const tabla of [
+    "tbexpedientespecal",
+    "tbexpedientescpvs",
+    "tbexpedienteslugaresejecucion",
+    "tbexpedientescomerciales",
+    "tbexpedientesracs",
+  ]) {
+    expect(vinculos(tabla), tabla).toBe("0");
+  }
+  expect(ultimoCambio()).toEqual(["f", ""]);
+  const desde = maxCola(reg);
+
+  reg.nota(
+    "1. Elegir un CPV en su combo: vínculo y último cambio, y ningún aviso a E2E (como el endpoint de CPV)",
+  );
+  await elegir("CPV", "Añadir CPV", "CPV añadido.");
+  expect(vinculos("tbexpedientescpvs")).toBe("1");
+  expect(ultimoCambio()).toEqual(["t", "900003"]);
+  expect(avisados(desde)).toEqual([]);
+
+  reg.nota("2. Elegir un comercial: vínculo y aviso a E2E del expediente");
+  await elegir("Comerciales", "Añadir comercial", "Comercial añadido.");
+  expect(vinculos("tbexpedientescomerciales")).toBe("1");
+  expect(avisados(desde)).toEqual([99634]);
+
+  reg.nota("3. Elegir una PECAL: vínculo, cabecera recalculada (cadenapecal y pecal) y aviso");
+  await elegir("PECAL", "Añadir PECAL", "PECAL añadida.");
+  expect(vinculos("tbexpedientespecal")).toBe("1");
+  expect(
+    psql(reg, `SELECT cadenapecal, pecal FROM ${T("tbexpedientes")} WHERE idexpediente = 99634;`)
+      .filas[0],
+  ).toEqual(["UAT sel uno", "Sí"]);
+
+  reg.nota("4. Elegir un lugar y un RAC: vínculo y aviso");
+  await elegir("Lugares de ejecución", "Añadir lugar de ejecución", "Lugar de ejecución añadido.");
+  await elegir("RAC", "Añadir RAC", "RAC añadido.");
+  expect(vinculos("tbexpedienteslugaresejecucion")).toBe("1");
+  expect(vinculos("tbexpedientesracs")).toBe("1");
+  expect(avisados(desde)).toEqual([99634]);
+  expect(ultimoCambio()).toEqual(["t", "900003"]);
+  psql(
+    reg,
+    `SELECT idcola, idexpediente, tipoorigen, estado FROM ${T("tbe2ecola")} WHERE idcola > ${desde} ORDER BY idcola;`,
+  );
+});
+
+test(titulo("GD24"), async () => {
+  const reg = new Registro("GD24");
+  const resumen = vitest(reg, "src/web/combo-anadir.test.ts");
   reg.nota(`Resumen de Vitest: ${resumen}`);
   expect(resumen).toMatch(/^\d+ passed/);
   expect(resumen).not.toMatch(/failed/);

@@ -4482,3 +4482,48 @@ tr.flag th[scope="row"] {
 .en-res .tbl td[data-l] {
   overflow-wrap: anywhere;
 }
+
+/* Combo de Entidades que añade al elegir (`ComboAnadir`, L12) */
+.fe-combo {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.fe-combo-campo {
+  width: 100%;
+  box-sizing: border-box;
+}
+.fe-combo-lista {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: calc(100% + 2px);
+  max-height: 240px;
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid #6d7b94;
+  border-radius: 6px;
+  background: var(--surface, #fff);
+  box-shadow: 0 6px 18px rgb(15 23 42 / 16%);
+  font-size: 13px;
+}
+.fe-combo-lista [role="option"] {
+  padding: 6px 10px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.fe-combo-lista [role="option"]:hover,
+.fe-combo-lista [role="option"].act {
+  background: #dbe7ff;
+}
+.fe-combo-lista [role="option"].act {
+  outline: 2px solid #1d4ed8;
+  outline-offset: -2px;
+}
+.fe-combo-vacio {
+  color: #475569;
+  padding: 8px 10px;
+}

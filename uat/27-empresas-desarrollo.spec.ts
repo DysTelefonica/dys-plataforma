@@ -5,7 +5,7 @@ import { aplicarPreparacion, lineasDeRegistro, psql, Registro, vitest } from "./
 
 /*
  * UAT de la edición de empresas: casos de desarrollo (MD*). Datos de docs/uat/preparacion-empresas.sql (empresas
- * 99700001-99700022 y expedientes 99701-99709). Cada caso crea sus propias empresas por la API; los que usan las del
+ * 99700001-99700028 y expedientes 99701-99709 y 99720-99726). Cada caso crea sus propias empresas por la API; los que usan las del
  * fixture solo las leen o deshacen lo que hacen. Los avisos a E2E se ven en `tbe2ecola`, porque la aplicación del UAT
  * lleva `E2E_CARPETA_ENTRADA` (adaptador real).
  */
@@ -724,4 +724,143 @@ test(titulo("MD11"), async ({ page }) => {
       `SELECT count(*) FROM ${T("tbsuministradores")} WHERE lower(nemotecnico) = 'uatn-md11-ed';`,
     ).filas,
   ).toEqual([["1"]]);
+});
+
+test(titulo("MD12"), async ({ page }) => {
+  const reg = new Registro("MD12");
+  await iniciarSesion(page, "tramitadora");
+  const ultimosCambios = () =>
+    psql(reg, `SELECT count(*) FROM ${T("tbultimocambio")} WHERE idexpediente IN (99722, 99723);`)
+      .filas[0]?.[0];
+  reg.nota(
+    "Antes de nada: 99722 está enlazado a E2E, 99723 no, y las dos usan la empresa 99700025",
+  );
+  expect(
+    psql(
+      reg,
+      `SELECT x.idexpediente, e.ordinale2e FROM ${T("tbexpedientessuministradores")} x JOIN ${T("tbexpedientes")} e ON e.idexpediente = x.idexpediente WHERE x.idsuministrador = 99700025 ORDER BY 1;`,
+    ).filas,
+  ).toEqual([
+    ["99722", "5924"],
+    ["99723", ""],
+  ]);
+  const desde = maxCola(reg);
+  const sinCambios = ultimosCambios();
+
+  reg.nota(
+    "1. «Ver detalle» de la ficha del 99722: renombrar la empresa con el formulario es la misma edición de Entidades",
+  );
+  await page.goto("/expedientes/99722?pestana=suministradores");
+  await page.locator(".fi-nodo", { hasText: "UAT emp ficha E2E" }).first().click();
+  await page.getByRole("button", { name: "Ver detalle" }).click();
+  const dlg = page.getByRole("dialog");
+  await dlg.getByLabel("Nombre").fill("UAT emp ficha E2E renombrada");
+  await dlg.getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(dlg).toHaveCount(0);
+  await expect(page.locator(".fs-live")).toContainText(
+    "Empresa «UAT emp ficha E2E renombrada» guardada.",
+  );
+  expect(
+    psql(reg, `SELECT nombre FROM ${T("tbsuministradores")} WHERE idsuministrador = 99700025;`)
+      .filas,
+  ).toEqual([["UAT emp ficha E2E renombrada"]]);
+
+  reg.nota(
+    "2. Aviso a E2E por familia solo del expediente enlazado y sin último cambio (el legacy no lo registra al editar una empresa)",
+  );
+  expect(encoladas(reg, desde)).toEqual([99722]);
+  expect(ultimosCambios()).toBe(sinCambios);
+  psql(
+    reg,
+    `SELECT idcola, idexpediente, tipoorigen, estado FROM ${T("tbe2ecola")} WHERE idcola > ${desde} ORDER BY idcola;`,
+  );
+
+  reg.nota("3. Se deja la empresa como estaba");
+  const vuelta = await llamar(
+    reg,
+    page.request.put(`${RUTA}/99700025`, {
+      data: { nombre: "UAT emp ficha E2E", cif: "UATE-0025", nemotecnico: "UATE25" },
+    }),
+    "PUT /api/entidades/empresas/99700025",
+  );
+  expect(vuelta.estado).toBe(200);
+});
+
+test(titulo("MD13"), async ({ page, browser }) => {
+  const reg = new Registro("MD13");
+  const anonima = await pagina(browser);
+  const tecnica = await sesion(browser, "tecnico");
+  await iniciarSesion(page, "tramitadora");
+  const DETALLE = "/api/suministradores";
+
+  reg.nota("1. Quien tramita lee todos los campos del formulario de la empresa");
+  const tramitadora = await llamar(
+    reg,
+    page.request.get(`${DETALLE}/99700023`),
+    `GET ${DETALLE}/99700023`,
+  );
+  expect(tramitadora.estado).toBe(200);
+  expect(tramitadora.json()).toEqual({
+    id: 99700023,
+    nombre: "UAT emp ficha detalle",
+    cif: "UATE-0023",
+    nemotecnico: "UATE23",
+    direccion: "Calle Ficticia 23",
+    cp: "45001",
+    ciudad: "Toledo",
+    tramitadoraHps: "Sí",
+    descripcion: "Descripción ficha",
+  });
+
+  reg.nota(
+    "2. El técnico también lo lee (el legacy abre «Ver detalle» a cualquiera), pero no entra en el Gestor de entidades (S5)",
+  );
+  const tecnico = await llamar(
+    reg,
+    tecnica.request.get(`${DETALLE}/99700023`),
+    `GET ${DETALLE}/99700023 (técnico)`,
+  );
+  expect(tecnico.estado).toBe(200);
+  expect(tecnico.json()).toEqual(tramitadora.json());
+  const gestor = await llamar(reg, tecnica.request.get(RUTA), `GET ${RUTA} (técnico)`);
+  expect(gestor.estado).toBe(403);
+  expect(gestor.json().error).toBe(
+    "Solo las personas tramitadoras pueden consultar las entidades.",
+  );
+
+  reg.nota("3. Sin sesión, una empresa que no existe y un id que no es un entero positivo");
+  const sinSesion = await llamar(
+    reg,
+    anonima.request.get(`${DETALLE}/99700023`),
+    `GET ${DETALLE}/99700023 (sin sesión)`,
+  );
+  expect(sinSesion.estado).toBe(401);
+  const noExiste = await llamar(
+    reg,
+    page.request.get(`${DETALLE}/99799999`),
+    `GET ${DETALLE}/99799999`,
+  );
+  expect(noExiste.estado).toBe(404);
+  expect(noExiste.json().error).toBe("No se ha encontrado ese registro.");
+  for (const id of ["0", "-1", "abc"]) {
+    const mala = await llamar(reg, page.request.get(`${DETALLE}/${id}`), `GET ${DETALLE}/${id}`);
+    expect(mala.estado, id).toBe(400);
+    expect(mala.json().error).toBe("Parámetros no válidos: id.");
+  }
+
+  reg.nota("4. La lectura no escribe nada");
+  const antes = huella(reg);
+  await llamar(reg, page.request.get(`${DETALLE}/99700023`), `GET ${DETALLE}/99700023`);
+  await llamar(
+    reg,
+    tecnica.request.get(`${DETALLE}/99700023`),
+    `GET ${DETALLE}/99700023 (técnico)`,
+  );
+  expect(huella(reg)).toBe(antes);
+
+  reg.nota("5. Las pruebas de Vitest del detalle");
+  const resumen = vitest(reg, "tests/suministradores.test.ts");
+  reg.nota(`Resumen de Vitest: ${resumen}`);
+  expect(resumen).toMatch(/^\d+ passed/);
+  expect(resumen).not.toMatch(/failed/);
 });

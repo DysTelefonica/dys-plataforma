@@ -464,6 +464,13 @@ export async function fetchEmpresas(q: string, propias: boolean): Promise<Catalo
   );
 }
 
+/** Los datos de una empresa para «Ver detalle» de la ficha: los lee cualquier perfil. */
+export async function fetchEmpresa(id: number): Promise<RespuestaEmpresa> {
+  return respuestaEmpresaSchema.parse(
+    await (await enviar(`/api/suministradores/${encodeURIComponent(String(id))}`)).json(),
+  );
+}
+
 /** Escritura del árbol de empresas: devuelve el árbol actualizado. «Actuar como» exige su confirmación. */
 async function escribirSuministradores(
   method: "POST" | "PATCH" | "DELETE",

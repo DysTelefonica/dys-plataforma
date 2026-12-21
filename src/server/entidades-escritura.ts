@@ -2,13 +2,12 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { type Kysely, sql, type Transaction } from "kysely";
 import { z } from "zod";
 import {
+  CLAVES_EDITABLES,
   type ClaveEditable,
   CORREO_LARGO,
   type CuerpoRac,
-  claveEntidadSchema,
   cuerpoEntidadSchema,
   cuerpoRacSchema,
-  esEditable,
   MAX_CORREO_RAC,
   MAX_NOMBRE_ENTIDAD,
   NOMBRE_LARGO,
@@ -63,13 +62,15 @@ import { avisarPorFamilia, type PuertoAvisoCambioE2E, usuarioDeAviso } from "./n
  */
 
 export const SOLO_TRAMITADORES = "Solo las personas tramitadoras pueden modificar las entidades.";
-const NO_EDITABLE = "Este catálogo todavía no se puede modificar.";
 export const NO_ENCONTRADO = "No se ha encontrado ese registro.";
 export const SIN_CAMBIOS = "No hay cambios que guardar";
 export const ID_NO_VALIDO = "Parámetros no válidos: id.";
 const ESTRUCTURAL = "Es una opción Estructural que otras herramientas necesitan.No se puede borrar";
 
 export type Trx = Transaction<Database>;
+
+/** Los nueve catálogos simples; Empresas tiene su propia ruta (`empresas-escritura.ts`). */
+const claveEditableSchema = z.enum(CLAVES_EDITABLES);
 
 /** Una escritura rechazada: deshace la transacción y responde con este estado (503: no se puede comprobar una regla). */
 export class Rechazo extends Error {
@@ -319,13 +320,9 @@ export function registrarEntidadesEscritura(
       reply.code(403).send({ error: SOLO_TRAMITADORES });
       return undefined;
     }
-    const clave = claveEntidadSchema.safeParse(request.params.clave);
+    const clave = claveEditableSchema.safeParse(request.params.clave);
     if (!clave.success) {
       reply.code(404).send({ error: "Catálogo desconocido." });
-      return undefined;
-    }
-    if (!esEditable(clave.data)) {
-      reply.code(404).send({ error: NO_EDITABLE });
       return undefined;
     }
     return { clave: clave.data, catalogo: CATALOGOS[clave.data] };

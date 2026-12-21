@@ -690,6 +690,27 @@ const grupo = (page: Page, nombre: string) =>
 const avisoFicha = (page: Page, texto: string) =>
   page.getByRole("status").filter({ hasText: texto });
 
+/** El combo «Añadir …» de un bloque de Entidades (los combos de la pestaña añaden al elegir, L12). */
+const comboDe = (bloque: Locator, etiqueta: string) =>
+  bloque.getByRole("combobox", { name: etiqueta, exact: true });
+const opcionesDe = (bloque: Locator) => bloque.getByRole("option");
+
+/** Abre la lista del combo, cuenta las opciones que cumplen `nombre` y la cierra con Escape sin elegir nada. */
+async function ofrece(
+  bloque: Locator,
+  etiqueta: string,
+  nombre?: string | RegExp,
+): Promise<number> {
+  const campo = comboDe(bloque, etiqueta);
+  await campo.click();
+  const n = await opcionesDe(bloque)
+    .filter(nombre === undefined ? {} : { hasText: nombre })
+    .count();
+  await campo.press("Escape");
+  await expect(opcionesDe(bloque)).toHaveCount(0);
+  return n;
+}
+
 /** Pulsa un «+», rellena la ventana de alta y la envía. */
 async function altaDesdeMas(
   page: Page,
@@ -871,9 +892,7 @@ test(titulo("GU43"), async ({ page }) => {
   );
   await expect(comerciales.locator(".fi-n")).toHaveText("1");
   await expect(comerciales.locator(".fe-lista")).toContainText("UAT AR comercial");
-  await expect(
-    comerciales.getByLabel("Añadir comercial").locator("option", { hasText: "UAT AR comercial" }),
-  ).toHaveCount(1);
+  expect(await ofrece(comerciales, "Añadir comercial", "UAT AR comercial")).toBe(1);
   await foto(page, "GU43", "comercial-enlazado");
   await page.reload();
   await expect(grupo(page, "Comerciales").locator(".fe-lista")).toContainText("UAT AR comercial");
@@ -898,14 +917,10 @@ test(titulo("GU44"), async ({ page }) => {
   await expect(grupo(page, "Lugares de ejecución").locator(".fe-lista")).toContainText(
     "UAT AR lugar",
   );
-  await expect(
-    grupo(page, "CPV").getByLabel("Añadir CPV").locator("option", { hasText: "UAT AR CPV" }),
-  ).toHaveCount(1);
-  await expect(
-    grupo(page, "Lugares de ejecución")
-      .getByLabel("Añadir lugar de ejecución")
-      .locator("option", { hasText: "UAT AR lugar" }),
-  ).toHaveCount(1);
+  expect(await ofrece(grupo(page, "CPV"), "Añadir CPV", "UAT AR CPV")).toBe(1);
+  expect(
+    await ofrece(grupo(page, "Lugares de ejecución"), "Añadir lugar de ejecución", "UAT AR lugar"),
+  ).toBe(1);
   await foto(page, "GU44", "cpv-y-lugar-enlazados");
 });
 
@@ -934,7 +949,7 @@ test(titulo("GU46"), async ({ page }) => {
   const antes = await filasDe(page, "comerciales");
   await abrirFicha(page, 99627, "entidades");
   const comerciales = grupo(page, "Comerciales");
-  const opciones = await comerciales.getByLabel("Añadir comercial").locator("option").count();
+  const opciones = await ofrece(comerciales, "Añadir comercial");
   const dlg = await altaDesdeMas(page, "Nuevo comercial", { nombre: "     " });
   await expect(error(dlg)).toContainText("Falta el campo Comercial");
   await expect(dlg).toBeVisible();
@@ -942,7 +957,7 @@ test(titulo("GU46"), async ({ page }) => {
   await dlg.getByRole("button", { name: "Cancelar" }).click();
   await expect(dlg).toHaveCount(0);
   await expect(comerciales.locator(".fi-n")).toHaveText("0");
-  await expect(comerciales.getByLabel("Añadir comercial").locator("option")).toHaveCount(opciones);
+  expect(await ofrece(comerciales, "Añadir comercial")).toBe(opciones);
   await expect(page.getByRole("status").filter({ hasText: "dado de alta" })).toHaveCount(0);
   expect(await filasDe(page, "comerciales")).toEqual(antes);
   await foto(page, "GU46", "sin-cambios");
@@ -960,9 +975,7 @@ test(titulo("GU47"), async ({ page }) => {
   await dlg.getByRole("button", { name: "Cancelar" }).click();
   await expect(pecal.locator(".fi-n")).toHaveText("0");
   await expect(pecal.getByText("Ninguno")).toBeVisible();
-  await expect(
-    pecal.getByLabel("Añadir PECAL").locator("option", { hasText: /^UAT cat otro$/ }),
-  ).toHaveCount(1);
+  expect(await ofrece(pecal, "Añadir PECAL", /^UAT cat otro$/)).toBe(1);
   expect(await filasDe(page, "pecal")).toEqual(antes);
   await foto(page, "GU47", "sin-cambios");
 });
@@ -971,6 +984,7 @@ test(titulo("GU48"), async ({ page, browser }) => {
   await iniciarSesion(page, "tecnico");
   await abrirFicha(page, 99623, "entidades");
   await expect(page.getByRole("button", { name: /^Nuev[ao] / })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: /^Añadir / })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Añadir", exact: true })).toHaveCount(0);
   await foto(page, "GU48", "tecnico-sin-botones");
   const prohibido = await page.request.post("/api/entidades/comerciales", {
@@ -984,6 +998,7 @@ test(titulo("GU48"), async ({ page, browser }) => {
   await abrirFicha(ver, 99623, "entidades");
   await expect(grupo(ver, "Comerciales")).toBeVisible();
   await expect(ver.getByRole("button", { name: /^Nuev[ao] / })).toHaveCount(0);
+  await expect(ver.getByRole("combobox", { name: /^Añadir / })).toHaveCount(0);
   await expect(ver.getByRole("button", { name: "Añadir", exact: true })).toHaveCount(0);
   await foto(ver, "GU48", "ver-como-sin-botones");
   const intento = await ver.request.post("/api/entidades/comerciales", {
@@ -992,4 +1007,196 @@ test(titulo("GU48"), async ({ page, browser }) => {
   expect(intento.status()).toBe(403);
   expect(await intento.text()).toContain("Solo lectura: estás viendo como otra persona");
   await ver.getByRole("button", { name: "Salir", exact: true }).click();
+});
+
+// ---- Añadir al elegir en los combos de Entidades (L12): `AfterUpdate` del Access ----
+// Expedientes 99630-99635 de docs/uat/preparacion-catalogos.sql; filas «UAT sel uno» y «UAT sel dos» de cada catálogo.
+
+/** Los cinco bloques de la pestaña Entidades con su combo, el aviso al añadir y cómo se ve la fila añadida. */
+const BLOQUES = [
+  { bloque: "PECAL", etiqueta: "Añadir PECAL", aviso: "PECAL añadida.", fila: "UAT sel uno" },
+  { bloque: "CPV", etiqueta: "Añadir CPV", aviso: "CPV añadido.", fila: "UAT sel uno" },
+  {
+    bloque: "Lugares de ejecución",
+    etiqueta: "Añadir lugar de ejecución",
+    aviso: "Lugar de ejecución añadido.",
+    fila: "UAT sel uno",
+  },
+  {
+    bloque: "Comerciales",
+    etiqueta: "Añadir comercial",
+    aviso: "Comercial añadido.",
+    fila: "UAT sel uno",
+  },
+  {
+    bloque: "RAC",
+    etiqueta: "Añadir RAC",
+    aviso: "RAC añadido.",
+    fila: "UAT sel uno · sel.uno@ejemplo.invalid",
+  },
+] as const;
+
+/** Elige una opción del combo con el ratón: abre la lista y pulsa la opción. */
+async function elegirConRaton(bloque: Locator, etiqueta: string, opcion: string | RegExp) {
+  await comboDe(bloque, etiqueta).click();
+  await bloque.getByRole("option", { name: opcion }).first().click();
+}
+
+test(titulo("GU49"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 99630, "entidades");
+  const panel = page.getByRole("tabpanel");
+  await expect(panel.getByRole("combobox", { name: /^Añadir / })).toHaveCount(5);
+  await expect(panel.getByRole("button", { name: "Añadir", exact: true })).toHaveCount(0);
+  for (const b of BLOQUES) await expect(grupo(page, b.bloque).locator(".fi-n")).toHaveText("0");
+  await comboDe(grupo(page, "PECAL"), "Añadir PECAL").click();
+  await expect(grupo(page, "PECAL").getByRole("option", { name: "UAT sel uno" })).toBeVisible();
+  await foto(page, "GU49", "lista-abierta-sin-boton-anadir", { alto: 1100 });
+  await page.keyboard.press("Escape");
+  for (const b of BLOQUES) {
+    const g = grupo(page, b.bloque);
+    await elegirConRaton(g, b.etiqueta, /^UAT sel uno/);
+    await expect(avisoFicha(page, b.aviso)).toBeVisible();
+    await expect(g.locator(".fi-n")).toHaveText("1");
+    await expect(g.locator(".fe-lista")).toContainText(b.fila);
+    await expect(comboDe(g, b.etiqueta)).toHaveValue("");
+    await expect(g.getByRole("option")).toHaveCount(0);
+  }
+  await foto(page, "GU49", "cinco-filas-anadidas", { alto: 1300 });
+  await page.reload();
+  for (const b of BLOQUES) {
+    await expect(grupo(page, b.bloque).locator(".fi-n")).toHaveText("1");
+    await expect(grupo(page, b.bloque).locator(".fe-lista")).toContainText(b.fila);
+  }
+  await foto(page, "GU49", "tras-recargar", { alto: 1300 });
+});
+
+test(titulo("GU50"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 99631, "entidades");
+  const comerciales = grupo(page, "Comerciales");
+  const campo = comboDe(comerciales, "Añadir comercial");
+  await campo.focus();
+  // Recorrer la lista con las flechas solo resalta una opción: no añade nada (como el Access, que añade al confirmar).
+  await campo.press("ArrowDown");
+  await campo.press("ArrowDown");
+  await campo.press("ArrowDown");
+  await expect(campo).toHaveAttribute("aria-expanded", "true");
+  const activa = comerciales.locator('[role="option"][aria-selected="true"]');
+  await expect(activa).toHaveCount(1);
+  const idActiva = await activa.getAttribute("id");
+  await expect(campo).toHaveAttribute("aria-activedescendant", idActiva as string);
+  await expect(comerciales.locator(".fi-n")).toHaveText("0");
+  await expect(comerciales.getByText("Ninguno")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Comercial añadido." })).toHaveCount(0);
+  await foto(page, "GU50", "flechas-sin-anadir");
+  // Escape cierra la lista sin añadir y vacía el campo.
+  await campo.press("Escape");
+  await expect(campo).toHaveAttribute("aria-expanded", "false");
+  await expect(comerciales.locator(".fi-n")).toHaveText("0");
+  // Tab con una opción resaltada tampoco añade.
+  await campo.press("ArrowDown");
+  await campo.press("Tab");
+  await expect(comerciales.locator(".fi-n")).toHaveText("0");
+  await expect(opcionesDe(comerciales)).toHaveCount(0);
+  await foto(page, "GU50", "escape-y-tab-sin-anadir");
+  // Intro con una opción resaltada sí la añade y el foco se queda en el campo.
+  await campo.focus();
+  await campo.fill("UAT sel dos");
+  await campo.press("ArrowDown");
+  await expect(comerciales.getByRole("option")).toHaveCount(1);
+  await expect(comerciales.getByRole("option")).toHaveAttribute("aria-selected", "true");
+  await foto(page, "GU50", "opcion-resaltada");
+  await campo.press("Enter");
+  await expect(avisoFicha(page, "Comercial añadido.")).toBeVisible();
+  await expect(comerciales.locator(".fi-n")).toHaveText("1");
+  await expect(comerciales.locator(".fe-lista")).toContainText("UAT sel dos");
+  await expect(comerciales.locator(".fe-lista")).not.toContainText("UAT sel uno");
+  await expect(campo).toBeFocused();
+  await expect(campo).toHaveValue("");
+  await foto(page, "GU50", "anadido-con-intro");
+});
+
+test(titulo("GU51"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 99632, "entidades");
+  const cpv = grupo(page, "CPV");
+  const campo = comboDe(cpv, "Añadir CPV");
+  // Escribir filtra por «contiene», sin distinguir mayúsculas ni tildes.
+  await campo.fill("uat sel");
+  await expect(cpv.getByRole("option")).toHaveCount(2);
+  await expect(cpv.getByRole("option").nth(0)).toHaveText("UAT sel dos");
+  await expect(cpv.getByRole("option").nth(1)).toHaveText("UAT sel uno");
+  await foto(page, "GU51", "filtrado-por-texto");
+  await campo.fill("ÚAT SEL UNO");
+  await expect(cpv.getByRole("option")).toHaveCount(1);
+  await expect(cpv.getByRole("option")).toHaveText("UAT sel uno");
+  // Sin coincidencias: se avisa y Intro no añade nada.
+  await campo.fill("zzz no existe");
+  await expect(cpv.getByRole("option")).toHaveCount(0);
+  await expect(cpv.getByText("Sin coincidencias")).toBeVisible();
+  await campo.press("Enter");
+  await expect(cpv.locator(".fi-n")).toHaveText("0");
+  await expect(page.getByRole("status").filter({ hasText: "CPV añadido." })).toHaveCount(0);
+  await foto(page, "GU51", "sin-coincidencias");
+  // Una única coincidencia escrita y Intro (sin flechas) la confirma.
+  await campo.fill("UAT sel uno");
+  await campo.press("Enter");
+  await expect(avisoFicha(page, "CPV añadido.")).toBeVisible();
+  await expect(cpv.locator(".fi-n")).toHaveText("1");
+  await expect(cpv.locator(".fe-lista")).toContainText("UAT sel uno");
+  await expect(cpv.locator(".fe-lista")).not.toContainText("UAT sel dos");
+  await foto(page, "GU51", "unica-coincidencia-con-intro");
+  // Dos coincidencias y Intro sin elegir ninguna: no se añade nada.
+  await campo.fill("uat sel");
+  await campo.press("Enter");
+  await expect(cpv.locator(".fi-n")).toHaveText("1");
+  await expect(cpv.getByRole("option")).toHaveCount(2);
+  await foto(page, "GU51", "dos-coincidencias-sin-elegir");
+});
+
+test(titulo("GU52"), async ({ page }) => {
+  await empezarComo(page, "actuar");
+  await abrirFicha(page, 99633, "entidades");
+  const pecal = grupo(page, "PECAL");
+  await expect(pecal.locator(".fi-n")).toHaveText("0");
+  await elegirConRaton(pecal, "Añadir PECAL", /^UAT sel uno/);
+  await expect(avisoFicha(page, "PECAL añadida.")).toBeVisible();
+  await expect(pecal.locator(".fi-n")).toHaveText("1");
+  await expect(pecal.locator(".fe-lista")).toContainText("UAT sel uno");
+  await expect(page.getByLabel("Suplantación activa: actuando como otra persona")).toContainText(
+    "Actuando como Persona Prueba06 · cada acción queda firmada con tu usuario",
+  );
+  await foto(page, "GU52", "anadido-actuando-como");
+  await page.reload();
+  await expect(grupo(page, "PECAL").locator(".fe-lista")).toContainText("UAT sel uno");
+  await page.getByRole("button", { name: "Salir", exact: true }).click();
+});
+
+test(titulo("GU53"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  const creada = await page.request.post("/api/entidades/pecal", {
+    data: { nombre: "UAT sel retirada" },
+  });
+  expect(creada.status()).toBe(201);
+  const { id } = (await creada.json()) as { id: number };
+  await abrirFicha(page, 99635, "entidades");
+  const pecal = grupo(page, "PECAL");
+  const antes = await ofrece(pecal, "Añadir PECAL", "UAT sel retirada");
+  expect(antes).toBe(1);
+  // Otra persona retira la fila del catálogo mientras la ficha sigue abierta con su lista antigua.
+  const retirada = await page.request.delete(`/api/entidades/pecal/${id}`);
+  expect(retirada.status()).toBe(204);
+  await elegirConRaton(pecal, "Añadir PECAL", "UAT sel retirada");
+  await expect(page.getByRole("alert")).toContainText(
+    "Se ha elegido una PECAL que parece no estar registrada previamente",
+  );
+  await expect(pecal.locator(".fi-n")).toHaveText("0");
+  await expect(pecal.getByText("Ninguno")).toBeVisible();
+  await foto(page, "GU53", "opcion-retirada-rechazada");
+  // El combo sigue usable: se elige una fila que sí existe.
+  await elegirConRaton(pecal, "Añadir PECAL", /^UAT sel dos/);
+  await expect(pecal.locator(".fi-n")).toHaveText("1");
+  await expect(pecal.locator(".fe-lista")).toContainText("UAT sel dos");
+  await foto(page, "GU53", "combo-sigue-usable");
 });

@@ -91,7 +91,8 @@ test(titulo("U02"), async ({ page }) => {
   await foto(page, "U02", "suministradores");
 
   await pestana(page, "Entidades").click();
-  await expect(panel.getByRole("button", { name: "Añadir", exact: true })).toHaveCount(5);
+  await expect(panel.getByRole("combobox", { name: /^Añadir / })).toHaveCount(5);
+  await expect(panel.getByRole("button", { name: "Añadir", exact: true })).toHaveCount(0);
   await expect(panel.getByRole("button", { name: "Añadir responsable" })).toBeVisible();
   await expect(panel.getByRole("button", { name: "Añadir anualidad" })).toBeVisible();
   await expect(panel.getByRole("button", { name: /^Quitar/ }).first()).toBeVisible();

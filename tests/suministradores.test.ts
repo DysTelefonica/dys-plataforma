@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sembrar } from "../src/server/seed-datos.js";
+import { respuestaEmpresaSchema } from "../src/shared/entidades.js";
 import {
   arbolSuministradoresSchema,
   catalogoEmpresasSchema,
@@ -553,5 +554,81 @@ describe("GET /api/suministradores: catálogo de empresas", () => {
       headers: cookie,
     });
     expect(res.statusCode).toBe(400);
+  });
+});
+
+describe("GET /api/suministradores/:id: detalle de una empresa («Ver detalle» de la ficha)", () => {
+  const detalle = (id: string | number, headers: Record<string, string> = cookie) =>
+    app.inject({ method: "GET", url: `/api/suministradores/${id}`, headers });
+
+  beforeEach(async () => {
+    await sql`UPDATE expedientes_legacy.tbsuministradores
+      SET direccion = 'Calle Ficticia 1', cp = '28001', ciudad = 'Madrid', tramitadorahps = 'Sí',
+          descripcion = 'Interna'
+      WHERE idsuministrador = ${ALFA}`.execute(bd.db);
+  });
+
+  it("devuelve todos los campos del formulario de la empresa a una persona tramitadora", async () => {
+    const res = await detalle(ALFA);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(respuestaEmpresaSchema.parse(res.json())).toEqual({
+      id: ALFA,
+      nombre: "Alfa Ingeniería",
+      cif: "B99900001",
+      nemotecnico: "ALFA",
+      direccion: "Calle Ficticia 1",
+      cp: "28001",
+      ciudad: "Madrid",
+      tramitadoraHps: "Sí",
+      descripcion: "Interna",
+    });
+  });
+
+  it("lo ve también un perfil Consulta (permiso Técnico): el legacy abre la ficha de la empresa a cualquiera", async () => {
+    const res = await detalle(BETA, await sesionDe(app, CONSULTA));
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toMatchObject({ id: BETA, nombre: "Beta Sistemas", cif: "B99900002" });
+  });
+
+  it("una empresa sin los campos opcionales los devuelve a null y «Tramitadora de HPS» como «No»", async () => {
+    const res = await detalle(DELTA);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(respuestaEmpresaSchema.parse(res.json())).toEqual({
+      id: DELTA,
+      nombre: "Delta",
+      cif: "B99900004",
+      nemotecnico: null,
+      direccion: null,
+      cp: null,
+      ciudad: null,
+      tramitadoraHps: "No",
+      descripcion: null,
+    });
+  });
+
+  it("sin sesión responde 401", async () => {
+    const res = await app.inject({ method: "GET", url: `/api/suministradores/${ALFA}` });
+    expect(res.statusCode).toBe(401);
+  });
+
+  it("una empresa inexistente da 404 «No se ha encontrado ese registro.»", async () => {
+    const res = await detalle(987654321);
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toEqual({ error: "No se ha encontrado ese registro." });
+  });
+
+  it.each(["0", "-1", "abc", "1.5"])("el id «%s» no es válido: 400", async (id) => {
+    const res = await detalle(id);
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toEqual({ error: "Parámetros no válidos: id." });
+  });
+
+  it("no escribe nada: la empresa queda como estaba", async () => {
+    const antes = await sql`SELECT * FROM expedientes_legacy.tbsuministradores
+      WHERE idsuministrador = ${ALFA}`.execute(bd.db);
+    await detalle(ALFA);
+    const despues = await sql`SELECT * FROM expedientes_legacy.tbsuministradores
+      WHERE idsuministrador = ${ALFA}`.execute(bd.db);
+    expect(despues.rows).toEqual(antes.rows);
   });
 });

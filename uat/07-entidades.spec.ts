@@ -43,7 +43,8 @@ test(titulo("U34"), async ({ page }) => {
     await expect(anualidades.getByRole("columnheader", { name: cab })).toBeVisible();
   }
   expect(await anualidades.locator("tbody tr").count()).toBeGreaterThan(0);
-  await expect(panel.getByRole("button", { name: "Añadir", exact: true })).toHaveCount(5);
+  await expect(panel.getByRole("combobox", { name: /^Añadir / })).toHaveCount(5);
+  await expect(panel.getByRole("button", { name: "Añadir", exact: true })).toHaveCount(0);
   await expect(panel.getByRole("button", { name: "Añadir responsable" })).toBeVisible();
   await expect(panel.getByRole("button", { name: "Añadir anualidad" })).toBeVisible();
   await expect(
