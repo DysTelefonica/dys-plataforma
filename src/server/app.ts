@@ -27,6 +27,7 @@ import { registrarExportacion } from "./exportar.js";
 import { registrarFicha } from "./ficha.js";
 import { registrarHitos } from "./hitos.js";
 import { crearIdentidadProvisional } from "./identidad/provisional/index.js";
+import { registrarInformeTarea } from "./informe-tarea.js";
 import {
   createFastifyLogger,
   createLogger,
@@ -167,6 +168,7 @@ export async function buildApp({
   registrarMe(app, ahora);
   registrarMostrarEstado(app, db);
   registrarTareas(app, db, ahora);
+  registrarInformeTarea(app, db, ahora);
   registrarExpedientes(app, db, ahora);
   registrarExportacion(app, db, ahora);
   registrarBusqueda(app, db, ahora);

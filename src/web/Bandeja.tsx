@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import type { Me } from "../shared/auth";
 import { type ConsultaExpedientes, PAGINA_MAX, RANGOS_FECHA } from "../shared/expedientes";
 import { TAREAS } from "../shared/tareas";
@@ -141,15 +141,24 @@ export function Bandeja({ me }: { me: Me }) {
               : "Cargando…"}
           </p>
         </div>
-        <button
-          type="button"
-          className="btn"
-          disabled={exportar.isPending || !datos || datos.total === 0}
-          onClick={() => exportar.mutate()}
-        >
-          <Icon nombre="download" />
-          {exportar.isPending ? "Exportando…" : "Exportar a Excel"}
-        </button>
+        <div className="it-acciones">
+          {/* El informe es de toda la lista de la tarea (`ComandoVerInforme`), no de lo filtrado. */}
+          {consulta.tarea && (
+            <Link className="btn" to={`/tareas/${consulta.tarea}/informe`}>
+              <Icon nombre="file" />
+              Ver informe
+            </Link>
+          )}
+          <button
+            type="button"
+            className="btn"
+            disabled={exportar.isPending || !datos || datos.total === 0}
+            onClick={() => exportar.mutate()}
+          >
+            <Icon nombre="download" />
+            {exportar.isPending ? "Exportando…" : "Exportar a Excel"}
+          </button>
+        </div>
       </div>
       {exportar.isError && (
         <p className="note red" role="alert">

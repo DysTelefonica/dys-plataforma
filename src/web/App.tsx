@@ -11,6 +11,7 @@ import { Entidades } from "./Entidades";
 import { Expediente } from "./Expediente";
 import { GestorE2e } from "./GestorE2e";
 import { Home } from "./Home";
+import { InformeTarea } from "./InformeTarea";
 import { Layout } from "./Layout";
 import { Login } from "./Login";
 import { Personas } from "./Personas";
@@ -30,6 +31,7 @@ export function App() {
         <Route path="/catalogo" element={<Catalogo me={datos} />} />
         <Route path="/catalogo/resultados" element={<CatalogoResultados me={datos} />} />
         <Route path="/e2e" element={<GestorE2e me={datos} />} />
+        <Route path="/tareas/:tipo/informe" element={<InformeTarea me={datos} />} />
         <Route path="/entidades" element={<Entidades me={datos} />} />
         <Route path="/entidades/:clave" element={<Entidades me={datos} />} />
         <Route path="/expedientes" element={<Busqueda me={datos} />} />

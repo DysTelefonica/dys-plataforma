@@ -55,6 +55,17 @@
     "preparacion": { "archivo": "preparacion-busqueda-tecnica.sql", "ambito": "suite" }
   },
   {
+    "nombre": "informe-tarea",
+    "casos": "casos-informe-tarea.json",
+    "prefijoId": "^I[UD]\\d{2}$",
+    "funcionalidad": "Informe de la tarea",
+    "idFuncionalidad": "EXPWEB-INFORME-TAREA",
+    "enlace": "http://localhost:8000/bandeja",
+    "sufijo": "-informe-tarea",
+    "registro": "UAT del informe de la tarea",
+    "preparacion": { "archivo": "preparacion-informe-tarea.sql", "ambito": "suite" }
+  },
+  {
     "nombre": "informes-excel",
     "casos": "casos-informes-excel.json",
     "prefijoId": "^X[UD]\\d{2}$",

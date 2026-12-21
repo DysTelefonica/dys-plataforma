@@ -4380,3 +4380,88 @@ tr.flag th[scope="row"] {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Informe de la tarea (`/tareas/:tipo/informe`) */
+.it-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.it-hoja {
+  overflow-x: auto;
+}
+.it-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.it-tabla caption {
+  padding: 10px 8px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--navy);
+  background: #f1f4fa;
+  border-bottom: 1px solid var(--line);
+}
+.it-tabla th {
+  padding: 6px 8px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  background: #f6f8fc;
+  border-bottom: 2px solid var(--line);
+  white-space: nowrap;
+}
+.it-tabla td {
+  padding: 5px 8px;
+  border-bottom: 1px solid #e5e9f1;
+  vertical-align: top;
+}
+.it-tabla tbody tr:nth-child(even) {
+  background: #fafbfd;
+}
+
+/* Impresión: solo el informe, sin marco, menú ni botones. */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+  body {
+    background: #fff;
+    min-height: 0;
+  }
+  .skip,
+  .top,
+  .side,
+  .vbar,
+  .marco,
+  .it-acciones {
+    display: none !important;
+  }
+  .shell {
+    display: block;
+  }
+  .shell main {
+    padding: 0;
+  }
+  .it-hoja {
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .it-tabla {
+    font-size: 10.5px;
+  }
+  .it-tabla th,
+  .it-tabla td {
+    padding: 3px 5px;
+  }
+  .it-tabla thead {
+    display: table-header-group;
+  }
+  .it-tabla tr {
+    break-inside: avoid;
+  }
+}

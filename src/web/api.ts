@@ -75,6 +75,7 @@ import {
 } from "../shared/expedientes";
 import { type Ficha, fichaSchema, type Suministradores } from "../shared/ficha";
 import type { CuerpoHito } from "../shared/hitos";
+import { type InformeTarea, informeTareaSchema } from "../shared/informe-tarea";
 import type { CuerpoModificado } from "../shared/modificados";
 import { type MostrarEstado, mostrarEstadoSchema } from "../shared/mostrar-estado";
 import {
@@ -179,6 +180,10 @@ export async function marcarAvisoLeido(id: number): Promise<void> {
 
 export async function fetchTareas(): Promise<Tareas> {
   return tareasSchema.parse(await (await enviar("/api/tareas")).json());
+}
+
+export async function fetchInformeTarea(tipo: number): Promise<InformeTarea> {
+  return informeTareaSchema.parse(await (await enviar(`/api/tareas/${tipo}/informe`)).json());
 }
 
 export async function fetchProximos(): Promise<Proximos> {
