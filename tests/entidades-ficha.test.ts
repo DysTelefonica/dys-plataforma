@@ -966,6 +966,82 @@ describe("Anualidades", () => {
     expect((await del(`/api/expedientes/${EXP}/anualidades/2026`)).statusCode).toBe(204);
     expect((await get(`/api/expedientes/${EXP}`)).json<Ficha>().entidades.anualidades).toEqual([]);
   });
+
+  // Form_FormExpedienteEntidades.cls:41-44: `If Not IsNumeric(m_Año)` → «Se ha de incluir el año»; el año se escribe
+  // tal cual (ExpedienteOperaciones.cls:1305, `Año` es smallint), sin completarlo a cuatro cifras.
+  const anualidades = async () =>
+    (
+      await sql<{ año: number; biiva: number | null }>`
+        SELECT "año", biiva FROM expedientes_legacy.tbexpedientesanualidades
+        WHERE idexpediente = ${EXP} ORDER BY idanualidad`.execute(bd.db)
+    ).rows;
+
+  it("acepta cualquier año numérico, también «26»: se guarda tal como se escribe, sin completar a cuatro cifras", async () => {
+    const texto = await post(`/api/expedientes/${EXP}/anualidades`, { anio: "26", biiva: 100 });
+    expect(texto.statusCode, texto.body).toBe(204);
+    const numero = await post(`/api/expedientes/${EXP}/anualidades`, { anio: 7, biiva: 200 });
+    expect(numero.statusCode, numero.body).toBe(204);
+    const limite = await post(`/api/expedientes/${EXP}/anualidades`, {
+      anio: " 32767 ",
+      biiva: 300,
+    });
+    expect(limite.statusCode, limite.body).toBe(204);
+    expect(await anualidades()).toEqual([
+      { año: 26, biiva: 100 },
+      { año: 7, biiva: 200 },
+      { año: 32767, biiva: 300 },
+    ]);
+    // El mismo año escrito de otra forma sustituye la fila, no la duplica.
+    expect(
+      (await post(`/api/expedientes/${EXP}/anualidades`, { anio: "026", biiva: 150 })).statusCode,
+    ).toBe(204);
+    expect(await anualidades()).toEqual([
+      { año: 26, biiva: 150 },
+      { año: 7, biiva: 200 },
+      { año: 32767, biiva: 300 },
+    ]);
+    // Se puede quitar por ese año.
+    expect((await del(`/api/expedientes/${EXP}/anualidades/26`)).statusCode).toBe(204);
+    expect((await anualidades()).map((a) => a.año)).toEqual([7, 32767]);
+  });
+
+  it.each([
+    ["ausente", { biiva: 100 }],
+    ["nulo", { anio: null, biiva: 100 }],
+    ["vacío", { anio: "", biiva: 100 }],
+    ["solo espacios", { anio: "   ", biiva: 100 }],
+    ["texto", { anio: "abc", biiva: 100 }],
+    ["cifras con letras", { anio: "20x6", biiva: 100 }],
+    ["texto y sin importes (el año se comprueba antes)", { anio: "abc" }],
+  ])("año %s: 409 «Se ha de incluir el año» y no escribe nada", async (_caso, cuerpo) => {
+    const antes = JSON.stringify([await anualidades(), await ultimoCambio()]);
+    const res = await post(`/api/expedientes/${EXP}/anualidades`, cuerpo);
+    expect(res.statusCode, res.body).toBe(409);
+    expect(res.json()).toEqual({ error: "Se ha de incluir el año" });
+    expect(JSON.stringify([await anualidades(), await ultimoCambio()])).toBe(antes);
+    expect(avisos).toEqual([]);
+  });
+
+  it.each([
+    ["32768", "32768"],
+    ["-32769", "-32769"],
+  ])(
+    "año %s: fuera del rango de la columna, 409 «El año indicado no es válido.» y no escribe nada",
+    async (_caso, anio) => {
+      const res = await post(`/api/expedientes/${EXP}/anualidades`, { anio, biiva: 100 });
+      expect(res.statusCode, res.body).toBe(409);
+      expect(res.json()).toEqual({ error: "El año indicado no es válido." });
+      expect(await anualidades()).toEqual([]);
+      expect(await ultimoCambio()).toEqual([]);
+    },
+  );
+
+  it("los importes siguen igual: con año numérico y sin importes, 409 «Se ha de incluir alguno de los cuatro importes»", async () => {
+    const res = await post(`/api/expedientes/${EXP}/anualidades`, { anio: "26" });
+    expect(res.statusCode, res.body).toBe(409);
+    expect(res.json()).toEqual({ error: "Se ha de incluir alguno de los cuatro importes" });
+    expect(await anualidades()).toEqual([]);
+  });
 });
 
 describe("Permisos, suplantación y aviso E2E no fatal", () => {

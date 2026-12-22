@@ -557,3 +557,34 @@ test(titulo("BD11"), async () => {
   expect(salida).toMatch(/15 passed/);
   expect(salida).not.toMatch(/failed/);
 });
+
+test(titulo("BD12"), async ({ page }) => {
+  const reg = new Registro("BD12");
+  const ultimoCambioDeMarta =
+    "SELECT count(*) FROM expedientes_legacy.tbultimocambio WHERE idusuariocambio = 900017;";
+
+  reg.nota("Paso 1: el técnico recibe el pie vacío (el legacy lo oculta a quien no administra)");
+  await iniciarSesion(page, "tecnico");
+  const tecnico = await page.request.get("/api/busqueda/ultimo-cambio");
+  const cuerpoTecnico = await tecnico.text();
+  reg.literal(`GET /api/busqueda/ultimo-cambio (técnico) -> ${tecnico.status()}`, cuerpoTecnico);
+  expect(tecnico.status()).toBe(200);
+  expect(JSON.parse(cuerpoTecnico)).toEqual({ texto: null });
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+
+  reg.nota("Paso 2: la administradora, sin cambios registrados, recibe «Aún sin registrar»");
+  const antes = psql(reg, ultimoCambioDeMarta);
+  expect(antes.filas).toEqual([["0"]]);
+  await iniciarSesion(page, "admin");
+  const admin = await page.request.get("/api/busqueda/ultimo-cambio");
+  const cuerpoAdmin = await admin.text();
+  reg.literal(`GET /api/busqueda/ultimo-cambio (administradora) -> ${admin.status()}`, cuerpoAdmin);
+  expect(admin.status()).toBe(200);
+  expect(JSON.parse(cuerpoAdmin)).toEqual({ texto: "Aún sin registrar" });
+
+  reg.nota("Paso 3: leer no escribe nada en TbUltimoCambio");
+  expect(psql(reg, ultimoCambioDeMarta).filas).toEqual([["0"]]);
+
+  reg.nota("Paso 4: pruebas automáticas del pie");
+  expect.soft(vitest(reg, "tests/busqueda-ultimo-cambio.test.ts")).toMatch(/passed/);
+});

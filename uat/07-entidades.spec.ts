@@ -512,8 +512,9 @@ test(titulo("U59"), async ({ page }) => {
   await expect(page.getByRole("alert")).toHaveText(
     "Alguno de los importes no es un número válido.",
   );
-  await rellenarAnualidad(page, { anio: "26", biiva: "1000" });
-  await expect(page.getByRole("alert")).toHaveText("El año indicado no es válido.");
+  // Como el Access (`IsNumeric(año)`): un año que no es un número da «Se ha de incluir el año», no un mensaje propio.
+  await rellenarAnualidad(page, { anio: "abc", biiva: "1000" });
+  await expect(page.getByRole("alert")).toHaveText("Se ha de incluir el año");
   await expect(filasAnualidades(page)).toHaveCount(0);
   await foto(page, "U59", "rechazadas-sin-escribir");
 
@@ -541,9 +542,21 @@ test(titulo("U59"), async ({ page }) => {
   await expect(sustituida.nth(5)).toHaveText("300,00 €");
   await foto(page, "U59", "mismo-ano-sustituido");
 
+  // Un año numérico cualquiera vale, también «26»: se guarda tal como se escribe, sin completarlo a cuatro cifras.
+  await rellenarAnualidad(page, { anio: "26", biiva: "1000" });
+  await expect(avisoDe(page, "Anualidad guardada.")).toBeVisible();
+  await expect(filasAnualidades(page)).toHaveCount(2);
+  const corta = filasAnualidades(page).filter({ has: page.getByText("26", { exact: true }) });
+  await expect(corta).toHaveCount(1);
+  await expect(corta.locator("td").nth(0)).toHaveText("26");
+  await expect(corta.locator("td").nth(1)).toHaveText("1000,00 €");
+  await expect(corta.locator("td").nth(5)).toHaveText("1000,00 €");
+  await foto(page, "U59", "anio-26-guardado");
+
   await page.reload();
-  await expect(filasAnualidades(page)).toHaveCount(1);
-  await expect(filasAnualidades(page).first()).toContainText("2026");
+  await expect(filasAnualidades(page)).toHaveCount(2);
+  await expect(filasAnualidades(page).nth(0)).toContainText("26");
+  await expect(filasAnualidades(page).nth(1)).toContainText("2026");
   await foto(page, "U59", "tras-recargar");
 });
 

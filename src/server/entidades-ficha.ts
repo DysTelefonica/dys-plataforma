@@ -4,6 +4,8 @@ import { z } from "zod";
 import {
   type AltaAnualidad,
   type AltaResponsable,
+  ANIO_MAX,
+  ANIO_MIN,
   altaAnualidadSchema,
   altaComercialSchema,
   altaCpvSchema,
@@ -11,6 +13,7 @@ import {
   altaPecalSchema,
   altaRacSchema,
   altaResponsableSchema,
+  anioNumerico,
   anioParametroSchema,
   type EditarResponsable,
   editarResponsableSchema,
@@ -513,8 +516,13 @@ export function registrarEntidadesFicha(
 
   // 7. Anualidades
   async function guardarAnualidad(trx: Trx, id: number, datos: AltaAnualidad): Promise<boolean> {
-    if (datos.anio == null) {
+    // `IsNumeric(m_Año)`: sin año numérico, el mensaje del Access; antes que los importes, como allí.
+    const anio = anioNumerico(datos.anio);
+    if (anio === null) {
       throw new Rechazo(409, MENSAJES_ENTIDADES_FICHA.anioObligatorio);
+    }
+    if (anio < ANIO_MIN || anio > ANIO_MAX) {
+      throw new Rechazo(409, MENSAJES_ENTIDADES_FICHA.anioNoValido);
     }
     const biiva = datos.biiva ?? null;
     const biipsi = datos.biipsi ?? null;
@@ -526,7 +534,7 @@ export function registrarEntidadesFicha(
     await bloquear(trx, id);
     const existente = await sql<{ id: number }>`
       SELECT idanualidad AS id FROM expedientes_legacy.tbexpedientesanualidades
-      WHERE idexpediente = ${id} AND "año" = ${datos.anio}
+      WHERE idexpediente = ${id} AND "año" = ${anio}
       ORDER BY idanualidad LIMIT 1`.execute(trx);
     const fila = existente.rows[0];
     if (fila) {
@@ -537,7 +545,7 @@ export function registrarEntidadesFicha(
     } else {
       await sql`INSERT INTO expedientes_legacy.tbexpedientesanualidades
         (idexpediente, "año", biiva, biipsi, biigic, biexenta, iva, ipsi, igic)
-        VALUES (${id}, ${datos.anio}, ${biiva}, ${biipsi}, ${biigic}, ${biexenta}, 21, 8, 7)`.execute(
+        VALUES (${id}, ${anio}, ${biiva}, ${biipsi}, ${biigic}, ${biexenta}, 21, 8, 7)`.execute(
         trx,
       );
     }

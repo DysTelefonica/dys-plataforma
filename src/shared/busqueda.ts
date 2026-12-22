@@ -124,6 +124,14 @@ export const resultadoBusquedaSchema = z.object({
 });
 export type ResultadoBusqueda = z.infer<typeof resultadoBusquedaSchema>;
 
+/**
+ * Pie de la búsqueda (`lblUltimaModificacion`, `Form_FormExpedientesGestion.cls:52-66`): el texto
+ * «Última modificación por … para el Exp … el …» o «Aún sin registrar»; `null` si el legacy no lo muestra
+ * (quien no es administrador con el formulario abierto para editar).
+ */
+export const ultimoCambioSchema = z.object({ texto: z.string().nullable() });
+export type UltimoCambioPie = z.infer<typeof ultimoCambioSchema>;
+
 /** Valores para los desplegables y grupos de opciones, sacados de los datos. */
 export const opcionesBusquedaSchema = z.object({
   estados: z.array(z.string()),

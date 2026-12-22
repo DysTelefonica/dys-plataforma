@@ -3,6 +3,9 @@ import { type FormEvent, type ReactNode, useEffect, useId, useMemo, useRef, useS
 import { type ClaveEditable, NOMBRE_SINGULAR, type RespuestaEntidad } from "../shared/entidades";
 import {
   type AltaAnualidad,
+  ANIO_MAX,
+  ANIO_MIN,
+  anioNumerico,
   MENSAJES_ENTIDADES_FICHA,
   type OpcionCatalogo,
   type OpcionRac,
@@ -379,14 +382,15 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
 
   const enviarAnualidad = (evento: FormEvent) => {
     evento.preventDefault();
-    const anioTexto = formAnio.anio.trim();
-    let anio: number | null = null;
-    if (anioTexto !== "") {
-      if (!/^\d{4}$/.test(anioTexto)) {
-        setError("El año indicado no es válido.");
-        return;
-      }
-      anio = Number(anioTexto);
+    // Como el Access (`IsNumeric(m_Año)`): cualquier año numérico vale y, si falta o no lo es, su mensaje.
+    const anio = anioNumerico(formAnio.anio);
+    if (anio === null) {
+      setError(MENSAJES_ENTIDADES_FICHA.anioObligatorio);
+      return;
+    }
+    if (anio < ANIO_MIN || anio > ANIO_MAX) {
+      setError(MENSAJES_ENTIDADES_FICHA.anioNoValido);
+      return;
     }
     const biiva = parseImporte(formAnio.biiva);
     const biipsi = parseImporte(formAnio.biipsi);
@@ -407,7 +411,7 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
       "Anualidad guardada.",
       () => {
         setFormAnio({
-          anio: anio !== null ? String(anio + 1) : "",
+          anio: String(anio + 1),
           biiva: "",
           biipsi: "",
           biigic: "",

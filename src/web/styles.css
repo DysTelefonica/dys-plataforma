@@ -2628,6 +2628,12 @@ fieldset.bq-g legend {
     flex-wrap: wrap;
   }
 }
+/* Pie «Última modificación por …» */
+.bq-ultimo {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
 @media (prefers-reduced-motion: reduce) {
   .bq-chev,
   .bq-sep::before,

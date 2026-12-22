@@ -77,8 +77,25 @@ export const editarResponsableSchema = z
   );
 export type EditarResponsable = z.infer<typeof editarResponsableSchema>;
 
+/** Límites de `TbExpedientesAnualidades.Año` (smallint). */
+export const ANIO_MIN = -32768;
+export const ANIO_MAX = 32767;
+
+/**
+ * El año de una anualidad como lo acepta el Access: `IsNumeric(m_Año)` (`Form_FormExpedienteEntidades.cls:41-44`)
+ * y se guarda tal cual, sin completarlo a cuatro cifras (`ExpedienteOperaciones.cls:1305`). Devuelve el entero,
+ * o `null` si falta o no es numérico («Se ha de incluir el año»).
+ */
+export function anioNumerico(valor: unknown): number | null {
+  if (typeof valor === "number") return Number.isInteger(valor) ? valor : null;
+  if (typeof valor !== "string") return null;
+  const texto = valor.trim();
+  return /^[+-]?\d+$/.test(texto) ? Number(texto) : null;
+}
+
 export const altaAnualidadSchema = z.strictObject({
-  anio: z.number().int().min(1900).max(9999).nullish(),
+  // El año se valida en el servidor con `anioNumerico`: lo no numérico es «Se ha de incluir el año», no un 400.
+  anio: z.union([z.number(), z.string().max(50)]).nullish(),
   biiva: z.number().finite().nullish(),
   biipsi: z.number().finite().nullish(),
   biigic: z.number().finite().nullish(),
@@ -88,6 +105,6 @@ export type AltaAnualidad = z.infer<typeof altaAnualidadSchema>;
 
 export const anioParametroSchema = z
   .string()
-  .regex(/^\d+$/)
+  .regex(/^[+-]?\d+$/)
   .transform(Number)
-  .pipe(z.number().int().min(1900).max(9999));
+  .pipe(z.number().int().min(ANIO_MIN).max(ANIO_MAX));

@@ -17,6 +17,8 @@ import {
   opcionesBusquedaSchema,
   type ResultadoBusqueda,
   resultadoBusquedaSchema,
+  type UltimoCambioPie,
+  ultimoCambioSchema,
 } from "../shared/busqueda";
 import {
   type OpcionesTecnicas,
@@ -344,6 +346,10 @@ export async function eliminarEntidad(
 
 export async function fetchOpcionesBusqueda(): Promise<OpcionesBusqueda> {
   return opcionesBusquedaSchema.parse(await (await enviar("/api/busqueda/opciones")).json());
+}
+
+export async function fetchUltimoCambio(): Promise<UltimoCambioPie> {
+  return ultimoCambioSchema.parse(await (await enviar("/api/busqueda/ultimo-cambio")).json());
 }
 
 export async function fetchBusquedaTecnica(criterios: URLSearchParams): Promise<ResultadoTecnico> {

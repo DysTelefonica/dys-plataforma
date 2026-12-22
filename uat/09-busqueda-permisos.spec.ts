@@ -145,3 +145,54 @@ test(titulo("BU04"), async ({ page }) => {
   await page.getByRole("button", { name: "Salir", exact: true }).click();
   await expect(aviso).toHaveCount(0);
 });
+
+/** El pie «Última modificación por …» de la búsqueda (`lblUltimaModificacion` del legacy). */
+const pie = (page: Page) => page.locator(".bq-ultimo");
+const hoyEnMadrid = () =>
+  new Intl.DateTimeFormat("es-ES", {
+    timeZone: "Europe/Madrid",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(new Date());
+
+test(titulo("BU32"), async ({ page }) => {
+  // La administradora de la plataforma no ha modificado nunca un expediente (D04 lo comprueba): sin fila propia.
+  await iniciarSesion(page, "admin");
+  await abrirBusqueda(page);
+  await expect(pie(page)).toHaveText("Aún sin registrar");
+  await pie(page).scrollIntoViewIfNeeded();
+  await foto(page, "BU32", "aun-sin-registrar");
+});
+
+test(titulo("BU33"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await page.goto("/expedientes/118");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("EXP-2025-0118");
+  await page.getByRole("button", { name: "Editar", exact: true }).click();
+  await page.getByLabel("Observaciones").fill("UAT BU33");
+  await page.getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(page.getByText("Expediente registrado.")).toBeVisible();
+  await foto(page, "BU33", "cambio-registrado");
+
+  await abrirBusqueda(page);
+  // El Nº Exp es el corto (`CodExp`, 25/0118), no el largo de la cabecera de la ficha (EXP-2025-0118).
+  await expect(pie(page)).toHaveText(
+    new RegExp(
+      `^Última modificación por Persona Prueba06 para el Exp 25/0118 el ${hoyEnMadrid()} \\d{1,2}:\\d{2}:\\d{2}$`,
+    ),
+  );
+  await pie(page).scrollIntoViewIfNeeded();
+  await foto(page, "BU33", "pie-ultima-modificacion");
+});
+
+test(titulo("BU34"), async ({ page }) => {
+  await iniciarSesion(page, "tecnico");
+  await abrirBusqueda(page);
+  await expect(page.getByRole("region", { name: "Elemento seleccionado" })).toBeVisible();
+  await expect(pie(page)).toHaveCount(0);
+  await expect(page.getByText("Aún sin registrar")).toHaveCount(0);
+  await expect(page.getByText("Última modificación por")).toHaveCount(0);
+  await page.getByRole("region", { name: "Elemento seleccionado" }).scrollIntoViewIfNeeded();
+  await foto(page, "BU34", "tecnico-sin-pie");
+});

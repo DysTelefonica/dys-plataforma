@@ -79,3 +79,53 @@ export async function registrarUltimoCambio(
         idusuarioultimocambio = CASE WHEN fechacreacion IS NULL THEN idusuarioultimocambio ELSE ${String(usuario)} END
     WHERE idexpediente = ${idExpediente}`.execute(db);
 }
+
+/** `Aún sin registrar`: la persona no tiene fila en `TbUltimoCambio` (`Form_FormExpedientesGestion.cls:57-58`). */
+export const SIN_REGISTRAR = "Aún sin registrar";
+
+type FilaUltimoCambio = {
+  usuario: string | null;
+  hay_usuario: boolean;
+  codexp: string | null;
+  hay_expediente: boolean;
+  fecha: string | null;
+};
+
+/**
+ * `UltimoCambio.texto` (`classes/UltimoCambio.cls:48-87`) de la fila de la persona (`Entorno.UltimoCambio`,
+ * `Entorno.cls:293-308` → `constructor.getUltimoCambio`, `constructor.bas:574-619`: su fila con
+ * `ORDER BY FechaCambio DESC`, la primera). Solo lee. Lo que falta se dice como el legacy: persona o expediente
+ * inexistentes, «Desconocido»; sin fecha, «Desconocida». El `Nombre` es el de la Lanzadera (`getUsuario`), o el de la
+ * cuenta web mientras el acceso sea el provisional y la Lanzadera no la tenga; el `CodExp` es el de `TbExpedientes`
+ * (no el código largo). La fecha es la conversión implícita de Fecha a texto de VBA en es-ES (Citrix; véase
+ * `docs/defectos-legacy.md`, «Caché de entidades»): `dd/mm/aaaa` y `H:mm:ss` salvo a medianoche.
+ */
+export async function textoUltimoCambio(
+  db: Kysely<Database>,
+  idLanzadera: number | null,
+): Promise<string> {
+  if (idLanzadera === null) return SIN_REGISTRAR;
+  const { rows } = await sql<FilaUltimoCambio>`
+    SELECT coalesce(l.nombre, w.nombre) AS usuario,
+           (l.id IS NOT NULL OR w.id IS NOT NULL) AS hay_usuario,
+           e.codexp AS codexp,
+           (e.idexpediente IS NOT NULL) AS hay_expediente,
+           CASE WHEN u.fechacambio IS NULL THEN NULL
+                ELSE to_char(u.fechacambio, 'DD/MM/YYYY')
+                  || CASE WHEN u.fechacambio::time = TIME '00:00:00' THEN ''
+                          ELSE ' ' || extract(hour FROM u.fechacambio)::int::text
+                               || to_char(u.fechacambio, ':MI:SS') END
+           END AS fecha
+    FROM expedientes_legacy.tbultimocambio u
+    LEFT JOIN lanzadera_legacy.tbusuariosaplicaciones l ON l.id = u.idusuariocambio
+    LEFT JOIN expedientes.usuarios w ON w.id_lanzadera = u.idusuariocambio
+    LEFT JOIN expedientes_legacy.tbexpedientes e ON e.idexpediente = u.idexpediente
+    WHERE u.idusuariocambio = ${idLanzadera}
+    ORDER BY u.fechacambio DESC NULLS LAST, u.id
+    LIMIT 1`.execute(db);
+  const fila = rows[0];
+  if (!fila) return SIN_REGISTRAR;
+  const usuario = fila.hay_usuario ? (fila.usuario ?? "") : "Desconocido";
+  const expediente = fila.hay_expediente ? (fila.codexp ?? "") : "Desconocido";
+  return `Última modificación por ${usuario} para el Exp ${expediente} el ${fila.fecha ?? "Desconocida"}`;
+}

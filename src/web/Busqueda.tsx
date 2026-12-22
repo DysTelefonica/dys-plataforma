@@ -23,6 +23,7 @@ import {
   fetchHijosBusqueda,
   fetchMostrarEstado,
   fetchOpcionesBusqueda,
+  fetchUltimoCambio,
   guardarMostrarEstado,
 } from "./api";
 import { BusquedaCriterios } from "./BusquedaCriterios";
@@ -168,6 +169,13 @@ export function Busqueda({ me }: { me: Me }) {
     queryFn: fetchOpcionesBusqueda,
     staleTime: 300_000,
   });
+  // Pie «Última modificación por …» (`lblUltimaModificacion`): el servidor lo da solo a quien tramita; el legacy lo
+  // pinta al abrir y lo repone tras cada cambio registrado (aquí, al abrir y tras Cambiar Tipo y Eliminar).
+  const ultimoCambio = useQuery({
+    queryKey: ["busqueda-ultimo-cambio", me.usuario.id],
+    queryFn: fetchUltimoCambio,
+    enabled: esTramitador(me.perfil),
+  });
   const datos = resultado.data;
   const nodos = useMemo(() => datos?.nodos ?? [], [datos]);
 
@@ -244,6 +252,7 @@ export function Busqueda({ me }: { me: Me }) {
     setHecho(`Tipo cambiado: ${TIPO_NUEVO[r.tipo]}.`);
     void queryClient.invalidateQueries({ queryKey: ["busqueda"] });
     void queryClient.invalidateQueries({ queryKey: ["busqueda-hijos"] });
+    void queryClient.invalidateQueries({ queryKey: ["busqueda-ultimo-cambio"] });
     void queryClient.invalidateQueries({ queryKey: ["ficha"] });
   };
 
@@ -281,6 +290,7 @@ export function Busqueda({ me }: { me: Me }) {
     setGuardado(null);
     void queryClient.invalidateQueries({ queryKey: ["busqueda-hijos"] });
     void queryClient.invalidateQueries({ queryKey: ["busqueda"] });
+    void queryClient.invalidateQueries({ queryKey: ["busqueda-ultimo-cambio"] });
     const listaPadre: Lista | null = lista === "lo" ? "am" : lista === "ba" ? "lo" : null;
     if (idpadre === null || listaPadre === null) return;
     try {
@@ -504,6 +514,7 @@ export function Busqueda({ me }: { me: Me }) {
         />
       )}
       <BusquedaSeleccion ruta={ruta} alAbrir={abrir} alQuitar={() => setGuardado(null)} />
+      {ultimoCambio.data?.texto != null && <p className="bq-ultimo">{ultimoCambio.data.texto}</p>}
       <div className="sr" role="status" aria-live="polite">
         {anuncio}
       </div>

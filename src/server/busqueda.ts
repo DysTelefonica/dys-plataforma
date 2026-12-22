@@ -10,8 +10,10 @@ import {
   type NodoBusqueda,
   type OpcionesBusqueda,
   type ResultadoBusqueda,
+  type UltimoCambioPie,
 } from "../shared/busqueda.js";
 import { ESTADOS_TITULO } from "../shared/estados.js";
+import { esTramitador } from "../shared/perfil.js";
 import type { Database } from "./db.js";
 import { dia, errorDeConsulta, plegar } from "./expedientes.js";
 import {
@@ -24,6 +26,7 @@ import {
 } from "./exportar.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { CODIGO } from "./tareas.js";
+import { textoUltimoCambio } from "./ultimo-cambio.js";
 
 /** Tope de coincidencias de una búsqueda; por encima, 400 y se pide acotarla. */
 export const MAX_RESULTADOS_BUSQUEDA = 2000;
@@ -191,6 +194,16 @@ export function registrarBusqueda(
       WHERE e.idexpedientepadre = ${parsed.data.id} AND ${TIPO_NODO} IN ('L', 'B')
       ORDER BY ${CODIGO}, e.idexpediente`.execute(db);
     return { nodos: rows };
+  });
+
+  // El pie «Última modificación por …» (`EstablecerDatos`, `Form_FormExpedientesGestion.cls:52-66`): solo con el
+  // formulario abierto para editar y `EsAdministrador`. La búsqueda de la web es siempre la editable para quien
+  // tramita (el técnico abre la de solo lectura), así que el pie es del tramitador; con «Ver como» manda el sujeto.
+  app.get("/api/busqueda/ultimo-cambio", async (request): Promise<UltimoCambioPie> => {
+    const identidad = request.identidad;
+    if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
+    if (!esTramitador(identidad.perfil)) return { texto: null };
+    return { texto: await textoUltimoCambio(db, identidad.idLanzadera) };
   });
 
   app.get("/api/busqueda/opciones", async (): Promise<OpcionesBusqueda> => {
