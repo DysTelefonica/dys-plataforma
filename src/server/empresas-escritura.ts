@@ -26,6 +26,7 @@ import {
   type Trx,
 } from "./entidades-escritura.js";
 import { errorDeConsulta } from "./expedientes.js";
+import { actualizarJuridicaExpDe, bloquearExpedientes } from "./juridica-nc.js";
 import type { PuertoAvisoCambioE2E } from "./notificar-e2e.js";
 
 /*
@@ -51,7 +52,9 @@ import type { PuertoAvisoCambioE2E } from "./notificar-e2e.js";
  * Renombrar (nombre o nemotécnico, :85-90 y :163-172) lanza `ResyncCatalogo("suministrador")`, que para esta familia
  * solo avisa a E2E por familia de los expedientes que la usan (ExpedienteOperaciones.cls:736 y :797-803; la web no
  * mantiene la caché `tbexpedientesconentidades`, Opción B): el aviso va después de confirmar y no es fatal. Un cambio
- * solo de mayúsculas también avisa (L7).
+ * solo de mayúsculas también avisa (L7). Además, el nombre y el nemotécnico forman la CadenaContratistas de los expedientes
+ * donde la empresa es contratista principal: `SincronizarDerivados` → `Registrar` reescribe entonces
+ * `TbNoConformidades.JuridicaExp` (NC-1, juridica-nc.ts), aquí en la misma transacción que la empresa.
  *
  * Baja. Defecto del legacy corregido (docs/defectos-legacy.md): el legacy solo mira `tbexpedientessuministradores`
  * (:203-210) y borrar una empresa en uso por HPS dejaba usuarios apuntando a una empresa que no existe; la web
@@ -278,7 +281,22 @@ export function registrarEmpresasEscritura(
     if (id === undefined) return reply;
     return escritura(request, reply, "update", id, async () => {
       const d = datos(request.body);
-      const { avisar, descripcion } = await db.transaction().execute(async (trx) => {
+      const { avisar, descripcion, filasNc } = await db.transaction().execute(async (trx) => {
+        // Orden de bloqueos como las escrituras de empresas de un expediente: primero los expedientes que usan la
+        // empresa (en orden de id) y después la empresa; al revés se interbloquea (40P01) con quien coloca esta
+        // empresa en un expediente que ya la usa. Solo hace falta si cambia el nombre o el nemotécnico.
+        const previa = await sql<{ nombre: string | null; nemotecnico: string | null }>`
+          SELECT nombre, nemotecnico FROM ${EMPRESAS} WHERE idsuministrador = ${id}`.execute(trx);
+        const cambiaTexto = (
+          v: { nombre: string | null; nemotecnico: string | null } | undefined,
+        ) =>
+          v !== undefined &&
+          ((d.nombre ?? "") !== (v.nombre ?? "") ||
+            (d.nemotecnico ?? "") !== (v.nemotecnico ?? ""));
+        const bloqueados = cambiaTexto(previa.rows[0])
+          ? await expedientesQueUsan(trx, RELACION_EXPEDIENTES, id)
+          : [];
+        await bloquearExpedientes(trx, bloqueados);
         // La edición se serializa por la fila de la empresa; el último que escribe gana.
         const { rows } = await sql<FilaEmpresa>`
           SELECT idsuministrador AS id, nombre, cif, nemotecnico, direccion, cp, ciudad,
@@ -320,8 +338,23 @@ export function registrarEmpresasEscritura(
           WHERE idsuministrador = ${id}`.execute(trx);
         // `ResyncCatalogo("suministrador")` solo se lanza si cambia el nombre o el nemotécnico.
         const avisar = renombra ? await expedientesQueUsan(trx, RELACION_EXPEDIENTES, id) : [];
-        return { avisar, descripcion: actual.descripcion };
+        // Los que se añadieron mientras se esperaba la empresa, antes de recalcular (en orden de id).
+        await bloquearExpedientes(
+          trx,
+          avisar.filter((e) => !bloqueados.includes(e)),
+        );
+        const filasNc = await actualizarJuridicaExpDe(trx, avisar);
+        return { avisar, descripcion: actual.descripcion, filasNc };
       });
+      if (filasNc > 0) {
+        app.observability.audit({
+          action: "expediente.juridicaexp.update",
+          outcome: "success",
+          resource: { type: "entidad", id: `empresas:${id}` },
+          message: "JuridicaExp of the non-conformities updated after renaming an empresa",
+          details: { filas: filasNc, expedientes: avisar.length },
+        });
+      }
       return { estado: 200, id, cuerpo: respuesta(id, d, descripcion), avisar };
     });
   });

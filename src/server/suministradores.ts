@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { type Kysely, type SqlBool, sql, type Transaction } from "kysely";
+import type { ActualizarInforme } from "../shared/actualizar-informe.js";
 import type { RespuestaEmpresa } from "../shared/entidades.js";
 import { idExpedienteSchema, type Suministradores } from "../shared/ficha.js";
 import { esTramitador } from "../shared/perfil.js";
@@ -19,6 +20,7 @@ import {
 } from "./entidades-escritura.js";
 import { errorDeConsulta, plegar } from "./expedientes.js";
 import { arbol, filasSuministradores } from "./ficha.js";
+import { actualizarJuridicaExp } from "./juridica-nc.js";
 import { type PuertoAvisoCambioE2E, usuarioDeAviso } from "./notificar-e2e.js";
 import { registrarUltimoCambio } from "./ultimo-cambio.js";
 
@@ -31,9 +33,11 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  *    ActualizarPadreRelacion (:222-254), ExisteSuministradorBajoPadre (:361-408).
  *  - La web no mantiene la caché desnormalizada `tbexpedientesconentidades` (Opción B, SANEAMIENTO).
  *
- * Pendiente de la convivencia con el legacy (S5, no se replica en el MVP): la actualización de
- * TbNoConformidades.JuridicaExp (ActualizarNCsContratistas, que el legacy ejecuta cuando cambia
- * CadenaContratistas). Tras confirmar cada escritura se registra el último cambio
+ * NC-1 (juridica-nc.ts): en la misma transacción se recalcula CadenaContratistas y se reescribe
+ * TbNoConformidades.JuridicaExp del expediente (ActualizarNCsContratistas, que el legacy ejecuta en
+ * ExpedienteEntidadOperaciones.Registrar cuando cambia la cadena, ExpedienteSuministradorServicio.cls:70, :130, :213 y :265).
+ * «Actualizar para informe» (EXP-074, Form_FormExpediente.cls:10-31) lo hace a demanda. Tras confirmar cada
+ * escritura se registra el último cambio
  * (RegistrarUltimoCambio, ultimo-cambio.ts) y se avisa a E2E con el expediente
  * (modNotifyChangeE2E.NotificarCambioE2E, ExpedienteSuministradorServicio.cls:77, :136 y :270): el aviso
  * no es fatal.
@@ -165,10 +169,30 @@ export function registrarSuministradores(
     },
   );
 
+  /** Tras confirmar: una línea de auditoría si la escritura cambió alguna No Conformidad (sin la cadena). */
+  const auditarJuridicaExp = (id: number, filas: number) => {
+    if (filas === 0) return;
+    app.observability.audit({
+      action: "expediente.juridicaexp.update",
+      outcome: "success",
+      resource: { type: "expediente", id: String(id) },
+      message: "JuridicaExp of the expediente's non-conformities updated",
+      details: { filas },
+    });
+  };
+
+  /** Bloquea la fila del expediente (las escrituras de uno se serializan); 404 si no existe. */
+  async function bloquearExpediente(trx: Trx, id: number): Promise<void> {
+    const bloqueado = await sql`SELECT 1 FROM expedientes_legacy.tbexpedientes
+      WHERE idexpediente = ${id} FOR UPDATE`.execute(trx);
+    if (!bloqueado.rows.length) throw new Rechazo(404, "Expediente no encontrado.");
+  }
+
   /**
    * Una escritura de un expediente: permiso, ids, y en una transacción que bloquea la fila del
    * expediente (las ediciones de uno se serializan) la acción, la sincronización de cabecera y
-   * cadenas, y el árbol resultante. Un `Rechazo` o cualquier error deshace todo.
+   * cadenas, JuridicaExp de sus No Conformidades (NC-1) y el árbol resultante. Un `Rechazo` o
+   * cualquier error deshace todo.
    */
   async function escribir(
     request: FastifyRequest<{ Params: { id: string; rel?: string } }>,
@@ -180,9 +204,7 @@ export function registrarSuministradores(
     const id = idExpedienteSchema.parse(request.params.id);
     try {
       const resultado = await db.transaction().execute(async (trx) => {
-        const bloqueado = await sql`SELECT 1 FROM expedientes_legacy.tbexpedientes
-          WHERE idexpediente = ${id} FOR UPDATE`.execute(trx);
-        if (!bloqueado.rows.length) throw new Rechazo(404, "Expediente no encontrado.");
+        await bloquearExpediente(trx, id);
         const { rows } = await sql<Relacion>`
           SELECT idexpedientesuministrador AS id, idsuministrador, idpadre
           FROM expedientes_legacy.tbexpedientessuministradores
@@ -192,18 +214,22 @@ export function registrarSuministradores(
         }
         await accion(trx, rows, id);
         await sincronizar(trx, id);
+        const filasNc = await actualizarJuridicaExp(trx, id);
         const organo = await sql<{ organo: string | null }>`
           SELECT o.organocontratacion AS organo FROM expedientes_legacy.tbexpedientes e
           LEFT JOIN expedientes_legacy.tborganoscontratacion o
             ON o.idorganocontratacion = e.idorganocontratacion
           WHERE e.idexpediente = ${id}`.execute(trx);
         return {
+          filasNc,
           organo: organo.rows[0]?.organo ?? null,
           nodos: arbol(await filasSuministradores(trx, id), (m) =>
             request.log.warn({ expediente: id }, m),
           ),
         };
       });
+      const { filasNc, ...respuesta } = resultado;
+      auditarJuridicaExp(id, filasNc);
       // Como el legacy, tras confirmar: un fallo aquí se registra y no deshace la escritura.
       try {
         await registrarUltimoCambio(db, id, identidadDe(request), ahora(), request.log);
@@ -219,7 +245,7 @@ export function registrarSuministradores(
       } catch (error) {
         request.log.error({ err: error, expediente: id }, "No se pudo avisar del cambio a E2E");
       }
-      return reply.code(exito).send(resultado);
+      return reply.code(exito).send(respuesta);
     } catch (error) {
       if (error instanceof Rechazo) return reply.code(error.estado).send({ error: error.message });
       throw error;
@@ -244,6 +270,35 @@ export function registrarSuministradores(
     relaciones.some(
       (r) => r.id !== salvo && r.idsuministrador === suministrador && r.idpadre === idpadre,
     );
+
+  /**
+   * «Actualizar para informe» (EXP-074, `ComandoActualizarCompleto_Click`, Form_FormExpediente.cls:10-31): el legacy vuelve
+   * a guardar las cadenas de la caché del expediente, y con ellas JuridicaExp de sus No Conformidades si la
+   * CadenaContratistas cambió (ExpedienteEntidadOperaciones.cls:90-96 y :147-150). La web no tiene esa caché (Opción B):
+   * lo único que persiste es JuridicaExp, que se recalcula aquí, en una transacción. Como en el legacy no registra el
+   * último cambio ni avisa a E2E.
+   */
+  app.post<{ Params: { id: string } }>(
+    "/api/expedientes/:id/actualizar-informe",
+    async (request, reply): Promise<ActualizarInforme | undefined> => {
+      if (!exigirTramitacion(request, reply)) return;
+      const id = idExpedienteSchema.safeParse(request.params.id);
+      if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
+      try {
+        const actualizadas = await db.transaction().execute(async (trx) => {
+          await bloquearExpediente(trx, id.data);
+          return actualizarJuridicaExp(trx, id.data);
+        });
+        auditarJuridicaExp(id.data, actualizadas);
+        return { actualizadas };
+      } catch (error) {
+        if (error instanceof Rechazo) {
+          return reply.code(error.estado).send({ error: error.message });
+        }
+        throw error;
+      }
+    },
+  );
 
   app.post<{ Params: { id: string } }>(
     "/api/expedientes/:id/suministradores",
