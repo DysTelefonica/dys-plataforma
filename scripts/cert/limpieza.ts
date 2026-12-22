@@ -78,8 +78,9 @@ async function borrarPorApi(ctx: Pick<Ctx, "app" | "cookie" | "salida">, orden: 
 
 /**
  * Quita las filas de E2E (cola y enlaces) de los ids ya validados. Va ANTES del borrado por la API: «Eliminar»
- * rechaza un expediente con cualquier fila en `tbe2ecola` o `tbe2eenlaces` (EXP-130, L3 de
- * odd/tasks/eliminar-dependencias.md), y el recorrido las crea al exportar.
+ * rechaza un expediente con un enlace activo o una fila de la cola pendiente (EXP-130, L4 y L5 de
+ * odd/tasks/eliminar-dependencias.md), y el recorrido las deja vivas al exportar (enlace sin baja y cola `Pendiente`
+ * hasta que Automatización la verifica). Además los expedientes de certificación no deben dejar histórico huérfano.
  */
 async function soltarDeE2E(ctx: Pick<Ctx, "db" | "salida">, orden: number[]): Promise<void> {
   if (orden.length === 0) return;

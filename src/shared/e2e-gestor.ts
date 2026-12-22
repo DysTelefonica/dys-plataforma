@@ -167,3 +167,18 @@ export const mensajeDesvincularGestor = (id: number): string =>
 
 /** `Form_FormE2EGestionEnlaces.cls:98`: el motivo de baja del Gestor (el de la búsqueda es «Manual desde Gestión»). */
 export const MOTIVO_BAJA_GESTOR = "Baja desde form de Gestión";
+
+/**
+ * Los valores terminales de `TbE2ECola.EstadoImportacion` (Text(20), NOT NULL, `'Pendiente'` por defecto): exactamente
+ * `'Procesado'` y `'Fallido'`, los que escribe el verificador de Automatización (`E2E_VerificarResultadoImportacion.ps1:139`).
+ * Es la lista de la constante `E2E_ESTADOS_IMPORTACION_TERMINALES` de `ManualE2EExport` del Access (L5 de
+ * `odd/tasks/eliminar-dependencias.md`, SANEAMIENTO y Expedientes): si cambia allí, cambia aquí. Un valor nulo o
+ * cualquier otro es una importación pendiente.
+ *
+ * Fuente única de la definición de L4 (decisión del propietario, 2026-12-22, misma para el Access y la web): Eliminar
+ * solo se bloquea por una fila de la cola pendiente (`EstadoImportacion` nulo o fuera de esta lista, comparación exacta)
+ * o por un enlace activo (`FechaBaja` nula); lo ya exportado se elimina y su histórico queda en `TbE2ECola` y
+ * `TbE2EEnlaces`. La usan `src/server/dependencias-externas/real.ts` (el bloqueo) y el panel de la cola del Gestor
+ * (`src/server/e2e-gestor.ts`, las filas que ya tienen resultado). La columna `Estado` no interviene.
+ */
+export const ESTADOS_IMPORTACION_TERMINALES = ["Procesado", "Fallido"] as const;

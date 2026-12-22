@@ -545,3 +545,15 @@ test(titulo("BD10"), async () => {
   expect(salida).toMatch(/\d+ passed/);
   expect(salida).not.toMatch(/failed/);
 });
+
+test(titulo("BD11"), async () => {
+  const reg = new Registro("BD11");
+  const fks = psql(
+    reg,
+    "SELECT count(*) FROM pg_constraint WHERE contype = 'f' AND conrelid::regclass::text IN ('expedientes_legacy.tbe2ecola','expedientes_legacy.tbe2eenlaces')",
+  );
+  expect(fks.filas[0]?.[0]).toBe("0");
+  const salida = vitest(reg, "tests/eliminar-dependencias.test.ts", "-t", "bloquea solo lo vivo");
+  expect(salida).toMatch(/15 passed/);
+  expect(salida).not.toMatch(/failed/);
+});

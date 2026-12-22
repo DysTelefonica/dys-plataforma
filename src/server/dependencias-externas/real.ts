@@ -1,4 +1,5 @@
 import { type Kysely, type RawBuilder, sql } from "kysely";
+import { ESTADOS_IMPORTACION_TERMINALES } from "../../shared/e2e-gestor.js";
 import type { Database } from "../db.js";
 import {
   type Aplicacion,
@@ -28,9 +29,12 @@ import {
  * resto de la web). Un código vacío no se compara (el legacy sale si `CodExp = ""`): con `proyecto = ''` acertaría
  * con toda fila de código vacío. No se recorta: el legacy compara el texto tal cual.
  *
- * E2E (Automatización, L3 de odd/tasks/eliminar-dependencias.md): CUALQUIER fila de `TbE2EEnlaces` o `TbE2ECola` del
- * expediente bloquea, sin filtrar por `fechabaja` ni por estado: es lo que cuenta el Access 2026-013 (T21) y un
- * expediente que ya pasó por E2E existe allí. Eliminar no limpia esas tablas (como el legacy), así que no quedan huérfanas.
+ * E2E (Automatización, L4 de odd/tasks/eliminar-dependencias.md, decisión del propietario que sustituye a L3): bloquea
+ * solo lo vivo. `TbE2EEnlaces` bloquea con una fila del expediente de `fechabaja` nula (enlace activo) y `TbE2ECola`
+ * con una fila de `estadoimportacion` nulo o distinto de los terminales (`ESTADOS_IMPORTACION_TERMINALES`, comparación
+ * exacta, L5; la columna `estado` no se usa). Un expediente ya exportado (enlace de baja, cola procesada o fallida) se
+ * elimina y su histórico queda en esas tablas, que Eliminar no toca (como el legacy) y no tienen clave ajena. El
+ * recuento solo cuenta las filas vivas.
  */
 
 type Uso = {
@@ -38,6 +42,8 @@ type Uso = {
   tabla: string;
   /** Columna con el id del expediente. */
   id: string;
+  /** Qué filas cuentan como en uso, si no todas: el histórico de E2E no bloquea (L4). */
+  vivo?: RawBuilder<boolean>;
   /** Columna con CodExp o CodS4H, solo donde el Access compara por código. */
   codigo?: string;
   /** Lo que lista el Access de esta tabla: la lista del puerto, por qué columna acierta, el texto y el orden. */
@@ -108,11 +114,15 @@ const USOS: readonly Uso[] = [
     aplicacion: "Automatización",
     tabla: "expedientes_legacy.tbe2eenlaces",
     id: "idexpediente",
+    vivo: sql<boolean>`fechabaja IS NULL`,
   },
   {
     aplicacion: "Automatización",
     tabla: "expedientes_legacy.tbe2ecola",
     id: "idexpediente",
+    vivo: sql<boolean>`(estadoimportacion IS NULL OR estadoimportacion NOT IN (${sql.join(
+      ESTADOS_IMPORTACION_TERMINALES,
+    )}))`,
   },
 ];
 
@@ -145,7 +155,7 @@ async function leer(
       const { rows } = await sql<{
         n: number;
       }>`SELECT count(*)::int AS n FROM ${sql.table(uso.tabla)}
-        WHERE ${porId}`.execute(ejecutor);
+        WHERE ${porId}${uso.vivo ? sql` AND ${uso.vivo}` : sql``}`.execute(ejecutor);
       return { filas: rows[0]?.n ?? 0, elementos: [] };
     }
     // Sin código válido, ninguna fila acierta por código: `false`, no «todas».

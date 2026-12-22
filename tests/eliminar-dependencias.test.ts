@@ -265,7 +265,7 @@ const CASOS_SIN_LISTA: Caso[] = [
       }),
   },
   {
-    nombre: "expedientes tbe2eenlaces: enlace (cualquiera)",
+    nombre: "expedientes tbe2eenlaces: enlace activo (fechabaja nula)",
     aplicacion: "Automatización",
     mensaje: una("Automatización"),
     poner: (id) =>
@@ -276,7 +276,7 @@ const CASOS_SIN_LISTA: Caso[] = [
       }),
   },
   {
-    nombre: "expedientes tbe2ecola: fila de la cola (cualquier estado)",
+    nombre: "expedientes tbe2ecola: fila pendiente de importar (estadoimportacion Pendiente)",
     aplicacion: "Automatización",
     mensaje: una("Automatización"),
     poner: (id) =>
@@ -463,27 +463,154 @@ describe("S2 y S3: un caso por tabla y columna de la lista", () => {
     expect(rows[0]?.n).toBe(3);
   });
 
-  it("límites (L3, paridad con el Access): un enlace E2E dado de baja y una fila de la cola ya procesada o fallida también bloquean, sin filtrar por fecha de baja ni por estado", async () => {
-    await poner(bd, `${E}.tbe2eenlaces`, "idenlace", sig(), {
-      idexpediente: X,
-      fechaalta: "2026-11-01 10:00:00",
-      fechabaja: "2026-11-02 10:00:00",
-      idusuarioalta: 1,
-    });
-    for (const estadoimportacion of ["Procesado", "Fallido"]) {
-      await poner(bd, `${E}.tbe2ecola`, "idcola", sig(), {
-        idexpediente: X,
+  describe("E2E (L4: bloquea solo lo vivo; el histórico no impide eliminar y se conserva)", () => {
+    const ENLACE = { fechaalta: "2026-11-01 10:00:00", idusuarioalta: 1 };
+    const enlace = (id: number, fechabaja: string | null) =>
+      poner(bd, `${E}.tbe2eenlaces`, "idenlace", sig(), {
+        idexpediente: id,
+        ...ENLACE,
+        fechabaja,
+        motivobaja: fechabaja ? "Baja DEP" : null,
+      });
+    const cola = (id: number, estadoimportacion: string) =>
+      poner(bd, `${E}.tbe2ecola`, "idcola", sig(), {
+        idexpediente: id,
         ordinale2e: sig(),
         fechadeteccion: "2026-11-01 10:00:00",
         tipoorigen: "Auto",
         estado: "Enviado",
         estadoimportacion,
       });
-    }
-    const res = await eliminar(X);
-    expect(res.statusCode, res.body).toBe(409);
-    expect(res.json()).toEqual({ error: una("Automatización", "3 filas") });
-    expect(await existe(X)).toBe(true);
+    /** Todas las filas de E2E del expediente, tal cual, para comprobar que no cambia ni una. */
+    const e2eDe = async (id: number) => ({
+      enlaces: (
+        await sql`SELECT * FROM expedientes_legacy.tbe2eenlaces WHERE idexpediente = ${id} ORDER BY idenlace`.execute(
+          bd.db,
+        )
+      ).rows,
+      cola: (
+        await sql`SELECT * FROM expedientes_legacy.tbe2ecola WHERE idexpediente = ${id} ORDER BY idcola`.execute(
+          bd.db,
+        )
+      ).rows,
+    });
+
+    it.each(["Procesado", "Fallido"])(
+      "un enlace de baja y una fila de la cola «%s» se eliminan (200) y su histórico sigue igual",
+      async (terminal) => {
+        await enlace(X, "2026-11-02 10:00:00");
+        await cola(X, terminal);
+        const historico = await e2eDe(X);
+        expect(historico.enlaces).toHaveLength(1);
+        expect(historico.cola).toHaveLength(1);
+        const res = await eliminar(X);
+        expect(res.statusCode, res.body).toBe(200);
+        expect(await existe(X)).toBe(false);
+        expect(await e2eDe(X)).toEqual(historico);
+      },
+    );
+
+    it("varias filas muertas (enlaces de baja y colas Procesado y Fallido a la vez) se eliminan y no se toca ninguna", async () => {
+      await enlace(X, "2026-10-02 10:00:00");
+      await enlace(X, "2026-11-02 10:00:00");
+      await cola(X, "Procesado");
+      await cola(X, "Fallido");
+      const historico = await e2eDe(X);
+      const res = await eliminar(X);
+      expect(res.statusCode, res.body).toBe(200);
+      expect(await e2eDe(X)).toEqual(historico);
+    });
+
+    it("un enlace activo (sin fecha de baja) bloquea con 409 y no cambia nada", async () => {
+      await enlace(X, null);
+      await llenar(X);
+      const antes = await filasDe(X);
+      const e2e = await e2eDe(X);
+      const res = await eliminar(X);
+      expect(res.statusCode, res.body).toBe(409);
+      expect(res.json()).toEqual({ error: una("Automatización") });
+      expect(await filasDe(X)).toEqual(antes);
+      expect(await e2eDe(X)).toEqual(e2e);
+    });
+
+    // La lista de terminales es exacta (L5): cualquier otro valor bloquea, también «Error», la forma de otro caso
+    // o un valor con espacios. `estado` ('Pendiente'/'Enviado') no interviene: una cola «Enviado» pendiente bloquea.
+    it.each(["Pendiente", "Error", "Reintento", "", "procesado", "FALLIDO", "Procesado "])(
+      "una fila de la cola con estado de importación «%s» (no terminal) bloquea con 409 y no cambia nada",
+      async (pendiente) => {
+        await cola(X, pendiente);
+        await llenar(X);
+        const antes = await filasDe(X);
+        const e2e = await e2eDe(X);
+        const res = await eliminar(X);
+        expect(res.statusCode, res.body).toBe(409);
+        expect(res.json()).toEqual({ error: una("Automatización") });
+        expect(await filasDe(X)).toEqual(antes);
+        expect(await e2eDe(X)).toEqual(e2e);
+      },
+    );
+
+    it("una fila de la cola con estado de importación nulo bloquea con 409 y no cambia nada", async () => {
+      // `estadoimportacion` es NOT NULL en la réplica y en el Access: se suelta un instante para sembrar el nulo
+      // (en el Access la columna fue nullable hasta su `Required`) y se restablece antes de salir.
+      await sql`ALTER TABLE expedientes_legacy.tbe2ecola ALTER COLUMN estadoimportacion DROP NOT NULL`.execute(
+        bd.db,
+      );
+      const id = sig();
+      try {
+        await sql`INSERT INTO expedientes_legacy.tbe2ecola
+          (idcola, idexpediente, ordinale2e, fechadeteccion, tipoorigen, estado, estadoimportacion)
+          VALUES (${id}, ${X}, ${sig()}, '2026-11-01 10:00:00', 'Auto', 'Enviado', NULL)`.execute(
+          bd.db,
+        );
+        await llenar(X);
+        const antes = await filasDe(X);
+        const e2e = await e2eDe(X);
+        expect(e2e.cola).toHaveLength(1);
+        const res = await eliminar(X);
+        expect(res.statusCode, res.body).toBe(409);
+        expect(res.json()).toEqual({ error: una("Automatización") });
+        expect(await filasDe(X)).toEqual(antes);
+        expect(await e2eDe(X)).toEqual(e2e);
+      } finally {
+        await sql`DELETE FROM expedientes_legacy.tbe2ecola WHERE idcola = ${id}`.execute(bd.db);
+        await sql`ALTER TABLE expedientes_legacy.tbe2ecola ALTER COLUMN estadoimportacion SET NOT NULL`.execute(
+          bd.db,
+        );
+      }
+    });
+
+    it("mezcla: un enlace de baja y uno activo bloquean y el recuento es solo el de lo vivo", async () => {
+      await enlace(X, "2026-11-02 10:00:00");
+      await enlace(X, null);
+      const e2e = await e2eDe(X);
+      const res = await eliminar(X);
+      expect(res.statusCode, res.body).toBe(409);
+      expect(res.json()).toEqual({ error: una("Automatización") });
+      expect(await e2eDe(X)).toEqual(e2e);
+      expect(await existe(X)).toBe(true);
+    });
+
+    it("mezcla: enlace de baja, cola Procesado, cola Fallido, enlace activo y cola pendiente: cuenta solo los dos vivos", async () => {
+      await enlace(X, "2026-11-02 10:00:00");
+      await cola(X, "Procesado");
+      await cola(X, "Fallido");
+      await enlace(X, null);
+      await cola(X, "Pendiente");
+      const e2e = await e2eDe(X);
+      const res = await eliminar(X);
+      expect(res.statusCode, res.body).toBe(409);
+      expect(res.json()).toEqual({ error: una("Automatización", "2 filas") });
+      expect(await e2eDe(X)).toEqual(e2e);
+      expect(await existe(X)).toBe(true);
+    });
+
+    it("el histórico de otro expediente no se mira: un enlace activo ajeno no bloquea", async () => {
+      await enlace(OTRO, null);
+      await cola(OTRO, "Pendiente");
+      const res = await eliminar(X);
+      expect(res.statusCode, res.body).toBe(200);
+    });
   });
 
   it("límites: un expediente sin CodExp ni CodS4H (nulo o vacío) no acierta con una fila de riesgos o de no conformidades con el código vacío", async () => {

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { MENSAJES_E2E } from "../shared/e2e.js";
 import {
   consultaEnlacesSchema,
+  ESTADOS_IMPORTACION_TERMINALES,
   type FamiliaE2e,
   FILAS_COLA_AHORA,
   type FilaColaAhora,
@@ -361,7 +362,7 @@ export function registrarGestorE2E(app: FastifyInstance, db: Kysely<Database>, a
                motivofallo AS "motivoFallo"
         FROM expedientes_legacy.tbe2ecola
         WHERE (fechaprocesado >= ${desde}::timestamp AND fechaprocesado < ${hasta}::timestamp)
-           OR (estadoimportacion IN ('Procesado', 'Fallido')
+           OR (estadoimportacion IN (${sql.join(ESTADOS_IMPORTACION_TERMINALES)})
                AND fechaverificacion >= ${desde}::timestamp AND fechaverificacion < ${hasta}::timestamp)
         ORDER BY idcola DESC`.execute(db)
     ).rows;
