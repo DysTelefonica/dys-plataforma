@@ -611,4 +611,35 @@ describe("recorrido de certificación de las escrituras", () => {
       await rol?.retirar();
     }
   }, 900_000);
+  it("S4: sin USAGE en la secuencia de tbe2ecola.ordinale2e (DEFAULT nextval, L5), el recorrido falla con 42501 en la exportación a E2E y sale con 1", async () => {
+    const bd = await baseEnsayo();
+    let rol: Awaited<ReturnType<typeof crearRol>> | undefined;
+    try {
+      const carpetasAntes = carpetasDeAnexos();
+      const sinSecuencia = listaCerrada()
+        .split("\n")
+        .filter(
+          (l) =>
+            !l.startsWith("GRANT USAGE ON SEQUENCE expedientes_legacy.tbe2ecola_ordinale2e_seq"),
+        )
+        .join("\n");
+      expect(sinSecuencia).not.toBe(listaCerrada());
+      rol = await crearRol(bd, sinSecuencia);
+      const r = ejecutar(rol.url, conNombre(bd), true);
+      const log = `${r.salida}\n${r.errores}`;
+      expect(log).toMatch(/42501|permission denied|permiso denegado/i);
+      expect(log).toMatch(/tbe2ecola_ordinale2e_seq/);
+      // La exportación (y el enlace) toman el ordinal de esa secuencia: HTTP 500 y FALLA.
+      expect(
+        r.salida
+          .split("\n")
+          .some((l) => l.startsWith("FALLA") && l.includes("HTTP 500") && /E2E/i.test(l)),
+      ).toBe(true);
+      expect(r.codigo).toBe(1);
+      expect(carpetasDeAnexos()).toEqual(carpetasAntes);
+    } finally {
+      await bd.cerrar();
+      await rol?.retirar();
+    }
+  }, 900_000);
 });
