@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { sql } from "kysely";
+import { crearAlmacenAnexos } from "../../src/server/almacen-anexos/index.js";
 import { buildApp } from "../../src/server/app.js";
 import { createDb } from "../../src/server/db.js";
 import { hoyEnMadrid } from "../../src/server/fechas.js";
@@ -19,6 +20,12 @@ import { CORREO_CERT, elegirDatos, prepararPersonas } from "./datos.js";
 import { instantanea, seccionIntactos, seccionSecuencias } from "./garantias.js";
 import { borrarCreados, comprobarSinRestos, limpiarRestos } from "./limpieza.js";
 import { seccionesDeOperaciones, seccionPersonas } from "./operaciones.js";
+import {
+  ajenosVacios,
+  crearRaizAnexos,
+  retirarRaizAnexos,
+  soltarDeAjenas,
+} from "./otras-aplicaciones.js";
 
 /*
  * Recorrido de certificación de las escrituras de la Fase 2 (SANEAMIENTO, certificación opción (b)):
@@ -32,8 +39,11 @@ import { seccionesDeOperaciones, seccionPersonas } from "./operaciones.js";
  * transporte, que no escribe nada.
  *
  * Reglas (S1, S5-S7 de odd/tasks/certificacion-fase2.md):
- *  - `DATABASE_URL` del entorno con `application_name=expedientes-web-cert`; sin él se niega antes de
- *    conectar. Nunca se imprime la URL ni la clave.
+ *  - Dos conexiones (L3 b de odd/tasks/recorrido-otras-aplicaciones.md): la API (`buildApp`) usa `DATABASE_URL`, el rol
+ *    de la web con solo los GRANT de deploy/pruebas/README.md; lo que escribe el propio recorrido (filas de otras
+ *    aplicaciones, migraciones, personas, limpieza, garantías y `[restos]`) usa `CERT_PROPIETARIO_URL`, la credencial del
+ *    dueño del ensayo. Las dos con `application_name=expedientes-web-cert`; sin alguna se niega antes de conectar, sin
+ *    caer a una sola conexión. Nunca se imprime ninguna URL ni clave.
  *  - Antes de nada, solo la cadena de migraciones WEB (esquema `expedientes`); nunca la de la réplica ni
  *    DDL sobre `*_legacy`.
  *  - Todo lo que se escribe en `*_legacy` pasa por la API, sin ids explícitos (los asigna la identidad);
@@ -47,7 +57,7 @@ import { seccionesDeOperaciones, seccionPersonas } from "./operaciones.js";
 export const APPLICATION_NAME = "expedientes-web-cert";
 
 /** Se niega si la URL no lleva `application_name=expedientes-web-cert` (así el log del servidor la atribuye). */
-export function exigirApplicationName(url: string): void {
+export function exigirApplicationName(url: string, variable = "DATABASE_URL"): void {
   let nombre: string | null = null;
   try {
     nombre = new URL(url).searchParams.get("application_name");
@@ -56,7 +66,7 @@ export function exigirApplicationName(url: string): void {
   }
   if (nombre !== APPLICATION_NAME) {
     throw new Error(
-      `DATABASE_URL debe llevar application_name=${APPLICATION_NAME} (por ejemplo, al final de la URL: ?application_name=${APPLICATION_NAME}) para que el log del servidor atribuya la ejecución.`,
+      `${variable} debe llevar application_name=${APPLICATION_NAME} (por ejemplo, al final de la URL: ?application_name=${APPLICATION_NAME}) para que el log del servidor atribuya la ejecución.`,
     );
   }
 }
@@ -75,33 +85,48 @@ function versionDelCodigo(): string {
 
 export type ResultadoRecorrido = Informe & { interrumpido: boolean };
 
-/** Quita de un mensaje la URL y la clave si se hubieran colado (nunca deben salir). */
-const sinSecretos = (texto: string, url: string): string => {
-  let limpio = texto.split(url).join("[URL]");
-  try {
-    const u = new URL(url);
-    for (const secreto of [u.password && decodeURIComponent(u.password), u.password]) {
-      if (secreto) limpio = limpio.split(secreto).join("[CLAVE]");
+/** Quita de un mensaje las URL y las claves si se hubieran colado (nunca deben salir). */
+const sinSecretos = (texto: string, ...urls: string[]): string => {
+  let limpio = texto;
+  for (const url of urls) {
+    limpio = limpio.split(url).join("[URL]");
+    try {
+      const u = new URL(url);
+      for (const secreto of [u.password && decodeURIComponent(u.password), u.password]) {
+        if (secreto) limpio = limpio.split(secreto).join("[CLAVE]");
+      }
+    } catch {
+      // sin URL legible no hay nada más que quitar
     }
-  } catch {
-    // sin URL legible no hay nada más que quitar
   }
   return limpio;
 };
 
+export type OpcionesRecorrido = {
+  /** Solo la base desechable de las pruebas: prueba también la matrícula automática `T-AUT-NNN` (EXP-104). */
+  tAut?: boolean;
+};
+
 /**
- * Ejecuta el recorrido y devuelve cuántas comprobaciones han pasado. `salida` recibe cada línea
- * (INFO, PASA, FALLA, OMITE y la final RESULTADO n/n).
+ * Ejecuta el recorrido y devuelve cuántas comprobaciones han pasado. `url` es la del rol de la web (la API) y
+ * `urlPropietario` la del dueño (todo lo demás). `salida` recibe cada línea (INFO, PASA, FALLA, OMITE y la final
+ * RESULTADO n/n).
  */
 export async function ejecutarRecorrido(
   url: string,
+  urlPropietario: string,
   salida: (linea: string) => void,
+  opciones: OpcionesRecorrido = {},
 ): Promise<ResultadoRecorrido> {
   exigirApplicationName(url);
+  exigirApplicationName(urlPropietario, "CERT_PROPIETARIO_URL");
   const informe: Informe = { total: 0, pasan: 0, omitidos: 0 };
   const inicio = new Date();
   const commit = versionDelCodigo();
-  const db = createDb(url);
+  // `db` es la del dueño: lo que escribe, lee y limpia el propio recorrido. La API usa `dbWeb`.
+  const db = createDb(urlPropietario);
+  const dbWeb = createDb(url);
+  const ajenos = ajenosVacios();
   let interrumpido = false;
   let run: Run | undefined;
   let app: Awaited<ReturnType<typeof buildApp>> | undefined;
@@ -113,8 +138,18 @@ export async function ejecutarRecorrido(
 
     // ── Conexión y migraciones (solo la cadena web) ─────────────────────────────────────────────
     const nombre = (
+      await sql<{ n: string }>`SELECT current_setting('application_name') AS n`.execute(dbWeb)
+    ).rows[0]?.n;
+    const nombrePropietario = (
       await sql<{ n: string }>`SELECT current_setting('application_name') AS n`.execute(db)
     ).rows[0]?.n;
+    const rolWeb = (await sql<{ r: string }>`SELECT current_user AS r`.execute(dbWeb)).rows[0]?.r;
+    const rolPropietario = (await sql<{ r: string }>`SELECT current_user AS r`.execute(db)).rows[0]
+      ?.r;
+    info(
+      { salida },
+      `rol de la API (DATABASE_URL): ${rolWeb}; rol del propietario (CERT_PROPIETARIO_URL): ${rolPropietario}`,
+    );
     const marca = (
       await sql<{
         m: string | null;
@@ -125,9 +160,9 @@ export async function ejecutarRecorrido(
     comprobar(
       ctxBase,
       seccion,
-      `el servidor ve application_name=${APPLICATION_NAME}`,
-      nombre === APPLICATION_NAME,
-      `vale '${nombre}'`,
+      `el servidor ve application_name=${APPLICATION_NAME} en la conexión de la API y en la del propietario`,
+      nombre === APPLICATION_NAME && nombrePropietario === APPLICATION_NAME,
+      `vale '${nombre}' y '${nombrePropietario}'`,
     );
     comprobar(
       ctxBase,
@@ -151,9 +186,16 @@ export async function ejecutarRecorrido(
     const datos = await elegirDatos(ctxBase);
     const antes = await instantanea(db, datos.u0);
     const password = await prepararPersonas(db, datos);
+    ajenos.anexosRaiz = await crearRaizAnexos();
     app = await buildApp({
       commit,
-      db,
+      db: dbWeb,
+      // Los anexos de la API van a una carpeta temporal propia de la ejecución (se retira al final).
+      almacenAnexos: crearAlmacenAnexos({
+        almacen: "fs",
+        raiz: ajenos.anexosRaiz,
+        maxBytes: 50 * 1024 * 1024,
+      }),
       sessionSecret: randomBytes(32).toString("hex"),
       // Solo errores: cada petición no se vuelca al terminal; un fallo no fatal (último cambio, aviso a E2E) sí.
       logger: createLogger({
@@ -191,6 +233,8 @@ export async function ejecutarRecorrido(
     // ── Las operaciones ─────────────────────────────────────────────────────────────────────────
     run = {
       ...ctx,
+      ajenos,
+      tAut: opciones.tAut === true,
       datos,
       creados: [],
       marca: `CERT-${inicio.toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
@@ -198,6 +242,7 @@ export async function ejecutarRecorrido(
       antes,
     };
     info(run, `marca de la ejecución (título de lo que se crea): ${run.marca}`);
+    if (run.tAut) info(run, "matrícula automática T-AUT-NNN: se prueba (base desechable)");
     await seccionPersonas(run);
     await seccionesDeOperaciones(run);
 
@@ -206,20 +251,34 @@ export async function ejecutarRecorrido(
     await seccionIntactos(run);
   } catch (error) {
     interrumpido = true;
-    const mensaje = sinSecretos(error instanceof Error ? error.message : String(error), url);
+    const mensaje = sinSecretos(
+      error instanceof Error ? error.message : String(error),
+      url,
+      urlPropietario,
+    );
     informe.total++;
     salida(`FALLA [recorrido] interrumpido — ${mensaje}`);
   } finally {
     // Limpieza por los ids capturados y comprobación final, también si el recorrido se interrumpió.
     if (run) {
       try {
-        // Primero los expedientes creados (hijas primero, por la API); si falla, la limpieza y la comprobación siguen.
+        // Primero lo que hay en otras aplicaciones (impide eliminar el expediente) y la carpeta de anexos.
+        try {
+          await soltarDeAjenas(run);
+        } catch (error) {
+          informe.total++;
+          salida(
+            `FALLA [restos] no se pudo retirar lo escrito en otras aplicaciones — ${sinSecretos(error instanceof Error ? error.message : String(error), url, urlPropietario)}`,
+          );
+          interrumpido = true;
+        }
+        // Después los expedientes creados (hijas primero, por la API); si falla, la limpieza y la comprobación siguen.
         try {
           await borrarCreados(run);
         } catch (error) {
           informe.total++;
           salida(
-            `FALLA [restos] no se pudieron borrar los expedientes creados — ${sinSecretos(error instanceof Error ? error.message : String(error), url)}`,
+            `FALLA [restos] no se pudieron borrar los expedientes creados — ${sinSecretos(error instanceof Error ? error.message : String(error), url, urlPropietario)}`,
           );
           interrumpido = true;
         }
@@ -230,12 +289,16 @@ export async function ejecutarRecorrido(
       } catch (error) {
         informe.total++;
         salida(
-          `FALLA [restos] limpieza o comprobación final interrumpida — ${sinSecretos(error instanceof Error ? error.message : String(error), url)}`,
+          `FALLA [restos] limpieza o comprobación final interrumpida — ${sinSecretos(error instanceof Error ? error.message : String(error), url, urlPropietario)}`,
         );
         interrumpido = true;
       }
+    } else {
+      // Sin ejecución en marcha: solo la carpeta temporal, si llegó a crearse.
+      await retirarRaizAnexos(ajenos.anexosRaiz).catch(() => undefined);
     }
     await app?.close().catch(() => undefined);
+    await dbWeb.destroy().catch(() => undefined);
     await db.destroy().catch(() => undefined);
   }
   salida(`INFO  franja UTC: fin ${new Date().toISOString()}`);

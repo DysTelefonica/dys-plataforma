@@ -5,6 +5,7 @@ import type { Database } from "../../src/server/db.js";
 import { createLogger } from "../../src/server/logging/index.js";
 import { type Ctx, comprobar, Interrumpido, info, peticion, type Run } from "./comprobaciones.js";
 import { CORREO_CERT, elegirDatos, prepararPersonas } from "./datos.js";
+import { comprobarRestosAjenos, soltarDeAjenasDe } from "./otras-aplicaciones.js";
 
 /*
  * Limpieza y comprobación final del recorrido (T6 y T7, L14 y L15 de odd/tasks/gestor-e2e.md).
@@ -17,8 +18,6 @@ import { CORREO_CERT, elegirDatos, prepararPersonas } from "./datos.js";
  * Es limpieza de la prueba, no una función de la aplicación: SQL plano con parámetros, siempre con
  * `WHERE idexpediente = ANY(<ids capturados>)` (`run.creados`, que cada alta rellena al crearse).
  */
-
-const L = "expedientes_legacy";
 
 type FilaExpediente = { id: number; padre: number | null; marcado: boolean };
 
@@ -108,20 +107,24 @@ export async function borrarCreados(run: Run): Promise<void> {
  * Purga una lista explícita de expedientes de certificación (borrado puntual, p. ej. restos de ejecuciones
  * anteriores): hijas primero, por la ruta de la aplicación, y luego `limpiarRestos` sobre esos ids. Se niega
  * (lanza, sin borrar nada) si algún id no es un expediente que lleve «CERT-» en el título o el nemotécnico.
- * Abre su propia sesión como el recorrido: la persona web de certificación (perfil Tramitación).
+ * Abre su propia sesión como el recorrido: la persona web de certificación (perfil Tramitación). Antes de eliminar retira
+ * las filas propias (rango alto y marca `CERT-`) que otras aplicaciones tengan sobre esos expedientes. `dbApi` es la
+ * conexión con la que corre la API (el rol de la web); por defecto, la misma `db` del dueño.
  */
 export async function purgarExpedientes(
   db: Kysely<Database>,
   ids: number[],
   salida: (linea: string) => void = () => undefined,
+  dbApi: Kysely<Database> = db,
 ): Promise<void> {
   const orden = await ordenarParaBorrar(db, ids, false);
+  await soltarDeAjenasDe({ db, salida }, orden);
   await soltarDeE2E({ db, salida }, orden);
   const datos = await elegirDatos({ db, salida });
   const password = await prepararPersonas(db, datos);
   const app = await buildApp({
     commit: "purga",
-    db,
+    db: dbApi,
     sessionSecret: randomBytes(32).toString("hex"),
     logger: createLogger({
       serviceName: "expedientes-web-cert",
@@ -176,29 +179,33 @@ export async function limpiarRestos(
 }
 
 /**
- * Última comprobación, sin excepciones: ninguna tabla de `expedientes_legacy` con `idexpediente` o
- * `idexpedientepadre` conserva filas de los expedientes creados y ningún `tbexpedientes` lleva la marca de la
- * ejecución en el nemotécnico (ni en el título, donde también va).
+ * Última comprobación, sin excepciones: ninguna tabla de ningún esquema `*_legacy` (también las de otras
+ * aplicaciones) con `idexpediente` o `idexpedientepadre` conserva filas de los expedientes creados, ningún
+ * `tbexpedientes` lleva la marca de la ejecución en el nemotécnico (ni en el título, donde también va) y no quedan
+ * filas propias en otras aplicaciones (`comprobarRestosAjenos`, que va antes para que esta sea la última línea).
  */
 export async function comprobarSinRestos(run: Run): Promise<void> {
   const { db } = run;
   const ids = [...run.creados];
+  await comprobarRestosAjenos(run);
   const columnas = (
     await sql<{
       tabla: string;
       columna: string;
-    }>`SELECT c.table_name AS tabla, c.column_name AS columna
+    }>`SELECT c.table_schema || '.' || c.table_name AS tabla, c.column_name AS columna
       FROM information_schema.columns c
       JOIN information_schema.tables t
         ON t.table_schema = c.table_schema AND t.table_name = c.table_name AND t.table_type = 'BASE TABLE'
-      WHERE c.table_schema = ${L} AND c.column_name IN ('idexpediente', 'idexpedientepadre')
+      WHERE c.table_schema LIKE '%\_legacy' AND c.column_name IN ('idexpediente', 'idexpedientepadre')
+        AND c.data_type IN ('smallint', 'integer', 'bigint')
       ORDER BY 1, 2`.execute(db)
   ).rows;
+  const esquemas = new Set(columnas.map((c) => c.tabla.split(".")[0])).size;
   const restos: string[] = [];
   for (const { tabla, columna } of columnas) {
     const n = (
       await sql<{ n: number }>`SELECT count(*)::int AS n
-        FROM ${sql.table(`${L}.${tabla}`)} t
+        FROM ${sql.table(tabla)} t
         WHERE ${sql.ref(`t.${columna}`)} = ANY(${ids}::int[])`.execute(db)
     ).rows[0]?.n as number;
     if (n > 0) restos.push(`${tabla}.${columna}=${n}`);
@@ -212,7 +219,7 @@ export async function comprobarSinRestos(run: Run): Promise<void> {
   comprobar(
     run,
     "restos",
-    `ninguna fila de expedientes_legacy referencia a los ${ids.length} expedientes creados (${columnas.length} columnas idexpediente/idexpedientepadre revisadas, sin excepciones) y ningún expediente lleva la marca ${run.marca} en el nemotécnico ni en el título`,
+    `ninguna fila de los esquemas *_legacy referencia a los ${ids.length} expedientes creados (${columnas.length} columnas idexpediente/idexpedientepadre de ${esquemas} esquemas revisadas, sin excepciones) y ningún expediente lleva la marca ${run.marca} en el nemotécnico ni en el título`,
     restos.length === 0,
     `quedan filas: ${restos.join(", ")}`,
   );

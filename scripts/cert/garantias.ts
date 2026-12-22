@@ -24,6 +24,7 @@ const IDENTIDADES: [string, string][] = [
   ["tbexpedienteshitos", "idhitoexpediente"],
   ["tbexpedientesmodificados", "idexpedientemodificado"],
   ["tbexpedientessuministradores", "idexpedientesuministrador"],
+  ["tbexpedientesanexos", "iddocumento"],
   ["tbe2eenlaces", "idenlace"],
   ["tbultimocambio", "id"],
 ];
@@ -42,10 +43,35 @@ export const POR_EXPEDIENTE = [
   "tbexpedienteshitos",
   "tbexpedientesmodificados",
   "tbexpedientessuministradores",
+  "tbexpedientesanexos",
   "tbexpedientesjuridicas",
   "tbe2eenlaces",
   "tbe2ecola",
 ];
+
+/**
+ * Tablas de OTRAS aplicaciones que la web lee o escribe, con lo que NO es de la ejecución: las filas propias (marca
+ * `CERT-` en el código de la No Conformidad y en el nombre del usuario de HPS, correo `cert-%@telefonica.com` en la
+ * Lanzadera) quedan fuera de la huella. Todo lo demás no puede cambiar.
+ */
+const AJENAS: Record<string, RawBuilder<unknown>> = {
+  "lanzadera_legacy.tbusuariosaplicaciones": sql`lower(x.correousuario) NOT LIKE 'cert-%@telefonica.com'`,
+  "lanzadera_legacy.tbusuariosaplicacionespermisos": sql`lower(x.correousuario) NOT LIKE 'cert-%@telefonica.com'`,
+  "noconformidades_legacy.tbnoconformidades": sql`coalesce(x.codigonoconformidad, '') NOT LIKE 'CERT-%'`,
+  "hpst_legacy.tbusuarios": sql`coalesce(x.nombre, '') NOT LIKE 'CERT-%'`,
+  "hpst_legacy.tbusuarioshistoricos": sql`true`,
+  "hpst_legacy.tbusuariossica": sql`true`,
+  "hpst_legacy.tbusuariossubcontratas": sql`true`,
+  "hpst_legacy.tbusuariosentidades": sql`true`,
+  "solicitudes_hps_legacy.tbsolicitudes": sql`true`,
+  "agedys_legacy.tbproyectos": sql`true`,
+  "agedys_legacy.tbexpedientesanualidades": sql`true`,
+  "agedys_legacy.tbexpedientescodigocompras": sql`true`,
+  "agedys_legacy.tbfacturascliente": sql`true`,
+  "agedys_legacy.tbgtvcontratosexpedientes": sql`true`,
+  "gestion_riesgos_legacy.tbproyectos": sql`true`,
+  "gestion_riesgos_legacy.tbproyectosedicionessuministradores": sql`true`,
+};
 
 /** El resto: catálogos y el último cambio (que la web escribe solo por persona). */
 const OTRAS = [
@@ -72,13 +98,18 @@ export type Instantanea = {
   secuencias: Record<string, number | null>;
   /** Número de filas y huella de cada tabla antes de empezar. */
   huellas: Record<string, { n: number; h: string }>;
+  /** Número de filas y huella de cada tabla de otra aplicación, sin las filas propias de la ejecución. */
+  ajenas: Record<string, { n: number; h: string }>;
   /** Filas de TbUltimoCambio de la persona antes de empezar (si ya tenía, la web las actualiza). */
   ultimoPrevio: number;
 };
 
-const existe = async (db: Kysely<Database>, tabla: string) =>
-  (await sql<{ e: boolean }>`SELECT to_regclass(${`${L}.${tabla}`}) IS NOT NULL AS e`.execute(db))
-    .rows[0]?.e === true;
+const existe = async (db: Kysely<Database>, tabla: string, esquema = L) =>
+  (
+    await sql<{
+      e: boolean;
+    }>`SELECT to_regclass(${`${esquema}.${tabla}`}) IS NOT NULL AS e`.execute(db)
+  ).rows[0]?.e === true;
 
 /** El último valor entregado por la secuencia de identidad de la columna (`null` si no es de identidad). */
 async function secuencia(db: Kysely<Database>, tabla: string, columna: string) {
@@ -115,6 +146,18 @@ async function maximo(db: Kysely<Database>, tabla: string, columna: string): Pro
   );
 }
 
+/** Número de filas y huella (md5 de sus filas ordenadas) de una tabla con la condición dada sobre `x`. */
+export async function huellaDe(
+  db: Kysely<Database>,
+  tabla: string,
+  donde: RawBuilder<unknown> = sql`true`,
+): Promise<{ n: number; h: string }> {
+  const { rows } = await sql<{ n: number; h: string }>`
+    SELECT count(*)::int AS n, md5(coalesce(string_agg(x::text, E'\n' ORDER BY x::text), '')) AS h
+    FROM ${sql.table(tabla)} x WHERE ${donde}`.execute(db);
+  return rows[0] as { n: number; h: string };
+}
+
 /** Huella de una tabla sin las filas de los expedientes `excluir` (ni las de la persona, en TbUltimoCambio). */
 export async function huella(db: Kysely<Database>, tabla: string, excluir: number[], u0: number) {
   const donde: RawBuilder<unknown> = POR_EXPEDIENTE.includes(tabla)
@@ -122,10 +165,7 @@ export async function huella(db: Kysely<Database>, tabla: string, excluir: numbe
     : tabla === "tbultimocambio"
       ? sql`x.idusuariocambio IS DISTINCT FROM ${u0}`
       : sql`true`;
-  const { rows } = await sql<{ n: number; h: string }>`
-    SELECT count(*)::int AS n, md5(coalesce(string_agg(x::text, E'\n' ORDER BY x::text), '')) AS h
-    FROM ${sql.table(`${L}.${tabla}`)} x WHERE ${donde}`.execute(db);
-  return rows[0] as { n: number; h: string };
+  return huellaDe(db, `${L}.${tabla}`, donde);
 }
 
 /** La foto de antes de escribir nada. */
@@ -140,10 +180,16 @@ export async function instantanea(db: Kysely<Database>, u0: number): Promise<Ins
   for (const tabla of [...POR_EXPEDIENTE, ...OTRAS]) {
     if (await existe(db, tabla)) huellas[tabla] = await huella(db, tabla, [], u0);
   }
+  const ajenas: Instantanea["ajenas"] = {};
+  for (const [tabla, donde] of Object.entries(AJENAS)) {
+    const [esquema, nombre] = tabla.split(".") as [string, string];
+    if (await existe(db, nombre, esquema)) ajenas[tabla] = await huellaDe(db, tabla, donde);
+  }
   return {
     maximos,
     secuencias,
     huellas,
+    ajenas,
     ultimoPrevio: (await ultimoCambioDe({ db, u0 })).length,
   };
 }
@@ -207,6 +253,17 @@ export async function seccionIntactos(run: Run): Promise<void> {
       run,
       S,
       `${tabla}: las ${previa.n} filas previas no cambian`,
+      ahora.n === previa.n && ahora.h === previa.h,
+      `filas ${previa.n} → ${ahora.n}, huella ${previa.h === ahora.h ? "igual" : "distinta"}`,
+    );
+  }
+  // Otras aplicaciones: la web solo escribe en ellas lo que la ejecución anotó (filas `CERT-`); el resto no cambia.
+  for (const [tabla, previa] of Object.entries(antes.ajenas)) {
+    const ahora = await huellaDe(db, tabla, AJENAS[tabla]);
+    comprobar(
+      run,
+      "intactos-ajenas",
+      `${tabla}: las ${previa.n} filas previas de otra aplicación no cambian`,
       ahora.n === previa.n && ahora.h === previa.h,
       `filas ${previa.n} → ${ahora.n}, huella ${previa.h === ahora.h ? "igual" : "distinta"}`,
     );

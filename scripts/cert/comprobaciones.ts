@@ -27,8 +27,30 @@ export type Ctx = {
 /** Lo mínimo para escribir una línea y contarla. */
 export type Salida = Pick<Ctx, "salida" | "informe">;
 
+/**
+ * Lo que la ejecución escribe en tablas de OTRAS aplicaciones, anotado ANTES de cada escritura (así el `finally`
+ * lo retira aunque la escritura o la ejecución se interrumpan a medias): los ids del rango alto reservado
+ * (2.100.000.000 + n), los correos de la Lanzadera y la carpeta temporal de los anexos.
+ */
+export type Ajenos = {
+  /** `idnoconformidad` de las No Conformidades creadas (código `CERT-…`). */
+  nc: number[];
+  /** `hpst_legacy.tbusuarios.id` de los usuarios de HPS creados (nombre = marca de la ejecución). */
+  hps: number[];
+  /** Correos (`cert-…@telefonica.com`) de los usuarios técnicos que da de alta la API en la Lanzadera. */
+  correos: string[];
+  /** Carpeta temporal `cert-anexos-…` del almacén de anexos de la API, o `null` si aún no existe. */
+  anexosRaiz: string | null;
+  /** Último `n` repartido del rango alto de ids. */
+  n: number;
+};
+
 /** El contexto con lo propio de una ejecución: datos elegidos, expedientes creados y la foto previa. */
 export type Run = Ctx & {
+  /** Lo que la ejecución ha escrito (o va a escribir) en otras aplicaciones. */
+  ajenos: Ajenos;
+  /** Solo en la base desechable de las pruebas: prueba también la matrícula automática `T-AUT-NNN`. */
+  tAut: boolean;
   datos: Datos;
   /** Los expedientes que crea la ejecución (también los que luego elimina). */
   creados: number[];

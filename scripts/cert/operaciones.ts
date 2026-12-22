@@ -30,6 +30,12 @@ import {
 } from "./comprobaciones.js";
 import { CORREO_TECNICO, prepararTecnico } from "./datos.js";
 import { huella, POR_EXPEDIENTE } from "./garantias.js";
+import {
+  seccionAnexos,
+  seccionEliminarExterno,
+  seccionNcJuridicaexp,
+  seccionUsuarioTecnico,
+} from "./otras-aplicaciones.js";
 
 /*
  * Las operaciones de escritura de la Fase 2, por la API y con sus comprobaciones. Cada valor esperado
@@ -2212,8 +2218,10 @@ export async function seccionesDeOperaciones(run: Run): Promise<void> {
   await registrar(run, am);
   await entidades(run, am.id);
   await suministradores(run, am.id);
+  await seccionNcJuridicaexp(run, am.id);
   await hitos(run, am.id);
   await modificados(run, am.id);
+  await seccionAnexos(run, am.id);
   const marca = run.marca;
   const lote = await altaDerivado(run, {
     seccion: "alta-lote",
@@ -2245,6 +2253,8 @@ export async function seccionesDeOperaciones(run: Run): Promise<void> {
   await cambiarTipo(run, am.id, z);
   await e2e(run, [am.id, lote, basado]);
   await gestorE2e(run, [am.id, lote, basado]);
+  await seccionUsuarioTecnico(run);
+  await seccionEliminarExterno(run, lote, basado);
   await eliminar(run, [am.id, lote, basado], z);
   await comprobarCacheVacia(run);
 }

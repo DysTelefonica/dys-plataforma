@@ -1,6 +1,10 @@
 import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { sql } from "kysely";
-import { describe, expect, it } from "vitest";
+import pg from "pg";
+import { describe, expect, inject, it } from "vitest";
 import { APPLICATION_NAME } from "../scripts/cert/recorrido.js";
 import { sembrar } from "../src/server/seed-datos.js";
 import { type BdTemporal, crearBd } from "./pg.js";
@@ -10,6 +14,10 @@ import { type BdTemporal, crearBd } from "./pg.js";
  * DESECHABLE que imita la del ensayo: réplica + semilla, un esquema `lanzadera_legacy` con sus personas
  * (la FK de los responsables apunta a ellas, como en el PostgreSQL común) y la marca de base común.
  * Nunca se conecta al servidor del ensayo.
+ *
+ * El recorrido usa dos conexiones (L3 b de odd/tasks/recorrido-otras-aplicaciones.md): la API con `DATABASE_URL` y todo
+ * lo demás con `CERT_PROPIETARIO_URL`. Aquí, salvo en las pruebas del rol, las dos son el dueño de la base desechable;
+ * en las de `rol web`, la API corre con un rol que tiene EXACTAMENTE el bloque de GRANT de deploy/pruebas/README.md.
  */
 
 const tsx = new URL("../node_modules/tsx/dist/cli.mjs", import.meta.url).pathname.replace(
@@ -18,10 +26,18 @@ const tsx = new URL("../node_modules/tsx/dist/cli.mjs", import.meta.url).pathnam
 );
 const CLI = "scripts/cert/recorrido-escrituras.ts";
 
-const ejecutar = (url: string | undefined) => {
+/** Las comprobaciones de un recorrido completo en la base desechable (con la matrícula automática T-AUT). */
+const COMPROBACIONES = 502;
+
+/** `desechable`: solo la base de las pruebas puede pedir la matrícula automática T-AUT-NNN (EXP-104). */
+const ejecutar = (url: string | undefined, propietario?: string, desechable = false) => {
   const env: NodeJS.ProcessEnv = { ...process.env };
+  delete env.CERT_PROPIETARIO_URL;
+  delete env.CERT_BASE_DESECHABLE;
   if (url === undefined) delete env.DATABASE_URL;
   else env.DATABASE_URL = url;
+  if (propietario !== undefined) env.CERT_PROPIETARIO_URL = propietario;
+  if (desechable) env.CERT_BASE_DESECHABLE = "1";
   const r = spawnSync(process.execPath, [tsx, CLI], {
     encoding: "utf8",
     env,
@@ -42,6 +58,9 @@ async function baseEnsayo(): Promise<BdTemporal> {
     bd.db,
   );
   // Como en el PostgreSQL común: los responsables son personas de la Lanzadera.
+  // La Lanzadera real asigna sus ids por identidad: la API da de alta a una persona técnica sin id (EXP-104).
+  await sql`SELECT setval(pg_get_serial_sequence('lanzadera_legacy.tbusuariosaplicaciones', 'id'),
+    (SELECT max(id) FROM lanzadera_legacy.tbusuariosaplicaciones))`.execute(bd.db);
   await sql`ALTER TABLE expedientes_legacy.tbexpedientesresponsables ADD CONSTRAINT fk_lanzadera
     FOREIGN KEY (idusuario) REFERENCES lanzadera_legacy.tbusuariosaplicaciones (id)`.execute(bd.db);
   await sql`ALTER TABLE expedientes_legacy.tbexpedientes ADD CONSTRAINT fk_calidad
@@ -80,6 +99,101 @@ const idMaximo = async (bd: BdTemporal) =>
       m: number;
     }>`SELECT max(idexpediente) AS m FROM expedientes_legacy.tbexpedientes`.execute(bd.db)
   ).rows[0]?.m as number;
+
+/** Filas de cada tabla de las OTRAS aplicaciones (todos los esquemas `*_legacy` salvo `expedientes_legacy`). */
+async function cuentasAjenas(bd: BdTemporal) {
+  const { rows } = await sql<{ tabla: string }>`SELECT n.nspname || '.' || c.relname AS tabla
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE c.relkind = 'r' AND n.nspname LIKE '%\_legacy' AND n.nspname <> 'expedientes_legacy'
+    ORDER BY 1`.execute(bd.db);
+  const cuentas: Record<string, number> = {};
+  for (const { tabla } of rows) {
+    cuentas[tabla] = (
+      await sql<{ n: number }>`SELECT count(*)::int AS n FROM ${sql.table(tabla)}`.execute(bd.db)
+    ).rows[0]?.n as number;
+  }
+  return cuentas;
+}
+
+/** Las carpetas temporales de anexos del recorrido que hay ahora mismo en la carpeta temporal del sistema. */
+const carpetasDeAnexos = () => readdirSync(tmpdir()).filter((n) => n.startsWith("cert-anexos-"));
+
+// ── La lista cerrada de GRANT de deploy/pruebas/README.md ─────────────────────────────────────────
+
+const README_PRUEBAS = readFileSync(
+  new URL("../deploy/pruebas/README.md", import.meta.url),
+  "utf8",
+);
+const TITULO_LISTA = "## Lista cerrada de GRANT del rol de la web";
+
+/** Los bloques ```sql del README: (el título de su sección, el texto). */
+function bloquesSql(): { seccion: string; texto: string }[] {
+  const bloques: { seccion: string; texto: string }[] = [];
+  let seccion = "";
+  let dentro: string[] | null = null;
+  for (const linea of README_PRUEBAS.split("\n")) {
+    if (dentro === null) {
+      if (linea.startsWith("## ")) seccion = linea;
+      if (linea.trim() === "```sql") dentro = [];
+    } else if (linea.trim() === "```") {
+      bloques.push({ seccion, texto: dentro.join("\n") });
+      dentro = null;
+    } else dentro.push(linea);
+  }
+  return bloques;
+}
+
+/** El bloque de la lista cerrada (el único ```sql de su sección). */
+function listaCerrada(): string {
+  const propios = bloquesSql().filter((b) => b.seccion === TITULO_LISTA);
+  expect(propios).toHaveLength(1);
+  return (propios[0] as { texto: string }).texto;
+}
+
+/** Cada GRANT como átomos `privilegio|tipo|objeto`, para comparar sin depender de cómo se agrupan las sentencias. */
+function atomos(texto: string): Set<string> {
+  const salida = new Set<string>();
+  for (const m of texto.matchAll(
+    /GRANT\s+(.+?)\s+ON\s+(?:(SCHEMA|SEQUENCE|TABLE)\s+)?(.+?)\s+TO\s+<rol_web>\s*;/g,
+  )) {
+    const privilegios = (m[1] as string)
+      .split(/,(?![^(]*\))/)
+      .map((p) => p.trim().replace(/\s+/g, " "));
+    for (const privilegio of privilegios) {
+      for (const objeto of (m[3] as string).split(",")) {
+        salida.add(`${privilegio}|${m[2] ?? "TABLE"}|${objeto.trim()}`);
+      }
+    }
+  }
+  return salida;
+}
+
+/** Crea un rol con LOGIN y devuelve su nombre, su clave y cómo borrarlo (los roles son del servidor, no de la base). */
+async function crearRol(bd: BdTemporal, bloque: string) {
+  const rol = `web_cert_${randomBytes(4).toString("hex")}`;
+  const clave = randomBytes(16).toString("hex");
+  const admin = new pg.Client({ connectionString: inject("pgAdminUrl") });
+  await admin.connect();
+  await admin.query(`CREATE ROLE ${rol} LOGIN PASSWORD '${clave}'`);
+  await admin.end();
+  // El dueño de la base aplica el bloque tal cual está en el README, con el rol en su sitio.
+  await sql.raw(bloque.replaceAll("<rol_web>", rol)).execute(bd.db);
+  const u = new URL(bd.url);
+  u.username = rol;
+  u.password = clave;
+  u.searchParams.set("application_name", APPLICATION_NAME);
+  return {
+    rol,
+    clave,
+    url: u.href,
+    retirar: async () => {
+      const limpieza = new pg.Client({ connectionString: inject("pgAdminUrl") });
+      await limpieza.connect();
+      await limpieza.query(`DROP ROLE IF EXISTS ${rol}`);
+      await limpieza.end();
+    },
+  };
+}
 
 /**
  * Lo que existía antes: el número de filas de cada tabla (las hijas, solo las de los expedientes de
@@ -132,6 +246,42 @@ describe("recorrido de certificación de las escrituras", () => {
     expect(sin.errores).toContain("DATABASE_URL");
     // Cuatro arranques de tsx: unos 50 s en reposo y más con la suite completa en paralelo.
   }, 240_000);
+
+  it("se niega sin CERT_PROPIETARIO_URL (o sin su application_name): no cae a una sola conexión, no conecta ni imprime las URL", () => {
+    const secreto = "clave-que-no-debe-salir";
+    // Un puerto sin servidor: si intentara conectar, el error sería de conexión (ECONNREFUSED), no de configuración.
+    const web = `postgres://usuario_web:${secreto}@127.0.0.1:1/ensayo?application_name=${APPLICATION_NAME}`;
+    const duenio = `postgres://duenio:${secreto}-2@127.0.0.1:1/ensayo`;
+    const casos: [string | undefined, string][] = [
+      [undefined, "CERT_PROPIETARIO_URL no está definida"],
+      [duenio, `CERT_PROPIETARIO_URL debe llevar application_name=${APPLICATION_NAME}`],
+    ];
+    for (const [propietario, mensaje] of casos) {
+      const r = ejecutar(web, propietario);
+      expect(r.codigo, r.errores).toBe(2);
+      expect(r.errores).toContain(mensaje);
+      expect(r.salida + r.errores).not.toContain(secreto);
+      expect(r.salida + r.errores).not.toContain("postgres://");
+      expect(r.salida + r.errores).not.toMatch(/ECONNREFUSED|PASA|FALLA/);
+      expect(r.salida).toBe("");
+    }
+  }, 240_000);
+
+  it("la lista cerrada de GRANT del README contiene todos los GRANT de los demás bloques y no concede DDL", () => {
+    const cerrada = atomos(listaCerrada());
+    expect(cerrada.size).toBeGreaterThan(100);
+    const otros = bloquesSql().filter((b) => b.seccion !== TITULO_LISTA && /GRANT/.test(b.texto));
+    expect(otros.length).toBeGreaterThanOrEqual(5);
+    for (const { seccion, texto } of otros) {
+      const faltan = [...atomos(texto)].filter((a) => !cerrada.has(a));
+      expect(faltan, `${seccion}: falta en la lista cerrada`).toEqual([]);
+    }
+    // La web nunca ejecuta DDL: ni CREATE, ni ALL, ni GRANT OPTION, ni DELETE donde el código no borra.
+    const texto = listaCerrada();
+    expect(texto).not.toMatch(
+      /\b(CREATE|ALL|TRUNCATE|REFERENCES|TRIGGER|OWNER)\b|WITH GRANT OPTION/i,
+    );
+  });
 
   it("recorre todas las operaciones por la API y comprueba el estado de las tablas legacy", async () => {
     const bd = await baseEnsayo();
@@ -188,6 +338,8 @@ describe("recorrido de certificación de las escrituras", () => {
       expect(huellaSembradas).toContain("987654");
       const maximo = await idMaximo(bd);
       const antes = await instantanea(bd, maximo);
+      const ajenasAntes = await cuentasAjenas(bd);
+      const carpetasAntes = carpetasDeAnexos();
       // Las del recorrido: las de las demás personas (solo la sembrada es de otra persona).
       const roles = async () =>
         (
@@ -198,7 +350,7 @@ describe("recorrido de certificación de las escrituras", () => {
         ).rows[0]?.n;
       expect(await roles()).toBe(0);
 
-      const r = ejecutar(conNombre(bd));
+      const r = ejecutar(conNombre(bd), conNombre(bd), true);
       const lineas = r.salida.split("\n");
       expect(r.errores).not.toContain(bd.url);
       expect(r.salida).not.toContain(bd.url);
@@ -208,7 +360,7 @@ describe("recorrido de certificación de las escrituras", () => {
       const resultado = /^RESULTADO (\d+)\/(\d+) /m.exec(r.salida);
       expect(resultado, `${r.salida}\n${r.errores}`).not.toBeNull();
       expect(resultado?.[1]).toBe(resultado?.[2]);
-      expect(Number(resultado?.[2])).toBeGreaterThanOrEqual(359);
+      expect(Number(resultado?.[2])).toBe(COMPROBACIONES);
       expect(r.salida).toMatch(
         /PASA\s+\[personas\] persona de la Lanzadera \d+: .*es distinto del de la Lanzadera/,
       );
@@ -250,10 +402,34 @@ describe("recorrido de certificación de las escrituras", () => {
         "eliminar",
         "secuencias",
         "intactos",
+        "intactos-ajenas",
+        "nc-juridicaexp",
+        "anexos",
+        "usuario-tecnico",
+        "eliminar-externo",
       ]) {
         expect(r.salida, seccion).toContain(`[${seccion}]`);
       }
       expect(r.salida).toMatch(/application_name=expedientes-web-cert/);
+      expect(r.salida).toMatch(/^INFO\s+rol de la API \(DATABASE_URL\): \w+; rol del propietario/m);
+      // Las escrituras en otras aplicaciones, con su comprobación exacta.
+      for (const nombre of [
+        /\[anexos\] tbexpedientesanexos: una fila con exactamente iddocumento, idexpediente y nombredocumento/,
+        /\[anexos\] eliminar: se van la fila y el fichero del primero/,
+        /\[nc-juridicaexp\] quitar la última raíz \(cadena vacía\): juridicaexp de las dos del AM/,
+        /\[nc-juridicaexp\] las tres No Conformidades propias se retiran por id y código CERT-/,
+        /\[usuario-tecnico\] tbusuariosaplicaciones: la fila exacta/,
+        /\[usuario-tecnico\] respuesta: matrícula asignada T-AUT-\d{3}/,
+        /\[eliminar-externo\] mensaje exacto: resumen y lista de cada aplicación/,
+        /\[restos\] guardián: 0 filas con idnoconformidad > 2\.000\.000\.000/,
+        /\[restos\] guardián: 0 filas con id > 2\.000\.000\.000 en hpst_legacy\.tbusuarios/,
+        /\[restos\] la carpeta temporal de anexos \(cert-anexos-\*\) ya no existe/,
+      ]) {
+        expect(r.salida, String(nombre)).toMatch(new RegExp(`^PASA\\s+${nombre.source}`, "m"));
+      }
+      // Lo que otras aplicaciones tenían antes sigue exactamente igual (ni una fila de más) y no queda carpeta de anexos.
+      expect(await cuentasAjenas(bd)).toEqual(ajenasAntes);
+      expect(carpetasDeAnexos()).toEqual(carpetasAntes);
 
       // (b) Ni una sentencia DDL sobre `*_legacy` (ni `public`) en toda la ejecución.
       const ddl = (
@@ -282,12 +458,13 @@ describe("recorrido de certificación de las escrituras", () => {
       expect(restos).toEqual({});
       const finales = lineas.filter((l) => /^(PASA|FALLA|OMITE)/.test(l));
       expect(finales[finales.length - 1]).toMatch(
-        /^PASA\s+\[restos\] ninguna fila de expedientes_legacy referencia a los \d+ expedientes creados .* sin excepciones\) y ningún expediente lleva la marca CERT-\w+ en el nemotécnico ni en el título$/,
+        /^PASA\s+\[restos\] ninguna fila de los esquemas \*_legacy referencia a los \d+ expedientes creados .* sin excepciones\) y ningún expediente lleva la marca CERT-\w+ en el nemotécnico ni en el título$/,
       );
-      // T7 (L15): cada expediente que la ejecución dejaba vivo se elimina, hijas primero, por su id.
+      // T7 (L15): cada expediente que la ejecución dejaba vivo se elimina, hijas primero, por su id (el basado ya lo
+      // eliminó la sección de EXP-130 al retirar las filas de otras aplicaciones).
       expect(
         lineas.filter((l) => /^INFO\s+limpieza: expediente \d+ eliminado$/.test(l)),
-      ).toHaveLength(3);
+      ).toHaveLength(2);
       expect(r.salida).toMatch(/^INFO\s+limpieza: tbe2ecola .*\d+ filas/m);
       expect(r.salida).toMatch(/^INFO\s+limpieza: tbultimocambio .*\d+ filas/m);
       // T7 (L15): la ejecución no deja ningún expediente (ni nuevo ni con su marca); el previo sigue.
@@ -308,7 +485,7 @@ describe("recorrido de certificación de las escrituras", () => {
 
       // Se puede repetir sobre la misma base: la persona ya mapeada se reutiliza, la limpieza no dejó su fila de
       // TbUltimoCambio y lo que dejó la primera ejecución cuenta ya como previo.
-      const otra = ejecutar(conNombre(bd));
+      const otra = ejecutar(conNombre(bd), conNombre(bd), true);
       expect(otra.salida.split("\n").filter((l) => l.startsWith("FALLA"))).toEqual([]);
       expect(otra.salida).toMatch(/^PASA\s+\[secuencias\] tbultimocambio\.id: /m);
       expect(otra.codigo, otra.errores).toBe(0);
@@ -324,7 +501,7 @@ describe("recorrido de certificación de las escrituras", () => {
         BEGIN NEW.espreventa := NULL; RETURN NEW; END $$`.execute(bd.db);
       await sql`CREATE TRIGGER anular_bandera BEFORE INSERT ON expedientes_legacy.tbexpedientesresponsables
         FOR EACH ROW EXECUTE FUNCTION public.anular_bandera()`.execute(bd.db);
-      const r = ejecutar(conNombre(bd));
+      const r = ejecutar(conNombre(bd), conNombre(bd));
       const fallos = r.salida.split("\n").filter((l) => l.startsWith("FALLA"));
       expect(fallos.some((l) => l.includes("H22 tbexpedientesresponsables"))).toBe(true);
       expect(r.salida).toMatch(/^RESULTADO (\d+)\/(\d+) /m);
@@ -348,7 +525,7 @@ describe("recorrido de certificación de las escrituras", () => {
         END $$`.execute(bd.db);
       await sql`CREATE TRIGGER id_web BEFORE INSERT ON expedientes_legacy.tbexpedientesresponsables
         FOR EACH ROW EXECUTE FUNCTION public.id_web()`.execute(bd.db);
-      const r = ejecutar(conNombre(bd));
+      const r = ejecutar(conNombre(bd), conNombre(bd));
       const fallos = r.salida.split("\n").filter((l) => l.startsWith("FALLA"));
       expect(
         fallos.some((l) => l.includes("tbexpedientesresponsables.idusuario = ids de la Lanzadera")),
@@ -358,4 +535,80 @@ describe("recorrido de certificación de las escrituras", () => {
       await bd.cerrar();
     }
   }, 600_000);
+
+  it("S4: con la API en un rol con EXACTAMENTE los GRANT del README, el recorrido completo pasa (n/n), sin 42501 y sin tocar otras aplicaciones", async () => {
+    const bd = await baseEnsayo();
+    let rol: Awaited<ReturnType<typeof crearRol>> | undefined;
+    try {
+      const ajenasAntes = await cuentasAjenas(bd);
+      const carpetasAntes = carpetasDeAnexos();
+      const maximo = await idMaximo(bd);
+      const antes = await instantanea(bd, maximo);
+      // Orden de L4: las migraciones con la conexión del dueño (ya aplicadas por la base de la prueba) y, solo después,
+      // el rol con el bloque del README, tal cual.
+      rol = await crearRol(bd, listaCerrada());
+      const r = ejecutar(rol.url, conNombre(bd), true);
+      const log = `${r.salida}\n${r.errores}`;
+      expect(log).not.toMatch(/42501|permission denied|permiso denegado/i);
+      expect(log).not.toContain(rol.clave);
+      expect(log).not.toContain("postgres://");
+      expect(r.salida.split("\n").filter((l) => l.startsWith("FALLA"))).toEqual([]);
+      expect(r.salida).toContain(
+        `rol de la API (DATABASE_URL): ${rol.rol}; rol del propietario (CERT_PROPIETARIO_URL): postgres`,
+      );
+      const resultado = /^RESULTADO (\d+)\/(\d+) /m.exec(r.salida);
+      expect(resultado, log).not.toBeNull();
+      expect(resultado?.[1]).toBe(resultado?.[2]);
+      expect(Number(resultado?.[2])).toBe(COMPROBACIONES);
+      expect(r.codigo, r.errores).toBe(0);
+      // Las otras aplicaciones y el resto de lo que había, como antes; ni carpeta de anexos ni expediente con la marca.
+      expect(await cuentasAjenas(bd)).toEqual(ajenasAntes);
+      expect(carpetasDeAnexos()).toEqual(carpetasAntes);
+      const despues = await instantanea(bd, maximo);
+      expect(despues.cuentas).toEqual(antes.cuentas);
+      expect(despues.huellas).toEqual(antes.huellas);
+      const marcados = await sql<{
+        n: number;
+      }>`SELECT count(*)::int AS n FROM expedientes_legacy.tbexpedientes
+        WHERE idexpediente > ${maximo} OR titulo LIKE '%CERT-%' OR nemotecnico LIKE '%CERT-%'`.execute(
+        bd.db,
+      );
+      expect(marcados.rows[0]?.n).toBe(0);
+    } finally {
+      await bd.cerrar();
+      await rol?.retirar();
+    }
+  }, 900_000);
+
+  it("S4: si al rol le falta un GRANT, el recorrido falla (42501) y sale con 1: la prueba no es vacía", async () => {
+    const bd = await baseEnsayo();
+    let rol: Awaited<ReturnType<typeof crearRol>> | undefined;
+    try {
+      const carpetasAntes = carpetasDeAnexos();
+      const sinNc = listaCerrada()
+        .split("\n")
+        .filter((l) => !l.includes("UPDATE (juridicaexp)"))
+        .join("\n");
+      expect(sinNc).not.toBe(listaCerrada());
+      rol = await crearRol(bd, sinNc);
+      const r = ejecutar(rol.url, conNombre(bd), true);
+      const log = `${r.salida}\n${r.errores}`;
+      expect(log).toMatch(/42501|permission denied|permiso denegado/i);
+      // La primera escritura de empresas de la API ya no puede escribir juridicaexp: HTTP 500 y FALLA.
+      expect(
+        r.salida.split("\n").some((l) => l.startsWith("FALLA") && l.includes("HTTP 500")),
+      ).toBe(true);
+      expect(r.codigo).toBe(1);
+      // Aun fallando, no deja nada en otras aplicaciones ni carpeta de anexos.
+      expect(carpetasDeAnexos()).toEqual(carpetasAntes);
+      const nc = await sql<{
+        n: number;
+      }>`SELECT count(*)::int AS n FROM noconformidades_legacy.tbnoconformidades
+        WHERE codigonoconformidad LIKE 'CERT-%' OR idnoconformidad > 2000000000`.execute(bd.db);
+      expect(nc.rows[0]?.n).toBe(0);
+    } finally {
+      await bd.cerrar();
+      await rol?.retirar();
+    }
+  }, 900_000);
 });
