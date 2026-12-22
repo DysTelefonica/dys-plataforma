@@ -33,7 +33,9 @@ export default async function setup(project: TestProject): Promise<() => void> {
   try {
     docker(
       ...["run", "-d", "--rm", "--name", nombre],
-      ...["-e", "POSTGRES_PASSWORD=test", "-p", "127.0.0.1::5432", "postgres:16"],
+      ...["-e", "POSTGRES_PASSWORD=test", "-p", "127.0.0.1::5432"],
+      // Mismo locale que el ensayo (ICU es-ES): fijado en initdb, así template1 y toda base creada lo heredan.
+      ...["-e", "POSTGRES_INITDB_ARGS=--locale-provider=icu --icu-locale=es-ES", "postgres:16"],
       ...["-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"],
       ...["-c", "max_connections=300"],
     );

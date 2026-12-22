@@ -5,6 +5,8 @@ services:
       POSTGRES_USER: expedientes
       POSTGRES_PASSWORD: NO-USAR-d385a-xxxxxx
       POSTGRES_DB: expedientes
+      # Mismo locale que el ensayo (ICU es-ES); solo vale al crear el volumen.
+      POSTGRES_INITDB_ARGS: --locale-provider=icu --icu-locale=es-ES
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

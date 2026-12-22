@@ -70,7 +70,9 @@ export default async function setup(): Promise<() => Promise<void>> {
     docker(
       ...["run", "-d", "--rm", "--name", contenedor],
       ...["-e", "POSTGRES_PASSWORD=uat", "-e", "POSTGRES_DB=expedientes"],
-      ...["-p", "127.0.0.1::5432", "postgres:16"],
+      ...["-p", "127.0.0.1::5432"],
+      // Mismo locale que el ensayo (ICU es-ES), fijado en initdb.
+      ...["-e", "POSTGRES_INITDB_ARGS=--locale-provider=icu --icu-locale=es-ES", "postgres:16"],
       ...["-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"],
     );
     const puertoBd = docker("port", contenedor, "5432/tcp").trim().split("\n")[0]?.split(":").pop();
