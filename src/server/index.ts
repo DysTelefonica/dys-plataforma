@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { crearAlmacenAnexos } from "./almacen-anexos/index.js";
 import { buildApp } from "./app.js";
 import { loadConfig } from "./config.js";
 import { createDb } from "./db.js";
@@ -26,6 +27,7 @@ const app = await buildApp({
   webRoot,
   trustProxy: config.trustProxy,
   carpetaEntradaE2E: config.carpetaEntradaE2E,
+  almacenAnexos: crearAlmacenAnexos(config.anexos),
   logger,
 });
 app.addHook("onClose", async () => {

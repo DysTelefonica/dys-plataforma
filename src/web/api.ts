@@ -7,6 +7,7 @@ import {
   respuestaAltaSchema,
   type TipoAlta,
 } from "../shared/alta";
+import type { RespuestaAnexos } from "../shared/anexos";
 import { type Me, meSchema } from "../shared/auth";
 import {
   type Consulta,
@@ -527,6 +528,49 @@ export async function eliminarHitos(
     `/api/expedientes/${encodeURIComponent(String(expediente))}/hitos/${encodeURIComponent(instante)}`,
     { method: "DELETE", headers: actuando ? { "X-Confirmar-Actuar": "1" } : undefined },
   );
+}
+
+const urlAnexos = (expediente: number) =>
+  `/api/expedientes/${encodeURIComponent(String(expediente))}/anexos`;
+
+/** La lista de anexos del expediente y si el servidor tiene almacén configurado. */
+export async function fetchAnexos(expediente: number): Promise<RespuestaAnexos> {
+  return (await (await enviar(urlAnexos(expediente))).json()) as RespuestaAnexos;
+}
+
+/** El enlace con el que el navegador abre (descarga) un anexo. */
+export const urlAnexo = (expediente: number, documento: number): string =>
+  `${urlAnexos(expediente)}/${encodeURIComponent(String(documento))}`;
+
+/**
+ * Añade un documento: el fichero viaja como cuerpo `application/octet-stream` y su nombre en `?nombre=`.
+ * Rechazos con su mensaje: `ApiError` 400 (nombre), 409 (repetido), 413 (tamaño). «Actuar como» exige su confirmación.
+ */
+export async function subirAnexo(
+  expediente: number,
+  fichero: File,
+  actuando: boolean,
+): Promise<void> {
+  await enviar(`${urlAnexos(expediente)}?nombre=${encodeURIComponent(fichero.name)}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/octet-stream",
+      ...(actuando && { "X-Confirmar-Actuar": "1" }),
+    },
+    body: fichero,
+  });
+}
+
+/** Elimina un anexo (fila y fichero). «Actuar como» exige su confirmación. */
+export async function eliminarAnexo(
+  expediente: number,
+  documento: number,
+  actuando: boolean,
+): Promise<void> {
+  await enviar(urlAnexo(expediente, documento), {
+    method: "DELETE",
+    headers: actuando ? { "X-Confirmar-Actuar": "1" } : undefined,
+  });
 }
 
 const urlModificados = (expediente: number) =>

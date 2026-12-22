@@ -16,8 +16,12 @@ import {
  * ExpedienteOperaciones.Eliminar (:2089-2200) y MotivoEliminarNoOK (:2203-2264):
  *  - borrado duro, en una transacción, de las 12 tablas y en este orden (:2133-2175);
  *  - nada más: no escribe TbUltimoCambio ni avisa a E2E (Eliminar no llama a RegistrarUltimoCambio
- *    ni a NotificarCambioE2E), no toca TbE2EEnlaces/TbE2ECola ni los anexos, y no borra ni
- *    actualiza filas de otras aplicaciones.
+ *    ni a NotificarCambioE2E), no toca TbE2EEnlaces/TbE2ECola, y no borra ni actualiza filas de otras
+ *    aplicaciones.
+ *  - Anexos: la lista (:2133-2175) no incluye TbExpedientesAnexos ni borra la carpeta ANEXOS\<id> (el legacy no
+ *    llama nunca a DeleteFolder/RmDir). Las filas se van solas por la clave foránea ON DELETE CASCADE de la
+ *    tabla (odd/ddl/ddl-anexos.sql) y los ficheros quedan huérfanos en la carpeta, igual que en el Access: la web
+ *    tampoco los borra (L4(1) de odd/tasks/anexos.md; defecto anotado en docs/defectos-legacy.md).
  * Las comprobaciones contra otras aplicaciones van detrás del puerto `PuertoUsoExpediente` y su adaptador
  * real (`dependencias-externas/real.ts`, EXP-130): tras bloquear la fila del expediente y en la misma transacción
  * que el borrado, cuenta las filas que lo usan en TODAS las aplicaciones vivas (las cuatro que mira el Access y

@@ -3105,6 +3105,21 @@ tr.flag th[scope="row"] {
   align-self: end;
 }
 
+/* Pestaña Anexos: elegir un documento sobre la lista */
+.fi-anexo-alta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.fi-anexo-alta input[type="file"] {
+  max-width: 100%;
+}
+.fi-tabla .fi-anexo-abrir {
+  overflow-wrap: anywhere;
+}
+
 /* Pestaña Modificados: alta (Nº, Firma, Fecha de fin, Descripción) sobre la lista */
 .fi-modificado-alta {
   margin-bottom: 14px;

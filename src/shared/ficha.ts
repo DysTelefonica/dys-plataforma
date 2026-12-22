@@ -7,6 +7,7 @@ export const PESTANAS = [
   { clave: "fechas", etiqueta: "Fechas" },
   { clave: "entidades", etiqueta: "Entidades" },
   { clave: "suministradores", etiqueta: "Suministradores" },
+  { clave: "anexos", etiqueta: "Anexos" },
   { clave: "hitos", etiqueta: "Hitos" },
   { clave: "modificados", etiqueta: "Modificados" },
 ] as const;

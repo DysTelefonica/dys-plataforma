@@ -1403,3 +1403,60 @@ describe("recorte de espacios como un cuadro de texto de Access (L-T10)", () => 
     expect((await fila(LOTE_A)).ordinal).toBe("05");
   });
 });
+
+describe("EXP-088: el acceso a SharePoint se guarda como un enlace http(s) válido (S5 de odd/tasks/anexos.md)", () => {
+  const MENSAJE = "El acceso a SharePoint debe ser un enlace http o https válido.";
+
+  it.each([
+    "texto libre",
+    "javascript:alert(1)",
+    "file:///c:/datos/a.txt",
+    "ftp://ejemplo.invalid/a",
+    "\\\\servidor\\carpeta",
+    "ejemplo.invalid/a",
+    "https://",
+  ])(
+    "rechaza «%s»: 409 con su mensaje y no guarda ni ese campo ni los demás cambios",
+    async (valor) => {
+      await rechaza(IND, { accesosharepoint: valor, titulo: "Otro título" }, 409, MENSAJE);
+      expect((await fila(IND)).accesosharepoint).toBeNull();
+    },
+  );
+
+  it("acepta http y https y los guarda (con espacios alrededor, recortados)", async () => {
+    const https = await registrar(IND, { accesosharepoint: " https://ejemplo.invalid/sitio/a b " });
+    expect(https.statusCode, https.body).toBe(200);
+    expect((await fila(IND)).accesosharepoint).toBe("https://ejemplo.invalid/sitio/a b");
+    const http = await registrar(IND, { accesosharepoint: "http://ejemplo.invalid/x?y=1#z" });
+    expect(http.statusCode, http.body).toBe(200);
+    expect((await fila(IND)).accesosharepoint).toBe("http://ejemplo.invalid/x?y=1#z");
+  });
+
+  it("vaciar el campo sigue permitido", async () => {
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET accesosharepoint = 'https://ejemplo.invalid/a'
+      WHERE idexpediente = ${IND}`.execute(bd.db);
+    const res = await registrar(IND, { accesosharepoint: "" });
+    expect(res.statusCode, res.body).toBe(200);
+    expect((await fila(IND)).accesosharepoint).toBeNull();
+  });
+
+  it("un valor que ya estaba guardado sin ser un enlace no impide guardar otros cambios, y se conserva", async () => {
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET accesosharepoint = '\\\\servidor\\carpeta'
+      WHERE idexpediente = ${IND}`.execute(bd.db);
+    const res = await registrar(IND, {
+      accesosharepoint: "\\\\servidor\\carpeta",
+      titulo: "Título nuevo",
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(await fila(IND)).toMatchObject({
+      accesosharepoint: "\\\\servidor\\carpeta",
+      titulo: "Título nuevo",
+    });
+  });
+
+  it("cambiar ese valor heredado por otro que no es un enlace sí se rechaza", async () => {
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET accesosharepoint = '\\\\servidor\\carpeta'
+      WHERE idexpediente = ${IND}`.execute(bd.db);
+    await rechaza(IND, { accesosharepoint: "\\\\servidor\\otra" }, 409, MENSAJE);
+  });
+});

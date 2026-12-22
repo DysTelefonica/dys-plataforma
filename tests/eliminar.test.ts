@@ -1,6 +1,10 @@
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { adaptadorAnexosFs } from "../src/server/almacen-anexos/fs.js";
 import { buildApp } from "../src/server/app.js";
 import {
   type ExpedienteConsultado,
@@ -201,6 +205,54 @@ describe("DELETE /api/expedientes/:id", () => {
     expect(await filasDe(INDIVIDUAL)).toEqual(Object.fromEntries(TABLAS.map((t) => [t, 0])));
     expect(await jur(TESTIGO)).toBe(2);
     expect(await filasDe(TESTIGO)).toEqual(Object.fromEntries(TABLAS.map((t) => [t, 1])));
+  });
+
+  it("los anexos: sus filas se van por la cascada de la clave foránea y la carpeta ANEXOS/<id> no se toca (como el Access, que nunca la borra)", async () => {
+    const raiz = await mkdtemp(join(tmpdir(), "eliminar-anexos-"));
+    try {
+      for (const id of [INDIVIDUAL, TESTIGO]) {
+        await sql`INSERT INTO expedientes_legacy.tbexpedientesanexos (idexpediente, nombredocumento)
+          VALUES (${id}, 'acta.pdf'), (${id}, 'otra.txt')`.execute(bd.db);
+        const dir = join(raiz, "ANEXOS", String(id).padStart(5, "0"));
+        await mkdir(dir, { recursive: true });
+        await writeFile(join(dir, "acta.pdf"), "acta");
+        await writeFile(join(dir, "otra.txt"), "otra");
+      }
+      await app.close();
+      await sembrarUsuarios(bd.db);
+      app = await buildApp({
+        commit: "test",
+        db: bd.db,
+        sessionSecret: SESSION_SECRET,
+        ahora: () => new Date("2026-12-14T10:00:00Z"),
+        almacenAnexos: { almacen: adaptadorAnexosFs(raiz), maxBytes: 1000 },
+      });
+      cookie = await sesionDe(app, TRAMITADORA);
+      const filasAnexos = async (id: number) =>
+        Number(
+          (
+            await sql<{
+              n: string;
+            }>`SELECT count(*) AS n FROM expedientes_legacy.tbexpedientesanexos
+              WHERE idexpediente = ${id}`.execute(bd.db)
+          ).rows[0]?.n,
+        );
+      const res = await eliminar(INDIVIDUAL);
+      expect(res.statusCode, res.body).toBe(200);
+      expect(await filasAnexos(INDIVIDUAL)).toBe(0);
+      expect(await filasAnexos(TESTIGO)).toBe(2);
+      // Los ficheros y la carpeta del expediente eliminado siguen ahí: la web no los borra.
+      expect(await readdir(join(raiz, "ANEXOS", String(INDIVIDUAL).padStart(5, "0")))).toEqual([
+        "acta.pdf",
+        "otra.txt",
+      ]);
+      expect(await readdir(join(raiz, "ANEXOS", String(TESTIGO).padStart(5, "0")))).toEqual([
+        "acta.pdf",
+        "otra.txt",
+      ]);
+    } finally {
+      await rm(raiz, { recursive: true, force: true });
+    }
   });
 
   it("un basado se elimina y la respuesta da su lote para reseleccionarlo; un lote, su AM", async () => {

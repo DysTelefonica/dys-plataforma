@@ -2,6 +2,7 @@ import { type ReactNode, useState } from "react";
 import type { Campo, Ficha, Pestana } from "../shared/ficha";
 import { AltaRapida } from "./AltaRapida";
 import { euros } from "./etiquetas";
+import { Anexos } from "./FichaAnexos";
 import { EdicionFechas, EdicionGeneral } from "./FichaEdicion";
 import { FichaEntidades } from "./FichaEntidades";
 import { Hitos } from "./FichaHitos";
@@ -98,6 +99,8 @@ function Contenido({ ficha, pestana }: { ficha: Ficha; pestana: Pestana }) {
       return <FichaEntidades ficha={ficha} />;
     case "suministradores":
       return <Suministradores ficha={ficha} />;
+    case "anexos":
+      return <Anexos ficha={ficha} />;
     case "hitos":
       return <Hitos ficha={ficha} />;
     case "modificados":

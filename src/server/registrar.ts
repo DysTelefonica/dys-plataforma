@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { type Kysely, type RawBuilder, sql, type Transaction } from "kysely";
+import { motivoAccesoSharePointNoValido } from "../shared/anexos.js";
 import {
   type ContextoMotivoNoOK,
   ErrorEstadoLegacy,
@@ -274,6 +275,13 @@ export function registrarRegistrar(
 
     // ── Registrar ───────────────────────────────────────────────────────────────────────────────
     const c = normalizarCabecera(formulario) as Cabecera;
+
+    // EXP-088: el enlace de SharePoint debe ser http(s); lo ya guardado no cuenta (la web no cambia los datos).
+    const enlace = motivoAccesoSharePointNoValido(
+      t(c.accesosharepoint),
+      t(inicial.accesosharepoint),
+    );
+    if (enlace !== null) throw new Rechazo(409, enlace);
 
     const padre =
       inicial.idexpedientepadre === null || inicial.idexpedientepadre === undefined

@@ -7,6 +7,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -20,10 +21,21 @@ import { PARTES } from "./partes";
  * `docs/uat/preparacion-ficha.sql` y la aplicación compilada. Al terminar retira el contenedor.
  * `UAT_OMITIR_BUILD=1` reutiliza `dist/` si ya está compilado. La aplicación lleva `E2E_CARPETA_ENTRADA`
  * apuntando a una carpeta temporal propia (`UAT_CARPETA_E2E`), nunca a una carpeta real de E2E: allí
- * entrega Enlazar a E2E el JSON de la familia.
+ * entrega Enlazar a E2E el JSON de la familia. Los anexos van a otra carpeta temporal propia
+ * (`UAT_CARPETA_ANEXOS`, `ANEXOS_ALMACEN=fs`) con los ficheros de los anexos sembrados por `preparacion-ficha.sql` (P4).
  */
 
 const RAIZ = join(import.meta.dirname, "..");
+
+/** Los ficheros de los anexos sembrados en `docs/uat/preparacion-ficha.sql` (P4): expediente → nombre → contenido sintético. */
+const ANEXOS_SEMBRADOS: [number, string, string][] = [
+  [21, "Acta de recepción.pdf", "Acta de recepción (contenido sintético)"],
+  [22, "Plano.pdf", "Plano (contenido sintético)"],
+  [23, "Informe año ñandú.pdf", "Informe con tildes (contenido sintético)"],
+  [24, "para-eliminar.txt", "Para eliminar (contenido sintético)"],
+  [24, "conservar.pdf", "Para conservar (contenido sintético)"],
+  [25, "heredado.dwx", "Anexo heredado con otra extensión (contenido sintético)"],
+];
 const RESULTADOS = join(import.meta.dirname, ".resultados");
 const docker = (...args: string[]) => execFileSync("docker", args, { encoding: "utf8" });
 const node = (...args: string[]) => ({ file: process.execPath, args });
@@ -52,6 +64,12 @@ export default async function setup(): Promise<() => Promise<void>> {
   const contenedor = `expedientes-web-uat-${randomBytes(4).toString("hex")}`;
   let app: ChildProcess | undefined;
   const carpetaE2e = mkdtempSync(join(tmpdir(), "expedientes-web-uat-e2e-"));
+  const carpetaAnexos = mkdtempSync(join(tmpdir(), "expedientes-web-uat-anexos-"));
+  for (const [id, nombre, contenido] of ANEXOS_SEMBRADOS) {
+    const dir = join(carpetaAnexos, "ANEXOS", String(id).padStart(5, "0"));
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, nombre), contenido);
+  }
 
   const retirar = async () => {
     if (app && app.exitCode === null) {
@@ -64,6 +82,7 @@ export default async function setup(): Promise<() => Promise<void>> {
       // ya retirado
     }
     rmSync(carpetaE2e, { recursive: true, force: true });
+    rmSync(carpetaAnexos, { recursive: true, force: true });
   };
 
   try {
@@ -132,6 +151,8 @@ export default async function setup(): Promise<() => Promise<void>> {
         PORT: String(puerto),
         APP_COMMIT: "uat",
         E2E_CARPETA_ENTRADA: carpetaE2e,
+        ANEXOS_ALMACEN: "fs",
+        ANEXOS_FS_RAIZ: carpetaAnexos,
       },
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -144,6 +165,7 @@ export default async function setup(): Promise<() => Promise<void>> {
     process.env.UAT_BASE_URL = url;
     process.env.UAT_DATABASE_URL = databaseUrl;
     process.env.UAT_CARPETA_E2E = carpetaE2e;
+    process.env.UAT_CARPETA_ANEXOS = carpetaAnexos;
     process.env.UAT_APP_LOG = join(RESULTADOS, "app.log");
   } catch (e) {
     await retirar();

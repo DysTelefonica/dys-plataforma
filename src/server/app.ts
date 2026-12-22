@@ -6,7 +6,9 @@ import Fastify, { type FastifyInstance, type FastifyPluginAsync, LogController }
 import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { registrarAcceso } from "./acceso.js";
+import type { AlmacenAnexos } from "./almacen-anexos/index.js";
 import { registrarAlta } from "./alta.js";
+import { registrarAnexos } from "./anexos.js";
 import { registrarBusqueda } from "./busqueda.js";
 import { registrarBusquedaTecnica } from "./busqueda-tecnica.js";
 import { registrarCambiarTipo } from "./cambiar-tipo.js";
@@ -87,6 +89,11 @@ export type AppOptions = {
    * datos reales (requisito previo de la convivencia, #42).
    */
   avisoCambioE2E?: PuertoAvisoCambioE2E;
+  /**
+   * Almacén de los anexos del expediente (`ANEXOS_ALMACEN`): carpeta del servidor, normalmente un volumen.
+   * Sin él, la pestaña Anexos no puede guardar ni abrir documentos y se avisa en el log al arrancar.
+   */
+  almacenAnexos?: AlmacenAnexos;
   /** Structured ECS logger. Defaults to a standard instance disabled under NODE_ENV=test. */
   logger?: StructuredLogger;
 };
@@ -104,6 +111,7 @@ export async function buildApp({
   colaExportacionE2E,
   carpetaEntradaE2E,
   avisoCambioE2E,
+  almacenAnexos,
   logger,
 }: AppOptions): Promise<FastifyInstance> {
   const rawLevel = process.env.LOG_LEVEL?.trim().toUpperCase();
@@ -157,6 +165,18 @@ export async function buildApp({
     );
   }
 
+  if (almacenAnexos) {
+    observability.info(
+      "anexos.almacen",
+      `Almacén de anexos activo (tamaño máximo ${Math.round(almacenAnexos.maxBytes / 1024 / 1024)} MB)`,
+    );
+  } else {
+    observability.warn(
+      "anexos.almacen",
+      "ANEXOS_ALMACEN sin definir: la pestaña Anexos no puede guardar ni abrir documentos",
+    );
+  }
+
   // Con un proxy de confianza (TRUST_PROXY), X-Forwarded-Proto decide si la cookie es Secure.
   const app = Fastify({
     // `request.log` / `app.log` van al logger estructurado; `request.start`/`request.end` ya los
@@ -195,6 +215,7 @@ export async function buildApp({
   registrarAlta(app, db, ahora, avisoE2E);
   registrarHitos(app, db, ahora, avisoE2E);
   registrarModificados(app, db, ahora, avisoE2E);
+  registrarAnexos(app, db, ahora, almacenAnexos);
   registrarEntidadesFicha(app, db, ahora, avisoE2E);
   registrarSuministradores(app, db, ahora, avisoE2E);
   registrarCambiarTipo(app, db, ahora, avisoE2E);

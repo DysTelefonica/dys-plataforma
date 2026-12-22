@@ -11,6 +11,7 @@ import {
   type RespuestaAlta,
   type TipoAlta,
 } from "../shared/alta.js";
+import { motivoAccesoSharePointNoValido } from "../shared/anexos.js";
 import {
   ErrorEstadoLegacy,
   esNumerico,
@@ -413,6 +414,10 @@ export function registrarAlta(
     };
     formulario.fechafingarantia = finGarantiaDelFormulario({}, formulario);
     const c = normalizarCabecera(formulario) as Record<string, Valor>;
+
+    // EXP-088: el enlace de SharePoint debe ser http(s).
+    const enlace = motivoAccesoSharePointNoValido(t(c.accesosharepoint));
+    if (enlace !== null) throw new Rechazo(409, enlace);
 
     const reglasPadre = padre ? { esam: padre.esam, eslote: padre.eslote } : null;
     // «Adjudicado con PECAL requiere Responsable de Calidad» también en el alta, con el PECAL que el

@@ -36,7 +36,12 @@ const logLevelSchema = z
   .transform((value) => (value ? value.trim().toUpperCase() : "INFO"))
   .pipe(z.enum(["DEBUG", "INFO", "WARN", "ERROR", "FATAL"]));
 
-const envSchema = z.object({
+const textoOpcional = z
+  .string()
+  .optional()
+  .transform((valor) => valor?.trim() || undefined);
+
+const envObjeto = z.object({
   DATABASE_URL: z.string().min(1),
   SESSION_SECRET: z.string().min(32),
   APP_COMMIT: z.string().min(1).default("dev"),
@@ -45,12 +50,34 @@ const envSchema = z.object({
   LOG_LEVEL: logLevelSchema,
   SERVICE_NAME: z.string().min(1).default("expedientes-web"),
   SERVICE_ENV: z.string().min(1).optional(),
-  E2E_CARPETA_ENTRADA: z
-    .string()
-    .optional()
-    .transform((valor) => valor?.trim() || undefined),
+  E2E_CARPETA_ENTRADA: textoOpcional,
   LOG_SLOW_QUERY_MS: z.coerce.number().int().min(1).max(600_000).default(200),
+  /** Almacén de los anexos del expediente: hoy solo `fs` (una carpeta del servidor, normalmente un volumen). */
+  ANEXOS_ALMACEN: textoOpcional.pipe(z.enum(["fs"]).optional()),
+  /** Raíz de la carpeta de anexos (en el Access, `RutaDirectorioAplicacion_PROD`); debe existir. */
+  ANEXOS_FS_RAIZ: textoOpcional,
+  /** Tamaño máximo de un anexo, en MB. */
+  ANEXOS_MAX_MB: z.coerce.number().int().min(1).max(10_240).default(50),
 });
+
+const envSchema = envObjeto.superRefine((env, ctx) => {
+  if (env.ANEXOS_ALMACEN === "fs" && !env.ANEXOS_FS_RAIZ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["ANEXOS_FS_RAIZ"],
+      message: "ANEXOS_ALMACEN=fs necesita ANEXOS_FS_RAIZ (la carpeta de anexos)",
+    });
+  }
+  if (env.ANEXOS_FS_RAIZ && !env.ANEXOS_ALMACEN) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["ANEXOS_ALMACEN"],
+      message: "ANEXOS_FS_RAIZ sin ANEXOS_ALMACEN=fs: defina el almacén o quite la raíz",
+    });
+  }
+});
+
+export type ConfigAnexos = { almacen: "fs"; raiz: string; maxBytes: number };
 
 export type Config = {
   databaseUrl: string;
@@ -64,11 +91,13 @@ export type Config = {
   slowQueryThresholdMs: number;
   /** Carpeta de entrada de E2E donde se entrega el JSON al enlazar; sin ella, adaptador del MVP. */
   carpetaEntradaE2E: string | undefined;
+  /** Almacén de anexos; sin `ANEXOS_ALMACEN`, la pestaña Anexos no puede guardar ni abrir. */
+  anexos: ConfigAnexos | undefined;
 };
 
 /** Para las órdenes de línea (migrar, sembrar) que solo necesitan la BD. */
 export function loadDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string {
-  return envSchema.pick({ DATABASE_URL: true }).parse(env).DATABASE_URL;
+  return envObjeto.pick({ DATABASE_URL: true }).parse(env).DATABASE_URL;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -86,5 +115,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     serviceEnv,
     slowQueryThresholdMs: parsed.LOG_SLOW_QUERY_MS,
     carpetaEntradaE2E: parsed.E2E_CARPETA_ENTRADA,
+    anexos:
+      parsed.ANEXOS_ALMACEN === "fs" && parsed.ANEXOS_FS_RAIZ
+        ? {
+            almacen: "fs",
+            raiz: parsed.ANEXOS_FS_RAIZ,
+            maxBytes: parsed.ANEXOS_MAX_MB * 1024 * 1024,
+          }
+        : undefined,
   };
 }

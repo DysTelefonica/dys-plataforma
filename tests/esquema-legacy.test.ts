@@ -42,7 +42,9 @@ const TABLAS = [
 const TABLAS_0007 = ["tbe2ecola", "tbe2eenlaces", "tbultimocambio"];
 // Réplica completada por 0008 (TbConfMostrarEstado).
 const TABLAS_0008 = ["tbconfmostrarestado"];
-const TABLAS_REPLICA = [...TABLAS_0007, ...TABLAS_0008];
+// Réplica completada por 0018 (TbExpedientesAnexos).
+const TABLAS_0018 = ["tbexpedientesanexos"];
+const TABLAS_REPLICA = [...TABLAS_0007, ...TABLAS_0008, ...TABLAS_0018];
 
 async function tablasLegacy(bd: BdTemporal): Promise<string[]> {
   const r = await sql<{ table_name: string }>`
@@ -389,7 +391,8 @@ describe("forma legacy", () => {
     const r = await sql<{ n: string }>`
       SELECT count(*)::text AS n FROM pg_constraint
       WHERE contype = 'f' AND connamespace = 'expedientes_legacy'::regnamespace`.execute(bd.db);
-    expect(r.rows[0]?.n).toBe("11");
+    // Las 11 de 0010 y la de tbexpedientesanexos (0018).
+    expect(r.rows[0]?.n).toBe("12");
   });
 
   it("down() de 0011 se niega fuera de tests sin ALLOW_LEGACY_DOWN y no toca nada", async () => {
@@ -433,7 +436,7 @@ describe("forma legacy", () => {
     const r = await sql<{ t: string; n: string }>`
       SELECT conrelid::regclass::text AS t, conname AS n FROM pg_constraint
       WHERE contype = 'p' AND connamespace = 'expedientes_legacy'::regnamespace`.execute(bd.db);
-    expect(r.rows).toHaveLength(30);
+    expect(r.rows).toHaveLength(31);
     for (const { t, n } of r.rows) {
       const tabla = t.replace("expedientes_legacy.", "");
       expect(n, tabla).toBe(
@@ -656,6 +659,12 @@ describe("forma legacy", () => {
       origen: "expedientes_legacy.tbexpedientessuministradores",
       nombre: "fk_tbsuministradorestbexpedientessuministradores",
       definicion: `FOREIGN KEY (idsuministrador) REFERENCES expedientes_legacy.tbsuministradores(idsuministrador) ${cascada}`,
+    });
+    // 0018: la clave ajena de los anexos conserva el nombre del DDL de SANEAMIENTO.
+    esperadas.push({
+      origen: "expedientes_legacy.tbexpedientesanexos",
+      nombre: "fk_tbexpedientestbexpedientesdocrequeridos",
+      definicion: `FOREIGN KEY (idexpediente) ${hacia} ${cascada}`,
     });
     const orden = (a: { origen: string; nombre: string }, b: { origen: string; nombre: string }) =>
       `${a.origen} ${a.nombre}`.localeCompare(`${b.origen} ${b.nombre}`, "en");

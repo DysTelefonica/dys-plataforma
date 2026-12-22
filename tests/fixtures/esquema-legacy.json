@@ -831,6 +831,41 @@
     "clavePrimaria": ["idexpediente"],
     "clavesForaneas": []
   },
+  "tbexpedientesanexos": {
+    "columnas": [
+      {
+        "nombre": "iddocumento",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "nombredocumento",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["iddocumento"],
+    "clavesForaneas": [
+      {
+        "nombre": "fk_tbexpedientestbexpedientesdocrequeridos",
+        "definicion": "FOREIGN KEY (idexpediente) REFERENCES expedientes_legacy.tbexpedientes(idexpediente) ON UPDATE CASCADE ON DELETE CASCADE"
+      }
+    ]
+  },
   "tbexpedientesanualidades": {
     "columnas": [
       {

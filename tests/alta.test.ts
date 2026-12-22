@@ -929,3 +929,32 @@ describe("más reglas del alta", () => {
     }
   });
 });
+
+describe("EXP-088: el acceso a SharePoint de un alta es un enlace http(s) válido", () => {
+  it("un valor que no es un enlace se rechaza (409) y no se guarda nada", async () => {
+    const antes = await total();
+    for (const valor of ["texto libre", "javascript:alert(1)", "\\\\servidor\\carpeta"]) {
+      const res = await alta({ ...AM_NUEVO, accesosharepoint: valor });
+      expect(res.statusCode, valor).toBe(409);
+      expect(res.json()).toEqual({
+        error: "El acceso a SharePoint debe ser un enlace http o https válido.",
+      });
+    }
+    expect(await total()).toBe(antes);
+    expect(avisos).toEqual([]);
+  });
+
+  it("un enlace https se guarda, y vacío también vale", async () => {
+    const con = await alta({ ...AM_NUEVO, accesosharepoint: " https://ejemplo.invalid/nuevo " });
+    expect(con.statusCode, con.body).toBe(201);
+    expect((await cabecera(con.json().id)).accesosharepoint).toBe("https://ejemplo.invalid/nuevo");
+    const sin = await alta({
+      ...AM_NUEVO,
+      titulo: "Sin enlace",
+      codexp: "AM/SIN",
+      accesosharepoint: "",
+    });
+    expect(sin.statusCode, sin.body).toBe(201);
+    expect((await cabecera(sin.json().id)).accesosharepoint).toBeNull();
+  });
+});
