@@ -332,3 +332,275 @@ test(titulo("U41"), async ({ page }) => {
   await page.getByRole("button", { name: "Salir", exact: true }).click();
   await expect(aviso).toHaveCount(0);
 });
+
+/*
+ * Quitar, Copiar y anualidades de la pestaña Entidades (EXP-093, 094, 096, 098, 099 y 105). Expedientes reservados 131,
+ * 132, 136 y 139, con las filas de `docs/uat/preparacion-ficha.sql` (P5).
+ */
+const bloque = (page: Page, nombre: string) =>
+  page
+    .getByRole("tabpanel")
+    .locator(".fi-grupo")
+    .filter({ has: page.getByRole("heading", { name: nombre }) });
+const elementos = (page: Page, nombre: string) => bloque(page, nombre).locator("li.fe-item");
+const avisoDe = (page: Page, texto: string) => page.getByRole("status").filter({ hasText: texto });
+const confirmacion = (page: Page) => page.getByRole("dialog");
+/** Las filas del bloque son exactamente estas (la lista sale ordenada por nombre, no por el orden de alta). */
+async function esperarFilas(page: Page, nombreBloque: string, textos: string[]) {
+  await expect(elementos(page, nombreBloque)).toHaveCount(textos.length);
+  for (const texto of textos) {
+    await expect(elementos(page, nombreBloque).filter({ hasText: texto })).toHaveCount(1);
+  }
+}
+
+/** Quita `fila` del bloque confirmando el diálogo: lo que queda es `queda` y el aviso es `mensaje`. */
+async function quitarYConfirmar(
+  page: Page,
+  nombreBloque: string,
+  fila: string,
+  mensaje: string,
+  queda: string,
+) {
+  await page.getByRole("button", { name: `Quitar ${fila}` }).click();
+  await confirmacion(page).getByRole("button", { name: "Quitar", exact: true }).click();
+  await expect(confirmacion(page)).toHaveCount(0);
+  await expect(avisoDe(page, mensaje)).toBeVisible();
+  await expect(elementos(page, nombreBloque)).toHaveCount(1);
+  await expect(elementos(page, nombreBloque).first()).toContainText(queda);
+}
+
+test(titulo("U57"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 131, "entidades");
+  const nombres = ["Comerciales", "CPV", "Lugares de ejecución", "PECAL", "RAC"];
+  for (const nombre of nombres) await expect(elementos(page, nombre)).toHaveCount(2);
+  await esperarFilas(page, "Comerciales", ["Persona Prueba10", "Persona Prueba06"]);
+  await esperarFilas(page, "CPV", ["35400000-9", "72000000-5"]);
+  await esperarFilas(page, "Lugares de ejecución", ["Valencia", "Rota (Cádiz)"]);
+  await esperarFilas(page, "PECAL", ["PECAL 2130", "PECAL 2210"]);
+  await esperarFilas(page, "RAC", ["Persona Prueba15", "Persona Prueba14"]);
+  await foto(page, "U57", "antes");
+
+  // Comerciales: el diálogo, «Cancelar» no quita nada y «Quitar» quita solo esa fila.
+  await page.getByRole("button", { name: "Quitar Persona Prueba10" }).click();
+  await expect(confirmacion(page)).toContainText("¿Quitar comercial?");
+  await expect(confirmacion(page)).toContainText(
+    "Se quitará «Persona Prueba10» de este expediente.",
+  );
+  await foto(page, "U57", "dialogo-de-confirmacion");
+  await confirmacion(page).getByRole("button", { name: "Cancelar" }).click();
+  await expect(confirmacion(page)).toHaveCount(0);
+  await expect(elementos(page, "Comerciales")).toHaveCount(2);
+  await quitarYConfirmar(
+    page,
+    "Comerciales",
+    "Persona Prueba10",
+    "Comercial quitado.",
+    "Persona Prueba06",
+  );
+  await foto(page, "U57", "comercial-quitado");
+
+  await quitarYConfirmar(page, "CPV", "35400000-9", "CPV quitado.", "72000000-5");
+  await foto(page, "U57", "cpv-quitado");
+  await quitarYConfirmar(
+    page,
+    "Lugares de ejecución",
+    "Valencia",
+    "Lugar de ejecución quitado.",
+    "Rota (Cádiz)",
+  );
+  await foto(page, "U57", "lugar-quitado");
+  await quitarYConfirmar(page, "PECAL", "PECAL 2130", "PECAL quitada.", "PECAL 2210");
+  await foto(page, "U57", "pecal-quitada");
+  await quitarYConfirmar(
+    page,
+    "RAC",
+    "Persona Prueba15",
+    "RAC quitado.",
+    "Persona Prueba14",
+  );
+  await foto(page, "U57", "rac-quitado");
+
+  await page.reload();
+  for (const nombre of nombres) await expect(elementos(page, nombre)).toHaveCount(1);
+  await expect(elementos(page, "Comerciales")).toContainText("Persona Prueba06");
+  await expect(elementos(page, "CPV")).toContainText("72000000-5");
+  await expect(elementos(page, "Lugares de ejecución")).toContainText("Rota (Cádiz)");
+  await expect(elementos(page, "PECAL")).toContainText("PECAL 2210");
+  await expect(elementos(page, "RAC")).toContainText("Persona Prueba14");
+  await foto(page, "U57", "tras-recargar");
+
+  // Un técnico ve las cinco listas pero no puede quitar nada; el servidor tampoco se lo permite.
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await iniciarSesion(page, "tecnico");
+  await abrirFicha(page, 131, "entidades");
+  for (const nombre of nombres) await expect(elementos(page, nombre)).toHaveCount(1);
+  await expect(page.getByRole("tabpanel").getByRole("button", { name: /^Quitar/ })).toHaveCount(0);
+  await foto(page, "U57", "tecnico-sin-quitar");
+  const listaComerciales = await page.request.delete("/api/expedientes/131/comerciales/1");
+  expect(listaComerciales.status()).toBe(403);
+});
+
+test(titulo("U58"), async ({ page }) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 136, "entidades");
+  await esperarFilas(page, "CPV", ["34700000-6", "32000000-3"]);
+  await esperarFilas(page, "Lugares de ejecución", ["Torrejón de Ardoz (Madrid)"]);
+  await foto(page, "U58", "antes");
+  const portapapeles = () => page.evaluate(() => navigator.clipboard.readText());
+
+  // Lo copiado se pega en el selector del propio bloque (sin elegir ninguna opción) para que la captura lo muestre.
+  const pegarEn = async (selector: string, esperado: string) => {
+    const campo = page.getByRole("combobox", { name: selector });
+    await campo.click();
+    await page.keyboard.press("Control+V");
+    await expect(campo).toHaveValue(esperado);
+    return campo;
+  };
+
+  await page.getByRole("button", { name: "Copiar 34700000-6" }).click();
+  await expect(avisoDe(page, "CPV copiado al portapapeles.")).toBeVisible();
+  expect(await portapapeles()).toBe("34700000-6");
+  const campoCpv = await pegarEn("Añadir CPV", "34700000-6");
+  await foto(page, "U58", "cpv-copiado-y-pegado");
+  await campoCpv.fill("");
+
+  await page.getByRole("button", { name: "Copiar Torrejón de Ardoz (Madrid)" }).click();
+  await expect(avisoDe(page, "Lugar de ejecución copiado al portapapeles.")).toBeVisible();
+  expect(await portapapeles()).toBe("Torrejón de Ardoz (Madrid)");
+  const campoLugar = await pegarEn("Añadir lugar de ejecución", "Torrejón de Ardoz (Madrid)");
+  await foto(page, "U58", "lugar-copiado-y-pegado");
+  await campoLugar.fill("");
+
+  // Copiar no escribe nada: tras recargar las listas son las mismas.
+  await page.reload();
+  await expect(elementos(page, "CPV")).toHaveCount(2);
+  await expect(elementos(page, "Lugares de ejecución")).toHaveCount(1);
+  await foto(page, "U58", "sin-cambios-tras-recargar");
+});
+
+const filasAnualidades = (page: Page) => bloque(page, "Anualidades").locator("tbody tr");
+const rellenarAnualidad = async (
+  page: Page,
+  datos: { anio?: string; biiva?: string; biipsi?: string; biigic?: string; biexenta?: string },
+) => {
+  const grupo = bloque(page, "Anualidades");
+  await grupo.getByLabel("Año", { exact: true }).fill(datos.anio ?? "");
+  await grupo.getByLabel("BI IVA (€)").fill(datos.biiva ?? "");
+  await grupo.getByLabel("BI IPSI (€)").fill(datos.biipsi ?? "");
+  await grupo.getByLabel("BI IGIC (€)").fill(datos.biigic ?? "");
+  await grupo.getByLabel("BI exenta (€)").fill(datos.biexenta ?? "");
+  await grupo.getByRole("button", { name: "Añadir anualidad" }).click();
+};
+
+test(titulo("U59"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 132, "entidades");
+  await expect(bloque(page, "Anualidades")).toContainText("Ninguna");
+  await expect(filasAnualidades(page)).toHaveCount(0);
+  await foto(page, "U59", "sin-anualidades");
+
+  await rellenarAnualidad(page, { biiva: "1000" });
+  await expect(page.getByRole("alert")).toHaveText("Se ha de incluir el año");
+  await rellenarAnualidad(page, { anio: "2026" });
+  await expect(page.getByRole("alert")).toHaveText(
+    "Se ha de incluir alguno de los cuatro importes",
+  );
+  await foto(page, "U59", "sin-importe");
+  await rellenarAnualidad(page, { anio: "2026", biiva: "mil" });
+  await expect(page.getByRole("alert")).toHaveText(
+    "Alguno de los importes no es un número válido.",
+  );
+  await rellenarAnualidad(page, { anio: "26", biiva: "1000" });
+  await expect(page.getByRole("alert")).toHaveText("El año indicado no es válido.");
+  await expect(filasAnualidades(page)).toHaveCount(0);
+  await foto(page, "U59", "rechazadas-sin-escribir");
+
+  // Feliz: un 0 cuenta como importe y el presupuesto es la suma de las cuatro bases.
+  await rellenarAnualidad(page, { anio: "2026", biiva: "1000,50", biipsi: "0", biexenta: "200" });
+  await expect(avisoDe(page, "Anualidad guardada.")).toBeVisible();
+  await expect(filasAnualidades(page)).toHaveCount(1);
+  // Año, BI IVA, BI IPSI, BI IGIC, BI exenta y Presupuesto (la última celda es el botón «Quitar»).
+  const celdas = filasAnualidades(page).first().locator("td");
+  await expect(celdas.nth(0)).toHaveText("2026");
+  await expect(celdas.nth(1)).toHaveText("1000,50 €");
+  await expect(celdas.nth(2)).toHaveText("0,00 €");
+  await expect(celdas.nth(3)).not.toContainText("€");
+  await expect(celdas.nth(4)).toHaveText("200,00 €");
+  await expect(celdas.nth(5)).toHaveText("1200,50 €");
+  await foto(page, "U59", "anualidad-guardada");
+
+  // Límite: el mismo año sustituye a la fila (no se duplica) y lo no indicado queda vacío.
+  await rellenarAnualidad(page, { anio: "2026", biigic: "300" });
+  await expect(avisoDe(page, "Anualidad guardada.")).toBeVisible();
+  await expect(filasAnualidades(page)).toHaveCount(1);
+  const sustituida = filasAnualidades(page).first().locator("td");
+  await expect(sustituida.nth(1)).not.toContainText("€");
+  await expect(sustituida.nth(3)).toHaveText("300,00 €");
+  await expect(sustituida.nth(5)).toHaveText("300,00 €");
+  await foto(page, "U59", "mismo-ano-sustituido");
+
+  await page.reload();
+  await expect(filasAnualidades(page)).toHaveCount(1);
+  await expect(filasAnualidades(page).first()).toContainText("2026");
+  await foto(page, "U59", "tras-recargar");
+});
+
+test(titulo("U60"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 139, "entidades");
+  await expect(filasAnualidades(page)).toHaveCount(2);
+  await expect(filasAnualidades(page).nth(0)).toContainText("2026");
+  await expect(filasAnualidades(page).nth(1)).toContainText("2027");
+  await foto(page, "U60", "antes");
+
+  await page.getByRole("button", { name: "Quitar la anualidad 2026" }).click();
+  await expect(confirmacion(page)).toContainText("¿Quitar la anualidad 2026?");
+  await expect(confirmacion(page)).toContainText(
+    "Se eliminará la anualidad del año 2026 de este expediente.",
+  );
+  await foto(page, "U60", "dialogo-de-confirmacion");
+  await confirmacion(page).getByRole("button", { name: "Cancelar" }).click();
+  await expect(filasAnualidades(page)).toHaveCount(2);
+
+  await page.getByRole("button", { name: "Quitar la anualidad 2026" }).click();
+  await confirmacion(page).getByRole("button", { name: "Quitar", exact: true }).click();
+  await expect(avisoDe(page, "Anualidad quitada.")).toBeVisible();
+  await expect(filasAnualidades(page)).toHaveCount(1);
+  await expect(filasAnualidades(page).first()).toContainText("2027");
+  await foto(page, "U60", "anualidad-quitada");
+  await page.reload();
+  await expect(filasAnualidades(page)).toHaveCount(1);
+  await expect(filasAnualidades(page).first()).toContainText("2027");
+  await foto(page, "U60", "tras-recargar");
+
+  const soloLectura = async () => {
+    await expect(filasAnualidades(page)).toHaveCount(1);
+    await expect(bloque(page, "Anualidades").getByRole("button")).toHaveCount(0);
+    await expect(bloque(page, "Anualidades").locator("form")).toHaveCount(0);
+  };
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await iniciarSesion(page, "tecnico");
+  await abrirFicha(page, 139, "entidades");
+  await soloLectura();
+  await foto(page, "U60", "tecnico-solo-lectura");
+  const delTecnico = await page.request.delete("/api/expedientes/139/anualidades/2027");
+  expect(delTecnico.status()).toBe(403);
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+
+  await iniciarSesion(page, "admin");
+  await page.getByRole("link", { name: "Personas" }).click();
+  await page.getByRole("button", { name: "Ver como Carla" }).click();
+  await page.getByRole("dialog").getByLabel("Motivo").fill("Prueba UAT de anualidades");
+  await page.getByRole("dialog").getByRole("button", { name: "Empezar a ver como Carla" }).click();
+  await expect(page.getByLabel("Suplantación activa: solo lectura")).toBeVisible();
+  await abrirFicha(page, 139, "entidades");
+  await soloLectura();
+  await foto(page, "U60", "ver-como-solo-lectura");
+  const verComo = await page.request.delete("/api/expedientes/139/anualidades/2027");
+  expect(verComo.status()).toBe(403);
+  await page.reload();
+  await soloLectura();
+  await page.getByRole("button", { name: "Salir", exact: true }).click();
+});

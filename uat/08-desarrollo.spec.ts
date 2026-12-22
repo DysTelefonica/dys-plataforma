@@ -294,7 +294,7 @@ test(titulo("D07"), async ({ page }) => {
     "SELECT (SELECT md5(t::text) FROM expedientes_legacy.tbexpedientes t WHERE idexpediente = 108) AS cabecera, (SELECT md5(c::text) FROM expedientes_legacy.tbexpedientesconentidades c WHERE idexpediente = 108) AS cache, (SELECT count(*) FROM expedientes_legacy.tbultimocambio) AS filas_ultimo_cambio, (SELECT md5(string_agg(h::text, ',' ORDER BY idhitoexpediente)) FROM expedientes_legacy.tbexpedienteshitos h WHERE idexpediente = 108) AS hitos, (SELECT count(*) FROM information_schema.tables WHERE table_schema = 'expedientes_legacy') AS tablas, (SELECT count(*) FROM information_schema.columns WHERE table_schema = 'expedientes_legacy') AS columnas;";
   reg.nota("Paso 1: instantánea");
   const antes = psql(reg, instantanea);
-  expect(antes.filas[0]?.slice(4)).toEqual(["30", "218"]);
+  expect(antes.filas[0]?.slice(4)).toEqual(["31", "221"]);
   reg.nota("Paso 2: tres rechazos desde la web");
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 108);
