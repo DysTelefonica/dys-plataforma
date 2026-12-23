@@ -51,6 +51,7 @@ export type Aplicacion =
   | "HPS"
   | "No Conformidades"
   | "Solicitudes HPS"
+  | "Condor"
   | "Automatización";
 
 /**

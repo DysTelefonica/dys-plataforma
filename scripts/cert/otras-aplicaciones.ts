@@ -37,10 +37,10 @@ import { huellaDe, POR_EXPEDIENTE } from "./garantias.js";
  *
  *  - Secciones: `anexos` (EXP-115 a 117, solo la web y su carpeta temporal), `nc-juridicaexp` (NC-1: la API escribe
  *    `noconformidades_legacy.tbnoconformidades.juridicaexp`), `usuario-tecnico` (EXP-104: la API da de alta una persona
- *    en la Lanzadera) y `eliminar-externo` (EXP-130: con filas de HPS y No Conformidades el expediente no se elimina).
+ *    en la Lanzadera) y `eliminar-externo` (EXP-130: con filas de HPS, No Conformidades y Condor el expediente no se elimina).
  *  - Las filas que el recorrido inserta él mismo (No Conformidades y usuarios de HPS, para que haya algo que mirar)
  *    llevan un id del rango alto reservado (2.100.000.000 + n, nunca los 9xxxxx de HPS) y una marca: código `CERT-…`
- *    en las No Conformidades y nombre = marca de la ejecución en HPS. Las de la Lanzadera las crea la API con un
+ *    en las No Conformidades y en las solicitudes de Condor y nombre = marca de la ejecución en HPS. Las de la Lanzadera las crea la API con un
  *    correo `cert-<hex>-<n>@telefonica.com`.
  *  - TODO se anota en `run.ajenos` ANTES de escribir, y se retira solo por la clave capturada Y por la marca
  *    (`soltarDeAjenas`): primero lo ajeno y luego los expedientes. La matrícula automática `T-AUT-NNN` solo se prueba si
@@ -49,7 +49,7 @@ import { huellaDe, POR_EXPEDIENTE } from "./garantias.js";
 
 /** Primer id del rango alto reservado a las filas que el recorrido inserta en otras aplicaciones. */
 export const ID_AJENO_BASE = 2_100_000_000;
-/** Guardián: ninguna fila de No Conformidades ni de HPS puede quedar con un id por encima de este. */
+/** Guardián: ninguna fila de No Conformidades, HPS ni Condor puede quedar con un id por encima de este. */
 export const LIMITE_GUARDIAN = 2_000_000_000;
 export const PREFIJO_ANEXOS = "cert-anexos-";
 /** Patrón (LIKE) de los correos de la Lanzadera que crea el recorrido. */
@@ -71,13 +71,14 @@ const canon = (v: unknown): string =>
 export const ajenosVacios = (): Ajenos => ({
   nc: [],
   hps: [],
+  condor: [],
   correos: [],
   anexosRaiz: null,
   n: 0,
 });
 
 /** Reserva un id del rango alto y lo anota ANTES de que nadie escriba con él. */
-export function nuevoIdAjeno(run: Pick<Run, "ajenos">, tipo: "nc" | "hps"): number {
+export function nuevoIdAjeno(run: Pick<Run, "ajenos">, tipo: "nc" | "hps" | "condor"): number {
   const id = ID_AJENO_BASE + ++run.ajenos.n;
   run.ajenos[tipo].push(id);
   return id;
@@ -128,6 +129,15 @@ export async function retirarHps(
   return rows.length;
 }
 
+/** Borra las solicitudes de Condor por id capturado Y código `CERT-%`; devuelve cuántas. */
+export async function retirarCondor(db: Kysely<Database>, ids: number[]): Promise<number> {
+  if (ids.length === 0) return 0;
+  const { rows } = await sql`DELETE FROM condor_legacy.tbsolicitudes
+    WHERE idsolicitud = ANY(${ids}::int[]) AND codigosolicitud LIKE 'CERT-%'
+    RETURNING idsolicitud`.execute(db);
+  return rows.length;
+}
+
 /** Borra permisos y usuarios de la Lanzadera por correo capturado Y `cert-%@telefonica.com`. */
 export async function retirarCorreos(
   db: Kysely<Database>,
@@ -171,6 +181,10 @@ export async function soltarDeAjenas(
     const n = await retirarHps(db, ajenos.hps, run.marca);
     info(run, `limpieza: hpst tbusuarios ${n} filas (ids ${ajenos.hps.join(",")})`);
   });
+  await intentar("Condor", async () => {
+    const n = await retirarCondor(db, ajenos.condor);
+    info(run, `limpieza: condor tbsolicitudes ${n} filas (ids ${ajenos.condor.join(",")})`);
+  });
   await intentar("Lanzadera", async () => {
     const n = await retirarCorreos(db, ajenos.correos);
     info(
@@ -186,8 +200,8 @@ export async function soltarDeAjenas(
 }
 
 /**
- * Lo mismo para una purga puntual de expedientes de una ejecución anterior (no hay `run.ajenos`): las filas de HPS y de
- * No Conformidades que apuntan a esos expedientes, solo si están en el rango alto y llevan la marca.
+ * Lo mismo para una purga puntual de expedientes de una ejecución anterior (no hay `run.ajenos`): las filas de HPS, de
+ * No Conformidades y de Condor que apuntan a esos expedientes, solo si están en el rango alto y llevan la marca.
  */
 export async function soltarDeAjenasDe(
   ctx: Pick<Ctx, "db" | "salida">,
@@ -200,9 +214,12 @@ export async function soltarDeAjenasDe(
   const hps = await sql`DELETE FROM hpst_legacy.tbusuarios
     WHERE idexpediente = ANY(${expedientes}::int[]) AND id > ${ID_AJENO_BASE}
       AND nombre LIKE 'CERT-%' RETURNING id`.execute(ctx.db);
+  const condor = await sql`DELETE FROM condor_legacy.tbsolicitudes
+    WHERE idexpediente = ANY(${expedientes}::int[]) AND idsolicitud > ${ID_AJENO_BASE}
+      AND codigosolicitud LIKE 'CERT-%' RETURNING idsolicitud`.execute(ctx.db);
   info(
     ctx,
-    `limpieza: antes de eliminar, noconformidades ${nc.rows.length} y hpst tbusuarios ${hps.rows.length} filas propias (idexpediente ${expedientes.join(",")})`,
+    `limpieza: antes de eliminar, noconformidades ${nc.rows.length}, hpst tbusuarios ${hps.rows.length} y condor tbsolicitudes ${condor.rows.length} filas propias (idexpediente ${expedientes.join(",")})`,
   );
 }
 
@@ -230,10 +247,35 @@ export async function comprobarRestosAjenos(run: Run): Promise<void> {
     hps === 0,
     `quedan ${hps}`,
   );
+  for (const [tabla, columna] of [
+    ["tbsolicitudes", "idsolicitud"],
+    ["tbpeticionessub", "idpeticionsub"],
+  ] as const) {
+    const condor = await contar(
+      sql`SELECT count(*) AS n FROM ${sql.table(`condor_legacy.${tabla}`)}
+        WHERE ${sql.ref(columna)} > ${LIMITE_GUARDIAN}`,
+    );
+    comprobar(
+      run,
+      S,
+      `guardián: 0 filas con ${columna} > ${LIMITE_GUARDIAN.toLocaleString("es-ES")} en condor_legacy.${tabla}`,
+      condor === 0,
+      `quedan ${condor}`,
+    );
+  }
   const codigos =
     await contar(sql`SELECT count(*) AS n FROM noconformidades_legacy.tbnoconformidades
     WHERE codigonoconformidad LIKE 'CERT-%'`);
   comprobar(run, S, "ninguna No Conformidad con código CERT-%", codigos === 0, `quedan ${codigos}`);
+  const solicitudes = await contar(sql`SELECT count(*) AS n FROM condor_legacy.tbsolicitudes
+    WHERE codigosolicitud LIKE 'CERT-%'`);
+  comprobar(
+    run,
+    S,
+    "ninguna solicitud de Condor con código CERT-%",
+    solicitudes === 0,
+    `quedan ${solicitudes}`,
+  );
   const nombres = await contar(sql`SELECT count(*) AS n FROM hpst_legacy.tbusuarios
     WHERE nombre = ${run.marca}`);
   comprobar(
@@ -1171,18 +1213,27 @@ export async function seccionEliminarExterno(
   await sql`INSERT INTO hpst_legacy.tbusuarios (id, nombre, apellido_1, apellido_2, idexpediente)
     VALUES (${hpsId}, ${run.marca}, 'Recorrido', 'Certificación', ${basado})`.execute(run.db);
 
+  // Condor (S4): una solicitud sintética con id del rango alto, anotado ANTES de escribir, y la marca en el código.
+  const condorId = nuevoIdAjeno(run, "condor");
+  const codigoCondor = `${run.marca}-COND-EXT`;
+  await sql`INSERT INTO condor_legacy.tbsolicitudes
+    (idsolicitud, idexpediente, tiposolicitud, codigosolicitud, fechacreacion, usuariocreacion)
+    VALUES (${condorId}, ${basado}, 'CERT', ${codigoCondor}, now(), 'certificacion')`.execute(
+    run.db,
+  );
+
   const antes = await conteosDe(run, basado);
   const rechazo = await ejecutar(
     run,
     S,
-    "DELETE del basado con filas de HPS y No Conformidades",
+    "DELETE del basado con filas de HPS, No Conformidades y Condor",
     basado,
     () => peticion(run, "DELETE", URL_EXP(basado)),
     409,
     "no-registra",
   );
   const esperado = [
-    "Este expediente se usa en otras aplicaciones y no se puede eliminar: HPS (1 fila) y No Conformidades (1 fila).",
+    "Este expediente se usa en otras aplicaciones y no se puede eliminar: HPS (1 fila), No Conformidades (1 fila) y Condor (1 fila).",
     "Este expediente está en uso por usuarios de HPS: ",
     `${run.marca} Recorrido Certificación`,
     "Este expediente tiene No Conformidades asociadas: ",
@@ -1198,28 +1249,30 @@ export async function seccionEliminarExterno(
     await conteosDe(run, basado),
     antes,
   );
-  const siguen = await sql<{ nc: number; hps: number }>`SELECT
+  const siguen = await sql<{ nc: number; hps: number; condor: number }>`SELECT
       (SELECT count(*)::int FROM noconformidades_legacy.tbnoconformidades WHERE idnoconformidad = ${ncId}) AS nc,
-      (SELECT count(*)::int FROM hpst_legacy.tbusuarios WHERE id = ${hpsId}) AS hps`.execute(
+      (SELECT count(*)::int FROM hpst_legacy.tbusuarios WHERE id = ${hpsId}) AS hps,
+      (SELECT count(*)::int FROM condor_legacy.tbsolicitudes WHERE idsolicitud = ${condorId}) AS condor`.execute(
     run.db,
   );
   comprobar(
     run,
     S,
     "el rechazo no toca las filas de las otras aplicaciones",
-    siguen.rows[0]?.nc === 1 && siguen.rows[0]?.hps === 1,
+    siguen.rows[0]?.nc === 1 && siguen.rows[0]?.hps === 1 && siguen.rows[0]?.condor === 1,
     JSON.stringify(siguen.rows[0]),
   );
 
   // Retiradas las filas (por id capturado y marca), el borrado pasa.
   const ncs = await retirarNc(run.db, [ncId]);
   const hps = await retirarHps(run.db, [hpsId], run.marca);
+  const condor = await retirarCondor(run.db, [condorId]);
   comprobar(
     run,
     S,
-    "se retiran la No Conformidad y el usuario de HPS propios",
-    ncs === 1 && hps === 1,
-    `${ncs} y ${hps}`,
+    "se retiran la No Conformidad, el usuario de HPS y la solicitud de Condor propios",
+    ncs === 1 && hps === 1 && condor === 1,
+    `${ncs}, ${hps} y ${condor}`,
   );
   const baja = await ejecutar(
     run,

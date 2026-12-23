@@ -110,6 +110,9 @@ const USOS: readonly Uso[] = [
     tabla: "solicitudes_hps_legacy.tbsolicitudes",
     id: "idexpediente",
   },
+  // Condor (EXP-130, odd/tasks/eliminar-condor.md S1 y S3): solo por id y contado; no es una de las cuatro del Access.
+  { aplicacion: "Condor", tabla: "condor_legacy.tbsolicitudes", id: "idexpediente" },
+  { aplicacion: "Condor", tabla: "condor_legacy.tbpeticionessub", id: "idexpediente" },
   {
     aplicacion: "Automatización",
     tabla: "expedientes_legacy.tbe2eenlaces",

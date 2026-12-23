@@ -97,7 +97,30 @@ const R = "gestion_riesgos_legacy";
 const H = "hpst_legacy";
 const N = "noconformidades_legacy";
 const S = "solicitudes_hps_legacy";
+const C = "condor_legacy";
 const E = "expedientes_legacy";
+
+/** Una solicitud de Condor con las columnas NOT NULL del DDL; el código de solicitud es único. */
+const ponerSolicitudCondor = (idexpediente: number) => {
+  const id = sig();
+  return poner(bd, `${C}.tbsolicitudes`, "idsolicitud", id, {
+    idexpediente,
+    tiposolicitud: "T",
+    codigosolicitud: `COND-DEP-${id}`,
+    fechacreacion: "2026-12-01 10:00:00",
+    usuariocreacion: "sintetico",
+  });
+};
+/** Una petición a suministrador de Condor con las columnas NOT NULL del DDL. */
+const ponerPeticionCondor = (idexpediente: number) =>
+  poner(bd, `${C}.tbpeticionessub`, "idpeticionsub", sig(), {
+    idexpediente,
+    idsuministrador: EMPRESA,
+    tipopeticion: "T",
+    estado: "E",
+    fechacreacion: "2026-12-01 10:00:00",
+    usuariocreacion: "sintetico",
+  });
 
 const CASOS: Caso[] = [
   {
@@ -265,6 +288,18 @@ const CASOS_SIN_LISTA: Caso[] = [
       }),
   },
   {
+    nombre: "condor tbsolicitudes.idexpediente",
+    aplicacion: "Condor",
+    mensaje: una("Condor"),
+    poner: (id) => ponerSolicitudCondor(id),
+  },
+  {
+    nombre: "condor tbpeticionessub.idexpediente",
+    aplicacion: "Condor",
+    mensaje: una("Condor"),
+    poner: (id) => ponerPeticionCondor(id),
+  },
+  {
     nombre: "expedientes tbe2eenlaces: enlace activo (fechabaja nula)",
     aplicacion: "Automatización",
     mensaje: una("Automatización"),
@@ -303,6 +338,8 @@ const TABLAS_FIXTURE: [string, string][] = [
   [`${H}.tbusuariosentidades`, "id"],
   [`${N}.tbnoconformidades`, "idnoconformidad"],
   [`${S}.tbsolicitudes`, "idsolicitud"],
+  [`${C}.tbsolicitudes`, "idsolicitud"],
+  [`${C}.tbpeticionessub`, "idpeticionsub"],
   [`${E}.tbe2eenlaces`, "idenlace"],
   [`${E}.tbe2ecola`, "idcola"],
 ];
@@ -452,15 +489,19 @@ describe("S2 y S3: un caso por tabla y columna de la lista", () => {
       expediente: "EXP/DEP-OTRO",
       idexpediente: OTRO,
     });
+    await ponerSolicitudCondor(OTRO);
+    await ponerPeticionCondor(OTRO);
     const res = await eliminar(X);
     expect(res.statusCode, res.body).toBe(200);
     expect(await existe(X)).toBe(false);
     const { rows } = await sql<{ n: number }>`SELECT (
       (SELECT count(*) FROM agedys_legacy.tbproyectos WHERE idexpediente = ${OTRO}) +
       (SELECT count(*) FROM hpst_legacy.tbusuarios WHERE idexpediente = ${OTRO}) +
-      (SELECT count(*) FROM noconformidades_legacy.tbnoconformidades WHERE idexpediente = ${OTRO})
+      (SELECT count(*) FROM noconformidades_legacy.tbnoconformidades WHERE idexpediente = ${OTRO}) +
+      (SELECT count(*) FROM condor_legacy.tbsolicitudes WHERE idexpediente = ${OTRO}) +
+      (SELECT count(*) FROM condor_legacy.tbpeticionessub WHERE idexpediente = ${OTRO})
     )::int AS n`.execute(bd.db);
-    expect(rows[0]?.n).toBe(3);
+    expect(rows[0]?.n).toBe(5);
   });
 
   describe("E2E (L4: bloquea solo lo vivo; el histórico no impide eliminar y se conserva)", () => {
@@ -664,6 +705,8 @@ describe("S2 y S3: un caso por tabla y columna de la lista", () => {
       idempresausuario: EMPRESA,
       idempresatramitadora: EMPRESA,
     });
+    await ponerSolicitudCondor(X);
+    await ponerPeticionCondor(X);
     await poner(bd, `${E}.tbe2eenlaces`, "idenlace", sig(), {
       idexpediente: X,
       fechaalta: "2026-12-01 10:00:00",
@@ -674,7 +717,7 @@ describe("S2 y S3: un caso por tabla y columna de la lista", () => {
     expect(res.statusCode, res.body).toBe(409);
     expect(res.json()).toEqual({
       error: [
-        `${RESUMEN}AGEDYS (3 filas), Gestión de Riesgos (1 fila), HPS (1 fila), No Conformidades (2 filas), Solicitudes HPS (1 fila) y Automatización (1 fila).`,
+        `${RESUMEN}AGEDYS (3 filas), Gestión de Riesgos (1 fila), HPS (1 fila), No Conformidades (2 filas), Solicitudes HPS (1 fila), Condor (2 filas) y Automatización (1 fila).`,
         PREFIJO.agedys,
         "DPD-DEP-A",
         "DPD-DEP-B",
@@ -817,6 +860,8 @@ describe("falla cerrado: no se puede comprobar el uso en otra aplicación (503)"
     ["hpst_legacy.tbusuariosentidades", "HPS"],
     ["noconformidades_legacy.tbnoconformidades", "No Conformidades"],
     ["solicitudes_hps_legacy.tbsolicitudes", "Solicitudes HPS"],
+    ["condor_legacy.tbsolicitudes", "Condor"],
+    ["condor_legacy.tbpeticionessub", "Condor"],
     ["expedientes_legacy.tbe2ecola", "Automatización"],
   ])("si falta %s, 503 sin borrar nada y un ERROR con su código", async (tabla, aplicacion) => {
     await sql`DROP TABLE ${sql.table(tabla)}`.execute(bd2.db);
@@ -854,10 +899,10 @@ describe("falla cerrado: no se puede comprobar el uso en otra aplicación (503)"
   it("si el rol de la web no puede leer una tabla (falta el GRANT SELECT), 503 sin borrar nada; con el GRANT funciona", async () => {
     await sql.raw(`CREATE ROLE ${ROL} LOGIN PASSWORD 'x'`).execute(bd2.db);
     for (const sentencia of [
-      `GRANT USAGE ON SCHEMA expedientes, expedientes_legacy, agedys_legacy, gestion_riesgos_legacy, hpst_legacy, noconformidades_legacy, solicitudes_hps_legacy TO ${ROL}`,
+      `GRANT USAGE ON SCHEMA expedientes, expedientes_legacy, agedys_legacy, gestion_riesgos_legacy, hpst_legacy, noconformidades_legacy, solicitudes_hps_legacy, condor_legacy TO ${ROL}`,
       `GRANT ALL ON ALL TABLES IN SCHEMA expedientes, expedientes_legacy TO ${ROL}`,
       `GRANT ALL ON ALL SEQUENCES IN SCHEMA expedientes, expedientes_legacy TO ${ROL}`,
-      `GRANT SELECT ON ALL TABLES IN SCHEMA agedys_legacy, gestion_riesgos_legacy, hpst_legacy, solicitudes_hps_legacy TO ${ROL}`,
+      `GRANT SELECT ON ALL TABLES IN SCHEMA agedys_legacy, gestion_riesgos_legacy, hpst_legacy, solicitudes_hps_legacy, condor_legacy TO ${ROL}`,
     ]) {
       await sql.raw(sentencia).execute(bd2.db);
     }
@@ -889,4 +934,47 @@ describe("falla cerrado: no se puede comprobar el uso en otra aplicación (503)"
       app2 = await crear();
     }
   });
+
+  it.each(["condor_legacy.tbsolicitudes", "condor_legacy.tbpeticionessub"])(
+    "si el rol de la web no puede leer %s (falta el GRANT SELECT), 503 de Condor sin borrar nada; con el GRANT funciona",
+    async (tabla) => {
+      await sql.raw(`CREATE ROLE ${ROL} LOGIN PASSWORD 'x'`).execute(bd2.db);
+      const otra =
+        tabla === "condor_legacy.tbsolicitudes"
+          ? "condor_legacy.tbpeticionessub"
+          : "condor_legacy.tbsolicitudes";
+      for (const sentencia of [
+        `GRANT USAGE ON SCHEMA expedientes, expedientes_legacy, agedys_legacy, gestion_riesgos_legacy, hpst_legacy, noconformidades_legacy, solicitudes_hps_legacy, condor_legacy TO ${ROL}`,
+        `GRANT ALL ON ALL TABLES IN SCHEMA expedientes, expedientes_legacy TO ${ROL}`,
+        `GRANT ALL ON ALL SEQUENCES IN SCHEMA expedientes, expedientes_legacy TO ${ROL}`,
+        `GRANT SELECT ON ALL TABLES IN SCHEMA agedys_legacy, gestion_riesgos_legacy, hpst_legacy, noconformidades_legacy, solicitudes_hps_legacy TO ${ROL}`,
+        `GRANT SELECT ON ${otra} TO ${ROL}`,
+      ]) {
+        await sql.raw(sentencia).execute(bd2.db);
+      }
+      const url = new URL(bd2.url);
+      url.username = ROL;
+      url.password = "x";
+      const dbRol = createDb(url.href);
+      app2 = await crear(dbRol);
+      try {
+        const c = await sesionDe(app2, TRAMITADORA);
+        const antes = await filasDe(X, bd2);
+        const res = await borrar(app2, c);
+        expect(res.statusCode, res.body).toBe(503);
+        expect(res.json()).toEqual({ error: NO_COMPROBABLE("Condor") });
+        expect(await filasDe(X, bd2)).toEqual(antes);
+        expect(errores()).toHaveLength(1);
+        expect(errores()[0]?.error?.message).toContain("permission denied");
+        expect(errores()[0]?.details).toMatchObject({ tabla, aplicacion: "Condor" });
+        await sql.raw(`GRANT SELECT ON ${tabla} TO ${ROL}`).execute(bd2.db);
+        const ok = await borrar(app2, c);
+        expect(ok.statusCode, ok.body).toBe(200);
+      } finally {
+        await app2.close();
+        await dbRol.destroy();
+        app2 = await crear();
+      }
+    },
+  );
 });

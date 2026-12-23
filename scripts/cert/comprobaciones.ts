@@ -37,6 +37,8 @@ export type Ajenos = {
   nc: number[];
   /** `hpst_legacy.tbusuarios.id` de los usuarios de HPS creados (nombre = marca de la ejecución). */
   hps: number[];
+  /** `condor_legacy.tbsolicitudes.idsolicitud` de las solicitudes de Condor creadas (código `CERT-…`). */
+  condor: number[];
   /** Correos (`cert-…@telefonica.com`) de los usuarios técnicos que da de alta la API en la Lanzadera. */
   correos: string[];
   /** Carpeta temporal `cert-anexos-…` del almacén de anexos de la API, o `null` si aún no existe. */

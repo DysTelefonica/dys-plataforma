@@ -51,7 +51,7 @@ export const POR_EXPEDIENTE = [
 
 /**
  * Tablas de OTRAS aplicaciones que la web lee o escribe, con lo que NO es de la ejecución: las filas propias (marca
- * `CERT-` en el código de la No Conformidad y en el nombre del usuario de HPS, correo `cert-%@telefonica.com` en la
+ * `CERT-` en el código de la No Conformidad y de la solicitud de Condor y en el nombre del usuario de HPS, correo `cert-%@telefonica.com` en la
  * Lanzadera) quedan fuera de la huella. Todo lo demás no puede cambiar.
  */
 const AJENAS: Record<string, RawBuilder<unknown>> = {
@@ -64,6 +64,8 @@ const AJENAS: Record<string, RawBuilder<unknown>> = {
   "hpst_legacy.tbusuariossubcontratas": sql`true`,
   "hpst_legacy.tbusuariosentidades": sql`true`,
   "solicitudes_hps_legacy.tbsolicitudes": sql`true`,
+  "condor_legacy.tbsolicitudes": sql`coalesce(x.codigosolicitud, '') NOT LIKE 'CERT-%'`,
+  "condor_legacy.tbpeticionessub": sql`true`,
   "agedys_legacy.tbproyectos": sql`true`,
   "agedys_legacy.tbexpedientesanualidades": sql`true`,
   "agedys_legacy.tbexpedientescodigocompras": sql`true`,
