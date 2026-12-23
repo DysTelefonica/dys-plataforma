@@ -1,0 +1,39 @@
+name: paquetes-ci
+
+on:
+  pull_request:
+    paths:
+      - paquetes/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .nvmrc
+      - .github/workflows/paquetes-ci.yml
+  push:
+    branches: [main]
+    paths:
+      - paquetes/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .nvmrc
+      - .github/workflows/paquetes-ci.yml
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: paquetes-ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:paquetes
+      - run: pnpm --filter "./paquetes/*" --if-present typecheck

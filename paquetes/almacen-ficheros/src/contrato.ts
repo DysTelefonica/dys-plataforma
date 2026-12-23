@@ -1,9 +1,6 @@
 import { Readable } from "node:stream";
 import { expect, it } from "vitest";
-import {
-  ErrorAlmacenAnexos,
-  type PuertoAlmacenAnexos,
-} from "./puerto.js";
+import { ErrorAlmacenAnexos, type PuertoAlmacenAnexos } from "./puerto.js";
 
 /**
  * Contrato del puerto de almacenamiento de anexos: lo debe pasar cualquier adaptador (hoy, el de carpeta;

@@ -6,7 +6,11 @@ settings:
 
 importers:
 
-  .: {}
+  .:
+    devDependencies:
+      '@biomejs/biome':
+        specifier: ^2.6.10
+        version: 2.6.10
 
   apps/expedientes:
     dependencies:
