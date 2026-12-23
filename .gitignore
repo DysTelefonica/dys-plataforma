@@ -11,3 +11,11 @@ dist/
 
 # Caché local del registro de skills.
 .atl/
+
+# Backends de Access y copias de bases de datos: nunca en el repositorio.
+*.accdb
+*.accde
+*.laccdb
+*.mdb
+*.bak
+*.dump
