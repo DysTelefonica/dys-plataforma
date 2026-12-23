@@ -23,3 +23,10 @@ dist/
 # Python
 __pycache__/
 .pytest_cache/
+
+# Documentación que no se sube: accesos, usuarios, claves, direcciones e informes de pruebas con capturas.
+docs-local/
+**/docs/uat/evidencias/
+**/docs/uat/ejecucion-*
+**/docs/uat/uat-dev-*
+**/docs/uat/uat-staging-*

@@ -32,3 +32,18 @@ test("rechaza una clave literal de conexión sin mostrar su valor", () => {
 test("admite variables y marcadores", () => {
   con({ "a.md": 'x;PWD=***\nx;PWD=<clave>\nx;PWD=$env:CLAVE\n"x;PWD=" & clave\nx;PWD=;\n' }, (r) => assert.deepEqual(r, []));
 });
+
+test("rechaza usuarios, claves de desarrollo y direcciones de entornos en los documentos, sin mostrar su valor", () => {
+  const correo = ["ana.prueba", "ejemplo.invalid"].join("@");
+  const clave = ["clave", "ejemplo", "1"].join("-");
+  const direccion = ["algo", "dominio-entorno", "eu"].join(".");
+  con({ "a.md": `${correo}\n${clave}\nhttps://${direccion}/x\nlimpio\n` }, (r) => {
+    assert.deepEqual(r.map((i) => i.fichero), ["a.md:1", "a.md:2", "a.md:3"]);
+    assert.doesNotMatch(JSON.stringify(r), /ana\.prueba|ejemplo-1|algo\./);
+  });
+});
+
+test("rechaza la documentación local y los informes de pruebas generados", () => {
+  const ficheros = ["docs-local/accesos.md", "apps/x/docs/uat/evidencias/U01.png", "apps/x/docs/uat/ejecucion-2026-01-01.html"];
+  assert.deepEqual(comprobarPublico(tmpdir(), ficheros).map((i) => i.fichero), ficheros);
+});

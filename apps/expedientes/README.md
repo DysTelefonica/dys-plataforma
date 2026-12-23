@@ -2,7 +2,7 @@
 ## Arranque rápido
 
 ```sh
-docker compose up   # desde apps/expedientes; http://localhost:8000
+docker compose up   # desde apps/expedientes; (dirección del entorno)
 ```
 
 El `compose.yml` local define `MIGRAR_REPLICA=1`: la entrada construye también la réplica de `expedientes_legacy` en esa base desechable. Sin esa variable solo migra el esquema `expedientes`.

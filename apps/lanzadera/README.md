@@ -2,7 +2,7 @@
 ## Arranque rápido
 
 ```sh
-docker compose up -d                           # http://localhost:8000 (migra al arrancar)
+docker compose up -d                           # (dirección del entorno) (migra al arrancar)
 docker compose exec -e ALLOW_DEV_SEED=1 app node dist/server/seed.js   # usuarios y aplicaciones sintéticos
 ```
 
