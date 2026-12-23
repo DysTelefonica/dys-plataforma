@@ -57,6 +57,10 @@ async function baseEnsayo(): Promise<BdTemporal> {
     FROM (SELECT generate_series(1, 40) AS n UNION ALL SELECT 900000 + generate_series(1, 16)) x(n)`.execute(
     bd.db,
   );
+  // Como en el ensayo: las personas de menor id de la Lanzadera están dadas de baja (el recorrido no las puede usar).
+  await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechabaja = '2020-01-01' WHERE id <= 6`.execute(
+    bd.db,
+  );
   // Como en el PostgreSQL común: los responsables son personas de la Lanzadera.
   // La Lanzadera real asigna sus ids por identidad: la API da de alta a una persona técnica sin id (EXP-104).
   await sql`SELECT setval(pg_get_serial_sequence('lanzadera_legacy.tbusuariosaplicaciones', 'id'),
@@ -531,6 +535,30 @@ describe("recorrido de certificación de las escrituras", () => {
         fallos.some((l) => l.includes("tbexpedientesresponsables.idusuario = ids de la Lanzadera")),
       ).toBe(true);
       expect(r.codigo).toBe(1);
+    } finally {
+      await bd.cerrar();
+    }
+  }, 600_000);
+
+  it("S1: sin responsables elegibles (todas las personas de la Lanzadera de baja) se interrumpe con un mensaje claro y no escribe nada", async () => {
+    const bd = await baseEnsayo();
+    try {
+      // Solo dos personas activas (7 y 8): una escribe y queda un único responsable posible, no los dos que hacen falta.
+      await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechabaja = '2020-01-01'
+        WHERE id NOT IN (7, 8)`.execute(bd.db);
+      const cuenta = async () =>
+        (
+          await sql<{ n: number }>`SELECT (SELECT count(*) FROM expedientes_legacy.tbexpedientes)
+            + (SELECT count(*) FROM expedientes_legacy.tbexpedientesresponsables)
+            + (SELECT count(*) FROM expedientes_legacy.tbultimocambio) AS n`.execute(bd.db)
+        ).rows[0]?.n;
+      const antes = await cuenta();
+      const r = ejecutar(conNombre(bd), conNombre(bd));
+      expect(r.salida).toMatch(
+        /^FALLA \[recorrido\] interrumpido — .*responsables: dos personas elegibles/m,
+      );
+      expect(r.codigo).toBe(1);
+      expect(await cuenta()).toBe(antes);
     } finally {
       await bd.cerrar();
     }

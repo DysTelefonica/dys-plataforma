@@ -74,7 +74,7 @@ async function bloquear(trx: Trx, id: number): Promise<void> {
  * `Nombre` y sin mirar sus permisos. Mientras el acceso sea el provisional, las personas con cuenta web que la Lanzadera
  * no tiene (su `id_lanzadera` es sintético) se ofrecen igual; si la Lanzadera las tiene, manda ella: de baja no se ofrecen.
  */
-const USUARIOS_ELEGIBLES = sql`(
+export const USUARIOS_ELEGIBLES = sql`(
   SELECT l.id, coalesce(l.nombre, '') AS nombre FROM lanzadera_legacy.tbusuariosaplicaciones l
   WHERE l.fechabaja IS NULL
   UNION ALL

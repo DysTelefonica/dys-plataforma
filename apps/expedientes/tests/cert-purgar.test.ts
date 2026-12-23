@@ -27,6 +27,9 @@ beforeAll(async () => {
   await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones (id, nombre, correousuario, usuariored, esadministrador)
     SELECT n, 'Persona ' || n, 'persona' || n || '@ejemplo.invalid', 'persona' || n, 'No'
     FROM generate_series(1, 40) x(n)`.execute(bd.db);
+  // `elegirDatos` exige una persona activa con cada rol (calidad y seguridad), como el recorrido.
+  await sql`INSERT INTO expedientes_legacy.tbresponsablesporrol (idresponsableporrol, idusuario, rol)
+    VALUES (101, 7, 'Calidad'), (102, 8, 'Seguridad')`.execute(bd.db);
   await sql`INSERT INTO expedientes_legacy.tbexpedientes
     (idexpediente, idexpedientepadre, titulo, nemotecnico, codexp, contratistaprincipal)
     VALUES (${AM}, NULL, 'CERT-T AM', 'CERT-T', 'CERT-T/AM', 'No'),

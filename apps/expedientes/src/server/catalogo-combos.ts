@@ -36,6 +36,11 @@ const catalogo = async (
     )
   ).rows;
 
+/** Los ids de la Lanzadera con ese rol en `TbResponsablesPorRol`: lo que ofrece el combo y lo que el alta acepta. */
+export const IDS_CON_ROL = (rol: "Calidad" | "Seguridad") =>
+  sql`(SELECT r.idusuario FROM ${sql.table(`${L}.tbresponsablesporrol`)} r
+        WHERE lower(r.rol) = lower(${rol}))`;
+
 const porRol = async (
   db: QueryExecutorProvider,
   rol: "Calidad" | "Seguridad",
@@ -44,8 +49,7 @@ const porRol = async (
   (
     await sql<OpcionCombo>`SELECT u.id_lanzadera AS id, u.nombre FROM expedientes.usuarios u
       WHERE u.id_lanzadera = ${actual}
-         OR u.id_lanzadera IN (SELECT r.idusuario FROM ${sql.table(`${L}.tbresponsablesporrol`)} r
-                     WHERE lower(r.rol) = lower(${rol}))
+         OR u.id_lanzadera IN ${IDS_CON_ROL(rol)}
       ORDER BY lower(u.nombre), u.id_lanzadera`.execute(db)
   ).rows;
 

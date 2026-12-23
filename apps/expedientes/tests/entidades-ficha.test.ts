@@ -510,8 +510,8 @@ describe("Responsables: usuarios de la Lanzadera sin cuenta web (alta de técnic
   it("si la persona con cuenta web existe en la Lanzadera manda la Lanzadera: su nombre en el combo y en la ficha, y de baja no se ofrece ni se acepta", async () => {
     await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones
       (id, correousuario, nombre, activado, fechabaja)
-      VALUES (${CARLA.lanzadera}, 'usuario-dc5caaf0@telefonica.com', 'Carla En La Lanzadera', -1, NULL),
-             (${MARTA_ID.lanzadera}, 'usuario-f1bf2177@telefonica.com', 'Marta De Baja', 0, '2026-01-01 00:00:00')`.execute(
+      VALUES (${CARLA.lanzadera}, 'prueba.p0101@telefonica.com', 'Prueba 0101 En La Lanzadera', -1, NULL),
+             (${MARTA_ID.lanzadera}, 'prueba.p0102@telefonica.com', 'Prueba 0102 De Baja', 0, '2026-01-01 00:00:00')`.execute(
       bd.db,
     );
     try {
@@ -519,7 +519,7 @@ describe("Responsables: usuarios de la Lanzadera sin cuenta web (alta de técnic
         await get(`/api/expedientes/${EXP}/entidades/opciones`)
       ).json<OpcionesEntidadesFicha>();
       expect(opciones.usuarios.filter((u) => u.id === CARLA.lanzadera)).toEqual([
-        { id: CARLA.lanzadera, nombre: "Carla En La Lanzadera" },
+        { id: CARLA.lanzadera, nombre: "Prueba 0101 En La Lanzadera" },
       ]);
       expect(opciones.usuarios.map((u) => u.id)).not.toContain(MARTA_ID.lanzadera);
       const marta = await post(`/api/expedientes/${EXP}/responsables`, {
@@ -533,7 +533,7 @@ describe("Responsables: usuarios de la Lanzadera sin cuenta web (alta de técnic
       expect(carla.statusCode, carla.body).toBe(204);
       const lista = (await get(`/api/expedientes/${EXP}`)).json<Ficha>().entidades.detalle
         .responsables;
-      expect(lista.map((r) => r.nombre)).toEqual(["Carla En La Lanzadera"]);
+      expect(lista.map((r) => r.nombre)).toEqual(["Prueba 0101 En La Lanzadera"]);
     } finally {
       await sql`DELETE FROM lanzadera_legacy.tbusuariosaplicaciones
         WHERE id IN (${CARLA.lanzadera}, ${MARTA_ID.lanzadera})`.execute(bd.db);

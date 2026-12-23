@@ -1,7 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { hash } from "@node-rs/argon2";
 import { type Kysely, sql } from "kysely";
+import { IDS_CON_ROL } from "../../src/server/catalogo-combos.js";
 import type { Database } from "../../src/server/db.js";
+import { USUARIOS_ELEGIBLES } from "../../src/server/entidades-ficha.js";
 import { type Ctx, Interrumpido, info } from "./comprobaciones.js";
 
 /*
@@ -61,14 +63,18 @@ const exigir = (valores: number[], minimo: number, que: string): number[] => {
   return valores;
 };
 
-/** Elige la persona que escribe: la ya mapeada a la web o, si no, la de menor id sin fila de TbUltimoCambio. */
+/**
+ * Elige la persona que escribe: activa (`fechabaja IS NULL`) y, entre ellas, la ya mapeada a la web o, si no, la de
+ * menor id sin fila de TbUltimoCambio.
+ */
 async function elegirPersona(db: Kysely<Database>): Promise<number> {
   let rows: { id: number }[];
   try {
     rows = (
       await sql<{ id: number }>`SELECT l.id
         FROM lanzadera_legacy.tbusuariosaplicaciones l
-        WHERE NOT EXISTS (SELECT 1 FROM expedientes.usuarios u
+        WHERE l.fechabaja IS NULL
+          AND NOT EXISTS (SELECT 1 FROM expedientes.usuarios u
                           WHERE u.id_lanzadera = l.id AND u.email <> ${CORREO_CERT})
         ORDER BY EXISTS (SELECT 1 FROM expedientes.usuarios u
                          WHERE u.id_lanzadera = l.id AND u.email = ${CORREO_CERT}) DESC,
@@ -81,7 +87,8 @@ async function elegirPersona(db: Kysely<Database>): Promise<number> {
     throw new Interrumpido("No se puede leer lanzadera_legacy.tbusuariosaplicaciones");
   }
   const id = rows[0]?.id;
-  if (id === undefined) throw new Interrumpido("Sin personas elegibles en la Lanzadera");
+  if (id === undefined)
+    throw new Interrumpido("Sin personas activas en la Lanzadera para la persona que escribe");
   return id;
 }
 
@@ -89,19 +96,31 @@ export async function elegirDatos(ctx: Pick<Ctx, "db" | "salida">): Promise<Dato
   const { db } = ctx;
   const u0 = await elegirPersona(db);
 
+  // Solo las que `altaResponsable` acepta (`USUARIOS_ELEGIBLES`) y que además están en la Lanzadera: la FK de
+  // `TbExpedientesResponsables` apunta a ella.
   const personas = (
-    await sql<{ id: number }>`SELECT id FROM lanzadera_legacy.tbusuariosaplicaciones
-      WHERE id <> ${u0} ORDER BY id LIMIT 2`.execute(db)
+    await sql<{ id: number }>`SELECT u.id FROM ${USUARIOS_ELEGIBLES} u
+      WHERE u.id <> ${u0}
+        AND EXISTS (SELECT 1 FROM lanzadera_legacy.tbusuariosaplicaciones l WHERE l.id = u.id)
+      ORDER BY u.id LIMIT 2`.execute(db)
   ).rows.map((r) => r.id);
-  const [r1, r2] = exigir(personas, 2, "dos personas más en la Lanzadera");
+  const [r1, r2] = exigir(
+    personas,
+    2,
+    "responsables: dos personas elegibles (activas) de la Lanzadera",
+  );
 
-  const conRol = async (rol: string): Promise<number | null> =>
-    (
-      await sql<{ id: number | null }>`SELECT min(r.idusuario) AS id
-        FROM ${sql.table(`${L}.tbresponsablesporrol`)} r
-        JOIN lanzadera_legacy.tbusuariosaplicaciones l ON l.id = r.idusuario
-        WHERE lower(r.rol) = ${rol}`.execute(db)
-    ).rows[0]?.id ?? null;
+  // Con el rol en `TbResponsablesPorRol` (el combo del alta) y activa en la Lanzadera.
+  const conRol = async (rol: "Calidad" | "Seguridad"): Promise<number> => {
+    const id = (
+      await sql<{ id: number | null }>`SELECT min(l.id) AS id
+        FROM lanzadera_legacy.tbusuariosaplicaciones l
+        WHERE l.fechabaja IS NULL AND l.id IN ${IDS_CON_ROL(rol)}`.execute(db)
+    ).rows[0]?.id;
+    if (id === null || id === undefined)
+      throw new Interrumpido(`Sin persona activa con el rol ${rol} (TbResponsablesPorRol)`);
+    return id;
+  };
 
   const [organo] = exigir(
     await primeros(db, "tborganoscontratacion", "idorganocontratacion", 1),
@@ -161,8 +180,8 @@ export async function elegirDatos(ctx: Pick<Ctx, "db" | "salida">): Promise<Dato
   const datos: Datos = {
     u0,
     responsables: [r1 as number, r2 as number],
-    calidad: await conRol("calidad"),
-    seguridad: await conRol("seguridad"),
+    calidad: await conRol("Calidad"),
+    seguridad: await conRol("Seguridad"),
     organo: organo as number,
     ejercito,
     grado: (await primeros(db, "tbgradosclasificacion", "idgradoclasificacion", 1))[0] ?? null,
@@ -250,7 +269,7 @@ export async function prepararTecnico(db: Kysely<Database>, datos: Datos): Promi
   if (previa.rows.length > 0) return password;
   const libre = (
     await sql<{ id: number }>`SELECT l.id FROM lanzadera_legacy.tbusuariosaplicaciones l
-      WHERE l.id <> ${datos.u0}
+      WHERE l.id <> ${datos.u0} AND l.fechabaja IS NULL
         AND NOT EXISTS (SELECT 1 FROM expedientes.usuarios u WHERE u.id_lanzadera = l.id)
       ORDER BY l.id LIMIT 1`.execute(db)
   ).rows[0]?.id;
