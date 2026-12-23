@@ -10,6 +10,7 @@ import {
 } from "../shared/suplantacion.js";
 import type { AuthDeps } from "./auth.js";
 import type { Database } from "./db.js";
+import { administradoresLegacy, personaLegacyDe } from "./permisos-legacy.js";
 import {
   anotarEvento,
   aSuplantacionPublica,
@@ -99,13 +100,15 @@ export function registrarSuplantacion(app: FastifyInstance, deps: AuthDeps): voi
     }
     const sujeto = await db
       .selectFrom("usuarios")
-      .select(["id", "es_admin"])
+      .select(["id", "email"])
       .where("id", "=", sujetoId)
       .executeTakeFirst();
     if (!sujeto) return reply.code(404).send({ error: "La persona no existe." });
-    if (sujeto.es_admin) {
+    const estado = await personaLegacyDe(db, sujeto.email);
+    if (estado?.esAdministrador) {
       return reply.code(403).send({ error: "No se puede ver como una persona administradora." });
     }
+    if (!estado?.activa) return reply.code(409).send({ error: "Esa persona no está activa." });
 
     const inicio = ahora();
     let id: number;
@@ -269,16 +272,20 @@ export function registrarSuplantacion(app: FastifyInstance, deps: AuthDeps): voi
     if (!identidad) return undefined;
     const filas = await db
       .selectFrom("usuarios")
-      .select(["id", "nombre", "cargo", "email", "es_admin"])
+      .select(["id", "nombre", "cargo", "email"])
       .orderBy("nombre")
       .execute();
+    const administradores = await administradoresLegacy(
+      db,
+      filas.map((p) => p.email),
+    );
     return {
       personas: filas.map((p) => ({
         id: p.id,
         nombre: p.nombre,
         cargo: p.cargo,
         email: p.email,
-        esAdmin: p.es_admin,
+        esAdmin: administradores.has(p.email.toLowerCase()),
       })),
     };
   });

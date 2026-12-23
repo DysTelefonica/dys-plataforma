@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
 import type { FastifyInstance } from "fastify";
-import { sql } from "kysely";
+import { type Kysely, sql } from "kysely";
 import { type AppOptions, buildApp } from "../src/server/app.js";
 import { loadDatabaseUrl } from "../src/server/config.js";
-import { createDb } from "../src/server/db.js";
+import { createDb, type Database } from "../src/server/db.js";
 import { type Cuenta, correoDeCuenta, sembrar } from "../src/server/seed-datos.js";
 
 export const SESSION_SECRET = "NO-USAR-e3327-xxxxxxxxxxxxxxxxxxxxxxxxxx";
@@ -15,7 +15,8 @@ export const CREDENCIALES = {
   personas: `personas-${azar()}`,
   administradores: `administradores-${azar()}`,
 };
-const correo = (cuenta: Cuenta) => correoDeCuenta(CREDENCIALES.correoBase, cuenta);
+export const correoDe = (cuenta: Cuenta) => correoDeCuenta(CREDENCIALES.correoBase, cuenta);
+const correo = correoDe;
 export const LUCIA = correo("tramitadora");
 export const MARTA = correo("admin1");
 export const IVAN = correo("admin2");
@@ -44,6 +45,49 @@ export async function crearApp(
     plugins,
   });
 }
+
+/** Abre una conexión de prueba, ejecuta y la cierra. */
+export async function conBd<T>(fn: (db: Kysely<Database>) => Promise<T>): Promise<T> {
+  const db = createDb(loadDatabaseUrl());
+  try {
+    return await fn(db);
+  } finally {
+    await db.destroy();
+  }
+}
+
+/** Cambia columnas de la fila de una persona en `tbusuariosaplicaciones` (la réplica de la BD de pruebas). */
+export const ponerPersona = (
+  correo: string,
+  cambios: Record<string, string | number | Date | null>,
+) =>
+  conBd((db) =>
+    sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones
+      SET ${sql.join(Object.entries(cambios).map(([c, v]) => sql`${sql.ref(c)} = ${v}`))}
+      WHERE correousuario = ${correo}`.execute(db),
+  );
+
+/** Sustituye la fila de permisos de una persona en una aplicación (crea la aplicación si no existe). */
+export const fijarPermisos = (
+  correo: string,
+  idaplicacion: number,
+  valores: Record<string, string | null> = {},
+) =>
+  conBd(async (db) => {
+    await sql`INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion) VALUES (${idaplicacion})
+      ON CONFLICT DO NOTHING`.execute(db);
+    await sql`DELETE FROM lanzadera_legacy.tbusuariosaplicacionespermisos
+      WHERE correousuario = ${correo} AND idaplicacion = ${idaplicacion}`.execute(db);
+    const columnas = ["correousuario", "idaplicacion", ...Object.keys(valores)];
+    await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicacionespermisos (${sql.join(columnas.map((c) => sql.ref(c)))})
+      VALUES (${sql.join([correo, idaplicacion, ...Object.values(valores)])})`.execute(db);
+  });
+
+export const quitarPermisos = (correo: string) =>
+  conBd((db) =>
+    sql`DELETE FROM lanzadera_legacy.tbusuariosaplicacionespermisos
+      WHERE correousuario = ${correo}`.execute(db),
+  );
 
 /** Vacía sesiones, suplantaciones, auditoría y avisos para que cada prueba parta de cero. */
 export async function limpiarSuplantaciones(): Promise<void> {

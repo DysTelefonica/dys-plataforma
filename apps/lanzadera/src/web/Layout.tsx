@@ -28,6 +28,11 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
       <a className="skip" href="#main">
         Saltar al contenido
       </a>
+      {me.entornoPruebas && (
+        <p className="pruebas" role="note">
+          <b>Entorno de pruebas.</b> Los datos no son reales.
+        </p>
+      )}
       {suplantacion && (
         <>
           <div

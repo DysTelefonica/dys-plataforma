@@ -3,6 +3,7 @@ import type { Kysely } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadDatabaseUrl } from "../src/server/config.js";
 import { createDb, type Database } from "../src/server/db.js";
+import { NINGUN_PERMISO } from "../src/shared/permisos.js";
 import {
   crearApp,
   ELENA,
@@ -244,8 +245,13 @@ describe("modo «Ver como»: solo lectura", () => {
     });
     expect(me.esAdmin).toBe(false);
     expect(me.aplicaciones).toHaveLength(8);
-    expect(me.aplicaciones[0]).toMatchObject({ clave: "expedientes", perfil: "Tramitación" });
+    expect(me.aplicaciones[0]).toMatchObject({
+      clave: "expedientes",
+      permisos: { ...NINGUN_PERMISO, EsUsuarioTecnico: true },
+    });
     expect(me.otrasAplicaciones.map((a: { clave: string }) => a.clave)).toEqual([
+      "contratos",
+      "agedys-tec",
       "seguridad",
       "brass",
     ]);
@@ -275,7 +281,7 @@ describe("modo «Ver como»: solo lectura", () => {
       "nc",
       "solicitudes-hps",
       "condor",
-      "apgedys",
+      "agedys-eco",
       "registros",
       "riesgos",
     ]);

@@ -506,7 +506,17 @@ main {
   }
 }
 
-/* Tarjetas por aplicación (design/inicio-lanzadera/01-rejilla-tarjetas.html) */
+.pruebas {
+  margin: 0;
+  padding: 6px 24px;
+  background: var(--amb-t);
+  border-bottom: 1px solid var(--amb-b);
+  color: var(--amb);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Tarjetas por aplicación */
 .go {
   margin-top: auto;
   display: inline-flex;
@@ -536,8 +546,8 @@ main {
   box-shadow: var(--sh);
   transition: box-shadow 0.15s;
 }
-.tile:hover,
-.tile:focus-within {
+.tile:not(.sinweb):hover,
+.tile:not(.sinweb):focus-within {
   box-shadow: 0 10px 22px rgba(15, 27, 51, 0.15);
 }
 .tile:hover .go,
@@ -619,10 +629,7 @@ main {
   padding: 0;
   border-top: 1px solid #e5e9f1;
 }
-.dst a {
-  /* Encima del enlace que cubre la tarjeta: cada destacado lleva a su asunto. */
-  position: relative;
-  z-index: 1;
+.dst li > div {
   display: grid;
   gap: 4px;
   padding: 8px 0;
@@ -630,10 +637,6 @@ main {
   color: var(--ink);
   text-decoration: none;
   font-size: 13px;
-}
-.dst a:hover .tt {
-  color: var(--pri);
-  text-decoration: underline;
 }
 .dst1 {
   display: flex;

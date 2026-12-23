@@ -13,5 +13,6 @@ const app = await buildApp({
   sessionSecret: config.sessionSecret,
   webRoot,
   trustProxy: config.trustProxy,
+  entorno: config.entorno,
 });
 await app.listen({ port: config.port, host: "0.0.0.0" });

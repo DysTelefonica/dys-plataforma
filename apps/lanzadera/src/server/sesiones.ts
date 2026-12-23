@@ -13,6 +13,8 @@ export type Sesion = {
   id: string;
   /** La persona que ha iniciado sesión, también durante una suplantación. */
   usuarioId: number;
+  /** Su correo (en minúsculas), con el que se busca en el legacy. */
+  correo: string;
   suplantacionId: number | null;
 };
 
@@ -59,12 +61,15 @@ export async function sesionDe(
   if (!token) return null;
   const id = hashId(token);
   const fila = await db
-    .selectFrom("sesiones")
-    .select(["usuario_id", "suplantacion_id"])
-    .where("id", "=", id)
-    .where("expira_en", ">", ahora)
+    .selectFrom("sesiones as s")
+    .innerJoin("usuarios as u", "u.id", "s.usuario_id")
+    .select(["s.usuario_id", "s.suplantacion_id", "u.email"])
+    .where("s.id", "=", id)
+    .where("s.expira_en", ">", ahora)
     .executeTakeFirst();
-  return fila ? { id, usuarioId: fila.usuario_id, suplantacionId: fila.suplantacion_id } : null;
+  return fila
+    ? { id, usuarioId: fila.usuario_id, correo: fila.email, suplantacionId: fila.suplantacion_id }
+    : null;
 }
 
 export async function cerrarSesion(

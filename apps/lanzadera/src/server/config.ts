@@ -1,5 +1,7 @@
 import { isIP } from "node:net";
 import { z } from "zod";
+import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
+import type { Entorno } from "./auth.js";
 
 /** Una IP o un CIDR válidos. */
 function esIpOCidr(valor: string): boolean {
@@ -30,11 +32,42 @@ const trustProxySchema = z
     return lista;
   });
 
+/** `clave=https://…` separadas por comas: qué aplicaciones tienen versión web y dónde. */
+const aplicacionesWebSchema = z
+  .string()
+  .default("")
+  .transform((valor, ctx): Map<string, string> => {
+    const webs = new Map<string, string>();
+    for (const par of valor.split(",").map((p) => p.trim())) {
+      if (!par) continue;
+      const corte = par.indexOf("=");
+      const clave = par.slice(0, corte).trim();
+      const url = par.slice(corte + 1).trim();
+      const conocida = APLICACIONES_LEGACY.some((a) => a.clave === clave);
+      if (
+        !conocida ||
+        webs.has(clave) ||
+        !/^https?:\/\/[^\s"'<>]+$/.test(url) ||
+        !URL.canParse(url)
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          message: `APLICACIONES_WEB: «${clave || par}» no es una aplicación conocida, está repetida o no lleva una dirección http(s)`,
+        });
+        return z.NEVER;
+      }
+      webs.set(clave, url);
+    }
+    return webs;
+  });
+
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   SESSION_SECRET: z.string().min(32),
   APP_COMMIT: z.string().min(1).default("dev"),
   TRUST_PROXY: trustProxySchema,
+  APLICACIONES_WEB: aplicacionesWebSchema,
+  ENTORNO_PRUEBAS: z.enum(["0", "1"]).default("0"),
   PORT: z.coerce.number().int().min(1).max(65535).default(8000),
 });
 
@@ -44,6 +77,7 @@ export type Config = {
   commit: string;
   port: number;
   trustProxy: boolean | number | string[];
+  entorno: Entorno;
 };
 
 /** Para las órdenes de línea (migrar, sembrar) que solo necesitan la BD. */
@@ -59,5 +93,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     commit: parsed.APP_COMMIT,
     port: parsed.PORT,
     trustProxy: parsed.TRUST_PROXY,
+    entorno: {
+      aplicacionesWeb: parsed.APLICACIONES_WEB,
+      entornoPruebas: parsed.ENTORNO_PRUEBAS === "1",
+    },
   };
 }

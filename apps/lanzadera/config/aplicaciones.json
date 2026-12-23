@@ -1,0 +1,14 @@
+[
+  { "clave": "riesgos", "idaplicacion": 5 },
+  { "clave": "brass", "idaplicacion": 6 },
+  { "clave": "nc", "idaplicacion": 8 },
+  { "clave": "registros", "idaplicacion": 10 },
+  { "clave": "seguridad", "idaplicacion": 16 },
+  { "clave": "hps", "idaplicacion": 17 },
+  { "clave": "contratos", "idaplicacion": 18 },
+  { "clave": "expedientes", "idaplicacion": 19 },
+  { "clave": "agedys-eco", "idaplicacion": 2 },
+  { "clave": "agedys-tec", "idaplicacion": 3 },
+  { "clave": "solicitudes-hps", "idaplicacion": 22 },
+  { "clave": "condor", "idaplicacion": 23 }
+]

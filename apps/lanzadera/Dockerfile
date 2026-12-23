@@ -28,6 +28,7 @@ WORKDIR /app/apps/lanzadera
 COPY --from=prod-deps /app/node_modules /app/node_modules
 COPY --from=prod-deps /app/apps/lanzadera/node_modules ./node_modules
 COPY --from=build /app/apps/lanzadera/dist ./dist
+COPY --from=build /app/apps/lanzadera/config ./config
 COPY --chmod=755 apps/lanzadera/docker-entrypoint.sh ./
 USER node
 EXPOSE 8000

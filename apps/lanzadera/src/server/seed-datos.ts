@@ -1,15 +1,17 @@
 import { hash } from "@node-rs/argon2";
-import type { Kysely } from "kysely";
-import type { Perfil } from "../shared/perfil.js";
+import { type Kysely, sql } from "kysely";
+import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
 import type { Database } from "./db.js";
 
 const APLICACIONES = [
   ["expedientes", "Expedientes", "Contratación y seguimiento de expedientes"],
+  ["contratos", "Gestión de Contratos", "Contratos y su seguimiento"],
   ["hps", "HPS", "Gestión de accesos y habilitaciones"],
   ["nc", "No Conformidades", "Incidencias y acciones correctoras"],
   ["solicitudes-hps", "Solicitudes HPS", "Altas, cambios y bajas de habilitación"],
   ["condor", "Condor", "Seguimiento de empresas y certificados"],
-  ["apgedys", "APGEDYS", "Programas y gestión documental"],
+  ["agedys-eco", "AGEDYS ECO", "Gestión económica de programas"],
+  ["agedys-tec", "AGEDYS TEC", "Gestión técnica de programas"],
   ["registros", "Registros", "Registro de entrada y salida"],
   ["riesgos", "Gestión de Riesgos", "Análisis y seguimiento de riesgos"],
   ["seguridad", "Seguridad", "Incidentes, auditorías y medidas de seguridad de la información"],
@@ -19,16 +21,34 @@ const APLICACIONES = [
 /** Cuentas sintéticas. El correo de cada una sale de `SEED_CORREO_BASE` (`correoDeCuenta`), nunca del código. */
 export type Cuenta = "tramitadora" | "admin1" | "admin2" | "tramitador" | "calidad";
 
+/** Indicador del legacy que se activa en cada acceso sintético; el resto de los siete queda en «No». */
+export type Indicador = "EsUsuarioAdministrador" | "EsUsuarioCalidad" | "EsUsuarioTecnico";
+
+const COLUMNA: Record<Indicador, string> = {
+  EsUsuarioAdministrador: "esusuarioadministrador",
+  EsUsuarioCalidad: "esusuariocalidad",
+  EsUsuarioTecnico: "esusuariotecnico",
+};
+const SIETE = [
+  "esusuarioadministrador",
+  "esusuariocalidad",
+  "esusuarioeconomia",
+  "esusuariosecretaria",
+  "esusuariotecnico",
+  "esusuariosinacceso",
+  "esusuariocalidadavisos",
+];
+
 type Usuario = {
   cuenta: Cuenta;
   nombre: string;
   cargo: string;
   esAdmin: boolean;
-  accesos: Record<string, Perfil>;
+  accesos: Record<string, Indicador>;
 };
 
-const TODAS: Record<string, Perfil> = Object.fromEntries(
-  APLICACIONES.map(([clave]) => [clave, "Responsable" as const]),
+const TODAS: Record<string, Indicador> = Object.fromEntries(
+  APLICACIONES.map(([clave]) => [clave, "EsUsuarioAdministrador" as const]),
 );
 
 export const USUARIOS: Usuario[] = [
@@ -39,14 +59,14 @@ export const USUARIOS: Usuario[] = [
     esAdmin: false,
     // Sin acceso a Seguridad ni a BRASS.
     accesos: {
-      expedientes: "Tramitación",
-      hps: "Consulta",
-      nc: "Tramitación",
-      "solicitudes-hps": "Tramitación",
-      condor: "Consulta",
-      apgedys: "Consulta",
-      registros: "Tramitación",
-      riesgos: "Consulta",
+      expedientes: "EsUsuarioTecnico",
+      hps: "EsUsuarioCalidad",
+      nc: "EsUsuarioTecnico",
+      "solicitudes-hps": "EsUsuarioTecnico",
+      condor: "EsUsuarioCalidad",
+      "agedys-eco": "EsUsuarioCalidad",
+      registros: "EsUsuarioTecnico",
+      riesgos: "EsUsuarioCalidad",
     },
   },
   {
@@ -68,7 +88,11 @@ export const USUARIOS: Usuario[] = [
     nombre: "Persona Prueba26",
     cargo: "Tramitador · Contratación",
     esAdmin: false,
-    accesos: { expedientes: "Tramitación", condor: "Consulta", registros: "Consulta" },
+    accesos: {
+      expedientes: "EsUsuarioTecnico",
+      condor: "EsUsuarioCalidad",
+      registros: "EsUsuarioCalidad",
+    },
   },
   {
     cuenta: "calidad",
@@ -76,10 +100,10 @@ export const USUARIOS: Usuario[] = [
     cargo: "Técnica · Calidad",
     esAdmin: false,
     accesos: {
-      expedientes: "Consulta",
-      nc: "Responsable",
-      registros: "Consulta",
-      riesgos: "Tramitación",
+      expedientes: "EsUsuarioCalidad",
+      nc: "EsUsuarioAdministrador",
+      registros: "EsUsuarioCalidad",
+      riesgos: "EsUsuarioTecnico",
     },
   },
 ];
@@ -96,20 +120,79 @@ export type CredencialesSiembra = {
   administradores: string;
 };
 
-/** Deja registrado el catálogo de aplicaciones y devuelve el id de cada clave. */
-export async function registrarAplicaciones(db: Kysely<Database>): Promise<Map<string, number>> {
+const idLegacyDe = (clave: string): number => {
+  const id = APLICACIONES_LEGACY.find((a) => a.clave === clave)?.idaplicacion;
+  if (id === undefined)
+    throw new Error(`Aplicación sin idaplicacion en config/aplicaciones.json: ${clave}`);
+  return id;
+};
+
+/**
+ * Deja registrado el catálogo de aplicaciones: el de la web y el de la réplica de `lanzadera_legacy`
+ * (`tbaplicaciones`, con los ids del fichero de configuración). Lo que ya hubiera en la réplica no se toca.
+ */
+export async function registrarAplicaciones(db: Kysely<Database>): Promise<void> {
   for (const [clave, nombre, descripcion] of APLICACIONES) {
+    const idaplicacion = idLegacyDe(clave);
     await db
       .insertInto("aplicaciones")
       .values({ clave, nombre, descripcion })
       .onConflict((oc) => oc.column("clave").doUpdateSet({ nombre, descripcion }))
       .execute();
+    await sql`INSERT INTO lanzadera_legacy.tbaplicaciones
+        (idaplicacion, nombreaplicacion, nombrecorto, tituloaplicacion, enpruebas)
+      VALUES (${idaplicacion}, ${nombre}, ${nombre}, ${nombre}, 'No')
+      ON CONFLICT (idaplicacion) DO NOTHING`.execute(db);
   }
-  const apps = await db.selectFrom("aplicaciones").select(["id", "clave"]).execute();
-  return new Map(apps.map((a) => [a.clave, a.id]));
 }
 
-/** Deja las aplicaciones y los usuarios sintéticos en su estado inicial; se puede repetir. */
+/**
+ * Deja a una persona activa en `tbusuariosaplicaciones`, con cada NOT NULL asignado de forma explícita. El `id`
+ * sale de la identidad (nunca se envía) y no se escribe ninguna contraseña. Devuelve la clave de la fila.
+ */
+export async function registrarPersonaLegacy(
+  db: Kysely<Database>,
+  p: { correo: string; nombre: string; esAdministrador: boolean },
+): Promise<string> {
+  const administrador = p.esAdministrador ? "Sí" : "No";
+  const { rows } = await sql<{ correousuario: string }>`
+    SELECT correousuario FROM lanzadera_legacy.tbusuariosaplicaciones
+    WHERE lower(btrim(correousuario)) = lower(btrim(${p.correo}))`.execute(db);
+  const existente = rows[0]?.correousuario;
+  if (existente !== undefined) {
+    await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones
+      SET nombre = ${p.nombre}, activado = -1, fechabaja = NULL, fechabloqueo = NULL,
+          esadministrador = ${administrador}, permisosasignados = -1
+      WHERE correousuario = ${existente}`.execute(db);
+    return existente;
+  }
+  await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones
+      (correousuario, nombre, activado, tienequecambiarlacontrasenia, usuarioimborrable,
+       esadministrador, permisosasignados, passwordnuncacaduca, mantenerlanzaderaabierta,
+       paratareasprogramadas, fechabaja, fechabloqueo)
+    VALUES (${p.correo}, ${p.nombre}, -1, 0, 0, ${administrador}, -1, 0, 0, 0, NULL, NULL)`.execute(
+    db,
+  );
+  return p.correo;
+}
+
+/** Deja en los permisos de una persona exactamente los accesos dados: un indicador «Sí» y los otros seis «No». */
+async function reemplazarPermisosLegacy(
+  db: Kysely<Database>,
+  correo: string,
+  accesos: Record<string, Indicador>,
+): Promise<void> {
+  await sql`DELETE FROM lanzadera_legacy.tbusuariosaplicacionespermisos
+    WHERE correousuario = ${correo}`.execute(db);
+  for (const [clave, indicador] of Object.entries(accesos)) {
+    const valores = SIETE.map((c) => (c === COLUMNA[indicador] ? "Sí" : "No"));
+    await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicacionespermisos
+        (correousuario, idaplicacion, ${sql.join(SIETE.map((c) => sql.ref(c)))})
+      VALUES (${correo}, ${idLegacyDe(clave)}, ${sql.join(valores)})`.execute(db);
+  }
+}
+
+/** Deja las aplicaciones y los usuarios sintéticos en su estado inicial; se puede repetir. Todo en una transacción. */
 export async function sembrar(
   db: Kysely<Database>,
   credenciales: CredencialesSiembra,
@@ -117,33 +200,29 @@ export async function sembrar(
   const hashPersonas = await hash(credenciales.personas);
   const hashAdministradores = await hash(credenciales.administradores);
   await db.transaction().execute(async (trx) => {
-    const idDe = await registrarAplicaciones(trx);
+    await registrarAplicaciones(trx);
 
     for (const u of USUARIOS) {
       const fila = {
         nombre: u.nombre,
         cargo: u.cargo,
-        es_admin: u.esAdmin,
         password_hash: u.esAdmin ? hashAdministradores : hashPersonas,
         fallos_login: 0,
         bloqueado_hasta: null,
       };
-      const { id } = await trx
+      const correo = correoDeCuenta(credenciales.correoBase, u.cuenta);
+      await trx
         .insertInto("usuarios")
-        .values({ email: correoDeCuenta(credenciales.correoBase, u.cuenta), ...fila })
+        .values({ email: correo, ...fila })
         .onConflict((oc) => oc.column("email").doUpdateSet(fila))
-        .returning("id")
-        .executeTakeFirstOrThrow();
+        .execute();
 
-      await trx.deleteFrom("accesos").where("usuario_id", "=", id).execute();
-      for (const [clave, perfil] of Object.entries(u.accesos)) {
-        const aplicacionId = idDe.get(clave);
-        if (aplicacionId === undefined) throw new Error(`Aplicación desconocida: ${clave}`);
-        await trx
-          .insertInto("accesos")
-          .values({ usuario_id: id, aplicacion_id: aplicacionId, perfil })
-          .execute();
-      }
+      const clave = await registrarPersonaLegacy(trx, {
+        correo,
+        nombre: u.nombre,
+        esAdministrador: u.esAdmin,
+      });
+      await reemplazarPermisosLegacy(trx, clave, u.accesos);
     }
   });
 }

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { perfilSchema } from "./perfil.js";
+import { permisosAplicacionSchema } from "./permisos.js";
 import { suplantacionActivaSchema } from "./suplantacion.js";
 
 export const loginSchema = z.object({
@@ -25,8 +25,16 @@ export const meSchema = z.object({
     cargo: z.string(),
   }),
   esAdmin: z.boolean(),
-  /** Aplicaciones a las que tiene acceso, con su perfil. */
-  aplicaciones: z.array(aplicacionBase.extend({ perfil: perfilSchema })),
+  /** Entorno de pruebas: la web lo avisa siempre, porque sus datos no son reales. */
+  entornoPruebas: z.boolean(),
+  /** Aplicaciones a las que tiene acceso, con sus siete permisos del legacy. */
+  aplicaciones: z.array(
+    aplicacionBase.extend({
+      permisos: permisosAplicacionSchema,
+      /** Dirección de su versión web; `null` si todavía solo está en Access. */
+      url: z.string().nullable(),
+    }),
+  ),
   /** Aplicaciones de la plataforma a las que no tiene acceso. */
   otrasAplicaciones: z.array(aplicacionBase),
   /** Solo mientras una persona administradora ve la Lanzadera como otra: todo lo anterior es de `sujeto`. */

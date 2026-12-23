@@ -3,6 +3,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Kysely } from "kysely";
 import { loginSchema, type Me } from "../shared/auth.js";
 import type { Database } from "./db.js";
+import { menuDe } from "./menu.js";
+import { personaLegacyDe } from "./permisos-legacy.js";
 import { cerrarSesion, iniciarSesion } from "./sesiones.js";
 import { finalizar, type Identidad, suplantacionPublica } from "./suplantacion.js";
 
@@ -16,6 +18,13 @@ export const VENTANA_INTENTOS_MS = 15 * 60 * 1000;
 const MAX_IPS_EN_MEMORIA = 10_000;
 
 export type AuthDeps = { db: Kysely<Database>; ahora: () => Date };
+
+/** Lo que cambia en cada entorno y la web necesita saber; llega de la configuración. */
+export type Entorno = {
+  /** Dirección de la versión web de cada aplicación, por clave. */
+  aplicacionesWeb: ReadonlyMap<string, string>;
+  entornoPruebas: boolean;
+};
 
 const incorrecto = (reply: FastifyReply) =>
   reply.code(401).send({ error: "Correo o contraseña incorrectos." });
@@ -36,7 +45,7 @@ export async function requerirSesion(
   return request.identidad;
 }
 
-export function registrarAuth(app: FastifyInstance, deps: AuthDeps): void {
+export function registrarAuth(app: FastifyInstance, deps: AuthDeps, entorno: Entorno): void {
   const { db, ahora } = deps;
   // Hash de relleno, calculado al arrancar: verificarlo cuando el correo no existe iguala el tiempo de respuesta.
   const relleno = hash("relleno-sin-usuario");
@@ -88,7 +97,7 @@ export function registrarAuth(app: FastifyInstance, deps: AuthDeps): void {
     const resultado = await db.transaction().execute(async (trx) => {
       const usuario = await trx
         .selectFrom("usuarios")
-        .select(["id", "password_hash", "fallos_login", "bloqueado_hasta"])
+        .select(["id", "email", "password_hash", "fallos_login", "bloqueado_hasta"])
         .where("email", "=", email.toLowerCase())
         .forUpdate()
         .executeTakeFirst();
@@ -100,6 +109,12 @@ export function registrarAuth(app: FastifyInstance, deps: AuthDeps): void {
       // Bloqueada: misma respuesta que una contraseña incorrecta (no revela que la cuenta existe),
       // sin comprobar la contraseña ni tocar el contador.
       if (usuario.bloqueado_hasta && usuario.bloqueado_hasta > ahoraMs) {
+        await verify(await relleno, password).catch(() => false);
+        return { tipo: "incorrecto" } as const;
+      }
+
+      // Solo entra quien está activo en el legacy; si no, misma respuesta y mismo coste, sin tocar el contador.
+      if (!(await personaLegacyDe(trx, usuario.email))?.activa) {
         await verify(await relleno, password).catch(() => false);
         return { tipo: "incorrecto" } as const;
       }
@@ -147,24 +162,10 @@ export function registrarAuth(app: FastifyInstance, deps: AuthDeps): void {
     if (!sesion) return undefined;
     const usuario = await db
       .selectFrom("usuarios")
-      .select(["id", "email", "nombre", "cargo", "es_admin"])
+      .select(["id", "email", "nombre", "cargo"])
       .where("id", "=", sesion.efectivoId)
       .executeTakeFirstOrThrow();
-    const apps = await db
-      .selectFrom("aplicaciones as a")
-      .leftJoin("accesos as x", (j) =>
-        j.onRef("x.aplicacion_id", "=", "a.id").on("x.usuario_id", "=", usuario.id),
-      )
-      .select(["a.clave", "a.nombre", "a.descripcion", "x.perfil"])
-      .orderBy("a.id")
-      .execute();
-
-    const aplicaciones: Me["aplicaciones"] = [];
-    const otrasAplicaciones: Me["otrasAplicaciones"] = [];
-    for (const { perfil, ...app } of apps) {
-      if (perfil) aplicaciones.push({ ...app, perfil });
-      else otrasAplicaciones.push(app);
-    }
+    const { esAdmin, aplicaciones, otrasAplicaciones } = await menuDe(db, usuario.email);
     return {
       ahora: ahora().toISOString(),
       usuario: {
@@ -173,8 +174,12 @@ export function registrarAuth(app: FastifyInstance, deps: AuthDeps): void {
         nombre: usuario.nombre,
         cargo: usuario.cargo,
       },
-      esAdmin: usuario.es_admin,
-      aplicaciones,
+      esAdmin,
+      entornoPruebas: entorno.entornoPruebas,
+      aplicaciones: aplicaciones.map((a) => ({
+        ...a,
+        url: entorno.aplicacionesWeb.get(a.clave) ?? null,
+      })),
       otrasAplicaciones,
       suplantacion: sesion.suplantacion ? suplantacionPublica(sesion.suplantacion) : null,
     };

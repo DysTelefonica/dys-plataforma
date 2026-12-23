@@ -5,7 +5,7 @@ import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyPluginAsync } from "fastify";
 import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
-import { registrarAuth } from "./auth.js";
+import { type Entorno, registrarAuth } from "./auth.js";
 import type { Database } from "./db.js";
 import type { ProveedorResumen } from "./resumen.js";
 import { resumenSintetico } from "./resumen-sintetico.js";
@@ -25,6 +25,8 @@ export type AppOptions = {
   ahora?: () => Date;
   /** Proxies de confianza para X-Forwarded-*; por defecto ninguno. */
   trustProxy?: boolean | number | string[];
+  /** Por defecto, ninguna aplicación tiene versión web y no es un entorno de pruebas. */
+  entorno?: Entorno;
   /** Plugins extra, registrados tras el control de suplantación. Hoy solo los usan las pruebas. */
   plugins?: FastifyPluginAsync[];
 };
@@ -37,6 +39,7 @@ export async function buildApp({
   resumen = resumenSintetico,
   ahora = () => new Date(),
   trustProxy = false,
+  entorno = { aplicacionesWeb: new Map(), entornoPruebas: false },
   plugins = [],
 }: AppOptions): Promise<FastifyInstance> {
   // Con un proxy de confianza (TRUST_PROXY), X-Forwarded-Proto decide si la cookie es Secure.
@@ -55,7 +58,7 @@ export async function buildApp({
   registrarControlSuplantacion(app, { db, ahora });
 
   app.get("/api/healthz", async (): Promise<Health> => ({ status: "ok", commit }));
-  registrarAuth(app, { db, ahora });
+  registrarAuth(app, { db, ahora }, entorno);
   registrarSuplantacion(app, { db, ahora });
   registrarAvisos(app, { db, ahora });
   registrarResumen(app, { db, ahora }, resumen);

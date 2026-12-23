@@ -3,6 +3,7 @@ import { type Kysely, sql, type Transaction } from "kysely";
 import type { Modo, SuplantacionActiva } from "../shared/suplantacion.js";
 import type { AuthDeps } from "./auth.js";
 import type { Database } from "./db.js";
+import { personaLegacyDe } from "./permisos-legacy.js";
 import { sesionDe } from "./sesiones.js";
 
 export type PersonaRef = { id: number; nombre: string };
@@ -23,8 +24,12 @@ export type Identidad = {
   sesionId: string;
   /** La persona que ha iniciado sesión; es quien debe ser administradora para controlar la suplantación. */
   actorId: number;
+  /** ¿La persona que ha iniciado sesión es administradora general en el legacy? Se lee en cada petición. */
+  actorEsAdmin: boolean;
   /** De quién son los datos que se devuelven: el sujeto mientras dura la suplantación, si no el actor. */
   efectivoId: number;
+  /** Correo (en minúsculas) de la persona de `efectivoId`, con el que se buscan sus permisos en el legacy. */
+  efectivoCorreo: string;
   suplantacion: SuplantacionEnCurso | null;
 };
 
@@ -91,6 +96,7 @@ export function consultaSuplantaciones(db: Kysely<Database>) {
       "a.nombre as actor_nombre",
       "s.sujeto_id",
       "u.nombre as sujeto_nombre",
+      "u.email as sujeto_email",
       "s.motivo",
       "s.inicio",
       "s.fin_previsto",
@@ -98,8 +104,6 @@ export function consultaSuplantaciones(db: Kysely<Database>) {
       "s.modo_actuar_desde",
       "s.motivo_actuar",
       "s.finalizada_por",
-      "a.es_admin as actor_es_admin",
-      "u.es_admin as sujeto_es_admin",
     ]);
 }
 export type FilaSuplantacion = Awaited<
@@ -263,10 +267,23 @@ async function resolverIdentidad(
   const momento = ahora();
   const sesion = await sesionDe(db, request, momento);
   if (!sesion) return null;
+  // Sin fila activa en el legacy la sesión ya no vale: responde igual que sin sesión.
+  const actor = await personaLegacyDe(db, sesion.correo);
+  if (!actor?.activa) {
+    // Si estaba suplantando, la suplantación se cierra ahora: no espera a caducar.
+    const abierta =
+      sesion.suplantacionId === null
+        ? undefined
+        : await cargarSuplantacion(db, sesion.suplantacionId);
+    if (abierta && !abierta.fin_real) await revocar(db, request, abierta, momento);
+    return null;
+  }
   const propia: Identidad = {
     sesionId: sesion.id,
     actorId: sesion.usuarioId,
+    actorEsAdmin: actor.esAdministrador,
     efectivoId: sesion.usuarioId,
+    efectivoCorreo: sesion.correo,
     suplantacion: null,
   };
   if (sesion.suplantacionId === null) return propia;
@@ -277,12 +294,18 @@ async function resolverIdentidad(
     await caducar(db, request, [fila]);
     return propia;
   }
-  // Los roles se vuelven a comprobar en cada petición: quien suplanta debe seguir siendo admin y el sujeto no.
-  if (!fila.actor_es_admin || fila.sujeto_es_admin) {
+  // Los roles se vuelven a comprobar en cada petición: quien suplanta debe seguir siendo admin; el sujeto, seguir activo y no serlo.
+  const sujeto = await personaLegacyDe(db, fila.sujeto_email);
+  if (!actor.esAdministrador || !sujeto?.activa || sujeto.esAdministrador) {
     await revocar(db, request, fila, momento);
     return propia;
   }
-  return { ...propia, efectivoId: fila.sujeto_id, suplantacion: aEnCurso(fila) };
+  return {
+    ...propia,
+    efectivoId: fila.sujeto_id,
+    efectivoCorreo: fila.sujeto_email,
+    suplantacion: aEnCurso(fila),
+  };
 }
 
 /**
@@ -434,7 +457,7 @@ export function registrarControlSuplantacion(app: FastifyInstance, deps: AuthDep
 
 /** Exige sesión y que quien la inició sea administrador, también mientras está viendo como otra persona. */
 export async function requerirAdmin(
-  { db }: AuthDeps,
+  _deps: AuthDeps,
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<Identidad | null> {
@@ -443,12 +466,7 @@ export async function requerirAdmin(
     await reply.code(401).send({ error: "Sesión no iniciada." });
     return null;
   }
-  const actor = await db
-    .selectFrom("usuarios")
-    .select("es_admin")
-    .where("id", "=", identidad.actorId)
-    .executeTakeFirst();
-  if (!actor?.es_admin) {
+  if (!identidad.actorEsAdmin) {
     await reply.code(403).send({ error: "Solo las personas administradoras pueden hacer esto." });
     return null;
   }

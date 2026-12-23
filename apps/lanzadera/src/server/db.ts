@@ -1,6 +1,5 @@
 import { type Generated, Kysely, PostgresDialect } from "kysely";
 import pg from "pg";
-import type { Perfil } from "../shared/perfil.js";
 
 export const SCHEMA = "lanzadera";
 
@@ -9,7 +8,6 @@ export type UsuariosTable = {
   email: string;
   nombre: string;
   cargo: string;
-  es_admin: Generated<boolean>;
   password_hash: string;
   fallos_login: Generated<number>;
   bloqueado_hasta: Date | null;
@@ -20,12 +18,6 @@ export type AplicacionesTable = {
   clave: string;
   nombre: string;
   descripcion: string;
-};
-
-export type AccesosTable = {
-  usuario_id: number;
-  aplicacion_id: number;
-  perfil: Perfil;
 };
 
 export type SesionesTable = {
@@ -79,7 +71,6 @@ export type AvisosUsuarioTable = {
 export type Database = {
   usuarios: UsuariosTable;
   aplicaciones: AplicacionesTable;
-  accesos: AccesosTable;
   sesiones: SesionesTable;
   suplantaciones: SuplantacionesTable;
   auditoria: AuditoriaTable;

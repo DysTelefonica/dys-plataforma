@@ -41,15 +41,19 @@ function Tesela({
   const clase = caida ? " degr" : urgentes > 0 ? " hot" : alDia ? " ok" : "";
   return (
     <li>
-      <article className={`tile${clase}`}>
+      <article className={`tile${clase}${app.url ? "" : " sinweb"}`}>
         <div className="th">
           <span className="ico">
             <Icon nombre={iconoDe(app.clave)} tam="sm" />
           </span>
           <h3>
-            <a className="stretch" href={`/${app.clave}`}>
-              {app.nombre}
-            </a>
+            {app.url ? (
+              <a className="stretch" href={app.url}>
+                {app.nombre}
+              </a>
+            ) : (
+              app.nombre
+            )}
           </h3>
           {caida ? (
             <span className="badge b-gry">No disponible</span>
@@ -76,7 +80,7 @@ function Tesela({
               <ul className="dst" aria-label={`Lo más urgente en ${app.nombre}`}>
                 {datos.destacados.slice(0, DESTACADOS_POR_TARJETA).map((d) => (
                   <li key={d.referencia}>
-                    <a href={d.enlace}>
+                    <div>
                       <span className="dst1">
                         <span className="ref num">{d.referencia}</span>
                         <span className={d.urgencia === "alta" ? "badge b-red" : "badge b-amb"}>
@@ -84,7 +88,7 @@ function Tesela({
                         </span>
                       </span>
                       <span className="tt">{d.titulo}</span>
-                    </a>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -103,15 +107,19 @@ function Tesela({
             {caida.ultimaLectura
               ? `Última lectura correcta: ${diaRelativo(caida.ultimaLectura, generadoEn)}.`
               : "Sin lecturas previas."}{" "}
-            Puede abrirla igualmente.
+            {app.url && "Puede abrirla igualmente."}
           </p>
         )}
         {!estado && <p className="sub">Cargando contadores…</p>}
 
         <div className="tf">
-          <span className="go">
-            Abrir {app.nombre} <Icon nombre="arrow" tam="sm" />
-          </span>
+          {app.url ? (
+            <span className="go">
+              Abrir {app.nombre} <Icon nombre="arrow" tam="sm" />
+            </span>
+          ) : (
+            <span className="sub">Disponible en Access</span>
+          )}
           {caida && (
             <button
               className="btn mini"

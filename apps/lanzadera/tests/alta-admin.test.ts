@@ -1,9 +1,19 @@
 import { spawnSync } from "node:child_process";
 import type { FastifyInstance } from "fastify";
+import { sql } from "kysely";
 import { afterEach, describe, expect, it } from "vitest";
-import { loadDatabaseUrl } from "../src/server/config.js";
-import { createDb } from "../src/server/db.js";
-import { CREDENCIALES, contrasenaDe, crearApp, DESCONOCIDA, LUCIA, login } from "./helpers.js";
+import { APLICACIONES_LEGACY } from "../src/server/aplicaciones-legacy.js";
+import {
+  CREDENCIALES,
+  conBd,
+  contrasenaDe,
+  crearApp,
+  DESCONOCIDA,
+  LUCIA,
+  login,
+  ponerPersona,
+  quitarPermisos,
+} from "./helpers.js";
 
 /** Cada prueba arranca un proceso `tsx`, lento con la máquina cargada. */
 const LIMITE = { timeout: 30_000 };
@@ -20,22 +30,31 @@ function alta(variables: Record<string, string | undefined> = {}) {
   });
 }
 
+/** Lo que hay en la web y en la réplica del legacy: tras un rechazo, o para otras personas, no cambia. */
 async function estado() {
-  const db = createDb(loadDatabaseUrl());
-  try {
-    return {
-      usuarios: await db.selectFrom("usuarios").selectAll().orderBy("id").execute(),
-      accesos: await db
-        .selectFrom("accesos")
-        .selectAll()
-        .orderBy("usuario_id")
-        .orderBy("aplicacion_id")
-        .execute(),
-    };
-  } finally {
-    await db.destroy();
-  }
+  return conBd(async (db) => ({
+    usuarios: await db.selectFrom("usuarios").selectAll().orderBy("id").execute(),
+    personas: (
+      await sql<
+        Record<string, unknown>
+      >`SELECT * FROM lanzadera_legacy.tbusuariosaplicaciones ORDER BY correousuario`.execute(db)
+    ).rows,
+    permisos: (
+      await sql<
+        Record<string, unknown>
+      >`SELECT * FROM lanzadera_legacy.tbusuariosaplicacionespermisos ORDER BY correousuario, idaplicacion`.execute(
+        db,
+      )
+    ).rows,
+    catalogo: (
+      await sql<
+        Record<string, unknown>
+      >`SELECT * FROM lanzadera_legacy.tbaplicaciones ORDER BY idaplicacion`.execute(db)
+    ).rows,
+  }));
 }
+
+const de = (correo: string) => (f: Record<string, unknown>) => f.correousuario === correo;
 
 async function yo(app: FastifyInstance, email: string, password: string) {
   const entrada = await login(app, email, password);
@@ -65,12 +84,35 @@ describe("alta de la persona administradora", () => {
       expect(me.esAdmin).toBe(true);
       expect(me.usuario.nombre).toBe(DATOS.LANZADERA_ADMIN_NOMBRE);
       expect(me.otrasAplicaciones).toEqual([]);
-      expect(me.aplicaciones.length).toBeGreaterThan(0);
+      expect(me.aplicaciones).toHaveLength(APLICACIONES_LEGACY.length);
+      for (const a of me.aplicaciones) expect(a.permisos.EsUsuarioAdministrador).toBe(true);
 
       const despues = await estado();
       expect(despues.usuarios.slice(0, -1)).toEqual(antes.usuarios);
-      const nueva = despues.usuarios.at(-1);
-      expect(despues.accesos.filter((a) => a.usuario_id !== nueva?.id)).toEqual(antes.accesos);
+      // En el legacy: una fila de persona y una de permisos por aplicación del fichero, y nada más cambia.
+      expect(despues.personas.filter((f) => f.correousuario !== DESCONOCIDA)).toEqual(
+        antes.personas,
+      );
+      expect(despues.permisos.filter((f) => f.correousuario !== DESCONOCIDA)).toEqual(
+        antes.permisos,
+      );
+      const fila = despues.personas.find(de(DESCONOCIDA));
+      expect(fila).toMatchObject({
+        nombre: DATOS.LANZADERA_ADMIN_NOMBRE,
+        esadministrador: "Sí",
+        activado: -1,
+        fechabaja: null,
+        fechabloqueo: null,
+        password: null,
+        passincialplana: null,
+      });
+      const suyos = despues.permisos.filter(de(DESCONOCIDA));
+      expect(suyos.map((f) => f.idaplicacion).sort()).toEqual(
+        APLICACIONES_LEGACY.map((a) => a.idaplicacion).sort(),
+      );
+      for (const f of suyos) {
+        expect(f).toMatchObject({ esusuarioadministrador: "Sí", esusuariosinacceso: "No" });
+      }
     },
   );
 
@@ -85,7 +127,42 @@ describe("alta de la persona administradora", () => {
       expect(me.esAdmin).toBe(true);
       expect(me.otrasAplicaciones).toEqual([]);
       expect((await login(app, LUCIA, contrasenaDe(LUCIA))).statusCode).toBe(401);
-      expect((await estado()).usuarios).toHaveLength(antes.usuarios.length);
+      const despues = await estado();
+      expect(despues.usuarios).toHaveLength(antes.usuarios.length);
+      expect(despues.personas.filter((f) => f.correousuario !== LUCIA)).toEqual(
+        antes.personas.filter((f) => f.correousuario !== LUCIA),
+      );
+      expect(despues.permisos.filter((f) => f.correousuario !== LUCIA)).toEqual(
+        antes.permisos.filter((f) => f.correousuario !== LUCIA),
+      );
+    },
+  );
+
+  it(
+    "una persona dada de baja o sin acceso queda activa y administradora de todo",
+    LIMITE,
+    async () => {
+      app = await crearApp();
+      await ponerPersona(LUCIA, {
+        activado: 0,
+        fechabaja: new Date("2026-01-01T00:00:00Z"),
+        fechabloqueo: new Date("2026-01-02T00:00:00Z"),
+      });
+      await conBd((db) =>
+        sql`UPDATE lanzadera_legacy.tbusuariosaplicacionespermisos SET esusuariosinacceso = 'Sí' WHERE correousuario = ${LUCIA}`.execute(
+          db,
+        ),
+      );
+      expect(alta({ LANZADERA_ADMIN_EMAIL: LUCIA }).status).toBe(0);
+      const despues = await estado();
+      expect(despues.personas.find(de(LUCIA))).toMatchObject({
+        activado: -1,
+        fechabaja: null,
+        fechabloqueo: null,
+        esadministrador: "Sí",
+      });
+      const me = await yo(app, LUCIA, DATOS.LANZADERA_ADMIN_PASSWORD);
+      expect(me.aplicaciones).toHaveLength(APLICACIONES_LEGACY.length);
     },
   );
 
@@ -112,17 +189,7 @@ describe("alta de la persona administradora", () => {
 
   it("una persona dada de alta sin permisos entra en la Lanzadera", async () => {
     app = await crearApp();
-    const db = createDb(loadDatabaseUrl());
-    try {
-      const { id } = await db
-        .selectFrom("usuarios")
-        .select("id")
-        .where("email", "=", LUCIA)
-        .executeTakeFirstOrThrow();
-      await db.deleteFrom("accesos").where("usuario_id", "=", id).execute();
-    } finally {
-      await db.destroy();
-    }
+    await quitarPermisos(LUCIA);
     const me = await yo(app, LUCIA, contrasenaDe(LUCIA));
     expect(me.aplicaciones).toEqual([]);
     expect(me.otrasAplicaciones.length).toBeGreaterThan(0);

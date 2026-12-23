@@ -11,7 +11,7 @@ import { SinAcceso } from "./SinAcceso";
 
 const SUGERENCIAS = [
   "Incidencia: no ve la tesela de Condor",
-  "Comprobar permisos tras un cambio de perfil",
+  "Comprobar el acceso tras un cambio de permisos",
 ];
 
 const iniciales = (nombre: string) =>

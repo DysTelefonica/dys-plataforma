@@ -6,26 +6,6 @@ import { permisosLegacyDe } from "../src/server/permisos-legacy.js";
 import { NINGUN_PERMISO, permisosAplicacionSchema } from "../src/shared/permisos.js";
 import { DESCONOCIDA, LUCIA } from "./helpers.js";
 
-/*
- * Forma real de la tabla (DDL de SANEAMIENTO, el mismo que replica Expedientes en su migración 0017),
- * sin claves ajenas: aquí solo se lee. Vive dentro de una transacción que siempre se deshace, de modo que
- * la prueba no deja nada en la base, y si el esquema ya existe falla en lugar de tocarlo.
- */
-const DDL = `
-  CREATE SCHEMA lanzadera_legacy;
-  CREATE TABLE lanzadera_legacy.tbusuariosaplicacionespermisos (
-    correousuario character varying(255) NOT NULL,
-    idaplicacion integer NOT NULL,
-    esusuarioadministrador character varying(2),
-    esusuariocalidad character varying(2),
-    esusuarioeconomia character varying(2),
-    esusuariosecretaria character varying(2),
-    esusuariotecnico character varying(2),
-    esusuariosinacceso character varying(2),
-    esusuariocalidadavisos character varying(2),
-    PRIMARY KEY (correousuario, idaplicacion)
-  )`;
-
 const COLUMNA = {
   EsUsuarioAdministrador: "esusuarioadministrador",
   EsUsuarioCalidad: "esusuariocalidad",
@@ -42,10 +22,24 @@ describe("permisosLegacyDe", () => {
   let db: Kysely<Database>;
   let trx: ControlledTransaction<Database>;
 
-  const insertar = (correo: string, app: number, valores: Record<string, string | null> = {}) =>
-    sql`INSERT INTO lanzadera_legacy.tbusuariosaplicacionespermisos ${sql.raw(
+  /*
+   * La réplica de `lanzadera_legacy` ya existe en la base de pruebas. Todo ocurre dentro de una transacción
+   * que siempre se deshace, de modo que la prueba no deja nada en la réplica. Los permisos llevan claves
+   * ajenas, así que antes se crean la aplicación y la persona.
+   */
+  const insertar = async (
+    correo: string,
+    app: number,
+    valores: Record<string, string | null> = {},
+  ) => {
+    await sql`INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion) VALUES (${app})
+      ON CONFLICT DO NOTHING`.execute(trx);
+    await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones (correousuario) VALUES (${correo})
+      ON CONFLICT DO NOTHING`.execute(trx);
+    await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicacionespermisos ${sql.raw(
       `(${["correousuario", "idaplicacion", ...Object.keys(valores)].join(", ")})`,
     )} VALUES (${sql.join([correo, app, ...Object.values(valores)])})`.execute(trx);
+  };
 
   beforeAll(() => {
     db = createDb(loadDatabaseUrl());
@@ -53,7 +47,6 @@ describe("permisosLegacyDe", () => {
   afterAll(() => db.destroy());
   beforeEach(async () => {
     trx = await db.startTransaction().execute();
-    await sql.raw(DDL).execute(trx);
   });
   afterEach(() => trx.rollback().execute());
 

@@ -22,6 +22,10 @@ services:
       # Ningún secreto en el repositorio: llega del entorno (32 caracteres o más).
       SESSION_SECRET: ${SESSION_SECRET:?define SESSION_SECRET}
       # TRUST_PROXY queda sin definir en local (ver README).
+      ENTORNO_PRUEBAS: "1"
+      APLICACIONES_WEB: ${APLICACIONES_WEB:-}
+      # Base desechable: migrate.js crea también la réplica de lanzadera_legacy (nunca en el PostgreSQL común).
+      MIGRAR_REPLICA: "1"
     ports:
       - "8000:8000"
     depends_on:
@@ -37,6 +41,7 @@ services:
     entrypoint: ["sh", "-c", "node dist/server/migrate.js && node dist/server/alta-admin.js"]
     environment:
       DATABASE_URL: postgres://lanzadera:${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD}@db:5432/lanzadera
+      MIGRAR_REPLICA: "1"
       LANZADERA_ADMIN_EMAIL: ${LANZADERA_ADMIN_EMAIL:-}
       LANZADERA_ADMIN_NOMBRE: ${LANZADERA_ADMIN_NOMBRE:-}
       LANZADERA_ADMIN_PASSWORD: ${LANZADERA_ADMIN_PASSWORD:-}

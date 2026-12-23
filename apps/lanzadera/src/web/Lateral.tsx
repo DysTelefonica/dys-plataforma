@@ -62,11 +62,22 @@ export function Lateral({ me, resumen }: { me: Me; resumen: Resumen | undefined 
         <li className="sep" aria-hidden="true" />
         {me.aplicaciones.map((app) => (
           <li key={app.clave}>
-            <a href={`/${app.clave}`}>
-              <Icon nombre={iconoDe(app.clave)} />
-              <span className="nm">{app.nombre}</span>
-              <Insignia estado={porClave(resumen, app.clave)} />
-            </a>
+            {app.url ? (
+              <a href={app.url}>
+                <Icon nombre={iconoDe(app.clave)} />
+                <span className="nm">{app.nombre}</span>
+                <Insignia estado={porClave(resumen, app.clave)} />
+              </a>
+            ) : (
+              <span className="nv">
+                <Icon nombre={iconoDe(app.clave)} />
+                <span className="nm">
+                  {app.nombre}
+                  <small>En Access</small>
+                </span>
+                <Insignia estado={porClave(resumen, app.clave)} />
+              </span>
+            )}
           </li>
         ))}
       </ul>

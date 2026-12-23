@@ -13,6 +13,7 @@ import {
   limpiarSuplantaciones,
   login,
   MARTA,
+  ponerPersona,
   sesionDe,
 } from "./helpers.js";
 
@@ -173,13 +174,13 @@ describe("3. revocación al perder el rol de administración", () => {
 
   it("si la persona que suplanta deja de ser admin, la siguiente petición la revoca", async () => {
     const headers = await martaVeComoLucia();
-    await db.updateTable("usuarios").set({ es_admin: false }).where("email", "=", MARTA).execute();
+    await ponerPersona(MARTA, { esadministrador: "No" });
     await comprobarRevocada(headers, MARTA);
   });
 
   it("si el sujeto pasa a ser admin, la siguiente petición la revoca", async () => {
     const headers = await martaVeComoLucia();
-    await db.updateTable("usuarios").set({ es_admin: true }).where("email", "=", LUCIA).execute();
+    await ponerPersona(LUCIA, { esadministrador: "Sí" });
     await comprobarRevocada(headers, MARTA);
   });
 });
