@@ -107,7 +107,7 @@ describe("migración 0019: réplica de las dos tablas de Condor", () => {
     }
   }, 60_000);
 
-  it("tbpeticionessub: columnas, identidad, clave e índice por expediente; ninguna de las dos tiene claves ajenas", async () => {
+  it("tbpeticionessub: columnas, identidad, clave e índice por expediente; sus únicas claves ajenas son las de la 0020 hacia tbexpedientes", async () => {
     const bd = await crearBd();
     try {
       expect(await columnas(bd, "tbpeticionessub")).toEqual([
@@ -145,24 +145,31 @@ describe("migración 0019: réplica de las dos tablas de Condor", () => {
           AND indexname <> 'tbpeticionessub_primarykey' ORDER BY 1`.execute(bd.db);
       expect(indices.rows.map((r) => r.n)).toEqual(["tbpeticionessub_idxpeticionessubexpediente"]);
       const fks = await sql<{ n: string }>`SELECT conname AS n FROM pg_constraint
-        WHERE contype = 'f' AND conrelid IN (${SOLICITUDES}::regclass, ${PETICIONES}::regclass)`.execute(
-        bd.db,
-      );
-      expect(fks.rows).toEqual([]);
+        WHERE contype = 'f' AND conrelid IN (${SOLICITUDES}::regclass, ${PETICIONES}::regclass)
+        ORDER BY 1`.execute(bd.db);
+      // 0019 no crea ninguna (véase el primer caso, que para en 0018 + 0019); con la cadena completa solo están las de 0020.
+      expect(fks.rows.map((r) => r.n)).toEqual([
+        "fk_tbpeticionessub_idexpediente_tbexpedientes",
+        "fk_tbsolicitudes_idexpediente_tbexpedientes",
+      ]);
     } finally {
       await bd.cerrar();
     }
   }, 60_000);
 
-  it("los INSERT sin id los numera la base, el código de solicitud es único y nada impide un idexpediente sin expediente", async () => {
+  it("los INSERT sin id los numera la base, el código de solicitud es único y, desde la 0020, el idexpediente debe existir", async () => {
     const bd = await crearBd();
     try {
-      const sol = (codigo: string) =>
+      await sql`INSERT INTO expedientes_legacy.tbexpedientes (idexpediente, titulo)
+        VALUES (987654321, 'UAT 0019 sintético')`.execute(bd.db);
+      const sol = (codigo: string, expediente = 987654321) =>
         sql<{ id: number }>`INSERT INTO condor_legacy.tbsolicitudes
           (idexpediente, tiposolicitud, codigosolicitud, fechacreacion, usuariocreacion)
-          VALUES (987654321, 'T', ${codigo}, now(), 'sintetico') RETURNING idsolicitud AS id`.execute(
+          VALUES (${expediente}, 'T', ${codigo}, now(), 'sintetico') RETURNING idsolicitud AS id`.execute(
           bd.db,
         );
+      // Un expediente que no existe lo rechaza la clave ajena de la 0020 (antes la base lo aceptaba).
+      await expect(sol("COD-0", 987654322)).rejects.toMatchObject({ code: "23503" });
       const a = (await sol("COD-1")).rows[0]?.id as number;
       const b = (await sol("COD-2")).rows[0]?.id as number;
       expect(b).toBeGreaterThan(a);

@@ -595,7 +595,7 @@ test(titulo("MD09"), async () => {
   const reg = new Registro("MD09");
   const claves = psql(
     reg,
-    `SELECT conrelid::regclass AS tabla, conname, confdeltype, convalidated, confrelid::regclass AS destino FROM pg_constraint WHERE contype = 'f' AND conrelid::regclass::text IN (${OTRAS.map((t) => `'${t}'`).join(", ")}) ORDER BY 1, 2;`,
+    `SELECT conrelid::regclass AS tabla, conname, confdeltype, convalidated, confrelid::regclass AS destino FROM pg_constraint WHERE contype = 'f' AND confrelid = 'expedientes_legacy.tbsuministradores'::regclass AND conrelid::regclass::text IN (${OTRAS.map((t) => `'${t}'`).join(", ")}) ORDER BY 1, 2;`,
   ).filas;
   expect(claves).toHaveLength(10);
   for (const [, , borrado, , destino] of claves) {

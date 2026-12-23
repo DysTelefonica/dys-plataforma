@@ -187,7 +187,10 @@ const casosConId: {
     aplicacion: "Gestión de Riesgos",
     poner: async () => {
       const id = sig();
-      await poner(bd, `${R}.tbproyectos`, "idproyecto", id, { proyecto: COD_EXP.toLowerCase() });
+      await poner(bd, `${R}.tbproyectos`, "idproyecto", id, {
+        proyecto: COD_EXP.toLowerCase(),
+        idexpediente: null,
+      });
       return id;
     },
   },
@@ -196,7 +199,10 @@ const casosConId: {
     aplicacion: "Gestión de Riesgos",
     poner: async () => {
       const id = sig();
-      await poner(bd, `${R}.tbproyectos`, "idproyecto", id, { proyecto: COD_S4H.toLowerCase() });
+      await poner(bd, `${R}.tbproyectos`, "idproyecto", id, {
+        proyecto: COD_S4H.toLowerCase(),
+        idexpediente: null,
+      });
       return id;
     },
   },
@@ -655,7 +661,10 @@ describe("S2 y S3: un caso por tabla y columna de la lista", () => {
   });
 
   it("límites: un expediente sin CodExp ni CodS4H (nulo o vacío) no acierta con una fila de riesgos o de no conformidades con el código vacío", async () => {
-    await poner(bd, `${R}.tbproyectos`, "idproyecto", sig(), { proyecto: "" });
+    await poner(bd, `${R}.tbproyectos`, "idproyecto", sig(), {
+      proyecto: "",
+      idexpediente: null,
+    });
     await poner(bd, `${N}.tbnoconformidades`, "idnoconformidad", sig(), {
       codigonoconformidad: "NC-VACIA",
       expediente: "",
@@ -666,7 +675,10 @@ describe("S2 y S3: un caso por tabla y columna de la lista", () => {
   });
 
   it("límites: las filas con proyecto o expediente nulo o distinto no acierten por código (ni por prefijo)", async () => {
-    await poner(bd, `${R}.tbproyectos`, "idproyecto", sig(), { proyecto: `${COD_EXP}-2` });
+    await poner(bd, `${R}.tbproyectos`, "idproyecto", sig(), {
+      proyecto: `${COD_EXP}-2`,
+      idexpediente: null,
+    });
     await poner(bd, `${N}.tbnoconformidades`, "idnoconformidad", sig(), {
       codigonoconformidad: "NC-PREFIJO",
       expediente: ` ${COD_S4H}`,

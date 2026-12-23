@@ -528,9 +528,10 @@ test(titulo("BD10"), async () => {
   const reg = new Registro("BD10");
   const fks = psql(
     reg,
-    "SELECT count(*) FROM pg_constraint WHERE contype = 'f' AND conrelid::regclass::text IN ('agedys_legacy.tbexpedientesanualidades','agedys_legacy.tbexpedientescodigocompras','agedys_legacy.tbfacturascliente','agedys_legacy.tbgtvcontratosexpedientes','agedys_legacy.tbproyectos','gestion_riesgos_legacy.tbproyectos','hpst_legacy.tbusuariosentidades','noconformidades_legacy.tbnoconformidades')",
+    "SELECT count(*) FROM pg_constraint WHERE contype = 'f' AND conrelid::regclass::text IN ('agedys_legacy.tbexpedientesanualidades','agedys_legacy.tbexpedientescodigocompras','agedys_legacy.tbfacturascliente','agedys_legacy.tbgtvcontratosexpedientes','agedys_legacy.tbproyectos','gestion_riesgos_legacy.tbproyectos','hpst_legacy.tbusuariosentidades','noconformidades_legacy.tbnoconformidades','condor_legacy.tbsolicitudes','condor_legacy.tbpeticionessub')",
   );
-  expect(fks.filas[0]?.[0]).toBe("0");
+  // Una clave ajena hacia tbexpedientes en cada una de las diez (odd/tasks/fk-idexpediente.md S1, réplica 0020).
+  expect(fks.filas[0]?.[0]).toBe("10");
   const dpd = psql(
     reg,
     "SELECT codproyectos FROM agedys_legacy.tbproyectos WHERE idexpediente = 140 ORDER BY id_proyectos",
@@ -540,6 +541,8 @@ test(titulo("BD10"), async () => {
     reg,
     "tests/eliminar-dependencias.test.ts",
     "tests/esquema-legacy-0016.test.ts",
+    "tests/esquema-legacy-0020.test.ts",
+    "tests/eliminar-fk.test.ts",
     "tests/eliminar.test.ts",
   );
   expect(salida).toMatch(/\d+ passed/);

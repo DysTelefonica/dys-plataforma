@@ -270,23 +270,23 @@ describe("migración 0015: réplica de las tablas que referencian a la empresa",
         "gestion_riesgos_legacy.tbproyectosedicionessuministradores.idsuministrador":
           "INSERT INTO gestion_riesgos_legacy.tbproyectosedicionessuministradores (id, idsuministrador) VALUES (1, 99800002)",
         "hpst_legacy.tbusuarios.idempresahps":
-          "INSERT INTO hpst_legacy.tbusuarios (id, idempresahps) VALUES (1, 99800002)",
+          "INSERT INTO hpst_legacy.tbusuarios (id, idempresahps, idexpediente) VALUES (1, 99800002, NULL)",
         "hpst_legacy.tbusuarios.idempresausuario":
-          "INSERT INTO hpst_legacy.tbusuarios (id, idempresausuario) VALUES (2, 99800002)",
+          "INSERT INTO hpst_legacy.tbusuarios (id, idempresausuario, idexpediente) VALUES (2, 99800002, NULL)",
         "hpst_legacy.tbusuarioshistoricos.idempresahps":
-          "INSERT INTO hpst_legacy.tbusuarioshistoricos (id, idempresahps) VALUES (1, 99800002)",
+          "INSERT INTO hpst_legacy.tbusuarioshistoricos (id, idempresahps, idexpediente) VALUES (1, 99800002, NULL)",
         "hpst_legacy.tbusuarioshistoricos.idempresausuario":
-          "INSERT INTO hpst_legacy.tbusuarioshistoricos (id, idempresausuario) VALUES (2, 99800002)",
+          "INSERT INTO hpst_legacy.tbusuarioshistoricos (id, idempresausuario, idexpediente) VALUES (2, 99800002, NULL)",
         "hpst_legacy.tbusuariossica.idempresatramitadora":
           "INSERT INTO hpst_legacy.tbusuariossica (id, idempresatramitadora) VALUES ('a', 99800002)",
         "hpst_legacy.tbusuariossubcontratas.idempresatramitadora":
-          "INSERT INTO hpst_legacy.tbusuariossubcontratas (idempresatramitadora) VALUES (99800002)",
+          "INSERT INTO hpst_legacy.tbusuariossubcontratas (idempresatramitadora, idexpediente) VALUES (99800002, NULL)",
         "hpst_legacy.tbusuariossubcontratas.idempresausuario":
-          "INSERT INTO hpst_legacy.tbusuariossubcontratas (idempresausuario) VALUES (99800002)",
+          "INSERT INTO hpst_legacy.tbusuariossubcontratas (idempresausuario, idexpediente) VALUES (99800002, NULL)",
         "solicitudes_hps_legacy.tbsolicitudes.idempresatramitadora":
-          "INSERT INTO solicitudes_hps_legacy.tbsolicitudes (idsolicitud, idempresatramitadora, idempresausuario) VALUES (1, 99800002, NULL)",
+          "INSERT INTO solicitudes_hps_legacy.tbsolicitudes (idsolicitud, idempresatramitadora, idempresausuario, idexpediente) VALUES (1, 99800002, NULL, NULL)",
         "solicitudes_hps_legacy.tbsolicitudes.idempresausuario":
-          "INSERT INTO solicitudes_hps_legacy.tbsolicitudes (idsolicitud, idempresausuario, idempresatramitadora) VALUES (2, 99800002, NULL)",
+          "INSERT INTO solicitudes_hps_legacy.tbsolicitudes (idsolicitud, idempresausuario, idempresatramitadora, idexpediente) VALUES (2, 99800002, NULL, NULL)",
       };
       expect(Object.keys(filas)).toHaveLength(CLAVES_AJENAS.length);
       for (const insercion of Object.values(filas)) await sql.raw(insercion).execute(bd.db);
@@ -294,14 +294,18 @@ describe("migración 0015: réplica de las tablas que referencian a la empresa",
       // Las dos columnas de empresa de TbSolicitudes valen 0 por defecto (como en el ensayo): sin una empresa 0, no cabe omitirlas.
       await expect(
         sql
-          .raw("INSERT INTO solicitudes_hps_legacy.tbsolicitudes (idsolicitud) VALUES (3)")
+          .raw(
+            "INSERT INTO solicitudes_hps_legacy.tbsolicitudes (idsolicitud, idexpediente) VALUES (3, NULL)",
+          )
           .execute(bd.db),
       ).rejects.toMatchObject({ code: "23503" });
 
       // Una referencia a una empresa inexistente también se rechaza (la clave está validada).
       await expect(
         sql
-          .raw("INSERT INTO hpst_legacy.tbusuarios (id, idempresausuario) VALUES (3, 99899999)")
+          .raw(
+            "INSERT INTO hpst_legacy.tbusuarios (id, idempresausuario, idexpediente) VALUES (3, 99899999, NULL)",
+          )
           .execute(bd.db),
       ).rejects.toMatchObject({ code: "23503" });
 
@@ -328,7 +332,9 @@ describe("migración 0015: réplica de las tablas que referencian a la empresa",
     const { bd, migrator } = await hasta0014();
     try {
       expect((await migrator.migrateUp()).error).toBeUndefined();
-      await sql`INSERT INTO hpst_legacy.tbusuarios (id) VALUES (1)`.execute(bd.db);
+      await sql`INSERT INTO hpst_legacy.tbusuarios (id, idexpediente) VALUES (1, NULL)`.execute(
+        bd.db,
+      );
 
       const bajada = await migrator.migrateDown();
       expect(bajada.error).toBeUndefined();

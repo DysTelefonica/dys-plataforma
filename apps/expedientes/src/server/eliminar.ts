@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { type Kysely, sql } from "kysely";
-import type { RespuestaEliminar } from "../shared/eliminar.js";
+import { type RespuestaEliminar, USO_CONCURRENTE } from "../shared/eliminar.js";
 import { idExpedienteSchema } from "../shared/ficha.js";
 import { esTramitador } from "../shared/perfil.js";
 import type { Database } from "./db.js";
@@ -27,6 +27,9 @@ import {
  * que el borrado, cuenta las filas que lo usan en TODAS las aplicaciones vivas (las cuatro que mira el Access y
  * las columnas que el Access no mira) y, si hay alguna, rechaza con un 409 que nombra cada aplicación y sus filas
  * (los textos del Access se conservan para las cuatro). Si no puede leer una tabla, 503 y no borra nada.
+ * Las 14 columnas `idexpediente` de otras aplicaciones tienen clave ajena hacia `tbexpedientes` (ON DELETE NO ACTION,
+ * réplica 0020, odd/tasks/fk-idexpediente.md): si, pese al recuento, una fila las sigue usando, el DELETE falla con
+ * 23503; se deshace a un SAVEPOINT, se recuenta en la misma transacción y se responde 409 (nunca 500).
  */
 
 const SOLO_PERFIL = "Solo las personas tramitadoras pueden eliminar expedientes.";
@@ -82,6 +85,10 @@ function motivoExterno(usos: UsoAplicacion[]): string | null {
 const NO_COMPROBABLE = (aplicacion: string) =>
   `No se ha podido comprobar si el expediente se usa en ${aplicacion}. No se ha eliminado nada; inténtelo más tarde o avise al administrador.`;
 
+/** 23503: una clave ajena impide el DELETE (otra aplicación usa el expediente). */
+const esViolacionClaveAjena = (error: unknown) =>
+  typeof error === "object" && error !== null && (error as { code?: unknown }).code === "23503";
+
 /** Una eliminación rechazada: deshace la transacción y responde con este estado. */
 class Rechazo extends Error {
   constructor(
@@ -123,40 +130,63 @@ export function registrarEliminar(
         if (derivados.rows.length) throw new Rechazo(409, DERIVADOS);
 
         // Con la fila bloqueada y en esta misma transacción: ninguna acción de la web puede enlazar el
-        // expediente entre la comprobación y el borrado. Las otras aplicaciones no bloquean esta fila y sus
-        // tablas no tienen FK, así que una que escriba en ese instante puede dejar una fila huérfana (el Access
-        // tiene la misma ventana). Si una tabla falta o no se puede leer, falla cerrado (503).
-        let usos: UsoAplicacion[];
-        try {
-          usos = await app.observability.measureDependency(
-            {
-              type: "service",
-              target: "dependencias-externas",
-              operation: "check_expediente",
-              details: { expediente_id: id },
-            },
-            () =>
-              usoExpediente.usos({ id, codExp: fila.codexp ?? "", codS4H: fila.cods4h ?? "" }, trx),
-          );
-        } catch (error) {
-          if (!(error instanceof UsoNoComprobable)) throw error;
-          request.log.error(
-            {
-              event_code: "expediente.baja.uso_no_comprobable",
-              tabla: error.tabla,
-              aplicacion: error.aplicacion,
-              err: error.causa,
-            },
-            "No se pudo comprobar si el expediente se usa: baja rechazada",
-          );
-          throw new Rechazo(503, NO_COMPROBABLE(error.aplicacion));
-        }
-        const externo = motivoExterno(usos);
+        // expediente entre la comprobación y el borrado. Las otras aplicaciones no bloquean esta fila, pero sus 14
+        // columnas `idexpediente` tienen clave ajena hacia `tbexpedientes` (NO ACTION): no pueden dejar una fila
+        // huérfana, y si una usa el expediente después del recuento el DELETE falla con 23503 (más abajo). Siguen sin
+        // clave ajena la cola y los enlaces de E2E (`tbe2ecola`, `tbe2eenlaces`), que se recuentan, no se protegen.
+        // Si una tabla falta o no se puede leer, falla cerrado (503).
+        const comprobarUso = async (): Promise<UsoAplicacion[]> => {
+          try {
+            return await app.observability.measureDependency(
+              {
+                type: "service",
+                target: "dependencias-externas",
+                operation: "check_expediente",
+                details: { expediente_id: id },
+              },
+              () =>
+                usoExpediente.usos(
+                  { id, codExp: fila.codexp ?? "", codS4H: fila.cods4h ?? "" },
+                  trx,
+                ),
+            );
+          } catch (error) {
+            if (!(error instanceof UsoNoComprobable)) throw error;
+            request.log.error(
+              {
+                event_code: "expediente.baja.uso_no_comprobable",
+                tabla: error.tabla,
+                aplicacion: error.aplicacion,
+                err: error.causa,
+              },
+              "No se pudo comprobar si el expediente se usa: baja rechazada",
+            );
+            throw new Rechazo(503, NO_COMPROBABLE(error.aplicacion));
+          }
+        };
+        const externo = motivoExterno(await comprobarUso());
         if (externo) throw new Rechazo(409, externo);
 
-        for (const tabla of TABLAS) {
-          await sql`DELETE FROM ${sql.table(`expedientes_legacy.${tabla}`)}
-            WHERE idexpediente = ${id}`.execute(trx);
+        await sql`SAVEPOINT baja_expediente`.execute(trx);
+        try {
+          for (const tabla of TABLAS) {
+            await sql`DELETE FROM ${sql.table(`expedientes_legacy.${tabla}`)}
+              WHERE idexpediente = ${id}`.execute(trx);
+          }
+        } catch (error) {
+          if (!esViolacionClaveAjena(error)) throw error;
+          // Otra aplicación usa el expediente desde el recuento: se deshacen los borrados y se recuenta aquí mismo.
+          await sql`ROLLBACK TO SAVEPOINT baja_expediente`.execute(trx);
+          const concurrente = motivoExterno(await comprobarUso());
+          request.log.warn(
+            {
+              event_code: "expediente.baja.uso_concurrente",
+              expediente: id,
+              recuento_actual: concurrente !== null,
+            },
+            "Una clave ajena impidió la baja: otra aplicación usa el expediente desde el recuento",
+          );
+          throw new Rechazo(409, concurrente ?? USO_CONCURRENTE);
         }
         return { id, idpadre: fila.idpadre };
       });
