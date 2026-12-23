@@ -204,7 +204,10 @@ describe("4. avisos durante una suplantación", () => {
 });
 
 describe("5. límite de intentos de login por IP", () => {
-  it("los logins correctos no cuentan: muchas personas tras la misma IP (Citrix) entran sin 429", async () => {
+  // Encadena MAX_INTENTOS_IP + 5 logins con Argon2: hasta 10,8 s medidos en local.
+  it("los logins correctos no cuentan: muchas personas tras la misma IP (Citrix) entran sin 429", {
+    timeout: 30_000,
+  }, async () => {
     for (let i = 1; i <= MAX_INTENTOS_IP + 5; i++) {
       const r = await app.inject({
         method: "POST",

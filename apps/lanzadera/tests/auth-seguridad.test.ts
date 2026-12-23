@@ -188,6 +188,9 @@ describe("TRUST_PROXY", () => {
   });
 });
 
+// Cada prueba arranca un proceso `tsx`: hasta 12,6 s medidos en local, más que los 5 s por defecto.
+const LIMITE_SEMILLA_MS = 30_000;
+
 describe("seed", () => {
   const sembrarConEnv = (extra: Record<string, string>) => {
     const env = { ...process.env, ...extra };
@@ -199,7 +202,9 @@ describe("seed", () => {
     });
   };
 
-  it("se niega a ejecutar sin ALLOW_DEV_SEED=1 y no toca la BD", async () => {
+  it("se niega a ejecutar sin ALLOW_DEV_SEED=1 y no toca la BD", {
+    timeout: LIMITE_SEMILLA_MS,
+  }, async () => {
     app = await crearApp();
     await q((db) =>
       db.updateTable("usuarios").set({ fallos_login: 3 }).where("email", "=", LUCIA).execute(),
@@ -211,7 +216,7 @@ describe("seed", () => {
     expect((await usuario(LUCIA)).fallos_login).toBe(3);
   });
 
-  it("con ALLOW_DEV_SEED=1 siembra", async () => {
+  it("con ALLOW_DEV_SEED=1 siembra", { timeout: LIMITE_SEMILLA_MS }, async () => {
     app = await crearApp();
     await q((db) =>
       db.updateTable("usuarios").set({ fallos_login: 3 }).where("email", "=", LUCIA).execute(),
