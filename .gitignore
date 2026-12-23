@@ -8,3 +8,6 @@ dist/
 **/deploy/pruebas/.env
 **/deploy/pruebas/logs/
 **/uat/.resultados/
+
+# Caché local del registro de skills.
+.atl/
