@@ -8,6 +8,6 @@
   "scripts": {
     "check:limites": "node scripts/check-limites.mjs",
     "check:publico": "node scripts/check-publico.mjs",
-    "test:limites": "node --test scripts/tests/"
+    "test:limites": "node --test \"scripts/tests/*.test.mjs\""
   }
 }
