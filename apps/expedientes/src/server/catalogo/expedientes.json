@@ -1,0 +1,1580 @@
+{
+  "app": "expedientes",
+  "nombre": "Expedientes",
+  "version": "2026-011",
+  "fecha": "2026-12-11",
+  "fuente": "Expedientes, tag 2026-011 (b570d3a)",
+  "origen": "access2web-blueprint, docs/07-migracion/catalogo/expedientes.json",
+  "criterio": "Solo funcionalidad real; fuera lo propio de la interfaz o del funcionamiento de Access",
+  "areas": [
+    {
+      "id": "a1",
+      "nombre": "Avisos del menú principal"
+    },
+    {
+      "id": "a2",
+      "nombre": "Búsqueda de expedientes (completa)"
+    },
+    {
+      "id": "a3",
+      "nombre": "Búsqueda simplificada (técnicos)"
+    },
+    {
+      "id": "a4",
+      "nombre": "Informes y exportaciones a Excel"
+    },
+    {
+      "id": "a5",
+      "nombre": "Tareas pendientes y avisos"
+    },
+    {
+      "id": "a6",
+      "nombre": "Alta de expedientes"
+    },
+    {
+      "id": "a7",
+      "nombre": "Ficha del expediente: guardar y datos generales"
+    },
+    {
+      "id": "a8",
+      "nombre": "Ficha del expediente: fechas"
+    },
+    {
+      "id": "a9",
+      "nombre": "Ficha del expediente: entidades y responsables"
+    },
+    {
+      "id": "a10",
+      "nombre": "Ficha del expediente: empresas (cadena de contratación)"
+    },
+    {
+      "id": "a11",
+      "nombre": "Ficha del expediente: anexos, hitos y modificados"
+    },
+    {
+      "id": "a12",
+      "nombre": "Cambio de tipo y eliminación de expedientes"
+    },
+    {
+      "id": "a13",
+      "nombre": "Entidades (catálogos de apoyo)"
+    },
+    {
+      "id": "a14",
+      "nombre": "Usuarios registrados"
+    },
+    {
+      "id": "a15",
+      "nombre": "Integración con E2E"
+    },
+    {
+      "id": "a16",
+      "nombre": "Comprobaciones y procesos automáticos"
+    },
+    {
+      "id": "a17",
+      "nombre": "Ayuda y elementos sin uso aparente"
+    }
+  ],
+  "funciones": [
+    {
+      "id": "EXP-008",
+      "area": "a1",
+      "nombre": "Menú principal: aviso de tareas pendientes",
+      "descripcion": "Muestra una campana con el número de tareas pendientes; al pulsarla se abre la lista de tareas.",
+      "donde": "Menú principal › icono de tareas (arriba a la derecha)",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-014",
+      "area": "a2",
+      "nombre": "Búsqueda por palabra clave",
+      "descripcion": "Escribiendo una palabra (y pulsando Intro o el botón de buscar) filtra los expedientes cuyo código corto o nemotécnico la contienen.",
+      "donde": "Menú principal › Búsqueda de Expedientes › cuadro «palabra clave» (cabecera)",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-016",
+      "area": "a2",
+      "nombre": "Filtro por Estado",
+      "descripcion": "Muestra sólo los expedientes en un estado: PreOferta, Oferta, Adjudicada, Ejecución, Garantía, Cerrado, etc. (con botón para quitar el filtro).",
+      "donde": "Menú principal › Búsqueda de Expedientes › lista «ESTADO»",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-017",
+      "area": "a2",
+      "nombre": "Filtro por Nº de expediente",
+      "descripcion": "Elige un código de expediente de la lista (se rellena sólo con los expedientes vivos).",
+      "donde": "Menú principal › Búsqueda de Expedientes › lista «Nº EXP»",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-018",
+      "area": "a2",
+      "nombre": "Filtro por IDExp",
+      "descripcion": "Busca por el identificador interno del expediente.",
+      "donde": "Menú principal › Búsqueda de Expedientes › lista «IDExp»",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-019",
+      "area": "a2",
+      "nombre": "Filtro por Comercial",
+      "descripcion": "Muestra los expedientes de un comercial.",
+      "donde": "Menú principal › Búsqueda de Expedientes › lista «COMERCIAL»",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-020",
+      "area": "a2",
+      "nombre": "Filtro por Jefe de proyecto",
+      "descripcion": "Muestra los expedientes en los que una persona es jefe de proyecto.",
+      "donde": "Menú principal › Búsqueda de Expedientes › lista «JEFE DE PROYECTO»",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-021",
+      "area": "a2",
+      "nombre": "Filtro por RAC",
+      "descripcion": "Muestra los expedientes de un RAC.",
+      "donde": "Menú principal › Búsqueda de Expedientes › lista «RAC»",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-022",
+      "area": "a2",
+      "nombre": "Filtro por Contratista",
+      "descripcion": "Muestra los expedientes de una empresa contratista.",
+      "donde": "Menú principal › Búsqueda de Expedientes › lista «CONTRATISTA»",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-023",
+      "area": "a2",
+      "nombre": "Filtro Con PECAL / Sin PECAL",
+      "descripcion": "Selector Con PECAL, Sin PECAL o Todos.",
+      "donde": "Menú principal › Búsqueda de Expedientes › grupo «PECAL»",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-024",
+      "area": "a2",
+      "nombre": "Filtro por Seguridad",
+      "descripcion": "Selector Confidencial, Reservado, Sin clasificación o Todos.",
+      "donde": "Menú principal › Búsqueda de Expedientes › grupo «SEGURIDAD»",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-025",
+      "area": "a2",
+      "nombre": "Filtro Post AGEDO",
+      "descripcion": "Selector No, Sólo o Todos para separar los expedientes posteriores a AGEDO.",
+      "donde": "Menú principal › Búsqueda de Expedientes › grupo «POST AGEDO»",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-026",
+      "area": "a2",
+      "nombre": "Filtro por Ámbito",
+      "descripcion": "Elige TODOS, DEFENSA, FUERA o HPS.",
+      "donde": "Menú principal › Búsqueda de Expedientes › lista «ÁMBITO»",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-027",
+      "area": "a2",
+      "nombre": "Filtro por responsable de Calidad",
+      "descripcion": "Muestra los expedientes de un responsable de calidad.",
+      "donde": "Menú principal › Búsqueda de Expedientes › lista «CALIDAD»",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-028",
+      "area": "a2",
+      "nombre": "Filtro por responsable de Seguridad",
+      "descripcion": "Muestra los expedientes de un responsable de seguridad.",
+      "donde": "Menú principal › Búsqueda de Expedientes › lista «T. SEG.»",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-029",
+      "area": "a2",
+      "nombre": "Filtro Enlazado a E2E",
+      "descripcion": "Todos / Sí / No: muestra los expedientes que están o no enlazados con E2E.",
+      "donde": "Menú principal › Búsqueda de Expedientes › lista «E2E»",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-033",
+      "area": "a2",
+      "nombre": "Lista de Acuerdos Marco y Expedientes individuales",
+      "descripcion": "Lista principal. Al seleccionar un elemento se cargan sus lotes y basados; con doble clic se abre su detalle.",
+      "donde": "Menú principal › Búsqueda de Expedientes › lista superior",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-034",
+      "area": "a2",
+      "nombre": "Lista de Lotes",
+      "descripcion": "Muestra los lotes del Acuerdo Marco seleccionado; con doble clic se abre el detalle.",
+      "donde": "Menú principal › Búsqueda de Expedientes › lista «Lotes»",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-035",
+      "area": "a2",
+      "nombre": "Lista de Basados",
+      "descripcion": "Muestra los contratos basados del Acuerdo Marco o lote seleccionado; con doble clic se abre el detalle.",
+      "donde": "Menú principal › Búsqueda de Expedientes › lista «Basados»",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-036",
+      "area": "a2",
+      "nombre": "Contadores de resultados (LOTES, CBS, TOT, AMS)",
+      "descripcion": "Indica cuántos lotes, contratos basados, expedientes en total y acuerdos marco hay en la búsqueda.",
+      "donde": "Menú principal › Búsqueda de Expedientes › cifras junto a las listas",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-037",
+      "area": "a2",
+      "nombre": "Última modificación",
+      "descripcion": "Texto que indica quién modificó el último expediente, cuál y cuándo.",
+      "donde": "Menú principal › Búsqueda de Expedientes › pie de la pantalla",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-042",
+      "area": "a2",
+      "nombre": "Consulta en modo sólo lectura",
+      "descripcion": "Cuando se abre desde el menú de técnicos, todos los botones de alta, cambio, eliminación y enlace están desactivados.",
+      "donde": "Menú principal técnicos › Búsqueda Completa",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-044",
+      "area": "a3",
+      "nombre": "Búsqueda simplificada: palabra clave",
+      "descripcion": "Filtra por código corto o nemotécnico.",
+      "donde": "Menú de técnicos › Búsqueda Simplificada › palabra clave",
+      "quien": "Técnicos",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-045",
+      "area": "a3",
+      "nombre": "Búsqueda simplificada: filtros (Estado, Nº EXP, Miembro del proyecto, Empresa)",
+      "descripcion": "Cuatro listas desplegables para acotar los expedientes visibles.",
+      "donde": "Menú de técnicos › Búsqueda Simplificada › filtros",
+      "quien": "Técnicos",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-047",
+      "area": "a3",
+      "nombre": "Búsqueda simplificada: lista de expedientes",
+      "descripcion": "Lista única con Tipo, NºExp, Título, fechas de inicio, fin y fin de garantía y estado.",
+      "donde": "Menú de técnicos › Búsqueda Simplificada › lista",
+      "quien": "Técnicos",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-049",
+      "area": "a4",
+      "nombre": "Informe Excel: Consulta Simple",
+      "descripcion": "Genera un Excel con las columnas básicas de los expedientes de la lista y lo abre.",
+      "donde": "Menú principal › Búsqueda de Expedientes › botón Excel de cualquier lista › Consulta Simple",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-050",
+      "area": "a4",
+      "nombre": "Informe Excel: Consulta Completa",
+      "descripcion": "Igual que la anterior pero con todos los datos de cada expediente; requiere actualizar antes los datos.",
+      "donde": "Menú principal › Búsqueda de Expedientes › botón Excel › Consulta Completa",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-051",
+      "area": "a4",
+      "nombre": "Exportar a Excel desde cada lista",
+      "descripcion": "Botón de Excel en cada una de las tres listas: abre la elección del tipo de consulta para la lista correspondiente.",
+      "donde": "Menú principal › Búsqueda de Expedientes › botón Excel junto a cada lista",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-052",
+      "area": "a4",
+      "nombre": "Informe Unificado (Excel)",
+      "descripcion": "Genera un Excel con los expedientes padre y, debajo de cada uno, sus hijos.",
+      "donde": "Menú principal › Búsqueda de Expedientes › botón «Informe Unificado»",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-053",
+      "area": "a4",
+      "nombre": "Exportar a Excel (búsqueda simplificada)",
+      "descripcion": "Abre la elección del tipo de consulta para la lista de la búsqueda simplificada.",
+      "donde": "Menú de técnicos › Búsqueda Simplificada › botón Excel",
+      "quien": "Técnicos",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-054",
+      "area": "a5",
+      "nombre": "Tareas pendientes: lista de tipos de tarea",
+      "descripcion": "Muestra los seis tipos de tarea con su número y una explicación al seleccionarlos.",
+      "donde": "Menú principal › icono de tareas",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-055",
+      "area": "a5",
+      "nombre": "Tarea: expedientes con estado desconocido",
+      "descripcion": "Expedientes a los que se aplica estado y no tienen ninguno definido.",
+      "donde": "Menú principal › Tareas pendientes › Exp. Estado DESCONOCIDO",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-056",
+      "area": "a5",
+      "nombre": "Tarea: a punto de recepcionar (completo)",
+      "descripcion": "Expedientes para los que se está a punto de recepcionar.",
+      "donde": "Menú principal › Tareas pendientes › Exp. a punto de Recepcionar",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-057",
+      "area": "a5",
+      "nombre": "Tarea: a punto de recepcionar (hito)",
+      "descripcion": "Expedientes cuyo hito está a punto de recepcionarse.",
+      "donde": "Menú principal › Tareas pendientes › hito a punto de recepcionar",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-058",
+      "area": "a5",
+      "nombre": "Tarea: adjudicados sin datos de contrato",
+      "descripcion": "Expedientes adjudicados de los que no se tienen datos del contrato.",
+      "donde": "Menú principal › Tareas pendientes › Exp. Adjudicado",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-059",
+      "area": "a5",
+      "nombre": "Tarea: adjudicados TSOL sin código S4H",
+      "descripcion": "Expedientes adjudicados de TSOL sin CodS4H.",
+      "donde": "Menú principal › Tareas pendientes",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-060",
+      "area": "a5",
+      "nombre": "Tarea: ofertas sin decidir durante mucho tiempo",
+      "descripcion": "Expedientes en fase de oferta sin decidir durante más de los días configurados.",
+      "donde": "Menú principal › Tareas pendientes",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-061",
+      "area": "a5",
+      "nombre": "Informe de la tarea (HTML)",
+      "descripcion": "Genera y abre en el navegador un informe con los expedientes de la tarea elegida.",
+      "donde": "Menú principal › Tareas pendientes › botón de informe",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-065",
+      "area": "a6",
+      "nombre": "Alta de Acuerdo Marco",
+      "descripcion": "Crea un Acuerdo Marco nuevo abriendo la ficha en blanco.",
+      "donde": "Menú principal › Alta AM/Lote/Exp › Alta de Acuerdo Marco",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-066",
+      "area": "a6",
+      "nombre": "Alta de Lote (sin Acuerdo Marco)",
+      "descripcion": "Crea un lote nuevo.",
+      "donde": "Menú principal › Alta AM/Lote/Exp › Alta de Lote",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-067",
+      "area": "a6",
+      "nombre": "Alta de Expediente individual",
+      "descripcion": "Crea un expediente que no pertenece a ningún Acuerdo Marco.",
+      "donde": "Menú principal › Alta AM/Lote/Exp › Alta de Expediente individual",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-068",
+      "area": "a6",
+      "nombre": "Alta de Lote o Contrato basado derivados",
+      "descripcion": "Crea un lote o un basado heredando los datos del Acuerdo Marco o lote padre y proponiendo nemotécnico, título y nº de orden.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Alta Deriv.",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-069",
+      "area": "a6",
+      "nombre": "Alta de Expediente sólo para HPS",
+      "descripcion": "Pantalla simplificada para dar de alta un expediente exclusivamente de HPS: título, nemotécnico, código, clasificación, observaciones, lugares y empresas.",
+      "donde": "Menú principal › Alta AM/Lote/Exp › Alta de Expediente Sólo para HPS",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-070",
+      "area": "a6",
+      "nombre": "Alta HPS: lugares de ejecución",
+      "descripcion": "Añade o quita lugares de ejecución del nuevo expediente HPS.",
+      "donde": "Menú principal › Alta HPS › L.EJECUCIÓN",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-071",
+      "area": "a6",
+      "nombre": "Alta HPS: contratistas y subcontratistas",
+      "descripcion": "Añade o quita empresas contratistas y subcontratistas del nuevo expediente HPS.",
+      "donde": "Menú principal › Alta HPS › Contratistas / SubContratistas",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-072",
+      "area": "a6",
+      "nombre": "Alta HPS: botones «+» para crear nuevas empresas, lugares o clasificaciones",
+      "descripcion": "Cuatro botones «+» que en teoría crearían una empresa, lugar o clasificación nuevos desde el propio alta.",
+      "donde": "Menú principal › Alta HPS › botones «+»",
+      "quien": "Sólo administradores",
+      "uso": "sin_uso"
+    },
+    {
+      "id": "EXP-074",
+      "area": "a7",
+      "nombre": "Ficha: Actualizar para informe",
+      "descripcion": "Vuelve a guardar las entidades del expediente (comerciales, CPV, responsables…) para que los informes salgan al día.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › icono «Actualizar para informe» (cabecera)",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-077",
+      "area": "a7",
+      "nombre": "Ficha: abierta en sólo lectura",
+      "descripcion": "Para quien no es administrador, o si se abrió en modo consulta, todos los campos y botones de guardar están bloqueados.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-078",
+      "area": "a7",
+      "nombre": "General: identificación (título, nemotécnico, códigos)",
+      "descripcion": "Título, nemotécnico, código de expediente y largo, tipo, código de proyecto, CodS4H, nº de pedido y código de actividad.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › pestaña General",
+      "quien": "Sólo administradores para modificar",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-079",
+      "area": "a7",
+      "nombre": "General: Autorrellenar nemotécnico",
+      "descripcion": "Propone el nemotécnico a partir del expediente padre y el número de orden (sólo en Lotes y Basados).",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › General › botón junto a NEMOT.",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-080",
+      "area": "a7",
+      "nombre": "General: Nº de lote / Nº de basado",
+      "descripcion": "Número de orden dentro del padre; avisa si ya está usado.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › General › Nº DE LOTE / Nº BASADO",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-081",
+      "area": "a7",
+      "nombre": "General: clasificación y organismos",
+      "descripcion": "Clasificación, órgano de contratación, oficina de programa y ejército.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › General",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-082",
+      "area": "a7",
+      "nombre": "General: alta rápida de clasificación, organismo, oficina o ejército",
+      "descripcion": "Botones «+» junto a cada lista para crear un valor nuevo sin salir de la ficha.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › General › botones «+»",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-083",
+      "area": "a7",
+      "nombre": "General: responsables de calidad y seguridad",
+      "descripcion": "Selección del responsable de calidad y del de seguridad del expediente.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › General",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-084",
+      "area": "a7",
+      "nombre": "General: ámbito",
+      "descripcion": "Ámbito del expediente: DEFENSA, FUERA o HPS.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › General › ÁMBITO",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-085",
+      "area": "a7",
+      "nombre": "General: indicadores (AGEDYS, HPS, estado, listas, tarea S4H)",
+      "descripcion": "Listas Sí/No que indican si aplica AGEDYS (Normal o Genérico), HPS, seguimiento de estado, en listas y tarea S4H.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › General",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-086",
+      "area": "a7",
+      "nombre": "General: importes",
+      "descripcion": "Importe de licitación y de contratación (se muestran con formato €).",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › General › IMP. LICITA. / IMP. CONTRAT.",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-087",
+      "area": "a7",
+      "nombre": "General: objeto del contrato y observaciones",
+      "descripcion": "Textos libres.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › General",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-088",
+      "area": "a7",
+      "nombre": "General: acceso a SharePoint",
+      "descripcion": "Campo con el enlace de la carpeta SharePoint y botón que lo abre.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › General › ACCESO SHAREPOINT",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-089",
+      "area": "a8",
+      "nombre": "Fechas del expediente",
+      "descripcion": "Doce fechas del ciclo de vida: inicio de licitación, preoferta, oferta, desestimada, perdida, adjudicación, firma de contrato, inicio y fin de contrato, recepción, meses y fin de garantía.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › pestaña Fechas",
+      "quien": "Sólo administradores para modificar",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-091",
+      "area": "a8",
+      "nombre": "Fechas: cálculo automático de fin de garantía",
+      "descripcion": "Al cambiar la fecha de recepción o los meses de garantía se calcula la fecha de fin de garantía.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Fechas",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-092",
+      "area": "a8",
+      "nombre": "Fechas: estado calculado",
+      "descripcion": "Muestra «ESTADO: …» deducido automáticamente de las fechas rellenas.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Fechas › rótulo de estado",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-093",
+      "area": "a9",
+      "nombre": "Entidades: comerciales del expediente",
+      "descripcion": "Añadir un comercial de la lista o quitar el seleccionado.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Entidades › COMERCIALES",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-094",
+      "area": "a9",
+      "nombre": "Entidades: códigos CPV del expediente",
+      "descripcion": "Añadir o quitar códigos CPV.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Entidades › CPV'S",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-096",
+      "area": "a9",
+      "nombre": "Entidades: lugares de ejecución",
+      "descripcion": "Añadir o quitar lugares de ejecución.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Entidades › L.EJECUCIÓN",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-098",
+      "area": "a9",
+      "nombre": "Entidades: PECAL del expediente",
+      "descripcion": "Añadir o quitar PECAL.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Entidades › PECALES",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-099",
+      "area": "a9",
+      "nombre": "Entidades: RAC del expediente",
+      "descripcion": "Añadir o quitar RAC.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Entidades › RAC'S",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-100",
+      "area": "a9",
+      "nombre": "Entidades: alta rápida de comercial, CPV, lugar, PECAL o RAC",
+      "descripcion": "Botones «+» que crean un valor nuevo del catálogo sin salir de la ficha.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Entidades › botones «+» de cada bloque",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-101",
+      "area": "a9",
+      "nombre": "Entidades: añadir responsable al expediente",
+      "descripcion": "Abre el editor de responsable para añadir una persona con sus indicadores.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Entidades › RESPONSABLES › +",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-102",
+      "area": "a9",
+      "nombre": "Entidades: editar responsable (Prev, JP, Aviso)",
+      "descripcion": "Cambia si el responsable es de preventa, jefe de proyecto o recibe notificaciones.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Entidades › RESPONSABLES › editar (o doble clic)",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-103",
+      "area": "a9",
+      "nombre": "Entidades: quitar responsable",
+      "descripcion": "Elimina a una persona de los responsables del expediente tras confirmar.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Entidades › RESPONSABLES › eliminar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-104",
+      "area": "a9",
+      "nombre": "Entidades: dar de alta un usuario técnico nuevo",
+      "descripcion": "Botón «+» para registrar un usuario nuevo y añadirlo como responsable.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Entidades › RESPONSABLES › + (nuevo técnico)",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-105",
+      "area": "a9",
+      "nombre": "Entidades: anualidades y presupuesto",
+      "descripcion": "Año con base imponible IVA, IPSI, IGIC y exenta; añadir o quitar anualidades.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Entidades › Anualidad",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-106",
+      "area": "a9",
+      "nombre": "Editor de responsable: Es Preventa, Es JP, Notificaciones",
+      "descripcion": "Ventana para fijar los tres indicadores del responsable y guardarlos.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Entidades › responsable",
+      "quien": "Sólo administradores guarda",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-107",
+      "area": "a10",
+      "nombre": "Empresas: árbol de la cadena de contratación",
+      "descripcion": "Muestra el órgano de contratación y, debajo, las empresas contratista, UTE y subcontratistas del expediente.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › pestaña Empresas",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-108",
+      "area": "a10",
+      "nombre": "Empresas: lista «Nuestras Empresas» con filtro",
+      "descripcion": "Lista de empresas conocidas, con casilla «Nuestras» y filtro por texto.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Empresas › lista de la izquierda",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-111",
+      "area": "a10",
+      "nombre": "Empresas: Quitar de Expediente",
+      "descripcion": "Quita la empresa seleccionada del árbol tras confirmar.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Empresas › Quitar de Expediente",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-112",
+      "area": "a10",
+      "nombre": "Empresas: Ver Detalle",
+      "descripcion": "Abre la ficha de la empresa seleccionada.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Empresas › Ver Detalle",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-113",
+      "area": "a10",
+      "nombre": "Empresas: Nuevo Suministrador",
+      "descripcion": "Da de alta una empresa nueva y la deja disponible en la lista.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Empresas › Nuevo Suministrador",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-115",
+      "area": "a11",
+      "nombre": "Anexos: añadir un documento",
+      "descripcion": "Selecciona un archivo del equipo y lo vincula al expediente.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Anexos › +",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-116",
+      "area": "a11",
+      "nombre": "Anexos: abrir un documento",
+      "descripcion": "Abre el documento seleccionado (icono o doble clic).",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Anexos › lista de documentos",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-117",
+      "area": "a11",
+      "nombre": "Anexos: eliminar un documento",
+      "descripcion": "Elimina el vínculo del documento con el expediente tras confirmar.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Anexos › eliminar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-118",
+      "area": "a11",
+      "nombre": "Hitos: lista y alta",
+      "descripcion": "Registra hitos con descripción, importe, fecha y fecha de fin de garantía.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Hitos",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-119",
+      "area": "a11",
+      "nombre": "Hitos: eliminar",
+      "descripcion": "Elimina el hito seleccionado.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Hitos › eliminar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-120",
+      "area": "a11",
+      "nombre": "Modificados: alta",
+      "descripcion": "Registra un modificado con número, descripción, fecha de firma y fecha de fin.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Modificados",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-121",
+      "area": "a11",
+      "nombre": "Modificados: editar",
+      "descripcion": "Abre el modificado seleccionado para cambiarlo.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Modificados › editar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-123",
+      "area": "a11",
+      "nombre": "Modificados: eliminar",
+      "descripcion": "Elimina el modificado seleccionado.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Modificados › eliminar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-124",
+      "area": "a12",
+      "nombre": "Cambiar tipo: Convertir a Acuerdo Marco",
+      "descripcion": "Convierte el expediente en un Acuerdo Marco (sin padre).",
+      "donde": "Menú principal › Búsqueda de Expedientes › Cambiar Tipo › Convertir a Acuerdo Marco",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-125",
+      "area": "a12",
+      "nombre": "Cambiar tipo: Convertir a Lote / a Lote de Acuerdo Marco",
+      "descripcion": "Convierte en lote (con o sin Acuerdo Marco padre).",
+      "donde": "Menú principal › Búsqueda de Expedientes › Cambiar Tipo › Convertir a Lote",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-126",
+      "area": "a12",
+      "nombre": "Cambiar tipo: Convertir a Basado",
+      "descripcion": "Convierte en contrato basado de un Acuerdo Marco o lote.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Cambiar Tipo › Convertir a Basado",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-127",
+      "area": "a12",
+      "nombre": "Cambiar tipo: Convertir a Expediente Independiente",
+      "descripcion": "Convierte en expediente individual sin padre.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Cambiar Tipo › Convertir a Expediente Independiente",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-128",
+      "area": "a12",
+      "nombre": "Cambiar tipo: buscar el expediente padre",
+      "descripcion": "Busca por palabra clave el Acuerdo Marco o lote que será el padre y lo selecciona.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Cambiar Tipo › botón de búsqueda del padre",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-130",
+      "area": "a12",
+      "nombre": "Eliminar expediente",
+      "descripcion": "Elimina el expediente seleccionado (AM, lote o basado) tras confirmar; avisa si queda algún resto sin refrescar.",
+      "donde": "Menú principal › Búsqueda de Expedientes › botón «Eliminar» de la lista",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-132",
+      "area": "a13",
+      "nombre": "Comerciales: buscar y consultar",
+      "descripcion": "Busca por nombre y muestra el listado de comerciales; permite ver el registro seleccionado.",
+      "donde": "Menú principal › Entidades › Comerciales",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-133",
+      "area": "a13",
+      "nombre": "Comerciales: alta y edición",
+      "descripcion": "Crea o modifica un registro (campos: Nombre, Descripción).",
+      "donde": "Menú principal › Entidades › Comerciales › Alta / Editar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-134",
+      "area": "a13",
+      "nombre": "Comerciales: eliminar",
+      "descripcion": "Elimina el registro seleccionado tras confirmar; no deja borrar si algún expediente lo usa o si es una opción estructural.",
+      "donde": "Menú principal › Entidades › Comerciales › Eliminar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-135",
+      "area": "a13",
+      "nombre": "CPVs: buscar y consultar",
+      "descripcion": "Busca por nombre y muestra el listado de cpvs; permite ver el registro seleccionado.",
+      "donde": "Menú principal › Entidades › CPVs",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-136",
+      "area": "a13",
+      "nombre": "CPVs: alta y edición",
+      "descripcion": "Crea o modifica un registro (campos: CPV, Descripción).",
+      "donde": "Menú principal › Entidades › CPVs › Alta / Editar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-137",
+      "area": "a13",
+      "nombre": "CPVs: eliminar",
+      "descripcion": "Elimina el registro seleccionado tras confirmar; no deja borrar si algún expediente lo usa o si es una opción estructural.",
+      "donde": "Menú principal › Entidades › CPVs › Eliminar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-138",
+      "area": "a13",
+      "nombre": "Ejércitos: buscar y consultar",
+      "descripcion": "Busca por nombre y muestra el listado de ejércitos; permite ver el registro seleccionado.",
+      "donde": "Menú principal › Entidades › Ejércitos",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-139",
+      "area": "a13",
+      "nombre": "Ejércitos: alta y edición",
+      "descripcion": "Crea o modifica un registro (campos: Ejército, Descripción).",
+      "donde": "Menú principal › Entidades › Ejércitos › Alta / Editar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-140",
+      "area": "a13",
+      "nombre": "Ejércitos: eliminar",
+      "descripcion": "Elimina el registro seleccionado tras confirmar; no deja borrar si algún expediente lo usa o si es una opción estructural.",
+      "donde": "Menú principal › Entidades › Ejércitos › Eliminar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-141",
+      "area": "a13",
+      "nombre": "Empresas: buscar y consultar",
+      "descripcion": "Busca por nombre y muestra el listado de empresas; permite ver el registro seleccionado.",
+      "donde": "Menú principal › Entidades › Empresas",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-142",
+      "area": "a13",
+      "nombre": "Empresas: alta y edición",
+      "descripcion": "Crea o modifica un registro (campos: Nombre, CIF, Nemotécnico, Dirección, Ciudad, CP, Tramitadora HPS).",
+      "donde": "Menú principal › Entidades › Empresas › Alta / Editar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-143",
+      "area": "a13",
+      "nombre": "Empresas: eliminar",
+      "descripcion": "Elimina el registro seleccionado tras confirmar; no deja borrar si algún expediente lo usa o si es una opción estructural.",
+      "donde": "Menú principal › Entidades › Empresas › Eliminar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-144",
+      "area": "a13",
+      "nombre": "Lugares de ejecución: buscar y consultar",
+      "descripcion": "Busca por nombre y muestra el listado de lugares de ejecución; permite ver el registro seleccionado.",
+      "donde": "Menú principal › Entidades › Lugares de ejecución",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-145",
+      "area": "a13",
+      "nombre": "Lugares de ejecución: alta y edición",
+      "descripcion": "Crea o modifica un registro (campos: Lugar, Descripción).",
+      "donde": "Menú principal › Entidades › Lugares de ejecución › Alta / Editar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-146",
+      "area": "a13",
+      "nombre": "Lugares de ejecución: eliminar",
+      "descripcion": "Elimina el registro seleccionado tras confirmar; no deja borrar si algún expediente lo usa o si es una opción estructural.",
+      "donde": "Menú principal › Entidades › Lugares de ejecución › Eliminar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-147",
+      "area": "a13",
+      "nombre": "Oficinas de programa: buscar y consultar",
+      "descripcion": "Busca por nombre y muestra el listado de oficinas de programa; permite ver el registro seleccionado.",
+      "donde": "Menú principal › Entidades › Oficinas de programa",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-148",
+      "area": "a13",
+      "nombre": "Oficinas de programa: alta y edición",
+      "descripcion": "Crea o modifica un registro (campos: Oficina de programa, Descripción).",
+      "donde": "Menú principal › Entidades › Oficinas de programa › Alta / Editar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-149",
+      "area": "a13",
+      "nombre": "Oficinas de programa: eliminar",
+      "descripcion": "Elimina el registro seleccionado tras confirmar; no deja borrar si algún expediente lo usa o si es una opción estructural.",
+      "donde": "Menú principal › Entidades › Oficinas de programa › Eliminar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-150",
+      "area": "a13",
+      "nombre": "Órganos de contratación: buscar y consultar",
+      "descripcion": "Busca por nombre y muestra el listado de órganos de contratación; permite ver el registro seleccionado.",
+      "donde": "Menú principal › Entidades › Órganos de contratación",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-151",
+      "area": "a13",
+      "nombre": "Órganos de contratación: alta y edición",
+      "descripcion": "Crea o modifica un registro (campos: Órgano de contratación, Descripción).",
+      "donde": "Menú principal › Entidades › Órganos de contratación › Alta / Editar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-152",
+      "area": "a13",
+      "nombre": "Órganos de contratación: eliminar",
+      "descripcion": "Elimina el registro seleccionado tras confirmar; no deja borrar si algún expediente lo usa o si es una opción estructural.",
+      "donde": "Menú principal › Entidades › Órganos de contratación › Eliminar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-153",
+      "area": "a13",
+      "nombre": "PECAL: buscar y consultar",
+      "descripcion": "Busca por nombre y muestra el listado de pecal; permite ver el registro seleccionado.",
+      "donde": "Menú principal › Entidades › PECAL",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-154",
+      "area": "a13",
+      "nombre": "PECAL: alta y edición",
+      "descripcion": "Crea o modifica un registro (campos: PECAL, Descripción).",
+      "donde": "Menú principal › Entidades › PECAL › Alta / Editar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-155",
+      "area": "a13",
+      "nombre": "PECAL: eliminar",
+      "descripcion": "Elimina el registro seleccionado tras confirmar; no deja borrar si algún expediente lo usa o si es una opción estructural.",
+      "donde": "Menú principal › Entidades › PECAL › Eliminar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-156",
+      "area": "a13",
+      "nombre": "RAC: buscar y consultar",
+      "descripcion": "Busca por nombre y muestra el listado de rac; permite ver el registro seleccionado.",
+      "donde": "Menú principal › Entidades › RAC",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-157",
+      "area": "a13",
+      "nombre": "RAC: alta y edición",
+      "descripcion": "Crea o modifica un registro (campos: RAC, Correo, Descripción).",
+      "donde": "Menú principal › Entidades › RAC › Alta / Editar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-158",
+      "area": "a13",
+      "nombre": "RAC: eliminar",
+      "descripcion": "Elimina el registro seleccionado tras confirmar; no deja borrar si algún expediente lo usa o si es una opción estructural.",
+      "donde": "Menú principal › Entidades › RAC › Eliminar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-159",
+      "area": "a13",
+      "nombre": "Grados de clasificación: buscar y consultar",
+      "descripcion": "Busca por nombre y muestra el listado de grados de clasificación; permite ver el registro seleccionado.",
+      "donde": "Menú principal › Entidades › Grados de clasificación",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-160",
+      "area": "a13",
+      "nombre": "Grados de clasificación: alta y edición",
+      "descripcion": "Crea o modifica un registro (campos: Grado, Descripción).",
+      "donde": "Menú principal › Entidades › Grados de clasificación › Alta / Editar",
+      "quien": "Sólo administradores",
+      "uso": "escaso"
+    },
+    {
+      "id": "EXP-161",
+      "area": "a13",
+      "nombre": "Grados de clasificación: eliminar",
+      "descripcion": "Elimina el registro seleccionado tras confirmar; no deja borrar si algún expediente lo usa o si es una opción estructural.",
+      "donde": "Menú principal › Entidades › Grados de clasificación › Eliminar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-162",
+      "area": "a14",
+      "nombre": "Usuarios registrados: buscar y consultar",
+      "descripcion": "Lista los usuarios activos de la Lanzadera (Id, Nombre, Correo) y permite buscar por nombre.",
+      "donde": "Menú principal › Entidades › Usuarios Registrados",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-164",
+      "area": "a14",
+      "nombre": "Alta de usuario registrado",
+      "descripcion": "Registra nombre, correo corporativo y matrícula (si no se indica se asigna una automática «T-AUT-…»).",
+      "donde": "Menú principal › Entidades › Usuarios Registrados › Alta",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-165",
+      "area": "a14",
+      "nombre": "Alta de usuario: aviso de correo ya existente",
+      "descripcion": "Si el correo ya pertenece a otra persona pregunta si se le da el permiso de técnico.",
+      "donde": "Menú principal › Entidades › Usuarios Registrados › Alta › Guardar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-166",
+      "area": "a15",
+      "nombre": "E2E: lista de enlaces y búsqueda",
+      "descripcion": "Lista los expedientes enlazados con E2E; se puede ver activos, histórico o todos, y buscar por palabra.",
+      "donde": "Menú principal › Entidades › Gestor E2E",
+      "quien": "Sólo administradores (y «Gestores», rol no asignado)",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-167",
+      "area": "a15",
+      "nombre": "E2E: Desvincular",
+      "descripcion": "Desvincula de E2E un expediente y toda su familia.",
+      "donde": "Menú principal › Entidades › Gestor E2E › Desvincular",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-168",
+      "area": "a15",
+      "nombre": "E2E: Exportar a E2E ahora",
+      "descripcion": "Lanza de inmediato el envío de los cambios pendientes a E2E.",
+      "donde": "Menú principal › Entidades › Gestor E2E › Exportar a E2E ahora",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-169",
+      "area": "a15",
+      "nombre": "E2E: Generar JSON",
+      "descripcion": "Guarda en una carpeta elegida el fichero JSON del expediente seleccionado, tal y como se envía a E2E.",
+      "donde": "Menú principal › Entidades › Gestor E2E › Generar JSON",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-170",
+      "area": "a15",
+      "nombre": "E2E: Panel de cola E2E (página HTML)",
+      "descripcion": "Genera y abre en el navegador una página con el estado de la cola de envíos a E2E.",
+      "donde": "Menú principal › Entidades › Panel de cola E2E",
+      "quien": "Sólo administradores (y «Gestores»)",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-171",
+      "area": "a15",
+      "nombre": "E2E: Enlazar / Desvincular un expediente desde la búsqueda",
+      "descripcion": "El botón cambia entre «Enlazar a E2E» y «Desvincular»; enlaza o desvincula todo el expediente con sus hijos.",
+      "donde": "Menú principal › Búsqueda de Expedientes › botón «Enlazar a E2E» / «E.E2E»",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-172",
+      "area": "a16",
+      "nombre": "Comprobaciones al guardar: datos obligatorios y tipo",
+      "descripcion": "Antes de guardar se exige título, tipo coherente (AM, lote, basado o individual), código de expediente (salvo lotes), orden numérico, «Aplica AGEDYS» y «Aplica estado».",
+      "donde": "Ficha del expediente › Registrar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-173",
+      "area": "a16",
+      "nombre": "Comprobaciones al guardar: duplicados",
+      "descripcion": "No deja guardar si el título, código corto, código largo, nº de pedido, nemotécnico o código de proyecto ya existen en otro expediente.",
+      "donde": "Ficha del expediente › Registrar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-174",
+      "area": "a16",
+      "nombre": "Comprobaciones al guardar: fechas irregulares",
+      "descripcion": "Si el expediente aplica estado, avisa de fechas incoherentes (p. ej. inicio de contrato sin fin, o certificación sin firma).",
+      "donde": "Ficha del expediente › Registrar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-175",
+      "area": "a16",
+      "nombre": "Comprobaciones AGEDYS: responsables obligatorios y no quitar AGEDYS",
+      "descripcion": "Para expedientes AGEDYS exige al menos un responsable con envío de correo y un jefe de proyecto; no deja desmarcar AGEDYS si ya tiene DPD vinculados.",
+      "donde": "Ficha del expediente › Entidades y General",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-176",
+      "area": "a16",
+      "nombre": "Estado del expediente calculado automáticamente",
+      "descripcion": "El estado (PreOferta, Oferta, Adjudicada, Ejecución, Garantía, Cerrado, Desestimada, Perdida) se deduce de las fechas; no se escribe a mano.",
+      "donde": "Ficha › Fechas; Búsqueda › filtro Estado",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-177",
+      "area": "a16",
+      "nombre": "Propuesta automática de nemotécnico, título y número en los derivados",
+      "descripcion": "Al crear un lote o basado se calcula el siguiente número de orden y se propone el nemotécnico <padre>_Lnn / _CBnn y el título.",
+      "donde": "Alta Deriv.",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-178",
+      "area": "a16",
+      "nombre": "Sincronización automática con E2E al guardar",
+      "descripcion": "Cada vez que se guarda un expediente enlazado, se anota el cambio en la cola de envío a E2E (hash de cambios) para que el proceso nocturno lo envíe.",
+      "donde": "Al pulsar Registrar (invisible para el usuario)",
+      "quien": "Automático",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-179",
+      "area": "a16",
+      "nombre": "Aviso automático de tareas pendientes (contador)",
+      "descripcion": "Cada vez que se abre el menú o la búsqueda se recalcula el número de tareas pendientes y se muestra la campana.",
+      "donde": "Menú principal › campana de tareas",
+      "quien": "Automático",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-181",
+      "area": "a16",
+      "nombre": "Perfiles de acceso: Administrador, Calidad y Técnico",
+      "descripcion": "Según el usuario de Windows se decide si es administrador (puede editar), calidad (consulta con menú completo) o técnico (menú simplificado y consulta).",
+      "donde": "Al arrancar",
+      "quien": "Automático",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-182",
+      "area": "a16",
+      "nombre": "Aviso de correo a responsables (indicador «Aviso» / Notificaciones)",
+      "descripcion": "Cada responsable lleva el indicador de recibir correos del sistema AGEDYS; esta aplicación sólo guarda el indicador.",
+      "donde": "Ficha › Entidades › RESPONSABLES (columna Aviso)",
+      "quien": "Automático",
+      "uso": "escaso"
+    },
+    {
+      "id": "EXP-183",
+      "area": "a17",
+      "nombre": "Botón de ayuda de cada pantalla",
+      "descripcion": "Abre el PDF «Gestor de Expedientes - Presentación y usos v1» (el mismo para todas las pantallas).",
+      "donde": "Botón de ayuda (esquina superior derecha) de 35 pantallas",
+      "quien": "Todos los usuarios",
+      "uso": "escaso"
+    }
+  ],
+  "excluidas": [
+    {
+      "id": "EXP-001",
+      "nombre": "Pantalla de arranque",
+      "motivo": "Propio de Access"
+    },
+    {
+      "id": "EXP-002",
+      "nombre": "Aviso del origen de los datos (modo prueba)",
+      "motivo": "Propio de Access"
+    },
+    {
+      "id": "EXP-003",
+      "nombre": "Menú principal: Búsqueda de Expedientes",
+      "motivo": "Navegación"
+    },
+    {
+      "id": "EXP-004",
+      "nombre": "Menú principal: Alta AM/Lote/Exp",
+      "motivo": "Navegación"
+    },
+    {
+      "id": "EXP-005",
+      "nombre": "Menú principal: Entidades",
+      "motivo": "Navegación"
+    },
+    {
+      "id": "EXP-006",
+      "nombre": "Menú principal: Abrir como técnico",
+      "motivo": "Navegación"
+    },
+    {
+      "id": "EXP-007",
+      "nombre": "Menú principal: Gestión de enlaces E2E",
+      "motivo": "Navegación"
+    },
+    {
+      "id": "EXP-009",
+      "nombre": "Menú principal: versión de la aplicación",
+      "motivo": "Propio de Access"
+    },
+    {
+      "id": "EXP-010",
+      "nombre": "Menú principal: Salir",
+      "motivo": "Propio de Access"
+    },
+    {
+      "id": "EXP-011",
+      "nombre": "Menú de técnicos: Búsqueda Simplificada",
+      "motivo": "Navegación"
+    },
+    {
+      "id": "EXP-012",
+      "nombre": "Menú de técnicos: Búsqueda Completa (sólo lectura)",
+      "motivo": "Navegación"
+    },
+    {
+      "id": "EXP-013",
+      "nombre": "Menú de técnicos: Salir",
+      "motivo": "Propio de Access"
+    },
+    {
+      "id": "EXP-015",
+      "nombre": "Borrar la palabra clave",
+      "motivo": "Manejo de pantalla"
+    },
+    {
+      "id": "EXP-030",
+      "nombre": "Mostrar estado (Sí/No)",
+      "motivo": "Manejo de pantalla"
+    },
+    {
+      "id": "EXP-031",
+      "nombre": "Volver a buscar",
+      "motivo": "Manejo de pantalla"
+    },
+    {
+      "id": "EXP-032",
+      "nombre": "Restablecer todos los filtros",
+      "motivo": "Manejo de pantalla"
+    },
+    {
+      "id": "EXP-038",
+      "nombre": "Ver detalle del expediente",
+      "motivo": "Navegación"
+    },
+    {
+      "id": "EXP-039",
+      "nombre": "Alta de Acuerdo Marco, Expediente individual o HPS",
+      "motivo": "Repetida"
+    },
+    {
+      "id": "EXP-040",
+      "nombre": "Alta de Lote sin Acuerdo Marco",
+      "motivo": "Repetida"
+    },
+    {
+      "id": "EXP-041",
+      "nombre": "Alta de derivados (lote o basado de un expediente)",
+      "motivo": "Repetida"
+    },
+    {
+      "id": "EXP-043",
+      "nombre": "Salir de la búsqueda",
+      "motivo": "Propio de Access"
+    },
+    {
+      "id": "EXP-046",
+      "nombre": "Búsqueda simplificada: restablecer y volver a buscar",
+      "motivo": "Manejo de pantalla"
+    },
+    {
+      "id": "EXP-048",
+      "nombre": "Búsqueda simplificada: ver detalle",
+      "motivo": "Navegación"
+    },
+    {
+      "id": "EXP-062",
+      "nombre": "Tareas: ver detalle del expediente",
+      "motivo": "Navegación"
+    },
+    {
+      "id": "EXP-063",
+      "nombre": "Tareas: actualizar",
+      "motivo": "Manejo de pantalla"
+    },
+    {
+      "id": "EXP-064",
+      "nombre": "Elegir el tipo de alta",
+      "motivo": "Manejo de pantalla"
+    },
+    {
+      "id": "EXP-073",
+      "nombre": "Ficha: Registrar (guardar el expediente)",
+      "motivo": "Manejo de pantalla"
+    },
+    {
+      "id": "EXP-075",
+      "nombre": "Ficha: pestañas (General, Fechas, Entidades, Empresas, Anexos, Hitos, Modificados)",
+      "motivo": "Manejo de pantalla"
+    },
+    {
+      "id": "EXP-076",
+      "nombre": "Ficha: cabecera con código y última modificación",
+      "motivo": "Manejo de pantalla"
+    },
+    {
+      "id": "EXP-090",
+      "nombre": "Fechas: botones «poner fecha actual»",
+      "motivo": "Manejo de pantalla"
+    },
+    {
+      "id": "EXP-095",
+      "nombre": "Entidades: copiar CPV al portapapeles",
+      "motivo": "Manejo de pantalla"
+    },
+    {
+      "id": "EXP-097",
+      "nombre": "Entidades: copiar lugar de ejecución al portapapeles",
+      "motivo": "Manejo de pantalla"
+    },
+    {
+      "id": "EXP-109",
+      "nombre": "Empresas: añadir arrastrando",
+      "motivo": "Manejo de pantalla"
+    },
+    {
+      "id": "EXP-110",
+      "nombre": "Empresas: menú contextual (clic derecho)",
+      "motivo": "Manejo de pantalla"
+    },
+    {
+      "id": "EXP-114",
+      "nombre": "Empresas: añadir mediante ventana de selección",
+      "motivo": "Manejo de pantalla"
+    },
+    {
+      "id": "EXP-122",
+      "nombre": "Modificados: ventana de edición",
+      "motivo": "Manejo de pantalla"
+    },
+    {
+      "id": "EXP-129",
+      "nombre": "Cambiar tipo (botón en las listas)",
+      "motivo": "Manejo de pantalla"
+    },
+    {
+      "id": "EXP-131",
+      "nombre": "Entidades: lista de catálogos y abrir uno",
+      "motivo": "Navegación"
+    },
+    {
+      "id": "EXP-163",
+      "nombre": "Usuarios registrados: Alta",
+      "motivo": "Repetida"
+    },
+    {
+      "id": "EXP-180",
+      "nombre": "Correo automático de errores al administrador",
+      "motivo": "Propio de Access"
+    },
+    {
+      "id": "EXP-184",
+      "nombre": "Formulario de pruebas de notificaciones en tiempo real (Firebase)",
+      "motivo": "Propio de Access"
+    },
+    {
+      "id": "EXP-185",
+      "nombre": "Botones «Cambiar Envíos» y «Cambiar JP» (retirados)",
+      "motivo": "Propio de Access"
+    }
+  ]
+}
