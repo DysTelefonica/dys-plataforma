@@ -1,0 +1,59 @@
+name: lanzadera-ci
+
+on:
+  pull_request:
+    paths:
+      - apps/lanzadera/**
+      - paquetes/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .nvmrc
+      - .github/workflows/lanzadera-ci.yml
+  push:
+    branches: [main]
+    paths:
+      - apps/lanzadera/**
+      - paquetes/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .nvmrc
+      - .github/workflows/lanzadera-ci.yml
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: lanzadera-ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: lanzadera
+          POSTGRES_PASSWORD: NO-USAR-2c201-xxxxxx
+          POSTGRES_DB: lanzadera
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lanzadera"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter lanzadera-web check
+      - run: pnpm --filter lanzadera-web typecheck
+      - run: pnpm --filter lanzadera-web test
+        env:
+          DATABASE_URL: postgres://lanzadera:NO-USAR-2c201-xxxxxx@localhost:5432/lanzadera
+      - run: pnpm --filter lanzadera-web build

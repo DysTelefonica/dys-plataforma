@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: lanzadera
+      POSTGRES_PASSWORD: NO-USAR-2c201-xxxxxx
+      POSTGRES_DB: lanzadera
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lanzadera"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  app:
+    build:
+      context: ../..
+      dockerfile: apps/lanzadera/Dockerfile
+    environment:
+      DATABASE_URL: postgres://lanzadera:NO-USAR-2c201-xxxxxx@db:5432/lanzadera
+      # Solo local y pruebas: en cualquier otro entorno el secreto viene de fuera del repo.
+      SESSION_SECRET: NO-USAR-600ea-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      # TRUST_PROXY queda sin definir en local (ver README).
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

@@ -1,0 +1,46 @@
+name: expedientes-ci
+
+on:
+  pull_request:
+    paths:
+      - apps/expedientes/**
+      - paquetes/**
+      - .agents/skills/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .nvmrc
+      - .github/workflows/expedientes-ci.yml
+  push:
+    branches: [main]
+    paths:
+      - apps/expedientes/**
+      - paquetes/**
+      - .agents/skills/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .nvmrc
+      - .github/workflows/expedientes-ci.yml
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: expedientes-ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter expedientes-web check
+      - run: pnpm --filter expedientes-web docs:check
+      - run: pnpm --filter expedientes-web typecheck
+      - run: pnpm --filter expedientes-web test
+      - run: pnpm --filter expedientes-web build

@@ -1,0 +1,45 @@
+import { type ReactNode, useEffect, useId, useRef } from "react";
+import { Icon, type NombreIcono } from "./Icon";
+
+type Props = {
+  titulo: string;
+  descripcion?: string;
+  icono: NombreIcono;
+  /** Se llama al cerrar con Esc o con la cruz. */
+  onCerrar: () => void;
+  children: ReactNode;
+};
+
+/** Diálogo modal nativo: el montaje lo abre, el foco queda dentro y Esc lo cierra. */
+export function Dialogo({ titulo, descripcion, icono, onCerrar, children }: Props) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const tituloId = useId();
+  const descripcionId = useId();
+
+  useEffect(() => {
+    const dialogo = ref.current;
+    if (dialogo && !dialogo.open) dialogo.showModal();
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      className="mid"
+      aria-labelledby={tituloId}
+      aria-describedby={descripcion ? descripcionId : undefined}
+      onClose={onCerrar}
+    >
+      <div className="dh">
+        <Icon nombre={icono} tam="lg" />
+        <div>
+          <h2 id={tituloId}>{titulo}</h2>
+          {descripcion && <p id={descripcionId}>{descripcion}</p>}
+        </div>
+        <button className="iconbtn x" type="button" onClick={onCerrar} aria-label="Cerrar">
+          <Icon nombre="x" />
+        </button>
+      </div>
+      {children}
+    </dialog>
+  );
+}
