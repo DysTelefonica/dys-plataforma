@@ -5,6 +5,7 @@ import { buildApp } from "../src/server/app.js";
 import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
 import type { Identidad } from "../src/server/identidad/puerto.js";
 import { registrarUltimoCambio } from "../src/server/ultimo-cambio.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
   CONSULTA,
   limpiarEstado,
@@ -38,7 +39,7 @@ const idWeb = { carla: 0, pelayo: 0 };
 
 beforeAll(async () => {
   bd = await crearBd();
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   const { rows } = await sql<{ id: number; email: string; lanzadera: number }>`
     SELECT id, email, id_lanzadera AS lanzadera FROM expedientes.usuarios
     WHERE email IN (${TRAMITADORA}, ${MARTA}, ${CONSULTA})`.execute(bd.db);
@@ -59,7 +60,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await limpiarEstado(bd.db);
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   await sql`DELETE FROM expedientes_legacy.tbultimocambio`.execute(bd.db);
   await sql`DELETE FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ANY(${IDS}::int[])`.execute(
     bd.db,

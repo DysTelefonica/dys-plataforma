@@ -7,6 +7,7 @@ import {
   USUARIOS,
 } from "../src/server/identidad/provisional/seed-usuarios.js";
 import { crearMigratorReplica } from "../src/server/migrator.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import { crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -88,7 +89,9 @@ describe("puerto de identidad", () => {
         );
       }
       expect((await migrator.migrateToLatest()).error).toBeUndefined();
-      await expect(sembrarUsuarios(otra.db)).resolves.toBeUndefined();
+      await expect(
+        sembrarUsuarios(otra.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS),
+      ).resolves.toBeUndefined();
       const filas = await otra.db
         .selectFrom("expedientes.usuarios")
         .select(["email", "id_lanzadera", "usuario_red"])

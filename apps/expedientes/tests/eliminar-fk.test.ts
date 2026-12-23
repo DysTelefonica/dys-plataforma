@@ -12,6 +12,7 @@ import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuari
 import { createLogger, type StructuredLogEvent } from "../src/server/logging/index.js";
 import { sembrar } from "../src/server/seed-datos.js";
 import { USO_CONCURRENTE } from "../src/shared/eliminar.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import { limpiarEstado, SESSION_SECRET, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -107,7 +108,7 @@ afterAll(async () => {
 beforeEach(async () => {
   stdout = [];
   await limpiarEstado(bd.db);
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   await sql`DELETE FROM agedys_legacy.tbproyectos WHERE id_proyectos = ${HIJO}`.execute(bd.db);
   await sql`DELETE FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = ${X}`.execute(
     bd.db,

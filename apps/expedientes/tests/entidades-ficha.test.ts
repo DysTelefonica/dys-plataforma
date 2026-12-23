@@ -6,6 +6,7 @@ import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuari
 import type { PuertoAvisoCambioE2E } from "../src/server/notificar-e2e.js";
 import type { OpcionesEntidadesFicha } from "../src/shared/entidades-ficha.js";
 import type { Ficha } from "../src/shared/ficha.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
   CONSULTA,
   IVAN,
@@ -52,7 +53,7 @@ const get = (url: string, headers: Record<string, string> = cookie) =>
 
 beforeAll(async () => {
   bd = await crearBd();
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   const usuarios = await sql<{ id: number; email: string; lanzadera: number }>`
     SELECT id, email, id_lanzadera AS lanzadera FROM expedientes.usuarios
     WHERE email IN (${TRAMITADORA}, ${MARTA}, ${CONSULTA}, ${IVAN})`.execute(bd.db);
@@ -142,7 +143,7 @@ async function sembrarExpedientes() {
 beforeEach(async () => {
   await limpiarEstado(bd.db);
   await sembrarExpedientes();
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   avisos = [];
   fallaElAviso = false;
   const aviso: PuertoAvisoCambioE2E = {

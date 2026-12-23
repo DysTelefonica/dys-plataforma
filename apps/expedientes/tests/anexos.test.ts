@@ -14,6 +14,7 @@ import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuari
 import { createLogger, type StructuredLogEvent } from "../src/server/logging/index.js";
 import type { PuertoAvisoCambioE2E } from "../src/server/notificar-e2e.js";
 import { claveAnexo, EXTENSIONES_ANEXO, MENSAJES_ANEXOS } from "../src/shared/anexos.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
   CONSULTA,
   limpiarEstado,
@@ -158,7 +159,7 @@ async function crearApp(conAlmacen = true) {
 
 beforeAll(async () => {
   bd = await crearBd();
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   const usuarios = await sql<{ id: number; email: string; lanzadera: number }>`
     SELECT id, email, id_lanzadera AS lanzadera FROM expedientes.usuarios
     WHERE email IN (${TRAMITADORA}, ${MARTA})`.execute(bd.db);
@@ -193,7 +194,7 @@ beforeEach(async () => {
   stdout = [];
   stderr = [];
   avisos = [];
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   app = await crearApp();
   cookie = await sesionDe(app, TRAMITADORA);
 });

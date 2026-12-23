@@ -14,6 +14,7 @@ import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuari
 import { createLogger, type StructuredLogEvent } from "../src/server/logging/index.js";
 import { sembrar } from "../src/server/seed-datos.js";
 import { MENSAJES_E2E } from "../src/shared/e2e.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import { limpiarEstado, SESSION_SECRET, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -54,7 +55,7 @@ const erroresEntrega = (): StructuredLogEvent[] =>
 async function montar(
   opciones: { carpeta?: string; entrega?: { entregar: () => Promise<void> } } = {},
 ): Promise<FastifyInstance> {
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   return buildApp({
     commit: "test",
     db: bd.db,

@@ -4,9 +4,6 @@ import type { Perfil } from "../../../shared/perfil.js";
 import type { Database } from "../../db.js";
 import { ID_LANZADERA_BASE, PERSONAS } from "../../seed-datos.js";
 
-/** Contraseña de desarrollo de todos los usuarios sintéticos (tramitadoras y administradores). Solo local y pruebas. */
-export const PASSWORD_DEV = "CONTRASENA-DE-PRUEBA";
-
 type Usuario = {
   email: string;
   nombre: string;
@@ -56,11 +53,11 @@ export const CORREO_ADMIN_DEMO = "persona.prueba01@ejemplo.invalid";
 /** Correos que sustituyen a los de las cuentas de demostración; ausente = el de ejemplo. */
 export type CorreosDemo = { tramitadora?: string; admin?: string };
 
-/** Deja los usuarios sintéticos en su estado inicial (también sin bloqueos); se puede repetir. `passwordAdmin` es la de los administradores. */
+/** Deja los usuarios sintéticos en su estado inicial (también sin bloqueos); se puede repetir. `password` es la de las tramitadoras y `passwordAdmin` la de los administradores; no hay contraseña por defecto. */
 export async function sembrarUsuarios(
   db: Kysely<Database>,
-  password: string = PASSWORD_DEV,
-  passwordAdmin: string = PASSWORD_DEV,
+  password: string,
+  passwordAdmin: string,
   correos: CorreosDemo = {},
 ): Promise<void> {
   const passwordHash = await hash(password);

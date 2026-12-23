@@ -10,6 +10,7 @@ import { buildApp } from "../src/server/app.js";
 import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
 import type { PuertoAvisoCambioE2E } from "../src/server/notificar-e2e.js";
 import { sembrar } from "../src/server/seed-datos.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
   CONSULTA,
   crearApp,
@@ -179,7 +180,7 @@ const puertoAviso: PuertoAvisoCambioE2E = {
 };
 
 async function crearAppConAviso(): Promise<FastifyInstance> {
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   return buildApp({
     commit: "test",
     db: bd.db,

@@ -6,6 +6,7 @@ import { buildApp } from "../src/server/app.js";
 import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
 import type { PuertoAvisoCambioE2E } from "../src/server/notificar-e2e.js";
 import { CUERPO_VACIO, MENSAJES_ALTA } from "../src/shared/alta.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
   CONSULTA,
   limpiarEstado,
@@ -79,7 +80,7 @@ const banderas = (am: string, lote: string, basado: string, exp: string) => ({
 
 beforeAll(async () => {
   bd = await crearBd();
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   const usuarios = await sql<{ id: number; email: string; lanzadera: number }>`
     SELECT id, email, id_lanzadera AS lanzadera FROM expedientes.usuarios
     WHERE email IN (${TRAMITADORA}, ${MARTA})`.execute(bd.db);

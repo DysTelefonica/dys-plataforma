@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { FastifyInstance, FastifyPluginAsync } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { PASSWORD_DEV } from "../src/server/identidad/provisional/seed-usuarios.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import { CONSULTA, crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -163,7 +163,7 @@ describe("4. login durante una suplantación", () => {
         method: "POST",
         url: "/api/auth/login",
         headers: cabeceras,
-        payload: { email: CONSULTA, password: PASSWORD_DEV },
+        payload: { email: CONSULTA, password: PASSWORD_PRUEBAS },
       });
       expect(res.statusCode).toBe(409);
       expect(res.cookies).toEqual([]);

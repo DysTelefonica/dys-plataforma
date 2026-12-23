@@ -10,6 +10,7 @@ import { generarJsonE2E } from "../src/server/e2e-json/index.js";
 import { adaptadorEntregaCarpeta } from "../src/server/entrega-e2e/carpeta.js";
 import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
 import { createLogger, type StructuredLogEvent } from "../src/server/logging/index.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import { limpiarEstado, SESSION_SECRET, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -134,7 +135,7 @@ const hitosDe = async (id: number) =>
 
 beforeAll(async () => {
   bd = await crearBd();
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   // `lanzadera_legacy.tbusuariosaplicaciones` (réplica 0017) está vacía: el JSON saca los responsables a null.
 });
 afterAll(async () => {

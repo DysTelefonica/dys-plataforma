@@ -10,6 +10,7 @@ import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuari
 import { createLogger, type StructuredLogEvent } from "../src/server/logging/index.js";
 import { sembrar } from "../src/server/seed-datos.js";
 import { actualizarInformeSchema } from "../src/shared/actualizar-informe.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
   CONSULTA,
   limpiarEstado,
@@ -108,7 +109,7 @@ beforeEach(async () => {
   stdout = [];
   await limpiarEstado(bd.db);
   await reiniciar();
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   app = await crearAppDe(
     bd.db,
     createLogger({
@@ -751,7 +752,7 @@ describe("el rol de la web: SELECT y UPDATE (juridicaexp) sobre la tabla de No C
     bd2 = await crearBd();
     await sembrar(bd2.db);
     await aplicarFixture(bd2.url);
-    await sembrarUsuarios(bd2.db);
+    await sembrarUsuarios(bd2.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
     await sql.raw(`CREATE ROLE ${ROL} LOGIN PASSWORD 'x'`).execute(bd2.db);
     for (const sentencia of [
       `GRANT USAGE ON SCHEMA expedientes, expedientes_legacy, noconformidades_legacy, hpst_legacy, solicitudes_hps_legacy, gestion_riesgos_legacy, agedys_legacy TO ${ROL}`,

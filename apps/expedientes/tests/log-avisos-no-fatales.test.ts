@@ -5,6 +5,7 @@ import { buildApp } from "../src/server/app.js";
 import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
 import { createLogger, type StructuredLogEvent } from "../src/server/logging/index.js";
 import type { PuertoAvisoCambioE2E } from "../src/server/notificar-e2e.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import { limpiarEstado, SESSION_SECRET, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -55,7 +56,7 @@ async function crearApp(aviso?: PuertoAvisoCambioE2E) {
 
 beforeAll(async () => {
   bd = await crearBd();
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
 });
 afterAll(async () => {
   await bd.cerrar();

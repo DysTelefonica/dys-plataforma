@@ -14,6 +14,7 @@ import {
   MOTIVO_BAJA_GESTOR,
   mensajeDesvincularGestor,
 } from "../src/shared/e2e-gestor.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
   CONSULTA,
   limpiarEstado,
@@ -82,7 +83,7 @@ async function enlazarDirecto(e: Enlace) {
 }
 
 async function montar(opciones: { carpeta?: string } = {}): Promise<FastifyInstance> {
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   return buildApp({
     commit: "test",
     db: bd.db,

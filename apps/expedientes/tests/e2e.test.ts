@@ -10,6 +10,7 @@ import {
 import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
 import { sembrar } from "../src/server/seed-datos.js";
 import { MENSAJES_E2E, mensajeResultado } from "../src/shared/e2e.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
   CONSULTA,
   limpiarEstado,
@@ -67,7 +68,7 @@ async function lanzaderaDe(email: string): Promise<number> {
 }
 
 async function montarApp(puerto?: PuertoColaExportacionE2E): Promise<FastifyInstance> {
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   return buildApp({
     commit: "test",
     db: bd.db,

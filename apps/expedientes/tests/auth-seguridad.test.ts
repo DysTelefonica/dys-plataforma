@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { loadConfig } from "../src/server/config.js";
-import { PASSWORD_DEV } from "../src/server/identidad/provisional/seed-usuarios.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import { CONSULTA, crearApp, limpiarEstado, login, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -163,7 +163,7 @@ describe("TRUST_PROXY", () => {
       method: "POST",
       url: "/api/auth/login",
       headers: { "x-forwarded-proto": "https" },
-      payload: { email: TRAMITADORA, password: PASSWORD_DEV },
+      payload: { email: TRAMITADORA, password: PASSWORD_PRUEBAS },
     });
 
   it("sin definir es false, un número es un número de saltos y el resto una lista", () => {

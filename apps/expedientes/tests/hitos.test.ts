@@ -5,6 +5,7 @@ import { buildApp } from "../src/server/app.js";
 import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
 import type { PuertoAvisoCambioE2E } from "../src/server/notificar-e2e.js";
 import type { Ficha } from "../src/shared/ficha.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
   CONSULTA,
   limpiarEstado,
@@ -52,7 +53,7 @@ const HITO = {
 
 beforeAll(async () => {
   bd = await crearBd();
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   const usuarios = await sql<{ id: number; email: string; lanzadera: number }>`
     SELECT id, email, id_lanzadera AS lanzadera FROM expedientes.usuarios
     WHERE email IN (${TRAMITADORA}, ${MARTA})`.execute(bd.db);
@@ -97,7 +98,7 @@ beforeEach(async () => {
   await sembrarExpedientes();
   avisos = [];
   fallaElAviso = false;
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   const aviso: PuertoAvisoCambioE2E = {
     async avisar(solicitud) {
       const { rows } = await sql<{ n: string }>`SELECT count(*) AS n

@@ -3,6 +3,7 @@ import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { MAX_INTENTOS_IP } from "../src/server/identidad/provisional/auth.js";
 import { SOLO_LECTURA } from "../src/server/identidad/provisional/suplantacion.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import { crearApp, limpiarEstado, login, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -228,7 +229,7 @@ describe("5. límite de intentos de login por IP", () => {
         method: "POST",
         url: "/api/auth/login",
         remoteAddress: "10.9.9.9",
-        payload: { email: TRAMITADORA, password: "CONTRASENA-DE-PRUEBA" },
+        payload: { email: TRAMITADORA, password: PASSWORD_PRUEBAS },
       });
       expect(r.statusCode).toBe(204);
     }

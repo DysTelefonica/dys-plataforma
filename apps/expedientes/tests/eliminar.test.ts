@@ -15,6 +15,7 @@ import {
 import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
 import { sembrar } from "../src/server/seed-datos.js";
 import { respuestaEliminarSchema } from "../src/shared/eliminar.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
   CONSULTA,
   limpiarEstado,
@@ -67,7 +68,7 @@ function adaptador(devuelve: UsoAplicacion[] = []) {
 }
 
 async function arrancar(puerto?: PuertoUsoExpediente) {
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   return buildApp({
     commit: "test",
     db: bd.db,
@@ -219,7 +220,7 @@ describe("DELETE /api/expedientes/:id", () => {
         await writeFile(join(dir, "otra.txt"), "otra");
       }
       await app.close();
-      await sembrarUsuarios(bd.db);
+      await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
       app = await buildApp({
         commit: "test",
         db: bd.db,

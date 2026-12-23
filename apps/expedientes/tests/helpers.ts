@@ -2,10 +2,8 @@ import type { FastifyInstance } from "fastify";
 import { type Kysely, sql } from "kysely";
 import { type AppOptions, buildApp } from "../src/server/app.js";
 import type { Database } from "../src/server/db.js";
-import {
-  PASSWORD_DEV,
-  sembrarUsuarios,
-} from "../src/server/identidad/provisional/seed-usuarios.js";
+import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import type { BdTemporal } from "./pg.js";
 
 export const SESSION_SECRET = "NO-USAR-e3327-xxxxxxxxxxxxxxxxxxxxxxxxxx";
@@ -19,7 +17,7 @@ type Opciones = Pick<AppOptions, "ahora" | "trustProxy" | "plugins" | "webRoot">
 
 /** App sobre la BD de la prueba, con los usuarios sintéticos en su estado inicial. */
 export async function crearApp(bd: BdTemporal, opciones: Opciones = {}): Promise<FastifyInstance> {
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   return buildApp({ commit: "test", db: bd.db, sessionSecret: SESSION_SECRET, ...opciones });
 }
 
@@ -31,7 +29,7 @@ export async function limpiarEstado(db: Kysely<Database>): Promise<void> {
   await sql`truncate ${sql.raw(tablas)} restart identity cascade`.execute(db);
 }
 
-export function login(app: FastifyInstance, email: string, password = PASSWORD_DEV) {
+export function login(app: FastifyInstance, email: string, password = PASSWORD_PRUEBAS) {
   return app.inject({ method: "POST", url: "/api/auth/login", payload: { email, password } });
 }
 

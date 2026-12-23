@@ -6,6 +6,7 @@ import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../src/server/app.js";
 import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import { limpiarEstado, SESSION_SECRET, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -76,7 +77,7 @@ const ficheros = () => readdirSync(carpeta).sort();
 
 beforeAll(async () => {
   bd = await crearBd();
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   await sql`INSERT INTO expedientes_legacy.tbsuministradores
     (idsuministrador, nombre, cif, nemotecnico, consorciopropio)
     VALUES (${EMPRESA}, 'Empresa Sintética Uno', 'B99970001', 'ESU', 'No'),

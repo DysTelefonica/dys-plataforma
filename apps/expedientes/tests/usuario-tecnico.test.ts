@@ -10,6 +10,7 @@ import {
   MENSAJES_USUARIO_TECNICO as M,
   preguntaCorreoExistente,
 } from "../src/shared/usuario-tecnico.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
   CONSULTA,
   crearApp,
@@ -147,7 +148,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await limpiarEstado(bd.db);
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   await sembrarLanzadera();
   ahora = new Date("2026-12-21T09:30:20Z");
   tramitadora = await sesionDe(app, TRAMITADORA);

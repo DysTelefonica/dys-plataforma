@@ -17,7 +17,7 @@ import { PARTES } from "./partes";
 
 /*
  * Prepara un entorno limpio y desechable para el UAT: un postgres:16 en un puerto aleatorio, las
- * migraciones, la semilla sintética (`ALLOW_DEV_SEED=1`, contraseñas de desarrollo documentadas),
+ * migraciones, la semilla sintética (`ALLOW_DEV_SEED=1`, con contraseñas aleatorias de esta ejecución),
  * `docs/uat/preparacion-ficha.sql` y la aplicación compilada. Al terminar retira el contenedor.
  * `UAT_OMITIR_BUILD=1` reutiliza `dist/` si ya está compilado. La aplicación lleva `E2E_CARPETA_ENTRADA`
  * apuntando a una carpeta temporal propia (`UAT_CARPETA_E2E`), nunca a una carpeta real de E2E: allí
@@ -63,6 +63,10 @@ export default async function setup(): Promise<() => Promise<void>> {
   mkdirSync(RESULTADOS, { recursive: true });
   const contenedor = `expedientes-web-uat-${randomBytes(4).toString("hex")}`;
   let app: ChildProcess | undefined;
+  // Todas las contraseñas de la ejecución son aleatorias y se pierden al terminar.
+  const claveBd = randomBytes(16).toString("hex");
+  const passwordUat = randomBytes(18).toString("base64url");
+  const passwordUatAdmin = randomBytes(18).toString("base64url");
   const carpetaE2e = mkdtempSync(join(tmpdir(), "expedientes-web-uat-e2e-"));
   const carpetaAnexos = mkdtempSync(join(tmpdir(), "expedientes-web-uat-anexos-"));
   for (const [id, nombre, contenido] of ANEXOS_SEMBRADOS) {
@@ -88,14 +92,14 @@ export default async function setup(): Promise<() => Promise<void>> {
   try {
     docker(
       ...["run", "-d", "--rm", "--name", contenedor],
-      ...["-e", "POSTGRES_PASSWORD=uat", "-e", "POSTGRES_DB=expedientes"],
+      ...["-e", `POSTGRES_PASSWORD=${claveBd}`, "-e", "POSTGRES_DB=expedientes"],
       ...["-p", "127.0.0.1::5432"],
       // Mismo locale que el ensayo (ICU es-ES), fijado en initdb.
       ...["-e", "POSTGRES_INITDB_ARGS=--locale-provider=icu --icu-locale=es-ES", "postgres:16"],
       ...["-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"],
     );
     const puertoBd = docker("port", contenedor, "5432/tcp").trim().split("\n")[0]?.split(":").pop();
-    const databaseUrl = `postgres://postgres:uat@127.0.0.1:${puertoBd}/expedientes`;
+    const databaseUrl = `postgres://postgres:${claveBd}@127.0.0.1:${puertoBd}/expedientes`;
     await esperar(
       async () => {
         const c = new pg.Client({ connectionString: databaseUrl });
@@ -120,7 +124,9 @@ export default async function setup(): Promise<() => Promise<void>> {
     const tsx = join(RAIZ, "node_modules", "tsx", "dist", "cli.mjs");
     for (const [guion, ...extra] of [["migrate.ts", "--replica"], ["seed.ts"]] as const) {
       const { file, args } = node(tsx, join("src", "server", guion), ...extra);
-      execFileSync(file, args, { cwd: RAIZ, env: entorno, stdio: "inherit" });
+      // Las contraseñas solo las necesita la siembra, no la aplicación ni la compilación.
+      const env = { ...entorno, SEED_PASSWORD: passwordUat, SEED_ADMIN_PASSWORD: passwordUatAdmin };
+      execFileSync(file, args, { cwd: RAIZ, env, stdio: "inherit" });
     }
 
     // Preparación de las partes de ámbito global (las de ámbito `suite` las aplican sus suites).
@@ -163,6 +169,8 @@ export default async function setup(): Promise<() => Promise<void>> {
 
     process.env.UAT_CONTENEDOR = contenedor;
     process.env.UAT_BASE_URL = url;
+    process.env.UAT_PASSWORD = passwordUat;
+    process.env.UAT_PASSWORD_ADMIN = passwordUatAdmin;
     process.env.UAT_DATABASE_URL = databaseUrl;
     process.env.UAT_CARPETA_E2E = carpetaE2e;
     process.env.UAT_CARPETA_ANEXOS = carpetaAnexos;

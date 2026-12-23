@@ -9,8 +9,6 @@ export { expect };
 export const EVIDENCIAS = join(import.meta.dirname, "..", "docs", "uat", "evidencias");
 mkdirSync(EVIDENCIAS, { recursive: true });
 
-/** Contraseña de desarrollo de las cuentas sintéticas (solo local y pruebas). */
-const CLAVE = "CONTRASENA-DE-PRUEBA";
 export const CUENTAS = {
   tecnico: "persona.prueba16@ejemplo.invalid",
   tramitadora: "persona.prueba06@ejemplo.invalid",
@@ -28,7 +26,10 @@ export const test = base.extend({
 export async function iniciarSesion(page: Page, cuenta: keyof typeof CUENTAS) {
   await page.goto("/");
   await page.getByLabel("Correo electrónico").fill(CUENTAS[cuenta]);
-  await page.getByLabel("Contraseña").fill(CLAVE);
+  // La contraseña la genera `global-setup.ts` en cada ejecución (SEED_PASSWORD / SEED_ADMIN_PASSWORD).
+  const clave = cuenta === "admin" ? process.env.UAT_PASSWORD_ADMIN : process.env.UAT_PASSWORD;
+  if (!clave) throw new Error("UAT_PASSWORD y UAT_PASSWORD_ADMIN los define uat/global-setup.ts");
+  await page.getByLabel("Contraseña").fill(clave);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByRole("button", { name: "Cerrar sesión" })).toBeVisible();
 }

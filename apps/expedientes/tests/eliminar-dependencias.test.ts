@@ -7,6 +7,7 @@ import { createDb } from "../src/server/db.js";
 import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
 import { createLogger, type StructuredLogEvent } from "../src/server/logging/index.js";
 import { sembrar } from "../src/server/seed-datos.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import { limpiarEstado, MARTA, SESSION_SECRET, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -55,7 +56,7 @@ const logger = () =>
   });
 
 async function arrancar(db = bd.db) {
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   return buildApp({
     commit: "test",
     db,
@@ -841,7 +842,7 @@ describe("falla cerrado: no se puede comprobar el uso en otra aplicación (503)"
       .filter((e) => e.event.code === "expediente.baja.uso_no_comprobable");
 
   async function crear(db = bd2.db) {
-    await sembrarUsuarios(bd2.db);
+    await sembrarUsuarios(bd2.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
     return buildApp({
       commit: "test",
       db,

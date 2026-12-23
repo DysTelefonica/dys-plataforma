@@ -10,6 +10,7 @@ import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuari
 import { createLogger, type StructuredLogEvent } from "../src/server/logging/index.js";
 import type { PuertoAvisoCambioE2E } from "../src/server/notificar-e2e.js";
 import { sembrar } from "../src/server/seed-datos.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
   CONSULTA,
   limpiarEstado,
@@ -122,7 +123,7 @@ beforeEach(async () => {
   await limpiarEstado(bd.db);
   avisos = [];
   avisoFalla = false;
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   app = await buildApp({
     commit: "test",
     db: bd.db,
@@ -1140,7 +1141,7 @@ describe("falla cerrado: no se puede comprobar el uso en otra aplicación", () =
     bd2 = await crearBd();
     await sembrar(bd2.db);
     await aplicarFixture(bd2.url);
-    await sembrarUsuarios(bd2.db);
+    await sembrarUsuarios(bd2.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   });
   afterEach(async () => {
     await app2.close();

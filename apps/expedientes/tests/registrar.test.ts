@@ -5,6 +5,7 @@ import { buildApp } from "../src/server/app.js";
 import type { PuertoDependenciasExternas } from "../src/server/dependencias-externas/puerto.js";
 import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
 import type { PuertoAvisoCambioE2E } from "../src/server/notificar-e2e.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
   CONSULTA,
   limpiarEstado,
@@ -190,7 +191,7 @@ async function clasificadores() {
 
 beforeAll(async () => {
   bd = await crearBd();
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   await clasificadores();
   const q = (s: ReturnType<typeof sql>) => s.execute(bd.db);
   await q(sql`INSERT INTO expedientes_legacy.tbgradosclasificacion (idgradoclasificacion, gradoclasificacion)
@@ -295,7 +296,7 @@ beforeEach(async () => {
   avisos = [];
   fallaElAviso = false;
   dpds = [];
-  await sembrarUsuarios(bd.db);
+  await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   const aviso: PuertoAvisoCambioE2E = {
     async avisar(solicitud) {
       const { rows } = await sql<{ titulo: string | null }>`SELECT titulo

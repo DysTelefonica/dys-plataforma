@@ -1,10 +1,11 @@
 import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { verify } from "@node-rs/argon2";
 import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { PASSWORD_DEV } from "../src/server/identidad/provisional/seed-usuarios.js";
 import { generarDatos, sembrar } from "../src/server/seed-datos.js";
 import { ESTADOS_TITULO } from "../src/shared/estados.js";
+import { PASSWORD_ADMIN_PRUEBAS, PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import { listas } from "./listas-sql.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -170,7 +171,13 @@ describe("seed.ts (db:seed)", () => {
   });
 
   const ejecutar = (extra: Record<string, string>) => {
-    const env: NodeJS.ProcessEnv = { ...process.env, DATABASE_URL: bd.url, ...extra };
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      DATABASE_URL: bd.url,
+      SEED_PASSWORD: PASSWORD_PRUEBAS,
+      SEED_ADMIN_PASSWORD: PASSWORD_ADMIN_PRUEBAS,
+      ...extra,
+    };
     if (!("ALLOW_DEV_SEED" in extra)) delete env.ALLOW_DEV_SEED;
     return spawnSync(process.execPath, ["--import", "tsx", "src/server/seed.ts"], {
       cwd: process.cwd(),
@@ -214,8 +221,8 @@ describe("seed.ts (db:seed)", () => {
     ).rows.map((f) => f.password_hash);
 
   it("las tramitadoras usan solo SEED_PASSWORD y los administradores solo SEED_ADMIN_PASSWORD", async () => {
-    const tramitadora = "NO-USAR-d55b0-xxxxxxxxxxxxxxxxxxxxxxxxxx";
-    const admin = "NO-USAR-a51a9-xxxxxxxxxxxxxxxxxxxxxxxxxx";
+    const tramitadora = randomBytes(18).toString("base64url");
+    const admin = randomBytes(18).toString("base64url");
     const r = ejecutar({
       ALLOW_DEV_SEED: "1",
       SEED_PASSWORD: tramitadora,
@@ -233,26 +240,16 @@ describe("seed.ts (db:seed)", () => {
     for (const h of tramitadoras) {
       expect(await verify(h, tramitadora)).toBe(true);
       expect(await verify(h, admin)).toBe(false);
-      expect(await verify(h, PASSWORD_DEV)).toBe(false);
     }
     for (const h of admins) {
       expect(await verify(h, admin)).toBe(true);
       expect(await verify(h, tramitadora)).toBe(false);
-      expect(await verify(h, PASSWORD_DEV)).toBe(false);
-    }
-  }, 30_000);
-
-  it("sin las variables se mantiene la contraseña de desarrollo documentada en todos", async () => {
-    const r = ejecutar({ ALLOW_DEV_SEED: "1" });
-    expect(r.status, r.stderr).toBe(0);
-    for (const h of [...(await hashes(false)), ...(await hashes(true))]) {
-      expect(await verify(h, PASSWORD_DEV)).toBe(true);
     }
   }, 30_000);
 
   describe.each([
     ["NODE_ENV=production", { NODE_ENV: "production" }],
-    ["SEED_REQUIRE_PASSWORD=1", { SEED_REQUIRE_PASSWORD: "1" }],
+    ["el entorno por defecto (local)", {}],
   ])("con %s", (_nombre, extra) => {
     const rechazada = async (vars: Record<string, string>, mensaje: string) => {
       const limpia = await crearBd();
@@ -282,19 +279,20 @@ describe("seed.ts (db:seed)", () => {
     };
 
     it("se niega sin SEED_PASSWORD y no toca la BD", async () => {
-      await rechazada({ SEED_ADMIN_PASSWORD: "NO-USAR-5aa48-xxxxxxxxxxxxxxxxxxxxxxxxxx" }, "SEED_PASSWORD");
+      await rechazada({ SEED_ADMIN_PASSWORD: PASSWORD_ADMIN_PRUEBAS }, "SEED_PASSWORD");
     }, 30_000);
 
     it("se niega sin SEED_ADMIN_PASSWORD y no toca la BD", async () => {
-      await rechazada({ SEED_PASSWORD: "NO-USAR-d9732-xxxxxxxxxxxxxxxxxxxxxxxxxx" }, "SEED_ADMIN_PASSWORD");
+      await rechazada({ SEED_PASSWORD: PASSWORD_PRUEBAS }, "SEED_ADMIN_PASSWORD");
+    }, 30_000);
+
+    it("se niega sin ninguna de las dos y no toca la BD", async () => {
+      await rechazada({}, "SEED_PASSWORD");
     }, 30_000);
 
     it("se niega si las dos contraseñas son iguales y no toca la BD", async () => {
       await rechazada(
-        {
-          SEED_PASSWORD: "NO-USAR-5e146-xxxxxxxxxxxxxxxxxxxxxxxxxx",
-          SEED_ADMIN_PASSWORD: "NO-USAR-5e146-xxxxxxxxxxxxxxxxxxxxxxxxxx",
-        },
+        { SEED_PASSWORD: PASSWORD_PRUEBAS, SEED_ADMIN_PASSWORD: PASSWORD_PRUEBAS },
         "distintas",
       );
     }, 30_000);
@@ -302,8 +300,8 @@ describe("seed.ts (db:seed)", () => {
     it("con las dos distintas siembra", async () => {
       const r = ejecutar({
         ALLOW_DEV_SEED: "1",
-        SEED_PASSWORD: "NO-USAR-d9732-xxxxxxxxxxxxxxxxxxxxxxxxxx",
-        SEED_ADMIN_PASSWORD: "NO-USAR-5aa48-xxxxxxxxxxxxxxxxxxxxxxxxxx",
+        SEED_PASSWORD: PASSWORD_PRUEBAS,
+        SEED_ADMIN_PASSWORD: PASSWORD_ADMIN_PRUEBAS,
         ...extra,
       });
       expect(r.status, r.stderr).toBe(0);
@@ -311,13 +309,16 @@ describe("seed.ts (db:seed)", () => {
   });
 
   it("rechaza un SEED_PASSWORD demasiado corto", () => {
-    const r = ejecutar({ ALLOW_DEV_SEED: "1", SEED_PASSWORD: "corta" });
+    const r = ejecutar({ ALLOW_DEV_SEED: "1", SEED_PASSWORD: randomBytes(4).toString("hex") });
     expect(r.status).toBe(1);
     expect(r.stderr).toContain("SEED_PASSWORD");
   });
 
   it("rechaza un SEED_ADMIN_PASSWORD demasiado corto", () => {
-    const r = ejecutar({ ALLOW_DEV_SEED: "1", SEED_ADMIN_PASSWORD: "corta" });
+    const r = ejecutar({
+      ALLOW_DEV_SEED: "1",
+      SEED_ADMIN_PASSWORD: randomBytes(4).toString("hex"),
+    });
     expect(r.status).toBe(1);
     expect(r.stderr).toContain("SEED_ADMIN_PASSWORD");
   });
@@ -337,6 +338,8 @@ describe("seed.ts: correos configurables (SEED_TRAMITADORA_EMAIL, SEED_ADMIN_EMA
       ...process.env,
       DATABASE_URL: destino.url,
       ALLOW_DEV_SEED: "1",
+      SEED_PASSWORD: PASSWORD_PRUEBAS,
+      SEED_ADMIN_PASSWORD: PASSWORD_ADMIN_PRUEBAS,
     };
     delete env.SEED_TRAMITADORA_EMAIL;
     delete env.SEED_ADMIN_EMAIL;
