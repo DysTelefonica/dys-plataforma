@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.log
+*.local
+.DS_Store
+
+# Secretos y configuración local: nunca al repositorio (es público).
+**/deploy/pruebas/.env
+**/deploy/pruebas/logs/
+**/uat/.resultados/

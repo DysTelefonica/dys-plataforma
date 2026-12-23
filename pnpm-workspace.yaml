@@ -1,0 +1,6 @@
+packages:
+  - apps/*
+  - paquetes/*
+
+allowBuilds:
+  esbuild: false

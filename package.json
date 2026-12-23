@@ -1,0 +1,12 @@
+{
+  "name": "dys-plataforma",
+  "private": true,
+  "packageManager": "pnpm@11.1.1",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "check:limites": "node scripts/check-limites.mjs",
+    "test:limites": "node --test scripts/tests/"
+  }
+}
