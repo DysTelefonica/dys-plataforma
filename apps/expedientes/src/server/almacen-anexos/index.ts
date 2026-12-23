@@ -1,6 +1,5 @@
+import { adaptadorAnexosFs, type PuertoAlmacenAnexos } from "@dys/almacen-ficheros";
 import type { ConfigAnexos } from "../config.js";
-import { adaptadorAnexosFs } from "./fs.js";
-import type { PuertoAlmacenAnexos } from "./puerto.js";
 
 /** El almacén elegido por configuración y el tamaño máximo de un anexo; sin configuración, no hay almacén. */
 export type AlmacenAnexos = { almacen: PuertoAlmacenAnexos; maxBytes: number };

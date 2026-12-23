@@ -1,14 +1,14 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import {
+  adaptadorAnexosFs,
+  ErrorAlmacenAnexos,
+  type PuertoAlmacenAnexos,
+} from "@dys/almacen-ficheros";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { adaptadorAnexosFs } from "../src/server/almacen-anexos/fs.js";
-import {
-  ErrorAlmacenAnexos,
-  type PuertoAlmacenAnexos,
-} from "../src/server/almacen-anexos/puerto.js";
 import { buildApp } from "../src/server/app.js";
 import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
 import { createLogger, type StructuredLogEvent } from "../src/server/logging/index.js";

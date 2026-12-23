@@ -1,12 +1,11 @@
 import type { Readable } from "node:stream";
-import { llevaCaracteresProhibidos } from "../../shared/anexos.js";
 
 /**
  * PUERTO de almacenamiento de los anexos (L2 de `odd/tasks/anexos.md`): guardar, leer en flujo, borrar y
- * preguntar si existe, siempre por una CLAVE derivada (`ANEXOS/<id con 5 cifras>/<nombre>`, véase
- * `claveAnexo` en `src/shared/anexos.ts`). Hoy hay un adaptador de carpeta (`fs.ts`); si algún día se pide
+ * preguntar si existe, siempre por una CLAVE derivada (en expedientes, `ANEXOS/<id con 5 cifras>/<nombre>`,
+ * véase `claveAnexo` en `src/shared/anexos.ts` de la aplicación). Hoy hay un adaptador de carpeta (`fs.ts`); si algún día se pide
  * otro almacén (objetos), lo que cambia es el adaptador, no quien lo usa. Lo que cualquier adaptador debe
- * cumplir lo fija `tests/almacen-anexos-contrato.ts`.
+ * cumplir lo fija `src/contrato.ts` (exportado como `@dys/almacen-ficheros/contrato`).
  *
  * El puerto no valida nombres ni extensiones (eso es de `motivoNombreAnexoNoValido`) ni toca la base de datos;
  * solo rechaza una clave que no sea una ruta relativa simple.
@@ -55,6 +54,16 @@ export interface PuertoAlmacenAnexos {
   borrar(clave: string): Promise<void>;
   existe(clave: string): Promise<boolean>;
 }
+
+const esDeControl = (c: string) => c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f;
+
+/**
+ * Si el texto lleva un carácter prohibido en Windows (`\ / : * ? " < > |`) o de control. Es la misma regla que
+ * `llevaCaracteresProhibidos` de `src/shared/anexos.ts` de expedientes: el paquete no puede importar de la
+ * aplicación, y esa copia también la usa el navegador (que no debe cargar este paquete).
+ */
+const llevaCaracteresProhibidos = (texto: string): boolean =>
+  [...texto].some((c) => esDeControl(c) || '\\/:*?"<>|'.includes(c));
 
 /**
  * Los tramos de una clave `a/b/c`: ruta relativa, sin tramos vacíos, `.` ni `..`, ni caracteres prohibidos en

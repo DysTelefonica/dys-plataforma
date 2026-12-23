@@ -10,6 +10,9 @@ importers:
 
   apps/expedientes:
     dependencies:
+      '@dys/almacen-ficheros':
+        specifier: workspace:*
+        version: link:../../paquetes/almacen-ficheros
       '@fastify/cookie':
         specifier: ^11.1.5
         version: 11.1.5
@@ -165,6 +168,18 @@ importers:
       vite:
         specifier: ^8.4.2
         version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.15)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.15))
+
+  paquetes/almacen-ficheros:
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.15))

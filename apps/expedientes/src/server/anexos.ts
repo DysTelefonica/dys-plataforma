@@ -1,4 +1,5 @@
 import type { Readable } from "node:stream";
+import { ErrorAlmacenAnexos } from "@dys/almacen-ficheros";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { type Kysely, sql, type Transaction } from "kysely";
 import { z } from "zod";
@@ -12,7 +13,6 @@ import {
 import { idExpedienteSchema } from "../shared/ficha.js";
 import { esTramitador } from "../shared/perfil.js";
 import type { AlmacenAnexos } from "./almacen-anexos/index.js";
-import { ErrorAlmacenAnexos } from "./almacen-anexos/puerto.js";
 import type { Database } from "./db.js";
 import { errorDeConsulta } from "./expedientes.js";
 import { registrarUltimoCambio } from "./ultimo-cambio.js";

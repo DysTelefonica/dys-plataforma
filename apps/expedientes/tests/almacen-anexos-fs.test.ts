@@ -2,12 +2,11 @@ import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough, Readable } from "node:stream";
+import { adaptadorAnexosFs, ErrorAlmacenAnexos } from "@dys/almacen-ficheros";
+import { contratoAlmacenAnexos, flujoQueFalla } from "@dys/almacen-ficheros/contrato";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { adaptadorAnexosFs } from "../src/server/almacen-anexos/fs.js";
 import { crearAlmacenAnexos } from "../src/server/almacen-anexos/index.js";
-import { ErrorAlmacenAnexos } from "../src/server/almacen-anexos/puerto.js";
 import { claveAnexo } from "../src/shared/anexos.js";
-import { contratoAlmacenAnexos, flujoQueFalla } from "./almacen-anexos-contrato.js";
 
 let base: string;
 let raiz: string;

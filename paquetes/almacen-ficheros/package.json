@@ -1,0 +1,27 @@
+{
+  "name": "@dys/almacen-ficheros",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Puerto de almacenamiento de ficheros (guardar con límite de tamaño, leer en flujo, borrar, existe) y su adaptador de carpeta.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./contrato": "./src/contrato.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

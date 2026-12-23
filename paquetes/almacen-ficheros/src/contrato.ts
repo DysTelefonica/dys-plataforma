@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import {
   ErrorAlmacenAnexos,
   type PuertoAlmacenAnexos,
-} from "../src/server/almacen-anexos/puerto.js";
+} from "./puerto.js";
 
 /**
  * Contrato del puerto de almacenamiento de anexos: lo debe pasar cualquier adaptador (hoy, el de carpeta;
