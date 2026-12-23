@@ -1,9 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Me } from "../shared/auth";
-import type { Resumen, ResumenApp } from "../shared/resumen";
+import type { ResumenApp } from "../shared/resumen";
 import { fetchResumen } from "./api";
 import { Icon, iconoDe } from "./Icon";
-import { diaRelativo, horaDe, minutosDesde, paraAtencion, porClave, totales } from "./resumen";
+import {
+  DESTACADOS_POR_TARJETA,
+  diaRelativo,
+  horaDe,
+  minutosDesde,
+  ordenarPorUrgencia,
+  porClave,
+  totales,
+} from "./resumen";
 
 type App = Me["aplicaciones"][number];
 
@@ -11,86 +19,6 @@ function saludo(nombre: string, ahora: Date): string {
   const h = ahora.getHours();
   const franja = h < 13 ? "Buenos días" : h < 21 ? "Buenas tardes" : "Buenas noches";
   return `${franja}, ${nombre.split(" ")[0]}`;
-}
-
-const fechaLarga = (d: Date) => {
-  const t = new Intl.DateTimeFormat("es-ES", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(d);
-  return t.charAt(0).toUpperCase() + t.slice(1);
-};
-
-function Atencion({ resumen, apps }: { resumen: Resumen; apps: App[] }) {
-  const nombres = new Map(apps.map((a) => [a.clave, a.nombre]));
-  const lista = paraAtencion(resumen, nombres);
-  const { urgentes } = totales(resumen);
-  return (
-    <section className="card attn" aria-labelledby="atencion">
-      <header>
-        <h2 id="atencion">
-          <Icon nombre="alert" />
-          Requiere tu atención hoy
-        </h2>
-        {lista.length > 0 && (
-          <span>
-            Los {lista.length} más urgentes de <span className="num">{urgentes}</span> · cada uno
-            abre su aplicación
-          </span>
-        )}
-      </header>
-      {lista.length === 0 ? (
-        <p className="sub">Nada urgente por ahora.</p>
-      ) : (
-        <ol>
-          {lista.map((d) => (
-            <li key={`${d.clave}-${d.referencia}`}>
-              <a className={`att ${d.urgencia}`} href={d.enlace}>
-                <span className="top1">
-                  <span className="chip">
-                    <Icon nombre={iconoDe(d.clave)} tam="sm" />
-                    {d.aplicacion}
-                  </span>
-                  <span className={d.urgencia === "alta" ? "badge b-red" : "badge b-amb"}>
-                    <Icon nombre={d.urgencia === "alta" ? "alert" : "clock"} />
-                    {d.plazo}
-                  </span>
-                </span>
-                <span className="tt">{d.titulo}</span>
-                <span className="ref num">{d.referencia}</span>
-                <span className="go">
-                  Abrir en {d.aplicacion} <Icon nombre="arrow" tam="sm" />
-                </span>
-              </a>
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
-  );
-}
-
-function Pie({ estado, generadoEn }: { estado: ResumenApp; generadoEn: string }) {
-  if (estado.estado === "fresco") {
-    return <span className="upd">Act. {horaDe(estado.actualizadoEn)}</span>;
-  }
-  if (estado.estado === "cache") {
-    return (
-      <span className="upd">
-        <Icon nombre="clock" tam="sm" />
-        Datos de hace {minutosDesde(estado.actualizadoEn, generadoEn)} min (caché)
-      </span>
-    );
-  }
-  return (
-    <span className="upd">
-      {estado.ultimaLectura
-        ? `Última lectura ${diaRelativo(estado.ultimaLectura, generadoEn)}`
-        : "Sin lecturas previas"}
-    </span>
-  );
 }
 
 function Tesela({
@@ -106,62 +34,85 @@ function Tesela({
   reintentando: boolean;
   onReintentar: () => void;
 }) {
-  const caida = estado?.estado === "no_disponible";
-  const urgente = estado && estado.estado !== "no_disponible" && estado.contadores.urgentes > 0;
+  const datos = estado && estado.estado !== "no_disponible" ? estado : undefined;
+  const caida = estado?.estado === "no_disponible" ? estado : undefined;
+  const urgentes = datos?.contadores.urgentes ?? 0;
+  const alDia = datos?.contadores.pendientes === 0;
+  const clase = caida ? " degr" : urgentes > 0 ? " hot" : alDia ? " ok" : "";
   return (
     <li>
-      <article className={`tile${caida ? " degr" : ""}${urgente ? " hot" : ""}`}>
+      <article className={`tile${clase}`}>
         <div className="th">
           <span className="ico">
-            <Icon nombre={iconoDe(app.clave)} />
+            <Icon nombre={iconoDe(app.clave)} tam="sm" />
           </span>
-          <div>
-            <h3>
-              <a className="stretch" href={`/${app.clave}`}>
-                {app.nombre}
-              </a>
-            </h3>
-            <p className="d">{app.descripcion}</p>
-          </div>
+          <h3>
+            <a className="stretch" href={`/${app.clave}`}>
+              {app.nombre}
+            </a>
+          </h3>
+          {caida ? (
+            <span className="badge b-gry">No disponible</span>
+          ) : urgentes > 0 ? (
+            <span className="badge b-red">
+              <span className="num">{urgentes}</span> {urgentes === 1 ? "urgente" : "urgentes"}
+            </span>
+          ) : alDia ? (
+            <span className="badge b-grn">
+              <Icon nombre="check" />
+              Al día
+            </span>
+          ) : null}
         </div>
 
-        {estado && estado.estado !== "no_disponible" && (
+        {datos && (
           <>
             <div className="cnt">
-              <span className="big num">{estado.contadores.pendientes}</span>
-              <span className="lbl">{estado.contadores.etiqueta}</span>
-              {estado.contadores.urgentes > 0 ? (
-                <span className="badge b-red">
-                  <Icon nombre="alert" />
-                  <span className="num">{estado.contadores.urgentes}</span>{" "}
-                  {estado.contadores.urgentes === 1 ? "urgente" : "urgentes"}
-                </span>
-              ) : estado.contadores.pendientes === 0 ? (
-                <span className="badge b-grn">
-                  <Icon nombre="check" />
-                  Al día
-                </span>
-              ) : (
-                <span className="badge b-gry">Sin urgentes</span>
-              )}
+              <span className="big num">{datos.contadores.pendientes}</span>
+              <span className="lbl">{datos.contadores.etiqueta}</span>
             </div>
-            <p className="sub">{estado.contadores.detalle}</p>
+            <p className="sub">{datos.contadores.detalle}</p>
+            {datos.destacados.length > 0 && (
+              <ul className="dst" aria-label={`Lo más urgente en ${app.nombre}`}>
+                {datos.destacados.slice(0, DESTACADOS_POR_TARJETA).map((d) => (
+                  <li key={d.referencia}>
+                    <a href={d.enlace}>
+                      <span className="dst1">
+                        <span className="ref num">{d.referencia}</span>
+                        <span className={d.urgencia === "alta" ? "badge b-red" : "badge b-amb"}>
+                          {d.plazo}
+                        </span>
+                      </span>
+                      <span className="tt">{d.titulo}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {datos.estado === "cache" && (
+              <p className="note amb">
+                Dato de hace {minutosDesde(datos.actualizadoEn, generadoEn)} min: la aplicación
+                tarda en responder.
+              </p>
+            )}
           </>
         )}
         {caida && (
-          <div className="degbox" role="status">
-            <Icon nombre="alert" />
-            <div>
-              <b>Contadores no disponibles</b>
-              <span>La aplicación no ha respondido. Puedes abrirla igualmente.</span>
-            </div>
-          </div>
+          <p className="sub" role="status">
+            No se ha podido leer el resumen.{" "}
+            {caida.ultimaLectura
+              ? `Última lectura correcta: ${diaRelativo(caida.ultimaLectura, generadoEn)}.`
+              : "Sin lecturas previas."}{" "}
+            Puede abrirla igualmente.
+          </p>
         )}
         {!estado && <p className="sub">Cargando contadores…</p>}
 
         <div className="tf">
-          {estado ? <Pie estado={estado} generadoEn={generadoEn} /> : <span />}
-          {caida ? (
+          <span className="go">
+            Abrir {app.nombre} <Icon nombre="arrow" tam="sm" />
+          </span>
+          {caida && (
             <button
               className="btn mini"
               type="button"
@@ -172,10 +123,6 @@ function Tesela({
               <Icon nombre="refresh" tam="sm" />
               {reintentando ? "Reintentando…" : "Reintentar"}
             </button>
-          ) : (
-            <span className="go">
-              Abrir <Icon nombre="arrow" tam="sm" />
-            </span>
           )}
         </div>
       </article>
@@ -202,33 +149,32 @@ export function Home({ me }: { me: Me }) {
     a.estado === "fresco" ? [a.actualizadoEn] : [],
   );
   const ultima = frescas?.length ? frescas.sort().at(-1) : undefined;
+  const conDatos = me.aplicaciones.length - nombresCaidas.length;
 
   return (
     <>
       <div className="hello">
         <div>
           <h1>{saludo(me.usuario.nombre, ahora)}</h1>
-          <p>
-            {fechaLarga(ahora)}
-            {total && (
-              <>
-                {" · "}
-                <b className="num">{total.pendientes} tareas</b> pendientes en tus aplicaciones,{" "}
-                <b className="num">{total.urgentes} urgentes</b>.
-                {nombresCaidas.length > 0 && (
-                  <span className="warn-txt">
-                    {" "}
-                    Sin contar {nombresCaidas.join(", ")} (no disponible).
-                  </span>
-                )}
-              </>
-            )}
-          </p>
+          {total && (
+            <p>
+              Tiene <b className="num">{total.pendientes}</b> pendientes en{" "}
+              <span className="num">{conDatos}</span>{" "}
+              {conDatos === 1 ? "aplicación" : "aplicaciones"},{" "}
+              <b className="num">{total.urgentes}</b> urgentes.
+              {nombresCaidas.length > 0 && (
+                <span className="warn-txt">
+                  {" "}
+                  Sin contar {nombresCaidas.join(", ")} (no disponible).
+                </span>
+              )}
+            </p>
+          )}
         </div>
         {ultima && (
           <span className="fresh">
             <span className="pulse" aria-hidden="true" />
-            Contadores sincronizados a las {horaDe(ultima)}
+            Actualizado a las {horaDe(ultima)}
           </span>
         )}
       </div>
@@ -245,18 +191,9 @@ export function Home({ me }: { me: Me }) {
         </p>
       )}
 
-      {resumen && <Atencion resumen={resumen} apps={me.aplicaciones} />}
-
-      <section aria-labelledby="apps">
-        <div className="sect">
-          <h2 id="apps">Tus aplicaciones</h2>
-          <span>
-            Solo ves las <span className="num">{me.aplicaciones.length}</span> a las que tienes
-            acceso · cada tarjeta muestra los contadores que aporta su aplicación
-          </span>
-        </div>
+      <section aria-label="Resumen por aplicación">
         <ul className="tiles">
-          {me.aplicaciones.map((app) => (
+          {ordenarPorUrgencia(me.aplicaciones, resumen).map((app) => (
             <Tesela
               key={app.clave}
               app={app}

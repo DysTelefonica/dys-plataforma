@@ -1,4 +1,4 @@
-import type { Resumen, ResumenApp } from "../shared/resumen";
+import type { Resumen, ResumenApp } from "../shared/resumen.js";
 
 export type Totales = {
   pendientes: number;
@@ -7,7 +7,8 @@ export type Totales = {
   noDisponibles: string[];
 };
 
-export const MAX_ATENCION = 5;
+/** Destacados que muestra cada tarjeta del inicio. */
+export const DESTACADOS_POR_TARJETA = 2;
 
 export function totales(resumen: Resumen): Totales {
   const t: Totales = { pendientes: 0, urgentes: 0, noDisponibles: [] };
@@ -22,17 +23,24 @@ export function totales(resumen: Resumen): Totales {
   return t;
 }
 
-/** Destacados de todas las aplicaciones, primero los de urgencia alta, con su aplicación. */
-export function paraAtencion(resumen: Resumen, nombres: Map<string, string>) {
-  const todos = resumen.aplicaciones.flatMap((app) =>
-    app.destacados.map((d) => ({
-      ...d,
-      clave: app.clave,
-      aplicacion: nombres.get(app.clave) ?? app.clave,
-    })),
-  );
-  const orden = { alta: 0, media: 1 } as const;
-  return todos.sort((a, b) => orden[a.urgencia] - orden[b.urgencia]).slice(0, MAX_ATENCION);
+/**
+ * Orden de las tarjetas del inicio: más urgentes primero, después más pendientes y al final las
+ * no disponibles. Los empates y la carga conservan el orden asignado. No modifica `apps`.
+ */
+export function ordenarPorUrgencia<T extends { clave: string }>(
+  apps: readonly T[],
+  resumen: Resumen | undefined,
+): T[] {
+  const peso = (clave: string): [number, number, number] => {
+    const r = porClave(resumen, clave);
+    if (!r) return [0, 0, 0];
+    if (r.estado === "no_disponible") return [1, 0, 0];
+    return [0, -r.contadores.urgentes, -r.contadores.pendientes];
+  };
+  return [...apps].sort((a, b) => {
+    const [pa, pb] = [peso(a.clave), peso(b.clave)];
+    return pa[0] - pb[0] || pa[1] - pb[1] || pa[2] - pb[2];
+  });
 }
 
 export function porClave(resumen: Resumen | undefined, clave: string): ResumenApp | undefined {
