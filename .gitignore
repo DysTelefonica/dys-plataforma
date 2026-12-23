@@ -19,3 +19,7 @@ dist/
 *.mdb
 *.bak
 *.dump
+
+# Python
+__pycache__/
+.pytest_cache/
