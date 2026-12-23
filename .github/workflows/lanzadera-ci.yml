@@ -1,16 +1,32 @@
-name: ci
+name: lanzadera-ci
 
 on:
   pull_request:
+    paths:
+      - apps/lanzadera/**
+      - paquetes/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .nvmrc
+      - .github/workflows/lanzadera-ci.yml
   push:
     branches: [main]
+    paths:
+      - apps/lanzadera/**
+      - paquetes/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .nvmrc
+      - .github/workflows/lanzadera-ci.yml
 
 permissions:
   contents: read
 
 jobs:
   ci:
-    name: ci
+    name: lanzadera-ci
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
@@ -35,9 +51,9 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check
-      - run: pnpm typecheck
-      - run: pnpm test
+      - run: pnpm --filter lanzadera-web check
+      - run: pnpm --filter lanzadera-web typecheck
+      - run: pnpm --filter lanzadera-web test
         env:
           DATABASE_URL: postgres://lanzadera:NO-USAR-2c201-xxxxxx@localhost:5432/lanzadera
-      - run: pnpm build
+      - run: pnpm --filter lanzadera-web build

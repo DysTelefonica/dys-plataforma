@@ -14,7 +14,9 @@ services:
       retries: 15
 
   app:
-    build: .
+    build:
+      context: ../..
+      dockerfile: apps/lanzadera/Dockerfile
     environment:
       DATABASE_URL: postgres://lanzadera:NO-USAR-2c201-xxxxxx@db:5432/lanzadera
       # Solo local y pruebas: en cualquier otro entorno el secreto viene de fuera del repo.

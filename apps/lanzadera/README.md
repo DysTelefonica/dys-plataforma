@@ -6,5 +6,5 @@ docker compose up -d                           # http://localhost:8000 (migra al
 docker compose exec -e ALLOW_DEV_SEED=1 app node dist/server/seed.js   # usuarios y aplicaciones sintéticos
 ```
 
-Para desarrollar: Node 24 y pnpm (`corepack enable`), luego `pnpm install` y `pnpm dev`
-(variables `DATABASE_URL` y `SESSION_SECRET`; migraciones con `pnpm db:migrate`, datos con `ALLOW_DEV_SEED=1 pnpm db:seed`).
+Para desarrollar: Node 24 y pnpm (`corepack enable`), luego, en la raíz del monorepo, `pnpm install` y `pnpm --filter lanzadera-web dev`
+(variables `DATABASE_URL` y `SESSION_SECRET`; migraciones con `pnpm --filter lanzadera-web db:migrate`, datos con `ALLOW_DEV_SEED=1 pnpm --filter lanzadera-web db:seed`).

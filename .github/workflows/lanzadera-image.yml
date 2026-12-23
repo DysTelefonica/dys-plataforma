@@ -1,8 +1,16 @@
-name: image
+name: lanzadera-image
 
 on:
   push:
     branches: [main]
+    paths:
+      - apps/lanzadera/**
+      - paquetes/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .nvmrc
+      - .github/workflows/lanzadera-image.yml
 
 permissions:
   contents: read
@@ -25,10 +33,11 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
+          file: apps/lanzadera/Dockerfile
           push: true
           build-args: APP_COMMIT=${{ github.sha }}
           tags: |
             ghcr.io/dystelefonica/lanzadera-web:main
             ghcr.io/dystelefonica/lanzadera-web:sha-${{ steps.sha.outputs.short }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=lanzadera
+          cache-to: type=gha,mode=max,scope=lanzadera
