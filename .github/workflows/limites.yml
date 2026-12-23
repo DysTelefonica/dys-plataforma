@@ -20,3 +20,4 @@ jobs:
           node-version-file: .nvmrc
       - run: node --test scripts/tests/
       - run: node scripts/check-limites.mjs
+      - run: node scripts/check-publico.mjs
