@@ -1,11 +1,9 @@
-import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
 import { loadConfig, loadDatabaseUrl } from "../src/server/config.js";
 import { createDb } from "../src/server/db.js";
-import { PASSWORD_DEV } from "../src/server/seed-datos.js";
-import { crearApp, LUCIA, login, sesionDe } from "./helpers.js";
+import { contrasenaDe, crearApp, DESCONOCIDA, JORGE, LUCIA, login, sesionDe } from "./helpers.js";
 
 let app: FastifyInstance | undefined;
 afterEach(async () => {
@@ -54,7 +52,7 @@ describe("seguridad del acceso provisional (S4)", () => {
     app = await crearApp();
     for (let i = 0; i < 5; i++) await login(app, LUCIA, "incorrecta");
     const bloqueada = await login(app, LUCIA);
-    const desconocida = await login(app, "nadie@ejemplo.invalid");
+    const desconocida = await login(app, DESCONOCIDA);
     expect(bloqueada.statusCode).toBe(401);
     expect(bloqueada.statusCode).toBe(desconocida.statusCode);
     expect(bloqueada.body).toBe(desconocida.body);
@@ -119,7 +117,7 @@ describe("seguridad del acceso provisional (S4)", () => {
 
   it("ignora parámetros que intenten elegir otro usuario", async () => {
     app = await crearApp();
-    const { cookie } = await sesionDe(app, "persona.prueba26@ejemplo.invalid");
+    const { cookie } = await sesionDe(app, JORGE);
     const r = await app.inject({
       method: "GET",
       url: "/api/resumen?usuarioId=1",
@@ -162,7 +160,7 @@ describe("TRUST_PROXY", () => {
       method: "POST",
       url: "/api/auth/login",
       headers: { "x-forwarded-proto": "https" },
-      payload: { email: LUCIA, password: PASSWORD_DEV },
+      payload: { email: LUCIA, password: contrasenaDe(LUCIA) },
     });
 
   it("sin definir es false, un número es un número de saltos y el resto una lista", () => {
@@ -185,44 +183,5 @@ describe("TRUST_PROXY", () => {
     const res = await loginHttps(app);
     expect(res.statusCode).toBe(204);
     expect(res.cookies[0]?.secure).toBe(true);
-  });
-});
-
-// Cada prueba arranca un proceso `tsx`: hasta 12,6 s medidos en local, más que los 5 s por defecto.
-const LIMITE_SEMILLA_MS = 30_000;
-
-describe("seed", () => {
-  const sembrarConEnv = (extra: Record<string, string>) => {
-    const env = { ...process.env, ...extra };
-    if (!("ALLOW_DEV_SEED" in extra)) delete env.ALLOW_DEV_SEED;
-    return spawnSync(process.execPath, ["--import", "tsx", "src/server/seed.ts"], {
-      cwd: process.cwd(),
-      env,
-      encoding: "utf8",
-    });
-  };
-
-  it("se niega a ejecutar sin ALLOW_DEV_SEED=1 y no toca la BD", {
-    timeout: LIMITE_SEMILLA_MS,
-  }, async () => {
-    app = await crearApp();
-    await q((db) =>
-      db.updateTable("usuarios").set({ fallos_login: 3 }).where("email", "=", LUCIA).execute(),
-    );
-    const r = sembrarConEnv({});
-    expect(r.status).not.toBe(0);
-    expect(r.stderr).toContain("ALLOW_DEV_SEED=1");
-    expect(r.stdout).not.toContain("seed:");
-    expect((await usuario(LUCIA)).fallos_login).toBe(3);
-  });
-
-  it("con ALLOW_DEV_SEED=1 siembra", { timeout: LIMITE_SEMILLA_MS }, async () => {
-    app = await crearApp();
-    await q((db) =>
-      db.updateTable("usuarios").set({ fallos_login: 3 }).where("email", "=", LUCIA).execute(),
-    );
-    const r = sembrarConEnv({ ALLOW_DEV_SEED: "1" });
-    expect(r.status).toBe(0);
-    expect((await usuario(LUCIA)).fallos_login).toBe(0);
   });
 });

@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadDatabaseUrl } from "../src/server/config.js";
 import { createDb } from "../src/server/db.js";
-import { crearApp, LUCIA, login, sesionDe } from "./helpers.js";
+import { crearApp, DESCONOCIDA, IVAN, LUCIA, login, MARTA, sesionDe } from "./helpers.js";
 
 let app: FastifyInstance;
 beforeEach(async () => {
@@ -27,7 +27,7 @@ async function fallos(email: string) {
 
 describe("POST /api/auth/login", () => {
   it("con la contraseña correcta abre sesión con cookie httpOnly y SameSite=Lax", async () => {
-    const res = await login(app, "Persona.Prueba25@ejemplo.invalid");
+    const res = await login(app, LUCIA.toUpperCase());
     expect(res.statusCode).toBe(204);
     const cookie = res.cookies[0];
     expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/" });
@@ -49,7 +49,7 @@ describe("POST /api/auth/login", () => {
   });
 
   it("con un correo desconocido responde lo mismo que con contraseña incorrecta", async () => {
-    const res = await login(app, "nadie@ejemplo.invalid");
+    const res = await login(app, DESCONOCIDA);
     expect(res.statusCode).toBe(401);
     expect(res.json()).toEqual({ error: "Correo o contraseña incorrectos." });
   });
@@ -119,7 +119,7 @@ describe("GET /api/me y POST /api/auth/logout", () => {
   });
 
   it("marca como administradores a Marta e Iván", async () => {
-    for (const email of ["persona.prueba01@ejemplo.invalid", "persona.prueba02@ejemplo.invalid"]) {
+    for (const email of [MARTA, IVAN]) {
       const { cookie } = await sesionDe(app, email);
       const res = await app.inject({ method: "GET", url: "/api/me", headers: { cookie } });
       expect(res.json().esAdmin).toBe(true);

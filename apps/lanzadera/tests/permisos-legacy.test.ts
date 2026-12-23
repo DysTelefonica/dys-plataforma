@@ -4,6 +4,7 @@ import { loadDatabaseUrl } from "../src/server/config.js";
 import { createDb, type Database } from "../src/server/db.js";
 import { permisosLegacyDe } from "../src/server/permisos-legacy.js";
 import { NINGUN_PERMISO, permisosAplicacionSchema } from "../src/shared/permisos.js";
+import { DESCONOCIDA, LUCIA } from "./helpers.js";
 
 /*
  * Forma real de la tabla (DDL de SANEAMIENTO, el mismo que replica Expedientes en su migración 0017),
@@ -35,7 +36,7 @@ const COLUMNA = {
   EsUsuarioCalidadAvisos: "esusuariocalidadavisos",
 } as const;
 
-const PERSONA = "persona.uno@ejemplo.invalid";
+const PERSONA = LUCIA;
 
 describe("permisosLegacyDe", () => {
   let db: Kysely<Database>;
@@ -73,7 +74,7 @@ describe("permisosLegacyDe", () => {
   it("devuelve una entrada por aplicación, ordenadas, y nunca las de otra persona", async () => {
     await insertar(PERSONA, 19, { esusuariotecnico: "Sí" });
     await insertar(PERSONA, 6, { esusuariosinacceso: "Sí" });
-    await insertar("persona.dos@ejemplo.invalid", 23, { esusuarioadministrador: "Sí" });
+    await insertar(DESCONOCIDA, 23, { esusuarioadministrador: "Sí" });
     expect(await permisosLegacyDe(trx, PERSONA)).toEqual([
       { idAplicacion: 6, permisos: { ...NINGUN_PERMISO, EsUsuarioSinAcceso: true } },
       { idAplicacion: 19, permisos: { ...NINGUN_PERMISO, EsUsuarioTecnico: true } },
@@ -81,7 +82,7 @@ describe("permisosLegacyDe", () => {
   });
 
   it("compara el correo y los valores sin distinguir mayúsculas, como el legacy", async () => {
-    await insertar("Persona.Uno@ejemplo.invalid", 19, { esusuariosinacceso: "SÍ" });
+    await insertar(PERSONA.toUpperCase(), 19, { esusuariosinacceso: "SÍ" });
     expect(await permisosLegacyDe(trx, PERSONA)).toEqual([
       { idAplicacion: 19, permisos: { ...NINGUN_PERMISO, EsUsuarioSinAcceso: true } },
     ]);

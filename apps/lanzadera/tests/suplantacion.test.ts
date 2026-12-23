@@ -3,11 +3,17 @@ import type { Kysely } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadDatabaseUrl } from "../src/server/config.js";
 import { createDb, type Database } from "../src/server/db.js";
-import { crearApp, LUCIA, limpiarSuplantaciones, sesionDe } from "./helpers.js";
+import {
+  crearApp,
+  ELENA,
+  IVAN,
+  JORGE,
+  LUCIA,
+  limpiarSuplantaciones,
+  MARTA,
+  sesionDe,
+} from "./helpers.js";
 
-const MARTA = "persona.prueba01@ejemplo.invalid";
-const IVAN = "persona.prueba02@ejemplo.invalid";
-const JORGE = "persona.prueba26@ejemplo.invalid";
 const MOTIVO = "Incidencia: no ve la tesela de Condor";
 const MOTIVO_ACTUAR = "Reproducir el error con su perfil exacto";
 const CARGO_PRUEBA = "Cargo cambiado por la prueba";
@@ -751,7 +757,7 @@ describe("GET /api/suplantaciones y GET /api/personas", () => {
         [MARTA, true],
         [IVAN, true],
         [JORGE, false],
-        ["persona.prueba27@ejemplo.invalid", false],
+        [ELENA, false],
       ].sort(),
     );
     expect(Object.keys(personas[0] ?? {}).sort()).toEqual([

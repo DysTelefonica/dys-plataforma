@@ -7,10 +7,17 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../src/server/app.js";
 import { loadDatabaseUrl } from "../src/server/config.js";
 import { createDb, type Database } from "../src/server/db.js";
-import { crearApp, LUCIA, limpiarSuplantaciones, SESSION_SECRET, sesionDe } from "./helpers.js";
+import {
+  contrasenaDe,
+  crearApp,
+  JORGE,
+  LUCIA,
+  limpiarSuplantaciones,
+  MARTA,
+  SESSION_SECRET,
+  sesionDe,
+} from "./helpers.js";
 
-const MARTA = "persona.prueba01@ejemplo.invalid";
-const JORGE = "persona.prueba26@ejemplo.invalid";
 const MOTIVO = "Incidencia: no ve la tesela de Condor";
 const MOTIVO_ACTUAR = "Reproducir el error con su perfil exacto";
 const CARGO_PRUEBA = "Cargo cambiado por la prueba";
@@ -162,7 +169,7 @@ describe("4. login durante una suplantación", () => {
         method: "POST",
         url: "/api/auth/login",
         headers: cabeceras,
-        payload: { email: JORGE, password: "CONTRASENA-DE-PRUEBA" },
+        payload: { email: JORGE, password: contrasenaDe(JORGE) },
       });
       expect(res.statusCode).toBe(409);
       expect(res.cookies).toEqual([]);

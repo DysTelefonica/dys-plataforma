@@ -3,7 +3,7 @@ services:
     image: postgres:16
     environment:
       POSTGRES_USER: lanzadera
-      POSTGRES_PASSWORD: NO-USAR-2c201-xxxxxx
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD}
       POSTGRES_DB: lanzadera
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -18,9 +18,9 @@ services:
       context: ../..
       dockerfile: apps/lanzadera/Dockerfile
     environment:
-      DATABASE_URL: postgres://lanzadera:NO-USAR-2c201-xxxxxx@db:5432/lanzadera
-      # Solo local y pruebas: en cualquier otro entorno el secreto viene de fuera del repo.
-      SESSION_SECRET: NO-USAR-600ea-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      DATABASE_URL: postgres://lanzadera:${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD}@db:5432/lanzadera
+      # Ningún secreto en el repositorio: llega del entorno (32 caracteres o más).
+      SESSION_SECRET: ${SESSION_SECRET:?define SESSION_SECRET}
       # TRUST_PROXY queda sin definir en local (ver README).
     ports:
       - "8000:8000"

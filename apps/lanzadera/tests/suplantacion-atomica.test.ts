@@ -4,11 +4,18 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MAX_INTENTOS_IP } from "../src/server/auth.js";
 import { loadDatabaseUrl } from "../src/server/config.js";
 import { createDb, type Database } from "../src/server/db.js";
-import { PASSWORD_DEV } from "../src/server/seed-datos.js";
 import { SOLO_LECTURA } from "../src/server/suplantacion.js";
-import { crearApp, LUCIA, limpiarSuplantaciones, login, sesionDe } from "./helpers.js";
+import {
+  contrasenaDe,
+  crearApp,
+  DESCONOCIDA,
+  LUCIA,
+  limpiarSuplantaciones,
+  login,
+  MARTA,
+  sesionDe,
+} from "./helpers.js";
 
-const MARTA = "persona.prueba01@ejemplo.invalid";
 const MOTIVO = "Incidencia: no ve la tesela de Condor";
 const MOTIVO_ACTUAR = "Reproducir el error con su perfil exacto";
 
@@ -213,13 +220,13 @@ describe("5. límite de intentos de login por IP", () => {
         method: "POST",
         url: "/api/auth/login",
         remoteAddress: "10.9.9.9",
-        payload: { email: MARTA, password: PASSWORD_DEV },
+        payload: { email: MARTA, password: contrasenaDe(MARTA) },
       });
       expect(r.statusCode).toBe(204);
     }
   });
 
-  const intento = (remoteAddress: string, email = "nadie@ejemplo.invalid") =>
+  const intento = (remoteAddress: string, email = DESCONOCIDA) =>
     app.inject({
       method: "POST",
       url: "/api/auth/login",

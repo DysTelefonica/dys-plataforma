@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { resumenSchema } from "../src/shared/resumen.js";
-import { crearApp, LUCIA, sesionDe } from "./helpers.js";
+import { crearApp, JORGE, LUCIA, sesionDe } from "./helpers.js";
 
 let app: FastifyInstance;
 beforeEach(async () => {
@@ -39,7 +39,7 @@ describe("GET /api/resumen", () => {
   });
 
   it("otro usuario recibe solo las suyas", async () => {
-    const r = await resumenDe("persona.prueba26@ejemplo.invalid");
+    const r = await resumenDe(JORGE);
     expect(r.aplicaciones.map((a) => a.clave)).toEqual(["expedientes", "condor", "registros"]);
   });
 
