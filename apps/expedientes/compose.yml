@@ -16,7 +16,9 @@ services:
       retries: 15
 
   app:
-    build: .
+    build:
+      context: ../..
+      dockerfile: apps/expedientes/Dockerfile
     environment:
       DATABASE_URL: postgres://expedientes:NO-USAR-d385a-xxxxxx@db:5432/expedientes
       SESSION_SECRET: NO-USAR-600ea-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx

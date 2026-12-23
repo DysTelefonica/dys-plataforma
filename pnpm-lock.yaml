@@ -6,7 +6,9 @@ settings:
 
 importers:
 
-  .:
+  .: {}
+
+  apps/expedientes:
     dependencies:
       '@fastify/cookie':
         specifier: ^11.1.5

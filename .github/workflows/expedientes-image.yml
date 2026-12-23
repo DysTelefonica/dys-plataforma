@@ -1,8 +1,16 @@
-name: image
+name: expedientes-image
 
 on:
   push:
     branches: [main]
+    paths:
+      - apps/expedientes/**
+      - paquetes/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .nvmrc
+      - .github/workflows/expedientes-image.yml
 
 permissions:
   contents: read
@@ -25,10 +33,11 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
+          file: apps/expedientes/Dockerfile
           push: true
           build-args: APP_COMMIT=${{ github.sha }}
           tags: |
             ghcr.io/dystelefonica/expedientes-web:main
             ghcr.io/dystelefonica/expedientes-web:sha-${{ steps.sha.outputs.short }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=expedientes
+          cache-to: type=gha,mode=max,scope=expedientes
