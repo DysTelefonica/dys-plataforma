@@ -1,13 +1,8 @@
 import { performance } from "node:perf_hooks";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import {
-  enterTraceContext,
-  extractOrCreateTraceContext,
-  setTraceUser,
-  userContextFromIdentity,
-} from "./context.js";
+import { enterTraceContext, extractOrCreateTraceContext, setTraceUser } from "./context.js";
 import type { StructuredLogger } from "./logger.js";
-import type { TraceContext } from "./types.js";
+import type { TraceContext, UserLogContext } from "./types.js";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -25,13 +20,28 @@ function cleanPath(url: string): string {
   return url.split("?")[0] ?? url;
 }
 
-export function logRequestStart(request: FastifyRequest, logger: StructuredLogger): void {
+export type ObservabilityOptions = {
+  /**
+   * Traduce la identidad de la aplicación (si la petición la tiene) al usuario neutro del registro.
+   * Se consulta al terminar la petición o al fallar, para que esas líneas lleven el usuario.
+   */
+  userFromRequest?: (request: FastifyRequest) => UserLogContext | undefined;
+};
+
+function syncUser(request: FastifyRequest, options: ObservabilityOptions): void {
+  const user = options.userFromRequest?.(request);
+  if (user) setTraceUser(user);
+}
+
+export function logRequestStart(
+  request: FastifyRequest,
+  logger: StructuredLogger,
+  options: ObservabilityOptions = {},
+): void {
   if (request.requestStartLogged) return;
   request.requestStartLogged = true;
 
-  if (request.identidad) {
-    setTraceUser(userContextFromIdentity(request.identidad));
-  }
+  syncUser(request, options);
 
   logger.emit("INFO", "request.start", `${request.method} ${cleanPath(request.url)}`, {
     category: "http",
@@ -51,7 +61,11 @@ export function logRequestStart(request: FastifyRequest, logger: StructuredLogge
  * `request.start` / `request.end` lifecycle logs, and structured `error` capture.
  * Must be registered BEFORE `registrarAcceso` so correlation context wraps identity resolution.
  */
-export function registerObservability(app: FastifyInstance, logger: StructuredLogger): void {
+export function registerObservability(
+  app: FastifyInstance,
+  logger: StructuredLogger,
+  options: ObservabilityOptions = {},
+): void {
   app.decorate("observability", logger);
   app.decorateRequest("traceContext", null as unknown as TraceContext);
   app.decorateRequest("requestStartTime", 0);
@@ -67,7 +81,7 @@ export function registerObservability(app: FastifyInstance, logger: StructuredLo
   });
 
   app.addHook("preHandler", async (request) => {
-    logRequestStart(request, logger);
+    logRequestStart(request, logger, options);
   });
 
   app.addHook("onSend", async (request, reply) => {
@@ -77,10 +91,8 @@ export function registerObservability(app: FastifyInstance, logger: StructuredLo
   });
 
   app.addHook("onError", async (request, _reply, error) => {
-    if (request.identidad) {
-      setTraceUser(userContextFromIdentity(request.identidad));
-    }
-    logRequestStart(request, logger);
+    syncUser(request, options);
+    logRequestStart(request, logger, options);
     logger.error("error", `Unhandled error in ${request.method} ${cleanPath(request.url)}`, error, {
       category: "error",
       http: {
@@ -95,10 +107,8 @@ export function registerObservability(app: FastifyInstance, logger: StructuredLo
   });
 
   app.addHook("onResponse", async (request, reply) => {
-    if (request.identidad) {
-      setTraceUser(userContextFromIdentity(request.identidad));
-    }
-    logRequestStart(request, logger);
+    syncUser(request, options);
+    logRequestStart(request, logger, options);
 
     const duration_ms = performance.now() - request.requestStartTime;
     const statusCode = reply.statusCode;

@@ -1,5 +1,11 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import {
+  createFastifyLogger,
+  createLogger,
+  registerObservability,
+  type StructuredLogger,
+} from "@dys/registro";
 import fastifyCookie from "@fastify/cookie";
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyPluginAsync, LogController } from "fastify";
@@ -35,12 +41,7 @@ import { registrarFicha } from "./ficha.js";
 import { registrarHitos } from "./hitos.js";
 import { crearIdentidadProvisional } from "./identidad/provisional/index.js";
 import { registrarInformeTarea } from "./informe-tarea.js";
-import {
-  createFastifyLogger,
-  createLogger,
-  registerObservability,
-  type StructuredLogger,
-} from "./logging/index.js";
+import { userContextFromIdentity } from "./logging-identidad.js";
 import { registrarModificados } from "./modificados.js";
 import { registrarMostrarEstado } from "./mostrar-estado.js";
 import { adaptadorAvisoMvp, type PuertoAvisoCambioE2E } from "./notificar-e2e.js";
@@ -190,7 +191,10 @@ export async function buildApp({
     http: { maxHeaderSize: 32_768 },
   });
 
-  registerObservability(app, observability);
+  registerObservability(app, observability, {
+    userFromRequest: (request) =>
+      request.identidad ? userContextFromIdentity(request.identidad) : undefined,
+  });
 
   await app.register(fastifyCookie, { secret: sessionSecret });
 

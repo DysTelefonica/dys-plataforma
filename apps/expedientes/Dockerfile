@@ -9,14 +9,17 @@ WORKDIR /app
 # aplicación lo usa al compilar; `@dys/pruebas-pg` solo lo usan las pruebas.
 # `@dys/almacen-ficheros` lo importa el servidor en ejecución: se compila a su
 # `dist/` en `build` y `runtime` lleva ese `dist/` (véase paquetes/README.md).
+# `@dys/registro` (el registro estructurado) sigue el mismo camino.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/expedientes/package.json apps/expedientes/
 COPY paquetes/pruebas-pg/package.json paquetes/pruebas-pg/
 COPY paquetes/almacen-ficheros/package.json paquetes/almacen-ficheros/
+COPY paquetes/registro/package.json paquetes/registro/
 
 FROM base AS build
 RUN pnpm install --frozen-lockfile --filter expedientes-web...
 COPY paquetes/almacen-ficheros paquetes/almacen-ficheros
+COPY paquetes/registro paquetes/registro
 COPY apps/expedientes apps/expedientes
 RUN pnpm --filter expedientes-web build
 
@@ -34,6 +37,8 @@ COPY --from=prod-deps /app/apps/expedientes/node_modules ./node_modules
 # El enlace del workspace (node_modules/@dys/almacen-ficheros) apunta a /app/paquetes/almacen-ficheros.
 COPY --from=build /app/paquetes/almacen-ficheros/package.json /app/paquetes/almacen-ficheros/package.json
 COPY --from=build /app/paquetes/almacen-ficheros/dist /app/paquetes/almacen-ficheros/dist
+COPY --from=build /app/paquetes/registro/package.json /app/paquetes/registro/package.json
+COPY --from=build /app/paquetes/registro/dist /app/paquetes/registro/dist
 COPY --from=build /app/apps/expedientes/dist ./dist
 COPY --chmod=755 apps/expedientes/docker-entrypoint.sh ./
 USER node

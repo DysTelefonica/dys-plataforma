@@ -1,6 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomBytes, randomUUID } from "node:crypto";
-import type { Identidad } from "../identidad/puerto.js";
 import type { TraceContext, UserLogContext } from "./types.js";
 
 export const CORRELATION_ID_HEADER = "x-correlation-id";
@@ -79,22 +78,6 @@ export function setTraceUser(user: UserLogContext | undefined): void {
   if (store) {
     store.user = user;
   }
-}
-
-export function userContextFromIdentity(identidad: Identidad | null): UserLogContext | undefined {
-  if (!identidad) return undefined;
-  const roles = identidad.esAdmin ? [identidad.perfil, "admin"] : [identidad.perfil];
-  const user: UserLogContext = {
-    id: identidad.usuarioId,
-    name: identidad.nombre,
-    roles,
-  };
-  if (identidad.suplantacion) {
-    user.actor_id = identidad.suplantacion.actor.id;
-    user.actor_name = identidad.suplantacion.actor.nombre;
-    user.impersonation_mode = identidad.suplantacion.modo;
-  }
-  return user;
 }
 
 /**

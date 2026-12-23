@@ -1,7 +1,7 @@
+import { createKyselyLogHandler, type StructuredLogger } from "@dys/registro";
 import { Kysely, PostgresDialect } from "kysely";
 import pg from "pg";
 import type { LegacyTables, ReplicaLegacyTables } from "./legacy-types.js";
-import { createKyselyLogHandler, type StructuredLogger } from "./logging/index.js";
 import type { WebTables } from "./web-types.js";
 
 export type Database = LegacyTables & ReplicaLegacyTables & WebTables;

@@ -8,13 +8,13 @@
   },
   "scripts": {
     "dev": "concurrently -n server,web -c blue,green \"tsx --conditions=development watch src/server/index.ts\" \"vite\"",
-    "build": "pnpm --filter @dys/almacen-ficheros build && vite build && tsc -p tsconfig.server.json",
+    "build": "pnpm --filter @dys/almacen-ficheros build && pnpm --filter @dys/registro build && vite build && tsc -p tsconfig.server.json",
     "start": "node dist/server/index.js",
     "test": "vitest run",
     "check": "biome check .",
     "docs:check": "node scripts/docs-check.mjs",
     "docs:fix": "node scripts/docs-check.mjs --fix",
-    "typecheck": "pnpm --filter @dys/almacen-ficheros build && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit && tsc -p uat/tsconfig.json --noEmit",
+    "typecheck": "pnpm --filter @dys/almacen-ficheros build && pnpm --filter @dys/registro build && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit && tsc -p uat/tsconfig.json --noEmit",
     "db:migrate": "tsx src/server/migrate.ts",
     "db:migrate:replica": "tsx src/server/migrate.ts --replica",
     "db:seed": "tsx src/server/seed.ts",
@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@dys/almacen-ficheros": "workspace:*",
+    "@dys/registro": "workspace:*",
     "@fastify/cookie": "^11.1.5",
     "@fastify/static": "^11.0.0",
     "@node-rs/argon2": "^2.2.2",

@@ -1,0 +1,28 @@
+{
+  "name": "@dys/registro",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Registro estructurado (JSON ECS), trazabilidad, redacción de secretos, auditoría y complemento de Fastify; solo conoce un tipo neutro de usuario.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "fastify": "^5.12.9",
+    "kysely": "^0.29.9",
+    "typescript": "^7.0.2"
+  },
+  "peerDependencies": {
+    "fastify": "^5.12.9",
+    "kysely": "^0.29.9"
+  }
+}

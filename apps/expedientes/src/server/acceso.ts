@@ -1,6 +1,7 @@
+import { setTraceUser } from "@dys/registro";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { ResolverIdentidad } from "./identidad/puerto.js";
-import { setTraceUser, userContextFromIdentity } from "./logging/index.js";
+import { userContextFromIdentity } from "./logging-identidad.js";
 
 export const METODOS_SEGUROS = new Set(["GET", "HEAD", "OPTIONS"]);
 

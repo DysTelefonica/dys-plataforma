@@ -1,9 +1,9 @@
 import { join } from "node:path";
+import { createLogger } from "@dys/registro";
 import { crearAlmacenAnexos } from "./almacen-anexos/index.js";
 import { buildApp } from "./app.js";
 import { loadConfig } from "./config.js";
 import { createDb } from "./db.js";
-import { createLogger } from "./logging/index.js";
 
 const config = loadConfig();
 const logger = createLogger({
