@@ -33,6 +33,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
+    "@dys/pruebas-pg": "workspace:*",
     "@playwright/test": "1.64.0",
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-table": "^9.3.1",

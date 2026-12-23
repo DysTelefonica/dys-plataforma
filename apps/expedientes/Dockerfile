@@ -3,10 +3,13 @@
 FROM node:24-slim AS base
 RUN corepack enable
 WORKDIR /app
-# Solo los manifiestos de esta aplicación (y, cuando existan, de los paquetes
-# compartidos de los que dependa: añada aquí su `COPY paquetes/<p>/package.json`).
+# Solo los manifiestos de esta aplicación y de los paquetes compartidos de los
+# que dependa (véase paquetes/README.md): pnpm los necesita para resolver el
+# lockfile congelado. El código de un paquete solo se copia (en `build`) si la
+# aplicación lo usa al compilar; `@dys/pruebas-pg` solo lo usan las pruebas.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/expedientes/package.json apps/expedientes/
+COPY paquetes/pruebas-pg/package.json paquetes/pruebas-pg/
 
 FROM base AS build
 RUN pnpm install --frozen-lockfile --filter expedientes-web...
