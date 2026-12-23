@@ -1,10 +1,4 @@
-import { loadDatabaseUrl } from "../src/server/config.js";
-import { createDb } from "../src/server/db.js";
-import { migrateToLatest } from "../src/server/migrator.js";
+import { crearGlobalSetup } from "@dys/pruebas-pg/global-setup";
 
-export default async function setup(): Promise<void> {
-  const db = createDb(loadDatabaseUrl());
-  const { error } = await migrateToLatest(db);
-  await db.destroy();
-  if (error) throw error;
-}
+// Un postgres:16 desechable por ejecución (paquete `@dys/pruebas-pg`); los contenedores se llaman `lanzadera-web-test-*`.
+export default crearGlobalSetup({ prefijo: "lanzadera-web-test" });

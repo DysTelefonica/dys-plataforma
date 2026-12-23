@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
+    "@dys/pruebas-pg": "workspace:*",
     "@dys/ui": "workspace:*",
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-table": "^9.3.1",

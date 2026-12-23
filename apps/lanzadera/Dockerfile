@@ -7,6 +7,7 @@ WORKDIR /app
 # que dependa (véase paquetes/README.md).
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/lanzadera/package.json apps/lanzadera/
+COPY paquetes/pruebas-pg/package.json paquetes/pruebas-pg/
 COPY paquetes/ui/package.json paquetes/ui/
 
 FROM base AS build

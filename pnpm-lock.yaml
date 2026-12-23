@@ -117,6 +117,9 @@ importers:
       '@biomejs/biome':
         specifier: ^2.6.10
         version: 2.6.10
+      '@dys/pruebas-pg':
+        specifier: workspace:*
+        version: link:../../paquetes/pruebas-pg
       '@dys/ui':
         specifier: workspace:*
         version: link:../../paquetes/ui
