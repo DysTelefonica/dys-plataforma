@@ -96,6 +96,19 @@ export type CredencialesSiembra = {
   administradores: string;
 };
 
+/** Deja registrado el catálogo de aplicaciones y devuelve el id de cada clave. */
+export async function registrarAplicaciones(db: Kysely<Database>): Promise<Map<string, number>> {
+  for (const [clave, nombre, descripcion] of APLICACIONES) {
+    await db
+      .insertInto("aplicaciones")
+      .values({ clave, nombre, descripcion })
+      .onConflict((oc) => oc.column("clave").doUpdateSet({ nombre, descripcion }))
+      .execute();
+  }
+  const apps = await db.selectFrom("aplicaciones").select(["id", "clave"]).execute();
+  return new Map(apps.map((a) => [a.clave, a.id]));
+}
+
 /** Deja las aplicaciones y los usuarios sintéticos en su estado inicial; se puede repetir. */
 export async function sembrar(
   db: Kysely<Database>,
@@ -104,15 +117,7 @@ export async function sembrar(
   const hashPersonas = await hash(credenciales.personas);
   const hashAdministradores = await hash(credenciales.administradores);
   await db.transaction().execute(async (trx) => {
-    for (const [clave, nombre, descripcion] of APLICACIONES) {
-      await trx
-        .insertInto("aplicaciones")
-        .values({ clave, nombre, descripcion })
-        .onConflict((oc) => oc.column("clave").doUpdateSet({ nombre, descripcion }))
-        .execute();
-    }
-    const apps = await trx.selectFrom("aplicaciones").select(["id", "clave"]).execute();
-    const idDe = new Map(apps.map((a) => [a.clave, a.id]));
+    const idDe = await registrarAplicaciones(trx);
 
     for (const u of USUARIOS) {
       const fila = {

@@ -28,5 +28,21 @@ services:
       db:
         condition: service_healthy
 
+  # Alta de la persona administradora: `docker compose run --rm alta-admin`. No arranca con `up`.
+  alta-admin:
+    profiles: [alta]
+    build:
+      context: ../..
+      dockerfile: apps/lanzadera/Dockerfile
+    entrypoint: ["sh", "-c", "node dist/server/migrate.js && node dist/server/alta-admin.js"]
+    environment:
+      DATABASE_URL: postgres://lanzadera:${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD}@db:5432/lanzadera
+      LANZADERA_ADMIN_EMAIL: ${LANZADERA_ADMIN_EMAIL:-}
+      LANZADERA_ADMIN_NOMBRE: ${LANZADERA_ADMIN_NOMBRE:-}
+      LANZADERA_ADMIN_PASSWORD: ${LANZADERA_ADMIN_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:
