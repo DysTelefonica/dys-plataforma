@@ -168,6 +168,12 @@ describe("4. login durante una suplantación", () => {
       expect(res.statusCode).toBe(409);
       expect(res.cookies).toEqual([]);
       expect(await cuenta("suplantaciones")).toBe(antes);
+      const auditadas = await bd.db
+        .selectFrom("expedientes.auditoria")
+        .select(["resultado", "detalle"])
+        .where("ruta", "=", "/api/auth/login")
+        .execute();
+      expect(auditadas).toEqual([{ resultado: 409, detalle: { modo } }]);
       const out = await app.inject({ method: "POST", url: "/api/auth/logout", headers });
       expect(out.statusCode).toBe(204);
     },

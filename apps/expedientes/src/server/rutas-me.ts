@@ -17,7 +17,7 @@ export function registrarMe(app: FastifyInstance, ahora: () => Date): void {
             actor: s.actor,
             sujeto: s.sujeto,
             motivo: s.motivo,
-            finPrevisto: s.finPrevisto.toISOString(),
+            finPrevisto: s.finPrevisto?.toISOString(),
             modo: s.modo,
           }
         : null,
