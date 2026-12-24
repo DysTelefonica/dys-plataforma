@@ -15,11 +15,13 @@ COPY apps/expedientes/package.json apps/expedientes/
 COPY paquetes/pruebas-pg/package.json paquetes/pruebas-pg/
 COPY paquetes/almacen-ficheros/package.json paquetes/almacen-ficheros/
 COPY paquetes/registro/package.json paquetes/registro/
+COPY paquetes/ui/package.json paquetes/ui/
 
 FROM base AS build
 RUN pnpm install --frozen-lockfile --filter expedientes-web...
 COPY paquetes/almacen-ficheros paquetes/almacen-ficheros
 COPY paquetes/registro paquetes/registro
+COPY paquetes/ui paquetes/ui
 COPY apps/expedientes apps/expedientes
 RUN pnpm --filter expedientes-web build
 
