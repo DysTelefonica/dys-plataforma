@@ -4,7 +4,7 @@ import { aplicarPreparacion } from "./desarrollo";
 
 /*
  * UAT del informe de la tarea (uat/datos/casos-informe-tarea.json, casos IU*). Datos de
- * uat/datos/preparacion-informe-tarea.sql: expedientes «UAT informe» (ids 9801-9811) con fechas relativas a
+ * uat/datos/preparacion-informe-tarea.sql: expedientes «UAT informe» (ids 9802-9811) con fechas relativas a
  * hoy. La preparación se aplica aquí y no en global-setup: esos expedientes entrarían en las listas de
  * tareas y cambiarían los recuentos de las demás partes. Ningún caso escribe datos: se pueden ejecutar solos
  * y en cualquier orden.
@@ -62,6 +62,11 @@ test(titulo("IU01"), async ({ page }) => {
   await expect(page.getByRole("button", { name: "Exportar a Excel" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Ver informe" })).toHaveCount(0);
   await foto(page, "IU01", "bandeja-sin-lista");
+  await page.getByRole("button", { name: /^Filtros/ }).click();
+  expect(
+    await page.getByLabel("Lista de trabajo").locator("option").allTextContents(),
+  ).not.toContain("Estado desconocido");
+  await page.getByRole("button", { name: /^Filtros/ }).click();
   await elegirLista(page, "A punto de recepcionar");
   const enlace = page.getByRole("link", { name: "Ver informe" });
   await expect(enlace).toBeVisible();
@@ -82,32 +87,6 @@ test(titulo("IU01"), async ({ page }) => {
   await expect(page.getByLabel("Lista de trabajo")).toHaveValue("2");
 });
 
-test(titulo("IU02"), async ({ page }) => {
-  await iniciarSesion(page, "tramitadora");
-  await abrirInforme(page, "Estado desconocido", 1);
-  await expect(tabla(page).locator("caption")).toHaveText("EXPEDIENTES CON ESTADO DESCONOCIDO");
-  expect(await cabeceras(page)).toEqual([
-    ...COMUNES,
-    "F.INICIO",
-    "F.FIN",
-    "GARANTIAMESES",
-    "Estado",
-  ]);
-  expect(await celdas(filasDe(page, 9801))).toEqual([
-    "9801",
-    "UAT-IT-01",
-    "UATIT01",
-    "UAT informe: estado desconocido",
-    CALIDAD,
-    SEGURIDAD,
-    en(-10),
-    "",
-    "12",
-    "Desconocido",
-  ]);
-  await foto(page, "IU02", "estado-desconocido");
-});
-
 test(titulo("IU03"), async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirInforme(page, "A punto de recepcionar", 2);
@@ -123,16 +102,16 @@ test(titulo("IU03"), async ({ page }) => {
     "F.CERTIFICACIÓN",
     "Días para el FIN",
   ]);
-  const comunes = (id: number, n: string) => [
+  const comunes = (id: number, n: string, calidad = "", seguridad = "") => [
     String(id),
     `UAT-IT-0${id - 9800}`,
     `UATIT0${id - 9800}`,
     n,
-    "",
-    "",
+    calidad,
+    seguridad,
   ];
   expect(await celdas(filasDe(page, 9802))).toEqual([
-    ...comunes(9802, "UAT informe: fin con certificación posterior"),
+    ...comunes(9802, "UAT informe: fin con certificación posterior", CALIDAD, SEGURIDAD),
     en(-300),
     en(3),
     en(368),
@@ -429,20 +408,6 @@ test(titulo("IU16"), async ({ page }) => {
   await foto(page, "IU16", "ofertas-de-45-dias");
 });
 
-test(titulo("IU17"), async ({ page }) => {
-  await iniciarSesion(page, "tramitadora");
-  await abrirInforme(page, "Estado desconocido", 1);
-  expect(await celdas(filasDe(page, 9823))).toEqual([
-    ...comunesDe(9823, "UAT informe: desconocido con cálculo fallido"),
-    en(-400),
-    en(-5),
-    "12",
-    "",
-  ]);
-  await expect(filasDe(page, 9822)).toHaveCount(0);
-  await foto(page, "IU17", "calculo-fallido-en-blanco");
-});
-
 test(titulo("IU18"), async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirInforme(page, "Adjudicados sin contrato", 4);
@@ -512,7 +477,7 @@ test(titulo("IU21"), async ({ page }) => {
   page.on("request", (r) => {
     if (r.url().includes("/api/tareas/") && r.url().endsWith("/informe")) peticiones++;
   });
-  for (const tipo of ["0", "7", "abc"]) {
+  for (const tipo of ["0", "1", "7", "abc"]) {
     await page.goto(`/tareas/${tipo}/informe`);
     await expect(
       page.getByRole("heading", { level: 1, name: "Informe de la tarea" }),

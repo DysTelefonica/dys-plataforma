@@ -37,22 +37,24 @@ type Tarea = {
   items: { id: number; codigo: string; titulo: string; fecha: string | null }[];
 };
 
+/** Los recuentos de SQL de las listas que enseña la web (2 a 6): la 1, «Estado desconocido», no está. */
+const listasDelPanel = async (fecha?: string) => (await listas(bd, fecha)).slice(1);
+
 describe("GET /api/tareas", () => {
   it("sin sesión responde 401", async () => {
     const res = await app.inject({ method: "GET", url: "/api/tareas" });
     expect(res.statusCode).toBe(401);
   });
 
-  it("devuelve las seis listas con el recuento de las condiciones legacy a 2026-12-14", async () => {
+  it("devuelve las cinco listas con el recuento de las condiciones legacy a 2026-12-14, sin la de estado desconocido", async () => {
     const res = await get(await sesionDe(app, TRAMITADORA), "/api/tareas");
     expect(res.statusCode).toBe(200);
     const cuerpo = res.json() as { hoy: string; tareas: Tarea[] };
     expect(cuerpo.hoy).toBe("2026-12-14");
-    expect(cuerpo.tareas.map((t) => t.id)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(cuerpo.tareas.map((t) => t.recuento)).toEqual(await listas(bd));
-    expect(cuerpo.tareas.map((t) => t.recuento)).toEqual([6, 7, 6, 7, 5, 8]);
+    expect(cuerpo.tareas.map((t) => t.id)).toEqual([2, 3, 4, 5, 6]);
+    expect(cuerpo.tareas.map((t) => t.recuento)).toEqual(await listasDelPanel());
+    expect(cuerpo.tareas.map((t) => t.recuento)).toEqual([7, 6, 7, 5, 8]);
     expect(cuerpo.tareas.map((t) => t.urgencia)).toEqual([
-      "revisar",
       "urgente",
       "urgente",
       "atencion",
@@ -75,8 +77,8 @@ describe("GET /api/tareas", () => {
     const res = await get(await sesionDe(app, TRAMITADORA), "/api/tareas");
     const cuerpo = res.json() as { hoy: string; tareas: Tarea[] };
     expect(cuerpo.hoy).toBe("2026-12-22");
-    expect(cuerpo.tareas.map((t) => t.recuento)).toEqual(await listas(bd, "2026-12-22"));
-    expect(cuerpo.tareas.map((t) => t.recuento)).not.toEqual(await listas(bd));
+    expect(cuerpo.tareas.map((t) => t.recuento)).toEqual(await listasDelPanel("2026-12-22"));
+    expect(cuerpo.tareas.map((t) => t.recuento)).not.toEqual(await listasDelPanel());
   });
 
   it("una lista sin miembros pasa a «ok»", async () => {
@@ -114,20 +116,18 @@ describe("GET /api/tareas", () => {
     expect(res.statusCode).toBe(200);
     const cuerpo = res.json() as { usuario: { id: string; nombre: string }; tareas: Tarea[] };
     expect(cuerpo.usuario).toEqual({ id: String(sujeto), nombre: "Tramitadora 01" });
-    expect(cuerpo.tareas.map((t) => t.recuento)).toEqual(await listas(bd));
+    expect(cuerpo.tareas.map((t) => t.recuento)).toEqual(await listasDelPanel());
   });
 });
 
 describe("GET /api/expedientes?tarea=: la guarda APLICAESTADO", () => {
-  // La semilla ya no guarda «Desconocido»/«Adjudicada» con APLICAESTADO = 'No' (el legacy calcula
+  // La semilla ya no guarda «Adjudicada» con APLICAESTADO = 'No' (el legacy calcula
   // «NoAPlica»), así que las filas que prueban la guarda se insertan aquí a propósito.
-  it("las tareas 1 y 4 excluyen los expedientes con APLICAESTADO = 'No' y conservan los de 'Sí'", async () => {
+  it("la tarea 4 excluye los expedientes con APLICAESTADO = 'No' y conserva los de 'Sí'", async () => {
     await sql`
       INSERT INTO expedientes_legacy.tbexpedientes
         (idexpediente, titulo, estado, aplicaestado, fechaadjudicacion)
       VALUES
-        (9101, 'Zzguarda desconocido no', 'Desconocido', 'No', NULL),
-        (9102, 'Zzguarda desconocido si', 'Desconocido', 'Sí', NULL),
         (9103, 'Zzguarda adjudicada no', 'Adjudicada', 'No', '2026-11-01'),
         (9104, 'Zzguarda adjudicada si', 'Adjudicada', 'Sí', '2026-11-01')`.execute(bd.db);
     try {
@@ -138,15 +138,12 @@ describe("GET /api/expedientes?tarea=: la guarda APLICAESTADO", () => {
             items: { id: number }[];
           }
         ).items.map((i) => i.id);
-      const t1 = await ids(1);
-      expect(t1).toContain(9102);
-      expect(t1).not.toContain(9101);
       const t4 = await ids(4);
       expect(t4).toContain(9104);
       expect(t4).not.toContain(9103);
     } finally {
       await sql`DELETE FROM expedientes_legacy.tbexpedientes
-        WHERE idexpediente IN (9101, 9102, 9103, 9104)`.execute(bd.db);
+        WHERE idexpediente IN (9103, 9104)`.execute(bd.db);
     }
   });
 });

@@ -8,15 +8,16 @@
   },
   "scripts": {
     "dev": "concurrently -n server,web -c blue,green \"tsx watch src/server/index.ts\" \"vite\"",
-    "build": "vite build && tsc -p tsconfig.server.json",
+    "build": "pnpm --filter @dys/registro build && vite build && tsc -p tsconfig.server.json",
     "start": "node dist/server/index.js",
     "test": "vitest run",
     "check": "biome check .",
-    "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit",
+    "typecheck": "pnpm --filter @dys/registro build && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "db:migrate": "tsx src/server/migrate.ts",
     "db:seed": "tsx src/server/seed.ts"
   },
   "dependencies": {
+    "@dys/registro": "workspace:*",
     "@fastify/cookie": "^11.1.5",
     "@fastify/static": "^11.0.0",
     "@node-rs/argon2": "^2.2.2",

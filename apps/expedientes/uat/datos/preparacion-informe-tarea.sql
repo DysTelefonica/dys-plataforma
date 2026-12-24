@@ -7,9 +7,9 @@
 -- Las fechas cuelgan del día de hoy en Madrid, así que las ventanas de aviso (hoy..hoy+14) y los «Días para
 -- el FIN» no dependen del día en que se ejecute.
 --
--- Expedientes (ids 9801-9811, Nº Exp UAT-IT-01 a UAT-IT-11, título «UAT informe: …»):
---   9801 tipo 1: estado guardado «Desconocido» con responsables de calidad y de seguridad
---   9802 tipo 2: fin dentro de 3 días y certificación a 9 (Días para el FIN = 9, la certificación manda)
+-- Expedientes (ids 9802-9811, Nº Exp UAT-IT-02 a UAT-IT-11, título «UAT informe: …»):
+--   9802 tipo 2: fin dentro de 3 días y certificación a 9 (Días para el FIN = 9, la certificación manda), con
+--        responsables de calidad y de seguridad
 --   9803 tipo 2: fin dentro de 5 días y certificación a 1 (Días para el FIN = 5, manda el fin)
 --   9804 tipo 2: fin dentro de 7 días sin meses de garantía (Días para el FIN vacío)
 --   9805 tipo 3: dos hitos en la ventana (dentro de 2 y de 10 días) y uno fuera; título con HTML
@@ -18,7 +18,7 @@
 --   9808 tipo 6: oferta de hace 60 días sin resolución
 --   9810 AM y 9811 basado suyo (ordinal 2) con oferta de hace 50 días: nemotécnico calculado UATIT10_CB02
 
--- P1: los diez expedientes. Calidad y seguridad son dos personas de la semilla.
+-- P1: los nueve expedientes. Calidad y seguridad son dos personas de la semilla.
 INSERT INTO expedientes_legacy.tbexpedientes
   (idexpediente, idexpedientepadre, titulo, codexp, nemotecnico, ordinal, esam, eslote, esbasado, esexpediente,
    aplicaestado, agedysaplica, ambito, hpsaplica, postagedo, tipo, tipoinforme, estado, adjudicado, aplicatareas4h,
@@ -33,12 +33,9 @@ SELECT v.id, v.padre, v.titulo, v.codexp, v.nem, v.ord, v.esam, v.eslote, v.esba
   h.d + v.ofe, h.d + v.adj, h.d + v.ini, h.d + v.fin, v.meses, h.d + v.gar, h.d + v.cert
 FROM (SELECT (now() AT TIME ZONE 'Europe/Madrid')::date AS d) h,
 (VALUES
-  (9801, NULL::int, 'UAT informe: estado desconocido', 'UAT-IT-01', 'UATIT01', NULL::varchar, 'No', 'No', 'No', 'Sí',
-    'Expediente individual', 'Desconocido', 'No', NULL::varchar, true,
-    NULL::int, NULL::int, -10, NULL::int, 12, NULL::int, NULL::int),
-  (9802, NULL, 'UAT informe: fin con certificación posterior', 'UAT-IT-02', 'UATIT02', NULL, 'No', 'No', 'No', 'Sí',
-    'Expediente individual', 'Ejecución', 'No', NULL, false,
-    NULL, NULL, -300, 3, 12, 368, 9),
+  (9802, NULL::int, 'UAT informe: fin con certificación posterior', 'UAT-IT-02', 'UATIT02', NULL::varchar, 'No', 'No', 'No', 'Sí',
+    'Expediente individual', 'Ejecución', 'No', NULL::varchar, true,
+    NULL::int, NULL::int, -300, 3, 12, 368, 9),
   (9803, NULL, 'UAT informe: fin con certificación anterior', 'UAT-IT-03', 'UATIT03', NULL, 'No', 'No', 'No', 'Sí',
     'Expediente individual', 'Ejecución', 'No', NULL, false,
     NULL, NULL, -200, 5, 24, 735, 1),
@@ -95,8 +92,6 @@ WHERE NOT EXISTS (SELECT 1 FROM expedientes_legacy.tbexpedienteshitos WHERE idhi
 --   9817 tipo 3: hitos hoy, dentro de 14 días (dos, con empate de fecha), dentro de 15 y ayer
 --   9818 tipo 6: oferta de hace 45 días (entra)      9819 hace 44 días: no entra
 --   9820 oferta de hace 90 días y perdida: no entra  9821 oferta de hace 80 días y adjudicada: no entra
---   9822 tipo 1: estado Desconocido sin aplicar estado: no entra
---   9823 tipo 1: Desconocido, con el cálculo fallido (el fin ya pasó y no hay fin de garantía): Estado en blanco
 --   9824 tipo 4: adjudicado sin contrato sin aplicar estado: no entra; 9825 con meses de garantía: no entra
 --   9826 tipo 5: adjudicado de TSOL con CodS4H: no entra; 9827 sin aplicar tareas S4H: no entra
 INSERT INTO expedientes_legacy.tbexpedientes
@@ -130,10 +125,6 @@ FROM (SELECT (now() AT TIME ZONE 'Europe/Madrid')::date AS d) h,
     -90, NULL, -10, NULL, NULL, NULL, NULL),
   (9821, 'UAT informe: oferta adjudicada', 'UAT-IT-21', 'UATIT21', 'No', 'Sí', 'Sí', 'Adjudicada', 'Sí', 'Sí', 'S4H-UAT9821',
     -90, -80, NULL, NULL, NULL, NULL, NULL),
-  (9822, 'UAT informe: desconocido sin aplicar estado', 'UAT-IT-22', 'UATIT22', 'No', 'Sí', 'No', 'Desconocido', 'No', 'Sí', NULL,
-    NULL, NULL, NULL, NULL, NULL, NULL, NULL),
-  (9823, 'UAT informe: desconocido con cálculo fallido', 'UAT-IT-23', 'UATIT23', 'No', 'Sí', 'Sí', 'Desconocido', 'No', 'Sí', NULL,
-    NULL, -410, NULL, -400, -5, 12, NULL),
   (9824, 'UAT informe: adjudicado sin aplicar estado', 'UAT-IT-24', 'UATIT24', 'No', 'Sí', 'No', 'Adjudicada', 'Sí', 'Sí', 'S4H-UAT9824',
     NULL, -30, NULL, NULL, NULL, NULL, NULL),
   (9825, 'UAT informe: adjudicado con meses de garantía', 'UAT-IT-25', 'UATIT25', 'No', 'Sí', 'Sí', 'Adjudicada', 'Sí', 'Sí', 'S4H-UAT9825',
