@@ -28,6 +28,9 @@ const tablas = async () =>
     )
   ).rows.map((r) => r.nombre);
 
+/** El esquema de la base (0001); el tablero (0002) se comprueba en `tablero-migracion.test.ts`. */
+const BASE = "0001_esquema";
+
 describe("migraciones", () => {
   it("solo crean el esquema desarrollo y sus tablas de migraciones; otro esquema no se toca", async () => {
     await sql`CREATE SCHEMA ajeno`.execute(bd.db);
@@ -35,7 +38,7 @@ describe("migraciones", () => {
     const esquemasAntes = await esquemas();
     const tablasAntes = await tablas();
 
-    const { error, results } = await crearMigrator(bd.db).migrateToLatest();
+    const { error, results } = await crearMigrator(bd.db).migrateTo(BASE);
     expect(error).toBeUndefined();
     expect(results?.map((r) => r.status)).toEqual(["Success"]);
 
@@ -52,7 +55,7 @@ describe("migraciones", () => {
 
   it("repetirlas no cambia nada", async () => {
     const antes = await tablas();
-    const { error, results } = await crearMigrator(bd.db).migrateToLatest();
+    const { error, results } = await crearMigrator(bd.db).migrateTo(BASE);
     expect(error).toBeUndefined();
     expect(results).toEqual([]);
     expect(await tablas()).toEqual(antes);
