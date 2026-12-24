@@ -17,6 +17,9 @@ importers:
       '@dys/almacen-ficheros':
         specifier: workspace:*
         version: link:../../paquetes/almacen-ficheros
+      '@dys/identidad':
+        specifier: workspace:*
+        version: link:../../paquetes/identidad
       '@dys/registro':
         specifier: workspace:*
         version: link:../../paquetes/registro
