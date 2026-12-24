@@ -75,7 +75,9 @@ const sembrar = (datos: { email: string; id_lanzadera?: number; usuario_red?: st
 
 describe("quién entra", () => {
   it("sin pase, 401 en toda la API menos healthz", async () => {
-    expect((await identidad({})).statusCode).toBe(401);
+    const sinPase = await identidad({});
+    expect(sinPase.statusCode).toBe(401);
+    expect(sinPase.headers).not.toHaveProperty("x-inicio-de-sesion");
     expect((await login(app, TRAMITADORA)).statusCode).toBe(401);
     expect((await app.inject("/api/healthz")).statusCode).toBe(200);
   });
@@ -319,7 +321,11 @@ describe("suplantación", () => {
   it("/api/me responde como la persona vista, sin motivo ni fin previsto", async () => {
     const res = await app.inject({ url: "/api/me", headers: como("ver") });
     const { actor_id, sujeto_id } = await ids();
-    expect(res.json()).toMatchObject({ usuario: { nombre: "Persona 501" }, esAdmin: false });
+    expect(res.json()).toMatchObject({
+      usuario: { nombre: "Persona 501" },
+      esAdmin: false,
+      porLanzadera: true,
+    });
     expect(res.json().suplantacion).toEqual({
       actor: { id: String(actor_id), nombre: "Admin 502" },
       sujeto: { id: String(sujeto_id), nombre: "Persona 501" },

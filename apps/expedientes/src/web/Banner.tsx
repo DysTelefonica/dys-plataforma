@@ -60,6 +60,8 @@ type Props = {
   suplantacion: SuplantacionActiva;
   /** Hora del servidor al responder /api/me. */
   ahora: string;
+  /** La suplantación la termina o la cambia la Lanzadera: aquí solo se enlaza. */
+  porLanzadera: boolean;
   onSalida: (resumen: ResumenSalida) => void;
   onCaducada: (suplantacion: SuplantacionActiva) => void;
 };
@@ -113,7 +115,7 @@ function DialogoActuar({
 }
 
 /** Aviso permanente (no se puede cerrar) mientras una persona administradora ve o actúa como otra. */
-export function Banner({ suplantacion, ahora, onSalida, onCaducada }: Props) {
+export function Banner({ suplantacion, ahora, porLanzadera, onSalida, onCaducada }: Props) {
   const queryClient = useQueryClient();
   const [actuando, setActuando] = useState(false);
   const segundos = useCuentaAtras(suplantacion.finPrevisto, ahora);
@@ -201,20 +203,28 @@ export function Banner({ suplantacion, ahora, onSalida, onCaducada }: Props) {
           )}{" "}
           {cuenta && <>· quedan {cuenta}</>}
         </p>
-        {!modoActuar && (
-          <button className="vexit actuar-btn" type="button" onClick={() => setActuando(true)}>
-            Actuar como {primerNombre(sujeto)}
-          </button>
+        {porLanzadera ? (
+          <a className="vexit" href="/">
+            {modoActuar ? "Salir desde la Lanzadera" : "Salir o actuar desde la Lanzadera"}
+          </a>
+        ) : (
+          <>
+            {!modoActuar && (
+              <button className="vexit actuar-btn" type="button" onClick={() => setActuando(true)}>
+                Actuar como {primerNombre(sujeto)}
+              </button>
+            )}
+            <button
+              className="vexit"
+              type="button"
+              onClick={() => salir.mutate()}
+              disabled={salir.isPending}
+              aria-busy={salir.isPending}
+            >
+              Salir
+            </button>
+          </>
         )}
-        <button
-          className="vexit"
-          type="button"
-          onClick={() => salir.mutate()}
-          disabled={salir.isPending}
-          aria-busy={salir.isPending}
-        >
-          Salir
-        </button>
         {salir.isError && (
           <span className="vtx" role="alert">
             {mensajeError(salir.error)}
@@ -224,13 +234,15 @@ export function Banner({ suplantacion, ahora, onSalida, onCaducada }: Props) {
       <p className="sr" role="status" aria-live="polite">
         {aviso}
       </p>
-      <nav className="vtabs" aria-label="Administración">
-        <span className="vlab">Administración</span>
-        <NavLink to="/" end>
-          Vista de {primerNombre(sujeto)}
-        </NavLink>
-        <NavLink to="/admin/personas">Personas</NavLink>
-      </nav>
+      {!porLanzadera && (
+        <nav className="vtabs" aria-label="Administración">
+          <span className="vlab">Administración</span>
+          <NavLink to="/" end>
+            Vista de {primerNombre(sujeto)}
+          </NavLink>
+          <NavLink to="/admin/personas">Personas</NavLink>
+        </nav>
+      )}
       {actuando && (
         <DialogoActuar suplantacion={suplantacion} onCerrar={() => setActuando(false)} />
       )}
