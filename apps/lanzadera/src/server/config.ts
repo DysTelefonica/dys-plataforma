@@ -75,6 +75,8 @@ const envSchema = z.object({
   APLICACIONES_WEB: aplicacionesWebSchema,
   ENTORNO_PRUEBAS: z.enum(["0", "1"]).default("0"),
   PORT: z.coerce.number().int().min(1).max(65535).default(8000),
+  /** Carpeta de las claves del pase. Sin ella, la Lanzadera no da pases. */
+  PASE_CLAVES: z.string().optional(),
   LOG_LEVEL: logLevelSchema,
   SERVICE_NAME: z.string().min(1).default("lanzadera-web"),
   SERVICE_ENV: z.string().min(1).optional(),
@@ -87,6 +89,7 @@ export type Config = {
   port: number;
   trustProxy: boolean | number | string[];
   entorno: Entorno;
+  carpetaClavesPase: string | undefined;
   logLevel: "DEBUG" | "INFO" | "WARN" | "ERROR" | "FATAL";
   serviceName: string;
   serviceEnv: string;
@@ -107,6 +110,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     commit: parsed.APP_COMMIT,
     port: parsed.PORT,
     trustProxy: parsed.TRUST_PROXY,
+    carpetaClavesPase: parsed.PASE_CLAVES || undefined,
     logLevel: parsed.LOG_LEVEL,
     serviceName: parsed.SERVICE_NAME,
     serviceEnv,
