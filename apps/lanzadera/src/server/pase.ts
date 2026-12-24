@@ -10,8 +10,9 @@ import type { FastifyInstance } from "fastify";
 import { SignJWT } from "jose";
 import type { Kysely } from "kysely";
 import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
+import { anotarEntrada } from "./auditoria-entrada.js";
 import type { AuthDeps } from "./auth.js";
-import type { Database } from "./db.js";
+import type { Database, EntradasAplicacionTable } from "./db.js";
 import type { ClavesPase } from "./pase-claves.js";
 import {
   type FichaLegacy,
@@ -105,7 +106,8 @@ async function datosDelPase(
 /**
  * Ruta interna por la que la puerta pregunta, en cada petición a una aplicación, si la persona puede entrar.
  * 204 con el pase, 401 sin sesión o 403 sin permiso. La puerta no deja llegar aquí a nadie más. Sin claves no se
- * registra: la Lanzadera funciona igual y no da pases.
+ * registra: la Lanzadera funciona igual y no da pases. La primera entrada y los rechazos quedan en la auditoría; si no
+ * se pueden anotar, no hay pase.
  */
 export function registrarPase(
   app: FastifyInstance,
@@ -120,18 +122,27 @@ export function registrarPase(
     if (typeof aud !== "string" || !conocidas.has(aud)) return reply.code(400).send();
     const { identidad } = request;
     if (!identidad) return reply.code(401).send();
+    const momento = ahora();
+    const anotar = (resultado: EntradasAplicacionTable["resultado"]) =>
+      anotarEntrada(db, identidad, aud, resultado, momento);
     const { suplantacion } = identidad;
     if (suplantacion?.modo === "ver" && !LECTURAS.has(String(request.headers["x-puerta-metodo"]))) {
+      await anotar("solo_lectura");
       return reply.code(403).send();
     }
     // La página cree que sigue actuando como otra persona, pero la suplantación ha terminado: sin esto, la escritura
     // se haría en nombre de quien suplantaba.
     if (!suplantacion && request.headers["x-confirmar-actuar"] !== undefined) {
+      await anotar("suplantacion_terminada");
       return reply.code(403).send();
     }
 
-    const datos = await datosDelPase(db, identidad, aud, ahora());
-    if (!datos) return reply.code(403).send();
+    const datos = await datosDelPase(db, identidad, aud, momento);
+    if (!datos) {
+      await anotar("sin_acceso");
+      return reply.code(403).send();
+    }
+    await anotar("entrada");
     const pase = await new SignJWT(datos)
       .setProtectedHeader({ alg: "ES256", typ: "JWT", kid: claves.kid })
       .sign(claves.privada);
