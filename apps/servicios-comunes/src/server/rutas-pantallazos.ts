@@ -1,0 +1,179 @@
+import { randomUUID } from "node:crypto";
+import { Readable } from "node:stream";
+import { ErrorAlmacenAnexos } from "@dys/almacen-ficheros";
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import { sql } from "kysely";
+import {
+  PANTALLAZO_MAX_BYTES,
+  PANTALLAZOS_MAX,
+  TIPOS_PANTALLAZO,
+  type TipoPantallazo,
+} from "../shared/tablero.js";
+import { ImagenRota, limpiarImagen } from "./imagen.js";
+import type { Accion, Actor } from "./reglas.js";
+import {
+  anotar,
+  escribir,
+  type FilaTarea,
+  Rechazo,
+  rondaActual,
+  type Tablero,
+  tocar,
+} from "./tablero.js";
+
+type Preparar = (
+  request: FastifyRequest,
+  accion: Accion,
+) => Promise<{ id: number; actor: Actor; tarea: FilaTarea }>;
+
+const SIN_ALMACEN = "El almacén de pantallazos no está configurado.";
+const SOLO_IMAGENES = "Solo se admiten pantallazos PNG o JPEG.";
+const NO_PANTALLAZO = "El pantallazo no existe.";
+const PNG = Buffer.from("89504e470d0a1a0a", "hex");
+const JPEG = Buffer.from("ffd8ff", "hex");
+
+/** El tipo real de una imagen, por su contenido: la cabecera `Content-Type` no cuenta. */
+function tipoPorContenido(contenido: Buffer): TipoPantallazo | undefined {
+  if (contenido.subarray(0, PNG.length).equals(PNG)) return "image/png";
+  if (contenido.subarray(0, JPEG.length).equals(JPEG)) return "image/jpeg";
+  return undefined;
+}
+
+/** La imagen sin metadatos; una estructura rota es un 415 con el motivo. */
+function limpiar(contenido: Buffer, tipo: TipoPantallazo): Buffer {
+  try {
+    return limpiarImagen(contenido, tipo);
+  } catch (error) {
+    if (error instanceof ImagenRota) throw new Rechazo(415, error.message);
+    throw error;
+  }
+}
+
+export function registrarPantallazos(t: Tablero, sub: FastifyInstance, preparar: Preparar): void {
+  // Como mucho 5 MB por imagen: el cuerpo se carga entero para comprobar su firma antes de guardar nada.
+  sub.addContentTypeParser(
+    [...TIPOS_PANTALLAZO],
+    { parseAs: "buffer", bodyLimit: PANTALLAZO_MAX_BYTES },
+    (_request, cuerpo, hecho) => hecho(null, cuerpo),
+  );
+
+  sub.post("/api/tareas/:id/pantallazos", async (request, reply) => {
+    const { id, actor } = await preparar(request, "subirPantallazo");
+    // Los tipos de medios no distinguen mayúsculas.
+    const declarado = (request.headers["content-type"] ?? "").split(";")[0]?.trim().toLowerCase();
+    const cuerpo = request.body;
+    // Otros tipos con parser propio de Fastify (texto, JSON) llegan aquí sin ser un búfer de imagen.
+    if (!(TIPOS_PANTALLAZO as readonly (string | undefined)[]).includes(declarado)) {
+      throw new Rechazo(415, SOLO_IMAGENES);
+    }
+    if (!Buffer.isBuffer(cuerpo) || cuerpo.length === 0) {
+      throw new Rechazo(400, "El pantallazo está vacío.");
+    }
+    const tipo = tipoPorContenido(cuerpo);
+    if (!tipo || tipo !== declarado) throw new Rechazo(415, SOLO_IMAGENES);
+    // Lo que se guarda y se cuenta son los bytes ya sin metadatos.
+    const imagen = limpiar(cuerpo, tipo);
+    const { almacen } = t;
+    if (!almacen) throw new Rechazo(503, SIN_ALMACEN);
+
+    const clave = `desarrollo/${id}/${randomUUID()}`;
+    let guardado = false;
+    let pantallazoId = 0;
+    try {
+      await escribir(t, request, id, "tarea.pantallazo", async (trx, tarea, momento) => {
+        // En prueba, el pantallazo es de la ronda en curso; en las demás columnas abiertas, de la propuesta.
+        if (tarea.columna === "aprobada" || tarea.columna === "descartada") {
+          throw new Rechazo(409, "La tarea está cerrada: ya no admite pantallazos.");
+        }
+        const ronda = tarea.columna === "prueba" ? (await rondaActual(trx, id))?.numero : null;
+        if (ronda === undefined) throw new Rechazo(409, "La tarea no tiene ronda en curso.");
+        // La fila de la tarea ya está bloqueada: dos subidas a la vez no pueden pasar del límite.
+        const { n } = await trx
+          .selectFrom("desarrollo.pantallazos")
+          .select(sql<number>`count(*)::int`.as("n"))
+          .where("tarea_id", "=", id)
+          .where(ronda === null ? sql<boolean>`ronda is null` : sql<boolean>`ronda = ${ronda}`)
+          .executeTakeFirstOrThrow();
+        if (n >= PANTALLAZOS_MAX) {
+          throw new Rechazo(
+            409,
+            `${ronda === null ? "La propuesta" : "La ronda"} ya tiene ${PANTALLAZOS_MAX} pantallazos, que es el máximo.`,
+          );
+        }
+        // El fichero primero, la fila después: nunca hay una fila sin su fichero.
+        await almacen
+          .guardar(clave, Readable.from(imagen), { maxBytes: PANTALLAZO_MAX_BYTES })
+          .catch((error: unknown) => {
+            if (error instanceof ErrorAlmacenAnexos && error.causa === "raiz-inexistente") {
+              throw new Rechazo(503, SIN_ALMACEN);
+            }
+            throw error;
+          });
+        guardado = true;
+        pantallazoId = (
+          await trx
+            .insertInto("desarrollo.pantallazos")
+            .values({
+              tarea_id: id,
+              ronda,
+              tipo,
+              bytes: imagen.length,
+              clave,
+              autor: actor.nombre,
+              subido_en: momento,
+            })
+            .returning("id")
+            .executeTakeFirstOrThrow()
+        ).id;
+        await tocar(trx, id, momento);
+        await anotar(trx, id, actor, momento, {
+          tipo: "pantallazo",
+          ...(ronda !== null && { ronda }),
+        });
+        return { ronda: ronda ?? "propuesta", pantallazo: pantallazoId };
+      });
+    } catch (error) {
+      // Si la base no llegó a confirmar, el fichero guardado se retira: no queda ninguno huérfano.
+      if (guardado) {
+        await almacen.borrar(clave).catch((e: unknown) => {
+          request.log.error(
+            { err: e, event_code: "pantallazo_huerfano" },
+            "No se pudo retirar un pantallazo no confirmado; queda huérfano",
+          );
+        });
+      }
+      throw error;
+    }
+    return reply.code(201).send({ id: pantallazoId });
+  });
+
+  sub.get("/api/tareas/:id/pantallazos/:pid", async (request, reply) => {
+    const { id } = await preparar(request, "ver");
+    const pid = (request.params as { pid: string }).pid;
+    const fila = /^\d{1,9}$/.test(pid)
+      ? await t.db
+          .selectFrom("desarrollo.pantallazos")
+          .select(["tipo", "clave"])
+          .where("tarea_id", "=", id)
+          .where("id", "=", Number(pid))
+          .executeTakeFirst()
+      : undefined;
+    if (!fila) throw new Rechazo(404, NO_PANTALLAZO);
+    if (!t.almacen) throw new Rechazo(503, SIN_ALMACEN);
+    const leido = await t.almacen.leer(fila.clave).catch((error: unknown) => {
+      if (error instanceof ErrorAlmacenAnexos && error.causa === "no-existe") {
+        throw new Rechazo(404, NO_PANTALLAZO);
+      }
+      if (error instanceof ErrorAlmacenAnexos && error.causa === "raiz-inexistente") {
+        throw new Rechazo(503, SIN_ALMACEN);
+      }
+      throw error;
+    });
+    return reply
+      .header("content-type", fila.tipo)
+      .header("cache-control", "private")
+      .header("x-content-type-options", "nosniff")
+      .header("content-length", leido.bytes)
+      .send(leido.flujo);
+  });
+}
