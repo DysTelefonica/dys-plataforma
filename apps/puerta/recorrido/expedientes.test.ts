@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { ADMIN, type Entorno, levantar, type Peticion } from "./entorno.js";
+import { ADMIN, type Entorno, levantar, type Peticion, VISITANTE } from "./entorno.js";
 
 /** Lo mismo que `recorrido.test.ts`, con la imagen real de Expedientes en lugar de una aplicación mínima. */
 const EXPEDIENTES = 19;
@@ -86,6 +86,7 @@ it("quien administra Expedientes entra sin otra contraseña y puede escribir", a
     perfil: "Tramitación",
     esAdmin: false,
     suplantacion: null,
+    porLanzadera: true,
   });
   expect(await escribir(administra.cookie)).toBe(201);
 });
@@ -135,14 +136,18 @@ it("«ver como» no escribe; «actuar como» escribe si se confirma, y constan l
   expect(await escribir(admin)).toBe(428);
   expect(await escribir(admin, CONFIRMAR)).toBe(201);
   const filas = e.psql(
-    `select a.nombre, s.nombre, x.resultado from expedientes.auditoria x
+    `select a.nombre, s.nombre, x.resultado, x.ip from expedientes.auditoria x
       join expedientes.usuarios a on a.id = x.actor_id join expedientes.usuarios s on s.id = x.sujeto_id
       where x.metodo = 'POST' and x.resultado = 201`,
     "expedientes",
   );
   expect(filas.split("\n").map((f) => f.trim())).toEqual([
-    `Administrador de pruebas|${administra.nombre}|201`,
+    // La dirección es la de la persona, no la de la puerta ni la del proxy de fuera.
+    `Administrador de pruebas|${administra.nombre}|201|${VISITANTE}`,
   ]);
+  const avisos = JSON.parse((await con(administra.cookie, "/expedientes/api/avisos")).texto);
+  expect(avisos.noLeidos).toBe(1);
+  expect(avisos.avisos[0].texto).toMatch(/^Administrador de pruebas /);
 
   await administrar("/api/suplantacion/salir");
   expect(await escribir(admin, CONFIRMAR)).toBe(403);
