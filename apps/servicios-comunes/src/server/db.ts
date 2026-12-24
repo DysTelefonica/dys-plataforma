@@ -88,6 +88,16 @@ export type ClientesTable = {
   revocado_en: ColumnType<Date | null, Date | null | undefined, Date | null>;
 };
 
+export type ClientesMovimientosTable = {
+  id: Generated<number>;
+  client_id: string;
+  tipo: "alta" | "rotar" | "revocar";
+  alcances: Alcance[];
+  autorizado_por: string | null;
+  version_secreto: number;
+  hecho_en: Marca;
+};
+
 /** Solo el esquema `desarrollo`; sus tablas de migraciones no se consultan desde aquí. */
 export type Database = {
   "desarrollo.tareas": TareasTable;
@@ -96,6 +106,7 @@ export type Database = {
   "desarrollo.movimientos": MovimientosTable;
   "desarrollo.pantallazos": PantallazosTable;
   "desarrollo.clientes": ClientesTable;
+  "desarrollo.clientes_movimientos": ClientesMovimientosTable;
 };
 
 export function createDb(databaseUrl: string, logger?: StructuredLogger): Kysely<Database> {

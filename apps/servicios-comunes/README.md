@@ -94,7 +94,7 @@ docker build -f apps/servicios-comunes/Dockerfile --build-arg APP_COMMIT=<sha> .
 
 Las IA que usarán la API sin una persona. Cada una tiene su secreto y sus alcances: `leer` (ver), `actualizar` (vincular, pasar a prueba, comentar, subir pantallazos y cambiar quién resuelve) y `administrar` (además, crear, planificar, poner fechas, descartar y cambiar quién lo pide).
 
-Los da de alta quien opera el servidor; ninguna ruta HTTP los crea ni les cambia los alcances. El secreto se imprime una sola vez; la base guarda su hash argon2. Caduca a los 90 días con `administrar` y a los 365 sin él.
+Los da de alta quien opera el servidor; ninguna ruta HTTP los crea ni les cambia los alcances. El secreto se imprime una sola vez; la base guarda su hash argon2. Caduca a los 90 días con `administrar` y a los 365 sin él. Cada alta, rotación y revocación queda anotada en `desarrollo.clientes_movimientos`, sin el secreto ni su hash.
 
 ```sh
 pnpm --filter servicios-comunes clientes alta <client_id> "<nombre>" --alcances leer,actualizar [--autorizado-por "<quién>"]

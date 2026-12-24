@@ -32,6 +32,18 @@ export async function up(db: Kysely<unknown>): Promise<void> {
       CONSTRAINT clientes_administrar_autorizado CHECK (
         NOT ('administrar' = ANY (alcances)) OR COALESCE(btrim(autorizado_por), '') <> '')
     )`.execute(db);
+  // Qué se ha hecho con cada cliente. Nunca lleva el secreto ni su hash.
+  await sql`
+    CREATE TABLE desarrollo.clientes_movimientos (
+      id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      client_id text NOT NULL REFERENCES desarrollo.clientes (client_id),
+      tipo text NOT NULL
+        CONSTRAINT clientes_movimientos_tipo CHECK (tipo IN ('alta','rotar','revocar')),
+      alcances text[] NOT NULL,
+      autorizado_por text,
+      version_secreto integer NOT NULL,
+      hecho_en timestamptz NOT NULL
+    )`.execute(db);
 }
 
 /** Solo para desarrollo y pruebas: borra los clientes. */
@@ -39,5 +51,6 @@ export async function down(db: Kysely<unknown>): Promise<void> {
   if (process.env.NODE_ENV !== "development" && process.env.NODE_ENV !== "test") {
     throw new Error("down solo se admite en development y test");
   }
+  await sql`DROP TABLE desarrollo.clientes_movimientos`.execute(db);
   await sql`DROP TABLE desarrollo.clientes`.execute(db);
 }

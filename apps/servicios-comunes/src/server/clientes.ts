@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { hash } from "@node-rs/argon2";
-import type { Kysely } from "kysely";
+import { type Kysely, sql, type Transaction } from "kysely";
 import { z } from "zod";
 import { ALCANCES, type Alcance, alcanceSchema } from "../shared/maquinas.js";
 import type { Database } from "./db.js";
@@ -60,6 +60,32 @@ const caducidad = (ahora: Date, alcances: readonly Alcance[]) =>
       (alcances.includes("administrar") ? DIAS_CON_ADMINISTRAR : DIAS_SIN_ADMINISTRAR) * DIA_MS,
   );
 
+/** Deja constancia de lo hecho, en la misma transacción: sin el secreto ni su hash. */
+async function anotar(
+  trx: Transaction<Database>,
+  tipo: "alta" | "rotar" | "revocar",
+  clientId: string,
+  momento: Date,
+): Promise<void> {
+  await trx
+    .insertInto("desarrollo.clientes_movimientos")
+    .columns(["client_id", "tipo", "alcances", "autorizado_por", "version_secreto", "hecho_en"])
+    .expression((eb) =>
+      eb
+        .selectFrom("desarrollo.clientes")
+        .select([
+          "client_id",
+          eb.val(tipo).as("tipo"),
+          "alcances",
+          "autorizado_por",
+          "version_secreto",
+          sql<Date>`${momento}::timestamptz`.as("hecho_en"),
+        ])
+        .where("client_id", "=", clientId),
+    )
+    .execute();
+}
+
 /** El secreto generado solo se devuelve aquí: la base guarda su hash. */
 export type SecretoNuevo = { secreto: string; caducaEn: Date };
 
@@ -78,20 +104,24 @@ export async function altaCliente(
   const secreto = nuevoSecreto();
   const momento = ahora();
   const caducaEn = caducidad(momento, alcances);
+  const secretoHash = await hash(secreto);
   try {
-    await db
-      .insertInto("desarrollo.clientes")
-      .values({
-        client_id: clientId,
-        nombre,
-        secreto_hash: await hash(secreto),
-        alcances,
-        autorizado_por: autorizadoPor ?? null,
-        secreto_caduca_en: caducaEn,
-        creado_en: momento,
-        revocado_en: null,
-      })
-      .execute();
+    await db.transaction().execute(async (trx) => {
+      await trx
+        .insertInto("desarrollo.clientes")
+        .values({
+          client_id: clientId,
+          nombre,
+          secreto_hash: secretoHash,
+          alcances,
+          autorizado_por: autorizadoPor ?? null,
+          secreto_caduca_en: caducaEn,
+          creado_en: momento,
+          revocado_en: null,
+        })
+        .execute();
+      await anotar(trx, "alta", clientId, momento);
+    });
   } catch (error) {
     if ((error as { code?: string }).code === "23505") {
       throw new ErrorClientes(`El cliente «${clientId}» ya existe.`);
@@ -118,19 +148,23 @@ export async function rotarCliente(
   if (!fila) throw new ErrorClientes(`El cliente «${clientId}» no existe.`);
   if (fila.revocado_en) throw new ErrorClientes(`El cliente «${clientId}» está revocado.`);
   const secreto = nuevoSecreto();
-  const caducaEn = caducidad(ahora(), fila.alcances);
+  const momento = ahora();
+  const caducaEn = caducidad(momento, fila.alcances);
   const nuevoHash = await hash(secreto);
-  const { numUpdatedRows } = await db
-    .updateTable("desarrollo.clientes")
-    .set((eb) => ({
-      secreto_hash: nuevoHash,
-      version_secreto: eb("version_secreto", "+", 1),
-      secreto_caduca_en: caducaEn,
-    }))
-    .where("client_id", "=", clientId)
-    .where("revocado_en", "is", null)
-    .executeTakeFirstOrThrow();
-  if (numUpdatedRows === 0n) throw new ErrorClientes(`El cliente «${clientId}» está revocado.`);
+  await db.transaction().execute(async (trx) => {
+    const { numUpdatedRows } = await trx
+      .updateTable("desarrollo.clientes")
+      .set((eb) => ({
+        secreto_hash: nuevoHash,
+        version_secreto: eb("version_secreto", "+", 1),
+        secreto_caduca_en: caducaEn,
+      }))
+      .where("client_id", "=", clientId)
+      .where("revocado_en", "is", null)
+      .executeTakeFirstOrThrow();
+    if (numUpdatedRows === 0n) throw new ErrorClientes(`El cliente «${clientId}» está revocado.`);
+    await anotar(trx, "rotar", clientId, momento);
+  });
   return { secreto, caducaEn };
 }
 
@@ -140,15 +174,19 @@ export async function revocarCliente(
   ahora: () => Date,
   clientId: string,
 ): Promise<void> {
-  const { numUpdatedRows } = await db
-    .updateTable("desarrollo.clientes")
-    .set({ revocado_en: ahora() })
-    .where("client_id", "=", clientId)
-    .where("revocado_en", "is", null)
-    .executeTakeFirstOrThrow();
-  if (numUpdatedRows === 0n) {
-    throw new ErrorClientes(`El cliente «${clientId}» no existe o ya estaba revocado.`);
-  }
+  const momento = ahora();
+  await db.transaction().execute(async (trx) => {
+    const { numUpdatedRows } = await trx
+      .updateTable("desarrollo.clientes")
+      .set({ revocado_en: momento })
+      .where("client_id", "=", clientId)
+      .where("revocado_en", "is", null)
+      .executeTakeFirstOrThrow();
+    if (numUpdatedRows === 0n) {
+      throw new ErrorClientes(`El cliente «${clientId}» no existe o ya estaba revocado.`);
+    }
+    await anotar(trx, "revocar", clientId, momento);
+  });
 }
 
 /** Sin el hash del secreto: no sale nunca de la base. */

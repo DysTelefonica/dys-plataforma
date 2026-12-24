@@ -20,6 +20,7 @@ afterAll(async () => {
 
 const TABLAS = [
   "desarrollo.clientes",
+  "desarrollo.clientes_movimientos",
   "desarrollo.movimientos",
   "desarrollo.pantallazos",
   "desarrollo.rondas",
@@ -195,7 +196,7 @@ describe("migración 0002: tablero", () => {
     expect((await migrator.migrateDown()).error).toBeUndefined();
     const { rows } = await sql<{ n: number }>`
       SELECT count(*)::int AS n FROM information_schema.tables
-      WHERE table_schema = 'desarrollo' AND table_name IN ('clientes','tareas','rondas','vinculos','movimientos','pantallazos')`.execute(
+      WHERE table_schema = 'desarrollo' AND table_name IN ('clientes','clientes_movimientos','tareas','rondas','vinculos','movimientos','pantallazos')`.execute(
       bd.db,
     );
     expect(rows[0]?.n).toBe(0);

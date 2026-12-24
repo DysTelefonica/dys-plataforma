@@ -29,7 +29,7 @@ afterAll(async () => {
   await bd.cerrar();
 });
 beforeEach(async () => {
-  await sql`TRUNCATE desarrollo.clientes`.execute(bd.db);
+  await sql`TRUNCATE desarrollo.clientes CASCADE`.execute(bd.db);
 });
 
 const fila = (id: string) =>
@@ -161,6 +161,41 @@ describe("rotar, revocar y listar", () => {
     expect(await fila("ia-dos")).toEqual(otroAntes);
     await expect(revocarCliente(bd.db, ahora, "ia-uno")).rejects.toThrow("ya estaba revocado");
     await expect(revocarCliente(bd.db, ahora, "no-existe")).rejects.toThrow("no existe");
+  });
+
+  it("alta, rotar y revocar dejan constancia, sin el secreto ni su hash; un intento rechazado, no", async () => {
+    const alta = await altaCliente(bd.db, ahora, {
+      clientId: "ia-audit",
+      nombre: "Audit",
+      alcances: ["leer", "administrar"],
+      autorizadoPor: "Propietario",
+    });
+    const rotado = await rotarCliente(bd.db, ahora, "ia-audit");
+    await revocarCliente(bd.db, ahora, "ia-audit");
+    await expect(rotarCliente(bd.db, ahora, "ia-audit")).rejects.toThrow("revocado");
+    await expect(revocarCliente(bd.db, ahora, "ia-audit")).rejects.toThrow("ya estaba");
+    await expect(
+      altaCliente(bd.db, ahora, { clientId: "ia-audit", nombre: "Otro", alcances: ["leer"] }),
+    ).rejects.toThrow("ya existe");
+
+    const hechos = await bd.db
+      .selectFrom("desarrollo.clientes_movimientos")
+      .selectAll()
+      .orderBy("id")
+      .execute();
+    const comun = {
+      client_id: "ia-audit",
+      alcances: ["leer", "administrar"],
+      autorizado_por: "Propietario",
+      hecho_en: AHORA,
+    };
+    expect(hechos).toMatchObject([
+      { ...comun, tipo: "alta", version_secreto: 1 },
+      { ...comun, tipo: "rotar", version_secreto: 2 },
+      { ...comun, tipo: "revocar", version_secreto: 2 },
+    ]);
+    const texto = JSON.stringify(hechos);
+    for (const s of [alta.secreto, rotado.secreto, "argon2"]) expect(texto).not.toContain(s);
   });
 
   it("listar no devuelve nunca el hash", async () => {
