@@ -1,6 +1,9 @@
 import { type Kysely, sql } from "kysely";
 
-/** Auditoría de la entrada en cada aplicación por la puerta: quién, en cuál y con qué resultado. Solo añade. */
+/**
+ * Auditoría de la entrada en cada aplicación por la puerta: quién, en cuál y con qué resultado. Solo añade.
+ * Es de solo inserciones, como `auditoria_administracion`: la aplicación no puede modificarla ni vaciarla.
+ */
 export async function up(db: Kysely<unknown>): Promise<void> {
   await db.schema
     .withSchema("lanzadera")
@@ -31,8 +34,23 @@ export async function up(db: Kysely<unknown>): Promise<void> {
       (c) => c.nullsNotDistinct(),
     )
     .execute();
+
+  await sql`CREATE FUNCTION lanzadera.entradas_aplicacion_solo_inserciones() RETURNS trigger
+    LANGUAGE plpgsql AS $$
+    BEGIN
+      RAISE EXCEPTION 'entradas_aplicacion solo admite inserciones';
+    END $$`.execute(db);
+  await sql`CREATE TRIGGER entradas_aplicacion_solo_inserciones
+    BEFORE UPDATE OR DELETE ON lanzadera.entradas_aplicacion
+    FOR EACH ROW EXECUTE FUNCTION lanzadera.entradas_aplicacion_solo_inserciones()`.execute(db);
+  await sql`CREATE TRIGGER entradas_aplicacion_sin_vaciar
+    BEFORE TRUNCATE ON lanzadera.entradas_aplicacion
+    FOR EACH STATEMENT EXECUTE FUNCTION lanzadera.entradas_aplicacion_solo_inserciones()`.execute(
+    db,
+  );
 }
 
 export async function down(db: Kysely<unknown>): Promise<void> {
   await db.schema.withSchema("lanzadera").dropTable("entradas_aplicacion").execute();
+  await sql`DROP FUNCTION lanzadera.entradas_aplicacion_solo_inserciones()`.execute(db);
 }

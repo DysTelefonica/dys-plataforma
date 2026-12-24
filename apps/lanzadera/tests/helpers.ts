@@ -108,13 +108,18 @@ export const quitarPermisos = (correo: string) =>
       WHERE correousuario = ${correo}`.execute(db),
   );
 
-/** Vacía sesiones, suplantaciones, auditoría y avisos para que cada prueba parta de cero. */
+/** Vacía sesiones, suplantaciones, auditoría, entradas y avisos para que cada prueba parta de cero. */
 export async function limpiarSuplantaciones(): Promise<void> {
   const db = createDb(loadDatabaseUrl());
   try {
-    await sql`truncate lanzadera.auditoria, lanzadera.avisos_usuario, lanzadera.sesiones, lanzadera.suplantaciones restart identity cascade`.execute(
-      db,
-    );
+    await db.transaction().execute(async (trx) => {
+      // Las entradas solo admiten inserciones y dependen de las suplantaciones: se vacían con sus disparadores apartados.
+      await sql`alter table lanzadera.entradas_aplicacion disable trigger user`.execute(trx);
+      await sql`truncate lanzadera.entradas_aplicacion, lanzadera.auditoria, lanzadera.avisos_usuario, lanzadera.sesiones, lanzadera.suplantaciones restart identity cascade`.execute(
+        trx,
+      );
+      await sql`alter table lanzadera.entradas_aplicacion enable trigger user`.execute(trx);
+    });
   } finally {
     await db.destroy();
   }

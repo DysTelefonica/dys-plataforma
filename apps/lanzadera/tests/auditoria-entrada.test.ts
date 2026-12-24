@@ -34,7 +34,6 @@ afterAll(() => rmSync(carpeta, { recursive: true, force: true }));
 beforeEach(async () => {
   ahora = new Date("2030-03-01T10:00:00Z");
   await limpiarSuplantaciones();
-  await conBd((db) => db.deleteFrom("entradas_aplicacion").execute());
   app = await crearApp(() => ahora, undefined, undefined, claves);
   await quitarPermisos(LUCIA);
   await fijarPermisos(LUCIA, EXPEDIENTES, { esusuariotecnico: "Sí" });
@@ -132,6 +131,22 @@ describe("entrada en nombre propio", () => {
     expect(await puerta(undefined)).toBe(401);
     expect(await puerta(cookie, "desconocida")).toBe(400);
     expect(await filas()).toEqual([]);
+  });
+
+  it("lo anotado no se puede modificar, borrar ni vaciar", async () => {
+    const { cookie } = await sesionDe(app, LUCIA);
+    expect(await puerta(cookie)).toBe(204);
+    const antes = await filas();
+    expect(antes).toHaveLength(1);
+    for (const orden of [
+      sql`UPDATE lanzadera.entradas_aplicacion SET resultado = 'sin_acceso'`,
+      sql`DELETE FROM lanzadera.entradas_aplicacion`,
+      sql`TRUNCATE lanzadera.entradas_aplicacion`,
+      sql`TRUNCATE lanzadera.suplantaciones CASCADE`,
+    ]) {
+      await expect(conBd((db) => orden.execute(db))).rejects.toThrow("solo admite inserciones");
+    }
+    expect(await filas()).toEqual(antes);
   });
 
   it("si no se puede anotar, no hay pase", async () => {
