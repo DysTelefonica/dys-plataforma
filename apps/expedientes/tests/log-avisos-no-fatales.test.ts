@@ -103,14 +103,15 @@ describe("avisos no fatales por el logger estructurado", () => {
     const linea = errores[0] as StructuredLogEvent;
     expect(linea.log.level).toBe("ERROR");
     expect(linea.error?.type).toBe("Error");
-    expect(linea.error?.message).toBe("E2E no responde");
+    expect(stderr.join("")).not.toContain("E2E no responde");
     expect(linea.details).toEqual({ expediente: EXP });
     expect(linea.correlation.id).toBe(res.headers["x-correlation-id"]);
   });
 
   it("un fallo de TbUltimoCambio: la escritura sigue y queda su ERROR", async () => {
     await sql`CREATE OR REPLACE FUNCTION expedientes_legacy.uc_fallo() RETURNS trigger
-      LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'fallo de prueba'; END $$`.execute(bd.db);
+      LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'fallo de Persona Prueba07'
+        USING DETAIL = 'Fila de Persona Prueba07'; END $$`.execute(bd.db);
     await sql`CREATE TRIGGER uc_fallo BEFORE INSERT ON expedientes_legacy.tbultimocambio
       FOR EACH ROW EXECUTE FUNCTION expedientes_legacy.uc_fallo()`.execute(bd.db);
     try {
@@ -121,7 +122,9 @@ describe("avisos no fatales por el logger estructurado", () => {
       );
       expect(errores).toHaveLength(1);
       expect(errores[0]?.log.level).toBe("ERROR");
-      expect(errores[0]?.error?.message).toContain("fallo de prueba");
+      // Se sabe qué ha fallado por el texto y el código; lo que escribe PostgreSQL puede llevar datos.
+      expect(errores[0]?.error?.code).toBe("P0001");
+      expect([...stdout, ...stderr].join("")).not.toContain("Persona Prueba07");
     } finally {
       await sql`DROP TRIGGER IF EXISTS uc_fallo ON expedientes_legacy.tbultimocambio`.execute(
         bd.db,

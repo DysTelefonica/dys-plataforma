@@ -13,6 +13,7 @@ declare module "fastify" {
     traceContext: TraceContext;
     requestStartTime: number;
     requestStartLogged: boolean;
+    requestError: unknown;
   }
 }
 
@@ -70,6 +71,7 @@ export function registerObservability(
   app.decorateRequest("traceContext", null as unknown as TraceContext);
   app.decorateRequest("requestStartTime", 0);
   app.decorateRequest("requestStartLogged", false);
+  app.decorateRequest("requestError", undefined);
 
   app.addHook("onRequest", async (request, reply) => {
     const traceContext = extractOrCreateTraceContext(request.headers);
@@ -90,20 +92,9 @@ export function registerObservability(
     }
   });
 
+  // `onError` va antes que el manejador de errores: aún no se sabe si es un rechazo previsto (4xx) o un fallo.
   app.addHook("onError", async (request, _reply, error) => {
-    syncUser(request, options);
-    logRequestStart(request, logger, options);
-    logger.error("error", `Unhandled error in ${request.method} ${cleanPath(request.url)}`, error, {
-      category: "error",
-      http: {
-        request: {
-          method: request.method,
-          path: cleanPath(request.url),
-          ...(request.routeOptions.url ? { route: request.routeOptions.url } : {}),
-        },
-      },
-      client: { ip: request.ip },
-    });
+    request.requestError = error;
   });
 
   app.addHook("onResponse", async (request, reply) => {
@@ -112,6 +103,24 @@ export function registerObservability(
 
     const duration_ms = performance.now() - request.requestStartTime;
     const statusCode = reply.statusCode;
+    if (request.requestError !== undefined && statusCode >= 500) {
+      logger.error(
+        "error",
+        `Unhandled error in ${request.method} ${cleanPath(request.url)}`,
+        request.requestError,
+        {
+          category: "error",
+          http: {
+            request: {
+              method: request.method,
+              path: cleanPath(request.url),
+              ...(request.routeOptions.url ? { route: request.routeOptions.url } : {}),
+            },
+          },
+          client: { ip: request.ip },
+        },
+      );
+    }
     const outcome = statusCode >= 400 ? "failure" : "success";
     const level = statusCode >= 500 ? "ERROR" : statusCode >= 400 ? "WARN" : "INFO";
 

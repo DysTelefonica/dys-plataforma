@@ -57,11 +57,16 @@ export type ResourceLogContext = {
   id: string;
 };
 
+/** Sin el mensaje del error, que puede llevar datos: ver `serializeError`. */
 export type ErrorLogContext = {
   type: string;
-  message: string;
   code?: string;
+  table?: string;
+  column?: string;
+  constraint?: string;
   stack_trace?: string;
+  cause?: ErrorLogContext;
+  errors?: ErrorLogContext[];
 };
 
 export type StructuredLogEvent = {
