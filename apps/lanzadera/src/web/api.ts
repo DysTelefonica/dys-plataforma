@@ -1,10 +1,16 @@
 import { type Me, meSchema } from "../shared/auth";
 import {
   type AltaPersona,
+  conflictoPermisosSchema,
   type EnlaceAcceso,
   enlaceAccesoSchema,
+  type PermisosMarcados,
+  type PermisosPersona,
   type PersonaRegistrada,
+  permisosGuardadosSchema,
+  permisosPersonaSchema,
   personaRegistradaSchema,
+  type ValoresLegacy,
 } from "../shared/personas";
 import { type Resumen, resumenSchema } from "../shared/resumen";
 import {
@@ -24,6 +30,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** Cuerpo de la respuesta de error, por si trae más que el mensaje. */
+    readonly cuerpo: unknown = null,
   ) {
     super(message);
   }
@@ -33,7 +41,7 @@ async function enviar(url: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(url, { credentials: "same-origin", ...init });
   if (res.ok) return res;
   const cuerpo = (await res.json().catch(() => null)) as { error?: string } | null;
-  throw new ApiError(res.status, cuerpo?.error ?? `Error ${res.status}`);
+  throw new ApiError(res.status, cuerpo?.error ?? `Error ${res.status}`, cuerpo);
 }
 
 /** `null` si no hay sesión. */
@@ -118,3 +126,57 @@ export async function crearEnlaceAcceso(personaId: number): Promise<EnlaceAcceso
 export async function usarEnlaceAcceso(token: string, password: string): Promise<void> {
   await enviarJson("/api/acceso", { token, password });
 }
+
+export async function fetchPermisosPersona(personaId: number): Promise<PermisosPersona> {
+  return permisosPersonaSchema.parse(
+    await (await enviar(`/api/admin/personas/${personaId}/permisos`)).json(),
+  );
+}
+
+/** Los permisos de la aplicación han cambiado desde que se mostraron: `actual` es lo que hay ahora. */
+export class ConflictoPermisos extends ApiError {
+  constructor(
+    message: string,
+    readonly actual: ValoresLegacy | null,
+  ) {
+    super(409, message);
+  }
+}
+
+async function cambiarPermisos(
+  metodo: "PUT" | "DELETE",
+  personaId: number,
+  idAplicacion: number,
+  cuerpo: { anterior: ValoresLegacy | null; nuevo?: PermisosMarcados },
+): Promise<ValoresLegacy | null> {
+  try {
+    const res = await enviar(`/api/admin/personas/${personaId}/permisos/${idAplicacion}`, {
+      method: metodo,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(cuerpo),
+    });
+    return permisosGuardadosSchema.parse(await res.json()).permisos;
+  } catch (error) {
+    const conflicto =
+      error instanceof ApiError && error.status === 409
+        ? conflictoPermisosSchema.safeParse(error.cuerpo)
+        : null;
+    if (error instanceof ApiError && conflicto?.success) {
+      throw new ConflictoPermisos(error.message, conflicto.data.actual);
+    }
+    throw error;
+  }
+}
+
+export const guardarPermisos = (
+  personaId: number,
+  idAplicacion: number,
+  anterior: ValoresLegacy | null,
+  nuevo: PermisosMarcados,
+) => cambiarPermisos("PUT", personaId, idAplicacion, { anterior, nuevo });
+
+export const quitarPermisos = (
+  personaId: number,
+  idAplicacion: number,
+  anterior: ValoresLegacy | null,
+) => cambiarPermisos("DELETE", personaId, idAplicacion, { anterior });

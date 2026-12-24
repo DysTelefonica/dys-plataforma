@@ -131,6 +131,119 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     expect(await nombre()).toBe(antes);
   });
 
+  it("gestionar permisos (S9) funciona con él, con todo lo demás de la tabla y de sus vecinas cerrado", async () => {
+    const url = new URL(process.env.DATABASE_URL ?? "");
+    url.username = ROL;
+    url.password = CLAVE;
+    const app = await buildApp({
+      commit: "test",
+      db: createDb(url.href),
+      sessionSecret: SESSION_SECRET,
+    });
+    const marcados = (...activos: string[]) =>
+      Object.fromEntries(
+        [
+          "EsUsuarioAdministrador",
+          "EsUsuarioCalidad",
+          "EsUsuarioEconomia",
+          "EsUsuarioSecretaria",
+          "EsUsuarioTecnico",
+          "EsUsuarioCalidadAvisos",
+        ].map((i) => [i, activos.includes(i)]),
+      );
+    const guardadas = async (correo: string) =>
+      (
+        await sql<{ idaplicacion: number; esusuariotecnico: string; esusuariocalidad: string }>`
+          SELECT idaplicacion, esusuariotecnico, esusuariocalidad, esusuariosinacceso
+          FROM lanzadera_legacy.tbusuariosaplicacionespermisos
+          WHERE correousuario = ${correo} ORDER BY idaplicacion`.execute(dueno)
+      ).rows;
+    try {
+      const entrada = await app.inject({
+        method: "POST",
+        url: "/api/auth/login",
+        payload: { email: MARTA, password: contrasenaDe(MARTA) },
+      });
+      expect(entrada.statusCode).toBe(204);
+      const c = entrada.cookies[0];
+      const cookie = `${c?.name}=${c?.value}`;
+      const correo = correoNuevo();
+      const alta = await app.inject({
+        method: "POST",
+        url: "/api/admin/personas",
+        headers: { cookie },
+        payload: {
+          correo,
+          nombre: nombreNuevo(),
+          permisos: [{ idAplicacion: 19, permisos: marcados("EsUsuarioTecnico") }],
+        },
+      });
+      expect(alta.statusCode).toBe(201);
+      const id = alta.json().id;
+      const siete = (activo: string) => ({
+        EsUsuarioAdministrador: "No",
+        EsUsuarioCalidad: activo === "calidad" ? "Sí" : "No",
+        EsUsuarioEconomia: "No",
+        EsUsuarioSecretaria: "No",
+        EsUsuarioTecnico: activo === "tecnico" ? "Sí" : "No",
+        EsUsuarioSinAcceso: "No",
+        EsUsuarioCalidadAvisos: "No",
+      });
+      // UPDATE, INSERT en otra aplicación y DELETE, con la conexión del rol.
+      const cambio = await app.inject({
+        method: "PUT",
+        url: `/api/admin/personas/${id}/permisos/19`,
+        headers: { cookie },
+        payload: { anterior: siete("tecnico"), nuevo: marcados("EsUsuarioCalidad") },
+      });
+      expect(cambio.statusCode).toBe(200);
+      const otra = await app.inject({
+        method: "PUT",
+        url: `/api/admin/personas/${id}/permisos/23`,
+        headers: { cookie },
+        payload: { anterior: null, nuevo: marcados("EsUsuarioTecnico") },
+      });
+      expect(otra.statusCode).toBe(200);
+      expect(await guardadas(correo)).toEqual([
+        {
+          idaplicacion: 19,
+          esusuariotecnico: "No",
+          esusuariocalidad: "Sí",
+          esusuariosinacceso: "No",
+        },
+        {
+          idaplicacion: 23,
+          esusuariotecnico: "Sí",
+          esusuariocalidad: "No",
+          esusuariosinacceso: "No",
+        },
+      ]);
+      const quitada = await app.inject({
+        method: "DELETE",
+        url: `/api/admin/personas/${id}/permisos/19`,
+        headers: { cookie },
+        payload: { anterior: siete("calidad") },
+      });
+      expect(quitada.statusCode).toBe(200);
+      const antes = await guardadas(correo);
+      expect(antes.map((f) => f.idaplicacion)).toEqual([23]);
+
+      // Lo demás sigue cerrado: ni la clave de la fila, ni el catálogo de aplicaciones.
+      for (const orden of [
+        `UPDATE lanzadera_legacy.tbusuariosaplicacionespermisos SET correousuario = 'x@ejemplo.invalid' WHERE correousuario = '${correo}'`,
+        `UPDATE lanzadera_legacy.tbusuariosaplicacionespermisos SET idaplicacion = 6 WHERE correousuario = '${correo}'`,
+        "INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion) VALUES (9999)",
+        "UPDATE lanzadera_legacy.tbaplicaciones SET idaplicacion = idaplicacion + 1000",
+        "DELETE FROM lanzadera_legacy.tbaplicaciones",
+      ]) {
+        await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(/permission denied/);
+      }
+      expect(await guardadas(correo)).toEqual(antes);
+    } finally {
+      await app.close();
+    }
+  });
+
   it("registrar a una persona (S1) funciona con él, sin ids explícitos ni contraseñas", async () => {
     // La aplicación completa, con la conexión del rol: lo que se aplica es lo que se prueba.
     const url = new URL(process.env.DATABASE_URL ?? "");
