@@ -108,6 +108,72 @@ describe("S7 · el registro de la aplicación no contiene datos personales ni se
     }
   });
 
+  it("al guardar, rechazar y quitar permisos no aparecen correos, nombres ni valores guardados", async () => {
+    const lineas: string[] = [];
+    const db = createDb(loadDatabaseUrl());
+    await sembrar(db, CREDENCIALES);
+    app = await buildApp({
+      commit: "test",
+      db,
+      sessionSecret: SESSION_SECRET,
+      logger: { level: "trace", stream: { write: (linea: string) => void lineas.push(linea) } },
+    });
+    const entrada = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email: MARTA, password: contrasenaDe(MARTA) },
+    });
+    const c = entrada.cookies[0];
+    const cookie = `${c?.name}=${c?.value}`;
+    const correo = correoNuevo();
+    const nombre = nombreNuevo();
+    const { id } = (
+      await app.inject({
+        method: "POST",
+        url: "/api/admin/personas",
+        headers: { cookie },
+        payload: { correo, nombre },
+      })
+    ).json();
+    const url = `/api/admin/personas/${id}/permisos/19`;
+    const marcados = {
+      EsUsuarioAdministrador: false,
+      EsUsuarioCalidad: false,
+      EsUsuarioEconomia: false,
+      EsUsuarioSecretaria: false,
+      EsUsuarioTecnico: true,
+      EsUsuarioCalidadAvisos: false,
+    };
+    const guardado = await app.inject({
+      method: "PUT",
+      url,
+      headers: { cookie },
+      payload: { anterior: null, nuevo: marcados },
+    });
+    expect(guardado.statusCode).toBe(200);
+    const desfasado = await app.inject({
+      method: "PUT",
+      url,
+      headers: { cookie },
+      payload: { anterior: null, nuevo: marcados },
+    });
+    expect(desfasado.statusCode).toBe(409);
+    const quitado = await app.inject({
+      method: "DELETE",
+      url,
+      headers: { cookie },
+      payload: { anterior: guardado.json().permisos },
+    });
+    expect(quitado.statusCode).toBe(200);
+
+    const registroCompleto = lineas.join("");
+    expect(registroCompleto).toContain("/permisos/19");
+    for (const secreto of [correo, correo.split("@")[0] ?? "?", nombre, MARTA, c?.value ?? "?"]) {
+      expect(registroCompleto, secreto).not.toContain(secreto);
+    }
+    expect(registroCompleto).not.toContain("EsUsuarioTecnico");
+  });
+
   it("al bloquear una cuenta avisa con su id, sin el correo", { timeout: 30_000 }, async () => {
     const lineas: string[] = [];
     const db = createDb(loadDatabaseUrl());

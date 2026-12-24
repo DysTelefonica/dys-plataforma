@@ -86,7 +86,12 @@ export type AuditoriaAdministracionTable = {
   momento: Date;
   /** `null` cuando el cambio viene de una orden en el servidor. */
   actor_id: number | null;
-  accion: "administrador_registrado" | "persona_registrada" | "enlace_creado" | "enlace_usado";
+  accion:
+    | "administrador_registrado"
+    | "persona_registrada"
+    | "enlace_creado"
+    | "enlace_usado"
+    | "permisos_cambiados";
   sujeto_id: number;
   /** Nunca correos, nombres, tokens ni hashes. */
   detalle: Record<string, unknown>;

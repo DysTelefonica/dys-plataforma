@@ -1,0 +1,155 @@
+import { type Kysely, sql } from "kysely";
+import type { PermisosMarcados, ValoresLegacy } from "../shared/personas.js";
+import { anotarAdministracion } from "./auditoria-administracion.js";
+import type { Database } from "./db.js";
+import { esSi, filaActiva } from "./permisos-legacy.js";
+
+/** Un rechazo con su código; `extra` se añade al cuerpo de la respuesta. */
+export class Rechazo extends Error {
+  constructor(
+    readonly estado: number,
+    mensaje: string,
+    readonly extra: Record<string, unknown> = {},
+  ) {
+    super(mensaje);
+  }
+}
+
+export const CORREO_REPETIDO =
+  "El legacy tiene ese correo repetido y solo se diferencia en mayúsculas: hay que resolverlo allí antes de continuar con la persona.";
+export const ADMINISTRADORA =
+  "Los permisos de una persona administradora general no se gestionan aquí: ya ve todas las aplicaciones.";
+const NO_ACTIVA_PERMISOS =
+  "Esa persona no figura como activa en el legacy: no se le pueden gestionar permisos.";
+const CAMBIADOS =
+  "Los permisos de esta aplicación han cambiado desde que se mostraron. Se muestran los valores actuales; revíselos y vuelva a intentarlo.";
+const SIN_FILA = "Esa persona no tiene permisos en esa aplicación: no hay nada que quitar.";
+
+const INDICADORES = [
+  "EsUsuarioAdministrador",
+  "EsUsuarioCalidad",
+  "EsUsuarioEconomia",
+  "EsUsuarioSecretaria",
+  "EsUsuarioTecnico",
+  "EsUsuarioSinAcceso",
+  "EsUsuarioCalidadAvisos",
+] as const satisfies readonly (keyof ValoresLegacy)[];
+const columna = (indicador: string) => indicador.toLowerCase();
+const COLUMNAS = sql.join(INDICADORES.map((i) => sql.ref(columna(i))));
+
+type Fila = Record<string, string | null>;
+
+const valoresDe = (fila: Fila): ValoresLegacy =>
+  Object.fromEntries(INDICADORES.map((i) => [i, fila[columna(i)] ?? null])) as ValoresLegacy;
+
+/** «No» y sin valor son distintos: se compara el texto tal cual. */
+const iguales = (a: ValoresLegacy | null, b: ValoresLegacy | null): boolean =>
+  a === null || b === null ? a === b : INDICADORES.every((i) => a[i] === b[i]);
+
+/**
+ * Valores guardados de cada aplicación en la que la persona tiene fila, por `idaplicacion`. `correo` es la
+ * grafía guardada en `tbusuariosaplicaciones`.
+ */
+export async function valoresPorAplicacion(
+  db: Kysely<Database>,
+  correo: string,
+): Promise<Map<number, ValoresLegacy>> {
+  const { rows } = await sql<Fila & { idaplicacion: number }>`
+    SELECT idaplicacion, ${COLUMNAS} FROM lanzadera_legacy.tbusuariosaplicacionespermisos
+    WHERE correousuario = ${correo}`.execute(db);
+  return new Map(rows.map((f) => [f.idaplicacion, valoresDe(f)]));
+}
+
+/**
+ * Grafía guardada del correo de una persona a la que se le pueden gestionar permisos: con una sola fila en
+ * `tbusuariosaplicaciones`, activa y que no sea administradora general. Si no, lanza el rechazo.
+ */
+export async function correoParaPermisos(db: Kysely<Database>, correo: string): Promise<string> {
+  const { rows } = await sql<{
+    correousuario: string;
+    activado: number;
+    fechabaja: Date | null;
+    fechabloqueo: Date | null;
+    esadministrador: string | null;
+  }>`SELECT correousuario, activado, fechabaja, fechabloqueo, esadministrador
+    FROM lanzadera_legacy.tbusuariosaplicaciones
+    WHERE lower(btrim(correousuario)) = lower(btrim(${correo}))`.execute(db);
+  if (rows.length > 1) throw new Rechazo(409, CORREO_REPETIDO);
+  const fila = rows[0];
+  if (!fila || !filaActiva(fila)) throw new Rechazo(409, NO_ACTIVA_PERMISOS);
+  if (esSi(fila.esadministrador)) throw new Rechazo(409, ADMINISTRADORA);
+  return fila.correousuario;
+}
+
+/**
+ * Deja los permisos de una persona en una aplicación: `nuevo` los guarda (los seis marcados y
+ * `EsUsuarioSinAcceso` siempre «No») y `null` borra la fila. Exige que `anterior` (lo que vio quien administra,
+ * o `null` si no había fila) coincida con lo guardado: nunca pisa algo que no se ha visto. Va dentro de la
+ * transacción de quien llama: el bloqueo serializa los cambios de la misma fila, exista ya o no, y la
+ * auditoría se anota con el cambio.
+ */
+export async function escribirPermisos(
+  trx: Kysely<Database>,
+  p: {
+    momento: Date;
+    actorId: number;
+    sujetoId: number;
+    /** Grafía guardada del correo (`correoParaPermisos`). */
+    correo: string;
+    idAplicacion: number;
+    nuevo: PermisosMarcados | null;
+    anterior: ValoresLegacy | null;
+  },
+): Promise<ValoresLegacy | null> {
+  await sql`SELECT pg_advisory_xact_lock(hashtext(${`permisos:${p.correo}:${p.idAplicacion}`}))`.execute(
+    trx,
+  );
+  const { rows } = await sql<Fila>`
+    SELECT ${COLUMNAS} FROM lanzadera_legacy.tbusuariosaplicacionespermisos
+    WHERE correousuario = ${p.correo} AND idaplicacion = ${p.idAplicacion} FOR UPDATE`.execute(trx);
+  const antes = rows[0] ? valoresDe(rows[0]) : null;
+  if (!iguales(p.anterior, antes)) {
+    throw new Rechazo(409, CAMBIADOS, { actual: antes });
+  }
+
+  const marcados = p.nuevo;
+  const despues: ValoresLegacy | null = marcados && {
+    EsUsuarioAdministrador: marcados.EsUsuarioAdministrador ? "Sí" : "No",
+    EsUsuarioCalidad: marcados.EsUsuarioCalidad ? "Sí" : "No",
+    EsUsuarioEconomia: marcados.EsUsuarioEconomia ? "Sí" : "No",
+    EsUsuarioSecretaria: marcados.EsUsuarioSecretaria ? "Sí" : "No",
+    EsUsuarioTecnico: marcados.EsUsuarioTecnico ? "Sí" : "No",
+    EsUsuarioSinAcceso: "No",
+    EsUsuarioCalidadAvisos: marcados.EsUsuarioCalidadAvisos ? "Sí" : "No",
+  };
+  // Guardar lo que ya había no es un cambio: ni se escribe ni se anota.
+  if (despues && iguales(antes, despues)) return antes;
+  if (!despues) {
+    if (!antes) throw new Rechazo(409, SIN_FILA);
+    await sql`DELETE FROM lanzadera_legacy.tbusuariosaplicacionespermisos
+      WHERE correousuario = ${p.correo} AND idaplicacion = ${p.idAplicacion}`.execute(trx);
+  } else if (antes) {
+    await sql`UPDATE lanzadera_legacy.tbusuariosaplicacionespermisos
+      SET ${sql.join(INDICADORES.map((i) => sql`${sql.ref(columna(i))} = ${despues[i]}`))}
+      WHERE correousuario = ${p.correo} AND idaplicacion = ${p.idAplicacion}`.execute(trx);
+  } else {
+    const { numAffectedRows } =
+      await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicacionespermisos
+        (correousuario, idaplicacion, ${COLUMNAS})
+      VALUES (${p.correo}, ${p.idAplicacion}, ${sql.join(INDICADORES.map((i) => despues[i]))})
+      ON CONFLICT DO NOTHING`.execute(trx);
+    // Access no usa nuestro bloqueo: si ha creado la fila mientras tanto, no se pisa.
+    if (!numAffectedRows) {
+      const actual = (await valoresPorAplicacion(trx, p.correo)).get(p.idAplicacion) ?? null;
+      throw new Rechazo(409, CAMBIADOS, { actual });
+    }
+  }
+  await anotarAdministracion(trx, {
+    momento: p.momento,
+    actorId: p.actorId,
+    accion: "permisos_cambiados",
+    sujetoId: p.sujetoId,
+    detalle: { idAplicacion: p.idAplicacion, antes, despues },
+  });
+  return despues;
+}

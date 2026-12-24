@@ -6,13 +6,19 @@ import { z } from "zod";
 import { contrasenaDebil, MENSAJE_CONTRASENA_DEBIL } from "../shared/contrasenas.js";
 import {
   altaPersonaSchema,
+  cambioPermisosSchema,
   contrasenaValida,
   MENSAJE_CONTRASENA,
   MENSAJE_CORREO,
   MENSAJE_ENLACE,
   MENSAJE_NOMBRE,
+  MENSAJE_PERMISOS,
+  MENSAJE_SIN_MARCAR,
+  type PermisosPersona,
   type PersonaRegistrada,
+  quitarPermisosSchema,
 } from "../shared/personas.js";
+import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
 import { anotarAdministracion } from "./auditoria-administracion.js";
 import {
   type AuthDeps,
@@ -21,10 +27,20 @@ import {
   type LimiteIp,
 } from "./auth.js";
 import { crearEnlace, entregaDelEnlace, usarEnlace } from "./enlaces.js";
-import { filaActiva, personaLegacyDe } from "./permisos-legacy.js";
+import { esSi, filaActiva, personaLegacyDe } from "./permisos-legacy.js";
+import {
+  ADMINISTRADORA,
+  CORREO_REPETIDO,
+  correoParaPermisos,
+  escribirPermisos,
+  Rechazo,
+  valoresPorAplicacion,
+} from "./permisos-personas.js";
 import { insertarPersonaLegacy } from "./seed-datos.js";
 import { requerirAdmin } from "./suplantacion.js";
 
+const YA_TENIA_PERMISOS =
+  "Esa persona ya tiene permisos guardados en el legacy: regístrela sin permisos y revíselos después.";
 const SUPLANTANDO =
   "No se puede registrar a una persona ni crear enlaces mientras se ve o se actúa como otra persona.";
 const OTRA_ADMINISTRADORA =
@@ -32,26 +48,33 @@ const OTRA_ADMINISTRADORA =
 const YA_REGISTRADA = "Esa persona ya está registrada en la Lanzadera.";
 const NO_ACTIVA =
   "Esa persona figura en el legacy, pero no está activa (de baja, bloqueada o sin activar): no se registra de nuevo ni se reactiva desde aquí.";
-const CORREO_REPETIDO =
-  "El legacy tiene ese correo repetido y solo se diferencia en mayúsculas: hay que resolverlo allí antes de registrar a la persona.";
-
-class Rechazo extends Error {
-  constructor(
-    readonly estado: number,
-    mensaje: string,
-  ) {
-    super(mensaje);
-  }
-}
 
 function mensajeDeAlta(error: z.ZodError): string {
   const campos = new Set(error.issues.map((i) => i.path[0]));
-  return [campos.has("correo") && MENSAJE_CORREO, campos.has("nombre") && MENSAJE_NOMBRE]
+  return [
+    campos.has("correo") && MENSAJE_CORREO,
+    campos.has("nombre") && MENSAJE_NOMBRE,
+    campos.has("permisos") && MENSAJE_PERMISOS,
+  ]
     .filter(Boolean)
     .join(" ");
 }
 
+const idsSchema = z.object({
+  id: z.coerce.number().int().positive(),
+  idAplicacion: z.coerce.number().int().positive(),
+});
+const APLICACION_DESCONOCIDA = "La aplicación no existe en el catálogo.";
+const idsConocidos = new Set(APLICACIONES_LEGACY.map((a) => a.idaplicacion));
+
 const accesoSchema = z.object({ token: z.string().min(1).max(512), password: z.unknown() });
+
+function rechazar(reply: FastifyReply, error: unknown) {
+  if (error instanceof Rechazo) {
+    return reply.code(error.estado).send({ ...error.extra, error: error.message });
+  }
+  throw error;
+}
 
 export function registrarPersonas(
   app: FastifyInstance,
@@ -80,7 +103,10 @@ export function registrarPersonas(
     if (!identidad) return;
     const entrada = altaPersonaSchema.safeParse(request.body);
     if (!entrada.success) return reply.code(400).send({ error: mensajeDeAlta(entrada.error) });
-    const { correo, nombre } = entrada.data;
+    const { correo, nombre, permisos = [] } = entrada.data;
+    if (permisos.some((a) => !idsConocidos.has(a.idAplicacion))) {
+      return reply.code(400).send({ error: MENSAJE_PERMISOS });
+    }
     const momento = ahora();
     // Nadie conoce esta contraseña: la persona elegirá la suya con el enlace.
     const inutilizable = await hash(randomBytes(32).toString("base64url"));
@@ -90,10 +116,12 @@ export function registrarPersonas(
         // Serializa los altas del mismo correo: la segunda ve lo que dejó la primera.
         await sql`SELECT pg_advisory_xact_lock(hashtext(${`alta-persona:${correo}`}))`.execute(trx);
         const { rows } = await sql<{
+          correousuario: string;
           activado: number;
           fechabaja: Date | null;
           fechabloqueo: Date | null;
-        }>`SELECT activado, fechabaja, fechabloqueo FROM lanzadera_legacy.tbusuariosaplicaciones
+          esadministrador: string | null;
+        }>`SELECT correousuario, activado, fechabaja, fechabloqueo, esadministrador FROM lanzadera_legacy.tbusuariosaplicaciones
           WHERE lower(btrim(correousuario)) = lower(btrim(${correo}))`.execute(trx);
         if (rows.length > 1) throw new Rechazo(409, CORREO_REPETIDO);
         const fila = rows[0];
@@ -104,6 +132,10 @@ export function registrarPersonas(
           .where("email", "=", correo)
           .executeTakeFirst();
         if (cuenta) throw new Rechazo(409, YA_REGISTRADA);
+
+        if (permisos.length > 0 && fila && esSi(fila.esadministrador)) {
+          throw new Rechazo(409, ADMINISTRADORA);
+        }
 
         if (!fila) {
           await insertarPersonaLegacy(trx, {
@@ -126,15 +158,118 @@ export function registrarPersonas(
           sujetoId: id,
           detalle: { filaLegacy: fila ? "existente" : "creada" },
         });
+        const guardados = await valoresPorAplicacion(trx, fila?.correousuario ?? correo);
+        if (permisos.some((a) => guardados.has(a.idAplicacion))) {
+          throw new Rechazo(409, YA_TENIA_PERMISOS);
+        }
+        // Las mismas reglas y la misma auditoría que al cambiarlos después; si una falla, no se guarda nada.
+        for (const { idAplicacion, permisos: nuevo } of permisos) {
+          await escribirPermisos(trx, {
+            momento,
+            actorId: identidad.actorId,
+            sujetoId: id,
+            correo: fila?.correousuario ?? correo,
+            idAplicacion,
+            anterior: null,
+            nuevo,
+          });
+        }
         return id;
       });
       const registrada: PersonaRegistrada = { id, correo, nombre };
       return reply.code(201).send(registrada);
     } catch (error) {
-      if (error instanceof Rechazo) return reply.code(error.estado).send({ error: error.message });
-      throw error;
+      return rechazar(reply, error);
     }
   });
+
+  /** Permisos de una persona en cada aplicación del catálogo, tal como están guardados (`null`: sin fila). */
+  app.get("/api/admin/personas/:id/permisos", async (request, reply) => {
+    const identidad = await requerirAdmin(deps, request, reply);
+    if (!identidad) return;
+    const ids = idsSchema.pick({ id: true }).safeParse(request.params);
+    if (!ids.success) return reply.code(400).send({ error: "Identificador no válido." });
+    try {
+      const persona = await db
+        .selectFrom("usuarios")
+        .select("email")
+        .where("id", "=", ids.data.id)
+        .executeTakeFirst();
+      if (!persona) throw new Rechazo(404, "La persona no existe.");
+      const correo = await correoParaPermisos(db, persona.email);
+      const valores = await valoresPorAplicacion(db, correo);
+      const catalogo = await db
+        .selectFrom("aplicaciones")
+        .select(["clave", "nombre"])
+        .orderBy("id")
+        .execute();
+      const idDe = new Map(APLICACIONES_LEGACY.map((a) => [a.clave, a.idaplicacion]));
+      const respuesta: PermisosPersona = {
+        aplicaciones: catalogo.flatMap((a) => {
+          const idAplicacion = idDe.get(a.clave);
+          if (idAplicacion === undefined) return [];
+          return [{ idAplicacion, ...a, valores: valores.get(idAplicacion) ?? null }];
+        }),
+      };
+      return reply.header("Cache-Control", "no-store").send(respuesta);
+    } catch (error) {
+      return rechazar(reply, error);
+    }
+  });
+
+  /** Guarda (`PUT`) o quita (`DELETE`) los permisos de una persona en una aplicación; ver `escribirPermisos`. */
+  async function cambiarPermisos(
+    request: Parameters<typeof requerirAdmin>[1],
+    reply: FastifyReply,
+    quitar: boolean,
+  ) {
+    const identidad = await requerirAdminSinSuplantar(request, reply);
+    if (!identidad) return;
+    const ids = idsSchema.safeParse(request.params);
+    if (!ids.success) return reply.code(400).send({ error: "Identificador no válido." });
+    const cuerpo = (quitar ? quitarPermisosSchema : cambioPermisosSchema).safeParse(request.body);
+    if (!cuerpo.success) {
+      const sinMarcar = cuerpo.error.issues.some((i) => i.message === MENSAJE_SIN_MARCAR);
+      return reply
+        .code(400)
+        .send({ error: sinMarcar ? MENSAJE_SIN_MARCAR : "Los datos no son válidos." });
+    }
+    const { id, idAplicacion } = ids.data;
+    const { anterior } = cuerpo.data;
+    const nuevo = quitar ? null : (cuerpo.data as z.infer<typeof cambioPermisosSchema>).nuevo;
+    if (!idsConocidos.has(idAplicacion)) {
+      return reply.code(404).send({ error: APLICACION_DESCONOCIDA });
+    }
+    const momento = ahora();
+    try {
+      const permisos = await db.transaction().execute(async (trx) => {
+        const persona = await trx
+          .selectFrom("usuarios")
+          .select("email")
+          .where("id", "=", id)
+          .executeTakeFirst();
+        if (!persona) throw new Rechazo(404, "La persona no existe.");
+        return escribirPermisos(trx, {
+          momento,
+          actorId: identidad.actorId,
+          sujetoId: id,
+          correo: await correoParaPermisos(trx, persona.email),
+          idAplicacion,
+          anterior,
+          nuevo,
+        });
+      });
+      return reply.header("Cache-Control", "no-store").send({ permisos });
+    } catch (error) {
+      return rechazar(reply, error);
+    }
+  }
+  app.put("/api/admin/personas/:id/permisos/:idAplicacion", (request, reply) =>
+    cambiarPermisos(request, reply, false),
+  );
+  app.delete("/api/admin/personas/:id/permisos/:idAplicacion", (request, reply) =>
+    cambiarPermisos(request, reply, true),
+  );
 
   app.post("/api/admin/personas/:id/enlace", async (request, reply) => {
     const identidad = await requerirAdminSinSuplantar(request, reply);
