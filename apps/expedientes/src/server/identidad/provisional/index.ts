@@ -1,7 +1,6 @@
 import type { ResolverIdentidad } from "@dys/identidad";
-import type { FastifyInstance } from "fastify";
 import { registrarAvisos } from "../../avisos.js";
-import type { Identidad } from "../puerto.js";
+import type { Identidad, ProveedorIdentidad } from "../puerto.js";
 import { type AuthDeps, registrarAuth } from "./auth.js";
 import { registrarSuplantacion } from "./rutas-suplantacion.js";
 import { registrarControlProvisional, resolverContexto } from "./suplantacion.js";
@@ -11,15 +10,7 @@ import { registrarControlProvisional, resolverContexto } from "./suplantacion.js
  * cookie de sesión y suplantación propias. Cuando la Lanzadera esté integrada, un adaptador
  * `lanzadera` lo sustituirá y esta carpeta desaparece; el resto de la aplicación no cambia.
  */
-export type IdentidadProvisional = {
-  resolverIdentidad: ResolverIdentidad;
-  /** Rutas de `/api` accesibles sin sesión (el login). */
-  rutasPublicas: readonly string[];
-  /** Registra rutas y control del adaptador; debe ir después del hook de acceso. */
-  registrar: (app: FastifyInstance) => void;
-};
-
-export function crearIdentidadProvisional(deps: AuthDeps): IdentidadProvisional {
+export function crearIdentidadProvisional(deps: AuthDeps): ProveedorIdentidad {
   const { db } = deps;
 
   const resolverIdentidad: ResolverIdentidad = async (request): Promise<Identidad | null> => {
