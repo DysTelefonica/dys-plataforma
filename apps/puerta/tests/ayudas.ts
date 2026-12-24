@@ -25,15 +25,28 @@ export type Falso = {
   puerto: number;
   recibidas: Recibida[];
   responder: (req: IncomingMessage, res: ServerResponse) => void;
+  /** Octetos de cuerpo recibidos hasta ahora, también de una petición sin terminar. */
+  octetos: number;
+  /** Si está, contesta en cuanto llegan las cabeceras, sin esperar el cuerpo. */
+  alLlegar: Falso["responder"] | null;
   cerrar: () => Promise<void>;
 };
 
 /** Servidor que anota lo que le llega y contesta con `responder`, que cada prueba puede cambiar. */
 export async function servidorFalso(responder: Falso["responder"]): Promise<Falso> {
-  const falso = { recibidas: [] as Recibida[], responder } as Falso;
+  const falso = {
+    recibidas: [] as Recibida[],
+    responder,
+    octetos: 0,
+    alLlegar: null,
+  } as unknown as Falso;
   const servidor: Server = createServer({ maxHeaderSize: 128 * 1024 }, (req, res) => {
+    if (falso.alLlegar) return falso.alLlegar(req, res);
     const trozos: Buffer[] = [];
-    req.on("data", (t) => trozos.push(t));
+    req.on("data", (t: Buffer) => {
+      falso.octetos += t.length;
+      trozos.push(t);
+    });
     req.on("end", () => {
       const cabeceras: [string, string][] = [];
       for (let i = 0; i < req.rawHeaders.length; i += 2) {
@@ -74,7 +87,13 @@ function tablaConOtra(carpeta: string): string {
   return ruta;
 }
 
-export type Puerta = { puerto: number; registros: () => string; parar: () => void };
+export type Puerta = {
+  puerto: number;
+  registros: () => string;
+  /** KiB que ocupa `/tmp` dentro de la puerta. */
+  temporal: () => number;
+  parar: () => void;
+};
 
 /** Arranca la imagen con el disco de solo lectura. */
 export async function arrancarPuerta(ajustes: {
@@ -99,6 +118,7 @@ export async function arrancarPuerta(ajustes: {
     const r = spawnSync("docker", ["logs", nombre], { encoding: "utf8" });
     return r.stdout + r.stderr;
   };
+  const temporal = () => Number(docker("exec", nombre, "du", "-sk", "/tmp").split("\t")[0]);
   const parar = () => {
     docker("rm", "-f", "-v", nombre);
     rmSync(carpeta, { recursive: true, force: true });
@@ -107,7 +127,7 @@ export async function arrancarPuerta(ajustes: {
     const puerto = Number(docker("port", nombre, "8080/tcp").split("\n")[0]?.split(":").pop());
     for (let i = 0; i < 60; i++) {
       const r = await pedir(puerto, "GET", "/-/salud").catch(() => null);
-      if (r?.estado === 200) return { puerto, registros, parar };
+      if (r?.estado === 200) return { puerto, registros, temporal, parar };
       await new Promise((r) => setTimeout(r, 250));
     }
     throw new Error("La puerta no arranca.");
@@ -165,4 +185,26 @@ export function pedir(
       });
     });
   });
+}
+
+/** Empieza un POST de `total` octetos y envía solo los primeros `ahora`: la petición queda a medias. */
+export function empezarPost(
+  puerto: number,
+  ruta: string,
+  total: number,
+  ahora: number,
+): { respuesta: Promise<string>; cortar: () => void } {
+  const s = connect(puerto, "127.0.0.1");
+  const respuesta = new Promise<string>((bien) => {
+    let texto = "";
+    s.on("data", (t: Buffer) => {
+      texto += t.toString();
+    });
+    // Si la puerta contesta antes de tiempo, puede cerrar mientras aún se envía.
+    s.on("error", () => bien(texto));
+    s.on("close", () => bien(texto));
+  });
+  s.write(`POST ${ruta} HTTP/1.1\r\nHost: puerta.invalid\r\nContent-Length: ${total}\r\n\r\n`);
+  s.write(Buffer.alloc(ahora, "a"));
+  return { respuesta, cortar: () => s.destroy() };
 }

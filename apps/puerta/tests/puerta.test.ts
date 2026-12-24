@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from "vitest";
 import {
   arrancarPuerta,
+  empezarPost,
   type Falso,
   type Puerta,
   pedir,
@@ -52,7 +53,11 @@ beforeEach(() => {
   lanzadera.responder = lanzaderaNormal;
   comunes.responder = aplicacionNormal;
   otra.responder = aplicacionNormal;
-  for (const f of [lanzadera, comunes, otra]) f.recibidas.length = 0;
+  for (const f of [lanzadera, comunes, otra]) {
+    f.recibidas.length = 0;
+    f.octetos = 0;
+    f.alLlegar = null;
+  }
 });
 afterAll(async () => {
   puerta?.parar();
@@ -386,6 +391,35 @@ describe("máquinas con token", () => {
     expect((await ir("/desarrollo/api/x", [BEARER, BEARER, SESION])).estado).toBe(400);
     expect(lanzadera.recibidas).toEqual([]);
     nadieRecibe();
+  });
+});
+
+describe("un cuerpo grande hacia la Lanzadera, sin sesión", () => {
+  const MEGA = 1024 * 1024;
+
+  it("le llega según entra y no se guarda en la puerta", async () => {
+    const antes = puerta.temporal();
+    const envio = empezarPost(puerta.puerto, "/", 40 * MEGA, 20 * MEGA);
+    try {
+      // La petición sigue a medias: si la puerta la guardase, la Lanzadera no habría recibido nada.
+      await expect.poll(() => lanzadera.octetos, { timeout: 10_000 }).toBe(20 * MEGA);
+      expect(lanzadera.recibidas).toEqual([]);
+      expect(puerta.temporal() - antes).toBeLessThan(1024);
+    } finally {
+      envio.cortar();
+    }
+  });
+
+  it("si la Lanzadera lo rechaza por su tamaño, el 413 llega sin esperar al resto", async () => {
+    lanzadera.alLlegar = (_req, res) => {
+      res.writeHead(413, { Connection: "close" }).end("demasiado grande");
+    };
+    const envio = empezarPost(puerta.puerto, "/api/auth/login", 40 * MEGA, 64 * 1024);
+    try {
+      expect(await envio.respuesta).toMatch(/^HTTP\/1\.1 413 /);
+    } finally {
+      envio.cortar();
+    }
   });
 });
 
