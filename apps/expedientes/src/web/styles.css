@@ -1,24 +1,3 @@
-:root {
-  --bg: #eef1f6;
-  --surface: #fff;
-  --ink: #0f1b33;
-  --muted: #4a5873;
-  --line: #d5dbe6;
-  --navy: #0a1f44;
-  --pri: #0a58ca;
-  --red: #b42318;
-  --red-t: #fdeceb;
-  --red-b: #f3b9b3;
-  --amb: #8a4b00;
-  --amb-t: #fff3dc;
-  --amb-b: #f0cd8e;
-  --grn: #05603a;
-  --grn-t: #e4f5ec;
-  --grn-b: #a6d9bf;
-  --r: 10px;
-  --sh: 0 1px 2px rgba(15, 27, 51, 0.08), 0 4px 14px rgba(15, 27, 51, 0.06);
-}
-
 * {
   box-sizing: border-box;
 }
@@ -1027,11 +1006,6 @@ tr.live td:first-child {
 }
 
 /* Marco con barra lateral y panel operativo */
-:root {
-  --blu: #0a4aa6;
-  --blu-t: #e6effd;
-  --blu-b: #b5ccf2;
-}
 .b-blu {
   background: var(--blu-t);
   color: var(--blu);
