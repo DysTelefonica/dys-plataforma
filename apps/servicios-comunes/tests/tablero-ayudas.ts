@@ -21,11 +21,6 @@ import {
   firmarPase,
   type OpcionesPase,
 } from "./ayudas.js";
-import { jpeg, png } from "./imagenes-ayudas.js";
-
-/** Imágenes mínimas pero completas: el servidor comprueba su estructura y les quita los metadatos al guardarlas. */
-export const PNG = png();
-export const JPEG = jpeg();
 
 type Papel = { clave: string; permisos: string[] };
 export type Persona = { nombre: string; sub: string; adminGeneral?: boolean; permisos: Papel[] };
