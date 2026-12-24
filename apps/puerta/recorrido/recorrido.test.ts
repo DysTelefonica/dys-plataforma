@@ -23,7 +23,9 @@ const SEIS = {
 };
 
 let e: Entorno;
+/** En `/desarrollo/`, con la clave `servicios-comunes`. */
 let app: Aplicacion;
+let expedientes: Aplicacion;
 let admin = "";
 let persona = "";
 let personaId = 0;
@@ -31,17 +33,20 @@ let paseViejo = "";
 
 beforeAll(async () => {
   e = await levantar(async (jwks) => {
-    app = await crearAplicacion(jwks);
-    return app.puerto;
+    app = await crearAplicacion(jwks, "servicios-comunes");
+    expedientes = await crearAplicacion(jwks, "expedientes");
+    return { comunes: app.puerto, expedientes: expedientes.puerto };
   });
 });
 afterAll(async () => {
   e?.parar();
   await app?.cerrar();
+  await expedientes?.cerrar();
 });
 beforeEach(() => {
   app.llegadas.length = 0;
   app.motivos.length = 0;
+  expedientes.llegadas.length = 0;
 });
 
 const entrar = async (email: string, password: string) => {
@@ -60,9 +65,9 @@ const administrar = async (metodo: string, ruta: string, cuerpo?: unknown) => {
 };
 const yo = "/desarrollo/api/yo";
 /** Lo que responde la aplicación si se le llama sin pasar por la puerta. */
-const directaCon = async (pase: string) =>
+const directaCon = async (pase: string, destino = app) =>
   (
-    await fetch(`http://127.0.0.1:${app.puerto}/api/yo`, {
+    await fetch(`http://127.0.0.1:${destino.puerto}/api/yo`, {
       headers: { "x-lanzadera-pase": pase },
     })
   ).status;
@@ -101,6 +106,31 @@ it("abre la aplicación con su identidad y sus permisos, y la cookie no llega", 
   });
   expect(app.llegadas).toEqual([{ metodo: "GET", url: "/api/yo", pase: expect.any(String) }]);
   paseViejo = app.llegadas[0]?.pase ?? "";
+});
+
+it("el menú la lleva a /expedientes/, que recibe los siete permisos de esa aplicación y nada más", async () => {
+  const { aplicaciones } = JSON.parse((await con(persona, "/api/me")).texto);
+  expect(aplicaciones.map((a: { clave: string; url: string }) => [a.clave, a.url])).toEqual([
+    ["expedientes", "/expedientes/"],
+  ]);
+  expect((await e.ir("/expedientes/api/yo")).estado).toBe(401);
+  expect(expedientes.llegadas).toEqual([]);
+
+  const r = await con(persona, "/expedientes/api/yo");
+  expect(r.estado).toBe(200);
+  expect(JSON.parse(r.texto)).toMatchObject({
+    nombre: NOMBRE,
+    adminGeneral: false,
+    permisos: { ...SEIS, EsUsuarioSinAcceso: false },
+  });
+  expect(expedientes.llegadas).toEqual([
+    { metodo: "GET", url: "/api/yo", pase: expect.any(String) },
+  ]);
+  // El pase de una no abre la otra.
+  const suyo = expedientes.llegadas[0]?.pase ?? "";
+  expect(await directaCon(suyo, expedientes)).toBe(200);
+  expect(await directaCon(suyo)).toBe(401);
+  expect(await directaCon(paseViejo, expedientes)).toBe(401);
 });
 
 it("un pase caducado no vale, y por la puerta se cambia por uno nuevo", async () => {
@@ -161,7 +191,9 @@ it("al quitarle el permiso deja de entrar en la siguiente petición, y al devolv
   );
   await administrar("DELETE", `${ruta}/${EXPEDIENTES}`, { anterior: valores });
   expect((await con(persona, yo)).estado).toBe(403);
+  expect((await con(persona, "/expedientes/api/yo")).estado).toBe(403);
   expect(app.llegadas).toEqual([]);
+  expect(expedientes.llegadas).toEqual([]);
   await administrar("PUT", `${ruta}/${EXPEDIENTES}`, { anterior: null, nuevo: SEIS });
   expect((await con(persona, yo)).estado).toBe(200);
 });
@@ -283,8 +315,11 @@ it("los registros llevan la dirección del visitante y ningún pase, cookie, cla
   }
 });
 
-it("si la Lanzadera no contesta, nadie entra: 503", async () => {
+it("la Lanzadera se para enseguida; sin ella nadie entra: 503", async () => {
+  const inicio = Date.now();
   e.pararLanzadera();
+  // Si no atendiera la señal, Docker esperaría 10 segundos antes de cortarla.
+  expect(Date.now() - inicio).toBeLessThan(5_000);
   expect((await con(admin, yo)).estado).toBe(503);
   expect(app.llegadas).toEqual([]);
 });

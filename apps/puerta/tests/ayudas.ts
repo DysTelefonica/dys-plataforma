@@ -79,7 +79,7 @@ function tablaConOtra(carpeta: string): string {
   );
   const conOtra = real
     .replace(/( {2}"~\^\/desarrollo.*\n)/, '$1  "~^/otra(/|$$)" otra;\n')
-    .replace(/( {2}servicios-comunes \$\{.*\n)/, "$1  otra $${PUERTA_OTRA};\n");
+    .replace(/( {2}servicios-comunes "\$\{.*\n)/, "$1  otra $${PUERTA_OTRA};\n");
   if (!conOtra.includes("^/otra(") || !conOtra.includes("PUERTA_OTRA}"))
     throw new Error("La tabla de aplicaciones ha cambiado.");
   const ruta = join(carpeta, "aplicaciones.conf.template");
@@ -98,7 +98,8 @@ export type Puerta = {
 /** Arranca la imagen con el disco de solo lectura. */
 export async function arrancarPuerta(ajustes: {
   lanzadera: string;
-  comunes: string;
+  comunes?: string;
+  expedientes?: string;
   otra?: string;
 }): Promise<Puerta> {
   const nombre = `puerta-pruebas-${randomBytes(4).toString("hex")}`;
@@ -112,7 +113,9 @@ export async function arrancarPuerta(ajustes: {
   docker(
     ...["run", "-d", "--name", nombre, "--read-only", "--tmpfs", "/tmp", "--network"],
     ...[inject("red"), "-p", "127.0.0.1::8080", "-e", `PUERTA_LANZADERA=${ajustes.lanzadera}`],
-    ...["-e", `PUERTA_SERVICIOS_COMUNES=${ajustes.comunes}`, ...conOtra, inject("imagen")],
+    ...(ajustes.comunes ? ["-e", `PUERTA_SERVICIOS_COMUNES=${ajustes.comunes}`] : []),
+    ...(ajustes.expedientes ? ["-e", `PUERTA_EXPEDIENTES=${ajustes.expedientes}`] : []),
+    ...[...conOtra, inject("imagen")],
   );
   const registros = () => {
     const r = spawnSync("docker", ["logs", nombre], { encoding: "utf8" });

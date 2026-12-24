@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import type { Me } from "../shared/auth";
 import { Avisos } from "./Avisos";
@@ -38,18 +38,12 @@ function BotonBloqueado({
 }
 
 export function Cabecera({ me }: { me: Me }) {
-  const queryClient = useQueryClient();
   const bloqueado = enSoloLectura(me);
   const buscador = useRef<HTMLInputElement>(null);
   const salir = useMutation({
     mutationFn: cerrarSesion,
-    onSuccess: () => {
-      queryClient.removeQueries({ queryKey: ["resumen"] });
-      queryClient.removeQueries({ queryKey: ["avisos"] });
-      queryClient.removeQueries({ queryKey: ["suplantaciones"] });
-      queryClient.removeQueries({ queryKey: ["personas"] });
-      queryClient.setQueryData(["me"], null);
-    },
+    // Al recargar no queda en memoria nada de la persona que sale.
+    onSuccess: () => window.location.reload(),
   });
 
   // "/" enfoca el buscador, salvo que ya se esté escribiendo en un campo.
