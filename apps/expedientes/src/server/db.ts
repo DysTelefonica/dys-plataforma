@@ -2,6 +2,7 @@ import { createKyselyLogHandler, type StructuredLogger } from "@dys/registro";
 import { Kysely, PostgresDialect } from "kysely";
 import pg from "pg";
 import type { LegacyTables, ReplicaLegacyTables } from "./legacy-types.js";
+import { crearRegistroDeProceso } from "./registro.js";
 import type { WebTables } from "./web-types.js";
 
 export type Database = LegacyTables & ReplicaLegacyTables & WebTables;
@@ -15,18 +16,15 @@ export function createDb(databaseUrl: string, options: CreateDbOptions = {}): Ky
   const pool = new pg.Pool({ connectionString: databaseUrl });
   pool.on("error", (err) => {
     if ((err as { code?: string }).code === "57P01") return;
-    if (options.logger) {
-      options.logger.error("dependency.pool_error", "Unexpected idle PostgreSQL pool error", err, {
-        category: "dependency",
-        dependency: {
-          type: "database",
-          target: "postgresql",
-          operation: "pool",
-        },
-      });
-      return;
-    }
-    console.error("Error inesperado en una conexión inactiva de PostgreSQL:", err);
+    const registro = options.logger ?? crearRegistroDeProceso();
+    registro.error("dependency.pool_error", "Unexpected idle PostgreSQL pool error", err, {
+      category: "dependency",
+      dependency: {
+        type: "database",
+        target: "postgresql",
+        operation: "pool",
+      },
+    });
   });
   return new Kysely<Database>({
     dialect: new PostgresDialect({ pool }),
