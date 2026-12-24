@@ -5,7 +5,7 @@ const lista = [
   {
     id: 11,
     usuarioId: 900005,
-    nombre: "Elena",
+    nombre: "Tramitadora 03",
     esPreventa: false,
     jefeProyecto: true,
     avisos: false,
@@ -13,7 +13,7 @@ const lista = [
   {
     id: 12,
     usuarioId: 900006,
-    nombre: "Félix",
+    nombre: "Tramitadora 04",
     esPreventa: true,
     jefeProyecto: false,
     avisos: true,

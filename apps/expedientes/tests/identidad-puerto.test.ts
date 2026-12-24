@@ -8,7 +8,7 @@ import {
 } from "../src/server/identidad/provisional/seed-usuarios.js";
 import { crearMigratorReplica } from "../src/server/migrator.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
-import { crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
+import { ADMIN1, crearApp, limpiarEstado, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 let bd: BdTemporal;
@@ -43,11 +43,11 @@ describe("puerto de identidad", () => {
   it("expone usuarioId opaco, nombre, perfil y esAdmin, sin suplantación", async () => {
     expect(await identidad(TRAMITADORA)).toEqual({
       usuarioId: expect.any(String),
-      nombre: "Persona Prueba06",
+      nombre: "Tramitadora 01",
       perfil: "Tramitación",
       esAdmin: false,
       idLanzadera: expect.any(Number),
-      usuarioRed: "persona.prueba06",
+      usuarioRed: "tramitadora01",
     });
   });
 
@@ -110,7 +110,7 @@ describe("puerto de identidad", () => {
   }, 60_000);
 
   it("el sujeto de una suplantación aporta su idLanzadera y su usuarioRed, no los del actor", async () => {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     const sujeto = await bd.db
       .selectFrom("expedientes.usuarios")
       .select(["id", "id_lanzadera"])
@@ -127,14 +127,14 @@ describe("puerto de identidad", () => {
       await app.inject({ method: "GET", url: "/api/pruebas/identidad", headers })
     ).json();
     expect(visto).toMatchObject({
-      nombre: "Persona Prueba06",
+      nombre: "Tramitadora 01",
       idLanzadera: sujeto.id_lanzadera,
-      usuarioRed: "persona.prueba06",
+      usuarioRed: "tramitadora01",
     });
   });
 
   it("una persona administradora lo es también para el puerto", async () => {
-    expect(await identidad(MARTA)).toMatchObject({ nombre: "Persona Prueba01", esAdmin: true });
+    expect(await identidad(ADMIN1)).toMatchObject({ nombre: "Administradora 01", esAdmin: true });
   });
 
   it("sin sesión no hay identidad: la petición ni llega a la ruta", async () => {

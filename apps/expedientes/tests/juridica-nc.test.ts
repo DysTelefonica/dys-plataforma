@@ -12,9 +12,9 @@ import { sembrar } from "../src/server/seed-datos.js";
 import { actualizarInformeSchema } from "../src/shared/actualizar-informe.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
+  ADMIN1,
   CONSULTA,
   limpiarEstado,
-  MARTA,
   SESSION_SECRET,
   sesionDe,
   TRAMITADORA,
@@ -25,7 +25,7 @@ import { type BdTemporal, crearBd } from "./pg.js";
  * NC-1 (#45, odd/tasks/nc1-juridicaexp.md): `TbNoConformidades.JuridicaExp` = CadenaContratistas del expediente,
  * en la misma transacción que cada cambio de empresas. La regla es `Expediente.GetCadenaJerarquica("MAIN")`
  * (classes/Expediente.cls:777-873) y el UPDATE es `ActualizarNCsContratistas` (modules/FUNCIONES UTILES.bas:5442-5467).
- * El fixture es el de la parte Empresas (docs/uat/preparacion-empresas.sql, sección NC-1), el mismo de la UAT; los
+ * El fixture es el de la parte Empresas (uat/datos/preparacion-empresas.sql, sección NC-1), el mismo de la UAT; los
  * bordes de la cadena (comillas, longitud, espacios, sin nombre) usan expedientes propios de esta prueba (99790).
  */
 
@@ -53,7 +53,7 @@ let app: FastifyInstance;
 let cookie: { cookie: string };
 let stdout: string[] = [];
 
-const rutaFixture = join(import.meta.dirname, "..", "docs", "uat", "preparacion-empresas.sql");
+const rutaFixture = join(import.meta.dirname, "..", "uat", "datos", "preparacion-empresas.sql");
 async function aplicarFixture(url: string): Promise<void> {
   const cliente = new pg.Client({ connectionString: url });
   await cliente.connect();
@@ -554,7 +554,7 @@ describe("permisos: nada se escribe sin ellos", () => {
   });
 
   async function suplantar(modo: "ver" | "actuar") {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     const { id } = await bd.db
       .selectFrom("expedientes.usuarios")
       .select("id")
@@ -601,7 +601,7 @@ describe("permisos: nada se escribe sin ellos", () => {
   });
 
   it("un perfil Responsable (permiso Tramitador) también puede", async () => {
-    const res = await informe(INFORME, await sesionDe(app, MARTA));
+    const res = await informe(INFORME, await sesionDe(app, ADMIN1));
     expect(res.statusCode, res.body).toBe(200);
   });
 });

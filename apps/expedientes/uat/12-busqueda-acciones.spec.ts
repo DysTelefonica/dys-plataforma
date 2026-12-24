@@ -256,7 +256,7 @@ test(titulo("BU30"), async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page);
 
-  // EXP-2026-0140 lo usan AGEDYS (dos DPD) y HPS (un usuario): docs/uat/preparacion-busqueda.sql, P3.
+  // EXP-2026-0140 lo usan AGEDYS (dos DPD) y HPS (un usuario): uat/datos/preparacion-busqueda.sql, P3.
   await filaId(page, "am", 140).click();
   await barra(page, "am").getByRole("button", { name: "Eliminar" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Sí", exact: true }).click();
@@ -268,7 +268,7 @@ test(titulo("BU30"), async ({ page }) => {
   await expect(alerta).toContainText("DPD-UAT-0140-A");
   await expect(alerta).toContainText("DPD-UAT-0140-B");
   await expect(alerta).toContainText("Este expediente está en uso por usuarios de HPS:");
-  await expect(alerta).toContainText("Persona Prueba04");
+  await expect(alerta).toContainText("Usuaria Hps 01");
   await expect(filaId(page, "am", 140)).toBeVisible();
   await foto(page, "BU30", "rechaza-eliminar-expediente-en-uso");
 });

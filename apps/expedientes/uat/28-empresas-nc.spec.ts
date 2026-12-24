@@ -3,9 +3,9 @@ import { abrirFicha, expect, foto, iniciarSesion, test, titulo } from "./ayudas"
 import { aplicarPreparacion } from "./desarrollo";
 
 /*
- * UAT de NC-1 (docs/uat/casos-empresas.json, casos MU36 a MU40): «Actualizar para informe» (EXP-074) y «Quitar de
+ * UAT de NC-1 (uat/datos/casos-empresas.json, casos MU36 a MU40): «Actualizar para informe» (EXP-074) y «Quitar de
  * Expediente» (EXP-111) en la ficha, sobre los expedientes UAT-NC-01 a UAT-NC-08 (99730-99737) de
- * docs/uat/preparacion-empresas.sql. Lo que queda en las no conformidades no se ve en la interfaz: lo comprueban
+ * uat/datos/preparacion-empresas.sql. Lo que queda en las no conformidades no se ve en la interfaz: lo comprueban
  * los casos de desarrollo MD14 a MD21 (uat/29-empresas-nc-desarrollo.spec.ts).
  */
 
@@ -20,16 +20,19 @@ async function verComo(page: Page, actuar: boolean) {
   await iniciarSesion(page, "admin");
   await page.getByRole("link", { name: "Personas" }).click();
   await expect(page.getByRole("heading", { name: "Personas", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Ver como Carla" }).click();
+  await page
+    .getByRole("row", { name: /Tramitadora 01/ })
+    .getByRole("button", { name: "Ver como Tramitadora" })
+    .click();
   const motivo = page.getByRole("dialog");
   await motivo.getByLabel("Motivo").fill("Prueba UAT de NC-1");
-  await motivo.getByRole("button", { name: "Empezar a ver como Carla" }).click();
+  await motivo.getByRole("button", { name: "Empezar a ver como Tramitadora" }).click();
   await expect(page.getByLabel("Suplantación activa: solo lectura")).toBeVisible();
   if (!actuar) return;
-  await page.getByRole("button", { name: "Actuar como Carla" }).click();
+  await page.getByRole("button", { name: "Actuar como Tramitadora" }).click();
   const dlg = page.getByRole("dialog");
   await dlg.getByLabel("Motivo para actuar").fill("Actualizar para informe una ficha");
-  await dlg.getByRole("button", { name: "Empezar a actuar como Carla" }).click();
+  await dlg.getByRole("button", { name: "Empezar a actuar como Tramitadora" }).click();
   await expect(page.getByLabel("Suplantación activa: actuando como otra persona")).toBeVisible();
 }
 
@@ -70,7 +73,7 @@ test(titulo("MU39"), async ({ page }) => {
   await expect(page.getByText(TEXTO)).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.getByLabel("Suplantación activa: actuando como otra persona")).toContainText(
-    "Actuando como Persona Prueba06 · cada acción queda firmada con tu usuario",
+    "Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario",
   );
   await foto(page, "MU39", "actuando-como-actualizado");
   await page.getByRole("button", { name: "Salir", exact: true }).click();

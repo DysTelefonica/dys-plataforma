@@ -3,9 +3,9 @@ import { expect, iniciarSesion, test, titulo } from "./ayudas";
 import { aplicarPreparacion, lineasDeRegistro, psql, Registro, vitest } from "./desarrollo";
 
 /*
- * UAT de NC-1, casos de desarrollo (MD14 a MD21 de docs/uat/casos-empresas.json). `TbNoConformidades.JuridicaExp` se
+ * UAT de NC-1, casos de desarrollo (MD14 a MD21 de uat/datos/casos-empresas.json). `TbNoConformidades.JuridicaExp` se
  * lee con SQL en la base desechable: el `xmin` de cada fila cambia si y solo si la fila se ha escrito, así que prueba
- * también «no se escribe lo que no cambia». Datos de docs/uat/preparacion-empresas.sql (empresas 99700030-99700034,
+ * también «no se escribe lo que no cambia». Datos de uat/datos/preparacion-empresas.sql (empresas 99700030-99700034,
  * expedientes 99730-99737, no conformidades 99741001-99741011 y la fila de riesgos 99742001); cada caso parte de
  * ese estado (`restablecer`).
  */
@@ -29,7 +29,7 @@ function restablecer(reg: Registro) {
     "UPDATE expedientes_legacy.tbsuministradores SET nombre = 'UAT NC renombrar', nemotecnico = 'UNC34' WHERE idsuministrador = 99700034;",
   );
   aplicarPreparacion("preparacion-empresas.sql");
-  reg.nota("Fixture NC-1 restablecido con docs/uat/preparacion-empresas.sql");
+  reg.nota("Fixture NC-1 restablecido con uat/datos/preparacion-empresas.sql");
 }
 
 type Fila = { exp: string; cadena: string | null; version: string };
@@ -286,14 +286,14 @@ test(titulo("MD19"), async ({ page, browser }) => {
   await iniciarSesion(admin, "admin");
   const sujeto = psql(
     reg,
-    "SELECT id FROM expedientes.usuarios WHERE email = 'persona.prueba06@ejemplo.invalid';",
+    "SELECT id FROM expedientes.usuarios WHERE email = 'tramitadora01@ejemplo.invalid';",
   ).filas[0]?.[0];
   const ver = await llamar(
     reg,
     admin.request.post("/api/suplantacion", {
       data: { sujetoId: Number(sujeto), motivo: "Prueba UAT de NC-1", minutos: 30 },
     }),
-    "POST /api/suplantacion (Ver como Carla)",
+    "POST /api/suplantacion (Ver como Tramitadora)",
   );
   expect(ver.estado).toBe(201);
   const actuar = await pagina(browser);
@@ -306,7 +306,7 @@ test(titulo("MD19"), async ({ page, browser }) => {
           p.request.post("/api/suplantacion", {
             data: { sujetoId: Number(sujeto), motivo, minutos: 30 },
           }),
-          "POST /api/suplantacion (Ver como Carla, segunda sesión)",
+          "POST /api/suplantacion (Ver como Tramitadora, segunda sesión)",
         )
       ).estado,
     ).toBe(201);

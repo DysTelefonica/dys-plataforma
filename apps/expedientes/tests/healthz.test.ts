@@ -1,10 +1,11 @@
+import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { buildApp } from "../src/server/app.js";
 import { loadConfig } from "../src/server/config.js";
 import { createDb } from "../src/server/db.js";
 
 const DATABASE_URL = "postgres://u:p@localhost:5432/db";
-const SESSION_SECRET = "a".repeat(32);
+const SESSION_SECRET = randomBytes(32).toString("hex");
 
 async function getHealth(env: NodeJS.ProcessEnv) {
   const config = loadConfig(env);

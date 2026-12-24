@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
+import { ADMIN1, crearApp, limpiarEstado, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 const URL = "/api/preferencias/mostrar-estado";
@@ -47,7 +47,7 @@ const idDe = async (email: string) =>
   ).id;
 
 async function martaComoTramitadora(): Promise<Cabeceras> {
-  const headers = await sesionDe(app, MARTA);
+  const headers = await sesionDe(app, ADMIN1);
   const res = await app.inject({
     method: "POST",
     url: "/api/suplantacion",
@@ -79,14 +79,14 @@ describe("/api/preferencias/mostrar-estado", () => {
     expect(await filas()).toEqual([]);
     const res = await guardar(headers, { mostrarEstado: true });
     expect(res.json()).toEqual({ mostrarEstado: true, guardado: true });
-    expect(await filas()).toEqual([{ usuariored: "persona.prueba06", mostrarestado: "Sí" }]);
+    expect(await filas()).toEqual([{ usuariored: "tramitadora01", mostrarestado: "Sí" }]);
     expect((await leer(headers)).json()).toEqual({ mostrarEstado: true, guardado: true });
   });
 
   it("una fila con MostrarEstado nulo se lee como No (solo «Sí» es Sí)", async () => {
     await bd.db
       .insertInto(T)
-      .values({ usuariored: "persona.prueba06", mostrarestado: null })
+      .values({ usuariored: "tramitadora01", mostrarestado: null })
       .execute();
     const res = await leer(await sesionDe(app, TRAMITADORA));
     expect(res.json()).toEqual({ mostrarEstado: false, guardado: true });
@@ -95,7 +95,7 @@ describe("/api/preferencias/mostrar-estado", () => {
   it("guardar el mismo valor no reescribe la fila (como el legacy)", async () => {
     await bd.db
       .insertInto(T)
-      .values({ usuariored: "persona.prueba06", mostrarestado: "No" })
+      .values({ usuariored: "tramitadora01", mostrarestado: "No" })
       .execute();
     const xmin = async () =>
       (await sql<{ x: string }>`SELECT xmin::text AS x FROM ${sql.table(T)}`.execute(bd.db)).rows;
@@ -111,57 +111,57 @@ describe("/api/preferencias/mostrar-estado", () => {
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ mostrarEstado: false, guardado: true });
     expect((await leer(headers)).json()).toMatchObject({ mostrarEstado: false });
-    expect(await filas()).toEqual([{ usuariored: "persona.prueba06", mostrarestado: "No" }]);
+    expect(await filas()).toEqual([{ usuariored: "tramitadora01", mostrarestado: "No" }]);
   });
 
   it("volver a Sí actualiza la misma fila con 'Sí', sin duplicarla", async () => {
     const headers = await sesionDe(app, TRAMITADORA);
     await guardar(headers, { mostrarEstado: false });
     await guardar(headers, { mostrarEstado: true });
-    expect(await filas()).toEqual([{ usuariored: "persona.prueba06", mostrarestado: "Sí" }]);
+    expect(await filas()).toEqual([{ usuariored: "tramitadora01", mostrarestado: "Sí" }]);
     expect((await leer(headers)).json()).toMatchObject({ mostrarEstado: true });
   });
 
   it("compara el usuario de red sin distinguir mayúsculas: lee y actualiza la fila existente", async () => {
     await bd.db
       .insertInto(T)
-      .values({ usuariored: "Persona.Prueba06", mostrarestado: "No" })
+      .values({ usuariored: "Tramitadora01", mostrarestado: "No" })
       .execute();
     const headers = await sesionDe(app, TRAMITADORA);
     expect((await leer(headers)).json()).toMatchObject({ mostrarEstado: false });
     await guardar(headers, { mostrarEstado: true });
-    expect(await filas()).toEqual([{ usuariored: "Persona.Prueba06", mostrarestado: "Sí" }]);
+    expect(await filas()).toEqual([{ usuariored: "Tramitadora01", mostrarestado: "Sí" }]);
   });
 
   it("solo cambia la fila de esa persona", async () => {
     await bd.db
       .insertInto(T)
       .values([
-        { usuariored: "persona.prueba01", mostrarestado: "Sí" },
+        { usuariored: "administradora01", mostrarestado: "Sí" },
         { usuariored: "otra.persona", mostrarestado: "No" },
       ])
       .execute();
     await guardar(await sesionDe(app, TRAMITADORA), { mostrarEstado: false });
     expect(await filas()).toEqual([
-      { usuariored: "persona.prueba01", mostrarestado: "Sí" },
+      { usuariored: "administradora01", mostrarestado: "Sí" },
       { usuariored: "otra.persona", mostrarestado: "No" },
-      { usuariored: "persona.prueba06", mostrarestado: "No" },
+      { usuariored: "tramitadora01", mostrarestado: "No" },
     ]);
-    expect((await leer(await sesionDe(app, MARTA))).json()).toMatchObject({ mostrarEstado: true });
+    expect((await leer(await sesionDe(app, ADMIN1))).json()).toMatchObject({ mostrarEstado: true });
   });
 
   it("con filas duplicadas (legacy) actualiza solo la primera, como el DAO", async () => {
     await bd.db
       .insertInto(T)
       .values([
-        { usuariored: "persona.prueba06", mostrarestado: "Sí" },
-        { usuariored: "Persona.Prueba06", mostrarestado: "Sí" },
+        { usuariored: "tramitadora01", mostrarestado: "Sí" },
+        { usuariored: "TRAMITADORA01", mostrarestado: "Sí" },
       ])
       .execute();
     await guardar(await sesionDe(app, TRAMITADORA), { mostrarEstado: false });
     expect(await filas()).toEqual([
-      { usuariored: "persona.prueba06", mostrarestado: "No" },
-      { usuariored: "Persona.Prueba06", mostrarestado: "Sí" },
+      { usuariored: "tramitadora01", mostrarestado: "No" },
+      { usuariored: "TRAMITADORA01", mostrarestado: "Sí" },
     ]);
   });
 
@@ -176,14 +176,14 @@ describe("/api/preferencias/mostrar-estado", () => {
   it("«Ver como» lee el valor del sujeto pero no puede guardar", async () => {
     await bd.db
       .insertInto(T)
-      .values({ usuariored: "persona.prueba06", mostrarestado: "No" })
+      .values({ usuariored: "tramitadora01", mostrarestado: "No" })
       .execute();
     const headers = await martaComoTramitadora();
     expect((await leer(headers)).json()).toMatchObject({ mostrarEstado: false });
     const res = await guardar(headers, { mostrarEstado: true });
     expect(res.statusCode).toBe(403);
     expect(res.json()).toEqual(SOLO_LECTURA);
-    expect(await filas()).toEqual([{ usuariored: "persona.prueba06", mostrarestado: "No" }]);
+    expect(await filas()).toEqual([{ usuariored: "tramitadora01", mostrarestado: "No" }]);
   });
 
   it("«Actuar como» guarda en la fila del sujeto, con la confirmación", async () => {
@@ -199,7 +199,7 @@ describe("/api/preferencias/mostrar-estado", () => {
     expect(await filas()).toEqual([]);
     const res = await guardar({ ...headers, "x-confirmar-actuar": "1" }, { mostrarEstado: false });
     expect(res.statusCode).toBe(200);
-    expect(await filas()).toEqual([{ usuariored: "persona.prueba06", mostrarestado: "No" }]);
+    expect(await filas()).toEqual([{ usuariored: "tramitadora01", mostrarestado: "No" }]);
   });
 
   it("sin usuario de red: leer da el valor por defecto (Sí) y guardar responde 409 sin escribir", async () => {

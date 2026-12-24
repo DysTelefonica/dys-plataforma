@@ -1,0 +1,511 @@
+[
+  {
+    "id": "TU01",
+    "area": "Acceso y pantalla",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El técnico abre «Abrir como técnico» y ve la Búsqueda Simplificada",
+    "criterio": "DADO una persona técnica, CUANDO pulsa «Abrir como técnico» en el menú, ENTONCES se abre la Búsqueda Simplificada con los cinco criterios, «Ver Todos» y la lista de todos los expedientes, sin acciones de escritura.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Comprueba que en el menú lateral «Abrir como técnico» ya no dice «Próximamente».",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",
+      "Mira la barra de criterios, los chips y la lista."
+    ],
+    "esperado": "La pantalla se titula «Búsqueda Simplificada» y muestra «Solo lectura». Hay cinco criterios: «Palabra clave», «Estado», «Nº Exp», «Miembro del proyecto» y «Empresa», cada uno con «Ver Todos» desactivado, y un «Ver Todos» general. Los chips dicen «Sin criterios: se muestran todos los expedientes.» y el título de la lista es «Lista de Expedientes Filtrados (n)» con «Detalle» (desactivado) y «Exportar».",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:1057-1148 · 00_EXPEDIENTES forms/Form_FormExpedientesGestionTecnica.cls · src/web/BusquedaTecnica.tsx · design/busqueda-tecnica/02-barra-de-criterios.html"
+  },
+  {
+    "id": "TU02",
+    "area": "Acceso y pantalla",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "La persona tramitadora también abre la Búsqueda Simplificada y ve la misma lista",
+    "criterio": "DADO una persona tramitadora, CUANDO pulsa «Abrir como técnico», ENTONCES ve la misma pantalla y la misma lista que el técnico, sin poder modificar nada.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",
+      "Anota el número de «Lista de Expedientes Filtrados (n)».",
+      "Cierra sesión y repite con el técnico ((usuario de prueba))."
+    ],
+    "esperado": "Ambas personas ven «Búsqueda Simplificada» con «Solo lectura» y el mismo número de expedientes. La pantalla no ofrece alta, edición ni borrado.",
+    "ref": "00_EXPEDIENTES forms/Form0BDOpcionesTecnicos.cls · src/server/busqueda-tecnica.ts · src/web/BusquedaTecnica.tsx · design/busqueda-tecnica/02-barra-de-criterios.html"
+  },
+  {
+    "id": "TU03",
+    "area": "Lista",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Sin criterios la lista trae todos los expedientes, por id y sin tope",
+    "criterio": "DADO la base con más de dos mil expedientes, CUANDO se abre la pantalla sin criterios, ENTONCES la lista los trae todos (sin el tope de 2.000 de la búsqueda completa), ordenados por id, con las columnas Tipo, Nº Exp, Título, F. inicio, F. fin, F. fin garantía y Estado.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",
+      "Lee el número de «Lista de Expedientes Filtrados (n)» y el pie de la lista («Filas a–b de n»).",
+      "Pulsa la tecla «Fin» con la lista enfocada."
+    ],
+    "esperado": "n es mayor que 2.000 y el pie dice «Filas … de n». La cabecera de la lista (Tipo, Nº Exp, Título, F. inicio, F. fin, F. fin garantía, Estado) permanece fija. «Orden: por id». Con «Fin» se llega al último expediente (el de mayor id).",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:1057-1148 (sin ORDER BY ni tope en el legacy; la web ordena por id: decisión del propietario) · src/web/BusquedaTecnica.tsx · design/busqueda-tecnica/02-barra-de-criterios.html"
+  },
+  {
+    "id": "TU04",
+    "area": "Criterios",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "La palabra clave busca por palabras sueltas, sin mayúsculas ni tildes, con Intro o tras una pausa",
+    "criterio": "DADO expedientes «UAT técnica», CUANDO se escriben palabras sueltas en «Palabra clave» y se pulsa Intro (o se espera un momento), ENTONCES la lista queda con los expedientes que contienen todas las palabras en título, nemotécnico, Nº Exp o id, sin distinguir mayúsculas ni tildes.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",
+      "Escribe «avila UAT TECNICA» en «Palabra clave» y espera un momento sin pulsar nada.",
+      "Cambia el texto por «uat-tc-05» y pulsa Intro.",
+      "Cambia el texto por «9706»."
+    ],
+    "esperado": "Con «avila UAT TECNICA» la lista queda con 1 expediente (UAT-TC-01, «UAT técnica: acuerdo marco Ávila»); con «uat-tc-05» queda UAT-TC-05; con «9706» queda UAT-TC-06. Aparece el chip «Palabra clave: «…»».",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:1057-1148 (frase entera en el legacy; por palabras, como la web: decisión del propietario) · src/web/BusquedaTecnica.tsx · design/busqueda-tecnica/02-barra-de-criterios.html"
+  },
+  {
+    "id": "TU05",
+    "area": "Criterios",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El estado se compara con el calculado, no con el guardado",
+    "criterio": "DADO el lote UAT-TC-02 que guarda «Oferta» pero calcula «En ejecución», CUANDO se elige «En ejecución» en «Estado», ENTONCES sale el lote y, al elegir «Oferta», no sale.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",
+      "Escribe «UAT técnica» en «Palabra clave» y pulsa Intro.",
+      "Elige «En ejecución» en «Estado».",
+      "Elige «Oferta» en «Estado»."
+    ],
+    "esperado": "Con «En ejecución» queda 1 expediente: UAT-TC-02 (Lote). Con «Oferta» queda solo UAT-TC-05 (no el lote, aunque lo guarde). Cada cambio filtra al elegir, sin otro botón; aparece el chip «Estado: …».",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:1115-1119 (ESTADOCalculadoTexto) · 00_EXPEDIENTES modules/FUNCIONES UTILES.bas:4878 (GetESTADOCalculado) · src/web/BusquedaTecnica.tsx · design/busqueda-tecnica/02-barra-de-criterios.html"
+  },
+  {
+    "id": "TU06",
+    "area": "Criterios",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Nº Exp filtra por igualdad con un código de la lista",
+    "criterio": "DADO un Nº Exp existente, CUANDO se escribe o se elige entero en «Nº Exp», ENTONCES la lista queda con ese expediente; si no existe, la pantalla avisa y no filtra.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",
+      "Escribe «uat-tc-0» en «Nº Exp» (sin elegir de la lista).",
+      "Escribe «uat-tc-02» entero."
+    ],
+    "esperado": "Con «uat-tc-0» sale «No existe ese Nº Exp: elija uno de la lista.» y la lista no se filtra. Con «uat-tc-02» queda 1 expediente (UAT-TC-02, Lote) y aparece el chip «Nº Exp: UAT-TC-02».",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:1120-1124 (CodExp igual) · 00_EXPEDIENTES modules/modBusquedaVivo.bas (BV_OpcionesCodExp) · src/web/BusquedaTecnica.tsx · design/busqueda-tecnica/02-barra-de-criterios.html"
+  },
+  {
+    "id": "TU07",
+    "area": "Criterios",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Miembro del proyecto filtra por jefe de proyecto con ese nombre",
+    "criterio": "DADO Técnica Uat 01, jefa de proyecto de dos expedientes y miembro sin serlo de un tercero, CUANDO se elige en «Miembro del proyecto», ENTONCES salen solo los dos que dirige.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",
+      "Elige «Técnica Uat 01» en «Miembro del proyecto»."
+    ],
+    "esperado": "La lista queda con 2 expedientes: UAT-TC-02 y UAT-TC-03 (no el UAT-TC-04, donde figura sin ser jefa de proyecto). Aparece el chip «Miembro del proyecto: Técnica Uat 01».",
+    "ref": "00_EXPEDIENTES modules/modBusquedaVivo.bas (BV_Ejecutar, EsJefeProyecto = 'Sí') · src/web/BusquedaTecnica.tsx · design/busqueda-tecnica/02-barra-de-criterios.html"
+  },
+  {
+    "id": "TU08",
+    "area": "Criterios",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Empresa filtra por la cadena de contratistas principales",
+    "criterio": "DADO expedientes con una o dos empresas contratistas principales, CUANDO se elige una cadena en «Empresa», ENTONCES salen los expedientes cuyas empresas principales cumplen cada elemento de la cadena.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",
+      "Abre «Empresa» y comprueba que ofrece «UAT Técnica Beta, S.L.|UATALFA» y «UATALFA».",
+      "Elige «UATALFA».",
+      "Elige «UAT Técnica Beta, S.L.|UATALFA»."
+    ],
+    "esperado": "Con «UATALFA» salen UAT-TC-02, UAT-TC-03 y UAT-TC-05 (no el UAT-TC-04, donde Alfa no es contratista principal). Con la cadena de dos empresas sale solo UAT-TC-02. «UAT Técnica Beta, S.L.» sola no es una opción: en UAT-TC-05 es subcontratista de Alfa y no cuenta.",
+    "ref": "00_EXPEDIENTES modules/modBusquedaVivo.bas (BV_SqlContratista, BV_OpcionesContratista) · src/web/BusquedaTecnica.tsx · design/busqueda-tecnica/02-barra-de-criterios.html"
+  },
+  {
+    "id": "TU09",
+    "area": "Ver Todos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "«Ver Todos» de cada criterio lo deja en «Todos» sin tocar los demás",
+    "criterio": "DADO dos criterios activos, CUANDO se pulsa «Ver Todos» de uno, ENTONCES solo ese criterio vuelve a «Todos» y la lista se recalcula.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",
+      "Escribe «UAT técnica» en «Palabra clave» y elige «En ejecución» en «Estado».",
+      "Pulsa «Ver Todos» bajo «Estado»."
+    ],
+    "esperado": "Antes sale 1 expediente; después, el chip «Estado» desaparece, «Palabra clave» sigue y la lista vuelve a los 10 «UAT técnica». El «Ver Todos» de «Estado» queda desactivado.",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:1057-1148 (Todos por campo) · src/web/BusquedaTecnica.tsx · design/busqueda-tecnica/02-barra-de-criterios.html"
+  },
+  {
+    "id": "TU10",
+    "area": "Ver Todos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Los chips se quitan uno a uno y «Ver Todos» general limpia todo",
+    "criterio": "DADO varios criterios activos, CUANDO se quita un chip, ENTONCES ese criterio vuelve a «Todos»; CUANDO se pulsa «Ver Todos» general, ENTONCES vuelven todos.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",
+      "Elige «UATALFA» en «Empresa» y «Cerrado» en «Estado».",
+      "Pulsa la X del chip «Empresa».",
+      "Pulsa el «Ver Todos» general, junto a los chips."
+    ],
+    "esperado": "Con los dos criterios sale 1 expediente (UAT-TC-03); al quitar «Empresa» salen todos los «Cerrado»; con «Ver Todos» general no queda ningún chip, aparece «Sin criterios: se muestran todos los expedientes.» y la lista vuelve a n > 2.000.",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:1057-1148 · src/web/BusquedaTecnica.tsx · design/busqueda-tecnica/02-barra-de-criterios.html"
+  },
+  {
+    "id": "TU11",
+    "area": "Lista",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Con cero resultados el contador dice (0) y se ve el estado vacío",
+    "criterio": "DADO criterios sin coincidencias, CUANDO se aplican, ENTONCES el contador muestra «(0)», la lista dice «Ningún expediente coincide con los criterios», «Exportar» y «Detalle» se desactivan y «Ver Todos» recupera la lista. Corrige el defecto del Access (el contador no se actualizaba con cero resultados).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",
+      "Escribe «zzzz sin coincidencias» en «Palabra clave» y pulsa Intro."
+    ],
+    "esperado": "«Lista de Expedientes Filtrados (0)», «Ningún expediente coincide con los criterios» con «Pruebe con otras palabras o quite algún criterio.», «Exportar» desactivado y el aviso «No hay filas que exportar ni abrir.».",
+    "ref": "docs/defectos-legacy.md (búsqueda técnica: contador con 0) · src/web/BusquedaTecnica.tsx"
+  },
+  {
+    "id": "TU12",
+    "area": "Lista",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "El tipo sale AM, L, B o C en todas las filas, también lotes y basados",
+    "criterio": "DADO un acuerdo marco, un lote, un basado y un individual, CUANDO se listan, ENTONCES cada fila lleva su tipo (AM, L, B, C). Corrige el defecto del Access (tipo vacío en lotes y basados).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",
+      "Escribe «UAT técnica» en «Palabra clave» y pulsa Intro.",
+      "Mira la columna «Tipo» de las cuatro primeras filas."
+    ],
+    "esperado": "UAT-TC-01 es AM, UAT-TC-02 es L, UAT-TC-03 y UAT-TC-04 son B y UAT-TC-05 es C. El estado de UAT-TC-01 se muestra «--» (no aplica) y el de UAT-TC-10 «—» con el texto «Sin dato» para lectores de pantalla.",
+    "ref": "docs/defectos-legacy.md (búsqueda técnica: tipo vacío) · src/web/BusquedaTecnicaLista.tsx"
+  },
+  {
+    "id": "TU13",
+    "area": "Acciones",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "«Detalle», doble clic e Intro abren la ficha y se vuelve con los criterios",
+    "criterio": "DADO una fila seleccionada, CUANDO se pulsa «Detalle», se hace doble clic o se pulsa Intro, ENTONCES se abre la ficha del expediente; «Volver a la búsqueda simplificada» recupera los criterios.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",
+      "Escribe «UAT técnica» y pulsa Intro; selecciona la fila UAT-TC-02 con un clic y pulsa «Detalle».",
+      "Pulsa «Volver a la búsqueda simplificada».",
+      "Haz doble clic en la fila UAT-TC-03.",
+      "Vuelve y, con la fila seleccionada y el foco en la lista, pulsa Intro."
+    ],
+    "esperado": "Cada vez se abre /expedientes/<id> con la ficha en solo lectura. Al volver siguen el criterio «UAT técnica» y el resultado. «Detalle» está desactivado mientras no hay fila seleccionada.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestionTecnica.cls (doble clic) · src/web/BusquedaTecnica.tsx · design/busqueda-tecnica/02-barra-de-criterios.html"
+  },
+  {
+    "id": "TU14",
+    "area": "Acciones",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Exportar descarga el Excel de la lista filtrada",
+    "criterio": "DADO una lista filtrada, CUANDO se pulsa «Exportar», ENTONCES se descarga un .xlsx con esos expedientes, por id.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",
+      "Escribe «UAT técnica» y pulsa Intro.",
+      "Pulsa «Exportar» y, en el diálogo «Tipo de consulta» (con «Consulta Simple» preseleccionada), «Ejecutar consulta»."
+    ],
+    "esperado": "Se descarga «busqueda-simplificada-AAAAMMDD.xlsx» y la pantalla dice «Excel descargado: busqueda-simplificada-AAAAMMDD.xlsx con 10 expedientes, por id.».",
+    "ref": "00_EXPEDIENTES forms/FormEleccionTipoConsulta · src/server/busqueda-tecnica.ts · src/web/BusquedaTecnica.tsx · design/busqueda-tecnica/02-barra-de-criterios.html"
+  },
+  {
+    "id": "TU15",
+    "area": "Lista",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "La lista se maneja con el teclado y solo pinta las filas visibles",
+    "criterio": "DADO la lista de más de 2.000 filas, CUANDO se navega con el teclado, ENTONCES las flechas, AvPág, RePág, Inicio y Fin mueven la selección y la lista solo pinta las filas de la ventana.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",
+      "Pulsa el tabulador hasta la lista; pulsa «Flecha abajo» tres veces y «Fin».",
+      "Cuenta las filas que hay en pantalla."
+    ],
+    "esperado": "La fila seleccionada se resalta y se anuncia en «Seleccionado: … Doble clic o Intro abre la ficha.». Con «Fin» se llega a la última fila; en el DOM hay muchas menos filas que n (decenas, no miles).",
+    "ref": "src/web/BusquedaTecnicaLista.tsx · src/web/busqueda-tecnica.ts"
+  },
+  {
+    "id": "TU16",
+    "area": "Criterios",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "La palabra clave toma literales el %, el guion bajo, la comilla y el HTML",
+    "criterio": "DADO expedientes «UAT borde» cuyos títulos llevan «%», «_», una comilla simple y etiquetas HTML, CUANDO se escriben esos caracteres en «Palabra clave», ENTONCES se buscan tal cual (sin comodines ni efectos) y el HTML del título se ve como texto.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",
+      "Escribe «50%» en «Palabra clave» y pulsa Intro.",
+      "Cambia el texto por «y_guion» y pulsa Intro.",
+      "Cambia el texto por «o'brien» y pulsa Intro.",
+      "Cambia el texto por «<b>negrita</b>» y pulsa Intro."
+    ],
+    "esperado": "Con «50%» y con «y_guion» queda solo UAT-TB-01 (no el UAT-TB-02, que dice «500 unidades yXguion»: el % y el _ no son comodines). Con «o'brien» y con «<b>negrita</b>» queda solo UAT-TB-02, y su título se ve con las etiquetas escritas como texto, sin negrita.",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:1057-1148 · src/server/busqueda.ts (condicionesPalabraClave) · src/web/BusquedaTecnicaLista.tsx"
+  },
+  {
+    "id": "TU17",
+    "area": "Lista",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Dos expedientes con el mismo Nº Exp salen los dos, por id, y el desplegable lo ofrece una vez",
+    "criterio": "DADO dos expedientes con el mismo Nº Exp (UAT-TB-99), CUANDO se escribe ese Nº Exp, ENTONCES la lista trae los dos, en orden de id, y la lista de Nº Exp lo ofrece una sola vez.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",
+      "Escribe «uat-tb-99» entero en «Nº Exp» (en minúsculas). Antes, mira cuántas veces ofrece «UAT-TB-99» la lista desplegable de ese campo."
+    ],
+    "esperado": "«UAT-TB-99» aparece una sola vez entre las opciones. La lista queda con 2 expedientes, los dos con Nº Exp UAT-TB-99: «UAT borde: duplicado primero» (id 9713) y debajo «UAT borde: duplicado segundo» (id 9714). Aparece el chip del Nº Exp.",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:1120-1124 · 00_EXPEDIENTES modules/modBusquedaVivo.bas:395-517 (opciones sin repetir) · src/server/busqueda-tecnica.ts"
+  },
+  {
+    "id": "TU18",
+    "area": "Criterios",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El estado calculado respeta las fronteras de hoy: fin de contrato hoy, fin de contrato ayer y fin de garantía ayer",
+    "criterio": "DADO expedientes con el fin de contrato hoy, con el fin de contrato ayer y la garantía hasta hoy, con la garantía vencida ayer y con inicio de contrato sin fin, CUANDO se listan, ENTONCES el estado es En ejecución (el último día cuenta), En garantía (el último día de garantía cuenta), Cerrado y Desconocido, y el filtro «Estado» los distingue.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",
+      "Escribe «UAT borde» en «Palabra clave» y pulsa Intro.",
+      "Lee el estado de UAT-TB-05, UAT-TB-06, UAT-TB-07 y UAT-TB-08.",
+      "Elige «Desconocido» en «Estado»."
+    ],
+    "esperado": "UAT-TB-05 (fin de contrato hoy) «En ejecución»; UAT-TB-06 (fin de contrato ayer, garantía hasta hoy) «En garantía»; UAT-TB-07 (garantía vencida ayer) «Cerrado»; UAT-TB-08 (inicio sin fin de contrato) «Desconocido». Con «Desconocido» queda solo UAT-TB-08.",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:4878-4966 (GetESTADOCalculado) · src/shared/expediente-dominio.ts (estadoCalculado)"
+  },
+  {
+    "id": "TU19",
+    "area": "Lista",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Un expediente sin título, sin Nº Exp y sin fechas sale con las celdas vacías y se puede seleccionar",
+    "criterio": "DADO un expediente sin título, sin Nº Exp y sin fechas, CUANDO se busca por su nemotécnico, ENTONCES sale en la lista con el Nº Exp y las fechas como «—», el título vacío, tipo C y su estado calculado, y se puede seleccionar.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",
+      "Escribe «UATTB09» en «Palabra clave» y pulsa Intro.",
+      "Haz clic en la fila."
+    ],
+    "esperado": "La lista queda con 1 expediente de tipo C. El Nº Exp y las tres fechas dicen «—», el título está vacío y el estado es «Oferta» (sin ninguna fecha se calcula Oferta). Al hacer clic la fila queda seleccionada y «Detalle» se activa.",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:4916-4927 (sin fechas, Oferta) · src/web/BusquedaTecnicaLista.tsx"
+  },
+  {
+    "id": "TU20",
+    "area": "Ver Todos",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Dos criterios sin coincidencias dan (0) y quitar uno recupera la lista",
+    "criterio": "DADO una empresa y un estado que ningún expediente cumple a la vez, CUANDO se eligen los dos, ENTONCES el contador muestra «(0)», sale el estado vacío y «Exportar» y «Detalle» se desactivan; CUANDO se quita el chip del estado, ENTONCES vuelven los expedientes de esa empresa.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",
+      "Elige «UATALFA» en «Empresa» y «Perdido» en «Estado».",
+      "Pulsa la X del chip «Estado: Perdido»."
+    ],
+    "esperado": "Con los dos criterios: «Lista de Expedientes Filtrados (0)», «Ningún expediente coincide con los criterios», dos chips y «Exportar» y «Detalle» desactivados. Al quitar «Estado» salen UAT-TC-02, UAT-TC-03 y UAT-TC-05 (los de UATALFA).",
+    "ref": "docs/defectos-legacy.md (búsqueda técnica: contador con 0) · src/web/BusquedaTecnica.tsx"
+  },
+  {
+    "id": "TU21",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Sin sesión la pantalla pide iniciar sesión y no muestra la lista",
+    "criterio": "DADO una persona sin sesión, CUANDO abre (dirección del entorno)/expedientes/tecnico, ENTONCES la aplicación pide iniciar sesión y no muestra criterios ni expedientes; CUANDO inicia sesión como técnico, ENTONCES puede abrir la pantalla.",
+    "pasos": [
+      "Abre (dirección del entorno)/expedientes/tecnico sin haber iniciado sesión.",
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico)."
+    ],
+    "esperado": "Sin sesión aparece el formulario «Correo electrónico» y «Contraseña», sin «Búsqueda Simplificada», sin criterios y sin lista. Tras iniciar sesión, «Abrir como técnico» abre la Búsqueda Simplificada.",
+    "ref": "src/server/busqueda-tecnica.ts · tests/busqueda-tecnica.test.ts (permisos: sin sesión 401)"
+  },
+  {
+    "id": "TU22",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Quien ve como otra persona abre la misma pantalla, en solo lectura y con el aviso de suplantación",
+    "criterio": "DADO una administradora que ve como Tramitadora, CUANDO pulsa «Abrir como técnico», ENTONCES ve la Búsqueda Simplificada en solo lectura, con el aviso de suplantación y el mismo número de expedientes que sin suplantar.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico). Anota el número de «Lista de Expedientes Filtrados (n)».",
+      "Entra en «Personas» y pulsa «Ver como Tramitadora»; escribe el motivo «Prueba UAT de la búsqueda técnica» y empieza a ver como Tramitadora.",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico)."
+    ],
+    "esperado": "El aviso «Suplantación activa: solo lectura» sigue visible, la pantalla se titula «Búsqueda Simplificada» con «Solo lectura», no ofrece ninguna acción de escritura y el número de expedientes es el mismo.",
+    "ref": "uat/datos/casos-ficha.json (U03: Ver como) · tests/busqueda-tecnica.test.ts («Ver como»)"
+  },
+  {
+    "id": "TU23",
+    "area": "Acciones",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "«Exportar» pregunta el tipo de consulta: «Salir» no descarga y la Consulta Completa lleva las 54 columnas",
+    "criterio": "DADO una lista filtrada, CUANDO se pulsa «Exportar» y se sale del diálogo, ENTONCES no se descarga nada; CUANDO se elige «Consulta Completa» y se ejecuta, ENTONCES el libro tiene las 54 columnas (con EnlazadoE2E y OrdinalE2E al final) y una fila por expediente de la lista, por id, con el estado calculado.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",
+      "Escribe «UAT técnica» y pulsa Intro.",
+      "Pulsa «Exportar», comprueba que «Consulta Simple» está marcada y pulsa «Salir».",
+      "Pulsa «Exportar» de nuevo, marca «Consulta Completa» y pulsa «Ejecutar consulta».",
+      "Abre el archivo descargado."
+    ],
+    "esperado": "«Salir» cierra el diálogo sin descarga ni aviso de descarga. Con la completa se descarga «busqueda-simplificada-AAAAMMDD.xlsx» y la pantalla dice «Excel descargado: busqueda-simplificada-AAAAMMDD.xlsx con 10 expedientes, por id.». El libro tiene 54 columnas (las dos últimas, «EnlazadoE2E» y «OrdinalE2E») y diez filas, de UAT-TC-01 a UAT-TC-10; el estado de UAT-TC-02 es «En ejecución» (el calculado, no el «Oferta» guardado) y el de UAT-TC-10 está vacío.",
+    "ref": "00_EXPEDIENTES forms/Form_FormEleccionTipoConsulta.cls:122-135 · src/server/busqueda-tecnica.ts · tests/informes-excel.test.ts"
+  },
+  {
+    "id": "TU24",
+    "area": "Acciones",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "«Exportar» sin criterios descarga todos los expedientes, sin tope",
+    "criterio": "DADO la base con más de dos mil expedientes, CUANDO se pulsa «Exportar» sin criterios y se ejecuta la «Consulta Simple», ENTONCES el libro tiene una fila por cada expediente de la lista, sin el tope de 2.000 de la búsqueda completa.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",
+      "Lee el número de «Lista de Expedientes Filtrados (n)» y el título del primer expediente; pulsa «Fin» con la lista enfocada y lee el título del último.",
+      "Pulsa «Exportar» y, con «Consulta Simple» marcada, «Ejecutar consulta».",
+      "Abre el archivo descargado."
+    ],
+    "esperado": "n es mayor que 2.000 y la pantalla dice «Excel descargado: busqueda-simplificada-AAAAMMDD.xlsx con n expedientes, por id.». El libro tiene n filas de datos; su primera fila lleva el título del primer expediente de la lista y su última fila el del último.",
+    "ref": "uat/datos/casos-busqueda-tecnica.json (S5: orden por id, sin tope) · src/server/busqueda-tecnica.ts"
+  },
+  {
+    "id": "TD01",
+    "area": "Resultado",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "La lista del servidor coincide con la base: mismos expedientes, por id y sin tope",
+    "criterio": "DADO la base de pruebas, CUANDO se pide /api/expedientes/tecnica sin criterios, ENTONCES devuelve tantos expedientes como tbexpedientes, por idexpediente.",
+    "pasos": [
+      "Cuenta la tabla: `SELECT count(*) FROM expedientes_legacy.tbexpedientes;`.",
+      "Pide `GET /api/expedientes/tecnica` con la sesión del técnico y compara el número de filas y el orden."
+    ],
+    "esperado": "El número de filas de la API es el de la tabla (más de 2.000) y los ids van en orden ascendente, sin repetidos.",
+    "ref": "src/server/busqueda-tecnica.ts · tests/busqueda-tecnica.test.ts"
+  },
+  {
+    "id": "TD02",
+    "area": "Resultado",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "El estado de la lista es el calculado: la API y el filtro difieren del guardado donde corresponde",
+    "criterio": "DADO expedientes con el estado guardado distinto del calculado, CUANDO se pide la lista, ENTONCES cada fila lleva el estado calculado y el filtro por estado lo usa.",
+    "pasos": [
+      "Consulta el estado guardado: `SELECT idexpediente, estado FROM expedientes_legacy.tbexpedientes WHERE idexpediente BETWEEN 9701 AND 9710 ORDER BY 1;`.",
+      "Pide `GET /api/expedientes/tecnica?q=UAT%20t%C3%A9cnica` y compara.",
+      "Pide `GET /api/expedientes/tecnica?estado=Ejecuci%C3%B3n&q=UAT%20t%C3%A9cnica`."
+    ],
+    "esperado": "El guardado es «Oferta» en 9701, 9702, 9707, 9708 y 9709, y la API da NoAPlica, Ejecución, Adjudicada, Desestimado y Perdido; el 9710 sale con estado nulo. El filtro «Ejecución» devuelve solo el 9702.",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:1115-1119 · 00_EXPEDIENTES modules/FUNCIONES UTILES.bas:4878 · src/shared/expediente-dominio.ts"
+  },
+  {
+    "id": "TD03",
+    "area": "Resultado",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "Miembro y Empresa se resuelven por igualdad contra las tablas vivas",
+    "criterio": "DADO responsables y contratistas, CUANDO se filtra por miembro o empresa, ENTONCES el resultado coincide con la consulta SQL de igualdad del legacy y las opciones salen de las mismas tablas.",
+    "pasos": [
+      "Consulta: `SELECT r.idexpediente FROM expedientes_legacy.tbexpedientesresponsables r JOIN expedientes.usuarios u ON u.id_lanzadera = r.idusuario WHERE r.esjefeproyecto = 'Sí' AND u.nombre = 'Técnica Uat 01' ORDER BY 1;`.",
+      "Pide `GET /api/expedientes/tecnica?miembro=T%C3%A9cnica%20Uat%2001` y `?empresa=UATALFA` y `?empresa=UAT%20T%C3%A9cnica%20Beta%2C%20S.L.%7CUATALFA`.",
+      "Pide `GET /api/expedientes/tecnica/opciones`."
+    ],
+    "esperado": "La consulta y la API dan 9702 y 9703 para el miembro; la empresa «UATALFA» da 9702, 9703 y 9705 y la cadena de dos da solo 9702. Las opciones de empresas incluyen «UAT Técnica Beta, S.L.|UATALFA» y «UATALFA» y no «UAT Técnica Beta, S.L.» sola (es subcontratista en 9705); las de miembros incluyen «Técnica Uat 01».",
+    "ref": "00_EXPEDIENTES modules/modBusquedaVivo.bas (BV_Ejecutar, BV_SqlContratista, BV_OpcionesContratista)"
+  },
+  {
+    "id": "TD04",
+    "area": "Excel",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "El Excel lleva los mismos expedientes que la lista, por id, con el estado calculado",
+    "criterio": "DADO una lista filtrada, CUANDO se pide /api/expedientes/tecnica/exportar.xlsx con los mismos criterios, ENTONCES el libro tiene una fila por expediente de la lista, por id, con el estado calculado.",
+    "pasos": [
+      "Pide `GET /api/expedientes/tecnica/exportar.xlsx?q=UAT%20t%C3%A9cnica` con la sesión del técnico.",
+      "Abre el libro y compara las columnas ID y Estado con la lista."
+    ],
+    "esperado": "Cabecera `Content-Disposition: attachment; filename=\"busqueda-simplificada-AAAAMMDD.xlsx\"`, diez filas de datos (9701 a 9710) por id y «No aplica», «En ejecución», «Cerrado»… como estado calculado (vacío en 9710).",
+    "ref": "src/server/busqueda-tecnica.ts · src/server/exportar.ts"
+  },
+  {
+    "id": "TD05",
+    "area": "Permisos",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "Cualquier perfil autenticado lee, también «Ver como»; sin sesión es 401 y nada escribe",
+    "criterio": "DADO la API de la búsqueda técnica, CUANDO se llama sin sesión, ENTONCES responde 401; con sesión de técnico, de tramitadora o en «Ver como», responde 200; y no admite escrituras.",
+    "pasos": [
+      "Llama a `GET /api/expedientes/tecnica` sin cookie.",
+      "Llámala con la sesión del técnico y de la tramitadora.",
+      "Intenta `POST /api/expedientes/tecnica`."
+    ],
+    "esperado": "401 sin sesión; 200 con técnico y con tramitadora; la escritura se rechaza (≥ 400).",
+    "ref": "src/server/busqueda-tecnica.ts · tests/busqueda-tecnica.test.ts (permisos)"
+  },
+  {
+    "id": "TD06",
+    "area": "Pruebas automáticas",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "titulo": "Las pruebas automáticas de la búsqueda técnica (API y lógica de la pantalla) pasan",
+    "criterio": "DADO el código de la búsqueda técnica, CUANDO se ejecutan sus pruebas de Vitest, ENTONCES pasan todas: las de la API (tests/busqueda-tecnica.test.ts) y las de la lógica de la pantalla (src/web/busqueda-tecnica.test.ts).",
+    "pasos": [
+      "Ejecuta `node_modules/.bin/vitest run tests/busqueda-tecnica.test.ts src/web/busqueda-tecnica.test.ts`."
+    ],
+    "esperado": "Todas las pruebas de los dos ficheros pasan.",
+    "ref": "tests/busqueda-tecnica.test.ts · src/web/busqueda-tecnica.test.ts"
+  },
+  {
+    "id": "TD07",
+    "area": "Resultado",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "titulo": "Caracteres especiales, empates de Nº Exp y fronteras del estado calculado en la API",
+    "criterio": "DADO los expedientes «UAT borde» (ids 9711-9719), CUANDO se piden con /api/expedientes/tecnica, ENTONCES la palabra clave trata %, _, la comilla y el HTML como texto, un Nº Exp repetido devuelve los dos expedientes por id (y las opciones lo ofrecen una vez) y el estado de las fronteras de hoy es el esperado.",
+    "pasos": [
+      "Consulta: `SELECT idexpediente, codexp, titulo FROM expedientes_legacy.tbexpedientes WHERE idexpediente BETWEEN 9711 AND 9719 ORDER BY 1;`.",
+      "Pide `GET /api/expedientes/tecnica?q=50%25`, `?q=y_guion`, `?q=o'brien` y `?q=%3Cb%3Enegrita%3C%2Fb%3E`.",
+      "Pide `GET /api/expedientes/tecnica?codexp=uat-tb-99` y `GET /api/expedientes/tecnica/opciones`.",
+      "Pide `GET /api/expedientes/tecnica?q=UAT%20borde` y, con `&estado=Desconocido`, el filtro; pide también `?q=UATTB09`."
+    ],
+    "esperado": "«50%» y «y_guion» devuelven solo el 9711; «o'brien» y la etiqueta HTML devuelven solo el 9712; el Nº Exp repetido devuelve 9713 y 9714 por ese orden y `codigos` de las opciones lleva «UAT-TB-99» una sola vez. Con «UAT borde», 9715 es Ejecución, 9716 Garantía, 9717 Cerrado y 9718 Desconocido; con «Desconocido» devuelve solo el 9718; el 9719 (sin título, solo con el nemotécnico UATTB09) sale con `q=UATTB09`, sin Nº Exp y en Oferta.",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:1057-1148 y 4878-4966 · src/server/busqueda-tecnica.ts · src/shared/expediente-dominio.ts"
+  },
+  {
+    "id": "TD08",
+    "area": "Permisos",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "Los parámetros no válidos responden 400 y la base no cambia",
+    "criterio": "DADO la API de la búsqueda técnica, CUANDO se piden criterios desconocidos o vacíos o una consulta de exportación que no existe, ENTONCES responde 400 con «Parámetros no válidos: …» y ninguna tabla cambia.",
+    "pasos": [
+      "Cuenta las filas de `tbexpedientes`, `tbexpedientesresponsables` y `tbexpedientessuministradores`.",
+      "Pide con la sesión del técnico `GET /api/expedientes/tecnica?pecal=con`, `?codexp=`, `?estado=`, `?miembro=`, `?empresa=` y `GET /api/expedientes/tecnica/exportar.xlsx?consulta=otra`.",
+      "Vuelve a contar las filas."
+    ],
+    "esperado": "Las seis peticiones responden 400 con un error que empieza por «Parámetros no válidos: » y los tres recuentos son los de antes.",
+    "ref": "src/shared/busqueda-tecnica.ts · tests/busqueda-tecnica.test.ts (rechaza parámetros desconocidos o vacíos)"
+  }
+]

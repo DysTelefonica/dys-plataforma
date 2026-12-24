@@ -1,0 +1,460 @@
+[
+  {
+    "id": "IU01",
+    "area": "Acceso",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Al elegir una lista de trabajo en la bandeja aparece «Ver informe» y abre el informe de esa lista",
+    "criterio": "DADO una persona tramitadora en la bandeja, CUANDO elige una lista de trabajo, ENTONCES aparece «Ver informe» (sin lista no aparece) y lleva al informe de la tarea de ese tipo.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la bandeja ((dirección del entorno)/bandeja).",
+      "Comprueba que, sin lista de trabajo, junto a «Exportar a Excel» no hay «Ver informe».",
+      "En «Lista de trabajo» elige «A punto de recepcionar».",
+      "Pulsa «Ver informe»."
+    ],
+    "esperado": "Sin lista de trabajo no hay botón «Ver informe». Al elegir «A punto de recepcionar» aparece y, al pulsarlo, se abre (dirección del entorno)/tareas/2/informe con el título «Informe de la tarea», un resumen «A punto de recepcionar · n filas · a dd/mm/aaaa» y la tabla «EXPEDIENTES A PUNTO DE FINALIZAR/RECEPCIONAR». «Volver a la bandeja» regresa a la bandeja con esa lista elegida.",
+    "ref": "00_EXPEDIENTES forms/Form_FormTareas.cls:205-264 (ComandoVerInforme) · src/web/Bandeja.tsx · src/web/InformeTarea.tsx"
+  },
+  {
+    "id": "IU02",
+    "area": "Tipos de informe",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Estado desconocido: título, cabeceras y fila con responsables, fechas en blanco y estado calculado",
+    "criterio": "DADO un expediente al que aplica estado y está en «Desconocido», CUANDO se abre el informe de «Estado desconocido», ENTONCES la tabla se titula «EXPEDIENTES CON ESTADO DESCONOCIDO», trae las diez cabeceras del legacy y el expediente aparece con sus responsables, las fechas vacías en blanco y el estado calculado.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la bandeja ((dirección del entorno)/bandeja).",
+      "En «Lista de trabajo» elige «Estado desconocido» y pulsa «Ver informe».",
+      "Lee la fila de título y la fila de cabeceras de la tabla.",
+      "Localiza en la tabla las filas de los expedientes «UAT informe: …» que se indican en lo esperado."
+    ],
+    "esperado": "Título «EXPEDIENTES CON ESTADO DESCONOCIDO». Cabeceras, en este orden: IDExp, CÓDIGO, NEMOTÉCNICO, TÍTULO, RESP. CALIDAD, RESP. SEGURIDAD, F.INICIO, F.FIN, GARANTIAMESES, Estado. El expediente 9801 (UAT-IT-01, nemotécnico UATIT01, «UAT informe: estado desconocido») tiene RESP. CALIDAD «Tramitadora 01», RESP. SEGURIDAD «Consulta 01», F.INICIO de hace 10 días en dd/mm/aaaa, F.FIN en blanco, GARANTIAMESES «12» y Estado «Desconocido» (tiene fecha de inicio sin fecha de fin).",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:4187-4288 · 00_EXPEDIENTES classes/Expediente.cls:641-662 (ESTADOCalculadoTitulo) · 00_EXPEDIENTES modules/constructor.bas:1471-1522"
+  },
+  {
+    "id": "IU03",
+    "area": "Tipos de informe",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "A punto de recepcionar: fechas, meses de garantía y «Días para el FIN» (manda la certificación si es posterior al fin)",
+    "criterio": "DADO expedientes con fin de contrato en los próximos 15 días, CUANDO se abre el informe de «A punto de recepcionar», ENTONCES muestra las doce columnas del legacy y «Días para el FIN» cuenta hasta la mayor de la certificación y el fin de contrato, y queda en blanco sin meses de garantía.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la bandeja ((dirección del entorno)/bandeja).",
+      "En «Lista de trabajo» elige «A punto de recepcionar» y pulsa «Ver informe».",
+      "Lee la fila de título y la fila de cabeceras de la tabla.",
+      "Localiza en la tabla las filas de los expedientes «UAT informe: …» que se indican en lo esperado."
+    ],
+    "esperado": "Título «EXPEDIENTES A PUNTO DE FINALIZAR/RECEPCIONAR». Cabeceras: IDExp, CÓDIGO, NEMOTÉCNICO, TÍTULO, RESP. CALIDAD, RESP. SEGURIDAD, F.INICIO, F.FIN, F.FIN GARANTÍA, MESES GARANTÍA, F.CERTIFICACIÓN, Días para el FIN. 9802 (fin dentro de 3 días, certificación dentro de 9): Días para el FIN «9». 9803 (fin dentro de 5 días, certificación dentro de 1): «5». 9804 (fin dentro de 7 días, sin meses de garantía): MESES GARANTÍA y Días para el FIN en blanco. Las filas van por IDExp.",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:4290-4401 · 00_EXPEDIENTES classes/Expediente.cls:436-467 (DiasParaElFin) · 00_EXPEDIENTES modules/constructor.bas:1574-1623"
+  },
+  {
+    "id": "IU04",
+    "area": "Tipos de informe",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Hito a punto de recepcionar: una fila por hito, con la descripción, la fecha y los días del propio hito",
+    "criterio": "DADO un expediente con dos hitos en los próximos 15 días y otro más lejano, CUANDO se abre el informe de «Algún hito a punto de recepcionar», ENTONCES salen dos filas del expediente, una por hito en la ventana, y ninguna por el hito lejano. Corrige el defecto del Access (la asignación de la colección falla con el error 13 y el informe no se genera).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la bandeja ((dirección del entorno)/bandeja).",
+      "En «Lista de trabajo» elige «Algún hito a punto de recepcionar» y pulsa «Ver informe».",
+      "Lee la fila de título y la fila de cabeceras de la tabla.",
+      "Localiza en la tabla las filas de los expedientes «UAT informe: …» que se indican en lo esperado."
+    ],
+    "esperado": "Título «HITOS A PUNTO DE FINALIZAR/RECEPCIONAR». Cabeceras: IDExp, CÓDIGO, NEMOTÉCNICO, TÍTULO, RESP. CALIDAD, RESP. SEGURIDAD, F.INICIO, F.FIN, F.FIN GARANTÍA, MESES GARANTÍA, DESC. HITO, F.HITO, Días para el FIN. El expediente 9805 sale dos veces: «Entrega de documentación» con F.HITO de dentro de 2 días y Días para el FIN «2»; y «Recepción parcial» con F.HITO de dentro de 10 días y «10». «Hito fuera del plazo de aviso» no aparece. Una fila por hito, en orden de IDExp y fecha del hito.",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:4402-4521 (la línea 4441 asigna a ExpedienteHito lo que la colección guarda) · 00_EXPEDIENTES modules/constructor.bas:1624-1675 (la colección guarda Expediente, línea 1661) · docs/defectos-legacy.md (Informe de la tarea)"
+  },
+  {
+    "id": "IU05",
+    "area": "Tipos de informe",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Adjudicados sin contrato: columnas y fechas",
+    "criterio": "DADO un expediente adjudicado sin fechas de contrato ni garantía, CUANDO se abre el informe de «Adjudicados sin contrato», ENTONCES la tabla se titula «EXPEDIENTES ADJUDICADOS SIN DATOS DE CONTRATO» y muestra F.INICIO y F.FIN en blanco y la F.ADJUDICACIÓN.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la bandeja ((dirección del entorno)/bandeja).",
+      "En «Lista de trabajo» elige «Adjudicados sin contrato» y pulsa «Ver informe».",
+      "Lee la fila de título y la fila de cabeceras de la tabla.",
+      "Localiza en la tabla las filas de los expedientes «UAT informe: …» que se indican en lo esperado."
+    ],
+    "esperado": "Título «EXPEDIENTES ADJUDICADOS SIN DATOS DE CONTRATO». Cabeceras: IDExp, CÓDIGO, NEMOTÉCNICO, TÍTULO, RESP. CALIDAD, RESP. SEGURIDAD, F.INICIO, F.FIN, F.ADJUDICACIÓN. El expediente 9806 (UAT-IT-06) tiene F.INICIO y F.FIN en blanco y F.ADJUDICACIÓN de hace 30 días en dd/mm/aaaa.",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:4522-4619 · 00_EXPEDIENTES modules/constructor.bas:1676-1727"
+  },
+  {
+    "id": "IU06",
+    "area": "Tipos de informe",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Adjudicados de TSOL sin CodS4H: columnas y fechas",
+    "criterio": "DADO un expediente adjudicado cuyo contratista principal es TSOL y sin CodS4H, CUANDO se abre el informe de «Adjudicados TSOL sin CodS4H», ENTONCES la tabla se titula «EXPEDIENTES ADJUDICADOS DE TSOL SIN DATOS DE CodS4H» y lo lista con sus fechas.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la bandeja ((dirección del entorno)/bandeja).",
+      "En «Lista de trabajo» elige «Adjudicados TSOL sin CodS4H» y pulsa «Ver informe».",
+      "Lee la fila de título y la fila de cabeceras de la tabla.",
+      "Localiza en la tabla las filas de los expedientes «UAT informe: …» que se indican en lo esperado."
+    ],
+    "esperado": "Título «EXPEDIENTES ADJUDICADOS DE TSOL SIN DATOS DE CodS4H». Cabeceras: IDExp, CÓDIGO, NEMOTÉCNICO, TÍTULO, RESP. CALIDAD, RESP. SEGURIDAD, F.INICIO, F.FIN, F.ADJUDICACIÓN. El expediente 9807 (UAT-IT-07) aparece con F.INICIO de hace 10 días, F.FIN de dentro de 200 días y F.ADJUDICACIÓN de hace 20 días. El 9806 (adjudicado con CodS4H y sin TSOL) no aparece.",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:4620-4717 · 00_EXPEDIENTES modules/constructor.bas:1728-1782"
+  },
+  {
+    "id": "IU07",
+    "area": "Tipos de informe",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Ofertas sin resolución: el informe lista las ofertas, no los adjudicados de TSOL",
+    "criterio": "DADO una oferta sin resolver desde hace más de 45 días y un adjudicado de TSOL sin CodS4H, CUANDO se abre el informe de «En fase de oferta por mucho tiempo», ENTONCES lista la oferta y no el adjudicado de TSOL. Corrige el defecto del Access (recorre la colección de adjudicados de TSOL en vez de la de ofertas).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la bandeja ((dirección del entorno)/bandeja).",
+      "En «Lista de trabajo» elige «En fase de oferta por mucho tiempo» y pulsa «Ver informe».",
+      "Lee la fila de título y la fila de cabeceras de la tabla.",
+      "Localiza en la tabla las filas de los expedientes «UAT informe: …» que se indican en lo esperado."
+    ],
+    "esperado": "Título «EXPEDIENTES EN FASE DE OFERTA SIN RESOLUCIÓN POR MÁS DE 45 DÍAS». Cabeceras: IDExp, CÓDIGO, NEMOTÉCNICO, TÍTULO, RESP. CALIDAD, RESP. SEGURIDAD, F.OFERTA. El expediente 9808 (UAT-IT-08) aparece con F.OFERTA de hace 60 días. El 9807 (adjudicado de TSOL, que sí sale en el informe del tipo anterior) no aparece aquí.",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:4718-4804 (la línea 4744 recorre ColExpedientesAdjudicadosTSOLSinCodS4H) · 00_EXPEDIENTES modules/constructor.bas:1783-1836 · 00_EXPEDIENTES modules/Variables Globales.bas:323 (45 días) · docs/defectos-legacy.md (Informe de la tarea)"
+  },
+  {
+    "id": "IU08",
+    "area": "Tipos de informe",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El nemotécnico es el calculado: un basado de AM lleva el del padre con _CBnn",
+    "criterio": "DADO un contrato basado de un acuerdo marco con ordinal 2, CUANDO aparece en un informe, ENTONCES su NEMOTÉCNICO es el calculado (el del padre, «_CB02») y no el guardado.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la bandeja ((dirección del entorno)/bandeja).",
+      "En «Lista de trabajo» elige «En fase de oferta por mucho tiempo» y pulsa «Ver informe».",
+      "Localiza la fila del expediente 9811 («UAT informe: basado en oferta»)."
+    ],
+    "esperado": "El expediente 9811 (UAT-IT-11) muestra NEMOTÉCNICO «UATIT10_CB02»: el nemotécnico del acuerdo marco 9810 (UATIT10), «_CB» y el ordinal con dos cifras. No muestra el valor guardado en la ficha.",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:4968-5021 (GetNemotecnicoCalculado) · src/shared/expediente-dominio.ts (nemotecnicoCalculado)"
+  },
+  {
+    "id": "IU09",
+    "area": "Impresión",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "El informe tiene «Imprimir» y, al imprimir, solo salen el título y la tabla",
+    "criterio": "DADO un informe abierto, CUANDO se pulsa «Imprimir» o se ve la vista de impresión, ENTONCES el navegador abre su diálogo de impresión y la página impresa conserva el título del informe y la tabla (con las cabeceras repetidas en cada hoja) sin menú lateral, cabecera de la aplicación ni botones. Propio de la web: el legacy abría un fichero HTML en el navegador.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la bandeja ((dirección del entorno)/bandeja).",
+      "En «Lista de trabajo» elige «A punto de recepcionar» y pulsa «Ver informe».",
+      "Comprueba que arriba hay un botón «Imprimir» y un enlace «Volver a la bandeja».",
+      "Pulsa «Imprimir» y mira la vista previa del navegador (o imprime a PDF)."
+    ],
+    "esperado": "«Imprimir» está activo. La vista previa muestra «Informe de la tarea», el resumen y la tabla completa, en horizontal, sin el menú lateral, la barra superior ni los botones «Imprimir» y «Volver a la bandeja».",
+    "ref": "src/web/InformeTarea.tsx · src/web/styles.css (@media print) · design/system.md"
+  },
+  {
+    "id": "IU10",
+    "area": "Estados",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Con la lista vacía el informe muestra el título y las cabeceras, sin filas",
+    "criterio": "DADO una tarea sin expedientes, CUANDO se abre su informe, ENTONCES la tabla trae el título y las cabeceras y ninguna fila, con el aviso «Sin expedientes».",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la bandeja ((dirección del entorno)/bandeja).",
+      "En «Lista de trabajo» elige «A punto de recepcionar» y pulsa «Ver informe».",
+      "Si la lista no está vacía, espera a un día en que ningún expediente tenga el fin de contrato en los próximos 15 días. En la ejecución automática se sustituye la respuesta del servidor por una lista sin filas: la lista vacía real la comprueba ID05."
+    ],
+    "esperado": "La tabla «EXPEDIENTES A PUNTO DE FINALIZAR/RECEPCIONAR» muestra sus doce cabeceras y ninguna fila; debajo, «Sin expedientes» y «Ninguno cumple hoy las condiciones de esta tarea.». El resumen dice «0 filas».",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:4321-4325 (con la colección vacía cierra la tabla tras las cabeceras; el botón del legacy solo se habilita con una fila elegida) · src/web/InformeTarea.tsx"
+  },
+  {
+    "id": "IU11",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El técnico puede ver el informe (es de solo lectura)",
+    "criterio": "DADO una persona técnica, CUANDO abre la bandeja, elige una lista y pulsa «Ver informe», ENTONCES ve el mismo informe que la persona tramitadora y la pantalla no ofrece ninguna acción de escritura.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la bandeja ((dirección del entorno)/bandeja).",
+      "En «Lista de trabajo» elige «A punto de recepcionar» y pulsa «Ver informe».",
+      "Anota las filas de los expedientes 9802, 9803 y 9804."
+    ],
+    "esperado": "Se abre «Informe de la tarea» con la tabla completa y las tres filas con los mismos valores que ve la tramitadora (Días para el FIN «9», «5» y en blanco). Solo hay «Volver a la bandeja» e «Imprimir».",
+    "ref": "00_EXPEDIENTES forms/Form_FormTareas.cls (sin comprobación de rol) · src/server/informe-tarea.ts"
+  },
+  {
+    "id": "IU12",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Quien ve como otra persona recibe el mismo informe",
+    "criterio": "DADO una administradora que ve como la tramitadora, CUANDO abre el informe de una tarea, ENTONCES el informe es el mismo (las listas son globales, no por persona) y sigue siendo de solo lectura.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Entra en «Personas» y pulsa «Ver como Tramitadora»; escribe el motivo «Prueba UAT del informe» y empieza a ver como Tramitadora.",
+      "Abre la bandeja ((dirección del entorno)/bandeja).",
+      "En «Lista de trabajo» elige «A punto de recepcionar» y pulsa «Ver informe»."
+    ],
+    "esperado": "El aviso «Suplantación activa: solo lectura» sigue visible y el informe muestra las filas de 9802, 9803 y 9804 con Días para el FIN «9», «5» y en blanco, como para la tramitadora.",
+    "ref": "uat/datos/casos-ficha.json (U03: Ver como) · tests/informe-tarea.test.ts"
+  },
+  {
+    "id": "IU13",
+    "area": "Estados",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Un tipo de tarea que no existe dice «Tipo de tarea no codificada»",
+    "criterio": "DADO una dirección con un tipo de tarea que no existe, CUANDO se abre, ENTONCES la pantalla dice «Tipo de tarea no codificada» y no muestra tabla.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/tareas/9/informe."
+    ],
+    "esperado": "El título sigue siendo «Informe de la tarea», el resumen dice «Tipo de tarea no codificada» y no hay tabla.",
+    "ref": "00_EXPEDIENTES forms/Form_FormTareas.cls:247-249 · src/web/InformeTarea.tsx"
+  },
+  {
+    "id": "IU14",
+    "area": "Tipos de informe",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "A punto de recepcionar: la ventana es [hoy, hoy+15); entra el fin de hoy y el de dentro de 14 días, no el de ayer, el de 15 días ni un acuerdo marco",
+    "criterio": "DADO expedientes con el fin de contrato hoy, dentro de 14 días, dentro de 15 días y ayer, y un acuerdo marco con el fin dentro de 3 días, CUANDO se abre el informe de «A punto de recepcionar», ENTONCES salen solo los dos primeros (el último día de la ventana es hoy + 14), y «Días para el FIN» cuenta 0 y 14; con 0 meses de garantía el dato existe y se ve «0».",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la bandeja ((dirección del entorno)/bandeja).",
+      "En «Lista de trabajo» elige «A punto de recepcionar» y pulsa «Ver informe».",
+      "Lee la fila de título y la fila de cabeceras de la tabla.",
+      "Localiza en la tabla las filas de los expedientes «UAT informe: …» que se indican en lo esperado."
+    ],
+    "esperado": "9812 (UAT-IT-12, fin hoy): F.FIN de hoy, MESES GARANTÍA «12» y Días para el FIN «0». 9813 (UAT-IT-13, fin dentro de 14 días): MESES GARANTÍA «0», F.FIN GARANTÍA y F.CERTIFICACIÓN en blanco y Días para el FIN «14». No aparecen 9814 (fin dentro de 15 días), 9815 (fin ayer) ni 9816 (acuerdo marco: la lista solo trae basados e individuales).",
+    "ref": "00_EXPEDIENTES modules/constructor.bas:1574-1623 · 00_EXPEDIENTES classes/Expediente.cls:436-467 (DiasParaElFin) · src/server/tareas.ts (condicionTarea 2)"
+  },
+  {
+    "id": "IU15",
+    "area": "Tipos de informe",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Hito a punto de recepcionar: entran el hito de hoy y los de dentro de 14 días (con empate de fecha, por id) y no el de dentro de 15 días ni el de ayer",
+    "criterio": "DADO un expediente con hitos hoy, dos dentro de 14 días, uno dentro de 15 y uno de ayer, CUANDO se abre el informe de «Algún hito a punto de recepcionar», ENTONCES salen tres filas del expediente (hoy, y los dos del último día de la ventana, por id) y ninguna por el de 15 días ni por el de ayer.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la bandeja ((dirección del entorno)/bandeja).",
+      "En «Lista de trabajo» elige «Algún hito a punto de recepcionar» y pulsa «Ver informe».",
+      "Lee la fila de título y la fila de cabeceras de la tabla.",
+      "Localiza en la tabla las filas de los expedientes «UAT informe: …» que se indican en lo esperado."
+    ],
+    "esperado": "El expediente 9817 (UAT-IT-17) sale tres veces: «Hito de hoy» con F.HITO de hoy y Días para el FIN «0»; «Hito del último día A» con F.HITO de dentro de 14 días y «14»; y debajo «Hito del último día B» con la misma fecha y «14». No aparecen «Hito dentro de 15 días» ni «Hito de ayer».",
+    "ref": "00_EXPEDIENTES modules/constructor.bas:1624-1675 · docs/defectos-legacy.md (Informe de la tarea) · src/server/informe-tarea.ts"
+  },
+  {
+    "id": "IU16",
+    "area": "Tipos de informe",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Ofertas sin resolución: 45 días justos entran y 44 no; las perdidas o adjudicadas tampoco",
+    "criterio": "DADO ofertas de hace 45 y de hace 44 días, una perdida y otra adjudicada, CUANDO se abre el informe de «En fase de oferta por mucho tiempo», ENTONCES sale la de hace 45 días (más de 44) y no la de hace 44, ni la perdida ni la adjudicada.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la bandeja ((dirección del entorno)/bandeja).",
+      "En «Lista de trabajo» elige «En fase de oferta por mucho tiempo» y pulsa «Ver informe».",
+      "Lee la fila de título y la fila de cabeceras de la tabla.",
+      "Localiza en la tabla las filas de los expedientes «UAT informe: …» que se indican en lo esperado."
+    ],
+    "esperado": "El expediente 9818 (UAT-IT-18) aparece con F.OFERTA de hace 45 días. No aparecen 9819 (oferta de hace 44 días), 9820 (oferta de hace 90 días, perdida) ni 9821 (oferta de hace 90 días, adjudicada).",
+    "ref": "00_EXPEDIENTES modules/constructor.bas:1783-1836 · 00_EXPEDIENTES modules/Variables Globales.bas:323 (45 días) · src/server/tareas.ts (condicionTarea 6)"
+  },
+  {
+    "id": "IU17",
+    "area": "Tipos de informe",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Estado desconocido: sin aplicar estado no entra, y con el cálculo fallido el Estado queda en blanco",
+    "criterio": "DADO un expediente en «Desconocido» que no aplica estado y otro en «Desconocido» cuyo fin de contrato ya pasó sin fin de garantía, CUANDO se abre el informe de «Estado desconocido», ENTONCES no sale el primero y el segundo sale con el Estado en blanco (el legacy deja la celda vacía cuando el cálculo falla).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la bandeja ((dirección del entorno)/bandeja).",
+      "En «Lista de trabajo» elige «Estado desconocido» y pulsa «Ver informe».",
+      "Lee la fila de título y la fila de cabeceras de la tabla.",
+      "Localiza en la tabla las filas de los expedientes «UAT informe: …» que se indican en lo esperado."
+    ],
+    "esperado": "El expediente 9823 (UAT-IT-23) aparece con F.INICIO de hace 400 días, F.FIN de hace 5 días, GARANTIAMESES «12» y el Estado en blanco. No aparece 9822 (UAT-IT-22, estado «Desconocido» guardado pero sin aplicar estado).",
+    "ref": "00_EXPEDIENTES modules/constructor.bas:1471-1522 · 00_EXPEDIENTES modules/FUNCIONES UTILES.bas:4964 (GetESTADOCalculado, error 13) · src/server/informe-tarea.ts"
+  },
+  {
+    "id": "IU18",
+    "area": "Tipos de informe",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Adjudicados: sin aplicar estado, con meses de garantía, con CodS4H o sin tareas S4H no entran",
+    "criterio": "DADO adjudicados que no cumplen alguna de las condiciones (sin aplicar estado, con meses de garantía, de TSOL con CodS4H o de TSOL sin aplicar tareas S4H), CUANDO se abren los informes de «Adjudicados sin contrato» y de «Adjudicados TSOL sin CodS4H», ENTONCES esos expedientes no salen.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la bandeja ((dirección del entorno)/bandeja).",
+      "En «Lista de trabajo» elige «Adjudicados sin contrato» y pulsa «Ver informe».",
+      "Comprueba que no están 9824 ni 9825.",
+      "En «Lista de trabajo» elige «Adjudicados TSOL sin CodS4H» y pulsa «Ver informe».",
+      "Comprueba que no están 9826 ni 9827."
+    ],
+    "esperado": "En «Adjudicados sin contrato» no aparecen 9824 (UAT-IT-24, sin aplicar estado) ni 9825 (UAT-IT-25, con 12 meses de garantía) y sí 9806. En «Adjudicados TSOL sin CodS4H» no aparecen 9826 (UAT-IT-26, con CodS4H) ni 9827 (UAT-IT-27, sin aplicar tareas S4H) y sí 9807.",
+    "ref": "00_EXPEDIENTES modules/constructor.bas:1676-1782 · src/server/tareas.ts (condicionTarea 4 y 5)"
+  },
+  {
+    "id": "IU19",
+    "area": "Estados",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Un informe con decenas de filas las trae todas, por IDExp, sin tope ni paginación",
+    "criterio": "DADO 45 expedientes más en el informe de «Adjudicados sin contrato», CUANDO se abre, ENTONCES la tabla lleva todas las filas (la de 9806 y las 45 nuevas), ordenadas por IDExp, y el resumen cuenta las filas.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la bandeja ((dirección del entorno)/bandeja).",
+      "En «Lista de trabajo» elige «Adjudicados sin contrato» y pulsa «Ver informe».",
+      "Mira el resumen de arriba y baja hasta el final de la tabla."
+    ],
+    "esperado": "El resumen dice «Adjudicados sin contrato · n filas · a dd/mm/aaaa» con n de al menos 46. La tabla incluye el 9806 y del 9830 («UAT informe masivo 01», UAT-IM-01) al 9874 («UAT informe masivo 45», UAT-IM-45), sin saltos, por IDExp, y no hay paginación.",
+    "ref": "00_EXPEDIENTES forms/Form_FormTareas.cls:205-264 (todas las filas del tipo) · src/server/informe-tarea.ts"
+  },
+  {
+    "id": "IU20",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Sin sesión el informe pide iniciar sesión y no muestra la tabla",
+    "criterio": "DADO una persona sin sesión, CUANDO abre (dirección del entorno)/tareas/2/informe, ENTONCES la aplicación pide iniciar sesión y no muestra el informe; CUANDO inicia sesión, ENTONCES puede abrirlo.",
+    "pasos": [
+      "Abre (dirección del entorno)/tareas/2/informe sin haber iniciado sesión.",
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/tareas/2/informe."
+    ],
+    "esperado": "Sin sesión aparece el formulario «Correo electrónico» y «Contraseña», sin «Informe de la tarea» ni tabla. Tras iniciar sesión, el informe se abre con la tabla «EXPEDIENTES A PUNTO DE FINALIZAR/RECEPCIONAR».",
+    "ref": "src/server/informe-tarea.ts · tests/informe-tarea.test.ts (sin sesión 401)"
+  },
+  {
+    "id": "IU21",
+    "area": "Estados",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Los tipos de tarea que no existen (0, 7 o letras) dicen «Tipo de tarea no codificada» y no muestran tabla",
+    "criterio": "DADO una dirección con un tipo de tarea fuera de 1 a 6 o que no es un número, CUANDO se abre, ENTONCES la pantalla dice «Tipo de tarea no codificada» y no muestra tabla ni pide datos al servidor.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la bandeja ((dirección del entorno)/bandeja).",
+      "Abre (dirección del entorno)/tareas/0/informe, (dirección del entorno)/tareas/7/informe y (dirección del entorno)/tareas/abc/informe, una tras otra."
+    ],
+    "esperado": "En las tres, el título es «Informe de la tarea», el resumen dice «Tipo de tarea no codificada», no hay tabla y «Imprimir» está desactivado.",
+    "ref": "00_EXPEDIENTES forms/Form_FormTareas.cls:247-249 · src/web/InformeTarea.tsx · tests/informe-tarea.test.ts (el tipo no existe: 400)"
+  },
+  {
+    "id": "ID01",
+    "area": "Resultado",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "Las seis tablas coinciden con la base: mismos expedientes, por IDExp",
+    "criterio": "DADO la base de pruebas con la preparación del informe, CUANDO se pide `GET /api/tareas/<tipo>/informe` de cada tipo, ENTONCES las filas son las de la condición legacy de la tarea (por hito en el tipo 3), ordenadas por IDExp.",
+    "pasos": [
+      "Para cada tipo, consulta los ids con la condición de `constructor.bas` (`SELECT idexpediente FROM expedientes_legacy.tbexpedientes WHERE …`; en el tipo 3, un id por hito).",
+      "Pide `GET /api/tareas/<tipo>/informe` con la sesión de la tramitadora y compara la columna IDExp."
+    ],
+    "esperado": "Para los seis tipos, la columna IDExp del informe es la lista de SQL, en orden ascendente (y con el id repetido por cada hito en el tipo 3). El título y el número de cabeceras son los del legacy.",
+    "ref": "src/server/informe-tarea.ts · src/server/tareas.ts · tests/informe-tarea.test.ts · 00_EXPEDIENTES modules/constructor.bas:1471-1836"
+  },
+  {
+    "id": "ID02",
+    "area": "Resultado",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "«Días para el FIN» sigue la regla del legacy",
+    "criterio": "DADO expedientes con fin de contrato próximo, CUANDO se pide el informe del tipo 2, ENTONCES «Días para el FIN» es la diferencia de días entre hoy y la mayor de la certificación y el fin, y queda en blanco si faltan el fin o los meses de garantía.",
+    "pasos": [
+      "Calcula con SQL `max(fechacertificacion, fechafincontrato) - hoy` para los expedientes 9802, 9803 y 9804 (hoy en Madrid).",
+      "Pide `GET /api/tareas/2/informe` y compara la última columna."
+    ],
+    "esperado": "9802: 9; 9803: 5; 9804: vacío. En todas las filas del informe la última columna coincide con el cálculo de SQL.",
+    "ref": "00_EXPEDIENTES classes/Expediente.cls:436-467 · src/shared/informe-tarea.ts · src/shared/informe-tarea.test.ts"
+  },
+  {
+    "id": "ID03",
+    "area": "Resultado",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "titulo": "El tipo 3 da una fila por hito de la ventana de aviso",
+    "criterio": "DADO un expediente con dos hitos en los próximos 15 días y otro fuera, CUANDO se pide el informe del tipo 3, ENTONCES hay una fila por hito de la ventana (tantas como hitos con `fechahito` en [hoy, hoy+15)), con la descripción, la fecha y los días del propio hito. Corrige el defecto del Access.",
+    "pasos": [
+      "Cuenta los hitos con `fechahito >= hoy AND fechahito < hoy + 15` y los del expediente 9805.",
+      "Pide `GET /api/tareas/3/informe` y compara el número de filas y las del expediente 9805."
+    ],
+    "esperado": "El número de filas es el de hitos de la ventana; 9805 aparece dos veces («Entrega de documentación», «Recepción parcial») y no con «Hito fuera del plazo de aviso».",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:4441 · 00_EXPEDIENTES modules/constructor.bas:1661 · docs/defectos-legacy.md (Informe de la tarea)"
+  },
+  {
+    "id": "ID04",
+    "area": "Resultado",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "titulo": "El tipo 6 lista las ofertas sin resolución, no los adjudicados de TSOL",
+    "criterio": "DADO una oferta sin resolver desde hace más de 45 días y un adjudicado de TSOL sin CodS4H, CUANDO se pide el informe del tipo 6, ENTONCES salen las ofertas y no el adjudicado. Corrige el defecto del Access.",
+    "pasos": [
+      "Consulta las ofertas: `fechaoferta` con más de 44 días, sin `fechaperdida`, `fechadesestimada` ni `fechaadjudicacion`.",
+      "Pide `GET /api/tareas/6/informe` y `GET /api/tareas/5/informe` y compara."
+    ],
+    "esperado": "Los ids del tipo 6 son los de las ofertas (entre ellos 9808 y 9811); 9807, que sale en el tipo 5, no sale en el 6.",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:4744 · 00_EXPEDIENTES modules/constructor.bas:1783-1836 · docs/defectos-legacy.md (Informe de la tarea)"
+  },
+  {
+    "id": "ID05",
+    "area": "Permisos",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "El informe es de solo lectura y exige sesión; la lista vacía real devuelve título y cabeceras",
+    "criterio": "DADO el servidor, CUANDO se piden los informes sin sesión, con la del técnico o con una suplantación, ENTONCES responde 401 sin sesión y el mismo informe a las demás; no cambia ninguna tabla; y con la lista vacía devuelve título y cabeceras sin filas.",
+    "pasos": [
+      "Pide `GET /api/tareas/2/informe` sin sesión y con la del técnico; cuenta las filas de `tbexpedientes` y `tbexpedienteshitos` antes y después de pedir los seis tipos.",
+      "Ejecuta con Vitest las pruebas del informe de permisos, solo lectura y lista vacía (`tests/informe-tarea.test.ts`)."
+    ],
+    "esperado": "Sin sesión, 401; con la sesión del técnico, 200 y el mismo cuerpo que la tramitadora; los recuentos de tablas no cambian. En Vitest pasan las pruebas «sin sesión», «es de lectura», «lo ve una persona técnica…» y «con la lista vacía…».",
+    "ref": "src/server/informe-tarea.ts · tests/informe-tarea.test.ts"
+  },
+  {
+    "id": "ID06",
+    "area": "Pruebas automáticas",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "Las pruebas automáticas del informe de la tarea pasan",
+    "criterio": "DADO el código del informe de la tarea, CUANDO se ejecutan sus pruebas de Vitest, ENTONCES pasan todas: la API (`tests/informe-tarea.test.ts`) y las reglas puras de fechas y días (`src/shared/informe-tarea.test.ts`).",
+    "pasos": [
+      "Ejecuta `node_modules/.bin/vitest run tests/informe-tarea.test.ts src/shared/informe-tarea.test.ts`."
+    ],
+    "esperado": "Todas las pruebas de los dos ficheros pasan.",
+    "ref": "tests/informe-tarea.test.ts · src/shared/informe-tarea.test.ts"
+  },
+  {
+    "id": "ID07",
+    "area": "Resultado",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "Las fronteras de las ventanas (15 días de aviso y 45 de oferta) coinciden con SQL en los informes",
+    "criterio": "DADO fines de contrato, hitos y ofertas en el borde de sus ventanas, CUANDO se piden los informes de los tipos 2, 3 y 6, ENTONCES entran el fin de hoy y el de dentro de 14 días, los hitos de hoy y de dentro de 14 días y la oferta de hace 45 días, y no entran el fin de ayer ni el de dentro de 15 días, los hitos de ayer ni de dentro de 15 días, ni la oferta de hace 44 días.",
+    "pasos": [
+      "Consulta con SQL los días que faltan para el fin de contrato de 9812 a 9816, los de los cinco hitos de 9817 y los días que hace de las ofertas 9818 a 9821 (hoy en Madrid).",
+      "Pide `GET /api/tareas/2/informe`, `GET /api/tareas/3/informe` y `GET /api/tareas/6/informe` con la sesión de la tramitadora y busca esos ids."
+    ],
+    "esperado": "Tipo 2: salen 9812 y 9813 (con «Días para el FIN» 0 y 14) y no 9814, 9815 ni 9816. Tipo 3: 9817 sale con «Hito de hoy», «Hito del último día A» y «Hito del último día B» y no con los de 15 días ni de ayer. Tipo 6: sale 9818 y no 9819, 9820 ni 9821.",
+    "ref": "src/server/tareas.ts (condicionTarea) · 00_EXPEDIENTES modules/constructor.bas:1471-1836 · tests/informe-tarea.test.ts (fronteras)"
+  },
+  {
+    "id": "ID08",
+    "area": "Permisos",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "El informe rechaza un tipo que no existe con 400 y «Tipo de tarea no codificada», y no escribe nada",
+    "criterio": "DADO la API del informe, CUANDO se pide un tipo fuera de 1 a 6 o que no es un número, ENTONCES responde 400 con «Tipo de tarea no codificada» y ninguna tabla cambia.",
+    "pasos": [
+      "Cuenta las filas de `tbexpedientes` y `tbexpedienteshitos`.",
+      "Pide `GET /api/tareas/0/informe`, `/api/tareas/7/informe` y `/api/tareas/abc/informe` con la sesión de la tramitadora.",
+      "Vuelve a contar las filas."
+    ],
+    "esperado": "Las tres peticiones responden 400 con el error «Tipo de tarea no codificada» y los recuentos de las tablas no cambian.",
+    "ref": "src/server/informe-tarea.ts · tests/informe-tarea.test.ts (el tipo no existe: 400)"
+  }
+]

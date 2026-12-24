@@ -30,9 +30,11 @@ beforeAll(async () => {
     VALUES (9001, 'ZZEJERCITO')`.execute(bd.db);
   await sql`INSERT INTO expedientes.usuarios (id, email, nombre, cargo, perfil, password_hash, id_lanzadera)
     OVERRIDING SYSTEM VALUE
-    VALUES (9001, 'zoe@ejemplo.invalid', 'Zoe Zeta', 'Cargo', 'Consulta', 'x', 9101),
-           (9002, 'quim@ejemplo.invalid', 'Quim Zeta', 'Cargo', 'Consulta', 'x', 9102),
-           (9003, 'jose@ejemplo.invalid', 'Jose Zz', 'Cargo', 'Consulta', 'x', 9103)`.execute(bd.db);
+    VALUES (9001, 'personaz3@ejemplo.invalid', 'Persona Z3', 'Cargo', 'Consulta', 'x', 9101),
+           (9002, 'personaz2@ejemplo.invalid', 'Persona Z2', 'Cargo', 'Consulta', 'x', 9102),
+           (9003, 'personaz1@ejemplo.invalid', 'Persona Z1', 'Cargo', 'Consulta', 'x', 9103)`.execute(
+    bd.db,
+  );
   await sql`
     INSERT INTO expedientes_legacy.tbexpedientes
       (idexpediente, idexpedientepadre, titulo, nemotecnico, codexplargo, esam, eslote, esbasado,
@@ -60,7 +62,7 @@ beforeAll(async () => {
            (9003, 9002, NULL, 'Sí', 'No'),
            (9004, 9002, NULL, 'Sí', 'No')`.execute(bd.db);
   await sql`INSERT INTO expedientes_legacy.tbcomerciales (idcomercial, comercial)
-    VALUES (9001, 'Ana Zz'), (9002, 'Bea Zz')`.execute(bd.db);
+    VALUES (9001, 'Comercial Zz 01'), (9002, 'Comercial Zz 02')`.execute(bd.db);
   await sql`INSERT INTO expedientes_legacy.tbexpedientescomerciales (idexpediente, idcomercial)
     VALUES (9003, 9001), (9003, 9002)`.execute(bd.db);
   await sql`INSERT INTO expedientes_legacy.tbexpedientesresponsables
@@ -112,10 +114,10 @@ describe("GET /api/busqueda: criterios", () => {
     ["ámbito sin distinguir mayúsculas", "?ambito=zzamb", [9003, 9004]],
     ["Nº Exp igual al código", "?codigo=ZZ-0005", [9005]],
     ["idexp", "?idexp=9002", [9002]],
-    ["técnico de seguridad", "?tecnico=zoe%20zeta", [9003]],
-    ["calidad", "?calidad=Quim%20Zeta", [9003, 9004]],
-    ["comercial contiene el nombre", "?comercial=bea", [9003]],
-    ["jefe de proyecto", "?jp=jose", [9003]],
+    ["técnico de seguridad", "?tecnico=persona%20z3", [9003]],
+    ["calidad", "?calidad=Persona%20Z2", [9003, 9004]],
+    ["comercial contiene el nombre", "?comercial=zz%2002", [9003]],
+    ["jefe de proyecto", "?jp=persona%20z1", [9003]],
     ["rac", "?rac=rac%20zz", [9003]],
     ["post-AGEDO solo", "?q=zzfix&postagedo=solo", [9003]],
     ["post-AGEDO no: No o nulo", "?q=zzfix&postagedo=no", [9001, 9002, 9004, 9005, 9006]],
@@ -324,10 +326,10 @@ describe("GET /api/busqueda/opciones", () => {
     expect(o.ambitos).toEqual(expect.arrayContaining(["ZZAMB", "DEFENSA"]));
     expect(o.codigos).toContain("ZZ-0003");
     expect(o.ids).toEqual(expect.arrayContaining([1, 150, 9001, 9006]));
-    expect(o.tecnicos).toContain("Zoe Zeta");
-    expect(o.calidad).toContain("Quim Zeta");
-    expect(o.comerciales).toEqual(expect.arrayContaining(["Ana Zz", "Bea Zz"]));
-    expect(o.jps).toContain("Jose Zz");
+    expect(o.tecnicos).toContain("Persona Z3");
+    expect(o.calidad).toContain("Persona Z2");
+    expect(o.comerciales).toEqual(expect.arrayContaining(["Comercial Zz 01", "Comercial Zz 02"]));
+    expect(o.jps).toContain("Persona Z1");
     expect(o.racs).toContain("Rac Zz");
   });
 

@@ -8,10 +8,10 @@ import type { OpcionesEntidadesFicha } from "../src/shared/entidades-ficha.js";
 import type { Ficha } from "../src/shared/ficha.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
+  ADMIN1,
+  ADMIN2,
   CONSULTA,
-  IVAN,
   limpiarEstado,
-  MARTA,
   SESSION_SECRET,
   sesionDe,
   TRAMITADORA,
@@ -24,10 +24,10 @@ let cookie: { cookie: string };
 let avisos: number[];
 let fallaElAviso = false;
 
-const CARLA = { id: 0, lanzadera: 0 };
-const MARTA_ID = { id: 0, lanzadera: 0 };
+const TRAMITADORA1_ID = { id: 0, lanzadera: 0 };
+const ADMIN1_ID = { id: 0, lanzadera: 0 };
 const CONSULTA_ID = { id: 0 };
-const IVAN_ID = { lanzadera: 0 };
+const ADMIN2_ID = { lanzadera: 0 };
 
 const EXP = 9611;
 const OTRO = 9612;
@@ -56,18 +56,18 @@ beforeAll(async () => {
   await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   const usuarios = await sql<{ id: number; email: string; lanzadera: number }>`
     SELECT id, email, id_lanzadera AS lanzadera FROM expedientes.usuarios
-    WHERE email IN (${TRAMITADORA}, ${MARTA}, ${CONSULTA}, ${IVAN})`.execute(bd.db);
+    WHERE email IN (${TRAMITADORA}, ${ADMIN1}, ${CONSULTA}, ${ADMIN2})`.execute(bd.db);
   for (const u of usuarios.rows) {
     if (u.email === TRAMITADORA) {
-      CARLA.id = u.id;
-      CARLA.lanzadera = u.lanzadera;
-    } else if (u.email === MARTA) {
-      MARTA_ID.id = u.id;
-      MARTA_ID.lanzadera = u.lanzadera;
+      TRAMITADORA1_ID.id = u.id;
+      TRAMITADORA1_ID.lanzadera = u.lanzadera;
+    } else if (u.email === ADMIN1) {
+      ADMIN1_ID.id = u.id;
+      ADMIN1_ID.lanzadera = u.lanzadera;
     } else if (u.email === CONSULTA) {
       CONSULTA_ID.id = u.id;
-    } else if (u.email === IVAN) {
-      IVAN_ID.lanzadera = u.lanzadera;
+    } else if (u.email === ADMIN2) {
+      ADMIN2_ID.lanzadera = u.lanzadera;
     }
   }
 
@@ -199,7 +199,10 @@ describe("GET /api/expedientes/:id/entidades/opciones", () => {
     expect(body.cpvs.map((c) => c.nombre)).toContain("72000000-5 Servicios TI");
     expect(body.lugares.map((l) => l.nombre)).toContain("Base Naval");
     expect(body.pecal.map((p) => p.nombre)).toEqual(["N/A", "PECAL 2110", "PECAL 2210"]);
-    expect(body.racs[0]).toMatchObject({ nombre: "RAC Norte", correo: "rac.norte@ejemplo.invalid" });
+    expect(body.racs[0]).toMatchObject({
+      nombre: "RAC Norte",
+      correo: "rac.norte@ejemplo.invalid",
+    });
     expect(body.usuarios.length).toBeGreaterThan(0);
   });
 });
@@ -215,7 +218,11 @@ describe("Comerciales", () => {
     expect(alta.statusCode, alta.body).toBe(204);
     expect(avisos).toEqual([EXP]);
     expect(await ultimoCambio()).toEqual([
-      { idexpediente: EXP, fechacambio: "2026-12-16T13:00:00", idusuariocambio: CARLA.lanzadera },
+      {
+        idexpediente: EXP,
+        fechacambio: "2026-12-16T13:00:00",
+        idusuariocambio: TRAMITADORA1_ID.lanzadera,
+      },
     ]);
 
     // Duplicado: no-op silencioso
@@ -355,7 +362,7 @@ describe("RAC", () => {
 describe("Responsables", () => {
   it("alta (permite 0 JPs y 0 avisos, rechaza duplicado), edición de flags y baja", async () => {
     const alta = await post(`/api/expedientes/${EXP}/responsables`, {
-      idUsuario: CARLA.lanzadera,
+      idUsuario: TRAMITADORA1_ID.lanzadera,
       esPreventa: true,
       esJefeProyecto: false,
       correoSiempre: false,
@@ -365,7 +372,7 @@ describe("Responsables", () => {
 
     // Duplicado -> 409
     const dup = await post(`/api/expedientes/${EXP}/responsables`, {
-      idUsuario: CARLA.lanzadera,
+      idUsuario: TRAMITADORA1_ID.lanzadera,
       esPreventa: false,
       esJefeProyecto: true,
       correoSiempre: true,
@@ -376,7 +383,7 @@ describe("Responsables", () => {
     expect(f.entidades.detalle.responsables).toHaveLength(1);
     const resp = f.entidades.detalle.responsables[0];
     expect(resp).toMatchObject({
-      usuarioId: CARLA.lanzadera,
+      usuarioId: TRAMITADORA1_ID.lanzadera,
       esPreventa: true,
       jefeProyecto: false,
       avisos: false,
@@ -423,41 +430,47 @@ describe("Responsables", () => {
   });
 
   it("el legacy guarda el id de la Lanzadera: las opciones, el alta y la lectura lo usan, nunca el id web", async () => {
-    expect(CARLA.id).not.toBe(CARLA.lanzadera);
+    expect(TRAMITADORA1_ID.id).not.toBe(TRAMITADORA1_ID.lanzadera);
     const opciones = (
       await get(`/api/expedientes/${EXP}/entidades/opciones`)
     ).json<OpcionesEntidadesFicha>();
-    expect(opciones.usuarios.map((u) => u.id)).toContain(CARLA.lanzadera);
-    expect(opciones.usuarios.map((u) => u.id)).not.toContain(CARLA.id);
+    expect(opciones.usuarios.map((u) => u.id)).toContain(TRAMITADORA1_ID.lanzadera);
+    expect(opciones.usuarios.map((u) => u.id)).not.toContain(TRAMITADORA1_ID.id);
 
     // El id web de una persona no es un responsable: se rechaza y no queda nada escrito.
-    const web = await post(`/api/expedientes/${EXP}/responsables`, { idUsuario: CARLA.id });
+    const web = await post(`/api/expedientes/${EXP}/responsables`, {
+      idUsuario: TRAMITADORA1_ID.id,
+    });
     expect(web.statusCode).toBe(409);
     expect(web.json()).toEqual({ error: "El usuario indicado no existe." });
 
-    const alta = await post(`/api/expedientes/${EXP}/responsables`, { idUsuario: CARLA.lanzadera });
+    const alta = await post(`/api/expedientes/${EXP}/responsables`, {
+      idUsuario: TRAMITADORA1_ID.lanzadera,
+    });
     expect(alta.statusCode, alta.body).toBe(204);
-    const dup = await post(`/api/expedientes/${EXP}/responsables`, { idUsuario: CARLA.lanzadera });
+    const dup = await post(`/api/expedientes/${EXP}/responsables`, {
+      idUsuario: TRAMITADORA1_ID.lanzadera,
+    });
     expect(dup.statusCode).toBe(409);
     expect(dup.json()).toEqual({ error: "Ese usuario ya es responsable de este expediente." });
 
     // Una fila escrita por el Access (id de la Lanzadera) se muestra con el nombre de la persona.
     await sql`INSERT INTO expedientes_legacy.tbexpedientesresponsables (idexpediente, idusuario)
-      VALUES (${EXP}, ${MARTA_ID.lanzadera})`.execute(bd.db);
+      VALUES (${EXP}, ${ADMIN1_ID.lanzadera})`.execute(bd.db);
     const { rows } = await sql<{ idusuario: number }>`
       SELECT idusuario FROM expedientes_legacy.tbexpedientesresponsables
       WHERE idexpediente = ${EXP} ORDER BY idexpedienteresponsable`.execute(bd.db);
-    expect(rows.map((r) => r.idusuario)).toEqual([CARLA.lanzadera, MARTA_ID.lanzadera]);
+    expect(rows.map((r) => r.idusuario)).toEqual([TRAMITADORA1_ID.lanzadera, ADMIN1_ID.lanzadera]);
     const nombres = await sql<{ email: string; nombre: string }>`
-      SELECT email, nombre FROM expedientes.usuarios WHERE email IN (${TRAMITADORA}, ${MARTA})`.execute(
+      SELECT email, nombre FROM expedientes.usuarios WHERE email IN (${TRAMITADORA}, ${ADMIN1})`.execute(
       bd.db,
     );
     const nombre = (email: string) => nombres.rows.find((n) => n.email === email)?.nombre;
     const lista = (await get(`/api/expedientes/${EXP}`)).json<Ficha>().entidades.detalle
       .responsables;
     expect(lista.map((r) => [r.usuarioId, r.nombre])).toEqual([
-      [CARLA.lanzadera, nombre(TRAMITADORA)],
-      [MARTA_ID.lanzadera, nombre(MARTA)],
+      [TRAMITADORA1_ID.lanzadera, nombre(TRAMITADORA)],
+      [ADMIN1_ID.lanzadera, nombre(ADMIN1)],
     ]);
     await sql`DELETE FROM expedientes_legacy.tbexpedientesresponsables WHERE idexpediente = ${EXP}`.execute(
       bd.db,
@@ -472,8 +485,8 @@ describe("Responsables: usuarios de la Lanzadera sin cuenta web (alta de técnic
   beforeEach(async () => {
     await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones
       (id, correousuario, nombre, usuariored, activado, fechabaja)
-      VALUES (${ALTA}, 'usuario-bf8e32d5@telefonica.com', 'Lanzadera Alta Uat', 'lanz.alta', -1, NULL),
-             (${BAJA}, 'usuario-46159042@telefonica.com', 'Lanzadera Baja Uat', 'lanz.baja', 0, '2026-01-01 00:00:00')`.execute(
+      VALUES (${ALTA}, 'uat.lanz.alta@telefonica.com', 'Lanzadera Alta Uat', 'lanz.alta', -1, NULL),
+             (${BAJA}, 'uat.lanz.baja@telefonica.com', 'Lanzadera Baja Uat', 'lanz.baja', 0, '2026-01-01 00:00:00')`.execute(
       bd.db,
     );
   });
@@ -490,7 +503,7 @@ describe("Responsables: usuarios de la Lanzadera sin cuenta web (alta de técnic
     ).json<OpcionesEntidadesFicha>();
     expect(opciones.usuarios).toContainEqual({ id: ALTA, nombre: "Lanzadera Alta Uat" });
     expect(opciones.usuarios.map((u) => u.id)).not.toContain(BAJA);
-    expect(opciones.usuarios.filter((u) => u.id === CARLA.lanzadera)).toHaveLength(1);
+    expect(opciones.usuarios.filter((u) => u.id === TRAMITADORA1_ID.lanzadera)).toHaveLength(1);
     const nombres = opciones.usuarios.map((u) => u.nombre.toLowerCase());
     expect(nombres).toEqual([...nombres].sort((a, b) => a.localeCompare(b, "es")));
   });
@@ -511,46 +524,46 @@ describe("Responsables: usuarios de la Lanzadera sin cuenta web (alta de técnic
   it("si la persona con cuenta web existe en la Lanzadera manda la Lanzadera: su nombre en el combo y en la ficha, y de baja no se ofrece ni se acepta", async () => {
     await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones
       (id, correousuario, nombre, activado, fechabaja)
-      VALUES (${CARLA.lanzadera}, 'prueba.p0101@telefonica.com', 'Prueba 0101 En La Lanzadera', -1, NULL),
-             (${MARTA_ID.lanzadera}, 'prueba.p0102@telefonica.com', 'Prueba 0102 De Baja', 0, '2026-01-01 00:00:00')`.execute(
+      VALUES (${TRAMITADORA1_ID.lanzadera}, 'prueba.p0101@telefonica.com', 'Prueba 0101 En La Lanzadera', -1, NULL),
+             (${ADMIN1_ID.lanzadera}, 'prueba.p0102@telefonica.com', 'Prueba 0102 De Baja', 0, '2026-01-01 00:00:00')`.execute(
       bd.db,
     );
     try {
       const opciones = (
         await get(`/api/expedientes/${EXP}/entidades/opciones`)
       ).json<OpcionesEntidadesFicha>();
-      expect(opciones.usuarios.filter((u) => u.id === CARLA.lanzadera)).toEqual([
-        { id: CARLA.lanzadera, nombre: "Prueba 0101 En La Lanzadera" },
+      expect(opciones.usuarios.filter((u) => u.id === TRAMITADORA1_ID.lanzadera)).toEqual([
+        { id: TRAMITADORA1_ID.lanzadera, nombre: "Prueba 0101 En La Lanzadera" },
       ]);
-      expect(opciones.usuarios.map((u) => u.id)).not.toContain(MARTA_ID.lanzadera);
-      const marta = await post(`/api/expedientes/${EXP}/responsables`, {
-        idUsuario: MARTA_ID.lanzadera,
+      expect(opciones.usuarios.map((u) => u.id)).not.toContain(ADMIN1_ID.lanzadera);
+      const admin1 = await post(`/api/expedientes/${EXP}/responsables`, {
+        idUsuario: ADMIN1_ID.lanzadera,
       });
-      expect(marta.statusCode).toBe(409);
-      expect(marta.json()).toEqual({ error: "El usuario indicado no existe." });
-      const carla = await post(`/api/expedientes/${EXP}/responsables`, {
-        idUsuario: CARLA.lanzadera,
+      expect(admin1.statusCode).toBe(409);
+      expect(admin1.json()).toEqual({ error: "El usuario indicado no existe." });
+      const tramitadora1 = await post(`/api/expedientes/${EXP}/responsables`, {
+        idUsuario: TRAMITADORA1_ID.lanzadera,
       });
-      expect(carla.statusCode, carla.body).toBe(204);
+      expect(tramitadora1.statusCode, tramitadora1.body).toBe(204);
       const lista = (await get(`/api/expedientes/${EXP}`)).json<Ficha>().entidades.detalle
         .responsables;
       expect(lista.map((r) => r.nombre)).toEqual(["Prueba 0101 En La Lanzadera"]);
     } finally {
       await sql`DELETE FROM lanzadera_legacy.tbusuariosaplicaciones
-        WHERE id IN (${CARLA.lanzadera}, ${MARTA_ID.lanzadera})`.execute(bd.db);
+        WHERE id IN (${TRAMITADORA1_ID.lanzadera}, ${ADMIN1_ID.lanzadera})`.execute(bd.db);
     }
   });
 
   it("un activo de la Lanzadera sin ningún permiso de Expedientes también se ofrece (el Access no filtra por EsUsuarioTecnico)", async () => {
     await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicacionespermisos
       (correousuario, idaplicacion, esusuariotecnico, esusuariosinacceso)
-      VALUES ('usuario-bf8e32d5@telefonica.com', 19, 'No', 'Sí')`.execute(bd.db);
+      VALUES ('uat.lanz.alta@telefonica.com', 19, 'No', 'Sí')`.execute(bd.db);
     const opciones = (
       await get(`/api/expedientes/${EXP}/entidades/opciones`)
     ).json<OpcionesEntidadesFicha>();
     expect(opciones.usuarios.map((u) => u.id)).toContain(ALTA);
     await sql`DELETE FROM lanzadera_legacy.tbusuariosaplicacionespermisos
-      WHERE correousuario = 'usuario-bf8e32d5@telefonica.com'`.execute(bd.db);
+      WHERE correousuario = 'uat.lanz.alta@telefonica.com'`.execute(bd.db);
   });
 });
 
@@ -590,25 +603,25 @@ describe("Responsables: paridad con el legacy (modResponsablesEdit, EliminarResp
   const ruta = (id: number, rel?: number) =>
     `/api/expedientes/${id}/responsables${rel === undefined ? "" : `/${rel}`}`;
   const HOY = "2026-12-16T13:00:00";
-  const cambioDeCarla = () => [
-    { idexpediente: EXP, fechacambio: HOY, idusuariocambio: CARLA.lanzadera },
+  const cambioDeTramitadora = () => [
+    { idexpediente: EXP, fechacambio: HOY, idusuariocambio: TRAMITADORA1_ID.lanzadera },
   ];
 
   describe("alta (ProcesarEdit create :260, InsertarResponsable)", () => {
     it("feliz: sin marcar nada guarda «No»/«No»/«No» (NormalizarBlancoANo), avisa a E2E y registra el último cambio", async () => {
-      const res = await post(ruta(EXP), { idUsuario: MARTA_ID.lanzadera });
+      const res = await post(ruta(EXP), { idUsuario: ADMIN1_ID.lanzadera });
       expect(res.statusCode, res.body).toBe(204);
       expect(await filas()).toEqual([
         {
           id: expect.any(Number),
-          idusuario: MARTA_ID.lanzadera,
+          idusuario: ADMIN1_ID.lanzadera,
           espreventa: "No",
           esjefeproyecto: "No",
           correosiempre: "No",
         },
       ]);
       expect(avisos).toEqual([EXP]);
-      expect(await ultimoCambio()).toEqual(cambioDeCarla());
+      expect(await ultimoCambio()).toEqual(cambioDeTramitadora());
     });
 
     it("feliz: cada casilla marcada se guarda como «Sí» y las demás como «No»", async () => {
@@ -620,7 +633,7 @@ describe("Responsables: paridad con el legacy (modResponsablesEdit, EliminarResp
       ] as const;
       for (const [cuerpo, [prev, jp, correo]] of casos) {
         await sembrarExpedientes();
-        const res = await post(ruta(EXP), { idUsuario: MARTA_ID.lanzadera, ...cuerpo });
+        const res = await post(ruta(EXP), { idUsuario: ADMIN1_ID.lanzadera, ...cuerpo });
         expect(res.statusCode, res.body).toBe(204);
         expect(await filas()).toEqual([
           expect.objectContaining({ espreventa: prev, esjefeproyecto: jp, correosiempre: correo }),
@@ -629,11 +642,11 @@ describe("Responsables: paridad con el legacy (modResponsablesEdit, EliminarResp
     });
 
     it("límite: un expediente sin JP ni avisos es válido (UAT 2026-10-23) y admite a varias personas", async () => {
-      expect((await post(ruta(EXP), { idUsuario: MARTA_ID.lanzadera })).statusCode).toBe(204);
-      expect((await post(ruta(EXP), { idUsuario: IVAN_ID.lanzadera })).statusCode).toBe(204);
+      expect((await post(ruta(EXP), { idUsuario: ADMIN1_ID.lanzadera })).statusCode).toBe(204);
+      expect((await post(ruta(EXP), { idUsuario: ADMIN2_ID.lanzadera })).statusCode).toBe(204);
       expect((await filas()).map((f) => f.idusuario)).toEqual([
-        MARTA_ID.lanzadera,
-        IVAN_ID.lanzadera,
+        ADMIN1_ID.lanzadera,
+        ADMIN2_ID.lanzadera,
       ]);
     });
 
@@ -653,12 +666,12 @@ describe("Responsables: paridad con el legacy (modResponsablesEdit, EliminarResp
         { idUsuario: 0 },
         { idUsuario: -3 },
         { idUsuario: "x" },
-        { idUsuario: MARTA_ID.lanzadera, esPreventa: "Sí" },
-        { idUsuario: MARTA_ID.lanzadera, otro: true },
+        { idUsuario: ADMIN1_ID.lanzadera, esPreventa: "Sí" },
+        { idUsuario: ADMIN1_ID.lanzadera, otro: true },
       ]) {
         expect((await post(ruta(EXP), cuerpo)).statusCode).toBe(400);
       }
-      expect((await post(ruta(-4), { idUsuario: MARTA_ID.lanzadera })).statusCode).toBe(400);
+      expect((await post(ruta(-4), { idUsuario: ADMIN1_ID.lanzadera })).statusCode).toBe(400);
       expect(await huella()).toEqual(antes);
     });
 
@@ -667,17 +680,17 @@ describe("Responsables: paridad con el legacy (modResponsablesEdit, EliminarResp
       const sinUsuario = await post(ruta(EXP), { idUsuario: 2_000_000_001 });
       expect(sinUsuario.statusCode).toBe(409);
       expect(sinUsuario.json()).toEqual({ error: "El usuario indicado no existe." });
-      const sinExpediente = await post(ruta(999_999), { idUsuario: MARTA_ID.lanzadera });
+      const sinExpediente = await post(ruta(999_999), { idUsuario: ADMIN1_ID.lanzadera });
       expect(sinExpediente.statusCode).toBe(404);
       expect(sinExpediente.json()).toEqual({ error: "Expediente no encontrado." });
       expect(await huella()).toEqual(antes);
     });
 
     it("triste: repetir al responsable responde 409 y no cambia sus casillas, ni el último cambio, ni avisa", async () => {
-      await sembrar(EXP, MARTA_ID.lanzadera, ["No", "Sí", "No"]);
+      await sembrar(EXP, ADMIN1_ID.lanzadera, ["No", "Sí", "No"]);
       const antes = await huella();
       const res = await post(ruta(EXP), {
-        idUsuario: MARTA_ID.lanzadera,
+        idUsuario: ADMIN1_ID.lanzadera,
         esPreventa: true,
         esJefeProyecto: false,
         correoSiempre: true,
@@ -688,8 +701,8 @@ describe("Responsables: paridad con el legacy (modResponsablesEdit, EliminarResp
     });
 
     it("límite: la misma persona puede ser responsable de otro expediente", async () => {
-      await sembrar(OTRO, MARTA_ID.lanzadera, ["No", "No", "No"]);
-      expect((await post(ruta(EXP), { idUsuario: MARTA_ID.lanzadera })).statusCode).toBe(204);
+      await sembrar(OTRO, ADMIN1_ID.lanzadera, ["No", "No", "No"]);
+      expect((await post(ruta(EXP), { idUsuario: ADMIN1_ID.lanzadera })).statusCode).toBe(204);
       expect(await filas(OTRO)).toHaveLength(1);
       expect(await filas(EXP)).toHaveLength(1);
     });
@@ -705,26 +718,26 @@ describe("Responsables: paridad con el legacy (modResponsablesEdit, EliminarResp
       for (const [cuerpo, [prev, jp, correo]] of casos) {
         await sembrarExpedientes();
         avisos = [];
-        const rel = await sembrar(EXP, MARTA_ID.lanzadera, ["No", "No", "Sí"]);
+        const rel = await sembrar(EXP, ADMIN1_ID.lanzadera, ["No", "No", "Sí"]);
         const res = await patch(ruta(EXP, rel), cuerpo);
         expect(res.statusCode, res.body).toBe(204);
         expect(await filas()).toEqual([
           expect.objectContaining({
             id: rel,
-            idusuario: MARTA_ID.lanzadera,
+            idusuario: ADMIN1_ID.lanzadera,
             espreventa: prev,
             esjefeproyecto: jp,
             correosiempre: correo,
           }),
         ]);
         expect(avisos).toEqual([EXP]);
-        expect(await ultimoCambio()).toEqual(cambioDeCarla());
+        expect(await ultimoCambio()).toEqual(cambioDeTramitadora());
       }
     });
 
     it("feliz: las tres casillas a la vez, y solo cambia esa fila", async () => {
-      const rel = await sembrar(EXP, MARTA_ID.lanzadera, ["No", "No", "No"]);
-      const otra = await sembrar(EXP, IVAN_ID.lanzadera, ["Sí", "Sí", "Sí"]);
+      const rel = await sembrar(EXP, ADMIN1_ID.lanzadera, ["No", "No", "No"]);
+      const otra = await sembrar(EXP, ADMIN2_ID.lanzadera, ["Sí", "Sí", "Sí"]);
       const res = await patch(ruta(EXP, rel), {
         esPreventa: true,
         esJefeProyecto: true,
@@ -748,7 +761,7 @@ describe("Responsables: paridad con el legacy (modResponsablesEdit, EliminarResp
     });
 
     it("límite: guardar sin cambiar nada vuelve a escribir las mismas casillas y, como el legacy, registra el último cambio y avisa a E2E", async () => {
-      const rel = await sembrar(EXP, MARTA_ID.lanzadera, ["No", "Sí", "No"]);
+      const rel = await sembrar(EXP, ADMIN1_ID.lanzadera, ["No", "Sí", "No"]);
       const antes = await filas();
       const res = await patch(ruta(EXP, rel), {
         esPreventa: false,
@@ -762,7 +775,7 @@ describe("Responsables: paridad con el legacy (modResponsablesEdit, EliminarResp
     });
 
     it("límite: una casilla vacía o nula del Access se guarda como «No» al editar otra (NormalizarBlancoANo)", async () => {
-      const rel = await sembrar(EXP, MARTA_ID.lanzadera, ["", null, "Sí"]);
+      const rel = await sembrar(EXP, ADMIN1_ID.lanzadera, ["", null, "Sí"]);
       expect((await patch(ruta(EXP, rel), { correoSiempre: false })).statusCode).toBe(204);
       expect(await filas()).toEqual([
         expect.objectContaining({ espreventa: "No", esjefeproyecto: "No", correosiempre: "No" }),
@@ -770,7 +783,7 @@ describe("Responsables: paridad con el legacy (modResponsablesEdit, EliminarResp
     });
 
     it("triste: el responsable no existe (o es de otro expediente) responde 404 y no escribe nada", async () => {
-      const ajeno = await sembrar(OTRO, MARTA_ID.lanzadera, ["No", "No", "No"]);
+      const ajeno = await sembrar(OTRO, ADMIN1_ID.lanzadera, ["No", "No", "No"]);
       const antes = await huella();
       for (const rel of [ajeno, 2_000_000_001]) {
         const res = await patch(ruta(EXP, rel), { esPreventa: true });
@@ -783,7 +796,7 @@ describe("Responsables: paridad con el legacy (modResponsablesEdit, EliminarResp
     });
 
     it("triste: cuerpo vacío, casilla que no es booleana o campo ajeno responde 400 y no escribe nada", async () => {
-      const rel = await sembrar(EXP, MARTA_ID.lanzadera, ["No", "Sí", "No"]);
+      const rel = await sembrar(EXP, ADMIN1_ID.lanzadera, ["No", "Sí", "No"]);
       const antes = await huella();
       for (const cuerpo of [{}, { esPreventa: "Sí" }, { esJefeProyecto: null }, { idUsuario: 1 }]) {
         expect((await patch(ruta(EXP, rel), cuerpo)).statusCode).toBe(400);
@@ -795,20 +808,20 @@ describe("Responsables: paridad con el legacy (modResponsablesEdit, EliminarResp
 
   describe("baja (EliminarResponsable :2597-2627, DELETE :2610)", () => {
     it("feliz: quita solo a ese responsable, registra el último cambio y avisa a E2E; el resto del expediente no cambia", async () => {
-      const rel = await sembrar(EXP, MARTA_ID.lanzadera, ["Sí", "Sí", "Sí"]);
-      await sembrar(EXP, IVAN_ID.lanzadera, ["No", "No", "No"]);
-      await sembrar(OTRO, MARTA_ID.lanzadera, ["No", "No", "No"]);
+      const rel = await sembrar(EXP, ADMIN1_ID.lanzadera, ["Sí", "Sí", "Sí"]);
+      await sembrar(EXP, ADMIN2_ID.lanzadera, ["No", "No", "No"]);
+      await sembrar(OTRO, ADMIN1_ID.lanzadera, ["No", "No", "No"]);
       const res = await del(ruta(EXP, rel));
       expect(res.statusCode, res.body).toBe(204);
-      expect((await filas()).map((f) => f.idusuario)).toEqual([IVAN_ID.lanzadera]);
+      expect((await filas()).map((f) => f.idusuario)).toEqual([ADMIN2_ID.lanzadera]);
       expect(await filas(OTRO)).toHaveLength(1);
       expect(avisos).toEqual([EXP]);
-      expect(await ultimoCambio()).toEqual(cambioDeCarla());
+      expect(await ultimoCambio()).toEqual(cambioDeTramitadora());
     });
 
     it("límite: se puede quitar al último jefe de proyecto y al último responsable (la elección es libre desde la UAT 2026-10-23)", async () => {
-      const jp = await sembrar(EXP, MARTA_ID.lanzadera, ["No", "Sí", "No"]);
-      const otro = await sembrar(EXP, IVAN_ID.lanzadera, ["No", "No", "Sí"]);
+      const jp = await sembrar(EXP, ADMIN1_ID.lanzadera, ["No", "Sí", "No"]);
+      const otro = await sembrar(EXP, ADMIN2_ID.lanzadera, ["No", "No", "Sí"]);
       expect((await del(ruta(EXP, jp))).statusCode).toBe(204);
       expect((await filas()).filter((f) => f.esjefeproyecto === "Sí")).toEqual([]);
       expect((await del(ruta(EXP, otro))).statusCode).toBe(204);
@@ -817,7 +830,7 @@ describe("Responsables: paridad con el legacy (modResponsablesEdit, EliminarResp
     });
 
     it("límite: quitar uno que ya no está no falla y, como el legacy (el DELETE no comprueba filas), registra el último cambio y avisa", async () => {
-      const ajeno = await sembrar(OTRO, MARTA_ID.lanzadera, ["No", "No", "No"]);
+      const ajeno = await sembrar(OTRO, ADMIN1_ID.lanzadera, ["No", "No", "No"]);
       for (const rel of [ajeno, 2_000_000_001]) {
         await limpiarAvisosYUltimoCambio();
         const res = await del(ruta(EXP, rel));
@@ -829,7 +842,7 @@ describe("Responsables: paridad con el legacy (modResponsablesEdit, EliminarResp
     });
 
     it("triste: expediente inexistente responde 404 y identificadores no válidos 400, sin escribir nada", async () => {
-      const rel = await sembrar(EXP, MARTA_ID.lanzadera, ["No", "No", "No"]);
+      const rel = await sembrar(EXP, ADMIN1_ID.lanzadera, ["No", "No", "No"]);
       const antes = await huella();
       expect((await del(ruta(999_999, rel))).statusCode).toBe(404);
       expect((await del(ruta(EXP, -1))).statusCode).toBe(400);
@@ -840,13 +853,13 @@ describe("Responsables: paridad con el legacy (modResponsablesEdit, EliminarResp
 
   describe("quién puede (EsAdministrador = Tramitador), «Ver como» y «Actuar como»", () => {
     it("sin sesión 401 y técnico 403 en las tres escrituras; nada queda escrito", async () => {
-      const rel = await sembrar(EXP, MARTA_ID.lanzadera, ["No", "Sí", "No"]);
+      const rel = await sembrar(EXP, ADMIN1_ID.lanzadera, ["No", "Sí", "No"]);
       const antes = await huella();
       const tecnico = await sesionDe(app, CONSULTA);
       for (const cabeceras of [{}, tecnico]) {
         const esperado = Object.keys(cabeceras).length === 0 ? 401 : 403;
         expect(
-          (await post(ruta(EXP), { idUsuario: IVAN_ID.lanzadera }, cabeceras)).statusCode,
+          (await post(ruta(EXP), { idUsuario: ADMIN2_ID.lanzadera }, cabeceras)).statusCode,
         ).toBe(esperado);
         expect((await patch(ruta(EXP, rel), { esPreventa: true }, cabeceras)).statusCode).toBe(
           esperado,
@@ -857,22 +870,22 @@ describe("Responsables: paridad con el legacy (modResponsablesEdit, EliminarResp
     });
 
     it("«Ver como» 403; «Actuar como» exige confirmación (428) y, confirmada, atribuye alta, edición y baja al sujeto", async () => {
-      const rel = await sembrar(EXP, IVAN_ID.lanzadera, ["No", "No", "No"]);
-      const marta = await sesionDe(app, MARTA);
+      const rel = await sembrar(EXP, ADMIN2_ID.lanzadera, ["No", "No", "No"]);
+      const admin1 = await sesionDe(app, ADMIN1);
       expect(
         (
           await post(
             "/api/suplantacion",
-            { sujetoId: CARLA.id, motivo: "Comprobar responsables", minutos: 30 },
-            marta,
+            { sujetoId: TRAMITADORA1_ID.id, motivo: "Comprobar responsables", minutos: 30 },
+            admin1,
           )
         ).statusCode,
       ).toBe(201);
       const antes = await huella();
       const intentos = () => [
-        post(ruta(EXP), { idUsuario: MARTA_ID.lanzadera }, marta),
-        patch(ruta(EXP, rel), { esPreventa: true }, marta),
-        del(ruta(EXP, rel), marta),
+        post(ruta(EXP), { idUsuario: ADMIN1_ID.lanzadera }, admin1),
+        patch(ruta(EXP, rel), { esPreventa: true }, admin1),
+        del(ruta(EXP, rel), admin1),
       ];
       for (const r of await Promise.all(intentos())) expect(r.statusCode).toBe(403);
       expect(await huella()).toEqual(antes);
@@ -882,27 +895,27 @@ describe("Responsables: paridad con el legacy (modResponsablesEdit, EliminarResp
           await post(
             "/api/suplantacion/actuar",
             { motivo: "Cambiar responsables en su nombre" },
-            marta,
+            admin1,
           )
         ).statusCode,
       ).toBe(200);
       for (const r of await Promise.all(intentos())) expect(r.statusCode).toBe(428);
       expect(await huella()).toEqual(antes);
 
-      const confirmada = { ...marta, "X-Confirmar-Actuar": "1" };
+      const confirmada = { ...admin1, "X-Confirmar-Actuar": "1" };
       expect(
-        (await post(ruta(EXP), { idUsuario: MARTA_ID.lanzadera }, confirmada)).statusCode,
+        (await post(ruta(EXP), { idUsuario: ADMIN1_ID.lanzadera }, confirmada)).statusCode,
       ).toBe(204);
       expect((await patch(ruta(EXP, rel), { esPreventa: true }, confirmada)).statusCode).toBe(204);
       expect((await del(ruta(EXP, rel), confirmada)).statusCode).toBe(204);
       expect(avisos).toEqual([EXP, EXP, EXP]);
-      expect(await ultimoCambio()).toEqual(cambioDeCarla());
+      expect(await ultimoCambio()).toEqual(cambioDeTramitadora());
     });
   });
 
   it("un fallo del aviso a E2E no deshace el alta, la edición ni la baja de un responsable", async () => {
     fallaElAviso = true;
-    const alta = await post(ruta(EXP), { idUsuario: MARTA_ID.lanzadera, esJefeProyecto: true });
+    const alta = await post(ruta(EXP), { idUsuario: ADMIN1_ID.lanzadera, esJefeProyecto: true });
     expect(alta.statusCode).toBe(204);
     const [fila] = await filas();
     expect(fila).toMatchObject({ esjefeproyecto: "Sí" });
@@ -1053,16 +1066,16 @@ describe("Permisos, suplantación y aviso E2E no fatal", () => {
         .statusCode,
     ).toBe(403);
 
-    const marta = await sesionDe(app, MARTA);
-    // Iniciar «Ver como» Carla
+    const admin1 = await sesionDe(app, ADMIN1);
+    // Iniciar «Ver como» Tramitadora 01
     const ver = await post(
       "/api/suplantacion",
-      { sujetoId: CARLA.id, motivo: "Comprobar entidades", minutos: 30 },
-      marta,
+      { sujetoId: TRAMITADORA1_ID.id, motivo: "Comprobar entidades", minutos: 30 },
+      admin1,
     );
     expect(ver.statusCode).toBe(201);
     expect(
-      (await post(`/api/expedientes/${EXP}/comerciales`, { idComercial: idCom1 }, marta))
+      (await post(`/api/expedientes/${EXP}/comerciales`, { idComercial: idCom1 }, admin1))
         .statusCode,
     ).toBe(403);
 
@@ -1070,25 +1083,29 @@ describe("Permisos, suplantación y aviso E2E no fatal", () => {
     const actuar = await post(
       "/api/suplantacion/actuar",
       { motivo: "Añadir comercial en su nombre" },
-      marta,
+      admin1,
     );
     expect(actuar.statusCode).toBe(200);
 
     // Sin cabecera X-Confirmar-Actuar -> 428
     expect(
-      (await post(`/api/expedientes/${EXP}/comerciales`, { idComercial: idCom1 }, marta))
+      (await post(`/api/expedientes/${EXP}/comerciales`, { idComercial: idCom1 }, admin1))
         .statusCode,
     ).toBe(428);
 
-    // Con cabecera X-Confirmar-Actuar: 1 -> 204 y último cambio atribuido a Carla (sujeto)
+    // Con cabecera X-Confirmar-Actuar: 1 -> 204 y último cambio atribuido a Tramitadora 01 (sujeto)
     const ok = await post(
       `/api/expedientes/${EXP}/comerciales`,
       { idComercial: idCom1 },
-      { ...marta, "X-Confirmar-Actuar": "1" },
+      { ...admin1, "X-Confirmar-Actuar": "1" },
     );
     expect(ok.statusCode, ok.body).toBe(204);
     expect(await ultimoCambio()).toEqual([
-      { idexpediente: EXP, fechacambio: "2026-12-16T13:00:00", idusuariocambio: CARLA.lanzadera },
+      {
+        idexpediente: EXP,
+        fechacambio: "2026-12-16T13:00:00",
+        idusuariocambio: TRAMITADORA1_ID.lanzadera,
+      },
     ]);
   });
 
@@ -1148,7 +1165,11 @@ describe("Alta rápida desde la ficha: la fila nueva del catálogo y su enlace a
       const efectos = { avisos: [...avisos], cambios: await ultimoCambio() };
       expect(efectos.avisos).toEqual(avisa ? [EXP] : []);
       expect(efectos.cambios).toEqual([
-        { idexpediente: EXP, fechacambio: "2026-12-16T13:00:00", idusuariocambio: CARLA.lanzadera },
+        {
+          idexpediente: EXP,
+          fechacambio: "2026-12-16T13:00:00",
+          idusuariocambio: TRAMITADORA1_ID.lanzadera,
+        },
       ]);
       const unida = await enlazadas(bloque);
       expect(unida.map((r) => r.nombre)).toEqual([nombre]);

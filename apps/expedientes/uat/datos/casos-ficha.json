@@ -1,0 +1,1307 @@
+[
+  {
+    "id": "U01",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Una persona con perfil técnico ve la ficha pero no puede modificar nada",
+    "criterio": "DADO una persona con perfil de consulta (permiso Técnico), CUANDO abre la ficha de un expediente, ENTONCES ve todos los datos y no dispone de ningún botón para modificarlos.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0031: (dirección del entorno)/expedientes/31.",
+      "Recorre las pestañas General, Fechas, Entidades, Suministradores, Hitos y Modificados.",
+      "Busca los botones «Editar», «Añadir hito», «Registrar», «Eliminar», «Añadir empresa», «Mover» y «Quitar»."
+    ],
+    "esperado": "No aparece ninguno de esos botones ni formularios de alta. En Hitos solo se ve la tabla; en Modificados solo la tabla; en Suministradores se ve el árbol de empresas con el aviso «Solo lectura. Las empresas del expediente se consultan aquí; para modificarlas utilice, por ahora, la aplicación de Access.» Si se intentara guardar por otra vía, el servidor lo rechaza con «Solo las personas tramitadoras pueden modificar la cabecera del expediente.».",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpediente.cls:119-134 (EsAdministrador y modo edición; Técnico = solo lectura) · AGENTS.md «Base de datos» (permisos Tramitador y Técnico) · tests/registrar.test.ts «permisos y suplantación»"
+  },
+  {
+    "id": "U02",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Una persona tramitadora ve los botones de edición en cada pestaña",
+    "criterio": "DADO una persona con permiso Tramitador, CUANDO abre la ficha de un expediente, ENTONCES dispone de «Editar» en General y Fechas, del alta y la baja de hitos, del alta, la edición y la baja de modificados, de la gestión de empresas y de la edición de Entidades.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0031: (dirección del entorno)/expedientes/31.",
+      "En las pestañas General y Fechas, localiza el botón «Editar».",
+      "En la pestaña Hitos, localiza el formulario con el botón «Añadir hito» y un botón «Eliminar» en cada fila.",
+      "En la pestaña Modificados, localiza el formulario con el botón «Registrar» y los botones «Editar» y «Eliminar» en cada fila.",
+      "En la pestaña Suministradores, localiza «Añadir empresa» y los botones «Mover» y «Quitar» de cada empresa.",
+      "En la pestaña Entidades, localiza los cinco combos «Añadir …» (PECAL, CPV, lugares de ejecución, comerciales y RAC, que añaden al elegir, sin botón «Añadir»), «Añadir responsable», «Añadir anualidad» y los botones «Quitar» de cada elemento."
+    ],
+    "esperado": "Todos los botones indicados están disponibles, también en Entidades, que desde el PR #66 es editable para quien tramita (sigue siendo de solo lectura para el perfil técnico y en «Ver como»).",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpediente.cls:119-134 · docs/roadmap.md (EXP-CAP-002, EXP-CAP-008, EXP-CAP-009, EXP-CAP-011 a EXP-CAP-013) · PR #51, #53, #54, #28, #66"
+  },
+  {
+    "id": "U03",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Una administradora que mira «como» una tramitadora solo puede leer",
+    "criterio": "DADO una persona administradora, CUANDO inicia «Ver como» otra persona, ENTONCES ve la ficha igual que esa persona pero en solo lectura, con un aviso permanente en pantalla.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Entra en «Personas» (menú superior, o la dirección /admin/personas).",
+      "Pulsa «Ver como Tramitadora». En el cuadro escribe el motivo «Prueba UAT de la ficha» (mínimo 10 caracteres), deja la duración en 30 min y pulsa «Empezar a ver como Tramitadora».",
+      "Abre la ficha del expediente EXP-2024-0031: (dirección del entorno)/expedientes/31.",
+      "Comprueba las pestañas General, Fechas, Hitos, Modificados y Suministradores.",
+      "Pulsa «Salir» en el aviso superior cuando termines."
+    ],
+    "esperado": "Aparece el aviso «Estás viendo como Tramitadora 01 · Motivo: Prueba UAT de la ficha · Solo lectura · quedan …». En la ficha no hay «Editar», ni formularios de hitos o modificados, ni botones de empresas; Suministradores muestra «Solo lectura en «Ver como».» y que las empresas no se pueden modificar mientras se consulta con la identidad de otra persona. Si se intentara guardar por otra vía, el servidor lo rechaza con «Solo lectura: estás viendo como otra persona».",
+    "ref": "AGENTS.md «Identidad» («Ver como» / «Actuar como»: solo administradores, solo lectura en «ver») · README.md (Ficha, «Ver como») · tests/suplantacion.test.ts · tests/registrar.test.ts ««Ver como» no escribe»"
+  },
+  {
+    "id": "U04",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Una administradora que actúa «como» una tramitadora confirma el motivo y guarda a nombre de ella",
+    "criterio": "DADO una administradora en «Ver como» una tramitadora, CUANDO pasa a «Actuar como» indicando un segundo motivo, ENTONCES puede guardar cambios y cada cambio queda registrado a nombre de la tramitadora.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Entra en «Personas», pulsa «Ver como Tramitadora» y empieza la sesión con el motivo «Prueba UAT de la ficha».",
+      "En el aviso superior pulsa «Actuar como Tramitadora». En el cuadro «Motivo para actuar» escribe «Cambio UAT actuando como Tramitadora» y pulsa «Empezar a actuar como Tramitadora».",
+      "Abre la ficha del expediente EXP-2024-0050: (dirección del entorno)/expedientes/50.",
+      "Pulsa «Editar», escribe «Cambio UAT actuando como Tramitadora» en Observaciones y pulsa «Registrar».",
+      "Cuando termines, pulsa «Salir» en el aviso superior."
+    ],
+    "esperado": "El cuadro de confirmación dice «Podrás hacer cambios en su nombre. Necesitamos un segundo motivo.» y advierte de que cada cambio se registra como «hecho por Administradora 01 actuando como Tramitadora 01». Tras confirmar, el aviso pasa a «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario», aparece «Expediente registrado.» y la observación se ve en General. El registro del último cambio a nombre de Tramitadora 01 se comprueba en el caso D04.",
+    "ref": "AGENTS.md «Identidad» (auditoría de ambas identidades) · tests/registrar.test.ts ««Actuar como» sin confirmar da 428; confirmando, escribe y registra al sujeto» · tests/ultimo-cambio.test.ts ««Actuar como» registra al sujeto»"
+  },
+  {
+    "id": "U05",
+    "area": "General",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Cambiar el título de un expediente y registrarlo",
+    "criterio": "DADO un expediente abierto en edición, CUANDO se cambia el título y se pulsa «Registrar», ENTONCES el cambio se guarda y se mantiene al volver a abrir la ficha.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0046: (dirección del entorno)/expedientes/46.",
+      "Pulsa «Editar». En General, sustituye el título por «Soporte logístico de simuladores UAT registrado».",
+      "Pulsa «Registrar».",
+      "Recarga la página (F5)."
+    ],
+    "esperado": "Aparece «Expediente registrado.» y los campos vuelven a solo lectura. Tras recargar, el título de la cabecera y de General es «Soporte logístico de simuladores UAT registrado» y el estado sigue siendo Cerrado.",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpediente.cls:55-100 (Registrar) · 00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:28-625 · PR #50, #51 · docs/roadmap.md (EXP-078)"
+  },
+  {
+    "id": "U06",
+    "area": "General",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Registrar sin haber cambiado nada avisa y no guarda",
+    "criterio": "DADO un expediente abierto en edición sin ninguna modificación, CUANDO se pulsa «Registrar», ENTONCES se avisa de que no hay cambios y no se escribe nada.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2025-0062: (dirección del entorno)/expedientes/62.",
+      "Pulsa «Editar» y, sin tocar ningún campo, pulsa «Registrar»."
+    ],
+    "esperado": "Aparece el mensaje de error «Ningún cambio que guardar» y el formulario sigue en edición. Nota: en los expedientes cuyo AGEDYS está en «No» el primer «Registrar» sí guarda (el legacy normaliza ese combo); por eso se usa un expediente con AGEDYS «Sí Exp Normal».",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpediente.cls:73 · 00_EXPEDIENTES src/forms/Form_FormExpediente.cls:209-388 (HaHabidoCambios) · tests/registrar.test.ts «Ningún cambio que guardar»"
+  },
+  {
+    "id": "U07",
+    "area": "General",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El título es obligatorio: vacío o solo espacios no se guarda",
+    "criterio": "DADO un expediente en edición, CUANDO el título se deja vacío o con solo espacios y se pulsa «Registrar», ENTONCES se rechaza con un mensaje y el título guardado no cambia.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2025-0062: (dirección del entorno)/expedientes/62.",
+      "Pulsa «Editar», borra por completo el título y pulsa «Registrar».",
+      "Escribe solo tres espacios en el título y pulsa «Registrar» otra vez.",
+      "Pulsa «Cancelar» y comprueba el título de la ficha."
+    ],
+    "esperado": "En los dos intentos aparece «El título del expediente es obligatorio». Tras «Cancelar», la ficha conserva su título original: «Mantenimiento integral de simuladores de entrenamiento de tripulaciones para unidades de la Fuerza Conjunta».",
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:881 · PR #55 (recorte de espacios) · tests/registrar.test.ts «recorte de espacios como un cuadro de texto de Access»"
+  },
+  {
+    "id": "U08",
+    "area": "General",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Los espacios al principio y al final del título se descartan al guardar",
+    "criterio": "DADO un título escrito con espacios alrededor, CUANDO se registra, ENTONCES se guarda sin esos espacios y se compara sin ellos al buscar duplicados.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2025-0070: (dirección del entorno)/expedientes/70.",
+      "Pulsa «Editar» y escribe como título «  Título UAT con espacios  » (dos espacios delante y dos detrás). Pulsa «Registrar».",
+      "Pulsa «Editar» otra vez y escribe, entre espacios, el título del expediente EXP-2024-0071: «  Soporte logístico de vehículos de combate sobre ruedas 8x8 para la Armada  ». Pulsa «Registrar».",
+      "Pulsa «Cancelar»."
+    ],
+    "esperado": "El primer registro muestra «Expediente registrado.» y el título queda como «Título UAT con espacios». El segundo se rechaza con «El Título ya existe en el Expediente ID: 71», lo que demuestra que los espacios sobrantes no cuentan.",
+    "ref": "PR #55 (fix: trim text fields like an Access text box) · 00_EXPEDIENTES src/forms/Form_FormExpediente.cls (cuadros de texto de Access recortan los espacios) · tests/registrar.test.ts «guarda los textos sin los espacios del principio y del final»"
+  },
+  {
+    "id": "U09",
+    "area": "General",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Un título con comilla simple, como «L'Oréal», se puede guardar",
+    "criterio": "DADO un título con una comilla simple, CUANDO se registra, ENTONCES se guarda con normalidad (el legacy fallaba con un error técnico).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0076: (dirección del entorno)/expedientes/76.",
+      "Pulsa «Editar», cambia el título por «L'Oréal UAT» y pulsa «Registrar»."
+    ],
+    "esperado": "Aparece «Expediente registrado.» y el título es «L'Oréal UAT». No aparece ningún error técnico.",
+    "ref": "docs/defectos-legacy.md fila «Ficha › Registrar» (comillas en getExpedientePorCampo) · 00_EXPEDIENTES src/modules/FUNCIONES UTILES.bas:2645 · tests/registrar.test.ts «un título con comilla simple se comprueba sin romper la consulta»"
+  },
+  {
+    "id": "U10",
+    "area": "General",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "No se puede repetir el título de otro expediente",
+    "criterio": "DADO un título que ya tiene otro expediente, CUANDO se registra, ENTONCES se rechaza indicando en qué expediente existe.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0077: (dirección del entorno)/expedientes/77.",
+      "Pulsa «Editar» y escribe el título «Modernización de munición de artillería de 155 mm para las bases de la Península» (es el del expediente EXP-2024-0097).",
+      "Pulsa «Registrar».",
+      "Pulsa «Cancelar»."
+    ],
+    "esperado": "Se rechaza con «El Título ya existe en el Expediente ID: 97» y el título del expediente 77 no cambia.",
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:1002 · tests/registrar.test.ts «repetido de otro expediente: rechaza (sin distinguir mayúsculas) y no cambia nada»"
+  },
+  {
+    "id": "U11",
+    "area": "General",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El tipo del expediente se muestra pero no se puede cambiar desde General",
+    "criterio": "DADO un lote, CUANDO se edita la pestaña General, ENTONCES el tipo es de solo lectura y no existe forma de marcar Acuerdo Marco y Lote a la vez.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0012: (dirección del entorno)/expedientes/12.",
+      "Pulsa «Editar». En General, localiza el campo «Tipo» y el campo «N.º de lote».",
+      "Pulsa «Cancelar» y abre el Acuerdo Marco EXP-2024-0001 ((dirección del entorno)/expedientes/1). Pulsa «Editar» y busca «N.º de lote», «N.º de basado» y el botón «Rellenar» del nemotécnico."
+    ],
+    "esperado": "En el lote, «Tipo» muestra «Lote» y no se puede editar; «N.º de lote» está visible. En el Acuerdo Marco, «Tipo» muestra «Acuerdo Marco» y no hay «N.º de lote», «N.º de basado» ni «Rellenar». No hay controles para marcar tipos, así que el rechazo «No puede ser Acuerdo Marco y Lote a la vez» no se puede provocar desde la ficha (está cubierto por la prueba automática de la regla).",
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:924 y :931 · 00_EXPEDIENTES src/forms/Form_FormExpedienteGeneral.cls:313-340 · src/shared/expediente-dominio.test.ts (motivoNoOK) · src/web/ficha-edicion.ts (reglasOrdinal)"
+  },
+  {
+    "id": "U12",
+    "area": "General",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Un número de lote repetido avisa sin bloquear y no se avisa a sí mismo",
+    "criterio": "DADO dos lotes del mismo acuerdo marco, CUANDO el segundo recibe un número de lote que ya usa el primero, ENTONCES se guarda y se avisa del hermano que lo tiene; al volver a guardar el primero sin tocar su número no se avisa.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0014 (lote del Acuerdo Marco EXP-2024-0002): (dirección del entorno)/expedientes/14.",
+      "Pulsa «Editar», elige «02» en «N.º de lote» y pulsa «Registrar».",
+      "Abre la ficha del expediente EXP-2024-0017 (otro lote del mismo Acuerdo Marco): (dirección del entorno)/expedientes/17.",
+      "Pulsa «Editar», elige «02» en «N.º de lote» y pulsa «Registrar».",
+      "Vuelve a la ficha del expediente 14 ((dirección del entorno)/expedientes/14), pulsa «Editar», cambia solo Observaciones por «UAT sin cambio de número» y pulsa «Registrar»."
+    ],
+    "esperado": "El primer registro (lote 14) muestra «Expediente registrado.» sin avisos. El segundo (lote 17) guarda y muestra «Expediente registrado.» junto al aviso «El número ya ha sido usado para el Expediente : 24/0014». El tercero (lote 14, número sin cambios) no muestra ningún aviso. Nota: el combo solo ofrece «01» a «20», con lo que el caso del legacy «2» frente a «02» se comprueba en el caso D06.",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteGeneral.cls:779-830 (ExpedienteOrdinalUsado) · 00_EXPEDIENTES src/modules/FUNCIONES UTILES.bas:3591-3594 · docs/defectos-legacy.md fila «Ficha › General» · tests/registrar.test.ts «el aviso del ordinal repetido (no bloquea)»"
+  },
+  {
+    "id": "U13",
+    "area": "Fechas",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Un inicio de contrato sin fin de contrato no se puede registrar",
+    "criterio": "DADO un expediente con inicio de contrato, CUANDO se borra el fin de contrato y se registra, ENTONCES se rechaza explicando qué falta y nada cambia.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0079: (dirección del entorno)/expedientes/79?pestana=fechas.",
+      "Pulsa «Editar», borra la fecha «Fin de contrato» y mira la línea «Estado» de la parte superior.",
+      "Pulsa «Registrar».",
+      "Pulsa «Cancelar»."
+    ],
+    "esperado": "Mientras editas, la línea de estado muestra «Estado: DESCONOCIDO». Al registrar aparece «Fecha inicio contrato rellena y no lo está Fecha Fin contrato» y la ficha conserva el fin de contrato.",
+    "ref": "00_EXPEDIENTES src/modules/FUNCIONES UTILES.bas:5044-5045 (SonFechasIrregulares) · 00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:905-911 · src/shared/expediente-dominio.ts (fechasIrregulares)"
+  },
+  {
+    "id": "U14",
+    "area": "Fechas",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Un inicio de contrato sin meses de garantía no se puede registrar",
+    "criterio": "DADO un expediente con inicio de contrato, CUANDO se vacían los meses de garantía y se registra, ENTONCES se rechaza con el mensaje del legacy, que conserva su errata, y nada cambia.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0090: (dirección del entorno)/expedientes/90?pestana=fechas.",
+      "Pulsa «Editar», borra «Meses de garantía» y pulsa «Registrar».",
+      "Pulsa «Cancelar»."
+    ],
+    "esperado": "Aparece literalmente «Fecha inicio contrato rellena y no lo están los mneses de garantía» (con «mneses», errata heredada del legacy). Los meses de garantía guardados siguen siendo 12.",
+    "ref": "00_EXPEDIENTES src/modules/FUNCIONES UTILES.bas:5055 · src/shared/expediente-dominio.ts (mensaje literal «mneses») · tests/registrar.test.ts «MotivoNoOK»"
+  },
+  {
+    "id": "U15",
+    "area": "Fechas",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "El botón «Hoy» de Recepción recalcula en el acto el fin de garantía",
+    "criterio": "DADO un expediente en edición con meses de garantía, CUANDO se pulsa «Hoy» junto a Recepción, ENTONCES el campo Fin de garantía se recalcula al momento (el legacy lo dejaba desfasado).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0099: (dirección del entorno)/expedientes/99?pestana=fechas.",
+      "Pulsa «Editar». Anota «Recepción», «Meses de garantía» (12), «Fin de garantía» y la línea «Estado».",
+      "Pulsa el botón «Hoy» que hay junto a «Recepción».",
+      "Pulsa «Cancelar» (no hace falta guardar)."
+    ],
+    "esperado": "Recepción pasa a la fecha de hoy y Fin de garantía se actualiza sin guardar a la fecha de hoy más 12 meses (en formato dd/mm/aaaa). La línea de estado pasa de «Estado: CERRADO» a «Estado: EN FASE DE EJECUCIÓN».",
+    "ref": "docs/defectos-legacy.md fila «Ficha › Fechas» · 00_EXPEDIENTES src/forms/Form_FormExpedienteFechas.cls:14-22 · tests (src/web/ficha-edicion.test.ts)"
+  },
+  {
+    "id": "U16",
+    "area": "Fechas",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El estado se calcula según las fechas y avisa cuando no puede calcularse",
+    "criterio": "DADO un expediente en edición, CUANDO las fechas son las guardadas, ENTONCES la línea de estado muestra el estado que corresponde a esas fechas; y CUANDO el contrato ya terminó y no hay fin de garantía, ENTONCES indica que no se puede calcular el estado.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre en edición la pestaña Fechas de tres expedientes (pulsa «Editar» y cancela cada vez): EXP-2024-0085 ((dirección del entorno)/expedientes/85?pestana=fechas), EXP-2024-0138 ((dirección del entorno)/expedientes/138?pestana=fechas) y EXP-2024-0099 ((dirección del entorno)/expedientes/99?pestana=fechas). Anota la línea «Estado» de cada uno.",
+      "Abre EXP-2024-0051 ((dirección del entorno)/expedientes/51?pestana=fechas), que el equipo de desarrollo deja preparado sin fecha de fin de garantía. Pulsa «Editar» y mira la línea «Estado».",
+      "Ve a la pestaña General, escribe «x» en Observaciones y pulsa «Registrar».",
+      "Pulsa «Cancelar»."
+    ],
+    "esperado": "A fecha de 16/12/2026: EXP-2024-0085 muestra «Estado: EN FASE DE EJECUCIÓN», EXP-2024-0138 «Estado: EN GARANTÍA» y EXP-2024-0099 «Estado: CERRADO». En EXP-2024-0051 aparece, en rojo, «No se puede calcular el estado: El método GetESTADOCalculado ha devuelto el p_Error: No coinciden los tipos» y «Registrar» se rechaza con ese mismo texto (el servidor lo envía con un salto de línea antes de «No coinciden los tipos») sin guardar nada.",
+    "ref": "00_EXPEDIENTES src/modules/FUNCIONES UTILES.bas:4878-4966 (GetESTADOCalculado; error en :4964) · 00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:79-80 · docs/defectos-legacy.md fila «Ficha › Registrar» (CDate(\"\")) · tests/registrar.test.ts «con la garantía vacía y el contrato terminado, el legacy falla al calcular el estado y no guarda» · preparación: uat/datos/preparacion-ficha.sql (P1)"
+  },
+  {
+    "id": "U17",
+    "area": "Hitos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Añadir un hito a un expediente",
+    "criterio": "DADO la pestaña Hitos de un expediente, CUANDO se rellena descripción, fecha, fin de garantía e importe y se pulsa «Añadir hito», ENTONCES el hito se guarda en el acto y aparece en la lista.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0040: (dirección del entorno)/expedientes/40?pestana=hitos.",
+      "Escribe Descripción «Hito UAT 1», Fecha 01/03/2027, Fin de garantía 01/03/2028 e Importe «1.234,56».",
+      "Pulsa «Añadir hito»."
+    ],
+    "esperado": "Aparece «Hito guardado.». La tabla muestra una fila nueva «Hito UAT 1 · 01/03/2027 · 01/03/2028 · 1234,56 €» después de los dos hitos que ya tenía, y el formulario queda vacío.",
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:1743-1836 (RegistrarHito) · 00_EXPEDIENTES src/forms/Form_FormExpedienteHitos.cls:9-88 · PR #53"
+  },
+  {
+    "id": "U18",
+    "area": "Hitos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Un hito sin fecha o sin descripción no se guarda",
+    "criterio": "DADO el formulario de hitos, CUANDO falta la fecha o la descripción, ENTONCES se rechaza con el mensaje del legacy (la fecha se comprueba primero) y no se añade nada.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0040: (dirección del entorno)/expedientes/40?pestana=hitos.",
+      "Escribe solo la Descripción «Sin fecha» y pulsa «Añadir hito».",
+      "Borra la descripción, escribe solo la Fecha 01/04/2027 y pulsa «Añadir hito».",
+      "Deja ambos campos vacíos y pulsa «Añadir hito»."
+    ],
+    "esperado": "El primer intento muestra «La fecha del hito es obligatoria»; el segundo, «La Descripción del hito es obligatoria»; el tercero, «La fecha del hito es obligatoria» (la fecha se comprueba antes). La tabla de hitos no cambia.",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteHitos.cls:23 y :36 · 00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:1780-1785 · tests/hitos.test.ts «validaciones: mensajes literales del legacy y nada cambia al rechazar»"
+  },
+  {
+    "id": "U19",
+    "area": "Hitos",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Añadir un hito en una fecha que ya tiene hitos avisa y sustituye todos los de esa fecha",
+    "criterio": "DADO una fecha que ya tiene hitos, CUANDO se añade otro con esa fecha, ENTONCES se avisa antes de guardar y, al confirmar, el nuevo sustituye a los anteriores.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0012: (dirección del entorno)/expedientes/12?pestana=hitos.",
+      "Anota el hito del 04/07/2025 («Pruebas de aceptación en fábrica», con fin de garantía e importe).",
+      "Escribe Descripción «Hito UAT sustituto» y Fecha 04/07/2025, y pulsa «Añadir hito».",
+      "En el aviso pulsa primero «Cancelar» y comprueba la tabla; repite el alta y pulsa «Sustituir»."
+    ],
+    "esperado": "Aparece el diálogo «¿Sustituir los hitos del 04/07/2025?» con «Ya hay un hito con esa fecha en este expediente. Se eliminará y se guardará el nuevo en su lugar.». Con «Cancelar» no cambia nada. Con «Sustituir» aparece «Hito guardado.»: el hito antiguo desaparece y el nuevo «Hito UAT sustituto» no tiene fin de garantía ni importe (se muestran «—»).",
+    "ref": "docs/defectos-legacy.md fila «Ficha › Hitos» (RegistrarHito borra solo el primero) · 00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:1796-1823 · tests/hitos.test.ts"
+  },
+  {
+    "id": "U20",
+    "area": "Hitos",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Un importe que no es un número, o un fin de garantía que no es fecha, se rechaza",
+    "criterio": "DADO el formulario de hitos, CUANDO el importe no es un número, ENTONCES se rechaza sin guardar el hito (el legacy lo descartaba sin avisar).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0040: (dirección del entorno)/expedientes/40?pestana=hitos.",
+      "Escribe Descripción «Importe erróneo», Fecha 01/05/2027 e Importe «abc». Pulsa «Añadir hito».",
+      "Comprueba la tabla de hitos."
+    ],
+    "esperado": "Aparece «El importe no es un número válido.» y no se añade ningún hito. El control de fecha del navegador no permite escribir una fecha de fin de garantía inválida; si se envía por otra vía, el servidor lo rechaza con «La fecha de fin de garantía del hito no es válida.» (caso cubierto por las pruebas automáticas de hitos).",
+    "ref": "docs/defectos-legacy.md fila «Ficha › Hitos» (IsDate/IsNumeric descartan sin avisar) · 00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:1808-1813 · src/shared/hitos.ts (finGarantiaNoValida)"
+  },
+  {
+    "id": "U21",
+    "area": "Hitos",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Eliminar un hito pide confirmación y también borra los que tienen hora",
+    "criterio": "DADO la lista de hitos, CUANDO se elimina un hito, ENTONCES se pide confirmación y el hito desaparece, tenga o no hora; el legacy no borraba los hitos con hora.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2025-0075: (dirección del entorno)/expedientes/75?pestana=hitos.",
+      "Pulsa «Eliminar» en el único hito («Puesta en servicio», 15/07/2026) y confirma con «Eliminar».",
+      "Abre EXP-2024-0084 ((dirección del entorno)/expedientes/84?pestana=hitos), que el equipo de desarrollo deja preparado con un hito con hora. Pulsa «Eliminar» en el hito «Recepción definitiva» y confirma."
+    ],
+    "esperado": "El primer diálogo es «¿Eliminar los hitos del 15/07/2026?» con «Se eliminará el hito «Puesta en servicio» de este expediente.»; tras confirmar aparece «Hito eliminado.» y «Este expediente no tiene hitos.». El segundo diálogo es «¿Eliminar los hitos del 13/03/2025 a las 10:30:00?»; tras confirmar aparece «Hito eliminado.» y el hito desaparece de la tabla.",
+    "ref": "docs/defectos-legacy.md fila «Ficha › Hitos» (EliminarHito con hora) · 00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:1856 · 00_EXPEDIENTES src/forms/Form_FormExpedienteHitos.cls:105 y :141 · preparación: uat/datos/preparacion-ficha.sql (P2) · tests/hitos.test.ts"
+  },
+  {
+    "id": "U22",
+    "area": "Modificados",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Dar de alta un modificado: aparece ordenado por la fecha de firma",
+    "criterio": "DADO la pestaña Modificados, CUANDO se registra un modificado nuevo, ENTONCES se guarda en el acto, se propone el número siguiente y la lista se ordena por fecha de firma.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0083: (dirección del entorno)/expedientes/83?pestana=modificados.",
+      "Comprueba que el campo «Nº» propone «1» (los dos modificados existentes tienen un número que no es numérico, «M1/2024» y «M2/2024»).",
+      "Escribe Firma 01/01/2025 y Descripción «Modificado UAT 1» y pulsa «Registrar»."
+    ],
+    "esperado": "Aparece «Modificado guardado.». La tabla pasa a tener tres filas ordenadas por firma: «1 · 01/01/2025 · Modificado UAT 1», «M1/2024 · 07/03/2025» y «M2/2024 · 26/09/2025». El formulario se vacía y propone «2» como número siguiente.",
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:1877-1960 (RegistrarModificado) · 00_EXPEDIENTES src/classes/Expediente.cls:268-295 (NModificadoCalculado) · PR #54"
+  },
+  {
+    "id": "U23",
+    "area": "Modificados",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Un alta de modificado sin descripción o con número no numérico avisa y no vacía el formulario",
+    "criterio": "DADO el alta de un modificado, CUANDO falta la descripción o el número no es numérico, ENTONCES se muestra el mensaje y se conserva lo escrito (el legacy vaciaba el formulario sin avisar).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0098: (dirección del entorno)/expedientes/98?pestana=modificados.",
+      "Deja la Descripción vacía, deja el Nº propuesto y pulsa «Registrar».",
+      "Escribe Descripción «D» y cambia el Nº por «abc». Pulsa «Registrar»."
+    ],
+    "esperado": "El primer intento muestra «La Descripción es obligatoria» y el segundo «El número de modificado es obligatorio». En ambos casos lo escrito se conserva y la tabla no cambia.",
+    "ref": "docs/defectos-legacy.md fila «Ficha › Modificados» (Err.Raise 1000) · 00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:1895-1896 y :1956-1959 · 00_EXPEDIENTES src/forms/Form_FormExpedienteModificados.cls:91-109"
+  },
+  {
+    "id": "U24",
+    "area": "Modificados",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Dar de alta un modificado con un número que ya existe actualiza ese modificado",
+    "criterio": "DADO un modificado con el número 1, CUANDO se registra otro con el número 1, ENTONCES se actualiza el existente y no se crea uno duplicado.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0109: (dirección del entorno)/expedientes/109?pestana=modificados.",
+      "Registra Nº 1, Firma 01/02/2026, Descripción «Primera UAT».",
+      "Cambia el Nº propuesto («2») por «1», escribe Firma 01/02/2026 y Descripción «Primera UAT revisada», y pulsa «Registrar»."
+    ],
+    "esperado": "Los dos registros muestran «Modificado guardado.». La tabla tiene una sola fila: «1 · 01/02/2026 · Primera UAT revisada». Las fechas que no se escriben quedan vacías (la fecha de fin queda en «—»).",
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:1877-1960 (busca por expediente y número) · tests/modificados.test.ts"
+  },
+  {
+    "id": "U25",
+    "area": "Modificados",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Editar un modificado sin cambiar nada avisa",
+    "criterio": "DADO la ventana de edición de un modificado, CUANDO se pulsa «Registrar» sin cambios, ENTONCES se avisa y no se escribe nada.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0109: (dirección del entorno)/expedientes/109?pestana=modificados. Tiene que existir el modificado nº 1 de U24.",
+      "Pulsa «Editar» en la fila «1». En la ventana, sin tocar nada, pulsa «Registrar».",
+      "Pulsa «Cancelar»."
+    ],
+    "esperado": "La ventana se titula «Editar el modificado n.º 1» y muestra el error «No hay cambios que guardar»; la fila no cambia.",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormModificado.cls:59 · 00_EXPEDIENTES src/classes/ExpedienteModificadoOperaciones.cls:16-98 · tests/modificados.test.ts"
+  },
+  {
+    "id": "U26",
+    "area": "Modificados",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "No se puede repetir la descripción de otro modificado del mismo expediente",
+    "criterio": "DADO dos modificados de un expediente, CUANDO se edita uno con la descripción del otro, ENTONCES se rechaza sin distinguir mayúsculas.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0109: (dirección del entorno)/expedientes/109?pestana=modificados. Tiene que existir el modificado nº 1 de U24.",
+      "Registra un segundo modificado: Nº 2, Firma 01/03/2026, Fecha de fin 01/03/2027, Descripción «Segunda UAT».",
+      "Pulsa «Editar» en la fila «2», cambia la descripción por «PRIMERA UAT REVISADA» y pulsa «Registrar».",
+      "Pulsa «Cancelar»."
+    ],
+    "esperado": "La ventana muestra «Ya existe un modificado para este expediente con la misma descripción» y el modificado 2 mantiene «Segunda UAT».",
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteModificadoOperaciones.cls:40 · tests/modificados.test.ts"
+  },
+  {
+    "id": "U27",
+    "area": "Modificados",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "No se puede repetir la fecha de firma cuando el modificado tiene fecha de fin",
+    "criterio": "DADO un modificado con fecha de fin y firma, CUANDO se cambia su firma por la de otro modificado, ENTONCES se rechaza.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0109: (dirección del entorno)/expedientes/109?pestana=modificados. Tiene que existir el modificado nº 2 de U26 (firma 01/03/2026 y fin 01/03/2027).",
+      "Pulsa «Editar» en la fila «2», cambia la Firma por 01/02/2026 (la del modificado 1) y pulsa «Registrar».",
+      "Pulsa «Cancelar»."
+    ],
+    "esperado": "La ventana muestra «Ya existe un Modificado para este expediente con la misma fecha de firma» y la firma del modificado 2 sigue siendo 01/03/2026.",
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteModificadoOperaciones.cls:48-57 (condición literal del legacy) · tests/modificados.test.ts"
+  },
+  {
+    "id": "U28",
+    "area": "Modificados",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Una descripción con comilla se guarda y un modificado se elimina con confirmación",
+    "criterio": "DADO un modificado, CUANDO su descripción lleva comilla simple, ENTONCES se guarda y se compara con normalidad; y CUANDO se elimina, ENTONCES se pide confirmación.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0109: (dirección del entorno)/expedientes/109?pestana=modificados.",
+      "Registra Nº 3 con Descripción «Cláusula de L'Oréal» y sin fechas.",
+      "Pulsa «Editar» en la fila «3», cambia la descripción por «D'Artagnan UAT» y pulsa «Registrar».",
+      "Pulsa «Eliminar» en la fila «3» y confirma con «Eliminar»."
+    ],
+    "esperado": "Los dos primeros pasos muestran «Modificado guardado.». El diálogo de baja es «¿Eliminar el modificado n.º 3?» con «Se eliminará el modificado «D'Artagnan UAT» de este expediente.»; tras confirmar aparece «Modificado eliminado.» y la fila desaparece.",
+    "ref": "docs/defectos-legacy.md fila «Ficha › Modificados» (comilla en getExpedienteModificado) · 00_EXPEDIENTES src/modules/constructor.bas:5318-5320 · 00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls (EliminarModificado) · tests/modificados.test.ts"
+  },
+  {
+    "id": "U29",
+    "area": "Empresas",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Buscar y arrastrar una empresa desde el panel derecho al árbol",
+    "criterio": "DADO la pestaña Suministradores con el buscador visible a la derecha, CUANDO se busca una empresa y se arrastra sobre el Órgano de contratación o sobre una tarjeta del árbol, ENTONCES queda colocada con ese papel.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2025-0003: (dirección del entorno)/expedientes/3?pestana=suministradores.",
+      "Comprueba que el buscador de empresas aparece fijo a la derecha sin pulsar ningún botón y que abajo figura «Nuevo suministrador» habilitado.",
+      "Escribe «Duero» en el buscador y comprueba el resultado. Pulsa «Limpiar», pulsa la pastilla «Nuestras Empresas» para ver el filtro, vuelve a «Todas» y escribe «Duero» de nuevo.",
+      "Arrastra «CTD · Comunicaciones Tácticas del Duero, S.L.» desde la lista derecha y suéltala sobre «Órgano de contratación» en el árbol de la izquierda."
+    ],
+    "esperado": "El buscador lista una empresa con su CIF A99000007; tras «Limpiar» y pulsar «Nuestras Empresas» solo aparece «UDIN · UTE Defensa Integrada Norte» con la etiqueta «Empresa del grupo». Al soltar CTD sobre el Órgano de contratación, el árbol muestra «UTE · OSE + CTD» con ambas empresas como contratistas principales, el contador pasa a «2 empresas» y el aviso confirma «CTD añadida como contratista principal.».",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteSuministradores.cls · docs/defectos-legacy.md fila «Ficha › Empresas» («Añadir Aquí…») · design/suministradores-arrastrar/03-tarjetas-arrastre-directo.html · tests/suministradores.test.ts"
+  },
+  {
+    "id": "U30",
+    "area": "Empresas",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Seleccionar una empresa, ver su detalle y moverla a otra posición del árbol",
+    "criterio": "DADO una empresa colocada bajo otra, CUANDO se selecciona en el árbol, ENTONCES se habilitan «Quitar de expediente», «Mover» y «Ver detalle», y al moverla cambia de papel y el árbol se actualiza.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0012: (dirección del entorno)/expedientes/12?pestana=suministradores.",
+      "Anota el árbol: SIMED es contratista principal y CTD cuelga de ella; sin selección, «Quitar de expediente», «Mover» y «Ver detalle» están deshabilitados.",
+      "Pulsa sobre la tarjeta de CTD para seleccionarla, abre «Ver detalle», comprueba los datos de la empresa y cancela.",
+      "Pulsa «Mover» en la barra inferior y después «Colocar aquí como contratista principal» en la cabecera del Órgano de contratación."
+    ],
+    "esperado": "Al seleccionar CTD se habilitan «Quitar de expediente», «Mover» y «Ver detalle». «Ver detalle» abre «Edición de empresa» con el nombre «Comunicaciones Tácticas del Duero, S.L.», el nemotécnico CTD y el CIF A99000007. Tras pulsar «Mover» aparece «Mover CTD: elija una posición del árbol.» y el botón «Colocar aquí como contratista principal · Formará una UTE con: SIMED». Después el árbol muestra «UTE · SIMED + CTD» con las dos como contratistas principales y sin suministradores por debajo.",
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteSuministradorServicio.cls · docs/roadmap.md (empresas) · design/suministradores-arrastrar/03-tarjetas-arrastre-directo.html · tests/suministradores.test.ts"
+  },
+  {
+    "id": "U31",
+    "area": "Empresas",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Una empresa no se puede mover dentro de sí misma ni de sus dependientes",
+    "criterio": "DADO una empresa con otra colgando de ella, CUANDO se selecciona y se pulsa «Mover» o se intenta arrastrar sobre su dependiente, ENTONCES no se ofrece ninguna posición que cree un ciclo y se rechaza la suelta.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0005: (dirección del entorno)/expedientes/5?pestana=suministradores.",
+      "Anota el árbol: MPS es contratista principal y SIMED cuelga de MPS.",
+      "Selecciona la tarjeta de MPS y pulsa «Mover» en la barra inferior.",
+      "Intenta arrastrar la tarjeta de MPS y soltarla sobre SIMED."
+    ],
+    "esperado": "Al pulsar «Mover» no se ofrece ninguna posición y aparece el aviso «MPS no tiene otra posición a la que moverse.». Al arrastrar MPS sobre SIMED la suelta se rechaza con «No puede depender de sí misma» y el árbol no cambia. Si se forzara por otra vía, el servidor lo rechaza con «No se puede mover una empresa dentro de sí misma ni de sus dependientes.».",
+    "ref": "AGENTS.md «Base de datos» (corrige defectos evidentes, por ejemplo impedir ciclos) · src/server/suministradores.ts (CICLO) · tests/suministradores.test.ts · src/web/ficha-suministradores.test.ts"
+  },
+  {
+    "id": "U32",
+    "area": "Empresas",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "La misma empresa no se puede colocar dos veces bajo el mismo padre",
+    "criterio": "DADO una empresa ya colocada como contratista principal, CUANDO se arrastra sobre el Órgano o se pulsa «Colocar», ENTONCES se rechaza la posición duplicada y solo se ofrece colocarla como suministradora.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0071: (dirección del entorno)/expedientes/71?pestana=suministradores.",
+      "Anota el árbol: MPS es la única empresa y contratista principal.",
+      "En el buscador derecho escribe «Munición» y arrastra «MPS · Munición y Pirotecnia del Sur, S.A.» sobre el Órgano de contratación.",
+      "Pulsa «Colocar» en la fila de MPS, comprueba las posiciones ofrecidas en el árbol y pulsa «Cancelar»."
+    ],
+    "esperado": "Al arrastrar MPS sobre el Órgano de contratación se rechaza la suelta con «Ya existe en este nivel» y el árbol sigue con 1 empresa. Al pulsar «Colocar», el árbol ofrece únicamente colocarla bajo MPS («Colocar aquí como suministrador de MPS») y no ofrece el Órgano de contratación. Si se forzara por otra vía, el servidor lo rechaza con «La empresa ya está vinculada directamente a este nivel.».",
+    "ref": "src/server/suministradores.ts (DUPLICADA) · src/web/ficha-suministradores.ts (posiciones, yaBajo, evaluarDestino) · tests/suministradores.test.ts · README.md (Ficha: 409 ante un duplicado bajo el mismo padre)"
+  },
+  {
+    "id": "U33",
+    "area": "Empresas",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Quitar una empresa pide confirmación y no se puede quitar una que tiene dependientes",
+    "criterio": "DADO una empresa del expediente, CUANDO se selecciona y se pulsa «Quitar de expediente», ENTONCES se pide confirmación y se quita; si tiene suministradores colgando, no se quita.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0097: (dirección del entorno)/expedientes/97?pestana=suministradores.",
+      "Anota el árbol: VBC es contratista principal y TSOL cuelga de VBC. Pulsa en «Órgano de contratación» y comprueba que «Quitar de expediente» sigue deshabilitado.",
+      "Selecciona la tarjeta de VBC y pulsa «Quitar de expediente».",
+      "Selecciona la tarjeta de TSOL, pulsa «Quitar de expediente» y confirma «Quitar del expediente».",
+      "Selecciona la tarjeta de VBC, pulsa «Quitar de expediente» y confirma."
+    ],
+    "esperado": "Con el Órgano seleccionado, «Quitar de expediente» permanece deshabilitado. Con VBC (que tiene a TSOL) aparece directamente el error «Tiene dependencias: mueva o quite antes sus suministradores.» y no se abre el diálogo. Con TSOL el diálogo es «¿Quitar TSOL del expediente?» con «Se quitará Tecnología y Soluciones Ibérica, S.A. de este expediente, donde figura como suministrador de VBC. La empresa sigue en el catálogo.»; tras confirmar, TSOL desaparece y el contador queda en «1 empresa». Después VBC se puede quitar y la pestaña pasa a «Este expediente aún no tiene empresas.». Si se forzara por otra vía, el servidor lo rechaza con «Tiene dependencias.».",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteSuministradores.cls:867 · 00_EXPEDIENTES src/classes/ExpedienteSuministradorServicio.cls:250 · src/web/ficha-suministradores.ts (DEPENDENCIAS) · tests/suministradores.test.ts"
+  },
+  {
+    "id": "U34",
+    "area": "Entidades",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "La pestaña Entidades muestra los datos del expediente y permite editarlos a quien tramita",
+    "criterio": "DADO la ficha de un expediente y una persona tramitadora, CUANDO se abre la pestaña Entidades, ENTONCES se ven PECAL, CPV, lugares, comerciales, RAC, responsables y anualidades, con los controles para editarlos.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0031: (dirección del entorno)/expedientes/31?pestana=entidades.",
+      "Revisa cada grupo y comprueba que dispone de sus botones de edición."
+    ],
+    "esperado": "PECAL: «PECAL 2310». CPV: «32000000-3» y «32500000-8». Lugares de ejecución: «San Fernando (Cádiz)» y «Valencia». Comerciales: «Responsable 01». RAC: «Tramitadora 09 · (usuario de prueba)». Responsables (Nombre, Preventa, Jefe de proyecto y Avisos por correo, estos tres últimos como casillas): «Consulta 02» con Preventa sin marcar y Jefe de proyecto y Avisos por correo marcados; «Consulta 03» con las tres sin marcar; y «Tramitadora 05» con Avisos por correo marcado y Preventa y Jefe de proyecto sin marcar. Anualidades con año, BI IVA, BI IPSI, BI IGIC, BI exenta y Presupuesto. Hay cinco selectores «Añadir …» con el texto «Seleccionar…» (PECAL, CPV, lugares, comerciales y RAC; añaden la fila al elegirla, sin botón «Añadir»: L12 de `odd/tasks/fase3-catalogos.md`), cada uno con su «+», los botones «Añadir responsable» y «Añadir anualidad» y un botón «Quitar» en cada elemento, por ejemplo «Quitar a Consulta 02». No se elige ni se pulsa ninguno.",
+    "ref": "docs/roadmap.md (EXP-CAP-011, EXP-CAP-012, EXP-CAP-013: lectura y edición) · 00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls · PR #9, #66"
+  },
+  {
+    "id": "D01",
+    "area": "Desarrollo",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "titulo": "Registrar guarda la cabecera sin tocar la caché de entidades",
+    "criterio": "DADO una fila de la caché de entidades de un expediente desfasada, CUANDO se registra la cabecera desde la web, ENTONCES se guarda la cabecera y la fila de la caché sigue exactamente igual, porque la web ya no mantiene esa tabla.",
+    "pasos": [
+      "Con la app y la base sembradas, comprueba que la caché está vacía: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT count(*) FROM expedientes_legacy.tbexpedientesconentidades;\"",
+      "Siembra una fila desfasada del expediente 105, como la dejaría otra aplicación de Access: docker compose exec db psql -U expedientes -d expedientes -c \"INSERT INTO expedientes_legacy.tbexpedientesconentidades (idexpediente, ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas) VALUES (105, 'DESFASADO', 'DESFASADO', 'DESFASADO', 'AM', 'DESFASADO');\"",
+      "En la web, como tramitadora, como (usuario de prueba) (contraseña (clave de pruebas)), abre (dirección del entorno)/expedientes/105, pulsa «Editar», escribe «UAT D01» en Observaciones y pulsa «Registrar».",
+      "Consulta la cabecera y la caché: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT observaciones FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 105;\" y docker compose exec db psql -U expedientes -d expedientes -c \"SELECT ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 105;\"",
+      "Retira la fila sembrada: docker compose exec db psql -U expedientes -d expedientes -c \"DELETE FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 105;\"",
+      "Ejecuta las pruebas automáticas: node_modules/.bin/vitest run tests/registrar.test.ts"
+    ],
+    "esperado": "Paso 1: count = 0 (la semilla no puebla la caché). Paso 3: «Expediente registrado.». Paso 4: observaciones «UAT D01» y la fila de la caché sin ningún cambio: ejercito, cadenapecal, cadenahitos y cadenacontratistas «DESFASADO» y tipoparalista «AM»; la tabla sigue teniendo una sola fila. Pruebas: pasan todas.",
+    "ref": "docs/estado-mvp.md (Sin caché TbExpedientesConEntidades, opción B de SANEAMIENTO, 16/12/2026) · src/server/registrar.ts · PR #65 · tests/registrar.test.ts"
+  },
+  {
+    "id": "D02",
+    "area": "Desarrollo",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "titulo": "Hitos y Modificados no tocan la caché de entidades",
+    "criterio": "DADO una fila de la caché de entidades desfasada, CUANDO se añade un modificado o un hito desde la web, ENTONCES se guardan y la fila de la caché no cambia.",
+    "pasos": [
+      "Siembra una fila desfasada del expediente 106: docker compose exec db psql -U expedientes -d expedientes -c \"INSERT INTO expedientes_legacy.tbexpedientesconentidades (idexpediente, ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas) VALUES (106, 'DESFASADO', 'DESFASADO', 'DESFASADO', 'AM', 'DESFASADO');\"",
+      "En la web, como tramitadora, abre (dirección del entorno)/expedientes/106?pestana=modificados, escribe Nº 1 y Descripción «D02 UAT» y pulsa «Registrar». Consulta la caché: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 106;\"",
+      "Abre (dirección del entorno)/expedientes/106?pestana=hitos, escribe Descripción «D02 UAT hito» y Fecha 15/01/2027 y pulsa «Añadir hito». Repite la consulta de la caché.",
+      "Retira la fila sembrada: docker compose exec db psql -U expedientes -d expedientes -c \"DELETE FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 106;\"",
+      "Ejecuta: node_modules/.bin/vitest run tests/hitos.test.ts y node_modules/.bin/vitest run tests/modificados.test.ts"
+    ],
+    "esperado": "Tras el modificado («Modificado guardado.») y tras el hito («Hito guardado.»), la fila de la caché sigue igual: ejercito, cadenapecal, cadenahitos y cadenacontratistas «DESFASADO» y tipoparalista «AM». El hito queda guardado con fecha «2027-01-15 00:00:00». Pruebas: pasan todas.",
+    "ref": "docs/estado-mvp.md (Sin caché TbExpedientesConEntidades, opción B de SANEAMIENTO, 16/12/2026) · src/server/hitos.ts · src/server/modificados.ts · PR #53, #54, #65 · tests/hitos.test.ts · tests/modificados.test.ts"
+  },
+  {
+    "id": "D03",
+    "area": "Desarrollo",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "titulo": "Los hitos con descripciones largas se guardan enteros: ya no hay una caché de 255 caracteres que recortar",
+    "criterio": "DADO un expediente al que se añaden hitos cuyas descripciones suman más de 255 caracteres, CUANDO se guardan, ENTONCES todos se guardan enteros y la caché de entidades no se toca ni se recorta.",
+    "pasos": [
+      "Siembra una fila desfasada del expediente 107: docker compose exec db psql -U expedientes -d expedientes -c \"INSERT INTO expedientes_legacy.tbexpedientesconentidades (idexpediente, ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas) VALUES (107, 'DESFASADO', 'DESFASADO', 'DESFASADO', 'AM', 'DESFASADO');\"",
+      "En la web, como tramitadora, abre (dirección del entorno)/expedientes/107?pestana=hitos y añade tres hitos con Descripción de 100 letras «A» (pégalas) y Fechas 01/02/2027, 02/02/2027 y 03/02/2027.",
+      "Comprueba que los hitos se guardaron enteros: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT count(*) AS hitos, count(*) FILTER (WHERE length(descripcion) = 100) AS enteros FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = 107;\"",
+      "Comprueba la caché: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 107;\"",
+      "Retira la fila sembrada: docker compose exec db psql -U expedientes -d expedientes -c \"DELETE FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 107;\"",
+      "Ejecuta: node_modules/.bin/vitest run tests/hitos.test.ts -t \"longitud de descripción\""
+    ],
+    "esperado": "Las tres altas muestran «Hito guardado.». hitos = 4 (el que ya tenía más los tres nuevos) y enteros = 3. La fila de la caché sigue igual: ejercito, cadenapecal, cadenahitos y cadenacontratistas «DESFASADO» y tipoparalista «AM». Pruebas: pasan (una descripción de 255 caracteres se guarda y una de 256 se rechaza con «La descripción del hito no puede superar los 255 caracteres.»).",
+    "ref": "docs/defectos-legacy.md fila «Caché de entidades» (cadenas > 255; sin caché, el defecto desaparece) · docs/estado-mvp.md (Sin caché TbExpedientesConEntidades) · src/server/hitos.ts · PR #65 · tests/hitos.test.ts «muchos hitos y longitud de descripción»"
+  },
+  {
+    "id": "D04",
+    "area": "Desarrollo",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "Cada escritura registra el último cambio (hora de Madrid; id de Lanzadera del sujeto en «Actuar como»)",
+    "criterio": "DADO una escritura confirmada de la ficha, CUANDO termina, ENTONCES se registra el último cambio de la persona (una fila por persona) con la hora de Madrid; en «Actuar como» se registra al sujeto, no a la administradora.",
+    "pasos": [
+      "En la web, como (usuario de prueba), abre (dirección del entorno)/expedientes/110, pulsa «Editar», escribe «UAT D04» en Observaciones y pulsa «Registrar».",
+      "Comprueba: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT idusuariocambio, idexpediente, fechacambio, now() AT TIME ZONE 'Europe/Madrid' AS madrid_ahora FROM expedientes_legacy.tbultimocambio WHERE idusuariocambio = 900003;\"",
+      "Comprueba la cabecera: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT fechaultimocambio, idusuarioultimocambio FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 110;\"",
+      "Repite una escritura en otro expediente (por ejemplo, un hito en (dirección del entorno)/expedientes/106?pestana=hitos) y vuelve a lanzar la primera consulta: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT count(*) FROM expedientes_legacy.tbultimocambio WHERE idusuariocambio = 900003;\"",
+      "Como (usuario de prueba): «Personas» → «Ver como Tramitadora» → «Actuar como Tramitadora»; abre (dirección del entorno)/expedientes/50, pulsa «Editar», escribe «Cambio D04» en Observaciones y pulsa «Registrar».",
+      "Comprueba: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT idusuariocambio, idexpediente FROM expedientes_legacy.tbultimocambio ORDER BY idusuariocambio;\" y docker compose exec db psql -U expedientes -d expedientes -c \"SELECT id_lanzadera, email FROM expedientes.usuarios WHERE email IN ('(usuario de prueba)', '(usuario de prueba)');\"",
+      "Ejecuta: node_modules/.bin/vitest run tests/ultimo-cambio.test.ts"
+    ],
+    "esperado": "Paso 2: una fila con idusuariocambio 900003 (id sintético de Lanzadera de Tramitadora 01), idexpediente 110 y fechacambio igual a madrid_ahora (sin zona y con segundos, salvo unos segundos). Paso 3: fechaultimocambio igual a esa hora e idusuarioultimocambio «900003». Paso 4: count = 1 (una fila por persona; solo cambia su idexpediente). Paso 6: una sola fila 900003 con idexpediente 50 y ninguna fila 900017 (Administradora 01, la administradora); la segunda consulta devuelve 900003 para Tramitadora 01 y 900017 para Administradora 01. Pruebas: 8 passed.",
+    "ref": "00_EXPEDIENTES src/modules/FUNCIONES UTILES.bas:189-224 → 00_EXPEDIENTES src/classes/UltimoCambioOperaciones.cls:35-110 · src/server/ultimo-cambio.ts · PR #37 · tests/ultimo-cambio.test.ts ««Actuar como» registra al sujeto, no al administrador»"
+  },
+  {
+    "id": "D05",
+    "area": "Desarrollo",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "El aviso a E2E se envía tras confirmar y no es fatal",
+    "criterio": "DADO una escritura de la ficha, CUANDO se confirma, ENTONCES se avisa una vez a E2E por el puerto y, si el expediente no está enlazado a E2E, el aviso no exporta nada; un fallo del aviso no deshace lo guardado y una escritura rechazada no avisa.",
+    "pasos": [
+      "Anota el estado de E2E: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT (SELECT count(*) FROM expedientes_legacy.tbe2ecola) AS cola, (SELECT count(*) FROM expedientes_legacy.tbe2eenlaces WHERE idexpediente = 111) AS enlaces, (SELECT count(*) FROM expedientes_legacy.tbexpedientes WHERE hashactual IS NOT NULL) AS con_hash_actual;\" y lista la carpeta de entrada de E2E.",
+      "En la web, como tramitadora, registra un cambio (por ejemplo, Observaciones «UAT D05» en (dirección del entorno)/expedientes/111) y provoca un rechazo (por ejemplo, borra el título de (dirección del entorno)/expedientes/111 y pulsa «Registrar»).",
+      "Comprueba que lo confirmado quedó guardado y que el rechazo no cambió el título: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT observaciones, titulo <> '' AS con_titulo FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 111;\"",
+      "Repite la consulta del paso 1 y vuelve a listar la carpeta de entrada de E2E.",
+      "Ejecuta: node_modules/.bin/vitest run tests/registrar.test.ts -t \"el aviso a E2E\" y node_modules/.bin/vitest run tests/log-avisos-no-fatales.test.ts y node_modules/.bin/vitest run tests/e2e-aviso.test.ts -t \"sin enlazar\""
+    ],
+    "esperado": "Paso 3: observaciones «UAT D05» y con_titulo = t (el rechazo no cambió nada). Paso 4: la consulta devuelve lo mismo que en el paso 1 (enlaces = 0: el expediente 111 no está enlazado a E2E, así que el aviso no exporta nada) y la carpeta no tiene ningún fichero nuevo. Pruebas: pasan todas las seleccionadas, entre ellas «se avisa una vez, con los datos ya confirmados», «si el aviso falla, el guardado se mantiene, no es fatal y se registra el último cambio» y «no se avisa si no había cambios ni si se rechaza»; en tests/log-avisos-no-fatales.test.ts, que un fallo del aviso a E2E o del último cambio deja su línea de error en el registro (issue #81); y «un expediente sin enlazar (o con el enlace dado de baja) no exporta nada».",
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:577-583 (NotifyChange, On Error Resume Next) · 00_EXPEDIENTES src/modules/modNotifyChangeE2E.bas:50-135 (:61 sin vincular no hace nada) · src/server/notificar-e2e.ts · src/server/e2e-exportacion/aviso.ts · issue #42 · tests/registrar.test.ts «el aviso a E2E tras confirmar» · tests/e2e-aviso.test.ts"
+  },
+  {
+    "id": "D06",
+    "area": "Desarrollo",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "Lo que la web escribe en las tablas legacy tiene el formato del Access",
+    "criterio": "DADO una escritura de la ficha, CUANDO se confirma, ENTONCES las fechas se guardan a medianoche, los opcionales vacíos van a NULL, los Sí/No son texto como en Access y los tabuladores y saltos de línea se conservan.",
+    "pasos": [
+      "En la web, como tramitadora, abre (dirección del entorno)/expedientes/108, pulsa «Editar», vacía «Objeto del contrato» y escribe en Observaciones «Línea 1», Intro, «Línea 2», Intro, un tabulador (pégalo) y «con tabulador» seguido de dos espacios. Pulsa «Registrar».",
+      "Comprueba: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT objetocontrato IS NULL AS objeto_nulo, observaciones = E'Línea 1\\nLínea 2\\n\\tcon tabulador' AS saltos_y_tab_ok FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 108;\"",
+      "Añade en (dirección del entorno)/expedientes/108?pestana=hitos un hito con Descripción «D06» y Fecha 05/05/2027, sin fin de garantía ni importe, y comprueba: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT fechahito, fechagarantiahito, importe FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = 108 AND descripcion = 'D06';\"",
+      "Comprueba las fechas de la cabecera: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT count(*) FILTER (WHERE fechainiciocontrato::time <> '00:00:00' OR fechafincontrato::time <> '00:00:00') AS con_hora FROM expedientes_legacy.tbexpedientes;\"",
+      "Comprueba los Sí/No: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT DISTINCT aplicaestado, esam, eslote FROM expedientes_legacy.tbexpedientes ORDER BY 1, 2, 3;\"",
+      "Ejecuta: node_modules/.bin/vitest run tests/registrar.test.ts -t \"el ordinal numérico se guarda con dos cifras\" y node_modules/.bin/vitest run tests/registrar.test.ts -t \"conserva tabuladores\""
+    ],
+    "esperado": "Paso 2: objeto_nulo = t y saltos_y_tab_ok = t (los espacios finales se recortan; el tabulador y los saltos se conservan). Paso 3: fechahito «2027-05-05 00:00:00», fechagarantiahito y importe vacíos (NULL). Paso 4: con_hora = 0. Paso 5: solo las combinaciones «No/No/No», «Sí/No/No», «Sí/No/Sí» y «Sí/Sí/No» (texto «Sí»/«No», nunca vacío ni 0/-1). Pruebas: pasa la seleccionada por cada filtro (el resto de la suite se omite y su total no se fija), y entre las dos cubren que un ordinal «2» se guarda «02» (inalcanzable desde el combo de la web).",
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:101-410 (UPDATE con vacío = NULL) y :78 (ordinal a dos cifras) · docs/contrato-postgresql.md (forma Access) · PR #50, #55 · tests/registrar.test.ts «un valor vacío se guarda como NULL, no como cadena vacía»"
+  },
+  {
+    "id": "D07",
+    "area": "Desarrollo",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "Un rechazo no escribe nada y la estructura legacy no cambia",
+    "criterio": "DADO una operación rechazada por una regla del legacy, CUANDO el servidor responde 409, ENTONCES ninguna fila cambia (ni la cabecera, ni la caché, ni el último cambio, ni los hitos) y la estructura de expedientes_legacy es la certificada.",
+    "pasos": [
+      "Toma la instantánea: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT (SELECT md5(t::text) FROM expedientes_legacy.tbexpedientes t WHERE idexpediente = 108) AS cabecera, (SELECT md5(c::text) FROM expedientes_legacy.tbexpedientesconentidades c WHERE idexpediente = 108) AS cache, (SELECT count(*) FROM expedientes_legacy.tbultimocambio) AS filas_ultimo_cambio, (SELECT md5(string_agg(h::text, ',' ORDER BY idhitoexpediente)) FROM expedientes_legacy.tbexpedienteshitos h WHERE idexpediente = 108) AS hitos, (SELECT count(*) FROM information_schema.tables WHERE table_schema = 'expedientes_legacy') AS tablas, (SELECT count(*) FROM information_schema.columns WHERE table_schema = 'expedientes_legacy') AS columnas;\"",
+      "En la web, como tramitadora, abre (dirección del entorno)/expedientes/108 y provoca tres rechazos: «Editar», vacía el título y «Registrar» («El título del expediente es obligatorio»); pestaña Hitos, Fecha 01/06/2027 sin descripción y «Añadir hito» («La Descripción del hito es obligatoria»); pestaña Modificados, Nº 9 sin descripción y «Registrar» («La Descripción es obligatoria»).",
+      "Repite la instantánea del paso 1.",
+      "Ejecuta: node_modules/.bin/vitest run tests/contrato-legacy.test.ts"
+    ],
+    "esperado": "Los tres rechazos muestran su mensaje literal. La instantánea del paso 3 es idéntica a la del paso 1 (mismos md5, misma cuenta de filas de último cambio; en esta versión 31 tablas y 221 columnas, tras la tabla de anexos de la réplica 0018). Prueba de contrato: 8 passed («la base migrada coincide con la referencia certificada»).",
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:861-1123 (MotivoNoOK antes de escribir) · AGENTS.md «Base de datos» (ni DROP ni ALTER destructivo sobre expedientes_legacy) · docs/contrato-postgresql.md · tests/contrato-legacy.test.ts · tests/hitos.test.ts «validaciones…nada cambia al rechazar»"
+  },
+  {
+    "id": "D08",
+    "area": "Desarrollo",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "Un cambio en un expediente enlazado se exporta a E2E y otro sin cambios en lo exportado, no",
+    "criterio": "DADO un expediente enlazado a E2E, CUANDO se confirma una escritura de la ficha, ENTONCES, si cambia el hash del JSON de su familia, se registra una fila «Enviado» (Auto, sin usuario) en la cola, se entrega el fichero a la carpeta de entrada de E2E con el nombre y los bytes de JSONGenerado y la raíz queda con HashUltimaExportacion y HashActual iguales al hash de la fila; y si el hash no cambia, no se registra ni se entrega nada.",
+    "pasos": [
+      "Averigua la raíz <R> de la familia del expediente 104: docker compose exec db psql -U expedientes -d expedientes -c \"WITH RECURSIVE s(id, padre) AS (SELECT idexpediente, idexpedientepadre FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 104 UNION ALL SELECT e.idexpediente, e.idexpedientepadre FROM expedientes_legacy.tbexpedientes e JOIN s ON e.idexpediente = s.padre) SELECT id FROM s WHERE padre IS NULL;\". En la web, como tramitadora, enlaza el expediente 104 a E2E (botón «Enlazar a E2E» del buscador, o POST /api/expedientes/104/e2e). Anota la cola y los hashes: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = <R> ORDER BY idcola;\" y docker compose exec db psql -U expedientes -d expedientes -c \"SELECT coalesce(hashultimaexportacion, 'NULL') AS ultima, coalesce(hashactual, 'NULL') AS actual FROM expedientes_legacy.tbexpedientes WHERE idexpediente = <R>;\". Lista la carpeta de entrada de E2E.",
+      "Abre (dirección del entorno)/expedientes/104, pulsa «Editar», escribe en Observaciones «UAT D08» y pulsa «Registrar».",
+      "Repite las dos consultas del paso 1 y lista la carpeta.",
+      "Calcula el md5 del fichero nuevo (md5sum <carpeta>/<R>_<OrdinalE2E>_<marca>.json) y compáralo con la columna md5.",
+      "En la pestaña Hitos añade el hito «UAT D08», fecha 01/03/2027 y repite las consultas y el listado; añade el mismo hito otra vez (confirma «Sustituir») y vuelve a repetirlos.",
+      "Desvincula el expediente 104 (mismo botón) y comprueba que la cola no cambia.",
+      "Ejecuta: node_modules/.bin/vitest run tests/e2e-aviso.test.ts"
+    ],
+    "esperado": "Paso 3: la cola tiene una fila más que en el paso 1, con TipoOrigen = Auto, Estado = Enviado, EstadoImportacion = Pendiente y usuario = NULL (el legacy pasa 0 y escribe Null), un OrdinalE2E nuevo de la secuencia y un hash de 10 dígitos distinto al del enlace; ultima = actual = HashDetectado de esa fila (antes del cambio, actual era NULL). La carpeta tiene un único fichero nuevo, <R>_<ordinal>_<marca>.json. Paso 4: el md5 del fichero es el de JSONGenerado, sin BOM, y contiene «UAT D08». Paso 5: el hito añadido registra otra fila y otro fichero (hash nuevo en ultima y actual); añadir el mismo hito otra vez no cambia la cola, los hashes ni la carpeta. Paso 6: sin filas ni ficheros nuevos y 0 enlaces vivos. Pruebas: pasan todas, entre ellas «un cambio en un expediente enlazado exporta la familia», «otra escritura que no cambia lo exportado no vuelve a exportar» y «dos avisos simultáneos de la misma familia exportan una sola vez».",
+    "ref": "00_EXPEDIENTES src/modules/modNotifyChangeE2E.bas:50-135 (NotifyChange: vinculado, hash, HashUltimaExportacion, encolar, HashActual) y :186-248 (NotificarCambioE2EPorFamilia) · 00_EXPEDIENTES src/modules/ManualE2EExport.bas:130-136 (IDUsuarioOrigen Null si <= 0) · odd/tasks/e2e-exportador.md L4, L13, L16 · src/server/e2e-exportacion/aviso.ts · tests/e2e-aviso.test.ts"
+  },
+  {
+    "id": "D09",
+    "area": "Desarrollo",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "Si falla la entrega del aviso, lo guardado se mantiene y no queda rastro de la exportación",
+    "criterio": "DADO un expediente enlazado a E2E, CUANDO se confirma una escritura de la ficha y la carpeta de entrada de E2E no está disponible, ENTONCES la escritura se mantiene, no se registra fila en la cola, no se entrega ningún fichero, HashUltimaExportacion y HashActual no cambian y el registro de la aplicación deja un ERROR.",
+    "pasos": [
+      "Averigua la raíz <R> de la familia del expediente 104: docker compose exec db psql -U expedientes -d expedientes -c \"WITH RECURSIVE s(id, padre) AS (SELECT idexpediente, idexpedientepadre FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 104 UNION ALL SELECT e.idexpediente, e.idexpedientepadre FROM expedientes_legacy.tbexpedientes e JOIN s ON e.idexpediente = s.padre) SELECT id FROM s WHERE padre IS NULL;\". Enlaza el expediente 104 a E2E y anota la cola y los hashes: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = <R> ORDER BY idcola;\" y docker compose exec db psql -U expedientes -d expedientes -c \"SELECT coalesce(hashultimaexportacion, 'NULL') AS ultima, coalesce(hashactual, 'NULL') AS actual FROM expedientes_legacy.tbexpedientes WHERE idexpediente = <R>;\". Lista la carpeta de entrada de E2E.",
+      "Deja la carpeta de entrada de E2E no disponible (por ejemplo, renómbrala).",
+      "En la web, como tramitadora, abre (dirección del entorno)/expedientes/104, pulsa «Editar», escribe en Observaciones «UAT D09» y pulsa «Registrar»; después devuelve la carpeta a su sitio.",
+      "Comprueba: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT observaciones FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 104;\", repite las dos consultas del paso 1 y lista la carpeta.",
+      "Revisa el registro de la aplicación: docker compose logs app | grep \"No se pudo exportar a E2E el cambio del expediente\" y cuenta las líneas antes y después del cambio (compara con las que había antes del paso 3).",
+      "Desvincula el expediente 104."
+    ],
+    "esperado": "Paso 3: la web muestra «Expediente registrado.». Paso 4: observaciones = «UAT D09»; la cola, los hashes y la carpeta son idénticos a los del paso 1. Paso 5: hay una línea JSON nueva, de esta prueba, (ECS) con nivel ERROR y el mensaje «No se pudo exportar a E2E el cambio del expediente: lo guardado se mantiene y no se ha entregado nada». Paso 6: 0 enlaces vivos.",
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:577-583 (el aviso no es fatal) · odd/tasks/e2e-exportador.md L16 (entrega al final; si falla, se deshace) · src/server/e2e-exportacion/aviso.ts · issue #81 (ERROR por el logger estructurado) · tests/e2e-aviso.test.ts «si la entrega falla»"
+  },
+  {
+    "id": "D10",
+    "area": "Desarrollo",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "Colocar o quitar una empresa en un expediente enlazado a E2E se exporta a E2E con el usuario de quien lo hace",
+    "criterio": "DADO un expediente enlazado a E2E, CUANDO la persona tramitadora coloca o quita una empresa en la pestaña Suministradores, ENTONCES, una vez confirmada la escritura, se registra una fila «Enviado» (Auto, sin usuario de origen) en la cola con el hash nuevo, se entrega el fichero a la carpeta de entrada de E2E con los bytes de JSONGenerado (que incluye o deja de incluir la empresa), la raíz queda con HashUltimaExportacion y HashActual iguales al hash de la fila, y el meta.user del JSON es el usuario de red de quien escribe.",
+    "pasos": [
+      "Averigua la raíz <R> de la familia del expediente 104: docker compose exec db psql -U expedientes -d expedientes -c \"WITH RECURSIVE s(id, padre) AS (SELECT idexpediente, idexpedientepadre FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 104 UNION ALL SELECT e.idexpediente, e.idexpedientepadre FROM expedientes_legacy.tbexpedientes e JOIN s ON e.idexpediente = s.padre) SELECT id FROM s WHERE padre IS NULL;\". En la web, como tramitadora, enlaza el expediente 104 a E2E (botón «Enlazar a E2E» del buscador, o POST /api/expedientes/104/e2e). Anota la cola y los hashes: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = <R> ORDER BY idcola;\" y lista la carpeta de entrada de E2E. Anota el usuario de red de la tramitadora: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT usuario_red FROM expedientes.usuarios WHERE email = '(usuario de prueba)';\".",
+      "Abre (dirección del entorno)/expedientes/104, pestaña Suministradores, busca «Duero» y arrastra «Comunicaciones Tácticas del Duero, S.L.» al Órgano de contratación.",
+      "Repite la consulta de la cola y lista la carpeta. Calcula el md5 del fichero nuevo (md5sum <carpeta>/<R>_<OrdinalE2E>_<marca>.json), compáralo con la columna md5 y busca en él «Comunicaciones Tácticas del Duero» y «\"user\"».",
+      "Selecciona la tarjeta CTD, pulsa «Quitar de expediente» y confirma. Repite la consulta de la cola, los hashes y el listado.",
+      "Desvincula el expediente 104 (mismo botón del paso 1) y comprueba que la cola no cambia.",
+      "Ejecuta: node_modules/.bin/vitest run tests/e2e-aviso-escrituras.test.ts"
+    ],
+    "esperado": "Paso 3: la cola tiene una fila más que en el paso 1, con TipoOrigen = Auto, Estado = Enviado, EstadoImportacion = Pendiente y usuario = NULL, y un hash de 10 dígitos distinto al del enlace; la carpeta tiene un único fichero nuevo, <R>_<ordinal>_<marca>.json, con el md5 de la fila, sin BOM, que contiene «Comunicaciones Tácticas del Duero»; su meta.user es el usuario de red de la tramitadora (no «expedientes-web»); ultima = actual = HashDetectado de esa fila. Paso 4: otra fila y otro fichero (hash distinto), y ultima = actual = el hash de la fila nueva. Paso 5: 0 enlaces vivos y la cola sin cambios. Pruebas: pasan todas, entre ellas «colocar, mover y quitar en una familia enlazada exportan una vez cada uno».",
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteSuministradorServicio.cls:77, :136 y :270 (NotificarCambioE2E tras confirmar colocar, mover y quitar) · src/modules/modNotifyChangeE2E.bas:50-135 y :140-170 · NotifyChange: meta.user = Environ(\"USERNAME\") · odd/tasks/e2e-exportador.md L25-L27 · src/server/suministradores.ts · tests/e2e-aviso-escrituras.test.ts"
+  },
+  {
+    "id": "U35",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Sin sesión, abrir una ficha lleva a la pantalla de acceso y no enseña ningún dato",
+    "criterio": "DADO una persona sin sesión iniciada, CUANDO abre directamente la dirección de una ficha, ENTONCES ve la pantalla de acceso y ningún dato del expediente; la API tampoco se lo da.",
+    "pasos": [
+      "Con el navegador sin sesión (ventana nueva), abre (dirección del entorno)/expedientes/31.",
+      "Busca el título del expediente, las pestañas y el botón «Cerrar sesión»."
+    ],
+    "esperado": "Se ve el formulario de acceso («Correo electrónico», «Contraseña» y «Entrar»), sin encabezado «EXP-», pestañas ni «Cerrar sesión». La petición GET /api/expedientes/31 sin sesión responde 401 «Sesión no iniciada.».",
+    "ref": "src/server/acceso.ts:44-46 (401 «Sesión no iniciada.» en toda ruta de la API que no es pública) · src/web/Login.tsx"
+  },
+  {
+    "id": "D11",
+    "area": "Desarrollo",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "titulo": "Sin sesión y con perfil técnico, ninguna escritura de la ficha responde 2xx ni escribe nada",
+    "criterio": "DADO las 24 escrituras de la ficha (cabecera, hitos, modificados, empresas, comerciales, CPV, lugares, PECAL, RAC, responsables y anualidades), CUANDO se piden sin sesión y con la sesión de un técnico, ENTONCES responden 401 y 403 respectivamente y la huella del expediente y de lo que cuelga de él no cambia.",
+    "pasos": [
+      "Toma la huella: md5 de las filas del expediente 108 en tbexpedientes y en las diez tablas que cuelgan de él, y el recuento de TbUltimoCambio y TbE2ECola.",
+      "Sin sesión, lanza las 24 escrituras (PUT /api/expedientes/108, POST y DELETE de hitos, modificados, suministradores, comerciales, cpvs, lugares, pecal, racs, responsables y anualidades).",
+      "Inicia sesión como técnico ((usuario de prueba), contraseña (clave de pruebas)) y lanza las mismas 24.",
+      "Repite la huella del paso 1."
+    ],
+    "esperado": "Las 24 sin sesión responden 401 «Sesión no iniciada.»; las 24 del técnico, 403 «Solo las personas tramitadoras pueden modificar …»; la huella es idéntica (mismos md5 y mismos recuentos).",
+    "ref": "src/server/acceso.ts:44-46 · src/server/permisos (escritura solo para tramitadoras) · tests/hitos.test.ts, modificados.test.ts y registrar.test.ts (sin sesión y perfil Consulta)"
+  },
+  {
+    "id": "U36",
+    "area": "Entidades",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Añadir un responsable guarda sus tres casillas como las guardaría el Access",
+    "criterio": "DADO la pestaña Entidades de un expediente guardado y una persona tramitadora, CUANDO añade responsables sin marcar nada o marcando las tres casillas, ENTONCES cada uno queda con lo marcado (lo no marcado, como «No»), la lista lo muestra y el formulario vuelve a vacío.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0121: (dirección del entorno)/expedientes/121?pestana=entidades. Anota el responsable que ya tiene y sus casillas.",
+      "En «Responsables», elige en «Persona» a «Responsable 02», deja las tres casillas sin marcar y pulsa «Añadir responsable».",
+      "Elige a «Tramitadora 02», marca Preventa, Jefe de proyecto y Avisos por correo y pulsa «Añadir responsable».",
+      "Recarga la página y vuelve a la pestaña Entidades."
+    ],
+    "esperado": "Antes: «Responsable 01» con Jefe de proyecto marcado y Preventa y Avisos por correo sin marcar. Cada alta muestra «Responsable añadido.» y deja el selector en «Seleccionar…» y las casillas del formulario sin marcar. Después hay tres responsables, por orden de alta: Responsable 01 (sin cambios), «Responsable 02» con las tres casillas sin marcar y «Tramitadora 02» con las tres marcadas; tras recargar siguen igual.",
+    "ref": "00_EXPEDIENTES src/modules/modResponsablesEdit.bas:173-190 (en blanco pasa a «No»), :260 y modResponsableAlta.bas:23-28 (alta de la fila con «Sí»/«No»), :375-416 (GuardarResponsable) · forms/Form_FormExpedientesResponsables.cls:104-148 · tests/entidades-ficha.test.ts «Responsables: paridad con el legacy» (alta)"
+  },
+  {
+    "id": "U37",
+    "area": "Entidades",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Añadir sin elegir persona se rechaza con su mensaje y no cambia nada",
+    "criterio": "DADO la pestaña Entidades de un expediente con un responsable, CUANDO la persona tramitadora pulsa «Añadir responsable» sin elegir a nadie, ENTONCES se rechaza con un mensaje y la lista y las casillas del responsable no cambian.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0123: (dirección del entorno)/expedientes/123?pestana=entidades. Anota el responsable y sus casillas.",
+      "Con «Seleccionar…» en «Persona», pulsa «Añadir responsable».",
+      "Recarga la página y revisa la lista."
+    ],
+    "esperado": "Antes: «Tramitadora 03» con solo Jefe de proyecto marcado. Paso 3: aviso «No se ha indicado el usuario del responsable». La lista sigue con un único responsable, Tramitadora 03, con solo Jefe de proyecto marcado, también tras recargar.",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls:1483 («No se ha indicado el usuario del responsable») · src/shared/entidades-ficha.ts (MENSAJES_ENTIDADES_FICHA) · tests/entidades-ficha.test.ts «Responsables: paridad con el legacy» (alta, triste)"
+  },
+  {
+    "id": "U38",
+    "area": "Entidades",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Editar las casillas de un responsable cambia solo esa casilla y se conserva al recargar",
+    "criterio": "DADO la pestaña Entidades de un expediente con varios responsables, CUANDO la persona tramitadora marca o desmarca una casilla de uno de ellos, ENTONCES solo cambia esa casilla de esa persona, aparece «Responsable actualizado.» y el valor se conserva al recargar, incluida una casilla que el Access dejó vacía.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0124: (dirección del entorno)/expedientes/124?pestana=entidades. Anota las casillas de «Tramitadora 04», «Tramitadora 05» y «Tramitadora 06».",
+      "Marca Preventa de Tramitadora 04 y vuelve a desmarcarla (guardar sin cambiar nada).",
+      "Marca Avisos por correo de Tramitadora 04.",
+      "Desmarca Avisos por correo de Tramitadora 05.",
+      "Marca Jefe de proyecto de Tramitadora 06.",
+      "Recarga la página y vuelve a la pestaña Entidades."
+    ],
+    "esperado": "Antes: Tramitadora 04 con las tres sin marcar; Tramitadora 05 con las tres marcadas; Tramitadora 06 solo con Avisos por correo marcado. Cada cambio muestra «Responsable actualizado.». Después: Tramitadora 04 solo con Avisos por correo; Tramitadora 05 con Preventa y Jefe de proyecto; Tramitadora 06 con Jefe de proyecto y Avisos por correo; las demás casillas de cada fila no cambian y todo se conserva tras recargar.",
+    "ref": "00_EXPEDIENTES src/modules/modResponsablesEdit.bas:331-336 (UPDATE de EsJefeProyecto, CorreoSiempre y esPreventa de la fila) y :173-190 (casilla vacía = «No») · forms/Form_FormExpedientesResponsables.cls:104-148 · tests/entidades-ficha.test.ts «Responsables: paridad con el legacy» (edición)"
+  },
+  {
+    "id": "U39",
+    "area": "Entidades",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Quitar un responsable pide confirmación, se puede cancelar y permite quitar al último jefe de proyecto y al último responsable",
+    "criterio": "DADO la pestaña Entidades de un expediente con dos responsables, CUANDO la persona tramitadora pulsa «Quitar» de uno y cancela, y luego lo confirma, ENTONCES no cambia nada al cancelar y al confirmar se quita solo ese responsable; el expediente puede quedarse sin jefe de proyecto y sin responsables.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0125: (dirección del entorno)/expedientes/125?pestana=entidades. Anota los responsables y sus casillas.",
+      "Pulsa «Quitar a Tramitadora 07» (la única jefa de proyecto) y, en el diálogo, «Cancelar».",
+      "Vuelve a pulsar «Quitar a Tramitadora 07» y confirma con «Quitar».",
+      "Pulsa «Quitar a Tramitadora 08» y confirma.",
+      "Recarga la página."
+    ],
+    "esperado": "Antes: «Tramitadora 07» (Jefe de proyecto y Avisos por correo) y «Tramitadora 08» (solo Preventa). Paso 3: el diálogo «¿Quitar responsable?» dice «Se quitará a «Tramitadora 07» de los responsables de este expediente.»; al cancelar siguen los dos. Paso 4: «Responsable quitado.»; queda Tramitadora 08, sin ningún jefe de proyecto (no se exige). Paso 5: «Responsable quitado.» y el grupo muestra «Ninguno»; tras recargar sigue en «Ninguno».",
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:2597-2627 (EliminarResponsable) · forms/Form_FormExpedienteEntidades.cls:1019 («¿Desea realmente eliminar a … de los responsables del expediente?») · classes/ExpedienteOperaciones.cls:1126-1160 (la elección de responsables es libre desde la UAT 2026-10-23) · tests/entidades-ficha.test.ts «Responsables: paridad con el legacy» (baja)"
+  },
+  {
+    "id": "U40",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Un técnico y quien consulta con «Ver como» ven los responsables pero no pueden añadirlos, editarlos ni quitarlos",
+    "criterio": "DADO la pestaña Entidades de un expediente con responsables, CUANDO la abre una persona con perfil técnico o la administradora en «Ver como» una persona tramitadora, ENTONCES ve los responsables con sus valores como texto, sin formulario ni botones, y las escrituras que se intentan por la API se rechazan con 403 sin cambiar nada.",
+    "pasos": [
+      "Inicia sesión como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0126: (dirección del entorno)/expedientes/126?pestana=entidades y revisa «Responsables».",
+      "Intenta añadir un responsable por la API: POST /api/expedientes/126/responsables.",
+      "Cierra la sesión, entra como administradora ((usuario de prueba)), abre «Personas», pulsa «Ver como Tramitadora», escribe un motivo y empieza.",
+      "Abre otra vez la ficha del expediente 126, pestaña Entidades, e intenta la misma escritura."
+    ],
+    "esperado": "Paso 2: «Tramitadora 09» con Preventa, Jefe de proyecto y Avisos por correo como «No» en texto; no hay selector «Persona», ni «Añadir responsable», ni casillas, ni «Quitar». Paso 3: 403 «Solo las personas tramitadoras pueden modificar las entidades del expediente.». Paso 5: se ve el aviso «Suplantación activa: solo lectura», el grupo de responsables igual que en el paso 2 y la escritura responde 403 «Solo lectura: estás viendo como otra persona». La lista no cambia en ningún momento.",
+    "ref": "docs/estado-mvp.md (permisos: Tramitador = EsAdministrador; Técnico, solo lectura) · 00_EXPEDIENTES src/forms/Form_FormExpedientesResponsables.cls:93 (ComandoRegistrar solo con EsAdministrador) · src/server/entidades-ficha.ts · tests/entidades-ficha.test.ts «Responsables: paridad con el legacy» (quién puede)"
+  },
+  {
+    "id": "U41",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Con «Actuar como» la administradora puede añadir un responsable en nombre de otra persona tramitadora",
+    "criterio": "DADO la administradora actuando como una persona tramitadora, CUANDO añade un responsable en la pestaña Entidades, ENTONCES se guarda con la confirmación que exige «Actuar como» y la lista lo muestra.",
+    "pasos": [
+      "Inicia sesión como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre «Personas», pulsa «Ver como Tramitadora», escribe un motivo, empieza y pulsa «Actuar como Tramitadora» con un segundo motivo.",
+      "Abre la ficha del expediente EXP-2024-0126: (dirección del entorno)/expedientes/126?pestana=entidades.",
+      "En «Responsables», elige a «Tramitadora 10», marca Jefe de proyecto y pulsa «Añadir responsable».",
+      "Pulsa «Salir» del aviso de suplantación."
+    ],
+    "esperado": "Paso 3: aviso «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario» y el formulario de responsables disponible. Paso 4: «Responsable añadido.» y la lista muestra a «Tramitadora 09» (sin casillas) y a «Tramitadora 10» con solo Jefe de proyecto marcado. El último cambio queda a nombre de Tramitadora 01 (véase `D12`).",
+    "ref": "docs/estado-mvp.md (suplantación) · src/server/entidades-ficha.ts · tests/entidades-ficha.test.ts «Responsables: paridad con el legacy» («Actuar como» 428 y atribución) · skill identidad-suplantacion"
+  },
+  {
+    "id": "U42",
+    "area": "Entidades",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Añadir como responsable a quien ya lo es abre su edición, como el Access, y no escribe nada hasta guardar",
+    "criterio": "DADO la pestaña Entidades de un expediente con un responsable, CUANDO la persona tramitadora elige a ese mismo responsable y pulsa «Añadir responsable», ENTONCES se abre su edición con sus casillas actuales y no se escribe nada hasta pulsar «Guardar responsable»; «Cancelar» la cierra sin cambios.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0129: (dirección del entorno)/expedientes/129?pestana=entidades. Anota las casillas de «Tramitadora 07».",
+      "Elige a «Tramitadora 07» en «Persona» y pulsa «Añadir responsable». Recarga la página y comprueba que sus casillas son las del paso 2.",
+      "Repite el paso 3 y pulsa «Cancelar».",
+      "Repite el paso 3, marca Preventa y desmarca Avisos por correo y pulsa «Guardar responsable». Recarga la página."
+    ],
+    "esperado": "Antes: Tramitadora 07 con Jefe de proyecto y Avisos por correo marcados (Preventa sin marcar). Paso 3: aviso ««Tramitadora 07» ya es responsable: se abre su edición. Cambie las casillas y pulse «Guardar responsable».»; el botón pasa a «Guardar responsable», el selector queda con Tramitadora 07 y las casillas del formulario muestran Jefe de proyecto y Avisos por correo marcados; no hay mensaje de error y, tras recargar, sigue una única fila igual. Paso 4: «Cancelar» devuelve el formulario a «Añadir responsable» y vacío; la fila no cambia. Paso 5: «Responsable actualizado.» y Tramitadora 07 con Preventa y Jefe de proyecto marcados y Avisos sin marcar, también tras recargar; sigue una única fila.",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls:1494-1505 (quien ya es responsable abre el editor en modo «edit») · src/forms/Form_FormExpedientesResponsables.cls:112-148 (InitializeEditor con sus valores) · modResponsablesEdit.bas:331-336 (UPDATE al guardar) · odd/tasks/responsables.md L6 · src/web/responsable-existente.test.ts"
+  },
+  {
+    "id": "D12",
+    "area": "Desarrollo",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "Las escrituras de responsables dejan en TbExpedientesResponsables lo mismo que el Access, rechazan sin escribir y quitar no toca otras aplicaciones",
+    "criterio": "DADO un expediente con responsables, CUANDO se añade, se edita y se quita un responsable por la API y se intentan escrituras no válidas, sin sesión o con perfil técnico, ENTONCES las filas quedan con «Sí»/«No» (lo vacío, como «No»), el último cambio es de quien escribe, los rechazos no cambian ni las filas ni TbUltimoCambio, y no se escribe en ninguna tabla fuera de expedientes_legacy.",
+    "pasos": [
+      "Anota el estado: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT idusuario, espreventa, esjefeproyecto, correosiempre FROM expedientes_legacy.tbexpedientesresponsables WHERE idexpediente = 127 ORDER BY idexpedienteresponsable;\" (parte de un responsable, «Tramitadora 10»). Siembra el caso límite del Access (casilla vacía y casilla nula): INSERT INTO expedientes_legacy.tbexpedientesresponsables (idexpediente, idusuario, espreventa, esjefeproyecto, correosiempre) VALUES (127, 900013, '', NULL, 'Sí');",
+      "Como tramitadora, añade (POST /api/expedientes/127/responsables) a la persona 900014 con {\"esJefeProyecto\": true} y repite la consulta del paso 1.",
+      "Edita a 900013 (PATCH /api/expedientes/127/responsables/<id> con {\"correoSiempre\": false}) y repite la consulta.",
+      "Quita a 900014 (DELETE /api/expedientes/127/responsables/<id>) y repite la consulta. Comprueba el último cambio: SELECT idusuariocambio, idexpediente FROM expedientes_legacy.tbultimocambio WHERE idusuariocambio = 900003;",
+      "Toma una huella (md5 de las filas de 127 y recuento de TbUltimoCambio) y lanza: POST sin cuerpo, POST repitiendo a 900013, PATCH de un id que no es de ese expediente, PATCH con cuerpo vacío y POST/PATCH/DELETE sin sesión y con la sesión de un técnico. Repite la huella.",
+      "Ejecuta: node_modules/.bin/vitest run tests/entidades-ficha.test.ts -t \"Responsables: paridad con el legacy\""
+    ],
+    "esperado": "Paso 2: 204; 900014 queda con «No», «Sí», «No». Paso 3: 204; 900013 queda con «No», «Sí», «No» (la casilla vacía y la nula pasan a «No» al editar; Avisos pasa de «Sí» a «No»). Paso 4: 204; 900014 desaparece y 900013 sigue; el último cambio de 900003 es del expediente 127. Paso 5: 409 «No se ha indicado el usuario del responsable»; 409 «Ese usuario ya es responsable de este expediente.»; 404 «Responsable no encontrado en este expediente.»; 400 «Parámetros no válidos: …»; 401 «Sesión no iniciada.» sin sesión y 403 «Solo las personas tramitadoras pueden modificar las entidades del expediente.» con el técnico; la huella es idéntica. Pruebas: pasan todas, entre ellas las que comprueban el aviso a E2E, el último cambio, «Ver como» (403), «Actuar como» (428 sin confirmación) y que no se avisa en los rechazos. Quitar un responsable no actualiza `TbProyectos_Riesgos.CadenaNombreAutorizados` (el GR-1 del legacy no se porta: SANEAMIENTO, Option A, DysTelefonica/Expedientes#374).",
+    "ref": "00_EXPEDIENTES src/modules/modResponsablesEdit.bas:110, :260, :331-336, :375-416 · classes/ExpedienteOperaciones.cls:2597-2627 · modules/FUNCIONES UTILES.bas:5087-5115 (GR-1, no portado) · docs/defectos-legacy.md (GR-1; último cambio uniforme) · tests/entidades-ficha.test.ts"
+  },
+  {
+    "id": "U43",
+    "area": "Entidades",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Dar de alta un técnico nuevo desde el «+» de Responsables lo deja elegido para añadirlo como responsable",
+    "criterio": "DADO la ficha de un expediente en la pestaña Entidades y una persona tramitadora, CUANDO pulsa el «+» de Responsables y da de alta un técnico con nombre, correo y matrícula, ENTONCES la ventana se cierra, la lista de personas se recarga con el técnico nuevo ya elegido y puede añadirlo como responsable.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0120, pestaña Entidades: (dirección del entorno)/expedientes/120?pestana=entidades.",
+      "En el grupo Responsables, junto a «Persona», pulsa el botón «+» (Nuevo técnico).",
+      "Escribe Nombre «Uat Técnica Nueva», Correo «(correo de prueba)» y Matrícula «UAT-N01», y pulsa «Guardar».",
+      "Observa el desplegable «Persona» y el aviso, y pulsa «Añadir responsable».",
+      "Quita a la persona nueva con «Quitar a Uat Técnica Nueva» y confirma, para dejar el expediente como estaba."
+    ],
+    "esperado": "La ventana «Nuevo usuario técnico» se abre con Nombre, Correo y Matrícula (con la ayuda «Opcional. Si se deja vacía se asigna una matrícula T-AUT-XXX automática.») y, al guardar, se cierra sin ningún aviso de matrícula. Aparece «Usuario técnico registrado. Marque sus opciones y pulse «Añadir responsable».» y el desplegable «Persona» muestra elegida a «Uat Técnica Nueva». Al pulsar «Añadir responsable» sale «Responsable añadido.» y la tabla incluye una fila «Uat Técnica Nueva»; al quitarla sale «Responsable quitado.» y la fila desaparece.",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls:1138 (ComandoNuevoTecnico_Click) y :1167-1190 (m_FormAltaUsuario_Alta) · src/forms/Form_FormUsuarioRegistradoAlta.cls (ComandoGuardar_Click) · src/modules/modUsuarioRegistradoHelper.bas:419-534 (UsuarioRegistrado_Alta) · odd/tasks/exp-104.md S1-S4"
+  },
+  {
+    "id": "U44",
+    "area": "Entidades",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Sin matrícula, el alta asigna la siguiente T-AUT-NNN y la avisa antes de dejar elegido al técnico",
+    "criterio": "DADO el alta de un técnico nuevo sin matrícula, CUANDO se guarda, ENTONCES se asigna la matrícula T-AUT-NNN siguiente al mayor número existente (también entre los usuarios de baja y sin contar los valores que no encajan), se avisa con «Se ha asignado la matrícula T-AUT-NNN» y el técnico queda elegido.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0120, pestaña Entidades: (dirección del entorno)/expedientes/120?pestana=entidades.",
+      "Pulsa el «+» de Responsables, escribe Nombre «Uat Técnica Sin Matrícula» y Correo «(correo de prueba)», deja la Matrícula vacía y pulsa «Guardar».",
+      "Lee el aviso y pulsa «Aceptar».",
+      "Observa el desplegable «Persona»."
+    ],
+    "esperado": "Aparece la ventana «Matrícula asignada» con el texto «Se ha asignado la matrícula T-AUT-042» (el mayor número existente es 041, en un usuario de baja; «T-AUT-7X» no cuenta). Al pulsar «Aceptar» se cierra y el desplegable «Persona» muestra elegida a «Uat Técnica Sin Matrícula».",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls:1138 (ComandoNuevoTecnico_Click) y :1167-1190 (m_FormAltaUsuario_Alta) · src/forms/Form_FormUsuarioRegistradoAlta.cls (ComandoGuardar_Click) · src/modules/modUsuarioRegistradoHelper.bas:419-534 (UsuarioRegistrado_Alta) · odd/tasks/exp-104.md S1-S4 · src/modules/modUsuarioRegistradoHelper.bas:372-401 (SiguienteMatriculaAutomatica) · issue #297"
+  },
+  {
+    "id": "U45",
+    "area": "Entidades",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El alta de técnico rechaza el nombre o el correo vacíos y el correo con formato no válido, sin crear nada",
+    "criterio": "DADO la ventana de alta de un técnico, CUANDO se guarda con el nombre vacío, con el correo vacío o con un correo que no es «<local>@telefonica.com», ENTONCES se muestra el mensaje del legacy en la ventana, que sigue abierta, y no se crea ningún usuario.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0120, pestaña Entidades: (dirección del entorno)/expedientes/120?pestana=entidades.",
+      "Anota cuántas personas hay en el desplegable «Persona». Pulsa el «+» de Responsables.",
+      "Con todo vacío, pulsa «Guardar».",
+      "Escribe solo Nombre «Uat Sin Correo» y pulsa «Guardar».",
+      "Escribe Correo «alguien@otro.example» y pulsa «Guardar».",
+      "Pulsa «Cancelar» y cuenta de nuevo las personas del desplegable."
+    ],
+    "esperado": "Paso 4: «Ha de indicar el nombre». Paso 5: «Ha de indicar el correo». Paso 6: «Ha de indicar el correo con formato válido». La ventana sigue abierta con lo escrito en cada rechazo. Al cancelar, el desplegable tiene las mismas personas que al principio.",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls:1138 (ComandoNuevoTecnico_Click) y :1167-1190 (m_FormAltaUsuario_Alta) · src/forms/Form_FormUsuarioRegistradoAlta.cls (ComandoGuardar_Click) · src/modules/modUsuarioRegistradoHelper.bas:419-534 (UsuarioRegistrado_Alta) · odd/tasks/exp-104.md S1-S4 · src/modules/modUsuarioRegistradoHelper.bas:47-57 y :453-465 (S2, S11)"
+  },
+  {
+    "id": "U46",
+    "area": "Entidades",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El alta de técnico rechaza el nombre, la matrícula o el usuario de red que ya existen, sin crear nada",
+    "criterio": "DADO un técnico nuevo cuyo nombre, matrícula o usuario de red (que es la matrícula) ya tiene otra persona, CUANDO se guarda, ENTONCES se muestra el mensaje del legacy de lo primero que se repite, en este orden, la ventana sigue abierta y no se crea ningún usuario.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0120, pestaña Entidades: (dirección del entorno)/expedientes/120?pestana=entidades.",
+      "Anota cuántas personas hay en el desplegable «Persona». Pulsa el «+» de Responsables.",
+      "Escribe Nombre «Uat Técnica Repetida» (ya existe), Correo «(correo de prueba)» y Matrícula «UAT-N99», y pulsa «Guardar».",
+      "Cambia el Nombre a «Uat Distinto Uno» y la Matrícula a «UAT-REP» (ya existe como matrícula), y pulsa «Guardar».",
+      "Cambia la Matrícula a «uat.red.rep» (ya existe como usuario de red), y pulsa «Guardar».",
+      "Pulsa «Cancelar» y cuenta de nuevo las personas del desplegable."
+    ],
+    "esperado": "Paso 4: «Ya existe en la base de datos un nombre idéntico». Paso 5: «Ya existe en la base de datos una Matricula idéntica». Paso 6: «Ya existe en la base de datos un Usuario de Red idéntico». La ventana sigue abierta tras cada rechazo. Al cancelar, el desplegable tiene las mismas personas que al principio.",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls:1138 (ComandoNuevoTecnico_Click) y :1167-1190 (m_FormAltaUsuario_Alta) · src/forms/Form_FormUsuarioRegistradoAlta.cls (ComandoGuardar_Click) · src/modules/modUsuarioRegistradoHelper.bas:419-534 (UsuarioRegistrado_Alta) · odd/tasks/exp-104.md S1-S4 · src/modules/modUsuarioRegistradoHelper.bas:47-57 y :133-150 (ExisteValor sobre todas las filas)"
+  },
+  {
+    "id": "U47",
+    "area": "Entidades",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Si el correo ya existe, pregunta antes de darle el permiso de técnico; «No» no hace nada y «Sí» lo deja elegido sin duplicarlo",
+    "criterio": "DADO el correo de un usuario ya registrado y activo, CUANDO se intenta dar de alta, ENTONCES se pregunta «El correo ya pertenece a <Nombre> (<UsuarioRed>). ¿Darle el permiso de técnico?»; con «No» no pasa nada y con «Sí» se le da el permiso, sin crear otro usuario, y queda elegido en la lista.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0120, pestaña Entidades: (dirección del entorno)/expedientes/120?pestana=entidades.",
+      "Anota cuántas veces aparece «Uat Técnica Existente» en el desplegable «Persona» (una). Pulsa el «+» de Responsables.",
+      "Escribe Nombre «Otro Nombre Uat», Correo «(correo de prueba)» y pulsa «Guardar».",
+      "En la pregunta «Usuario existente» pulsa «No».",
+      "Pulsa «Guardar» otra vez y, en la pregunta, pulsa «Sí».",
+      "Observa el desplegable «Persona»."
+    ],
+    "esperado": "Paso 4: aparece «Usuario existente» con «El correo ya pertenece a Uat Técnica Existente (uat.existente). ¿Darle el permiso de técnico?». Paso 5: con «No» se cierra la pregunta, la ventana sigue abierta con lo escrito y no cambia nada. Paso 6: con «Sí» la ventana se cierra y el desplegable «Persona» muestra elegida a «Uat Técnica Existente», que sigue apareciendo una sola vez.",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls:1138 (ComandoNuevoTecnico_Click) y :1167-1190 (m_FormAltaUsuario_Alta) · src/forms/Form_FormUsuarioRegistradoAlta.cls (ComandoGuardar_Click) · src/modules/modUsuarioRegistradoHelper.bas:419-534 (UsuarioRegistrado_Alta) · odd/tasks/exp-104.md S1-S4 · src/forms/Form_FormUsuarioRegistradoAlta.cls (S4: MsgBox vbYesNo «Usuario existente») · src/modules/modUsuarioRegistradoHelper.bas:404-410 (UsuarioRegistrado_MensajeCorreoExistente)"
+  },
+  {
+    "id": "U48",
+    "area": "Entidades",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Un usuario de baja en la Lanzadera no se puede dar de alta como técnico: se pide al administrador que lo reactive",
+    "criterio": "DADO el correo de un usuario que está de baja en la Lanzadera, CUANDO se confirma darle el permiso de técnico, ENTONCES se rechaza con «El usuario está de baja en la Lanzadera; pida al administrador que lo reactive», la ventana sigue abierta y no se escribe nada.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0120, pestaña Entidades: (dirección del entorno)/expedientes/120?pestana=entidades.",
+      "Pulsa el «+» de Responsables, escribe Nombre «Uat Baja Intento» y Correo «(correo de prueba)», y pulsa «Guardar».",
+      "En la pregunta «Usuario existente» pulsa «Sí».",
+      "Cierra la ventana con «Cancelar» y busca «Uat Técnica de Baja» en el desplegable «Persona»."
+    ],
+    "esperado": "Paso 3: la pregunta dice «El correo ya pertenece a Uat Técnica de Baja (uat.baja). ¿Darle el permiso de técnico?». Paso 4: en la ventana se lee «El usuario está de baja en la Lanzadera; pida al administrador que lo reactive». Paso 5: «Uat Técnica de Baja» no está en el desplegable (los de baja no se pueden elegir como responsables).",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls:1138 (ComandoNuevoTecnico_Click) y :1167-1190 (m_FormAltaUsuario_Alta) · src/forms/Form_FormUsuarioRegistradoAlta.cls (ComandoGuardar_Click) · src/modules/modUsuarioRegistradoHelper.bas:419-534 (UsuarioRegistrado_Alta) · odd/tasks/exp-104.md S1-S4 · src/modules/modUsuarioRegistradoHelper.bas:47-57 y :478-482 (MSG_USUARIO_DE_BAJA) · src/modules/constructor.bas:278-318 (getUsuariosTecnicos: FechaBaja Is Null)"
+  },
+  {
+    "id": "U49",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El «+» de Responsables solo lo tiene la persona tramitadora con la ficha en edición: ni el técnico ni «Ver como» lo ven",
+    "criterio": "DADO la pestaña Entidades de una ficha, CUANDO la abre una persona con permiso de técnico o una administradora en «Ver como» una tramitadora, ENTONCES no hay botón «Nuevo técnico» ni formulario para añadir responsables.",
+    "pasos": [
+      "Inicia sesión como técnico: correo (usuario de prueba) y contraseña (clave de pruebas). Abre la ficha del expediente EXP-2024-0120, pestaña Entidades: (dirección del entorno)/expedientes/120?pestana=entidades.",
+      "Busca en Responsables el botón «+» y el botón «Añadir responsable».",
+      "Cierra la sesión. Inicia sesión como administradora ((usuario de prueba)), entra en «Personas», pulsa «Ver como Tramitadora», motivo «Prueba UAT de la ficha», y «Empezar a ver como Tramitadora».",
+      "Abre la misma ficha y repite la búsqueda del paso 2."
+    ],
+    "esperado": "Con la sesión del técnico y con «Ver como Tramitadora» el grupo Responsables solo muestra la tabla de lectura: no hay botón «Nuevo técnico» (+), ni desplegable «Persona», ni «Añadir responsable».",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormUsuarioRegistradoAlta.cls (Form_Open: solo EsAdministrador puede guardar) · src/web/FichaEntidades.tsx (puedeEditar) · tests/usuario-tecnico.test.ts"
+  },
+  {
+    "id": "D13",
+    "area": "Desarrollo",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "El alta de un técnico nuevo escribe el usuario y su permiso como el Access, con la IP en la auditoría",
+    "criterio": "DADO un técnico nuevo, CUANDO la tramitadora lo da de alta por la API, ENTONCES `tbusuariosaplicaciones` recibe una fila con el correo en minúsculas, el nombre y la matrícula recortados, el usuario de red igual a la matrícula, la fecha de alta en hora de Madrid, `activado` = -1, `esadministrador` = «No», los demás booleanos a 0 y las observaciones «Usuario dado de alta desde Expedientes por <nombre>»; `tbusuariosaplicacionespermisos` recibe la fila de la aplicación 19 con todas las banderas «No» salvo `esusuariotecnico` = «Sí»; la auditoría de la web lleva la IP; y repetir el alta no duplica nada.",
+    "pasos": [
+      "Anota la hora de Madrid: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT to_char(now() AT TIME ZONE 'Europe/Madrid', 'YYYY-MM-DD HH24:MI');\".",
+      "Como tramitadora ((usuario de prueba)), lanza POST /api/usuarios-tecnicos con {\"nombre\": \"  Uat D13 Técnico  \", \"correo\": \"  (correo de prueba) \", \"matricula\": \" UAT-D13 \"}.",
+      "Consulta la fila: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT * FROM lanzadera_legacy.tbusuariosaplicaciones WHERE lower(correousuario) = '(correo de prueba)';\" y el permiso: \"SELECT * FROM lanzadera_legacy.tbusuariosaplicacionespermisos WHERE correousuario = '(correo de prueba)';\".",
+      "Consulta la auditoría: \"SELECT metodo, ruta, ip, resultado, detalle FROM expedientes.auditoria WHERE detalle ? 'operacion' ORDER BY id DESC LIMIT 1;\".",
+      "Repite el POST del paso 2 y cuenta las filas de ese correo en las dos tablas."
+    ],
+    "esperado": "Paso 2: 201 con {id, creado: true, matriculaAsignada: null}. Paso 3: correousuario «(correo de prueba)», nombre «Uat D13 Técnico», usuariored y matricula «UAT-D13», fechaalta con la hora de Madrid del paso 1 (sin zona), activado -1, esadministrador «No», usuarioimborrable, passwordnuncacaduca, mantenerlanzaderaabierta, tienequecambiarlacontrasenia, permisosasignados y paratareasprogramadas a 0, observaciones «Usuario dado de alta desde Expedientes por Tramitadora 01», password, telefono, movil y fechabaja vacíos; el id lo da la secuencia de la tabla. Permiso: idaplicacion 19 y solo esusuariotecnico «Sí». Paso 4: POST, /api/usuarios-tecnicos, una IP, resultado 201 y detalle con operacion alta_usuario_tecnico y el id del usuario. Paso 5: 200 con creado false y una sola fila en cada tabla.",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls:1138 (ComandoNuevoTecnico_Click) y :1167-1190 (m_FormAltaUsuario_Alta) · src/forms/Form_FormUsuarioRegistradoAlta.cls (ComandoGuardar_Click) · src/modules/modUsuarioRegistradoHelper.bas:419-534 (UsuarioRegistrado_Alta) · odd/tasks/exp-104.md S1-S4 · odd/tasks/exp-104.md L3 (SANEAMIENTO corr. b0c5548e) · tests/usuario-tecnico.test.ts"
+  },
+  {
+    "id": "D14",
+    "area": "Desarrollo",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "Dar el permiso a un usuario ya existente no toca su fila de usuario y solo cambia esusuariotecnico, sin escribir si ya lo tenía",
+    "criterio": "DADO usuarios activos ya registrados (sin fila de permisos, con una fila sin técnico y otras banderas a «Sí», y con el permiso ya dado), CUANDO se les da de alta como técnicos, ENTONCES `tbusuariosaplicaciones` no cambia, al primero se le crea la fila de permisos, al segundo solo se le pone `esusuariotecnico` a «Sí» (y su otra aplicación queda igual) y al tercero no se le escribe nada.",
+    "pasos": [
+      "Toma la huella de la tabla de usuarios y de los permisos de las tres personas: md5 de lanzadera_legacy.tbusuariosaplicaciones y xmin de la fila de permisos de (correo de prueba).",
+      "Como tramitadora, lanza POST /api/usuarios-tecnicos con el correo de cada una: (correo de prueba) (sin permisos), (correo de prueba) (técnico «No», administrador, calidad, secretaría, sin acceso y avisos de calidad «Sí») y (correo de prueba) (ya técnica).",
+      "Consulta los permisos de las tres y repite la huella del paso 1."
+    ],
+    "esperado": "Las tres respuestas son 200 con creado false. El md5 de tbusuariosaplicaciones es idéntico. uat.sinpermiso tiene ahora una fila de la aplicación 19 con solo esusuariotecnico «Sí». uat.banderas conserva administrador, calidad, secretaría, sin acceso y avisos de calidad «Sí» y economía «No», solo cambia esusuariotecnico de «No» a «Sí», y su fila de la aplicación 20 sigue con todo «No». El xmin de la fila de uat.tecnica no cambia (no se escribió).",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls:1138 (ComandoNuevoTecnico_Click) y :1167-1190 (m_FormAltaUsuario_Alta) · src/forms/Form_FormUsuarioRegistradoAlta.cls (ComandoGuardar_Click) · src/modules/modUsuarioRegistradoHelper.bas:419-534 (UsuarioRegistrado_Alta) · odd/tasks/exp-104.md S1-S4 · src/modules/modUsuarioRegistradoHelper.bas:200-232 (AsegurarPermisoTecnico) · odd/tasks/exp-104.md L3 (b)"
+  },
+  {
+    "id": "D15",
+    "area": "Desarrollo",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "Sin sesión, con perfil técnico, en «Ver como» o con datos que el helper rechaza, el alta no cambia ninguna de las dos tablas",
+    "criterio": "DADO el alta de un técnico, CUANDO se pide sin sesión, con la sesión de un técnico, en «Ver como» una tramitadora, con nombre o correo vacíos, con correo de otro dominio, con un nombre, una matrícula o un usuario de red repetidos, o para un usuario de baja, ENTONCES responde 401, 403, 403, 400, 400, 400, 409, 409, 409 y 409 con el mensaje del legacy, y las dos tablas y las filas de auditoría de altas quedan idénticas.",
+    "pasos": [
+      "Toma la huella: md5 de lanzadera_legacy.tbusuariosaplicaciones y de tbusuariosaplicacionespermisos, y el recuento de filas de expedientes.auditoria con detalle ? 'operacion'.",
+      "Sin sesión, lanza POST /api/usuarios-tecnicos con un alta correcta, y GET /api/usuarios-tecnicos/existente?correo=(correo de prueba).",
+      "Con sesión de técnico ((usuario de prueba)), lanza el mismo POST y el mismo GET.",
+      "Como administradora ((usuario de prueba)), inicia «Ver como» Tramitadora 01 y lanza el mismo POST; sal de «Ver como».",
+      "Como tramitadora, lanza los POST con: nombre vacío, correo vacío, correo «alguien@otro.example», nombre «Uat Técnica Repetida», matrícula «UAT-REP», matrícula «uat.red.rep» y el correo (correo de prueba).",
+      "Repite la huella del paso 1."
+    ],
+    "esperado": "Paso 2: 401 «Sesión no iniciada.» en los dos. Paso 3: 403 «Solo las personas tramitadoras pueden dar de alta usuarios técnicos.» en los dos. Paso 4: 403 «Solo lectura: estás viendo como otra persona». Paso 5, por orden: 400 «Ha de indicar el nombre»; 400 «Ha de indicar el correo»; 400 «Ha de indicar el correo con formato válido»; 409 «Ya existe en la base de datos un nombre idéntico»; 409 «Ya existe en la base de datos una Matricula idéntica»; 409 «Ya existe en la base de datos un Usuario de Red idéntico»; 409 «El usuario está de baja en la Lanzadera; pida al administrador que lo reactive». Paso 6: los md5 y el recuento son idénticos a los del paso 1.",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls:1138 (ComandoNuevoTecnico_Click) y :1167-1190 (m_FormAltaUsuario_Alta) · src/forms/Form_FormUsuarioRegistradoAlta.cls (ComandoGuardar_Click) · src/modules/modUsuarioRegistradoHelper.bas:419-534 (UsuarioRegistrado_Alta) · odd/tasks/exp-104.md S1-S4 · src/server/identidad/provisional/suplantacion.ts (403 de solo lectura) · tests/usuario-tecnico.test.ts"
+  },
+  {
+    "id": "D16",
+    "area": "Desarrollo",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "titulo": "La réplica de la Lanzadera, la numeración T-AUT concurrente y el choque con otra aplicación pasan sus pruebas",
+    "criterio": "DADO la migración 0017 (réplica de las dos tablas de la Lanzadera con el DDL de SANEAMIENTO), el bloqueo consultivo fijo y la traducción del 23505 por correo, CUANDO se ejecutan sus pruebas, ENTONCES pasan todas.",
+    "pasos": [
+      "Ejecuta: node_modules/.bin/vitest run tests/usuario-tecnico.test.ts tests/esquema-legacy-0017.test.ts"
+    ],
+    "esperado": "Pasan todas, entre ellas «dos altas a la vez sin matrícula reciben matrículas distintas (bloqueo consultivo fijo)», «el alta espera al bloqueo consultivo fijo…», «un choque con el alta de otra aplicación en el mismo instante (23505 por correo) responde 409 con la pregunta del usuario existente, no un 500» y «crea las dos tablas con las columnas, los tipos, la identidad, las claves y los índices del DDL».",
+    "ref": "odd/tasks/exp-104.md L3 (a), (b), (d), (e) y (f) · src/server/usuario-tecnico.ts · src/server/migrations/replica/0017_replica_lanzadera_usuarios.ts · tests/usuario-tecnico.test.ts · tests/esquema-legacy-0017.test.ts"
+  },
+  {
+    "id": "U50",
+    "area": "Anexos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Una tramitadora añade un documento a un expediente y queda en la lista",
+    "criterio": "DADO un expediente sin anexos, CUANDO una tramitadora elige un documento en la pestaña Anexos, ENTONCES el documento se guarda en el acto, aparece en la lista con su nombre y sigue ahí al recargar.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la pestaña Anexos de la ficha del expediente EXP-2024-0020: (dirección del entorno)/expedientes/20?pestana=anexos.",
+      "Comprueba que dice «Este expediente no tiene anexos.».",
+      "Pulsa «Añadir anexo» y elige un documento llamado «Memoria técnica año ñandú.pdf».",
+      "Recarga la página."
+    ],
+    "esperado": "Aparece «Documento añadido.» y la lista muestra una fila con el enlace «Memoria técnica año ñandú.pdf»; tras recargar sigue ahí. Como en el Access, añadir un anexo no cambia la fecha ni la persona del último cambio del expediente.",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteDocumentacion.cls:10-77 (ComandoAltaAnexo_Click) · 00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:1530-1570 (RegistrarAnexo) · tests/anexos.test.ts «añadir (RegistrarAnexo)»"
+  },
+  {
+    "id": "U51",
+    "area": "Anexos",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Un documento con un nombre que ya existe en el expediente se rechaza, también si solo cambian las mayúsculas",
+    "criterio": "DADO un expediente con el anexo «Acta de recepción.pdf», CUANDO se intenta añadir otro con el mismo nombre o con las mismas letras en mayúsculas, ENTONCES se rechaza con un aviso y no se guarda nada.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la pestaña Anexos de la ficha del expediente EXP-2024-0021: (dirección del entorno)/expedientes/21?pestana=anexos.",
+      "Pulsa «Añadir anexo» y elige un documento llamado «Acta de recepción.pdf».",
+      "Vuelve a pulsar «Añadir anexo» y elige un documento llamado «ACTA DE RECEPCIÓN.PDF»."
+    ],
+    "esperado": "Las dos veces aparece «Ya hay un anexo con ese nombre en el expediente.» y la lista sigue con una sola fila, «Acta de recepción.pdf». El Access no avisa: no hace nada sin decir por qué (docs/defectos-legacy.md).",
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:1559-1566 · docs/defectos-legacy.md «Ficha › Anexos › Añadir y eliminar» · odd/tasks/anexos.md S4 y L3 · tests/anexos.test.ts «un nombre repetido»"
+  },
+  {
+    "id": "U52",
+    "area": "Anexos",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Los nombres no válidos (extensión, caracteres prohibidos, «..», más de 255 caracteres) se rechazan sin guardar nada",
+    "criterio": "DADO un expediente con un anexo, CUANDO se intenta añadir un documento con una extensión no permitida, con un carácter prohibido en Windows, con «..» o con un nombre de más de 255 caracteres, ENTONCES se rechaza con el motivo y la lista no cambia.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la pestaña Anexos de la ficha del expediente EXP-2024-0022: (dirección del entorno)/expedientes/22?pestana=anexos.",
+      "Intenta añadir, uno a uno, documentos llamados «programa.exe», «sinextension», «a:b.pdf», «a..b.pdf» y uno de 256 caracteres terminado en «.pdf»."
+    ],
+    "esperado": "Cada intento muestra su aviso: «La extensión del documento no está permitida. Extensiones admitidas: …» (dos veces), «El nombre del documento no puede llevar barras ni los caracteres \\ / : * ? \" < > | ni caracteres de control.», «El nombre del documento no puede contener «..».» y «El nombre del documento no puede superar los 255 caracteres.». La lista sigue con «Plano.pdf» y, aunque se salte la pantalla, el servidor responde 400 a esos nombres.",
+    "ref": "odd/tasks/anexos.md S4 y L4(2) · src/shared/anexos.ts · tests/anexos.test.ts «validación del nombre»"
+  },
+  {
+    "id": "U53",
+    "area": "Anexos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Abrir un documento con tildes y eñes entrega el fichero con su nombre y su contenido",
+    "criterio": "DADO un anexo llamado «Informe año ñandú.pdf», CUANDO se pulsa su nombre, ENTONCES el navegador recibe el fichero con ese nombre exacto y el contenido que se guardó.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la pestaña Anexos de la ficha del expediente EXP-2024-0023: (dirección del entorno)/expedientes/23?pestana=anexos.",
+      "Pulsa el enlace «Informe año ñandú.pdf»."
+    ],
+    "esperado": "El navegador descarga «Informe año ñandú.pdf» con el contenido del documento sintético («Informe con tildes (contenido sintético)»). El servidor lo entrega como adjunto, con el nombre codificado según la RFC 5987 y una alternativa ASCII, y sin que el navegador lo interprete.",
+    "ref": "00_EXPEDIENTES src/modules/FUNCIONES UTILES.bas:3068-3112 (AbrirEnLocal) · odd/tasks/anexos.md L3 (probar un nombre con tildes) · tests/anexos.test.ts «abrir (AbrirEnLocal)»"
+  },
+  {
+    "id": "U54",
+    "area": "Anexos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Eliminar un anexo pide confirmación y, al confirmar, desaparece de la lista",
+    "criterio": "DADO un expediente con dos anexos, CUANDO una tramitadora pulsa «Eliminar» en uno, ENTONCES se le pregunta si desea eliminarlo, cancelar no cambia nada y confirmar lo quita de la lista y del servidor.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la pestaña Anexos de la ficha del expediente EXP-2024-0024: (dirección del entorno)/expedientes/24?pestana=anexos.",
+      "En la fila «para-eliminar.txt» pulsa «Eliminar» y luego «Cancelar».",
+      "Vuelve a pulsar «Eliminar» en esa fila y confirma con «Eliminar»."
+    ],
+    "esperado": "El cuadro pregunta «¿Desea realmente eliminar el anexo seleccionado?» y nombra el documento. Al cancelar siguen las dos filas. Al confirmar aparece «Documento eliminado.» y solo queda «conservar.pdf». Eliminar sí registra el último cambio del expediente (se comprueba en D17).",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteDocumentacion.cls:80-161 (ComandoEliminar_Click, pregunta en :107) · 00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:2656-2693 (EliminarAnexo) · tests/anexos.test.ts «eliminar (EliminarAnexo)»"
+  },
+  {
+    "id": "U55",
+    "area": "Anexos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Un técnico ve y abre los anexos, incluidos los heredados con otra extensión, pero no puede añadir ni eliminar",
+    "criterio": "DADO un anexo heredado del Access con una extensión que no está en la lista de permitidas, CUANDO lo consulta una persona con perfil de consulta, ENTONCES puede abrirlo, no dispone de «Añadir anexo» ni de «Eliminar» y el servidor rechaza esas operaciones por otra vía.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la pestaña Anexos de la ficha del expediente EXP-2024-0025: (dirección del entorno)/expedientes/25?pestana=anexos.",
+      "Pulsa el enlace «heredado.dwx»."
+    ],
+    "esperado": "Se ve la lista con «heredado.dwx» y no hay «Añadir anexo» ni «Eliminar». El documento se abre con su contenido. Por otra vía, añadir da «Solo las personas tramitadoras pueden añadir anexos al expediente.» y eliminar da «Operacion no autorizada» (el literal del Access); la lista sigue igual. La lista blanca de extensiones solo se aplica al añadir.",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteDocumentacion.cls:100-103 y :297-307 · odd/tasks/anexos.md L4(2) · tests/anexos.test.ts «permisos y suplantación»"
+  },
+  {
+    "id": "U56",
+    "area": "General",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El acceso a SharePoint solo admite un enlace http(s) y se abre como enlace",
+    "criterio": "DADO la ficha de un expediente en edición, CUANDO se escribe en «Acceso a SharePoint» un valor que no es un enlace http o https, ENTONCES se rechaza al registrar; con un enlace válido se guarda y General lo muestra como enlace que se abre en otra pestaña.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0026: (dirección del entorno)/expedientes/26 y pulsa «Editar».",
+      "Escribe «texto libre que no es un enlace» en «Acceso a SharePoint» y pulsa «Registrar».",
+      "Cambia el valor por «https://sharepoint.ejemplo.invalid/uat/expediente-26» y pulsa «Registrar»."
+    ],
+    "esperado": "El primer intento muestra «El acceso a SharePoint debe ser un enlace http o https válido.» y no guarda. El segundo muestra «Expediente registrado.» y General enseña el valor como enlace (se abre en una pestaña nueva) que se conserva al recargar. Vaciar el campo sigue permitido y un valor heredado sin tocar no impide guardar otros cambios (se comprueba en tests/registrar.test.ts). El Access no valida este campo.",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteGeneral.cls:186-189 (ComandoVerSharepoint_Click) · odd/tasks/anexos.md S5 · tests/registrar.test.ts «EXP-088» · tests/alta.test.ts «EXP-088»"
+  },
+  {
+    "id": "U57",
+    "area": "Entidades",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Quitar un comercial, un CPV, un lugar de ejecución, una PECAL o un RAC pide confirmación, se puede cancelar y quita solo esa fila",
+    "criterio": "DADO la pestaña Entidades de un expediente con dos filas en cada uno de los cinco bloques, CUANDO la persona tramitadora pulsa «Quitar» en una fila, ENTONCES un diálogo pide confirmar, «Cancelar» no cambia nada y «Quitar» quita solo esa fila y lo avisa; un técnico no ve ningún «Quitar».",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0131: (dirección del entorno)/expedientes/131?pestana=entidades. Anota las dos filas de Comerciales, CPV, Lugares de ejecución, PECAL y RAC.",
+      "Pulsa «Quitar Tramitadora 05» y, en el diálogo, «Cancelar».",
+      "Vuelve a pulsar «Quitar Tramitadora 05» y confirma con «Quitar».",
+      "Repite con «Quitar 35400000-9» (CPV), «Quitar Valencia» (lugar), «Quitar PECAL 2130» y «Quitar Tramitadora 10» (RAC), confirmando cada vez.",
+      "Recarga la página.",
+      "Cierra la sesión, entra como técnico (correo (usuario de prueba) y la misma contraseña) y abre otra vez (dirección del entorno)/expedientes/131?pestana=entidades."
+    ],
+    "esperado": "Antes: Comerciales «Tramitadora 05» y «Tramitadora 01»; CPV «35400000-9» y «72000000-5»; Lugares de ejecución «Valencia» y «Rota (Cádiz)»; PECAL «PECAL 2130» y «PECAL 2210»; RAC «Tramitadora 10» y «Tramitadora 09». Paso 3: el diálogo «¿Quitar comercial?» dice «Se quitará «Tramitadora 05» de este expediente.» y, al cancelar, siguen las dos. Paso 4: aparece «Comercial quitado.» y solo queda «Tramitadora 01». Paso 5: «CPV quitado.» (queda «72000000-5»), «Lugar de ejecución quitado.» (queda «Rota (Cádiz)»), «PECAL quitada.» (queda «PECAL 2210») y «RAC quitado.» (queda «Tramitadora 09»). Paso 6: cada bloque sigue con una sola fila. Paso 7: el técnico ve las cinco listas con una fila y ningún botón «Quitar»; si intenta quitar por la API recibe 403. El Access no pide confirmar estas bajas (solo la del responsable, `Form_FormExpedienteEntidades.cls:1019`); la web sí, como en el resto de bajas de la ficha.",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls:605, :682, :762, :839 y :917 (ComandoEliminar…_Click) → src/classes/ExpedienteOperaciones.cls:2467, :2493, :2516, :2542 y :2571 (EliminarComercial, EliminarCPV, EliminarLugarEjecucion, EliminarPECAL, EliminarRAC) · src/server/entidades-ficha.ts:233-399 · tests/entidades-ficha.test.ts «Comerciales», «CPV», «Lugares de ejecución», «PECAL y sincronización de cabecera» y «RAC» · uat/datos/preparacion-ficha.sql (P5)"
+  },
+  {
+    "id": "U58",
+    "area": "Entidades",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Copiar un CPV o un lugar de ejecución lo deja en el portapapeles y lo avisa, sin cambiar el expediente",
+    "criterio": "DADO la pestaña Entidades de un expediente con CPV y lugares de ejecución, CUANDO la persona tramitadora pulsa «Copiar» en un CPV o en un lugar, ENTONCES el texto exacto de la fila queda en el portapapeles, se avisa y no se escribe nada.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0136: (dirección del entorno)/expedientes/136?pestana=entidades. Anota los CPV y el lugar de ejecución.",
+      "Pulsa «Copiar 34700000-6», haz clic en el selector «Añadir CPV» (sin elegir ninguna opción) y pega con Ctrl+V. Borra lo pegado.",
+      "Pulsa «Copiar Torrejón de Ardoz (Madrid)», haz clic en el selector «Añadir lugar de ejecución» y pega con Ctrl+V. Borra lo pegado.",
+      "Recarga la página."
+    ],
+    "esperado": "Antes: CPV «34700000-6» y «32000000-3»; Lugares de ejecución «Torrejón de Ardoz (Madrid)». Paso 3: aparece «CPV copiado al portapapeles.» y lo pegado en el selector es «34700000-6» (no se añade nada). Paso 4: aparece «Lugar de ejecución copiado al portapapeles.» y lo pegado en el selector es «Torrejón de Ardoz (Madrid)» (con la tilde, la «ó» y los paréntesis tal cual). Paso 5: siguen los mismos dos CPV y el mismo lugar. El Access avisa con «CPV copiado al portapapeles» y «Lugar copiado al portapapeles» (la web dice «Lugar de ejecución»).",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls:466-498 (ComandoCopiarCPV_Click, aviso en :481) y :500-532 (ComandoCopiarLugar_Click, aviso en :515) · src/web/FichaEntidades.tsx:297-305 · uat/datos/preparacion-ficha.sql (P5)"
+  },
+  {
+    "id": "U59",
+    "area": "Entidades",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Añadir una anualidad exige un año numérico y algún importe, la guarda con su presupuesto y, si el año ya existe, lo sustituye",
+    "criterio": "DADO la pestaña Entidades de un expediente sin anualidades, CUANDO la persona tramitadora rellena el formulario de anualidad, ENTONCES sin año, con un año que no es un número o sin importes se rechaza con el mensaje del Access y no se escribe nada; con un año numérico cualquiera (también «26») e importes se guarda tal como se escribe y el presupuesto es la suma de las cuatro bases; repetir el año sustituye esa fila.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0132: (dirección del entorno)/expedientes/132?pestana=entidades. En Anualidades pone «Ninguna».",
+      "Escribe BI IVA «1000», deja el año vacío y pulsa «Añadir anualidad».",
+      "Escribe solo el año «2026» y pulsa «Añadir anualidad».",
+      "Escribe año «2026» y BI IVA «mil»; después año «abc» y BI IVA «1000» (pulsando «Añadir anualidad» cada vez).",
+      "Escribe año «2026», BI IVA «1000,50», BI IPSI «0» y BI exenta «200» y pulsa «Añadir anualidad».",
+      "Escribe año «2026» y solo BI IGIC «300» y pulsa «Añadir anualidad».",
+      "Escribe año «26» y BI IVA «1000» y pulsa «Añadir anualidad».",
+      "Recarga la página."
+    ],
+    "esperado": "Paso 3: el error «Se ha de incluir el año». Paso 4: «Se ha de incluir alguno de los cuatro importes». Paso 5: «Alguno de los importes no es un número válido.» y, con el año «abc», «Se ha de incluir el año» (el mismo mensaje que el Access para un año que no es numérico); la tabla sigue sin filas. Paso 6: aparece «Anualidad guardada.» y una fila 2026 con BI IVA «1000,50 €», BI IPSI «0,00 €» (el 0 cuenta como importe), BI IGIC vacío, BI exenta «200,00 €» y Presupuesto «1200,50 €». Paso 7: «Anualidad guardada.» y sigue habiendo una sola fila 2026, ahora con BI IGIC «300,00 €» y Presupuesto «300,00 €» (el resto vacío: la fila se sustituye entera, como el Access). Paso 8: «Anualidad guardada.» y aparece una fila con el año «26» (sin completarlo a cuatro cifras, como lo guarda el Access) y Presupuesto «1000,00 €»; la fila 2026 sigue ahí. Paso 9: las dos filas, 26 y 2026, siguen ahí.",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls:41-44 (ComandoAltaAnualidad_Click: IsNumeric(año) → «Se ha de incluir el año») y :17-107 («Se ha de incluir alguno de los cuatro importes») · src/classes/ExpedienteOperaciones.cls:1275-1321 (RegistrarAnualidad: el año se escribe tal cual; si existe, borra la fila y la vuelve a insertar) · odd/tasks/ultimo-cambio-lectura.md S2 (L2) · src/shared/entidades-ficha.ts (anioNumerico) · src/server/entidades-ficha.ts · src/web/FichaEntidades.tsx · tests/entidades-ficha.test.ts «Anualidades» · uat/datos/preparacion-ficha.sql (P5)"
+  },
+  {
+    "id": "U60",
+    "area": "Entidades",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Quitar una anualidad pide confirmación y quita solo ese año; el técnico y «Ver como» no pueden quitarla",
+    "criterio": "DADO la pestaña Entidades de un expediente con dos anualidades, CUANDO la persona tramitadora pulsa «Quitar» en una, ENTONCES un diálogo pide confirmar, «Cancelar» no cambia nada y «Quitar» elimina solo ese año; un técnico y quien mira con «Ver como» ven la lista sin botones ni formulario y el servidor rechaza el borrado.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0139: (dirección del entorno)/expedientes/139?pestana=entidades. Anota las anualidades.",
+      "Pulsa «Quitar la anualidad 2026» y, en el diálogo, «Cancelar».",
+      "Vuelve a pulsar «Quitar la anualidad 2026» y confirma con «Quitar».",
+      "Recarga la página.",
+      "Cierra la sesión, entra como técnico ((usuario de prueba)) y abre la misma ficha. Después, como administradora ((usuario de prueba)), mira «como» Tramitadora 01 (Personas › «Ver como Tramitadora», con un motivo) y abre otra vez la ficha."
+    ],
+    "esperado": "Antes: dos filas, 2026 (BI IVA «1000,50 €», BI exenta «200,00 €», Presupuesto «1200,50 €») y 2027 (BI IGIC «3000,00 €»). Paso 3: el diálogo «¿Quitar la anualidad 2026?» dice «Se eliminará la anualidad del año 2026 de este expediente.» y, al cancelar, siguen las dos. Paso 4: aparece «Anualidad quitada.» y solo queda 2027. Paso 5: sigue solo 2027. Paso 6: el técnico y «Ver como» ven la fila 2027 sin ningún botón y sin el formulario de anualidad; si intentan quitar 2027 por la API reciben 403 y la fila no cambia. El Access no pide confirmar esta baja; la web sí.",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls:534-604 (ComandoEliminarAnualidad_Click) → src/classes/ExpedienteOperaciones.cls:2440-2462 (EliminarAnualidad: DELETE por año y último cambio) · src/server/entidades-ficha.ts:560-577 · src/web/FichaEntidades.tsx:955-972 · tests/entidades-ficha.test.ts «Anualidades» y «Permisos, suplantación y aviso E2E no fatal» · uat/datos/preparacion-ficha.sql (P5)"
+  },
+  {
+    "id": "D17",
+    "area": "Desarrollo",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "titulo": "Añadir y eliminar un anexo deja fila y fichero a la vez; un fallo no deja ninguno de los dos",
+    "criterio": "DADO el almacén de anexos en una carpeta y la tabla tbexpedientesanexos, CUANDO se añade y se elimina un anexo por la API y se provocan fallos al insertar la fila y al guardar el fichero, ENTONCES tras añadir hay fila y fichero, tras eliminar no hay ninguno, y tras un fallo no queda ni fila ni fichero.",
+    "pasos": [
+      "Con la aplicación de la UAT (ANEXOS_ALMACEN=fs sobre una carpeta temporal), inicia sesión como tramitadora y haz POST /api/expedientes/27/anexos?nombre=Informe%20a%C3%B1o%20%C3%B1and%C3%BA.pdf con un cuerpo application/octet-stream.",
+      "Consulta: SELECT iddocumento, idexpediente, nombredocumento FROM expedientes_legacy.tbexpedientesanexos WHERE idexpediente = 27; y lista ANEXOS/00027/ en la carpeta.",
+      "Consulta tbultimocambio del expediente 27: no debe haber fila. Abre el anexo con GET y comprueba los bytes.",
+      "Haz DELETE /api/expedientes/27/anexos/<id>: no debe quedar fila ni fichero y tbultimocambio debe tener una fila del expediente 27.",
+      "Repite POST con «Doble.pdf» y con «DOBLE.PDF»: el segundo da 409 y solo queda «Doble.pdf».",
+      "Ejecuta: node_modules/.bin/vitest run tests/anexos.test.ts tests/almacen-anexos-fs.test.ts -t \"si el INSERT falla|si no se puede guardar el fichero|si la subida se corta|si el fichero no se puede borrar tras confirmar\""
+    ],
+    "esperado": "Tras añadir: una fila con el nombre en NFC y un fichero con el mismo nombre en ANEXOS/00027/; sin fila en tbultimocambio. Abrir devuelve los mismos bytes. Tras eliminar: ni fila ni fichero y una fila en tbultimocambio del expediente 27. El nombre repetido por mayúsculas da 409 sin fila ni fichero de más. Las pruebas pasan: «si el INSERT falla, se deshace y no queda fichero», «si no se puede guardar el fichero, 502 y no hay fila», «si la subida se corta no queda nada visible con esa clave» y «si el fichero no se puede borrar tras confirmar, 200, la fila se va y el huérfano queda en el log con su clave».",
+    "ref": "odd/tasks/anexos.md L4(4) · src/server/anexos.ts · src/server/almacen-anexos/fs.ts · tests/anexos.test.ts · tests/almacen-anexos-contrato.ts"
+  }
+]

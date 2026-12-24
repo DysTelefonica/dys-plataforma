@@ -39,10 +39,13 @@ test(titulo("BD01"), async ({ page }) => {
   reg.nota("Paso 2: Administradora en «Ver como» bloqueada con 403 en escrituras y Mostrar estado");
   await iniciarSesion(page, "admin");
   await page.getByRole("link", { name: "Personas" }).click();
-  await page.getByRole("button", { name: "Ver como Carla" }).click();
+  await page
+    .getByRole("row", { name: /Tramitadora 01/ })
+    .getByRole("button", { name: "Ver como Tramitadora" })
+    .click();
   const dialogo = page.getByRole("dialog");
   await dialogo.getByLabel("Motivo").fill("Prueba UAT BD01 solo lectura");
-  await dialogo.getByRole("button", { name: "Empezar a ver como Carla" }).click();
+  await dialogo.getByRole("button", { name: "Empezar a ver como Tramitadora" }).click();
   await expect(page.getByLabel("Suplantación activa: solo lectura")).toBeVisible();
 
   for (const [metodo, ruta, data] of [
@@ -273,18 +276,21 @@ test(titulo("BD06"), async ({ page }) => {
     "SELECT lower(usuariored) AS u, mostrarestado FROM expedientes_legacy.tbconfmostrarestado ORDER BY id;",
   );
   const usuarios = filas.filas.map((f) => f[0]);
-  expect(usuarios).toContain("persona.prueba06");
-  expect(usuarios).toContain("persona.prueba16");
+  expect(usuarios).toContain("tramitadora01");
+  expect(usuarios).toContain("consulta01");
 
-  reg.nota("Paso 2: búsqueda de usuariored sin distinguir mayúsculas (PERSONA.PRUEBA01 = No)");
+  reg.nota("Paso 2: búsqueda de usuariored sin distinguir mayúsculas (ADMINISTRADORA01 = No)");
   psql(
     reg,
-    "DELETE FROM expedientes_legacy.tbconfmostrarestado WHERE lower(usuariored) = 'persona.prueba01'; INSERT INTO expedientes_legacy.tbconfmostrarestado (usuariored, mostrarestado) VALUES ('PERSONA.PRUEBA01', 'No');",
+    "DELETE FROM expedientes_legacy.tbconfmostrarestado WHERE lower(usuariored) = 'administradora01'; INSERT INTO expedientes_legacy.tbconfmostrarestado (usuariored, mostrarestado) VALUES ('ADMINISTRADORA01', 'No');",
   );
   await iniciarSesion(page, "admin");
   const resp = await page.request.get("/api/preferencias/mostrar-estado");
   const cuerpo = await resp.text();
-  reg.literal(`GET /api/preferencias/mostrar-estado (Marta) -> ${resp.status()}`, cuerpo);
+  reg.literal(
+    `GET /api/preferencias/mostrar-estado (Administradora 01) -> ${resp.status()}`,
+    cuerpo,
+  );
   expect(resp.status()).toBe(200);
   expect(JSON.parse(cuerpo)).toEqual({ mostrarEstado: false, guardado: true });
 
@@ -563,7 +569,7 @@ test(titulo("BD11"), async () => {
 
 test(titulo("BD12"), async ({ page }) => {
   const reg = new Registro("BD12");
-  const ultimoCambioDeMarta =
+  const ultimoCambioDeAdministradora =
     "SELECT count(*) FROM expedientes_legacy.tbultimocambio WHERE idusuariocambio = 900017;";
 
   reg.nota("Paso 1: el técnico recibe el pie vacío (el legacy lo oculta a quien no administra)");
@@ -576,7 +582,7 @@ test(titulo("BD12"), async ({ page }) => {
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
 
   reg.nota("Paso 2: la administradora, sin cambios registrados, recibe «Aún sin registrar»");
-  const antes = psql(reg, ultimoCambioDeMarta);
+  const antes = psql(reg, ultimoCambioDeAdministradora);
   expect(antes.filas).toEqual([["0"]]);
   await iniciarSesion(page, "admin");
   const admin = await page.request.get("/api/busqueda/ultimo-cambio");
@@ -586,7 +592,7 @@ test(titulo("BD12"), async ({ page }) => {
   expect(JSON.parse(cuerpoAdmin)).toEqual({ texto: "Aún sin registrar" });
 
   reg.nota("Paso 3: leer no escribe nada en TbUltimoCambio");
-  expect(psql(reg, ultimoCambioDeMarta).filas).toEqual([["0"]]);
+  expect(psql(reg, ultimoCambioDeAdministradora).filas).toEqual([["0"]]);
 
   reg.nota("Paso 4: pruebas automáticas del pie");
   expect.soft(vitest(reg, "tests/busqueda-ultimo-cambio.test.ts")).toMatch(/passed/);

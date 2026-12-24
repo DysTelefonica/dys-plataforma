@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { type EstadoCombo, filtrarOpciones, pulsar, yaEstabaAnadida } from "./combo-anadir";
 
 const OPCIONES = [
-  { id: 1, texto: "Persona Prueba23" },
+  { id: 1, texto: "Área única" },
   { id: 2, texto: "UAT sel uno" },
   { id: 3, texto: "UAT sel dos" },
   { id: 4, texto: "Zona norte (zona@ejemplo.invalid)" },
@@ -16,8 +16,8 @@ describe("filtrarOpciones", () => {
   });
 
   it("filtra por contiene, sin distinguir mayúsculas ni tildes", () => {
-    expect(filtrarOpciones(OPCIONES, "angel").map((o) => o.id)).toEqual([1]);
-    expect(filtrarOpciones(OPCIONES, "PÉREZ").map((o) => o.id)).toEqual([1]);
+    expect(filtrarOpciones(OPCIONES, "area").map((o) => o.id)).toEqual([1]);
+    expect(filtrarOpciones(OPCIONES, "ÚNICA").map((o) => o.id)).toEqual([1]);
     expect(filtrarOpciones(OPCIONES, "sel").map((o) => o.id)).toEqual([2, 3]);
     expect(filtrarOpciones(OPCIONES, "ejemplo.invalid").map((o) => o.id)).toEqual([4]);
   });

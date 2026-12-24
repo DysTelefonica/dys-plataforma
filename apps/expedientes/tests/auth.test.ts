@@ -1,12 +1,12 @@
 import type { FastifyInstance } from "fastify";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  ADMIN1,
+  ADMIN2,
   CONSULTA,
   crearApp,
-  IVAN,
   limpiarEstado,
   login,
-  MARTA,
   sesionDe,
   TRAMITADORA,
 } from "./helpers.js";
@@ -38,7 +38,7 @@ async function fallos(email: string) {
 
 describe("POST /api/auth/login", () => {
   it("con la contraseña correcta abre sesión con cookie httpOnly y SameSite=Lax", async () => {
-    const res = await login(app, "Persona.Prueba06@ejemplo.invalid");
+    const res = await login(app, "Tramitadora01@Ejemplo.invalid");
     expect(res.statusCode).toBe(204);
     const cookie = res.cookies[0];
     expect(cookie).toMatchObject({
@@ -134,7 +134,7 @@ describe("GET /api/me y POST /api/auth/logout", () => {
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({
       ahora: "2026-12-14T10:00:00.000Z",
-      usuario: { id: expect.any(String), nombre: "Persona Prueba06" },
+      usuario: { id: expect.any(String), nombre: "Tramitadora 01" },
       perfil: "Tramitación",
       esAdmin: false,
       suplantacion: null,
@@ -149,7 +149,7 @@ describe("GET /api/me y POST /api/auth/logout", () => {
       perfil: "Consulta",
       esAdmin: false,
     });
-    for (const email of [MARTA, IVAN]) {
+    for (const email of [ADMIN1, ADMIN2]) {
       const { cookie } = await sesionDe(app, email);
       const res = await app.inject({ method: "GET", url: "/api/me", headers: { cookie } });
       expect(res.json().esAdmin).toBe(true);

@@ -5,13 +5,13 @@ import type { FastifyInstance, FastifyPluginAsync } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
-import { CONSULTA, crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
+import { ADMIN1, CONSULTA, crearApp, limpiarEstado, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 const MOTIVO = "Incidencia: no ve el expediente de su responsable";
 const MOTIVO_ACTUAR = "Reproducir el error con su perfil exacto";
 const CARGO_PRUEBA = "Cargo cambiado por la prueba";
-const NOMBRE_MARTA = "Persona Prueba01";
+const NOMBRE_ADMINISTRADORA = "Administradora 01";
 
 let bd: BdTemporal;
 let app: FastifyInstance;
@@ -78,7 +78,7 @@ const get = (headers: H, url: string) => app.inject({ method: "GET", url, header
 const put = (headers: H) => app.inject({ method: "PUT", url: "/api/pruebas/cargo", headers });
 
 async function martaVeComoTramitadora(minutos = 30) {
-  const headers = await sesionDe(app, MARTA);
+  const headers = await sesionDe(app, ADMIN1);
   const sujeto = await idDe(TRAMITADORA);
   const res = await iniciar(headers, { sujetoId: sujeto, motivo: MOTIVO, minutos });
   expect(res.statusCode).toBe(201);
@@ -124,7 +124,7 @@ describe("1. escritura y auditoría atómicas", () => {
 
 describe("2. doble inicio concurrente", () => {
   it("dos inicios en paralelo dan 201 y 409 y dejan una sola fila", async () => {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     const cuerpo = { sujetoId: await idDe(TRAMITADORA), motivo: MOTIVO, minutos: 30 };
     const [a, b] = await Promise.all([iniciar(headers, cuerpo), iniciar(headers, cuerpo)]);
     expect([a.statusCode, b.statusCode].sort()).toEqual([201, 409]);
@@ -139,15 +139,15 @@ describe("3. X-Confirmar-Actuar sin actuar activo", () => {
     ahora = new Date(ahora.getTime() + 16 * 60_000);
     const res = await put(confirmar(headers));
     expect(res.statusCode).toBe(409);
-    expect(await cargoDe(MARTA)).not.toBe(CARGO_PRUEBA);
+    expect(await cargoDe(ADMIN1)).not.toBe(CARGO_PRUEBA);
     expect(await cargoDe(TRAMITADORA)).not.toBe(CARGO_PRUEBA);
   });
 
   it("fuera de una suplantación la cabecera también se rechaza con 409", async () => {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     const res = await put(confirmar(headers));
     expect(res.statusCode).toBe(409);
-    expect(await cargoDe(MARTA)).not.toBe(CARGO_PRUEBA);
+    expect(await cargoDe(ADMIN1)).not.toBe(CARGO_PRUEBA);
   });
 });
 
@@ -180,7 +180,7 @@ describe("5. validación del motivo", () => {
     ["salto de línea", "Motivo válido\ncon salto"],
     ["solo espacios de ancho cero", "\u200B".repeat(12)],
   ])("rechaza un motivo con %s (400)", async (_n, motivo) => {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     const res = await iniciar(headers, { sujetoId: await idDe(TRAMITADORA), motivo, minutos: 30 });
     expect(res.statusCode).toBe(400);
     expect(await cuenta("suplantaciones")).toBe(0);
@@ -214,7 +214,7 @@ describe("6. avisos", () => {
     expect(cuerpo.avisos[0]).toMatchObject({
       leido: false,
       momento: "2026-12-14T10:00:00.000Z",
-      texto: `${NOMBRE_MARTA} realizó PUT /api/pruebas/cargo actuando como tú. Motivo: ${MOTIVO_ACTUAR}`,
+      texto: `${NOMBRE_ADMINISTRADORA} realizó PUT /api/pruebas/cargo actuando como tú. Motivo: ${MOTIVO_ACTUAR}`,
     });
 
     const id = cuerpo.avisos[0].id;

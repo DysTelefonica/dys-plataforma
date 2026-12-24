@@ -4,7 +4,7 @@ import { aplicarPreparacion } from "./desarrollo";
 
 /*
  * Alta de un usuario técnico desde el «+» de Responsables (EXP-104, casos U43-U49). La preparación crea los usuarios
- * de la Lanzadera que necesitan los casos (docs/uat/preparacion-ficha-tecnico.sql, idempotente).
+ * de la Lanzadera que necesitan los casos (uat/datos/preparacion-ficha-tecnico.sql, idempotente).
  */
 
 const EXPEDIENTE = 120;
@@ -131,7 +131,7 @@ test(titulo("U45"), async ({ page }) => {
   await expect(error).toHaveText("Ha de indicar el correo");
   await foto(page, "U45", "correo-vacio");
 
-  await rellenar(ventana, { correo: "alguien@proveedor-externo.invalid" });
+  await rellenar(ventana, { correo: "alguien@otro.example" });
   await guardar(ventana);
   await expect(error).toHaveText("Ha de indicar el correo con formato válido");
   await expect(ventana.getByLabel("Nombre", { exact: true })).toHaveValue("Uat Sin Correo");
@@ -255,10 +255,13 @@ test(titulo("U49"), async ({ page }) => {
   await iniciarSesion(page, "admin");
   await page.getByRole("link", { name: "Personas" }).click();
   await expect(page.getByRole("heading", { name: "Personas", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Ver como Carla" }).click();
+  await page
+    .getByRole("row", { name: /Tramitadora 01/ })
+    .getByRole("button", { name: "Ver como Tramitadora" })
+    .click();
   const dialogo = page.getByRole("dialog");
   await dialogo.getByLabel("Motivo").fill("Prueba UAT de la ficha");
-  await dialogo.getByRole("button", { name: "Empezar a ver como Carla" }).click();
+  await dialogo.getByRole("button", { name: "Empezar a ver como Tramitadora" }).click();
   await expect(page.getByLabel("Suplantación activa: solo lectura")).toBeVisible();
   await abrirFicha(page, EXPEDIENTE, "entidades");
   await sinAlta("U49", "ver-como-sin-boton");

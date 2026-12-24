@@ -4,7 +4,7 @@ import { expect, foto, iniciarSesion, test, titulo } from "./ayudas";
 import { aplicarPreparacion } from "./desarrollo";
 
 /*
- * UAT del Gestor E2E (docs/uat/casos-gestor-e2e.json, casos EU*). Datos de docs/uat/preparacion-gestor-e2e.sql:
+ * UAT del Gestor E2E (uat/datos/casos-gestor-e2e.json, casos EU*). Datos de uat/datos/preparacion-gestor-e2e.sql:
  * familias UATGE01 a UATGE05 (ids 9601-9632) y tres filas de la cola. La preparación se aplica aquí y no en
  * global-setup: sus enlaces cambiarían lo que ven las demás partes (la suite va después de las demás).
  * Los casos que escriben (EU07, EU09, EU11, EU13) usan cada uno su familia o solo suman filas a la cola, de
@@ -72,10 +72,13 @@ async function empezarVerComo(page: Page, motivo: string) {
   await iniciarSesion(page, "admin");
   await page.getByRole("link", { name: "Personas" }).click();
   await expect(page.getByRole("heading", { name: "Personas", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Ver como Carla" }).click();
+  await page
+    .getByRole("row", { name: /Tramitadora 01/ })
+    .getByRole("button", { name: "Ver como Tramitadora" })
+    .click();
   const dialogo = page.getByRole("dialog");
   await dialogo.getByLabel("Motivo").fill(motivo);
-  await dialogo.getByRole("button", { name: "Empezar a ver como Carla" }).click();
+  await dialogo.getByRole("button", { name: "Empezar a ver como Tramitadora" }).click();
   await expect(page.getByLabel("Suplantación activa: solo lectura")).toBeVisible();
 }
 
@@ -424,12 +427,12 @@ test(titulo("EU12"), async ({ page }) => {
 
 test(titulo("EU13"), async ({ page }) => {
   await empezarVerComo(page, "Prueba UAT del Gestor E2E");
-  await page.getByRole("button", { name: "Actuar como Carla" }).click();
+  await page.getByRole("button", { name: "Actuar como Tramitadora" }).click();
   const dialogo = page.getByRole("dialog");
   await dialogo.getByLabel("Motivo para actuar").fill("Prueba UAT del Gestor E2E");
-  await dialogo.getByRole("button", { name: "Empezar a actuar como Carla" }).click();
+  await dialogo.getByRole("button", { name: "Empezar a actuar como Tramitadora" }).click();
   await expect(page.getByLabel("Suplantación activa: actuando como otra persona")).toContainText(
-    "Actuando como Persona Prueba06 · cada acción queda firmada con tu usuario",
+    "Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario",
   );
   await abrirGestor(page);
   await buscar(page, "UATGE01");

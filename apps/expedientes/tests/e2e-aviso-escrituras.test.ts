@@ -163,7 +163,7 @@ describe("Suministradores avisan a E2E tras confirmar (ExpedienteSuministradorSe
     expect(ficheros()).toHaveLength(1);
     const primero = readFileSync(join(carpeta, ficheros()[0] as string), "utf8");
     expect(primero).toContain("Empresa Sintética Uno");
-    expect(primero).toContain('"user": "persona.prueba06"');
+    expect(primero).toContain('"user": "tramitadora01"');
 
     // Dos empresas: la segunda cuelga de la primera y después se mueve a la raíz y se quita.
     const { rows: puestas } = await sql<{ id: number }>`SELECT idexpedientesuministrador AS id

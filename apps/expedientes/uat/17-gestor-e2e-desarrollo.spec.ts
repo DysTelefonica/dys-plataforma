@@ -4,7 +4,7 @@ import { expect, iniciarSesion, test, titulo } from "./ayudas";
 import { aplicarPreparacion, psql, Registro, vitest } from "./desarrollo";
 
 /*
- * UAT del Gestor E2E: casos de desarrollo (ED*). Datos de docs/uat/preparacion-gestor-e2e.sql (familias
+ * UAT del Gestor E2E: casos de desarrollo (ED*). Datos de uat/datos/preparacion-gestor-e2e.sql (familias
  * UATGE01 a UATGE07, ids 9601-9653). Los casos que escriben (ED02, ED03) usan familias distintas de las de los
  * casos de usuario (EU08, EU09), de modo que se pueden ejecutar solos y en cualquier orden.
  */
@@ -33,9 +33,15 @@ async function cuerpo(res: APIResponse): Promise<string> {
 async function iniciarVerComo(page: Page, motivo: string) {
   await iniciarSesion(page, "admin");
   await page.getByRole("link", { name: "Personas" }).click();
-  await page.getByRole("button", { name: "Ver como Carla" }).click();
+  await page
+    .getByRole("row", { name: /Tramitadora 01/ })
+    .getByRole("button", { name: "Ver como Tramitadora" })
+    .click();
   await page.getByRole("dialog").getByLabel("Motivo").fill(motivo);
-  await page.getByRole("dialog").getByRole("button", { name: "Empezar a ver como Carla" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Empezar a ver como Tramitadora" })
+    .click();
   await expect(page.getByLabel("Suplantación activa: solo lectura")).toBeVisible();
 }
 
@@ -194,7 +200,7 @@ test(titulo("ED04"), async ({ page }) => {
   expect(filas()).toBe(base);
   await page.context().clearCookies();
 
-  reg.nota("Paso 2: administradora en «Ver como Carla»: lectura sí, escritura no");
+  reg.nota("Paso 2: administradora en «Ver como Tramitadora»: lectura sí, escritura no");
   await iniciarVerComo(page, "Prueba UAT ED04");
   const lectura = await page.request.get("/api/e2e/enlaces");
   registrar("GET /api/e2e/enlaces (Ver como)", lectura, "(lista)");
@@ -204,12 +210,14 @@ test(titulo("ED04"), async ({ page }) => {
   expect(escritura.status()).toBe(403);
   expect(filas()).toBe(base);
 
-  reg.nota("Paso 3: «Actuar como Carla»: sin confirmación 428, con ella 200 y una fila nueva");
-  await page.getByRole("button", { name: "Actuar como Carla" }).click();
+  reg.nota(
+    "Paso 3: «Actuar como Tramitadora»: sin confirmación 428, con ella 200 y una fila nueva",
+  );
+  await page.getByRole("button", { name: "Actuar como Tramitadora" }).click();
   await page.getByRole("dialog").getByLabel("Motivo para actuar").fill("Prueba UAT ED04 actuando");
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Empezar a actuar como Carla" })
+    .getByRole("button", { name: "Empezar a actuar como Tramitadora" })
     .click();
   await expect(page.getByLabel("Suplantación activa: actuando como otra persona")).toBeVisible();
   const sin = await page.request.post(exportar);

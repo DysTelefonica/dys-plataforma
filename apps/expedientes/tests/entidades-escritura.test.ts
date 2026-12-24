@@ -12,10 +12,10 @@ import type { PuertoAvisoCambioE2E } from "../src/server/notificar-e2e.js";
 import { sembrar } from "../src/server/seed-datos.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
+  ADMIN1,
   CONSULTA,
   crearApp,
   limpiarEstado,
-  MARTA,
   SESSION_SECRET,
   sesionDe,
   TRAMITADORA,
@@ -25,7 +25,7 @@ import { type BdTemporal, crearBd } from "./pg.js";
 /*
  * Alta, edición y baja de los catálogos (Ejércitos, CPV, Grados, Órganos, Oficinas, Comerciales, Lugares de ejecución,
  * PECAL y RAC), fixture primero:
- * los datos son los de docs/uat/preparacion-catalogos.sql (la misma preparación que la UAT) y cada regla se
+ * los datos son los de uat/datos/preparacion-catalogos.sql (la misma preparación que la UAT) y cada regla se
  * prueba con su caso feliz, sus tristes (comprobando que no se escribe nada) y sus límites. Los mensajes son
  * los literales de classes/{Ejercito,CPV,GradoClasificacion,OrganoContratacion,OficinaPrograma,Comercial,LugarEjecucion,
  * PECAL,RAC}Operaciones.cls (Registrar y Eliminar), copiados aquí a propósito para no depender de la implementación.
@@ -195,7 +195,7 @@ beforeAll(async () => {
   const cliente = new pg.Client({ connectionString: bd.url });
   await cliente.connect();
   try {
-    const ruta = join(import.meta.dirname, "..", "docs", "uat", "preparacion-catalogos.sql");
+    const ruta = join(import.meta.dirname, "..", "uat", "datos", "preparacion-catalogos.sql");
     await cliente.query(readFileSync(ruta, "utf8"));
   } finally {
     await cliente.end();
@@ -580,7 +580,7 @@ describe("«Ver como» y «Actuar como»", () => {
   const c = CATALOGOS[0] as Catalogo;
 
   async function suplantar(modo: "ver" | "actuar") {
-    const admin = await sesionDe(app, MARTA);
+    const admin = await sesionDe(app, ADMIN1);
     const sujeto = await bd.db
       .selectFrom("expedientes.usuarios")
       .select("id")
@@ -633,12 +633,12 @@ describe("«Ver como» y «Actuar como»", () => {
       .select(["actor_id", "sujeto_id", "metodo", "ruta", "resultado"])
       .orderBy("id")
       .execute();
-    const marta = await bd.db
+    const admin1 = await bd.db
       .selectFrom("expedientes.usuarios")
       .select("id")
-      .where("email", "=", MARTA)
+      .where("email", "=", ADMIN1)
       .executeTakeFirstOrThrow();
-    const carla = await bd.db
+    const tramitadora1 = await bd.db
       .selectFrom("expedientes.usuarios")
       .select("id")
       .where("email", "=", TRAMITADORA)
@@ -650,7 +650,7 @@ describe("«Ver como» y «Actuar como»", () => {
       ["DELETE", 204],
     ]);
     for (const a of escrituras) {
-      expect([a.actor_id, a.sujeto_id]).toEqual([marta.id, carla.id]);
+      expect([a.actor_id, a.sujeto_id]).toEqual([admin1.id, tramitadora1.id]);
     }
   });
 });
@@ -765,7 +765,10 @@ describe("RAC: el correo (RACOperaciones.Registrar)", () => {
   it("feliz: el alta guarda el correo recortado y responde con él", async () => {
     const res = await alta(c, { nombre: "UAT RAC alta", correo: "  rac.alta@ejemplo.invalid  " });
     expect(res.statusCode, res.body).toBe(201);
-    expect(res.json()).toMatchObject({ nombre: "UAT RAC alta", correo: "rac.alta@ejemplo.invalid" });
+    expect(res.json()).toMatchObject({
+      nombre: "UAT RAC alta",
+      correo: "rac.alta@ejemplo.invalid",
+    });
     expect(await correoDe(res.json().id)).toBe("rac.alta@ejemplo.invalid");
   });
 
@@ -809,7 +812,8 @@ describe("RAC: el correo (RACOperaciones.Registrar)", () => {
 
   it("triste: sin ningún cambio, correo incluido → «No hay cambios que guardar»; omitir el correo ES un cambio", async () => {
     await rechaza(
-      () => edita(c, CON_CORREO, { ...ORIGINAL_CON_CORREO, correo: " con.correo@ejemplo.invalid " }),
+      () =>
+        edita(c, CON_CORREO, { ...ORIGINAL_CON_CORREO, correo: " con.correo@ejemplo.invalid " }),
       409,
       SIN_CAMBIOS,
     );

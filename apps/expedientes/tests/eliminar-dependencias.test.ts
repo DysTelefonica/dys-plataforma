@@ -8,7 +8,7 @@ import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuari
 import { createLogger, type StructuredLogEvent } from "../src/server/logging/index.js";
 import { sembrar } from "../src/server/seed-datos.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
-import { limpiarEstado, MARTA, SESSION_SECRET, sesionDe, TRAMITADORA } from "./helpers.js";
+import { ADMIN1, limpiarEstado, SESSION_SECRET, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 /*
@@ -223,12 +223,12 @@ const CASOS_SIN_LISTA: Caso[] = [
   {
     nombre: "hpst tbusuarios.idexpediente (Access: usuarios de HPS)",
     aplicacion: "HPS",
-    mensaje: `${una("HPS")}\n${PREFIJO.hps}\nPersona Prueba04`,
+    mensaje: `${una("HPS")}\n${PREFIJO.hps}\nUsuaria Hps 01`,
     poner: (id) =>
       poner(bd, `${H}.tbusuarios`, "id", sig(), {
-        nombre: "Ana",
-        apellido_1: "Pérez",
-        apellido_2: "Ruiz",
+        nombre: "Usuaria",
+        apellido_1: "Hps",
+        apellido_2: "01",
         idexpediente: id,
       }),
   },
@@ -762,7 +762,7 @@ describe("permisos: con o sin uso, 401 y 403 no revelan ni cambian nada", () => 
     const sin = await eliminar(X, {});
     expect(sin.statusCode).toBe(401);
 
-    const tecnico = await sesionDe(app, "persona.prueba18@ejemplo.invalid");
+    const tecnico = await sesionDe(app, "consulta03@ejemplo.invalid");
     const t = await eliminar(X, tecnico);
     expect(t.statusCode).toBe(403);
     expect(t.json()).toEqual({
@@ -770,7 +770,7 @@ describe("permisos: con o sin uso, 401 y 403 no revelan ni cambian nada", () => 
     });
 
     // «Ver como» una tramitadora: lectura sola.
-    const marta = await sesionDe(app, MARTA);
+    const admin1 = await sesionDe(app, ADMIN1);
     const { id } = await bd.db
       .selectFrom("expedientes.usuarios")
       .select("id")
@@ -779,11 +779,11 @@ describe("permisos: con o sin uso, 401 y 403 no revelan ni cambian nada", () => 
     const inicio = await app.inject({
       method: "POST",
       url: "/api/suplantacion",
-      headers: marta,
+      headers: admin1,
       payload: { sujetoId: id, motivo: "Revisar la eliminación con dependencias", minutos: 30 },
     });
     expect(inicio.statusCode, inicio.body).toBe(201);
-    const ver = await eliminar(X, marta);
+    const ver = await eliminar(X, admin1);
     expect(ver.statusCode).toBe(403);
     expect(ver.json().error).toMatch(/^Solo lectura/);
 

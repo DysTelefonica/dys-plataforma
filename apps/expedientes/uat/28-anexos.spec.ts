@@ -6,7 +6,7 @@ import { psql, Registro, vitest } from "./desarrollo";
 
 /*
  * Pestaña Anexos de la ficha (EXP-115 a 117) y enlace de SharePoint (EXP-088). Expedientes reservados 20 a 27,
- * con los anexos sembrados por `docs/uat/preparacion-ficha.sql` (P4) y sus ficheros por `uat/global-setup.ts`.
+ * con los anexos sembrados por `uat/datos/preparacion-ficha.sql` (P4) y sus ficheros por `uat/global-setup.ts`.
  */
 
 const alerta = (page: Page) => page.getByRole("alert");

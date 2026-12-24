@@ -4,7 +4,7 @@ import { ejecutarRecorrido, exigirApplicationName } from "./recorrido.js";
  * Recorrido de certificación de las escrituras (véase `recorrido.ts`). Uso:
  *   pnpm cert:recorrido
  * con, en el entorno y las dos con `?application_name=expedientes-web-cert`:
- *   DATABASE_URL          el rol de la web (la API del recorrido), con solo los GRANT de deploy/pruebas/README.md;
+ *   DATABASE_URL          el rol de la web (la API del recorrido), con solo los GRANT de scripts/cert/grants-web.sql;
  *   CERT_PROPIETARIO_URL  el dueño del ensayo (migraciones, filas propias en otras aplicaciones, limpieza, garantías).
  * Código de salida: 0 si pasan todas las comprobaciones; 1 si alguna falla o se interrumpe; 2 si no se puede empezar
  * (falta una de las dos URL o alguna sin application_name; no hay caída a una sola conexión). No imprime nunca las URL

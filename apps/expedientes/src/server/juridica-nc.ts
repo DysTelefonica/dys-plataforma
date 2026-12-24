@@ -13,7 +13,7 @@ import { CADENA_CONTRATISTAS } from "./exportar.js";
  * (classes/Expediente.cls:821-873), raíces contratistas principales, por nemotécnico y nombre, nemotécnico o nombre,
  * unidos con «|». La web no mantiene la caché `tbexpedientesconentidades` (Opción B), así que no hay valor previo con el
  * que comparar: se compara con la propia columna (`IS DISTINCT FROM`) y solo se escribe lo que cambia. El rol de la web
- * solo necesita SELECT y `UPDATE (juridicaexp)` sobre la tabla (deploy/pruebas/README.md).
+ * solo necesita SELECT y `UPDATE (juridicaexp)` sobre la tabla (scripts/cert/grants-web.sql).
  */
 
 type Trx = Transaction<Database>;

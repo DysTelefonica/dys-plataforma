@@ -1,0 +1,953 @@
+[
+  {
+    "id": "MU01",
+    "area": "Alta",
+    "titulo": "Dar de alta una empresa con todos sus campos la añade a la lista",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en Entidades › Empresas, CUANDO pulsa «Nuevo», rellena nombre, CIF, nemotécnico, dirección, código postal y ciudad, marca «Tramitadora de HPS» a «Sí» y pulsa «Registrar», ENTONCES la empresa aparece en la lista con su CIF y su nombre, un aviso confirma el alta y, al reabrir su edición, todos los campos conservan lo escrito.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas y fíjate en el número de registros bajo el título.",
+      "Pulsa «Nuevo»; escribe en «Nombre» «UAT alta empresa», en «CIF» «UATN-UI01», en «Nemotécnico» «UATNUI01», en «Dirección» «Calle Ficticia 100», en «Código postal» «28100» y en «Ciudad» «Madrid», y elige «Sí» en «Tramitadora de HPS».",
+      "Pulsa «Registrar».",
+      "Pulsa «Editar UAT alta empresa» en su fila para ver los campos guardados y cancela."
+    ],
+    "esperado": "La ventana se cierra, aparece el aviso «Registro «UAT alta empresa» dado de alta.», el contador sube en uno y la lista muestra la fila con el CIF «UATN-UI01» y el nombre «UAT alta empresa». Al reabrir la edición, el nombre, el CIF, el nemotécnico, la dirección, el código postal, la ciudad y «Tramitadora de HPS» = «Sí» son los escritos.",
+    "ref": "00_EXPEDIENTES classes/SuministradorOperaciones.cls:14-121 (Registrar, alta con IDSuministrador automático) · forms/Form_FormSuministrador.cls:42-101 y 150-201"
+  },
+  {
+    "id": "MU02",
+    "area": "Alta",
+    "titulo": "Dar de alta una empresa solo con nombre y CIF deja el resto vacío y «Tramitadora de HPS» en «No»",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en Entidades › Empresas, CUANDO da de alta una empresa rellenando solo el nombre y el CIF, ENTONCES se guarda, aparece en la lista y al reabrir su edición los demás campos están vacíos y «Tramitadora de HPS» vale «No».",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas y fíjate en el número de registros bajo el título.",
+      "Pulsa «Nuevo»; escribe en «Nombre» «UAT alta mínima» y en «CIF» «UATN-UI02», sin tocar lo demás, y pulsa «Registrar».",
+      "Pulsa «Editar UAT alta mínima» en su fila y cancela."
+    ],
+    "esperado": "Aparece el aviso «Registro «UAT alta mínima» dado de alta.» y la fila con el CIF «UATN-UI02». En la edición, «Nemotécnico», «Dirección», «Código postal» y «Ciudad» están vacíos y «Tramitadora de HPS» muestra «No».",
+    "ref": "00_EXPEDIENTES classes/SuministradorOperaciones.cls:39-41 (TramitadoraHPS distinto de Sí y No → No) y :96-121 (solo se escriben los campos con valor)"
+  },
+  {
+    "id": "MU03",
+    "area": "Alta",
+    "titulo": "Una empresa sin nombre (o con solo espacios) se rechaza con «Falta el campo Nombre»",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora que da de alta una empresa, CUANDO deja el nombre vacío o con solo espacios y pulsa «Registrar», ENTONCES la ventana muestra «Falta el campo Nombre» y no se añade ninguna fila.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas y fíjate en el número de registros bajo el título.",
+      "Pulsa «Nuevo»; deja «Nombre» con tres espacios, escribe en «CIF» «UATN-UI03» y pulsa «Registrar»."
+    ],
+    "esperado": "La ventana sigue abierta con lo escrito y muestra «Falta el campo Nombre»; al cancelar, el número de registros es el de antes y no hay ninguna fila con el CIF «UATN-UI03».",
+    "ref": "00_EXPEDIENTES classes/SuministradorOperaciones.cls:31-34; la web recorta el texto (decisión del propietario, odd/tasks/fase3-catalogos.md S4) y el legacy aceptaba el nombre de solo espacios (docs/defectos-legacy.md)"
+  },
+  {
+    "id": "MU04",
+    "area": "Alta",
+    "titulo": "Una empresa sin CIF se rechaza con «Falta el campo CIF»",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora que da de alta una empresa con nombre, CUANDO deja el CIF vacío o con solo espacios y pulsa «Registrar», ENTONCES la ventana muestra «Falta el campo CIF» y no se añade ninguna fila.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas y fíjate en el número de registros bajo el título.",
+      "Pulsa «Nuevo»; escribe en «Nombre» «UAT sin CIF», deja «CIF» con dos espacios y pulsa «Registrar»."
+    ],
+    "esperado": "La ventana sigue abierta y muestra «Falta el campo CIF»; al cancelar, el número de registros es el de antes y la lista no tiene «UAT sin CIF».",
+    "ref": "00_EXPEDIENTES classes/SuministradorOperaciones.cls:35-38"
+  },
+  {
+    "id": "MU05",
+    "area": "Alta",
+    "titulo": "Un CIF ya registrado (aunque cambie la capitalización) se rechaza con «Ese CIF de Suministrador ya está registrado»",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO la empresa «UAT emp otra» con el CIF «UATE-0003», CUANDO una tramitadora da de alta otra empresa con el CIF «uate-0003», ENTONCES la ventana muestra «Ese CIF de Suministrador ya está registrado» y no se añade ninguna fila.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas y fíjate en el número de registros bajo el título.",
+      "Comprueba que la lista tiene la fila «UAT emp otra» con el CIF «UATE-0003».",
+      "Pulsa «Nuevo»; escribe en «Nombre» «UAT CIF repetido» y en «CIF» «uate-0003» y pulsa «Registrar»."
+    ],
+    "esperado": "La ventana sigue abierta y muestra «Ese CIF de Suministrador ya está registrado»; al cancelar, el número de registros es el de antes y no existe «UAT CIF repetido».",
+    "ref": "00_EXPEDIENTES classes/SuministradorOperaciones.cls:42-58; constructor.bas:5226-5260 (getSuministrador, Jet compara sin distinguir mayúsculas)"
+  },
+  {
+    "id": "MU06",
+    "area": "Alta",
+    "titulo": "Un nemotécnico ya registrado se rechaza con «Ese Nemotécnico de Suministrador ya está registrado»",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO la empresa «UAT emp otra» con el nemotécnico «UATE03», CUANDO una tramitadora da de alta otra empresa con el nemotécnico «uate03», ENTONCES la ventana muestra «Ese Nemotécnico de Suministrador ya está registrado» y no se añade ninguna fila.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas y fíjate en el número de registros bajo el título.",
+      "Pulsa «Nuevo»; escribe en «Nombre» «UAT nemotécnico repetido», en «CIF» «UATN-UI06» y en «Nemotécnico» «uate03» y pulsa «Registrar»."
+    ],
+    "esperado": "La ventana sigue abierta y muestra «Ese Nemotécnico de Suministrador ya está registrado»; al cancelar, el número de registros es el de antes y no hay ninguna fila con el CIF «UATN-UI06».",
+    "ref": "00_EXPEDIENTES classes/SuministradorOperaciones.cls:59-78"
+  },
+  {
+    "id": "MU07",
+    "area": "Alta",
+    "titulo": "Varias empresas pueden no tener nemotécnico: un nemotécnico vacío no se comprueba",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO dos empresas sin nemotécnico en la lista, CUANDO una tramitadora da de alta una tercera sin nemotécnico, ENTONCES se guarda sin error y las tres conviven.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas y fíjate en el número de registros bajo el título.",
+      "Escribe «uat emp sin nemot» en «Buscar por nombre o CIF» y pulsa «Buscar»: aparecen «UAT emp sin nemotécnico A» y «UAT emp sin nemotécnico B».",
+      "Limpia la búsqueda, pulsa «Nuevo», escribe en «Nombre» «UAT emp sin nemotécnico C» y en «CIF» «UATN-UI07» y pulsa «Registrar»."
+    ],
+    "esperado": "Aparece el aviso «Registro «UAT emp sin nemotécnico C» dado de alta.»; al buscar «uat emp sin nemot» la lista tiene las tres empresas (A, B y C).",
+    "ref": "00_EXPEDIENTES classes/SuministradorOperaciones.cls:59-68 (solo se comprueba un nemotécnico no vacío) y constructor.bas:5236-5238 (sin datos no devuelve nada)"
+  },
+  {
+    "id": "MU08",
+    "area": "Edición",
+    "titulo": "Editar una empresa guarda los campos nuevos y respeta su descripción",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO la empresa «UAT emp libre editar» con la descripción «Descripción interna», CUANDO una tramitadora cambia su nombre, su dirección y su ciudad y pulsa «Registrar», ENTONCES la lista muestra el nombre nuevo, con la misma descripción, y el aviso confirma el guardado.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas y fíjate en el número de registros bajo el título.",
+      "Fíjate en la fila «UAT emp libre editar»: CIF «UATE-0001» y descripción «Descripción interna».",
+      "Pulsa «Editar UAT emp libre editar»; cambia «Nombre» a «UAT emp editada», «Dirección» a «Otra calle 5» y «Ciudad» a «Sevilla», y pulsa «Registrar»."
+    ],
+    "esperado": "La ventana se cierra, aparece el aviso «Registro «UAT emp editada» guardado.» y la fila «UAT emp editada» sigue con el CIF «UATE-0001» y la descripción «Descripción interna» (el formulario no la edita). Al reabrir la edición, la dirección es «Otra calle 5» y la ciudad «Sevilla».",
+    "ref": "00_EXPEDIENTES classes/SuministradorOperaciones.cls:122-157 (Edit: solo los campos del formulario) · forms/Form_FormSuministrador.cls:65-73"
+  },
+  {
+    "id": "MU09",
+    "area": "Edición",
+    "titulo": "Guardar una empresa sin cambiar nada da «No hay cambios que guardar»",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO la empresa «UAT emp sin cambios», CUANDO una tramitadora abre su edición y pulsa «Registrar» sin cambiar nada, ENTONCES la ventana muestra «No hay cambios que guardar» y la fila no cambia.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas y fíjate en el número de registros bajo el título.",
+      "Pulsa «Editar UAT emp sin cambios» y, sin tocar nada, pulsa «Registrar»."
+    ],
+    "esperado": "La ventana sigue abierta y muestra «No hay cambios que guardar»; al cancelar, la fila conserva su CIF «UATE-0016» y su descripción «Sin tocar».",
+    "ref": "forms/Form_FormSuministrador.cls:54-61 y 103-148"
+  },
+  {
+    "id": "MU10",
+    "area": "Edición",
+    "titulo": "Editar una empresa con el CIF de otra se rechaza con «Ese CIF de Suministrador ya está registrado»",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO las empresas «UAT emp libre editar» y «UAT emp otra» (CIF «UATE-0003»), CUANDO una tramitadora edita la primera y le pone el CIF «uate-0003», ENTONCES la ventana muestra «Ese CIF de Suministrador ya está registrado» y la fila no cambia.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas y fíjate en el número de registros bajo el título.",
+      "Pulsa «Editar UAT emp libre editar»; cambia «CIF» a «uate-0003» y pulsa «Registrar»."
+    ],
+    "esperado": "La ventana sigue abierta y muestra «Ese CIF de Suministrador ya está registrado»; al cancelar, la fila «UAT emp libre editar» conserva el CIF «UATE-0001».",
+    "ref": "00_EXPEDIENTES classes/SuministradorOperaciones.cls:42-58"
+  },
+  {
+    "id": "MU11",
+    "area": "Edición",
+    "titulo": "Editar una empresa con el nemotécnico de otra se rechaza con «Ese Nemotécnico de Suministrador ya está registrado»",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO las empresas «UAT emp libre editar» y «UAT emp otra» (nemotécnico «UATE03»), CUANDO una tramitadora edita la primera y le pone el nemotécnico «UATE03», ENTONCES la ventana muestra «Ese Nemotécnico de Suministrador ya está registrado» y la fila no cambia.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas y fíjate en el número de registros bajo el título.",
+      "Pulsa «Editar UAT emp libre editar»; cambia «Nemotécnico» a «UATE03» y pulsa «Registrar»."
+    ],
+    "esperado": "La ventana sigue abierta y muestra «Ese Nemotécnico de Suministrador ya está registrado»; al cancelar y reabrir la edición, el nemotécnico sigue siendo «UATE01».",
+    "ref": "00_EXPEDIENTES classes/SuministradorOperaciones.cls:59-78"
+  },
+  {
+    "id": "MU12",
+    "area": "Baja",
+    "titulo": "Eliminar una empresa sin uso en ninguna aplicación la quita de la lista",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO la empresa «UAT emp libre borrar», que ninguna aplicación usa, CUANDO una tramitadora pulsa «Eliminar» y confirma, ENTONCES desaparece de la lista y un aviso lo confirma; si cancela, la fila sigue.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas y fíjate en el número de registros bajo el título.",
+      "Pulsa «Eliminar UAT emp libre borrar»: aparece la confirmación «¿Eliminar empresa?». Pulsa «Cancelar».",
+      "Vuelve a pulsar «Eliminar UAT emp libre borrar» y confirma con «Eliminar»."
+    ],
+    "esperado": "Tras cancelar la fila sigue y el contador no cambia. Tras confirmar aparece el aviso «Registro «UAT emp libre borrar» eliminado.», la fila desaparece y el contador baja en uno.",
+    "ref": "00_EXPEDIENTES classes/SuministradorOperaciones.cls:223-254 (Eliminar) y :241-244 (DELETE por id)"
+  },
+  {
+    "id": "MU13",
+    "area": "Baja",
+    "titulo": "Eliminar una empresa usada en expedientes se rechaza y dice cuántas filas",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "criterio": "DADO la empresa «UAT emp en expedientes», vinculada a tres expedientes, CUANDO una tramitadora intenta eliminarla, ENTONCES la ventana muestra «Esta empresa está en uso y no se puede eliminar: se usa en Expedientes (3 filas).» y la empresa sigue en la lista.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas y fíjate en el número de registros bajo el título.",
+      "Pulsa «Eliminar UAT emp en expedientes» y confirma con «Eliminar»."
+    ],
+    "esperado": "La ventana muestra «Esta empresa está en uso y no se puede eliminar: se usa en Expedientes (3 filas).»; al cancelar, la fila «UAT emp en expedientes» sigue en la lista (el borrado en cascada de sus vínculos no ha ocurrido).",
+    "ref": "00_EXPEDIENTES classes/SuministradorOperaciones.cls:183-221 (MotivoEliminarNoOK, «Este Suministrador ha sido usado en algún Expediente») · odd/tasks/fase3-catalogos.md L4 (2) y (4) · docs/defectos-legacy.md (Entidades › Empresas › Baja)"
+  },
+  {
+    "id": "MU14",
+    "area": "Baja",
+    "titulo": "Eliminar una empresa que usa HPS se rechaza y dice qué aplicación y cuántas filas",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "criterio": "DADO la empresa «UAT emp HPS usuario», que solo usa HPS (un usuario de HPS), CUANDO una tramitadora intenta eliminarla, ENTONCES la ventana muestra «Esta empresa está en uso y no se puede eliminar: se usa en HPS (1 fila).» y la empresa sigue en la lista. El legacy la dejaba borrar y el usuario de HPS quedaba apuntando a una empresa inexistente.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas y fíjate en el número de registros bajo el título.",
+      "Pulsa «Eliminar UAT emp HPS usuario» y confirma con «Eliminar»."
+    ],
+    "esperado": "La ventana muestra «Esta empresa está en uso y no se puede eliminar: se usa en HPS (1 fila).»; al cancelar, la fila «UAT emp HPS usuario» sigue en la lista.",
+    "ref": "00_EXPEDIENTES classes/SuministradorOperaciones.cls:183-221 y :258-320 (la comprobación de HPS no se llama) · odd/tasks/fase3-catalogos.md L4 (2) · docs/defectos-legacy.md (Entidades › Empresas › Baja)"
+  },
+  {
+    "id": "MU15",
+    "area": "Baja",
+    "titulo": "Eliminar una empresa que usa Solicitudes HPS se rechaza con la aplicación y las filas",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "criterio": "DADO la empresa «UAT emp Solicitudes usuario», que solo usa Solicitudes HPS, CUANDO una tramitadora intenta eliminarla, ENTONCES la ventana muestra «Esta empresa está en uso y no se puede eliminar: se usa en Solicitudes HPS (1 fila).» y la empresa sigue en la lista.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas y fíjate en el número de registros bajo el título.",
+      "Pulsa «Eliminar UAT emp Solicitudes usuario» y confirma con «Eliminar»."
+    ],
+    "esperado": "La ventana muestra «Esta empresa está en uso y no se puede eliminar: se usa en Solicitudes HPS (1 fila).»; al cancelar, la fila sigue en la lista.",
+    "ref": "odd/tasks/fase3-catalogos.md L4 (2) · docs/defectos-legacy.md (Entidades › Empresas › Baja)"
+  },
+  {
+    "id": "MU16",
+    "area": "Baja",
+    "titulo": "Eliminar una empresa que usa Gestión de Riesgos se rechaza con la aplicación y las filas",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "criterio": "DADO la empresa «UAT emp Riesgos», que solo usa Gestión de Riesgos, CUANDO una tramitadora intenta eliminarla, ENTONCES la ventana muestra «Esta empresa está en uso y no se puede eliminar: se usa en Gestión de Riesgos (1 fila).» y la empresa sigue en la lista.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas y fíjate en el número de registros bajo el título.",
+      "Pulsa «Eliminar UAT emp Riesgos» y confirma con «Eliminar»."
+    ],
+    "esperado": "La ventana muestra «Esta empresa está en uso y no se puede eliminar: se usa en Gestión de Riesgos (1 fila).»; al cancelar, la fila sigue en la lista.",
+    "ref": "odd/tasks/fase3-catalogos.md L4 (2) · docs/defectos-legacy.md (Entidades › Empresas › Baja)"
+  },
+  {
+    "id": "MU17",
+    "area": "Baja",
+    "titulo": "Una empresa usada por varias aplicaciones las enumera todas con sus filas",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "criterio": "DADO la empresa «UAT emp en varias», que usan Expedientes, HPS, Solicitudes HPS y Gestión de Riesgos, CUANDO una tramitadora intenta eliminarla, ENTONCES la ventana enumera las cuatro aplicaciones con sus filas (una fila de HPS con la empresa en las dos columnas cuenta una vez) y la empresa sigue en la lista.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas y fíjate en el número de registros bajo el título.",
+      "Pulsa «Eliminar UAT emp en varias» y confirma con «Eliminar»."
+    ],
+    "esperado": "La ventana muestra «Esta empresa está en uso y no se puede eliminar: se usa en Expedientes (2 filas), en HPS (3 filas), en Solicitudes HPS (2 filas) y en Gestión de Riesgos (1 fila).»; al cancelar, la fila sigue en la lista.",
+    "ref": "odd/tasks/fase3-catalogos.md L4 (2) y L9 · docs/defectos-legacy.md (Entidades › Empresas › Baja)"
+  },
+  {
+    "id": "MU18",
+    "area": "Lista",
+    "titulo": "El filtro de Empresas busca por nombre o por CIF, conteniendo el texto",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO la lista de empresas, CUANDO una tramitadora busca por una parte del CIF o por una parte del nombre, ENTONCES la lista solo muestra las empresas cuyo nombre o CIF contiene el texto, sin distinguir mayúsculas.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas y fíjate en el número de registros bajo el título.",
+      "Escribe «uate-0016» en «Buscar por nombre o CIF» y pulsa «Buscar».",
+      "Escribe «UAT EMP HPS» y pulsa «Buscar»."
+    ],
+    "esperado": "Con «uate-0016» aparece una sola fila, «UAT emp sin cambios», con el CIF «UATE-0016». Con «UAT EMP HPS» aparecen siete registros, todas las empresas «UAT emp HPS …» (el nombre contiene el texto aunque cambien las mayúsculas).",
+    "ref": "00_EXPEDIENTES forms/Form_FormSuministradoresGestion.cls:20-62 (Filtrar: InStr sobre nombre y CIF)"
+  },
+  {
+    "id": "MU19",
+    "area": "Permisos",
+    "titulo": "Un técnico no ve las empresas ni puede modificarlas",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una persona con perfil técnico, CUANDO abre Entidades › Empresas, ENTONCES la web le dice que es solo para tramitadoras, no hay botones para dar de alta, editar ni eliminar, y la API rechaza sus escrituras.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas."
+    ],
+    "esperado": "La pantalla muestra «Solo para personas tramitadoras», sin «Nuevo», «Editar» ni «Eliminar», y un alta por la API responde 403 «Solo las personas tramitadoras pueden modificar las entidades.».",
+    "ref": "forms/Form_FormSuministrador.cls:218 (EsAdministrador); odd/tasks/fase3-catalogos.md S5"
+  },
+  {
+    "id": "MU20",
+    "area": "Permisos",
+    "titulo": "En «Ver como» las empresas son de solo lectura",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una administradora que ve la web como una tramitadora, CUANDO abre Entidades › Empresas, ENTONCES ve la lista en solo lectura, sin botones de escritura, y la API rechaza sus escrituras.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre «Personas», pulsa «Ver como Tramitadora», escribe un motivo y pulsa «Empezar a ver como Tramitadora».",
+      "Abre (dirección del entorno)/entidades/empresas."
+    ],
+    "esperado": "La cabecera indica «Solo lectura», la lista muestra las empresas, no hay «Nuevo», «Editar» ni «Eliminar», y un alta por la API responde 403 «Solo lectura: estás viendo como otra persona».",
+    "ref": "src/server/entidades-escritura.ts (hook de suplantación) · uat/datos/casos-catalogos.json GU18"
+  },
+  {
+    "id": "MU21",
+    "area": "Límites",
+    "titulo": "El nombre admite 255 caracteres y con 256 se rechaza",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "criterio": "DADO una tramitadora que da de alta una empresa, CUANDO el nombre tiene 256 caracteres, ENTONCES la ventana muestra «El nombre no puede tener más de 255 caracteres.» y no se guarda; con 255 se guarda.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas y fíjate en el número de registros bajo el título.",
+      "Pulsa «Nuevo»; escribe en «Nombre» 256 letras «a», en «CIF» «UATN-UI21» y pulsa «Registrar».",
+      "Quita una letra del nombre (255) y pulsa «Registrar»."
+    ],
+    "esperado": "Con 256 letras la ventana muestra «El nombre no puede tener más de 255 caracteres.» y la lista no cambia. Con 255 la empresa se da de alta, aparece en la lista y el contador sube en uno.",
+    "ref": "tbsuministradores.nombre es varchar(255) (src/server/migrations/replica/0002_expedientes_legacy.ts)"
+  },
+  {
+    "id": "MU22",
+    "area": "Baja",
+    "titulo": "Una empresa usada solo por una persona jurídica de Expedientes no se puede eliminar",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "criterio": "DADO la empresa «UAT emp en jurídica», que solo usa una persona jurídica de Expedientes (sin vínculos con expedientes), CUANDO una tramitadora intenta eliminarla, ENTONCES la ventana muestra «Esta empresa está en uso y no se puede eliminar: se usa en Expedientes (1 fila).» y la empresa sigue en la lista.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas y fíjate en el número de registros bajo el título.",
+      "Pulsa «Eliminar UAT emp en jurídica» y confirma con «Eliminar»."
+    ],
+    "esperado": "La ventana muestra «Esta empresa está en uso y no se puede eliminar: se usa en Expedientes (1 fila).»; al cancelar, la fila «UAT emp en jurídica» sigue en la lista y el contador no cambia.",
+    "ref": "odd/tasks/fase3-catalogos.md L11 (SANEAMIENTO, corr. d6fa0571: `tbjuridicas.idsuministrador` cuenta, en el grupo Expedientes)"
+  },
+  {
+    "id": "MD01",
+    "area": "Datos",
+    "titulo": "El alta y la edición guardan lo que dejaría el Access: texto recortado, vacíos como NULL, «No» por defecto y descripción y consorcio intactos",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora, CUANDO da de alta una empresa con espacios y valores raros y la edita, ENTONCES la tabla guarda el texto recortado, los campos vacíos a NULL, TramitadoraHPS «No» salvo «Sí», el alta deja descripción y consorcio propio a NULL y la edición los respeta.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Por la API: POST /api/entidades/empresas con nombre « UAT MD01 », CIF « UATN-MD01 », nemotécnico «   », dirección «  Calle  », y TramitadoraHPS «quizás».",
+      "SELECT de la fila creada.",
+      "PUT sobre la empresa del fixture «UAT emp libre editar» (descripción «Descripción interna», consorcio propio «Sí») cambiando la ciudad, y SELECT de nuevo; PUT con TramitadoraHPS «sí» sobre la creada."
+    ],
+    "esperado": "El alta responde 201 con el nombre y el CIF sin espacios, nemotécnico NULL, dirección «Calle», tramitadorahps «No», descripcion NULL y consorciopropio NULL. Tras editar la del fixture, la descripción sigue «Descripción interna» y el consorcio propio «Sí». TramitadoraHPS «sí» se guarda como «Sí».",
+    "ref": "00_EXPEDIENTES classes/SuministradorOperaciones.cls:39-41, :96-157 · src/server/empresas-escritura.ts"
+  },
+  {
+    "id": "MD02",
+    "area": "Rechazos",
+    "titulo": "Los rechazos de nombre, CIF, duplicados y longitudes no escriben nada",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora, CUANDO manda altas y ediciones con nombre o CIF vacíos, CIF o nemotécnico repetidos (con otras mayúsculas), 256 caracteres o campos que el formulario no tiene, ENTONCES cada una recibe su estado y mensaje y la huella de las tablas no cambia.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Calcula la huella md5 de tbsuministradores, tbexpedientessuministradores y las seis tablas de otras aplicaciones.",
+      "Lanza por la API las peticiones rechazables (POST y PUT) y anota estado y mensaje de cada una.",
+      "Calcula la huella de nuevo y compárala."
+    ],
+    "esperado": "Los estados y mensajes son: 409 «Falta el campo Nombre», 409 «Falta el campo CIF», 409 «Ese CIF de Suministrador ya está registrado» (también con «uate-0003» y espacios), 409 «Ese Nemotécnico de Suministrador ya está registrado», 400 «El nombre no puede tener más de 255 caracteres.», 400 «La ciudad no puede tener más de 255 caracteres.», 400 «Parámetros no válidos…» con campos no previstos y 409 «No hay cambios que guardar». La huella es idéntica antes y después.",
+    "ref": "00_EXPEDIENTES classes/SuministradorOperaciones.cls:31-78 · forms/Form_FormSuministrador.cls:54-61"
+  },
+  {
+    "id": "MD03",
+    "area": "Permisos",
+    "titulo": "Técnico, sin sesión y «Ver como» no escriben empresas",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO un técnico, una petición sin sesión y una administradora en «Ver como», CUANDO intentan dar de alta, editar y borrar una empresa, ENTONCES reciben 403, 401 y 403 de solo lectura y no se escribe nada.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Por la API, con cada una de las tres identidades: POST, PUT y DELETE sobre /api/entidades/empresas.",
+      "Compara la huella de las tablas antes y después."
+    ],
+    "esperado": "El técnico recibe 403 «Solo las personas tramitadoras pueden modificar las entidades.», la petición sin sesión 401 «Sesión no iniciada.» y «Ver como» 403 «Solo lectura: estás viendo como otra persona». La huella no cambia.",
+    "ref": "forms/Form_FormSuministrador.cls:218 · src/server/entidades-escritura.ts"
+  },
+  {
+    "id": "MD04",
+    "area": "Baja",
+    "titulo": "Borrar una empresa en uso falla con la aplicación y las filas exactas y no desaparece ningún vínculo",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "criterio": "DADO una empresa usada en cada columna de las tablas de Expedientes, HPS, Solicitudes HPS y Gestión de Riesgos, CUANDO una tramitadora la borra, ENTONCES recibe 409 con la aplicación y las filas, la empresa sigue en su tabla, no desaparece ningún vínculo de tbexpedientessuministradores ni fila de otra aplicación y una empresa libre sí se borra, ella sola.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Cuenta los vínculos de tbexpedientessuministradores y las filas de las seis tablas de otras aplicaciones.",
+      "DELETE /api/entidades/empresas/:id de cada empresa del fixture en uso (Expedientes; cada columna de HPS, Solicitudes HPS y Gestión de Riesgos; en varias).",
+      "Vuelve a contar y comprueba que las empresas siguen. Da de alta y borra una empresa libre."
+    ],
+    "esperado": "Cada DELETE responde 409 con «Esta empresa está en uso y no se puede eliminar: se usa en …» (Expedientes (3 filas); HPS (1 fila) por cada columna; Solicitudes HPS (1 fila); Gestión de Riesgos (1 fila); y la de varias con las cuatro). Los recuentos son idénticos antes y después y las empresas siguen en tbsuministradores. La empresa libre da 204 y solo ella desaparece.",
+    "ref": "odd/tasks/fase3-catalogos.md L4 (2) y (4), L9 · src/server/empresas-escritura.ts"
+  },
+  {
+    "id": "MD05",
+    "area": "Baja",
+    "titulo": "Un DELETE directo de una empresa que usa otra aplicación lo rechaza la clave ajena (NO ACTION)",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "criterio": "DADO las diez claves ajenas de las seis tablas de otras aplicaciones a tbsuministradores, CUANDO se borra por SQL directo una empresa que usa cada una de esas columnas, ENTONCES PostgreSQL rechaza el borrado con un error de clave ajena y la empresa sigue en su tabla.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Con psql, DELETE FROM expedientes_legacy.tbsuministradores WHERE idsuministrador = <id> para cada empresa del fixture que usa una columna de HPS, Solicitudes HPS o Gestión de Riesgos.",
+      "SELECT de las empresas para comprobar que siguen."
+    ],
+    "esperado": "Los diez borrados fallan con «violates foreign key constraint … on table …» y las diez empresas siguen en tbsuministradores.",
+    "ref": "odd/tasks/fase3-catalogos.md L9 (las diez claves ajenas, sin ON DELETE)"
+  },
+  {
+    "id": "MD06",
+    "area": "Concurrencia",
+    "titulo": "Dos altas con el mismo CIF a la vez: una gana y la otra recibe el duplicado; dos ediciones a la vez no mezclan campos",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO dos altas simultáneas con el mismo CIF y dos ediciones simultáneas de la misma empresa con valores distintos, CUANDO llegan a la vez, ENTONCES las altas dan 201 y 409 «Ese CIF de Suministrador ya está registrado» con una sola fila, y las ediciones dan 200 y la fila queda entera con los valores de una de ellas (el último gana).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Lanza a la vez, con Promise.all, dos POST /api/entidades/empresas con el CIF «UATN-MD06» y cuenta las filas.",
+      "Lanza a la vez dos PUT sobre la empresa creada con dirección, código postal y ciudad distintos; SELECT de la fila.",
+      "Ejecuta con Vitest la prueba de la baja concurrente con una referencia sin confirmar (S10)."
+    ],
+    "esperado": "Los estados de las altas son 201 y 409 y hay una sola fila con ese CIF. Los dos PUT responden 200 y la dirección, el código postal y la ciudad guardados son los de la misma petición. La prueba de Vitest de la baja bloqueada por la fila (S10) pasa: borrar con una referencia de HPS confirmada a mitad responde 409 y la empresa sigue.",
+    "ref": "odd/tasks/fase3-catalogos.md S6 y S10 · src/server/empresas-escritura.ts"
+  },
+  {
+    "id": "MD07",
+    "area": "E2E",
+    "titulo": "Renombrar una empresa avisa a E2E por familia y exporta si cambia el nombre; los demás campos no exportan nada",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO la empresa «UAT emp familia E2E», usada por dos expedientes enlazados a E2E y por uno sin enlace, CUANDO se cambia su nombre o solo las mayúsculas del nombre, ENTONCES se encola una exportación por cada expediente enlazado de familias distintas; si se cambia solo el nemotécnico (que el JSON de E2E no lleva, así que su huella no cambia), el CIF, la dirección, el código postal, la ciudad o TramitadoraHPS, o se renombra una empresa sin expedientes, no se encola nada.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Anota el mayor idcola de tbe2ecola.",
+      "PUT sobre la empresa de familia cambiando el nombre y consulta los expedientes encolados; repite con solo mayúsculas y con el control.",
+      "PUT cambiando solo el nemotécnico, el CIF, la dirección, el código postal, la ciudad y TramitadoraHPS, y renombrando la empresa libre, y consulta la cola."
+    ],
+    "esperado": "Cada cambio de nombre o de mayúsculas encola los expedientes 99706 y 99707 (el 99708 no tiene enlace); la empresa de control encola el 99709; el cambio de nemotécnico, CIF, dirección, código postal, ciudad o TramitadoraHPS y el renombrado de una empresa sin expedientes no encolan nada (la web avisa al renombrar el nemotécnico, como el legacy, pero el JSON de E2E solo lleva el nombre y la huella no cambia). La web no escribe tbexpedientesconentidades.",
+    "ref": "00_EXPEDIENTES classes/SuministradorOperaciones.cls:85-90 y :163-172 · 00_EXPEDIENTES classes/ExpedienteOperaciones.cls:736 y :797-803 (ResyncCatalogo) · docs/defectos-legacy.md (renombrado de solo mayúsculas)"
+  },
+  {
+    "id": "MD08",
+    "area": "Baja",
+    "titulo": "Si no se puede comprobar el uso en otra aplicación, la baja se rechaza (falla cerrado) y deja un ERROR",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "criterio": "DADO una base en la que falta una de las seis tablas de otras aplicaciones o el rol de la web no tiene SELECT sobre ella, CUANDO se intenta borrar una empresa, ENTONCES la baja responde 503, no borra nada y registra un ERROR con la tabla y la causa; el alta y la edición siguen funcionando.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Ejecuta con Vitest las pruebas «falla cerrado» de tests/empresas-escritura.test.ts (una base desechable con una tabla eliminada y otra con un rol sin SELECT)."
+    ],
+    "esperado": "Las tres pruebas pasan: con la tabla ausente y con el permiso denegado la baja responde 503 «No se ha podido comprobar si la empresa se usa en …», la empresa sigue y el registro lleva un ERROR con event.code «empresa.baja.uso_no_comprobable»; con el GRANT la misma baja funciona.",
+    "ref": "odd/tasks/fase3-catalogos.md L9 (si falta la tabla o el permiso, se rechaza el borrado) · deploy/pruebas/README.md"
+  },
+  {
+    "id": "MD09",
+    "area": "Réplica",
+    "titulo": "La réplica de las seis tablas coincide con el DDL de SANEAMIENTO",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "criterio": "DADO la base desechable con la migración 0015, CUANDO se consultan los catálogos de PostgreSQL, ENTONCES existen las seis tablas, las diez claves ajenas a tbsuministradores sin ON DELETE (la de tbusuarioshistoricos.idempresausuario sin validar) y ninguna de las tres claves a tablas no replicadas.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Con psql, lista las claves ajenas de las seis tablas con su acción de borrado y si están validadas.",
+      "Ejecuta con Vitest tests/esquema-legacy-0015.test.ts."
+    ],
+    "esperado": "Hay diez claves ajenas, todas con confdeltype «a» (NO ACTION) y destino expedientes_legacy.tbsuministradores, solo una sin validar, y las pruebas de la migración (columnas, claves primarias, índices, identidades, bajada y subida) pasan.",
+    "ref": "odd/tasks/fase3-catalogos.md L9 · src/server/migrations/replica/0015_replica_tablas_empresa.ts"
+  },
+  {
+    "id": "MD10",
+    "area": "Registro",
+    "titulo": "Cada escritura de empresas deja su auditoría sin datos del formulario",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO el alta, la edición y la baja de una empresa y una baja rechazada por estar en uso, CUANDO se consulta el registro de la aplicación, ENTONCES hay una línea de auditoría de cada una (éxito o fallo con su estado) y ninguna contiene el nombre ni el CIF escritos.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Por la API: da de alta, edita y borra una empresa con nombre «UAT MD10» y CIF «UATN-MD10», e intenta borrar «UAT emp en expedientes».",
+      "Busca en el registro de la aplicación las líneas «entidad.»."
+    ],
+    "esperado": "Hay líneas «entidad.create», «entidad.update» y «entidad.delete» con resultado de éxito y una «entidad.delete» con resultado de fallo (status_code 409), con el recurso de tipo «entidad» e id «empresas:<id>»; ninguna contiene «UAT MD10» ni «UATN-MD10».",
+    "ref": "src/server/entidades-escritura.ts (responderEscritura) · .agents/skills/observabilidad-logging/SKILL.md"
+  },
+  {
+    "id": "MD11",
+    "area": "Concurrencia",
+    "titulo": "Varias altas, o dos ediciones, con el mismo nemotécnico a la vez: una gana y las demás reciben el duplicado",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO cuatro altas simultáneas con el mismo nemotécnico y dos ediciones simultáneas de empresas distintas al mismo nemotécnico (una en otra capitalización), CUANDO llegan a la vez, ENTONCES una alta da 201 y las demás 409 «Ese Nemotécnico de Suministrador ya está registrado», una edición da 200 y la otra 409 con el mismo mensaje, y solo queda una fila con cada nemotécnico.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Lanza a la vez, con Promise.all, cuatro POST /api/entidades/empresas con el nemotécnico «UATN-MD11» y CIF distintos, y cuenta las filas con ese nemotécnico.",
+      "Da de alta dos empresas sin nemotécnico y lanza a la vez dos PUT que les ponen «UATN-MD11-ED» y «uatn-md11-ed»; cuenta las filas con ese nemotécnico."
+    ],
+    "esperado": "Los estados de las altas son 201, 409, 409 y 409 con el mensaje del nemotécnico y hay una sola fila con «UATN-MD11». Los PUT responden 200 y 409 con el mismo mensaje y hay una sola fila con «UATN-MD11-ED». La serialización es `pg_advisory_xact_lock` (sin DDL) y solo cubre web contra web.",
+    "ref": "odd/tasks/fase3-catalogos.md L11 · src/server/empresas-escritura.ts · docs/defectos-legacy.md (Entidades › Empresas › Alta y edición (concurrencia))"
+  },
+  {
+    "id": "MU23",
+    "area": "Ficha",
+    "titulo": "«Ver detalle» de la ficha abre el formulario de la empresa con todos sus campos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en la pestaña Suministradores de un expediente, CUANDO selecciona una empresa del árbol y pulsa «Ver detalle», ENTONCES se abre el formulario de la empresa (el mismo del Gestor de entidades) con sus siete campos y, si cancela, la empresa no cambia.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99720?pestana=suministradores: el árbol tiene «UAT emp ficha raíz» y, debajo, «UAT emp ficha detalle».",
+      "Selecciona la tarjeta «UAT emp ficha detalle» y pulsa «Ver detalle».",
+      "Comprueba los campos y pulsa «Cancelar»."
+    ],
+    "esperado": "La ventana «Edición de empresa» muestra Nombre «UAT emp ficha detalle», CIF «UATE-0023», Nemotécnico «UATE23», Dirección «Calle Ficticia 23», Código postal «45001», Ciudad «Toledo» y «Tramitadora de HPS» = «Sí», con «Registrar» y «Cancelar». Tras cancelar la ventana se cierra y la empresa sigue igual en el catálogo.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteSuministradores.cls:584-594 (cmdVerDetalle_Click abre FormSuministrador con la empresa del nodo) y :608 (se habilita con un nodo que no es la raíz, para cualquiera) · forms/Form_FormSuministrador.cls:159 (título «EDICIÓN DE SUMINISTRADOR») y :218 (Registrar solo con EsAdministrador) · EXP-112"
+  },
+  {
+    "id": "MU24",
+    "area": "Ficha",
+    "titulo": "Guardar desde «Ver detalle» edita la empresa del catálogo y la ficha muestra el cambio",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora con una empresa seleccionada en el árbol, CUANDO cambia su nombre, su ciudad y «Tramitadora de HPS» en «Ver detalle» y pulsa «Registrar», ENTONCES la empresa queda guardada, el árbol de la ficha muestra el nombre nuevo y es la misma fila que ve el Gestor de entidades.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99721?pestana=suministradores, selecciona «UAT emp ficha guardar» y pulsa «Ver detalle».",
+      "Escribe en «Nombre» «UAT emp ficha guardada», en «Ciudad» «Cádiz» y elige «Sí» en «Tramitadora de HPS»; pulsa «Registrar».",
+      "Vuelve a seleccionar la empresa y abre «Ver detalle»; después abre (dirección del entorno)/entidades/empresas y busca «UATE-0024»."
+    ],
+    "esperado": "La ventana se cierra y la franja de la pestaña dice «Empresa «UAT emp ficha guardada» guardada.»; la tarjeta del árbol pasa a «UATE24 · UAT emp ficha guardada»; al reabrir, los campos son los guardados (CIF «UATE-0024», ciudad «Cádiz», HPS «Sí») y el Gestor de entidades lista la misma empresa con su CIF.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteSuministradores.cls:584-594 (cmdVerDetalle_Click abre FormSuministrador con la empresa del nodo) y :608 (se habilita con un nodo que no es la raíz, para cualquiera) · forms/Form_FormSuministrador.cls:159 (título «EDICIÓN DE SUMINISTRADOR») y :218 (Registrar solo con EsAdministrador) · EXP-112 · 00_EXPEDIENTES classes/SuministradorOperaciones.cls (Registrar, edición)"
+  },
+  {
+    "id": "MU25",
+    "area": "Ficha",
+    "titulo": "El técnico abre «Ver detalle» en solo lectura, sin «Registrar»",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una persona con perfil de consulta (permiso Técnico), CUANDO selecciona una empresa del árbol de la ficha y pulsa «Ver detalle», ENTONCES ve los datos de la empresa sin poder cambiarlos ni guardarlos, y el servidor rechaza una edición por otra vía.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99720?pestana=suministradores; sin selección «Ver detalle» está deshabilitado y no hay «Mover» ni «Quitar».",
+      "Selecciona «UAT emp ficha detalle» y pulsa «Ver detalle».",
+      "Intenta escribir en los campos y busca «Registrar»; pulsa «Cerrar»."
+    ],
+    "esperado": "La ventana «Detalle de la empresa» muestra los siete campos con los mismos valores que en MU23, ninguno es editable, «Tramitadora de HPS» está deshabilitado y solo hay «Cerrar» (ni «Registrar» ni «Cancelar»). Una edición por la API responde 403 «Solo las personas tramitadoras pueden modificar las entidades.» y el Gestor de entidades sigue dando 403 al técnico («Solo las personas tramitadoras pueden consultar las entidades.»); la empresa no cambia. El legacy abre este detalle a cualquiera que vea la ficha y solo habilita «Registrar» a EsAdministrador; la web lo calca aquí aunque el técnico no entre en Entidades (S5).",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteSuministradores.cls:584-594 (cmdVerDetalle_Click abre FormSuministrador con la empresa del nodo) y :608 (se habilita con un nodo que no es la raíz, para cualquiera) · forms/Form_FormSuministrador.cls:159 (título «EDICIÓN DE SUMINISTRADOR») y :218 (Registrar solo con EsAdministrador) · EXP-112"
+  },
+  {
+    "id": "MU26",
+    "area": "Ficha",
+    "titulo": "En «Ver como», «Ver detalle» es de solo lectura",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una administradora que ve la web como una tramitadora, CUANDO abre «Ver detalle» de una empresa de la ficha, ENTONCES ve los datos sin poder cambiarlos ni guardarlos y la API rechaza sus escrituras.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "En «Personas» pulsa «Ver como Tramitadora», escribe un motivo y pulsa «Empezar a ver como Tramitadora».",
+      "Abre (dirección del entorno)/expedientes/99720?pestana=suministradores, selecciona «UAT emp ficha detalle» y pulsa «Ver detalle».",
+      "Intenta escribir en los campos y busca «Registrar»; pulsa «Cerrar»."
+    ],
+    "esperado": "La pestaña indica «Solo lectura en «Ver como».», la ventana «Detalle de la empresa» muestra los campos de MU23 sin poder editarlos y sin «Registrar»; una edición por la API responde 403 «Solo lectura: estás viendo como otra persona» y la empresa no cambia.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteSuministradores.cls:584-594 (cmdVerDetalle_Click abre FormSuministrador con la empresa del nodo) y :608 (se habilita con un nodo que no es la raíz, para cualquiera) · forms/Form_FormSuministrador.cls:159 (título «EDICIÓN DE SUMINISTRADOR») y :218 (Registrar solo con EsAdministrador) · EXP-112 · skill identidad-suplantacion"
+  },
+  {
+    "id": "MU27",
+    "area": "Ficha",
+    "titulo": "Un guardado rechazado en «Ver detalle» muestra el mensaje del legacy y no escribe nada",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en «Ver detalle» de una empresa, CUANDO pulsa «Registrar» sin cambios, con el CIF de otra empresa o sin nombre, ENTONCES la ventana sigue abierta con el mensaje del legacy y la empresa y el árbol no cambian.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99724?pestana=suministradores, selecciona «UAT emp ficha rechazo» y pulsa «Ver detalle».",
+      "Pulsa «Registrar» sin cambiar nada.",
+      "Escribe en «CIF» «UATE-0003» (el de «UAT emp otra») y pulsa «Registrar».",
+      "Restaura el CIF «UATE-0026», vacía «Nombre» con espacios y pulsa «Registrar»; después «Cancelar»."
+    ],
+    "esperado": "La ventana muestra «No hay cambios que guardar», después «Ese CIF de Suministrador ya está registrado» y después «Falta el campo Nombre», y sigue abierta cada vez; tras cancelar no hay aviso de guardado, la tarjeta sigue siendo «UAT emp ficha rechazo» y la empresa tiene los mismos datos que antes.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteSuministradores.cls:584-594 (cmdVerDetalle_Click abre FormSuministrador con la empresa del nodo) y :608 (se habilita con un nodo que no es la raíz, para cualquiera) · forms/Form_FormSuministrador.cls:159 (título «EDICIÓN DE SUMINISTRADOR») y :218 (Registrar solo con EsAdministrador) · EXP-112 · 00_EXPEDIENTES classes/SuministradorOperaciones.cls:31-78 (mensajes de Registrar)"
+  },
+  {
+    "id": "MU28",
+    "area": "Ficha",
+    "titulo": "«Ver detalle» solo se habilita con una empresa del árbol seleccionada, no con el Órgano ni sin selección",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO la pestaña Suministradores, CUANDO no hay selección, o se selecciona el Órgano de contratación (la raíz), ENTONCES «Ver detalle» está deshabilitado, y con una empresa seleccionada, también si es contratista principal, se habilita.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99720?pestana=suministradores y mira «Ver detalle».",
+      "Pulsa «Órgano de contratación» y mira «Ver detalle».",
+      "Pulsa la tarjeta «UAT emp ficha raíz» (contratista principal), pulsa «Ver detalle» y «Cancelar».",
+      "Pulsa otra vez «Órgano de contratación»."
+    ],
+    "esperado": "«Ver detalle» está deshabilitado sin selección y con el Órgano seleccionado; con «UAT emp ficha raíz» se habilita y abre su formulario («UAT emp ficha raíz»); al volver al Órgano se deshabilita otra vez.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteSuministradores.cls:584-594 (cmdVerDetalle_Click abre FormSuministrador con la empresa del nodo) y :608 (se habilita con un nodo que no es la raíz, para cualquiera) · forms/Form_FormSuministrador.cls:159 (título «EDICIÓN DE SUMINISTRADOR») y :218 (Registrar solo con EsAdministrador) · EXP-112"
+  },
+  {
+    "id": "MU29",
+    "area": "Ficha",
+    "titulo": "«Nuevo suministrador» da de alta la empresa, filtra la lista por su nombre y no la añade al árbol",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora con «Nuestras Empresas» marcado en el buscador, CUANDO pulsa «Nuevo suministrador» y registra una empresa, ENTONCES la empresa queda en el catálogo, el buscador se filtra por su nombre con «Todas» marcado, el árbol no cambia y la persona puede colocarla después.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99725?pestana=suministradores (1 empresa) y pulsa la pastilla «Nuestras Empresas».",
+      "Pulsa «Nuevo suministrador»; escribe Nombre «UAT emp ficha alta», CIF «UATN-FD29», Nemotécnico «UATNFD29» y Ciudad «Madrid» y pulsa «Registrar».",
+      "Mira el buscador, la pastilla activa y el árbol.",
+      "Pulsa «Colocar» en la fila «UATNFD29» y después «Colocar aquí como contratista principal»."
+    ],
+    "esperado": "La ventana «Alta de empresa» se cierra y la franja dice «Empresa «UAT emp ficha alta» dada de alta. Aún no está en el expediente: colóquela desde el buscador.»; el buscador contiene «UAT emp ficha alta» y tiene el foco, «Todas» queda marcada, la lista muestra dos filas («UATNFD29» y «UATE27», la otra empresa cuyo nombre contiene ese texto) y el árbol sigue en «1 empresa». Al colocarla pasa a «2 empresas» con «UATNFD29 añadida como contratista principal.». El catálogo la tiene con CIF «UATN-FD29», nemotécnico «UATNFD29», ciudad «Madrid» y «Tramitadora de HPS» = «No».",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteSuministradores.cls:709-728 (cmdNuevoSuministrador_Click abre FormSuministrador en alta) y :730-751 (m_FormAltaSuministrador_Alta: desmarca «Nuestras empresas», pone el nombre en el filtro y recarga la lista; no añade la empresa al árbol); :98 (se habilita con puedeEditar) · EXP-113"
+  },
+  {
+    "id": "MU30",
+    "area": "Ficha",
+    "titulo": "Un alta rechazada en «Nuevo suministrador» muestra el mensaje del legacy y no escribe ni filtra nada",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en «Nuevo suministrador», CUANDO registra sin nombre, sin CIF, con el CIF de otra empresa o con el nemotécnico de otra empresa, ENTONCES la ventana sigue abierta con el mensaje del legacy y, al cancelar, el buscador, el árbol y el catálogo no han cambiado.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99726?pestana=suministradores y pulsa «Nuevo suministrador».",
+      "Pulsa «Registrar» sin escribir nada.",
+      "Escribe Nombre «UAT emp ficha rechazada» y pulsa «Registrar».",
+      "Escribe CIF «UATE-0003» y pulsa «Registrar»; después CIF «UATN-FD30» con Nemotécnico «UATE03» y «Registrar»; pulsa «Cancelar»."
+    ],
+    "esperado": "La ventana muestra por orden «Falta el campo Nombre», «Falta el campo CIF», «Ese CIF de Suministrador ya está registrado» y «Ese Nemotécnico de Suministrador ya está registrado», y sigue abierta cada vez; tras cancelar el buscador está vacío, el árbol sigue en «1 empresa», no hay aviso de alta y el catálogo no tiene ninguna empresa nueva.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteSuministradores.cls:709-728 (cmdNuevoSuministrador_Click abre FormSuministrador en alta) y :730-751 (m_FormAltaSuministrador_Alta: desmarca «Nuestras empresas», pone el nombre en el filtro y recarga la lista; no añade la empresa al árbol); :98 (se habilita con puedeEditar) · EXP-113 · 00_EXPEDIENTES classes/SuministradorOperaciones.cls:31-78"
+  },
+  {
+    "id": "MU31",
+    "area": "Ficha",
+    "titulo": "El técnico y «Ver como» no ven «Nuevo suministrador» ni el buscador de empresas",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO un técnico o una administradora que ve como Tramitadora, CUANDO abre la pestaña Suministradores, ENTONCES ven el árbol en solo lectura, sin «Nuevo suministrador» ni buscador, y la API rechaza el alta de una empresa.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99725?pestana=suministradores.",
+      "Cierra la sesión e inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "En «Personas» pulsa «Ver como Tramitadora», escribe un motivo y pulsa «Empezar a ver como Tramitadora». Abre otra vez (dirección del entorno)/expedientes/99725?pestana=suministradores."
+    ],
+    "esperado": "En los dos casos se ve el árbol con «UAT emp ficha alta previa», no hay botón «Nuevo suministrador» ni buscador de empresas, y el alta por la API responde 403 (técnico: «Solo las personas tramitadoras pueden modificar las entidades.»; «Ver como»: «Solo lectura: estás viendo como otra persona»); no se crea ninguna empresa.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteSuministradores.cls:709-728 (cmdNuevoSuministrador_Click abre FormSuministrador en alta) y :730-751 (m_FormAltaSuministrador_Alta: desmarca «Nuestras empresas», pone el nombre en el filtro y recarga la lista; no añade la empresa al árbol); :98 (se habilita con puedeEditar) · EXP-113"
+  },
+  {
+    "id": "MD12",
+    "area": "E2E",
+    "titulo": "Guardar desde «Ver detalle» avisa a E2E solo del expediente enlazado y no registra último cambio",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO una empresa usada por dos expedientes (99722 enlazado a E2E y 99723 sin enlace), CUANDO se renombra desde «Ver detalle» de la ficha del 99722, ENTONCES se encola un aviso a E2E solo del 99722 y no se registra ningún último cambio, igual que al renombrarla en Entidades.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Consulta TbExpedientesSuministradores y el ordinal E2E de los expedientes que usan la empresa 99700025 y anota el máximo de TbE2ECola.",
+      "Abre (dirección del entorno)/expedientes/99722?pestana=suministradores, selecciona «UAT emp ficha E2E», pulsa «Ver detalle», escribe «UAT emp ficha E2E renombrada» en Nombre y pulsa «Registrar».",
+      "Consulta TbSuministradores, TbE2ECola (filas nuevas) y TbUltimoCambio de 99722 y 99723; devuelve la empresa a su nombre con PUT /api/entidades/empresas/99700025."
+    ],
+    "esperado": "El nombre de la empresa 99700025 es el nuevo, la cola de E2E tiene una fila nueva del expediente 99722 y ninguna del 99723, y TbUltimoCambio no tiene filas nuevas de ninguno de los dos.",
+    "ref": "src/server/empresas-escritura.ts (renombrar avisa a E2E por familia tras confirmar) · odd/tasks/fase3-catalogos.md L8 y L10 · 00_EXPEDIENTES classes/ExpedienteOperaciones.cls:796-803 (ResyncCatalogo)"
+  },
+  {
+    "id": "MD13",
+    "area": "Permisos",
+    "titulo": "El detalle de una empresa lo lee cualquier perfil con sesión; el Gestor de entidades sigue siendo solo de tramitadores",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO una empresa del catálogo, CUANDO la pide una tramitadora, un técnico, alguien sin sesión, un id que no existe o un id mal formado, ENTONCES responde 200 con los siete campos a los dos perfiles, 401 sin sesión, 404 y 400 con su mensaje, el Gestor de entidades sigue dando 403 al técnico y la lectura no escribe nada.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "GET /api/suministradores/99700023 como tramitadora y como técnico; GET /api/entidades/empresas como técnico.",
+      "GET /api/suministradores/99700023 sin sesión, GET /api/suministradores/99799999 y GET /api/suministradores/0, /-1 y /abc.",
+      "Compara la huella de las tablas de empresas, expedientes, E2E y último cambio antes y después de las lecturas, y ejecuta tests/suministradores.test.ts."
+    ],
+    "esperado": "Las dos lecturas con sesión dan 200 con id, nombre, CIF, nemotécnico, dirección, código postal, ciudad, «Tramitadora de HPS» y descripción; el Gestor de entidades responde 403 «Solo las personas tramitadoras pueden consultar las entidades.» al técnico; sin sesión 401; 404 «No se ha encontrado ese registro.»; 400 «Parámetros no válidos: id.»; la huella no cambia y Vitest pasa sin fallos.",
+    "ref": "src/server/suministradores.ts (GET /api/suministradores/:id) · tests/suministradores.test.ts · 00_EXPEDIENTES forms/Form_FormSuministrador.cls:218 · odd/tasks/fase3-catalogos.md S5"
+  },
+  {
+    "id": "MU32",
+    "area": "Permisos",
+    "titulo": "En «Actuar como» una tramitadora se da de alta, se edita y se elimina una empresa en su nombre",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "criterio": "DADO una administradora que actúa como la tramitadora, CUANDO da de alta, edita y elimina una empresa, ENTONCES las tres operaciones se hacen y el aviso de suplantación sigue visible.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre «Personas», pulsa «Ver como Tramitadora», escribe un motivo y «Empezar a ver como Tramitadora»; después «Actuar como Tramitadora», escribe un motivo y «Empezar a actuar como Tramitadora».",
+      "Abre (dirección del entorno)/entidades/empresas, pulsa «Nuevo», escribe «UAT actuar empresa» en «Nombre» y «UATN-UI32» en «CIF» y «Registrar».",
+      "Pulsa «Editar UAT actuar empresa», escribe «Cádiz» en «Ciudad» y «Registrar».",
+      "Pulsa «Eliminar UAT actuar empresa» y confirma con «Eliminar»."
+    ],
+    "esperado": "Aparecen «Registro «UAT actuar empresa» dado de alta.», «Registro «UAT actuar empresa» guardado.» (la fila muestra «Cádiz» al reabrir la edición) y «Registro «UAT actuar empresa» eliminado.»; la fila desaparece y el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario» sigue visible.",
+    "ref": "docs/estado-mvp.md (Identidad y suplantación) · skill identidad-suplantacion · tests/empresas-escritura.test.ts «permisos y suplantación»"
+  },
+  {
+    "id": "MU33",
+    "area": "Límites",
+    "titulo": "Un nombre, CIF y nemotécnico con apóstrofo y punto y coma se guardan tal cual y repetir el CIF da el duplicado (defecto del legacy corregido)",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "criterio": "DADO el alta de una empresa con nombre «UAT O'Brien; «Hnos»», CIF «UATN-O'1;2» y nemotécnico «O'N1;», CUANDO se registra y se intenta repetir el CIF, ENTONCES se guarda tal cual y el segundo alta se rechaza con el mensaje de CIF repetido, no con un error técnico.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas, pulsa «Nuevo» y escribe el nombre, el CIF y el nemotécnico indicados; «Registrar».",
+      "Pulsa «Nuevo», escribe «UAT O'Brien otra» como nombre y «UATN-O'1;2» como CIF y «Registrar»."
+    ],
+    "esperado": "El primer alta muestra «Registro «UAT O'Brien; «Hnos»» dado de alta.» y la fila con el CIF «UATN-O'1;2»; al reabrir la edición los tres campos están tal cual. El segundo alta deja la ventana abierta con «Ese CIF de Suministrador ya está registrado» y el número de registros no sube. El legacy rompía la consulta de duplicados con la comilla.",
+    "ref": "00_EXPEDIENTES classes/SuministradorOperaciones.cls:55 y :75 (getSuministrador concatena el valor entre comillas) · docs/defectos-legacy.md (Entidades › Catálogos › Alta y edición) · tests/empresas-escritura.test.ts «apóstrofo, comillas y punto y coma»"
+  },
+  {
+    "id": "MU34",
+    "area": "Lista",
+    "titulo": "El filtro trata «%» y «_» como texto literal y, sin coincidencias, dice que ningún registro contiene lo buscado",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "criterio": "DADO la lista de empresas, CUANDO se busca «UAT emp%», «UAT_emp» o «%», ENTONCES no se interpretan como comodines: la lista queda vacía y avisa «Ningún registro contiene «…».».",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas, escribe «UAT emp%» en «Buscar por nombre o CIF» y pulsa «Buscar».",
+      "Repite con «UAT_emp» y con «%».",
+      "Borra el texto y pulsa «Buscar»."
+    ],
+    "esperado": "Con cada texto la cabecera dice «0 registros» y la tabla muestra «Ningún registro contiene «<texto>».»; con el filtro vacío vuelve la lista completa (más de veinte registros).",
+    "ref": "src/server/busqueda.ts (contiene: strpos sin comodines, sin mayúsculas ni tildes) · src/web/Entidades.tsx · filtro «contiene» del legacy (Form_FormSuministradoresGestion.cls)"
+  },
+  {
+    "id": "MU35",
+    "area": "Baja",
+    "titulo": "Una empresa que solo figura en el reparto de personas jurídicas de un expediente no cuenta como en uso y se elimina",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "criterio": "DADO una empresa referenciada únicamente por TbExpedientesJuridicas.IDSuministrador (no por vínculos del expediente ni por TbJuridicas), CUANDO se elimina, ENTONCES se borra sin bloqueo, porque esa columna no cuenta como uso (decisión de SANEAMIENTO, L11).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/empresas y localiza «UAT emp solo en reparto de jurídicas».",
+      "Pulsa «Eliminar UAT emp solo en reparto de jurídicas» y confirma con «Eliminar»."
+    ],
+    "esperado": "Aparece «Registro «UAT emp solo en reparto de jurídicas» eliminado.», la fila desaparece y el número de registros baja en uno. Como contraste, «UAT emp en jurídica» (solo en TbJuridicas) sigue bloqueada por MU22.",
+    "ref": "odd/tasks/fase3-catalogos.md L11 (tbexpedientesjuridicas.idsuministrador no cuenta) · src/server/empresas-escritura.ts · tests/empresas-escritura.test.ts «L11»"
+  },
+  {
+    "id": "MU36",
+    "area": "Informe",
+    "titulo": "«Actualizar para informe» en la ficha actualiza el expediente y lo confirma",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora con la ficha de un expediente abierta, CUANDO pulsa «Actualizar para informe» en la cabecera, ENTONCES la web recalcula los datos del expediente que leen los informes y se lo confirma sin error.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99732 (EXP-UAT-NC-03); el botón «Actualizar para informe» está en la cabecera, junto al estado y el tipo.",
+      "Pulsa «Actualizar para informe»."
+    ],
+    "esperado": "Aparece «Datos del expediente actualizados para el informe.», no hay ningún aviso de error y la ficha sigue abierta con sus datos. Qué cambia en los datos de otras aplicaciones lo comprueba MD16.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpediente.cls:10-31 (ComandoActualizarCompleto_Click, «Actualizar para informe») y :195-197 (visible con un expediente abierto) · classes/ExpedienteEntidadOperaciones.cls:90-96 y :147-150 · EXP-074 · odd/tasks/nc1-juridicaexp.md S1 y S3"
+  },
+  {
+    "id": "MU37",
+    "area": "Permisos",
+    "titulo": "El técnico no ve «Actualizar para informe»",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una persona con perfil técnico, CUANDO abre la ficha de un expediente, ENTONCES la cabecera no ofrece «Actualizar para informe».",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99732."
+    ],
+    "esperado": "La cabecera muestra el código, el título, el estado, el tipo y «Volver a la bandeja», sin el botón «Actualizar para informe». Si la petición se hiciera por la API, MD19 comprueba que responde 403.",
+    "ref": "00_EXPEDIENTES catálogo EXP-074 («Sólo administradores») · src/server/suministradores.ts (exigirTramitacion) · odd/tasks/nc1-juridicaexp.md S4"
+  },
+  {
+    "id": "MU38",
+    "area": "Permisos",
+    "titulo": "En «Ver como» la ficha no ofrece «Actualizar para informe»",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una administradora que ve la web como una tramitadora, CUANDO abre la ficha de un expediente, ENTONCES la ficha es de solo lectura y no ofrece «Actualizar para informe».",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre «Personas», pulsa «Ver como Tramitadora», escribe un motivo y pulsa «Empezar a ver como Tramitadora».",
+      "Abre (dirección del entorno)/expedientes/99732."
+    ],
+    "esperado": "El aviso «Suplantación activa: solo lectura» sigue visible, la ficha se ve completa y la cabecera no tiene el botón «Actualizar para informe». Si la petición se hiciera por la API, MD19 comprueba que responde 403.",
+    "ref": "src/server/identidad/provisional/suplantacion.ts (hook: 403 en «Ver como») · skill identidad-suplantacion · odd/tasks/nc1-juridicaexp.md S4"
+  },
+  {
+    "id": "MU39",
+    "area": "Permisos",
+    "titulo": "En «Actuar como» «Actualizar para informe» se hace en nombre de la tramitadora",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una administradora que actúa como la tramitadora, CUANDO pulsa «Actualizar para informe» en la ficha de un expediente, ENTONCES se actualiza el expediente, se confirma y el aviso de suplantación sigue visible.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre «Personas», pulsa «Ver como Tramitadora», escribe un motivo y «Empezar a ver como Tramitadora»; después «Actuar como Tramitadora», escribe un motivo y «Empezar a actuar como Tramitadora».",
+      "Abre (dirección del entorno)/expedientes/99732 y pulsa «Actualizar para informe»."
+    ],
+    "esperado": "Aparece «Datos del expediente actualizados para el informe.» y el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario» sigue visible.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpediente.cls:10-31 (ComandoActualizarCompleto_Click, «Actualizar para informe») y :195-197 (visible con un expediente abierto) · classes/ExpedienteEntidadOperaciones.cls:90-96 y :147-150 · EXP-074 · odd/tasks/nc1-juridicaexp.md S1 y S3 · skill identidad-suplantacion"
+  },
+  {
+    "id": "MU40",
+    "area": "Ficha",
+    "titulo": "Quitar una empresa de un expediente con no conformidades funciona igual y no da error",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora y un expediente con dos contratistas principales (una UTE) y no conformidades, CUANDO selecciona una de ellas y pulsa «Quitar de expediente», ENTONCES la empresa se quita con su aviso habitual y la ficha no muestra ningún error (la actualización de las no conformidades va en la misma operación).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99731?pestana=suministradores (EXP-UAT-NC-02); el árbol tiene «UNC30» y «UNC31» y la cuenta dice «2 empresas».",
+      "Selecciona «UNC31», pulsa «Quitar de expediente» y confirma con «Quitar del expediente»."
+    ],
+    "esperado": "El diálogo pide «¿Quitar UNC31 del expediente?»; tras confirmar aparece «UNC31 quitada del expediente.», la cuenta pasa a «1 empresa», solo queda «UNC30» y no hay ningún aviso de error. Qué queda en las no conformidades lo comprueba MD15.",
+    "ref": "00_EXPEDIENTES classes/ExpedienteSuministradorServicio.cls:239-281 (EliminarRelacion) · EXP-111 · 00_EXPEDIENTES modules/FUNCIONES UTILES.bas:5442-5467 (ActualizarNCsContratistas) · classes/ExpedienteEntidadOperaciones.cls:90-96 y :147-150 · classes/ExpedienteSuministradorServicio.cls:61-73, :119-133 y :256-268 (misma transacción de las empresas) · src/server/juridica-nc.ts · odd/tasks/nc1-juridicaexp.md S1 (SANEAMIENTO, corr. 97fe4cf3)"
+  },
+  {
+    "id": "MD14",
+    "area": "No conformidades",
+    "titulo": "Dar de alta o mover una empresa reescribe JuridicaExp de las no conformidades de ese expediente y de ningún otro",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO un expediente con dos no conformidades (una sin cadena y otra con un valor viejo), CUANDO se coloca una empresa como contratista principal, se coloca una segunda y se sube o baja una subcontratista, ENTONCES las no conformidades de ese expediente reciben la cadena de contratistas («UNC30», «UNC30|UNC31») en la misma operación, y el expediente de control y la no conformidad sin expediente no se tocan.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Restablece el fixture y consulta `noconformidades_legacy.tbnoconformidades` con su `xmin` (11 filas).",
+      "POST /api/expedientes/99730/suministradores con la empresa 99700030 y después con la 99700031, ambas en la raíz; consulta las no conformidades.",
+      "PATCH /api/expedientes/99737/suministradores/99719010 con idpadre null (sube a «UNC31») y después con idpadre 99719009 (la baja); consulta las no conformidades tras cada paso.",
+      "Compara la versión (`xmin`) de las filas de los otros expedientes."
+    ],
+    "esperado": "Tras la primera empresa, las filas 99741001 y 99741002 pasan a «UNC30»; tras la segunda, a «UNC30|UNC31» (orden por nemotécnico). Al subir «UNC31» la fila 99741010 pasa a «UNC30|UNC31» y al bajarla vuelve a «UNC30». La fila de control 99741007 («UAT-NC-CONTROL»), la 99741011 (sin `idexpediente`) y el resto conservan valor y `xmin`. Todas las respuestas son 201 o 200.",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:5442-5467 (ActualizarNCsContratistas) · classes/ExpedienteEntidadOperaciones.cls:90-96 y :147-150 · classes/ExpedienteSuministradorServicio.cls:61-73, :119-133 y :256-268 (misma transacción de las empresas) · src/server/juridica-nc.ts · odd/tasks/nc1-juridicaexp.md S1 (SANEAMIENTO, corr. 97fe4cf3)"
+  },
+  {
+    "id": "MD15",
+    "area": "No conformidades",
+    "titulo": "«Quitar de Expediente» (EXP-111) recalcula la cadena y la deja a NULL cuando no quedan contratistas",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO un expediente con dos contratistas principales (una UTE) y dos no conformidades con «UNC30|UNC31», CUANDO se quita una y después la otra, y se intentan dos quitas rechazadas (una relación que no existe y una empresa con dependientes), ENTONCES la cadena pasa a «UNC30» y después a NULL (no a cadena vacía) y los rechazos no cambian ninguna no conformidad.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Restablece el fixture y consulta las no conformidades del 99731.",
+      "DELETE /api/expedientes/99731/suministradores/99719002 (UNC31) y después /99719001 (UNC30); consulta tras cada una.",
+      "DELETE /api/expedientes/99731/suministradores/99799999 (no existe) y DELETE /api/expedientes/99737/suministradores/99719009 (tiene una subcontratista); consulta las no conformidades."
+    ],
+    "esperado": "Tras quitar «UNC31» las dos filas 99741003 y 99741004 valen «UNC30»; tras quitar «UNC30» valen NULL (`juridicaexp IS NULL`). Quitar una relación inexistente da 404 «La empresa no está en este expediente.» y la que tiene dependientes 409 «Tiene dependencias.»; ninguna de las dos cambia valor ni `xmin` de las no conformidades.",
+    "ref": "00_EXPEDIENTES classes/ExpedienteSuministradorServicio.cls:239-281 (EliminarRelacion) · classes/ExpedienteEntidadOperaciones.cls:92-96 (Null si la cadena está vacía) · EXP-111 · 00_EXPEDIENTES modules/FUNCIONES UTILES.bas:5442-5467 (ActualizarNCsContratistas) · classes/ExpedienteEntidadOperaciones.cls:90-96 y :147-150 · classes/ExpedienteSuministradorServicio.cls:61-73, :119-133 y :256-268 (misma transacción de las empresas) · src/server/juridica-nc.ts · odd/tasks/nc1-juridicaexp.md S1 (SANEAMIENTO, corr. 97fe4cf3)"
+  },
+  {
+    "id": "MD16",
+    "area": "No conformidades",
+    "titulo": "«Actualizar para informe» (EXP-074) recalcula JuridicaExp, no escribe lo que no cambia y rechaza lo que no existe",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO un expediente con no conformidades desfasadas, uno sin no conformidades y ids que no existen o mal formados, CUANDO una tramitadora pide «Actualizar para informe» por la API, ENTONCES se actualizan solo las no conformidades que difieren, una segunda petición no escribe nada, el expediente sin no conformidades responde 0 y los ids no válidos se rechazan sin tocar nada.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Restablece el fixture y consulta las no conformidades del 99732 («DESACTUALIZADA» y vacía).",
+      "POST /api/expedientes/99732/actualizar-informe dos veces seguidas; consulta tras cada una.",
+      "POST /api/expedientes/99734/actualizar-informe (sin no conformidades), /api/expedientes/99799999/actualizar-informe y /api/expedientes/abc/actualizar-informe."
+    ],
+    "esperado": "La primera petición responde 200 {\"actualizadas\":2} y las filas 99741005 y 99741006 valen «UNC32»; la segunda 200 {\"actualizadas\":0} sin cambiar `xmin`. El 99734 responde 200 {\"actualizadas\":0}; el id que no existe 404 «Expediente no encontrado.» y «abc» 400 «El identificador del expediente no es válido.»; el resto de filas no cambia.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpediente.cls:10-31 (ComandoActualizarCompleto_Click, «Actualizar para informe») y :195-197 (visible con un expediente abierto) · classes/ExpedienteEntidadOperaciones.cls:90-96 y :147-150 · EXP-074 · odd/tasks/nc1-juridicaexp.md S1 y S3"
+  },
+  {
+    "id": "MD17",
+    "area": "No conformidades",
+    "titulo": "La cadena sigue la regla exacta del legacy: UTE, orden, nemotécnico o nombre, sin recortar y NULL si queda vacía",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO las reglas de `GetCadenaJerarquica(\"MAIN\")` del legacy, CUANDO se ejecutan los casos de la cadena de Vitest (una empresa, varias en UTE con orden sin mayúsculas, sin nemotécnico con nulos y vacíos primero, solo raíces principales, sin recortar espacios, sin nombre ni nemotécnico, apóstrofo y más de 255 caracteres), ENTONCES todos pasan y cada uno comprueba el valor guardado en `juridicaexp`.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Ejecuta `pnpm test tests/juridica-nc.test.ts -t \"reglas de la cadena\"`."
+    ],
+    "esperado": "Vitest informa de 8 pruebas pasadas y ninguna fallada: «ALFA», «ALFA|beta|OMEGA», «Delta|Cero|ALFA», solo las raíces principales, «  ZETA » tal cual, NULL si ninguna aporta texto, «O'Brien Ltd» intacto (el Access rompe su SQL con la comilla) y un 500 sin dejar nada guardado si la cadena supera los 255 caracteres de la columna.",
+    "ref": "00_EXPEDIENTES classes/Expediente.cls:819-873 (GetCadenaJerarquica: raíces con ContratistaPrincipal = Sí, ORDER BY Nemotecnico, Nombre, Nemotecnico o Nombre, «|») · modules/FUNCIONES UTILES.bas:5448-5457 (comilla simple sin escapar) · docs/defectos-legacy.md (Ficha › Empresas › JuridicaExp) · src/server/exportar.ts (CADENA_CONTRATISTAS)"
+  },
+  {
+    "id": "MD18",
+    "area": "No conformidades",
+    "titulo": "Renombrar una empresa reescribe las no conformidades donde es contratista principal, y solo si la cadena cambia",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO una empresa que es contratista principal de un expediente con no conformidades y subcontratista de otro, CUANDO se cambia su nemotécnico, después solo su nombre, y se devuelve al valor original, ENTONCES solo las no conformidades del expediente donde es contratista principal cambian, y no se escribe si la cadena no cambia.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Restablece el fixture y consulta las no conformidades de 99735 y 99736.",
+      "PUT /api/entidades/empresas/99700034 con nemotécnico «UNC34X»; consulta.",
+      "PUT con el nombre cambiado y el nemotécnico «UNC34X»; consulta.",
+      "PUT con el nemotécnico original «UNC34» y el nombre original; consulta."
+    ],
+    "esperado": "Con «UNC34X» la fila 99741008 (expediente 99735) pasa a «UNC34X»; la 99741009 (expediente 99736, donde es subcontratista) y la de control 99741007 conservan valor y `xmin`. Con solo el nombre cambiado ninguna fila cambia de `xmin`. Al devolver «UNC34» la 99741008 vuelve a «UNC34».",
+    "ref": "00_EXPEDIENTES classes/ExpedienteOperaciones.cls:736 y :797-803 (ResyncCatalogo → SincronizarDerivados → Registrar) · 00_EXPEDIENTES modules/FUNCIONES UTILES.bas:5442-5467 (ActualizarNCsContratistas) · classes/ExpedienteEntidadOperaciones.cls:90-96 y :147-150 · classes/ExpedienteSuministradorServicio.cls:61-73, :119-133 y :256-268 (misma transacción de las empresas) · src/server/juridica-nc.ts · odd/tasks/nc1-juridicaexp.md S1 (SANEAMIENTO, corr. 97fe4cf3)"
+  },
+  {
+    "id": "MD19",
+    "area": "Permisos",
+    "titulo": "Técnico, sin sesión, «Ver como» y «Actuar como» sin confirmar no escriben empresas ni no conformidades",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO un técnico, una petición sin sesión, una administradora en «Ver como» y en «Actuar como» sin confirmar, CUANDO intentan colocar, mover o quitar una empresa o pedir «Actualizar para informe», ENTONCES reciben 403, 401, 403 y 428 y no se escribe nada ni en las empresas ni en las no conformidades.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Por la API, con cada identidad: POST y PATCH y DELETE sobre /api/expedientes/99732/suministradores y POST sobre /api/expedientes/99732/actualizar-informe.",
+      "Compara la huella de las no conformidades (valor y `xmin`) y de los vínculos antes y después."
+    ],
+    "esperado": "El técnico recibe 403 «Solo las personas tramitadoras pueden modificar las empresas del expediente.», la petición sin sesión 401 «Sesión no iniciada.», «Ver como» 403 «Solo lectura: estás viendo como otra persona» y «Actuar como» sin la cabecera de confirmación 428 «Confirma la acción: falta la cabecera X-Confirmar-Actuar.». La huella no cambia.",
+    "ref": "src/server/suministradores.ts (exigirTramitacion) · src/server/identidad/provisional/suplantacion.ts · skill identidad-suplantacion · odd/tasks/nc1-juridicaexp.md S4"
+  },
+  {
+    "id": "MD20",
+    "area": "No conformidades",
+    "titulo": "Si falla la escritura de las no conformidades se deshace todo; el rol de la web solo necesita SELECT y UPDATE (juridicaexp)",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO un fallo al escribir las no conformidades (un disparador que lo provoca) y un rol de la web con solo SELECT y UPDATE (juridicaexp) o sin ese UPDATE, CUANDO se coloca una empresa, ENTONCES la respuesta es 500, no queda ni el vínculo, ni la cabecera, ni el último cambio, ni la no conformidad; y con solo ese GRANT de columna la escritura funciona.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Restablece el fixture, anota los vínculos de 99730 y las no conformidades; crea en la base desechable un disparador `BEFORE UPDATE` que falle sobre `tbnoconformidades`.",
+      "POST /api/expedientes/99730/suministradores con la empresa 99700030; consulta vínculos, cabecera y no conformidades; retira el disparador.",
+      "Ejecuta `pnpm test tests/juridica-nc.test.ts -t \"atomicidad\"` y `-t \"el rol de la web\"`."
+    ],
+    "esperado": "La petición responde 500; 99730 sigue sin vínculos y sus no conformidades conservan valor y `xmin`; no hay filas nuevas de último cambio. Vitest pasa las 6 pruebas de atomicidad (alta, quitar y mover, fallo del expediente, rechazo 409, renombrar y «Actualizar para informe») y las 2 del rol: con `GRANT SELECT` y `GRANT UPDATE (juridicaexp)` escribe 201 (sin ningún privilegio de escritura sobre Gestión de Riesgos) y sin el `UPDATE` responde 500 sin dejar nada.",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:5442-5467 (ActualizarNCsContratistas) · classes/ExpedienteEntidadOperaciones.cls:90-96 y :147-150 · classes/ExpedienteSuministradorServicio.cls:61-73, :119-133 y :256-268 (misma transacción de las empresas) · src/server/juridica-nc.ts · odd/tasks/nc1-juridicaexp.md S1 (SANEAMIENTO, corr. 97fe4cf3) · deploy/pruebas/README.md (GRANT)"
+  },
+  {
+    "id": "MD21",
+    "area": "Registro",
+    "titulo": "Solo cambia `juridicaexp`, Gestión de Riesgos queda intacta y la auditoría ECS no lleva la cadena",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO un lote de escrituras (alta de empresa, quitar, «Actualizar para informe» y renombrar), CUANDO terminan, ENTONCES el resto de columnas de las no conformidades y toda la tabla de proyectos de Gestión de Riesgos tienen la misma huella que antes, y el registro de la aplicación tiene una línea de auditoría por cada escritura que cambió filas, en una línea de JSON y sin la cadena de contratistas.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Restablece el fixture y calcula la huella (md5) de las no conformidades sin `juridicaexp` y de `gestion_riesgos_legacy.tbproyectos`.",
+      "Por la API: coloca la empresa 99700030 en 99730, quita la relación 99719002 de 99731, pide «Actualizar para informe» de 99732 y renombra la empresa 99700034 con nemotécnico «UNC34X» (y devuélvela a «UNC34»).",
+      "Calcula de nuevo las dos huellas y busca en el registro de la aplicación «expediente.juridicaexp.update»."
+    ],
+    "esperado": "Las dos huellas son idénticas antes y después (la fila de Gestión de Riesgos sigue con «UAT GR intacta»); hay al menos cuatro líneas «expediente.juridicaexp.update» con `outcome` de éxito, con el expediente (o la empresa) como recurso y el número de filas, y ninguna contiene «UNC30», «UNC31» ni «UNC32».",
+    "ref": "odd/tasks/nc1-juridicaexp.md S2 (GR-1 no se porta) · docs/defectos-legacy.md (Ficha › Entidades › Responsables › Baja) · .agents/skills/observabilidad-logging/SKILL.md"
+  }
+]

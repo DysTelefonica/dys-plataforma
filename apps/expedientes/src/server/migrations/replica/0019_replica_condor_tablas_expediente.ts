@@ -14,7 +14,7 @@ import { type Kysely, sql } from "kysely";
  * Solo construye bases desechables: forma parte de la cadena de la réplica, que `comprobarBaseDesechable`
  * (migrator.ts) se niega a ejecutar sobre una base con la marca `expedientes.base_comun`. La web no ejecuta
  * DDL sobre `*_legacy` en el PostgreSQL común: allí estas tablas son de Condor y el rol de la web solo necesita
- * USAGE sobre el esquema y SELECT (deploy/pruebas/README.md).
+ * USAGE sobre el esquema y SELECT (scripts/cert/grants-web.sql).
  */
 const ESQUEMA = "condor_legacy";
 const TABLAS = ["condor_legacy.tbpeticionessub", "condor_legacy.tbsolicitudes"];

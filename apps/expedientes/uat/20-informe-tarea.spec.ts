@@ -3,8 +3,8 @@ import { expect, foto as fotoBase, iniciarSesion, test, titulo } from "./ayudas"
 import { aplicarPreparacion } from "./desarrollo";
 
 /*
- * UAT del informe de la tarea (docs/uat/casos-informe-tarea.json, casos IU*). Datos de
- * docs/uat/preparacion-informe-tarea.sql: expedientes «UAT informe» (ids 9801-9811) con fechas relativas a
+ * UAT del informe de la tarea (uat/datos/casos-informe-tarea.json, casos IU*). Datos de
+ * uat/datos/preparacion-informe-tarea.sql: expedientes «UAT informe» (ids 9801-9811) con fechas relativas a
  * hoy. La preparación se aplica aquí y no en global-setup: esos expedientes entrarían en las listas de
  * tareas y cambiarían los recuentos de las demás partes. Ningún caso escribe datos: se pueden ejecutar solos
  * y en cualquier orden.
@@ -28,8 +28,8 @@ function en(dias: number): string {
 }
 
 const COMUNES = ["IDExp", "CÓDIGO", "NEMOTÉCNICO", "TÍTULO", "RESP. CALIDAD", "RESP. SEGURIDAD"];
-const CALIDAD = "Persona Prueba06";
-const SEGURIDAD = "Persona Prueba16";
+const CALIDAD = "Tramitadora 01";
+const SEGURIDAD = "Consulta 01";
 
 const tabla = (page: Page) => page.locator("table.it-tabla");
 const cabeceras = (page: Page) => tabla(page).locator("thead th").allTextContents();
@@ -343,10 +343,13 @@ test(titulo("IU12"), async ({ page }) => {
   await iniciarSesion(page, "admin");
   await page.getByRole("link", { name: "Personas" }).click();
   await expect(page.getByRole("heading", { name: "Personas", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Ver como Carla" }).click();
+  await page
+    .getByRole("row", { name: /Tramitadora 01/ })
+    .getByRole("button", { name: "Ver como Tramitadora" })
+    .click();
   const dialogo = page.getByRole("dialog");
   await dialogo.getByLabel("Motivo").fill("Prueba UAT del informe");
-  await dialogo.getByRole("button", { name: "Empezar a ver como Carla" }).click();
+  await dialogo.getByRole("button", { name: "Empezar a ver como Tramitadora" }).click();
   await expect(page.getByLabel("Suplantación activa: solo lectura")).toBeVisible();
   await abrirInforme(page, "A punto de recepcionar", 2);
   await expect(page.getByLabel("Suplantación activa: solo lectura")).toBeVisible();

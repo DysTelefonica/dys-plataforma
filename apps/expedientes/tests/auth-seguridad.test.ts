@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { loadConfig } from "../src/server/config.js";
@@ -128,7 +128,7 @@ describe("seguridad del acceso provisional (S7)", () => {
       headers: { cookie, "x-usuario-id": "1" },
     });
     expect(r.json()).toMatchObject({
-      usuario: { nombre: "Persona Prueba18" },
+      usuario: { nombre: "Consulta 03" },
       perfil: "Consulta",
     });
   });
@@ -154,7 +154,7 @@ describe("TRUST_PROXY", () => {
   const conProxy = (valor?: string) =>
     loadConfig({
       DATABASE_URL: "postgres://x",
-      SESSION_SECRET: "a".repeat(32),
+      SESSION_SECRET: randomBytes(32).toString("hex"),
       ...(valor === undefined ? {} : { TRUST_PROXY: valor }),
     } as NodeJS.ProcessEnv).trustProxy;
 

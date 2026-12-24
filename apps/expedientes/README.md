@@ -2,8 +2,12 @@
 ## Arranque rápido
 
 ```sh
-docker compose up   # desde apps/expedientes; (dirección del entorno)
+export POSTGRES_PASSWORD="$(node -p "require('node:crypto').randomBytes(18).toString('base64url')")"
+export SESSION_SECRET="$(node -p "require('node:crypto').randomBytes(32).toString('hex')")"
+docker compose up   # desde apps/expedientes; app en http://localhost:8000
 ```
+
+`POSTGRES_PASSWORD` y `SESSION_SECRET` son obligatorias y no tienen valor por defecto: sin ellas `docker compose` se niega a arrancar y nombra la que falta. Genere cada una con la orden de arriba (o con su gestor de secretos) y guárdelas solo en su entorno, nunca en el repositorio. Si ya existía un volumen `pgdata` creado con otra clave, la base conserva la anterior: bórrelo (`docker compose down -v`, solo datos sintéticos) o use esa clave.
 
 El `compose.yml` local define `MIGRAR_REPLICA=1`: la entrada construye también la réplica de `expedientes_legacy` en esa base desechable. Sin esa variable solo migra el esquema `expedientes`.
 

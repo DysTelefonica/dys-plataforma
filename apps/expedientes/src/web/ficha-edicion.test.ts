@@ -92,7 +92,7 @@ const individual: DatosEdicion = {
   ],
   oficinas: [],
   calidad: [],
-  seguridad: [{ id: 7, nombre: "Ana" }],
+  seguridad: [{ id: 7, nombre: "Persona 1" }],
   banderas: { esam: "No", eslote: "No", esbasado: "No", esexpediente: "Sí" },
   padre: null,
   enlazadoE2E: false,
@@ -287,7 +287,7 @@ describe("combos y botones", () => {
   it("el responsable de seguridad empieza por N/A (id 0)", () => {
     expect(opcionesSeguridad(individual)).toEqual([
       { id: 0, nombre: "N/A" },
-      { id: 7, nombre: "Ana" },
+      { id: 7, nombre: "Persona 1" },
     ]);
   });
 

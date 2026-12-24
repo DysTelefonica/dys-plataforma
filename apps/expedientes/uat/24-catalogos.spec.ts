@@ -3,8 +3,8 @@ import { abrirFicha, expect, foto, iniciarSesion, test, titulo, valorCampo } fro
 import { aplicarPreparacion } from "./desarrollo";
 
 /*
- * UAT de la edición de catálogos (docs/uat/casos-catalogos.json, casos GU*). Datos de
- * docs/uat/preparacion-catalogos.sql: seis filas «UAT cat …» por catálogo (siete en Comerciales, Lugares, PECAL y
+ * UAT de la edición de catálogos (uat/datos/casos-catalogos.json, casos GU*). Datos de
+ * uat/datos/preparacion-catalogos.sql: seis filas «UAT cat …» por catálogo (siete en Comerciales, Lugares, PECAL y
  * RAC, y ocho en RAC) y expedientes «UAT catálogos» (ids 99601-99604 y 99611-99614). La preparación se aplica aquí y no en global-setup: esos expedientes cambiarían los totales
  * de las demás partes. Cada caso usa sus propias filas (no dependen del orden) y deja al final de cada captura lo
  * que el caso afirma: el mensaje con la ventana abierta y la lista tras cancelar.
@@ -343,16 +343,19 @@ async function empezarComo(page: Page, modo: "ver" | "actuar") {
   await iniciarSesion(page, "admin");
   await page.getByRole("link", { name: "Personas" }).click();
   await expect(page.getByRole("heading", { name: "Personas", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Ver como Carla" }).click();
+  await page
+    .getByRole("row", { name: /Tramitadora 01/ })
+    .getByRole("button", { name: "Ver como Tramitadora" })
+    .click();
   const dlg = page.getByRole("dialog");
   await dlg.getByLabel("Motivo").fill("Prueba UAT de los catálogos");
-  await dlg.getByRole("button", { name: "Empezar a ver como Carla" }).click();
+  await dlg.getByRole("button", { name: "Empezar a ver como Tramitadora" }).click();
   await expect(page.getByLabel("Suplantación activa: solo lectura")).toBeVisible();
   if (modo === "actuar") {
-    await page.getByRole("button", { name: "Actuar como Carla" }).click();
+    await page.getByRole("button", { name: "Actuar como Tramitadora" }).click();
     const d2 = page.getByRole("dialog");
     await d2.getByLabel("Motivo para actuar").fill("Alta UAT de un CPV");
-    await d2.getByRole("button", { name: "Empezar a actuar como Carla" }).click();
+    await d2.getByRole("button", { name: "Empezar a actuar como Tramitadora" }).click();
     await expect(page.getByLabel("Suplantación activa: actuando como otra persona")).toBeVisible();
   }
 }
@@ -377,11 +380,11 @@ test(titulo("GU19"), async ({ page }) => {
   await empezarComo(page, "actuar");
   await page.goto("/entidades/cpv");
   await expect(page.getByRole("heading", { level: 1, name: "CPV" })).toBeVisible();
-  await altaPorFormulario(page, "UAT actuar como CPV", "Alta hecha actuando como Carla");
+  await altaPorFormulario(page, "UAT actuar como CPV", "Alta hecha actuando como Tramitadora");
   await expect(aviso(page)).toHaveText("Registro «UAT actuar como CPV» dado de alta.");
   await expect(fila(page, "UAT actuar como CPV")).toBeVisible();
   await expect(page.getByLabel("Suplantación activa: actuando como otra persona")).toContainText(
-    "Actuando como Persona Prueba06 · cada acción queda firmada con tu usuario",
+    "Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario",
   );
   await foto(page, "GU19", "alta-actuando-como");
   await page.getByRole("button", { name: "Salir", exact: true }).click();
@@ -676,7 +679,7 @@ test(titulo("GU36"), async ({ page }) => {
 });
 
 // ---- Alta rápida desde la ficha (T10): el «+» de los combos de General y de los bloques de Entidades ----
-// Expedientes 99621-99627 de docs/uat/preparacion-catalogos.sql (sin ninguna fila de catálogo ni vínculo).
+// Expedientes 99621-99627 de uat/datos/preparacion-catalogos.sql (sin ninguna fila de catálogo ni vínculo).
 
 const editarFicha = (page: Page) => page.getByRole("button", { name: "Editar", exact: true });
 const combo = (page: Page, etiqueta: string) => page.getByLabel(etiqueta, { exact: true });
@@ -872,7 +875,7 @@ test(titulo("GU42"), async ({ page }) => {
   await expect(dialogo(page)).toHaveCount(0);
   await expect(elegida(page, "Ejército")).toHaveText("UAT AR actuando");
   await expect(page.getByLabel("Suplantación activa: actuando como otra persona")).toContainText(
-    "Actuando como Persona Prueba06 · cada acción queda firmada con tu usuario",
+    "Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario",
   );
   await foto(page, "GU42", "alta-actuando-como");
   await page.getByRole("button", { name: "Cancelar", exact: true }).click();
@@ -1016,7 +1019,7 @@ test(titulo("GU48"), async ({ page, browser }) => {
 });
 
 // ---- Añadir al elegir en los combos de Entidades (L12): `AfterUpdate` del Access ----
-// Expedientes 99630-99635 de docs/uat/preparacion-catalogos.sql; filas «UAT sel uno» y «UAT sel dos» de cada catálogo.
+// Expedientes 99630-99635 de uat/datos/preparacion-catalogos.sql; filas «UAT sel uno» y «UAT sel dos» de cada catálogo.
 
 /** Los cinco bloques de la pestaña Entidades con su combo, el aviso al añadir y cómo se ve la fila añadida. */
 const BLOQUES = [
@@ -1171,7 +1174,7 @@ test(titulo("GU52"), async ({ page }) => {
   await expect(pecal.locator(".fi-n")).toHaveText("1");
   await expect(pecal.locator(".fe-lista")).toContainText("UAT sel uno");
   await expect(page.getByLabel("Suplantación activa: actuando como otra persona")).toContainText(
-    "Actuando como Persona Prueba06 · cada acción queda firmada con tu usuario",
+    "Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario",
   );
   await foto(page, "GU52", "anadido-actuando-como");
   await page.reload();
@@ -1258,7 +1261,7 @@ test(titulo("GU56"), async ({ page }) => {
   await page.goto("/entidades/oficinas");
   await expect(page.getByRole("heading", { level: 1, name: "Oficinas de programa" })).toBeVisible();
   const suplantacion = page.getByLabel("Suplantación activa: actuando como otra persona");
-  const firma = "Actuando como Persona Prueba06 · cada acción queda firmada con tu usuario";
+  const firma = "Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario";
   await altaPorFormulario(page, "UAT actuar oficina");
   await expect(aviso(page)).toHaveText("Registro «UAT actuar oficina» dado de alta.");
   await expect(fila(page, "UAT actuar oficina")).toBeVisible();

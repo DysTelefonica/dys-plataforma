@@ -1,7 +1,8 @@
+import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "../src/server/config.js";
 
-const BASE = { DATABASE_URL: "postgres://x", SESSION_SECRET: "s".repeat(32) };
+const BASE = { DATABASE_URL: "postgres://x", SESSION_SECRET: randomBytes(32).toString("hex") };
 
 describe("configuración de los anexos", () => {
   it("sin variables, los anexos quedan sin configurar", () => {

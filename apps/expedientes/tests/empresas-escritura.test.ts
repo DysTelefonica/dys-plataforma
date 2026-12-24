@@ -12,9 +12,9 @@ import type { PuertoAvisoCambioE2E } from "../src/server/notificar-e2e.js";
 import { sembrar } from "../src/server/seed-datos.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
+  ADMIN1,
   CONSULTA,
   limpiarEstado,
-  MARTA,
   SESSION_SECRET,
   sesionDe,
   TRAMITADORA,
@@ -23,7 +23,7 @@ import { type BdTemporal, crearBd } from "./pg.js";
 
 /*
  * Alta, edición y baja de las empresas (`tbsuministradores`, Gestor de entidades), fixture primero: los datos son los
- * de docs/uat/preparacion-empresas.sql (la misma preparación que la UAT) y cada regla se prueba con su caso feliz,
+ * de uat/datos/preparacion-empresas.sql (la misma preparación que la UAT) y cada regla se prueba con su caso feliz,
  * sus tristes (comprobando que no se escribe nada) y sus límites. Los mensajes son los literales de
  * classes/SuministradorOperaciones.cls (Registrar :32, :36, :55 y :75, MotivoEliminarNoOK :208), copiados aquí a
  * propósito para no depender de la implementación, y el de «en uso» es el de la web (L4 (2) de
@@ -104,7 +104,7 @@ async function aplicarFixture(url: string): Promise<void> {
   const cliente = new pg.Client({ connectionString: url });
   await cliente.connect();
   try {
-    const ruta = join(import.meta.dirname, "..", "docs", "uat", "preparacion-empresas.sql");
+    const ruta = join(import.meta.dirname, "..", "uat", "datos", "preparacion-empresas.sql");
     await cliente.query(readFileSync(ruta, "utf8"));
   } finally {
     await cliente.end();
@@ -1007,7 +1007,7 @@ describe("permisos y suplantación", () => {
   });
 
   async function suplantar(modo: "ver" | "actuar") {
-    const admin = await sesionDe(app, MARTA);
+    const admin = await sesionDe(app, ADMIN1);
     const sujeto = await bd.db
       .selectFrom("expedientes.usuarios")
       .select("id")

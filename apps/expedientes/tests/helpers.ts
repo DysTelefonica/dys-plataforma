@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { type Kysely, sql } from "kysely";
 import { type AppOptions, buildApp } from "../src/server/app.js";
@@ -6,12 +7,13 @@ import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuari
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import type { BdTemporal } from "./pg.js";
 
-export const SESSION_SECRET = "NO-USAR-e3327-xxxxxxxxxxxxxxxxxxxxxxxxxx";
+/** Aleatorio en cada ejecución (cada fichero de prueba carga su propio módulo); nunca un literal. */
+export const SESSION_SECRET = randomBytes(32).toString("hex");
 /** Tramitación (id 3 de las personas sintéticas) y Consulta (id 16). */
-export const TRAMITADORA = "persona.prueba06@ejemplo.invalid";
-export const CONSULTA = "persona.prueba18@ejemplo.invalid";
-export const MARTA = "persona.prueba01@ejemplo.invalid";
-export const IVAN = "persona.prueba02@ejemplo.invalid";
+export const TRAMITADORA = "tramitadora01@ejemplo.invalid";
+export const CONSULTA = "consulta03@ejemplo.invalid";
+export const ADMIN1 = "administradora01@ejemplo.invalid";
+export const ADMIN2 = "administradora02@ejemplo.invalid";
 
 type Opciones = Pick<AppOptions, "ahora" | "trustProxy" | "plugins" | "webRoot">;
 

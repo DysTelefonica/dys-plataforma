@@ -12,8 +12,8 @@ import {
 import { aplicarPreparacion } from "./desarrollo";
 
 /*
- * UAT de la Búsqueda Simplificada del técnico (docs/uat/casos-busqueda-tecnica.json, casos TU*). Datos de
- * docs/uat/preparacion-busqueda-tecnica.sql: diez expedientes «UAT técnica» (ids 9701-9710, Nº Exp
+ * UAT de la Búsqueda Simplificada del técnico (uat/datos/casos-busqueda-tecnica.json, casos TU*). Datos de
+ * uat/datos/preparacion-busqueda-tecnica.sql: diez expedientes «UAT técnica» (ids 9701-9710, Nº Exp
  * UAT-TC-01 a UAT-TC-10), dos empresas, una jefa de proyecto y 2.100 expedientes de relleno. La preparación
  * se aplica aquí y no en global-setup: esos expedientes cambiarían los totales de las demás partes. Ningún
  * caso escribe datos: se pueden ejecutar solos y en cualquier orden.
@@ -177,9 +177,9 @@ test(titulo("TU06"), async ({ page }) => {
 
 test(titulo("TU07"), async ({ page }) => {
   await abrir(page);
-  await page.locator("#bt-miembro").selectOption({ label: "Úrsula Uat Técnica" });
+  await page.locator("#bt-miembro").selectOption({ label: "Técnica Uat 01" });
   await esperarFilas(page, ["UAT-TC-02", "UAT-TC-03"]);
-  await expect(chips(page)).toHaveText([/Miembro del proyecto: Úrsula Uat Técnica/]);
+  await expect(chips(page)).toHaveText([/Miembro del proyecto: Técnica Uat 01/]);
   await foto(page, "TU07", "jefa-de-proyecto");
 });
 
@@ -462,10 +462,13 @@ test(titulo("TU22"), async ({ page }) => {
   const sinSuplantar = await total(page);
   await page.getByRole("link", { name: "Personas" }).click();
   await expect(page.getByRole("heading", { name: "Personas", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Ver como Carla" }).click();
+  await page
+    .getByRole("row", { name: /Tramitadora 01/ })
+    .getByRole("button", { name: "Ver como Tramitadora" })
+    .click();
   const dialogo = page.getByRole("dialog");
   await dialogo.getByLabel("Motivo").fill("Prueba UAT de la búsqueda técnica");
-  await dialogo.getByRole("button", { name: "Empezar a ver como Carla" }).click();
+  await dialogo.getByRole("button", { name: "Empezar a ver como Tramitadora" }).click();
   await expect(page.getByLabel("Suplantación activa: solo lectura")).toBeVisible();
   await page.getByRole("link", { name: "Abrir como técnico" }).click();
   await expect(
@@ -475,7 +478,7 @@ test(titulo("TU22"), async ({ page }) => {
   await expect(page.locator("#main").getByText("Solo lectura", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Guardar|Nuevo|Eliminar/ })).toHaveCount(0);
   await expect.poll(() => total(page)).toBe(sinSuplantar);
-  await foto(page, "TU22", "ver-como-carla");
+  await foto(page, "TU22", "ver-como-tramitadora1");
 });
 
 test(titulo("TU23"), async ({ page }) => {

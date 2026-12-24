@@ -1,11 +1,11 @@
 import type { FastifyInstance, FastifyPluginAsync } from "fastify";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  ADMIN1,
+  ADMIN2,
   CONSULTA,
   crearApp,
-  IVAN,
   limpiarEstado,
-  MARTA,
   sesionDe,
   TRAMITADORA,
 } from "./helpers.js";
@@ -16,8 +16,8 @@ const MOTIVO_ACTUAR = "Reproducir el error con su perfil exacto";
 const CARGO_PRUEBA = "Cargo cambiado por la prueba";
 const SOLO_LECTURA = { error: "Solo lectura: estás viendo como otra persona" };
 const SOLO_ADMIN = { error: "Solo las personas administradoras pueden hacer esto." };
-const NOMBRE_MARTA = "Persona Prueba01";
-const NOMBRE_TRAMITADORA = "Persona Prueba06";
+const NOMBRE_ADMINISTRADORA = "Administradora 01";
+const NOMBRE_TRAMITADORA = "Tramitadora 01";
 
 let bd: BdTemporal;
 let app: FastifyInstance;
@@ -99,13 +99,13 @@ const get = (headers: Cabeceras, url: string) => app.inject({ method: "GET", url
 const escribir = (headers: Cabeceras, method: "POST" | "PUT" | "PATCH" | "DELETE" = "POST") =>
   app.inject({ method, url: "/api/pruebas/cargo", headers });
 
-/** Marta empieza a ver como la tramitadora; devuelve su cabecera y los ids (los de la BD). */
+/** Administradora 01 empieza a ver como la tramitadora; devuelve su cabecera y los ids (los de la BD). */
 async function martaVeComoTramitadora(minutos = 30) {
-  const headers = await sesionDe(app, MARTA);
+  const headers = await sesionDe(app, ADMIN1);
   const sujeto = await idDe(TRAMITADORA);
   const res = await iniciar(headers, { sujetoId: sujeto, motivo: MOTIVO, minutos });
   expect(res.statusCode).toBe(201);
-  return { headers, sujeto, marta: await idDe(MARTA) };
+  return { headers, sujeto, admin1: await idDe(ADMIN1) };
 }
 
 describe("POST /api/suplantacion: quién puede y a quién", () => {
@@ -134,8 +134,8 @@ describe("POST /api/suplantacion: quién puede y a quién", () => {
   });
 
   it("no se puede ver como otra persona administradora", async () => {
-    const res = await iniciar(await sesionDe(app, MARTA), {
-      sujetoId: await idDe(IVAN),
+    const res = await iniciar(await sesionDe(app, ADMIN1), {
+      sujetoId: await idDe(ADMIN2),
       motivo: MOTIVO,
       minutos: 30,
     });
@@ -145,8 +145,8 @@ describe("POST /api/suplantacion: quién puede y a quién", () => {
   });
 
   it("no se puede ver como uno mismo", async () => {
-    const res = await iniciar(await sesionDe(app, MARTA), {
-      sujetoId: await idDe(MARTA),
+    const res = await iniciar(await sesionDe(app, ADMIN1), {
+      sujetoId: await idDe(ADMIN1),
       motivo: MOTIVO,
       minutos: 30,
     });
@@ -156,7 +156,7 @@ describe("POST /api/suplantacion: quién puede y a quién", () => {
   });
 
   it("una persona que no existe responde 404", async () => {
-    const res = await iniciar(await sesionDe(app, MARTA), {
+    const res = await iniciar(await sesionDe(app, ADMIN1), {
       sujetoId: 999999,
       motivo: MOTIVO,
       minutos: 30,
@@ -180,7 +180,7 @@ describe("POST /api/suplantacion: datos", () => {
     ["con una duración no permitida", { motivo: MOTIVO, minutos: 45 }],
     ["sin duración", { motivo: MOTIVO }],
   ])("%s responde 400 y no crea nada", async (_caso, extra) => {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     const res = await iniciar(headers, { sujetoId: await idDe(TRAMITADORA), ...extra });
     expect(res.statusCode).toBe(400);
     expect(res.json()).toEqual(ERROR);
@@ -188,14 +188,14 @@ describe("POST /api/suplantacion: datos", () => {
   });
 
   it("empieza en modo ver con el motivo recortado y la duración elegida", async () => {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     const sujeto = await idDe(TRAMITADORA);
-    const marta = await idDe(MARTA);
+    const admin1 = await idDe(ADMIN1);
     const res = await iniciar(headers, { sujetoId: sujeto, motivo: `  ${MOTIVO}  `, minutos: 15 });
     expect(res.statusCode).toBe(201);
     expect(res.json()).toEqual({
       suplantacion: {
-        actor: { id: String(marta), nombre: NOMBRE_MARTA },
+        actor: { id: String(admin1), nombre: NOMBRE_ADMINISTRADORA },
         sujeto: { id: String(sujeto), nombre: NOMBRE_TRAMITADORA },
         motivo: MOTIVO,
         finPrevisto: "2026-12-14T10:15:00.000Z",
@@ -205,7 +205,7 @@ describe("POST /api/suplantacion: datos", () => {
     const { suplantaciones, auditoria } = await filas();
     expect(suplantaciones).toHaveLength(1);
     expect(suplantaciones[0]).toMatchObject({
-      actor_id: marta,
+      actor_id: admin1,
       sujeto_id: sujeto,
       motivo: MOTIVO,
       inicio: ahora,
@@ -217,7 +217,7 @@ describe("POST /api/suplantacion: datos", () => {
     });
     expect(auditoria).toHaveLength(1);
     expect(auditoria[0]).toMatchObject({
-      actor_id: marta,
+      actor_id: admin1,
       sujeto_id: sujeto,
       suplantacion_id: suplantaciones[0]?.id,
       metodo: "POST",
@@ -239,7 +239,7 @@ describe("POST /api/suplantacion: datos", () => {
 
 describe("modo «Ver como»: solo lectura", () => {
   it("el puerto y /api/me responden como la persona vista, con los datos de la suplantación", async () => {
-    const { headers, sujeto, marta } = await martaVeComoTramitadora();
+    const { headers, sujeto, admin1 } = await martaVeComoTramitadora();
     const res = await get(headers, "/api/me");
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({
@@ -248,7 +248,7 @@ describe("modo «Ver como»: solo lectura", () => {
       perfil: "Tramitación",
       esAdmin: false,
       suplantacion: {
-        actor: { id: String(marta), nombre: NOMBRE_MARTA },
+        actor: { id: String(admin1), nombre: NOMBRE_ADMINISTRADORA },
         sujeto: { id: String(sujeto), nombre: NOMBRE_TRAMITADORA },
         motivo: MOTIVO,
         finPrevisto: "2026-12-14T10:30:00.000Z",
@@ -258,7 +258,7 @@ describe("modo «Ver como»: solo lectura", () => {
   });
 
   it("/api/me sin suplantación lleva suplantacion: null", async () => {
-    const res = await get(await sesionDe(app, MARTA), "/api/me");
+    const res = await get(await sesionDe(app, ADMIN1), "/api/me");
     expect(res.json().suplantacion).toBeNull();
     expect(res.json().esAdmin).toBe(true);
   });
@@ -280,11 +280,11 @@ describe("modo «Ver como»: solo lectura", () => {
   );
 
   it("la escritura rechazada queda auditada con ambos ids y su 403", async () => {
-    const { headers, sujeto, marta } = await martaVeComoTramitadora();
+    const { headers, sujeto, admin1 } = await martaVeComoTramitadora();
     await escribir(headers);
     const { auditoria } = await filas();
     expect(auditoria.at(-1)).toMatchObject({
-      actor_id: marta,
+      actor_id: admin1,
       sujeto_id: sujeto,
       metodo: "POST",
       ruta: "/api/pruebas/cargo",
@@ -301,14 +301,14 @@ describe("modo «Ver como»: solo lectura", () => {
   });
 
   it("el historial funciona durante la suplantación, evaluado como la persona administradora", async () => {
-    const { headers, sujeto, marta } = await martaVeComoTramitadora();
+    const { headers, sujeto, admin1 } = await martaVeComoTramitadora();
     const res = await get(headers, "/api/suplantaciones");
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({
       suplantaciones: [
         {
           id: expect.any(Number),
-          actor: { id: String(marta), nombre: NOMBRE_MARTA },
+          actor: { id: String(admin1), nombre: NOMBRE_ADMINISTRADORA },
           sujeto: { id: String(sujeto), nombre: NOMBRE_TRAMITADORA },
           motivo: MOTIVO,
           inicio: "2026-12-14T10:00:00.000Z",
@@ -332,7 +332,7 @@ describe("modo «Ver como»: solo lectura", () => {
   });
 
   it("una persona sin suplantación no puede usar «actuar» ni «salir»", async () => {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     const a = await actuar(headers);
     expect(a.statusCode).toBe(409);
     expect(a.json()).toEqual({ error: "No hay ninguna suplantación en curso." });
@@ -342,7 +342,7 @@ describe("modo «Ver como»: solo lectura", () => {
   });
 
   it("sin suplantación la persona administradora escribe con normalidad, sin auditoría de suplantación", async () => {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     const res = await escribir(headers);
     expect(res.statusCode).toBe(200);
     await get(headers, "/api/me");
@@ -371,13 +371,13 @@ describe("modo «Actuar como»", () => {
   });
 
   it("escalar con motivo pasa a modo actuar y lo deja registrado", async () => {
-    const { headers, sujeto, marta } = await martaVeComoTramitadora();
+    const { headers, sujeto, admin1 } = await martaVeComoTramitadora();
     avanzar(5);
     const res = await actuar(headers, `  ${MOTIVO_ACTUAR}  `);
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({
       suplantacion: {
-        actor: { id: String(marta), nombre: NOMBRE_MARTA },
+        actor: { id: String(admin1), nombre: NOMBRE_ADMINISTRADORA },
         sujeto: { id: String(sujeto), nombre: NOMBRE_TRAMITADORA },
         motivo: MOTIVO,
         finPrevisto: "2026-12-14T10:30:00.000Z",
@@ -390,7 +390,7 @@ describe("modo «Actuar como»", () => {
       motivo_actuar: MOTIVO_ACTUAR,
     });
     expect(auditoria.at(-1)).toMatchObject({
-      actor_id: marta,
+      actor_id: admin1,
       sujeto_id: sujeto,
       ruta: "/api/suplantacion/actuar",
       resultado: 200,
@@ -433,7 +433,7 @@ describe("modo «Actuar como»", () => {
   });
 
   it("con la confirmación la escritura se hace, se audita con ambos ids y avisa a la persona", async () => {
-    const { headers, sujeto, marta } = await martaVeComoTramitadora();
+    const { headers, sujeto, admin1 } = await martaVeComoTramitadora();
     await actuar(headers);
     const res = await escribir({ ...headers, "x-confirmar-actuar": "1" });
     expect(res.statusCode).toBe(200);
@@ -442,7 +442,7 @@ describe("modo «Actuar como»", () => {
 
     const { suplantaciones, auditoria, avisos } = await filas();
     expect(auditoria.at(-1)).toMatchObject({
-      actor_id: marta,
+      actor_id: admin1,
       sujeto_id: sujeto,
       suplantacion_id: suplantaciones[0]?.id,
       metodo: "POST",
@@ -456,7 +456,7 @@ describe("modo «Actuar como»", () => {
       usuario_id: sujeto,
       momento: ahora,
       leido: false,
-      texto: `${NOMBRE_MARTA} realizó POST /api/pruebas/cargo actuando como tú. Motivo: ${MOTIVO_ACTUAR}`,
+      texto: `${NOMBRE_ADMINISTRADORA} realizó POST /api/pruebas/cargo actuando como tú. Motivo: ${MOTIVO_ACTUAR}`,
     });
   });
 
@@ -477,14 +477,14 @@ describe("modo «Actuar como»", () => {
 
 describe("caducidad", () => {
   it("pasado fin_previsto /api/me vuelve a ser la persona administradora y la fila queda «caducada»", async () => {
-    const { headers, sujeto, marta } = await martaVeComoTramitadora(15);
+    const { headers, sujeto, admin1 } = await martaVeComoTramitadora(15);
     avanzar(14);
     expect((await get(headers, "/api/me")).json().usuario.id).toBe(String(sujeto));
 
     avanzar(1);
     const res = await get(headers, "/api/me");
     expect(res.statusCode).toBe(200);
-    expect(res.json().usuario.id).toBe(String(marta));
+    expect(res.json().usuario.id).toBe(String(admin1));
     expect(res.json().esAdmin).toBe(true);
     expect(res.json().suplantacion).toBeNull();
 
@@ -496,7 +496,7 @@ describe("caducidad", () => {
     const caducada = auditoria.filter((a) => a.detalle.evento === "caducada");
     expect(caducada).toHaveLength(1);
     expect(caducada[0]).toMatchObject({
-      actor_id: marta,
+      actor_id: admin1,
       sujeto_id: sujeto,
       suplantacion_id: suplantaciones[0]?.id,
     });
@@ -507,18 +507,18 @@ describe("caducidad", () => {
     avanzar(16);
     const res = await escribir(headers);
     expect(res.statusCode).toBe(200);
-    expect(await cargoDe(MARTA)).toBe(CARGO_PRUEBA);
+    expect(await cargoDe(ADMIN1)).toBe(CARGO_PRUEBA);
     expect(await cargoDe(TRAMITADORA)).not.toBe(CARGO_PRUEBA);
   });
 
   it("el historial cierra como caducadas las que vencieron sin que nadie las usara", async () => {
-    const { sujeto, marta } = await martaVeComoTramitadora(15);
+    const { sujeto, admin1 } = await martaVeComoTramitadora(15);
     avanzar(20);
-    const otra = await sesionDe(app, MARTA);
+    const otra = await sesionDe(app, ADMIN1);
     const res = await get(otra, "/api/suplantaciones");
     expect(res.json().suplantaciones).toEqual([
       expect.objectContaining({
-        actor: { id: String(marta), nombre: NOMBRE_MARTA },
+        actor: { id: String(admin1), nombre: NOMBRE_ADMINISTRADORA },
         sujeto: { id: String(sujeto), nombre: NOMBRE_TRAMITADORA },
         fin: "2026-12-14T10:15:00.000Z",
         duracionSegundos: 900,
@@ -539,7 +539,7 @@ describe("caducidad", () => {
 
 describe("salir y cerrar sesión", () => {
   it("salir devuelve duración y escrituras, y restablece la sesión", async () => {
-    const { headers, sujeto, marta } = await martaVeComoTramitadora();
+    const { headers, sujeto, admin1 } = await martaVeComoTramitadora();
     await get(headers, "/api/pruebas/lectura");
     await get(headers, "/api/me");
     avanzar(2);
@@ -551,7 +551,7 @@ describe("salir y cerrar sesión", () => {
     const res = await salir(headers);
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({
-      actor: { id: String(marta), nombre: NOMBRE_MARTA },
+      actor: { id: String(admin1), nombre: NOMBRE_ADMINISTRADORA },
       sujeto: { id: String(sujeto), nombre: NOMBRE_TRAMITADORA },
       motivo: MOTIVO,
       modo: "actuar",
@@ -567,14 +567,14 @@ describe("salir y cerrar sesión", () => {
       finalizada_por: "actor",
     });
     expect(auditoria.at(-1)).toMatchObject({
-      actor_id: marta,
+      actor_id: admin1,
       sujeto_id: sujeto,
       ruta: "/api/suplantacion/salir",
       resultado: 200,
       detalle: { evento: "salir" },
     });
     const me = (await get(headers, "/api/me")).json();
-    expect(me.usuario.id).toBe(String(marta));
+    expect(me.usuario.id).toBe(String(admin1));
     expect(me.suplantacion).toBeNull();
     const sesion = await bd.db
       .selectFrom("expedientes.sesiones")
@@ -584,7 +584,7 @@ describe("salir y cerrar sesión", () => {
   });
 
   it("cerrar sesión durante la suplantación la termina (finalizada por la persona) y cierra la sesión", async () => {
-    const { headers, sujeto, marta } = await martaVeComoTramitadora();
+    const { headers, sujeto, admin1 } = await martaVeComoTramitadora();
     avanzar(4);
     const out = await app.inject({ method: "POST", url: "/api/auth/logout", headers });
     expect(out.statusCode).toBe(204);
@@ -592,7 +592,7 @@ describe("salir y cerrar sesión", () => {
     const { suplantaciones, auditoria } = await filas();
     expect(suplantaciones[0]).toMatchObject({ fin_real: ahora, finalizada_por: "actor" });
     expect(auditoria.at(-1)).toMatchObject({
-      actor_id: marta,
+      actor_id: admin1,
       sujeto_id: sujeto,
       ruta: "/api/auth/logout",
       resultado: 204,
@@ -605,7 +605,7 @@ describe("salir y cerrar sesión", () => {
   it("al volver a entrar la persona administradora ya no está suplantando", async () => {
     const { headers } = await martaVeComoTramitadora();
     await app.inject({ method: "POST", url: "/api/auth/logout", headers });
-    const nueva = await sesionDe(app, MARTA);
+    const nueva = await sesionDe(app, ADMIN1);
     const me = (await get(nueva, "/api/me")).json();
     expect(me.suplantacion).toBeNull();
     expect(me.esAdmin).toBe(true);
@@ -614,7 +614,7 @@ describe("salir y cerrar sesión", () => {
 
 describe("auditoría de cada petición", () => {
   it("registra todas, también las lecturas, con ambos ids, método, ruta, ip y resultado", async () => {
-    const { headers, sujeto, marta } = await martaVeComoTramitadora();
+    const { headers, sujeto, admin1 } = await martaVeComoTramitadora();
     await get(headers, "/api/me");
     await get(headers, "/api/pruebas/lectura?x=1");
     await get(headers, "/api/no-existe");
@@ -634,12 +634,12 @@ describe("auditoría de cada petición", () => {
         a.ip,
       ]),
     ).toEqual([
-      ["POST", "/api/suplantacion", 201, marta, sujeto, id, "127.0.0.1"],
-      ["GET", "/api/me", 200, marta, sujeto, id, "127.0.0.1"],
-      ["GET", "/api/pruebas/lectura", 200, marta, sujeto, id, "127.0.0.1"],
-      ["GET", "/api/no-existe", 404, marta, sujeto, id, "127.0.0.1"],
-      ["POST", "/api/pruebas/cargo", 403, marta, sujeto, id, "127.0.0.1"],
-      ["GET", "/api/suplantaciones", 200, marta, sujeto, id, "127.0.0.1"],
+      ["POST", "/api/suplantacion", 201, admin1, sujeto, id, "127.0.0.1"],
+      ["GET", "/api/me", 200, admin1, sujeto, id, "127.0.0.1"],
+      ["GET", "/api/pruebas/lectura", 200, admin1, sujeto, id, "127.0.0.1"],
+      ["GET", "/api/no-existe", 404, admin1, sujeto, id, "127.0.0.1"],
+      ["POST", "/api/pruebas/cargo", 403, admin1, sujeto, id, "127.0.0.1"],
+      ["GET", "/api/suplantaciones", 200, admin1, sujeto, id, "127.0.0.1"],
     ]);
     for (const a of auditoria) expect(a.momento).toEqual(ahora);
   });
@@ -651,7 +651,7 @@ describe("auditoría de cada petición", () => {
   });
 
   it("las peticiones anteriores o posteriores a la suplantación no se auditan", async () => {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     await get(headers, "/api/me");
     await iniciar(headers, { sujetoId: await idDe(TRAMITADORA), motivo: MOTIVO, minutos: 30 });
     await salir(headers);
@@ -685,7 +685,7 @@ describe("GET /api/suplantaciones y GET /api/personas", () => {
   });
 
   it("lista las más recientes primero, con modo y motivo de actuar", async () => {
-    const { headers, sujeto, marta } = await martaVeComoTramitadora();
+    const { headers, sujeto, admin1 } = await martaVeComoTramitadora();
     await actuar(headers);
     avanzar(10);
     await salir(headers);
@@ -705,7 +705,7 @@ describe("GET /api/suplantaciones y GET /api/personas", () => {
       String(sujeto),
     ]);
     expect(lista[0]).toMatchObject({
-      actor: { id: String(marta), nombre: NOMBRE_MARTA },
+      actor: { id: String(admin1), nombre: NOMBRE_ADMINISTRADORA },
       motivo: "Revisar sus listas de Expedientes",
       inicio: "2026-12-14T10:15:00.000Z",
       finPrevisto: "2026-12-14T11:15:00.000Z",
@@ -726,7 +726,7 @@ describe("GET /api/suplantaciones y GET /api/personas", () => {
   });
 
   it("/api/personas lista a todas las personas con su perfil y su condición de administradora", async () => {
-    const res = await get(await sesionDe(app, MARTA), "/api/personas");
+    const res = await get(await sesionDe(app, ADMIN1), "/api/personas");
     expect(res.statusCode).toBe(200);
     const personas = res.json().personas as {
       email: string;
@@ -734,7 +734,7 @@ describe("GET /api/suplantaciones y GET /api/personas", () => {
       perfil: string;
     }[];
     expect(personas).toHaveLength(18);
-    expect(personas.filter((p) => p.esAdmin).map((p) => p.email)).toEqual([IVAN, MARTA]);
+    expect(personas.filter((p) => p.esAdmin).map((p) => p.email)).toEqual([ADMIN1, ADMIN2]);
     expect(personas.find((p) => p.email === TRAMITADORA)).toMatchObject({
       esAdmin: false,
       perfil: "Tramitación",
@@ -761,7 +761,7 @@ describe("puerto de identidad durante una suplantación", () => {
     };
     await app.close();
     app = await crearApp(bd, { ahora: () => ahora, plugins: [espia] });
-    const { headers, sujeto, marta } = await martaVeComoTramitadora();
+    const { headers, sujeto, admin1 } = await martaVeComoTramitadora();
     await get(headers, "/api/pruebas/identidad");
     expect(vista).toEqual({
       usuarioId: String(sujeto),
@@ -769,9 +769,9 @@ describe("puerto de identidad durante una suplantación", () => {
       perfil: "Tramitación",
       esAdmin: false,
       idLanzadera: expect.any(Number),
-      usuarioRed: "persona.prueba06",
+      usuarioRed: "tramitadora01",
       suplantacion: {
-        actor: { id: String(marta), nombre: NOMBRE_MARTA },
+        actor: { id: String(admin1), nombre: NOMBRE_ADMINISTRADORA },
         sujeto: { id: String(sujeto), nombre: NOMBRE_TRAMITADORA },
         motivo: MOTIVO,
         finPrevisto: new Date("2026-12-14T10:30:00Z"),

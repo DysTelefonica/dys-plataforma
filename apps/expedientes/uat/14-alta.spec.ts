@@ -3,7 +3,7 @@ import { abrirBusqueda, expect, foto, iniciarSesion, test, titulo, valorCampo } 
 import { altaAmPorApi, altaLotePorApi, aplicarPreparacion, Registro } from "./desarrollo";
 
 /*
- * UAT del alta de expedientes (docs/uat/casos-alta.json, casos AU*). Datos de docs/uat/preparacion-alta.sql:
+ * UAT del alta de expedientes (uat/datos/casos-alta.json, casos AU*). Datos de uat/datos/preparacion-alta.sql:
  * AM 9501 «AM de pruebas de alta» con su lote 01 (9502) y el individual 9503. Cada caso crea lo que
  * necesita (AU09 su propio AM y lote), de modo que se puede ejecutar solo. La preparación se aplica aquí y
  * no en global-setup: sus expedientes cambiarían los totales del buscador (las suites 14 y 15 van después
@@ -31,10 +31,13 @@ async function empezarVerComo(page: Page) {
   await iniciarSesion(page, "admin");
   await page.getByRole("link", { name: "Personas" }).click();
   await expect(page.getByRole("heading", { name: "Personas", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Ver como Carla" }).click();
+  await page
+    .getByRole("row", { name: /Tramitadora 01/ })
+    .getByRole("button", { name: "Ver como Tramitadora" })
+    .click();
   const dialogo = page.getByRole("dialog");
   await dialogo.getByLabel("Motivo").fill("Prueba UAT del alta");
-  await dialogo.getByRole("button", { name: "Empezar a ver como Carla" }).click();
+  await dialogo.getByRole("button", { name: "Empezar a ver como Tramitadora" }).click();
   await expect(page.getByLabel("Suplantación activa: solo lectura")).toBeVisible();
 }
 
@@ -240,7 +243,7 @@ test(titulo("AU11"), async ({ page }) => {
 });
 
 /*
- * EXP-080: Nº de lote / Nº de basado. Cada caso usa su propio Acuerdo Marco de docs/uat/preparacion-alta.sql
+ * EXP-080: Nº de lote / Nº de basado. Cada caso usa su propio Acuerdo Marco de uat/datos/preparacion-alta.sql
  * (P4): 9511 (lotes 01, 02 y 03; el lote 02 tiene basados 01, 03 y «x»), 9521 (un lote 99), 9531 (sin
  * derivados) y 9541 (un lote cuyo número guardado es «x»).
  */

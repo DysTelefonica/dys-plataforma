@@ -3,7 +3,7 @@ services:
     image: postgres:16
     environment:
       POSTGRES_USER: expedientes
-      POSTGRES_PASSWORD: NO-USAR-d385a-xxxxxx
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD (una clave para la base local desechable)}
       POSTGRES_DB: expedientes
       # Mismo locale que el ensayo (ICU es-ES); solo vale al crear el volumen.
       POSTGRES_INITDB_ARGS: --locale-provider=icu --icu-locale=es-ES
@@ -20,8 +20,8 @@ services:
       context: ../..
       dockerfile: apps/expedientes/Dockerfile
     environment:
-      DATABASE_URL: postgres://expedientes:NO-USAR-d385a-xxxxxx@db:5432/expedientes
-      SESSION_SECRET: NO-USAR-600ea-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      DATABASE_URL: postgres://expedientes:${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD (una clave para la base local desechable)}@db:5432/expedientes
+      SESSION_SECRET: ${SESSION_SECRET:?define SESSION_SECRET (32 caracteres o más)}
       # Base local desechable: la entrada construye también la réplica de expedientes_legacy.
       MIGRAR_REPLICA: "1"
     ports:

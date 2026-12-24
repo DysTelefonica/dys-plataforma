@@ -1,0 +1,341 @@
+[
+  {
+    "id": "EU01",
+    "area": "Acceso y pantalla",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "La tramitadora abre el Gestor E2E desde el menú y ve los enlaces y la cola a la vez",
+    "criterio": "DADO una persona tramitadora, CUANDO pulsa «Gestor E2E» en el menú, ENTONCES se abre la pantalla con la lista de enlaces activos (Nemotécnico, Título, Ordinal, F. alta, F. baja y Motivo) y, debajo, el panel de la cola con «Ahora» y «Ayer».",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Comprueba que el menú lateral tiene «Gestor E2E» (ya no «Gestión batch E2E»).",
+      "Pulsa «Gestor E2E» en el menú lateral ((dirección del entorno)/e2e).",
+      "Mira la lista de enlaces, las acciones bajo ella y el panel «Cola de exportación E2E»."
+    ],
+    "esperado": "La pantalla se titula «Gestor E2E». El modo por defecto es «Activos». La lista tiene las columnas Nemotécnico, Título, Ordinal, F. alta, F. baja y Motivo y el contador «N enlaces». Bajo la lista están «Desvincular», «Exportar a E2E ahora» y «Generar JSON», desactivados con el aviso «Seleccione un enlace de la lista para actuar sobre él.». El panel de la cola muestra «Ahora», «Ayer», los contadores «Pendiente», «Enviado» y «Error», «Refrescar» y «Generado el …».",
+    "ref": "00_EXPEDIENTES forms/Form_FormE2EGestionEnlaces.cls:203 (EsAdministrador) · 00_EXPEDIENTES modules/FormE2EGestionEnlacesLogic.bas:442-493 · src/web/GestorE2e.tsx · design/gestor-e2e/03-enlaces-con-cola-a-la-vista.html"
+  },
+  {
+    "id": "EU02",
+    "area": "Lista de enlaces",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Los modos Activos, Histórico y Todos filtran los enlaces como el Gestor del Access",
+    "criterio": "DADO enlaces vivos y dados de baja, CUANDO la tramitadora cambia el modo, ENTONCES «Activos» muestra solo los vivos, «Histórico» solo los dados de baja y «Todos» ambos, siempre las raíces de familia, de más reciente a más antigua por fecha de alta.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Gestor E2E» en el menú lateral ((dirección del entorno)/e2e).",
+      "Escribe «UATGE» en «Buscar» (deja el modo «Activos»).",
+      "Pulsa «Histórico».",
+      "Pulsa «Todos»."
+    ],
+    "esperado": "«Activos»: aparecen UATGE01, UATGE02, UATGE03, UATGE06 y UATGE07 (sin F. baja) y no UATGE04 ni UATGE05, con UATGE01, UATGE02 y UATGE03 por este orden (F. alta más reciente primero); los hijos (lotes y basados) no aparecen. «Histórico»: solo UATGE04 y UATGE05, con F. baja. «Todos»: los siete, con UATGE01 el primero.",
+    "ref": "00_EXPEDIENTES modules/FormE2EGestionEnlacesLogic.bas:461-468 (modos) y :474 (solo raíces), :486-487 (ORDER BY FechaAlta DESC) · src/server/e2e-gestor.ts"
+  },
+  {
+    "id": "EU03",
+    "area": "Lista de enlaces",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "La columna Motivo muestra el motivo real de la baja",
+    "criterio": "DADO enlaces dados de baja, CUANDO la tramitadora abre el modo «Histórico», ENTONCES la columna «Motivo» muestra el motivo guardado de cada baja, que el Gestor del Access dejaba siempre vacío.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Gestor E2E» en el menú lateral ((dirección del entorno)/e2e).",
+      "Pulsa «Histórico» y escribe «UATGE» en «Buscar».",
+      "Mira la columna «Motivo» de UATGE04 y de UATGE05."
+    ],
+    "esperado": "UATGE04 muestra «Baja desde form de Gestión» y UATGE05 muestra «Manual desde Gestión»; en «Activos» la columna «Motivo» de las filas vivas lleva el guion «—» de «sin dato».",
+    "ref": "docs/defectos-legacy.md (Gestor E2E › Lista de enlaces: Motivo vacío) · 00_EXPEDIENTES modules/FormE2EGestionEnlacesLogic.bas:13,:48-54,:313-338 · DysTelefonica/Expedientes#393"
+  },
+  {
+    "id": "EU04",
+    "area": "Lista de enlaces",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "La palabra de búsqueda encuentra por título, nemotécnico, código exacto o id",
+    "criterio": "DADO la lista de enlaces, CUANDO la tramitadora escribe un texto, ENTONCES se muestran los enlaces cuyo título o nemotécnico lo contienen, cuyo código es exactamente el texto o cuyo id es el texto; si no hay ninguno, la pantalla lo dice y permite limpiar la búsqueda.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Gestor E2E» en el menú lateral ((dirección del entorno)/e2e).",
+      "Escribe «Gestor E2E uno» en «Buscar» (parte del título).",
+      "Cambia el texto por «uatge02» (nemotécnico, sin distinguir mayúsculas).",
+      "Cambia el texto por «UAT-GE-03» (código exacto) y después por «9621» (id).",
+      "Cambia el texto por «UAT-GE» (código incompleto) y pulsa «Limpiar la búsqueda»."
+    ],
+    "esperado": "Con el título solo sale UATGE01; con «uatge02» solo UATGE02; con «UAT-GE-03» y con «9621» solo UATGE03; con «UAT-GE» sale «Ningún enlace coincide con «UAT-GE»» porque el código se compara entero, y «Limpiar la búsqueda» vacía el cuadro y vuelve la lista completa.",
+    "ref": "00_EXPEDIENTES modules/FormE2EGestionEnlacesLogic.bas:476-484 (palabra de búsqueda) · src/server/e2e-gestor.ts"
+  },
+  {
+    "id": "EU05",
+    "area": "Lista de enlaces",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Los asteriscos e interrogaciones de la búsqueda se tratan como texto",
+    "criterio": "DADO la lista de enlaces, CUANDO la tramitadora busca un texto con «*» o «?», ENTONCES la búsqueda los trata como caracteres literales: solo salen los enlaces que contienen ese texto, sin patrones; el Gestor del Access no encontraba nada.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Gestor E2E» en el menú lateral ((dirección del entorno)/e2e).",
+      "Escribe «*» en «Buscar».",
+      "Escribe «Gestor?» en «Buscar».",
+      "Pulsa «Todos» y escribe «(baja)»."
+    ],
+    "esperado": "«*» y «Gestor?» no coinciden con ningún título («Ningún enlace coincide con «*»»), porque ninguno contiene esos caracteres y no actúan como comodines. «(baja)» en «Todos» sí encuentra UATGE04 y UATGE05 (sus títulos terminan en «(baja)»), a diferencia de un patrón.",
+    "ref": "docs/defectos-legacy.md (Gestor E2E › Lista de enlaces: * y ?) · 00_EXPEDIENTES modules/FormE2EGestionEnlacesLogic.bas:477-481 · DysTelefonica/Expedientes#393"
+  },
+  {
+    "id": "EU06",
+    "area": "Familia",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Al elegir un enlace se ve «Familia: N hijos» y sus miembros",
+    "criterio": "DADO un enlace raíz con hijos, CUANDO la tramitadora lo selecciona, ENTONCES el pie de la lista dice «Familia: N hijos» (solo los hijos directos) y «Ver miembros» despliega toda la familia con su tipo y su ordinal; las tres acciones se habilitan.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Gestor E2E» en el menú lateral ((dirección del entorno)/e2e).",
+      "Escribe «UATGE01» en «Buscar» y pulsa la fila de UATGE01.",
+      "Pulsa «Ver miembros».",
+      "Pulsa la fila de otro enlace (o cambia a «Histórico» y elige UATGE04)."
+    ],
+    "esperado": "UATGE01: «Familia: 2 hijos» (dos lotes; el basado cuelga de un lote y no cuenta) y «Actúan sobre la familia completa: 4 expedientes (la raíz y toda su descendencia).» Los miembros salen en anchura (AM, lote 01, lote 02 y el basado del lote 01), con ordinales #5601, #5602, #5604 y #5603; «Desvincular», «Exportar a E2E ahora» y «Generar JSON» están activos. UATGE04 (baja) indica «Este enlace está dado de baja desde el 30/09/2026: solo puede generarse su JSON.» y solo «Generar JSON» está activo.",
+    "ref": "00_EXPEDIENTES modules/FormE2EGestionEnlacesLogic.bas:644-669 (ContarDescendientes) y :586-591 (HabilitarDesvincular) · src/server/e2e-gestor.ts (familia)"
+  },
+  {
+    "id": "EU07",
+    "area": "Exportar a E2E ahora",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "«Exportar a E2E ahora» encola la familia y la fila nueva aparece como Manual y Pendiente",
+    "criterio": "DADO un enlace activo, CUANDO la tramitadora pulsa «Exportar a E2E ahora», ENTONCES la web avisa de que el JSON se ha generado y encolado (no «enviado») y la cola muestra al instante una fila nueva «Manual» en estado «Pendiente».",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Gestor E2E» en el menú lateral ((dirección del entorno)/e2e).",
+      "Anota los contadores «Pendiente» del panel de la cola y el total de «Ahora».",
+      "Escribe «UATGE01» en «Buscar», pulsa su fila y pulsa «Exportar a E2E ahora»."
+    ],
+    "esperado": "Mensaje «JSON generado y encolado para su exportación: lo entregará el siguiente ciclo del proceso de E2E.» seguido de la fila de la cola y de «en estado «Pendiente»». La cola pasa a «Ahora», la fila nueva (IDExpediente raíz, TipoOrigen «Manual», estado «Pendiente», con su F. detección y sin F. procesado) es la primera y se resalta; el contador «Pendiente» y el total suben en uno.",
+    "ref": "00_EXPEDIENTES modules/ManualE2EExport.bas:71-209 (E2EQueue_EnqueueFamilySnapshot) · 00_EXPEDIENTES modules/FormE2EGestionEnlacesLogic.bas:180-210 · odd/tasks/gestor-e2e.md (S3, S7, L4)"
+  },
+  {
+    "id": "EU08",
+    "area": "Generar JSON",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "«Generar JSON» descarga el fichero con el nombre del Access y sin BOM",
+    "criterio": "DADO cualquier enlace (también uno dado de baja), CUANDO la tramitadora pulsa «Generar JSON», ENTONCES el navegador descarga E2E_Expediente_<ID>_<yyyymmddhhnnss>.json, en UTF-8 sin BOM y con JSON válido, y la pantalla lo confirma.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Gestor E2E» en el menú lateral ((dirección del entorno)/e2e).",
+      "Escribe «UATGE03» en «Buscar», pulsa su fila y pulsa «Generar JSON».",
+      "Abre el fichero descargado.",
+      "Pulsa «Histórico», elige UATGE04 y pulsa «Generar JSON»."
+    ],
+    "esperado": "Se descarga E2E_Expediente_9621_<fecha y hora>.json (14 cifras), el mensaje dice «JSON generado: E2E_Expediente_9621_<…>.json (descargado en su navegador).», el fichero empieza por «{» (sin BOM) y es JSON válido. Con UATGE04 (baja) también se descarga, como E2E_Expediente_9631_<…>.json.",
+    "ref": "00_EXPEDIENTES forms/Form_FormE2EGestionEnlaces.cls:146-189 (ComandoGenerarJSON_Click; nombre en :172-173) · 00_EXPEDIENTES modules/FormE2EGestionEnlacesLogic.bas:372-399 · odd/tasks/gestor-e2e.md (S4, L3)"
+  },
+  {
+    "id": "EU09",
+    "area": "Desvincular",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "«Desvincular» pide confirmación con el número de expedientes y el enlace pasa a Histórico",
+    "criterio": "DADO un enlace activo con familia, CUANDO la tramitadora pulsa «Desvincular», ENTONCES la web pide confirmación indicando cuántos expedientes se desvinculan; «Cancelar» no cambia nada y «Desvincular» da de baja a toda la familia con el motivo «Baja desde form de Gestión», y el enlace pasa a «Histórico».",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Gestor E2E» en el menú lateral ((dirección del entorno)/e2e).",
+      "Escribe «UATGE02» en «Buscar», pulsa su fila y pulsa «Desvincular».",
+      "Pulsa «Cancelar».",
+      "Pulsa «Desvincular» otra vez y confírmalo con «Desvincular» en el cuadro.",
+      "Pulsa «Ver en Histórico»."
+    ],
+    "esperado": "El cuadro pregunta «¿Desvincular «UATGE02» y toda su familia (3 expedientes) de E2E? Se les dará de baja con el motivo «Baja desde form de Gestión».». Al cancelar la lista no cambia. Al confirmar sale «Expediente 9611 y toda su familia desvinculados de E2E» y UATGE02 deja «Activos»; en «Histórico» aparece con su F. baja de hoy y el motivo «Baja desde form de Gestión», y sus tres acciones de escritura están desactivadas (solo «Generar JSON»).",
+    "ref": "00_EXPEDIENTES forms/Form_FormE2EGestionEnlaces.cls:76-111 (ComandoDesvincular_Click; mensaje en :101) · 00_EXPEDIENTES modules/FormE2EGestionEnlacesLogic.bas:603-634 · odd/tasks/gestor-e2e.md (S9, L6)"
+  },
+  {
+    "id": "EU10",
+    "area": "Cola",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "La sección Ayer muestra cada fila una sola vez, con sus contadores",
+    "criterio": "DADO filas de la cola procesadas y verificadas ayer, CUANDO la tramitadora abre «Ayer», ENTONCES cada fila sale una sola vez y los contadores cuentan filas distintas (el Access duplicaba las filas procesadas y verificadas el mismo día).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Gestor E2E» en el menú lateral ((dirección del entorno)/e2e).",
+      "En el panel de la cola, pulsa «Ayer».",
+      "Cuenta las filas y lee el resumen sobre la tabla."
+    ],
+    "esperado": "La tabla de ayer tiene las filas con IDExpediente 9601 (Procesado) y 9611 (Fallido, con su motivo del fallo) una sola vez cada una; el resumen dice «Total ayer = 2 filas (0 pendientes + 1 procesadas + 1 fallidas)». La fila pendiente de 9621 (sin procesar) no está en ayer.",
+    "ref": "docs/defectos-legacy.md (Gestor E2E › Panel de cola: AYER duplicado) · 00_EXPEDIENTES modules/E2EColaHtmlSnapshot.bas:213-253 (UNION ALL en :246) · DysTelefonica/Expedientes#393"
+  },
+  {
+    "id": "EU11",
+    "area": "Cola",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "«Refrescar» actualiza la cola y la hora de «Generado el»",
+    "criterio": "DADO el panel de la cola abierto, CUANDO la tramitadora pulsa «Refrescar» tras un cambio en la cola, ENTONCES el panel recoge las filas y los contadores nuevos y actualiza «Generado el …».",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Gestor E2E» en el menú lateral ((dirección del entorno)/e2e).",
+      "Anota «Generado el …» y el total de «Ahora».",
+      "Abre la pantalla en otra pestaña del navegador con la misma sesión, elige UATGE01 y pulsa «Exportar a E2E ahora».",
+      "Vuelve a la primera pestaña y pulsa «Refrescar»."
+    ],
+    "esperado": "Antes de pulsar «Refrescar», la primera pestaña conserva el total anterior; después, el total de «Ahora» sube en uno, aparece la fila Manual/Pendiente y «Generado el …» muestra una hora posterior.",
+    "ref": "00_EXPEDIENTES modules/E2EColaHtmlSnapshot.bas:425-477 (totales) y :217-310 · odd/tasks/gestor-e2e.md (S5, L3)"
+  },
+  {
+    "id": "EU12",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "En «Ver como» se ve todo el Gestor E2E, pero sin acciones, y se explica por qué",
+    "criterio": "DADO una persona administradora en modo «Ver como» una tramitadora, CUANDO abre el Gestor E2E y elige un enlace, ENTONCES ve la lista, la familia y la cola, pero «Desvincular», «Exportar a E2E ahora» y «Generar JSON» están desactivados y la pantalla dice que «Ver como» es de solo lectura.",
+    "pasos": [
+      "Inicia sesión como administradora ((usuario de prueba), contraseña (clave de pruebas)), entra en «Personas» (/admin/personas), pulsa «Ver como Tramitadora», escribe un motivo y pulsa «Empezar a ver como Tramitadora».",
+      "Pulsa «Gestor E2E» en el menú lateral.",
+      "Escribe «UATGE01» en «Buscar», pulsa su fila y pulsa «Ver miembros».",
+      "Mira las tres acciones y el aviso junto a ellas.",
+      "Pulsa «Salir» en el aviso superior."
+    ],
+    "esperado": "El menú tiene «Gestor E2E» habilitado. La lista, «Familia: 2 hijos», los miembros y el panel de la cola se ven; las tres acciones están desactivadas y el aviso dice ««Ver como» es de solo lectura: las acciones están desactivadas.».",
+    "ref": "odd/tasks/gestor-e2e.md (S8, L6) · src/web/GestorE2e.tsx · AGENTS.md «Identidad» («Ver como» solo lectura)"
+  },
+  {
+    "id": "EU13",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "En «Actuar como» las acciones del Gestor E2E funcionan a nombre de la persona suplantada",
+    "criterio": "DADO una persona administradora en «Actuar como» una tramitadora, CUANDO elige un enlace activo y pulsa «Exportar a E2E ahora», ENTONCES la acción se realiza y la fila de la cola queda a nombre de la tramitadora suplantada.",
+    "pasos": [
+      "Inicia sesión como administradora ((usuario de prueba), contraseña (clave de pruebas)), entra en «Personas» (/admin/personas), pulsa «Ver como Tramitadora», escribe un motivo y pulsa «Empezar a ver como Tramitadora».",
+      "Pulsa «Actuar como Tramitadora» y escribe el motivo «Prueba UAT del Gestor E2E».",
+      "Abre «Gestor E2E», escribe «UATGE01» en «Buscar», pulsa su fila y pulsa «Exportar a E2E ahora»."
+    ],
+    "esperado": "Aparece el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario». Las tres acciones están activas, «Exportar a E2E ahora» muestra el mensaje con «encolado» y la cola recoge la fila nueva Manual/Pendiente.",
+    "ref": "AGENTS.md «Identidad» («Actuar como») · src/web/api.ts (X-Confirmar-Actuar) · src/server/e2e-gestor.ts"
+  },
+  {
+    "id": "EU14",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Una persona técnica no puede usar el Gestor E2E",
+    "criterio": "DADO una persona con perfil técnico, CUANDO mira el menú y abre /e2e, ENTONCES la entrada «Gestor E2E» está deshabilitada y la dirección muestra «Solo para personas tramitadoras».",
+    "pasos": [
+      "Inicia sesión como técnico: (usuario de prueba) con la contraseña de pruebas.",
+      "Mira la entrada «Gestor E2E» del menú lateral.",
+      "Abre (dirección del entorno)/e2e."
+    ],
+    "esperado": "La entrada del menú aparece desactivada con «Solo personas tramitadoras» y /e2e muestra «Solo para personas tramitadoras. Esta página no está disponible con tu perfil.», sin lista ni cola.",
+    "ref": "00_EXPEDIENTES forms/Form_FormE2EGestionEnlaces.cls:203 (EsAdministrador) · src/web/Sidebar.tsx · src/web/SinAcceso.tsx"
+  },
+  {
+    "id": "EU15",
+    "area": "Accesibilidad",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Los guiones de «sin dato» del Gestor E2E se leen con contraste suficiente",
+    "criterio": "DADO la pantalla del Gestor E2E, CUANDO se miran las celdas sin dato (F. baja, Motivo, F. procesado), ENTONCES el guion «—» tiene un contraste de al menos 4,5:1 con el fondo (WCAG AA) y los lectores de pantalla leen su significado.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Gestor E2E» en el menú lateral ((dirección del entorno)/e2e).",
+      "Escribe «UATGE01» en «Buscar» y mira los guiones de las columnas «F. baja» y «Motivo».",
+      "Mide el color del guion frente al fondo de la fila."
+    ],
+    "esperado": "Los guiones se ven con el color de texto secundario de la aplicación (contraste mayor que 4,5:1 sobre blanco) y cada uno lleva un texto oculto («Sin baja», «Sin motivo») para lectores de pantalla.",
+    "ref": "odd/tasks/gestor-e2e.md (L11: comentarios de contraste del canvas) · design/system.md · src/web/styles.css (.nul)"
+  },
+  {
+    "id": "ED01",
+    "area": "Exportar a E2E ahora",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "«Exportar a E2E ahora» inserta una fila Manual/Pendiente en TbE2ECola, sin fichero y sin escribir los hashes de la raíz",
+    "criterio": "DADO un enlace activo de una familia, CUANDO la tramitadora pulsa «Exportar a E2E ahora», ENTONCES se inserta una fila en TbE2ECola con IDExpediente = raíz, TipoOrigen «Manual», Estado «Pendiente», EstadoImportacion «Pendiente», el ordinal de la secuencia de la cola, el id de la Lanzadera de quien exporta, JSONGenerado y el HashDetectado de la familia; no se escribe ningún fichero en la carpeta de entrada de E2E (lo entregará el drainer de Automatización) ni se cambian HashActual ni HashUltimaExportacion de la raíz.",
+    "pasos": [
+      "Anota las filas de TbE2ECola de la raíz 9601, los ficheros de la carpeta de entrada de E2E del entorno de UAT y los hashes de TbExpedientes del 9601.",
+      "Entra como tramitadora y pulsa «Exportar a E2E ahora» sobre UATGE01 (familia {9601, 9602, 9603, 9604}).",
+      "Comprueba en SQL la fila nueva, que la carpeta no ha cambiado, que los hashes de la raíz siguen igual y que el JSON lleva los cuatro miembros.",
+      "Pulsa «Exportar a E2E ahora» otra vez sobre el mismo enlace."
+    ],
+    "esperado": "Una fila nueva (Manual, Pendiente, Pendiente, id de Lanzadera 900003, hashdetectado de 10 dígitos, jsongenerado con los cuatro expedientes); la carpeta de entrada y los hashes de la raíz no cambian; la segunda exportación inserta otra fila con otro ordinal (sin comparar hashes ni deduplicar).",
+    "ref": "00_EXPEDIENTES modules/ManualE2EExport.bas:71-209 · odd/tasks/gestor-e2e.md (S3, L4) · src/server/e2e-gestor.ts · src/server/e2e-exportacion/exportar.ts"
+  },
+  {
+    "id": "ED02",
+    "area": "Generar JSON",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "«Generar JSON» guarda los ordinales que faltan y descarga el JSON sin BOM con el nombre del Access",
+    "criterio": "DADO una familia con un miembro sin ordinal E2E, CUANDO se genera el JSON, ENTONCES el servidor asigna y guarda en TbExpedientes el ordinal que falta, devuelve el adjunto E2E_Expediente_<ID>_<yyyymmddhhnnss>.json en UTF-8 sin BOM y no escribe en la cola, ni en los enlaces, ni en los hashes.",
+    "pasos": [
+      "Consulta en SQL el ordinal del lote 9642 (sin ordinal) y las filas de TbE2ECola, TbE2EEnlaces y los hashes del 9641.",
+      "Entra como tramitadora y pulsa «Generar JSON» sobre UATGE06 (llamada POST /api/expedientes/9641/e2e/json).",
+      "Comprueba la cabecera Content-Disposition, que los tres primeros bytes no son EF BB BF y que el cuerpo es JSON válido con los dos miembros.",
+      "Vuelve a consultar el SQL del primer paso."
+    ],
+    "esperado": "El lote 9642 pasa de ordinal nulo a un ordinal nuevo (el del AM 9641 sigue en 5641); la respuesta es 200 con «attachment; filename=E2E_Expediente_9641_<14 cifras>.json»; el cuerpo no empieza por EF BB BF; la cola, los enlaces y los hashes no cambian.",
+    "ref": "00_EXPEDIENTES forms/Form_FormE2EGestionEnlaces.cls:146-189 · 00_EXPEDIENTES modules/FormE2EGestionEnlacesLogic.bas:372-399 · odd/tasks/gestor-e2e.md (S4, L8, L10) · src/server/e2e-gestor.ts"
+  },
+  {
+    "id": "ED03",
+    "area": "Desvincular",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "«Desvincular» da de baja los enlaces vivos de la familia con el motivo «Baja desde form de Gestión» sin tocar la cola",
+    "criterio": "DADO una familia con enlaces vivos, CUANDO la tramitadora confirma «Desvincular», ENTONCES TbE2EEnlaces recibe FechaBaja, IDUsuarioBaja (id de la Lanzadera) y MotivoBaja «Baja desde form de Gestión» en cada enlace vivo de la familia (tantos como indicaba la confirmación), y no cambia TbE2ECola; el OrdinalE2E de cada expediente de la familia pasa a NULL (como DesvincularFamilia del Access) y el ordinal del propio enlace se conserva.",
+    "pasos": [
+      "Consulta en SQL los enlaces de la familia 9651, 9652 y 9653, el recuento de TbE2ECola y los OrdinalE2E de TbExpedientes.",
+      "Entra como tramitadora y pulsa «Desvincular» sobre UATGE07, comprobando que la confirmación dice «3 expedientes» (y no antes: cancela primero y verifica que el SQL no cambia).",
+      "Confirma y vuelve a consultar el SQL."
+    ],
+    "esperado": "Antes de confirmar nada cambia. Después, los tres enlaces tienen fechabaja, idusuariobaja 900003 y motivobaja «Baja desde form de Gestión» (con su ordinale2e 5651, 5652 y 5653); la cola queda con el mismo número de filas y los tres expedientes tienen ordinale2e NULL.",
+    "ref": "00_EXPEDIENTES forms/Form_FormE2EGestionEnlaces.cls:76-111 · 00_EXPEDIENTES modules/FormE2EGestionEnlacesLogic.bas:603-634 · odd/tasks/gestor-e2e.md (S9, L6)"
+  },
+  {
+    "id": "ED04",
+    "area": "Permisos",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "titulo": "La API del Gestor E2E rechaza a la persona técnica y las escrituras en «Ver como» y sin confirmación al actuar",
+    "criterio": "DADO la API del Gestor E2E, CUANDO la llama una persona técnica, una administradora en «Ver como» o en «Actuar como» sin la cabecera X-Confirmar-Actuar, ENTONCES lecturas y escrituras se rechazan como corresponde y no cambia ningún dato.",
+    "pasos": [
+      "Como técnico: GET /api/e2e/enlaces, GET /api/e2e/cola y POST /api/expedientes/9601/e2e/exportar.",
+      "Como administradora en «Ver como Tramitadora»: GET /api/e2e/enlaces (lectura) y POST /api/expedientes/9601/e2e/exportar.",
+      "Como administradora en «Actuar como Tramitadora»: POST /api/expedientes/9601/e2e/exportar sin y con X-Confirmar-Actuar: 1.",
+      "Compara el número de filas de TbE2ECola entre cada paso."
+    ],
+    "esperado": "Técnico: 403 «Solo las personas tramitadoras pueden usar el Gestor E2E.» en las tres llamadas. «Ver como»: la lectura devuelve 200 y la escritura 403. «Actuar como» sin cabecera: 428 sin cambios; con cabecera: 200 y una fila nueva en la cola.",
+    "ref": "src/server/e2e-gestor.ts (tramitadorDe) · src/server/identidad (hook de suplantación) · AGENTS.md «Identidad»"
+  },
+  {
+    "id": "ED05",
+    "area": "Cola",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "titulo": "El panel AHORA muestra el ordinal de la propia fila de la cola y el panel AYER cuenta filas distintas",
+    "criterio": "DADO filas de la cola, CUANDO se consulta GET /api/e2e/cola, ENTONCES el ordinal de cada fila de AHORA es el OrdinalE2E de TbE2ECola (no el del expediente) y AYER devuelve cada fila una sola vez con totales coherentes con sus filas.",
+    "pasos": [
+      "Consulta TbE2ECola en SQL (las filas sembradas 8001 a 8003 y las del caso ED01).",
+      "Llama como tramitadora a GET /api/e2e/cola.",
+      "Compara cada fila de AHORA con la de TbE2ECola, y los totales y filas de AYER con las filas de ayer según SQL (8001 y 8002)."
+    ],
+    "esperado": "Todas las filas de AHORA tienen el ordinal de TbE2ECola; las filas de AYER son 8001 (Procesado) y 8002 (Fallido) una vez cada una, con total 2, procesadas 1, fallidas 1 y pendientes 0; AHORA trae como máximo 50 filas.",
+    "ref": "00_EXPEDIENTES modules/E2EColaHtmlSnapshot.bas:213-253, :292-298 · docs/defectos-legacy.md (Gestor E2E › Panel de cola) · DysTelefonica/Expedientes#393"
+  },
+  {
+    "id": "ED06",
+    "area": "Pruebas automáticas",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "titulo": "Las pruebas automáticas del Gestor E2E (API y lógica de la pantalla) pasan",
+    "criterio": "DADO el código del Gestor E2E, CUANDO se ejecutan sus pruebas de Vitest, ENTONCES pasan todas: las de la API (tests/e2e-gestor.test.ts) y las de la lógica de la pantalla (src/web/gestor-e2e.test.ts).",
+    "pasos": [
+      "Ejecuta `node_modules/.bin/vitest run tests/e2e-gestor.test.ts src/web/gestor-e2e.test.ts`."
+    ],
+    "esperado": "Todas las pruebas de los dos ficheros pasan.",
+    "ref": "tests/e2e-gestor.test.ts · src/web/gestor-e2e.test.ts"
+  }
+]

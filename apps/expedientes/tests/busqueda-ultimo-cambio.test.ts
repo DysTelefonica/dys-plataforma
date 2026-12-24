@@ -7,9 +7,9 @@ import type { Identidad } from "../src/server/identidad/puerto.js";
 import { registrarUltimoCambio } from "../src/server/ultimo-cambio.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
+  ADMIN1,
   CONSULTA,
   limpiarEstado,
-  MARTA,
   SESSION_SECRET,
   sesionDe,
   TRAMITADORA,
@@ -34,23 +34,23 @@ const EXP_B = 9812;
 const EXP_C = 9813;
 const IDS = [EXP_A, EXP_B, EXP_C];
 
-const lanzadera = { carla: 0, marta: 0, pelayo: 0 };
-const idWeb = { carla: 0, pelayo: 0 };
+const lanzadera = { tramitadora1: 0, admin1: 0, consulta3: 0 };
+const idWeb = { tramitadora1: 0, consulta3: 0 };
 
 beforeAll(async () => {
   bd = await crearBd();
   await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   const { rows } = await sql<{ id: number; email: string; lanzadera: number }>`
     SELECT id, email, id_lanzadera AS lanzadera FROM expedientes.usuarios
-    WHERE email IN (${TRAMITADORA}, ${MARTA}, ${CONSULTA})`.execute(bd.db);
+    WHERE email IN (${TRAMITADORA}, ${ADMIN1}, ${CONSULTA})`.execute(bd.db);
   for (const u of rows) {
     if (u.email === TRAMITADORA) {
-      lanzadera.carla = u.lanzadera;
-      idWeb.carla = u.id;
-    } else if (u.email === MARTA) lanzadera.marta = u.lanzadera;
+      lanzadera.tramitadora1 = u.lanzadera;
+      idWeb.tramitadora1 = u.id;
+    } else if (u.email === ADMIN1) lanzadera.admin1 = u.lanzadera;
     else {
-      lanzadera.pelayo = u.lanzadera;
-      idWeb.pelayo = u.id;
+      lanzadera.consulta3 = u.lanzadera;
+      idWeb.consulta3 = u.id;
     }
   }
 });
@@ -89,7 +89,7 @@ const leer = async (email: string) =>
 
 const MOTIVO = "Comprobar el pie de la búsqueda que ve la persona";
 async function comoSujeto(sujeto: number) {
-  const headers = await sesionDe(app, MARTA);
+  const headers = await sesionDe(app, ADMIN1);
   const res = await app.inject({
     method: "POST",
     url: "/api/suplantacion",
@@ -117,57 +117,53 @@ describe("GET /api/busqueda/ultimo-cambio", () => {
   });
 
   it("a una tramitadora con fila le da el texto del legacy: nombre, Nº Exp (CodExp) y fecha dd/mm/aaaa con hora H:mm:ss", async () => {
-    await fila(EXP_A, lanzadera.carla, "2026-12-14 09:05:07");
+    await fila(EXP_A, lanzadera.tramitadora1, "2026-12-14 09:05:07");
     const antes = await instantanea();
     const res = await leer(TRAMITADORA);
     expect(res.statusCode, res.body).toBe(200);
     expect(res.json()).toEqual({
-      texto:
-        "Última modificación por Persona Prueba06 para el Exp 26/9811 el 14/12/2026 9:05:07",
+      texto: "Última modificación por Tramitadora 01 para el Exp 26/9811 el 14/12/2026 9:05:07",
     });
     expect(await instantanea()).toBe(antes);
   });
 
   it("la hora a medianoche no se escribe, como la conversión de fecha a texto de VBA", async () => {
-    await fila(EXP_A, lanzadera.carla, "2026-12-03 00:00:00");
+    await fila(EXP_A, lanzadera.tramitadora1, "2026-12-03 00:00:00");
     expect((await leer(TRAMITADORA)).json()).toEqual({
-      texto: "Última modificación por Persona Prueba06 para el Exp 26/9811 el 03/12/2026",
+      texto: "Última modificación por Tramitadora 01 para el Exp 26/9811 el 03/12/2026",
     });
   });
 
   it("lee la fila de la persona conectada, no la última de cualquiera", async () => {
-    await fila(EXP_A, lanzadera.carla, "2026-12-10 08:00:00");
-    await fila(EXP_B, lanzadera.marta, "2026-12-14 10:00:00");
-    await fila(EXP_B, lanzadera.pelayo, "2026-12-15 10:00:00");
+    await fila(EXP_A, lanzadera.tramitadora1, "2026-12-10 08:00:00");
+    await fila(EXP_B, lanzadera.admin1, "2026-12-14 10:00:00");
+    await fila(EXP_B, lanzadera.consulta3, "2026-12-15 10:00:00");
     expect((await leer(TRAMITADORA)).json()).toEqual({
-      texto:
-        "Última modificación por Persona Prueba06 para el Exp 26/9811 el 10/12/2026 8:00:00",
+      texto: "Última modificación por Tramitadora 01 para el Exp 26/9811 el 10/12/2026 8:00:00",
     });
-    expect((await leer(MARTA)).json()).toEqual({
-      texto:
-        "Última modificación por Persona Prueba01 para el Exp 26/9812 el 14/12/2026 10:00:00",
+    expect((await leer(ADMIN1)).json()).toEqual({
+      texto: "Última modificación por Administradora 01 para el Exp 26/9812 el 14/12/2026 10:00:00",
     });
   });
 
   it("si la persona tiene varias filas, la de fecha más reciente (ORDER BY FechaCambio DESC)", async () => {
-    await fila(EXP_A, lanzadera.carla, "2026-12-10 08:00:00");
-    await fila(EXP_B, lanzadera.carla, "2026-12-12 23:59:59");
-    await fila(EXP_A, lanzadera.carla, "2026-12-11 12:00:00");
+    await fila(EXP_A, lanzadera.tramitadora1, "2026-12-10 08:00:00");
+    await fila(EXP_B, lanzadera.tramitadora1, "2026-12-12 23:59:59");
+    await fila(EXP_A, lanzadera.tramitadora1, "2026-12-11 12:00:00");
     expect((await leer(TRAMITADORA)).json()).toEqual({
-      texto:
-        "Última modificación por Persona Prueba06 para el Exp 26/9812 el 12/12/2026 23:59:59",
+      texto: "Última modificación por Tramitadora 01 para el Exp 26/9812 el 12/12/2026 23:59:59",
     });
   });
 
   it("sin fila en TbUltimoCambio, «Aún sin registrar»", async () => {
-    await fila(EXP_B, lanzadera.marta, "2026-12-14 10:00:00");
+    await fila(EXP_B, lanzadera.admin1, "2026-12-14 10:00:00");
     const antes = await instantanea();
     expect((await leer(TRAMITADORA)).json()).toEqual({ texto: "Aún sin registrar" });
     expect(await instantanea()).toBe(antes);
   });
 
   it("el técnico (solo lectura) no ve el pie aunque tenga fila", async () => {
-    await fila(EXP_A, lanzadera.pelayo, "2026-12-14 09:05:07");
+    await fila(EXP_A, lanzadera.consulta3, "2026-12-14 09:05:07");
     const res = await leer(CONSULTA);
     expect(res.statusCode, res.body).toBe(200);
     expect(res.json()).toEqual({ texto: null });
@@ -178,73 +174,71 @@ describe("GET /api/busqueda/ultimo-cambio", () => {
   });
 
   it("«Ver como» una tramitadora enseña la fila de ella, no la de quien mira", async () => {
-    await fila(EXP_A, lanzadera.carla, "2026-12-10 08:00:00");
-    await fila(EXP_B, lanzadera.marta, "2026-12-14 10:00:00");
-    const headers = await comoSujeto(idWeb.carla);
+    await fila(EXP_A, lanzadera.tramitadora1, "2026-12-10 08:00:00");
+    await fila(EXP_B, lanzadera.admin1, "2026-12-14 10:00:00");
+    const headers = await comoSujeto(idWeb.tramitadora1);
     const res = await app.inject({ method: "GET", url: URL, headers });
     expect(res.json()).toEqual({
-      texto:
-        "Última modificación por Persona Prueba06 para el Exp 26/9811 el 10/12/2026 8:00:00",
+      texto: "Última modificación por Tramitadora 01 para el Exp 26/9811 el 10/12/2026 8:00:00",
     });
   });
 
   it("«Ver como» un técnico lo oculta, como al propio técnico", async () => {
-    await fila(EXP_B, lanzadera.marta, "2026-12-14 10:00:00");
-    const headers = await comoSujeto(idWeb.pelayo);
+    await fila(EXP_B, lanzadera.admin1, "2026-12-14 10:00:00");
+    const headers = await comoSujeto(idWeb.consulta3);
     const res = await app.inject({ method: "GET", url: URL, headers });
     expect(res.json()).toEqual({ texto: null });
   });
 
   it("fila con expediente inexistente → «Desconocido»; sin fecha → «Desconocida»; CodExp nulo queda vacío", async () => {
-    await fila(777_000_001, lanzadera.carla, null);
+    await fila(777_000_001, lanzadera.tramitadora1, null);
     expect((await leer(TRAMITADORA)).json()).toEqual({
-      texto: "Última modificación por Persona Prueba06 para el Exp Desconocido el Desconocida",
+      texto: "Última modificación por Tramitadora 01 para el Exp Desconocido el Desconocida",
     });
     await sql`DELETE FROM expedientes_legacy.tbultimocambio`.execute(bd.db);
-    await fila(EXP_C, lanzadera.carla, "2026-12-14 09:05:07");
+    await fila(EXP_C, lanzadera.tramitadora1, "2026-12-14 09:05:07");
     expect((await leer(TRAMITADORA)).json()).toEqual({
-      texto: "Última modificación por Persona Prueba06 para el Exp  el 14/12/2026 9:05:07",
+      texto: "Última modificación por Tramitadora 01 para el Exp  el 14/12/2026 9:05:07",
     });
   });
 
   it("el nombre sale de la Lanzadera si la persona consta en ella (Usuario.Nombre de TbUsuariosAplicaciones)", async () => {
     await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones (id, correousuario, nombre, activado)
-      VALUES (${lanzadera.carla}, 'carla.lz@ejemplo.invalid', 'Carla De La Lanzadera', -1)`.execute(
+      VALUES (${lanzadera.tramitadora1}, 'lanzadera01@ejemplo.invalid', 'Persona Lanzadera 01', -1)`.execute(
       bd.db,
     );
     try {
-      await fila(EXP_A, lanzadera.carla, "2026-12-14 09:05:07");
+      await fila(EXP_A, lanzadera.tramitadora1, "2026-12-14 09:05:07");
       expect((await leer(TRAMITADORA)).json()).toEqual({
         texto:
-          "Última modificación por Carla De La Lanzadera para el Exp 26/9811 el 14/12/2026 9:05:07",
+          "Última modificación por Persona Lanzadera 01 para el Exp 26/9811 el 14/12/2026 9:05:07",
       });
     } finally {
-      await sql`DELETE FROM lanzadera_legacy.tbusuariosaplicaciones WHERE id = ${lanzadera.carla}`.execute(
+      await sql`DELETE FROM lanzadera_legacy.tbusuariosaplicaciones WHERE id = ${lanzadera.tramitadora1}`.execute(
         bd.db,
       );
     }
   });
 
   it("se refresca tras cada cambio de la persona: la lectura siguiente trae el último", async () => {
-    await fila(EXP_A, lanzadera.carla, "2026-12-10 08:00:00");
+    await fila(EXP_A, lanzadera.tramitadora1, "2026-12-10 08:00:00");
     const primero = (await leer(TRAMITADORA)).json().texto;
     expect(primero).toBe(
-      "Última modificación por Persona Prueba06 para el Exp 26/9811 el 10/12/2026 8:00:00",
+      "Última modificación por Tramitadora 01 para el Exp 26/9811 el 10/12/2026 8:00:00",
     );
     const identidad = {
-      usuarioId: String(idWeb.carla),
-      nombre: "Persona Prueba06",
+      usuarioId: String(idWeb.tramitadora1),
+      nombre: "Tramitadora 01",
       perfil: "Tramitación",
       esAdmin: false,
-      idLanzadera: lanzadera.carla,
-      usuarioRed: "persona.prueba06",
+      idLanzadera: lanzadera.tramitadora1,
+      usuarioRed: "tramitadora01",
     } satisfies Identidad;
     await registrarUltimoCambio(bd.db, EXP_B, identidad, new Date("2026-12-14T10:15:30Z"), {
       warn: () => {},
     });
     expect((await leer(TRAMITADORA)).json()).toEqual({
-      texto:
-        "Última modificación por Persona Prueba06 para el Exp 26/9812 el 14/12/2026 11:15:30",
+      texto: "Última modificación por Tramitadora 01 para el Exp 26/9812 el 14/12/2026 11:15:30",
     });
   });
 });

@@ -17,9 +17,9 @@ import { sembrar } from "../src/server/seed-datos.js";
 import { respuestaEliminarSchema } from "../src/shared/eliminar.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
+  ADMIN1,
   CONSULTA,
   limpiarEstado,
-  MARTA,
   SESSION_SECRET,
   sesionDe,
   TRAMITADORA,
@@ -364,8 +364,8 @@ describe("puerto de uso del expediente", () => {
     ],
     [
       "usuarios de HPS",
-      [{ aplicacion: "HPS", filas: 1, elementos: ["Persona Prueba04"] }],
-      "Este expediente se usa en otras aplicaciones y no se puede eliminar: HPS (1 fila).\nEste expediente está en uso por usuarios de HPS: \nPersona Prueba04",
+      [{ aplicacion: "HPS", filas: 1, elementos: ["Usuaria Hps 01"] }],
+      "Este expediente se usa en otras aplicaciones y no se puede eliminar: HPS (1 fila).\nEste expediente está en uso por usuarios de HPS: \nUsuaria Hps 01",
     ],
     [
       "no conformidades",
@@ -398,7 +398,7 @@ describe("puerto de uso del expediente", () => {
     app = await arrancar(
       adaptador([
         { aplicacion: "AGEDYS", filas: 1, elementos: ["DPD-1"] },
-        { aplicacion: "HPS", filas: 2, elementos: ["Ana"] },
+        { aplicacion: "HPS", filas: 2, elementos: ["Usuaria"] },
         { aplicacion: "Solicitudes HPS", filas: 1, elementos: [] },
       ]).puerto,
     );
@@ -406,14 +406,14 @@ describe("puerto de uso del expediente", () => {
     const res = await eliminar(INDIVIDUAL);
     expect(res.statusCode).toBe(409);
     expect(res.json().error).toBe(
-      "Este expediente se usa en otras aplicaciones y no se puede eliminar: AGEDYS (1 fila), HPS (2 filas) y Solicitudes HPS (1 fila).\nEste expediente está vinculado a los DPDs: \nDPD-1\nEste expediente está en uso por usuarios de HPS: \nAna",
+      "Este expediente se usa en otras aplicaciones y no se puede eliminar: AGEDYS (1 fila), HPS (2 filas) y Solicitudes HPS (1 fila).\nEste expediente está vinculado a los DPDs: \nDPD-1\nEste expediente está en uso por usuarios de HPS: \nUsuaria",
     );
   });
 });
 
 describe("permisos", () => {
   it("«Actuar como» sobre un sujeto Técnico, aun confirmando, da 403 y no cambia nada", async () => {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     const { id } = await bd.db
       .selectFrom("expedientes.usuarios")
       .select("id")
@@ -456,7 +456,7 @@ describe("permisos", () => {
   });
 
   async function suplantar(modo: "ver" | "actuar") {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     const { id } = await bd.db
       .selectFrom("expedientes.usuarios")
       .select("id")

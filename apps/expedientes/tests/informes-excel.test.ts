@@ -4,7 +4,7 @@ import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sembrar } from "../src/server/seed-datos.js";
-import { CONSULTA, crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
+import { ADMIN1, CONSULTA, crearApp, limpiarEstado, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 let bd: BdTemporal;
@@ -19,20 +19,20 @@ let cookie: { cookie: string };
  *   9801 ▸ 9804 basado (enlace E2E dado de baja, sin responsable de seguridad)  9801 ▸ 9810 basado
  *   9805 individual AGEDYS genérico (solo un técnico)
  *   9806 AM ▸ 9807 lote ▸ 9808 basado; 9806 ▸ 9809 basado
- * Calidad «Elsa Calidad»: 9803, 9808, 9809 y 9810.
+ * Calidad «Persona 05 Calidad»: 9803, 9808, 9809 y 9810.
  */
 beforeAll(async () => {
   bd = await crearBd();
   await sembrar(bd.db);
   await sql`INSERT INTO expedientes.usuarios (id, email, nombre, cargo, perfil, password_hash, id_lanzadera)
     OVERRIDING SYSTEM VALUE
-    VALUES (9801, 'ana@ejemplo.invalid', 'Ana Jota', 'Cargo', 'Consulta', 'x', 9811),
-           (9802, 'beto@ejemplo.invalid', 'Beto Preventa', 'Cargo', 'Consulta', 'x', 9812),
-           (9803, 'cleo@ejemplo.invalid', 'Cleo Tecnica', 'Cargo', 'Consulta', 'x', 9813),
-           (9804, 'dani@ejemplo.invalid', 'Dani Doble', 'Cargo', 'Consulta', 'x', 9814),
-           (9805, 'elsa@ejemplo.invalid', 'Elsa Calidad', 'Cargo', 'Consulta', 'x', 9815),
-           (9806, 'fran@ejemplo.invalid', 'Fran Seguridad', 'Cargo', 'Consulta', 'x', 9816),
-           (9807, 'gus@ejemplo.invalid', 'Gus Generico', 'Cargo', 'Consulta', 'x', 9817)`.execute(
+    VALUES (9801, 'persona01@ejemplo.invalid', 'Persona 01 JP', 'Cargo', 'Consulta', 'x', 9811),
+           (9802, 'persona02@ejemplo.invalid', 'Persona 02 Preventa', 'Cargo', 'Consulta', 'x', 9812),
+           (9803, 'persona03@ejemplo.invalid', 'Persona 03 Tecnica', 'Cargo', 'Consulta', 'x', 9813),
+           (9804, 'persona04@ejemplo.invalid', 'Persona 04 Doble', 'Cargo', 'Consulta', 'x', 9814),
+           (9805, 'persona05@ejemplo.invalid', 'Persona 05 Calidad', 'Cargo', 'Consulta', 'x', 9815),
+           (9806, 'persona06@ejemplo.invalid', 'Persona 06 Seguridad', 'Cargo', 'Consulta', 'x', 9816),
+           (9807, 'persona07@ejemplo.invalid', 'Persona 07 Generico', 'Cargo', 'Consulta', 'x', 9817)`.execute(
     bd.db,
   );
   await sql`INSERT INTO expedientes_legacy.tbejercitos (idejercito, ejercito)
@@ -164,9 +164,9 @@ describe("GET /api/busqueda/exportar?consulta=simple (EXP-049)", () => {
       Ejército: "ZZEJERCITO",
       Estado: "En ejecución",
       "Jefe Proyecto":
-        "Ana Jota (JP)|Beto Preventa (Preventa)|Cleo Tecnica (Técnico)|Dani Doble (JP) (Preventa)",
-      Calidad: "Elsa Calidad",
-      Seguridad: "Fran Seguridad",
+        "Persona 01 JP (JP)|Persona 02 Preventa (Preventa)|Persona 03 Tecnica (Técnico)|Persona 04 Doble (JP) (Preventa)",
+      Calidad: "Persona 05 Calidad",
+      Seguridad: "Persona 06 Seguridad",
       EnlazadoE2E: "Sí",
       OrdinalE2E: 77,
     });
@@ -198,7 +198,7 @@ describe("GET /api/busqueda/exportar?consulta=simple (EXP-049)", () => {
       url: "/api/busqueda/exportar?consulta=simple&ids=9803",
     });
     expect(sinSesion.statusCode).toBe(401);
-    const marta = await sesionDe(app, MARTA);
+    const admin1 = await sesionDe(app, ADMIN1);
     const sujeto = (
       await bd.db
         .selectFrom("expedientes.usuarios")
@@ -209,12 +209,12 @@ describe("GET /api/busqueda/exportar?consulta=simple (EXP-049)", () => {
     const inicio = await app.inject({
       method: "POST",
       url: "/api/suplantacion",
-      headers: marta,
+      headers: admin1,
       payload: { sujetoId: sujeto, motivo: "Incidencia: revisar su exportación", minutos: 30 },
     });
     expect(inicio.statusCode).toBe(201);
     const propio = (await simple("ids=9803,9801")).filas;
-    const visto = (await simple("ids=9803,9801", marta)).filas;
+    const visto = (await simple("ids=9803,9801", admin1)).filas;
     expect(visto).toEqual(propio);
     const tecnico = await sesionDe(app, CONSULTA);
     expect((await simple("ids=9803", tecnico)).filas).toHaveLength(1);
@@ -256,7 +256,7 @@ describe("GET /api/busqueda/exportar: la completa alineada con el Access (S7)", 
   it("«Jefe Proyecto»: todos los responsables con usuario, unidos con «|» y con su rol", async () => {
     const { filas } = await leer("/api/busqueda/exportar?ids=9803,9801");
     expect(filas[0]?.["Jefe Proyecto"]).toBe(
-      "Ana Jota (JP)|Beto Preventa (Preventa)|Cleo Tecnica (Técnico)|Dani Doble (JP) (Preventa)",
+      "Persona 01 JP (JP)|Persona 02 Preventa (Preventa)|Persona 03 Tecnica (Técnico)|Persona 04 Doble (JP) (Preventa)",
     );
     expect(filas[1]?.["Jefe Proyecto"] ?? null).toBeNull();
   });
@@ -264,7 +264,7 @@ describe("GET /api/busqueda/exportar: la completa alineada con el Access (S7)", 
   it("«Jefe Proyecto» no excluye al AGEDYS genérico ni a quien no es jefe de proyecto", async () => {
     const { filas } = await leer("/api/busqueda/exportar?ids=9805");
     expect(filas[0]?.["AGEDYS Genérico"]).toBe("Sí");
-    expect(filas[0]?.["Jefe Proyecto"]).toBe("Gus Generico (Técnico)");
+    expect(filas[0]?.["Jefe Proyecto"]).toBe("Persona 07 Generico (Técnico)");
   });
 
   it("EnlazadoE2E por enlace vivo y OrdinalE2E solo con enlace vivo", async () => {
@@ -309,8 +309,8 @@ describe("GET /api/busqueda/exportar: la completa alineada con el Access (S7)", 
       Observaciones: null,
       "Se Ejecuta en Defensa": "DEFENSA",
       NPedido: null,
-      Calidad: "Elsa Calidad",
-      Seguridad: "Fran Seguridad",
+      Calidad: "Persona 05 Calidad",
+      Seguridad: "Persona 06 Seguridad",
       "Para AGEDYS": null,
       "AGEDYS Genérico": "No",
       "Para HPS": null,
@@ -328,7 +328,7 @@ describe("GET /api/busqueda/exportar: la completa alineada con el Access (S7)", 
       "F.Desestimada": null,
       Estado: "En ejecución",
       "Jefe Proyecto":
-        "Ana Jota (JP)|Beto Preventa (Preventa)|Cleo Tecnica (Técnico)|Dani Doble (JP) (Preventa)",
+        "Persona 01 JP (JP)|Persona 02 Preventa (Preventa)|Persona 03 Tecnica (Técnico)|Persona 04 Doble (JP) (Preventa)",
       Comerciales: null,
       Racs: null,
       Hitos: null,
@@ -354,7 +354,7 @@ describe("GET /api/busqueda/exportar: la completa alineada con el Access (S7)", 
     ]);
     expect(filas).toHaveLength(1);
     expect(filas[0]).toMatchObject({ EnlazadoE2E: "Sí", OrdinalE2E: 77 });
-    expect(filas[0]?.["Jefe Proyecto"]).toContain("Ana Jota (JP)");
+    expect(filas[0]?.["Jefe Proyecto"]).toContain("Persona 01 JP (JP)");
   });
 });
 
@@ -374,7 +374,7 @@ describe("GET /api/expedientes/tecnica/exportar.xlsx?consulta=simple", () => {
     expect(filas[2]).toMatchObject({
       EnlazadoE2E: "Sí",
       OrdinalE2E: 77,
-      Seguridad: "Fran Seguridad",
+      Seguridad: "Persona 06 Seguridad",
     });
   });
 
@@ -428,12 +428,12 @@ describe("GET /api/busqueda/informe-unificado (EXP-052)", () => {
       enOrden(9801, 9802, 9803, 9804, 9810, 9806, 9807, 9808, 9809),
     );
     // La calidad es de las que filtran: el lote 9802 no la cumple y su basado 9803 queda fuera con él.
-    const filtrados = await unificado("am=9801,9806&calidad=Elsa%20Calidad");
+    const filtrados = await unificado("am=9801,9806&calidad=Persona%2005%20Calidad");
     expect(titulos(filtrados.filas)).toEqual(enOrden(9801, 9810, 9806, 9809));
   });
 
   it("las filas de las listas entran siempre; los criterios solo acotan los derivados", async () => {
-    const { filas } = await unificado("am=9801&lo=9802&ba=9803&calidad=Elsa%20Calidad");
+    const { filas } = await unificado("am=9801&lo=9802&ba=9803&calidad=Persona%2005%20Calidad");
     expect(titulos(filas)).toEqual(enOrden(9801, 9810, 9802, 9803));
   });
 
@@ -461,7 +461,7 @@ describe("GET /api/busqueda/informe-unificado (EXP-052)", () => {
       (await app.inject({ method: "GET", url: "/api/busqueda/informe-unificado?am=9801" }))
         .statusCode,
     ).toBe(401);
-    const marta = await sesionDe(app, MARTA);
+    const admin1 = await sesionDe(app, ADMIN1);
     const sujeto = (
       await bd.db
         .selectFrom("expedientes.usuarios")
@@ -472,12 +472,12 @@ describe("GET /api/busqueda/informe-unificado (EXP-052)", () => {
     const inicio = await app.inject({
       method: "POST",
       url: "/api/suplantacion",
-      headers: marta,
+      headers: admin1,
       payload: { sujetoId: sujeto, motivo: "Incidencia: revisar su informe", minutos: 30 },
     });
     expect(inicio.statusCode).toBe(201);
     const propio = (await unificado("am=9801")).filas;
-    expect((await unificado("am=9801", marta)).filas).toEqual(propio);
+    expect((await unificado("am=9801", admin1)).filas).toEqual(propio);
     const tecnico = await sesionDe(app, CONSULTA);
     expect((await unificado("am=9801", tecnico)).filas).toHaveLength(5);
     const auditoria = await bd.db

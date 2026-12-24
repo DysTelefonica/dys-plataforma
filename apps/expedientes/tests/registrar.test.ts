@@ -7,9 +7,9 @@ import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuari
 import type { PuertoAvisoCambioE2E } from "../src/server/notificar-e2e.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
+  ADMIN1,
   CONSULTA,
   limpiarEstado,
-  MARTA,
   SESSION_SECRET,
   sesionDe,
   TRAMITADORA,
@@ -31,8 +31,8 @@ let avisos: { expediente: number; tituloVisible: string | null }[];
 let fallaElAviso = false;
 let dpds: string[] = [];
 
-const CARLA = { id: 0, lanzadera: 0 };
-const MARTA_ID = { id: 0, lanzadera: 0 };
+const TRAMITADORA1_ID = { id: 0, lanzadera: 0 };
+const ADMIN1_ID = { id: 0, lanzadera: 0 };
 
 const AM = 9311;
 const LOTE_A = 9312;
@@ -181,9 +181,9 @@ const COLUMNAS_IND = (): Record<string, string | number | null> => ({
 async function clasificadores() {
   const usuarios = await sql<{ id: number; email: string; lanzadera: number }>`
     SELECT id, email, id_lanzadera AS lanzadera FROM expedientes.usuarios
-    WHERE email IN (${TRAMITADORA}, ${MARTA})`.execute(bd.db);
+    WHERE email IN (${TRAMITADORA}, ${ADMIN1})`.execute(bd.db);
   for (const u of usuarios.rows) {
-    const destino = u.email === TRAMITADORA ? CARLA : MARTA_ID;
+    const destino = u.email === TRAMITADORA ? TRAMITADORA1_ID : ADMIN1_ID;
     destino.id = u.id;
     destino.lanzadera = u.lanzadera;
   }
@@ -203,7 +203,7 @@ beforeAll(async () => {
   await q(sql`INSERT INTO expedientes_legacy.tboficinasprograma (idoficinaprograma, oficinaprograma)
     VALUES (9301, 'Oficina 1'), (9302, 'Oficina 2')`);
   await q(sql`INSERT INTO expedientes_legacy.tbresponsablesporrol (idresponsableporrol, idusuario, rol)
-    VALUES (9301, ${CARLA.lanzadera}, 'Calidad'), (9302, ${MARTA_ID.lanzadera}, 'Seguridad')`);
+    VALUES (9301, ${TRAMITADORA1_ID.lanzadera}, 'Calidad'), (9302, ${ADMIN1_ID.lanzadera}, 'Seguridad')`);
   await q(
     sql`INSERT INTO expedientes_legacy.tbpecal (idpecal, pecal) VALUES (9301, 'PECAL 1'), (9302, 'N/A')`,
   );
@@ -386,12 +386,12 @@ describe("guardar la cabecera", () => {
       "idusuarioultimocambio",
       "titulo",
     ]);
-    expect(despues.idusuarioultimocambio).toBe(String(CARLA.lanzadera));
+    expect(despues.idusuarioultimocambio).toBe(String(TRAMITADORA1_ID.lanzadera));
     expect(despues.fechaultimocambio).toBe("2026-12-14T11:00:00");
     const { rows } = await sql<{ expediente: number; usuario: number }>`
       SELECT idexpediente AS expediente, idusuariocambio AS usuario
       FROM expedientes_legacy.tbultimocambio`.execute(bd.db);
-    expect(rows).toEqual([{ expediente: IND, usuario: CARLA.lanzadera }]);
+    expect(rows).toEqual([{ expediente: IND, usuario: TRAMITADORA1_ID.lanzadera }]);
   });
 
   it("guarda cada columna de General y de Fechas que el legacy escribe", async () => {
@@ -409,8 +409,8 @@ describe("guardar la cabecera", () => {
       idorganocontratacion: 9302,
       idejercito: 9302,
       idoficinaprograma: 9302,
-      idresponsablecalidad: CARLA.lanzadera,
-      idresponsableseguridad: MARTA_ID.lanzadera,
+      idresponsablecalidad: TRAMITADORA1_ID.lanzadera,
+      idresponsableseguridad: ADMIN1_ID.lanzadera,
       cods4h: "S4H-NUEVO",
       npedido: "PED-NUEVO",
       codproyecto: "PROY-NUEVO",
@@ -444,8 +444,8 @@ describe("guardar la cabecera", () => {
       idorganocontratacion: 9302,
       idejercito: 9302,
       idoficinaprograma: 9302,
-      idresponsablecalidad: CARLA.lanzadera,
-      idresponsableseguridad: MARTA_ID.lanzadera,
+      idresponsablecalidad: TRAMITADORA1_ID.lanzadera,
+      idresponsableseguridad: ADMIN1_ID.lanzadera,
       cods4h: "S4H-NUEVO",
       npedido: "PED-NUEVO",
       codproyecto: "PROY-NUEVO",
@@ -699,7 +699,7 @@ describe("recálculos que guarda Registrar", () => {
   });
 
   it("el responsable de seguridad N/A (0) se guarda como NULL", async () => {
-    await sql`UPDATE expedientes_legacy.tbexpedientes SET idresponsableseguridad = ${MARTA_ID.lanzadera}
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET idresponsableseguridad = ${ADMIN1_ID.lanzadera}
       WHERE idexpediente = ${IND}`.execute(bd.db);
     expect((await registrar(IND, { idresponsableseguridad: 0 })).statusCode).toBe(200);
     expect((await fila(IND)).idresponsableseguridad).toBeNull();
@@ -803,8 +803,12 @@ describe("MotivoNoOK: lo que necesita la base de datos", () => {
       "Expediente adjudicado con PECAL requiere un Responsable de Calidad",
     );
     expect(
-      (await registrar(IND, { observaciones: "x", idresponsablecalidad: CARLA.lanzadera }))
-        .statusCode,
+      (
+        await registrar(IND, {
+          observaciones: "x",
+          idresponsablecalidad: TRAMITADORA1_ID.lanzadera,
+        })
+      ).statusCode,
     ).toBe(200);
     await sql`DELETE FROM expedientes_legacy.tbexpedientespecal WHERE idexpediente = ${IND}`.execute(
       bd.db,
@@ -993,17 +997,17 @@ describe("permisos y suplantación", () => {
   });
 
   it("una cuenta con perfil Responsable (permiso Tramitador) también puede", async () => {
-    const res = await registrar(IND, { titulo: "Marta" }, await sesionDe(app, MARTA));
+    const res = await registrar(IND, { titulo: "Administradora 01" }, await sesionDe(app, ADMIN1));
     expect(res.statusCode, res.body).toBe(200);
   });
 
   async function suplantar(modo: "ver" | "actuar") {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     const inicio = await app.inject({
       method: "POST",
       url: "/api/suplantacion",
       headers,
-      payload: { sujetoId: CARLA.id, motivo: "Revisar una ficha", minutos: 30 },
+      payload: { sujetoId: TRAMITADORA1_ID.id, motivo: "Revisar una ficha", minutos: 30 },
     });
     expect(inicio.statusCode, inicio.body).toBe(201);
     if (modo === "actuar") {
@@ -1029,12 +1033,12 @@ describe("permisos y suplantación", () => {
     expect(res.statusCode, res.body).toBe(200);
     const { rows } = await sql<{ usuario: number }>`
       SELECT idusuariocambio AS usuario FROM expedientes_legacy.tbultimocambio`.execute(bd.db);
-    expect(rows).toEqual([{ usuario: CARLA.lanzadera }]);
-    expect((await fila(IND)).idusuarioultimocambio).toBe(String(CARLA.lanzadera));
+    expect(rows).toEqual([{ usuario: TRAMITADORA1_ID.lanzadera }]);
+    expect((await fila(IND)).idusuarioultimocambio).toBe(String(TRAMITADORA1_ID.lanzadera));
   });
 
   it("sin id de Lanzadera guarda igual y deja constancia sin registrar el último cambio", async () => {
-    await sql`UPDATE expedientes.usuarios SET id_lanzadera = NULL WHERE id = ${CARLA.id}`.execute(
+    await sql`UPDATE expedientes.usuarios SET id_lanzadera = NULL WHERE id = ${TRAMITADORA1_ID.id}`.execute(
       bd.db,
     );
     try {
@@ -1049,7 +1053,7 @@ describe("permisos y suplantación", () => {
       ).toHaveLength(0);
       expect((await fila(IND)).titulo).toBe("Sin lanzadera");
     } finally {
-      await sql`UPDATE expedientes.usuarios SET id_lanzadera = ${CARLA.lanzadera} WHERE id = ${CARLA.id}`.execute(
+      await sql`UPDATE expedientes.usuarios SET id_lanzadera = ${TRAMITADORA1_ID.lanzadera} WHERE id = ${TRAMITADORA1_ID.id}`.execute(
         bd.db,
       );
     }
@@ -1103,36 +1107,36 @@ describe("el cuerpo es una frontera de confianza", () => {
   it("un responsable que no figura en el combo del rol: 400; el actual, aunque no tenga el rol, vale", async () => {
     await rechaza(
       IND,
-      { idresponsablecalidad: MARTA_ID.lanzadera },
+      { idresponsablecalidad: ADMIN1_ID.lanzadera },
       400,
       "Parámetros no válidos: idresponsablecalidad.",
     );
     await rechaza(
       IND,
-      { idresponsableseguridad: CARLA.lanzadera },
+      { idresponsableseguridad: TRAMITADORA1_ID.lanzadera },
       400,
       "Parámetros no válidos: idresponsableseguridad.",
     );
-    await sql`UPDATE expedientes_legacy.tbexpedientes SET idresponsablecalidad = ${MARTA_ID.lanzadera}
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET idresponsablecalidad = ${ADMIN1_ID.lanzadera}
       WHERE idexpediente = ${IND}`.execute(bd.db);
     const res = await registrar(IND, {
-      idresponsablecalidad: MARTA_ID.lanzadera,
+      idresponsablecalidad: ADMIN1_ID.lanzadera,
       observaciones: "x",
     });
     expect(res.statusCode, res.body).toBe(200);
   });
 
   it("el responsable se identifica por el id de la Lanzadera: el id web se rechaza y el de la Lanzadera se guarda tal cual", async () => {
-    expect(CARLA.id).not.toBe(CARLA.lanzadera);
+    expect(TRAMITADORA1_ID.id).not.toBe(TRAMITADORA1_ID.lanzadera);
     await rechaza(
       IND,
-      { idresponsablecalidad: CARLA.id },
+      { idresponsablecalidad: TRAMITADORA1_ID.id },
       400,
       "Parámetros no válidos: idresponsablecalidad.",
     );
-    const res = await registrar(IND, { idresponsablecalidad: CARLA.lanzadera });
+    const res = await registrar(IND, { idresponsablecalidad: TRAMITADORA1_ID.lanzadera });
     expect(res.statusCode, res.body).toBe(200);
-    expect((await fila(IND)).idresponsablecalidad).toBe(CARLA.lanzadera);
+    expect((await fila(IND)).idresponsablecalidad).toBe(TRAMITADORA1_ID.lanzadera);
   });
 
   it("un id de catálogo que ya no existe, si no cambia, no impide guardar otro cambio", async () => {
@@ -1149,7 +1153,7 @@ describe("GET /api/expedientes/:id/edicion: lo que necesita el modo de edición"
     app.inject({ method: "GET", url: `${url(id)}/edicion`, headers });
 
   it("trae los combos, las banderas, el padre y el enlace E2E", async () => {
-    await sql`UPDATE expedientes_legacy.tbexpedientes SET idresponsablecalidad = ${MARTA_ID.lanzadera}
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET idresponsablecalidad = ${ADMIN1_ID.lanzadera}
       WHERE idexpediente = ${LOTE_A}`.execute(bd.db);
     await sql`INSERT INTO expedientes_legacy.tbe2eenlaces (idexpediente, idusuarioalta, fechaalta, fechabaja, ordinale2e)
       VALUES (${LOTE_A}, 1, '2026-01-01', NULL, 41)`.execute(bd.db);
@@ -1175,9 +1179,9 @@ describe("GET /api/expedientes/:id/edicion: lo que necesita el modo de edición"
     expect(cuerpo.oficinas).toHaveLength(2);
     // Calidad: quienes tienen el rol y, aunque no lo tenga, el responsable actual.
     expect(cuerpo.calidad.map((r: { id: number }) => r.id).sort()).toEqual(
-      [CARLA.lanzadera, MARTA_ID.lanzadera].sort(),
+      [TRAMITADORA1_ID.lanzadera, ADMIN1_ID.lanzadera].sort(),
     );
-    expect(cuerpo.seguridad.map((r: { id: number }) => r.id)).toEqual([MARTA_ID.lanzadera]);
+    expect(cuerpo.seguridad.map((r: { id: number }) => r.id)).toEqual([ADMIN1_ID.lanzadera]);
     expect(cuerpo.banderas).toEqual({
       esam: "No",
       eslote: "Sí",
@@ -1405,7 +1409,7 @@ describe("recorte de espacios como un cuadro de texto de Access (L-T10)", () => 
   });
 });
 
-describe("EXP-088: el acceso a SharePoint se guarda como un enlace http(s) válido (S5 de odd/tasks/anexos.md)", () => {
+describe("EXP-088: el acceso a SharePoint se guarda como un enlace http(s) válido (S5 de la tarea de anexos)", () => {
   const MENSAJE = "El acceso a SharePoint debe ser un enlace http o https válido.";
 
   it.each([

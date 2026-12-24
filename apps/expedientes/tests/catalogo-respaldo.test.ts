@@ -12,8 +12,8 @@ import {
 } from "../src/server/catalogo-respaldo.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
-const TRAMITADORA_A = "persona.prueba06@ejemplo.invalid";
-const TRAMITADORA_B = "persona.prueba18@ejemplo.invalid";
+const TRAMITADORA_A = "tramitadora01@ejemplo.invalid";
+const TRAMITADORA_B = "consulta03@ejemplo.invalid";
 
 /** Usuarios mínimos (sin hash de contraseña real: aquí no hay login) para no pagar argon2 en cada base. */
 async function crearUsuarios(bd: BdTemporal, correos: string[]): Promise<void> {

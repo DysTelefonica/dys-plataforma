@@ -3,7 +3,7 @@ import { type RawBuilder, sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sembrar } from "../src/server/seed-datos.js";
 import type { InformeTarea } from "../src/shared/informe-tarea.js";
-import { CONSULTA, crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
+import { ADMIN1, CONSULTA, crearApp, limpiarEstado, sesionDe, TRAMITADORA } from "./helpers.js";
 import { listas } from "./listas-sql.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -337,7 +337,7 @@ describe("GET /api/tareas/:tipo/informe", () => {
     expect(tecnica.res.statusCode).toBe(200);
     expect(tecnica.cuerpo).toEqual(base);
 
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     const sujeto = await bd.db
       .selectFrom("expedientes.usuarios")
       .select("id")

@@ -1,7 +1,7 @@
 import { sql } from "kysely";
 import type { BdTemporal } from "./pg.js";
 
-/** Esquema legacy certificado; el contrato está en docs/contrato-postgresql.md. */
+/** Esquema legacy certificado; el contrato PostgreSQL pactado con SANEAMIENTO. */
 export type Columna = {
   nombre: string;
   tipo: string;
@@ -20,7 +20,7 @@ export type Tabla = {
 export type Esquema = Record<string, Tabla>;
 
 export const AYUDA =
-  "Consulta docs/contrato-postgresql.md: expedientes_legacy solo admite cambios aditivos.";
+  "Consulta el contrato PostgreSQL pactado con SANEAMIENTO: expedientes_legacy solo admite cambios aditivos.";
 
 const FILAS_COLUMNAS = sql<{
   tabla: string;

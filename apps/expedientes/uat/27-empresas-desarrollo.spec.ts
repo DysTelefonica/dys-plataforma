@@ -4,7 +4,7 @@ import { expect, iniciarSesion, test, titulo } from "./ayudas";
 import { aplicarPreparacion, lineasDeRegistro, psql, Registro, vitest } from "./desarrollo";
 
 /*
- * UAT de la edición de empresas: casos de desarrollo (MD*). Datos de docs/uat/preparacion-empresas.sql (empresas
+ * UAT de la edición de empresas: casos de desarrollo (MD*). Datos de uat/datos/preparacion-empresas.sql (empresas
  * 99700001-99700028 y expedientes 99701-99709 y 99720-99726). Cada caso crea sus propias empresas por la API; los que usan las del
  * fixture solo las leen o deshacen lo que hacen. Los avisos a E2E se ven en `tbe2ecola`, porque la aplicación del UAT
  * lleva `E2E_CARPETA_ENTRADA` (adaptador real).
@@ -293,14 +293,14 @@ test(titulo("MD03"), async ({ page, browser }) => {
   const admin = await sesion(browser, "admin");
   const sujeto = psql(
     reg,
-    "SELECT id FROM expedientes.usuarios WHERE email = 'persona.prueba06@ejemplo.invalid';",
+    "SELECT id FROM expedientes.usuarios WHERE email = 'tramitadora01@ejemplo.invalid';",
   ).filas[0]?.[0];
   const inicio = await llamar(
     reg,
     admin.request.post("/api/suplantacion", {
       data: { sujetoId: Number(sujeto), motivo: "Prueba UAT de las empresas", minutos: 30 },
     }),
-    "POST /api/suplantacion (Ver como Carla)",
+    "POST /api/suplantacion (Ver como Tramitadora)",
   );
   expect(inicio.estado).toBe(201);
   const antes = huella(reg);

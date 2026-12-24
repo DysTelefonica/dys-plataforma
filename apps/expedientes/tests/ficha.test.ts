@@ -3,7 +3,7 @@ import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sembrar } from "../src/server/seed-datos.js";
 import type { Ficha } from "../src/shared/ficha.js";
-import { crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
+import { ADMIN1, crearApp, limpiarEstado, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 let bd: BdTemporal;
@@ -174,7 +174,7 @@ describe("GET /api/expedientes/:id: General", () => {
     const persona = (
       await sql<{ lanzadera: number; nombre: string }>`
         SELECT id_lanzadera AS lanzadera, nombre FROM expedientes.usuarios
-        WHERE email = ${MARTA}`.execute(bd.db)
+        WHERE email = ${ADMIN1}`.execute(bd.db)
     ).rows[0];
     const antes = (await legacy())?.idresponsablecalidad ?? null;
     await sql`UPDATE expedientes_legacy.tbexpedientes SET idresponsablecalidad = ${persona?.lanzadera}
@@ -529,7 +529,7 @@ describe("GET /api/expedientes/:id: Hitos y Modificados", () => {
 
 describe("GET /api/expedientes/:id: suplantación", () => {
   it("quien ve como otra persona obtiene lo mismo y queda auditado", async () => {
-    const marta = await sesionDe(app, MARTA);
+    const admin1 = await sesionDe(app, ADMIN1);
     const sujeto = (
       await bd.db
         .selectFrom("expedientes.usuarios")
@@ -540,12 +540,12 @@ describe("GET /api/expedientes/:id: suplantación", () => {
     const inicio = await app.inject({
       method: "POST",
       url: "/api/suplantacion",
-      headers: marta,
+      headers: admin1,
       payload: { sujetoId: sujeto, motivo: "Incidencia: revisar su ficha", minutos: 30 },
     });
     expect(inicio.statusCode).toBe(201);
     const propia = await ficha();
-    const vista = await ficha(id, marta);
+    const vista = await ficha(id, admin1);
     expect(vista).toEqual(propia);
     const auditoria = await bd.db
       .selectFrom("expedientes.auditoria")

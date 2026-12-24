@@ -21,7 +21,11 @@ const SHA256 = {
 };
 const HASH_REFERENCIA = "0153277574";
 /** `generatedAt` de la referencia: 14:15:30 hora de Madrid (UTC+1 en diciembre). */
-const META = { generadoEn: new Date("2026-12-18T13:15:30Z"), usuario: "usuario-prueba", ordinal: 36 };
+const META = {
+  generadoEn: new Date("2026-12-18T13:15:30Z"),
+  usuario: "usuario-prueba",
+  ordinal: 36,
+};
 const ID = 938221;
 
 function leerFixture(nombre: string, esperado: string): Buffer {

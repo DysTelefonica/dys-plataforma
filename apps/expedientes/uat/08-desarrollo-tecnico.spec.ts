@@ -4,7 +4,7 @@ import { aplicarPreparacion, psql, Registro, vitest } from "./desarrollo";
 /*
  * Alta de un usuario técnico desde la ficha, casos de desarrollo (EXP-104, D13-D16): lo que queda escrito en las dos
  * tablas de la Lanzadera y en la auditoría, sin interfaz. La preparación crea los usuarios que necesitan
- * (docs/uat/preparacion-ficha-tecnico.sql, idempotente).
+ * (uat/datos/preparacion-ficha-tecnico.sql, idempotente).
  */
 
 test.setTimeout(600_000);
@@ -60,7 +60,7 @@ test(titulo("D13"), async ({ page }) => {
       "0",
       "0",
       "0",
-      "Usuario dado de alta desde Expedientes por Persona Prueba06",
+      "Usuario dado de alta desde Expedientes por Tramitadora 01",
       "NULL",
       "NULL",
       "NULL",
@@ -182,15 +182,15 @@ test(titulo("D15"), async ({ page }) => {
   await lanzar(page.request, "Técnico", buena, 403, SOLO_TRAMITADORAS);
   await consulta(page.request, "Técnico", 403);
 
-  reg.nota("Paso 4: la administradora en «Ver como» Carla");
+  reg.nota("Paso 4: la administradora en «Ver como» Tramitadora 01");
   await page.context().clearCookies();
   await iniciarSesion(page, "admin");
-  const carla = Number(
-    psql(reg, "SELECT id FROM expedientes.usuarios WHERE email = 'persona.prueba06@ejemplo.invalid';")
+  const tramitadora1 = Number(
+    psql(reg, "SELECT id FROM expedientes.usuarios WHERE email = 'tramitadora01@ejemplo.invalid';")
       .filas[0]?.[0],
   );
   const inicio = await page.request.post("/api/suplantacion", {
-    data: { sujetoId: carla, motivo: "Prueba UAT D15", minutos: 15 },
+    data: { sujetoId: tramitadora1, motivo: "Prueba UAT D15", minutos: 15 },
   });
   expect(inicio.status()).toBe(201);
   await lanzar(
@@ -210,7 +210,7 @@ test(titulo("D15"), async ({ page }) => {
     ["Correo vacío", { ...buena, correo: "" }, 400, "Ha de indicar el correo"],
     [
       "Otro dominio",
-      { ...buena, correo: "alguien@proveedor-externo.invalid" },
+      { ...buena, correo: "alguien@otro.example" },
       400,
       "Ha de indicar el correo con formato válido",
     ],

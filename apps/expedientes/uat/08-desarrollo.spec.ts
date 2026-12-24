@@ -130,8 +130,8 @@ test(titulo("D04"), async ({ page }) => {
   reg.nota("Paso 1: la tramitadora registra un cambio en el expediente 110");
   await iniciarSesion(page, "tramitadora");
   await observaciones(page, 110, "UAT D04");
-  await foto(page, "D04", "cambio-de-carla");
-  reg.nota("Paso 2: último cambio de Carla (id sintético de Lanzadera 900003)");
+  await foto(page, "D04", "cambio-de-tramitadora1");
+  reg.nota("Paso 2: último cambio de Tramitadora 01 (id sintético de Lanzadera 900003)");
   const ultimo = psql(
     reg,
     "SELECT idusuariocambio, idexpediente, fechacambio, now() AT TIME ZONE 'Europe/Madrid' AS madrid_ahora FROM expedientes_legacy.tbultimocambio WHERE idusuariocambio = 900003;",
@@ -157,27 +157,35 @@ test(titulo("D04"), async ({ page }) => {
       "SELECT count(*) FROM expedientes_legacy.tbultimocambio WHERE idusuariocambio = 900003;",
     ).filas,
   ).toEqual([["1"]]);
-  reg.nota("Paso 5: la administradora actúa como Carla sobre el expediente 50");
+  reg.nota("Paso 5: la administradora actúa como Tramitadora sobre el expediente 50");
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await iniciarSesion(page, "admin");
   await page.getByRole("link", { name: "Personas" }).click();
-  await page.getByRole("button", { name: "Ver como Carla" }).click();
+  await page
+    .getByRole("row", { name: /Tramitadora 01/ })
+    .getByRole("button", { name: "Ver como Tramitadora" })
+    .click();
   await page.getByRole("dialog").getByLabel("Motivo").fill("Prueba UAT de la ficha D04");
-  await page.getByRole("dialog").getByRole("button", { name: "Empezar a ver como Carla" }).click();
-  await page.getByRole("button", { name: "Actuar como Carla" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Empezar a ver como Tramitadora" })
+    .click();
+  await page.getByRole("button", { name: "Actuar como Tramitadora" }).click();
   await page
     .getByRole("dialog")
     .getByLabel("Motivo para actuar")
-    .fill("Cambio D04 actuando como Carla");
+    .fill("Cambio D04 actuando como Tramitadora");
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Empezar a actuar como Carla" })
+    .getByRole("button", { name: "Empezar a actuar como Tramitadora" })
     .click();
   await expect(page.getByLabel("Suplantación activa: actuando como otra persona")).toBeVisible();
   await observaciones(page, 50, "Cambio D04");
-  await foto(page, "D04", "marta-actuando-como-carla");
+  await foto(page, "D04", "admin1-actuando-como-tramitadora1");
   await page.getByRole("button", { name: "Salir", exact: true }).click();
-  reg.nota("Paso 6: el último cambio queda a nombre del sujeto (Carla), no de la administradora");
+  reg.nota(
+    "Paso 6: el último cambio queda a nombre del sujeto (Tramitadora 01), no de la administradora",
+  );
   const filas = psql(
     reg,
     "SELECT idusuariocambio, idexpediente FROM expedientes_legacy.tbultimocambio ORDER BY idusuariocambio;",
@@ -185,11 +193,11 @@ test(titulo("D04"), async ({ page }) => {
   expect(filas.filas).toEqual([["900003", "50"]]);
   const lanzadera = psql(
     reg,
-    "SELECT id_lanzadera, email FROM expedientes.usuarios WHERE email IN ('persona.prueba06@ejemplo.invalid', 'persona.prueba01@ejemplo.invalid');",
+    "SELECT id_lanzadera, email FROM expedientes.usuarios WHERE email IN ('tramitadora01@ejemplo.invalid', 'administradora01@ejemplo.invalid');",
   );
   expect(Object.fromEntries(lanzadera.filas.map(([id, email]) => [email, id]))).toEqual({
-    "persona.prueba06@ejemplo.invalid": "900003",
-    "persona.prueba01@ejemplo.invalid": "900017",
+    "tramitadora01@ejemplo.invalid": "900003",
+    "administradora01@ejemplo.invalid": "900017",
   });
   reg.nota("Paso 7: pruebas automáticas");
   expect.soft(vitest(reg, "tests/ultimo-cambio.test.ts")).toMatch(/^8 passed/);
@@ -479,7 +487,7 @@ test(titulo("D10"), async ({ page }) => {
   expect(raiz).toMatch(/^\d+$/);
   const usuarioRed = psql(
     reg,
-    "SELECT usuario_red FROM expedientes.usuarios WHERE email = 'persona.prueba06@ejemplo.invalid';",
+    "SELECT usuario_red FROM expedientes.usuarios WHERE email = 'tramitadora01@ejemplo.invalid';",
   ).filas[0]?.[0];
   expect(usuarioRed).toBeTruthy();
   reg.nota(`Paso 1: se enlaza el expediente ${ID_E2E} (familia de la raíz ${raiz}) a E2E`);
@@ -673,7 +681,7 @@ test(titulo("D12"), async ({ page, request }) => {
   ]);
 
   reg.nota(
-    "Paso 4: quitar a 900014; el último cambio queda a nombre de Carla en el expediente 127",
+    "Paso 4: quitar a 900014; el último cambio queda a nombre de Tramitadora 01 en el expediente 127",
   );
   expect((await lanzar("DELETE", `${ruta}/${idDe("900014")}`)).estado).toBe(204);
   expect(psql(reg, filas).filas.map((f) => f[1])).toEqual(["900012", "900013"]);

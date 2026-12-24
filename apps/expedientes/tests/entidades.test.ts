@@ -3,7 +3,7 @@ import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sembrar } from "../src/server/seed-datos.js";
 import { CLAVES_ENTIDAD, type ListaEntidad, listaEntidadSchema } from "../src/shared/entidades.js";
-import { CONSULTA, crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
+import { ADMIN1, CONSULTA, crearApp, limpiarEstado, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 let bd: BdTemporal;
@@ -68,7 +68,7 @@ describe("GET /api/entidades/:clave", () => {
   });
 
   it("una administradora de plataforma en «Ver como» de un técnico recibe 403", async () => {
-    const admin = await sesionDe(app, MARTA);
+    const admin = await sesionDe(app, ADMIN1);
     const { id } = await bd.db
       .selectFrom("expedientes.usuarios")
       .select("id")
@@ -157,7 +157,7 @@ describe("GET /api/entidades/:clave", () => {
     const res = await app.inject({
       method: "GET",
       url: "/api/entidades/comerciales",
-      headers: await sesionDe(app, MARTA),
+      headers: await sesionDe(app, ADMIN1),
     });
     expect(res.statusCode).toBe(200);
   });
@@ -191,7 +191,7 @@ describe("GET /api/entidades/:clave", () => {
   });
 
   it("en «Ver como» de una tramitadora, la administradora sí lo ve", async () => {
-    const admin = await sesionDe(app, MARTA);
+    const admin = await sesionDe(app, ADMIN1);
     const { id } = await bd.db
       .selectFrom("expedientes.usuarios")
       .select("id")

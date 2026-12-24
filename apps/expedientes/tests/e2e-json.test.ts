@@ -46,7 +46,11 @@ type Semilla = {
 };
 
 /** Instante del `Now` de la referencia: 12:50:11 hora de Madrid (UTC+1 en diciembre). */
-const META = { generadoEn: new Date("2026-12-18T11:50:11Z"), usuario: "usuario-prueba", ordinal: 36 };
+const META = {
+  generadoEn: new Date("2026-12-18T11:50:11Z"),
+  usuario: "usuario-prueba",
+  ordinal: 36,
+};
 /** El Access los asignó al generar (`AssignMissingOrdinals`); en la siembra eran nulos. */
 const ORDINALES = [102, 103, 104];
 

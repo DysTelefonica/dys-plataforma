@@ -16,9 +16,9 @@ import {
 } from "../src/shared/e2e-gestor.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
+  ADMIN1,
   CONSULTA,
   limpiarEstado,
-  MARTA,
   SESSION_SECRET,
   sesionDe,
   TRAMITADORA,
@@ -102,7 +102,7 @@ async function datosDe(email: string) {
 }
 
 async function suplantar(modo: "ver" | "actuar") {
-  const headers = await sesionDe(app, MARTA);
+  const headers = await sesionDe(app, ADMIN1);
   const { id } = await datosDe(TRAMITADORA);
   const inicio = await app.inject({
     method: "POST",
@@ -450,7 +450,7 @@ describe("POST /api/expedientes/:id/e2e/exportar («Exportar a E2E ahora»)", ()
 
   it("escribe la fila de la cola exactamente como el Access: Manual, Pendiente, sin fichero y sin hashes", async () => {
     await vincularFamilia();
-    const carla = await datosDe(TRAMITADORA);
+    const tramitadora1 = await datosDe(TRAMITADORA);
     const hashesAntes = await hashesYOrdinales();
 
     const res = await exportar(AM);
@@ -461,7 +461,7 @@ describe("POST /api/expedientes/:id/e2e/exportar («Exportar a E2E ahora»)", ()
 
     const { json, hash } = await generarJsonE2E(bd.db, FAMILIA, {
       generadoEn: INSTANTE,
-      usuario: carla.usuario_red ?? carla.nombre,
+      usuario: tramitadora1.usuario_red ?? tramitadora1.nombre,
       ordinal: 801,
     });
     expect(fila).toEqual({
@@ -473,7 +473,7 @@ describe("POST /api/expedientes/:id/e2e/exportar («Exportar a E2E ahora»)", ()
       tipoorigen: "Manual",
       estado: "Pendiente",
       fechaprocesado: null,
-      idusuarioorigen: carla.id_lanzadera,
+      idusuarioorigen: tramitadora1.id_lanzadera,
       jsongenerado: json,
       errormessage: null,
       estadoimportacion: "Pendiente",
@@ -572,8 +572,8 @@ describe("POST /api/expedientes/:id/e2e/exportar («Exportar a E2E ahora»)", ()
     await rechaza(AM, 428, /./, headers);
     const res = await exportar(AM, { ...headers, "x-confirmar-actuar": "1" });
     expect(res.statusCode, res.body).toBe(200);
-    const carla = await datosDe(TRAMITADORA);
-    expect((await colaCompleta())[0]?.idusuarioorigen).toBe(carla.id_lanzadera);
+    const tramitadora1 = await datosDe(TRAMITADORA);
+    expect((await colaCompleta())[0]?.idusuarioorigen).toBe(tramitadora1.id_lanzadera);
   });
 });
 
@@ -601,10 +601,10 @@ describe("POST /api/expedientes/:id/e2e/json («Generar JSON»)", () => {
 
   it("descarga el JSON de la familia con ordinal 0, en UTF-8 sin BOM y con el nombre del legacy", async () => {
     await ordinalesPrevios();
-    const carla = await datosDe(TRAMITADORA);
+    const tramitadora1 = await datosDe(TRAMITADORA);
     const esperado = await generarJsonE2E(bd.db, FAMILIA, {
       generadoEn: INSTANTE,
-      usuario: carla.usuario_red ?? carla.nombre,
+      usuario: tramitadora1.usuario_red ?? tramitadora1.nombre,
       ordinal: 0,
     });
 
@@ -727,7 +727,7 @@ describe("POST /api/expedientes/:id/e2e/desvincular (Desvincular del Gestor)", (
 
   it("da de baja toda la familia con el motivo del Gestor y devuelve cuántos y el mensaje del legacy", async () => {
     await vincular();
-    const carla = await datosDe(TRAMITADORA);
+    const tramitadora1 = await datosDe(TRAMITADORA);
     const res = await desvincular(LOTE_A); // desde un miembro: toda la familia
     expect(res.statusCode, res.body).toBe(200);
     expect(res.json()).toEqual({
@@ -747,7 +747,7 @@ describe("POST /api/expedientes/:id/e2e/desvincular (Desvincular del Gestor)", (
       [1, 2, 3].map(() => ({
         baja: FECHA_FIJA,
         motivobaja: "Baja desde form de Gestión",
-        idusuariobaja: carla.id_lanzadera,
+        idusuariobaja: tramitadora1.id_lanzadera,
       })),
     );
     const ordinales = await sql<{ o: number | null }>`SELECT ordinale2e AS o

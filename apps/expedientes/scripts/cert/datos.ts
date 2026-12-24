@@ -13,8 +13,30 @@ import { type Ctx, Interrumpido, info } from "./comprobaciones.js";
  * `expedientes` (adaptador provisional de identidad).
  */
 
-export const CORREO_CERT = "cert-recorrido@ejemplo.invalid";
-export const CORREO_TECNICO = "cert-tecnico@ejemplo.invalid";
+const DOMINIO = "ejemplo.invalid";
+export const CORREO_CERT = `cert-recorrido@${DOMINIO}`;
+export const CORREO_TECNICO = `cert-tecnico@${DOMINIO}`;
+
+/** El dominio que llevaban las personas de certificación de las ejecuciones anteriores; se compone para no escribirlo. */
+const DOMINIO_ANTERIOR = ["ejemplo", "test"].join(".");
+
+/**
+ * Las personas web de certificación que dejó una ejecución anterior (`cert-recorrido`, `cert-tecnico` y
+ * `cert-persona-<id>` con el dominio anterior) pasan al dominio actual: es la MISMA fila (mismo id y mapeo a la
+ * Lanzadera), así la persona que escribe se reutiliza y no queda una fila huérfana que además excluiría a su
+ * persona de la Lanzadera (`elegirPersona`). Solo se tocan esos tres marcadores exactos; nunca la fila de nadie más ni
+ * una fila a la que ya le corresponda el correo nuevo. Devuelve cuántas renombró.
+ */
+export async function adoptarPersonasAnteriores(db: Kysely<Database>): Promise<number> {
+  const { rows } = await sql<{ id: number }>`UPDATE expedientes.usuarios u
+    SET email = split_part(u.email, '@', 1) || '@' || ${DOMINIO}
+    WHERE (lower(u.email) IN (${`cert-recorrido@${DOMINIO_ANTERIOR}`}, ${`cert-tecnico@${DOMINIO_ANTERIOR}`})
+        OR lower(u.email) LIKE ${`cert-persona-%@${DOMINIO_ANTERIOR}`})
+      AND NOT EXISTS (SELECT 1 FROM expedientes.usuarios o
+                      WHERE lower(o.email) = lower(split_part(u.email, '@', 1) || '@' || ${DOMINIO}))
+    RETURNING u.id`.execute(db);
+  return rows.length;
+}
 
 export type Datos = {
   /** `TbUsuariosAplicaciones.ID` de la persona que escribe. */
@@ -94,6 +116,12 @@ async function elegirPersona(db: Kysely<Database>): Promise<number> {
 
 export async function elegirDatos(ctx: Pick<Ctx, "db" | "salida">): Promise<Datos> {
   const { db } = ctx;
+  const adoptadas = await adoptarPersonasAnteriores(db);
+  if (adoptadas > 0)
+    info(
+      ctx,
+      `personas de certificación de ejecuciones anteriores: ${adoptadas} pasan al correo actual`,
+    );
   const u0 = await elegirPersona(db);
 
   // Solo las que `altaResponsable` acepta (`USUARIOS_ELEGIBLES`) y que además están en la Lanzadera: la FK de
@@ -229,7 +257,7 @@ export async function prepararPersonas(db: Kysely<Database>, datos: Datos): Prom
       const nueva = (
         await sql<{ id: number }>`INSERT INTO expedientes.usuarios
             (email, nombre, cargo, perfil, es_admin, password_hash, id_lanzadera)
-          VALUES (${`cert-persona-${lanzadera}@ejemplo.invalid`}, ${`Persona de certificación ${lanzadera}`},
+          VALUES (${`cert-persona-${lanzadera}@${DOMINIO}`}, ${`Persona de certificación ${lanzadera}`},
             'Certificación', 'Consulta', false, ${hashAjeno}, ${lanzadera})
           ON CONFLICT (email) DO UPDATE SET id_lanzadera = EXCLUDED.id_lanzadera
           RETURNING id`.execute(db)

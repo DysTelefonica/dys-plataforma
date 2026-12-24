@@ -10,11 +10,14 @@ async function empezarVerComo(page: Page, id: string) {
   await iniciarSesion(page, "admin");
   await page.getByRole("link", { name: "Personas" }).click();
   await expect(page.getByRole("heading", { name: "Personas", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Ver como Carla" }).click();
+  await page
+    .getByRole("row", { name: /Tramitadora 01/ })
+    .getByRole("button", { name: "Ver como Tramitadora" })
+    .click();
   const dialogo = page.getByRole("dialog");
   await dialogo.getByLabel("Motivo").fill("Prueba UAT del buscador");
   await foto(page, id, "dialogo-ver-como");
-  await dialogo.getByRole("button", { name: "Empezar a ver como Carla" }).click();
+  await dialogo.getByRole("button", { name: "Empezar a ver como Tramitadora" }).click();
   await expect(page.getByLabel("Suplantación activa: solo lectura")).toBeVisible();
 }
 
@@ -116,13 +119,13 @@ test(titulo("BU03"), async ({ page }) => {
 
 test(titulo("BU04"), async ({ page }) => {
   await empezarVerComo(page, "BU04");
-  await page.getByRole("button", { name: "Actuar como Carla" }).click();
+  await page.getByRole("button", { name: "Actuar como Tramitadora" }).click();
   const dialogo = page.getByRole("dialog");
-  await dialogo.getByLabel("Motivo para actuar").fill("Prueba UAT actuando como Carla");
-  await dialogo.getByRole("button", { name: "Empezar a actuar como Carla" }).click();
+  await dialogo.getByLabel("Motivo para actuar").fill("Prueba UAT actuando como Tramitadora");
+  await dialogo.getByRole("button", { name: "Empezar a actuar como Tramitadora" }).click();
   const aviso = page.getByLabel("Suplantación activa: actuando como otra persona");
   await expect(aviso).toContainText(
-    "Actuando como Persona Prueba06 · cada acción queda firmada con tu usuario",
+    "Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario",
   );
 
   await abrirBusqueda(page);
@@ -139,7 +142,7 @@ test(titulo("BU04"), async ({ page }) => {
   await expect(mostrarEstado(page, "No")).toBeChecked();
   await foto(page, "BU04", "actuar-como-mostrar-estado-persistido");
 
-  // Restaura «Mostrar estado» en «Sí» para Carla.
+  // Restaura «Mostrar estado» en «Sí» para la tramitadora.
   await mostrarEstado(page, "Sí").click();
   await expect(lista(page, "am").locator("th", { hasText: "Estado" })).toBeVisible();
   await page.getByRole("button", { name: "Salir", exact: true }).click();
@@ -179,7 +182,7 @@ test(titulo("BU33"), async ({ page }) => {
   // El Nº Exp es el corto (`CodExp`, 25/0118), no el largo de la cabecera de la ficha (EXP-2025-0118).
   await expect(pie(page)).toHaveText(
     new RegExp(
-      `^Última modificación por Persona Prueba06 para el Exp 25/0118 el ${hoyEnMadrid()} \\d{1,2}:\\d{2}:\\d{2}$`,
+      `^Última modificación por Tramitadora 01 para el Exp 25/0118 el ${hoyEnMadrid()} \\d{1,2}:\\d{2}:\\d{2}$`,
     ),
   );
   await pie(page).scrollIntoViewIfNeeded();

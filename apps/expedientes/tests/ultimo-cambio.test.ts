@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sembrar } from "../src/server/seed-datos.js";
-import { CONSULTA, crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
+import { ADMIN1, CONSULTA, crearApp, limpiarEstado, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 /*
@@ -110,20 +110,20 @@ const SIN_CABECERA = { creacion: null, usuarioCreacion: null, cambio: null, usua
 
 describe("registrar el último cambio tras escribir las empresas", () => {
   it("colocar crea la fila de la persona (hora de Madrid sin zona) y, sin creación, rellena la creación", async () => {
-    const carla = await idLanzadera(TRAMITADORA);
+    const tramitadora1 = await idLanzadera(TRAMITADORA);
     expect((await poner(EXP, ALFA)).statusCode).toBe(201);
     expect(await filas()).toEqual([
-      { idexpediente: EXP, fecha: "2026-12-14 11:00:00", usuario: carla },
+      { idexpediente: EXP, fecha: "2026-12-14 11:00:00", usuario: tramitadora1 },
     ]);
     expect(await cabecera()).toEqual({
       ...SIN_CABECERA,
       creacion: "2026-12-14 11:00:00",
-      usuarioCreacion: String(carla),
+      usuarioCreacion: String(tramitadora1),
     });
   });
 
   it("con la creación ya informada, rellena el último cambio y no toca la creación", async () => {
-    const carla = await idLanzadera(TRAMITADORA);
+    const tramitadora1 = await idLanzadera(TRAMITADORA);
     await sql`UPDATE expedientes_legacy.tbexpedientes
       SET fechacreacion = '2026-01-02 03:04:05', idusuariocreacion = '77' WHERE idexpediente = ${EXP}`.execute(
       bd.db,
@@ -134,13 +134,13 @@ describe("registrar el último cambio tras escribir las empresas", () => {
       creacion: "2026-01-02 03:04:05",
       usuarioCreacion: "77",
       cambio: "2026-07-01 12:00:00",
-      usuarioCambio: String(carla),
+      usuarioCambio: String(tramitadora1),
     });
     expect((await filas())[0]?.fecha).toBe("2026-07-01 12:00:00");
   });
 
   it("mover y borrar actualizan la misma fila de la persona, sin historial", async () => {
-    const carla = await idLanzadera(TRAMITADORA);
+    const tramitadora1 = await idLanzadera(TRAMITADORA);
     await poner(EXP, ALFA);
     await poner(EXP, BETA);
     await poner(OTRO, ALFA);
@@ -151,31 +151,31 @@ describe("registrar el último cambio tras escribir las empresas", () => {
     const beta = await relDe(EXP, BETA);
     expect((await mover(EXP, beta, alfa)).statusCode).toBe(200);
     expect(await filas()).toEqual([
-      { idexpediente: EXP, fecha: "2026-12-14 12:30:00", usuario: carla },
+      { idexpediente: EXP, fecha: "2026-12-14 12:30:00", usuario: tramitadora1 },
     ]);
 
     ahora = new Date("2026-12-14T12:45:00Z");
     expect((await quitar(OTRO, await relDe(OTRO, ALFA))).statusCode).toBe(200);
     expect(await filas()).toEqual([
-      { idexpediente: OTRO, fecha: "2026-12-14 13:45:00", usuario: carla },
+      { idexpediente: OTRO, fecha: "2026-12-14 13:45:00", usuario: tramitadora1 },
     ]);
   });
 
   it("dos personas distintas tienen dos filas", async () => {
-    const carla = await idLanzadera(TRAMITADORA);
-    const marta = await idLanzadera(MARTA);
+    const tramitadora1 = await idLanzadera(TRAMITADORA);
+    const admin1 = await idLanzadera(ADMIN1);
     await poner(EXP, ALFA);
-    await poner(OTRO, ALFA, await sesionDe(app, MARTA));
+    await poner(OTRO, ALFA, await sesionDe(app, ADMIN1));
     const f = await filas();
     expect(f.map((x) => [x.idexpediente, x.usuario])).toEqual([
-      [EXP, carla],
-      [OTRO, marta],
+      [EXP, tramitadora1],
+      [OTRO, admin1],
     ]);
   });
 
   it("«Actuar como» registra al sujeto, no al administrador", async () => {
-    const carla = await idLanzadera(TRAMITADORA);
-    const headers = await sesionDe(app, MARTA);
+    const tramitadora1 = await idLanzadera(TRAMITADORA);
+    const headers = await sesionDe(app, ADMIN1);
     const { id } = await bd.db
       .selectFrom("expedientes.usuarios")
       .select("id")
@@ -197,8 +197,8 @@ describe("registrar el último cambio tras escribir las empresas", () => {
     expect(actuar.statusCode, actuar.body).toBe(200);
     const res = await poner(EXP, ALFA, { ...headers, "x-confirmar-actuar": "1" });
     expect(res.statusCode, res.body).toBe(201);
-    expect((await filas()).map((x) => x.usuario)).toEqual([carla]);
-    expect((await cabecera())?.usuarioCreacion).toBe(String(carla));
+    expect((await filas()).map((x) => x.usuario)).toEqual([tramitadora1]);
+    expect((await cabecera())?.usuarioCreacion).toBe(String(tramitadora1));
   });
 
   it("las escrituras rechazadas no registran nada", async () => {

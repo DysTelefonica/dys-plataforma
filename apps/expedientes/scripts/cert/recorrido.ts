@@ -40,7 +40,7 @@ import {
  *
  * Reglas (S1, S5-S7 de odd/tasks/certificacion-fase2.md):
  *  - Dos conexiones (L3 b de odd/tasks/recorrido-otras-aplicaciones.md): la API (`buildApp`) usa `DATABASE_URL`, el rol
- *    de la web con solo los GRANT de deploy/pruebas/README.md; lo que escribe el propio recorrido (filas de otras
+ *    de la web con solo los GRANT de scripts/cert/grants-web.sql; lo que escribe el propio recorrido (filas de otras
  *    aplicaciones, migraciones, personas, limpieza, garantías y `[restos]`) usa `CERT_PROPIETARIO_URL`, la credencial del
  *    dueño del ensayo. Las dos con `application_name=expedientes-web-cert`; sin alguna se niega antes de conectar, sin
  *    caer a una sola conexión. Nunca se imprime ninguna URL ni clave.

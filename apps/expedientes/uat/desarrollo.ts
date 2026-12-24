@@ -7,7 +7,7 @@ import { parteDeId } from "./partes";
 
 /*
  * Utilidades de los casos D*: consultas SQL con el `psql` del contenedor desechable del UAT, órdenes de
- * Vitest y el registro de lo ejecutado en `docs/uat/evidencias/<id>.txt`.
+ * Vitest y el registro de lo ejecutado en `uat/.resultados/evidencias/<id>.txt`.
  */
 
 const RAIZ = join(import.meta.dirname, "..");
@@ -170,7 +170,7 @@ export function lineasDeRegistro(registro: Registro, texto: string): Record<stri
 }
 
 /**
- * Aplica un fichero de preparación de `docs/uat/` en la base del contenedor. Lo usan las suites cuya
+ * Aplica un fichero de preparación de `uat/datos/` en la base del contenedor. Lo usan las suites cuya
  * preparación no debe verse en las demás partes (alta: sus expedientes cambiarían los totales del
  * buscador); debe ser idempotente.
  */
@@ -191,7 +191,7 @@ export function aplicarPreparacion(archivo: string): void {
       "-v",
       "ON_ERROR_STOP=1",
     ],
-    { input: readFileSync(join(RAIZ, "docs", "uat", archivo), "utf8") },
+    { input: readFileSync(join(RAIZ, "uat", "datos", archivo), "utf8") },
   );
 }
 

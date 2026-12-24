@@ -12,10 +12,10 @@ import {
 } from "../src/shared/usuario-tecnico.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
+  ADMIN1,
   CONSULTA,
   crearApp,
   limpiarEstado,
-  MARTA,
   SESSION_SECRET,
   sesionDe,
   TRAMITADORA,
@@ -37,16 +37,16 @@ let bd: BdTemporal;
 let app: FastifyInstance;
 let ahora = new Date("2026-12-21T09:30:20Z");
 let tramitadora: { cookie: string };
-let carlaId = 0;
-let carlaNombre = "";
+let tramitadoraId = 0;
+let tramitadoraNombre = "";
 
 /** Correos del fixture (los que muestran un caso de la regla de «existente»). */
-const ANA = "prueba.p0001@telefonica.com"; // activa, sin fila de permisos
-const BRUNO = "prueba.p0002@telefonica.com"; // activa, con fila de permisos sin técnico y con otras banderas
-const CARMEN = "prueba.p0003@telefonica.com"; // activa, ya es técnica
-const DIEGO = "prueba.p0004@telefonica.com"; // activa, técnico NULL
-const ELENA = "prueba.p0005@telefonica.com"; // de baja
-const MAURO_GUARDADO = "Prueba.P0006@Telefonica.com"; // guardado con mayúsculas
+const P0001 = "prueba.p0001@telefonica.com"; // activa, sin fila de permisos
+const P0002 = "prueba.p0002@telefonica.com"; // activa, con fila de permisos sin técnico y con otras banderas
+const P0003 = "prueba.p0003@telefonica.com"; // activa, ya es técnica
+const P0004 = "prueba.p0004@telefonica.com"; // activa, técnico NULL
+const P0005 = "prueba.p0005@telefonica.com"; // de baja
+const P0006_GUARDADO = "Prueba.P0006@Telefonica.com"; // guardado con mayúsculas
 
 async function sembrarLanzadera() {
   await sql`TRUNCATE lanzadera_legacy.tbusuariosaplicacionespermisos,
@@ -57,12 +57,12 @@ async function sembrarLanzadera() {
   await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones
     (id, correousuario, nombre, usuariored, matricula, fechaalta, activado, esadministrador, telefono, observaciones, fechabaja)
     VALUES
-    (1, ${ANA}, 'Prueba 0001 Uat', 'prueba.p0001', 'M-0001', '2025-01-10 08:00:00', -1, 'No', '600000001', 'Fixture ana', NULL),
-    (2, ${BRUNO}, 'Prueba 0002 Uat', 'prueba.p0002', 'M-0002', '2025-01-11 08:00:00', -1, 'Sí', '600000002', NULL, NULL),
-    (3, ${CARMEN}, 'Prueba 0003 Uat', 'prueba.p0003', 'M-0003', '2025-01-12 08:00:00', -1, 'No', NULL, NULL, NULL),
-    (4, ${DIEGO}, 'Prueba 0004 Uat', 'prueba.p0004', 'M-0004', '2025-01-13 08:00:00', -1, 'No', NULL, NULL, NULL),
-    (5, ${ELENA}, 'Prueba 0005 Uat', 'prueba.p0005', 'M-0005', '2025-01-14 08:00:00', 0, 'No', NULL, NULL, '2026-01-15 09:00:00'),
-    (6, ${MAURO_GUARDADO}, 'Prueba 0006 Uat', 'prueba.p0006', 'M-0006', '2025-01-15 08:00:00', -1, 'No', NULL, NULL, NULL),
+    (1, ${P0001}, 'Prueba 0001 Uat', 'prueba.p0001', 'M-0001', '2025-01-10 08:00:00', -1, 'No', '600000001', 'Fixture ana', NULL),
+    (2, ${P0002}, 'Prueba 0002 Uat', 'prueba.p0002', 'M-0002', '2025-01-11 08:00:00', -1, 'Sí', '600000002', NULL, NULL),
+    (3, ${P0003}, 'Prueba 0003 Uat', 'prueba.p0003', 'M-0003', '2025-01-12 08:00:00', -1, 'No', NULL, NULL, NULL),
+    (4, ${P0004}, 'Prueba 0004 Uat', 'prueba.p0004', 'M-0004', '2025-01-13 08:00:00', -1, 'No', NULL, NULL, NULL),
+    (5, ${P0005}, 'Prueba 0005 Uat', 'prueba.p0005', 'M-0005', '2025-01-14 08:00:00', 0, 'No', NULL, NULL, '2026-01-15 09:00:00'),
+    (6, ${P0006_GUARDADO}, 'Prueba 0006 Uat', 'prueba.p0006', 'M-0006', '2025-01-15 08:00:00', -1, 'No', NULL, NULL, NULL),
     (7, 'prueba.p0007@telefonica.com', 'Numerador Uno Uat', 'T-AUT-012', 'T-AUT-007', NULL, -1, 'No', NULL, NULL, NULL),
     (8, 'prueba.p0008@telefonica.com', 'Numerador Baja Uat', 'T-AUT-ABC', 'T-AUT-020', NULL, 0, 'No', NULL, NULL, '2026-02-01 09:00:00'),
     (9, 'prueba.p0009@telefonica.com', 'Ruido Uno Uat', 'XT-AUT-099', 'T-AUT-12X', NULL, -1, 'No', NULL, NULL, NULL),
@@ -75,10 +75,10 @@ async function sembrarLanzadera() {
     (correousuario, idaplicacion, esusuarioadministrador, esusuariocalidad, esusuarioeconomia,
      esusuariosecretaria, esusuariotecnico, esusuariosinacceso, esusuariocalidadavisos)
     VALUES
-    (${CARMEN}, 19, 'No', 'No', 'No', 'No', 'Sí', 'No', 'No'),
-    (${BRUNO}, 19, 'Sí', 'Sí', 'No', 'Sí', 'No', 'Sí', 'Sí'),
-    (${BRUNO}, 20, 'No', 'No', 'No', 'No', 'No', 'No', 'No'),
-    (${DIEGO}, 19, 'No', 'No', 'No', 'No', NULL, 'No', 'No')`.execute(bd.db);
+    (${P0003}, 19, 'No', 'No', 'No', 'No', 'Sí', 'No', 'No'),
+    (${P0002}, 19, 'Sí', 'Sí', 'No', 'Sí', 'No', 'Sí', 'Sí'),
+    (${P0002}, 20, 'No', 'No', 'No', 'No', 'No', 'No', 'No'),
+    (${P0004}, 19, 'No', 'No', 'No', 'No', NULL, 'No', 'No')`.execute(bd.db);
 }
 
 const instantanea = async () => ({
@@ -134,13 +134,13 @@ const permisos = async (correo: string) =>
 beforeAll(async () => {
   bd = await crearBd();
   app = await crearApp(bd, { ahora: () => ahora });
-  const carla = await bd.db
+  const tramitadora1 = await bd.db
     .selectFrom("expedientes.usuarios")
     .select(["id", "nombre"])
     .where("email", "=", TRAMITADORA)
     .executeTakeFirstOrThrow();
-  carlaId = carla.id;
-  carlaNombre = carla.nombre;
+  tramitadoraId = tramitadora1.id;
+  tramitadoraNombre = tramitadora1.nombre;
 });
 afterAll(async () => {
   await app.close();
@@ -211,7 +211,7 @@ describe("alta de un usuario nuevo", () => {
       tienequecambiarlacontrasenia: 0,
       permisosasignados: 0,
       paratareasprogramadas: 0,
-      observaciones: `Usuario dado de alta desde Expedientes por ${carlaNombre}`,
+      observaciones: `Usuario dado de alta desde Expedientes por ${tramitadoraNombre}`,
       password: null,
       telefono: null,
       movil: null,
@@ -251,7 +251,7 @@ describe("alta de un usuario nuevo", () => {
     }>`SELECT * FROM expedientes.auditoria WHERE detalle ? 'operacion'`.execute(bd.db);
     expect(auditoria.rows).toHaveLength(1);
     expect(auditoria.rows[0]).toMatchObject({
-      actor_id: carlaId,
+      actor_id: tramitadoraId,
       sujeto_id: null,
       suplantacion_id: null,
       metodo: "POST",
@@ -425,7 +425,7 @@ describe("el correo ya existe", () => {
     expect((await existente("PRUEBA.p0006@telefonica.com")).json().existente?.nombre).toBe(
       "Prueba 0006 Uat",
     );
-    expect((await existente(ELENA)).json().existente?.nombre).toBe("Prueba 0005 Uat");
+    expect((await existente(P0005)).json().existente?.nombre).toBe("Prueba 0005 Uat");
     expect((await existente("")).json()).toEqual({ existente: null });
     // La pregunta es la del legacy.
     expect(preguntaCorreoExistente("Prueba 0001 Uat", "prueba.p0001")).toBe(
@@ -445,9 +445,9 @@ describe("el correo ya existe", () => {
     expect(res.json()).toEqual({ id: 1, creado: false, matriculaAsignada: null });
     const despues = await instantanea();
     expect(despues.usuarios).toEqual(antes.usuarios);
-    expect(await permisos(ANA)).toEqual([
+    expect(await permisos(P0001)).toEqual([
       {
-        correousuario: ANA,
+        correousuario: P0001,
         idaplicacion: 19,
         esusuarioadministrador: "No",
         esusuariocalidad: "No",
@@ -463,13 +463,13 @@ describe("el correo ya existe", () => {
   });
 
   it("con fila de permisos sin técnico: solo cambia esusuariotecnico a «Sí»; las demás banderas y la otra aplicación quedan igual", async () => {
-    const antes = await permisos(BRUNO);
-    const res = await alta({ nombre: "Quien sea", correo: BRUNO });
+    const antes = await permisos(P0002);
+    const res = await alta({ nombre: "Quien sea", correo: P0002 });
     expect(res.statusCode, res.body).toBe(200);
-    const despues = await permisos(BRUNO);
+    const despues = await permisos(P0002);
     expect(despues).toEqual([
       {
-        correousuario: BRUNO,
+        correousuario: P0002,
         idaplicacion: 19,
         esusuarioadministrador: "Sí",
         esusuariocalidad: "Sí",
@@ -486,9 +486,9 @@ describe("el correo ya existe", () => {
   });
 
   it("con esusuariotecnico NULL también lo pone a «Sí» y deja el resto", async () => {
-    const res = await alta({ nombre: "Quien sea", correo: DIEGO });
+    const res = await alta({ nombre: "Quien sea", correo: P0004 });
     expect(res.statusCode, res.body).toBe(200);
-    expect(await permisos(DIEGO)).toEqual([
+    expect(await permisos(P0004)).toEqual([
       expect.objectContaining({
         idaplicacion: 19,
         esusuariotecnico: "Sí",
@@ -501,11 +501,11 @@ describe("el correo ya existe", () => {
     const xmin = async () =>
       (
         await sql<{ x: string }>`SELECT xmin::text AS x FROM ${P}
-          WHERE correousuario = ${CARMEN}`.execute(bd.db)
+          WHERE correousuario = ${P0003}`.execute(bd.db)
       ).rows[0]?.x;
     const antes = await instantanea();
     const xminAntes = await xmin();
-    const res = await alta({ nombre: "Quien sea", correo: CARMEN });
+    const res = await alta({ nombre: "Quien sea", correo: P0003 });
     expect(res.statusCode, res.body).toBe(200);
     expect(res.json()).toEqual({ id: 3, creado: false, matriculaAsignada: null });
     const despues = await instantanea();
@@ -519,8 +519,8 @@ describe("el correo ya existe", () => {
     const res = await alta({ nombre: "Quien sea", correo: "  prueba.P0006@telefonica.com" });
     expect(res.statusCode, res.body).toBe(200);
     expect(res.json().id).toBe(6);
-    expect(await permisos(MAURO_GUARDADO)).toEqual([
-      expect.objectContaining({ correousuario: MAURO_GUARDADO, esusuariotecnico: "Sí" }),
+    expect(await permisos(P0006_GUARDADO)).toEqual([
+      expect.objectContaining({ correousuario: P0006_GUARDADO, esusuariotecnico: "Sí" }),
     ]);
     const despues = await instantanea();
     expect(despues.usuarios).toEqual(antes.usuarios);
@@ -528,11 +528,11 @@ describe("el correo ya existe", () => {
   });
 
   it("de baja: se rechaza con el mensaje de la Lanzadera y no se escribe nada", async () => {
-    await rechazado({ nombre: "Quien sea", correo: ELENA }, 409, M.deBaja);
+    await rechazado({ nombre: "Quien sea", correo: P0005 }, 409, M.deBaja);
     expect(M.deBaja).toBe(
       "El usuario está de baja en la Lanzadera; pida al administrador que lo reactive",
     );
-    expect(await permisos(ELENA)).toEqual([]);
+    expect(await permisos(P0005)).toEqual([]);
   });
 });
 
@@ -550,8 +550,8 @@ describe("validación (en el orden del helper)", () => {
 
   it.each([
     ["sin arroba", "sin.arroba"],
-    ["otro dominio", "x@proveedor-externo.invalid"],
-    ["subdominio", "x@mail.telefonica.com"],
+    ["otro dominio", "x@otro.example"],
+    ["subdominio", "prueba@mail.telefonica.com"],
     ["con espacio", "a prueba-p0029@telefonica.com"],
     ["dos arrobas", "a@prueba-p0029@telefonica.com"],
     ["parte local vacía", "@telefonica.com"],
@@ -620,7 +620,7 @@ describe("unicidad sobre todas las filas, en este orden", () => {
   });
 
   it("la unicidad no se comprueba contra el correo existente: va después de «ya existe»", async () => {
-    const res = await alta({ nombre: "Prueba 0001 Uat", correo: BRUNO, matricula: "M-0001" });
+    const res = await alta({ nombre: "Prueba 0001 Uat", correo: P0002, matricula: "M-0001" });
     expect(res.statusCode, res.body).toBe(200);
   });
 });
@@ -635,18 +635,18 @@ describe("quién puede", () => {
   it("una persona con permiso de técnico recibe 403 en el alta y en la pregunta, y no se escribe nada", async () => {
     const tecnico = await sesionDe(app, CONSULTA);
     await rechazado(cuerpo, 403, M.soloPerfil, tecnico);
-    const q = await existente(ANA, tecnico);
+    const q = await existente(P0001, tecnico);
     expect(q.statusCode).toBe(403);
     expect(q.json().error).toBe(M.soloPerfil);
   });
 
   it("sin sesión recibe 401 y no se escribe nada", async () => {
     await rechazado(cuerpo, 401, "Sesión no iniciada.", {});
-    expect((await existente(ANA, {})).statusCode).toBe(401);
+    expect((await existente(P0001, {})).statusCode).toBe(401);
   });
 
   async function suplantar(modo: "ver" | "actuar") {
-    const admin = await sesionDe(app, MARTA);
+    const admin = await sesionDe(app, ADMIN1);
     const sujeto = await bd.db
       .selectFrom("expedientes.usuarios")
       .select("id")
@@ -681,10 +681,10 @@ describe("quién puede", () => {
     await rechazado(cuerpo, 428, /X-Confirmar-Actuar/, admin);
     const res = await alta(cuerpo, { ...admin, "x-confirmar-actuar": "1" });
     expect(res.statusCode, res.body).toBe(201);
-    const marta = await bd.db
+    const admin1 = await bd.db
       .selectFrom("expedientes.usuarios")
       .select("id")
-      .where("email", "=", MARTA)
+      .where("email", "=", ADMIN1)
       .executeTakeFirstOrThrow();
     const filas = await sql<{
       actor_id: number;
@@ -696,8 +696,8 @@ describe("quién puede", () => {
       WHERE detalle ? 'operacion'`.execute(bd.db);
     expect(filas.rows).toEqual([
       {
-        actor_id: marta.id,
-        sujeto_id: carlaId,
+        actor_id: admin1.id,
+        sujeto_id: tramitadoraId,
         resultado: 201,
         ip: "127.0.0.1",
         detalle: { operacion: "alta_usuario_tecnico", resultado: "alta", idUsuario: res.json().id },
@@ -705,7 +705,7 @@ describe("quién puede", () => {
     ]);
     // Las observaciones llevan el nombre de quien es el sujeto (con cuya identidad se actúa).
     expect((await fila("prueba-p0033@telefonica.com"))?.observaciones).toBe(
-      `Usuario dado de alta desde Expedientes por ${carlaNombre}`,
+      `Usuario dado de alta desde Expedientes por ${tramitadoraNombre}`,
     );
   });
 });
@@ -741,12 +741,12 @@ describe("registro ECS (observabilidad-logging)", () => {
       expect((await enviar({ nombre: "", correo: "prueba-p0030@telefonica.com" })).statusCode).toBe(
         400,
       );
-      expect((await enviar({ nombre: "Otro", correo: ELENA })).statusCode).toBe(409);
+      expect((await enviar({ nombre: "Otro", correo: P0005 })).statusCode).toBe(409);
       expect(
         (
           await otra.inject({
             method: "GET",
-            url: `${RUTA}/existente?correo=${encodeURIComponent(ANA)}`,
+            url: `${RUTA}/existente?correo=${encodeURIComponent(P0001)}`,
             headers: cookie,
           })
         ).statusCode,
@@ -773,7 +773,7 @@ describe("registro ECS (observabilidad-logging)", () => {
       ["usuario_tecnico.rejected", "failure", "usuario_lanzadera", 409],
     ]);
     const todo = lineas.join("");
-    for (const dato of ["log.uat@", "Log Uat", ELENA, ANA, "@telefonica.com"]) {
+    for (const dato of ["log.uat@", "Log Uat", P0005, P0001, "@telefonica.com"]) {
       expect(todo, dato).not.toContain(dato);
     }
   });

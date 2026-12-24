@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { MAX_INTENTOS_IP } from "../src/server/identidad/provisional/auth.js";
 import { SOLO_LECTURA } from "../src/server/identidad/provisional/suplantacion.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
-import { crearApp, limpiarEstado, login, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
+import { ADMIN1, crearApp, limpiarEstado, login, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 const MOTIVO = "Incidencia: no ve el expediente de su responsable";
@@ -79,25 +79,25 @@ async function fallaAuditoria(cuando: "insert" | "update") {
 }
 
 async function martaVeComoTramitadora() {
-  const headers = await sesionDe(app, MARTA);
+  const headers = await sesionDe(app, ADMIN1);
   expect((await iniciar(headers)).statusCode).toBe(201);
   return headers;
 }
 
 describe("1. inicio, actuar y salir atómicos con su auditoría", () => {
   it("si la auditoría de inicio falla, el inicio responde 500 y no queda suplantación", async () => {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     await fallaAuditoria("insert");
     const res = await iniciar(headers);
     expect(res.statusCode).toBe(500);
     expect(await cuenta("suplantaciones")).toBe(0);
     const datos = await me(headers);
     expect(datos.suplantacion).toBeNull();
-    expect(datos.usuario.nombre).toBe("Persona Prueba01");
+    expect(datos.usuario.nombre).toBe("Administradora 01");
   });
 
   it("con la auditoría sana el inicio deja una fila 'inicio' con resultado 201", async () => {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     expect((await iniciar(headers)).statusCode).toBe(201);
     const filas = await bd.db
       .selectFrom("expedientes.auditoria")
@@ -180,9 +180,9 @@ describe("3. revocación al perder el rol de administración", () => {
     await bd.db
       .updateTable("expedientes.usuarios")
       .set({ es_admin: false })
-      .where("email", "=", MARTA)
+      .where("email", "=", ADMIN1)
       .execute();
-    await comprobarRevocada(headers, "Persona Prueba01");
+    await comprobarRevocada(headers, "Administradora 01");
   });
 
   it("si el sujeto pasa a ser admin, la siguiente petición la revoca", async () => {
@@ -192,7 +192,7 @@ describe("3. revocación al perder el rol de administración", () => {
       .set({ es_admin: true })
       .where("email", "=", TRAMITADORA)
       .execute();
-    await comprobarRevocada(headers, "Persona Prueba01");
+    await comprobarRevocada(headers, "Administradora 01");
   });
 });
 
@@ -250,11 +250,11 @@ describe("5. límite de intentos de login por IP", () => {
     const limite = await intento("10.0.0.1");
     expect(limite.statusCode).toBe(429);
     expect(limite.headers["retry-after"]).toBe("900");
-    const otraCuenta = await intento("10.0.0.1", MARTA);
+    const otraCuenta = await intento("10.0.0.1", ADMIN1);
     expect(otraCuenta.statusCode).toBe(429);
     expect(otraCuenta.json()).toEqual(limite.json());
     expect((await intento("10.0.0.2")).statusCode).toBe(401);
-    expect((await login(app, MARTA)).statusCode).toBe(204);
+    expect((await login(app, ADMIN1)).statusCode).toBe(204);
   });
 
   it("una ráfaga concurrente de fallos no supera el máximo por IP", async () => {

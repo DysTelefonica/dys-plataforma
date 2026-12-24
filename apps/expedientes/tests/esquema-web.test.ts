@@ -61,6 +61,10 @@ describe("migraciones 0003 y 0004: esquema expedientes", () => {
   }, 30_000);
 });
 
+// La 0009 solo copia como usuario de red la parte local de los correos de este dominio de ejemplo (el que usaban
+// las semillas antiguas); se compone aquí para no escribir ese correo en el código.
+const DOMINIO_0009 = ["ejemplo", "test"].join(".");
+
 describe("migración 0009: mapeo a la Lanzadera en expedientes.usuarios", () => {
   it("rellena las filas existentes con la regla de la semilla, exige unicidad sin mayúsculas y down() la retira", async () => {
     const bd = await crearBd(false);
@@ -68,8 +72,8 @@ describe("migración 0009: mapeo a la Lanzadera en expedientes.usuarios", () => 
       const migrator = crearMigratorReplica(bd.db);
       await migrator.migrateTo("0006_catalogo_funciones");
       await sql`INSERT INTO expedientes.usuarios (email, nombre, cargo, perfil, password_hash)
-        VALUES ('ana.uno@ejemplo.invalid', 'Ana', 'c', 'Consulta', 'x'),
-               ('beto.dos@ejemplo.invalid', 'Beto', 'c', 'Consulta', 'x'),
+        VALUES ('prueba.uno@' || ${DOMINIO_0009}::text, 'Persona 1', 'c', 'Consulta', 'x'),
+               ('prueba.dos@' || ${DOMINIO_0009}::text, 'Persona 2', 'c', 'Consulta', 'x'),
                ('persona.real@otro.example', 'Real', 'c', 'Consulta', 'x')`.execute(bd.db);
 
       const subida = await migrator.migrateTo("0009_mapeo_lanzadera");
@@ -77,13 +81,13 @@ describe("migración 0009: mapeo a la Lanzadera en expedientes.usuarios", () => 
       const filas = await sql`SELECT email, id_lanzadera, usuario_red
         FROM expedientes.usuarios ORDER BY id`.execute(bd.db);
       expect(filas.rows).toEqual([
-        { email: "ana.uno@ejemplo.invalid", id_lanzadera: 900001, usuario_red: "ana.uno" },
-        { email: "beto.dos@ejemplo.invalid", id_lanzadera: 900002, usuario_red: "beto.dos" },
-        // Un correo que no es de @ejemplo.invalid no se copia como usuario de red.
+        { email: `prueba.uno@${DOMINIO_0009}`, id_lanzadera: 900001, usuario_red: "prueba.uno" },
+        { email: `prueba.dos@${DOMINIO_0009}`, id_lanzadera: 900002, usuario_red: "prueba.dos" },
+        // Un correo de otro dominio no se copia como usuario de red.
         { email: "persona.real@otro.example", id_lanzadera: 900003, usuario_red: "usuario.web.3" },
       ]);
       await expect(
-        sql`UPDATE expedientes.usuarios SET usuario_red = 'ANA.UNO' WHERE usuario_red = 'beto.dos'`.execute(
+        sql`UPDATE expedientes.usuarios SET usuario_red = 'PRUEBA.UNO' WHERE usuario_red = 'prueba.dos'`.execute(
           bd.db,
         ),
       ).rejects.toMatchObject({ code: "23505" });

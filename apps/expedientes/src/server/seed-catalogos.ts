@@ -113,44 +113,6 @@ export const LUGARES = [
   "Palma de Mallorca",
 ] as const;
 
-export const NOMBRES = [
-  "Alba",
-  "Bruno",
-  "Carla",
-  "Darío",
-  "Elena",
-  "Félix",
-  "Gala",
-  "Hugo",
-  "Irene",
-  "Jaime",
-  "Karina",
-  "Leandro",
-  "Mireia",
-  "Nuño",
-  "Olalla",
-  "Pelayo",
-] as const;
-
-export const APELLIDOS = [
-  "Almazán",
-  "Beltrán",
-  "Cervera",
-  "Dorado",
-  "Espinosa",
-  "Fontán",
-  "Galdós",
-  "Hidalgo",
-  "Iglesias",
-  "Jáuregui",
-  "Lasheras",
-  "Montalbán",
-  "Navarrete",
-  "Ordóñez",
-  "Palacios",
-  "Quintana",
-] as const;
-
 /** Suministradores ficticios; el primero (nemotécnico TSOL) es el contratista de la tarea de CodS4H. */
 export const SUMINISTRADORES = [
   ["Tecnología y Soluciones Ibérica, S.A.", "TSOL", "Madrid"],

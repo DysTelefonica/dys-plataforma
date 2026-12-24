@@ -3,7 +3,7 @@ import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sembrar } from "../src/server/seed-datos.js";
 import { MENSAJES, type TipoCambio } from "../src/shared/cambiar-tipo.js";
-import { CONSULTA, crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
+import { ADMIN1, CONSULTA, crearApp, limpiarEstado, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 /*
@@ -489,12 +489,12 @@ describe("permisos y suplantación", () => {
   });
 
   it("una cuenta con perfil Responsable (permiso Tramitador) también puede", async () => {
-    const res = await cambiar(IND, { tipo: "acuerdo-marco" }, await sesionDe(app, MARTA));
+    const res = await cambiar(IND, { tipo: "acuerdo-marco" }, await sesionDe(app, ADMIN1));
     expect(res.statusCode, res.body).toBe(200);
   });
 
   async function suplantar(modo: "ver" | "actuar") {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     const { id } = await bd.db
       .selectFrom("expedientes.usuarios")
       .select("id")
@@ -533,7 +533,7 @@ describe("permisos y suplantación", () => {
       { ...headers, "x-confirmar-actuar": "1" },
     );
     expect(res.statusCode, res.body).toBe(200);
-    const carla = (
+    const tramitadora1 = (
       await bd.db
         .selectFrom("expedientes.usuarios")
         .select("id_lanzadera")
@@ -542,13 +542,13 @@ describe("permisos y suplantación", () => {
     ).id_lanzadera;
     const { rows } = await sql<{ usuario: number }>`
       SELECT idusuariocambio AS usuario FROM expedientes_legacy.tbultimocambio`.execute(bd.db);
-    expect(rows).toEqual([{ usuario: carla }]);
+    expect(rows).toEqual([{ usuario: tramitadora1 }]);
   });
 });
 
 describe("último cambio", () => {
   it("tras confirmar, registra a la persona (Lanzadera del sujeto) y el expediente cambiado", async () => {
-    const carla = (
+    const tramitadora1 = (
       await bd.db
         .selectFrom("expedientes.usuarios")
         .select("id_lanzadera")
@@ -560,7 +560,9 @@ describe("último cambio", () => {
       SELECT idexpediente, idusuariocambio AS usuario,
              to_char(fechacambio, 'YYYY-MM-DD HH24:MI:SS') AS fecha
       FROM expedientes_legacy.tbultimocambio`.execute(bd.db);
-    expect(rows).toEqual([{ idexpediente: IND, usuario: carla, fecha: "2026-12-14 11:00:00" }]);
+    expect(rows).toEqual([
+      { idexpediente: IND, usuario: tramitadora1, fecha: "2026-12-14 11:00:00" },
+    ]);
     const cab = await sql<{ creacion: string | null }>`
       SELECT to_char(fechacreacion, 'YYYY-MM-DD HH24:MI:SS') AS creacion
       FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ${IND}`.execute(bd.db);

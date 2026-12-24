@@ -3,7 +3,7 @@ import { type RawBuilder, sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sembrar } from "../src/server/seed-datos.js";
 import { ESTADOS_TITULO } from "../src/shared/estados.js";
-import { crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
+import { ADMIN1, crearApp, limpiarEstado, sesionDe, TRAMITADORA } from "./helpers.js";
 import { listas } from "./listas-sql.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -443,7 +443,7 @@ describe("GET /api/expedientes/filtros", () => {
 
 describe("GET /api/expedientes: suplantación", () => {
   it("quien ve como otra persona obtiene lo mismo (las listas son globales)", async () => {
-    const marta = await sesionDe(app, MARTA);
+    const admin1 = await sesionDe(app, ADMIN1);
     const sujeto = (
       await bd.db
         .selectFrom("expedientes.usuarios")
@@ -454,12 +454,12 @@ describe("GET /api/expedientes: suplantación", () => {
     const inicio = await app.inject({
       method: "POST",
       url: "/api/suplantacion",
-      headers: marta,
+      headers: admin1,
       payload: { sujetoId: sujeto, motivo: "Incidencia: revisar su bandeja", minutos: 30 },
     });
     expect(inicio.statusCode).toBe(201);
     const propia = await get("?tarea=2&size=200");
-    const vista = await get("?tarea=2&size=200", marta);
+    const vista = await get("?tarea=2&size=200", admin1);
     expect(vista.statusCode).toBe(200);
     expect(vista.json()).toEqual(propia.json());
   });

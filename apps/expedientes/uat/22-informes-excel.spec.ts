@@ -13,8 +13,8 @@ import {
 import { aplicarPreparacion } from "./desarrollo";
 
 /*
- * UAT de los informes Excel de la búsqueda (docs/uat/casos-informes-excel.json, casos XU*). Datos de
- * docs/uat/preparacion-informes-excel.sql: diez expedientes «UAT informes» (ids 9901-9910, Nº Exp UAT-IN-01
+ * UAT de los informes Excel de la búsqueda (uat/datos/casos-informes-excel.json, casos XU*). Datos de
+ * uat/datos/preparacion-informes-excel.sql: diez expedientes «UAT informes» (ids 9901-9910, Nº Exp UAT-IN-01
  * a UAT-IN-10). La preparación se aplica aquí y no en global-setup: esos expedientes cambiarían los totales
  * de las demás partes. Ningún caso escribe datos: se pueden ejecutar solos y en cualquier orden.
  */
@@ -166,7 +166,7 @@ test(titulo("XU03"), async ({ page }) => {
   expect(libro.cabeceras.slice(-2)).toEqual(["EnlazadoE2E", "OrdinalE2E"]);
   const completo = libro.filas.find((f) => f["Título"] === "UAT informes: basado completo");
   expect(completo?.["Jefe Proyecto"]).toBe(
-    "Ana Informes JP (JP)|Beto Informes Preventa (Preventa)|Cleo Informes Técnica (Técnico)|Dani Informes Doble (JP) (Preventa)",
+    "Informes 01 JP (JP)|Informes 02 Preventa (Preventa)|Informes 03 Técnica (Técnico)|Informes 04 Doble (JP) (Preventa)",
   );
   expect(completo?.EnlazadoE2E).toBe("Sí");
   expect(completo?.OrdinalE2E).toBe(4001);
@@ -395,7 +395,7 @@ test(titulo("XU10"), async ({ page }) => {
   await expect(lista(page, "am").locator("tbody tr")).toHaveCount(5);
   const { descarga, libro } = await exportar(page, () => botonExcel(page, "am").click(), "Simple");
   expect(dePorCodigo(libro, "UAT-IX-04")?.Contratistas).toBe("UAT Informes Beta, S.L.|UATINF");
-  expect(dePorCodigo(libro, "UAT-IX-05")?.["Jefe Proyecto"]).toBe("Ana Informes JP (JP)");
+  expect(dePorCodigo(libro, "UAT-IX-05")?.["Jefe Proyecto"]).toBe("Informes 01 JP (JP)");
   await foto(page, "XU10", "lista-de-borde");
   await fotoLibro(
     page,
@@ -479,10 +479,13 @@ test(titulo("XU13"), async ({ page }) => {
   await iniciarSesion(page, "admin");
   await page.getByRole("link", { name: "Personas" }).click();
   await expect(page.getByRole("heading", { name: "Personas", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Ver como Carla" }).click();
+  await page
+    .getByRole("row", { name: /Tramitadora 01/ })
+    .getByRole("button", { name: "Ver como Tramitadora" })
+    .click();
   const motivo = page.getByRole("dialog");
   await motivo.getByLabel("Motivo").fill("Prueba UAT de los informes Excel");
-  await motivo.getByRole("button", { name: "Empezar a ver como Carla" }).click();
+  await motivo.getByRole("button", { name: "Empezar a ver como Tramitadora" }).click();
   await expect(page.getByLabel("Suplantación activa: solo lectura")).toBeVisible();
   await abrirBusqueda(page, BUSQUEDA);
   await expect(page.getByLabel("Suplantación activa: solo lectura")).toBeVisible();

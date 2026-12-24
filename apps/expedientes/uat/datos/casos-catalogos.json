@@ -1,0 +1,1260 @@
+[
+  {
+    "id": "GU01",
+    "area": "Alta",
+    "titulo": "Dar de alta un ejército con nombre y descripción lo añade a la lista",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en Entidades › Ejércitos, CUANDO pulsa «Nuevo», escribe un nombre y una descripción y pulsa «Registrar», ENTONCES el ejército aparece en la lista con su nombre y su descripción y un aviso confirma el alta.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/ejercitos y fíjate en el número de registros bajo el título.",
+      "Pulsa «Nuevo»; en «Nombre» escribe «UAT alta ejército» y en «Descripción» escribe «Dado de alta desde la web».",
+      "Pulsa «Registrar»."
+    ],
+    "esperado": "La ventana se cierra, aparece el aviso «Registro «UAT alta ejército» dado de alta.», el contador sube en uno y la lista muestra la fila «UAT alta ejército» con la descripción «Dado de alta desde la web».",
+    "ref": "00_EXPEDIENTES classes/EjercitoOperaciones.cls:15-83 (Registrar, alta con IDEjercito automático) · forms/Form_FormEjercito.cls:42-87"
+  },
+  {
+    "id": "GU02",
+    "area": "Alta",
+    "titulo": "Dar de alta un CPV sin descripción deja la descripción vacía",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en Entidades › CPV, CUANDO da de alta un CPV solo con el nombre, ENTONCES se añade a la lista y su descripción queda vacía («—»).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/cpv.",
+      "Pulsa «Nuevo», escribe «UAT alta CPV sin descripción» en «Nombre» y deja «Descripción» vacía.",
+      "Pulsa «Registrar»."
+    ],
+    "esperado": "Aparece el aviso «Registro «UAT alta CPV sin descripción» dado de alta.» y la fila nueva muestra «—» en la descripción (no se guarda una cadena vacía: queda sin valor).",
+    "ref": "00_EXPEDIENTES classes/CPVOperaciones.cls:59-68 (la descripción solo se escribe si no está vacía)"
+  },
+  {
+    "id": "GU03",
+    "area": "Alta",
+    "titulo": "Un ejército sin nombre se rechaza con «Falta el campo Ejercito» y no se añade nada",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO el alta de un ejército, CUANDO se pulsa «Registrar» con el nombre vacío, ENTONCES la ventana muestra «Falta el campo Ejercito», sigue abierta y la lista no cambia.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/ejercitos y fíjate en el número de registros.",
+      "Pulsa «Nuevo», escribe «Sin nombre» solo en «Descripción» y pulsa «Registrar».",
+      "Pulsa «Cancelar» y vuelve a mirar el número de registros."
+    ],
+    "esperado": "La ventana muestra el error «Falta el campo Ejercito» y no se cierra. Tras cancelar, el número de registros es el mismo y «Sin nombre» no está en la lista.",
+    "ref": "00_EXPEDIENTES classes/EjercitoOperaciones.cls:31-34 (Falta el campo Ejercito)"
+  },
+  {
+    "id": "GU04",
+    "area": "Alta",
+    "titulo": "Un nombre de solo espacios se rechaza como vacío (defecto del legacy corregido)",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "criterio": "DADO el alta de un grado de clasificación, CUANDO el nombre son solo espacios, ENTONCES se rechaza con «Falta el campo GradoClasificacion» y no se añade nada.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/grados y fíjate en el número de registros.",
+      "Pulsa «Nuevo», escribe cinco espacios en «Nombre» y pulsa «Registrar».",
+      "Pulsa «Cancelar» y vuelve a mirar el número de registros."
+    ],
+    "esperado": "La ventana muestra «Falta el campo GradoClasificacion». El legacy habría aceptado el nombre en blanco (solo compara con la cadena vacía); la web recorta los espacios y lo rechaza. Tras cancelar, el número de registros no cambia.",
+    "ref": "00_EXPEDIENTES classes/GradoClasificacionOperaciones.cls:31-34 · docs/defectos-legacy.md (Entidades › Catálogos › Alta y edición)"
+  },
+  {
+    "id": "GU05",
+    "area": "Alta",
+    "titulo": "Un nombre repetido con otras mayúsculas se rechaza como duplicado",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO un CPV «UAT cat otro» ya registrado, CUANDO se da de alta otro llamado «UAT CAT OTRO», ENTONCES se rechaza con «Ese nombre de CPV ya está registrado» y no se añade nada.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/cpv y comprueba que existe «UAT cat otro». Fíjate en el número de registros.",
+      "Pulsa «Nuevo», escribe «UAT CAT OTRO» en «Nombre» y pulsa «Registrar».",
+      "Pulsa «Cancelar» y vuelve a mirar el número de registros."
+    ],
+    "esperado": "La ventana muestra «Ese nombre de CPV ya está registrado». Tras cancelar, el número de registros es el mismo y solo existe «UAT cat otro» (no «UAT CAT OTRO»).",
+    "ref": "00_EXPEDIENTES classes/CPVOperaciones.cls:40-51 (Ese nombre de CPV ya está registrado; comparación sin distinguir mayúsculas)"
+  },
+  {
+    "id": "GU06",
+    "area": "Edición",
+    "titulo": "Editar el nombre y la descripción de un grado cambia esa fila",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO el grado «UAT cat libre editar», CUANDO se pulsa «Editar», se cambian el nombre y la descripción y se pulsa «Registrar», ENTONCES la lista muestra los valores nuevos en esa fila y deja de mostrar los antiguos.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/grados y localiza la fila «UAT cat libre editar» (descripción «Descripción original»).",
+      "Pulsa «Editar» en esa fila; cambia «Nombre» a «UAT grado editado» y «Descripción» a «Descripción nueva».",
+      "Pulsa «Registrar»."
+    ],
+    "esperado": "Aparece el aviso «Registro «UAT grado editado» guardado.»; la fila muestra «UAT grado editado» y «Descripción nueva» y ya no existe «UAT cat libre editar». Las demás filas no cambian.",
+    "ref": "00_EXPEDIENTES classes/GradoClasificacionOperaciones.cls:70-82 (edición por IDGradoClasificacion)"
+  },
+  {
+    "id": "GU07",
+    "area": "Edición",
+    "titulo": "Guardar una edición sin cambios avisa «No hay cambios que guardar»",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO la oficina «UAT cat sin cambios», CUANDO se abre «Editar» y se pulsa «Registrar» sin tocar nada, ENTONCES se muestra «No hay cambios que guardar» y la fila queda igual.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/oficinas y localiza «UAT cat sin cambios» (descripción «Sin tocar»).",
+      "Pulsa «Editar» en esa fila y, sin cambiar nada, pulsa «Registrar»."
+    ],
+    "esperado": "La ventana muestra «No hay cambios que guardar» y sigue abierta. Al cancelarla, la fila sigue siendo «UAT cat sin cambios» con «Sin tocar».",
+    "ref": "00_EXPEDIENTES forms/Form_FormOficinaPrograma.cls:54-61 (HaHabidoCambios y «No hay cambios que guardar») · forms/Form_FormEjercito.cls:58-61"
+  },
+  {
+    "id": "GU08",
+    "area": "Edición",
+    "titulo": "Renombrar un órgano con el nombre de otro se rechaza como duplicado",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO los órganos «UAT cat libre editar» y «UAT cat otro», CUANDO se renombra el primero como «uat cat otro», ENTONCES se rechaza con «Ese nombre de OrganoContratacion ya está registrado» y ninguna fila cambia.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/organos y localiza «UAT cat libre editar».",
+      "Pulsa «Editar» en esa fila, escribe «uat cat otro» en «Nombre» y pulsa «Registrar».",
+      "Pulsa «Cancelar»."
+    ],
+    "esperado": "La ventana muestra «Ese nombre de OrganoContratacion ya está registrado». Tras cancelar, la lista conserva «UAT cat libre editar» con su descripción y «UAT cat otro» con la suya.",
+    "ref": "00_EXPEDIENTES classes/OrganoContratacionOperaciones.cls:35-51 (la comprobación se hace si el nombre cambia)"
+  },
+  {
+    "id": "GU09",
+    "area": "Baja",
+    "titulo": "Eliminar una oficina libre pide confirmación; «Cancelar» no borra y «Eliminar» sí",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO la oficina «UAT cat libre borrar», que ningún expediente usa, CUANDO se pulsa «Eliminar» y se cancela, ENTONCES sigue en la lista; CUANDO se vuelve a pulsar y se confirma, ENTONCES desaparece.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/oficinas y localiza «UAT cat libre borrar».",
+      "Pulsa «Eliminar» en esa fila: se abre la pregunta «¿Eliminar oficina de programa?». Pulsa «Cancelar».",
+      "Pulsa otra vez «Eliminar» en esa fila y confirma con «Eliminar» en la ventana."
+    ],
+    "esperado": "Al cancelar, la fila sigue en la lista. Al confirmar, aparece el aviso «Registro «UAT cat libre borrar» eliminado.», el contador baja en uno y la fila ya no está. El legacy no pedía confirmación; la web sí.",
+    "ref": "00_EXPEDIENTES classes/OficinaProgramaOperaciones.cls:107-136 (Eliminar)"
+  },
+  {
+    "id": "GU10",
+    "area": "Baja",
+    "titulo": "La opción «N/A» no se puede borrar",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO el ejército «N/A», CUANDO se intenta eliminar, ENTONCES se rechaza con «Es una opción Estructural que otras herramientas necesitan.No se puede borrar» y la fila sigue.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/ejercitos y localiza «N/A».",
+      "Pulsa «Eliminar» en esa fila y confirma con «Eliminar»."
+    ],
+    "esperado": "La ventana muestra «Es una opción Estructural que otras herramientas necesitan.No se puede borrar» y sigue abierta. Al cancelar, «N/A» sigue en la lista.",
+    "ref": "00_EXPEDIENTES classes/EjercitoOperaciones.cls:116-119"
+  },
+  {
+    "id": "GU11",
+    "area": "Baja",
+    "titulo": "Un ejército en uso no se borra y el mensaje lista los expedientes (defecto «Ese RAC» corregido)",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "criterio": "DADO el ejército «UAT cat en uso», usado por dos expedientes, CUANDO se intenta eliminar, ENTONCES se rechaza con «Ese Ejercito forma parte de estos expedientes» y los códigos de los dos expedientes, y la fila sigue.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/ejercitos y localiza «UAT cat en uso».",
+      "Pulsa «Eliminar» en esa fila y confirma con «Eliminar»."
+    ],
+    "esperado": "La ventana muestra «Ese Ejercito forma parte de estos expedientes» y, debajo, «UAT-CT-01» y «UAT-CT-02», cada uno en su línea. El legacy decía «Ese RAC…» por un error de copia. Al cancelar, la fila sigue en la lista.",
+    "ref": "00_EXPEDIENTES classes/EjercitoOperaciones.cls:120-136 (el literal «Ese RAC…» está en :134) · docs/defectos-legacy.md (Entidades › Ejércitos › Baja)"
+  },
+  {
+    "id": "GU12",
+    "area": "Baja",
+    "titulo": "Un grado en uso se bloquea por su id (defecto del legacy corregido)",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "criterio": "DADO el grado «UAT cat en uso», que un expediente referencia por su id, CUANDO se intenta eliminar, ENTONCES se rechaza con «Al menos un expediente usa este grado de clasificación» y la fila sigue.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/grados y localiza «UAT cat en uso».",
+      "Pulsa «Eliminar» en esa fila y confirma con «Eliminar»."
+    ],
+    "esperado": "La ventana muestra «Al menos un expediente usa este grado de clasificación». El legacy comparaba por el texto del nombre y no lo veía si el expediente solo guarda el id. Al cancelar, la fila sigue.",
+    "ref": "00_EXPEDIENTES classes/GradoClasificacionOperaciones.cls:119-124 · modules/constructor.bas:2419-2421 · docs/defectos-legacy.md (Entidades › Grados › Baja)"
+  },
+  {
+    "id": "GU13",
+    "area": "Baja",
+    "titulo": "Un órgano y una oficina en uso se bloquean (el legacy nunca los bloqueaba)",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "criterio": "DADO el órgano y la oficina «UAT cat en uso», CUANDO se intenta eliminar cada uno, ENTONCES se rechaza con «Al menos un expediente usa este OrganoContratacion» y «Al menos un expediente usa este OficinaPrograma», y las filas siguen.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/organos, pulsa «Eliminar» en «UAT cat en uso» y confirma.",
+      "Cancela la ventana. Abre (dirección del entorno)/entidades/oficinas, pulsa «Eliminar» en «UAT cat en uso» y confirma."
+    ],
+    "esperado": "En Órganos la ventana muestra «Al menos un expediente usa este OrganoContratacion»; en Oficinas, «Al menos un expediente usa este OficinaPrograma». Tras cancelar, ambas filas siguen en su lista. El legacy no llegaba a comprobarlo (la función de «en uso» se llamaba sin el id) y las habría borrado.",
+    "ref": "00_EXPEDIENTES classes/Entorno.cls:1198,1227 · classes/OrganoContratacionOperaciones.cls:118-123 · classes/OficinaProgramaOperaciones.cls:116-121 · docs/defectos-legacy.md (Entidades › Órganos › Baja y Oficinas › Baja)"
+  },
+  {
+    "id": "GU14",
+    "area": "Baja",
+    "titulo": "Un CPV en uso no se borra y el mensaje lista los expedientes",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO el CPV «UAT cat en uso», vinculado a dos expedientes, CUANDO se intenta eliminar, ENTONCES se rechaza con «Ese CPV forma parte de estos expedientes» y sus códigos, y la fila sigue.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/cpv y localiza «UAT cat en uso».",
+      "Pulsa «Eliminar» en esa fila y confirma con «Eliminar»."
+    ],
+    "esperado": "La ventana muestra «Ese CPV forma parte de estos expedientes» y, debajo, «UAT-CT-01» y «UAT-CT-02». Al cancelar, la fila sigue en la lista.",
+    "ref": "00_EXPEDIENTES classes/CPVOperaciones.cls:101-122 · modules/constructor.bas:2696-2720 (getExpedientesConCPV)"
+  },
+  {
+    "id": "GU15",
+    "area": "Límite",
+    "titulo": "Un nombre con apóstrofo y punto y coma se guarda tal cual (defecto del legacy corregido)",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "criterio": "DADO el alta de una oficina, CUANDO el nombre es «UAT O'Neill; Sección 1» (con apóstrofo y punto y coma), ENTONCES se guarda y aparece en la lista tal cual.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/oficinas.",
+      "Pulsa «Nuevo», escribe «UAT O'Neill; Sección 1» en «Nombre» y pulsa «Registrar»."
+    ],
+    "esperado": "Aparece el aviso de alta y la lista muestra «UAT O'Neill; Sección 1» exactamente así. En el legacy la comprobación de nombre repetido rompía la consulta con la comilla y el alta fallaba.",
+    "ref": "00_EXPEDIENTES modules/constructor.bas:670-700 (getOficinaPrograma concatena el nombre entre comillas) · docs/defectos-legacy.md (Entidades › Catálogos › Alta y edición)"
+  },
+  {
+    "id": "GU16",
+    "area": "Límite",
+    "titulo": "Un nombre de 255 caracteres entra y uno de 256 se rechaza con un mensaje claro",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "criterio": "DADO el alta de un órgano, CUANDO el nombre tiene 256 caracteres, ENTONCES se rechaza con «El nombre no puede tener más de 255 caracteres.»; CUANDO tiene 255, ENTONCES se guarda.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/organos.",
+      "Pulsa «Nuevo», escribe un nombre de 256 caracteres (la letra «a» repetida 256 veces) y pulsa «Registrar».",
+      "Borra una «a» para dejarlo en 255 y pulsa «Registrar» de nuevo."
+    ],
+    "esperado": "Con 256 la ventana muestra «El nombre no puede tener más de 255 caracteres.» y no se guarda nada. Con 255 se guarda y aparece en la lista. (La columna es de 255 caracteres; el legacy no lo comprobaba.)",
+    "ref": "Esquema: tborganoscontratacion.organocontratacion varchar(255) (src/server/migrations/replica/0002_expedientes_legacy.ts)"
+  },
+  {
+    "id": "GU17",
+    "area": "Permisos",
+    "titulo": "Un técnico no ve los catálogos y no puede modificarlos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO un técnico, CUANDO abre Entidades, ENTONCES ve «Solo para personas tramitadoras», y cualquier alta, edición o baja por otra vía recibe 403.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Mira la entrada «Entidades» del menú lateral: está desactivada.",
+      "Abre (dirección del entorno)/entidades/ejercitos."
+    ],
+    "esperado": "La pantalla muestra «Solo para personas tramitadoras» y ninguna lista ni botón «Nuevo», «Editar» o «Eliminar». Si se intenta dar de alta un ejército por la API, el servidor responde 403 «Solo las personas tramitadoras pueden modificar las entidades.» y no se guarda nada. Se mantiene el acceso denegado actual (decisión del propietario).",
+    "ref": "00_EXPEDIENTES forms/Form_FormEjercito.cls:180-183 (solo EsAdministrador habilita Registrar) · odd/tasks/fase3-catalogos.md S5"
+  },
+  {
+    "id": "GU18",
+    "area": "Permisos",
+    "titulo": "En «Ver como» una tramitadora los catálogos son de solo lectura",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una administradora que ve como Tramitadora (tramitadora), CUANDO abre Entidades › CPV, ENTONCES ve la lista con «Solo lectura» y sin botones de edición, y el servidor rechaza cualquier escritura.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Entra en «Personas», pulsa «Ver como Tramitadora», escribe un motivo y pulsa «Empezar a ver como Tramitadora».",
+      "Abre (dirección del entorno)/entidades/cpv."
+    ],
+    "esperado": "La lista se ve completa, el subtítulo dice «Solo lectura» y no hay botones «Nuevo», «Editar» ni «Eliminar». Una escritura por la API recibe 403 «Solo lectura: estás viendo como otra persona».",
+    "ref": "00_EXPEDIENTES forms/Form_FormCPV.cls:180-183 (solo EsAdministrador habilita Registrar) · .agents/skills/identidad-suplantacion/SKILL.md («Ver» es de solo lectura)"
+  },
+  {
+    "id": "GU19",
+    "area": "Permisos",
+    "titulo": "En «Actuar como» una tramitadora se escribe en su nombre y queda auditado",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una administradora que actúa como Tramitadora, CUANDO da de alta un CPV, ENTONCES se guarda y la acción queda firmada con ambas identidades.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Entra en «Personas», pulsa «Actuar como Tramitadora» (con motivo) y empieza a actuar.",
+      "Abre (dirección del entorno)/entidades/cpv, pulsa «Nuevo», escribe «UAT actuar como CPV» y pulsa «Registrar»."
+    ],
+    "esperado": "Aparece el aviso «Registro «UAT actuar como CPV» dado de alta.» y la fila está en la lista; el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario» sigue visible.",
+    "ref": "Skill identidad-suplantacion («Actuar como» con confirmación y auditoría de sujeto y actor) · src/server/identidad/provisional/suplantacion.ts"
+  },
+  {
+    "id": "GD01",
+    "area": "Datos",
+    "titulo": "El alta y la edición guardan el texto recortado, la descripción vacía como NULL y el id por identity",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO los nueve catálogos, CUANDO se da de alta con espacios alrededor y sin descripción y se edita poniendo y vaciando la descripción, ENTONCES la tabla guarda el nombre recortado, la descripción NULL y un id nuevo por identity (el segundo alta recibe un id mayor que el primero).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Por la API: POST /api/entidades/<clave> con nombre « UAT GD01 » y descripción «   » en los cinco catálogos (ejercitos, cpv, grados, organos, oficinas).",
+      "SELECT del nombre, su longitud y si la descripción es NULL de cada fila creada; da de alta una segunda fila «UAT GD01 bis» en cada catálogo y compara los ids.",
+      "PUT con descripción «Con texto» y después con «» sobre cada fila; SELECT de nuevo."
+    ],
+    "esperado": "Cada alta responde 201 con el nombre «UAT GD01» (sin espacios) y descripción null; la tabla tiene el nombre recortado (longitud 8), `descripcion IS NULL` y el segundo id es mayor que el primero. Tras editar con texto la descripción es «Con texto» y tras editar con «» vuelve a NULL.",
+    "ref": "00_EXPEDIENTES classes/EjercitoOperaciones.cls:52-82 (alta por AltaConID; descripción Null si vacía) · src/server/entidades-escritura.ts"
+  },
+  {
+    "id": "GD02",
+    "area": "Datos",
+    "titulo": "Cada rechazo deja la base exactamente igual",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO una batería de peticiones rechazadas (vacío, espacios, duplicado, «N/A», en uso, id inexistente, cuerpo no válido, técnico, sin sesión), CUANDO se ejecutan, ENTONCES cada una responde con su estado y mensaje y las tablas de los cinco catálogos, los expedientes y sus CPV no cambian.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Calcula una huella SQL (md5 del contenido ordenado) de los cinco catálogos, de tbexpedientes y de tbexpedientescpvs.",
+      "Lanza las peticiones rechazadas por la API en cada catálogo y, con un técnico y sin sesión, las de permisos.",
+      "Vuelve a calcular la huella."
+    ],
+    "esperado": "Cada petición responde con el estado y el mensaje esperados (409 «Falta el campo …», 409 «Ese nombre de … ya está registrado», 409 de «N/A», 409 de «en uso», 404, 400, 403 y 401) y la huella final es idéntica a la inicial.",
+    "ref": "uat/datos/preparacion-catalogos.sql · tests/entidades-escritura.test.ts (función `rechaza`)"
+  },
+  {
+    "id": "GD03",
+    "area": "Datos",
+    "titulo": "Borrar una fila en uso falla y no desaparece ningún vínculo",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO la fila «UAT cat en uso» de cada catálogo, CUANDO se intenta eliminar, ENTONCES se rechaza y los expedientes y sus vínculos de CPV siguen intactos.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "SELECT de los ids de catálogo de los expedientes 99601 a 99603, de las filas de tbexpedientescpvs y de las cuatro tablas de relación (comerciales, lugares, PECAL y RAC).",
+      "DELETE por la API de la fila «UAT cat en uso» de los nueve catálogos.",
+      "Repite el SELECT."
+    ],
+    "esperado": "Las nueve bajas responden 409 con el mensaje de su catálogo, las nueve filas siguen en su tabla, y los ids de los expedientes, las filas de `tbexpedientescpvs` y las de las cuatro tablas de relación son los mismos que antes.",
+    "ref": "src/server/entidades-escritura.ts (comprobación «en uso» antes del DELETE, misma transacción) · odd/tasks/fase3-catalogos.md S10, S11"
+  },
+  {
+    "id": "GD04",
+    "area": "Concurrencia",
+    "titulo": "Dos altas iguales a la vez: una gana y la otra recibe el duplicado",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO dos altas simultáneas del mismo nombre (exacto o con otras mayúsculas), CUANDO llegan a la vez, ENTONCES una responde 201 y la otra 409 «Ese nombre de … ya está registrado», y la tabla tiene una sola fila.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Lanza a la vez, con Promise.all, dos POST /api/entidades/ejercitos con «UAT GD04 carrera» y «uat gd04 CARRERA».",
+      "Cuenta las filas con ese nombre sin distinguir mayúsculas."
+    ],
+    "esperado": "Los estados son 201 y 409 (en cualquier orden), el 409 lleva «Ese nombre de Ejercito ya está registrado» y hay exactamente una fila. Decide el índice único sin mayúsculas si la comprobación previa no llega a verlo.",
+    "ref": "src/server/migrations/replica/0012_alinear_replica_ensayo_2.ts (índices únicos _ci) · src/server/entidades-escritura.ts"
+  },
+  {
+    "id": "GD05",
+    "area": "Concurrencia",
+    "titulo": "La comprobación «en uso» va después de bloquear la fila del catálogo",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO una baja que espera el bloqueo de la fila, CUANDO otra transacción enlaza un expediente a esa fila y confirma, ENTONCES la baja ve el uso, responde 409 y la fila no desaparece.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Ejecuta la prueba de Vitest «la comprobación va después de bloquear la fila» (tests/entidades-escritura.test.ts).",
+      "Mira el resumen de pruebas."
+    ],
+    "esperado": "La prueba pasa (1 test): la baja no responde mientras otra transacción tiene la fila bloqueada (`SELECT … FOR UPDATE`), y al confirmarse el uso responde 409 «Al menos un expediente usa este grado de clasificación» con la fila intacta.",
+    "ref": "odd/tasks/fase3-catalogos.md S10 (SANEAMIENTO: comprobación en la misma transacción y con bloqueo de la fila)"
+  },
+  {
+    "id": "GD06",
+    "area": "Datos",
+    "titulo": "Renombrar no toca la caché de entidades, ni la cola E2E, ni el último cambio",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO una caché de entidades desfasada sembrada a propósito y el expediente 99601 enlazado a E2E, CUANDO se renombra un ejército en uso, ENTONCES la caché, TbE2ECola, TbUltimoCambio y los expedientes quedan idénticos (Ejércitos, CPV, Grados, Órganos y Oficinas no avisan a E2E).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Siembra una fila desfasada de la caché para el expediente 99601 y cuenta las filas de TbE2ECola y TbUltimoCambio.",
+      "PUT del ejército «UAT cat en uso» con un nombre nuevo.",
+      "Vuelve a leer la caché, los conteos y los datos del expediente."
+    ],
+    "esperado": "La fila de la caché sigue con «DESFASADO», TbE2ECola y TbUltimoCambio tienen las mismas filas y el expediente 99601 conserva su `idejercito`: la web no mantiene la caché (Opción B), no avisa a E2E ni registra el último cambio.",
+    "ref": "docs/estado-mvp.md (Opción B) · odd/tasks/fase3-catalogos.md S9 · 00_EXPEDIENTES classes/EjercitoOperaciones.cls:88-97 (el resync solo toca la caché)"
+  },
+  {
+    "id": "GD07",
+    "area": "Observabilidad",
+    "titulo": "Cada escritura deja un evento de auditoría en el registro, sin el nombre",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO el registro estructurado de la aplicación, CUANDO se da de alta, edita y borra una fila y se provoca un rechazo, ENTONCES hay un evento `entidad.create`, `entidad.update`, `entidad.delete` con su resultado y su recurso, sin el nombre ni la descripción.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Por la API, da de alta «UAT GD07», edítalo, bórralo y provoca un duplicado.",
+      "Busca en el registro de la aplicación las líneas «entidad.»."
+    ],
+    "esperado": "Hay líneas JSON con `event.action` `entidad.create`, `entidad.update` y `entidad.delete` en éxito y una en fallo con `status_code` 409, con `resource` «ejercitos:<id>» y `details.catalogo`; ninguna contiene «UAT GD07».",
+    "ref": ".agents/skills/observabilidad-logging/SKILL.md · src/server/entidades-escritura.ts (`manejar`)"
+  },
+  {
+    "id": "GD08",
+    "area": "Datos",
+    "titulo": "El índice único sin mayúsculas rechaza el duplicado aunque falle la comprobación previa",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO la base de pruebas con sus índices únicos, CUANDO se inserta directamente un nombre repetido con otras mayúsculas, ENTONCES PostgreSQL lo rechaza.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Con psql: INSERT INTO expedientes_legacy.tbejercitos (ejercito) VALUES ('UAT CAT OTRO').",
+      "Comprueba el error y que la tabla no tiene la fila."
+    ],
+    "esperado": "PostgreSQL responde `ERROR: duplicate key value violates unique constraint \"tbejercitos_ejercito_ci\"` y la tabla sigue con una sola fila «UAT cat otro».",
+    "ref": "src/server/migrations/replica/0012_alinear_replica_ensayo_2.ts:30-31 · docs/contrato-postgresql.md (índices únicos)"
+  },
+  {
+    "id": "GD09",
+    "area": "Compatibilidad",
+    "titulo": "Lo que ya existía sigue igual: lectura, 403 al técnico, 401 y un alta de Empresas con el CIF vacío rechazada",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO la API de entidades, CUANDO se consulta como tramitadora, como técnico y sin sesión, y se intenta dar de alta una empresa con el CIF vacío, ENTONCES la lectura sigue igual, el técnico recibe 403, sin sesión 401 y el alta de Empresas se rechaza con 409 «Falta el campo CIF» sin escribir.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "GET /api/entidades/ejercitos como tramitadora, como técnico y sin sesión.",
+      "POST /api/entidades/empresas con un nombre y el CIF vacío.",
+      "Compara la tabla de empresas antes y después."
+    ],
+    "esperado": "El GET da 200 con la lista ordenada por nombre, 403 «Solo las personas tramitadoras pueden consultar las entidades.» al técnico y 401 «Sesión no iniciada.» sin sesión; el POST a Empresas con el CIF vacío da 409 «Falta el campo CIF» y la tabla no cambia.",
+    "ref": "src/server/entidades.ts:46-50 · odd/tasks/fase3-catalogos.md S5"
+  },
+  {
+    "id": "GD10",
+    "area": "Matriz",
+    "titulo": "La matriz completa de Vitest (317 pruebas) pasa: felices, tristes y límites de los nueve catálogos",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO el fixture uat/datos/preparacion-catalogos.sql, CUANDO se ejecuta tests/entidades-escritura.test.ts, ENTONCES pasan todas las pruebas de alta, edición, baja, permisos, «Ver como», «Actuar como», concurrencia, efectos laterales y efectos de renombrar.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Ejecuta node_modules/.bin/vitest run tests/entidades-escritura.test.ts.",
+      "Mira el resumen de pruebas."
+    ],
+    "esperado": "El resumen indica 317 pruebas pasadas y ninguna fallada; cubren, por catálogo, alta (feliz, vacío, espacios, duplicado exacto y con otras mayúsculas, apóstrofo, 255/256 caracteres, carrera), edición (feliz, sin cambios, duplicado, id inexistente), baja (libre, «N/A», en uso) y permisos (técnico 403, «Ver como» 403, sin sesión 401, «Actuar como» 428/201), y en Comerciales, Lugares, PECAL y RAC los efectos de renombrar (cadenapecal, aviso a E2E por familia) y el correo del RAC.",
+    "ref": "tests/entidades-escritura.test.ts · uat/datos/preparacion-catalogos.sql"
+  },
+  {
+    "id": "GU20",
+    "area": "Alta",
+    "titulo": "Dar de alta un comercial con nombre y descripción lo añade a la lista",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en Entidades › Comerciales, CUANDO pulsa «Nuevo», escribe un nombre y una descripción y pulsa «Registrar», ENTONCES el comercial aparece en la lista con su descripción y un aviso confirma el alta.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/comerciales y fíjate en el número de registros.",
+      "Pulsa «Nuevo»; en «Nombre» escribe «UAT alta comercial» y en «Descripción» «Alta desde la web».",
+      "Pulsa «Registrar»."
+    ],
+    "esperado": "La ventana se cierra, aparece el aviso «Registro «UAT alta comercial» dado de alta.», el contador sube en uno y la lista muestra la fila con la descripción «Alta desde la web».",
+    "ref": "00_EXPEDIENTES classes/ComercialOperaciones.cls:15-107 (Registrar, alta) · forms/Form_FormComercial.cls"
+  },
+  {
+    "id": "GU21",
+    "area": "Baja",
+    "titulo": "La opción «N/A» de Comerciales no se puede borrar",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO el comercial «N/A», CUANDO se intenta eliminar, ENTONCES se rechaza con el mensaje de opción estructural y la fila sigue en la lista.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/comerciales y localiza «N/A».",
+      "Pulsa «Eliminar» en esa fila y confirma con «Eliminar»."
+    ],
+    "esperado": "La ventana muestra «Es una opción Estructural que otras herramientas necesitan.No se puede borrar»; al cancelar, «N/A» sigue en la lista.",
+    "ref": "00_EXPEDIENTES classes/ComercialOperaciones.cls:119-122 (Eliminar, «N/A»)"
+  },
+  {
+    "id": "GU22",
+    "area": "Baja",
+    "titulo": "Un comercial en uso no se borra y el mensaje lista los expedientes",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO el comercial «UAT cat en uso», usado por dos expedientes, CUANDO se intenta eliminar, ENTONCES se rechaza con «Ese comercial forma parte de estos expedientes» y los códigos de los dos expedientes, y la fila sigue.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/comerciales y localiza «UAT cat en uso».",
+      "Pulsa «Eliminar» en esa fila y confirma con «Eliminar»."
+    ],
+    "esperado": "La ventana muestra «Ese comercial forma parte de estos expedientes» y, debajo, «UAT-CT-01» y «UAT-CT-02», cada uno en su línea. Al cancelar, la fila sigue en la lista.",
+    "ref": "00_EXPEDIENTES classes/ComercialOperaciones.cls:123-138 (Eliminar, getExpedientesConComercial; mensaje en :137)"
+  },
+  {
+    "id": "GU23",
+    "area": "Límite",
+    "titulo": "Un lugar de ejecución de más de 255 caracteres se guarda entero (la columna es texto)",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "criterio": "DADO una tramitadora en Entidades › Lugares de ejecución, CUANDO da de alta un lugar de 300 caracteres, ENTONCES se guarda entero y aparece en la lista, porque el nombre del lugar es un texto largo sin el tope de 255 de los demás catálogos.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/lugares y fíjate en el número de registros.",
+      "Pulsa «Nuevo» y escribe en «Nombre» un texto de 300 caracteres (por ejemplo «Base de pruebas número 1», «Base de pruebas número 2»… hasta pasar de 255).",
+      "Pulsa «Registrar»."
+    ],
+    "esperado": "La ventana se cierra, aparece el aviso de alta, el contador sube en uno y la fila muestra el nombre completo, de 300 caracteres. Los catálogos de 255 (p. ej. Comerciales) rechazarían 256.",
+    "ref": "00_EXPEDIENTES classes/LugarEjecucionOperaciones.cls:62-90 (alta de un campo Memo) · migración 0002 (`lugarejecucion text`)"
+  },
+  {
+    "id": "GU24",
+    "area": "Alta",
+    "titulo": "Un lugar con el nombre de otro con otras mayúsculas se rechaza como duplicado",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO el lugar «UAT cat otro», CUANDO se da de alta «UAT CAT OTRO», ENTONCES se rechaza con «Ese nombre de LugarEjecucion ya está registrado» y no se añade nada.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/lugares y fíjate en el número de registros.",
+      "Pulsa «Nuevo», escribe «UAT CAT OTRO» y pulsa «Registrar»."
+    ],
+    "esperado": "La ventana se queda abierta con «Ese nombre de LugarEjecucion ya está registrado»; tras cancelar, el contador no cambia y solo existe «UAT cat otro».",
+    "ref": "00_EXPEDIENTES classes/LugarEjecucionOperaciones.cls:35-50 (Registrar, duplicado; mensaje en :48)"
+  },
+  {
+    "id": "GU25",
+    "area": "Baja",
+    "titulo": "Un lugar de ejecución en uso no se borra y el mensaje lista los expedientes",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO el lugar «UAT cat en uso», usado por dos expedientes, CUANDO se intenta eliminar, ENTONCES se rechaza con «Ese Lugar de Ejecución forma parte de estos expedientes» y los dos códigos.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/lugares y localiza «UAT cat en uso».",
+      "Pulsa «Eliminar» en esa fila y confirma con «Eliminar»."
+    ],
+    "esperado": "La ventana muestra «Ese Lugar de Ejecución forma parte de estos expedientes» y, debajo, «UAT-CT-01» y «UAT-CT-02». Al cancelar, la fila sigue.",
+    "ref": "00_EXPEDIENTES classes/LugarEjecucionOperaciones.cls:134-149 (Eliminar, getExpedientesConLugarEjecucion; mensaje en :148)"
+  },
+  {
+    "id": "GU26",
+    "area": "Edición",
+    "titulo": "Renombrar un PECAL en uso guarda el nuevo nombre (y recalcula las cadenas de sus expedientes)",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO el PECAL «UAT cat familia», usado por cuatro expedientes, CUANDO se le cambia el nombre y se registra, ENTONCES la lista muestra el nombre nuevo y un aviso confirma el guardado; las cadenas de PECAL de los expedientes se recalculan en la misma operación (se comprueban en GD11).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/pecal y localiza «UAT cat familia».",
+      "Pulsa «Editar» en esa fila; cambia el nombre a «UAT PECAL renombrado» y pulsa «Registrar»."
+    ],
+    "esperado": "La ventana se cierra, aparece «Registro «UAT PECAL renombrado» guardado.» y la lista muestra la fila con el nombre nuevo y su descripción; «UAT cat familia» ya no está.",
+    "ref": "00_EXPEDIENTES classes/PECALOperaciones.cls:86-95 (Registrar, ResyncCatalogo «pecal») · classes/ExpedienteOperaciones.cls:696-812"
+  },
+  {
+    "id": "GU27",
+    "area": "Baja",
+    "titulo": "Un PECAL en uso no se borra y el mensaje lista los expedientes",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO el PECAL «UAT cat en uso», usado por dos expedientes, CUANDO se intenta eliminar, ENTONCES se rechaza con «Esa PECAL forma parte de estos expedientes» y los dos códigos.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/pecal y localiza «UAT cat en uso».",
+      "Pulsa «Eliminar» en esa fila y confirma con «Eliminar»."
+    ],
+    "esperado": "La ventana muestra «Esa PECAL forma parte de estos expedientes» y, debajo, «UAT-CT-01» y «UAT-CT-02». Al cancelar, la fila sigue.",
+    "ref": "00_EXPEDIENTES classes/PECALOperaciones.cls:120-135 (Eliminar, getExpedientesConPECAL; mensaje en :134)"
+  },
+  {
+    "id": "GU28",
+    "area": "Baja",
+    "titulo": "La opción «N/A» de PECAL no se puede borrar",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO el PECAL «N/A», CUANDO se intenta eliminar, ENTONCES se rechaza con el mensaje de opción estructural y la fila sigue.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/pecal y localiza «N/A».",
+      "Pulsa «Eliminar» en esa fila y confirma con «Eliminar»."
+    ],
+    "esperado": "La ventana muestra «Es una opción Estructural que otras herramientas necesitan.No se puede borrar»; al cancelar, «N/A» sigue en la lista.",
+    "ref": "00_EXPEDIENTES classes/PECALOperaciones.cls:116-119 (Eliminar, «N/A»)"
+  },
+  {
+    "id": "GU29",
+    "area": "Alta",
+    "titulo": "Dar de alta un RAC con correo muestra el correo en la lista",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en Entidades › RAC, CUANDO da de alta un RAC con nombre, correo y descripción, ENTONCES la lista muestra su correo en la columna «Correo».",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/racs: la tabla tiene la columna «Correo».",
+      "Pulsa «Nuevo»; en «Nombre» escribe «UAT alta RAC», en «Correo» «  (usuario de prueba)  » (con espacios alrededor) y en «Descripción» «RAC con correo».",
+      "Pulsa «Registrar»."
+    ],
+    "esperado": "La ventana se cierra, aparece «Registro «UAT alta RAC» dado de alta.» y la fila muestra «(usuario de prueba)» (sin los espacios) y «RAC con correo».",
+    "ref": "00_EXPEDIENTES classes/RACOperaciones.cls:60-92 (Registrar, alta con CORREO en :70) · forms/Form_FormRAC.cls:42-87"
+  },
+  {
+    "id": "GU30",
+    "area": "Edición",
+    "titulo": "Cambiar solo el correo de un RAC es un cambio válido",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO el RAC «UAT cat con correo», CUANDO se cambia solo su correo y se registra, ENTONCES se guarda el correo nuevo y el nombre y la descripción quedan como estaban.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/racs y localiza «UAT cat con correo» (correo «(usuario de prueba)»).",
+      "Pulsa «Editar», cambia solo el correo a «(usuario de prueba)» y pulsa «Registrar»."
+    ],
+    "esperado": "Aparece «Registro «UAT cat con correo» guardado.» y la fila muestra el correo nuevo con la misma descripción «Para el correo». Como el RAC no se usa en ningún expediente, no hay aviso a E2E.",
+    "ref": "00_EXPEDIENTES classes/RACOperaciones.cls:37-41 y :104-109 (m_CambiaCorreo y ResyncCatalogo «rac») · forms/Form_FormRAC.cls:112-115 (HaHabidoCambios compara el correo)"
+  },
+  {
+    "id": "GU31",
+    "area": "Edición",
+    "titulo": "Guardar un RAC sin ningún cambio avisa «No hay cambios que guardar»",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO el RAC «UAT cat sin cambios», CUANDO se abre su edición y se pulsa «Registrar» sin tocar nada, ENTONCES se rechaza con «No hay cambios que guardar».",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/racs y localiza «UAT cat sin cambios».",
+      "Pulsa «Editar» y, sin tocar nada, pulsa «Registrar»."
+    ],
+    "esperado": "La ventana se queda abierta con «No hay cambios que guardar» y la fila queda igual.",
+    "ref": "00_EXPEDIENTES forms/Form_FormRAC.cls:54-60 y :99-122 (HaHabidoCambios)"
+  },
+  {
+    "id": "GU32",
+    "area": "Baja",
+    "titulo": "Un RAC en uso no se borra y el mensaje lista los expedientes",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO el RAC «UAT cat en uso», usado por dos expedientes, CUANDO se intenta eliminar, ENTONCES se rechaza con «Ese RAC forma parte de estos expedientes» y los dos códigos.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/racs y localiza «UAT cat en uso».",
+      "Pulsa «Eliminar» en esa fila y confirma con «Eliminar»."
+    ],
+    "esperado": "La ventana muestra «Ese RAC forma parte de estos expedientes» y, debajo, «UAT-CT-01» y «UAT-CT-02». Al cancelar, la fila sigue.",
+    "ref": "00_EXPEDIENTES classes/RACOperaciones.cls:136-151 (Eliminar, getExpedientesConRAC; mensaje en :150)"
+  },
+  {
+    "id": "GU33",
+    "area": "Límite",
+    "titulo": "Un correo de RAC de 256 caracteres se rechaza con un mensaje claro y 255 se guarda",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "criterio": "DADO una tramitadora dando de alta un RAC, CUANDO el correo tiene 256 caracteres, ENTONCES se rechaza con «El correo no puede tener más de 255 caracteres.» y no se añade nada; con 255 se guarda.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/racs y fíjate en el número de registros.",
+      "Pulsa «Nuevo»; en «Nombre» escribe «UAT RAC correo largo» y en «Correo» 256 caracteres; pulsa «Registrar».",
+      "Quita un carácter del correo (255) y pulsa «Registrar»."
+    ],
+    "esperado": "Con 256: «El correo no puede tener más de 255 caracteres.» y el contador no cambia. Con 255: se guarda y el contador sube en uno.",
+    "ref": "src/server/migrations/replica/0002_expedientes_legacy.ts (`tbracs.correo varchar(255)`) · docs/defectos-legacy.md (Entidades › RAC › Alta y edición)"
+  },
+  {
+    "id": "GU34",
+    "area": "Alta",
+    "titulo": "Un RAC sin nombre se rechaza con «Falta el campo RAC» aunque lleve correo",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora dando de alta un RAC, CUANDO deja el nombre vacío y escribe un correo, ENTONCES se rechaza con «Falta el campo RAC» y no se añade nada.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/racs y fíjate en el número de registros.",
+      "Pulsa «Nuevo», deja «Nombre» vacío, escribe un correo y pulsa «Registrar»."
+    ],
+    "esperado": "La ventana se queda abierta con «Falta el campo RAC»; tras cancelar, el contador no cambia.",
+    "ref": "00_EXPEDIENTES classes/RACOperaciones.cls:32-35 (Registrar, «Falta el campo RAC»)"
+  },
+  {
+    "id": "GU35",
+    "area": "Permisos",
+    "titulo": "Un técnico no puede modificar Comerciales, Lugares, PECAL ni RAC",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO un técnico, CUANDO abre Entidades › RAC y cuando intenta escribir en los cuatro catálogos por otra vía, ENTONCES ve «Solo para personas tramitadoras» y recibe 403 en cada alta.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/racs.",
+      "Intenta dar de alta un registro en Comerciales, Lugares, PECAL y RAC por la API."
+    ],
+    "esperado": "La pantalla muestra «Solo para personas tramitadoras», sin lista ni botones; los cuatro intentos responden 403 «Solo las personas tramitadoras pueden modificar las entidades.» y no se guarda nada.",
+    "ref": "00_EXPEDIENTES forms/Form_FormRAC.cls:184-188 (solo EsAdministrador habilita Registrar) · odd/tasks/fase3-catalogos.md S5"
+  },
+  {
+    "id": "GU36",
+    "area": "Permisos",
+    "titulo": "En «Ver como» una tramitadora el catálogo RAC es de solo lectura",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una administradora en «Ver como» una tramitadora, CUANDO abre Entidades › RAC, ENTONCES ve la lista con su correo pero sin «Nuevo», «Editar» ni «Eliminar», y la escritura por la API da 403.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Entra en Personas y pulsa «Ver como Tramitadora» con un motivo.",
+      "Abre (dirección del entorno)/entidades/racs."
+    ],
+    "esperado": "La cabecera indica «Solo lectura», la tabla muestra la columna «Correo» y no hay botones de escritura; un POST por la API responde 403 «Solo lectura: estás viendo como otra persona».",
+    "ref": "docs/estado-mvp.md («Ver como» es de solo lectura) · odd/tasks/fase3-catalogos.md S5"
+  },
+  {
+    "id": "GD11",
+    "area": "Efectos",
+    "titulo": "Renombrar un PECAL recalcula cadenapecal y pecal de los expedientes afectados y de ningún otro",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO el PECAL «UAT cat familia», usado por los expedientes 99611-99614 (el 99612 también usa «UAT cat otro»), CUANDO se renombra a «ZZ UAT renombrada», ENTONCES `tbexpedientes.cadenapecal` y `pecal` de esos cuatro se recalculan (cadenas ordenadas por nombre) y los demás expedientes quedan idénticos.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "SELECT idexpediente, cadenapecal, pecal de los expedientes 99601 a 99614.",
+      "PUT del PECAL 999007 con el nombre «ZZ UAT renombrada».",
+      "Repite el SELECT; devuelve el nombre y compara con el primero."
+    ],
+    "esperado": "99611, 99613 y 99614 pasan a «ZZ UAT renombrada»/Sí; 99612 pasa a «UAT cat otro|ZZ UAT renombrada»/Sí; 99601-99604 no cambian; al devolver el nombre, las 14 filas son las del principio.",
+    "ref": "00_EXPEDIENTES classes/ExpedienteOperaciones.cls:696-812 (ResyncCatalogo), :824-840 (SincronizarDerivados) y :1580 (ActualizarCadenaPECAL) · src/server/entidades-ficha.ts (sincronizarCabeceraPecal) · odd/tasks/fase3-catalogos.md S9"
+  },
+  {
+    "id": "GD12",
+    "area": "Efectos",
+    "titulo": "La cadena de PECAL cabe en 255 caracteres; si no cabe, el renombrado se rechaza sin escribir nada",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "criterio": "DADO que `cadenapecal` es `varchar(255)`, CUANDO se renombra un PECAL a 255 caracteres, ENTONCES se guarda y la cadena de su expediente tiene 255; y CUANDO el nuevo nombre haría pasar de 255 la cadena de otro expediente, ENTONCES se rechaza con un mensaje y la base queda idéntica.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "PUT del PECAL 999004 (usado por 99601 y 99602, con un solo PECAL cada uno) con un nombre de 255 caracteres y mide `cadenapecal`.",
+      "Devuelve el nombre.",
+      "Calcula la huella de las tablas; PUT del PECAL 999007 con 250 caracteres (el 99612 también usa «UAT cat otro»); repite la huella."
+    ],
+    "esperado": "El primero responde 200 y `length(cadenapecal)` es 255; el segundo responde 409 «Con ese nombre, la cadena de PECAL de algún expediente superaría los 255 caracteres.» y la huella no cambia. El legacy dejaba el renombrado hecho y fallaba al recalcular.",
+    "ref": "src/server/migrations/replica/0002_expedientes_legacy.ts (`cadenapecal varchar(255)`) · 00_EXPEDIENTES classes/ExpedienteOperaciones.cls:1580 (ActualizarCadenaPECAL) · docs/defectos-legacy.md"
+  },
+  {
+    "id": "GD13",
+    "area": "E2E",
+    "titulo": "Renombrar un comercial, lugar, PECAL o RAC en uso avisa a E2E una vez por familia enlazada",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO los expedientes 99611 y 99612 (misma familia), 99613 (otra familia) y 99614 (sin enlace) usando la fila «UAT cat familia», y el control 99604 usando otra, CUANDO se renombra esa fila en cada uno de los cuatro catálogos, ENTONCES `tbe2ecola` recibe una fila por familia (raíces 99611 y 99613) y ninguna para el control ni para el expediente sin enlace; renombrar una fila sin uso no encola nada.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Anota el mayor `idcola` de `tbe2ecola`.",
+      "PUT de la fila 99N007 de cada uno de los cuatro catálogos con un nombre nuevo.",
+      "SELECT de las filas de `tbe2ecola` posteriores; PUT de la fila «UAT cat libre editar» (sin uso) y repite."
+    ],
+    "esperado": "Cada renombrado deja exactamente dos filas nuevas en la cola, con `idexpediente` 99611 y 99613 (la raíz de cada familia); no aparecen 99612 (misma familia), 99614 (sin enlace) ni 99604 (control). El renombrado de la fila sin uso no añade ninguna.",
+    "ref": "00_EXPEDIENTES classes/ExpedienteOperaciones.cls:796-803 (ResyncCatalogo avisa por familia) y modules/modNotifyChangeE2E.bas:186-248 (NotificarCambioE2EPorFamilia) · odd/tasks/fase3-catalogos.md S9"
+  },
+  {
+    "id": "GD14",
+    "area": "E2E",
+    "titulo": "Un RAC avisa a E2E si cambia solo su correo, pero no si cambia solo su descripción",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO el RAC «UAT cat familia», en uso, CUANDO se cambia solo su correo ENTONCES avisa a E2E por familia; CUANDO se cambia solo su descripción ENTONCES no avisa; y CUANDO se cambia el correo de un RAC sin uso ENTONCES no avisa.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Anota el mayor `idcola` de `tbe2ecola`.",
+      "PUT del RAC 9910007 cambiando solo el correo; lee la cola.",
+      "PUT cambiando solo la descripción; lee la cola.",
+      "PUT del RAC 9910008 (sin uso) cambiando solo el correo; lee la cola."
+    ],
+    "esperado": "El cambio de correo deja dos filas nuevas (raíces 99611 y 99613) y el correo queda guardado; los otros dos cambios no encolan nada.",
+    "ref": "00_EXPEDIENTES classes/RACOperaciones.cls:37-41 y :104-109 (Issue #267: un cambio solo de correo también resincroniza y avisa)"
+  },
+  {
+    "id": "GD15",
+    "area": "Datos",
+    "titulo": "La baja de una fila en uso de Comerciales, Lugares, PECAL o RAC deja intactas sus relaciones",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO las filas «UAT cat en uso» y «UAT cat familia» de los cuatro catálogos, CUANDO se intenta eliminarlas, ENTONCES se rechazan con el mensaje del catálogo y cada tabla de relación conserva todas sus filas.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Cuenta y calcula la huella de las filas de `tbexpedientescomerciales`, `tbexpedienteslugaresejecucion`, `tbexpedientespecal` y `tbexpedientesracs`.",
+      "DELETE por la API de las filas «UAT cat en uso» y «UAT cat familia» de los cuatro catálogos.",
+      "Repite el recuento y la huella."
+    ],
+    "esperado": "Las ocho bajas responden 409 («Ese comercial…», «Ese Lugar de Ejecución…», «Esa PECAL…», «Ese RAC… forma parte de estos expedientes» y la lista de códigos), las ocho filas siguen y las cuatro tablas de relación tienen las mismas filas que antes (en uso por id, no por nombre).",
+    "ref": "src/server/entidades-escritura.ts (en uso por id, misma transacción) · odd/tasks/fase3-catalogos.md S10, S11"
+  },
+  {
+    "id": "GD16",
+    "area": "Datos",
+    "titulo": "Renombrar los cuatro catálogos no toca la caché de entidades, el último cambio ni las relaciones",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO una caché de entidades desfasada sembrada en el expediente 99611, CUANDO se renombran las filas «UAT cat familia» de Comerciales, Lugares, PECAL y RAC, ENTONCES la caché sigue desfasada, `tbultimocambio` no cambia y las cuatro tablas de relación quedan idénticas.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Siembra la fila desfasada de la caché para 99611; cuenta `tbultimocambio` y calcula la huella de las cuatro tablas de relación.",
+      "PUT del nombre de la fila 99N007 de los cuatro catálogos y devuelve el nombre.",
+      "Lee la caché, el recuento y la huella."
+    ],
+    "esperado": "La caché sigue con «DESFASADO» (la web no la mantiene: Opción B), `tbultimocambio` conserva sus filas y la huella de las relaciones es la misma.",
+    "ref": "docs/estado-mvp.md (Opción B) · odd/tasks/fase3-catalogos.md S9 · 00_EXPEDIENTES classes/ExpedienteOperaciones.cls:783 (la caché se resincroniza en el legacy; la web no la mantiene)"
+  },
+  {
+    "id": "GD17",
+    "area": "Concurrencia",
+    "titulo": "Una fila que se enlaza a un expediente mientras se espera su baja la hace fallar (en uso por relación)",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO una fila nueva de cada uno de los cuatro catálogos bloqueada por otra transacción, CUANDO llega una baja y, antes de que se libere el bloqueo, se enlaza la fila a un expediente, ENTONCES la baja espera, ve el uso después del bloqueo, responde 409 y no borra ni desvincula nada.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Ejecuta Vitest con el filtro «S10: una fila enlazada» sobre tests/entidades-escritura.test.ts.",
+      "Mira el resumen."
+    ],
+    "esperado": "El resumen indica 4 pruebas pasadas: la baja de cada catálogo queda esperando, el vínculo confirmado la rechaza con el mensaje «en uso» y la fila y el vínculo siguen.",
+    "ref": "tests/entidades-escritura.test.ts · odd/tasks/fase3-catalogos.md S10 (SELECT … FOR UPDATE antes de comprobar «en uso»)"
+  },
+  {
+    "id": "GD18",
+    "area": "Concurrencia",
+    "titulo": "Dos altas iguales a la vez de un lugar y de un RAC: una gana y la otra recibe el duplicado",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO dos altas simultáneas con el mismo nombre (una con otras mayúsculas), CUANDO se lanzan a la vez en Lugares y en RAC, ENTONCES una responde 201, la otra 409 con el mensaje del catálogo y queda una sola fila.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Lanza a la vez dos POST con «UAT GD18 carrera» y «uat gd18 CARRERA» a /api/entidades/lugares y otros dos a /api/entidades/racs.",
+      "Cuenta las filas de cada tabla con ese nombre."
+    ],
+    "esperado": "En cada catálogo, los estados son 201 y 409 («Ese nombre de LugarEjecucion ya está registrado» y «Ese nombre de RAC ya está registrado») y hay una sola fila.",
+    "ref": "src/server/migrations/replica/0012_alinear_replica_ensayo_2.ts (índices únicos sin mayúsculas) · odd/tasks/fase3-catalogos.md S6"
+  },
+  {
+    "id": "GD19",
+    "area": "Datos",
+    "titulo": "Correo del RAC y texto largo del lugar: se guardan recortados, NULL si vacíos, y lo que no cabe se rechaza",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "criterio": "DADO el alta de un RAC con correo con espacios, sin correo, de 255 y de 256 caracteres, y de un lugar de 300 caracteres y de un texto sin repeticiones que no cabe en el índice único, CUANDO se envían, ENTONCES el correo queda recortado o NULL, el de 256 y el texto que no cabe se rechazan sin escribir y el de 300 se guarda entero.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "POST de un RAC con correo «  (usuario de prueba)  », otro sin correo y otro con correo de espacios; lee `correo` de cada fila.",
+      "POST de un RAC con correo de 255 y otro de 256 caracteres.",
+      "POST de un lugar de 300 caracteres y de otro de 12.000 caracteres aleatorios; mide `length(lugarejecucion)` y cuenta las filas."
+    ],
+    "esperado": "Correo «(usuario de prueba)» y dos NULL; 255 → 201 y 256 → 400 «El correo no puede tener más de 255 caracteres.»; el lugar de 300 caracteres se guarda con `length` 300 y el aleatorio responde 400 «El nombre es demasiado largo para guardarse.» sin añadir filas.",
+    "ref": "src/server/migrations/replica/0002_expedientes_legacy.ts (`correo varchar(255)`, `lugarejecucion text`) · 0012_alinear_replica_ensayo_2.ts (índice único)"
+  },
+  {
+    "id": "GU37",
+    "area": "Alta rápida",
+    "titulo": "El «+» de Clasificación da de alta un grado y lo deja elegido sin guardar el expediente",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora editando la pestaña General de un expediente sin grado de clasificación, CUANDO pulsa «+» junto a Clasificación y registra un grado nuevo, ENTONCES el grado aparece en el combo y queda elegido, y el expediente no se guarda hasta pulsar «Registrar»: si cancela, el expediente sigue sin grado.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99621 y pulsa «Editar». Fíjate en que «Clasificación» está vacío («—»).",
+      "Pulsa «+» (Nuevo grado de clasificación); en «Nombre» escribe «UAT AR grado» y en «Descripción» «Alta rápida desde la ficha». Pulsa «Registrar» en la ventana.",
+      "Pulsa «Cancelar» en la barra de la ficha y mira «Clasificación» de la ficha."
+    ],
+    "esperado": "La ventana «Alta de grado de clasificación» se cierra y el combo «Clasificación» muestra «UAT AR grado» elegido (el resto del formulario no cambia). Tras «Cancelar», la ficha sigue sin grado («—») y el grado «UAT AR grado» existe en Entidades › Grados de clasificación.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteGeneral.cls:40-70 (ComandoNuevaClasificacion_Click abre FormGradoClasificacion) y :601-630 (m_FormClasificacion_Alta: recarga el combo y elige el grado nuevo; no llama a Registrar) · EXP-082"
+  },
+  {
+    "id": "GU38",
+    "area": "Alta rápida",
+    "titulo": "Los «+» de Ejército, Órgano de contratación y Oficina de programa eligen la fila nueva y «Registrar» guarda los tres",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora editando la pestaña General, CUANDO da de alta un ejército, un órgano de contratación y una oficina de programa desde sus «+» y pulsa «Registrar», ENTONCES cada combo muestra la fila nueva elegida y al registrar el expediente guarda las tres.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99622 y pulsa «Editar».",
+      "Pulsa «+» junto a «Ejército» (Nuevo ejército), escribe «UAT AR ejército» y pulsa «Registrar» en la ventana. Repite con «+» de «Órgano de contratación» («UAT AR órgano») y de «Oficina de programa» («UAT AR oficina»).",
+      "Pulsa «Registrar» en la barra de la ficha y recarga la página."
+    ],
+    "esperado": "Tras cada alta, su combo muestra la fila nueva elegida y los otros combos no cambian. Con «Registrar» aparece «Expediente registrado.» y, al recargar, General muestra Ejército «UAT AR ejército», Órgano de contratación «UAT AR órgano» y Oficina de programa «UAT AR oficina».",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteGeneral.cls:75-155 (ComandoNuevaOficinaPrograma, ComandoNuevoEjercito y ComandoNuevoOC) y :631-725 (m_FormEjercito_Alta, m_FormOC_Alta y m_FormOficinaPrograma_Alta) · EXP-082"
+  },
+  {
+    "id": "GU39",
+    "area": "Alta rápida",
+    "titulo": "Un ejército sin nombre en el «+» se rechaza con «Falta el campo Ejercito» y no se escribe nada",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora editando General, CUANDO pulsa «+» de Ejército y registra sin nombre, ENTONCES la ventana sigue abierta con el mensaje del legacy, el combo no cambia y el catálogo no recibe ninguna fila.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99623 y pulsa «Editar». Anota cuántos ejércitos hay en Entidades › Ejércitos.",
+      "Pulsa «+» junto a «Ejército», deja el nombre vacío (o con espacios) y pulsa «Registrar» en la ventana.",
+      "Pulsa «Cancelar» en la ventana y vuelve a contar los ejércitos."
+    ],
+    "esperado": "La ventana «Alta de ejército» sigue abierta con «Falta el campo Ejercito»; el combo «Ejército» queda como estaba («—»). Tras cancelar, el número de ejércitos es el mismo.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteGeneral.cls:103-130 (ComandoNuevoEjercito_Click) · 00_EXPEDIENTES classes/EjercitoOperaciones.cls (Registrar: «Falta el campo Ejercito») · docs/defectos-legacy.md (nombre de solo espacios)"
+  },
+  {
+    "id": "GU40",
+    "area": "Alta rápida",
+    "titulo": "Un órgano de contratación repetido en el «+» se rechaza como duplicado y el combo no cambia",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora editando General, CUANDO pulsa «+» de Órgano de contratación y registra un nombre que ya existe con otras mayúsculas, ENTONCES la ventana sigue abierta con «Ese nombre de OrganoContratacion ya está registrado» y no se crea ninguna fila.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99623 y pulsa «Editar». Anota los órganos del combo «Órgano de contratación».",
+      "Pulsa «+» junto a «Órgano de contratación», escribe «UAT CAT OTRO» (el catálogo ya tiene «UAT cat otro») y pulsa «Registrar» en la ventana."
+    ],
+    "esperado": "La ventana sigue abierta con «Ese nombre de OrganoContratacion ya está registrado»; el combo conserva las mismas opciones y ninguna elegida, y «UAT cat otro» aparece una sola vez.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteGeneral.cls:133-160 (ComandoNuevoOC_Click) · 00_EXPEDIENTES classes/OrganoContratacionOperaciones.cls (Registrar: duplicado sin distinguir mayúsculas)"
+  },
+  {
+    "id": "GU41",
+    "area": "Alta rápida",
+    "titulo": "El técnico y «Ver como» no ven «Editar» ni ningún «+» en General",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO un técnico o una administradora que ve como Tramitadora, CUANDO abre la ficha de un expediente, ENTONCES no hay «Editar» ni botones «+»; y el alta en el catálogo por la API se rechaza.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99623 y busca «Editar» y los «+» junto a los combos.",
+      "Cierra la sesión, inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "En «Personas» pulsa «Ver como Tramitadora» (con motivo) y abre de nuevo (dirección del entorno)/expedientes/99623."
+    ],
+    "esperado": "Ni el técnico ni «Ver como» ven «Editar» ni «+»; el POST al catálogo en «Ver como» responde 403 «Solo lectura: estás viendo como otra persona».",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteGeneral.cls:215-225 (Form_Load: solo EsAdministrador abre la edición) · skill identidad-suplantacion («Ver» es de solo lectura)"
+  },
+  {
+    "id": "GU42",
+    "area": "Alta rápida",
+    "titulo": "En «Actuar como» el «+» de General da de alta en nombre de la tramitadora y elige la fila nueva",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una administradora que actúa como Tramitadora, CUANDO edita General y da de alta un ejército desde su «+», ENTONCES se crea y queda elegido, y el aviso de suplantación sigue visible.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "En «Personas» pulsa «Actuar como Tramitadora» (con motivo) y empieza a actuar.",
+      "Abre (dirección del entorno)/expedientes/99623, pulsa «Editar» y «+» junto a «Ejército»; escribe «UAT AR actuando» y pulsa «Registrar» en la ventana."
+    ],
+    "esperado": "El combo «Ejército» muestra «UAT AR actuando» elegido, el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario» sigue visible y el expediente no se ha guardado.",
+    "ref": "Skill identidad-suplantacion («Actuar como» con confirmación y auditoría de sujeto y actor) · src/server/identidad/provisional/suplantacion.ts"
+  },
+  {
+    "id": "GU43",
+    "area": "Alta rápida",
+    "titulo": "El «+» de Comerciales da de alta un comercial y lo enlaza al expediente",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en la pestaña Entidades de un expediente, CUANDO pulsa «+» de Comerciales y registra un comercial nuevo, ENTONCES el comercial queda dado de alta en el catálogo y añadido a la lista de comerciales del expediente, como si lo hubiera elegido en el combo (que añade al elegir).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99624?pestana=entidades y fíjate en que «Comerciales» está vacío.",
+      "Pulsa «+» (Nuevo comercial) en el bloque Comerciales; escribe «UAT AR comercial» y «Alta rápida desde la ficha» y pulsa «Registrar» en la ventana."
+    ],
+    "esperado": "La ventana se cierra, aparece el aviso «Comercial «UAT AR comercial» dado de alta y añadido al expediente.» y el bloque Comerciales pasa de 0 a 1 con «UAT AR comercial». La lista del combo «Añadir comercial» ya ofrece el comercial nuevo y, tras recargar, sigue enlazado.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteEntidades.cls:1203-1230 (ComandoNuevoComercial_Click) y :1318-1346 (m_FormComercial_Alta: recarga, elige y llama a ComandoAltaComercial_Click, que enlaza con RegistrarComercial, :108-180) · EXP-100"
+  },
+  {
+    "id": "GU44",
+    "area": "Alta rápida",
+    "titulo": "Los «+» de CPV y Lugares de ejecución dan de alta la fila y la enlazan al expediente",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en la pestaña Entidades, CUANDO da de alta un CPV y un lugar de ejecución desde sus «+», ENTONCES cada uno queda en su catálogo y enlazado al expediente (los handlers del legacy llaman a ComandoAltaCPV_Click y ComandoAltaLugarEjecucion_Click).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99625?pestana=entidades.",
+      "Pulsa «+» en el bloque CPV, escribe «UAT AR CPV» y pulsa «Registrar». Pulsa «+» en Lugares de ejecución, escribe «UAT AR lugar» y pulsa «Registrar»."
+    ],
+    "esperado": "CPV muestra «UAT AR CPV» (1) con el aviso «CPV «UAT AR CPV» dado de alta y añadido al expediente.», y Lugares de ejecución muestra «UAT AR lugar» (1) con el aviso equivalente; la lista de cada combo ofrece su fila nueva.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteEntidades.cls:1232-1290 (ComandoNuevoCPV_Click, ComandoNuevoLugar_Click) y :1348-1376, :1928-1956 (m_FormCPV_Alta y m_FormLugar_Alta, que llaman a ComandoAltaCPV_Click y ComandoAltaLugarEjecucion_Click) · EXP-100"
+  },
+  {
+    "id": "GU45",
+    "area": "Alta rápida",
+    "titulo": "Los «+» de PECAL y RAC dan de alta la fila (el RAC con su correo) y la enlazan al expediente",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en la pestaña Entidades, CUANDO da de alta una PECAL y un RAC con correo desde sus «+», ENTONCES cada uno queda en su catálogo y enlazado al expediente, y el RAC muestra su correo en la lista.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99626?pestana=entidades.",
+      "Pulsa «+» en PECAL, escribe «UAT AR PECAL» y pulsa «Registrar». Pulsa «+» en RAC, escribe «UAT AR RAC» y el correo «(usuario de prueba)» y pulsa «Registrar»."
+    ],
+    "esperado": "PECAL muestra «UAT AR PECAL» (1) y RAC muestra «UAT AR RAC · (usuario de prueba)» (1), cada uno con su aviso «… dado de alta y añadido al expediente.».",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteEntidades.cls:1080-1107 (ComandoNuevaPECAL_Click), :1109-1135 (ComandoNuevoRAC_Click) y :1958-2016 (m_FormPECAL_Alta y m_FormRAC_Alta, que llaman a ComandoAltaPECAL_Click y ComandoAltaRACs_Click) · EXP-100"
+  },
+  {
+    "id": "GU46",
+    "area": "Alta rápida",
+    "titulo": "Un comercial sin nombre en el «+» se rechaza con «Falta el campo Comercial» y no se enlaza nada",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en la pestaña Entidades, CUANDO pulsa «+» de Comerciales y registra sin nombre, ENTONCES la ventana sigue abierta con el mensaje del legacy y ni el catálogo ni el expediente cambian.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99627?pestana=entidades y anota los comerciales del expediente y de la lista del combo «Añadir comercial» (ábrela y ciérrala con Escape).",
+      "Pulsa «+» en Comerciales, escribe solo espacios y pulsa «Registrar» en la ventana; después «Cancelar»."
+    ],
+    "esperado": "La ventana «Alta de comercial» muestra «Falta el campo Comercial» y sigue abierta; tras cancelar, el bloque Comerciales y la lista del combo tienen lo mismo que antes y no aparece ningún aviso de alta.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteEntidades.cls:1203-1230 (ComandoNuevoComercial_Click) · 00_EXPEDIENTES classes/ComercialOperaciones.cls (Registrar: «Falta el campo Comercial»)"
+  },
+  {
+    "id": "GU47",
+    "area": "Alta rápida",
+    "titulo": "Una PECAL repetida en el «+» se rechaza como duplicado y no se enlaza nada",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en la pestaña Entidades, CUANDO pulsa «+» de PECAL y registra un nombre ya existente con otras mayúsculas, ENTONCES la ventana sigue abierta con «Ese nombre de PECAL ya está registrado» y el expediente no recibe ninguna PECAL.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99627?pestana=entidades.",
+      "Pulsa «+» en PECAL, escribe «UAT CAT OTRO» (ya existe «UAT cat otro») y pulsa «Registrar» en la ventana."
+    ],
+    "esperado": "La ventana sigue abierta con «Ese nombre de PECAL ya está registrado»; tras cancelar, PECAL sigue en «Ninguno» y la lista del combo ofrece «UAT cat otro» una sola vez.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteEntidades.cls:1080-1107 (ComandoNuevaPECAL_Click) · 00_EXPEDIENTES classes/PECALOperaciones.cls (Registrar: duplicado sin distinguir mayúsculas)"
+  },
+  {
+    "id": "GU48",
+    "area": "Alta rápida",
+    "titulo": "El técnico y «Ver como» no ven ningún «+» ni combo «Añadir …» en la pestaña Entidades",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO un técnico o una administradora que ve como Tramitadora, CUANDO abre la pestaña Entidades de un expediente, ENTONCES los cinco bloques son de solo lectura, sin «+» ni combos para añadir.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99623?pestana=entidades y busca los «+».",
+      "Cierra la sesión, inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "En «Personas» pulsa «Ver como Tramitadora» (con motivo) y abre de nuevo (dirección del entorno)/expedientes/99623?pestana=entidades."
+    ],
+    "esperado": "No hay botones «+» ni combos «Añadir …» en ninguno de los dos casos, y el alta de un comercial por la API responde 403 (técnico: «Solo las personas tramitadoras pueden modificar las entidades.»; «Ver como»: «Solo lectura: estás viendo como otra persona»).",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteEntidades.cls:1378-1410 (Form_Load: solo EsAdministrador abre la edición) · skill identidad-suplantacion"
+  },
+  {
+    "id": "GD20",
+    "area": "Efectos",
+    "titulo": "Alta rápida de un comercial en un expediente enlazado a E2E: el enlace deja los mismos efectos que enlazar uno existente",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO el expediente 99628 enlazado a E2E, CUANDO se da de alta un comercial y se enlaza con el endpoint de enlace, ENTONCES queda un solo vínculo, un último cambio de ese expediente y un aviso a E2E, exactamente como al enlazar un comercial que ya existía; el alta en el catálogo por sí sola no deja ni vínculo ni último cambio ni aviso.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "POST /api/entidades/comerciales {nombre: «UAT AR GD20»} y consulta TbExpedientesComerciales, TbUltimoCambio y TbE2ECola del expediente 99628.",
+      "POST /api/expedientes/99628/comerciales {idComercial} con el id devuelto y vuelve a consultar.",
+      "Quita el vínculo y enlaza el comercial «UAT cat libre editar» (997001), que ya existía; compara."
+    ],
+    "esperado": "Tras el alta en el catálogo: 0 vínculos, 0 últimos cambios y ninguna fila nueva en la cola de E2E. Tras enlazar: 1 vínculo, 1 último cambio de 99628 y una fila nueva en la cola con el expediente 99628; al enlazar la fila existente salen los mismos recuentos.",
+    "ref": "src/server/entidades-ficha.ts (enlace de comerciales, último cambio y aviso a E2E tras confirmar) · tests/entidades-ficha.test.ts «Alta rápida desde la ficha» · 00_EXPEDIENTES forms/Form_FormExpedienteEntidades.cls:108-180"
+  },
+  {
+    "id": "GD21",
+    "area": "Datos",
+    "titulo": "El alta rápida de General no escribe el expediente y los rechazos del «+» dejan la base exactamente igual",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO el expediente 99621, CUANDO se da de alta un grado por la API (lo que hace el «+» de General) y se intentan altas rechazadas (vacío, espacios, duplicado con otras mayúsculas) en los nueve catálogos, ENTONCES TbExpedientes no cambia con el alta y cada rechazo deja la huella de todas las tablas implicadas igual.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Calcula la huella (md5) de TbExpedientes y de las tablas de relación; POST /api/entidades/grados {nombre: «UAT AR GD21»}; vuelve a calcular.",
+      "Calcula la huella de los catálogos y relaciones; intenta POST con nombre vacío, de espacios y duplicado con otras mayúsculas en cada catálogo con «+»; vuelve a calcular."
+    ],
+    "esperado": "Tras el alta, la huella de TbExpedientes y de las relaciones es la misma y TbGradosClasificacion tiene una fila más; cada rechazo responde 409 con su mensaje del legacy y la huella global no cambia.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteGeneral.cls:601-630 (m_FormClasificacion_Alta no llama a Registrar) · tests/entidades-escritura.test.ts (rechazos sin escribir)"
+  },
+  {
+    "id": "GD22",
+    "area": "Matriz",
+    "titulo": "Las pruebas de Vitest del alta rápida pasan: elección en el combo y alta más enlace de las cinco familias",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO el fixture de las pruebas, CUANDO se ejecutan tests/entidades-ficha.test.ts y src/web/ficha-edicion.test.ts, ENTONCES pasan todas, incluidas las del alta rápida (combos de General y alta más enlace de comerciales, CPV, lugares, PECAL y RAC).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Ejecuta node_modules/.bin/vitest run tests/entidades-ficha.test.ts src/web/ficha-edicion.test.ts.",
+      "Mira el resumen de pruebas."
+    ],
+    "esperado": "El resumen indica que todas las pruebas pasan y ninguna falla: la elección del grado, órgano, ejército u oficina nuevos en su combo (sin tocar el resto del formulario), el alta más enlace de las cinco familias con los mismos efectos que un enlace normal, los rechazos sin escribir y el 403 al técnico.",
+    "ref": "tests/entidades-ficha.test.ts · src/web/ficha-edicion.test.ts · uat/datos/preparacion-catalogos.sql"
+  },
+  {
+    "id": "GU49",
+    "area": "Añadir al elegir",
+    "titulo": "Elegir una fila en cada uno de los cinco combos de Entidades la añade al expediente al momento",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en la pestaña Entidades, CUANDO elige una fila en el combo de PECAL, CPV, Lugares de ejecución, Comerciales o RAC, ENTONCES la fila se añade al expediente en el acto, sin botón «Añadir», y el combo queda vacío.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99630?pestana=entidades y comprueba que los cinco bloques están a 0 y que no hay ningún botón «Añadir» junto a los combos (sí «Añadir responsable» y «Añadir anualidad»).",
+      "En PECAL, CPV, Lugares de ejecución, Comerciales y RAC pulsa el combo y elige «UAT sel uno».",
+      "Recarga la página."
+    ],
+    "esperado": "Tras cada elección aparece su aviso («PECAL añadida.», «CPV añadido.», «Lugar de ejecución añadido.», «Comercial añadido.», «RAC añadido.»), el bloque pasa de 0 a 1 con «UAT sel uno» (el RAC como «UAT sel uno · (usuario de prueba)»), el combo queda vacío con la lista cerrada y, tras recargar, las cinco filas siguen añadidas.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteEntidades.cls:1290-1315 y :2018-2027 (los cinco AfterUpdate llaman a ComandoAlta<X>_Click, que añade la fila del combo al expediente y deja el combo a Null) · odd/tasks/fase3-catalogos.md L12 (PECALES, CPVs, LugaresEjecucion, Comerciales y RACs _AfterUpdate)"
+  },
+  {
+    "id": "GU50",
+    "area": "Añadir al elegir",
+    "titulo": "Con el teclado, recorrer la lista con las flechas no añade nada; solo Intro añade",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una persona que usa el teclado en un combo de Entidades, CUANDO recorre las opciones con las flechas, cierra con Escape o sale con Tab, ENTONCES no se añade ninguna fila, y solo Intro sobre una opción resaltada la añade, dejando el foco en el combo.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99631?pestana=entidades, pulsa el combo «Añadir comercial» con el teclado (Tab hasta él) y pulsa la flecha abajo tres veces.",
+      "Pulsa Escape. Pulsa otra vez la flecha abajo y después Tab.",
+      "Vuelve al combo, escribe «UAT sel dos», pulsa la flecha abajo y después Intro."
+    ],
+    "esperado": "Con la flecha abajo se abre la lista y se resalta una opción (el combo indica cuál con aria-activedescendant) pero Comerciales sigue en 0 y sin aviso; Escape y Tab cierran la lista sin añadir; con «UAT sel dos» resaltado, Intro la añade (aviso «Comercial añadido.», Comerciales 1 con «UAT sel dos»), el combo queda vacío y conserva el foco. El Access añade al confirmar el valor (AfterUpdate), no al recorrer la lista; un desplegable nativo añadiría una fila por cada flecha con la lista cerrada.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteEntidades.cls:1290-1315 y :2018-2027 (los cinco AfterUpdate llaman a ComandoAlta<X>_Click, que añade la fila del combo al expediente y deja el combo a Null) · odd/tasks/fase3-catalogos.md L12"
+  },
+  {
+    "id": "GU51",
+    "area": "Añadir al elegir",
+    "titulo": "Escribir en el combo filtra las opciones; sin coincidencias no se añade nada y con una sola, Intro la confirma",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO el combo de CPV de Entidades, CUANDO se escribe texto, ENTONCES la lista se filtra por «contiene» sin distinguir mayúsculas ni tildes, sin coincidencias avisa y Intro no añade, con una sola coincidencia Intro la añade y con varias no añade ninguna.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99632?pestana=entidades y escribe «uat sel» en el combo «Añadir CPV»; después «ÚAT SEL UNO».",
+      "Escribe «zzz no existe» y pulsa Intro.",
+      "Escribe «UAT sel uno» y pulsa Intro.",
+      "Escribe «uat sel» y pulsa Intro sin resaltar ninguna opción."
+    ],
+    "esperado": "«uat sel» deja dos opciones («UAT sel dos» y «UAT sel uno») y «ÚAT SEL UNO» una; «zzz no existe» muestra «Sin coincidencias» y Intro no añade nada; «UAT sel uno» + Intro añade ese CPV («CPV añadido.», CPV 1); «uat sel» + Intro con dos coincidencias no añade nada y CPV sigue en 1.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteEntidades.cls:1290-1315 y :2018-2027 (los cinco AfterUpdate llaman a ComandoAlta<X>_Click, que añade la fila del combo al expediente y deja el combo a Null) · odd/tasks/fase3-catalogos.md L12"
+  },
+  {
+    "id": "GU52",
+    "area": "Añadir al elegir",
+    "titulo": "En «Actuar como» elegir en el combo también añade la fila",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una administradora que actúa como una tramitadora, CUANDO elige una fila en el combo de PECAL, ENTONCES la fila se añade al expediente como con cualquier otra tramitadora y el aviso de suplantación sigue visible.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "En «Personas» pulsa «Ver como Tramitadora», escribe un motivo y pulsa «Empezar a ver como Tramitadora»; después «Actuar como Tramitadora», escribe un motivo y pulsa «Empezar a actuar como Tramitadora».",
+      "Abre (dirección del entorno)/expedientes/99633?pestana=entidades y elige «UAT sel uno» en el combo «Añadir PECAL».",
+      "Recarga la página."
+    ],
+    "esperado": "Aparece «PECAL añadida.», PECAL pasa de 0 a 1 con «UAT sel uno», el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario» sigue visible y, tras recargar, la PECAL sigue añadida.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteEntidades.cls:1290-1315 y :2018-2027 (los cinco AfterUpdate llaman a ComandoAlta<X>_Click, que añade la fila del combo al expediente y deja el combo a Null) · odd/tasks/fase3-catalogos.md L12 · skill identidad-suplantacion"
+  },
+  {
+    "id": "GU53",
+    "area": "Añadir al elegir",
+    "titulo": "Si la fila elegida se retiró del catálogo mientras la lista estaba abierta, se rechaza con el mensaje del legacy y el combo sigue usable",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una ficha abierta con la lista de PECAL cargada, CUANDO otra persona elimina una PECAL del catálogo y la primera la elige en el combo, ENTONCES se muestra el mensaje del legacy, no se añade nada y se puede elegir otra fila.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Da de alta la PECAL «UAT sel retirada» en Entidades › PECAL y abre (dirección del entorno)/expedientes/99635?pestana=entidades (la lista de PECAL ya la incluye).",
+      "En otra sesión elimina «UAT sel retirada» del catálogo de PECAL.",
+      "En la ficha elige «UAT sel retirada» en el combo «Añadir PECAL».",
+      "Elige «UAT sel dos»."
+    ],
+    "esperado": "Aparece «Se ha elegido una PECAL que parece no estar registrada previamente», PECAL sigue en «Ninguno» y sin vínculos; después «UAT sel dos» se añade con normalidad (PECAL 1).",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteEntidades.cls:1290-1315 y :2018-2027 (los cinco AfterUpdate llaman a ComandoAlta<X>_Click, que añade la fila del combo al expediente y deja el combo a Null) · odd/tasks/fase3-catalogos.md L12 · 00_EXPEDIENTES forms/Form_FormExpedienteEntidades.cls:133 y :206 (mensajes equivalentes de comercial y CPV) · src/shared/entidades-ficha.ts (pecalNoEncontrado)"
+  },
+  {
+    "id": "GD23",
+    "area": "Efectos",
+    "titulo": "Elegir en el combo deja los mismos efectos que el endpoint de enlace: vínculo, último cambio, cabecera de PECAL y aviso a E2E",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO el expediente 99634 enlazado a E2E y sin filas de los cinco catálogos, CUANDO se elige una fila en cada combo de Entidades, ENTONCES cada elección escribe su vínculo y registra el último cambio, PECAL recalcula la cadena y la marca del expediente, y todas menos CPV avisan a E2E.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Consulta los vínculos del expediente 99634 en las cinco tablas de relación, TbUltimoCambio y el máximo de TbE2ECola.",
+      "Abre (dirección del entorno)/expedientes/99634?pestana=entidades y elige «UAT sel uno» en CPV; consulta de nuevo.",
+      "Elige «UAT sel uno» en Comerciales, PECAL, Lugares de ejecución y RAC, consultando tras cada una la cola, y por último la cadena de PECAL del expediente."
+    ],
+    "esperado": "Antes: 0 vínculos y ningún último cambio. Tras el CPV: 1 vínculo, un último cambio de 99634 firmado con el usuario 900003 y ninguna fila nueva en la cola de E2E. Tras el comercial: 1 vínculo y una fila nueva con el expediente 99634. Tras la PECAL: 1 vínculo y la cabecera con cadenapecal «UAT sel uno» y pecal «Sí». Tras el lugar y el RAC: 1 vínculo cada uno y todos los avisos son del expediente 99634.",
+    "ref": "src/web/FichaEntidades.tsx (el combo llama a los endpoints de enlace) · src/server/entidades-ficha.ts (último cambio y aviso a E2E tras confirmar; CPV sin aviso) · tests/entidades-ficha.test.ts · 00_EXPEDIENTES forms/Form_FormExpedienteEntidades.cls:108-372"
+  },
+  {
+    "id": "GD24",
+    "area": "Matriz",
+    "titulo": "La lógica del combo (filtrar, teclas, confirmar) pasa sus pruebas de Vitest",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADO el módulo que decide qué hace cada tecla en el combo, CUANDO se ejecuta su Vitest, ENTONCES pasan todas las pruebas: las flechas nunca eligen, Intro elige la opción activa o la única coincidencia, y Escape y Tab cierran sin elegir.",
+    "pasos": [
+      "Ejecuta node_modules/vitest/vitest.mjs run src/web/combo-anadir.test.ts y anota el resumen."
+    ],
+    "esperado": "El resumen indica todas las pruebas pasadas y ninguna fallida.",
+    "ref": "src/web/combo-anadir.ts · src/web/combo-anadir.test.ts · odd/tasks/fase3-catalogos.md L12"
+  },
+  {
+    "id": "GU54",
+    "area": "Límite",
+    "titulo": "Renombrar un grado cambiando solo las mayúsculas se permite y no choca consigo mismo (defecto del legacy corregido)",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "criterio": "DADO el grado «UAT mayus original», CUANDO se edita su nombre a «UAT MAYUS ORIGINAL» (solo cambian las mayúsculas), ENTONCES se guarda con la nueva capitalización, sin rechazarlo como duplicado de sí mismo ni como «sin cambios».",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/grados, pulsa «Nuevo», escribe «UAT mayus original» en «Nombre» y «Registrar».",
+      "Pulsa «Editar UAT mayus original», cambia el nombre a «UAT MAYUS ORIGINAL» y pulsa «Registrar»."
+    ],
+    "esperado": "Aparece «Registro «UAT MAYUS ORIGINAL» guardado.»; la lista tiene una sola fila con ese nombre en mayúsculas, ya no está «UAT mayus original» y el número de registros es el mismo que tras el alta. El legacy lo rechazaba como «No hay cambios que guardar» porque no distingue mayúsculas.",
+    "ref": "docs/defectos-legacy.md (Entidades › Catálogos › Edición) · forms/Form_FormGradoClasificacion.cls y análogas · odd/tasks/fase3-catalogos.md L7 · tests/entidades-escritura.test.ts «cambiar solo las mayúsculas del propio nombre»"
+  },
+  {
+    "id": "GU55",
+    "area": "Edición",
+    "titulo": "Cambiar solo la descripción de un ejército conserva el nombre sin falso duplicado y vaciarla la deja sin valor",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "criterio": "DADO un ejército con descripción, CUANDO se edita solo su descripción y después se vacía, ENTONCES el nombre no se comprueba contra sí mismo, la descripción cambia y, vacía, la lista muestra «—».",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/ejercitos, pulsa «Nuevo», escribe «UAT solo descripción» en «Nombre» y «Primera» en «Descripción» y «Registrar».",
+      "Pulsa «Editar UAT solo descripción», cambia la descripción a «Segunda» y «Registrar».",
+      "Vuelve a editar la fila, borra la descripción y «Registrar»."
+    ],
+    "esperado": "El primer guardado muestra «Registro «UAT solo descripción» guardado.» y la fila pasa a «Segunda» sin error de nombre repetido; tras el segundo, la descripción muestra «—» (no se guarda una cadena vacía) y el nombre no ha cambiado.",
+    "ref": "00_EXPEDIENTES classes/EjercitoOperaciones.cls:36-82 (el nombre solo se comprueba si cambia; descripción Null si vacía) · tests/entidades-escritura.test.ts «vaciar la descripción la deja a NULL y cambiar solo la descripción no toca el nombre»"
+  },
+  {
+    "id": "GU56",
+    "area": "Permisos",
+    "titulo": "En «Actuar como» una tramitadora se edita y se elimina una oficina en su nombre",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "criterio": "DADO una administradora que actúa como la tramitadora, CUANDO da de alta, renombra y elimina una oficina de programa, ENTONCES las tres operaciones se hacen y el aviso de suplantación sigue visible en cada una.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre «Personas», pulsa «Ver como Tramitadora», escribe un motivo y «Empezar a ver como Tramitadora»; después «Actuar como Tramitadora», escribe un motivo y «Empezar a actuar como Tramitadora».",
+      "Abre (dirección del entorno)/entidades/oficinas, pulsa «Nuevo», escribe «UAT actuar oficina» y «Registrar».",
+      "Pulsa «Editar UAT actuar oficina», cambia el nombre a «UAT actuar oficina editada» y «Registrar».",
+      "Pulsa «Eliminar UAT actuar oficina editada» y confirma con «Eliminar»."
+    ],
+    "esperado": "Cada paso muestra su aviso («Registro «UAT actuar oficina» dado de alta.», «Registro «UAT actuar oficina editada» guardado.» y «Registro «UAT actuar oficina editada» eliminado.»), la fila aparece, se renombra y desaparece, y el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario» sigue visible.",
+    "ref": "docs/estado-mvp.md (Identidad y suplantación) · skill identidad-suplantacion · uat/24-catalogos.spec.ts GU19 (alta actuando como)"
+  },
+  {
+    "id": "GU57",
+    "area": "Añadir al elegir",
+    "titulo": "Elegir en un combo una fila que ya está en el expediente avisa «ya estaba añadida» y no escribe nada",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "criterio": "DADO un expediente que ya tiene enlazada una fila de PECAL, CPV, lugares de ejecución, comerciales y RAC, CUANDO una persona tramitadora elige en cada combo esa misma fila, ENTONCES la aplicación avisa de que ya estaba añadida, no la duplica y no envía ninguna escritura al servidor; elegir otra fila del mismo combo sí la añade.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/99636?pestana=entidades: cada uno de los cinco bloques (PECAL, CPV, Lugares de ejecución, Comerciales y RAC) tiene 1 fila, «UAT sel uno».",
+      "En cada combo «Añadir …» elige «UAT sel uno».",
+      "En el combo «Añadir PECAL» elige «UAT sel dos».",
+      "Recarga la página."
+    ],
+    "esperado": "Cada elección de «UAT sel uno» muestra «PECAL ya estaba añadida.», «CPV ya estaba añadido.», «Lugar de ejecución ya estaba añadido.», «Comercial ya estaba añadido.» y «RAC ya estaba añadido.» (sin «añadida» ni «añadido» a secas), el bloque sigue con 1 fila, el combo queda vacío y el navegador no envía ninguna petición de escritura (POST, PUT o DELETE) sobre el expediente: el resultado en la base es el mismo de antes, que es lo que ya hacía el enlace repetido (204 sin escribir). Al elegir «UAT sel dos» en PECAL aparece «PECAL añadida.» y PECAL pasa a 2; tras recargar siguen 2 filas en PECAL y 1 en los otros cuatro bloques.",
+    "ref": "odd/tasks/fase3-catalogos.md L14 (propietario: «Avisar «Ya estaba añadida» (recomendado)») · 00_EXPEDIENTES forms/Form_FormExpedienteEntidades.cls:1290-1315 y :2018-2027 · src/server/entidades-ficha.ts (el enlace repetido es idempotente: 204, sin escritura, sin último cambio ni aviso a E2E) · src/web/combo-anadir.ts (yaEstabaAnadida)"
+  }
+]

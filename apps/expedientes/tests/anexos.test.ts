@@ -16,9 +16,9 @@ import type { PuertoAvisoCambioE2E } from "../src/server/notificar-e2e.js";
 import { claveAnexo, EXTENSIONES_ANEXO, MENSAJES_ANEXOS } from "../src/shared/anexos.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
+  ADMIN1,
   CONSULTA,
   limpiarEstado,
-  MARTA,
   SESSION_SECRET,
   sesionDe,
   TRAMITADORA,
@@ -47,8 +47,8 @@ const fallo = {
   borrar: false,
 };
 
-const CARLA = { id: 0, lanzadera: 0 };
-const MARTA_ID = { id: 0, lanzadera: 0 };
+const TRAMITADORA1_ID = { id: 0, lanzadera: 0 };
+const ADMIN1_ID = { id: 0, lanzadera: 0 };
 const EXP = 9511;
 const OTRO = 9512;
 const VACIO = 9513;
@@ -162,9 +162,9 @@ beforeAll(async () => {
   await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   const usuarios = await sql<{ id: number; email: string; lanzadera: number }>`
     SELECT id, email, id_lanzadera AS lanzadera FROM expedientes.usuarios
-    WHERE email IN (${TRAMITADORA}, ${MARTA})`.execute(bd.db);
+    WHERE email IN (${TRAMITADORA}, ${ADMIN1})`.execute(bd.db);
   for (const u of usuarios.rows) {
-    const destino = u.email === TRAMITADORA ? CARLA : MARTA_ID;
+    const destino = u.email === TRAMITADORA ? TRAMITADORA1_ID : ADMIN1_ID;
     destino.id = u.id;
     destino.lanzadera = u.lanzadera;
   }
@@ -598,7 +598,9 @@ describe("eliminar (EliminarAnexo)", () => {
     expect(res.json()).toEqual({ id, nombre: "a.pdf" });
     expect((await filas(EXP)).map((f) => f.iddocumento)).toEqual([otro]);
     expect(await ficheros(EXP)).toEqual(["b.pdf"]);
-    expect(await ultimoCambio()).toEqual([{ idexpediente: EXP, idusuariocambio: CARLA.lanzadera }]);
+    expect(await ultimoCambio()).toEqual([
+      { idexpediente: EXP, idusuariocambio: TRAMITADORA1_ID.lanzadera },
+    ]);
     expect(await fechaUltimoCambio(EXP)).toBe("2026-12-14 11:00:00");
     expect(avisos).toEqual([]);
   });
@@ -681,12 +683,12 @@ describe("permisos y suplantación", () => {
   });
 
   async function suplantar(modo: "ver" | "actuar") {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     const inicio = await app.inject({
       method: "POST",
       url: "/api/suplantacion",
       headers,
-      payload: { sujetoId: CARLA.id, motivo: "Revisar una ficha", minutos: 30 },
+      payload: { sujetoId: TRAMITADORA1_ID.id, motivo: "Revisar una ficha", minutos: 30 },
     });
     expect(inicio.statusCode, inicio.body).toBe(201);
     if (modo === "actuar") {
@@ -724,7 +726,9 @@ describe("permisos y suplantación", () => {
     expect((await subir(EXP, "b.pdf", "x", confirmado)).statusCode).toBe(201);
     expect(await ultimoCambio()).toEqual([]);
     expect((await borrar(EXP, id, confirmado)).statusCode).toBe(200);
-    expect(await ultimoCambio()).toEqual([{ idexpediente: EXP, idusuariocambio: CARLA.lanzadera }]);
+    expect(await ultimoCambio()).toEqual([
+      { idexpediente: EXP, idusuariocambio: TRAMITADORA1_ID.lanzadera },
+    ]);
   });
 });
 

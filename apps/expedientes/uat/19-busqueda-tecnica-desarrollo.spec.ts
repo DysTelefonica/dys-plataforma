@@ -4,7 +4,7 @@ import { aplicarPreparacion, psql, Registro, vitest } from "./desarrollo";
 
 /*
  * UAT de la Búsqueda Simplificada del técnico: casos de desarrollo (TD*). Datos de
- * docs/uat/preparacion-busqueda-tecnica.sql (ids 9701-9710). Ningún caso escribe datos.
+ * uat/datos/preparacion-busqueda-tecnica.sql (ids 9701-9710). Ningún caso escribe datos.
  */
 test.setTimeout(600_000);
 test.beforeAll(() => aplicarPreparacion("preparacion-busqueda-tecnica.sql"));
@@ -88,7 +88,7 @@ test(titulo("TD03"), async ({ page }) => {
   reg.nota("Paso 1: jefes de proyecto por SQL");
   const sql = psql(
     reg,
-    "SELECT r.idexpediente FROM expedientes_legacy.tbexpedientesresponsables r JOIN expedientes.usuarios u ON u.id_lanzadera = r.idusuario WHERE r.esjefeproyecto = 'Sí' AND u.nombre = 'Úrsula Uat Técnica' ORDER BY 1;",
+    "SELECT r.idexpediente FROM expedientes_legacy.tbexpedientesresponsables r JOIN expedientes.usuarios u ON u.id_lanzadera = r.idusuario WHERE r.esjefeproyecto = 'Sí' AND u.nombre = 'Técnica Uat 01' ORDER BY 1;",
   ).filas.map((f) => Number(f[0]));
   expect(sql).toEqual([9702, 9703]);
 
@@ -103,7 +103,7 @@ test(titulo("TD03"), async ({ page }) => {
     );
     return filas.map((f) => f.id);
   };
-  expect(await ids("miembro=%C3%9Arsula%20Uat%20T%C3%A9cnica")).toEqual(sql);
+  expect(await ids("miembro=T%C3%A9cnica%20Uat%2001")).toEqual(sql);
   expect(await ids("empresa=UATALFA")).toEqual([9702, 9703, 9705]);
   expect(await ids("empresa=UAT%20T%C3%A9cnica%20Beta%2C%20S.L.%7CUATALFA")).toEqual([9702]);
 
@@ -119,14 +119,14 @@ test(titulo("TD03"), async ({ page }) => {
     JSON.stringify(
       cuerpo.empresas
         .filter((e) => e.includes("UAT"))
-        .concat(cuerpo.miembros.filter((m) => m.includes("Úrsula"))),
+        .concat(cuerpo.miembros.filter((m) => m.includes("Técnica"))),
     ),
   );
   expect(cuerpo.empresas).toEqual(
     expect.arrayContaining(["UAT Técnica Beta, S.L.|UATALFA", "UATALFA"]),
   );
   expect(cuerpo.empresas).not.toContain("UAT Técnica Beta, S.L.");
-  expect(cuerpo.miembros).toContain("Úrsula Uat Técnica");
+  expect(cuerpo.miembros).toContain("Técnica Uat 01");
 });
 
 test(titulo("TD04"), async ({ page }) => {
@@ -203,7 +203,7 @@ test(titulo("TD05"), async ({ page, request }) => {
   await iniciarSesion(page, "admin");
   const sujeto = psql(
     reg,
-    "SELECT id FROM expedientes.usuarios WHERE email = 'persona.prueba16@ejemplo.invalid';",
+    "SELECT id FROM expedientes.usuarios WHERE email = 'consulta01@ejemplo.invalid';",
   ).filas[0]?.[0];
   const inicio = await page.request.post("/api/suplantacion", {
     data: { sujetoId: Number(sujeto), motivo: "Prueba UAT de la búsqueda técnica", minutos: 30 },

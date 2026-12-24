@@ -1,0 +1,351 @@
+[
+  {
+    "id": "AU01",
+    "area": "Alta sin padre",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Alta de un Acuerdo Marco desde el menú",
+    "criterio": "DADO una persona tramitadora, CUANDO elige «Alta AM/Lote/Exp» en el menú, escoge «Acuerdo Marco», rellena los datos obligatorios y pulsa «Registrar», ENTONCES se crea el Acuerdo Marco y se abre su ficha.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Alta AM/Lote/Exp» en el menú lateral.",
+      "Pulsa «Acuerdo Marco».",
+      "Elige Ámbito «DEFENSA», Aplica estado «Sí» y AGEDYS «No»; escribe el código «UAT-AU01» y el título «Acuerdo Marco UAT AU01».",
+      "Pulsa «Registrar»."
+    ],
+    "esperado": "Se abre la ficha del expediente nuevo, con el código UAT-AU01 y el tipo «Acuerdo Marco».",
+    "ref": "00_EXPEDIENTES forms/Form0BDOpciones.cls:38-45 · 00_EXPEDIENTES forms/Form_FormExpedienteAltaTipo.cls · 00_EXPEDIENTES classes/ExpedienteOperaciones.cls:28-625 (Registrar) · src/server/alta.ts"
+  },
+  {
+    "id": "AU02",
+    "area": "Alta sin padre",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Alta de un lote sin Acuerdo Marco desde la lista de Lotes, sin código",
+    "criterio": "DADO el buscador de expedientes, CUANDO se pulsa «Alta» bajo la lista de Lotes y se registra un lote sin código, ENTONCES se crea un lote sin Acuerdo Marco: el código no es obligatorio para un lote.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes.",
+      "Pulsa «Alta» bajo la lista «Lotes».",
+      "Elige Ámbito «DEFENSA», Aplica estado «Sí» y AGEDYS «No»; escribe el título «Lote UAT AU02» y deja el código vacío.",
+      "Pulsa «Registrar»."
+    ],
+    "esperado": "Se abre la ficha del lote nuevo, con el tipo «Lote».",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls:919-930 (ComandoAltaLote_Click) · 00_EXPEDIENTES classes/ExpedienteOperaciones.cls (MotivoNoOK: código obligatorio salvo para Lotes)"
+  },
+  {
+    "id": "AU03",
+    "area": "Alta sin padre",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Alta de un expediente individual",
+    "criterio": "DADO la pantalla de alta, CUANDO se elige «Expediente individual» y se registra con código y título, ENTONCES se crea un expediente individual.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/nuevo.",
+      "Pulsa «Expediente individual».",
+      "Elige Ámbito «DEFENSA», Aplica estado «Sí» y AGEDYS «No»; escribe el código «UAT-AU03» y el título «Individual UAT AU03».",
+      "Pulsa «Registrar»."
+    ],
+    "esperado": "Se abre la ficha del expediente nuevo, con el tipo «Expediente individual».",
+    "ref": "00_EXPEDIENTES classes/Entorno.cls:505-524 (ColTiposExpedientesNoDerivados) · 00_EXPEDIENTES modules/FUNCIONES UTILES.bas:2068-2114 (SetDatosDeExpedienteTipo)"
+  },
+  {
+    "id": "AU04",
+    "area": "Validaciones",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Alta con un título que ya existe",
+    "criterio": "DADO un expediente con el título «AM de pruebas de alta», CUANDO se da de alta otro Acuerdo Marco con ese título, ENTONCES se rechaza con el mensaje del legacy y no se crea nada.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/nuevo?tipo=am.",
+      "Elige Ámbito «DEFENSA», Aplica estado «Sí» y AGEDYS «No»; escribe el código «UAT-AU04» y el título «AM de pruebas de alta».",
+      "Pulsa «Registrar»."
+    ],
+    "esperado": "Aparece «El Título ya existe en el Expediente ID: 9501» y la pantalla sigue en el alta.",
+    "ref": "00_EXPEDIENTES classes/ExpedienteOperaciones.cls:998-1077 (MotivoNoOK, unicidad en el alta)"
+  },
+  {
+    "id": "AU05",
+    "area": "Validaciones",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Alta de un Acuerdo Marco sin código",
+    "criterio": "DADO la pantalla de alta de un Acuerdo Marco, CUANDO se registra sin código, ENTONCES se rechaza con el mensaje del legacy.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/nuevo?tipo=am.",
+      "Elige Ámbito «DEFENSA», Aplica estado «Sí» y AGEDYS «No»; escribe el título «AM UAT AU05» y deja el código vacío.",
+      "Pulsa «Registrar»."
+    ],
+    "esperado": "Aparece «El código de Expediente es obligatorio (salvo para Lotes)» y no se crea nada.",
+    "ref": "00_EXPEDIENTES classes/ExpedienteOperaciones.cls:942-966 (MotivoNoOK)"
+  },
+  {
+    "id": "AU06",
+    "area": "Alta derivada",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "«Alta Deriv.» de un Acuerdo Marco: un lote con los datos propuestos",
+    "criterio": "DADO el Acuerdo Marco «AM de pruebas de alta» con el lote 01, CUANDO se pulsa «Alta Deriv.» y se elige «Lote», ENTONCES se propone el número 02, el nemotécnico UATALTA_L02 y el título «L2 del AM de pruebas de alta», sin código ni fechas; con el N.º de pedido heredado el alta se rechaza como en el legacy y, al vaciarlo, se crea el lote.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes y pulsa el Acuerdo Marco «AM de pruebas de alta» (UAT-ALTA-AM).",
+      "Pulsa «Alta Deriv.» bajo la lista de Acuerdos Marco y elige «Lote».",
+      "Comprueba el título, el nemotécnico, el N.º de lote y que el código está vacío.",
+      "Pulsa «Registrar»: aparece el rechazo por N.º de pedido repetido.",
+      "Vacía «N.º de pedido» y «Código de proyecto» y pulsa «Registrar»."
+    ],
+    "esperado": "Propuesta: N.º de lote «02», nemotécnico «UATALTA_L02», título «L2 del AM de pruebas de alta», código vacío. Primer intento: «El NPedido ya existe en el Expediente ID: 9501». Segundo: se abre la ficha del lote nuevo, con el tipo «Lote».",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteAltaTipo.cls:110-185 · 00_EXPEDIENTES modules/modExpedienteDerivado.bas:12-87"
+  },
+  {
+    "id": "AU07",
+    "area": "Alta derivada",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "«Alta Deriv.» de un lote: un contrato basado del lote",
+    "criterio": "DADO el lote 01 del AM de pruebas, con ejército y sin basados, CUANDO se pulsa «Alta Deriv.» bajo la lista de Lotes, ENTONCES se propone un contrato basado con número 01 y nemotécnico UATALTA_L01_CB01_<ejército>, y al registrarlo queda como «Contrato Basado de Lote».",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes, pulsa el Acuerdo Marco «AM de pruebas de alta» y después el lote «L1 del AM de pruebas de alta».",
+      "Pulsa «Alta Deriv.» bajo la lista de Lotes.",
+      "Escribe el código «UAT-AU07» (un contrato basado lo necesita) y pulsa «Registrar».",
+      "Pulsa «Registrar»."
+    ],
+    "esperado": "N.º de basado «01», nemotécnico que empieza por «UATALTA_L01_CB01_» y ficha nueva con el tipo «Contrato Basado de Lote».",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls:2533 · 00_EXPEDIENTES modules/FUNCIONES UTILES.bas:4968-5021 (GetNemotecnicoCalculado)"
+  },
+  {
+    "id": "AU08",
+    "area": "Alta derivada",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "«Alta Deriv.» no se ofrece para un expediente individual",
+    "criterio": "DADO un expediente individual pulsado en la lista de Acuerdos Marco, CUANDO se mira la barra de acciones, ENTONCES «Alta Deriv.» está deshabilitada (el legacy la rehabilita por error).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes y pulsa «Individual de pruebas de alta» (UAT-ALTA-IND).",
+      "Comprueba «Alta Deriv.» bajo la lista de Acuerdos Marco."
+    ],
+    "esperado": "«Alta Deriv.» aparece deshabilitada; «Alta» sigue disponible.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls:1990-1998 frente a :2169 · docs/defectos-legacy.md"
+  },
+  {
+    "id": "AU09",
+    "area": "Alta derivada",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Un número de lote ya usado avisa pero no impide el alta",
+    "criterio": "DADO un Acuerdo Marco con un lote de número 05, CUANDO se da de alta otro lote con el número 05, ENTONCES se crea y se avisa de que el número ya está usado.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Crea un Acuerdo Marco propio («AM UAT AU09», código «UAT-AU09») y dale de alta un lote con N.º de lote «05», nemotécnico «UATAU09_05» y título «Lote UAT AU09 existente».",
+      "Abre (dirección del entorno)/expedientes/nuevo?tipo=lote&padre=<id del AM creado>.",
+      "Elige el N.º de lote «05», escribe el nemotécnico «UATAU09_05B» y el título «Lote UAT AU09».",
+      "Pulsa «Registrar»."
+    ],
+    "esperado": "Aparece «Expediente dado de alta» con el aviso «El número ya ha sido usado para el Expediente : UATAU09_05» y el enlace «Abrir la ficha».",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteGeneral.cls:779-830 (Ordinal_AfterUpdate)"
+  },
+  {
+    "id": "AU10",
+    "area": "Validaciones",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Un derivado adjudicado que hereda PECAL exige Responsable de Calidad",
+    "criterio": "DADO el AM de pruebas con PECAL, CUANDO se da de alta un lote derivado con fecha de adjudicación y sin Responsable de Calidad, ENTONCES se rechaza (el legacy no aplica esta regla en el alta: defecto corregido por decisión del propietario).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/nuevo?tipo=lote&padre=9501.",
+      "Escribe el título «Lote UAT AU10», vacía «N.º de pedido» y «Código de proyecto» y deja «Responsable de calidad» sin elegir.",
+      "En la pestaña Fechas escribe la Adjudicación 01/11/2026.",
+      "Pulsa «Registrar»."
+    ],
+    "esperado": "Aparece «Expediente adjudicado con PECAL requiere un Responsable de Calidad» y no se crea nada.",
+    "ref": "00_EXPEDIENTES classes/ExpedienteOperaciones.cls:1083 · 00_EXPEDIENTES modules/constructor.bas:4842-4843 · docs/defectos-legacy.md"
+  },
+  {
+    "id": "AU11",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Una persona técnica y «Ver como» no pueden dar de alta",
+    "criterio": "DADO una persona con perfil técnico, o una administradora en «Ver como», CUANDO mira el menú y el buscador, ENTONCES no puede dar de alta: el menú de alta está deshabilitado y no hay «Alta» ni «Alta Deriv.».",
+    "pasos": [
+      "Inicia sesión como técnico: (usuario de prueba) con la contraseña de pruebas.",
+      "Comprueba la entrada «Alta AM/Lote/Exp» del menú y las barras del buscador; abre (dirección del entorno)/expedientes/nuevo.",
+      "Inicia sesión como administradora ((usuario de prueba)), empieza «Ver como Tramitadora», comprueba de nuevo el menú y abre el buscador ((dirección del entorno)/expedientes) para comprobar sus barras."
+    ],
+    "esperado": "Técnico: la entrada aparece deshabilitada con «Solo personas tramitadoras», el buscador no muestra «Alta» ni «Alta Deriv.» y /expedientes/nuevo dice «Solo para personas tramitadoras». «Ver como»: la entrada dice «No disponible en «Ver como»» y el buscador tampoco muestra «Alta» ni «Alta Deriv.».",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (EsAdministrador) · src/web/Sidebar.tsx · src/web/AltaExpediente.tsx"
+  },
+  {
+    "id": "AD01",
+    "area": "Datos del derivado",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "titulo": "Lo que un derivado copia del padre",
+    "criterio": "DADO el AM 9501 con comerciales, PECAL, un responsable y un árbol de tres empresas, CUANDO se da de alta un lote derivado por la API, ENTONCES el lote tiene esas colecciones (con al menos una fila de comerciales, PECAL y responsable, responsable normalizado, y un árbol con la misma forma: padre, rol y empresa de cada nodo) y ninguna fila de hitos, modificados ni anualidades.",
+    "pasos": [
+      "Con sesión de tramitadora, GET /api/expedientes/alta/propuesta?tipo=lote&padre=9501 y POST /api/expedientes con esa propuesta (sin N.º de pedido ni código de proyecto).",
+      "Consulta con SQL las tablas hijas del AM 9501 y del lote nuevo, y compara el árbol de empresas por (rol del padre, rol, empresa), no por el orden de inserción.",
+      "Ejecuta tests/alta.test.ts."
+    ],
+    "esperado": "Mismo número de comerciales, PECAL y responsables que el AM, y distinto de cero; el responsable con EsJefeProyecto «Sí», CorreoSiempre «No» y esPreventa «No»; árbol igual que el del AM por forma y empresas: «Adjudicatario» (raíz), «Participación Telefónica» (raíz) y «Subcontratista» (bajo «Adjudicatario»); cero filas en hitos, modificados y anualidades; las pruebas pasan.",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:2120-2192 · 00_EXPEDIENTES modules/constructor.bas:4129, 4487, 4830 · 00_EXPEDIENTES classes/ExpedienteSuministradorServicio.cls:330-448 · src/server/alta.ts"
+  },
+  {
+    "id": "AD02",
+    "area": "Creación",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "titulo": "La creación queda registrada a nombre de quien da el alta",
+    "criterio": "DADO una persona tramitadora, CUANDO da de alta un expediente, ENTONCES FechaCreacion e IDUsuarioCreacion quedan escritos con su id de la Lanzadera y TbUltimoCambio, que guarda una fila por persona, apunta a ese expediente.",
+    "pasos": [
+      "Con sesión de tramitadora, POST /api/expedientes de un Acuerdo Marco.",
+      "Consulta TbExpedientes y TbUltimoCambio."
+    ],
+    "esperado": "FechaCreacion no nula, IDUsuarioCreacion «900003» y una única fila de TbUltimoCambio para el usuario 900003 (la tabla guarda una fila por persona), con el expediente recién creado y su fecha de cambio.",
+    "ref": "00_EXPEDIENTES classes/UltimoCambioOperaciones.cls:15-110 (RegistrarUltimoCambio) · src/server/ultimo-cambio.ts"
+  },
+  {
+    "id": "AD03",
+    "area": "Creación",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "titulo": "La cadena PECAL de la cabecera",
+    "criterio": "DADO un alta con y sin PECAL heredado, CUANDO termina, ENTONCES CadenaPecal y Pecal quedan como los deja ActualizarCadenaPECAL.",
+    "pasos": [
+      "Con sesión de tramitadora, da de alta por la API un Acuerdo Marco nuevo y un lote derivado del AM 9501.",
+      "Consulta CadenaPecal y Pecal del lote y del Acuerdo Marco creados."
+    ],
+    "esperado": "Lote derivado: CadenaPecal con el PECAL del AM 9501 (no vacío) y Pecal «Sí». Acuerdo Marco sin padre: CadenaPecal nula y Pecal «No».",
+    "ref": "00_EXPEDIENTES classes/ExpedienteOperaciones.cls:1581-1650 (ActualizarCadenaPECAL)"
+  },
+  {
+    "id": "AD04",
+    "area": "Concurrencia",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "Las altas simultáneas no duplican un título",
+    "criterio": "DADO un alta en curso con un título, CUANDO llega otra alta con el mismo título, ENTONCES espera a la primera y se rechaza como duplicado (mejora sobre el legacy decidida por el propietario).",
+    "pasos": [
+      "Ejecuta la prueba «un alta espera a la que está en curso y ve su título» de tests/alta.test.ts."
+    ],
+    "esperado": "La prueba pasa: el alta espera mientras la otra transacción tiene el bloqueo y responde 409 «El Título ya existe en el Expediente ID: …».",
+    "ref": "src/server/alta.ts (CLAVE_BLOQUEO_ALTA) · tests/alta.test.ts"
+  },
+  {
+    "area": "Número de lote y de basado",
+    "origen": "solicitado",
+    "id": "AU12",
+    "audiencia": "usuario",
+    "titulo": "Con los lotes 01, 02 y 03, «Alta Deriv.» propone el número 04",
+    "criterio": "DADO el Acuerdo Marco «AM UAT ordinales» con los lotes 01, 02 y 03, CUANDO se pulsa «Alta Deriv.» y se elige «Lote», ENTONCES se propone el N.º de lote 04 (el siguiente al último, con dos cifras), con el nemotécnico UATORD_L04 y el título «L4 del AM UAT ordinales».",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes y pulsa el Acuerdo Marco «AM UAT ordinales» (UAT-ORD-AM): la lista de Lotes muestra los números 01, 02 y 03 («L1», «L2» y «L3 del AM UAT ordinales»).",
+      "Pulsa «Alta Deriv.» bajo la lista de Acuerdos Marco y elige «Lote».",
+      "Comprueba el N.º de lote, el nemotécnico y el título."
+    ],
+    "esperado": "N.º de lote «04», nemotécnico «UATORD_L04» y título «L4 del AM UAT ordinales».",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteAltaTipo.cls:140-159 · 00_EXPEDIENTES classes/Expediente.cls:2060-2077 · 00_EXPEDIENTES modules/constructor.bas:1365-1416"
+  },
+  {
+    "area": "Número de lote y de basado",
+    "origen": "solicitado",
+    "id": "AU13",
+    "audiencia": "usuario",
+    "titulo": "Un basado con huecos y un número no numérico propone el 01, y darlo de alta sin tocarlo no avisa",
+    "criterio": "DADO el lote «L2 del AM UAT ordinales» con los basados 01, 03 y «x», CUANDO se abre el alta de un contrato basado y se registra sin cambiar el número, ENTONCES se propone el 01 (el último por orden de texto es «x», que no es numérico) y el alta se hace, sin aviso de número repetido, aunque el 01 ya lo use otro basado: el Access asigna el número propuesto por código y su aviso solo salta cuando la persona elige un número.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/nuevo?tipo=basado&padre=9513 (el alta de un basado del lote «L2 del AM UAT ordinales»).",
+      "Comprueba el N.º de basado propuesto.",
+      "Escribe el código «UAT-AU13» y pulsa «Registrar» sin tocar el número."
+    ],
+    "esperado": "N.º de basado «01». Sin aviso de número repetido, la aplicación abre directamente la ficha del basado nuevo, con el N.º de basado «01».",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteAltaTipo.cls:140-159 · 00_EXPEDIENTES forms/Form_FormExpedienteGeneral.cls:779-840 (Ordinal_AfterUpdate solo con la edición del control) · 00_EXPEDIENTES modules/constructor.bas:1421-1470"
+  },
+  {
+    "area": "Número de lote y de basado",
+    "origen": "solicitado",
+    "id": "AU14",
+    "audiencia": "usuario",
+    "titulo": "Elegir el número de un basado hermano avisa de cuál es y no impide el alta",
+    "criterio": "DADO el lote «L2 del AM UAT ordinales» con un basado 03 (código UAT-ORD-B3), CUANDO se da de alta otro basado eligiendo el número 03, ENTONCES se crea y se avisa «El número ya ha sido usado para el Expediente : UAT-ORD-B3» (el código del hermano; sin código, el nemotécnico; sin nemotécnico, el título).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/nuevo?tipo=basado&padre=9513.",
+      "Elige el N.º de basado «03», escribe el código «UAT-AU14», el nemotécnico «UATORD_L02_CB03B» y el título «Basado UAT AU14».",
+      "Pulsa «Registrar»."
+    ],
+    "esperado": "Aparece «Expediente dado de alta.» con el aviso «El número ya ha sido usado para el Expediente : UAT-ORD-B3» y el enlace «Abrir la ficha».",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteGeneral.cls:779-840 (Ordinal_AfterUpdate: MsgBox vbExclamation, no bloquea) · 00_EXPEDIENTES modules/FUNCIONES UTILES.bas:3575-3620 (ExpedienteOrdinalUsado)"
+  },
+  {
+    "area": "Número de lote y de basado",
+    "origen": "solicitado",
+    "id": "AU15",
+    "audiencia": "usuario",
+    "titulo": "Con un lote 99, el número propuesto es 100 y se guarda con tres cifras",
+    "criterio": "DADO el Acuerdo Marco «AM UAT cien» con un lote 99, CUANDO se abre el alta de otro lote, ENTONCES se propone el 100 (Format(100, \"00\") no recorta) con el nemotécnico UATCIEN_L100, y al registrar el lote queda con el número 100.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/nuevo?tipo=lote&padre=9521.",
+      "Comprueba el N.º de lote y el nemotécnico propuestos.",
+      "Pulsa «Registrar»: se abre la ficha del lote nuevo. Pulsa «Editar» y comprueba el N.º de lote."
+    ],
+    "esperado": "Propuesta «100» y «UATCIEN_L100»; sin aviso se abre la ficha del lote nuevo; en edición el N.º de lote es «100».",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteAltaTipo.cls:140-159 (Format(CInt(último) + 1, \"00\"))"
+  },
+  {
+    "area": "Número de lote y de basado",
+    "origen": "solicitado",
+    "id": "AU16",
+    "audiencia": "usuario",
+    "titulo": "Un lote sin número se da de alta sin aviso y queda sin número",
+    "criterio": "DADO el Acuerdo Marco «AM UAT sin número» sin derivados, CUANDO se abre el alta de un lote (propone el 01) y se deja el N.º de lote vacío, ENTONCES se crea sin aviso y la ficha muestra el N.º de lote vacío (NULL en la base).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/nuevo?tipo=lote&padre=9531: el N.º de lote propuesto es «01».",
+      "Elige «—» en el N.º de lote, escribe el nemotécnico «UATVAC_L» y el título «Lote UAT AU16 sin número».",
+      "Pulsa «Registrar»: se abre la ficha del lote nuevo. Pulsa «Editar»."
+    ],
+    "esperado": "Sin aviso de número repetido se abre la ficha del lote nuevo; en edición el N.º de lote queda vacío.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteGeneral.cls:779-795 (Ordinal_AfterUpdate sale si no es numérico) · 00_EXPEDIENTES classes/ExpedienteOperaciones.cls:204-208 (Ordinal vacío → NULL)"
+  },
+  {
+    "area": "Número de lote y de basado",
+    "origen": "solicitado",
+    "id": "AU17",
+    "audiencia": "usuario",
+    "titulo": "Un número guardado que no es numérico se ve vacío en la ficha y se registra sin error",
+    "criterio": "DADO el lote «Lote x del AM UAT no numérico» con el número guardado «x», CUANDO se abre en «Editar», ENTONCES el N.º de lote aparece vacío (el Access solo carga un número guardado si es numérico) y al registrar un cambio de otro campo se guarda sin el error «El ordinal ha de ser un valor numérico», con el N.º de lote vacío (NULL).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes/9542 y pulsa «Editar»: comprueba el N.º de lote.",
+      "Escribe en Observaciones «UAT AU17: solo cambia la observación» y pulsa «Registrar».",
+      "Pulsa «Editar» otra vez y comprueba el N.º de lote."
+    ],
+    "esperado": "N.º de lote vacío antes y después; «Expediente registrado.» sin ningún error.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteGeneral.cls:341-344 (If IsNumeric(.Ordinal) Then Me.Ordinal = .Ordinal) · 00_EXPEDIENTES classes/ExpedienteOperaciones.cls:204-208 y :960-964"
+  },
+  {
+    "area": "Número de lote y de basado",
+    "origen": "solicitado",
+    "id": "AD05",
+    "audiencia": "desarrollo",
+    "titulo": "El último derivado se lee por orden de texto y las propuestas salen de él",
+    "criterio": "DADO los Acuerdos Marco de la preparación, CUANDO se consultan los números de los basados del lote 9513 ordenados como el legacy (ORDER BY Ordinal DESC) y la propuesta del servidor, ENTONCES el último es «x» y las propuestas son 04, 01, 01, 100 y 01; y pasan las pruebas de Vitest de EXP-080.",
+    "pasos": [
+      "Ejecuta SELECT ordinal FROM expedientes_legacy.tbexpedientes WHERE idexpedientepadre = 9513 AND esbasado = 'Sí' ORDER BY ordinal DESC LIMIT 1.",
+      "Pide GET /api/expedientes/alta/propuesta?tipo=lote&padre=9511, tipo=basado&padre=9511, tipo=basado&padre=9513, tipo=lote&padre=9521 y tipo=lote&padre=9531.",
+      "Ejecuta npx vitest run tests/alta.test.ts -t EXP-080, tests/registrar.test.ts -t EXP-080 y src/web/ficha-edicion.test.ts -t \"el N.º de lote guardado\"."
+    ],
+    "esperado": "Último «x»; propuestas «04», «01», «01», «100» y «01»; las tres ejecuciones de Vitest pasan.",
+    "ref": "00_EXPEDIENTES modules/constructor.bas:1365-1416 (ORDER BY Ordinal DESC) · 00_EXPEDIENTES forms/Form_FormExpedienteAltaTipo.cls:140-159"
+  }
+]

@@ -8,7 +8,7 @@ import {
   catalogoEmpresasSchema,
   MAX_EMPRESAS_CATALOGO,
 } from "../src/shared/suministradores.js";
-import { CONSULTA, crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
+import { ADMIN1, CONSULTA, crearApp, limpiarEstado, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 let bd: BdTemporal;
@@ -356,13 +356,13 @@ describe("permisos y suplantación", () => {
   });
 
   it("una cuenta con perfil Responsable (permiso Tramitador) también puede; no hace falta es_admin", async () => {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     const res = await poner(EXP, { idsuministrador: ALFA, idpadre: null }, headers);
     expect(res.statusCode, res.body).toBe(201);
   });
 
   async function suplantar(modo: "ver" | "actuar") {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     const { id } = await bd.db
       .selectFrom("expedientes.usuarios")
       .select("id")

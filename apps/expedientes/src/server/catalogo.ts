@@ -58,7 +58,6 @@ export function registrarCatalogo(app: FastifyInstance, db: Kysely<Database>, ah
     return {
       version: CATALOGO.version,
       fecha: CATALOGO.fecha,
-      fuente: CATALOGO.fuente,
       areas: CATALOGO.areas,
       funciones: CATALOGO.funciones,
       respuestas: Object.fromEntries(

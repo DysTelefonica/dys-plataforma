@@ -5,7 +5,6 @@ on:
     paths:
       - apps/expedientes/**
       - paquetes/**
-      - .agents/skills/**
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
@@ -16,7 +15,6 @@ on:
     paths:
       - apps/expedientes/**
       - paquetes/**
-      - .agents/skills/**
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
@@ -40,7 +38,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter expedientes-web check
-      - run: pnpm --filter expedientes-web docs:check
       - run: pnpm --filter expedientes-web typecheck
       - run: pnpm --filter expedientes-web test
       - run: pnpm --filter expedientes-web build

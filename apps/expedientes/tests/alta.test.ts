@@ -8,9 +8,9 @@ import type { PuertoAvisoCambioE2E } from "../src/server/notificar-e2e.js";
 import { CUERPO_VACIO, MENSAJES_ALTA } from "../src/shared/alta.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
+  ADMIN1,
   CONSULTA,
   limpiarEstado,
-  MARTA,
   SESSION_SECRET,
   sesionDe,
   TRAMITADORA,
@@ -28,8 +28,8 @@ let bd: BdTemporal;
 let app: FastifyInstance;
 let cookie: { cookie: string };
 let avisos: number[];
-const CARLA = { id: 0, lanzadera: 0 };
-const MARTA_ID = { id: 0, lanzadera: 0 };
+const TRAMITADORA1_ID = { id: 0, lanzadera: 0 };
+const ADMIN1_ID = { id: 0, lanzadera: 0 };
 
 const AM = 9411;
 const LOTE_1 = 9412;
@@ -83,10 +83,11 @@ beforeAll(async () => {
   await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   const usuarios = await sql<{ id: number; email: string; lanzadera: number }>`
     SELECT id, email, id_lanzadera AS lanzadera FROM expedientes.usuarios
-    WHERE email IN (${TRAMITADORA}, ${MARTA})`.execute(bd.db);
+    WHERE email IN (${TRAMITADORA}, ${ADMIN1})`.execute(bd.db);
   for (const u of usuarios.rows) {
-    if (u.email === TRAMITADORA) Object.assign(CARLA, { id: u.id, lanzadera: u.lanzadera });
-    else Object.assign(MARTA_ID, { id: u.id, lanzadera: u.lanzadera });
+    if (u.email === TRAMITADORA)
+      Object.assign(TRAMITADORA1_ID, { id: u.id, lanzadera: u.lanzadera });
+    else Object.assign(ADMIN1_ID, { id: u.id, lanzadera: u.lanzadera });
   }
   await q(sql`INSERT INTO expedientes_legacy.tbgradosclasificacion (idgradoclasificacion, gradoclasificacion)
     VALUES (9401, 'Grado A')`);
@@ -203,8 +204,8 @@ async function sembrar(): Promise<void> {
     VALUES (${AM}, 9401), (${AM}, 9401), (${AM}, 9499)`);
   await q(sql`INSERT INTO expedientes_legacy.tbexpedientesresponsables
       (idexpediente, idusuario, esjefeproyecto, correosiempre, espreventa)
-    VALUES (${AM}, ${CARLA.lanzadera}, 'Sí', NULL, ' '), (${AM}, ${MARTA_ID.lanzadera}, '', 'Sí', 'No'),
-           (${AM}, ${CARLA.lanzadera}, 'No', 'Sí', 'Sí')`);
+    VALUES (${AM}, ${TRAMITADORA1_ID.lanzadera}, 'Sí', NULL, ' '), (${AM}, ${ADMIN1_ID.lanzadera}, '', 'Sí', 'No'),
+           (${AM}, ${TRAMITADORA1_ID.lanzadera}, 'No', 'Sí', 'Sí')`);
   await q(sql`INSERT INTO expedientes_legacy.tbexpedienteshitos (idexpediente, descripcion, fechahito)
     VALUES (${AM}, 'Hito AM', '2026-05-01')`);
   await q(sql`INSERT INTO expedientes_legacy.tbexpedientesmodificados (idexpediente, nmodificado)
@@ -369,12 +370,12 @@ describe("alta sin padre (Registrar con p_ExpedienteAlInicio Is Nothing)", () =>
       cadenapecal: null,
       pecal: "No",
       creada: "2026-12-14 11:00:00",
-      idusuariocreacion: String(CARLA.lanzadera),
+      idusuariocreacion: String(TRAMITADORA1_ID.lanzadera),
       fechaultimocambio: null,
     });
     const ultimo = await sql<Fila>`SELECT idexpediente, idusuariocambio
       FROM expedientes_legacy.tbultimocambio`.execute(bd.db);
-    expect(ultimo.rows).toEqual([{ idexpediente: id, idusuariocambio: CARLA.lanzadera }]);
+    expect(ultimo.rows).toEqual([{ idexpediente: id, idusuariocambio: TRAMITADORA1_ID.lanzadera }]);
     expect(avisos).toEqual([id]);
   });
 
@@ -653,9 +654,14 @@ describe("alta de un derivado: las colecciones del padre (EstablecerDTODeExpedie
       FROM expedientes_legacy.tbexpedientesresponsables WHERE idexpediente = ${id}
       ORDER BY idexpedienteresponsable`.execute(bd.db);
     expect(rows).toEqual([
-      { idusuario: CARLA.lanzadera, esjefeproyecto: "Sí", correosiempre: "No", espreventa: "No" },
       {
-        idusuario: MARTA_ID.lanzadera,
+        idusuario: TRAMITADORA1_ID.lanzadera,
+        esjefeproyecto: "Sí",
+        correosiempre: "No",
+        espreventa: "No",
+      },
+      {
+        idusuario: ADMIN1_ID.lanzadera,
         esjefeproyecto: "No",
         correosiempre: "Sí",
         espreventa: "No",
@@ -722,12 +728,12 @@ describe("alta de un derivado: las colecciones del padre (EstablecerDTODeExpedie
 
 describe("suplantación (el resolutor de identidad, como en Registrar)", () => {
   async function suplantar(modo: "ver" | "actuar") {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     const inicio = await app.inject({
       method: "POST",
       url: "/api/suplantacion",
       headers,
-      payload: { sujetoId: CARLA.id, motivo: "Revisar un alta", minutos: 30 },
+      payload: { sujetoId: TRAMITADORA1_ID.id, motivo: "Revisar un alta", minutos: 30 },
     });
     expect(inicio.statusCode, inicio.body).toBe(201);
     if (modo === "actuar") {
@@ -758,7 +764,9 @@ describe("suplantación (el resolutor de identidad, como en Registrar)", () => {
     expect(await total()).toBe(antes);
     const res = await alta(AM_NUEVO, { ...headers, "x-confirmar-actuar": "1" });
     expect(res.statusCode, res.body).toBe(201);
-    expect((await cabecera(res.json().id)).idusuariocreacion).toBe(String(CARLA.lanzadera));
+    expect((await cabecera(res.json().id)).idusuariocreacion).toBe(
+      String(TRAMITADORA1_ID.lanzadera),
+    );
   });
 });
 
@@ -900,28 +908,28 @@ describe("más reglas del alta", () => {
   });
   it("los responsables de calidad y seguridad del alta son los ids de la Lanzadera, no los de la web", async () => {
     await q(sql`INSERT INTO expedientes_legacy.tbresponsablesporrol (idresponsableporrol, idusuario, rol)
-      VALUES (9491, ${CARLA.lanzadera}, 'Calidad'), (9492, ${MARTA_ID.lanzadera}, 'Seguridad')`);
+      VALUES (9491, ${TRAMITADORA1_ID.lanzadera}, 'Calidad'), (9492, ${ADMIN1_ID.lanzadera}, 'Seguridad')`);
     try {
-      expect(CARLA.id).not.toBe(CARLA.lanzadera);
+      expect(TRAMITADORA1_ID.id).not.toBe(TRAMITADORA1_ID.lanzadera);
       const { edicion } = (await propuesta("tipo=am")).json();
-      expect(edicion.calidad.map((o: { id: number }) => o.id)).toEqual([CARLA.lanzadera]);
-      expect(edicion.seguridad.map((o: { id: number }) => o.id)).toEqual([MARTA_ID.lanzadera]);
+      expect(edicion.calidad.map((o: { id: number }) => o.id)).toEqual([TRAMITADORA1_ID.lanzadera]);
+      expect(edicion.seguridad.map((o: { id: number }) => o.id)).toEqual([ADMIN1_ID.lanzadera]);
 
       const antes = await total();
-      const web = await alta({ ...AM_NUEVO, idresponsablecalidad: CARLA.id });
+      const web = await alta({ ...AM_NUEVO, idresponsablecalidad: TRAMITADORA1_ID.id });
       expect(web.statusCode).toBe(400);
       expect(web.json()).toEqual({ error: "Parámetros no válidos: idresponsablecalidad." });
       expect(await total()).toBe(antes);
 
       const res = await alta({
         ...AM_NUEVO,
-        idresponsablecalidad: CARLA.lanzadera,
-        idresponsableseguridad: MARTA_ID.lanzadera,
+        idresponsablecalidad: TRAMITADORA1_ID.lanzadera,
+        idresponsableseguridad: ADMIN1_ID.lanzadera,
       });
       expect(res.statusCode, res.body).toBe(201);
       expect(await cabecera(res.json().id)).toMatchObject({
-        idresponsablecalidad: CARLA.lanzadera,
-        idresponsableseguridad: MARTA_ID.lanzadera,
+        idresponsablecalidad: TRAMITADORA1_ID.lanzadera,
+        idresponsableseguridad: ADMIN1_ID.lanzadera,
       });
     } finally {
       await q(

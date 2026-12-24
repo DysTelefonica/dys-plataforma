@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -116,13 +117,13 @@ async function instantanea() {
 const alternar = (id: number) =>
   app.inject({ method: "POST", url: `/api/expedientes/${id}/e2e`, headers: cookie });
 
-async function usuarioRedDeCarla(): Promise<string> {
+async function usuarioRedDeTramitadora(): Promise<string> {
   const u = await bd.db
     .selectFrom("expedientes.usuarios")
     .select(["usuario_red", "id_lanzadera"])
     .where("email", "=", TRAMITADORA)
     .executeTakeFirstOrThrow();
-  if (!u.usuario_red) throw new Error("Carla sin usuario de red");
+  if (!u.usuario_red) throw new Error("Tramitadora 01 sin usuario de red");
   return u.usuario_red;
 }
 
@@ -188,7 +189,7 @@ describe("Enlazar con la exportación real", () => {
     // JSON y hash: los de generarJsonE2E con el meta del contrato.
     const esperado = await generarJsonE2E(bd.db, FAMILIA, {
       generadoEn: INSTANTE,
-      usuario: await usuarioRedDeCarla(),
+      usuario: await usuarioRedDeTramitadora(),
       ordinal: 101,
     });
     expect(fila.jsongenerado).toBe(esperado.json);
@@ -361,7 +362,7 @@ describe("sin carpeta configurada", () => {
 });
 
 describe("configuración", () => {
-  const base = { DATABASE_URL: "postgres://x", SESSION_SECRET: "s".repeat(32) };
+  const base = { DATABASE_URL: "postgres://x", SESSION_SECRET: randomBytes(32).toString("hex") };
   it("E2E_CARPETA_ENTRADA es opcional y se recorta; vacía equivale a sin definir", () => {
     expect(loadConfig(base).carpetaEntradaE2E).toBeUndefined();
     expect(loadConfig({ ...base, E2E_CARPETA_ENTRADA: "  " }).carpetaEntradaE2E).toBeUndefined();

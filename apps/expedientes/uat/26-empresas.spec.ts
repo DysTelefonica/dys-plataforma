@@ -3,7 +3,7 @@ import { abrirFicha, expect, foto, iniciarSesion, test, titulo } from "./ayudas"
 import { aplicarPreparacion } from "./desarrollo";
 
 /*
- * UAT de la edición de empresas (docs/uat/casos-empresas.json, casos MU*). Datos de docs/uat/preparacion-empresas.sql:
+ * UAT de la edición de empresas (uat/datos/casos-empresas.json, casos MU*). Datos de uat/datos/preparacion-empresas.sql:
  * veintidós empresas «UAT emp …» (ids 99700001-99700022) y nueve expedientes (99701-99709), y, para «Ver detalle» y
  * «Nuevo suministrador» de la ficha (MU23-MU31), seis empresas «UAT emp ficha …» (99700023-99700028) y siete expedientes
  * (99720-99726). La preparación se aplica aquí
@@ -449,10 +449,13 @@ test(titulo("MU20"), async ({ page }) => {
   await iniciarSesion(page, "admin");
   await page.getByRole("link", { name: "Personas" }).click();
   await expect(page.getByRole("heading", { name: "Personas", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Ver como Carla" }).click();
+  await page
+    .getByRole("row", { name: /Tramitadora 01/ })
+    .getByRole("button", { name: "Ver como Tramitadora" })
+    .click();
   const dlg = page.getByRole("dialog");
   await dlg.getByLabel("Motivo").fill("Prueba UAT de las empresas");
-  await dlg.getByRole("button", { name: "Empezar a ver como Carla" }).click();
+  await dlg.getByRole("button", { name: "Empezar a ver como Tramitadora" }).click();
   await expect(page.getByLabel("Suplantación activa: solo lectura")).toBeVisible();
   await page.goto("/entidades/empresas");
   await expect(page.getByRole("heading", { level: 1, name: "Empresas" })).toBeVisible();
@@ -486,7 +489,7 @@ test(titulo("MU21"), async ({ page }) => {
 });
 
 // ---- «Ver detalle» y «Nuevo suministrador» de la pestaña Suministradores de la ficha (T10, EXP-112 y EXP-113) ----
-// Expedientes 99720-99726 de docs/uat/preparacion-empresas.sql.
+// Expedientes 99720-99726 de uat/datos/preparacion-empresas.sql.
 
 const tarjeta = (page: Page, nombre: string) =>
   page.locator(".fi-nodo", { hasText: nombre }).first();
@@ -517,10 +520,13 @@ async function empezarVerComo(page: Page) {
   await iniciarSesion(page, "admin");
   await page.getByRole("link", { name: "Personas" }).click();
   await expect(page.getByRole("heading", { name: "Personas", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Ver como Carla" }).click();
+  await page
+    .getByRole("row", { name: /Tramitadora 01/ })
+    .getByRole("button", { name: "Ver como Tramitadora" })
+    .click();
   const dlg = page.getByRole("dialog");
   await dlg.getByLabel("Motivo").fill("Prueba UAT de las empresas");
-  await dlg.getByRole("button", { name: "Empezar a ver como Carla" }).click();
+  await dlg.getByRole("button", { name: "Empezar a ver como Tramitadora" }).click();
   await expect(page.getByLabel("Suplantación activa: solo lectura")).toBeVisible();
 }
 
@@ -852,18 +858,21 @@ test(titulo("MU32"), async ({ page }) => {
   await iniciarSesion(page, "admin");
   await page.getByRole("link", { name: "Personas" }).click();
   await expect(page.getByRole("heading", { name: "Personas", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Ver como Carla" }).click();
+  await page
+    .getByRole("row", { name: /Tramitadora 01/ })
+    .getByRole("button", { name: "Ver como Tramitadora" })
+    .click();
   const motivo = page.getByRole("dialog");
   await motivo.getByLabel("Motivo").fill("Prueba UAT de las empresas");
-  await motivo.getByRole("button", { name: "Empezar a ver como Carla" }).click();
+  await motivo.getByRole("button", { name: "Empezar a ver como Tramitadora" }).click();
   await expect(page.getByLabel("Suplantación activa: solo lectura")).toBeVisible();
-  await page.getByRole("button", { name: "Actuar como Carla" }).click();
+  await page.getByRole("button", { name: "Actuar como Tramitadora" }).click();
   const actuar = page.getByRole("dialog");
   await actuar.getByLabel("Motivo para actuar").fill("Alta, edición y baja UAT de una empresa");
-  await actuar.getByRole("button", { name: "Empezar a actuar como Carla" }).click();
+  await actuar.getByRole("button", { name: "Empezar a actuar como Tramitadora" }).click();
   const suplantacion = page.getByLabel("Suplantación activa: actuando como otra persona");
   await expect(suplantacion).toBeVisible();
-  const firma = "Actuando como Persona Prueba06 · cada acción queda firmada con tu usuario";
+  const firma = "Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario";
   await abrir(page);
   const antes = await registros(page);
   const dlg = await alta(page, { nombre: "UAT actuar empresa", cif: "UATN-UI32" });

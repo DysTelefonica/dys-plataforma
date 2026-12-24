@@ -37,7 +37,7 @@ const IDS = [RAIZ, HIJO, LIBRE, NUEVO];
 const INSTANTE = new Date("2026-12-14T10:00:00Z"); // 11:00 en Madrid
 const SECUENCIA = "expedientes_legacy.tbe2ecola_ordinale2e_seq";
 /** `UsuarioRed` de la tramitadora de las pruebas: el meta.user del JSON (el Environ("USERNAME") del legacy). */
-const USUARIO = "persona.prueba06";
+const USUARIO = "tramitadora01";
 
 const hito = (descripcion: string, fecha: string) => ({
   descripcion,

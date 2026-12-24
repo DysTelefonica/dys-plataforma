@@ -10,7 +10,7 @@ import {
   resultadoTecnicoSchema,
 } from "../src/shared/busqueda-tecnica.js";
 import { ESTADOS_TITULO } from "../src/shared/estados.js";
-import { CONSULTA, crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
+import { ADMIN1, CONSULTA, crearApp, limpiarEstado, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 let bd: BdTemporal;
@@ -34,9 +34,11 @@ beforeAll(async () => {
   await sembrar(bd.db);
   await sql`INSERT INTO expedientes.usuarios (id, email, nombre, cargo, perfil, password_hash, id_lanzadera)
     OVERRIDING SYSTEM VALUE
-    VALUES (9101, 'jose@ejemplo.invalid', 'Jose Zz', 'Cargo', 'Consulta', 'x', 9201),
-           (9102, 'quim@ejemplo.invalid', 'Quim Zeta', 'Cargo', 'Consulta', 'x', 9202),
-           (9103, 'zoe@ejemplo.invalid', 'Zoe Zeta', 'Cargo', 'Consulta', 'x', 9203)`.execute(bd.db);
+    VALUES (9101, 'personaz1@ejemplo.invalid', 'Persona Z1', 'Cargo', 'Consulta', 'x', 9201),
+           (9102, 'personaz2@ejemplo.invalid', 'Persona Z2', 'Cargo', 'Consulta', 'x', 9202),
+           (9103, 'personaz3@ejemplo.invalid', 'Persona Z3', 'Cargo', 'Consulta', 'x', 9203)`.execute(
+    bd.db,
+  );
   await sql`
     INSERT INTO expedientes_legacy.tbexpedientes
       (idexpediente, idexpedientepadre, titulo, nemotecnico, codexp, codexplargo, esam, eslote,
@@ -73,7 +75,7 @@ beforeAll(async () => {
     SELECT 9103, 9103, idexpedientesuministrador, 'No', 'Sí'
     FROM expedientes_legacy.tbexpedientessuministradores
     WHERE idexpediente = 9103 AND idsuministrador = 9101`.execute(bd.db);
-  // 9102: Jose Zz es JP y Zoe Zeta no; 9103 (AGEDYS genérico): Quim Zeta es JP.
+  // 9102: Persona Z1 es JP y Persona Z3 no; 9103 (AGEDYS genérico): Persona Z2 es JP.
   await sql`INSERT INTO expedientes_legacy.tbexpedientesresponsables
       (idexpediente, idusuario, esjefeproyecto, correosiempre)
     VALUES (9102, 9201, 'Sí', 'No'), (9102, 9203, 'No', 'No'), (9103, 9202, 'sí', 'No')`.execute(
@@ -217,10 +219,10 @@ describe("GET /api/expedientes/tecnica: criterios", () => {
     ["estado calculado: Desestimado", "?estado=Desestimado&q=zzt", [9109]],
     ["estado calculado: NoAPlica", "?estado=NoAPlica&q=zzt", [9101]],
     ["estado calculado: un valor que no es estado", "?estado=EnEjecucion", []],
-    ["miembro: jefe de proyecto, sin mayúsculas", "?miembro=jose%20ZZ", [9102]],
-    ["miembro: lo es también en un expediente AGEDYS genérico", "?miembro=Quim%20Zeta", [9103]],
-    ["miembro: quien figura sin ser jefe de proyecto no cuenta", "?miembro=Zoe%20Zeta", []],
-    ["miembro: igualdad, no «contiene»", "?miembro=Jose", []],
+    ["miembro: jefe de proyecto, sin mayúsculas", "?miembro=persona%20z1", [9102]],
+    ["miembro: lo es también en un expediente AGEDYS genérico", "?miembro=Persona%20Z2", [9103]],
+    ["miembro: quien figura sin ser jefe de proyecto no cuenta", "?miembro=Persona%20Z3", []],
+    ["miembro: igualdad, no «contiene»", "?miembro=Persona", []],
     ["empresa: contratista principal raíz por nemotécnico", "?empresa=zzemp", [9102, 9103]],
     ["empresa: sin nemotécnico, por nombre", "?empresa=Zzotra%20Nombre", [9102]],
     ["empresa: la cadena exige cada elemento", "?empresa=Zzotra%20Nombre%7CZZEMP", [9102]],
@@ -233,10 +235,10 @@ describe("GET /api/expedientes/tecnica: criterios", () => {
     ["empresa: igualdad, no «contiene»", "?empresa=ZZE", []],
     [
       "criterios combinados en AND",
-      "?q=zzt&estado=Ejecuci%C3%B3n&codexp=ZT/02&miembro=Jose%20Zz&empresa=ZZEMP",
+      "?q=zzt&estado=Ejecuci%C3%B3n&codexp=ZT/02&miembro=Persona%20Z1&empresa=ZZEMP",
       [9102],
     ],
-    ["criterios combinados sin resultado", "?q=zzt&estado=Cerrado&miembro=Jose%20Zz", []],
+    ["criterios combinados sin resultado", "?q=zzt&estado=Cerrado&miembro=Persona%20Z1", []],
   ])("%s", async (_nombre, query, esperado) => {
     expect(await ids(query)).toEqual(esperado);
   });
@@ -294,9 +296,9 @@ describe("GET /api/expedientes/tecnica/opciones", () => {
 
   it("miembros: quien es jefe de proyecto fuera de los AGEDYS genéricos, ordenados y sin repetir", async () => {
     const { miembros } = await opciones();
-    expect(miembros).toContain("Jose Zz");
-    expect(miembros).not.toContain("Quim Zeta");
-    expect(miembros).not.toContain("Zoe Zeta");
+    expect(miembros).toContain("Persona Z1");
+    expect(miembros).not.toContain("Persona Z2");
+    expect(miembros).not.toContain("Persona Z3");
     expect(miembros).toEqual([...miembros].sort(new Intl.Collator("es").compare));
     expect(new Set(miembros.map((m) => m.toLowerCase())).size).toBe(miembros.length);
     // Cada opción devuelve al menos un expediente.
@@ -362,7 +364,7 @@ describe("GET /api/expedientes/tecnica/exportar.xlsx", () => {
   });
 
   it("aplica los mismos criterios que la lista y no tiene tope", async () => {
-    const { hoja } = await descargar("?estado=Ejecuci%C3%B3n&miembro=Jose%20Zz");
+    const { hoja } = await descargar("?estado=Ejecuci%C3%B3n&miembro=Persona%20Z1");
     expect(hoja.rowCount).toBe(2);
     expect(hoja.getRow(2).getCell(columna(hoja, "ID")).value).toBe(9102);
     const todas = await descargar("");
@@ -399,7 +401,7 @@ describe("permisos", () => {
   });
 
   it.each(rutas)("«Ver como» %s → 200 con la misma lista", async (ruta) => {
-    const admin = await sesionDe(app, MARTA);
+    const admin = await sesionDe(app, ADMIN1);
     const sujeto = await bd.db
       .selectFrom("expedientes.usuarios")
       .select("id")

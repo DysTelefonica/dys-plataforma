@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sembrar } from "../src/server/seed-datos.js";
-import { crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
+import { ADMIN1, crearApp, limpiarEstado, sesionDe, TRAMITADORA } from "./helpers.js";
 import { listas } from "./listas-sql.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -88,14 +88,14 @@ describe("GET /api/tareas", () => {
 
   it("es global: todas las personas ven las mismas listas", async () => {
     const a = await get(await sesionDe(app, TRAMITADORA), "/api/tareas");
-    const b = await get(await sesionDe(app, MARTA), "/api/tareas");
+    const b = await get(await sesionDe(app, ADMIN1), "/api/tareas");
     expect((b.json() as { tareas: Tarea[] }).tareas).toEqual(
       (a.json() as { tareas: Tarea[] }).tareas,
     );
   });
 
-  it("mientras Marta ve como la tramitadora, la identidad efectiva es la del sujeto", async () => {
-    const headers = await sesionDe(app, MARTA);
+  it("mientras Administradora 01 ve como la tramitadora, la identidad efectiva es la del sujeto", async () => {
+    const headers = await sesionDe(app, ADMIN1);
     const sujeto = (
       await bd.db
         .selectFrom("expedientes.usuarios")
@@ -113,7 +113,7 @@ describe("GET /api/tareas", () => {
     const res = await get(headers, "/api/tareas");
     expect(res.statusCode).toBe(200);
     const cuerpo = res.json() as { usuario: { id: string; nombre: string }; tareas: Tarea[] };
-    expect(cuerpo.usuario).toEqual({ id: String(sujeto), nombre: "Persona Prueba06" });
+    expect(cuerpo.usuario).toEqual({ id: String(sujeto), nombre: "Tramitadora 01" });
     expect(cuerpo.tareas.map((t) => t.recuento)).toEqual(await listas(bd));
   });
 });

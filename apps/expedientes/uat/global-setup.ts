@@ -18,7 +18,7 @@ import { PARTES } from "./partes";
 /*
  * Prepara un entorno limpio y desechable para el UAT: un postgres:16 en un puerto aleatorio, las
  * migraciones, la semilla sintética (`ALLOW_DEV_SEED=1`, con contraseñas aleatorias de esta ejecución),
- * `docs/uat/preparacion-ficha.sql` y la aplicación compilada. Al terminar retira el contenedor.
+ * `uat/datos/preparacion-ficha.sql` y la aplicación compilada. Al terminar retira el contenedor.
  * `UAT_OMITIR_BUILD=1` reutiliza `dist/` si ya está compilado. La aplicación lleva `E2E_CARPETA_ENTRADA`
  * apuntando a una carpeta temporal propia (`UAT_CARPETA_E2E`), nunca a una carpeta real de E2E: allí
  * entrega Enlazar a E2E el JSON de la familia. Los anexos van a otra carpeta temporal propia
@@ -27,7 +27,7 @@ import { PARTES } from "./partes";
 
 const RAIZ = join(import.meta.dirname, "..");
 
-/** Los ficheros de los anexos sembrados en `docs/uat/preparacion-ficha.sql` (P4): expediente → nombre → contenido sintético. */
+/** Los ficheros de los anexos sembrados en `uat/datos/preparacion-ficha.sql` (P4): expediente → nombre → contenido sintético. */
 const ANEXOS_SEMBRADOS: [number, string, string][] = [
   [21, "Acta de recepción.pdf", "Acta de recepción (contenido sintético)"],
   [22, "Plano.pdf", "Plano (contenido sintético)"],
@@ -136,7 +136,7 @@ export default async function setup(): Promise<() => Promise<void>> {
       for (const { archivo } of PARTES.map((p) => p.preparacion).filter(
         (p) => p.ambito === "global",
       )) {
-        const rutaSql = join(RAIZ, "docs", "uat", archivo);
+        const rutaSql = join(RAIZ, "uat", "datos", archivo);
         if (existsSync(rutaSql)) await cliente.query(readFileSync(rutaSql, "utf8"));
       }
     } finally {

@@ -5,7 +5,7 @@ import { type BdTemporal, crearBd } from "./pg.js";
 
 const REFERENCIA = new URL("./fixtures/esquema-legacy.json", import.meta.url);
 
-describe("contrato de expedientes_legacy (docs/contrato-postgresql.md)", () => {
+describe("contrato de expedientes_legacy (contrato PostgreSQL pactado con SANEAMIENTO)", () => {
   let bd: BdTemporal;
   let actual: Esquema;
   beforeAll(async () => {
@@ -34,7 +34,7 @@ describe("contrato de expedientes_legacy (docs/contrato-postgresql.md)", () => {
     const r = compararEsquemas(ref, roto);
     expect(r).toHaveLength(1);
     expect(r[0]).toContain(`tbexpedientes.${nombre}: la columna se ha eliminado o renombrado`);
-    expect(r[0]).toContain("docs/contrato-postgresql.md");
+    expect(r[0]).toContain("contrato PostgreSQL pactado con SANEAMIENTO");
   });
 
   it("rechaza una tabla eliminada, un tipo, una nulabilidad o un defecto cambiados", () => {
@@ -72,7 +72,7 @@ describe("contrato de expedientes_legacy (docs/contrato-postgresql.md)", () => {
     const r = compararEsquemas(referencia(), roto);
     expect(r).toHaveLength(1);
     expect(r[0]).toContain("tbexpedientesracs: las claves foráneas eran");
-    expect(r[0]).toContain("docs/contrato-postgresql.md");
+    expect(r[0]).toContain("contrato PostgreSQL pactado con SANEAMIENTO");
   });
 
   it("rechaza una columna NOT NULL sin valor por defecto", () => {
@@ -88,7 +88,7 @@ describe("contrato de expedientes_legacy (docs/contrato-postgresql.md)", () => {
     const r = compararEsquemas(referencia(), roto);
     expect(r).toHaveLength(1);
     expect(r[0]).toContain("tbestados.nueva: columna NOT NULL sin valor por defecto");
-    expect(r[0]).toContain("docs/contrato-postgresql.md");
+    expect(r[0]).toContain("contrato PostgreSQL pactado con SANEAMIENTO");
   });
 
   it("rechaza una columna nueva con un tipo que Access no lee por ODBC", () => {
@@ -115,6 +115,6 @@ describe("contrato de expedientes_legacy (docs/contrato-postgresql.md)", () => {
     const r = compararEsquemas(referencia(), roto);
     expect(r).toHaveLength(1);
     expect(r[0]).toContain("tests/fixtures/esquema-legacy.json en el mismo PR");
-    expect(r[0]).toContain("docs/contrato-postgresql.md");
+    expect(r[0]).toContain("contrato PostgreSQL pactado con SANEAMIENTO");
   });
 });

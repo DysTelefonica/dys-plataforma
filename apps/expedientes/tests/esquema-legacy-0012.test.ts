@@ -133,7 +133,7 @@ describe("migración 0012: segunda alineación con el ensayo", () => {
       ),
     ).rejects.toMatchObject({ code: "23505", constraint: "tbsuministradores_cif_ci" });
     await expect(
-      sql`INSERT INTO expedientes_legacy.tbcomerciales (comercial) VALUES ('Ana'), ('Ana')`.execute(
+      sql`INSERT INTO expedientes_legacy.tbcomerciales (comercial) VALUES ('Persona 1'), ('Persona 1')`.execute(
         bd.db,
       ),
     ).rejects.toMatchObject({
@@ -141,7 +141,9 @@ describe("migración 0012: segunda alineación con el ensayo", () => {
       constraint: expect.stringMatching(/^tbcomerciales_comercial/),
     });
     await expect(
-      sql`INSERT INTO expedientes_legacy.tbracs (rac) VALUES ('Ana'), ('ANA')`.execute(bd.db),
+      sql`INSERT INTO expedientes_legacy.tbracs (rac) VALUES ('Persona 1'), ('PERSONA 1')`.execute(
+        bd.db,
+      ),
     ).rejects.toMatchObject({ code: "23505", constraint: "tbracs_pecal_ci" });
     // Nada de lo rechazado ha quedado guardado.
     const n = await sql<{ n: string }>`

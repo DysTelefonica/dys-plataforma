@@ -4,7 +4,7 @@ import { aplicarPreparacion, psql, Registro, vitest } from "./desarrollo";
 
 /*
  * UAT de los informes Excel de la búsqueda: casos de desarrollo (XD*). Datos de
- * docs/uat/preparacion-informes-excel.sql (ids 9901-9910). Ningún caso escribe datos.
+ * uat/datos/preparacion-informes-excel.sql (ids 9901-9910). Ningún caso escribe datos.
  */
 test.setTimeout(600_000);
 test.beforeAll(() => aplicarPreparacion("preparacion-informes-excel.sql"));
@@ -119,11 +119,11 @@ test(titulo("XD02"), async ({ page }) => {
     completa.filas.map((f) => [f["Jefe Proyecto"] ?? null, f.EnlazadoE2E, f.OrdinalE2E ?? null]),
   ).toEqual([
     [
-      "Ana Informes JP (JP)|Beto Informes Preventa (Preventa)|Cleo Informes Técnica (Técnico)|Dani Informes Doble (JP) (Preventa)",
+      "Informes 01 JP (JP)|Informes 02 Preventa (Preventa)|Informes 03 Técnica (Técnico)|Informes 04 Doble (JP) (Preventa)",
       "Sí",
       4001,
     ],
-    ["Gus Informes Genérico (Técnico)", "No", null],
+    ["Informes 07 Genérico (Técnico)", "No", null],
     [null, "No", null],
   ]);
 
@@ -232,7 +232,7 @@ test(titulo("XD06"), async ({ page }) => {
     reg,
     "SELECT r.idusuario, r.esjefeproyecto, u.nombre FROM expedientes_legacy.tbexpedientesresponsables r LEFT JOIN expedientes.usuarios u ON u.id_lanzadera = r.idusuario WHERE r.idexpediente = 9925 ORDER BY r.idusuario;",
   ).filas;
-  expect(responsables.map((f) => f[2] ?? "")).toEqual(["Ana Informes JP", ""]);
+  expect(responsables.map((f) => f[2] ?? "")).toEqual(["Informes 01 JP", ""]);
 
   reg.nota("Paso 2: libro de la consulta simple de los cinco");
   await iniciarSesion(page, "tramitadora");
@@ -277,7 +277,7 @@ test(titulo("XD06"), async ({ page }) => {
   expect(sinDatos?.Seguridad).toBe("N/A");
   expect(sinDatos?.EnlazadoE2E).toBe("No");
   expect(filas[3]?.Contratistas).toBe("UAT Informes Beta, S.L.|UATINF");
-  expect(filas[4]?.["Jefe Proyecto"]).toBe("Ana Informes JP (JP)");
+  expect(filas[4]?.["Jefe Proyecto"]).toBe("Informes 01 JP (JP)");
 });
 
 test(titulo("XD07"), async ({ page }) => {

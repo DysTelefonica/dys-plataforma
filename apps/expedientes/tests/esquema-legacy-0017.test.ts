@@ -178,7 +178,7 @@ describe("migración 0017: réplica de los usuarios y permisos de la Lanzadera",
     try {
       await expect(
         sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones (correousuario, activado)
-          VALUES ('ck@telefonica.com', 1)`.execute(bd.db),
+          VALUES ('prueba.ck@telefonica.com', 1)`.execute(bd.db),
       ).rejects.toMatchObject({ code: "23514" });
 
       const fks = await sql<{
@@ -215,15 +215,15 @@ describe("migración 0017: réplica de los usuarios y permisos de la Lanzadera",
         FROM lanzadera_legacy.tbaplicaciones ORDER BY 1`.execute(bd.db);
       expect(apps.rows).toEqual([{ id: 19 }]);
       await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones (correousuario)
-        VALUES ('fk@telefonica.com')`.execute(bd.db);
+        VALUES ('prueba.fk@telefonica.com')`.execute(bd.db);
       await expect(
         sql`INSERT INTO lanzadera_legacy.tbusuariosaplicacionespermisos (correousuario, idaplicacion)
-          VALUES ('fk@telefonica.com', 20)`.execute(bd.db),
+          VALUES ('prueba.fk@telefonica.com', 20)`.execute(bd.db),
       ).rejects.toMatchObject({ code: "23503" });
       await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicacionespermisos (correousuario, idaplicacion, esusuariotecnico)
-        VALUES ('fk@telefonica.com', 19, 'Sí')`.execute(bd.db);
+        VALUES ('prueba.fk@telefonica.com', 19, 'Sí')`.execute(bd.db);
       await sql`DELETE FROM lanzadera_legacy.tbusuariosaplicaciones
-        WHERE correousuario = 'fk@telefonica.com'`.execute(bd.db);
+        WHERE correousuario = 'prueba.fk@telefonica.com'`.execute(bd.db);
       const quedan = await sql<{ n: number }>`SELECT count(*)::int AS n
         FROM lanzadera_legacy.tbusuariosaplicacionespermisos`.execute(bd.db);
       expect(quedan.rows[0]?.n).toBe(0);

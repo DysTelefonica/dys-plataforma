@@ -17,12 +17,12 @@ import {
 describe("criterios en la dirección", () => {
   it("lee solo los cinco criterios y sin blancos", () => {
     const params = new URLSearchParams(
-      "q=%20sistemas%20&estado=Ejecuci%C3%B3n&codexp=&miembro=Ana&empresa=A%7CB&otro=1",
+      "q=%20sistemas%20&estado=Ejecuci%C3%B3n&codexp=&miembro=Persona%201&empresa=A%7CB&otro=1",
     );
     expect(leerCriterios(params)).toEqual({
       q: "sistemas",
       estado: "Ejecución",
-      miembro: "Ana",
+      miembro: "Persona 1",
       empresa: "A|B",
     });
     expect(leerCriterios(new URLSearchParams())).toEqual({});
@@ -39,7 +39,7 @@ describe("criterios en la dirección", () => {
       q: "marco",
       estado: "NoAPlica",
       codexp: "26/01",
-      miembro: "Ana",
+      miembro: "Persona 1",
       empresa: "A",
     };
     expect(leerCriterios(escribirCriterios(criterios))).toEqual(criterios);

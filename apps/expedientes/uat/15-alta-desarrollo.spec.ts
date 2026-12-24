@@ -9,7 +9,7 @@ import {
 } from "./desarrollo";
 
 /*
- * UAT del alta: casos de desarrollo (AD*). Datos de docs/uat/preparacion-alta.sql (AM 9501 con sus
+ * UAT del alta: casos de desarrollo (AD*). Datos de uat/datos/preparacion-alta.sql (AM 9501 con sus
  * colecciones). Cada caso crea los expedientes que necesita: ninguno depende de otro.
  */
 test.setTimeout(600_000);

@@ -12,9 +12,9 @@ import { sembrar } from "../src/server/seed-datos.js";
 import { MENSAJES_E2E, mensajeResultado } from "../src/shared/e2e.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
+  ADMIN1,
   CONSULTA,
   limpiarEstado,
-  MARTA,
   SESSION_SECRET,
   sesionDe,
   TRAMITADORA,
@@ -176,7 +176,7 @@ async function rechaza(
 
 describe("Enlazar: la familia entera, desde cualquier miembro", () => {
   it("desde un basado de un lote enlaza todo el árbol de su raíz, en el orden del legacy", async () => {
-    const carla = await lanzaderaDe(TRAMITADORA);
+    const tramitadora1 = await lanzaderaDe(TRAMITADORA);
     const res = await alternar(BAS_LOTE);
     expect(res.statusCode, res.body).toBe(200);
     expect(res.json()).toEqual({ accion: "enlazar", cantidad: 5, enlazado: true });
@@ -188,7 +188,7 @@ describe("Enlazar: la familia entera, desde cualquier miembro", () => {
       ordinale2e: SECUENCIA_PREVIA + i + 1,
       alta: FECHA_FIJA,
       baja: null,
-      idusuarioalta: carla,
+      idusuarioalta: tramitadora1,
       idusuariobaja: null,
       motivobaja: null,
     }));
@@ -313,7 +313,7 @@ describe("familias a medias", () => {
 
 describe("Desvincular", () => {
   it("da de baja cada enlace vivo de la familia y deja el ordinal a NULL", async () => {
-    const carla = await lanzaderaDe(TRAMITADORA);
+    const tramitadora1 = await lanzaderaDe(TRAMITADORA);
     await alternar(AM);
     const res = await alternar(LOTE_B);
     expect(res.json()).toEqual({ accion: "desvincular", cantidad: 5, enlazado: false });
@@ -324,8 +324,8 @@ describe("Desvincular", () => {
         ordinale2e: SECUENCIA_PREVIA + 1 + i,
         alta: FECHA_FIJA,
         baja: FECHA_FIJA,
-        idusuarioalta: carla,
-        idusuariobaja: carla,
+        idusuarioalta: tramitadora1,
+        idusuariobaja: tramitadora1,
         motivobaja: "Manual desde Gestión",
       })),
     );
@@ -379,7 +379,7 @@ describe("rechazos: no cambian nada", () => {
   });
 
   it("una cuenta con perfil Responsable (permiso Tramitador) también puede", async () => {
-    const res = await alternar(AM, await sesionDe(app, MARTA));
+    const res = await alternar(AM, await sesionDe(app, ADMIN1));
     expect(res.statusCode, res.body).toBe(200);
   });
 
@@ -475,7 +475,7 @@ describe("enlaces simultáneos de familias distintas", () => {
 
 describe("suplantación", () => {
   async function suplantar(modo: "ver" | "actuar") {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     const { id } = await bd.db
       .selectFrom("expedientes.usuarios")
       .select("id")
@@ -509,9 +509,9 @@ describe("suplantación", () => {
     await rechaza(AM, 428, /./, headers);
     const res = await alternar(AM, { ...headers, "x-confirmar-actuar": "1" });
     expect(res.statusCode, res.body).toBe(200);
-    const carla = await lanzaderaDe(TRAMITADORA);
-    expect((await enlaces()).every((l) => l.idusuarioalta === carla)).toBe(true);
-    expect(llamadas[0]?.idUsuario).toBe(carla);
+    const tramitadora1 = await lanzaderaDe(TRAMITADORA);
+    expect((await enlaces()).every((l) => l.idusuarioalta === tramitadora1)).toBe(true);
+    expect(llamadas[0]?.idUsuario).toBe(tramitadora1);
   });
 });
 
@@ -530,7 +530,7 @@ describe("cola de exportación E2E (puerto)", () => {
         miembros: [{ id: AM, ordinal: 1, nuevo: true }],
         tipoOrigen: "Auto",
         idUsuario: 1,
-        usuario: "persona.prueba06",
+        usuario: "tramitadora01",
         log: { info, error: vi.fn() },
       });
     });

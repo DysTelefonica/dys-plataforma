@@ -3,7 +3,7 @@ import { expect, iniciarSesion, test, titulo } from "./ayudas";
 import { aplicarPreparacion, psql, Registro, vitest } from "./desarrollo";
 
 /*
- * UAT del informe de la tarea: casos de desarrollo (ID*). Datos de docs/uat/preparacion-informe-tarea.sql
+ * UAT del informe de la tarea: casos de desarrollo (ID*). Datos de uat/datos/preparacion-informe-tarea.sql
  * (ids 9801-9811). Ningún caso escribe datos.
  */
 test.setTimeout(600_000);

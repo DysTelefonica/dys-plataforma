@@ -6,8 +6,8 @@ import { PARTES } from "./partes";
 
 /*
  * Al terminar `pnpm uat`, guarda el resultado de cada caso (el id va al principio del título del test)
- * en uat/.resultados/casos-resultado.json y genera docs/uat/ejecucion-<fecha>.html con
- * docs/uat/generar-informe.mjs. Un fallo al generar el informe no cambia el resultado de la ejecución.
+ * en uat/.resultados/casos-resultado.json y genera uat/.resultados/ejecucion-<fecha>.html con
+ * uat/datos/generar-informe.mjs. Un fallo al generar el informe no cambia el resultado de la ejecución.
  */
 type ResultadoCaso = { id: string; estado: "PASA" | "FALLA"; duracionMs: number; error?: string };
 
@@ -44,7 +44,7 @@ export default class InformeHtml implements Reporter {
         const salida = execFileSync(
           process.execPath,
           [
-            path.join(RAIZ, "docs", "uat", "generar-informe.mjs"),
+            path.join(RAIZ, "uat", "datos", "generar-informe.mjs"),
             "--parte",
             parte,
             "--resultados",

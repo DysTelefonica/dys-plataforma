@@ -1,0 +1,328 @@
+[
+  {
+    "id": "XU01",
+    "area": "Diálogo",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Cada botón «Excel» y «Exportar» abre antes el diálogo «Tipo de consulta» con «Consulta Simple» preseleccionada",
+    "criterio": "DADO el buscador con resultados, CUANDO se pulsa «Excel» bajo una lista, ENTONCES se abre el diálogo «Tipo de consulta» con «Consulta Completa» y «Consulta Simple», esta última marcada, y «Salir» lo cierra sin descargar nada.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes y escribe «UAT informes» en «Palabra clave»; pulsa Intro.",
+      "Pulsa «Excel» bajo la lista «Acuerdos Marco y los Expedientes individuales».",
+      "Mira las opciones del diálogo «Tipo de consulta».",
+      "Pulsa «Salir»."
+    ],
+    "esperado": "Se abre el diálogo «Tipo de consulta» con las opciones «Consulta Completa» y «Consulta Simple»; «Consulta Simple» está marcada. «Salir» lo cierra, no se descarga ningún archivo y no aparece ningún aviso de descarga.",
+    "ref": "00_EXPEDIENTES forms/Form_FormEleccionTipoConsulta.cls:122-135 · forms/Form_FormExpedientesGestion.cls:1102-1222 · src/web/DialogoConsulta.tsx"
+  },
+  {
+    "id": "XU02",
+    "area": "Consulta Simple",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "La Consulta Simple de una lista descarga 13 columnas con las filas de la lista y en su orden",
+    "criterio": "DADO una lista con filas, CUANDO se pulsa «Excel», se deja marcada «Consulta Simple» y se pulsa «Ejecutar consulta», ENTONCES se descarga un libro con una hoja y las 13 columnas de la consulta simple, una fila por expediente de la lista y en el orden de la lista.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes y escribe «UAT informes» en «Palabra clave»; pulsa Intro.",
+      "Pulsa «Excel» bajo la lista «Basados» (la columna de la derecha) y comprueba que «Consulta Simple» está marcada.",
+      "Pulsa «Ejecutar consulta» y abre el archivo descargado.",
+      "Compara las filas del libro con las de la lista «Basados»."
+    ],
+    "esperado": "Se descarga «busqueda-expedientes-AAAAMMDD.xlsx» y la pantalla dice «Excel descargado: busqueda-expedientes-AAAAMMDD.xlsx.». El libro tiene una hoja con las columnas Contratistas, Tipo, Título, Nº Exp. Corto, Ejército, Estado, Fecha Inicio, Fecha Fin, Jefe Proyecto, Calidad, Seguridad, EnlazadoE2E y OrdinalE2E, y cinco filas de datos: las de la lista «Basados», en el mismo orden y sin repetirse. En la fila de «UAT informes: basado sin enlace E2E», «Seguridad» dice «N/A».",
+    "ref": "00_EXPEDIENTES classes/Entorno.cls:182-215 · modules/modInformeExpedientesHelper.bas:6-33 · src/server/exportar.ts · src/server/busqueda.ts"
+  },
+  {
+    "id": "XU03",
+    "area": "Consulta Completa",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "La Consulta Completa lleva las 54 columnas, con «Jefe Proyecto» con su rol y EnlazadoE2E y OrdinalE2E al final",
+    "criterio": "DADO una lista con el basado completo, CUANDO se elige «Consulta Completa», ENTONCES el libro tiene las 54 columnas del informe del Access, «Jefe Proyecto» lista a todos los responsables con su rol y las dos últimas columnas dicen si hay enlace E2E vivo y su ordinal.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes y escribe «UAT informes» en «Palabra clave»; pulsa Intro.",
+      "Pulsa «Excel» bajo la lista «Basados», marca «Consulta Completa» y pulsa «Ejecutar consulta».",
+      "Abre el archivo y busca la fila de «UAT informes: basado completo» y la de «UAT informes: basado sin enlace E2E»."
+    ],
+    "esperado": "El libro tiene 54 columnas y las dos últimas se llaman «EnlazadoE2E» y «OrdinalE2E». En «UAT informes: basado completo», «Jefe Proyecto» dice «Informes 01 JP (JP)|Informes 02 Preventa (Preventa)|Informes 03 Técnica (Técnico)|Informes 04 Doble (JP) (Preventa)», «EnlazadoE2E» «Sí» y «OrdinalE2E» 4001. En «UAT informes: basado sin enlace E2E», «EnlazadoE2E» dice «No» y «OrdinalE2E» está vacía (su enlace está dado de baja).",
+    "ref": "00_EXPEDIENTES modules/modInformeVivo.bas:221-274 · classes/ExpedienteCompleto.cls:572-610 · src/server/exportar.ts"
+  },
+  {
+    "id": "XU04",
+    "area": "Búsqueda Simplificada",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "«Exportar» de la Búsqueda Simplificada pregunta el tipo de consulta y descarga la simple por id",
+    "criterio": "DADO una lista filtrada en la Búsqueda Simplificada, CUANDO se pulsa «Exportar» y se ejecuta la «Consulta Simple», ENTONCES se descarga un libro con las 13 columnas y una fila por expediente de la lista, por id, con su estado calculado.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",
+      "Escribe «UAT informes» en «Palabra clave» y pulsa Intro.",
+      "Pulsa «Exportar», comprueba que «Consulta Simple» está marcada y pulsa «Ejecutar consulta»."
+    ],
+    "esperado": "Se descarga «busqueda-simplificada-AAAAMMDD.xlsx» y la pantalla dice «Excel descargado: busqueda-simplificada-AAAAMMDD.xlsx con 10 expedientes, por id.». El libro tiene las 13 columnas de la consulta simple y diez filas, en el orden de la lista.",
+    "ref": "00_EXPEDIENTES forms/Form_FormEleccionTipoConsulta.cls:122-135 · classes/Entorno.cls:182-215 · src/web/BusquedaTecnica.tsx · src/server/busqueda-tecnica.ts"
+  },
+  {
+    "id": "XU05",
+    "area": "Informe Unificado",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "«Informe Unificado» descarga las tres listas, cada fila seguida de sus derivados, sin repetir ninguno",
+    "criterio": "DADO el buscador con resultados, CUANDO se pulsa «Informe Unificado» y se ejecuta la «Consulta Simple», ENTONCES se descarga un libro con los Acuerdos Marco e individuales, luego los lotes y luego los basados, y cada fila va seguida, en profundidad, de sus derivados, sin repetir ninguno.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes y escribe «UAT informes» en «Palabra clave»; pulsa Intro.",
+      "Pasa el ratón por «Informe Unificado» y lee su ayuda.",
+      "Pulsa «Informe Unificado», comprueba que «Consulta Simple» está marcada y pulsa «Ejecutar consulta».",
+      "Abre el archivo y lee los títulos de las filas."
+    ],
+    "esperado": "La ayuda dice «Va a generar un excel partiendo de los registros padres con los hijos en sus posiciones correspondientes». Se descarga «informe-unificado-AAAAMMDD.xlsx» y la pantalla dice «Excel descargado: informe-unificado-AAAAMMDD.xlsx.». Las filas, por título, son: acuerdo marco, lote, basado completo, basado sin enlace E2E, basado directo uno, individual AGEDYS genérico, acuerdo marco dos, lote dos, basado del lote dos y basado directo dos; ningún expediente aparece dos veces.",
+    "ref": "00_EXPEDIENTES forms/Form_FormEleccionTipoConsulta.cls:303-370 · modules/FUNCIONES UTILES.bas:1778-2010 · modules/modInformeVivo.bas:515-565 · src/server/busqueda.ts"
+  },
+  {
+    "id": "XU06",
+    "area": "Informe Unificado",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Con criterios activos, el Informe Unificado solo incluye los derivados que los cumplen",
+    "criterio": "DADO una búsqueda con el criterio «Contratista», CUANDO se pulsa «Informe Unificado», ENTONCES los derivados de cada fila solo entran si tienen ese contratista (y un derivado que no lo tiene deja fuera también los suyos), pero las filas de las listas entran siempre.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes, escribe «UAT informes» en «Palabra clave» y elige «UATINF» en «Contratista».",
+      "Comprueba las filas de las listas: un Acuerdo Marco y dos basados.",
+      "Pulsa «Informe Unificado», deja marcada «Consulta Simple» y pulsa «Ejecutar consulta».",
+      "Abre el archivo y lee los títulos de las filas."
+    ],
+    "esperado": "El libro tiene tres filas: «UAT informes: acuerdo marco», «UAT informes: basado directo uno» (derivado del acuerdo marco que tiene ese contratista) y «UAT informes: basado completo» (de la lista «Basados»). El lote y el basado sin enlace E2E del acuerdo marco no entran porque no tienen ese contratista.",
+    "ref": "00_EXPEDIENTES forms/Form_FormEleccionTipoConsulta.cls:303-370 · modules/FUNCIONES UTILES.bas:1778-2010 · modules/modInformeVivo.bas:515-565 · src/server/busqueda.ts"
+  },
+  {
+    "id": "XU07",
+    "area": "Consulta Simple",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Las fechas del Excel son fechas reales dd/mm/aaaa y la columna se llama «Estado» (defecto del legacy corregido)",
+    "criterio": "DADO una exportación de la Consulta Simple, CUANDO se abre el archivo, ENTONCES «Fecha Inicio» y «Fecha Fin» son fechas de verdad con formato dd/mm/aaaa (ordenables y filtrables como fechas) y la cabecera de la columna del estado es «Estado».",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes y escribe «UAT informes» en «Palabra clave»; pulsa Intro.",
+      "Pulsa «Excel» bajo la lista «Basados», deja marcada «Consulta Simple» y pulsa «Ejecutar consulta».",
+      "Abre el archivo y mira la cabecera de la sexta columna y las celdas de «Fecha Inicio» y «Fecha Fin» de «UAT informes: basado completo»."
+    ],
+    "esperado": "La sexta columna se llama «Estado» (no «ESTADOCalculadoTexto»). Las celdas de fecha de «UAT informes: basado completo» son fechas con formato dd/mm/aaaa: 31/01/2026 y 05/03/2027.",
+    "ref": "docs/defectos-legacy.md («El Excel del Access escribe las fechas como texto mm/dd/yyyy y rotula el estado ESTADOCalculadoTexto») · 00_EXPEDIENTES modules/modInformeExpedientesHelper.bas:6-33 · classes/Entorno.cls:182-215"
+  },
+  {
+    "id": "XU08",
+    "area": "Consulta Simple",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Los títulos que empiezan por =, @ o llevan HTML se guardan en el libro como texto, no como fórmula",
+    "criterio": "DADO expedientes cuyo título empieza por «=» o por «@» o lleva etiquetas HTML y comillas, CUANDO se exporta la Consulta Simple, ENTONCES esas celdas son texto literal (no fórmulas) y el HTML no se interpreta.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes y escribe «UAT excel borde» en «Palabra clave»; pulsa Intro.",
+      "Pulsa «Excel» bajo la lista «Acuerdos Marco y los Expedientes individuales», deja marcada «Consulta Simple» y pulsa «Ejecutar consulta».",
+      "Abre el archivo y lee las celdas «Título» de las filas UAT-IX-01 y UAT-IX-02."
+    ],
+    "esperado": "Las celdas son texto: «=SUMA(1+1) UAT excel borde: <b>«fórmula»</b> & \"comillas\"» (no el resultado 2 ni una fórmula) y «@usuario UAT excel borde: +54 -guion».",
+    "ref": "src/server/exportar.ts (celda: valores de texto) · 00_EXPEDIENTES modules/modInformeExpedientesHelper.bas:6-33"
+  },
+  {
+    "id": "XU09",
+    "area": "Consulta Simple",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Un expediente sin datos sale con las celdas vacías, «N/A» en Seguridad y «No» en EnlazadoE2E",
+    "criterio": "DADO un expediente sin contratista, ejército, fechas, responsables, calidad ni seguridad, CUANDO se exporta la Consulta Simple, ENTONCES sus celdas quedan vacías salvo Seguridad («N/A»), EnlazadoE2E («No») y el Tipo.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes y escribe «UAT excel borde» en «Palabra clave»; pulsa Intro.",
+      "Pulsa «Excel» bajo la lista «Acuerdos Marco y los Expedientes individuales», deja marcada «Consulta Simple» y pulsa «Ejecutar consulta».",
+      "Abre el archivo y lee la fila «UAT excel borde: sin ningún dato» (UAT-IX-03)."
+    ],
+    "esperado": "Contratistas, Ejército, Fecha Inicio, Fecha Fin, Jefe Proyecto, Calidad y OrdinalE2E están vacías. Tipo dice «Expediente individual», Estado «Oferta», Seguridad «N/A» y EnlazadoE2E «No».",
+    "ref": "00_EXPEDIENTES classes/Entorno.cls:182-215 · modules/modInformeVivo.bas:221-274 · classes/ExpedienteCompleto.cls:572-610 · src/server/exportar.ts"
+  },
+  {
+    "id": "XU10",
+    "area": "Consulta Simple",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Contratistas lista solo los principales y Jefe Proyecto solo a quien tiene usuario",
+    "criterio": "DADO un expediente con dos contratistas principales y un subcontratista, y otro con un responsable cuyo usuario no existe, CUANDO se exporta la Consulta Simple, ENTONCES «Contratistas» une con «|» solo los principales (el que no tiene nemotécnico va primero) y «Jefe Proyecto» omite al responsable sin usuario.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes y escribe «UAT excel borde» en «Palabra clave»; pulsa Intro.",
+      "Pulsa «Excel» bajo la lista «Acuerdos Marco y los Expedientes individuales», deja marcada «Consulta Simple» y pulsa «Ejecutar consulta».",
+      "Abre el archivo y lee «Contratistas» en UAT-IX-04 y «Jefe Proyecto» en UAT-IX-05."
+    ],
+    "esperado": "UAT-IX-04: «UAT Informes Beta, S.L.|UATINF» (sin «UATGAM», que es subcontratista). UAT-IX-05: «Informes 01 JP (JP)», sin ningún segundo nombre.",
+    "ref": "00_EXPEDIENTES modules/modInformeVivo.bas:221-274 (GetCadenaJerarquica) · src/server/exportar.ts"
+  },
+  {
+    "id": "XU11",
+    "area": "Diálogo",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Una lista vacía no puede exportar y, sin ningún resultado, tampoco el Informe Unificado",
+    "criterio": "DADO una búsqueda en la que una lista queda vacía, CUANDO se mira su «Excel», ENTONCES está desactivado y los demás siguen activos; CUANDO ninguna lista tiene filas, ENTONCES también está desactivado «Informe Unificado» y no se abre ningún diálogo.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes, escribe «UAT informes» en «Palabra clave» y elige «UATINF» en «Contratista»; pulsa Intro.",
+      "Mira los botones «Excel» de las tres listas y «Informe Unificado».",
+      "Pulsa «Quitar todos», escribe «zzzz sin coincidencias» en «Palabra clave» y pulsa Intro.",
+      "Mira otra vez los botones."
+    ],
+    "esperado": "Con el contratista, la lista «Lotes» está vacía y su «Excel» desactivado; los de «Acuerdos Marco y los Expedientes individuales» y «Basados» y «Informe Unificado» están activos. Sin coincidencias, los tres «Excel» y «Informe Unificado» están desactivados, los contadores marcan 0 y no se abre el diálogo «Tipo de consulta».",
+    "ref": "src/web/BusquedaListas.tsx (excel: disabled si no hay filas) · src/web/Busqueda.tsx (Informe Unificado: disabled con total 0)"
+  },
+  {
+    "id": "XU12",
+    "area": "Informe Unificado",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Una lista con 2.000 expedientes (el máximo) se exporta entera y con 2.001 la búsqueda pide acotar",
+    "criterio": "DADO una búsqueda con justo 2.000 resultados, CUANDO se exporta su lista con la Consulta Simple (y con el Informe Unificado), ENTONCES el libro lleva las 2.000 filas; y CUANDO la búsqueda da 2.001, ENTONCES no lista nada y avisa de que no se ha podido hacer la búsqueda (la API rechaza con 400 y pide acotar).",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes y escribe «excel masivo cupo» en «Palabra clave»; pulsa Intro. Comprueba los contadores.",
+      "Pulsa «Excel» bajo la lista «Acuerdos Marco y los Expedientes individuales», deja marcada «Consulta Simple» y pulsa «Ejecutar consulta».",
+      "Abre el archivo y cuenta las filas de datos.",
+      "Pulsa «Informe Unificado», deja marcada «Consulta Simple», pulsa «Ejecutar consulta» y cuenta las filas del archivo.",
+      "Cambia la palabra clave por «excel masivo» y pulsa Intro."
+    ],
+    "esperado": "Con «excel masivo cupo» los contadores marcan AMS 2.000 y TOT 2.000; se descarga «busqueda-expedientes-AAAAMMDD.xlsx» con 2.000 filas de datos, una por expediente, de «UAT excel masivo cupo 0001» a «… 2000», y el Informe Unificado también lleva las 2.000. Con «excel masivo» (2.001 coincidencias, una más que el tope) sale el aviso «No se ha podido hacer la búsqueda.» y las listas quedan vacías; la API responde 400 con «La búsqueda admite como máximo 2.000 resultados y hay 2.001 con estos criterios. Acota la búsqueda.», texto que la pantalla no muestra (discrepancia anotada en el informe de cierre).",
+    "ref": "src/server/busqueda.ts (MAX_RESULTADOS_BUSQUEDA) · src/shared/busqueda.ts (MAX_IDS_EXPORTACION) · tests/informes-excel.test.ts"
+  },
+  {
+    "id": "XU13",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Quien ve como otra persona exporta el mismo libro",
+    "criterio": "DADO una administradora que ve como Tramitadora, CUANDO exporta la Consulta Simple de la lista «Basados», ENTONCES el libro tiene las mismas filas que la lista, igual que para la tramitadora.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Cierra la sesión e inicia sesión como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Entra en «Personas», pulsa «Ver como Tramitadora», escribe el motivo «Prueba UAT de los informes Excel» y empieza a ver como Tramitadora.",
+      "Abre (dirección del entorno)/expedientes y escribe «UAT informes» en «Palabra clave»; pulsa Intro.",
+      "Pulsa «Excel» bajo la lista «Basados», deja marcada «Consulta Simple» y pulsa «Ejecutar consulta»."
+    ],
+    "esperado": "El aviso «Suplantación activa: solo lectura» sigue visible, se descarga «busqueda-expedientes-AAAAMMDD.xlsx» y el libro tiene cinco filas: las de la lista «Basados», en el mismo orden.",
+    "ref": "AGENTS.md (permisos como las exportaciones existentes) · tests/informes-excel.test.ts (ve como otra persona exporta lo mismo)"
+  },
+  {
+    "id": "XD01",
+    "area": "Consulta Simple",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "El libro de la Consulta Simple coincide con las tablas: 13 columnas, N/A en seguridad y orden de la lista",
+    "criterio": "DADO los expedientes de la preparación, CUANDO se pide /api/busqueda/exportar con consulta=simple y ids en un orden dado, ENTONCES el libro tiene las 13 columnas con los valores de las tablas, «N/A» donde no hay responsable de seguridad y una fila por id, en el orden pedido.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Consulta con psql los valores de 9903 y 9904 (título, Nº Exp corto, estado, fechas, calidad y seguridad).",
+      "Pide GET /api/busqueda/exportar?consulta=simple&ids=9910,9903,9904 con la sesión de la tramitadora y lee el libro.",
+      "Compara las celdas con la consulta y el orden de las filas con el de los ids."
+    ],
+    "esperado": "El libro tiene las columnas Contratistas, Tipo, Título, Nº Exp. Corto, Ejército, Estado, Fecha Inicio, Fecha Fin, Jefe Proyecto, Calidad, Seguridad, EnlazadoE2E y OrdinalE2E. Las filas son 9910, 9903 y 9904 en ese orden; los valores de 9903 coinciden con la tabla y «Seguridad» de 9904 es «N/A».",
+    "ref": "00_EXPEDIENTES classes/Entorno.cls:182-215 · modules/modInformeExpedientesHelper.bas:6-33 · src/server/exportar.ts · src/server/busqueda.ts"
+  },
+  {
+    "id": "XD02",
+    "area": "Jefe Proyecto y E2E",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "«Jefe Proyecto», EnlazadoE2E y OrdinalE2E de la completa siguen las reglas del legacy",
+    "criterio": "DADO responsables con y sin jefatura o preventa, un expediente AGEDYS genérico y enlaces E2E vivo y dado de baja, CUANDO se exporta la consulta completa, ENTONCES «Jefe Proyecto» une con «|» a todos los responsables con usuario y su rol, «EnlazadoE2E» es «Sí» solo con enlace vivo y «OrdinalE2E» solo se muestra con enlace vivo.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Consulta con psql los responsables de 9903 y 9905 (esjefeproyecto, espreventa) y los enlaces E2E de 9903 y 9904.",
+      "Pide GET /api/busqueda/exportar?consulta=completa&ids=9903,9905,9904 y lee las columnas «Jefe Proyecto», «EnlazadoE2E» y «OrdinalE2E».",
+      "Pide la misma exportación sin «consulta» y comprueba que es la completa."
+    ],
+    "esperado": "9903: «Informes 01 JP (JP)|Informes 02 Preventa (Preventa)|Informes 03 Técnica (Técnico)|Informes 04 Doble (JP) (Preventa)», «Sí» y 4001. 9905 (AGEDYS genérico, un único responsable que no es JP): «Informes 07 Genérico (Técnico)», «No» y vacío. 9904 (enlace dado de baja, ordinal residual 4002 en la tabla): «No» y vacío. Sin «consulta» el libro es el mismo, con 54 columnas.",
+    "ref": "00_EXPEDIENTES modules/modInformeVivo.bas:221-274 · classes/ExpedienteCompleto.cls:572-610 · src/server/exportar.ts"
+  },
+  {
+    "id": "XD03",
+    "area": "Informe Unificado",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "El orden del Informe Unificado es el recorrido en profundidad por idexpedientepadre y el filtro solo usa los criterios vivos",
+    "criterio": "DADO la jerarquía de la preparación, CUANDO se pide /api/busqueda/informe-unificado con las tres listas, ENTONCES las filas siguen el recorrido en profundidad (derivados por id, cada id una vez) y, con criterios vivos, solo entran los derivados que los cumplen; los criterios que el legacy no usa para los derivados (estado, ámbito, palabra clave) no filtran.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Consulta con psql los hijos de 9901 y 9906 (idexpedientepadre).",
+      "Pide GET /api/busqueda/informe-unificado?consulta=simple&am=9906,9901&lo=9907&ba=9903 y lee la columna «Nº Exp. Corto».",
+      "Pide la misma con «&contratista=UATINF» y con «&estado=Cerrado»."
+    ],
+    "esperado": "Sin criterios: UAT-IN-06, UAT-IN-07, UAT-IN-08, UAT-IN-09, UAT-IN-01, UAT-IN-02, UAT-IN-03, UAT-IN-04, UAT-IN-10. Con «contratista=UATINF»: UAT-IN-06, UAT-IN-01, UAT-IN-10, UAT-IN-07, UAT-IN-03 (los derivados sin ese contratista no entran, con los suyos; las filas de las listas, como UAT-IN-07 y UAT-IN-03, sí). Con «estado=Cerrado» el orden es el de la primera consulta.",
+    "ref": "00_EXPEDIENTES forms/Form_FormEleccionTipoConsulta.cls:303-370 · modules/FUNCIONES UTILES.bas:1778-2010 · modules/modInformeVivo.bas:515-565 · src/server/busqueda.ts"
+  },
+  {
+    "id": "XD04",
+    "area": "Permisos",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "Las exportaciones exigen sesión, la leen igual el técnico y «Ver como», y las comprueban las pruebas automáticas",
+    "criterio": "DADO las rutas de exportación nuevas, CUANDO se piden sin sesión, ENTONCES responden 401; con sesión de técnico o de «Ver como» devuelven lo mismo que la tramitadora, y una consulta o un id no válidos responden 400.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pide sin sesión GET /api/busqueda/informe-unificado?am=9901 y GET /api/busqueda/exportar?consulta=simple&ids=9903.",
+      "Con la sesión de la tramitadora pide GET /api/busqueda/exportar?consulta=otra&ids=9903.",
+      "Ejecuta `node_modules/.bin/vitest run tests/informes-excel.test.ts`."
+    ],
+    "esperado": "Sin sesión, 401 en las dos. Con «consulta=otra», 400 con «Parámetros no válidos: consulta.». Todas las pruebas de tests/informes-excel.test.ts pasan, incluidas las de técnico y «Ver como» con la auditoría de la petición.",
+    "ref": "AGENTS.md (permisos como las exportaciones existentes) · src/server/busqueda.ts · tests/informes-excel.test.ts"
+  },
+  {
+    "id": "XD05",
+    "area": "Defectos del legacy",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "titulo": "Las celdas de fecha son fechas reales y la cabecera es «Estado»; el estado de la Búsqueda Simplificada es el calculado",
+    "criterio": "DADO una exportación de la Consulta Simple, CUANDO se lee el libro, ENTONCES «Fecha Inicio» y «Fecha Fin» son celdas de fecha con formato dd/mm/yyyy (no texto mm/dd/yyyy) y la cabecera de la sexta columna es «Estado».",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Pide GET /api/busqueda/exportar?consulta=simple&ids=9903 y abre el libro.",
+      "Lee el tipo, el valor y el formato de las celdas de «Fecha Inicio» y «Fecha Fin» y la cabecera de la sexta columna."
+    ],
+    "esperado": "Las celdas son de tipo fecha: 2026-01-31 y 2027-03-05, con formato dd/mm/yyyy; la cabecera de la sexta columna es «Estado».",
+    "ref": "docs/defectos-legacy.md · 00_EXPEDIENTES modules/modInformeExpedientesHelper.bas:6-33 · classes/Entorno.cls:182-215"
+  },
+  {
+    "id": "XD06",
+    "area": "Consulta Simple",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "titulo": "Texto literal, celdas vacías y cadenas de la Consulta Simple coinciden con las tablas",
+    "criterio": "DADO los expedientes UAT-IX-01 a UAT-IX-05 (ids 9921-9925), CUANDO se pide /api/busqueda/exportar con consulta=simple, ENTONCES los títulos que empiezan por = o @ son texto (no fórmula), el expediente sin datos tiene sus celdas vacías (Seguridad «N/A», EnlazadoE2E «No»), Contratistas solo une los principales y Jefe Proyecto omite al responsable sin usuario.",
+    "pasos": [
+      "Consulta con psql los títulos de 9921 y 9922, los contratistas de 9924 (`tbexpedientessuministradores`) y los responsables de 9925.",
+      "Pide `GET /api/busqueda/exportar?consulta=simple&ids=9921,9922,9923,9924,9925` con la sesión de la tramitadora y lee el libro.",
+      "Lee el tipo de cada celda de «Título»."
+    ],
+    "esperado": "Las celdas «Título» de 9921 y 9922 son de tipo texto y valen lo que dice la tabla (sin fórmula). 9923: vacías salvo Tipo «Expediente individual», Estado «Oferta», Seguridad «N/A» y EnlazadoE2E «No». 9924: Contratistas «UAT Informes Beta, S.L.|UATINF». 9925: Jefe Proyecto «Informes 01 JP (JP)».",
+    "ref": "src/server/exportar.ts · 00_EXPEDIENTES modules/modInformeVivo.bas:221-274"
+  },
+  {
+    "id": "XD07",
+    "area": "Permisos",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "Los ids de una exportación: 2.000 valen; 2.001 o un id mal escrito dan 400, y nada se escribe",
+    "criterio": "DADO la exportación /api/busqueda/exportar, CUANDO se piden exactamente 2.000 ids de seis cifras, ENTONCES devuelve un libro con 2.000 filas; CUANDO se piden 2.001 ids o un id no válido, ENTONCES responde 400 con «Parámetros no válidos: ids.» y ninguna tabla cambia.",
+    "pasos": [
+      "Cuenta las filas de `tbexpedientes`.",
+      "Pide `GET /api/busqueda/exportar?consulta=simple&ids=300001,…,302000` (2.000 ids) y lee el libro.",
+      "Pide lo mismo con 2.001 ids (`…,302001`) y con `ids=abc`, `ids=0`, `ids=1,,2` y `ids=1234567890`.",
+      "Vuelve a contar las filas de `tbexpedientes`."
+    ],
+    "esperado": "Con 2.000 ids, 200 y 2.000 filas de datos. Con 2.001 ids y con los ids mal escritos, 400 «Parámetros no válidos: ids.». El recuento de `tbexpedientes` no cambia.",
+    "ref": "src/shared/busqueda.ts (MAX_IDS_EXPORTACION, listaIds) · src/server/busqueda.ts"
+  }
+]

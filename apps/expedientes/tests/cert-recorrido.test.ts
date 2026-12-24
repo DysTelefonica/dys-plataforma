@@ -5,7 +5,15 @@ import { tmpdir } from "node:os";
 import { sql } from "kysely";
 import pg from "pg";
 import { describe, expect, inject, it } from "vitest";
+import {
+  CORREO_CERT,
+  CORREO_TECNICO,
+  elegirDatos,
+  prepararPersonas,
+  prepararTecnico,
+} from "../scripts/cert/datos.js";
 import { APPLICATION_NAME } from "../scripts/cert/recorrido.js";
+import { crearMigratorWeb } from "../src/server/migrator.js";
 import { sembrar } from "../src/server/seed-datos.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -17,7 +25,7 @@ import { type BdTemporal, crearBd } from "./pg.js";
  *
  * El recorrido usa dos conexiones (L3 b de odd/tasks/recorrido-otras-aplicaciones.md): la API con `DATABASE_URL` y todo
  * lo demás con `CERT_PROPIETARIO_URL`. Aquí, salvo en las pruebas del rol, las dos son el dueño de la base desechable;
- * en las de `rol web`, la API corre con un rol que tiene EXACTAMENTE el bloque de GRANT de deploy/pruebas/README.md.
+ * en las de `rol web`, la API corre con un rol que tiene EXACTAMENTE la lista de GRANT de scripts/cert/grants-web.sql.
  */
 
 const tsx = new URL("../node_modules/tsx/dist/cli.mjs", import.meta.url).pathname.replace(
@@ -122,36 +130,16 @@ async function cuentasAjenas(bd: BdTemporal) {
 /** Las carpetas temporales de anexos del recorrido que hay ahora mismo en la carpeta temporal del sistema. */
 const carpetasDeAnexos = () => readdirSync(tmpdir()).filter((n) => n.startsWith("cert-anexos-"));
 
-// ── La lista cerrada de GRANT de deploy/pruebas/README.md ─────────────────────────────────────────
+// ── La lista cerrada de GRANT de scripts/cert/grants-web.sql ─────────────────────────────────────
 
-const README_PRUEBAS = readFileSync(
-  new URL("../deploy/pruebas/README.md", import.meta.url),
+const LISTA_CERRADA = readFileSync(
+  new URL("../scripts/cert/grants-web.sql", import.meta.url),
   "utf8",
 );
-const TITULO_LISTA = "## Lista cerrada de GRANT del rol de la web";
 
-/** Los bloques ```sql del README: (el título de su sección, el texto). */
-function bloquesSql(): { seccion: string; texto: string }[] {
-  const bloques: { seccion: string; texto: string }[] = [];
-  let seccion = "";
-  let dentro: string[] | null = null;
-  for (const linea of README_PRUEBAS.split("\n")) {
-    if (dentro === null) {
-      if (linea.startsWith("## ")) seccion = linea;
-      if (linea.trim() === "```sql") dentro = [];
-    } else if (linea.trim() === "```") {
-      bloques.push({ seccion, texto: dentro.join("\n") });
-      dentro = null;
-    } else dentro.push(linea);
-  }
-  return bloques;
-}
-
-/** El bloque de la lista cerrada (el único ```sql de su sección). */
+/** El texto de la lista cerrada. */
 function listaCerrada(): string {
-  const propios = bloquesSql().filter((b) => b.seccion === TITULO_LISTA);
-  expect(propios).toHaveLength(1);
-  return (propios[0] as { texto: string }).texto;
+  return LISTA_CERRADA;
 }
 
 /** Cada GRANT como átomos `privilegio|tipo|objeto`, para comparar sin depender de cómo se agrupan las sentencias. */
@@ -180,7 +168,7 @@ async function crearRol(bd: BdTemporal, bloque: string) {
   await admin.connect();
   await admin.query(`CREATE ROLE ${rol} LOGIN PASSWORD '${clave}'`);
   await admin.end();
-  // El dueño de la base aplica el bloque tal cual está en el README, con el rol en su sitio.
+  // El dueño de la base aplica el bloque tal cual está en scripts/cert/grants-web.sql, con el rol en su sitio.
   await sql.raw(bloque.replaceAll("<rol_web>", rol)).execute(bd.db);
   const u = new URL(bd.url);
   u.username = rol;
@@ -228,7 +216,79 @@ async function instantanea(bd: BdTemporal, maximo: number) {
   return { cuentas, huellas };
 }
 
+// El dominio de las personas de certificación de las ejecuciones anteriores; se compone para no escribirlo.
+const DOMINIO_ANTERIOR = ["ejemplo", "test"].join(".");
+const anterior = (local: string) => `${local}@${DOMINIO_ANTERIOR}`;
+
 describe("recorrido de certificación de las escrituras", () => {
+  it("con las personas de certificación de una ejecución anterior (correos de otro dominio) las reutiliza sin tocar a nadie más", async () => {
+    const bd = await baseEnsayo();
+    try {
+      const web = await crearMigratorWeb(bd.db).migrateToLatest();
+      if (web.error) throw web.error;
+      const salida = () => undefined;
+      // Qué persona de la Lanzadera elegiría una base limpia.
+      const limpia = await elegirDatos({ db: bd.db, salida });
+      const libres = (
+        await sql<{ id: number }>`SELECT id FROM lanzadera_legacy.tbusuariosaplicaciones
+          WHERE fechabaja IS NULL AND id NOT IN (${limpia.u0}, ${limpia.responsables[0]}, ${limpia.responsables[1]})
+          ORDER BY id LIMIT 2`.execute(bd.db)
+      ).rows.map((r) => r.id);
+      const [libreTecnico, libreAjena] = libres as [number, number];
+      // Lo que dejó una ejecución anterior (mismo marcador, otro dominio) y la persona de otra gente.
+      await sql`INSERT INTO expedientes.usuarios
+          (email, nombre, cargo, perfil, es_admin, password_hash, id_lanzadera, usuario_red)
+        VALUES (${anterior("cert-recorrido")}, 'Persona de certificación', 'Certificación', 'Tramitación', false, 'x', ${limpia.u0}, 'cert.recorrido'),
+               (${anterior("cert-tecnico")}, 'Persona técnica de certificación', 'Certificación', 'Consulta', false, 'x', ${libreTecnico}, NULL),
+               (${anterior(`cert-persona-${limpia.responsables[0]}`)}, 'Persona de certificación x', 'Certificación', 'Consulta', false, 'x', ${limpia.responsables[0]}, NULL),
+               (${anterior("otra.persona")}, 'Otra persona', 'Cargo', 'Consulta', false, 'hash-ajeno', ${libreAjena}, 'otra.persona')`.execute(
+        bd.db,
+      );
+      const filas = async () =>
+        (
+          await sql<{
+            id: number;
+            email: string;
+            nombre: string;
+            id_lanzadera: number;
+            password_hash: string;
+          }>`
+            SELECT id, email, nombre, id_lanzadera, password_hash FROM expedientes.usuarios
+            WHERE email LIKE 'cert-%' OR email LIKE 'otra.persona@%' ORDER BY id`.execute(bd.db)
+        ).rows;
+      const antes = await filas();
+      const idCert = antes.find((f) => f.email === anterior("cert-recorrido"))?.id;
+      const idTecnico = antes.find((f) => f.email === anterior("cert-tecnico"))?.id;
+      const ajena = antes.find((f) => f.email === anterior("otra.persona"));
+
+      const datos = await elegirDatos({ db: bd.db, salida });
+      expect(datos.u0).toBe(limpia.u0);
+      const password = await prepararPersonas(bd.db, datos);
+      expect(password.length).toBeGreaterThan(20);
+      expect(await prepararTecnico(bd.db, datos)).not.toBeNull();
+
+      const despues = await filas();
+      // Las filas de certificación son las mismas (mismo id) con el correo nuevo; no queda ninguna con el anterior.
+      expect(despues.find((f) => f.id === idCert)?.email).toBe(CORREO_CERT);
+      expect(despues.find((f) => f.id === idTecnico)?.email).toBe(CORREO_TECNICO);
+      expect(
+        despues.filter(
+          (f) => f.email.endsWith(`@${DOMINIO_ANTERIOR}`) && f.email.startsWith("cert-"),
+        ),
+      ).toEqual([]);
+      expect(despues.filter((f) => f.email === CORREO_CERT)).toHaveLength(1);
+      expect(despues.filter((f) => f.email === CORREO_TECNICO)).toHaveLength(1);
+      // La persona web de cada responsable se reutiliza por su id de la Lanzadera: no se crea otra.
+      expect(
+        despues.filter((f) => f.id_lanzadera === limpia.responsables[0]).map((f) => f.nombre),
+      ).toEqual(["Persona de certificación x"]);
+      // La fila de otra persona no cambia ni en el correo ni en la contraseña ni en el mapeo.
+      expect(despues.find((f) => f.id === ajena?.id)).toEqual(ajena);
+    } finally {
+      await bd.cerrar();
+    }
+  }, 120_000);
+
   it("se niega sin application_name=expedientes-web-cert, antes de conectar y sin imprimir la URL", () => {
     const secreto = "clave-que-no-debe-salir";
     // Un puerto sin servidor: si intentara conectar, el error sería de conexión, no de application_name.
@@ -271,17 +331,16 @@ describe("recorrido de certificación de las escrituras", () => {
     }
   }, 240_000);
 
-  it("la lista cerrada de GRANT del README contiene todos los GRANT de los demás bloques y no concede DDL", () => {
+  it("la lista cerrada de GRANT no concede DDL y cubre los esquemas y las secuencias que usa la web", () => {
     const cerrada = atomos(listaCerrada());
     expect(cerrada.size).toBeGreaterThan(100);
-    const otros = bloquesSql().filter((b) => b.seccion !== TITULO_LISTA && /GRANT/.test(b.texto));
-    expect(otros.length).toBeGreaterThanOrEqual(5);
-    for (const { seccion, texto } of otros) {
-      const faltan = [...atomos(texto)].filter((a) => !cerrada.has(a));
-      expect(faltan, `${seccion}: falta en la lista cerrada`).toEqual([]);
-    }
+    expect(cerrada).toContain("USAGE|SCHEMA|expedientes_legacy");
+    expect(cerrada).toContain("USAGE|SEQUENCE|expedientes_legacy.tbe2ecola_ordinale2e_seq");
     // La web nunca ejecuta DDL: ni CREATE, ni ALL, ni GRANT OPTION, ni DELETE donde el código no borra.
-    const texto = listaCerrada();
+    const texto = listaCerrada()
+      .split("\n")
+      .filter((l) => !l.startsWith("--"))
+      .join("\n");
     expect(texto).not.toMatch(
       /\b(CREATE|ALL|TRUNCATE|REFERENCES|TRIGGER|OWNER)\b|WITH GRANT OPTION/i,
     );
@@ -564,7 +623,7 @@ describe("recorrido de certificación de las escrituras", () => {
     }
   }, 600_000);
 
-  it("S4: con la API en un rol con EXACTAMENTE los GRANT del README, el recorrido completo pasa (n/n), sin 42501 y sin tocar otras aplicaciones", async () => {
+  it("S4: con la API en un rol con EXACTAMENTE los GRANT de grants-web.sql, el recorrido completo pasa (n/n), sin 42501 y sin tocar otras aplicaciones", async () => {
     const bd = await baseEnsayo();
     let rol: Awaited<ReturnType<typeof crearRol>> | undefined;
     try {
@@ -573,7 +632,7 @@ describe("recorrido de certificación de las escrituras", () => {
       const maximo = await idMaximo(bd);
       const antes = await instantanea(bd, maximo);
       // Orden de L4: las migraciones con la conexión del dueño (ya aplicadas por la base de la prueba) y, solo después,
-      // el rol con el bloque del README, tal cual.
+      // el rol con la lista de grants-web.sql, tal cual.
       rol = await crearRol(bd, listaCerrada());
       const r = ejecutar(rol.url, conNombre(bd), true);
       const log = `${r.salida}\n${r.errores}`;

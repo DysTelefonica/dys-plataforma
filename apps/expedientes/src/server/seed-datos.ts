@@ -1,10 +1,10 @@
 import { type Insertable, type Kysely, sql } from "kysely";
 import type { EstadoTitulo } from "../shared/estados.js";
+import type { Perfil as PerfilUsuario } from "../shared/perfil.js";
 import type { Database } from "./db.js";
 import { ajustarIdentidades } from "./identidades.js";
 import type { LegacyTables } from "./legacy-types.js";
 import {
-  APELLIDOS,
   CPVS,
   DESTINOS,
   EJERCITOS,
@@ -13,7 +13,6 @@ import {
   GRADOS,
   HITOS,
   LUGARES,
-  NOMBRES,
   OBJETOS,
   OFICINAS,
   ORGANOS,
@@ -37,7 +36,6 @@ const BASE = Date.parse(`${FECHA_REFERENCIA}T00:00:00Z`);
 /** Fecha ISO a `n` días de la de referencia (negativo = pasado). */
 const dia = (n: number): string => new Date(BASE + n * MS_DIA).toISOString().slice(0, 10);
 const redondear = (n: number): number => Math.round(n * 100) / 100;
-const sinAcentos = (s: string): string => s.normalize("NFD").replace(/\p{Diacritic}/gu, "");
 /** `ActualizarCadenaPECAL` (`ExpedienteOperaciones.cls:1580-1620`): ordenada por PECAL y unida con «|». */
 const cadenaPecal = (xs: readonly string[]): string =>
   [...xs]
@@ -48,18 +46,30 @@ const cadenaPecal = (xs: readonly string[]): string =>
 /** Los ids sintéticos de la Lanzadera empiezan aquí: un rango reservado que no choca con ningún id real. */
 export const ID_LANZADERA_BASE = 900000;
 
-/** Personas ficticias: un nombre por id de persona (1..16). Son los responsables de los expedientes. */
-export const PERSONAS = NOMBRES.map((n, i) => {
-  const a1 = APELLIDOS[i] ?? "";
-  const a2 = APELLIDOS[(i + 5) % APELLIDOS.length] ?? "";
-  return {
-    id: i + 1,
-    /** El id de la Lanzadera de la persona: el que el legacy guarda en sus columnas de responsables. */
-    idLanzadera: ID_LANZADERA_BASE + i + 1,
-    nombre: `${n} ${a1} ${a2}`,
-    correo: `${sinAcentos(`${n}.${a1}`).toLowerCase()}@ejemplo.invalid`,
-  };
-});
+/**
+ * Personas ficticias: una por id de persona (1..16), neutras («Responsable 01», «Tramitadora 01»,
+ * «Consulta 01»…). Son los responsables de los expedientes. El perfil de cada una sale de su orden:
+ * las dos primeras son Responsable, las tres últimas Consulta y el resto Tramitación.
+ */
+const NUM_PERSONAS = 16;
+const GRUPOS: readonly { perfil: PerfilUsuario; nombre: string; cuantas: number }[] = [
+  { perfil: "Responsable", nombre: "Responsable", cuantas: 2 },
+  { perfil: "Tramitación", nombre: "Tramitadora", cuantas: NUM_PERSONAS - 5 },
+  { perfil: "Consulta", nombre: "Consulta", cuantas: 3 },
+];
+export const PERSONAS = GRUPOS.flatMap((g) =>
+  Array.from({ length: g.cuantas }, (_, k) => ({
+    perfil: g.perfil,
+    nombre: `${g.nombre} ${String(k + 1).padStart(2, "0")}`,
+  })),
+).map((p, i) => ({
+  id: i + 1,
+  /** El id de la Lanzadera de la persona: el que el legacy guarda en sus columnas de responsables. */
+  idLanzadera: ID_LANZADERA_BASE + i + 1,
+  nombre: p.nombre,
+  perfil: p.perfil,
+  correo: `${p.nombre.replace(" ", "").toLowerCase()}@ejemplo.invalid`,
+}));
 
 function mulberry32(semilla: number): () => number {
   let a = semilla;

@@ -14,7 +14,7 @@ import {
 /**
  * Adaptador real del puerto de dependencias externas (EXP-130, odd/tasks/eliminar-dependencias.md S1-S3): lee
  * las tablas de las otras aplicaciones vivas, que están en el mismo PostgreSQL en sus esquemas `*_legacy` y a
- * las que el rol de la web solo necesita `SELECT` (deploy/pruebas/README.md). Ninguna tiene clave ajena hacia
+ * las que el rol de la web solo necesita `SELECT` (scripts/cert/grants-web.sql). Ninguna tiene clave ajena hacia
  * `tbexpedientes`, así que esta lectura es la única defensa contra borrar un expediente en uso.
  *
  * Cada entrada de `USOS` es una tabla con la columna del id del expediente y, donde el Access compara por código,

@@ -21,7 +21,7 @@ import { type Kysely, sql } from "kysely";
  * Solo construye bases desechables: forma parte de la cadena de la réplica, que `comprobarBaseDesechable`
  * (migrator.ts) se niega a ejecutar sobre una base con la marca `expedientes.base_comun`. La web no ejecuta
  * DDL sobre `*_legacy` en el PostgreSQL común: allí estas tablas son de sus aplicaciones y el rol de la web
- * solo necesita SELECT (deploy/pruebas/README.md).
+ * solo necesita SELECT (scripts/cert/grants-web.sql).
  */
 const ESQUEMAS = ["hpst_legacy", "solicitudes_hps_legacy", "gestion_riesgos_legacy"];
 const TABLAS = [

@@ -135,7 +135,7 @@ export function AltaTecnico({
               value={correo}
               disabled={ocupado}
               autoComplete="off"
-              placeholder="usuario@telefonica.com"
+              placeholder="Correo corporativo"
               onChange={(e) => {
                 setError(null);
                 setCorreo(e.target.value);

@@ -6,13 +6,13 @@ import { PARTES } from "./partes";
 
 export { expect };
 
-export const EVIDENCIAS = join(import.meta.dirname, "..", "docs", "uat", "evidencias");
+export const EVIDENCIAS = join(import.meta.dirname, ".resultados", "evidencias");
 mkdirSync(EVIDENCIAS, { recursive: true });
 
 export const CUENTAS = {
-  tecnico: "persona.prueba16@ejemplo.invalid",
-  tramitadora: "persona.prueba06@ejemplo.invalid",
-  admin: "persona.prueba01@ejemplo.invalid",
+  tecnico: "consulta01@ejemplo.invalid",
+  tramitadora: "tramitadora01@ejemplo.invalid",
+  admin: "administradora01@ejemplo.invalid",
 } as const;
 
 /** Como `test` de Playwright, con la dirección de la aplicación que levanta `global-setup.ts`. */
@@ -188,7 +188,7 @@ export function fechaMasMeses(meses: number, base = new Date()): string {
 
 type Caso = { id: string; titulo: string; audiencia: string; pasos: string[]; esperado: string };
 const CASOS: Caso[] = PARTES.map((p) => p.casos).flatMap((archivo) => {
-  const ruta = join(import.meta.dirname, "..", "docs", "uat", archivo);
+  const ruta = join(import.meta.dirname, "datos", archivo);
   return existsSync(ruta) ? (JSON.parse(readFileSync(ruta, "utf8")) as Caso[]) : [];
 });
 

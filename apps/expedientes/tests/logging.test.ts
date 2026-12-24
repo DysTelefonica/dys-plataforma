@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "../src/server/config.js";
@@ -141,7 +142,7 @@ describe("structured logging (ECS JSON)", () => {
       nested: {
         apiKey: "NO-USAR-457b9-xxxxxx",
         authHeader: `Bearer ${jwt}`,
-        dsn: "postgres://admin:NO-USAR-b66e8-xxxxxx@db.internal:5432/expedientes",
+        dsn: "postgres://admin:NO-USAR-b66e8-xxxxxx@db.invalid:5432/expedientes",
       },
       circular,
     });
@@ -155,7 +156,7 @@ describe("structured logging (ECS JSON)", () => {
     const nested = redacted.nested as Record<string, unknown>;
     expect(nested.apiKey).toBe(REDACTED);
     expect(nested.authHeader).toBe("Bearer [REDACTED]");
-    expect(nested.dsn).toBe("postgres://[REDACTED]@db.internal:5432/expedientes");
+    expect(nested.dsn).toBe("postgres://[REDACTED]@db.invalid:5432/expedientes");
     const redactedCircular = redacted.circular as Record<string, unknown>;
     expect(redactedCircular.self).toBe("[Circular]");
 
@@ -184,14 +185,14 @@ describe("structured logging (ECS JSON)", () => {
 
     const mockIdentity: Identidad = {
       usuarioId: "3",
-      nombre: "Persona Prueba06",
+      nombre: "Tramitadora 01",
       perfil: "Tramitación",
       esAdmin: false,
       idLanzadera: 103,
-      usuarioRed: "personaprueba06",
+      usuarioRed: "tramitadora01",
       suplantacion: {
-        actor: { id: "1", nombre: "Persona Prueba01" },
-        sujeto: { id: "3", nombre: "Persona Prueba06" },
+        actor: { id: "1", nombre: "Administradora 01" },
+        sujeto: { id: "3", nombre: "Tramitadora 01" },
         motivo: "Soporte expediente",
         finPrevisto: new Date("2026-04-10T12:00:00Z"),
         modo: "actuar",
@@ -261,10 +262,10 @@ describe("structured logging (ECS JSON)", () => {
     expect(auditEvent.resource).toEqual({ type: "expediente", id: "42" });
     expect(auditEvent.user).toEqual({
       id: "3",
-      name: "Persona Prueba06",
+      name: "Tramitadora 01",
       roles: ["Tramitación"],
       actor_id: "1",
-      actor_name: "Persona Prueba01",
+      actor_name: "Administradora 01",
       impersonation_mode: "actuar",
     });
     expect(auditEvent.details?.password).toBe(REDACTED);
@@ -306,7 +307,7 @@ describe("structured logging (ECS JSON)", () => {
     await runWithTraceContext(ctx, async () => {
       const res = await logger.tracedFetch(
         "lanzadera",
-        "https://lanzadera.internal/api/session?token=secret",
+        "https://lanzadera.invalid/api/session?token=secret",
         { method: "POST" },
         fakeFetch,
       );
@@ -320,7 +321,7 @@ describe("structured logging (ECS JSON)", () => {
     expect(depEvent.dependency).toEqual({
       type: "http",
       target: "lanzadera",
-      operation: "POST https://lanzadera.internal/api/session",
+      operation: "POST https://lanzadera.invalid/api/session",
     });
     expect(typeof depEvent.event.duration_ms).toBe("number");
   });
@@ -384,7 +385,7 @@ describe("structured logging (ECS JSON)", () => {
   it("loads logging configuration defaults and overrides safely", () => {
     const cfg = loadConfig({
       DATABASE_URL: "postgres://user:pass@localhost:5432/db",
-      SESSION_SECRET: "a".repeat(32),
+      SESSION_SECRET: randomBytes(32).toString("hex"),
       NODE_ENV: "production",
     });
     expect(cfg.logLevel).toBe("INFO");
@@ -426,12 +427,12 @@ describe("structured logging (ECS JSON)", () => {
     });
     await logger.tracedFetch(
       "ext",
-      "https://svcuser:NO-USAR-6eac1-xxxxxx@api.internal/v1/items?token=abc",
+      "https://svcuser:NO-USAR-6eac1-xxxxxx@api.invalid/v1/items?token=abc",
       { method: "GET" },
       async () => new Response("ok", { status: 200 }),
     );
     const depEvent = at(sinks.allEvents(), 0);
-    expect(depEvent.dependency?.operation).toBe("GET https://api.internal/v1/items");
+    expect(depEvent.dependency?.operation).toBe("GET https://api.invalid/v1/items");
     expect(depEvent.dependency?.operation).not.toContain("supersecret");
   });
 });

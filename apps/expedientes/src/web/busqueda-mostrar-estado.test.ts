@@ -8,10 +8,10 @@ import {
 
 const suplantacion = (modo: "ver" | "actuar") =>
   ({
-    usuario: { id: "3", nombre: "Carla" },
-    suplantacion: { modo, sujeto: { id: "3", nombre: "Carla" } },
+    usuario: { id: "3", nombre: "Tramitadora 01" },
+    suplantacion: { modo, sujeto: { id: "3", nombre: "Tramitadora 01" } },
   }) as Parameters<typeof seGuarda>[0] & Parameters<typeof claveMostrarEstado>[0];
-const propia = { usuario: { id: "17", nombre: "Marta" }, suplantacion: null };
+const propia = { usuario: { id: "17", nombre: "Administradora 01" }, suplantacion: null };
 
 describe("«Mostrar estado» de la búsqueda", () => {
   it("el valor por defecto es Sí hasta que llega la preferencia guardada", () => {

@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 import type { FastifyInstance } from "fastify";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { CONSULTA, crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
+import { ADMIN1, CONSULTA, crearApp, limpiarEstado, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 const VERSION = "2026-011";
@@ -325,7 +325,7 @@ describe("PUT /api/catalogo/terminado", () => {
 
 describe("suplantación", () => {
   async function martaComoTramitadora() {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     const res = await app.inject({
       method: "POST",
       url: "/api/suplantacion",
@@ -350,12 +350,12 @@ describe("suplantación", () => {
   });
 
   it("«Ver como» lee las respuestas y el «He terminado» de la persona vista", async () => {
-    const carla = await sesionDe(app, TRAMITADORA);
-    await guardar(carla, "EXP-008", { decision: "queda", comentario: "La uso a diario" });
-    await guardar(carla, "EXP-014", { decision: null, comentario: "Dudo" });
-    await terminar(carla, { terminado: true });
-    // Una respuesta de la propia Marta no debe verse mientras mira como Carla.
-    await guardar(await sesionDe(app, MARTA), "EXP-016", { decision: "depreca", comentario: "" });
+    const tramitadora1 = await sesionDe(app, TRAMITADORA);
+    await guardar(tramitadora1, "EXP-008", { decision: "queda", comentario: "La uso a diario" });
+    await guardar(tramitadora1, "EXP-014", { decision: null, comentario: "Dudo" });
+    await terminar(tramitadora1, { terminado: true });
+    // Una respuesta de la propia Administradora 01 no debe verse mientras mira como Tramitadora.
+    await guardar(await sesionDe(app, ADMIN1), "EXP-016", { decision: "depreca", comentario: "" });
 
     const res = await leer(await martaComoTramitadora());
     expect(res.statusCode).toBe(200);
@@ -427,26 +427,26 @@ describe("suplantación", () => {
       .where("metodo", "=", "PUT")
       .orderBy("id")
       .execute();
-    const marta = await idDe(MARTA);
+    const admin1 = await idDe(ADMIN1);
     const ruta = "/api/catalogo/respuestas/EXP-008";
     // El intento sin confirmar y el guardado confirmado, ambos con actor y sujeto.
     expect(auditoria).toEqual([
-      { actor_id: marta, sujeto_id: sujeto, metodo: "PUT", ruta, resultado: 428 },
-      { actor_id: marta, sujeto_id: sujeto, metodo: "PUT", ruta, resultado: 200 },
+      { actor_id: admin1, sujeto_id: sujeto, metodo: "PUT", ruta, resultado: 428 },
+      { actor_id: admin1, sujeto_id: sujeto, metodo: "PUT", ruta, resultado: 200 },
     ]);
   });
 });
 
 /** Respuestas de prueba: dos personas discrepan en EXP-008; una comenta EXP-014. */
 async function sembrarRespuestas() {
-  const carla = await sesionDe(app, TRAMITADORA);
-  const pelayo = await sesionDe(app, CONSULTA);
-  await guardar(carla, "EXP-008", { decision: "queda", comentario: "La uso a diario" });
-  await guardar(pelayo, "EXP-008", { decision: "depreca", comentario: "" });
-  await guardar(carla, "EXP-014", { decision: "nose", comentario: "No sé" });
-  await guardar(pelayo, "EXP-016", { decision: null, comentario: "Solo comento" });
-  await terminar(carla, { terminado: true });
-  return { carla, pelayo };
+  const tramitadora1 = await sesionDe(app, TRAMITADORA);
+  const consulta3 = await sesionDe(app, CONSULTA);
+  await guardar(tramitadora1, "EXP-008", { decision: "queda", comentario: "La uso a diario" });
+  await guardar(consulta3, "EXP-008", { decision: "depreca", comentario: "" });
+  await guardar(tramitadora1, "EXP-014", { decision: "nose", comentario: "No sé" });
+  await guardar(consulta3, "EXP-016", { decision: null, comentario: "Solo comento" });
+  await terminar(tramitadora1, { terminado: true });
+  return { tramitadora1, consulta3 };
 }
 
 describe("GET /api/catalogo/resultados", () => {
@@ -462,7 +462,7 @@ describe("GET /api/catalogo/resultados", () => {
 
   it("cuenta por función, lista los comentarios con su autor y el progreso de cada persona", async () => {
     await sembrarRespuestas();
-    const res = await leer(await sesionDe(app, MARTA), "/api/catalogo/resultados");
+    const res = await leer(await sesionDe(app, ADMIN1), "/api/catalogo/resultados");
     expect(res.statusCode).toBe(200);
     const r = res.json();
     expect(r.version).toBe(VERSION);
@@ -505,7 +505,7 @@ describe("GET /api/catalogo/resultados", () => {
       terminado: false,
       terminadoEn: null,
     });
-    expect(persona(await idDe(MARTA))).toMatchObject({ respondidas: 0, terminado: false });
+    expect(persona(await idDe(ADMIN1))).toMatchObject({ respondidas: 0, terminado: false });
   });
 });
 
@@ -524,7 +524,7 @@ describe("GET /api/catalogo/resultados.xlsx", () => {
     const res = await app.inject({
       method: "GET",
       url: "/api/catalogo/resultados.xlsx",
-      headers: await sesionDe(app, MARTA),
+      headers: await sesionDe(app, ADMIN1),
     });
     expect(res.statusCode).toBe(200);
     expect(res.headers["content-type"]).toBe(XLSX);
@@ -536,8 +536,8 @@ describe("GET /api/catalogo/resultados.xlsx", () => {
     const hoja = libro.worksheets[0];
     if (!hoja) throw new Error("sin hoja");
     const filas = hoja.getSheetValues().slice(1) as unknown[][];
-    const carla = await nombreDe(TRAMITADORA);
-    const pelayo = await nombreDe(CONSULTA);
+    const tramitadora1 = await nombreDe(TRAMITADORA);
+    const consulta3 = await nombreDe(CONSULTA);
     const texto = (fila: unknown[]) => Array.from(fila.slice(1), (c) => c ?? null);
     expect(texto(filas[0] ?? [])).toEqual([
       "Persona",
@@ -550,28 +550,9 @@ describe("GET /api/catalogo/resultados.xlsx", () => {
       "Versión",
     ]);
     expect(filas.slice(1).map(texto)).toEqual([
+      // Orden por nombre de la persona: «Consulta 03» va antes que «Tramitadora 01».
       [
-        carla,
-        "EXP-008",
-        "Avisos del menú principal",
-        "Menú principal: aviso de tareas pendientes",
-        "Se queda",
-        "La uso a diario",
-        "Sí",
-        VERSION,
-      ],
-      [
-        carla,
-        "EXP-014",
-        "Búsqueda de expedientes (completa)",
-        "Búsqueda por palabra clave",
-        "No lo sé",
-        "No sé",
-        "Sí",
-        VERSION,
-      ],
-      [
-        pelayo,
+        consulta3,
         "EXP-008",
         "Avisos del menú principal",
         "Menú principal: aviso de tareas pendientes",
@@ -581,13 +562,33 @@ describe("GET /api/catalogo/resultados.xlsx", () => {
         VERSION,
       ],
       [
-        pelayo,
+        consulta3,
         "EXP-016",
         "Búsqueda de expedientes (completa)",
         "Filtro por Estado",
         null,
         "Solo comento",
         "No",
+        VERSION,
+      ],
+      [
+        tramitadora1,
+        "EXP-008",
+        "Avisos del menú principal",
+        "Menú principal: aviso de tareas pendientes",
+        "Se queda",
+        "La uso a diario",
+        "Sí",
+        VERSION,
+      ],
+      [
+        tramitadora1,
+        "EXP-014",
+        "Búsqueda de expedientes (completa)",
+        "Búsqueda por palabra clave",
+        "No lo sé",
+        "No sé",
+        "Sí",
         VERSION,
       ],
     ]);

@@ -7,9 +7,9 @@ import type { PuertoAvisoCambioE2E } from "../src/server/notificar-e2e.js";
 import type { Ficha } from "../src/shared/ficha.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
+  ADMIN1,
   CONSULTA,
   limpiarEstado,
-  MARTA,
   SESSION_SECRET,
   sesionDe,
   TRAMITADORA,
@@ -30,8 +30,8 @@ let cookie: { cookie: string };
 let avisos: { expediente: number; hitosVisibles: number }[];
 let fallaElAviso = false;
 
-const CARLA = { id: 0, lanzadera: 0 };
-const MARTA_ID = { id: 0, lanzadera: 0 };
+const TRAMITADORA1_ID = { id: 0, lanzadera: 0 };
+const ADMIN1_ID = { id: 0, lanzadera: 0 };
 
 const EXP = 9411;
 const OTRO = 9412;
@@ -56,9 +56,9 @@ beforeAll(async () => {
   await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   const usuarios = await sql<{ id: number; email: string; lanzadera: number }>`
     SELECT id, email, id_lanzadera AS lanzadera FROM expedientes.usuarios
-    WHERE email IN (${TRAMITADORA}, ${MARTA})`.execute(bd.db);
+    WHERE email IN (${TRAMITADORA}, ${ADMIN1})`.execute(bd.db);
   for (const u of usuarios.rows) {
-    const destino = u.email === TRAMITADORA ? CARLA : MARTA_ID;
+    const destino = u.email === TRAMITADORA ? TRAMITADORA1_ID : ADMIN1_ID;
     destino.id = u.id;
     destino.lanzadera = u.lanzadera;
   }
@@ -218,7 +218,11 @@ describe("alta de un hito (RegistrarHito)", () => {
   it("registra el último cambio de quien guarda, tras confirmar", async () => {
     await alta(EXP, HITO);
     expect(await ultimoCambio()).toEqual([
-      { idexpediente: EXP, fechacambio: "2026-12-14T11:00:00", idusuariocambio: CARLA.lanzadera },
+      {
+        idexpediente: EXP,
+        fechacambio: "2026-12-14T11:00:00",
+        idusuariocambio: TRAMITADORA1_ID.lanzadera,
+      },
     ]);
     const { rows } =
       await sql<Fila>`SELECT to_char(fechaultimocambio, 'YYYY-MM-DD"T"HH24:MI:SS') AS fechaultimocambio,
@@ -227,7 +231,7 @@ describe("alta de un hito (RegistrarHito)", () => {
     expect(rows).toEqual([
       {
         fechaultimocambio: "2026-12-14T11:00:00",
-        idusuarioultimocambio: String(CARLA.lanzadera),
+        idusuarioultimocambio: String(TRAMITADORA1_ID.lanzadera),
       },
     ]);
   });
@@ -303,7 +307,11 @@ describe("baja de un hito por fecha (EliminarHito)", () => {
     expect(resumen(await hitos(EXP))).toEqual([["Recepción", "2026-06-06T00:00:00", null, null]]);
     expect(resumen(await hitos(OTRO))).toHaveLength(1);
     expect(await ultimoCambio()).toEqual([
-      { idexpediente: EXP, fechacambio: "2026-12-14T11:00:00", idusuariocambio: CARLA.lanzadera },
+      {
+        idexpediente: EXP,
+        fechacambio: "2026-12-14T11:00:00",
+        idusuariocambio: TRAMITADORA1_ID.lanzadera,
+      },
     ]);
     expect(avisos).toEqual([{ expediente: EXP, hitosVisibles: 1 }]);
   });
@@ -543,18 +551,18 @@ describe("permisos y suplantación", () => {
   });
 
   it("una cuenta con perfil Responsable (permiso Tramitador) también puede", async () => {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     expect((await alta(EXP, HITO, headers)).statusCode).toBe(204);
     expect((await baja(EXP, "2026-03-05", headers)).statusCode).toBe(204);
   });
 
   async function suplantar(modo: "ver" | "actuar") {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     const inicio = await app.inject({
       method: "POST",
       url: "/api/suplantacion",
       headers,
-      payload: { sujetoId: CARLA.id, motivo: "Revisar una ficha", minutos: 30 },
+      payload: { sujetoId: TRAMITADORA1_ID.id, motivo: "Revisar una ficha", minutos: 30 },
     });
     expect(inicio.statusCode, inicio.body).toBe(201);
     if (modo === "actuar") {
@@ -582,7 +590,11 @@ describe("permisos y suplantación", () => {
     const confirmado = { ...headers, "x-confirmar-actuar": "1" };
     expect((await alta(EXP, HITO, confirmado)).statusCode).toBe(204);
     expect(await ultimoCambio()).toEqual([
-      { idexpediente: EXP, fechacambio: "2026-12-14T11:00:00", idusuariocambio: CARLA.lanzadera },
+      {
+        idexpediente: EXP,
+        fechacambio: "2026-12-14T11:00:00",
+        idusuariocambio: TRAMITADORA1_ID.lanzadera,
+      },
     ]);
     expect((await baja(EXP, "2026-03-05", confirmado)).statusCode).toBe(204);
   });
@@ -592,12 +604,12 @@ describe("permisos y suplantación", () => {
     expect((await alta(EXP, HITO, headers)).statusCode).toBe(204);
     const { rows } = await sql<Fila>`SELECT idusuarioultimocambio
       FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ${EXP}`.execute(bd.db);
-    expect(rows).toEqual([{ idusuarioultimocambio: String(CARLA.lanzadera) }]);
-    expect(CARLA.lanzadera).not.toBe(MARTA_ID.lanzadera);
+    expect(rows).toEqual([{ idusuarioultimocambio: String(TRAMITADORA1_ID.lanzadera) }]);
+    expect(TRAMITADORA1_ID.lanzadera).not.toBe(ADMIN1_ID.lanzadera);
   });
 
   it("sin id de Lanzadera guarda igual y no registra el último cambio", async () => {
-    await sql`UPDATE expedientes.usuarios SET id_lanzadera = NULL WHERE id = ${CARLA.id}`.execute(
+    await sql`UPDATE expedientes.usuarios SET id_lanzadera = NULL WHERE id = ${TRAMITADORA1_ID.id}`.execute(
       bd.db,
     );
     try {
@@ -606,7 +618,7 @@ describe("permisos y suplantación", () => {
       expect(await ultimoCambio()).toEqual([]);
       expect(await hitos(EXP)).toHaveLength(3);
     } finally {
-      await sql`UPDATE expedientes.usuarios SET id_lanzadera = ${CARLA.lanzadera} WHERE id = ${CARLA.id}`.execute(
+      await sql`UPDATE expedientes.usuarios SET id_lanzadera = ${TRAMITADORA1_ID.lanzadera} WHERE id = ${TRAMITADORA1_ID.id}`.execute(
         bd.db,
       );
     }

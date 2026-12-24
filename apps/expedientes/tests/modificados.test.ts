@@ -7,9 +7,9 @@ import type { PuertoAvisoCambioE2E } from "../src/server/notificar-e2e.js";
 import type { Ficha } from "../src/shared/ficha.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
+  ADMIN1,
   CONSULTA,
   limpiarEstado,
-  MARTA,
   SESSION_SECRET,
   sesionDe,
   TRAMITADORA,
@@ -32,8 +32,8 @@ let cookie: { cookie: string };
 let avisos: { expediente: number; modificadosVisibles: number }[];
 let fallaElAviso = false;
 
-const CARLA = { id: 0, lanzadera: 0 };
-const MARTA_ID = { id: 0, lanzadera: 0 };
+const TRAMITADORA1_ID = { id: 0, lanzadera: 0 };
+const ADMIN1_ID = { id: 0, lanzadera: 0 };
 
 const EXP = 9511;
 const OTRO = 9512;
@@ -66,9 +66,9 @@ beforeAll(async () => {
   await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   const usuarios = await sql<{ id: number; email: string; lanzadera: number }>`
     SELECT id, email, id_lanzadera AS lanzadera FROM expedientes.usuarios
-    WHERE email IN (${TRAMITADORA}, ${MARTA})`.execute(bd.db);
+    WHERE email IN (${TRAMITADORA}, ${ADMIN1})`.execute(bd.db);
   for (const u of usuarios.rows) {
-    const destino = u.email === TRAMITADORA ? CARLA : MARTA_ID;
+    const destino = u.email === TRAMITADORA ? TRAMITADORA1_ID : ADMIN1_ID;
     destino.id = u.id;
     destino.lanzadera = u.lanzadera;
   }
@@ -152,8 +152,12 @@ const ultimoCambio = async () =>
     await sql<Fila>`SELECT idexpediente, to_char(fechacambio, 'YYYY-MM-DD"T"HH24:MI:SS') AS fechacambio,
         idusuariocambio FROM expedientes_legacy.tbultimocambio ORDER BY id`.execute(bd.db)
   ).rows;
-const efectoCarla = () => [
-  { idexpediente: EXP, fechacambio: "2026-12-14T11:00:00", idusuariocambio: CARLA.lanzadera },
+const efectoTramitadora = () => [
+  {
+    idexpediente: EXP,
+    fechacambio: "2026-12-14T11:00:00",
+    idusuariocambio: TRAMITADORA1_ID.lanzadera,
+  },
 ];
 
 /** Todo lo que las operaciones pueden tocar, para comprobar que un rechazo no cambia nada. */
@@ -252,7 +256,7 @@ describe("alta de un modificado (RegistrarModificado, número nuevo)", () => {
 
   it("registra el último cambio de quien guarda, tras confirmar", async () => {
     await alta(EXP, NUEVO);
-    expect(await ultimoCambio()).toEqual(efectoCarla());
+    expect(await ultimoCambio()).toEqual(efectoTramitadora());
     const { rows } =
       await sql<Fila>`SELECT to_char(fechaultimocambio, 'YYYY-MM-DD"T"HH24:MI:SS') AS fechaultimocambio,
       idusuarioultimocambio
@@ -260,7 +264,7 @@ describe("alta de un modificado (RegistrarModificado, número nuevo)", () => {
     expect(rows).toEqual([
       {
         fechaultimocambio: "2026-12-14T11:00:00",
-        idusuarioultimocambio: String(CARLA.lanzadera),
+        idusuarioultimocambio: String(TRAMITADORA1_ID.lanzadera),
       },
     ]);
   });
@@ -299,7 +303,7 @@ describe("alta con un número que ya existe: edita esa fila (RegistrarModificado
       ["4", "Cuarto", null, null],
     ]);
     expect(avisos).toEqual([{ expediente: EXP, modificadosVisibles: 3 }]);
-    expect(await ultimoCambio()).toEqual(efectoCarla());
+    expect(await ultimoCambio()).toEqual(efectoTramitadora());
   });
 
   it("no hace ninguna de las comprobaciones de la edición: admite repetir una descripción", async () => {
@@ -365,7 +369,7 @@ describe("edición de un modificado (ExpedienteModificadoOperaciones.Registrar)"
       descripcion: "Otra",
       firma: "2026-02-20",
     });
-    expect(await ultimoCambio()).toEqual(efectoCarla());
+    expect(await ultimoCambio()).toEqual(efectoTramitadora());
     expect(avisos).toEqual([{ expediente: EXP, modificadosVisibles: 3 }]);
   });
 
@@ -614,7 +618,7 @@ describe("baja de un modificado (EliminarModificado)", () => {
     expect(res.statusCode, res.body).toBe(204);
     expect((await modificados(EXP)).map((m) => m.descripcion)).toEqual(["Primero", "Cuarto"]);
     expect(await modificados(OTRO)).toHaveLength(2);
-    expect(await ultimoCambio()).toEqual(efectoCarla());
+    expect(await ultimoCambio()).toEqual(efectoTramitadora());
     expect(avisos).toEqual([{ expediente: EXP, modificadosVisibles: 2 }]);
   });
 
@@ -622,7 +626,7 @@ describe("baja de un modificado (EliminarModificado)", () => {
     const res = await baja(EXP, 99999999);
     expect(res.statusCode, res.body).toBe(204);
     expect(await modificados(EXP)).toHaveLength(3);
-    expect(await ultimoCambio()).toEqual(efectoCarla());
+    expect(await ultimoCambio()).toEqual(efectoTramitadora());
     expect(avisos).toEqual([{ expediente: EXP, modificadosVisibles: 3 }]);
   });
 
@@ -755,7 +759,7 @@ describe("permisos y suplantación", () => {
   });
 
   it("una cuenta con perfil Responsable (permiso Tramitador) también puede", async () => {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     expect((await alta(EXP, NUEVO, headers)).statusCode).toBe(204);
     expect(
       (await edita(EXP, ids.Segundo as number, { numero: "2", descripcion: "Otra" }, headers))
@@ -765,12 +769,12 @@ describe("permisos y suplantación", () => {
   });
 
   async function suplantar(modo: "ver" | "actuar") {
-    const headers = await sesionDe(app, MARTA);
+    const headers = await sesionDe(app, ADMIN1);
     const inicio = await app.inject({
       method: "POST",
       url: "/api/suplantacion",
       headers,
-      payload: { sujetoId: CARLA.id, motivo: "Revisar una ficha", minutos: 30 },
+      payload: { sujetoId: TRAMITADORA1_ID.id, motivo: "Revisar una ficha", minutos: 30 },
     });
     expect(inicio.statusCode, inicio.body).toBe(201);
     if (modo === "actuar") {
@@ -798,16 +802,16 @@ describe("permisos y suplantación", () => {
     await rechaza(() => baja(EXP, ids.Segundo as number, headers), 428, /./);
     const confirmado = { ...headers, "x-confirmar-actuar": "1" };
     expect((await alta(EXP, NUEVO, confirmado)).statusCode).toBe(204);
-    expect(await ultimoCambio()).toEqual(efectoCarla());
+    expect(await ultimoCambio()).toEqual(efectoTramitadora());
     expect((await baja(EXP, ids.Segundo as number, confirmado)).statusCode).toBe(204);
     const { rows } = await sql<Fila>`SELECT idusuarioultimocambio
       FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ${EXP}`.execute(bd.db);
-    expect(rows).toEqual([{ idusuarioultimocambio: String(CARLA.lanzadera) }]);
-    expect(CARLA.lanzadera).not.toBe(MARTA_ID.lanzadera);
+    expect(rows).toEqual([{ idusuarioultimocambio: String(TRAMITADORA1_ID.lanzadera) }]);
+    expect(TRAMITADORA1_ID.lanzadera).not.toBe(ADMIN1_ID.lanzadera);
   });
 
   it("sin id de Lanzadera guarda igual y no registra el último cambio", async () => {
-    await sql`UPDATE expedientes.usuarios SET id_lanzadera = NULL WHERE id = ${CARLA.id}`.execute(
+    await sql`UPDATE expedientes.usuarios SET id_lanzadera = NULL WHERE id = ${TRAMITADORA1_ID.id}`.execute(
       bd.db,
     );
     try {
@@ -816,7 +820,7 @@ describe("permisos y suplantación", () => {
       expect(await ultimoCambio()).toEqual([]);
       expect(await modificados(EXP)).toHaveLength(4);
     } finally {
-      await sql`UPDATE expedientes.usuarios SET id_lanzadera = ${CARLA.lanzadera} WHERE id = ${CARLA.id}`.execute(
+      await sql`UPDATE expedientes.usuarios SET id_lanzadera = ${TRAMITADORA1_ID.lanzadera} WHERE id = ${TRAMITADORA1_ID.id}`.execute(
         bd.db,
       );
     }

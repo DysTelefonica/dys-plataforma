@@ -361,12 +361,12 @@ describe("seed.ts: correos configurables (SEED_TRAMITADORA_EMAIL, SEED_ADMIN_EMA
   const de = (lista: Awaited<ReturnType<typeof filas>>, nombre: string) =>
     lista.find((f) => f.nombre.startsWith(nombre));
 
-  it("sin las variables, Carla y Marta mantienen sus correos de ejemplo", async () => {
+  it("sin las variables, Tramitadora 01 y Administradora 01 mantienen sus correos de ejemplo", async () => {
     const r = ejecutarEn(bd, {});
     expect(r.status, r.stderr).toBe(0);
     const lista = await filas(bd);
-    expect(de(lista, "Persona Prueba06")?.email).toBe("persona.prueba06@ejemplo.invalid");
-    expect(de(lista, "Persona Prueba01")?.email).toBe("persona.prueba01@ejemplo.invalid");
+    expect(de(lista, "Tramitadora 01")?.email).toBe("tramitadora01@ejemplo.invalid");
+    expect(de(lista, "Administradora 01")?.email).toBe("administradora01@ejemplo.invalid");
   }, 30_000);
 
   it("sustituyen los correos de la tramitadora y de la administradora, en minúsculas, conservando la cuenta", async () => {
@@ -378,15 +378,15 @@ describe("seed.ts: correos configurables (SEED_TRAMITADORA_EMAIL, SEED_ADMIN_EMA
     expect(r.status, r.stderr).toBe(0);
     const lista = await filas(bd);
     expect(lista).toHaveLength(18);
-    const carla = de(lista, "Persona Prueba06");
-    const marta = de(lista, "Persona Prueba01");
-    expect(carla).toMatchObject({ email: "tramitadora.uno@empresa.test", es_admin: false });
-    expect(marta).toMatchObject({ email: "admin.uno@empresa.test", es_admin: true });
+    const tramitadora1 = de(lista, "Tramitadora 01");
+    const admin1 = de(lista, "Administradora 01");
+    expect(tramitadora1).toMatchObject({ email: "tramitadora.uno@empresa.test", es_admin: false });
+    expect(admin1).toMatchObject({ email: "admin.uno@empresa.test", es_admin: true });
     // La misma fila (mismo id): sus sesiones, auditoría y tareas siguen siendo suyas.
-    expect(carla?.id).toBe(de(antes, "Persona Prueba06")?.id);
-    expect(marta?.id).toBe(de(antes, "Persona Prueba01")?.id);
-    expect(lista.map((f) => f.email)).not.toContain("persona.prueba06@ejemplo.invalid");
-    expect(lista.map((f) => f.email)).not.toContain("persona.prueba01@ejemplo.invalid");
+    expect(tramitadora1?.id).toBe(de(antes, "Tramitadora 01")?.id);
+    expect(admin1?.id).toBe(de(antes, "Administradora 01")?.id);
+    expect(lista.map((f) => f.email)).not.toContain("tramitadora01@ejemplo.invalid");
+    expect(lista.map((f) => f.email)).not.toContain("administradora01@ejemplo.invalid");
   }, 30_000);
 
   it("cambiarlos otra vez no deja cuentas con el correo anterior", async () => {
@@ -408,8 +408,8 @@ describe("seed.ts: correos configurables (SEED_TRAMITADORA_EMAIL, SEED_ADMIN_EMA
     expect(r.status, r.stderr).toBe(0);
     const lista = await filas(bd);
     expect(lista).toHaveLength(18);
-    expect(de(lista, "Persona Prueba06")?.email).toBe("persona.prueba06@ejemplo.invalid");
-    expect(de(lista, "Persona Prueba01")?.email).toBe("persona.prueba01@ejemplo.invalid");
+    expect(de(lista, "Tramitadora 01")?.email).toBe("tramitadora01@ejemplo.invalid");
+    expect(de(lista, "Administradora 01")?.email).toBe("administradora01@ejemplo.invalid");
   }, 30_000);
 
   it.each([
@@ -426,7 +426,7 @@ describe("seed.ts: correos configurables (SEED_TRAMITADORA_EMAIL, SEED_ADMIN_EMA
     ],
     [
       "el correo de otro usuario sembrado",
-      { SEED_ADMIN_EMAIL: "persona.prueba03@ejemplo.invalid" },
+      { SEED_ADMIN_EMAIL: "responsable01@ejemplo.invalid" },
       "SEED_ADMIN_EMAIL",
     ],
   ])(

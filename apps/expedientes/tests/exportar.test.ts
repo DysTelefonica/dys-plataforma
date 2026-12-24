@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sembrar } from "../src/server/seed-datos.js";
-import { crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
+import { ADMIN1, crearApp, limpiarEstado, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 let bd: BdTemporal;
@@ -311,7 +311,7 @@ describe("GET /api/expedientes/exportar.xlsx: tope de filas", () => {
 
 describe("GET /api/expedientes/exportar.xlsx: suplantación", () => {
   it("quien ve como otra persona exporta lo mismo y queda auditado como GET", async () => {
-    const marta = await sesionDe(app, MARTA);
+    const admin1 = await sesionDe(app, ADMIN1);
     const sujeto = (
       await bd.db
         .selectFrom("expedientes.usuarios")
@@ -322,12 +322,12 @@ describe("GET /api/expedientes/exportar.xlsx: suplantación", () => {
     const inicio = await app.inject({
       method: "POST",
       url: "/api/suplantacion",
-      headers: marta,
+      headers: admin1,
       payload: { sujetoId: sujeto, motivo: "Incidencia: revisar su exportación", minutos: 30 },
     });
     expect(inicio.statusCode).toBe(201);
     const propio = filas(await libro("?estado=Ejecuci%C3%B3n"));
-    const visto = filas(await libro("?estado=Ejecuci%C3%B3n", marta));
+    const visto = filas(await libro("?estado=Ejecuci%C3%B3n", admin1));
     expect(visto).toEqual(propio);
     const auditoria = await bd.db
       .selectFrom("expedientes.auditoria")

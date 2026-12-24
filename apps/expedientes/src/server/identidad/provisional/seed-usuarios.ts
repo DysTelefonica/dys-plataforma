@@ -13,21 +13,17 @@ type Usuario = {
 };
 
 /** Las personas sintéticas del seed (los responsables de los expedientes): Mis tareas podrá filtrar por su nombre. */
-const TRAMITADORAS: Usuario[] = PERSONAS.map((p, i) => {
-  const perfil: Perfil =
-    i < 2 ? "Responsable" : i >= PERSONAS.length - 3 ? "Consulta" : "Tramitación";
-  return {
-    email: p.correo,
-    nombre: p.nombre,
-    cargo: perfil === "Responsable" ? "Responsable de contratación" : "Contratación",
-    perfil,
-    esAdmin: false,
-  };
-});
+const TRAMITADORAS: Usuario[] = PERSONAS.map((p) => ({
+  email: p.correo,
+  nombre: p.nombre,
+  cargo: p.perfil === "Responsable" ? "Responsable de contratación" : "Contratación",
+  perfil: p.perfil,
+  esAdmin: false,
+}));
 
 const ADMINISTRADORES: Usuario[] = [
-  ["persona.prueba01@ejemplo.invalid", "Persona Prueba01"],
-  ["persona.prueba02@ejemplo.invalid", "Persona Prueba02"],
+  ["administradora01@ejemplo.invalid", "Administradora 01"],
+  ["administradora02@ejemplo.invalid", "Administradora 02"],
 ].map(([email, nombre]) => ({
   email: email as string,
   nombre: nombre as string,
@@ -47,8 +43,8 @@ const mapeoLanzadera = (indice: number, emailEjemplo: string) => ({
 });
 
 /** Las dos cuentas de demostración cuyo correo se puede cambiar (SEED_TRAMITADORA_EMAIL, SEED_ADMIN_EMAIL). */
-export const CORREO_TRAMITADORA_DEMO = "persona.prueba06@ejemplo.invalid";
-export const CORREO_ADMIN_DEMO = "persona.prueba01@ejemplo.invalid";
+export const CORREO_TRAMITADORA_DEMO = "tramitadora01@ejemplo.invalid";
+export const CORREO_ADMIN_DEMO = "administradora01@ejemplo.invalid";
 
 /** Correos que sustituyen a los de las cuentas de demostración; ausente = el de ejemplo. */
 export type CorreosDemo = { tramitadora?: string; admin?: string };
