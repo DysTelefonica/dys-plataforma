@@ -1,5 +1,17 @@
 # expedientes-web
 
+## Cómo se entra
+
+Desplegada, la web cuelga de `/expedientes/`, detrás de la puerta, y se entra con el pase de la Lanzadera. Sin `LANZADERA_JWKS` la aplicación solo arranca con `NODE_ENV` igual a `development` o `test`, con un inicio de sesión provisional; sin `NODE_ENV` se trata como producción.
+
+| Variable                 | Valor                                                                                                |
+| ------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `LANZADERA_JWKS`         | JSON con las claves públicas de la Lanzadera. Obligatoria fuera de `development` y `test`.           |
+| `SUPLANTACION_PERMITIDA` | `1` acepta que una persona administradora vea o actúe como otra. Por defecto, `0`.                   |
+| `BASE_WEB`               | Solo al compilar: de dónde cuelga la web. Por defecto `/expedientes/`; `/` para servirla sin puerta. |
+
+Para desarrollar, `NODE_ENV=development` con `DATABASE_URL` y `SESSION_SECRET`, y `pnpm dev`: la web queda en `http://localhost:5173/expedientes/`.
+
 ## Arranque rápido
 
 ```sh

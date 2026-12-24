@@ -13,8 +13,8 @@ const logger = createLogger({
   level: config.logLevel,
 });
 
-const webRoot =
-  process.env.NODE_ENV === "production" ? join(import.meta.dirname, "..", "web") : undefined;
+/** La web compilada; con `pnpm dev` no existe y la sirve Vite. */
+const webRoot = join(import.meta.dirname, "..", "web");
 
 const db = createDb(config.databaseUrl, {
   logger,
