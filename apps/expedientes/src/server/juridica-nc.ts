@@ -3,7 +3,7 @@ import type { Database } from "./db.js";
 import { CADENA_CONTRATISTAS } from "./exportar.js";
 
 /*
- * NC-1 (#45, odd/tasks/nc1-juridicaexp.md; SANEAMIENTO corr. 97fe4cf3): `TbNoConformidades.JuridicaExp` guarda la
+ * NC-1 (odd/tasks/nc1-juridicaexp.md; SANEAMIENTO corr. 97fe4cf3): `TbNoConformidades.JuridicaExp` guarda la
  * CadenaContratistas del expediente. El legacy la reescribe con `ActualizarNCsContratistas` (modules/FUNCIONES UTILES.bas
  * :5442-5467: `UPDATE TbNoConformidades SET JuridicaExp = '<cadena>' | Null WHERE IDExpediente = <id>`, Null si la cadena
  * está vacía) cuando cambia, desde `ExpedienteEntidadOperaciones.Registrar` (classes/ExpedienteEntidadOperaciones.cls

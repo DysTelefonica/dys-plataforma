@@ -852,7 +852,7 @@ describe("RAC: el correo (RACOperaciones.Registrar)", () => {
     );
   });
 
-  it("S9: cambiar solo el correo de un RAC en uso avisa a E2E por familia (el legacy lo hace desde #267)", async () => {
+  it("S9: cambiar solo el correo de un RAC en uso avisa a E2E por familia (como el legacy)", async () => {
     const res = await edita(c, FAMILIA, {
       nombre: "UAT cat familia",
       descripcion: "Usada por una familia enlazada",

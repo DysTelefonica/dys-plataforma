@@ -1,0 +1,42 @@
+# Puerta
+
+Proxy nginx delante de la Lanzadera y de las aplicaciones. Es el único punto de entrada: en cada petición a una aplicación pregunta a la Lanzadera quién es la persona y si puede entrar.
+
+## Ajustes
+
+| Variable                   | Qué es                                                                             |
+| -------------------------- | ---------------------------------------------------------------------------------- |
+| `PUERTA_LANZADERA`         | Dirección interna de la Lanzadera, `equipo:puerto`                                 |
+| `PUERTA_SERVICIOS_COMUNES` | Dirección interna de servicios comunes, que se sirve en `/desarrollo/`             |
+| `PUERTA_RESOLVER`          | DNS con el que se buscan las direcciones. Por defecto, el de Docker (`127.0.0.11`) |
+
+Escucha en el puerto 8080, sin root. El disco puede ser de solo lectura si `/tmp` admite escritura. Su salud está en `/-/salud`.
+
+## Por dónde va cada petición
+
+| Petición                                                                            | Qué hace la puerta                                                                                                |
+| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Ruta que no es de una aplicación                                                    | A la Lanzadera, sin tocarla                                                                                       |
+| `/<aplicación>/…`                                                                   | Pregunta a la Lanzadera y, si puede entrar, la pasa sin el prefijo, con el pase y sin cookies                     |
+| `GET` o `HEAD` de `/<aplicación>/api/healthz`                                       | A la aplicación, sin preguntar y sin pase                                                                         |
+| `/<aplicación>/api/…` con `Authorization: Bearer`, y `POST /<aplicación>/api/token` | Solo si la aplicación admite máquinas: sin preguntar, sin pase y sin cookies. El token lo comprueba la aplicación |
+| Ruta ambigua (`//`, `..`, `%2f`, `%2e`, `\`…)                                       | 400                                                                                                               |
+
+Nunca llegan a una aplicación el pase ni las cookies que envíe el navegador, y nunca vuelven de ella `Set-Cookie`, `x-lanzadera-pase` ni órdenes `X-Accel-*`. Si la Lanzadera no contesta, 503.
+
+## Lo que espera de la Lanzadera
+
+`GET /api/interno/pase`, con la cookie del navegador, `X-Puerta-Aplicacion` (la clave de la aplicación) y `X-Puerta-Metodo` (el método original):
+
+- `204` con el pase en `x-lanzadera-pase`: puede entrar;
+- `401`: no hay sesión; `403`: no puede entrar.
+
+Una navegación sin sesión se envía a `/?volver=<ruta y consulta>`. `volver` va sin codificar y es todo lo que sigue hasta el final de la dirección. La Lanzadera debe comprobar que es una ruta local antes de usarlo.
+
+## Añadir una aplicación
+
+En `nginx/aplicaciones.conf.template`, una línea en `$aplicacion` y otra en `$destino`, con su ajuste `PUERTA_<NOMBRE>`. Las máquinas solo se admiten si se añade a `$admite_maquinas`.
+
+## Probar
+
+`pnpm --filter puerta test` construye la imagen y la prueba con una Lanzadera y unas aplicaciones de mentira. Necesita Docker.

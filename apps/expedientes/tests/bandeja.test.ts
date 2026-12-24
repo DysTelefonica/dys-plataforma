@@ -233,8 +233,9 @@ describe("GET /api/expedientes: filtros", () => {
     expect((await pagina("?estado=EnGarantia&size=1")).total).toBe(0);
   });
 
-  it("la lista de tareas «estado desconocido» devuelve expedientes con estado «Desconocido»", async () => {
-    const items = await todos("&tarea=1");
+  it("no hay lista de «estado desconocido» (tarea=1 da 400), pero «Desconocido» sigue siendo un estado por el que filtrar", async () => {
+    expect((await get("?tarea=1")).statusCode).toBe(400);
+    const items = await todos("&estado=Desconocido");
     expect(items.length).toBeGreaterThan(0);
     for (const i of items) expect(i.estado).toBe("Desconocido");
   });
@@ -315,10 +316,10 @@ describe("GET /api/expedientes: filtros", () => {
   });
 
   it("tarea=<id> reutiliza las condiciones de las listas de trabajo", async () => {
-    const recuentos = await listas(bd);
+    const recuentos = (await listas(bd)).slice(1);
     for (const [i, n] of recuentos.entries()) {
-      const p = await pagina(`?tarea=${i + 1}&size=1`);
-      expect(p.total, `tarea ${i + 1}`).toBe(n);
+      const p = await pagina(`?tarea=${i + 2}&size=1`);
+      expect(p.total, `tarea ${i + 2}`).toBe(n);
       expect(n).toBeGreaterThan(0);
     }
   });
@@ -327,9 +328,9 @@ describe("GET /api/expedientes: filtros", () => {
     await app.close();
     app = await crearApp(bd, { ahora: () => new Date("2026-12-22T09:00:00Z") });
     cookie = await sesionDe(app, TRAMITADORA);
-    const recuentos = await listas(bd, "2026-12-22");
+    const recuentos = (await listas(bd, "2026-12-22")).slice(1);
     for (const [i, n] of recuentos.entries()) {
-      expect((await pagina(`?tarea=${i + 1}&size=1`)).total, `tarea ${i + 1}`).toBe(n);
+      expect((await pagina(`?tarea=${i + 2}&size=1`)).total, `tarea ${i + 2}`).toBe(n);
     }
   });
 

@@ -10,7 +10,7 @@ import { limpiarEstado, SESSION_SECRET, sesionDe, TRAMITADORA } from "./helpers.
 import { type BdTemporal, crearBd } from "./pg.js";
 
 /*
- * Issue #81: los avisos `request.log.*` de los fallos no fatales (aviso a E2E, último cambio) y la
+ * Los avisos `request.log.*` de los fallos no fatales (aviso a E2E, último cambio) y la
  * traza del adaptador del MVP deben salir por el logger estructurado, no perderse con `logger: false`.
  */
 

@@ -770,7 +770,7 @@
       "PUT del RAC 9910008 (sin uso) cambiando solo el correo; lee la cola."
     ],
     "esperado": "El cambio de correo deja dos filas nuevas (raíces 99611 y 99613) y el correo queda guardado; los otros dos cambios no encolan nada.",
-    "ref": "00_EXPEDIENTES classes/RACOperaciones.cls:37-41 y :104-109 (Issue #267: un cambio solo de correo también resincroniza y avisa)"
+    "ref": "00_EXPEDIENTES classes/RACOperaciones.cls:37-41 y :104-109 (un cambio solo de correo también resincroniza y avisa)"
   },
   {
     "id": "GD15",

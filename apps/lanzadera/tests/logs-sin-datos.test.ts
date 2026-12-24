@@ -11,6 +11,7 @@ import {
   correoNuevo,
   MARTA,
   nombreNuevo,
+  registroEnMemoria,
   SESSION_SECRET,
 } from "./helpers.js";
 
@@ -19,15 +20,15 @@ afterEach(() => app.close());
 
 describe("S7 · el registro de la aplicación no contiene datos personales ni secretos", () => {
   it("al entrar, registrar, crear un enlace y usarlo no aparecen correos, nombres, tokens ni contraseñas", async () => {
-    const lineas: string[] = [];
+    const { lineas, logger } = registroEnMemoria("DEBUG");
     const db = createDb(loadDatabaseUrl());
     await sembrar(db, CREDENCIALES);
-    // El registro real de Fastify, al máximo detalle, recogido en memoria.
+    // El registro estructurado real, al máximo detalle, recogido en memoria.
     app = await buildApp({
       commit: "test",
       db,
       sessionSecret: SESSION_SECRET,
-      logger: { level: "trace", stream: { write: (linea: string) => void lineas.push(linea) } },
+      logger,
     });
 
     const correo = correoNuevo();
@@ -84,6 +85,11 @@ describe("S7 · el registro de la aplicación no contiene datos personales ni se
     });
     expect(uso.statusCode).toBe(204);
 
+    // Una línea JSON por suceso, sin saltos de línea dentro.
+    for (const linea of lineas) {
+      expect(linea.indexOf("\n")).toBe(linea.length - 1);
+      expect(() => JSON.parse(linea)).not.toThrow();
+    }
     const registroCompleto = lineas.join("");
     // Prueba de que se ha capturado el registro de verdad: las peticiones están ahí.
     expect(registroCompleto).toContain("/api/admin/personas");
@@ -109,14 +115,14 @@ describe("S7 · el registro de la aplicación no contiene datos personales ni se
   });
 
   it("al guardar, rechazar y quitar permisos no aparecen correos, nombres ni valores guardados", async () => {
-    const lineas: string[] = [];
+    const { lineas, logger } = registroEnMemoria("DEBUG");
     const db = createDb(loadDatabaseUrl());
     await sembrar(db, CREDENCIALES);
     app = await buildApp({
       commit: "test",
       db,
       sessionSecret: SESSION_SECRET,
-      logger: { level: "trace", stream: { write: (linea: string) => void lineas.push(linea) } },
+      logger,
     });
     const entrada = await app.inject({
       method: "POST",
@@ -175,7 +181,7 @@ describe("S7 · el registro de la aplicación no contiene datos personales ni se
   });
 
   it("al bloquear una cuenta avisa con su id, sin el correo", { timeout: 30_000 }, async () => {
-    const lineas: string[] = [];
+    const { lineas, logger } = registroEnMemoria("WARN");
     const db = createDb(loadDatabaseUrl());
     await sembrar(db, CREDENCIALES);
     const { id } = await db
@@ -187,10 +193,13 @@ describe("S7 · el registro de la aplicación no contiene datos personales ni se
       commit: "test",
       db,
       sessionSecret: SESSION_SECRET,
-      logger: { level: "warn", stream: { write: (linea: string) => void lineas.push(linea) } },
+      logger,
     });
+    // Los 401 también salen a nivel WARN (`request.end`); el aviso de bloqueo es el único `app.log`.
+    const avisos = () =>
+      lineas.map((l) => JSON.parse(l)).filter((l) => l.event.action === "app.log");
     for (let i = 0; i < 50; i++) {
-      expect(lineas).toEqual([]);
+      expect(avisos()).toEqual([]);
       await app.inject({
         method: "POST",
         url: "/api/auth/login",
@@ -198,11 +207,13 @@ describe("S7 · el registro de la aplicación no contiene datos personales ni se
         payload: { email: MARTA, password: "incorrecta" },
       });
     }
-    expect(lineas).toHaveLength(1);
-    expect(JSON.parse(lineas[0] ?? "")).toMatchObject({
-      usuarioId: id,
-      msg: "cuenta bloqueada por fallos de acceso desde varias direcciones",
+    const bloqueos = avisos();
+    expect(bloqueos).toHaveLength(1);
+    expect(bloqueos[0]).toMatchObject({
+      log: { level: "WARN" },
+      message: "cuenta bloqueada por fallos de acceso desde varias direcciones",
+      details: { usuarioId: id },
     });
-    expect(lineas[0]).not.toContain(MARTA);
+    expect(lineas.join("")).not.toContain(MARTA);
   });
 });

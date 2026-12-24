@@ -5,7 +5,7 @@ import { exportarFamiliaE2E } from "./exportar.js";
 export { crearAdaptadorAvisoE2E } from "./aviso.js";
 
 /**
- * Adaptador real de `PuertoColaExportacionE2E` (issue #42, odd/tasks/e2e-exportador.md L13-L16).
+ * Adaptador real de `PuertoColaExportacionE2E` (odd/tasks/e2e-exportador.md L13-L16).
  * Calca `E2EQueue_EnqueueFamilySnapshot` (ManualE2EExport.bas:71-196): la web registra la fila ya
  * «Enviado» y deja el fichero en la carpeta de entrada de E2E por el puerto de entrega. El camino
  * (ordinal de la secuencia, JSON y hash, INSERT con reintento, hashes y entrega, con su riesgo residual)

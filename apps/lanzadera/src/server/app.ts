@@ -1,12 +1,15 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import {
+  createFastifyLogger,
+  createLogger,
+  registerObservability,
+  type StructuredLogger,
+  type UserLogContext,
+} from "@dys/registro";
 import fastifyCookie from "@fastify/cookie";
 import fastifyStatic from "@fastify/static";
-import Fastify, {
-  type FastifyInstance,
-  type FastifyPluginAsync,
-  type FastifyServerOptions,
-} from "fastify";
+import Fastify, { type FastifyInstance, type FastifyPluginAsync, LogController } from "fastify";
 import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { crearBloqueoPorDireccion, crearLimiteIp, type Entorno, registrarAuth } from "./auth.js";
@@ -19,7 +22,7 @@ import { registrarAvisos } from "./rutas-avisos.js";
 import { registrarPersonas } from "./rutas-personas.js";
 import { registrarResumen } from "./rutas-resumen.js";
 import { registrarSuplantacion } from "./rutas-suplantacion.js";
-import { registrarControlSuplantacion } from "./suplantacion.js";
+import { type Identidad, registrarControlSuplantacion } from "./suplantacion.js";
 
 export type AppOptions = {
   commit: string;
@@ -38,9 +41,19 @@ export type AppOptions = {
   clavesPase?: ClavesPase;
   /** Plugins extra, registrados tras el control de suplantación. Hoy solo los usan las pruebas. */
   plugins?: FastifyPluginAsync[];
-  /** Registro de Fastify; por defecto, activo salvo en las pruebas. Las pruebas del registro lo capturan con él. */
-  logger?: FastifyServerOptions["logger"];
+  /** Registro estructurado de `@dys/registro`; por defecto, a la salida estándar y desactivado en las pruebas. Las pruebas del registro lo capturan con él. */
+  logger?: StructuredLogger;
 };
+
+/** Solo el id numérico de la cuenta: nunca correo ni nombre. Durante una suplantación, el sujeto y, aparte, el actor. */
+function usuarioDeRegistro(identidad: Identidad): UserLogContext {
+  const usuario: UserLogContext = { id: String(identidad.efectivoId) };
+  if (identidad.suplantacion) {
+    usuario.actor_id = String(identidad.actorId);
+    usuario.impersonation_mode = identidad.suplantacion.modo;
+  }
+  return usuario;
+}
 
 export async function buildApp({
   commit,
@@ -53,16 +66,29 @@ export async function buildApp({
   entorno = { aplicacionesWeb: new Map(), entornoPruebas: false },
   clavesPase,
   plugins = [],
-  logger = process.env.NODE_ENV !== "test",
+  logger = createLogger({
+    serviceName: "lanzadera-web",
+    environment: process.env.NODE_ENV === "production" ? "pro" : "dev",
+    version: commit,
+    enabled: process.env.NODE_ENV !== "test",
+  }),
 }: AppOptions): Promise<FastifyInstance> {
   // Con un proxy de confianza (TRUST_PROXY), X-Forwarded-Proto decide si la cookie es Secure.
   const app = Fastify({
-    logger,
+    // `request.log` va al registro estructurado; `request.start` y `request.end` los emite `registerObservability`.
+    loggerInstance: createFastifyLogger(logger),
+    logController: new LogController({ disableRequestLogging: true }),
     trustProxy:
       typeof trustProxy === "number" ? (_direccion, salto) => salto < trustProxy : trustProxy,
   });
   app.addHook("onClose", async () => {
     await db.destroy();
+  });
+
+  // Antes que cualquier otro hook: el contexto de correlación tiene que envolver la resolución de la identidad.
+  registerObservability(app, logger, {
+    userFromRequest: (request) =>
+      request.identidad ? usuarioDeRegistro(request.identidad) : undefined,
   });
 
   await app.register(fastifyCookie, { secret: sessionSecret });

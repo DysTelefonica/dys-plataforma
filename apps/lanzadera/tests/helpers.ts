@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { createLogger, type LogLevel } from "@dys/registro";
 import type { FastifyInstance } from "fastify";
 import { type Kysely, sql } from "kysely";
 import { type AppOptions, buildApp } from "../src/server/app.js";
@@ -27,6 +28,20 @@ export const DESCONOCIDA = `n${azar()}@ejemplo.invalid`;
 /** La contraseña sembrada para una cuenta. */
 export const contrasenaDe = (email: string) =>
   email === MARTA || email === IVAN ? CREDENCIALES.administradores : CREDENCIALES.personas;
+
+/** Un registro estructurado que recoge en memoria, línea a línea, lo que saldría por stdout y por stderr. */
+export function registroEnMemoria(level: LogLevel = "DEBUG") {
+  const lineas: string[] = [];
+  const salida = { write: (linea: string) => void lineas.push(linea) };
+  const logger = createLogger({
+    serviceName: "lanzadera-web",
+    environment: "test",
+    level,
+    stdout: salida,
+    stderr: salida,
+  });
+  return { lineas, logger, eventos: () => lineas.map((l) => JSON.parse(l)) };
+}
 
 /** App sobre la BD real, con los usuarios sintéticos en su estado inicial. */
 export async function crearApp(
