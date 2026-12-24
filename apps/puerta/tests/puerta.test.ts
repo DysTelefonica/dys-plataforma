@@ -94,6 +94,16 @@ describe("con sesión y permiso", () => {
     expect(valores(recibida, "Host")).toEqual(["puerta.invalid"]);
   });
 
+  it("la Lanzadera sabe si la petición es de fondo, para no contarla como actividad", async () => {
+    await ir("/desarrollo/api/x", [SESION, ["x-peticion-de-fondo", "1"]]);
+    await ir("/desarrollo/api/x", [SESION]);
+    const marcas = lanzadera.recibidas.map((r) => [r.url, valores(r, "x-peticion-de-fondo")]);
+    expect(marcas).toEqual([
+      ["/api/interno/pase", ["1"]],
+      ["/api/interno/pase", []],
+    ]);
+  });
+
   it("un POST llega con su cuerpo; la Lanzadera sabe el método y no ve el cuerpo", async () => {
     const cuerpo = JSON.stringify({ relleno: "a".repeat(2_000_000) });
     expect((await ir("/desarrollo/api/x", [SESION], "POST", cuerpo)).estado).toBe(200);
