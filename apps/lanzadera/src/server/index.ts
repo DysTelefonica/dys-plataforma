@@ -3,6 +3,7 @@ import { createLogger } from "@dys/registro";
 import { buildApp } from "./app.js";
 import { loadConfig } from "./config.js";
 import { createDb } from "./db.js";
+import { pararConSenales } from "./parada.js";
 import { cargarClaves } from "./pase-claves.js";
 
 const config = loadConfig();
@@ -26,4 +27,5 @@ const app = await buildApp({
   plazosSesion: config.plazosSesion,
   logger,
 });
+pararConSenales(app);
 await app.listen({ port: config.port, host: "0.0.0.0" });
