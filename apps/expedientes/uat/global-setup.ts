@@ -81,7 +81,8 @@ export default async function setup(): Promise<() => Promise<void>> {
       await new Promise((r) => setTimeout(r, 500));
     }
     try {
-      docker("rm", "-f", contenedor);
+      // `-v`: sin él queda huérfano el volumen anónimo de postgres:16.
+      docker("rm", "-f", "-v", contenedor);
     } catch {
       // ya retirado
     }
