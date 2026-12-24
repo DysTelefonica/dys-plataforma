@@ -69,6 +69,8 @@ const envSchema = z.object({
   APLICACIONES_WEB: aplicacionesWebSchema,
   ENTORNO_PRUEBAS: z.enum(["0", "1"]).default("0"),
   PORT: z.coerce.number().int().min(1).max(65535).default(8000),
+  /** Carpeta de las claves del pase. Sin ella, la Lanzadera no da pases. */
+  PASE_CLAVES: z.string().optional(),
 });
 
 export type Config = {
@@ -78,6 +80,7 @@ export type Config = {
   port: number;
   trustProxy: boolean | number | string[];
   entorno: Entorno;
+  carpetaClavesPase: string | undefined;
 };
 
 /** Para las órdenes de línea (migrar, sembrar) que solo necesitan la BD. */
@@ -93,6 +96,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     commit: parsed.APP_COMMIT,
     port: parsed.PORT,
     trustProxy: parsed.TRUST_PROXY,
+    carpetaClavesPase: parsed.PASE_CLAVES || undefined,
     entorno: {
       aplicacionesWeb: parsed.APLICACIONES_WEB,
       entornoPruebas: parsed.ENTORNO_PRUEBAS === "1",

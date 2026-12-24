@@ -98,6 +98,44 @@ export async function personaLegacyDe(
   };
 }
 
+export type FichaLegacy = {
+  id: number;
+  /** Con la grafía guardada. */
+  correo: string;
+  nombre: string | null;
+  usuarioRed: string | null;
+  esAdministrador: boolean;
+};
+
+/** Datos de una persona activa para su pase, o `null` si no está activa o su correo está repetido. */
+export async function fichaLegacyDe(
+  db: Kysely<Database>,
+  correo: string,
+): Promise<FichaLegacy | null> {
+  const { rows } = await sql<{
+    id: number;
+    correousuario: string;
+    nombre: string | null;
+    usuariored: string | null;
+    activado: number;
+    fechabaja: Date | null;
+    fechabloqueo: Date | null;
+    esadministrador: string | null;
+  }>`
+    SELECT id, correousuario, nombre, usuariored, activado, fechabaja, fechabloqueo, esadministrador
+    FROM lanzadera_legacy.tbusuariosaplicaciones
+    WHERE lower(btrim(correousuario)) = lower(btrim(${correo}))`.execute(db);
+  const fila = rows[0];
+  if (!fila || rows.length > 1 || !filaActiva(fila)) return null;
+  return {
+    id: fila.id,
+    correo: fila.correousuario.trim(),
+    nombre: fila.nombre,
+    usuarioRed: fila.usuariored,
+    esAdministrador: esSi(fila.esadministrador),
+  };
+}
+
 /** Correos (en minúsculas) de entre los dados que son administradores generales. */
 export async function administradoresLegacy(
   db: Kysely<Database>,

@@ -33,6 +33,7 @@ export async function crearApp(
   ahora?: () => Date,
   trustProxy?: AppOptions["trustProxy"],
   plugins?: AppOptions["plugins"],
+  clavesPase?: AppOptions["clavesPase"],
 ): Promise<FastifyInstance> {
   const db = createDb(loadDatabaseUrl());
   await sembrar(db, CREDENCIALES);
@@ -43,6 +44,7 @@ export async function crearApp(
     ahora,
     trustProxy,
     plugins,
+    clavesPase,
   });
 }
 
