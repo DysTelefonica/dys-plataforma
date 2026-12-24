@@ -21,6 +21,11 @@ on:
       - .nvmrc
       - .github/workflows/expedientes-ci.yml
 
+# Un envío nuevo a un PR cancela la ejecución anterior de ese PR; las de main nunca se cancelan.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
