@@ -712,6 +712,12 @@ main {
 .login-brand small {
   color: var(--muted);
 }
+.caducada {
+  width: min(400px, calc(100vw - 24px));
+}
+.caducada::backdrop {
+  background: var(--navy);
+}
 .login-card h1 {
   font-size: 22px;
 }
