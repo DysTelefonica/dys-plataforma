@@ -14,7 +14,7 @@ const mensaje = (env: Record<string, string | undefined>) => {
 
 describe("configuración", () => {
   it("lee los valores y aplica los de por defecto", () => {
-    const config = loadConfig(entorno());
+    const config = loadConfig(entorno({ ALMACEN_DIR: undefined }));
     expect(config.port).toBe(8000);
     expect(config.nodeEnv).toBe("test");
     expect(config.commit).toBe("test");
@@ -47,6 +47,13 @@ describe("configuración", () => {
     expect(() => loadConfig(entorno({ NODE_ENV: "development" }))).not.toThrow();
   });
 
+  it("ALMACEN_DIR es obligatoria fuera de test y opcional en test", () => {
+    expect(mensaje(entorno({ NODE_ENV: "development", ALMACEN_DIR: undefined }))).toContain(
+      "ALMACEN_DIR",
+    );
+    expect(() => loadConfig(entorno({ NODE_ENV: "test", ALMACEN_DIR: undefined }))).not.toThrow();
+  });
+
   it.each([
     ["falta", undefined],
     ["está vacía", "[]"],
@@ -58,7 +65,13 @@ describe("configuración", () => {
 
   const entrada = (extra: Record<string, unknown>) =>
     JSON.stringify([
-      { clave: "alfa", nombre: "Alfa", permisoTramitador: "EsUsuarioTecnico", ...extra },
+      {
+        clave: "alfa",
+        nombre: "Alfa",
+        permisoTramitador: "EsUsuarioTecnico",
+        repositorio: "org-ejemplo/repo-alfa",
+        ...extra,
+      },
     ]);
 
   it.each([
@@ -69,6 +82,10 @@ describe("configuración", () => {
     ["sin permisoTramitador", entrada({ permisoTramitador: undefined })],
     ["permisoTramitador desconocido", entrada({ permisoTramitador: "EsInventado" })],
     ["sin nombre", entrada({ nombre: "" })],
+    ["sin repositorio", entrada({ repositorio: undefined })],
+    ["repositorio sin propietario", entrada({ repositorio: "repo-alfa" })],
+    ["repositorio con espacios", entrada({ repositorio: "org ejemplo/repo-alfa" })],
+    ["repositorio con más tramos", entrada({ repositorio: "org/repo/otro" })],
     ["healthz que no es http(s)", entrada({ healthz: "ftp://alfa.invalid/healthz" })],
     ["healthz que no es una URL", entrada({ healthz: "no-es-url" })],
     ["campo desconocido", entrada({ otro: 1 })],
@@ -82,12 +99,14 @@ describe("configuración", () => {
         clave: "alfa",
         nombre: "Alfa",
         permisoTramitador: "EsUsuarioTecnico",
+        repositorio: "org-ejemplo/repo-alfa",
         healthz: "https://alfa.invalid/api/healthz",
       },
       {
         clave: "beta",
         nombre: "Beta",
         permisoTramitador: "EsUsuarioCalidad",
+        repositorio: "org-ejemplo/repo-beta",
         healthz: "http://beta.invalid/api/healthz",
       },
     ]);

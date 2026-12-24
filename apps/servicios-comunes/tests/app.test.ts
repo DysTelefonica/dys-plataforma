@@ -58,20 +58,29 @@ describe("GET /api/me", () => {
     expect(res.json()).toEqual({ error: "Sesión no iniciada." });
   });
 
+  it("dice en datosReales si el entorno admite datos reales", async () => {
+    const { app: a, claves } = await appConPase({ DATOS_REALES_PERMITIDOS: "1" });
+    const res = await me(a, await firmarPase(claves));
+    expect(res.json().datosReales).toBe(true);
+  });
+
   it("con un pase válido responde 200 con la persona, sus permisos y sus aplicaciones", async () => {
     const { app: a, claves } = await appConPase();
     const res = await me(a, await firmarPase(claves));
     expect(res.statusCode).toBe(200);
     const cuerpo = res.json();
     expect(cuerpo).toEqual({
-      name: "Persona de prueba",
+      name: "Persona Prueba01",
       adminGeneral: false,
+      datosReales: false,
       permisosPorAplicacion: {
         alfa: expect.objectContaining({ EsUsuarioTecnico: true, EsUsuarioSinAcceso: false }),
         beta: expect.objectContaining({ EsUsuarioCalidad: true, EsUsuarioSinAcceso: true }),
       },
       // alfa: tiene su permiso; beta: lo tiene pero está sin acceso; gamma: no consta.
-      aplicaciones: [{ clave: "alfa", nombre: "Aplicación Alfa" }],
+      aplicaciones: [
+        { clave: "alfa", nombre: "Aplicación Alfa", repositorio: "org-ejemplo/repo-alfa" },
+      ],
     });
     expect(cuerpo).not.toHaveProperty("impersonation");
     expect(res.body).not.toContain("healthz");
@@ -87,7 +96,7 @@ describe("GET /api/me", () => {
       ],
     });
     expect((await me(a, pase)).json().aplicaciones).toEqual([
-      { clave: "beta", nombre: "Aplicación Beta" },
+      { clave: "beta", nombre: "Aplicación Beta", repositorio: "org-ejemplo/repo-beta" },
     ]);
   });
 
@@ -96,7 +105,7 @@ describe("GET /api/me", () => {
     const res = await me(a, await firmarPase(claves, { adminGeneral: true, permisos: [] }));
     expect(res.json().adminGeneral).toBe(true);
     expect(res.json().aplicaciones).toEqual(
-      APLICACIONES.map(({ clave, nombre }) => ({ clave, nombre })),
+      APLICACIONES.map(({ clave, nombre, repositorio }) => ({ clave, nombre, repositorio })),
     );
   });
 
@@ -120,7 +129,7 @@ describe("GET /api/me", () => {
     });
     const res = await me(a, pase);
     expect(res.statusCode).toBe(200);
-    expect(res.json().name).toBe("Persona de prueba");
+    expect(res.json().name).toBe("Persona Prueba01");
     expect(res.json().impersonation).toEqual({ actor: "Admin de prueba", mode: "ver" });
   });
 
@@ -182,5 +191,67 @@ describe("web estática", () => {
       app = undefined;
       await rm(raiz, { recursive: true, force: true });
     }
+  });
+});
+
+describe("notas del pase en el log", () => {
+  async function conLog() {
+    const lineas: string[] = [];
+    const sink = { write: (linea: string) => void lineas.push(linea) };
+    const claves = await crearClaves();
+    const config = loadConfig(
+      entorno({ NODE_ENV: "production", LANZADERA_JWKS: JSON.stringify(claves.jwks) }),
+    );
+    app = await buildApp(config, {
+      logger: createLogger({
+        serviceName: "prueba",
+        environment: "test",
+        version: "test",
+        level: "INFO",
+        stdout: sink,
+        stderr: sink,
+      }),
+    });
+    return { lineas, claves };
+  }
+
+  it("un pase rechazado se anota como «Pase rechazado» con su motivo, sin el pase", async () => {
+    const { lineas } = await conLog();
+    const ajeno = await firmarPase(await crearClaves());
+    expect((await me(app as FastifyInstance, ajeno)).statusCode).toBe(401);
+    const registro = lineas.join("");
+    expect(registro).toContain("Pase rechazado: ");
+    expect(registro).not.toContain("Pase con claims desconocidos");
+    expect(registro).not.toContain(ajeno);
+  });
+
+  it("se anotan como claims desconocidos, con sus nombres y sin valores, no como «Pase rechazado»", async () => {
+    const lineas: string[] = [];
+    const sink = { write: (linea: string) => void lineas.push(linea) };
+    const claves = await crearClaves();
+    const config = loadConfig(
+      entorno({ NODE_ENV: "production", LANZADERA_JWKS: JSON.stringify(claves.jwks) }),
+    );
+    app = await buildApp(config, {
+      logger: createLogger({
+        serviceName: "prueba",
+        environment: "test",
+        version: "test",
+        level: "INFO",
+        stdout: sink,
+        stderr: sink,
+      }),
+    });
+
+    const pase = await firmarPase(claves, { extra: { claim_nuevo: "valor-secreto-123" } });
+    // El pase es válido: la petición entra, y el aviso es solo para quien mantiene la aplicación.
+    expect((await me(app, pase)).statusCode).toBe(200);
+
+    const registro = lineas.join("");
+    const aviso = lineas.map((l) => JSON.parse(l)).find((e) => e.event.action === "identidad.pase");
+    expect(aviso?.message).toBe("Pase con claims desconocidos");
+    expect(aviso?.details).toEqual({ claims: ["claim_nuevo"] });
+    expect(registro).not.toContain("Pase rechazado");
+    expect(registro).not.toContain("valor-secreto-123");
   });
 });

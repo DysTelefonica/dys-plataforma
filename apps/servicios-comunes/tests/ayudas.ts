@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { tmpdir } from "node:os";
 import { exportJWK, generateKeyPair, type JWK, SignJWT } from "jose";
 
 /** Tres aplicaciones inventadas, con permisos de tramitador distintos. */
@@ -7,10 +8,21 @@ export const APLICACIONES = [
     clave: "alfa",
     nombre: "Aplicación Alfa",
     permisoTramitador: "EsUsuarioTecnico",
+    repositorio: "org-ejemplo/repo-alfa",
     healthz: "http://alfa.invalid/api/healthz",
   },
-  { clave: "beta", nombre: "Aplicación Beta", permisoTramitador: "EsUsuarioCalidad" },
-  { clave: "gamma", nombre: "Aplicación Gamma", permisoTramitador: "EsUsuarioEconomia" },
+  {
+    clave: "beta",
+    nombre: "Aplicación Beta",
+    permisoTramitador: "EsUsuarioCalidad",
+    repositorio: "org-ejemplo/repo-beta",
+  },
+  {
+    clave: "gamma",
+    nombre: "Aplicación Gamma",
+    permisoTramitador: "EsUsuarioEconomia",
+    repositorio: "org-ejemplo/repo-gamma",
+  },
 ];
 
 export type Entorno = Record<string, string | undefined>;
@@ -21,6 +33,7 @@ export function entorno(extra: Entorno = {}): Entorno {
     DATABASE_URL: `postgres://usuario:${randomBytes(8).toString("hex")}@localhost:5432/prueba`,
     NODE_ENV: "test",
     APP_COMMIT: "test",
+    ALMACEN_DIR: tmpdir(),
     APLICACIONES: JSON.stringify(APLICACIONES),
     ...extra,
   };
@@ -41,6 +54,10 @@ export type OpcionesPase = {
   permisos?: { clave: string; permisos: string[] }[];
   suplantacion?: { actor_id_lanzadera: string; actor_nombre: string; modo: "ver" | "actuar" };
   kid?: string;
+  nombre?: string;
+  sub?: string;
+  /** Campos que esta aplicación no conoce. */
+  extra?: Record<string, unknown>;
 };
 
 /** Pase v1 de servicios-comunes, firmado con la clave dada y válido en este momento. */
@@ -57,13 +74,14 @@ export async function firmarPase(claves: Claves, opciones: OpcionesPase = {}): P
     iat: ahora,
     exp: ahora + 60,
     jti: randomBytes(8).toString("hex"),
-    sub: "42",
+    sub: opciones.sub ?? "42",
     correo: "persona@example.invalid",
     usuario_red: null,
-    nombre: "Persona de prueba",
+    nombre: opciones.nombre ?? "Persona Prueba01",
     admin_general: opciones.adminGeneral ?? false,
     permisos_por_aplicacion: permisos.map((p, i) => ({ idAplicacion: i + 1, ...p })),
     ...(opciones.suplantacion && { suplantacion: opciones.suplantacion }),
+    ...opciones.extra,
   })
     .setProtectedHeader({ alg: "ES256", typ: "JWT", kid: opciones.kid ?? "clave-1" })
     .sign(claves.privateKey);

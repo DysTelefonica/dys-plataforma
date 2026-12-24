@@ -16,5 +16,5 @@ export function aplicacionesVisibles(
       const permisos = identidad.permisosPorAplicacion[aplicacion.clave];
       return permisos?.[aplicacion.permisoTramitador] === true && !permisos.EsUsuarioSinAcceso;
     })
-    .map(({ clave, nombre }) => ({ clave, nombre }));
+    .map(({ clave, nombre, repositorio }) => ({ clave, nombre, repositorio }));
 }

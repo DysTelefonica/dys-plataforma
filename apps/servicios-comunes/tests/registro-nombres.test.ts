@@ -39,9 +39,9 @@ describe("registros sin datos personales", () => {
     await app.close();
 
     // La respuesta sí lleva los nombres: son los que no deben llegar al registro.
-    expect(yo.json()).toMatchObject({ name: "Persona de prueba", impersonation: { actor: ACTOR } });
+    expect(yo.json()).toMatchObject({ name: "Persona Prueba01", impersonation: { actor: ACTOR } });
     const salida = lineas.join("\n");
-    expect(salida).not.toContain("Persona de prueba");
+    expect(salida).not.toContain("Persona Prueba01");
     expect(salida).not.toContain(ACTOR);
     expect(salida).not.toContain("persona@example.invalid");
     const usuarios = lineas.map((l) => JSON.parse(l).user).filter(Boolean);
