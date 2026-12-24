@@ -1,9 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { type FormEvent, useId, useState } from "react";
 import { useNavigate } from "react-router";
 import type { Me } from "../shared/auth";
+import { CORREO_MAX, NOMBRE_MAX } from "../shared/personas";
 import { MINUTOS_PERMITIDOS, type Persona } from "../shared/suplantacion";
-import { ApiError, fetchPersonas, iniciarSuplantacion } from "./api";
+import {
+  ApiError,
+  crearEnlaceAcceso,
+  fetchPersonas,
+  iniciarSuplantacion,
+  registrarPersona,
+} from "./api";
 import { Dialogo } from "./Dialogo";
 import { FormularioMotivo } from "./FormularioMotivo";
 import { Icon } from "./Icon";
@@ -22,6 +29,15 @@ const iniciales = (nombre: string) =>
     .map((p) => p[0])
     .join("")
     .toUpperCase();
+
+/**
+ * Lo que recibe quien administra al crear un enlace: hoy, la dirección completa para copiarla. Es el único sitio
+ * que lo decide; el origen de la dirección es el de la propia página.
+ */
+const direccionDelEnlace = (token: string) => `${window.location.origin}/acceso#${token}`;
+
+const mensajeDe = (error: unknown, respaldo: string) =>
+  error instanceof ApiError ? error.message : respaldo;
 
 const primerNombre = (nombre: string) => nombre.split(" ")[0] ?? nombre;
 
@@ -98,9 +114,197 @@ function DialogoVerComo({ persona, onCerrar }: { persona: Persona; onCerrar: () 
   );
 }
 
-function ListaPersonas() {
+function DialogoRegistrar({
+  onCerrar,
+  onRegistrada,
+}: {
+  onCerrar: () => void;
+  onRegistrada: (persona: { id: number; nombre: string }) => void;
+}) {
+  const queryClient = useQueryClient();
+  const id = useId();
+  const [correo, setCorreo] = useState("");
+  const [nombre, setNombre] = useState("");
+  const registrar = useMutation({
+    mutationFn: () => registrarPersona({ correo, nombre }),
+    onSuccess: async (persona) => {
+      await queryClient.invalidateQueries({ queryKey: ["personas"] });
+      onRegistrada(persona);
+    },
+  });
+
+  function enviar(e: FormEvent) {
+    e.preventDefault();
+    registrar.mutate();
+  }
+
+  return (
+    <Dialogo
+      icono="users"
+      titulo="Registrar a una persona"
+      descripcion="La persona entrará por primera vez con un enlace de un solo uso y elegirá ella misma su contraseña."
+      onCerrar={onCerrar}
+    >
+      <form onSubmit={enviar}>
+        <div className="db">
+          <div className="fld">
+            <label htmlFor={`${id}-correo`}>Correo electrónico</label>
+            <input
+              id={`${id}-correo`}
+              type="email"
+              required
+              maxLength={CORREO_MAX}
+              autoComplete="off"
+              // biome-ignore lint/a11y/noAutofocus: el diálogo se abre para escribir
+              autoFocus
+              value={correo}
+              onChange={(e) => setCorreo(e.target.value)}
+            />
+          </div>
+          <div className="fld">
+            <label htmlFor={`${id}-nombre`}>Nombre y apellidos</label>
+            <input
+              id={`${id}-nombre`}
+              type="text"
+              required
+              maxLength={NOMBRE_MAX}
+              autoComplete="off"
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
+            />
+          </div>
+          {registrar.isError && (
+            <p className="err" role="alert">
+              {mensajeDe(
+                registrar.error,
+                "No se ha podido registrar a la persona. Inténtelo de nuevo.",
+              )}
+            </p>
+          )}
+        </div>
+        <div className="dfoot">
+          <button className="btn" type="button" onClick={onCerrar}>
+            Cancelar
+          </button>
+          <button
+            className="btn pri"
+            type="submit"
+            disabled={registrar.isPending}
+            aria-busy={registrar.isPending}
+          >
+            Registrar
+          </button>
+        </div>
+      </form>
+    </Dialogo>
+  );
+}
+
+function DialogoEnlace({
+  persona,
+  onCerrar,
+}: {
+  persona: { id: number; nombre: string };
+  onCerrar: () => void;
+}) {
+  const id = useId();
+  const [copiada, setCopiada] = useState(false);
+  const crear = useMutation({ mutationFn: () => crearEnlaceAcceso(persona.id) });
+
+  async function copiar(direccion: string) {
+    try {
+      await navigator.clipboard.writeText(direccion);
+      setCopiada(true);
+    } catch {
+      setCopiada(false);
+    }
+  }
+
+  const enlace = crear.data;
+  return (
+    <Dialogo
+      icono="lock"
+      titulo={`Enlace de acceso para ${persona.nombre}`}
+      descripcion="Un enlace de un solo uso, válido 24 horas, para que la persona elija su contraseña."
+      onCerrar={onCerrar}
+    >
+      <div className="db">
+        {enlace ? (
+          <>
+            <div className="fld">
+              <label htmlFor={`${id}-enlace`}>Dirección del enlace</label>
+              <input
+                id={`${id}-enlace`}
+                type="text"
+                readOnly
+                value={direccionDelEnlace(enlace.token)}
+                onFocus={(e) => e.target.select()}
+              />
+              <p className="hint">
+                Válido hasta el {new Date(enlace.expiraEn).toLocaleString("es-ES")}.
+              </p>
+            </div>
+            <div className="note amb" role="note">
+              <Icon nombre="alert" />
+              <div>
+                <b>Solo se muestra esta vez</b>
+                <br />
+                Cópielo ahora y hágaselo llegar a la persona. Si lo pierde, cree otro: el anterior
+                dejará de valer.
+              </div>
+            </div>
+            <p className="hint" role="status">
+              {copiada ? "Dirección copiada." : ""}
+            </p>
+          </>
+        ) : (
+          <div className="note">
+            <Icon nombre="info" />
+            <div>
+              Se creará un enlace nuevo y se cancelará cualquier otro que la persona tuviera sin
+              usar.
+            </div>
+          </div>
+        )}
+        {crear.isError && (
+          <p className="err" role="alert">
+            {mensajeDe(crear.error, "No se ha podido crear el enlace. Inténtelo de nuevo.")}
+          </p>
+        )}
+      </div>
+      <div className="dfoot">
+        <button className="btn" type="button" onClick={onCerrar}>
+          {enlace ? "Cerrar" : "Cancelar"}
+        </button>
+        {enlace ? (
+          <button
+            className="btn pri"
+            type="button"
+            onClick={() => copiar(direccionDelEnlace(enlace.token))}
+          >
+            Copiar dirección
+          </button>
+        ) : (
+          <button
+            className="btn pri"
+            type="button"
+            disabled={crear.isPending}
+            aria-busy={crear.isPending}
+            onClick={() => crear.mutate()}
+          >
+            Crear enlace
+          </button>
+        )}
+      </div>
+    </Dialogo>
+  );
+}
+
+function ListaPersonas({ yo }: { yo: number }) {
   const personas = useQuery({ queryKey: ["personas"], queryFn: fetchPersonas });
   const [elegida, setElegida] = useState<Persona | null>(null);
+  const [registrando, setRegistrando] = useState(false);
+  const [conEnlace, setConEnlace] = useState<{ id: number; nombre: string } | null>(null);
 
   return (
     <>
@@ -113,6 +317,10 @@ function ListaPersonas() {
             persona. Queda registrada con tu usuario.
           </p>
         </div>
+        <button className="btn pri" type="button" onClick={() => setRegistrando(true)}>
+          <Icon nombre="users" />
+          Registrar a una persona
+        </button>
       </div>
       {personas.isError && (
         <p className="degbox" role="alert">
@@ -158,6 +366,14 @@ function ListaPersonas() {
                       )}
                     </td>
                     <td className="r" data-l="Acciones">
+                      {p.activa && (!p.esAdmin || p.id === yo) && (
+                        <div className="vwrap">
+                          <button className="btn" type="button" onClick={() => setConEnlace(p)}>
+                            <Icon nombre="lock" />
+                            Crear enlace de acceso
+                          </button>
+                        </div>
+                      )}
                       {p.esAdmin ? (
                         <div className="vwrap">
                           <button
@@ -194,10 +410,20 @@ function ListaPersonas() {
         </section>
       )}
       {elegida && <DialogoVerComo persona={elegida} onCerrar={() => setElegida(null)} />}
+      {registrando && (
+        <DialogoRegistrar
+          onCerrar={() => setRegistrando(false)}
+          onRegistrada={(persona) => {
+            setRegistrando(false);
+            setConEnlace(persona);
+          }}
+        />
+      )}
+      {conEnlace && <DialogoEnlace persona={conEnlace} onCerrar={() => setConEnlace(null)} />}
     </>
   );
 }
 
 export function Personas({ me }: { me: Me }) {
-  return me.esAdmin ? <ListaPersonas /> : <SinAcceso />;
+  return me.esAdmin ? <ListaPersonas yo={me.usuario.id} /> : <SinAcceso />;
 }

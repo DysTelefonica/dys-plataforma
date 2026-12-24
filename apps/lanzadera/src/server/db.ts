@@ -68,6 +68,30 @@ export type AvisosUsuarioTable = {
   leido: Generated<boolean>;
 };
 
+export type EnlacesAccesoTable = {
+  id: Generated<number>;
+  usuario_id: number;
+  /** Quién lo creó; `null` si vino de una orden en el servidor. */
+  creado_por: number | null;
+  /** SHA-256 del token; el token en claro no se guarda. */
+  token_hash: string;
+  creado_en: Date;
+  expira_en: Date;
+  usado_en: Date | null;
+  cancelado_en: Date | null;
+};
+
+export type AuditoriaAdministracionTable = {
+  id: Generated<number>;
+  momento: Date;
+  /** `null` cuando el cambio viene de una orden en el servidor. */
+  actor_id: number | null;
+  accion: "administrador_registrado" | "persona_registrada" | "enlace_creado" | "enlace_usado";
+  sujeto_id: number;
+  /** Nunca correos, nombres, tokens ni hashes. */
+  detalle: Record<string, unknown>;
+};
+
 export type Database = {
   usuarios: UsuariosTable;
   aplicaciones: AplicacionesTable;
@@ -75,6 +99,8 @@ export type Database = {
   suplantaciones: SuplantacionesTable;
   auditoria: AuditoriaTable;
   avisos_usuario: AvisosUsuarioTable;
+  enlaces_acceso: EnlacesAccesoTable;
+  auditoria_administracion: AuditoriaAdministracionTable;
 };
 
 /** Conexión con el esquema `lanzadera` como esquema por defecto de todas las consultas. */

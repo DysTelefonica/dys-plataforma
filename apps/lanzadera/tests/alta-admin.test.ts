@@ -9,10 +9,12 @@ import {
   contrasenaDe,
   crearApp,
   DESCONOCIDA,
+  IVAN,
   LUCIA,
   login,
   ponerPersona,
   quitarPermisos,
+  sesionDe,
 } from "./helpers.js";
 
 /** Cada prueba arranca un proceso `tsx`, lento con la máquina cargada. */
@@ -64,6 +66,13 @@ async function yo(app: FastifyInstance, email: string, password: string) {
   return me.json();
 }
 
+/** El alta solo funciona sin ninguna persona administradora general activa: la siembra deja dos. */
+const sinAdministradores = () =>
+  conBd((db) =>
+    sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones SET esadministrador = 'No'
+      WHERE esadministrador = 'Sí'`.execute(db),
+  );
+
 let app: FastifyInstance;
 afterEach(() => app.close());
 
@@ -73,6 +82,7 @@ describe("alta de la persona administradora", () => {
     LIMITE,
     async () => {
       app = await crearApp();
+      await sinAdministradores();
       const antes = await estado();
       const r = alta();
       expect(r.stderr).toBe("");
@@ -121,6 +131,7 @@ describe("alta de la persona administradora", () => {
     LIMITE,
     async () => {
       app = await crearApp();
+      await sinAdministradores();
       const antes = await estado();
       expect(alta({ LANZADERA_ADMIN_EMAIL: LUCIA }).status).toBe(0);
       const me = await yo(app, LUCIA, DATOS.LANZADERA_ADMIN_PASSWORD);
@@ -143,6 +154,7 @@ describe("alta de la persona administradora", () => {
     LIMITE,
     async () => {
       app = await crearApp();
+      await sinAdministradores();
       await ponerPersona(LUCIA, {
         activado: 0,
         fechabaja: new Date("2026-01-01T00:00:00Z"),
@@ -165,6 +177,56 @@ describe("alta de la persona administradora", () => {
       expect(me.aplicaciones).toHaveLength(APLICACIONES_LEGACY.length);
     },
   );
+
+  it(
+    "se niega si ya hay una persona administradora general activa y no cambia nada",
+    LIMITE,
+    async () => {
+      app = await crearApp();
+      const antes = await estado();
+      const r = alta();
+      expect(r.status).toBe(1);
+      expect(r.stdout).toBe("");
+      expect(r.stderr).toContain("alta-admin: rechazado");
+      expect(r.stderr).toContain("administradora general activa");
+      expect(r.stderr).not.toContain(DATOS.LANZADERA_ADMIN_PASSWORD);
+      expect(await estado()).toEqual(antes);
+    },
+  );
+
+  it("queda en la auditoría y cierra las sesiones de quien ya tenía cuenta", LIMITE, async () => {
+    app = await crearApp();
+    await sinAdministradores();
+    const headers = await sesionDe(app, LUCIA);
+    expect((await app.inject({ url: "/api/me", headers })).statusCode).toBe(200);
+    expect(alta({ LANZADERA_ADMIN_EMAIL: LUCIA }).status).toBe(0);
+    expect((await app.inject({ url: "/api/me", headers })).statusCode).toBe(401);
+    const ultima = await conBd((db) =>
+      db
+        .selectFrom("auditoria_administracion as a")
+        .innerJoin("usuarios as u", "u.id", "a.sujeto_id")
+        .select(["a.accion", "a.actor_id", "a.detalle", "u.email"])
+        .orderBy("a.id", "desc")
+        .limit(1)
+        .executeTakeFirst(),
+    );
+    expect(ultima).toEqual({
+      accion: "administrador_registrado",
+      actor_id: null,
+      detalle: {},
+      email: LUCIA,
+    });
+  });
+
+  it("funciona si las administradoras que hay no están activas", LIMITE, async () => {
+    app = await crearApp();
+    await conBd((db) =>
+      sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones SET activado = 0
+        WHERE esadministrador = 'Sí' AND correousuario <> ${IVAN}`.execute(db),
+    );
+    await ponerPersona(IVAN, { fechabaja: new Date("2026-01-01T00:00:00Z") });
+    expect(alta().status).toBe(0);
+  });
 
   it.each([
     ["sin correo", { LANZADERA_ADMIN_EMAIL: undefined }, "LANZADERA_ADMIN_EMAIL"],

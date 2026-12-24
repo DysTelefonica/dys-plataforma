@@ -1,4 +1,4 @@
-/* Variables de diseño comunes. Uso y reglas: design/system.md de cada aplicación. */
+/* Variables de diseño comunes a todas las aplicaciones. */
 :root {
   --bg: #eef1f6;
   --surface: #fff;

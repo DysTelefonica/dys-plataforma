@@ -767,6 +767,7 @@ describe("GET /api/suplantaciones y GET /api/personas", () => {
       ].sort(),
     );
     expect(Object.keys(personas[0] ?? {}).sort()).toEqual([
+      "activa",
       "cargo",
       "email",
       "esAdmin",

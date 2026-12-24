@@ -80,6 +80,8 @@ export const personasSchema = z.object({
       cargo: z.string(),
       email: z.string(),
       esAdmin: z.boolean(),
+      /** Activa en el legacy: solo a una persona activa se le puede dar un enlace de acceso. */
+      activa: z.boolean(),
     }),
   ),
 });

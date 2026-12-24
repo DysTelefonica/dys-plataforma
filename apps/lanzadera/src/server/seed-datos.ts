@@ -147,6 +147,28 @@ export async function registrarAplicaciones(db: Kysely<Database>): Promise<void>
 }
 
 /**
+ * Inserta una persona activa en `tbusuariosaplicaciones`, con cada NOT NULL asignado de forma explícita. El `id`
+ * sale de la identidad (nunca se envía) y no se escribe ninguna contraseña. No comprueba si ya existe.
+ */
+export async function insertarPersonaLegacy(
+  db: Kysely<Database>,
+  p: {
+    correo: string;
+    nombre: string;
+    esAdministrador: boolean;
+    permisosAsignados: 0 | -1;
+    fechaAlta: Date | null;
+  },
+): Promise<void> {
+  await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones
+      (correousuario, nombre, fechaalta, activado, tienequecambiarlacontrasenia, usuarioimborrable,
+       esadministrador, permisosasignados, passwordnuncacaduca, mantenerlanzaderaabierta,
+       paratareasprogramadas, fechabaja, fechabloqueo)
+    VALUES (${p.correo}, ${p.nombre}, ${p.fechaAlta}, -1, 0, 0, ${p.esAdministrador ? "Sí" : "No"},
+       ${p.permisosAsignados}, 0, 0, 0, NULL, NULL)`.execute(db);
+}
+
+/**
  * Deja a una persona activa en `tbusuariosaplicaciones`, con cada NOT NULL asignado de forma explícita. El `id`
  * sale de la identidad (nunca se envía) y no se escribe ninguna contraseña. Devuelve la clave de la fila.
  */
@@ -166,13 +188,13 @@ export async function registrarPersonaLegacy(
       WHERE correousuario = ${existente}`.execute(db);
     return existente;
   }
-  await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones
-      (correousuario, nombre, activado, tienequecambiarlacontrasenia, usuarioimborrable,
-       esadministrador, permisosasignados, passwordnuncacaduca, mantenerlanzaderaabierta,
-       paratareasprogramadas, fechabaja, fechabloqueo)
-    VALUES (${p.correo}, ${p.nombre}, -1, 0, 0, ${administrador}, -1, 0, 0, 0, NULL, NULL)`.execute(
-    db,
-  );
+  await insertarPersonaLegacy(db, {
+    correo: p.correo,
+    nombre: p.nombre,
+    esAdministrador: p.esAdministrador,
+    permisosAsignados: -1,
+    fechaAlta: null,
+  });
   return p.correo;
 }
 

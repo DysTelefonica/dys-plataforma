@@ -33,6 +33,7 @@ services:
         condition: service_healthy
 
   # Alta de la persona administradora: `docker compose run --rm alta-admin`. No arranca con `up`.
+  # Solo sirve si no hay ninguna administradora general activa.
   alta-admin:
     profiles: [alta]
     build:
@@ -45,6 +46,21 @@ services:
       LANZADERA_ADMIN_EMAIL: ${LANZADERA_ADMIN_EMAIL:-}
       LANZADERA_ADMIN_NOMBRE: ${LANZADERA_ADMIN_NOMBRE:-}
       LANZADERA_ADMIN_PASSWORD: ${LANZADERA_ADMIN_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Enlace de un solo uso para que la persona administradora vuelva a entrar: `docker compose run --rm enlace-admin`.
+  # Escribe la ruta `/acceso#<token>` y su caducidad. No arranca con `up`.
+  enlace-admin:
+    profiles: [alta]
+    build:
+      context: ../..
+      dockerfile: apps/lanzadera/Dockerfile
+    entrypoint: ["node", "dist/server/enlace-admin.js"]
+    environment:
+      DATABASE_URL: postgres://lanzadera:${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD}@db:5432/lanzadera
+      LANZADERA_ADMIN_EMAIL: ${LANZADERA_ADMIN_EMAIL:-}
     depends_on:
       db:
         condition: service_healthy

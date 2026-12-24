@@ -30,7 +30,7 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
       </a>
       {me.entornoPruebas && (
         <p className="pruebas" role="note">
-          <b>Entorno de pruebas.</b> Los datos no son reales.
+          <b>Entorno de pruebas.</b> Los datos de las tarjetas son de demostración.
         </p>
       )}
       {suplantacion && (

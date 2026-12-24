@@ -112,3 +112,8 @@ export async function sesionDe(app: FastifyInstance, email: string): Promise<{ c
   if (res.statusCode !== 204 || !c) throw new Error(`login falló: ${res.statusCode}`);
   return { cookie: `${c.name}=${c.value}` };
 }
+
+/** Identidades nuevas de una prueba: nunca se repiten y nunca existen en el repositorio. */
+export const correoNuevo = () => `n${azar()}@ejemplo.invalid`;
+export const nombreNuevo = () => `Persona ${azar()}`;
+export const contrasenaNueva = () => `clave-${azar()}-${azar()}`;

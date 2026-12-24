@@ -61,6 +61,13 @@ export function tieneAcceso(p: PermisosAplicacion): boolean {
   );
 }
 
+/** Una fila está activa con `activado = -1` y sin fecha de baja ni de bloqueo. */
+export const filaActiva = (f: {
+  activado: number;
+  fechabaja: Date | null;
+  fechabloqueo: Date | null;
+}): boolean => f.activado === -1 && f.fechabaja === null && f.fechabloqueo === null;
+
 export type PersonaLegacy = { activa: boolean; esAdministrador: boolean };
 
 /**
@@ -86,7 +93,7 @@ export async function personaLegacyDe(
   // La clave distingue mayúsculas: si hay más de una fila no se sabe cuál vale, así que no entra.
   const unica = rows.length === 1;
   return {
-    activa: unica && fila.activado === -1 && fila.fechabaja === null && fila.fechabloqueo === null,
+    activa: unica && filaActiva(fila),
     esAdministrador: unica && esSi(fila.esadministrador),
   };
 }
@@ -106,4 +113,43 @@ export async function administradoresLegacy(
   return new Set(
     rows.filter((f) => esSi(f.esadministrador)).map((f) => f.correousuario.trim().toLowerCase()),
   );
+}
+
+/** ¿Hay alguna persona administradora general activa en el legacy, tenga o no cuenta en la web? */
+export async function hayAdministradorActivo(db: Kysely<Database>): Promise<boolean> {
+  const { rows } = await sql<{
+    activado: number;
+    fechabaja: Date | null;
+    fechabloqueo: Date | null;
+    esadministrador: string | null;
+  }>`
+    SELECT activado, fechabaja, fechabloqueo, esadministrador
+    FROM lanzadera_legacy.tbusuariosaplicaciones
+    WHERE esadministrador IS NOT NULL`.execute(db);
+  return rows.some((f) => esSi(f.esadministrador) && filaActiva(f));
+}
+
+/** Correos (en minúsculas) de entre los dados cuya fila única del legacy está activa. */
+export async function activasLegacy(db: Kysely<Database>, correos: string[]): Promise<Set<string>> {
+  if (correos.length === 0) return new Set();
+  const { rows } = await sql<{
+    correousuario: string;
+    activado: number;
+    fechabaja: Date | null;
+    fechabloqueo: Date | null;
+  }>`
+    SELECT correousuario, activado, fechabaja, fechabloqueo
+    FROM lanzadera_legacy.tbusuariosaplicaciones
+    WHERE lower(btrim(correousuario)) IN (${sql.join(correos.map((c) => c.trim().toLowerCase()))})`.execute(
+    db,
+  );
+  // Con la clave repetida por mayúsculas no se sabe cuál vale: no está activa (como en `personaLegacyDe`).
+  const filasPorCorreo = new Map<string, number>();
+  const activas = new Set<string>();
+  for (const f of rows) {
+    const correo = f.correousuario.trim().toLowerCase();
+    filasPorCorreo.set(correo, (filasPorCorreo.get(correo) ?? 0) + 1);
+    if (filaActiva(f)) activas.add(correo);
+  }
+  return new Set([...activas].filter((c) => filasPorCorreo.get(c) === 1));
 }

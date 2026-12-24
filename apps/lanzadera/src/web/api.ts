@@ -1,4 +1,11 @@
 import { type Me, meSchema } from "../shared/auth";
+import {
+  type AltaPersona,
+  type EnlaceAcceso,
+  enlaceAccesoSchema,
+  type PersonaRegistrada,
+  personaRegistradaSchema,
+} from "../shared/personas";
 import { type Resumen, resumenSchema } from "../shared/resumen";
 import {
   type Avisos,
@@ -93,4 +100,21 @@ export async function fetchAvisos(): Promise<Avisos> {
 
 export async function marcarAvisoLeido(id: number): Promise<void> {
   await enviar(`/api/avisos/${id}/leido`, { method: "POST" });
+}
+
+export async function registrarPersona(entrada: AltaPersona): Promise<PersonaRegistrada> {
+  return personaRegistradaSchema.parse(
+    await (await enviarJson("/api/admin/personas", entrada)).json(),
+  );
+}
+
+export async function crearEnlaceAcceso(personaId: number): Promise<EnlaceAcceso> {
+  return enlaceAccesoSchema.parse(
+    await (await enviar(`/api/admin/personas/${personaId}/enlace`, { method: "POST" })).json(),
+  );
+}
+
+/** Quien usa el enlace no tiene sesión: el servidor responde 204 o el motivo del rechazo. */
+export async function usarEnlaceAcceso(token: string, password: string): Promise<void> {
+  await enviarJson("/api/acceso", { token, password });
 }

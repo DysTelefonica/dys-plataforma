@@ -45,10 +45,16 @@ export async function requerirSesion(
   return request.identidad;
 }
 
-export function registrarAuth(app: FastifyInstance, deps: AuthDeps, entorno: Entorno): void {
-  const { db, ahora } = deps;
-  // Hash de relleno, calculado al arrancar: verificarlo cuando el correo no existe iguala el tiempo de respuesta.
-  const relleno = hash("relleno-sin-usuario");
+/** Fallos de login por IP: se comparte entre el login y el uso de un enlace de acceso. */
+export type LimiteIp = {
+  /** ¿Ha agotado la IP sus fallos en la ventana vigente? */
+  superado(ip: string, ahoraMs: number): boolean;
+  /** Anota un intento como fallo; el que acaba bien lo devuelve. */
+  anotar(ip: string, ahoraMs: number): void;
+  devolver(ip: string): void;
+};
+
+export function crearLimiteIp(): LimiteIp {
   const fallosPorIp = new Map<string, { desde: number; total: number }>();
 
   /** Fallos vigentes de la IP en su ventana (0 si la ventana ya venció). */
@@ -57,37 +63,51 @@ export function registrarAuth(app: FastifyInstance, deps: AuthDeps, entorno: Ent
     return v && ahoraMs - v.desde < VENTANA_INTENTOS_MS ? v.total : 0;
   };
 
-  /** Anota un fallo. El mapa está acotado: al llenarse se descarta la entrada más antigua. */
-  const anotarFallo = (ip: string, ahoraMs: number): void => {
-    const previo = fallosPorIp.get(ip);
-    const actual =
-      previo && ahoraMs - previo.desde < VENTANA_INTENTOS_MS
-        ? { desde: previo.desde, total: previo.total + 1 }
-        : { desde: ahoraMs, total: 1 };
-    fallosPorIp.delete(ip);
-    if (fallosPorIp.size >= MAX_IPS_EN_MEMORIA) {
-      const masAntigua = fallosPorIp.keys().next().value;
-      if (masAntigua !== undefined) fallosPorIp.delete(masAntigua);
-    }
-    fallosPorIp.set(ip, actual);
+  return {
+    superado: (ip, ahoraMs) => fallosDe(ip, ahoraMs) >= MAX_INTENTOS_IP,
+    /** El mapa está acotado: al llenarse se descarta la entrada más antigua. */
+    anotar(ip, ahoraMs) {
+      const previo = fallosPorIp.get(ip);
+      const actual =
+        previo && ahoraMs - previo.desde < VENTANA_INTENTOS_MS
+          ? { desde: previo.desde, total: previo.total + 1 }
+          : { desde: ahoraMs, total: 1 };
+      fallosPorIp.delete(ip);
+      if (fallosPorIp.size >= MAX_IPS_EN_MEMORIA) {
+        const masAntigua = fallosPorIp.keys().next().value;
+        if (masAntigua !== undefined) fallosPorIp.delete(masAntigua);
+      }
+      fallosPorIp.set(ip, actual);
+    },
+    devolver(ip) {
+      const v = fallosPorIp.get(ip);
+      if (v && v.total > 0) v.total -= 1;
+    },
   };
+}
 
-  /** Devuelve la reserva de un intento que acabó bien. */
-  const devolverFallo = (ip: string): void => {
-    const v = fallosPorIp.get(ip);
-    if (v && v.total > 0) v.total -= 1;
-  };
+/** Respuesta común cuando una IP ha agotado sus intentos. */
+export const demasiadosIntentos = (reply: FastifyReply) =>
+  reply
+    .code(429)
+    .header("Retry-After", String(VENTANA_INTENTOS_MS / 1000))
+    .send({ error: "Demasiados intentos. Inténtalo de nuevo más tarde." });
+
+export function registrarAuth(
+  app: FastifyInstance,
+  deps: AuthDeps,
+  entorno: Entorno,
+  limite: LimiteIp = crearLimiteIp(),
+): void {
+  const { db, ahora } = deps;
+  // Hash de relleno, calculado al arrancar: verificarlo cuando el correo no existe iguala el tiempo de respuesta.
+  const relleno = hash("relleno-sin-usuario");
 
   app.post("/api/auth/login", async (request, reply) => {
     // El intento se reserva como fallo ANTES de esperar a Argon2, para que una ráfaga concurrente
     // no pase entera antes de contarse; si acaba bien, se devuelve.
-    if (fallosDe(request.ip, ahora().getTime()) >= MAX_INTENTOS_IP) {
-      return reply
-        .code(429)
-        .header("Retry-After", String(VENTANA_INTENTOS_MS / 1000))
-        .send({ error: "Demasiados intentos. Inténtalo de nuevo más tarde." });
-    }
-    anotarFallo(request.ip, ahora().getTime());
+    if (limite.superado(request.ip, ahora().getTime())) return demasiadosIntentos(reply);
+    limite.anotar(request.ip, ahora().getTime());
     const entrada = loginSchema.safeParse(request.body);
     if (!entrada.success) return reply.code(400).send({ error: "Datos de acceso no válidos." });
     const { email, password } = entrada.data;
@@ -142,7 +162,7 @@ export function registrarAuth(app: FastifyInstance, deps: AuthDeps, entorno: Ent
     });
 
     if (resultado.tipo === "incorrecto") return incorrecto(reply);
-    devolverFallo(request.ip);
+    limite.devolver(request.ip);
     await iniciarSesion(db, request, reply, resultado.usuarioId, ahoraMs);
     return reply.code(204).send();
   });

@@ -2,15 +2,18 @@ import { hash } from "@node-rs/argon2";
 import { sql } from "kysely";
 import { z } from "zod";
 import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
+import { anotarAdministracion } from "./auditoria-administracion.js";
 import { loadDatabaseUrl } from "./config.js";
 import { createDb } from "./db.js";
+import { hayAdministradorActivo } from "./permisos-legacy.js";
 import { registrarAplicaciones, registrarPersonaLegacy } from "./seed-datos.js";
 
 /*
- * Da de alta a la persona administradora de la Lanzadera: administradora general y administradora de todas las
+ * Solo para la primera instalación: se niega, sin cambiar nada, si ya hay una persona administradora general
+ * activa (para volver a entrar, `enlace-admin`). Da de alta a la persona administradora de la Lanzadera: administradora general y administradora de todas las
  * aplicaciones del fichero de configuración, en la réplica de `lanzadera_legacy`. Sus datos llegan
- * por variables de entorno y nunca se escriben en el repositorio ni en la salida. Se puede repetir: si la persona
- * ya existe, la hace administradora y activa, le cambia la contraseña y la desbloquea. No toca a nadie más.
+ * por variables de entorno y nunca se escriben en el repositorio ni en la salida. Si la persona ya existe
+ * (sin ser administradora), la hace administradora y activa, le cambia la contraseña y la desbloquea. No toca a nadie más.
  */
 const entornoSchema = z.object({
   LANZADERA_ADMIN_EMAIL: z.string().trim().toLowerCase().pipe(z.email()),
@@ -38,15 +41,29 @@ const fila = {
   bloqueado_hasta: null,
 };
 
+class YaHayAdministrador extends Error {}
+
 const db = createDb(loadDatabaseUrl());
 try {
   await db.transaction().execute(async (trx) => {
+    // Serializa dos altas simultáneas: la segunda ve a la administradora que dejó la primera.
+    await sql`SELECT pg_advisory_xact_lock(hashtext('alta-admin'))`.execute(trx);
+    if (await hayAdministradorActivo(trx)) throw new YaHayAdministrador();
     await registrarAplicaciones(trx);
-    await trx
+    const { id } = await trx
       .insertInto("usuarios")
       .values({ email, cargo: "Administración", ...fila })
       .onConflict((oc) => oc.column("email").doUpdateSet(fila))
-      .execute();
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    // Si la persona ya existía, su contraseña cambia: sus sesiones abiertas dejan de valer.
+    await trx.deleteFrom("sesiones").where("usuario_id", "=", id).execute();
+    await anotarAdministracion(trx, {
+      momento: new Date(),
+      actorId: null,
+      accion: "administrador_registrado",
+      sujetoId: id,
+    });
     const correo = await registrarPersonaLegacy(trx, {
       correo: email,
       nombre,
@@ -61,6 +78,12 @@ try {
     }
   });
   console.log("alta-admin: persona administradora lista, con acceso a todas las aplicaciones");
+} catch (error) {
+  if (!(error instanceof YaHayAdministrador)) throw error;
+  console.error(
+    "alta-admin: rechazado. Ya hay una persona administradora general activa; el alta solo sirve para la primera instalación. Para volver a entrar, use enlace-admin.",
+  );
+  process.exitCode = 1;
 } finally {
   await db.destroy();
 }

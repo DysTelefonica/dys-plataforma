@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { loadDatabaseUrl } from "./config.js";
 import { createDb } from "./db.js";
-import { sembrar } from "./seed-datos.js";
+import { correoDeCuenta, sembrar, USUARIOS } from "./seed-datos.js";
 
 function rechazar(motivo: string): never {
   console.error(`seed: rechazado. ${motivo}`);
@@ -39,8 +39,18 @@ if (!z.email().safeParse(correoBase).success) {
 
 const db = createDb(loadDatabaseUrl());
 try {
-  await sembrar(db, { correoBase, personas, administradores });
-  console.log("seed: usuarios y aplicaciones sintéticos listos");
+  // Una base con personas reales nunca se siembra: solo valen las cuentas derivadas de SEED_CORREO_BASE.
+  const propias = new Set(USUARIOS.map((u) => correoDeCuenta(correoBase, u.cuenta)));
+  const cuentas = await db.selectFrom("usuarios").select("email").execute();
+  if (cuentas.some((c) => !propias.has(c.email))) {
+    console.error(
+      "seed: rechazado. La base tiene cuentas que no son suyas (personas reales): no se siembra nada.",
+    );
+    process.exitCode = 1;
+  } else {
+    await sembrar(db, { correoBase, personas, administradores });
+    console.log("seed: usuarios y aplicaciones sintéticos listos");
+  }
 } finally {
   await db.destroy();
 }

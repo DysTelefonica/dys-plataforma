@@ -1,0 +1,129 @@
+import { createHash, randomBytes } from "node:crypto";
+import { hash } from "@node-rs/argon2";
+import type { Kysely, Transaction } from "kysely";
+import type { EnlaceAcceso } from "../shared/personas.js";
+import { anotarAdministracion } from "./auditoria-administracion.js";
+import type { Database } from "./db.js";
+import { personaLegacyDe } from "./permisos-legacy.js";
+
+export const VIGENCIA_ENLACE_MS = 24 * 60 * 60 * 1000;
+
+const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+
+/**
+ * Lo que recibe quien administra al crear un enlace. Es el único sitio que lo decide: hoy, el token y su
+ * caducidad para mostrar la dirección en pantalla (la web la compone con su propio origen).
+ */
+export const entregaDelEnlace = (token: string, expiraEn: Date): EnlaceAcceso => ({
+  token,
+  expiraEn: expiraEn.toISOString(),
+});
+
+/**
+ * Crea el enlace de un solo uso de una persona y cancela los anteriores sin usar. Se llama dentro de la
+ * transacción del cambio; el token en claro solo existe en lo que devuelve, de la BD sale únicamente su SHA-256.
+ */
+export async function crearEnlace(
+  trx: Transaction<Database>,
+  { usuarioId, actorId, ahora }: { usuarioId: number; actorId: number | null; ahora: Date },
+): Promise<{ token: string; expiraEn: Date }> {
+  // Serializa los enlaces de la misma persona.
+  await trx
+    .selectFrom("usuarios")
+    .select("id")
+    .where("id", "=", usuarioId)
+    .forUpdate()
+    .executeTakeFirstOrThrow();
+  const { numUpdatedRows: canceladas } = await trx
+    .updateTable("enlaces_acceso")
+    .set({ cancelado_en: ahora })
+    .where("usuario_id", "=", usuarioId)
+    .where("usado_en", "is", null)
+    .where("cancelado_en", "is", null)
+    .executeTakeFirst();
+  const token = randomBytes(32).toString("base64url");
+  const expiraEn = new Date(ahora.getTime() + VIGENCIA_ENLACE_MS);
+  await trx
+    .insertInto("enlaces_acceso")
+    .values({
+      usuario_id: usuarioId,
+      creado_por: actorId,
+      token_hash: hashToken(token),
+      creado_en: ahora,
+      expira_en: expiraEn,
+    })
+    .execute();
+  await anotarAdministracion(trx, {
+    momento: ahora,
+    actorId,
+    accion: "enlace_creado",
+    sujetoId: usuarioId,
+    detalle: { canceladas: Number(canceladas) },
+  });
+  return { token, expiraEn };
+}
+
+class EnlaceNoValido extends Error {}
+
+/**
+ * Usa el enlace: fija la contraseña elegida, reinicia los fallos y el bloqueo, consume el enlace y cierra las
+ * sesiones abiertas de la persona, todo en una transacción. `false` si el enlace no vale (desconocido, caducado,
+ * cancelado, usado o de una persona que ya no está activa); entonces no cambia nada.
+ */
+export async function usarEnlace(
+  db: Kysely<Database>,
+  { token, password, ahora }: { token: string; password: string; ahora: Date },
+): Promise<boolean> {
+  try {
+    await db.transaction().execute(async (trx) => {
+      // La condición y el cambio van en una sola sentencia: de dos usos simultáneos solo uno la cumple.
+      const enlace = await trx
+        .updateTable("enlaces_acceso")
+        .set({ usado_en: ahora })
+        .where("token_hash", "=", hashToken(token))
+        .where("usado_en", "is", null)
+        .where("cancelado_en", "is", null)
+        .where("expira_en", ">", ahora)
+        .returning(["usuario_id", "creado_por"])
+        .executeTakeFirst();
+      if (!enlace) throw new EnlaceNoValido();
+      const persona = await trx
+        .selectFrom("usuarios")
+        .select("email")
+        .where("id", "=", enlace.usuario_id)
+        .executeTakeFirstOrThrow();
+      if (!(await personaLegacyDe(trx, persona.email))?.activa) throw new EnlaceNoValido();
+
+      await trx
+        .updateTable("usuarios")
+        .set({ password_hash: await hash(password), fallos_login: 0, bloqueado_hasta: null })
+        .where("id", "=", enlace.usuario_id)
+        .execute();
+      const { numDeletedRows: sesiones } = await trx
+        .deleteFrom("sesiones")
+        .where("usuario_id", "=", enlace.usuario_id)
+        .executeTakeFirst();
+      await anotarAdministracion(trx, {
+        momento: ahora,
+        // Quien usa el enlace no se ha identificado: consta quién lo creó, no quién lo usó.
+        actorId: null,
+        accion: "enlace_usado",
+        sujetoId: enlace.usuario_id,
+        detalle: { sesionesCerradas: Number(sesiones), creadoPor: enlace.creado_por },
+      });
+      await trx
+        .insertInto("avisos_usuario")
+        .values({
+          usuario_id: enlace.usuario_id,
+          momento: ahora,
+          texto:
+            "Se ha fijado su contraseña con un enlace de acceso. Si no ha sido usted, avise a su administrador.",
+        })
+        .execute();
+    });
+    return true;
+  } catch (error) {
+    if (error instanceof EnlaceNoValido) return false;
+    throw error;
+  }
+}

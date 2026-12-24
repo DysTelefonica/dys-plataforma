@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
 import "@dys/ui/variables.css";
+import { Acceso } from "./Acceso";
 import { App } from "./App";
 import "./styles.css";
 
@@ -15,6 +16,7 @@ createRoot(root).render(
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <Routes>
+          <Route path="/acceso" element={<Acceso />} />
           <Route path="*" element={<App />} />
         </Routes>
       </BrowserRouter>

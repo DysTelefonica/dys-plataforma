@@ -1,0 +1,176 @@
+import { randomBytes } from "node:crypto";
+import { hash } from "@node-rs/argon2";
+import type { FastifyInstance, FastifyReply } from "fastify";
+import { sql } from "kysely";
+import { z } from "zod";
+import {
+  altaPersonaSchema,
+  contrasenaValida,
+  MENSAJE_CONTRASENA,
+  MENSAJE_CORREO,
+  MENSAJE_ENLACE,
+  MENSAJE_NOMBRE,
+  type PersonaRegistrada,
+} from "../shared/personas.js";
+import { anotarAdministracion } from "./auditoria-administracion.js";
+import { type AuthDeps, demasiadosIntentos, type LimiteIp } from "./auth.js";
+import { crearEnlace, entregaDelEnlace, usarEnlace } from "./enlaces.js";
+import { filaActiva, personaLegacyDe } from "./permisos-legacy.js";
+import { insertarPersonaLegacy } from "./seed-datos.js";
+import { requerirAdmin } from "./suplantacion.js";
+
+const SUPLANTANDO =
+  "No se puede registrar a una persona ni crear enlaces mientras se ve o se actúa como otra persona.";
+const OTRA_ADMINISTRADORA =
+  "No se puede crear un enlace para otra persona administradora: se hace con la orden enlace-admin en la propia máquina.";
+const YA_REGISTRADA = "Esa persona ya está registrada en la Lanzadera.";
+const NO_ACTIVA =
+  "Esa persona figura en el legacy, pero no está activa (de baja, bloqueada o sin activar): no se registra de nuevo ni se reactiva desde aquí.";
+const CORREO_REPETIDO =
+  "El legacy tiene ese correo repetido y solo se diferencia en mayúsculas: hay que resolverlo allí antes de registrar a la persona.";
+
+class Rechazo extends Error {
+  constructor(
+    readonly estado: number,
+    mensaje: string,
+  ) {
+    super(mensaje);
+  }
+}
+
+function mensajeDeAlta(error: z.ZodError): string {
+  const campos = new Set(error.issues.map((i) => i.path[0]));
+  return [campos.has("correo") && MENSAJE_CORREO, campos.has("nombre") && MENSAJE_NOMBRE]
+    .filter(Boolean)
+    .join(" ");
+}
+
+const accesoSchema = z.object({ token: z.string().min(1).max(512), password: z.unknown() });
+
+export function registrarPersonas(app: FastifyInstance, deps: AuthDeps, limite: LimiteIp): void {
+  const { db, ahora } = deps;
+
+  /** Exige una persona administradora real, sin suplantación en curso. */
+  async function requerirAdminSinSuplantar(
+    request: Parameters<typeof requerirAdmin>[1],
+    reply: FastifyReply,
+  ) {
+    const identidad = await requerirAdmin(deps, request, reply);
+    if (!identidad) return null;
+    if (identidad.suplantacion) {
+      await reply.code(403).send({ error: SUPLANTANDO });
+      return null;
+    }
+    return identidad;
+  }
+
+  app.post("/api/admin/personas", async (request, reply) => {
+    const identidad = await requerirAdminSinSuplantar(request, reply);
+    if (!identidad) return;
+    const entrada = altaPersonaSchema.safeParse(request.body);
+    if (!entrada.success) return reply.code(400).send({ error: mensajeDeAlta(entrada.error) });
+    const { correo, nombre } = entrada.data;
+    const momento = ahora();
+    // Nadie conoce esta contraseña: la persona elegirá la suya con el enlace.
+    const inutilizable = await hash(randomBytes(32).toString("base64url"));
+
+    try {
+      const id = await db.transaction().execute(async (trx) => {
+        // Serializa los altas del mismo correo: la segunda ve lo que dejó la primera.
+        await sql`SELECT pg_advisory_xact_lock(hashtext(${`alta-persona:${correo}`}))`.execute(trx);
+        const { rows } = await sql<{
+          activado: number;
+          fechabaja: Date | null;
+          fechabloqueo: Date | null;
+        }>`SELECT activado, fechabaja, fechabloqueo FROM lanzadera_legacy.tbusuariosaplicaciones
+          WHERE lower(btrim(correousuario)) = lower(btrim(${correo}))`.execute(trx);
+        if (rows.length > 1) throw new Rechazo(409, CORREO_REPETIDO);
+        const fila = rows[0];
+        if (fila && !filaActiva(fila)) throw new Rechazo(409, NO_ACTIVA);
+        const cuenta = await trx
+          .selectFrom("usuarios")
+          .select("id")
+          .where("email", "=", correo)
+          .executeTakeFirst();
+        if (cuenta) throw new Rechazo(409, YA_REGISTRADA);
+
+        if (!fila) {
+          await insertarPersonaLegacy(trx, {
+            correo,
+            nombre,
+            esAdministrador: false,
+            permisosAsignados: 0,
+            fechaAlta: momento,
+          });
+        }
+        const { id } = await trx
+          .insertInto("usuarios")
+          .values({ email: correo, nombre, cargo: "", password_hash: inutilizable })
+          .returning("id")
+          .executeTakeFirstOrThrow();
+        await anotarAdministracion(trx, {
+          momento,
+          actorId: identidad.actorId,
+          accion: "persona_registrada",
+          sujetoId: id,
+          detalle: { filaLegacy: fila ? "existente" : "creada" },
+        });
+        return id;
+      });
+      const registrada: PersonaRegistrada = { id, correo, nombre };
+      return reply.code(201).send(registrada);
+    } catch (error) {
+      if (error instanceof Rechazo) return reply.code(error.estado).send({ error: error.message });
+      throw error;
+    }
+  });
+
+  app.post("/api/admin/personas/:id/enlace", async (request, reply) => {
+    const identidad = await requerirAdminSinSuplantar(request, reply);
+    if (!identidad) return;
+    const parametros = z
+      .object({ id: z.coerce.number().int().positive() })
+      .safeParse(request.params);
+    if (!parametros.success) return reply.code(400).send({ error: "Identificador no válido." });
+    const persona = await db
+      .selectFrom("usuarios")
+      .select(["id", "email"])
+      .where("id", "=", parametros.data.id)
+      .executeTakeFirst();
+    if (!persona) return reply.code(404).send({ error: "La persona no existe." });
+    const estado = await personaLegacyDe(db, persona.email);
+    // Con un enlace se fija la contraseña: sería una forma de entrar como otra persona administradora.
+    if (estado?.esAdministrador && persona.id !== identidad.actorId) {
+      return reply.code(403).send({ error: OTRA_ADMINISTRADORA });
+    }
+    if (!estado?.activa) {
+      return reply
+        .code(409)
+        .send({ error: "Esa persona no está activa: no se le puede dar un enlace." });
+    }
+    const { token, expiraEn } = await db
+      .transaction()
+      .execute((trx) =>
+        crearEnlace(trx, { usuarioId: persona.id, actorId: identidad.actorId, ahora: ahora() }),
+      );
+    return reply
+      .code(201)
+      .header("Cache-Control", "no-store")
+      .send(entregaDelEnlace(token, expiraEn));
+  });
+
+  app.post("/api/acceso", async (request, reply) => {
+    if (limite.superado(request.ip, ahora().getTime())) return demasiadosIntentos(reply);
+    // Todo intento cuenta como fallo hasta que acaba bien.
+    limite.anotar(request.ip, ahora().getTime());
+    const entrada = accesoSchema.safeParse(request.body);
+    if (!entrada.success) return reply.code(400).send({ error: MENSAJE_ENLACE });
+    const { token, password } = entrada.data;
+    if (!contrasenaValida(password)) return reply.code(400).send({ error: MENSAJE_CONTRASENA });
+    if (!(await usarEnlace(db, { token, password, ahora: ahora() }))) {
+      return reply.code(400).send({ error: MENSAJE_ENLACE });
+    }
+    limite.devolver(request.ip);
+    return reply.code(204).send();
+  });
+}

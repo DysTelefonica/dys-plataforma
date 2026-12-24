@@ -2,14 +2,19 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import fastifyCookie from "@fastify/cookie";
 import fastifyStatic from "@fastify/static";
-import Fastify, { type FastifyInstance, type FastifyPluginAsync } from "fastify";
+import Fastify, {
+  type FastifyInstance,
+  type FastifyPluginAsync,
+  type FastifyServerOptions,
+} from "fastify";
 import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
-import { type Entorno, registrarAuth } from "./auth.js";
+import { crearLimiteIp, type Entorno, registrarAuth } from "./auth.js";
 import type { Database } from "./db.js";
 import type { ProveedorResumen } from "./resumen.js";
 import { resumenSintetico } from "./resumen-sintetico.js";
 import { registrarAvisos } from "./rutas-avisos.js";
+import { registrarPersonas } from "./rutas-personas.js";
 import { registrarResumen } from "./rutas-resumen.js";
 import { registrarSuplantacion } from "./rutas-suplantacion.js";
 import { registrarControlSuplantacion } from "./suplantacion.js";
@@ -29,6 +34,8 @@ export type AppOptions = {
   entorno?: Entorno;
   /** Plugins extra, registrados tras el control de suplantación. Hoy solo los usan las pruebas. */
   plugins?: FastifyPluginAsync[];
+  /** Registro de Fastify; por defecto, activo salvo en las pruebas. Las pruebas del registro lo capturan con él. */
+  logger?: FastifyServerOptions["logger"];
 };
 
 export async function buildApp({
@@ -41,10 +48,11 @@ export async function buildApp({
   trustProxy = false,
   entorno = { aplicacionesWeb: new Map(), entornoPruebas: false },
   plugins = [],
+  logger = process.env.NODE_ENV !== "test",
 }: AppOptions): Promise<FastifyInstance> {
   // Con un proxy de confianza (TRUST_PROXY), X-Forwarded-Proto decide si la cookie es Secure.
   const app = Fastify({
-    logger: process.env.NODE_ENV !== "test",
+    logger,
     trustProxy:
       typeof trustProxy === "number" ? (_direccion, salto) => salto < trustProxy : trustProxy,
   });
@@ -54,11 +62,24 @@ export async function buildApp({
 
   await app.register(fastifyCookie, { secret: sessionSecret });
 
+  // Las demás aplicaciones viven en subdominios del mismo sitio, y SameSite no las distingue: una escritura que el
+  // navegador declara de otro origen se rechaza. Sin la cabecera (no es un navegador) no hay cookie que aprovechar.
+  app.addHook("onRequest", async (request, reply) => {
+    const origen = request.headers["sec-fetch-site"];
+    if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return;
+    if (origen !== undefined && origen !== "same-origin") {
+      return reply.code(403).send({ error: "Petición rechazada: viene de otro sitio." });
+    }
+  });
+
   // El control de suplantación va antes que cualquier ruta o plugin: sus hooks solo alcanzan lo registrado después.
   registrarControlSuplantacion(app, { db, ahora });
 
   app.get("/api/healthz", async (): Promise<Health> => ({ status: "ok", commit }));
-  registrarAuth(app, { db, ahora }, entorno);
+  // Los fallos por IP son los mismos para el login y para el uso de un enlace de acceso.
+  const limite = crearLimiteIp();
+  registrarAuth(app, { db, ahora }, entorno, limite);
+  registrarPersonas(app, { db, ahora }, limite);
   registrarSuplantacion(app, { db, ahora });
   registrarAvisos(app, { db, ahora });
   registrarResumen(app, { db, ahora }, resumen);
@@ -66,6 +87,13 @@ export async function buildApp({
 
   if (webRoot && existsSync(join(webRoot, "index.html"))) {
     await app.register(fastifyStatic, { root: webRoot });
+    // El enlace de acceso viaja en el fragmento de esta página: nunca debe salir como Referer ni quedar en caché.
+    app.get("/acceso", (_request, reply) =>
+      reply
+        .header("Referrer-Policy", "no-referrer")
+        .header("Cache-Control", "no-store")
+        .sendFile("index.html", { cacheControl: false }),
+    );
     app.setNotFoundHandler((request, reply) => {
       if (request.method === "GET" && !request.url.startsWith("/api/")) {
         return reply.sendFile("index.html");

@@ -1,0 +1,110 @@
+import type { FastifyInstance } from "fastify";
+import { afterEach, describe, expect, it } from "vitest";
+import { buildApp } from "../src/server/app.js";
+import { loadDatabaseUrl } from "../src/server/config.js";
+import { createDb } from "../src/server/db.js";
+import { sembrar } from "../src/server/seed-datos.js";
+import {
+  CREDENCIALES,
+  contrasenaDe,
+  contrasenaNueva,
+  correoNuevo,
+  MARTA,
+  nombreNuevo,
+  SESSION_SECRET,
+} from "./helpers.js";
+
+let app: FastifyInstance;
+afterEach(() => app.close());
+
+describe("S7 · el registro de la aplicación no contiene datos personales ni secretos", () => {
+  it("al entrar, registrar, crear un enlace y usarlo no aparecen correos, nombres, tokens ni contraseñas", async () => {
+    const lineas: string[] = [];
+    const db = createDb(loadDatabaseUrl());
+    await sembrar(db, CREDENCIALES);
+    // El registro real de Fastify, al máximo detalle, recogido en memoria.
+    app = await buildApp({
+      commit: "test",
+      db,
+      sessionSecret: SESSION_SECRET,
+      logger: { level: "trace", stream: { write: (linea: string) => void lineas.push(linea) } },
+    });
+
+    const correo = correoNuevo();
+    const nombre = nombreNuevo();
+    const nueva = contrasenaNueva();
+    const mala = contrasenaNueva();
+
+    const fallido = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email: MARTA, password: mala },
+    });
+    expect(fallido.statusCode).toBe(401);
+    const entrada = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email: MARTA, password: contrasenaDe(MARTA) },
+    });
+    expect(entrada.statusCode).toBe(204);
+    const c = entrada.cookies[0];
+    const cookie = `${c?.name}=${c?.value}`;
+    const registro = await app.inject({
+      method: "POST",
+      url: "/api/admin/personas",
+      headers: { cookie },
+      payload: { correo, nombre },
+    });
+    expect(registro.statusCode).toBe(201);
+    const repetido = await app.inject({
+      method: "POST",
+      url: "/api/admin/personas",
+      headers: { cookie },
+      payload: { correo, nombre },
+    });
+    expect(repetido.statusCode).toBe(409);
+    const { id } = registro.json();
+    const enlace = await app.inject({
+      method: "POST",
+      url: `/api/admin/personas/${id}/enlace`,
+      headers: { cookie },
+    });
+    expect(enlace.statusCode).toBe(201);
+    const { token } = enlace.json();
+    const malo = await app.inject({
+      method: "POST",
+      url: "/api/acceso",
+      payload: { token: `${token}x`, password: nueva },
+    });
+    expect(malo.statusCode).toBe(400);
+    const uso = await app.inject({
+      method: "POST",
+      url: "/api/acceso",
+      payload: { token, password: nueva },
+    });
+    expect(uso.statusCode).toBe(204);
+
+    const registroCompleto = lineas.join("");
+    // Prueba de que se ha capturado el registro de verdad: las peticiones están ahí.
+    expect(registroCompleto).toContain("/api/admin/personas");
+    expect(registroCompleto).toContain("/api/acceso");
+    expect(registroCompleto).toContain("/api/auth/login");
+    const secretos = [
+      MARTA,
+      MARTA.split("@")[0] ?? "?",
+      "Persona Prueba01",
+      correo,
+      correo.split("@")[0] ?? "?",
+      nombre,
+      token,
+      nueva,
+      mala,
+      contrasenaDe(MARTA),
+      CREDENCIALES.personas,
+      c?.value ?? "?",
+    ];
+    for (const secreto of secretos) {
+      expect(registroCompleto, secreto).not.toContain(secreto);
+    }
+  });
+});

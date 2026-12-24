@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { type Kysely, sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { buildApp } from "../src/server/app.js";
 import { createDb, type Database } from "../src/server/db.js";
 import {
   administradoresLegacy,
@@ -10,10 +11,20 @@ import {
 } from "../src/server/permisos-legacy.js";
 import { sembrar } from "../src/server/seed-datos.js";
 import { NINGUN_PERMISO } from "../src/shared/permisos.js";
-import { CREDENCIALES, conBd, JORGE, LUCIA, MARTA } from "./helpers.js";
+import {
+  CREDENCIALES,
+  conBd,
+  contrasenaDe,
+  correoNuevo,
+  JORGE,
+  LUCIA,
+  MARTA,
+  nombreNuevo,
+  SESSION_SECRET,
+} from "./helpers.js";
 
 /*
- * S8: la lectura de `lanzadera_legacy` funciona con un rol que solo tiene los GRANT de
+ * S8 y S11: la lectura de `lanzadera_legacy` funciona con un rol que solo tiene los GRANT de
  * config/permisos-rol.sql y no puede leer ninguna columna de contraseña: lo que se aplica es lo que se prueba.
  */
 const PERMISOS = readFileSync(new URL("../config/permisos-rol.sql", import.meta.url), "utf8");
@@ -30,6 +41,11 @@ beforeAll(async () => {
   await sembrar(dueno, CREDENCIALES);
   await sql.raw(`CREATE ROLE ${ROL} LOGIN PASSWORD '${CLAVE}'`).execute(dueno);
   for (const grant of GRANTS) await sql.raw(grant.replaceAll("<rol>", ROL)).execute(dueno);
+  // En la base común el rol es el dueño de su propio esquema `lanzadera`; aquí se le dan esos permisos a mano.
+  // Sobre `lanzadera_legacy` solo tiene lo que dice el fichero.
+  await sql.raw(`GRANT USAGE ON SCHEMA lanzadera TO ${ROL}`).execute(dueno);
+  await sql.raw(`GRANT ALL ON ALL TABLES IN SCHEMA lanzadera TO ${ROL}`).execute(dueno);
+  await sql.raw(`GRANT ALL ON ALL SEQUENCES IN SCHEMA lanzadera TO ${ROL}`).execute(dueno);
   const url = new URL(process.env.DATABASE_URL ?? "");
   url.username = ROL;
   url.password = CLAVE;
@@ -77,5 +93,89 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
       activa: true,
       esAdministrador: false,
     });
+  });
+
+  it("las contraseñas de las personas no se pueden leer ni escribir", async () => {
+    const antes = await conBd((db) => personaLegacyDe(db, LUCIA));
+    for (const orden of [
+      "INSERT INTO lanzadera_legacy.tbusuariosaplicaciones (correousuario, password) VALUES ('x@ejemplo.invalid', 'x')",
+      "INSERT INTO lanzadera_legacy.tbusuariosaplicaciones (correousuario, passincialplana) VALUES ('x@ejemplo.invalid', 'x')",
+      `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET password = 'x' WHERE correousuario = '${LUCIA}'`,
+      `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET passincialplana = 'x' WHERE correousuario = '${LUCIA}'`,
+    ]) {
+      await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(/permission denied/);
+    }
+    const filas = await sql<{ password: string | null; passincialplana: string | null }>`
+      SELECT password, passincialplana FROM lanzadera_legacy.tbusuariosaplicaciones
+      WHERE correousuario = ${LUCIA}`.execute(dueno);
+    expect(filas.rows[0]).toEqual({ password: null, passincialplana: null });
+    expect(await conBd((db) => personaLegacyDe(db, LUCIA))).toEqual(antes);
+  });
+
+  it("no puede modificar ni borrar personas", async () => {
+    const nombre = async () =>
+      (
+        await sql<{ nombre: string }>`SELECT nombre FROM lanzadera_legacy.tbusuariosaplicaciones
+          WHERE correousuario = ${LUCIA}`.execute(dueno)
+      ).rows[0]?.nombre;
+    const antes = await nombre();
+    for (const orden of [
+      `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET nombre = 'otro' WHERE correousuario = '${LUCIA}'`,
+      `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET activado = 0 WHERE correousuario = '${LUCIA}'`,
+      `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET esadministrador = 'Sí' WHERE correousuario = '${LUCIA}'`,
+      `DELETE FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = '${LUCIA}'`,
+      "DELETE FROM lanzadera_legacy.tbusuariosaplicaciones",
+    ]) {
+      await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(/permission denied/);
+    }
+    expect(await nombre()).toBe(antes);
+  });
+
+  it("registrar a una persona (S1) funciona con él, sin ids explícitos ni contraseñas", async () => {
+    // La aplicación completa, con la conexión del rol: lo que se aplica es lo que se prueba.
+    const url = new URL(process.env.DATABASE_URL ?? "");
+    url.username = ROL;
+    url.password = CLAVE;
+    const app = await buildApp({
+      commit: "test",
+      db: createDb(url.href),
+      sessionSecret: SESSION_SECRET,
+    });
+    try {
+      const entrada = await app.inject({
+        method: "POST",
+        url: "/api/auth/login",
+        payload: { email: MARTA, password: contrasenaDe(MARTA) },
+      });
+      expect(entrada.statusCode).toBe(204);
+      const c = entrada.cookies[0];
+      const correo = correoNuevo();
+      const nombre = nombreNuevo();
+      const res = await app.inject({
+        method: "POST",
+        url: "/api/admin/personas",
+        headers: { cookie: `${c?.name}=${c?.value}` },
+        payload: { correo, nombre },
+      });
+      expect(res.statusCode).toBe(201);
+      const { rows } = await sql<Record<string, unknown>>`
+        SELECT * FROM lanzadera_legacy.tbusuariosaplicaciones
+        WHERE correousuario = ${correo}`.execute(dueno);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        nombre,
+        activado: -1,
+        esadministrador: "No",
+        password: null,
+        passincialplana: null,
+      });
+      expect(rows[0]?.id).toEqual(expect.any(Number));
+      expect(await conBd((db) => personaLegacyDe(db, correo))).toEqual({
+        activa: true,
+        esAdministrador: false,
+      });
+    } finally {
+      await app.close();
+    }
   });
 });

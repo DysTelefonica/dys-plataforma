@@ -10,7 +10,7 @@ import {
 } from "../shared/suplantacion.js";
 import type { AuthDeps } from "./auth.js";
 import type { Database } from "./db.js";
-import { administradoresLegacy, personaLegacyDe } from "./permisos-legacy.js";
+import { activasLegacy, administradoresLegacy, personaLegacyDe } from "./permisos-legacy.js";
 import {
   anotarEvento,
   aSuplantacionPublica,
@@ -275,10 +275,9 @@ export function registrarSuplantacion(app: FastifyInstance, deps: AuthDeps): voi
       .select(["id", "nombre", "cargo", "email"])
       .orderBy("nombre")
       .execute();
-    const administradores = await administradoresLegacy(
-      db,
-      filas.map((p) => p.email),
-    );
+    const correos = filas.map((p) => p.email);
+    const administradores = await administradoresLegacy(db, correos);
+    const activas = await activasLegacy(db, correos);
     return {
       personas: filas.map((p) => ({
         id: p.id,
@@ -286,6 +285,7 @@ export function registrarSuplantacion(app: FastifyInstance, deps: AuthDeps): voi
         cargo: p.cargo,
         email: p.email,
         esAdmin: administradores.has(p.email.toLowerCase()),
+        activa: activas.has(p.email.toLowerCase()),
       })),
     };
   });
