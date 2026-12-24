@@ -1,4 +1,3 @@
-import { type ActualizarInforme, actualizarInformeSchema } from "../shared/actualizar-informe";
 import {
   type CuerpoAlta,
   type PropuestaAlta,
@@ -663,18 +662,6 @@ export const quitarEmpresa = (expediente: number, relacion: number, actuando: bo
     null,
     actuando,
   );
-
-/** «Actualizar para informe» (EXP-074): recalcula JuridicaExp de las No Conformidades y devuelve cuántas cambió. */
-export async function actualizarInforme(
-  expediente: number,
-  actuando: boolean,
-): Promise<ActualizarInforme> {
-  const res = await enviar(
-    `/api/expedientes/${encodeURIComponent(String(expediente))}/actualizar-informe`,
-    { method: "POST", headers: actuando ? { "X-Confirmar-Actuar": "1" } : undefined },
-  );
-  return actualizarInformeSchema.parse(await res.json());
-}
 
 /** Cambiar Tipo: devuelve el expediente y cómo ha quedado. «Actuar como» exige su confirmación. */
 export async function cambiarTipo(

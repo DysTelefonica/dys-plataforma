@@ -525,7 +525,7 @@ export async function seccionAnexos(run: Run, id: number): Promise<void> {
   });
 }
 
-// ── NC-1: JuridicaExp (EXP-074 y EXP-111) ────────────────────────────────────────────────────────
+// ── NC-1: JuridicaExp (EXP-111) ────────────────────────────────────────────────────────
 
 type FilaNc = { id: number; juridicaexp: string | null; version: string; resto: Fila };
 
@@ -716,51 +716,20 @@ export async function seccionNcJuridicaexp(run: Run, id: number): Promise<void> 
       "registra",
     );
 
-  // 1) «Actualizar para informe» (EXP-074): escribe las dos del AM (NULL y texto antiguo) y no la de control.
-  const informe = await ejecutar(
-    run,
-    S,
-    "POST Actualizar para informe",
-    id,
-    () => peticion(run, "POST", `${URL_EXP(id)}/actualizar-informe`),
-    200,
-    "no-registra",
-  );
-  comprobarFila(run, S, "respuesta: dos No Conformidades actualizadas", cuerpoDe(informe), {
-    actualizadas: 2,
-  });
-  let estado = await comprobarNcs("Actualizar para informe", esDosRaices, true, previas);
-  const informe2 = await ejecutar(
-    run,
-    S,
-    "POST Actualizar para informe otra vez",
-    id,
-    () => peticion(run, "POST", `${URL_EXP(id)}/actualizar-informe`),
-    200,
-    "no-registra",
-  );
-  comprobarFila(
-    run,
-    S,
-    "respuesta: ninguna actualizada (la cadena no cambió)",
-    cuerpoDe(informe2),
-    { actualizadas: 0 },
-  );
-  estado = await comprobarNcs("Actualizar para informe repetido", esDosRaices, "no", estado);
-
-  // 2) Quitar el subcontratista: la cadena solo lleva raíces contratistas, así que no se escribe nada.
+  // 1) Quitar el subcontratista: la cadena solo lleva raíces contratistas, y recalcularla reescribe las dos del AM
+  // (NULL y texto antiguo) sin tocar la de control.
   await quitar("DELETE quitar el subcontratista", a2);
-  estado = await comprobarNcs("quitar un subcontratista", esDosRaices, "no", estado);
+  let estado = await comprobarNcs("quitar un subcontratista", esDosRaices, true, previas);
 
-  // 3) Quitar una raíz: la cadena pasa a tener solo la primera empresa.
+  // 2) Quitar una raíz: la cadena pasa a tener solo la primera empresa.
   await quitar("DELETE quitar la empresa de consorcio propio", propio);
   estado = await comprobarNcs("quitar una raíz", (v) => v === textoA1, true, estado);
 
-  // 4) Rechazo: la empresa repetida en su nivel no escribe nada.
+  // 3) Rechazo: la empresa repetida en su nivel no escribe nada.
   await colocar("POST empresa repetida en el mismo nivel", a1, null, 409, "no-registra");
   estado = await comprobarNcs("rechazo por empresa repetida", (v) => v === textoA1, "no", estado);
 
-  // 5) Quitar la última raíz: la cadena vacía se guarda como NULL.
+  // 4) Quitar la última raíz: la cadena vacía se guarda como NULL.
   await quitar("DELETE quitar la última raíz", a1);
   estado = await comprobarNcs(
     "quitar la última raíz (cadena vacía)",
@@ -769,7 +738,7 @@ export async function seccionNcJuridicaexp(run: Run, id: number): Promise<void> 
     estado,
   );
 
-  // 6) Restaurar el árbol del AM: de una raíz a dos, y el subcontratista no cambia la cadena.
+  // 5) Restaurar el árbol del AM: de una raíz a dos, y el subcontratista no cambia la cadena.
   await colocar("POST restaurar la primera raíz", a1, null);
   estado = await comprobarNcs("restaurar la primera raíz", (v) => v === textoA1, true, estado);
   await colocar("POST restaurar la raíz de consorcio propio", propio, null);
@@ -788,7 +757,7 @@ export async function seccionNcJuridicaexp(run: Run, id: number): Promise<void> 
     contratistaprincipal: SI,
   });
 
-  // 7) Retirada de las tres (solo por id capturado y código CERT-): las del AM impedirían eliminarlo (EXP-130).
+  // 6) Retirada de las tres (solo por id capturado y código CERT-): las del AM impedirían eliminarlo (EXP-130).
   const retiradas = await retirarNc(run.db, [ncA, ncB, ncC]);
   comprobar(
     run,

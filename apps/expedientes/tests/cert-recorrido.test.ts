@@ -35,7 +35,7 @@ const tsx = new URL("../node_modules/tsx/dist/cli.mjs", import.meta.url).pathnam
 const CLI = "scripts/cert/recorrido-escrituras.ts";
 
 /** Las comprobaciones de un recorrido completo en la base desechable (con la matrícula automática T-AUT). */
-const COMPROBACIONES = 507;
+const COMPROBACIONES = 495;
 
 /** `desechable`: solo la base de las pruebas puede pedir la matrícula automática T-AUT-NNN (EXP-104). */
 const ejecutar = (url: string | undefined, propietario?: string, desechable = false) => {

@@ -260,11 +260,11 @@ WHERE NOT EXISTS (SELECT 1 FROM expedientes_legacy.tbexpedientesjuridicas t WHER
 -- NC-1 (#45, odd/tasks/nc1-juridicaexp.md): `TbNoConformidades.JuridicaExp` en la misma transacción que las empresas.
 -- Fixture primero: cinco empresas (99700030-99700034), ocho expedientes (99730-99737, «UAT-NC-01» a «UAT-NC-08») y
 -- sus no conformidades (99741001-99741011, en `noconformidades_legacy.tbnoconformidades`, que solo existe en la réplica
--- desechable, migración 0016). Cada expediente cubre una regla; los casos MU36 a MU40 y MD14 a MD21 y
+-- desechable, migración 0016). Cada expediente cubre una regla; los casos MU40 y MD14 a MD21 y
 -- `tests/juridica-nc.test.ts` parten de este estado:
 --   99730 alta y cambio     sin empresas; dos NC: una con `juridicaexp` vacío y otra con un valor viejo «ANTIGUA».
 --   99731 quitar (UTE)      dos contratistas principales (UNC30 y UNC31) y dos NC con «UNC30|UNC31».
---   99732 actualizar        un contratista principal (UNC32) y dos NC desfasadas («DESACTUALIZADA» y vacía).
+--   99732 desfasado         un contratista principal (UNC32) y dos NC desfasadas («DESACTUALIZADA» y vacía).
 --   99733 control          un contratista principal (UNC30) y una NC «UAT-NC-CONTROL»: ninguna escritura de los
 --                           demás expedientes la toca.
 --   99734 sin NC            un contratista principal (UNC30) y ninguna NC: las escrituras funcionan igual.
@@ -296,7 +296,7 @@ SELECT v.id, v.titulo, v.codexp, v.largo, v.nem, 'No', 'No', 'No', 'Sí', 'Exped
 FROM (VALUES
   (99730, 'UAT NC: alta y cambio de empresas', 'UAT-NC-01', 'EXP-UAT-NC-01', 'UATNC01'),
   (99731, 'UAT NC: quitar de expediente (UTE)', 'UAT-NC-02', 'EXP-UAT-NC-02', 'UATNC02'),
-  (99732, 'UAT NC: actualizar para informe', 'UAT-NC-03', 'EXP-UAT-NC-03', 'UATNC03'),
+  (99732, 'UAT NC: cadena desfasada', 'UAT-NC-03', 'EXP-UAT-NC-03', 'UATNC03'),
   (99733, 'UAT NC: expediente de control', 'UAT-NC-04', 'EXP-UAT-NC-04', 'UATNC04'),
   (99734, 'UAT NC: sin no conformidades', 'UAT-NC-05', 'EXP-UAT-NC-05', 'UATNC05'),
   (99735, 'UAT NC: renombrar la empresa', 'UAT-NC-06', 'EXP-UAT-NC-06', 'UATNC06'),

@@ -168,71 +168,6 @@ test(titulo("MD15"), async ({ page }) => {
   expect(cadenas(final, 99741010)).toEqual(["UNC30"]);
 });
 
-test(titulo("MD16"), async ({ page }) => {
-  const reg = new Registro("MD16");
-  await iniciarSesion(page, "tramitadora");
-  restablecer(reg);
-  const inicial = estado(reg);
-  expect(cadenas(inicial, 99741005, 99741006)).toEqual(["DESACTUALIZADA", null]);
-
-  const primera = await llamar(
-    reg,
-    page.request.post("/api/expedientes/99732/actualizar-informe"),
-    "POST actualizar-informe de 99732 (1.ª vez)",
-  );
-  expect(primera.estado).toBe(200);
-  expect(primera.json()).toEqual({ actualizadas: 2 });
-  const uno = estado(reg);
-  expect(cadenas(uno, 99741005, 99741006)).toEqual(["UNC32", "UNC32"]);
-
-  const segunda = await llamar(
-    reg,
-    page.request.post("/api/expedientes/99732/actualizar-informe"),
-    "POST actualizar-informe de 99732 (2.ª vez)",
-  );
-  expect(segunda.estado).toBe(200);
-  expect(segunda.json()).toEqual({ actualizadas: 0 });
-  const dos = estado(reg);
-  expect(dos.get(99741005)).toEqual(uno.get(99741005));
-  expect(dos.get(99741006)).toEqual(uno.get(99741006));
-
-  const sinNc = await llamar(
-    reg,
-    page.request.post("/api/expedientes/99734/actualizar-informe"),
-    "POST actualizar-informe de 99734 (sin no conformidades)",
-  );
-  expect(sinNc.estado).toBe(200);
-  expect(sinNc.json()).toEqual({ actualizadas: 0 });
-  const noExiste = await llamar(
-    reg,
-    page.request.post("/api/expedientes/99799999/actualizar-informe"),
-    "POST actualizar-informe de un expediente que no existe",
-  );
-  expect(noExiste.estado).toBe(404);
-  expect(noExiste.json().error).toBe("Expediente no encontrado.");
-  const malo = await llamar(
-    reg,
-    page.request.post("/api/expedientes/abc/actualizar-informe"),
-    "POST actualizar-informe de «abc»",
-  );
-  expect(malo.estado).toBe(400);
-  expect(malo.json().error).toBe("El identificador del expediente no es válido.");
-  const final = estado(reg);
-  intactas(
-    inicial,
-    final,
-    99741001,
-    99741002,
-    99741003,
-    99741004,
-    99741007,
-    99741008,
-    99741009,
-    99741010,
-    99741011,
-  );
-});
-
 test(titulo("MD17"), async () => {
   const reg = new Registro("MD17");
   const resumen = vitest(reg, "tests/juridica-nc.test.ts", "-t", "reglas de la cadena");
@@ -357,7 +292,6 @@ test(titulo("MD19"), async ({ page, browser }) => {
       ],
       ["PATCH", () => r.patch(`${POR_EXPEDIENTE(99737)}/99719010`, { data: { idpadre: null } })],
       ["DELETE", () => r.delete(`${POR_EXPEDIENTE(99731)}/99719001`)],
-      ["POST actualizar-informe", () => r.post("/api/expedientes/99732/actualizar-informe")],
     ] as const) {
       const res = await llamar(reg, peticion(), `${metodo} (${quien})`);
       expect(res.estado, `${metodo} ${quien}`).toBe(esperado);
@@ -400,7 +334,7 @@ test(titulo("MD20"), async ({ page }) => {
   intactas(inicial, estado(reg), ...[...inicial.keys()]);
 
   const atomicidad = vitest(reg, "tests/juridica-nc.test.ts", "-t", "atomicidad");
-  expect(atomicidad).toMatch(/\b6 passed\b/);
+  expect(atomicidad).toMatch(/\b5 passed\b/);
   expect(atomicidad).not.toMatch(/failed/);
   const rol = vitest(reg, "tests/juridica-nc.test.ts", "-t", "el rol de la web");
   expect(rol).toMatch(/\b2 passed\b/);
@@ -439,15 +373,6 @@ test(titulo("MD21"), async ({ page }) => {
       )
     ).estado,
   ).toBe(200);
-  expect(
-    (
-      await llamar(
-        reg,
-        page.request.post("/api/expedientes/99732/actualizar-informe"),
-        "POST actualizar-informe de 99732",
-      )
-    ).estado,
-  ).toBe(200);
   const cuerpo = { nombre: "UAT NC renombrar", cif: "UATC-0034", tramitadoraHps: "No" };
   expect(
     (
@@ -475,16 +400,12 @@ test(titulo("MD21"), async ({ page }) => {
   const despues = huellas();
   expect(despues).toEqual(antes);
   const cadenasDespues = estado(reg);
-  expect(cadenas(cadenasDespues, 99741001, 99741003, 99741005)).toEqual([
-    "UNC30",
-    "UNC30",
-    "UNC32",
-  ]);
+  expect(cadenas(cadenasDespues, 99741001, 99741003)).toEqual(["UNC30", "UNC30"]);
 
   // El registro se escribe al vuelo: se da un margen a que llegue al fichero.
   await page.waitForTimeout(500);
   const lineas = lineasDeRegistro(reg, "expediente.juridicaexp.update");
-  expect(lineas.length).toBeGreaterThanOrEqual(5);
+  expect(lineas.length).toBeGreaterThanOrEqual(4);
   for (const l of lineas) {
     const texto = JSON.stringify(l);
     expect(texto).toContain('"success"');
