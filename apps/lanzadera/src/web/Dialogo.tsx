@@ -27,7 +27,10 @@ export function Dialogo({ titulo, descripcion, icono, onCerrar, children }: Prop
       className="mid"
       aria-labelledby={tituloId}
       aria-describedby={descripcion ? descripcionId : undefined}
-      onClose={onCerrar}
+      onClose={(e) => {
+        // React propaga también el cierre de un diálogo abierto dentro de este: solo cuenta el propio.
+        if (e.target === e.currentTarget) onCerrar();
+      }}
     >
       <div className="dh">
         <Icon nombre={icono} tam="lg" />

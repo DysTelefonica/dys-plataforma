@@ -750,65 +750,6 @@
     "ref": "odd/tasks/fase3-catalogos.md L11 (tbexpedientesjuridicas.idsuministrador no cuenta) · src/server/empresas-escritura.ts · tests/empresas-escritura.test.ts «L11»"
   },
   {
-    "id": "MU36",
-    "area": "Informe",
-    "titulo": "«Actualizar para informe» en la ficha actualiza el expediente y lo confirma",
-    "audiencia": "usuario",
-    "origen": "solicitado",
-    "criterio": "DADO una tramitadora con la ficha de un expediente abierta, CUANDO pulsa «Actualizar para informe» en la cabecera, ENTONCES la web recalcula los datos del expediente que leen los informes y se lo confirma sin error.",
-    "pasos": [
-      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
-      "Abre (dirección del entorno)/expedientes/99732 (EXP-UAT-NC-03); el botón «Actualizar para informe» está en la cabecera, junto al estado y el tipo.",
-      "Pulsa «Actualizar para informe»."
-    ],
-    "esperado": "Aparece «Datos del expediente actualizados para el informe.», no hay ningún aviso de error y la ficha sigue abierta con sus datos. Qué cambia en los datos de otras aplicaciones lo comprueba MD16.",
-    "ref": "00_EXPEDIENTES forms/Form_FormExpediente.cls:10-31 (ComandoActualizarCompleto_Click, «Actualizar para informe») y :195-197 (visible con un expediente abierto) · classes/ExpedienteEntidadOperaciones.cls:90-96 y :147-150 · EXP-074 · odd/tasks/nc1-juridicaexp.md S1 y S3"
-  },
-  {
-    "id": "MU37",
-    "area": "Permisos",
-    "titulo": "El técnico no ve «Actualizar para informe»",
-    "audiencia": "usuario",
-    "origen": "solicitado",
-    "criterio": "DADO una persona con perfil técnico, CUANDO abre la ficha de un expediente, ENTONCES la cabecera no ofrece «Actualizar para informe».",
-    "pasos": [
-      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
-      "Abre (dirección del entorno)/expedientes/99732."
-    ],
-    "esperado": "La cabecera muestra el código, el título, el estado, el tipo y «Volver a la bandeja», sin el botón «Actualizar para informe». Si la petición se hiciera por la API, MD19 comprueba que responde 403.",
-    "ref": "00_EXPEDIENTES catálogo EXP-074 («Sólo administradores») · src/server/suministradores.ts (exigirTramitacion) · odd/tasks/nc1-juridicaexp.md S4"
-  },
-  {
-    "id": "MU38",
-    "area": "Permisos",
-    "titulo": "En «Ver como» la ficha no ofrece «Actualizar para informe»",
-    "audiencia": "usuario",
-    "origen": "solicitado",
-    "criterio": "DADO una administradora que ve la web como una tramitadora, CUANDO abre la ficha de un expediente, ENTONCES la ficha es de solo lectura y no ofrece «Actualizar para informe».",
-    "pasos": [
-      "Inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
-      "Abre «Personas», pulsa «Ver como Tramitadora», escribe un motivo y pulsa «Empezar a ver como Tramitadora».",
-      "Abre (dirección del entorno)/expedientes/99732."
-    ],
-    "esperado": "El aviso «Suplantación activa: solo lectura» sigue visible, la ficha se ve completa y la cabecera no tiene el botón «Actualizar para informe». Si la petición se hiciera por la API, MD19 comprueba que responde 403.",
-    "ref": "src/server/identidad/provisional/suplantacion.ts (hook: 403 en «Ver como») · skill identidad-suplantacion · odd/tasks/nc1-juridicaexp.md S4"
-  },
-  {
-    "id": "MU39",
-    "area": "Permisos",
-    "titulo": "En «Actuar como» «Actualizar para informe» se hace en nombre de la tramitadora",
-    "audiencia": "usuario",
-    "origen": "solicitado",
-    "criterio": "DADO una administradora que actúa como la tramitadora, CUANDO pulsa «Actualizar para informe» en la ficha de un expediente, ENTONCES se actualiza el expediente, se confirma y el aviso de suplantación sigue visible.",
-    "pasos": [
-      "Inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
-      "Abre «Personas», pulsa «Ver como Tramitadora», escribe un motivo y «Empezar a ver como Tramitadora»; después «Actuar como Tramitadora», escribe un motivo y «Empezar a actuar como Tramitadora».",
-      "Abre (dirección del entorno)/expedientes/99732 y pulsa «Actualizar para informe»."
-    ],
-    "esperado": "Aparece «Datos del expediente actualizados para el informe.» y el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario» sigue visible.",
-    "ref": "00_EXPEDIENTES forms/Form_FormExpediente.cls:10-31 (ComandoActualizarCompleto_Click, «Actualizar para informe») y :195-197 (visible con un expediente abierto) · classes/ExpedienteEntidadOperaciones.cls:90-96 y :147-150 · EXP-074 · odd/tasks/nc1-juridicaexp.md S1 y S3 · skill identidad-suplantacion"
-  },
-  {
     "id": "MU40",
     "area": "Ficha",
     "titulo": "Quitar una empresa de un expediente con no conformidades funciona igual y no da error",
@@ -857,22 +798,6 @@
     "ref": "00_EXPEDIENTES classes/ExpedienteSuministradorServicio.cls:239-281 (EliminarRelacion) · classes/ExpedienteEntidadOperaciones.cls:92-96 (Null si la cadena está vacía) · EXP-111 · 00_EXPEDIENTES modules/FUNCIONES UTILES.bas:5442-5467 (ActualizarNCsContratistas) · classes/ExpedienteEntidadOperaciones.cls:90-96 y :147-150 · classes/ExpedienteSuministradorServicio.cls:61-73, :119-133 y :256-268 (misma transacción de las empresas) · src/server/juridica-nc.ts · odd/tasks/nc1-juridicaexp.md S1 (SANEAMIENTO, corr. 97fe4cf3)"
   },
   {
-    "id": "MD16",
-    "area": "No conformidades",
-    "titulo": "«Actualizar para informe» (EXP-074) recalcula JuridicaExp, no escribe lo que no cambia y rechaza lo que no existe",
-    "audiencia": "desarrollo",
-    "origen": "solicitado",
-    "criterio": "DADO un expediente con no conformidades desfasadas, uno sin no conformidades y ids que no existen o mal formados, CUANDO una tramitadora pide «Actualizar para informe» por la API, ENTONCES se actualizan solo las no conformidades que difieren, una segunda petición no escribe nada, el expediente sin no conformidades responde 0 y los ids no válidos se rechazan sin tocar nada.",
-    "pasos": [
-      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
-      "Restablece el fixture y consulta las no conformidades del 99732 («DESACTUALIZADA» y vacía).",
-      "POST /api/expedientes/99732/actualizar-informe dos veces seguidas; consulta tras cada una.",
-      "POST /api/expedientes/99734/actualizar-informe (sin no conformidades), /api/expedientes/99799999/actualizar-informe y /api/expedientes/abc/actualizar-informe."
-    ],
-    "esperado": "La primera petición responde 200 {\"actualizadas\":2} y las filas 99741005 y 99741006 valen «UNC32»; la segunda 200 {\"actualizadas\":0} sin cambiar `xmin`. El 99734 responde 200 {\"actualizadas\":0}; el id que no existe 404 «Expediente no encontrado.» y «abc» 400 «El identificador del expediente no es válido.»; el resto de filas no cambia.",
-    "ref": "00_EXPEDIENTES forms/Form_FormExpediente.cls:10-31 (ComandoActualizarCompleto_Click, «Actualizar para informe») y :195-197 (visible con un expediente abierto) · classes/ExpedienteEntidadOperaciones.cls:90-96 y :147-150 · EXP-074 · odd/tasks/nc1-juridicaexp.md S1 y S3"
-  },
-  {
     "id": "MD17",
     "area": "No conformidades",
     "titulo": "La cadena sigue la regla exacta del legacy: UTE, orden, nemotécnico o nombre, sin recortar y NULL si queda vacía",
@@ -909,10 +834,10 @@
     "titulo": "Técnico, sin sesión, «Ver como» y «Actuar como» sin confirmar no escriben empresas ni no conformidades",
     "audiencia": "desarrollo",
     "origen": "solicitado",
-    "criterio": "DADO un técnico, una petición sin sesión, una administradora en «Ver como» y en «Actuar como» sin confirmar, CUANDO intentan colocar, mover o quitar una empresa o pedir «Actualizar para informe», ENTONCES reciben 403, 401, 403 y 428 y no se escribe nada ni en las empresas ni en las no conformidades.",
+    "criterio": "DADO un técnico, una petición sin sesión, una administradora en «Ver como» y en «Actuar como» sin confirmar, CUANDO intentan colocar, mover o quitar una empresa, ENTONCES reciben 403, 401, 403 y 428 y no se escribe nada ni en las empresas ni en las no conformidades.",
     "pasos": [
       "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
-      "Por la API, con cada identidad: POST y PATCH y DELETE sobre /api/expedientes/99732/suministradores y POST sobre /api/expedientes/99732/actualizar-informe.",
+      "Por la API, con cada identidad: POST y PATCH y DELETE sobre /api/expedientes/99732/suministradores.",
       "Compara la huella de las no conformidades (valor y `xmin`) y de los vínculos antes y después."
     ],
     "esperado": "El técnico recibe 403 «Solo las personas tramitadoras pueden modificar las empresas del expediente.», la petición sin sesión 401 «Sesión no iniciada.», «Ver como» 403 «Solo lectura: estás viendo como otra persona» y «Actuar como» sin la cabecera de confirmación 428 «Confirma la acción: falta la cabecera X-Confirmar-Actuar.». La huella no cambia.",
@@ -931,7 +856,7 @@
       "POST /api/expedientes/99730/suministradores con la empresa 99700030; consulta vínculos, cabecera y no conformidades; retira el disparador.",
       "Ejecuta `pnpm test tests/juridica-nc.test.ts -t \"atomicidad\"` y `-t \"el rol de la web\"`."
     ],
-    "esperado": "La petición responde 500; 99730 sigue sin vínculos y sus no conformidades conservan valor y `xmin`; no hay filas nuevas de último cambio. Vitest pasa las 6 pruebas de atomicidad (alta, quitar y mover, fallo del expediente, rechazo 409, renombrar y «Actualizar para informe») y las 2 del rol: con `GRANT SELECT` y `GRANT UPDATE (juridicaexp)` escribe 201 (sin ningún privilegio de escritura sobre Gestión de Riesgos) y sin el `UPDATE` responde 500 sin dejar nada.",
+    "esperado": "La petición responde 500; 99730 sigue sin vínculos y sus no conformidades conservan valor y `xmin`; no hay filas nuevas de último cambio. Vitest pasa las 5 pruebas de atomicidad (alta, quitar y mover, fallo del expediente, rechazo 409 y renombrar) y las 2 del rol: con `GRANT SELECT` y `GRANT UPDATE (juridicaexp)` escribe 201 (sin ningún privilegio de escritura sobre Gestión de Riesgos) y sin el `UPDATE` responde 500 sin dejar nada.",
     "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:5442-5467 (ActualizarNCsContratistas) · classes/ExpedienteEntidadOperaciones.cls:90-96 y :147-150 · classes/ExpedienteSuministradorServicio.cls:61-73, :119-133 y :256-268 (misma transacción de las empresas) · src/server/juridica-nc.ts · odd/tasks/nc1-juridicaexp.md S1 (SANEAMIENTO, corr. 97fe4cf3) · deploy/pruebas/README.md (GRANT)"
   },
   {
@@ -940,11 +865,11 @@
     "titulo": "Solo cambia `juridicaexp`, Gestión de Riesgos queda intacta y la auditoría ECS no lleva la cadena",
     "audiencia": "desarrollo",
     "origen": "solicitado",
-    "criterio": "DADO un lote de escrituras (alta de empresa, quitar, «Actualizar para informe» y renombrar), CUANDO terminan, ENTONCES el resto de columnas de las no conformidades y toda la tabla de proyectos de Gestión de Riesgos tienen la misma huella que antes, y el registro de la aplicación tiene una línea de auditoría por cada escritura que cambió filas, en una línea de JSON y sin la cadena de contratistas.",
+    "criterio": "DADO un lote de escrituras (alta de empresa, quitar y renombrar), CUANDO terminan, ENTONCES el resto de columnas de las no conformidades y toda la tabla de proyectos de Gestión de Riesgos tienen la misma huella que antes, y el registro de la aplicación tiene una línea de auditoría por cada escritura que cambió filas, en una línea de JSON y sin la cadena de contratistas.",
     "pasos": [
       "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
       "Restablece el fixture y calcula la huella (md5) de las no conformidades sin `juridicaexp` y de `gestion_riesgos_legacy.tbproyectos`.",
-      "Por la API: coloca la empresa 99700030 en 99730, quita la relación 99719002 de 99731, pide «Actualizar para informe» de 99732 y renombra la empresa 99700034 con nemotécnico «UNC34X» (y devuélvela a «UNC34»).",
+      "Por la API: coloca la empresa 99700030 en 99730, quita la relación 99719002 de 99731 y renombra la empresa 99700034 con nemotécnico «UNC34X» (y devuélvela a «UNC34»).",
       "Calcula de nuevo las dos huellas y busca en el registro de la aplicación «expediente.juridicaexp.update»."
     ],
     "esperado": "Las dos huellas son idénticas antes y después (la fila de Gestión de Riesgos sigue con «UAT GR intacta»); hay al menos cuatro líneas «expediente.juridicaexp.update» con `outcome` de éxito, con el expediente (o la empresa) como recurso y el número de filas, y ninguna contiene «UNC30», «UNC31» ni «UNC32».",

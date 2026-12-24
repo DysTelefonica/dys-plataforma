@@ -14,8 +14,11 @@ import {
 /**
  * Adaptador real del puerto de dependencias externas (EXP-130, odd/tasks/eliminar-dependencias.md S1-S3): lee
  * las tablas de las otras aplicaciones vivas, que están en el mismo PostgreSQL en sus esquemas `*_legacy` y a
- * las que el rol de la web solo necesita `SELECT` (scripts/cert/grants-web.sql). Ninguna tiene clave ajena hacia
- * `tbexpedientes`, así que esta lectura es la única defensa contra borrar un expediente en uso.
+ * las que el rol de la web solo necesita `SELECT` (scripts/cert/grants-web.sql). Esta lectura es la defensa contra
+ * borrar un expediente en uso (la clave ajena de la réplica 0020 es la segunda: véase `eliminar.ts`).
+ *
+ * No se leen `agedys_legacy.tbexpedientesanualidades` ni `agedys_legacy.tbexpedientescodigocompras` (son tablas de
+ * Expedientes; las de AGEDYS son copias viejas) ni `hpst_legacy.tbusuariosentidades` (congelada): no bloquean la baja.
  *
  * Cada entrada de `USOS` es una tabla con la columna del id del expediente y, donde el Access compara por código,
  * la columna con `CodExp` o `CodS4H`:
@@ -62,8 +65,6 @@ const USOS: readonly Uso[] = [
     id: "idexpediente",
     acceso: { lista: "dpds", por: "id", texto: "codproyectos", orden: "id_proyectos" },
   },
-  { aplicacion: "AGEDYS", tabla: "agedys_legacy.tbexpedientesanualidades", id: "idexpediente" },
-  { aplicacion: "AGEDYS", tabla: "agedys_legacy.tbexpedientescodigocompras", id: "idexpediente" },
   { aplicacion: "AGEDYS", tabla: "agedys_legacy.tbfacturascliente", id: "idexpediente" },
   { aplicacion: "AGEDYS", tabla: "agedys_legacy.tbgtvcontratosexpedientes", id: "idexpediente" },
   {
@@ -92,7 +93,6 @@ const USOS: readonly Uso[] = [
   },
   { aplicacion: "HPS", tabla: "hpst_legacy.tbusuarioshistoricos", id: "idexpediente" },
   { aplicacion: "HPS", tabla: "hpst_legacy.tbusuariossubcontratas", id: "idexpediente" },
-  { aplicacion: "HPS", tabla: "hpst_legacy.tbusuariosentidades", id: "idexpediente" },
   {
     aplicacion: "No Conformidades",
     tabla: "noconformidades_legacy.tbnoconformidades",

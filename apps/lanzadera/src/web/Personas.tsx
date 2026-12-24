@@ -1,14 +1,24 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import type { Me } from "../shared/auth";
-import { CORREO_MAX, NOMBRE_MAX } from "../shared/personas";
+import {
+  CORREO_MAX,
+  NOMBRE_MAX,
+  type PermisosMarcados,
+  type PermisosPersona,
+  type ValoresLegacy,
+} from "../shared/personas";
 import { MINUTOS_PERMITIDOS, type Persona } from "../shared/suplantacion";
 import {
   ApiError,
+  ConflictoPermisos,
   crearEnlaceAcceso,
+  fetchPermisosPersona,
   fetchPersonas,
+  guardarPermisos,
   iniciarSuplantacion,
+  quitarPermisos,
   registrarPersona,
 } from "./api";
 import { Dialogo } from "./Dialogo";
@@ -300,11 +310,236 @@ function DialogoEnlace({
   );
 }
 
+const CASILLAS: { clave: keyof PermisosMarcados; etiqueta: string }[] = [
+  { clave: "EsUsuarioAdministrador", etiqueta: "Administrador" },
+  { clave: "EsUsuarioCalidad", etiqueta: "Calidad" },
+  { clave: "EsUsuarioEconomia", etiqueta: "Economía" },
+  { clave: "EsUsuarioSecretaria", etiqueta: "Secretaría" },
+  { clave: "EsUsuarioTecnico", etiqueta: "Técnico" },
+  { clave: "EsUsuarioCalidadAvisos", etiqueta: "Avisos de calidad" },
+];
+
+/** El legacy guarda «Sí» y «No» como texto y los compara sin distinguir mayúsculas. */
+const marcadosDe = (valores: ValoresLegacy | null): PermisosMarcados => ({
+  EsUsuarioAdministrador: valores?.EsUsuarioAdministrador?.toLowerCase() === "sí",
+  EsUsuarioCalidad: valores?.EsUsuarioCalidad?.toLowerCase() === "sí",
+  EsUsuarioEconomia: valores?.EsUsuarioEconomia?.toLowerCase() === "sí",
+  EsUsuarioSecretaria: valores?.EsUsuarioSecretaria?.toLowerCase() === "sí",
+  EsUsuarioTecnico: valores?.EsUsuarioTecnico?.toLowerCase() === "sí",
+  EsUsuarioCalidadAvisos: valores?.EsUsuarioCalidadAvisos?.toLowerCase() === "sí",
+});
+
+/** Confirmación de borrado: «No» es la respuesta que tiene el foco al abrirse. */
+function DialogoQuitar({
+  aplicacion,
+  persona,
+  enviando,
+  onConfirmar,
+  onCerrar,
+}: {
+  aplicacion: string;
+  persona: string;
+  enviando: boolean;
+  onConfirmar: () => void;
+  onCerrar: () => void;
+}) {
+  const no = useRef<HTMLButtonElement>(null);
+  // Al abrirse, el diálogo da el foco a la cruz: se pasa a «No» cuando ya está abierto.
+  useEffect(() => {
+    queueMicrotask(() => no.current?.focus());
+  }, []);
+  return (
+    <Dialogo
+      icono="alert"
+      titulo="Quitar permisos"
+      descripcion={`¿Quitar a ${persona} todos los permisos en ${aplicacion}? No podrá abrirla.`}
+      onCerrar={onCerrar}
+    >
+      <div className="dfoot">
+        <button className="btn pri" type="button" ref={no} onClick={onCerrar}>
+          No
+        </button>
+        <button className="btn" type="button" disabled={enviando} onClick={onConfirmar}>
+          Sí, quitar
+        </button>
+      </div>
+    </Dialogo>
+  );
+}
+
+function PermisosAplicacion({
+  persona,
+  aplicacion,
+  onActual,
+}: {
+  persona: { id: number; nombre: string };
+  aplicacion: PermisosPersona["aplicaciones"][number];
+  /** Los valores guardados han cambiado (por esta pantalla o por otra persona). */
+  onActual: (valores: ValoresLegacy | null) => void;
+}) {
+  const id = useId();
+  const [marcados, setMarcados] = useState(() => marcadosDe(aplicacion.valores));
+  const [confirmando, setConfirmando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  // Si los valores guardados cambian (al guardar o por un conflicto), las casillas muestran los nuevos.
+  useEffect(() => setMarcados(marcadosDe(aplicacion.valores)), [aplicacion.valores]);
+  const hayMarcado = Object.values(marcados).some(Boolean);
+  const soloAvisos =
+    marcados.EsUsuarioCalidadAvisos &&
+    Object.entries(marcados).every(
+      ([clave, activo]) => clave === "EsUsuarioCalidadAvisos" || !activo,
+    );
+
+  const cambiar = useMutation({
+    mutationFn: (quitar: boolean) =>
+      quitar
+        ? quitarPermisos(persona.id, aplicacion.idAplicacion, aplicacion.valores)
+        : guardarPermisos(persona.id, aplicacion.idAplicacion, aplicacion.valores, marcados),
+    onSuccess: (valores, quitar) => {
+      setConfirmando(false);
+      setAviso(quitar ? "Permisos quitados." : "Permisos guardados.");
+      onActual(valores);
+    },
+    onError: (error) => {
+      setConfirmando(false);
+      if (error instanceof ConflictoPermisos) {
+        setAviso(null);
+        onActual(error.actual);
+      }
+    },
+  });
+
+  return (
+    <fieldset className="dur">
+      <legend>{aplicacion.nombre}</legend>
+      <div className="seg">
+        {CASILLAS.map(({ clave, etiqueta }) => (
+          <label key={clave}>
+            <input
+              type="checkbox"
+              checked={marcados[clave]}
+              disabled={cambiar.isPending}
+              onChange={(e) => {
+                setAviso(null);
+                setMarcados({ ...marcados, [clave]: e.target.checked });
+              }}
+            />
+            {etiqueta}
+          </label>
+        ))}
+      </div>
+      {soloAvisos && (
+        <div className="note amb" role="note">
+          <Icon nombre="alert" />
+          <div>Solo con «Avisos de calidad» la persona no podrá abrir la aplicación.</div>
+        </div>
+      )}
+      {!hayMarcado && aplicacion.valores && (
+        <p className="hint">Marque al menos un permiso para guardar, o quite los permisos.</p>
+      )}
+      {cambiar.isError && (
+        <p className="err" role="alert">
+          {mensajeDe(cambiar.error, "No se han podido guardar los cambios. Inténtelo de nuevo.")}
+        </p>
+      )}
+      <p className="hint" role="status" id={`${id}-estado`}>
+        {aviso}
+      </p>
+      <div className="dfoot">
+        {aplicacion.valores && (
+          <button className="btn" type="button" onClick={() => setConfirmando(true)}>
+            Quitar permisos
+          </button>
+        )}
+        <button
+          className="btn pri"
+          type="button"
+          disabled={!hayMarcado || cambiar.isPending}
+          aria-busy={cambiar.isPending}
+          onClick={() => cambiar.mutate(false)}
+        >
+          Guardar
+        </button>
+      </div>
+      {confirmando && (
+        <DialogoQuitar
+          aplicacion={aplicacion.nombre}
+          persona={persona.nombre}
+          enviando={cambiar.isPending}
+          onConfirmar={() => cambiar.mutate(true)}
+          onCerrar={() => setConfirmando(false)}
+        />
+      )}
+    </fieldset>
+  );
+}
+
+function DialogoPermisos({
+  persona,
+  onCerrar,
+}: {
+  persona: { id: number; nombre: string };
+  onCerrar: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const clave = ["permisos", persona.id];
+  const permisos = useQuery({
+    queryKey: clave,
+    queryFn: () => fetchPermisosPersona(persona.id),
+    // Lo que se muestra es lo que se compara al guardar: no se refresca por debajo de quien edita.
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 0,
+  });
+
+  function actualizar(idAplicacion: number, valores: ValoresLegacy | null) {
+    queryClient.setQueryData<PermisosPersona>(
+      clave,
+      (actual) =>
+        actual && {
+          aplicaciones: actual.aplicaciones.map((a) =>
+            a.idAplicacion === idAplicacion ? { ...a, valores } : a,
+          ),
+        },
+    );
+  }
+
+  return (
+    <Dialogo
+      icono="lock"
+      titulo={`Permisos de ${persona.nombre}`}
+      descripcion="Cada aplicación se guarda por separado. El cambio se ve en el menú de la persona en su siguiente petición."
+      onCerrar={onCerrar}
+    >
+      <div className="db">
+        {permisos.isError && (
+          <p className="err" role="alert">
+            {mensajeDe(permisos.error, "No se han podido cargar los permisos.")}
+          </p>
+        )}
+        {permisos.data?.aplicaciones.map((a) => (
+          <PermisosAplicacion
+            key={a.idAplicacion}
+            persona={persona}
+            aplicacion={a}
+            onActual={(valores) => actualizar(a.idAplicacion, valores)}
+          />
+        ))}
+      </div>
+      <div className="dfoot">
+        <button className="btn" type="button" onClick={onCerrar}>
+          Cerrar
+        </button>
+      </div>
+    </Dialogo>
+  );
+}
+
 function ListaPersonas({ yo }: { yo: number }) {
   const personas = useQuery({ queryKey: ["personas"], queryFn: fetchPersonas });
   const [elegida, setElegida] = useState<Persona | null>(null);
   const [registrando, setRegistrando] = useState(false);
   const [conEnlace, setConEnlace] = useState<{ id: number; nombre: string } | null>(null);
+  const [conPermisos, setConPermisos] = useState<{ id: number; nombre: string } | null>(null);
 
   return (
     <>
@@ -366,6 +601,14 @@ function ListaPersonas({ yo }: { yo: number }) {
                       )}
                     </td>
                     <td className="r" data-l="Acciones">
+                      {p.activa && !p.esAdmin && (
+                        <div className="vwrap">
+                          <button className="btn" type="button" onClick={() => setConPermisos(p)}>
+                            <Icon nombre="users" />
+                            Permisos
+                          </button>
+                        </div>
+                      )}
                       {p.activa && (!p.esAdmin || p.id === yo) && (
                         <div className="vwrap">
                           <button className="btn" type="button" onClick={() => setConEnlace(p)}>
@@ -418,6 +661,9 @@ function ListaPersonas({ yo }: { yo: number }) {
             setConEnlace(persona);
           }}
         />
+      )}
+      {conPermisos && (
+        <DialogoPermisos persona={conPermisos} onCerrar={() => setConPermisos(null)} />
       )}
       {conEnlace && <DialogoEnlace persona={conEnlace} onCerrar={() => setConEnlace(null)} />}
     </>

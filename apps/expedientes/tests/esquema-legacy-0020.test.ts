@@ -91,6 +91,10 @@ describe("migración 0020: claves ajenas de otras aplicaciones hacia tbexpedient
   it("down quita solo esas 14 claves (por tabla y nombre) y up las vuelve a crear", async () => {
     const bd = await crearBd();
     try {
+      // La cadena completa acaba en la 0021, que ya retiró tres de las 14: se baja hasta la 0020 para probar su `down`.
+      const migrator = crearMigratorReplica(bd.db);
+      expect((await migrator.migrateTo("0020_replica_fk_idexpediente")).error).toBeUndefined();
+      expect(await hacia(bd)).toHaveLength(14);
       const todas = async () =>
         (
           await sql<{ c: string }>`SELECT conrelid::regclass::text || '.' || conname AS c
@@ -98,7 +102,6 @@ describe("migración 0020: claves ajenas de otras aplicaciones hacia tbexpedient
             ORDER BY 1`.execute(bd.db)
         ).rows.map((r) => r.c);
       const con = await todas();
-      const migrator = crearMigratorReplica(bd.db);
       const bajada = await migrator.migrateDown();
       expect(bajada.error).toBeUndefined();
       expect(bajada.results?.map((r) => r.migrationName)).toEqual(["0020_replica_fk_idexpediente"]);

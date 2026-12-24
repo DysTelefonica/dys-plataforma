@@ -9,7 +9,6 @@ import { createDb } from "../src/server/db.js";
 import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
 import { createLogger, type StructuredLogEvent } from "../src/server/logging/index.js";
 import { sembrar } from "../src/server/seed-datos.js";
-import { actualizarInformeSchema } from "../src/shared/actualizar-informe.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import {
   ADMIN1,
@@ -33,7 +32,7 @@ const N = "noconformidades_legacy.tbnoconformidades";
 /** Expedientes del fixture (UAT-NC-01 a UAT-NC-08) y empresas. */
 const ALTA = 99730;
 const QUITAR = 99731;
-const INFORME = 99732;
+const DESFASADO = 99732;
 const CONTROL = 99733;
 const SIN_NC = 99734;
 const RENOMBRAR = 99735;
@@ -147,8 +146,6 @@ const mover = (
 ) => app.inject({ method: "PATCH", url: url(exp, rel), headers, payload: { idpadre } });
 const quitar = (exp: number, rel: number, headers: Record<string, string> = cookie) =>
   app.inject({ method: "DELETE", url: url(exp, rel), headers });
-const informe = (exp: number | string, headers: Record<string, string> = cookie) =>
-  app.inject({ method: "POST", url: `/api/expedientes/${exp}/actualizar-informe`, headers });
 
 type FilaNc = { id: number; cadena: string | null; version: string };
 /** Las NC de un expediente con su `xmin`: cambia si y solo si la fila se ha escrito. */
@@ -261,7 +258,7 @@ describe("reglas de la cadena (Expediente.GetCadenaJerarquica «MAIN»)", () => 
       VALUES (${BORDE}, ${idE(3)}, NULL, 'No', 'Sí', 'Subcontratista')`.execute(bd.db);
     // La raíz «subcontrata» no estaba cuando se calculó la cadena: se recalcula y sigue sin entrar.
     await sql`UPDATE ${sql.table(N)} SET juridicaexp = 'VIEJA'`.execute(bd.db);
-    expect((await informe(BORDE)).statusCode).toBe(200);
+    expect((await quitar(BORDE, await relacionDe(BORDE, idE(2)))).statusCode).toBe(200);
     expect(await cadenaBorde()).toBe("ALFA");
   });
 
@@ -439,7 +436,6 @@ describe("cada escritura de empresas actualiza JuridicaExp de las NC de ese expe
     expect(antes).toHaveLength(1);
     expect((await poner(ALTA, UNC30)).statusCode).toBe(201);
     expect((await quitar(QUITAR, await relacionDe(QUITAR, UNC31))).statusCode).toBe(200);
-    expect((await informe(INFORME)).statusCode).toBe(200);
     expect(
       (
         await sql`SELECT * FROM gestion_riesgos_legacy.tbproyectos ORDER BY idproyecto`.execute(
@@ -461,61 +457,28 @@ describe("cada escritura de empresas actualiza JuridicaExp de las NC de ese expe
   });
 });
 
-describe("EXP-074 «Actualizar para informe»: POST /api/expedientes/:id/actualizar-informe", () => {
-  it("recalcula las NC desfasadas del expediente, responde cuántas escribió y deja el resto intacto", async () => {
-    const antes = await ajenos();
-    const res = await informe(INFORME);
-    expect(res.statusCode, res.body).toBe(200);
-    expect(actualizarInformeSchema.parse(res.json())).toEqual({ actualizadas: 2 });
-    expect(await cadenas(INFORME)).toEqual(["UNC32", "UNC32"]);
-    expect(await ajenos()).toEqual(antes);
-  });
-
-  it("repetirlo no escribe nada más (IS DISTINCT FROM): 0 actualizadas y las filas no cambian de versión", async () => {
-    expect((await informe(INFORME)).statusCode).toBe(200);
-    const antes = await ncs(INFORME);
-    const res = await informe(INFORME);
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ actualizadas: 0 });
-    expect(await ncs(INFORME)).toEqual(antes);
-  });
-
-  it("un expediente sin NC: 200 con 0 actualizadas", async () => {
-    const res = await informe(SIN_NC);
-    expect(res.statusCode, res.body).toBe(200);
-    expect(res.json()).toEqual({ actualizadas: 0 });
-  });
-
-  it("un expediente cuya cadena es NULL borra la cadena vieja de sus NC", async () => {
-    expect((await quitar(INFORME, await relacionDe(INFORME, UNC32))).statusCode).toBe(200);
-    await sql`UPDATE ${sql.table(N)} SET juridicaexp = 'VIEJA' WHERE idexpediente = ${INFORME}`.execute(
-      bd.db,
-    );
-    const res = await informe(INFORME);
-    expect(res.json()).toEqual({ actualizadas: 2 });
-    expect(await cadenas(INFORME)).toEqual([null, null]);
-  });
-
-  it("no registra último cambio (el Access no lo hace al actualizar para informe)", async () => {
+describe("la ruta POST /api/expedientes/:id/actualizar-informe ya no existe", () => {
+  it("responde 404 y no escribe nada: ni las NC desfasadas, ni el último cambio", async () => {
+    const antes = { ...(await ajenos()), informe: await ncs(DESFASADO) };
     const filas = async () =>
       (await sql`SELECT count(*)::int AS n FROM expedientes_legacy.tbultimocambio`.execute(bd.db))
         .rows[0];
-    const antes = await filas();
-    expect((await informe(INFORME)).statusCode).toBe(200);
-    expect(await filas()).toEqual(antes);
-  });
-
-  it("un expediente que no existe: 404; un id mal formado: 400; nada cambia", async () => {
-    const antes = await ncs(INFORME);
-    const no = await informe(99799999);
-    expect(no.statusCode).toBe(404);
-    expect(no.json()).toEqual({ error: "Expediente no encontrado." });
-    for (const malo of ["-1", "abc", "1.5"]) {
-      const res = await informe(malo);
-      expect(res.statusCode, malo).toBe(400);
-      expect(res.json()).toEqual({ error: "El identificador del expediente no es válido." });
+    const cambios = await filas();
+    for (const exp of [DESFASADO, 99799999, "abc"]) {
+      const res = await app.inject({
+        method: "POST",
+        url: `/api/expedientes/${exp}/actualizar-informe`,
+        headers: cookie,
+      });
+      expect(res.statusCode, String(exp)).toBe(404);
     }
-    expect(await ncs(INFORME)).toEqual(antes);
+    expect({ ...(await ajenos()), informe: await ncs(DESFASADO) }).toEqual(antes);
+    expect(await filas()).toEqual(cambios);
+    expect(
+      stdout
+        .map((l) => JSON.parse(l) as StructuredLogEvent)
+        .filter((e) => e.event.action === "expediente.juridicaexp.update"),
+    ).toHaveLength(0);
   });
 });
 
@@ -524,12 +487,10 @@ describe("permisos: nada se escribe sin ellos", () => {
     () => poner(ALTA, UNC30, null, headers),
     () => mover(NIVEL, 99719010, null, headers),
     () => quitar(QUITAR, 99719001, headers),
-    () => informe(INFORME, headers),
   ];
   const huella = async () => ({
     alta: await ncs(ALTA),
     quitar: await ncs(QUITAR),
-    informe: await ncs(INFORME),
     nivel: await ncs(NIVEL),
     ...(await ajenos()),
   });
@@ -540,7 +501,7 @@ describe("permisos: nada se escribe sin ellos", () => {
     expect(await huella()).toEqual(antes);
   });
 
-  it("un perfil Consulta (técnico): 403 en las cuatro, con su mensaje", async () => {
+  it("un perfil Consulta (técnico): 403 en las tres, con su mensaje", async () => {
     const antes = await huella();
     const tecnico = await sesionDe(app, CONSULTA);
     for (const llamar of llamadas(tecnico)) {
@@ -579,7 +540,7 @@ describe("permisos: nada se escribe sin ellos", () => {
     return headers;
   }
 
-  it("«Ver como»: 403 de solo lectura en las cuatro", async () => {
+  it("«Ver como»: 403 de solo lectura en las tres", async () => {
     const antes = await huella();
     const headers = await suplantar("ver");
     for (const llamar of llamadas(headers)) {
@@ -595,14 +556,14 @@ describe("permisos: nada se escribe sin ellos", () => {
     const headers = await suplantar("actuar");
     for (const llamar of llamadas(headers)) expect((await llamar()).statusCode).toBe(428);
     expect(await huella()).toEqual(antes);
-    const con = await informe(INFORME, { ...headers, "x-confirmar-actuar": "1" });
-    expect(con.statusCode, con.body).toBe(200);
-    expect(await cadenas(INFORME)).toEqual(["UNC32", "UNC32"]);
+    const con = await poner(ALTA, UNC30, null, { ...headers, "x-confirmar-actuar": "1" });
+    expect(con.statusCode, con.body).toBe(201);
+    expect(await cadenas(ALTA)).toEqual(["UNC30", "UNC30"]);
   });
 
   it("un perfil Responsable (permiso Tramitador) también puede", async () => {
-    const res = await informe(INFORME, await sesionDe(app, ADMIN1));
-    expect(res.statusCode, res.body).toBe(200);
+    const res = await poner(ALTA, UNC30, null, await sesionDe(app, ADMIN1));
+    expect(res.statusCode, res.body).toBe(201);
   });
 });
 
@@ -696,17 +657,6 @@ describe("atomicidad: o se guarda todo o no se guarda nada", () => {
       FROM expedientes_legacy.tbsuministradores WHERE idsuministrador = ${UNC34}`.execute(bd.db);
     expect(rows[0]?.n).toBe("UNC34");
     expect(await cadenas(RENOMBRAR)).toEqual(["UNC34"]);
-  });
-
-  it("si falla el UPDATE, «Actualizar para informe» responde 500 y no cambia nada", async () => {
-    const antes = await ncs(INFORME);
-    const deshacer = await fallarEn(N, "UPDATE");
-    try {
-      expect((await informe(INFORME)).statusCode).toBe(500);
-    } finally {
-      await deshacer();
-    }
-    expect(await ncs(INFORME)).toEqual(antes);
   });
 });
 
@@ -847,7 +797,7 @@ describe("registro ECS", () => {
   });
 
   it("sin filas cambiadas no hay auditoría", async () => {
-    expect((await informe(SIN_NC)).statusCode).toBe(200);
+    expect((await poner(SIN_NC, UNC31)).statusCode).toBe(201);
     expect(auditorias()).toHaveLength(0);
   });
 
@@ -870,11 +820,5 @@ describe("registro ECS", () => {
     const [auditoria] = auditorias();
     expect(auditoria?.resource).toMatchObject({ type: "entidad", id: `empresas:${UNC34}` });
     expect(auditoria?.details).toMatchObject({ filas: 1, expedientes: 2 });
-  });
-
-  it("«Actualizar para informe» audita las filas escritas", async () => {
-    expect((await informe(INFORME)).statusCode).toBe(200);
-    const [auditoria] = auditorias();
-    expect(auditoria?.details).toMatchObject({ filas: 2 });
   });
 });

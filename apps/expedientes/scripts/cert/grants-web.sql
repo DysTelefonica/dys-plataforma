@@ -36,6 +36,7 @@ GRANT USAGE ON SEQUENCE expedientes_legacy.tbexpedientes_ordinale2e_seq TO <rol_
 GRANT SELECT, INSERT ON lanzadera_legacy.tbusuariosaplicaciones TO <rol_web>;
 GRANT SELECT, INSERT, UPDATE ON lanzadera_legacy.tbusuariosaplicacionespermisos TO <rol_web>;
 
--- Otras aplicaciones: solo lectura, salvo `juridicaexp` de las No Conformidades (NC-1).
-GRANT SELECT ON agedys_legacy.tbproyectos, agedys_legacy.tbexpedientesanualidades, agedys_legacy.tbexpedientescodigocompras, agedys_legacy.tbfacturascliente, agedys_legacy.tbgtvcontratosexpedientes, condor_legacy.tbsolicitudes, condor_legacy.tbpeticionessub, gestion_riesgos_legacy.tbproyectos, gestion_riesgos_legacy.tbproyectosedicionessuministradores, hpst_legacy.tbusuarios, hpst_legacy.tbusuarioshistoricos, hpst_legacy.tbusuariossica, hpst_legacy.tbusuariossubcontratas, hpst_legacy.tbusuariosentidades, noconformidades_legacy.tbnoconformidades, solicitudes_hps_legacy.tbsolicitudes TO <rol_web>;
+-- Otras aplicaciones: solo lectura, salvo `juridicaexp` de las No Conformidades (NC-1). Sin las copias viejas `agedys_legacy.tbexpedientesanualidades` y `tbexpedientescodigocompras` ni la congelada
+-- `hpst_legacy.tbusuariosentidades`: «Eliminar expediente» ya no las lee y ningún otro código de la web las lee.
+GRANT SELECT ON agedys_legacy.tbproyectos, agedys_legacy.tbfacturascliente, agedys_legacy.tbgtvcontratosexpedientes, condor_legacy.tbsolicitudes, condor_legacy.tbpeticionessub, gestion_riesgos_legacy.tbproyectos, gestion_riesgos_legacy.tbproyectosedicionessuministradores, hpst_legacy.tbusuarios, hpst_legacy.tbusuarioshistoricos, hpst_legacy.tbusuariossica, hpst_legacy.tbusuariossubcontratas, noconformidades_legacy.tbnoconformidades, solicitudes_hps_legacy.tbsolicitudes TO <rol_web>;
 GRANT UPDATE (juridicaexp) ON noconformidades_legacy.tbnoconformidades TO <rol_web>;
