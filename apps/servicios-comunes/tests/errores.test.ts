@@ -62,7 +62,7 @@ describe("errores internos", () => {
     const res = await app.inject({
       method: "POST",
       url: "/api/tareas",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", "sec-fetch-site": "same-origin" },
       payload: "{",
     });
     expect(res.statusCode).toBe(400);

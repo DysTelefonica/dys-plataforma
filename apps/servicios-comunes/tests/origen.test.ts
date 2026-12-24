@@ -38,6 +38,7 @@ describe("origen de las escrituras", () => {
     ["Origin con otro puerto", { origin: `https://${HOST}:8443` }],
     ["Origin opaco", { origin: "null" }],
     ["Origin que no es una dirección", { origin: "::" }],
+    ["sin ninguna de las dos cabeceras", {}],
   ])("%s: 403 y no llega a la ruta", async (_caso, cabeceras) => {
     for (const metodo of ["POST", "PUT", "DELETE"] as const) {
       expect(await pedir(metodo, cabeceras)).toEqual({ estado: 403, cuerpo: RECHAZO, llegadas: 0 });
@@ -48,7 +49,6 @@ describe("origen de las escrituras", () => {
     ["mismo origen según el navegador", { "sec-fetch-site": "same-origin" }],
     ["Origin igual al host", { origin: `https://${HOST}` }],
     ["Origin igual por http", { origin: `http://${HOST}` }],
-    ["sin cabeceras de navegador", {}],
   ])("%s: pasa", async (_caso, cabeceras) => {
     expect((await pedir("POST", cabeceras)).estado).toBe(200);
   });

@@ -145,7 +145,12 @@ export async function crearBanco(
       const peticion: InjectOptions = {
         method: metodo,
         url,
-        headers: { [CABECERA_PASE]: pase, ...extra.cabeceras },
+        // Como el navegador de una persona que usa la propia aplicación.
+        headers: {
+          [CABECERA_PASE]: pase,
+          "sec-fetch-site": "same-origin",
+          ...extra.cabeceras,
+        },
       };
       if (Buffer.isBuffer(cuerpo)) peticion.payload = cuerpo;
       else if (cuerpo) peticion.payload = cuerpo;

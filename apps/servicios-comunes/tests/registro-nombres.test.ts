@@ -33,7 +33,7 @@ describe("registros sin datos personales", () => {
     const pase = await firmarPase(claves, {
       suplantacion: { actor_id_lanzadera: "77", actor_nombre: ACTOR, modo: "ver" },
     });
-    const cabeceras = { [CABECERA_PASE]: pase };
+    const cabeceras = { [CABECERA_PASE]: pase, "sec-fetch-site": "same-origin" };
     const yo = await app.inject({ method: "GET", url: "/api/me", headers: cabeceras });
     await app.inject({ method: "POST", url: "/api/otra", headers: cabeceras });
     await app.close();

@@ -151,7 +151,7 @@ describe("escrituras durante una suplantación", () => {
     const res = await a.inject({
       method: "POST",
       url: "/api/cualquiera",
-      headers: { [CABECERA_PASE]: pase },
+      headers: { [CABECERA_PASE]: pase, "sec-fetch-site": "same-origin" },
       payload: {},
     });
     expect(res.statusCode).toBe(403);

@@ -12,8 +12,8 @@ function mismoHost(origen: string, host: string): boolean {
 /**
  * Hook `onRequest` contra escrituras lanzadas desde otra web con la sesión de la persona. No usa cookies: la
  * puerta no las pasa a las aplicaciones. Manda `Sec-Fetch-Site`, que el navegador solo envía en contextos seguros;
- * si falta, `Origin` tiene que ser el host de la petición. Sin ninguna de las dos no es un navegador escribiendo
- * desde otro sitio.
+ * si falta, `Origin` tiene que ser el host de la petición. Sin ninguna de las dos se rechaza: no se sabe de dónde
+ * viene.
  */
 export async function exigirMismoOrigen(
   request: FastifyRequest,
@@ -25,6 +25,6 @@ export async function exigirMismoOrigen(
   const propio =
     sitio !== undefined
       ? sitio === "same-origin"
-      : origen === undefined || mismoHost(origen, request.host);
+      : origen !== undefined && mismoHost(origen, request.host);
   if (!propio) return reply.code(403).send({ error: "Petición rechazada: viene de otro sitio." });
 }
