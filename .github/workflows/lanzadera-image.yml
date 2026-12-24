@@ -11,6 +11,7 @@ on:
       - pnpm-workspace.yaml
       - .nvmrc
       - .github/workflows/lanzadera-image.yml
+  workflow_dispatch:
 
 permissions:
   contents: read
