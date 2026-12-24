@@ -3,8 +3,8 @@ import { type Kysely, sql } from "kysely";
 /**
  * Réplica de la secuencia del ordinal de miembro (`TbExpedientes.OrdinalE2E`) que SANEAMIENTO creó en
  * el ensayo: es la identidad de `tbreservaordinale2eexpediente`, de modo que el Access y la web
- * comparten contador y ya no calculan `MAX(OrdinalE2E)+1` cada uno por su lado (issue #42,
- * odd/tasks/e2e-exportador.md L28):
+ * comparten contador y ya no calculan `MAX(OrdinalE2E)+1` cada uno por su lado
+ * (odd/tasks/e2e-exportador.md L28):
  *
  *   expedientes_legacy.tbexpedientes_ordinale2e_seq
  *

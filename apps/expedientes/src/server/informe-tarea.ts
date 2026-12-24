@@ -1,11 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { type Kysely, type RawBuilder, sql } from "kysely";
-import {
-  ErrorEstadoLegacy,
-  estadoCalculado,
-  estadoTitulo,
-  nemotecnicoCalculado,
-} from "../shared/expediente-dominio.js";
+import { nemotecnicoCalculado } from "../shared/expediente-dominio.js";
 import {
   diasParaElFin,
   diasParaElHito,
@@ -30,16 +25,11 @@ type Fila = {
   eslote: string | null;
   esbasado: string | null;
   esexpediente: string | null;
-  aplicaestado: string | null;
   garantiameses: string | number | null;
-  fechapreoferta: string | null;
   fechaoferta: string | null;
   fechaadjudicacion: string | null;
-  fechadesestimada: string | null;
-  fechaperdida: string | null;
   fechainiciocontrato: string | null;
   fechafincontrato: string | null;
-  fechafirmacontrato: string | null;
   fechacertificacion: string | null;
   fechafingarantia: string | null;
   calidad: string | null;
@@ -60,16 +50,6 @@ const fecha = (cabecera: string, campo: keyof Fila): Columna => ({
   cabecera,
   celda: (f) => fechaInforme(f[campo] as string | null),
 });
-
-/** `Expediente.ESTADOCalculadoTitulo`; si el cálculo falla, el legacy deja la celda vacía. */
-function estado(f: Fila, hoy: string): string {
-  try {
-    return estadoTitulo(estadoCalculado(f, hoy));
-  } catch (error) {
-    if (error instanceof ErrorEstadoLegacy) return "";
-    throw error;
-  }
-}
 
 /** Las seis primeras columnas de cada plantilla (`FUNCIONES UTILES.bas:4196-4201` y las análogas). */
 const COMUNES: Columna[] = [
@@ -109,21 +89,10 @@ const DIAS_FIN: Columna = {
 const ADJUDICACION = fecha("F.ADJUDICACIÓN", "fechaadjudicacion");
 
 /**
- * Las seis plantillas de `FUNCIONES UTILES.bas:4187-4804`, por tipo de tarea. Los textos y el orden
- * de las columnas son los del legacy (sin los espacios sobrantes de sus cabeceras); la cabecera
- * «GARANTIAMESES» del tipo 1 es la del legacy (`:4204-4205`).
+ * Las plantillas de `FUNCIONES UTILES.bas:4187-4804`, por tipo de tarea. Los textos y el orden
+ * de las columnas son los del legacy (sin los espacios sobrantes de sus cabeceras).
  */
 const PLANTILLAS: Record<TareaId, { titulo: (hoy: string) => string; columnas: Columna[] }> = {
-  1: {
-    titulo: () => "EXPEDIENTES CON ESTADO DESCONOCIDO", // :4195
-    columnas: [
-      ...COMUNES,
-      INICIO,
-      FIN,
-      { ...MESES, cabecera: "GARANTIAMESES" },
-      { cabecera: "Estado", celda: estado },
-    ],
-  },
   2: {
     titulo: () => "EXPEDIENTES A PUNTO DE FINALIZAR/RECEPCIONAR", // :4318
     columnas: [
@@ -167,14 +136,10 @@ const PLANTILLAS: Record<TareaId, { titulo: (hoy: string) => string; columnas: C
 
 const col = (c: string): RawBuilder<unknown> => sql.ref(`e.${c}`);
 const FECHAS = [
-  "fechapreoferta",
   "fechaoferta",
   "fechaadjudicacion",
-  "fechadesestimada",
-  "fechaperdida",
   "fechainiciocontrato",
   "fechafincontrato",
-  "fechafirmacontrato",
   "fechacertificacion",
   "fechafingarantia",
 ];
@@ -199,7 +164,7 @@ async function filasDelTipo(db: Kysely<Database>, tipo: TareaId, hoy: string): P
   const ordenHito = tipo === 3 ? sql`, h.fechahito, h.idhitoexpediente` : sql``;
   const { rows } = await sql<Fila>`
     SELECT e.idexpediente AS id, e.codexp, e.titulo, e.nemotecnico, e.ordinal, e.esam, e.eslote,
-           e.esbasado, e.esexpediente, e.aplicaestado, e.garantiameses,
+           e.esbasado, e.esexpediente, e.garantiameses,
            ${sql.join(FECHAS.map((c) => sql`${dia(col(c))} AS ${sql.id(c)}`))},
            nullif(uc.nombre, '') AS calidad, nullif(us.nombre, '') AS seguridad,
            j.ejercito AS ejercito,

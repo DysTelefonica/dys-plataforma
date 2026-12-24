@@ -1,0 +1,610 @@
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import { type Kysely, sql } from "kysely";
+import { buscarPaso, type Paso, type Via } from "../shared/pasos.js";
+import {
+  altaTareaSchema,
+  type Columna,
+  comentarioSchema,
+  consultaListaSchema,
+  consultaVinculosSchema,
+  descartarSchema,
+  ETIQUETA_COLUMNA,
+  fechasSchema,
+  fichaSchema,
+  moverSchema,
+  NOMBRE_PERSONA_MAX,
+  personasTareaSchema,
+  planificarSchema,
+  quitarVinculoSchema,
+  repositorioSchema,
+  vincularSchema,
+} from "../shared/tablero.js";
+import type { Database } from "./db.js";
+import { responderError } from "./errores.js";
+import { diaMadrid } from "./fechas.js";
+import { actorDePersona } from "./reglas.js";
+import {
+  actorDe,
+  anotar,
+  auditar,
+  buscarCobertura,
+  CUERPO_GRANDE,
+  cargarTarea,
+  detalleDe,
+  escribir,
+  exigir,
+  exigirGlobal,
+  listar,
+  NO_EXISTE,
+  parsear,
+  Rechazo,
+  rondaActual,
+  type Tablero,
+  type Trx,
+  tocar,
+} from "./tablero.js";
+
+/** La ficha tiene su propia regla de suplantación (403 en todo modo): el hook global de app la consulta. */
+export const RUTA_FICHA = "/api/tareas/:id/ficha";
+
+const NO_APLICACION = "La aplicación no existe.";
+
+const SIN_PR = "Hace falta al menos una PR vinculada para pasar a prueba.";
+
+/** Solo se añaden y quitan vínculos mientras la ronda está abierta: en desarrollo y en prueba. */
+const COLUMNAS_CON_VINCULOS: readonly Columna[] = ["desarrollo", "prueba"];
+
+const textoVinculo = (tipo: "issue" | "pr", repositorio: string, numero: number) =>
+  `${tipo === "issue" ? "Issue" : "PR"} ${repositorio}#${numero}`;
+
+/** El vínculo ya está en la ronda: dentro de ella no se repite. */
+const vinculoEnRonda = (
+  trx: Trx,
+  tareaId: number,
+  ronda: number,
+  v: { tipo: "issue" | "pr"; repositorio: string; numero: number },
+) =>
+  trx
+    .selectFrom("desarrollo.vinculos")
+    .select("id")
+    .where("tarea_id", "=", tareaId)
+    .where("ronda", "=", ronda)
+    .where("tipo", "=", v.tipo)
+    .where("repositorio", "=", v.repositorio)
+    .where("numero", "=", v.numero)
+    .executeTakeFirst();
+
+const contarPrs = async (db: Kysely<Database> | Trx, tareaId: number, ronda: number) =>
+  Number(
+    (
+      await db
+        .selectFrom("desarrollo.vinculos")
+        .select(sql<number>`count(*)::int`.as("n"))
+        .where("tarea_id", "=", tareaId)
+        .where("ronda", "=", ronda)
+        .where("tipo", "=", "pr")
+        .executeTakeFirstOrThrow()
+    ).n,
+  );
+
+/** Los nombres de una lista, para el historial: «Ana, Luis» o «nadie». */
+const listaDe = (nombres: readonly string[]): string =>
+  nombres.length > 0 ? nombres.join(", ") : "nadie";
+
+/** El nombre de la identidad como solicitante: cabe en los 100 caracteres de un nombre de persona. */
+const nombreDePersona = (nombre: string): string =>
+  [...nombre].slice(0, NOMBRE_PERSONA_MAX).join("");
+
+const idDe = (request: FastifyRequest): number => {
+  const id = (request.params as { id?: string }).id ?? "";
+  if (!/^\d{1,9}$/.test(id)) throw new Rechazo(404, NO_EXISTE);
+  return Number(id);
+};
+
+/** Un paso entre columnas que la tabla de reglas no permite es un 409 sin cambios. */
+function exigirPaso(via: Via, de: Columna, a: Columna): Paso {
+  const paso = buscarPaso(via, de, a);
+  if (!paso) {
+    throw new Rechazo(
+      409,
+      `No se puede pasar de «${ETIQUETA_COLUMNA[de]}» a «${ETIQUETA_COLUMNA[a]}».`,
+    );
+  }
+  return paso;
+}
+
+export async function registrarTablero(t: Tablero): Promise<void> {
+  await t.app.register(async (sub: FastifyInstance) => {
+    sub.decorateRequest("actor", null);
+
+    // Sin papel (ni administrador general ni tramitador de alguna aplicación), toda la API es 403.
+    sub.addHook("onRequest", async (request) => {
+      const identidad = request.identidad;
+      if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
+      const actor = actorDePersona(identidad, t.aplicaciones);
+      if (!actor.tienePapel) throw new Rechazo(403, "No tienes acceso al tablero.");
+      request.actor = actor;
+    });
+
+    sub.setErrorHandler((error, _request, reply) => {
+      if (error instanceof Rechazo) {
+        return reply.code(error.estado).send({ error: error.message });
+      }
+      const codigo = (error as { code?: string }).code;
+      if (codigo === "FST_ERR_CTP_BODY_TOO_LARGE") {
+        return reply.code(413).send({ error: CUERPO_GRANDE });
+      }
+      if (codigo === "FST_ERR_CTP_INVALID_MEDIA_TYPE") {
+        return reply.code(415).send({ error: "Tipo de contenido no admitido." });
+      }
+      const estado = (error as { statusCode?: number }).statusCode;
+      if (estado !== undefined && estado >= 400 && estado < 500) {
+        return reply.code(estado).send({ error: "Petición no válida." });
+      }
+      return responderError(error, reply);
+    });
+
+    /** Carga la tarea (404 si no la ve) y exige el permiso de la acción (403): antes de mirar su estado. */
+    async function preparar(request: FastifyRequest, accion: Parameters<typeof exigir>[1]) {
+      const actor = actorDe(request);
+      exigirGlobal(actor, accion);
+      const id = idDe(request);
+      const tarea = await cargarTarea(t.db, actor, id);
+      exigir(actor, accion, tarea.aplicacion);
+      return { id, actor, tarea };
+    }
+
+    const repositorioPorDefecto = (clave: string): string => {
+      const aplicacion = t.aplicaciones.find((a) => a.clave === clave);
+      if (!aplicacion)
+        throw new Rechazo(
+          409,
+          "La aplicación ya no está configurada: la tarea solo se puede leer.",
+        );
+      return repositorioSchema.parse(aplicacion.repositorio);
+    };
+
+    sub.get("/api/tareas", async (request) => {
+      const actor = actorDe(request);
+      exigirGlobal(actor, "ver");
+      const consulta = parsear(consultaListaSchema, request.query);
+      if (consulta.aplicacion && !actor.puede("ver", consulta.aplicacion)) {
+        throw new Rechazo(404, NO_APLICACION);
+      }
+      return listar(t, actor, {
+        aplicacion: consulta.aplicacion,
+        columnas: consulta.columna,
+        sinPr: consulta.sinPr === "true",
+        solicitante: consulta.solicitante,
+        resolutor: consulta.resolutor,
+      });
+    });
+
+    sub.get("/api/tareas/:id", async (request) => {
+      const actor = actorDe(request);
+      exigirGlobal(actor, "ver");
+      const id = idDe(request);
+      await cargarTarea(t.db, actor, id);
+      return detalleDe(t, t.db, id);
+    });
+
+    sub.post("/api/tareas", async (request, reply) => {
+      const actor = actorDe(request);
+      exigirGlobal(actor, "crear");
+      const cuerpo = parsear(altaTareaSchema, request.body);
+      if (
+        !t.aplicaciones.some((a) => a.clave === cuerpo.aplicacion) ||
+        !actor.puede("crear", cuerpo.aplicacion)
+      ) {
+        throw new Rechazo(404, NO_APLICACION);
+      }
+      const momento = t.ahora();
+      const { id, detalle } = await t.db.transaction().execute(async (trx) => {
+        const { id } = await trx
+          .insertInto("desarrollo.tareas")
+          .values({
+            aplicacion: cuerpo.aplicacion,
+            titulo: cuerpo.titulo,
+            descripcion: cuerpo.descripcion,
+            autor: actor.nombre,
+            solicitantes: cuerpo.solicitantes ?? [nombreDePersona(actor.nombre)],
+            pantalla: cuerpo.pantalla,
+            columna: "backlog",
+            creada_en: momento,
+            actualizada_en: momento,
+          })
+          .returning("id")
+          .executeTakeFirstOrThrow();
+        await anotar(trx, id, actor, momento, { tipo: "alta", a: "backlog" });
+        return { id, detalle: await detalleDe(t, trx, id) };
+      });
+      auditar(t, actor, "tarea.alta", id, { aplicacion: cuerpo.aplicacion });
+      return reply.code(201).send(detalle);
+    });
+
+    sub.post("/api/tareas/:id/planificar", async (request) => {
+      const { id, actor } = await preparar(request, "planificar");
+      const cuerpo = parsear(planificarSchema, request.body);
+      return escribir(t, request, id, "tarea.planificar", async (trx, tarea, momento) => {
+        exigirPaso("planificar", tarea.columna, "planificada");
+        await tocar(trx, id, momento, {
+          columna: "planificada",
+          fecha_prevista: cuerpo.fechaPrevista,
+        });
+        await anotar(trx, id, actor, momento, {
+          tipo: "planificar",
+          de: tarea.columna,
+          a: "planificada",
+          texto: `Fecha prevista: ${cuerpo.fechaPrevista}. Motivo: ${cuerpo.motivo}`,
+        });
+        return { de: tarea.columna, a: "planificada" };
+      });
+    });
+
+    sub.post("/api/tareas/:id/descartar", async (request) => {
+      const { id, actor } = await preparar(request, "descartar");
+      const cuerpo = parsear(descartarSchema, request.body);
+      return escribir(t, request, id, "tarea.descartar", async (trx, tarea, momento) => {
+        exigirPaso("descartar", tarea.columna, "descartada");
+        await tocar(trx, id, momento, { columna: "descartada" });
+        await anotar(trx, id, actor, momento, {
+          tipo: "descartar",
+          de: tarea.columna,
+          a: "descartada",
+          texto: cuerpo.motivo,
+        });
+        return { de: tarea.columna, a: "descartada" };
+      });
+    });
+
+    sub.put("/api/tareas/:id/fechas", async (request) => {
+      const { id, actor } = await preparar(request, "fechas");
+      const cuerpo = parsear(fechasSchema, request.body);
+      return escribir(t, request, id, "tarea.fechas", async (trx, _tarea, momento) => {
+        const cambios: { fecha_prevista?: string | null; fecha_realizacion?: string | null } = {};
+        const texto: string[] = [];
+        if (cuerpo.fechaPrevista !== undefined) {
+          cambios.fecha_prevista = cuerpo.fechaPrevista;
+          texto.push(`Fecha prevista: ${cuerpo.fechaPrevista ?? "sin fecha"}.`);
+        }
+        if (cuerpo.fechaRealizacion !== undefined) {
+          cambios.fecha_realizacion = cuerpo.fechaRealizacion;
+          texto.push(`Fecha de realización: ${cuerpo.fechaRealizacion ?? "sin fecha"}.`);
+        }
+        await tocar(trx, id, momento, cambios);
+        await anotar(trx, id, actor, momento, {
+          tipo: "fechas",
+          texto: `${texto.join(" ")} Motivo: ${cuerpo.motivo}`,
+        });
+        return {};
+      });
+    });
+
+    /** Cambia quién pide y quién resuelve: cada lista enviada sustituye a la anterior; la que no viene no cambia. */
+    sub.put("/api/tareas/:id/personas", async (request) => {
+      const { id, actor, tarea: previa } = await preparar(request, "personas");
+      const cuerpo = parsear(personasTareaSchema, request.body);
+      if (cuerpo.solicitantes !== undefined) exigir(actor, "solicitantes", previa.aplicacion);
+      return escribir(t, request, id, "tarea.personas", async (trx, _tarea, momento) => {
+        const antes = await trx
+          .selectFrom("desarrollo.tareas")
+          .select(["solicitantes", "resolutores"])
+          .where("id", "=", id)
+          .executeTakeFirstOrThrow();
+        const cambios: { solicitantes?: string[]; resolutores?: string[] } = {};
+        const texto: string[] = [];
+        if (cuerpo.solicitantes !== undefined) {
+          cambios.solicitantes = cuerpo.solicitantes;
+          texto.push(
+            `Solicitantes: ${listaDe(antes.solicitantes)} → ${listaDe(cuerpo.solicitantes)}.`,
+          );
+        }
+        if (cuerpo.resolutores !== undefined) {
+          cambios.resolutores = cuerpo.resolutores;
+          texto.push(
+            `Resolutores: ${listaDe(antes.resolutores)} → ${listaDe(cuerpo.resolutores)}.`,
+          );
+        }
+        await tocar(trx, id, momento, cambios);
+        await anotar(trx, id, actor, momento, { tipo: "personas", texto: texto.join(" ") });
+        // La auditoría no lleva nombres de personas: solo qué listas han cambiado.
+        return {
+          solicitantes: cuerpo.solicitantes !== undefined,
+          resolutores: cuerpo.resolutores !== undefined,
+        };
+      });
+    });
+
+    // Del código a la tarea: qué tareas y rondas cubre una issue o PR (solo las de las aplicaciones de la persona).
+    sub.get("/api/vinculos", async (request) => {
+      const actor = actorDe(request);
+      exigirGlobal(actor, "ver");
+      return buscarCobertura(t, actor, parsear(consultaVinculosSchema, request.query));
+    });
+
+    /**
+     * Añade una issue o PR a la ronda en curso. La primera issue de una ronda (desde «Planificadas» o
+     * «Rechazadas») da, en la misma transacción, el paso a «En desarrollo» y abre la ronda.
+     */
+    sub.post("/api/tareas/:id/vinculos", async (request, reply) => {
+      const { id, actor, tarea: previa } = await preparar(request, "vincular");
+      const cuerpo = parsear(vincularSchema, request.body);
+      const repositorio = cuerpo.repositorio ?? repositorioPorDefecto(previa.aplicacion);
+      const { ronda: rondaCerrada, motivo } = cuerpo;
+      // Añadir a una ronda cerrada es solo de una persona administradora general: una máquina, con el alcance
+      // que tenga, recibe 403 antes de mirar nada más.
+      if (rondaCerrada !== undefined) {
+        exigirGlobal(actor, "vincularCerrada");
+        exigir(actor, "vincularCerrada", previa.aplicacion);
+      }
+      const detalle = await escribir(
+        t,
+        request,
+        id,
+        rondaCerrada === undefined ? "tarea.vincular" : "tarea.vincular_tarde",
+        async (trx, tarea, momento) => {
+          if (rondaCerrada !== undefined && motivo !== undefined) {
+            // Solo AÑADE: la ronda y la tarea quedan como estaban; no abre ronda ni mueve la columna.
+            const objetivo = await trx
+              .selectFrom("desarrollo.rondas")
+              .select("ficha_resultado")
+              .where("tarea_id", "=", id)
+              .where("numero", "=", rondaCerrada)
+              .executeTakeFirst();
+            if (!objetivo) throw new Rechazo(404, "La ronda no existe.");
+            if (objetivo.ficha_resultado === null) {
+              throw new Rechazo(
+                409,
+                `La ronda ${rondaCerrada} sigue abierta: vincula sin indicar la ronda.`,
+              );
+            }
+            if (await vinculoEnRonda(trx, id, rondaCerrada, { ...cuerpo, repositorio })) {
+              throw new Rechazo(409, "Ya está vinculado en esta ronda.");
+            }
+            await trx
+              .insertInto("desarrollo.vinculos")
+              .values({
+                tarea_id: id,
+                ronda: rondaCerrada,
+                tipo: cuerpo.tipo,
+                repositorio,
+                numero: cuerpo.numero,
+                autor: actor.nombre,
+                creado_en: momento,
+                motivo_tarde: motivo,
+              })
+              .execute();
+            await tocar(trx, id, momento);
+            await anotar(trx, id, actor, momento, {
+              tipo: "vincular_tarde",
+              ronda: rondaCerrada,
+              texto: `${textoVinculo(cuerpo.tipo, repositorio, cuerpo.numero)}. Motivo: ${motivo}`,
+            });
+            return { ronda: rondaCerrada, tipo: cuerpo.tipo };
+          }
+          const rondas = await trx
+            .selectFrom("desarrollo.rondas")
+            .select("numero")
+            .where("tarea_id", "=", id)
+            .execute();
+          let numeroRonda = Math.max(0, ...rondas.map((r) => r.numero));
+          const abreRonda = tarea.columna === "planificada" || tarea.columna === "rechazada";
+          if (abreRonda) {
+            if (cuerpo.tipo !== "issue") {
+              throw new Rechazo(409, "La ronda empieza con una issue: vincula primero una issue.");
+            }
+            exigirPaso("issue", tarea.columna, "desarrollo");
+            const usada = await trx
+              .selectFrom("desarrollo.vinculos")
+              .select("id")
+              .where("tarea_id", "=", id)
+              .where("tipo", "=", "issue")
+              .where("repositorio", "=", repositorio)
+              .where("numero", "=", cuerpo.numero)
+              .executeTakeFirst();
+            if (usada)
+              throw new Rechazo(422, "Esa issue ya se usó en una ronda anterior de la tarea.");
+            numeroRonda += 1;
+            await trx
+              .insertInto("desarrollo.rondas")
+              .values({ tarea_id: id, numero: numeroRonda })
+              .execute();
+            await tocar(trx, id, momento, { columna: "desarrollo" });
+          } else if (!COLUMNAS_CON_VINCULOS.includes(tarea.columna)) {
+            throw new Rechazo(
+              409,
+              `En «${ETIQUETA_COLUMNA[tarea.columna]}» no se pueden vincular issues ni PR.`,
+            );
+          } else {
+            await tocar(trx, id, momento);
+          }
+          const existente = await vinculoEnRonda(trx, id, numeroRonda, { ...cuerpo, repositorio });
+          if (existente) throw new Rechazo(409, "Ya está vinculado en esta ronda.");
+          await trx
+            .insertInto("desarrollo.vinculos")
+            .values({
+              tarea_id: id,
+              ronda: numeroRonda,
+              tipo: cuerpo.tipo,
+              repositorio,
+              numero: cuerpo.numero,
+              autor: actor.nombre,
+              creado_en: momento,
+            })
+            .execute();
+          await anotar(trx, id, actor, momento, {
+            tipo: "vincular",
+            ...(abreRonda && { de: tarea.columna, a: "desarrollo" as const }),
+            ronda: numeroRonda,
+            texto: textoVinculo(cuerpo.tipo, repositorio, cuerpo.numero),
+          });
+          return {
+            ronda: numeroRonda,
+            tipo: cuerpo.tipo,
+            ...(abreRonda && { de: tarea.columna, a: "desarrollo" }),
+          };
+        },
+      );
+      return reply.code(201).send(detalle);
+    });
+
+    /** Quita un vínculo de la ronda en curso, con motivo; la ronda no se queda sin issue (ni sin PR en prueba). */
+    sub.post("/api/tareas/:id/vinculos/:vid/quitar", async (request) => {
+      const { id, actor } = await preparar(request, "vincular");
+      const vid = (request.params as { vid: string }).vid;
+      const cuerpo = parsear(quitarVinculoSchema, request.body);
+      return escribir(t, request, id, "tarea.desvincular", async (trx, tarea, momento) => {
+        const vinculo = /^\d{1,9}$/.test(vid)
+          ? await trx
+              .selectFrom("desarrollo.vinculos")
+              .selectAll()
+              .where("tarea_id", "=", id)
+              .where("id", "=", Number(vid))
+              .executeTakeFirst()
+          : undefined;
+        if (!vinculo) throw new Rechazo(404, "El vínculo no existe.");
+        const ronda = await rondaActual(trx, id);
+        if (
+          !COLUMNAS_CON_VINCULOS.includes(tarea.columna) ||
+          !ronda ||
+          ronda.numero !== vinculo.ronda
+        ) {
+          throw new Rechazo(409, "La ronda está cerrada: sus vínculos ya no se pueden quitar.");
+        }
+        const { n } = await trx
+          .selectFrom("desarrollo.vinculos")
+          .select(sql<number>`count(*)::int`.as("n"))
+          .where("tarea_id", "=", id)
+          .where("ronda", "=", vinculo.ronda)
+          .where("tipo", "=", vinculo.tipo)
+          .executeTakeFirstOrThrow();
+        if (n <= 1 && vinculo.tipo === "issue") {
+          throw new Rechazo(422, "La ronda no se puede quedar sin issue.");
+        }
+        if (n <= 1 && tarea.columna === "prueba") {
+          throw new Rechazo(422, "La tarea está en prueba: la ronda no se puede quedar sin PR.");
+        }
+        await trx.deleteFrom("desarrollo.vinculos").where("id", "=", vinculo.id).execute();
+        await tocar(trx, id, momento);
+        await anotar(trx, id, actor, momento, {
+          tipo: "desvincular",
+          ronda: vinculo.ronda,
+          texto: `${textoVinculo(vinculo.tipo, vinculo.repositorio, vinculo.numero)}. Motivo: ${cuerpo.motivo}`,
+        });
+        return { ronda: vinculo.ronda, tipo: vinculo.tipo };
+      });
+    });
+
+    // La llamada HTTP a la aplicación evaluada va fuera de la transacción; la columna se reconfirma con el bloqueo.
+    sub.post("/api/tareas/:id/mover", async (request) => {
+      const { id, actor, tarea: previa } = await preparar(request, "mover");
+      const cuerpo = parsear(moverSchema, request.body);
+      exigirPaso("mover", previa.columna, cuerpo.a);
+      const aplicacion = t.aplicaciones.find((a) => a.clave === previa.aplicacion);
+      if (!aplicacion) {
+        throw new Rechazo(
+          409,
+          "La aplicación ya no está configurada: la tarea solo se puede leer.",
+        );
+      }
+      const antes = await rondaActual(t.db, id);
+      if (!antes || (await contarPrs(t.db, id, antes.numero)) === 0) {
+        throw new Rechazo(422, SIN_PR);
+      }
+      if (!aplicacion.healthz) {
+        throw new Rechazo(422, "La aplicación no tiene configurada la dirección de su versión.");
+      }
+      const version = await t.leerVersion(aplicacion.healthz);
+      if (!version) {
+        throw new Rechazo(422, "No se pudo leer la versión desplegada de la aplicación.");
+      }
+      return escribir(t, request, id, "tarea.prueba", async (trx, tarea, momento) => {
+        exigirPaso("mover", tarea.columna, "prueba");
+        const ronda = await rondaActual(trx, id);
+        if (!ronda || ronda.numero !== antes.numero) {
+          throw new Rechazo(409, "La tarea ha cambiado; vuelve a intentarlo.");
+        }
+        if ((await contarPrs(trx, id, ronda.numero)) === 0) throw new Rechazo(422, SIN_PR);
+        await trx
+          .updateTable("desarrollo.rondas")
+          .set({ version_desplegada: version })
+          .where("tarea_id", "=", id)
+          .where("numero", "=", ronda.numero)
+          .execute();
+        await tocar(trx, id, momento, {
+          columna: "prueba",
+          fecha_realizacion: tarea.fecha_realizacion ?? diaMadrid(momento),
+        });
+        await anotar(trx, id, actor, momento, {
+          tipo: "paso",
+          de: tarea.columna,
+          a: "prueba",
+          ronda: ronda.numero,
+          texto: `Versión probada: ${version}`,
+        });
+        return { de: tarea.columna, a: "prueba", ronda: ronda.numero };
+      });
+    });
+
+    sub.post(RUTA_FICHA, async (request) => {
+      const { id, actor, tarea: previa } = await preparar(request, "enviarFicha");
+      const cuerpo = parsear(fichaSchema, request.body);
+      exigirPaso("ficha", previa.columna, cuerpo.resultado);
+      if (cuerpo.resultado === "rechazada" && !cuerpo.mal) {
+        throw new Rechazo(422, "Indica qué está mal para rechazar la tarea.");
+      }
+      const direccion = t.aplicaciones.find((a) => a.clave === previa.aplicacion)?.healthz;
+      const version = direccion ? await t.leerVersion(direccion) : null;
+      return escribir(t, request, id, "tarea.ficha", async (trx, tarea, momento) => {
+        exigirPaso("ficha", tarea.columna, cuerpo.resultado);
+        const ronda = await rondaActual(trx, id);
+        if (!ronda || ronda.ficha_resultado !== null) {
+          throw new Rechazo(409, "La ronda ya tiene su ficha de prueba.");
+        }
+        await trx
+          .updateTable("desarrollo.rondas")
+          .set({
+            ficha_resultado: cuerpo.resultado,
+            ficha_probado: cuerpo.probado,
+            ficha_mal: cuerpo.mal ?? "",
+            ficha_version: version,
+            ficha_autor: actor.nombre,
+            ficha_en: momento,
+          })
+          .where("tarea_id", "=", id)
+          .where("numero", "=", ronda.numero)
+          .execute();
+        await tocar(trx, id, momento, { columna: cuerpo.resultado });
+        await anotar(trx, id, actor, momento, {
+          tipo: "ficha",
+          de: tarea.columna,
+          a: cuerpo.resultado,
+          ronda: ronda.numero,
+        });
+        return {
+          de: tarea.columna,
+          a: cuerpo.resultado,
+          ronda: ronda.numero,
+          version_cambiada: version !== null && version !== ronda.version_desplegada,
+        };
+      });
+    });
+
+    sub.post("/api/tareas/:id/comentarios", async (request, reply) => {
+      const { id, actor } = await preparar(request, "comentar");
+      const cuerpo = parsear(comentarioSchema, request.body);
+      const detalle = await escribir(
+        t,
+        request,
+        id,
+        "tarea.comentario",
+        async (trx, _t, momento) => {
+          await tocar(trx, id, momento);
+          await anotar(trx, id, actor, momento, { tipo: "comentario", texto: cuerpo.texto });
+          return {};
+        },
+      );
+      return reply.code(201).send(detalle);
+    });
+  });
+}

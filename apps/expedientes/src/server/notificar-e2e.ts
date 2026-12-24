@@ -3,7 +3,7 @@ import type { Database } from "./db.js";
 import { familiaDe } from "./e2e.js";
 
 /**
- * PUERTO «aviso de cambio a E2E» — REQUISITO PREVIO DE LA CONVIVENCIA (issue #42).
+ * PUERTO «aviso de cambio a E2E» — REQUISITO PREVIO DE LA CONVIVENCIA.
  *
  * Tras confirmar `ExpedienteOperaciones.Registrar` (`classes/ExpedienteOperaciones.cls:569-583`), el
  * legacy llama a `modNotifyChangeE2E.NotifyChange(db, IDExpediente, 0)`
@@ -51,7 +51,7 @@ export const adaptadorAvisoMvp: PuertoAvisoCambioE2E = {
   async avisar(solicitud) {
     solicitud.log.info(
       { expediente: solicitud.expediente },
-      "Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)",
+      "Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia)",
     );
   },
 };

@@ -66,6 +66,12 @@ const aplicacionesWebSchema = z
 const minutos = (porDefecto: number) =>
   z.coerce.number().int().min(15).max(1440).default(porDefecto);
 
+const logLevelSchema = z
+  .string()
+  .optional()
+  .transform((value) => (value ? value.trim().toUpperCase() : "INFO"))
+  .pipe(z.enum(["DEBUG", "INFO", "WARN", "ERROR", "FATAL"]));
+
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   SESSION_SECRET: z.string().min(32),
@@ -78,6 +84,9 @@ const envSchema = z.object({
   SESION_MAXIMO_MINUTOS: minutos(480),
   /** Carpeta de las claves del pase. Sin ella, la Lanzadera no da pases. */
   PASE_CLAVES: z.string().optional(),
+  LOG_LEVEL: logLevelSchema,
+  SERVICE_NAME: z.string().min(1).default("lanzadera-web"),
+  SERVICE_ENV: z.string().min(1).optional(),
 });
 
 export type Config = {
@@ -89,6 +98,9 @@ export type Config = {
   entorno: Entorno;
   carpetaClavesPase: string | undefined;
   plazosSesion: PlazosSesion;
+  logLevel: "DEBUG" | "INFO" | "WARN" | "ERROR" | "FATAL";
+  serviceName: string;
+  serviceEnv: string;
 };
 
 /** Para las órdenes de línea (migrar, sembrar) que solo necesitan la BD. */
@@ -103,6 +115,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       path: ["SESION_INACTIVIDAD_MINUTOS"],
     })
     .parse(env);
+  const serviceEnv =
+    parsed.SERVICE_ENV ?? (env.NODE_ENV === "production" ? "pro" : (env.NODE_ENV ?? "dev"));
   return {
     databaseUrl: parsed.DATABASE_URL,
     sessionSecret: parsed.SESSION_SECRET,
@@ -114,6 +128,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       maximoMs: parsed.SESION_MAXIMO_MINUTOS * 60_000,
     },
     carpetaClavesPase: parsed.PASE_CLAVES || undefined,
+    logLevel: parsed.LOG_LEVEL,
+    serviceName: parsed.SERVICE_NAME,
+    serviceEnv,
     entorno: {
       aplicacionesWeb: parsed.APLICACIONES_WEB,
       entornoPruebas: parsed.ENTORNO_PRUEBAS === "1",

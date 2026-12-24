@@ -1,0 +1,526 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from "vitest";
+import {
+  arrancarPuerta,
+  empezarPost,
+  type Falso,
+  type Puerta,
+  pedir,
+  type Recibida,
+  servidorFalso,
+  valores,
+} from "./ayudas.js";
+
+const PASE = "cabeceraSECRETA.datosSECRETOS.firmaSECRETA";
+const FALSO = "inventadoSECRETO.inventadoSECRETO.inventadoSECRETO";
+const TOKEN = "tokenSECRETO-123";
+const SESION: [string, string] = ["Cookie", "lanzadera_sid=cookieSECRETA"];
+const BEARER: [string, string] = ["Authorization", `Bearer ${TOKEN}`];
+const NAVEGADOR: [string, string][] = [
+  ["Sec-Fetch-Mode", "navigate"],
+  ["Accept", "text/html"],
+];
+
+let lanzadera: Falso;
+let comunes: Falso;
+let otra: Falso;
+let puerta: Puerta;
+
+/** Con la cookie de sesión da el pase; sin ella, 401. Las demás rutas son la web de la Lanzadera. */
+const lanzaderaNormal: Falso["responder"] = (req, res) => {
+  if (req.url !== "/api/interno/pase") {
+    res.setHeader("Set-Cookie", "lanzadera_sid=nuevaSECRETA; Path=/");
+    res.setHeader("x-lanzadera-pase", PASE);
+    res.end("web de la Lanzadera");
+  } else if (req.headers.cookie?.includes("cookieSECRETA")) {
+    res.writeHead(204, { "x-lanzadera-pase": PASE }).end();
+  } else {
+    res.writeHead(401).end();
+  }
+};
+const aplicacionNormal: Falso["responder"] = (_req, res) => {
+  res.setHeader("X-Propia", "si");
+  res.end("aplicacion");
+};
+
+beforeAll(async () => {
+  lanzadera = await servidorFalso(lanzaderaNormal);
+  comunes = await servidorFalso(aplicacionNormal);
+  otra = await servidorFalso(aplicacionNormal);
+  const en = (f: Falso) => `${inject("anfitrion")}:${f.puerto}`;
+  puerta = await arrancarPuerta({ lanzadera: en(lanzadera), comunes: en(comunes), otra: en(otra) });
+});
+beforeEach(() => {
+  lanzadera.responder = lanzaderaNormal;
+  comunes.responder = aplicacionNormal;
+  otra.responder = aplicacionNormal;
+  for (const f of [lanzadera, comunes, otra]) {
+    f.recibidas.length = 0;
+    f.octetos = 0;
+    f.alLlegar = null;
+  }
+});
+afterAll(async () => {
+  puerta?.parar();
+  await Promise.all([lanzadera, comunes, otra].map((f) => f?.cerrar()));
+});
+
+const ir = (ruta: string, cabeceras: [string, string][] = [], metodo = "GET", cuerpo = "") =>
+  pedir(puerta.puerto, metodo, ruta, cabeceras, cuerpo);
+const unica = (f: Falso): Recibida => {
+  expect(f.recibidas).toHaveLength(1);
+  return f.recibidas[0] as Recibida;
+};
+const nadieRecibe = () => {
+  expect(comunes.recibidas).toEqual([]);
+  expect(otra.recibidas).toEqual([]);
+};
+
+describe("con sesión y permiso", () => {
+  it("la aplicación recibe la ruta sin prefijo, un solo pase y ninguna cookie", async () => {
+    const r = await ir("/desarrollo/api/x%20%C3%B1?y=1&z=%2F..%2F", [SESION]);
+    expect(r).toMatchObject({ estado: 200, cuerpo: expect.stringContaining("aplicacion") });
+    expect(valores(r, "X-Propia")).toEqual(["si"]);
+
+    const consulta = unica(lanzadera);
+    expect(consulta).toMatchObject({ metodo: "GET", url: "/api/interno/pase", cuerpo: "" });
+    expect(valores(consulta, "X-Puerta-Aplicacion")).toEqual(["servicios-comunes"]);
+    expect(valores(consulta, "X-Puerta-Metodo")).toEqual(["GET"]);
+    expect(valores(consulta, "Cookie")).toEqual([SESION[1]]);
+
+    const recibida = unica(comunes);
+    expect(recibida).toMatchObject({ metodo: "GET", url: "/api/x%20%C3%B1?y=1&z=%2F..%2F" });
+    expect(valores(recibida, "x-lanzadera-pase")).toEqual([PASE]);
+    expect(valores(recibida, "Cookie")).toEqual([]);
+    expect(valores(recibida, "Host")).toEqual(["puerta.invalid"]);
+  });
+
+  it("un POST llega con su cuerpo; la Lanzadera sabe el método y no ve el cuerpo", async () => {
+    const cuerpo = JSON.stringify({ relleno: "a".repeat(2_000_000) });
+    expect((await ir("/desarrollo/api/x", [SESION], "POST", cuerpo)).estado).toBe(200);
+    const consulta = unica(lanzadera);
+    expect(consulta).toMatchObject({ metodo: "GET", cuerpo: "" });
+    expect(valores(consulta, "X-Puerta-Metodo")).toEqual(["POST"]);
+    expect(unica(comunes)).toMatchObject({ metodo: "POST", url: "/api/x", cuerpo });
+  });
+
+  it.each([
+    ["una vez", [["x-lanzadera-pase", FALSO]]],
+    [
+      "repetido",
+      [
+        ["x-lanzadera-pase", FALSO],
+        ["x-lanzadera-pase", FALSO],
+      ],
+    ],
+    ["en mayúsculas", [["X-LANZADERA-PASE", FALSO]]],
+    ["con guion bajo", [["x_lanzadera_pase", FALSO]]],
+  ] as [string, [string, string][]][])(
+    "el pase que trae el navegador %s no llega a nadie",
+    async (_caso, inventado) => {
+      await ir("/desarrollo/api/x", [SESION, ...inventado]);
+      expect(valores(unica(comunes), "x-lanzadera-pase")).toEqual([PASE]);
+      for (const r of [...comunes.recibidas, ...lanzadera.recibidas]) {
+        expect(JSON.stringify(r)).not.toContain("inventado");
+      }
+      await ir("/api/me", inventado);
+      expect(JSON.stringify(lanzadera.recibidas)).not.toContain("inventado");
+    },
+  );
+
+  it("un pase del tamaño mayor y varias cookies largas pasan enteros", async () => {
+    const grande = `a.${"b".repeat(6_000)}.c`;
+    lanzadera.responder = (_req, res) => {
+      res.writeHead(204, { "x-lanzadera-pase": grande }).end();
+    };
+    const cookies = ["a", "b", "c"].map((n) => `${n}=${"x".repeat(4_000)}`).join("; ");
+    expect((await ir("/desarrollo/", [["Cookie", cookies]])).estado).toBe(200);
+    expect(valores(unica(lanzadera), "Cookie")).toEqual([cookies]);
+    expect(valores(unica(comunes), "x-lanzadera-pase")).toEqual([grande]);
+  });
+
+  it("de la respuesta de una aplicación no salen cookies ni pases, ni manda sobre nginx", async () => {
+    comunes.responder = (_req, res) => {
+      res.setHeader("Set-Cookie", ["lanzadera_sid=robada", "otra=1"]);
+      res.setHeader("x-lanzadera-pase", FALSO);
+      res.setHeader("X-Accel-Redirect", "/-/sin-acceso");
+      res.end("aplicacion");
+    };
+    const r = await ir("/desarrollo/", [SESION]);
+    expect(r.estado).toBe(200);
+    expect(r.cuerpo).toContain("aplicacion");
+    expect(valores(r, "Set-Cookie")).toEqual([]);
+    expect(valores(r, "x-lanzadera-pase")).toEqual([]);
+  });
+
+  it.each([401, 403, 404, 428, 500, 502, 503])(
+    "un %i de la aplicación llega tal cual",
+    async (estado) => {
+      comunes.responder = (_req, res) => {
+        res.writeHead(estado, { "X-Propia": "error" }).end("error propio");
+      };
+      const r = await ir("/desarrollo/api/x", [SESION, ...NAVEGADOR]);
+      expect(r.estado).toBe(estado);
+      expect(r.cuerpo).toContain("error propio");
+      expect(valores(r, "X-Propia")).toEqual(["error"]);
+    },
+  );
+});
+
+describe("sin sesión, sin permiso o sin respuesta", () => {
+  it("una llamada sin sesión recibe 401 y la aplicación, nada", async () => {
+    const r = await ir("/desarrollo/api/x?secreto=consultaSECRETA");
+    expect(r.estado).toBe(401);
+    expect(r.cuerpo).toContain("Inicie sesión");
+    nadieRecibe();
+  });
+
+  it("una navegación sin sesión va a la Lanzadera con la ruta a la que volver", async () => {
+    const r = await ir("/desarrollo/tareas?a=1&b=%C3%B1", NAVEGADOR);
+    expect(r.estado).toBe(302);
+    expect(valores(r, "Location")).toEqual(["/?volver=/desarrollo/tareas?a=1&b=%C3%B1"]);
+    nadieRecibe();
+  });
+
+  it("sin permiso responde 403, como página o como JSON, y la aplicación no recibe nada", async () => {
+    lanzadera.responder = (_req, res) => {
+      res.writeHead(403).end("motivo interno");
+    };
+    const datos = await ir("/desarrollo/api/x", [SESION]);
+    expect(datos.estado).toBe(403);
+    expect(valores(datos, "Content-Type")[0]).toContain("application/json");
+    const pagina = await ir("/desarrollo/", [SESION, ...NAVEGADOR]);
+    expect(pagina.estado).toBe(403);
+    expect(valores(pagina, "Content-Type")[0]).toContain("text/html");
+    expect(datos.cuerpo + pagina.cuerpo).not.toContain("motivo interno");
+    nadieRecibe();
+  });
+
+  it.each([
+    ["500", (_q, s) => void s.writeHead(500).end()],
+    ["una redirección", (_q, s) => void s.writeHead(302, { Location: "/" }).end()],
+    ["204 sin pase", (_q, s) => void s.writeHead(204).end()],
+    [
+      "204 con algo que no es un pase",
+      (_q, s) => void s.writeHead(204, { "x-lanzadera-pase": "nada" }).end(),
+    ],
+    ["un corte", (q) => void q.socket.destroy()],
+    ["demasiado tarde", (_q, s) => void setTimeout(() => s.writeHead(204).end(), 8_000)],
+  ] as [string, Falso["responder"]][])(
+    "si la Lanzadera contesta %s, 503 y no se deja pasar",
+    async (_caso, responder) => {
+      lanzadera.responder = responder;
+      expect((await ir("/desarrollo/api/x", [SESION])).estado).toBe(503);
+      nadieRecibe();
+    },
+  );
+});
+
+describe("rutas", () => {
+  it("lo que no es de una aplicación va a la Lanzadera sin tocar, con sus cookies", async () => {
+    const r = await ir("/api/me?x=%2F", [SESION, BEARER]);
+    expect(r.cuerpo).toContain("web de la Lanzadera");
+    expect(valores(r, "Set-Cookie")).toHaveLength(1);
+    expect(valores(r, "x-lanzadera-pase")).toEqual([]);
+    const recibida = unica(lanzadera);
+    expect(recibida.url).toBe("/api/me?x=%2F");
+    expect(valores(recibida, "Cookie")).toEqual([SESION[1]]);
+    expect(valores(recibida, "Authorization")).toEqual([]);
+    nadieRecibe();
+  });
+
+  it("sin la barra final redirige dentro del mismo sitio", async () => {
+    const r = await ir("/desarrollo?a=1", [SESION]);
+    expect(r.estado).toBe(308);
+    expect(valores(r, "Location")).toEqual(["/desarrollo/?a=1"]);
+    nadieRecibe();
+  });
+
+  it("un nombre que solo empieza igual no es la aplicación", async () => {
+    await ir("/desarrollos/api/x", [SESION, BEARER]);
+    expect(unica(lanzadera).url).toBe("/desarrollos/api/x");
+    nadieRecibe();
+  });
+
+  it.each([
+    "/api/interno/pase",
+    "/api/interno/pase?x=1",
+    "/api/%69nterno/pase",
+    "/%61pi/interno/pas%65",
+    "/api/interno/",
+    "/-/pase",
+    "/-/consulta",
+    "/-/maquina",
+    "/-/salud-aplicacion",
+    "/-/%6daquina",
+  ])("%s no existe desde fuera", async (ruta) => {
+    const r = await ir(ruta, [SESION, BEARER]);
+    expect(r.estado).toBe(404);
+    expect(valores(r, "x-lanzadera-pase")).toEqual([]);
+    expect(lanzadera.recibidas).toEqual([]);
+    nadieRecibe();
+  });
+
+  const AMBIGUAS = [
+    "//desarrollo/api/x",
+    "/desarrollo//api/x",
+    "/desarrollo/../api/interno/pase",
+    "/desarrollo/./api/x",
+    "/desarrollo/api/..",
+    "/desarrollo/%2e%2e/api/interno/pase",
+    "/desarrollo/.%2E/api/interno/pase",
+    "/desarrollo%2fapi/x",
+    "/desarrollo/api%2Finterno",
+    "/desarrollo/api%5Cx",
+    "/desarrollo\\api\\x",
+    "/desarrollo/api/x%00",
+    "/desarrollo/api/x#y",
+    "/api//interno/pase",
+    "/api/x/../interno/pase",
+  ];
+  it.each(AMBIGUAS)("%s se rechaza con 400, con sesión o con token", async (ruta) => {
+    expect((await ir(ruta, [SESION])).estado).toBe(400);
+    expect((await ir(ruta, [BEARER])).estado).toBe(400);
+    expect(lanzadera.recibidas).toEqual([]);
+    nadieRecibe();
+  });
+
+  it("el prefijo codificado no llega nunca a la aplicación", async () => {
+    await ir("/%64esarrollo/api/x", [SESION, BEARER]);
+    nadieRecibe();
+  });
+});
+
+describe("salud", () => {
+  it.each(["GET", "HEAD"])(
+    "%s de la ruta exacta pasa sin sesión, sin pase y sin cookies",
+    async (metodo) => {
+      const r = await ir(
+        "/desarrollo/api/healthz",
+        [SESION, BEARER, ["x-lanzadera-pase", FALSO]],
+        metodo,
+      );
+      expect(r.estado).toBe(200);
+      const recibida = unica(comunes);
+      expect(recibida).toMatchObject({ metodo, url: "/api/healthz" });
+      for (const n of ["x-lanzadera-pase", "Cookie", "Authorization"]) {
+        expect(valores(recibida, n)).toEqual([]);
+      }
+      expect(lanzadera.recibidas).toEqual([]);
+    },
+  );
+
+  it.each([
+    ["GET", "/desarrollo/api/healthz/"],
+    ["GET", "/desarrollo/api/healthz/x"],
+    ["GET", "/desarrollo/api/healthzx"],
+    ["GET", "/desarrollo/api/Healthz"],
+    ["GET", "/desarrollo/api/health%7A"],
+    ["GET", "/desarrollo/x/api/healthz"],
+    ["POST", "/desarrollo/api/healthz"],
+  ])("%s %s necesita sesión", async (metodo, ruta) => {
+    expect((await ir(ruta, [], metodo)).estado).toBe(401);
+    nadieRecibe();
+  });
+});
+
+describe("máquinas con token", () => {
+  it.each([
+    ["solo con token", []],
+    ["también con sesión válida", [SESION]],
+    ["también con un pase inventado", [["x-lanzadera-pase", FALSO]]],
+  ] as [string, [string, string][]][])(
+    "%s: llega el token, sin pase ni cookies, y nadie pregunta a la Lanzadera",
+    async (_caso, extra) => {
+      comunes.responder = (_req, res) => {
+        res.writeHead(401).end("token no válido");
+      };
+      const r = await ir("/desarrollo/api/x?y=1", [BEARER, ...extra], "POST", "cuerpo");
+      expect(r.estado).toBe(401);
+      expect(r.cuerpo).toContain("token no válido");
+      const recibida = unica(comunes);
+      expect(recibida).toMatchObject({ metodo: "POST", url: "/api/x?y=1", cuerpo: "cuerpo" });
+      expect(valores(recibida, "Authorization")).toEqual([BEARER[1]]);
+      expect(valores(recibida, "x-lanzadera-pase")).toEqual([]);
+      expect(valores(recibida, "Cookie")).toEqual([]);
+      expect(lanzadera.recibidas).toEqual([]);
+    },
+  );
+
+  it("«bearer» en minúsculas vale igual", async () => {
+    await ir("/desarrollo/api/x", [["authorization", `bearer ${TOKEN}`]]);
+    expect(valores(unica(comunes), "Authorization")).toEqual([`bearer ${TOKEN}`]);
+  });
+
+  it("pedir el token pasa sin sesión; con otro método, no", async () => {
+    expect((await ir("/desarrollo/api/token", [SESION], "POST", "{}")).estado).toBe(200);
+    const recibida = unica(comunes);
+    expect(recibida).toMatchObject({ url: "/api/token", cuerpo: "{}" });
+    expect(valores(recibida, "Cookie")).toEqual([]);
+    expect(valores(recibida, "x-lanzadera-pase")).toEqual([]);
+    comunes.recibidas.length = 0;
+    expect((await ir("/desarrollo/api/token")).estado).toBe(401);
+    expect((await ir("/desarrollo/api/token/", [], "POST", "{}")).estado).toBe(401);
+    nadieRecibe();
+  });
+
+  it.each([
+    ["fuera de /api/", "/desarrollo/tareas"],
+    ["en una aplicación sin máquinas", "/otra/api/x"],
+    ["al pedir un token a una aplicación sin máquinas", "/otra/api/token"],
+  ])("%s decide la sesión y el token no llega", async (_caso, ruta) => {
+    expect((await ir(ruta, [BEARER], "POST", "x")).estado).toBe(401);
+    nadieRecibe();
+    expect((await ir(ruta, [BEARER, SESION], "POST", "x")).estado).toBe(200);
+    const recibida = [...comunes.recibidas, ...otra.recibidas][0] as Recibida;
+    expect(valores(recibida, "Authorization")).toEqual([]);
+    expect(valores(recibida, "x-lanzadera-pase")).toEqual([PASE]);
+    for (const c of lanzadera.recibidas) expect(valores(c, "Authorization")).toEqual([]);
+  });
+
+  it.each(["Basic dXNlcjpwYXNz", "Bearer", "Bearer a b", `Token ${TOKEN}`])(
+    "«%s» no es un token: decide la sesión y no llega",
+    async (valor) => {
+      expect((await ir("/desarrollo/api/x", [["Authorization", valor]])).estado).toBe(401);
+      nadieRecibe();
+      await ir("/desarrollo/api/x", [["Authorization", valor], SESION]);
+      expect(valores(unica(comunes), "Authorization")).toEqual([]);
+    },
+  );
+
+  it("Authorization repetida se rechaza con 400", async () => {
+    expect((await ir("/desarrollo/api/x", [BEARER, BEARER, SESION])).estado).toBe(400);
+    expect(lanzadera.recibidas).toEqual([]);
+    nadieRecibe();
+  });
+});
+
+describe("un cuerpo grande hacia la Lanzadera, sin sesión", () => {
+  const MEGA = 1024 * 1024;
+
+  it("le llega según entra y no se guarda en la puerta", async () => {
+    const antes = puerta.temporal();
+    const envio = empezarPost(puerta.puerto, "/", 40 * MEGA, 20 * MEGA);
+    try {
+      // La petición sigue a medias: si la puerta la guardase, la Lanzadera no habría recibido nada.
+      await expect.poll(() => lanzadera.octetos, { timeout: 10_000 }).toBe(20 * MEGA);
+      expect(lanzadera.recibidas).toEqual([]);
+      expect(puerta.temporal() - antes).toBeLessThan(1024);
+    } finally {
+      envio.cortar();
+    }
+  });
+
+  it("si la Lanzadera lo rechaza por su tamaño, el 413 llega sin esperar al resto", async () => {
+    lanzadera.alLlegar = (_req, res) => {
+      res.writeHead(413, { Connection: "close" }).end("demasiado grande");
+    };
+    const envio = empezarPost(puerta.puerto, "/api/auth/login", 40 * MEGA, 64 * 1024);
+    try {
+      expect(await envio.respuesta).toMatch(/^HTTP\/1\.1 413 /);
+    } finally {
+      envio.cortar();
+    }
+  });
+});
+
+describe("cabeceras y registros", () => {
+  it("añade la dirección, conserva el protocolo de fuera y pone la correlación", async () => {
+    await ir("/desarrollo/", [
+      SESION,
+      ["X-Forwarded-For", "203.0.113.9"],
+      ["X-Forwarded-Proto", "https"],
+      ["X-Forwarded-Host", "otro.invalid"],
+      ["X-Correlation-ID", "correlacion-1234"],
+    ]);
+    const recibida = unica(comunes);
+    expect(valores(recibida, "X-Forwarded-For")[0]).toMatch(/^203\.0\.113\.9, [0-9.]+$/);
+    expect(valores(recibida, "X-Forwarded-Proto")).toEqual(["https"]);
+    expect(valores(recibida, "X-Forwarded-Host")).toEqual(["puerta.invalid"]);
+    expect(valores(recibida, "X-Correlation-ID")).toEqual(["correlacion-1234"]);
+    expect(valores(unica(lanzadera), "X-Correlation-ID")).toEqual(["correlacion-1234"]);
+  });
+
+  it.each([
+    ["198.51.100.7, 203.0.113.9", /^203\.0\.113\.9, [0-9.]+$/],
+    ["198.51.100.7,2001:db8::9", /^2001:db8::9, [0-9.]+$/],
+    ["203.0.113.9, inventada", /^[0-9.]+$/],
+  ])(
+    "de X-Forwarded-For «%s» solo vale lo último, que lo pone el proxy de fuera",
+    async (llega, sale) => {
+      await ir("/desarrollo/", [SESION, ["X-Forwarded-For", llega]]);
+      for (const f of [comunes, lanzadera]) {
+        expect(valores(unica(f), "X-Forwarded-For")).toEqual([expect.stringMatching(sale)]);
+      }
+    },
+  );
+
+  it("si el navegador repite X-Forwarded-For, tampoco vale lo suyo", async () => {
+    await ir("/desarrollo/", [
+      SESION,
+      ["X-Forwarded-For", "198.51.100.7"],
+      ["X-Forwarded-For", "203.0.113.9"],
+    ]);
+    expect(valores(unica(comunes), "X-Forwarded-For")).toEqual([
+      expect.stringMatching(/^203\.0\.113\.9, [0-9.]+$/),
+    ]);
+  });
+
+  it("una escritura de la misma página pasa, y la de otro sitio la rechaza la aplicación", async () => {
+    const anfitrion = "puerta.invalid:8443";
+    // Como las aplicaciones: compara el origen con el Host que recibe.
+    comunes.responder = (req, res) => {
+      const { origin, host, "sec-fetch-site": sitio } = req.headers;
+      const propia = origin === `https://${host}` && sitio === "same-origin";
+      res.writeHead(propia ? 200 : 403).end();
+    };
+    const escribir = (origen: string, sitio: string) => {
+      const cabeceras: [string, string][] = [
+        ["Host", anfitrion],
+        ["X-Forwarded-Host", "otro.invalid"],
+        ["Origin", origen],
+        ["Sec-Fetch-Site", sitio],
+      ];
+      return ir("/desarrollo/api/x", [SESION, ...cabeceras], "POST", "x");
+    };
+    expect((await escribir(`https://${anfitrion}`, "same-origin")).estado).toBe(200);
+    expect((await escribir("https://otro.invalid", "cross-site")).estado).toBe(403);
+    expect((await escribir("https://otro.invalid", "same-origin")).estado).toBe(403);
+
+    expect(comunes.recibidas).toHaveLength(3);
+    const ajena = comunes.recibidas[1] as Recibida;
+    expect(valores(ajena, "Host")).toEqual([anfitrion]);
+    expect(valores(ajena, "X-Forwarded-Host")).toEqual([anfitrion]);
+    expect(valores(ajena, "Origin")).toEqual(["https://otro.invalid"]);
+    expect(valores(ajena, "Sec-Fetch-Site")).toEqual(["cross-site"]);
+  });
+
+  it("una correlación mal formada se sustituye", async () => {
+    await ir("/desarrollo/", [SESION, ["X-Correlation-ID", 'x" roto']]);
+    expect(valores(unica(comunes), "X-Correlation-ID")[0]).toMatch(/^[0-9a-f]{32}$/);
+  });
+
+  // Va la última: revisa lo que ha escrito la puerta durante todas las anteriores.
+  it("en ningún registro hay pases, cookies, tokens ni consultas", async () => {
+    await ir("/desarrollo/api/x?clave=consultaSECRETA", [BEARER]);
+    await ir("/desarrollo/api//x?clave=consultaSECRETA", [SESION]);
+    await ir("/api/interno/pase?clave=consultaSECRETA", [SESION]);
+    comunes.responder = (req) => void req.socket.destroy();
+    expect((await ir("/desarrollo/api/x?clave=consultaSECRETA", [SESION])).estado).toBe(502);
+    const texto = puerta.registros();
+    expect(texto).not.toMatch(/SECRET[AO]/);
+    const lineas = texto
+      .split("\n")
+      .filter((l) => l.startsWith("{"))
+      .map((l) => JSON.parse(l));
+    expect(lineas.length).toBeGreaterThan(100);
+    expect(lineas).toContainEqual(
+      expect.objectContaining({
+        method: "GET",
+        path: "/desarrollo/api/x",
+        status: 502,
+        application: "servicios-comunes",
+        via: "consulta",
+      }),
+    );
+  });
+});

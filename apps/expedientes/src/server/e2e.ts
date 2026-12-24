@@ -28,14 +28,14 @@ import { ahoraEnMadrid } from "./ultimo-cambio.js";
  */
 
 /**
- * PUERTO «cola de exportación E2E» — REQUISITO PREVIO DE LA CONVIVENCIA (issue #42).
+ * PUERTO «cola de exportación E2E» — REQUISITO PREVIO DE LA CONVIVENCIA.
  *
  * Tras enlazar, el legacy encola en TbE2ECola una instantánea de la familia
  * (`E2EQueue_EnqueueFamilySnapshot`, ManualE2EExport.bas:71-155 y :172-208): construye el JSON
  * canónico de la familia, calcula su hash (`E2EHashService`) y escribe IDExpediente = raíz, OrdinalE2E =
  * MAX(TbE2ECola.OrdinalE2E)+1, HashDetectado, FechaDeteccion, TipoOrigen = 'Auto', Estado y
  * EstadoImportacion = 'Pendiente', IDUsuarioOrigen y JSONGenerado. La web lo hace con el contrato
- * acordado con SANEAMIENTO (fila ya «Enviado», ordinal de secuencia y entrega del fichero; issue #42).
+ * acordado con SANEAMIENTO (fila ya «Enviado», ordinal de secuencia y entrega del fichero).
  * Desvincular no encola.
  *
  * Hay dos adaptadores. El real (`crearAdaptadorColaE2E`, `src/server/e2e-exportacion/`) construye el JSON
@@ -79,7 +79,7 @@ export const adaptadorColaMvp: PuertoColaExportacionE2E = {
         miembros: solicitud.miembros.length,
         nuevos: solicitud.miembros.filter((m) => m.nuevo).length,
       },
-      "Cola de exportación E2E sin escribir: adaptador del MVP (requisito previo de la convivencia, issue #42)",
+      "Cola de exportación E2E sin escribir: adaptador del MVP (requisito previo de la convivencia)",
     );
   },
 };

@@ -1,3 +1,4 @@
+import { createKyselyLogHandler, type StructuredLogger } from "@dys/registro";
 import { type Generated, Kysely, PostgresDialect } from "kysely";
 import pg from "pg";
 
@@ -111,9 +112,25 @@ export type Database = {
   auditoria_administracion: AuditoriaAdministracionTable;
 };
 
+export type CreateDbOptions = {
+  /** Con registro, las consultas fallidas o lentas y los errores del pool salen por él; sin él, no se registra nada. */
+  logger?: StructuredLogger;
+};
+
 /** Conexión con el esquema `lanzadera` como esquema por defecto de todas las consultas. */
-export function createDb(databaseUrl: string): Kysely<Database> {
+export function createDb(databaseUrl: string, options: CreateDbOptions = {}): Kysely<Database> {
+  const pool = new pg.Pool({ connectionString: databaseUrl });
+  const { logger } = options;
+  if (logger) {
+    pool.on("error", (err) => {
+      logger.error("dependency.pool_error", "Unexpected idle PostgreSQL pool error", err, {
+        category: "dependency",
+        dependency: { type: "database", target: "postgresql", operation: "pool" },
+      });
+    });
+  }
   return new Kysely<Database>({
-    dialect: new PostgresDialect({ pool: new pg.Pool({ connectionString: databaseUrl }) }),
+    dialect: new PostgresDialect({ pool }),
+    ...(logger ? { log: createKyselyLogHandler(logger) } : {}),
   }).withSchema(SCHEMA);
 }

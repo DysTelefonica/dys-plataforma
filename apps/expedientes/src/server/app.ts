@@ -75,7 +75,7 @@ export type AppOptions = {
   usoExpediente?: PuertoUsoExpediente;
   /**
    * Cola de exportación E2E: donde Enlazar encola la familia. Por defecto, el adaptador del MVP, que
-   * NO escribe en TbE2ECola y NO vale contra datos reales (requisito previo de la convivencia, #42).
+   * NO escribe en TbE2ECola y NO vale contra datos reales (requisito previo de la convivencia).
    */
   colaExportacionE2E?: PuertoColaExportacionE2E;
   /**
@@ -87,7 +87,7 @@ export type AppOptions = {
    * Aviso de cambio a E2E tras escribir un expediente (`HashActual`). Si no se da y hay
    * `carpetaEntradaE2E`, el adaptador real (`NotifyChange`: fila en TbE2ECola, JSON entregado y
    * `HashActual`); sin ella, el del MVP, que NO escribe `HashActual` ni encola nada y NO vale contra
-   * datos reales (requisito previo de la convivencia, #42).
+   * datos reales (requisito previo de la convivencia).
    */
   avisoCambioE2E?: PuertoAvisoCambioE2E;
   /**

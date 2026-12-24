@@ -140,7 +140,7 @@ export async function seccionPersonas(run: Run): Promise<void> {
 }
 
 /**
- * Issue #86: las columnas legacy de personas guardan el id de la Lanzadera, nunca el id web. Comprueba, con
+ * Las columnas legacy de personas guardan el id de la Lanzadera, nunca el id web. Comprueba, con
  * ids web distintos de los de la Lanzadera (ver `seccionPersonas`), que lo escrito en
  * tbexpedientesresponsables.idusuario, idresponsablecalidad e idresponsableseguridad son exactamente los
  * ids de la Lanzadera de las personas elegidas y existen en TbUsuariosAplicaciones.
@@ -306,7 +306,7 @@ async function registrar(run: Run, am: Alta): Promise<void> {
     observaciones: `${run.marca} registrar`,
     fechapreoferta: `${Y - 1}-01-10`,
   };
-  // Los combos devuelven ids de la Lanzadera (issue #86): ahí están las personas elegidas.
+  // Los combos devuelven ids de la Lanzadera: ahí están las personas elegidas.
   const combos = cuerpoDe(await peticion(run, "GET", `${url}/edicion`));
   const idsCombo = (lista: unknown) => ((lista ?? []) as { id: number }[]).map((o) => o.id);
   comprobar(
@@ -1678,7 +1678,7 @@ async function e2e(run: Run, familia: number[]): Promise<void> {
   comprobar(
     run,
     S,
-    "no escribe TbE2ECola (adaptador MVP de la cola, issue #42)",
+    "no escribe TbE2ECola (adaptador MVP de la cola)",
     (await colas()) === cola0,
     `${cola0} → ${await colas()}`,
   );

@@ -1,5 +1,7 @@
+import { isIP } from "node:net";
 import { PERMISOS } from "@dys/identidad";
 import { z } from "zod";
+import { REPOSITORIO } from "../shared/tablero.js";
 
 /** Mismo formato que la clave de aplicación del pase. */
 const CLAVE_APLICACION = /^[a-z][a-z0-9-]{1,39}$/;
@@ -43,6 +45,11 @@ const aplicacionSchema = z.strictObject({
   nombre: z.string().trim().min(1, "nombre vacío").max(100, "nombre de más de 100 caracteres"),
   // Obligatorio y sin valor por defecto: quién tramita en cada aplicación lo decide su entrada.
   permisoTramitador: z.enum(PERMISOS, { error: "permisoTramitador obligatorio y uno de PERMISOS" }),
+  // Repositorio de las issues y PR de la aplicación: el que se usa si no se indica otro.
+  repositorio: z
+    .string({ error: "repositorio obligatorio (propietario/repo)" })
+    .trim()
+    .regex(REPOSITORIO, "repositorio no válido: propietario/repo"),
   healthz: z
     .url({ protocol: /^https?$/, error: "healthz debe ser una URL http o https" })
     .optional(),
@@ -68,6 +75,35 @@ const aplicacionesSchema = z
       }),
   );
 
+/** Una IP o un CIDR válidos. */
+function esIpOCidr(valor: string): boolean {
+  const [ip, prefijo, ...resto] = valor.split("/");
+  if (!ip || resto.length > 0) return false;
+  const version = isIP(ip);
+  if (version === 0) return false;
+  if (prefijo === undefined) return true;
+  return /^\d{1,3}$/.test(prefijo) && Number(prefijo) <= (version === 4 ? 32 : 128);
+}
+
+/** Sin definir: false (ningún proxy de confianza); un número: saltos de proxy de confianza; si no, lista de IP/CIDR. */
+const trustProxySchema = z
+  .string()
+  .optional()
+  .transform((valor, ctx): boolean | number | string[] => {
+    const texto = valor?.trim();
+    if (!texto) return false;
+    if (/^\d+$/.test(texto)) return Number(texto);
+    const lista = texto.split(",").map((e) => e.trim());
+    if (!lista.every(esIpOCidr)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "número de saltos o lista de IP/CIDR separados por comas",
+      });
+      return z.NEVER;
+    }
+    return lista;
+  });
+
 const baseDatosSchema = z.string({ error: "obligatoria" }).min(1, "obligatoria");
 
 const envSchema = z
@@ -82,7 +118,13 @@ const envSchema = z
       .enum(["0", "1"], { error: "debe ser 0 o 1" })
       .default("0")
       .transform((valor) => valor === "1"),
+    // Si este entorno admite datos reales: la pantalla lo avisa allí donde se suben pantallazos.
+    DATOS_REALES_PERMITIDOS: z
+      .enum(["0", "1"], { error: "debe ser 0 o 1" })
+      .default("0")
+      .transform((valor) => valor === "1"),
     ALMACEN_DIR: textoOpcional,
+    TRUST_PROXY: trustProxySchema,
     APLICACIONES: aplicacionesSchema,
   })
   .superRefine((env, ctx) => {
@@ -91,6 +133,13 @@ const envSchema = z
         code: "custom",
         path: ["LANZADERA_JWKS"],
         message: "obligatoria fuera de development y test (no hay identidad simulada)",
+      });
+    }
+    if (!env.ALMACEN_DIR && env.NODE_ENV !== "test") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["ALMACEN_DIR"],
+        message: "obligatoria fuera de test (carpeta de los pantallazos)",
       });
     }
   });
@@ -103,7 +152,10 @@ export type Config = {
   /** Claves públicas con las que la Lanzadera firma el pase; sin ellas, identidad simulada. */
   jwks: { keys: Record<string, unknown>[] } | undefined;
   suplantacionPermitida: boolean;
+  datosRealesPermitidos: boolean;
   almacenDir: string | undefined;
+  /** Proxies de confianza para `request.ip`: nadie por defecto. */
+  trustProxy: boolean | number | string[];
   aplicaciones: Aplicacion[];
 };
 
@@ -135,7 +187,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     commit: e.APP_COMMIT,
     jwks: e.LANZADERA_JWKS,
     suplantacionPermitida: e.SUPLANTACION_PERMITIDA,
+    datosRealesPermitidos: e.DATOS_REALES_PERMITIDOS,
     almacenDir: e.ALMACEN_DIR,
+    trustProxy: e.TRUST_PROXY,
     aplicaciones: e.APLICACIONES,
   };
 }

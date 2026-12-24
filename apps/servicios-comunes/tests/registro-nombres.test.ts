@@ -33,15 +33,15 @@ describe("registros sin datos personales", () => {
     const pase = await firmarPase(claves, {
       suplantacion: { actor_id_lanzadera: "77", actor_nombre: ACTOR, modo: "ver" },
     });
-    const cabeceras = { [CABECERA_PASE]: pase };
+    const cabeceras = { [CABECERA_PASE]: pase, "sec-fetch-site": "same-origin" };
     const yo = await app.inject({ method: "GET", url: "/api/me", headers: cabeceras });
     await app.inject({ method: "POST", url: "/api/otra", headers: cabeceras });
     await app.close();
 
     // La respuesta sí lleva los nombres: son los que no deben llegar al registro.
-    expect(yo.json()).toMatchObject({ name: "Persona de prueba", impersonation: { actor: ACTOR } });
+    expect(yo.json()).toMatchObject({ name: "Persona Prueba01", impersonation: { actor: ACTOR } });
     const salida = lineas.join("\n");
-    expect(salida).not.toContain("Persona de prueba");
+    expect(salida).not.toContain("Persona Prueba01");
     expect(salida).not.toContain(ACTOR);
     expect(salida).not.toContain("persona@example.invalid");
     const usuarios = lineas.map((l) => JSON.parse(l).user).filter(Boolean);

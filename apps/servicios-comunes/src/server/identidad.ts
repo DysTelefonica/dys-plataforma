@@ -9,7 +9,6 @@ import {
   type ResolverIdentidad,
 } from "@dys/identidad";
 import { AUD_SERVICIOS_COMUNES } from "@dys/identidad/pase-esquema";
-import type { FastifyRequest } from "fastify";
 import type { Config } from "./config.js";
 
 /** La identidad de esta aplicación: lo común más el papel general y los permisos por aplicación. */
@@ -57,12 +56,14 @@ function aIdentidad(pase: PaseVerificado): Identidad {
  */
 export function crearResolverIdentidad(
   config: Pick<Config, "jwks" | "nodeEnv" | "suplantacionPermitida">,
-  alAnotar?: (nota: NotaPase, request: FastifyRequest) => void,
+  alAnotar?: (nota: NotaPase) => void,
 ): ResolverIdentidad {
   if (!config.jwks) return crearIdentidadSimulada({ entorno: config.nodeEnv, identidad: SIMULADA });
   const verificador = crearVerificadorPase({
     jwks: config.jwks,
     aud: AUD_SERVICIOS_COMUNES,
+    // También las notas del verificador (motivos de rechazo y claims desconocidos de un pase válido).
+    alAnotar,
   });
   return crearAdaptadorPase({
     verificador,

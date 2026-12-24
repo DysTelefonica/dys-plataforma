@@ -2,8 +2,8 @@ import { type Kysely, sql } from "kysely";
 
 /**
  * Réplica de la secuencia del ordinal de `TbE2ECola` que SANEAMIENTO creó en el ensayo para que dos
- * escritores (el Access y la web) no calculen `MAX(OrdinalE2E)+1` cada uno por su lado (issue #42,
- * odd/tasks/e2e-exportador.md L15-L16):
+ * escritores (el Access y la web) no calculen `MAX(OrdinalE2E)+1` cada uno por su lado
+ * (odd/tasks/e2e-exportador.md L15-L16):
  *
  *   tbe2ecola.ordinale2e DEFAULT nextval('expedientes_legacy.tbe2ecola_ordinale2e_seq')
  *

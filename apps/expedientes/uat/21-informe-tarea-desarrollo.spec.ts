@@ -4,7 +4,7 @@ import { aplicarPreparacion, psql, Registro, vitest } from "./desarrollo";
 
 /*
  * UAT del informe de la tarea: casos de desarrollo (ID*). Datos de uat/datos/preparacion-informe-tarea.sql
- * (ids 9801-9811). Ningún caso escribe datos.
+ * (ids 9802-9811). Ningún caso escribe datos.
  */
 test.setTimeout(600_000);
 test.beforeAll(() => aplicarPreparacion("preparacion-informe-tarea.sql"));
@@ -31,7 +31,6 @@ async function informe(page: Page, tipo: number): Promise<Informe> {
 
 /** Los ids de cada tipo con las condiciones de `constructor.bas` (el tipo 3, uno por hito). */
 const IDS: Record<number, string> = {
-  1: `SELECT e.idexpediente FROM ${E} WHERE lower(e.aplicaestado) = 'sí' AND lower(e.estado) = 'desconocido' ORDER BY 1`,
   2: `SELECT e.idexpediente FROM ${E}
       WHERE e.fechafincontrato >= ${HOY} AND e.fechafincontrato < ${HOY} + 15
         AND (lower(e.esbasado) = 'sí' OR lower(e.esexpediente) = 'sí') ORDER BY 1`,
@@ -57,7 +56,7 @@ const IDS: Record<number, string> = {
 test(titulo("ID01"), async ({ page }) => {
   const reg = new Registro("ID01");
   await iniciarSesion(page, "tramitadora");
-  for (const tipo of [1, 2, 3, 4, 5, 6]) {
+  for (const tipo of [2, 3, 4, 5, 6]) {
     reg.nota(`Tipo ${tipo}`);
     const esperado = psql(reg, IDS[tipo] as string).filas.map((f) => f[0]);
     const { titulo: t, columnas, filas } = await informe(page, tipo);
@@ -156,7 +155,7 @@ test(titulo("ID05"), async ({ page }) => {
   reg.literal("GET /api/tareas/2/informe (sin sesión)", `-> ${sinSesion.status()}`);
   expect(sinSesion.status()).toBe(401);
 
-  reg.nota("Paso 2: recuentos antes y después de pedir los seis tipos");
+  reg.nota("Paso 2: recuentos antes y después de pedir los cinco tipos");
   const cuenta = () =>
     psql(
       reg,
@@ -165,7 +164,7 @@ test(titulo("ID05"), async ({ page }) => {
   const antes = cuenta();
   await iniciarSesion(page, "tecnico");
   const tecnico = await informe(page, 2);
-  for (const tipo of [1, 3, 4, 5, 6]) await informe(page, tipo);
+  for (const tipo of [3, 4, 5, 6]) await informe(page, tipo);
   expect(cuenta()).toEqual(antes);
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await iniciarSesion(page, "tramitadora");
@@ -257,7 +256,7 @@ test(titulo("ID08"), async ({ page }) => {
   const antes = cuenta();
   reg.nota("Paso 2: tipos que no existen");
   await iniciarSesion(page, "tramitadora");
-  for (const tipo of ["0", "7", "abc"]) {
+  for (const tipo of ["0", "1", "7", "abc"]) {
     const res = await page.request.get(`/api/tareas/${tipo}/informe`);
     const cuerpo = (await res.json()) as { error: string };
     reg.literal(`GET /api/tareas/${tipo}/informe -> ${res.status()}`, cuerpo.error);
