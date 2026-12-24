@@ -145,7 +145,7 @@ describe("registro estructurado: redacción", () => {
 
     const errores = deAccion(eventos(), "error");
     expect(errores).toHaveLength(1);
-    expect(errores[0]?.error.message).toContain("[REDACTED]");
+    expect(errores[0]?.error).not.toHaveProperty("message");
     const aviso = deAccion(eventos(), "app.log").find((e) => e.message === "intento rechazado");
     expect(aviso?.details).toEqual({ password: "[REDACTED]", intento: 3 });
     const completo = lineas.join("");

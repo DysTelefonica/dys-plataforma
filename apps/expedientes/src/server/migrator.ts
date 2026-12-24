@@ -90,6 +90,12 @@ async function adoptarRegistroAntiguo<DB>(db: Kysely<DB>): Promise<void> {
 }
 
 /**
+ * La aplicación se niega a migrar esa base. Su texto lo escribimos aquí y no lleva datos: es el único mensaje de
+ * error que `migrate.ts` enseña.
+ */
+export class MigracionRechazada extends Error {}
+
+/**
  * Solo la cadena web. Kysely exige que toda migración ya registrada exista en el proveedor: las de
  * la réplica que consten en el registro (una base migrada con la cadena única) se declaran como
  * historial inerte. Nunca están pendientes y no se pueden ejecutar ni deshacer desde aquí.
@@ -101,7 +107,9 @@ function proveedorWeb<DB>(db: Kysely<DB>): MigrationProvider {
       for (const nombre of await nombresRegistrados(db)) {
         if (nombre in web) continue;
         const rechazar = async () => {
-          throw new Error(`La migración ${nombre} es de la réplica legacy: la web no la ejecuta.`);
+          throw new MigracionRechazada(
+            `La migración ${nombre} es de la réplica legacy: la web no la ejecuta.`,
+          );
         };
         web[nombre] = { up: rechazar, down: rechazar };
       }
@@ -166,7 +174,7 @@ export async function comprobarBaseDesechable<DB>(db: Kysely<DB>): Promise<Error
   const marca = await sql<{ valor: string | null }>`
     SELECT current_setting(${MARCA_BASE_COMUN}, true) AS valor`.execute(db);
   if (marca.rows[0]?.valor === "on") {
-    return new Error(
+    return new MigracionRechazada(
       `La base lleva la marca de base común (${MARCA_BASE_COMUN}): las migraciones de la réplica legacy solo construyen bases desechables y no se ejecutan aquí.`,
     );
   }
@@ -176,13 +184,13 @@ export async function comprobarBaseDesechable<DB>(db: Kysely<DB>): Promise<Error
   const registradas = await nombresRegistrados(db);
   const propias = registradas.includes("0002_expedientes_legacy");
   if ((tablas.rows[0]?.n ?? 0) > 0 && !propias) {
-    return new Error(
+    return new MigracionRechazada(
       "El esquema expedientes_legacy ya contiene tablas que la réplica no ha creado: las migraciones de la réplica legacy solo construyen bases desechables y no se ejecutan aquí.",
     );
   }
   const web = Object.keys(await cargar("web"));
   if (!propias && registradas.some((n) => web.includes(n))) {
-    return new Error(
+    return new MigracionRechazada(
       "La base se migró solo con la cadena web y la réplica legacy no se puede añadir después: use una base nueva y ejecute `pnpm db:migrate:replica`.",
     );
   }

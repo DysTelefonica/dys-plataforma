@@ -1181,7 +1181,7 @@ describe("falla cerrado: no se puede comprobar el uso en otra aplicación", () =
       tabla: "hpst_legacy.tbusuariossica",
       aplicacion: "HPS",
     });
-    expect(fallos[0]?.error?.message).toContain("does not exist");
+    expect(fallos[0]?.error?.code).toBe("42P01");
 
     const nueva = await app2.inject({ method: "POST", url: RUTA, headers: cookie, payload: NUEVA });
     expect(nueva.statusCode, nueva.body).toBe(201);
@@ -1240,7 +1240,7 @@ describe("falla cerrado: no se puede comprobar el uso en otra aplicación", () =
       );
       expect(await empresaLibre()).toBe(1);
       expect(errores()).toHaveLength(1);
-      expect(errores()[0]?.error?.message).toContain("permission denied");
+      expect(errores()[0]?.error?.code).toBe("42501");
       expect(errores()[0]?.details).toMatchObject({
         tabla: "solicitudes_hps_legacy.tbsolicitudes",
       });

@@ -112,6 +112,12 @@ async function yaCreada<DB>(db: Kysely<DB>): Promise<boolean> {
 }
 
 /**
+ * La aplicación se niega a migrar esa base. Su texto lo escribimos aquí y no lleva datos: es el único mensaje de
+ * error que `migrate.ts` enseña.
+ */
+export class MigracionRechazada extends Error {}
+
+/**
  * Falla cerrado y solo lee: devuelve un error si la base lleva la marca de base común o si
  * `lanzadera_legacy` ya tiene tablas que esta réplica no creó.
  */
@@ -119,7 +125,7 @@ export async function comprobarReplica<DB>(db: Kysely<DB>): Promise<Error | unde
   const marca = await sql<{ valor: string | null }>`
     SELECT current_setting(${MARCA_BASE_COMUN}, true) AS valor`.execute(db);
   if (marca.rows[0]?.valor === "on") {
-    return new Error(
+    return new MigracionRechazada(
       `La base lleva la marca de base común (${MARCA_BASE_COMUN}): la réplica de lanzadera_legacy solo construye bases desechables y no se crea aquí.`,
     );
   }
@@ -127,7 +133,7 @@ export async function comprobarReplica<DB>(db: Kysely<DB>): Promise<Error | unde
     SELECT count(*)::int AS n FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace
     WHERE s.nspname = ${NOMBRE_REPLICA} AND c.relkind IN ('r', 'p')`.execute(db);
   if ((tablas.rows[0]?.n ?? 0) > 0 && !(await yaCreada(db))) {
-    return new Error(
+    return new MigracionRechazada(
       "El esquema lanzadera_legacy ya contiene tablas que la réplica no ha creado: solo se construye en bases desechables y no se toca aquí.",
     );
   }

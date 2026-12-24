@@ -891,7 +891,7 @@ describe("falla cerrado: no se puede comprobar el uso en otra aplicación (503)"
     expect(fallos).toHaveLength(1);
     expect(fallos[0]?.log.level).toBe("ERROR");
     expect(fallos[0]?.details).toMatchObject({ tabla, aplicacion });
-    expect(fallos[0]?.error?.message).toContain("does not exist");
+    expect(fallos[0]?.error?.code).toBe("42P01");
   });
 
   it("si falta una tabla, un expediente que ya se sabe en uso también da 503 (la comprobación no se salta) y uno libre también", async () => {
@@ -933,7 +933,7 @@ describe("falla cerrado: no se puede comprobar el uso en otra aplicación (503)"
       expect(res.json()).toEqual({ error: NO_COMPROBABLE("No Conformidades") });
       expect(await filasDe(X, bd2)).toEqual(antes);
       expect(errores()).toHaveLength(1);
-      expect(errores()[0]?.error?.message).toContain("permission denied");
+      expect(errores()[0]?.error?.code).toBe("42501");
       expect(errores()[0]?.details).toMatchObject({
         tabla: "noconformidades_legacy.tbnoconformidades",
       });
@@ -979,7 +979,7 @@ describe("falla cerrado: no se puede comprobar el uso en otra aplicación (503)"
         expect(res.json()).toEqual({ error: NO_COMPROBABLE("Condor") });
         expect(await filasDe(X, bd2)).toEqual(antes);
         expect(errores()).toHaveLength(1);
-        expect(errores()[0]?.error?.message).toContain("permission denied");
+        expect(errores()[0]?.error?.code).toBe("42501");
         expect(errores()[0]?.details).toMatchObject({ tabla, aplicacion: "Condor" });
         await sql.raw(`GRANT SELECT ON ${tabla} TO ${ROL}`).execute(bd2.db);
         const ok = await borrar(app2, c);
