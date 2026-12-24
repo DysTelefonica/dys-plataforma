@@ -1,3 +1,4 @@
+import type { AddressInfo } from "node:net";
 import Fastify, { type FastifyInstance, LogController } from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -168,6 +169,15 @@ describe("el logger de Fastify", () => {
   });
 });
 
+/** Una espera que se da por hecha desde fuera. */
+const aviso = () => {
+  let dar = () => {};
+  const espera = new Promise<void>((resolver) => {
+    dar = resolver;
+  });
+  return { espera, dar: () => dar() };
+};
+
 describe("errores de una petición", () => {
   class Rechazo extends Error {
     constructor(readonly estado: number) {
@@ -223,5 +233,55 @@ describe("errores de una petición", () => {
       }),
     ]);
     expect(salida).not.toContain(NOMBRE);
+  });
+
+  it.each([true, false])(
+    "queda una sola línea aunque el cliente se vaya antes (se va: %s)",
+    async (seVa) => {
+      app = Fastify({ logController: new LogController({ disableRequestLogging: true }) });
+      registerObservability(app, logger);
+      app.setErrorHandler((_error, _request, reply) =>
+        reply.code(500).send({ error: "Error interno." }),
+      );
+      const llega = aviso();
+      const cerrada = aviso();
+      const fallado = aviso();
+      app.get("/lento", async (request) => {
+        request.raw.socket.once("close", () => cerrada.dar());
+        llega.dar();
+        if (seVa) await cerrada.espera;
+        setTimeout(() => fallado.dar(), 100);
+        throw errorPg();
+      });
+      await app.listen({ port: 0, host: "127.0.0.1" });
+      const { port } = app.server.address() as AddressInfo;
+      const corte = new AbortController();
+      const respuesta = fetch(`http://127.0.0.1:${port}/lento`, { signal: corte.signal }).then(
+        (r) => r.status,
+        () => "cortada",
+      );
+      await llega.espera;
+      if (seVa) corte.abort();
+      expect(await respuesta).toBe(seVa ? "cortada" : 500);
+      await fallado.espera;
+      expect(deError()).toHaveLength(1);
+      expect(deError()[0]?.error?.code).toBe("23505");
+      expect(salida).not.toContain(NOMBRE);
+    },
+  );
+
+  it("un fallo posterior en onSend no lo repite", async () => {
+    abrir(true);
+    let veces = 0;
+    app.addHook("onSend", async () => {
+      veces += 1;
+      if (veces === 1) throw new Error("otro fallo");
+    });
+    app.get("/y", async () => {
+      throw errorPg();
+    });
+    expect((await app.inject({ method: "GET", url: "/y" })).statusCode).toBe(500);
+    expect(veces).toBeGreaterThan(1);
+    expect(deError().filter((e) => e.error?.code === "23505")).toHaveLength(1);
   });
 });

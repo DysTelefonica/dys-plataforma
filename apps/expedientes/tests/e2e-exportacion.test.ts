@@ -281,6 +281,8 @@ describe("Enlazar con la exportación real", () => {
       expect(lineas).toHaveLength(1);
       expect(lineas[0]?.details).toMatchObject({ raiz: RAIZ, causa });
       expect(lineas[0]?.event.outcome).toBe("failure");
+      expect(lineas[0]?.error?.type).toBe(fallo.name);
+      expect(JSON.stringify(lineas[0])).not.toContain(fallo.message);
     },
   );
 
