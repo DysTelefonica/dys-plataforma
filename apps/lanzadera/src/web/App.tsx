@@ -1,19 +1,26 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { Route, Routes } from "react-router";
+import type { Me } from "../shared/auth";
 import { fetchMe } from "./api";
 import { Historial } from "./Historial";
 import { Home } from "./Home";
 import { Layout } from "./Layout";
 import { Login } from "./Login";
 import { Personas } from "./Personas";
+import { SesionCaducada } from "./SesionCaducada";
 
 export function App() {
   const me = useQuery({ queryKey: ["me"], queryFn: fetchMe, retry: false, staleTime: 60_000 });
+  // La última persona con sesión en esta página: si caduca, la página sigue montada debajo del acceso.
+  const [ultima, setUltima] = useState<Me | null>(null);
+  if (me.data && me.data !== ultima) setUltima(me.data);
+  const datos = me.data ?? ultima;
 
   if (me.isPending) return <p className="sr">Cargando…</p>;
-  if (me.isError) return <p className="cargando">Servidor no disponible</p>;
-  if (!me.data) return <Login />;
-  const datos = me.data;
+  // Un fallo pasajero del servidor tampoco quita la página.
+  if (me.isError && !datos) return <p className="cargando">Servidor no disponible</p>;
+  if (!datos) return <Login />;
   return (
     <Layout me={datos}>
       <Routes>
@@ -21,6 +28,7 @@ export function App() {
         <Route path="/admin/suplantaciones" element={<Historial me={datos} />} />
         <Route path="*" element={<Home me={datos} />} />
       </Routes>
+      {me.data === null && <SesionCaducada anterior={datos} />}
     </Layout>
   );
 }
