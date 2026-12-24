@@ -234,6 +234,7 @@ describe("alta de la persona administradora", () => {
     ["sin nombre", { LANZADERA_ADMIN_NOMBRE: "  " }, "LANZADERA_ADMIN_NOMBRE"],
     ["sin contraseña", { LANZADERA_ADMIN_PASSWORD: undefined }, "LANZADERA_ADMIN_PASSWORD"],
     ["con 11 caracteres", { LANZADERA_ADMIN_PASSWORD: "x".repeat(11) }, "LANZADERA_ADMIN_PASSWORD"],
+    ["demasiado fácil", { LANZADERA_ADMIN_PASSWORD: "Contraseña2026!" }, "fácil de adivinar"],
     ["con más de 200", { LANZADERA_ADMIN_PASSWORD: "x".repeat(201) }, "LANZADERA_ADMIN_PASSWORD"],
   ] as [string, Record<string, string | undefined>, string][])(
     "se niega %s y no toca la BD",

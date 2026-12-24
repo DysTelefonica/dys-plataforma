@@ -8,7 +8,13 @@ import { personaLegacyDe } from "./permisos-legacy.js";
 import { cerrarSesion, iniciarSesion } from "./sesiones.js";
 import { finalizar, type Identidad, suplantacionPublica } from "./suplantacion.js";
 
+/** Fallos seguidos de una persona desde una misma dirección antes de bloquear esa pareja. */
 export const MAX_FALLOS = 5;
+/**
+ * Fallos de una persona sumando todas las direcciones antes de bloquear la cuenta entera. Es mayor para que nadie
+ * pueda dejar fuera a otra persona con solo cinco intentos desde cualquier sitio.
+ */
+export const MAX_FALLOS_CUENTA = 50;
 export const BLOQUEO_MS = 15 * 60 * 1000;
 
 /** Intentos de login por IP: ventana fija. Un 429 no depende de la cuenta, para no revelar cuáles existen. */
@@ -86,6 +92,44 @@ export function crearLimiteIp(): LimiteIp {
   };
 }
 
+/**
+ * Fallos de cada persona desde cada dirección, en memoria. Los de una dirección se olvidan a los 15 minutos del último;
+ * con cinco, esa persona no entra desde ella hasta entonces. Se pierden al reiniciar: el tope por cuenta, que está en la base, no.
+ */
+export type BloqueoPorDireccion = {
+  bloqueada(usuarioId: number, ip: string, ahoraMs: number): boolean;
+  anotar(usuarioId: number, ip: string, ahoraMs: number): void;
+  /** Sin `ip`, olvida todas las direcciones de la persona. */
+  olvidar(usuarioId: number, ip?: string): void;
+};
+
+export function crearBloqueoPorDireccion(): BloqueoPorDireccion {
+  const personas = new Map<number, Map<string, { total: number; ultimo: number }>>();
+  const vigente = (f: { ultimo: number }, ahoraMs: number) => ahoraMs - f.ultimo < BLOQUEO_MS;
+
+  return {
+    bloqueada(usuarioId, ip, ahoraMs) {
+      const f = personas.get(usuarioId)?.get(ip);
+      return f !== undefined && vigente(f, ahoraMs) && f.total >= MAX_FALLOS;
+    },
+    anotar(usuarioId, ip, ahoraMs) {
+      const direcciones = personas.get(usuarioId) ?? new Map();
+      for (const [otra, f] of direcciones) if (!vigente(f, ahoraMs)) direcciones.delete(otra);
+      const total = (direcciones.get(ip)?.total ?? 0) + 1;
+      direcciones.set(ip, { total, ultimo: ahoraMs });
+      personas.set(usuarioId, direcciones);
+    },
+    olvidar(usuarioId, ip) {
+      if (ip === undefined) personas.delete(usuarioId);
+      else {
+        const direcciones = personas.get(usuarioId);
+        direcciones?.delete(ip);
+        if (direcciones?.size === 0) personas.delete(usuarioId);
+      }
+    },
+  };
+}
+
 /** Respuesta común cuando una IP ha agotado sus intentos. */
 export const demasiadosIntentos = (reply: FastifyReply) =>
   reply
@@ -97,7 +141,8 @@ export function registrarAuth(
   app: FastifyInstance,
   deps: AuthDeps,
   entorno: Entorno,
-  limite: LimiteIp = crearLimiteIp(),
+  limite: LimiteIp,
+  bloqueo: BloqueoPorDireccion,
 ): void {
   const { db, ahora } = deps;
   // Hash de relleno, calculado al arrancar: verificarlo cuando el correo no existe iguala el tiempo de respuesta.
@@ -128,7 +173,10 @@ export function registrarAuth(
       }
       // Bloqueada: misma respuesta que una contraseña incorrecta (no revela que la cuenta existe),
       // sin comprobar la contraseña ni tocar el contador.
-      if (usuario.bloqueado_hasta && usuario.bloqueado_hasta > ahoraMs) {
+      if (
+        (usuario.bloqueado_hasta && usuario.bloqueado_hasta > ahoraMs) ||
+        bloqueo.bloqueada(usuario.id, request.ip, ahoraMs.getTime())
+      ) {
         await verify(await relleno, password).catch(() => false);
         return { tipo: "incorrecto" } as const;
       }
@@ -141,6 +189,7 @@ export function registrarAuth(
 
       const acierto = await verify(usuario.password_hash, password).catch(() => false);
       if (acierto) {
+        bloqueo.olvidar(usuario.id, request.ip);
         await trx
           .updateTable("usuarios")
           .set({ fallos_login: 0, bloqueado_hasta: null })
@@ -149,19 +198,29 @@ export function registrarAuth(
         return { tipo: "ok", usuarioId: usuario.id } as const;
       }
 
+      bloqueo.anotar(usuario.id, request.ip, ahoraMs.getTime());
       // Un bloqueo ya vencido empieza la cuenta de cero.
       const previos = usuario.bloqueado_hasta ? 0 : usuario.fallos_login;
       const fallos = previos + 1;
-      const hasta = fallos >= MAX_FALLOS ? new Date(ahoraMs.getTime() + BLOQUEO_MS) : null;
+      const hasta = fallos >= MAX_FALLOS_CUENTA ? new Date(ahoraMs.getTime() + BLOQUEO_MS) : null;
       await trx
         .updateTable("usuarios")
         .set({ fallos_login: fallos, bloqueado_hasta: hasta })
         .where("id", "=", usuario.id)
         .execute();
-      return { tipo: "incorrecto" } as const;
+      return { tipo: "incorrecto", cuentaBloqueada: hasta ? usuario.id : undefined } as const;
     });
 
-    if (resultado.tipo === "incorrecto") return incorrecto(reply);
+    if (resultado.tipo === "incorrecto") {
+      if ("cuentaBloqueada" in resultado && resultado.cuentaBloqueada !== undefined) {
+        // Tantos fallos desde varias direcciones no son un despiste. Nunca el correo: solo el id de la cuenta.
+        request.log.warn(
+          { usuarioId: resultado.cuentaBloqueada },
+          "cuenta bloqueada por fallos de acceso desde varias direcciones",
+        );
+      }
+      return incorrecto(reply);
+    }
     limite.devolver(request.ip);
     await iniciarSesion(db, request, reply, resultado.usuarioId, ahoraMs);
     return reply.code(204).send();

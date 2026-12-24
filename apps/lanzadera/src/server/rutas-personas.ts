@@ -3,6 +3,7 @@ import { hash } from "@node-rs/argon2";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { sql } from "kysely";
 import { z } from "zod";
+import { contrasenaDebil, MENSAJE_CONTRASENA_DEBIL } from "../shared/contrasenas.js";
 import {
   altaPersonaSchema,
   contrasenaValida,
@@ -13,7 +14,12 @@ import {
   type PersonaRegistrada,
 } from "../shared/personas.js";
 import { anotarAdministracion } from "./auditoria-administracion.js";
-import { type AuthDeps, demasiadosIntentos, type LimiteIp } from "./auth.js";
+import {
+  type AuthDeps,
+  type BloqueoPorDireccion,
+  demasiadosIntentos,
+  type LimiteIp,
+} from "./auth.js";
 import { crearEnlace, entregaDelEnlace, usarEnlace } from "./enlaces.js";
 import { filaActiva, personaLegacyDe } from "./permisos-legacy.js";
 import { insertarPersonaLegacy } from "./seed-datos.js";
@@ -47,7 +53,12 @@ function mensajeDeAlta(error: z.ZodError): string {
 
 const accesoSchema = z.object({ token: z.string().min(1).max(512), password: z.unknown() });
 
-export function registrarPersonas(app: FastifyInstance, deps: AuthDeps, limite: LimiteIp): void {
+export function registrarPersonas(
+  app: FastifyInstance,
+  deps: AuthDeps,
+  limite: LimiteIp,
+  bloqueo: BloqueoPorDireccion,
+): void {
   const { db, ahora } = deps;
 
   /** Exige una persona administradora real, sin suplantación en curso. */
@@ -167,9 +178,16 @@ export function registrarPersonas(app: FastifyInstance, deps: AuthDeps, limite: 
     if (!entrada.success) return reply.code(400).send({ error: MENSAJE_ENLACE });
     const { token, password } = entrada.data;
     if (!contrasenaValida(password)) return reply.code(400).send({ error: MENSAJE_CONTRASENA });
-    if (!(await usarEnlace(db, { token, password, ahora: ahora() }))) {
-      return reply.code(400).send({ error: MENSAJE_ENLACE });
+    if (contrasenaDebil(password)) {
+      return reply.code(400).send({ error: MENSAJE_CONTRASENA_DEBIL });
     }
+    const uso = await usarEnlace(db, { token, password, ahora: ahora() });
+    if (uso.tipo !== "ok") {
+      const error = uso.tipo === "contrasena-debil" ? MENSAJE_CONTRASENA_DEBIL : MENSAJE_ENLACE;
+      return reply.code(400).send({ error });
+    }
+    // Con la contraseña nueva se entra ya, también desde una dirección que estaba bloqueada.
+    bloqueo.olvidar(uso.usuarioId);
     limite.devolver(request.ip);
     return reply.code(204).send();
   });

@@ -613,6 +613,29 @@ describe("S3 · usar el enlace", () => {
     }
   });
 
+  it("rechaza una contraseña fácil o que contiene su correo, y el enlace sigue sirviendo", async () => {
+    const { cookie, id, correo } = await registrar();
+    const { token } = await crearEnlace(cookie, id);
+    const antes = await foto();
+    for (const password of ["Contraseña2026!", `${correo.split("@")[0]}-T7#mWq9!zRb4`]) {
+      const res = await acceso({ token, password });
+      expect(res.statusCode).toBe(400);
+      expect(res.json().error).toContain("demasiado fácil de adivinar");
+    }
+    expect(await foto()).toEqual(antes);
+    expect((await acceso({ token, password: contrasenaNueva() })).statusCode).toBe(204);
+  });
+
+  it("al fijar la contraseña se entra ya, aunque la dirección estuviera bloqueada", async () => {
+    const { cookie } = await sesionDe(app, MARTA);
+    const { token } = await crearEnlace(cookie, await idDe(LUCIA));
+    for (let i = 0; i < 5; i++) await login(app, LUCIA, "incorrecta");
+    expect((await login(app, LUCIA)).statusCode).toBe(401);
+    const password = contrasenaNueva();
+    expect((await acceso({ token, password })).statusCode).toBe(204);
+    expect((await login(app, LUCIA, password)).statusCode).toBe(204);
+  });
+
   it("una persona recién registrada entra con la contraseña que elige", async () => {
     const { cookie, id, correo } = await registrar();
     const { token } = await crearEnlace(cookie, id);
@@ -651,8 +674,11 @@ describe("S3 · usar el enlace", () => {
     const b = await registrar();
     const ta = await crearEnlace(a.cookie, a.id);
     const tb = await crearEnlace(b.cookie, b.id);
-    expect((await acceso({ token: ta.token, password: "a".repeat(12) })).statusCode).toBe(204);
-    expect((await acceso({ token: tb.token, password: "b".repeat(200) })).statusCode).toBe(204);
+    expect((await acceso({ token: ta.token, password: "T7#mWq9!zRb4" })).statusCode).toBe(204);
+    expect(
+      (await acceso({ token: tb.token, password: contrasenaNueva().repeat(10).slice(0, 200) }))
+        .statusCode,
+    ).toBe(204);
   });
 
   it("un enlace desconocido, caducado, cancelado o usado, o una persona ya no activa dan el mismo 400", async () => {

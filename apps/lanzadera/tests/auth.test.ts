@@ -55,7 +55,7 @@ describe("POST /api/auth/login", () => {
     expect(res.json()).toEqual({ error: "Correo o contraseña incorrectos." });
   });
 
-  it("bloquea la cuenta 15 min tras 5 fallos, con el contador persistido", async () => {
+  it("tras 5 fallos desde una dirección no se entra desde ella en 15 min, con el contador persistido", async () => {
     for (let i = 1; i <= 4; i++) {
       expect((await login(app, LUCIA, "incorrecta")).statusCode).toBe(401);
     }
@@ -67,7 +67,8 @@ describe("POST /api/auth/login", () => {
 
     const estado = await fallos(LUCIA);
     expect(estado.fallos_login).toBe(5);
-    expect(estado.bloqueado_hasta).toBeInstanceOf(Date);
+    // La cuenta no se bloquea: cinco fallos desde un sitio no dejan fuera a la persona en los demás.
+    expect(estado.bloqueado_hasta).toBeNull();
 
     // Bloqueada: ni siquiera la contraseña correcta entra, y el contador no cambia.
     const correcta = await login(app, LUCIA);

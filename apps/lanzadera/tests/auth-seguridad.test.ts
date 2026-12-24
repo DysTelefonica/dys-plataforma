@@ -61,13 +61,51 @@ describe("seguridad del acceso provisional (S4)", () => {
     expect((await usuario(LUCIA)).fallos_login).toBe(5);
   });
 
-  it("tras vencer el bloqueo, un fallo vuelve a contar desde 1 sin rebloquear", async () => {
+  it("tras vencer el bloqueo, un fallo no vuelve a bloquear", async () => {
     let ahora = new Date("2026-12-14T08:00:00Z");
     app = await crearApp(() => ahora);
     for (let i = 0; i < 5; i++) await login(app, LUCIA, "incorrecta");
     ahora = new Date(ahora.getTime() + 15 * 60_000 + 1000);
     expect((await login(app, LUCIA, "incorrecta")).statusCode).toBe(401);
-    expect(await usuario(LUCIA)).toMatchObject({ fallos_login: 1, bloqueado_hasta: null });
+    expect((await login(app, LUCIA)).statusCode).toBe(204);
+  });
+
+  const desde = (ip: string, password: string) =>
+    (app as FastifyInstance).inject({
+      method: "POST",
+      url: "/api/auth/login",
+      remoteAddress: ip,
+      payload: { email: LUCIA, password },
+    });
+
+  it("cinco fallos desde otra dirección no impiden entrar a la persona", async () => {
+    app = await crearApp();
+    for (let i = 0; i < 5; i++) await desde("10.0.0.1", "incorrecta");
+    expect((await desde("10.0.0.1", contrasenaDe(LUCIA))).statusCode).toBe(401);
+    expect((await desde("10.0.0.2", contrasenaDe(LUCIA))).statusCode).toBe(204);
+    // Entrar desde un sitio no desbloquea al que estaba probando desde otro.
+    expect((await desde("10.0.0.1", contrasenaDe(LUCIA))).statusCode).toBe(401);
+  });
+
+  it("50 fallos sumando direcciones bloquean la cuenta 15 minutos en todas", {
+    timeout: 30_000,
+  }, async () => {
+    let ahora = new Date("2026-12-14T08:00:00Z");
+    app = await crearApp(() => ahora);
+    for (let i = 0; i < 49; i++) await desde(`10.0.1.${Math.floor(i / 5)}`, "incorrecta");
+    expect(await usuario(LUCIA)).toMatchObject({ fallos_login: 49, bloqueado_hasta: null });
+    await desde("10.0.1.9", "incorrecta");
+    expect(await usuario(LUCIA)).toMatchObject({
+      fallos_login: 50,
+      bloqueado_hasta: new Date(ahora.getTime() + 15 * 60_000),
+    });
+    const bloqueada = await desde("10.0.2.1", contrasenaDe(LUCIA));
+    expect(bloqueada.statusCode).toBe(401);
+    expect(bloqueada.json()).toEqual(GENERICO);
+    expect((await usuario(LUCIA)).fallos_login).toBe(50);
+    ahora = new Date(ahora.getTime() + 15 * 60_000 + 1000);
+    expect((await desde("10.0.2.1", contrasenaDe(LUCIA))).statusCode).toBe(204);
+    expect(await usuario(LUCIA)).toMatchObject({ fallos_login: 0, bloqueado_hasta: null });
   });
 
   it("solo guarda el SHA-256 del identificador; ni el token sin firma ni el hash sirven", async () => {

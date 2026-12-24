@@ -1,6 +1,7 @@
 import { hash } from "@node-rs/argon2";
 import { sql } from "kysely";
 import { z } from "zod";
+import { contrasenaDebil, MENSAJE_CONTRASENA_DEBIL } from "../shared/contrasenas.js";
 import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
 import { anotarAdministracion } from "./auditoria-administracion.js";
 import { loadDatabaseUrl } from "./config.js";
@@ -31,6 +32,10 @@ if (!entorno.success) {
   console.error(
     `alta-admin: rechazado. Faltan o no son válidas: ${variables}. La contraseña lleva entre 12 y 200 caracteres.`,
   );
+  process.exit(1);
+}
+if (contrasenaDebil(entorno.data.LANZADERA_ADMIN_PASSWORD, entorno.data.LANZADERA_ADMIN_EMAIL)) {
+  console.error(`alta-admin: rechazado. ${MENSAJE_CONTRASENA_DEBIL}`);
   process.exit(1);
 }
 const { LANZADERA_ADMIN_EMAIL: email, LANZADERA_ADMIN_NOMBRE: nombre } = entorno.data;

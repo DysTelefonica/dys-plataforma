@@ -107,4 +107,36 @@ describe("S7 · el registro de la aplicación no contiene datos personales ni se
       expect(registroCompleto, secreto).not.toContain(secreto);
     }
   });
+
+  it("al bloquear una cuenta avisa con su id, sin el correo", { timeout: 30_000 }, async () => {
+    const lineas: string[] = [];
+    const db = createDb(loadDatabaseUrl());
+    await sembrar(db, CREDENCIALES);
+    const { id } = await db
+      .selectFrom("usuarios")
+      .select("id")
+      .where("email", "=", MARTA)
+      .executeTakeFirstOrThrow();
+    app = await buildApp({
+      commit: "test",
+      db,
+      sessionSecret: SESSION_SECRET,
+      logger: { level: "warn", stream: { write: (linea: string) => void lineas.push(linea) } },
+    });
+    for (let i = 0; i < 50; i++) {
+      expect(lineas).toEqual([]);
+      await app.inject({
+        method: "POST",
+        url: "/api/auth/login",
+        remoteAddress: `10.0.3.${Math.floor(i / 5)}`,
+        payload: { email: MARTA, password: "incorrecta" },
+      });
+    }
+    expect(lineas).toHaveLength(1);
+    expect(JSON.parse(lineas[0] ?? "")).toMatchObject({
+      usuarioId: id,
+      msg: "cuenta bloqueada por fallos de acceso desde varias direcciones",
+    });
+    expect(lineas[0]).not.toContain(MARTA);
+  });
 });

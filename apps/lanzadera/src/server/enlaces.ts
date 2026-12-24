@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { hash } from "@node-rs/argon2";
 import type { Kysely, Transaction } from "kysely";
+import { contrasenaDebil } from "../shared/contrasenas.js";
 import type { EnlaceAcceso } from "../shared/personas.js";
 import { anotarAdministracion } from "./auditoria-administracion.js";
 import type { Database } from "./db.js";
@@ -64,18 +65,25 @@ export async function crearEnlace(
 }
 
 class EnlaceNoValido extends Error {}
+class ContrasenaDebil extends Error {}
+
+export type UsoDeEnlace =
+  | { tipo: "ok"; usuarioId: number }
+  | { tipo: "enlace-no-valido" }
+  | { tipo: "contrasena-debil" };
 
 /**
  * Usa el enlace: fija la contraseña elegida, reinicia los fallos y el bloqueo, consume el enlace y cierra las
- * sesiones abiertas de la persona, todo en una transacción. `false` si el enlace no vale (desconocido, caducado,
- * cancelado, usado o de una persona que ya no está activa); entonces no cambia nada.
+ * sesiones abiertas de la persona, todo en una transacción. Si el enlace no vale (desconocido, caducado,
+ * cancelado, usado o de una persona que ya no está activa) o la contraseña
+ * se parece al correo de la persona, no cambia nada y el enlace sigue como estaba.
  */
 export async function usarEnlace(
   db: Kysely<Database>,
   { token, password, ahora }: { token: string; password: string; ahora: Date },
-): Promise<boolean> {
+): Promise<UsoDeEnlace> {
   try {
-    await db.transaction().execute(async (trx) => {
+    const usuarioId = await db.transaction().execute(async (trx) => {
       // La condición y el cambio van en una sola sentencia: de dos usos simultáneos solo uno la cumple.
       const enlace = await trx
         .updateTable("enlaces_acceso")
@@ -93,6 +101,7 @@ export async function usarEnlace(
         .where("id", "=", enlace.usuario_id)
         .executeTakeFirstOrThrow();
       if (!(await personaLegacyDe(trx, persona.email))?.activa) throw new EnlaceNoValido();
+      if (contrasenaDebil(password, persona.email)) throw new ContrasenaDebil();
 
       await trx
         .updateTable("usuarios")
@@ -120,10 +129,12 @@ export async function usarEnlace(
             "Se ha fijado su contraseña con un enlace de acceso. Si no ha sido usted, avise a su administrador.",
         })
         .execute();
+      return enlace.usuario_id;
     });
-    return true;
+    return { tipo: "ok", usuarioId };
   } catch (error) {
-    if (error instanceof EnlaceNoValido) return false;
+    if (error instanceof EnlaceNoValido) return { tipo: "enlace-no-valido" };
+    if (error instanceof ContrasenaDebil) return { tipo: "contrasena-debil" };
     throw error;
   }
 }

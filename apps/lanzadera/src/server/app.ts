@@ -9,7 +9,7 @@ import Fastify, {
 } from "fastify";
 import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
-import { crearLimiteIp, type Entorno, registrarAuth } from "./auth.js";
+import { crearBloqueoPorDireccion, crearLimiteIp, type Entorno, registrarAuth } from "./auth.js";
 import type { Database } from "./db.js";
 import type { ProveedorResumen } from "./resumen.js";
 import { resumenSintetico } from "./resumen-sintetico.js";
@@ -78,8 +78,9 @@ export async function buildApp({
   app.get("/api/healthz", async (): Promise<Health> => ({ status: "ok", commit }));
   // Los fallos por IP son los mismos para el login y para el uso de un enlace de acceso.
   const limite = crearLimiteIp();
-  registrarAuth(app, { db, ahora }, entorno, limite);
-  registrarPersonas(app, { db, ahora }, limite);
+  const bloqueo = crearBloqueoPorDireccion();
+  registrarAuth(app, { db, ahora }, entorno, limite, bloqueo);
+  registrarPersonas(app, { db, ahora }, limite, bloqueo);
   registrarSuplantacion(app, { db, ahora });
   registrarAvisos(app, { db, ahora });
   registrarResumen(app, { db, ahora }, resumen);
