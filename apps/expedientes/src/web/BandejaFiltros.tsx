@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ConsultaExpedientes, RANGOS_FECHA, TIPOS } from "../shared/expedientes";
-import { TAREAS } from "../shared/tareas";
+import { TAREAS, type TareaId } from "../shared/tareas";
 import { fetchFiltros } from "./api";
 import { estadoTexto, TIPO_TEXTO } from "./etiquetas";
 
@@ -23,7 +23,7 @@ export function BandejaFiltros({ consulta, cambiar }: Props) {
           id="f-tarea"
           value={consulta.tarea ?? ""}
           onChange={(e) =>
-            cambiar({ tarea: e.target.value ? (Number(e.target.value) as 1) : undefined })
+            cambiar({ tarea: e.target.value ? (Number(e.target.value) as TareaId) : undefined })
           }
         >
           <option value="">Todas</option>
