@@ -1,0 +1,20 @@
+# Tabla de aplicaciones. Para añadir una: una línea en $aplicacion y otra en $destino, con su ajuste
+# PUERTA_<NOMBRE>. En $admite_maquinas, solo si tiene clientes sin sesión que se identifican con un token.
+
+# Primer tramo de la ruta → clave de la aplicación, la que la Lanzadera pone en el pase.
+map $ruta $aplicacion {
+  default "";
+  "~^/desarrollo(/|$)" servicios-comunes;
+}
+
+# Clave → dirección interna.
+map $aplicacion $destino {
+  default "";
+  servicios-comunes ${PUERTA_SERVICIOS_COMUNES};
+}
+
+# Clave → 1 si admite máquinas. Por defecto, ninguna.
+map $aplicacion $admite_maquinas {
+  default 0;
+  servicios-comunes 1;
+}

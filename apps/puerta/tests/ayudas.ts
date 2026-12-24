@@ -1,0 +1,167 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { type AddressInfo, connect } from "node:net";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { inject } from "vitest";
+
+const docker = (...args: string[]) => execFileSync("docker", args, { encoding: "utf8" }).trim();
+
+/** Lo que ha recibido un servidor de mentira, sin interpretar. */
+export type Recibida = {
+  metodo: string;
+  url: string;
+  cabeceras: [string, string][];
+  cuerpo: string;
+};
+
+/** Todos los valores de una cabecera, uno por cada vez que aparece. */
+export const valores = (r: { cabeceras: [string, string][] }, nombre: string) =>
+  r.cabeceras.filter(([n]) => n.toLowerCase() === nombre.toLowerCase()).map(([, v]) => v);
+
+export type Falso = {
+  puerto: number;
+  recibidas: Recibida[];
+  responder: (req: IncomingMessage, res: ServerResponse) => void;
+  cerrar: () => Promise<void>;
+};
+
+/** Servidor que anota lo que le llega y contesta con `responder`, que cada prueba puede cambiar. */
+export async function servidorFalso(responder: Falso["responder"]): Promise<Falso> {
+  const falso = { recibidas: [] as Recibida[], responder } as Falso;
+  const servidor: Server = createServer({ maxHeaderSize: 128 * 1024 }, (req, res) => {
+    const trozos: Buffer[] = [];
+    req.on("data", (t) => trozos.push(t));
+    req.on("end", () => {
+      const cabeceras: [string, string][] = [];
+      for (let i = 0; i < req.rawHeaders.length; i += 2) {
+        cabeceras.push([req.rawHeaders[i] ?? "", req.rawHeaders[i + 1] ?? ""]);
+      }
+      falso.recibidas.push({
+        metodo: req.method ?? "",
+        url: req.url ?? "",
+        cabeceras,
+        cuerpo: Buffer.concat(trozos).toString(),
+      });
+      falso.responder(req, res);
+    });
+  });
+  await new Promise<void>((r) => servidor.listen(0, "0.0.0.0", r));
+  falso.puerto = (servidor.address() as AddressInfo).port;
+  falso.cerrar = () =>
+    new Promise((r) => {
+      servidor.closeAllConnections();
+      servidor.close(() => r());
+    });
+  return falso;
+}
+
+/** La tabla de aplicaciones real con una más, `/otra/`, que no admite máquinas. */
+function tablaConOtra(carpeta: string): string {
+  const real = readFileSync(
+    resolve(import.meta.dirname, "../nginx/aplicaciones.conf.template"),
+    "utf8",
+  );
+  const conOtra = real
+    .replace(/( {2}"~\^\/desarrollo.*\n)/, '$1  "~^/otra(/|$$)" otra;\n')
+    .replace(/( {2}servicios-comunes \$\{.*\n)/, "$1  otra $${PUERTA_OTRA};\n");
+  if (conOtra.split("otra").length !== 4) throw new Error("La tabla de aplicaciones ha cambiado.");
+  const ruta = join(carpeta, "aplicaciones.conf.template");
+  writeFileSync(ruta, conOtra);
+  return ruta;
+}
+
+export type Puerta = { puerto: number; registros: () => string; parar: () => void };
+
+/** Arranca la imagen con el disco de solo lectura. */
+export async function arrancarPuerta(ajustes: {
+  lanzadera: string;
+  comunes: string;
+  otra?: string;
+}): Promise<Puerta> {
+  const nombre = `puerta-pruebas-${randomBytes(4).toString("hex")}`;
+  const carpeta = mkdtempSync(join(tmpdir(), "puerta-"));
+  const conOtra = ajustes.otra
+    ? [
+        ...["-e", `PUERTA_OTRA=${ajustes.otra}`],
+        ...["-v", `${tablaConOtra(carpeta)}:/etc/nginx/puerta/aplicaciones.conf.template:ro`],
+      ]
+    : [];
+  docker(
+    ...["run", "-d", "--name", nombre, "--read-only", "--tmpfs", "/tmp", "--network"],
+    ...[inject("red"), "-p", "127.0.0.1::8080", "-e", `PUERTA_LANZADERA=${ajustes.lanzadera}`],
+    ...["-e", `PUERTA_SERVICIOS_COMUNES=${ajustes.comunes}`, ...conOtra, inject("imagen")],
+  );
+  const registros = () => {
+    const r = spawnSync("docker", ["logs", nombre], { encoding: "utf8" });
+    return r.stdout + r.stderr;
+  };
+  const parar = () => {
+    docker("rm", "-f", "-v", nombre);
+    rmSync(carpeta, { recursive: true, force: true });
+  };
+  try {
+    const puerto = Number(docker("port", nombre, "8080/tcp").split("\n")[0]?.split(":").pop());
+    for (let i = 0; i < 60; i++) {
+      const r = await pedir(puerto, "GET", "/-/salud").catch(() => null);
+      if (r?.estado === 200) return { puerto, registros, parar };
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    throw new Error("La puerta no arranca.");
+  } catch (e) {
+    const texto = registros();
+    parar();
+    throw new Error(`${e}\n${texto}`);
+  }
+}
+
+/** Ejecuta la imagen esperando que se niegue a arrancar. */
+export function arranqueFallido(ajustes: Record<string, string>) {
+  const variables = Object.entries(ajustes).flatMap(([n, v]) => ["-e", `${n}=${v}`]);
+  return spawnSync("docker", ["run", "--rm", ...variables, inject("imagen")], {
+    encoding: "utf8",
+    timeout: 12_000,
+  });
+}
+
+export type Respuesta = { estado: number; cabeceras: [string, string][]; cuerpo: string };
+
+/** Petición por el socket: la ruta y las cabeceras llegan tal cual, sin que ningún cliente las arregle. */
+export function pedir(
+  puerto: number,
+  metodo: string,
+  ruta: string,
+  cabeceras: [string, string][] = [],
+  cuerpo = "",
+): Promise<Respuesta> {
+  const lineas = [
+    `${metodo} ${ruta} HTTP/1.1`,
+    "Host: puerta.invalid",
+    "Connection: close",
+    ...cabeceras.map(([n, v]) => `${n}: ${v}`),
+    ...(cuerpo ? [`Content-Length: ${Buffer.byteLength(cuerpo)}`] : []),
+  ];
+  return new Promise((bien, mal) => {
+    const s = connect(puerto, "127.0.0.1");
+    const trozos: Buffer[] = [];
+    s.on("connect", () => s.write(`${lineas.join("\r\n")}\r\n\r\n${cuerpo}`));
+    s.on("data", (t: Buffer) => trozos.push(t));
+    s.on("error", mal);
+    s.on("close", () => {
+      const texto = Buffer.concat(trozos).toString();
+      const corte = texto.indexOf("\r\n\r\n");
+      if (corte < 0) return mal(new Error("Sin respuesta."));
+      const [primera = "", ...resto] = texto.slice(0, corte).split("\r\n");
+      bien({
+        estado: Number(primera.split(" ")[1]),
+        cabeceras: resto.map((l) => {
+          const i = l.indexOf(":");
+          return [l.slice(0, i), l.slice(i + 1).trim()];
+        }),
+        cuerpo: texto.slice(corte + 4),
+      });
+    });
+  });
+}

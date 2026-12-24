@@ -1,0 +1,218 @@
+# Todo se decide sobre $request_uri, la ruta tal como llegó, y nunca sobre $uri, que nginx ya ha descodificado:
+# así la puerta y la aplicación no pueden entender rutas distintas.
+
+log_format puerta escape=json
+  '{"time":"$time_iso8601","service":"puerta","method":"$request_method","path":"$ruta","status":$status,'
+  '"duration_s":$request_time,"application":"$aplicacion","via":"$via","upstream_status":"$upstream_status",'
+  '"client_ip":"$proxy_add_x_forwarded_for","correlation_id":"$correlacion"}';
+access_log /dev/stdout puerta;
+
+resolver ${PUERTA_RESOLVER} valid=10s ipv6=off;
+
+# En una variable para que nginx busque su dirección en cada petición y no solo al arrancar.
+map "" $lanzadera {
+  default ${PUERTA_LANZADERA};
+}
+
+map $request_uri $ruta {
+  default "";
+  "~^(?<solo_ruta>[^?]*)" $solo_ruta;
+}
+
+# Lo que recibe la aplicación: la ruta sin su primer tramo, con la consulta y la codificación intactas.
+map $request_uri $ruta_aplicacion {
+  default "/";
+  "~^/[^/?]+(?<tras_prefijo>/.*)$" $tras_prefijo;
+}
+
+# Barras dobles, barras inversas, «#», tramos de puntos y sus formas codificadas. Tras «?» no se mira nada.
+map $ruta $ruta_ambigua {
+  default 0;
+  "~*//|\\\\|#|%2f|%5c|%2e|%00" 1;
+  "~/\.\.?(/|$)" 1;
+}
+
+# «/aplicacion», a falta de la barra final.
+map "$aplicacion|$ruta" $falta_barra {
+  default 0;
+  "~^[^|]+\|/[^/]+$" 1;
+}
+
+map $http_x_correlation_id $correlacion {
+  default $request_id;
+  "~^[A-Za-z0-9._-]{8,128}$" $http_x_correlation_id;
+}
+
+# El protocolo de fuera lo dice el proxy que termina el TLS.
+map $http_x_forwarded_proto $protocolo {
+  default $scheme;
+  "~^https?$" $http_x_forwarded_proto;
+}
+
+# Un token bien formado, o nada.
+map $http_authorization $bearer {
+  default "";
+  "~*^Bearer [A-Za-z0-9._~+/-]+=*$" $http_authorization;
+}
+map $bearer $trae_token {
+  default 1;
+  "" 0;
+}
+
+map "$request_method $ruta" $es_salud {
+  default 0;
+  "~^(GET|HEAD) /[a-z0-9-]+/api/healthz$" 1;
+}
+map "$request_method $ruta" $es_canje {
+  default 0;
+  "~^POST /[a-z0-9-]+/api/token$" 1;
+}
+map $ruta $es_api {
+  default 0;
+  "~^/[a-z0-9-]+/api/" 1;
+}
+
+# Por dónde va cada petición: «lanzadera», «consulta» (se le pregunta a la Lanzadera), «salud» o «maquina».
+map "$aplicacion|$es_salud|$admite_maquinas|$es_api|$trae_token|$es_canje" $via {
+  default consulta;
+  "~^\|" lanzadera;
+  "~^[^|]+\|1\|" salud;
+  "~^[^|]+\|0\|1\|1\|1\|" maquina;
+  "~^[^|]+\|0\|1\|1\|0\|1$" maquina;
+}
+
+# Sin un pase con forma de pase no hay destino: nginx no puede conectar y la respuesta es 503.
+map $pase $destino_con_pase {
+  default "";
+  "~^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$" $destino;
+}
+
+# ¿El navegador pide una página? Los que no envían Sec-Fetch-Mode se distinguen por lo que aceptan.
+map "$request_method|$http_sec_fetch_mode|$http_accept" $es_navegacion {
+  default 0;
+  "~^GET\|navigate\|" 1;
+  "~^GET\|\|.*text/html" 1;
+}
+
+server {
+  listen 8080 default_server;
+  server_name _;
+
+  if ($ruta_ambigua) {
+    return 400;
+  }
+
+  location / {
+    if ($falta_barra) {
+      return 308 $ruta/$is_args$args;
+    }
+    if ($via = consulta) {
+      rewrite ^ /-/consulta last;
+    }
+    if ($via = salud) {
+      rewrite ^ /-/salud-aplicacion last;
+    }
+    if ($via = maquina) {
+      rewrite ^ /-/maquina last;
+    }
+
+    include /etc/nginx/puerta/cabeceras.conf;
+    proxy_set_header Authorization "";
+    proxy_set_header x-lanzadera-pase "";
+    proxy_hide_header x-lanzadera-pase;
+    proxy_pass http://$lanzadera$request_uri;
+  }
+
+  # La ruta por la que la puerta pregunta no existe para nadie más. nginx compara aquí la ruta descodificada,
+  # como hará la Lanzadera.
+  location ^~ /api/interno {
+    return 404;
+  }
+
+  location ^~ /-/ {
+    return 404;
+  }
+
+  location = /-/salud {
+    access_log off;
+    default_type text/plain;
+    return 200 "ok\n";
+  }
+
+  location = /-/consulta {
+    internal;
+    auth_request /-/pase;
+    auth_request_set $pase $upstream_http_x_lanzadera_pase;
+    error_page 401 = @entrar;
+    error_page 403 = @prohibido;
+    error_page 500 = @sin_respuesta;
+
+    include /etc/nginx/puerta/hacia-aplicacion.conf;
+    proxy_set_header Authorization "";
+    proxy_set_header x-lanzadera-pase $pase;
+    proxy_pass http://$destino_con_pase$ruta_aplicacion;
+  }
+
+  location = /-/pase {
+    internal;
+    include /etc/nginx/puerta/cabeceras.conf;
+    proxy_set_header Authorization "";
+    proxy_set_header x-lanzadera-pase "";
+    proxy_set_header X-Puerta-Aplicacion $aplicacion;
+    proxy_set_header X-Puerta-Metodo $request_method;
+    proxy_set_header Content-Length "";
+    proxy_pass_request_body off;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 5s;
+    proxy_pass http://$lanzadera/api/interno/pase;
+  }
+
+  location = /-/salud-aplicacion {
+    internal;
+    include /etc/nginx/puerta/hacia-aplicacion.conf;
+    proxy_set_header Authorization "";
+    proxy_set_header x-lanzadera-pase "";
+    proxy_pass http://$destino$ruta_aplicacion;
+  }
+
+  # Una máquina se identifica ante la aplicación con su token: sin pase, para que nunca haya dos identidades.
+  location = /-/maquina {
+    internal;
+    include /etc/nginx/puerta/hacia-aplicacion.conf;
+    proxy_set_header Authorization $bearer;
+    proxy_set_header x-lanzadera-pase "";
+    proxy_pass http://$destino$ruta_aplicacion;
+  }
+
+  # `volver` es siempre lo último y va sin codificar: su valor es todo lo que sigue hasta el final.
+  location @entrar {
+    default_type "application/json; charset=utf-8";
+    add_header Cache-Control no-store always;
+    if ($es_navegacion) {
+      return 302 /?volver=$request_uri;
+    }
+    return 401 '{"error":"Inicie sesión en la Lanzadera."}';
+  }
+
+  location @prohibido {
+    default_type "application/json; charset=utf-8";
+    add_header Cache-Control no-store always;
+    if ($es_navegacion) {
+      rewrite ^ /-/sin-acceso last;
+    }
+    return 403 '{"error":"No tiene acceso a esta aplicación."}';
+  }
+
+  location = /-/sin-acceso {
+    internal;
+    default_type "text/html; charset=utf-8";
+    add_header Cache-Control no-store always;
+    return 403 '<!doctype html><html lang="es"><title>Sin acceso</title><h1>No tiene acceso a esta aplicación</h1><p><a href="/">Volver a la Lanzadera</a></p></html>';
+  }
+
+  location @sin_respuesta {
+    default_type "application/json; charset=utf-8";
+    add_header Cache-Control no-store always;
+    return 503 '{"error":"La Lanzadera no responde. Inténtelo de nuevo en unos minutos."}';
+  }
+}
