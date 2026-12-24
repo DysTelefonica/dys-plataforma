@@ -2,7 +2,7 @@ import { hash, verify } from "@node-rs/argon2";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Kysely } from "kysely";
 import { loginSchema, type Me } from "../shared/auth.js";
-import type { Database } from "./db.js";
+import type { AccesosSesionTable, Database } from "./db.js";
 import { menuDe } from "./menu.js";
 import { personaLegacyDe } from "./permisos-legacy.js";
 import { cerrarSesion, iniciarSesion, type PlazosSesion } from "./sesiones.js";
@@ -160,6 +160,20 @@ export function registrarAuth(
 
     // La fila se bloquea durante la comprobación para que los intentos concurrentes se cuenten.
     const resultado = await db.transaction().execute(async (trx) => {
+      // Todo rechazo escribe una fila, también el de un correo que no es de nadie: así tardan lo mismo. El límite por
+      // dirección, que responde antes de llegar aquí, acota cuántas puede provocar un desconocido.
+      const anotarRechazo = (motivo: AccesosSesionTable["motivo"], usuarioId: number | null) =>
+        trx
+          .insertInto("accesos_sesion")
+          .values({
+            momento: ahoraMs,
+            evento: "rechazo",
+            motivo,
+            usuario_id: usuarioId,
+            sesion_id: null,
+            ip: request.ip,
+          })
+          .execute();
       const usuario = await trx
         .selectFrom("usuarios")
         .select(["id", "email", "password_hash", "fallos_login", "bloqueado_hasta"])
@@ -169,6 +183,7 @@ export function registrarAuth(
 
       if (!usuario) {
         await verify(await relleno, password).catch(() => false);
+        await anotarRechazo("desconocida", null);
         return { tipo: "incorrecto" } as const;
       }
       // Bloqueada: misma respuesta que una contraseña incorrecta (no revela que la cuenta existe),
@@ -178,12 +193,14 @@ export function registrarAuth(
         bloqueo.bloqueada(usuario.id, request.ip, ahoraMs.getTime())
       ) {
         await verify(await relleno, password).catch(() => false);
+        await anotarRechazo("bloqueo", usuario.id);
         return { tipo: "incorrecto" } as const;
       }
 
       // Solo entra quien está activo en el legacy; si no, misma respuesta y mismo coste, sin tocar el contador.
       if (!(await personaLegacyDe(trx, usuario.email))?.activa) {
         await verify(await relleno, password).catch(() => false);
+        await anotarRechazo("no_activa", usuario.id);
         return { tipo: "incorrecto" } as const;
       }
 
@@ -208,6 +225,7 @@ export function registrarAuth(
         .set({ fallos_login: fallos, bloqueado_hasta: hasta })
         .where("id", "=", usuario.id)
         .execute();
+      await anotarRechazo("contrasena", usuario.id);
       return { tipo: "incorrecto", cuentaBloqueada: hasta ? usuario.id : undefined } as const;
     });
 
@@ -232,7 +250,7 @@ export function registrarAuth(
       await finalizar(db, suplantacion.id, ahora());
       if (request.auditoria) request.auditoria.detalle.evento = "logout";
     }
-    await cerrarSesion(db, request, reply);
+    await cerrarSesion(db, request, reply, ahora());
     return reply.code(204).send();
   });
 

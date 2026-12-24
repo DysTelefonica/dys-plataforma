@@ -27,7 +27,10 @@ export type Sesion = {
   suplantacionId: number | null;
 };
 
-/** Crea la sesión en BD y la deja en una cookie firmada con el identificador opaco. */
+/**
+ * Crea la sesión en BD y la deja en una cookie firmada con el identificador opaco. En la misma transacción anota la
+ * entrada en la auditoría y retira las sesiones caducadas de cualquiera, anotando cuándo caducó cada una.
+ */
 export async function iniciarSesion(
   db: Kysely<Database>,
   request: FastifyRequest,
@@ -38,24 +41,46 @@ export async function iniciarSesion(
 ): Promise<void> {
   const token = randomBytes(32).toString("base64url");
   const expiraEn = new Date(ahora.getTime() + plazos.maximoMs);
-  await db
-    .deleteFrom("sesiones")
-    .where((eb) =>
-      eb.or([
-        eb("expira_en", "<=", ahora),
-        eb("ultima_actividad", "<=", new Date(ahora.getTime() - plazos.inactividadMs)),
-      ]),
-    )
-    .execute();
-  await db
-    .insertInto("sesiones")
-    .values({
-      id: hashId(token),
-      usuario_id: usuarioId,
-      expira_en: expiraEn,
-      ultima_actividad: ahora,
-    })
-    .execute();
+  const id = hashId(token);
+  await db.transaction().execute(async (trx) => {
+    const caducadas = await trx
+      .deleteFrom("sesiones")
+      .where((eb) =>
+        eb.or([
+          eb("expira_en", "<=", ahora),
+          eb("ultima_actividad", "<=", new Date(ahora.getTime() - plazos.inactividadMs)),
+        ]),
+      )
+      .returning(["id", "usuario_id", "expira_en", "ultima_actividad"])
+      .execute();
+    await trx
+      .insertInto("sesiones")
+      .values({ id, usuario_id: usuarioId, expira_en: expiraEn, ultima_actividad: ahora })
+      .execute();
+    await trx
+      .insertInto("accesos_sesion")
+      .values([
+        ...caducadas.map((s) => ({
+          momento: new Date(
+            Math.min(s.expira_en.getTime(), s.ultima_actividad.getTime() + plazos.inactividadMs),
+          ),
+          evento: "caducidad" as const,
+          motivo: null,
+          usuario_id: s.usuario_id,
+          sesion_id: s.id,
+          ip: null,
+        })),
+        {
+          momento: ahora,
+          evento: "entrada" as const,
+          motivo: null,
+          usuario_id: usuarioId,
+          sesion_id: id,
+          ip: request.ip,
+        },
+      ])
+      .execute();
+  });
   reply.setCookie(COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
@@ -115,12 +140,34 @@ export async function sesionDe(
   };
 }
 
+/** Cierra la sesión y anota la salida, las dos cosas o ninguna. */
 export async function cerrarSesion(
   db: Kysely<Database>,
   request: FastifyRequest,
   reply: FastifyReply,
+  ahora: Date,
 ): Promise<void> {
   const token = tokenDe(request);
-  if (token) await db.deleteFrom("sesiones").where("id", "=", hashId(token)).execute();
+  if (token) {
+    await db.transaction().execute(async (trx) => {
+      const cerrada = await trx
+        .deleteFrom("sesiones")
+        .where("id", "=", hashId(token))
+        .returning(["id", "usuario_id"])
+        .executeTakeFirst();
+      if (!cerrada) return;
+      await trx
+        .insertInto("accesos_sesion")
+        .values({
+          momento: ahora,
+          evento: "salida",
+          motivo: null,
+          usuario_id: cerrada.usuario_id,
+          sesion_id: cerrada.id,
+          ip: request.ip,
+        })
+        .execute();
+    });
+  }
   reply.clearCookie(COOKIE, { path: "/" });
 }
