@@ -196,9 +196,18 @@ importers:
       '@biomejs/biome':
         specifier: ^2.6.10
         version: 2.6.10
+      '@dys/identidad':
+        specifier: workspace:*
+        version: link:../../paquetes/identidad
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
+      fastify:
+        specifier: ^5.12.9
+        version: 5.12.9
+      jose:
+        specifier: ^6.3.1
+        version: 6.3.1
       typescript:
         specifier: ^7.0.2
         version: 7.0.2

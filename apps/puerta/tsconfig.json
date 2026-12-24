@@ -9,5 +9,5 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["vitest.config.ts", "tests"]
+  "include": ["vitest.config.ts", "vitest.recorrido.config.ts", "tests", "recorrido"]
 }
