@@ -6,7 +6,7 @@ import type { PuertoAvisoCambioE2E, SolicitudAvisoE2E } from "../notificar-e2e.j
 import { exportarFamiliaE2E, type OpcionesExportacionE2E } from "./exportar.js";
 
 /**
- * Adaptador real de `PuertoAvisoCambioE2E` (issue #42, odd/tasks/e2e-exportador.md T7): calca
+ * Adaptador real de `PuertoAvisoCambioE2E` (odd/tasks/e2e-exportador.md T7): calca
  * `NotifyChange` (modNotifyChangeE2E.bas:50-135) con el contrato de entrega de L13-L16.
  *
  *  1. Si el expediente avisado no está enlazado a E2E (`EstaVinculado`: un enlace sin `FechaBaja`), no

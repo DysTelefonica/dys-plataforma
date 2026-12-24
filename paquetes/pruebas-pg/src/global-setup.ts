@@ -48,7 +48,8 @@ export function crearGlobalSetup(opciones: { prefijo: string }) {
       throw new Error(`Las pruebas necesitan Docker para levantar postgres:16: ${e}`);
     }
     const retirar = () => {
-      docker("rm", "-f", nombre);
+      // `-v`: sin él, `rm -f` deja huérfano el volumen anónimo de postgres:16, aunque el contenedor lleve `--rm`.
+      docker("rm", "-f", "-v", nombre);
     };
     try {
       const puerto = docker("port", nombre, "5432/tcp").trim().split("\n")[0]?.split(":").pop();

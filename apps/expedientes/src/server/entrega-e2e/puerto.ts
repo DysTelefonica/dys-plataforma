@@ -1,5 +1,5 @@
 /**
- * PUERTO «entregar un JSON a E2E» (issue #42, decisión del propietario L13 de
+ * PUERTO «entregar un JSON a E2E» (decisión del propietario L13 de
  * `odd/tasks/e2e-exportador.md`): la web deja el JSON de la familia en la carpeta de entrada de E2E,
  * donde un hook de E2E lo procesa o lo rechaza. El transporte hasta esa carpeta queda detrás de este
  * puerto: hoy un volumen (`carpeta.ts`), mañana un FTP u otra vía, sin tocar a quien entrega.

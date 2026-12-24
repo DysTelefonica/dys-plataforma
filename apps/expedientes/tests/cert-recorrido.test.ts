@@ -83,7 +83,7 @@ async function baseEnsayo(): Promise<BdTemporal> {
     FOREIGN KEY (idresponsableseguridad) REFERENCES lanzadera_legacy.tbusuariosaplicaciones (id)`.execute(
     bd.db,
   );
-  // Los responsables son ids de la Lanzadera (issue #86): 1..40 y el rango 900001+ de la semilla.
+  // Los responsables son ids de la Lanzadera: 1..40 y el rango 900001+ de la semilla.
   // La semilla no tiene responsables de seguridad.
   await sql`INSERT INTO expedientes_legacy.tbresponsablesporrol (idresponsableporrol, idusuario, rol)
     VALUES (100, 900012, 'Seguridad')`.execute(bd.db);
@@ -576,7 +576,7 @@ describe("recorrido de certificación de las escrituras", () => {
     }
   }, 600_000);
 
-  it("falla (y sale con 1) si la base guarda el id WEB de una persona en idusuario: el defecto #86 no pasa", async () => {
+  it("falla (y sale con 1) si la base guarda el id WEB de una persona en idusuario: ese defecto no pasa", async () => {
     const bd = await baseEnsayo();
     try {
       // Reproduce el defecto: el responsable se guarda con su id de `expedientes.usuarios`, no con el de la Lanzadera

@@ -1,0 +1,255 @@
+import { type BdTemporal, crearBd } from "@dys/pruebas-pg";
+import { type Kysely, sql } from "kysely";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createDb, type Database } from "../src/server/db.js";
+import { crearMigrator } from "../src/server/migrator.js";
+
+let bd: BdTemporal<Kysely<Database>>;
+beforeAll(async () => {
+  bd = await crearBd<Kysely<Database>>({
+    conectar: createDb,
+    migrar: async (db) => {
+      const { error } = await crearMigrator(db).migrateToLatest();
+      if (error) throw error;
+    },
+  });
+});
+afterAll(async () => {
+  await bd.cerrar();
+});
+
+const TABLAS = [
+  "desarrollo.movimientos",
+  "desarrollo.pantallazos",
+  "desarrollo.rondas",
+  "desarrollo.tareas",
+  "desarrollo.vinculos",
+];
+
+const insertarTarea = (extra: Record<string, string> = {}, solicitantes = ["Autora"]) => {
+  const v = {
+    aplicacion: "alfa",
+    titulo: "Un título",
+    descripcion: "Una descripción",
+    autor: "Autora",
+    columna: "backlog",
+    ...extra,
+  };
+  return sql<{
+    id: number;
+  }>`INSERT INTO desarrollo.tareas (aplicacion, titulo, descripcion, autor, solicitantes, columna, creada_en, actualizada_en)
+    VALUES (${v.aplicacion}, ${v.titulo}, ${v.descripcion}, ${v.autor}, ${solicitantes}::text[], ${v.columna}, now(), now()) RETURNING id`.execute(
+    bd.db,
+  );
+};
+
+describe("migración 0002: tablero", () => {
+  it("crea sus tablas en el esquema desarrollo", async () => {
+    const { rows } = await sql<{ nombre: string }>`
+      SELECT table_schema || '.' || table_name AS nombre FROM information_schema.tables
+      WHERE table_schema = 'desarrollo' AND table_name NOT LIKE 'kysely%' ORDER BY 1`.execute(
+      bd.db,
+    );
+    expect(rows.map((r) => r.nombre)).toEqual(TABLAS);
+  });
+
+  it("ninguna restricción nombra una aplicación concreta: la clave solo tiene formato", async () => {
+    const { rows } = await sql<{ def: string }>`
+      SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint
+      WHERE connamespace = 'desarrollo'::regnamespace`.execute(bd.db);
+    const texto = rows.map((r) => r.def).join("\n");
+    expect(texto).toContain("aplicacion ~ '^[a-z][a-z0-9-]{1,39}$'");
+    expect(texto).not.toMatch(/alfa|beta|gamma/);
+    // Dos aplicaciones cualesquiera con el formato valen sin tocar la base.
+    await expect(insertarTarea({ aplicacion: "otra-cualquiera" })).resolves.toBeDefined();
+  });
+
+  it.each([
+    ["aplicación con formato inválido", { aplicacion: "Alfa X" }],
+    ["título vacío", { titulo: "   " }],
+    ["título de más de 200 caracteres", { titulo: "x".repeat(201) }],
+    ["descripción vacía", { descripcion: " " }],
+    ["columna inexistente", { columna: "iniciada" }],
+  ])("rechaza %s", async (_caso, extra) => {
+    await expect(insertarTarea(extra)).rejects.toThrow(/violates check constraint/);
+  });
+
+  it("una ronda se identifica por (tarea, número)", async () => {
+    const { rows } = await insertarTarea();
+    const id = rows[0]?.id as number;
+    const ronda = (numero: number) =>
+      sql`INSERT INTO desarrollo.rondas (tarea_id, numero) VALUES (${id}, ${numero})`.execute(
+        bd.db,
+      );
+    await ronda(1);
+    await expect(ronda(1)).rejects.toThrow(/duplicate key/);
+    await expect(ronda(0)).rejects.toThrow(/violates check constraint/);
+    await expect(ronda(2)).resolves.toBeDefined();
+  });
+
+  it("un vínculo es de una ronda que existe, con repositorio, y no se repite dentro de la ronda", async () => {
+    const { rows } = await insertarTarea();
+    const otra = await insertarTarea();
+    const id = rows[0]?.id as number;
+    const idOtra = otra.rows[0]?.id as number;
+    for (const t of [id, idOtra]) {
+      await sql`INSERT INTO desarrollo.rondas (tarea_id, numero) VALUES (${t}, 1)`.execute(bd.db);
+    }
+    const vinculo = (tarea: number, ronda: number, tipo: string, repo: string, numero: number) =>
+      sql`INSERT INTO desarrollo.vinculos (tarea_id, ronda, tipo, repositorio, numero, autor, creado_en)
+        VALUES (${tarea}, ${ronda}, ${tipo}, ${repo}, ${numero}, 'Autora', now())`.execute(bd.db);
+    await expect(vinculo(id, 1, "issue", "org/repo-a", 10)).resolves.toBeDefined();
+    await expect(vinculo(id, 1, "issue", "org/repo-a", 10)).rejects.toThrow(/duplicate key/);
+    // Mismo número en otro repositorio, otro tipo o en otra tarea: son vínculos distintos.
+    await expect(vinculo(id, 1, "issue", "org/repo-b", 10)).resolves.toBeDefined();
+    await expect(vinculo(id, 1, "pr", "org/repo-a", 10)).resolves.toBeDefined();
+    await expect(vinculo(idOtra, 1, "issue", "org/repo-a", 10)).resolves.toBeDefined();
+    await expect(vinculo(id, 2, "issue", "org/repo-a", 11)).rejects.toThrow(/foreign key/);
+    await expect(vinculo(id, 1, "commit", "org/repo-a", 12)).rejects.toThrow(
+      /violates check constraint/,
+    );
+    await expect(vinculo(id, 1, "issue", "sin-propietario", 12)).rejects.toThrow(
+      /violates check constraint/,
+    );
+    await expect(vinculo(id, 1, "issue", "org/repo-a", 0)).rejects.toThrow(
+      /violates check constraint/,
+    );
+  });
+
+  it("la ficha va completa o no va, y rechazar exige «qué está mal»", async () => {
+    const { rows } = await insertarTarea();
+    const id = rows[0]?.id as number;
+    await sql`INSERT INTO desarrollo.rondas (tarea_id, numero) VALUES (${id}, 1)`.execute(bd.db);
+    const ficha = (resultado: string, mal: string | null, probado = "Probado") =>
+      sql`UPDATE desarrollo.rondas SET ficha_resultado = ${resultado}, ficha_probado = ${probado},
+        ficha_mal = ${mal}, ficha_autor = 'Autora', ficha_en = now() WHERE tarea_id = ${id}`.execute(
+        bd.db,
+      );
+    await expect(ficha("rechazada", "")).rejects.toThrow(/rondas_ficha_coherente/);
+    await expect(ficha("aprobada", "", "  ")).rejects.toThrow(/rondas_ficha_coherente/);
+    await expect(ficha("dudosa", "")).rejects.toThrow(/violates check constraint/);
+    await expect(
+      sql`UPDATE desarrollo.rondas SET ficha_probado = 'solo esto' WHERE tarea_id = ${id}`.execute(
+        bd.db,
+      ),
+    ).rejects.toThrow(/rondas_ficha_coherente/);
+    await expect(ficha("rechazada", "No guarda")).resolves.toBeDefined();
+  });
+
+  it("un pantallazo es de la propuesta (sin ronda) o de una ronda que existe", async () => {
+    const { rows } = await insertarTarea();
+    const id = rows[0]?.id as number;
+    await sql`INSERT INTO desarrollo.rondas (tarea_id, numero) VALUES (${id}, 1)`.execute(bd.db);
+    const pantallazo = (ronda: number | null, clave: string, bytes = 10) =>
+      sql`INSERT INTO desarrollo.pantallazos (tarea_id, ronda, tipo, bytes, clave, autor, subido_en)
+        VALUES (${id}, ${ronda}, 'image/png', ${bytes}, ${clave}, 'Autora', now())`.execute(bd.db);
+    await expect(pantallazo(null, "a")).resolves.toBeDefined();
+    await expect(pantallazo(1, "b")).resolves.toBeDefined();
+    await expect(pantallazo(2, "c")).rejects.toThrow(/foreign key/);
+    await expect(pantallazo(1, "a")).rejects.toThrow(/duplicate key/);
+    await expect(pantallazo(1, "d", 5_242_881)).rejects.toThrow(/pantallazos_bytes_rango/);
+  });
+
+  it("un pantallazo de la propuesta también es de una tarea que existe, y se va con ella", async () => {
+    const { rows } = await insertarTarea();
+    const id = rows[0]?.id as number;
+    const sinRonda = (tarea: number, clave: string) =>
+      sql`INSERT INTO desarrollo.pantallazos (tarea_id, ronda, tipo, bytes, clave, autor, subido_en)
+        VALUES (${tarea}, NULL, 'image/png', 10, ${clave}, 'Autora', now())`.execute(bd.db);
+    await expect(sinRonda(id + 100_000, "huerfano")).rejects.toThrow(/foreign key/);
+    await sinRonda(id, "con-tarea");
+    await sql`DELETE FROM desarrollo.tareas WHERE id = ${id}`.execute(bd.db);
+    const { rows: quedan } =
+      await sql`SELECT 1 FROM desarrollo.pantallazos WHERE clave = 'con-tarea'`.execute(bd.db);
+    expect(quedan).toEqual([]);
+  });
+
+  it("un vínculo añadido con la ronda cerrada guarda su motivo, que no puede quedar en blanco ni pasar de 1000 caracteres", async () => {
+    const { rows } = await insertarTarea();
+    const id = rows[0]?.id as number;
+    await sql`INSERT INTO desarrollo.rondas (tarea_id, numero) VALUES (${id}, 1)`.execute(bd.db);
+    const vinculo = (numero: number, motivo: string | null) =>
+      sql`INSERT INTO desarrollo.vinculos (tarea_id, ronda, tipo, repositorio, numero, autor, creado_en, motivo_tarde)
+        VALUES (${id}, 1, 'pr', 'org-ejemplo/repo-alfa', ${numero}, 'Autora', now(), ${motivo})`.execute(
+        bd.db,
+      );
+    await expect(vinculo(1, null)).resolves.toBeDefined();
+    await expect(vinculo(2, "Se olvidó al abrir la PR.")).resolves.toBeDefined();
+    await expect(vinculo(3, "   ")).rejects.toThrow(/vinculos_motivo_tarde_valido/);
+    await expect(vinculo(4, "x".repeat(1001))).rejects.toThrow(/vinculos_motivo_tarde_valido/);
+  });
+
+  it("el historial admite el tipo «vincular_tarde»", async () => {
+    const { rows } = await insertarTarea();
+    await expect(
+      sql`INSERT INTO desarrollo.movimientos (tarea_id, momento, autor, tipo, texto)
+          VALUES (${rows[0]?.id as number}, now(), 'A', 'vincular_tarde', 'x')`.execute(bd.db),
+    ).resolves.toBeDefined();
+  });
+
+  it("down (solo en test) deshace la migración y up la rehace", async () => {
+    const migrator = crearMigrator(bd.db);
+    expect((await migrator.migrateDown()).error).toBeUndefined();
+    const { rows } = await sql<{ n: number }>`
+      SELECT count(*)::int AS n FROM information_schema.tables
+      WHERE table_schema = 'desarrollo' AND table_name IN ('tareas','rondas','vinculos','movimientos','pantallazos')`.execute(
+      bd.db,
+    );
+    expect(rows[0]?.n).toBe(0);
+    const arriba = await migrator.migrateToLatest();
+    expect(arriba.error).toBeUndefined();
+  });
+
+  it("down se niega fuera de development y test", async () => {
+    const previo = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      const { down } = await import("../src/server/migrations/0002_tablero.js");
+      await expect(down(bd.db as Kysely<unknown>)).rejects.toThrow(/development y test/);
+    } finally {
+      process.env.NODE_ENV = previo;
+    }
+  });
+});
+
+describe("migración 0002: solicitantes y resolutores", () => {
+  const poner = (columna: "solicitantes" | "resolutores", valor: string[]) =>
+    columna === "solicitantes"
+      ? insertarTarea({}, valor)
+      : sql`INSERT INTO desarrollo.tareas (aplicacion, titulo, descripcion, autor, solicitantes, resolutores, columna, creada_en, actualizada_en)
+          VALUES ('alfa', 'T', 'D', 'A', ARRAY['Ana'], ${valor}::text[], 'backlog', now(), now())`.execute(
+          bd.db,
+        );
+
+  it("admite de 1 a 10 solicitantes y de 0 a 10 resolutores, y los resolutores empiezan vacíos", async () => {
+    const diez = Array.from({ length: 10 }, (_, i) => `Persona ${i}`);
+    await expect(poner("solicitantes", diez)).resolves.toBeDefined();
+    await expect(poner("resolutores", diez)).resolves.toBeDefined();
+    await expect(poner("resolutores", [])).resolves.toBeDefined();
+    const { rows } = await sql<{ resolutores: string[] }>`
+      SELECT resolutores FROM desarrollo.tareas WHERE autor = 'Autora' LIMIT 1`.execute(bd.db);
+    expect(rows[0]?.resolutores).toEqual([]);
+  });
+
+  it.each([
+    ["solicitantes", "ninguno", []],
+    ["solicitantes", "más de 10", Array.from({ length: 11 }, (_, i) => `P${i}`)],
+    ["solicitantes", "un nombre vacío", ["Ana", "  "]],
+    ["solicitantes", "un nombre de más de 100 caracteres", ["x".repeat(101)]],
+    ["solicitantes", "repetidos con otras mayúsculas", ["Ana", "ANA"]],
+    ["resolutores", "más de 10", Array.from({ length: 11 }, (_, i) => `P${i}`)],
+    ["resolutores", "un nombre vacío", [""]],
+    ["resolutores", "un nombre de más de 100 caracteres", ["x".repeat(101)]],
+    ["resolutores", "repetidos con otras mayúsculas", ["Luis", "luis"]],
+  ] as const)("rechaza %s con %s", async (columna, _caso, valor) => {
+    await expect(poner(columna, [...valor])).rejects.toThrow(/violates check constraint/);
+  });
+
+  it("el historial admite el tipo «personas»", async () => {
+    const { rows } = await insertarTarea();
+    await expect(
+      sql`INSERT INTO desarrollo.movimientos (tarea_id, momento, autor, tipo, texto)
+          VALUES (${rows[0]?.id as number}, now(), 'A', 'personas', 'x')`.execute(bd.db),
+    ).resolves.toBeDefined();
+  });
+});

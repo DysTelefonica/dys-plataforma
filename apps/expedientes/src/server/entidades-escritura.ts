@@ -43,7 +43,7 @@ import { avisarPorFamilia, type PuertoAvisoCambioE2E, usuarioDeAviso } from "./n
  *
  * Ejército, CPV, Grados, Órganos y Oficinas no avisan a E2E ni recalculan nada al renombrarse (decisión de
  * SANEAMIENTO, S9). Comerciales, Lugares, PECAL y RAC sí, como `ResyncCatalogo`
- * (ExpedienteOperaciones.cls:696-812): al renombrarse (y, en RAC, al cambiar solo el correo, #267) PECAL recalcula
+ * (ExpedienteOperaciones.cls:696-812): al renombrarse (y, en RAC, al cambiar solo el correo) PECAL recalcula
  * `cadenapecal` y `pecal` de los expedientes que lo usan (`trasRenombrar`, en la transacción de la edición, con
  * `sincronizarCabeceraPecal` de la pestaña Entidades) y los cuatro avisan a E2E por familia
  * (`NotificarCambioE2EPorFamilia`) después de confirmar y sin que un fallo del aviso deshaga lo guardado, igual
