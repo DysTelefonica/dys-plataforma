@@ -1,0 +1,170 @@
+import { randomBytes } from "node:crypto";
+import { afterAll, beforeAll, expect, it } from "vitest";
+import { ADMIN, type Entorno, levantar, type Peticion } from "./entorno.js";
+
+/** Lo mismo que `recorrido.test.ts`, con la imagen real de Expedientes en lugar de una aplicación mínima. */
+const EXPEDIENTES = 19;
+const CONDOR = 23;
+const NINGUNO = {
+  EsUsuarioAdministrador: false,
+  EsUsuarioCalidad: false,
+  EsUsuarioEconomia: false,
+  EsUsuarioSecretaria: false,
+  EsUsuarioTecnico: false,
+  EsUsuarioCalidadAvisos: false,
+};
+type Persona = { id: number; correo: string; nombre: string; clave: string; cookie: string };
+
+let e: Entorno;
+let admin = "";
+let administra: Persona;
+let consulta: Persona;
+let ajena: Persona;
+
+beforeAll(async () => {
+  e = await levantar();
+  admin = await entrar(ADMIN.correo, ADMIN.clave);
+  const de = (idAplicacion: number, permiso: Partial<typeof NINGUNO>) => [
+    { idAplicacion, permisos: { ...NINGUNO, ...permiso } },
+  ];
+  administra = await registrar("Administra", de(EXPEDIENTES, { EsUsuarioAdministrador: true }));
+  consulta = await registrar("Consulta", de(EXPEDIENTES, { EsUsuarioTecnico: true }));
+  ajena = await registrar("Ajena", de(CONDOR, { EsUsuarioAdministrador: true }));
+});
+afterAll(() => e?.parar());
+
+async function entrar(email: string, password: string) {
+  const r = await e.ir("/api/auth/login", { metodo: "POST", cuerpo: { email, password } });
+  expect(r.estado).toBe(204);
+  return (r.cabeceras["set-cookie"]?.[0] ?? "").split(";")[0] ?? "";
+}
+const con = (cookie: string, ruta: string, { cabeceras, ...resto }: Peticion = {}) =>
+  e.ir(ruta, { ...resto, cabeceras: { Cookie: cookie, ...cabeceras } });
+async function administrar(ruta: string, cuerpo?: unknown) {
+  const r = await con(admin, ruta, { metodo: "POST", cuerpo });
+  expect(r.estado, `${ruta}: ${r.texto}`).toBeLessThan(300);
+  return r.texto ? JSON.parse(r.texto) : undefined;
+}
+async function registrar(nombre: string, permisos: unknown): Promise<Persona> {
+  const correo = `${nombre.toLowerCase()}-${randomBytes(6).toString("hex")}@ejemplo.invalid`;
+  const clave = `clave-${randomBytes(8).toString("hex")}`;
+  const { id } = await administrar("/api/admin/personas", { correo, nombre, permisos });
+  const { token } = await administrar(`/api/admin/personas/${id}/enlace`);
+  const uso = await e.ir("/api/acceso", { metodo: "POST", cuerpo: { token, password: clave } });
+  expect(uso.estado).toBe(204);
+  return { id, correo, nombre, clave, cookie: await entrar(correo, clave) };
+}
+
+const yo = async (cookie: string) => {
+  const r = await con(cookie, "/expedientes/api/me");
+  expect(r.estado, r.texto).toBe(200);
+  return JSON.parse(r.texto);
+};
+/** Un alta sencilla, con un nombre distinto cada vez: repetido da 409. */
+const escribir = async (cookie: string, cabeceras: Record<string, string> = {}) =>
+  (
+    await con(cookie, "/expedientes/api/entidades/ejercitos", {
+      metodo: "POST",
+      cuerpo: { nombre: `Prueba ${randomBytes(6).toString("hex")}`, descripcion: "" },
+      cabeceras,
+    })
+  ).estado;
+const CONFIRMAR = { "X-Confirmar-Actuar": "1" };
+
+it("sin sesión no se entra, y el acceso propio de Expedientes ya no existe", async () => {
+  expect((await e.ir("/expedientes/api/me")).estado).toBe(401);
+  const login = await con(administra.cookie, "/expedientes/api/auth/login", {
+    metodo: "POST",
+    cuerpo: { email: administra.correo, password: administra.clave },
+  });
+  expect(login.estado).toBe(404);
+});
+
+it("quien administra Expedientes entra sin otra contraseña y puede escribir", async () => {
+  expect(await yo(administra.cookie)).toMatchObject({
+    usuario: { nombre: administra.nombre },
+    perfil: "Tramitación",
+    esAdmin: false,
+    suplantacion: null,
+  });
+  expect(await escribir(administra.cookie)).toBe(201);
+});
+
+it("quien solo tiene otro permiso consulta y no escribe", async () => {
+  expect(await yo(consulta.cookie)).toMatchObject({ perfil: "Consulta", esAdmin: false });
+  expect(await escribir(consulta.cookie)).toBe(403);
+});
+
+it("quien no tiene permiso en Expedientes no llega a entrar", async () => {
+  expect((await con(ajena.cookie, "/expedientes/api/me")).estado).toBe(403);
+  expect(await escribir(ajena.cookie)).toBe(403);
+});
+
+it("la persona administradora general tramita y administra, sin permiso propio", async () => {
+  expect(await yo(admin)).toMatchObject({
+    usuario: { nombre: "Administrador de pruebas" },
+    perfil: "Tramitación",
+    esAdmin: true,
+  });
+  expect(await escribir(admin)).toBe(201);
+});
+
+it("el pase que ponga el navegador no cuenta", async () => {
+  const r = await con(consulta.cookie, "/expedientes/api/me", {
+    cabeceras: { "x-lanzadera-pase": "a.b.c" },
+  });
+  expect(JSON.parse(r.texto)).toMatchObject({ usuario: { nombre: consulta.nombre } });
+});
+
+it("«ver como» no escribe; «actuar como» escribe si se confirma, y constan las dos personas", async () => {
+  const motivo = "Comprobar Expedientes";
+  await administrar("/api/suplantacion", { sujetoId: administra.id, motivo, minutos: 15 });
+  expect(await yo(admin)).toMatchObject({
+    usuario: { nombre: administra.nombre },
+    perfil: "Tramitación",
+    esAdmin: false,
+    suplantacion: {
+      actor: { nombre: "Administrador de pruebas" },
+      sujeto: { nombre: administra.nombre },
+      modo: "ver",
+    },
+  });
+  expect(await escribir(admin, CONFIRMAR)).toBe(403);
+
+  await administrar("/api/suplantacion/actuar", { motivo });
+  expect(await escribir(admin)).toBe(428);
+  expect(await escribir(admin, CONFIRMAR)).toBe(201);
+  const filas = e.psql(
+    `select a.nombre, s.nombre, x.resultado from expedientes.auditoria x
+      join expedientes.usuarios a on a.id = x.actor_id join expedientes.usuarios s on s.id = x.sujeto_id
+      where x.metodo = 'POST' and x.resultado = 201`,
+    "expedientes",
+  );
+  expect(filas.split("\n").map((f) => f.trim())).toEqual([
+    `Administrador de pruebas|${administra.nombre}|201`,
+  ]);
+
+  await administrar("/api/suplantacion/salir");
+  expect(await escribir(admin, CONFIRMAR)).toBe(403);
+  expect(await yo(admin)).toMatchObject({ esAdmin: true, suplantacion: null });
+});
+
+it("al salir de la Lanzadera se sale también de Expedientes", async () => {
+  const salida = await con(consulta.cookie, "/api/auth/logout", { metodo: "POST" });
+  expect(salida.estado).toBe(204);
+  expect((await con(consulta.cookie, "/expedientes/api/me")).estado).toBe(401);
+});
+
+it("ningún registro lleva pases, cookies, claves ni correos", () => {
+  const texto = e.registros();
+  expect(texto).toContain("/api/entidades/ejercitos");
+  expect(texto).not.toMatch(/eyJ[A-Za-z0-9_-]{20,}\./);
+  const sesion = (cookie: string) => decodeURIComponent(cookie.split("=")[1] ?? "").split(".")[0];
+  for (const dato of [
+    ...[...e.secretos, ADMIN.correo, sesion(admin)],
+    ...[administra, consulta, ajena].flatMap((p) => [p.correo, p.clave, sesion(p.cookie)]),
+  ]) {
+    expect(dato).toBeTruthy();
+    expect(texto.includes(dato ?? "")).toBe(false);
+  }
+});
