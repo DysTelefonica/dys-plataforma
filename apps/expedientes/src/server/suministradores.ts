@@ -1,6 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { type Kysely, type SqlBool, sql, type Transaction } from "kysely";
-import type { ActualizarInforme } from "../shared/actualizar-informe.js";
 import type { RespuestaEmpresa } from "../shared/entidades.js";
 import { idExpedienteSchema, type Suministradores } from "../shared/ficha.js";
 import { esTramitador } from "../shared/perfil.js";
@@ -36,8 +35,7 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  * NC-1 (juridica-nc.ts): en la misma transacción se recalcula CadenaContratistas y se reescribe
  * TbNoConformidades.JuridicaExp del expediente (ActualizarNCsContratistas, que el legacy ejecuta en
  * ExpedienteEntidadOperaciones.Registrar cuando cambia la cadena, ExpedienteSuministradorServicio.cls:70, :130, :213 y :265).
- * «Actualizar para informe» (EXP-074, Form_FormExpediente.cls:10-31) lo hace a demanda. Tras confirmar cada
- * escritura se registra el último cambio
+ * Tras confirmar cada escritura se registra el último cambio
  * (RegistrarUltimoCambio, ultimo-cambio.ts) y se avisa a E2E con el expediente
  * (modNotifyChangeE2E.NotificarCambioE2E, ExpedienteSuministradorServicio.cls:77, :136 y :270): el aviso
  * no es fatal.
@@ -270,35 +268,6 @@ export function registrarSuministradores(
     relaciones.some(
       (r) => r.id !== salvo && r.idsuministrador === suministrador && r.idpadre === idpadre,
     );
-
-  /**
-   * «Actualizar para informe» (EXP-074, `ComandoActualizarCompleto_Click`, Form_FormExpediente.cls:10-31): el legacy vuelve
-   * a guardar las cadenas de la caché del expediente, y con ellas JuridicaExp de sus No Conformidades si la
-   * CadenaContratistas cambió (ExpedienteEntidadOperaciones.cls:90-96 y :147-150). La web no tiene esa caché (Opción B):
-   * lo único que persiste es JuridicaExp, que se recalcula aquí, en una transacción. Como en el legacy no registra el
-   * último cambio ni avisa a E2E.
-   */
-  app.post<{ Params: { id: string } }>(
-    "/api/expedientes/:id/actualizar-informe",
-    async (request, reply): Promise<ActualizarInforme | undefined> => {
-      if (!exigirTramitacion(request, reply)) return;
-      const id = idExpedienteSchema.safeParse(request.params.id);
-      if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
-      try {
-        const actualizadas = await db.transaction().execute(async (trx) => {
-          await bloquearExpediente(trx, id.data);
-          return actualizarJuridicaExp(trx, id.data);
-        });
-        auditarJuridicaExp(id.data, actualizadas);
-        return { actualizadas };
-      } catch (error) {
-        if (error instanceof Rechazo) {
-          return reply.code(error.estado).send({ error: error.message });
-        }
-        throw error;
-      }
-    },
-  );
 
   app.post<{ Params: { id: string } }>(
     "/api/expedientes/:id/suministradores",

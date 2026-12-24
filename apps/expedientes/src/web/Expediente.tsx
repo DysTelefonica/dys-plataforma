@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { type KeyboardEvent, useRef } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { esPestana, PESTANA_DEFECTO, PESTANAS, type Pestana } from "../shared/ficha";
-import { ActualizarInforme } from "./ActualizarInforme";
 import { ApiError, fetchFicha } from "./api";
 import { estadoClase, estadoTexto, TIPO_TEXTO } from "./etiquetas";
 import { FichaPestana } from "./FichaPestana";
@@ -124,7 +123,6 @@ export function Expediente() {
               {TIPO_TEXTO[datos.tipo]}
             </span>
           )}
-          <ActualizarInforme expediente={datos.id} />
           {volver}
         </div>
       </header>
