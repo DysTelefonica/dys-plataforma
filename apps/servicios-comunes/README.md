@@ -89,3 +89,20 @@ pnpm --filter servicios-comunes dev    # servidor en :8000 y Vite; la web en /de
 ```sh
 docker build -f apps/servicios-comunes/Dockerfile --build-arg APP_COMMIT=<sha> .   # desde la raíz
 ```
+
+## Clientes máquina
+
+Las IA que usarán la API sin una persona. Cada una tiene su secreto y sus alcances: `leer` (ver), `actualizar` (vincular, pasar a prueba, comentar, subir pantallazos y cambiar quién resuelve) y `administrar` (además, crear, planificar, poner fechas, descartar y cambiar quién lo pide).
+
+Los da de alta quien opera el servidor; ninguna ruta HTTP los crea ni les cambia los alcances. El secreto se imprime una sola vez; la base guarda su hash argon2. Caduca a los 90 días con `administrar` y a los 365 sin él. Cada alta, rotación y revocación queda anotada en `desarrollo.clientes_movimientos`, sin el secreto ni su hash.
+
+```sh
+pnpm --filter servicios-comunes clientes alta <client_id> "<nombre>" --alcances leer,actualizar [--autorizado-por "<quién>"]
+pnpm --filter servicios-comunes clientes rotar <client_id>
+pnpm --filter servicios-comunes clientes revocar <client_id>
+pnpm --filter servicios-comunes clientes listar
+# En la imagen (va compilado en dist/server):
+docker exec <contenedor> node dist/server/clientes-cli.js listar
+```
+
+`administrar` exige `--autorizado-por`. Salida: 0 bien, 1 error, 2 uso incorrecto.

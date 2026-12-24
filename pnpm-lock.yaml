@@ -229,6 +229,9 @@ importers:
       '@fastify/static':
         specifier: ^11.0.0
         version: 11.0.0
+      '@node-rs/argon2':
+        specifier: ^2.2.2
+        version: 2.2.2
       fastify:
         specifier: ^5.12.9
         version: 5.12.9
