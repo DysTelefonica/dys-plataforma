@@ -1,7 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { Route, Routes } from "react-router";
 import { AltaExpediente } from "./AltaExpediente";
-import { fetchMe } from "./api";
+import { AvisoSesion, SinEntrar } from "./AvisoSesion";
+import { fetchMe, vigilarRechazos } from "./api";
 import { Bandeja } from "./Bandeja";
 import { Busqueda } from "./Busqueda";
 import { BusquedaTecnica } from "./BusquedaTecnica";
@@ -19,14 +21,29 @@ import { Personas } from "./Personas";
 export function App() {
   const me = useQuery({ queryKey: ["me"], queryFn: fetchMe, retry: false, staleTime: 60_000 });
 
+  const queryClient = useQueryClient();
+  const porLanzadera = me.data?.porLanzadera ?? false;
+  const [caducada, setCaducada] = useState(false);
+
+  // Con el pase, la sesión y la suplantación cambian fuera de esta página: se nota en un rechazo.
+  useEffect(() => {
+    if (!porLanzadera) return;
+    return vigilarRechazos((status) => {
+      if (status === 401) setCaducada(true);
+      if (status === 403 || status === 428)
+        void queryClient.invalidateQueries({ queryKey: ["me"] });
+    });
+  }, [porLanzadera, queryClient]);
+
   if (me.isPending) return <p className="sr">Cargando…</p>;
-  if (me.isError) return <p className="cargando">Servidor no disponible</p>;
+  // Si ya se había entrado, un fallo al volver a preguntar no cierra la pantalla: puede haber algo sin guardar.
+  if (me.isError && !me.data) return <SinEntrar error={me.error} />;
   if (!me.data) return <Login />;
   const datos = me.data;
   return (
     <Layout me={datos}>
       <Routes>
-        <Route path="/admin/personas" element={<Personas me={datos} />} />
+        {!porLanzadera && <Route path="/admin/personas" element={<Personas me={datos} />} />}
         <Route path="/bandeja" element={<Bandeja me={datos} />} />
         <Route path="/catalogo" element={<Catalogo me={datos} />} />
         <Route path="/catalogo/resultados" element={<CatalogoResultados me={datos} />} />
@@ -40,6 +57,7 @@ export function App() {
         <Route path="/expedientes/:id" element={<Expediente />} />
         <Route path="*" element={<Home me={datos} />} />
       </Routes>
+      {porLanzadera && <AvisoSesion suplantacion={datos.suplantacion} caducada={caducada} />}
     </Layout>
   );
 }

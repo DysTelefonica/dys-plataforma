@@ -130,9 +130,21 @@ export class ApiError extends Error {
     message: string,
     /** El cuerpo JSON de la respuesta de error, por si lleva más que el mensaje. */
     readonly cuerpo: Record<string, unknown> | null = null,
+    /** El 401 es del inicio de sesión provisional: se resuelve con el formulario de la web. */
+    readonly inicioProvisional = false,
   ) {
     super(message);
   }
+}
+
+let alRechazar: ((status: number) => void) | undefined;
+
+/** Avisa de cada respuesta de error; la usa la aplicación para notar que la sesión ha cambiado. Devuelve cómo dejarlo. */
+export function vigilarRechazos(vigilante: (status: number) => void): () => void {
+  alRechazar = vigilante;
+  return () => {
+    if (alRechazar === vigilante) alRechazar = undefined;
+  };
 }
 
 async function enviar(url: string, init?: RequestInit): Promise<Response> {
@@ -141,15 +153,21 @@ async function enviar(url: string, init?: RequestInit): Promise<Response> {
   const cuerpo = (await res.json().catch(() => null)) as
     | ({ error?: string } & Record<string, unknown>)
     | null;
-  throw new ApiError(res.status, cuerpo?.error ?? `Error ${res.status}`, cuerpo);
+  alRechazar?.(res.status);
+  throw new ApiError(
+    res.status,
+    cuerpo?.error ?? `Error ${res.status}`,
+    cuerpo,
+    res.headers.get("x-inicio-de-sesion") === "provisional",
+  );
 }
 
-/** `null` si no hay sesión. */
+/** `null` si no hay sesión y se puede iniciar aquí; con el pase de la Lanzadera, un 401 es un error. */
 export async function fetchMe(): Promise<Me | null> {
   try {
     return meSchema.parse(await (await enviar("/api/me")).json());
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) return null;
+    if (error instanceof ApiError && error.inicioProvisional) return null;
     throw error;
   }
 }
@@ -194,8 +212,10 @@ export async function salirSuplantacion(): Promise<ResumenSalida> {
   );
 }
 
+/** La página lo pide sola cada minuto: sin la cabecera, mantendría viva la sesión de la Lanzadera. */
 export async function fetchAvisos(): Promise<Avisos> {
-  return avisosSchema.parse(await (await enviar("/api/avisos")).json());
+  const res = await enviar("/api/avisos", { headers: { "x-peticion-de-fondo": "1" } });
+  return avisosSchema.parse(await res.json());
 }
 
 export async function marcarAvisoLeido(id: number): Promise<void> {

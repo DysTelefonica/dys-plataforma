@@ -47,6 +47,10 @@ export function crearIdentidadProvisional(deps: AuthDeps): ProveedorIdentidad {
     resolverIdentidad,
     rutasPublicas: ["/api/auth/login"],
     registrar: (app) => {
+      // Así la web sabe que un 401 se resuelve con su propio formulario, y no en la Lanzadera.
+      app.addHook("onSend", async (_request, reply) => {
+        if (reply.statusCode === 401) reply.header("x-inicio-de-sesion", "provisional");
+      });
       // El control de suplantación va antes que las rutas: sus hooks solo alcanzan lo registrado después.
       registrarControlProvisional(app, deps);
       registrarAuth(app, deps);
