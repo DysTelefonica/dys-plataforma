@@ -17,6 +17,9 @@ export function pararConSenales(app: FastifyInstance): void {
       app.log.error("la parada no ha terminado a tiempo");
       process.exit(1);
     }, PLAZO_MS);
+    // Fastify cierra las conexiones libres al empezar. Las que terminan después su petición quedarían abiertas, a la
+    // espera de otra, y la parada no acabaría.
+    setInterval(() => app.server.closeIdleConnections(), 100);
     try {
       await app.close();
       process.exit(0);
