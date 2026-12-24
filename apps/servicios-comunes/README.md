@@ -54,10 +54,22 @@ Todas bajo `/api`; los cuerpos están definidos en `src/shared/tablero.ts`. Sin 
 | `GET /tareas/:id/pantallazos/:pid`                                                                 | tramitador, admin    | 200, 403, 404, 503                     |
 | `GET /vinculos?repositorio=&numero=&tipo=` (de la issue o PR a las tareas)                         | tramitador, admin    | 200, 400                               |
 | `PUT /tareas/:id/personas` (`solicitantes` y/o `resolutores`; cada lista sustituye a la anterior)  | admin                | 200, 400, 403, 404, 409                |
+| `GET /informe?desde=&hasta=&aplicacion=a,b&nombres=true&trazabilidad=true`                         | tramitador, admin    | 200, 400, 404                          |
 
 `solicitantes` (de 1 a 10) y `resolutores` (de 0 a 10) son nombres escritos de hasta 100 caracteres, sin repetir aunque cambien las mayúsculas. Al crear, sin `solicitantes` es quien da de alta; el administrador los cambia en cualquier columna y cada cambio queda en el historial con el antes y el después (la auditoría no lleva nombres).
 
 `solicitante` y `resolutor` (filtros de `GET /tareas`) son un nombre exacto, sin distinguir mayúsculas.
+
+### Informe (`GET /api/informe`)
+
+Las cifras de «lo hecho, lo que se hace y lo que falta» se calculan una sola vez, aquí. Quien automatice un informe lee de esta ruta y no recalcula nada. Lo ve quien puede ver las tareas de las aplicaciones pedidas (una persona, las suyas; una máquina, con `leer`).
+
+- Respuesta: `version: 1` del formato y el esquema de `src/shared/informe.ts` (Zod, documentado campo a campo). Añadir campos que no rompan lo anterior no cambia `version`; quitar, renombrar o cambiar un significado, sí.
+- Consulta (objeto estricto, otro campo es 400): `desde` y `hasta` (`AAAA-MM-DD`, ambos incluidos; por defecto los últimos 30 días contando hoy; como mucho 731 días), `aplicacion` (claves separadas por comas; una que no se ve, 404), `nombres=true`, `trazabilidad=true`.
+- Los días son los de Europe/Madrid y «hoy» sale del reloj inyectado de la aplicación (`ahora`).
+- **Hecho**: aprobadas cuya ficha de prueba aprobada se envió dentro del periodo (el día de esa ficha, no el de la tarea). **Retrasada**: fecha prevista anterior a hoy y ni aprobada ni descartada (cuenta también en su columna). **En curso**: en desarrollo, para prueba o rechazadas. **Lo que falta**: planificadas (por fecha prevista) y propuestas (por antigüedad).
+- Semanas de lunes a domingo, recortadas al periodo, con tareas creadas, aprobadas y descartadas y las pendientes al cierre; por aplicación y sumadas.
+- Sin `nombres=true` no sale ningún nombre de persona (ni autores): `solicitantes`, `resolutores`, `porSolicitante` y `porResolutor` valen `null`. Sin `trazabilidad=true`, `vinculos` es `null`. Nunca salen descripciones, comentarios ni pantallazos.
 
 **Enlace olvidado en una ronda cerrada.** Una ronda con la ficha de prueba enviada no se cambia ni se quita nada. Si faltó una issue o PR, el administrador general —una persona, nunca una máquina, tenga los alcances que tenga (403)— puede **añadirla** enviando, además de `tipo`, `numero` y `repositorio`, `ronda` (el número de una ronda ya cerrada) y `motivo` (obligatorio, hasta 1000 caracteres; los dos van juntos o ninguno). La ronda sigue abierta → 409; una ronda que no existe → 404; ya vinculado en esa ronda → 409. No abre rondas ni mueve la tarea. El vínculo queda marcado (`motivoTarde` con el motivo en cada vínculo de las respuestas; `null` en los demás), el historial lo recoge como `vincular_tarde` y la auditoría como `tarea.vincular_tarde` (sin el motivo).
 
