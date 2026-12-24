@@ -1,5 +1,5 @@
 import { generateKeyPairSync, sign } from "node:crypto";
-import type { ConfigLanzadera } from "../src/server/identidad/lanzadera/index.js";
+import type { ConfigLanzadera } from "../../src/server/identidad/lanzadera/index.js";
 
 const b64 = (dato: unknown) => Buffer.from(JSON.stringify(dato)).toString("base64url");
 
@@ -18,11 +18,16 @@ export const permisos = (...activos: Permiso[]) => ({
   ...Object.fromEntries(activos.map((p) => [p, true])),
 });
 
+export type Lanzadera = {
+  jwks: ConfigLanzadera["jwks"];
+  /** Cabecera con un pase válido de una persona técnica, salvo lo que se cambie. Dura 60 s: uno por petición. */
+  pase: (cambios?: Record<string, unknown>) => { "x-lanzadera-pase": string };
+};
+
 /** Una Lanzadera de mentira: su clave se crea en cada ejecución y no se guarda. */
-export function crearLanzadera(kid = "clave-de-prueba") {
+export function crearLanzadera(kid = "clave-de-prueba"): Lanzadera {
   const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
   const jwks = { keys: [{ ...publicKey.export({ format: "jwk" }), kid }] };
-  /** Cabecera con un pase válido de una persona técnica, salvo lo que se cambie. */
   const pase = (cambios: Record<string, unknown> = {}) => {
     const iat = Math.floor(Date.now() / 1000);
     const claims = {

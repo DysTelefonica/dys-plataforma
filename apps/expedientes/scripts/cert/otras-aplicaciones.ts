@@ -28,7 +28,7 @@ import {
   type Run,
   relacionDe,
 } from "./comprobaciones.js";
-import { CORREO_CERT, CORREO_TECNICO, prepararTecnico } from "./datos.js";
+import { CORREO_CERT, entradaTecnico, prepararTecnico } from "./datos.js";
 import { huellaDe, POR_EXPEDIENTE } from "./garantias.js";
 
 /*
@@ -335,7 +335,7 @@ async function subirAnexo(
   const res = await run.app.inject({
     method: "POST",
     url: `${URL_EXP(id)}/anexos?nombre=${encodeURIComponent(nombre)}`,
-    headers: { cookie: run.cookie, "content-type": tipo },
+    headers: { ...run.entrada(), "content-type": tipo },
     payload: bytes,
   });
   let cuerpo: unknown = null;
@@ -448,7 +448,7 @@ export async function seccionAnexos(run: Run, id: number): Promise<void> {
       const res = await run.app.inject({
         method: "GET",
         url: `${URL_EXP(id)}/anexos/${idA}`,
-        headers: { cookie: run.cookie },
+        headers: run.entrada(),
       });
       descarga.bytes = res.rawPayload;
       descarga.disposicion = String(res.headers["content-disposition"] ?? "");
@@ -1023,8 +1023,8 @@ export async function seccionUsuarioTecnico(run: Run): Promise<void> {
   );
 
   // 4) Sin permiso de tramitador: 403 y no escribe.
-  const passwordTecnico = await prepararTecnico(run.db, run.datos);
-  if (passwordTecnico === null) {
+  const idTecnico = await prepararTecnico(run.db, run.datos);
+  if (idTecnico === null) {
     omitir(
       run,
       S,
@@ -1032,48 +1032,40 @@ export async function seccionUsuarioTecnico(run: Run): Promise<void> {
       "no hay persona libre de la Lanzadera para la persona técnica",
     );
   } else {
-    const login = await run.app.inject({
-      method: "POST",
-      url: "/api/auth/login",
-      payload: { email: CORREO_TECNICO, password: passwordTecnico },
-    });
-    const cookie = login.cookies[0];
+    const tecnico = { ...run, entrada: entradaTecnico(run.lanzadera, idTecnico) };
+    const yo = await peticion(tecnico, "GET", "/api/me");
     comprobar(
       run,
       S,
-      "Permiso: la persona técnica (perfil Consulta) inicia sesión",
-      login.statusCode === 204 && !!cookie,
-      `HTTP ${login.statusCode}`,
+      "Permiso: la persona técnica entra con el pase (perfil Consulta)",
+      yo.estado === 200 && cuerpoDe(yo).perfil === "Consulta",
+      `HTTP ${yo.estado}`,
     );
-    if (cookie) {
-      const tecnico = { ...run, cookie: `${cookie.name}=${cookie.value}` };
-      const correo403 = nuevoCorreoAjeno(run, "403");
-      const r = await ejecutar(
-        tecnico,
-        S,
-        "Permiso: sin tramitador, POST alta",
-        null,
-        () =>
-          peticion(tecnico, "POST", ruta, {
-            nombre: `Técnico ${run.marca} 4`,
-            correo: correo403,
-            matricula: "CERTM-403",
-          }),
-        403,
-        "ignora",
-      );
-      comprobarFila(run, S, "Permiso: mensaje del alta", cuerpoDe(r), {
-        error: MENSAJES_TECNICO.soloPerfil,
-      });
-      comprobar(
-        run,
-        S,
-        "Permiso: no escribe nada",
-        (await usuarioDe(run, correo403)) === undefined && (await fueraIgual()),
-        "se escribió algo sin permiso",
-      );
-      await peticion(tecnico, "POST", "/api/auth/logout");
-    }
+    const correo403 = nuevoCorreoAjeno(run, "403");
+    const r = await ejecutar(
+      tecnico,
+      S,
+      "Permiso: sin tramitador, POST alta",
+      null,
+      () =>
+        peticion(tecnico, "POST", ruta, {
+          nombre: `Técnico ${run.marca} 4`,
+          correo: correo403,
+          matricula: "CERTM-403",
+        }),
+      403,
+      "ignora",
+    );
+    comprobarFila(run, S, "Permiso: mensaje del alta", cuerpoDe(r), {
+      error: MENSAJES_TECNICO.soloPerfil,
+    });
+    comprobar(
+      run,
+      S,
+      "Permiso: no escribe nada",
+      (await usuarioDe(run, correo403)) === undefined && (await fueraIgual()),
+      "se escribió algo sin permiso",
+    );
   }
 
   // 5) Matrícula automática T-AUT-NNN: solo en la base desechable.

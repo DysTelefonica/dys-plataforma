@@ -1,10 +1,9 @@
-import { randomBytes } from "node:crypto";
-import { hash } from "@node-rs/argon2";
 import { type Kysely, sql } from "kysely";
 import { IDS_CON_ROL } from "../../src/server/catalogo-combos.js";
 import type { Database } from "../../src/server/db.js";
 import { USUARIOS_ELEGIBLES } from "../../src/server/entidades-ficha.js";
 import { type Ctx, Interrumpido, info } from "./comprobaciones.js";
+import { type Lanzadera, permisos } from "./pases.js";
 
 /*
  * Elección de los datos del recorrido, siempre por consulta y de forma determinista (el id más bajo
@@ -13,6 +12,9 @@ import { type Ctx, Interrumpido, info } from "./comprobaciones.js";
  * `expedientes` (adaptador provisional de identidad).
  */
 
+/** No es un hash: ninguna contraseña lo cumple. */
+const SIN_CONTRASENA = "!";
+const RED_CERT = "cert.recorrido";
 const DOMINIO = "ejemplo.invalid";
 export const CORREO_CERT = `cert-recorrido@${DOMINIO}`;
 export const CORREO_TECNICO = `cert-tecnico@${DOMINIO}`;
@@ -233,19 +235,16 @@ export async function elegirDatos(ctx: Pick<Ctx, "db" | "salida">): Promise<Dato
 
 /**
  * Lo mínimo que la API no puede hacer, solo en el esquema `expedientes`, sin ids explícitos:
- *  - la persona de la web que escribe (perfil Tramitación), con la contraseña de esta ejecución (nunca
- *    se muestra) y mapeada a su persona de la Lanzadera (`id_lanzadera`);
+ *  - la persona de la web que escribe, mapeada a su persona de la Lanzadera (`id_lanzadera`): si una ejecución
+ *    anterior la mapeó a otra, su pase daría 409. Entra con el pase, así que no tiene contraseña;
  *  - una persona web por cada responsable, de calidad o de seguridad, con su `id_lanzadera` y un id
  *    de identidad PROPIO (se reutiliza la que ya exista para esa persona). Las columnas legacy guardan el
  *    id de la Lanzadera; para que ninguna comprobación pase por coincidencia, el id web de
  *    estas personas nunca es el de la Lanzadera: si la identidad lo asigna igual, se descarta esa fila
  *    (la creó esta ejecución) y se crea otra.
- * Rellena `datos.web` (id de la Lanzadera → id web) y devuelve la contraseña de quien escribe.
+ * Rellena `datos.web` (id de la Lanzadera → id web).
  */
-export async function prepararPersonas(db: Kysely<Database>, datos: Datos): Promise<string> {
-  const password = randomBytes(24).toString("hex");
-  const hashPassword = await hash(password);
-  const hashAjeno = await hash(randomBytes(24).toString("hex"));
+export async function prepararPersonas(db: Kysely<Database>, datos: Datos): Promise<void> {
   const personas = new Set(
     [...datos.responsables, datos.calidad, datos.seguridad].filter((x): x is number => x !== null),
   );
@@ -258,7 +257,7 @@ export async function prepararPersonas(db: Kysely<Database>, datos: Datos): Prom
         await sql<{ id: number }>`INSERT INTO expedientes.usuarios
             (email, nombre, cargo, perfil, es_admin, password_hash, id_lanzadera)
           VALUES (${`cert-persona-${lanzadera}@${DOMINIO}`}, ${`Persona de certificación ${lanzadera}`},
-            'Certificación', 'Consulta', false, ${hashAjeno}, ${lanzadera})
+            'Certificación', 'Consulta', false, ${SIN_CONTRASENA}, ${lanzadera})
           ON CONFLICT (email) DO UPDATE SET id_lanzadera = EXCLUDED.id_lanzadera
           RETURNING id`.execute(db)
       ).rows[0]?.id;
@@ -272,29 +271,26 @@ export async function prepararPersonas(db: Kysely<Database>, datos: Datos): Prom
   }
   await sql`INSERT INTO expedientes.usuarios
       (email, nombre, cargo, perfil, es_admin, password_hash, id_lanzadera, usuario_red)
-    VALUES (${CORREO_CERT}, 'Persona de certificación', 'Certificación', 'Tramitación', false,
-      ${hashPassword}, ${datos.u0}, 'cert.recorrido')
+    VALUES (${CORREO_CERT}, 'Persona de certificación', 'Certificación', 'Consulta', false,
+      ${SIN_CONTRASENA}, ${datos.u0}, ${RED_CERT})
     ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash,
-      perfil = 'Tramitación', es_admin = false, id_lanzadera = EXCLUDED.id_lanzadera,
-      fallos_login = 0, bloqueado_hasta = NULL`.execute(db);
-  return password;
+      es_admin = false, id_lanzadera = EXCLUDED.id_lanzadera`.execute(db);
 }
 
 /**
  * La persona web SIN tramitador (perfil Consulta = técnico) con la que se comprueba el permiso del Gestor
  * E2E, en el esquema `expedientes` y sin ids explícitos. Se reutiliza la de una ejecución anterior (mismo
  * correo); si no existe, se mapea a la persona de menor id de la Lanzadera que no tenga ya una persona web
- * (`id_lanzadera` es único). Devuelve su contraseña de esta ejecución (nunca se muestra) o `null` si no hay
+ * (`id_lanzadera` es único). Devuelve su id de la Lanzadera, con el que se firma su pase, o `null` si no hay
  * ninguna persona libre.
  */
-export async function prepararTecnico(db: Kysely<Database>, datos: Datos): Promise<string | null> {
-  const password = randomBytes(24).toString("hex");
-  const hashPassword = await hash(password);
-  const previa = await sql`UPDATE expedientes.usuarios
-    SET password_hash = ${hashPassword}, perfil = 'Consulta', es_admin = false,
-      fallos_login = 0, bloqueado_hasta = NULL
-    WHERE email = ${CORREO_TECNICO} RETURNING id`.execute(db);
-  if (previa.rows.length > 0) return password;
+export async function prepararTecnico(db: Kysely<Database>, datos: Datos): Promise<number | null> {
+  const previa = await sql<{ id: number }>`UPDATE expedientes.usuarios
+    SET password_hash = ${SIN_CONTRASENA}, es_admin = false
+    WHERE email = ${CORREO_TECNICO} AND id_lanzadera IS NOT NULL RETURNING id_lanzadera AS id`.execute(
+    db,
+  );
+  if (previa.rows[0]) return previa.rows[0].id;
   const libre = (
     await sql<{ id: number }>`SELECT l.id FROM lanzadera_legacy.tbusuariosaplicaciones l
       WHERE l.id <> ${datos.u0} AND l.fechabaja IS NULL
@@ -305,6 +301,26 @@ export async function prepararTecnico(db: Kysely<Database>, datos: Datos): Promi
   await sql`INSERT INTO expedientes.usuarios
       (email, nombre, cargo, perfil, es_admin, password_hash, id_lanzadera)
     VALUES (${CORREO_TECNICO}, 'Persona técnica de certificación', 'Certificación', 'Consulta',
-      false, ${hashPassword}, ${libre})`.execute(db);
-  return password;
+      false, ${SIN_CONTRASENA}, ${libre})`.execute(db);
+  return libre;
 }
+
+/** La entrada de la persona que escribe: administra Expedientes, no la plataforma. */
+export const entradaCert = (lanzadera: Lanzadera, u0: number) => () =>
+  lanzadera.pase({
+    sub: String(u0),
+    correo: CORREO_CERT,
+    usuario_red: RED_CERT,
+    nombre: "Persona de certificación",
+    permisos: permisos("EsUsuarioAdministrador"),
+  });
+
+/** La de la persona sin tramitador. */
+export const entradaTecnico = (lanzadera: Lanzadera, idLanzadera: number) => () =>
+  lanzadera.pase({
+    sub: String(idLanzadera),
+    correo: CORREO_TECNICO,
+    usuario_red: null,
+    nombre: "Persona técnica de certificación",
+    permisos: permisos("EsUsuarioTecnico"),
+  });
