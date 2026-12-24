@@ -1,7 +1,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { request } from "node:http";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { setTimeout as esperar } from "node:timers/promises";
 import { inject } from "vitest";
 import type { Jwks } from "./aplicacion.js";
@@ -52,6 +52,7 @@ function pedir(puerto: number, ruta: string, { metodo = "GET", cabeceras = {}, c
 export async function levantar(aplicacion: (jwks: Jwks) => Promise<number>) {
   const marca = `recorrido-${randomBytes(4).toString("hex")}`;
   const imagen = `${marca}-lanzadera`;
+  const raiz = resolve(import.meta.dirname, "../../..");
   const red = inject("red");
   const nombres = { bd: `${marca}-bd`, lanzadera: `${marca}-lanzadera`, puerta: `${marca}-puerta` };
   const secretos = [azar(), `${azar()}${azar()}`, ADMIN.clave];
@@ -97,8 +98,8 @@ export async function levantar(aplicacion: (jwks: Jwks) => Promise<number>) {
 
   try {
     docker(
-      ...["build", "-q", "-t", imagen, "-f", "apps/lanzadera/Dockerfile"],
-      ...["--build-arg", "APP_COMMIT=recorrido", resolve(import.meta.dirname, "../../..")],
+      ...["build", "-q", "-t", imagen, "-f", join(raiz, "apps/lanzadera/Dockerfile")],
+      ...["--build-arg", "APP_COMMIT=recorrido", raiz],
     );
     docker("volume", "create", marca);
     docker(
