@@ -283,8 +283,11 @@ it("los registros llevan la dirección del visitante y ningún pase, cookie, cla
   }
 });
 
-it("si la Lanzadera no contesta, nadie entra: 503", async () => {
+it("la Lanzadera se para enseguida; sin ella nadie entra: 503", async () => {
+  const inicio = Date.now();
   e.pararLanzadera();
+  // Si no atendiera la señal, Docker esperaría 10 segundos antes de cortarla.
+  expect(Date.now() - inicio).toBeLessThan(5_000);
   expect((await con(admin, yo)).estado).toBe(503);
   expect(app.llegadas).toEqual([]);
 });
