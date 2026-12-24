@@ -24,6 +24,8 @@ export type Identidad = {
   sesionId: string;
   /** La persona que ha iniciado sesión; es quien debe ser administradora para controlar la suplantación. */
   actorId: number;
+  /** Su correo (en minúsculas), con el que se busca en el legacy. */
+  actorCorreo: string;
   /** ¿La persona que ha iniciado sesión es administradora general en el legacy? Se lee en cada petición. */
   actorEsAdmin: boolean;
   /** De quién son los datos que se devuelven: el sujeto mientras dura la suplantación, si no el actor. */
@@ -63,6 +65,8 @@ const RUTAS_DE_CONTROL = new Set([
   "/api/auth/logout",
 ]);
 
+/** Por donde pregunta la puerta, en cada petición a una aplicación. Aplica sus propias reglas (`pase.ts`). */
+export const RUTA_PASE = "/api/interno/pase";
 const RUTA_AVISO_LEIDO = "/api/avisos/:id/leido";
 const AVISOS_SUPLANTANDO = "No puedes gestionar los avisos de otra persona mientras la ves.";
 export const SOLO_LECTURA = "Solo lectura: estás viendo como otra persona";
@@ -281,6 +285,7 @@ async function resolverIdentidad(
   const propia: Identidad = {
     sesionId: sesion.id,
     actorId: sesion.usuarioId,
+    actorCorreo: sesion.correo,
     actorEsAdmin: actor.esAdministrador,
     efectivoId: sesion.usuarioId,
     efectivoCorreo: sesion.correo,
@@ -330,6 +335,9 @@ export function registrarControlSuplantacion(app: FastifyInstance, deps: AuthDep
     if (!esApi(request) && METODOS_SEGUROS.has(request.method)) return;
     const identidad = await resolverIdentidad(deps, request);
     request.identidad = identidad;
+    // Las cabeceras y el método son los de la petición a la aplicación, que es quien la audita: aquí se anotaría una
+    // fila por cada recurso de cada página.
+    if (request.routeOptions.url === RUTA_PASE) return;
     const s = identidad?.suplantacion;
     if (!s) {
       if (request.headers["x-confirmar-actuar"] !== undefined) {

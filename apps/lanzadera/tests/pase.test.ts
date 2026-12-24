@@ -202,35 +202,6 @@ describe("quién no recibe pase", () => {
     await sinPase("expedientes", cookie, 401);
   });
 
-  it.each(["ver", "actuar"])("durante una suplantación en «%s», 403", async (modo) => {
-    await fijarPermisos(LUCIA, EXPEDIENTES, { esusuariotecnico: "Sí" });
-    const { cookie } = await sesionDe(app, MARTA);
-    expect((await pedir("expedientes", cookie)).statusCode).toBe(204);
-    const sujetoId = await conBd(
-      async (db) =>
-        (
-          await db
-            .selectFrom("usuarios")
-            .select("id")
-            .where("email", "=", LUCIA)
-            .executeTakeFirstOrThrow()
-        ).id,
-    );
-    const post = (url: string, payload: object) =>
-      app.inject({ method: "POST", url, headers: { cookie }, payload });
-    const inicio = await post("/api/suplantacion", {
-      sujetoId,
-      motivo: "Comprobar el pase",
-      minutos: 15,
-    });
-    expect(inicio.statusCode).toBeLessThan(300);
-    if (modo === "actuar") {
-      const r = await post("/api/suplantacion/actuar", { motivo: "Comprobar el pase" });
-      expect(r.statusCode).toBeLessThan(300);
-    }
-    await sinPase("expedientes", cookie, 403);
-  });
-
   it.each([undefined, "desconocida", "Expedientes"])(
     "para una aplicación que no existe (%s), 400",
     async (aplicacion) => {
@@ -247,5 +218,117 @@ describe("quién no recibe pase", () => {
     expect(res.statusCode).toBe(404);
     expect(res.headers["x-lanzadera-pase"]).toBeUndefined();
     expect((await app.inject({ url: "/api/me", headers: { cookie } })).statusCode).toBe(200);
+  });
+});
+
+describe("durante una suplantación", () => {
+  let cookie: string;
+  const post = (url: string, payload: object) =>
+    app.inject({ method: "POST", url, headers: { cookie }, payload });
+  /** Lo que pregunta la puerta por una petición a la aplicación con ese método. */
+  const puerta = (metodo: string | undefined, extra: Record<string, string> = {}) =>
+    app.inject({
+      url: "/api/interno/pase",
+      headers: {
+        cookie,
+        "x-puerta-aplicacion": "expedientes",
+        ...(metodo ? { "x-puerta-metodo": metodo } : {}),
+        ...extra,
+      },
+    });
+  const actuar = async () =>
+    expect(
+      (await post("/api/suplantacion/actuar", { motivo: "Comprobar el pase" })).statusCode,
+    ).toBeLessThan(300);
+
+  beforeEach(async () => {
+    await fijarPermisos(LUCIA, EXPEDIENTES, { esusuariotecnico: "Sí" });
+    // Permisos propios de quien suplanta: no deben aparecer en ningún pase.
+    await fijarPermisos(MARTA, EXPEDIENTES, { esusuarioeconomia: "Sí" });
+    cookie = (await sesionDe(app, MARTA)).cookie;
+    const { id: sujetoId } = await conBd((db) =>
+      db.selectFrom("usuarios").select("id").where("email", "=", LUCIA).executeTakeFirstOrThrow(),
+    );
+    const r = await post("/api/suplantacion", {
+      sujetoId,
+      motivo: "Comprobar el pase",
+      minutos: 15,
+    });
+    expect(r.statusCode).toBeLessThan(300);
+  });
+  afterEach(() => ponerPersona(LUCIA, { esadministrador: "No" }));
+
+  it.each(["ver", "actuar"])(
+    "en «%s», el pase es de la persona vista y nombra a quien suplanta",
+    async (modo) => {
+      if (modo === "actuar") await actuar();
+      const [vista, actor] = [await fichaDe(LUCIA), await fichaDe(MARTA)];
+      const pase = await verificar(
+        (await puerta("GET")).headers["x-lanzadera-pase"],
+        "expedientes",
+      );
+      expect(pase).toMatchObject({
+        sub: vista?.id,
+        correo: vista?.correousuario,
+        admin_general: false,
+        permisos: { ...NINGUN_PERMISO, EsUsuarioTecnico: true },
+      });
+      expect(pase.suplantacion).toEqual({
+        actor_id_lanzadera: actor?.id,
+        actor_nombre: actor?.nombre,
+        modo,
+      });
+    },
+  );
+
+  it("en «ver» solo hay pase para leer", async () => {
+    for (const metodo of ["GET", "HEAD"]) expect((await puerta(metodo)).statusCode).toBe(204);
+    for (const metodo of ["POST", "PUT", "PATCH", "DELETE", "OPTIONS", "get", undefined]) {
+      const r = await puerta(metodo, { "x-confirmar-actuar": "1" });
+      expect(r.statusCode).toBe(403);
+      expect(r.headers["x-lanzadera-pase"]).toBeUndefined();
+    }
+  });
+
+  it("en «actuar» hay pase para escribir; la confirmación la exige la aplicación", async () => {
+    await actuar();
+    expect((await puerta("POST", { "x-confirmar-actuar": "1" })).statusCode).toBe(204);
+    expect((await puerta("POST")).statusCode).toBe(204);
+  });
+
+  it("sin permiso de la persona vista no hay pase, aunque quien suplanta sí entre", async () => {
+    await quitarPermisos(LUCIA);
+    expect((await puerta("GET")).statusCode).toBe(403);
+  });
+
+  it("al caducar vuelve la identidad propia, pero no para una escritura confirmada como otra persona", async () => {
+    await actuar();
+    ahora = new Date(ahora.getTime() + 15 * 60_000);
+    const tarde = await puerta("POST", { "x-confirmar-actuar": "1" });
+    expect(tarde.statusCode).toBe(403);
+    expect(tarde.headers["x-lanzadera-pase"]).toBeUndefined();
+    const pase = await verificar((await puerta("GET")).headers["x-lanzadera-pase"], "expedientes");
+    expect(pase).toMatchObject({ sub: (await fichaDe(MARTA))?.id, admin_general: true });
+    expect(pase.suplantacion).toBeUndefined();
+  });
+
+  it("si la persona vista pasa a ser administradora general, la suplantación termina", async () => {
+    await ponerPersona(LUCIA, { esadministrador: "Sí" });
+    const pase = await verificar((await puerta("GET")).headers["x-lanzadera-pase"], "expedientes");
+    expect(pase.sub).toBe((await fichaDe(MARTA))?.id);
+    expect(pase.suplantacion).toBeUndefined();
+  });
+
+  it("preguntar por el pase no añade filas a la auditoría ni avisos", async () => {
+    await actuar();
+    const contar = () =>
+      conBd(async (db) => [
+        (await db.selectFrom("auditoria").select("id").execute()).length,
+        (await db.selectFrom("avisos_usuario").select("id").execute()).length,
+      ]);
+    const antes = await contar();
+    await puerta("GET");
+    await puerta("POST", { "x-confirmar-actuar": "1" });
+    expect(await contar()).toEqual(antes);
   });
 });
