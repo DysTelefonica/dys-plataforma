@@ -5,7 +5,7 @@ import { loginSchema, type Me } from "../shared/auth.js";
 import type { Database } from "./db.js";
 import { menuDe } from "./menu.js";
 import { personaLegacyDe } from "./permisos-legacy.js";
-import { cerrarSesion, iniciarSesion } from "./sesiones.js";
+import { cerrarSesion, iniciarSesion, type PlazosSesion } from "./sesiones.js";
 import { finalizar, type Identidad, suplantacionPublica } from "./suplantacion.js";
 
 /** Fallos seguidos de una persona desde una misma dirección antes de bloquear esa pareja. */
@@ -23,7 +23,7 @@ export const MAX_INTENTOS_IP = 50;
 export const VENTANA_INTENTOS_MS = 15 * 60 * 1000;
 const MAX_IPS_EN_MEMORIA = 10_000;
 
-export type AuthDeps = { db: Kysely<Database>; ahora: () => Date };
+export type AuthDeps = { db: Kysely<Database>; ahora: () => Date; plazos: PlazosSesion };
 
 /** Lo que cambia en cada entorno y la web necesita saber; llega de la configuración. */
 export type Entorno = {
@@ -144,7 +144,7 @@ export function registrarAuth(
   limite: LimiteIp,
   bloqueo: BloqueoPorDireccion,
 ): void {
-  const { db, ahora } = deps;
+  const { db, ahora, plazos } = deps;
   // Hash de relleno, calculado al arrancar: verificarlo cuando el correo no existe iguala el tiempo de respuesta.
   const relleno = hash("relleno-sin-usuario");
 
@@ -222,7 +222,7 @@ export function registrarAuth(
       return incorrecto(reply);
     }
     limite.devolver(request.ip);
-    await iniciarSesion(db, request, reply, resultado.usuarioId, ahoraMs);
+    await iniciarSesion(db, request, reply, resultado.usuarioId, ahoraMs, plazos);
     return reply.code(204).send();
   });
 

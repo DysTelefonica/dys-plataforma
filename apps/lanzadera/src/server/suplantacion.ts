@@ -265,11 +265,11 @@ export async function caducarVencidas(
 
 /** Resuelve la sesión de la petición; si su suplantación ha vencido, la cierra y devuelve a la persona administradora. */
 async function resolverIdentidad(
-  { db, ahora }: AuthDeps,
+  { db, ahora, plazos }: AuthDeps,
   request: FastifyRequest,
 ): Promise<Identidad | null> {
   const momento = ahora();
-  const sesion = await sesionDe(db, request, momento);
+  const sesion = await sesionDe(db, request, momento, plazos);
   if (!sesion) return null;
   // Sin fila activa en el legacy la sesión ya no vale: responde igual que sin sesión.
   const actor = await personaLegacyDe(db, sesion.correo);

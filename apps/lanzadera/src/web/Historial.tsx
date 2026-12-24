@@ -102,7 +102,8 @@ function TablaHistorial() {
   const [soloSensibles, setSoloSensibles] = useState(false);
   const historial = useQuery({
     queryKey: ["suplantaciones"],
-    queryFn: fetchHistorial,
+    // La primera vez la abre la persona; después se actualiza sola.
+    queryFn: ({ client, queryKey }) => fetchHistorial(client.getQueryData(queryKey) !== undefined),
     refetchInterval: (q) => (q.state.data?.suplantaciones.some((s) => s.enCurso) ? 15_000 : false),
   });
   const todas = historial.data?.suplantaciones ?? [];

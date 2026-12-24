@@ -16,6 +16,8 @@ export function Login() {
   const entrar = useMutation({
     mutationFn: () => iniciarSesion(email, password),
     onSuccess: () => {
+      // Puede haber entrado otra persona tras caducar la sesión: no se le enseña nada de la anterior.
+      queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" });
       const vuelta = rutaDeVuelta(window.location.search);
       if (vuelta) window.location.assign(vuelta);
       else return queryClient.invalidateQueries({ queryKey: ["me"] });

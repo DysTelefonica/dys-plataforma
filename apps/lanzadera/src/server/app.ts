@@ -22,6 +22,7 @@ import { registrarAvisos } from "./rutas-avisos.js";
 import { registrarPersonas } from "./rutas-personas.js";
 import { registrarResumen } from "./rutas-resumen.js";
 import { registrarSuplantacion } from "./rutas-suplantacion.js";
+import { PLAZOS_POR_DEFECTO, type PlazosSesion } from "./sesiones.js";
 import { type Identidad, registrarControlSuplantacion } from "./suplantacion.js";
 
 export type AppOptions = {
@@ -37,6 +38,8 @@ export type AppOptions = {
   trustProxy?: boolean | number | string[];
   /** Por defecto, ninguna aplicación tiene versión web y no es un entorno de pruebas. */
   entorno?: Entorno;
+  /** Por defecto, 60 minutos sin actividad y 8 horas como máximo. */
+  plazosSesion?: PlazosSesion;
   /** Claves para firmar el pase de las aplicaciones; sin ellas no se dan pases. */
   clavesPase?: ClavesPase;
   /** Plugins extra, registrados tras el control de suplantación. Hoy solo los usan las pruebas. */
@@ -64,6 +67,7 @@ export async function buildApp({
   ahora = () => new Date(),
   trustProxy = false,
   entorno = { aplicacionesWeb: new Map(), entornoPruebas: false },
+  plazosSesion = PLAZOS_POR_DEFECTO,
   clavesPase,
   plugins = [],
   logger = createLogger({
@@ -103,19 +107,20 @@ export async function buildApp({
     }
   });
 
+  const deps = { db, ahora, plazos: plazosSesion };
   // El control de suplantación va antes que cualquier ruta o plugin: sus hooks solo alcanzan lo registrado después.
-  registrarControlSuplantacion(app, { db, ahora });
+  registrarControlSuplantacion(app, deps);
 
   app.get("/api/healthz", async (): Promise<Health> => ({ status: "ok", commit }));
   // Los fallos por IP son los mismos para el login y para el uso de un enlace de acceso.
   const limite = crearLimiteIp();
   const bloqueo = crearBloqueoPorDireccion();
-  registrarAuth(app, { db, ahora }, entorno, limite, bloqueo);
-  registrarPersonas(app, { db, ahora }, limite, bloqueo);
-  registrarSuplantacion(app, { db, ahora });
-  if (clavesPase) registrarPase(app, { db, ahora }, clavesPase);
-  registrarAvisos(app, { db, ahora });
-  registrarResumen(app, { db, ahora }, resumen);
+  registrarAuth(app, deps, entorno, limite, bloqueo);
+  registrarPersonas(app, deps, limite, bloqueo);
+  registrarSuplantacion(app, deps);
+  if (clavesPase) registrarPase(app, deps, clavesPase);
+  registrarAvisos(app, deps);
+  registrarResumen(app, deps, resumen);
   for (const plugin of plugins) await app.register(plugin);
 
   if (webRoot && existsSync(join(webRoot, "index.html"))) {

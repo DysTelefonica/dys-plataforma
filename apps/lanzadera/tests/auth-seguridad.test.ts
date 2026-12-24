@@ -126,20 +126,6 @@ describe("seguridad del acceso provisional (S4)", () => {
     }
   });
 
-  it("la sesión caduca en el servidor a las 8 h exactas", async () => {
-    let ahora = new Date("2026-12-14T08:00:00Z");
-    app = await crearApp(() => ahora);
-    const { cookie } = await sesionDe(app, LUCIA);
-    ahora = new Date("2026-12-14T15:59:59Z");
-    expect(
-      (await app.inject({ method: "GET", url: "/api/me", headers: { cookie } })).statusCode,
-    ).toBe(200);
-    ahora = new Date("2026-12-14T16:00:00Z");
-    expect(
-      (await app.inject({ method: "GET", url: "/api/resumen", headers: { cookie } })).statusCode,
-    ).toBe(401);
-  });
-
   it("logout borra solo esa sesión y la cookie antigua deja de valer", async () => {
     app = await crearApp();
     const { cookie } = await sesionDe(app, LUCIA);

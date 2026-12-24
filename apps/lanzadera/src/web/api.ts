@@ -13,6 +13,7 @@ import {
   type ValoresLegacy,
 } from "../shared/personas";
 import { type Resumen, resumenSchema } from "../shared/resumen";
+import { CABECERA_DE_FONDO } from "../shared/sesion";
 import {
   type Avisos,
   avisosSchema,
@@ -44,12 +45,17 @@ async function enviar(url: string, init?: RequestInit): Promise<Response> {
   throw new ApiError(res.status, cuerpo?.error ?? `Error ${res.status}`, cuerpo);
 }
 
+/** Para lo que la página pide sola: no cuenta como actividad de la persona. */
+const DE_FONDO: RequestInit = { headers: { [CABECERA_DE_FONDO]: "1" } };
+
+export const esSinSesion = (error: unknown) => error instanceof ApiError && error.status === 401;
+
 /** `null` si no hay sesión. */
 export async function fetchMe(): Promise<Me | null> {
   try {
     return meSchema.parse(await (await enviar("/api/me")).json());
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) return null;
+    if (esSinSesion(error)) return null;
     throw error;
   }
 }
@@ -82,8 +88,9 @@ export async function fetchPersonas(): Promise<Persona[]> {
   return personasSchema.parse(await (await enviar("/api/personas")).json()).personas;
 }
 
-export async function fetchHistorial(): Promise<Historial> {
-  return historialSchema.parse(await (await enviar("/api/suplantaciones")).json());
+export async function fetchHistorial(deFondo = false): Promise<Historial> {
+  const res = await enviar("/api/suplantaciones", deFondo ? DE_FONDO : undefined);
+  return historialSchema.parse(await res.json());
 }
 
 export async function iniciarSuplantacion(entrada: IniciarSuplantacion): Promise<void> {
@@ -103,7 +110,7 @@ export async function salirSuplantacion(): Promise<ResumenSalida> {
 }
 
 export async function fetchAvisos(): Promise<Avisos> {
-  return avisosSchema.parse(await (await enviar("/api/avisos")).json());
+  return avisosSchema.parse(await (await enviar("/api/avisos", DE_FONDO)).json());
 }
 
 export async function marcarAvisoLeido(id: number): Promise<void> {
