@@ -257,7 +257,7 @@ SELECT 99717029, 99701, 99716021, 99700029, 'No', 'Sí'
 WHERE NOT EXISTS (SELECT 1 FROM expedientes_legacy.tbexpedientesjuridicas t WHERE t.idexpedientejuridica = 99717029);
 
 -- ===========================================================================================================
--- NC-1 (#45, odd/tasks/nc1-juridicaexp.md): `TbNoConformidades.JuridicaExp` en la misma transacción que las empresas.
+-- NC-1 (odd/tasks/nc1-juridicaexp.md): `TbNoConformidades.JuridicaExp` en la misma transacción que las empresas.
 -- Fixture primero: cinco empresas (99700030-99700034), ocho expedientes (99730-99737, «UAT-NC-01» a «UAT-NC-08») y
 -- sus no conformidades (99741001-99741011, en `noconformidades_legacy.tbnoconformidades`, que solo existe en la réplica
 -- desechable, migración 0016). Cada expediente cubre una regla; los casos MU40 y MD14 a MD21 y

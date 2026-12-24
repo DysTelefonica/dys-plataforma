@@ -31,8 +31,8 @@
       "En la pestaña Suministradores, localiza «Añadir empresa» y los botones «Mover» y «Quitar» de cada empresa.",
       "En la pestaña Entidades, localiza los cinco combos «Añadir …» (PECAL, CPV, lugares de ejecución, comerciales y RAC, que añaden al elegir, sin botón «Añadir»), «Añadir responsable», «Añadir anualidad» y los botones «Quitar» de cada elemento."
     ],
-    "esperado": "Todos los botones indicados están disponibles, también en Entidades, que desde el PR #66 es editable para quien tramita (sigue siendo de solo lectura para el perfil técnico y en «Ver como»).",
-    "ref": "00_EXPEDIENTES src/forms/Form_FormExpediente.cls:119-134 · docs/roadmap.md (EXP-CAP-002, EXP-CAP-008, EXP-CAP-009, EXP-CAP-011 a EXP-CAP-013) · PR #51, #53, #54, #28, #66"
+    "esperado": "Todos los botones indicados están disponibles, también en Entidades, que es editable para quien tramita (sigue siendo de solo lectura para el perfil técnico y en «Ver como»).",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpediente.cls:119-134 · docs/roadmap.md (EXP-CAP-002, EXP-CAP-008, EXP-CAP-009, EXP-CAP-011 a EXP-CAP-013)"
   },
   {
     "id": "U03",
@@ -85,7 +85,7 @@
       "Recarga la página (F5)."
     ],
     "esperado": "Aparece «Expediente registrado.» y los campos vuelven a solo lectura. Tras recargar, el título de la cabecera y de General es «Soporte logístico de simuladores UAT registrado» y el estado sigue siendo Cerrado.",
-    "ref": "00_EXPEDIENTES src/forms/Form_FormExpediente.cls:55-100 (Registrar) · 00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:28-625 · PR #50, #51 · docs/roadmap.md (EXP-078)"
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpediente.cls:55-100 (Registrar) · 00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:28-625 · docs/roadmap.md (EXP-078)"
   },
   {
     "id": "U06",
@@ -117,7 +117,7 @@
       "Pulsa «Cancelar» y comprueba el título de la ficha."
     ],
     "esperado": "En los dos intentos aparece «El título del expediente es obligatorio». Tras «Cancelar», la ficha conserva su título original: «Mantenimiento integral de simuladores de entrenamiento de tripulaciones para unidades de la Fuerza Conjunta».",
-    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:881 · PR #55 (recorte de espacios) · tests/registrar.test.ts «recorte de espacios como un cuadro de texto de Access»"
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:881 · tests/registrar.test.ts «recorte de espacios como un cuadro de texto de Access»"
   },
   {
     "id": "U08",
@@ -134,7 +134,7 @@
       "Pulsa «Cancelar»."
     ],
     "esperado": "El primer registro muestra «Expediente registrado.» y el título queda como «Título UAT con espacios». El segundo se rechaza con «El Título ya existe en el Expediente ID: 71», lo que demuestra que los espacios sobrantes no cuentan.",
-    "ref": "PR #55 (fix: trim text fields like an Access text box) · 00_EXPEDIENTES src/forms/Form_FormExpediente.cls (cuadros de texto de Access recortan los espacios) · tests/registrar.test.ts «guarda los textos sin los espacios del principio y del final»"
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpediente.cls (cuadros de texto de Access recortan los espacios) · tests/registrar.test.ts «guarda los textos sin los espacios del principio y del final»"
   },
   {
     "id": "U09",
@@ -283,7 +283,7 @@
       "Pulsa «Añadir hito»."
     ],
     "esperado": "Aparece «Hito guardado.». La tabla muestra una fila nueva «Hito UAT 1 · 01/03/2027 · 01/03/2028 · 1234,56 €» después de los dos hitos que ya tenía, y el formulario queda vacío.",
-    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:1743-1836 (RegistrarHito) · 00_EXPEDIENTES src/forms/Form_FormExpedienteHitos.cls:9-88 · PR #53"
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:1743-1836 (RegistrarHito) · 00_EXPEDIENTES src/forms/Form_FormExpedienteHitos.cls:9-88"
   },
   {
     "id": "U18",
@@ -365,7 +365,7 @@
       "Escribe Firma 01/01/2025 y Descripción «Modificado UAT 1» y pulsa «Registrar»."
     ],
     "esperado": "Aparece «Modificado guardado.». La tabla pasa a tener tres filas ordenadas por firma: «1 · 01/01/2025 · Modificado UAT 1», «M1/2024 · 07/03/2025» y «M2/2024 · 26/09/2025». El formulario se vacía y propone «2» como número siguiente.",
-    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:1877-1960 (RegistrarModificado) · 00_EXPEDIENTES src/classes/Expediente.cls:268-295 (NModificadoCalculado) · PR #54"
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:1877-1960 (RegistrarModificado) · 00_EXPEDIENTES src/classes/Expediente.cls:268-295 (NModificadoCalculado)"
   },
   {
     "id": "U23",
@@ -564,7 +564,7 @@
       "Revisa cada grupo y comprueba que dispone de sus botones de edición."
     ],
     "esperado": "PECAL: «PECAL 2310». CPV: «32000000-3» y «32500000-8». Lugares de ejecución: «San Fernando (Cádiz)» y «Valencia». Comerciales: «Responsable 01». RAC: «Tramitadora 09 · (usuario de prueba)». Responsables (Nombre, Preventa, Jefe de proyecto y Avisos por correo, estos tres últimos como casillas): «Consulta 02» con Preventa sin marcar y Jefe de proyecto y Avisos por correo marcados; «Consulta 03» con las tres sin marcar; y «Tramitadora 05» con Avisos por correo marcado y Preventa y Jefe de proyecto sin marcar. Anualidades con año, BI IVA, BI IPSI, BI IGIC, BI exenta y Presupuesto. Hay cinco selectores «Añadir …» con el texto «Seleccionar…» (PECAL, CPV, lugares, comerciales y RAC; añaden la fila al elegirla, sin botón «Añadir»: L12 de `odd/tasks/fase3-catalogos.md`), cada uno con su «+», los botones «Añadir responsable» y «Añadir anualidad» y un botón «Quitar» en cada elemento, por ejemplo «Quitar a Consulta 02». No se elige ni se pulsa ninguno.",
-    "ref": "docs/roadmap.md (EXP-CAP-011, EXP-CAP-012, EXP-CAP-013: lectura y edición) · 00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls · PR #9, #66"
+    "ref": "docs/roadmap.md (EXP-CAP-011, EXP-CAP-012, EXP-CAP-013: lectura y edición) · 00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls"
   },
   {
     "id": "D01",
@@ -582,7 +582,7 @@
       "Ejecuta las pruebas automáticas: node_modules/.bin/vitest run tests/registrar.test.ts"
     ],
     "esperado": "Paso 1: count = 0 (la semilla no puebla la caché). Paso 3: «Expediente registrado.». Paso 4: observaciones «UAT D01» y la fila de la caché sin ningún cambio: ejercito, cadenapecal, cadenahitos y cadenacontratistas «DESFASADO» y tipoparalista «AM»; la tabla sigue teniendo una sola fila. Pruebas: pasan todas.",
-    "ref": "docs/estado-mvp.md (Sin caché TbExpedientesConEntidades, opción B de SANEAMIENTO, 16/12/2026) · src/server/registrar.ts · PR #65 · tests/registrar.test.ts"
+    "ref": "docs/estado-mvp.md (Sin caché TbExpedientesConEntidades, opción B de SANEAMIENTO, 16/12/2026) · src/server/registrar.ts · tests/registrar.test.ts"
   },
   {
     "id": "D02",
@@ -599,7 +599,7 @@
       "Ejecuta: node_modules/.bin/vitest run tests/hitos.test.ts y node_modules/.bin/vitest run tests/modificados.test.ts"
     ],
     "esperado": "Tras el modificado («Modificado guardado.») y tras el hito («Hito guardado.»), la fila de la caché sigue igual: ejercito, cadenapecal, cadenahitos y cadenacontratistas «DESFASADO» y tipoparalista «AM». El hito queda guardado con fecha «2027-01-15 00:00:00». Pruebas: pasan todas.",
-    "ref": "docs/estado-mvp.md (Sin caché TbExpedientesConEntidades, opción B de SANEAMIENTO, 16/12/2026) · src/server/hitos.ts · src/server/modificados.ts · PR #53, #54, #65 · tests/hitos.test.ts · tests/modificados.test.ts"
+    "ref": "docs/estado-mvp.md (Sin caché TbExpedientesConEntidades, opción B de SANEAMIENTO, 16/12/2026) · src/server/hitos.ts · src/server/modificados.ts · tests/hitos.test.ts · tests/modificados.test.ts"
   },
   {
     "id": "D03",
@@ -617,7 +617,7 @@
       "Ejecuta: node_modules/.bin/vitest run tests/hitos.test.ts -t \"longitud de descripción\""
     ],
     "esperado": "Las tres altas muestran «Hito guardado.». hitos = 4 (el que ya tenía más los tres nuevos) y enteros = 3. La fila de la caché sigue igual: ejercito, cadenapecal, cadenahitos y cadenacontratistas «DESFASADO» y tipoparalista «AM». Pruebas: pasan (una descripción de 255 caracteres se guarda y una de 256 se rechaza con «La descripción del hito no puede superar los 255 caracteres.»).",
-    "ref": "docs/defectos-legacy.md fila «Caché de entidades» (cadenas > 255; sin caché, el defecto desaparece) · docs/estado-mvp.md (Sin caché TbExpedientesConEntidades) · src/server/hitos.ts · PR #65 · tests/hitos.test.ts «muchos hitos y longitud de descripción»"
+    "ref": "docs/defectos-legacy.md fila «Caché de entidades» (cadenas > 255; sin caché, el defecto desaparece) · docs/estado-mvp.md (Sin caché TbExpedientesConEntidades) · src/server/hitos.ts · tests/hitos.test.ts «muchos hitos y longitud de descripción»"
   },
   {
     "id": "D04",
@@ -636,7 +636,7 @@
       "Ejecuta: node_modules/.bin/vitest run tests/ultimo-cambio.test.ts"
     ],
     "esperado": "Paso 2: una fila con idusuariocambio 900003 (id sintético de Lanzadera de Tramitadora 01), idexpediente 110 y fechacambio igual a madrid_ahora (sin zona y con segundos, salvo unos segundos). Paso 3: fechaultimocambio igual a esa hora e idusuarioultimocambio «900003». Paso 4: count = 1 (una fila por persona; solo cambia su idexpediente). Paso 6: una sola fila 900003 con idexpediente 50 y ninguna fila 900017 (Administradora 01, la administradora); la segunda consulta devuelve 900003 para Tramitadora 01 y 900017 para Administradora 01. Pruebas: 8 passed.",
-    "ref": "00_EXPEDIENTES src/modules/FUNCIONES UTILES.bas:189-224 → 00_EXPEDIENTES src/classes/UltimoCambioOperaciones.cls:35-110 · src/server/ultimo-cambio.ts · PR #37 · tests/ultimo-cambio.test.ts ««Actuar como» registra al sujeto, no al administrador»"
+    "ref": "00_EXPEDIENTES src/modules/FUNCIONES UTILES.bas:189-224 → 00_EXPEDIENTES src/classes/UltimoCambioOperaciones.cls:35-110 · src/server/ultimo-cambio.ts · tests/ultimo-cambio.test.ts ««Actuar como» registra al sujeto, no al administrador»"
   },
   {
     "id": "D05",
@@ -652,8 +652,8 @@
       "Repite la consulta del paso 1 y vuelve a listar la carpeta de entrada de E2E.",
       "Ejecuta: node_modules/.bin/vitest run tests/registrar.test.ts -t \"el aviso a E2E\" y node_modules/.bin/vitest run tests/log-avisos-no-fatales.test.ts y node_modules/.bin/vitest run tests/e2e-aviso.test.ts -t \"sin enlazar\""
     ],
-    "esperado": "Paso 3: observaciones «UAT D05» y con_titulo = t (el rechazo no cambió nada). Paso 4: la consulta devuelve lo mismo que en el paso 1 (enlaces = 0: el expediente 111 no está enlazado a E2E, así que el aviso no exporta nada) y la carpeta no tiene ningún fichero nuevo. Pruebas: pasan todas las seleccionadas, entre ellas «se avisa una vez, con los datos ya confirmados», «si el aviso falla, el guardado se mantiene, no es fatal y se registra el último cambio» y «no se avisa si no había cambios ni si se rechaza»; en tests/log-avisos-no-fatales.test.ts, que un fallo del aviso a E2E o del último cambio deja su línea de error en el registro (issue #81); y «un expediente sin enlazar (o con el enlace dado de baja) no exporta nada».",
-    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:577-583 (NotifyChange, On Error Resume Next) · 00_EXPEDIENTES src/modules/modNotifyChangeE2E.bas:50-135 (:61 sin vincular no hace nada) · src/server/notificar-e2e.ts · src/server/e2e-exportacion/aviso.ts · issue #42 · tests/registrar.test.ts «el aviso a E2E tras confirmar» · tests/e2e-aviso.test.ts"
+    "esperado": "Paso 3: observaciones «UAT D05» y con_titulo = t (el rechazo no cambió nada). Paso 4: la consulta devuelve lo mismo que en el paso 1 (enlaces = 0: el expediente 111 no está enlazado a E2E, así que el aviso no exporta nada) y la carpeta no tiene ningún fichero nuevo. Pruebas: pasan todas las seleccionadas, entre ellas «se avisa una vez, con los datos ya confirmados», «si el aviso falla, el guardado se mantiene, no es fatal y se registra el último cambio» y «no se avisa si no había cambios ni si se rechaza»; en tests/log-avisos-no-fatales.test.ts, que un fallo del aviso a E2E o del último cambio deja su línea de error en el registro; y «un expediente sin enlazar (o con el enlace dado de baja) no exporta nada».",
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:577-583 (NotifyChange, On Error Resume Next) · 00_EXPEDIENTES src/modules/modNotifyChangeE2E.bas:50-135 (:61 sin vincular no hace nada) · src/server/notificar-e2e.ts · src/server/e2e-exportacion/aviso.ts · tests/registrar.test.ts «el aviso a E2E tras confirmar» · tests/e2e-aviso.test.ts"
   },
   {
     "id": "D06",
@@ -671,7 +671,7 @@
       "Ejecuta: node_modules/.bin/vitest run tests/registrar.test.ts -t \"el ordinal numérico se guarda con dos cifras\" y node_modules/.bin/vitest run tests/registrar.test.ts -t \"conserva tabuladores\""
     ],
     "esperado": "Paso 2: objeto_nulo = t y saltos_y_tab_ok = t (los espacios finales se recortan; el tabulador y los saltos se conservan). Paso 3: fechahito «2027-05-05 00:00:00», fechagarantiahito y importe vacíos (NULL). Paso 4: con_hora = 0. Paso 5: solo las combinaciones «No/No/No», «Sí/No/No», «Sí/No/Sí» y «Sí/Sí/No» (texto «Sí»/«No», nunca vacío ni 0/-1). Pruebas: pasa la seleccionada por cada filtro (el resto de la suite se omite y su total no se fija), y entre las dos cubren que un ordinal «2» se guarda «02» (inalcanzable desde el combo de la web).",
-    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:101-410 (UPDATE con vacío = NULL) y :78 (ordinal a dos cifras) · docs/contrato-postgresql.md (forma Access) · PR #50, #55 · tests/registrar.test.ts «un valor vacío se guarda como NULL, no como cadena vacía»"
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:101-410 (UPDATE con vacío = NULL) y :78 (ordinal a dos cifras) · docs/contrato-postgresql.md (forma Access) · tests/registrar.test.ts «un valor vacío se guarda como NULL, no como cadena vacía»"
   },
   {
     "id": "D07",
@@ -724,7 +724,7 @@
       "Desvincula el expediente 104."
     ],
     "esperado": "Paso 3: la web muestra «Expediente registrado.». Paso 4: observaciones = «UAT D09»; la cola, los hashes y la carpeta son idénticos a los del paso 1. Paso 5: hay una línea JSON nueva, de esta prueba, (ECS) con nivel ERROR y el mensaje «No se pudo exportar a E2E el cambio del expediente: lo guardado se mantiene y no se ha entregado nada». Paso 6: 0 enlaces vivos.",
-    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:577-583 (el aviso no es fatal) · odd/tasks/e2e-exportador.md L16 (entrega al final; si falla, se deshace) · src/server/e2e-exportacion/aviso.ts · issue #81 (ERROR por el logger estructurado) · tests/e2e-aviso.test.ts «si la entrega falla»"
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:577-583 (el aviso no es fatal) · odd/tasks/e2e-exportador.md L16 (entrega al final; si falla, se deshace) · src/server/e2e-exportacion/aviso.ts · tests/e2e-aviso.test.ts «si la entrega falla»"
   },
   {
     "id": "D10",
@@ -946,7 +946,7 @@
       "Observa el desplegable «Persona»."
     ],
     "esperado": "Aparece la ventana «Matrícula asignada» con el texto «Se ha asignado la matrícula T-AUT-042» (el mayor número existente es 041, en un usuario de baja; «T-AUT-7X» no cuenta). Al pulsar «Aceptar» se cierra y el desplegable «Persona» muestra elegida a «Uat Técnica Sin Matrícula».",
-    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls:1138 (ComandoNuevoTecnico_Click) y :1167-1190 (m_FormAltaUsuario_Alta) · src/forms/Form_FormUsuarioRegistradoAlta.cls (ComandoGuardar_Click) · src/modules/modUsuarioRegistradoHelper.bas:419-534 (UsuarioRegistrado_Alta) · odd/tasks/exp-104.md S1-S4 · src/modules/modUsuarioRegistradoHelper.bas:372-401 (SiguienteMatriculaAutomatica) · issue #297"
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls:1138 (ComandoNuevoTecnico_Click) y :1167-1190 (m_FormAltaUsuario_Alta) · src/forms/Form_FormUsuarioRegistradoAlta.cls (ComandoGuardar_Click) · src/modules/modUsuarioRegistradoHelper.bas:419-534 (UsuarioRegistrado_Alta) · odd/tasks/exp-104.md S1-S4 · src/modules/modUsuarioRegistradoHelper.bas:372-401 (SiguienteMatriculaAutomatica)"
   },
   {
     "id": "U45",
