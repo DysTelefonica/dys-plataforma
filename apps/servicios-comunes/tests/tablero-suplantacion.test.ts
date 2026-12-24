@@ -10,6 +10,7 @@ import {
   crearBanco,
   crearBaseDeDatos,
   PERSONAS,
+  PNG,
   vaciar,
 } from "./tablero-ayudas.js";
 
@@ -110,6 +111,13 @@ describe("suplantación", () => {
       const sinConfirmar = await b.pedir("alfa", metodo, url, cuerpo, actuarSinConfirmar);
       expect(sinConfirmar.statusCode, `${nombre} sin confirmar`).toBe(428);
     }
+    const subida = (extra: Parameters<Banco["pedir"]>[4]) =>
+      b.pedir("alfa", "POST", `/api/tareas/${id}/pantallazos`, PNG, {
+        ...extra,
+        cabeceras: { ...extra?.cabeceras, "content-type": "image/png" },
+      });
+    expect((await subida(ver)).statusCode).toBe(403);
+    expect((await subida(actuarSinConfirmar)).statusCode).toBe(428);
     expect(await foto()).toBe(antes);
 
     // Con «ver», leer sigue permitido; con «actuar» confirmado, escribir también.
@@ -120,6 +128,7 @@ describe("suplantación", () => {
       (await b.pedir("alfa", "POST", `/api/tareas/${id}/comentarios`, comentario, actuar))
         .statusCode,
     ).toBe(201);
+    expect((await subida(actuar)).statusCode).toBe(201);
     expect((await b.pedir("alfa", "POST", "/api/tareas", alta, actuar)).statusCode).toBe(201);
   });
 
@@ -192,6 +201,9 @@ describe("auditoría", () => {
       { motivo },
     );
     await a.aPrueba(id);
+    await b.pedir("alfa", "POST", `/api/tareas/${id}/pantallazos`, PNG, {
+      cabeceras: { "content-type": "image/png" },
+    });
     await b.pedir("alfa", "POST", `/api/tareas/${id}/ficha`, {
       resultado: "rechazada",
       probado,
@@ -215,6 +227,7 @@ describe("auditoría", () => {
       "tarea.vincular",
       "tarea.desvincular",
       "tarea.prueba",
+      "tarea.pantallazo",
       "tarea.ficha",
       "tarea.alta",
       "tarea.descartar",

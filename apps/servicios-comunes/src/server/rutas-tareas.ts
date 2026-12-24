@@ -23,6 +23,7 @@ import type { Database } from "./db.js";
 import { responderError } from "./errores.js";
 import { diaMadrid } from "./fechas.js";
 import { actorDePersona } from "./reglas.js";
+import { registrarPantallazos } from "./rutas-pantallazos.js";
 import {
   actorDe,
   anotar,
@@ -126,13 +127,17 @@ export async function registrarTablero(t: Tablero): Promise<void> {
       request.actor = actor;
     });
 
-    sub.setErrorHandler((error, _request, reply) => {
+    sub.setErrorHandler((error, request, reply) => {
       if (error instanceof Rechazo) {
         return reply.code(error.estado).send({ error: error.message });
       }
       const codigo = (error as { code?: string }).code;
       if (codigo === "FST_ERR_CTP_BODY_TOO_LARGE") {
-        return reply.code(413).send({ error: CUERPO_GRANDE });
+        // Solo una imagen se explica como pantallazo; el resto de cuerpos, con el mensaje genérico.
+        const esImagen = (request.headers["content-type"] ?? "").toLowerCase().startsWith("image/");
+        return reply
+          .code(413)
+          .send({ error: esImagen ? "El pantallazo supera el máximo permitido." : CUERPO_GRANDE });
       }
       if (codigo === "FST_ERR_CTP_INVALID_MEDIA_TYPE") {
         return reply.code(415).send({ error: "Tipo de contenido no admitido." });
@@ -606,5 +611,7 @@ export async function registrarTablero(t: Tablero): Promise<void> {
       );
       return reply.code(201).send(detalle);
     });
+
+    registrarPantallazos(t, sub, preparar);
   });
 }

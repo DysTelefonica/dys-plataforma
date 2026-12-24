@@ -35,22 +35,24 @@ Un error de configuración nombra la variable y el motivo, nunca su valor.
 
 Todas bajo `/api`; los cuerpos están definidos en `src/shared/tablero.ts`. Sin papel (ni administrador general ni tramitador de alguna aplicación) todo es 403; una tarea de otra aplicación es 404. «Admin» es el administrador general; «tramitador», quien tiene el permiso de su aplicación.
 
-| Método y ruta                                                                                      | Quién             | Respuestas                   |
-| -------------------------------------------------------------------------------------------------- | ----------------- | ---------------------------- |
-| `GET /tareas?aplicacion=&columna=a,b&sinPr=true&solicitante=&resolutor=`                           | tramitador, admin | 200, 400, 404                |
-| `GET /tareas/:id`                                                                                  | tramitador, admin | 200, 404                     |
-| `POST /tareas`                                                                                     | tramitador, admin | 201, 400, 404                |
-| `POST /tareas/:id/planificar`                                                                      | admin             | 200, 400, 403, 404, 409      |
-| `POST /tareas/:id/descartar`                                                                       | admin             | 200, 400, 403, 404, 409      |
-| `PUT /tareas/:id/fechas`                                                                           | admin             | 200, 400, 403, 404, 409      |
-| `POST /tareas/:id/vinculos` (issue o PR; la primera issue da el paso a «En desarrollo»)            | admin             | 201, 400, 403, 404, 409, 422 |
-| `POST /tareas/:id/vinculos` con `ronda` y `motivo` (añadir un enlace olvidado a una ronda cerrada) | admin             | 201, 400, 403, 404, 409      |
-| `POST /tareas/:id/vinculos/:vid/quitar`                                                            | admin             | 200, 400, 403, 404, 409, 422 |
-| `POST /tareas/:id/mover` (solo `desarrollo` → `prueba`)                                            | admin             | 200, 400, 403, 404, 409, 422 |
-| `POST /tareas/:id/ficha` (nunca durante una suplantación)                                          | tramitador, admin | 200, 400, 403, 404, 409, 422 |
-| `POST /tareas/:id/comentarios`                                                                     | tramitador, admin | 201, 400, 403, 404, 409      |
-| `GET /vinculos?repositorio=&numero=&tipo=` (de la issue o PR a las tareas)                         | tramitador, admin | 200, 400                     |
-| `PUT /tareas/:id/personas` (`solicitantes` y/o `resolutores`; cada lista sustituye a la anterior)  | admin             | 200, 400, 403, 404, 409      |
+| Método y ruta                                                                                      | Quién             | Respuestas                             |
+| -------------------------------------------------------------------------------------------------- | ----------------- | -------------------------------------- |
+| `GET /tareas?aplicacion=&columna=a,b&sinPr=true&solicitante=&resolutor=`                           | tramitador, admin | 200, 400, 404                          |
+| `GET /tareas/:id`                                                                                  | tramitador, admin | 200, 404                               |
+| `POST /tareas`                                                                                     | tramitador, admin | 201, 400, 404                          |
+| `POST /tareas/:id/planificar`                                                                      | admin             | 200, 400, 403, 404, 409                |
+| `POST /tareas/:id/descartar`                                                                       | admin             | 200, 400, 403, 404, 409                |
+| `PUT /tareas/:id/fechas`                                                                           | admin             | 200, 400, 403, 404, 409                |
+| `POST /tareas/:id/vinculos` (issue o PR; la primera issue da el paso a «En desarrollo»)            | admin             | 201, 400, 403, 404, 409, 422           |
+| `POST /tareas/:id/vinculos` con `ronda` y `motivo` (añadir un enlace olvidado a una ronda cerrada) | admin             | 201, 400, 403, 404, 409                |
+| `POST /tareas/:id/vinculos/:vid/quitar`                                                            | admin             | 200, 400, 403, 404, 409, 422           |
+| `POST /tareas/:id/mover` (solo `desarrollo` → `prueba`)                                            | admin             | 200, 400, 403, 404, 409, 422           |
+| `POST /tareas/:id/ficha` (nunca durante una suplantación)                                          | tramitador, admin | 200, 400, 403, 404, 409, 422           |
+| `POST /tareas/:id/comentarios`                                                                     | tramitador, admin | 201, 400, 403, 404, 409                |
+| `POST /tareas/:id/pantallazos` (una imagen PNG o JPEG por petición)                                | tramitador, admin | 201, 400, 403, 404, 409, 413, 415, 503 |
+| `GET /tareas/:id/pantallazos/:pid`                                                                 | tramitador, admin | 200, 403, 404, 503                     |
+| `GET /vinculos?repositorio=&numero=&tipo=` (de la issue o PR a las tareas)                         | tramitador, admin | 200, 400                               |
+| `PUT /tareas/:id/personas` (`solicitantes` y/o `resolutores`; cada lista sustituye a la anterior)  | admin             | 200, 400, 403, 404, 409                |
 
 `solicitantes` (de 1 a 10) y `resolutores` (de 0 a 10) son nombres escritos de hasta 100 caracteres, sin repetir aunque cambien las mayúsculas. Al crear, sin `solicitantes` es quien da de alta; el administrador los cambia en cualquier columna y cada cambio queda en el historial con el antes y el después (la auditoría no lleva nombres).
 
@@ -58,7 +60,9 @@ Todas bajo `/api`; los cuerpos están definidos en `src/shared/tablero.ts`. Sin 
 
 **Enlace olvidado en una ronda cerrada.** Una ronda con la ficha de prueba enviada no se cambia ni se quita nada. Si faltó una issue o PR, el administrador general puede **añadirla** enviando, además de `tipo`, `numero` y `repositorio`, `ronda` (el número de una ronda ya cerrada) y `motivo` (obligatorio, hasta 1000 caracteres; los dos van juntos o ninguno). La ronda sigue abierta → 409; una ronda que no existe → 404; ya vinculado en esa ronda → 409. No abre rondas ni mueve la tarea. El vínculo queda marcado (`motivoTarde` con el motivo en cada vínculo de las respuestas; `null` en los demás), el historial lo recoge como `vincular_tarde` y la auditoría como `tarea.vincular_tarde` (sin el motivo).
 
-**Textos.** Un título, nombre, descripción, comentario o motivo con caracteres de control de dirección (U+202A–202E, U+2066–2069, U+061C, U+200E, U+200F) o de ancho cero (U+200B, U+200C, U+2060–2064, U+FEFF) es 400; la unión de ancho cero (U+200D) solo vale entre dos emojis. Un cuerpo JSON por encima del límite es 413 con un mensaje genérico.
+**Imágenes.** Al guardar un pantallazo se le quitan los metadatos sin tocar los píxeles ni añadir dependencias: en un JPEG se descartan los APPn salvo JFIF (APP0), el perfil ICC (APP2) y Adobe (APP14), los comentarios y todo lo que haya tras el final; si el EXIF llevaba una orientación distinta de la normal, se conserva en un EXIF mínimo que solo lleva ese dato. En un PNG se conservan solo `IHDR`, `PLTE`, `IDAT`, `IEND`, `tRNS`, `gAMA`, `cHRM`, `sRGB`, `iCCP`, `sBIT` y `pHYs`, y se descarta lo que haya tras `IEND`; se comprueban las longitudes y el CRC de cada bloque. Una imagen con la estructura rota (truncada, longitudes imposibles, CRC erróneo) es 415 con el motivo. Se guarda, se sirve y se cuenta (`bytes`) la imagen ya limpia. El tipo declarado (`Content-Type`) se compara sin distinguir mayúsculas.
+
+**Textos.** Un título, nombre, descripción, comentario o motivo con caracteres de control de dirección (U+202A–202E, U+2066–2069, U+061C, U+200E, U+200F) o de ancho cero (U+200B, U+200C, U+2060–2064, U+FEFF) es 400; la unión de ancho cero (U+200D) solo vale entre dos emojis. Un cuerpo JSON por encima del límite es 413 con un mensaje genérico (los pantallazos, 413 con el suyo).
 
 La versión desplegada se lee del `healthz` de la aplicación evaluada (3 s, sin seguir redirecciones, con el cuerpo acotado). Los pantallazos van a `ALMACEN_DIR`: hasta 10 en la propuesta y 10 más por ronda de prueba, de 5 MB cada uno.
 
