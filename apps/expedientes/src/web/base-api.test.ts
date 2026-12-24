@@ -9,7 +9,8 @@ beforeEach(() => {
   urls = [];
   vi.stubGlobal("fetch", async (url: string) => {
     urls.push(url);
-    return new Response(null, { status: 401 });
+    // Como lo responde el inicio de sesión provisional: la web enseña su formulario.
+    return new Response(null, { status: 401, headers: { "x-inicio-de-sesion": "provisional" } });
   });
 });
 afterEach(() => {
