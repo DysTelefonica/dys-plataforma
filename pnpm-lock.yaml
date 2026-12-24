@@ -102,6 +102,9 @@ importers:
 
   apps/lanzadera:
     dependencies:
+      '@dys/registro':
+        specifier: workspace:*
+        version: link:../../paquetes/registro
       '@fastify/cookie':
         specifier: ^11.1.5
         version: 11.1.5
