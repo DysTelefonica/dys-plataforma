@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { adaptadorAnexosFs, type PuertoAlmacenAnexos } from "@dys/almacen-ficheros";
-import { exigirEscrituraPermitida, registrarAcceso } from "@dys/identidad";
+import { exigirEscrituraPermitida, exigirMismoOrigen, registrarAcceso } from "@dys/identidad";
 import {
   createFastifyLogger,
   createLogger,
@@ -18,7 +18,6 @@ import { createDb, type Database } from "./db.js";
 import { responderError } from "./errores.js";
 import { crearResolverIdentidad } from "./identidad.js";
 import { userContextFromIdentity } from "./logging-identidad.js";
-import { exigirMismoOrigen } from "./origen.js";
 import { registrarMe } from "./rutas-me.js";
 import { RUTA_FICHA, registrarTablero } from "./rutas-tareas.js";
 import { CUERPO_GRANDE } from "./tablero.js";
