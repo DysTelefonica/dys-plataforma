@@ -46,6 +46,9 @@ const parar = async () => {
     logger.fatal("service.stop_timeout", "Server did not stop in time");
     process.exit(1);
   }, PLAZO_PARADA_MS).unref();
+  // `close` cierra las conexiones ociosas, pero la de una petición en curso seguiría abierta después de responder
+  // (72 s en Fastify): así se cierra en cuanto termina la respuesta.
+  app.server.keepAliveTimeout = 1;
   try {
     await app.close();
     process.exit(0);
