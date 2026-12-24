@@ -13,7 +13,13 @@ import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
 import type { AuthDeps } from "./auth.js";
 import type { Database } from "./db.js";
 import type { ClavesPase } from "./pase-claves.js";
-import { fichaLegacyDe, permisosLegacyDe, tieneAcceso } from "./permisos-legacy.js";
+import {
+  type FichaLegacy,
+  fichaLegacyDe,
+  permisosLegacyDe,
+  tieneAcceso,
+} from "./permisos-legacy.js";
+import { type Identidad, RUTA_PASE } from "./suplantacion.js";
 
 const VIDA_S = 60;
 const NOMBRE_MAX = 200;
@@ -21,21 +27,30 @@ const NOMBRE_MAX = 200;
 /** Recorta sin dejar medio carácter al final. */
 const recortar = (texto: string) => texto.slice(0, NOMBRE_MAX).replace(/[\uD800-\uDBFF]$/, "");
 
+const nombreDe = (ficha: FichaLegacy) => recortar(ficha.nombre?.trim() || ficha.correo);
+
+/** Lo único que se puede hacer viendo como otra persona. */
+const LECTURAS = new Set(["GET", "HEAD"]);
+
 /**
  * Datos del pase de una persona para una aplicación, leídos en este momento, o `null` si no puede entrar.
  * Entra la administradora general y quien cumple `tieneAcceso`; en servicios comunes, en alguna aplicación.
+ * Durante una suplantación todo es de la persona vista; quien suplanta solo consta en `suplantacion`.
  */
 async function datosDelPase(
   db: Kysely<Database>,
-  correo: string,
+  { efectivoCorreo: correo, actorCorreo, suplantacion }: Identidad,
   aud: string,
   ahora: Date,
 ): Promise<PaseV1 | null> {
-  const [ficha, filas] = await Promise.all([
+  const [ficha, filas, actor] = await Promise.all([
     fichaLegacyDe(db, correo),
     permisosLegacyDe(db, correo),
+    suplantacion ? fichaLegacyDe(db, actorCorreo) : null,
   ]);
   if (!ficha) return null;
+  // Nunca se suplanta a otra persona administradora general, aunque haya empezado a serlo ahora mismo.
+  if (suplantacion && (!actor?.esAdministrador || ficha.esAdministrador)) return null;
   const permisosDe = new Map(filas.map((f) => [f.idAplicacion, f.permisos]));
 
   let permisos: Pick<PaseV1, "permisos" | "permisos_por_aplicacion">;
@@ -72,9 +87,18 @@ async function datosDelPase(
     sub: String(ficha.id),
     correo: ficha.correo,
     usuario_red: ficha.usuarioRed?.trim() || null,
-    nombre: recortar(ficha.nombre?.trim() || ficha.correo),
+    nombre: nombreDe(ficha),
     admin_general: ficha.esAdministrador,
     ...permisos,
+    ...(suplantacion && actor
+      ? {
+          suplantacion: {
+            actor_id_lanzadera: String(actor.id),
+            actor_nombre: nombreDe(actor),
+            modo: suplantacion.modo,
+          },
+        }
+      : {}),
   });
 }
 
@@ -90,16 +114,23 @@ export function registrarPase(
 ): void {
   const conocidas = new Set([AUD_SERVICIOS_COMUNES, ...APLICACIONES_LEGACY.map((a) => a.clave)]);
 
-  app.get("/api/interno/pase", async (request, reply) => {
+  app.get(RUTA_PASE, async (request, reply) => {
     reply.header("Cache-Control", "no-store");
     const aud = request.headers["x-puerta-aplicacion"];
     if (typeof aud !== "string" || !conocidas.has(aud)) return reply.code(400).send();
     const { identidad } = request;
     if (!identidad) return reply.code(401).send();
-    // Un pase con la identidad de quien suplanta le daría sus derechos mientras cree ver los de otra persona.
-    if (identidad.suplantacion) return reply.code(403).send();
+    const { suplantacion } = identidad;
+    if (suplantacion?.modo === "ver" && !LECTURAS.has(String(request.headers["x-puerta-metodo"]))) {
+      return reply.code(403).send();
+    }
+    // La página cree que sigue actuando como otra persona, pero la suplantación ha terminado: sin esto, la escritura
+    // se haría en nombre de quien suplantaba.
+    if (!suplantacion && request.headers["x-confirmar-actuar"] !== undefined) {
+      return reply.code(403).send();
+    }
 
-    const datos = await datosDelPase(db, identidad.efectivoCorreo, aud, ahora());
+    const datos = await datosDelPase(db, identidad, aud, ahora());
     if (!datos) return reply.code(403).send();
     const pase = await new SignJWT(datos)
       .setProtectedHeader({ alg: "ES256", typ: "JWT", kid: claves.kid })
