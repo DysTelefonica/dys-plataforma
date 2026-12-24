@@ -178,7 +178,7 @@ export async function exportarFamiliaE2E(
         ordinal,
         nombre,
         causa: causaFalloEntrega(error),
-        error: String(error),
+        err: error,
       },
       `No se pudo entregar el JSON a la carpeta de entrada de E2E: se deshace ${solicitud.operacion}`,
     );

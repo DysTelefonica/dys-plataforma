@@ -126,8 +126,9 @@ describe("structured logging (ECS JSON)", () => {
 
     expect(errorEvent.log.level).toBe("ERROR");
     expect(errorEvent.error?.type).toBe("Error");
-    expect(errorEvent.error?.message).toBe("connection refused");
-    expect(errorEvent.error?.stack_trace).toContain("Error: connection refused");
+    expect(errorEvent.error?.stack_trace).toContain("logging.test.ts");
+    // El mensaje de un error puede llevar datos: no se registra.
+    expect(sinks.stderrLines[0]).not.toContain("connection refused");
   });
 
   it("redacts secrets, credentials, JWTs, headers, and PII centrally", () => {
@@ -282,7 +283,7 @@ describe("structured logging (ECS JSON)", () => {
     const errLog = errEvents.find((e) => e.event.action === "error");
     expect(errLog?.log.level).toBe("ERROR");
     expect(errLog?.error?.code).toBe("ETIMEDOUT");
-    expect(errLog?.error?.message).toBe("Upstream timeout");
+    expect(JSON.stringify(events)).not.toContain("Upstream timeout");
     expect(errLog?.correlation.id).toBe("corr-err-500");
 
     await app.close();
@@ -357,7 +358,7 @@ describe("structured logging (ECS JSON)", () => {
       handler({
         level: "error",
         queryDurationMillis: 12.4,
-        error: new Error("deadlock detected"),
+        error: Object.assign(new Error("deadlock detected"), { code: "40P01" }),
         query: {
           sql: "UPDATE expedientes_legacy.tbexpedientes SET titulo = $1",
           parameters: ["x"],
@@ -378,7 +379,7 @@ describe("structured logging (ECS JSON)", () => {
     expect(slowEvent.details?.slow_query).toBe(true);
 
     expect(errEvent.log.level).toBe("ERROR");
-    expect(errEvent.error?.message).toBe("deadlock detected");
+    expect(errEvent.error?.code).toBe("40P01");
     expect(errEvent.correlation.id).toBe("corr-db-1");
   });
 

@@ -13,6 +13,7 @@ declare module "fastify" {
     traceContext: TraceContext;
     requestStartTime: number;
     requestStartLogged: boolean;
+    requestError: unknown;
   }
 }
 
@@ -70,6 +71,7 @@ export function registerObservability(
   app.decorateRequest("traceContext", null as unknown as TraceContext);
   app.decorateRequest("requestStartTime", 0);
   app.decorateRequest("requestStartLogged", false);
+  app.decorateRequest("requestError", undefined);
 
   app.addHook("onRequest", async (request, reply) => {
     const traceContext = extractOrCreateTraceContext(request.headers);
@@ -88,9 +90,10 @@ export function registerObservability(
     if (request.traceContext && !reply.hasHeader("X-Correlation-ID")) {
       reply.header("X-Correlation-ID", request.traceContext.correlation_id);
     }
-  });
-
-  app.addHook("onError", async (request, _reply, error) => {
+    // Aquí y no en `onResponse`, que no se ejecuta si el cliente se va antes de la respuesta.
+    const error = request.requestError;
+    request.requestError = undefined;
+    if (error === undefined || reply.statusCode < 500) return;
     syncUser(request, options);
     logRequestStart(request, logger, options);
     logger.error("error", `Unhandled error in ${request.method} ${cleanPath(request.url)}`, error, {
@@ -104,6 +107,11 @@ export function registerObservability(
       },
       client: { ip: request.ip },
     });
+  });
+
+  // `onError` va antes que el manejador de errores: aún no se sabe si es un rechazo previsto (4xx) o un fallo.
+  app.addHook("onError", async (request, _reply, error) => {
+    request.requestError = error;
   });
 
   app.addHook("onResponse", async (request, reply) => {

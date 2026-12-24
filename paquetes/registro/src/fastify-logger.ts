@@ -17,7 +17,7 @@ const NIVEL: Record<Metodo, LogLevel> = {
  * Logger de Fastify (`request.log`, `app.log`) que delega en el logger estructurado ECS.
  * Acepta la forma de pino que usa el servidor: `(objeto, mensaje)`, `(mensaje)` o `(error)`.
  * `err` pasa a `error.*`; `event_code` (opcional) pasa a `event.code` y no se copia a `details`; el resto
- * del objeto va a `details`, que redacta `redactRecord`.
+ * del objeto va a `details`, que redacta `redactRecord`. El mensaje de un error nunca se usa como texto.
  */
 export function createFastifyLogger(logger: StructuredLogger): FastifyBaseLogger {
   const emitir = (metodo: Metodo, primero: unknown, segundo?: unknown): void => {
@@ -31,12 +31,15 @@ export function createFastifyLogger(logger: StructuredLogger): FastifyBaseLogger
       mensaje = primero;
     } else if (primero instanceof Error) {
       err = primero;
-      mensaje ||= primero.message;
     } else if (primero && typeof primero === "object") {
       const { err: error, event_code: codigo, ...resto } = primero as Record<string, unknown>;
       err = error;
       if (typeof codigo === "string") code = codigo;
       if (Object.keys(resto).length > 0) details = resto;
+    }
+    // El mensaje de un error puede llevar datos; Fastify lo pasa como texto en su manejador por defecto.
+    if (err instanceof Error && (!mensaje || (err.message && mensaje.includes(err.message)))) {
+      mensaje = "Unhandled error";
     }
     logger.emit(
       nivel,
