@@ -101,6 +101,18 @@ export type AuditoriaAdministracionTable = {
   detalle: Record<string, unknown>;
 };
 
+export type EntradasAplicacionTable = {
+  id: Generated<number>;
+  momento: Date;
+  sesion_id: string;
+  /** Clave de la aplicación. */
+  aplicacion: string;
+  actor_id: number;
+  sujeto_id: number | null;
+  suplantacion_id: number | null;
+  resultado: "entrada" | "sin_acceso" | "solo_lectura" | "suplantacion_terminada";
+};
+
 export type Database = {
   usuarios: UsuariosTable;
   aplicaciones: AplicacionesTable;
@@ -110,6 +122,7 @@ export type Database = {
   avisos_usuario: AvisosUsuarioTable;
   enlaces_acceso: EnlacesAccesoTable;
   auditoria_administracion: AuditoriaAdministracionTable;
+  entradas_aplicacion: EntradasAplicacionTable;
 };
 
 export type CreateDbOptions = {
