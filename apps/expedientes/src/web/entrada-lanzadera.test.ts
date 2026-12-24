@@ -50,16 +50,24 @@ describe("peticiones", () => {
   });
 
   it("cuenta cada rechazo a quien los vigila, hasta que deja de hacerlo", async () => {
-    const vistos: number[] = [];
-    const dejar = vigilarRechazos((status) => vistos.push(status));
+    const vistos: [number, boolean][] = [];
+    const dejar = vigilarRechazos((status, escritura) => vistos.push([status, escritura]));
     const cuerpo = { descripcion: "x", fecha: "2026-05-04", finGarantia: "", importe: null };
     for (const status of [401, 403, 428]) {
       respuesta = () => rechazo(status);
       await expect(anadirHito(7, cuerpo, true)).rejects.toThrow("Motivo");
     }
+    // Una lectura rechazada se distingue: volver a pedir `/api/me` porque ella misma da 403 no acabaría nunca.
+    respuesta = () => rechazo(403);
+    await expect(fetchMe()).rejects.toThrow("Motivo");
     dejar();
     await expect(anadirHito(7, cuerpo, true)).rejects.toThrow("Motivo");
-    expect(vistos).toEqual([401, 403, 428]);
+    expect(vistos).toEqual([
+      [401, true],
+      [403, true],
+      [428, true],
+      [403, false],
+    ]);
   });
 });
 

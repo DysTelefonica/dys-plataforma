@@ -28,9 +28,10 @@ export function App() {
   // Con el pase, la sesión y la suplantación cambian fuera de esta página: se nota en un rechazo.
   useEffect(() => {
     if (!porLanzadera) return;
-    return vigilarRechazos((status) => {
+    return vigilarRechazos((status, escritura) => {
       if (status === 401) setCaducada(true);
-      if (status === 403 || status === 428)
+      // Solo escrituras: un 403 del propio `/api/me` lo volvería a pedir sin fin.
+      if (escritura && (status === 403 || status === 428))
         void queryClient.invalidateQueries({ queryKey: ["me"] });
     });
   }, [porLanzadera, queryClient]);
@@ -57,7 +58,7 @@ export function App() {
         <Route path="/expedientes/:id" element={<Expediente />} />
         <Route path="*" element={<Home me={datos} />} />
       </Routes>
-      {porLanzadera && <AvisoSesion suplantacion={datos.suplantacion} caducada={caducada} />}
+      {porLanzadera && <AvisoSesion usuario={datos.usuario} caducada={caducada} />}
     </Layout>
   );
 }

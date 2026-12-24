@@ -137,10 +137,11 @@ export class ApiError extends Error {
   }
 }
 
-let alRechazar: ((status: number) => void) | undefined;
+type Vigilante = (status: number, escritura: boolean) => void;
+let alRechazar: Vigilante | undefined;
 
 /** Avisa de cada respuesta de error; la usa la aplicación para notar que la sesión ha cambiado. Devuelve cómo dejarlo. */
-export function vigilarRechazos(vigilante: (status: number) => void): () => void {
+export function vigilarRechazos(vigilante: Vigilante): () => void {
   alRechazar = vigilante;
   return () => {
     if (alRechazar === vigilante) alRechazar = undefined;
@@ -153,7 +154,7 @@ async function enviar(url: string, init?: RequestInit): Promise<Response> {
   const cuerpo = (await res.json().catch(() => null)) as
     | ({ error?: string } & Record<string, unknown>)
     | null;
-  alRechazar?.(res.status);
+  alRechazar?.(res.status, (init?.method ?? "GET") !== "GET");
   throw new ApiError(
     res.status,
     cuerpo?.error ?? `Error ${res.status}`,

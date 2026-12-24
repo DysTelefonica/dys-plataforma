@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { Me } from "../shared/auth";
 import { ApiError } from "./api";
 
@@ -21,31 +21,18 @@ export function SinEntrar({ error }: { error: Error }) {
 }
 
 /**
- * Aviso fijo cuando la sesión o la suplantación terminan con la página abierta. Nunca se recarga sola:
- * la persona puede tener algo escrito que copiar antes.
+ * Aviso fijo cuando la sesión caduca o cambia la persona (empieza, termina o cambia una suplantación) con la
+ * página abierta. Nunca se recarga sola: puede haber algo escrito que copiar antes.
  */
-export function AvisoSesion({
-  suplantacion,
-  caducada,
-}: {
-  suplantacion: Me["suplantacion"];
-  caducada: boolean;
-}) {
-  const anterior = useRef(suplantacion);
-  const [terminada, setTerminada] = useState<string | null>(null);
-  useEffect(() => {
-    if (anterior.current && !suplantacion) setTerminada(anterior.current.sujeto.nombre);
-    if (suplantacion) setTerminada(null);
-    anterior.current = suplantacion;
-  }, [suplantacion]);
-
-  if (!caducada && terminada === null) return null;
+export function AvisoSesion({ usuario, caducada }: { usuario: Me["usuario"]; caducada: boolean }) {
+  const [inicial] = useState(usuario.id);
+  if (!caducada && usuario.id === inicial) return null;
   return (
     <div className="aviso-sesion" role="alert">
       <p>
         {caducada
           ? "La sesión ha caducado. Copia lo que no hayas guardado y recarga la página."
-          : `La suplantación ha terminado: ya no ves la aplicación como ${terminada}. Copia lo que no hayas guardado y recarga la página.`}
+          : `Ahora estás en Expedientes como ${usuario.nombre}. Copia lo que no hayas guardado y recarga la página.`}
       </p>
       <button className="btn pri" type="button" onClick={() => window.location.reload()}>
         Recargar
