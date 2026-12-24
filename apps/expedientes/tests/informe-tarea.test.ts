@@ -37,10 +37,6 @@ const informe = async (tipo: number | string, headers = cookie) => {
 /** Lo que dice el legacy (`FUNCIONES UTILES.bas:4187-4804`): título y cabeceras de cada plantilla. */
 const COMUNES = ["IDExp", "CÓDIGO", "NEMOTÉCNICO", "TÍTULO", "RESP. CALIDAD", "RESP. SEGURIDAD"];
 const PLANTILLAS: Record<number, { titulo: string; columnas: string[] }> = {
-  1: {
-    titulo: "EXPEDIENTES CON ESTADO DESCONOCIDO",
-    columnas: [...COMUNES, "F.INICIO", "F.FIN", "GARANTIAMESES", "Estado"],
-  },
   2: {
     titulo: "EXPEDIENTES A PUNTO DE FINALIZAR/RECEPCIONAR",
     columnas: [
@@ -135,17 +131,17 @@ async function esperadas(tipo: number, hoy: string): Promise<(string | null)[][]
 
 describe("GET /api/tareas/:tipo/informe", () => {
   it("sin sesión responde 401", async () => {
-    const res = await app.inject({ method: "GET", url: "/api/tareas/1/informe" });
+    const res = await app.inject({ method: "GET", url: "/api/tareas/2/informe" });
     expect(res.statusCode).toBe(401);
   });
 
-  it.each(["0", "7", "abc"])("el tipo «%s» no existe: 400", async (tipo) => {
+  it.each(["0", "1", "7", "abc"])("el tipo «%s» no existe: 400", async (tipo) => {
     const { res, cuerpo } = await informe(tipo);
     expect(res.statusCode).toBe(400);
     expect(cuerpo).toEqual({ error: "Tipo de tarea no codificada" });
   });
 
-  it.each([1, 2, 3, 4, 5, 6])(
+  it.each([2, 3, 4, 5, 6])(
     "tipo %i: título y cabeceras son los de la plantilla del legacy",
     async (tipo) => {
       const { res, cuerpo } = await informe(tipo);
@@ -158,7 +154,7 @@ describe("GET /api/tareas/:tipo/informe", () => {
 
   it("tiene las mismas filas que la lista de la tarea en la bandeja, ordenadas por IDExp", async () => {
     const recuentos = await listas(bd);
-    for (const tipo of [1, 2, 4, 5, 6]) {
+    for (const tipo of [2, 4, 5, 6]) {
       const { cuerpo } = await informe(tipo);
       const bandeja = await app.inject({
         method: "GET",
@@ -296,25 +292,6 @@ describe("GET /api/tareas/:tipo/informe", () => {
     }
   });
 
-  it("tipo 1: Estado es el título calculado y nunca queda un texto sin sentido", async () => {
-    const { cuerpo } = await informe(1);
-    const titulos = new Set([
-      "En fase de PreOferta",
-      "En fase de Oferta",
-      "Adjudicada",
-      "En fase de Ejecución",
-      "En Garantía",
-      "Cerrado",
-      "Desestimado",
-      "Perdido",
-      "NoAPlica",
-      "Desconocido",
-      "",
-    ]);
-    expect(cuerpo.filas.length).toBeGreaterThan(0);
-    for (const f of cuerpo.filas) expect(titulos.has(f[9] ?? "?")).toBe(true);
-  });
-
   it("con la lista vacía devuelve el título y las cabeceras sin filas", async () => {
     ahora = new Date("2030-01-01T09:00:00Z");
     const { res, cuerpo } = await informe(2, await sesionDe(app, TRAMITADORA));
@@ -327,7 +304,7 @@ describe("GET /api/tareas/:tipo/informe", () => {
       sql<{ n: string }>`SELECT (SELECT count(*) FROM expedientes_legacy.tbexpedientes)
         + (SELECT count(*) FROM expedientes_legacy.tbexpedienteshitos) AS n`.execute(bd.db);
     const antes = await huella();
-    for (const tipo of [1, 2, 3, 4, 5, 6]) await informe(tipo);
+    for (const tipo of [2, 3, 4, 5, 6]) await informe(tipo);
     expect(await huella()).toEqual(antes);
   });
 

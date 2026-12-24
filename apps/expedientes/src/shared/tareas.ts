@@ -1,15 +1,11 @@
 import { z } from "zod";
 
-/** Las seis listas de «Mis tareas» del legacy (`EnumTipoTarea`), con el texto que ve la persona. */
+/**
+ * Las listas de «Mis tareas» del legacy (`EnumTipoTarea`), con su mismo número y el texto que ve la persona.
+ * Falta a propósito la 1, «Estado desconocido» (decisión del propietario): al guardar ya se rechazan las
+ * fechas que dan ese estado (`motivoNoOK`). «Desconocido» sigue siendo un estado.
+ */
 export const TAREAS = [
-  {
-    id: 1,
-    nombre: "Estado desconocido",
-    descripcion: "Expedientes a los que aplica estado y no tienen ninguno definido.",
-    urgencia: "revisar",
-    icono: "help",
-    primero: "Último",
-  },
   {
     id: 2,
     nombre: "A punto de recepcionar",
@@ -57,7 +53,7 @@ export const TAREAS = [
 
 export type TareaId = (typeof TAREAS)[number]["id"];
 
-export const tareaIdSchema = z.coerce.number().pipe(z.literal([1, 2, 3, 4, 5, 6]));
+export const tareaIdSchema = z.coerce.number().pipe(z.literal([2, 3, 4, 5, 6]));
 
 /** Sin miembros una lista está «ok»; con miembros conserva su urgencia propia. */
 export const urgenciaSchema = z.enum(["urgente", "atencion", "revisar", "ok"]);

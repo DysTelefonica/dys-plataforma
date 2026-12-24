@@ -21,9 +21,6 @@ type Condicion = RawBuilder<SqlBool>;
 export function condicionTarea(id: TareaId, hoy: string): Condicion {
   const dia = sql`${hoy}::date`;
   switch (id) {
-    case 1:
-      // `APLICAESTADO='Sí' AND ESTADO='Desconocido'` (`constructor.bas:1481-1485`): el título guardado.
-      return sql<SqlBool>`lower(e.aplicaestado) = 'sí' AND lower(e.estado) = 'desconocido'`;
     case 2:
       return sql<SqlBool>`e.fechafincontrato >= ${dia}
         AND e.fechafincontrato < ${dia} + ${DIAS_AVISO}::int
@@ -68,8 +65,6 @@ function fechaTarea(
 ): { expr: RawBuilder<unknown>; orden: "asc" | "desc" } {
   const dia = sql`${hoy}::date`;
   switch (id) {
-    case 1:
-      return { expr: sql`e.fechacreacion`, orden: "desc" };
     case 2:
       return { expr: sql`e.fechafincontrato`, orden: "asc" };
     case 3:
