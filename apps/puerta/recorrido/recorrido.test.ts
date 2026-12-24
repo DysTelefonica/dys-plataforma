@@ -182,6 +182,9 @@ it("«ver como» solo lee y «actuar como» escribe si se confirma, siempre con 
   const confirmar = { "X-Confirmar-Actuar": "1" };
   const escribir = (cabeceras = {}) => con(admin, yo, { metodo: "POST", cuerpo: {}, cabeceras });
   expect((await escribir(confirmar)).estado).toBe(403);
+  // El método y la aplicación los dice la puerta: lo que ponga el navegador no cuenta.
+  const mentira = { "X-Puerta-Metodo": "GET", "X-Puerta-Aplicacion": "expedientes" };
+  expect((await escribir({ ...confirmar, ...mentira })).estado).toBe(403);
   expect(app.llegadas).toEqual([]);
 
   await administrar("POST", "/api/suplantacion/actuar", { motivo: "Comprobar el recorrido" });
