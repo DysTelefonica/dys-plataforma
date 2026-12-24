@@ -19,6 +19,8 @@ afterAll(async () => {
 });
 
 const TABLAS = [
+  "desarrollo.clientes",
+  "desarrollo.clientes_movimientos",
   "desarrollo.movimientos",
   "desarrollo.pantallazos",
   "desarrollo.rondas",
@@ -189,10 +191,12 @@ describe("migración 0002: tablero", () => {
 
   it("down (solo en test) deshace la migración y up la rehace", async () => {
     const migrator = crearMigrator(bd.db);
+    // La última migración (clientes) y después la del tablero.
+    expect((await migrator.migrateDown()).error).toBeUndefined();
     expect((await migrator.migrateDown()).error).toBeUndefined();
     const { rows } = await sql<{ n: number }>`
       SELECT count(*)::int AS n FROM information_schema.tables
-      WHERE table_schema = 'desarrollo' AND table_name IN ('tareas','rondas','vinculos','movimientos','pantallazos')`.execute(
+      WHERE table_schema = 'desarrollo' AND table_name IN ('clientes','clientes_movimientos','tareas','rondas','vinculos','movimientos','pantallazos')`.execute(
       bd.db,
     );
     expect(rows[0]?.n).toBe(0);
@@ -251,5 +255,43 @@ describe("migración 0002: solicitantes y resolutores", () => {
       sql`INSERT INTO desarrollo.movimientos (tarea_id, momento, autor, tipo, texto)
           VALUES (${rows[0]?.id as number}, now(), 'A', 'personas', 'x')`.execute(bd.db),
     ).resolves.toBeDefined();
+  });
+});
+
+describe("migración 0003: clientes", () => {
+  const insertar = (v: { alcances: string; autorizado?: string | null; id?: string }) =>
+    sql`INSERT INTO desarrollo.clientes (client_id, nombre, secreto_hash, alcances, autorizado_por, secreto_caduca_en, creado_en)
+        VALUES (${v.id ?? "cli-test"}, 'X', 'h', ${sql.raw(v.alcances)}, ${v.autorizado ?? null}, now(), now())`.execute(
+      bd.db,
+    );
+
+  it.each([
+    ["alcances vacíos", "array[]::text[]"],
+    ["un alcance desconocido", "array['borrar']::text[]"],
+    ["un alcance repetido", "array['leer','leer']::text[]"],
+    ["alcances fuera del orden canónico", "array['actualizar','leer']::text[]"],
+  ])("rechaza %s", async (_caso, alcances) => {
+    await expect(insertar({ alcances })).rejects.toThrow(/clientes_alcances_validos/);
+  });
+
+  it("rechaza «administrar» sin quién lo autoriza (ausente o en blanco) y lo admite con él", async () => {
+    await expect(insertar({ alcances: "array['administrar']::text[]" })).rejects.toThrow(
+      /clientes_administrar_autorizado/,
+    );
+    await expect(
+      insertar({ alcances: "array['administrar']::text[]", autorizado: "  " }),
+    ).rejects.toThrow(/clientes_administrar_autorizado/);
+    await expect(
+      insertar({ alcances: "array['administrar']::text[]", autorizado: "Propietario" }),
+    ).resolves.toBeDefined();
+  });
+
+  it("admite los alcances sin «administrar» sin autorizador, y rechaza un client_id con formato inválido", async () => {
+    await expect(
+      insertar({ alcances: "array['leer','actualizar']::text[]", id: "ia-lectora" }),
+    ).resolves.toBeDefined();
+    await expect(insertar({ alcances: "array['leer']::text[]", id: "A B" })).rejects.toThrow(
+      /clientes_id_formato/,
+    );
   });
 });

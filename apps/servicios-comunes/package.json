@@ -13,13 +13,16 @@
     "test": "vitest run",
     "check": "biome check .",
     "typecheck": "pnpm --filter @dys/almacen-ficheros build && pnpm --filter @dys/registro build && pnpm --filter @dys/identidad build && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit",
-    "db:migrate": "tsx src/server/migrate.ts"
+    "db:migrate": "tsx src/server/migrate.ts",
+    "clientes": "tsx src/server/clientes-cli.ts",
+    "clientes:dist": "node dist/server/clientes-cli.js"
   },
   "dependencies": {
     "@dys/almacen-ficheros": "workspace:*",
     "@dys/identidad": "workspace:*",
     "@dys/registro": "workspace:*",
     "@fastify/static": "^11.0.0",
+    "@node-rs/argon2": "^2.2.2",
     "fastify": "^5.12.9",
     "kysely": "^0.29.9",
     "pg": "^8.23.1",

@@ -91,7 +91,7 @@ export async function buildApp(
       request.identidad ? userContextFromIdentity(request.identidad) : undefined,
   });
 
-  const baseDatos = db ?? createDb(config.databaseUrl);
+  const baseDatos = db ?? createDb(config.databaseUrl, observability);
   if (!db) app.addHook("onClose", async () => baseDatos.destroy());
   const reloj = ahora ?? (() => new Date());
 

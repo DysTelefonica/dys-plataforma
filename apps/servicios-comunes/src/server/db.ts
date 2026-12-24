@@ -1,5 +1,7 @@
+import type { StructuredLogger } from "@dys/registro";
 import { type ColumnType, type Generated, Kysely, PostgresDialect } from "kysely";
 import pg from "pg";
+import type { Alcance } from "../shared/maquinas.js";
 import type { Columna, TipoMovimiento, TipoPantallazo, TipoVinculo } from "../shared/tablero.js";
 
 type Marca = ColumnType<Date, Date, Date>;
@@ -74,6 +76,28 @@ export type PantallazosTable = {
   subido_en: Marca;
 };
 
+export type ClientesTable = {
+  client_id: string;
+  nombre: string;
+  secreto_hash: string;
+  alcances: Alcance[];
+  autorizado_por: string | null;
+  version_secreto: Generated<number>;
+  creado_en: Marca;
+  secreto_caduca_en: Marca;
+  revocado_en: ColumnType<Date | null, Date | null | undefined, Date | null>;
+};
+
+export type ClientesMovimientosTable = {
+  id: Generated<number>;
+  client_id: string;
+  tipo: "alta" | "rotar" | "revocar";
+  alcances: Alcance[];
+  autorizado_por: string | null;
+  version_secreto: number;
+  hecho_en: Marca;
+};
+
 /** Solo el esquema `desarrollo`; sus tablas de migraciones no se consultan desde aquí. */
 export type Database = {
   "desarrollo.tareas": TareasTable;
@@ -81,14 +105,19 @@ export type Database = {
   "desarrollo.vinculos": VinculosTable;
   "desarrollo.movimientos": MovimientosTable;
   "desarrollo.pantallazos": PantallazosTable;
+  "desarrollo.clientes": ClientesTable;
+  "desarrollo.clientes_movimientos": ClientesMovimientosTable;
 };
 
-export function createDb(databaseUrl: string): Kysely<Database> {
+export function createDb(databaseUrl: string, logger?: StructuredLogger): Kysely<Database> {
   const pool = new pg.Pool({ connectionString: databaseUrl });
   pool.on("error", (err) => {
     // 57P01: el servidor cerró la conexión al apagarse; no es un fallo de la aplicación.
     if ((err as { code?: string }).code === "57P01") return;
-    console.error("Error inesperado en una conexión inactiva de PostgreSQL:", err);
+    logger?.error("dependency.pool_error", "Unexpected idle PostgreSQL pool error", err, {
+      category: "dependency",
+      dependency: { type: "database", target: "postgresql", operation: "pool" },
+    });
   });
   return new Kysely<Database>({ dialect: new PostgresDialect({ pool }) });
 }
