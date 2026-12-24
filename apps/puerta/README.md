@@ -40,3 +40,5 @@ En `nginx/aplicaciones.conf.template`, una línea en `$aplicacion` y otra en `$d
 ## Probar
 
 `pnpm --filter puerta test` construye la imagen y la prueba con una Lanzadera y unas aplicaciones de mentira. Necesita Docker.
+
+`pnpm --filter puerta test:recorrido` construye además la imagen de la Lanzadera y sigue a una persona de principio a fin: la registran, entra, abre una aplicación mínima (`recorrido/aplicacion.ts`), pierde el permiso, la ven como otra persona, se rota la clave y sale. Levanta PostgreSQL y tarda varios minutos.

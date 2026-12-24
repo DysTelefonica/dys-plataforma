@@ -1,0 +1,190 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { request } from "node:http";
+import { join, resolve } from "node:path";
+import { setTimeout as esperar } from "node:timers/promises";
+import { inject } from "vitest";
+import type { Jwks } from "./aplicacion.js";
+
+const azar = () => randomBytes(12).toString("hex");
+export const VISITANTE = "203.0.113.9";
+export const ADMIN = { correo: `a${azar()}@ejemplo.invalid`, clave: `clave-${azar()}` };
+
+export type Respuesta = {
+  estado: number;
+  cabeceras: Record<string, string | string[] | undefined>;
+  texto: string;
+};
+export type Peticion = { metodo?: string; cabeceras?: Record<string, string>; cuerpo?: unknown };
+
+function pedir(puerto: number, ruta: string, { metodo = "GET", cabeceras = {}, cuerpo }: Peticion) {
+  const datos = cuerpo === undefined ? undefined : JSON.stringify(cuerpo);
+  return new Promise<Respuesta>((bien, mal) => {
+    const r = request(
+      {
+        ...{ host: "127.0.0.1", port: puerto, path: ruta, method: metodo, agent: false },
+        headers: {
+          ...(datos === undefined
+            ? {}
+            : { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(datos) }),
+          ...cabeceras,
+        },
+      },
+      (res) => {
+        const trozos: Buffer[] = [];
+        res.on("data", (t: Buffer) => trozos.push(t));
+        res.on("error", mal);
+        res.on("end", () =>
+          bien({
+            estado: res.statusCode ?? 0,
+            cabeceras: res.headers,
+            texto: Buffer.concat(trozos).toString(),
+          }),
+        );
+      },
+    );
+    r.on("error", mal);
+    r.end(datos);
+  });
+}
+
+/** Levanta PostgreSQL, la Lanzadera y la puerta como en un despliegue. `aplicacion` es el puerto de la mínima. */
+export async function levantar(aplicacion: (jwks: Jwks) => Promise<number>) {
+  const marca = `recorrido-${randomBytes(4).toString("hex")}`;
+  const imagen = `${marca}-lanzadera`;
+  const raiz = resolve(import.meta.dirname, "../../..");
+  const red = inject("red");
+  const nombres = { bd: `${marca}-bd`, lanzadera: `${marca}-lanzadera`, puerta: `${marca}-puerta` };
+  const secretos = [azar(), `${azar()}${azar()}`, ADMIN.clave];
+  const [claveBd, claveSesion] = secretos;
+
+  const docker = (...args: string[]) =>
+    execFileSync("docker", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).trim();
+  const registros = (nombre: string) => {
+    const r = spawnSync("docker", ["logs", nombre], {
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    return r.stdout + r.stderr;
+  };
+  const parar = () => {
+    spawnSync("docker", ["rm", "-f", "-v", ...Object.values(nombres)]);
+    spawnSync("docker", ["volume", "rm", "-f", marca]);
+    spawnSync("docker", ["rmi", "-f", imagen]);
+  };
+  const hasta = async (que: string, fn: () => Promise<boolean> | boolean) => {
+    for (let i = 0; i < 120; i++) {
+      if (await Promise.resolve(fn()).catch(() => false)) return;
+      await esperar(500);
+    }
+    throw new Error(`No responde: ${que}.`);
+  };
+
+  /** La orden de las claves, con la carpeta en escritura solo mientras dura. */
+  const claves = (...args: string[]) =>
+    docker(
+      ...["run", "--rm", "-v", `${marca}:/claves`, "-e", "PASE_CLAVES=/claves"],
+      ...["--entrypoint", "node", imagen, "dist/server/claves-pase.js", ...args],
+    );
+  const jwks = (): Jwks =>
+    JSON.parse(
+      docker(
+        ...["run", "--rm", "-v", `${marca}:/claves:ro`, "--entrypoint", "cat"],
+        ...[imagen, "/claves/jwks.json"],
+      ),
+    );
+  const psql = (orden: string) =>
+    docker("exec", nombres.bd, "psql", "-U", "lanzadera", "-d", "lanzadera", "-tAc", orden);
+
+  try {
+    docker(
+      ...["build", "-q", "-t", imagen, "-f", join(raiz, "apps/lanzadera/Dockerfile")],
+      ...["--build-arg", "APP_COMMIT=recorrido", raiz],
+    );
+    docker("volume", "create", marca);
+    docker(
+      ...["run", "--rm", "--user", "0", "-v", `${marca}:/claves`, "--entrypoint", "chown"],
+      ...[imagen, "node:node", "/claves"],
+    );
+    claves();
+
+    docker(
+      ...["run", "-d", "--name", nombres.bd, "--network", red, "-e", "POSTGRES_USER=lanzadera"],
+      ...["-e", `POSTGRES_PASSWORD=${claveBd}`, "-e", "POSTGRES_DB=lanzadera"],
+      ...["-e", "POSTGRES_INITDB_ARGS=--locale-provider=icu --icu-locale=es-ES", "postgres:16"],
+    );
+    // Por TCP: mientras se crea la base, PostgreSQL solo escucha en su socket.
+    await hasta(
+      "PostgreSQL",
+      () =>
+        spawnSync("docker", [
+          ...["exec", nombres.bd, "pg_isready", "-h", "127.0.0.1", "-U", "lanzadera"],
+        ]).status === 0,
+    );
+    docker(
+      ...["run", "-d", "--name", nombres.lanzadera, "--network", red, "-p", "127.0.0.1::8000"],
+      ...["-e", `DATABASE_URL=postgres://lanzadera:${claveBd}@${nombres.bd}:5432/lanzadera`],
+      ...["-e", `SESSION_SECRET=${claveSesion}`, "-e", "TRUST_PROXY=2", "-e", "MIGRAR_REPLICA=1"],
+      ...["-e", "PASE_CLAVES=/claves", "-v", `${marca}:/claves:ro`, imagen],
+    );
+    const puertoApp = await aplicacion(jwks());
+    docker(
+      ...["run", "-d", "--name", nombres.puerta, "--network", red, "--read-only", "--tmpfs"],
+      ...["/tmp", "-p", "127.0.0.1::8080", "-e", `PUERTA_LANZADERA=${nombres.lanzadera}:8000`],
+      ...["-e", `PUERTA_SERVICIOS_COMUNES=${inject("anfitrion")}:${puertoApp}`, inject("imagen")],
+    );
+    const publicado = (nombre: string, puerto: number) =>
+      Number(docker("port", nombre, `${puerto}/tcp`).split("\n")[0]?.split(":").pop());
+    const puerta = publicado(nombres.puerta, 8080);
+
+    /** Como el proxy de fuera: añade el protocolo y la dirección del visitante. */
+    const ir = (ruta: string, { cabeceras, ...resto }: Peticion = {}) =>
+      pedir(puerta, ruta, {
+        ...resto,
+        cabeceras: {
+          Host: "lanzadera.invalid",
+          "X-Forwarded-Proto": "https",
+          "X-Forwarded-For": VISITANTE,
+          "Sec-Fetch-Site": "same-origin",
+          ...cabeceras,
+        },
+      });
+    const lista = () =>
+      hasta("la Lanzadera a través de la puerta", async () => {
+        const r = await ir("/api/healthz");
+        return r.estado === 200 && JSON.parse(r.texto).commit === "recorrido";
+      });
+    await lista();
+    docker(
+      ...["exec", "-e", `LANZADERA_ADMIN_EMAIL=${ADMIN.correo}`],
+      ...["-e", "LANZADERA_ADMIN_NOMBRE=Administrador de pruebas"],
+      ...["-e", `LANZADERA_ADMIN_PASSWORD=${ADMIN.clave}`, nombres.lanzadera],
+      ...["node", "dist/server/alta-admin.js"],
+    );
+
+    return {
+      ir,
+      claves,
+      jwks,
+      psql,
+      parar,
+      secretos,
+      /** Pregunta a la Lanzadera sin pasar por la puerta: en un despliegue, nadie de fuera puede. */
+      directo: (ruta: string, cabeceras: Record<string, string>) =>
+        pedir(publicado(nombres.lanzadera, 8000), ruta, { cabeceras }),
+      reiniciarLanzadera: async () => {
+        docker("restart", nombres.lanzadera);
+        await lista();
+      },
+      pararLanzadera: () => docker("stop", nombres.lanzadera),
+      registros: () => registros(nombres.lanzadera) + registros(nombres.puerta),
+    };
+  } catch (e) {
+    const texto = Object.values(nombres)
+      .map((n) => `--- ${n}\n${registros(n).slice(-4000)}`)
+      .join("\n");
+    parar();
+    throw new Error(`${e}\n${texto}`);
+  }
+}
+export type Entorno = Awaited<ReturnType<typeof levantar>>;
