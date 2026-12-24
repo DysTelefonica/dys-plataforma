@@ -14,7 +14,6 @@ import type { Health } from "../shared/health.js";
 import type { Config } from "./config.js";
 import { crearResolverIdentidad } from "./identidad.js";
 import { userContextFromIdentity } from "./logging-identidad.js";
-import { exigirMismoOrigen } from "./origen.js";
 import { registrarMe } from "./rutas-me.js";
 
 export type AppOptions = {
@@ -54,8 +53,6 @@ export async function buildApp(
     userFromRequest: (request) =>
       request.identidad ? userContextFromIdentity(request.identidad) : undefined,
   });
-
-  app.addHook("onRequest", exigirMismoOrigen);
 
   // El acceso va antes que cualquier ruta: sus hooks solo alcanzan lo registrado después.
   registrarAcceso(app, resolverIdentidad, [], {

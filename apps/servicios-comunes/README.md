@@ -29,10 +29,6 @@ pnpm --filter servicios-comunes build
 
 Un error de configuración nombra la variable y el motivo, nunca su valor.
 
-## Detrás de la puerta
-
-La aplicación no usa cookies: la puerta no se las pasa ni devuelve las que cree. Una escritura solo se acepta si viene del mismo origen: lo dice `Sec-Fetch-Site` o, si falta, `Origin` tiene que coincidir con el host de la petición, así que la puerta debe conservar `Host`. `GET /api/healthz` responde sin identidad.
-
 ## Base de datos
 
 ```sh
