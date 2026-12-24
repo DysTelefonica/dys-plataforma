@@ -1,0 +1,28 @@
+{
+  "name": "@dys/identidad",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Puerto de identidad, hook de acceso para Fastify e identidad simulada para desarrollo y pruebas.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "fastify": "^5.12.9",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "fastify": "^5.12.9"
+  }
+}
