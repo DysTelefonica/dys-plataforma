@@ -231,7 +231,7 @@ export function registrarAnexos(
           if (repetido !== null) throw new Rechazo(409, repetido);
           // Primero la fila: sus únicos hacen esperar o fallar (23505) a cualquier otro front que añada el mismo nombre
           // a la vez, así que el fichero que se escribe después no puede pisar el de otro. `iddocumento` es una
-          // identidad: se omite y lo asigna la base (issue #289 del Access).
+          // identidad: se omite y lo asigna la base.
           const { rows } = await sql<{
             id: number;
           }>`INSERT INTO expedientes_legacy.tbexpedientesanexos

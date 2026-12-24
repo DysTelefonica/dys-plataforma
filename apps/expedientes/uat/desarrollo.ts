@@ -76,7 +76,7 @@ export function psql(
 const CACHE = "expedientes_legacy.tbexpedientesconentidades";
 
 /**
- * La web no escribe `TbExpedientesConEntidades` (opción B de SANEAMIENTO, PR #65): la semilla no la
+ * La web no escribe `TbExpedientesConEntidades` (opción B de SANEAMIENTO): la semilla no la
  * puebla. Para comprobar que ninguna operación la toca se siembra una fila desfasada de un expediente
  * (como la dejaría otra aplicación Access) y después se verifica que sigue igual.
  */

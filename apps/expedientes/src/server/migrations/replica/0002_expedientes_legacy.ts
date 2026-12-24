@@ -11,7 +11,7 @@ import { type Kysely, sql } from "kysely";
  * - los «Sí/No» de estas tablas son texto de 2 caracteres con 'Sí'/'No' (Access no los guarda como
  *   Yes/No), así que siguen siendo varchar(2): las consultas legacy comparan con el literal 'Sí';
  * - claves foráneas solo donde Access exigía la relación (13 desde TbExpedientes y una desde
- *   TbSuministradores), sin cascada; ninguna hacia usuarios (#290: id opaco, sin FK a Lanzadera);
+ *   TbSuministradores), sin cascada; ninguna hacia usuarios (id opaco, sin FK a Lanzadera);
  * - índice único adicional sobre lower() de las columnas de texto de cada índice único de Access.
  */
 const TS = "timestamp(0) without time zone";

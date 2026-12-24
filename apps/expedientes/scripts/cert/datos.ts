@@ -237,7 +237,7 @@ export async function elegirDatos(ctx: Pick<Ctx, "db" | "salida">): Promise<Dato
  *    se muestra) y mapeada a su persona de la Lanzadera (`id_lanzadera`);
  *  - una persona web por cada responsable, de calidad o de seguridad, con su `id_lanzadera` y un id
  *    de identidad PROPIO (se reutiliza la que ya exista para esa persona). Las columnas legacy guardan el
- *    id de la Lanzadera (issue #86); para que ninguna comprobación pase por coincidencia, el id web de
+ *    id de la Lanzadera; para que ninguna comprobación pase por coincidencia, el id web de
  *    estas personas nunca es el de la Lanzadera: si la identidad lo asigna igual, se descarta esa fila
  *    (la creó esta ejecución) y se crea otra.
  * Rellena `datos.web` (id de la Lanzadera → id web) y devuelve la contraseña de quien escribe.
