@@ -67,7 +67,8 @@ function tablaConOtra(carpeta: string): string {
   const conOtra = real
     .replace(/( {2}"~\^\/desarrollo.*\n)/, '$1  "~^/otra(/|$$)" otra;\n')
     .replace(/( {2}servicios-comunes \$\{.*\n)/, "$1  otra $${PUERTA_OTRA};\n");
-  if (conOtra.split("otra").length !== 4) throw new Error("La tabla de aplicaciones ha cambiado.");
+  if (!conOtra.includes("^/otra(") || !conOtra.includes("PUERTA_OTRA}"))
+    throw new Error("La tabla de aplicaciones ha cambiado.");
   const ruta = join(carpeta, "aplicaciones.conf.template");
   writeFileSync(ruta, conOtra);
   return ruta;
