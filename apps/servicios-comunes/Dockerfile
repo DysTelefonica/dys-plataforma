@@ -47,6 +47,7 @@ COPY --from=build /app/paquetes/registro/dist /app/paquetes/registro/dist
 COPY --from=prod-deps /app/paquetes/identidad/node_modules /app/paquetes/identidad/node_modules
 COPY --from=build /app/paquetes/identidad/package.json /app/paquetes/identidad/package.json
 COPY --from=build /app/paquetes/identidad/dist /app/paquetes/identidad/dist
+# `dist` lleva también la gestión de los clientes máquina: `node dist/server/clientes-cli.js <orden>`.
 COPY --from=build /app/apps/servicios-comunes/dist ./dist
 COPY --chmod=755 apps/servicios-comunes/docker-entrypoint.sh ./
 USER node

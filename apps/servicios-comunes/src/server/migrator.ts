@@ -2,6 +2,7 @@ import type { Kysely } from "kysely";
 import { type Migration, Migrator } from "kysely/migration";
 import * as m0001 from "./migrations/0001_esquema.js";
 import * as m0002 from "./migrations/0002_tablero.js";
+import * as m0003 from "./migrations/0003_clientes.js";
 
 /** Esquema del PostgreSQL común que es de esta aplicación; es el único que toca. */
 export const ESQUEMA = "desarrollo";
@@ -9,6 +10,7 @@ export const ESQUEMA = "desarrollo";
 const migraciones: Record<string, Migration> = {
   "0001_esquema": m0001,
   "0002_tablero": m0002,
+  "0003_clientes": m0003,
 };
 
 /** Las migraciones y su registro (`desarrollo.kysely_migration`) viven solo en el esquema propio. */
