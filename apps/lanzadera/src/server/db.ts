@@ -29,7 +29,10 @@ export type SesionesTable = {
   /** La suplantación en curso de esta sesión, si la hay. */
   suplantacion_id: number | null;
   creada_en: Generated<Date>;
+  /** Fin de la duración máxima: la actividad no lo mueve. */
   expira_en: Date;
+  /** Última actividad de la persona, con unos minutos de margen. */
+  ultima_actividad: Generated<Date>;
 };
 
 export type SuplantacionesTable = {

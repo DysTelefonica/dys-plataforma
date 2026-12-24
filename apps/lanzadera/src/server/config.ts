@@ -2,6 +2,7 @@ import { isIP } from "node:net";
 import { z } from "zod";
 import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
 import type { Entorno } from "./auth.js";
+import type { PlazosSesion } from "./sesiones.js";
 
 /** Una IP o un CIDR válidos. */
 function esIpOCidr(valor: string): boolean {
@@ -61,6 +62,10 @@ const aplicacionesWebSchema = z
     return webs;
   });
 
+/** Minutos enteros, o el valor por defecto. Al menos 15: la última actividad se guarda con 5 minutos de margen. */
+const minutos = (porDefecto: number) =>
+  z.coerce.number().int().min(15).max(1440).default(porDefecto);
+
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   SESSION_SECRET: z.string().min(32),
@@ -69,6 +74,8 @@ const envSchema = z.object({
   APLICACIONES_WEB: aplicacionesWebSchema,
   ENTORNO_PRUEBAS: z.enum(["0", "1"]).default("0"),
   PORT: z.coerce.number().int().min(1).max(65535).default(8000),
+  SESION_INACTIVIDAD_MINUTOS: minutos(60),
+  SESION_MAXIMO_MINUTOS: minutos(480),
   /** Carpeta de las claves del pase. Sin ella, la Lanzadera no da pases. */
   PASE_CLAVES: z.string().optional(),
 });
@@ -81,6 +88,7 @@ export type Config = {
   trustProxy: boolean | number | string[];
   entorno: Entorno;
   carpetaClavesPase: string | undefined;
+  plazosSesion: PlazosSesion;
 };
 
 /** Para las órdenes de línea (migrar, sembrar) que solo necesitan la BD. */
@@ -89,13 +97,22 @@ export function loadDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string {
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const parsed = envSchema.parse(env);
+  const parsed = envSchema
+    .refine((e) => e.SESION_INACTIVIDAD_MINUTOS <= e.SESION_MAXIMO_MINUTOS, {
+      message: "SESION_INACTIVIDAD_MINUTOS no puede ser mayor que SESION_MAXIMO_MINUTOS",
+      path: ["SESION_INACTIVIDAD_MINUTOS"],
+    })
+    .parse(env);
   return {
     databaseUrl: parsed.DATABASE_URL,
     sessionSecret: parsed.SESSION_SECRET,
     commit: parsed.APP_COMMIT,
     port: parsed.PORT,
     trustProxy: parsed.TRUST_PROXY,
+    plazosSesion: {
+      inactividadMs: parsed.SESION_INACTIVIDAD_MINUTOS * 60_000,
+      maximoMs: parsed.SESION_MAXIMO_MINUTOS * 60_000,
+    },
     carpetaClavesPase: parsed.PASE_CLAVES || undefined,
     entorno: {
       aplicacionesWeb: parsed.APLICACIONES_WEB,

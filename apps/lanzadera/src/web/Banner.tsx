@@ -114,7 +114,7 @@ export function Banner({ suplantacion, ahora, onSalida, onCaducada }: Props) {
   const segundos = useCuentaAtras(suplantacion.finPrevisto, ahora);
   const contenedor = useRef<HTMLDivElement>(null);
   const modoActuar = suplantacion.modo === "actuar";
-  const historial = useQuery({ queryKey: ["suplantaciones"], queryFn: fetchHistorial });
+  const historial = useQuery({ queryKey: ["suplantaciones"], queryFn: () => fetchHistorial() });
 
   const salir = useMutation({
     mutationFn: salirSuplantacion,
