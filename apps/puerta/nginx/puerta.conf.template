@@ -4,7 +4,7 @@
 log_format puerta escape=json
   '{"time":"$time_iso8601","service":"puerta","method":"$request_method","path":"$ruta","status":$status,'
   '"duration_s":$request_time,"application":"$aplicacion","via":"$via","upstream_status":"$upstream_status",'
-  '"client_ip":"$proxy_add_x_forwarded_for","correlation_id":"$correlacion"}';
+  '"client_ip":"$visitante$remote_addr","correlation_id":"$correlacion"}';
 access_log /dev/stdout puerta;
 
 resolver ${PUERTA_RESOLVER} valid=10s ipv6=off;
@@ -41,6 +41,12 @@ map "$aplicacion|$ruta" $falta_barra {
 map $http_x_correlation_id $correlacion {
   default $request_id;
   "~^[A-Za-z0-9._-]{8,128}$" $http_x_correlation_id;
+}
+
+# El proxy de fuera añade al final la dirección de quien le llama; lo anterior lo ha podido escribir el navegador.
+map $http_x_forwarded_for $visitante {
+  default "";
+  "~(^|,)\s*(?<ultima>[0-9A-Fa-f.:]+)\s*$" "$ultima, ";
 }
 
 # El protocolo de fuera lo dice el proxy que termina el TLS.

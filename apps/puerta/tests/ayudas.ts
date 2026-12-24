@@ -139,7 +139,7 @@ export function pedir(
 ): Promise<Respuesta> {
   const lineas = [
     `${metodo} ${ruta} HTTP/1.1`,
-    "Host: puerta.invalid",
+    ...(cabeceras.some(([n]) => n === "Host") ? [] : ["Host: puerta.invalid"]),
     "Connection: close",
     ...cabeceras.map(([n, v]) => `${n}: ${v}`),
     ...(cuerpo ? [`Content-Length: ${Buffer.byteLength(cuerpo)}`] : []),

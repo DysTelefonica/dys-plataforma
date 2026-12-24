@@ -406,16 +406,58 @@ describe("cabeceras y registros", () => {
     expect(valores(unica(lanzadera), "X-Correlation-ID")).toEqual(["correlacion-1234"]);
   });
 
-  it("conserva lo que una aplicación necesita para saber si la petición es del mismo origen", async () => {
-    const origen: [string, string][] = [
-      ["Origin", "https://puerta.invalid"],
-      ["Sec-Fetch-Site", "same-origin"],
-    ];
-    await ir("/desarrollo/api/x", [SESION, ...origen], "POST", "x");
-    const recibida = unica(comunes);
-    for (const [n, v] of [["Host", "puerta.invalid"], ...origen] as [string, string][]) {
-      expect(valores(recibida, n)).toEqual([v]);
-    }
+  it.each([
+    ["198.51.100.7, 203.0.113.9", /^203\.0\.113\.9, [0-9.]+$/],
+    ["198.51.100.7,2001:db8::9", /^2001:db8::9, [0-9.]+$/],
+    ["203.0.113.9, inventada", /^[0-9.]+$/],
+  ])(
+    "de X-Forwarded-For «%s» solo vale lo último, que lo pone el proxy de fuera",
+    async (llega, sale) => {
+      await ir("/desarrollo/", [SESION, ["X-Forwarded-For", llega]]);
+      for (const f of [comunes, lanzadera]) {
+        expect(valores(unica(f), "X-Forwarded-For")).toEqual([expect.stringMatching(sale)]);
+      }
+    },
+  );
+
+  it("si el navegador repite X-Forwarded-For, tampoco vale lo suyo", async () => {
+    await ir("/desarrollo/", [
+      SESION,
+      ["X-Forwarded-For", "198.51.100.7"],
+      ["X-Forwarded-For", "203.0.113.9"],
+    ]);
+    expect(valores(unica(comunes), "X-Forwarded-For")).toEqual([
+      expect.stringMatching(/^203\.0\.113\.9, [0-9.]+$/),
+    ]);
+  });
+
+  it("una escritura de la misma página pasa, y la de otro sitio la rechaza la aplicación", async () => {
+    const anfitrion = "puerta.invalid:8443";
+    // Como las aplicaciones: compara el origen con el Host que recibe.
+    comunes.responder = (req, res) => {
+      const { origin, host, "sec-fetch-site": sitio } = req.headers;
+      const propia = origin === `https://${host}` && sitio === "same-origin";
+      res.writeHead(propia ? 200 : 403).end();
+    };
+    const escribir = (origen: string, sitio: string) => {
+      const cabeceras: [string, string][] = [
+        ["Host", anfitrion],
+        ["X-Forwarded-Host", "otro.invalid"],
+        ["Origin", origen],
+        ["Sec-Fetch-Site", sitio],
+      ];
+      return ir("/desarrollo/api/x", [SESION, ...cabeceras], "POST", "x");
+    };
+    expect((await escribir(`https://${anfitrion}`, "same-origin")).estado).toBe(200);
+    expect((await escribir("https://otro.invalid", "cross-site")).estado).toBe(403);
+    expect((await escribir("https://otro.invalid", "same-origin")).estado).toBe(403);
+
+    expect(comunes.recibidas).toHaveLength(3);
+    const ajena = comunes.recibidas[1] as Recibida;
+    expect(valores(ajena, "Host")).toEqual([anfitrion]);
+    expect(valores(ajena, "X-Forwarded-Host")).toEqual([anfitrion]);
+    expect(valores(ajena, "Origin")).toEqual(["https://otro.invalid"]);
+    expect(valores(ajena, "Sec-Fetch-Site")).toEqual(["cross-site"]);
   });
 
   it("una correlación mal formada se sustituye", async () => {
