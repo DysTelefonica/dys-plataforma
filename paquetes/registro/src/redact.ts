@@ -132,6 +132,7 @@ function sanitizeInternal(value: unknown, depth: number, seen: WeakSet<object>):
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? undefined : value.toISOString();
 
   if (typeof value !== "object") return sanitizeString(String(value));
+  if (value instanceof Error) return serializeError(value);
 
   if (seen.has(value)) return "[Circular]";
   if (depth >= MAX_DEPTH) return "[MaxDepth]";
@@ -196,24 +197,49 @@ export function redactHeaders(
   return out;
 }
 
-export function serializeError(err: unknown): ErrorLogContext {
-  if (err instanceof Error) {
-    const withCode = err as Error & { code?: unknown };
-    const code =
-      typeof withCode.code === "string" || typeof withCode.code === "number"
-        ? String(withCode.code)
-        : undefined;
-    const result: ErrorLogContext = {
-      type: err.name || "Error",
-      message: sanitizeString(err.message || "Unexpected error"),
-    };
-    if (code) result.code = code;
-    if (err.stack) result.stack_trace = sanitizeString(err.stack, MAX_STACK_LENGTH);
-    return result;
-  }
+/** Una línea de la pila con su sitio en el código: `    at función (fichero:línea:columna)`. */
+const LINEA_DE_PILA = /^\s+at .*(?::\d+:\d+\)?|\(native\)|<anonymous>\)?)$/;
+/** Un código de error o un nombre del esquema: nunca texto libre. */
+const IDENTIFICADOR = /^[\w$.-]{1,64}$/;
+const MAX_ERRORES_ANIDADOS = 5;
+const MAX_NIVELES_DE_ERROR = 4;
 
-  return {
-    type: typeof err,
-    message: sanitizeString(String(err)),
-  };
+function identificador(valor: unknown): string | undefined {
+  if (typeof valor === "number") return String(valor);
+  return typeof valor === "string" && IDENTIFICADOR.test(valor) ? valor : undefined;
+}
+
+/** La pila empieza repitiendo el mensaje, que puede ocupar varias líneas: solo se conserva dónde ocurrió. */
+function pilaSinMensaje(err: Error): string | undefined {
+  if (typeof err.stack !== "string") return undefined;
+  const inicio = err.message ? err.stack.indexOf(err.message) : -1;
+  const resto = inicio === -1 ? err.stack : err.stack.slice(inicio + err.message.length);
+  const lineas = resto.split("\n").filter((linea) => LINEA_DE_PILA.test(linea));
+  return lineas.length > 0 ? sanitizeString(lineas.join("\n"), MAX_STACK_LENGTH) : undefined;
+}
+
+/**
+ * Lo que se puede registrar de un error. Su mensaje no: el de PostgreSQL lleva valores de las filas, igual que
+ * `detail`, `where`, `query` y `parameters`. Quedan el tipo, el código, lo que nombra el esquema y la pila; el texto
+ * que explica el fallo lo escribe quien lo registra.
+ */
+export function serializeError(err: unknown, nivel = 1): ErrorLogContext {
+  if (!(err instanceof Error)) return { type: typeof err };
+  const { code, table, column, constraint, errors } = err as Error & Record<string, unknown>;
+  const result: ErrorLogContext = { type: identificador(err.name) ?? "Error" };
+  for (const [clave, valor] of Object.entries({ code, table, column, constraint })) {
+    const texto = identificador(valor);
+    if (texto) result[clave as "code" | "table" | "column" | "constraint"] = texto;
+  }
+  const pila = pilaSinMensaje(err);
+  if (pila) result.stack_trace = pila;
+  if (nivel < MAX_NIVELES_DE_ERROR) {
+    if (err.cause !== undefined) result.cause = serializeError(err.cause, nivel + 1);
+    if (Array.isArray(errors)) {
+      result.errors = errors
+        .slice(0, MAX_ERRORES_ANIDADOS)
+        .map((e) => serializeError(e, nivel + 1));
+    }
+  }
+  return result;
 }

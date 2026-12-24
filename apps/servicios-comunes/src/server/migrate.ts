@@ -1,3 +1,4 @@
+import { createLogger } from "@dys/registro";
 import { loadDatabaseUrl } from "./config.js";
 import { createDb } from "./db.js";
 import { crearMigrator } from "./migrator.js";
@@ -9,6 +10,10 @@ for (const r of results ?? []) {
 }
 await db.destroy();
 if (error) {
-  console.error("migration failed", error);
+  createLogger({
+    serviceName: "servicios-comunes",
+    environment: process.env.NODE_ENV === "production" ? "pro" : (process.env.NODE_ENV ?? "dev"),
+    version: process.env.APP_COMMIT,
+  }).fatal("db.migrate", "Database migration failed", error);
   process.exit(1);
 }
