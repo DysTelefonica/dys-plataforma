@@ -14,6 +14,8 @@ import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { crearBloqueoPorDireccion, crearLimiteIp, type Entorno, registrarAuth } from "./auth.js";
 import type { Database } from "./db.js";
+import { registrarPase } from "./pase.js";
+import type { ClavesPase } from "./pase-claves.js";
 import type { ProveedorResumen } from "./resumen.js";
 import { resumenSintetico } from "./resumen-sintetico.js";
 import { registrarAvisos } from "./rutas-avisos.js";
@@ -35,6 +37,8 @@ export type AppOptions = {
   trustProxy?: boolean | number | string[];
   /** Por defecto, ninguna aplicación tiene versión web y no es un entorno de pruebas. */
   entorno?: Entorno;
+  /** Claves para firmar el pase de las aplicaciones; sin ellas no se dan pases. */
+  clavesPase?: ClavesPase;
   /** Plugins extra, registrados tras el control de suplantación. Hoy solo los usan las pruebas. */
   plugins?: FastifyPluginAsync[];
   /** Registro estructurado de `@dys/registro`; por defecto, a la salida estándar y desactivado en las pruebas. Las pruebas del registro lo capturan con él. */
@@ -60,6 +64,7 @@ export async function buildApp({
   ahora = () => new Date(),
   trustProxy = false,
   entorno = { aplicacionesWeb: new Map(), entornoPruebas: false },
+  clavesPase,
   plugins = [],
   logger = createLogger({
     serviceName: "lanzadera-web",
@@ -108,6 +113,7 @@ export async function buildApp({
   registrarAuth(app, { db, ahora }, entorno, limite, bloqueo);
   registrarPersonas(app, { db, ahora }, limite, bloqueo);
   registrarSuplantacion(app, { db, ahora });
+  if (clavesPase) registrarPase(app, { db, ahora }, clavesPase);
   registrarAvisos(app, { db, ahora });
   registrarResumen(app, { db, ahora }, resumen);
   for (const plugin of plugins) await app.register(plugin);

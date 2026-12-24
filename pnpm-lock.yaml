@@ -105,6 +105,9 @@ importers:
 
   apps/lanzadera:
     dependencies:
+      '@dys/identidad':
+        specifier: workspace:*
+        version: link:../../paquetes/identidad
       '@dys/registro':
         specifier: workspace:*
         version: link:../../paquetes/registro
@@ -120,6 +123,9 @@ importers:
       fastify:
         specifier: ^5.12.9
         version: 5.12.9
+      jose:
+        specifier: ^6.3.1
+        version: 6.3.1
       kysely:
         specifier: ^0.29.9
         version: 0.29.9

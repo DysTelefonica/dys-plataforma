@@ -12,11 +12,13 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/lanzadera/package.json apps/lanzadera/
 COPY paquetes/pruebas-pg/package.json paquetes/pruebas-pg/
 COPY paquetes/ui/package.json paquetes/ui/
+COPY paquetes/identidad/package.json paquetes/identidad/
 COPY paquetes/registro/package.json paquetes/registro/
 
 FROM base AS build
 RUN pnpm install --frozen-lockfile --filter lanzadera-web...
 COPY paquetes/ui paquetes/ui
+COPY paquetes/identidad paquetes/identidad
 COPY paquetes/registro paquetes/registro
 COPY apps/lanzadera apps/lanzadera
 RUN pnpm --filter lanzadera-web build
@@ -32,6 +34,10 @@ ENV NODE_ENV=production \
 WORKDIR /app/apps/lanzadera
 COPY --from=prod-deps /app/node_modules /app/node_modules
 COPY --from=prod-deps /app/apps/lanzadera/node_modules ./node_modules
+# El servidor importa `@dys/identidad` en ejecución: lleva su `dist/` y sus propias dependencias.
+COPY --from=prod-deps /app/paquetes/identidad/node_modules /app/paquetes/identidad/node_modules
+COPY --from=build /app/paquetes/identidad/package.json /app/paquetes/identidad/package.json
+COPY --from=build /app/paquetes/identidad/dist /app/paquetes/identidad/dist
 # El enlace del workspace (node_modules/@dys/registro) apunta a /app/paquetes/registro.
 COPY --from=build /app/paquetes/registro/package.json /app/paquetes/registro/package.json
 COPY --from=build /app/paquetes/registro/dist /app/paquetes/registro/dist

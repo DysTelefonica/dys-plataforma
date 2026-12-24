@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { ApiError, iniciarSesion } from "./api";
 import { Icon } from "./Icon";
+import { rutaDeVuelta } from "./volver";
 
 function mensaje(error: unknown): string {
   if (error instanceof ApiError && error.status === 401) return error.message;
@@ -14,7 +15,11 @@ export function Login() {
   const [password, setPassword] = useState("");
   const entrar = useMutation({
     mutationFn: () => iniciarSesion(email, password),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["me"] }),
+    onSuccess: () => {
+      const vuelta = rutaDeVuelta(window.location.search);
+      if (vuelta) window.location.assign(vuelta);
+      else return queryClient.invalidateQueries({ queryKey: ["me"] });
+    },
   });
 
   function enviar(e: FormEvent) {
