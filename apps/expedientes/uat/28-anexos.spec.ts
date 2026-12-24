@@ -187,7 +187,10 @@ test(titulo("U56"), async ({ page }) => {
   await page.getByRole("button", { name: "Registrar", exact: true }).click();
   await expect(page.getByText("Expediente registrado.")).toBeVisible();
   const enlace = valorCampo(page, "Acceso a SharePoint").getByRole("link");
-  await expect(enlace).toHaveAttribute("href", "https://sharepoint.ejemplo.invalid/uat/expediente-26");
+  await expect(enlace).toHaveAttribute(
+    "href",
+    "https://sharepoint.ejemplo.invalid/uat/expediente-26",
+  );
   await expect(enlace).toHaveAttribute("target", "_blank");
   expect(antes).not.toBe("https://sharepoint.ejemplo.invalid/uat/expediente-26");
   await foto(page, "U56", "enlace-valido");

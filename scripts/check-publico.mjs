@@ -44,16 +44,17 @@ const EXCEPCIONES = {
   "apps/expedientes/src/server/migrations/web/0009_mapeo_lanzadera.ts": ["correo-ejemplo-prueba"],
   // Metadatos de paquetes de terceros (correo de su autor en el aviso de un paquete obsoleto).
   "pnpm-lock.yaml": ["direccion-entorno"],
-  // Pendientes de cambiar de dominio en el PR de Lanzadera; no son de Expedientes (provisional).
-  "apps/lanzadera/AGENTS.md": ["correo-ejemplo-prueba"],
-  "apps/lanzadera/tests/helpers.ts": ["correo-ejemplo-prueba"],
-  "apps/lanzadera/tests/contrasenas.test.ts": ["correo-ejemplo-prueba"],
-  "apps/lanzadera/tests/personas.test.ts": ["correo-ejemplo-prueba"],
-  "apps/lanzadera/tests/rol-lectura.test.ts": ["correo-ejemplo-prueba"],
-  ".agents/skills/postgresql-contrato/SKILL.md": ["correo-ejemplo-prueba"],
 };
 
 const SOLO_LOCAL = /(?:^|\/)docs-local\/|(?:^|\/)docs\/uat\/(?:evidencias\/|ejecucion-|uat-(?:dev|staging)-)/;
+
+// Aquí solo va código: la documentación vive en el repositorio privado (skill `documentacion-privada`).
+const CARPETA_DE_DOCUMENTACION = /^(?:(?:apps|paquetes)\/[^/]+\/)?(?:docs|design|deploy|infra|odd)\//;
+const DOCUMENTO = /\.(?:mdx?|docx?|xlsx?|pptx?|pdf|png|jpe?g|gif|webp)$/i;
+const DOCUMENTO_ADMITIDO =
+  /^(?:README|AGENTS|CLAUDE)\.md$|^(?:apps|paquetes)\/[^/]+\/README\.md$|^\.agents\/(?:skills|skills-puente)\/documentacion-privada\//;
+const esDocumentacion = (f) =>
+  CARPETA_DE_DOCUMENTACION.test(f) || (DOCUMENTO.test(f) && !DOCUMENTO_ADMITIDO.test(f));
 
 const huellaDe = (texto) => createHash("sha256").update(texto).digest("hex");
 const hostAdmitido = (host) => {
@@ -97,6 +98,10 @@ export function comprobarPublico(raiz, ficheros, { huellas = HUELLAS_CLAVES } = 
     }
     if (SOLO_LOCAL.test(fichero)) {
       infracciones.push({ fichero, motivo: "documentación que no se sube (docs-local, informes y capturas de pruebas)" });
+      continue;
+    }
+    if (esDocumentacion(fichero)) {
+      infracciones.push({ fichero, motivo: "documentación: va en el repositorio privado dys-plataforma-docs" });
       continue;
     }
     const ruta = join(raiz, fichero);

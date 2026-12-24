@@ -24,29 +24,29 @@ function con(ficheros, comprobar, opciones) {
 }
 
 test("rechaza backends y copias de bases de datos", () => {
-  con({ "Datos.accdb": "", "copia.BAK": "", "a.md": "texto" }, (r) =>
+  con({ "Datos.accdb": "", "copia.BAK": "", "README.md": "texto" }, (r) =>
     assert.deepEqual(r.map((i) => i.fichero), ["Datos.accdb", "copia.BAK"]),
   );
 });
 
 test("rechaza una clave literal de conexión sin mostrar su valor", () => {
-  con({ "a.md": `uno\nx;PWD=***;PWD${"="}inventada1\n` }, (r) => {
+  con({ "README.md": `uno\nx;PWD=***;PWD${"="}inventada1\n` }, (r) => {
     assert.equal(r.length, 1);
-    assert.equal(r[0].fichero, "a.md:2");
+    assert.equal(r[0].fichero, "README.md:2");
     assert.doesNotMatch(JSON.stringify(r), /inventada1/);
   });
 });
 
 test("admite variables y marcadores", () => {
-  con({ "a.md": 'x;PWD=***\nx;PWD=<clave>\nx;PWD=$env:CLAVE\n"x;PWD=" & clave\nx;PWD=;\n' }, (r) => assert.deepEqual(r, []));
+  con({ "README.md": 'x;PWD=***\nx;PWD=<clave>\nx;PWD=$env:CLAVE\n"x;PWD=" & clave\nx;PWD=;\n' }, (r) => assert.deepEqual(r, []));
 });
 
 test("rechaza usuarios, claves de desarrollo y direcciones de entornos en los documentos, sin mostrar su valor", () => {
   const correo = ["ana.prueba", EJEMPLO_TEST].join("@");
   const clave = ["clave", "ejemplo", "1"].join("-");
   const direccion = ["algo", "entorno", "empresa", "es"].join(".");
-  con({ "a.md": `${correo}\n${clave}\nhttps://${direccion}/x\nlimpio\n` }, (r) => {
-    assert.deepEqual(r.map((i) => i.fichero), ["a.md:1", "a.md:2", "a.md:3"]);
+  con({ "README.md": `${correo}\n${clave}\nhttps://${direccion}/x\nlimpio\n` }, (r) => {
+    assert.deepEqual(r.map((i) => i.fichero), ["README.md:1", "README.md:2", "README.md:3"]);
     assert.doesNotMatch(JSON.stringify(r), /ana\.prueba|ejemplo-1|algo\.entorno/);
   });
 });
@@ -107,11 +107,11 @@ test("rechaza direcciones de entornos (URL y dominio de correo) fuera de la list
     {
       "a.ts": `const u = "https://${maquina}/api";\n`,
       "b.ps1": `$d = 'postgres://usuario:clave@${maquina}:5432/base'\n`,
-      "c.md": `Escriba a persona@${maquina}.\n`,
+      "README.md": `Escriba a persona@${maquina}.\n`,
       "d.ts": `const ip = "http://${["10", "20", "30", "40"].join(".")}:8000";\n`,
     },
     (r) => {
-      assert.deepEqual(r.map((i) => i.fichero), ["a.ts:1", "b.ps1:1", "c.md:1", "d.ts:1"]);
+      assert.deepEqual(r.map((i) => i.fichero), ["a.ts:1", "b.ps1:1", "README.md:1", "d.ts:1"]);
       assert.ok(r.every((i) => i.motivo === "dirección de un entorno"));
       assert.doesNotMatch(JSON.stringify(r), /servidor01|10\.20\.30/);
     },
@@ -169,4 +169,16 @@ test("la excepción nombrada de la migración 0009 solo exime el dominio de ejem
   con({ [migracion]: `const c = "x@${["servidor", "empresa", "es"].join(".")}";\n` }, (r) =>
     assert.deepEqual(r.map((i) => i.motivo), ["dirección de un entorno"]),
   );
+});
+
+test("rechaza la documentación: va en el repositorio privado", () => {
+  const fuera = ["docs/a.txt", "apps/x/docs/b.json", "apps/x/deploy/pruebas/compose.yml", "odd/tasks/t.md", "PLAN.md", "apps/x/AGENTS.md", "apps/x/captura.png", ".agents/skills/otra/SKILL.md"];
+  const r = comprobarPublico(tmpdir(), fuera);
+  assert.deepEqual(r.map((i) => i.fichero), fuera);
+  assert.ok(r.every((i) => i.motivo.startsWith("documentación: va en el repositorio privado")));
+});
+
+test("admite los README, los punteros para las IAs y el código cuya ruta contiene «docs»", () => {
+  const dentro = ["README.md", "AGENTS.md", "CLAUDE.md", "apps/x/README.md", "paquetes/p/README.md", ".agents/skills-puente/documentacion-privada/SKILL.md", "apps/x/src/docs/ruta.ts"];
+  assert.deepEqual(comprobarPublico(tmpdir(), dentro), []);
 });
