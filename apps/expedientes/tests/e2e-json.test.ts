@@ -15,8 +15,7 @@ import { crearBd } from "./pg.js";
 
 /**
  * Paridad con el legacy: referencia generada por Automatización con el VBA de 00_EXPEDIENTES
- * (https://github.com/DysTelefonica/expedientes-web/issues/42#issuecomment-7839871246, copia en
- * odd/referencia-paridad-42.md). Datos sintéticos. Los bytes se guardan en gzip+base64 porque el
+ * (copia en odd/referencia-paridad-42.md). Datos sintéticos. Los bytes se guardan en gzip+base64 porque el
  * CRLF de `JSONGenerado` no sobrevive a la normalización de finales de línea de git.
  */
 const SHA256 = {

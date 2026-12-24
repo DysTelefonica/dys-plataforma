@@ -670,7 +670,7 @@ describe("forma legacy", () => {
       `${a.origen} ${a.nombre}`.localeCompare(`${b.origen} ${b.nombre}`, "en");
     expect([...r.rows].sort(orden)).toEqual(esperadas.sort(orden));
 
-    // Sin FK hacia usuarios (#290): un id de usuario opaco cualquiera es válido.
+    // Sin FK hacia usuarios: un id de usuario opaco cualquiera es válido.
     await bd.db
       .insertInto("expedientes_legacy.tbexpedientes")
       .values({ idresponsablecalidad: 987654, idusuariocreacion: "usr-0001" })

@@ -21,7 +21,7 @@ import {
 import { type BdTemporal, crearBd } from "./pg.js";
 
 /*
- * NC-1 (#45, odd/tasks/nc1-juridicaexp.md): `TbNoConformidades.JuridicaExp` = CadenaContratistas del expediente,
+ * NC-1 (odd/tasks/nc1-juridicaexp.md): `TbNoConformidades.JuridicaExp` = CadenaContratistas del expediente,
  * en la misma transacción que cada cambio de empresas. La regla es `Expediente.GetCadenaJerarquica("MAIN")`
  * (classes/Expediente.cls:777-873) y el UPDATE es `ActualizarNCsContratistas` (modules/FUNCIONES UTILES.bas:5442-5467).
  * El fixture es el de la parte Empresas (uat/datos/preparacion-empresas.sql, sección NC-1), el mismo de la UAT; los

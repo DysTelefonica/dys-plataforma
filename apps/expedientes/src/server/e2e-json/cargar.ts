@@ -204,7 +204,7 @@ const COLECCIONES: readonly Coleccion[] = [
 /**
  * Los miembros de la familia como `data[]`, en el orden del legacy: `Nz(OrdinalE2E, 2147483647)` e
  * IDExpediente. Responsables de calidad y seguridad y el responsable de cada fila se leen de
- * `lanzadera_legacy.tbusuariosaplicaciones` (la persona es de la Lanzadera, issue #86); sin persona,
+ * `lanzadera_legacy.tbusuariosaplicaciones` (la persona es de la Lanzadera); sin persona,
  * `null`. `gradoclasificacion` y `organocontratacion` van siempre a `null` (en la consulta del legacy
  * son `Null AS ...`).
  */
