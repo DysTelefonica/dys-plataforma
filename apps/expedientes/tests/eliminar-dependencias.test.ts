@@ -135,23 +135,6 @@ const CASOS: Caso[] = [
       }),
   },
   {
-    nombre: "agedys tbexpedientesanualidades.idexpediente",
-    aplicacion: "AGEDYS",
-    mensaje: una("AGEDYS"),
-    poner: (id) =>
-      poner(bd, `${A}.tbexpedientesanualidades`, "idanualidad", sig(), { idexpediente: id }),
-  },
-  {
-    nombre: "agedys tbexpedientescodigocompras.idexpediente",
-    aplicacion: "AGEDYS",
-    mensaje: una("AGEDYS"),
-    poner: (id) =>
-      poner(bd, `${A}.tbexpedientescodigocompras`, "id", sig(), {
-        idexpediente: id,
-        codcompras: "C-1",
-      }),
-  },
-  {
     nombre: "agedys tbfacturascliente.idexpediente",
     aplicacion: "AGEDYS",
     mensaje: una("AGEDYS"),
@@ -246,12 +229,6 @@ const CASOS_SIN_LISTA: Caso[] = [
       poner(bd, `${H}.tbusuariossubcontratas`, "idsubcontrata", sig(), { idexpediente: id }),
   },
   {
-    nombre: "hpst tbusuariosentidades.idexpediente",
-    aplicacion: "HPS",
-    mensaje: una("HPS"),
-    poner: (id) => poner(bd, `${H}.tbusuariosentidades`, "id", sig(), { idexpediente: id }),
-  },
-  {
     nombre:
       "noconformidades tbnoconformidades.expediente = CodExp, sin distinguir mayúsculas (Access)",
     aplicacion: "No Conformidades",
@@ -335,14 +312,11 @@ const CASOS_SIN_LISTA: Caso[] = [
 
 const TABLAS_FIXTURE: [string, string][] = [
   [`${A}.tbproyectos`, "id_proyectos"],
-  [`${A}.tbexpedientesanualidades`, "idanualidad"],
-  [`${A}.tbexpedientescodigocompras`, "id"],
   [`${A}.tbgtvcontratosexpedientes`, "id"],
   [`${R}.tbproyectos`, "idproyecto"],
   [`${H}.tbusuarios`, "id"],
   [`${H}.tbusuarioshistoricos`, "id"],
   [`${H}.tbusuariossubcontratas`, "idsubcontrata"],
-  [`${H}.tbusuariosentidades`, "id"],
   [`${N}.tbnoconformidades`, "idnoconformidad"],
   [`${S}.tbsolicitudes`, "idsolicitud"],
   [`${C}.tbsolicitudes`, "idsolicitud"],
@@ -697,14 +671,17 @@ describe("S2 y S3: un caso por tabla y columna de la lista", () => {
       codproyectos: "DPD-DEP-B",
       idexpediente: X,
     });
-    await poner(bd, `${A}.tbexpedientesanualidades`, "idanualidad", sig(), { idexpediente: X });
+    await poner(bd, `${A}.tbgtvcontratosexpedientes`, "id", sig(), {
+      idgtvcontrato: sig(),
+      idexpediente: X,
+    });
     const riesgo = sig();
     // La misma fila acierta por CodExp y por id: cuenta una vez.
     await poner(bd, `${R}.tbproyectos`, "idproyecto", riesgo, {
       proyecto: COD_EXP,
       idexpediente: X,
     });
-    await poner(bd, `${H}.tbusuariosentidades`, "id", sig(), { idexpediente: X });
+    await poner(bd, `${H}.tbusuarioshistoricos`, "id", sig(), { idexpediente: X });
     await poner(bd, `${N}.tbnoconformidades`, "idnoconformidad", sig(), {
       codigonoconformidad: "NC-DEP-9",
       expediente: COD_S4H,
@@ -742,6 +719,30 @@ describe("S2 y S3: un caso por tabla y columna de la lista", () => {
       ].join("\n"),
     });
     expect(await filasDe(X)).toEqual(antes);
+  });
+
+  it("un expediente con anualidades propias y sin más usos se elimina (200), y sus anualidades también", async () => {
+    // Las anualidades propias son las de `expedientes_legacy`; ninguna otra aplicación usa el expediente.
+    const propias = (id: number) =>
+      sql<{ n: number }>`SELECT count(*)::int AS n FROM expedientes_legacy.tbexpedientesanualidades
+        WHERE idexpediente = ${id}`
+        .execute(bd.db)
+        .then((r) => r.rows[0]?.n);
+    await sql`INSERT INTO expedientes_legacy.tbexpedientesanualidades (idexpediente, "año")
+      VALUES (${X}, 2025), (${X}, 2026), (${OTRO}, 2026)`.execute(bd.db);
+    expect(await propias(X)).toBe(2);
+    try {
+      const res = await eliminar(X);
+      expect(res.statusCode, res.body).toBe(200);
+      expect(res.json()).toEqual({ id: X, idpadre: null });
+      expect(await existe(X)).toBe(false);
+      expect(await propias(X)).toBe(0);
+      // Las anualidades de otro expediente no se tocan.
+      expect(await propias(OTRO)).toBe(1);
+    } finally {
+      await sql`DELETE FROM expedientes_legacy.tbexpedientesanualidades
+        WHERE idexpediente IN (${X}, ${OTRO})`.execute(bd.db);
+    }
   });
 
   it("un expediente libre se elimina (200) con la comprobación real en marcha", async () => {
@@ -870,7 +871,7 @@ describe("falla cerrado: no se puede comprobar el uso en otra aplicación (503)"
   it.each([
     ["agedys_legacy.tbfacturascliente", "AGEDYS"],
     ["gestion_riesgos_legacy.tbproyectos", "Gestión de Riesgos"],
-    ["hpst_legacy.tbusuariosentidades", "HPS"],
+    ["hpst_legacy.tbusuarioshistoricos", "HPS"],
     ["noconformidades_legacy.tbnoconformidades", "No Conformidades"],
     ["solicitudes_hps_legacy.tbsolicitudes", "Solicitudes HPS"],
     ["condor_legacy.tbsolicitudes", "Condor"],

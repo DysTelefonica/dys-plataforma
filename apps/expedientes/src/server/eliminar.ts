@@ -27,8 +27,9 @@ import {
  * que el borrado, cuenta las filas que lo usan en TODAS las aplicaciones vivas (las cuatro que mira el Access y
  * las columnas que el Access no mira) y, si hay alguna, rechaza con un 409 que nombra cada aplicación y sus filas
  * (los textos del Access se conservan para las cuatro). Si no puede leer una tabla, 503 y no borra nada.
- * Las 14 columnas `idexpediente` de otras aplicaciones tienen clave ajena hacia `tbexpedientes` (ON DELETE NO ACTION,
- * réplica 0020, odd/tasks/fk-idexpediente.md): si, pese al recuento, una fila las sigue usando, el DELETE falla con
+ * Las 11 columnas `idexpediente` de otras aplicaciones tienen clave ajena hacia `tbexpedientes` (ON DELETE NO ACTION,
+ * réplica 0020 menos las tres que retira la 0021, odd/tasks/fk-idexpediente.md): si,
+ * pese al recuento, una fila las sigue usando, el DELETE falla con
  * 23503; se deshace a un SAVEPOINT, se recuenta en la misma transacción y se responde 409 (nunca 500).
  */
 
@@ -130,7 +131,7 @@ export function registrarEliminar(
         if (derivados.rows.length) throw new Rechazo(409, DERIVADOS);
 
         // Con la fila bloqueada y en esta misma transacción: ninguna acción de la web puede enlazar el
-        // expediente entre la comprobación y el borrado. Las otras aplicaciones no bloquean esta fila, pero sus 14
+        // expediente entre la comprobación y el borrado. Las otras aplicaciones no bloquean esta fila, pero sus 11
         // columnas `idexpediente` tienen clave ajena hacia `tbexpedientes` (NO ACTION): no pueden dejar una fila
         // huérfana, y si una usa el expediente después del recuento el DELETE falla con 23503 (más abajo). Siguen sin
         // clave ajena la cola y los enlaces de E2E (`tbe2ecola`, `tbe2eenlaces`), que se recuentan, no se protegen.
