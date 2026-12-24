@@ -113,6 +113,16 @@ export type EntradasAplicacionTable = {
   resultado: "entrada" | "sin_acceso" | "solo_lectura" | "suplantacion_terminada";
 };
 
+export type AccesosSesionTable = {
+  id: Generated<number>;
+  momento: Date;
+  evento: "entrada" | "rechazo" | "salida" | "caducidad";
+  motivo: "contrasena" | "bloqueo" | "no_activa" | "desconocida" | null;
+  usuario_id: number | null;
+  sesion_id: string | null;
+  ip: string | null;
+};
+
 export type Database = {
   usuarios: UsuariosTable;
   aplicaciones: AplicacionesTable;
@@ -123,6 +133,7 @@ export type Database = {
   enlaces_acceso: EnlacesAccesoTable;
   auditoria_administracion: AuditoriaAdministracionTable;
   entradas_aplicacion: EntradasAplicacionTable;
+  accesos_sesion: AccesosSesionTable;
 };
 
 export type CreateDbOptions = {
