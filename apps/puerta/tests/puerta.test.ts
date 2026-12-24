@@ -406,6 +406,18 @@ describe("cabeceras y registros", () => {
     expect(valores(unica(lanzadera), "X-Correlation-ID")).toEqual(["correlacion-1234"]);
   });
 
+  it("conserva lo que una aplicación necesita para saber si la petición es del mismo origen", async () => {
+    const origen: [string, string][] = [
+      ["Origin", "https://puerta.invalid"],
+      ["Sec-Fetch-Site", "same-origin"],
+    ];
+    await ir("/desarrollo/api/x", [SESION, ...origen], "POST", "x");
+    const recibida = unica(comunes);
+    for (const [n, v] of [["Host", "puerta.invalid"], ...origen] as [string, string][]) {
+      expect(valores(recibida, n)).toEqual([v]);
+    }
+  });
+
   it("una correlación mal formada se sustituye", async () => {
     await ir("/desarrollo/", [SESION, ["X-Correlation-ID", 'x" roto']]);
     expect(valores(unica(comunes), "X-Correlation-ID")[0]).toMatch(/^[0-9a-f]{32}$/);
