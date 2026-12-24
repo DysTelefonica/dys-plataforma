@@ -2,6 +2,7 @@ import { createLogger } from "@dys/registro";
 import { loadDatabaseUrl } from "./config.js";
 import { createDb } from "./db.js";
 import { migrar } from "./migrator.js";
+import { MigracionRechazada } from "./replica.js";
 
 const db = createDb(loadDatabaseUrl());
 // La réplica de lanzadera_legacy solo se crea con MIGRAR_REPLICA=1 (bases desechables); si no, no hay DDL sobre *_legacy.
@@ -17,6 +18,10 @@ if (error) {
       process.env.SERVICE_ENV ??
       (process.env.NODE_ENV === "production" ? "pro" : (process.env.NODE_ENV ?? "dev")),
     version: process.env.APP_COMMIT,
-  }).fatal("db.migrate", "Database migration failed", error);
+  }).fatal(
+    "db.migrate",
+    error instanceof MigracionRechazada ? error.message : "Database migration failed",
+    error,
+  );
   process.exit(1);
 }
