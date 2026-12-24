@@ -15,7 +15,9 @@ const APLICACION = "parada-ordenada";
 const PLAZO_DOCKER_MS = 10_000;
 
 let bd: BdTemporal;
+/** Mira la actividad. No puede ser la que bloquea: en una transacción, `pg_stat_activity` no se refresca. */
 let admin: pg.Client;
+let bloqueo: pg.Client;
 let servidor: ChildProcess;
 let origen: string;
 let salida = "";
@@ -30,11 +32,11 @@ async function puertoLibre(): Promise<number> {
 }
 
 async function esperar(condicion: () => Promise<boolean>, que: string): Promise<void> {
-  for (let i = 0; i < 300; i++) {
+  for (let i = 0; i < 100; i++) {
     if (await condicion()) return;
     await new Promise((r) => setTimeout(r, 100));
   }
-  throw new Error(`No se cumplió en 30 s: ${que}\n${salida}`);
+  throw new Error(`No se cumplió en 10 s: ${que}\n${salida}`);
 }
 
 const conexiones = async (filtro = "") =>
@@ -54,8 +56,8 @@ const acciones = () =>
 
 /** Deja una petición a medias: un inicio de sesión que espera a la tabla de usuarios, bloqueada por la prueba. */
 async function peticionEnCurso(): Promise<{ respuesta: Promise<Response> }> {
-  await admin.query("BEGIN");
-  await admin.query("LOCK TABLE expedientes.usuarios IN ACCESS EXCLUSIVE MODE");
+  await bloqueo.query("BEGIN");
+  await bloqueo.query("LOCK TABLE expedientes.usuarios IN ACCESS EXCLUSIVE MODE");
   const respuesta = fetch(`${origen}/api/auth/login`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -79,6 +81,8 @@ describe.skipIf(process.platform === "win32")("parada ordenada del servidor", ()
   beforeEach(async () => {
     admin = new pg.Client({ connectionString: bd.url });
     await admin.connect();
+    bloqueo = new pg.Client({ connectionString: bd.url });
+    await bloqueo.connect();
     const puerto = await puertoLibre();
     origen = `http://127.0.0.1:${puerto}`;
     const url = new URL(bd.url);
@@ -108,6 +112,7 @@ describe.skipIf(process.platform === "win32")("parada ordenada del servidor", ()
   });
   afterEach(async () => {
     servidor.kill("SIGKILL");
+    await bloqueo.end();
     await admin.end();
   });
 
@@ -128,12 +133,13 @@ describe.skipIf(process.platform === "win32")("parada ordenada del servidor", ()
       );
       expect(servidor.exitCode).toBeNull();
 
-      await admin.query("COMMIT");
+      await bloqueo.query("COMMIT");
       expect((await respuesta).status).toBe(401);
       expect(await fin).toEqual([0, null]);
       expect(acciones().filter((a) => a === "service.stop")).toHaveLength(1);
-      expect(await conexiones()).toBe(0);
+      await esperar(async () => (await conexiones()) === 0, "no queda ninguna conexión en la base");
     },
+    30_000,
   );
 
   it("si la petición no termina, sale con 1 antes de que Docker lo mate", async () => {
@@ -146,6 +152,5 @@ describe.skipIf(process.platform === "win32")("parada ordenada del servidor", ()
     expect(performance.now() - inicio).toBeLessThan(PLAZO_DOCKER_MS);
     expect(acciones()).toContain("service.stop_timeout");
     await cortada;
-    await admin.query("ROLLBACK");
   }, 30_000);
 });
