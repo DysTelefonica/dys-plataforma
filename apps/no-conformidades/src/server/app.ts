@@ -13,6 +13,7 @@ const RUTA_SALUD = "/api/healthz";
 const SIN_ACCESO = "No tiene acceso a No Conformidades. Pídalo a quien administra la Lanzadera.";
 const SUPLANTANDO =
   "No se puede entrar en No Conformidades mientras ve o actúa como otra persona. Salga antes de ese modo en la Lanzadera.";
+const ERROR_INTERNO = "Se ha producido un error interno.";
 
 export type AppOptions = {
   logger: StructuredLogger;
@@ -36,6 +37,25 @@ export async function buildApp(
     // `request.start`/`request.end` ya los emite `registerObservability`: se apaga el registro propio de Fastify.
     loggerInstance: createFastifyLogger(logger),
     logController: new LogController({ disableRequestLogging: true }),
+  });
+
+  const web = webRoot && existsSync(join(webRoot, "index.html")) ? webRoot : undefined;
+
+  // `registrarAcceso` solo pide el pase bajo /api: con una ruta en otro sitio, el servidor no arranca. Va antes que
+  // cualquier ruta o complemento, que lo heredan. La única excepción es la que registra `fastifyStatic`.
+  app.addHook("onRoute", ({ url, method }) => {
+    if (url === "/api" || url.startsWith("/api/")) return;
+    const metodos = [method].flat();
+    if (web && url === "/*" && metodos.every((m) => m === "GET" || m === "HEAD")) return;
+    throw new Error(`Ruta fuera de /api, sin control de acceso: ${metodos.join(",")} ${url}`);
+  });
+
+  // Un rechazo (4xx) se responde como venga; de un fallo, el detalle solo va al registro (`registerObservability`).
+  app.setErrorHandler((error, _request, reply) => {
+    const { statusCode, status } = error as { statusCode?: number; status?: number };
+    const estado = reply.statusCode >= 400 ? reply.statusCode : (statusCode ?? status ?? 500);
+    if (estado >= 400 && estado < 500) return reply.send(error);
+    return reply.code(500).send({ error: ERROR_INTERNO });
   });
 
   // Solo el identificador: los nombres no se registran.
@@ -67,8 +87,8 @@ export async function buildApp(
     return { nombre, rol, tablero: rol !== "tecnico" };
   });
 
-  if (webRoot && existsSync(join(webRoot, "index.html"))) {
-    await app.register(fastifyStatic, { root: webRoot });
+  if (web) {
+    await app.register(fastifyStatic, { root: web });
     app.setNotFoundHandler((request, reply) =>
       request.method === "GET" && !esApi(request)
         ? reply.sendFile("index.html")
