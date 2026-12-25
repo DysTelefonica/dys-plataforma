@@ -33,7 +33,7 @@ const trustProxySchema = z
     return lista;
   });
 
-/** `clave=https://…` separadas por comas: qué aplicaciones tienen versión web y dónde. */
+/** `clave=/ruta/` (detrás de la puerta) o `clave=https://…`, separadas por comas: qué aplicaciones tienen versión web y dónde. */
 const aplicacionesWebSchema = z
   .string()
   .default("")
@@ -48,12 +48,14 @@ const aplicacionesWebSchema = z
       if (
         !conocida ||
         webs.has(clave) ||
-        !/^https?:\/\/[^\s"'<>]+$/.test(url) ||
-        !URL.canParse(url)
+        !(
+          /^\/[a-z0-9-]+\/$/.test(url) ||
+          (/^https?:\/\/[^\s"'<>]+$/.test(url) && URL.canParse(url))
+        )
       ) {
         ctx.addIssue({
           code: "custom",
-          message: `APLICACIONES_WEB: «${clave || par}» no es una aplicación conocida, está repetida o no lleva una dirección http(s)`,
+          message: `APLICACIONES_WEB: «${clave || par}» no es una aplicación conocida, está repetida o no lleva una ruta como /expedientes/ ni una dirección http(s)`,
         });
         return z.NEVER;
       }
