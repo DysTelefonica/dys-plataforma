@@ -247,6 +247,7 @@ describe("modo «Ver como»: solo lectura", () => {
       usuario: { id: String(sujeto), nombre: NOMBRE_TRAMITADORA },
       perfil: "Tramitación",
       esAdmin: false,
+      porLanzadera: false,
       suplantacion: {
         actor: { id: String(admin1), nombre: NOMBRE_ADMINISTRADORA },
         sujeto: { id: String(sujeto), nombre: NOMBRE_TRAMITADORA },

@@ -223,7 +223,7 @@ export async function buildApp({
 
   app.get("/api/healthz", async (): Promise<Health> => ({ status: "ok", commit }));
   identidad.registrar(app);
-  registrarMe(app, ahora);
+  registrarMe(app, ahora, lanzadera !== undefined);
   registrarMostrarEstado(app, db);
   registrarTareas(app, db, ahora);
   registrarInformeTarea(app, db, ahora);
