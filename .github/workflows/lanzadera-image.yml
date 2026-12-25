@@ -1,16 +1,7 @@
 name: lanzadera-image
 
+# Solo a mano y desde main: se publica la versión revisada, no cada fusión.
 on:
-  push:
-    branches: [main]
-    paths:
-      - apps/lanzadera/**
-      - paquetes/**
-      - package.json
-      - pnpm-lock.yaml
-      - pnpm-workspace.yaml
-      - .nvmrc
-      - .github/workflows/lanzadera-image.yml
   workflow_dispatch:
 
 permissions:
@@ -19,6 +10,7 @@ permissions:
 
 jobs:
   image:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -37,8 +29,7 @@ jobs:
           file: apps/lanzadera/Dockerfile
           push: true
           build-args: APP_COMMIT=${{ github.sha }}
-          tags: |
-            ghcr.io/dystelefonica/lanzadera-web:main
-            ghcr.io/dystelefonica/lanzadera-web:sha-${{ steps.sha.outputs.short }}
+          # Sin etiqueta «main»: ninguna máquina debe actualizarse sola con lo último.
+          tags: ghcr.io/dystelefonica/lanzadera-web:sha-${{ steps.sha.outputs.short }}
           cache-from: type=gha,scope=lanzadera
           cache-to: type=gha,mode=max,scope=lanzadera
