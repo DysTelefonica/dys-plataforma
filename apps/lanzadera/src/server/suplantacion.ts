@@ -75,8 +75,11 @@ const CONFIRMACION_SIN_ACTUAR =
 const LOGIN_SUPLANTANDO = "Sal de la suplantación antes de iniciar sesión.";
 const FALTA_CONFIRMACION = "Confirma la acción: falta la cabecera X-Confirmar-Actuar.";
 
-/** ¿Va a la API? Se decide sobre la ruta decodificada, como la enruta Fastify. */
+const bajoApi = (ruta: string) => ruta === "/api" || ruta.startsWith("/api/");
+
+/** ¿Va a la API? La misma regla que `esApi` de `@dys/identidad`: se cambian juntas. Manda la ruta que Fastify ha enrutado. */
 const esApi = (request: FastifyRequest) => {
+  if (bajoApi(request.routeOptions?.url ?? "")) return true;
   let ruta = rutaDe(request);
   try {
     ruta = decodeURIComponent(ruta);
@@ -84,7 +87,7 @@ const esApi = (request: FastifyRequest) => {
     // Ruta mal codificada: se trata como API para no saltarse el control.
     return true;
   }
-  return ruta === "/api" || ruta.startsWith("/api/");
+  return bajoApi(ruta);
 };
 
 export const rutaDe = (request: FastifyRequest) => request.url.split("?")[0] ?? request.url;
