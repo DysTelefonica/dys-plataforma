@@ -1,12 +1,14 @@
 import type { BdTemporal } from "@dys/pruebas-pg";
 import { createLogger } from "@dys/registro";
 import type { Kysely } from "kysely";
+import { sql } from "kysely";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Database } from "../src/server/db.js";
-import { atajos, crearBanco, crearBaseDeDatos, foto, vaciar } from "./tablero-ayudas.js";
+import { type Abierto, abrirBanco, foto } from "./maquinas-ayudas.js";
+import { atajos, crearBaseDeDatos, vaciar } from "./tablero-ayudas.js";
 
 let bd: BdTemporal<Kysely<Database>>;
-let a: Awaited<ReturnType<typeof crearBanco>>;
+let a: Abierto;
 const salida: string[] = [];
 
 beforeAll(async () => {
@@ -19,7 +21,7 @@ beforeAll(async () => {
     stdout: { write: (l: string) => salida.push(l) },
     stderr: { write: (l: string) => salida.push(l) },
   });
-  a = await crearBanco(bd, { logger });
+  a = await abrirBanco(bd, { logger });
 });
 afterAll(async () => {
   await a.cerrar();
@@ -27,6 +29,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await vaciar(bd.db);
+  await sql`TRUNCATE desarrollo.clientes CASCADE`.execute(bd.db);
   salida.length = 0;
 });
 
@@ -252,5 +255,44 @@ describe("quién puede cambiar las personas", () => {
     expect(lista.json().map((t: { id: number }) => t.id)).toEqual([delBeta]);
     expect(lista.body).not.toContain("Solo Alfa");
     expect((await a.banco.pedir("beta", "GET", `/api/tareas/${delAlfa}`)).statusCode).toBe(404);
+  });
+});
+
+describe("máquinas y personas de la tarea", () => {
+  it("con `actualizar` cambia los resolutores; con solicitantes, 403 aunque vengan también resolutores", async () => {
+    const id = await atajos(a.banco).alta();
+    const m = await a.darDeAlta("ia-actualiza", ["leer", "actualizar"]);
+    const ok = await a.api(m.token, "PUT", `/api/tareas/${id}/personas`, {
+      resolutores: ["IA Uno", "IA Dos"],
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().resolutores).toEqual(["IA Uno", "IA Dos"]);
+    const antes = await foto(a.banco);
+    for (const cuerpo of [
+      { solicitantes: ["Otra Persona"] },
+      { solicitantes: ["Otra Persona"], resolutores: ["IA Tres"] },
+    ]) {
+      expect((await a.api(m.token, "PUT", `/api/tareas/${id}/personas`, cuerpo)).statusCode).toBe(
+        403,
+      );
+    }
+    expect(await foto(a.banco)).toBe(antes);
+    expect((await detalle(id)).movimientos.at(-1)).toMatchObject({
+      tipo: "personas",
+      autor: "IA · Cliente ia-actualiza",
+    });
+  });
+
+  it("con `administrar` cambia las dos", async () => {
+    const id = await atajos(a.banco).alta();
+    const m = await a.darDeAlta("ia-administra", ["administrar"]);
+    const res = await a.api(m.token, "PUT", `/api/tareas/${id}/personas`, {
+      solicitantes: ["Otra Persona"],
+      resolutores: ["IA Uno"],
+    });
+    expect(res.statusCode).toBe(200);
+    const d = await detalle(id);
+    expect(d.solicitantes).toEqual(["Otra Persona"]);
+    expect(d.resolutores).toEqual(["IA Uno"]);
   });
 });

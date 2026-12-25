@@ -22,7 +22,7 @@ import {
 import type { Database } from "./db.js";
 import { responderError } from "./errores.js";
 import { diaMadrid } from "./fechas.js";
-import { actorDePersona } from "./reglas.js";
+import { actorDeMaquina, actorDePersona } from "./reglas.js";
 import { registrarPantallazos } from "./rutas-pantallazos.js";
 import {
   actorDe,
@@ -49,7 +49,11 @@ import {
 export const RUTA_FICHA = "/api/tareas/:id/ficha";
 
 const NO_APLICACION = "La aplicación no existe.";
+const SIN_DETALLE = "La operación no es posible en el estado actual de la tarea.";
 
+/** Una máquina sin `leer`: puede escribir, pero no ve el contenido ni el estado de las tareas. */
+const sinLeer = (request: FastifyRequest): boolean =>
+  request.maquina !== null && !request.maquina.alcances.includes("leer");
 const SIN_PR = "Hace falta al menos una PR vinculada para pasar a prueba.";
 
 /** Solo se añaden y quitan vínculos mientras la ronda está abierta: en desarrollo y en prueba. */
@@ -118,18 +122,51 @@ export async function registrarTablero(t: Tablero): Promise<void> {
   await t.app.register(async (sub: FastifyInstance) => {
     sub.decorateRequest("actor", null);
 
+    // Las rutas del tablero admiten a un cliente máquina, salvo la que se declare `maquina: false`.
+    sub.addHook("onRoute", (ruta) => {
+      ruta.config = { maquina: true, ...ruta.config };
+    });
+
     // Sin papel (ni administrador general ni tramitador de alguna aplicación), toda la API es 403.
     sub.addHook("onRequest", async (request) => {
       const identidad = request.identidad;
       if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
-      const actor = actorDePersona(identidad, t.aplicaciones);
+      const actor = request.maquina
+        ? actorDeMaquina(request.maquina, t.aplicaciones)
+        : actorDePersona(identidad, t.aplicaciones);
       if (!actor.tienePapel) throw new Rechazo(403, "No tienes acceso al tablero.");
       request.actor = actor;
     });
 
+    // La IA no firma por nadie: el autor siempre es el del cliente, así que el que mande se ignora.
+    sub.addHook("preValidation", async (request) => {
+      const cuerpo = request.body;
+      if (
+        request.maquina &&
+        cuerpo !== null &&
+        typeof cuerpo === "object" &&
+        !Buffer.isBuffer(cuerpo)
+      ) {
+        delete (cuerpo as Record<string, unknown>).autor;
+      }
+    });
+
+    // Sin `leer`, una escritura que sale bien solo devuelve su identificador, no el contenido de la tarea.
+    sub.addHook("preSerialization", async (request, reply, payload) => {
+      if (!sinLeer(request) || request.method === "GET" || reply.statusCode >= 300) return payload;
+      if (payload === null || typeof payload !== "object") return payload;
+      const { id, codigo } = payload as { id?: unknown; codigo?: unknown };
+      return { id, ...(codigo !== undefined && { codigo }) };
+    });
+
     sub.setErrorHandler((error, request, reply) => {
       if (error instanceof Rechazo) {
-        return reply.code(error.estado).send({ error: error.message });
+        // Sin `leer`, un conflicto no cuenta en qué estado está la tarea.
+        const mensaje =
+          sinLeer(request) && (error.estado === 409 || error.estado === 422)
+            ? SIN_DETALLE
+            : error.message;
+        return reply.code(error.estado).send({ error: mensaje });
       }
       const codigo = (error as { code?: string }).code;
       if (codigo === "FST_ERR_CTP_BODY_TOO_LARGE") {
@@ -197,6 +234,10 @@ export async function registrarTablero(t: Tablero): Promise<void> {
       const actor = actorDe(request);
       exigirGlobal(actor, "crear");
       const cuerpo = parsear(altaTareaSchema, request.body);
+      // El nombre de una IA no es el de quien pide el cambio: tiene que decir quién lo pide.
+      if (actor.esMaquina && cuerpo.solicitantes === undefined) {
+        throw new Rechazo(400, "Petición no válida: solicitantes.");
+      }
       if (
         !t.aplicaciones.some((a) => a.clave === cuerpo.aplicacion) ||
         !actor.puede("crear", cuerpo.aplicacion)
@@ -551,7 +592,8 @@ export async function registrarTablero(t: Tablero): Promise<void> {
       });
     });
 
-    sub.post(RUTA_FICHA, async (request) => {
+    // Solo personas: la ruta no admite máquinas y, aparte, el papel de una máquina nunca lo permite.
+    sub.post(RUTA_FICHA, { config: { maquina: false } }, async (request) => {
       const { id, actor, tarea: previa } = await preparar(request, "enviarFicha");
       const cuerpo = parsear(fichaSchema, request.body);
       exigirPaso("ficha", previa.columna, cuerpo.resultado);
