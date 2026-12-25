@@ -150,3 +150,36 @@ caso("UAT-29", async ({ browser }) => {
   await tarjeta(p, "EXP-017").scrollIntoViewIfNeeded();
   await captura(p, "UAT-29");
 });
+
+caso("UAT-30", async ({ browser }) => {
+  const p = await entrar(browser, "admin", "catalogo");
+  await p.getByRole("link", { name: "Ver los resultados" }).click();
+  await expect(p.getByRole("heading", { level: 1 })).toHaveText(
+    "Expedientes: resultados del catálogo",
+  );
+  await expect(p.getByText("Han participado 2 personas; 0 han terminado.")).toBeVisible();
+  await expect(p.getByRole("row", { name: /EXP-008.*Discrepan 1 1 0 0/ })).toBeVisible();
+  await captura(p, "UAT-30");
+  await p.getByLabel("Solo con discrepancias").check();
+  await expect(p.getByText("1 de 143 funciones.")).toBeVisible();
+  const [descarga] = await Promise.all([
+    p.waitForEvent("download"),
+    p.getByRole("button", { name: "Exportar a Excel" }).click(),
+  ]);
+  expect(descarga.suggestedFilename()).toMatch(/^catalogo-expedientes-\d{8}\.xlsx$/);
+  await p.setViewportSize({ width: 390, height: 844 });
+  await captura(p, "UAT-30", "-estrecha");
+  const sobra = await p.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(sobra).toBe(0);
+});
+
+caso("UAT-31", async ({ browser }) => {
+  const p = await entrar(browser, "lectora", "catalogo");
+  await expect(tarjeta(p, "EXP-008")).toBeVisible();
+  await expect(p.getByRole("link", { name: "Ver los resultados" })).toHaveCount(0);
+  await p.goto("/desarrollo/catalogo/expedientes/resultados");
+  await expect(p.getByRole("alert")).toContainText("Solo la administración general");
+  await captura(p, "UAT-31");
+});

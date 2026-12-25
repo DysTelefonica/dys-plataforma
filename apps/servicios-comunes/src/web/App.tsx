@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Catalogo } from "./catalogo";
+import { ResultadosCatalogo } from "./catalogo-resultados";
+import type { RutaCatalogo } from "./catalogo-ruta";
 import { api } from "./cliente";
 import { Proveedor } from "./contexto";
 import { mensajeDe } from "./errores";
@@ -7,7 +9,7 @@ import { Sesion } from "./sesion";
 import { Tablero } from "./tablero";
 
 /** `catalogo`: la dirección pide el catálogo de funciones, no el tablero (`leerRuta`). */
-export function App({ catalogo = null }: { catalogo?: { clave: string | null } | null }) {
+export function App({ catalogo = null }: { catalogo?: RutaCatalogo | null }) {
   const consulta = useQuery({
     queryKey: ["me"],
     queryFn: ({ signal }) => api.me(signal),
@@ -36,7 +38,11 @@ export function App({ catalogo = null }: { catalogo?: { clave: string | null } |
           </div>
         ) : catalogo ? (
           // Antes de mirar el papel en el tablero: el catálogo lo responde cualquiera que entre en la aplicación.
-          <Catalogo clave={catalogo.clave} me={consulta.data} />
+          catalogo.clave && catalogo.resultados ? (
+            <ResultadosCatalogo clave={catalogo.clave} />
+          ) : (
+            <Catalogo clave={catalogo.clave} me={consulta.data} />
+          )
         ) : !consulta.data.adminGeneral && consulta.data.aplicaciones.length === 0 ? (
           <div className="note amb" role="status" style={{ maxWidth: 720 }}>
             <span>

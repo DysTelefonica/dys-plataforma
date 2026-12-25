@@ -15,7 +15,12 @@ import {
   type Vincular,
 } from "../shared/tablero";
 import { urlApi } from "./api";
-import { cuestionarioSchema, listaCatalogosSchema, respuestaSchema } from "./catalogo-schema";
+import {
+  cuestionarioSchema,
+  listaCatalogosSchema,
+  respuestaSchema,
+  resultadosSchema,
+} from "./catalogo-schema";
 import { ErrorApi, mensajeError } from "./errores";
 import { meSchema } from "./me-schema";
 
@@ -128,6 +133,8 @@ export const api = {
   catalogos: (signal?: AbortSignal) => pedir("/api/catalogos", listaCatalogosSchema, { signal }),
   catalogo: (clave: string, signal?: AbortSignal) =>
     pedir(urlCatalogo(clave), cuestionarioSchema, { signal }),
+  resultadosCatalogo: (clave: string, signal?: AbortSignal) =>
+    pedir(`${urlCatalogo(clave)}/resultados`, resultadosSchema, { signal }),
   responder: (
     clave: string,
     funcionId: string,
@@ -146,6 +153,17 @@ export const api = {
       ...o,
     }),
 };
+
+/** El Excel de los resultados, con el nombre que le pone el servidor. */
+export async function excelCatalogo(clave: string): Promise<{ libro: Blob; nombre: string }> {
+  const respuesta = await fetch(urlApi(`${urlCatalogo(clave)}/resultados.xlsx`)).catch(() => null);
+  if (!respuesta?.ok) {
+    const estado = respuesta?.status ?? 0;
+    throw new ErrorApi(estado, mensajeError(estado, undefined, false));
+  }
+  const nombre = /filename="([^"]+)"/.exec(respuesta.headers.get("content-disposition") ?? "")?.[1];
+  return { libro: await respuesta.blob(), nombre: nombre ?? "catalogo.xlsx" };
+}
 
 /** Dirección de un pantallazo para `<img src>`: misma sesión, sin cabeceras propias (es una lectura). */
 export const urlPantallazo = (tareaId: number, pantallazoId: number): string =>

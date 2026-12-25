@@ -98,3 +98,28 @@ export type Cuestionario = Pick<
   respuestas: Record<string, Respuesta>;
   terminado: boolean;
 };
+
+export type ResultadoFuncion = {
+  id: string;
+  queda: number;
+  depreca: number;
+  nose: number;
+  sinRespuesta: number;
+  comentarios: { persona: string; decision: Decision | null; texto: string }[];
+};
+
+export type ProgresoPersona = {
+  id: string;
+  nombre: string;
+  respondidas: number;
+  terminado: boolean;
+};
+
+/**
+ * `GET /api/catalogos/:aplicacion/resultados` (administrador general). `personas` son las que han participado:
+ * este servicio no sabe quién más podría hacerlo.
+ */
+export type Resultados = Pick<Cuestionario, "nombre" | "version" | "areas" | "funciones"> & {
+  personas: ProgresoPersona[];
+  resultados: ResultadoFuncion[];
+};

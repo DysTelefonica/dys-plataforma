@@ -16,7 +16,7 @@ import {
   progreso,
   progresoPorArea,
 } from "./catalogo-filtros";
-import { rutaCatalogo } from "./catalogo-ruta";
+import { rutaCatalogo, rutaResultados } from "./catalogo-ruta";
 import { api } from "./cliente";
 import { ErrorApi } from "./errores";
 import { serializarGuardados, vaciarEsperas } from "./guardado-serie";
@@ -217,6 +217,11 @@ function Cuestionario({ clave, datos, me }: { clave: string; datos: DatosCuestio
       <div className="ct-cab">
         <p className="eyebrow">Versión del documento: {datos.version}</p>
         <h1>{datos.nombre}: ¿qué funciones deben pasar a la nueva aplicación web?</h1>
+        {me.adminGeneral && (
+          <a className="lk" href={rutaResultados(clave)}>
+            Ver los resultados
+          </a>
+        )}
         <p className="ct-lead">
           Esta lista recoge, en lenguaje sencillo, todo lo que hoy permite hacer la herramienta «
           {datos.nombre}» y dónde se encuentra cada función. Les pedimos que indiquen, función por
@@ -401,13 +406,13 @@ function CargarCuestionario({ clave, me }: { clave: string; me: Me }) {
   return <Cuestionario clave={clave} datos={consulta.data} me={me} />;
 }
 
-const Cargando = () => (
+export const Cargando = () => (
   <p className="sub" role="status">
     Cargando…
   </p>
 );
 
-const NoCargado = ({ error }: { error: unknown }) => (
+export const NoCargado = ({ error }: { error: unknown }) => (
   <p className="note red" role="alert">
     <span>
       <b>No se ha podido cargar el catálogo.</b> {error instanceof ErrorApi && error.message}

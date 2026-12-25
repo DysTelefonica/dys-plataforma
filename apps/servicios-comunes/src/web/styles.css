@@ -1328,3 +1328,70 @@ fieldset.ct-op legend {
 .ct-apps .badge {
   justify-self: start;
 }
+.ct-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 10px;
+}
+.ct-res {
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  display: grid;
+  gap: 10px;
+}
+.ct-res h2 {
+  font-size: 16px;
+}
+.ct-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 24px;
+}
+.ct-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  font-weight: 600;
+}
+.ct-tabla {
+  min-width: 0;
+  overflow-x: auto;
+}
+.ct-tabla table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.ct-tabla th,
+.ct-tabla td {
+  text-align: left;
+  vertical-align: middle;
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.ct-tabla thead th {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+  background: #f6f8fc;
+  white-space: nowrap;
+}
+.ct-tabla tr.flag th[scope="row"] {
+  box-shadow: inset 4px 0 0 #b45f06;
+  padding-left: 12px;
+}
+.ct-nombre {
+  min-width: 260px;
+}
+.ct-nombre .badge {
+  margin-left: 8px;
+}
+.ct-coms {
+  display: grid;
+  gap: 4px;
+  min-width: 260px;
+}

@@ -25,6 +25,7 @@
     "@dys/registro": "workspace:*",
     "@fastify/static": "^11.0.0",
     "@node-rs/argon2": "^2.2.2",
+    "exceljs": "^4.4.0",
     "fastify": "^5.12.9",
     "jose": "^6.3.1",
     "kysely": "^0.29.9",
