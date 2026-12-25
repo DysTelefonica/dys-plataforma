@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import type { Movimiento } from "../shared/tablero";
+import { describirMovimiento } from "./historial";
+
+const mov = (extra: Partial<Movimiento>): Movimiento => ({
+  id: 1,
+  momento: "2026-12-24T10:00:00.000Z",
+  autor: "Persona Prueba01",
+  actor: null,
+  tipo: "alta",
+  de: null,
+  a: null,
+  ronda: null,
+  texto: "",
+  ...extra,
+});
+
+describe("describirMovimiento", () => {
+  it("describe el alta, el descarte y la ficha", () => {
+    expect(describirMovimiento(mov({}))).toBe("Creó la tarea en «Propuestas».");
+    expect(describirMovimiento(mov({ tipo: "descartar", texto: "Ya existe" }))).toBe(
+      "Descartó la tarea. Motivo: Ya existe",
+    );
+    expect(describirMovimiento(mov({ tipo: "ficha", a: "rechazada", ronda: 2 }))).toBe(
+      "Envió la ficha (ronda 2): rechazada.",
+    );
+  });
+
+  it("el vínculo que abre la ronda dice también el paso", () => {
+    expect(
+      describirMovimiento(
+        mov({
+          tipo: "vincular",
+          texto: "Issue org/repo#5",
+          de: "planificada",
+          a: "desarrollo",
+          ronda: 1,
+        }),
+      ),
+    ).toBe("Vinculó Issue org/repo#5 (ronda 1). Pasó a «En desarrollo».");
+  });
+
+  it("un vínculo añadido con la ronda cerrada lo dice y lleva su motivo", () => {
+    expect(
+      describirMovimiento(
+        mov({ tipo: "vincular_tarde", ronda: 1, texto: "PR org/repo#9. Motivo: Se olvidó." }),
+      ),
+    ).toBe("Añadió, con la ronda 1 ya cerrada, PR org/repo#9. Motivo: Se olvidó.");
+  });
+
+  it("no interpreta el texto de la persona: lo deja tal cual", () => {
+    const hostil = "<img src=x onerror=alert(1)>";
+    expect(describirMovimiento(mov({ tipo: "descartar", texto: hostil }))).toContain(hostil);
+  });
+});

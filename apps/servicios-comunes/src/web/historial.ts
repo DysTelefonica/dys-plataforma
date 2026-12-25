@@ -1,0 +1,35 @@
+import { ETIQUETA_COLUMNA, type Movimiento } from "../shared/tablero";
+
+const col = (c: Movimiento["de"]) => (c ? `«${ETIQUETA_COLUMNA[c]}»` : "");
+
+/** Una línea de historial en castellano. Los textos que escribió una persona van tal cual, como texto. */
+export function describirMovimiento(m: Movimiento): string {
+  const ronda = m.ronda === null ? "" : ` (ronda ${m.ronda})`;
+  const detalle = m.texto ? ` ${m.texto}` : "";
+  switch (m.tipo) {
+    case "alta":
+      return "Creó la tarea en «Propuestas».";
+    case "planificar":
+      return `Pasó a ${col(m.a)}.${detalle}`;
+    case "descartar":
+      return `Descartó la tarea. Motivo: ${m.texto}`;
+    case "fechas":
+      return `Cambió las fechas.${detalle}`;
+    case "vincular":
+      return `Vinculó ${m.texto}${ronda}.${m.a ? ` Pasó a ${col(m.a)}.` : ""}`;
+    case "desvincular":
+      return `Quitó ${m.texto}${ronda}.`;
+    case "vincular_tarde":
+      return `Añadió, con la ronda ${m.ronda ?? "?"} ya cerrada, ${m.texto}`;
+    case "paso":
+      return `Movió la tarea de ${col(m.de)} a ${col(m.a)}${ronda}.${detalle}`;
+    case "ficha":
+      return `Envió la ficha${ronda}: ${m.a === "aprobada" ? "aprobada" : "rechazada"}.`;
+    case "personas":
+      return `Cambió las personas.${detalle}`;
+    case "comentario":
+      return "Añadió un comentario.";
+    case "pantallazo":
+      return `Añadió un pantallazo${m.ronda === null ? " a la propuesta" : ` a la ronda ${m.ronda}`}.`;
+  }
+}

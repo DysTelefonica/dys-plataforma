@@ -1,45 +1,53 @@
-import { useEffect, useState } from "react";
-import type { Me } from "../shared/me";
-import { urlApi } from "./api";
-
-type Estado = { fase: "cargando" } | { fase: "error"; mensaje: string } | { fase: "listo"; me: Me };
+import { useQuery } from "@tanstack/react-query";
+import { api } from "./cliente";
+import { Proveedor } from "./contexto";
+import { mensajeDe } from "./errores";
+import { Sesion } from "./sesion";
+import { Tablero } from "./tablero";
 
 export function App() {
-  const [estado, setEstado] = useState<Estado>({ fase: "cargando" });
+  const consulta = useQuery({
+    queryKey: ["me"],
+    queryFn: ({ signal }) => api.me(signal),
+    retry: false,
+  });
 
-  useEffect(() => {
-    const control = new AbortController();
-    fetch(urlApi("/api/me"), { signal: control.signal })
-      .then(async (res) => {
-        if (!res.ok)
-          throw new Error(res.status === 401 ? "Sesión no iniciada." : "No se pudo cargar.");
-        setEstado({ fase: "listo", me: (await res.json()) as Me });
-      })
-      .catch((e: unknown) => {
-        if (control.signal.aborted) return;
-        setEstado({
-          fase: "error",
-          mensaje: e instanceof Error ? e.message : "No se pudo cargar.",
-        });
-      });
-    return () => control.abort();
-  }, []);
-
-  if (estado.fase === "cargando") return <p className="aviso">Cargando…</p>;
-  if (estado.fase === "error") return <p className="aviso error">{estado.mensaje}</p>;
-  const { me } = estado;
   return (
-    <main className="pagina">
-      <p className="persona">
-        Sesión de <strong>{me.name}</strong>
-        {me.adminGeneral ? " · administración general" : ""}
-      </p>
-      {me.impersonation && (
-        <p className="aviso suplantacion">
-          {me.impersonation.actor} está {me.impersonation.mode === "ver" ? "viendo" : "actuando"}{" "}
-          como {me.name}.
-        </p>
-      )}
-    </main>
+    <>
+      <a className="skip" href="#main">
+        Saltar al contenido
+      </a>
+      <main id="main" tabIndex={-1}>
+        <Sesion me={consulta.data} />
+        {consulta.isPending ? (
+          <p className="sub" role="status">
+            Cargando…
+          </p>
+        ) : !consulta.data ? (
+          <div className="note red" role="alert" style={{ maxWidth: 720 }}>
+            <span>
+              <b>No se ha podido cargar su sesión.</b> {mensajeDe(consulta.error, false)}
+            </span>{" "}
+            <button type="button" className="btn mini" onClick={() => void consulta.refetch()}>
+              Reintentar
+            </button>
+          </div>
+        ) : !consulta.data.adminGeneral && consulta.data.aplicaciones.length === 0 ? (
+          <div className="note amb" role="status" style={{ maxWidth: 720 }}>
+            <span>
+              <h1 style={{ fontSize: 18, marginBottom: 4 }}>
+                Sin acceso a las tareas de desarrollo
+              </h1>
+              No tiene acceso a este tablero. Hace falta ser tramitador de alguna aplicación o
+              administrador general. Pida el acceso a quien gestione sus permisos.
+            </span>
+          </div>
+        ) : (
+          <Proveedor me={consulta.data}>
+            <Tablero />
+          </Proveedor>
+        )}
+      </main>
+    </>
   );
 }
