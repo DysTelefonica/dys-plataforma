@@ -2,6 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { BdTemporal } from "@dys/pruebas-pg";
+import { createLogger } from "@dys/registro";
 import ExcelJS from "exceljs";
 import { type Kysely, sql } from "kysely";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -405,6 +406,83 @@ describe("resultados", () => {
     expect(r.personas).toEqual([]);
     expect(r.resultados[0]).toMatchObject({ queda: 0, sinRespuesta: 0 });
     expect((await b.pedir("admin", "GET", RUTAS[1] as string)).statusCode).toBe(200);
+  });
+});
+
+describe("registro", () => {
+  const PRIVADO = "comentario-privado";
+  const url = "/api/catalogos/alfa/respuestas/INV-001";
+  const actuar = {
+    pase: { suplantacion: { ...ACTOR, modo: "actuar" as const } },
+    cabeceras: { "x-confirmar-actuar": "1" },
+  };
+
+  /** Lo que queda en el registro al hacer `pedir` sobre una aplicación con el registro encendido. */
+  async function registroDe(pedir: (banco: Banco) => Promise<void>): Promise<string[]> {
+    const lineas: string[] = [];
+    const sink = { write: (l: string) => void lineas.push(l) };
+    const logger = createLogger({
+      serviceName: "prueba",
+      environment: "test",
+      version: "test",
+      level: "DEBUG",
+      stdout: sink,
+      stderr: sink,
+    });
+    const n = await crearBanco(bd, {
+      carpetaCatalogos: carpeta,
+      env: { CATALOGOS: "alfa" },
+      logger,
+    });
+    try {
+      await pedir(n.banco);
+    } finally {
+      await n.cerrar();
+    }
+    expect(lineas.join("")).toContain("/api/catalogos/");
+    for (const dato of [PRIVADO, "Persona Prueba"]) expect(lineas.join("")).not.toContain(dato);
+    return lineas;
+  }
+
+  it("al guardar lleva los identificadores de las dos personas, nunca el nombre ni el comentario", async () => {
+    const lineas = await registroDe(async (banco) => {
+      const cuerpo = { decision: "queda", comentario: PRIVADO };
+      expect((await banco.pedir("alfa", "PUT", url, cuerpo, actuar)).statusCode).toBe(200);
+    });
+    const auditada = lineas.find((l) => l.includes("catalogo.responder")) ?? "";
+    for (const dato of ['"sujeto_id":"2"', '"actor_id":"900"', '"funcion_id":"INV-001"']) {
+      expect(auditada).toContain(dato);
+    }
+  });
+
+  it("al rechazar la petición, tampoco", async () => {
+    await registroDe(async (banco) => {
+      for (const [ruta, cuerpo, estado] of [
+        [url, { decision: PRIVADO, comentario: PRIVADO }, 400],
+        [url, { decision: "queda", [PRIVADO]: "x" }, 400],
+        ["/api/catalogos/otra/respuestas/INV-001", { decision: null, comentario: PRIVADO }, 404],
+      ] as const) {
+        expect((await banco.pedir("alfa", "PUT", ruta, cuerpo, actuar)).statusCode).toBe(estado);
+      }
+    });
+  });
+
+  it("si falla PostgreSQL, que cita la fila entera en su error, tampoco", async () => {
+    const tabla = sql`desarrollo.catalogo_respuestas`;
+    await sql`ALTER TABLE ${tabla} ADD CONSTRAINT falla CHECK (version = '')`.execute(bd.db);
+    try {
+      const lineas = await registroDe(async (banco) => {
+        const cuerpo = { decision: "queda", comentario: PRIVADO };
+        const res = await banco.pedir("alfa", "PUT", url, cuerpo, actuar);
+        expect(res.statusCode).toBe(500);
+        expect(res.body).not.toContain(PRIVADO);
+      });
+      expect(lineas.join("")).toContain("23514");
+    } finally {
+      await sql`ALTER TABLE ${tabla} DROP CONSTRAINT falla`.execute(bd.db);
+    }
+    // Ni la respuesta ni quien participa: el fallo lo deshace todo.
+    expect(await foto()).toEqual(VACIA);
   });
 });
 
