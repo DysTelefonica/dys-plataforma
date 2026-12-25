@@ -468,11 +468,8 @@ describe("el tamaño máximo de un cuerpo", () => {
     async (ruta) => {
       const envio = empezarPost(puerta.puerto, ruta, LIMITE + 1, 64 * 1024, [SESION]);
       try {
-        const respuesta = await Promise.race([
-          envio.respuesta,
-          new Promise<string>((bien) => setTimeout(bien, 5_000, "sin respuesta")),
-        ]);
-        expect(respuesta).toMatch(/^HTTP\/1\.1 413 /);
+        // nginx contesta ya y deja la conexión abierta unos segundos más: se mira lo recibido, no el cierre.
+        await expect.poll(envio.recibido, { timeout: 5_000 }).toMatch(/^HTTP\/1\.1 413 /);
         expect(lanzadera.recibidas).toEqual([]);
         nadieRecibe();
         expect([lanzadera, comunes, otra].map((f) => f.octetos)).toEqual([0, 0, 0]);
