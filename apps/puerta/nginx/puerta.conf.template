@@ -26,6 +26,7 @@ map $request_uri $ruta_aplicacion {
 }
 
 # Barras dobles, barras inversas, «#», tramos de puntos y sus formas codificadas. Tras «?» no se mira nada.
+# «%00» ya lo rechaza nginx antes de llegar aquí; se queda para que la lista esté completa y no dependa de su versión.
 map $ruta $ruta_ambigua {
   default 0;
   "~*//|\\\\|#|%2f|%5c|%2e|%00" 1;
@@ -178,6 +179,7 @@ server {
     proxy_set_header X-Puerta-Aplicacion $aplicacion;
     proxy_set_header X-Puerta-Metodo $request_method;
     proxy_set_header Content-Length "";
+    # nginx no envía el cuerpo en una consulta de auth_request; se queda escrito porque su documentación lo pide así.
     proxy_pass_request_body off;
     proxy_connect_timeout 2s;
     proxy_read_timeout 5s;

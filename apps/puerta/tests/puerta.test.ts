@@ -181,6 +181,7 @@ describe("sin sesión, sin permiso o sin respuesta", () => {
     const r = await ir("/desarrollo/api/x?secreto=consultaSECRETA");
     expect(r.estado).toBe(401);
     expect(r.cuerpo).toContain("Inicie sesión");
+    expect(valores(r, "Cache-Control")).toEqual(["no-store"]);
     nadieRecibe();
   });
 
@@ -188,6 +189,7 @@ describe("sin sesión, sin permiso o sin respuesta", () => {
     const r = await ir("/desarrollo/tareas?a=1&b=%C3%B1", NAVEGADOR);
     expect(r.estado).toBe(302);
     expect(valores(r, "Location")).toEqual(["/?volver=/desarrollo/tareas?a=1&b=%C3%B1"]);
+    expect(valores(r, "Cache-Control")).toEqual(["no-store"]);
     nadieRecibe();
   });
 
@@ -201,6 +203,8 @@ describe("sin sesión, sin permiso o sin respuesta", () => {
     const pagina = await ir("/desarrollo/", [SESION, ...NAVEGADOR]);
     expect(pagina.estado).toBe(403);
     expect(valores(pagina, "Content-Type")[0]).toContain("text/html");
+    expect(pagina.cuerpo).toContain("No tiene acceso a esta aplicación");
+    for (const r of [datos, pagina]) expect(valores(r, "Cache-Control")).toEqual(["no-store"]);
     expect(datos.cuerpo + pagina.cuerpo).not.toContain("motivo interno");
     nadieRecibe();
   });
@@ -214,7 +218,10 @@ describe("sin sesión, sin permiso o sin respuesta", () => {
       (_q, s) => void s.writeHead(204, { "x-lanzadera-pase": "nada" }).end(),
     ],
     ["un corte", (q) => void q.socket.destroy()],
-    ["demasiado tarde", (_q, s) => void setTimeout(() => s.writeHead(204).end(), 8_000)],
+    [
+      "un pase, pero demasiado tarde",
+      (_q, s) => void setTimeout(() => s.writeHead(204, { "x-lanzadera-pase": PASE }).end(), 8_000),
+    ],
   ] as [string, Falso["responder"]][])(
     "si la Lanzadera contesta %s, 503 y no se deja pasar",
     async (_caso, responder) => {
@@ -248,6 +255,9 @@ describe("rutas", () => {
   it("un nombre que solo empieza igual no es la aplicación", async () => {
     await ir("/desarrollos/api/x", [SESION, BEARER]);
     expect(unica(lanzadera).url).toBe("/desarrollos/api/x");
+    lanzadera.recibidas.length = 0;
+    await ir("/expedientes-antiguos/api/x", [SESION]);
+    expect(unica(lanzadera).url).toBe("/expedientes-antiguos/api/x");
     nadieRecibe();
   });
 
@@ -262,6 +272,7 @@ describe("rutas", () => {
     "/-/maquina",
     "/-/salud-aplicacion",
     "/-/%6daquina",
+    "/-/otra-cosa",
   ])("%s no existe desde fuera", async (ruta) => {
     const r = await ir(ruta, [SESION, BEARER]);
     expect(r.estado).toBe(404);
@@ -355,6 +366,11 @@ describe("máquinas con token", () => {
       expect(lanzadera.recibidas).toEqual([]);
     },
   );
+
+  it("al pedir el token, lo que no es un token en Authorization no llega", async () => {
+    await ir("/desarrollo/api/token", [["Authorization", "Basic dXNlcjpwYXNz"]], "POST", "{}");
+    expect(valores(unica(comunes), "Authorization")).toEqual([]);
+  });
 
   it("«bearer» en minúsculas vale igual", async () => {
     await ir("/desarrollo/api/x", [["authorization", `bearer ${TOKEN}`]]);
@@ -502,6 +518,13 @@ describe("cabeceras y registros", () => {
     expect(valores(ajena, "X-Forwarded-Host")).toEqual([anfitrion]);
     expect(valores(ajena, "Origin")).toEqual(["https://otro.invalid"]);
     expect(valores(ajena, "Sec-Fetch-Site")).toEqual(["cross-site"]);
+  });
+
+  it("un protocolo de fuera que no es http ni https se sustituye por el de la conexión", async () => {
+    await ir("/desarrollo/", [SESION, ["X-Forwarded-Proto", "inventado"]]);
+    for (const f of [comunes, lanzadera]) {
+      expect(valores(unica(f), "X-Forwarded-Proto")).toEqual(["http"]);
+    }
   });
 
   it("una correlación mal formada se sustituye", async () => {
