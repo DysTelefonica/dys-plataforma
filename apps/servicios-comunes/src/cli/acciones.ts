@@ -376,6 +376,16 @@ async function verOrden(ctx: Contexto): Promise<Resultado> {
   const carpeta = textoOpc(ctx, "descargar");
   const guardados: string[] = [];
   if (carpeta !== undefined) {
+    // El número acaba en el nombre del fichero: si no lo es, el servidor elegiría dónde se escribe.
+    if (!t.pantallazos.every((p) => Number.isSafeInteger(p.id) && p.id > 0)) {
+      throw new ErrorCli(
+        "El servidor ha enviado un pantallazo con un identificador no válido. No se ha guardado nada.",
+        1,
+        [
+          "Avisa a quien opera el servidor y comprueba que DESARROLLO_URL es la dirección correcta.",
+        ],
+      );
+    }
     const destino = resolve(carpeta);
     mkdirSync(destino, { recursive: true });
     for (const p of t.pantallazos) {
