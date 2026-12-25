@@ -44,7 +44,12 @@ const aplicacionSchema = z.strictObject({
     ),
   nombre: z.string().trim().min(1, "nombre vacío").max(100, "nombre de más de 100 caracteres"),
   // Obligatorio y sin valor por defecto: quién tramita en cada aplicación lo decide su entrada.
-  permisoTramitador: z.enum(PERMISOS, { error: "permisoTramitador obligatorio y uno de PERMISOS" }),
+  // Basta con tener uno de ellos.
+  permisosTramitador: z
+    .array(z.enum(PERMISOS, { error: "permisosTramitador solo admite los de PERMISOS" }), {
+      error: "permisosTramitador obligatorio: lista de permisos",
+    })
+    .min(1, "permisosTramitador no puede estar vacío"),
   // Repositorio de las issues y PR de la aplicación: el que se usa si no se indica otro.
   repositorio: z
     .string({ error: "repositorio obligatorio (propietario/repo)" })

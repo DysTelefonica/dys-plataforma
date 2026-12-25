@@ -68,7 +68,7 @@ describe("configuración", () => {
       {
         clave: "alfa",
         nombre: "Alfa",
-        permisoTramitador: "EsUsuarioTecnico",
+        permisosTramitador: ["EsUsuarioTecnico"],
         repositorio: "org-ejemplo/repo-alfa",
         ...extra,
       },
@@ -79,8 +79,10 @@ describe("configuración", () => {
     ["clave de una letra", entrada({ clave: "a" })],
     ["clave que empieza por cifra", entrada({ clave: "1alfa" })],
     ["clave repetida", JSON.stringify([...JSON.parse(entrada({})), ...JSON.parse(entrada({}))])],
-    ["sin permisoTramitador", entrada({ permisoTramitador: undefined })],
-    ["permisoTramitador desconocido", entrada({ permisoTramitador: "EsInventado" })],
+    ["sin permisosTramitador", entrada({ permisosTramitador: undefined })],
+    ["permisosTramitador desconocido", entrada({ permisosTramitador: ["EsInventado"] })],
+    ["permisosTramitador vacío", entrada({ permisosTramitador: [] })],
+    ["un permiso suelto, sin lista", entrada({ permisosTramitador: "EsUsuarioTecnico" })],
     ["sin nombre", entrada({ nombre: "" })],
     ["sin repositorio", entrada({ repositorio: undefined })],
     ["repositorio sin propietario", entrada({ repositorio: "repo-alfa" })],
@@ -98,14 +100,14 @@ describe("configuración", () => {
       {
         clave: "alfa",
         nombre: "Alfa",
-        permisoTramitador: "EsUsuarioTecnico",
+        permisosTramitador: ["EsUsuarioTecnico"],
         repositorio: "org-ejemplo/repo-alfa",
         healthz: "https://alfa.invalid/api/healthz",
       },
       {
         clave: "beta",
         nombre: "Beta",
-        permisoTramitador: "EsUsuarioCalidad",
+        permisosTramitador: ["EsUsuarioCalidad"],
         repositorio: "org-ejemplo/repo-beta",
         healthz: "http://beta.invalid/api/healthz",
       },
@@ -128,7 +130,7 @@ describe("configuración", () => {
       PORT: `puerto-${secreto}`,
       LANZADERA_JWKS: `{ jwks-${secreto}`,
       SUPLANTACION_PERMITIDA: `si-${secreto}`,
-      APLICACIONES: `[{"clave":"apps-${secreto}","permisoTramitador":"apps-${secreto}","otro":"dir-${secreto}"}`,
+      APLICACIONES: `[{"clave":"apps-${secreto}","permisosTramitador":"apps-${secreto}","otro":"dir-${secreto}"}`,
     });
     expect(texto).toContain("APLICACIONES");
     expect(texto).toContain("LANZADERA_JWKS");
@@ -140,7 +142,7 @@ describe("configuración", () => {
           {
             clave: `Apps-${secreto}`,
             nombre: "x",
-            permisoTramitador: `dir-${secreto}`,
+            permisosTramitador: [`dir-${secreto}`],
             otro: secreto,
           },
         ]),

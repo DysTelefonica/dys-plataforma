@@ -7,20 +7,20 @@ export const APLICACIONES = [
   {
     clave: "alfa",
     nombre: "Aplicación Alfa",
-    permisoTramitador: "EsUsuarioTecnico",
+    permisosTramitador: ["EsUsuarioTecnico"],
     repositorio: "org-ejemplo/repo-alfa",
     healthz: "http://alfa.invalid/api/healthz",
   },
   {
     clave: "beta",
     nombre: "Aplicación Beta",
-    permisoTramitador: "EsUsuarioCalidad",
+    permisosTramitador: ["EsUsuarioCalidad"],
     repositorio: "org-ejemplo/repo-beta",
   },
   {
     clave: "gamma",
     nombre: "Aplicación Gamma",
-    permisoTramitador: "EsUsuarioEconomia",
+    permisosTramitador: ["EsUsuarioEconomia"],
     repositorio: "org-ejemplo/repo-gamma",
   },
 ];

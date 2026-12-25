@@ -158,7 +158,7 @@ export async function levantar(
       const evaluadas = [
         {
           ...{ clave: "expedientes", nombre: "Expedientes", repositorio: "ejemplo/ejemplo" },
-          permisoTramitador: "EsUsuarioAdministrador",
+          permisosTramitador: ["EsUsuarioAdministrador"],
         },
       ];
       docker(
