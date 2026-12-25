@@ -1,5 +1,6 @@
+import type { ResolverIdentidad } from "@dys/identidad";
 import type { FastifyInstance } from "fastify";
-import type { Identidad, ResolverIdentidad } from "../puerto.js";
+import type { Identidad } from "../puerto.js";
 import { type AuthDeps, registrarAuth } from "./auth.js";
 import { registrarAvisos } from "./avisos.js";
 import { registrarSuplantacion } from "./rutas-suplantacion.js";
