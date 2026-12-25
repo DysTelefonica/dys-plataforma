@@ -1,7 +1,7 @@
 import { type AddressInfo, connect } from "node:net";
 import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { crearApp, MARTA, sesionDe } from "./helpers.js";
+import { conBd, crearApp, LUCIA, limpiarSuplantaciones, MARTA, sesionDe } from "./helpers.js";
 
 let app: FastifyInstance;
 let cookie = "";
@@ -42,4 +42,26 @@ it.each([
   const normal = await estado(ruta, cookie);
   expect(normal).not.toBe(401);
   expect(await estado(completa, cookie)).toBe(normal);
+});
+
+it("viendo como otra persona, la auditoría guarda solo la ruta", async () => {
+  await limpiarSuplantaciones();
+  const { id: sujetoId } = await conBd((db) =>
+    db.selectFrom("usuarios").select("id").where("email", "=", LUCIA).executeTakeFirstOrThrow(),
+  );
+  const inicio = await app.inject({
+    method: "POST",
+    url: "/api/suplantacion",
+    headers: { cookie },
+    payload: { sujetoId, motivo: "Comprobar la auditoría", minutos: 15 },
+  });
+  expect(inicio.statusCode).toBeLessThan(300);
+  for (const origen of ["http://otro.invalid", "HTTPS://otro.invalid:8443"]) {
+    expect(await estado(`${origen}/api/avisos?a=http://x/y`, cookie)).toBe(200);
+  }
+  const rutas = await conBd((db) =>
+    db.selectFrom("auditoria").select("ruta").where("metodo", "=", "GET").execute(),
+  );
+  expect(rutas.map((f) => f.ruta)).toEqual(["/api/avisos", "/api/avisos"]);
+  await limpiarSuplantaciones();
 });
