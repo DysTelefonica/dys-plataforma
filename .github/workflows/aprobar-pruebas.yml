@@ -8,7 +8,7 @@ on:
         description: Aplicación
         type: choice
         required: true
-        options: [lanzadera, puerta, expedientes, servicios-comunes]
+        options: [lanzadera, puerta, expedientes, servicios-comunes, no-conformidades]
       version:
         description: Versión publicada (sha-xxxxxxx)
         type: string

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { aprobar, resumen } from "../aprobar-pruebas.mjs";
+import { APLICACIONES, aprobar, resumen } from "../aprobar-pruebas.mjs";
 
 const [A, B, C] = ["a", "b", "c"].map((x) => x.repeat(40));
 const huella = (commit) => `sha256:${commit.slice(0, 7)}`;
@@ -8,7 +9,7 @@ const MIGRACION = "apps/lanzadera/src/server/migrations/0009_nueva.ts";
 const fallo = (status, stderr = "") => Object.assign(new Error("falla"), { status, stderr });
 
 /** Un registro y una historia de main (A, después B) de mentira. `C` está publicado, pero no es de main. */
-function mundo({ pruebas = null, migraciones = [], commitDeLaImagen, alCrear = (h) => h, red = true } = {}) {
+function mundo({ pruebas = null, migraciones = [], commitDeLaImagen, alCrear = (h) => h, red = true, imagen = "lanzadera-web" } = {}) {
   const estado = { pruebas, creadas: 0 };
   const publicadas = Object.fromEntries([A, B, C].map((c) => [`sha-${c.slice(0, 7)}`, c]));
   const ejecutar = (programa, args) => {
@@ -25,7 +26,7 @@ function mundo({ pruebas = null, migraciones = [], commitDeLaImagen, alCrear = (
     if (!red) throw fallo(1, "ERROR: failed to do request: dial tcp: timeout");
     if (args[2] === "create") {
       estado.creadas += 1;
-      assert.equal(args[4], "ghcr.io/dystelefonica/lanzadera-web:pruebas");
+      assert.equal(args[4], `ghcr.io/dystelefonica/${imagen}:pruebas`);
       const pedida = args[5].split("@")[1];
       estado.pruebas = [A, B, C].find((c) => huella(c) === alCrear(pedida));
       return "";
@@ -52,6 +53,17 @@ test("la primera vez no hay etiqueta anterior", () => {
   const { estado, ejecutar } = mundo();
   assert.match(resumen(aprobar("lanzadera", version(A), ejecutar)), /Primera aprobación/);
   assert.equal(estado.pruebas, A);
+});
+
+test("aprueba No Conformidades, que todavía no lleva migraciones", () => {
+  const { estado, ejecutar } = mundo({ pruebas: A, imagen: "no-conformidades-web" });
+  assert.match(resumen(aprobar("no-conformidades", version(B), ejecutar)), /no hay migraciones/);
+  assert.equal(estado.pruebas, B);
+});
+
+test("el flujo ofrece las mismas aplicaciones que conoce el guion", () => {
+  const flujo = readFileSync(new URL("../../.github/workflows/aprobar-pruebas.yml", import.meta.url), "utf8");
+  assert.deepEqual(flujo.match(/options: \[(.*)\]/)[1].split(", "), Object.keys(APLICACIONES));
 });
 
 test("si ya es la aprobada, no toca nada", () => {
