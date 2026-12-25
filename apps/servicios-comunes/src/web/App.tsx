@@ -1,19 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { Catalogo } from "./catalogo";
-import { leerRuta } from "./catalogo-ruta";
 import { api } from "./cliente";
 import { Proveedor } from "./contexto";
 import { mensajeDe } from "./errores";
 import { Sesion } from "./sesion";
 import { Tablero } from "./tablero";
 
-export function App() {
+/** `catalogo`: la dirección pide el catálogo de funciones, no el tablero (`leerRuta`). */
+export function App({ catalogo = null }: { catalogo?: { clave: string | null } | null }) {
   const consulta = useQuery({
     queryKey: ["me"],
     queryFn: ({ signal }) => api.me(signal),
     retry: false,
   });
-  const catalogo = leerRuta(window.location.pathname);
 
   return (
     <>
