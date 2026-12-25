@@ -1,8 +1,8 @@
+import { SOLO_LECTURA } from "@dys/identidad";
 import type { FastifyInstance, FastifyPluginAsync } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { MAX_INTENTOS_IP } from "../src/server/identidad/provisional/auth.js";
-import { SOLO_LECTURA } from "../src/server/identidad/provisional/suplantacion.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import { ADMIN1, crearApp, limpiarEstado, login, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
