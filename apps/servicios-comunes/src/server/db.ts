@@ -1,6 +1,7 @@
 import type { StructuredLogger } from "@dys/registro";
 import { type ColumnType, type Generated, Kysely, PostgresDialect } from "kysely";
 import pg from "pg";
+import type { Decision } from "../shared/catalogo.js";
 import type { Alcance } from "../shared/maquinas.js";
 import type { Columna, TipoMovimiento, TipoPantallazo, TipoVinculo } from "../shared/tablero.js";
 
@@ -98,6 +99,35 @@ export type ClientesMovimientosTable = {
   hecho_en: Marca;
 };
 
+export type CatalogoParticipantesTable = {
+  aplicacion: string;
+  usuario_id: string;
+  nombre: string;
+  terminado_en: ColumnType<Date | null, Date | null | undefined, Date | null>;
+  terminado_version: ColumnType<string | null, string | null | undefined, string | null>;
+};
+
+export type CatalogoRespuestasTable = {
+  aplicacion: string;
+  usuario_id: string;
+  funcion_id: string;
+  decision: Decision | null;
+  comentario: string;
+  version: string;
+  actualizada_en: Marca;
+};
+
+export type CatalogoSuplantacionesTable = {
+  id: Generated<number>;
+  aplicacion: string;
+  usuario_id: string;
+  actor_id: string;
+  actor_nombre: string;
+  accion: "responder" | "terminar";
+  funcion_id: string | null;
+  hecho_en: Marca;
+};
+
 /** Solo el esquema `desarrollo`; sus tablas de migraciones no se consultan desde aquí. */
 export type Database = {
   "desarrollo.tareas": TareasTable;
@@ -107,6 +137,9 @@ export type Database = {
   "desarrollo.pantallazos": PantallazosTable;
   "desarrollo.clientes": ClientesTable;
   "desarrollo.clientes_movimientos": ClientesMovimientosTable;
+  "desarrollo.catalogo_participantes": CatalogoParticipantesTable;
+  "desarrollo.catalogo_respuestas": CatalogoRespuestasTable;
+  "desarrollo.catalogo_suplantaciones": CatalogoSuplantacionesTable;
 };
 
 export function createDb(databaseUrl: string, logger?: StructuredLogger): Kysely<Database> {

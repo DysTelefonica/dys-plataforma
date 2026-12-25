@@ -1,0 +1,235 @@
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { Kysely, Transaction } from "kysely";
+import {
+  type Catalogo,
+  type Cuestionario,
+  guardarRespuestaSchema,
+  type Respuesta,
+  type ResumenCatalogo,
+  terminadoSchema,
+} from "../shared/catalogo.js";
+import { tieneAcceso } from "./aplicaciones.js";
+import type { Database } from "./db.js";
+import type { Identidad } from "./identidad.js";
+import { parsear, Rechazo } from "./tablero.js";
+
+/** El mismo texto para una aplicación que no existe y para una a la que la persona no entra. */
+const NO_CATALOGO = "El catálogo no existe.";
+
+const SOLO_PERSONAS = { config: { maquina: false } } as const;
+
+type Accion = { accion: "responder"; funcionId: string } | { accion: "terminar" };
+
+function identidadDe(request: FastifyRequest): Identidad {
+  if (!request.identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
+  return request.identidad;
+}
+
+/**
+ * El catálogo de funciones: responde cualquiera que entre en la aplicación, tenga o no papel en el tablero. Una
+ * máquina, nunca.
+ */
+export async function registrarCatalogos(
+  app: FastifyInstance,
+  db: Kysely<Database>,
+  catalogos: ReadonlyMap<string, Catalogo>,
+  ahora: () => Date,
+): Promise<void> {
+  /** El catálogo de la ruta, si la persona entra en su aplicación. */
+  const catalogoDe = (request: FastifyRequest) => {
+    const { aplicacion } = request.params as { aplicacion: string };
+    const catalogo = catalogos.get(aplicacion);
+    if (!catalogo || !tieneAcceso(identidadDe(request), aplicacion)) {
+      throw new Rechazo(404, NO_CATALOGO);
+    }
+    return { aplicacion, catalogo };
+  };
+
+  /** Guarda un cambio de la persona; con «Actuar como», deja constancia de las dos en la misma transacción. */
+  async function escribir(
+    identidad: Identidad,
+    aplicacion: string,
+    hecho: Accion,
+    cambio: (trx: Transaction<Database>, momento: Date) => Promise<unknown>,
+  ): Promise<void> {
+    const momento = ahora();
+    const { usuarioId: usuario_id, nombre, suplantacion } = identidad;
+    const funcion_id = hecho.accion === "responder" ? hecho.funcionId : null;
+    await db.transaction().execute(async (trx) => {
+      await trx
+        .insertInto("desarrollo.catalogo_participantes")
+        .values({ aplicacion, usuario_id, nombre })
+        .onConflict((c) => c.columns(["aplicacion", "usuario_id"]).doUpdateSet({ nombre }))
+        .execute();
+      await cambio(trx, momento);
+      if (suplantacion) {
+        await trx
+          .insertInto("desarrollo.catalogo_suplantaciones")
+          .values({
+            aplicacion,
+            usuario_id,
+            actor_id: suplantacion.actor.id,
+            actor_nombre: suplantacion.actor.nombre,
+            accion: hecho.accion,
+            funcion_id,
+            hecho_en: momento,
+          })
+          .execute();
+      }
+    });
+    app.observability.audit({
+      action: `catalogo.${hecho.accion}`,
+      outcome: "success",
+      resource: { type: "catalogo", id: aplicacion },
+      message: "Catálogo respondido",
+      details: {
+        sujeto_id: usuario_id,
+        ...(suplantacion && { actor_id: suplantacion.actor.id }),
+        ...(funcion_id && { funcion_id }),
+      },
+    });
+  }
+
+  await app.register(async (sub) => {
+    // Lo que no es un rechazo propio lo responde el manejador general.
+    sub.setErrorHandler((error, _request, reply) => {
+      if (error instanceof Rechazo) return reply.code(error.estado).send({ error: error.message });
+      throw error;
+    });
+
+    sub.get("/api/catalogos", SOLO_PERSONAS, async (request): Promise<ResumenCatalogo[]> => {
+      const identidad = identidadDe(request);
+      const suyos = [...catalogos].filter(([clave]) => tieneAcceso(identidad, clave));
+      if (suyos.length === 0) return [];
+      const [respuestas, participaciones] = await Promise.all([
+        db
+          .selectFrom("desarrollo.catalogo_respuestas")
+          .select(["aplicacion", "funcion_id"])
+          .where("usuario_id", "=", identidad.usuarioId)
+          .where("decision", "is not", null)
+          .execute(),
+        db
+          .selectFrom("desarrollo.catalogo_participantes")
+          .select("aplicacion")
+          .where("usuario_id", "=", identidad.usuarioId)
+          .where("terminado_en", "is not", null)
+          .execute(),
+      ]);
+      const terminados = new Set(participaciones.map((p) => p.aplicacion));
+      return suyos.map(([clave, { nombre, funciones }]) => {
+        const respondidas = new Set(
+          respuestas.filter((r) => r.aplicacion === clave).map((r) => r.funcion_id),
+        );
+        return {
+          clave,
+          nombre,
+          totalFunciones: funciones.length,
+          respondidas: funciones.filter((f) => respondidas.has(f.id)).length,
+          terminado: terminados.has(clave),
+        };
+      });
+    });
+
+    sub.get("/api/catalogos/:aplicacion", SOLO_PERSONAS, async (request): Promise<Cuestionario> => {
+      const { aplicacion, catalogo } = catalogoDe(request);
+      const { usuarioId } = identidadDe(request);
+      const [filas, participante] = await Promise.all([
+        db
+          .selectFrom("desarrollo.catalogo_respuestas")
+          .select(["funcion_id", "decision", "comentario"])
+          .where("aplicacion", "=", aplicacion)
+          .where("usuario_id", "=", usuarioId)
+          .execute(),
+        db
+          .selectFrom("desarrollo.catalogo_participantes")
+          .select("terminado_en")
+          .where("aplicacion", "=", aplicacion)
+          .where("usuario_id", "=", usuarioId)
+          .executeTakeFirst(),
+      ]);
+      // La respuesta a una función que ya no está en el catálogo se conserva, pero no se enseña.
+      const vigentes = new Set(catalogo.funciones.map((f) => f.id));
+      const { nombre, version, fecha, areas, funciones } = catalogo;
+      return {
+        nombre,
+        version,
+        fecha,
+        areas,
+        funciones,
+        respuestas: Object.fromEntries(
+          filas
+            .filter((f) => vigentes.has(f.funcion_id))
+            .map((f) => [f.funcion_id, { decision: f.decision, comentario: f.comentario }]),
+        ),
+        terminado: Boolean(participante?.terminado_en),
+      };
+    });
+
+    // El estado completo de la función: idempotente, así el guardado automático puede repetirse.
+    sub.put(
+      "/api/catalogos/:aplicacion/respuestas/:funcionId",
+      SOLO_PERSONAS,
+      async (request): Promise<Respuesta> => {
+        const { aplicacion, catalogo } = catalogoDe(request);
+        const { funcionId } = request.params as { funcionId: string };
+        if (!catalogo.funciones.some((f) => f.id === funcionId)) {
+          throw new Rechazo(400, "La función no existe en el catálogo.");
+        }
+        const { decision, comentario } = parsear(guardarRespuestaSchema, request.body);
+        const identidad = identidadDe(request);
+        await escribir(
+          identidad,
+          aplicacion,
+          { accion: "responder", funcionId },
+          (trx, momento) => {
+            if (decision === null && comentario === "") {
+              return trx
+                .deleteFrom("desarrollo.catalogo_respuestas")
+                .where("aplicacion", "=", aplicacion)
+                .where("usuario_id", "=", identidad.usuarioId)
+                .where("funcion_id", "=", funcionId)
+                .execute();
+            }
+            const valores = {
+              decision,
+              comentario,
+              version: catalogo.version,
+              actualizada_en: momento,
+            };
+            return trx
+              .insertInto("desarrollo.catalogo_respuestas")
+              .values({
+                aplicacion,
+                usuario_id: identidad.usuarioId,
+                funcion_id: funcionId,
+                ...valores,
+              })
+              .onConflict((c) =>
+                c.columns(["aplicacion", "usuario_id", "funcion_id"]).doUpdateSet(valores),
+              )
+              .execute();
+          },
+        );
+        return { decision, comentario };
+      },
+    );
+
+    sub.put("/api/catalogos/:aplicacion/terminado", SOLO_PERSONAS, async (request) => {
+      const { aplicacion, catalogo } = catalogoDe(request);
+      const { terminado } = parsear(terminadoSchema, request.body);
+      const identidad = identidadDe(request);
+      await escribir(identidad, aplicacion, { accion: "terminar" }, (trx, momento) =>
+        trx
+          .updateTable("desarrollo.catalogo_participantes")
+          .set({
+            terminado_en: terminado ? momento : null,
+            terminado_version: terminado ? catalogo.version : null,
+          })
+          .where("aplicacion", "=", aplicacion)
+          .where("usuario_id", "=", identidad.usuarioId)
+          .execute(),
+      );
+      return { terminado };
+    });
+  });
+}

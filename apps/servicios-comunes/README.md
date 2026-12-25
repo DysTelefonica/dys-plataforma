@@ -20,6 +20,7 @@ pnpm --filter servicios-comunes build
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`            | Obligatoria. Cadena de conexión de PostgreSQL.                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `APLICACIONES`            | Obligatoria. JSON: lista de `{ clave, nombre, permisoTramitador, repositorio, healthz? }`. `clave` es la del pase (`^[a-z][a-z0-9-]{1,39}$`) y no se repite; `repositorio` (`propietario/repo`, obligatorio) es el de las issues y PR de la aplicación si no se indica otro; `permisoTramitador` es uno de los permisos de `@dys/identidad`, sin valor por defecto; `healthz` es una URL http(s). Añadir una aplicación es añadir una entrada. |
+| `CATALOGOS`               | Opcional. Claves, separadas por comas, de las aplicaciones cuyo catálogo de funciones se puede responder. Cada una necesita su `catalogo/<clave>.json`; si falta o no es válido, el arranque falla.                                                                                                                                                                                                                                            |
 | `LANZADERA_JWKS`          | JSON con las claves públicas con que la Lanzadera firma el pase. Sin ella se usa una identidad simulada, que solo existe con `NODE_ENV` igual a `development` o `test`: en cualquier otro caso el arranque falla.                                                                                                                                                                                                                              |
 | `NODE_ENV`                | Sin valor se trata como `production`.                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `SUPLANTACION_PERMITIDA`  | `1` admite pases con suplantación; sigue sin permitirse escribir en modo «ver».                                                                                                                                                                                                                                                                                                                                                                |
@@ -100,6 +101,21 @@ Solo toca el esquema `desarrollo`, con su propia tabla de migraciones dentro.
 ```sh
 pnpm --filter servicios-comunes dev    # servidor en :8000 y Vite; la web en /desarrollo/
 ```
+
+## Catálogo de funciones
+
+`catalogo/<app>.json` lista las funciones de una aplicación tal como las ve quien la usa. Se genera fuera de este repositorio: no se edita a mano. `src/shared/catalogo.ts` es su esquema, estricto. Añadir una aplicación es añadir su fichero, con el nombre de su clave en el pase, y poner esa clave en `CATALOGOS`.
+
+Responde cualquier persona que entre en la aplicación, aunque no tenga papel en el tablero. Una aplicación a la que no entra responde 404, igual que una que no existe. Las máquinas no leen ni responden (403).
+
+| Método y ruta                                          | Qué hace                                                                                                         |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `GET /api/catalogos`                                   | Los catálogos de la persona, con cuántas funciones ha respondido.                                                |
+| `GET /api/catalogos/:aplicacion`                       | El cuestionario y sus respuestas.                                                                                |
+| `PUT /api/catalogos/:aplicacion/respuestas/:funcionId` | `{ decision, comentario }`: `queda`, `depreca`, `nose` o `null`. Sin decisión ni comentario, borra la respuesta. |
+| `PUT /api/catalogos/:aplicacion/terminado`             | `{ terminado }`: marca o desmarca «He terminado».                                                                |
+
+Lo respondido con «Actuar como» queda además en `desarrollo.catalogo_suplantaciones`, con las dos personas.
 
 ## Imagen
 
