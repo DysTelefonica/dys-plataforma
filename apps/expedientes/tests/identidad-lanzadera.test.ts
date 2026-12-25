@@ -8,7 +8,7 @@ import { loadConfig } from "../src/server/config.js";
 import { enlazarActor, enlazarPersona } from "../src/server/identidad/lanzadera/personas.js";
 import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
-import { crearApp, limpiarEstado, login, TRAMITADORA } from "./helpers.js";
+import { crearApp, limpiarEstado, login, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 /* Entrada con el pase de la Lanzadera: permisos, alta de personas y suplantación. */
@@ -144,6 +144,58 @@ describe("permisos", () => {
     await identidad(pase({ admin_general: true }));
     expect((await persona(501))[0]).toMatchObject({ perfil: "Consulta", es_admin: false });
     expect((await identidad(pase())).json()).toMatchObject({ perfil: "Consulta", esAdmin: false });
+  });
+});
+
+describe("origen de las escrituras", () => {
+  const soloPase = () => ({
+    "x-lanzadera-pase": pase({ admin_general: true })["x-lanzadera-pase"],
+  });
+  const con = (cabeceras: Record<string, string>) =>
+    escribir({ ...soloPase(), host: "web.invalid", ...cabeceras });
+
+  it.each<[string, Record<string, string>]>([
+    ["desde otra web", { "sec-fetch-site": "cross-site" }],
+    ["desde otro subdominio", { "sec-fetch-site": "same-site" }],
+    ["con el Origin de otra web", { origin: "https://otra.invalid" }],
+    ["sin decir de dónde viene", {}],
+  ])("%s: 403 y no escribe", async (_n, cabeceras) => {
+    const res = await con(cabeceras);
+    expect([res.statusCode, res.json(), escrituras]).toEqual([
+      403,
+      { error: "Petición rechazada: viene de otro sitio." },
+      0,
+    ]);
+  });
+
+  it.each<[string, Record<string, string>]>([
+    ["Sec-Fetch-Site", { "sec-fetch-site": "same-origin" }],
+    ["Origin", { origin: "https://web.invalid" }],
+  ])("desde la propia web, según %s: escribe", async (_n, cabeceras) => {
+    const res = await con(cabeceras);
+    expect([res.statusCode, escrituras]).toEqual([200, 1]);
+  });
+
+  it.each<[string, Record<string, string>]>([
+    ["sin decir de dónde viene", {}],
+    ["con el origen de otra web", { "sec-fetch-site": "cross-site" }],
+  ])("la entrada con contraseña no cambia: escribe %s", async (_n, cabeceras) => {
+    const conContrasena = await crearApp(bd, { plugins: [rutas] });
+    try {
+      const res = await conContrasena.inject({
+        method: "POST",
+        url: "/api/pruebas/escribir",
+        headers: { ...(await sesionDe(conContrasena, TRAMITADORA)), ...cabeceras },
+      });
+      expect([res.statusCode, escrituras]).toEqual([200, 1]);
+    } finally {
+      await conContrasena.close();
+    }
+  });
+
+  it("una lectura no lo necesita: se puede llegar desde un enlace", async () => {
+    const res = await identidad({ ...soloPase(), "sec-fetch-site": "cross-site" });
+    expect(res.statusCode).toBe(200);
   });
 });
 

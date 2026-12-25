@@ -104,6 +104,12 @@ const trustProxySchema = z
     return lista;
   });
 
+/** Secreto con el que se firman los tokens de máquina: sin él, la entrada de máquinas está apagada. */
+export const JWT_SECRETO_MIN = 32;
+const jwtSecretoSchema = textoOpcional.pipe(
+  z.string().min(JWT_SECRETO_MIN, `debe tener al menos ${JWT_SECRETO_MIN} caracteres`).optional(),
+);
+
 const baseDatosSchema = z.string({ error: "obligatoria" }).min(1, "obligatoria");
 
 const envSchema = z
@@ -125,6 +131,7 @@ const envSchema = z
       .transform((valor) => valor === "1"),
     ALMACEN_DIR: textoOpcional,
     TRUST_PROXY: trustProxySchema,
+    DESARROLLO_JWT_SECRET: jwtSecretoSchema,
     APLICACIONES: aplicacionesSchema,
   })
   .superRefine((env, ctx) => {
@@ -156,6 +163,8 @@ export type Config = {
   almacenDir: string | undefined;
   /** Proxies de confianza para `request.ip`: nadie por defecto. */
   trustProxy: boolean | number | string[];
+  /** Sin él, la entrada de máquinas está apagada. */
+  desarrolloJwtSecret: string | undefined;
   aplicaciones: Aplicacion[];
 };
 
@@ -190,6 +199,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     datosRealesPermitidos: e.DATOS_REALES_PERMITIDOS,
     almacenDir: e.ALMACEN_DIR,
     trustProxy: e.TRUST_PROXY,
+    desarrolloJwtSecret: e.DESARROLLO_JWT_SECRET,
     aplicaciones: e.APLICACIONES,
   };
 }

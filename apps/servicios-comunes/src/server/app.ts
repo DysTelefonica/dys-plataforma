@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { adaptadorAnexosFs, type PuertoAlmacenAnexos } from "@dys/almacen-ficheros";
-import { exigirEscrituraPermitida, registrarAcceso } from "@dys/identidad";
+import { exigirEscrituraPermitida, exigirMismoOrigen, registrarAcceso } from "@dys/identidad";
 import {
   createFastifyLogger,
   createLogger,
@@ -13,12 +13,13 @@ import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, LogController } from "fastify";
 import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
+import { RUTA_TOKEN } from "../shared/maquinas.js";
 import type { Config } from "./config.js";
 import { createDb, type Database } from "./db.js";
 import { responderError } from "./errores.js";
 import { crearResolverIdentidad } from "./identidad.js";
 import { userContextFromIdentity } from "./logging-identidad.js";
-import { exigirMismoOrigen } from "./origen.js";
+import { crearEntradaMaquina, type OpcionesMaquinas } from "./maquinas.js";
 import { registrarMe } from "./rutas-me.js";
 import { RUTA_FICHA, registrarTablero } from "./rutas-tareas.js";
 import { CUERPO_GRANDE } from "./tablero.js";
@@ -40,11 +41,13 @@ export type AppOptions = {
   leerVersion?: LeerVersion;
   /** Almacén de pantallazos; por defecto, la carpeta `ALMACEN_DIR`. */
   almacen?: PuertoAlmacenAnexos;
+  /** Verificación del secreto y límites de la entrada de máquinas; por defecto, argon2 y los límites de producción. */
+  maquinas?: OpcionesMaquinas;
 };
 
 export async function buildApp(
   config: Config,
-  { webRoot, logger, db, ahora, leerVersion, almacen }: AppOptions = {},
+  { webRoot, logger, db, ahora, leerVersion, almacen, maquinas }: AppOptions = {},
 ): Promise<FastifyInstance> {
   const observability =
     logger ??
@@ -78,7 +81,7 @@ export async function buildApp(
         : config.trustProxy,
   });
 
-  // Fuera del tablero un cuerpo demasiado grande también es 413 y sin detalles de Fastify.
+  // Fuera del tablero (el token, por ejemplo) un cuerpo demasiado grande también es 413 y sin detalles de Fastify.
   app.setErrorHandler((error, _request, reply) => {
     if ((error as { code?: string }).code === "FST_ERR_CTP_BODY_TOO_LARGE") {
       return reply.code(413).send({ error: CUERPO_GRANDE });
@@ -94,12 +97,28 @@ export async function buildApp(
   const baseDatos = db ?? createDb(config.databaseUrl, observability);
   if (!db) app.addHook("onClose", async () => baseDatos.destroy());
   const reloj = ahora ?? (() => new Date());
+  const entradaMaquina = await crearEntradaMaquina(
+    app,
+    baseDatos,
+    reloj,
+    config.desarrolloJwtSecret,
+    config.aplicaciones,
+    maquinas,
+  );
 
-  // El acceso va antes que cualquier ruta: sus hooks solo alcanzan lo registrado después.
-  registrarAcceso(app, resolverPersonas, [], {
+  // El acceso va antes que cualquier ruta: sus hooks solo alcanzan lo registrado después. El token se pide sin
+  // pase; toda otra ruta de /api exige una persona o una máquina válida.
+  registrarAcceso(app, entradaMaquina.resolver(resolverPersonas), [RUTA_TOKEN], {
     alResolver: (request) => setTraceUser(userContextFromIdentity(request.identidad)),
   });
-  app.addHook("onRequest", exigirMismoOrigen);
+  app.addHook("onRequest", entradaMaquina.guardia);
+  // Un Bearer ya validado no lo envía un navegador desde otra web, y el token se pide con un secreto, sin sesión:
+  // el origen solo se comprueba a las personas.
+  app.addHook("onRequest", async (request, reply) =>
+    request.maquina || (request.method === "POST" && request.routeOptions.url === RUTA_TOKEN)
+      ? undefined
+      : exigirMismoOrigen(request, reply),
+  );
   app.addHook("onRequest", async (request, reply) => {
     // La ficha de prueba es 403 con cualquier suplantación, también en «actuar» sin confirmar.
     if (request.identidad?.suplantacion && request.routeOptions.url === RUTA_FICHA) {
@@ -110,6 +129,7 @@ export async function buildApp(
 
   app.get("/api/healthz", async (): Promise<Health> => ({ status: "ok", commit: config.commit }));
   registrarMe(app, config.aplicaciones, config.datosRealesPermitidos);
+  entradaMaquina.registrarRutas();
 
   await registrarTablero({
     app,

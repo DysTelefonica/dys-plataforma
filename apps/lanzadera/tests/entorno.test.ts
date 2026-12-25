@@ -39,6 +39,11 @@ describe("configuración por entorno", () => {
     for (const a of me.aplicaciones) expect(a.url).toBe(a.clave === "expedientes" ? web : null);
   });
 
+  it("detrás de la puerta, la dirección es una ruta de este mismo sitio", async () => {
+    const me = await yo({ APLICACIONES_WEB: "expedientes=/expedientes/" });
+    expect(me.aplicaciones.find((a) => a.clave === "expedientes")?.url).toBe("/expedientes/");
+  });
+
   it("sin configurar, ninguna tiene dirección y no es un entorno de pruebas", async () => {
     const me = await yo({});
     expect(me.entornoPruebas).toBe(false);
@@ -50,6 +55,9 @@ describe("configuración por entorno", () => {
     ["una clave repetida", "hps=https://a.test,hps=https://b.test"],
     ["un esquema que no es http", "hps=javascript:alert(1)"],
     ["una entrada sin dirección", "hps"],
+    ["una ruta que lleva a otro sitio", "hps=//otro.invalid/"],
+    ["una ruta sin barra final", "hps=/hps"],
+    ["una ruta de varios tramos", "hps=/api/interno/"],
   ])("no arranca con %s", (_caso, valor) => {
     expect(() => configurar({ APLICACIONES_WEB: valor })).toThrow(/APLICACIONES_WEB/);
   });

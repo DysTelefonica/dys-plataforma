@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { criteriosPermitidos } from "../shared/busqueda";
 import {
   criteriosActivos,
   DEFECTOS,
@@ -15,7 +16,7 @@ describe("criterios ⇄ dirección", () => {
   it("la primera entrada (sin query) abre con Ámbito = DEFENSA y Post-AGEDO = Sólo, activos", () => {
     const c = leer("");
     expect(c).toEqual({ ambito: "DEFENSA", postagedo: "solo" });
-    expect(criteriosActivos(c).map((a) => [a.clave, a.valor])).toEqual([
+    expect(criteriosActivos(c, true).map((a) => [a.clave, a.valor])).toEqual([
       ["ambito", "DEFENSA"],
       ["postagedo", "Sólo"],
     ]);
@@ -63,10 +64,10 @@ describe("criterios ⇄ dirección", () => {
       expect(leer(`e2e=${valor}`).e2e).toBe(valor);
       expect(escribirApi(c).toString()).toBe(`ambito=DEFENSA&postagedo=solo&e2e=${valor}`);
     }
-    expect(criteriosActivos({ e2e: "si" }).map((a) => [a.etiqueta, a.valor])).toEqual([
+    expect(criteriosActivos({ e2e: "si" }, true).map((a) => [a.etiqueta, a.valor])).toEqual([
       ["Enlazado a E2E", "Sí"],
     ]);
-    expect(criteriosActivos({ e2e: "no" }).map((a) => a.valor)).toEqual(["No"]);
+    expect(criteriosActivos({ e2e: "no" }, true).map((a) => a.valor)).toEqual(["No"]);
   });
 
   it("la API recibe solo lo que filtra: sin Todos ni valores vacíos", () => {
@@ -99,6 +100,7 @@ describe("criterios ⇄ dirección", () => {
   it("los chips muestran el texto del estado y de los grupos de opciones", () => {
     const activos = criteriosActivos(
       leer("estado=Ejecuci%C3%B3n&pecal=sin&postagedo=solo&q=radar"),
+      true,
     );
     expect(activos.map((a) => `${a.etiqueta}: ${a.valor}`)).toEqual([
       "Palabra clave: «radar»",
@@ -107,5 +109,32 @@ describe("criterios ⇄ dirección", () => {
       "Ámbito: DEFENSA",
       "Post-AGEDO: Sólo",
     ]);
+  });
+});
+
+describe("«Post AGEDO» solo lo elige la persona administradora", () => {
+  it.each(["postagedo=no", "postagedo=", "postagedo=solo", ""])(
+    "con «%s» en la dirección, quien no administra busca entre los posteriores",
+    (url) => {
+      expect(criteriosPermitidos(leer(url), false).postagedo).toBe("solo");
+    },
+  );
+
+  it("quien administra conserva lo que elige", () => {
+    expect(criteriosPermitidos(leer("postagedo=no"), true).postagedo).toBe("no");
+    expect(criteriosPermitidos(leer("postagedo="), true).postagedo).toBeUndefined();
+  });
+
+  it("no toca los demás criterios", () => {
+    expect(criteriosPermitidos({ q: "radar", ambito: "DEFENSA" }, false)).toEqual({
+      q: "radar",
+      ambito: "DEFENSA",
+      postagedo: "solo",
+    });
+  });
+
+  it("solo aparece en el resumen de quien puede elegirlo", () => {
+    expect(criteriosActivos(DEFECTOS, false).map((a) => a.clave)).toEqual(["ambito"]);
+    expect(criteriosActivos(DEFECTOS, true).map((a) => a.clave)).toEqual(["ambito", "postagedo"]);
   });
 });

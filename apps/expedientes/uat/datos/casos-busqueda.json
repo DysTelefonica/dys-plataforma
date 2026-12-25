@@ -70,15 +70,15 @@
     "area": "Criterios",
     "audiencia": "usuario",
     "origen": "solicitado",
-    "titulo": "El buscador abre con Ámbito DEFENSA y Post-AGEDO «Sólo», y permite «Quitar todos» y «Restablecer criterios»",
-    "criterio": "DADO una persona que entra en el buscador sin parámetros en la dirección, CUANDO se carga la pantalla, ENTONCES los criterios iniciales son Ámbito «DEFENSA» y Post-AGEDO «Sólo», «Quitar todos» deja los quince criterios en «Todos» y «Restablecer criterios» devuelve los valores iniciales.",
+    "titulo": "El buscador abre con Ámbito DEFENSA, busca entre los posteriores a AGEDO, y permite «Quitar todos» y «Restablecer criterios»",
+    "criterio": "DADO una persona que no administra y entra en el buscador sin parámetros en la dirección, CUANDO se carga la pantalla, ENTONCES el criterio inicial es Ámbito «DEFENSA», no aparece «Post-AGEDO» (solo lo elige la persona administradora; las demás buscan siempre entre los posteriores), «Quitar todos» deja sus criterios en «Todos» y «Restablecer criterios» devuelve los valores iniciales.",
     "pasos": [
       "Inicia sesión como tramitadora ((usuario de prueba)) y abre (dirección del entorno)/expedientes.",
-      "Comprueba el valor inicial de «Ámbito» y «Post-AGEDO» y anota el contador «TOT».",
-      "Pulsa «Quitar todos» y comprueba los valores de «Ámbito», «Post-AGEDO» y el contador «TOT».",
-      "Pulsa «Restablecer criterios» y comprueba que vuelven Ámbito «DEFENSA», Post-AGEDO «Sólo» y el contador inicial."
+      "Comprueba el valor inicial de «Ámbito» y que no hay «Post-AGEDO», y anota el contador «TOT».",
+      "Pulsa «Quitar todos» y comprueba el valor de «Ámbito» y el contador «TOT».",
+      "Pulsa «Restablecer criterios» y comprueba que vuelven Ámbito «DEFENSA» y el contador inicial."
     ],
-    "esperado": "Al abrir, «Ámbito» es «DEFENSA» y «Post-AGEDO» es «Sólo». Tras «Quitar todos», ambos pasan a «Todos» y «TOT» aumenta hasta los 150 expedientes sintéticos. Tras «Restablecer criterios», vuelven «DEFENSA», «Sólo» y el total inicial.",
+    "esperado": "Al abrir, «Ámbito» es «DEFENSA» y no hay «Post-AGEDO». Tras «Quitar todos», «Ámbito» pasa a «Todos» y «TOT» aumenta sin llegar a los 150 expedientes sintéticos, porque faltan los anteriores a AGEDO. Tras «Restablecer criterios», vuelven «DEFENSA» y el total inicial.",
     "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (valores por defecto y Limpiar) · src/web/busqueda-criterios.ts"
   },
   {
@@ -105,7 +105,7 @@
     "titulo": "Los filtros de identificación, empresa y responsables, y clasificación acotan las listas",
     "criterio": "DADO el buscador abierto, CUANDO se aplican filtros de Identificación (Estado, Nº Exp, IDExp), Empresa y responsables (Contratista, Comercial, Jefe de proyecto, RAC, Técnico de seguridad, Calidad) y Clasificación (PECAL, Seguridad, Post-AGEDO), ENTONCES las listas se acotan a las coincidencias exactas.",
     "pasos": [
-      "Abre (dirección del entorno)/expedientes con sesión de tramitadora y pulsa «Quitar todos».",
+      "Abre (dirección del entorno)/expedientes con sesión de administradora (la única que ve «Post-AGEDO», en «Sólo» al abrir) y pulsa «Quitar todos».",
       "En Identificación, filtra por «IDExp» = 38 y comprueba que solo aparece EXP-2026-0038; después devuelve «IDExp» a «Todos».",
       "Filtra por «Estado» = «Ejecución» y luego añade «PECAL» = «Con PECAL» y un valor concreto de «Seguridad».",
       "Filtra por un «Contratista» y por «Post-AGEDO» = «No» y comprueba que los contadores cambian en coherencia con cada criterio."
@@ -155,11 +155,11 @@
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de tramitadora.",
       "Pulsa el botón «Criterios de búsqueda» para plegar el panel.",
-      "Comprueba que el formulario queda oculto y aparece el resumen «Ámbito DEFENSA · Post-AGEDO Sólo».",
-      "Pulsa «Quitar todos» estando plegado y comprueba el texto «Sin criterios: se muestran todos los expedientes».",
+      "Comprueba que el formulario queda oculto y aparece el resumen «Ámbito DEFENSA».",
+      "Pulsa «Quitar todos» estando plegado y comprueba el texto «Sin criterios: se muestran todos los expedientes posteriores a AGEDO».",
       "Pulsa de nuevo «Criterios de búsqueda» para desplegar el panel."
     ],
-    "esperado": "Al plegar el panel se oculta el formulario y se muestra el resumen exacto de los criterios activos (o «Sin criterios: se muestran todos los expedientes» si no hay ninguno). Al desplegar, el resumen se vacía y el formulario vuelve a mostrarse.",
+    "esperado": "Al plegar el panel se oculta el formulario y se muestra el resumen exacto de los criterios activos (o «Sin criterios: se muestran todos los expedientes posteriores a AGEDO» si no hay ninguno). Al desplegar, el resumen se vacía y el formulario vuelve a mostrarse.",
     "ref": "src/web/BusquedaCriterios.tsx"
   },
   {
@@ -183,7 +183,7 @@
     "audiencia": "usuario",
     "origen": "solicitado",
     "titulo": "Pulsar un Acuerdo Marco carga todos sus lotes y basados directos sin filtrar por los criterios",
-    "criterio": "DADO el buscador con los criterios iniciales (Ámbito DEFENSA y Post-AGEDO «Sólo»), CUANDO se pulsa el Acuerdo Marco EXP-2025-0004, ENTONCES la lista de Lotes muestra sus tres lotes directos (incluidos los que no cumplen los criterios activos) y los títulos pasan a nombrar el Acuerdo Marco.",
+    "criterio": "DADO el buscador con los criterios iniciales (Ámbito DEFENSA, entre los posteriores a AGEDO), CUANDO se pulsa el Acuerdo Marco EXP-2025-0004, ENTONCES la lista de Lotes muestra sus tres lotes directos (incluidos los que no cumplen los criterios activos) y los títulos pasan a nombrar el Acuerdo Marco.",
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de tramitadora.",
       "Pulsa la fila del Acuerdo Marco EXP-2025-0004 en la primera lista.",

@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { registrarAcceso } from "@dys/identidad";
+import { exigirMismoOrigen, registrarAcceso } from "@dys/identidad";
 import {
   createFastifyLogger,
   createLogger,
@@ -220,6 +220,8 @@ export async function buildApp({
   registrarAcceso(app, identidad.resolverIdentidad, identidad.rutasPublicas, {
     alResolver: (request) => setTraceUser(userContextFromIdentity(request.identidad)),
   });
+  // La cookie de la entrada provisional ya es SameSite; el pase lo pone la puerta venga de donde venga la petición.
+  if (lanzadera) app.addHook("onRequest", exigirMismoOrigen);
 
   app.get("/api/healthz", async (): Promise<Health> => ({ status: "ok", commit }));
   identidad.registrar(app);
