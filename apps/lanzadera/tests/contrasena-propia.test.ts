@@ -7,6 +7,7 @@ import {
   contrasenaDe,
   contrasenaNueva,
   crearApp,
+  JORGE,
   LUCIA,
   limpiarSuplantaciones,
   login,
@@ -81,12 +82,51 @@ it("cambia la contraseña, cierra las demás sesiones de la persona y deja abier
   const { id, password_hash } = await cuenta();
   const filas = (await auditoria()).slice(antes.auditadas);
   expect(filas).toMatchObject([
-    { actor_id: id, sujeto_id: id, momento: ahora, detalle: { sesionesCerradas: 1 } },
+    {
+      actor_id: id,
+      sujeto_id: id,
+      momento: ahora,
+      detalle: { sesionesCerradas: 1, enlacesCancelados: 0 },
+    },
   ]);
   const texto = JSON.stringify(filas);
   for (const dato of [nueva, contrasenaDe(LUCIA), password_hash, LUCIA]) {
     expect(texto).not.toContain(dato);
   }
+});
+
+/** Un enlace de un solo uso para esa persona, creado por la administradora. */
+async function enlacePara(correo: string): Promise<string> {
+  const { id } = await conBd((db) =>
+    db.selectFrom("usuarios").select("id").where("email", "=", correo).executeTakeFirstOrThrow(),
+  );
+  const res = await app.inject({
+    method: "POST",
+    url: `/api/admin/personas/${id}/enlace`,
+    headers: await sesionDe(app, MARTA),
+  });
+  expect(res.statusCode).toBe(201);
+  return res.json().token;
+}
+const usarEnlace = async (token: string) =>
+  (
+    await app.inject({
+      method: "POST",
+      url: "/api/acceso",
+      payload: { token, password: contrasenaNueva() },
+    })
+  ).statusCode;
+
+it("cancela el enlace pendiente de la persona, no el de otra, y anota cuántos", async () => {
+  const [suyo, ajeno] = [await enlacePara(LUCIA), await enlacePara(JORGE)];
+  expect(
+    (await cambiar({ actual: contrasenaDe(LUCIA), nueva: contrasenaNueva() })).statusCode,
+  ).toBe(204);
+  const fila = (await auditoria()).at(-1);
+  expect(fila?.detalle).toEqual({ sesionesCerradas: 0, enlacesCancelados: 1 });
+  expect(JSON.stringify(fila)).not.toContain(suyo);
+  expect(await usarEnlace(suyo)).toBe(400);
+  expect(await usarEnlace(ajeno)).toBe(204);
 });
 
 it("se puede volver a una contraseña anterior", async () => {
@@ -209,6 +249,7 @@ it("durante «Ver como» y «Actuar como» se rechaza y no cambia la contraseña
 
 it("es una sola transacción: si falla la auditoría no cambia la contraseña ni se cierra nada", async () => {
   const otra = await sesionDe(app, LUCIA);
+  const enlace = await enlacePara(LUCIA);
   const antes = await cuenta();
   await conBd((db) =>
     sql`ALTER TABLE lanzadera.auditoria_administracion
@@ -228,6 +269,7 @@ it("es una sola transacción: si falla la auditoría no cambia la contraseña ni
   }
   expect((await cuenta()).password_hash).toBe(antes.password_hash);
   expect(await estadoDe(otra)).toBe(200);
+  expect(await usarEnlace(enlace)).toBe(204);
 });
 
 it("ninguna contraseña llega al registro, ni al fallar ni al acertar", async () => {
