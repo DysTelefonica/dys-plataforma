@@ -8,8 +8,8 @@ import { App } from "./App";
 import { esSinSesion } from "./api";
 import "./styles.css";
 
-// Si la sesión caduca con la página abierta, se vuelve a preguntar quién es: sale el inicio de sesión en la misma
-// dirección y, al entrar, se sigue en la página en la que se estaba.
+// Si la sesión caduca con la página abierta, se vuelve a preguntar quién es: el acceso sale encima de la página y, al
+// entrar, se sigue donde se estaba.
 const alFallar = (error: unknown) => {
   if (esSinSesion(error)) void queryClient.invalidateQueries({ queryKey: ["me"] });
 };

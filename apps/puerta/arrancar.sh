@@ -9,6 +9,16 @@ mkdir -p "$destino"
 error=0
 for nombre in $(grep -oh '\${PUERTA_[A-Z_]*}' "$plantillas"/*.template | tr -d '${}' | sort -u); do
   valor=$(printenv "$nombre" || true)
+  case "$nombre" in
+    PUERTA_LANZADERA | PUERTA_RESOLVER) ;;
+    *)
+      # Las aplicaciones son opcionales. Se dice cuál falta, por si es un nombre mal escrito.
+      if [ -z "$valor" ]; then
+        echo "puerta: sin $nombre; esa aplicación responde 404." >&2
+        continue
+      fi
+      ;;
+  esac
   # Un valor que no sea una dirección podría colar directivas en la configuración.
   if [ "$nombre" = PUERTA_RESOLVER ]; then forma='^[0-9.]+$'; else forma='^[A-Za-z0-9._-]+:[0-9]+$'; fi
   if [ "$(printf '%s\n' "$valor" | wc -l)" -ne 1 ] || ! printf '%s\n' "$valor" | grep -Eq "$forma"; then

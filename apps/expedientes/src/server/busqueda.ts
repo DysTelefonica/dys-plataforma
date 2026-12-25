@@ -3,6 +3,7 @@ import { type Kysely, type RawBuilder, type SqlBool, sql } from "kysely";
 import {
   type CriteriosBusqueda,
   criteriosBusquedaSchema,
+  criteriosPermitidos,
   exportarBusquedaSchema,
   type HijosBusqueda,
   hijosBusquedaQuerySchema,
@@ -150,7 +151,9 @@ export function registrarBusqueda(
   app.get("/api/busqueda", async (request, reply): Promise<ResultadoBusqueda> => {
     const parsed = criteriosBusquedaSchema.safeParse(request.query);
     if (!parsed.success) return reply.code(400).send({ error: errorDeConsulta(parsed.error) });
-    const { donde, total } = await coincidencias(parsed.data);
+    const { donde, total } = await coincidencias(
+      criteriosPermitidos(parsed.data, request.identidad?.esAdmin ?? false),
+    );
     if (total > MAX_RESULTADOS_BUSQUEDA) {
       const n = (x: number) => x.toLocaleString("es-ES");
       return reply.code(400).send({
@@ -267,7 +270,11 @@ export function registrarBusqueda(
     if (!parsed.success) return reply.code(400).send({ error: errorDeConsulta(parsed.error) });
     const { ids, consulta = "completa", ...criterios } = parsed.data;
     const informe = INFORMES[consulta];
-    const { donde, total } = await coincidencias(criterios, ids);
+    // Con `ids` se exportan las filas que ya enseña una lista, también los derivados anteriores a AGEDO.
+    const { donde, total } = await coincidencias(
+      ids ? criterios : criteriosPermitidos(criterios, request.identidad?.esAdmin ?? false),
+      ids,
+    );
     if (total > MAX_FILAS_EXPORTACION) return reply.code(400).send({ error: errorDeTope(total) });
 
     // Con `ids`, las filas van en el orden de la lista que se exporta (el legacy conserva el de la lista).
