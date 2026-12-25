@@ -13,6 +13,11 @@ const SIN_SESION = { error: "Sesión no iniciada." };
 const SIN_ACCESO = {
   error: "No tiene acceso a No Conformidades. Pídalo a quien administra la Lanzadera.",
 };
+const SUPLANTANDO = {
+  error:
+    "No se puede entrar en No Conformidades mientras ve o actúa como otra persona. Salga antes de ese modo en la Lanzadera.",
+  codigo: "suplantacion",
+};
 const OTRO_SITIO = { error: "Petición rechazada: viene de otro sitio." };
 
 let claves: Claves;
@@ -43,6 +48,12 @@ beforeEach(async () => {
   await arrancar();
 });
 afterEach(() => app.close());
+
+const suplantacion = (modo: string) => ({
+  actor_id_lanzadera: "7",
+  actor_nombre: "Persona Prueba09",
+  modo,
+});
 
 const me = (pase?: string) =>
   app.inject({ url: "/api/me", headers: pase ? { [CABECERA_PASE]: pase } : {} });
@@ -91,19 +102,34 @@ describe("sin pase", () => {
 
 describe("con pase", () => {
   it.each([
-    ["EsUsuarioAdministrador"],
-    ["EsUsuarioCalidad"],
-    ["EsUsuarioEconomia"],
-    ["EsUsuarioSecretaria"],
-    ["EsUsuarioTecnico"],
-  ])("con %s se entra, y /api/me solo dice quién", async (permiso) => {
-    const res = await me(await firmarPase(claves, { [permiso]: true }));
-    expect([res.statusCode, res.json()]).toEqual([200, { nombre: "Persona Prueba01" }]);
-  });
+    ["administrador", true, ["EsUsuarioAdministrador"]],
+    ["administrador", true, ["EsUsuarioAdministrador", "EsUsuarioCalidad", "EsUsuarioTecnico"]],
+    ["calidad", true, ["EsUsuarioCalidad"]],
+    ["calidad", true, ["EsUsuarioCalidad", "EsUsuarioTecnico"]],
+    ["tecnico", false, ["EsUsuarioTecnico"]],
+    ["tecnico", false, ["EsUsuarioTecnico", "EsUsuarioCalidadAvisos"]],
+    ["tecnico", false, ["EsUsuarioEconomia"]],
+    ["tecnico", false, ["EsUsuarioSecretaria"]],
+  ])(
+    "como %s (tablero: %s) entra quien tiene %j, y /api/me no dice más",
+    async (rol, tablero, permisos) => {
+      const res = await me(
+        await firmarPase(claves, Object.fromEntries(permisos.map((p) => [p, true]))),
+      );
+      expect([res.statusCode, res.json()]).toEqual([
+        200,
+        { nombre: "Persona Prueba01", rol, tablero },
+      ]);
+    },
+  );
 
-  it("quien es administrador general entra aunque no tenga permisos", async () => {
+  it("quien es administrador general entra como administrador aunque no tenga permisos", async () => {
     const pase = await firmarPase(claves, { EsUsuarioSinAcceso: true }, { admin_general: true });
-    expect((await me(pase)).statusCode).toBe(200);
+    const res = await me(pase);
+    expect([res.statusCode, res.json()]).toEqual([
+      200,
+      { nombre: "Persona Prueba01", rol: "administrador", tablero: true },
+    ]);
   });
 
   it.each([
@@ -119,14 +145,20 @@ describe("con pase", () => {
     expect((await app.inject({ url: "/api/healthz", headers })).statusCode).toBe(200);
   });
 
-  it("rechaza con 401 un pase de otra aplicación, caducado, mal firmado o de suplantación", async () => {
+  it("rechaza con 401 un pase de otra aplicación, caducado o mal firmado, también si es de suplantación", async () => {
     const hace = Math.floor(Date.now() / 1000) - 120;
-    const suplantacion = { actor_id_lanzadera: "7", actor_nombre: "Persona Prueba09", modo: "ver" };
     const pases = {
       otraAplicacion: await firmarPase(claves, undefined, { aud: "expedientes" }),
       caducado: await firmarPase(claves, undefined, { iat: hace, exp: hace + 60 }),
       malFirmado: await firmarPase(await crearClaves()),
-      suplantacion: await firmarPase(claves, undefined, { suplantacion }),
+      suplantacionCaducada: await firmarPase(claves, undefined, {
+        suplantacion: suplantacion("ver"),
+        iat: hace,
+        exp: hace + 60,
+      }),
+      suplantacionMalFirmada: await firmarPase(await crearClaves(), undefined, {
+        suplantacion: suplantacion("ver"),
+      }),
     };
     for (const [caso, pase] of Object.entries(pases)) {
       const res = await me(pase);
@@ -138,8 +170,28 @@ describe("con pase", () => {
       "claim_invalido:aud",
       "caducado",
       "firma_invalida",
-      "suplantacion_desactivada",
+      "caducado",
+      "firma_invalida",
     ]);
+  });
+
+  it.each(["ver", "actuar"])("suplantando (%s) no se entra, y se dice por qué", async (modo) => {
+    const pase = await firmarPase(claves, undefined, { suplantacion: suplantacion(modo) });
+    const headers = { [CABECERA_PASE]: pase };
+    for (const url of ["/api/me", "/api/no-existe"]) {
+      lineas = [];
+      const res = await app.inject({ url, headers });
+      expect([res.statusCode, res.json()]).toEqual([403, SUPLANTANDO]);
+      // Lo mismo que se anotaba antes: el motivo, y ninguna de las dos personas.
+      const registro = lineas.map((l) => JSON.parse(l));
+      expect(registro.filter((l) => l.details).map((l) => l.details)).toEqual([
+        { motivo: "suplantacion_desactivada" },
+      ]);
+      expect(registro.filter((l) => l.user)).toEqual([]);
+      expect(lineas.join("")).not.toMatch(/Persona Prueba/);
+      expect(lineas.join("")).not.toContain(pase);
+    }
+    expect((await app.inject({ url: "/api/healthz", headers })).statusCode).toBe(200);
   });
 });
 

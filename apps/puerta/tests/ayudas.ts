@@ -100,6 +100,7 @@ export async function arrancarPuerta(ajustes: {
   lanzadera: string;
   comunes?: string;
   expedientes?: string;
+  noConformidades?: string;
   otra?: string;
 }): Promise<Puerta> {
   const nombre = `puerta-pruebas-${randomBytes(4).toString("hex")}`;
@@ -115,6 +116,9 @@ export async function arrancarPuerta(ajustes: {
     ...[inject("red"), "-p", "127.0.0.1::8080", "-e", `PUERTA_LANZADERA=${ajustes.lanzadera}`],
     ...(ajustes.comunes ? ["-e", `PUERTA_SERVICIOS_COMUNES=${ajustes.comunes}`] : []),
     ...(ajustes.expedientes ? ["-e", `PUERTA_EXPEDIENTES=${ajustes.expedientes}`] : []),
+    ...(ajustes.noConformidades
+      ? ["-e", `PUERTA_NO_CONFORMIDADES=${ajustes.noConformidades}`]
+      : []),
     ...[...conOtra, inject("imagen")],
   );
   const registros = () => {
