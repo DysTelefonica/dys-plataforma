@@ -24,6 +24,7 @@ async function cli(args: string[], url: string) {
       err += t;
     },
     ahora: () => new Date("2026-12-15T10:00:00.000Z"),
+    variablesCss: "",
   });
   return { codigo, out, err, pedidas };
 }
