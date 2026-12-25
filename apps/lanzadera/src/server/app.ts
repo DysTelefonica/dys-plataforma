@@ -13,6 +13,7 @@ import Fastify, { type FastifyInstance, type FastifyPluginAsync, LogController }
 import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { crearBloqueoPorDireccion, crearLimiteIp, type Entorno, registrarAuth } from "./auth.js";
+import { registrarContrasena } from "./contrasena.js";
 import { leerCuerpoRechazado } from "./cuerpo-rechazado.js";
 import type { Database } from "./db.js";
 import { registrarPase } from "./pase.js";
@@ -119,6 +120,7 @@ export async function buildApp({
   const bloqueo = crearBloqueoPorDireccion();
   registrarAuth(app, deps, entorno, limite, bloqueo);
   registrarPersonas(app, deps, limite, bloqueo);
+  registrarContrasena(app, deps, limite, bloqueo);
   registrarSuplantacion(app, deps);
   if (clavesPase) registrarPase(app, deps, clavesPase);
   registrarAvisos(app, deps);

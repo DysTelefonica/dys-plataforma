@@ -57,8 +57,6 @@ export function FormularioMotivo({
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
             required
-            // biome-ignore lint/a11y/noAutofocus: el diálogo se abre para escribir el motivo
-            autoFocus
             aria-invalid={intentado && invalido}
             aria-describedby={`${id}-h ${id}-e`}
             placeholder="Qué ha comunicado la persona o qué quieres comprobar"

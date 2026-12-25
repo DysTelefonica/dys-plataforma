@@ -165,8 +165,6 @@ function DialogoRegistrar({
               required
               maxLength={CORREO_MAX}
               autoComplete="off"
-              // biome-ignore lint/a11y/noAutofocus: el diálogo se abre para escribir
-              autoFocus
               value={correo}
               onChange={(e) => setCorreo(e.target.value)}
             />

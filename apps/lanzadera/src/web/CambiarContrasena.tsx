@@ -1,0 +1,142 @@
+import { useMutation } from "@tanstack/react-query";
+import { type FormEvent, useId, useState } from "react";
+import { CONTRASENA_MAX, CONTRASENA_MIN } from "../shared/personas";
+import { ApiError, cambiarContrasena } from "./api";
+import { Dialogo } from "./Dialogo";
+import { Icon } from "./Icon";
+
+function Campo({
+  etiqueta,
+  valor,
+  error,
+  nueva = false,
+  onCambio,
+}: {
+  etiqueta: string;
+  valor: string;
+  /** Qué falla en este campo, si ya se ha intentado enviar. */
+  error?: string | false;
+  nueva?: boolean;
+  onCambio: (valor: string) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="fld">
+      <label htmlFor={id}>{etiqueta}</label>
+      <input
+        id={id}
+        type="password"
+        autoComplete={nueva ? "new-password" : "current-password"}
+        required
+        maxLength={CONTRASENA_MAX}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${id}-error` : undefined}
+        value={valor}
+        onChange={(e) => onCambio(e.target.value)}
+      />
+      {error && (
+        <p className="err" id={`${id}-error`}>
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Cada persona cambia su contraseña. Esta sesión sigue abierta; el servidor cierra las demás. */
+export function CambiarContrasena({ onCerrar }: { onCerrar: () => void }) {
+  const [actual, setActual] = useState("");
+  const [nueva, setNueva] = useState("");
+  const [repetida, setRepetida] = useState("");
+  const [intentado, setIntentado] = useState(false);
+  const cambiar = useMutation({ mutationFn: () => cambiarContrasena(actual, nueva) });
+
+  const errores = {
+    actual: !actual && "Escriba su contraseña actual.",
+    nueva:
+      nueva.trim().length === 0 || nueva.length < CONTRASENA_MIN
+        ? `La contraseña debe tener entre ${CONTRASENA_MIN} y ${CONTRASENA_MAX} caracteres.`
+        : nueva === actual && "La contraseña nueva debe ser distinta de la actual.",
+    repetida: nueva !== repetida && "Las dos contraseñas no coinciden.",
+  };
+
+  function enviar(e: FormEvent) {
+    e.preventDefault();
+    setIntentado(true);
+    if (!errores.actual && !errores.nueva && !errores.repetida) cambiar.mutate();
+  }
+
+  return (
+    <Dialogo icono="lock" titulo="Cambiar contraseña" onCerrar={onCerrar}>
+      {cambiar.isSuccess ? (
+        <>
+          <div className="db">
+            <div className="note" role="status">
+              <Icon nombre="check" />
+              <div>
+                <b>Contraseña cambiada</b>
+                <br />
+                Sigue dentro en esta ventana. Si tenía la sesión abierta en otro sitio, se ha
+                cerrado.
+              </div>
+            </div>
+          </div>
+          <div className="dfoot">
+            <button className="btn pri" type="button" onClick={onCerrar}>
+              Cerrar
+            </button>
+          </div>
+        </>
+      ) : (
+        <form onSubmit={enviar} noValidate>
+          <div className="db">
+            <Campo
+              etiqueta="Contraseña actual"
+              valor={actual}
+              error={intentado && errores.actual}
+              onCambio={setActual}
+            />
+            <Campo
+              etiqueta="Contraseña nueva"
+              nueva
+              valor={nueva}
+              error={intentado && errores.nueva}
+              onCambio={setNueva}
+            />
+            <Campo
+              etiqueta="Repita la contraseña nueva"
+              nueva
+              valor={repetida}
+              error={intentado && errores.repetida}
+              onCambio={setRepetida}
+            />
+            <p className="hint">
+              Entre {CONTRASENA_MIN} y {CONTRASENA_MAX} caracteres. Evite palabras comunes,
+              secuencias, repeticiones, su correo y el nombre de la aplicación.
+            </p>
+            {cambiar.isError && (
+              <p className="err" role="alert">
+                {cambiar.error instanceof ApiError
+                  ? cambiar.error.message
+                  : "No se ha podido cambiar la contraseña. Inténtelo de nuevo."}
+              </p>
+            )}
+          </div>
+          <div className="dfoot">
+            <button className="btn" type="button" onClick={onCerrar}>
+              Cancelar
+            </button>
+            <button
+              className="btn pri"
+              type="submit"
+              disabled={cambiar.isPending}
+              aria-busy={cambiar.isPending}
+            >
+              Cambiar contraseña
+            </button>
+          </div>
+        </form>
+      )}
+    </Dialogo>
+  );
+}

@@ -129,6 +129,10 @@ export async function crearEnlaceAcceso(personaId: number): Promise<EnlaceAcceso
   );
 }
 
+export async function cambiarContrasena(actual: string, nueva: string): Promise<void> {
+  await enviarJson("/api/contrasena", { actual, nueva });
+}
+
 /** Quien usa el enlace no tiene sesión: el servidor responde 204 o el motivo del rechazo. */
 export async function usarEnlaceAcceso(token: string, password: string): Promise<void> {
   await enviarJson("/api/acceso", { token, password });

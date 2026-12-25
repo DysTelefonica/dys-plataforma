@@ -20,6 +20,22 @@ export const entregaDelEnlace = (token: string, expiraEn: Date): EnlaceAcceso =>
   expiraEn: expiraEn.toISOString(),
 });
 
+/** Cancela los enlaces sin usar de una persona y dice cuántos. Se llama con su fila de `usuarios` ya bloqueada. */
+export async function cancelarEnlaces(
+  trx: Transaction<Database>,
+  usuarioId: number,
+  ahora: Date,
+): Promise<number> {
+  const { numUpdatedRows } = await trx
+    .updateTable("enlaces_acceso")
+    .set({ cancelado_en: ahora })
+    .where("usuario_id", "=", usuarioId)
+    .where("usado_en", "is", null)
+    .where("cancelado_en", "is", null)
+    .executeTakeFirst();
+  return Number(numUpdatedRows);
+}
+
 /**
  * Crea el enlace de un solo uso de una persona y cancela los anteriores sin usar. Se llama dentro de la
  * transacción del cambio; el token en claro solo existe en lo que devuelve, de la BD sale únicamente su SHA-256.
@@ -35,13 +51,7 @@ export async function crearEnlace(
     .where("id", "=", usuarioId)
     .forUpdate()
     .executeTakeFirstOrThrow();
-  const { numUpdatedRows: canceladas } = await trx
-    .updateTable("enlaces_acceso")
-    .set({ cancelado_en: ahora })
-    .where("usuario_id", "=", usuarioId)
-    .where("usado_en", "is", null)
-    .where("cancelado_en", "is", null)
-    .executeTakeFirst();
+  const canceladas = await cancelarEnlaces(trx, usuarioId, ahora);
   const token = randomBytes(32).toString("base64url");
   const expiraEn = new Date(ahora.getTime() + VIGENCIA_ENLACE_MS);
   await trx
@@ -59,7 +69,7 @@ export async function crearEnlace(
     actorId,
     accion: "enlace_creado",
     sujetoId: usuarioId,
-    detalle: { canceladas: Number(canceladas) },
+    detalle: { canceladas },
   });
   return { token, expiraEn };
 }
