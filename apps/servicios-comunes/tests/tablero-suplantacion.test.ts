@@ -73,7 +73,7 @@ describe("suplantación", () => {
         "alfa",
         "POST",
         `/api/tareas/${id}/ficha`,
-        { resultado: "aprobada", probado: "Probado." },
+        { ronda: 1, resultado: "aprobada", probado: "Probado." },
         extra,
       );
       expect(res.statusCode, modo).toBe(403);
@@ -84,6 +84,7 @@ describe("suplantación", () => {
     expect(
       (
         await b.pedir("alfa", "POST", `/api/tareas/${id}/ficha`, {
+          ronda: 1,
           resultado: "aprobada",
           probado: "Probado.",
         })
@@ -205,6 +206,7 @@ describe("auditoría", () => {
       cabeceras: { "content-type": "image/png" },
     });
     await b.pedir("alfa", "POST", `/api/tareas/${id}/ficha`, {
+      ronda: 1,
       resultado: "rechazada",
       probado,
       mal,

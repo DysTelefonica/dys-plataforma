@@ -229,7 +229,7 @@ describe("cobertura de la API", () => {
       (await a.darDeAlta("ia-ficha", ["leer", "actualizar", "administrar"])).token,
       "POST",
       "/api/tareas/7/ficha",
-      { resultado: "aprobada", probado: "Probado." },
+      { ronda: 1, resultado: "aprobada", probado: "Probado." },
     );
     expect(r.statusCode).toBe(403);
   });

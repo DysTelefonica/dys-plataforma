@@ -1,0 +1,83 @@
+import { randomUUID } from "node:crypto";
+import { createServer, request as pedir, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { exportJWK, generateKeyPair, SignJWT } from "jose";
+
+/** Personas inventadas; cada una entra por su propio puerto, como si la puerta ya la hubiera identificado. */
+export const PERSONAS = {
+  admin: { sub: "1", nombre: "Persona Prueba01", admin: true, permisos: [] },
+  tramitadora: {
+    sub: "2",
+    nombre: "Persona Prueba02",
+    admin: false,
+    permisos: [{ idAplicacion: 1, clave: "licencias", permisos: ["EsUsuarioAdministrador"] }],
+  },
+  sinPermiso: { sub: "3", nombre: "Persona Prueba03", admin: false, permisos: [] },
+  suplantada: {
+    sub: "2",
+    nombre: "Persona Prueba02",
+    admin: false,
+    permisos: [{ idAplicacion: 1, clave: "licencias", permisos: ["EsUsuarioAdministrador"] }],
+    suplantacion: { actor_id_lanzadera: "1", actor_nombre: "Persona Prueba01", modo: "ver" },
+  },
+} as const;
+export type Quien = keyof typeof PERSONAS;
+
+export async function crearClaves() {
+  const { publicKey, privateKey } = await generateKeyPair("ES256", { extractable: true });
+  const jwk = { ...(await exportJWK(publicKey)), kid: "uat", alg: "ES256", use: "sig" };
+  return { privateKey, jwks: JSON.stringify({ keys: [jwk] }) };
+}
+
+/**
+ * Una puerta de pruebas con el contrato de la real: quita el prefijo, no pasa cookies en ningún sentido,
+ * descarta el pase que traiga el navegador, pone el suyo y deja pasar un `Bearer` sin añadirle pase.
+ */
+export async function abrirPuerta(quien: Quien, puertoApp: number, clave: CryptoKey) {
+  const persona = PERSONAS[quien];
+  const servidor: Server = createServer(async (req, res) => {
+    if (!req.url?.startsWith("/desarrollo/")) {
+      res.writeHead(404).end();
+      return;
+    }
+    const { cookie: _c, "x-lanzadera-pase": _p, ...cabeceras } = req.headers;
+    if (!cabeceras.authorization) {
+      const iat = Math.floor(Date.now() / 1000);
+      cabeceras["x-lanzadera-pase"] = await new SignJWT({
+        v: 1,
+        iss: "lanzadera",
+        aud: "servicios-comunes",
+        iat,
+        exp: iat + 60,
+        jti: randomUUID(),
+        sub: persona.sub,
+        correo: "persona@example.invalid",
+        usuario_red: null,
+        nombre: persona.nombre,
+        admin_general: persona.admin,
+        permisos_por_aplicacion: persona.permisos,
+        ...("suplantacion" in persona && { suplantacion: persona.suplantacion }),
+      })
+        .setProtectedHeader({ alg: "ES256", typ: "JWT", kid: "uat" })
+        .sign(clave);
+    }
+    const destino = pedir(
+      {
+        host: "127.0.0.1",
+        port: puertoApp,
+        method: req.method,
+        path: req.url.slice("/desarrollo".length),
+        headers: cabeceras,
+      },
+      (r) => {
+        const { "set-cookie": _s, ...salida } = r.headers;
+        res.writeHead(r.statusCode ?? 502, salida);
+        r.pipe(res);
+      },
+    );
+    destino.on("error", () => res.writeHead(502).end());
+    req.pipe(destino);
+  });
+  await new Promise<void>((listo) => servidor.listen(0, "127.0.0.1", listo));
+  return { puerto: (servidor.address() as AddressInfo).port, cerrar: () => servidor.close() };
+}

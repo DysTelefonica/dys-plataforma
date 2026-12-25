@@ -216,8 +216,9 @@ export function atajos(b: Banco) {
   const pr = (id: number, numero: number, repositorio?: string) =>
     vincular(id, "pr", numero, repositorio);
   const aPrueba = (id: number) => paso("admin", "POST", `/api/tareas/${id}/mover`, { a: "prueba" });
-  const ficha = (id: number, cuerpo: object, quien: Quien = "alfa") =>
-    paso(quien, "POST", `/api/tareas/${id}/ficha`, cuerpo);
+  /** Sin otra cosa, de la ronda en que está la tarea. */
+  const ficha = async (id: number, cuerpo: object, quien: Quien = "alfa") =>
+    paso(quien, "POST", `/api/tareas/${id}/ficha`, { ronda: (await detalle(id)).ronda, ...cuerpo });
   const detalle = async (id: number, quien: Quien = "admin") =>
     (await b.pedir(quien, "GET", `/api/tareas/${id}`)).json();
 

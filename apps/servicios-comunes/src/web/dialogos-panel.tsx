@@ -1,0 +1,438 @@
+import { useState } from "react";
+import type { DetalleTarea, ResumenTarea, Vinculo } from "../shared/tablero";
+import { ErrorCampo, ErrorFormulario, enfocar, useAccion } from "./accion";
+import { api } from "./cliente";
+import { useContexto } from "./contexto";
+import { Dialogo } from "./dialogo";
+import { EntradaPersonas } from "./entrada-personas";
+import { fechaCorta } from "./fechas";
+import {
+  validarCambioFecha,
+  validarEnlace,
+  validarEnlaceOlvidado,
+  validarMotivo,
+} from "./formularios";
+import { cambiosPersonas } from "./personas";
+
+type Base = { onCerrar: () => void };
+
+/** Cambiar la fecha prevista: siempre con motivo, y queda en el historial. */
+export function DialogoFecha({ tarea, onCerrar }: Base & { tarea: DetalleTarea }) {
+  const { anunciar } = useContexto();
+  const [fecha, setFecha] = useState(tarea.fechaPrevista ?? "");
+  const [motivo, setMotivo] = useState("");
+  const [errores, setErrores] = useState<{ fecha?: string; motivo?: string }>({});
+  const { enviando, error, ejecutar } = useAccion();
+
+  const guardar = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    const v = validarCambioFecha({ fecha, motivo });
+    setErrores(v.ok ? {} : v.errores);
+    if (!v.ok) return enfocar(`fe-${v.primero}`);
+    const r = await ejecutar(`Cambiar la fecha prevista de ${tarea.codigo}.`, (o) =>
+      api.fechas(tarea.id, { fechaPrevista: v.valor.fecha, motivo: v.valor.motivo }, o),
+    );
+    if (r) {
+      anunciar("Fecha prevista actualizada.");
+      onCerrar();
+    }
+  };
+
+  return (
+    <Dialogo idTitulo="fe-t" clase="dlg" onCerrar={onCerrar}>
+      <form noValidate onSubmit={guardar} style={{ padding: 20 }}>
+        <h2 id="fe-t" tabIndex={-1}>
+          Cambiar la fecha prevista de {tarea.codigo}
+        </h2>
+        <p className="sub" style={{ marginBottom: 12 }}>
+          Fecha actual: {tarea.fechaPrevista ? fechaCorta(tarea.fechaPrevista) : "sin fecha"}. Queda
+          en el historial.
+        </p>
+        <div className="fld">
+          <label htmlFor="fe-fecha">Fecha prevista</label>
+          <input
+            id="fe-fecha"
+            type="date"
+            value={fecha}
+            aria-describedby="fe-e-fecha"
+            aria-invalid={errores.fecha ? true : undefined}
+            onChange={(ev) => setFecha(ev.target.value)}
+          />
+          <ErrorCampo id="fe-e-fecha" mensaje={errores.fecha} />
+        </div>
+        <div className="fld">
+          <label htmlFor="fe-motivo">Motivo</label>
+          <input
+            id="fe-motivo"
+            value={motivo}
+            aria-describedby="fe-e-motivo"
+            aria-invalid={errores.motivo ? true : undefined}
+            onChange={(ev) => setMotivo(ev.target.value)}
+          />
+          <ErrorCampo id="fe-e-motivo" mensaje={errores.motivo} />
+        </div>
+        <ErrorFormulario mensaje={error} />
+        <div className="acts">
+          <button type="button" className="btn" onClick={onCerrar}>
+            Cancelar
+          </button>
+          <button type="submit" className="btn pri" disabled={enviando}>
+            {enviando ? "Guardando…" : "Guardar la fecha"}
+          </button>
+        </div>
+      </form>
+    </Dialogo>
+  );
+}
+
+/** Añadir una issue o PR a la ronda en curso. */
+export function DialogoEnlace({ tarea, onCerrar }: Base & { tarea: DetalleTarea }) {
+  const { anunciar } = useContexto();
+  const [tipo, setTipo] = useState<"issue" | "pr">("issue");
+  const [repositorio, setRepositorio] = useState("");
+  const [numero, setNumero] = useState("");
+  const [errores, setErrores] = useState<{ repositorio?: string; numero?: string }>({});
+  const { enviando, error, ejecutar } = useAccion();
+
+  const anadir = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    const v = validarEnlace({ tipo, repositorio, numero });
+    setErrores(v.ok ? {} : v.errores);
+    if (!v.ok) return enfocar(`en-${v.primero}`);
+    const r = await ejecutar(
+      `Vincular ${tipo === "pr" ? "una PR" : "una issue"} a ${tarea.codigo}.`,
+      (o) => api.vincular(tarea.id, v.valor, o),
+    );
+    if (r) {
+      anunciar("Enlace añadido.");
+      onCerrar();
+    }
+  };
+
+  return (
+    <Dialogo idTitulo="en-t" clase="dlg" onCerrar={onCerrar}>
+      <form noValidate onSubmit={anadir} style={{ padding: 20 }}>
+        <h2 id="en-t" tabIndex={-1}>
+          Añadir una issue o una PR
+        </h2>
+        <p className="sub" style={{ marginBottom: 12 }}>
+          {tarea.codigo} · ronda {tarea.ronda}. Una tarea puede tener varias de cada tipo.
+        </p>
+        <fieldset className="fld">
+          <legend>Tipo</legend>
+          <div className="seg">
+            <label>
+              <input
+                type="radio"
+                name="tipo"
+                checked={tipo === "issue"}
+                onChange={() => setTipo("issue")}
+              />{" "}
+              Issue
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="tipo"
+                checked={tipo === "pr"}
+                onChange={() => setTipo("pr")}
+              />{" "}
+              PR
+            </label>
+          </div>
+        </fieldset>
+        <div className="fld">
+          <label htmlFor="en-repositorio">
+            Repositorio <span className="sub">(opcional)</span>
+          </label>
+          <input
+            id="en-repositorio"
+            value={repositorio}
+            placeholder="propietario/repositorio"
+            aria-describedby="en-h-repositorio en-e-repositorio"
+            aria-invalid={errores.repositorio ? true : undefined}
+            onChange={(ev) => setRepositorio(ev.target.value)}
+          />
+          <p className="hint" id="en-h-repositorio">
+            Si lo deja vacío se usa el repositorio de la aplicación. Indique otro si la tarea toca,
+            por ejemplo, un paquete común.
+          </p>
+          <ErrorCampo id="en-e-repositorio" mensaje={errores.repositorio} />
+        </div>
+        <div className="fld">
+          <label htmlFor="en-numero">Número</label>
+          <input
+            id="en-numero"
+            inputMode="numeric"
+            value={numero}
+            aria-describedby="en-e-numero"
+            aria-invalid={errores.numero ? true : undefined}
+            onChange={(ev) => setNumero(ev.target.value)}
+          />
+          <ErrorCampo id="en-e-numero" mensaje={errores.numero} />
+        </div>
+        <ErrorFormulario mensaje={error} />
+        <div className="acts">
+          <button type="button" className="btn" onClick={onCerrar}>
+            Cancelar
+          </button>
+          <button type="submit" className="btn pri" disabled={enviando}>
+            {enviando ? "Guardando…" : "Añadir"}
+          </button>
+        </div>
+      </form>
+    </Dialogo>
+  );
+}
+
+/** Añadir una issue o PR que faltaba a una ronda ya cerrada: solo la administración general, con motivo; queda marcada. */
+export function DialogoEnlaceOlvidado({
+  tarea,
+  ronda,
+  onCerrar,
+}: Base & { tarea: DetalleTarea; ronda: number }) {
+  const { anunciar } = useContexto();
+  const [tipo, setTipo] = useState<"issue" | "pr">("pr");
+  const [repositorio, setRepositorio] = useState("");
+  const [numero, setNumero] = useState("");
+  const [motivo, setMotivo] = useState("");
+  const [errores, setErrores] = useState<{
+    repositorio?: string;
+    numero?: string;
+    motivo?: string;
+  }>({});
+  const { enviando, error, ejecutar } = useAccion();
+
+  const anadir = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    const v = validarEnlaceOlvidado({ tipo, repositorio, numero, motivo }, ronda);
+    setErrores(v.ok ? {} : v.errores);
+    if (!v.ok) return enfocar(`ol-${v.primero}`);
+    const r = await ejecutar(
+      `Añadir ${tipo === "pr" ? "una PR" : "una issue"} a la ronda ${ronda} de ${tarea.codigo}.`,
+      (o) => api.vincular(tarea.id, v.valor, o),
+    );
+    if (r) {
+      anunciar("Enlace añadido a la ronda cerrada. Queda marcado y en el historial.");
+      onCerrar();
+    }
+  };
+
+  return (
+    <Dialogo idTitulo="ol-t" clase="dlg" onCerrar={onCerrar}>
+      <form noValidate onSubmit={anadir} style={{ padding: 20 }}>
+        <h2 id="ol-t" tabIndex={-1}>
+          Añadir un enlace olvidado
+        </h2>
+        <p className="sub" style={{ marginBottom: 12 }}>
+          {tarea.codigo} · ronda {ronda}, cerrada. Solo se añade: nada de lo que ya tiene se cambia
+          ni se quita, y la tarea no se mueve. Queda marcado como añadido después y en el historial.
+        </p>
+        <fieldset className="fld">
+          <legend>Tipo</legend>
+          <div className="seg">
+            <label>
+              <input
+                type="radio"
+                name="tipo-olvidado"
+                checked={tipo === "issue"}
+                onChange={() => setTipo("issue")}
+              />{" "}
+              Issue
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="tipo-olvidado"
+                checked={tipo === "pr"}
+                onChange={() => setTipo("pr")}
+              />{" "}
+              PR
+            </label>
+          </div>
+        </fieldset>
+        <div className="fld">
+          <label htmlFor="ol-repositorio">
+            Repositorio <span className="sub">(opcional)</span>
+          </label>
+          <input
+            id="ol-repositorio"
+            value={repositorio}
+            placeholder="propietario/repositorio"
+            aria-describedby="ol-e-repositorio"
+            aria-invalid={errores.repositorio ? true : undefined}
+            onChange={(ev) => setRepositorio(ev.target.value)}
+          />
+          <ErrorCampo id="ol-e-repositorio" mensaje={errores.repositorio} />
+        </div>
+        <div className="fld">
+          <label htmlFor="ol-numero">Número</label>
+          <input
+            id="ol-numero"
+            inputMode="numeric"
+            value={numero}
+            aria-describedby="ol-e-numero"
+            aria-invalid={errores.numero ? true : undefined}
+            onChange={(ev) => setNumero(ev.target.value)}
+          />
+          <ErrorCampo id="ol-e-numero" mensaje={errores.numero} />
+        </div>
+        <div className="fld">
+          <label htmlFor="ol-motivo">Motivo</label>
+          <input
+            id="ol-motivo"
+            value={motivo}
+            aria-describedby="ol-e-motivo"
+            aria-invalid={errores.motivo ? true : undefined}
+            onChange={(ev) => setMotivo(ev.target.value)}
+          />
+          <ErrorCampo id="ol-e-motivo" mensaje={errores.motivo} />
+        </div>
+        <ErrorFormulario mensaje={error} />
+        <div className="acts">
+          <button type="button" className="btn" onClick={onCerrar}>
+            Cancelar
+          </button>
+          <button type="submit" className="btn pri" disabled={enviando}>
+            {enviando ? "Guardando…" : "Añadir el enlace"}
+          </button>
+        </div>
+      </form>
+    </Dialogo>
+  );
+}
+
+/** Quitar un enlace: exige motivo; si la ronda se quedaría sin issue (o sin PR en prueba), el servidor lo rechaza y no cambia nada. */
+export function DialogoQuitar({
+  tarea,
+  vinculo,
+  ronda,
+  onCerrar,
+}: Base & { tarea: DetalleTarea; vinculo: Vinculo; ronda: number }) {
+  const { anunciar } = useContexto();
+  const [motivo, setMotivo] = useState("");
+  const [errorMotivo, setErrorMotivo] = useState<string>();
+  const { enviando, error, ejecutar } = useAccion();
+  const nombre = `${vinculo.tipo === "pr" ? "la PR" : "la issue"} ${vinculo.repositorio}#${vinculo.numero}`;
+
+  const quitar = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    const v = validarMotivo(motivo, "Quitar un enlace exige un motivo.");
+    setErrorMotivo(v.ok ? undefined : v.errores.motivo);
+    if (!v.ok) return enfocar("qu-motivo");
+    const r = await ejecutar(`Quitar ${nombre} de ${tarea.codigo}.`, (o) =>
+      api.quitarVinculo(tarea.id, vinculo.id, { motivo: v.valor }, o),
+    );
+    if (r) {
+      anunciar("Enlace quitado. Queda en el historial.");
+      onCerrar();
+    }
+  };
+
+  return (
+    <Dialogo idTitulo="qu-t" clase="dlg" onCerrar={onCerrar}>
+      <form noValidate onSubmit={quitar} style={{ padding: 20 }}>
+        <h2 id="qu-t" tabIndex={-1}>
+          Quitar {nombre}
+        </h2>
+        <p className="sub" style={{ marginBottom: 12 }}>
+          {tarea.codigo} · ronda {ronda}. El cambio queda en el historial.
+        </p>
+        <div className="fld">
+          <label htmlFor="qu-motivo">Motivo</label>
+          <input
+            id="qu-motivo"
+            value={motivo}
+            aria-describedby="qu-e-motivo"
+            aria-invalid={errorMotivo ? true : undefined}
+            onChange={(ev) => setMotivo(ev.target.value)}
+          />
+          <ErrorCampo id="qu-e-motivo" mensaje={errorMotivo} />
+        </div>
+        <ErrorFormulario mensaje={error} />
+        <div className="acts">
+          <button type="button" className="btn" onClick={onCerrar}>
+            Cancelar
+          </button>
+          <button type="submit" className="btn pri dng" disabled={enviando}>
+            {enviando ? "Quitando…" : "Quitar el enlace"}
+          </button>
+        </div>
+      </form>
+    </Dialogo>
+  );
+}
+
+/** Cambiar quién solicita y quién resuelve; solo se envía la lista que cambia. */
+export function DialogoPersonas({
+  tarea,
+  todas,
+  onCerrar,
+}: Base & { tarea: DetalleTarea; todas: readonly ResumenTarea[] }) {
+  const { anunciar } = useContexto();
+  const [solicitantes, setSolicitantes] = useState<string[]>([...tarea.solicitantes]);
+  const [resolutores, setResolutores] = useState<string[]>([...tarea.resolutores]);
+  const [errorSol, setErrorSol] = useState<string>();
+  const { enviando, error, setError, ejecutar } = useAccion();
+
+  const guardar = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    setErrorSol(undefined);
+    if (solicitantes.length === 0) {
+      setErrorSol("Indique al menos una persona que lo solicita.");
+      return enfocar("pe-sol-i");
+    }
+    const cambios = cambiosPersonas(
+      { solicitantes: tarea.solicitantes, resolutores: tarea.resolutores },
+      { solicitantes, resolutores },
+    );
+    if (!cambios.solicitantes && !cambios.resolutores) {
+      return setError("No ha cambiado ninguna lista. No se ha guardado nada.");
+    }
+    const r = await ejecutar(`Cambiar las personas de ${tarea.codigo}.`, (o) =>
+      api.personas(tarea.id, cambios, o),
+    );
+    if (r) {
+      anunciar("Personas actualizadas. Queda en el historial.");
+      onCerrar();
+    }
+  };
+
+  return (
+    <Dialogo idTitulo="pe-t" clase="dlg wide" onCerrar={onCerrar}>
+      <form noValidate onSubmit={guardar} style={{ padding: 20 }}>
+        <h2 id="pe-t" tabIndex={-1}>
+          Cambiar las personas de {tarea.codigo}
+        </h2>
+        <p className="sub" style={{ marginBottom: 12 }}>
+          El cambio queda en el historial, con lo que había antes y lo que hay después.
+        </p>
+        <EntradaPersonas
+          id="pe-sol"
+          etiqueta="Quién lo solicita"
+          valor={solicitantes}
+          onCambio={setSolicitantes}
+          tareas={todas}
+          error={errorSol}
+        />
+        <EntradaPersonas
+          id="pe-res"
+          etiqueta="Quién lo resuelve"
+          ayuda="Puede dejarse vacío mientras nadie esté asignado."
+          valor={resolutores}
+          onCambio={setResolutores}
+          tareas={todas}
+        />
+        <ErrorFormulario mensaje={error} />
+        <div className="acts">
+          <button type="button" className="btn" onClick={onCerrar}>
+            Cancelar
+          </button>
+          <button type="submit" className="btn pri" disabled={enviando}>
+            {enviando ? "Guardando…" : "Guardar las personas"}
+          </button>
+        </div>
+      </form>
+    </Dialogo>
+  );
+}

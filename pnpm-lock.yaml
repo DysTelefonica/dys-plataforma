@@ -260,6 +260,9 @@ importers:
       '@dys/ui':
         specifier: workspace:*
         version: link:../../paquetes/ui
+      '@playwright/test':
+        specifier: 1.64.0
+        version: 1.64.0
       '@tanstack/react-query':
         specifier: ^5.108.7
         version: 5.108.7(@types/react@19.3.3)(react@19.3.1)

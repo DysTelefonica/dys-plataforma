@@ -298,7 +298,7 @@ describe("rutas que son solo de personas", () => {
     const { en } = atajos(a.banco);
     const id = await en("prueba");
     const antes = await foto(a.banco);
-    const cuerpo = { resultado: "aprobada", probado: "Probado a fondo." };
+    const cuerpo = { ronda: 1, resultado: "aprobada", probado: "Probado a fondo." };
     for (const c of [admin, editor, lector]) {
       const res = await a.api(c.token, "POST", `/api/tareas/${id}/ficha`, cuerpo);
       expect(res.statusCode, c.id).toBe(403);

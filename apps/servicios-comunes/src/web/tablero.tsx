@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type DragEvent, useEffect, useMemo, useRef, useState } from "react";
 import { COLUMNAS, type Columna, ETIQUETA_COLUMNA, type ResumenTarea } from "../shared/tablero";
 import {
   avisoRecuerdo,
@@ -21,8 +21,11 @@ import {
 import { api } from "./cliente";
 import { tareas as nTareas, TEXTO_VACIO } from "./columnas";
 import { useContexto } from "./contexto";
+import { DialogoMover } from "./dialogo-mover";
+import { DialogoNueva } from "./dialogo-nueva";
 import { mensajeDe } from "./errores";
 import { Panel } from "./panel";
+import { explicarSoltar } from "./permisos";
 import { Tarjeta } from "./tarjeta";
 
 const almacenLocal = (): Storage | null => {
@@ -33,6 +36,9 @@ const almacenLocal = (): Storage | null => {
   }
 };
 
+/** `vez` cambia en cada apertura: pedir la ficha con el panel ya abierto lo vuelve a montar en ese modo. */
+type Abierta = { id: number; modo: "detalle" | "ficha"; vez: number };
+
 export function Tablero() {
   const { me, caps, nombreApp, anunciar } = useContexto();
   const claves = useMemo(() => me.aplicaciones.map((a) => a.clave), [me]);
@@ -42,7 +48,11 @@ export function Tablero() {
   // «Se recuerda su elección» solo tiene sentido si ya eligió: antes (o ahora) de elegir, no se dice.
   const [haElegido, setHaElegido] = useState(() => hayElegidaGuardada(almacenLocal(), me.name));
   const [texto, setTexto] = useState("");
-  const [abierta, setAbierta] = useState<number | null>(null);
+  const [abierta, setAbierta] = useState<Abierta | null>(null);
+  const abrir = (id: number, modo: Abierta["modo"]) =>
+    setAbierta((previa) => ({ id, modo, vez: (previa?.vez ?? 0) + 1 }));
+  const [mover, setMover] = useState<{ tarea: ResumenTarea; destino?: Columna } | null>(null);
+  const [nueva, setNueva] = useState(false);
   const [rail, setRail] = useState<Columna | null>(null);
 
   const consulta = useQuery({
@@ -107,6 +117,16 @@ export function Tablero() {
     anunciar(`Mostrando: ${etiquetaAmbito(clave, nombreApp)}. Se recordará la próxima vez.`);
   };
 
+  const soltar = (ev: DragEvent, destino: Columna) => {
+    ev.preventDefault();
+    const id = Number(ev.dataTransfer.getData("text/plain"));
+    const tarea = todas?.find((t) => t.id === id);
+    if (!tarea || tarea.columna === destino) return;
+    const e = explicarSoltar(caps, tarea, destino);
+    if (e.permitido) setMover({ tarea, destino });
+    else anunciar(e.mensaje, true);
+  };
+
   const unica = !varias ? (claves[0] ?? null) : null;
   const mostrarApp = elegida === TODAS || elegida === RETIRADAS;
   // Al buscar, una columna plegada con resultados se enseña como las demás: si no, parecería que no hay nada.
@@ -151,6 +171,15 @@ export function Tablero() {
               onElegir={elegir}
             />
           )}
+          <button
+            type="button"
+            className="btn pri"
+            disabled={!caps.puedeEscribir}
+            aria-describedby={caps.suplantacion ? "aviso-suplantacion" : undefined}
+            onClick={() => setNueva(true)}
+          >
+            Nueva tarea
+          </button>
         </div>
       </div>
 
@@ -255,6 +284,8 @@ export function Tablero() {
                   key={c}
                   className={`col k-${c}${terminal ? " term" : ""}${rail === c ? " open" : ""}`}
                   aria-labelledby={`h-${c}`}
+                  onDragOver={(ev) => ev.preventDefault()}
+                  onDrop={(ev) => soltar(ev, c)}
                 >
                   <header>
                     {terminal ? (
@@ -285,7 +316,8 @@ export function Tablero() {
                           tarea={t}
                           mostrarAplicacion={mostrarApp}
                           motivoCoincidencia={motivos.get(t.id)}
-                          alAbrir={setAbierta}
+                          alAbrir={abrir}
+                          alMover={(tarea) => setMover({ tarea })}
                         />
                       ))}
                     </ul>
@@ -296,6 +328,16 @@ export function Tablero() {
                           ? "Ninguna coincide con la búsqueda."
                           : `${TEXTO_VACIO[c]}${elegida !== TODAS && otras ? ` Hay ${otras} en otras aplicaciones.` : ""}`}
                       </p>
+                      {c === "backlog" && caps.puedeEscribir && (
+                        <button
+                          type="button"
+                          className="btn mini"
+                          style={{ justifySelf: "start" }}
+                          onClick={() => setNueva(true)}
+                        >
+                          Proponer una tarea
+                        </button>
+                      )}
                     </div>
                   )}
                 </section>
@@ -305,11 +347,36 @@ export function Tablero() {
         </section>
       )}
 
-      {abierta !== null && (
+      {abierta && (
         <Panel
-          id={abierta}
-          resumen={todas?.find((t) => t.id === abierta)}
+          key={abierta.vez}
+          id={abierta.id}
+          modoInicial={abierta.modo}
+          resumen={todas?.find((t) => t.id === abierta.id)}
+          todas={todas ?? []}
           onCerrar={() => setAbierta(null)}
+          onMover={(tarea, destino) => setMover({ tarea, destino })}
+        />
+      )}
+      {mover && (
+        <DialogoMover
+          tarea={mover.tarea}
+          destinoInicial={mover.destino}
+          onCerrar={() => setMover(null)}
+          onFicha={(id) => {
+            setMover(null);
+            abrir(id, "ficha");
+          }}
+        />
+      )}
+      {nueva && (
+        <DialogoNueva
+          todas={todas ?? []}
+          elegida={elegida}
+          onCerrar={() => setNueva(false)}
+          onCreada={(aplicacion) => {
+            if (varias && elegida !== TODAS && elegida !== RETIRADAS) elegir(aplicacion);
+          }}
         />
       )}
     </>

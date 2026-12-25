@@ -602,6 +602,13 @@ export async function registrarTablero(t: Tablero): Promise<void> {
       return escribir(t, request, id, "tarea.ficha", async (trx, tarea, momento) => {
         exigirPaso("ficha", tarea.columna, cuerpo.resultado);
         const ronda = await rondaActual(trx, id);
+        // Quien prueba decide sobre la ronda que tenía delante, no sobre otra que haya empezado después.
+        if (ronda && ronda.numero !== cuerpo.ronda) {
+          throw new Rechazo(
+            409,
+            `La ficha es de la ronda ${cuerpo.ronda} y la tarea está ahora en la ronda ${ronda.numero}.`,
+          );
+        }
         if (!ronda || ronda.ficha_resultado !== null) {
           throw new Rechazo(409, "La ronda ya tiene su ficha de prueba.");
         }
