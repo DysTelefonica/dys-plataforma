@@ -5,6 +5,7 @@ on:
     paths:
       - apps/puerta/**
       - apps/lanzadera/**
+      - apps/servicios-comunes/**
       - paquetes/**
       - package.json
       - pnpm-lock.yaml
@@ -16,6 +17,7 @@ on:
     paths:
       - apps/puerta/**
       - apps/lanzadera/**
+      - apps/servicios-comunes/**
       - paquetes/**
       - package.json
       - pnpm-lock.yaml
@@ -35,7 +37,7 @@ jobs:
   ci:
     name: recorrido-ci
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
