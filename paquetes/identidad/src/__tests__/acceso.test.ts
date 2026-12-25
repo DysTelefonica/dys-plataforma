@@ -188,6 +188,8 @@ describe("utilidades de ruta", () => {
   it("rutaDe quita la query y esApi decide sobre la ruta decodificada", () => {
     const req = (url: string) => ({ url }) as never;
     expect(rutaDe(req("/api/x?a=1"))).toBe("/api/x");
+    expect(rutaDe(req("http://web.invalid/api/x?a=1"))).toBe("/api/x");
+    expect(rutaDe(req("/api/x?volver=http://web.invalid/y"))).toBe("/api/x");
     expect(esApi(req("/api"))).toBe(true);
     expect(esApi(req("/api/x?a=1"))).toBe(true);
     expect(esApi(req("/apix"))).toBe(false);
