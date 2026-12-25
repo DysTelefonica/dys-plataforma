@@ -332,7 +332,7 @@ const ERRORES_COMUNES: [string, string][] = [
 
 const TEXTO_ENTORNO: string[] = [
   "El CLI se configura con variables de entorno. Nada se guarda en disco.",
-  "  DESARROLLO_URL                dirección del servicio",
+  "  DESARROLLO_URL                dirección del servicio, con https://",
   "  DESARROLLO_CLIENT_ID          id del cliente",
   "  DESARROLLO_CLIENT_SECRET      el secreto (o bien:)",
   "  DESARROLLO_CLIENT_SECRET_FILE ruta de un fichero que solo contiene el secreto",
