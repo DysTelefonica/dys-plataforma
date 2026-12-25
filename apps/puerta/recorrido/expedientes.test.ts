@@ -22,7 +22,7 @@ let consulta: Persona;
 let ajena: Persona;
 
 beforeAll(async () => {
-  e = await levantar();
+  e = await levantar("expedientes");
   admin = await entrar(ADMIN.correo, ADMIN.clave);
   const de = (idAplicacion: number, permiso: Partial<typeof NINGUNO>) => [
     { idAplicacion, permisos: { ...NINGUNO, ...permiso } },
@@ -139,7 +139,7 @@ it("«ver como» no escribe; «actuar como» escribe si se confirma, y constan l
     `select a.nombre, s.nombre, x.resultado, x.ip from expedientes.auditoria x
       join expedientes.usuarios a on a.id = x.actor_id join expedientes.usuarios s on s.id = x.sujeto_id
       where x.metodo = 'POST' and x.resultado = 201`,
-    "expedientes",
+    "aplicacion",
   );
   expect(filas.split("\n").map((f) => f.trim())).toEqual([
     // La dirección es la de la persona, no la de la puerta ni la del proxy de fuera.
@@ -152,6 +152,68 @@ it("«ver como» no escribe; «actuar como» escribe si se confirma, y constan l
   await administrar("/api/suplantacion/salir");
   expect(await escribir(admin, CONFIRMAR)).toBe(403);
   expect(await yo(admin)).toMatchObject({ esAdmin: true, suplantacion: null });
+});
+
+it("la web se abre en /expedientes/, con sus ficheros, y sin sesión lleva al acceso y vuelve", async () => {
+  const NAVEGAR = { "Sec-Fetch-Mode": "navigate", Accept: "text/html" };
+  const pagina = await con(administra.cookie, "/expedientes/", { cabeceras: NAVEGAR });
+  expect(pagina.estado).toBe(200);
+  expect(pagina.texto).toContain("<title>Expedientes</title>");
+  const ficheros = [...pagina.texto.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1] ?? "");
+  expect(ficheros.some((f) => f.endsWith(".js"))).toBe(true);
+  for (const fichero of ficheros) {
+    expect(fichero).toMatch(/^\/expedientes\//);
+    const r = await con(administra.cookie, fichero);
+    expect(r.estado, fichero).toBe(200);
+    expect(r.cabeceras["content-type"], fichero).not.toContain("text/html");
+  }
+  // Una ruta de dentro, como al recargar o al abrir un enlace guardado.
+  const dentro = await con(administra.cookie, "/expedientes/expedientes/900", {
+    cabeceras: NAVEGAR,
+  });
+  expect(dentro.estado).toBe(200);
+  expect(dentro.texto).toContain("<title>Expedientes</title>");
+
+  const sinSesion = await e.ir("/expedientes/expedientes/900?a=1", { cabeceras: NAVEGAR });
+  expect(sinSesion.estado).toBe(302);
+  expect(sinSesion.cabeceras.location).toMatch(/\/\?volver=\/expedientes\/expedientes\/900\?a=1$/);
+});
+
+it("un anexo del máximo entra y sale intacto, y uno mayor recibe siempre el 413 de Expedientes", async () => {
+  e.psql(
+    `insert into expedientes_legacy.tbexpedientes (idexpediente, titulo, codexp, fechacreacion, idusuariocreacion)
+      values (900, 'Expediente de prueba', 'ANX/900', '2025-01-01 08:00:00', '1')`,
+    "aplicacion",
+  );
+  const anexos = "/expedientes/api/expedientes/900/anexos";
+  const contenido = randomBytes(50 * 1024 * 1024);
+  const alta = await con(administra.cookie, `${anexos}?nombre=grande.pdf`, {
+    metodo: "POST",
+    cuerpo: contenido,
+  });
+  expect(alta.estado, alta.texto).toBe(201);
+  const bajada = await con(administra.cookie, `${anexos}/${JSON.parse(alta.texto).id}`);
+  expect(bajada.estado).toBe(200);
+  expect(bajada.octetos.equals(contenido)).toBe(true);
+
+  // Varias veces: si la aplicación cortase sin leer el resto, la puerta daría a veces un 502.
+  const mayor = Buffer.alloc(50 * 1024 * 1024 + 1);
+  for (let i = 0; i < 20; i += 1) {
+    const r = await con(administra.cookie, `${anexos}?nombre=mayor.pdf`, {
+      metodo: "POST",
+      cuerpo: mayor,
+    });
+    expect(r.estado).toBe(413);
+    expect(JSON.parse(r.texto).error).toBeTruthy();
+  }
+  const lista = JSON.parse((await con(administra.cookie, anexos)).texto);
+  expect(lista.anexos.map((a: { nombre: string }) => a.nombre)).toEqual(["grande.pdf"]);
+
+  const ajeno = await con(consulta.cookie, `${anexos}?nombre=otro.pdf`, {
+    metodo: "POST",
+    cuerpo: Buffer.from("x"),
+  });
+  expect(ajeno.estado).toBe(403);
 });
 
 it("al salir de la Lanzadera se sale también de Expedientes", async () => {
