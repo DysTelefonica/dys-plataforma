@@ -251,6 +251,8 @@ describe("rutas fuera de /api, donde no se pide el pase", () => {
   });
 });
 
+const FALLO = { error: "Se ha producido un error interno." };
+
 describe("fallos", () => {
   const DETALLE = "la consulta de Persona Prueba01 ha fallado en la tabla interna";
   /** Pide, con pase, una ruta de un complemento que hace eso. */
@@ -279,10 +281,7 @@ describe("fallos", () => {
       const res = await pedir(() => {
         throw Object.assign(new Error(DETALLE), { code: "23505", ...campos });
       });
-      expect([res.statusCode, res.json()]).toEqual([
-        500,
-        { error: "Se ha producido un error interno." },
-      ]);
+      expect([res.statusCode, res.json()]).toEqual([500, FALLO]);
       const errores = lineas.map((l) => JSON.parse(l)).filter((l) => l.event.action === "error");
       expect(errores).toEqual([
         expect.objectContaining({
@@ -295,7 +294,26 @@ describe("fallos", () => {
     },
   );
 
-  it.each<[string, number, (reply: FastifyReply) => unknown]>([
+  it.each<[string, unknown]>([
+    ["un objeto que dice ser un 400", { statusCode: 400, message: DETALLE }],
+    ["null", null],
+    ["un texto", DETALLE],
+  ])("lanzar %s, y no un error, responde 500 sin el detalle", async (_caso, lanzado) => {
+    const res = await pedir(() => {
+      throw lanzado;
+    });
+    expect([res.statusCode, res.json()]).toEqual([500, FALLO]);
+  });
+
+  it("un fallo después de anotar un 404 responde 500 sin el detalle", async () => {
+    const res = await pedir((reply) => {
+      reply.code(404);
+      throw new Error(DETALLE);
+    });
+    expect([res.statusCode, res.json()]).toEqual([500, FALLO]);
+  });
+
+  it.each<[string, number, () => unknown]>([
     [
       "con statusCode",
       409,
@@ -310,7 +328,6 @@ describe("fallos", () => {
         throw conEstado({ status: 422 });
       },
     ],
-    ["enviado con su código", 404, (reply) => reply.code(404).send(conEstado({}))],
   ])("un rechazo de la aplicación %s conserva su %i y su mensaje", async (_caso, estado, hacer) => {
     const res = await pedir(hacer);
     expect([res.statusCode, res.json().message]).toEqual([estado, "Ya está cerrada."]);

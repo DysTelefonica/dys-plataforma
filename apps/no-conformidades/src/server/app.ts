@@ -50,11 +50,15 @@ export async function buildApp(
     throw new Error(`Ruta fuera de /api, sin control de acceso: ${metodos.join(",")} ${url}`);
   });
 
-  // Un rechazo (4xx) se responde como venga; de un fallo, el detalle solo va al registro (`registerObservability`).
+  // Solo es un rechazo el error que trae su propio 4xx. De lo demás, el detalle va únicamente al registro
+  // (`registerObservability`).
   app.setErrorHandler((error, _request, reply) => {
-    const { statusCode, status } = error as { statusCode?: number; status?: number };
-    const estado = reply.statusCode >= 400 ? reply.statusCode : (statusCode ?? status ?? 500);
-    if (estado >= 400 && estado < 500) return reply.send(error);
+    const { statusCode, status } = (error instanceof Error ? error : {}) as {
+      statusCode?: number;
+      status?: number;
+    };
+    const estado = statusCode ?? status ?? 500;
+    if (estado >= 400 && estado < 500) return reply.code(estado).send(error);
     return reply.code(500).send({ error: ERROR_INTERNO });
   });
 
