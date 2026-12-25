@@ -45,7 +45,9 @@ it.each([
 });
 
 it("viendo como otra persona, la auditoría guarda solo la ruta", async () => {
+  // Borra también las sesiones: hay que volver a entrar.
   await limpiarSuplantaciones();
+  ({ cookie } = await sesionDe(app, MARTA));
   const { id: sujetoId } = await conBd((db) =>
     db.selectFrom("usuarios").select("id").where("email", "=", LUCIA).executeTakeFirstOrThrow(),
   );
