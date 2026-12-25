@@ -97,7 +97,7 @@ export async function buildApp(
   const baseDatos = db ?? createDb(config.databaseUrl, observability);
   if (!db) app.addHook("onClose", async () => baseDatos.destroy());
   const reloj = ahora ?? (() => new Date());
-  const entradaMaquina = crearEntradaMaquina(
+  const entradaMaquina = await crearEntradaMaquina(
     app,
     baseDatos,
     reloj,
