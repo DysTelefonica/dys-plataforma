@@ -4,7 +4,7 @@
     "area": "Entrada",
     "audiencia": "usuario",
     "titulo": "Entrar con el pase de la Lanzadera",
-    "criterio": "DADA una persona con permiso en No Conformidades, CUANDO abre la aplicación desde la Lanzadera, ENTONCES ve la página de inicio y su nombre.",
+    "criterio": "DADA una persona con permiso en No Conformidades, CUANDO abre la aplicación desde la Lanzadera, ENTONCES ve la página de inicio, su nombre y el menú.",
     "ref": "src/server/identidad.ts, src/web/App.tsx"
   },
   {
@@ -78,6 +78,14 @@
     "titulo": "Un nombre muy largo no rompe la página",
     "criterio": "DADA una persona cuyo nombre mide 200 caracteres seguidos (el máximo del pase, que lleva el correo si no hay nombre), CUANDO entra desde un ordenador o con la ventana estrecha, ENTONCES se lee entero y la página no se sale por la derecha.",
     "ref": "@dys/identidad pase-esquema.ts (nombre), src/web/styles.css"
+  },
+  {
+    "id": "EU11",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "titulo": "Viendo o actuando como otra persona",
+    "criterio": "DADA una persona que está viendo o actuando como otra, CUANDO abre la aplicación, ENTONCES no entra ni llega ningún dato (403), se le explica que antes tiene que salir de ese modo y se ofrece volver a la Lanzadera.",
+    "ref": "src/server/app.ts (suplantando), src/web/App.tsx"
   },
   {
     "id": "ED01",

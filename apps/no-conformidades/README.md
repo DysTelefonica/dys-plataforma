@@ -4,7 +4,7 @@ Gestión de no conformidades. La web cuelga de `/nc/`; la puerta quita el prefij
 
 ## Cómo se entra
 
-Solo con el pase de la Lanzadera (aplicación `nc`): no hay inicio de sesión ni sesiones propias. Sin `LANZADERA_JWKS` la aplicación solo arranca con `NODE_ENV` igual a `development` o `test`, con una persona simulada.
+Solo con el pase de la Lanzadera (aplicación `nc`): no hay inicio de sesión ni sesiones propias. Sin `LANZADERA_JWKS` la aplicación solo arranca con `NODE_ENV` igual a `development` o `test`, con una persona simulada. Quien está viendo o actuando como otra persona no entra (403): antes tiene que salir de ese modo en la Lanzadera.
 
 | Variable         | Valor                                                                                      |
 | ---------------- | ------------------------------------------------------------------------------------------ |
@@ -24,4 +24,4 @@ NODE_ENV=development pnpm --filter no-conformidades-web dev   # http://localhost
 
 ## UAT
 
-`pnpm --filter no-conformidades-web uat` compila la aplicación y la prueba en Chromium con Playwright, detrás de una puerta de prueba (`uat/puerta.ts`). Los casos están en `uat/datos/casos-entrada.json`. No necesita Docker y no se ejecuta en la CI. El informe (`informe.html`) y las evidencias quedan en `uat/.resultados/`, que Git ignora y cada ejecución borra.
+`pnpm --filter no-conformidades-web uat` compila la aplicación y la prueba en Chromium con Playwright, detrás de una puerta de prueba (`uat/puerta.ts`). Los casos están en `uat/datos/casos-*.json`. No necesita Docker y no se ejecuta en la CI. El informe (`informe.html`) y las evidencias quedan en `uat/.resultados/`, que Git ignora y cada ejecución borra.
