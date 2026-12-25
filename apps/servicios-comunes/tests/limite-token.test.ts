@@ -74,6 +74,25 @@ describe("límite de frecuencia del token: fallos", () => {
     expect([1, 2].map(() => l.admitir("10.0.0.1").ok)).toEqual([true, false]);
   });
 
+  it("anular devuelve la plaza de fallo, pero no la de trabajo ni recuerda la IP", () => {
+    const { ahora } = reloj();
+    const limites = {
+      cliente: { max: 1, ventanaMs: 60_000 },
+      trabajoIp: { max: 3, ventanaMs: 60_000 },
+    };
+    const l = crearLimitador(ahora, opciones(limites));
+    for (let i = 0; i < 2; i++) {
+      const v = l.admitir("10.0.0.1", "cli");
+      expect(v.ok, String(i)).toBe(true);
+      if (v.ok) v.anular();
+    }
+    // Un fallo desde otra IP agota al cliente: la primera no está recordada y también espera.
+    expect(l.admitir("10.0.0.2", "cli").ok).toBe(true);
+    expect(l.admitir("10.0.0.1", "cli").ok).toBe(false);
+    // Las anuladas sí gastaron trabajo: queda una plaza de las tres.
+    expect([1, 2].map(() => l.admitir("10.0.0.1").ok)).toEqual([true, false]);
+  });
+
   it("las peticiones a la vez cuentan antes de terminar: con un tope de 3, la cuarta se rechaza aunque ninguna haya acabado", () => {
     const { ahora } = reloj();
     const l = crearLimitador(ahora, opciones());
