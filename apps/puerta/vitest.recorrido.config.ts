@@ -9,5 +9,7 @@ export default defineConfig({
     testTimeout: 60_000,
     // Los pasos siguen un orden: si uno falla, los demás no dicen nada.
     bail: 1,
+    // Cada fichero levanta su despliegue: de uno en uno.
+    fileParallelism: false,
   },
 });

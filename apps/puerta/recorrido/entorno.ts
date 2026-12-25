@@ -48,17 +48,27 @@ function pedir(puerto: number, ruta: string, { metodo = "GET", cabeceras = {}, c
   });
 }
 
-/** Levanta PostgreSQL, la Lanzadera y la puerta como en un despliegue. `aplicaciones` da los puertos de las mínimas. */
+/** Levanta PostgreSQL, la Lanzadera y la puerta como en un despliegue. `aplicaciones` da los puertos de las mínimas;
+ * con «servicios-comunes», detrás de la puerta va solo su imagen real. */
 export async function levantar(
-  aplicaciones: (jwks: Jwks) => Promise<{ comunes: number; expedientes: number }>,
+  aplicaciones:
+    | ((jwks: Jwks) => Promise<{ comunes: number; expedientes: number }>)
+    | "servicios-comunes",
 ) {
   const marca = `recorrido-${randomBytes(4).toString("hex")}`;
   const imagen = `${marca}-lanzadera`;
   const raiz = resolve(import.meta.dirname, "../../..");
   const red = inject("red");
-  const nombres = { bd: `${marca}-bd`, lanzadera: `${marca}-lanzadera`, puerta: `${marca}-puerta` };
-  const secretos = [azar(), `${azar()}${azar()}`, ADMIN.clave];
-  const [claveBd, claveSesion] = secretos;
+  const nombres = {
+    bd: `${marca}-bd`,
+    lanzadera: `${marca}-lanzadera`,
+    puerta: `${marca}-puerta`,
+    comunes: `${marca}-comunes`,
+  };
+  const imagenComunes = `${marca}-imagen-comunes`;
+  const reales = aplicaciones === "servicios-comunes";
+  const secretos = [azar(), `${azar()}${azar()}`, `${azar()}${azar()}`, ADMIN.clave];
+  const [claveBd, claveSesion, claveMaquinas] = secretos;
 
   const docker = (...args: string[]) =>
     execFileSync("docker", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).trim();
@@ -72,7 +82,7 @@ export async function levantar(
   const parar = () => {
     spawnSync("docker", ["rm", "-f", "-v", ...Object.values(nombres)]);
     spawnSync("docker", ["volume", "rm", "-f", marca]);
-    spawnSync("docker", ["rmi", "-f", imagen]);
+    spawnSync("docker", ["rmi", "-f", imagen, imagenComunes]);
   };
   const hasta = async (que: string, fn: () => Promise<boolean> | boolean) => {
     for (let i = 0; i < 120; i++) {
@@ -130,13 +140,39 @@ export async function levantar(
       ...["-e", "PASE_CLAVES=/claves", "-e", "APLICACIONES_WEB=expedientes=/expedientes/"],
       ...["-v", `${marca}:/claves:ro`, imagen],
     );
-    const puertos = await aplicaciones(jwks());
     const anfitrion = inject("anfitrion");
+    let destinos: string[];
+    if (aplicaciones === "servicios-comunes") {
+      docker(
+        ...["build", "-q", "-t", imagenComunes, "-f"],
+        ...[join(raiz, "apps/servicios-comunes/Dockerfile"), raiz],
+      );
+      docker("exec", nombres.bd, "createdb", "-U", "lanzadera", "comunes");
+      const evaluadas = [
+        {
+          ...{ clave: "expedientes", nombre: "Expedientes", repositorio: "ejemplo/ejemplo" },
+          permisoTramitador: "EsUsuarioAdministrador",
+        },
+      ];
+      docker(
+        ...["run", "-d", "--name", nombres.comunes, "--network", red, "-e", "TRUST_PROXY=2"],
+        ...["-e", `DATABASE_URL=postgres://lanzadera:${claveBd}@${nombres.bd}:5432/comunes`],
+        ...["-e", `APLICACIONES=${JSON.stringify(evaluadas)}`, "-e", "ALMACEN_DIR=/tmp"],
+        ...["-e", `LANZADERA_JWKS=${JSON.stringify(jwks())}`, "-e", "SUPLANTACION_PERMITIDA=1"],
+        ...["-e", `DESARROLLO_JWT_SECRET=${claveMaquinas}`, imagenComunes],
+      );
+      destinos = ["-e", `PUERTA_SERVICIOS_COMUNES=${nombres.comunes}:8000`];
+    } else {
+      const puertos = await aplicaciones(jwks());
+      destinos = [
+        ...["-e", `PUERTA_SERVICIOS_COMUNES=${anfitrion}:${puertos.comunes}`],
+        ...["-e", `PUERTA_EXPEDIENTES=${anfitrion}:${puertos.expedientes}`],
+      ];
+    }
     docker(
       ...["run", "-d", "--name", nombres.puerta, "--network", red, "--read-only", "--tmpfs"],
       ...["/tmp", "-p", "127.0.0.1::8080", "-e", `PUERTA_LANZADERA=${nombres.lanzadera}:8000`],
-      ...["-e", `PUERTA_SERVICIOS_COMUNES=${anfitrion}:${puertos.comunes}`],
-      ...["-e", `PUERTA_EXPEDIENTES=${anfitrion}:${puertos.expedientes}`, inject("imagen")],
+      ...[...destinos, inject("imagen")],
     );
     const publicado = (nombre: string, puerto: number) =>
       Number(docker("port", nombre, `${puerto}/tcp`).split("\n")[0]?.split(":").pop());
@@ -160,6 +196,12 @@ export async function levantar(
         return r.estado === 200 && JSON.parse(r.texto).commit === "recorrido";
       });
     await lista();
+    if (reales) {
+      await hasta(
+        "servicios comunes a través de la puerta",
+        async () => (await ir("/desarrollo/api/healthz")).estado === 200,
+      );
+    }
     docker(
       ...["exec", "-e", `LANZADERA_ADMIN_EMAIL=${ADMIN.correo}`],
       ...["-e", "LANZADERA_ADMIN_NOMBRE=Administrador de pruebas"],
@@ -182,7 +224,13 @@ export async function levantar(
         await lista();
       },
       pararLanzadera: () => docker("stop", nombres.lanzadera),
-      registros: () => registros(nombres.lanzadera) + registros(nombres.puerta),
+      /** Las órdenes con las que quien opera el servidor da de alta y revoca máquinas. */
+      clientes: (...args: string[]) =>
+        docker("exec", nombres.comunes, "node", "dist/server/clientes-cli.js", ...args),
+      registros: () =>
+        registros(nombres.lanzadera) +
+        registros(nombres.puerta) +
+        (reales ? registros(nombres.comunes) : ""),
     };
   } catch (e) {
     const texto = Object.values(nombres)
