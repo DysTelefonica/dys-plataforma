@@ -1,3 +1,4 @@
+import { connect } from "node:net";
 import Fastify, { type FastifyInstance } from "fastify";
 import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
 import { esApi, METODOS_SEGUROS, registrarAcceso, rutaDe } from "../acceso.js";
@@ -106,6 +107,32 @@ describe("registrarAcceso", () => {
     const res = await a.inject({ method: "GET", url: "/%E0%A4%A" });
     expect(res.statusCode).toBeGreaterThanOrEqual(400);
     expect(res.statusCode).not.toBe(200);
+  });
+
+  // Por conexión real: `inject` normaliza la URL y no reproduce esta forma de pedirla.
+  it.each([
+    ["GET", "/api/privada", 401],
+    ["GET", "http://web.invalid/api/privada", 401],
+    ["HEAD", "http://web.invalid/api/privada", 401],
+    ["GET", "http://web.invalid/api/healthz", 200],
+    ["GET", "http://web.invalid/pagina", 200],
+  ])("sin identidad, %s %s responde %i", async (metodo, objetivo, estado) => {
+    const a = await crearApp(vi.fn(async () => null));
+    await a.listen({ host: "127.0.0.1", port: 0 });
+    const { port } = a.server.address() as { port: number };
+    const respuesta = await new Promise<string>((resolve, reject) => {
+      const socket = connect(port, "127.0.0.1");
+      let texto = "";
+      socket.on("data", (trozo) => {
+        texto += trozo;
+      });
+      socket.on("end", () => resolve(texto));
+      socket.on("error", reject);
+      socket.write(
+        `${metodo} ${objetivo} HTTP/1.1\r\nHost: web.invalid\r\nConnection: close\r\n\r\n`,
+      );
+    });
+    expect(respuesta.split("\r\n")[0]).toContain(` ${estado} `);
   });
 
   it("alResolver recibe la petición ya con la identidad resuelta", async () => {
