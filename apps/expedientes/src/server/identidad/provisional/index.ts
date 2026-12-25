@@ -1,24 +1,16 @@
-import type { FastifyInstance } from "fastify";
-import type { Identidad, ResolverIdentidad } from "../puerto.js";
+import type { ResolverIdentidad } from "@dys/identidad";
+import { registrarAvisos } from "../../avisos.js";
+import type { Identidad, ProveedorIdentidad } from "../puerto.js";
 import { type AuthDeps, registrarAuth } from "./auth.js";
-import { registrarAvisos } from "./avisos.js";
 import { registrarSuplantacion } from "./rutas-suplantacion.js";
-import { registrarControlSuplantacion, resolverContexto } from "./suplantacion.js";
+import { registrarControlProvisional, resolverContexto } from "./suplantacion.js";
 
 /**
  * Adaptador PROVISIONAL del puerto de identidad: lista cerrada de usuarios sembrados, Argon2id,
  * cookie de sesión y suplantación propias. Cuando la Lanzadera esté integrada, un adaptador
  * `lanzadera` lo sustituirá y esta carpeta desaparece; el resto de la aplicación no cambia.
  */
-export type IdentidadProvisional = {
-  resolverIdentidad: ResolverIdentidad;
-  /** Rutas de `/api` accesibles sin sesión (el login). */
-  rutasPublicas: readonly string[];
-  /** Registra rutas y control del adaptador; debe ir después del hook de acceso. */
-  registrar: (app: FastifyInstance) => void;
-};
-
-export function crearIdentidadProvisional(deps: AuthDeps): IdentidadProvisional {
+export function crearIdentidadProvisional(deps: AuthDeps): ProveedorIdentidad {
   const { db } = deps;
 
   const resolverIdentidad: ResolverIdentidad = async (request): Promise<Identidad | null> => {
@@ -55,8 +47,12 @@ export function crearIdentidadProvisional(deps: AuthDeps): IdentidadProvisional 
     resolverIdentidad,
     rutasPublicas: ["/api/auth/login"],
     registrar: (app) => {
+      // Así la web sabe que un 401 se resuelve con su propio formulario, y no en la Lanzadera.
+      app.addHook("onSend", async (_request, reply) => {
+        if (reply.statusCode === 401) reply.header("x-inicio-de-sesion", "provisional");
+      });
       // El control de suplantación va antes que las rutas: sus hooks solo alcanzan lo registrado después.
-      registrarControlSuplantacion(app, deps);
+      registrarControlProvisional(app, deps);
       registrarAuth(app, deps);
       registrarSuplantacion(app, deps);
       registrarAvisos(app, deps);

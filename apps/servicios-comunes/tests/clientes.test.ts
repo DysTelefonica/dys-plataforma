@@ -200,10 +200,29 @@ describe("rotar, revocar y listar", () => {
 
   it("de dos rotaciones a la vez solo vale una: la otra da error y no deja constancia", async () => {
     await altaCliente(bd.db, ahora, { clientId: "ia-doble", nombre: "Doble", alcances: ["leer"] });
-    const intentos = await Promise.allSettled([
-      rotarCliente(bd.db, ahora, "ia-doble"),
-      rotarCliente(bd.db, ahora, "ia-doble"),
-    ]);
+    // Con la fila bloqueada, las dos leen la misma versión y esperan a escribir: así coinciden siempre.
+    const enCurso = await bd.db.transaction().execute(async (trx) => {
+      await sql`SELECT 1 FROM desarrollo.clientes WHERE client_id = 'ia-doble' FOR UPDATE`.execute(
+        trx,
+      );
+      const dos = Promise.allSettled([
+        rotarCliente(bd.db, ahora, "ia-doble"),
+        rotarCliente(bd.db, ahora, "ia-doble"),
+      ]);
+      await expect
+        .poll(
+          async () =>
+            (
+              await sql`SELECT 1 FROM pg_stat_activity
+                WHERE datname = current_database() AND wait_event_type = 'Lock'`.execute(bd.db)
+            ).rows.length,
+          { timeout: 10_000 },
+        )
+        .toBe(2);
+      // Dentro de un objeto: devolver la promesa haría esperar a la transacción, que es la que las retiene.
+      return { dos };
+    });
+    const intentos = await enCurso.dos;
     const bien = intentos.filter((i) => i.status === "fulfilled");
     const mal = intentos.filter((i) => i.status === "rejected");
     expect([bien.length, mal.length]).toEqual([1, 1]);

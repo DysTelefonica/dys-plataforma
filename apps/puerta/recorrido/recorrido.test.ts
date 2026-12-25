@@ -251,9 +251,18 @@ it("usar la aplicación cuenta como actividad de la sesión; lo que pide sola, n
   expect(hace()).toBeLessThan(60);
 });
 
-it("un cuerpo demasiado grande lo corta la Lanzadera con 413", async () => {
-  const cuerpo = { email: CORREO, password: "a".repeat(1024 * 1024 + 1) };
-  expect((await e.ir("/api/auth/login", { metodo: "POST", cuerpo })).estado).toBe(413);
+it.each([1, 8])("un cuerpo demasiado grande, de %i MB, siempre da 413", async (megas) => {
+  // Muchas veces: si la Lanzadera cortase sin leerlo, la puerta vería a veces el corte antes que la respuesta (502).
+  const cuerpo = { email: CORREO, password: "a".repeat(megas * 1024 * 1024 + 1) };
+  const estados: Record<string, number> = {};
+  for (let i = 0; i < 100; i += 1) {
+    const estado = await e.ir("/api/auth/login", { metodo: "POST", cuerpo }).then(
+      (r) => String(r.estado),
+      (error: NodeJS.ErrnoException) => error.code ?? "error",
+    );
+    estados[estado] = (estados[estado] ?? 0) + 1;
+  }
+  expect(estados).toEqual({ 413: 100 });
 });
 
 it("al rotar la clave no se rechaza a nadie, y la retirada deja de valer", async () => {

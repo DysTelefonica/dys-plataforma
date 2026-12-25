@@ -15,6 +15,8 @@ export const meSchema = z.object({
   usuario: z.object({ id: z.string(), nombre: z.string() }),
   perfil: perfilSchema,
   esAdmin: z.boolean(),
+  /** Ha entrado con el pase de la Lanzadera: la sesión y la suplantación se gestionan allí. */
+  porLanzadera: z.boolean(),
   /** Solo mientras una persona administradora ve la aplicación como otra: todo lo anterior es de `sujeto`. */
   suplantacion: suplantacionActivaSchema.nullable(),
 });

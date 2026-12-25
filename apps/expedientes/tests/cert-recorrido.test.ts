@@ -35,7 +35,7 @@ const tsx = new URL("../node_modules/tsx/dist/cli.mjs", import.meta.url).pathnam
 const CLI = "scripts/cert/recorrido-escrituras.ts";
 
 /** Las comprobaciones de un recorrido completo en la base desechable (con la matrícula automática T-AUT). */
-const COMPROBACIONES = 495;
+const COMPROBACIONES = 520;
 
 /** `desechable`: solo la base de las pruebas puede pedir la matrícula automática T-AUT-NNN (EXP-104). */
 const ejecutar = (url: string | undefined, propietario?: string, desechable = false) => {
@@ -263,9 +263,8 @@ describe("recorrido de certificación de las escrituras", () => {
 
       const datos = await elegirDatos({ db: bd.db, salida });
       expect(datos.u0).toBe(limpia.u0);
-      const password = await prepararPersonas(bd.db, datos);
-      expect(password.length).toBeGreaterThan(20);
-      expect(await prepararTecnico(bd.db, datos)).not.toBeNull();
+      await prepararPersonas(bd.db, datos);
+      expect(await prepararTecnico(bd.db, datos)).toBe(libreTecnico);
 
       const despues = await filas();
       // Las filas de certificación son las mismas (mismo id) con el correo nuevo; no queda ninguna con el anterior.
