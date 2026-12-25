@@ -1,7 +1,7 @@
+import { esApi, METODOS_SEGUROS, rutaDe } from "@dys/identidad";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { type Kysely, sql, type Transaction } from "kysely";
 import type { Modo, SuplantacionActiva } from "../../../shared/suplantacion.js";
-import { esApi, METODOS_SEGUROS, rutaDe } from "../../acceso.js";
 import type { Database } from "../../db.js";
 import type { AuthDeps } from "./auth.js";
 import { sesionDe } from "./sesiones.js";

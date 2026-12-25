@@ -54,10 +54,22 @@ Todas bajo `/api`; los cuerpos están definidos en `src/shared/tablero.ts`. Sin 
 | `GET /tareas/:id/pantallazos/:pid`                                                                 | tramitador, admin    | 200, 403, 404, 503                     |
 | `GET /vinculos?repositorio=&numero=&tipo=` (de la issue o PR a las tareas)                         | tramitador, admin    | 200, 400                               |
 | `PUT /tareas/:id/personas` (`solicitantes` y/o `resolutores`; cada lista sustituye a la anterior)  | admin                | 200, 400, 403, 404, 409                |
+| `GET /informe?desde=&hasta=&aplicacion=a,b&nombres=true&trazabilidad=true`                         | tramitador, admin    | 200, 400, 404                          |
 
 `solicitantes` (de 1 a 10) y `resolutores` (de 0 a 10) son nombres escritos de hasta 100 caracteres, sin repetir aunque cambien las mayúsculas. Al crear, sin `solicitantes` es quien da de alta; el administrador los cambia en cualquier columna y cada cambio queda en el historial con el antes y el después (la auditoría no lleva nombres).
 
 `solicitante` y `resolutor` (filtros de `GET /tareas`) son un nombre exacto, sin distinguir mayúsculas.
+
+### Informe (`GET /api/informe`)
+
+Las cifras de «lo hecho, lo que se hace y lo que falta» se calculan una sola vez, aquí. Quien automatice un informe lee de esta ruta y no recalcula nada. Lo ve quien puede ver las tareas de las aplicaciones pedidas (una persona, las suyas; una máquina, con `leer`).
+
+- Respuesta: `version: 1` del formato y el esquema de `src/shared/informe.ts` (Zod, documentado campo a campo). Añadir campos que no rompan lo anterior no cambia `version`; quitar, renombrar o cambiar un significado, sí.
+- Consulta (objeto estricto, otro campo es 400): `desde` y `hasta` (`AAAA-MM-DD`, ambos incluidos; por defecto los últimos 30 días contando hoy; como mucho 731 días), `aplicacion` (claves separadas por comas; una que no se ve, 404), `nombres=true`, `trazabilidad=true`.
+- Los días son los de Europe/Madrid y «hoy» sale del reloj inyectado de la aplicación (`ahora`).
+- **Hecho**: aprobadas cuya ficha de prueba aprobada se envió dentro del periodo (el día de esa ficha, no el de la tarea). **Retrasada**: fecha prevista anterior a hoy y ni aprobada ni descartada (cuenta también en su columna). **En curso**: en desarrollo, para prueba o rechazadas. **Lo que falta**: planificadas (por fecha prevista) y propuestas (por antigüedad).
+- Semanas de lunes a domingo, recortadas al periodo, con tareas creadas, aprobadas y descartadas y las pendientes al cierre; por aplicación y sumadas.
+- Sin `nombres=true` no sale ningún nombre de persona (ni autores): `solicitantes`, `resolutores`, `porSolicitante` y `porResolutor` valen `null`. Sin `trazabilidad=true`, `vinculos` es `null`. Nunca salen descripciones, comentarios ni pantallazos.
 
 **Enlace olvidado en una ronda cerrada.** Una ronda con la ficha de prueba enviada no se cambia ni se quita nada. Si faltó una issue o PR, el administrador general —una persona, nunca una máquina, tenga los alcances que tenga (403)— puede **añadirla** enviando, además de `tipo`, `numero` y `repositorio`, `ronda` (el número de una ronda ya cerrada) y `motivo` (obligatorio, hasta 1000 caracteres; los dos van juntos o ninguno). La ronda sigue abierta → 409; una ronda que no existe → 404; ya vinculado en esa ronda → 409. No abre rondas ni mueve la tarea. El vínculo queda marcado (`motivoTarde` con el motivo en cada vínculo de las respuestas; `null` en los demás), el historial lo recoge como `vincular_tarde` y la auditoría como `tarea.vincular_tarde` (sin el motivo).
 
@@ -91,6 +103,8 @@ pnpm --filter servicios-comunes dev    # servidor en :8000 y Vite; la web en /de
 docker build -f apps/servicios-comunes/Dockerfile --build-arg APP_COMMIT=<sha> .   # desde la raíz
 ```
 
+Al parar el contenedor (`SIGTERM`), el servidor deja de aceptar peticiones, termina las que están en curso, cierra la base y sale con 0. Si en 8 s no ha acabado, sale con 1, antes de que Docker lo mate a los 10.
+
 ## Entrada de máquinas
 
 Para que una IA use la API sin una persona. Independiente del pase: nunca se mezclan, y si una petición trae un pase y un `Bearer` a la vez se rechaza con 401.
@@ -106,16 +120,21 @@ Para que una IA use la API sin una persona. Independiente del pase: nunca se mez
 
 **Límite de frecuencia.** En memoria de cada proceso (con varias réplicas, el límite efectivo es el de una por su número) y siempre **antes** de cualquier trabajo de argon2. Un cliente puede pedir un token para cada orden y una empresa entera puede salir por una sola IP, así que lo que se limita es el _fallo_, no el uso; ventanas fijas de 60 s que acaban solas:
 
-| Tope               | Cuenta                                            | Máximo por ventana |
-| ------------------ | ------------------------------------------------- | ------------------ |
-| Fallos por IP      | intentos que no acaban en token                   | 20                 |
-| Fallos por cliente | intentos que no acaban en token                   | 30                 |
-| Trabajo por IP     | todo intento que llega a argon2, salga bien o mal | 300                |
+| Tope               | Cuenta                                  | Máximo por ventana |
+| ------------------ | --------------------------------------- | ------------------ |
+| Fallos por IP      | intentos que no acaban en token         | 20                 |
+| Fallos por cliente | intentos que no acaban en token         | 30                 |
+| Trabajo por IP     | todo intento admitido, salga bien o mal | 300                |
 
-- **Los aciertos no gastan la cuota de fallos**: el intento reserva su plaza al admitirse y la devuelve si sale bien. Por eso, además, las peticiones simultáneas se cuentan antes de terminar: con 1 000 a la vez no pasan más de los topes aunque ninguna haya acabado (y alguna petición legítima en ese pico recibe 429 y repite).
-- **Trabajo por IP (300 por minuto)** es el tope generoso del coste total: unas 5 verificaciones por segundo, del orden de una quinta parte de un núcleo, y 15 veces un uso normal. Cubre a una IP que acierta o falla sin parar.
+- **Los aciertos no gastan la cuota de fallos**: el intento reserva su plaza al admitirse y la devuelve si sale bien. También la devuelve si falla la base, que no es culpa del cliente. Por eso, además, las peticiones simultáneas se cuentan antes de terminar: con 1 000 a la vez no pasan más de los topes aunque ninguna haya acabado (y alguna petición legítima en ese pico recibe 429 y repite).
+- **Trabajo por IP (300 por minuto)** es el tope generoso del coste total: unas 5 verificaciones por segundo, del orden de una quinta parte de un núcleo, y 15 veces un uso normal. Cubre a una IP que acierta o falla sin parar. Cuenta también los intentos que no llegan a argon2: un cuerpo mal formado (400) o un fallo de la base.
 - **Nadie deja sin token a otro**: el tope de IP (20) es menor que el del cliente (30), así que una IP sola agota el suyo antes de gastar el del cliente. Repartido entre varias IP, el bloqueo del cliente dura, como mucho, lo que queda de una ventana (60 s). Y una IP que ya entró con ese cliente en los últimos 30 minutos no se ve frenada por la cuota de fallos del cliente (quien no tiene el secreto no puede estar en esa lista): solo una IP nueva espera.
-- Pasado un tope, 429 con `Retry-After`. Los intentos rechazados no cuentan, así que insistir no alarga el bloqueo; un intento frenado por un tope no gasta cuota de los demás. Las IPv6 se agrupan por /64. Como mucho 10 000 claves por tabla (descarta las vencidas y después la más antigua; perder una cuenta solo da margen). Hace falta `TRUST_PROXY` para que la IP sea la del cliente y no la de la puerta; si no, todas comparten los topes de la puerta.
+- Pasado un tope, 429 con `Retry-After`. Los intentos rechazados no cuentan, así que insistir no alarga el bloqueo; un intento frenado por un tope no gasta cuota de los demás. Las IPv6 se agrupan por /64. Como mucho 10 000 claves por tabla (descarta las vencidas y después la más antigua; perder una cuenta solo da margen). Hace falta `TRUST_PROXY` para que la IP sea la del cliente y no la de la puerta; si no, todas comparten los topes de la puerta. Detrás de un proxy y de la puerta, `TRUST_PROXY=2` es condición para instalar.
+
+**Límites conocidos y aceptados:**
+
+- Quien comparte IP con las máquinas puede agotar los fallos de esa IP (20 por minuto) y dejarlas sin token nuevo mientras insista. Los tokens ya emitidos siguen valiendo hasta que caducan (15 minutos).
+- El trabajo de argon2 se limita por IP, no por proceso: muchas IP a la vez suman.
 
 **Alcances** (los de la fila del cliente, no los del token):
 
