@@ -13,6 +13,7 @@ import Fastify, { type FastifyInstance, type FastifyPluginAsync, LogController }
 import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { crearBloqueoPorDireccion, crearLimiteIp, type Entorno, registrarAuth } from "./auth.js";
+import { leerCuerpoRechazado } from "./cuerpo-rechazado.js";
 import type { Database } from "./db.js";
 import { registrarPase } from "./pase.js";
 import type { ClavesPase } from "./pase-claves.js";
@@ -95,6 +96,7 @@ export async function buildApp({
       request.identidad ? usuarioDeRegistro(request.identidad) : undefined,
   });
 
+  leerCuerpoRechazado(app);
   await app.register(fastifyCookie, { secret: sessionSecret });
 
   // Las demás aplicaciones viven en subdominios del mismo sitio, y SameSite no las distingue: una escritura que el
