@@ -16,6 +16,7 @@ import {
   type LimiteIp,
   requerirSesion,
 } from "./auth.js";
+import { cancelarEnlaces } from "./enlaces.js";
 
 const SUPLANTANDO =
   "No se puede cambiar la contraseña mientras se ve o se actúa como otra persona.";
@@ -82,12 +83,14 @@ export function registrarContrasena(
         .where("usuario_id", "=", usuario.id)
         .where("id", "!=", identidad.sesionId)
         .executeTakeFirst();
+      // Quien la cambia porque sospecha de alguien no puede dejar viva otra forma de fijarla.
+      const enlacesCancelados = await cancelarEnlaces(trx, usuario.id, momento);
       await anotarAdministracion(trx, {
         momento,
         actorId: usuario.id,
         accion: "contrasena_cambiada",
         sujetoId: usuario.id,
-        detalle: { sesionesCerradas: Number(sesiones) },
+        detalle: { sesionesCerradas: Number(sesiones), enlacesCancelados },
       });
       return { tipo: "ok" } as const;
     });
