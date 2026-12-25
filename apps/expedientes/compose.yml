@@ -19,7 +19,12 @@ services:
     build:
       context: ../..
       dockerfile: apps/expedientes/Dockerfile
+      args:
+        # Sin puerta delante: la web cuelga de la raíz.
+        BASE_WEB: /
     environment:
+      # Entrada provisional, solo en local; desplegada se entra con el pase de la Lanzadera (LANZADERA_JWKS).
+      NODE_ENV: development
       DATABASE_URL: postgres://expedientes:${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD (una clave para la base local desechable)}@db:5432/expedientes
       SESSION_SECRET: ${SESSION_SECRET:?define SESSION_SECRET (32 caracteres o más)}
       # Base local desechable: la entrada construye también la réplica de expedientes_legacy.

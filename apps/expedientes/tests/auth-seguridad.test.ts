@@ -143,7 +143,7 @@ describe("seguridad del acceso provisional (S7)", () => {
 
   it("exige SESSION_SECRET de al menos 32 caracteres", () => {
     const env = (s?: string) =>
-      ({ DATABASE_URL: "postgres://x", SESSION_SECRET: s }) as NodeJS.ProcessEnv;
+      ({ NODE_ENV: "test", DATABASE_URL: "postgres://x", SESSION_SECRET: s }) as NodeJS.ProcessEnv;
     expect(() => loadConfig(env(undefined))).toThrow();
     expect(() => loadConfig(env("a".repeat(31)))).toThrow();
     expect(() => loadConfig(env("a".repeat(32)))).not.toThrow();
@@ -153,6 +153,7 @@ describe("seguridad del acceso provisional (S7)", () => {
 describe("TRUST_PROXY", () => {
   const conProxy = (valor?: string) =>
     loadConfig({
+      NODE_ENV: "test",
       DATABASE_URL: "postgres://x",
       SESSION_SECRET: randomBytes(32).toString("hex"),
       ...(valor === undefined ? {} : { TRUST_PROXY: valor }),
