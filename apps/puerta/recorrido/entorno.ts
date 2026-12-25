@@ -48,8 +48,10 @@ function pedir(puerto: number, ruta: string, { metodo = "GET", cabeceras = {}, c
   });
 }
 
-/** Levanta PostgreSQL, la Lanzadera y la puerta como en un despliegue. `aplicacion` es el puerto de la mínima. */
-export async function levantar(aplicacion: (jwks: Jwks) => Promise<number>) {
+/** Levanta PostgreSQL, la Lanzadera y la puerta como en un despliegue. `aplicaciones` da los puertos de las mínimas. */
+export async function levantar(
+  aplicaciones: (jwks: Jwks) => Promise<{ comunes: number; expedientes: number }>,
+) {
   const marca = `recorrido-${randomBytes(4).toString("hex")}`;
   const imagen = `${marca}-lanzadera`;
   const raiz = resolve(import.meta.dirname, "../../..");
@@ -125,13 +127,16 @@ export async function levantar(aplicacion: (jwks: Jwks) => Promise<number>) {
       ...["run", "-d", "--name", nombres.lanzadera, "--network", red, "-p", "127.0.0.1::8000"],
       ...["-e", `DATABASE_URL=postgres://lanzadera:${claveBd}@${nombres.bd}:5432/lanzadera`],
       ...["-e", `SESSION_SECRET=${claveSesion}`, "-e", "TRUST_PROXY=2", "-e", "MIGRAR_REPLICA=1"],
-      ...["-e", "PASE_CLAVES=/claves", "-v", `${marca}:/claves:ro`, imagen],
+      ...["-e", "PASE_CLAVES=/claves", "-e", "APLICACIONES_WEB=expedientes=/expedientes/"],
+      ...["-v", `${marca}:/claves:ro`, imagen],
     );
-    const puertoApp = await aplicacion(jwks());
+    const puertos = await aplicaciones(jwks());
+    const anfitrion = inject("anfitrion");
     docker(
       ...["run", "-d", "--name", nombres.puerta, "--network", red, "--read-only", "--tmpfs"],
       ...["/tmp", "-p", "127.0.0.1::8080", "-e", `PUERTA_LANZADERA=${nombres.lanzadera}:8000`],
-      ...["-e", `PUERTA_SERVICIOS_COMUNES=${inject("anfitrion")}:${puertoApp}`, inject("imagen")],
+      ...["-e", `PUERTA_SERVICIOS_COMUNES=${anfitrion}:${puertos.comunes}`],
+      ...["-e", `PUERTA_EXPEDIENTES=${anfitrion}:${puertos.expedientes}`, inject("imagen")],
     );
     const publicado = (nombre: string, puerto: number) =>
       Number(docker("port", nombre, `${puerto}/tcp`).split("\n")[0]?.split(":").pop());

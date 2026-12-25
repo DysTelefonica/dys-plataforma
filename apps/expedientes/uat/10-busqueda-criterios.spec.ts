@@ -14,7 +14,8 @@ test(titulo("BU05"), async ({ page }) => {
   await abrirBusqueda(page);
 
   await expect(page.getByLabel("Ámbito")).toHaveValue("DEFENSA");
-  await expect(grupo(page, "Post-AGEDO").getByLabel("Sólo", { exact: true })).toBeChecked();
+  // «Post AGEDO» solo lo ve la persona administradora: aquí siempre se busca entre los posteriores.
+  await expect(grupo(page, "Post-AGEDO")).toHaveCount(0);
   const inicial = await total(page);
   expect(inicial).toBeGreaterThan(0);
   expect(inicial).toBeLessThan(150);
@@ -22,13 +23,12 @@ test(titulo("BU05"), async ({ page }) => {
 
   await page.getByRole("button", { name: "Quitar todos" }).click();
   await expect(page.getByLabel("Ámbito")).toHaveValue("");
-  await expect(grupo(page, "Post-AGEDO").getByLabel("Todos", { exact: true })).toBeChecked();
-  await expect(page.locator(".bq-tally .bq-tot b")).toHaveText("150");
+  await expect.poll(async () => await total(page)).toBeGreaterThan(inicial);
+  expect(await total(page)).toBeLessThan(150);
   await foto(page, "BU05", "quitar-todos");
 
   await page.getByRole("button", { name: "Restablecer criterios" }).click();
   await expect(page.getByLabel("Ámbito")).toHaveValue("DEFENSA");
-  await expect(grupo(page, "Post-AGEDO").getByLabel("Sólo", { exact: true })).toBeChecked();
   await expect(page.locator(".bq-tally .bq-tot b")).toHaveText(String(inicial));
   await foto(page, "BU05", "restablecer-criterios");
 });
@@ -55,8 +55,9 @@ test(titulo("BU06"), async ({ page }) => {
 });
 
 test(titulo("BU07"), async ({ page }) => {
-  await iniciarSesion(page, "tramitadora");
+  await iniciarSesion(page, "admin");
   await abrirBusqueda(page);
+  await expect(grupo(page, "Post-AGEDO").getByLabel("Sólo", { exact: true })).toBeChecked();
   await page.getByRole("button", { name: "Quitar todos" }).click();
   await expect(page.locator(".bq-tally .bq-tot b")).toHaveText("150");
 
@@ -184,12 +185,12 @@ test(titulo("BU10"), async ({ page }) => {
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator("#bq-cpb")).toBeHidden();
-  await expect(page.locator(".bq-resumen")).toHaveText("Ámbito DEFENSA · Post-AGEDO Sólo");
+  await expect(page.locator(".bq-resumen")).toHaveText("Ámbito DEFENSA");
   await foto(page, "BU10", "panel-plegado-con-resumen");
 
   await page.getByRole("button", { name: "Quitar todos" }).click();
   await expect(page.locator(".bq-resumen")).toHaveText(
-    "Sin criterios: se muestran todos los expedientes",
+    "Sin criterios: se muestran todos los expedientes posteriores a AGEDO",
   );
   await foto(page, "BU10", "panel-plegado-sin-criterios");
 

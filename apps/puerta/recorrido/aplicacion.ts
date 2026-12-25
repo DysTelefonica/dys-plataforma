@@ -15,7 +15,7 @@ export type Llegada = { metodo: string; url: string; cookie?: string; pase?: str
  * La aplicación más pequeña que cumple el contrato de entrada: sin login, verifica el pase con `@dys/identidad` y
  * devuelve quién cree que es la persona. Anota todo lo que le llega.
  */
-export async function crearAplicacion(jwks: Jwks) {
+export async function crearAplicacion(jwks: Jwks, aud: string) {
   const llegadas: Llegada[] = [];
   const motivos: string[] = [];
   const pases = new WeakMap<object, PaseVerificado>();
@@ -23,7 +23,7 @@ export async function crearAplicacion(jwks: Jwks) {
   const verificadorCon = (claves: Jwks) =>
     crearVerificadorPase({
       jwks: claves,
-      aud: "servicios-comunes",
+      aud,
       ahora: () => new Date(Date.now() + desfaseMs),
     });
   let verificador = verificadorCon(jwks);
@@ -76,7 +76,7 @@ export async function crearAplicacion(jwks: Jwks) {
       return {
         ...request.identidad,
         adminGeneral: pase?.admin_general,
-        permisos: Object.fromEntries(pase?.permisos_por_aplicacion ?? []),
+        permisos: pase?.permisos ?? Object.fromEntries(pase?.permisos_por_aplicacion ?? []),
       };
     },
   });

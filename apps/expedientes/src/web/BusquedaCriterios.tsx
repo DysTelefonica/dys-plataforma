@@ -94,6 +94,8 @@ const simples = (valores: string[] | undefined): Opcion[] =>
 type Props = {
   criterios: CriteriosBusqueda;
   activos: Activo[];
+  /** Solo la persona administradora elige «Post AGEDO». */
+  esAdmin: boolean;
   opciones: OpcionesBusqueda | undefined;
   opcionesError: boolean;
   texto: string;
@@ -110,6 +112,7 @@ type Props = {
 export function BusquedaCriterios({
   criterios: c,
   activos,
+  esAdmin,
   opciones,
   opcionesError,
   texto,
@@ -127,7 +130,9 @@ export function BusquedaCriterios({
   };
   const resumen = activos.length
     ? activos.map((a) => `${a.etiqueta} ${a.valor}`).join(" · ")
-    : "Sin criterios: se muestran todos los expedientes";
+    : esAdmin
+      ? "Sin criterios: se muestran todos los expedientes"
+      : "Sin criterios: se muestran todos los expedientes posteriores a AGEDO";
 
   return (
     <section className="card bq-cp" aria-label="Criterios de búsqueda">
@@ -150,7 +155,11 @@ export function BusquedaCriterios({
         <button
           type="button"
           className="btn mini"
-          title="Ámbito DEFENSA y Post-AGEDO «Sólo», como abre el formulario"
+          title={
+            esAdmin
+              ? "Ámbito DEFENSA y Post-AGEDO «Sólo», como abre el formulario"
+              : "Ámbito DEFENSA, como abre el formulario"
+          }
           onClick={alRestablecer}
         >
           Restablecer criterios
@@ -289,17 +298,19 @@ export function BusquedaCriterios({
                 opciones={simples(opciones?.seguridad)}
                 alCambiar={(seguridad) => cambiar({ seguridad })}
               />
-              <Grupo
-                clave="postagedo"
-                valor={c.postagedo}
-                opciones={[
-                  { valor: OPCIONES_POSTAGEDO[0], texto: "No" },
-                  { valor: OPCIONES_POSTAGEDO[1], texto: "Sólo" },
-                ]}
-                alCambiar={(postagedo) =>
-                  cambiar({ postagedo: postagedo as CriteriosBusqueda["postagedo"] })
-                }
-              />
+              {esAdmin && (
+                <Grupo
+                  clave="postagedo"
+                  valor={c.postagedo}
+                  opciones={[
+                    { valor: OPCIONES_POSTAGEDO[0], texto: "No" },
+                    { valor: OPCIONES_POSTAGEDO[1], texto: "Sólo" },
+                  ]}
+                  alCambiar={(postagedo) =>
+                    cambiar({ postagedo: postagedo as CriteriosBusqueda["postagedo"] })
+                  }
+                />
+              )}
               <Grupo
                 clave="e2e"
                 valor={c.e2e}
