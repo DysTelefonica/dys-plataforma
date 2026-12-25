@@ -1,4 +1,3 @@
-import { esApi, METODOS_SEGUROS, rutaDe } from "@dys/identidad";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { type Kysely, sql, type Transaction } from "kysely";
 import type { Modo, SuplantacionActiva } from "../shared/suplantacion.js";
@@ -57,6 +56,7 @@ declare module "fastify" {
   }
 }
 
+const METODOS_SEGUROS = new Set(["GET", "HEAD", "OPTIONS"]);
 /** Los únicos POST que siguen permitidos en solo lectura y sin confirmación (por patrón de ruta). */
 const RUTAS_DE_CONTROL = new Set([
   "/api/suplantacion",
@@ -74,6 +74,23 @@ const CONFIRMACION_SIN_ACTUAR =
   "X-Confirmar-Actuar solo vale mientras estás actuando como otra persona.";
 const LOGIN_SUPLANTANDO = "Sal de la suplantación antes de iniciar sesión.";
 const FALTA_CONFIRMACION = "Confirma la acción: falta la cabecera X-Confirmar-Actuar.";
+
+const bajoApi = (ruta: string) => ruta === "/api" || ruta.startsWith("/api/");
+
+/** ¿Va a la API? La misma regla que `esApi` de `@dys/identidad`: se cambian juntas. Manda la ruta que Fastify ha enrutado. */
+const esApi = (request: FastifyRequest) => {
+  if (bajoApi(request.routeOptions?.url ?? "")) return true;
+  let ruta = rutaDe(request);
+  try {
+    ruta = decodeURIComponent(ruta);
+  } catch {
+    // Ruta mal codificada: se trata como API para no saltarse el control.
+    return true;
+  }
+  return bajoApi(ruta);
+};
+
+export const rutaDe = (request: FastifyRequest) => request.url.split("?")[0] ?? request.url;
 
 export function consultaSuplantaciones(db: Kysely<Database>) {
   return db
