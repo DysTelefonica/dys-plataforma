@@ -5,11 +5,11 @@ import { analizar, buscarOrden } from "./analizar.js";
 import { Cliente, ErrorCli } from "./cliente.js";
 import {
   type Contexto,
-  direccionValida,
   type Entorno,
   faltas,
   leerConfiguracion,
   leerSecreto,
+  problemaDireccion,
   type Resultado,
   VARIABLES,
 } from "./entorno.js";
@@ -106,10 +106,11 @@ async function comprobar(entorno: Entorno, json: boolean): Promise<number> {
     major >= 20 ? undefined : "Instala Node 20 o posterior.",
   );
   const url = env[VARIABLES.url]?.trim();
+  const problema = url ? problemaDireccion(url) : "sin definir";
   add(
     `${VARIABLES.url}`,
-    Boolean(url) && direccionValida(url ?? ""),
-    url ? (direccionValida(url) ? url : "no es una dirección http o https") : "sin definir",
+    problema === undefined,
+    problema ?? url ?? "",
     "Defínela: la dirección del servicio, p. ej. https://servidor.example/desarrollo",
   );
   add(

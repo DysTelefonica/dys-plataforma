@@ -73,14 +73,20 @@ export function faltas(env: Entorno["env"]): string[] {
   return f;
 }
 
-/** La dirección debe ser http o https. */
-export function direccionValida(texto: string): boolean {
+/** Los únicos servidores a los que se llega por http: el mismo equipo. */
+const LOCALES: readonly string[] = ["localhost", "127.0.0.1", "[::1]"];
+
+/** Por qué no se puede usar esa dirección, o `undefined` si vale. A ella se manda el secreto: siempre cifrado. */
+export function problemaDireccion(texto: string): string | undefined {
+  let u: URL;
   try {
-    const u = new URL(texto);
-    return u.protocol === "http:" || u.protocol === "https:";
+    u = new URL(texto);
   } catch {
-    return false;
+    return "no es una dirección válida.";
   }
+  if (u.protocol === "https:") return undefined;
+  if (u.protocol === "http:" && LOCALES.includes(u.hostname)) return undefined;
+  return "debe empezar por https://: sin él, el secreto viajaría sin cifrar. Solo se admite http:// en este mismo equipo (localhost, 127.0.0.1 o [::1]).";
 }
 
 /** Lee el secreto del fichero o de la variable. Nunca lo imprime: un fallo no lo cita. */
@@ -108,8 +114,9 @@ export function leerConfiguracion(env: Entorno["env"]): Configuracion {
   const f = faltas(env);
   if (f.length > 0) throw new ErrorCli(f.join("\n"), 2, AYUDA_VARIABLES);
   const url = (env[VARIABLES.url] as string).trim();
-  if (!direccionValida(url)) {
-    throw new ErrorCli(`${VARIABLES.url} no es una dirección http o https válida.`, 2, [
+  const problema = problemaDireccion(url);
+  if (problema) {
+    throw new ErrorCli(`${VARIABLES.url} ${problema}`, 2, [
       "Ejemplo: https://servidor.example/desarrollo",
     ]);
   }
