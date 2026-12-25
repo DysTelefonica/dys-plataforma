@@ -1,10 +1,10 @@
 import type { ResolverIdentidad } from "@dys/identidad";
 import type { FastifyInstance } from "fastify";
+import { registrarAvisos } from "../../avisos.js";
 import type { Identidad } from "../puerto.js";
 import { type AuthDeps, registrarAuth } from "./auth.js";
-import { registrarAvisos } from "./avisos.js";
 import { registrarSuplantacion } from "./rutas-suplantacion.js";
-import { registrarControlSuplantacion, resolverContexto } from "./suplantacion.js";
+import { registrarControlProvisional, resolverContexto } from "./suplantacion.js";
 
 /**
  * Adaptador PROVISIONAL del puerto de identidad: lista cerrada de usuarios sembrados, Argon2id,
@@ -57,7 +57,7 @@ export function crearIdentidadProvisional(deps: AuthDeps): IdentidadProvisional 
     rutasPublicas: ["/api/auth/login"],
     registrar: (app) => {
       // El control de suplantación va antes que las rutas: sus hooks solo alcanzan lo registrado después.
-      registrarControlSuplantacion(app, deps);
+      registrarControlProvisional(app, deps);
       registrarAuth(app, deps);
       registrarSuplantacion(app, deps);
       registrarAvisos(app, deps);
