@@ -54,13 +54,20 @@ function pedir(puerto: number, ruta: string, { metodo = "GET", cabeceras = {}, c
   });
 }
 
+const EN_LA_PUERTA = {
+  expedientes: { ajuste: "PUERTA_EXPEDIENTES", ruta: "/expedientes" },
+  "servicios-comunes": { ajuste: "PUERTA_SERVICIOS_COMUNES", ruta: "/desarrollo" },
+  "no-conformidades": { ajuste: "PUERTA_NO_CONFORMIDADES", ruta: "/nc" },
+};
+
 /** Levanta PostgreSQL, la Lanzadera y la puerta como en un despliegue. `aplicaciones` da los puertos de las mínimas;
  * con el nombre de una aplicación, detrás de la puerta va solo su imagen real. */
 export async function levantar(
   aplicaciones:
     | ((jwks: Jwks) => Promise<{ comunes: number; expedientes: number }>)
     | "servicios-comunes"
-    | "expedientes",
+    | "expedientes"
+    | "no-conformidades",
 ) {
   const marca = `recorrido-${randomBytes(4).toString("hex")}`;
   const imagen = `${marca}-lanzadera`;
@@ -144,7 +151,7 @@ export async function levantar(
       ...["run", "-d", "--name", nombres.lanzadera, "--network", red, "-p", "127.0.0.1::8000"],
       ...["-e", `DATABASE_URL=postgres://lanzadera:${claveBd}@${nombres.bd}:5432/lanzadera`],
       ...["-e", `SESSION_SECRET=${claveSesion}`, "-e", "TRUST_PROXY=2", "-e", "MIGRAR_REPLICA=1"],
-      ...["-e", "PASE_CLAVES=/claves", "-e", "APLICACIONES_WEB=expedientes=/expedientes/"],
+      ...["-e", "PASE_CLAVES=/claves", "-e", "APLICACIONES_WEB=expedientes=/expedientes/,nc=/nc/"],
       ...["-v", `${marca}:/claves:ro`, imagen],
     );
     const anfitrion = inject("anfitrion");
@@ -165,20 +172,20 @@ export async function levantar(
         ...["run", "-d", "--name", nombres.real, "--network", red, "-e", "TRUST_PROXY=2"],
         ...["-e", `DATABASE_URL=postgres://lanzadera:${claveBd}@${nombres.bd}:5432/aplicacion`],
         ...["-e", `LANZADERA_JWKS=${JSON.stringify(jwks())}`, "-e", "SUPLANTACION_PERMITIDA=1"],
-        ...(aplicaciones === "expedientes"
-          ? [
-              ...["-e", `SESSION_SECRET=${claveSesion}`, "-e", "MIGRAR_REPLICA=1"],
-              ...["-e", "ANEXOS_ALMACEN=fs", "-e", "ANEXOS_FS_RAIZ=/tmp"],
-            ]
-          : [
-              ...["-e", `APLICACIONES=${JSON.stringify(evaluadas)}`, "-e", "ALMACEN_DIR=/tmp"],
-              ...["-e", `DESARROLLO_JWT_SECRET=${claveMaquinas}`],
-            ]),
+        ...{
+          expedientes: [
+            ...["-e", `SESSION_SECRET=${claveSesion}`, "-e", "MIGRAR_REPLICA=1"],
+            ...["-e", "ANEXOS_ALMACEN=fs", "-e", "ANEXOS_FS_RAIZ=/tmp"],
+          ],
+          "servicios-comunes": [
+            ...["-e", `APLICACIONES=${JSON.stringify(evaluadas)}`, "-e", "ALMACEN_DIR=/tmp"],
+            ...["-e", `DESARROLLO_JWT_SECRET=${claveMaquinas}`],
+          ],
+          "no-conformidades": [],
+        }[aplicaciones],
         imagenReal,
       );
-      const ajuste =
-        aplicaciones === "expedientes" ? "PUERTA_EXPEDIENTES" : "PUERTA_SERVICIOS_COMUNES";
-      destinos = ["-e", `${ajuste}=${nombres.real}:8000`];
+      destinos = ["-e", `${EN_LA_PUERTA[aplicaciones].ajuste}=${nombres.real}:8000`];
     } else {
       const puertos = await aplicaciones(jwks());
       destinos = [
@@ -214,7 +221,7 @@ export async function levantar(
       });
     await lista();
     if (real) {
-      const salud = real === "expedientes" ? "/expedientes/api/healthz" : "/desarrollo/api/healthz";
+      const salud = `${EN_LA_PUERTA[real].ruta}/api/healthz`;
       await hasta(`${real} a través de la puerta`, async () => (await ir(salud)).estado === 200);
     }
     docker(

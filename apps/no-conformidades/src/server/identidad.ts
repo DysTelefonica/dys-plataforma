@@ -7,6 +7,8 @@ import {
   type PaseVerificado,
   type ResolverIdentidad,
 } from "@dys/identidad";
+import type { FastifyRequest } from "fastify";
+import type { Me } from "../shared/me.js";
 import type { Config } from "./config.js";
 
 /** La clave de No Conformidades en la Lanzadera: la `aud` de sus pases. */
@@ -15,6 +17,7 @@ const AUD = "nc";
 export type Identidad = IdentidadBase & {
   /** Sin él la persona está identificada, pero no entra (403). */
   tieneAcceso: boolean;
+  rol: Me["rol"];
 };
 
 declare module "@dys/identidad" {
@@ -39,13 +42,20 @@ function tieneAcceso({ admin_general, permisos: p }: PaseVerificado): boolean {
   );
 }
 
+/** Quien entra sin ser administrador ni de Calidad es técnico, como en el Access. */
+function rolDe({ admin_general, permisos: p }: PaseVerificado): Me["rol"] {
+  if (admin_general || p?.EsUsuarioAdministrador) return "administrador";
+  return p?.EsUsuarioCalidad ? "calidad" : "tecnico";
+}
+
 /**
  * Con las claves de la Lanzadera, solo su pase. Sin ellas, una identidad simulada, que lanza si el
- * entorno no es `development` o `test`. `anotar` recibe motivos, nunca el pase ni datos personales.
+ * entorno no es `development` o `test`. `anotar` recibe motivos, nunca el pase ni datos personales; con
+ * la petición, si es ella la que se rechaza.
  */
 export function crearResolverIdentidad(
   { jwks, nodeEnv }: Config,
-  anotar: (nota: NotaPase) => void,
+  anotar: (nota: NotaPase, request?: FastifyRequest) => void,
 ): ResolverIdentidad {
   if (!jwks) {
     return crearIdentidadSimulada({
@@ -54,6 +64,7 @@ export function crearResolverIdentidad(
         usuarioId: "desarrollo",
         nombre: "Persona de desarrollo",
         tieneAcceso: true,
+        rol: "administrador",
       },
     });
   }
@@ -70,6 +81,7 @@ export function crearResolverIdentidad(
       usuarioId: String(pase.sub),
       nombre: pase.nombre,
       tieneAcceso: tieneAcceso(pase),
+      rol: rolDe(pase),
     }),
     // Suplantar exige auditar a las dos personas, y todavía no hay dónde.
     suplantacionPermitida: false,

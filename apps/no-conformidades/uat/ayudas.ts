@@ -82,7 +82,7 @@ export const test = base.extend<
 /** El título de una prueba, a partir de su caso. */
 export function titulo(id: string): string {
   const caso = CASOS.find((c) => c.id === id);
-  if (!caso) throw new Error(`Falta ${id} en casos-entrada.json`);
+  if (!caso) throw new Error(`Falta ${id} en uat/datos`);
   return `${id} ${caso.titulo}`;
 }
 
@@ -116,9 +116,9 @@ export function constancia(
   let pase = "ninguno";
   if (puerta.enviado) {
     const datos = Buffer.from(puerta.enviado.split(".")[1] ?? "", "base64url").toString("utf8");
-    const { aud, admin_general, permisos } = JSON.parse(datos);
+    const { aud, admin_general, permisos, suplantacion } = JSON.parse(datos);
     const activos = Object.keys(permisos).filter((k) => permisos[k]);
-    pase = `aud ${aud}, admin_general ${admin_general}, permisos: ${activos.join(", ") || "ninguno"}`;
+    pase = `aud ${aud}, admin_general ${admin_general}, permisos: ${activos.join(", ") || "ninguno"}${suplantacion ? `, suplantación: ${suplantacion.modo}` : ""}`;
   }
   guardarSalida(
     id,
