@@ -103,6 +103,8 @@ pnpm --filter servicios-comunes dev    # servidor en :8000 y Vite; la web en /de
 docker build -f apps/servicios-comunes/Dockerfile --build-arg APP_COMMIT=<sha> .   # desde la raíz
 ```
 
+Al parar el contenedor (`SIGTERM`), el servidor deja de aceptar peticiones, termina las que están en curso, cierra la base y sale con 0. Si en 8 s no ha acabado, sale con 1, antes de que Docker lo mate a los 10.
+
 ## Entrada de máquinas
 
 Para que una IA use la API sin una persona. Independiente del pase: nunca se mezclan, y si una petición trae un pase y un `Bearer` a la vez se rechaza con 401.
@@ -118,16 +120,21 @@ Para que una IA use la API sin una persona. Independiente del pase: nunca se mez
 
 **Límite de frecuencia.** En memoria de cada proceso (con varias réplicas, el límite efectivo es el de una por su número) y siempre **antes** de cualquier trabajo de argon2. Cada orden del CLI pide un token y una empresa entera puede salir por una sola IP, así que lo que se limita es el _fallo_, no el uso; ventanas fijas de 60 s que acaban solas:
 
-| Tope               | Cuenta                                            | Máximo por ventana |
-| ------------------ | ------------------------------------------------- | ------------------ |
-| Fallos por IP      | intentos que no acaban en token                   | 20                 |
-| Fallos por cliente | intentos que no acaban en token                   | 30                 |
-| Trabajo por IP     | todo intento que llega a argon2, salga bien o mal | 300                |
+| Tope               | Cuenta                                  | Máximo por ventana |
+| ------------------ | --------------------------------------- | ------------------ |
+| Fallos por IP      | intentos que no acaban en token         | 20                 |
+| Fallos por cliente | intentos que no acaban en token         | 30                 |
+| Trabajo por IP     | todo intento admitido, salga bien o mal | 300                |
 
-- **Los aciertos no gastan la cuota de fallos**: el intento reserva su plaza al admitirse y la devuelve si sale bien. Por eso, además, las peticiones simultáneas se cuentan antes de terminar: con 1 000 a la vez no pasan más de los topes aunque ninguna haya acabado (y alguna petición legítima en ese pico recibe 429 y repite).
-- **Trabajo por IP (300 por minuto)** es el tope generoso del coste total: unas 5 verificaciones por segundo, del orden de una quinta parte de un núcleo, y 15 veces lo que usa una persona con el CLI. Cubre a una IP que acierta o falla sin parar.
+- **Los aciertos no gastan la cuota de fallos**: el intento reserva su plaza al admitirse y la devuelve si sale bien. También la devuelve si falla la base, que no es culpa del cliente. Por eso, además, las peticiones simultáneas se cuentan antes de terminar: con 1 000 a la vez no pasan más de los topes aunque ninguna haya acabado (y alguna petición legítima en ese pico recibe 429 y repite).
+- **Trabajo por IP (300 por minuto)** es el tope generoso del coste total: unas 5 verificaciones por segundo, del orden de una quinta parte de un núcleo, y 15 veces lo que usa una persona con el CLI. Cubre a una IP que acierta o falla sin parar. Cuenta también los intentos que no llegan a argon2: un cuerpo mal formado (400) o un fallo de la base.
 - **Nadie deja sin token a otro**: el tope de IP (20) es menor que el del cliente (30), así que una IP sola agota el suyo antes de gastar el del cliente. Repartido entre varias IP, el bloqueo del cliente dura, como mucho, lo que queda de una ventana (60 s). Y una IP que ya entró con ese cliente en los últimos 30 minutos no se ve frenada por la cuota de fallos del cliente (quien no tiene el secreto no puede estar en esa lista): solo una IP nueva espera.
-- Pasado un tope, 429 con `Retry-After`. Los intentos rechazados no cuentan, así que insistir no alarga el bloqueo; un intento frenado por un tope no gasta cuota de los demás. Las IPv6 se agrupan por /64. Como mucho 10 000 claves por tabla (descarta las vencidas y después la más antigua; perder una cuenta solo da margen). Hace falta `TRUST_PROXY` para que la IP sea la del cliente y no la de la puerta; si no, todas comparten los topes de la puerta.
+- Pasado un tope, 429 con `Retry-After`. Los intentos rechazados no cuentan, así que insistir no alarga el bloqueo; un intento frenado por un tope no gasta cuota de los demás. Las IPv6 se agrupan por /64. Como mucho 10 000 claves por tabla (descarta las vencidas y después la más antigua; perder una cuenta solo da margen). Hace falta `TRUST_PROXY` para que la IP sea la del cliente y no la de la puerta; si no, todas comparten los topes de la puerta. Detrás de un proxy y de la puerta, `TRUST_PROXY=2` es condición para instalar.
+
+**Límites conocidos y aceptados:**
+
+- Quien comparte IP con las máquinas puede agotar los fallos de esa IP (20 por minuto) y dejarlas sin token nuevo mientras insista. Los tokens ya emitidos siguen valiendo hasta que caducan (15 minutos).
+- El trabajo de argon2 se limita por IP, no por proceso: muchas IP a la vez suman.
 
 **Alcances** (los de la fila del cliente, no los del token):
 
@@ -166,7 +173,7 @@ node desarrollo.cjs guia --corta             # la guía de una página, para peg
 ```
 
 - **Un solo fichero** (`dist/cli/desarrollo.cjs`, CommonJS) que solo necesita Node 20 o posterior. Se hace con `scripts/cli-build.mjs` y el `esbuild` declarado como dependencia de desarrollo (sin dependencias nuevas), con el CSS de `@dys/ui` incrustado. No lleva ninguna librería del servidor; lo que más pesa es `zod` (valida el informe y los ficheros de configuración), y de él se excluyen los mensajes en 40 idiomas que no se usan (947 KB → 585 KB). La imagen de Docker y la integración continua lo generan con `pnpm --filter servicios-comunes cli:build`, en `dist/cli/desarrollo.cjs`. No lee ningún otro fichero propio ni carga módulos que no sean de Node, así que empaquetarlo como ejecutable de Windows (Node SEA, `pkg`…) no exige reescribir nada: `src/cli/main.ts` es lo único que toca `process`.
-- **Configuración**, solo por entorno: `DESARROLLO_URL`, `DESARROLLO_CLIENT_ID` y el secreto en `DESARROLLO_CLIENT_SECRET` o, mejor, en un fichero indicado por `DESARROLLO_CLIENT_SECRET_FILE`. El secreto como argumento se rechaza sin repetirlo. El token vive solo en memoria, se renueva una vez con un 401 y nunca se imprime ni se guarda. Un 429 dice cuántos segundos esperar. Cada orden pide su token (el servidor limita 20 por minuto y por IP): conviene agrupar el trabajo.
+- **Configuración**, solo por entorno: `DESARROLLO_URL`, `DESARROLLO_CLIENT_ID` y el secreto en `DESARROLLO_CLIENT_SECRET` o, mejor, en un fichero indicado por `DESARROLLO_CLIENT_SECRET_FILE`. La dirección tiene que ser `https://`; con `http://` el secreto viajaría sin cifrar, así que solo se admite en el mismo equipo (`localhost`, `127.0.0.1` o `[::1]`). El secreto como argumento se rechaza sin repetirlo. El token vive solo en memoria, se renueva una vez con un 401 y nunca se imprime ni se guarda. Un 429 dice cuántos segundos esperar. Cada orden pide su token (el servidor limita 20 por minuto y por IP): conviene agrupar el trabajo.
 - **Salida**: sin `--json`, texto que termina en «Siguiente paso» con órdenes para copiar; con `--json`, solo JSON en la salida estándar y todo lo demás en el error estándar. Códigos: `0` bien, `1` error del servicio o de la conexión, `2` uso incorrecto (no se ejecutó nada). Las escrituras admiten `--simular`.
 - **Buscar por número**: `buscar 20 --aplicacion alfa` (o `#20`) usa el repositorio de esa aplicación; sin `--aplicacion`, el único que usen todas. Con varios repositorios distintos pide la aplicación. `GET /api/me` y `GET /api/yo-maquina` llevan el `repositorio` de cada aplicación; la pantalla busca igual (`123` o `#123`, con la aplicación elegida o un repositorio único).
 - **Ayuda dentro del CLI**: `guia`, `guia --corta`, `guia <tema>`, `ayuda <orden>`, `comprobar` y `contexto` (guía corta y estado, con límite de tamaño, para pegar en un chat si la IA no ejecuta órdenes).
