@@ -1,5 +1,6 @@
 import { isIP } from "node:net";
 import { z } from "zod";
+import type { ConfigLanzadera } from "./identidad/lanzadera/index.js";
 
 /** Una IP o un CIDR válidos. */
 function esIpOCidr(valor: string): boolean {
@@ -41,6 +42,16 @@ const textoOpcional = z
   .optional()
   .transform((valor) => valor?.trim() || undefined);
 
+const comoJson = (valor: string, ctx: z.RefinementCtx): unknown => {
+  try {
+    return JSON.parse(valor);
+  } catch {
+    // Sin el valor ni el error original: podrían acabar en el log.
+    ctx.addIssue({ code: "custom", message: "LANZADERA_JWKS no es JSON válido" });
+    return z.NEVER;
+  }
+};
+
 const envObjeto = z.object({
   DATABASE_URL: z.string().min(1),
   SESSION_SECRET: z.string().min(32),
@@ -58,6 +69,19 @@ const envObjeto = z.object({
   ANEXOS_FS_RAIZ: textoOpcional,
   /** Tamaño máximo de un anexo, en MB. */
   ANEXOS_MAX_MB: z.coerce.number().int().min(1).max(10_240).default(50),
+  /** Claves públicas de la Lanzadera (JWKS). Con ellas se entra con su pase; sin ellas, inicio de sesión provisional. */
+  LANZADERA_JWKS: textoOpcional.pipe(
+    z
+      .string()
+      .transform(comoJson)
+      .pipe(z.looseObject({ keys: z.array(z.looseObject({})).min(1, "sin claves") }))
+      .optional(),
+  ),
+  /** Si se aceptan pases de una persona que ve o actúa como otra. */
+  SUPLANTACION_PERMITIDA: z
+    .enum(["0", "1"], { error: "debe ser 0 o 1" })
+    .default("0")
+    .transform((valor) => valor === "1"),
 });
 
 const envSchema = envObjeto.superRefine((env, ctx) => {
@@ -93,6 +117,8 @@ export type Config = {
   carpetaEntradaE2E: string | undefined;
   /** Almacén de anexos; sin `ANEXOS_ALMACEN`, la pestaña Anexos no puede guardar ni abrir. */
   anexos: ConfigAnexos | undefined;
+  /** Entrada con el pase de la Lanzadera; sin `LANZADERA_JWKS`, el inicio de sesión provisional. */
+  lanzadera: ConfigLanzadera | undefined;
 };
 
 /** Para las órdenes de línea (migrar, sembrar) que solo necesitan la BD. */
@@ -115,6 +141,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     serviceEnv,
     slowQueryThresholdMs: parsed.LOG_SLOW_QUERY_MS,
     carpetaEntradaE2E: parsed.E2E_CARPETA_ENTRADA,
+    // El verificador comprueba cada clave al crearse: con una no válida, la aplicación no arranca.
+    lanzadera: parsed.LANZADERA_JWKS && {
+      jwks: parsed.LANZADERA_JWKS as unknown as ConfigLanzadera["jwks"],
+      suplantacionPermitida: parsed.SUPLANTACION_PERMITIDA,
+    },
     anexos:
       parsed.ANEXOS_ALMACEN === "fs" && parsed.ANEXOS_FS_RAIZ
         ? {

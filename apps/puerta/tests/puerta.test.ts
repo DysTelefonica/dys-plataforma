@@ -181,6 +181,7 @@ describe("sin sesión, sin permiso o sin respuesta", () => {
     const r = await ir("/desarrollo/api/x?secreto=consultaSECRETA");
     expect(r.estado).toBe(401);
     expect(r.cuerpo).toContain("Inicie sesión");
+    expect(valores(r, "Cache-Control")).toEqual(["no-store"]);
     nadieRecibe();
   });
 
@@ -188,6 +189,7 @@ describe("sin sesión, sin permiso o sin respuesta", () => {
     const r = await ir("/desarrollo/tareas?a=1&b=%C3%B1", NAVEGADOR);
     expect(r.estado).toBe(302);
     expect(valores(r, "Location")).toEqual(["/?volver=/desarrollo/tareas?a=1&b=%C3%B1"]);
+    expect(valores(r, "Cache-Control")).toEqual(["no-store"]);
     nadieRecibe();
   });
 
@@ -201,6 +203,8 @@ describe("sin sesión, sin permiso o sin respuesta", () => {
     const pagina = await ir("/desarrollo/", [SESION, ...NAVEGADOR]);
     expect(pagina.estado).toBe(403);
     expect(valores(pagina, "Content-Type")[0]).toContain("text/html");
+    expect(pagina.cuerpo).toContain("No tiene acceso a esta aplicación");
+    for (const r of [datos, pagina]) expect(valores(r, "Cache-Control")).toEqual(["no-store"]);
     expect(datos.cuerpo + pagina.cuerpo).not.toContain("motivo interno");
     nadieRecibe();
   });
@@ -214,7 +218,10 @@ describe("sin sesión, sin permiso o sin respuesta", () => {
       (_q, s) => void s.writeHead(204, { "x-lanzadera-pase": "nada" }).end(),
     ],
     ["un corte", (q) => void q.socket.destroy()],
-    ["demasiado tarde", (_q, s) => void setTimeout(() => s.writeHead(204).end(), 8_000)],
+    [
+      "un pase, pero demasiado tarde",
+      (_q, s) => void setTimeout(() => s.writeHead(204, { "x-lanzadera-pase": PASE }).end(), 8_000),
+    ],
   ] as [string, Falso["responder"]][])(
     "si la Lanzadera contesta %s, 503 y no se deja pasar",
     async (_caso, responder) => {
@@ -248,6 +255,9 @@ describe("rutas", () => {
   it("un nombre que solo empieza igual no es la aplicación", async () => {
     await ir("/desarrollos/api/x", [SESION, BEARER]);
     expect(unica(lanzadera).url).toBe("/desarrollos/api/x");
+    lanzadera.recibidas.length = 0;
+    await ir("/expedientes-antiguos/api/x", [SESION]);
+    expect(unica(lanzadera).url).toBe("/expedientes-antiguos/api/x");
     nadieRecibe();
   });
 
@@ -262,6 +272,7 @@ describe("rutas", () => {
     "/-/maquina",
     "/-/salud-aplicacion",
     "/-/%6daquina",
+    "/-/otra-cosa",
   ])("%s no existe desde fuera", async (ruta) => {
     const r = await ir(ruta, [SESION, BEARER]);
     expect(r.estado).toBe(404);
@@ -356,6 +367,11 @@ describe("máquinas con token", () => {
     },
   );
 
+  it("al pedir el token, lo que no es un token en Authorization no llega", async () => {
+    await ir("/desarrollo/api/token", [["Authorization", "Basic dXNlcjpwYXNz"]], "POST", "{}");
+    expect(valores(unica(comunes), "Authorization")).toEqual([]);
+  });
+
   it("«bearer» en minúsculas vale igual", async () => {
     await ir("/desarrollo/api/x", [["authorization", `bearer ${TOKEN}`]]);
     expect(valores(unica(comunes), "Authorization")).toEqual([`bearer ${TOKEN}`]);
@@ -404,9 +420,9 @@ describe("máquinas con token", () => {
   });
 });
 
-describe("un cuerpo grande hacia la Lanzadera, sin sesión", () => {
-  const MEGA = 1024 * 1024;
+const MEGA = 1024 * 1024;
 
+describe("un cuerpo grande hacia la Lanzadera, sin sesión", () => {
   it("le llega según entra y no se guarda en la puerta", async () => {
     const antes = puerta.temporal();
     const envio = empezarPost(puerta.puerto, "/", 40 * MEGA, 20 * MEGA);
@@ -422,7 +438,8 @@ describe("un cuerpo grande hacia la Lanzadera, sin sesión", () => {
 
   it("si la Lanzadera lo rechaza por su tamaño, el 413 llega sin esperar al resto", async () => {
     lanzadera.alLlegar = (_req, res) => {
-      res.writeHead(413, { Connection: "close" }).end("demasiado grande");
+      // Sin cerrar la conexión, como hacen las aplicaciones: al cortarla, la puerta contestaría a veces 502.
+      res.writeHead(413).end("demasiado grande");
     };
     const envio = empezarPost(puerta.puerto, "/api/auth/login", 40 * MEGA, 64 * 1024);
     try {
@@ -431,6 +448,36 @@ describe("un cuerpo grande hacia la Lanzadera, sin sesión", () => {
       envio.cortar();
     }
   });
+});
+
+describe("el tamaño máximo de un cuerpo", () => {
+  const LIMITE = 55 * MEGA;
+
+  it("con el máximo justo, llega entero a la aplicación", async () => {
+    const envio = empezarPost(puerta.puerto, "/desarrollo/api/x", LIMITE, LIMITE, [SESION]);
+    try {
+      await expect.poll(() => comunes.recibidas.length, { timeout: 20_000 }).toBe(1);
+      expect(comunes.octetos).toBe(LIMITE);
+    } finally {
+      envio.cortar();
+    }
+  });
+
+  it.each(["/desarrollo/api/x", "/api/auth/login"])(
+    "un octeto más en %s da 413 y no llega a ninguna aplicación",
+    async (ruta) => {
+      const envio = empezarPost(puerta.puerto, ruta, LIMITE + 1, 64 * 1024, [SESION]);
+      try {
+        // nginx contesta ya y deja la conexión abierta unos segundos más: se mira lo recibido, no el cierre.
+        await expect.poll(envio.recibido, { timeout: 5_000 }).toMatch(/^HTTP\/1\.1 413 /);
+        expect(lanzadera.recibidas).toEqual([]);
+        nadieRecibe();
+        expect([lanzadera, comunes, otra].map((f) => f.octetos)).toEqual([0, 0, 0]);
+      } finally {
+        envio.cortar();
+      }
+    },
+  );
 });
 
 describe("cabeceras y registros", () => {
@@ -502,6 +549,13 @@ describe("cabeceras y registros", () => {
     expect(valores(ajena, "X-Forwarded-Host")).toEqual([anfitrion]);
     expect(valores(ajena, "Origin")).toEqual(["https://otro.invalid"]);
     expect(valores(ajena, "Sec-Fetch-Site")).toEqual(["cross-site"]);
+  });
+
+  it("un protocolo de fuera que no es http ni https se sustituye por el de la conexión", async () => {
+    await ir("/desarrollo/", [SESION, ["X-Forwarded-Proto", "inventado"]]);
+    for (const f of [comunes, lanzadera]) {
+      expect(valores(unica(f), "X-Forwarded-Proto")).toEqual(["http"]);
+    }
   });
 
   it("una correlación mal formada se sustituye", async () => {

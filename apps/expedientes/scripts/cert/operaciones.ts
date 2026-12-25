@@ -28,7 +28,7 @@ import {
   relacionDe,
   ultimoCambioDe,
 } from "./comprobaciones.js";
-import { CORREO_TECNICO, prepararTecnico } from "./datos.js";
+import { entradaTecnico, prepararTecnico } from "./datos.js";
 import { huella, POR_EXPEDIENTE } from "./garantias.js";
 import {
   seccionAnexos,
@@ -1922,8 +1922,8 @@ async function gestorE2e(run: Run, familia: number[]): Promise<void> {
   );
 
   // 4) El permiso, con la familia enlazada y un miembro sin ordinal: si el guardián faltara, escribiría.
-  const passwordTecnico = await prepararTecnico(run.db, run.datos);
-  if (passwordTecnico === null) {
+  const idTecnico = await prepararTecnico(run.db, run.datos);
+  if (idTecnico === null) {
     omitir(
       run,
       S,
@@ -1931,54 +1931,46 @@ async function gestorE2e(run: Run, familia: number[]): Promise<void> {
       "no hay ninguna persona de la Lanzadera sin persona web a la que mapear la persona técnica",
     );
   } else {
-    const login = await run.app.inject({
-      method: "POST",
-      url: "/api/auth/login",
-      payload: { email: CORREO_TECNICO, password: passwordTecnico },
-    });
-    const cookie = login.cookies[0];
+    const tecnico = { ...run, entrada: entradaTecnico(run.lanzadera, idTecnico) };
+    const yo = await peticion(tecnico, "GET", "/api/me");
     comprobar(
       run,
       S,
-      "Permiso: la persona técnica (perfil Consulta) inicia sesión",
-      login.statusCode === 204 && !!cookie,
-      `HTTP ${login.statusCode}`,
+      "Permiso: la persona técnica entra con el pase (perfil Consulta)",
+      yo.estado === 200 && cuerpoDe(yo).perfil === "Consulta",
+      `HTTP ${yo.estado}`,
     );
-    if (cookie) {
-      const tecnico = { ...run, cookie: `${cookie.name}=${cookie.value}` };
-      const antes = await huellasGestor(run, []);
-      const rechazos: Fila[] = [];
-      for (const accion of ["exportar", "json", "desvincular"]) {
-        rechazos.push(
-          cuerpoDe(
-            await ejecutar(
-              tecnico,
-              S,
-              `Permiso: sin tramitador, POST ${accion}`,
-              null,
-              () => peticion(tecnico, "POST", url(raiz, accion)),
-              403,
-              "ignora",
-            ),
+    const antes = await huellasGestor(run, []);
+    const rechazos: Fila[] = [];
+    for (const accion of ["exportar", "json", "desvincular"]) {
+      rechazos.push(
+        cuerpoDe(
+          await ejecutar(
+            tecnico,
+            S,
+            `Permiso: sin tramitador, POST ${accion}`,
+            null,
+            () => peticion(tecnico, "POST", url(raiz, accion)),
+            403,
+            "ignora",
           ),
-        );
-      }
-      comprobar(
-        run,
-        S,
-        "Permiso: una persona sin tramitador recibe 403 en exportar, json y desvincular, con el mensaje del Gestor",
-        rechazos.every((r) => r.error === MENSAJES_GESTOR_E2E.soloPerfil),
-        JSON.stringify(rechazos),
+        ),
       );
-      comprobarIgual(
-        run,
-        S,
-        "Permiso: no cambia nada (huellas de TbE2ECola, TbE2EEnlaces y TbExpedientes)",
-        await huellasGestor(run, []),
-        antes,
-      );
-      await peticion(tecnico, "POST", "/api/auth/logout");
     }
+    comprobar(
+      run,
+      S,
+      "Permiso: una persona sin tramitador recibe 403 en exportar, json y desvincular, con el mensaje del Gestor",
+      rechazos.every((r) => r.error === MENSAJES_GESTOR_E2E.soloPerfil),
+      JSON.stringify(rechazos),
+    );
+    comprobarIgual(
+      run,
+      S,
+      "Permiso: no cambia nada (huellas de TbE2ECola, TbE2EEnlaces y TbExpedientes)",
+      await huellasGestor(run, []),
+      antes,
+    );
   }
 
   // 2) «Generar JSON»: asigna y guarda el ordinal del miembro que no lo tiene.
@@ -1995,7 +1987,7 @@ async function gestorE2e(run: Run, familia: number[]): Promise<void> {
       const res = await run.app.inject({
         method: "POST",
         url: url(raiz, "json"),
-        headers: { cookie: run.cookie },
+        headers: run.entrada(),
       });
       descarga.bytes = res.rawPayload;
       descarga.disposicion = String(res.headers["content-disposition"] ?? "");

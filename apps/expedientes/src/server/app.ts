@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { registrarAcceso } from "@dys/identidad";
+import { exigirMismoOrigen, registrarAcceso } from "@dys/identidad";
 import {
   createFastifyLogger,
   createLogger,
@@ -40,6 +40,11 @@ import { registrarExpedientes } from "./expedientes.js";
 import { registrarExportacion } from "./exportar.js";
 import { registrarFicha } from "./ficha.js";
 import { registrarHitos } from "./hitos.js";
+import {
+  type ConfigLanzadera,
+  crearIdentidadLanzadera,
+  registrarRechazosDelPase,
+} from "./identidad/lanzadera/index.js";
 import { crearIdentidadProvisional } from "./identidad/provisional/index.js";
 import { registrarInformeTarea } from "./informe-tarea.js";
 import { userContextFromIdentity } from "./logging-identidad.js";
@@ -62,6 +67,8 @@ export type AppOptions = {
   ahora?: () => Date;
   /** Proxies de confianza para X-Forwarded-*; por defecto ninguno. */
   trustProxy?: boolean | number | string[];
+  /** Entrada con el pase de la Lanzadera. Sin ella, el inicio de sesión provisional. */
+  lanzadera?: ConfigLanzadera;
   /** Plugins extra, registrados tras el control de acceso. Hoy solo los usan las pruebas. */
   plugins?: FastifyPluginAsync[];
   /**
@@ -107,6 +114,7 @@ export async function buildApp({
   webRoot,
   ahora = () => new Date(),
   trustProxy = false,
+  lanzadera,
   plugins = [],
   dependenciasExternas,
   usoExpediente,
@@ -200,14 +208,24 @@ export async function buildApp({
   await app.register(fastifyCookie, { secret: sessionSecret });
 
   // El acceso va antes que cualquier ruta o plugin: sus hooks solo alcanzan lo registrado después.
-  const identidad = crearIdentidadProvisional({ db, ahora });
+  const identidad = lanzadera
+    ? crearIdentidadLanzadera({
+        ...lanzadera,
+        db,
+        ahora,
+        anotar: (nota) => observability.warn("auth.pase", "Lanzadera pass note", { details: nota }),
+      })
+    : crearIdentidadProvisional({ db, ahora });
+  if (lanzadera) registrarRechazosDelPase(app);
   registrarAcceso(app, identidad.resolverIdentidad, identidad.rutasPublicas, {
     alResolver: (request) => setTraceUser(userContextFromIdentity(request.identidad)),
   });
+  // La cookie de la entrada provisional ya es SameSite; el pase lo pone la puerta venga de donde venga la petición.
+  if (lanzadera) app.addHook("onRequest", exigirMismoOrigen);
 
   app.get("/api/healthz", async (): Promise<Health> => ({ status: "ok", commit }));
   identidad.registrar(app);
-  registrarMe(app, ahora);
+  registrarMe(app, ahora, lanzadera !== undefined);
   registrarMostrarEstado(app, db);
   registrarTareas(app, db, ahora);
   registrarInformeTarea(app, db, ahora);

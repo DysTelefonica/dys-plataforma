@@ -16,8 +16,9 @@ import {
   peticion,
   type Run,
 } from "./comprobaciones.js";
-import { CORREO_CERT, elegirDatos, prepararPersonas } from "./datos.js";
+import { elegirDatos, entradaCert, prepararPersonas } from "./datos.js";
 import { instantanea, seccionIntactos, seccionSecuencias } from "./garantias.js";
+import { seccionIdentidad } from "./identidad.js";
 import { borrarCreados, comprobarSinRestos, limpiarRestos } from "./limpieza.js";
 import { seccionesDeOperaciones, seccionPersonas } from "./operaciones.js";
 import {
@@ -26,6 +27,7 @@ import {
   retirarRaizAnexos,
   soltarDeAjenas,
 } from "./otras-aplicaciones.js";
+import { crearLanzadera } from "./pases.js";
 
 /*
  * Recorrido de certificación de las escrituras de la Fase 2 (SANEAMIENTO, certificación opción (b)):
@@ -185,8 +187,9 @@ export async function ejecutarRecorrido(
     // ── Datos, personas y sesión ────────────────────────────────────────────────────────────────
     const datos = await elegirDatos(ctxBase);
     const antes = await instantanea(db, datos.u0);
-    const password = await prepararPersonas(db, datos);
+    await prepararPersonas(db, datos);
     ajenos.anexosRaiz = await crearRaizAnexos();
+    const lanzadera = crearLanzadera();
     app = await buildApp({
       commit,
       db: dbWeb,
@@ -197,6 +200,7 @@ export async function ejecutarRecorrido(
         maxBytes: 50 * 1024 * 1024,
       }),
       sessionSecret: randomBytes(32).toString("hex"),
+      lanzadera: { jwks: lanzadera.jwks, suplantacionPermitida: true },
       // Solo errores: cada petición no se vuelca al terminal; un fallo no fatal (último cambio, aviso a E2E) sí.
       logger: createLogger({
         serviceName: "expedientes-web-cert",
@@ -205,26 +209,20 @@ export async function ejecutarRecorrido(
         level: "ERROR",
       }),
     });
-    const login = await app.inject({
-      method: "POST",
-      url: "/api/auth/login",
-      payload: { email: CORREO_CERT, password },
-    });
-    const cookie = login.cookies[0];
-    comprobar(
-      ctxBase,
-      "sesion",
-      "inicio de sesión de la persona de la web (perfil Tramitación)",
-      login.statusCode === 204 && !!cookie,
-      `HTTP ${login.statusCode}`,
-    );
-    if (!cookie) throw new Interrumpido("Sin sesión");
-    const ctx: Ctx = { ...base, app, cookie: `${cookie.name}=${cookie.value}`, u0: datos.u0 };
+    const ctx: Ctx = {
+      ...base,
+      app,
+      lanzadera,
+      entrada: entradaCert(lanzadera, datos.u0),
+      u0: datos.u0,
+    };
     const yo = await peticion(ctx, "GET", "/api/me");
+    if (yo.estado !== 200)
+      throw new Interrumpido(`La persona no entra con su pase: HTTP ${yo.estado}`);
     comprobar(
       ctx,
       "sesion",
-      "la sesión es de perfil Tramitación y no es de administración",
+      "la persona de la web entra con el pase: perfil Tramitación, sin administración",
       (yo.cuerpo as { perfil?: string; esAdmin?: boolean } | null)?.perfil === "Tramitación" &&
         (yo.cuerpo as { esAdmin?: boolean } | null)?.esAdmin === false,
       JSON.stringify(yo.cuerpo),
@@ -243,6 +241,7 @@ export async function ejecutarRecorrido(
     };
     info(run, `marca de la ejecución (título de lo que se crea): ${run.marca}`);
     if (run.tAut) info(run, "matrícula automática T-AUT-NNN: se prueba (base desechable)");
+    await seccionIdentidad(run);
     await seccionPersonas(run);
     await seccionesDeOperaciones(run);
 
@@ -282,8 +281,6 @@ export async function ejecutarRecorrido(
           );
           interrumpido = true;
         }
-        // La sesión sigue abierta hasta aquí porque el borrado va por la API.
-        await peticion(run, "POST", "/api/auth/logout").catch(() => undefined);
         await limpiarRestos(run, run.creados);
         await comprobarSinRestos(run);
       } catch (error) {

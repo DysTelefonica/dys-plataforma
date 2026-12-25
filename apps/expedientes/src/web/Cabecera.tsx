@@ -33,9 +33,14 @@ export function Cabecera({ me }: { me: Me }) {
         </span>
         <span>Expedientes</span>
       </Link>
-      {me.esAdmin && !me.suplantacion && (
+      {me.esAdmin && !me.suplantacion && !me.porLanzadera && (
         <nav aria-label="Administración">
           <NavLink to="/admin/personas">Personas</NavLink>
+        </nav>
+      )}
+      {me.porLanzadera && (
+        <nav aria-label="Lanzadera">
+          <a href="/">Volver a la Lanzadera</a>
         </nav>
       )}
       <span className="grow" />
@@ -48,16 +53,18 @@ export function Cabecera({ me }: { me: Me }) {
           <b>{me.usuario.nombre}</b>
           <span>{me.perfil}</span>
         </div>
-        <button
-          className="iconbtn"
-          type="button"
-          onClick={() => salir.mutate()}
-          disabled={salir.isPending}
-          title="Cerrar sesión"
-        >
-          <Icon nombre="logout" />
-          <span className="sr">Cerrar sesión</span>
-        </button>
+        {!me.porLanzadera && (
+          <button
+            className="iconbtn"
+            type="button"
+            onClick={() => salir.mutate()}
+            disabled={salir.isPending}
+            title="Cerrar sesión"
+          >
+            <Icon nombre="logout" />
+            <span className="sr">Cerrar sesión</span>
+          </button>
+        )}
       </div>
     </header>
   );
