@@ -195,11 +195,30 @@ export type ResultadoFicha = z.infer<typeof resultadoFichaSchema>;
 
 /** Cuerpo de `POST /api/tareas/:id/ficha`; «qué está mal» es obligatorio al rechazar. */
 export const fichaSchema = z.strictObject({
+  /** La ronda que se ha probado: si ya no es la actual, la ficha se rechaza (409) y no se guarda nada. */
+  ronda: z.number().int().positive(),
   resultado: resultadoFichaSchema,
   probado: textoNoVacio(TEXTO_MAX),
   mal: texto(TEXTO_MAX).optional(),
 });
 export type EnvioFicha = z.input<typeof fichaSchema>;
+
+/**
+ * Consulta de `POST /api/tareas/:id/pantallazos`: adónde cree quien lo sube que va el pantallazo. Si no coincide con
+ * lo que toca ahora (la ronda en prueba o, en las demás columnas, la propuesta), 409. Sin ella, va adonde toque.
+ */
+export const consultaPantallazoSchema = z.strictObject({
+  ronda: z
+    .union([
+      z.literal("propuesta"),
+      z
+        .string()
+        .regex(/^[1-9]\d{0,5}$/)
+        .transform(Number),
+    ])
+    .optional(),
+});
+export type RondaPantallazo = number | "propuesta";
 
 /** Cuerpo de `POST /api/tareas/:id/comentarios`. */
 export const comentarioSchema = z.strictObject({ texto: textoNoVacio(TEXTO_MAX) });

@@ -39,7 +39,7 @@ describe("la ficha de prueba es solo de personas", () => {
         method: "POST",
         url: "/api/tareas/1/ficha",
         headers: { authorization: `Bearer ${c.token}` },
-        payload: { resultado: "aprobada", probado: "x" },
+        payload: { ronda: 1, resultado: "aprobada", probado: "x" },
       });
       expect([res.statusCode, res.json()]).toEqual([
         403,

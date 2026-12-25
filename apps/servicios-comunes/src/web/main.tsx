@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@dys/ui/variables.css";
@@ -7,8 +8,15 @@ import "./styles.css";
 const root = document.getElementById("root");
 if (!root) throw new Error("Falta #root");
 
+const cliente = new QueryClient({
+  // Al volver a la pestaña sí se recarga: es un gesto de la persona. Al volver la red, no: alargaría su sesión sola.
+  defaultOptions: { queries: { retry: false, staleTime: 15_000, refetchOnReconnect: false } },
+});
+
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <QueryClientProvider client={cliente}>
+      <App />
+    </QueryClientProvider>
   </StrictMode>,
 );

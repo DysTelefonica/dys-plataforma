@@ -298,7 +298,7 @@ describe("rutas que son solo de personas", () => {
     const { en } = atajos(a.banco);
     const id = await en("prueba");
     const antes = await foto(a.banco);
-    const cuerpo = { resultado: "aprobada", probado: "Probado a fondo." };
+    const cuerpo = { ronda: 1, resultado: "aprobada", probado: "Probado a fondo." };
     for (const c of [admin, editor, lector]) {
       const res = await a.api(c.token, "POST", `/api/tareas/${id}/ficha`, cuerpo);
       expect(res.statusCode, c.id).toBe(403);
@@ -308,6 +308,43 @@ describe("rutas que son solo de personas", () => {
     expect(
       (await a.banco.pedir("alfa", "POST", `/api/tareas/${id}/ficha`, cuerpo)).statusCode,
     ).toBe(200);
+  });
+
+  it("una máquina con todos los alcances solo llega a estas rutas; cualquier otra está cerrada", async () => {
+    const todo = await a.darDeAlta("ia-todo", ["leer", "actualizar", "administrar"]);
+    const abiertas: string[] = [];
+    for (const ruta of rutasDelServidor(a.banco.app).filter((r) => r.includes(" /api/"))) {
+      const [metodo, patron] = ruta.split(" ") as ["GET" | "POST" | "PUT", string];
+      const url = patron.replace(/:\w+/g, "1");
+      const res = await a.api(todo.token, metodo, url, metodo === "GET" ? undefined : ALTA);
+      const cerrada =
+        res.statusCode === 401 ||
+        (res.statusCode === 403 && res.json().error === "Esta operación es solo para personas.");
+      if (!cerrada) abiertas.push(ruta);
+    }
+    // Abrir una ruta a las máquinas es una decisión: se declara en la ruta y se añade aquí.
+    expect(abiertas.sort()).toEqual(
+      [
+        "GET /api/healthz",
+        "GET /api/informe",
+        "GET /api/tareas",
+        "GET /api/tareas/:id",
+        "GET /api/tareas/:id/pantallazos/:pid",
+        "GET /api/vinculos",
+        "GET /api/yo-maquina",
+        "POST /api/tareas",
+        "POST /api/tareas/:id/comentarios",
+        "POST /api/tareas/:id/descartar",
+        "POST /api/tareas/:id/mover",
+        "POST /api/tareas/:id/pantallazos",
+        "POST /api/tareas/:id/planificar",
+        "POST /api/tareas/:id/vinculos",
+        "POST /api/tareas/:id/vinculos/:vid/quitar",
+        "POST /api/token",
+        "PUT /api/tareas/:id/fechas",
+        "PUT /api/tareas/:id/personas",
+      ].sort(),
+    );
   });
 
   it("/api/yo-maquina es de máquinas: una persona recibe 403 y sin credenciales, 401", async () => {
