@@ -108,6 +108,6 @@ it.each([
   (_caso, ajustes, nombre) => {
     const r = arranqueFallido(ajustes);
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain(nombre);
+    expect(r.stderr).toContain(`falta ${nombre} `);
   },
 );
