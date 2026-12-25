@@ -1,5 +1,5 @@
-import { METODOS_SEGUROS } from "@dys/identidad";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { METODOS_SEGUROS } from "./acceso.js";
 
 function mismoHost(origen: string, host: string): boolean {
   try {
@@ -14,6 +14,9 @@ function mismoHost(origen: string, host: string): boolean {
  * puerta no las pasa a las aplicaciones. Manda `Sec-Fetch-Site`, que el navegador solo envía en contextos seguros;
  * si falta, `Origin` tiene que ser el host de la petición. Sin ninguna de las dos se rechaza: no se sabe de dónde
  * viene.
+ *
+ * Va después de `registrarAcceso`. Una aplicación que admita máquinas decide a qué peticiones no se lo aplica: un
+ * Bearer ya validado no lo envía un navegador desde otra web.
  */
 export async function exigirMismoOrigen(
   request: FastifyRequest,
