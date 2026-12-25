@@ -146,6 +146,41 @@ describe("permisos", () => {
   });
 });
 
+describe("origen de las escrituras", () => {
+  const soloPase = () => ({
+    "x-lanzadera-pase": pase({ admin_general: true })["x-lanzadera-pase"],
+  });
+  const con = (cabeceras: Record<string, string>) =>
+    escribir({ ...soloPase(), host: "web.invalid", ...cabeceras });
+
+  it.each<[string, Record<string, string>]>([
+    ["desde otra web", { "sec-fetch-site": "cross-site" }],
+    ["desde otro subdominio", { "sec-fetch-site": "same-site" }],
+    ["con el Origin de otra web", { origin: "https://otra.invalid" }],
+    ["sin decir de dónde viene", {}],
+  ])("%s: 403 y no escribe", async (_n, cabeceras) => {
+    const res = await con(cabeceras);
+    expect([res.statusCode, res.json(), escrituras]).toEqual([
+      403,
+      { error: "Petición rechazada: viene de otro sitio." },
+      0,
+    ]);
+  });
+
+  it.each<[string, Record<string, string>]>([
+    ["Sec-Fetch-Site", { "sec-fetch-site": "same-origin" }],
+    ["Origin", { origin: "https://web.invalid" }],
+  ])("desde la propia web, según %s: escribe", async (_n, cabeceras) => {
+    const res = await con(cabeceras);
+    expect([res.statusCode, escrituras]).toEqual([200, 1]);
+  });
+
+  it("una lectura no lo necesita: se puede llegar desde un enlace", async () => {
+    const res = await identidad({ ...soloPase(), "sec-fetch-site": "cross-site" });
+    expect(res.statusCode).toBe(200);
+  });
+});
+
 describe("personas", () => {
   it("la primera petición la da de alta y las siguientes no escriben", async () => {
     const { usuarioId } = (await identidad(pase())).json();
