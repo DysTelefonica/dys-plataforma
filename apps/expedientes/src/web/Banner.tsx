@@ -25,21 +25,23 @@ const REINTENTO_MS = 5000;
 
 /**
  * Segundos que faltan para `finPrevisto`, contados con la hora del servidor (`ahoraServidor`, de /api/me)
- * y no con el reloj del navegador; al llegar a cero pide al servidor que confirme la caducidad.
+ * y no con el reloj del navegador; al llegar a cero pide al servidor que confirme la caducidad. `null` si no
+ * hay fin previsto (el pase de la Lanzadera no lo trae).
  */
-function useCuentaAtras(finPrevisto: string, ahoraServidor: string): number {
+function useCuentaAtras(finPrevisto: string | undefined, ahoraServidor: string): number | null {
   const queryClient = useQueryClient();
-  const fin = Date.parse(finPrevisto);
+  const fin = finPrevisto === undefined ? null : Date.parse(finPrevisto);
   // Diferencia entre el reloj del servidor y el local en el momento de recibir /api/me.
   const desfase = useMemo(() => Date.parse(ahoraServidor) - Date.now(), [ahoraServidor]);
   const restante = useCallback(
-    () => Math.max(0, Math.ceil((fin - (Date.now() + desfase)) / 1000)),
+    () => (fin === null ? null : Math.max(0, Math.ceil((fin - (Date.now() + desfase)) / 1000))),
     [fin, desfase],
   );
   const [segundos, setSegundos] = useState(restante);
   const ultimaConsulta = useRef(0);
 
   useEffect(() => {
+    if (fin === null) return;
     const tic = setInterval(() => {
       const r = restante();
       setSegundos(r);
@@ -50,7 +52,7 @@ function useCuentaAtras(finPrevisto: string, ahoraServidor: string): number {
       }
     }, 1000);
     return () => clearInterval(tic);
-  }, [restante, queryClient]);
+  }, [fin, restante, queryClient]);
   return segundos;
 }
 
@@ -58,6 +60,8 @@ type Props = {
   suplantacion: SuplantacionActiva;
   /** Hora del servidor al responder /api/me. */
   ahora: string;
+  /** La suplantación la termina o la cambia la Lanzadera: aquí solo se enlaza. */
+  porLanzadera: boolean;
   onSalida: (resumen: ResumenSalida) => void;
   onCaducada: (suplantacion: SuplantacionActiva) => void;
 };
@@ -111,7 +115,7 @@ function DialogoActuar({
 }
 
 /** Aviso permanente (no se puede cerrar) mientras una persona administradora ve o actúa como otra. */
-export function Banner({ suplantacion, ahora, onSalida, onCaducada }: Props) {
+export function Banner({ suplantacion, ahora, porLanzadera, onSalida, onCaducada }: Props) {
   const queryClient = useQueryClient();
   const [actuando, setActuando] = useState(false);
   const segundos = useCuentaAtras(suplantacion.finPrevisto, ahora);
@@ -157,7 +161,7 @@ export function Banner({ suplantacion, ahora, onSalida, onCaducada }: Props) {
   }, [segundos]);
 
   const sujeto = suplantacion.sujeto.nombre;
-  const cuenta = (
+  const cuenta = segundos !== null && (
     <time role="timer" aria-live="off" dateTime={`PT${segundos}S`}>
       {mmss(segundos)}
     </time>
@@ -186,29 +190,41 @@ export function Banner({ suplantacion, ahora, onSalida, onCaducada }: Props) {
               Estás viendo como <b>{sujeto}</b>
             </>
           )}{" "}
-          · Motivo: <b>{suplantacion.motivo}</b>
+          {suplantacion.motivo !== undefined && (
+            <>
+              · Motivo: <b>{suplantacion.motivo}</b>
+            </>
+          )}
           {!modoActuar && (
             <>
               {" "}
               · <b>Solo lectura</b>
             </>
           )}{" "}
-          · quedan {cuenta}
+          {cuenta && <>· quedan {cuenta}</>}
         </p>
-        {!modoActuar && (
-          <button className="vexit actuar-btn" type="button" onClick={() => setActuando(true)}>
-            Actuar como {primerNombre(sujeto)}
-          </button>
+        {porLanzadera ? (
+          <a className="vexit" href="/">
+            {modoActuar ? "Salir desde la Lanzadera" : "Salir o actuar desde la Lanzadera"}
+          </a>
+        ) : (
+          <>
+            {!modoActuar && (
+              <button className="vexit actuar-btn" type="button" onClick={() => setActuando(true)}>
+                Actuar como {primerNombre(sujeto)}
+              </button>
+            )}
+            <button
+              className="vexit"
+              type="button"
+              onClick={() => salir.mutate()}
+              disabled={salir.isPending}
+              aria-busy={salir.isPending}
+            >
+              Salir
+            </button>
+          </>
         )}
-        <button
-          className="vexit"
-          type="button"
-          onClick={() => salir.mutate()}
-          disabled={salir.isPending}
-          aria-busy={salir.isPending}
-        >
-          Salir
-        </button>
         {salir.isError && (
           <span className="vtx" role="alert">
             {mensajeError(salir.error)}
@@ -218,13 +234,15 @@ export function Banner({ suplantacion, ahora, onSalida, onCaducada }: Props) {
       <p className="sr" role="status" aria-live="polite">
         {aviso}
       </p>
-      <nav className="vtabs" aria-label="Administración">
-        <span className="vlab">Administración</span>
-        <NavLink to="/" end>
-          Vista de {primerNombre(sujeto)}
-        </NavLink>
-        <NavLink to="/admin/personas">Personas</NavLink>
-      </nav>
+      {!porLanzadera && (
+        <nav className="vtabs" aria-label="Administración">
+          <span className="vlab">Administración</span>
+          <NavLink to="/" end>
+            Vista de {primerNombre(sujeto)}
+          </NavLink>
+          <NavLink to="/admin/personas">Personas</NavLink>
+        </nav>
+      )}
       {actuando && (
         <DialogoActuar suplantacion={suplantacion} onCerrar={() => setActuando(false)} />
       )}

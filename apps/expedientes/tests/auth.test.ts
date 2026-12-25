@@ -114,6 +114,7 @@ describe("GET /api/me y POST /api/auth/logout", () => {
   it("sin sesión responde 401", async () => {
     const res = await app.inject({ method: "GET", url: "/api/me" });
     expect(res.statusCode).toBe(401);
+    expect(res.headers["x-inicio-de-sesion"]).toBe("provisional");
   });
 
   it("rechaza una cookie manipulada", async () => {
@@ -137,6 +138,7 @@ describe("GET /api/me y POST /api/auth/logout", () => {
       usuario: { id: expect.any(String), nombre: "Tramitadora 01" },
       perfil: "Tramitación",
       esAdmin: false,
+      porLanzadera: false,
       suplantacion: null,
     });
   });

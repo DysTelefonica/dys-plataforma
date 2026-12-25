@@ -8,6 +8,9 @@ GRANT USAGE ON SCHEMA expedientes, expedientes_legacy, lanzadera_legacy, agedys_
 -- Esquema propio de la web (`expedientes`): identidad provisional, suplantaciones, auditoría y catálogo de funciones.
 GRANT SELECT ON expedientes.usuarios TO <rol_web>;
 GRANT UPDATE (fallos_login, bloqueado_hasta) ON expedientes.usuarios TO <rol_web>;
+-- Con el pase de la Lanzadera, la web da de alta a quien entra. Sin `es_admin`: el rol no puede crear una cuenta de administración.
+GRANT INSERT (email, nombre, cargo, perfil, password_hash, id_lanzadera, usuario_red) ON expedientes.usuarios TO <rol_web>;
+GRANT UPDATE (email, nombre, id_lanzadera, usuario_red) ON expedientes.usuarios TO <rol_web>;
 GRANT SELECT, INSERT, UPDATE, DELETE ON expedientes.sesiones TO <rol_web>;
 GRANT SELECT, INSERT, UPDATE ON expedientes.suplantaciones TO <rol_web>;
 GRANT SELECT, INSERT, UPDATE ON expedientes.auditoria TO <rol_web>;

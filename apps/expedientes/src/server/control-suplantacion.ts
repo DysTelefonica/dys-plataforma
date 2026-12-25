@@ -6,10 +6,12 @@ import type { Database } from "./db.js";
 
 /** Lo que se anota en `auditoria` al responder una petición hecha durante una suplantación. */
 export type AuditoriaPeticion = {
-  suplantacionId: number;
+  /** `null` con el pase: la suplantación vive en la Lanzadera. */
+  suplantacionId: number | null;
   actorId: number;
   actorNombre: string;
   sujetoId: number;
+  /** `null` con el pase, que no lo trae. */
   motivoActuar: string | null;
   detalle: Record<string, unknown>;
   /** Fila «pendiente» ya insertada en `auditoria` antes de ejecutar el manejador. */
@@ -117,7 +119,7 @@ export function registrarControlSuplantacion(
             .values({
               usuario_id: a.sujetoId,
               momento,
-              texto: `${a.actorNombre} realizó ${request.method} ${ruta} actuando como tú. Motivo: ${a.motivoActuar}`,
+              texto: `${a.actorNombre} realizó ${request.method} ${ruta} actuando como tú.${a.motivoActuar === null ? "" : ` Motivo: ${a.motivoActuar}`}`,
             })
             .returning("id")
             .executeTakeFirstOrThrow();
