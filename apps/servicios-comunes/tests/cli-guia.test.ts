@@ -75,8 +75,10 @@ describe("la guía: todos sus ejemplos se ejecutan contra la aplicación real", 
     for (const ejemplo of ejemplos) {
       const r = await a.cli(palabras(ejemplo).slice(1), todo);
       if (r.codigo !== 0) fallos.push(`${ejemplo}\n  → código ${r.codigo}\n${r.err}${r.out}`);
-      // La dirección de la prueba cambia en cada ejecución (puerto 0): la guía enseña una de ejemplo.
-      const estable = r.out.replaceAll(a.url, "https://servidor.example/desarrollo");
+      // La dirección (puerto 0) y la versión de Node cambian en cada ejecución: la guía enseña unas de ejemplo.
+      const estable = r.out
+        .replaceAll(a.url, "https://servidor.example/desarrollo")
+        .replaceAll(`Node ${process.versions.node}`, "Node 24.0.0");
       grabadas[ejemplo] = estable
         .split("\n")
         .slice(0, LINEAS_DE_SALIDA)

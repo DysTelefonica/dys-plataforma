@@ -311,7 +311,7 @@
   ],
   "desarrollo comprobar": [
     "Comprobación, paso a paso:",
-    "  1. OK     Node 20 o posterior: Node 26.8.1",
+    "  1. OK     Node 20 o posterior: Node 24.0.0",
     "  2. OK     DESARROLLO_URL: https://servidor.example/desarrollo",
     "  3. OK     DESARROLLO_CLIENT_ID: definido",
     "  4. OK     Secreto del cliente: leído de la variable (no se muestra)",
