@@ -3,9 +3,10 @@ import { type Kysely, sql } from "kysely";
 import { buildApp } from "../../src/server/app.js";
 import type { Database } from "../../src/server/db.js";
 import { createLogger } from "../../src/server/logging/index.js";
-import { type Ctx, comprobar, Interrumpido, info, peticion, type Run } from "./comprobaciones.js";
-import { CORREO_CERT, elegirDatos, prepararPersonas } from "./datos.js";
+import { type Ctx, comprobar, info, peticion, type Run } from "./comprobaciones.js";
+import { elegirDatos, entradaCert, prepararPersonas } from "./datos.js";
 import { comprobarRestosAjenos, soltarDeAjenasDe } from "./otras-aplicaciones.js";
+import { crearLanzadera } from "./pases.js";
 
 /*
  * Limpieza y comprobación final del recorrido (T6 y T7, L14 y L15 de odd/tasks/gestor-e2e.md).
@@ -66,7 +67,7 @@ async function ordenarParaBorrar(
 }
 
 /** Borra por la API (la ruta de la aplicación) los ya ordenados y validados; un rechazo corta con error. */
-async function borrarPorApi(ctx: Pick<Ctx, "app" | "cookie" | "salida">, orden: number[]) {
+async function borrarPorApi(ctx: Pick<Ctx, "app" | "entrada" | "salida">, orden: number[]) {
   for (const id of orden) {
     const res = await peticion(ctx, "DELETE", `/api/expedientes/${id}`);
     if (res.estado !== 200)
@@ -107,7 +108,7 @@ export async function borrarCreados(run: Run): Promise<void> {
  * Purga una lista explícita de expedientes de certificación (borrado puntual, p. ej. restos de ejecuciones
  * anteriores): hijas primero, por la ruta de la aplicación, y luego `limpiarRestos` sobre esos ids. Se niega
  * (lanza, sin borrar nada) si algún id no es un expediente que lleve «CERT-» en el título o el nemotécnico.
- * Abre su propia sesión como el recorrido: la persona web de certificación (perfil Tramitación). Antes de eliminar retira
+ * Entra como el recorrido, con el pase de la persona web de certificación. Antes de eliminar retira
  * las filas propias (rango alto y marca `CERT-`) que otras aplicaciones tengan sobre esos expedientes. `dbApi` es la
  * conexión con la que corre la API (el rol de la web); por defecto, la misma `db` del dueño.
  */
@@ -121,11 +122,13 @@ export async function purgarExpedientes(
   await soltarDeAjenasDe({ db, salida }, orden);
   await soltarDeE2E({ db, salida }, orden);
   const datos = await elegirDatos({ db, salida });
-  const password = await prepararPersonas(db, datos);
+  await prepararPersonas(db, datos);
+  const lanzadera = crearLanzadera();
   const app = await buildApp({
     commit: "purga",
     db: dbApi,
     sessionSecret: randomBytes(32).toString("hex"),
+    lanzadera: { jwks: lanzadera.jwks, suplantacionPermitida: false },
     logger: createLogger({
       serviceName: "expedientes-web-cert",
       environment: "cert",
@@ -134,15 +137,7 @@ export async function purgarExpedientes(
     }),
   });
   try {
-    const login = await app.inject({
-      method: "POST",
-      url: "/api/auth/login",
-      payload: { email: CORREO_CERT, password },
-    });
-    const cookie = login.cookies[0];
-    if (login.statusCode !== 204 || !cookie) throw new Interrumpido("Sin sesión");
-    await borrarPorApi({ app, cookie: `${cookie.name}=${cookie.value}`, salida }, orden);
-    await peticion({ app, cookie: `${cookie.name}=${cookie.value}` }, "POST", "/api/auth/logout");
+    await borrarPorApi({ app, entrada: entradaCert(lanzadera, datos.u0), salida }, orden);
   } finally {
     await app.close().catch(() => undefined);
   }

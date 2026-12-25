@@ -7,6 +7,7 @@ import {
   pedir,
   type Recibida,
   servidorFalso,
+  usuarioDeLaImagen,
   valores,
 } from "./ayudas.js";
 
@@ -81,6 +82,10 @@ it("sin Lanzadera, arranca, su salud responde y no deja pasar a nadie", async ()
   expect((await pedir(puerta.puerto, "GET", "/")).estado).toBe(502);
 });
 
+it("no se ejecuta como root", () => {
+  expect(usuarioDeLaImagen()).toMatch(/^[1-9][0-9]*$/);
+});
+
 it.each([
   ["sin la Lanzadera", { PUERTA_SERVICIOS_COMUNES: "b:1" }, "PUERTA_LANZADERA"],
   [
@@ -103,6 +108,6 @@ it.each([
   (_caso, ajustes, nombre) => {
     const r = arranqueFallido(ajustes);
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain(nombre);
+    expect(r.stderr).toContain(`falta ${nombre} `);
   },
 );

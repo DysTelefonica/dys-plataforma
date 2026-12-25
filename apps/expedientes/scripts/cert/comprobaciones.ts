@@ -4,6 +4,7 @@ import type { Database } from "../../src/server/db.js";
 import { ahoraEnMadrid } from "../../src/server/ultimo-cambio.js";
 import type { Datos } from "./datos.js";
 import type { Instantanea } from "./garantias.js";
+import type { Lanzadera } from "./pases.js";
 
 /*
  * Utilidades del recorrido de certificación: contexto, líneas PASA/FALLA, cliente de la API (`inject`
@@ -16,8 +17,10 @@ export type Informe = { total: number; pasan: number; omitidos: number };
 export type Ctx = {
   db: Kysely<Database>;
   app: FastifyInstance;
-  /** Cabecera `Cookie` de la sesión de la persona que escribe. */
-  cookie: string;
+  /** Quien firma los pases de esta ejecución. */
+  lanzadera: Lanzadera;
+  /** Cabecera con un pase nuevo de la persona que pide: dura 60 s, así que se firma uno por petición. */
+  entrada: () => Record<string, string>;
   salida: (linea: string) => void;
   informe: Informe;
   /** `TbUsuariosAplicaciones.ID` de la persona que escribe (la que consta en TbUltimoCambio). */
@@ -129,7 +132,7 @@ export function comprobarIgual(
 // ── Cliente de la API ────────────────────────────────────────────────────────────────────────────
 
 export async function peticion(
-  ctx: Pick<Ctx, "app" | "cookie">,
+  ctx: Pick<Ctx, "app" | "entrada">,
   metodo: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
   url: string,
   payload?: unknown,
@@ -137,7 +140,7 @@ export async function peticion(
   const res = await ctx.app.inject({
     method: metodo,
     url,
-    headers: { cookie: ctx.cookie },
+    headers: ctx.entrada(),
     ...(payload === undefined ? {} : { payload: payload as object }),
   });
   let cuerpo: unknown = null;

@@ -14,6 +14,7 @@ import {
 import { ImagenRota, limpiarImagen } from "./imagen.js";
 import type { Accion, Actor } from "./reglas.js";
 import {
+  ABIERTA_A_MAQUINAS,
   anotar,
   escribir,
   type FilaTarea,
@@ -60,7 +61,7 @@ export function registrarPantallazos(t: Tablero, sub: FastifyInstance, preparar:
     (_request, cuerpo, hecho) => hecho(null, cuerpo),
   );
 
-  sub.post("/api/tareas/:id/pantallazos", async (request, reply) => {
+  sub.post("/api/tareas/:id/pantallazos", ABIERTA_A_MAQUINAS, async (request, reply) => {
     const { id, actor } = await preparar(request, "subirPantallazo");
     const { ronda: esperada } = parsear(consultaPantallazoSchema, request.query);
     // Los tipos de medios no distinguen mayúsculas.
@@ -159,7 +160,7 @@ export function registrarPantallazos(t: Tablero, sub: FastifyInstance, preparar:
     return reply.code(201).send({ id: pantallazoId });
   });
 
-  sub.get("/api/tareas/:id/pantallazos/:pid", async (request, reply) => {
+  sub.get("/api/tareas/:id/pantallazos/:pid", ABIERTA_A_MAQUINAS, async (request, reply) => {
     const { id } = await preparar(request, "ver");
     const pid = (request.params as { pid: string }).pid;
     const fila = /^\d{1,9}$/.test(pid)
