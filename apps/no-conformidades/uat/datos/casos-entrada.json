@@ -1,0 +1,90 @@
+[
+  {
+    "id": "EU01",
+    "area": "Entrada",
+    "audiencia": "usuario",
+    "titulo": "Entrar con el pase de la Lanzadera",
+    "criterio": "DADA una persona con permiso en No Conformidades, CUANDO abre la aplicación desde la Lanzadera, ENTONCES ve la página de inicio y su nombre.",
+    "ref": "src/server/identidad.ts, src/web/App.tsx"
+  },
+  {
+    "id": "EU02",
+    "area": "Entrada",
+    "audiencia": "usuario",
+    "titulo": "Sin sesión",
+    "criterio": "DADA una petición que llega sin pase, CUANDO se abre la aplicación, ENTONCES se explica que no hay sesión, se ofrece volver a la Lanzadera y no llega ningún dato (401).",
+    "ref": "@dys/identidad registrarAcceso, src/web/App.tsx"
+  },
+  {
+    "id": "EU03",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "titulo": "Persona sin ningún permiso",
+    "criterio": "DADA una persona sin ningún permiso en No Conformidades, CUANDO abre la aplicación, ENTONCES se le explica que no tiene acceso y a quién pedirlo, y no llega ningún dato (403).",
+    "ref": "src/server/app.ts, src/web/App.tsx"
+  },
+  {
+    "id": "EU04",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "titulo": "«Sin acceso» manda sobre los demás permisos",
+    "criterio": "DADA una persona con permiso técnico marcada además como «sin acceso», CUANDO abre la aplicación, ENTONCES no entra y no llega ningún dato (403).",
+    "ref": "src/server/identidad.ts"
+  },
+  {
+    "id": "EU05",
+    "area": "Entrada",
+    "audiencia": "usuario",
+    "titulo": "Pase de otra aplicación",
+    "criterio": "DADO un pase válido emitido para otra aplicación, CUANDO se abre No Conformidades con él, ENTONCES se trata como si no hubiera sesión y no llega ningún dato (401).",
+    "ref": "src/server/identidad.ts (AUD)"
+  },
+  {
+    "id": "EU06",
+    "area": "Sesión",
+    "audiencia": "usuario",
+    "titulo": "La sesión caduca con la página abierta",
+    "criterio": "DADA la página abierta, CUANDO la sesión caduca y se vuelve a la pestaña, ENTONCES el contenido sigue en pantalla, se avisa y el enlace para volver a entrar lleva a la Lanzadera.",
+    "ref": "src/web/App.tsx"
+  },
+  {
+    "id": "EU07",
+    "area": "Errores",
+    "audiencia": "usuario",
+    "titulo": "El servidor no responde",
+    "criterio": "DADO un servidor que no responde, CUANDO se abre la aplicación, ENTONCES se avisa sin hablar de sesión ni de permisos; y CUANDO vuelve y se pulsa «Reintentar», ENTONCES se entra.",
+    "ref": "src/web/App.tsx"
+  },
+  {
+    "id": "EU08",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "titulo": "Administrador general sin permiso propio",
+    "criterio": "DADA una persona administradora general sin ningún permiso en No Conformidades, CUANDO abre la aplicación, ENTONCES entra.",
+    "ref": "src/server/identidad.ts"
+  },
+  {
+    "id": "EU09",
+    "area": "Entrada",
+    "audiencia": "usuario",
+    "titulo": "Recargar en una ruta interior",
+    "criterio": "DADA una dirección interior bajo /nc/, CUANDO se recarga la página, ENTONCES la aplicación vuelve a cargar en esa misma dirección.",
+    "ref": "src/server/app.ts (setNotFoundHandler), vite.config.ts (base)"
+  },
+  {
+    "id": "EU10",
+    "area": "Límites",
+    "audiencia": "usuario",
+    "titulo": "Un nombre muy largo no rompe la página",
+    "criterio": "DADA una persona cuyo nombre mide 200 caracteres seguidos (el máximo del pase, que lleva el correo si no hay nombre), CUANDO entra desde un ordenador o con la ventana estrecha, ENTONCES se lee entero y la página no se sale por la derecha.",
+    "ref": "@dys/identidad pase-esquema.ts (nombre), src/web/styles.css"
+  },
+  {
+    "id": "ED01",
+    "area": "Entrada",
+    "audiencia": "desarrollo",
+    "titulo": "Dirección entera en la línea de petición, sin puerta",
+    "criterio": "DADA una conexión directa al servidor, CUANDO se pide «GET http://web.invalid/api/me HTTP/1.1» sin pase, ENTONCES responde 401 sin datos.",
+    "ref": "@dys/identidad acceso.ts (rutaDe)"
+  }
+]
