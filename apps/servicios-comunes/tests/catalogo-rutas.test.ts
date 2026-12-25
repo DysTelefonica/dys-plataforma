@@ -455,6 +455,19 @@ describe("registro", () => {
     }
   });
 
+  it("al ver los resultados y al exportarlos, que sí llevan nombres y comentarios, tampoco", async () => {
+    await responder("alfa", "alfa", "INV-001", { decision: "queda", comentario: PRIVADO });
+    const lineas = await registroDe(async (banco) => {
+      const ver = await banco.pedir("admin", "GET", "/api/catalogos/alfa/resultados");
+      expect(ver.body).toContain(PRIVADO);
+      const excel = await banco.pedir("admin", "GET", "/api/catalogos/alfa/resultados.xlsx");
+      expect(excel.statusCode).toBe(200);
+    });
+    const auditada = lineas.find((l) => l.includes("catalogo.exportar")) ?? "";
+    expect(auditada).toContain('"sujeto_id":"1"');
+    expect(auditada).toContain('"filas":1');
+  });
+
   it("al rechazar la petición, tampoco", async () => {
     await registroDe(async (banco) => {
       for (const [ruta, cuerpo, estado] of [
