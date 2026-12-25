@@ -1,8 +1,8 @@
 import { hash, verify } from "@node-rs/argon2";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import type { Kysely } from "kysely";
+import type { Kysely, Selectable, Transaction } from "kysely";
 import { loginSchema, type Me } from "../shared/auth.js";
-import type { AccesosSesionTable, Database } from "./db.js";
+import type { AccesosSesionTable, Database, UsuariosTable } from "./db.js";
 import { menuDe } from "./menu.js";
 import { personaLegacyDe } from "./permisos-legacy.js";
 import { cerrarSesion, iniciarSesion, type PlazosSesion } from "./sesiones.js";
@@ -137,6 +137,54 @@ export const demasiadosIntentos = (reply: FastifyReply) =>
     .header("Retry-After", String(VENTANA_INTENTOS_MS / 1000))
     .send({ error: "Demasiados intentos. Inténtalo de nuevo más tarde." });
 
+/** Desde dónde y cuándo se escribe una contraseña. */
+type Intento = { ip: string; momento: Date; bloqueo: BloqueoPorDireccion };
+type Cuenta = Pick<Selectable<UsuariosTable>, "id" | "fallos_login" | "bloqueado_hasta">;
+
+/** Anota un rechazo en la auditoría del inicio de sesión. */
+export async function anotarRechazo(
+  trx: Transaction<Database>,
+  { ip, momento }: Pick<Intento, "ip" | "momento">,
+  motivo: AccesosSesionTable["motivo"],
+  usuarioId: number | null,
+): Promise<void> {
+  await trx
+    .insertInto("accesos_sesion")
+    .values({ momento, evento: "rechazo", motivo, usuario_id: usuarioId, sesion_id: null, ip })
+    .execute();
+}
+
+/** ¿Está bloqueada la cuenta entera, o la persona desde esa dirección? */
+export const cuentaBloqueada = (usuario: Cuenta, { ip, momento, bloqueo }: Intento): boolean =>
+  (usuario.bloqueado_hasta !== null && usuario.bloqueado_hasta > momento) ||
+  bloqueo.bloqueada(usuario.id, ip, momento.getTime());
+
+/** Cuenta una contraseña equivocada, al entrar o al cambiarla. Dice si con ella se bloquea la cuenta entera. */
+export async function anotarFalloDeContrasena(
+  trx: Transaction<Database>,
+  usuario: Cuenta,
+  intento: Intento,
+): Promise<boolean> {
+  intento.bloqueo.anotar(usuario.id, intento.ip, intento.momento.getTime());
+  // Un bloqueo ya vencido empieza la cuenta de cero.
+  const fallos = (usuario.bloqueado_hasta ? 0 : usuario.fallos_login) + 1;
+  const bloquea = fallos >= MAX_FALLOS_CUENTA;
+  await trx
+    .updateTable("usuarios")
+    .set({
+      fallos_login: fallos,
+      bloqueado_hasta: bloquea ? new Date(intento.momento.getTime() + BLOQUEO_MS) : null,
+    })
+    .where("id", "=", usuario.id)
+    .execute();
+  await anotarRechazo(trx, intento, "contrasena", usuario.id);
+  return bloquea;
+}
+
+/** Tantos fallos desde varias direcciones no son un despiste. Nunca el correo: solo el id de la cuenta. */
+export const avisarCuentaBloqueada = (request: FastifyRequest, usuarioId: number): void =>
+  request.log.warn({ usuarioId }, "cuenta bloqueada por fallos de acceso desde varias direcciones");
+
 export function registrarAuth(
   app: FastifyInstance,
   deps: AuthDeps,
@@ -162,18 +210,7 @@ export function registrarAuth(
     const resultado = await db.transaction().execute(async (trx) => {
       // Todo rechazo escribe una fila, también el de un correo que no es de nadie: así tardan lo mismo. El límite por
       // dirección, que responde antes de llegar aquí, acota cuántas puede provocar un desconocido.
-      const anotarRechazo = (motivo: AccesosSesionTable["motivo"], usuarioId: number | null) =>
-        trx
-          .insertInto("accesos_sesion")
-          .values({
-            momento: ahoraMs,
-            evento: "rechazo",
-            motivo,
-            usuario_id: usuarioId,
-            sesion_id: null,
-            ip: request.ip,
-          })
-          .execute();
+      const intento = { ip: request.ip, momento: ahoraMs, bloqueo };
       const usuario = await trx
         .selectFrom("usuarios")
         .select(["id", "email", "password_hash", "fallos_login", "bloqueado_hasta"])
@@ -183,24 +220,21 @@ export function registrarAuth(
 
       if (!usuario) {
         await verify(await relleno, password).catch(() => false);
-        await anotarRechazo("desconocida", null);
+        await anotarRechazo(trx, intento, "desconocida", null);
         return { tipo: "incorrecto" } as const;
       }
       // Bloqueada: misma respuesta que una contraseña incorrecta (no revela que la cuenta existe),
       // sin comprobar la contraseña ni tocar el contador.
-      if (
-        (usuario.bloqueado_hasta && usuario.bloqueado_hasta > ahoraMs) ||
-        bloqueo.bloqueada(usuario.id, request.ip, ahoraMs.getTime())
-      ) {
+      if (cuentaBloqueada(usuario, intento)) {
         await verify(await relleno, password).catch(() => false);
-        await anotarRechazo("bloqueo", usuario.id);
+        await anotarRechazo(trx, intento, "bloqueo", usuario.id);
         return { tipo: "incorrecto" } as const;
       }
 
       // Solo entra quien está activo en el legacy; si no, misma respuesta y mismo coste, sin tocar el contador.
       if (!(await personaLegacyDe(trx, usuario.email))?.activa) {
         await verify(await relleno, password).catch(() => false);
-        await anotarRechazo("no_activa", usuario.id);
+        await anotarRechazo(trx, intento, "no_activa", usuario.id);
         return { tipo: "incorrecto" } as const;
       }
 
@@ -215,27 +249,13 @@ export function registrarAuth(
         return { tipo: "ok", usuarioId: usuario.id } as const;
       }
 
-      bloqueo.anotar(usuario.id, request.ip, ahoraMs.getTime());
-      // Un bloqueo ya vencido empieza la cuenta de cero.
-      const previos = usuario.bloqueado_hasta ? 0 : usuario.fallos_login;
-      const fallos = previos + 1;
-      const hasta = fallos >= MAX_FALLOS_CUENTA ? new Date(ahoraMs.getTime() + BLOQUEO_MS) : null;
-      await trx
-        .updateTable("usuarios")
-        .set({ fallos_login: fallos, bloqueado_hasta: hasta })
-        .where("id", "=", usuario.id)
-        .execute();
-      await anotarRechazo("contrasena", usuario.id);
-      return { tipo: "incorrecto", cuentaBloqueada: hasta ? usuario.id : undefined } as const;
+      const bloquea = await anotarFalloDeContrasena(trx, usuario, intento);
+      return { tipo: "incorrecto", cuentaBloqueada: bloquea ? usuario.id : undefined } as const;
     });
 
     if (resultado.tipo === "incorrecto") {
       if ("cuentaBloqueada" in resultado && resultado.cuentaBloqueada !== undefined) {
-        // Tantos fallos desde varias direcciones no son un despiste. Nunca el correo: solo el id de la cuenta.
-        request.log.warn(
-          { usuarioId: resultado.cuentaBloqueada },
-          "cuenta bloqueada por fallos de acceso desde varias direcciones",
-        );
+        avisarCuentaBloqueada(request, resultado.cuentaBloqueada);
       }
       return incorrecto(reply);
     }

@@ -1,8 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Me } from "../shared/auth";
 import { Avisos } from "./Avisos";
 import { cerrarSesion } from "./api";
+import { CambiarContrasena } from "./CambiarContrasena";
 import { Icon } from "./Icon";
 import { Candado, enSoloLectura, explicacionBloqueo } from "./SoloLectura";
 
@@ -40,6 +41,7 @@ function BotonBloqueado({
 export function Cabecera({ me }: { me: Me }) {
   const bloqueado = enSoloLectura(me);
   const buscador = useRef<HTMLInputElement>(null);
+  const [cambiando, setCambiando] = useState(false);
   const salir = useMutation({
     mutationFn: cerrarSesion,
     // Al recargar no queda en memoria nada de la persona que sale.
@@ -133,6 +135,18 @@ export function Cabecera({ me }: { me: Me }) {
           <b>{me.usuario.nombre}</b>
           <span>{me.usuario.cargo}</span>
         </div>
+        {/* Viendo o actuando como otra persona no se cambia ninguna contraseña. */}
+        {!me.suplantacion && (
+          <button
+            className="iconbtn"
+            type="button"
+            onClick={() => setCambiando(true)}
+            title="Cambiar contraseña"
+          >
+            <Icon nombre="lock" />
+            <span className="sr">Cambiar contraseña</span>
+          </button>
+        )}
         <button
           className="iconbtn"
           type="button"
@@ -144,6 +158,7 @@ export function Cabecera({ me }: { me: Me }) {
           <span className="sr">Cerrar sesión</span>
         </button>
       </div>
+      {cambiando && <CambiarContrasena onCerrar={() => setCambiando(false)} />}
     </header>
   );
 }

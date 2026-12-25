@@ -50,6 +50,7 @@ export async function crearApp(
   plugins?: AppOptions["plugins"],
   clavesPase?: AppOptions["clavesPase"],
   plazosSesion?: AppOptions["plazosSesion"],
+  logger?: AppOptions["logger"],
 ): Promise<FastifyInstance> {
   const db = createDb(loadDatabaseUrl());
   await sembrar(db, CREDENCIALES);
@@ -62,6 +63,7 @@ export async function crearApp(
     plugins,
     clavesPase,
     plazosSesion,
+    logger,
   });
 }
 
