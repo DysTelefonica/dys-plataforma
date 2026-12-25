@@ -29,8 +29,6 @@ function Campo({
         autoComplete={nueva ? "new-password" : "current-password"}
         required
         maxLength={CONTRASENA_MAX}
-        // biome-ignore lint/a11y/noAutofocus: el diálogo se abre para escribir
-        autoFocus={!nueva}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
         value={valor}

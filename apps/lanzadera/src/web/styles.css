@@ -797,6 +797,10 @@ main {
   .tiles {
     grid-template-columns: 1fr;
   }
+  /* No caben todos: primero se quitan los que aún no hacen nada. */
+  .top > .iconbtn:disabled {
+    display: none;
+  }
 }
 /* Suplantación («Ver como» / «Actuar como») */
 :root {
@@ -1053,6 +1057,10 @@ dialog form {
 .db {
   overflow: auto;
   padding: 16px 20px 20px;
+}
+.db .fld + .fld,
+.db .fld + .hint {
+  margin-top: 14px;
 }
 .dfoot {
   display: flex;

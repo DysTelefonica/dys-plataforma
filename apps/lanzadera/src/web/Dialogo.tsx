@@ -18,7 +18,12 @@ export function Dialogo({ titulo, descripcion, icono, onCerrar, children }: Prop
 
   useEffect(() => {
     const dialogo = ref.current;
-    if (dialogo && !dialogo.open) dialogo.showModal();
+    if (!dialogo || dialogo.open) return;
+    dialogo.showModal();
+    // Al abrirse, el navegador enfoca la cruz, que va primero: si hay algo que escribir, se empieza por ahí.
+    dialogo
+      .querySelector<HTMLElement>('input:not([type="radio"], [type="checkbox"]), textarea')
+      ?.focus();
   }, []);
 
   return (
