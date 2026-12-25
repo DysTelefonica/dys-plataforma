@@ -1,3 +1,4 @@
+import { rutaDe } from "@dys/identidad";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { type Kysely, sql } from "kysely";
 import {
@@ -21,7 +22,6 @@ import {
   finalizar,
   modoDe,
   requerirAdmin,
-  rutaDe,
 } from "./suplantacion.js";
 
 const LIMITE_HISTORIAL = 200;
