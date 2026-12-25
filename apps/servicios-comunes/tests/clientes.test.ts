@@ -198,6 +198,26 @@ describe("rotar, revocar y listar", () => {
     for (const s of [alta.secreto, rotado.secreto, "argon2"]) expect(texto).not.toContain(s);
   });
 
+  it("de dos rotaciones a la vez solo vale una: la otra da error y no deja constancia", async () => {
+    await altaCliente(bd.db, ahora, { clientId: "ia-doble", nombre: "Doble", alcances: ["leer"] });
+    const intentos = await Promise.allSettled([
+      rotarCliente(bd.db, ahora, "ia-doble"),
+      rotarCliente(bd.db, ahora, "ia-doble"),
+    ]);
+    const bien = intentos.filter((i) => i.status === "fulfilled");
+    const mal = intentos.filter((i) => i.status === "rejected");
+    expect([bien.length, mal.length]).toEqual([1, 1]);
+    expect(mal[0]?.reason).toBeInstanceOf(ErrorClientes);
+    const f = await fila("ia-doble");
+    expect(f?.version_secreto).toBe(2);
+    expect(await verify(f?.secreto_hash as string, bien[0]?.value.secreto as string)).toBe(true);
+    const { rows } = await sql<{ n: number }>`SELECT count(*)::int AS n
+      FROM desarrollo.clientes_movimientos WHERE client_id = 'ia-doble' AND tipo = 'rotar'`.execute(
+      bd.db,
+    );
+    expect(rows[0]?.n).toBe(1);
+  });
+
   it("listar no devuelve nunca el hash", async () => {
     await altaCliente(bd.db, ahora, { clientId: "ia-uno", nombre: "Uno", alcances: ["leer"] });
     const lista = await listarClientes(bd.db);
@@ -221,6 +241,23 @@ describe("orden de línea: clientes", () => {
     return { codigo, out: out.join("\n"), err: err.join("\n") };
   }
 
+  it("listar distingue el secreto que caduca en este instante del que aún vale", async () => {
+    await altaCliente(bd.db, ahora, { clientId: "ia-caduca", nombre: "Uno", alcances: ["leer"] });
+    await altaCliente(bd.db, ahora, { clientId: "ia-vale", nombre: "Dos", alcances: ["leer"] });
+    await sql`UPDATE desarrollo.clientes SET secreto_caduca_en = ${AHORA} WHERE client_id = 'ia-caduca'`.execute(
+      bd.db,
+    );
+    const r = await ejecutar("listar");
+    expect(r.codigo).toBe(0);
+    const estado = (id: string) =>
+      r.out
+        .split("\n")
+        .find((l) => l.startsWith(`${id}\t`))
+        ?.split("\t")[3]
+        ?.split(";")[0];
+    expect([estado("ia-caduca"), estado("ia-vale")]).toEqual(["secreto caducado", "activo"]);
+  });
+
   it("alta: imprime el secreto una sola vez, guarda su hash y sale con 0", async () => {
     const r = await ejecutar("alta", "ia-cli", "Cliente CLI", "--alcances", "leer,actualizar");
     expect(r.codigo).toBe(0);
@@ -232,6 +269,13 @@ describe("orden de línea: clientes", () => {
     expect(await verify(f?.secreto_hash as string, secreto)).toBe(true);
     expect(r.out).toContain("alcances: leer,actualizar");
     expect(r.out).toContain("2027-12-15");
+  });
+
+  it("un --autorizado-por vacío sale con 2 y lo dice en castellano", async () => {
+    const r = await ejecutar("alta", "ia-x", "X", "--alcances", "leer", "--autorizado-por", "");
+    expect(r.codigo).toBe(2);
+    expect(r.err).toContain("Falta quién lo autoriza.");
+    expect(await fila("ia-x")).toBeUndefined();
   });
 
   it("alta con `administrar` sin --autorizado-por sale con 2 y no escribe; con él, caduca a los 90 días", async () => {
