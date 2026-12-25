@@ -3,11 +3,11 @@ import { readFileSync } from "node:fs";
 import type { FastifyInstance, FastifyPluginAsync } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { crearLanzadera, type Permiso, permisos } from "../scripts/cert/pases.js";
 import { loadConfig } from "../src/server/config.js";
 import { enlazarActor, enlazarPersona } from "../src/server/identidad/lanzadera/personas.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import { crearApp, limpiarEstado, login, TRAMITADORA } from "./helpers.js";
-import { crearLanzadera, type Permiso, permisos } from "./pases.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 /* Entrada con el pase de la Lanzadera: permisos, alta de personas y suplantación. */
