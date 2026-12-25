@@ -7,6 +7,7 @@ import {
   pedir,
   type Recibida,
   servidorFalso,
+  usuarioDeLaImagen,
   valores,
 } from "./ayudas.js";
 
@@ -79,6 +80,10 @@ it("sin Lanzadera, arranca, su salud responde y no deja pasar a nadie", async ()
   expect((await pedir(puerta.puerto, "GET", "/-/salud")).estado).toBe(200);
   expect((await pedir(puerta.puerto, "GET", "/desarrollo/api/x")).estado).toBe(503);
   expect((await pedir(puerta.puerto, "GET", "/")).estado).toBe(502);
+});
+
+it("no se ejecuta como root", () => {
+  expect(usuarioDeLaImagen()).toMatch(/^[1-9][0-9]*$/);
 });
 
 it.each([
