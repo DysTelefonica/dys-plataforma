@@ -90,7 +90,9 @@ const esApi = (request: FastifyRequest) => {
   return bajoApi(ruta);
 };
 
-export const rutaDe = (request: FastifyRequest) => request.url.split("?")[0] ?? request.url;
+/** La ruta, sin consulta ni el origen que traiga la línea de petición: lo escribe quien llama. */
+export const rutaDe = (request: FastifyRequest) =>
+  (request.url.split("?")[0] ?? request.url).replace(/^https?:\/\/[^/]*/i, "");
 
 export function consultaSuplantaciones(db: Kysely<Database>) {
   return db
