@@ -216,6 +216,26 @@ it("un anexo del máximo entra y sale intacto, y uno mayor recibe siempre el 413
   expect(ajeno.estado).toBe(403);
 });
 
+it("con la dirección completa en la línea de petición tampoco se entra sin sesión", async () => {
+  const lista = "/expedientes/api/expedientes";
+  // `request` de Node escribe la ruta tal cual: fetch la normalizaría.
+  for (const origen of [
+    "http://lanzadera.invalid",
+    "http://otro.invalid",
+    "https://otro.invalid:8443",
+  ]) {
+    const r = await e.ir(`${origen}${lista}`);
+    expect(r.estado, origen).toBe(401);
+    expect(r.texto).not.toContain("Expediente de prueba");
+    expect((await con(ajena.cookie, `${origen}${lista}`)).estado, origen).toBe(403);
+    // Con permiso, lo mismo que por la ruta normal: la petición sí llega a la aplicación.
+    const normal = await con(administra.cookie, lista);
+    expect(normal.estado).toBe(200);
+    expect(normal.texto).toContain("Expediente de prueba");
+    expect((await con(administra.cookie, `${origen}${lista}`)).texto).toBe(normal.texto);
+  }
+});
+
 it("al salir de la Lanzadera se sale también de Expedientes", async () => {
   const salida = await con(consulta.cookie, "/api/auth/logout", { metodo: "POST" });
   expect(salida.estado).toBe(204);
