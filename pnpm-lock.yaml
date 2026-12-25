@@ -235,6 +235,9 @@ importers:
       fastify:
         specifier: ^5.12.9
         version: 5.12.9
+      jose:
+        specifier: ^6.3.1
+        version: 6.3.1
       kysely:
         specifier: ^0.29.9
         version: 0.29.9
@@ -272,9 +275,6 @@ importers:
       concurrently:
         specifier: ^10.1.0
         version: 10.1.0
-      jose:
-        specifier: ^6.3.1
-        version: 6.3.1
       react:
         specifier: ^19.3.1
         version: 19.3.1

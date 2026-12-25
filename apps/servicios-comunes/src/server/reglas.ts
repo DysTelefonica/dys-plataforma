@@ -2,11 +2,12 @@ import type { Via } from "../shared/pasos.js";
 import { aplicacionesVisibles } from "./aplicaciones.js";
 import type { Aplicacion } from "./config.js";
 import type { Identidad } from "./identidad.js";
+import type { Maquina } from "./maquinas.js";
 
 /*
  * Todas las reglas de papel y de columna del tablero, en un solo sitio. Las rutas piden permiso a un
- * `Actor` y consultan `buscarPaso`; no miran la identidad ni comparan columnas por su cuenta. El `Actor` de una
- * persona se construye aquí y nada más.
+ * `Actor` y consultan `buscarPaso`; no miran la identidad ni comparan columnas por su cuenta. Una persona y un
+ * cliente máquina construyen su `Actor` aquí y nada más.
  */
 
 export type Accion =
@@ -73,6 +74,49 @@ export function actorDePersona(identidad: Identidad, aplicaciones: readonly Apli
       if (SOLO_ADMIN.has(accion)) return false;
       return suyas.has(clave);
     },
+  };
+}
+
+/** Acciones que exigen `administrar`; el resto de las de escritura se hacen con `actualizar` (o `administrar`). */
+const SOLO_ADMINISTRAR: ReadonlySet<Accion> = new Set([
+  "crear",
+  "planificar",
+  "descartar",
+  "fechas",
+  "solicitantes",
+]);
+// `solicitantes` (cambiar quién pide) solo con `administrar`; `personas` (cambiar quién resuelve) también con `actualizar`.
+const CON_ACTUALIZAR: ReadonlySet<Accion> = new Set([
+  "personas",
+  "vincular",
+  "mover",
+  "comentar",
+  "subirPantallazo",
+]);
+
+/**
+ * El papel de un cliente máquina, por sus alcances (los de su fila en la base). `leer` ve todo; `actualizar`
+ * vincula y desvincula, pasa a prueba, comenta y sube pantallazos; `administrar` hace además lo de
+ * `actualizar` y crea, planifica, pone fechas y descarta. La ficha de prueba no la envía nunca, sean cuales
+ * sean sus alcances. Solo trabaja con las aplicaciones configuradas.
+ */
+export function actorDeMaquina(maquina: Maquina, aplicaciones: readonly Aplicacion[]): Actor {
+  const claves = new Set(aplicaciones.map((a) => a.clave));
+  const tiene = (alcance: Maquina["alcances"][number]) => maquina.alcances.includes(alcance);
+  const permite = (accion: Accion): boolean => {
+    if (accion === "ver") return tiene("leer");
+    if (SOLO_ADMINISTRAR.has(accion)) return tiene("administrar");
+    if (CON_ACTUALIZAR.has(accion)) return tiene("actualizar") || tiene("administrar");
+    return false;
+  };
+  return {
+    id: `maquina:${maquina.clientId}`,
+    nombre: maquina.autor,
+    tienePapel: true,
+    esMaquina: true,
+    alcanza: (clave) => claves.has(clave),
+    puedeEnAlguna: permite,
+    puede: (accion, clave) => permite(accion) && claves.has(clave),
   };
 }
 
