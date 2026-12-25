@@ -420,9 +420,9 @@ describe("máquinas con token", () => {
   });
 });
 
-describe("un cuerpo grande hacia la Lanzadera, sin sesión", () => {
-  const MEGA = 1024 * 1024;
+const MEGA = 1024 * 1024;
 
+describe("un cuerpo grande hacia la Lanzadera, sin sesión", () => {
   it("le llega según entra y no se guarda en la puerta", async () => {
     const antes = puerta.temporal();
     const envio = empezarPost(puerta.puerto, "/", 40 * MEGA, 20 * MEGA);
@@ -448,6 +448,39 @@ describe("un cuerpo grande hacia la Lanzadera, sin sesión", () => {
       envio.cortar();
     }
   });
+});
+
+describe("el tamaño máximo de un cuerpo", () => {
+  const LIMITE = 55 * MEGA;
+
+  it("con el máximo justo, llega entero a la aplicación", async () => {
+    const envio = empezarPost(puerta.puerto, "/desarrollo/api/x", LIMITE, LIMITE, [SESION]);
+    try {
+      await expect.poll(() => comunes.recibidas.length, { timeout: 20_000 }).toBe(1);
+      expect(comunes.octetos).toBe(LIMITE);
+    } finally {
+      envio.cortar();
+    }
+  });
+
+  it.each(["/desarrollo/api/x", "/api/auth/login"])(
+    "un octeto más en %s da 413 y no llega a ninguna aplicación",
+    async (ruta) => {
+      const envio = empezarPost(puerta.puerto, ruta, LIMITE + 1, 64 * 1024, [SESION]);
+      try {
+        const respuesta = await Promise.race([
+          envio.respuesta,
+          new Promise<string>((bien) => setTimeout(bien, 5_000, "sin respuesta")),
+        ]);
+        expect(respuesta).toMatch(/^HTTP\/1\.1 413 /);
+        expect(lanzadera.recibidas).toEqual([]);
+        nadieRecibe();
+        expect([lanzadera, comunes, otra].map((f) => f.octetos)).toEqual([0, 0, 0]);
+      } finally {
+        envio.cortar();
+      }
+    },
+  );
 });
 
 describe("cabeceras y registros", () => {

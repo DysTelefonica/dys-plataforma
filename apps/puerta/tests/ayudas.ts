@@ -200,6 +200,7 @@ export function empezarPost(
   ruta: string,
   total: number,
   ahora: number,
+  cabeceras: [string, string][] = [],
 ): { respuesta: Promise<string>; cortar: () => void } {
   const s = connect(puerto, "127.0.0.1");
   const respuesta = new Promise<string>((bien) => {
@@ -211,7 +212,10 @@ export function empezarPost(
     s.on("error", () => bien(texto));
     s.on("close", () => bien(texto));
   });
-  s.write(`POST ${ruta} HTTP/1.1\r\nHost: puerta.invalid\r\nContent-Length: ${total}\r\n\r\n`);
+  const extra = cabeceras.map(([nombre, valor]) => `${nombre}: ${valor}\r\n`).join("");
+  s.write(
+    `POST ${ruta} HTTP/1.1\r\nHost: puerta.invalid\r\nContent-Length: ${total}\r\n${extra}\r\n`,
+  );
   s.write(Buffer.alloc(ahora, "a"));
   return { respuesta, cortar: () => s.destroy() };
 }
