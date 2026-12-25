@@ -52,7 +52,7 @@ COPY --from=build /app/paquetes/identidad/dist /app/paquetes/identidad/dist
 # `dist` lleva también el CLI de clientes de las máquinas (`node dist/server/clientes-cli.js <orden>`) y el CLI
 # `desarrollo` de las IA, ya empaquetado (`dist/cli/desarrollo.cjs`).
 COPY --from=build /app/apps/servicios-comunes/dist ./dist
-# Los catálogos de funciones se leen al arrancar (CATALOGOS dice cuáles).
+# Los catálogos de funciones se leen al arrancar.
 COPY apps/servicios-comunes/catalogo ./catalogo
 COPY --chmod=755 apps/servicios-comunes/docker-entrypoint.sh ./
 USER node

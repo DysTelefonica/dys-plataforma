@@ -4,7 +4,7 @@ import { z } from "zod";
 import { REPOSITORIO } from "../shared/tablero.js";
 
 /** Mismo formato que la clave de aplicación del pase. */
-const CLAVE_APLICACION = /^[a-z][a-z0-9-]{1,39}$/;
+export const CLAVE_APLICACION = /^[a-z][a-z0-9-]{1,39}$/;
 
 /**
  * Error de configuración. El mensaje nombra cada variable y lo que le pasa, nunca su valor:
@@ -80,24 +80,6 @@ const aplicacionesSchema = z
       }),
   );
 
-/** Las claves de los catálogos activos, separadas por comas; sin valor, ninguno. */
-const catalogosSchema = z
-  .string()
-  .optional()
-  .transform((valor, ctx): string[] => {
-    const claves = (valor ?? "")
-      .split(",")
-      .map((c) => c.trim())
-      .filter(Boolean);
-    if (!claves.every((c) => CLAVE_APLICACION.test(c))) {
-      ctx.addIssue({ code: "custom", message: "claves de aplicación separadas por comas" });
-    }
-    if (new Set(claves).size !== claves.length) {
-      ctx.addIssue({ code: "custom", message: "clave repetida" });
-    }
-    return claves;
-  });
-
 /** Una IP o un CIDR válidos. */
 function esIpOCidr(valor: string): boolean {
   const [ip, prefijo, ...resto] = valor.split("/");
@@ -156,7 +138,6 @@ const envSchema = z
     TRUST_PROXY: trustProxySchema,
     DESARROLLO_JWT_SECRET: jwtSecretoSchema,
     APLICACIONES: aplicacionesSchema,
-    CATALOGOS: catalogosSchema,
   })
   .superRefine((env, ctx) => {
     if (!env.LANZADERA_JWKS && env.NODE_ENV !== "development" && env.NODE_ENV !== "test") {
@@ -190,8 +171,6 @@ export type Config = {
   /** Sin él, la entrada de máquinas está apagada. */
   desarrolloJwtSecret: string | undefined;
   aplicaciones: Aplicacion[];
-  /** Claves de las aplicaciones cuyo catálogo de funciones se puede responder. */
-  catalogos: string[];
 };
 
 function formatear(error: z.ZodError): ErrorConfiguracion {
@@ -227,6 +206,5 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     trustProxy: e.TRUST_PROXY,
     desarrolloJwtSecret: e.DESARROLLO_JWT_SECRET,
     aplicaciones: e.APLICACIONES,
-    catalogos: e.CATALOGOS,
   };
 }

@@ -63,8 +63,8 @@ export async function buildApp(
       enabled: config.nodeEnv !== "test",
     });
 
-  // También falla aquí si un catálogo activo falta o no es válido.
-  const catalogos = cargarCatalogos(config.catalogos, carpetaCatalogos);
+  // También falla aquí si un catálogo no es válido.
+  const catalogos = cargarCatalogos(carpetaCatalogos);
 
   // Falla aquí, antes de abrir ningún puerto, si falta el JWKS fuera de development y test.
   const resolverPersonas = crearResolverIdentidad(config, (nota) =>
