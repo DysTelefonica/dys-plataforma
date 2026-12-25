@@ -26,6 +26,8 @@ COPY paquetes/registro paquetes/registro
 COPY paquetes/identidad paquetes/identidad
 COPY apps/servicios-comunes apps/servicios-comunes
 RUN pnpm --filter servicios-comunes build
+# El CLI de las IA (un solo fichero para Node) sale en dist/cli/desarrollo.cjs; esbuild es una dependencia declarada.
+RUN pnpm --filter servicios-comunes cli:build
 
 FROM base AS prod-deps
 RUN pnpm install --prod --frozen-lockfile --filter servicios-comunes...
@@ -47,7 +49,8 @@ COPY --from=build /app/paquetes/registro/dist /app/paquetes/registro/dist
 COPY --from=prod-deps /app/paquetes/identidad/node_modules /app/paquetes/identidad/node_modules
 COPY --from=build /app/paquetes/identidad/package.json /app/paquetes/identidad/package.json
 COPY --from=build /app/paquetes/identidad/dist /app/paquetes/identidad/dist
-# `dist` lleva también la gestión de los clientes máquina: `node dist/server/clientes-cli.js <orden>`.
+# `dist` lleva también el CLI de clientes de las máquinas (`node dist/server/clientes-cli.js <orden>`) y el CLI
+# `desarrollo` de las IA, ya empaquetado (`dist/cli/desarrollo.cjs`).
 COPY --from=build /app/apps/servicios-comunes/dist ./dist
 COPY --chmod=755 apps/servicios-comunes/docker-entrypoint.sh ./
 USER node
