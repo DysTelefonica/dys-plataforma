@@ -25,7 +25,7 @@ import { DialogoMover } from "./dialogo-mover";
 import { DialogoNueva } from "./dialogo-nueva";
 import { mensajeDe } from "./errores";
 import { Panel } from "./panel";
-import { explicarDestino } from "./pasos";
+import { explicarSoltar } from "./permisos";
 import { Tarjeta } from "./tarjeta";
 
 const almacenLocal = (): Storage | null => {
@@ -36,7 +36,8 @@ const almacenLocal = (): Storage | null => {
   }
 };
 
-type Abierta = { id: number; modo: "detalle" | "ficha" };
+/** `vez` cambia en cada apertura: pedir la ficha con el panel ya abierto lo vuelve a montar en ese modo. */
+type Abierta = { id: number; modo: "detalle" | "ficha"; vez: number };
 
 export function Tablero() {
   const { me, caps, nombreApp, anunciar } = useContexto();
@@ -48,6 +49,8 @@ export function Tablero() {
   const [haElegido, setHaElegido] = useState(() => hayElegidaGuardada(almacenLocal(), me.name));
   const [texto, setTexto] = useState("");
   const [abierta, setAbierta] = useState<Abierta | null>(null);
+  const abrir = (id: number, modo: Abierta["modo"]) =>
+    setAbierta((previa) => ({ id, modo, vez: (previa?.vez ?? 0) + 1 }));
   const [mover, setMover] = useState<{ tarea: ResumenTarea; destino?: Columna } | null>(null);
   const [nueva, setNueva] = useState(false);
   const [rail, setRail] = useState<Columna | null>(null);
@@ -119,7 +122,7 @@ export function Tablero() {
     const id = Number(ev.dataTransfer.getData("text/plain"));
     const tarea = todas?.find((t) => t.id === id);
     if (!tarea || tarea.columna === destino) return;
-    const e = explicarDestino(tarea.columna, destino);
+    const e = explicarSoltar(caps, tarea, destino);
     if (e.permitido) setMover({ tarea, destino });
     else anunciar(e.mensaje, true);
   };
@@ -313,7 +316,7 @@ export function Tablero() {
                           tarea={t}
                           mostrarAplicacion={mostrarApp}
                           motivoCoincidencia={motivos.get(t.id)}
-                          alAbrir={(id, modo) => setAbierta({ id, modo })}
+                          alAbrir={abrir}
                           alMover={(tarea) => setMover({ tarea })}
                         />
                       ))}
@@ -346,6 +349,7 @@ export function Tablero() {
 
       {abierta && (
         <Panel
+          key={abierta.vez}
           id={abierta.id}
           modoInicial={abierta.modo}
           resumen={todas?.find((t) => t.id === abierta.id)}
@@ -361,7 +365,7 @@ export function Tablero() {
           onCerrar={() => setMover(null)}
           onFicha={(id) => {
             setMover(null);
-            setAbierta({ id, modo: "ficha" });
+            abrir(id, "ficha");
           }}
         />
       )}

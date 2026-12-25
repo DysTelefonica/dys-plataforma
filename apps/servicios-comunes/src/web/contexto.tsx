@@ -15,7 +15,7 @@ import { api } from "./cliente";
 import { Dialogo } from "./dialogo";
 import { mensajeDe } from "./errores";
 import { type Capacidades, capacidades } from "./permisos";
-import { type Elemento, faltan, subirPendientes } from "./subidas";
+import { type Elemento, faltan, subirPendientes, unaALaVez } from "./subidas";
 
 /** El resultado de una escritura que la persona no ha confirmado. */
 export const CANCELADA = Symbol("cancelada");
@@ -40,7 +40,9 @@ export type Contexto = {
   /** Pantallazos que no se llegaron a subir, por tarea (solo viven mientras no se recargue la página). */
   pendientes: Readonly<Record<number, readonly Elemento[]>>;
   registrarPendientes: (tareaId: number, elementos: readonly Elemento[]) => void;
+  /** Vuelve a subir los que faltan. Una sola a la vez: mientras `reintentando`, otra llamada no hace nada. */
   reintentarSubida: (tareaId: number) => Promise<void>;
+  reintentando: boolean;
 };
 
 const Ctx = createContext<Contexto | null>(null);
@@ -102,7 +104,7 @@ export function Proveedor({ me, children }: { me: Me; children: ReactNode }) {
     });
   }, []);
 
-  const reintentarSubida = useCallback(
+  const reintentar = useCallback(
     async (tareaId: number) => {
       const actual = pendientesRef.current[tareaId];
       if (!actual) return;
@@ -110,7 +112,7 @@ export function Proveedor({ me, children }: { me: Me; children: ReactNode }) {
         subirPendientes(
           actual,
           async (e) => {
-            await api.subirPantallazo(tareaId, e.archivo, e.tipo, o);
+            await api.subirPantallazo(tareaId, "propuesta", e.archivo, e.tipo, o);
           },
           (e) => mensajeDe(e, true),
           (lista) => registrarPendientes(tareaId, lista),
@@ -127,6 +129,20 @@ export function Proveedor({ me, children }: { me: Me; children: ReactNode }) {
     },
     [escribir, registrarPendientes, cliente, anunciar],
   );
+  const ultimoReintento = useRef(reintentar);
+  ultimoReintento.current = reintentar;
+  const [reintentando, setReintentando] = useState(false);
+  const reintentarSubida = useMemo(() => {
+    const unaVez = unaALaVez(async (tareaId: number) => {
+      setReintentando(true);
+      try {
+        await ultimoReintento.current(tareaId);
+      } finally {
+        setReintentando(false);
+      }
+    });
+    return async (tareaId: number) => void (await unaVez(tareaId));
+  }, []);
 
   const valor = useMemo<Contexto>(
     () => ({
@@ -139,6 +155,7 @@ export function Proveedor({ me, children }: { me: Me; children: ReactNode }) {
       pendientes,
       registrarPendientes,
       reintentarSubida,
+      reintentando,
     }),
     [
       me,
@@ -150,6 +167,7 @@ export function Proveedor({ me, children }: { me: Me; children: ReactNode }) {
       pendientes,
       registrarPendientes,
       reintentarSubida,
+      reintentando,
     ],
   );
 

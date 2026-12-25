@@ -4,8 +4,10 @@ import { ErrorAlmacenAnexos } from "@dys/almacen-ficheros";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { sql } from "kysely";
 import {
+  consultaPantallazoSchema,
   PANTALLAZO_MAX_BYTES,
   PANTALLAZOS_MAX,
+  type RondaPantallazo,
   TIPOS_PANTALLAZO,
   type TipoPantallazo,
 } from "../shared/tablero.js";
@@ -15,6 +17,7 @@ import {
   anotar,
   escribir,
   type FilaTarea,
+  parsear,
   Rechazo,
   rondaActual,
   type Tablero,
@@ -59,6 +62,7 @@ export function registrarPantallazos(t: Tablero, sub: FastifyInstance, preparar:
 
   sub.post("/api/tareas/:id/pantallazos", async (request, reply) => {
     const { id, actor } = await preparar(request, "subirPantallazo");
+    const { ronda: esperada } = parsear(consultaPantallazoSchema, request.query);
     // Los tipos de medios no distinguen mayúsculas.
     const declarado = (request.headers["content-type"] ?? "").split(";")[0]?.trim().toLowerCase();
     const cuerpo = request.body;
@@ -87,6 +91,14 @@ export function registrarPantallazos(t: Tablero, sub: FastifyInstance, preparar:
         }
         const ronda = tarea.columna === "prueba" ? (await rondaActual(trx, id))?.numero : null;
         if (ronda === undefined) throw new Rechazo(409, "La tarea no tiene ronda en curso.");
+        if (esperada !== undefined && esperada !== (ronda ?? "propuesta")) {
+          const nombre = (r: RondaPantallazo) =>
+            r === "propuesta" ? "la propuesta" : `la ronda ${r}`;
+          throw new Rechazo(
+            409,
+            `El pantallazo es de ${nombre(esperada)} y la tarea admite ahora los de ${nombre(ronda ?? "propuesta")}.`,
+          );
+        }
         // La fila de la tarea ya está bloqueada: dos subidas a la vez no pueden pasar del límite.
         const { n } = await trx
           .selectFrom("desarrollo.pantallazos")

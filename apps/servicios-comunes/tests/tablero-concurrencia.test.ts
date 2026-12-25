@@ -73,10 +73,12 @@ describe("escrituras a la vez", () => {
 
     const [uno, dos] = await Promise.all([
       b.pedir("alfa", "POST", `/api/tareas/${id}/ficha`, {
+        ronda: 1,
         resultado: "aprobada",
         probado: "Probado por uno.",
       }),
       b.pedir("alfa2", "POST", `/api/tareas/${id}/ficha`, {
+        ronda: 1,
         resultado: "rechazada",
         probado: "Probado por dos.",
         mal: "Falla.",

@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { PASOS } from "../shared/pasos";
 import { COLUMNAS } from "../shared/tablero";
 import { esColumnaFinal, explicarDestino, pasosDesde } from "./pasos";
-import { capacidades, puedeAnadirOlvidado, puedeMover, puedeProbarTarea } from "./permisos";
+import {
+  capacidades,
+  explicarSoltar,
+  puedeAnadirOlvidado,
+  puedeMover,
+  puedeProbarTarea,
+} from "./permisos";
 
 describe("pasos permitidos", () => {
   it("ofrece desde cada columna solo los pasos de la regla", () => {
@@ -62,6 +68,28 @@ const me = (extra: object = {}) => ({
 });
 
 describe("capacidades por papel y suplantación", () => {
+  it("soltar una tarjeta pide el mismo permiso que el botón de mover", () => {
+    const persona = (adminGeneral: boolean) =>
+      capacidades({
+        name: "Persona Prueba01",
+        adminGeneral,
+        permisosPorAplicacion: {},
+        datosReales: false,
+        aplicaciones: [
+          { clave: "alfa", nombre: "Aplicación Alfa", repositorio: "org-ejemplo/repo-alfa" },
+        ],
+      });
+    const tarea = { aplicacionActiva: true, columna: "backlog" } as const;
+    expect(explicarSoltar(persona(true), tarea, "planificada")).toEqual({ permitido: true });
+    expect(explicarSoltar(persona(false), tarea, "planificada")).toEqual({
+      permitido: false,
+      mensaje: "No tiene permiso para mover esta tarea.",
+    });
+    expect(
+      explicarSoltar(persona(true), { ...tarea, aplicacionActiva: false }, "planificada").permitido,
+    ).toBe(false);
+  });
+
   it("el tramitador escribe pero no administra", () => {
     const c = capacidades(me());
     expect(c).toMatchObject({

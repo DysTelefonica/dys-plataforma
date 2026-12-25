@@ -33,6 +33,7 @@ export function DialogoNueva({ todas, elegida, onCerrar, onCreada }: Props) {
     pendientes,
     registrarPendientes,
     reintentarSubida,
+    reintentando,
   } = useContexto();
   const cliente = useQueryClient();
   const varias = me.aplicaciones.length > 1;
@@ -84,7 +85,7 @@ export function DialogoNueva({ todas, elegida, onCerrar, onCreada }: Props) {
             return d.id;
           },
           async (id, e) => {
-            await api.subirPantallazo(id, e.archivo, e.tipo, o);
+            await api.subirPantallazo(id, "propuesta", e.archivo, e.tipo, o);
           },
           (e) => mensajeDe(e, true),
         ),
@@ -151,9 +152,10 @@ export function DialogoNueva({ todas, elegida, onCerrar, onCreada }: Props) {
                 <button
                   type="button"
                   className="btn pri"
+                  disabled={reintentando}
                   onClick={() => void reintentarSubida(creada.tareaId)}
                 >
-                  Reintentar la subida
+                  {reintentando ? "Subiendo…" : "Reintentar la subida"}
                 </button>
               </div>
             </>
@@ -177,7 +179,8 @@ export function DialogoNueva({ todas, elegida, onCerrar, onCreada }: Props) {
   }
 
   return (
-    <Dialogo idTitulo="nt-t" clase="dlg wide" onCerrar={onCerrar}>
+    // Mientras se crea no se cierra: al reabrirlo se podría crear otra igual.
+    <Dialogo idTitulo="nt-t" clase="dlg wide" cerrable={!enviando} onCerrar={onCerrar}>
       <form
         noValidate
         className="nueva"
@@ -270,7 +273,7 @@ export function DialogoNueva({ todas, elegida, onCerrar, onCreada }: Props) {
         </div>
         <ErrorFormulario mensaje={errorEnvio} />
         <div className="acts">
-          <button type="button" className="btn" onClick={onCerrar}>
+          <button type="button" className="btn" disabled={enviando} onClick={onCerrar}>
             Cancelar
           </button>
           <button type="submit" className="btn pri" disabled={enviando}>

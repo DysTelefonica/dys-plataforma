@@ -71,6 +71,22 @@ describe("la sesión caduca con la pantalla abierta", () => {
     expect(html).toContain(AVISO);
   });
 
+  it("el detalle de la tarea abierta sigue en pantalla y se avisa", () => {
+    const panel = createElement(Panel, {
+      id: 7,
+      modoInicial: "detalle",
+      todas: [],
+      onCerrar: () => {},
+      onMover: () => {},
+    });
+    const html = pintar(
+      createElement(Proveedor, { me } as Parameters<typeof Proveedor>[0], panel),
+      [[["detalle", 7], tarea]],
+    );
+    expect(html).toContain("Descripción de ejemplo");
+    expect(html).toContain(AVISO);
+  });
+
   it("la ficha de prueba abierta sigue en pantalla y se avisa", () => {
     const panel = createElement(Panel, {
       id: 7,

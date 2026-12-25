@@ -1,6 +1,6 @@
 import type { Me } from "../shared/me";
 import type { Columna, ResumenTarea } from "../shared/tablero";
-import { esColumnaFinal } from "./pasos";
+import { type ExplicacionDestino, esColumnaFinal, explicarDestino } from "./pasos";
 
 export type Suplantacion = "ver" | "actuar" | null;
 
@@ -66,3 +66,10 @@ const COLUMNAS_PROPUESTA: readonly Columna[] = [
 ];
 export const puedeAnadirAPropuesta = (c: Capacidades, t: Ref) =>
   c.puedeEscribir && t.aplicacionActiva && COLUMNAS_PROPUESTA.includes(t.columna);
+
+/** Si la persona puede soltar la tarjeta en esa columna: el paso tiene que existir y ella, poder mover la tarea. */
+export function explicarSoltar(c: Capacidades, t: Ref, a: Columna): ExplicacionDestino {
+  const paso = explicarDestino(t.columna, a);
+  if (!paso.permitido || puedeMover(c, t)) return paso;
+  return { permitido: false, mensaje: "No tiene permiso para mover esta tarea." };
+}

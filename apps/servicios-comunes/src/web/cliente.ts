@@ -8,6 +8,7 @@ import {
   listaTareasSchema,
   type PersonasTarea,
   pantallazoCreadoSchema,
+  type RondaPantallazo,
   type TipoPantallazo,
   type TipoVinculo,
   type Vincular,
@@ -105,8 +106,15 @@ export const api = {
   ficha: (id: number, c: EnvioFicha, o?: Escritura) => post(`/api/tareas/${id}/ficha`, c, o),
   comentar: (id: number, c: { texto: string }, o?: Escritura) =>
     post(`/api/tareas/${id}/comentarios`, c, o),
-  subirPantallazo: (id: number, archivo: Blob, tipo: TipoPantallazo, o: Escritura = {}) =>
-    pedir(`/api/tareas/${id}/pantallazos`, pantallazoCreadoSchema, {
+  /** `ronda`: adónde va según lo que ve la persona; si ya no es así, el servidor lo rechaza. */
+  subirPantallazo: (
+    id: number,
+    ronda: RondaPantallazo,
+    archivo: Blob,
+    tipo: TipoPantallazo,
+    o: Escritura = {},
+  ) =>
+    pedir(`/api/tareas/${id}/pantallazos?ronda=${ronda}`, pantallazoCreadoSchema, {
       metodo: "POST",
       imagen: { archivo, tipo },
       ...o,

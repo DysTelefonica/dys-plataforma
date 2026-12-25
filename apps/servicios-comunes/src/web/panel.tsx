@@ -216,7 +216,7 @@ function CuerpoDetalle({
   onFicha: () => void;
   onMover: (tarea: ResumenTarea, destino?: Columna) => void;
 }) {
-  const { caps, pendientes, reintentarSubida } = useContexto();
+  const { caps, pendientes, reintentarSubida, reintentando } = useContexto();
   const [dialogo, setDialogo] = useState<
     | { tipo: "fecha" | "enlace" | "personas" }
     | { tipo: "quitar"; vinculo: Vinculo; ronda: number }
@@ -270,8 +270,13 @@ function CuerpoDetalle({
             reintentar la subida.
           </span>
           {puedeEscribirEn(caps, t) && (
-            <button type="button" className="btn mini" onClick={() => void reintentarSubida(t.id)}>
-              Reintentar la subida
+            <button
+              type="button"
+              className="btn mini"
+              disabled={reintentando}
+              onClick={() => void reintentarSubida(t.id)}
+            >
+              {reintentando ? "Subiendo…" : "Reintentar la subida"}
             </button>
           )}
         </div>
@@ -524,14 +529,16 @@ function AnadirPantallazos({ tarea: t, existentes }: { tarea: DetalleTarea; exis
         subirPendientes(
           coleccion.elementos,
           async (e) => {
-            await api.subirPantallazo(t.id, e.archivo, e.tipo, o);
+            await api.subirPantallazo(t.id, "propuesta", e.archivo, e.tipo, o);
           },
           (e) => mensajeDe(e, true),
           coleccion.reemplazar,
         ),
       );
       if (r === CANCELADA) return;
-      coleccion.reemplazar(r);
+      // Los subidos pasan a la lista de la propuesta: si siguieran aquí, contarían dos veces para el máximo.
+      for (const e of r) if (e.estado === "subido" && e.vista) URL.revokeObjectURL(e.vista);
+      coleccion.reemplazar(faltan(r));
       // Se refresca la tarea para ver los pantallazos subidos, tanto si han ido todos como si no.
       aplicarDetalle(await api.detalle(t.id));
       if (faltan(r).length === 0) {

@@ -215,6 +215,7 @@ describe("paso a prueba con el healthz real configurado", () => {
     await b.pedir("admin", "POST", `/api/tareas/${id}/mover`, { a: "prueba" });
     manejador = responder(200, '{"status":"ok","commit":"v2"}');
     const res = await b.pedir("alfa", "POST", `/api/tareas/${id}/ficha`, {
+      ronda: 1,
       resultado: "aprobada",
       probado: "Probado.",
     });

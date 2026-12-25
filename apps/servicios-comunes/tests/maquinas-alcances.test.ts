@@ -229,6 +229,7 @@ function casos(): Caso[] {
       ok: 200,
       preparar: async () => ({ id: await en("prueba") }),
       llamar: escribir("POST", (c) => `/api/tareas/${c.id}/ficha`, {
+        ronda: 1,
         resultado: "aprobada",
         probado: "Todo.",
       }),

@@ -20,13 +20,18 @@ type Errores = Partial<Record<"resultado" | "probado" | "mal", string>>;
 
 /**
  * Ficha de prueba. Nada viene preseleccionado. Si otra persona envía la ficha antes (409), se dice,
- * se recarga la tarea y lo escrito se conserva en pantalla.
+ * se recarga la tarea y lo escrito se conserva en pantalla. La ficha es de la ronda que había al abrirla: si la tarea
+ * pasa a otra, deja de poder enviarse.
  */
 export function FichaPrueba({ tarea, onVolver, onEnviada }: Props) {
   const { escribir, aplicarDetalle, anunciar } = useContexto();
   const cliente = useQueryClient();
-  const actual = tarea.rondas.find((r) => r.numero === tarea.ronda);
-  const enRonda = tarea.pantallazos.filter((p) => p.ronda === tarea.ronda).length;
+  const [ronda] = useState(tarea.ronda ?? 0);
+  const actual = tarea.rondas.find((r) => r.numero === ronda);
+  // El hueco se cuenta al abrir: los que se suban desde aquí ya están en la colección y no cuentan dos veces.
+  const [hueco] = useState(() =>
+    Math.max(0, PANTALLAZOS_MAX - tarea.pantallazos.filter((p) => p.ronda === ronda).length),
+  );
   const [resultado, setResultado] = useState<ResultadoFicha | "">("");
   const [probado, setProbado] = useState("");
   const [mal, setMal] = useState("");
@@ -34,11 +39,17 @@ export function FichaPrueba({ tarea, onVolver, onEnviada }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const ocupada = useRef(false);
-  const coleccion = useColeccion(Math.max(0, PANTALLAZOS_MAX - enRonda));
+  const coleccion = useColeccion(hueco);
 
   // Otra persona se adelantó: la tarea recargada ya no está en prueba o su ronda ya tiene ficha.
   const ficha = actual?.ficha ?? null;
-  const cerrada = tarea.columna !== "prueba" || ficha !== null;
+  const otraRonda = tarea.ronda !== ronda;
+  const cerrada = tarea.columna !== "prueba" || otraRonda || ficha !== null;
+
+  const recargar = () => {
+    void cliente.invalidateQueries({ queryKey: ["detalle", tarea.id] });
+    void cliente.invalidateQueries({ queryKey: ["tareas"] });
+  };
 
   const enviar = async (ev: React.FormEvent) => {
     ev.preventDefault();
@@ -55,24 +66,31 @@ export function FichaPrueba({ tarea, onVolver, onEnviada }: Props) {
     try {
       const r = await escribir(
         `Enviar la ficha de prueba de ${tarea.codigo}.`,
-        async (o): Promise<{ faltan: string[] } | { detalle: DetalleTarea }> => {
+        async (o): Promise<{ faltan: string[]; motivo: string } | { detalle: DetalleTarea }> => {
           // Los pantallazos de la prueba van a la ronda en curso: hay que subirlos antes, mientras sigue en prueba.
           const lista = faltan(coleccion.elementos).length
             ? await subirPendientes(
                 coleccion.elementos,
                 async (e) => {
-                  await api.subirPantallazo(tarea.id, e.archivo, e.tipo, o);
+                  await api.subirPantallazo(tarea.id, ronda, e.archivo, e.tipo, o);
                 },
                 (e) => mensajeDe(e, true),
                 coleccion.reemplazar,
               )
             : coleccion.elementos;
           coleccion.reemplazar(lista);
-          if (faltan(lista).length) return { faltan: faltan(lista).map((e) => e.nombre) };
+          if (faltan(lista).length) {
+            const pendientes = faltan(lista);
+            return {
+              faltan: pendientes.map((e) => e.nombre),
+              motivo: pendientes[0]?.error ?? "",
+            };
+          }
           return {
             detalle: await api.ficha(
               tarea.id,
               {
+                ronda,
                 resultado: v.valor.resultado,
                 probado: v.valor.probado,
                 ...(v.valor.mal && { mal: v.valor.mal }),
@@ -84,8 +102,10 @@ export function FichaPrueba({ tarea, onVolver, onEnviada }: Props) {
       );
       if (r === CANCELADA) return;
       if ("faltan" in r) {
+        // Puede ser que la ronda ya no sea esta: con la tarea recargada se ve si aún se puede enviar.
+        recargar();
         setError(
-          `No se ha enviado la ficha: no se han podido subir ${r.faltan.map((n) => `«${n}»`).join(", ")}. Reintente el envío: solo se subirán los que faltan. Lo escrito se conserva.`,
+          `No se ha enviado la ficha: no se han podido subir ${r.faltan.map((n) => `«${n}»`).join(", ")}. ${r.motivo} Reintente el envío: solo se subirán los que faltan. Lo escrito se conserva.`,
         );
         return;
       }
@@ -94,9 +114,8 @@ export function FichaPrueba({ tarea, onVolver, onEnviada }: Props) {
     } catch (e) {
       if (e instanceof ErrorApi && e.estado === 409) {
         setError(`${CONFLICTO_FICHA} ${e.message}`);
-        void cliente.invalidateQueries({ queryKey: ["detalle", tarea.id] });
-        void cliente.invalidateQueries({ queryKey: ["tareas"] });
-        anunciar("La ficha ya estaba enviada: se ha recargado la tarea.", true);
+        recargar();
+        anunciar("La ficha no se ha enviado: se ha recargado la tarea.", true);
       } else {
         setError(mensajeDe(e, true));
       }
@@ -110,7 +129,7 @@ export function FichaPrueba({ tarea, onVolver, onEnviada }: Props) {
     <form noValidate className="ficha" onSubmit={enviar}>
       <h3 style={{ fontSize: 18 }}>Ficha de prueba · {tarea.codigo}</h3>
       <p className="sub" style={{ marginBottom: 12 }}>
-        Ronda {tarea.ronda} · versión probada{" "}
+        Ronda {ronda} · versión probada{" "}
         <span className="num">{actual?.version ?? "sin versión registrada"}</span>
       </p>
       <p className="hint" style={{ marginBottom: 14 }}>
@@ -124,6 +143,7 @@ export function FichaPrueba({ tarea, onVolver, onEnviada }: Props) {
             {ficha
               ? `La envió ${ficha.autor} el ${fechaCorta(ficha.enviadaEn)}: ${ficha.resultado === "aprobada" ? "aprobada" : "rechazada"}.`
               : "La tarea ya no está en «Para prueba»."}{" "}
+            {otraRonda && `La tarea está ahora en la ronda ${tarea.ronda}. `}
             Lo que había escrito sigue aquí, pero no se puede enviar.
           </span>
         </div>

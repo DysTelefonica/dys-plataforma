@@ -178,6 +178,7 @@ describe("todos los pasos permitidos", () => {
     });
 
     const ficha = await b.pedir("alfa", "POST", `/api/tareas/${id}/ficha`, {
+      ronda: 1,
       resultado: "aprobada",
       probado: "El filtro funciona con cada estado.",
     });
@@ -420,7 +421,7 @@ describe("pasos prohibidos", () => {
   });
 
   it("la ficha la puede enviar el tramitador de la aplicación o el administrador; nadie más", async () => {
-    const cuerpo = { resultado: "aprobada", probado: "Probado." };
+    const cuerpo = { ronda: 1, resultado: "aprobada", probado: "Probado." };
     const id = await a.en("prueba");
     const antes = await foto();
     for (const quien of ["sinPapel", "sinAcceso", "otroPermiso"] as const) {
@@ -466,7 +467,7 @@ describe("aislamiento entre aplicaciones", () => {
       ["POST", "vinculos", "", { tipo: "issue", numero: 1 }],
       ["POST", "vinculos/1/quitar", "", { motivo: "x" }],
       ["POST", "mover", "", { a: "prueba" }],
-      ["POST", "ficha", "", { resultado: "aprobada", probado: "x" }],
+      ["POST", "ficha", "", { ronda: 1, resultado: "aprobada", probado: "x" }],
       ["POST", "comentarios", "", { texto: "x" }],
     ];
     for (const [metodo, ruta, , cuerpo] of escrituras) {
@@ -556,6 +557,7 @@ describe("ficha y rondas", () => {
     const antes = await foto();
     for (const mal of [undefined, "", "   "]) {
       const res = await b.pedir("alfa", "POST", `/api/tareas/${id}/ficha`, {
+        ronda: 1,
         resultado: "rechazada",
         probado: "Probado.",
         ...(mal !== undefined && { mal }),
@@ -566,18 +568,24 @@ describe("ficha y rondas", () => {
     expect(
       (
         await b.pedir("alfa", "POST", `/api/tareas/${id}/ficha`, {
+          ronda: 1,
           resultado: "aprobada",
           probado: "  ",
         })
       ).statusCode,
     ).toBe(400);
     expect(
-      (await b.pedir("alfa", "POST", `/api/tareas/${id}/ficha`, { resultado: "aprobada" }))
-        .statusCode,
+      (
+        await b.pedir("alfa", "POST", `/api/tareas/${id}/ficha`, {
+          ronda: 1,
+          resultado: "aprobada",
+        })
+      ).statusCode,
     ).toBe(400);
     expect(
       (
         await b.pedir("alfa", "POST", `/api/tareas/${id}/ficha`, {
+          ronda: 1,
           resultado: "pendiente",
           probado: "x",
         })

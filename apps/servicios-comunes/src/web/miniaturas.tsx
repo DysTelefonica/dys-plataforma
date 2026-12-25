@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Pantallazo } from "../shared/tablero";
 import { urlPantallazo } from "./cliente";
 import { Dialogo } from "./dialogo";
@@ -14,6 +14,7 @@ type Props = {
 
 /** Miniaturas de los pantallazos de un grupo; cada una se amplía (Anterior/Siguiente, flechas, Esc). */
 export function Miniaturas({ tareaId, lista, grupo, vacio }: Props) {
+  // El id, no la posición: si la lista cambia mientras está ampliado, sigue siendo el mismo pantallazo.
   const [ampliado, setAmpliado] = useState<number | null>(null);
   if (lista.length === 0) return <p className="sub">{vacio}</p>;
   return (
@@ -25,7 +26,7 @@ export function Miniaturas({ tareaId, lista, grupo, vacio }: Props) {
               type="button"
               className="th"
               aria-label={`Ampliar el pantallazo ${i + 1} de ${lista.length} (${grupo})`}
-              onClick={() => setAmpliado(i)}
+              onClick={() => setAmpliado(p.id)}
             >
               <img src={urlPantallazo(tareaId, p.id)} alt="" loading="lazy" />
             </button>
@@ -35,12 +36,13 @@ export function Miniaturas({ tareaId, lista, grupo, vacio }: Props) {
           </li>
         ))}
       </ul>
-      {ampliado !== null && (
+      {lista.some((p) => p.id === ampliado) && ampliado !== null && (
         <Ampliar
           tareaId={tareaId}
           lista={lista}
           grupo={grupo}
-          inicial={ampliado}
+          id={ampliado}
+          alCambiar={setAmpliado}
           onCerrar={() => setAmpliado(null)}
         />
       )}
@@ -52,29 +54,35 @@ function Ampliar({
   tareaId,
   lista,
   grupo,
-  inicial,
+  id,
+  alCambiar,
   onCerrar,
 }: {
   tareaId: number;
   lista: readonly Pantallazo[];
   grupo: string;
-  inicial: number;
+  id: number;
+  alCambiar: (id: number) => void;
   onCerrar: () => void;
 }) {
-  const [i, setI] = useState(inicial);
   const n = lista.length;
+  const i = lista.findIndex((x) => x.id === id);
   const p = lista[i];
-  const siguiente = () => setI((i + 1) % n);
-  const anterior = () => setI((i + n - 1) % n);
+  const mover = (paso: 1 | -1) => {
+    const destino = lista[(i + paso + n) % n];
+    if (destino) alCambiar(destino.id);
+  };
   // Las flechas pasan de uno a otro mientras el diálogo está abierto.
+  const ultimo = useRef(mover);
+  ultimo.current = mover;
   useEffect(() => {
     const alTeclear = (ev: KeyboardEvent) => {
-      if (ev.code === "ArrowRight") setI((x) => (x + 1) % n);
-      if (ev.code === "ArrowLeft") setI((x) => (x + n - 1) % n);
+      if (ev.code === "ArrowRight") ultimo.current(1);
+      if (ev.code === "ArrowLeft") ultimo.current(-1);
     };
     document.addEventListener("keydown", alTeclear);
     return () => document.removeEventListener("keydown", alTeclear);
-  }, [n]);
+  }, []);
   if (!p) return null;
   return (
     <Dialogo idTitulo="lb-t" clase="lb" onCerrar={onCerrar}>
@@ -93,10 +101,10 @@ function Ampliar({
         </div>
         <div className="acts" style={{ justifyContent: "space-between" }}>
           <span style={{ display: "flex", gap: 8 }}>
-            <button type="button" className="btn" disabled={n < 2} onClick={anterior}>
+            <button type="button" className="btn" disabled={n < 2} onClick={() => mover(-1)}>
               ← Anterior
             </button>
-            <button type="button" className="btn" disabled={n < 2} onClick={siguiente}>
+            <button type="button" className="btn" disabled={n < 2} onClick={() => mover(1)}>
               Siguiente →
             </button>
           </span>

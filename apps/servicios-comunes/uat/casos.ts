@@ -98,4 +98,28 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADO el tablero, CUANDO el CLI genera el panel, ENTONCES el HTML se abre sin conexión con lo hecho y lo que falta, y sin nombres de personas.",
   },
+  {
+    id: "UAT-17",
+    titulo: "Una ficha de otra ronda no vale",
+    criterio:
+      "DADA una ficha abierta en la ronda 1, CUANDO otra persona la rechaza y la tarea vuelve a prueba en la ronda 2, ENTONCES el envío se rechaza, la ronda 2 no cambia ni recibe pantallazos y lo escrito sigue en pantalla.",
+  },
+  {
+    id: "UAT-18",
+    titulo: "Reintentar una subida sin duplicarla",
+    criterio:
+      "DADA una tarea creada cuyo pantallazo no se subió, CUANDO se hace doble clic en «Reintentar la subida», ENTONCES el pantallazo se guarda una sola vez.",
+  },
+  {
+    id: "UAT-19",
+    titulo: "La sesión caduca con la ficha a medias",
+    criterio:
+      "DADA una ficha a medias, CUANDO la sesión caduca y se vuelve a la pestaña, ENTONCES se avisa y lo escrito sigue en pantalla.",
+  },
+  {
+    id: "UAT-20",
+    titulo: "Abrir la ficha desde el detalle",
+    criterio:
+      "DADO el detalle de una tarea en prueba, CUANDO el administrador pulsa «Mover a…» y «Abrir la ficha de prueba», ENTONCES se abre la ficha.",
+  },
 ];

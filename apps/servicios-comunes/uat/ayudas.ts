@@ -119,3 +119,50 @@ export function cli(...args: string[]): { codigo: number; salida: string } {
     return { codigo: f.status, salida: `${f.stdout}${f.stderr}` };
   }
 }
+
+/** Una llamada a la API desde la página, con la identidad de quien la tiene abierta. */
+export const api = (pagina: Page, metodo: "GET" | "POST", ruta: string, cuerpo?: object) =>
+  pagina.evaluate(
+    async ([m, r, c]) => {
+      const res = await fetch(`/desarrollo/api${r}`, {
+        method: m,
+        ...(c && { headers: { "content-type": "application/json" }, body: c }),
+      });
+      return { estado: res.status, cuerpo: await res.json() };
+    },
+    [metodo, ruta, cuerpo && JSON.stringify(cuerpo)] as const,
+  );
+
+/** Una tarea nueva en «Para prueba», en su ronda 1; `pagina` es de administración. */
+export async function crearEnPrueba(pagina: Page, titulo: string): Promise<number> {
+  const paso = async (ruta: string, cuerpo: object) => {
+    const r = await api(pagina, "POST", ruta, cuerpo);
+    expect(r.estado, `${ruta}: ${JSON.stringify(r.cuerpo)}`).toBeLessThan(300);
+    return r.cuerpo;
+  };
+  const { id } = await paso("/tareas", {
+    aplicacion: "licencias",
+    titulo,
+    descripcion: "Tarea preparada para la prueba.",
+  });
+  await paso(`/tareas/${id}/planificar`, { fechaPrevista: "2027-01-20", motivo: "Entrega" });
+  await paso(`/tareas/${id}/vinculos`, { tipo: "issue", numero: 60 });
+  await paso(`/tareas/${id}/vinculos`, { tipo: "pr", numero: 70 });
+  await paso(`/tareas/${id}/mover`, { a: "prueba" });
+  return id;
+}
+
+/** Todo lo guardado de una tarea, como texto, para comprobar que un rechazo no cambia nada. */
+export const guardado = (id: number | string): string =>
+  [
+    ["tareas", "id"],
+    ["rondas", "tarea_id"],
+    ["movimientos", "tarea_id"],
+    ["pantallazos", "tarea_id"],
+  ]
+    .map(([tabla, clave]) =>
+      consulta(
+        `select json_agg(t order by t::text) from desarrollo.${tabla} t where t.${clave} = ${id}`,
+      ),
+    )
+    .join("\n");

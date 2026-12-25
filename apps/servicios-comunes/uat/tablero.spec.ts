@@ -3,11 +3,14 @@ import { join } from "node:path";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import {
   abrirDetalle,
+  api,
   captura,
   cli,
   columna,
   consulta,
+  crearEnPrueba,
   entrar,
+  guardado,
   pantalla,
   pegar,
   RESULTADOS,
@@ -20,6 +23,9 @@ const VERDE: [number, number, number] = [46, 139, 87];
 const TITULO = "Mostrar la fecha de renovación en la lista";
 const AJENA = "Ordenar los bienes por fecha de alta";
 const MAL = "La fecha sale sin el año";
+const DE_IA = "Avisar de las licencias que caducan";
+const DOS_RONDAS = "Ordenar las licencias por proveedor";
+const SIN_SUBIR = "Mostrar el número de puestos";
 
 const caso = (id: string, prueba: (n: { browser: Browser }) => Promise<void>) => {
   const c = CASOS.find((x) => x.id === id);
@@ -330,9 +336,14 @@ caso("UAT-14", async ({ browser }) => {
   await expect(
     p.getByRole("heading", { name: "Sin acceso a las tareas de desarrollo" }),
   ).toBeVisible();
+  await expect(p.getByRole("link", { name: "Volver a la Lanzadera" })).toHaveAttribute("href", "/");
   await captura(p, "UAT-14", "-a-sin-permiso");
   const q = await entrar(browser, "suplantada");
   await expect(q.getByText("Suplantación de solo lectura.")).toBeVisible();
+  await expect(q.getByRole("link", { name: "Salir o actuar desde la Lanzadera" })).toHaveAttribute(
+    "href",
+    "/",
+  );
   await expect(q.getByRole("button", { name: "Nueva tarea" })).toBeDisabled();
   await captura(q, "UAT-14", "-b-suplantacion");
 });
@@ -346,6 +357,26 @@ caso("UAT-15", async ({ browser }) => {
   expect(negado.codigo).toBe(2);
   expect(negado.salida).toContain("solo lo hacen personas");
   const p = await entrar(browser, "admin");
+  // El CLI se niega antes de llamar: también tiene que negarse el servidor, con una tarea que sí se podría aprobar.
+  const otra = await crearEnPrueba(p, DE_IA);
+  const antes = guardado(otra);
+  const base = `${process.env.UAT_URL_admin}/desarrollo/api`;
+  const json = { "content-type": "application/json" };
+  const token = await fetch(`${base}/token`, {
+    method: "POST",
+    headers: json,
+    body: JSON.stringify({ client_id: "ia-uat", client_secret: process.env.UAT_SECRETO }),
+  });
+  expect(token.status).toBe(200);
+  const { access_token } = (await token.json()) as { access_token: string };
+  const directo = await fetch(`${base}/tareas/${otra}/ficha`, {
+    method: "POST",
+    headers: { ...json, authorization: `Bearer ${access_token}` },
+    body: JSON.stringify({ ronda: 1, resultado: "aprobada", probado: "Probado por la IA." }),
+  });
+  expect(directo.status).toBe(403);
+  expect(guardado(otra)).toBe(antes);
+  await p.reload();
   await p.getByRole("button", { name: /^Aprobadas: 1 tarea/ }).click();
   const panel = await abrirDetalle(p, TITULO);
   const comentarios = panel.locator("details", { hasText: "Comentarios" }).last();
@@ -377,4 +408,93 @@ caso("UAT-16", async ({ browser }) => {
   await expect(p.getByText(TITULO)).toBeVisible();
   await expect(p.getByText(AJENA)).toBeVisible();
   await captura(p, "UAT-16");
+});
+
+caso("UAT-17", async ({ browser }) => {
+  const admin = await entrar(browser, "admin");
+  const id = await crearEnPrueba(admin, DOS_RONDAS);
+  const p = await entrar(browser, "tramitadora");
+  await tarjeta(p, DOS_RONDAS).getByRole("button", { name: "Probar" }).click();
+  const f = p.getByRole("dialog", { name: DOS_RONDAS });
+  await f.getByRole("radio", { name: "Aprobar" }).check();
+  await f.getByLabel(/Qué ha probado/).fill("Probé la ronda 1");
+  await pegar(p, pantalla(ROJO));
+  await expect(f.getByText("1 de 10").first()).toBeVisible();
+  // Mientras tanto, otra persona la rechaza y vuelve a prueba en la ronda 2.
+  const ficha = { ronda: 1, resultado: "rechazada", probado: "Probado.", mal: "Falta el orden." };
+  for (const [ruta, cuerpo] of [
+    ["ficha", ficha],
+    ["vinculos", { tipo: "issue", numero: 61 }],
+    ["vinculos", { tipo: "pr", numero: 71 }],
+    ["mover", { a: "prueba" }],
+  ] as const) {
+    expect((await api(admin, "POST", `/tareas/${id}/${ruta}`, cuerpo)).estado).toBeLessThan(300);
+  }
+  const antes = guardado(id);
+  await f.getByRole("button", { name: "Enviar la ficha" }).click();
+  await expect(f.getByText("La tarea está ahora en la ronda 2.")).toBeVisible();
+  await expect(f.getByLabel(/Qué ha probado/)).toHaveValue("Probé la ronda 1");
+  await expect(f.getByRole("button", { name: "Enviar la ficha" })).toBeDisabled();
+  await captura(p, "UAT-17");
+  expect(guardado(id)).toBe(antes);
+  // Lo mismo sin pantallazo, directo a la ficha.
+  const directa = { ronda: 1, resultado: "aprobada", probado: "Probé la ronda 1" };
+  expect((await api(p, "POST", `/tareas/${id}/ficha`, directa)).estado).toBe(409);
+  expect(guardado(id)).toBe(antes);
+});
+
+caso("UAT-18", async ({ browser }) => {
+  const p = await entrar(browser, "tramitadora");
+  const subidas = "**/api/tareas/*/pantallazos*";
+  await p.route(subidas, (r) => (r.request().method() === "POST" ? r.abort() : r.continue()));
+  await p.getByRole("button", { name: "Nueva tarea" }).click();
+  const d = p.getByRole("dialog", { name: "Nueva tarea" });
+  await pegar(p, pantalla(VERDE));
+  await d.getByLabel("Título").fill(SIN_SUBIR);
+  await d.getByLabel("Descripción").fill("Falta el número de puestos de cada licencia.");
+  await d.getByRole("button", { name: "Crear la tarea" }).click();
+  const creada = p.getByRole("dialog", { name: /^Tarea DES-\d+ creada/ });
+  await expect(creada.getByText("No se han podido subir todos los pantallazos.")).toBeVisible();
+  await p.unroute(subidas);
+  let envios = 0;
+  await p.route(subidas, async (r) => {
+    envios++;
+    await new Promise((listo) => setTimeout(listo, 700));
+    await r.continue();
+  });
+  await creada.getByRole("button", { name: "Reintentar la subida" }).dblclick();
+  await expect(creada.getByRole("button", { name: "Subiendo…" })).toBeDisabled();
+  await expect(creada.getByText(/^Subida completada/)).toBeVisible();
+  await captura(p, "UAT-18");
+  expect(envios).toBe(1);
+  expect(
+    consulta(
+      `select count(*) from desarrollo.pantallazos p join desarrollo.tareas t on t.id = p.tarea_id where t.titulo = '${SIN_SUBIR}'`,
+    ),
+  ).toBe("1");
+});
+
+caso("UAT-19", async ({ browser }) => {
+  const p = await entrar(browser, "tramitadora");
+  await tarjeta(p, DOS_RONDAS).getByRole("button", { name: "Probar" }).click();
+  const f = p.getByRole("dialog", { name: DOS_RONDAS });
+  await f.getByLabel(/Qué ha probado/).fill("Texto a medias");
+  await p.route("**/desarrollo/api/**", (r) =>
+    r.fulfill({ status: 401, json: { error: "Sesión no iniciada." } }),
+  );
+  // Los datos se consideran recientes 15 s: hasta entonces, volver a la pestaña no los recarga.
+  await p.waitForTimeout(15_500);
+  await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange", { bubbles: true })));
+  await expect(f.getByText("Su sesión ha caducado.", { exact: false })).toBeVisible();
+  await expect(f.getByLabel(/Qué ha probado/)).toHaveValue("Texto a medias");
+  await captura(p, "UAT-19");
+});
+
+caso("UAT-20", async ({ browser }) => {
+  const p = await entrar(browser, "admin");
+  const panel = await abrirDetalle(p, DOS_RONDAS);
+  await panel.getByRole("button", { name: "Mover a…" }).click();
+  await p.getByRole("button", { name: "Abrir la ficha de prueba" }).click();
+  await expect(p.getByRole("heading", { name: /^Ficha de prueba/ })).toBeVisible();
+  await captura(p, "UAT-20");
 });
