@@ -94,6 +94,20 @@ export async function usarEnlace(
 ): Promise<UsoDeEnlace> {
   try {
     const usuarioId = await db.transaction().execute(async (trx) => {
+      // Primero la persona y después su enlace, como al crear un enlace o cambiar la contraseña: en el orden
+      // contrario, dos de estas operaciones a la vez se interbloquean.
+      const persona = await trx
+        .selectFrom("usuarios")
+        .select("email")
+        .where("id", "=", (eb) =>
+          eb
+            .selectFrom("enlaces_acceso")
+            .select("usuario_id")
+            .where("token_hash", "=", hashToken(token)),
+        )
+        .forUpdate()
+        .executeTakeFirst();
+      if (!persona) throw new EnlaceNoValido();
       // La condición y el cambio van en una sola sentencia: de dos usos simultáneos solo uno la cumple.
       const enlace = await trx
         .updateTable("enlaces_acceso")
@@ -105,11 +119,6 @@ export async function usarEnlace(
         .returning(["usuario_id", "creado_por"])
         .executeTakeFirst();
       if (!enlace) throw new EnlaceNoValido();
-      const persona = await trx
-        .selectFrom("usuarios")
-        .select("email")
-        .where("id", "=", enlace.usuario_id)
-        .executeTakeFirstOrThrow();
       if (!(await personaLegacyDe(trx, persona.email))?.activa) throw new EnlaceNoValido();
       if (contrasenaDebil(password, persona.email)) throw new ContrasenaDebil();
 
