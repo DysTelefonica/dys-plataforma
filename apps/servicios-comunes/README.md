@@ -101,6 +101,10 @@ Solo toca el esquema `desarrollo`, con su propia tabla de migraciones dentro.
 pnpm --filter servicios-comunes dev    # servidor en :8000 y Vite; la web en /desarrollo/
 ```
 
+## Catálogo de funciones
+
+`catalogo/<app>.json` lista las funciones de una aplicación tal como las ve quien la usa. Se genera fuera de este repositorio: no se edita a mano. `src/shared/catalogo.ts` es su esquema, estricto. Todavía no lo sirve ninguna ruta.
+
 ## Imagen
 
 ```sh
