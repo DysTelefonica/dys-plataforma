@@ -122,4 +122,58 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADO el detalle de una tarea en prueba, CUANDO el administrador pulsa «Mover a…» y «Abrir la ficha de prueba», ENTONCES se abre la ficha.",
   },
+  {
+    id: "UAT-21",
+    titulo: "Responder el catálogo sin pulsar «Guardar»",
+    criterio:
+      "DADA una persona que entra en la aplicación y no tiene papel en el tablero, CUANDO elige una respuesta y escribe un comentario, ENTONCES se guardan solos y siguen ahí al recargar.",
+  },
+  {
+    id: "UAT-22",
+    titulo: "Salir con un comentario a medio guardar",
+    criterio:
+      "DADO un comentario recién escrito, CUANDO se sale de la página antes de que se guarde, ENTONCES no se pierde.",
+  },
+  {
+    id: "UAT-23",
+    titulo: "Filtrar y ver el avance",
+    criterio:
+      "DADO un catálogo con respuestas, CUANDO se filtra por estado y por texto, ENTONCES solo se ven las funciones que cumplen y el avance cuenta las respondidas.",
+  },
+  {
+    id: "UAT-24",
+    titulo: "He terminado",
+    criterio:
+      "DADO un catálogo, CUANDO se pulsa «He terminado» y después «Seguir respondiendo», ENTONCES se marca y se desmarca sin perder las respuestas.",
+  },
+  {
+    id: "UAT-25",
+    titulo: "Ver el catálogo como otra persona",
+    criterio:
+      "DADA una suplantación de solo lectura, CUANDO se abre el catálogo, ENTONCES se ven las respuestas de esa persona y no se pueden cambiar.",
+  },
+  {
+    id: "UAT-26",
+    titulo: "Responder en nombre de otra persona",
+    criterio:
+      "DADA una suplantación de «actuar», CUANDO se responde, ENTONCES se avisa, se guarda en su nombre y quedan registradas las dos personas.",
+  },
+  {
+    id: "UAT-27",
+    titulo: "Catálogo de una aplicación a la que no se entra",
+    criterio:
+      "DADA una persona sin acceso a la aplicación, CUANDO abre su catálogo, ENTONCES se le dice que no existe y su lista sale vacía.",
+  },
+  {
+    id: "UAT-28",
+    titulo: "Elegir entre varias aplicaciones",
+    criterio:
+      "DADA una persona con varios catálogos, CUANDO abre el catálogo, ENTONCES elige la aplicación y ve cuánto lleva respondido en cada una, también en una pantalla estrecha.",
+  },
+  {
+    id: "UAT-29",
+    titulo: "La sesión caduca mientras se responde",
+    criterio:
+      "DADO un comentario escrito, CUANDO la sesión ha caducado, ENTONCES se avisa junto a la función y el texto sigue en pantalla.",
+  },
 ];

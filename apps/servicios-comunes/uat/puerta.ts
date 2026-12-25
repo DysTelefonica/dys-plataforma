@@ -3,6 +3,8 @@ import { createServer, request as pedir, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 
+const EXPEDIENTES = [{ idAplicacion: 2, clave: "expedientes", permisos: ["EsUsuarioTecnico"] }];
+
 /** Personas inventadas; cada una entra por su propio puerto, como si la puerta ya la hubiera identificado. */
 export const PERSONAS = {
   admin: { sub: "1", nombre: "Persona Prueba01", admin: true, permisos: [] },
@@ -19,6 +21,22 @@ export const PERSONAS = {
     admin: false,
     permisos: [{ idAplicacion: 1, clave: "licencias", permisos: ["EsUsuarioAdministrador"] }],
     suplantacion: { actor_id_lanzadera: "1", actor_nombre: "Persona Prueba01", modo: "ver" },
+  },
+  // Entra en Expedientes, pero no tramita ninguna aplicación del tablero.
+  lectora: { sub: "4", nombre: "Persona Prueba04", admin: false, permisos: EXPEDIENTES },
+  lectoraVista: {
+    sub: "4",
+    nombre: "Persona Prueba04",
+    admin: false,
+    permisos: EXPEDIENTES,
+    suplantacion: { actor_id_lanzadera: "1", actor_nombre: "Persona Prueba01", modo: "ver" },
+  },
+  lectoraActuada: {
+    sub: "5",
+    nombre: "Persona Prueba05",
+    admin: false,
+    permisos: EXPEDIENTES,
+    suplantacion: { actor_id_lanzadera: "1", actor_nombre: "Persona Prueba01", modo: "actuar" },
   },
 } as const;
 export type Quien = keyof typeof PERSONAS;

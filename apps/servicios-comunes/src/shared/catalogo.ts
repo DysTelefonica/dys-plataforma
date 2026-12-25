@@ -50,10 +50,17 @@ export const catalogoSchema = z
     });
   });
 export type Catalogo = z.infer<typeof catalogoSchema>;
+export type Funcion = Catalogo["funciones"][number];
 
 /** Lo que una persona decide sobre una función en la nueva aplicación web. */
 export const decisionSchema = z.enum(["queda", "depreca", "nose"]);
 export type Decision = z.infer<typeof decisionSchema>;
+
+export const ETIQUETA_DECISION: Record<Decision, string> = {
+  queda: "Se queda",
+  depreca: "Se depreca",
+  nose: "No lo sé",
+};
 
 export const COMENTARIO_MAX = 2000;
 

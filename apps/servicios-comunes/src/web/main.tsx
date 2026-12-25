@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@dys/ui/variables.css";
 import { App } from "./App";
+import { leerRuta } from "./catalogo-ruta";
 import "./styles.css";
 
 const root = document.getElementById("root");
@@ -16,7 +17,7 @@ const cliente = new QueryClient({
 createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={cliente}>
-      <App />
+      <App catalogo={leerRuta(window.location.pathname)} />
     </QueryClientProvider>
   </StrictMode>,
 );
