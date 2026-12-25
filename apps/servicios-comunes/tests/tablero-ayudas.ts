@@ -10,6 +10,7 @@ import { sql } from "kysely";
 import { buildApp } from "../src/server/app.js";
 import { loadConfig } from "../src/server/config.js";
 import { createDb, type Database } from "../src/server/db.js";
+import type { OpcionesMaquinas } from "../src/server/maquinas.js";
 import { crearMigrator } from "../src/server/migrator.js";
 import type { LeerVersion } from "../src/server/version.js";
 import {
@@ -81,8 +82,10 @@ export type OpcionesBanco = {
   versionReal?: boolean;
   logger?: StructuredLogger;
   ahora?: () => Date;
-  /** Variables de entorno que se suman a las de la prueba (TRUST_PROXY). */
+  /** Variables de entorno que se suman a las de la prueba (DESARROLLO_JWT_SECRET, TRUST_PROXY). */
   env?: Record<string, string>;
+  /** Verificación del secreto y límites de la entrada de máquinas. */
+  maquinas?: OpcionesMaquinas;
 };
 
 export type BaseDeDatos = { bd: BdTemporal<Kysely<Database>>; db: Kysely<Database> };
@@ -131,6 +134,7 @@ export async function crearBanco(
       leerVersion: opciones.leerVersion ?? (async () => version.actual),
     }),
     ...(opciones.ahora && { ahora: opciones.ahora }),
+    ...(opciones.maquinas && { maquinas: opciones.maquinas }),
   });
   const banco: Banco = {
     app,
@@ -238,13 +242,4 @@ export function atajos(b: Banco) {
     return id;
   }
   return { alta, planificar, vincular, issue, pr, aPrueba, ficha, detalle, en };
-}
-
-/** Todas las tareas con su detalle, para comprobar que un rechazo no cambia nada. */
-export async function foto(b: Banco): Promise<string> {
-  const lista = (await b.pedir("admin", "GET", "/api/tareas")).json() as { id: number }[];
-  const detalles = await Promise.all(
-    lista.map(async (t) => (await b.pedir("admin", "GET", `/api/tareas/${t.id}`)).json()),
-  );
-  return JSON.stringify(detalles);
 }
