@@ -110,8 +110,9 @@ map "$request_method|$http_sec_fetch_mode|$http_accept" $es_navegacion {
 server {
   listen 8080 default_server;
   server_name _;
-  # El tamaño máximo lo decide cada aplicación. Va aquí porque nginx lo aplica antes de elegir por dónde va la petición.
-  client_max_body_size 0;
+  # Techo para todas; cada aplicación puede admitir menos. El proxy de delante lleva el mismo valor: se cambian juntos.
+  # Va aquí porque nginx lo aplica antes de elegir por dónde va la petición.
+  client_max_body_size 55m;
 
   if ($ruta_ambigua) {
     return 400;
