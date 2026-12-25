@@ -1,0 +1,138 @@
+[
+  {
+    "id": "MU01",
+    "area": "Proyectos",
+    "audiencia": "usuario",
+    "titulo": "Proyectos: Buscar no conformidad",
+    "criterio": "DADA cualquier persona con acceso, CUANDO mira «Proyectos», ENTONCES ve «Buscar no conformidad» con «Próximamente», y pulsarla no lleva a ningún sitio.",
+    "ref": "NC-016, NC-010; src/web/Menu.tsx"
+  },
+  {
+    "id": "MU02",
+    "area": "Proyectos",
+    "audiencia": "usuario",
+    "titulo": "Proyectos: Nueva no conformidad",
+    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Proyectos», ENTONCES ven «Nueva no conformidad» con «Próximamente»; y a un técnico le sale desactivada, con «Solo Calidad y administradores». Pulsarla no lleva a ningún sitio.",
+    "ref": "NC-038; src/web/Menu.tsx"
+  },
+  {
+    "id": "MU03",
+    "area": "Proyectos",
+    "audiencia": "usuario",
+    "titulo": "Proyectos: Seguimiento",
+    "criterio": "DADA cualquier persona con acceso, CUANDO mira «Proyectos», ENTONCES ve «Seguimiento» con «Próximamente», y pulsarla no lleva a ningún sitio.",
+    "ref": "NC-018, NC-011; src/web/Menu.tsx"
+  },
+  {
+    "id": "MU04",
+    "area": "Proyectos",
+    "audiencia": "usuario",
+    "titulo": "Proyectos: Tipos",
+    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Proyectos», ENTONCES ven «Tipos» con «Próximamente»; y a un técnico le sale desactivada, con «Solo Calidad y administradores». Pulsarla no lleva a ningún sitio.",
+    "ref": "NC-017; src/web/Menu.tsx"
+  },
+  {
+    "id": "MU05",
+    "area": "Proyectos",
+    "audiencia": "usuario",
+    "titulo": "Proyectos: Informe indicador",
+    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Proyectos», ENTONCES ven «Informe indicador» con «Próximamente»; y a un técnico le sale desactivada, con «Solo Calidad y administradores». Pulsarla no lleva a ningún sitio.",
+    "ref": "NC-019; src/web/Menu.tsx"
+  },
+  {
+    "id": "MU06",
+    "area": "Auditorías",
+    "audiencia": "usuario",
+    "titulo": "Auditorías: Buscar auditorías",
+    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Auditorías», ENTONCES ven «Buscar auditorías» con «Próximamente», y pulsarla no lleva a ningún sitio; un técnico no la tiene.",
+    "ref": "NC-112; src/web/Menu.tsx"
+  },
+  {
+    "id": "MU07",
+    "area": "Auditorías",
+    "audiencia": "usuario",
+    "titulo": "Auditorías: Buscar NC auditorías",
+    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Auditorías», ENTONCES ven «Buscar NC auditorías» con «Próximamente», y pulsarla no lleva a ningún sitio; un técnico no la tiene.",
+    "ref": "NC-114; src/web/Menu.tsx"
+  },
+  {
+    "id": "MU08",
+    "area": "Auditorías",
+    "audiencia": "usuario",
+    "titulo": "Auditorías: Seguimiento",
+    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Auditorías», ENTONCES ven «Seguimiento» con «Próximamente», y pulsarla no lleva a ningún sitio; un técnico no la tiene.",
+    "ref": "NC-116; src/web/Menu.tsx"
+  },
+  {
+    "id": "MU09",
+    "area": "Auditorías",
+    "audiencia": "usuario",
+    "titulo": "Auditorías: Nueva auditoría",
+    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Auditorías», ENTONCES ven «Nueva auditoría» con «Próximamente», y pulsarla no lleva a ningún sitio; un técnico no la tiene.",
+    "ref": "NC-113; src/web/Menu.tsx"
+  },
+  {
+    "id": "MU10",
+    "area": "Auditorías",
+    "audiencia": "usuario",
+    "titulo": "Auditorías: Nueva NC de auditoría",
+    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Auditorías», ENTONCES ven «Nueva NC de auditoría» con «Próximamente», y pulsarla no lleva a ningún sitio; un técnico no la tiene.",
+    "ref": "NC-115; src/web/Menu.tsx"
+  },
+  {
+    "id": "MU11",
+    "area": "Ayuda",
+    "audiencia": "usuario",
+    "titulo": "Ayuda",
+    "criterio": "DADA cualquier persona con acceso, CUANDO mira el menú, ENTONCES ve «Ayuda» con «Próximamente», y pulsarla no lleva a ningún sitio.",
+    "ref": "NC-012; src/web/Menu.tsx"
+  },
+  {
+    "id": "MU12",
+    "area": "Catálogo y propuestas",
+    "audiencia": "usuario",
+    "titulo": "Catálogo de funciones",
+    "criterio": "DADA cualquier persona con acceso, CUANDO pulsa «Catálogo de funciones», ENTONCES llega en la misma pestaña a /desarrollo/catalogo/nc.",
+    "ref": "src/web/Menu.tsx"
+  },
+  {
+    "id": "MU13",
+    "area": "Catálogo y propuestas",
+    "audiencia": "usuario",
+    "titulo": "Mejoras y propuestas",
+    "criterio": "DADAS una persona administradora, otra de Calidad y una administradora general, CUANDO pulsan «Mejoras y propuestas», ENTONCES llegan en la misma pestaña al tablero de No Conformidades, /desarrollo/tareas/nc; un técnico no tiene el enlace.",
+    "ref": "src/server/app.ts (tablero), src/web/Menu.tsx"
+  },
+  {
+    "id": "MU14",
+    "area": "Papeles",
+    "audiencia": "usuario",
+    "titulo": "El menú de un técnico, comparado con el de Calidad",
+    "criterio": "DADAS una persona de Calidad y otra técnica, CUANDO abren la aplicación, ENTONCES la primera ve el menú entero y a la segunda le faltan justo las auditorías y «Mejoras y propuestas», y tiene desactivadas «Nueva no conformidad», «Tipos» e «Informe indicador».",
+    "ref": "src/server/identidad.ts (rolDe), src/web/Menu.tsx"
+  },
+  {
+    "id": "MU15",
+    "area": "Papeles",
+    "audiencia": "usuario",
+    "titulo": "Los administradores ven lo mismo que Calidad",
+    "criterio": "DADAS una persona administradora de No Conformidades y una administradora general sin permisos propios, CUANDO abren la aplicación, ENTONCES ven el mismo menú que Calidad.",
+    "ref": "src/server/identidad.ts (rolDe), src/web/Menu.tsx"
+  },
+  {
+    "id": "MU16",
+    "area": "Límites",
+    "audiencia": "usuario",
+    "titulo": "Con la ventana estrecha",
+    "criterio": "DADA una ventana de 360 píxeles de ancho, CUANDO se abre la aplicación, ENTONCES la página no se sale por la derecha, se llega a todas las entradas y los enlaces funcionan.",
+    "ref": "src/web/styles.css"
+  },
+  {
+    "id": "MU17",
+    "area": "Teclado",
+    "audiencia": "usuario",
+    "titulo": "Con el teclado",
+    "criterio": "DADA una persona que solo usa el teclado, CUANDO recorre la página con el tabulador, ENTONCES pasa por todas las entradas en orden con el foco a la vista, Intro no hace nada en las que no están disponibles y abre los enlaces, y puede saltar al contenido.",
+    "ref": "src/web/App.tsx, src/web/Menu.tsx, src/web/styles.css"
+  }
+]

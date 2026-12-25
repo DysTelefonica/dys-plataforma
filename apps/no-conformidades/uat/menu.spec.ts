@@ -1,0 +1,233 @@
+import { expect, type Locator, type Page } from "@playwright/test";
+import { captura, constancia, respuestaDeMe, test, titulo } from "./ayudas.js";
+import type { Puerta } from "./puerta.js";
+
+const PROXIMAMENTE = "Próximamente";
+const RESTRINGIDA = "Solo Calidad y administradores";
+
+const PASES = {
+  administrador: { permisos: { EsUsuarioAdministrador: true } },
+  calidad: { permisos: { EsUsuarioCalidad: true } },
+  tecnico: { permisos: { EsUsuarioTecnico: true } },
+  general: { permisos: {}, cambios: { admin_general: true } },
+};
+
+const PROYECTOS = [
+  "Buscar no conformidad",
+  "Nueva no conformidad",
+  "Seguimiento",
+  "Tipos",
+  "Informe indicador",
+];
+const AUDITORIAS = [
+  "Buscar auditorías",
+  "Buscar NC auditorías",
+  "Seguimiento",
+  "Nueva auditoría",
+  "Nueva NC de auditoría",
+];
+const conNota = (nombres: string[], nota = PROXIMAMENTE) => nombres.map((n) => `${n}${nota}`);
+const MENU_COMPLETO = [
+  ...conNota(PROYECTOS),
+  ...conNota(AUDITORIAS),
+  `Ayuda${PROXIMAMENTE}`,
+  "Catálogo de funciones",
+  "Mejoras y propuestas",
+];
+
+const menu = (p: Page) => p.getByRole("navigation", { name: "Menú principal de No Conformidades" });
+const grupo = (p: Page, nombre: string) => menu(p).getByRole("list", { name: nombre, exact: true });
+/** Alta, para que en la captura quepa el menú entero. */
+const VENTANA_ALTA = { width: 1366, height: 860 };
+const enlace = (p: Page, nombre: string) => menu(p).getByRole("link", { name: nombre });
+
+async function entrar(p: Page, puerta: Puerta): Promise<{ estado: number; cuerpo: string }> {
+  const me = await respuestaDeMe(p, () => p.goto(`${puerta.url}/nc/`));
+  expect(me.estado).toBe(200);
+  await expect(menu(p)).toBeVisible();
+  return me;
+}
+
+/** La entrada está, dice por qué no se puede usar y pulsarla no lleva a ningún sitio. */
+async function noDisponible(p: Page, lista: string, nombre: string, nota: string) {
+  const entrada = grupo(p, lista).getByRole("button", { name: `${nombre} ${nota}`, exact: true });
+  await expect(entrada).toBeVisible();
+  await expect(entrada).toHaveAttribute("aria-disabled", "true");
+  await expect(enlace(p, nombre)).toHaveCount(0);
+  const antes = p.url();
+  await entrada.click({ force: true });
+  await expect(menu(p)).toBeVisible();
+  expect(p.url()).toBe(antes);
+  return entrada;
+}
+
+for (const [i, nombre] of PROYECTOS.entries()) {
+  const id = `MU0${i + 1}`;
+  const restringida = !["Buscar no conformidad", "Seguimiento"].includes(nombre);
+  test(titulo(id), async ({ page: p, abrir }) => {
+    for (const papel of ["administrador", "calidad", "tecnico"] as const) {
+      await entrar(p, await abrir(PASES[papel]));
+      const nota = papel === "tecnico" && restringida ? RESTRINGIDA : PROXIMAMENTE;
+      const entrada = await noDisponible(p, "Proyectos", nombre, nota);
+      await captura(entrada, id, `-${papel}`);
+    }
+  });
+}
+
+for (const [i, nombre] of AUDITORIAS.entries()) {
+  const id = `MU${String(i + 6).padStart(2, "0")}`;
+  test(titulo(id), async ({ page: p, abrir }) => {
+    for (const papel of ["administrador", "calidad"] as const) {
+      await entrar(p, await abrir(PASES[papel]));
+      const entrada = await noDisponible(p, "Auditorías", nombre, PROXIMAMENTE);
+      await captura(entrada, id, `-${papel}`);
+    }
+    await entrar(p, await abrir(PASES.tecnico));
+    await expect(grupo(p, "Auditorías")).toHaveCount(0);
+    await expect(menu(p)).not.toContainText(/auditoría/i);
+    // «Seguimiento» le queda uno: el de proyectos.
+    await expect(menu(p).getByRole("button", { name: nombre })).toHaveCount(
+      nombre === "Seguimiento" ? 1 : 0,
+    );
+    await captura(menu(p), id, "-tecnico");
+  });
+}
+
+test(titulo("MU11"), async ({ page: p, abrir }) => {
+  for (const papel of ["administrador", "calidad", "tecnico"] as const) {
+    await entrar(p, await abrir(PASES[papel]));
+    await captura(await noDisponible(p, "Ayuda", "Ayuda", PROXIMAMENTE), "MU11", `-${papel}`);
+  }
+});
+
+/** Pulsa el enlace y comprueba a qué dirección exacta llega, en la misma pestaña. */
+async function llegaA(p: Page, origen: Locator, puerta: Puerta, direccion: string) {
+  await origen.click();
+  await expect(p.getByRole("heading", { name: "Servicios comunes de prueba" })).toBeVisible();
+  await expect(p.getByText(`Dirección: ${direccion}`, { exact: true })).toBeVisible();
+  expect(p.url()).toBe(`${puerta.url}${direccion}`);
+  expect(p.context().pages()).toHaveLength(1);
+}
+
+test(titulo("MU12"), async ({ page: p, abrir }) => {
+  for (const papel of ["administrador", "calidad", "tecnico"] as const) {
+    const puerta = await abrir(PASES[papel]);
+    await entrar(p, puerta);
+    await captura(enlace(p, "Catálogo de funciones"), "MU12", `-${papel}-a-menu`);
+    await llegaA(p, enlace(p, "Catálogo de funciones"), puerta, "/desarrollo/catalogo/nc");
+    await captura(p, "MU12", `-${papel}-b-destino`);
+  }
+});
+
+test(titulo("MU13"), async ({ page: p, abrir }) => {
+  for (const papel of ["administrador", "calidad", "general"] as const) {
+    const puerta = await abrir(PASES[papel]);
+    await entrar(p, puerta);
+    await captura(enlace(p, "Mejoras y propuestas"), "MU13", `-${papel}-a-menu`);
+    await llegaA(p, enlace(p, "Mejoras y propuestas"), puerta, "/desarrollo/tareas/nc");
+    await captura(p, "MU13", `-${papel}-b-destino`);
+  }
+  const puerta = await abrir(PASES.tecnico);
+  const me = await entrar(p, puerta);
+  expect(JSON.parse(me.cuerpo).tablero).toBe(false);
+  await expect(p.getByText("Mejoras y propuestas")).toHaveCount(0);
+  await expect(p.locator('a[href*="tareas"]')).toHaveCount(0);
+  await captura(menu(p), "MU13", "-tecnico");
+  constancia("MU13", p, puerta, me);
+});
+
+test(titulo("MU14"), async ({ page: p, abrir }) => {
+  await p.setViewportSize(VENTANA_ALTA);
+  const calidad = await abrir(PASES.calidad);
+  const meCalidad = await entrar(p, calidad);
+  await expect(menu(p).getByRole("listitem")).toHaveText(MENU_COMPLETO);
+  await expect(enlace(p, "Mejoras y propuestas")).toBeInViewport({ ratio: 1 });
+  await captura(p, "MU14", "-a-calidad");
+  constancia("MU14-a-calidad", p, calidad, meCalidad);
+
+  const tecnico = await abrir(PASES.tecnico);
+  const meTecnico = await entrar(p, tecnico);
+  await expect(menu(p).getByRole("listitem")).toHaveText([
+    `Buscar no conformidad${PROXIMAMENTE}`,
+    `Nueva no conformidad${RESTRINGIDA}`,
+    `Seguimiento${PROXIMAMENTE}`,
+    `Tipos${RESTRINGIDA}`,
+    `Informe indicador${RESTRINGIDA}`,
+    `Ayuda${PROXIMAMENTE}`,
+    "Catálogo de funciones",
+  ]);
+  await captura(p, "MU14", "-b-tecnico");
+  constancia("MU14-b-tecnico", p, tecnico, meTecnico);
+});
+
+test(titulo("MU15"), async ({ page: p, abrir }) => {
+  await p.setViewportSize(VENTANA_ALTA);
+  for (const papel of ["administrador", "general"] as const) {
+    const puerta = await abrir(PASES[papel]);
+    const me = await entrar(p, puerta);
+    await expect(menu(p).getByRole("listitem")).toHaveText(MENU_COMPLETO);
+    await expect(enlace(p, "Mejoras y propuestas")).toBeInViewport({ ratio: 1 });
+    await captura(p, "MU15", `-${papel}`);
+    constancia(`MU15-${papel}`, p, puerta, me);
+  }
+});
+
+test(titulo("MU16"), async ({ page: p, abrir }) => {
+  await p.setViewportSize({ width: 360, height: 740 });
+  const puerta = await abrir(PASES.calidad);
+  await entrar(p, puerta);
+  await captura(p, "MU16", "-a-al-abrir");
+  const entradas = menu(p).getByRole("listitem");
+  await expect(entradas).toHaveText(MENU_COMPLETO);
+  for (const entrada of await entradas.all()) {
+    await entrada.scrollIntoViewIfNeeded();
+    await expect(entrada).toBeInViewport({ ratio: 0.99 });
+  }
+  await captura(p, "MU16", "-b-listas-desplazadas");
+  expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await llegaA(p, enlace(p, "Mejoras y propuestas"), puerta, "/desarrollo/tareas/nc");
+});
+
+test(titulo("MU17"), async ({ page: p, abrir }) => {
+  const puerta = await abrir(PASES.tecnico);
+  await entrar(p, puerta);
+  const foco = p.locator(":focus");
+  const recorrido = [
+    "Saltar al contenido",
+    "No Conformidades",
+    "Volver a la Lanzadera",
+    `Buscar no conformidad${PROXIMAMENTE}`,
+    `Nueva no conformidad${RESTRINGIDA}`,
+    `Seguimiento${PROXIMAMENTE}`,
+    `Tipos${RESTRINGIDA}`,
+    `Informe indicador${RESTRINGIDA}`,
+    `Ayuda${PROXIMAMENTE}`,
+    "Catálogo de funciones",
+  ];
+  for (const texto of recorrido) {
+    await p.keyboard.press("Tab");
+    await expect(foco).toHaveText(texto);
+    await expect(foco).toBeInViewport();
+    await expect(foco).toHaveCSS("outline-style", "solid");
+    await expect(foco).toHaveCSS("outline-width", "3px");
+    if (texto === "Saltar al contenido") await captura(p, "MU17", "-a-saltar");
+    if (texto.startsWith("Tipos")) {
+      await p.keyboard.press("Enter");
+      await p.keyboard.press("Space");
+      await expect(foco).toHaveText(texto);
+      expect(p.url()).toBe(`${puerta.url}/nc/`);
+      await captura(p, "MU17", "-b-no-disponible");
+    }
+  }
+  await captura(p, "MU17", "-c-enlace");
+  await p.keyboard.press("Enter");
+  await expect(p.getByText("Dirección: /desarrollo/catalogo/nc", { exact: true })).toBeVisible();
+
+  await entrar(p, puerta);
+  await p.keyboard.press("Tab");
+  await p.keyboard.press("Enter");
+  expect(p.url()).toBe(`${puerta.url}/nc/#main`);
+  // Desde el contenido ya no se vuelve a pasar por el menú.
+  await p.keyboard.press("Tab");
+  await expect(menu(p).locator(":focus")).toHaveCount(0);
+});

@@ -1,0 +1,121 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Me } from "../shared/me";
+import { App } from "./App";
+import { ErrorApi, fetchMe, urlApi } from "./api";
+
+const ME: Me = { nombre: "Persona Prueba01", rol: "tecnico", tablero: false };
+
+/** La página con lo último que se supo de la persona y, si lo hubo, el fallo al preguntarlo. */
+function pintar(me: Me | undefined, error?: Error): string {
+  const cliente = new QueryClient({
+    defaultOptions: { queries: { retry: false, refetchOnMount: false, retryOnMount: false } },
+  });
+  if (me) cliente.setQueryData(["me"], me);
+  if (error) {
+    cliente
+      .getQueryCache()
+      .build(cliente, { queryKey: ["me"] })
+      .setState({ status: "error", error });
+  }
+  // React separa los textos contiguos con comentarios.
+  return renderToString(
+    createElement(QueryClientProvider, { client: cliente }, createElement(App)),
+  ).replaceAll("<!-- -->", "");
+}
+
+const MENU = 'aria-label="Menú principal de No Conformidades"';
+const LANZADERA = 'href="/">Volver a la Lanzadera</a>';
+
+describe("página de inicio", () => {
+  it("mientras no se sabe quién entra, lo dice", () => {
+    const html = pintar(undefined);
+    expect(html).toContain("Cargando…");
+    expect(html).not.toContain(MENU);
+  });
+
+  it("dice quién ha entrado y enseña el menú", () => {
+    const html = pintar(ME);
+    expect(html).toContain(MENU);
+    expect(html).toContain("No Conformidades</h1>");
+    expect(html).toContain("Ha entrado <b>Persona Prueba01</b>");
+    expect(html).toContain(LANZADERA);
+    expect(html).not.toContain('role="alert"');
+  });
+
+  it("sin sesión, lo dice y lleva a la Lanzadera", () => {
+    const html = pintar(undefined, new ErrorApi(401));
+    expect(html).toContain("No ha iniciado sesión.");
+    expect(html).toContain(LANZADERA);
+    expect(html).not.toContain("caducado");
+    expect(html).not.toContain(MENU);
+  });
+
+  it("si la sesión caduca con la página abierta, avisa y ofrece volver a entrar", () => {
+    const html = pintar(ME, new ErrorApi(401));
+    expect(html).toContain("Su sesión ha caducado.");
+    expect(html).toContain(`href="${import.meta.env.BASE_URL}">Volver a entrar</a>`);
+    expect(html).toContain("Persona Prueba01");
+    expect(html).toContain(MENU);
+  });
+
+  it.each([
+    ["al entrar", undefined],
+    ["con la página abierta", ME],
+  ])("sin permiso %s, lo dice y no enseña la aplicación", (_caso, me) => {
+    const html = pintar(me, new ErrorApi(403));
+    expect(html).toContain("No tiene acceso a No Conformidades.");
+    expect(html).toContain(LANZADERA);
+    expect(html).not.toContain("Persona Prueba01");
+    expect(html).not.toContain(MENU);
+  });
+
+  it.each([
+    ["al entrar", undefined],
+    ["con la página abierta", ME],
+  ])(
+    "suplantando %s, dice que hay que salir de ese modo y no enseña la aplicación",
+    (_caso, me) => {
+      const html = pintar(me, new ErrorApi(403, "suplantacion"));
+      expect(html).toContain(
+        "<b>No se puede entrar en No Conformidades mientras ve o actúa como otra persona.</b> Salga antes de ese modo en la Lanzadera.",
+      );
+      expect(html).toContain(LANZADERA);
+      expect(html).not.toMatch(/No tiene acceso|sesión|Persona Prueba01/);
+      expect(html).not.toContain(MENU);
+    },
+  );
+
+  it.each([
+    ["el servidor falla", new ErrorApi(503)],
+    ["no hay conexión", new TypeError("Failed to fetch")],
+  ])("si %s, no lo confunde con la sesión y deja reintentar", (_caso, error) => {
+    const html = pintar(undefined, error);
+    expect(html).toContain("No se ha podido conectar con el servidor.");
+    expect(html).toContain("Reintentar</button>");
+    expect(html).not.toMatch(/sesión|acceso/);
+    expect(html).not.toContain(MENU);
+  });
+});
+
+describe("API", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("cuelga de la base de la web", () => {
+    expect(urlApi("/api/me", "/nc/")).toBe("/nc/api/me");
+    expect(urlApi("/api/me", "/")).toBe("/api/me");
+  });
+
+  it("devuelve la persona, y un rechazo es un ErrorApi con su estado", async () => {
+    vi.stubGlobal("fetch", async () => Response.json(ME));
+    expect(await fetchMe()).toEqual(ME);
+    vi.stubGlobal("fetch", async () => new Response("<html>", { status: 403 }));
+    await expect(fetchMe()).rejects.toMatchObject({ estado: 403, codigo: undefined });
+    vi.stubGlobal("fetch", async () =>
+      Response.json({ error: "No", codigo: "suplantacion" }, { status: 403 }),
+    );
+    await expect(fetchMe()).rejects.toMatchObject({ estado: 403, codigo: "suplantacion" });
+  });
+});
