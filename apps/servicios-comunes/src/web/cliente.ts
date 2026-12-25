@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { type Respuesta, terminadoSchema } from "../shared/catalogo";
 import {
   type AltaTarea,
   coberturasSchema,
@@ -14,6 +15,7 @@ import {
   type Vincular,
 } from "../shared/tablero";
 import { urlApi } from "./api";
+import { cuestionarioSchema, listaCatalogosSchema, respuestaSchema } from "./catalogo-schema";
 import { ErrorApi, mensajeError } from "./errores";
 import { meSchema } from "./me-schema";
 
@@ -26,13 +28,15 @@ type Opciones = {
   /** En una suplantación de «actuar», la persona ya ha confirmado esta escritura. */
   confirmarActuar?: boolean;
   signal?: AbortSignal;
+  /** Al cerrar o recargar la pestaña: el navegador termina el envío aunque la página ya no esté. */
+  keepalive?: boolean;
 };
 
 /** Una llamada a la API: respuesta validada con su esquema, y todo fallo convertido en `ErrorApi`. */
 async function pedir<S extends z.ZodType>(
   ruta: string,
   esquema: S,
-  { metodo = "GET", json, imagen, confirmarActuar, signal }: Opciones = {},
+  { metodo = "GET", json, imagen, confirmarActuar, signal, keepalive }: Opciones = {},
 ): Promise<z.output<S>> {
   const escritura = metodo !== "GET";
   const cabeceras: Record<string, string> = {};
@@ -52,6 +56,7 @@ async function pedir<S extends z.ZodType>(
       headers: cabeceras,
       body: cuerpo,
       signal,
+      keepalive,
     });
   } catch (error) {
     if (signal?.aborted) throw error;
@@ -73,6 +78,7 @@ async function pedir<S extends z.ZodType>(
 }
 
 type Escritura = { confirmarActuar?: boolean };
+const urlCatalogo = (clave: string) => `/api/catalogos/${encodeURIComponent(clave)}`;
 const post = (ruta: string, json: unknown, o: Escritura = {}) =>
   pedir(ruta, detalleTareaSchema, { metodo: "POST", json, ...o });
 
@@ -117,6 +123,26 @@ export const api = {
     pedir(`/api/tareas/${id}/pantallazos?ronda=${ronda}`, pantallazoCreadoSchema, {
       metodo: "POST",
       imagen: { archivo, tipo },
+      ...o,
+    }),
+  catalogos: (signal?: AbortSignal) => pedir("/api/catalogos", listaCatalogosSchema, { signal }),
+  catalogo: (clave: string, signal?: AbortSignal) =>
+    pedir(urlCatalogo(clave), cuestionarioSchema, { signal }),
+  responder: (
+    clave: string,
+    funcionId: string,
+    json: Respuesta,
+    o: Escritura & { keepalive?: boolean } = {},
+  ) =>
+    pedir(`${urlCatalogo(clave)}/respuestas/${encodeURIComponent(funcionId)}`, respuestaSchema, {
+      metodo: "PUT",
+      json,
+      ...o,
+    }),
+  terminarCatalogo: (clave: string, terminado: boolean, o: Escritura = {}) =>
+    pedir(`${urlCatalogo(clave)}/terminado`, terminadoSchema, {
+      metodo: "PUT",
+      json: { terminado },
       ...o,
     }),
 };

@@ -94,6 +94,7 @@ export default async function preparar(): Promise<() => Promise<void>> {
         aplicacion("licencias", "Licencias"),
         aplicacion("inventario", "Inventario"),
       ]),
+      CATALOGOS: "expedientes",
     };
     const node = (...args: string[]) =>
       execFileSync(process.execPath, args, { cwd: RAIZ, env: entorno, encoding: "utf8" });

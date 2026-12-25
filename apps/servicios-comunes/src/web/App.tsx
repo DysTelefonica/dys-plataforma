@@ -1,4 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { Catalogo } from "./catalogo";
+import { leerRuta } from "./catalogo-ruta";
 import { api } from "./cliente";
 import { Proveedor } from "./contexto";
 import { mensajeDe } from "./errores";
@@ -11,6 +13,7 @@ export function App() {
     queryFn: ({ signal }) => api.me(signal),
     retry: false,
   });
+  const catalogo = leerRuta(window.location.pathname);
 
   return (
     <>
@@ -18,7 +21,7 @@ export function App() {
         Saltar al contenido
       </a>
       <main id="main" tabIndex={-1}>
-        <Sesion me={consulta.data} />
+        <Sesion me={consulta.data} catalogo={catalogo !== null} />
         {consulta.isPending ? (
           <p className="sub" role="status">
             Cargando…
@@ -32,6 +35,9 @@ export function App() {
               Reintentar
             </button>
           </div>
+        ) : catalogo ? (
+          // Antes de mirar el papel en el tablero: el catálogo lo responde cualquiera que entre en la aplicación.
+          <Catalogo clave={catalogo.clave} me={consulta.data} />
         ) : !consulta.data.adminGeneral && consulta.data.aplicaciones.length === 0 ? (
           <div className="note amb" role="status" style={{ maxWidth: 720 }}>
             <span>

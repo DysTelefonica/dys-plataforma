@@ -4,7 +4,7 @@ import type { Me } from "../shared/me";
  * Quién ha entrado, la vuelta a la Lanzadera y, en una suplantación, la franja que la explica. La sesión y la
  * suplantación son de la Lanzadera: aquí solo se enlaza a ella. No es el marco común (cabecera y menú).
  */
-export function Sesion({ me }: { me: Me | undefined }) {
+export function Sesion({ me, catalogo }: { me: Me | undefined; catalogo: boolean }) {
   const suplantacion = me?.impersonation;
   return (
     <>
@@ -29,12 +29,17 @@ export function Sesion({ me }: { me: Me | undefined }) {
             {suplantacion.mode === "ver" ? (
               <>
                 <b>Suplantación de solo lectura.</b> {suplantacion.actor} está viendo la pantalla
-                como {me.name}. No se puede crear tareas, comentar, mover ni enviar fichas.
+                como {me.name}.{" "}
+                {catalogo
+                  ? "No se puede responder el catálogo."
+                  : "No se puede crear tareas, comentar, mover ni enviar fichas."}
               </>
             ) : (
               <>
-                <b>Modo «actuar».</b> {suplantacion.actor} está actuando como {me.name}. Cada cambio
-                pedirá confirmación y se hará en su nombre. La ficha de prueba no está disponible.
+                <b>Modo «actuar».</b> {suplantacion.actor} está actuando como {me.name}.{" "}
+                {catalogo
+                  ? "Cada respuesta se guarda al momento en su nombre y queda registrada con el nombre de ambas personas."
+                  : "Cada cambio pedirá confirmación y se hará en su nombre. La ficha de prueba no está disponible."}
               </>
             )}{" "}
             <a className="lk" href="/">

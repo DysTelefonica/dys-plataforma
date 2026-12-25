@@ -1132,3 +1132,199 @@ dialog.drawer[open] {
 .chip-add input {
   flex: 1;
 }
+
+/* Catálogo de funciones */
+.ct-cab {
+  margin-bottom: 14px;
+}
+.ct-lead {
+  max-width: 920px;
+}
+.ct-como {
+  margin-bottom: 14px;
+}
+.note.ct-como ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  list-style: disc;
+}
+.ct-wrap {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.ct-aside {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  display: grid;
+  gap: 12px;
+}
+.ct-panel {
+  padding: 14px;
+  display: grid;
+  gap: 8px;
+}
+.ct-panel h2 {
+  font-size: 16px;
+}
+.ct-panel .badge {
+  justify-self: start;
+  white-space: normal;
+}
+.ct-panel progress {
+  width: 100%;
+  height: 14px;
+  accent-color: var(--pri);
+}
+.ct-aside nav.card ul {
+  display: grid;
+  gap: 2px;
+}
+.ct-aside nav.card a {
+  color: var(--ink);
+  text-decoration: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+.ct-aside nav.card a:hover {
+  background: #eef3fc;
+}
+.ct-fuerte {
+  font-weight: 700;
+}
+.ct-dim {
+  color: var(--muted);
+}
+.ct-error {
+  color: var(--red);
+  font-weight: 600;
+}
+.ct-fn {
+  padding: 14px 18px;
+  margin-bottom: 12px;
+  display: grid;
+  gap: 8px;
+  border-left: 6px solid var(--line);
+}
+.ct-fn[data-state="queda"] {
+  border-left-color: var(--grn);
+}
+.ct-fn[data-state="depreca"] {
+  border-left-color: var(--red);
+}
+.ct-fn[data-state="nose"] {
+  border-left-color: var(--amb);
+}
+.ct-fn header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+.ct-fn h3 {
+  flex: 1 1 280px;
+  font-size: 16px;
+}
+.ct-id {
+  font:
+    600 12px ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+  background: #e5e9f1;
+  border-radius: 4px;
+  padding: 2px 8px;
+}
+.ct-donde {
+  background: #f6f8fc;
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+.ct-op {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 0;
+  padding: 6px 10px 8px;
+  min-width: 0;
+}
+fieldset.ct-op legend {
+  font-weight: 600;
+  padding: 0 6px;
+}
+.seg.ct-seg label:has(input) {
+  min-width: 112px;
+}
+.ct-seg label.queda:has(input:checked) {
+  background: var(--grn);
+  border-color: var(--grn);
+  color: #fff;
+}
+.ct-seg label.depreca:has(input:checked) {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+.ct-seg label.nose:has(input:checked) {
+  background: var(--amb);
+  border-color: var(--amb);
+  color: #fff;
+}
+.seg.ct-seg input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.ct-quitar {
+  margin-left: auto;
+}
+.ct-estado {
+  min-height: 1.3em;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.ct-vacio {
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+}
+.ct-lista section > h2 {
+  font-size: 19px;
+  margin: 8px 0 2px;
+}
+.ct-lista section {
+  margin-bottom: 18px;
+}
+@media (max-width: 980px) {
+  .ct-wrap {
+    grid-template-columns: 1fr;
+  }
+  .ct-aside {
+    position: static;
+    max-height: none;
+  }
+}
+.ct-apps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+.ct-apps a {
+  display: grid;
+  gap: 6px;
+  padding: 14px 18px;
+  color: inherit;
+  text-decoration: none;
+}
+.ct-apps a:hover {
+  border-color: var(--pri);
+}
+.ct-apps .badge {
+  justify-self: start;
+}
