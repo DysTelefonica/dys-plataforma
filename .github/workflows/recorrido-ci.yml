@@ -6,6 +6,7 @@ on:
       - apps/puerta/**
       - apps/lanzadera/**
       - apps/servicios-comunes/**
+      - apps/expedientes/**
       - paquetes/**
       - package.json
       - pnpm-lock.yaml
@@ -18,6 +19,7 @@ on:
       - apps/puerta/**
       - apps/lanzadera/**
       - apps/servicios-comunes/**
+      - apps/expedientes/**
       - paquetes/**
       - package.json
       - pnpm-lock.yaml
