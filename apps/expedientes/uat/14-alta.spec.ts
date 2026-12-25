@@ -22,6 +22,8 @@ const errorAlta = (page: Page) => page.locator(".fi-error");
 
 /** Los combos obligatorios de una cabecera nueva. */
 async function datosBasicos(page: Page) {
+  // La búsqueda también tiene «Ámbito»: rellenarlo antes de que se pinte el alta devuelve a la búsqueda.
+  await expect(campo(page, "Aplica estado")).toBeVisible();
   await campo(page, "Ámbito").selectOption({ label: "DEFENSA" });
   await campo(page, "Aplica estado").selectOption({ label: "Sí" });
   await campo(page, "AGEDYS").selectOption({ label: "No" });
