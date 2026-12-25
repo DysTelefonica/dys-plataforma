@@ -545,8 +545,11 @@ describe("CATALOGOS", () => {
     expect(() => claves(valor)).toThrow("CATALOGOS");
   });
 
-  it("carga los publicados sin tocar el código", () => {
-    expect(cargarCatalogos(["expedientes"]).get("expedientes")?.funciones).toHaveLength(143);
+  it.each([
+    ["expedientes", 143],
+    ["nc", 142],
+  ])("carga el publicado de %s sin tocar el código", (clave, funciones) => {
+    expect(cargarCatalogos([clave]).get(clave)?.funciones).toHaveLength(funciones);
   });
 
   it("no arranca con un catálogo que falta o no es válido, y dice cuál sin citar su contenido", async () => {
