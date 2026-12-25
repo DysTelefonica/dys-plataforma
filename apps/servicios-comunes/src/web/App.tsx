@@ -6,8 +6,14 @@ import { mensajeDe } from "./errores";
 import { Sesion } from "./sesion";
 import { Tablero } from "./tablero";
 
-/** `catalogo`: la dirección pide el catálogo de funciones, no el tablero (`leerRuta`). */
-export function App({ catalogo = null }: { catalogo?: { clave: string | null } | null }) {
+/** Lo que pide la dirección: el catálogo de funciones (`leerRuta`) o el tablero de una sola aplicación. */
+export function App({
+  catalogo = null,
+  aplicacion = null,
+}: {
+  catalogo?: RutaCatalogo | null;
+  aplicacion?: string | null;
+}) {
   const consulta = useQuery({
     queryKey: ["me"],
     queryFn: ({ signal }) => api.me(signal),
@@ -47,9 +53,23 @@ export function App({ catalogo = null }: { catalogo?: { clave: string | null } |
               administrador general. Pida el acceso a quien gestione sus permisos.
             </span>
           </div>
+        ) : aplicacion && !consulta.data.aplicaciones.some((a) => a.clave === aplicacion) ? (
+          // Nunca se enseña otra en su lugar: quien llega por un enlace creería que es la que ha pedido.
+          <div className="note amb" role="status" style={{ maxWidth: 720 }}>
+            <span>
+              <h1 style={{ fontSize: 18, marginBottom: 4 }}>
+                Sin acceso a las tareas de esta aplicación
+              </h1>
+              La aplicación no existe en el tablero o no la tramita usted. Pida el acceso a quien
+              gestione sus permisos.{" "}
+              <a className="lk" href={import.meta.env.BASE_URL}>
+                Ver las tareas a las que tiene acceso
+              </a>
+            </span>
+          </div>
         ) : (
           <Proveedor me={consulta.data}>
-            <Tablero />
+            <Tablero pedida={aplicacion} />
           </Proveedor>
         )}
       </main>

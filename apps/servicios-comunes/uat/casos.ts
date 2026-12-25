@@ -176,4 +176,10 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADO un comentario escrito, CUANDO la sesión ha caducado, ENTONCES se avisa junto a la función y el texto sigue en pantalla.",
   },
+  {
+    id: "UAT-32",
+    titulo: "Llegar al tablero de una aplicación por su enlace",
+    criterio:
+      "DADO un enlace al tablero de una aplicación, CUANDO lo abre quien la tramita, ENTONCES ve solo esa sin perder su elección recordada; quien no la tramita ve que no tiene acceso, y no otra aplicación.",
+  },
 ];

@@ -500,3 +500,31 @@ caso("UAT-20", async ({ browser }) => {
   await expect(p.getByRole("heading", { name: /^Ficha de prueba/ })).toBeVisible();
   await captura(p, "UAT-20");
 });
+
+caso("UAT-32", async ({ browser }) => {
+  const p = await entrar(browser, "admin", "tareas/inventario");
+  await expect(p.getByRole("heading", { level: 1 })).toHaveText(/Inventario/);
+  await expect(tarjeta(p, AJENA)).toBeVisible();
+  await captura(p, "UAT-32", "-a-pedida");
+  // El enlace no cambia lo recordado: sin él se ven todas.
+  await p.goto("/desarrollo/");
+  await expect(p.getByRole("heading", { level: 1 })).not.toHaveText(/Inventario/);
+  // Y elegir otra en pantalla manda sobre el enlace, también al recargar.
+  await p.goto("/desarrollo/tareas/inventario");
+  await p
+    .getByRole("button", { name: /^Licencias/ })
+    .first()
+    .click();
+  await expect(p).toHaveURL(/\/desarrollo\/$/);
+  await p.reload();
+  await expect(p.getByRole("heading", { level: 1 })).toHaveText(/Licencias/);
+
+  const q = await entrar(browser, "tramitadora", "tareas/inventario");
+  await expect(q.getByRole("heading", { level: 1 })).toHaveText(
+    "Sin acceso a las tareas de esta aplicación",
+  );
+  await expect(q.getByRole("article")).toHaveCount(0);
+  await captura(q, "UAT-32", "-b-sin-acceso");
+  await q.getByRole("link", { name: "Ver las tareas a las que tiene acceso" }).click();
+  await expect(q.getByRole("heading", { level: 1 })).toHaveText(/Licencias/);
+});

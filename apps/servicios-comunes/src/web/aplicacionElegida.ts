@@ -60,3 +60,15 @@ export function hayElegidaGuardada(almacen: Almacen | null, persona: string): bo
 /** El final de la línea de información: solo con selector y tras una elección; sin repetir el nombre de la aplicación. */
 export const avisoRecuerdo = ({ varias, haElegido }: { varias: boolean; haElegido: boolean }) =>
   varias && haElegido ? " Se recordará su elección la próxima vez." : "";
+
+/**
+ * La aplicación que pide la dirección (`tareas/<clave>`, colgada de la base de la web); sin ella, `null`. Quien
+ * la usa comprueba si la persona la tramita: una clave desconocida no se cambia por otra.
+ */
+export function aplicacionDeLaDireccion(
+  camino: string,
+  base: string = import.meta.env.BASE_URL,
+): string | null {
+  if (!camino.startsWith(base)) return null;
+  return /^tareas\/([^/]+)\/?$/.exec(camino.slice(base.length))?.[1] ?? null;
+}
