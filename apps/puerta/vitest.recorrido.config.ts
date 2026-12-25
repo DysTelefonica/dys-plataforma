@@ -8,6 +8,6 @@ export default defineConfig({
     hookTimeout: 420_000,
     testTimeout: 60_000,
     // Los pasos siguen un orden: si uno falla, los demás no dicen nada.
-    bail: 1,
+    bail: 0,
   },
 });
