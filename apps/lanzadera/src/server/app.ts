@@ -3,6 +3,7 @@ import { join } from "node:path";
 import {
   createFastifyLogger,
   createLogger,
+  leerCuerpoRechazado,
   registerObservability,
   type StructuredLogger,
   type UserLogContext,
@@ -14,7 +15,6 @@ import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { crearBloqueoPorDireccion, crearLimiteIp, type Entorno, registrarAuth } from "./auth.js";
 import { registrarContrasena } from "./contrasena.js";
-import { leerCuerpoRechazado } from "./cuerpo-rechazado.js";
 import type { Database } from "./db.js";
 import { registrarPase } from "./pase.js";
 import type { ClavesPase } from "./pase-claves.js";
