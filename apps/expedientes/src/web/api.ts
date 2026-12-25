@@ -135,8 +135,14 @@ export class ApiError extends Error {
   }
 }
 
-async function enviar(url: string, init?: RequestInit): Promise<Response> {
-  const res = await fetch(url, { credentials: "same-origin", ...init });
+/**
+ * Dirección de una ruta de la API, colgada de la base con la que se compiló la web (`/` si no se
+ * indica otra). La puerta quita ese prefijo antes de llegar al servidor.
+ */
+const urlApi = (ruta: string): string => `${import.meta.env.BASE_URL.replace(/\/$/, "")}${ruta}`;
+
+async function enviar(ruta: string, init?: RequestInit): Promise<Response> {
+  const res = await fetch(urlApi(ruta), { credentials: "same-origin", ...init });
   if (res.ok) return res;
   const cuerpo = (await res.json().catch(() => null)) as
     | ({ error?: string } & Record<string, unknown>)
@@ -543,9 +549,12 @@ export async function fetchAnexos(expediente: number): Promise<RespuestaAnexos> 
   return (await (await enviar(urlAnexos(expediente))).json()) as RespuestaAnexos;
 }
 
+const rutaAnexo = (expediente: number, documento: number) =>
+  `${urlAnexos(expediente)}/${encodeURIComponent(String(documento))}`;
+
 /** El enlace con el que el navegador abre (descarga) un anexo. */
 export const urlAnexo = (expediente: number, documento: number): string =>
-  `${urlAnexos(expediente)}/${encodeURIComponent(String(documento))}`;
+  urlApi(rutaAnexo(expediente, documento));
 
 /**
  * Añade un documento: el fichero viaja como cuerpo `application/octet-stream` y su nombre en `?nombre=`.
@@ -572,7 +581,7 @@ export async function eliminarAnexo(
   documento: number,
   actuando: boolean,
 ): Promise<void> {
-  await enviar(urlAnexo(expediente, documento), {
+  await enviar(rutaAnexo(expediente, documento), {
     method: "DELETE",
     headers: actuando ? { "X-Confirmar-Actuar": "1" } : undefined,
   });

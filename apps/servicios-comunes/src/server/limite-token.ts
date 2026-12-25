@@ -7,7 +7,8 @@
  * - FALLOS por IP (20) y FALLOS por cliente (30): solo cuentan los intentos que no acaban en token. Una entrada
  *   correcta devuelve su plaza, así que usarlo cuanto se quiera no gasta esta cuota. El de la IP es menor
  *   que el del cliente: una sola IP agota antes el suyo y nunca llega a gastar el del cliente.
- * - TRABAJO por IP (300): todos los intentos que llegan a argon2, salgan bien o mal. Es el tope generoso del coste
+ * - TRABAJO por IP (300): todos los intentos admitidos, salgan bien o mal y aunque no lleguen a argon2 (un cuerpo
+ *   mal formado o un fallo de la base). Es el tope generoso del coste
  *   total de una IP (unas 5 verificaciones por segundo: del orden de una quinta parte de un núcleo). Un
  *   intento rechazado por este tope tampoco cuenta.
  * - Una IP que ya entró con un cliente (30 min) no se ve frenada por la cuota de FALLOS de ese cliente: quien
@@ -15,7 +16,7 @@
  *   quien ya trabaja. Una IP nueva espera, como mucho, lo que queda de una ventana.
  *
  * Concurrencia: el intento se anota ANTES de verificar (reserva su plaza de fallo y de trabajo) y se devuelve si
- * sale bien. Mil peticiones a la vez no pasan del tope aunque ninguna haya terminado.
+ * sale bien o si falla la base. Mil peticiones a la vez no pasan del tope aunque ninguna haya terminado.
  *
  * Los intentos RECHAZADOS (429) no se cuentan ni alargan la ventana: quien insiste no prolonga su bloqueo ni el de
  * nadie. Un intento solo se anota si todos los límites lo dejan pasar: no se gasta cuota de uno con intentos que
@@ -34,7 +35,7 @@ export type OpcionesLimite = {
   ip: Limite;
   /** Intentos fallidos por cliente. */
   cliente: Limite;
-  /** Verificaciones de secreto por IP, salgan como salgan. */
+  /** Intentos admitidos por IP, salgan como salgan. */
   trabajoIp: Limite;
   /** Cuánto tiempo una IP que entró con un cliente queda libre de la cuota de fallos de ese cliente. */
   confianzaMs: number;
@@ -54,6 +55,8 @@ export type Veredicto =
       ok: true;
       /** El secreto era bueno y se emitió el token: devuelve la plaza de fallo y recuerda la IP para ese cliente. */
       acierto(): void;
+      /** Ha fallado el servicio, no el cliente: devuelve la plaza de fallo, sin recordar la IP. La de trabajo, no. */
+      anular(): void;
     }
   | { ok: false; reintentarEnSegundos: number };
 
@@ -156,16 +159,22 @@ export function crearLimitador(ahora: () => Date, opciones: OpcionesLimite = LIM
       const fallo = fallosIp.anotar(claveDeIp, t);
       const falloCliente = cliente === undefined ? undefined : fallosCliente.anotar(cliente, t);
       let resuelto = false;
+      const devolver = () => {
+        if (resuelto) return false;
+        resuelto = true;
+        // Si la ventana ya cambió, estas cuentas ya no están en la tabla y devolverlas no toca la nueva.
+        fallo.n = Math.max(0, fallo.n - 1);
+        if (falloCliente) falloCliente.n = Math.max(0, falloCliente.n - 1);
+        return true;
+      };
       return {
         ok: true,
         acierto() {
-          if (resuelto) return;
-          resuelto = true;
-          // Si la ventana ya cambió, estas cuentas ya no están en la tabla y devolverlas no toca la nueva.
-          fallo.n = Math.max(0, fallo.n - 1);
-          if (falloCliente) falloCliente.n = Math.max(0, falloCliente.n - 1);
-          if (cliente !== undefined) recordar(parConfiable(cliente, claveDeIp), ahora().getTime());
+          if (devolver() && cliente !== undefined) {
+            recordar(parConfiable(cliente, claveDeIp), ahora().getTime());
+          }
         },
+        anular: () => void devolver(),
       };
     },
     /** Cuántas claves hay en cada tabla (para comprobar la cota de memoria). */

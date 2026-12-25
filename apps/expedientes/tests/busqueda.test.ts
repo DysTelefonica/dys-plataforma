@@ -9,7 +9,7 @@ import {
   resultadoBusquedaSchema,
 } from "../src/shared/busqueda.js";
 import { ESTADOS_TITULO } from "../src/shared/estados.js";
-import { crearApp, limpiarEstado, sesionDe, TRAMITADORA } from "./helpers.js";
+import { ADMIN1, CONSULTA, crearApp, limpiarEstado, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 let bd: BdTemporal;
@@ -79,7 +79,8 @@ afterAll(async () => {
 beforeEach(async () => {
   await limpiarEstado(bd.db);
   app = await crearApp(bd, { ahora: () => new Date("2026-12-14T10:00:00Z") });
-  cookie = await sesionDe(app, TRAMITADORA);
+  // Los criterios se prueban como administradora: a las demás se les fija Post-AGEDO = Sólo (más abajo).
+  cookie = await sesionDe(app, ADMIN1);
 });
 afterEach(async () => {
   await app.close();
@@ -160,6 +161,63 @@ describe("GET /api/busqueda: criterios", () => {
 
   it("un q en blanco no filtra", async () => {
     expect((await resultado("?q=%20%20")).nodos).toHaveLength(156);
+  });
+});
+
+describe("«Post AGEDO» solo lo elige la persona administradora", () => {
+  const TODAS = [9001, 9002, 9003, 9004, 9005, 9006];
+  const PETICIONES = ["?q=zzfix", "?q=zzfix&postagedo=no", "?q=zzfix&postagedo=solo"];
+  const filasExportadas = async (query: string) => {
+    const res = await app.inject({
+      method: "GET",
+      url: `/api/busqueda/exportar${query}`,
+      headers: cookie,
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    const libro = new ExcelJS.Workbook();
+    await libro.xlsx.load(res.rawPayload as unknown as ArrayBuffer);
+    const hoja = libro.worksheets[0] as ExcelJS.Worksheet;
+    return Array.from({ length: hoja.rowCount - 1 }, (_, i) => hoja.getRow(i + 2).getCell(1).value);
+  };
+
+  it("la administradora ve también los anteriores", async () => {
+    expect(await coinciden("?q=zzfix")).toEqual(TODAS);
+    expect(await filasExportadas("?q=zzfix")).toEqual(TODAS);
+  });
+
+  it.each([
+    ["tramitadora", TRAMITADORA],
+    ["técnica", CONSULTA],
+  ])(
+    "la persona %s solo encuentra y exporta los posteriores, pida lo que pida",
+    async (_n, email) => {
+      cookie = await sesionDe(app, email);
+      for (const query of PETICIONES) {
+        expect(await coinciden(query), query).toEqual([9003]);
+        expect(await filasExportadas(query), query).toEqual([9003]);
+      }
+    },
+  );
+
+  it("la tramitadora exporta las filas que le enseña una lista aunque sean derivados anteriores", async () => {
+    cookie = await sesionDe(app, TRAMITADORA);
+    expect(await filasExportadas("?ids=9005,9003")).toEqual([9005, 9003]);
+  });
+
+  it("la administradora que ve como la tramitadora encuentra lo mismo que ella", async () => {
+    const sujeto = await bd.db
+      .selectFrom("expedientes.usuarios")
+      .select("id")
+      .where("email", "=", TRAMITADORA)
+      .executeTakeFirstOrThrow();
+    const inicio = await app.inject({
+      method: "POST",
+      url: "/api/suplantacion",
+      headers: cookie,
+      payload: { sujetoId: sujeto.id, motivo: "Incidencia: revisar su búsqueda", minutos: 30 },
+    });
+    expect(inicio.statusCode).toBe(201);
+    expect(await coinciden("?q=zzfix&postagedo=no")).toEqual([9003]);
   });
 });
 
