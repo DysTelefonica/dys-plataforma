@@ -5,12 +5,15 @@ import {
   type Cuestionario,
   guardarRespuestaSchema,
   type Respuesta,
+  type Resultados,
   type ResumenCatalogo,
   terminadoSchema,
 } from "../shared/catalogo.js";
 import { tieneAcceso } from "./aplicaciones.js";
 import type { Database } from "./db.js";
+import { diaMadrid } from "./fechas.js";
 import type { Identidad } from "./identidad.js";
+import { libroDeResultados, resultadosDe, XLSX } from "./resultados-catalogo.js";
 import { parsear, Rechazo } from "./tablero.js";
 
 /** El mismo texto para una aplicación que no existe y para una a la que la persona no entra. */
@@ -43,6 +46,15 @@ export async function registrarCatalogos(
       throw new Rechazo(404, NO_CATALOGO);
     }
     return { aplicacion, catalogo };
+  };
+
+  /** Los resultados llevan lo que ha respondido cada persona: solo el administrador general. */
+  const resultadosPara = (request: FastifyRequest) => {
+    const pedido = catalogoDe(request);
+    if (!identidadDe(request).adminGeneral) {
+      throw new Rechazo(403, "Solo la administración general puede ver los resultados.");
+    }
+    return pedido;
   };
 
   /** Guarda un cambio de la persona; con «Actuar como», deja constancia de las dos en la misma transacción. */
@@ -230,6 +242,32 @@ export async function registrarCatalogos(
           .execute(),
       );
       return { terminado };
+    });
+
+    sub.get(
+      "/api/catalogos/:aplicacion/resultados",
+      SOLO_PERSONAS,
+      async (request): Promise<Resultados> => {
+        const { aplicacion, catalogo } = resultadosPara(request);
+        return resultadosDe(db, aplicacion, catalogo);
+      },
+    );
+
+    sub.get("/api/catalogos/:aplicacion/resultados.xlsx", SOLO_PERSONAS, async (request, reply) => {
+      const { aplicacion, catalogo } = resultadosPara(request);
+      const { libro, filas } = await libroDeResultados(db, aplicacion, catalogo);
+      app.observability.audit({
+        action: "catalogo.exportar",
+        outcome: "success",
+        resource: { type: "catalogo", id: aplicacion },
+        message: "Resultados del catálogo exportados",
+        details: { sujeto_id: identidadDe(request).usuarioId, filas },
+      });
+      const dia = diaMadrid(ahora()).replaceAll("-", "");
+      return reply
+        .header("content-type", XLSX)
+        .header("content-disposition", `attachment; filename="catalogo-${aplicacion}-${dia}.xlsx"`)
+        .send(libro);
     });
   });
 }

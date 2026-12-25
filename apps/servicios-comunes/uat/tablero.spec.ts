@@ -503,21 +503,23 @@ caso("UAT-20", async ({ browser }) => {
 
 caso("UAT-32", async ({ browser }) => {
   const p = await entrar(browser, "admin", "tareas/inventario");
-  await expect(p.getByRole("heading", { level: 1 })).toHaveText(/Inventario/);
+  const selector = p.getByRole("button", { name: /^Aplicación:/ });
+  await expect(selector).toContainText("Inventario");
   await expect(tarjeta(p, AJENA)).toBeVisible();
   await captura(p, "UAT-32", "-a-pedida");
   // El enlace no cambia lo recordado: sin él se ven todas.
   await p.goto("/desarrollo/");
-  await expect(p.getByRole("heading", { level: 1 })).not.toHaveText(/Inventario/);
+  await expect(selector).toContainText("Todas");
   // Y elegir otra en pantalla manda sobre el enlace, también al recargar.
   await p.goto("/desarrollo/tareas/inventario");
+  await selector.click();
   await p
+    .getByRole("group", { name: "Elegir aplicación" })
     .getByRole("button", { name: /^Licencias/ })
-    .first()
     .click();
   await expect(p).toHaveURL(/\/desarrollo\/$/);
   await p.reload();
-  await expect(p.getByRole("heading", { level: 1 })).toHaveText(/Licencias/);
+  await expect(selector).toContainText("Licencias");
 
   const q = await entrar(browser, "tramitadora", "tareas/inventario");
   await expect(q.getByRole("heading", { level: 1 })).toHaveText(

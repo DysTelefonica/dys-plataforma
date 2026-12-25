@@ -177,6 +177,18 @@ export const CASOS: readonly Caso[] = [
       "DADO un comentario escrito, CUANDO la sesión ha caducado, ENTONCES se avisa junto a la función y el texto sigue en pantalla.",
   },
   {
+    id: "UAT-30",
+    titulo: "Resultados del catálogo y Excel",
+    criterio:
+      "DADAS varias personas que han respondido, CUANDO el administrador general abre los resultados, ENTONCES ve el progreso, las cuentas y las discrepancias, y descarga el Excel.",
+  },
+  {
+    id: "UAT-31",
+    titulo: "Los resultados son solo de la administración general",
+    criterio:
+      "DADA una persona que responde el catálogo, CUANDO abre la dirección de los resultados, ENTONCES no los ve y su cuestionario no enlaza a ellos.",
+  },
+  {
     id: "UAT-32",
     titulo: "Llegar al tablero de una aplicación por su enlace",
     criterio:

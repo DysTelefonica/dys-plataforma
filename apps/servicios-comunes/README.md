@@ -102,6 +102,18 @@ Solo toca el esquema `desarrollo`, con su propia tabla de migraciones dentro.
 pnpm --filter servicios-comunes dev    # servidor en :8000 y Vite; la web en /desarrollo/
 ```
 
+## Direcciones de la web
+
+Las demás aplicaciones pueden enlazar a estas, que no cambian. `<clave>` es la de la aplicación en el pase.
+
+| Dirección                                 | Qué abre                                                                                                                |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `/desarrollo/`                            | El tablero, con la última aplicación elegida.                                                                           |
+| `/desarrollo/tareas/<clave>`              | El tablero de esa aplicación. A quien no la tramita le dice que no tiene acceso; no enseña otra ni cambia la recordada. |
+| `/desarrollo/catalogo`                    | Los catálogos de funciones que la persona puede responder.                                                              |
+| `/desarrollo/catalogo/<clave>`            | El catálogo de esa aplicación. A quien no entra en ella le dice que no tiene acceso o que no hay catálogo.              |
+| `/desarrollo/catalogo/<clave>/resultados` | Sus resultados, solo para el administrador general.                                                                     |
+
 ## Catálogo de funciones
 
 `catalogo/<app>.json` lista las funciones de una aplicación tal como las ve quien la usa. Se genera fuera de este repositorio: no se edita a mano. `src/shared/catalogo.ts` es su esquema, estricto. Añadir una aplicación es añadir su fichero, con el nombre de su clave en el pase, y poner esa clave en `CATALOGOS`.
@@ -114,8 +126,10 @@ Responde cualquier persona que entre en la aplicación, aunque no tenga papel en
 | `GET /api/catalogos/:aplicacion`                       | El cuestionario y sus respuestas.                                                                                |
 | `PUT /api/catalogos/:aplicacion/respuestas/:funcionId` | `{ decision, comentario }`: `queda`, `depreca`, `nose` o `null`. Sin decisión ni comentario, borra la respuesta. |
 | `PUT /api/catalogos/:aplicacion/terminado`             | `{ terminado }`: marca o desmarca «He terminado».                                                                |
+| `GET /api/catalogos/:aplicacion/resultados`            | Solo administrador general: progreso de quien ha participado, cuentas por función y comentarios.                 |
+| `GET /api/catalogos/:aplicacion/resultados.xlsx`       | Solo administrador general: una fila por persona y función respondida.                                           |
 
-La pantalla está en `/desarrollo/catalogo` (con un solo catálogo lo abre; con varios, los lista) y en `/desarrollo/catalogo/<clave>`. No hay botón de guardar: cada respuesta se guarda sola. Con «Actuar como» no pide confirmación por respuesta; un aviso fijo dice en nombre de quién se responde.
+La pantalla está en `/desarrollo/catalogo` (con un solo catálogo lo abre; con varios, los lista) y en `/desarrollo/catalogo/<clave>`; los resultados, en `/desarrollo/catalogo/<clave>/resultados`. No hay botón de guardar: cada respuesta se guarda sola. Con «Actuar como» no pide confirmación por respuesta; un aviso fijo dice en nombre de quién se responde.
 
 Lo respondido con «Actuar como» queda además en `desarrollo.catalogo_suplantaciones`, con las dos personas.
 

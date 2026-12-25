@@ -78,14 +78,14 @@ describe("el tablero de la aplicación que pide la dirección", () => {
   const SIN_ACCESO = "Sin acceso a las tareas de esta aplicación";
 
   it("enseña esa aplicación a quien la tramita", () => {
-    expect(pintar(dos, "beta")).toContain("Tareas de desarrollo · Aplicación Beta");
-    expect(pintar(dos)).not.toContain("Tareas de desarrollo · Aplicación Beta");
+    expect(pintar(dos, "beta")).toContain("<b>Aplicación Beta</b>");
+    expect(pintar(dos)).not.toContain("<b>Aplicación Beta</b>");
   });
 
   it("dice que no hay acceso, sin enseñar otra, con una que no tramita o que no existe", () => {
     for (const html of [pintar(ME, "beta"), pintar(dos, "inventada")]) {
       expect(html).toContain(SIN_ACCESO);
-      expect(html).not.toContain("Tareas de desarrollo ·");
+      expect(html).not.toContain("Buscar tareas");
     }
     expect(pintar({ ...ME, aplicaciones: [] }, "beta")).toContain(
       "Sin acceso a las tareas de desarrollo",
