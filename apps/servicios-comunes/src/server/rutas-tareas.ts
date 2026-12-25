@@ -26,6 +26,7 @@ import { actorDeMaquina, actorDePersona } from "./reglas.js";
 import { registrarInforme } from "./rutas-informe.js";
 import { registrarPantallazos } from "./rutas-pantallazos.js";
 import {
+  ABIERTA_A_MAQUINAS,
   actorDe,
   anotar,
   auditar,
@@ -123,11 +124,6 @@ export async function registrarTablero(t: Tablero): Promise<void> {
   await t.app.register(async (sub: FastifyInstance) => {
     sub.decorateRequest("actor", null);
 
-    // Las rutas del tablero admiten a un cliente máquina, salvo la que se declare `maquina: false`.
-    sub.addHook("onRoute", (ruta) => {
-      ruta.config = { maquina: true, ...ruta.config };
-    });
-
     // Sin papel (ni administrador general ni tramitador de alguna aplicación), toda la API es 403.
     sub.addHook("onRequest", async (request) => {
       const identidad = request.identidad;
@@ -207,7 +203,7 @@ export async function registrarTablero(t: Tablero): Promise<void> {
       return repositorioSchema.parse(aplicacion.repositorio);
     };
 
-    sub.get("/api/tareas", async (request) => {
+    sub.get("/api/tareas", ABIERTA_A_MAQUINAS, async (request) => {
       const actor = actorDe(request);
       exigirGlobal(actor, "ver");
       const consulta = parsear(consultaListaSchema, request.query);
@@ -223,7 +219,7 @@ export async function registrarTablero(t: Tablero): Promise<void> {
       });
     });
 
-    sub.get("/api/tareas/:id", async (request) => {
+    sub.get("/api/tareas/:id", ABIERTA_A_MAQUINAS, async (request) => {
       const actor = actorDe(request);
       exigirGlobal(actor, "ver");
       const id = idDe(request);
@@ -231,7 +227,7 @@ export async function registrarTablero(t: Tablero): Promise<void> {
       return detalleDe(t, t.db, id);
     });
 
-    sub.post("/api/tareas", async (request, reply) => {
+    sub.post("/api/tareas", ABIERTA_A_MAQUINAS, async (request, reply) => {
       const actor = actorDe(request);
       exigirGlobal(actor, "crear");
       const cuerpo = parsear(altaTareaSchema, request.body);
@@ -269,7 +265,7 @@ export async function registrarTablero(t: Tablero): Promise<void> {
       return reply.code(201).send(detalle);
     });
 
-    sub.post("/api/tareas/:id/planificar", async (request) => {
+    sub.post("/api/tareas/:id/planificar", ABIERTA_A_MAQUINAS, async (request) => {
       const { id, actor } = await preparar(request, "planificar");
       const cuerpo = parsear(planificarSchema, request.body);
       return escribir(t, request, id, "tarea.planificar", async (trx, tarea, momento) => {
@@ -288,7 +284,7 @@ export async function registrarTablero(t: Tablero): Promise<void> {
       });
     });
 
-    sub.post("/api/tareas/:id/descartar", async (request) => {
+    sub.post("/api/tareas/:id/descartar", ABIERTA_A_MAQUINAS, async (request) => {
       const { id, actor } = await preparar(request, "descartar");
       const cuerpo = parsear(descartarSchema, request.body);
       return escribir(t, request, id, "tarea.descartar", async (trx, tarea, momento) => {
@@ -304,7 +300,7 @@ export async function registrarTablero(t: Tablero): Promise<void> {
       });
     });
 
-    sub.put("/api/tareas/:id/fechas", async (request) => {
+    sub.put("/api/tareas/:id/fechas", ABIERTA_A_MAQUINAS, async (request) => {
       const { id, actor } = await preparar(request, "fechas");
       const cuerpo = parsear(fechasSchema, request.body);
       return escribir(t, request, id, "tarea.fechas", async (trx, _tarea, momento) => {
@@ -328,7 +324,7 @@ export async function registrarTablero(t: Tablero): Promise<void> {
     });
 
     /** Cambia quién pide y quién resuelve: cada lista enviada sustituye a la anterior; la que no viene no cambia. */
-    sub.put("/api/tareas/:id/personas", async (request) => {
+    sub.put("/api/tareas/:id/personas", ABIERTA_A_MAQUINAS, async (request) => {
       const { id, actor, tarea: previa } = await preparar(request, "personas");
       const cuerpo = parsear(personasTareaSchema, request.body);
       if (cuerpo.solicitantes !== undefined) exigir(actor, "solicitantes", previa.aplicacion);
@@ -363,7 +359,7 @@ export async function registrarTablero(t: Tablero): Promise<void> {
     });
 
     // Del código a la tarea: qué tareas y rondas cubre una issue o PR (solo las de las aplicaciones de la persona).
-    sub.get("/api/vinculos", async (request) => {
+    sub.get("/api/vinculos", ABIERTA_A_MAQUINAS, async (request) => {
       const actor = actorDe(request);
       exigirGlobal(actor, "ver");
       return buscarCobertura(t, actor, parsear(consultaVinculosSchema, request.query));
@@ -373,7 +369,7 @@ export async function registrarTablero(t: Tablero): Promise<void> {
      * Añade una issue o PR a la ronda en curso. La primera issue de una ronda (desde «Planificadas» o
      * «Rechazadas») da, en la misma transacción, el paso a «En desarrollo» y abre la ronda.
      */
-    sub.post("/api/tareas/:id/vinculos", async (request, reply) => {
+    sub.post("/api/tareas/:id/vinculos", ABIERTA_A_MAQUINAS, async (request, reply) => {
       const { id, actor, tarea: previa } = await preparar(request, "vincular");
       const cuerpo = parsear(vincularSchema, request.body);
       const repositorio = cuerpo.repositorio ?? repositorioPorDefecto(previa.aplicacion);
@@ -496,7 +492,7 @@ export async function registrarTablero(t: Tablero): Promise<void> {
     });
 
     /** Quita un vínculo de la ronda en curso, con motivo; la ronda no se queda sin issue (ni sin PR en prueba). */
-    sub.post("/api/tareas/:id/vinculos/:vid/quitar", async (request) => {
+    sub.post("/api/tareas/:id/vinculos/:vid/quitar", ABIERTA_A_MAQUINAS, async (request) => {
       const { id, actor } = await preparar(request, "vincular");
       const vid = (request.params as { vid: string }).vid;
       const cuerpo = parsear(quitarVinculoSchema, request.body);
@@ -543,7 +539,7 @@ export async function registrarTablero(t: Tablero): Promise<void> {
     });
 
     // La llamada HTTP a la aplicación evaluada va fuera de la transacción; la columna se reconfirma con el bloqueo.
-    sub.post("/api/tareas/:id/mover", async (request) => {
+    sub.post("/api/tareas/:id/mover", ABIERTA_A_MAQUINAS, async (request) => {
       const { id, actor, tarea: previa } = await preparar(request, "mover");
       const cuerpo = parsear(moverSchema, request.body);
       exigirPaso("mover", previa.columna, cuerpo.a);
@@ -638,7 +634,7 @@ export async function registrarTablero(t: Tablero): Promise<void> {
       });
     });
 
-    sub.post("/api/tareas/:id/comentarios", async (request, reply) => {
+    sub.post("/api/tareas/:id/comentarios", ABIERTA_A_MAQUINAS, async (request, reply) => {
       const { id, actor } = await preparar(request, "comentar");
       const cuerpo = parsear(comentarioSchema, request.body);
       const detalle = await escribir(

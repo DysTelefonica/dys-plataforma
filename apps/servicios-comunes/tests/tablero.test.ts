@@ -463,6 +463,7 @@ describe("aislamiento entre aplicaciones", () => {
       ["POST", "planificar", "", { fechaPrevista: "2027-01-01", motivo: "x" }],
       ["POST", "descartar", "", { motivo: "x" }],
       ["PUT", "fechas", "", { fechaPrevista: "2027-01-01", motivo: "x" }],
+      ["PUT", "personas", "", { solicitantes: ["Persona Prueba01"] }],
       ["POST", "vinculos", "", { tipo: "issue", numero: 1 }],
       ["POST", "vinculos/1/quitar", "", { motivo: "x" }],
       ["POST", "mover", "", { a: "prueba" }],
