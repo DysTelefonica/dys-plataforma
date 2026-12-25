@@ -1,0 +1,48 @@
+name: no-conformidades-ci
+
+on:
+  pull_request:
+    paths:
+      - apps/no-conformidades/**
+      - paquetes/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .nvmrc
+      - .github/workflows/no-conformidades-ci.yml
+  push:
+    branches: [main]
+    paths:
+      - apps/no-conformidades/**
+      - paquetes/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .nvmrc
+      - .github/workflows/no-conformidades-ci.yml
+
+# Un envío nuevo a un PR cancela la ejecución anterior de ese PR; las de main nunca se cancelan.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: no-conformidades-ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter no-conformidades-web check
+      - run: pnpm --filter no-conformidades-web typecheck
+      - run: pnpm --filter no-conformidades-web test
+      - run: pnpm --filter no-conformidades-web build

@@ -1,0 +1,53 @@
+import { z } from "zod";
+
+const comoJson = (valor: string, ctx: z.RefinementCtx): unknown => {
+  try {
+    return JSON.parse(valor);
+  } catch {
+    // Sin el valor ni el error original: podrían acabar en el log.
+    ctx.addIssue({ code: "custom", message: "no es JSON válido" });
+    return z.NEVER;
+  }
+};
+
+const envSchema = z
+  .object({
+    // Sin valor se trata como producción: sin las claves de la Lanzadera no hay otra forma de entrar.
+    NODE_ENV: z.string().min(1).default("production"),
+    PORT: z.coerce.number().int().min(1).max(65535).default(8000),
+    APP_COMMIT: z.string().min(1).default("dev"),
+    /** Claves públicas de la Lanzadera (JWKS). El verificador del pase comprueba cada una al arrancar. */
+    LANZADERA_JWKS: z
+      .string()
+      .optional()
+      .transform((valor) => valor?.trim() || undefined)
+      .pipe(
+        z
+          .string()
+          .transform(comoJson)
+          .pipe(z.looseObject({ keys: z.array(z.looseObject({})).min(1, "sin claves") }))
+          .optional(),
+      ),
+  })
+  .superRefine((env, ctx) => {
+    if (!env.LANZADERA_JWKS && env.NODE_ENV !== "development" && env.NODE_ENV !== "test") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["LANZADERA_JWKS"],
+        message: "obligatoria fuera de development y test: solo se entra con el pase",
+      });
+    }
+  });
+
+export type Config = {
+  nodeEnv: string;
+  port: number;
+  commit: string;
+  /** Sin ellas, identidad simulada (solo development y test). */
+  jwks: { keys: Record<string, unknown>[] } | undefined;
+};
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const e = envSchema.parse(env);
+  return { nodeEnv: e.NODE_ENV, port: e.PORT, commit: e.APP_COMMIT, jwks: e.LANZADERA_JWKS };
+}

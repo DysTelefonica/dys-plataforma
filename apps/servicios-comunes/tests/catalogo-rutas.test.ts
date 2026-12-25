@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -527,8 +528,11 @@ describe("ficheros del catálogo", () => {
     }
   };
 
-  it("los del repositorio son válidos", () => {
-    expect(() => cargarCatalogos()).not.toThrow();
+  it("carga todos los publicados, y el de No Conformidades tiene sus 142 funciones", () => {
+    const publicados = readdirSync(new URL("../catalogo/", import.meta.url));
+    const catalogos = cargarCatalogos();
+    expect([...catalogos.keys()].map((clave) => `${clave}.json`)).toEqual(publicados.sort());
+    expect(catalogos.get("nc")?.funciones).toHaveLength(142);
   });
 
   it("se sirve cada .json de la carpeta, y nada más", () =>
