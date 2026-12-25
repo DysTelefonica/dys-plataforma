@@ -3,7 +3,9 @@ import type { ResolverIdentidad } from "./puerto.js";
 
 export const METODOS_SEGUROS = new Set(["GET", "HEAD", "OPTIONS"]);
 
-export const rutaDe = (request: FastifyRequest) => request.url.split("?")[0] ?? request.url;
+/** La ruta, sin consulta ni el origen que traiga la línea de petición: lo escribe quien llama. */
+export const rutaDe = (request: FastifyRequest) =>
+  (request.url.split("?")[0] ?? request.url).replace(/^https?:\/\/[^/]*/i, "");
 
 const bajoApi = (ruta: string) => ruta === "/api" || ruta.startsWith("/api/");
 
