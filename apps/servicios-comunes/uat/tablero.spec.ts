@@ -435,6 +435,8 @@ caso("UAT-17", async ({ browser }) => {
   await expect(f.getByText("La tarea está ahora en la ronda 2.").first()).toBeVisible();
   await expect(f.getByLabel(/Qué ha probado/)).toHaveValue("Probé la ronda 1");
   await expect(f.getByRole("button", { name: "Enviar la ficha" })).toBeDisabled();
+  // Con otra ronda, reintentar no serviría: no se propone.
+  await expect(f.getByText(/Reintente el envío/)).toHaveCount(0);
   await captura(p, "UAT-17");
   expect(guardado(id)).toBe(antes);
   // Lo mismo sin pantallazo, directo a la ficha.

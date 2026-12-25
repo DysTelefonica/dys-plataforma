@@ -45,6 +45,8 @@ export function FichaPrueba({ tarea, onVolver, onEnviada }: Props) {
   const ficha = actual?.ficha ?? null;
   const otraRonda = tarea.ronda !== ronda;
   const cerrada = tarea.columna !== "prueba" || otraRonda || ficha !== null;
+  // Con la ronda cerrada, reintentar no serviría: no se propone.
+  const sinSubir = !cerrada && coleccion.elementos.some((e) => e.error);
 
   const recargar = () => {
     void cliente.invalidateQueries({ queryKey: ["detalle", tarea.id] });
@@ -105,7 +107,7 @@ export function FichaPrueba({ tarea, onVolver, onEnviada }: Props) {
         // Puede ser que la ronda ya no sea esta: con la tarea recargada se ve si aún se puede enviar.
         recargar();
         setError(
-          `No se ha enviado la ficha: no se han podido subir ${r.faltan.map((n) => `«${n}»`).join(", ")}. ${r.motivo} Reintente el envío: solo se subirán los que faltan. Lo escrito se conserva.`,
+          `No se ha enviado la ficha: no se han podido subir ${r.faltan.map((n) => `«${n}»`).join(", ")}. ${r.motivo} Lo escrito se conserva.`,
         );
         return;
       }
@@ -214,7 +216,11 @@ export function FichaPrueba({ tarea, onVolver, onEnviada }: Props) {
       ) : (
         <p className="hint">La ronda ya tiene los {PANTALLAZOS_MAX} pantallazos permitidos.</p>
       )}
-      <ErrorFormulario mensaje={error} />
+      <ErrorFormulario
+        mensaje={
+          error && sinSubir ? `${error} Reintente el envío: solo se subirán los que faltan.` : error
+        }
+      />
       <div className="acts">
         <button type="button" className="btn" onClick={onVolver}>
           Cancelar
