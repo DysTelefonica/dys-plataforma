@@ -63,10 +63,13 @@ if (correoTramitadora !== undefined && correoTramitadora === correoAdmin) {
 const db = createDb(loadDatabaseUrl());
 try {
   // Los usuarios primero: la caché de entidades resuelve por ellos los nombres de los responsables.
-  await sembrarUsuarios(db, seedPassword, seedAdminPassword, {
-    tramitadora: correoTramitadora,
-    admin: correoAdmin,
-  });
+  await sembrarUsuarios(
+    db,
+    seedPassword,
+    seedAdminPassword,
+    { tramitadora: correoTramitadora, admin: correoAdmin },
+    !!process.env.LANZADERA_JWKS?.trim(),
+  );
   await sembrar(db);
   console.log("seed: expedientes y usuarios sintéticos listos");
 } finally {

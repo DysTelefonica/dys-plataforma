@@ -55,6 +55,8 @@ const comoJson = (valor: string, ctx: z.RefinementCtx): unknown => {
 const envObjeto = z.object({
   DATABASE_URL: z.string().min(1),
   SESSION_SECRET: z.string().min(32),
+  // Sin valor se trata como producción: sin las claves de la Lanzadera no hay otra forma de entrar.
+  NODE_ENV: z.string().min(1).default("production"),
   APP_COMMIT: z.string().min(1).default("dev"),
   TRUST_PROXY: trustProxySchema,
   PORT: z.coerce.number().int().min(1).max(65535).default(8000),
@@ -69,7 +71,7 @@ const envObjeto = z.object({
   ANEXOS_FS_RAIZ: textoOpcional,
   /** Tamaño máximo de un anexo, en MB. */
   ANEXOS_MAX_MB: z.coerce.number().int().min(1).max(10_240).default(50),
-  /** Claves públicas de la Lanzadera (JWKS). Con ellas se entra con su pase; sin ellas, inicio de sesión provisional. */
+  /** Claves públicas de la Lanzadera (JWKS). Con ellas se entra con su pase; sin ellas, inicio de sesión provisional (solo development y test). */
   LANZADERA_JWKS: textoOpcional.pipe(
     z
       .string()
@@ -85,6 +87,14 @@ const envObjeto = z.object({
 });
 
 const envSchema = envObjeto.superRefine((env, ctx) => {
+  if (!env.LANZADERA_JWKS && env.NODE_ENV !== "development" && env.NODE_ENV !== "test") {
+    ctx.addIssue({
+      code: "custom",
+      path: ["LANZADERA_JWKS"],
+      message:
+        "LANZADERA_JWKS es obligatoria fuera de development y test: ahí no hay inicio de sesión propio",
+    });
+  }
   if (env.ANEXOS_ALMACEN === "fs" && !env.ANEXOS_FS_RAIZ) {
     ctx.addIssue({
       code: "custom",
@@ -117,7 +127,7 @@ export type Config = {
   carpetaEntradaE2E: string | undefined;
   /** Almacén de anexos; sin `ANEXOS_ALMACEN`, la pestaña Anexos no puede guardar ni abrir. */
   anexos: ConfigAnexos | undefined;
-  /** Entrada con el pase de la Lanzadera; sin `LANZADERA_JWKS`, el inicio de sesión provisional. */
+  /** Entrada con el pase de la Lanzadera; sin ella, el inicio de sesión provisional (solo development y test). */
   lanzadera: ConfigLanzadera | undefined;
 };
 

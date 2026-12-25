@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { crearLanzadera, type Permiso, permisos } from "../scripts/cert/pases.js";
 import { loadConfig } from "../src/server/config.js";
 import { enlazarActor, enlazarPersona } from "../src/server/identidad/lanzadera/personas.js";
+import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
 import { crearApp, limpiarEstado, login, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
@@ -437,6 +438,32 @@ describe("suplantación", () => {
   });
 });
 
+describe("siembra", () => {
+  const CORREO = "persona501@ejemplo.invalid";
+  const sembrarDemo = (conPase: boolean) =>
+    sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS, { tramitadora: CORREO }, conPase);
+
+  it("con el pase, la cuenta de demostración de una persona real entra y conserva su enlace al resembrar", async () => {
+    await sembrarDemo(false);
+    expect((await identidad(pase())).statusCode).toBe(409);
+
+    // Una base recién creada: la cuenta nace sin mapeo y su primer pase la enlaza.
+    await bd.db.deleteFrom("expedientes.usuarios").where("email", "=", CORREO).execute();
+    await sembrarDemo(true);
+    const [demo] = (await personas()).filter((p) => p.email === CORREO);
+    expect(demo).toMatchObject({ id_lanzadera: null, usuario_red: null });
+    expect((await identidad(pase())).json().usuarioId).toBe(String(demo?.id));
+
+    await sembrarDemo(true);
+    expect(await persona(501)).toMatchObject([
+      { id: demo?.id, email: CORREO, usuario_red: "red501" },
+    ]);
+    // Las demás siguen con su mapeo sintético.
+    const sinMapeo = (await personas()).filter((p) => p.id_lanzadera === null);
+    expect(sinMapeo).toEqual([]);
+  });
+});
+
 describe("configuración", () => {
   const config = (extra: Record<string, string>) =>
     loadConfig({
@@ -445,10 +472,24 @@ describe("configuración", () => {
       ...extra,
     } as NodeJS.ProcessEnv).lanzadera;
 
-  it("sin LANZADERA_JWKS, o vacío, sigue el inicio de sesión provisional", () => {
-    expect(config({})).toBeUndefined();
-    expect(config({ LANZADERA_JWKS: " " })).toBeUndefined();
-  });
+  it.each(["development", "test"])(
+    "en %s, sin LANZADERA_JWKS, hay inicio de sesión provisional",
+    (NODE_ENV) => {
+      expect(config({ NODE_ENV })).toBeUndefined();
+      expect(config({ NODE_ENV, LANZADERA_JWKS: " " })).toBeUndefined();
+    },
+  );
+
+  it.each([{ NODE_ENV: "production" }, { NODE_ENV: "pruebas" }, {}])(
+    "con %j, sin LANZADERA_JWKS no arranca",
+    (entorno) => {
+      for (const extra of [{}, { LANZADERA_JWKS: " " }]) {
+        expect(() => config({ ...entorno, ...extra } as Record<string, string>)).toThrow(
+          "LANZADERA_JWKS es obligatoria",
+        );
+      }
+    },
+  );
 
   it("con él, la suplantación está apagada si no se pide", () => {
     const LANZADERA_JWKS = JSON.stringify(lanzadera.jwks);
