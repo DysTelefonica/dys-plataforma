@@ -86,7 +86,7 @@ describe("el CLI es un solo fichero que solo necesita Node", () => {
     expect(texto.length).toBeLessThan(700_000);
   });
 
-  it("habla con la aplicación real por HTTP y sale con los códigos 0, 1 y 2", async () => {
+  it("habla con la aplicación real por HTTP, genera el panel con los estilos incrustados y sale con los códigos 0, 1 y 2", async () => {
     const env = {
       DESARROLLO_URL: a.url,
       DESARROLLO_CLIENT_ID: todo.id,
@@ -95,6 +95,11 @@ describe("el CLI es un solo fichero que solo necesita Node", () => {
     const resumen = await correr(["resumen"], env);
     expect(resumen.codigo).toBe(0);
     expect(resumen.out).toContain("12 en total");
+    const panel = await correr(["panel", "--salida", "reunion.html"], env);
+    expect(panel.codigo).toBe(0);
+    const html = readFileSync(join(carpeta, "reunion.html"), "utf8");
+    expect(html).toContain("--pri:");
+    expect(html).toContain("Foto de los datos");
     expect((await correr(["ver", "999"], env)).codigo).toBe(1);
     expect((await correr(["ver", "abc"], env)).codigo).toBe(2);
     expect((await correr(["resumen", "--json"], env)).out.trim().startsWith("{")).toBe(true);

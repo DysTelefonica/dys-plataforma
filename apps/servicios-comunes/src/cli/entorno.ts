@@ -16,6 +16,8 @@ export type Entorno = {
   /** Error estándar. */
   err(texto: string): void;
   ahora(): Date;
+  /** El contenido de `@dys/ui/variables.css`, incrustado al compilar. */
+  variablesCss: string;
 };
 
 export type Resultado = {

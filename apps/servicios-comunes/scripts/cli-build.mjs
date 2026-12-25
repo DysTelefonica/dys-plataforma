@@ -28,6 +28,7 @@ await build({
   platform: "node",
   target: "node20",
   format: "cjs",
+  loader: { ".css": "text" },
   outfile: "dist/cli/desarrollo.cjs",
   logLevel: "warning",
   plugins: [sinIdiomasDeZod],
