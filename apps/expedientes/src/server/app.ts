@@ -1,17 +1,18 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { registrarAcceso } from "@dys/identidad";
 import {
   createFastifyLogger,
   createLogger,
   registerObservability,
   type StructuredLogger,
+  setTraceUser,
 } from "@dys/registro";
 import fastifyCookie from "@fastify/cookie";
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyPluginAsync, LogController } from "fastify";
 import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
-import { registrarAcceso } from "./acceso.js";
 import type { AlmacenAnexos } from "./almacen-anexos/index.js";
 import { registrarAlta } from "./alta.js";
 import { registrarAnexos } from "./anexos.js";
@@ -200,7 +201,9 @@ export async function buildApp({
 
   // El acceso va antes que cualquier ruta o plugin: sus hooks solo alcanzan lo registrado después.
   const identidad = crearIdentidadProvisional({ db, ahora });
-  registrarAcceso(app, identidad.resolverIdentidad, identidad.rutasPublicas);
+  registrarAcceso(app, identidad.resolverIdentidad, identidad.rutasPublicas, {
+    alResolver: (request) => setTraceUser(userContextFromIdentity(request.identidad)),
+  });
 
   app.get("/api/healthz", async (): Promise<Health> => ({ status: "ok", commit }));
   identidad.registrar(app);
