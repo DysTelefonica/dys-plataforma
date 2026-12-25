@@ -8,9 +8,12 @@ const inicio = (p: Page) => p.getByRole("heading", { name: "No Conformidades", l
 const entrado = (p: Page, nombre = NOMBRE) => p.getByText(`Ha entrado ${nombre}`, { exact: true });
 const lanzadera = (p: Page) => p.getByRole("link", { name: "Volver a la Lanzadera" });
 
-/** Rechazada: ni en la respuesta ni en la página hay nada de la persona. */
-async function sinDatos(p: Page, cuerpo: string): Promise<void> {
-  expect(Object.keys(JSON.parse(cuerpo))).toEqual(["error"]);
+const menu = (p: Page) => p.getByRole("navigation", { name: "Menú principal de No Conformidades" });
+
+/** Rechazada: ni en la respuesta ni en la página hay nada de la persona, y no hay menú. */
+async function sinDatos(p: Page, cuerpo: string, campos = ["error"]): Promise<void> {
+  expect(Object.keys(JSON.parse(cuerpo))).toEqual(campos);
+  await expect(menu(p)).toHaveCount(0);
   await expect(p.getByText("Ha entrado")).toHaveCount(0);
   await expect(p.locator("body")).not.toContainText(NOMBRE);
 }
@@ -18,11 +21,15 @@ async function sinDatos(p: Page, cuerpo: string): Promise<void> {
 test(titulo("EU01"), async ({ page: p, abrir }) => {
   const puerta = await abrir({});
   const me = await respuestaDeMe(p, () => p.goto(`${puerta.url}/nc/`));
-  expect([me.estado, JSON.parse(me.cuerpo)]).toEqual([200, { nombre: NOMBRE }]);
+  expect([me.estado, JSON.parse(me.cuerpo)]).toEqual([
+    200,
+    { nombre: NOMBRE, rol: "tecnico", tablero: false },
+  ]);
   await expect(inicio(p)).toBeVisible();
   await expect(entrado(p)).toBeVisible();
+  await expect(menu(p)).toBeVisible();
   await expect(p.getByRole("alert")).toHaveCount(0);
-  await captura(p.locator("main"), "EU01");
+  await captura(p, "EU01");
   constancia("EU01", p, puerta, me);
 });
 
@@ -139,6 +146,27 @@ test(titulo("EU10"), async ({ page: p, abrir }) => {
     await expect(entrado(p, nombre)).toBeVisible();
     await captura(p, "EU10", sufijo);
     expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+});
+
+test(titulo("EU11"), async ({ page: p, abrir }) => {
+  for (const [sufijo, modo] of [
+    ["-a-viendo", "ver"],
+    ["-b-actuando", "actuar"],
+  ] as const) {
+    const suplantacion = { actor_id_lanzadera: "7", actor_nombre: "Persona Prueba09", modo };
+    const puerta = await abrir({ cambios: { suplantacion } });
+    const me = await respuestaDeMe(p, () => p.goto(`${puerta.url}/nc/`));
+    expect(me.estado).toBe(403);
+    await expect(p.getByRole("alert")).toHaveText(
+      "No se puede entrar en No Conformidades mientras ve o actúa como otra persona. Salga antes de ese modo en la Lanzadera.",
+    );
+    await sinDatos(p, me.cuerpo, ["error", "codigo"]);
+    expect(me.cuerpo).not.toContain("Persona");
+    await captura(p.locator("main"), "EU11", sufijo);
+    constancia(`EU11${sufijo}`, p, puerta, me);
+    await lanzadera(p).click();
+    await expect(p.getByRole("heading", { name: "Lanzadera de prueba" })).toBeVisible();
   }
 });
 

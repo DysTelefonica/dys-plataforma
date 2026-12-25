@@ -21,7 +21,10 @@ describe("sin las claves de la Lanzadera", () => {
   it.each(["development", "test"])("con NODE_ENV %s entra la persona simulada", async (entorno) => {
     const app = await arrancar({ NODE_ENV: entorno });
     const res = await app.inject({ url: "/api/me" });
-    expect([res.statusCode, res.json()]).toEqual([200, { nombre: "Persona de desarrollo" }]);
+    expect([res.statusCode, res.json()]).toEqual([
+      200,
+      { nombre: "Persona de desarrollo", rol: "administrador", tablero: true },
+    ]);
     await app.close();
   });
 });
