@@ -432,7 +432,7 @@ caso("UAT-17", async ({ browser }) => {
   }
   const antes = guardado(id);
   await f.getByRole("button", { name: "Enviar la ficha" }).click();
-  await expect(f.getByText("La tarea está ahora en la ronda 2.")).toBeVisible();
+  await expect(f.getByText("La tarea está ahora en la ronda 2.").first()).toBeVisible();
   await expect(f.getByLabel(/Qué ha probado/)).toHaveValue("Probé la ronda 1");
   await expect(f.getByRole("button", { name: "Enviar la ficha" })).toBeDisabled();
   await captura(p, "UAT-17");

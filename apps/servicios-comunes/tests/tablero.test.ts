@@ -355,6 +355,7 @@ const VIAS: {
     desde: ["prueba"] as Columna[],
     llamar: (id: number, q: Quien) =>
       b.pedir(q, "POST", `/api/tareas/${id}/ficha`, {
+        ronda: 1,
         resultado,
         probado: "Probado.",
         mal: "Falla.",
