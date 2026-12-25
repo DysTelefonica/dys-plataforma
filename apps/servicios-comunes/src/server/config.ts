@@ -35,6 +35,8 @@ const jwksSchema = textoOpcional.pipe(
     .optional(),
 );
 
+const permisoSchema = z.enum(PERMISOS);
+
 const aplicacionSchema = z.strictObject({
   clave: z
     .string()
@@ -44,12 +46,10 @@ const aplicacionSchema = z.strictObject({
     ),
   nombre: z.string().trim().min(1, "nombre vacío").max(100, "nombre de más de 100 caracteres"),
   // Obligatorio y sin valor por defecto: quién tramita en cada aplicación lo decide su entrada.
-  // Basta con tener uno de ellos.
-  permisosTramitador: z
-    .array(z.enum(PERMISOS, { error: "permisosTramitador solo admite los de PERMISOS" }), {
-      error: "permisosTramitador obligatorio: lista de permisos",
-    })
-    .min(1, "permisosTramitador no puede estar vacío"),
+  // Uno, o una lista de la que basta con tener uno.
+  permisoTramitador: z.union([permisoSchema, z.array(permisoSchema).min(1)], {
+    error: "permisoTramitador obligatorio: uno de PERMISOS o una lista con alguno",
+  }),
   // Repositorio de las issues y PR de la aplicación: el que se usa si no se indica otro.
   repositorio: z
     .string({ error: "repositorio obligatorio (propietario/repo)" })

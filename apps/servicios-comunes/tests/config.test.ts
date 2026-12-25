@@ -68,7 +68,7 @@ describe("configuración", () => {
       {
         clave: "alfa",
         nombre: "Alfa",
-        permisosTramitador: ["EsUsuarioTecnico"],
+        permisoTramitador: "EsUsuarioTecnico",
         repositorio: "org-ejemplo/repo-alfa",
         ...extra,
       },
@@ -79,10 +79,13 @@ describe("configuración", () => {
     ["clave de una letra", entrada({ clave: "a" })],
     ["clave que empieza por cifra", entrada({ clave: "1alfa" })],
     ["clave repetida", JSON.stringify([...JSON.parse(entrada({})), ...JSON.parse(entrada({}))])],
-    ["sin permisosTramitador", entrada({ permisosTramitador: undefined })],
-    ["permisosTramitador desconocido", entrada({ permisosTramitador: ["EsInventado"] })],
-    ["permisosTramitador vacío", entrada({ permisosTramitador: [] })],
-    ["un permiso suelto, sin lista", entrada({ permisosTramitador: "EsUsuarioTecnico" })],
+    ["sin permisoTramitador", entrada({ permisoTramitador: undefined })],
+    ["permisoTramitador desconocido", entrada({ permisoTramitador: "EsInventado" })],
+    ["permisoTramitador con la lista vacía", entrada({ permisoTramitador: [] })],
+    [
+      "un permiso desconocido en la lista",
+      entrada({ permisoTramitador: ["EsUsuarioTecnico", "EsInventado"] }),
+    ],
     ["sin nombre", entrada({ nombre: "" })],
     ["sin repositorio", entrada({ repositorio: undefined })],
     ["repositorio sin propietario", entrada({ repositorio: "repo-alfa" })],
@@ -95,19 +98,27 @@ describe("configuración", () => {
     expect(mensaje(entorno({ APLICACIONES: valor }))).toContain("APLICACIONES");
   });
 
+  it.each([
+    ["uno solo", "EsUsuarioTecnico"],
+    ["una lista", ["EsUsuarioCalidad", "EsUsuarioAdministrador"]],
+  ])("permisoTramitador admite %s", (_caso, permisoTramitador) => {
+    const config = loadConfig(entorno({ APLICACIONES: entrada({ permisoTramitador }) }));
+    expect(config.aplicaciones[0]?.permisoTramitador).toEqual(permisoTramitador);
+  });
+
   it("acepta healthz http y https", () => {
     const valor = JSON.stringify([
       {
         clave: "alfa",
         nombre: "Alfa",
-        permisosTramitador: ["EsUsuarioTecnico"],
+        permisoTramitador: "EsUsuarioTecnico",
         repositorio: "org-ejemplo/repo-alfa",
         healthz: "https://alfa.invalid/api/healthz",
       },
       {
         clave: "beta",
         nombre: "Beta",
-        permisosTramitador: ["EsUsuarioCalidad"],
+        permisoTramitador: "EsUsuarioCalidad",
         repositorio: "org-ejemplo/repo-beta",
         healthz: "http://beta.invalid/api/healthz",
       },
@@ -130,7 +141,7 @@ describe("configuración", () => {
       PORT: `puerto-${secreto}`,
       LANZADERA_JWKS: `{ jwks-${secreto}`,
       SUPLANTACION_PERMITIDA: `si-${secreto}`,
-      APLICACIONES: `[{"clave":"apps-${secreto}","permisosTramitador":"apps-${secreto}","otro":"dir-${secreto}"}`,
+      APLICACIONES: `[{"clave":"apps-${secreto}","permisoTramitador":"apps-${secreto}","otro":"dir-${secreto}"}`,
     });
     expect(texto).toContain("APLICACIONES");
     expect(texto).toContain("LANZADERA_JWKS");
@@ -142,7 +153,7 @@ describe("configuración", () => {
           {
             clave: `Apps-${secreto}`,
             nombre: "x",
-            permisosTramitador: [`dir-${secreto}`],
+            permisoTramitador: `dir-${secreto}`,
             otro: secreto,
           },
         ]),

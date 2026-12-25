@@ -27,7 +27,7 @@ export function aplicacionesVisibles(
       if (identidad.adminGeneral) return true;
       const permisos = identidad.permisosPorAplicacion[aplicacion.clave];
       if (!permisos || permisos.EsUsuarioSinAcceso) return false;
-      return aplicacion.permisosTramitador.some((p) => permisos[p]);
+      return [aplicacion.permisoTramitador].flat().some((p) => permisos[p]);
     })
     .map(({ clave, nombre, repositorio }) => ({ clave, nombre, repositorio }));
 }

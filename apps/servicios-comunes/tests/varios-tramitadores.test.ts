@@ -15,7 +15,7 @@ beforeAll(async () => {
   ({ banco: b, cerrar } = await crearBanco(bd, {
     aplicaciones: APLICACIONES.map((a) =>
       a.clave === "alfa"
-        ? { ...a, permisosTramitador: ["EsUsuarioTecnico", "EsUsuarioCalidad"] }
+        ? { ...a, permisoTramitador: ["EsUsuarioTecnico", "EsUsuarioCalidad"] }
         : a,
     ),
   }));

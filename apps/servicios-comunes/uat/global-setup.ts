@@ -76,7 +76,7 @@ export default async function preparar(): Promise<() => Promise<void>> {
     const aplicacion = (clave: string, nombre: string) => ({
       clave,
       nombre,
-      permisosTramitador: ["EsUsuarioAdministrador"],
+      permisoTramitador: "EsUsuarioAdministrador",
       repositorio: `ejemplo/${clave}`,
       healthz,
     });
