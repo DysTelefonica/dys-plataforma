@@ -4,15 +4,17 @@ import type { Kysely } from "kysely";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Database } from "../src/server/db.js";
-import { atajos, crearBanco, crearBaseDeDatos, vaciar } from "./tablero-ayudas.js";
+import { type Abierto, abrirBanco, type Cliente } from "./maquinas-ayudas.js";
+import { atajos, crearBaseDeDatos, vaciar } from "./tablero-ayudas.js";
 
 const REPO_ALFA = "org-ejemplo/repo-alfa";
 const REPO_COMUN = "org-ejemplo/paquete-comun";
 const MOTIVO = "Se olvidó vincular la PR de corrección al cerrar la ronda.";
 
 let bd: BdTemporal<Kysely<Database>>;
-let a: Awaited<ReturnType<typeof crearBanco>>;
+let a: Abierto;
 let t: ReturnType<typeof atajos>;
+let todo: Cliente;
 let lineas: string[];
 
 beforeAll(async () => {
@@ -23,6 +25,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await vaciar(bd.db);
+  await sql`TRUNCATE desarrollo.clientes CASCADE`.execute(bd.db);
   lineas = [];
   const sink = { write: (l: string) => void lineas.push(l) };
   const logger = createLogger({
@@ -33,8 +36,9 @@ beforeEach(async () => {
     stdout: sink,
     stderr: sink,
   });
-  a = await crearBanco(bd, { logger });
+  a = await abrirBanco(bd, { logger });
   t = atajos(a.banco);
+  todo = await a.darDeAlta("ia-todo", ["leer", "actualizar", "administrar"]);
 });
 afterEach(async () => {
   await a.cerrar();
@@ -206,6 +210,32 @@ describe("añadir un vínculo olvidado a una ronda cerrada", () => {
     ).toBe(403);
     expect(await foto()).toBe(antes);
     expect(auditoria().filter((e) => e.event.action === "tarea.vincular_tarde")).toEqual([]);
+  });
+
+  it("una máquina, con cualquier alcance, recibe 403 y nada cambia", async () => {
+    const id = await t.en("rechazada");
+    const lectora = await a.darDeAlta("ia-lectora", ["leer"]);
+    const antes = await foto();
+    for (const cliente of [todo, lectora]) {
+      const res = await a.api(cliente.token, "POST", `/api/tareas/${id}/vinculos`, {
+        tipo: "pr",
+        numero: 9,
+        ronda: 1,
+        motivo: MOTIVO,
+      });
+      expect(res.statusCode, cliente.id).toBe(403);
+      expect(res.json()).toEqual({ error: "No tienes permiso para hacer esto." });
+    }
+    expect(await foto()).toBe(antes);
+  });
+
+  it("una máquina sigue vinculando en la ronda abierta como antes", async () => {
+    const id = await t.en("desarrollo");
+    const res = await a.api(todo.token, "POST", `/api/tareas/${id}/vinculos`, {
+      tipo: "pr",
+      numero: 9,
+    });
+    expect(res.statusCode).toBe(201);
   });
 
   it("sin indicar la ronda, una ronda cerrada sigue sin admitir vínculos (409), en una tarea aprobada o rechazada", async () => {
