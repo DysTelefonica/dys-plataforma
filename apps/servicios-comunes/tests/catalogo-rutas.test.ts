@@ -2,6 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { BdTemporal } from "@dys/pruebas-pg";
+import ExcelJS from "exceljs";
 import { type Kysely, sql } from "kysely";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { cargarCatalogos } from "../src/server/catalogos.js";
@@ -143,6 +144,8 @@ describe("quién puede responder", () => {
         ["GET", "/api/catalogos/alfa", undefined],
         ["PUT", "/api/catalogos/alfa/respuestas/INV-001", { decision: "queda" }],
         ["PUT", "/api/catalogos/alfa/terminado", { terminado: true }],
+        ["GET", "/api/catalogos/alfa/resultados", undefined],
+        ["GET", "/api/catalogos/alfa/resultados.xlsx", undefined],
       ] as const) {
         const res = await m.banco.app.inject({
           method,
@@ -222,6 +225,12 @@ describe("responder", () => {
     expect(await de("admin", "alfa")).toBe("queda");
     expect(await de("admin", "beta")).toBe("depreca");
     expect(await de("alfa", "alfa")).toBe("nose");
+
+    await b.pedir("admin", "PUT", "/api/catalogos/alfa/terminado", { terminado: true });
+    const terminado = async (app: string) =>
+      (await b.pedir("admin", "GET", `/api/catalogos/${app}`)).json().terminado;
+    expect(await terminado("alfa")).toBe(true);
+    expect(await terminado("beta")).toBe(false);
   });
 
   it.each<[string, string, unknown]>([
@@ -298,6 +307,104 @@ describe("«He terminado» y el progreso", () => {
       await n.cerrar();
       await rm(otra, { recursive: true, force: true });
     }
+  });
+});
+
+describe("resultados", () => {
+  const RUTAS = ["/api/catalogos/alfa/resultados", "/api/catalogos/alfa/resultados.xlsx"];
+
+  /** Dos personas discrepan en INV-001; una comenta INV-002 sin decidir. Lo de beta no debe salir. */
+  async function sembrar() {
+    await responder("alfa", "alfa", "INV-001", { decision: "queda", comentario: "A diario" });
+    await responder("alfa", "alfa", "INV-003", { decision: "nose" });
+    await b.pedir("alfa", "PUT", "/api/catalogos/alfa/terminado", { terminado: true });
+    await responder("otroPermiso", "alfa", "INV-001", { decision: "depreca" });
+    await responder("otroPermiso", "alfa", "INV-002", { decision: null, comentario: "=1+1" });
+    // La misma persona que responde alfa, en otra aplicación.
+    const pase = { permisos: [{ clave: "beta", permisos: ["EsUsuarioCalidad"] }] };
+    const enBeta = await responder("alfa", "beta", "INV-002", { decision: "queda" }, { pase });
+    expect(enBeta.statusCode).toBe(200);
+    // Participó y lo borró todo: ya no cuenta.
+    await responder("alfa2", "alfa", "INV-001", { decision: "queda" });
+    await responder("alfa2", "alfa", "INV-001", { decision: null });
+  }
+
+  it("solo los ve el administrador general, y no mientras ve como otra persona", async () => {
+    await sembrar();
+    for (const url of RUTAS) {
+      expect((await b.pedir("admin", "GET", url)).statusCode, url).toBe(200);
+      const res = await b.pedir("alfa", "GET", url);
+      expect(res.statusCode, url).toBe(403);
+      expect(res.body, url).not.toContain("A diario");
+      expect((await b.pedir("beta", "GET", url)).statusCode, url).toBe(404);
+      const pase = { suplantacion: { ...ACTOR, modo: "ver" as const } };
+      expect((await b.pedir("alfa", "GET", url, undefined, { pase })).statusCode, url).toBe(403);
+    }
+  });
+
+  it("cuenta por función, con los comentarios y el progreso de quien ha participado", async () => {
+    await sembrar();
+    const r = (await b.pedir("admin", "GET", RUTAS[0] as string)).json();
+    expect(r.personas).toEqual([
+      { id: "2", nombre: "Persona Prueba03", respondidas: 2, terminado: true },
+      { id: "7", nombre: "Persona Prueba08", respondidas: 1, terminado: false },
+    ]);
+    expect(r.resultados).toEqual([
+      {
+        id: "INV-001",
+        queda: 1,
+        depreca: 1,
+        nose: 0,
+        sinRespuesta: 0,
+        comentarios: [{ persona: "Persona Prueba03", decision: "queda", texto: "A diario" }],
+      },
+      {
+        id: "INV-002",
+        queda: 0,
+        depreca: 0,
+        nose: 0,
+        sinRespuesta: 2,
+        comentarios: [{ persona: "Persona Prueba08", decision: null, texto: "=1+1" }],
+      },
+      { id: "INV-003", queda: 0, depreca: 0, nose: 1, sinRespuesta: 1, comentarios: [] },
+    ]);
+  });
+
+  it("el Excel lleva una fila por persona y función, y un comentario nunca es una fórmula", async () => {
+    await sembrar();
+    const res = await b.pedir("admin", "GET", RUTAS[1] as string);
+    expect(res.headers["content-type"]).toBe(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
+    expect(res.headers["content-disposition"]).toBe(
+      'attachment; filename="catalogo-alfa-20270110.xlsx"',
+    );
+    const libro = new ExcelJS.Workbook();
+    await libro.xlsx.load(res.rawPayload as unknown as ExcelJS.Buffer);
+    const filas: unknown[][] = [];
+    libro.worksheets[0]?.eachRow((fila) => {
+      filas.push(Array.from({ length: 8 }, (_, i) => fila.getCell(i + 1).value));
+    });
+    const [una, dos, tres] = [1, 2, 3].map((n) => [`INV-00${n}`, "General", `Función 00${n}`]);
+    expect(filas).toEqual([
+      ["Persona", "Función", "Área", "Nombre de la función"].concat([
+        "Decisión",
+        "Comentario",
+        "Ha terminado",
+        "Versión",
+      ]),
+      ["Persona Prueba03", ...(una as string[]), "Se queda", "A diario", "Sí", "2027-001"],
+      ["Persona Prueba03", ...(tres as string[]), "No lo sé", null, "Sí", "2027-001"],
+      ["Persona Prueba08", ...(una as string[]), "Se depreca", null, "No", "2027-001"],
+      ["Persona Prueba08", ...(dos as string[]), null, "=1+1", "No", "2027-001"],
+    ]);
+  });
+
+  it("sin participantes, los resultados salen vacíos", async () => {
+    const r = (await b.pedir("admin", "GET", RUTAS[0] as string)).json();
+    expect(r.personas).toEqual([]);
+    expect(r.resultados[0]).toMatchObject({ queda: 0, sinRespuesta: 0 });
+    expect((await b.pedir("admin", "GET", RUTAS[1] as string)).statusCode).toBe(200);
   });
 });
 

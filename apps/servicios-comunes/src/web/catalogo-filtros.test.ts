@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { Funcion, Respuesta } from "../shared/catalogo";
-import { filtrarFunciones, notaDeUso, progreso, progresoPorArea } from "./catalogo-filtros";
+import type { Funcion, Respuesta, ResultadoFuncion } from "../shared/catalogo";
+import {
+  filtrarFunciones,
+  filtrarResultados,
+  hayDiscrepancia,
+  notaDeUso,
+  progreso,
+  progresoPorArea,
+} from "./catalogo-filtros";
 
 const f = (id: string, area: string, nombre: string, extra: Partial<Funcion> = {}): Funcion => ({
   id,
@@ -111,5 +118,39 @@ describe("notaDeUso", () => {
     expect(notaDeUso("sin_uso")).toBe(
       "Nota del equipo técnico: no hemos encontrado ninguna forma de usar esta función hoy o parece no funcionar.",
     );
+  });
+});
+
+const res = (id: string, queda: number, depreca: number, nose = 0): ResultadoFuncion => ({
+  id,
+  queda,
+  depreca,
+  nose,
+  sinRespuesta: 0,
+  comentarios: [],
+});
+const RESULTADOS = [
+  res("EXP-008", 2, 1),
+  res("EXP-014", 3, 0),
+  res("EXP-016", 0, 2, 1),
+  res("EXP-017", 1, 1),
+];
+
+describe("resultados", () => {
+  it("hay discrepancia cuando unas personas dicen «se queda» y otras «se depreca»", () => {
+    expect(hayDiscrepancia(res("x", 1, 1))).toBe(true);
+    expect(hayDiscrepancia(res("x", 3, 0, 2))).toBe(false);
+    expect(hayDiscrepancia(res("x", 0, 2, 1))).toBe(false);
+  });
+
+  it("filtra por área y por discrepancia, y une cada resultado con su función", () => {
+    const filas = (area: string, soloDiscrepancias: boolean) =>
+      filtrarResultados(FUNCIONES, RESULTADOS, { area, soloDiscrepancias }).map(
+        (x) => x.funcion.id,
+      );
+    expect(filas("", false)).toEqual(["EXP-008", "EXP-014", "EXP-016", "EXP-017"]);
+    expect(filas("a2", false)).toEqual(["EXP-016", "EXP-017"]);
+    expect(filas("", true)).toEqual(["EXP-008", "EXP-017"]);
+    expect(filas("a2", true)).toEqual(["EXP-017"]);
   });
 });

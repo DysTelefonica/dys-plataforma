@@ -4,6 +4,7 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Me } from "../shared/me";
 import { App } from "./App";
+import type { RutaCatalogo } from "./catalogo-ruta";
 
 /** Entra en una aplicación, pero no tiene papel en el tablero. */
 const SIN_PAPEL: Me = {
@@ -14,7 +15,7 @@ const SIN_PAPEL: Me = {
   aplicaciones: [],
 };
 
-function pintar(me: Me, catalogo: { clave: string | null } | null): string {
+function pintar(me: Me, catalogo: RutaCatalogo | null): string {
   const cliente = new QueryClient();
   cliente.setQueryData(["me"], me);
   cliente.setQueryData(
@@ -31,7 +32,7 @@ function pintar(me: Me, catalogo: { clave: string | null } | null): string {
 
 describe("el catálogo de funciones", () => {
   it("lo ve quien no tiene papel en el tablero, que sigue cerrado para esa persona", () => {
-    const html = pintar(SIN_PAPEL, { clave: null });
+    const html = pintar(SIN_PAPEL, { clave: null, resultados: false });
     expect(html).toContain("Ha respondido 1 de 3 funciones.");
     expect(html).not.toContain("Sin acceso");
     expect(pintar(SIN_PAPEL, null)).toContain("Sin acceso a las tareas de desarrollo");
@@ -42,7 +43,7 @@ describe("el catálogo de funciones", () => {
     ["actuar", "queda registrada con el nombre de ambas personas"],
   ] as const)("en modo «%s» la franja habla del catálogo, no de tareas", (mode, texto) => {
     const me: Me = { ...SIN_PAPEL, impersonation: { actor: "Persona Prueba09", mode } };
-    const html = pintar(me, { clave: null });
+    const html = pintar(me, { clave: null, resultados: false });
     expect(html).toContain(texto);
     expect(html).not.toContain("ficha");
   });

@@ -1,4 +1,4 @@
-import type { Decision, Funcion, Respuesta } from "../shared/catalogo";
+import type { Decision, Funcion, Respuesta, ResultadoFuncion } from "../shared/catalogo";
 
 export type EstadoFiltro = "todas" | "pend" | "resp" | Decision;
 export type FiltroFunciones = { estado: EstadoFiltro; area: string; texto: string };
@@ -63,3 +63,23 @@ const NOTAS_USO: Record<string, string> = {
 };
 /** `normal`, o un valor que esta pantalla no conoce, no lleva nota. */
 export const notaDeUso = (uso: Funcion["uso"]): string | null => NOTAS_USO[uso] ?? null;
+
+/** Discrepan cuando unas personas dicen «se queda» y otras «se depreca». */
+export const hayDiscrepancia = (r: Pick<ResultadoFuncion, "queda" | "depreca">) =>
+  r.queda > 0 && r.depreca > 0;
+
+/** Cada resultado con su función, filtrado por área y, si se pide, solo las que discrepan. */
+export function filtrarResultados(
+  funciones: Funcion[],
+  resultados: ResultadoFuncion[],
+  { area, soloDiscrepancias }: { area: string; soloDiscrepancias: boolean },
+): { funcion: Funcion; resultado: ResultadoFuncion }[] {
+  const porId = new Map(funciones.map((f) => [f.id, f]));
+  return resultados.flatMap((resultado) => {
+    const funcion = porId.get(resultado.id);
+    if (!funcion) return [];
+    if (area && funcion.area !== area) return [];
+    if (soloDiscrepancias && !hayDiscrepancia(resultado)) return [];
+    return [{ funcion, resultado }];
+  });
+}
