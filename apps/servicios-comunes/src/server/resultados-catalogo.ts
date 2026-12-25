@@ -96,7 +96,10 @@ const COLUMNAS = [
   { header: "Versión", width: 10 },
 ];
 
-/** Una fila por persona y función con respuesta (decisión o comentario), por persona y función. */
+const AVISO =
+  "Solo aparecen las personas que han participado: quien todavía no ha respondido nada no está en esta lista.";
+
+/** El aviso, la cabecera y una fila por persona y función con respuesta (decisión o comentario), por persona y función. */
 export async function libroDeResultados(
   db: Kysely<Database>,
   aplicacion: string,
@@ -121,10 +124,11 @@ export async function libroDeResultados(
     }),
   );
   const libro = new ExcelJS.Workbook();
-  const hoja = libro.addWorksheet("Respuestas", { views: [{ state: "frozen", ySplit: 1 }] });
-  hoja.columns = COLUMNAS;
-  hoja.getRow(1).font = { bold: true };
-  hoja.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: COLUMNAS.length } };
+  const hoja = libro.addWorksheet("Respuestas", { views: [{ state: "frozen", ySplit: 2 }] });
+  hoja.columns = COLUMNAS.map(({ width }) => ({ width }));
+  hoja.addRow([AVISO]);
+  hoja.addRow(COLUMNAS.map((c) => c.header)).font = { bold: true };
+  hoja.autoFilter = { from: { row: 2, column: 1 }, to: { row: 2, column: COLUMNAS.length } };
   hoja.addRows(filas);
   return { libro: Buffer.from(await libro.xlsx.writeBuffer()), filas: filas.length };
 }

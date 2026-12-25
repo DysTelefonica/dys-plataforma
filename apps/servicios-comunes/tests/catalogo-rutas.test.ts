@@ -387,6 +387,7 @@ describe("resultados", () => {
       filas.push(Array.from({ length: 8 }, (_, i) => fila.getCell(i + 1).value));
     });
     const [una, dos, tres] = [1, 2, 3].map((n) => [`INV-00${n}`, "General", `Función 00${n}`]);
+    expect(filas.shift()?.[0]).toMatch(/^Solo aparecen las personas que han participado/);
     expect(filas).toEqual([
       ["Persona", "Función", "Área", "Nombre de la función"].concat([
         "Decisión",
