@@ -91,6 +91,8 @@ pnpm --filter servicios-comunes dev    # servidor en :8000 y Vite; la web en /de
 docker build -f apps/servicios-comunes/Dockerfile --build-arg APP_COMMIT=<sha> .   # desde la raíz
 ```
 
+Al parar el contenedor (`SIGTERM`), el servidor deja de aceptar peticiones, termina las que están en curso, cierra la base y sale con 0. Si en 8 s no ha acabado, sale con 1, antes de que Docker lo mate a los 10.
+
 ## Entrada de máquinas
 
 Para que una IA use la API sin una persona. Independiente del pase: nunca se mezclan, y si una petición trae un pase y un `Bearer` a la vez se rechaza con 401.
