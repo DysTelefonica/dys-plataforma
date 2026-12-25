@@ -114,7 +114,12 @@ export function createDb(databaseUrl: string, logger?: StructuredLogger): Kysely
   pool.on("error", (err) => {
     // 57P01: el servidor cerró la conexión al apagarse; no es un fallo de la aplicación.
     if ((err as { code?: string }).code === "57P01") return;
-    logger?.error("dependency.pool_error", "Unexpected idle PostgreSQL pool error", err, {
+    // Las órdenes de consola no llevan logger: basta el código, porque el mensaje puede llevar datos.
+    if (!logger) {
+      console.error("Unexpected idle PostgreSQL pool error", (err as { code?: string }).code ?? "");
+      return;
+    }
+    logger.error("dependency.pool_error", "Unexpected idle PostgreSQL pool error", err, {
       category: "dependency",
       dependency: { type: "database", target: "postgresql", operation: "pool" },
     });
