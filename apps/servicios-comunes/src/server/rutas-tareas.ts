@@ -23,6 +23,7 @@ import type { Database } from "./db.js";
 import { responderError } from "./errores.js";
 import { diaMadrid } from "./fechas.js";
 import { actorDeMaquina, actorDePersona } from "./reglas.js";
+import { registrarInforme } from "./rutas-informe.js";
 import { registrarPantallazos } from "./rutas-pantallazos.js";
 import {
   actorDe,
@@ -654,6 +655,7 @@ export async function registrarTablero(t: Tablero): Promise<void> {
       return reply.code(201).send(detalle);
     });
 
+    registrarInforme(t, sub);
     registrarPantallazos(t, sub, preparar);
   });
 }
