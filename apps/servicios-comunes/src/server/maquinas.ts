@@ -71,6 +71,8 @@ export type VerificarSecreto = (hashDelSecreto: string, secreto: string) => Prom
 
 export type OpcionesMaquinas = {
   verificar?: VerificarSecreto;
+  /** Crea el hash de relleno al arrancar; se inyecta en las pruebas para que falle. */
+  cifrar?: (texto: string) => Promise<string>;
   limites?: OpcionesLimite;
 };
 
@@ -83,22 +85,21 @@ export type EntradaMaquina = {
   registrarRutas(): void;
 };
 
-export function crearEntradaMaquina(
+export async function crearEntradaMaquina(
   app: FastifyInstance,
   db: Kysely<Database>,
   ahora: () => Date,
   secretoJwt: string | undefined,
   aplicaciones: readonly Aplicacion[],
-  { verificar = verify, limites = LIMITES_POR_DEFECTO }: OpcionesMaquinas = {},
-): EntradaMaquina {
+  { verificar = verify, cifrar = hash, limites = LIMITES_POR_DEFECTO }: OpcionesMaquinas = {},
+): Promise<EntradaMaquina> {
   app.decorateRequest("maquina", null);
   const clave = secretoJwt ? new TextEncoder().encode(secretoJwt) : undefined;
   const limitador = crearLimitador(ahora, limites);
   const segundos = () => Math.floor(ahora().getTime() / 1000);
   // Hash con los mismos parámetros que los reales: verificarlo cuando el cliente no existe iguala el trabajo.
-  const relleno = clave ? hash(randomBytes(16).toString("hex")) : undefined;
-  // Si el relleno no se llega a esperar (entrada apagada), que su error no tumbe el proceso.
-  relleno?.catch(() => {});
+  // Si no se puede crear, el servicio no arranca: sin él, un cliente desconocido se distinguiría de los demás.
+  const relleno = clave ? await cifrar(randomBytes(16).toString("hex")) : undefined;
 
   const cliente = (clientId: string) =>
     db
@@ -138,11 +139,14 @@ export function crearEntradaMaquina(
         return reply.code(400).send({ error: "Petición no válida: client_id, client_secret." });
       }
       const { client_id: id, client_secret: secreto } = cuerpo.data;
-      const fila = FORMATO_CLIENT_ID.test(id) ? await cliente(id) : undefined;
-      // Una sola verificación argon2 en todos los casos: cliente inexistente, secreto erróneo, revocado o caducado.
-      const coincide = await verificar(fila?.secreto_hash ?? (await relleno), secreto).catch(
-        () => false,
+      const fila = await (FORMATO_CLIENT_ID.test(id) ? cliente(id) : undefined)?.catch(
+        (error: unknown) => {
+          veredicto.anular();
+          throw error;
+        },
       );
+      // Una sola verificación argon2 en todos los casos: cliente inexistente, secreto erróneo, revocado o caducado.
+      const coincide = await verificar(fila?.secreto_hash ?? relleno, secreto).catch(() => false);
       // El motivo solo va al registro: la respuesta es siempre la misma.
       const motivo = !fila
         ? "desconocido"
