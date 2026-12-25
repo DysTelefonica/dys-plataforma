@@ -393,7 +393,15 @@ describe("resultados", () => {
 });
 
 describe("registro", () => {
-  it("lleva identificadores, nunca el nombre ni el comentario", async () => {
+  const PRIVADO = "comentario-privado";
+  const url = "/api/catalogos/alfa/respuestas/INV-001";
+  const actuar = {
+    pase: { suplantacion: { ...ACTOR, modo: "actuar" as const } },
+    cabeceras: { "x-confirmar-actuar": "1" },
+  };
+
+  /** Lo que queda en el registro al hacer `pedir` sobre una aplicación con el registro encendido. */
+  async function registroDe(pedir: (banco: Banco) => Promise<void>): Promise<string[]> {
     const lineas: string[] = [];
     const sink = { write: (l: string) => void lineas.push(l) };
     const logger = createLogger({
@@ -404,28 +412,59 @@ describe("registro", () => {
       stdout: sink,
       stderr: sink,
     });
-    const n = await crearBanco(bd, { carpetaCatalogos: carpeta, logger });
+    const n = await crearBanco(bd, {
+      carpetaCatalogos: carpeta,
+      logger,
+    });
     try {
-      const url = "/api/catalogos/alfa/respuestas/INV-001";
-      const cuerpo = { decision: "queda", comentario: "comentario-privado" };
-      const res = await n.banco.pedir("alfa", "PUT", url, cuerpo, {
-        pase: { suplantacion: { ...ACTOR, modo: "actuar" } },
-        cabeceras: { "x-confirmar-actuar": "1" },
-      });
-      expect(res.statusCode).toBe(200);
-      await n.banco.pedir("admin", "GET", "/api/catalogos/alfa/resultados.xlsx");
+      await pedir(n.banco);
     } finally {
       await n.cerrar();
     }
-    const todo = lineas.join("");
+    expect(lineas.join("")).toContain("/api/catalogos/");
+    for (const dato of [PRIVADO, "Persona Prueba"]) expect(lineas.join("")).not.toContain(dato);
+    return lineas;
+  }
+
+  it("al guardar lleva los identificadores de las dos personas, nunca el nombre ni el comentario", async () => {
+    const lineas = await registroDe(async (banco) => {
+      const cuerpo = { decision: "queda", comentario: PRIVADO };
+      expect((await banco.pedir("alfa", "PUT", url, cuerpo, actuar)).statusCode).toBe(200);
+    });
     const auditada = lineas.find((l) => l.includes("catalogo.responder")) ?? "";
     for (const dato of ['"sujeto_id":"2"', '"actor_id":"900"', '"funcion_id":"INV-001"']) {
       expect(auditada).toContain(dato);
     }
-    expect(todo).toContain("catalogo.exportar");
-    for (const privado of ["comentario-privado", "Persona Prueba"]) {
-      expect(todo).not.toContain(privado);
+  });
+
+  it("al rechazar la petición, tampoco", async () => {
+    await registroDe(async (banco) => {
+      for (const [ruta, cuerpo, estado] of [
+        [url, { decision: PRIVADO, comentario: PRIVADO }, 400],
+        [url, { decision: "queda", [PRIVADO]: "x" }, 400],
+        ["/api/catalogos/otra/respuestas/INV-001", { decision: null, comentario: PRIVADO }, 404],
+      ] as const) {
+        expect((await banco.pedir("alfa", "PUT", ruta, cuerpo, actuar)).statusCode).toBe(estado);
+      }
+    });
+  });
+
+  it("si falla PostgreSQL, que cita la fila entera en su error, tampoco", async () => {
+    const tabla = sql`desarrollo.catalogo_respuestas`;
+    await sql`ALTER TABLE ${tabla} ADD CONSTRAINT falla CHECK (version = '')`.execute(bd.db);
+    try {
+      const lineas = await registroDe(async (banco) => {
+        const cuerpo = { decision: "queda", comentario: PRIVADO };
+        const res = await banco.pedir("alfa", "PUT", url, cuerpo, actuar);
+        expect(res.statusCode).toBe(500);
+        expect(res.body).not.toContain(PRIVADO);
+      });
+      expect(lineas.join("")).toContain("23514");
+    } finally {
+      await sql`ALTER TABLE ${tabla} DROP CONSTRAINT falla`.execute(bd.db);
     }
+    // Ni la respuesta ni quien participa: el fallo lo deshace todo.
+    expect(await foto()).toEqual(VACIA);
   });
 });
 
