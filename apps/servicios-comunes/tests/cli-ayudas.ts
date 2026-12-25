@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,6 +16,11 @@ import { atajos, JPEG, PNG } from "./tablero-ayudas.js";
 const CARPETA_INICIAL = process.cwd();
 
 export type Salida = { codigo: number; out: string; err: string };
+
+export const VARIABLES_UI = readFileSync(
+  new URL("../../../paquetes/ui/src/variables.css", import.meta.url),
+  "utf8",
+);
 
 export type BancoCli = Abierto & {
   url: string;
@@ -75,6 +81,7 @@ export async function abrirBancoCli(
             err += t;
           },
           ahora: () => a.ahora(),
+          variablesCss: VARIABLES_UI,
         };
         const codigo = await ejecutar(args, entorno);
         return { codigo, out, err };

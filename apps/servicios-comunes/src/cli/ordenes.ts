@@ -654,6 +654,62 @@ export const ORDENES: Orden[] = [
     rutas: ["GET /api/informe"],
   },
   {
+    nombre: "panel",
+    grupo: "informar",
+    resumen: "Genera un HTML con gráficos y filtros para una reunión.",
+    cuando: "Para proyectar o imprimir el estado. Se abre sin conexión y sin servidor.",
+    alcance: "leer",
+    escribe: false,
+    posicionales: [],
+    opciones: [
+      {
+        nombre: "salida",
+        tipo: "ruta",
+        obligatorio: true,
+        ayuda: "Fichero HTML que se escribe.",
+        ejemplo: "reunion.html",
+      },
+      {
+        nombre: "titulo",
+        tipo: "texto",
+        ayuda: "Título del panel.",
+        ejemplo: "Reunión de seguimiento",
+      },
+      desde,
+      hasta,
+      aplicaciones,
+      {
+        nombre: "secciones",
+        tipo: "texto",
+        ayuda:
+          "Secciones y orden: resumen, hecho, encurso, falta, retrasadas, evolucion, aplicaciones, personas.",
+        ejemplo: "resumen,hecho,retrasadas",
+      },
+      {
+        nombre: "config",
+        tipo: "ruta",
+        ayuda: "Fichero JSON con las mismas opciones, para repetir un panel en cada reunión.",
+        ejemplo: "panel.json",
+      },
+      { nombre: "trazabilidad", tipo: "bandera", ayuda: "Incluye las issues y PR de cada tarea." },
+      {
+        nombre: "nombres",
+        tipo: "bandera",
+        ayuda: "Incluye nombres de solicitantes y resolutores.",
+      },
+    ],
+    ejemplos: [{ orden: "desarrollo panel --salida reunion.html --titulo Seguimiento" }],
+    errores: [
+      {
+        cuando: "No se puede escribir el fichero.",
+        solucion:
+          "Comprueba que la carpeta existe y que el fichero no está abierto en otro programa.",
+      },
+    ],
+    sinonimos: ["cuadro", "dashboard", "html", "presentacion", "cuadro-de-mando"],
+    rutas: [],
+  },
+  {
     nombre: "exportar",
     grupo: "informar",
     resumen: "Escribe todos los datos en JSON (informe y tareas con detalle).",
@@ -715,7 +771,7 @@ export const ORDENES: Orden[] = [
         nombre: "tema",
         tipo: "texto",
         ayuda:
-          "Un tema (recetas, columnas, errores, noexiste, entorno, seguridad, informe) o el nombre de una orden.",
+          "Un tema (recetas, columnas, errores, noexiste, entorno, seguridad, informe, panel) o el nombre de una orden.",
         ejemplo: "columnas",
       },
     ],

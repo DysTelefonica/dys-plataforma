@@ -129,7 +129,7 @@ describe("la guía: todos sus ejemplos se ejecutan contra la aplicación real", 
   it("guia <tema> y ayuda <orden> existen para todos los temas y órdenes, con los mismos datos", () => {
     for (const t of NOMBRES_TEMAS) expect(guiaTema(t), t).toBeTruthy();
     for (const o of ORDENES) {
-      // Si un tema se llama como la orden (informe, exportar), `guia` da el tema y `ayuda` la orden.
+      // Si un tema se llama como la orden (informe, panel, exportar), `guia` da el tema y `ayuda` la orden.
       if (!NOMBRES_TEMAS.includes(o.nombre)) expect(guiaTema(o.nombre)).toBe(ayudaOrden(o));
       expect(ayudaOrden(o)).toContain(uso(o));
       expect(ayudaOrden(o)).toContain("Ejemplos:");

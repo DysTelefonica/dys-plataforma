@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { z } from "zod";
 import { type Informe, informeSchema, VERSION_INFORME } from "../shared/informe.js";
 import type { YoMaquina } from "../shared/maquinas.js";
 import {
@@ -17,8 +18,14 @@ import { ErrorCli, type Peticion } from "./cliente.js";
 import type { Contexto, Resultado } from "./entorno.js";
 import { lineaTarea, textoDetalle, textoResumen, textoTraza } from "./formatos.js";
 import { informeMarkdown } from "./informe-md.js";
+import {
+  generarPanel,
+  SECCIONES_PANEL,
+  SECCIONES_POR_DEFECTO,
+  type SeccionPanel,
+} from "./panel.js";
 import { avisoDePaso } from "./pasos.js";
-import { AVISO_DATOS_INTERNOS, dato, leerFecha, limpiar } from "./texto.js";
+import { AVISO_DATOS_INTERNOS, dato, leerFecha, limpiar, parecidos } from "./texto.js";
 
 /* Lo que hace cada orden. Las definiciones (qué acepta, ejemplos, errores) están en ordenes.ts. */
 
@@ -810,7 +817,7 @@ async function personasOrden(ctx: Contexto): Promise<Resultado> {
   ]);
 }
 
-/* ---- informe, exportar ---- */
+/* ---- informe, panel, exportar ---- */
 function consultaInforme(
   ctx: Contexto,
   extra: {
@@ -860,7 +867,138 @@ async function informeOrden(ctx: Contexto): Promise<Resultado> {
   return {
     json: informe,
     texto: informeMarkdown(informe).split("\n"),
-    siguiente: [`${PAR} informe --json`],
+    siguiente: [
+      `${PAR} panel --salida reunion.html --titulo "Reunión de seguimiento"`,
+      `${PAR} informe --json`,
+    ],
+  };
+}
+
+const configPanelSchema = z.strictObject({
+  titulo: z.string().min(1).max(200).optional(),
+  desde: z.string().optional(),
+  hasta: z.string().optional(),
+  aplicacion: z.union([z.string(), z.array(z.string())]).optional(),
+  secciones: z.union([z.string(), z.array(z.string())]).optional(),
+  trazabilidad: z.boolean().optional(),
+  nombres: z.boolean().optional(),
+});
+
+function listaDe(v: string | string[] | undefined): string[] {
+  return (Array.isArray(v) ? v : (v ?? "").split(",")).map((s) => s.trim()).filter(Boolean);
+}
+
+function seccionesDe(texto: string[], nombres: boolean): SeccionPanel[] {
+  if (texto.length === 0)
+    return [...SECCIONES_POR_DEFECTO, ...(nombres ? (["personas"] as const) : [])];
+  const nombresValidos = SECCIONES_PANEL as readonly string[];
+  return texto.map((s) => {
+    const n = s
+      .toLowerCase()
+      .replace(/[\s_-]/g, "")
+      .replace(/^en?curso$/, "encurso")
+      .replace(/^loquefalta$/, "falta")
+      .replace(/^evolución$/, "evolucion");
+    if (!nombresValidos.includes(n)) {
+      const cerca = parecidos(n, nombresValidos)[0];
+      throw new ErrorCli(`La sección «${s}» no existe.`, 2, [
+        ...(cerca ? [`¿Querías decir «${cerca}»?`] : []),
+        `Las secciones son: ${SECCIONES_PANEL.join(", ")}.`,
+      ]);
+    }
+    return n as SeccionPanel;
+  });
+}
+
+async function panelOrden(ctx: Contexto): Promise<Resultado> {
+  const o = ctx.valores.opciones;
+  let config: z.infer<typeof configPanelSchema> = {};
+  const rutaConfig = textoOpc(ctx, "config");
+  if (rutaConfig) {
+    let crudo: unknown;
+    try {
+      crudo = JSON.parse(readFileSync(resolve(rutaConfig), "utf8").replace(/^\uFEFF/, ""));
+    } catch {
+      throw new ErrorCli(
+        `No se puede leer el fichero de configuración «${rutaConfig}» (o no es JSON).`,
+        2,
+        [
+          'Es un JSON como {"titulo":"Seguimiento","aplicacion":["alfa"],"secciones":["resumen","hecho"]}',
+        ],
+      );
+    }
+    const r = configPanelSchema.safeParse(crudo);
+    if (!r.success) {
+      throw new ErrorCli(
+        `El fichero de configuración no es válido: ${r.error.issues.map((i) => i.path.join(".") || "(raíz)").join(", ")}.`,
+        2,
+        ["Campos admitidos: titulo, desde, hasta, aplicacion, secciones, trazabilidad, nombres."],
+      );
+    }
+    config = r.data;
+  }
+  const fechaDe = (nombre: "desde" | "hasta") => {
+    const v = (o[nombre] as string | undefined) ?? config[nombre];
+    if (v === undefined) return undefined;
+    const f = leerFecha(v);
+    if (!f) throw new ErrorCli(`${nombre}: «${v}» no es una fecha.`, 2);
+    return f;
+  };
+  const nombres = o.nombres === true || config.nombres === true;
+  const trazabilidad = o.trazabilidad === true || config.trazabilidad === true;
+  const apps =
+    listaOpc(ctx, "aplicacion").length > 0
+      ? listaOpc(ctx, "aplicacion")
+      : listaDe(config.aplicacion);
+  const secciones = seccionesDe(
+    o.secciones !== undefined ? listaDe(o.secciones as string) : listaDe(config.secciones),
+    nombres,
+  );
+  const titulo = limpiar(
+    (o.titulo as string | undefined) ?? config.titulo ?? "Panel de desarrollo",
+  );
+  const salida = o.salida as string;
+  const informe = await leerInforme(
+    ctx,
+    consultaInforme(ctx, {
+      nombres,
+      trazabilidad,
+      desde: fechaDe("desde"),
+      hasta: fechaDe("hasta"),
+      aplicacion: apps,
+    }),
+  );
+  const html = generarPanel(informe, { titulo, secciones, variablesCss: ctx.entorno.variablesCss });
+  const destino = resolve(salida);
+  try {
+    mkdirSync(dirname(destino), { recursive: false });
+  } catch {
+    /* la carpeta ya existe, que es lo normal */
+  }
+  try {
+    writeFileSync(destino, html, "utf8");
+  } catch {
+    throw new ErrorCli(`No se puede escribir «${salida}».`, 1, [
+      "Comprueba que la carpeta existe y que el fichero no está abierto en otro programa.",
+    ]);
+  }
+  return {
+    json: {
+      salida: destino,
+      bytes: Buffer.byteLength(html),
+      generadoEn: informe.generadoEn,
+      secciones,
+    },
+    texto: [
+      `Panel escrito en ${salida} (${Math.ceil(Buffer.byteLength(html) / 1024)} KB, datos de ${informe.generadoEn.slice(0, 16).replace("T", " ")} UTC).`,
+      `Secciones: ${secciones.join(", ")}.`,
+      "Se abre con doble clic en el navegador, sin conexión.",
+    ],
+    avisos: [`AVISO: ${AVISO_DATOS_INTERNOS}`],
+    siguiente: [
+      `Abre ${salida} en el navegador (Edge o Chrome): doble clic sobre el fichero.`,
+      `${PAR} panel --salida otro.html --secciones resumen,retrasadas   (otro panel, con otras secciones)`,
+    ],
   };
 }
 
@@ -919,5 +1057,6 @@ export const ACCIONES: Record<string, (ctx: Contexto) => Promise<Resultado>> = {
   mover: async (ctx) => moverOrden(ctx),
   personas: personasOrden,
   informe: informeOrden,
+  panel: panelOrden,
   exportar: exportarOrden,
 };

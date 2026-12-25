@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import variablesCss from "../../../../paquetes/ui/src/variables.css";
 import { ejecutar } from "./ejecutar.js";
 
 /*
@@ -32,6 +33,7 @@ if (Number(process.versions.node.split(".")[0]) < MINIMO_NODE) {
     out: (texto) => void process.stdout.write(texto),
     err: (texto) => void process.stderr.write(texto),
     ahora: () => new Date(),
+    variablesCss,
   }).then((codigo) => {
     process.exitCode = codigo;
   });
