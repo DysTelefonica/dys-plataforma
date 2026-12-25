@@ -1,10 +1,11 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdirSync, mkdtempSync, openSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { inventado } from "../tests/catalogo-inventado.js";
 import { abrirPuerta, crearClaves, PERSONAS, type Quien } from "./puerta.js";
 
 const RAIZ = join(import.meta.dirname, "..");
@@ -25,6 +26,16 @@ export default async function preparar(): Promise<() => Promise<void>> {
   mkdirSync(join(RESULTADOS, "capturas"), { recursive: true });
   const contenedor = `servicios-comunes-uat-${randomBytes(4).toString("hex")}`;
   const almacen = mkdtempSync(join(tmpdir(), "uat-tablero-"));
+  const catalogos = mkdtempSync(join(tmpdir(), "uat-catalogo-"));
+  const [modelo] = inventado("inventario").funciones;
+  const funciones = Array.from({ length: 30 }, (_, i) => {
+    const n = String(i + 1).padStart(3, "0");
+    return { ...modelo, id: `INV-${n}`, nombre: `Función ${n}` };
+  });
+  writeFileSync(
+    join(catalogos, "inventario.json"),
+    JSON.stringify({ ...inventado("inventario"), nombre: "Inventario", funciones }),
+  );
   let app: ChildProcess | undefined;
   const cerrar: (() => void)[] = [];
   const retirar = async () => {
@@ -36,6 +47,7 @@ export default async function preparar(): Promise<() => Promise<void>> {
       // ya retirado
     }
     rmSync(almacen, { recursive: true, force: true });
+    rmSync(catalogos, { recursive: true, force: true });
   };
   try {
     // La aplicación evaluada: su healthz dice qué versión está desplegada.
@@ -94,7 +106,7 @@ export default async function preparar(): Promise<() => Promise<void>> {
         aplicacion("licencias", "Licencias"),
         aplicacion("inventario", "Inventario"),
       ]),
-      CATALOGOS: "expedientes",
+      UAT_CATALOGOS: catalogos,
     };
     const node = (...args: string[]) =>
       execFileSync(process.execPath, args, { cwd: RAIZ, env: entorno, encoding: "utf8" });
@@ -108,7 +120,7 @@ export default async function preparar(): Promise<() => Promise<void>> {
       "leer,actualizar",
     );
     const registro = openSync(join(RESULTADOS, "app.log"), "w");
-    app = spawn(process.execPath, ["dist/server/index.js"], {
+    app = spawn(process.execPath, ["uat/servidor.mjs"], {
       cwd: RAIZ,
       env: entorno,
       stdio: ["ignore", registro, registro],
