@@ -1,0 +1,131 @@
+[
+  {
+    "id": "LU01",
+    "area": "Entrada",
+    "titulo": "Entrar desde la Lanzadera abre Expedientes sin pedir contraseña",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADA una persona que ya ha entrado en la Lanzadera, CUANDO abre Expedientes, ENTONCES ve su nombre sin iniciar sesión otra vez, puede recargar una ficha y volver a la Lanzadera.",
+    "pasos": [
+      "Entra en la Lanzadera de prueba como técnico y abre Expedientes.",
+      "Abre el enlace directo de una ficha y recarga la página.",
+      "Pulsa «Volver a la Lanzadera»."
+    ],
+    "esperado": "Aparece su nombre; no hay «Cerrar sesión» ni «Personas»; la ficha se sigue viendo tras recargar y la dirección continúa dentro de /expedientes/; el enlace lleva a la Lanzadera.",
+    "ref": "Plan de la entrada por la Lanzadera (T9) · src/server/identidad/lanzadera/index.ts · src/web/AvisoSesion.tsx"
+  },
+  {
+    "id": "LU02",
+    "area": "Permisos",
+    "titulo": "Un técnico consulta, pero no da de alta expedientes",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO un técnico, CUANDO abre el alta de expedientes, ENTONCES se le indica que es solo para personas tramitadoras.",
+    "pasos": [
+      "Entra en la Lanzadera de prueba como técnico.",
+      "Abre la dirección del alta de expedientes."
+    ],
+    "esperado": "Se lee «Solo para personas tramitadoras» y no hay formulario.",
+    "ref": "Plan de la entrada por la Lanzadera (T9) · src/server/identidad/lanzadera/index.ts · src/web/AvisoSesion.tsx"
+  },
+  {
+    "id": "LU03",
+    "area": "Permisos",
+    "titulo": "Quien tiene permiso de administrador en la Lanzadera tramita",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADA una persona con el permiso «Administrador» de Expedientes en la Lanzadera, CUANDO registra un acuerdo marco, ENTONCES se guarda y se abre su ficha.",
+    "pasos": [
+      "Entra en la Lanzadera de prueba como tramitadora.",
+      "Abre el alta de un acuerdo marco, rellena los campos obligatorios y pulsa «Registrar»."
+    ],
+    "esperado": "Se abre la ficha del acuerdo marco nuevo.",
+    "ref": "Plan de la entrada por la Lanzadera (T9) · src/server/identidad/lanzadera/index.ts · src/web/AvisoSesion.tsx"
+  },
+  {
+    "id": "LU04",
+    "area": "Permisos",
+    "titulo": "Sin permiso de Expedientes no se entra",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADA una persona sin ningún permiso de Expedientes en la Lanzadera, CUANDO lo abre, ENTONCES se le explica que no tiene acceso.",
+    "pasos": [
+      "Entra en la Lanzadera de prueba como una persona sin permisos de Expedientes y ábrelo."
+    ],
+    "esperado": "Se lee «No has podido entrar en Expedientes» y «No tienes acceso a Expedientes.», con un enlace para volver a la Lanzadera.",
+    "ref": "Plan de la entrada por la Lanzadera (T9) · src/server/identidad/lanzadera/index.ts · src/web/AvisoSesion.tsx"
+  },
+  {
+    "id": "LU05",
+    "area": "Cambios con la página abierta",
+    "titulo": "Si retiran el permiso con la página abierta, no se guarda nada más",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADA una tramitadora con un alta a medias, CUANDO le retiran el permiso y pulsa «Registrar», ENTONCES el alta se rechaza y la pantalla pasa a solo consulta.",
+    "pasos": [
+      "Entra en la Lanzadera de prueba como tramitadora y rellena el alta de un acuerdo marco sin registrarla.",
+      "En la Lanzadera, cambia su permiso a «Técnico».",
+      "Pulsa «Registrar»."
+    ],
+    "esperado": "No se guarda; se lee «Solo para personas tramitadoras»; la página no se recarga sola y solo pregunta una vez quién ha entrado.",
+    "ref": "Plan de la entrada por la Lanzadera (T9) · src/server/identidad/lanzadera/index.ts · src/web/AvisoSesion.tsx"
+  },
+  {
+    "id": "LU06",
+    "area": "Cambios con la página abierta",
+    "titulo": "Al terminar «Actuar como» con un formulario a medias, lo escrito no se pierde",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADA una administradora que actúa como una tramitadora con un alta a medias, CUANDO termina la suplantación en la Lanzadera, ENTONCES Expedientes avisa de quién es ahora y conserva lo escrito.",
+    "pasos": [
+      "Entra en la Lanzadera de prueba como administradora, actúa como una tramitadora y rellena un alta sin registrarla.",
+      "Termina la suplantación en la Lanzadera y vuelve a la página pasado un minuto.",
+      "Pulsa «Recargar» en el aviso."
+    ],
+    "esperado": "Aparece el aviso «Ahora estás en Expedientes como…» y el título sigue escrito; la página solo se recarga al pulsar el botón, y entonces muestra a la administradora.",
+    "ref": "Plan de la entrada por la Lanzadera (T9) · src/server/identidad/lanzadera/index.ts · src/web/AvisoSesion.tsx"
+  },
+  {
+    "id": "LU07",
+    "area": "Cambios con la página abierta",
+    "titulo": "Si caduca la sesión de la Lanzadera, lo escrito no se pierde",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADA una tramitadora con un alta a medias, CUANDO caduca su sesión y pulsa «Registrar», ENTONCES se le avisa sin borrar lo escrito.",
+    "pasos": [
+      "Entra en la Lanzadera de prueba como tramitadora y rellena un alta sin registrarla.",
+      "Cierra la sesión en la Lanzadera desde otra pestaña.",
+      "Pulsa «Registrar»."
+    ],
+    "esperado": "Aparece «La sesión ha caducado. Copia lo que no hayas guardado y recarga la página.» y el título sigue escrito.",
+    "ref": "Plan de la entrada por la Lanzadera (T9) · src/server/identidad/lanzadera/index.ts · src/web/AvisoSesion.tsx"
+  },
+  {
+    "id": "LU08",
+    "area": "Suplantación",
+    "titulo": "«Ver como» y «Actuar como» se terminan desde la Lanzadera",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADA una administradora que ve o actúa como otra persona, CUANDO abre Expedientes, ENTONCES la franja lo indica y enlaza a la Lanzadera para salir.",
+    "pasos": [
+      "Entra en la Lanzadera de prueba como administradora y empieza a ver como una tramitadora; abre Expedientes.",
+      "Cambia a «Actuar como» y recarga."
+    ],
+    "esperado": "En «Ver como» la franja ofrece «Salir o actuar desde la Lanzadera»; en «Actuar como», «Salir desde la Lanzadera».",
+    "ref": "Plan de la entrada por la Lanzadera (T9) · src/server/identidad/lanzadera/index.ts · src/web/AvisoSesion.tsx"
+  },
+  {
+    "id": "LD01",
+    "area": "Seguridad",
+    "titulo": "Otra web no puede escribir en Expedientes con la sesión de una persona",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADA una tramitadora con la sesión abierta, CUANDO otra web envía un formulario a Expedientes desde su navegador, ENTONCES se rechaza con 403; la misma persona sí escribe desde la propia web.",
+    "pasos": [
+      "Abrir una página de otro sitio con un formulario dirigido a POST /api/expedientes y enviarlo.",
+      "Escribir desde la propia web y comprobar la fila en la base."
+    ],
+    "esperado": "403 «Petición rechazada: viene de otro sitio.» desde fuera; desde dentro se guarda una fila.",
+    "ref": "src/server/app.ts · @dys/identidad exigirMismoOrigen"
+  }
+]
