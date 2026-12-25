@@ -28,6 +28,9 @@ export default function setup(project: TestProject): () => void {
   project.provide("red", marca);
   project.provide("anfitrion", anfitrion);
   return () => {
+    // Lo que haya dejado una prueba interrumpida, o una puerta que arrancó cuando debía negarse.
+    const restos = docker("ps", "-aq", "--filter", `ancestor=${marca}`);
+    if (restos) docker("rm", "-f", "-v", ...restos.split(/\s+/));
     docker("network", "rm", marca);
     docker("rmi", "-f", marca);
   };
