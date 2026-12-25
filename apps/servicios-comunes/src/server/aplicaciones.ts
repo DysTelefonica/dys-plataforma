@@ -16,7 +16,7 @@ export function tieneAcceso(identidad: Identidad, clave: string): boolean {
 
 /**
  * Las aplicaciones configuradas sobre las que la persona trabaja: todas para el administrador
- * general; si no, aquellas donde tiene el permiso de tramitador de su entrada y no está sin acceso.
+ * general; si no, aquellas donde tiene alguno de los permisos de tramitador de su entrada y no está sin acceso.
  */
 export function aplicacionesVisibles(
   identidad: Identidad,
@@ -26,7 +26,8 @@ export function aplicacionesVisibles(
     .filter((aplicacion) => {
       if (identidad.adminGeneral) return true;
       const permisos = identidad.permisosPorAplicacion[aplicacion.clave];
-      return permisos?.[aplicacion.permisoTramitador] === true && !permisos.EsUsuarioSinAcceso;
+      if (!permisos || permisos.EsUsuarioSinAcceso) return false;
+      return [aplicacion.permisoTramitador].flat().some((p) => permisos[p]);
     })
     .map(({ clave, nombre, repositorio }) => ({ clave, nombre, repositorio }));
 }

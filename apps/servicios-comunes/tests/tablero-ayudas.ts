@@ -75,7 +75,9 @@ export type Banco = {
 };
 
 export type OpcionesBanco = {
-  aplicaciones?: typeof APLICACIONES;
+  aplicaciones?: (Omit<(typeof APLICACIONES)[number], "permisoTramitador"> & {
+    permisoTramitador: string | string[];
+  })[];
   almacen?: PuertoAlmacenAnexos;
   leerVersion?: LeerVersion;
   /** Usa la lectura real del healthz configurado, en vez de la versión simulada. */

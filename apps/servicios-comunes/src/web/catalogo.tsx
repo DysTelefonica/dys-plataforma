@@ -415,7 +415,11 @@ export const Cargando = () => (
 export const NoCargado = ({ error }: { error: unknown }) => (
   <p className="note red" role="alert">
     <span>
-      <b>No se ha podido cargar el catálogo.</b> {error instanceof ErrorApi && error.message}
+      <b>No se ha podido cargar el catálogo.</b>{" "}
+      {error instanceof ErrorApi &&
+        (error.estado === 404
+          ? "Esta aplicación no tiene catálogo o usted no tiene acceso a ella."
+          : error.message)}
     </span>
   </p>
 );

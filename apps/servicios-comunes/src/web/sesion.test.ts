@@ -17,7 +17,7 @@ const ME: Me = {
   ],
 };
 
-function pintar(me: Me | ErrorApi): string {
+function pintar(me: Me | ErrorApi, aplicacion: string | null = null): string {
   const cliente = new QueryClient({
     defaultOptions: { queries: { retry: false, refetchOnMount: false, retryOnMount: false } },
   });
@@ -32,7 +32,7 @@ function pintar(me: Me | ErrorApi): string {
   }
   // React separa los textos contiguos con comentarios.
   return renderToString(
-    createElement(QueryClientProvider, { client: cliente }, createElement(App)),
+    createElement(QueryClientProvider, { client: cliente }, createElement(App, { aplicacion })),
   ).replaceAll("<!-- -->", "");
 }
 
@@ -65,4 +65,30 @@ describe("quién ha entrado y cómo se vuelve a la Lanzadera", () => {
       }
     },
   );
+});
+
+describe("el tablero de la aplicación que pide la dirección", () => {
+  const dos: Me = {
+    ...ME,
+    aplicaciones: [
+      ...ME.aplicaciones,
+      { clave: "beta", nombre: "Aplicación Beta", repositorio: "org-ejemplo/repo-beta" },
+    ],
+  };
+  const SIN_ACCESO = "Sin acceso a las tareas de esta aplicación";
+
+  it("enseña esa aplicación a quien la tramita", () => {
+    expect(pintar(dos, "beta")).toContain("<b>Aplicación Beta</b>");
+    expect(pintar(dos)).not.toContain("<b>Aplicación Beta</b>");
+  });
+
+  it("dice que no hay acceso, sin enseñar otra, con una que no tramita o que no existe", () => {
+    for (const html of [pintar(ME, "beta"), pintar(dos, "inventada")]) {
+      expect(html).toContain(SIN_ACCESO);
+      expect(html).not.toContain("Buscar tareas");
+    }
+    expect(pintar({ ...ME, aplicaciones: [] }, "beta")).toContain(
+      "Sin acceso a las tareas de desarrollo",
+    );
+  });
 });

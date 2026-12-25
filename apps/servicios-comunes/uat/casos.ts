@@ -188,4 +188,10 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADA una persona que responde el catálogo, CUANDO abre la dirección de los resultados, ENTONCES no los ve y su cuestionario no enlaza a ellos.",
   },
+  {
+    id: "UAT-32",
+    titulo: "Llegar al tablero de una aplicación por su enlace",
+    criterio:
+      "DADO un enlace al tablero de una aplicación, CUANDO lo abre quien la tramita, ENTONCES ve solo esa sin perder su elección recordada; quien no la tramita ve que no tiene acceso, y no otra aplicación.",
+  },
 ];
