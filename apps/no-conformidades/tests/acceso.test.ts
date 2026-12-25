@@ -3,7 +3,7 @@ import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createLogger } from "@dys/registro";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, InjectOptions } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../src/server/app.js";
 import { loadConfig } from "../src/server/config.js";
@@ -229,20 +229,153 @@ it("el registro lleva el identificador de la persona, nunca su nombre ni su corr
   expect(lineas.join("")).not.toMatch(/Persona Prueba01|persona@example/);
 });
 
-it("sirve la web en cualquier ruta que no sea de la API", async () => {
-  const raiz = await mkdtemp(join(tmpdir(), "nc-web-"));
-  try {
+describe("rutas fuera de /api, donde no se pide el pase", () => {
+  it.each<[string, (a: FastifyInstance) => unknown]>([
+    ["GET /informes/1", (a) => a.get("/informes/1", async () => "datos")],
+    ["GET /API/x", (a) => a.get("/API/x", async () => "datos")],
+    ["GET /apis", (a) => a.get("/apis", async () => "datos")],
+    ["GET /*", (a) => a.get("/*", async () => "datos")],
+    [
+      "GET /informes/1",
+      (a) =>
+        a.register(async (b) => {
+          b.register(async (c) => c.get("/1", async () => "datos"), { prefix: "/informes" });
+        }),
+    ],
+  ])("con %s, aunque sea dentro de un complemento, no arranca", async (ruta, registrar) => {
+    const inicio = (async () => {
+      registrar(app);
+      await app.ready();
+    })();
+    await expect(inicio).rejects.toThrow(`Ruta fuera de /api, sin control de acceso: ${ruta}`);
+  });
+});
+
+const FALLO = { error: "Se ha producido un error interno." };
+
+describe("fallos", () => {
+  const DETALLE = "la consulta de Persona Prueba01 ha fallado en la tabla interna";
+  /** Pide, con pase, una ruta de un complemento que hace eso. */
+  const pedir = async (hacer: (reply: FastifyReply) => unknown, peticion: InjectOptions = {}) => {
+    app.register(
+      async (sub) => {
+        sub.post("/", async (_request, reply) => hacer(reply));
+      },
+      { prefix: "/api/prueba" },
+    );
+    const headers = {
+      [CABECERA_PASE]: await firmarPase(claves),
+      "sec-fetch-site": "same-origin",
+      ...peticion.headers,
+    };
+    return app.inject({ method: "POST", url: "/api/prueba", ...peticion, headers });
+  };
+  const conEstado = (campos: object) => Object.assign(new Error("Ya está cerrada."), campos);
+
+  it.each([
+    ["sin estado", {}],
+    ["con un estado 5xx", { statusCode: 503 }],
+  ])(
+    "un error interno %s responde 500 sin el detalle, que queda en el registro",
+    async (_caso, campos) => {
+      const res = await pedir(() => {
+        throw Object.assign(new Error(DETALLE), { code: "23505", ...campos });
+      });
+      expect([res.statusCode, res.json()]).toEqual([500, FALLO]);
+      const errores = lineas.map((l) => JSON.parse(l)).filter((l) => l.event.action === "error");
+      expect(errores).toEqual([
+        expect.objectContaining({
+          message: "Unhandled error in POST /api/prueba",
+          error: expect.objectContaining({ code: "23505" }),
+          correlation: { id: res.headers["x-correlation-id"] },
+        }),
+      ]);
+      expect(lineas.join("")).not.toContain("Persona Prueba01");
+    },
+  );
+
+  it.each<[string, unknown]>([
+    ["un objeto que dice ser un 400", { statusCode: 400, message: DETALLE }],
+    ["null", null],
+    ["un texto", DETALLE],
+  ])("lanzar %s, y no un error, responde 500 sin el detalle", async (_caso, lanzado) => {
+    const res = await pedir(() => {
+      throw lanzado;
+    });
+    expect([res.statusCode, res.json()]).toEqual([500, FALLO]);
+  });
+
+  it("un fallo después de anotar un 404 responde 500 sin el detalle", async () => {
+    const res = await pedir((reply) => {
+      reply.code(404);
+      throw new Error(DETALLE);
+    });
+    expect([res.statusCode, res.json()]).toEqual([500, FALLO]);
+  });
+
+  it.each<[string, number, () => unknown]>([
+    [
+      "con statusCode",
+      409,
+      () => {
+        throw conEstado({ statusCode: 409 });
+      },
+    ],
+    [
+      "con status",
+      422,
+      () => {
+        throw conEstado({ status: 422 });
+      },
+    ],
+  ])("un rechazo de la aplicación %s conserva su %i y su mensaje", async (_caso, estado, hacer) => {
+    const res = await pedir(hacer);
+    expect([res.statusCode, res.json().message]).toEqual([estado, "Ya está cerrada."]);
+  });
+
+  it.each([
+    [400, "application/json", "{"],
+    [415, "application/x-prueba", "x"],
+  ])("un rechazo de Fastify conserva su %i", async (estado, tipo, payload) => {
+    const res = await pedir(() => "no llega", { payload, headers: { "content-type": tipo } });
+    expect([res.statusCode, res.json().statusCode]).toEqual([estado, estado]);
+  });
+});
+
+describe("con la web compilada", () => {
+  let raiz: string;
+  beforeEach(async () => {
+    raiz = await mkdtemp(join(tmpdir(), "nc-web-"));
     await writeFile(join(raiz, "index.html"), "<title>web</title>");
     await app.close();
     await arrancar(raiz);
+  });
+  afterEach(async () => {
+    await app.close();
+    await rm(raiz, { recursive: true, force: true });
+  });
+
+  it("la sirve en cualquier ruta que no sea de la API", async () => {
     for (const url of ["/", "/cualquier/ruta"]) {
       const res = await app.inject({ url });
       expect([res.statusCode, res.body]).toEqual([200, "<title>web</title>"]);
     }
     const headers = { [CABECERA_PASE]: await firmarPase(claves) };
     expect((await app.inject({ url: "/api/no-existe", headers })).statusCode).toBe(404);
-  } finally {
-    await app.close();
-    await rm(raiz, { recursive: true, force: true });
-  }
+  });
+
+  it.each(["POST", "PUT", "PATCH", "DELETE", "OPTIONS"] as const)(
+    "%s desde el mismo sitio fuera de la API responde 404, no la página",
+    async (method) => {
+      for (const url of ["/", "/cualquier/ruta"]) {
+        const res = await app.inject({ method, url, headers: { "sec-fetch-site": "same-origin" } });
+        expect([res.statusCode, res.json()]).toEqual([404, { error: "Not Found" }]);
+      }
+    },
+  );
+
+  it("tampoco arranca con otra ruta fuera de /api", async () => {
+    expect(() => app.get("/informes/1", async () => "datos")).toThrow("GET /informes/1");
+    expect(() => app.post("/*", async () => "datos")).toThrow("POST /*");
+  });
 });

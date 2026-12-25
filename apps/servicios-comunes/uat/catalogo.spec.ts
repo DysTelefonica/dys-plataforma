@@ -97,7 +97,7 @@ caso("UAT-26", async ({ browser }) => {
 
 caso("UAT-27", async ({ browser }) => {
   const p = await entrar(browser, "tramitadora", "catalogo/inventario");
-  await expect(p.getByRole("alert")).toContainText("El catálogo no existe.");
+  await expect(p.getByRole("alert")).toContainText("usted no tiene acceso a ella");
   await p.goto("/desarrollo/catalogo");
   await expect(
     p.getByText("Ahora mismo no hay ningún catálogo que pueda responder."),

@@ -101,6 +101,18 @@ Solo toca el esquema `desarrollo`, con su propia tabla de migraciones dentro.
 pnpm --filter servicios-comunes dev    # servidor en :8000 y Vite; la web en /desarrollo/
 ```
 
+## Direcciones de la web
+
+Las demás aplicaciones pueden enlazar a estas, que no cambian. `<clave>` es la de la aplicación en el pase.
+
+| Dirección                                 | Qué abre                                                                                                                |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `/desarrollo/`                            | El tablero, con la última aplicación elegida.                                                                           |
+| `/desarrollo/tareas/<clave>`              | El tablero de esa aplicación. A quien no la tramita le dice que no tiene acceso; no enseña otra ni cambia la recordada. |
+| `/desarrollo/catalogo`                    | Los catálogos de funciones que la persona puede responder.                                                              |
+| `/desarrollo/catalogo/<clave>`            | El catálogo de esa aplicación. A quien no entra en ella le dice que no tiene acceso o que no hay catálogo.              |
+| `/desarrollo/catalogo/<clave>/resultados` | Sus resultados, solo para el administrador general.                                                                     |
+
 ## Catálogo de funciones
 
 `catalogo/<clave>.json` lista las funciones de una aplicación tal como las ve quien la usa. Se genera fuera de este repositorio: no se edita a mano. `src/shared/catalogo.ts` es su esquema, estricto. Añadir una aplicación es añadir su fichero, con el nombre de su clave en el pase; no hay nada más que configurar. Un fichero que no es válido no deja arrancar; sin ninguno, el servicio arranca y la pantalla dice que no hay catálogos.

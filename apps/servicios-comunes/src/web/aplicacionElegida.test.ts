@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  aplicacionDeLaDireccion,
   avisoRecuerdo,
   claveAlmacen,
   guardarElegida,
@@ -93,5 +94,21 @@ describe("aviso de que se recuerda la elección", () => {
     };
     expect(hayElegidaGuardada(roto, "Persona Prueba01")).toBe(false);
     expect(hayElegidaGuardada(null, "Persona Prueba01")).toBe(false);
+  });
+});
+
+describe("aplicación de la dirección", () => {
+  it.each([
+    ["/desarrollo/", null],
+    ["/desarrollo/tareas", null],
+    ["/desarrollo/tareas/", null],
+    ["/desarrollo/tareas/nc", "nc"],
+    ["/desarrollo/tareas/nc/", "nc"],
+    ["/desarrollo/tareas/Otra", "Otra"],
+    ["/desarrollo/tareas/nc/otra", null],
+    ["/desarrollo/catalogo/nc", null],
+    ["/tareas/nc", null],
+  ])("%s", (camino, esperada) => {
+    expect(aplicacionDeLaDireccion(camino, "/desarrollo/")).toBe(esperada);
   });
 });

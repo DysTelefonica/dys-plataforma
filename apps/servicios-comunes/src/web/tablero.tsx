@@ -39,12 +39,15 @@ const almacenLocal = (): Storage | null => {
 /** `vez` cambia en cada apertura: pedir la ficha con el panel ya abierto lo vuelve a montar en ese modo. */
 type Abierta = { id: number; modo: "detalle" | "ficha"; vez: number };
 
-export function Tablero() {
+/** `pedida`: la aplicación de la dirección, ya comprobada; manda sobre la recordada, sin sustituirla. */
+export function Tablero({ pedida }: { pedida: string | null }) {
   const { me, caps, nombreApp, anunciar } = useContexto();
   const claves = useMemo(() => me.aplicaciones.map((a) => a.clave), [me]);
   const admin = caps.papel === "admin";
   const varias = hayVariasAplicaciones(claves);
-  const [elegida, setElegida] = useState(() => leerElegida(almacenLocal(), me.name, claves, admin));
+  const [elegida, setElegida] = useState(
+    () => pedida ?? leerElegida(almacenLocal(), me.name, claves, admin),
+  );
   // «Se recuerda su elección» solo tiene sentido si ya eligió: antes (o ahora) de elegir, no se dice.
   const [haElegido, setHaElegido] = useState(() => hayElegidaGuardada(almacenLocal(), me.name));
   const [texto, setTexto] = useState("");
@@ -114,6 +117,8 @@ export function Tablero() {
     setElegida(clave);
     guardarElegida(almacenLocal(), me.name, clave);
     setHaElegido(true);
+    // La dirección pedía otra: al recargar tiene que valer lo que se acaba de elegir.
+    if (pedida) window.history.replaceState(null, "", import.meta.env.BASE_URL);
     anunciar(`Mostrando: ${etiquetaAmbito(clave, nombreApp)}. Se recordará la próxima vez.`);
   };
 
