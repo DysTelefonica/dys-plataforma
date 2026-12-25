@@ -46,3 +46,4 @@ jobs:
       - run: pnpm --filter servicios-comunes typecheck
       - run: pnpm --filter servicios-comunes test
       - run: pnpm --filter servicios-comunes build
+      - run: pnpm --filter servicios-comunes cli:build
