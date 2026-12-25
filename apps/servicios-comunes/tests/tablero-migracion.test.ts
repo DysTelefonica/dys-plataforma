@@ -19,6 +19,9 @@ afterAll(async () => {
 });
 
 const TABLAS = [
+  "desarrollo.catalogo_participantes",
+  "desarrollo.catalogo_respuestas",
+  "desarrollo.catalogo_suplantaciones",
   "desarrollo.clientes",
   "desarrollo.clientes_movimientos",
   "desarrollo.movimientos",
@@ -191,12 +194,13 @@ describe("migración 0002: tablero", () => {
 
   it("down (solo en test) deshace la migración y up la rehace", async () => {
     const migrator = crearMigrator(bd.db);
-    // La última migración (clientes) y después la del tablero.
+    // Las posteriores (catálogo y clientes) y después la del tablero.
+    expect((await migrator.migrateDown()).error).toBeUndefined();
     expect((await migrator.migrateDown()).error).toBeUndefined();
     expect((await migrator.migrateDown()).error).toBeUndefined();
     const { rows } = await sql<{ n: number }>`
       SELECT count(*)::int AS n FROM information_schema.tables
-      WHERE table_schema = 'desarrollo' AND table_name IN ('clientes','clientes_movimientos','tareas','rondas','vinculos','movimientos','pantallazos')`.execute(
+      WHERE table_schema = 'desarrollo' AND table_name IN ('catalogo_participantes','catalogo_respuestas','catalogo_suplantaciones','clientes','clientes_movimientos','tareas','rondas','vinculos','movimientos','pantallazos')`.execute(
       bd.db,
     );
     expect(rows[0]?.n).toBe(0);

@@ -843,6 +843,10 @@ export const OPCION_SIMULAR: Arg = {
 
 /** Rutas de escritura de la API que ninguna orden cubre, y por qué. La prueba de cobertura las lee. */
 export const RUTAS_EXCLUIDAS: Record<string, string> = {
+  "PUT /api/catalogos/:aplicacion/respuestas/:funcionId":
+    "El catálogo de funciones solo lo responden personas.",
+  "PUT /api/catalogos/:aplicacion/terminado":
+    "El catálogo de funciones solo lo responden personas.",
   "POST /api/tareas/:id/ficha":
     "Aprobar y rechazar es solo de personas (regla del producto): la API lo rechaza con 403 para cualquier máquina.",
   "POST /api/token":

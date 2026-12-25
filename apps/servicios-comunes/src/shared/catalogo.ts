@@ -50,3 +50,44 @@ export const catalogoSchema = z
     });
   });
 export type Catalogo = z.infer<typeof catalogoSchema>;
+
+/** Lo que una persona decide sobre una función en la nueva aplicación web. */
+export const decisionSchema = z.enum(["queda", "depreca", "nose"]);
+export type Decision = z.infer<typeof decisionSchema>;
+
+export const COMENTARIO_MAX = 2000;
+
+/** La decisión (o ninguna, si solo hay comentario) y el comentario. */
+export type Respuesta = { decision: Decision | null; comentario: string };
+
+/** Cuerpo de `PUT …/respuestas/:funcionId`: el estado completo de la función. */
+export const guardarRespuestaSchema = z.strictObject({
+  decision: decisionSchema.nullable(),
+  comentario: z
+    .string()
+    .trim()
+    .max(COMENTARIO_MAX)
+    // Sin caracteres de control (PostgreSQL rechaza el NUL); es multilínea: valen tabulador y saltos de línea.
+    .refine((c) => !/[^\P{Cc}\t\n\r]/u.test(c))
+    .default(""),
+});
+
+export const terminadoSchema = z.strictObject({ terminado: z.boolean() });
+
+/** `GET /api/catalogos`: los catálogos que la persona puede responder. */
+export type ResumenCatalogo = {
+  clave: string;
+  nombre: string;
+  totalFunciones: number;
+  respondidas: number;
+  terminado: boolean;
+};
+
+/** `GET /api/catalogos/:aplicacion`: el cuestionario y lo que ya ha respondido quien lo pide. */
+export type Cuestionario = Pick<
+  Catalogo,
+  "nombre" | "version" | "fecha" | "areas" | "funciones"
+> & {
+  respuestas: Record<string, Respuesta>;
+  terminado: boolean;
+};

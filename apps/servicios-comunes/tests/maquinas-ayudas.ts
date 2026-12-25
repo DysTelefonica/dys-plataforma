@@ -52,6 +52,7 @@ export type OpcionesBancoMaquinas = {
   sinSecreto?: boolean;
   env?: Record<string, string>;
   aplicaciones?: OpcionesBanco["aplicaciones"];
+  carpetaCatalogos?: string;
 };
 
 /** El banco del tablero con la entrada de máquinas encendida y un reloj que la prueba mueve. */
@@ -65,6 +66,7 @@ export async function abrirBanco(
     ahora,
     ...(opciones.aplicaciones && { aplicaciones: opciones.aplicaciones }),
     ...(opciones.logger && { logger: opciones.logger }),
+    ...(opciones.carpetaCatalogos && { carpetaCatalogos: opciones.carpetaCatalogos }),
     env: {
       ...(!opciones.sinSecreto && { DESARROLLO_JWT_SECRET: SECRETO_JWT }),
       ...opciones.env,

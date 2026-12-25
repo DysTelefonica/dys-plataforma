@@ -86,6 +86,8 @@ export type OpcionesBanco = {
   env?: Record<string, string>;
   /** Verificación del secreto y límites de la entrada de máquinas. */
   maquinas?: OpcionesMaquinas;
+  /** Carpeta de los catálogos de funciones. */
+  carpetaCatalogos?: string;
 };
 
 export type BaseDeDatos = { bd: BdTemporal<Kysely<Database>>; db: Kysely<Database> };
@@ -135,6 +137,7 @@ export async function crearBanco(
     }),
     ...(opciones.ahora && { ahora: opciones.ahora }),
     ...(opciones.maquinas && { maquinas: opciones.maquinas }),
+    ...(opciones.carpetaCatalogos && { carpetaCatalogos: opciones.carpetaCatalogos }),
   });
   const banco: Banco = {
     app,
