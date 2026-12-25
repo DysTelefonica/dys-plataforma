@@ -1,0 +1,68 @@
+import type { Me } from "../shared/me";
+import type { Columna, ResumenTarea } from "../shared/tablero";
+import { esColumnaFinal } from "./pasos";
+
+export type Suplantacion = "ver" | "actuar" | null;
+
+/** Lo que la persona puede hacer en pantalla; la API vuelve a comprobarlo todo. */
+export type Capacidades = {
+  papel: "admin" | "tramitador" | "ninguno";
+  suplantacion: Suplantacion;
+  /** Hay un papel y no es una suplantación de solo lectura. */
+  puedeEscribir: boolean;
+  /** Cada escritura necesita confirmación explícita y la cabecera `X-Confirmar-Actuar`. */
+  confirmaActuar: boolean;
+  /** Mover, planificar, fechas, enlaces y descartar: solo administración general. */
+  puedeAdministrar: boolean;
+  /** La ficha de prueba no se envía en ninguna suplantación. */
+  puedeProbar: boolean;
+};
+
+export function capacidades(me: Me): Capacidades {
+  const papel = me.adminGeneral ? "admin" : me.aplicaciones.length > 0 ? "tramitador" : "ninguno";
+  const suplantacion = me.impersonation?.mode ?? null;
+  const puedeEscribir = papel !== "ninguno" && suplantacion !== "ver";
+  return {
+    papel,
+    suplantacion,
+    puedeEscribir,
+    confirmaActuar: suplantacion === "actuar",
+    puedeAdministrar: puedeEscribir && papel === "admin",
+    puedeProbar: puedeEscribir && suplantacion === null,
+  };
+}
+
+type Ref = Pick<ResumenTarea, "aplicacionActiva" | "columna">;
+
+/** Una aplicación retirada de la configuración solo se lee. */
+export const puedeEscribirEn = (c: Capacidades, t: Pick<ResumenTarea, "aplicacionActiva">) =>
+  c.puedeEscribir && t.aplicacionActiva;
+export const puedeMover = (c: Capacidades, t: Ref) =>
+  c.puedeAdministrar && t.aplicacionActiva && !esColumnaFinal(t.columna);
+export const puedeProbarTarea = (c: Capacidades, t: Ref) =>
+  c.puedeProbar && t.aplicacionActiva && t.columna === "prueba";
+/** Solicitantes y resolutores los cambia la administración en cualquier columna. */
+export const puedeCambiarPersonas = (c: Capacidades, t: Pick<ResumenTarea, "aplicacionActiva">) =>
+  c.puedeAdministrar && t.aplicacionActiva;
+/** Con un enlace se abre o se sigue la ronda: solo en desarrollo y en prueba, y solo administración. */
+export const puedeEnlazar = (c: Capacidades, t: Ref) =>
+  c.puedeAdministrar &&
+  t.aplicacionActiva &&
+  (t.columna === "desarrollo" || t.columna === "prueba");
+
+/**
+ * Un enlace olvidado en una ronda ya cerrada (con la ficha enviada) solo lo añade una persona de la administración
+ * general, con motivo, en cualquier columna. Nada de una ronda cerrada se cambia ni se quita.
+ */
+export const puedeAnadirOlvidado = (c: Capacidades, t: Ref) =>
+  c.puedeAdministrar && t.aplicacionActiva;
+
+/** Columnas donde un pantallazo nuevo va a la propuesta (en «Para prueba» va a la ronda; en las cerradas, no cabe). */
+const COLUMNAS_PROPUESTA: readonly Columna[] = [
+  "backlog",
+  "planificada",
+  "desarrollo",
+  "rechazada",
+];
+export const puedeAnadirAPropuesta = (c: Capacidades, t: Ref) =>
+  c.puedeEscribir && t.aplicacionActiva && COLUMNAS_PROPUESTA.includes(t.columna);
