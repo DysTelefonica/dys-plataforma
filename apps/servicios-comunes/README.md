@@ -115,7 +115,7 @@ Responde cualquier persona que entre en la aplicación, aunque no tenga papel en
 | `PUT /api/catalogos/:aplicacion/respuestas/:funcionId` | `{ decision, comentario }`: `queda`, `depreca`, `nose` o `null`. Sin decisión ni comentario, borra la respuesta. |
 | `PUT /api/catalogos/:aplicacion/terminado`             | `{ terminado }`: marca o desmarca «He terminado».                                                                |
 | `GET /api/catalogos/:aplicacion/resultados`            | Solo administrador general: progreso de quien ha participado, cuentas por función y comentarios.                 |
-| `GET /api/catalogos/:aplicacion/resultados.xlsx`       | Solo administrador general: una fila por persona y función respondida, con un aviso arriba.                                           |
+| `GET /api/catalogos/:aplicacion/resultados.xlsx`       | Solo administrador general: una fila por persona y función respondida, con un aviso arriba.                      |
 
 La pantalla está en `/desarrollo/catalogo` (con un solo catálogo lo abre; con varios, los lista) y en `/desarrollo/catalogo/<clave>`; los resultados, en `/desarrollo/catalogo/<clave>/resultados`. No hay botón de guardar: cada respuesta se guarda sola. Con «Actuar como» no pide confirmación por respuesta; un aviso fijo dice en nombre de quién se responde.
 
