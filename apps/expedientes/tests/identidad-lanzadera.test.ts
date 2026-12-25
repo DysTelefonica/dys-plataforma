@@ -3,11 +3,12 @@ import { readFileSync } from "node:fs";
 import type { FastifyInstance, FastifyPluginAsync } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { crearLanzadera, type Permiso, permisos } from "../scripts/cert/pases.js";
 import { loadConfig } from "../src/server/config.js";
 import { enlazarActor, enlazarPersona } from "../src/server/identidad/lanzadera/personas.js";
+import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
-import { crearApp, limpiarEstado, login, TRAMITADORA } from "./helpers.js";
-import { crearLanzadera, type Permiso, permisos } from "./pases.js";
+import { crearApp, limpiarEstado, login, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 /* Entrada con el pase de la Lanzadera: permisos, alta de personas y suplantación. */
@@ -143,6 +144,58 @@ describe("permisos", () => {
     await identidad(pase({ admin_general: true }));
     expect((await persona(501))[0]).toMatchObject({ perfil: "Consulta", es_admin: false });
     expect((await identidad(pase())).json()).toMatchObject({ perfil: "Consulta", esAdmin: false });
+  });
+});
+
+describe("origen de las escrituras", () => {
+  const soloPase = () => ({
+    "x-lanzadera-pase": pase({ admin_general: true })["x-lanzadera-pase"],
+  });
+  const con = (cabeceras: Record<string, string>) =>
+    escribir({ ...soloPase(), host: "web.invalid", ...cabeceras });
+
+  it.each<[string, Record<string, string>]>([
+    ["desde otra web", { "sec-fetch-site": "cross-site" }],
+    ["desde otro subdominio", { "sec-fetch-site": "same-site" }],
+    ["con el Origin de otra web", { origin: "https://otra.invalid" }],
+    ["sin decir de dónde viene", {}],
+  ])("%s: 403 y no escribe", async (_n, cabeceras) => {
+    const res = await con(cabeceras);
+    expect([res.statusCode, res.json(), escrituras]).toEqual([
+      403,
+      { error: "Petición rechazada: viene de otro sitio." },
+      0,
+    ]);
+  });
+
+  it.each<[string, Record<string, string>]>([
+    ["Sec-Fetch-Site", { "sec-fetch-site": "same-origin" }],
+    ["Origin", { origin: "https://web.invalid" }],
+  ])("desde la propia web, según %s: escribe", async (_n, cabeceras) => {
+    const res = await con(cabeceras);
+    expect([res.statusCode, escrituras]).toEqual([200, 1]);
+  });
+
+  it.each<[string, Record<string, string>]>([
+    ["sin decir de dónde viene", {}],
+    ["con el origen de otra web", { "sec-fetch-site": "cross-site" }],
+  ])("la entrada con contraseña no cambia: escribe %s", async (_n, cabeceras) => {
+    const conContrasena = await crearApp(bd, { plugins: [rutas] });
+    try {
+      const res = await conContrasena.inject({
+        method: "POST",
+        url: "/api/pruebas/escribir",
+        headers: { ...(await sesionDe(conContrasena, TRAMITADORA)), ...cabeceras },
+      });
+      expect([res.statusCode, escrituras]).toEqual([200, 1]);
+    } finally {
+      await conContrasena.close();
+    }
+  });
+
+  it("una lectura no lo necesita: se puede llegar desde un enlace", async () => {
+    const res = await identidad({ ...soloPase(), "sec-fetch-site": "cross-site" });
+    expect(res.statusCode).toBe(200);
   });
 });
 
@@ -385,6 +438,32 @@ describe("suplantación", () => {
   });
 });
 
+describe("siembra", () => {
+  const CORREO = "persona501@ejemplo.invalid";
+  const sembrarDemo = (conPase: boolean) =>
+    sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS, { tramitadora: CORREO }, conPase);
+
+  it("con el pase, la cuenta de demostración de una persona real entra y conserva su enlace al resembrar", async () => {
+    await sembrarDemo(false);
+    expect((await identidad(pase())).statusCode).toBe(409);
+
+    // Una base recién creada: la cuenta nace sin mapeo y su primer pase la enlaza.
+    await bd.db.deleteFrom("expedientes.usuarios").where("email", "=", CORREO).execute();
+    await sembrarDemo(true);
+    const [demo] = (await personas()).filter((p) => p.email === CORREO);
+    expect(demo).toMatchObject({ id_lanzadera: null, usuario_red: null });
+    expect((await identidad(pase())).json().usuarioId).toBe(String(demo?.id));
+
+    await sembrarDemo(true);
+    expect(await persona(501)).toMatchObject([
+      { id: demo?.id, email: CORREO, usuario_red: "red501" },
+    ]);
+    // Las demás siguen con su mapeo sintético.
+    const sinMapeo = (await personas()).filter((p) => p.id_lanzadera === null);
+    expect(sinMapeo).toEqual([]);
+  });
+});
+
 describe("configuración", () => {
   const config = (extra: Record<string, string>) =>
     loadConfig({
@@ -393,10 +472,24 @@ describe("configuración", () => {
       ...extra,
     } as NodeJS.ProcessEnv).lanzadera;
 
-  it("sin LANZADERA_JWKS, o vacío, sigue el inicio de sesión provisional", () => {
-    expect(config({})).toBeUndefined();
-    expect(config({ LANZADERA_JWKS: " " })).toBeUndefined();
-  });
+  it.each(["development", "test"])(
+    "en %s, sin LANZADERA_JWKS, hay inicio de sesión provisional",
+    (NODE_ENV) => {
+      expect(config({ NODE_ENV })).toBeUndefined();
+      expect(config({ NODE_ENV, LANZADERA_JWKS: " " })).toBeUndefined();
+    },
+  );
+
+  it.each([{ NODE_ENV: "production" }, { NODE_ENV: "pruebas" }, {}])(
+    "con %j, sin LANZADERA_JWKS no arranca",
+    (entorno) => {
+      for (const extra of [{}, { LANZADERA_JWKS: " " }]) {
+        expect(() => config({ ...entorno, ...extra } as Record<string, string>)).toThrow(
+          "LANZADERA_JWKS es obligatoria",
+        );
+      }
+    },
+  );
 
   it("con él, la suplantación está apagada si no se pide", () => {
     const LANZADERA_JWKS = JSON.stringify(lanzadera.jwks);

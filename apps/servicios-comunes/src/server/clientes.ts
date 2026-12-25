@@ -42,8 +42,8 @@ export const altaClienteSchema = z
     autorizadoPor: z
       .string()
       .trim()
-      .min(1)
-      .max(AUTOR_MAX)
+      .min(1, "Falta quién lo autoriza.")
+      .max(AUTOR_MAX, `Quien autoriza admite como mucho ${AUTOR_MAX} caracteres.`)
       .refine(sinControl, "Quien autoriza no admite caracteres de control.")
       .optional(),
   })
@@ -142,7 +142,7 @@ export async function rotarCliente(
 ): Promise<SecretoNuevo> {
   const fila = await db
     .selectFrom("desarrollo.clientes")
-    .select(["alcances", "revocado_en"])
+    .select(["alcances", "revocado_en", "version_secreto"])
     .where("client_id", "=", clientId)
     .executeTakeFirst();
   if (!fila) throw new ErrorClientes(`El cliente «${clientId}» no existe.`);
@@ -161,8 +161,14 @@ export async function rotarCliente(
       }))
       .where("client_id", "=", clientId)
       .where("revocado_en", "is", null)
+      // Si otra rotación se ha adelantado, esta falla: su secreto no llegaría a valer.
+      .where("version_secreto", "=", fila.version_secreto)
       .executeTakeFirstOrThrow();
-    if (numUpdatedRows === 0n) throw new ErrorClientes(`El cliente «${clientId}» está revocado.`);
+    if (numUpdatedRows === 0n) {
+      throw new ErrorClientes(
+        `El cliente «${clientId}» ha cambiado mientras se rotaba: no se ha hecho nada. Compruébelo con «listar».`,
+      );
+    }
     await anotar(trx, "rotar", clientId, momento);
   });
   return { secreto, caducaEn };

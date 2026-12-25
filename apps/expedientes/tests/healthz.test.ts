@@ -20,13 +20,18 @@ async function getHealth(env: NodeJS.ProcessEnv) {
 
 describe("GET /api/healthz", () => {
   it("devuelve el commit de APP_COMMIT sin necesidad de sesión", async () => {
-    const res = await getHealth({ DATABASE_URL, SESSION_SECRET, APP_COMMIT: "abc1234" });
+    const res = await getHealth({
+      NODE_ENV: "test",
+      DATABASE_URL,
+      SESSION_SECRET,
+      APP_COMMIT: "abc1234",
+    });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ status: "ok", commit: "abc1234" });
   });
 
   it("devuelve dev si APP_COMMIT no está definido", async () => {
-    const res = await getHealth({ DATABASE_URL, SESSION_SECRET });
+    const res = await getHealth({ NODE_ENV: "test", DATABASE_URL, SESSION_SECRET });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ status: "ok", commit: "dev" });
   });

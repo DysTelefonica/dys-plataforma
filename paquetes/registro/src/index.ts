@@ -1,3 +1,4 @@
+export { prepararCierre } from "./cierre.js";
 export {
   CORRELATION_ID_HEADER,
   enterTraceContext,

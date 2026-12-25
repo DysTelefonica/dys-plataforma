@@ -126,10 +126,14 @@ const VALOR_E2E = { si: "Sí", no: "No" } as const;
 
 export type Activo = { clave: ClaveCriterio; etiqueta: string; valor: string };
 
-/** Un elemento por criterio que filtra, incluidos los valores por defecto (el legacy los muestra activos). */
-export function criteriosActivos(criterios: CriteriosBusqueda): Activo[] {
+/**
+ * Un elemento por criterio que filtra, incluidos los valores por defecto (el legacy los muestra activos).
+ * «Post AGEDO» no cuenta para quien no puede elegirlo.
+ */
+export function criteriosActivos(criterios: CriteriosBusqueda, esAdmin: boolean): Activo[] {
   const activos: Activo[] = [];
   for (const clave of CLAVES) {
+    if (clave === "postagedo" && !esAdmin) continue;
     const valor = criterios[clave];
     if (valor === undefined || valor === "") continue;
     const texto =

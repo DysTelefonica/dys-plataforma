@@ -25,6 +25,9 @@ COPY paquetes/registro paquetes/registro
 COPY paquetes/identidad paquetes/identidad
 COPY paquetes/ui paquetes/ui
 COPY apps/expedientes apps/expedientes
+# Solo para servirla sin la puerta (compose.yml local): --build-arg BASE_WEB=/
+ARG BASE_WEB=/expedientes/
+ENV BASE_WEB=${BASE_WEB}
 RUN pnpm --filter expedientes-web build
 
 FROM base AS prod-deps

@@ -5,7 +5,7 @@ on:
     paths:
       - apps/puerta/**
       - apps/lanzadera/**
-      - apps/expedientes/**
+      - apps/servicios-comunes/**
       - paquetes/**
       - package.json
       - pnpm-lock.yaml
@@ -17,7 +17,7 @@ on:
     paths:
       - apps/puerta/**
       - apps/lanzadera/**
-      - apps/expedientes/**
+      - apps/servicios-comunes/**
       - paquetes/**
       - package.json
       - pnpm-lock.yaml

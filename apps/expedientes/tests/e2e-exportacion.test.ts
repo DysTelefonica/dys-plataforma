@@ -364,7 +364,11 @@ describe("sin carpeta configurada", () => {
 });
 
 describe("configuración", () => {
-  const base = { DATABASE_URL: "postgres://x", SESSION_SECRET: randomBytes(32).toString("hex") };
+  const base = {
+    NODE_ENV: "test",
+    DATABASE_URL: "postgres://x",
+    SESSION_SECRET: randomBytes(32).toString("hex"),
+  };
   it("E2E_CARPETA_ENTRADA es opcional y se recorta; vacía equivale a sin definir", () => {
     expect(loadConfig(base).carpetaEntradaE2E).toBeUndefined();
     expect(loadConfig({ ...base, E2E_CARPETA_ENTRADA: "  " }).carpetaEntradaE2E).toBeUndefined();

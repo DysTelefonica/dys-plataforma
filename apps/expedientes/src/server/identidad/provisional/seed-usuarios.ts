@@ -49,12 +49,13 @@ export const CORREO_ADMIN_DEMO = "administradora01@ejemplo.invalid";
 /** Correos que sustituyen a los de las cuentas de demostración; ausente = el de ejemplo. */
 export type CorreosDemo = { tramitadora?: string; admin?: string };
 
-/** Deja los usuarios sintéticos en su estado inicial (también sin bloqueos); se puede repetir. `password` es la de las tramitadoras y `passwordAdmin` la de los administradores; no hay contraseña por defecto. */
+/** Deja los usuarios sintéticos en su estado inicial (también sin bloqueos); se puede repetir. `password` es la de las tramitadoras y `passwordAdmin` la de los administradores; no hay contraseña por defecto. Con `conPase`, las cuentas de demostración con el correo de una persona real no llevan el mapeo sintético ni se les cambia el que tengan: las enlaza su primer pase, que con otro `id_lanzadera` daría 409. */
 export async function sembrarUsuarios(
   db: Kysely<Database>,
   password: string,
   passwordAdmin: string,
   correos: CorreosDemo = {},
+  conPase = false,
 ): Promise<void> {
   const passwordHash = await hash(password);
   const passwordHashAdmin = await hash(passwordAdmin);
@@ -67,6 +68,7 @@ export async function sembrarUsuarios(
     ...mapeoLanzadera(i, u.email),
     email: sustituto[u.email] ?? u.email,
     demo: u.email in sustituto,
+    sinMapeo: conPase && !!sustituto[u.email],
   }));
   await db.transaction().execute(async (trx) => {
     // Las cuentas de demostración se reconocen por su nombre: si su correo cambió (o vuelve al de
@@ -91,7 +93,7 @@ export async function sembrarUsuarios(
           eb(
             "email",
             "in",
-            usuarios.map((u) => u.email),
+            usuarios.filter((u) => !u.sinMapeo).map((u) => u.email),
           ),
           eb(
             "id_lanzadera",
@@ -115,8 +117,7 @@ export async function sembrarUsuarios(
         password_hash: u.esAdmin ? passwordHashAdmin : passwordHash,
         fallos_login: 0,
         bloqueado_hasta: null,
-        id_lanzadera: u.id_lanzadera,
-        usuario_red: u.usuario_red,
+        ...(!u.sinMapeo && { id_lanzadera: u.id_lanzadera, usuario_red: u.usuario_red }),
       };
       await trx
         .insertInto("expedientes.usuarios")

@@ -10,9 +10,10 @@
     "dev": "concurrently -n server,web -c blue,green \"tsx --conditions=development watch src/server/index.ts\" \"vite\"",
     "build": "pnpm --filter @dys/almacen-ficheros build && pnpm --filter @dys/registro build && pnpm --filter @dys/identidad build && vite build && tsc -p tsconfig.server.json",
     "start": "node dist/server/index.js",
+    "cli:build": "node scripts/cli-build.mjs",
     "test": "vitest run",
     "check": "biome check .",
-    "typecheck": "pnpm --filter @dys/almacen-ficheros build && pnpm --filter @dys/registro build && pnpm --filter @dys/identidad build && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit",
+    "typecheck": "pnpm --filter @dys/almacen-ficheros build && pnpm --filter @dys/registro build && pnpm --filter @dys/identidad build && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.cli.json --noEmit",
     "db:migrate": "tsx src/server/migrate.ts",
     "clientes": "tsx src/server/clientes-cli.ts",
     "clientes:dist": "node dist/server/clientes-cli.js"
@@ -24,6 +25,7 @@
     "@fastify/static": "^11.0.0",
     "@node-rs/argon2": "^2.2.2",
     "fastify": "^5.12.9",
+    "jose": "^6.3.1",
     "kysely": "^0.29.9",
     "pg": "^8.23.1",
     "zod": "^4.6.7"
@@ -38,7 +40,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "concurrently": "^10.1.0",
-    "jose": "^6.3.1",
+    "esbuild": "^0.28.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tsx": "^4.23.15",

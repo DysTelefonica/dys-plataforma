@@ -26,6 +26,7 @@ pnpm --filter servicios-comunes build
 | `DATOS_REALES_PERMITIDOS` | `0` o `1`; por defecto `0`. Si este entorno admite datos reales; `GET /api/me` lo devuelve como `datosReales` y la pantalla avisa allí donde se suben pantallazos.                                                                                                                                                                                                                                                                             |
 | `ALMACEN_DIR`             | Carpeta del almacén de pantallazos. Obligatoria salvo con `NODE_ENV=test`.                                                                                                                                                                                                                                                                                                                                                                     |
 | `TRUST_PROXY`             | Proxies de confianza para conocer la IP real (el límite del token la usa): un número de saltos o una lista de IP/CIDR separada por comas. Sin valor, no se confía en ninguno. La aplicación va detrás de una puerta: sin esto, todas las peticiones llegan con la IP de la puerta.                                                                                                                                                             |
+| `DESARROLLO_JWT_SECRET`   | Opcional, de 32 caracteres como mínimo. Firma los tokens de las máquinas (HS256). Sin él, la entrada de máquinas está apagada: `POST /api/token` responde 503 y cualquier `Bearer`, 401.                                                                                                                                                                                                                                                       |
 | `PORT`                    | Por defecto 8000.                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `APP_COMMIT`              | Versión que devuelve `GET /api/healthz`.                                                                                                                                                                                                                                                                                                                                                                                                       |
 
@@ -35,30 +36,42 @@ Un error de configuración nombra la variable y el motivo, nunca su valor.
 
 Todas bajo `/api`; los cuerpos están definidos en `src/shared/tablero.ts`. Sin papel (ni administrador general ni tramitador de alguna aplicación) todo es 403; una tarea de otra aplicación es 404. «Admin» es el administrador general; «tramitador», quien tiene el permiso de su aplicación.
 
-| Método y ruta                                                                                      | Quién             | Respuestas                             |
-| -------------------------------------------------------------------------------------------------- | ----------------- | -------------------------------------- |
-| `GET /tareas?aplicacion=&columna=a,b&sinPr=true&solicitante=&resolutor=`                           | tramitador, admin | 200, 400, 404                          |
-| `GET /tareas/:id`                                                                                  | tramitador, admin | 200, 404                               |
-| `POST /tareas`                                                                                     | tramitador, admin | 201, 400, 404                          |
-| `POST /tareas/:id/planificar`                                                                      | admin             | 200, 400, 403, 404, 409                |
-| `POST /tareas/:id/descartar`                                                                       | admin             | 200, 400, 403, 404, 409                |
-| `PUT /tareas/:id/fechas`                                                                           | admin             | 200, 400, 403, 404, 409                |
-| `POST /tareas/:id/vinculos` (issue o PR; la primera issue da el paso a «En desarrollo»)            | admin             | 201, 400, 403, 404, 409, 422           |
-| `POST /tareas/:id/vinculos` con `ronda` y `motivo` (añadir un enlace olvidado a una ronda cerrada) | admin             | 201, 400, 403, 404, 409                |
-| `POST /tareas/:id/vinculos/:vid/quitar`                                                            | admin             | 200, 400, 403, 404, 409, 422           |
-| `POST /tareas/:id/mover` (solo `desarrollo` → `prueba`)                                            | admin             | 200, 400, 403, 404, 409, 422           |
-| `POST /tareas/:id/ficha` (nunca durante una suplantación)                                          | tramitador, admin | 200, 400, 403, 404, 409, 422           |
-| `POST /tareas/:id/comentarios`                                                                     | tramitador, admin | 201, 400, 403, 404, 409                |
-| `POST /tareas/:id/pantallazos` (una imagen PNG o JPEG por petición)                                | tramitador, admin | 201, 400, 403, 404, 409, 413, 415, 503 |
-| `GET /tareas/:id/pantallazos/:pid`                                                                 | tramitador, admin | 200, 403, 404, 503                     |
-| `GET /vinculos?repositorio=&numero=&tipo=` (de la issue o PR a las tareas)                         | tramitador, admin | 200, 400                               |
-| `PUT /tareas/:id/personas` (`solicitantes` y/o `resolutores`; cada lista sustituye a la anterior)  | admin             | 200, 400, 403, 404, 409                |
+| Método y ruta                                                                                      | Quién                | Respuestas                             |
+| -------------------------------------------------------------------------------------------------- | -------------------- | -------------------------------------- |
+| `GET /tareas?aplicacion=&columna=a,b&sinPr=true&solicitante=&resolutor=`                           | tramitador, admin    | 200, 400, 404                          |
+| `GET /tareas/:id`                                                                                  | tramitador, admin    | 200, 404                               |
+| `POST /tareas`                                                                                     | tramitador, admin    | 201, 400, 404                          |
+| `POST /tareas/:id/planificar`                                                                      | admin                | 200, 400, 403, 404, 409                |
+| `POST /tareas/:id/descartar`                                                                       | admin                | 200, 400, 403, 404, 409                |
+| `PUT /tareas/:id/fechas`                                                                           | admin                | 200, 400, 403, 404, 409                |
+| `POST /tareas/:id/vinculos` (issue o PR; la primera issue da el paso a «En desarrollo»)            | admin                | 201, 400, 403, 404, 409, 422           |
+| `POST /tareas/:id/vinculos` con `ronda` y `motivo` (añadir un enlace olvidado a una ronda cerrada) | admin, solo personas | 201, 400, 403, 404, 409                |
+| `POST /tareas/:id/vinculos/:vid/quitar`                                                            | admin                | 200, 400, 403, 404, 409, 422           |
+| `POST /tareas/:id/mover` (solo `desarrollo` → `prueba`)                                            | admin                | 200, 400, 403, 404, 409, 422           |
+| `POST /tareas/:id/ficha` (nunca durante una suplantación)                                          | tramitador, admin    | 200, 400, 403, 404, 409, 422           |
+| `POST /tareas/:id/comentarios`                                                                     | tramitador, admin    | 201, 400, 403, 404, 409                |
+| `POST /tareas/:id/pantallazos` (una imagen PNG o JPEG por petición)                                | tramitador, admin    | 201, 400, 403, 404, 409, 413, 415, 503 |
+| `GET /tareas/:id/pantallazos/:pid`                                                                 | tramitador, admin    | 200, 403, 404, 503                     |
+| `GET /vinculos?repositorio=&numero=&tipo=` (de la issue o PR a las tareas)                         | tramitador, admin    | 200, 400                               |
+| `PUT /tareas/:id/personas` (`solicitantes` y/o `resolutores`; cada lista sustituye a la anterior)  | admin                | 200, 400, 403, 404, 409                |
+| `GET /informe?desde=&hasta=&aplicacion=a,b&nombres=true&trazabilidad=true`                         | tramitador, admin    | 200, 400, 404                          |
 
 `solicitantes` (de 1 a 10) y `resolutores` (de 0 a 10) son nombres escritos de hasta 100 caracteres, sin repetir aunque cambien las mayúsculas. Al crear, sin `solicitantes` es quien da de alta; el administrador los cambia en cualquier columna y cada cambio queda en el historial con el antes y el después (la auditoría no lleva nombres).
 
 `solicitante` y `resolutor` (filtros de `GET /tareas`) son un nombre exacto, sin distinguir mayúsculas.
 
-**Enlace olvidado en una ronda cerrada.** Una ronda con la ficha de prueba enviada no se cambia ni se quita nada. Si faltó una issue o PR, el administrador general puede **añadirla** enviando, además de `tipo`, `numero` y `repositorio`, `ronda` (el número de una ronda ya cerrada) y `motivo` (obligatorio, hasta 1000 caracteres; los dos van juntos o ninguno). La ronda sigue abierta → 409; una ronda que no existe → 404; ya vinculado en esa ronda → 409. No abre rondas ni mueve la tarea. El vínculo queda marcado (`motivoTarde` con el motivo en cada vínculo de las respuestas; `null` en los demás), el historial lo recoge como `vincular_tarde` y la auditoría como `tarea.vincular_tarde` (sin el motivo).
+### Informe (`GET /api/informe`)
+
+Las cifras de «lo hecho, lo que se hace y lo que falta» se calculan una sola vez, aquí. El CLI (`informe`, `panel`, `exportar`) y quien automatice un informe leen de esta ruta y no recalculan nada. Lo ve quien puede ver las tareas de las aplicaciones pedidas (una persona, las suyas; una máquina, con `leer`).
+
+- Respuesta: `version: 1` del formato y el esquema de `src/shared/informe.ts` (Zod, documentado campo a campo). Añadir campos que no rompan lo anterior no cambia `version`; quitar, renombrar o cambiar un significado, sí.
+- Consulta (objeto estricto, otro campo es 400): `desde` y `hasta` (`AAAA-MM-DD`, ambos incluidos; por defecto los últimos 30 días contando hoy; como mucho 731 días), `aplicacion` (claves separadas por comas; una que no se ve, 404), `nombres=true`, `trazabilidad=true`.
+- Los días son los de Europe/Madrid y «hoy» sale del reloj inyectado de la aplicación (`ahora`).
+- **Hecho**: aprobadas cuya ficha de prueba aprobada se envió dentro del periodo (el día de esa ficha, no el de la tarea). **Retrasada**: fecha prevista anterior a hoy y ni aprobada ni descartada (cuenta también en su columna). **En curso**: en desarrollo, para prueba o rechazadas. **Lo que falta**: planificadas (por fecha prevista) y propuestas (por antigüedad).
+- Semanas de lunes a domingo, recortadas al periodo, con tareas creadas, aprobadas y descartadas y las pendientes al cierre; por aplicación y sumadas.
+- Sin `nombres=true` no sale ningún nombre de persona (ni autores): `solicitantes`, `resolutores`, `porSolicitante` y `porResolutor` valen `null`. Sin `trazabilidad=true`, `vinculos` es `null`. Nunca salen descripciones, comentarios ni pantallazos.
+
+**Enlace olvidado en una ronda cerrada.** Una ronda con la ficha de prueba enviada no se cambia ni se quita nada. Si faltó una issue o PR, el administrador general —una persona, nunca una máquina, tenga los alcances que tenga (403)— puede **añadirla** enviando, además de `tipo`, `numero` y `repositorio`, `ronda` (el número de una ronda ya cerrada) y `motivo` (obligatorio, hasta 1000 caracteres; los dos van juntos o ninguno). La ronda sigue abierta → 409; una ronda que no existe → 404; ya vinculado en esa ronda → 409. No abre rondas ni mueve la tarea. El vínculo queda marcado (`motivoTarde` con el motivo en cada vínculo de las respuestas; `null` en los demás), el historial lo recoge como `vincular_tarde` y la auditoría como `tarea.vincular_tarde` (sin el motivo). `desarrollo traza` y `ver` lo muestran como «AÑADIDA DESPUÉS»; el CLI no lo ofrece.
 
 **Imágenes.** Al guardar un pantallazo se le quitan los metadatos sin tocar los píxeles ni añadir dependencias: en un JPEG se descartan los APPn salvo JFIF (APP0), el perfil ICC (APP2) y Adobe (APP14), los comentarios y todo lo que haya tras el final; si el EXIF llevaba una orientación distinta de la normal, se conserva en un EXIF mínimo que solo lleva ese dato. En un PNG se conservan solo `IHDR`, `PLTE`, `IDAT`, `IEND`, `tRNS`, `gAMA`, `cHRM`, `sRGB`, `iCCP`, `sBIT` y `pHYs`, y se descarta lo que haya tras `IEND`; se comprueban las longitudes y el CRC de cada bloque. Una imagen con la estructura rota (truncada, longitudes imposibles, CRC erróneo) es 415 con el motivo. Se guarda, se sirve y se cuenta (`bytes`) la imagen ya limpia. El tipo declarado (`Content-Type`) se compara sin distinguir mayúsculas.
 
@@ -90,11 +103,54 @@ pnpm --filter servicios-comunes dev    # servidor en :8000 y Vite; la web en /de
 docker build -f apps/servicios-comunes/Dockerfile --build-arg APP_COMMIT=<sha> .   # desde la raíz
 ```
 
-## Clientes máquina
+Al parar el contenedor (`SIGTERM`), el servidor deja de aceptar peticiones, termina las que están en curso, cierra la base y sale con 0. Si en 8 s no ha acabado, sale con 1, antes de que Docker lo mate a los 10.
 
-Las IA que usarán la API sin una persona. Cada una tiene su secreto y sus alcances: `leer` (ver), `actualizar` (vincular, pasar a prueba, comentar, subir pantallazos y cambiar quién resuelve) y `administrar` (además, crear, planificar, poner fechas, descartar y cambiar quién lo pide).
+## Entrada de máquinas
 
-Los da de alta quien opera el servidor; ninguna ruta HTTP los crea ni les cambia los alcances. El secreto se imprime una sola vez; la base guarda su hash argon2. Caduca a los 90 días con `administrar` y a los 365 sin él. Cada alta, rotación y revocación queda anotada en `desarrollo.clientes_movimientos`, sin el secreto ni su hash.
+Para que una IA use la API sin una persona. Independiente del pase: nunca se mezclan, y si una petición trae un pase y un `Bearer` a la vez se rechaza con 401.
+
+| Método y ruta         | Quién                | Respuestas                                                                                                        |
+| --------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `POST /api/token`     | cualquiera, sin pase | 200, 400, 401, 429 (con `Retry-After`), 503 (entrada apagada)                                                     |
+| `GET /api/yo-maquina` | máquinas             | 200 con `clientId`, `nombre`, `alcances`, `secretoCaducaEn` y las aplicaciones (`clave`, `nombre`, `repositorio`) |
+
+`POST /api/token` recibe `{ "client_id", "client_secret" }` y devuelve un JWT HS256 de 15 minutos (`iss`, `aud`, `sub`, `iat`, `exp`, `scope` y `sv`, la versión del secreto) que se usa como `Authorization: Bearer <token>` (el esquema no distingue mayúsculas). Cada petición vuelve a leer el cliente: rotar el secreto, revocarlo, que caduque o que cambien sus alcances invalida los tokens ya emitidos en la siguiente llamada. `/api/me` y cualquier ruta que no sea del tablero no admiten un `Bearer` (401).
+
+**Rechazos del token.** Cliente inexistente, secreto erróneo, cliente revocado y secreto caducado dan la misma respuesta (401) y el mismo trabajo de argon2 (siempre una verificación); el motivo solo va al registro.
+
+**Límite de frecuencia.** En memoria de cada proceso (con varias réplicas, el límite efectivo es el de una por su número) y siempre **antes** de cualquier trabajo de argon2. Cada orden del CLI pide un token y una empresa entera puede salir por una sola IP, así que lo que se limita es el _fallo_, no el uso; ventanas fijas de 60 s que acaban solas:
+
+| Tope               | Cuenta                                  | Máximo por ventana |
+| ------------------ | --------------------------------------- | ------------------ |
+| Fallos por IP      | intentos que no acaban en token         | 20                 |
+| Fallos por cliente | intentos que no acaban en token         | 30                 |
+| Trabajo por IP     | todo intento admitido, salga bien o mal | 300                |
+
+- **Los aciertos no gastan la cuota de fallos**: el intento reserva su plaza al admitirse y la devuelve si sale bien. También la devuelve si falla la base, que no es culpa del cliente. Por eso, además, las peticiones simultáneas se cuentan antes de terminar: con 1 000 a la vez no pasan más de los topes aunque ninguna haya acabado (y alguna petición legítima en ese pico recibe 429 y repite).
+- **Trabajo por IP (300 por minuto)** es el tope generoso del coste total: unas 5 verificaciones por segundo, del orden de una quinta parte de un núcleo, y 15 veces lo que usa una persona con el CLI. Cubre a una IP que acierta o falla sin parar. Cuenta también los intentos que no llegan a argon2: un cuerpo mal formado (400) o un fallo de la base.
+- **Nadie deja sin token a otro**: el tope de IP (20) es menor que el del cliente (30), así que una IP sola agota el suyo antes de gastar el del cliente. Repartido entre varias IP, el bloqueo del cliente dura, como mucho, lo que queda de una ventana (60 s). Y una IP que ya entró con ese cliente en los últimos 30 minutos no se ve frenada por la cuota de fallos del cliente (quien no tiene el secreto no puede estar en esa lista): solo una IP nueva espera.
+- Pasado un tope, 429 con `Retry-After`. Los intentos rechazados no cuentan, así que insistir no alarga el bloqueo; un intento frenado por un tope no gasta cuota de los demás. Las IPv6 se agrupan por /64. Como mucho 10 000 claves por tabla (descarta las vencidas y después la más antigua; perder una cuenta solo da margen). Hace falta `TRUST_PROXY` para que la IP sea la del cliente y no la de la puerta; si no, todas comparten los topes de la puerta. Detrás de un proxy y de la puerta, `TRUST_PROXY=2` es condición para instalar.
+
+**Límites conocidos y aceptados:**
+
+- Quien comparte IP con las máquinas puede agotar los fallos de esa IP (20 por minuto) y dejarlas sin token nuevo mientras insista. Los tokens ya emitidos siguen valiendo hasta que caducan (15 minutos).
+- El trabajo de argon2 se limita por IP, no por proceso: muchas IP a la vez suman.
+
+**Alcances** (los de la fila del cliente, no los del token):
+
+| Acción                                                             | `leer` | `actualizar` | `administrar` |
+| ------------------------------------------------------------------ | ------ | ------------ | ------------- |
+| Ver tareas, detalle, pantallazos y buscar por issue o PR           | sí     | —            | —             |
+| Vincular y desvincular issues y PR, pasar a «Para prueba»          | —      | sí           | sí            |
+| Comentar, subir pantallazos, cambiar `resolutores`                 | —      | sí           | sí            |
+| Crear, planificar, poner fechas, descartar, cambiar `solicitantes` | —      | —            | sí            |
+| Enviar la ficha de prueba                                          | nunca  | nunca        | nunca         |
+
+`administrar` incluye lo de `actualizar`, pero no `leer`. Sin el alcance, 403 antes de mirar la tarea (no sirve para averiguar qué ids existen); con él, una tarea que no existe es 404. Sin `leer`, una escritura correcta devuelve solo `{ id, codigo }` y un conflicto (409, 422) no dice en qué estado está la tarea. Una máquina que crea una tarea tiene que enviar `solicitantes`. Todo lo que hace consta como «IA · <nombre del cliente>»; el `autor` que envíe se ignora.
+
+### Clientes
+
+Los da de alta quien opera el servidor; ninguna ruta HTTP los crea ni les cambia los alcances. El secreto se imprime una sola vez; la base guarda su hash argon2. Caduca a los 90 días con `administrar` y a los 365 sin él. Cada alta, rotación y revocación queda anotada en `desarrollo.clientes_movimientos`, sin el secreto ni su hash. Límite conocido: consta qué se hizo, cuándo y quién autorizó el alta, pero no quién ejecutó la orden; en el servidor solo entra quien lo administra.
 
 ```sh
 pnpm --filter servicios-comunes clientes alta <client_id> "<nombre>" --alcances leer,actualizar [--autorizado-por "<quién>"]
@@ -106,3 +162,31 @@ docker exec <contenedor> node dist/server/clientes-cli.js listar
 ```
 
 `administrar` exige `--autorizado-por`. Salida: 0 bien, 1 error, 2 uso incorrecto.
+
+## CLI `desarrollo`
+
+Para que una IA (o una persona) mire y escriba en el tablero desde la línea de órdenes, con lo mismo que hace la pantalla salvo la ficha de prueba: aprobar y rechazar son solo de personas, el CLI no lo ofrece y la API lo rechaza con 403 para cualquier máquina. Usa solo la API y la entrada de máquinas.
+
+```sh
+pnpm --filter servicios-comunes cli:build    # genera dist/cli/desarrollo.cjs
+node desarrollo.cjs guia --corta             # la guía de una página, para pegarla en un chat
+```
+
+- **Un solo fichero** (`dist/cli/desarrollo.cjs`, CommonJS) que solo necesita Node 20 o posterior. Se hace con `scripts/cli-build.mjs` y el `esbuild` declarado como dependencia de desarrollo (sin dependencias nuevas), con el CSS de `@dys/ui` incrustado. No lleva ninguna librería del servidor; lo que más pesa es `zod` (valida el informe y los ficheros de configuración), y de él se excluyen los mensajes en 40 idiomas que no se usan (947 KB → 585 KB). La imagen de Docker y la integración continua lo generan con `pnpm --filter servicios-comunes cli:build`, en `dist/cli/desarrollo.cjs`. No lee ningún otro fichero propio ni carga módulos que no sean de Node, así que empaquetarlo como ejecutable de Windows (Node SEA, `pkg`…) no exige reescribir nada: `src/cli/main.ts` es lo único que toca `process`.
+- **Configuración**, solo por entorno: `DESARROLLO_URL`, `DESARROLLO_CLIENT_ID` y el secreto en `DESARROLLO_CLIENT_SECRET` o, mejor, en un fichero indicado por `DESARROLLO_CLIENT_SECRET_FILE`. La dirección tiene que ser `https://`; con `http://` el secreto viajaría sin cifrar, así que solo se admite en el mismo equipo (`localhost`, `127.0.0.1` o `[::1]`). El secreto como argumento se rechaza sin repetirlo. El token vive solo en memoria, se renueva una vez con un 401 y nunca se imprime ni se guarda. Un 429 dice cuántos segundos esperar. Cada orden pide su token (el servidor limita 20 por minuto y por IP): conviene agrupar el trabajo.
+- **Salida**: sin `--json`, texto que termina en «Siguiente paso» con órdenes para copiar; con `--json`, solo JSON en la salida estándar y todo lo demás en el error estándar. Códigos: `0` bien, `1` error del servicio o de la conexión, `2` uso incorrecto (no se ejecutó nada). Las escrituras admiten `--simular`.
+- **Buscar por número**: `buscar 20 --aplicacion alfa` (o `#20`) usa el repositorio de esa aplicación; sin `--aplicacion`, el único que usen todas. Con varios repositorios distintos pide la aplicación. `GET /api/me` y `GET /api/yo-maquina` llevan el `repositorio` de cada aplicación; la pantalla busca igual (`123` o `#123`, con la aplicación elegida o un repositorio único).
+- **Ayuda dentro del CLI**: `guia`, `guia --corta`, `guia <tema>`, `ayuda <orden>`, `comprobar` y `contexto` (guía corta y estado, con límite de tamaño, para pegar en un chat si la IA no ejecuta órdenes).
+
+| Orden                                                         | Qué hace                                                                                   | Alcance                      |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------- |
+| `aplicaciones`, `resumen`, `listar`, `ver`, `traza`, `buscar` | Mirar (`ver --descargar` baja los pantallazos)                                             | `leer`                       |
+| `comentar`, `adjuntar`, `vincular`, `desvincular`, `mover`    | Escribir en tareas existentes                                                              | `actualizar`                 |
+| `crear`, `planificar`, `fechas`, `descartar`                  | Crear y decidir                                                                            | `administrar`                |
+| `personas`                                                    | Nombres en uso (`leer`); cambiar resolutores (`actualizar`) y solicitantes (`administrar`) | según el cambio              |
+| `informe`, `panel`, `exportar`                                | Informe, panel HTML para reuniones, datos en JSON                                          | `leer`                       |
+| `guia`, `ayuda`, `contexto`, `comprobar`                      | Ayuda y diagnóstico                                                                        | ninguno (`contexto`: `leer`) |
+
+Cada orden se define **una sola vez** en `src/cli/ordenes.ts` (argumentos, alcance, ejemplos, errores, rutas de la API que cubre): de ahí salen el análisis de argumentos, la ayuda y la guía. Las pruebas ejecutan contra la aplicación real (puerto 0) todos los ejemplos de la guía y comparan lo que escriben con `src/cli/salidas.json`; si cambia una salida, se regenera con `GRABAR_SALIDAS=1 pnpm --filter servicios-comunes exec vitest run tests/cli-guia.test.ts` y se revisa el cambio. Otra prueba exige que cada ruta de escritura de la API tenga su orden o conste en `RUTAS_EXCLUIDAS` con el motivo.
+
+El panel (`panel --salida reunion.html`) es un HTML sin servidor ni recursos externos, con política CSP restrictiva (el programa solo se ejecuta por su huella), los datos del informe incrustados como JSON escapado y textos de tareas siempre como texto. Contiene datos internos: no se sube a un repositorio.

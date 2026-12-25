@@ -17,7 +17,7 @@ export const OPCIONES_E2E = ["si", "no"] as const;
 
 /**
  * Criterios en la query string. Ausente = «Todos». Los valores por defecto del legacy
- * (Ámbito = DEFENSA, Post-AGEDO = No) los pone el cliente, no el servidor.
+ * (Ámbito = DEFENSA, Post-AGEDO = Sólo) los pone el cliente, no el servidor.
  */
 export const criteriosBusquedaSchema = z.strictObject({
   /** Palabra clave: título, nemotécnico, Nº Exp o ID; cada palabra debe aparecer. */
@@ -41,6 +41,13 @@ export const criteriosBusquedaSchema = z.strictObject({
   e2e: z.enum(OPCIONES_E2E).optional(),
 });
 export type CriteriosBusqueda = z.infer<typeof criteriosBusquedaSchema>;
+
+/**
+ * «Post AGEDO» solo lo elige la persona administradora (decisión del propietario; en el Access lo elige
+ * cualquiera): las demás buscan siempre entre los posteriores a AGEDO, pidan lo que pidan.
+ */
+export const criteriosPermitidos = (c: CriteriosBusqueda, esAdmin: boolean): CriteriosBusqueda =>
+  esAdmin ? c : { ...c, postagedo: "solo" };
 
 /** Tope de `ids` al exportar una lista: el de coincidencias de una búsqueda. */
 export const MAX_IDS_EXPORTACION = 2000;

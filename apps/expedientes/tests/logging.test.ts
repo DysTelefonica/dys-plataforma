@@ -388,6 +388,7 @@ describe("structured logging (ECS JSON)", () => {
       DATABASE_URL: "postgres://user:pass@localhost:5432/db",
       SESSION_SECRET: randomBytes(32).toString("hex"),
       NODE_ENV: "production",
+      LANZADERA_JWKS: '{"keys":[{}]}',
     });
     expect(cfg.logLevel).toBe("INFO");
     expect(cfg.serviceName).toBe("expedientes-web");

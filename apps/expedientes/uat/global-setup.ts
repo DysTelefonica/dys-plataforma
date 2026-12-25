@@ -145,7 +145,9 @@ export default async function setup(): Promise<() => Promise<void>> {
     }
 
     if (process.env.UAT_OMITIR_BUILD !== "1") {
-      execFileSync("pnpm", ["build"], { cwd: RAIZ, env: entorno, stdio: "inherit", shell: true });
+      // Sin puerta delante: la web cuelga de la raíz.
+      const env = { ...entorno, BASE_WEB: "/" };
+      execFileSync("pnpm", ["build"], { cwd: RAIZ, env, stdio: "inherit", shell: true });
     }
 
     const puerto = await puertoLibre();
@@ -154,7 +156,8 @@ export default async function setup(): Promise<() => Promise<void>> {
       cwd: RAIZ,
       env: {
         ...entorno,
-        NODE_ENV: "production",
+        // Entrada provisional: solo existe en development y test.
+        NODE_ENV: "development",
         PORT: String(puerto),
         APP_COMMIT: "uat",
         E2E_CARPETA_ENTRADA: carpetaE2e,
