@@ -74,7 +74,10 @@ export function leerFecha(texto: string): string | undefined {
   return iso && esFechaReal(iso) ? iso : undefined;
 }
 
-/** Caracteres de control, separadores de línea y de dirección: no se imprimen nunca. */
+/**
+ * Caracteres de control, separadores de línea, de dirección y de ancho cero: no se imprimen nunca. La unión de ancho
+ * cero (U+200D) sí: compone emojis.
+ */
 const esInvisible = (c: number): boolean =>
   c <= 8 ||
   c === 11 ||
@@ -84,11 +87,31 @@ const esInvisible = (c: number): boolean =>
   c === 0x2028 ||
   c === 0x2029 ||
   (c >= 0x202a && c <= 0x202e) ||
-  (c >= 0x2066 && c <= 0x2069);
+  (c >= 0x2066 && c <= 0x2069) ||
+  c === 0x061c ||
+  c === 0x180e ||
+  c === 0x200b ||
+  c === 0x200c ||
+  c === 0x200e ||
+  c === 0x200f ||
+  (c >= 0x2060 && c <= 0x2064) ||
+  c === 0xfeff;
 
 /** Quita lo que un texto escrito por otra persona podría hacerle a una terminal (escapes, controles, direcciones). */
 export const limpiar = (texto: string): string =>
   [...texto].filter((letra) => !esInvisible(letra.codePointAt(0) ?? 0)).join("");
+
+/** Lo que se escribe en la consola, venga de donde venga: el retorno de carro taparía la línea ya escrita. */
+export const imprimible = (texto: string): string => limpiar(texto).replaceAll("\r", "");
+
+/** JSON para la consola: esos caracteres van escapados, así quien lo lee recibe el dato entero. */
+export const jsonImprimible = (valor: unknown): string =>
+  [...String(JSON.stringify(valor, null, 2))]
+    .map((letra) => {
+      const c = letra.codePointAt(0) ?? 0;
+      return esInvisible(c) ? `\\u${c.toString(16).padStart(4, "0")}` : letra;
+    })
+    .join("");
 
 /** Acorta un texto de una línea a `max` caracteres. */
 export function acortar(texto: string, max: number): string {
