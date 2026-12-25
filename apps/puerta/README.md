@@ -7,8 +7,11 @@ Proxy nginx delante de la Lanzadera y de las aplicaciones. Es el único punto de
 | Variable                   | Qué es                                                                             |
 | -------------------------- | ---------------------------------------------------------------------------------- |
 | `PUERTA_LANZADERA`         | Dirección interna de la Lanzadera, `equipo:puerto`                                 |
+| `PUERTA_EXPEDIENTES`       | Dirección interna de Expedientes, que se sirve en `/expedientes/`                  |
 | `PUERTA_SERVICIOS_COMUNES` | Dirección interna de servicios comunes, que se sirve en `/desarrollo/`             |
 | `PUERTA_RESOLVER`          | DNS con el que se buscan las direcciones. Por defecto, el de Docker (`127.0.0.11`) |
+
+`PUERTA_LANZADERA` es obligatoria. Las aplicaciones son opcionales: sin su ajuste, su ruta responde 404 y la puerta lo dice al arrancar.
 
 Escucha en el puerto 8080, sin root. El disco puede ser de solo lectura si `/tmp` admite escritura. Su salud está en `/-/salud`.
 
