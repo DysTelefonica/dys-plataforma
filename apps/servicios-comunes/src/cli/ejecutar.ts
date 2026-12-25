@@ -27,7 +27,7 @@ import {
   uso,
 } from "./guia.js";
 import { ORDEN_POR_NOMBRE } from "./ordenes.js";
-import { limpiar, normalizar } from "./texto.js";
+import { imprimible, jsonImprimible, limpiar, normalizar } from "./texto.js";
 
 /*
  * Punto de entrada del CLI, sin tocar `process` (salvo para leer la versión de Node): recibe los argumentos y el entorno y devuelve el código de
@@ -76,7 +76,7 @@ function imprimir(entorno: Entorno, json: boolean, r: Resultado) {
       : "";
   const avisos = (r.avisos ?? []).map((a) => `${a}\n`).join("");
   if (json) {
-    entorno.out(`${JSON.stringify(r.json, null, 2)}\n`);
+    entorno.out(`${jsonImprimible(r.json)}\n`);
     if (avisos) entorno.err(avisos);
     if (r.texto.length > 0 && !esDatos(r)) entorno.err(`${r.texto.join("\n")}\n`);
     if (siguiente) entorno.err(siguiente);
@@ -210,7 +210,7 @@ async function comprobar(entorno: Entorno, json: boolean): Promise<number> {
   }
   const bien = pasos.every((p) => p.ok !== false);
   if (json) {
-    entorno.out(`${JSON.stringify({ ok: bien, pasos }, null, 2)}\n`);
+    entorno.out(`${jsonImprimible({ ok: bien, pasos })}\n`);
     return bien ? 0 : 1;
   }
   const salida = ["Comprobación, paso a paso:"];
@@ -309,7 +309,13 @@ function sinConexion(nombre: string, ctx: Contexto): Resultado | undefined {
 }
 
 /** Ejecuta una orden del CLI. Devuelve el código de salida; no usa `process`. */
-export async function ejecutar(argv: readonly string[], entorno: Entorno): Promise<number> {
+export async function ejecutar(argv: readonly string[], exterior: Entorno): Promise<number> {
+  // Todo lo que se imprime pasa por aquí: ninguna orden puede olvidarse de limpiarlo.
+  const entorno: Entorno = {
+    ...exterior,
+    out: (t) => exterior.out(imprimible(t)),
+    err: (t) => exterior.err(imprimible(t)),
+  };
   const secreto = rechazoDeSecreto(argv, entorno.env);
   if (secreto) {
     escribirError(entorno, secreto);

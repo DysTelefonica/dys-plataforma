@@ -25,7 +25,14 @@ import {
   type SeccionPanel,
 } from "./panel.js";
 import { avisoDePaso } from "./pasos.js";
-import { AVISO_DATOS_INTERNOS, dato, leerFecha, limpiar, parecidos } from "./texto.js";
+import {
+  AVISO_DATOS_INTERNOS,
+  dato,
+  jsonImprimible,
+  leerFecha,
+  limpiar,
+  parecidos,
+} from "./texto.js";
 
 /* Lo que hace cada orden. Las definiciones (qué acepta, ejemplos, errores) están en ordenes.ts. */
 
@@ -1032,7 +1039,7 @@ async function exportarOrden(ctx: Contexto): Promise<Resultado> {
     tareas,
   };
   const salida = textoOpc(ctx, "salida");
-  if (!salida) return { json: datos, texto: [JSON.stringify(datos, null, 2)], siguiente: [] };
+  if (!salida) return { json: datos, texto: [jsonImprimible(datos)], siguiente: [] };
   const destino = resolve(salida);
   try {
     writeFileSync(destino, JSON.stringify(datos, null, 2), "utf8");

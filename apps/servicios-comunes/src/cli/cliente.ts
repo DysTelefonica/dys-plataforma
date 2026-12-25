@@ -2,7 +2,8 @@ import { RUTA_TOKEN, type TokenRespuesta } from "../shared/maquinas.js";
 
 /*
  * El cliente HTTP del CLI: pide un token con el secreto, lo guarda solo en memoria y lo renueva una vez si el
- * servidor responde 401. El token y el secreto no salen nunca en un mensaje, ni se guardan en disco.
+ * servidor responde 401. El token y el secreto no salen nunca en un mensaje, ni se guardan en disco: si el servidor
+ * los repite en una respuesta, se quitan al leerla.
  */
 
 export type Configuracion = { url: string; clientId: string; secreto: string };
@@ -42,12 +43,19 @@ const TIEMPO_MS = 30_000;
 export class Cliente {
   private token: string | undefined;
   private readonly base: string;
+  /** El secreto y los tokens recibidos: lo que no puede salir de una respuesta. */
+  private readonly ocultos: string[];
 
   constructor(
     private readonly cfg: Configuracion,
     private readonly peticion: Fetch,
   ) {
     this.base = cfg.url.replace(/\/+$/, "");
+    this.ocultos = [cfg.secreto];
+  }
+
+  private ocultar(texto: string): string {
+    return this.ocultos.reduce((t, o) => t.replaceAll(o, "[oculto]"), texto);
   }
 
   private async enviar(p: Peticion, conToken: boolean): Promise<Response> {
@@ -81,15 +89,20 @@ export class Cliente {
     }
   }
 
-  private async leer<T>(res: Response, binario: boolean): Promise<Respuesta<T>> {
+  /** `conToken`: es la respuesta que lo entrega, y puede ser el mismo de antes. */
+  private async leer<T>(res: Response, binario: boolean, conToken = false): Promise<Respuesta<T>> {
     if (binario && res.ok) {
       const bytes = new Uint8Array(await res.arrayBuffer());
       return { estado: res.status, datos: undefined as T, cabeceras: res.headers, bytes };
     }
-    const texto = await res.text();
+    const ocultar = (t: string) => (conToken ? t : this.ocultar(t));
+    const texto = ocultar(await res.text());
     let datos: unknown = texto;
     try {
-      datos = texto ? JSON.parse(texto) : undefined;
+      // Otra vez al interpretarlo: en JSON, las letras pueden llegar escapadas.
+      datos = texto
+        ? JSON.parse(texto, (_clave, v) => (typeof v === "string" ? ocultar(v) : v))
+        : undefined;
     } catch {
       /* el servidor (o una puerta) devolvió algo que no es JSON: se queda como texto */
     }
@@ -105,9 +118,10 @@ export class Cliente {
       },
       false,
     );
-    const r = await this.leer<Partial<TokenRespuesta> & { error?: string }>(res, false);
+    const r = await this.leer<Partial<TokenRespuesta> & { error?: string }>(res, false, true);
     if (r.estado === 200 && typeof r.datos?.access_token === "string") {
       this.token = r.datos.access_token;
+      this.ocultos.push(this.token);
       return;
     }
     if (r.estado === 429) throw errorDeLimite(r.cabeceras);
