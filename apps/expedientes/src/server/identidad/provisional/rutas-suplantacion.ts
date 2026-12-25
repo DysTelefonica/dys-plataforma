@@ -1,3 +1,4 @@
+import { rutaDe } from "@dys/identidad";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { sql } from "kysely";
 import {
@@ -8,7 +9,6 @@ import {
   type ResumenSalida,
   type SuplantacionActiva,
 } from "../../../shared/suplantacion.js";
-import { rutaDe } from "../../acceso.js";
 import type { AuthDeps } from "./auth.js";
 import {
   anotarEvento,
