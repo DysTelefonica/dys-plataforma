@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,32 +8,11 @@ import ExcelJS from "exceljs";
 import { type Kysely, sql } from "kysely";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { cargarCatalogos } from "../src/server/catalogos.js";
-import { ErrorConfiguracion, loadConfig } from "../src/server/config.js";
+import { ErrorConfiguracion } from "../src/server/config.js";
 import type { Database } from "../src/server/db.js";
-import type { Catalogo } from "../src/shared/catalogo.js";
-import { entorno } from "./ayudas.js";
+import { inventado } from "./catalogo-inventado.js";
 import { abrirBanco } from "./maquinas-ayudas.js";
 import { type Banco, crearBanco, crearBaseDeDatos, type Quien } from "./tablero-ayudas.js";
-
-/** Un catálogo inventado de tres funciones. */
-const inventado = (app: string, extra: Partial<Catalogo> = {}): Catalogo => ({
-  app,
-  nombre: `Aplicación ${app}`,
-  version: "2027-001",
-  fecha: "2027-01-02",
-  huella: "0".repeat(64),
-  areas: [{ id: "general", nombre: "General" }],
-  funciones: ["001", "002", "003"].map((n) => ({
-    id: `INV-${n}`,
-    area: "general",
-    nombre: `Función ${n}`,
-    descripcion: "Una descripción.",
-    donde: "En el menú.",
-    quien: "Todas las personas.",
-    uso: "normal",
-  })),
-  ...extra,
-});
 
 const AHORA = new Date("2027-01-10T09:00:00.000Z");
 const NO_EXISTE = { error: "El catálogo no existe." };
@@ -51,12 +31,10 @@ const escribirCatalogo = (clave: string, datos: unknown) =>
 
 beforeAll(async () => {
   carpeta = await mkdtemp(join(tmpdir(), "catalogo-"));
-  for (const clave of ["alfa", "beta", "gamma"]) await escribirCatalogo(clave, inventado(clave));
+  for (const clave of ["alfa", "beta"]) await escribirCatalogo(clave, inventado(clave));
   bd = await crearBaseDeDatos();
-  // gamma tiene fichero, pero no está activa.
   ({ banco: b, cerrar } = await crearBanco(bd, {
     carpetaCatalogos: carpeta,
-    env: { CATALOGOS: "alfa,beta" },
     ahora: () => AHORA,
   }));
 });
@@ -111,13 +89,18 @@ describe("quién puede responder", () => {
     expect(res.json().map((c: { clave: string }) => c.clave)).toEqual(claves);
   });
 
+  it("responder el catálogo no abre el tablero a quien no es tramitador", async () => {
+    expect((await b.pedir("otroPermiso", "GET", "/api/catalogos/alfa")).statusCode).toBe(200);
+    expect((await b.pedir("otroPermiso", "GET", "/api/tareas")).statusCode).toBe(403);
+  });
+
   it("tener solo los avisos de calidad no da entrada", async () => {
     const pase = { permisos: [{ clave: "alfa", permisos: ["EsUsuarioCalidadAvisos"] }] };
     const res = await b.pedir("sinPapel", "GET", "/api/catalogos", undefined, { pase });
     expect(res.json()).toEqual([]);
   });
 
-  it("una aplicación a la que no se entra responde igual que una que no existe o no está activa", async () => {
+  it("una aplicación a la que no se entra responde igual que una que no existe o no tiene catálogo", async () => {
     for (const [quien, app] of [
       ["beta", "alfa"],
       ["sinAcceso", "alfa"],
@@ -137,7 +120,7 @@ describe("quién puede responder", () => {
   });
 
   it("una máquina, con todos los alcances, ni lee ni responde", async () => {
-    const m = await abrirBanco(bd, { carpetaCatalogos: carpeta, env: { CATALOGOS: "alfa" } });
+    const m = await abrirBanco(bd, { carpetaCatalogos: carpeta });
     try {
       const { token } = await m.darDeAlta("ia-catalogo", ["leer", "actualizar", "administrar"]);
       for (const [method, url, payload] of [
@@ -296,7 +279,7 @@ describe("«He terminado» y el progreso", () => {
       join(otra, "alfa.json"),
       JSON.stringify(inventado("alfa", { version: "2027-002", funciones: funciones.slice(0, 2) })),
     );
-    const n = await crearBanco(bd, { carpetaCatalogos: otra, env: { CATALOGOS: "alfa" } });
+    const n = await crearBanco(bd, { carpetaCatalogos: otra });
     try {
       const leido = (await n.banco.pedir("alfa", "GET", "/api/catalogos/alfa")).json();
       expect(leido.version).toBe("2027-002");
@@ -387,6 +370,7 @@ describe("resultados", () => {
       filas.push(Array.from({ length: 8 }, (_, i) => fila.getCell(i + 1).value));
     });
     const [una, dos, tres] = [1, 2, 3].map((n) => [`INV-00${n}`, "General", `Función 00${n}`]);
+    expect(filas.shift()?.[0]).toMatch(/^Solo aparecen las personas que han participado/);
     expect(filas).toEqual([
       ["Persona", "Función", "Área", "Nombre de la función"].concat([
         "Decisión",
@@ -431,7 +415,6 @@ describe("registro", () => {
     });
     const n = await crearBanco(bd, {
       carpetaCatalogos: carpeta,
-      env: { CATALOGOS: "alfa" },
       logger,
     });
     try {
@@ -531,41 +514,57 @@ describe("suplantación", () => {
   });
 });
 
-describe("CATALOGOS", () => {
-  const claves = (CATALOGOS?: string) => loadConfig(entorno({ CATALOGOS })).catalogos;
-
-  it("sin valor no hay ninguno; con varios, se separan por comas", () => {
-    expect(claves()).toEqual([]);
-    expect(claves("")).toEqual([]);
-    expect(claves("alfa, beta")).toEqual(["alfa", "beta"]);
-  });
-
-  it.each(["alfa,alfa", "../otra", "Alfa"])("rechaza %s", (valor) => {
-    expect(() => claves(valor)).toThrow(ErrorConfiguracion);
-    expect(() => claves(valor)).toThrow("CATALOGOS");
-  });
-
-  it.each([
-    ["expedientes", 143],
-    ["nc", 142],
-  ])("carga el publicado de %s sin tocar el código", (clave, funciones) => {
-    expect(cargarCatalogos([clave]).get(clave)?.funciones).toHaveLength(funciones);
-  });
-
-  it("no arranca con un catálogo que falta o no es válido, y dice cuál sin citar su contenido", async () => {
-    await escribirCatalogo("roto", "{ texto-del-fichero");
-    await escribirCatalogo("mal", { ...inventado("mal"), version: "" });
-    await escribirCatalogo("ajeno", inventado("alfa"));
-    for (const [clave, motivo] of [
-      ["ninguno", "no se puede leer"],
-      ["roto", "no es JSON válido"],
-      ["mal", "no cumple el esquema: version"],
-      ["ajeno", "es de otra aplicación"],
-    ] as const) {
-      const cargar = () => cargarCatalogos([clave], carpeta);
-      expect(cargar, clave).toThrow(ErrorConfiguracion);
-      expect(cargar, clave).toThrow(`catalogo/${clave}.json ${motivo}`);
-      expect(cargar, clave).not.toThrow("texto-del-fichero");
+describe("ficheros del catálogo", () => {
+  const conFicheros = async (ficheros: Record<string, unknown>, probar: (c: string) => unknown) => {
+    const propia = await mkdtemp(join(tmpdir(), "catalogo-"));
+    try {
+      for (const [nombre, datos] of Object.entries(ficheros)) {
+        const texto = typeof datos === "string" ? datos : JSON.stringify(datos);
+        await writeFile(join(propia, nombre), texto);
+      }
+      await probar(propia);
+    } finally {
+      await rm(propia, { recursive: true, force: true });
     }
+  };
+
+  it("carga todos los publicados, y el de No Conformidades tiene sus 142 funciones", () => {
+    const publicados = readdirSync(new URL("../catalogo/", import.meta.url));
+    const catalogos = cargarCatalogos();
+    expect([...catalogos.keys()].map((clave) => `${clave}.json`)).toEqual(publicados.sort());
+    expect(catalogos.get("nc")?.funciones).toHaveLength(142);
   });
+
+  it("se sirve cada .json de la carpeta, y nada más", () =>
+    conFicheros(
+      { "nc.json": inventado("nc"), "alfa.json": inventado("alfa"), "README.md": "Un texto." },
+      (c) => expect([...cargarCatalogos(c).keys()]).toEqual(["alfa", "nc"]),
+    ));
+
+  it("con la carpeta vacía arranca y no hay catálogos", () =>
+    conFicheros({}, async (c) => {
+      const vacio = await crearBanco(bd, { carpetaCatalogos: c });
+      try {
+        const res = await vacio.banco.pedir("admin", "GET", "/api/catalogos");
+        expect(res.statusCode).toBe(200);
+        expect(res.json()).toEqual([]);
+      } finally {
+        await vacio.cerrar();
+      }
+    }));
+
+  it.each<[string, unknown, string]>([
+    ["roto.json", "{ texto-del-fichero", "no es JSON válido"],
+    ["mal.json", { ...inventado("mal"), version: "" }, "no cumple el esquema: version"],
+    ["ajeno.json", inventado("alfa"), "es de otra aplicación"],
+    ["Mal Nombre.json", inventado("alfa"), "no se llama como una clave de aplicación"],
+  ])("con %s no arranca, y dice cuál sin citar su contenido", (nombre, datos, motivo) =>
+    conFicheros({ [nombre]: datos }, async (c) => {
+      const cargar = () => cargarCatalogos(c);
+      expect(cargar).toThrow(ErrorConfiguracion);
+      expect(cargar).toThrow(`catalogo/${nombre} ${motivo}`);
+      expect(cargar).not.toThrow("texto-del-fichero");
+      await expect(crearBanco(bd, { carpetaCatalogos: c })).rejects.toThrow(ErrorConfiguracion);
+    }),
+  );
 });
