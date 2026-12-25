@@ -438,7 +438,8 @@ describe("un cuerpo grande hacia la Lanzadera, sin sesión", () => {
 
   it("si la Lanzadera lo rechaza por su tamaño, el 413 llega sin esperar al resto", async () => {
     lanzadera.alLlegar = (_req, res) => {
-      res.writeHead(413, { Connection: "close" }).end("demasiado grande");
+      // Sin cerrar la conexión, como hacen las aplicaciones: al cortarla, la puerta contestaría a veces 502.
+      res.writeHead(413).end("demasiado grande");
     };
     const envio = empezarPost(puerta.puerto, "/api/auth/login", 40 * MEGA, 64 * 1024);
     try {

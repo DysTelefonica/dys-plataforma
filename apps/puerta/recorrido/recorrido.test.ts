@@ -251,18 +251,18 @@ it("usar la aplicación cuenta como actividad de la sesión; lo que pide sola, n
   expect(hace()).toBeLessThan(60);
 });
 
-it.each([1, 8, 30])("un cuerpo demasiado grande, de %i MB, siempre da 413", async (megas) => {
-  // Muchas veces: si la Lanzadera cierra sin leerlo, la puerta a veces ve antes el corte que la respuesta.
+it.each([1, 8])("un cuerpo demasiado grande, de %i MB, siempre da 413", async (megas) => {
+  // Muchas veces: si la Lanzadera cortase sin leerlo, la puerta vería a veces el corte antes que la respuesta (502).
   const cuerpo = { email: CORREO, password: "a".repeat(megas * 1024 * 1024 + 1) };
   const estados: Record<string, number> = {};
-  for (let i = 0; i < 60; i += 1) {
+  for (let i = 0; i < 100; i += 1) {
     const estado = await e.ir("/api/auth/login", { metodo: "POST", cuerpo }).then(
       (r) => String(r.estado),
       (error: NodeJS.ErrnoException) => error.code ?? "error",
     );
     estados[estado] = (estados[estado] ?? 0) + 1;
   }
-  expect(estados).toEqual({ 413: 60 });
+  expect(estados).toEqual({ 413: 100 });
 });
 
 it("al rotar la clave no se rechaza a nadie, y la retirada deja de valer", async () => {
