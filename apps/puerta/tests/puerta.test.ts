@@ -305,6 +305,32 @@ describe("rutas", () => {
     nadieRecibe();
   });
 
+  // La dirección completa en la línea de petición es válida en HTTP: solo debe contar su ruta.
+  it.each([
+    "http://puerta.invalid",
+    "http://otro.invalid",
+    "https://otro.invalid:8443",
+    "HTTP://otro.invalid",
+  ])(
+    "con %s delante de la ruta se decide igual, y a la aplicación le llega solo la ruta",
+    async (origen) => {
+      expect((await ir(`${origen}/desarrollo/api/x?y=1`)).estado).toBe(401);
+      nadieRecibe();
+      expect((await ir(`${origen}/desarrollo/api/x?y=1`, [SESION])).estado).toBe(200);
+      expect(unica(comunes).url).toBe("/api/x?y=1");
+      expect((await ir(`${origen}/api/interno/pase`, [SESION])).estado).toBe(404);
+      // Metida dentro de la ruta, tampoco llega como dirección completa.
+      for (const ruta of [
+        "/desarrollo/http://otro.invalid/api/x",
+        "/desarrollo/http:/otro/api/x",
+      ]) {
+        await ir(ruta, [SESION]);
+      }
+      expect(comunes.recibidas.every((r) => r.url.startsWith("/"))).toBe(true);
+      for (const r of lanzadera.recibidas) expect(r.url).toBe("/api/interno/pase");
+    },
+  );
+
   it("el prefijo codificado no llega nunca a la aplicación", async () => {
     await ir("/%64esarrollo/api/x", [SESION, BEARER]);
     nadieRecibe();
