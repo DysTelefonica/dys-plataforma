@@ -81,6 +81,11 @@ describe("configuración", () => {
     ["clave repetida", JSON.stringify([...JSON.parse(entrada({})), ...JSON.parse(entrada({}))])],
     ["sin permisoTramitador", entrada({ permisoTramitador: undefined })],
     ["permisoTramitador desconocido", entrada({ permisoTramitador: "EsInventado" })],
+    ["permisoTramitador con la lista vacía", entrada({ permisoTramitador: [] })],
+    [
+      "un permiso desconocido en la lista",
+      entrada({ permisoTramitador: ["EsUsuarioTecnico", "EsInventado"] }),
+    ],
     ["sin nombre", entrada({ nombre: "" })],
     ["sin repositorio", entrada({ repositorio: undefined })],
     ["repositorio sin propietario", entrada({ repositorio: "repo-alfa" })],
@@ -91,6 +96,14 @@ describe("configuración", () => {
     ["campo desconocido", entrada({ otro: 1 })],
   ])("APLICACIONES con %s: el arranque falla", (_caso, valor) => {
     expect(mensaje(entorno({ APLICACIONES: valor }))).toContain("APLICACIONES");
+  });
+
+  it.each([
+    ["uno solo", "EsUsuarioTecnico"],
+    ["una lista", ["EsUsuarioCalidad", "EsUsuarioAdministrador"]],
+  ])("permisoTramitador admite %s", (_caso, permisoTramitador) => {
+    const config = loadConfig(entorno({ APLICACIONES: entrada({ permisoTramitador }) }));
+    expect(config.aplicaciones[0]?.permisoTramitador).toEqual(permisoTramitador);
   });
 
   it("acepta healthz http y https", () => {
