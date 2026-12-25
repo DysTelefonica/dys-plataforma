@@ -26,6 +26,7 @@ const app = await buildApp({
   sessionSecret: config.sessionSecret,
   webRoot,
   trustProxy: config.trustProxy,
+  lanzadera: config.lanzadera,
   carpetaEntradaE2E: config.carpetaEntradaE2E,
   almacenAnexos: crearAlmacenAnexos(config.anexos),
   logger,

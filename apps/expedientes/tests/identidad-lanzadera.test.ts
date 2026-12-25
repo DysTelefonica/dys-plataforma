@@ -1,0 +1,422 @@
+import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import type { FastifyInstance, FastifyPluginAsync } from "fastify";
+import { sql } from "kysely";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { loadConfig } from "../src/server/config.js";
+import { enlazarActor, enlazarPersona } from "../src/server/identidad/lanzadera/personas.js";
+import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
+import { crearApp, limpiarEstado, login, TRAMITADORA } from "./helpers.js";
+import { crearLanzadera, type Permiso, permisos } from "./pases.js";
+import { type BdTemporal, crearBd } from "./pg.js";
+
+/* Entrada con el pase de la Lanzadera: permisos, alta de personas y suplantación. */
+
+const lanzadera = crearLanzadera();
+const { pase } = lanzadera;
+let bd: BdTemporal;
+let app: FastifyInstance;
+let escrituras = 0;
+
+const rutas: FastifyPluginAsync = async (instancia) => {
+  instancia.get("/api/pruebas/identidad", async (request) => request.identidad);
+  instancia.post("/api/pruebas/escribir", async () => {
+    escrituras++;
+    return { ok: true };
+  });
+};
+
+const abrir = (suplantacionPermitida = true) =>
+  crearApp(bd, { plugins: [rutas], lanzadera: { jwks: lanzadera.jwks, suplantacionPermitida } });
+
+beforeAll(async () => {
+  bd = await crearBd();
+});
+afterAll(async () => {
+  await bd.cerrar();
+});
+beforeEach(async () => {
+  await limpiarEstado(bd.db);
+  await bd.db.deleteFrom("expedientes.usuarios").where("id_lanzadera", "<", 900_000).execute();
+  escrituras = 0;
+  app = await abrir();
+});
+afterEach(async () => {
+  await app.close();
+});
+
+const identidad = (headers: Record<string, string>) =>
+  app.inject({ method: "GET", url: "/api/pruebas/identidad", headers });
+const escribir = (headers: Record<string, string>) =>
+  app.inject({ method: "POST", url: "/api/pruebas/escribir", headers });
+
+const personas = () =>
+  bd.db
+    .selectFrom("expedientes.usuarios")
+    .select(["id", "email", "nombre", "perfil", "es_admin", "id_lanzadera", "usuario_red"])
+    .orderBy("id")
+    .execute();
+const persona = async (idLanzadera: number) =>
+  (await personas()).filter((p) => p.id_lanzadera === idLanzadera);
+
+/** Fila que ya existía antes de entrar con el pase. */
+const sembrar = (datos: { email: string; id_lanzadera?: number; usuario_red?: string }) =>
+  bd.db
+    .insertInto("expedientes.usuarios")
+    .values({
+      nombre: "Anterior",
+      cargo: "Cargo",
+      perfil: "Consulta",
+      password_hash: "x",
+      ...datos,
+    })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+
+describe("quién entra", () => {
+  it("sin pase, 401 en toda la API menos healthz", async () => {
+    const sinPase = await identidad({});
+    expect(sinPase.statusCode).toBe(401);
+    expect(sinPase.headers).not.toHaveProperty("x-inicio-de-sesion");
+    expect((await login(app, TRAMITADORA)).statusCode).toBe(401);
+    expect((await app.inject("/api/healthz")).statusCode).toBe(200);
+  });
+
+  it.each([
+    ["firmado con otra clave", () => crearLanzadera().pase()],
+    ["de otra aplicación", () => pase({ aud: "condor" })],
+    ["caducado", () => pase({ iat: 1_000_000, exp: 1_000_060 })],
+    ["que no es un pase", () => ({ "x-lanzadera-pase": "nada" })],
+  ])("un pase %s da 401 y no crea a nadie", async (_n, cabecera) => {
+    const antes = await personas();
+    const res = await identidad(cabecera());
+    expect([res.statusCode, res.json()]).toEqual([401, { error: "Sesión no iniciada." }]);
+    expect(await personas()).toEqual(antes);
+  });
+
+  it("no hay inicio de sesión, salida, personas ni suplantación propios", async () => {
+    for (const [method, url] of [
+      ["POST", "/api/auth/login"],
+      ["POST", "/api/auth/logout"],
+      ["GET", "/api/personas"],
+      ["GET", "/api/suplantaciones"],
+      ["POST", "/api/suplantacion"],
+      ["POST", "/api/suplantacion/actuar"],
+      ["POST", "/api/suplantacion/salir"],
+    ] as const) {
+      const res = await app.inject({ method, url, headers: pase({ admin_general: true }) });
+      expect([url, res.statusCode]).toEqual([url, 404]);
+      expect(res.cookies).toEqual([]);
+    }
+  });
+});
+
+describe("permisos", () => {
+  const ADMIN = { admin_general: true, permisos: permisos() };
+  it.each<[string, Record<string, unknown>, string, boolean]>([
+    ["administración general", ADMIN, "Tramitación", true],
+    ["Administrador", { permisos: permisos("EsUsuarioAdministrador") }, "Tramitación", false],
+    ["Calidad", { permisos: permisos("EsUsuarioCalidad") }, "Consulta", false],
+    ["Economía", { permisos: permisos("EsUsuarioEconomia") }, "Consulta", false],
+    ["Secretaría", { permisos: permisos("EsUsuarioSecretaria") }, "Consulta", false],
+    ["Técnico", { permisos: permisos("EsUsuarioTecnico") }, "Consulta", false],
+  ])("%s", async (_n, claims, perfil, esAdmin) => {
+    const res = await identidad(pase(claims));
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ perfil, esAdmin, idLanzadera: 501, usuarioRed: "red501" });
+  });
+
+  it.each<[string, Permiso[]]>([
+    ["ninguno", []],
+    ["solo avisos de calidad", ["EsUsuarioCalidadAvisos"]],
+    ["sin acceso, aunque tenga otros", ["EsUsuarioSinAcceso", "EsUsuarioAdministrador"]],
+  ])("%s: 403 y no crea a la persona", async (_n, activos) => {
+    const res = await identidad(pase({ permisos: permisos(...activos) }));
+    expect([res.statusCode, res.json()]).toEqual([
+      403,
+      { error: "No tienes acceso a Expedientes. Pídelo a quien administra la Lanzadera." },
+    ]);
+    expect(await persona(501)).toEqual([]);
+  });
+
+  it("los permisos salen del pase en cada petición, no de la fila", async () => {
+    await identidad(pase({ admin_general: true }));
+    expect((await persona(501))[0]).toMatchObject({ perfil: "Consulta", es_admin: false });
+    expect((await identidad(pase())).json()).toMatchObject({ perfil: "Consulta", esAdmin: false });
+  });
+});
+
+describe("personas", () => {
+  it("la primera petición la da de alta y las siguientes no escriben", async () => {
+    const { usuarioId } = (await identidad(pase())).json();
+    const alta = await persona(501);
+    expect(alta).toEqual([
+      {
+        id: Number(usuarioId),
+        email: "persona501@ejemplo.invalid",
+        nombre: "Persona 501",
+        perfil: "Consulta",
+        es_admin: false,
+        id_lanzadera: 501,
+        usuario_red: "red501",
+      },
+    ]);
+    const version = () =>
+      sql<{ v: string }>`select xmin::text as v from expedientes.usuarios where id_lanzadera = 501`
+        .execute(bd.db)
+        .then((r) => r.rows);
+    const antes = await version();
+    await identidad(pase());
+    expect(await version()).toEqual(antes);
+  });
+
+  it("muchas primeras peticiones a la vez crean una sola fila", async () => {
+    const res = await Promise.all(Array.from({ length: 12 }, () => identidad(pase())));
+    expect(res.map((r) => r.statusCode)).toEqual(Array(12).fill(200));
+    expect(await persona(501)).toHaveLength(1);
+  });
+
+  it("actualiza el correo, el nombre y el usuario de red si cambian", async () => {
+    await identidad(pase());
+    const [antes] = await persona(501);
+    await identidad(pase({ correo: "Nuevo@Ejemplo.invalid", nombre: "Otro", usuario_red: " " }));
+    expect(await persona(501)).toEqual([
+      { ...antes, email: "nuevo@ejemplo.invalid", nombre: "Otro", usuario_red: null },
+    ]);
+  });
+
+  it("por correo enlaza una fila sin id de la Lanzadera, sin mirar mayúsculas ni espacios", async () => {
+    const { id } = await sembrar({ email: "persona501@ejemplo.invalid" });
+    const res = await identidad(pase({ correo: " Persona501@Ejemplo.INVALID " }));
+    expect(res.json().usuarioId).toBe(String(id));
+    expect((await persona(501)).map((p) => p.id)).toEqual([id]);
+  });
+
+  it.each([
+    [
+      "el correo es de una fila con otro id",
+      [{ email: "persona501@ejemplo.invalid", id_lanzadera: 77 }],
+    ],
+    [
+      "el id está en una fila y el correo en otra",
+      [
+        { email: "vieja@ejemplo.invalid", id_lanzadera: 501 },
+        { email: "persona501@ejemplo.invalid" },
+      ],
+    ],
+    [
+      "el usuario de red es de otra persona, al darla de alta",
+      [{ email: "otra@ejemplo.invalid", id_lanzadera: 77, usuario_red: "RED501" }],
+    ],
+    [
+      "el usuario de red es de otra persona, al actualizarla",
+      [
+        { email: "persona501@ejemplo.invalid", id_lanzadera: 501 },
+        { email: "otra@ejemplo.invalid", id_lanzadera: 77, usuario_red: "red501" },
+      ],
+    ],
+  ])("409 y no cambia nada si %s", async (_n, filas) => {
+    for (const fila of filas) await sembrar(fila);
+    const antes = await personas();
+    try {
+      const res = await identidad(pase());
+      expect(res.statusCode).toBe(409);
+      expect(res.json()).toEqual({
+        error:
+          "Tus datos de la Lanzadera chocan con los de otra cuenta de Expedientes. Avisa a quien administra la aplicación.",
+      });
+      expect(await personas()).toEqual(antes);
+    } finally {
+      await bd.db.deleteFrom("expedientes.usuarios").where("nombre", "=", "Anterior").execute();
+    }
+  });
+
+  it("a quien entra con el pase no le vale ninguna contraseña en el inicio provisional", async () => {
+    await identidad(pase());
+    const provisional = await crearApp(bd);
+    try {
+      for (const clave of ["!", PASSWORD_PRUEBAS]) {
+        const res = await login(provisional, "persona501@ejemplo.invalid", clave);
+        expect(res.statusCode).toBe(401);
+      }
+    } finally {
+      await provisional.close();
+    }
+  });
+
+  it("el rol de la web puede hacerlo con sus permisos, y no crear una cuenta de administración", async () => {
+    const rol = `web_pase_${randomBytes(4).toString("hex")}`;
+    const permisosWeb = readFileSync(
+      new URL("../scripts/cert/grants-web.sql", import.meta.url),
+      "utf8",
+    )
+      .split("\n")
+      .filter((l) => l.startsWith("GRANT") && l.includes(" ON expedientes.usuarios "));
+    await sql.raw(`create role ${rol}`).execute(bd.db);
+    const comoRol = <T>(hacer: (trx: typeof bd.db) => Promise<T>) =>
+      bd.db.transaction().execute(async (trx) => {
+        await sql.raw(`set local role ${rol}`).execute(trx);
+        return hacer(trx);
+      });
+    try {
+      await sql.raw(`grant usage on schema expedientes to ${rol}`).execute(bd.db);
+      for (const g of permisosWeb) await sql.raw(g.replace("<rol_web>", rol)).execute(bd.db);
+      const datos = {
+        idLanzadera: 501,
+        correo: "a@ejemplo.invalid",
+        nombre: "A",
+        usuarioRed: null,
+      };
+      const id = await comoRol((trx) => enlazarPersona(trx, datos));
+      expect(await comoRol((trx) => enlazarPersona(trx, { ...datos, nombre: "B" }))).toBe(id);
+      await comoRol((trx) => enlazarActor(trx, { idLanzadera: 502, nombre: "C" }));
+      await expect(
+        comoRol((trx) =>
+          sql`update expedientes.usuarios set es_admin = true where id = ${id}`.execute(trx),
+        ),
+      ).rejects.toMatchObject({ code: "42501" });
+    } finally {
+      await sql.raw(`drop owned by ${rol}`).execute(bd.db);
+      await sql.raw(`drop role ${rol}`).execute(bd.db);
+    }
+  });
+});
+
+describe("suplantación", () => {
+  const como = (modo: "ver" | "actuar") =>
+    pase({
+      permisos: permisos("EsUsuarioAdministrador"),
+      suplantacion: { actor_id_lanzadera: "502", actor_nombre: "Admin 502", modo },
+    });
+  const auditoria = () =>
+    bd.db
+      .selectFrom("expedientes.auditoria")
+      .select([
+        "actor_id",
+        "sujeto_id",
+        "suplantacion_id",
+        "metodo",
+        "ruta",
+        "resultado",
+        "detalle",
+      ])
+      .orderBy("id")
+      .execute();
+  const ids = async () => ({
+    actor_id: (await persona(502))[0]?.id,
+    sujeto_id: (await persona(501))[0]?.id,
+    suplantacion_id: null,
+  });
+
+  it("si este entorno no la permite, 401", async () => {
+    const cerrada = await abrir(false);
+    try {
+      const res = await cerrada.inject({ url: "/api/me", headers: como("ver") });
+      expect(res.statusCode).toBe(401);
+    } finally {
+      await cerrada.close();
+    }
+  });
+
+  it("/api/me responde como la persona vista, sin motivo ni fin previsto", async () => {
+    const res = await app.inject({ url: "/api/me", headers: como("ver") });
+    const { actor_id, sujeto_id } = await ids();
+    expect(res.json()).toMatchObject({
+      usuario: { nombre: "Persona 501" },
+      esAdmin: false,
+      porLanzadera: true,
+    });
+    expect(res.json().suplantacion).toEqual({
+      actor: { id: String(actor_id), nombre: "Admin 502" },
+      sujeto: { id: String(sujeto_id), nombre: "Persona 501" },
+      modo: "ver",
+    });
+  });
+
+  it("«ver» no escribe, ni con la confirmación, y queda auditado", async () => {
+    const res = await escribir({ ...como("ver"), "x-confirmar-actuar": "1" });
+    expect([res.statusCode, escrituras]).toEqual([403, 0]);
+    expect(await auditoria()).toEqual([
+      {
+        ...(await ids()),
+        metodo: "POST",
+        ruta: "/api/pruebas/escribir",
+        resultado: 403,
+        detalle: { modo: "ver" },
+      },
+    ]);
+  });
+
+  it("«actuar» exige la confirmación; con ella escribe, audita a las dos personas y avisa", async () => {
+    const sin = await escribir(como("actuar"));
+    expect([sin.statusCode, escrituras]).toEqual([428, 0]);
+    const con = await escribir({ ...como("actuar"), "x-confirmar-actuar": "1" });
+    expect([con.statusCode, escrituras]).toEqual([200, 1]);
+    const comun = { ...(await ids()), metodo: "POST", ruta: "/api/pruebas/escribir" };
+    expect(await auditoria()).toEqual([
+      { ...comun, resultado: 428, detalle: { modo: "actuar" } },
+      { ...comun, resultado: 200, detalle: { modo: "actuar", escritura: true } },
+    ]);
+    const propios = (await app.inject({ url: "/api/avisos", headers: pase() })).json();
+    expect(propios.noLeidos).toBe(1);
+    expect(propios.avisos.map((a: { texto: string }) => a.texto)).toEqual([
+      "Admin 502 realizó POST /api/pruebas/escribir actuando como tú.",
+    ]);
+    // Quien suplanta no los ve.
+    const suplantando = await app.inject({ url: "/api/avisos", headers: como("ver") });
+    expect(suplantando.json()).toEqual({ avisos: [], noLeidos: 0 });
+  });
+
+  it("la confirmación sin suplantación da 409", async () => {
+    const res = await escribir({ ...pase(), "x-confirmar-actuar": "1" });
+    expect([res.statusCode, escrituras]).toEqual([409, 0]);
+  });
+
+  it("quien suplanta sin haber entrado nunca conserva su fila cuando entra", async () => {
+    await identidad(como("ver"));
+    const [antes] = await persona(502);
+    expect(antes?.email).toBe("lanzadera-502@pase.invalid");
+    await identidad(
+      pase({ sub: "502", correo: "admin502@ejemplo.invalid", usuario_red: "red502" }),
+    );
+    expect((await persona(502)).map((p) => [p.id, p.email])).toEqual([
+      [antes?.id, "admin502@ejemplo.invalid"],
+    ]);
+  });
+});
+
+describe("configuración", () => {
+  const config = (extra: Record<string, string>) =>
+    loadConfig({
+      DATABASE_URL: "postgres://x",
+      SESSION_SECRET: randomBytes(32).toString("hex"),
+      ...extra,
+    } as NodeJS.ProcessEnv).lanzadera;
+
+  it("sin LANZADERA_JWKS, o vacío, sigue el inicio de sesión provisional", () => {
+    expect(config({})).toBeUndefined();
+    expect(config({ LANZADERA_JWKS: " " })).toBeUndefined();
+  });
+
+  it("con él, la suplantación está apagada si no se pide", () => {
+    const LANZADERA_JWKS = JSON.stringify(lanzadera.jwks);
+    expect(config({ LANZADERA_JWKS })).toEqual({
+      jwks: lanzadera.jwks,
+      suplantacionPermitida: false,
+    });
+    expect(config({ LANZADERA_JWKS, SUPLANTACION_PERMITIDA: "1" })?.suplantacionPermitida).toBe(
+      true,
+    );
+  });
+
+  it.each(["{", '{"keys":[]}', "[]"])("rechaza LANZADERA_JWKS=%s", (LANZADERA_JWKS) => {
+    expect(() => config({ LANZADERA_JWKS })).toThrow();
+  });
+
+  it("con una clave que no vale, la aplicación no se crea", async () => {
+    const jwks = { keys: [{ kty: "RSA" }] } as unknown as typeof lanzadera.jwks;
+    await expect(
+      crearApp(bd, { lanzadera: { jwks, suplantacionPermitida: false } }),
+    ).rejects.toThrow("solo se admite EC P-256");
+  });
+});
