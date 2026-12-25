@@ -3,7 +3,7 @@ import { createServer, request as pedir, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 
-const EXPEDIENTES = [{ idAplicacion: 2, clave: "expedientes", permisos: ["EsUsuarioTecnico"] }];
+const INVENTARIO = [{ idAplicacion: 2, clave: "inventario", permisos: ["EsUsuarioTecnico"] }];
 
 /** Personas inventadas; cada una entra por su propio puerto, como si la puerta ya la hubiera identificado. */
 export const PERSONAS = {
@@ -22,20 +22,20 @@ export const PERSONAS = {
     permisos: [{ idAplicacion: 1, clave: "licencias", permisos: ["EsUsuarioAdministrador"] }],
     suplantacion: { actor_id_lanzadera: "1", actor_nombre: "Persona Prueba01", modo: "ver" },
   },
-  // Entra en Expedientes, pero no tramita ninguna aplicación del tablero.
-  lectora: { sub: "4", nombre: "Persona Prueba04", admin: false, permisos: EXPEDIENTES },
+  // Entra en Inventario, pero no tramita ninguna aplicación del tablero.
+  lectora: { sub: "4", nombre: "Persona Prueba04", admin: false, permisos: INVENTARIO },
   lectoraVista: {
     sub: "4",
     nombre: "Persona Prueba04",
     admin: false,
-    permisos: EXPEDIENTES,
+    permisos: INVENTARIO,
     suplantacion: { actor_id_lanzadera: "1", actor_nombre: "Persona Prueba01", modo: "ver" },
   },
   lectoraActuada: {
     sub: "5",
     nombre: "Persona Prueba05",
     admin: false,
-    permisos: EXPEDIENTES,
+    permisos: INVENTARIO,
     suplantacion: { actor_id_lanzadera: "1", actor_nombre: "Persona Prueba01", modo: "actuar" },
   },
 } as const;

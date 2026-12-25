@@ -1,31 +1,31 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type Catalogo, catalogoSchema } from "../shared/catalogo.js";
-import { ErrorConfiguracion } from "./config.js";
+import { CLAVE_APLICACION, ErrorConfiguracion } from "./config.js";
 
 /** La carpeta `catalogo/` de la aplicación: a la misma distancia de `src/server` y de `dist/server`. */
 const CARPETA = fileURLToPath(new URL("../../catalogo/", import.meta.url));
 
 /**
- * Los catálogos activos, leídos y validados al arrancar: uno que falta o no es válido no deja arrancar. El
- * mensaje dice el fichero y los campos, nunca su contenido.
+ * Todos los `<clave>.json` de la carpeta, leídos y validados al arrancar: uno que no es válido no deja arrancar. El
+ * mensaje dice el fichero y los campos, nunca su contenido. Sin ficheros no hay catálogos.
  */
-export function cargarCatalogos(
-  claves: readonly string[],
-  carpeta: string = CARPETA,
-): ReadonlyMap<string, Catalogo> {
+export function cargarCatalogos(carpeta: string = CARPETA): ReadonlyMap<string, Catalogo> {
+  const ficheros = readdirSync(carpeta)
+    .filter((f) => f.endsWith(".json"))
+    .sort();
   return new Map(
-    claves.map((clave) => {
+    ficheros.map((fichero) => {
       const falla = (motivo: string) =>
-        new ErrorConfiguracion(
-          `Configuración no válida:\n- CATALOGOS: catalogo/${clave}.json ${motivo}`,
-        );
+        new ErrorConfiguracion(`Catálogo no válido: catalogo/${fichero} ${motivo}`);
+      const clave = fichero.slice(0, -".json".length);
+      if (!CLAVE_APLICACION.test(clave)) throw falla("no se llama como una clave de aplicación");
       let datos: unknown;
       try {
-        datos = JSON.parse(readFileSync(join(carpeta, `${clave}.json`), "utf8"));
-      } catch (error) {
-        throw falla(error instanceof SyntaxError ? "no es JSON válido" : "no se puede leer");
+        datos = JSON.parse(readFileSync(join(carpeta, fichero), "utf8"));
+      } catch {
+        throw falla("no es JSON válido");
       }
       const resultado = catalogoSchema.safeParse(datos);
       if (!resultado.success) {
