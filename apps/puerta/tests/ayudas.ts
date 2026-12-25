@@ -141,6 +141,10 @@ export async function arrancarPuerta(ajustes: {
   }
 }
 
+/** Identificador del usuario con el que se ejecuta la imagen. */
+export const usuarioDeLaImagen = () =>
+  docker("run", "--rm", "--entrypoint", "id", inject("imagen"), "-u");
+
 /** Ejecuta la imagen esperando que se niegue a arrancar. */
 export function arranqueFallido(ajustes: Record<string, string>) {
   const variables = Object.entries(ajustes).flatMap(([n, v]) => ["-e", `${n}=${v}`]);
