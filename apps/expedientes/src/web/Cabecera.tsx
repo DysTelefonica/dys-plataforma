@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { NavLink } from "react-router";
+import { Link, NavLink } from "react-router";
 import type { Me } from "../shared/auth";
 import { Avisos } from "./Avisos";
 import { cerrarSesion } from "./api";
@@ -27,12 +27,12 @@ export function Cabecera({ me }: { me: Me }) {
 
   return (
     <header className="top">
-      <a className="brand" href="/" aria-label="Expedientes, inicio">
+      <Link className="brand" to="/" aria-label="Expedientes, inicio">
         <span className="logo">
           <Icon nombre="file" />
         </span>
         <span>Expedientes</span>
-      </a>
+      </Link>
       {me.esAdmin && !me.suplantacion && (
         <nav aria-label="Administración">
           <NavLink to="/admin/personas">Personas</NavLink>
