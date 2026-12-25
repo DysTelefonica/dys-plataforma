@@ -112,7 +112,7 @@ server {
   server_name _;
   # Techo para todas; cada aplicación puede admitir menos. El proxy de delante lleva el mismo valor: se cambian juntos.
   # Va aquí porque nginx lo aplica antes de elegir por dónde va la petición.
-  client_max_body_size 55m;
+  client_max_body_size 0;
 
   if ($ruta_ambigua) {
     return 400;
