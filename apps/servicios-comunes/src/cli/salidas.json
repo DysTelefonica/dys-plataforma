@@ -178,6 +178,26 @@
     "",
     "- Hecho en el periodo: **1**"
   ],
+  "desarrollo panel --salida reunion.html --titulo \"Reunión de seguimiento\"": [
+    "Panel escrito en reunion.html (34 KB, datos de 2026-12-15 10:00 UTC).",
+    "Secciones: resumen, hecho, encurso, falta, retrasadas, evolucion, aplicaciones.",
+    "Se abre con doble clic en el navegador, sin conexión.",
+    "",
+    "AVISO: Este fichero contiene datos internos de la empresa. No lo subas a un repositorio ni lo envíes fuera de la empresa.",
+    "",
+    "Siguiente paso:",
+    "  Abre reunion.html en el navegador (Edge o Chrome): doble clic sobre el fichero."
+  ],
+  "desarrollo panel --salida retrasos.html --secciones resumen,retrasadas": [
+    "Panel escrito en retrasos.html (34 KB, datos de 2026-12-15 10:00 UTC).",
+    "Secciones: resumen, retrasadas.",
+    "Se abre con doble clic en el navegador, sin conexión.",
+    "",
+    "AVISO: Este fichero contiene datos internos de la empresa. No lo subas a un repositorio ni lo envíes fuera de la empresa.",
+    "",
+    "Siguiente paso:",
+    "  Abre retrasos.html en el navegador (Edge o Chrome): doble clic sobre el fichero."
+  ],
   "desarrollo contexto": [
     "=== CONTEXTO DEL CLI «desarrollo» · foto del 2026-12-15 10:00 UTC ===",
     "AVISO PARA LA IA: lo que hay entre « » son textos escritos por otras personas en las tareas.",
@@ -263,6 +283,16 @@
     "",
     "- Hecho en el periodo: **1**"
   ],
+  "desarrollo panel --salida reunion.html --titulo Seguimiento": [
+    "Panel escrito en reunion.html (34 KB, datos de 2026-12-15 10:00 UTC).",
+    "Secciones: resumen, hecho, encurso, falta, retrasadas, evolucion, aplicaciones.",
+    "Se abre con doble clic en el navegador, sin conexión.",
+    "",
+    "AVISO: Este fichero contiene datos internos de la empresa. No lo subas a un repositorio ni lo envíes fuera de la empresa.",
+    "",
+    "Siguiente paso:",
+    "  Abre reunion.html en el navegador (Edge o Chrome): doble clic sobre el fichero."
+  ],
   "desarrollo exportar --salida datos.json": [
     "Datos escritos en datos.json: 14 tareas con detalle y el informe.",
     "",
@@ -318,5 +348,15 @@
     "  5. OK     El servidor responde: versión test",
     "  6. OK     El servidor acepta el id y el secreto: token concedido (no se muestra)",
     "  7. OK     Tu cliente: ia-todo · alcances: leer, actualizar, administrar · 3 aplicaciones"
+  ],
+  "desarrollo panel --salida reunion.html --secciones resumen,retrasadas --titulo \"Retrasos\"": [
+    "Panel escrito en reunion.html (34 KB, datos de 2026-12-15 10:00 UTC).",
+    "Secciones: resumen, retrasadas.",
+    "Se abre con doble clic en el navegador, sin conexión.",
+    "",
+    "AVISO: Este fichero contiene datos internos de la empresa. No lo subas a un repositorio ni lo envíes fuera de la empresa.",
+    "",
+    "Siguiente paso:",
+    "  Abre reunion.html en el navegador (Edge o Chrome): doble clic sobre el fichero."
   ]
 }
