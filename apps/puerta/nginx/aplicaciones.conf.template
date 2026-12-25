@@ -4,13 +4,15 @@
 # Primer tramo de la ruta → clave de la aplicación, la que la Lanzadera pone en el pase.
 map $ruta $aplicacion {
   default "";
+  "~^/expedientes(/|$)" expedientes;
   "~^/desarrollo(/|$)" servicios-comunes;
 }
 
-# Clave → dirección interna.
+# Clave → dirección interna. Entre comillas: sin su ajuste queda vacía y la aplicación no está en este despliegue.
 map $aplicacion $destino {
   default "";
-  servicios-comunes ${PUERTA_SERVICIOS_COMUNES};
+  expedientes "${PUERTA_EXPEDIENTES}";
+  servicios-comunes "${PUERTA_SERVICIOS_COMUNES}";
 }
 
 # Clave → 1 si admite máquinas. Por defecto, ninguna.

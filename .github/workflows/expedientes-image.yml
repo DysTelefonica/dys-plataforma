@@ -1,16 +1,8 @@
 name: expedientes-image
 
+# Solo a mano y desde main: se publica la versión certificada, no cada fusión.
 on:
-  push:
-    branches: [main]
-    paths:
-      - apps/expedientes/**
-      - paquetes/**
-      - package.json
-      - pnpm-lock.yaml
-      - pnpm-workspace.yaml
-      - .nvmrc
-      - .github/workflows/expedientes-image.yml
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,6 +10,7 @@ permissions:
 
 jobs:
   image:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -36,8 +29,7 @@ jobs:
           file: apps/expedientes/Dockerfile
           push: true
           build-args: APP_COMMIT=${{ github.sha }}
-          tags: |
-            ghcr.io/dystelefonica/expedientes-web:main
-            ghcr.io/dystelefonica/expedientes-web:sha-${{ steps.sha.outputs.short }}
+          # Sin etiqueta «main»: la máquina de pruebas la seguía e instalaba sola cada imagen.
+          tags: ghcr.io/dystelefonica/expedientes-web:sha-${{ steps.sha.outputs.short }}
           cache-from: type=gha,scope=expedientes
           cache-to: type=gha,mode=max,scope=expedientes

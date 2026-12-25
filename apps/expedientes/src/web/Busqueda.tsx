@@ -8,7 +8,12 @@ import {
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import type { Me } from "../shared/auth";
-import type { Consulta, CriteriosBusqueda, NodoBusqueda } from "../shared/busqueda";
+import {
+  type Consulta,
+  type CriteriosBusqueda,
+  criteriosPermitidos,
+  type NodoBusqueda,
+} from "../shared/busqueda";
 import { MENSAJES, type ResultadoCambioTipo } from "../shared/cambiar-tipo";
 import { mensajeResultado } from "../shared/e2e";
 import { esTramitador } from "../shared/perfil";
@@ -72,8 +77,11 @@ export function Busqueda({ me }: { me: Me }) {
   const [params, setParams] = useSearchParams();
   const { search } = useLocation();
   const navigate = useNavigate();
-  const criterios = useMemo(() => leerCriterios(params), [params]);
-  const activos = criteriosActivos(criterios);
+  const criterios = useMemo(
+    () => criteriosPermitidos(leerCriterios(params), me.esAdmin),
+    [params, me.esAdmin],
+  );
+  const activos = criteriosActivos(criterios, me.esAdmin);
   const [criteriosAbiertos, setCriteriosAbiertos] = useState(true);
   const queryClient = useQueryClient();
   // «Mostrar estado» es una preferencia por persona (la del sujeto): se carga al abrir y se guarda al pulsar.
@@ -445,6 +453,7 @@ export function Busqueda({ me }: { me: Me }) {
       <BusquedaCriterios
         criterios={criterios}
         activos={activos}
+        esAdmin={me.esAdmin}
         opciones={opciones.data}
         opcionesError={opciones.isError}
         texto={texto}
