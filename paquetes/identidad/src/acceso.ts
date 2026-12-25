@@ -5,8 +5,14 @@ export const METODOS_SEGUROS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 export const rutaDe = (request: FastifyRequest) => request.url.split("?")[0] ?? request.url;
 
-/** ¿Va a la API? Se decide sobre la ruta decodificada, como la enruta Fastify. */
+const bajoApi = (ruta: string) => ruta === "/api" || ruta.startsWith("/api/");
+
+/**
+ * ¿Va a la API? Manda la ruta que Fastify ha enrutado, porque la URL se puede escribir de varias
+ * formas. Si no ha enrutado ninguna, se decide sobre la ruta decodificada.
+ */
 export const esApi = (request: FastifyRequest) => {
+  if (bajoApi(request.routeOptions?.url ?? "")) return true;
   let ruta = rutaDe(request);
   try {
     ruta = decodeURIComponent(ruta);
@@ -14,7 +20,7 @@ export const esApi = (request: FastifyRequest) => {
     // Ruta mal codificada: se trata como API para no saltarse el control.
     return true;
   }
-  return ruta === "/api" || ruta.startsWith("/api/");
+  return bajoApi(ruta);
 };
 
 const RUTAS_PUBLICAS = ["/api/healthz"];
