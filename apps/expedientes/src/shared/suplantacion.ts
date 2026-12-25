@@ -30,8 +30,9 @@ const personaSchema = z.object({ id: z.string(), nombre: z.string() });
 export const suplantacionActivaSchema = z.object({
   actor: personaSchema,
   sujeto: personaSchema,
-  motivo: z.string(),
-  finPrevisto: z.string(),
+  /** El pase de la Lanzadera no trae el motivo ni el fin previsto. */
+  motivo: z.string().optional(),
+  finPrevisto: z.string().optional(),
   modo: modoSchema,
 });
 export type SuplantacionActiva = z.infer<typeof suplantacionActivaSchema>;

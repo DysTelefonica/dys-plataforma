@@ -25,21 +25,23 @@ const REINTENTO_MS = 5000;
 
 /**
  * Segundos que faltan para `finPrevisto`, contados con la hora del servidor (`ahoraServidor`, de /api/me)
- * y no con el reloj del navegador; al llegar a cero pide al servidor que confirme la caducidad.
+ * y no con el reloj del navegador; al llegar a cero pide al servidor que confirme la caducidad. `null` si no
+ * hay fin previsto (el pase de la Lanzadera no lo trae).
  */
-function useCuentaAtras(finPrevisto: string, ahoraServidor: string): number {
+function useCuentaAtras(finPrevisto: string | undefined, ahoraServidor: string): number | null {
   const queryClient = useQueryClient();
-  const fin = Date.parse(finPrevisto);
+  const fin = finPrevisto === undefined ? null : Date.parse(finPrevisto);
   // Diferencia entre el reloj del servidor y el local en el momento de recibir /api/me.
   const desfase = useMemo(() => Date.parse(ahoraServidor) - Date.now(), [ahoraServidor]);
   const restante = useCallback(
-    () => Math.max(0, Math.ceil((fin - (Date.now() + desfase)) / 1000)),
+    () => (fin === null ? null : Math.max(0, Math.ceil((fin - (Date.now() + desfase)) / 1000))),
     [fin, desfase],
   );
   const [segundos, setSegundos] = useState(restante);
   const ultimaConsulta = useRef(0);
 
   useEffect(() => {
+    if (fin === null) return;
     const tic = setInterval(() => {
       const r = restante();
       setSegundos(r);
@@ -50,7 +52,7 @@ function useCuentaAtras(finPrevisto: string, ahoraServidor: string): number {
       }
     }, 1000);
     return () => clearInterval(tic);
-  }, [restante, queryClient]);
+  }, [fin, restante, queryClient]);
   return segundos;
 }
 
@@ -157,7 +159,7 @@ export function Banner({ suplantacion, ahora, onSalida, onCaducada }: Props) {
   }, [segundos]);
 
   const sujeto = suplantacion.sujeto.nombre;
-  const cuenta = (
+  const cuenta = segundos !== null && (
     <time role="timer" aria-live="off" dateTime={`PT${segundos}S`}>
       {mmss(segundos)}
     </time>
@@ -186,14 +188,18 @@ export function Banner({ suplantacion, ahora, onSalida, onCaducada }: Props) {
               Estás viendo como <b>{sujeto}</b>
             </>
           )}{" "}
-          · Motivo: <b>{suplantacion.motivo}</b>
+          {suplantacion.motivo !== undefined && (
+            <>
+              · Motivo: <b>{suplantacion.motivo}</b>
+            </>
+          )}
           {!modoActuar && (
             <>
               {" "}
               · <b>Solo lectura</b>
             </>
           )}{" "}
-          · quedan {cuenta}
+          {cuenta && <>· quedan {cuenta}</>}
         </p>
         {!modoActuar && (
           <button className="vexit actuar-btn" type="button" onClick={() => setActuando(true)}>
