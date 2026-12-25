@@ -7,7 +7,14 @@ import {
 } from "../shared/informe.js";
 import { diaMadrid } from "./fechas.js";
 import { construirInforme, diasEntre, leerTareasInforme, sumarDias } from "./informe.js";
-import { actorDe, exigirGlobal, parsear, Rechazo, type Tablero } from "./tablero.js";
+import {
+  ABIERTA_A_MAQUINAS,
+  actorDe,
+  exigirGlobal,
+  parsear,
+  Rechazo,
+  type Tablero,
+} from "./tablero.js";
 
 const NO_APLICACION = "La aplicación no existe.";
 
@@ -17,7 +24,7 @@ const NO_APLICACION = "La aplicación no existe.";
  */
 export function registrarInforme(t: Tablero, sub: FastifyInstance): void {
   // Declarado aquí, sin depender de lo que el tablero ponga por defecto: admite máquinas, y solo con `leer`.
-  sub.get("/api/informe", { config: { maquina: true } }, async (request): Promise<Informe> => {
+  sub.get("/api/informe", ABIERTA_A_MAQUINAS, async (request): Promise<Informe> => {
     if (request.maquina && !request.maquina.alcances.includes("leer")) {
       throw new Rechazo(403, "No tienes permiso para hacer esto.");
     }

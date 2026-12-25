@@ -29,6 +29,9 @@ export class Rechazo extends Error {
   }
 }
 
+/** Declara que una ruta admite a un cliente máquina. La que no lo declara queda cerrada para ellos (`maquinas.ts`). */
+export const ABIERTA_A_MAQUINAS = { config: { maquina: true } } as const;
+
 export const NO_EXISTE = "La tarea no existe.";
 /** Cuerpo por encima del límite de su tipo: no dice cuál es ni qué trae. */
 export const CUERPO_GRANDE = "La petición es demasiado grande.";
