@@ -49,7 +49,8 @@ function compilar(): void {
     ["exec", "vite", "build", "--outDir", "dist/con-pase/web", "--emptyOutDir"],
     { cwd: RAIZ, env: { ...process.env, BASE_WEB: `${PREFIJO}/` }, stdio: "ignore", shell: true },
   );
-  cpSync(join(RAIZ, "dist", "server"), join(COMPILADA, "server"), { recursive: true });
+  for (const carpeta of ["server", "shared"])
+    cpSync(join(RAIZ, "dist", carpeta), join(COMPILADA, carpeta), { recursive: true });
 }
 
 export async function abrirPuerta(): Promise<Puerta> {
