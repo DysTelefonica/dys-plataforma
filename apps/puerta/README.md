@@ -8,6 +8,7 @@ Proxy nginx delante de la Lanzadera y de las aplicaciones. Es el único punto de
 | -------------------------- | ---------------------------------------------------------------------------------- |
 | `PUERTA_LANZADERA`         | Dirección interna de la Lanzadera, `equipo:puerto`                                 |
 | `PUERTA_EXPEDIENTES`       | Dirección interna de Expedientes, que se sirve en `/expedientes/`                  |
+| `PUERTA_NO_CONFORMIDADES`  | Dirección interna de No Conformidades, que se sirve en `/nc/`                      |
 | `PUERTA_SERVICIOS_COMUNES` | Dirección interna de servicios comunes, que se sirve en `/desarrollo/`             |
 | `PUERTA_RESOLVER`          | DNS con el que se buscan las direcciones. Por defecto, el de Docker (`127.0.0.11`) |
 
