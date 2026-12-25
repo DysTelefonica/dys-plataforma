@@ -16,7 +16,11 @@ const NO_APLICACION = "La aplicación no existe.";
  * puede ver las tareas de las aplicaciones que pide; el resto, como en el tablero. Solo lee.
  */
 export function registrarInforme(t: Tablero, sub: FastifyInstance): void {
-  sub.get("/api/informe", async (request): Promise<Informe> => {
+  // Declarado aquí, sin depender de lo que el tablero ponga por defecto: admite máquinas, y solo con `leer`.
+  sub.get("/api/informe", { config: { maquina: true } }, async (request): Promise<Informe> => {
+    if (request.maquina && !request.maquina.alcances.includes("leer")) {
+      throw new Rechazo(403, "No tienes permiso para hacer esto.");
+    }
     const actor = actorDe(request);
     exigirGlobal(actor, "ver");
     const consulta = parsear(consultaInformeSchema, request.query);
