@@ -1,4 +1,5 @@
 export { esApi, METODOS_SEGUROS, registrarAcceso, rutaDe } from "./acceso.js";
+export { exigirMismoOrigen } from "./origen.js";
 export { crearAdaptadorPase } from "./pase-adaptador.js";
 export type {
   NotaPase,
