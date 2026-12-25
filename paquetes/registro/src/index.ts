@@ -15,6 +15,7 @@ export {
   TRACE_ID_HEADER,
   withChildSpan,
 } from "./context.js";
+export { leerCuerpoRechazado } from "./cuerpo-rechazado.js";
 export { createFastifyLogger } from "./fastify-logger.js";
 export {
   logRequestStart,
