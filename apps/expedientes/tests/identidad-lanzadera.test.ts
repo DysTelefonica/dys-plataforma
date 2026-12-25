@@ -7,7 +7,7 @@ import { crearLanzadera, type Permiso, permisos } from "../scripts/cert/pases.js
 import { loadConfig } from "../src/server/config.js";
 import { enlazarActor, enlazarPersona } from "../src/server/identidad/lanzadera/personas.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
-import { crearApp, limpiarEstado, login, TRAMITADORA } from "./helpers.js";
+import { crearApp, limpiarEstado, login, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 /* Entrada con el pase de la Lanzadera: permisos, alta de personas y suplantación. */
@@ -173,6 +173,23 @@ describe("origen de las escrituras", () => {
   ])("desde la propia web, según %s: escribe", async (_n, cabeceras) => {
     const res = await con(cabeceras);
     expect([res.statusCode, escrituras]).toEqual([200, 1]);
+  });
+
+  it.each<[string, Record<string, string>]>([
+    ["sin decir de dónde viene", {}],
+    ["con el origen de otra web", { "sec-fetch-site": "cross-site" }],
+  ])("la entrada con contraseña no cambia: escribe %s", async (_n, cabeceras) => {
+    const conContrasena = await crearApp(bd, { plugins: [rutas] });
+    try {
+      const res = await conContrasena.inject({
+        method: "POST",
+        url: "/api/pruebas/escribir",
+        headers: { ...(await sesionDe(conContrasena, TRAMITADORA)), ...cabeceras },
+      });
+      expect([res.statusCode, escrituras]).toEqual([200, 1]);
+    } finally {
+      await conContrasena.close();
+    }
   });
 
   it("una lectura no lo necesita: se puede llegar desde un enlace", async () => {
