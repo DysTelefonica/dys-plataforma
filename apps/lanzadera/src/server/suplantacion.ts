@@ -84,7 +84,8 @@ const esApi = (request: FastifyRequest) => {
     // Ruta mal codificada: se trata como API para no saltarse el control.
     return true;
   }
-  return ruta === "/api" || ruta.startsWith("/api/");
+  // Con la dirección completa en la línea de petición, Fastify enruta igual: ante la duda, se controla.
+  return !ruta.startsWith("/") || ruta === "/api" || ruta.startsWith("/api/");
 };
 
 export const rutaDe = (request: FastifyRequest) => request.url.split("?")[0] ?? request.url;
