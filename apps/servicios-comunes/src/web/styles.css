@@ -604,6 +604,13 @@ dialog.lb {
   color: #fff;
 }
 
+.sesion {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px 16px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
 .head {
   display: flex;
   justify-content: space-between;

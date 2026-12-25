@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "./cliente";
 import { Proveedor } from "./contexto";
 import { mensajeDe } from "./errores";
+import { Sesion } from "./sesion";
 import { Tablero } from "./tablero";
 
 export function App() {
@@ -17,6 +18,7 @@ export function App() {
         Saltar al contenido
       </a>
       <main id="main" tabIndex={-1}>
+        <Sesion me={consulta.data} />
         {consulta.isPending ? (
           <p className="sub" role="status">
             Cargando…

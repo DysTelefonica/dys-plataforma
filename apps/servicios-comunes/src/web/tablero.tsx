@@ -180,34 +180,6 @@ export function Tablero() {
         </div>
       </div>
 
-      {caps.suplantacion === "ver" && (
-        <div
-          className="note amb"
-          id="aviso-suplantacion"
-          role="status"
-          style={{ marginBottom: 10 }}
-        >
-          <span>
-            <b>Suplantación de solo lectura.</b> {me.impersonation?.actor} está viendo la pantalla
-            como {me.name}. No se puede crear tareas, comentar, mover ni enviar fichas.
-          </span>
-        </div>
-      )}
-      {caps.suplantacion === "actuar" && (
-        <div
-          className="note amb"
-          id="aviso-suplantacion"
-          role="status"
-          style={{ marginBottom: 10 }}
-        >
-          <span>
-            <b>Modo «actuar».</b> {me.impersonation?.actor} está actuando como {me.name}. Cada
-            cambio pedirá confirmación y se hará en su nombre. La ficha de prueba no está
-            disponible.
-          </span>
-        </div>
-      )}
-
       <div className="info">
         <span className={`badge ${admin ? "b-amb" : "b-blu"}`}>
           {admin
