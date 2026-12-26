@@ -9,13 +9,7 @@ export type DatosCampana = {
   avisos: { id: number; momento: string; texto: string; leido: boolean }[];
 };
 
-/** Campana de la cabecera: cuenta de avisos sin leer y un panel con los recientes. Los datos se los da la aplicación. */
-export function Campana({
-  datos,
-  leyendo,
-  falla,
-  onLeer,
-}: {
+export type PropsCampana = {
   /** `undefined` mientras no han llegado. */
   datos: DatosCampana | undefined;
   /** Se está marcando uno como leído. */
@@ -23,7 +17,10 @@ export function Campana({
   /** No se ha podido marcar el último. */
   falla: boolean;
   onLeer: (id: number) => void;
-}) {
+};
+
+/** Campana de la cabecera: cuenta de avisos sin leer y un panel con los recientes. Los datos se los da la aplicación. */
+export function Campana({ datos, leyendo, falla, onLeer }: PropsCampana) {
   const [abierto, setAbierto] = useState(false);
   const contenedor = useRef<HTMLDivElement>(null);
 

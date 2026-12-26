@@ -1,9 +1,9 @@
-import { iniciales } from "@dys/ui/iniciales";
+import { Cabecera as CabeceraComun } from "@dys/ui/Cabecera";
 import type { ServiciosComunes } from "@dys/ui/servicios-comunes";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { Me } from "../shared/auth";
-import { Avisos } from "./Avisos";
+import { useAvisos } from "./Avisos";
 import { cerrarSesion } from "./api";
 import { CambiarContrasena } from "./CambiarContrasena";
 import { Icon } from "./Icon";
@@ -33,6 +33,7 @@ function BotonBloqueado({
 
 export function Cabecera({ me, servicios }: { me: Me; servicios: ServiciosComunes }) {
   const bloqueado = enSoloLectura(me);
+  const avisos = useAvisos();
   const buscador = useRef<HTMLInputElement>(null);
   const [cambiando, setCambiando] = useState(false);
   const salir = useMutation({
@@ -55,91 +56,71 @@ export function Cabecera({ me, servicios }: { me: Me; servicios: ServiciosComune
   }, []);
 
   return (
-    <header className="top">
-      <a className="brand" href="/" aria-label="Lanzadera, inicio">
-        <span className="logo">
-          <Icon nombre="grid" />
-        </span>
-        <span>
+    <CabeceraComun
+      inicio="/"
+      etiquetaInicio="Lanzadera, inicio"
+      logo={<Icon nombre="grid" />}
+      titulo={
+        <>
           Lanzadera<small>· Defensa y Seguridad</small>
-        </span>
-      </a>
-      <search className="search">
-        <form onSubmit={(e) => e.preventDefault()}>
-          <label className="sr" htmlFor="busqueda">
-            Buscar en todas las aplicaciones
-          </label>
-          <Icon nombre="search" tam="sm" />
-          <input
-            id="busqueda"
-            ref={buscador}
-            type="search"
-            placeholder="Buscar en todas tus aplicaciones…"
-            autoComplete="off"
-            title="La búsqueda global llegará próximamente"
-          />
-          <span className="kb" aria-hidden="true">
-            /
-          </span>
-        </form>
-      </search>
-      <span className="grow" />
-      {bloqueado ? (
-        <BotonBloqueado
-          icono="catalog"
-          nombre="Catálogo de aplicaciones"
-          accion="pedir acceso a otras aplicaciones"
-        />
-      ) : (
-        <button
-          className="iconbtn"
-          type="button"
-          disabled
-          title="Catálogo de aplicaciones · Próximamente"
-        >
-          <Icon nombre="catalog" />
-          <span className="sr">Catálogo de aplicaciones (próximamente)</span>
-        </button>
-      )}
-      {servicios.tablero && (
-        <a className="iconbtn" href="/desarrollo/" title="Mejoras y propuestas">
-          <Icon nombre="bulb" />
-          <span className="sr">Mejoras y propuestas</span>
-        </a>
-      )}
-      <Avisos />
-      <div className="me">
-        <span className="av" aria-hidden="true">
-          {iniciales(me.usuario.nombre)}
-        </span>
-        <div className="me-datos">
-          <b>{me.usuario.nombre}</b>
-          <span>{me.usuario.cargo}</span>
-        </div>
-        {/* Viendo o actuando como otra persona no se cambia ninguna contraseña. */}
-        {!me.suplantacion && (
-          <button
-            className="iconbtn"
-            type="button"
-            onClick={() => setCambiando(true)}
-            title="Cambiar contraseña"
-          >
-            <Icon nombre="lock" />
-            <span className="sr">Cambiar contraseña</span>
-          </button>
-        )}
-        <button
-          className="iconbtn"
-          type="button"
-          onClick={() => salir.mutate()}
-          disabled={salir.isPending}
-          title="Cerrar sesión"
-        >
-          <Icon nombre="logout" />
-          <span className="sr">Cerrar sesión</span>
-        </button>
-      </div>
+        </>
+      }
+      centro={
+        <search className="search">
+          <form onSubmit={(e) => e.preventDefault()}>
+            <label className="sr" htmlFor="busqueda">
+              Buscar en todas las aplicaciones
+            </label>
+            <Icon nombre="search" tam="sm" />
+            <input
+              id="busqueda"
+              ref={buscador}
+              type="search"
+              placeholder="Buscar en todas tus aplicaciones…"
+              autoComplete="off"
+              title="La búsqueda global llegará próximamente"
+            />
+            <span className="kb" aria-hidden="true">
+              /
+            </span>
+          </form>
+        </search>
+      }
+      acciones={
+        <>
+          {bloqueado ? (
+            <BotonBloqueado
+              icono="catalog"
+              nombre="Catálogo de aplicaciones"
+              accion="pedir acceso a otras aplicaciones"
+            />
+          ) : (
+            <button
+              className="iconbtn"
+              type="button"
+              disabled
+              title="Catálogo de aplicaciones · Próximamente"
+            >
+              <Icon nombre="catalog" />
+              <span className="sr">Catálogo de aplicaciones (próximamente)</span>
+            </button>
+          )}
+          {servicios.tablero && (
+            <a className="iconbtn" href="/desarrollo/" title="Mejoras y propuestas">
+              <Icon nombre="bulb" />
+              <span className="sr">Mejoras y propuestas</span>
+            </a>
+          )}
+        </>
+      }
+      avisos={avisos}
+      persona={{ nombre: me.usuario.nombre, detalle: me.usuario.cargo }}
+      // Viendo o actuando como otra persona no se cambia ninguna contraseña.
+      onCambiarContrasena={me.suplantacion ? undefined : () => setCambiando(true)}
+      onSalir={() => salir.mutate()}
+      saliendo={salir.isPending}
+    >
       {cambiando && <CambiarContrasena onCerrar={() => setCambiando(false)} />}
-    </header>
+    </CabeceraComun>
   );
 }
