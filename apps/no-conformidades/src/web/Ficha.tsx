@@ -6,7 +6,7 @@ import type { Me } from "../shared/me";
 import { ErrorApi, fetchFichaNc } from "./api";
 import { Estado } from "./BuscarTabla";
 import { Detalle, Historial, ListaDocumentos, useDetalle } from "./Detalle";
-import { fecha } from "./filtros-nc";
+import { fecha } from "./definir-busqueda";
 import { Proximamente } from "./Proximamente";
 import { SesionCaducada } from "./SesionCaducada";
 
