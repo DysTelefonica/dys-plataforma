@@ -1,5 +1,6 @@
+import { FranjaSuplantacion } from "@dys/ui/FranjaSuplantacion";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { NavLink } from "react-router";
 import type { ResumenSalida, SuplantacionActiva } from "../shared/suplantacion";
 import { ApiError, actuarComo, fetchHistorial, salirSuplantacion } from "./api";
@@ -7,11 +8,7 @@ import { Dialogo } from "./Dialogo";
 import { FormularioMotivo } from "./FormularioMotivo";
 import { Icon } from "./Icon";
 
-export const mmss = (segundos: number) => {
-  const m = Math.floor(segundos / 60);
-  const s = segundos % 60;
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-};
+export { mmss } from "@dys/ui/FranjaSuplantacion";
 
 const primerNombre = (nombre: string) => nombre.split(" ")[0] ?? nombre;
 
@@ -112,8 +109,6 @@ export function Banner({ suplantacion, ahora, onSalida, onCaducada }: Props) {
   const queryClient = useQueryClient();
   const [actuando, setActuando] = useState(false);
   const segundos = useCuentaAtras(suplantacion.finPrevisto, ahora);
-  const contenedor = useRef<HTMLDivElement>(null);
-  const modoActuar = suplantacion.modo === "actuar";
   const historial = useQuery({ queryKey: ["suplantaciones"], queryFn: () => fetchHistorial() });
 
   const salir = useMutation({
@@ -134,20 +129,6 @@ export function Banner({ suplantacion, ahora, onSalida, onCaducada }: Props) {
     }
   }, [segundos, suplantacion, onCaducada]);
 
-  // Altura del bloque fijo, para que el lateral y el contenido la descuenten.
-  useLayoutEffect(() => {
-    const el = contenedor.current;
-    if (!el) return;
-    const medir = () => document.documentElement.style.setProperty("--bh", `${el.offsetHeight}px`);
-    medir();
-    const observador = new ResizeObserver(medir);
-    observador.observe(el);
-    return () => {
-      observador.disconnect();
-      document.documentElement.style.removeProperty("--bh");
-    };
-  }, []);
-
   const [aviso, setAviso] = useState("");
   useEffect(() => {
     if (segundos === 300 || segundos === 60) {
@@ -155,81 +136,42 @@ export function Banner({ suplantacion, ahora, onSalida, onCaducada }: Props) {
     }
   }, [segundos]);
 
-  const sujeto = suplantacion.sujeto.nombre;
-  const cuenta = (
-    <time role="timer" aria-live="off" dateTime={`PT${segundos}S`}>
-      {mmss(segundos)}
-    </time>
-  );
-
   return (
-    <div className="vtop" ref={contenedor}>
-      <section
-        className={modoActuar ? "vbar actuar" : "vbar"}
-        aria-label={
-          modoActuar
-            ? "Suplantación activa: actuando como otra persona"
-            : "Suplantación activa: solo lectura"
-        }
-      >
-        <span className="vic">
-          <Icon nombre={modoActuar ? "alert" : "eye"} tam="lg" />
-        </span>
-        <p className="vtx" id="vtx">
-          {modoActuar ? (
+    <FranjaSuplantacion
+      modo={suplantacion.modo}
+      sujeto={suplantacion.sujeto.nombre}
+      motivo={suplantacion.motivo}
+      segundos={segundos}
+      aviso={aviso}
+      onActuar={() => setActuando(true)}
+      onSalir={() => salir.mutate()}
+      saliendo={salir.isPending}
+      error={salir.isError ? mensajeError(salir.error) : undefined}
+      pestanas={[
+        {
+          destino: "/",
+          exacto: true,
+          contenido: <>Vista de {primerNombre(suplantacion.sujeto.nombre)}</>,
+        },
+        {
+          destino: "/admin/suplantaciones",
+          contenido: (
             <>
-              Actuando como <b>{sujeto}</b> · cada acción queda firmada con tu usuario
+              Historial de suplantaciones
+              {historial.data && <span className="vn">{historial.data.suplantaciones.length}</span>}
             </>
-          ) : (
-            <>
-              Estás viendo como <b>{sujeto}</b>
-            </>
-          )}{" "}
-          · Motivo: <b>{suplantacion.motivo}</b>
-          {!modoActuar && (
-            <>
-              {" "}
-              · <b>Solo lectura</b>
-            </>
-          )}{" "}
-          · quedan {cuenta}
-        </p>
-        {!modoActuar && (
-          <button className="vexit actuar-btn" type="button" onClick={() => setActuando(true)}>
-            Actuar como {primerNombre(sujeto)}
-          </button>
-        )}
-        <button
-          className="vexit"
-          type="button"
-          onClick={() => salir.mutate()}
-          disabled={salir.isPending}
-          aria-busy={salir.isPending}
-        >
-          Salir
-        </button>
-        {salir.isError && (
-          <span className="vtx" role="alert">
-            {mensajeError(salir.error)}
-          </span>
-        )}
-      </section>
-      <p className="sr" role="status" aria-live="polite">
-        {aviso}
-      </p>
-      <nav className="vtabs" aria-label="Administración">
-        <span className="vlab">Administración</span>
-        <NavLink to="/" end>
-          Vista de {primerNombre(sujeto)}
+          ),
+        },
+      ]}
+      enlace={({ destino, exacto, children }) => (
+        <NavLink to={destino} end={exacto}>
+          {children}
         </NavLink>
-        <NavLink to="/admin/suplantaciones">
-          Historial de suplantaciones
-          {historial.data && <span className="vn">{historial.data.suplantaciones.length}</span>}
-        </NavLink>
-      </nav>
+      )}
+    >
       {actuando && (
         <DialogoActuar suplantacion={suplantacion} onCerrar={() => setActuando(false)} />
       )}
-    </div>
+    </FranjaSuplantacion>
   );
 }
