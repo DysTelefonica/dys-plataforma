@@ -58,7 +58,7 @@ const EXPEDIENTE2: Expediente = {
 };
 
 /** Todas las fechas de aquí abajo son días respecto a hoy: negativo, pasado. */
-type Tarea = { estado: string; inicio?: number; prevista?: number; fin?: number };
+type Tarea = { estado: string; inicio?: number; prevista?: number; fin?: number; notas?: string };
 type Accion = { estado: string; tareas: Tarea[] };
 
 /** Requiere control de eficacia; sin `previsto`, todavía sin detallar; con `hecho`, ya hay resultado. */
@@ -121,7 +121,7 @@ const NC_PROYECTO: NcProyecto[] = [
         estado: "ACTIVA",
         tareas: [
           { estado: "FINALIZADA", inicio: -110, prevista: -60, fin: -65 },
-          { estado: "ACTIVA", inicio: -60, prevista: 30 },
+          { estado: "ACTIVA", inicio: -60, prevista: 30, notas: "Nota de prueba de la tarea 412." },
         ],
       },
       {
@@ -323,6 +323,7 @@ export function generarDatos(hoy: string): Tablas {
         fechafinprevista: diaONulo(t.prevista),
         fechafinreal: diaONulo(t.fin),
         estado: t.estado,
+        notas: t.notas,
         responsable,
       })),
     );
@@ -553,6 +554,18 @@ export function generarDatos(hoy: string): Tablas {
         nombreanexo: "NC0008_01.pdf",
       },
     ],
+    // Las líneas van separadas como las escribe el Access (LogNCProyecto.cls:131-154).
+    "noconformidades_legacy.tblog": [
+      { idlog: 101, idnc: 7, el: -40, titulo: "Alta de prueba", linea: "Dato uno\r\nDato dos" },
+      { idlog: 102, idnc: 7, el: -20, titulo: "Cambio de prueba", linea: null },
+      { idlog: 103, idac: 71, el: -30, titulo: "Alta de la acción de prueba", linea: null },
+      { idlog: 104, idar: 711, el: -30, titulo: "Alta de la tarea de prueba", linea: "Dato tres" },
+    ].map(({ el, ...l }) => ({
+      ...{ idnc: null, idac: null, idar: null },
+      ...l,
+      fecha: `${dia(el)}T09:30:00`,
+      usuario: CALIDAD1.usuariored,
+    })),
     // «Sí» y la misma fecha dos veces, como RiesgoRepositorio.bas:125-129.
     "gestion_riesgos_legacy.tbriesgosnc": [
       { id: 1, idnc: 4, idriesgo: 2, el: -118 },

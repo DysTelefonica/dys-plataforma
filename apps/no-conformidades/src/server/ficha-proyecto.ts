@@ -109,6 +109,8 @@ async function leerAcciones(db: Kysely<Database>, id: number, hoy: string) {
       -- Vacía mientras quede alguna tarea sin terminar (ACProyecto.cls:483).
       ${dia(sql`CASE WHEN NOT h.pendiente THEN h.fin END`)} AS "finReal",
       ${texto(sql`a.notas`)} AS notas,
+      (SELECT count(*)::int FROM noconformidades_legacy.tblog l
+        WHERE l.idac = a.idaccioncorrectiva) AS cambios,
       -- ACProyecto.cls:152-193, en su orden.
       CASE WHEN h.tareas IS NULL THEN 'SINACCIONES'
         WHEN h.irregular THEN 'PTEREREGULARIZAR'
@@ -133,6 +135,8 @@ async function leerAcciones(db: Kysely<Database>, id: number, hoy: string) {
           'finPrevisto', ${dia(sql`t.fechafinprevista`)},
           'finReal', ${dia(sql`t.fechafinreal`)},
           'notas', ${texto(sql`t.notas`)},
+          'cambios', (SELECT count(*) FROM noconformidades_legacy.tblog l
+            WHERE l.idar = t.idaccionrealizada),
           -- ARProyecto.cls:95-156.
           'estado', CASE
             WHEN (t.fechainicio IS NULL) <> (t.fechafinprevista IS NULL) THEN 'IRREGULAR'

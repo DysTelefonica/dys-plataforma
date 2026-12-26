@@ -5,11 +5,23 @@ import type { FichaNc } from "../shared/ficha-proyecto";
 import type { Me } from "../shared/me";
 import { ErrorApi, fetchFichaNc } from "./api";
 import { Estado } from "./BuscarTabla";
+import { Detalle, Historial, ListaDocumentos, useDetalle } from "./Detalle";
 import { fecha } from "./filtros-nc";
 import { Proximamente } from "./Proximamente";
 import { SesionCaducada } from "./SesionCaducada";
 
-type Tarea = FichaNc["acciones"][number]["tareas"][number];
+type Accion = FichaNc["acciones"][number];
+type Tarea = Accion["tareas"][number];
+
+/** Los del Access (Entorno.cls:325-330), que ahí llama acciones a las tareas. */
+const ESTADO_ACCION: Record<Accion["estado"], [titulo: string, color: string]> = {
+  SINACCIONES: ["Sin tareas", "amb"],
+  PTEREREGULARIZAR: ["Alguna tarea irregular", "amb"],
+  PTEREPLANIFICAR: ["Pendiente de replanificar", "red"],
+  FINALIZADA: ["Finalizada", "grn"],
+  ACTIVA: ["Activa", "blu"],
+  REGISTRADA: ["Tareas sin planificar", "gry"],
+};
 
 /** Los títulos del Access (Entorno.cls:240-244). */
 const ESTADO_TAREA: Record<Tarea["estado"], [titulo: string, color: string]> = {
@@ -58,20 +70,58 @@ function General({ general: g }: { general: FichaNc["general"] }) {
   );
 }
 
-function Acciones({ acciones }: { acciones: FichaNc["acciones"] }) {
-  if (acciones.length === 0) return <p>No tiene acciones correctivas.</p>;
-  return acciones.map((a) => (
-    <article className="accion" key={a.id} aria-labelledby={`accion-${a.id}`}>
+function FilaTarea({ accion, tarea: t }: { accion: Accion; tarea: Tarea }) {
+  const [titulo, color] = ESTADO_TAREA[t.estado];
+  const { abierto, id, boton } = useDetalle(t);
+  return (
+    <>
+      <tr>
+        <td>
+          <b>
+            {accion.numero}.{t.numero}
+          </b>{" "}
+          {t.texto}
+          <div>{boton}</div>
+        </td>
+        <td data-l="Responsable">{t.responsable}</td>
+        <td data-l="Inicio">{fecha(t.inicio)}</td>
+        <td data-l="Previsto">{fecha(t.finPrevisto)}</td>
+        <td data-l="Fin">{fecha(t.finReal) || "Pendiente"}</td>
+        <td>
+          <span className={`badge b-${color}`}>{titulo}</span>
+        </td>
+      </tr>
+      {abierto && (
+        <tr>
+          <td className="con-detalle" colSpan={6}>
+            <Detalle {...t} id={id} de={`tareas/${t.id}`} />
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+function TarjetaAccion({ accion: a }: { accion: Accion }) {
+  const [titulo, color] = ESTADO_ACCION[a.estado];
+  const { abierto, id, boton } = useDetalle(a);
+  return (
+    <article className="accion" aria-labelledby={`accion-${a.id}`}>
       <header>
-        <h2 id={`accion-${a.id}`}>
-          {a.numero}. {a.texto}
-        </h2>
+        <div className="titulo">
+          <h2 id={`accion-${a.id}`}>
+            {a.numero}. {a.texto}
+          </h2>
+          <span className={`badge b-${color}`}>{titulo}</span>
+        </div>
         <p className="sub">
           {a.responsable || "Sin responsable"} · Inicio: {fecha(a.inicio) || "sin fecha"} · Fin
           previsto: {fecha(a.finPrevisto) || "sin fecha"} · Fin real:{" "}
           {fecha(a.finReal) || "pendiente"}
         </p>
+        {boton}
       </header>
+      {abierto && <Detalle {...a} id={id} de={`acciones/${a.id}`} />}
       {a.tareas.length === 0 ? (
         <p>No tiene tareas.</p>
       ) : (
@@ -86,31 +136,19 @@ function Acciones({ acciones }: { acciones: FichaNc["acciones"] }) {
             </tr>
           </thead>
           <tbody>
-            {a.tareas.map((t) => {
-              const [titulo, color] = ESTADO_TAREA[t.estado];
-              return (
-                <tr key={t.id}>
-                  <td>
-                    <b>
-                      {a.numero}.{t.numero}
-                    </b>{" "}
-                    {t.texto}
-                  </td>
-                  <td data-l="Responsable">{t.responsable}</td>
-                  <td data-l="Inicio">{fecha(t.inicio)}</td>
-                  <td data-l="Previsto">{fecha(t.finPrevisto)}</td>
-                  <td data-l="Fin">{fecha(t.finReal) || "Pendiente"}</td>
-                  <td>
-                    <span className={`badge b-${color}`}>{titulo}</span>
-                  </td>
-                </tr>
-              );
-            })}
+            {a.tareas.map((t) => (
+              <FilaTarea key={t.id} accion={a} tarea={t} />
+            ))}
           </tbody>
         </table>
       )}
     </article>
-  ));
+  );
+}
+
+function Acciones({ acciones }: { acciones: Accion[] }) {
+  if (acciones.length === 0) return <p>No tiene acciones correctivas.</p>;
+  return acciones.map((a) => <TarjetaAccion key={a.id} accion={a} />);
 }
 
 function Eficacia({ eficacia: e }: { eficacia: NonNullable<FichaNc["eficacia"]> }) {
@@ -160,22 +198,6 @@ function Replanificaciones({ filas }: { filas: FichaNc["replanificaciones"] }) {
         ))}
       </tbody>
     </table>
-  );
-}
-
-function Documentos({ documentos }: { documentos: FichaNc["documentos"] }) {
-  if (documentos.length === 0) return <p>No tiene documentos.</p>;
-  return (
-    <>
-      <p className="sub">Todavía no se pueden abrir desde aquí.</p>
-      <ul className="documentos">
-        {documentos.map((d) => (
-          <li key={d.id}>
-            {d.titulo} <span className="sub">{d.archivo}</span>
-          </li>
-        ))}
-      </ul>
-    </>
   );
 }
 
@@ -231,6 +253,7 @@ function Pestanas({ pestanas }: { pestanas: Pestana[] }) {
 }
 
 function Contenido({ nc, tecnico }: { nc: FichaNc; tecnico: boolean }) {
+  const [historial, setHistorial] = useState(false);
   const { original, eficacia, notas, acciones, replanificaciones, documentos } = nc;
   const pestanas: Pestana[] = [
     { id: "general", titulo: "General", contenido: <General general={nc.general} /> },
@@ -238,16 +261,7 @@ function Contenido({ nc, tecnico }: { nc: FichaNc; tecnico: boolean }) {
       id: "acciones",
       titulo: "Acciones y tareas",
       cuantas: acciones.length,
-      contenido: (
-        <>
-          <Acciones acciones={acciones} />
-          {acciones.length > 0 && (
-            <p className="sub">
-              Las notas, los documentos y el historial de cada acción y tarea: <b>Próximamente</b>.
-            </p>
-          )}
-        </>
-      ),
+      contenido: <Acciones acciones={acciones} />,
     },
     ...(eficacia
       ? [
@@ -273,7 +287,7 @@ function Contenido({ nc, tecnico }: { nc: FichaNc; tecnico: boolean }) {
       id: "documentos",
       titulo: "Documentos",
       cuantas: documentos.length,
-      contenido: <Documentos documentos={documentos} />,
+      contenido: <ListaDocumentos documentos={documentos} />,
     },
   ];
   return (
@@ -284,7 +298,17 @@ function Contenido({ nc, tecnico }: { nc: FichaNc; tecnico: boolean }) {
           <Estado estado={nc.estado} />
         </div>
         <div className="acciones">
-          {!tecnico && <Proximamente texto="Historial" />}
+          {!tecnico && (
+            <button
+              type="button"
+              className="btn"
+              aria-expanded={historial}
+              aria-controls={historial ? "historial" : undefined}
+              onClick={() => setHistorial(!historial)}
+            >
+              Historial
+            </button>
+          )}
           <Proximamente texto="Informe Word" icono="file" />
           {!tecnico && <Proximamente texto="Enviar por correo" />}
           {!tecnico && nc.estado !== "BORRADA" && !original && <Proximamente texto="Editar" />}
@@ -309,6 +333,12 @@ function Contenido({ nc, tecnico }: { nc: FichaNc; tecnico: boolean }) {
         <p className="note red">
           <b>Borrada.</b> Motivo: {nc.motivoBorrado || "no consta."}
         </p>
+      )}
+      {historial && (
+        <section className="card panel" id="historial" aria-labelledby="titulo-historial">
+          <h2 id="titulo-historial">Historial de la no conformidad</h2>
+          <Historial de={`${nc.id}`} />
+        </section>
       )}
       <Pestanas pestanas={pestanas} />
     </>
