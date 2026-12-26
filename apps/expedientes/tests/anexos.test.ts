@@ -42,10 +42,7 @@ let stderr: string[];
 let avisos: number[];
 
 /** Fallos y ganchos que un test inyecta en el almacén real. */
-const fallo = {
-  guardar: false,
-  borrar: false,
-};
+const fallo = { leer: false, guardar: false, borrar: false };
 
 const TRAMITADORA1_ID = { id: 0, lanzadera: 0 };
 const ADMIN1_ID = { id: 0, lanzadera: 0 };
@@ -119,7 +116,10 @@ async function sembrarAnexo(id: number, nombre: string, contenido: string | null
 function almacenConFallos(real: PuertoAlmacenAnexos): PuertoAlmacenAnexos {
   return {
     existe: (c) => real.existe(c),
-    leer: (c) => real.leer(c),
+    async leer(c) {
+      if (fallo.leer) throw new ErrorAlmacenAnexos("error-lectura", "la red no responde");
+      return real.leer(c);
+    },
     async guardar(c, contenido, opciones) {
       if (fallo.guardar) {
         contenido.resume();
@@ -581,6 +581,27 @@ describe("abrir (AbrirEnLocal)", () => {
     const res = await abrir(EXP, id);
     expect(res.statusCode).toBe(404);
     expect(res.json()).toEqual({ error: MENSAJES_ANEXOS.ficheroNoAccesible });
+  });
+
+  it("si no se puede leer el almacén: 502 y queda en el registro, no pasa por un fichero que falta", async () => {
+    const id = await sembrarAnexo(EXP, "acta.pdf");
+    fallo.leer = true;
+    try {
+      const res = await abrir(EXP, id);
+      expect([res.statusCode, res.json()]).toEqual([
+        502,
+        { error: MENSAJES_ANEXOS.ficheroNoAccesible },
+      ]);
+    } finally {
+      fallo.leer = false;
+    }
+    const linea = stderr.map((l) => JSON.parse(l)).find((l) => l.event.action === "app.log");
+    expect(linea).toMatchObject({
+      message: "no se pudo leer un anexo",
+      details: { expediente: EXP, documento: id },
+    });
+    expect(stderr.join("")).not.toContain("acta.pdf");
+    expect((await abrir(EXP, id)).statusCode).toBe(200);
   });
 
   it("sin sesión 401", async () => {
