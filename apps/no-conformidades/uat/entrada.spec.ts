@@ -122,7 +122,7 @@ test(titulo("EU08"), async ({ page: p, abrir }) => {
 
 test(titulo("EU09"), async ({ page: p, abrir }) => {
   const puerta = await abrir({});
-  const interior = `${puerta.url}/nc/proyecto/123`;
+  const interior = `${puerta.url}/nc/interior/123`;
   await p.goto(interior);
   await expect(entrado(p)).toBeVisible();
   const me = await respuestaDeMe(p, () => p.reload());

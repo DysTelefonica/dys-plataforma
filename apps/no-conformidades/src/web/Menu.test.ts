@@ -1,5 +1,6 @@
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import type { Me } from "../shared/me";
 import { Menu } from "./Menu";
@@ -14,7 +15,7 @@ const textos = (html: string) => html.split(/<[^>]*>/).filter(Boolean);
 
 /** Cada grupo con sus entradas: lo que se lee y, si es un enlace, su dirección. */
 function menu(me: Me): Record<string, string[]> {
-  const html = renderToString(createElement(Menu, { me }));
+  const html = renderToString(createElement(MemoryRouter, null, createElement(Menu, { me })));
   const grupos = [...html.matchAll(/<p[^>]* id="([^"]+)"[^>]*>([^<]+)<\/p>/g)];
   return Object.fromEntries(
     [...html.matchAll(/<ul aria-(labelledby|label)="([^"]+)">(.*?)<\/ul>/g)].map(
@@ -39,7 +40,7 @@ describe("menú", () => {
   it.each(["administrador", "calidad"] as const)("%s ve todas las entradas", (rol) => {
     expect(menu(persona(rol, true))).toEqual({
       Proyectos: [
-        "Buscar no conformidad · Próximamente",
+        "Buscar no conformidad · /proyecto",
         "Nueva no conformidad · Próximamente",
         "Seguimiento · Próximamente",
         "Tipos · Próximamente",
@@ -60,7 +61,7 @@ describe("menú", () => {
   it("técnico: lo que no puede hacer dice por qué, y no hay auditorías ni tablero", () => {
     expect(menu(persona("tecnico", false))).toEqual({
       Proyectos: [
-        "Buscar no conformidad · Próximamente",
+        "Buscar no conformidad · /proyecto",
         `Nueva no conformidad · ${RESTRINGIDA}`,
         "Seguimiento · Próximamente",
         `Tipos · ${RESTRINGIDA}`,

@@ -1,0 +1,138 @@
+[
+  {
+    "id": "BU01",
+    "area": "Inicio",
+    "audiencia": "usuario",
+    "titulo": "La lista con la que empieza Calidad",
+    "criterio": "DADAS una persona de Calidad y otra administradora, CUANDO abren «Buscar no conformidad», ENTONCES ven las abiertas de todos los proyectos, de la más reciente a la más antigua, y las acciones que aún no están dicen «Próximamente».",
+    "ref": "NC-035; src/web/Buscar.tsx"
+  },
+  {
+    "id": "BU02",
+    "area": "Inicio",
+    "audiencia": "usuario",
+    "titulo": "La lista con la que empieza un técnico",
+    "criterio": "DADA una persona técnica, CUANDO abre «Buscar no conformidad», ENTONCES ve las abiertas en las que es jefe de proyecto, se le dice así, y no tiene «Nueva».",
+    "ref": "NC-033, NC-035; src/server/nc-proyecto.ts (inicial)"
+  },
+  {
+    "id": "BU03",
+    "area": "Inicio",
+    "audiencia": "usuario",
+    "titulo": "Un técnico puede ver las de todos",
+    "criterio": "DADA la lista inicial de un técnico, CUANDO pulsa «Ver las de todos» y después «Buscar en todos», ENTONCES ve las mismas que Calidad, también las que son de otro jefe de proyecto.",
+    "ref": "NC-033; src/web/Buscar.tsx"
+  },
+  {
+    "id": "BU04",
+    "area": "Filtros",
+    "audiencia": "usuario",
+    "titulo": "Quitar los filtros",
+    "criterio": "DADA la lista inicial, CUANDO se quitan los filtros uno a uno o con «Quitar todos», ENTONCES salen todas, y al recargar los filtros iniciales no vuelven.",
+    "ref": "src/web/filtros-nc.ts (TODOS)"
+  },
+  {
+    "id": "BU05",
+    "area": "Filtros",
+    "audiencia": "usuario",
+    "titulo": "Cada filtro",
+    "criterio": "DADOS los trece filtros, CUANDO se usa cada uno, ENTONCES la lista tiene justo las que lo cumplen, el filtro se ve encima con su valor y todo sigue igual al recargar.",
+    "ref": "NC-022 a NC-034; src/web/filtros-nc.ts"
+  },
+  {
+    "id": "BU06",
+    "area": "Filtros",
+    "audiencia": "usuario",
+    "titulo": "Escribir en la palabra clave",
+    "criterio": "DADA una persona que escribe seguido, CUANDO para, ENTONCES se hace una sola búsqueda; una respuesta atrasada no pisa a la última, y lo escrito no queda en el registro del servidor.",
+    "ref": "NC-034; src/web/BuscarFiltros.tsx"
+  },
+  {
+    "id": "BU07",
+    "area": "Lista",
+    "audiencia": "usuario",
+    "titulo": "Ordenar por cada columna",
+    "criterio": "DADA la lista, CUANDO se pulsa la cabecera de cada una de las seis columnas, ENTONCES se ordena por ella, al pulsarla otra vez se invierte, y la cabecera lo dice.",
+    "ref": "NC-035; src/web/BuscarTabla.tsx"
+  },
+  {
+    "id": "BU08",
+    "area": "Lista",
+    "audiencia": "usuario",
+    "titulo": "Páginas",
+    "criterio": "DADA una lista de varias páginas, CUANDO se avanza y se retrocede, ENTONCES se ven todas sin repetir ninguna; al recargar se sigue en la misma, y una página que ya no existe lleva a la última.",
+    "ref": "src/web/Buscar.tsx"
+  },
+  {
+    "id": "BU09",
+    "area": "Filtros",
+    "audiencia": "usuario",
+    "titulo": "Las que hay en otros estados",
+    "criterio": "DADA una búsqueda con el filtro de estado puesto, CUANDO hay más en otros estados, ENTONCES se dice cuántas y un enlace las busca en todos.",
+    "ref": "NC-026; src/web/Buscar.tsx"
+  },
+  {
+    "id": "BU10",
+    "area": "Lista",
+    "audiencia": "usuario",
+    "titulo": "Sin resultados",
+    "criterio": "DADA una búsqueda que no encuentra nada, CUANDO termina, ENTONCES se dice y se pueden quitar los filtros desde ahí.",
+    "ref": "src/web/Buscar.tsx"
+  },
+  {
+    "id": "BU11",
+    "area": "Ficha",
+    "audiencia": "usuario",
+    "titulo": "Abrir una y volver",
+    "criterio": "DADA una lista con filtros, orden y página, CUANDO se abre una no conformidad y se vuelve con «Atrás» o con «Volver a los resultados», ENTONCES la lista está igual; la ficha dice «Próximamente».",
+    "ref": "NC-037; src/web/Ficha.tsx"
+  },
+  {
+    "id": "BU12",
+    "area": "Dirección",
+    "audiencia": "usuario",
+    "titulo": "Entrar por una dirección guardada",
+    "criterio": "DADA la dirección de una búsqueda o de una no conformidad, CUANDO se abre o se recarga, ENTONCES sale lo mismo; y si no es válida, se dice y se empieza con los filtros iniciales.",
+    "ref": "src/web/filtros-nc.ts (leerBusqueda)"
+  },
+  {
+    "id": "BU13",
+    "area": "Límites",
+    "audiencia": "usuario",
+    "titulo": "Con la ventana estrecha",
+    "criterio": "DADA una ventana de 360 píxeles de ancho, CUANDO se busca, ENTONCES cada no conformidad es un bloque con sus datos, la página no se sale por la derecha ni con textos largos, se puede ordenar y lo que se pulsa mide al menos 44 píxeles de alto.",
+    "ref": "src/web/styles.css"
+  },
+  {
+    "id": "BU14",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "titulo": "Buscar viendo como otra persona",
+    "criterio": "DADA una persona que ve la aplicación como un técnico, CUANDO abre la búsqueda, ENTONCES ve la lista inicial de ese técnico, con el aviso de «Ver como» a la vista.",
+    "ref": "src/web/Banner.tsx, src/server/control-suplantacion.ts"
+  },
+  {
+    "id": "BU15",
+    "area": "Errores",
+    "audiencia": "usuario",
+    "titulo": "Sin base de datos",
+    "criterio": "DADA la aplicación sin base de datos, CUANDO se abre la búsqueda, ENTONCES se dice que no está disponible y por qué, y el resto de la aplicación sigue funcionando.",
+    "ref": "src/server/nc-proyecto.ts (SIN_BASE), src/web/Buscar.tsx"
+  },
+  {
+    "id": "BU16",
+    "area": "Errores",
+    "audiencia": "usuario",
+    "titulo": "El servidor no responde o la sesión caduca",
+    "criterio": "DADA una lista en pantalla, CUANDO la siguiente búsqueda falla, ENTONCES lo que había se queda, se avisa y se puede reintentar; y si es que la sesión ha caducado, se dice eso.",
+    "ref": "src/web/Buscar.tsx"
+  },
+  {
+    "id": "BU17",
+    "area": "Teclado",
+    "audiencia": "usuario",
+    "titulo": "Con el teclado",
+    "criterio": "DADA una persona que solo usa el teclado, CUANDO recorre la búsqueda, ENTONCES llega a los filtros, las cabeceras y los enlaces con el foco a la vista, los usa, y al quitar un filtro el foco pasa al recuento.",
+    "ref": "src/web/Buscar.tsx, src/web/styles.css"
+  }
+]
