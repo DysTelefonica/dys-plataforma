@@ -12,6 +12,7 @@ Con `DATABASE_URL`, quien usa «Ver como» en la Lanzadera entra en solo lectura
 | ---------------- | ------------------------------------------------------------------------------------------ |
 | `LANZADERA_JWKS` | JSON con las claves públicas de la Lanzadera. Obligatoria fuera de `development` y `test`. |
 | `DATABASE_URL`   | Cadena de conexión de PostgreSQL. Opcional: sin ella no hay búsqueda ni «Ver como».        |
+| `ANEXOS_FS_RAIZ` | Carpeta de los documentos: la «Anexos» del Access. Solo se lee. Opcional: sin ella no se descargan. |
 | `NODE_ENV`       | Sin valor se trata como `production`.                                                      |
 | `PORT`           | Por defecto, 8000.                                                                         |
 | `APP_COMMIT`     | Versión que devuelve `GET /api/healthz`.                                                   |
@@ -24,6 +25,7 @@ Todas son de lectura; sin `DATABASE_URL` responden 503. Los contratos, que compa
 - `GET /api/nc-proyecto/opciones`: los valores de los filtros y, en `inicial`, aquellos con los que empieza la persona: «Abiertas» y, si es técnico, las suyas como jefe de proyecto. Se pueden quitar.
 - `GET /api/nc-proyecto/exportar.xlsx`: un Excel con todas las que cumplen los filtros, en el orden de la lista y sin páginas. Con más de 10.000 responde 400 y pide acotar la búsqueda.
 - `GET /api/nc-proyecto/:id`: la ficha entera. El motivo de borrado no se envía a un técnico.
+- `GET /api/nc-proyecto/documentos/:id`: descarga el fichero de un documento, por el identificador del documento. Si el fichero no está en la carpeta, responde 404 y lo dice.
 - `GET /api/nc-proyecto/:id/historial`, `GET /api/nc-proyecto/acciones/:id/historial` y `GET /api/nc-proyecto/tareas/:id/historial`: el histórico de cambios. El de una NC solo lo ven Calidad y los administradores.
 
 De auditorías, solo para Calidad y administradores (contratos en `src/shared/auditorias.ts`):

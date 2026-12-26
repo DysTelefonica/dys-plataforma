@@ -1,8 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import type { FichaNc } from "../shared/ficha-proyecto";
-import { ErrorApi, fetchHistorialNc } from "./api";
+import { ErrorApi, fetchDocumentoNc, fetchHistorialNc } from "./api";
 import { fecha } from "./definir-busqueda";
+import { descargar } from "./descarga";
 import { SesionCaducada } from "./SesionCaducada";
 
 /** De qué es el histórico: lo que va entre `/api/nc-proyecto/` y `/historial`. */
@@ -52,19 +53,38 @@ export function Historial({ de }: { de: Origen }) {
   );
 }
 
+function Documento({ documento: d }: { documento: FichaNc["documentos"][number] }) {
+  const { mutate, isPending, error } = useMutation({
+    mutationFn: () => fetchDocumentoNc(d.id),
+    onSuccess: (fichero) => descargar(fichero, d.archivo),
+  });
+  const { estado, texto } = error instanceof ErrorApi ? error : {};
+  return (
+    <li>
+      <button type="button" className="ver" disabled={isPending} onClick={() => mutate()}>
+        {d.titulo} <span className="sub">{isPending ? "Descargando…" : d.archivo}</span>
+      </button>
+      {estado === 401 ? (
+        <SesionCaducada />
+      ) : (
+        error && (
+          <p className="note red" role="alert">
+            {texto ?? "No se ha podido descargar. Vuelva a intentarlo."}
+          </p>
+        )
+      )}
+    </li>
+  );
+}
+
 export function ListaDocumentos({ documentos }: { documentos: FichaNc["documentos"] }) {
   if (documentos.length === 0) return <p className="sub">No tiene documentos.</p>;
   return (
-    <>
-      <p className="sub">Todavía no se pueden abrir desde aquí.</p>
-      <ul className="documentos">
-        {documentos.map((d) => (
-          <li key={d.id}>
-            {d.titulo} <span className="sub">{d.archivo}</span>
-          </li>
-        ))}
-      </ul>
-    </>
+    <ul className="documentos">
+      {documentos.map((d) => (
+        <Documento key={d.id} documento={d} />
+      ))}
+    </ul>
   );
 }
 
