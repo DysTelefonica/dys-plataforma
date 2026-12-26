@@ -1,8 +1,9 @@
+import { tieneAcceso } from "@dys/identidad/permisos";
 import type { Kysely } from "kysely";
 import { NINGUN_PERMISO, type PermisosAplicacion } from "../shared/permisos.js";
 import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
 import type { Database } from "./db.js";
-import { permisosLegacyDe, personaLegacyDe, tieneAcceso } from "./permisos-legacy.js";
+import { permisosLegacyDe, personaLegacyDe } from "./permisos-legacy.js";
 
 export type AplicacionBase = { clave: string; nombre: string; descripcion: string };
 export type Menu = {

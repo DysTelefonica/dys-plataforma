@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { NINGUN_PERMISO, PERMISOS, permisosAplicacionSchema } from "../permisos.js";
+import {
+  NINGUN_PERMISO,
+  PERMISOS,
+  type PermisosAplicacion,
+  permisosAplicacionSchema,
+  tieneAcceso,
+} from "../permisos.js";
 
 describe("permisos", () => {
   it("los siete indicadores del legacy, en su orden", () => {
@@ -27,5 +33,40 @@ describe("permisos", () => {
     );
     const { EsUsuarioCalidad: _, ...incompleto } = NINGUN_PERMISO;
     expect(permisosAplicacionSchema.safeParse(incompleto).success).toBe(false);
+  });
+});
+
+describe("tieneAcceso", () => {
+  const con = (...activos: (keyof PermisosAplicacion)[]): PermisosAplicacion => ({
+    ...NINGUN_PERMISO,
+    ...Object.fromEntries(activos.map((p) => [p, true])),
+  });
+
+  it.each([
+    "EsUsuarioAdministrador",
+    "EsUsuarioCalidad",
+    "EsUsuarioEconomia",
+    "EsUsuarioSecretaria",
+    "EsUsuarioTecnico",
+  ] as const)("%s da acceso, y «sin acceso» lo quita", (permiso) => {
+    expect(tieneAcceso(con(permiso))).toBe(true);
+    expect(tieneAcceso(con(permiso, "EsUsuarioSinAcceso"))).toBe(false);
+  });
+
+  it("no entra quien no tiene permisos o solo tiene los avisos de calidad", () => {
+    expect(tieneAcceso(undefined)).toBe(false);
+    expect(tieneAcceso(NINGUN_PERMISO)).toBe(false);
+    expect(tieneAcceso(con("EsUsuarioCalidadAvisos"))).toBe(false);
+    expect(tieneAcceso(con("EsUsuarioSinAcceso"))).toBe(false);
+  });
+
+  it("los avisos de calidad no quitan el acceso que da otro permiso", () => {
+    expect(tieneAcceso(con("EsUsuarioTecnico", "EsUsuarioCalidadAvisos"))).toBe(true);
+  });
+
+  it("quien es administrador general entra siempre, también marcado «sin acceso»", () => {
+    for (const permisos of [undefined, NINGUN_PERMISO, con("EsUsuarioSinAcceso")]) {
+      expect(tieneAcceso(permisos, true)).toBe(true);
+    }
   });
 });
