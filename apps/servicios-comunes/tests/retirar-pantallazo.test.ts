@@ -349,7 +349,11 @@ describe("quién puede retirar", () => {
     const aplicaciones = APLICACIONES as unknown as Parameters<typeof actorDePersona>[1];
     expect(actorDePersona(admin, aplicaciones).puede("retirarPantallazo", "alfa")).toBe(true);
     for (const modo of ["ver", "actuar"] as const) {
-      const suplantacion = { actor: { id: "900", nombre: "Persona Prueba09" }, modo };
+      const suplantacion = {
+        actor: { id: "900", nombre: "Persona Prueba09" },
+        sujeto: { id: admin.usuarioId, nombre: admin.nombre },
+        modo,
+      };
       const actor = actorDePersona({ ...admin, suplantacion }, aplicaciones);
       expect(actor.puede("retirarPantallazo", "alfa"), modo).toBe(false);
     }
