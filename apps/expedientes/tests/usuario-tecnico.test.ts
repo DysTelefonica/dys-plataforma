@@ -676,37 +676,16 @@ describe("quién puede", () => {
     await rechazado(cuerpo, 403, "Solo lectura: estás viendo como otra persona", admin);
   });
 
-  it("«Actuar como» sin confirmar da 428; confirmando, escribe y audita al actor y al sujeto con la IP", async () => {
+  it("«Actuar como», tampoco: no se dan permisos en nombre de otra persona", async () => {
     const admin = await suplantar("actuar");
-    await rechazado(cuerpo, 428, /X-Confirmar-Actuar/, admin);
-    const res = await alta(cuerpo, { ...admin, "x-confirmar-actuar": "1" });
-    expect(res.statusCode, res.body).toBe(201);
-    const admin1 = await bd.db
-      .selectFrom("expedientes.usuarios")
-      .select("id")
-      .where("email", "=", ADMIN1)
-      .executeTakeFirstOrThrow();
-    const filas = await sql<{
-      actor_id: number;
-      sujeto_id: number | null;
-      resultado: number;
-      ip: string;
-      detalle: Record<string, unknown>;
-    }>`SELECT actor_id, sujeto_id, resultado, ip, detalle FROM expedientes.auditoria
-      WHERE detalle ? 'operacion'`.execute(bd.db);
-    expect(filas.rows).toEqual([
-      {
-        actor_id: admin1.id,
-        sujeto_id: tramitadoraId,
-        resultado: 201,
-        ip: "127.0.0.1",
-        detalle: { operacion: "alta_usuario_tecnico", resultado: "alta", idUsuario: res.json().id },
-      },
-    ]);
-    // Las observaciones llevan el nombre de quien es el sujeto (con cuya identidad se actúa).
-    expect((await fila("prueba-p0033@telefonica.com"))?.observaciones).toBe(
-      `Usuario dado de alta desde Expedientes por ${tramitadoraNombre}`,
-    );
+    const confirmado = { ...admin, "x-confirmar-actuar": "1" };
+    await rechazado(cuerpo, 403, M.suplantando, confirmado);
+    // Tampoco el permiso de quien ya está dado de alta.
+    await rechazado({ nombre: "Otro", correo: P0005 }, 403, M.suplantando, confirmado);
+    const { rows } = await sql<{ resultado: number }>`SELECT resultado FROM expedientes.auditoria
+      WHERE metodo = 'POST' AND ruta = ${RUTA}`.execute(bd.db);
+    expect(rows).toEqual([{ resultado: 403 }, { resultado: 403 }]);
+    expect(await bd.db.selectFrom("expedientes.avisos_usuario").selectAll().execute()).toEqual([]);
   });
 });
 

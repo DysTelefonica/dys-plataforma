@@ -25,11 +25,9 @@ import { Icon } from "./Icon";
 type Aviso = { titulo: string; texto: string };
 
 export function AltaTecnico({
-  actuando,
   onAlta,
   onCerrar,
 }: {
-  actuando: boolean;
   /** Se llama una vez guardada el alta (y aceptado el aviso de la matrícula, si lo hay). */
   onAlta: (idUsuario: number) => void;
   onCerrar: () => void;
@@ -50,7 +48,7 @@ export function AltaTecnico({
     setOcupado(true);
     setError(null);
     try {
-      const res = await altaUsuarioTecnico(cuerpo(), actuando);
+      const res = await altaUsuarioTecnico(cuerpo());
       if (res.matriculaAsignada) {
         setAviso({
           id: res.id,
