@@ -1,6 +1,7 @@
 import { createLogger } from "@dys/registro";
 import { loadDatabaseUrl } from "./config.js";
 import { createDb } from "./db.js";
+import { hoyEnMadrid } from "./fechas.js";
 import { MigracionRechazada } from "./migrator.js";
 import { sembrar } from "./seed-datos.js";
 
@@ -11,10 +12,8 @@ const logger = createLogger({
   version: process.env.APP_COMMIT,
 });
 const db = createDb(loadDatabaseUrl(), logger);
-// `sv-SE` da la fecha como AAAA-MM-DD.
-const hoy = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(new Date());
 try {
-  await sembrar(db, hoy);
+  await sembrar(db, hoyEnMadrid());
   console.log("Semilla inventada lista.");
 } catch (error) {
   logger.fatal(

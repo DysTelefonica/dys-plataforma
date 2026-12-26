@@ -1,5 +1,6 @@
 import type { Kysely } from "kysely";
 import { exigirReplica } from "./migrator.js";
+import { ID_APLICACION } from "./nc-proyecto.js";
 
 /*
  * Semilla inventada para bases desechables. Los identificadores van a mano, como están las tablas hoy (casi ninguna
@@ -27,9 +28,6 @@ const CALIDAD1 = persona(3, "esusuariocalidad");
 const CALIDAD2 = persona(4, "esusuariocalidad");
 const USUARIOS = [TECNICO1, TECNICO2, CALIDAD1, CALIDAD2, persona(5, "esusuarioadministrador")];
 const correo = (usuariored: string) => `${usuariored}@empresa.test`;
-
-/** `IDAplicacion` de No Conformidades en la Lanzadera. */
-const ID_APLICACION = 8;
 
 const JURIDICAS = ["Jurídica Prueba A", "Jurídica Prueba B"];
 
