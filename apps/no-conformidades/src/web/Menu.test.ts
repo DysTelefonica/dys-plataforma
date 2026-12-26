@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router";
@@ -15,7 +16,13 @@ const textos = (html: string) => html.split(/<[^>]*>/).filter(Boolean);
 
 /** Cada grupo con sus entradas: lo que se lee y, si es un enlace, su dirección. */
 function menu(me: Me): Record<string, string[]> {
-  const html = renderToString(createElement(MemoryRouter, null, createElement(Menu, { me })));
+  const html = renderToString(
+    createElement(
+      QueryClientProvider,
+      { client: new QueryClient() },
+      createElement(MemoryRouter, null, createElement(Menu, { me })),
+    ),
+  );
   const grupos = [...html.matchAll(/<p[^>]* id="([^"]+)"[^>]*>([^<]+)<\/p>/g)];
   return Object.fromEntries(
     [...html.matchAll(/<ul aria-(labelledby|label)="([^"]+)">(.*?)<\/ul>/g)].map(
@@ -42,7 +49,7 @@ describe("menú", () => {
       Proyectos: [
         "Buscar no conformidad · /proyecto",
         "Nueva no conformidad · Próximamente",
-        "Seguimiento · Próximamente",
+        "Seguimiento · /seguimiento",
         "Tipos · Próximamente",
         "Informe indicador · Próximamente",
       ],
@@ -63,7 +70,7 @@ describe("menú", () => {
       Proyectos: [
         "Buscar no conformidad · /proyecto",
         `Nueva no conformidad · ${RESTRINGIDA}`,
-        "Seguimiento · Próximamente",
+        "Seguimiento · /seguimiento",
         `Tipos · ${RESTRINGIDA}`,
         `Informe indicador · ${RESTRINGIDA}`,
       ],

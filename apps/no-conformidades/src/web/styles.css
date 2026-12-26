@@ -858,3 +858,22 @@ td.con-detalle {
 .resultados .tabla th {
   padding: 8px 16px;
 }
+
+/* Seguimiento */
+.cnt {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.filtros-seg {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+.filtros-seg ~ * {
+  margin-top: 14px;
+}

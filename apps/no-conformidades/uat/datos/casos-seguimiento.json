@@ -1,0 +1,34 @@
+[
+  {
+    "id": "SE01",
+    "area": "Seguimiento",
+    "audiencia": "usuario",
+    "titulo": "Empieza por lo de cada uno",
+    "criterio": "DADA una persona de Calidad, un técnico y un administrador, CUANDO abren «Seguimiento», ENTONCES cada uno empieza por lo suyo o, el administrador, por todo, y al quitar el filtro se ve lo de todo el equipo, también al recargar.",
+    "ref": "NC-011, 018, 096 y 097; src/web/Seguimiento.tsx"
+  },
+  {
+    "id": "SE02",
+    "area": "Seguimiento",
+    "audiencia": "usuario",
+    "titulo": "Tareas y revisión de estados",
+    "criterio": "DADO «Seguimiento», CUANDO se cambia de pestaña o de filtro, ENTONCES salen las que tocan y cuántas son, y desde una se llega a su ficha y se vuelve al mismo sitio.",
+    "ref": "NC-094, 096, 097, 101 y 102; src/web/Seguimiento.tsx"
+  },
+  {
+    "id": "SE03",
+    "area": "Menú",
+    "audiencia": "usuario",
+    "titulo": "El contador",
+    "criterio": "DADA una persona de Calidad, CUANDO mira el menú, ENTONCES «Seguimiento» dice cuántos pendientes son suyos y cuántos hay, los mismos que en las dos listas; un administrador ve el total y un técnico no lo tiene.",
+    "ref": "NC-015; src/web/Menu.tsx"
+  },
+  {
+    "id": "SE04",
+    "area": "Errores",
+    "audiencia": "usuario",
+    "titulo": "Sin base de datos, fallo y móvil",
+    "criterio": "DADO «Seguimiento», CUANDO no hay base de datos o falla, ENTONCES se dice y se puede reintentar; en el móvil nada se sale por los lados.",
+    "ref": "src/web/Seguimiento.tsx"
+  }
+]

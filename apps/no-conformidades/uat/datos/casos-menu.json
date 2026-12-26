@@ -20,7 +20,7 @@
     "area": "Proyectos",
     "audiencia": "usuario",
     "titulo": "Proyectos: Seguimiento",
-    "criterio": "DADA cualquier persona con acceso, CUANDO mira «Proyectos», ENTONCES ve «Seguimiento» con «Próximamente», y pulsarla no lleva a ningún sitio.",
+    "criterio": "DADA cualquier persona con acceso, CUANDO mira «Proyectos», ENTONCES ve «Seguimiento» y, al pulsarla, llega a él, y la entrada queda marcada como la actual.",
     "ref": "NC-018, NC-011; src/web/Menu.tsx"
   },
   {
