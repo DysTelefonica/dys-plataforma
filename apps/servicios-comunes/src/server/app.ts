@@ -9,6 +9,7 @@ import {
   registerObservability,
   type StructuredLogger,
   setTraceUser,
+  sinDirecciones,
 } from "@dys/registro";
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, LogController } from "fastify";
@@ -81,7 +82,7 @@ export async function buildApp(
     // `request.log` / `app.log` van al logger estructurado; `request.start`/`request.end` ya los
     // emite `registerObservability`, así que se apaga el registro de peticiones propio de Fastify.
     loggerInstance: createFastifyLogger(observability),
-    logController: new LogController({ disableRequestLogging: true }),
+    logController: sinDirecciones(new LogController({ disableRequestLogging: true })),
     // Con una puerta delante, `request.ip` es la del cliente solo si se confía en ella (TRUST_PROXY).
     trustProxy:
       typeof config.trustProxy === "number"

@@ -14,6 +14,7 @@ const DOMINIO_CORREO = "@telefonica.com";
 
 export const MENSAJES_USUARIO_TECNICO = {
   soloPerfil: "Solo las personas tramitadoras pueden dar de alta usuarios técnicos.",
+  suplantando: "No puede dar de alta usuarios técnicos mientras actúa como otra persona.",
   faltaNombre: "Ha de indicar el nombre",
   faltaCorreo: "Ha de indicar el correo",
   formatoCorreo: "Ha de indicar el correo con formato válido",

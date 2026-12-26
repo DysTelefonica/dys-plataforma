@@ -107,6 +107,16 @@ describe("quién entra", () => {
     ["de otra aplicación", () => pase({ aud: "condor" })],
     ["caducado", () => pase({ iat: 1_000_000, exp: 1_000_060 })],
     ["que no es un pase", () => ({ "x-lanzadera-pase": "nada" })],
+    ["que dice no estar firmado", () => pase({}, { alg: "none" })],
+    ["que dice estar firmado con otro algoritmo", () => pase({}, { alg: "HS256" })],
+    ["de otro emisor", () => pase({ iss: "otra" })],
+    [
+      "que dura más de 60 s",
+      () => {
+        const iat = Math.floor(Date.now() / 1000);
+        return pase({ iat, exp: iat + 61 });
+      },
+    ],
   ])("un pase %s da 401 y no crea a nadie", async (_n, cabecera) => {
     const antes = await personas();
     const res = await identidad(cabecera());
@@ -505,6 +515,49 @@ describe("suplantación", () => {
     expect(suplantando.json()).toEqual({ avisos: [], noLeidos: 0 });
   });
 
+  it("si la auditoría falla, 500 y no se escribe nada", async () => {
+    await identidad(como("ver"));
+    await limpiarEstado(bd.db);
+    await sql`create function expedientes.falla_auditoria() returns trigger language plpgsql
+      as $$ begin raise exception 'auditoria caida'; end $$`.execute(bd.db);
+    await sql`create trigger falla_auditoria before insert on expedientes.auditoria
+      for each row execute function expedientes.falla_auditoria()`.execute(bd.db);
+    try {
+      const res = await escribir({ ...como("actuar"), "x-confirmar-actuar": "1" });
+      expect([res.statusCode, res.json(), escrituras]).toEqual([
+        500,
+        { error: "Error interno." },
+        0,
+      ]);
+      expect(await auditoria()).toEqual([]);
+      expect(await bd.db.selectFrom("expedientes.avisos_usuario").selectAll().execute()).toEqual(
+        [],
+      );
+    } finally {
+      await sql`drop function expedientes.falla_auditoria() cascade`.execute(bd.db);
+    }
+  });
+
+  it.each(["ver", "actuar"] as const)(
+    "en «%s» no se marcan como leídos los avisos de la persona vista",
+    async (modo) => {
+      await escribir({ ...como("actuar"), "x-confirmar-actuar": "1" });
+      const [aviso] = (await app.inject({ url: "/api/avisos", headers: pase() })).json().avisos;
+      const leer = (headers: Record<string, string>) =>
+        app.inject({ method: "POST", url: `/api/avisos/${aviso.id}/leido`, headers });
+      const res = await leer({ ...como(modo), "x-confirmar-actuar": "1" });
+      expect([res.statusCode, res.json()]).toEqual([
+        409,
+        { error: "No puedes gestionar los avisos de otra persona mientras la ves." },
+      ]);
+      const quedan = async () =>
+        (await app.inject({ url: "/api/avisos", headers: pase() })).json().noLeidos;
+      expect(await quedan()).toBe(1);
+      expect((await leer(pase())).statusCode).toBeLessThan(300);
+      expect(await quedan()).toBe(0);
+    },
+  );
+
   it("la confirmación sin suplantación da 409", async () => {
     const res = await escribir({ ...pase(), "x-confirmar-actuar": "1" });
     expect([res.statusCode, escrituras]).toEqual([409, 0]);
@@ -836,7 +889,11 @@ describe("configuración", () => {
     },
   );
 
-  it.each([{ NODE_ENV: "production" }, { NODE_ENV: "pruebas" }, {}])(
+  it("con NODE_ENV vacío no arranca", () => {
+    expect(() => config({ NODE_ENV: "" })).toThrow("NODE_ENV");
+  });
+
+  it.each([{ NODE_ENV: "production" }, { NODE_ENV: "pruebas" }, { NODE_ENV: "Development" }, {}])(
     "con %j, sin LANZADERA_JWKS no arranca",
     (entorno) => {
       for (const extra of [{}, { LANZADERA_JWKS: " " }]) {

@@ -192,6 +192,45 @@ test(titulo("LU08"), async ({ page }) => {
   await foto(page, "LU08", "actuar-como");
 });
 
+test(titulo("LU09"), async ({ page }) => {
+  const enlace = page.getByRole("link", { name: "Mejoras y propuestas" });
+  puerta.entrar(TRAMITADORA);
+  // Sin servicios comunes contesta la Lanzadera, con una página: no hay entrada ni aviso.
+  for (const tramita of [null, [], ["nc"]]) {
+    puerta.tramitar(tramita);
+    const respuesta = page.waitForResponse((r) => r.url().endsWith("/desarrollo/api/me"));
+    await abrir(page);
+    await (await respuesta).finished();
+    await expect(page.getByRole("link", { name: "Catálogo de funciones" })).toBeVisible();
+    await expect(enlace).toHaveCount(0);
+    await expect(aviso(page)).toHaveCount(0);
+  }
+  puerta.tramitar(["nc", "expedientes"]);
+  await abrir(page);
+  await expect(enlace).toBeVisible();
+  await foto(page, "LU09", "menu");
+  await enlace.click();
+  await expect(page).toHaveURL(`${puerta.url}/desarrollo/tareas/expedientes`);
+  puerta.tramitar(null);
+});
+
+test(titulo("LU10"), async ({ page }) => {
+  const alta = page.getByRole("button", { name: "Nuevo técnico" });
+  const responsables = page.getByRole("button", { name: "Añadir responsable" });
+  const entidades = async () => {
+    await abrir(page, "/expedientes/21");
+    await page.getByRole("tab", { name: "Entidades" }).click();
+    await expect(responsables).toBeVisible();
+  };
+  puerta.entrar(TRAMITADORA);
+  await entidades();
+  await expect(alta).toBeVisible();
+  puerta.entrar(vista("actuar"));
+  await entidades();
+  await expect(alta).toHaveCount(0);
+  await foto(page, "LU10", "actuando");
+});
+
 test(titulo("LD01"), async ({ page }) => {
   const reg = new Registro("LD01");
   const cierres = () =>

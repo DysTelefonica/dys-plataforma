@@ -648,16 +648,19 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
                       </option>
                     ))}
                   </select>
-                  <button
-                    type="button"
-                    className="btn mini"
-                    disabled={ocupado}
-                    aria-label="Nuevo técnico"
-                    title="Dar de alta un usuario nuevo"
-                    onClick={() => setAltaTecnico(true)}
-                  >
-                    +
-                  </button>
+                  {/* Da un permiso: no se ofrece mientras se actúa como otra persona. */}
+                  {!actuando && (
+                    <button
+                      type="button"
+                      className="btn mini"
+                      disabled={ocupado}
+                      aria-label="Nuevo técnico"
+                      title="Dar de alta un usuario nuevo"
+                      onClick={() => setAltaTecnico(true)}
+                    >
+                      +
+                    </button>
+                  )}
                 </div>
               </div>
               <label className="fe-check">
@@ -993,12 +996,8 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
         />
       )}
 
-      {altaTecnico && puedeEditar && (
-        <AltaTecnico
-          actuando={actuando}
-          onAlta={usuarioTecnicoAlta}
-          onCerrar={() => setAltaTecnico(false)}
-        />
+      {altaTecnico && puedeEditar && !actuando && (
+        <AltaTecnico onAlta={usuarioTecnicoAlta} onCerrar={() => setAltaTecnico(false)} />
       )}
 
       {confirmando && (

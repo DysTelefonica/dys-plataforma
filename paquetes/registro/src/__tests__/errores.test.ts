@@ -228,7 +228,7 @@ describe("errores de una petición", () => {
     expect((await pedir(500)).statusCode).toBe(500);
     expect(deError()).toEqual([
       expect.objectContaining({
-        message: "Unhandled error in POST /x/500",
+        message: "Unhandled error in POST /x/:estado",
         error: expect.objectContaining({ code: "23505" }),
       }),
     ]);

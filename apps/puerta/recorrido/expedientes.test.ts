@@ -251,7 +251,9 @@ it("al salir de la Lanzadera se sale también de Expedientes", async () => {
 
 it("ningún registro lleva pases, cookies, claves ni correos", () => {
   const texto = e.registros();
-  expect(texto).toContain("/api/entidades/ejercitos");
+  // La plantilla de la ruta, que escribe la aplicación; la dirección recibida no la escribe nadie.
+  expect(texto).toContain("/api/entidades/:clave");
+  expect(texto).not.toContain("/api/entidades/ejercitos");
   expect(texto).not.toMatch(/eyJ[A-Za-z0-9_-]{20,}\./);
   const sesion = (cookie: string) => decodeURIComponent(cookie.split("=")[1] ?? "").split(".")[0];
   for (const dato of [

@@ -71,7 +71,7 @@ describe("registro estructurado: correlación", () => {
       const suyos = todos.filter((e) => e.correlation.id === id);
       expect(suyos.map((e) => e.event.action)).toEqual(["request.start", "request.end"]);
       expect(suyos[1]).toMatchObject({
-        http: { request: { method: "GET", path: "/api/healthz" }, response: { status_code: 200 } },
+        http: { request: { method: "GET", route: "/api/healthz" }, response: { status_code: 200 } },
       });
       expect(respuesta.json()).toEqual({ status: "ok", commit: "test" });
     }
@@ -114,7 +114,7 @@ describe("registro estructurado: identidad", () => {
     await app.inject({ method: "GET", url: "/api/me", headers });
 
     const fines = deAccion(eventos(), "request.end").filter(
-      (e) => e.http.request.path === "/api/me",
+      (e) => e.http.request.route === "/api/me",
     );
     expect(fines).toHaveLength(2);
     expect(fines[0]?.user).toEqual({ id: String(ids[MARTA]) });
@@ -191,7 +191,7 @@ describe("registro estructurado: dirección del cliente", () => {
     expect(fin).toMatchObject({
       log: { level: "WARN" },
       client: { ip: "10.0.3.8" },
-      http: { request: { path: "/api/auth/login" }, response: { status_code: 401 } },
+      http: { request: { route: "/api/auth/login" }, response: { status_code: 401 } },
     });
   });
 });

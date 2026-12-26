@@ -24,7 +24,10 @@ export type Lanzadera = {
    * Cabeceras de una petición de la propia web con un pase válido de una persona técnica, salvo lo que se cambie.
    * Dura 60 s: uno por petición.
    */
-  pase: (cambios?: Record<string, unknown>) => {
+  pase: (
+    cambios?: Record<string, unknown>,
+    cabecera?: Record<string, unknown>,
+  ) => {
     "x-lanzadera-pase": string;
     "sec-fetch-site": string;
   };
@@ -34,7 +37,7 @@ export type Lanzadera = {
 export function crearLanzadera(kid = "clave-de-prueba"): Lanzadera {
   const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
   const jwks = { keys: [{ ...publicKey.export({ format: "jwk" }), kid }] };
-  const pase = (cambios: Record<string, unknown> = {}) => {
+  const pase = (cambios: Record<string, unknown> = {}, cabecera: Record<string, unknown> = {}) => {
     const iat = Math.floor(Date.now() / 1000);
     const claims = {
       v: 1,
@@ -51,7 +54,7 @@ export function crearLanzadera(kid = "clave-de-prueba"): Lanzadera {
       permisos: permisos("EsUsuarioTecnico"),
       ...cambios,
     };
-    const datos = `${b64({ alg: "ES256", typ: "JWT", kid })}.${b64(claims)}`;
+    const datos = `${b64({ alg: "ES256", typ: "JWT", kid, ...cabecera })}.${b64(claims)}`;
     const firma = sign("sha256", Buffer.from(datos), {
       key: privateKey,
       dsaEncoding: "ieee-p1363",

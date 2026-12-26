@@ -1,3 +1,4 @@
+import { consultarServicios, SIN_SERVICIOS } from "@dys/ui/servicios-comunes";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useState } from "react";
 import { useMatch } from "react-router";
@@ -7,7 +8,6 @@ import { Banner } from "./Banner";
 import { Cabecera } from "./Cabecera";
 import { DialogoSalida, type Salida } from "./DialogoSalida";
 import { Lateral } from "./Lateral";
-import { consultarServicios, SIN_SERVICIOS } from "./servicios-comunes";
 
 /** Marco, banner y diálogo de salida mientras hay suplantación; cabecera y lateral de quien se ve. */
 export function Layout({ me, children }: { me: Me; children: ReactNode }) {

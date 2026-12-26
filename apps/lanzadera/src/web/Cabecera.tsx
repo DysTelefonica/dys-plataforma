@@ -1,3 +1,4 @@
+import type { ServiciosComunes } from "@dys/ui/servicios-comunes";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { Me } from "../shared/auth";
@@ -6,7 +7,6 @@ import { cerrarSesion } from "./api";
 import { CambiarContrasena } from "./CambiarContrasena";
 import { Icon } from "./Icon";
 import { Candado, enSoloLectura, explicacionBloqueo } from "./SoloLectura";
-import type { ServiciosComunes } from "./servicios-comunes";
 
 const iniciales = (nombre: string) =>
   nombre

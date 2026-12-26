@@ -1,10 +1,10 @@
+import type { ServiciosComunes } from "@dys/ui/servicios-comunes";
 import { NavLink } from "react-router";
 import type { Me } from "../shared/auth";
 import type { Resumen, ResumenApp } from "../shared/resumen";
 import { Icon, iconoDe } from "./Icon";
 import { porClave, totales } from "./resumen";
 import { Candado, enSoloLectura, explicacionBloqueo } from "./SoloLectura";
-import type { ServiciosComunes } from "./servicios-comunes";
 
 function Insignia({ estado }: { estado: ResumenApp | undefined }) {
   if (!estado) return null;

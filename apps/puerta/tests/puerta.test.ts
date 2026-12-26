@@ -513,14 +513,16 @@ describe("cabeceras y registros", () => {
       ["X-Forwarded-For", "203.0.113.9"],
       ["X-Forwarded-Proto", "https"],
       ["X-Forwarded-Host", "otro.invalid"],
-      ["X-Correlation-ID", "correlacion-1234"],
+      ["X-Correlation-ID", "0123456789abcdef0123456789abcdef"],
     ]);
     const recibida = unica(comunes);
     expect(valores(recibida, "X-Forwarded-For")[0]).toMatch(/^203\.0\.113\.9, [0-9.]+$/);
     expect(valores(recibida, "X-Forwarded-Proto")).toEqual(["https"]);
     expect(valores(recibida, "X-Forwarded-Host")).toEqual(["puerta.invalid"]);
-    expect(valores(recibida, "X-Correlation-ID")).toEqual(["correlacion-1234"]);
-    expect(valores(unica(lanzadera), "X-Correlation-ID")).toEqual(["correlacion-1234"]);
+    expect(valores(recibida, "X-Correlation-ID")).toEqual(["0123456789abcdef0123456789abcdef"]);
+    expect(valores(unica(lanzadera), "X-Correlation-ID")).toEqual([
+      "0123456789abcdef0123456789abcdef",
+    ]);
   });
 
   it.each([
@@ -585,8 +587,11 @@ describe("cabeceras y registros", () => {
   });
 
   it("una correlación mal formada se sustituye", async () => {
-    await ir("/desarrollo/", [SESION, ["X-Correlation-ID", 'x" roto']]);
-    expect(valores(unica(comunes), "X-Correlation-ID")[0]).toMatch(/^[0-9a-f]{32}$/);
+    for (const valor of ['x" roto', "persona.prueba07", `${"a".repeat(32)}.x`]) {
+      comunes.recibidas.length = 0;
+      await ir("/desarrollo/", [SESION, ["X-Correlation-ID", valor]]);
+      expect(valores(unica(comunes), "X-Correlation-ID")[0]).toMatch(/^[0-9a-f]{32}$/);
+    }
   });
 
   // Va la última: revisa lo que ha escrito la puerta durante todas las anteriores.
@@ -606,8 +611,9 @@ describe("cabeceras y registros", () => {
     expect(lineas).toContainEqual(
       expect.objectContaining({
         method: "GET",
-        path: "/desarrollo/api/x",
+        kind: "api",
         status: 502,
+        reason: "aplicacion_caida",
         application: "servicios-comunes",
         via: "consulta",
       }),

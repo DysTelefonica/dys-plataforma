@@ -20,6 +20,8 @@ export type Puerta = {
   url: string;
   /** Quién ha entrado en la Lanzadera (lo que cambia respecto a un pase técnico); `null`, nadie. */
   entrar: (claims: Record<string, unknown> | null) => void;
+  /** Las aplicaciones que la persona tramita en el tablero; `null`, los servicios comunes no están. */
+  tramitar: (claves: string[] | null) => void;
   /** Peticiones que han pasado por la puerta desde la última llamada, como `GET /api/me`. */
   peticiones: () => string[];
   cerrar: () => Promise<void>;
@@ -57,6 +59,7 @@ export async function abrirPuerta(): Promise<Puerta> {
   compilar();
   const lanzadera = crearLanzadera();
   let persona: Record<string, unknown> | null = null;
+  let tramita: string[] | null = null;
   let vistas: string[] = [];
 
   const puertoApp = await puertoLibre();
@@ -83,6 +86,12 @@ export async function abrirPuerta(): Promise<Puerta> {
 
   const puerta = createServer((peticion, respuesta) => {
     const ruta = peticion.url ?? "/";
+    if (ruta === "/desarrollo/api/me" && tramita) {
+      respuesta.setHeader("content-type", "application/json");
+      const aplicaciones = tramita.map((clave) => ({ clave }));
+      respuesta.end(JSON.stringify({ adminGeneral: false, aplicaciones }));
+      return;
+    }
     if (ruta !== PREFIJO && !ruta.startsWith(`${PREFIJO}/`)) {
       respuesta.setHeader("content-type", "text/html; charset=utf-8");
       respuesta.end("<title>Lanzadera</title><h1>Lanzadera de prueba</h1>");
@@ -133,6 +142,9 @@ export async function abrirPuerta(): Promise<Puerta> {
     url,
     entrar: (claims) => {
       persona = claims;
+    },
+    tramitar: (claves) => {
+      tramita = claves;
     },
     peticiones: () => {
       const hasta = vistas;
