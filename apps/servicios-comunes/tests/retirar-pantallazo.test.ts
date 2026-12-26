@@ -393,11 +393,32 @@ describe("el borrado del fichero es lo último", () => {
     expect((await leer(id, uno)).statusCode).toBe(404);
   });
 
-  it("si un intento anterior borró el fichero pero no llegó a confirmar, repetir lo termina", async () => {
+  it("si la base falla al confirmar, ya sin fichero, queda en el registro solo con identificadores y repetir lo termina", async () => {
     const { id, uno } = await conDos("backlog");
     const clave = await claveDe(uno);
-    // El fichero ya se borró en un intento anterior cuyo commit no llegó: borrar lo que no está no falla.
-    await real.borrar(clave);
+    const filas = async () => JSON.stringify(JSON.parse(await foto()).slice(0, 5));
+    const antes = await filas();
+    lineas.length = 0;
+    // Una restricción que solo se comprueba al confirmar.
+    await sql`CREATE FUNCTION desarrollo.prueba_falla() RETURNS trigger LANGUAGE plpgsql AS
+      $$ BEGIN RAISE EXCEPTION 'fallo simulado'; END $$`.execute(bd.db);
+    await sql`CREATE CONSTRAINT TRIGGER prueba_falla AFTER UPDATE ON desarrollo.pantallazos
+      DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION desarrollo.prueba_falla()`.execute(
+      bd.db,
+    );
+    try {
+      expect((await retirar(id, uno)).statusCode).toBe(500);
+    } finally {
+      await sql`DROP FUNCTION desarrollo.prueba_falla() CASCADE`.execute(bd.db);
+    }
+    expect(await filas()).toBe(antes);
+    expect(await real.existe(clave)).toBe(false);
+    expect(auditoria()).toEqual([]);
+    const avisos = lineas.filter((l) => l.includes("pantallazo_sin_marcar"));
+    expect(avisos).toHaveLength(1);
+    expect(JSON.parse(avisos[0] as string).details).toMatchObject({ tarea: id, pantallazo: uno });
+    for (const nada of [clave, MOTIVO, "Persona Prueba"]) expect(avisos[0]).not.toContain(nada);
+
     const res = await retirar(id, uno);
     expect(res.statusCode, res.body).toBe(200);
     expect(res.json().pantallazos[0].retiradoEn).not.toBeNull();

@@ -336,6 +336,9 @@ export const pantallazoSchema = z.object({
 });
 export type Pantallazo = z.infer<typeof pantallazoSchema>;
 
+/** Lo que responde el servidor (404) al pedir la imagen de un pantallazo retirado. */
+export const PANTALLAZO_RETIRADO = "El pantallazo se ha retirado.";
+
 /** Un pantallazo retirado conserva su sitio y su número, pero ya no se sirve ni se cuenta. */
 export const estaRetirado = (p: { retiradoEn?: string | null }): boolean =>
   typeof p.retiradoEn === "string";

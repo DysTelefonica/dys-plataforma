@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { DetalleTarea, Pantallazo, ResumenTarea, Vinculo } from "../shared/tablero";
 import { ErrorCampo, ErrorFormulario, enfocar, useAccion } from "./accion";
@@ -375,17 +376,27 @@ export function DialogoRetirarPantallazo({
   onCerrar,
 }: Base & { tarea: DetalleTarea; pantallazo: Pantallazo; numero: number; grupo: string }) {
   const { anunciar } = useContexto();
+  const consultas = useQueryClient();
   const [motivo, setMotivo] = useState("");
   const [errorMotivo, setErrorMotivo] = useState<string>();
   const { enviando, error, ejecutar } = useAccion();
+
+  // Si otra persona ya lo ha retirado, la tarea se refresca sola: el aviso queda aunque el diálogo desaparezca.
+  const refrescar = (mensaje: string) => {
+    anunciar(mensaje, true);
+    void consultas.invalidateQueries({ queryKey: ["detalle", tarea.id] });
+    void consultas.invalidateQueries({ queryKey: ["tareas"] });
+  };
 
   const retirar = async (ev: React.FormEvent) => {
     ev.preventDefault();
     const v = validarMotivo(motivo, "Retirar un pantallazo exige un motivo.");
     setErrorMotivo(v.ok ? undefined : v.errores.motivo);
     if (!v.ok) return enfocar("rp-motivo");
-    const r = await ejecutar(`Retirar el pantallazo ${numero} de ${tarea.codigo}.`, (o) =>
-      api.retirarPantallazo(tarea.id, pantallazo.id, { motivo: v.valor }, o),
+    const r = await ejecutar(
+      `Retirar el pantallazo ${numero} de ${tarea.codigo}.`,
+      (o) => api.retirarPantallazo(tarea.id, pantallazo.id, { motivo: v.valor }, o),
+      refrescar,
     );
     if (r) {
       anunciar("Pantallazo retirado. Queda en el historial.");

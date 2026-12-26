@@ -206,4 +206,10 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADO un pantallazo, CUANDO lo amplía quien tramita la aplicación, o el administrador general actuando como otra persona, ENTONCES no se ofrece retirarlo.",
   },
+  {
+    id: "UAT-35",
+    titulo: "Retirar uno que otra persona ya ha retirado",
+    criterio:
+      "DADO un pantallazo ampliado para retirarlo, CUANDO otra persona lo retira antes, ENTONCES se avisa de que ya está retirado y la pantalla se refresca sola, sin repetirlo en el historial.",
+  },
 ];
