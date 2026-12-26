@@ -10,6 +10,7 @@ import {
   extractOrCreateTraceContext,
   registerObservability,
   type StructuredLogEvent,
+  sinDirecciones,
 } from "../index.js";
 
 /** Lo que alguien puede escribir en una dirección: no debe quedar en ninguna línea. */
@@ -30,7 +31,7 @@ beforeEach(() => {
   });
   app = Fastify({
     loggerInstance: createFastifyLogger(logger),
-    logController: new LogController({ disableRequestLogging: true }),
+    logController: sinDirecciones(new LogController({ disableRequestLogging: true })),
   });
   registerObservability(app, logger, { userFromRequest: () => ({ id: "7" }) });
 });
@@ -69,6 +70,18 @@ describe("la dirección", () => {
   ])("sin ruta (%s) no queda nada de ella", async (_caso, url) => {
     await app.inject({ method: "GET", url });
     expect(eventos("request.end")[0]?.message).toMatch(/^GET \(sin ruta\) -> 404$/);
+    expect(lineas.join("")).not.toContain(DATO);
+  });
+
+  it("si Fastify avisa de que ya se había respondido, tampoco", async () => {
+    app.get("/api/personas/:id", async (_request, reply) => {
+      reply.raw.writeHead(200);
+      return {};
+    });
+    await app.inject(`/api/personas/${DATO}`).catch(() => {});
+    expect(eventos("app.log").map((e) => e.message)).toContain(
+      "Reply was already sent in GET /api/personas/:id",
+    );
     expect(lineas.join("")).not.toContain(DATO);
   });
 

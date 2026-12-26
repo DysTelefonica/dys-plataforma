@@ -1,6 +1,6 @@
 import { performance } from "node:perf_hooks";
 import { Readable } from "node:stream";
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest, LogController } from "fastify";
 import {
   enterTraceContext,
   extractOrCreateTraceContext,
@@ -36,6 +36,16 @@ function httpDe(request: FastifyRequest) {
     texto: `${request.method} ${route ?? "(sin ruta)"}`,
     peticion: { method: request.method, ...(route ? { route } : {}) },
   };
+}
+
+/**
+ * El `LogController` de la aplicación, sin el único mensaje en el que Fastify escribe la dirección recibida aunque se
+ * apaguen las líneas por petición. Recibe el objeto porque este paquete no depende de Fastify al ejecutarse.
+ */
+export function sinDirecciones<T extends LogController>(control: T): T {
+  control.headersAlreadySent = (_error, request, reply) =>
+    reply.log.warn(`Reply was already sent in ${httpDe(request).texto}`);
+  return control;
 }
 
 export type ObservabilityOptions = {
@@ -125,7 +135,10 @@ export function registerObservability(
     reply.header("X-Correlation-ID", traceContext.correlation_id);
     const cortada = () => runWithTraceContext(traceContext, () => anotarCorte(request, reply));
     reply.raw.once("close", () => {
-      if (!reply.raw.writableFinished) cortada();
+      if (reply.raw.writableFinished) return;
+      // `destroy(error)` cierra la respuesta sin avisar del error.
+      request.responseStreamError ??= reply.raw.errored ?? undefined;
+      cortada();
     });
     // Con un error en la respuesta Fastify también llama a `onResponse`, como si se hubiera enviado: esto va antes.
     reply.raw.prependOnceListener("error", (error) => {
@@ -151,6 +164,8 @@ export function registerObservability(
     const error = request.requestError;
     request.requestError = undefined;
     if (error === undefined || reply.statusCode < 500) return;
+    // Fastify intenta responder con el mismo error que ha cortado la respuesta, y ese ya está anotado.
+    if (error === request.responseStreamError) return;
     syncUser(request, options);
     logRequestStart(request, logger, options);
     const { texto, peticion } = httpDe(request);
