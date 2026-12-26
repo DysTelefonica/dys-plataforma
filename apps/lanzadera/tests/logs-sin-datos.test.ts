@@ -173,7 +173,7 @@ describe("S7 · el registro de la aplicación no contiene datos personales ni se
     expect(quitado.statusCode).toBe(200);
 
     const registroCompleto = lineas.join("");
-    expect(registroCompleto).toContain("/permisos/19");
+    expect(registroCompleto).toContain("/permisos/:idAplicacion");
     for (const secreto of [correo, correo.split("@")[0] ?? "?", nombre, MARTA, c?.value ?? "?"]) {
       expect(registroCompleto, secreto).not.toContain(secreto);
     }
