@@ -32,7 +32,7 @@ export SEED_ADMIN_PASSWORD="$(node -p "require('node:crypto').randomBytes(18).to
 docker compose exec -e ALLOW_DEV_SEED=1 -e SEED_PASSWORD -e SEED_ADMIN_PASSWORD app node dist/server/seed.js
 ```
 
-La siembra solo se ejecuta sobre una base sin usuarios: si ya hay alguno, se niega y no cambia nada, así que no se repite sobre la misma base.
+La siembra solo se ejecuta sobre una base sin usuarios ni datos copiados de Access: si ya hay alguno, se niega y no cambia nada, así que no se repite sobre la misma base.
 
 En PowerShell: `$env:SEED_PASSWORD = node -p "require('node:crypto').randomBytes(18).toString('base64url')"` (y lo mismo para `SEED_ADMIN_PASSWORD`).
 

@@ -143,3 +143,24 @@ export async function sesionDe(app: FastifyInstance, email: string): Promise<{ c
 export const correoNuevo = () => `n${azar()}@ejemplo.invalid`;
 export const nombreNuevo = () => `Persona ${azar()}`;
 export const contrasenaNueva = () => `clave-${azar()}-${azar()}`;
+
+/** Vacía las cuentas de la web en la base de este fichero de pruebas; la réplica de Access se queda. */
+export const vaciarUsuarios = () =>
+  conBd((db) =>
+    db.transaction().execute(async (trx) => {
+      // Estas tablas solo admiten inserciones y dependen de los usuarios: se vacían con sus disparadores apartados.
+      const soloInserciones = ["entradas_aplicacion", "auditoria_administracion", "accesos_sesion"];
+      for (const t of soloInserciones)
+        await sql`alter table ${sql.table(`lanzadera.${t}`)} disable trigger user`.execute(trx);
+      await sql`truncate lanzadera.usuarios restart identity cascade`.execute(trx);
+      for (const t of soloInserciones)
+        await sql`alter table ${sql.table(`lanzadera.${t}`)} enable trigger user`.execute(trx);
+    }),
+  );
+
+/** Quita de la réplica las personas y sus permisos; el catálogo de aplicaciones se queda. */
+export const vaciarLegacy = () =>
+  conBd(async (db) => {
+    await sql`DELETE FROM lanzadera_legacy.tbusuariosaplicacionespermisos`.execute(db);
+    await sql`DELETE FROM lanzadera_legacy.tbusuariosaplicaciones`.execute(db);
+  });
