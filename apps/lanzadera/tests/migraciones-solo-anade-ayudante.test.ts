@@ -42,9 +42,8 @@ async function ejecutar(posteriores: Record<string, string>, opciones: Opciones 
   const bd = await crearBd({ conectar: createDb, migrar: async () => {} }, false);
   try {
     const migrator = new Migrator({
-      db: bd.db,
-      // El cliente usa `lanzadera` por defecto, que aquí no existe; Kysely crea este.
-      migrationTableSchema: "registro",
+      // Sin el esquema `lanzadera` que el cliente pone por defecto: aquí no existe.
+      db: bd.db.withoutPlugins(),
       provider: {
         getMigrations: async () =>
           Object.fromEntries(
