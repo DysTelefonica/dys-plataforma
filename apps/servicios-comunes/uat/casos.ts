@@ -212,4 +212,10 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADO un pantallazo ampliado para retirarlo, CUANDO otra persona lo retira antes, ENTONCES se avisa de que ya está retirado y la pantalla se refresca sola, sin repetirlo en el historial.",
   },
+  {
+    id: "UAT-36",
+    titulo: "Cambiar o quitar una respuesta no pierde la anterior",
+    criterio:
+      "DADA una función respondida con su comentario, CUANDO la persona cambia la decisión y después quita la respuesta, ENTONCES la pantalla muestra solo lo último y las dos respuestas anteriores quedan guardadas.",
+  },
 ];

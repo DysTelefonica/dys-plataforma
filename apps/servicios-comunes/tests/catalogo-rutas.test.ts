@@ -249,7 +249,10 @@ describe("responder", () => {
 
   it("quitarla y responder a la vez: gana la última, y lo anterior queda guardado", async () => {
     for (let vez = 0; vez < 10; vez++) {
-      await sql`TRUNCATE desarrollo.catalogo_respuestas_quitadas`.execute(bd.db);
+      // Cada vuelta empieza sin la respuesta que dejó la anterior.
+      await sql`TRUNCATE desarrollo.catalogo_respuestas_quitadas, desarrollo.catalogo_respuestas`.execute(
+        bd.db,
+      );
       await responder("alfa", "alfa", "INV-001", { decision: "queda" });
       await Promise.all([
         responder("alfa", "alfa", "INV-001", { decision: null }),
