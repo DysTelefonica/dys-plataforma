@@ -22,11 +22,6 @@ const INICIO = new Date("2026-12-15T10:00:00Z");
 
 let bd: BdTemporal;
 let app: FastifyInstance;
-/** La hora de la aplicación: las pruebas del historial la hacen avanzar. */
-let reloj = INICIO;
-const pasan = (ms: number) => {
-  reloj = new Date(reloj.getTime() + ms);
-};
 
 beforeAll(async () => {
   bd = await crearBd();
@@ -39,8 +34,7 @@ beforeEach(async () => {
   await bd.db.deleteFrom("expedientes.catalogo_respuestas").execute();
   await bd.db.deleteFrom("expedientes.catalogo_cierres").execute();
   await vaciarHistorial();
-  reloj = INICIO;
-  app = await crearApp(bd, { ahora: () => reloj });
+  app = await crearApp(bd, { ahora: () => INICIO });
 });
 afterEach(async () => {
   await app.close();
@@ -76,20 +70,64 @@ const nombreDe = async (email: string) =>
       .where("email", "=", email)
       .executeTakeFirstOrThrow()
   ).nombre;
-const respuestas = () =>
+const anteriores = () =>
   bd.db
+    .selectFrom("expedientes.catalogo_respuestas_anteriores")
+    .selectAll()
+    .orderBy("id")
+    .execute();
+/** Todo el contenido de las tres tablas del cuestionario, para compararlo antes y después. */
+const nada = async () => ({
+  respuestas: await bd.db
     .selectFrom("expedientes.catalogo_respuestas")
-    .select(["usuario_id", "funcion_id", "decision", "comentario", "version"])
+    .selectAll()
     .orderBy("usuario_id")
     .orderBy("funcion_id")
-    .execute();
-const cierres = () =>
-  bd.db
+    .execute(),
+  cierres: await bd.db
     .selectFrom("expedientes.catalogo_cierres")
-    .select(["usuario_id", "version", "terminado_en"])
+    .selectAll()
     .orderBy("usuario_id")
+    .execute(),
+  anteriores: await anteriores(),
+});
+
+/** Una respuesta vigente, insertada directamente: la aplicación ya no escribe estas tablas. */
+const responder = async (
+  email: string,
+  funcion: string,
+  decision: "queda" | "depreca" | "nose" | null,
+  comentario = "",
+) =>
+  bd.db
+    .insertInto("expedientes.catalogo_respuestas")
+    .values({
+      usuario_id: await idDe(email),
+      funcion_id: funcion,
+      decision,
+      comentario,
+      version: VERSION,
+      actualizada_en: INICIO,
+    })
     .execute();
-const nada = async () => ({ respuestas: await respuestas(), cierres: await cierres() });
+const terminar = async (email: string) =>
+  bd.db
+    .insertInto("expedientes.catalogo_cierres")
+    .values({ usuario_id: await idDe(email), version: VERSION, terminado_en: INICIO })
+    .execute();
+const conservar = async (email: string, funcion: string, decision: "queda" | "depreca") =>
+  bd.db
+    .insertInto("expedientes.catalogo_respuestas_anteriores")
+    .values({
+      usuario_id: await idDe(email),
+      funcion_id: funcion,
+      decision,
+      comentario: "",
+      version: VERSION,
+      respondida_en: INICIO,
+      quitada_en: INICIO,
+    })
+    .execute();
 
 const guardar = (headers: Cabeceras | undefined, funcion: string, payload: unknown) =>
   app.inject({
@@ -98,7 +136,7 @@ const guardar = (headers: Cabeceras | undefined, funcion: string, payload: unkno
     ...(headers && { headers }),
     payload: payload as object,
   });
-const terminar = (headers: Cabeceras | undefined, payload: unknown) =>
+const cerrar = (headers: Cabeceras | undefined, payload: unknown) =>
   app.inject({
     method: "PUT",
     url: "/api/catalogo/terminado",
@@ -142,75 +180,50 @@ describe("GET /api/catalogo", () => {
   });
 });
 
-describe("PUT /api/catalogo/respuestas/:funcionId", () => {
-  it("guarda la respuesta de quien la hace con la versión del catálogo", async () => {
-    const headers = await sesionDe(app, TRAMITADORA);
-    const res = await guardar(headers, "EXP-008", {
-      decision: "queda",
-      comentario: "La uso a diario",
-    });
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ decision: "queda", comentario: "La uso a diario" });
-    expect(await respuestas()).toEqual([
-      {
-        usuario_id: await idDe(TRAMITADORA),
-        funcion_id: "EXP-008",
-        decision: "queda",
-        comentario: "La uso a diario",
-        version: VERSION,
-      },
-    ]);
-    const catalogo = (await leer(headers)).json();
-    expect(catalogo.respuestas).toEqual({
-      "EXP-008": { decision: "queda", comentario: "La uso a diario" },
-    });
-  });
+const CERRADO = {
+  error:
+    "El cuestionario de funciones ya está cerrado en esta aplicación: ahora se contesta en «Desarrollo». Sus cambios no se han guardado.",
+};
+const FORMA = { decision: "queda", comentario: "Respuesta nueva" };
 
-  it("cambia la respuesta sin duplicarla", async () => {
-    const headers = await sesionDe(app, TRAMITADORA);
-    await guardar(headers, "EXP-008", { decision: "queda", comentario: "" });
-    const res = await guardar(headers, "EXP-008", { decision: "depreca", comentario: "Ya no" });
-    expect(res.statusCode).toBe(200);
-    const filas = await respuestas();
-    expect(filas).toHaveLength(1);
-    expect(filas[0]).toMatchObject({ decision: "depreca", comentario: "Ya no" });
-  });
+/** Respuestas, cierres e historial de tres personas, para comprobar que nada cambia. */
+async function sembrarTodo() {
+  await responder(TRAMITADORA, "EXP-008", "queda", "La uso a diario");
+  await responder(TRAMITADORA, "EXP-014", null, "Dudo");
+  await responder(CONSULTA, "EXP-008", "depreca");
+  await responder(ADMIN1, "EXP-016", "nose", "No sé");
+  await terminar(TRAMITADORA);
+  await terminar(ADMIN1);
+  await conservar(CONSULTA, "EXP-008", "queda");
+  expect((await nada()).anteriores).toHaveLength(1);
+}
 
-  it("sin decisión ni comentario borra la respuesta", async () => {
-    const headers = await sesionDe(app, TRAMITADORA);
-    await guardar(headers, "EXP-008", { decision: "nose", comentario: "" });
-    const res = await guardar(headers, "EXP-008", { decision: null, comentario: "" });
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ decision: null, comentario: "" });
-    expect(await respuestas()).toEqual([]);
-    expect((await leer(headers)).json().respuestas).toEqual({});
-  });
+describe("el cuestionario está cerrado", () => {
+  const RUTAS = [
+    ["PUT /api/catalogo/respuestas/:funcionId", (h?: Cabeceras) => guardar(h, "EXP-008", FORMA)],
+    ["PUT /api/catalogo/terminado", (h?: Cabeceras) => cerrar(h, { terminado: true })],
+  ] as const;
 
-  it("conserva un comentario sin decisión y recorta los espacios", async () => {
-    const headers = await sesionDe(app, TRAMITADORA);
-    const res = await guardar(headers, "EXP-014", { decision: null, comentario: "  Dudo  " });
-    expect(res.json()).toEqual({ decision: null, comentario: "Dudo" });
-    expect(await respuestas()).toMatchObject([{ decision: null, comentario: "Dudo" }]);
-  });
-
-  it("guarda cada respuesta con quien la hace, sin mezclar personas", async () => {
-    await guardar(await sesionDe(app, TRAMITADORA), "EXP-008", {
-      decision: "queda",
-      comentario: "",
-    });
-    await guardar(await sesionDe(app, CONSULTA), "EXP-008", {
-      decision: "depreca",
-      comentario: "",
-    });
-    const filas = await respuestas();
-    expect(filas.map((f) => f.decision).sort()).toEqual(["depreca", "queda"]);
-    expect(new Set(filas.map((f) => f.usuario_id)).size).toBe(2);
+  it.each(
+    RUTAS.flatMap(([ruta, pedir]) => [
+      [ruta, "una persona normal", TRAMITADORA, pedir],
+      [ruta, "una persona de solo consulta", CONSULTA, pedir],
+      [ruta, "una administradora", ADMIN1, pedir],
+    ]),
+  )("%s responde 410 a %s y no cambia ninguna fila", async (_ruta, _quien, email, pedir) => {
+    await sembrarTodo();
+    const antes = await nada();
+    const res = await pedir(await sesionDe(app, email));
+    expect(res.statusCode).toBe(410);
+    expect(res.json()).toEqual(CERRADO);
+    expect(await nada()).toEqual(antes);
   });
 
   it.each([
-    ["una función que no existe", "EXP-999", { decision: "queda", comentario: "" }],
-    ["una función excluida del cuestionario", "EXP-001", { decision: "queda", comentario: "" }],
-    ["un id con otra forma", "cualquiera", { decision: "queda", comentario: "" }],
+    ["una función que no existe", "EXP-999", FORMA],
+    ["una función excluida del cuestionario", "EXP-001", FORMA],
+    ["un id con otra forma", "cualquiera", FORMA],
+    ["un id con un intento de inyección", "EXP-008'%20OR%20'1'='1", FORMA],
     ["una decisión inválida", "EXP-008", { decision: "quizá", comentario: "" }],
     ["sin decisión", "EXP-008", { comentario: "x" }],
     [
@@ -218,168 +231,154 @@ describe("PUT /api/catalogo/respuestas/:funcionId", () => {
       "EXP-008",
       { decision: "queda", comentario: "x".repeat(2001) },
     ],
-    ["un comentario que no es texto", "EXP-008", { decision: "queda", comentario: 3 }],
     ["un comentario con un carácter NUL", "EXP-008", { decision: "queda", comentario: "a\u0000b" }],
-    [
-      "un comentario con otro carácter de control",
-      "EXP-008",
-      { decision: null, comentario: "a\u001bb" },
-    ],
-    ["un id en minúsculas", "exp-008", { decision: "queda", comentario: "" }],
-    ["un id sin ceros", "EXP-8", { decision: "queda", comentario: "" }],
-    ["un id con espacios", "EXP-008%20", { decision: "queda", comentario: "" }],
-    [
-      "un id con un intento de inyección",
-      "EXP-008'%20OR%20'1'='1",
-      { decision: "queda", comentario: "" },
-    ],
+    ["dejarla en blanco", "EXP-008", { decision: null, comentario: "" }],
     ["un cuerpo que es una lista", "EXP-008", []],
     ["un cuerpo que es null", "EXP-008", null],
     ["un cuerpo vacío", "EXP-008", {}],
-    ["una decisión que no es texto", "EXP-008", { decision: 1, comentario: "" }],
-  ])("responde 400 con %s y no guarda nada", async (_caso, funcion, payload) => {
-    const res = await guardar(await sesionDe(app, TRAMITADORA), funcion, payload);
-    expect(res.statusCode).toBe(400);
-    expect(res.json()).toEqual({ error: expect.any(String) });
-    expect(await nada()).toEqual({ respuestas: [], cierres: [] });
-  });
+  ])(
+    "PUT de respuesta con %s responde 410 y no cambia ninguna fila",
+    async (_caso, funcion, cuerpo) => {
+      await sembrarTodo();
+      const antes = await nada();
+      const res = await guardar(await sesionDe(app, TRAMITADORA), funcion, cuerpo);
+      expect(res.statusCode).toBe(410);
+      expect(res.json()).toEqual(CERRADO);
+      expect(await nada()).toEqual(antes);
+    },
+  );
 
-  it("conserva los saltos de línea de un comentario", async () => {
-    const res = await guardar(await sesionDe(app, TRAMITADORA), "EXP-008", {
-      decision: null,
-      comentario: "uno\r\ndos\n\ttres",
-    });
-    expect(res.statusCode).toBe(200);
-    expect(await respuestas()).toMatchObject([{ comentario: "uno\r\ndos\n\ttres" }]);
-  });
-
-  it("responde 401 sin sesión y no guarda nada", async () => {
-    const res = await guardar(undefined, "EXP-008", { decision: "queda", comentario: "" });
-    expect(res.statusCode).toBe(401);
-    expect(await nada()).toEqual({ respuestas: [], cierres: [] });
+  it.each([
+    ["terminar", { terminado: true }],
+    ["reabrir", { terminado: false }],
+    ["sin el campo", {}],
+    ["un valor que no es booleano", { terminado: "si" }],
+    ["un cuerpo que es null", null],
+  ])("PUT de terminado con %s responde 410 y no cambia ninguna fila", async (_caso, cuerpo) => {
+    await sembrarTodo();
+    const antes = await nada();
+    const res = await cerrar(await sesionDe(app, TRAMITADORA), cuerpo);
+    expect(res.statusCode).toBe(410);
+    expect(res.json()).toEqual(CERRADO);
+    expect(await nada()).toEqual(antes);
   });
 
   it.each([
+    ["respuestas", "/api/catalogo/respuestas/EXP-008"],
+    ["terminado", "/api/catalogo/terminado"],
+  ])(
+    "un cuerpo mal formado o de otro tipo en %s también responde 410 y no cambia nada",
+    async (_caso, url) => {
+      await sembrarTodo();
+      const antes = await nada();
+      const headers = await sesionDe(app, TRAMITADORA);
+      for (const [tipo, payload] of [
+        ["application/json", '{"decision": "queda",'],
+        ["application/x-www-form-urlencoded", "decision=queda&comentario=&terminado=true"],
+      ] as const) {
+        const res = await app.inject({
+          method: "PUT",
+          url,
+          headers: { ...headers, "content-type": tipo },
+          payload,
+        });
+        expect([tipo, res.statusCode, res.json()]).toEqual([tipo, 410, CERRADO]);
+      }
+      expect(await nada()).toEqual(antes);
+    },
+  );
+
+  it.each([
+    ["sin sesión", undefined],
     ["una cookie que no es de sesión", { cookie: "sid=basura" }],
     ["una cookie vacía", { cookie: "" }],
-  ])("responde 401 con %s en las tres rutas y no guarda nada", async (_caso, headers) => {
-    const cuerpo = { decision: "queda", comentario: "" };
-    expect((await leer(headers as Cabeceras)).statusCode).toBe(401);
-    expect((await guardar(headers as Cabeceras, "EXP-008", cuerpo)).statusCode).toBe(401);
-    expect((await terminar(headers as Cabeceras, { terminado: true })).statusCode).toBe(401);
-    expect(await nada()).toEqual({ respuestas: [], cierres: [] });
+  ])("quien no tiene sesión (%s) sigue recibiendo 401 en las dos rutas", async (_caso, headers) => {
+    await sembrarTodo();
+    const antes = await nada();
+    expect((await guardar(headers as Cabeceras, "EXP-008", FORMA)).statusCode).toBe(401);
+    expect((await cerrar(headers as Cabeceras, { terminado: true })).statusCode).toBe(401);
+    expect(await nada()).toEqual(antes);
   });
 
-  it("responde 415 a un cuerpo form-urlencoded y no guarda nada", async () => {
+  it("no cambia ninguna fila ni siquiera en cadena: todas las peticiones juntas", async () => {
+    await sembrarTodo();
+    const antes = await nada();
     const headers = await sesionDe(app, TRAMITADORA);
-    const res = await app.inject({
-      method: "PUT",
-      url: "/api/catalogo/respuestas/EXP-008",
-      headers: { ...headers, "content-type": "application/x-www-form-urlencoded" },
-      payload: "decision=queda&comentario=",
-    });
-    expect(res.statusCode).toBe(415);
-    const cierre = await app.inject({
-      method: "PUT",
-      url: "/api/catalogo/terminado",
-      headers: { ...headers, "content-type": "application/x-www-form-urlencoded" },
-      payload: "terminado=true",
-    });
-    expect(cierre.statusCode).toBe(415);
-    expect(await nada()).toEqual({ respuestas: [], cierres: [] });
-  });
-
-  it("responde 400 a un JSON mal formado y no guarda nada", async () => {
-    const res = await app.inject({
-      method: "PUT",
-      url: "/api/catalogo/respuestas/EXP-008",
-      headers: { ...(await sesionDe(app, TRAMITADORA)), "content-type": "application/json" },
-      payload: '{"decision": "queda",',
-    });
-    expect(res.statusCode).toBe(400);
-    expect(await nada()).toEqual({ respuestas: [], cierres: [] });
-  });
-});
-
-describe("PUT /api/catalogo/terminado", () => {
-  it("marca y desmarca «He terminado» con la versión del catálogo", async () => {
-    const headers = await sesionDe(app, TRAMITADORA);
-    const res = await terminar(headers, { terminado: true });
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ terminado: true });
-    expect(await cierres()).toMatchObject([
-      { usuario_id: await idDe(TRAMITADORA), version: VERSION },
+    const hechas = await Promise.all([
+      guardar(headers, "EXP-008", { decision: "depreca", comentario: "Otro" }),
+      guardar(headers, "EXP-008", { decision: null, comentario: "" }),
+      guardar(headers, "EXP-014", { decision: "queda", comentario: "" }),
+      cerrar(headers, { terminado: false }),
     ]);
-    expect((await leer(headers)).json().terminado).toBe(true);
-
-    // Repetirlo no duplica la fila.
-    await terminar(headers, { terminado: true });
-    expect(await cierres()).toHaveLength(1);
-
-    const quitar = await terminar(headers, { terminado: false });
-    expect(quitar.json()).toEqual({ terminado: false });
-    expect(await cierres()).toEqual([]);
-    expect((await leer(headers)).json().terminado).toBe(false);
-  });
-
-  it("terminar no impide cambiar respuestas", async () => {
-    const headers = await sesionDe(app, TRAMITADORA);
-    await terminar(headers, { terminado: true });
-    const res = await guardar(headers, "EXP-008", { decision: "queda", comentario: "" });
-    expect(res.statusCode).toBe(200);
-  });
-
-  it.each([
-    ["sin el campo", {}],
-    ["con un valor que no es booleano", { terminado: "si" }],
-  ])("responde 400 %s y no guarda nada", async (_caso, payload) => {
-    const res = await terminar(await sesionDe(app, TRAMITADORA), payload);
-    expect(res.statusCode).toBe(400);
-    expect(await nada()).toEqual({ respuestas: [], cierres: [] });
-  });
-
-  it("responde 401 sin sesión", async () => {
-    const res = await terminar(undefined, { terminado: true });
-    expect(res.statusCode).toBe(401);
-    expect(await cierres()).toEqual([]);
+    expect(hechas.map((r) => r.statusCode)).toEqual([410, 410, 410, 410]);
+    expect(await nada()).toEqual(antes);
   });
 });
 
-describe("suplantación", () => {
-  async function martaComoTramitadora() {
+describe("el cuestionario cerrado y la suplantación", () => {
+  async function adminComo(email: string, actuar: boolean) {
     const headers = await sesionDe(app, ADMIN1);
-    const res = await app.inject({
+    const ver = await app.inject({
       method: "POST",
       url: "/api/suplantacion",
       headers,
-      payload: { sujetoId: await idDe(TRAMITADORA), motivo: MOTIVO, minutos: 30 },
+      payload: { sujetoId: await idDe(email), motivo: MOTIVO, minutos: 30 },
     });
-    expect(res.statusCode).toBe(201);
+    expect(ver.statusCode).toBe(201);
+    if (actuar) {
+      const escalar = await app.inject({
+        method: "POST",
+        url: "/api/suplantacion/actuar",
+        headers,
+        payload: { motivo: MOTIVO_ACTUAR },
+      });
+      expect(escalar.statusCode).toBe(200);
+    }
     return headers;
   }
 
-  it("«Ver como» rechaza guardar respuestas y «He terminado», y no guarda nada", async () => {
-    const headers = await martaComoTramitadora();
-    const a = await guardar(headers, "EXP-008", { decision: "queda", comentario: "" });
-    expect(a.statusCode).toBe(403);
-    expect(a.json()).toEqual(SOLO_LECTURA);
-    const b = await terminar(headers, { terminado: true });
-    expect(b.statusCode).toBe(403);
-    expect(b.json()).toEqual(SOLO_LECTURA);
-    expect(await nada()).toEqual({ respuestas: [], cierres: [] });
-    // Leer sí: ve lo de la persona vista.
+  it("«Ver como» sigue rechazando escribir (403) y no cambia ninguna fila", async () => {
+    await sembrarTodo();
+    const antes = await nada();
+    const headers = await adminComo(TRAMITADORA, false);
+    for (const res of [
+      await guardar(headers, "EXP-008", FORMA),
+      await cerrar(headers, { terminado: true }),
+    ]) {
+      expect(res.statusCode).toBe(403);
+      expect(res.json()).toEqual(SOLO_LECTURA);
+    }
+    expect(await nada()).toEqual(antes);
     expect((await leer(headers)).statusCode).toBe(200);
   });
 
-  it("«Ver como» lee las respuestas y el «He terminado» de la persona vista", async () => {
-    const tramitadora1 = await sesionDe(app, TRAMITADORA);
-    await guardar(tramitadora1, "EXP-008", { decision: "queda", comentario: "La uso a diario" });
-    await guardar(tramitadora1, "EXP-014", { decision: null, comentario: "Dudo" });
-    await terminar(tramitadora1, { terminado: true });
-    // Una respuesta de la propia Administradora 01 no debe verse mientras mira como Tramitadora.
-    await guardar(await sesionDe(app, ADMIN1), "EXP-016", { decision: "depreca", comentario: "" });
+  it("«Actuar como» sin confirmar sigue pidiéndola (428) y, confirmado, responde 410 sin cambiar ninguna fila", async () => {
+    await sembrarTodo();
+    const antes = await nada();
+    const headers = await adminComo(TRAMITADORA, true);
+    expect((await guardar(headers, "EXP-008", FORMA)).statusCode).toBe(428);
+    expect((await cerrar(headers, { terminado: true })).statusCode).toBe(428);
+    const confirmado = { ...headers, "x-confirmar-actuar": "1" };
+    for (const res of [
+      await guardar(confirmado, "EXP-008", FORMA),
+      await guardar(confirmado, "EXP-999", {}),
+      await cerrar(confirmado, { terminado: true }),
+      await cerrar(confirmado, { terminado: false }),
+    ]) {
+      expect(res.statusCode).toBe(410);
+      expect(res.json()).toEqual(CERRADO);
+    }
+    expect(await nada()).toEqual(antes);
+  });
 
-    const res = await leer(await martaComoTramitadora());
+  it("«Ver como» lee las respuestas y el «He terminado» de la persona vista", async () => {
+    await responder(TRAMITADORA, "EXP-008", "queda", "La uso a diario");
+    await responder(TRAMITADORA, "EXP-014", null, "Dudo");
+    await terminar(TRAMITADORA);
+    // Una respuesta de la propia Administradora 01 no debe verse mientras mira como Tramitadora.
+    await responder(ADMIN1, "EXP-016", "depreca");
+
+    const res = await leer(await adminComo(TRAMITADORA, false));
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({
       terminado: true,
@@ -395,80 +394,46 @@ describe("suplantación", () => {
     ["resultados", "/api/catalogo/resultados"],
     ["la exportación", "/api/catalogo/resultados.xlsx"],
   ])("«Ver como» una tramitadora no da acceso a %s (403)", async (_caso, url) => {
-    const res = await leer(await martaComoTramitadora(), url);
+    const res = await leer(await adminComo(TRAMITADORA, false), url);
     expect(res.statusCode).toBe(403);
     expect(res.json()).toEqual(SOLO_ADMIN);
   });
+});
 
-  it("«Actuar como» guarda «He terminado» como el sujeto y exige la confirmación", async () => {
-    const headers = await martaComoTramitadora();
-    const escalar = await app.inject({
-      method: "POST",
-      url: "/api/suplantacion/actuar",
-      headers,
-      payload: { motivo: MOTIVO_ACTUAR },
+describe("GET /api/catalogo con respuestas", () => {
+  it("devuelve a cada persona solo lo suyo, con su «He terminado»", async () => {
+    await sembrarTodo();
+    const tramitadora = (await leer(await sesionDe(app, TRAMITADORA))).json();
+    expect(tramitadora).toMatchObject({
+      terminado: true,
+      respuestas: {
+        "EXP-008": { decision: "queda", comentario: "La uso a diario" },
+        "EXP-014": { decision: null, comentario: "Dudo" },
+      },
     });
-    expect(escalar.statusCode).toBe(200);
-
-    const sin = await terminar(headers, { terminado: true });
-    expect(sin.statusCode).toBe(428);
-    expect(await nada()).toEqual({ respuestas: [], cierres: [] });
-
-    const res = await terminar({ ...headers, "x-confirmar-actuar": "1" }, { terminado: true });
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ terminado: true });
-    expect(await cierres()).toMatchObject([
-      { usuario_id: await idDe(TRAMITADORA), version: VERSION },
-    ]);
-    expect((await leer(headers)).json().terminado).toBe(true);
+    const consulta = (await leer(await sesionDe(app, CONSULTA))).json();
+    expect(consulta).toMatchObject({
+      terminado: false,
+      respuestas: { "EXP-008": { decision: "depreca", comentario: "" } },
+    });
+    expect((await leer(await sesionDe(app, ADMIN1))).json().terminado).toBe(true);
   });
 
-  it("«Actuar como» guarda como el sujeto y audita ambas identidades", async () => {
-    const headers = await martaComoTramitadora();
-    const escalar = await app.inject({
-      method: "POST",
-      url: "/api/suplantacion/actuar",
-      headers,
-      payload: { motivo: MOTIVO_ACTUAR },
-    });
-    expect(escalar.statusCode).toBe(200);
-
-    const sinConfirmar = await guardar(headers, "EXP-008", { decision: "queda", comentario: "" });
-    expect(sinConfirmar.statusCode).toBe(428);
-    expect(await nada()).toEqual({ respuestas: [], cierres: [] });
-
-    const confirmado = { ...headers, "x-confirmar-actuar": "1" };
-    const res = await guardar(confirmado, "EXP-008", { decision: "depreca", comentario: "" });
-    expect(res.statusCode).toBe(200);
-    const sujeto = await idDe(TRAMITADORA);
-    expect(await respuestas()).toMatchObject([{ usuario_id: sujeto, decision: "depreca" }]);
-
-    const auditoria = await bd.db
-      .selectFrom("expedientes.auditoria")
-      .select(["actor_id", "sujeto_id", "metodo", "ruta", "resultado"])
-      .where("metodo", "=", "PUT")
-      .orderBy("id")
-      .execute();
-    const admin1 = await idDe(ADMIN1);
-    const ruta = "/api/catalogo/respuestas/EXP-008";
-    // El intento sin confirmar y el guardado confirmado, ambos con actor y sujeto.
-    expect(auditoria).toEqual([
-      { actor_id: admin1, sujeto_id: sujeto, metodo: "PUT", ruta, resultado: 428 },
-      { actor_id: admin1, sujeto_id: sujeto, metodo: "PUT", ruta, resultado: 200 },
-    ]);
+  it("no devuelve las respuestas de funciones que ya no están en el cuestionario", async () => {
+    await responder(TRAMITADORA, "EXP-001", "queda");
+    await responder(TRAMITADORA, "EXP-008", "queda");
+    const { respuestas } = (await leer(await sesionDe(app, TRAMITADORA))).json();
+    expect(Object.keys(respuestas)).toEqual(["EXP-008"]);
   });
 });
 
 /** Respuestas de prueba: dos personas discrepan en EXP-008; una comenta EXP-014. */
 async function sembrarRespuestas() {
-  const tramitadora1 = await sesionDe(app, TRAMITADORA);
-  const consulta3 = await sesionDe(app, CONSULTA);
-  await guardar(tramitadora1, "EXP-008", { decision: "queda", comentario: "La uso a diario" });
-  await guardar(consulta3, "EXP-008", { decision: "depreca", comentario: "" });
-  await guardar(tramitadora1, "EXP-014", { decision: "nose", comentario: "No sé" });
-  await guardar(consulta3, "EXP-016", { decision: null, comentario: "Solo comento" });
-  await terminar(tramitadora1, { terminado: true });
-  return { tramitadora1, consulta3 };
+  await responder(TRAMITADORA, "EXP-008", "queda", "La uso a diario");
+  await responder(CONSULTA, "EXP-008", "depreca");
+  await responder(TRAMITADORA, "EXP-014", "nose", "No sé");
+  await responder(CONSULTA, "EXP-016", null, "Solo comento");
+  await terminar(TRAMITADORA);
 }
 
 describe("GET /api/catalogo/resultados", () => {
@@ -618,167 +583,10 @@ describe("GET /api/catalogo/resultados.xlsx", () => {
 });
 
 describe("respuestas anteriores", () => {
-  const anteriores = () =>
-    bd.db
-      .selectFrom("expedientes.catalogo_respuestas_anteriores")
-      .select([
-        "usuario_id",
-        "funcion_id",
-        "decision",
-        "comentario",
-        "version",
-        "respondida_en",
-        "quitada_en",
-      ])
-      .orderBy("id")
-      .execute();
-  const vigentes = () =>
-    bd.db.selectFrom("expedientes.catalogo_respuestas").selectAll().orderBy("funcion_id").execute();
-  const MINUTO = 60_000;
-
-  it("dejarla en blanco la quita de las vigentes y conserva lo que decía", async () => {
-    const headers = await sesionDe(app, TRAMITADORA);
-    await guardar(headers, "EXP-008", { decision: "queda", comentario: "La uso a diario" });
-    pasan(10 * MINUTO);
-    const res = await guardar(headers, "EXP-008", { decision: null, comentario: "" });
-    expect(res.statusCode).toBe(200);
-    expect(await vigentes()).toEqual([]);
-    expect((await leer(headers)).json().respuestas).toEqual({});
-    expect(await anteriores()).toEqual([
-      {
-        usuario_id: await idDe(TRAMITADORA),
-        funcion_id: "EXP-008",
-        decision: "queda",
-        comentario: "La uso a diario",
-        version: VERSION,
-        respondida_en: INICIO,
-        quitada_en: reloj,
-      },
-    ]);
-  });
-
-  it("cambiar la decisión conserva la anterior aunque pase un instante", async () => {
-    const headers = await sesionDe(app, TRAMITADORA);
-    await guardar(headers, "EXP-008", { decision: "queda", comentario: "Sí" });
-    pasan(1000);
-    await guardar(headers, "EXP-008", { decision: "depreca", comentario: "Sí" });
-    expect(await anteriores()).toEqual([
-      {
-        usuario_id: await idDe(TRAMITADORA),
-        funcion_id: "EXP-008",
-        decision: "queda",
-        comentario: "Sí",
-        version: VERSION,
-        respondida_en: INICIO,
-        quitada_en: reloj,
-      },
-    ]);
-    expect(await vigentes()).toEqual([
-      {
-        usuario_id: await idDe(TRAMITADORA),
-        funcion_id: "EXP-008",
-        decision: "depreca",
-        comentario: "Sí",
-        version: VERSION,
-        actualizada_en: reloj,
-      },
-    ]);
-  });
-
-  it("cambiar solo el comentario conserva el anterior si llevaba un minuto o más, y no si menos", async () => {
-    const headers = await sesionDe(app, TRAMITADORA);
-    await guardar(headers, "EXP-008", { decision: "queda", comentario: "uno" });
-    pasan(MINUTO - 1);
-    await guardar(headers, "EXP-008", { decision: "queda", comentario: "dos" });
-    expect(await anteriores()).toEqual([]);
-    expect(await vigentes()).toMatchObject([{ comentario: "dos", actualizada_en: reloj }]);
-
-    const guardada = reloj;
-    pasan(MINUTO);
-    await guardar(headers, "EXP-008", { decision: "queda", comentario: "tres" });
-    expect(await anteriores()).toEqual([
-      {
-        usuario_id: await idDe(TRAMITADORA),
-        funcion_id: "EXP-008",
-        decision: "queda",
-        comentario: "dos",
-        version: VERSION,
-        respondida_en: guardada,
-        quitada_en: reloj,
-      },
-    ]);
-  });
-
-  it("guardar lo mismo otra vez no escribe nada, ni siquiera la fecha de la respuesta", async () => {
-    const headers = await sesionDe(app, TRAMITADORA);
-    await guardar(headers, "EXP-008", { decision: "queda", comentario: "Igual" });
-    const antes = { vigentes: await vigentes(), anteriores: await anteriores() };
-    pasan(10 * MINUTO);
-    const res = await guardar(headers, "EXP-008", { decision: "queda", comentario: "Igual" });
-    expect(res.statusCode).toBe(200);
-    expect({ vigentes: await vigentes(), anteriores: await anteriores() }).toEqual(antes);
-  });
-
-  it("dejar en blanco una respuesta que no existe no añade nada", async () => {
-    const res = await guardar(await sesionDe(app, TRAMITADORA), "EXP-008", {
-      decision: null,
-      comentario: "",
-    });
-    expect(res.statusCode).toBe(200);
-    expect(await vigentes()).toEqual([]);
-    expect(await anteriores()).toEqual([]);
-    // Y tampoco cuando se repite tras haberla dejado en blanco.
-    const headers = await sesionDe(app, TRAMITADORA);
-    await guardar(headers, "EXP-008", { decision: "nose", comentario: "" });
-    await guardar(headers, "EXP-008", { decision: null, comentario: "" });
-    await guardar(headers, "EXP-008", { decision: null, comentario: "" });
-    expect(await anteriores()).toHaveLength(1);
-  });
-
-  it("si no se puede conservar lo anterior, la respuesta no cambia", async () => {
-    const headers = await sesionDe(app, TRAMITADORA);
-    await guardar(headers, "EXP-008", { decision: "queda", comentario: "Antes" });
-    const antes = { vigentes: await vigentes(), anteriores: await anteriores() };
-    pasan(10 * MINUTO);
-    await sql`ALTER TABLE expedientes.catalogo_respuestas_anteriores
-      ADD CONSTRAINT prueba_falla CHECK (false) NOT VALID`.execute(bd.db);
-    try {
-      for (const cuerpo of [
-        { decision: "depreca", comentario: "Antes" },
-        { decision: null, comentario: "" },
-      ]) {
-        expect((await guardar(headers, "EXP-008", cuerpo)).statusCode).toBe(500);
-        expect({ vigentes: await vigentes(), anteriores: await anteriores() }).toEqual(antes);
-      }
-    } finally {
-      await sql`ALTER TABLE expedientes.catalogo_respuestas_anteriores
-        DROP CONSTRAINT prueba_falla`.execute(bd.db);
-    }
-  });
-
-  it("dos cambios a la vez no pierden ninguna respuesta", async () => {
-    const headers = await sesionDe(app, TRAMITADORA);
-    await guardar(headers, "EXP-008", { decision: "queda", comentario: "" });
-    pasan(10 * MINUTO);
-    const hechas = await Promise.all([
-      guardar(headers, "EXP-008", { decision: "depreca", comentario: "" }),
-      guardar(headers, "EXP-008", { decision: "nose", comentario: "" }),
-    ]);
-    expect(hechas.map((r) => r.statusCode)).toEqual([200, 200]);
-    const decisiones = [
-      ...(await anteriores()).map((f) => f.decision),
-      ...(await vigentes()).map((f) => f.decision),
-    ];
-    expect(decisiones).toHaveLength(3);
-    expect([...decisiones].sort()).toEqual(["depreca", "nose", "queda"]);
-    expect((await anteriores())[0]?.decision).toBe("queda");
-  });
-
   it("la tabla solo admite inserciones y borrar a la persona se rechaza sin llevarse nada", async () => {
-    const headers = await sesionDe(app, CONSULTA);
-    await guardar(headers, "EXP-008", { decision: "queda", comentario: "" });
-    await guardar(headers, "EXP-008", { decision: "depreca", comentario: "" });
-    const antes = { vigentes: await vigentes(), anteriores: await anteriores() };
+    await responder(CONSULTA, "EXP-008", "depreca");
+    await conservar(CONSULTA, "EXP-008", "queda");
+    const antes = await nada();
     expect(antes.anteriores).toHaveLength(1);
 
     for (const orden of [
@@ -791,39 +599,6 @@ describe("respuestas anteriores", () => {
     await expect(
       sql`DELETE FROM expedientes.usuarios WHERE id = ${await idDe(CONSULTA)}`.execute(bd.db),
     ).rejects.toThrow(/catalogo_respuestas_anteriores/);
-    expect({ vigentes: await vigentes(), anteriores: await anteriores() }).toEqual(antes);
-  });
-
-  it("«Actuar como» conserva lo anterior de la persona vista y la auditoría dice quién fue", async () => {
-    const headers = await sesionDe(app, ADMIN1);
-    const sujeto = await idDe(TRAMITADORA);
-    await app.inject({
-      method: "POST",
-      url: "/api/suplantacion",
-      headers,
-      payload: { sujetoId: sujeto, motivo: MOTIVO, minutos: 30 },
-    });
-    await app.inject({
-      method: "POST",
-      url: "/api/suplantacion/actuar",
-      headers,
-      payload: { motivo: MOTIVO_ACTUAR },
-    });
-    const confirmado = { ...headers, "x-confirmar-actuar": "1" };
-    await guardar(confirmado, "EXP-008", { decision: "queda", comentario: "" });
-    await guardar(confirmado, "EXP-008", { decision: "depreca", comentario: "" });
-    expect(await anteriores()).toMatchObject([
-      { usuario_id: sujeto, funcion_id: "EXP-008", decision: "queda" },
-    ]);
-    const actores = await bd.db
-      .selectFrom("expedientes.auditoria")
-      .select(["actor_id", "sujeto_id", "resultado"])
-      .where("metodo", "=", "PUT")
-      .where("ruta", "=", "/api/catalogo/respuestas/EXP-008")
-      .execute();
-    expect(actores).toEqual([
-      { actor_id: await idDe(ADMIN1), sujeto_id: sujeto, resultado: 200 },
-      { actor_id: await idDe(ADMIN1), sujeto_id: sujeto, resultado: 200 },
-    ]);
+    expect(await nada()).toEqual(antes);
   });
 });
