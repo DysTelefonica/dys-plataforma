@@ -48,6 +48,19 @@ describe("describirMovimiento", () => {
     ).toBe("Añadió, con la ronda 1 ya cerrada, PR org/repo#9. Motivo: Se olvidó.");
   });
 
+  it("un pantallazo retirado dice de dónde y por qué, sin más datos del fichero", () => {
+    expect(
+      describirMovimiento(
+        mov({ tipo: "retirar_pantallazo", ronda: null, texto: "Motivo: Era otra pantalla." }),
+      ),
+    ).toBe("Retiró un pantallazo de la propuesta. Motivo: Era otra pantalla.");
+    expect(
+      describirMovimiento(
+        mov({ tipo: "retirar_pantallazo", ronda: 2, texto: "Motivo: Era otra pantalla." }),
+      ),
+    ).toBe("Retiró un pantallazo de la ronda 2. Motivo: Era otra pantalla.");
+  });
+
   it("no interpreta el texto de la persona: lo deja tal cual", () => {
     const hostil = "<img src=x onerror=alert(1)>";
     expect(describirMovimiento(mov({ tipo: "descartar", texto: hostil }))).toContain(hostil);

@@ -19,6 +19,8 @@ const NO_EXISTE = { error: "El catálogo no existe." };
 const ACTOR = { actor_id_lanzadera: "900", actor_nombre: "Persona Prueba09" };
 
 let bd: BdTemporal<Kysely<Database>>;
+/** El reloj del servidor; cada prueba empieza en `AHORA`. */
+let reloj = AHORA;
 let carpeta: string;
 let b: Banco;
 let cerrar: () => Promise<void>;
@@ -35,7 +37,7 @@ beforeAll(async () => {
   bd = await crearBaseDeDatos();
   ({ banco: b, cerrar } = await crearBanco(bd, {
     carpetaCatalogos: carpeta,
-    ahora: () => AHORA,
+    ahora: () => reloj,
   }));
 });
 afterAll(async () => {
@@ -44,7 +46,8 @@ afterAll(async () => {
   await rm(carpeta, { recursive: true, force: true });
 });
 beforeEach(async () => {
-  await sql`TRUNCATE desarrollo.catalogo_participantes, desarrollo.catalogo_suplantaciones CASCADE`.execute(
+  reloj = AHORA;
+  await sql`TRUNCATE desarrollo.catalogo_participantes, desarrollo.catalogo_respuestas_quitadas, desarrollo.catalogo_suplantaciones CASCADE`.execute(
     bd.db,
   );
 });
@@ -192,12 +195,224 @@ describe("responder", () => {
     });
   });
 
-  it("sin decisión ni comentario borra la respuesta", async () => {
-    await responder("alfa", "alfa", "INV-001", { decision: "queda" });
+  const quitadas = () =>
+    bd.db.selectFrom("desarrollo.catalogo_respuestas_quitadas").selectAll().orderBy("id").execute();
+
+  it("sin decisión ni comentario quita la respuesta y guarda lo que había", async () => {
+    await responder("alfa", "alfa", "INV-001", { decision: "queda", comentario: "La uso." });
     await responder("alfa", "alfa", "INV-002", { decision: null, comentario: "Dudas." });
     const res = await responder("alfa", "alfa", "INV-001", { decision: null });
     expect(res.json()).toEqual({ decision: null, comentario: "" });
     expect((await foto()).respuestas.map((r) => r.funcion_id)).toEqual(["INV-002"]);
+    const version = inventado("alfa").version;
+    const comun = { aplicacion: "alfa", usuario_id: "2", version };
+    const momentos = { respondida_en: AHORA, quitada_en: AHORA };
+    const sinId = async () => (await quitadas()).map(({ id: _id, ...q }) => q);
+    const primera = {
+      ...comun,
+      funcion_id: "INV-001",
+      decision: "queda",
+      comentario: "La uso.",
+      ...momentos,
+    };
+    expect(await sinId()).toEqual([primera]);
+
+    // En los resultados cuenta como sin responder.
+    const { resultados, personas } = (
+      await b.pedir("admin", "GET", "/api/catalogos/alfa/resultados")
+    ).json();
+    expect(resultados.find((r: { id: string }) => r.id === "INV-001")).toMatchObject({
+      queda: 0,
+      sinRespuesta: 1,
+      comentarios: [],
+    });
+    expect(personas[0].respondidas).toBe(0);
+
+    // Repetirlo no añade nada; responder y volver a quitar añade otra, y la primera sigue igual.
+    await responder("alfa", "alfa", "INV-001", { decision: null });
+    expect(await sinId()).toEqual([primera]);
+    await responder("alfa", "alfa", "INV-001", { decision: "nose" });
+    await responder("alfa", "alfa", "INV-001", { decision: null });
+    expect(await sinId()).toEqual([primera, { ...primera, decision: "nose", comentario: "" }]);
+  });
+
+  it("quitarla varias veces a la vez guarda una sola fila", async () => {
+    await responder("alfa", "alfa", "INV-001", { decision: "queda", comentario: "La uso." });
+    const res = await Promise.all(
+      [1, 2, 3, 4].map(() => responder("alfa", "alfa", "INV-001", { decision: null })),
+    );
+    expect(res.map((r) => r.statusCode)).toEqual([200, 200, 200, 200]);
+    expect((await quitadas()).map((q) => [q.decision, q.comentario])).toEqual([
+      ["queda", "La uso."],
+    ]);
+  });
+
+  it("quitarla y responder a la vez: gana la última, y lo anterior queda guardado", async () => {
+    for (let vez = 0; vez < 10; vez++) {
+      // Cada vuelta empieza sin la respuesta que dejó la anterior.
+      await sql`TRUNCATE desarrollo.catalogo_respuestas_quitadas, desarrollo.catalogo_respuestas`.execute(
+        bd.db,
+      );
+      await responder("alfa", "alfa", "INV-001", { decision: "queda" });
+      await Promise.all([
+        responder("alfa", "alfa", "INV-001", { decision: null }),
+        responder("alfa", "alfa", "INV-001", { decision: "nose" }),
+      ]);
+      const guardado = (await quitadas()).map((q) => q.decision);
+      const vigente = (await foto()).respuestas.map((r) => r.decision);
+      // Primero se quitó, o primero se respondió: no hay otro final posible.
+      expect([
+        { guardado: ["queda"], vigente: ["nose"] },
+        { guardado: ["queda", "nose"], vigente: [] },
+      ]).toContainEqual({ guardado, vigente });
+    }
+  });
+
+  it("el guardado que espera a otro lleva la hora posterior", async () => {
+    await responder("alfa", "alfa", "INV-001", { decision: "queda" });
+    // Otra sesión tiene bloqueada la fila de la persona; mientras tanto pasa una hora.
+    let soltar = () => {};
+    const suelta = new Promise<void>((r) => {
+      soltar = r;
+    });
+    let bloqueada = () => {};
+    const lista = new Promise<void>((r) => {
+      bloqueada = r;
+    });
+    const otra = bd.db.transaction().execute(async (trx) => {
+      await sql`SELECT 1 FROM desarrollo.catalogo_participantes FOR UPDATE`.execute(trx);
+      bloqueada();
+      await suelta;
+    });
+    await lista;
+    const guardado = responder("alfa", "alfa", "INV-001", { decision: "nose" });
+    const esperando = () =>
+      sql<{ n: number }>`SELECT count(*)::int AS n FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event_type = 'Lock'`.execute(bd.db);
+    await expect.poll(async () => (await esperando()).rows[0]?.n).toBe(1);
+    reloj = new Date(AHORA.getTime() + 3_600_000);
+    soltar();
+    await otra;
+    expect((await guardado).statusCode).toBe(200);
+    expect((await foto()).respuestas).toMatchObject([{ decision: "nose", actualizada_en: reloj }]);
+  });
+
+  it("quitar una respuesta que no existe no guarda nada", async () => {
+    await responder("alfa", "alfa", "INV-001", { decision: null });
+    expect(await quitadas()).toEqual([]);
+  });
+
+  it("si no se puede guardar lo que había, la respuesta no se quita", async () => {
+    await responder("alfa", "alfa", "INV-001", { decision: "queda" });
+    const antes = await foto();
+    await sql`ALTER TABLE desarrollo.catalogo_respuestas_quitadas
+      ADD CONSTRAINT prueba_falla CHECK (funcion_id <> 'INV-001')`.execute(bd.db);
+    try {
+      const res = await responder("alfa", "alfa", "INV-001", { decision: null });
+      expect(res.statusCode).toBe(500);
+    } finally {
+      await sql`ALTER TABLE desarrollo.catalogo_respuestas_quitadas DROP CONSTRAINT prueba_falla`.execute(
+        bd.db,
+      );
+    }
+    expect(await foto()).toEqual(antes);
+  });
+
+  describe("al cambiar una respuesta", () => {
+    const enSegundos = (s: number) => new Date(AHORA.getTime() + s * 1000);
+    /** Responde en el segundo `s`. */
+    const en = async (s: number, cuerpo: object) => {
+      reloj = enSegundos(s);
+      const res = await responder("alfa", "alfa", "INV-001", cuerpo);
+      expect(res.statusCode).toBe(200);
+    };
+    const anteriores = async () =>
+      (await quitadas()).map((q) => [q.decision, q.comentario, q.respondida_en, q.quitada_en]);
+
+    it("por otra decisión, guarda la anterior aunque sea de hace un instante", async () => {
+      await en(0, { decision: "queda", comentario: "La uso." });
+      await en(1, { decision: "depreca", comentario: "La uso." });
+      expect(await anteriores()).toEqual([["queda", "La uso.", enSegundos(0), enSegundos(1)]]);
+      expect((await foto()).respuestas).toMatchObject([
+        { decision: "depreca", comentario: "La uso.", actualizada_en: enSegundos(1) },
+      ]);
+    });
+
+    it("mientras se escribe un comentario no guarda cada pausa, pero sí el que había antes", async () => {
+      await en(0, { decision: "queda", comentario: "La uso cada mes." });
+      const textos = ["La", "La uso", "La uso a", "La uso a diario."];
+      for (const [i, comentario] of textos.entries()) {
+        await en(3600 + i * 5, { decision: "queda", comentario });
+      }
+      expect(await anteriores()).toEqual([
+        ["queda", "La uso cada mes.", enSegundos(0), enSegundos(3600)],
+      ]);
+    });
+
+    it("al borrar solo el comentario, guarda lo que decía", async () => {
+      await en(0, { decision: "queda", comentario: "La uso." });
+      await en(3600, { decision: "queda", comentario: "" });
+      expect(await anteriores()).toEqual([["queda", "La uso.", enSegundos(0), enSegundos(3600)]]);
+    });
+
+    it("el límite es un minuto justo", async () => {
+      await en(0, { decision: "queda", comentario: "Uno." });
+      await en(59, { decision: "queda", comentario: "Dos." });
+      expect(await anteriores()).toEqual([]);
+      await en(119, { decision: "queda", comentario: "Tres." });
+      expect((await anteriores()).map((a) => a[1])).toEqual(["Dos."]);
+    });
+
+    it("repetir lo mismo no guarda nada ni la hace pasar por reciente", async () => {
+      await en(0, { decision: "queda", comentario: "La uso." });
+      await en(3600, { decision: "queda", comentario: "La uso." });
+      expect(await anteriores()).toEqual([]);
+      expect((await foto()).respuestas).toMatchObject([{ actualizada_en: enSegundos(0) }]);
+      // Un segundo después del reenvío se cambia: es la respuesta de hace una hora, no un borrador.
+      await en(3601, { decision: "queda", comentario: "Otra cosa." });
+      expect((await anteriores()).map((a) => a[1])).toEqual(["La uso."]);
+    });
+
+    it("al quitar la decisión y dejar el comentario, guarda la anterior aunque sea de hace un instante", async () => {
+      await en(0, { decision: "queda", comentario: "La uso." });
+      await en(1, { decision: null, comentario: "La uso." });
+      expect(await anteriores()).toEqual([["queda", "La uso.", enSegundos(0), enSegundos(1)]]);
+    });
+
+    it("ir y volver de una decisión en segundos guarda las dos anteriores", async () => {
+      await en(0, { decision: "queda" });
+      await en(1, { decision: "depreca" });
+      await en(2, { decision: "queda" });
+      expect((await anteriores()).map((a) => a[0])).toEqual(["queda", "depreca"]);
+    });
+
+    it("si el reloj del servidor retrocede, guarda la anterior", async () => {
+      await en(1000, { decision: "queda", comentario: "La uso." });
+      await en(990, { decision: "queda", comentario: "Otra cosa." });
+      expect((await anteriores()).map((a) => a[1])).toEqual(["La uso."]);
+    });
+
+    it("elegir la decisión de un comentario que no la tenía no es cambiarla", async () => {
+      await en(0, { decision: null, comentario: "Dudas." });
+      await en(1, { decision: "nose", comentario: "Dudas." });
+      expect(await anteriores()).toEqual([]);
+    });
+
+    it("si no se puede guardar la anterior, la respuesta no cambia", async () => {
+      await en(0, { decision: "queda" });
+      const antes = await foto();
+      await sql`ALTER TABLE desarrollo.catalogo_respuestas_quitadas
+        ADD CONSTRAINT prueba_falla CHECK (funcion_id <> 'INV-001')`.execute(bd.db);
+      try {
+        const res = await responder("alfa", "alfa", "INV-001", { decision: "depreca" });
+        expect(res.statusCode).toBe(500);
+      } finally {
+        await sql`ALTER TABLE desarrollo.catalogo_respuestas_quitadas DROP CONSTRAINT prueba_falla`.execute(
+          bd.db,
+        );
+      }
+      expect(await foto()).toEqual(antes);
+    });
   });
 
   it("cada persona y cada aplicación tienen sus respuestas aparte", async () => {

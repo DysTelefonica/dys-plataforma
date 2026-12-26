@@ -1,6 +1,6 @@
 import { tieneAcceso } from "@dys/identidad";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import type { Kysely, Transaction } from "kysely";
+import type { Kysely, Selectable, Transaction } from "kysely";
 import {
   type Catalogo,
   type Cuestionario,
@@ -10,7 +10,7 @@ import {
   type ResumenCatalogo,
   terminadoSchema,
 } from "../shared/catalogo.js";
-import type { Database } from "./db.js";
+import type { CatalogoRespuestasTable, Database } from "./db.js";
 import { diaMadrid } from "./fechas.js";
 import type { Identidad } from "./identidad.js";
 import { libroDeResultados, resultadosDe, XLSX } from "./resultados-catalogo.js";
@@ -18,6 +18,9 @@ import { parsear, Rechazo } from "./tablero.js";
 
 /** El mismo texto para una aplicación que no existe y para una a la que la persona no entra. */
 const NO_CATALOGO = "El catálogo no existe.";
+
+/** Un comentario que cambia antes de este tiempo es el mismo que se sigue escribiendo: la pantalla guarda en cada pausa. */
+const BORRADOR_MS = 60_000;
 
 const SOLO_PERSONAS = { config: { maquina: false } } as const;
 
@@ -67,7 +70,6 @@ export async function registrarCatalogos(
     hecho: Accion,
     cambio: (trx: Transaction<Database>, momento: Date) => Promise<unknown>,
   ): Promise<void> {
-    const momento = ahora();
     const { usuarioId: usuario_id, nombre, suplantacion } = identidad;
     const funcion_id = hecho.accion === "responder" ? hecho.funcionId : null;
     await db.transaction().execute(async (trx) => {
@@ -76,6 +78,8 @@ export async function registrarCatalogos(
         .values({ aplicacion, usuario_id, nombre })
         .onConflict((c) => c.columns(["aplicacion", "usuario_id"]).doUpdateSet({ nombre }))
         .execute();
+      // La hora, ya con la fila de la persona bloqueada: el que espera a otro guardado es el posterior.
+      const momento = ahora();
       await cambio(trx, momento);
       if (suplantacion) {
         await trx
@@ -104,6 +108,17 @@ export async function registrarCatalogos(
       },
     });
   }
+
+  /** Lo que decía una respuesta antes de quitarla o cambiarla: solo se añade. */
+  const conservar = (
+    trx: Transaction<Database>,
+    { actualizada_en: respondida_en, ...respuesta }: Selectable<CatalogoRespuestasTable>,
+    momento: Date,
+  ) =>
+    trx
+      .insertInto("desarrollo.catalogo_respuestas_quitadas")
+      .values({ ...respuesta, respondida_en, quitada_en: momento })
+      .execute();
 
   await app.register(async (sub) => {
     // Lo que no es un rechazo propio lo responde el manejador general.
@@ -196,14 +211,35 @@ export async function registrarCatalogos(
           identidad,
           aplicacion,
           { accion: "responder", funcionId },
-          (trx, momento) => {
+          async (trx, momento) => {
             if (decision === null && comentario === "") {
-              return trx
+              const quitada = await trx
                 .deleteFrom("desarrollo.catalogo_respuestas")
                 .where("aplicacion", "=", aplicacion)
                 .where("usuario_id", "=", identidad.usuarioId)
                 .where("funcion_id", "=", funcionId)
-                .execute();
+                .returningAll()
+                .executeTakeFirst();
+              // Deja de contar, pero lo que había se guarda. Repetirlo no encuentra nada que guardar.
+              if (quitada) await conservar(trx, quitada, momento);
+              return;
+            }
+            // `escribir` ya ha bloqueado la fila de la persona: nadie más cambia sus respuestas mientras tanto.
+            const anterior = await trx
+              .selectFrom("desarrollo.catalogo_respuestas")
+              .selectAll()
+              .where("aplicacion", "=", aplicacion)
+              .where("usuario_id", "=", identidad.usuarioId)
+              .where("funcion_id", "=", funcionId)
+              .executeTakeFirst();
+            if (anterior) {
+              // Repetir lo mismo no la hace más reciente: así se sabe cuánto lleva sin cambiar.
+              if (anterior.decision === decision && anterior.comentario === comentario) return;
+              const otraDecision = anterior.decision !== null && anterior.decision !== decision;
+              const edad = momento.getTime() - anterior.actualizada_en.getTime();
+              // Si el reloj ha retrocedido no se sabe cuánto lleva: se guarda.
+              const borrador = edad >= 0 && edad < BORRADOR_MS;
+              if (otraDecision || !borrador) await conservar(trx, anterior, momento);
             }
             const valores = {
               decision,
@@ -211,7 +247,7 @@ export async function registrarCatalogos(
               version: catalogo.version,
               actualizada_en: momento,
             };
-            return trx
+            await trx
               .insertInto("desarrollo.catalogo_respuestas")
               .values({
                 aplicacion,
