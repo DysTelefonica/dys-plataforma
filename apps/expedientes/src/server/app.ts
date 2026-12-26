@@ -214,11 +214,12 @@ export async function buildApp({
       })
     : crearIdentidadProvisional({ db, ahora });
   registrarErrores(app);
+  // Antes que el acceso, que puede dar de alta a la persona del pase: un rechazo no escribe nada.
+  // La cookie de la entrada provisional ya es SameSite; el pase lo pone la puerta venga de donde venga la petición.
+  if (lanzadera) app.addHook("onRequest", exigirMismoOrigen);
   registrarAcceso(app, identidad.resolverIdentidad, identidad.rutasPublicas, {
     alResolver: (request) => setTraceUser(userContextFromIdentity(request.identidad)),
   });
-  // La cookie de la entrada provisional ya es SameSite; el pase lo pone la puerta venga de donde venga la petición.
-  if (lanzadera) app.addHook("onRequest", exigirMismoOrigen);
 
   app.get("/api/healthz", async (): Promise<Health> => ({ status: "ok", commit }));
   identidad.registrar(app);
