@@ -1,8 +1,10 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Me } from "../shared/auth";
+import { Cabecera } from "./Cabecera";
 import { Lateral } from "./Lateral";
 import { consultarServicios, type ServiciosComunes, SIN_SERVICIOS } from "./servicios-comunes";
 
@@ -112,5 +114,34 @@ describe("el menú", () => {
     // El resto del menú está siempre.
     expect(html).toContain("Inicio");
     expect(html).toContain("Catálogo de aplicaciones");
+  });
+
+  it.each<[string, Me["suplantacion"]]>([
+    ["en su nombre", null],
+    [
+      "vista por otra persona",
+      {
+        actor: { id: 9, nombre: "Persona 9" },
+        sujeto: { id: 1, nombre: "Persona 1" },
+        motivo: "Comprobar",
+        finPrevisto: "2030-03-01T10:15:00.000Z",
+        modo: "ver",
+      },
+    ],
+  ])("la bombilla de la cabecera sigue la misma regla, %s", (_caso, suplantacion) => {
+    const cabecera = (servicios: ServiciosComunes) =>
+      renderToString(
+        createElement(
+          QueryClientProvider,
+          { client: new QueryClient() },
+          createElement(Cabecera, { me: { ...me, suplantacion }, servicios }),
+        ),
+      );
+    expect(cabecera({ tablero: true, catalogo: false })).toMatch(
+      /<a class="iconbtn" href="\/desarrollo\/"[^>]*>(?:(?!<\/a>).)*Mejoras y propuestas/,
+    );
+    const sin = cabecera({ tablero: false, catalogo: true });
+    expect(sin).not.toContain("/desarrollo/");
+    expect(sin).not.toMatch(/mejora/i);
   });
 });

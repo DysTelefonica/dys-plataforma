@@ -132,3 +132,26 @@ caso("UAT-06", async ({ browser }) => {
   await expect(tablero(pagina)).toBeVisible();
   expect(preguntas.sort()).toEqual(["catalogos", "me"]);
 });
+
+caso("UAT-07", async ({ browser }) => {
+  const bombilla = (p: Page) =>
+    p.getByRole("banner").getByRole("link", { name: "Mejoras y propuestas" });
+  const sin = await entrar(browser, "PERSONA", soloCatalogo);
+  await expect(catalogo(sin.pagina)).toBeVisible();
+  await expect(bombilla(sin.pagina)).toHaveCount(0);
+  const { pagina, preguntas } = await entrar(browser, "PERSONA", tramita);
+  await expect(bombilla(pagina)).toBeVisible();
+  expect(preguntas.sort()).toEqual(["catalogos", "me"]);
+  await captura(pagina, "UAT-07");
+  await bombilla(pagina).click();
+  await expect(pagina).toHaveURL(/\/desarrollo\/$/);
+  await pagina.goBack();
+  await pagina.setViewportSize({ width: 390, height: 844 });
+  await expect(bombilla(pagina)).toBeHidden();
+  const sobra = await pagina.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(sobra).toBe(0);
+  await tablero(pagina).click();
+  await expect(pagina).toHaveURL(/\/desarrollo\/$/);
+});
