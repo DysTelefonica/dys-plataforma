@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { verify } from "@node-rs/argon2";
 import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
 import { generarDatos, sembrar } from "../src/server/seed-datos.js";
 import { ESTADOS_TITULO } from "../src/shared/estados.js";
 import { PASSWORD_ADMIN_PRUEBAS, PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
@@ -29,6 +30,14 @@ async function usuarios(bd: BdTemporal): Promise<{ total: number; admins: number
     SELECT count(*) AS total, count(*) FILTER (WHERE es_admin) AS admins
     FROM expedientes.usuarios`.execute(bd.db);
   return { total: Number(r.rows[0]?.total), admins: Number(r.rows[0]?.admins) };
+}
+
+/** Filas completas de usuarios y sesiones (incluidas contraseñas y roles): tras un rechazo no cambian. */
+async function personasYSesiones(bd: BdTemporal) {
+  return {
+    usuarios: await bd.db.selectFrom("expedientes.usuarios").selectAll().orderBy("id").execute(),
+    sesiones: await bd.db.selectFrom("expedientes.sesiones").selectAll().orderBy("id").execute(),
+  };
 }
 
 describe("generarDatos", () => {
@@ -170,10 +179,10 @@ describe("seed.ts (db:seed)", () => {
     await bd.cerrar();
   });
 
-  const ejecutar = (extra: Record<string, string>) => {
+  const ejecutar = (extra: Record<string, string>, destino: BdTemporal = bd) => {
     const env: NodeJS.ProcessEnv = {
       ...process.env,
-      DATABASE_URL: bd.url,
+      DATABASE_URL: destino.url,
       SEED_PASSWORD: PASSWORD_PRUEBAS,
       SEED_ADMIN_PASSWORD: PASSWORD_ADMIN_PRUEBAS,
       ...extra,
@@ -195,7 +204,7 @@ describe("seed.ts (db:seed)", () => {
     expect(await usuarios(bd)).toEqual({ total: 0, admins: 0 });
   });
 
-  it("con ALLOW_DEV_SEED=1 siembra, y repetirlo no duplica", async () => {
+  it("con ALLOW_DEV_SEED=1 siembra, y repetirlo se niega sin cambiar nada", async () => {
     const primera = ejecutar({ ALLOW_DEV_SEED: "1" });
     expect(primera.status, primera.stderr).toBe(0);
     expect(primera.stdout).toContain("seed:");
@@ -208,33 +217,55 @@ describe("seed.ts (db:seed)", () => {
       WHERE r.idusuario NOT IN (SELECT id_lanzadera FROM expedientes.usuarios)`.execute(bd.db);
     expect(sinUsuario.rows).toEqual([]);
 
+    // Una persona de muestra cambia su contraseña, su nombre y su rol, y tiene una sesión abierta.
+    await sql`UPDATE expedientes.usuarios
+      SET password_hash = 'hash-cambiado-por-la-persona', nombre = 'Nombre cambiado',
+          perfil = 'Responsable', es_admin = true
+      WHERE email = 'tramitadora01@ejemplo.invalid'`.execute(bd.db);
+    await sql`INSERT INTO expedientes.sesiones (id, usuario_id, expira_en)
+      SELECT 'sesion-de-prueba', id, now() + interval '1 day' FROM expedientes.usuarios
+      WHERE email = 'tramitadora01@ejemplo.invalid'`.execute(bd.db);
+    const filasAntes = await personasYSesiones(bd);
+
     const segunda = ejecutar({ ALLOW_DEV_SEED: "1" });
-    expect(segunda.status, segunda.stderr).toBe(0);
+    expect(segunda.status).toBe(1);
+    expect(segunda.stdout).toBe("");
+    expect(segunda.stderr).toContain("seed: rechazado");
+    expect(segunda.stderr).toContain("ya tiene usuarios");
+    expect(segunda.stderr).not.toContain(PASSWORD_PRUEBAS);
+    expect(await personasYSesiones(bd)).toEqual(filasAntes);
     expect(await contarTodas(bd)).toEqual(antes);
-    expect(await usuarios(bd)).toEqual({ total: 18, admins: 2 });
   }, 30_000);
 
-  const hashes = async (admin: boolean) =>
+  const hashes = async (destino: BdTemporal, admin: boolean) =>
     (
       await sql<{ password_hash: string }>`
-      SELECT password_hash FROM expedientes.usuarios WHERE es_admin = ${admin}`.execute(bd.db)
+      SELECT password_hash FROM expedientes.usuarios WHERE es_admin = ${admin}`.execute(destino.db)
     ).rows.map((f) => f.password_hash);
 
   it("las tramitadoras usan solo SEED_PASSWORD y los administradores solo SEED_ADMIN_PASSWORD", async () => {
     const tramitadora = randomBytes(18).toString("base64url");
     const admin = randomBytes(18).toString("base64url");
-    const r = ejecutar({
-      ALLOW_DEV_SEED: "1",
-      SEED_PASSWORD: tramitadora,
-      SEED_ADMIN_PASSWORD: admin,
-    });
+    let tramitadoras: string[];
+    let admins: string[];
+    // La siembra solo vale para una base sin usuarios: esta prueba usa la suya.
+    const limpia = await crearBd();
+    let r: ReturnType<typeof ejecutar>;
+    try {
+      r = ejecutar(
+        { ALLOW_DEV_SEED: "1", SEED_PASSWORD: tramitadora, SEED_ADMIN_PASSWORD: admin },
+        limpia,
+      );
+      tramitadoras = await hashes(limpia, false);
+      admins = await hashes(limpia, true);
+    } finally {
+      await limpia.cerrar();
+    }
     expect(r.status, r.stderr).toBe(0);
     for (const secreto of [tramitadora, admin]) {
       expect(r.stdout).not.toContain(secreto);
       expect(r.stderr).not.toContain(secreto);
     }
-    const tramitadoras = await hashes(false);
-    const admins = await hashes(true);
     expect(tramitadoras).toHaveLength(16);
     expect(admins).toHaveLength(2);
     for (const h of tramitadoras) {
@@ -298,13 +329,21 @@ describe("seed.ts (db:seed)", () => {
     }, 30_000);
 
     it("con las dos distintas siembra", async () => {
-      const r = ejecutar({
-        ALLOW_DEV_SEED: "1",
-        SEED_PASSWORD: PASSWORD_PRUEBAS,
-        SEED_ADMIN_PASSWORD: PASSWORD_ADMIN_PRUEBAS,
-        ...extra,
-      });
-      expect(r.status, r.stderr).toBe(0);
+      const limpia = await crearBd();
+      try {
+        const r = ejecutar(
+          {
+            ALLOW_DEV_SEED: "1",
+            SEED_PASSWORD: PASSWORD_PRUEBAS,
+            SEED_ADMIN_PASSWORD: PASSWORD_ADMIN_PRUEBAS,
+            ...extra,
+          },
+          limpia,
+        );
+        expect(r.status, r.stderr).toBe(0);
+      } finally {
+        await limpia.cerrar();
+      }
     }, 30_000);
   });
 
@@ -369,32 +408,55 @@ describe("seed.ts: correos configurables (SEED_TRAMITADORA_EMAIL, SEED_ADMIN_EMA
     expect(de(lista, "Administradora 01")?.email).toBe("administradora01@ejemplo.invalid");
   }, 30_000);
 
-  it("sustituyen los correos de la tramitadora y de la administradora, en minúsculas, conservando la cuenta", async () => {
+  it("sustituyen los correos en minúsculas desde el entorno y siembran las 18 cuentas", async () => {
+    const limpia = await crearBd();
+    try {
+      const r = ejecutarEn(limpia, {
+        SEED_TRAMITADORA_EMAIL: "Tramitadora.Uno@Empresa.test",
+        SEED_ADMIN_EMAIL: "admin.uno@empresa.test",
+      });
+      expect(r.status, r.stderr).toBe(0);
+      const lista = await filas(limpia);
+      expect(lista).toHaveLength(18);
+      expect(de(lista, "Tramitadora 01")).toMatchObject({
+        email: "tramitadora.uno@empresa.test",
+        es_admin: false,
+      });
+      expect(de(lista, "Administradora 01")).toMatchObject({
+        email: "admin.uno@empresa.test",
+        es_admin: true,
+      });
+      expect(lista.map((f) => f.email)).not.toContain("tramitadora01@ejemplo.invalid");
+    } finally {
+      await limpia.cerrar();
+    }
+  }, 30_000);
+
+  // La orden ya no se repite sobre una base con usuarios; el cambio de correo sigue siendo un
+  // comportamiento de `sembrarUsuarios`, que se prueba directamente.
+  const sembrarCorreos = (correos: { tramitadora?: string; admin?: string }) =>
+    sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_ADMIN_PRUEBAS, correos);
+
+  it("sembrarUsuarios renombra la misma cuenta al cambiar los correos, conservando su id", async () => {
     const antes = await filas(bd);
-    const r = ejecutarEn(bd, {
-      SEED_TRAMITADORA_EMAIL: "Tramitadora.Uno@Empresa.test",
-      SEED_ADMIN_EMAIL: "admin.uno@empresa.test",
+    await sembrarCorreos({
+      tramitadora: "tramitadora.uno@empresa.test",
+      admin: "admin.uno@empresa.test",
     });
-    expect(r.status, r.stderr).toBe(0);
     const lista = await filas(bd);
     expect(lista).toHaveLength(18);
-    const tramitadora1 = de(lista, "Tramitadora 01");
-    const admin1 = de(lista, "Administradora 01");
-    expect(tramitadora1).toMatchObject({ email: "tramitadora.uno@empresa.test", es_admin: false });
-    expect(admin1).toMatchObject({ email: "admin.uno@empresa.test", es_admin: true });
-    // La misma fila (mismo id): sus sesiones, auditoría y tareas siguen siendo suyas.
-    expect(tramitadora1?.id).toBe(de(antes, "Tramitadora 01")?.id);
-    expect(admin1?.id).toBe(de(antes, "Administradora 01")?.id);
+    expect(de(lista, "Tramitadora 01")).toMatchObject({ email: "tramitadora.uno@empresa.test" });
+    expect(de(lista, "Administradora 01")).toMatchObject({ email: "admin.uno@empresa.test" });
+    expect(de(lista, "Tramitadora 01")?.id).toBe(de(antes, "Tramitadora 01")?.id);
+    expect(de(lista, "Administradora 01")?.id).toBe(de(antes, "Administradora 01")?.id);
     expect(lista.map((f) => f.email)).not.toContain("tramitadora01@ejemplo.invalid");
-    expect(lista.map((f) => f.email)).not.toContain("administradora01@ejemplo.invalid");
   }, 30_000);
 
   it("cambiarlos otra vez no deja cuentas con el correo anterior", async () => {
-    const r = ejecutarEn(bd, {
-      SEED_TRAMITADORA_EMAIL: "tramitadora.dos@empresa.test",
-      SEED_ADMIN_EMAIL: "admin.dos@empresa.test",
+    await sembrarCorreos({
+      tramitadora: "tramitadora.dos@empresa.test",
+      admin: "admin.dos@empresa.test",
     });
-    expect(r.status, r.stderr).toBe(0);
     const correos = (await filas(bd)).map((f) => f.email);
     expect(correos).toHaveLength(18);
     expect(correos).toContain("tramitadora.dos@empresa.test");
@@ -403,9 +465,8 @@ describe("seed.ts: correos configurables (SEED_TRAMITADORA_EMAIL, SEED_ADMIN_EMA
     expect(correos).not.toContain("admin.uno@empresa.test");
   }, 30_000);
 
-  it("quitar las variables devuelve los correos de ejemplo", async () => {
-    const r = ejecutarEn(bd, {});
-    expect(r.status, r.stderr).toBe(0);
+  it("quitar los correos devuelve los de ejemplo", async () => {
+    await sembrarCorreos({});
     const lista = await filas(bd);
     expect(lista).toHaveLength(18);
     expect(de(lista, "Tramitadora 01")?.email).toBe("tramitadora01@ejemplo.invalid");

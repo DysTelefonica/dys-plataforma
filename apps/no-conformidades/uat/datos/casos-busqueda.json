@@ -134,5 +134,13 @@
     "titulo": "Con el teclado",
     "criterio": "DADA una persona que solo usa el teclado, CUANDO recorre la búsqueda, ENTONCES llega a los filtros, las cabeceras y los enlaces con el foco a la vista, los usa, y al quitar un filtro el foco pasa al recuento.",
     "ref": "src/web/Buscar.tsx, src/web/styles.css"
+  },
+  {
+    "id": "BU18",
+    "area": "Filtros",
+    "audiencia": "usuario",
+    "titulo": "Buscar sin tildes",
+    "criterio": "DADA una no conformidad con tildes en su texto, CUANDO se busca sin ellas o en mayúsculas, ENTONCES sale igual que con ellas.",
+    "ref": "src/server/nc-proyecto.ts (plegar)"
   }
 ]

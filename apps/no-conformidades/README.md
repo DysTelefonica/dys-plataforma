@@ -27,7 +27,7 @@ Todas son de lectura; sin `DATABASE_URL` responden 503. Los contratos, que compa
 
 La pantalla está en `/nc/proyecto` y cada no conformidad, en `/nc/proyecto/<id>`. Los filtros, el orden y la página van en la dirección, y las personas, por su identificador. Una dirección sin nada empieza con los filtros de `inicial`; con todos quitados lleva `estado=todos`, que no llega a la API.
 
-El estado y la fecha de cierre se calculan al leer (`src/server/estado.ts`). Los textos se buscan sin distinguir mayúsculas, pero sí tildes, como en el Access.
+El estado y la fecha de cierre se calculan al leer (`src/server/estado.ts`). Los textos se buscan sin distinguir mayúsculas ni tildes, como en Expedientes; el Access sí distingue las tildes.
 
 ## Desarrollar y probar
 

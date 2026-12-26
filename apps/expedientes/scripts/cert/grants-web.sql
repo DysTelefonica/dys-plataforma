@@ -16,6 +16,8 @@ GRANT SELECT, INSERT, UPDATE ON expedientes.suplantaciones TO <rol_web>;
 GRANT SELECT, INSERT, UPDATE ON expedientes.auditoria TO <rol_web>;
 GRANT SELECT, INSERT, UPDATE, DELETE ON expedientes.avisos_usuario TO <rol_web>;
 GRANT SELECT, INSERT, UPDATE, DELETE ON expedientes.catalogo_respuestas TO <rol_web>;
+-- Lo que decía una respuesta antes de quitarla o cambiarla: solo se añade, la web no lo lee.
+GRANT INSERT ON expedientes.catalogo_respuestas_anteriores TO <rol_web>;
 GRANT SELECT, INSERT, UPDATE, DELETE ON expedientes.catalogo_cierres TO <rol_web>;
 
 -- Expedientes (`expedientes_legacy`): el expediente y sus tablas hijas.
