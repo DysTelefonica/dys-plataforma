@@ -37,6 +37,8 @@ const comunesAccion = {
   finPrevisto: fecha,
   finReal: fecha,
   notas: texto,
+  /** Cuántas entradas tiene su histórico. */
+  cambios: z.number().int(),
 };
 
 /**

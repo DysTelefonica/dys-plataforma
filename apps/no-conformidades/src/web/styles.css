@@ -799,3 +799,54 @@ div.note {
     display: none;
   }
 }
+
+/* Detalle de una acción o una tarea, e historial */
+.ver {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pri);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.detalle {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px 28px;
+  padding: 16px;
+  border-left: 4px solid var(--pri);
+  background: #f8faff;
+}
+.detalle h3,
+.panel > h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+td.con-detalle {
+  padding: 0;
+}
+.historial {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.historial > li {
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+}
+.historial ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .ver {
+    min-height: 44px;
+  }
+}
