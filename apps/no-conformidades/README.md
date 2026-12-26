@@ -18,9 +18,21 @@ Solo con el pase de la Lanzadera (aplicación `nc`): no hay inicio de sesión ni
 ```sh
 pnpm install                                          # en la raíz del monorepo
 pnpm --filter no-conformidades-web typecheck          # compila antes los paquetes comunes, que las pruebas necesitan
-pnpm --filter no-conformidades-web test               # no necesita Docker
+pnpm --filter no-conformidades-web test --project sin-base   # no necesita Docker
+pnpm --filter no-conformidades-web test               # todas: las de `tests/bd` necesitan Docker
 NODE_ENV=development pnpm --filter no-conformidades-web dev   # http://localhost:5173/nc/
 ```
+
+## Base de datos
+
+El servidor todavía no la usa y arranca sin ella. Las migraciones piden `DATABASE_URL` (cadena de conexión de PostgreSQL):
+
+```sh
+pnpm --filter no-conformidades-web db:migrate           # solo el esquema propio, `noconformidades`
+pnpm --filter no-conformidades-web db:migrate:replica   # además, `noconformidades_legacy`: solo en bases desechables
+```
+
+La réplica se niega en una base con el ajuste `noconformidades.base_comun = 'on'` o cuyo `noconformidades_legacy` ya tenga tablas que no creó ella. Las migraciones solo añaden: no borran, no cambian de tipo y no se deshacen.
 
 ## UAT
 
