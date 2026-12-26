@@ -5,7 +5,7 @@ import { idSchema } from "../shared/nc-proyecto.js";
 import type { Database } from "./db.js";
 import { calculoProyecto } from "./estado.js";
 import { hoyEnMadrid } from "./fechas.js";
-import { dia, TEXTO_EXPEDIENTE } from "./nc-proyecto.js";
+import { DETECTADO_POR, dia, TEXTO_EXPEDIENTE } from "./nc-proyecto.js";
 
 /*
  * La ficha de una NC de proyecto, de solo lectura. Lo que el Access recalcula y guarda al abrirla, aquí se calcula al
@@ -55,9 +55,7 @@ async function leerCabecera(db: Kysely<Database>, id: number, hoy: string) {
       ${texto(sql`f.causayanalisraiz`)} AS causa,
       ${texto(sql`t.tipologia`)} AS tipo,
       ${texto(sql`f.entidadresponsable`)} AS "entidadResponsable",
-      -- La lista del Access lo guarda con esa errata (FG, form.txt:1656).
-      CASE lower(n.detectadopor) WHEN 'provedor' THEN 'Proveedor'
-        ELSE ${texto(sql`n.detectadopor`)} END AS "detectadoPor",
+      ${DETECTADO_POR} AS "detectadoPor",
       -- FG:551-557.
       ${texto(sql`nullif(n.responsablecalidad, ''), (SELECT u.nombre
         FROM lanzadera_legacy.tbusuariosaplicaciones u WHERE u.id = e.idresponsablecalidad)`)}

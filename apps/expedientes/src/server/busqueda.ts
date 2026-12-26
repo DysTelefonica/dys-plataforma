@@ -1,3 +1,4 @@
+import { errorDeTope, MAX_FILAS_EXPORTACION, responderXlsx } from "@dys/excel";
 import type { FastifyInstance } from "fastify";
 import { type Kysely, type RawBuilder, type SqlBool, sql } from "kysely";
 import {
@@ -17,14 +18,7 @@ import { ESTADOS_TITULO } from "../shared/estados.js";
 import { esTramitador } from "../shared/perfil.js";
 import type { Database } from "./db.js";
 import { dia, errorDeConsulta, plegar } from "./expedientes.js";
-import {
-  CADENA_CONTRATISTAS,
-  DESDE_EXPEDIENTE_ENTIDADES,
-  errorDeTope,
-  INFORMES,
-  MAX_FILAS_EXPORTACION,
-  responderXlsx,
-} from "./exportar.js";
+import { CADENA_CONTRATISTAS, DESDE_EXPEDIENTE_ENTIDADES, INFORMES } from "./exportar.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { PERSONAS } from "./nombres-personas.js";
 import { CODIGO } from "./tareas.js";
@@ -276,7 +270,8 @@ export function registrarBusqueda(
       ids ? criterios : criteriosPermitidos(criterios, request.identidad?.esAdmin ?? false),
       ids,
     );
-    if (total > MAX_FILAS_EXPORTACION) return reply.code(400).send({ error: errorDeTope(total) });
+    if (total > MAX_FILAS_EXPORTACION)
+      return reply.code(400).send({ error: errorDeTope(total, "expedientes") });
 
     // Con `ids`, las filas van en el orden de la lista que se exporta (el legacy conserva el de la lista).
     const orden = ids
@@ -309,7 +304,7 @@ export function registrarBusqueda(
       ordenUnificado(db, [...am, ...lo, ...ba], criterios),
     );
     if (orden.length > MAX_FILAS_EXPORTACION) {
-      return reply.code(400).send({ error: errorDeTope(orden.length) });
+      return reply.code(400).send({ error: errorDeTope(orden.length, "expedientes") });
     }
     const { rows } = await app.observability.measureBlock("export.informe_unificado_query", () =>
       sql<Record<string, string | number | null>>`
