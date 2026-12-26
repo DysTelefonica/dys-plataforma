@@ -106,9 +106,9 @@ export function Auditorias({ caducada }: { caducada: boolean }) {
                       {a.noConformidades > 0 ? (
                         <Link
                           to={`/nc-auditoria?auditoria=${a.id}`}
-                          aria-label={`Ver las ${a.noConformidades} de ${a.nombre}`}
+                          aria-label={`Ver (${a.noConformidades}) de ${a.nombre}`}
                         >
-                          Ver las {a.noConformidades}
+                          Ver ({a.noConformidades})
                         </Link>
                       ) : (
                         "Ninguna"
