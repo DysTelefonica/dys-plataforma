@@ -25,6 +25,13 @@ const rutas: FastifyPluginAsync = async (instancia) => {
     escrituras++;
     return { ok: true };
   });
+  instancia.get("/api/pruebas/fallo", async (request) => {
+    const { estado } = request.query as { estado?: string };
+    throw Object.assign(new Error("Key (nombre)=(Persona Prueba07)"), {
+      code: "23505",
+      ...(estado && { statusCode: Number(estado) }),
+    });
+  });
 };
 
 const abrir = (suplantacionPermitida = true) =>
@@ -109,6 +116,36 @@ describe("quién entra", () => {
       expect([url, res.statusCode]).toEqual([url, 404]);
       expect(res.cookies).toEqual([]);
     }
+  });
+});
+
+describe("errores internos", () => {
+  it.each(["", "500", "503", "200"])(
+    "no enseña el mensaje original (estado del error: «%s»)",
+    async (estado) => {
+      const provisional = await crearApp(bd, { plugins: [rutas] });
+      try {
+        const url = `/api/pruebas/fallo?estado=${estado}`;
+        for (const res of [
+          await app.inject({ url, headers: pase() }),
+          await provisional.inject({ url, headers: await sesionDe(provisional, TRAMITADORA) }),
+        ]) {
+          expect([res.statusCode, res.json()]).toEqual([500, { error: "Error interno." }]);
+        }
+      } finally {
+        await provisional.close();
+      }
+    },
+  );
+
+  it("un rechazo previsto conserva su estado y su mensaje", async () => {
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/pruebas/escribir",
+      headers: { ...pase(), "content-type": "application/json" },
+      payload: "{",
+    });
+    expect([res.statusCode, res.json().code]).toEqual([400, "FST_ERR_CTP_INVALID_JSON_BODY"]);
   });
 });
 
