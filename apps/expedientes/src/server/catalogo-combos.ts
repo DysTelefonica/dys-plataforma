@@ -4,6 +4,8 @@ import { idExpedienteSchema } from "../shared/ficha.js";
 import { esTramitador } from "../shared/perfil.js";
 import { type DatosEdicion, MENSAJES_REGISTRAR, type OpcionCombo } from "../shared/registrar.js";
 import type { Database } from "./db.js";
+import { USUARIOS_ELEGIBLES } from "./entidades-ficha.js";
+import { nombreVisible, PERSONAS } from "./nombres-personas.js";
 
 /*
  * Lo que el modo de edición de la ficha necesita para pintar los combos de General y para calcular el
@@ -14,11 +16,11 @@ import type { Database } from "./db.js";
  *    presentación);
  *  - responsables de calidad y de seguridad: las personas con ese rol en `TbResponsablesPorRol` más el
  *    responsable que ya tiene el expediente aunque no tenga el rol (`modResponsablePorRolHelper.bas
- *    :70-150`, regla 4). La opción «N/A» de seguridad (id 0, `:537`) la añade la interfaz.
+ *    :70-150`, regla 4). Quien está de baja no se ofrece, salvo si es el que ya tiene: el Access lo quita también
+ *    entonces (`:213-218`), y al guardar otro dato se podría perder el responsable. La opción «N/A» de seguridad (id 0, `:537`) la añade la interfaz.
  * Los ids de las opciones son los de la Lanzadera (`TbUsuariosAplicaciones.ID`), los que el legacy guarda
- * en `IDResponsableCalidad`/`IDResponsableSeguridad` y `TbResponsablesPorRol.IDUsuario`. Los nombres salen
- * de `expedientes.usuarios` (tabla de personas del adaptador de identidad), que se une por `id_lanzadera`;
- * quien no lo tiene no se puede proponer.
+ * en `IDResponsableCalidad`/`IDResponsableSeguridad` y `TbResponsablesPorRol.IDUsuario`. Los nombres, en
+ * `nombres-personas.ts`.
  */
 
 const L = "expedientes_legacy";
@@ -47,10 +49,11 @@ const porRol = async (
   actual: number | null,
 ): Promise<OpcionCombo[]> =>
   (
-    await sql<OpcionCombo>`SELECT u.id_lanzadera AS id, u.nombre FROM expedientes.usuarios u
-      WHERE u.id_lanzadera = ${actual}
-         OR u.id_lanzadera IN ${IDS_CON_ROL(rol)}
-      ORDER BY lower(u.nombre), u.id_lanzadera`.execute(db)
+    await sql<OpcionCombo>`SELECT o.id, ${nombreVisible("o.id", "p")} AS nombre
+      FROM (SELECT u.id FROM ${USUARIOS_ELEGIBLES} u WHERE u.id IN ${IDS_CON_ROL(rol)}
+            UNION SELECT ${actual}::int WHERE ${actual}::int <> 0) o
+      LEFT JOIN ${PERSONAS} p ON p.id = o.id
+      ORDER BY lower(p.nombre), o.id`.execute(db)
   ).rows;
 
 export type Combos = Pick<
