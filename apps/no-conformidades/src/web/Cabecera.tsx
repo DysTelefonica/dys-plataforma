@@ -1,3 +1,4 @@
+import { iniciales } from "@dys/ui/iniciales";
 import type { Me } from "../shared/me";
 import { Icon } from "./Icon";
 
@@ -6,15 +7,6 @@ const ROLES: Record<Me["rol"], string> = {
   calidad: "Calidad",
   tecnico: "Técnico",
 };
-
-const iniciales = (nombre: string) =>
-  nombre
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0])
-    .join("")
-    .toUpperCase();
 
 export function Cabecera({ me }: { me: Me }) {
   return (

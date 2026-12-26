@@ -1,18 +1,10 @@
+import { iniciales } from "@dys/ui/iniciales";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, NavLink } from "react-router";
 import type { Me } from "../shared/auth";
 import { Avisos } from "./Avisos";
 import { cerrarSesion } from "./api";
 import { Icon } from "./Icon";
-
-const iniciales = (nombre: string) =>
-  nombre
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0])
-    .join("")
-    .toUpperCase();
 
 export function Cabecera({ me }: { me: Me }) {
   const queryClient = useQueryClient();

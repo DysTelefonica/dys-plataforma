@@ -1,3 +1,4 @@
+import { iniciales } from "@dys/ui/iniciales";
 import type { ServiciosComunes } from "@dys/ui/servicios-comunes";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -7,15 +8,6 @@ import { cerrarSesion } from "./api";
 import { CambiarContrasena } from "./CambiarContrasena";
 import { Icon } from "./Icon";
 import { Candado, enSoloLectura, explicacionBloqueo } from "./SoloLectura";
-
-const iniciales = (nombre: string) =>
-  nombre
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0])
-    .join("")
-    .toUpperCase();
 
 /** Acción de escritura bloqueada en «Ver como»: se puede enfocar para leer por qué. */
 function BotonBloqueado({
