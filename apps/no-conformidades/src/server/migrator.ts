@@ -7,17 +7,26 @@ import { FileMigrationProvider, type MigrationResultSet, Migrator } from "kysely
 /*
  * Dos cadenas de migraciones, cada una con su registro en el esquema propio `noconformidades`:
  *  - `migrations/web/`: el esquema propio. Es lo único que corre en el PostgreSQL común.
- *  - `migrations/replica/`: reproduce `noconformidades_legacy` y solo construye bases desechables.
+ *  - `migrations/replica/`: reproduce los esquemas `*_legacy` y solo construye bases desechables.
  */
 const REGISTROS = { web: "kysely_migration", replica: "kysely_migration_replica" };
 type Cadena = keyof typeof REGISTROS;
+
+/** Los esquemas de la réplica y la migración que crea las tablas de cada uno. */
+const OTRAS_APLICACIONES = "0002_otras_aplicaciones_legacy";
+const CREADO_POR = {
+  noconformidades_legacy: "0001_noconformidades_legacy",
+  expedientes_legacy: OTRAS_APLICACIONES,
+  gestion_riesgos_legacy: OTRAS_APLICACIONES,
+  lanzadera_legacy: OTRAS_APLICACIONES,
+};
 
 /** Ajuste de base de datos con el que se marca el PostgreSQL común: `ALTER DATABASE … SET noconformidades.base_comun = 'on'`. */
 const MARCA_BASE_COMUN = "noconformidades.base_comun";
 
 /**
- * La aplicación se niega a migrar esa base. Su texto lo escribimos aquí y no lleva datos: es el único mensaje de
- * error que `migrate.ts` enseña.
+ * La aplicación se niega a migrar esa base. Su texto lo escribimos aquí y no lleva datos: es el único mensaje
+ * de error que `migrate.ts` enseña.
  */
 export class MigracionRechazada extends Error {}
 
@@ -38,31 +47,43 @@ const migrar = (db: Kysely<unknown>, cadena: Cadena): Promise<MigrationResultSet
     migrationTableName: REGISTROS[cadena],
   }).migrateToLatest();
 
-/** Falla cerrado y solo lee: lanza si la base es la común o si `noconformidades_legacy` tiene tablas ajenas. */
-async function exigirBaseDesechable(db: Kysely<unknown>): Promise<void> {
+async function rechazarBaseComun(db: Kysely<unknown>): Promise<void> {
   const marca = await sql<{ valor: string | null }>`
     SELECT current_setting(${MARCA_BASE_COMUN}, true) AS valor`.execute(db);
   if (marca.rows[0]?.valor === "on") {
     throw new MigracionRechazada(
-      `La base lleva la marca de base común (${MARCA_BASE_COMUN}): la réplica de noconformidades_legacy solo construye bases desechables y no se ejecuta aquí.`,
+      `La base lleva la marca de base común (${MARCA_BASE_COMUN}): la réplica solo construye bases desechables y no se ejecuta aquí.`,
     );
   }
-  const estado = await sql<{ tablas: boolean; registro: boolean }>`
-    SELECT to_regclass(${`noconformidades.${REGISTROS.replica}`}) IS NOT NULL AS registro,
-           EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace
-                   WHERE s.nspname = 'noconformidades_legacy' AND c.relkind IN ('r', 'p')) AS tablas`.execute(
+}
+
+/** Las migraciones de la réplica que constan como aplicadas en su registro; ninguna si no hay registro. */
+async function replicaAplicada(db: Kysely<unknown>): Promise<string[]> {
+  const registro = `noconformidades.${REGISTROS.replica}`;
+  const { rows } = await sql<{ existe: boolean }>`
+    SELECT to_regclass(${registro}) IS NOT NULL AS existe`.execute(db);
+  if (!rows[0]?.existe) return [];
+  const aplicadas = await sql<{ name: string }>`SELECT name FROM ${sql.table(registro)}`.execute(
     db,
   );
-  if (!estado.rows[0]?.tablas) return;
-  if (estado.rows[0].registro) {
-    const { rows } = await sql`
-      SELECT 1 FROM ${sql.table(`noconformidades.${REGISTROS.replica}`)}
-      WHERE name = '0001_noconformidades_legacy'`.execute(db);
-    if (rows.length > 0) return;
+  return aplicadas.rows.map((r) => r.name);
+}
+
+/** Falla cerrado y solo lee: lanza si la base es la común o si un esquema de la réplica tiene tablas ajenas. */
+async function exigirBaseDesechable(db: Kysely<unknown>): Promise<void> {
+  await rechazarBaseComun(db);
+  const aplicadas = await replicaAplicada(db);
+  const { rows } = await sql<{ esquema: string }>`
+    SELECT DISTINCT s.nspname AS esquema FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace
+    WHERE c.relkind IN ('r', 'p')`.execute(db);
+  const conTablas = new Set(rows.map((r) => r.esquema));
+  for (const [esquema, migracion] of Object.entries(CREADO_POR)) {
+    if (conTablas.has(esquema) && !aplicadas.includes(migracion)) {
+      throw new MigracionRechazada(
+        `El esquema ${esquema} ya contiene tablas que la réplica no ha creado: solo construye bases desechables y no se ejecuta aquí.`,
+      );
+    }
   }
-  throw new MigracionRechazada(
-    "El esquema noconformidades_legacy ya contiene tablas que la réplica no ha creado: solo construye bases desechables y no se ejecuta aquí.",
-  );
 }
 
 /** Solo el esquema propio; nunca toca `*_legacy`. */

@@ -32,10 +32,10 @@ El servidor solo la usa para la auditoría de «Ver como»: arranca sin ella. La
 
 ```sh
 pnpm --filter no-conformidades-web db:migrate           # solo el esquema propio, `noconformidades`
-pnpm --filter no-conformidades-web db:migrate:replica   # además, `noconformidades_legacy`: solo en bases desechables
+pnpm --filter no-conformidades-web db:migrate:replica   # además, los esquemas `*_legacy`: solo en bases desechables
 ```
 
-La réplica se niega en una base con el ajuste `noconformidades.base_comun = 'on'` o cuyo `noconformidades_legacy` ya tenga tablas que no creó ella. Las migraciones solo añaden: no borran, no cambian de tipo y no se deshacen.
+La réplica crea `noconformidades_legacy` y las tablas de `expedientes_legacy`, `gestion_riesgos_legacy` y `lanzadera_legacy` que la aplicación solo lee. Se niega en una base con el ajuste `noconformidades.base_comun = 'on'` o si alguno de esos esquemas ya tiene tablas que no creó ella. Las migraciones solo añaden: no borran, no cambian de tipo y no se deshacen.
 
 ## UAT
 
