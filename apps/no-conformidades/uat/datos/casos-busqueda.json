@@ -84,7 +84,7 @@
     "area": "Ficha",
     "audiencia": "usuario",
     "titulo": "Abrir una y volver",
-    "criterio": "DADA una lista con filtros, orden y página, CUANDO se abre una no conformidad y se vuelve con «Atrás» o con «Volver a los resultados», ENTONCES la lista está igual; la ficha dice «Próximamente».",
+    "criterio": "DADA una lista con filtros, orden y página, CUANDO se abre una no conformidad y se vuelve con «Atrás» o con «Volver a los resultados», ENTONCES la lista está igual.",
     "ref": "NC-037; src/web/Ficha.tsx"
   },
   {

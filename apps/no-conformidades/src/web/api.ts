@@ -1,3 +1,4 @@
+import { type FichaNc, fichaNcSchema } from "../shared/ficha-proyecto";
 import { type Me, meSchema } from "../shared/me";
 import {
   type OpcionesNc,
@@ -45,3 +46,6 @@ export const fetchNcProyecto = (peticion: URLSearchParams, signal?: AbortSignal)
 
 export const fetchOpcionesNc = (signal?: AbortSignal) =>
   pedir<OpcionesNc>("/api/nc-proyecto/opciones", opcionesNcSchema, signal);
+
+export const fetchFichaNc = (id: string, signal?: AbortSignal) =>
+  pedir<FichaNc>(`/api/nc-proyecto/${encodeURIComponent(id)}`, fichaNcSchema, signal);

@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
 /*
- * UAT de la entrada, el menú y la búsqueda: navegador real contra el servidor y la web compilados, detrás de una puerta de prueba. Sin
+ * UAT de la entrada, el menú, la búsqueda y la ficha: navegador real contra el servidor y la web compilados, detrás de una puerta de prueba. Sin
  * reintentos: un fallo se ve. Las evidencias y el informe quedan en `uat/.resultados`, que Git ignora.
  */
 export default defineConfig({

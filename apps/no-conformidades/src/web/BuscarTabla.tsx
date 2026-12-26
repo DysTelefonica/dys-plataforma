@@ -16,6 +16,10 @@ const COLOR: Record<EstadoNc, "red" | "amb" | "grn" | "blu" | "gry"> = {
   CERRADACENOCONFORME: "red",
 };
 
+export const Estado = ({ estado }: { estado: EstadoNc }) => (
+  <span className={`badge b-${COLOR[estado]}`}>{TITULOS_ESTADO[estado]}</span>
+);
+
 /** Una celda con su rótulo para la ventana estrecha, donde no se ve la cabecera; vacía, sin él. */
 const Celda = ({ rotulo, valor }: { rotulo: string; valor: string }) => (
   <td data-l={valor ? rotulo : undefined}>{valor}</td>
@@ -67,7 +71,7 @@ export function BuscarTabla({ filas, sort, dir, alOrdenar, busqueda }: Props) {
             </td>
             <Celda rotulo={COLUMNAS.expediente} valor={f.expediente} />
             <td>
-              <span className={`badge b-${COLOR[f.estado]}`}>{TITULOS_ESTADO[f.estado]}</span>
+              <Estado estado={f.estado} />
             </td>
             <Celda rotulo={COLUMNAS.apertura} valor={fecha(f.apertura)} />
             <Celda rotulo={COLUMNAS.cierre} valor={fecha(f.cierre)} />

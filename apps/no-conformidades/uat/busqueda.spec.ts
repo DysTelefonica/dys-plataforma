@@ -333,8 +333,7 @@ test(titulo("BU11"), async ({ page: p, abrirConBase }) => {
   await expect(columna(p, 0)).toHaveText(["NC0012"]);
   const abrirla = () => p.getByRole("link", { name: "NC0012" }).click();
   await abrirla();
-  await expect(p.getByRole("heading", { name: "No conformidad de proyecto" })).toBeVisible();
-  await expect(p.getByText("Próximamente. Aquí podrá consultar la ficha")).toBeVisible();
+  await expect(p.getByRole("heading", { name: "NC0012" })).toBeVisible();
   expect(p.url()).toBe(`${url}/nc/proyecto/12`);
   await captura(p, "BU11", "-a-ficha");
   await p.goBack();
@@ -367,7 +366,7 @@ test(titulo("BU12"), async ({ page: p, abrirConBase }) => {
   await captura(p, "BU12", "-a-busqueda");
   await p.goto(`${url}/nc/proyecto/7`);
   await p.reload();
-  await expect(p.getByRole("heading", { name: "No conformidad de proyecto" })).toBeVisible();
+  await expect(p.getByRole("heading", { name: "NC0007" })).toBeVisible();
   await p.getByRole("link", { name: "Volver a los resultados" }).click();
   await salen(p, ABIERTAS);
   await p.goto(`${url}/nc/proyecto?estado=OTRO`);

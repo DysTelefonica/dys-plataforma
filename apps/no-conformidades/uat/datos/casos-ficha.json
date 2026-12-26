@@ -1,0 +1,50 @@
+[
+  {
+    "id": "FI01",
+    "area": "Contenido",
+    "audiencia": "usuario",
+    "titulo": "La ficha entera",
+    "criterio": "DADA una no conformidad con acciones, tareas, replanificaciones, notas y documentos, CUANDO Calidad recorre sus pestañas, ENTONCES cada una enseña sus datos.",
+    "ref": "NC-054, 066, 079, 082, 083 y 084"
+  },
+  {
+    "id": "FI02",
+    "area": "Vinculadas",
+    "audiencia": "usuario",
+    "titulo": "Una vinculada a otra",
+    "criterio": "DADA una no conformidad vinculada, CUANDO se abre, ENTONCES enseña su propio estado y, aparte, el de la original, dice qué datos son de ella y enlaza a su ficha.",
+    "ref": "NC-058"
+  },
+  {
+    "id": "FI03",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "titulo": "Lo que no ve un técnico",
+    "criterio": "DADA una no conformidad borrada, CUANDO la abre Calidad, ENTONCES ve el motivo; CUANDO la abre un técnico, ENTONCES no le llega el motivo ni tiene «Historial», «Editar» ni «Enviar por correo».",
+    "ref": "NC-041 y 093"
+  },
+  {
+    "id": "FI04",
+    "area": "Contenido",
+    "audiencia": "usuario",
+    "titulo": "Sin control de eficacia",
+    "criterio": "DADA una no conformidad que no requiere control de eficacia, CUANDO se abre, ENTONCES no tiene esa pestaña y en «General» consta el motivo.",
+    "ref": "NC-055 y 064"
+  },
+  {
+    "id": "FI05",
+    "area": "Errores",
+    "audiencia": "usuario",
+    "titulo": "No existe o el servidor no responde",
+    "criterio": "DADA una dirección de ficha, CUANDO no existe esa no conformidad, ENTONCES se dice; CUANDO falla el servidor, ENTONCES se avisa y se puede reintentar.",
+    "ref": "src/web/Ficha.tsx"
+  },
+  {
+    "id": "FI06",
+    "area": "Accesibilidad",
+    "audiencia": "usuario",
+    "titulo": "Con el teclado y en el móvil",
+    "criterio": "DADA una persona que usa el teclado o un teléfono, CUANDO recorre la ficha, ENTONCES cambia de pestaña con las flechas y nada se sale por los lados.",
+    "ref": "src/web/Ficha.tsx, src/web/styles.css"
+  }
+]
