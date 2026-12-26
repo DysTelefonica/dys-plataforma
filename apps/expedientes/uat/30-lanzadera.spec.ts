@@ -233,11 +233,10 @@ test(titulo("LU10"), async ({ page }) => {
 
 test(titulo("LD01"), async ({ page }) => {
   const reg = new Registro("LD01");
-  const cierres = () =>
+  const preferencias = () =>
     psql(
       reg,
-      `SELECT count(*) FROM expedientes.catalogo_cierres c
-         JOIN expedientes.usuarios u ON u.id = c.usuario_id WHERE u.id_lanzadera = ${TRAMITADORA.sub};`,
+      "SELECT count(*) FROM expedientes_legacy.tbconfmostrarestado WHERE lower(usuariored) = 'tramitadora.pase';",
     ).filas[0]?.[0];
   puerta.entrar(TRAMITADORA);
   await abrir(page);
@@ -269,16 +268,117 @@ test(titulo("LD01"), async ({ page }) => {
   }
 
   reg.nota("Paso 2: la misma persona escribe desde la propia web");
-  expect(cierres()).toBe("0");
+  expect(preferencias()).toBe("0");
   await abrir(page);
   const estado = await page.evaluate(async () => {
-    const res = await fetch("/expedientes/api/catalogo/terminado", {
+    const res = await fetch("/expedientes/api/preferencias/mostrar-estado", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ terminado: true }),
+      body: JSON.stringify({ mostrarEstado: false }),
     });
     return res.status;
   });
   expect(estado).toBeLessThan(300);
-  expect(cierres()).toBe("1");
+  expect(preferencias()).toBe("1");
+});
+
+test(titulo("LD02"), async ({ page }) => {
+  const reg = new Registro("LD02");
+  const tablas = () =>
+    psql(
+      reg,
+      `SELECT (SELECT count(*) FROM expedientes.catalogo_respuestas) AS respuestas,
+              (SELECT count(*) FROM expedientes.catalogo_cierres) AS cierres,
+              (SELECT count(*) FROM expedientes.catalogo_respuestas_anteriores) AS anteriores;`,
+    ).filas[0];
+  const contenido = () =>
+    psql(
+      reg,
+      `SELECT usuario_id, funcion_id, decision, comentario, version, actualizada_en
+         FROM expedientes.catalogo_respuestas ORDER BY usuario_id, funcion_id;`,
+    ).texto;
+  const aviso = page.getByRole("region", { name: "Cuestionario cerrado" });
+  const enlace = aviso.getByRole("link", { name: "Ir al catálogo de Expedientes en Desarrollo" });
+
+  reg.nota("Paso 1: una persona con respuestas guardadas abre el cuestionario");
+  puerta.entrar(TRAMITADORA);
+  await abrir(page);
+  await expect(page.locator(".me-datos")).toContainText(TRAMITADORA.nombre);
+  const persona = `(SELECT id FROM expedientes.usuarios WHERE id_lanzadera = ${TRAMITADORA.sub})`;
+  psql(
+    reg,
+    `INSERT INTO expedientes.catalogo_respuestas (usuario_id, funcion_id, decision, comentario, version, actualizada_en)
+       VALUES (${persona}, 'EXP-008', 'queda', 'Comentario de prueba LD02', '2026-011', now()),
+              (${persona}, 'EXP-014', 'depreca', '', '2026-011', now());`,
+  );
+  psql(
+    reg,
+    `INSERT INTO expedientes.catalogo_cierres (usuario_id, version, terminado_en)
+       VALUES (${persona}, '2026-011', now());`,
+  );
+  const antes = { tablas: tablas(), contenido: contenido() };
+  await abrir(page, "/catalogo");
+  await expect(aviso).toContainText("Este cuestionario está cerrado.");
+  await expect(enlace).toHaveAttribute("href", "/desarrollo/catalogo/expedientes");
+  await expect(page.getByText("Comentario de prueba LD02")).toBeVisible();
+  await expect(page.getByText("Se queda", { exact: true })).toBeVisible();
+  await expect(page.getByText("Se depreca", { exact: true })).toBeVisible();
+  await expect(page.getByText("Marcó el cuestionario como terminado")).toBeVisible();
+  for (const control of [
+    page.locator("textarea"),
+    page.locator('input[type="radio"]'),
+    page.getByRole("button", { name: /He terminado|Seguir respondiendo|Quitar respuesta/ }),
+  ]) {
+    await expect(control).toHaveCount(0);
+  }
+  await foto(page, "LD02", "cerrado-con-respuestas");
+
+  reg.nota("Paso 2: llamar a la API directamente tampoco guarda nada");
+  const llamadas = await page.evaluate(async () => {
+    const pedir = async (url: string, cuerpo: unknown) => {
+      const res = await fetch(`/expedientes${url}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(cuerpo),
+      });
+      return { estado: res.status, cuerpo: await res.json() };
+    };
+    return [
+      await pedir("/api/catalogo/respuestas/EXP-008", { decision: "nose", comentario: "Otro" }),
+      await pedir("/api/catalogo/respuestas/EXP-999", {}),
+      await pedir("/api/catalogo/terminado", { terminado: false }),
+    ];
+  });
+  reg.literal("PUT /api/catalogo/...", JSON.stringify(llamadas, null, 2));
+  expect(llamadas.map((l) => l.estado)).toEqual([410, 410, 410]);
+  for (const { cuerpo } of llamadas) {
+    expect(cuerpo.error).toContain("ahora se contesta en «Desarrollo»");
+  }
+  expect({ tablas: tablas(), contenido: contenido() }).toEqual(antes);
+
+  reg.nota("Paso 3: el enlace lleva al sitio nuevo con una navegación completa");
+  await enlace.click();
+  await expect(page).toHaveURL(`${puerta.url}/desarrollo/catalogo/expedientes`);
+  await expect(page.getByRole("heading", { name: "Lanzadera de prueba" })).toBeVisible();
+
+  reg.nota("Paso 4: quien no tiene respuestas ve el aviso y el enlace");
+  puerta.entrar({
+    ...TECNICO,
+    sub: "2100000105",
+    correo: "sinrespuestas.pase@ejemplo.invalid",
+    usuario_red: "sinrespuestas.pase",
+    nombre: "Sira Sinrespuestas",
+  });
+  await abrir(page, "/catalogo");
+  await expect(aviso).toContainText("Este cuestionario está cerrado.");
+  await expect(enlace).toHaveAttribute("href", "/desarrollo/catalogo/expedientes");
+  await expect(page.getByText("No hay respuestas guardadas a su nombre.")).toBeVisible();
+  await foto(page, "LD02", "cerrado-sin-respuestas");
+
+  reg.nota("Paso 5: la pantalla de resultados de las administradoras sigue funcionando");
+  puerta.entrar(ADMINISTRADORA);
+  await abrir(page, "/catalogo/resultados");
+  await expect(page.getByText("Administración · Catálogo de funciones")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Exportar a Excel" })).toBeVisible();
+  await foto(page, "LD02", "resultados");
 });

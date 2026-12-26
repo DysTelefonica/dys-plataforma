@@ -35,12 +35,8 @@ import {
 import {
   type Catalogo,
   catalogoSchema,
-  type GuardarRespuesta,
-  type Respuesta,
   type Resultados,
-  respuestaSchema,
   resultadosSchema,
-  terminadoSchema,
 } from "../shared/catalogo";
 import {
   type EstadoE2e,
@@ -454,40 +450,13 @@ export async function fetchCatalogo(): Promise<Catalogo> {
   return catalogoSchema.parse(await (await enviar("/api/catalogo")).json());
 }
 
-function enviarPut(
-  url: string,
-  cuerpo: unknown,
-  actuando: boolean,
-  keepalive = false,
-): Promise<Response> {
+function enviarPut(url: string, cuerpo: unknown, actuando: boolean): Promise<Response> {
   return enviar(url, {
-    keepalive,
     method: "PUT",
     // Actuando como otra persona, cada escritura lleva la confirmación que exige el servidor.
     headers: { "Content-Type": "application/json", ...(actuando && { "X-Confirmar-Actuar": "1" }) },
     body: JSON.stringify(cuerpo),
   });
-}
-
-export async function guardarRespuesta(
-  funcionId: string,
-  entrada: GuardarRespuesta,
-  actuando: boolean,
-  /** Al cerrar o recargar la pestaña: el navegador termina el envío aunque la página ya no esté. */
-  keepalive = false,
-): Promise<Respuesta> {
-  const res = await enviarPut(
-    `/api/catalogo/respuestas/${encodeURIComponent(funcionId)}`,
-    entrada,
-    actuando,
-    keepalive,
-  );
-  return respuestaSchema.parse(await res.json());
-}
-
-export async function marcarTerminado(terminado: boolean, actuando: boolean): Promise<boolean> {
-  const res = await enviarPut("/api/catalogo/terminado", { terminado }, actuando);
-  return terminadoSchema.parse(await res.json()).terminado;
 }
 
 export async function fetchResultadosCatalogo(): Promise<Resultados> {

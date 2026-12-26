@@ -155,5 +155,22 @@
     ],
     "esperado": "403 «Petición rechazada: viene de otro sitio.» desde fuera; desde dentro se guarda una fila.",
     "ref": "src/server/app.ts · @dys/identidad exigirMismoOrigen"
+  },
+  {
+    "id": "LD02",
+    "area": "Catálogo de funciones",
+    "titulo": "El cuestionario de funciones está cerrado: se consulta, no se contesta",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "criterio": "DADA una persona con respuestas guardadas, CUANDO abre el cuestionario de funciones o llama a su API para cambiarlas, ENTONCES ve sus respuestas y comentarios solo para lectura con el aviso de que está cerrado y el enlace al catálogo de Expedientes en Desarrollo, y la API responde 410 sin cambiar ninguna fila; quien no tiene respuestas ve el aviso y el enlace, y las administradoras siguen viendo los resultados.",
+    "pasos": [
+      "Insertar dos respuestas y un «He terminado» de una tramitadora, abrir /catalogo y anotar el contenido de las tres tablas.",
+      "Desde esa página, enviar PUT a /api/catalogo/respuestas/EXP-008, a una función que no existe y a /api/catalogo/terminado; comparar las tablas.",
+      "Pulsar el enlace del aviso.",
+      "Abrir /catalogo como una persona sin respuestas.",
+      "Abrir /catalogo/resultados como administradora."
+    ],
+    "esperado": "Las respuestas y el comentario se ven sin controles para contestar ni terminar, con el aviso y el enlace /desarrollo/catalogo/expedientes. Las tres llamadas devuelven 410 «… ahora se contesta en «Desarrollo» …» y las tres tablas quedan idénticas. El enlace abre otra página completa de la misma dirección. Sin respuestas se lee «No hay respuestas guardadas a su nombre.» con el aviso y el enlace. Los resultados se ven con «Exportar a Excel».",
+    "ref": "src/server/catalogo.ts · src/web/Catalogo.tsx"
   }
 ]
