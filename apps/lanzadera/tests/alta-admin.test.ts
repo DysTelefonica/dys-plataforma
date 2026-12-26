@@ -3,12 +3,14 @@ import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterEach, describe, expect, it } from "vitest";
 import { APLICACIONES_LEGACY } from "../src/server/aplicaciones-legacy.js";
+import { insertarPersonaLegacy } from "../src/server/seed-datos.js";
 import {
   CREDENCIALES,
   conBd,
   contrasenaDe,
   crearApp,
   DESCONOCIDA,
+  fijarPermisos,
   IVAN,
   LUCIA,
   login,
@@ -36,6 +38,7 @@ function alta(variables: Record<string, string | undefined> = {}) {
 async function estado() {
   return conBd(async (db) => ({
     usuarios: await db.selectFrom("usuarios").selectAll().orderBy("id").execute(),
+    sesiones: await db.selectFrom("sesiones").selectAll().orderBy("id").execute(),
     personas: (
       await sql<
         Record<string, unknown>
@@ -127,54 +130,121 @@ describe("alta de la persona administradora", () => {
   );
 
   it(
-    "sobre una persona que ya existe, la hace administradora y cambia su contraseña",
+    "se niega si el correo ya tiene cuenta, aunque la hayan cambiado, y no cambia nada",
     LIMITE,
     async () => {
       app = await crearApp();
       await sinAdministradores();
+      // Una persona ha cambiado su contraseña, su nombre y un permiso, y tiene una sesión abierta.
+      await sesionDe(app, LUCIA);
+      await conBd(async (db) => {
+        await db
+          .updateTable("usuarios")
+          .set({ password_hash: "hash-cambiado-por-la-persona", nombre: "Nombre cambiado" })
+          .where("email", "=", LUCIA)
+          .execute();
+        await sql`UPDATE lanzadera_legacy.tbusuariosaplicacionespermisos
+          SET esusuariotecnico = 'No', esusuariocalidad = 'Sí' WHERE correousuario = ${LUCIA}`.execute(
+          db,
+        );
+      });
       const antes = await estado();
-      expect(alta({ LANZADERA_ADMIN_EMAIL: LUCIA }).status).toBe(0);
-      const me = await yo(app, LUCIA, DATOS.LANZADERA_ADMIN_PASSWORD);
-      expect(me.esAdmin).toBe(true);
-      expect(me.otrasAplicaciones).toEqual([]);
-      expect((await login(app, LUCIA, contrasenaDe(LUCIA))).statusCode).toBe(401);
+      expect(antes.sesiones.length).toBeGreaterThan(0);
+      const r = alta({ LANZADERA_ADMIN_EMAIL: LUCIA });
+      expect(r.status).toBe(1);
+      expect(r.stdout).toBe("");
+      expect(r.stderr).toContain("alta-admin: rechazado");
+      expect(r.stderr).toContain("ya tiene cuenta");
+      expect(r.stderr).toContain("enlace-admin");
+      expect(r.stderr).not.toContain(DATOS.LANZADERA_ADMIN_PASSWORD);
+      expect(await estado()).toEqual(antes);
+    },
+  );
+
+  /** Una persona que solo existe en la réplica del legacy, sin cuenta en la Lanzadera. */
+  const soloLegacy = async (
+    esAdministrador: boolean,
+    cambios: Record<string, string | number | Date | null> = {},
+  ) => {
+    await conBd((db) =>
+      insertarPersonaLegacy(db, {
+        correo: DESCONOCIDA,
+        nombre: "Nombre en el legacy",
+        esAdministrador,
+        permisosAsignados: 0,
+        fechaAlta: new Date("2020-01-01T00:00:00Z"),
+      }),
+    );
+    if (Object.keys(cambios).length > 0) await ponerPersona(DESCONOCIDA, cambios);
+  };
+
+  it(
+    "con la persona solo en el legacy como administradora general activa, crea su cuenta y añade solo los permisos que faltan",
+    LIMITE,
+    async () => {
+      app = await crearApp();
+      await soloLegacy(true);
+      const [primera, ...resto] = APLICACIONES_LEGACY;
+      await fijarPermisos(DESCONOCIDA, primera?.idaplicacion ?? 0, {
+        esusuarioadministrador: "No",
+        esusuariotecnico: "Sí",
+        esusuariosinacceso: "Sí",
+      });
+      const antes = await estado();
+      const r = alta();
+      expect(r.stderr).toBe("");
+      expect(r.status).toBe(0);
       const despues = await estado();
-      expect(despues.usuarios).toHaveLength(antes.usuarios.length);
-      expect(despues.personas.filter((f) => f.correousuario !== LUCIA)).toEqual(
-        antes.personas.filter((f) => f.correousuario !== LUCIA),
-      );
-      expect(despues.permisos.filter((f) => f.correousuario !== LUCIA)).toEqual(
-        antes.permisos.filter((f) => f.correousuario !== LUCIA),
+      // Su cuenta es nueva; el resto de la web no cambia.
+      expect(despues.usuarios.slice(0, -1)).toEqual(antes.usuarios);
+      expect(despues.usuarios.at(-1)).toMatchObject({
+        email: DESCONOCIDA,
+        nombre: DATOS.LANZADERA_ADMIN_NOMBRE,
+      });
+      expect(despues.sesiones).toEqual(antes.sesiones);
+      // Su fila del legacy (nombre, alta, activación, baja, bloqueo, administrador) queda tal cual.
+      expect(despues.personas).toEqual(antes.personas);
+      expect(despues.catalogo).toEqual(antes.catalogo);
+      // Sus permisos previos no cambian y solo se añaden los de las aplicaciones que no tenía.
+      const previos = antes.permisos.filter(de(DESCONOCIDA));
+      expect(previos).toHaveLength(1);
+      const suyos = despues.permisos.filter(de(DESCONOCIDA));
+      expect(suyos).toHaveLength(APLICACIONES_LEGACY.length);
+      expect(suyos.find((f) => f.idaplicacion === primera?.idaplicacion)).toEqual(previos[0]);
+      for (const { idaplicacion } of resto) {
+        expect(suyos.find((f) => f.idaplicacion === idaplicacion)).toMatchObject({
+          esusuarioadministrador: "Sí",
+          esusuariosinacceso: "No",
+        });
+      }
+      expect(despues.permisos.filter((f) => f.correousuario !== DESCONOCIDA)).toEqual(
+        antes.permisos.filter((f) => f.correousuario !== DESCONOCIDA),
       );
     },
   );
 
-  it(
-    "una persona dada de baja o sin acceso queda activa y administradora de todo",
+  it.each([
+    ["no es administradora general", false, {}, "ser administradora general"],
+    [
+      "está dada de baja",
+      true,
+      { activado: 0, fechabaja: new Date("2026-01-01T00:00:00Z") },
+      "estar activa",
+    ],
+    ["está bloqueada", true, { fechabloqueo: new Date("2026-01-02T00:00:00Z") }, "estar activa"],
+  ] as [string, boolean, Record<string, string | number | Date | null>, string][])(
+    "se niega si la persona solo en el legacy %s y no cambia nada",
     LIMITE,
-    async () => {
+    async (_caso, esAdministrador, cambios, falta) => {
       app = await crearApp();
-      await sinAdministradores();
-      await ponerPersona(LUCIA, {
-        activado: 0,
-        fechabaja: new Date("2026-01-01T00:00:00Z"),
-        fechabloqueo: new Date("2026-01-02T00:00:00Z"),
-      });
-      await conBd((db) =>
-        sql`UPDATE lanzadera_legacy.tbusuariosaplicacionespermisos SET esusuariosinacceso = 'Sí' WHERE correousuario = ${LUCIA}`.execute(
-          db,
-        ),
-      );
-      expect(alta({ LANZADERA_ADMIN_EMAIL: LUCIA }).status).toBe(0);
-      const despues = await estado();
-      expect(despues.personas.find(de(LUCIA))).toMatchObject({
-        activado: -1,
-        fechabaja: null,
-        fechabloqueo: null,
-        esadministrador: "Sí",
-      });
-      const me = await yo(app, LUCIA, DATOS.LANZADERA_ADMIN_PASSWORD);
-      expect(me.aplicaciones).toHaveLength(APLICACIONES_LEGACY.length);
+      await soloLegacy(esAdministrador, cambios);
+      const antes = await estado();
+      const r = alta();
+      expect(r.status).toBe(1);
+      expect(r.stdout).toBe("");
+      expect(r.stderr).toContain("alta-admin: rechazado");
+      expect(r.stderr).toContain(falta);
+      expect(await estado()).toEqual(antes);
     },
   );
 
@@ -194,13 +264,10 @@ describe("alta de la persona administradora", () => {
     },
   );
 
-  it("queda en la auditoría y cierra las sesiones de quien ya tenía cuenta", LIMITE, async () => {
+  it("queda en la auditoría", LIMITE, async () => {
     app = await crearApp();
     await sinAdministradores();
-    const headers = await sesionDe(app, LUCIA);
-    expect((await app.inject({ url: "/api/me", headers })).statusCode).toBe(200);
-    expect(alta({ LANZADERA_ADMIN_EMAIL: LUCIA }).status).toBe(0);
-    expect((await app.inject({ url: "/api/me", headers })).statusCode).toBe(401);
+    expect(alta().status).toBe(0);
     const ultima = await conBd((db) =>
       db
         .selectFrom("auditoria_administracion as a")
@@ -214,7 +281,7 @@ describe("alta de la persona administradora", () => {
       accion: "administrador_registrado",
       actor_id: null,
       detalle: {},
-      email: LUCIA,
+      email: DESCONOCIDA,
     });
   });
 
