@@ -19,9 +19,19 @@ afterAll(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
-beforeEach(async () => {
-  await sql`TRUNCATE expedientes.usuarios CASCADE`.execute(bd.db);
-});
+/** Solo para las pruebas, con el dueño de la base: el historial no deja borrar ni vaciar, y retiene a su persona. */
+const vaciar = () =>
+  bd.db.transaction().execute(async (trx) => {
+    await sql`ALTER TABLE expedientes.catalogo_respuestas_anteriores DISABLE TRIGGER USER`.execute(
+      trx,
+    );
+    await sql`DELETE FROM expedientes.catalogo_respuestas_anteriores`.execute(trx);
+    await sql`DELETE FROM expedientes.usuarios`.execute(trx);
+    await sql`ALTER TABLE expedientes.catalogo_respuestas_anteriores ENABLE TRIGGER USER`.execute(
+      trx,
+    );
+  });
+beforeEach(vaciar);
 
 /** Crea una persona de prueba con el identificador dado y devuelve su `usuario`. */
 async function persona(n: number, idLanzadera: number | null): Promise<number> {
@@ -197,7 +207,7 @@ describe("orden trasladar", { timeout: 120_000 }, () => {
     expect(f.personas.map((p) => p.idLanzadera)).toEqual(["900000", "901000"]);
 
     for (const id of [900001, 900999]) {
-      await sql`TRUNCATE expedientes.usuarios CASCADE`.execute(bd.db);
+      await vaciar();
       const u = await persona(1, id);
       await responder(u, "f1", "queda", "");
       const malo = join(dir, `limite-${id}.json`);
