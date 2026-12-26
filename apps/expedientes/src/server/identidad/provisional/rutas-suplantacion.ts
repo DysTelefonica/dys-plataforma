@@ -9,6 +9,7 @@ import {
   type ResumenSalida,
   type SuplantacionActiva,
 } from "../../../shared/suplantacion.js";
+import { SIN_SEPARADAS } from "../lanzadera/personas.js";
 import type { AuthDeps } from "./auth.js";
 import {
   anotarEvento,
@@ -266,6 +267,7 @@ export function registrarSuplantacion(app: FastifyInstance, deps: AuthDeps): voi
     const filas = await db
       .selectFrom("expedientes.usuarios")
       .select(["id", "nombre", "cargo", "email", "perfil", "es_admin"])
+      .where(SIN_SEPARADAS)
       .orderBy("nombre")
       .execute();
     return {
