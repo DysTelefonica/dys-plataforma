@@ -1,0 +1,99 @@
+import { useQuery } from "@tanstack/react-query";
+import {
+  COLUMNAS_NC_AUDITORIA,
+  type ColumnaNcAuditoria,
+  type ConsultaNcAuditoria,
+  consultaNcAuditoriaSchema,
+  type OpcionesNcAuditoria,
+  type PaginaNcAuditoria,
+  TITULOS_TIPO,
+} from "../shared/auditorias";
+import { ABIERTAS } from "../shared/nc-proyecto";
+import { fetchNcAuditoria, fetchOpcionesNcAuditoria } from "./api";
+import { CabeceraOrdenable, Celda, Estado, type PropsTabla } from "./BuscarTabla";
+import { conNombre, conTitulo, definirBusqueda, ESTADO, fecha, SI_NO } from "./definir-busqueda";
+import { ListaBusqueda } from "./ListaBusqueda";
+import { Proximamente } from "./Proximamente";
+
+const BUSQUEDA = definirBusqueda<ConsultaNcAuditoria, OpcionesNcAuditoria>({
+  esquema: consultaNcAuditoriaSchema,
+  principales: ["q", "estado", "auditoria", "responsable"],
+  filtros: {
+    q: { etiqueta: "Descripción, causa, acciones o tareas" },
+    estado: ESTADO,
+    auditoria: { etiqueta: "Auditoría", vacio: "Todas", valores: (o) => conNombre(o.auditorias) },
+    responsable: {
+      etiqueta: "Responsable de implantación",
+      vacio: "Todos",
+      valores: (o) => conNombre(o.responsables),
+    },
+    descripcion: { etiqueta: "Descripción" },
+    tipo: { etiqueta: "Tipo", vacio: "Todos", valores: () => conTitulo(TITULOS_TIPO) },
+    requiereControl: { etiqueta: "Con control de eficacia", ...SI_NO },
+    controlDescrito: { etiqueta: "Control de eficacia relleno", ...SI_NO },
+  },
+});
+
+const COLUMNAS: Record<ColumnaNcAuditoria, string> = {
+  auditoria: "Auditoría y número",
+  descripcion: "Descripción",
+  tipo: "Tipo",
+  responsable: "Responsable",
+  estado: "Estado",
+  apertura: "Apertura",
+  cierre: "Cierre",
+};
+
+function Tabla({ filas, busqueda: _, ...orden }: PropsTabla<PaginaNcAuditoria["items"][number]>) {
+  return (
+    <table>
+      <CabeceraOrdenable columnas={COLUMNAS_NC_AUDITORIA.map((c) => [c, COLUMNAS[c]])} {...orden} />
+      <tbody>
+        {filas.map((f) => (
+          <tr key={f.id}>
+            <td>
+              <b>
+                {f.auditoria} · {f.numero}
+              </b>
+            </td>
+            <td>{f.descripcion}</td>
+            <Celda rotulo={COLUMNAS.tipo} valor={TITULOS_TIPO[f.tipo]} />
+            <Celda rotulo={COLUMNAS.responsable} valor={f.responsable} />
+            <td>
+              <Estado estado={f.estado} />
+            </td>
+            <Celda rotulo={COLUMNAS.apertura} valor={fecha(f.apertura)} />
+            <Celda rotulo={COLUMNAS.cierre} valor={fecha(f.cierre)} />
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** «Buscar NC auditorías». */
+export function BuscarNcAuditoria({ caducada }: { caducada: boolean }) {
+  const valores = useQuery({
+    queryKey: ["opciones-nc-auditoria"],
+    queryFn: ({ signal }) => fetchOpcionesNcAuditoria(signal),
+  });
+  return (
+    <ListaBusqueda
+      titulo="No conformidades de auditoría"
+      busqueda={BUSQUEDA}
+      valores={valores}
+      opciones={valores.data}
+      inicial={{ estado: ABIERTAS }}
+      clave="nc-auditoria"
+      pedir={fetchNcAuditoria}
+      Tabla={Tabla}
+      caducada={caducada}
+      acciones={() => (
+        <>
+          <Proximamente texto="Informe Word" icono="file" />
+          <Proximamente texto="Nueva" icono="plus" />
+        </>
+      )}
+    />
+  );
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "AU01",
+    "area": "Auditorías",
+    "audiencia": "usuario",
+    "titulo": "Buscar auditorías",
+    "criterio": "DADA Calidad, CUANDO abre «Buscar auditorías» desde el menú, ENTONCES las ve de la más reciente a la más antigua, las filtra por año y tipo, y desde una llega a sus no conformidades.",
+    "ref": "NC-119, 120 y 122; src/web/Auditorias.tsx"
+  },
+  {
+    "id": "AU02",
+    "area": "NC de auditoría",
+    "audiencia": "usuario",
+    "titulo": "Empieza con las abiertas",
+    "criterio": "DADO un administrador, CUANDO abre «Buscar NC auditorías», ENTONCES ve las abiertas, cuántas hay en otros estados y las siete columnas.",
+    "ref": "NC-134 y 136; src/web/BuscarNcAuditoria.tsx"
+  },
+  {
+    "id": "AU03",
+    "area": "NC de auditoría",
+    "audiencia": "usuario",
+    "titulo": "Cada filtro",
+    "criterio": "DADA la búsqueda de no conformidades de auditoría, CUANDO se usa cada filtro, ENTONCES salen las que lo cumplen, el filtro queda a la vista y sigue al recargar.",
+    "ref": "NC-128 a 135"
+  },
+  {
+    "id": "AU04",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "titulo": "Un técnico no entra en auditorías",
+    "criterio": "DADO un técnico, CUANDO escribe la dirección de las auditorías, ENTONCES se le dice que son solo para Calidad y administradores, y el servidor no le da los datos.",
+    "ref": "src/server/auditorias.ts"
+  },
+  {
+    "id": "AU05",
+    "area": "Errores",
+    "audiencia": "usuario",
+    "titulo": "Sin base, dirección no válida o fallo",
+    "criterio": "DADAS las auditorías, CUANDO no hay base de datos, la dirección no vale o falla el servidor, ENTONCES se dice y se puede seguir.",
+    "ref": "src/web/Auditorias.tsx"
+  },
+  {
+    "id": "AU06",
+    "area": "Accesibilidad",
+    "audiencia": "usuario",
+    "titulo": "En el móvil",
+    "criterio": "DADO un teléfono, CUANDO se abren las dos listas, ENTONCES nada se sale por los lados y cada dato lleva su rótulo.",
+    "ref": "src/web/styles.css"
+  }
+]

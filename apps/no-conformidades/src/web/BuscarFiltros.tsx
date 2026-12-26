@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { ConsultaNc, OpcionesNc } from "../shared/nc-proyecto";
-import { type Cambios, CLAVES, type ClaveFiltro, FILTROS, PRINCIPALES } from "./filtros-nc";
+import type { Busqueda, CambiosDe, ClaveDe, ConsultaBase } from "./definir-busqueda";
 
 const ESPERA_MS = 300;
 
@@ -43,15 +42,24 @@ function CampoTexto({
   );
 }
 
-type Props = {
-  consulta: ConsultaNc;
-  opciones: OpcionesNc;
+type Props<C extends ConsultaBase, O> = {
+  busqueda: Busqueda<C, O>;
+  consulta: C;
+  opciones: O;
   /** `escribiendo`: no merece una entrada propia en el historial. */
-  cambiar: (cambios: Cambios, escribiendo?: boolean) => void;
+  cambiar: (cambios: CambiosDe<C>, escribiendo?: boolean) => void;
 };
 
-function Campo({ clave, consulta, opciones, cambiar }: Props & { clave: ClaveFiltro }) {
-  const { etiqueta, vacio, valores } = FILTROS[clave];
+function Campo<C extends ConsultaBase, O>({
+  busqueda,
+  clave,
+  consulta,
+  opciones,
+  cambiar: enviar,
+}: Props<C, O> & { clave: ClaveDe<C> }) {
+  const { etiqueta, vacio, valores } = busqueda.filtros[clave];
+  const cambiar = (nuevo: string, escribiendo = false) =>
+    enviar({ [clave]: nuevo } as CambiosDe<C>, escribiendo);
   const id = `f-${clave}`;
   const valor = String(consulta[clave] ?? "");
   const lista = valores?.(opciones);
@@ -59,7 +67,7 @@ function Campo({ clave, consulta, opciones, cambiar }: Props & { clave: ClaveFil
     <div className="cp">
       <label htmlFor={id}>{etiqueta}</label>
       {lista ? (
-        <select id={id} value={valor} onChange={(e) => cambiar({ [clave]: e.target.value })}>
+        <select id={id} value={valor} onChange={(e) => cambiar(e.target.value)}>
           <option value="">{vacio}</option>
           {/* La dirección puede traer uno que no está en la lista, como el código de una NC borrada. */}
           {valor && !lista.some((v) => String(v.valor) === valor) && <option>{valor}</option>}
@@ -70,18 +78,19 @@ function Campo({ clave, consulta, opciones, cambiar }: Props & { clave: ClaveFil
           ))}
         </select>
       ) : (
-        <CampoTexto id={id} valor={valor} alCambiar={(t) => cambiar({ [clave]: t }, true)} />
+        <CampoTexto id={id} valor={valor} alCambiar={(t) => cambiar(t, true)} />
       )}
     </div>
   );
 }
 
-export function BuscarFiltros(props: Props) {
+export function BuscarFiltros<C extends ConsultaBase, O>(props: Props<C, O>) {
+  const { claves, principales } = props.busqueda;
   const [abiertos, setAbiertos] = useState(false);
   return (
     <section className="card filtros" aria-label="Filtros">
       <div className="fijos">
-        {PRINCIPALES.map((clave) => (
+        {principales.map((clave) => (
           <Campo key={clave} clave={clave} {...props} />
         ))}
         <button
@@ -95,9 +104,11 @@ export function BuscarFiltros(props: Props) {
         </button>
       </div>
       <div className="mas" id="mas-filtros" hidden={!abiertos}>
-        {CLAVES.filter((clave) => !PRINCIPALES.includes(clave)).map((clave) => (
-          <Campo key={clave} clave={clave} {...props} />
-        ))}
+        {claves
+          .filter((clave) => !principales.includes(clave))
+          .map((clave) => (
+            <Campo key={clave} clave={clave} {...props} />
+          ))}
       </div>
     </section>
   );
