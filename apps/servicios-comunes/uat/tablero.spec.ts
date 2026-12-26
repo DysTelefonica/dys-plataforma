@@ -606,7 +606,7 @@ caso("UAT-34", async ({ browser }) => {
   const vigente = consulta(
     `select id from desarrollo.pantallazos where tarea_id = ${id} and retirado_en is null`,
   );
-  for (const quien of ["tramitadora", "adminActuada"] as const) {
+  for (const quien of ["tramitadora", "tramitadoraActuada"] as const) {
     const p = await entrar(browser, quien);
     const panel = await abrirDetalle(p, CON_ERROR);
     const lista = panel.getByRole("list", { name: "Pantallazos de la propuesta" });

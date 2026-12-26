@@ -204,6 +204,6 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-34",
     titulo: "Retirar es solo de la administración general",
     criterio:
-      "DADO un pantallazo, CUANDO lo amplía quien tramita la aplicación, o el administrador general suplantando, ENTONCES no se ofrece retirarlo.",
+      "DADO un pantallazo, CUANDO lo amplía quien tramita la aplicación, o el administrador general actuando como otra persona, ENTONCES no se ofrece retirarlo.",
   },
 ];

@@ -196,8 +196,9 @@ export function registrarPantallazos(t: Tablero, sub: FastifyInstance, preparar:
       .send(leido.flujo);
   });
 
-  // Solo la administración general, una persona y sin suplantar: una máquina no llega (la ruta no se le abre).
-  sub.post("/api/tareas/:id/pantallazos/:pid/retirar", async (request) => {
+  // Solo la administración general, en nombre propio: una máquina recibe 403, sean cuales sean sus alcances.
+  const soloPersonas = { config: { maquina: false } };
+  sub.post("/api/tareas/:id/pantallazos/:pid/retirar", soloPersonas, async (request) => {
     const { id, actor } = await preparar(request, "retirarPantallazo");
     const { motivo } = parsear(retirarPantallazoSchema, request.body);
     const pid = (request.params as { pid: string }).pid;

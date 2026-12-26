@@ -9,6 +9,7 @@ import type { Kysely } from "kysely";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Database } from "../src/server/db.js";
+import { actorDePersona } from "../src/server/reglas.js";
 import { APLICACIONES } from "./ayudas.js";
 import { type Abierto, abrirBanco, type Cliente } from "./maquinas-ayudas.js";
 import { atajos, crearBaseDeDatos, JPEG, PNG, type Quien, vaciar } from "./tablero-ayudas.js";
@@ -295,6 +296,7 @@ describe("quién puede retirar", () => {
   it("quien tramita la aplicación: 403; otra aplicación: 404; sin papel: 403; y nada cambia", async () => {
     const { id, uno } = await conDos("backlog");
     const antes = await foto();
+    lineas.length = 0;
     expect((await retirar(id, uno, { motivo: MOTIVO }, "alfa")).statusCode).toBe(403);
     expect((await retirar(id, uno, { motivo: MOTIVO }, "alfa2")).statusCode).toBe(403);
     expect((await retirar(id, uno, { motivo: MOTIVO }, "beta")).statusCode).toBe(404);
@@ -314,34 +316,43 @@ describe("quién puede retirar", () => {
     expect(await foto()).toBe(antes);
   });
 
-  it("suplantando, en ningún modo: «ver» y «actuar» confirmado dan 403 y nada cambia", async () => {
-    const { id, uno } = await conDos("backlog");
-    const antes = await foto();
-    const actor = { actor_id_lanzadera: "900", actor_nombre: "Persona Prueba09" };
-    const url = `/api/tareas/${id}/pantallazos/${uno}/retirar`;
-    const enVer = await a.banco.pedir(
-      "admin",
-      "POST",
-      url,
-      { motivo: MOTIVO },
-      {
-        pase: { suplantacion: { ...actor, modo: "ver" } },
-      },
-    );
-    expect(enVer.statusCode).toBe(403);
-    const enActuar = await a.banco.pedir(
-      "admin",
-      "POST",
-      url,
-      { motivo: MOTIVO },
-      {
-        pase: { suplantacion: { ...actor, modo: "actuar" } },
-        cabeceras: { "x-confirmar-actuar": "1" },
-      },
-    );
-    expect(enActuar.statusCode).toBe(403);
-    expect(enActuar.json()).toEqual({ error: "No tienes permiso para hacer esto." });
-    expect(await foto()).toBe(antes);
+  it.each(["ver", "actuar"] as const)(
+    "quien administra y suplanta en modo «%s» no puede: 403 y nada cambia",
+    async (modo) => {
+      const { id, uno } = await conDos("backlog");
+      const antes = await foto();
+      const suplantacion = { actor_id_lanzadera: "900", actor_nombre: "Persona Prueba09", modo };
+      const url = `/api/tareas/${id}/pantallazos/${uno}/retirar`;
+      const cabeceras = { "x-confirmar-actuar": "1" };
+      const como = (quien: Quien) =>
+        a.banco.pedir(
+          quien,
+          "POST",
+          url,
+          { motivo: MOTIVO },
+          { pase: { suplantacion }, cabeceras },
+        );
+      expect((await como("alfa")).statusCode).toBe(403);
+      // A otra persona de la administración no se la puede suplantar: el pase no vale.
+      expect((await como("admin")).statusCode).toBe(401);
+      expect(await foto()).toBe(antes);
+    },
+  );
+
+  it("la regla lo niega durante cualquier suplantación, aunque el pase la dejara pasar", () => {
+    const admin = {
+      usuarioId: "1",
+      nombre: "Persona Prueba02",
+      adminGeneral: true,
+      permisosPorAplicacion: {},
+    };
+    const aplicaciones = APLICACIONES as unknown as Parameters<typeof actorDePersona>[1];
+    expect(actorDePersona(admin, aplicaciones).puede("retirarPantallazo", "alfa")).toBe(true);
+    for (const modo of ["ver", "actuar"] as const) {
+      const suplantacion = { actor: { id: "900", nombre: "Persona Prueba09" }, modo };
+      const actor = actorDePersona({ ...admin, suplantacion }, aplicaciones);
+      expect(actor.puede("retirarPantallazo", "alfa"), modo).toBe(false);
+    }
   });
 
   it("si la aplicación ya no está configurada, 409 y nada cambia", async () => {
