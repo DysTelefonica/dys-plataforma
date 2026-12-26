@@ -30,9 +30,9 @@ const filtros = {
   size: z.coerce.number().int().min(1).max(200).default(50),
 };
 
-/** `GET /api/seguimiento/<ámbito>/tareas`: sin `estado`, todas las de NC sin borrar, también las terminadas. */
+/** `GET /api/seguimiento/<ámbito>/tareas`: sin `estado`, todas, también las terminadas y las de NC borradas. */
 export const consultaTareasSchema = z.strictObject({
-  estado: z.enum([PENDIENTES, "SINTERMINAR", "ACTIVA", "PTEREPLANIFICAR", "IRREGULAR"]).optional(),
+  estado: z.enum([PENDIENTES, "ACTIVA", "PTEREPLANIFICAR", "IRREGULAR"]).optional(),
   ...filtros,
 });
 export type ConsultaTareas = z.infer<typeof consultaTareasSchema>;
