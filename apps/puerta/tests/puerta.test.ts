@@ -611,8 +611,9 @@ describe("cabeceras y registros", () => {
     expect(lineas).toContainEqual(
       expect.objectContaining({
         method: "GET",
-        path: "/desarrollo/api/x",
+        kind: "api",
         status: 502,
+        reason: "aplicacion_caida",
         application: "servicios-comunes",
         via: "consulta",
       }),

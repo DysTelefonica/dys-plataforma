@@ -37,6 +37,28 @@ Nunca llegan a una aplicación el pase ni las cookies que envíe el navegador, y
 
 Una navegación sin sesión se envía a `/?volver=<ruta y consulta>`. `volver` va sin codificar y es todo lo que sigue hasta el final de la dirección. La Lanzadera debe comprobar que es una ruta local antes de usarlo.
 
+## Registro
+
+Una línea JSON por petición, sin nada que haya escrito quien llama: no lleva la ruta, porque puede contener un correo o un nombre. La ruta que llega a una aplicación la registra ella, como plantilla y con la misma `correlation_id`.
+
+- `method`: el método, u `OTRO` si no es de los habituales.
+- `kind`: `pagina`, `api` o `salud`.
+- `reason`: por qué no ha llegado a su destino; vacío si ha llegado, responda lo que responda la aplicación.
+
+| `reason`                | Qué ha pasado                                                             |
+| ----------------------- | ------------------------------------------------------------------------- |
+| `ruta_ambigua`          | La ruta se podría entender de dos formas                                  |
+| `ruta_reservada`        | Es una ruta interna de la puerta o de la Lanzadera                        |
+| `aplicacion_sin_ajuste` | La aplicación no está en este despliegue                                  |
+| `sin_sesion`            | Nadie ha entrado en la Lanzadera                                          |
+| `sin_acceso`            | La persona no puede entrar en esa aplicación                              |
+| `aplicacion_caida`      | La aplicación no contesta o corta                                         |
+| `lanzadera_caida`       | La Lanzadera no contesta o falla al preguntarle                           |
+| `demasiado_grande`      | El cuerpo supera el máximo                                                |
+| `peticion_incorrecta`   | nginx no la entiende: cabeceras inválidas o demasiado largas, por ejemplo |
+
+Los mensajes de error de nginx sobre una petición llevan su primera línea entera, así que están apagados (`nginx/nginx.conf`). Solo quedan los de arranque y vida del proceso.
+
 ## Añadir una aplicación
 
 En `nginx/aplicaciones.conf.template`, una línea en `$aplicacion` y otra en `$destino`, con su ajuste `PUERTA_<NOMBRE>`. Las máquinas solo se admiten si se añade a `$admite_maquinas`.
