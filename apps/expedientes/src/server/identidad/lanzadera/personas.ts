@@ -1,4 +1,4 @@
-import type { Kysely, Transaction } from "kysely";
+import { type Kysely, sql, type Transaction } from "kysely";
 import type { Database } from "../../db.js";
 
 export type PersonaDelPase = {
@@ -17,6 +17,13 @@ export const cabeEnLaBase = (idLanzadera: number) => idLanzadera <= MAXIMO;
 
 /** El correo imposible de quien ha suplantado sin haber entrado nunca. */
 const correoProvisional = (idLanzadera: number) => `lanzadera-${idLanzadera}@pase.invalid`;
+
+/**
+ * Condición sobre `expedientes.usuarios` para las listas de personas: fuera la fila provisional ya separada de su
+ * persona (`separarProvisional`), que solo se conserva por la auditoría.
+ */
+export const SIN_SEPARADAS = sql<boolean>`NOT (id_lanzadera IS NULL
+  AND email ~ '^lanzadera-[0-9]+@pase[.]invalid$')`;
 
 /** No es un hash: ninguna contraseña lo cumple en el inicio de sesión provisional. */
 const SIN_CONTRASENA = "!";
