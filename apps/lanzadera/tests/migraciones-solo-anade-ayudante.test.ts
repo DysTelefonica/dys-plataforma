@@ -320,6 +320,17 @@ describe("acepta lo que solo añade o relaja", () => {
   });
 });
 
+describe("esquemas de Access", () => {
+  it.each([
+    ["en una migración nueva", {}],
+    ["en una de partida", { ultimaBase: CAMBIO }],
+  ])("ninguna migración crea un *_legacy: %s", async (_caso, opciones) => {
+    await expect(ejecutar({ [CAMBIO]: "CREATE SCHEMA otra_legacy" }, opciones)).rejects.toThrow(
+      `Migración ${CAMBIO}, objeto otra_legacy: `,
+    );
+  });
+});
+
 describe("entradas inválidas y cadena sin migraciones posteriores", () => {
   it("sin migraciones posteriores aplica la cadena y no comprueba nada", async () => {
     await expect(ejecutar({})).resolves.toEqual({ comprobadas: [] });

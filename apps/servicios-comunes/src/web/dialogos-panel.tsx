@@ -1,5 +1,6 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import type { DetalleTarea, ResumenTarea, Vinculo } from "../shared/tablero";
+import type { DetalleTarea, Pantallazo, ResumenTarea, Vinculo } from "../shared/tablero";
 import { ErrorCampo, ErrorFormulario, enfocar, useAccion } from "./accion";
 import { api } from "./cliente";
 import { useContexto } from "./contexto";
@@ -356,6 +357,94 @@ export function DialogoQuitar({
           </button>
           <button type="submit" className="btn pri dng" disabled={enviando}>
             {enviando ? "Quitando…" : "Quitar el enlace"}
+          </button>
+        </div>
+      </form>
+    </Dialogo>
+  );
+}
+
+/**
+ * Retirar un pantallazo subido por error: solo la administración general, con motivo. El fichero se borra de
+ * verdad; el historial guarda quién, cuándo y por qué. Si falla, lo escrito se conserva y el error se ve.
+ */
+export function DialogoRetirarPantallazo({
+  tarea,
+  pantallazo,
+  numero,
+  grupo,
+  onCerrar,
+}: Base & { tarea: DetalleTarea; pantallazo: Pantallazo; numero: number; grupo: string }) {
+  const { anunciar } = useContexto();
+  const consultas = useQueryClient();
+  const [motivo, setMotivo] = useState("");
+  const [errorMotivo, setErrorMotivo] = useState<string>();
+  const { enviando, error, ejecutar } = useAccion();
+
+  // Si otra persona ya lo ha retirado, la tarea se refresca sola: el aviso queda aunque el diálogo desaparezca.
+  const refrescar = (mensaje: string) => {
+    anunciar(mensaje, true);
+    void consultas.invalidateQueries({ queryKey: ["detalle", tarea.id] });
+    void consultas.invalidateQueries({ queryKey: ["tareas"] });
+  };
+
+  const retirar = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    const v = validarMotivo(motivo, "Retirar un pantallazo exige un motivo.");
+    setErrorMotivo(v.ok ? undefined : v.errores.motivo);
+    if (!v.ok) return enfocar("rp-motivo");
+    const r = await ejecutar(
+      `Retirar el pantallazo ${numero} de ${tarea.codigo}.`,
+      (o) => api.retirarPantallazo(tarea.id, pantallazo.id, { motivo: v.valor }, o),
+      refrescar,
+    );
+    if (r) {
+      anunciar("Pantallazo retirado. Queda en el historial.");
+      onCerrar();
+    }
+  };
+
+  return (
+    <Dialogo idTitulo="rp-t" clase="dlg" cerrable={!enviando} onCerrar={onCerrar}>
+      <form noValidate onSubmit={retirar} style={{ padding: 20 }}>
+        <h2 id="rp-t" tabIndex={-1}>
+          Retirar el pantallazo {numero} ({grupo})
+        </h2>
+        <p className="sub" style={{ marginBottom: 12 }}>
+          {tarea.codigo}. El historial guarda quién lo retira, cuándo y por qué, sin el nombre del
+          fichero.
+        </p>
+        <p className="note amb">
+          <span>
+            <b>
+              El fichero se borra y no se puede recuperar desde aquí. Las copias de seguridad
+              anteriores lo conservan.
+            </b>
+          </span>
+        </p>
+        <p className="note amb">
+          <span>
+            <b>No escriba en el motivo los datos que quiere retirar.</b>
+          </span>
+        </p>
+        <div className="fld">
+          <label htmlFor="rp-motivo">Motivo</label>
+          <input
+            id="rp-motivo"
+            value={motivo}
+            aria-describedby="rp-e-motivo"
+            aria-invalid={errorMotivo ? true : undefined}
+            onChange={(ev) => setMotivo(ev.target.value)}
+          />
+          <ErrorCampo id="rp-e-motivo" mensaje={errorMotivo} />
+        </div>
+        <ErrorFormulario mensaje={error} />
+        <div className="acts">
+          <button type="button" className="btn" disabled={enviando} onClick={onCerrar}>
+            Cancelar
+          </button>
+          <button type="submit" className="btn pri dng" disabled={enviando}>
+            {enviando ? "Retirando…" : "Retirar el pantallazo"}
           </button>
         </div>
       </form>

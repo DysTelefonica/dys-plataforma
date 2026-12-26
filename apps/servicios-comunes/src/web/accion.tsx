@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { DetalleTarea } from "../shared/tablero";
 import { CANCELADA, useContexto } from "./contexto";
-import { mensajeDe } from "./errores";
+import { ErrorApi, mensajeDe } from "./errores";
 
 /**
  * Una escritura que devuelve el detalle de la tarea: solo corre una vez a la vez (un doble clic no
@@ -16,6 +16,8 @@ export function useAccion() {
   async function ejecutar(
     descripcion: string,
     accion: (opciones: { confirmarActuar?: boolean }) => Promise<DetalleTarea>,
+    /** Otra persona se ha adelantado (409): recibe el motivo, para refrescar lo que se ve. */
+    alConflicto?: (motivo: string) => void,
   ): Promise<DetalleTarea | null> {
     if (ocupada.current) return null;
     ocupada.current = true;
@@ -28,6 +30,7 @@ export function useAccion() {
       return r;
     } catch (e) {
       setError(mensajeDe(e, true));
+      if (e instanceof ErrorApi && e.estado === 409) alConflicto?.(mensajeDe(e, true));
       return null;
     } finally {
       ocupada.current = false;

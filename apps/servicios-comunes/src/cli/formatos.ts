@@ -3,6 +3,7 @@ import {
   type Columna,
   type DetalleTarea,
   ETIQUETA_COLUMNA,
+  estaRetirado,
   type ResumenTarea,
   type Vinculo,
 } from "../shared/tablero.js";
@@ -63,8 +64,11 @@ export function textoDetalle(t: DetalleTarea, todo: boolean): string[] {
       );
     }
   }
+  // Uno retirado ya no se sirve: no se cuenta ni se lista, solo se dice cuántos hay.
+  const disponibles = t.pantallazos.filter((p) => !estaRetirado(p));
+  const retirados = t.pantallazos.length - disponibles.length;
   l.push(
-    `Pantallazos: ${t.pantallazos.length}${t.pantallazos.length > 0 ? ` (ids ${t.pantallazos.map((p) => p.id).join(", ")}) · se bajan con --descargar <carpeta>` : ""}`,
+    `Pantallazos: ${disponibles.length}${disponibles.length > 0 ? ` (ids ${disponibles.map((p) => p.id).join(", ")}) · se bajan con --descargar <carpeta>` : ""}${retirados > 0 ? ` · Retirados: ${retirados}` : ""}`,
   );
   const comentarios = t.movimientos.filter((m) => m.tipo === "comentario");
   l.push(`Comentarios: ${comentarios.length}`);
