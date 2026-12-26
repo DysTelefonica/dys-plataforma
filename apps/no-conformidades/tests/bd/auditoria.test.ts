@@ -8,21 +8,29 @@ beforeAll(async () => {
 });
 afterAll(() => bd.cerrar());
 
-const anotar = (actor: number | null, sujeto: number | null, modo: string) =>
-  sql`INSERT INTO noconformidades.auditoria (momento, actor_id, sujeto_id, modo, metodo, ruta)
-      VALUES (now(), ${actor}, ${sujeto}, ${modo}, 'GET', '/api/me')`.execute(bd.db);
+const anotar = (
+  actor: number | null,
+  sujeto: number | null,
+  modo: string,
+  correlacion: string | null = "c1",
+) =>
+  sql`INSERT INTO noconformidades.auditoria (momento, actor_id, sujeto_id, modo, metodo, ruta, correlacion)
+      VALUES (now(), ${actor}, ${sujeto}, ${modo}, 'GET', '/api/me', ${correlacion})`.execute(
+    bd.db,
+  );
 
-it("guarda a las dos personas por su identificador, con el resultado pendiente", async () => {
+it("guarda a las dos personas por su identificador, con la correlación de la petición", async () => {
   await anotar(1, 2, "ver");
-  const { rows } = await sql`SELECT actor_id, sujeto_id, modo, resultado
+  const { rows } = await sql`SELECT actor_id, sujeto_id, modo, correlacion
     FROM noconformidades.auditoria`.execute(bd.db);
-  expect(rows).toEqual([{ actor_id: 1, sujeto_id: 2, modo: "ver", resultado: null }]);
+  expect(rows).toEqual([{ actor_id: 1, sujeto_id: 2, modo: "ver", correlacion: "c1" }]);
 });
 
 it.each([
   ["sin quien actúa", null, 2, "ver"],
   ["sin la persona vista", 1, null, "ver"],
   ["con otro modo", 1, 2, "editar"],
-])("rechaza una fila %s", async (_caso, actor, sujeto, modo) => {
-  await expect(anotar(actor, sujeto, modo)).rejects.toThrow();
+  ["sin correlación", 1, 2, "ver", null],
+])("rechaza una fila %s", async (_caso, actor, sujeto, modo, correlacion?: string | null) => {
+  await expect(anotar(actor, sujeto, modo, correlacion)).rejects.toThrow();
 });

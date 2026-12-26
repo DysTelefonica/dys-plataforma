@@ -6,9 +6,11 @@ export const meSchema = z.object({
   rol: z.enum(["administrador", "calidad", "tecnico"]),
   /** Si puede usar el tablero de «Mejoras y propuestas». */
   tablero: z.boolean(),
+  /** Solo si otra persona está viendo la aplicación como ella, en solo lectura: el nombre de quien mira. */
+  suplantacion: z.object({ actor: z.string() }).optional(),
 });
 
 export type Me = z.infer<typeof meSchema>;
 
-/** El `codigo` del rechazo (403) a quien está viendo o actuando como otra persona. */
+/** El `codigo` del rechazo (403) a quien viene como otra persona en un modo que no se admite. */
 export const SUPLANTACION = "suplantacion";

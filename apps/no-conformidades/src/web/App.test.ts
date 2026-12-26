@@ -45,6 +45,17 @@ describe("página de inicio", () => {
     expect(html).not.toContain('role="alert"');
   });
 
+  it("viendo como otra persona, avisa de quién es, de quién mira y de que es solo lectura", () => {
+    const html = pintar({ ...ME, suplantacion: { actor: "Persona Prueba09" } });
+    const aviso = /<section class="vbar".*?<\/section>/.exec(html)?.[0] ?? "";
+    expect(aviso.replace(/<[^>]*>/g, "")).toBe(
+      "Ver como: está viendo No Conformidades como Persona Prueba01 · Solo lectura · Quien mira es Persona Prueba09Salir desde la Lanzadera",
+    );
+    expect(aviso).toContain('href="/"');
+    expect(html).toContain(MENU);
+    expect(pintar(ME)).not.toContain("vbar");
+  });
+
   it("sin sesión, lo dice y lleva a la Lanzadera", () => {
     const html = pintar(undefined, new ErrorApi(401));
     expect(html).toContain("No ha iniciado sesión.");
@@ -80,7 +91,7 @@ describe("página de inicio", () => {
     (_caso, me) => {
       const html = pintar(me, new ErrorApi(403, "suplantacion"));
       expect(html).toContain(
-        "<b>No se puede entrar en No Conformidades mientras ve o actúa como otra persona.</b> Salga antes de ese modo en la Lanzadera.",
+        "<b>No se puede entrar en No Conformidades con este modo de ver o actuar como otra persona.</b> Salga antes de ese modo en la Lanzadera.",
       );
       expect(html).toContain(LANZADERA);
       expect(html).not.toMatch(/No tiene acceso|sesión|Persona Prueba01/);

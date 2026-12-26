@@ -81,6 +81,37 @@ a {
 .skip:focus {
   top: 8px;
 }
+/* «Ver como»: los colores del aviso de Expedientes */
+.vbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 24px;
+  background: #ffcf33;
+  color: #2b1a00;
+  border-bottom: 3px solid #7a4a00;
+  font-size: 15px;
+}
+.vbar p {
+  flex: 1 1 240px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.vbar a {
+  padding: 6px 16px;
+  border-radius: 8px;
+  background: #2b1a00;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.vbar :focus-visible {
+  outline-color: #2b1a00;
+}
 .top {
   background: var(--navy);
   color: #fff;

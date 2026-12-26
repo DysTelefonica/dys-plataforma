@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   DummyDriver,
   Kysely,
@@ -61,4 +63,30 @@ it.each([
   'alter table "a" alter column "b" set data type text',
 ])("la prueba reconoce «%s»", (sentencia) => {
   expect(sentencia).toMatch(PROHIBIDO);
+});
+
+/** Cambiar o borrar filas de `noconformidades.auditoria`, con Kysely o con SQL. */
+const CAMBIA_AUDITORIA =
+  /(?:updateTable|deleteFrom|mergeInto|\bupdate|\bdelete\s+from|\btruncate(?:\s+table)?|\bmerge\s+into)[\s("'`]+(?:only\s+)?["']?(?:noconformidades["']?\.["']?)?auditoria\b/i;
+
+it("el servidor solo añade filas a la auditoría: ningún fichero las cambia ni las borra", () => {
+  const raiz = join(import.meta.dirname, "..", "src", "server");
+  const ficheros = readdirSync(raiz, { recursive: true, encoding: "utf8" }).filter((f) =>
+    f.endsWith(".ts"),
+  );
+  expect(ficheros).toContain("control-suplantacion.ts");
+  expect(
+    ficheros.filter((f) => CAMBIA_AUDITORIA.test(readFileSync(join(raiz, f), "utf8"))),
+  ).toEqual([]);
+});
+
+it.each([
+  'db.updateTable("noconformidades.auditoria")',
+  'db\n  .deleteFrom("noconformidades.auditoria")',
+  'db.withSchema("noconformidades").deleteFrom("auditoria")',
+  "UPDATE noconformidades.auditoria SET ruta = 'x'",
+  'delete from "noconformidades"."auditoria"',
+  "TRUNCATE TABLE noconformidades.auditoria",
+])("la prueba reconoce el cambio «%s»", (texto) => {
+  expect(texto).toMatch(CAMBIA_AUDITORIA);
 });
