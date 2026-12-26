@@ -161,8 +161,8 @@ describe("migraciones en el PostgreSQL común: la web nunca ejecuta DDL sobre *_
         expect(await leer("public.kysely_migration")).toEqual(antiguo);
       }
       expect(await huella(bd)).toEqual(antes);
-      // La web no deshace migraciones de la réplica.
-      expect((await crearMigratorWeb(bd.db).migrateDown()).error).toBeDefined();
+      // La web no deshace migraciones de la réplica: volver a la 0009 pasa por ellas, falla y no cambia nada.
+      expect((await crearMigratorWeb(bd.db).migrateTo("0009_mapeo_lanzadera")).error).toBeDefined();
       expect(await huella(bd)).toEqual(antes);
     } finally {
       await bd.cerrar();
