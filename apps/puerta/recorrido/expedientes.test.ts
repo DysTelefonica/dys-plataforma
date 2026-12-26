@@ -71,6 +71,13 @@ const escribir = async (cookie: string, cabeceras: Record<string, string> = {}) 
   ).estado;
 const CONFIRMAR = { "X-Confirmar-Actuar": "1" };
 
+it("sin servicios comunes instalados, lo que pregunta el menú de la Lanzadera da 404", async () => {
+  for (const ruta of ["/desarrollo/api/me", "/desarrollo/api/catalogos"]) {
+    expect((await con(admin, ruta)).estado, ruta).toBe(404);
+  }
+  expect((await con(admin, "/api/me")).estado).toBe(200);
+});
+
 it("sin sesión no se entra, y el acceso propio de Expedientes ya no existe", async () => {
   expect((await e.ir("/expedientes/api/me")).estado).toBe(401);
   const login = await con(administra.cookie, "/expedientes/api/auth/login", {
