@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { APLICACIONES, aprobar, resumen } from "../aprobar-pruebas.mjs";
 
@@ -55,10 +55,19 @@ test("la primera vez no hay etiqueta anterior", () => {
   assert.equal(estado.pruebas, A);
 });
 
-test("aprueba No Conformidades, que todavía no lleva migraciones", () => {
-  const { estado, ejecutar } = mundo({ pruebas: A, imagen: "no-conformidades-web" });
-  assert.match(resumen(aprobar("no-conformidades", version(B), ejecutar)), /no hay migraciones/);
+test("aprueba la puerta, que no guarda datos", () => {
+  const { estado, ejecutar } = mundo({ pruebas: A, imagen: "plataforma-puerta" });
+  assert.match(resumen(aprobar("puerta", version(B), ejecutar)), /no hay migraciones/);
   assert.equal(estado.pruebas, B);
+});
+
+test("toda aplicación con migraciones tiene su carpeta en la lista", () => {
+  const raiz = new URL("../../", import.meta.url);
+  for (const aplicacion of readdirSync(new URL("apps/", raiz))) {
+    const carpeta = `apps/${aplicacion}/src/server/migrations`;
+    // Sin ella, la aprobación diría que no hay migraciones y dejaría volver atrás.
+    if (existsSync(new URL(carpeta, raiz))) assert.equal(APLICACIONES[aplicacion]?.migraciones, carpeta, aplicacion);
+  }
 });
 
 test("el flujo ofrece las mismas aplicaciones que conoce el guion", () => {
