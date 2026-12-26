@@ -21,6 +21,7 @@ afterAll(async () => {
 const TABLAS = [
   "desarrollo.catalogo_participantes",
   "desarrollo.catalogo_respuestas",
+  "desarrollo.catalogo_respuestas_quitadas",
   "desarrollo.catalogo_suplantaciones",
   "desarrollo.clientes",
   "desarrollo.clientes_movimientos",
@@ -194,14 +195,11 @@ describe("migración 0002: tablero", () => {
 
   it("down (solo en test) deshace la migración y up la rehace", async () => {
     const migrator = crearMigrator(bd.db);
-    // Las posteriores (retirar pantallazos, catálogo y clientes) y después la del tablero.
-    expect((await migrator.migrateDown()).error).toBeUndefined();
-    expect((await migrator.migrateDown()).error).toBeUndefined();
-    expect((await migrator.migrateDown()).error).toBeUndefined();
-    expect((await migrator.migrateDown()).error).toBeUndefined();
+    // Las posteriores y después la del tablero.
+    expect((await migrator.migrateTo("0001_esquema")).error).toBeUndefined();
     const { rows } = await sql<{ n: number }>`
       SELECT count(*)::int AS n FROM information_schema.tables
-      WHERE table_schema = 'desarrollo' AND table_name IN ('catalogo_participantes','catalogo_respuestas','catalogo_suplantaciones','clientes','clientes_movimientos','tareas','rondas','vinculos','movimientos','pantallazos')`.execute(
+      WHERE table_schema = 'desarrollo' AND table_name IN ('catalogo_participantes','catalogo_respuestas','catalogo_respuestas_quitadas','catalogo_suplantaciones','clientes','clientes_movimientos','tareas','rondas','vinculos','movimientos','pantallazos')`.execute(
       bd.db,
     );
     expect(rows[0]?.n).toBe(0);
@@ -334,7 +332,7 @@ describe("migración 0005: retirar un pantallazo", () => {
   it("down (solo en test) quita la columna y el tipo, y up los rehace", async () => {
     const id = (await insertarTarea()).rows[0]?.id as number;
     const migrator = crearMigrator(bd.db);
-    expect((await migrator.migrateDown()).error).toBeUndefined();
+    expect((await migrator.migrateTo("0004_catalogo")).error).toBeUndefined();
     expect((await columna()).rows).toEqual([]);
     await expect(movimiento(id, "retirar_pantallazo")).rejects.toThrow(/movimientos_tipo_valido/);
     await expect(movimiento(id, "vincular_tarde")).resolves.toBeDefined();

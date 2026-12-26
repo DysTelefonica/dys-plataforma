@@ -122,16 +122,18 @@ Las demás aplicaciones pueden enlazar a estas, que no cambian. `<clave>` es la 
 
 Responde cualquier persona que entre en la aplicación, aunque no tenga papel en el tablero. Una aplicación a la que no entra responde 404, igual que una que no existe. Las máquinas no leen ni responden (403).
 
-| Método y ruta                                          | Qué hace                                                                                                         |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `GET /api/catalogos`                                   | Los catálogos de la persona, con cuántas funciones ha respondido.                                                |
-| `GET /api/catalogos/:aplicacion`                       | El cuestionario y sus respuestas.                                                                                |
-| `PUT /api/catalogos/:aplicacion/respuestas/:funcionId` | `{ decision, comentario }`: `queda`, `depreca`, `nose` o `null`. Sin decisión ni comentario, borra la respuesta. |
-| `PUT /api/catalogos/:aplicacion/terminado`             | `{ terminado }`: marca o desmarca «He terminado».                                                                |
-| `GET /api/catalogos/:aplicacion/resultados`            | Solo administrador general: progreso de quien ha participado, cuentas por función y comentarios.                 |
-| `GET /api/catalogos/:aplicacion/resultados.xlsx`       | Solo administrador general: una fila por persona y función respondida, con un aviso arriba.                      |
+| Método y ruta                                          | Qué hace                                                                                               |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `GET /api/catalogos`                                   | Los catálogos de la persona, con cuántas funciones ha respondido.                                      |
+| `GET /api/catalogos/:aplicacion`                       | El cuestionario y sus respuestas.                                                                      |
+| `PUT /api/catalogos/:aplicacion/respuestas/:funcionId` | `{ decision, comentario }`: `queda`, `depreca`, `nose` o `null`. Sin decisión ni comentario, la quita. |
+| `PUT /api/catalogos/:aplicacion/terminado`             | `{ terminado }`: marca o desmarca «He terminado».                                                      |
+| `GET /api/catalogos/:aplicacion/resultados`            | Solo administrador general: progreso de quien ha participado, cuentas por función y comentarios.       |
+| `GET /api/catalogos/:aplicacion/resultados.xlsx`       | Solo administrador general: una fila por persona y función respondida, con un aviso arriba.            |
 
 La pantalla está en `/desarrollo/catalogo` (con un solo catálogo lo abre; con varios, los lista) y en `/desarrollo/catalogo/<clave>`; los resultados, en `/desarrollo/catalogo/<clave>/resultados`. No hay botón de guardar: cada respuesta se guarda sola. Con «Actuar como» no pide confirmación por respuesta; un aviso fijo dice en nombre de quién se responde.
+
+Una respuesta que se deja en blanco ya no cuenta ni se enseña, pero lo que había no se pierde: queda en `desarrollo.catalogo_respuestas_quitadas`, con la persona, la función, la decisión, el comentario y los dos momentos. Solo se añaden filas, y ninguna ruta la lee. Cambiar una respuesta por otra no guarda la anterior.
 
 Lo respondido con «Actuar como» queda además en `desarrollo.catalogo_suplantaciones`, con las dos personas.
 

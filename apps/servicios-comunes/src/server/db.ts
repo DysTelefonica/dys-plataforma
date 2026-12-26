@@ -118,6 +118,19 @@ export type CatalogoRespuestasTable = {
   actualizada_en: Marca;
 };
 
+/** Lo que decía una respuesta cuando se dejó en blanco: solo se añaden filas. */
+export type CatalogoRespuestasQuitadasTable = {
+  id: Generated<number>;
+  aplicacion: string;
+  usuario_id: string;
+  funcion_id: string;
+  decision: Decision | null;
+  comentario: string;
+  version: string;
+  respondida_en: Marca;
+  quitada_en: Marca;
+};
+
 export type CatalogoSuplantacionesTable = {
   id: Generated<number>;
   aplicacion: string;
@@ -140,6 +153,7 @@ export type Database = {
   "desarrollo.clientes_movimientos": ClientesMovimientosTable;
   "desarrollo.catalogo_participantes": CatalogoParticipantesTable;
   "desarrollo.catalogo_respuestas": CatalogoRespuestasTable;
+  "desarrollo.catalogo_respuestas_quitadas": CatalogoRespuestasQuitadasTable;
   "desarrollo.catalogo_suplantaciones": CatalogoSuplantacionesTable;
 };
 

@@ -196,14 +196,24 @@ export async function registrarCatalogos(
           identidad,
           aplicacion,
           { accion: "responder", funcionId },
-          (trx, momento) => {
+          async (trx, momento) => {
             if (decision === null && comentario === "") {
-              return trx
+              const habia = await trx
                 .deleteFrom("desarrollo.catalogo_respuestas")
                 .where("aplicacion", "=", aplicacion)
                 .where("usuario_id", "=", identidad.usuarioId)
                 .where("funcion_id", "=", funcionId)
-                .execute();
+                .returningAll()
+                .executeTakeFirst();
+              // Deja de contar, pero lo que había se guarda. Repetirlo no encuentra nada que guardar.
+              if (habia) {
+                const { actualizada_en: respondida_en, ...respuesta } = habia;
+                await trx
+                  .insertInto("desarrollo.catalogo_respuestas_quitadas")
+                  .values({ ...respuesta, respondida_en, quitada_en: momento })
+                  .execute();
+              }
+              return;
             }
             const valores = {
               decision,

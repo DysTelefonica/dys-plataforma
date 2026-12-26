@@ -44,7 +44,7 @@ afterAll(async () => {
   await rm(carpeta, { recursive: true, force: true });
 });
 beforeEach(async () => {
-  await sql`TRUNCATE desarrollo.catalogo_participantes, desarrollo.catalogo_suplantaciones CASCADE`.execute(
+  await sql`TRUNCATE desarrollo.catalogo_participantes, desarrollo.catalogo_respuestas_quitadas, desarrollo.catalogo_suplantaciones CASCADE`.execute(
     bd.db,
   );
 });
@@ -192,12 +192,66 @@ describe("responder", () => {
     });
   });
 
-  it("sin decisión ni comentario borra la respuesta", async () => {
-    await responder("alfa", "alfa", "INV-001", { decision: "queda" });
+  const quitadas = () =>
+    bd.db.selectFrom("desarrollo.catalogo_respuestas_quitadas").selectAll().orderBy("id").execute();
+
+  it("sin decisión ni comentario quita la respuesta y guarda lo que había", async () => {
+    await responder("alfa", "alfa", "INV-001", { decision: "queda", comentario: "La uso." });
     await responder("alfa", "alfa", "INV-002", { decision: null, comentario: "Dudas." });
     const res = await responder("alfa", "alfa", "INV-001", { decision: null });
     expect(res.json()).toEqual({ decision: null, comentario: "" });
     expect((await foto()).respuestas.map((r) => r.funcion_id)).toEqual(["INV-002"]);
+    const version = inventado("alfa").version;
+    const comun = { aplicacion: "alfa", usuario_id: "2", version };
+    const momentos = { respondida_en: AHORA, quitada_en: AHORA };
+    const sinId = async () => (await quitadas()).map(({ id: _id, ...q }) => q);
+    const primera = {
+      ...comun,
+      funcion_id: "INV-001",
+      decision: "queda",
+      comentario: "La uso.",
+      ...momentos,
+    };
+    expect(await sinId()).toEqual([primera]);
+
+    // En los resultados cuenta como sin responder.
+    const { resultados, personas } = (
+      await b.pedir("admin", "GET", "/api/catalogos/alfa/resultados")
+    ).json();
+    expect(resultados.find((r: { id: string }) => r.id === "INV-001")).toMatchObject({
+      queda: 0,
+      sinRespuesta: 1,
+      comentarios: [],
+    });
+    expect(personas[0].respondidas).toBe(0);
+
+    // Repetirlo no añade nada; responder y volver a quitar añade otra, y la primera sigue igual.
+    await responder("alfa", "alfa", "INV-001", { decision: null });
+    expect(await sinId()).toEqual([primera]);
+    await responder("alfa", "alfa", "INV-001", { decision: "nose" });
+    await responder("alfa", "alfa", "INV-001", { decision: null });
+    expect(await sinId()).toEqual([primera, { ...primera, decision: "nose", comentario: "" }]);
+  });
+
+  it("quitar una respuesta que no existe no guarda nada", async () => {
+    await responder("alfa", "alfa", "INV-001", { decision: null });
+    expect(await quitadas()).toEqual([]);
+  });
+
+  it("si no se puede guardar lo que había, la respuesta no se quita", async () => {
+    await responder("alfa", "alfa", "INV-001", { decision: "queda" });
+    const antes = await foto();
+    await sql`ALTER TABLE desarrollo.catalogo_respuestas_quitadas
+      ADD CONSTRAINT prueba_falla CHECK (funcion_id <> 'INV-001')`.execute(bd.db);
+    try {
+      const res = await responder("alfa", "alfa", "INV-001", { decision: null });
+      expect(res.statusCode).toBe(500);
+    } finally {
+      await sql`ALTER TABLE desarrollo.catalogo_respuestas_quitadas DROP CONSTRAINT prueba_falla`.execute(
+        bd.db,
+      );
+    }
+    expect(await foto()).toEqual(antes);
   });
 
   it("cada persona y cada aplicación tienen sus respuestas aparte", async () => {
