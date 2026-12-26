@@ -85,7 +85,8 @@ export const paginaNcAuditoriaSchema = z.object({
       auditoria: z.string(),
       numero: z.string(),
       descripcion: z.string(),
-      tipo: z.enum(TIPOS_NC),
+      /** Uno de `TITULOS_TIPO`; la base admite otros y ninguno, que salen como están o vacíos. */
+      tipo: z.string(),
       responsable: z.string(),
       estado: z.enum(ESTADOS),
       /** AAAA-MM-DD. */

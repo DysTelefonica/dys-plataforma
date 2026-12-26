@@ -168,6 +168,20 @@ describe("las NC de auditoría", () => {
     expect((await buscar("tipo=OB")).enOtrosEstados).toBeNull();
   });
 
+  it("un tipo vacío o desconocido no rompe la lista: sale vacío o como está guardado", async () => {
+    await sql`INSERT INTO noconformidades_legacy.tbnoconformidadesauditoria
+      (id, tipo, causaraiz, requierecontroleficacia)
+      VALUES (11, NULL, '', ''), (12, 'XX', '', '')`.execute(bd.db);
+    try {
+      const { items } = await buscar("sort=tipo");
+      expect(items).toHaveLength(8);
+      expect([11, 12].map((id) => items.find((i) => i.id === id)?.tipo)).toEqual(["", "XX"]);
+    } finally {
+      await sql`DELETE FROM noconformidades_legacy.tbnoconformidadesauditoria
+        WHERE id IN (11, 12)`.execute(bd.db);
+    }
+  });
+
   it("dentro de una auditoría, el número 10 va detrás del 1", async () => {
     const { items } = await buscar("auditoria=1&tipo=NC&sort=auditoria&dir=asc");
     expect(items.map((i) => i.numero)).toEqual(["1", "10"]);
