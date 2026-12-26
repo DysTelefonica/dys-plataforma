@@ -1,4 +1,4 @@
-export { adaptadorAnexosFs } from "./fs.js";
+export { adaptadorAnexosFs, limpiarTemporales } from "./fs.js";
 export {
   type CausaAlmacenAnexos,
   ErrorAlmacenAnexos,

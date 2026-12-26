@@ -1,8 +1,18 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  symlink,
+  utimes,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough, Readable } from "node:stream";
-import { adaptadorAnexosFs, ErrorAlmacenAnexos } from "@dys/almacen-ficheros";
+import { adaptadorAnexosFs, ErrorAlmacenAnexos, limpiarTemporales } from "@dys/almacen-ficheros";
 import { contratoAlmacenAnexos, flujoQueFalla } from "@dys/almacen-ficheros/contrato";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { crearAlmacenAnexos } from "../src/server/almacen-anexos/index.js";
@@ -186,6 +196,97 @@ describe("adaptador de carpeta", () => {
       .guardar("ANEXOS/../../fuera.pdf", Readable.from(["x"]))
       .catch(() => {});
     expect(await readdir(base)).toEqual(["raiz"]);
+  });
+});
+
+describe("enlaces dentro de la carpeta", () => {
+  const CLAVE = "ANEXOS/00042/acta.pdf";
+  const rechazo = { causa: "clave-invalida" };
+
+  /** Ninguna operación pasa por el enlace, y lo que hay al otro lado queda como estaba. */
+  async function comprobarRechazo(fuera: string) {
+    const a = adaptadorAnexosFs(raiz);
+    await expect(a.leer(CLAVE)).rejects.toMatchObject(rechazo);
+    await expect(a.existe(CLAVE)).rejects.toMatchObject(rechazo);
+    await expect(a.borrar(CLAVE)).rejects.toMatchObject(rechazo);
+    for (const sobrescribir of [false, true]) {
+      await expect(
+        a.guardar(CLAVE, Readable.from(["otro"]), { sobrescribir }),
+      ).rejects.toMatchObject(rechazo);
+    }
+    expect(await readdir(fuera)).toEqual(["acta.pdf"]);
+    expect(await readFile(join(fuera, "acta.pdf"), "utf8")).toBe("ajeno");
+  }
+
+  let fuera: string;
+  beforeEach(async () => {
+    fuera = join(base, "fuera");
+    await mkdir(fuera);
+    await writeFile(join(fuera, "acta.pdf"), "ajeno");
+    await mkdir(join(raiz, "ANEXOS"));
+  });
+
+  it("una carpeta que es un enlace se rechaza", async () => {
+    await symlink(fuera, join(raiz, "ANEXOS", "00042"), "junction");
+    await comprobarRechazo(fuera);
+  });
+
+  // En Windows, enlazar un fichero exige un permiso especial.
+  it.skipIf(process.platform === "win32")("un fichero que es un enlace se rechaza", async () => {
+    await mkdir(join(raiz, "ANEXOS", "00042"));
+    await symlink(join(fuera, "acta.pdf"), join(raiz, "ANEXOS", "00042", "acta.pdf"));
+    await comprobarRechazo(fuera);
+  });
+
+  it("la raíz sí puede ser un enlace: la elige quien instala", async () => {
+    const enlazada = join(base, "enlazada");
+    await symlink(raiz, enlazada, "junction");
+    const a = adaptadorAnexosFs(enlazada);
+    await a.guardar(CLAVE, Readable.from(["x"]));
+    expect(await a.existe(CLAVE)).toBe(true);
+    await a.borrar(CLAVE);
+    expect(await a.existe(CLAVE)).toBe(false);
+  });
+});
+
+describe("limpiarTemporales", () => {
+  const PROPIO = ".0b7c1f0e-3c1d-4b52-9a57-1f2e3d4c5b6a.tmp";
+  const DIA = 24 * 60 * 60 * 1000;
+  const ahora = new Date("2026-06-15T12:00:00Z");
+  /** Un fichero de `antiguedad` milisegundos. */
+  const dejar = async (dir: string, nombre: string, antiguedad: number) => {
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, nombre), "x");
+    const fecha = new Date(ahora.getTime() - antiguedad);
+    await utimes(join(dir, nombre), fecha, fecha);
+  };
+
+  it("borra los propios con más de un día, a cualquier profundidad, y nada más", async () => {
+    const dir = join(raiz, "ANEXOS", "00042");
+    const enCurso = ".1b7c1f0e-3c1d-4b52-9a57-1f2e3d4c5b6a.tmp";
+    const ajenos = ["informe.tmp", ".notas.tmp", `copia${PROPIO}`, "acta.pdf"];
+    await dejar(raiz, PROPIO, DIA + 1000);
+    await dejar(dir, PROPIO, DIA + 1000);
+    await dejar(dir, enCurso, DIA - 1000);
+    for (const nombre of ajenos) await dejar(dir, nombre, 90 * DIA);
+    expect(await limpiarTemporales(raiz, ahora)).toEqual({ borrados: 2, fallidos: 0 });
+    expect((await readdir(dir)).sort()).toEqual([enCurso, ...ajenos].sort());
+    expect(await readdir(raiz)).toEqual(["ANEXOS"]);
+  });
+
+  it("no entra en los enlaces", async () => {
+    const fuera = join(base, "fuera");
+    await dejar(fuera, PROPIO, 90 * DIA);
+    await symlink(fuera, join(raiz, "enlace"), "junction");
+    expect(await limpiarTemporales(raiz, ahora)).toEqual({ borrados: 0, fallidos: 0 });
+    expect(await readdir(fuera)).toEqual([PROPIO]);
+  });
+
+  it("lo que no se puede mirar se cuenta como fallido, sin lanzar", async () => {
+    expect(await limpiarTemporales(join(base, "no-montada"), ahora)).toEqual({
+      borrados: 0,
+      fallidos: 1,
+    });
   });
 });
 
