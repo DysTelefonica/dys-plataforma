@@ -1,6 +1,11 @@
-import { PassThrough } from "node:stream";
-import ExcelJS from "exceljs";
-import type { FastifyInstance, FastifyReply } from "fastify";
+import {
+  type ColumnaXlsx,
+  errorDeTope,
+  type LibroXlsx,
+  MAX_FILAS_EXPORTACION,
+  responderXlsx,
+} from "@dys/excel";
+import type { FastifyInstance } from "fastify";
 import { type Kysely, type RawBuilder, sql } from "kysely";
 import type { Consulta } from "../shared/busqueda.js";
 import { ESTADO_TEXTO } from "../shared/estados.js";
@@ -10,26 +15,7 @@ import { DESDE_BANDEJA, dia, errorDeConsulta, filtrarYOrdenar, plegar } from "./
 import { hoyEnMadrid } from "./fechas.js";
 import { NOMBRE_CALIDAD, NOMBRE_SEGURIDAD, nombreVisible, PERSONAS } from "./nombres-personas.js";
 
-/** Tope de filas de una exportación; por encima, 400 y se pide acotar la búsqueda. */
-export const MAX_FILAS_EXPORTACION = 10_000;
-
-const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-const FORMATO_FECHA = "dd/mm/yyyy";
-const FORMATO_EUROS = '#,##0.00 "€"';
-
-type Tipo = "texto" | "numero" | "fecha" | "euros";
-type Columna = {
-  cabecera: string;
-  expr: RawBuilder<unknown>;
-  tipo: Tipo;
-  ancho?: number;
-  /** Lo que se escribe en la celda cuando no es el valor tal cual de la BD. */
-  convertir?: (valor: string | number | null) => string | number | null;
-};
-
-/** Lo que `responderXlsx` necesita de una columna para escribir el libro. */
-export type ColumnaXlsx = Pick<Columna, "cabecera" | "tipo" | "ancho" | "convertir">;
-export type LibroXlsx = { hoja: string; columnas: ColumnaXlsx[] };
+type Columna = ColumnaXlsx & { expr: RawBuilder<unknown> };
 
 const e = (columna: string): RawBuilder<unknown> => sql.ref(`e.${columna}`);
 const fecha = (cabecera: string, columna: string): Columna => ({
@@ -260,25 +246,6 @@ const COLUMNAS_SIMPLE: Columna[] = CABECERAS_SIMPLE.map((cabecera) => {
   return columna;
 });
 
-const FORMATO: Record<Tipo, string | undefined> = {
-  texto: undefined,
-  numero: undefined,
-  fecha: FORMATO_FECHA,
-  euros: FORMATO_EUROS,
-};
-
-/** El valor de la celda: `YYYY-MM-DD` es una fecha de verdad (a medianoche UTC) y no un texto. */
-function celda(columna: ColumnaXlsx, bruto: string | number | null): ExcelJS.CellValue {
-  const valor = columna.convertir ? columna.convertir(bruto) : bruto;
-  if (valor === null || valor === "") return null;
-  if (columna.tipo === "fecha") return new Date(`${valor}T00:00:00Z`);
-  if (columna.tipo === "numero" || columna.tipo === "euros") {
-    const n = Number(valor);
-    return Number.isFinite(n) ? n : String(valor);
-  }
-  return String(valor);
-}
-
 /** Un informe: su libro y el `SELECT` de sus columnas (alias `c0..cN`, más `id_fila` con el id del expediente). */
 export type Informe = {
   libro: LibroXlsx;
@@ -302,47 +269,6 @@ export const INFORMES: Record<Consulta, Informe> = {
   simple: informeDe(COLUMNAS_SIMPLE),
 };
 
-/** El 400 de una exportación por encima del tope. */
-export const errorDeTope = (total: number) => {
-  const n = (x: number) => x.toLocaleString("es-ES");
-  return `La exportación admite como máximo ${n(MAX_FILAS_EXPORTACION)} expedientes y hay ${n(total)} con estos filtros. Acota la búsqueda.`;
-};
-
-/**
- * Responde con el libro xlsx de las filas (columnas `c0..cN`, en el orden de `definicion.columnas`;
- * por defecto las del informe completo, que da `INFORMES.completa.select`).
- */
-export function responderXlsx(
-  reply: FastifyReply,
-  rows: Record<string, string | number | null>[],
-  nombre: string,
-  definicion: LibroXlsx = INFORMES.completa.libro,
-) {
-  const { columnas } = definicion;
-  // El libro se escribe en flujo: la respuesta empieza sin esperar a tenerlo entero en memoria.
-  const flujo = new PassThrough();
-  const libro = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: flujo, useStyles: true });
-  const hoja = libro.addWorksheet(definicion.hoja, { views: [{ state: "frozen", ySplit: 1 }] });
-  hoja.columns = columnas.map((c) => ({
-    width: c.ancho ?? 16,
-    style: FORMATO[c.tipo] ? { numFmt: FORMATO[c.tipo] } : {},
-  }));
-  hoja.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: columnas.length } };
-  const cabecera = hoja.addRow(columnas.map((c) => c.cabecera));
-  cabecera.font = { bold: true };
-  cabecera.commit();
-  for (const fila of rows) {
-    hoja.addRow(columnas.map((c, i) => celda(c, fila[`c${i}`] ?? null))).commit();
-  }
-  hoja.commit();
-  libro.commit().catch((error: Error) => flujo.destroy(error));
-
-  return reply
-    .header("Content-Type", XLSX)
-    .header("Content-Disposition", `attachment; filename="${nombre}"`)
-    .send(flujo);
-}
-
 export function registrarExportacion(
   app: FastifyInstance,
   db: Kysely<Database>,
@@ -359,7 +285,8 @@ export function registrarExportacion(
       (await sql<{ n: string }>`SELECT count(*) AS n FROM ${DESDE_BANDEJA} ${donde}`.execute(db))
         .rows[0]?.n ?? 0,
     );
-    if (total > MAX_FILAS_EXPORTACION) return reply.code(400).send({ error: errorDeTope(total) });
+    if (total > MAX_FILAS_EXPORTACION)
+      return reply.code(400).send({ error: errorDeTope(total, "expedientes") });
 
     const { rows } = await app.observability.measureBlock("export.expedientes_query", () =>
       sql<Record<string, string | number | null>>`
@@ -378,6 +305,11 @@ export function registrarExportacion(
       details: { row_count: rows.length },
     });
 
-    return responderXlsx(reply, rows, `expedientes-${hoy.replaceAll("-", "")}.xlsx`);
+    return responderXlsx(
+      reply,
+      rows,
+      `expedientes-${hoy.replaceAll("-", "")}.xlsx`,
+      INFORMES.completa.libro,
+    );
   });
 }
