@@ -77,7 +77,7 @@ describe("tareas", () => {
     [
       "activas, también las de NC borradas (3655)",
       "proyecto/tareas?estado=ACTIVA",
-      [411, 412, 421, 511, 611, 711, 1511, 1611].filter((id) => id !== 411),
+      [412, 421, 511, 611, 711, 1511, 1611],
     ],
     ["de una persona", "proyecto/tareas?estado=PENDIENTES&responsable=1", [511, 711, 1611]],
     ["por Calidad de su NC", "proyecto/tareas?estado=PENDIENTES&calidad=4", [1611]],
