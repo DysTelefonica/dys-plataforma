@@ -524,3 +524,13 @@ test(titulo("BU17"), async ({ page: p, abrirConBase }) => {
   await expect(cuenta(p)).toContainText("13 no conformidades");
   await captura(p, "BU17", "-b-filtro-quitado");
 });
+
+test(titulo("BU18"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(CALIDAD);
+  await p.goto(`${url}/nc/proyecto?estado=todos`);
+  for (const texto of ["Descripción de prueba de la NC 7.", "DESCRIPCION de prueba de la nc 7."]) {
+    await campo(p, PALABRA).fill(texto);
+    await salen(p, [7]);
+  }
+  await captura(p, "BU18");
+});

@@ -36,12 +36,16 @@ const CORREOS_CALIDAD = sql`SELECT p.correousuario
   FROM lanzadera_legacy.tbusuariosaplicacionespermisos p
   WHERE p.idaplicacion = ${ID_APLICACION} AND lower(p.esusuariocalidad) = 'sí'`;
 
+/** Minúsculas y sin tildes (la ñ se conserva), como en Expedientes. */
+const plegar = (texto: RawBuilder<unknown>) =>
+  sql`translate(lower(${texto}), 'áàâäéèêëíìîïóòôöúùûü', 'aaaaeeeeiiiioooouuuu')`;
+
 /**
- * El `InStr` del Access: no distingue mayúsculas, sí tildes, y un nulo no contiene nada. `strpos` no tiene comodines:
+ * El `InStr` del Access, pero sin distinguir tildes. Un nulo no contiene nada. `strpos` no tiene comodines:
  * «%», «_» y «\» son lo que se ha escrito.
  */
 const contiene = (columna: RawBuilder<unknown>, texto: string) =>
-  sql<SqlBool>`strpos(lower(${columna}), lower(${texto}::text)) > 0`;
+  sql<SqlBool>`strpos(${plegar(columna)}, ${plegar(sql`${texto}::text`)}) > 0`;
 
 /** Todos los filtros menos el estado, que además se cuenta aparte. Un texto vacío no filtra. */
 function condiciones(c: ConsultaNc): RawBuilder<SqlBool> {

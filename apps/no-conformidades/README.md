@@ -23,9 +23,13 @@ Las dos rutas son de lectura para cualquiera con acceso; sin `DATABASE_URL` resp
 - `GET /api/nc-proyecto`: la lista, con filtros que se cumplen todos a la vez, orden y páginas. Un parámetro no válido responde 400 y dice cuál es. Con filtro de estado, `enOtrosEstados` dice cuántas más cumplen los demás filtros.
 - `GET /api/nc-proyecto/opciones`: los valores de los filtros y, en `inicial`, aquellos con los que empieza la persona: «Abiertas» y, si es técnico, las suyas como jefe de proyecto. Se pueden quitar.
 
+<<<<<<< HEAD
 La pantalla está en `/nc/proyecto` y cada no conformidad, en `/nc/proyecto/<id>`. Los filtros, el orden y la página van en la dirección, y las personas, por su identificador. Una dirección sin nada empieza con los filtros de `inicial`; con todos quitados lleva `estado=todos`, que no llega a la API.
 
 El estado y la fecha de cierre se calculan al leer (`src/server/estado.ts`). Los textos se buscan sin distinguir mayúsculas, pero sí tildes, como en el Access.
+=======
+El estado y la fecha de cierre se calculan al leer (`src/server/estado.ts`). Los textos se buscan sin distinguir mayúsculas ni tildes, como en Expedientes; el Access sí distingue las tildes.
+>>>>>>> no-conformidades/busqueda-api
 
 ## Desarrollar y probar
 

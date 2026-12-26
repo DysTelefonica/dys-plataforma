@@ -17,7 +17,9 @@
     "typecheck": "pnpm --filter @dys/almacen-ficheros build && pnpm --filter @dys/registro build && pnpm --filter @dys/identidad build && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.cli.json --noEmit",
     "db:migrate": "tsx src/server/migrate.ts",
     "clientes": "tsx src/server/clientes-cli.ts",
-    "clientes:dist": "node dist/server/clientes-cli.js"
+    "clientes:dist": "node dist/server/clientes-cli.js",
+    "importar-catalogo": "tsx src/server/catalogo-importar-cli.ts",
+    "importar-catalogo:dist": "node dist/server/catalogo-importar-cli.js"
   },
   "dependencies": {
     "@dys/almacen-ficheros": "workspace:*",

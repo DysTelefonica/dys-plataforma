@@ -1,6 +1,7 @@
 import { type Kysely, sql } from "kysely";
 import { z } from "zod";
 import { decisionSchema } from "../shared/catalogo.js";
+import { alSustituir, conservar, respuestaParaCambiar } from "./catalogo-historial.js";
 import type { Database } from "./db.js";
 
 /** Versión del formato del fichero de respaldo; cualquier otra se rechaza. */
@@ -112,11 +113,13 @@ export function leerRespaldo(texto: string): Respaldo {
 /**
  * Restaura el respaldo en una sola transacción: asigna cada correo al id actual de su usuario y hace
  * upsert por la clave de cada tabla, de modo que repetirlo no duplica. Una fila ya guardada solo se sustituye
- * si es más antigua que la del respaldo: nunca se pisan datos más recientes. Si algún correo no existe, no escribe nada.
+ * si es más antigua que la del respaldo: nunca se pisan datos más recientes. Lo que una respuesta sustituida decía
+ * se conserva como al responder. Si algún correo no existe, no escribe nada.
  */
 export async function importarCatalogo(
   db: Kysely<Database>,
   respaldo: Respaldo,
+  ahora = new Date(),
 ): Promise<ResultadoImportacion> {
   return db.transaction().execute(async (trx) => {
     const usuarios = await trx.selectFrom("expedientes.usuarios").select(["id", "email"]).execute();
@@ -140,17 +143,21 @@ export async function importarCatalogo(
         version: r.version,
         actualizada_en: new Date(r.actualizadaEn),
       };
-      const res = await trx
+      const usuario_id = id(r.email);
+      const anterior = await respuestaParaCambiar(trx, usuario_id, r.funcionId);
+      // Solo sustituye a una más antigua y que diga otra cosa; lo que sustituye se conserva con la misma regla que al responder.
+      if (anterior) {
+        if (anterior.actualizada_en >= valores.actualizada_en) continue;
+        const que = alSustituir(anterior, r.decision, r.comentario, ahora);
+        if (que === "igual") continue;
+        if (que === "conservar") await conservar(trx, anterior, ahora);
+      }
+      await trx
         .insertInto("expedientes.catalogo_respuestas")
-        .values({ usuario_id: id(r.email), funcion_id: r.funcionId, ...valores })
-        .onConflict((oc) =>
-          oc
-            .columns(["usuario_id", "funcion_id"])
-            .doUpdateSet(valores)
-            .where(sql<boolean>`catalogo_respuestas.actualizada_en < excluded.actualizada_en`),
-        )
-        .executeTakeFirstOrThrow();
-      respuestas += Number(res.numInsertedOrUpdatedRows);
+        .values({ usuario_id, funcion_id: r.funcionId, ...valores })
+        .onConflict((oc) => oc.columns(["usuario_id", "funcion_id"]).doUpdateSet(valores))
+        .execute();
+      respuestas += 1;
     }
     let cierres = 0;
     for (const c of respaldo.cierres) {

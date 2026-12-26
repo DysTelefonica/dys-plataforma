@@ -814,6 +814,7 @@ describe("quien suplantó antes de entrar y ya tenía cuenta", () => {
       "expedientes.avisos_usuario.usuario_id",
       "expedientes.catalogo_cierres.usuario_id",
       "expedientes.catalogo_respuestas.usuario_id",
+      "expedientes.catalogo_respuestas_anteriores.usuario_id",
       "expedientes.sesiones.usuario_id",
       "expedientes.suplantaciones.actor_id",
       "expedientes.suplantaciones.sujeto_id",

@@ -211,6 +211,61 @@ describe("respaldo del catálogo", { timeout: 120_000 }, () => {
     }
   });
 
+  it("al sustituir una respuesta más antigua conserva lo que decía, y no si es lo mismo", async () => {
+    destino = await bdNueva();
+    try {
+      const respaldo = leerRespaldo(JSON.stringify(await exportarCatalogo(origen.db)));
+      const b = await idDe(destino, TRAMITADORA_B);
+      const antes = new Date("2026-01-01T00:00:00.000Z");
+      await destino.db
+        .insertInto("expedientes.catalogo_respuestas")
+        .values({
+          usuario_id: b,
+          funcion_id: "f1",
+          decision: "nose",
+          comentario: "anterior",
+          version: "v0",
+          actualizada_en: antes,
+        })
+        .execute();
+      const historial = () =>
+        destino.db
+          .selectFrom("expedientes.catalogo_respuestas_anteriores")
+          .select([
+            "usuario_id",
+            "funcion_id",
+            "decision",
+            "comentario",
+            "version",
+            "respondida_en",
+            "quitada_en",
+          ])
+          .orderBy("id")
+          .execute();
+
+      const ahora = new Date("2026-06-01T00:00:00.000Z");
+      await importarCatalogo(destino.db, respaldo, ahora);
+      const esperado = [
+        {
+          usuario_id: b,
+          funcion_id: "f1",
+          decision: "nose",
+          comentario: "anterior",
+          version: "v0",
+          respondida_en: antes,
+          quitada_en: ahora,
+        },
+      ];
+      expect(await historial()).toEqual(esperado);
+
+      // Repetirla, o traer lo mismo con otra fecha, no añade nada.
+      await importarCatalogo(destino.db, respaldo, new Date("2026-07-01T00:00:00.000Z"));
+      expect(await historial()).toEqual(esperado);
+    } finally {
+      await destino.cerrar();
+    }
+  });
+
   it("un correo sin usuario aborta sin escribir nada", async () => {
     destino = await bdNueva();
     try {
