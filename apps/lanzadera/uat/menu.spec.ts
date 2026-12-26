@@ -265,10 +265,22 @@ caso("UAT-10", async ({ browser }) => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(sobra, nombre).toBe(0);
-    // Nada de la cabecera queda debajo de otra cosa ni fuera de la pantalla.
+    // Nada de la cabecera queda debajo de otra cosa ni fuera de la pantalla. Cuenta el contenido, que puede salirse
+    // de su caja cuando no cabe; no el panel, que va por encima a propósito.
     const huecos = await pagina.locator(".top > *").evaluateAll((elementos) => {
-      const cajas = elementos.map((e) => e.getBoundingClientRect()).filter((c) => c.width > 0);
-      return cajas.map((c, i) => (cajas[i + 1]?.left ?? window.innerWidth) - c.right);
+      const cajas = elementos
+        .map((e) => {
+          const dentro = [e, ...e.querySelectorAll("*")].filter(
+            (d) => !d.closest(".apps-panel, .sr, svg *"),
+          );
+          const rectas = dentro.map((d) => d.getBoundingClientRect()).filter((c) => c.width > 0);
+          return {
+            izquierda: Math.min(...rectas.map((c) => c.left)),
+            derecha: Math.max(...rectas.map((c) => c.right)),
+          };
+        })
+        .filter((c) => c.derecha > c.izquierda);
+      return cajas.map((c, i) => (cajas[i + 1]?.izquierda ?? window.innerWidth) - c.derecha);
     });
     expect(Math.min(...huecos), nombre).toBeGreaterThanOrEqual(0);
     await expect(panel(pagina).getByRole("link", { name: "Inicio de la Lanzadera" })).toBeVisible();
