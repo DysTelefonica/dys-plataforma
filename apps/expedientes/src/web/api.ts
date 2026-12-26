@@ -450,11 +450,7 @@ export async function fetchCatalogo(): Promise<Catalogo> {
   return catalogoSchema.parse(await (await enviar("/api/catalogo")).json());
 }
 
-function enviarPut(
-  url: string,
-  cuerpo: unknown,
-  actuando: boolean,
-): Promise<Response> {
+function enviarPut(url: string, cuerpo: unknown, actuando: boolean): Promise<Response> {
   return enviar(url, {
     method: "PUT",
     // Actuando como otra persona, cada escritura lleva la confirmación que exige el servidor.
