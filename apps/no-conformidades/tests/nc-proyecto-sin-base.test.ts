@@ -13,7 +13,11 @@ it("sin base de datos, la búsqueda responde 503 y lo dice; lo demás sigue func
     const headers = { [CABECERA_PASE]: await firmarPase(claves, permisos) };
     return app.inject({ url, headers });
   };
-  for (const url of ["/api/nc-proyecto?q=algo", "/api/nc-proyecto/opciones"]) {
+  for (const url of [
+    "/api/nc-proyecto?q=algo",
+    "/api/nc-proyecto/opciones",
+    "/api/nc-proyecto/exportar.xlsx",
+  ]) {
     const res = await pedir(url);
     expect([res.statusCode, res.json()]).toEqual([
       503,

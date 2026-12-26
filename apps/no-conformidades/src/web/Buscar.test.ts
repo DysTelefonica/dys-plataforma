@@ -116,7 +116,7 @@ describe("buscar no conformidad", () => {
           /<button[^>]*aria-disabled="true"[^>]*>(.*?)<\/button>/g,
         ),
       ].map(([, dentro = ""]) => dentro.replace(/<[^>]*>/g, ""));
-    const comunes = ["Exportar a Excel Próximamente", "Informe Word Próximamente"];
+    const comunes = ["Informe Word Próximamente"];
     expect(acciones(TECNICO)).toEqual(comunes);
     expect(acciones(CALIDAD)).toEqual([...comunes, "Nueva Próximamente"]);
   });
