@@ -8,6 +8,7 @@ import {
   PANTALLAZO_MAX_BYTES,
   PANTALLAZOS_MAX,
   type RondaPantallazo,
+  retirarPantallazoSchema,
   TIPOS_PANTALLAZO,
   type TipoPantallazo,
 } from "../shared/tablero.js";
@@ -33,6 +34,8 @@ type Preparar = (
 const SIN_ALMACEN = "El almacén de pantallazos no está configurado.";
 const SOLO_IMAGENES = "Solo se admiten pantallazos PNG o JPEG.";
 const NO_PANTALLAZO = "El pantallazo no existe.";
+const RETIRADO = "El pantallazo se ha retirado.";
+const YA_RETIRADO = "El pantallazo ya está retirado.";
 const PNG = Buffer.from("89504e470d0a1a0a", "hex");
 const JPEG = Buffer.from("ffd8ff", "hex");
 
@@ -105,6 +108,7 @@ export function registrarPantallazos(t: Tablero, sub: FastifyInstance, preparar:
           .selectFrom("desarrollo.pantallazos")
           .select(sql<number>`count(*)::int`.as("n"))
           .where("tarea_id", "=", id)
+          .where("retirado_en", "is", null)
           .where(ronda === null ? sql<boolean>`ronda is null` : sql<boolean>`ronda = ${ronda}`)
           .executeTakeFirstOrThrow();
         if (n >= PANTALLAZOS_MAX) {
@@ -166,12 +170,14 @@ export function registrarPantallazos(t: Tablero, sub: FastifyInstance, preparar:
     const fila = /^\d{1,9}$/.test(pid)
       ? await t.db
           .selectFrom("desarrollo.pantallazos")
-          .select(["tipo", "clave"])
+          .select(["tipo", "clave", "retirado_en"])
           .where("tarea_id", "=", id)
           .where("id", "=", Number(pid))
           .executeTakeFirst()
       : undefined;
     if (!fila) throw new Rechazo(404, NO_PANTALLAZO);
+    // Retirado: su fichero ya no existe; ni se mira el almacén.
+    if (fila.retirado_en) throw new Rechazo(404, RETIRADO);
     if (!t.almacen) throw new Rechazo(503, SIN_ALMACEN);
     const leido = await t.almacen.leer(fila.clave).catch((error: unknown) => {
       if (error instanceof ErrorAlmacenAnexos && error.causa === "no-existe") {
@@ -184,9 +190,50 @@ export function registrarPantallazos(t: Tablero, sub: FastifyInstance, preparar:
     });
     return reply
       .header("content-type", fila.tipo)
-      .header("cache-control", "private")
+      .header("cache-control", "private, no-store")
       .header("x-content-type-options", "nosniff")
       .header("content-length", leido.bytes)
       .send(leido.flujo);
+  });
+
+  // Solo la administración general, una persona y sin suplantar: una máquina no llega (la ruta no se le abre).
+  sub.post("/api/tareas/:id/pantallazos/:pid/retirar", async (request) => {
+    const { id, actor } = await preparar(request, "retirarPantallazo");
+    const { motivo } = parsear(retirarPantallazoSchema, request.body);
+    const pid = (request.params as { pid: string }).pid;
+    const { almacen } = t;
+    if (!almacen) throw new Rechazo(503, SIN_ALMACEN);
+    return escribir(t, request, id, "tarea.retirar_pantallazo", async (trx, _tarea, momento) => {
+      const fila = /^\d{1,9}$/.test(pid)
+        ? await trx
+            .selectFrom("desarrollo.pantallazos")
+            .select(["ronda", "clave", "retirado_en"])
+            .where("tarea_id", "=", id)
+            .where("id", "=", Number(pid))
+            .executeTakeFirst()
+        : undefined;
+      if (!fila) throw new Rechazo(404, NO_PANTALLAZO);
+      if (fila.retirado_en) throw new Rechazo(409, YA_RETIRADO);
+      await trx
+        .updateTable("desarrollo.pantallazos")
+        .set({ retirado_en: momento })
+        .where("id", "=", Number(pid))
+        .execute();
+      await tocar(trx, id, momento);
+      await anotar(trx, id, actor, momento, {
+        tipo: "retirar_pantallazo",
+        ...(fila.ronda !== null && { ronda: fila.ronda }),
+        texto: `Motivo: ${motivo}`,
+      });
+      // Lo último: si el borrado falla, todo lo anterior se deshace y el pantallazo sigue sirviéndose. Si la
+      // base falla al confirmar, repetir la petición lo termina, porque borrar lo que no está no falla.
+      await almacen.borrar(fila.clave).catch((error: unknown) => {
+        if (error instanceof ErrorAlmacenAnexos && error.causa === "raiz-inexistente") {
+          throw new Rechazo(503, SIN_ALMACEN);
+        }
+        throw error;
+      });
+      return { pantallazo: Number(pid), ronda: fila.ronda ?? "propuesta" };
+    });
   });
 }

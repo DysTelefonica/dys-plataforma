@@ -194,7 +194,8 @@ describe("migración 0002: tablero", () => {
 
   it("down (solo en test) deshace la migración y up la rehace", async () => {
     const migrator = crearMigrator(bd.db);
-    // Las posteriores (catálogo y clientes) y después la del tablero.
+    // Las posteriores (retirar pantallazos, catálogo y clientes) y después la del tablero.
+    expect((await migrator.migrateDown()).error).toBeUndefined();
     expect((await migrator.migrateDown()).error).toBeUndefined();
     expect((await migrator.migrateDown()).error).toBeUndefined();
     expect((await migrator.migrateDown()).error).toBeUndefined();
@@ -297,5 +298,59 @@ describe("migración 0003: clientes", () => {
     await expect(insertar({ alcances: "array['leer']::text[]", id: "A B" })).rejects.toThrow(
       /clientes_id_formato/,
     );
+  });
+});
+
+describe("migración 0005: retirar un pantallazo", () => {
+  const columna = () =>
+    sql<{ tipo: string; nulo: string }>`
+      SELECT data_type AS tipo, is_nullable AS nulo FROM information_schema.columns
+      WHERE table_schema = 'desarrollo' AND table_name = 'pantallazos' AND column_name = 'retirado_en'`.execute(
+      bd.db,
+    );
+  const movimiento = (tarea: number, tipo: string) =>
+    sql`INSERT INTO desarrollo.movimientos (tarea_id, momento, autor, tipo, texto)
+        VALUES (${tarea}, now(), 'A', ${tipo}, 'x')`.execute(bd.db);
+
+  it("añade «retirado_en» (fecha con huso, vacía mientras el pantallazo se sirve)", async () => {
+    expect((await columna()).rows).toEqual([{ tipo: "timestamp with time zone", nulo: "YES" }]);
+    const id = (await insertarTarea()).rows[0]?.id as number;
+    await sql`INSERT INTO desarrollo.pantallazos (tarea_id, tipo, bytes, clave, autor, subido_en)
+      VALUES (${id}, 'image/png', 10, 'desarrollo/1/a', 'A', now())`.execute(bd.db);
+    const { rows } = await sql<{
+      retirado_en: Date | null;
+    }>`SELECT retirado_en FROM desarrollo.pantallazos`.execute(bd.db);
+    expect(rows).toEqual([{ retirado_en: null }]);
+    await sql`DELETE FROM desarrollo.pantallazos`.execute(bd.db);
+  });
+
+  it("el historial admite el tipo «retirar_pantallazo» y sigue rechazando los que no existen", async () => {
+    const id = (await insertarTarea()).rows[0]?.id as number;
+    await expect(movimiento(id, "retirar_pantallazo")).resolves.toBeDefined();
+    await expect(movimiento(id, "vincular_tarde")).resolves.toBeDefined();
+    await expect(movimiento(id, "borrar_pantallazo")).rejects.toThrow(/movimientos_tipo_valido/);
+  });
+
+  it("down (solo en test) quita la columna y el tipo, y up los rehace", async () => {
+    const id = (await insertarTarea()).rows[0]?.id as number;
+    const migrator = crearMigrator(bd.db);
+    expect((await migrator.migrateDown()).error).toBeUndefined();
+    expect((await columna()).rows).toEqual([]);
+    await expect(movimiento(id, "retirar_pantallazo")).rejects.toThrow(/movimientos_tipo_valido/);
+    await expect(movimiento(id, "vincular_tarde")).resolves.toBeDefined();
+    expect((await migrator.migrateToLatest()).error).toBeUndefined();
+    expect((await columna()).rows).toHaveLength(1);
+    await expect(movimiento(id, "retirar_pantallazo")).resolves.toBeDefined();
+  });
+
+  it("down se niega fuera de development y test", async () => {
+    const previo = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      const { down } = await import("../src/server/migrations/0005_retirar_pantallazo.js");
+      await expect(down(bd.db as Kysely<unknown>)).rejects.toThrow(/development y test/);
+    } finally {
+      process.env.NODE_ENV = previo;
+    }
   });
 });

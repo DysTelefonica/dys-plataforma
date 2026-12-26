@@ -9,6 +9,7 @@ import {
   codigoTarea,
   type DetalleTarea,
   ETIQUETA_COLUMNA,
+  estaRetirado,
   PANTALLAZO_MAX_BYTES,
   PANTALLAZOS_MAX,
   type ResumenTarea,
@@ -383,8 +384,11 @@ async function verOrden(ctx: Contexto): Promise<Resultado> {
   const carpeta = textoOpc(ctx, "descargar");
   const guardados: string[] = [];
   if (carpeta !== undefined) {
+    // Uno retirado ya no tiene fichero: se salta, no se pide.
+    const bajables = t.pantallazos.filter((p) => !estaRetirado(p));
+    const retirados = t.pantallazos.length - bajables.length;
     // El número acaba en el nombre del fichero: si no lo es, el servidor elegiría dónde se escribe.
-    if (!t.pantallazos.every((p) => Number.isSafeInteger(p.id) && p.id > 0)) {
+    if (!bajables.every((p) => Number.isSafeInteger(p.id) && p.id > 0)) {
       throw new ErrorCli(
         "El servidor ha enviado un pantallazo con un identificador no válido. No se ha guardado nada.",
         1,
@@ -395,7 +399,7 @@ async function verOrden(ctx: Contexto): Promise<Resultado> {
     }
     const destino = resolve(carpeta);
     mkdirSync(destino, { recursive: true });
-    for (const p of t.pantallazos) {
+    for (const p of bajables) {
       const r = await ctx.cliente().pedir({
         metodo: "GET",
         ruta: `/api/tareas/${id}/pantallazos/${p.id}`,
@@ -415,6 +419,7 @@ async function verOrden(ctx: Contexto): Promise<Resultado> {
         : "La tarea no tiene pantallazos.",
       ...guardados.map((g) => `  ${g}`),
     );
+    if (retirados > 0) texto.push(`Omitidos por estar retirados: ${retirados}.`);
   }
   return {
     json: guardados.length > 0 ? { ...t, descargados: guardados } : t,

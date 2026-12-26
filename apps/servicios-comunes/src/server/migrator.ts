@@ -4,6 +4,7 @@ import * as m0001 from "./migrations/0001_esquema.js";
 import * as m0002 from "./migrations/0002_tablero.js";
 import * as m0003 from "./migrations/0003_clientes.js";
 import * as m0004 from "./migrations/0004_catalogo.js";
+import * as m0005 from "./migrations/0005_retirar_pantallazo.js";
 
 /** Esquema del PostgreSQL común que es de esta aplicación; es el único que toca. */
 export const ESQUEMA = "desarrollo";
@@ -13,6 +14,7 @@ const migraciones: Record<string, Migration> = {
   "0002_tablero": m0002,
   "0003_clientes": m0003,
   "0004_catalogo": m0004,
+  "0005_retirar_pantallazo": m0005,
 };
 
 /** Las migraciones y su registro (`desarrollo.kysely_migration`) viven solo en el esquema propio. */

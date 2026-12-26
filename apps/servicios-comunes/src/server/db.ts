@@ -75,6 +75,7 @@ export type PantallazosTable = {
   clave: string;
   autor: string;
   subido_en: Marca;
+  retirado_en: ColumnType<Date | null, Date | null | undefined, Date | null>;
 };
 
 export type ClientesTable = {

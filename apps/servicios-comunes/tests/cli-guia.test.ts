@@ -113,6 +113,14 @@ describe("la guía: todos sus ejemplos se ejecutan contra la aplicación real", 
     expect(corta).toContain("Aprobar y rechazar tareas NO existe");
     expect(corta).toContain("NO EXISTE");
     const completa = guiaCompleta();
+    // Retirar un pantallazo es solo de personas: la guía lo dice y ninguna orden lo ofrece.
+    expect(completa).toContain(
+      "Retirar un pantallazo subido por error: solo una persona administradora general",
+    );
+    expect(RUTAS_EXCLUIDAS["POST /api/tareas/:id/pantallazos/:pid/retirar"]).toMatch(/personas/);
+    expect(ORDENES.flatMap((o) => o.rutas)).not.toContain(
+      "POST /api/tareas/:id/pantallazos/:pid/retirar",
+    );
     for (const t of [
       "RECETAS",
       "REFERENCIA DE ÓRDENES",
