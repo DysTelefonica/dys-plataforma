@@ -8,6 +8,7 @@
     "./variables.css": "./src/variables.css",
     "./comun.css": "./src/comun.css",
     "./servicios-comunes": "./src/servicios-comunes.ts",
+    "./marco": "./src/marco.ts",
     "./Campana": "./src/Campana.tsx",
     "./Icon": "./src/Icon.tsx",
     "./iniciales": "./src/iniciales.ts"
