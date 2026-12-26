@@ -5,11 +5,13 @@ import type { FastifyInstance, FastifyPluginAsync } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { crearLanzadera, type Permiso, permisos } from "../scripts/cert/pases.js";
+import { cargarCombos } from "../src/server/catalogo-combos.js";
 import { loadConfig } from "../src/server/config.js";
+import { USUARIOS_ELEGIBLES } from "../src/server/entidades-ficha.js";
 import { enlazarActor, enlazarPersona } from "../src/server/identidad/lanzadera/personas.js";
 import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
-import { crearApp, limpiarEstado, login, sesionDe, TRAMITADORA } from "./helpers.js";
+import { ADMIN1, crearApp, limpiarEstado, login, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 /* Entrada con el pase de la Lanzadera: permisos, alta de personas y suplantación. */
@@ -637,6 +639,50 @@ describe("quien suplantó antes de entrar y ya tenía cuenta", () => {
     } finally {
       await conRegistro.close();
     }
+  });
+
+  it("la fila provisional separada no sale en ninguna lista de personas", async () => {
+    const { id } = await sembrar({ email: CORREO });
+    await identidad(viendo());
+    const listas = async () => {
+      const resultados = await app.inject({
+        url: "/api/catalogo/resultados",
+        headers: pase({ admin_general: true }),
+      });
+      const provisional = await crearApp(bd);
+      try {
+        const personas = await provisional.inject({
+          url: "/api/personas",
+          headers: await sesionDe(provisional, ADMIN1),
+        });
+        const elegibles = await sql<{ id: number | null; nombre: string }>`
+          select id, nombre from ${USUARIOS_ELEGIBLES} e`.execute(bd.db);
+        const { calidad, seguridad } = await cargarCombos(bd.db, { calidad: 502, seguridad: 502 });
+        const suyas = (lista: { id: number | null; nombre: string }[]) =>
+          lista.filter((p) => p.nombre === "Admin 502").map((p) => p.id);
+        return {
+          catalogo: suyas(resultados.json().personas),
+          personas: suyas(personas.json().personas),
+          elegibles: suyas(elegibles.rows),
+          calidad: suyas(calidad),
+          seguridad: suyas(seguridad),
+        };
+      } finally {
+        await provisional.close();
+      }
+    };
+    const provisional = (await deCorreo(PROVISIONAL))?.id;
+    // Mientras es la única fila de esa persona, sí sale.
+    expect(await listas()).toMatchObject({ catalogo: [provisional], personas: [provisional] });
+
+    await identidad(suPase());
+    expect(await listas()).toEqual({
+      catalogo: [id],
+      personas: [id],
+      elegibles: [502],
+      calidad: [502],
+      seguridad: [502],
+    });
   });
 
   it("si otra entrada las está separando, la espera y no lo repite", async () => {
