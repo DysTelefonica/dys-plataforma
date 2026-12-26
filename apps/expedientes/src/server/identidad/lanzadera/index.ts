@@ -4,6 +4,7 @@ import {
   type IdentidadBase,
   type NotaPase,
   type PaseVerificado,
+  tieneAcceso,
 } from "@dys/identidad";
 import type { FastifyInstance } from "fastify";
 import type { Kysely } from "kysely";
@@ -47,18 +48,13 @@ const FUERA_DE_RANGO =
 /**
  * Los permisos del pase como perfil de la web. El Access solo mira si la persona es administradora para
  * dejarla escribir (`Usuario.cls`, `EsAdministradorCalculado`); los demás permisos dan lectura.
- * `null` si no tiene acceso. `EsUsuarioCalidadAvisos` no da acceso.
+ * `null` si no tiene acceso.
  */
 export function perfilDelPase(
   pase: Pick<PaseVerificado, "admin_general" | "permisos">,
 ): Perfil | null {
-  if (pase.admin_general) return "Tramitación";
-  const p = pase.permisos;
-  if (!p || p.EsUsuarioSinAcceso) return null;
-  if (p.EsUsuarioAdministrador) return "Tramitación";
-  return p.EsUsuarioCalidad || p.EsUsuarioEconomia || p.EsUsuarioSecretaria || p.EsUsuarioTecnico
-    ? "Consulta"
-    : null;
+  if (!tieneAcceso(pase.permisos, pase.admin_general)) return null;
+  return pase.admin_general || pase.permisos?.EsUsuarioAdministrador ? "Tramitación" : "Consulta";
 }
 
 /**

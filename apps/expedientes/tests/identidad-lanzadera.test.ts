@@ -175,6 +175,12 @@ describe("permisos", () => {
   const ADMIN = { admin_general: true, permisos: permisos() };
   it.each<[string, Record<string, unknown>, string, boolean]>([
     ["administración general", ADMIN, "Tramitación", true],
+    [
+      "administración general marcada «sin acceso»",
+      { admin_general: true, permisos: permisos("EsUsuarioSinAcceso") },
+      "Tramitación",
+      true,
+    ],
     ["Administrador", { permisos: permisos("EsUsuarioAdministrador") }, "Tramitación", false],
     ["Calidad", { permisos: permisos("EsUsuarioCalidad") }, "Consulta", false],
     ["Economía", { permisos: permisos("EsUsuarioEconomia") }, "Consulta", false],
