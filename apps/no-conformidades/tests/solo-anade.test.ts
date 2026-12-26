@@ -10,7 +10,8 @@ import { proveedor } from "../src/server/migrator.js";
 
 /*
  * Las migraciones solo añaden: nunca borran ni cambian de tipo. Si esta prueba falla, no se cambia la prueba: se cambia
- * la migración.
+ * la migración. Sustituir una restricción (DROP CONSTRAINT) también falla, aunque la nueva sea más amplia: se decide caso
+ * por caso con SANEAMIENTO.
  */
 const PROHIBIDO =
   /\bdrop\b|\btruncate\b|\bdelete\s+from\b|\brename\b|\balter\s+(?:column\s+)?\S+\s+(?:set\s+data\s+)?type\b/i;
@@ -52,6 +53,7 @@ it.each(["web", "replica"] as const)("las migraciones de %s solo añaden", async
 it.each([
   "DROP TABLE a",
   "ALTER TABLE a DROP COLUMN b",
+  "ALTER TABLE a DROP CONSTRAINT b, ADD CONSTRAINT b CHECK (c IN (1, 2, 3))",
   "TRUNCATE a",
   "delete from a",
   "ALTER TABLE a RENAME TO b",

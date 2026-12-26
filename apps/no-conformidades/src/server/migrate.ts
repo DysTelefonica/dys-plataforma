@@ -5,7 +5,7 @@ import { MigracionRechazada, migrarReplica, migrarWeb } from "./migrator.js";
 
 /*
  * Por defecto aplica solo las migraciones del esquema propio `noconformidades` (lo que corre en el PostgreSQL común).
- * Con `--replica` crea además `noconformidades_legacy`: solo para bases desechables; se niega en una base común.
+ * Con `--replica` crea además los esquemas `*_legacy`: solo para bases desechables; se niega en una base común.
  */
 const logger = createLogger({
   serviceName: "no-conformidades-web",

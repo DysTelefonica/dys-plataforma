@@ -4,14 +4,14 @@ import { type Kysely, sql } from "kysely";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { type BdTemporal, crearBd } from "./bd/pg.js";
 
-/** La forma de `noconformidades_legacy` según el DDL certificado; no sale de la base migrada. */
+/** La forma de los cuatro esquemas `*_legacy` según el DDL certificado; no sale de la base migrada. */
 const CERTIFICADO = JSON.parse(
   readFileSync(join(import.meta.dirname, "fixtures", "esquema-legacy.json"), "utf8"),
 );
 
 /** Lee del catálogo de PostgreSQL cada tabla con la misma forma que la referencia. */
 const FORMA = sql<{ tabla: string; forma: unknown }>`
-  SELECT t.relname AS tabla, json_build_object(
+  SELECT s.nspname || '.' || t.relname AS tabla, json_build_object(
     'columnas', (
       SELECT json_agg(json_build_object(
         'nombre', a.attname,
@@ -30,8 +30,8 @@ const FORMA = sql<{ tabla: string; forma: unknown }>`
       FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
       WHERE i.indrelid = t.oid AND NOT i.indisprimary)
   ) AS forma
-  FROM pg_class t
-  WHERE t.relnamespace = 'noconformidades_legacy'::regnamespace AND t.relkind IN ('r', 'p')`;
+  FROM pg_class t JOIN pg_namespace s ON s.oid = t.relnamespace
+  WHERE s.nspname LIKE '%\\_legacy' AND t.relkind IN ('r', 'p')`;
 
 async function formaDe(db: Kysely<unknown>) {
   const { rows } = await FORMA.execute(db);
@@ -48,6 +48,8 @@ it("la réplica crea exactamente las tablas del DDL certificado", async () => {
   expect(await formaDe(bd.db)).toEqual(CERTIFICADO);
 });
 
+const CAMBIADA = "noconformidades_legacy.tbnoconformidades";
+
 // La misma comparación tiene que fallar con cualquiera de estos cambios, y solo en la tabla cambiada.
 it.each([
   ["falta una columna", "DROP COLUMN notas"],
@@ -57,10 +59,10 @@ it.each([
   const deshacer = new Error("deshacer");
   await expect(
     bd.db.transaction().execute(async (trx) => {
-      await sql.raw(`ALTER TABLE noconformidades_legacy.tbnoconformidades ${cambio}`).execute(trx);
-      const { tbnoconformidades, ...resto } = await formaDe(trx);
-      const { tbnoconformidades: certificada, ...restoCertificado } = CERTIFICADO;
-      expect(tbnoconformidades).not.toEqual(certificada);
+      await sql.raw(`ALTER TABLE ${CAMBIADA} ${cambio}`).execute(trx);
+      const { [CAMBIADA]: cambiada, ...resto } = await formaDe(trx);
+      const { [CAMBIADA]: certificada, ...restoCertificado } = CERTIFICADO;
+      expect(cambiada).not.toEqual(certificada);
       expect(resto).toEqual(restoCertificado);
       throw deshacer;
     }),

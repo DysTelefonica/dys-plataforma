@@ -1,8 +1,6 @@
-import { spawnSync } from "node:child_process";
-import { join } from "node:path";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { type BdTemporal, crearBd } from "./pg.js";
+import { type BdTemporal, crearBd, ejecutar, marcarComun } from "./pg.js";
 
 let bd: BdTemporal;
 beforeEach(async () => {
@@ -13,21 +11,7 @@ afterEach(async () => {
 });
 
 /** Lo mismo que `pnpm db:migrate` y `pnpm db:migrate:replica`. */
-function migrar(...opciones: string[]) {
-  const { status, stdout, stderr } = spawnSync(
-    process.execPath,
-    [
-      ...["--conditions=development", "--import", "tsx"],
-      ...[join("src", "server", "migrate.ts"), ...opciones],
-    ],
-    {
-      cwd: join(import.meta.dirname, "..", ".."),
-      encoding: "utf8",
-      env: { ...process.env, DATABASE_URL: bd.url },
-    },
-  );
-  return { status, stdout, stderr };
-}
+const migrar = (...opciones: string[]) => ejecutar(bd, "migrate.ts", ...opciones);
 
 /** Todas las tablas e índices de la base, con su definición, y los esquemas. */
 async function contenido(): Promise<string[]> {
@@ -42,20 +26,11 @@ async function contenido(): Promise<string[]> {
     ORDER BY 1`.execute(bd.db);
   return rows.map((r) => r.x);
 }
-const legacy = async () => (await contenido()).filter((x) => x.includes("noconformidades_legacy"));
+const legacy = async () => (await contenido()).filter((x) => x.includes("_legacy"));
 
-async function tablaAjena() {
-  await sql`CREATE SCHEMA noconformidades_legacy`.execute(bd.db);
-  await sql`CREATE TABLE noconformidades_legacy.tbnoconformidades (idnoconformidad integer PRIMARY KEY)`.execute(
-    bd.db,
-  );
-}
-
-async function marcarComun() {
-  const { rows } = await sql<{ n: string }>`SELECT current_database() AS n`.execute(bd.db);
-  await sql
-    .raw(`ALTER DATABASE "${rows[0]?.n}" SET noconformidades.base_comun = 'on'`)
-    .execute(bd.db);
+async function tablaAjena(esquema = "noconformidades_legacy") {
+  await sql`CREATE SCHEMA ${sql.id(esquema)}`.execute(bd.db);
+  await sql`CREATE TABLE ${sql.id(esquema, "tbajena")} (id integer PRIMARY KEY)`.execute(bd.db);
 }
 
 describe("sin opción", () => {
@@ -68,9 +43,9 @@ describe("sin opción", () => {
     expect(await contenido()).toContain("esquema noconformidades");
   });
 
-  it("en el PostgreSQL común deja `noconformidades_legacy` como estaba", async () => {
+  it("en el PostgreSQL común deja los esquemas del Access como estaban", async () => {
     await tablaAjena();
-    await marcarComun();
+    await marcarComun(bd);
     const antes = await legacy();
     expect(migrar().status).toBe(0);
     expect(await legacy()).toEqual(antes);
@@ -82,7 +57,7 @@ describe("con --replica", () => {
     expect(migrar("--replica")).toMatchObject({
       status: 0,
       stdout:
-        "Success: 0001_noconformidades_legacy\nSuccess: 0001_esquema\nSuccess: 0002_auditoria\n",
+        "Success: 0001_noconformidades_legacy\nSuccess: 0002_otras_aplicaciones_legacy\nSuccess: 0001_esquema\nSuccess: 0002_auditoria\n",
     });
     const antes = await contenido();
     expect(migrar("--replica")).toMatchObject({ status: 0, stdout: "" });
@@ -90,9 +65,16 @@ describe("con --replica", () => {
     expect(await contenido()).toEqual(antes);
   });
 
-  it.each([
-    ["la marca de base común", marcarComun, "marca de base común"],
-    ["tablas que no creó la réplica", tablaAjena, "tablas que la réplica no ha creado"],
+  it.each<[string, () => Promise<void>, string]>([
+    ["la marca de base común", () => marcarComun(bd), "marca de base común"],
+    ["tablas ajenas en noconformidades_legacy", tablaAjena, "tablas que la réplica no ha creado"],
+    ...["expedientes_legacy", "gestion_riesgos_legacy", "lanzadera_legacy"].map(
+      (esquema): [string, () => Promise<void>, string] => [
+        `tablas ajenas en ${esquema}`,
+        () => tablaAjena(esquema),
+        `${esquema} ya contiene tablas que la réplica no ha creado`,
+      ],
+    ),
   ])("se niega en una base con %s, sin tocar nada", async (_caso, preparar, motivo) => {
     await preparar();
     const antes = await contenido();
@@ -104,7 +86,7 @@ describe("con --replica", () => {
 
   it("la marca también frena una réplica ya creada", async () => {
     expect(migrar("--replica").status).toBe(0);
-    await marcarComun();
+    await marcarComun(bd);
     const { status, stderr } = migrar("--replica");
     expect(status).toBe(1);
     expect(stderr).toContain("marca de base común");
