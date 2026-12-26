@@ -19,11 +19,11 @@ export const ESTADOS_TAREA = [
 ] as const;
 
 const id = z.number().int();
-const estado = z.enum(Object.keys(TITULOS_ESTADO) as EstadoNc[]);
+export const estado = z.enum(Object.keys(TITULOS_ESTADO) as EstadoNc[]);
 /** AAAA-MM-DD. */
-const fecha = z.string().nullable();
+export const fecha = z.string().nullable();
 /** Vacío si no hay dato. */
-const texto = z.string();
+export const texto = z.string();
 
 /** Solo los datos: el fichero no se abre desde aquí. */
 const documentoSchema = z.object({ id, titulo: texto, archivo: texto });
@@ -39,6 +39,50 @@ const comunesAccion = {
   notas: texto,
   /** Cuántas entradas tiene su histórico. */
   cambios: z.number().int(),
+};
+
+/** Lo que tienen igual la ficha de una NC de proyecto y la de una de auditoría. */
+export const comunesFicha = {
+  acciones: z.array(
+    z.object({
+      ...comunesAccion,
+      estado: z.enum(ESTADOS_ACCION),
+      tareas: z.array(
+        z.object({
+          ...comunesAccion,
+          estado: z.enum(ESTADOS_TAREA),
+          documentos: z.array(documentoSchema),
+        }),
+      ),
+    }),
+  ),
+  /** `null` si no requiere control de eficacia. */
+  eficacia: z
+    .object({
+      prevista: fecha,
+      control: texto,
+      fecha,
+      resultado: texto,
+      /** «Sí», «No» o vacío. */
+      conforme: texto,
+    })
+    .nullable(),
+  replanificaciones: z.array(
+    z.object({
+      id,
+      numeroAccion: z.number().int().nullable(),
+      numeroTarea: z.number().int().nullable(),
+      accion: texto,
+      tarea: texto,
+      fecha,
+      antes: fecha,
+      despues: fecha,
+      observaciones: texto,
+    }),
+  ),
+  notas: texto,
+  /** Los de la NC y los de sus tareas. */
+  documentos: z.array(documentoSchema),
 };
 
 /**
@@ -73,46 +117,7 @@ export const fichaNcSchema = z.object({
     /** Solo si no requiere control de eficacia. */
     motivoNoRequiere: texto,
   }),
-  acciones: z.array(
-    z.object({
-      ...comunesAccion,
-      estado: z.enum(ESTADOS_ACCION),
-      tareas: z.array(
-        z.object({
-          ...comunesAccion,
-          estado: z.enum(ESTADOS_TAREA),
-          documentos: z.array(documentoSchema),
-        }),
-      ),
-    }),
-  ),
-  /** `null` si no requiere control de eficacia: la pestaña no se abre. */
-  eficacia: z
-    .object({
-      prevista: fecha,
-      control: texto,
-      fecha,
-      resultado: texto,
-      /** «Sí», «No» o vacío. */
-      conforme: texto,
-    })
-    .nullable(),
-  replanificaciones: z.array(
-    z.object({
-      id,
-      numeroAccion: z.number().int().nullable(),
-      numeroTarea: z.number().int().nullable(),
-      accion: texto,
-      tarea: texto,
-      fecha,
-      antes: fecha,
-      despues: fecha,
-      observaciones: texto,
-    }),
-  ),
-  notas: texto,
-  /** Los de la NC y los de sus tareas. */
-  documentos: z.array(documentoSchema),
+  ...comunesFicha,
   /** `null` si no está borrada o si quien mira no puede verlo: la pestaña no se abre. */
   motivoBorrado: z.string().nullable(),
 });

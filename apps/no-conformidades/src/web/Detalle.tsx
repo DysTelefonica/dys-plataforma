@@ -1,12 +1,14 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import type { FichaNc } from "../shared/ficha-proyecto";
-import { ErrorApi, fetchDocumentoNc, fetchHistorialNc } from "./api";
+import { ErrorApi, fetchDocumentoNc, fetchHistorial } from "./api";
 import { fecha } from "./definir-busqueda";
 import { descargar } from "./descarga";
 import { SesionCaducada } from "./SesionCaducada";
 
-/** De qué es el histórico: lo que va entre `/api/nc-proyecto/` y `/historial`. */
+/** De qué ficha: lo que va detrás de `/api/`. */
+export type Base = "nc-proyecto" | "nc-auditoria";
+/** De qué es el histórico: lo que va entre la base y `/historial`. */
 type Origen = `${number}` | `acciones/${number}` | `tareas/${number}`;
 
 const momento = (texto: string | null) => {
@@ -15,10 +17,10 @@ const momento = (texto: string | null) => {
 };
 
 /** El histórico de cambios, del más antiguo al más reciente. Se pide al enseñarlo. */
-export function Historial({ de }: { de: Origen }) {
+export function Historial({ base, de }: { base: Base; de: Origen }) {
   const { data, error, refetch } = useQuery({
-    queryKey: ["historial-nc", de],
-    queryFn: ({ signal }) => fetchHistorialNc(de, signal),
+    queryKey: ["historial", base, de],
+    queryFn: ({ signal }) => fetchHistorial(`${base}/${de}`, signal),
   });
   if (error instanceof ErrorApi && error.estado === 401) return <SesionCaducada />;
   if (error) {
@@ -77,8 +79,25 @@ function Documento({ documento: d }: { documento: FichaNc["documentos"][number] 
   );
 }
 
-export function ListaDocumentos({ documentos }: { documentos: FichaNc["documentos"] }) {
+type PropsDocumentos = { base: Base; documentos: FichaNc["documentos"] };
+
+export function ListaDocumentos({ base, documentos }: PropsDocumentos) {
   if (documentos.length === 0) return <p className="sub">No tiene documentos.</p>;
+  // Los de auditoría están en otras carpetas, y su descarga aún no está.
+  if (base === "nc-auditoria") {
+    return (
+      <>
+        <p className="sub">Todavía no se pueden abrir desde aquí.</p>
+        <ul className="documentos">
+          {documentos.map((d) => (
+            <li key={d.id}>
+              {d.titulo} <span className="sub">{d.archivo}</span>
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+  }
   return (
     <ul className="documentos">
       {documentos.map((d) => (
@@ -122,7 +141,13 @@ export function useDetalle({ notas, cambios, documentos }: Datos) {
   return { abierto, id, boton };
 }
 
-export function Detalle({ id, de, notas, documentos }: Datos & { id: string; de: Origen }) {
+export function Detalle({
+  base,
+  id,
+  de,
+  notas,
+  documentos,
+}: Datos & { base: Base; id: string; de: Origen }) {
   return (
     <div className="detalle" id={id}>
       <section>
@@ -132,12 +157,12 @@ export function Detalle({ id, de, notas, documentos }: Datos & { id: string; de:
       {documentos && (
         <section>
           <h3>Documentos</h3>
-          <ListaDocumentos documentos={documentos} />
+          <ListaDocumentos base={base} documentos={documentos} />
         </section>
       )}
       <section>
         <h3>Historial</h3>
-        <Historial de={de} />
+        <Historial base={base} de={de} />
       </section>
     </div>
   );

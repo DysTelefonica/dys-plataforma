@@ -46,5 +46,21 @@
     "titulo": "En el móvil",
     "criterio": "DADO un teléfono, CUANDO se abren las dos listas, ENTONCES nada se sale por los lados y cada dato lleva su rótulo.",
     "ref": "src/web/styles.css"
+  },
+  {
+    "id": "AU07",
+    "area": "Ficha",
+    "audiencia": "usuario",
+    "titulo": "La ficha de una NC de auditoría",
+    "criterio": "DADA una no conformidad de auditoría con acciones, CUANDO Calidad la abre desde la lista, ENTONCES cada pestaña enseña sus datos, el detalle de cada acción y tarea se abre debajo y al volver la lista está igual.",
+    "ref": "NC-138, 151, 156, 158, 162, 164, 172, 176, 178, 184 y 190; src/web/FichaNcAuditoria.tsx"
+  },
+  {
+    "id": "AU08",
+    "area": "Ficha",
+    "audiencia": "usuario",
+    "titulo": "Sin acción correctiva, borrada o que no existe",
+    "criterio": "DADA una que no requiere acción correctiva, ENTONCES lo dice con su motivo y sus pestañas lo explican; DADA una dirección que no existe, ENTONCES se dice; y un técnico no puede verla.",
+    "ref": "NC-153 a 155; src/web/FichaNcAuditoria.tsx"
   }
 ]

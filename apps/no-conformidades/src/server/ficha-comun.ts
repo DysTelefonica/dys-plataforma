@@ -1,0 +1,198 @@
+import type { FastifyInstance } from "fastify";
+import { type Kysely, type RawBuilder, sql } from "kysely";
+import type { FichaNc, Historial } from "../shared/ficha-proyecto.js";
+import { idSchema } from "../shared/nc-proyecto.js";
+import type { Database } from "./db.js";
+import { dia } from "./nc-proyecto.js";
+
+/*
+ * Lo que tienen igual la ficha de una NC de proyecto y la de una de auditoría: acciones, tareas, documentos,
+ * replanificaciones e históricos. El Access lo tiene dos veces, con las mismas reglas y otras tablas.
+ */
+
+export const ID_NO_VALIDO = "Identificador no válido.";
+export const NO_EXISTE = "No existe o ya no está.";
+const SOLO_CALIDAD =
+  "El histórico de una no conformidad solo lo ven Calidad y los administradores.";
+
+/** Las tablas de `noconformidades_legacy`, y cómo se lee a un responsable. */
+export type Origen = {
+  nc: string;
+  acciones: string;
+  tareas: string;
+  /** El identificador de la NC, con el mismo nombre en su tabla y en la de acciones. */
+  clave: string;
+  documentos: string;
+  replanificaciones: string;
+  log: string;
+  persona: (columna: RawBuilder<unknown>) => RawBuilder<string>;
+};
+
+const tabla = (nombre: string) => sql.table(`noconformidades_legacy.${nombre}`);
+
+export const texto = (columna: RawBuilder<unknown>) => sql<string>`coalesce(${columna}, '')`;
+
+/** El nombre de quien tiene ese usuario de red; vacío si no hay nadie (constructor.bas:119). */
+export const nombreDe = (usuarioRed: RawBuilder<unknown>) =>
+  texto(sql`(SELECT u.nombre FROM lanzadera_legacy.tbusuariosaplicaciones u
+    WHERE u.usuariored <> '' AND lower(u.usuariored) = lower(${usuarioRed}) ORDER BY u.id LIMIT 1)`);
+
+/** Del fichero, solo el nombre, como `GetFileName` (Form_FormNCProyectoDocumentos.cls:154). */
+const DOCUMENTO = sql`d.iddocumento AS id, d.documento AS titulo,
+  regexp_replace(coalesce(d.nombreanexo, ''), '^.*[\\\\/]', '') AS archivo`;
+
+/** Por su número (Form_FormNCProyectoAcciones.cls:588-640). */
+export async function leerAcciones(db: Kysely<Database>, origen: Origen, id: number, hoy: string) {
+  const { log, persona } = origen;
+  const { rows } = await sql<FichaNc["acciones"][number]>`
+    SELECT a.idaccioncorrectiva AS id, a.naccion AS numero,
+      ${texto(sql`a.accioncorrectiva`)} AS texto,
+      ${persona(sql`a.responsable`)} AS responsable,
+      ${dia(sql`h.inicio`)} AS inicio, ${dia(sql`h.previsto`)} AS "finPrevisto",
+      -- Vacía mientras quede alguna tarea sin terminar (ACProyecto.cls:483).
+      ${dia(sql`CASE WHEN NOT h.pendiente THEN h.fin END`)} AS "finReal",
+      ${texto(sql`a.notas`)} AS notas,
+      (SELECT count(*)::int FROM ${tabla(log)} l
+        WHERE l.idac = a.idaccioncorrectiva) AS cambios,
+      -- ACProyecto.cls:152-193, en su orden.
+      CASE WHEN h.tareas IS NULL THEN 'SINACCIONES'
+        WHEN h.irregular THEN 'PTEREREGULARIZAR'
+        WHEN h.vencida THEN 'PTEREPLANIFICAR'
+        WHEN NOT h.pendiente THEN 'FINALIZADA'
+        WHEN h.activa THEN 'ACTIVA'
+        ELSE 'REGISTRADA' END AS estado,
+      coalesce(h.tareas, '[]') AS tareas
+    FROM ${tabla(origen.acciones)} a
+    CROSS JOIN LATERAL (
+      SELECT min(t.fechainicio) AS inicio, max(t.fechafinprevista) AS previsto,
+        max(t.fechafinreal) AS fin,
+        bool_or(t.fechafinreal IS NULL) AS pendiente,
+        bool_or(t.fechainicio IS NOT NULL AND t.fechafinprevista IS NULL) AS irregular,
+        bool_or(t.fechafinreal IS NULL AND t.fechafinprevista < ${hoy}::date) AS vencida,
+        bool_or(t.fechafinreal IS NULL AND t.fechafinprevista IS NOT NULL) AS activa,
+        json_agg(json_build_object(
+          'id', t.idaccionrealizada, 'numero', t.naccion,
+          'texto', ${texto(sql`t.accionrealizada`)},
+          'responsable', ${persona(sql`t.responsable`)},
+          'inicio', ${dia(sql`t.fechainicio`)},
+          'finPrevisto', ${dia(sql`t.fechafinprevista`)},
+          'finReal', ${dia(sql`t.fechafinreal`)},
+          'notas', ${texto(sql`t.notas`)},
+          'cambios', (SELECT count(*) FROM ${tabla(log)} l
+            WHERE l.idar = t.idaccionrealizada),
+          -- ARProyecto.cls:95-156.
+          'estado', CASE
+            WHEN (t.fechainicio IS NULL) <> (t.fechafinprevista IS NULL) THEN 'IRREGULAR'
+            WHEN t.fechainicio IS NULL AND t.fechafinreal IS NOT NULL THEN 'IRREGULAR'
+            WHEN t.fechainicio IS NULL THEN 'REGISTRADA'
+            WHEN t.fechafinreal IS NOT NULL THEN 'FINALIZADA'
+            WHEN t.fechafinprevista < ${hoy}::date THEN 'PTEREPLANIFICAR'
+            ELSE 'ACTIVA' END,
+          'documentos', (SELECT coalesce(json_agg(x ORDER BY x.id), '[]') FROM (
+            SELECT ${DOCUMENTO} FROM ${tabla(origen.documentos)} d
+            WHERE d.idaccionrealizada = t.idaccionrealizada) x)
+        ) ORDER BY t.naccion NULLS FIRST, t.idaccionrealizada) AS tareas
+      FROM ${tabla(origen.tareas)} t
+      WHERE t.idaccioncorrectiva = a.idaccioncorrectiva
+    ) h
+    WHERE ${sql.ref(`a.${origen.clave}`)} = ${id}
+    ORDER BY a.naccion NULLS FIRST, a.idaccioncorrectiva`.execute(db);
+  return rows;
+}
+
+/** Los de la NC y los de sus tareas (constructor.bas:738-772). El Access no los ordena. */
+export async function leerDocumentos(db: Kysely<Database>, origen: Origen, id: number) {
+  const { rows } = await sql<FichaNc["documentos"][number]>`
+    SELECT ${DOCUMENTO} FROM ${tabla(origen.documentos)} d
+    WHERE d.idnoconformidad = ${id} OR d.idaccionrealizada IN (
+      SELECT t.idaccionrealizada FROM ${tabla(origen.tareas)} t
+      JOIN ${tabla(origen.acciones)} a USING (idaccioncorrectiva)
+      WHERE ${sql.ref(`a.${origen.clave}`)} = ${id})
+    ORDER BY d.iddocumento`.execute(db);
+  return rows;
+}
+
+/** constructor.bas:3220. El Access no las ordena; aquí, de la más antigua a la más reciente. */
+export async function leerReplanificaciones(db: Kysely<Database>, origen: Origen, id: number) {
+  const { rows } = await sql<FichaNc["replanificaciones"][number]>`
+    SELECT r.idreplanificacion AS id, a.naccion AS "numeroAccion", t.naccion AS "numeroTarea",
+      ${texto(sql`a.accioncorrectiva`)} AS accion, ${texto(sql`t.accionrealizada`)} AS tarea,
+      ${dia(sql`r.fechareprogramacion`)} AS fecha, ${dia(sql`r.fechaprevistaalinicio`)} AS antes,
+      ${dia(sql`r.fechaprevistareplanificada`)} AS despues,
+      ${texto(sql`r.observaciones`)} AS observaciones
+    FROM ${tabla(origen.replanificaciones)} r
+    JOIN ${tabla(origen.tareas)} t USING (idaccionrealizada)
+    LEFT JOIN ${tabla(origen.acciones)} a USING (idaccioncorrectiva)
+    WHERE r.idnoconformidad = ${id}
+    ORDER BY r.fechareprogramacion, r.idreplanificacion`.execute(db);
+  return rows;
+}
+
+/** De qué es un histórico: la columna del registro que lo dice (constructor.bas:1240-1253). */
+type DeQue = "nc" | "accion" | "tarea";
+
+/** `undefined` si no existe aquello de lo que se pide. */
+async function leerHistorial(
+  db: Kysely<Database>,
+  origen: Origen,
+  de: DeQue,
+  id: number,
+): Promise<Historial | undefined> {
+  const [donde, clave, columna] = {
+    nc: [origen.nc, origen.clave, "l.idnc"],
+    accion: [origen.acciones, "idaccioncorrectiva", "l.idac"],
+    tarea: [origen.tareas, "idaccionrealizada", "l.idar"],
+  }[de] as [string, string, string];
+  const existe = await sql`SELECT 1 FROM ${tabla(donde)}
+    WHERE ${sql.ref(clave)} = ${id}`.execute(db);
+  if (existe.rows.length === 0) return undefined;
+  const { rows } = await sql<Omit<Historial[number], "lineas"> & { linea: string }>`
+    SELECT l.idlog AS id, ${texto(sql`l.titulo`)} AS titulo,
+      to_char(l.fecha, 'YYYY-MM-DD"T"HH24:MI:SS') AS fecha,
+      ${nombreDe(sql`l.usuario`)} AS usuario, ${texto(sql`l.linea`)} AS linea
+    FROM ${tabla(origen.log)} l WHERE ${sql.ref(columna)} = ${id}
+    ORDER BY l.fecha NULLS FIRST, l.idlog`.execute(db);
+  // Sin las líneas en blanco (modHtmlNC.bas:261).
+  return rows.map(({ linea, ...entrada }) => ({
+    ...entrada,
+    lineas: linea.split(/\r?\n/).filter((l) => l.trim() !== ""),
+  }));
+}
+
+/** Los tres históricos de una ficha, bajo `/api/<base>`. `veElDeLaNc`: los otros dos los ve quien ve la ficha. */
+export function registrarHistoriales(
+  app: FastifyInstance,
+  db: Kysely<Database>,
+  base: string,
+  origen: Origen,
+  veElDeLaNc: (rol: string | undefined) => boolean,
+): void {
+  const rutas: [ruta: string, de: DeQue][] = [
+    [`${base}/:id/historial`, "nc"],
+    [`${base}/acciones/:id/historial`, "accion"],
+    [`${base}/tareas/:id/historial`, "tarea"],
+  ];
+  for (const [ruta, de] of rutas) {
+    app.get(ruta, async ({ identidad, params }, reply) => {
+      if (de === "nc" && !veElDeLaNc(identidad?.rol)) {
+        return reply.code(403).send({ error: SOLO_CALIDAD });
+      }
+      const id = idSchema.safeParse((params as { id: string }).id);
+      if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
+      const entradas = await leerHistorial(db, origen, de, id.data);
+      return entradas ?? reply.code(404).send({ error: NO_EXISTE });
+    });
+  }
+}
+
+/** Sin base de datos, la ficha y sus históricos responden 503. */
+export function registrarSinBase(app: FastifyInstance, base: string, error: string): void {
+  for (const ruta of [
+    "/:id",
+    "/:id/historial",
+    "/acciones/:id/historial",
+    "/tareas/:id/historial",
+  ]) {
+    app.get(`${base}${ruta}`, async (_request, reply) => reply.code(503).send({ error }));
+  }
+}

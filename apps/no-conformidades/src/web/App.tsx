@@ -8,6 +8,7 @@ import { Buscar } from "./Buscar";
 import { BuscarNcAuditoria } from "./BuscarNcAuditoria";
 import { Cabecera } from "./Cabecera";
 import { Ficha } from "./Ficha";
+import { FichaNcAuditoria } from "./FichaNcAuditoria";
 import { Menu } from "./Menu";
 import { SesionCaducada } from "./SesionCaducada";
 
@@ -47,6 +48,10 @@ export function App() {
               <Route
                 path="/nc-auditoria"
                 element={tecnico ? SOLO_CALIDAD : <BuscarNcAuditoria caducada={caducada} />}
+              />
+              <Route
+                path="/nc-auditoria/:id"
+                element={tecnico ? SOLO_CALIDAD : <FichaNcAuditoria caducada={caducada} />}
               />
               <Route
                 path="*"

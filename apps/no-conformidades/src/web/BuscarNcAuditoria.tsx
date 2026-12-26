@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router";
 import {
   COLUMNAS_NC_AUDITORIA,
   type ColumnaNcAuditoria,
@@ -44,7 +45,7 @@ const COLUMNAS: Record<ColumnaNcAuditoria, string> = {
   cierre: "Cierre",
 };
 
-function Tabla({ filas, busqueda: _, ...orden }: PropsTabla<PaginaNcAuditoria["items"][number]>) {
+function Tabla({ filas, busqueda, ...orden }: PropsTabla<PaginaNcAuditoria["items"][number]>) {
   return (
     <table>
       <CabeceraOrdenable columnas={COLUMNAS_NC_AUDITORIA.map((c) => [c, COLUMNAS[c]])} {...orden} />
@@ -52,9 +53,9 @@ function Tabla({ filas, busqueda: _, ...orden }: PropsTabla<PaginaNcAuditoria["i
         {filas.map((f) => (
           <tr key={f.id}>
             <td>
-              <b>
+              <Link className="codigo" to={`/nc-auditoria/${f.id}`} state={{ busqueda }}>
                 {f.auditoria} · {f.numero}
-              </b>
+              </Link>
             </td>
             <td>{f.descripcion}</td>
             <Celda

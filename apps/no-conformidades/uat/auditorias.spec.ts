@@ -153,3 +153,78 @@ test(titulo("AU06"), async ({ page: p, abrirConBase }) => {
     await captura(p, "AU06", `-${ruta}`);
   }
 });
+
+const pestana = (p: Page, nombre: string) => p.getByRole("tab", { name: nombre });
+const panel = (p: Page) => p.getByRole("tabpanel");
+
+test(titulo("AU07"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(CALIDAD);
+  const lista = `${url}/nc/nc-auditoria?tipo=NC&sort=auditoria&dir=asc`;
+  await p.goto(lista);
+  await salen(p, [1, 4]);
+  await p.getByRole("link", { name: /_Interna · 1$/ }).click();
+  await expect(p.getByRole("heading", { level: 1 })).toHaveText(/^\d{4}_Interna · 1$/);
+  expect(p.url()).toBe(`${url}/nc/nc-auditoria/1`);
+  await expect(p.getByRole("tab")).toHaveText([
+    "General",
+    "Acciones y tareas (1)",
+    "Control de eficacia",
+    "Replanificaciones (1)",
+    "Notas",
+    "Documentos (2)",
+  ]);
+  for (const texto of ["No conformidad", "Punto de prueba 1", "Persona Prueba02", "Sin cerrar"]) {
+    await expect(panel(p).getByText(texto, { exact: true })).toBeVisible();
+  }
+  await captura(p, "AU07", "-a-general");
+  await pestana(p, "Acciones y tareas").click();
+  await expect(panel(p).getByRole("row", { name: /^1\.2 Tarea de prueba 2/ })).toContainText(
+    "Persona Prueba02",
+  );
+  await panel(p)
+    .getByRole("button", { name: "Notas, documentos e historial (1 documento)" })
+    .click();
+  await expect(panel(p).getByText("Documento de prueba 3 AR01_01.pdf")).toBeVisible();
+  await expect(panel(p).getByText("Todavía no se pueden abrir desde aquí.")).toBeVisible();
+  await captura(p, "AU07", "-b-acciones");
+  await pestana(p, "Replanificaciones").click();
+  await expect(panel(p)).toContainText("Replanificación de prueba.");
+  await pestana(p, "Notas").click();
+  await expect(panel(p)).toHaveText("Nota de prueba de la NC de auditoría 1.");
+  await pestana(p, "Documentos").click();
+  await expect(panel(p).getByRole("listitem")).toHaveCount(2);
+  await p.getByRole("button", { name: "Historial", exact: true }).click();
+  await expect(p.getByRole("region", { name: "Historial de la no conformidad" })).toContainText(
+    "No hay cambios registrados.",
+  );
+  await p.getByRole("link", { name: "Volver a los resultados" }).click();
+  await salen(p, [1, 4]);
+  expect(p.url()).toBe(lista);
+});
+
+test(titulo("AU08"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(CALIDAD);
+  await p.goto(`${url}/nc/nc-auditoria/2`);
+  await expect(panel(p).getByText("Motivo de que no requiera acción correctiva")).toBeVisible();
+  await captura(p, "AU08", "-a-sin-accion");
+  await pestana(p, "Acciones y tareas").click();
+  await expect(panel(p)).toHaveText(
+    "No requiere acción correctiva, así que no tiene acciones ni tareas.",
+  );
+  await pestana(p, "Control de eficacia").click();
+  await expect(panel(p)).toHaveText(
+    "No requiere control de eficacia, porque no requiere acción correctiva.",
+  );
+  await p.goto(`${url}/nc/nc-auditoria/999`);
+  await expect(p.getByRole("alert")).toHaveText("Esa no conformidad no existe o ya no está.");
+  await p.setViewportSize({ width: 390, height: 800 });
+  await p.goto(`${url}/nc/nc-auditoria/1`);
+  await pestana(p, "Acciones y tareas").click();
+  await sinDesplazamiento(p, 390);
+  await captura(p, "AU08", "-b-390");
+  const tecnico = await abrirConBase(TECNICO);
+  await p.goto(`${tecnico.url}/nc/nc-auditoria/1`);
+  await expect(p.getByRole("alert")).toHaveText(
+    "Las auditorías solo las ven Calidad y los administradores.",
+  );
+});

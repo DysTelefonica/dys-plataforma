@@ -6,6 +6,7 @@ import {
   type PaginaNcAuditoria,
   paginaNcAuditoriaSchema,
 } from "../shared/auditorias";
+import { type FichaNcAuditoria, fichaNcAuditoriaSchema } from "../shared/ficha-auditoria";
 import {
   type FichaNc,
   fichaNcSchema,
@@ -76,9 +77,9 @@ export const fetchOpcionesNc = (signal?: AbortSignal) =>
 export const fetchFichaNc = (id: string, signal?: AbortSignal) =>
   pedir<FichaNc>(`/api/nc-proyecto/${encodeURIComponent(id)}`, fichaNcSchema, signal);
 
-/** `de`: el identificador de una NC, o `acciones/<id>` o `tareas/<id>`. */
-export const fetchHistorialNc = (de: string, signal?: AbortSignal) =>
-  pedir<Historial>(`/api/nc-proyecto/${de}/historial`, historialSchema, signal);
+/** `de`: `nc-proyecto` o `nc-auditoria`, y el identificador de una NC, `acciones/<id>` o `tareas/<id>`. */
+export const fetchHistorial = (de: string, signal?: AbortSignal) =>
+  pedir<Historial>(`/api/${de}/historial`, historialSchema, signal);
 
 export const fetchAuditorias = (peticion: URLSearchParams, signal?: AbortSignal) =>
   pedir<Auditorias>(`/api/auditorias?${peticion}`, auditoriasSchema, signal);
@@ -88,3 +89,10 @@ export const fetchNcAuditoria = (peticion: URLSearchParams, signal?: AbortSignal
 
 export const fetchOpcionesNcAuditoria = (signal?: AbortSignal) =>
   pedir<OpcionesNcAuditoria>("/api/nc-auditoria/opciones", opcionesNcAuditoriaSchema, signal);
+
+export const fetchFichaNcAuditoria = (id: string, signal?: AbortSignal) =>
+  pedir<FichaNcAuditoria>(
+    `/api/nc-auditoria/${encodeURIComponent(id)}`,
+    fichaNcAuditoriaSchema,
+    signal,
+  );
