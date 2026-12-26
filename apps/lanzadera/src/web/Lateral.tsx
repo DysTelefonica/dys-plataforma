@@ -1,3 +1,5 @@
+import { Lateral as LateralComun } from "@dys/ui/Lateral";
+import { SeccionLateral } from "@dys/ui/SeccionLateral";
 import type { ServiciosComunes } from "@dys/ui/servicios-comunes";
 import { NavLink } from "react-router";
 import type { Me } from "../shared/auth";
@@ -54,9 +56,8 @@ export function Lateral({
   const total = resumen ? totales(resumen) : undefined;
   const bloqueado = enSoloLectura(me);
   return (
-    <nav className="side" aria-label="Lanzadera">
-      <p className="eyebrow">Tus aplicaciones</p>
-      <ul>
+    <LateralComun etiqueta="Lanzadera">
+      <SeccionLateral titulo="Tus aplicaciones">
         <li>
           <NavLink to="/" end>
             <Icon nombre="home" />
@@ -89,53 +90,43 @@ export function Lateral({
             )}
           </li>
         ))}
-      </ul>
+      </SeccionLateral>
 
       {me.otrasAplicaciones.length > 0 && (
-        <>
-          <p className="eyebrow grp" id="otras">
-            Otras aplicaciones
-          </p>
-          <ul aria-labelledby="otras">
-            {me.otrasAplicaciones.map((app) => (
-              <li key={app.clave}>
-                <span className="nv lk">
-                  <Icon nombre="lock" />
-                  <span className="nm">
-                    {app.nombre}
-                    <small>Sin acceso</small>
-                  </span>
+        <SeccionLateral titulo="Otras aplicaciones" claseTitulo="grp" id="otras">
+          {me.otrasAplicaciones.map((app) => (
+            <li key={app.clave}>
+              <span className="nv lk">
+                <Icon nombre="lock" />
+                <span className="nm">
+                  {app.nombre}
+                  <small>Sin acceso</small>
                 </span>
-              </li>
-            ))}
-          </ul>
-        </>
+              </span>
+            </li>
+          ))}
+        </SeccionLateral>
       )}
 
       {me.esAdmin && (
-        <>
-          <p className="eyebrow grp" id="admin">
-            Administración
-          </p>
-          <ul aria-labelledby="admin">
-            <li>
-              <NavLink to="/admin/personas">
-                <Icon nombre="users" />
-                <span className="nm">Personas</span>
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/admin/suplantaciones">
-                <Icon nombre="eye" />
-                <span className="nm">Historial de suplantaciones</span>
-              </NavLink>
-            </li>
-          </ul>
-        </>
+        <SeccionLateral titulo="Administración" claseTitulo="grp" id="admin">
+          <li>
+            <NavLink to="/admin/personas">
+              <Icon nombre="users" />
+              <span className="nm">Personas</span>
+            </NavLink>
+          </li>
+          <li>
+            <NavLink to="/admin/suplantaciones">
+              <Icon nombre="eye" />
+              <span className="nm">Historial de suplantaciones</span>
+            </NavLink>
+          </li>
+        </SeccionLateral>
       )}
 
       <div className="sep" aria-hidden="true" />
-      <ul aria-label="Catálogo y propuestas">
+      <SeccionLateral etiqueta="Catálogo y propuestas">
         <li>
           <button
             className={bloqueado ? "nv wb" : "nv"}
@@ -175,7 +166,7 @@ export function Lateral({
             </a>
           </li>
         )}
-      </ul>
+      </SeccionLateral>
 
       <div className="legend">
         <p>
@@ -197,6 +188,6 @@ export function Lateral({
           Sin acceso a esta aplicación
         </p>
       </div>
-    </nav>
+    </LateralComun>
   );
 }

@@ -1,9 +1,9 @@
-import { Campana } from "@dys/ui/Campana";
+import type { PropsCampana } from "@dys/ui/Campana";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchAvisos, marcarAvisoLeido } from "./api";
 
-/** La campana de la cabecera con los avisos de esta aplicación. */
-export function Avisos() {
+/** Los avisos de esta aplicación, para la campana de la cabecera. */
+export function useAvisos(): PropsCampana {
   const queryClient = useQueryClient();
   const { data } = useQuery({
     queryKey: ["avisos"],
@@ -14,12 +14,10 @@ export function Avisos() {
     mutationFn: marcarAvisoLeido,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["avisos"] }),
   });
-  return (
-    <Campana
-      datos={data}
-      leyendo={leer.isPending}
-      falla={leer.isError}
-      onLeer={(id) => leer.mutate(id)}
-    />
-  );
+  return {
+    datos: data,
+    leyendo: leer.isPending,
+    falla: leer.isError,
+    onLeer: (id) => leer.mutate(id),
+  };
 }

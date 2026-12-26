@@ -10,6 +10,10 @@
     "./servicios-comunes": "./src/servicios-comunes.ts",
     "./marco": "./src/marco.ts",
     "./Campana": "./src/Campana.tsx",
+    "./Cabecera": "./src/Cabecera.tsx",
+    "./FranjaSuplantacion": "./src/FranjaSuplantacion.tsx",
+    "./Lateral": "./src/Lateral.tsx",
+    "./SeccionLateral": "./src/SeccionLateral.tsx",
     "./Icon": "./src/Icon.tsx",
     "./iniciales": "./src/iniciales.ts"
   },
