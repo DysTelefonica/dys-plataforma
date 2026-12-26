@@ -6,9 +6,8 @@ import {
 import type { FastifyInstance } from "fastify";
 import { type Kysely, type RawBuilder, sql } from "kysely";
 import { idSchema } from "../shared/nc-proyecto.js";
-import { NOMBRE } from "./auditorias.js";
 import type { Database } from "./db.js";
-import { ID_NO_VALIDO } from "./ficha-comun.js";
+import { ID_NO_VALIDO, NOMBRE } from "./ficha-comun.js";
 
 /*
  * Descargar el fichero de un documento. Los de proyecto los abre cualquiera con acceso, como en el Access

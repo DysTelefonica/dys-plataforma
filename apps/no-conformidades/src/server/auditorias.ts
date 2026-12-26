@@ -18,7 +18,7 @@ import { registrarDocumentosAuditoria } from "./documentos.js";
 import { calculoAuditoria } from "./estado.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { registrarFichaAuditoria } from "./ficha-auditoria.js";
-import { registrarSinBase } from "./ficha-comun.js";
+import { NOMBRE, registrarSinBase } from "./ficha-comun.js";
 import { esDeCalidad } from "./identidad.js";
 import { CORREOS_CALIDAD, contiene, dia, noValidos } from "./nc-proyecto.js";
 
@@ -32,9 +32,6 @@ const RUTA_NC = "/api/nc-auditoria";
 const RUTA_OPCIONES = "/api/nc-auditoria/opciones";
 const SIN_BASE = "Las auditorías no están disponibles: esta instalación no tiene base de datos.";
 const SOLO_CALIDAD = "Las auditorías solo las ven Calidad y los administradores.";
-
-/** El año de inicio y el tipo (Auditoria.cls:110). */
-export const NOMBRE = sql<string>`concat_ws('_', extract(year FROM au.fechainicio)::int, nullif(au.tipo, ''))`;
 
 async function leerAuditorias(db: Kysely<Database>, c: ConsultaAuditorias): Promise<Auditorias> {
   const cond: RawBuilder<SqlBool>[] = [sql`true`];
