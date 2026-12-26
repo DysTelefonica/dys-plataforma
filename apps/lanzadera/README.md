@@ -23,6 +23,7 @@ pnpm --filter lanzadera-web check       # formato y estilo
 pnpm --filter lanzadera-web typecheck
 pnpm --filter lanzadera-web build
 pnpm --filter lanzadera-web test        # necesita Docker: levanta y retira su propio PostgreSQL
+pnpm --filter lanzadera-web uat         # navegador real, después de build; informe en uat/.resultados/informe.html
 ```
 
 La documentación del proyecto está en un repositorio privado.

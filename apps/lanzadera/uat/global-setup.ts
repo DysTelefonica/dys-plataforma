@@ -1,0 +1,101 @@
+import { type ChildProcess, execFileSync, spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { mkdirSync, openSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { join } from "node:path";
+
+const RAIZ = join(import.meta.dirname, "..");
+const RESULTADOS = join(import.meta.dirname, ".resultados");
+const azar = () => randomBytes(8).toString("hex");
+const docker = (...args: string[]) => execFileSync("docker", args, { encoding: "utf8" }).trim();
+
+async function esperar(que: string, prueba: () => Promise<boolean>, segundos = 60): Promise<void> {
+  const fin = Date.now() + segundos * 1000;
+  while (Date.now() < fin) {
+    if (await prueba().catch(() => false)) return;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error(`${que} no respondió en ${segundos} s`);
+}
+
+/** Un PostgreSQL desechable, la Lanzadera compilada y dos personas inventadas: una administra y la otra no. */
+export default async function preparar(): Promise<() => Promise<void>> {
+  rmSync(RESULTADOS, { recursive: true, force: true });
+  mkdirSync(join(RESULTADOS, "capturas"), { recursive: true });
+  const contenedor = `lanzadera-uat-${randomBytes(4).toString("hex")}`;
+  let app: ChildProcess | undefined;
+  const retirar = async () => {
+    app?.kill();
+    try {
+      docker("rm", "-f", "-v", contenedor);
+    } catch {
+      // ya retirado
+    }
+  };
+  try {
+    docker(
+      ...["run", "-d", "--rm", "--name", contenedor, "-p", "127.0.0.1::5432"],
+      ...["-e", "POSTGRES_HOST_AUTH_METHOD=trust", "postgres:16"],
+    );
+    const puertoBd = docker("port", contenedor, "5432/tcp").split("\n")[0]?.split(":").pop();
+    const consulta = ["psql", "-h", "127.0.0.1", "-U", "postgres", "-tAc", "select 1"];
+    await esperar("PostgreSQL", async () => docker("exec", contenedor, ...consulta) === "1");
+
+    const libre = createServer();
+    await new Promise<void>((r) => libre.listen(0, "127.0.0.1", r));
+    const puerto = (libre.address() as AddressInfo).port;
+    await new Promise((r) => libre.close(r));
+    const admin = { email: `a${azar()}@ejemplo.invalid`, password: `clave-${azar()}` };
+    const entorno = {
+      ...process.env,
+      NODE_ENV: "production",
+      PORT: String(puerto),
+      DATABASE_URL: `postgres://postgres@127.0.0.1:${puertoBd}/postgres`,
+      SESSION_SECRET: `${azar()}${azar()}`,
+      ENTORNO_PRUEBAS: "1",
+      MIGRAR_REPLICA: "1",
+      LANZADERA_ADMIN_EMAIL: admin.email,
+      LANZADERA_ADMIN_NOMBRE: "Persona Prueba01",
+      LANZADERA_ADMIN_PASSWORD: admin.password,
+    };
+    const node = (orden: string) =>
+      execFileSync(process.execPath, [orden], { cwd: RAIZ, env: entorno, stdio: "pipe" });
+    node("dist/server/migrate.js");
+    node("dist/server/alta-admin.js");
+    const registro = openSync(join(RESULTADOS, "app.log"), "w");
+    app = spawn(process.execPath, ["dist/server/index.js"], {
+      cwd: RAIZ,
+      env: entorno,
+      stdio: ["ignore", registro, registro],
+    });
+    const url = `http://127.0.0.1:${puerto}`;
+    await esperar("La Lanzadera", async () => (await fetch(`${url}/api/healthz`)).ok);
+
+    let cookie = "";
+    const enviar = async (ruta: string, cuerpo: unknown) => {
+      const r = await fetch(`${url}${ruta}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "sec-fetch-site": "same-origin", cookie },
+        body: JSON.stringify(cuerpo),
+      });
+      if (!r.ok) throw new Error(`${ruta}: ${r.status} ${await r.text()}`);
+      return r;
+    };
+    const entrada = await enviar("/api/auth/login", admin);
+    cookie = entrada.headers.getSetCookie()[0]?.split(";")[0] ?? "";
+    const persona = { email: `p${azar()}@ejemplo.invalid`, password: `clave-${azar()}` };
+    const alta = { correo: persona.email, nombre: "Persona Prueba02" };
+    const { id } = await (await enviar("/api/admin/personas", alta)).json();
+    const { token } = await (await enviar(`/api/admin/personas/${id}/enlace`, {})).json();
+    await enviar("/api/acceso", { token, password: persona.password });
+
+    process.env.UAT_URL = url;
+    process.env.UAT_ADMIN = JSON.stringify(admin);
+    process.env.UAT_PERSONA = JSON.stringify({ ...persona, id });
+  } catch (e) {
+    await retirar();
+    throw e;
+  }
+  return retirar;
+}
