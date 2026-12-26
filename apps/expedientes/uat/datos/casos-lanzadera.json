@@ -115,6 +115,20 @@
     "ref": "Plan de la entrada por la Lanzadera (T9) · src/server/identidad/lanzadera/index.ts · src/web/AvisoSesion.tsx"
   },
   {
+    "id": "LU09",
+    "area": "Menú",
+    "titulo": "El menú lleva al tablero de mejoras de Expedientes",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADA una persona que tramita las mejoras de Expedientes, CUANDO abre la aplicación desde la Lanzadera, ENTONCES el menú le ofrece «Mejoras y propuestas»; a quien no las tramita, o si el tablero no está instalado, no se le ofrece y no ve ningún aviso.",
+    "pasos": [
+      "Entra sin que el tablero esté instalado, sin tramitar ninguna aplicación y tramitando solo otra; mira el menú.",
+      "Entra como quien tramita las de Expedientes y pulsa «Mejoras y propuestas»."
+    ],
+    "esperado": "En los tres primeros casos la entrada no está y el resto del menú sí. En el último está, y abre el tablero de Expedientes.",
+    "ref": "src/web/Sidebar.tsx · @dys/ui/servicios-comunes"
+  },
+  {
     "id": "LD01",
     "area": "Seguridad",
     "titulo": "Otra web no puede escribir en Expedientes con la sesión de una persona",
