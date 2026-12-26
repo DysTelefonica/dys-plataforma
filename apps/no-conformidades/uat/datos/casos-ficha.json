@@ -46,5 +46,21 @@
     "titulo": "Con el teclado y en el móvil",
     "criterio": "DADA una persona que usa el teclado o un teléfono, CUANDO recorre la ficha, ENTONCES cambia de pestaña con las flechas y nada se sale por los lados.",
     "ref": "src/web/Ficha.tsx, src/web/styles.css"
+  },
+  {
+    "id": "FI07",
+    "area": "Detalle",
+    "audiencia": "usuario",
+    "titulo": "Detalle de una acción y de una tarea",
+    "criterio": "DADA una no conformidad con acciones, CUANDO un técnico abre el detalle de una acción o de una tarea, ENTONCES salen debajo sus notas, sus documentos y su historial, se pueden tener varias abiertas y el botón dice cuánto hay.",
+    "ref": "NC-068, 070, 073 y 075; src/web/Detalle.tsx"
+  },
+  {
+    "id": "FI08",
+    "area": "Detalle",
+    "audiencia": "usuario",
+    "titulo": "Historial de la no conformidad",
+    "criterio": "DADA una no conformidad con cambios, CUANDO Calidad pulsa «Historial», ENTONCES salen por fecha con quién los hizo; sin cambios, se dice; y si falla, se puede reintentar.",
+    "ref": "NC-041; src/web/Detalle.tsx"
   }
 ]

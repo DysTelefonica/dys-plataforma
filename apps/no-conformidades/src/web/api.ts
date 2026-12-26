@@ -1,4 +1,9 @@
-import { type FichaNc, fichaNcSchema } from "../shared/ficha-proyecto";
+import {
+  type FichaNc,
+  fichaNcSchema,
+  type Historial,
+  historialSchema,
+} from "../shared/ficha-proyecto";
 import { type Me, meSchema } from "../shared/me";
 import {
   type OpcionesNc,
@@ -58,3 +63,7 @@ export const fetchOpcionesNc = (signal?: AbortSignal) =>
 
 export const fetchFichaNc = (id: string, signal?: AbortSignal) =>
   pedir<FichaNc>(`/api/nc-proyecto/${encodeURIComponent(id)}`, fichaNcSchema, signal);
+
+/** `de`: el identificador de una NC, o `acciones/<id>` o `tareas/<id>`. */
+export const fetchHistorialNc = (de: string, signal?: AbortSignal) =>
+  pedir<Historial>(`/api/nc-proyecto/${de}/historial`, historialSchema, signal);
