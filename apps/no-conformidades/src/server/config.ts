@@ -28,6 +28,10 @@ const envSchema = z
           .pipe(z.looseObject({ keys: z.array(z.looseObject({})).min(1, "sin claves") }))
           .optional(),
       ),
+    DATABASE_URL: z
+      .string()
+      .optional()
+      .transform((valor) => valor?.trim() || undefined),
   })
   .superRefine((env, ctx) => {
     if (!env.LANZADERA_JWKS && env.NODE_ENV !== "development" && env.NODE_ENV !== "test") {
@@ -45,9 +49,22 @@ export type Config = {
   commit: string;
   /** Sin ellas, identidad simulada (solo development y test). */
   jwks: { keys: Record<string, unknown>[] } | undefined;
+  /** Sin ella el servidor arranca igual, pero nadie entra viendo como otra persona: no hay dónde anotarlo. */
+  databaseUrl: string | undefined;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const e = envSchema.parse(env);
-  return { nodeEnv: e.NODE_ENV, port: e.PORT, commit: e.APP_COMMIT, jwks: e.LANZADERA_JWKS };
+  return {
+    nodeEnv: e.NODE_ENV,
+    port: e.PORT,
+    commit: e.APP_COMMIT,
+    jwks: e.LANZADERA_JWKS,
+    databaseUrl: e.DATABASE_URL,
+  };
+}
+
+/** Para las migraciones, que no pueden correr sin ella. */
+export function loadDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string {
+  return z.object({ DATABASE_URL: z.string().min(1) }).parse(env).DATABASE_URL;
 }
