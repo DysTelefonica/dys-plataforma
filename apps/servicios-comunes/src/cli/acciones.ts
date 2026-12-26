@@ -11,6 +11,7 @@ import {
   ETIQUETA_COLUMNA,
   estaRetirado,
   PANTALLAZO_MAX_BYTES,
+  PANTALLAZO_RETIRADO,
   PANTALLAZOS_MAX,
   type ResumenTarea,
   type Vinculo,
@@ -386,7 +387,7 @@ async function verOrden(ctx: Contexto): Promise<Resultado> {
   if (carpeta !== undefined) {
     // Uno retirado ya no tiene fichero: se salta, no se pide.
     const bajables = t.pantallazos.filter((p) => !estaRetirado(p));
-    const retirados = t.pantallazos.length - bajables.length;
+    let retirados = t.pantallazos.length - bajables.length;
     // El número acaba en el nombre del fichero: si no lo es, el servidor elegiría dónde se escribe.
     if (!bajables.every((p) => Number.isSafeInteger(p.id) && p.id > 0)) {
       throw new ErrorCli(
@@ -405,6 +406,11 @@ async function verOrden(ctx: Contexto): Promise<Resultado> {
         ruta: `/api/tareas/${id}/pantallazos/${p.id}`,
         esperaBinario: true,
       });
+      // Se ha retirado después de leer la tarea.
+      if ((r.datos as { error?: unknown } | undefined)?.error === PANTALLAZO_RETIRADO) {
+        retirados++;
+        continue;
+      }
       if (!ok(r.estado) || !r.bytes) throw errorApi(ctx, r.estado, r.datos);
       const fichero = join(
         destino,

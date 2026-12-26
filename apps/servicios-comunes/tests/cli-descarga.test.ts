@@ -15,8 +15,16 @@ afterEach(() => rmSync(raiz, { recursive: true, force: true }));
 
 const RETIRADO = "2026-12-16T09:30:00.000Z";
 
-/** Un servidor inventado cuya única tarea tiene pantallazos con esos identificadores; `retirados` son los que se han retirado. */
-async function correr(args: string[], ids: unknown[], retirados: unknown[] = []) {
+/**
+ * Un servidor inventado cuya única tarea tiene pantallazos con esos identificadores; `retirados` son los que se han
+ * retirado y `entretanto`, los que se retiran después de leer la tarea.
+ */
+async function correr(
+  args: string[],
+  ids: unknown[],
+  retirados: unknown[] = [],
+  entretanto: unknown[] = [],
+) {
   const pedidas: string[] = [];
   let out = "";
   let err = "";
@@ -33,6 +41,11 @@ async function correr(args: string[], ids: unknown[], retirados: unknown[] = [])
       if (ruta === "/api/token") return json({ access_token: "token-de-ejemplo" });
       if (ruta !== "/api/tareas/1") {
         pedidas.push(ruta);
+        if (entretanto.some((id) => ruta.endsWith(`/pantallazos/${id}`))) {
+          return new Response(JSON.stringify({ error: "El pantallazo se ha retirado." }), {
+            status: 404,
+          });
+        }
         return new Response("imagen");
       }
       return json({
@@ -73,8 +86,8 @@ async function correr(args: string[], ids: unknown[], retirados: unknown[] = [])
   return { codigo, out, err, pedidas };
 }
 
-const descargar = (ids: unknown[], retirados: unknown[] = []) =>
-  correr(["ver", "1", "--descargar", join(raiz, "a", "b", "bajadas")], ids, retirados);
+const descargar = (ids: unknown[], retirados: unknown[] = [], entretanto: unknown[] = []) =>
+  correr(["ver", "1", "--descargar", join(raiz, "a", "b", "bajadas")], ids, retirados, entretanto);
 
 /** Todos los ficheros que han quedado, estén donde estén. */
 const ficheros = () =>
@@ -128,6 +141,16 @@ describe("ver --descargar", () => {
     expect(r.out).toContain("No queda ningún pantallazo que bajar.");
     expect(r.out).not.toContain("La tarea no tiene pantallazos.");
     expect(r.out).toContain("Omitidos por estar retirados: 2.");
+  });
+
+  it("si uno se retira mientras se descarga, guarda los demás y lo cuenta como omitido", async () => {
+    const r = await descargar([7, 12, 15], [], [12]);
+    expect(r.codigo).toBe(0);
+    expect(readdirSync(join(raiz, "a", "b", "bajadas")).sort()).toEqual([
+      "DES-0001-pantallazo-15.png",
+      "DES-0001-pantallazo-7.png",
+    ]);
+    expect(r.out).toContain("Omitidos por estar retirados: 1.");
   });
 
   it("sin retirados no dice nada de ellos", async () => {

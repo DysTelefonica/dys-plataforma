@@ -6,6 +6,7 @@ import { sql } from "kysely";
 import {
   consultaPantallazoSchema,
   PANTALLAZO_MAX_BYTES,
+  PANTALLAZO_RETIRADO,
   PANTALLAZOS_MAX,
   type RondaPantallazo,
   retirarPantallazoSchema,
@@ -34,7 +35,6 @@ type Preparar = (
 const SIN_ALMACEN = "El almacén de pantallazos no está configurado.";
 const SOLO_IMAGENES = "Solo se admiten pantallazos PNG o JPEG.";
 const NO_PANTALLAZO = "El pantallazo no existe.";
-const RETIRADO = "El pantallazo se ha retirado.";
 const YA_RETIRADO = "El pantallazo ya está retirado.";
 const PNG = Buffer.from("89504e470d0a1a0a", "hex");
 const JPEG = Buffer.from("ffd8ff", "hex");
@@ -177,7 +177,7 @@ export function registrarPantallazos(t: Tablero, sub: FastifyInstance, preparar:
       : undefined;
     if (!fila) throw new Rechazo(404, NO_PANTALLAZO);
     // Retirado: su fichero ya no existe; ni se mira el almacén.
-    if (fila.retirado_en) throw new Rechazo(404, RETIRADO);
+    if (fila.retirado_en) throw new Rechazo(404, PANTALLAZO_RETIRADO);
     if (!t.almacen) throw new Rechazo(503, SIN_ALMACEN);
     const leido = await t.almacen.leer(fila.clave).catch((error: unknown) => {
       if (error instanceof ErrorAlmacenAnexos && error.causa === "no-existe") {
@@ -204,6 +204,7 @@ export function registrarPantallazos(t: Tablero, sub: FastifyInstance, preparar:
     const pid = (request.params as { pid: string }).pid;
     const { almacen } = t;
     if (!almacen) throw new Rechazo(503, SIN_ALMACEN);
+    let borrado = false;
     return escribir(t, request, id, "tarea.retirar_pantallazo", async (trx, _tarea, momento) => {
       const fila = /^\d{1,9}$/.test(pid)
         ? await trx
@@ -234,7 +235,16 @@ export function registrarPantallazos(t: Tablero, sub: FastifyInstance, preparar:
         }
         throw error;
       });
+      borrado = true;
       return { pantallazo: Number(pid), ronda: fila.ronda ?? "propuesta" };
+    }).catch((error: unknown) => {
+      if (borrado) {
+        request.log.error(
+          { err: error, event_code: "pantallazo_sin_marcar", tarea: id, pantallazo: Number(pid) },
+          "Pantallazo borrado sin quedar como retirado; repetir la retirada lo termina",
+        );
+      }
+      throw error;
     });
   });
 }

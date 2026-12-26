@@ -628,3 +628,34 @@ caso("UAT-34", async ({ browser }) => {
   expect(r.estado).toBe(403);
   expect(guardado(id)).toBe(antes);
 });
+
+caso("UAT-35", async ({ browser }) => {
+  const id = consulta(`select id from desarrollo.tareas where titulo = '${CON_ERROR}'`);
+  const vigente = consulta(
+    `select id from desarrollo.pantallazos where tarea_id = ${id} and retirado_en is null`,
+  );
+  const p = await entrar(browser, "admin");
+  const panel = await abrirDetalle(p, CON_ERROR);
+  const lista = panel.getByRole("list", { name: "Pantallazos de la propuesta" });
+  await lista.getByRole("button", { name: "Ampliar el pantallazo 2 de 2 (propuesta)" }).click();
+  const visor = p.getByRole("dialog", { name: /^Pantallazo 2 de 2/ });
+  await visor.getByRole("button", { name: "Retirar pantallazo…" }).click();
+  const d = p.getByRole("dialog", { name: /^Retirar el pantallazo 2/ });
+  await d.getByLabel("Motivo").fill("También era de otra tarea");
+  // Mientras tanto, desde otra ventana.
+  const otra = await entrar(browser, "admin");
+  const r = await api(otra, "POST", `/tareas/${id}/pantallazos/${vigente}/retirar`, {
+    motivo: "Se adelanta otra persona",
+  });
+  expect(r.estado).toBe(200);
+  const antes = guardado(id);
+  await d.getByRole("button", { name: "Retirar el pantallazo", exact: true }).click();
+  await expect(p.getByText(/El pantallazo ya está retirado/).last()).toBeVisible();
+  await expect(d).toBeHidden();
+  await expect(visor).toBeHidden();
+  await expect(lista.getByText("Pantallazo retirado")).toHaveCount(2);
+  await expect(lista.locator("img")).toHaveCount(0);
+  await expect(panel.getByText("(0 de 10)")).toBeVisible();
+  await captura(p, "UAT-35");
+  expect(guardado(id)).toBe(antes);
+});
