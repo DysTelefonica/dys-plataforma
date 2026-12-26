@@ -33,7 +33,12 @@ it("sin base de datos, la búsqueda responde 503 y lo dice; lo demás sigue func
       { error: "La ficha no está disponible: esta instalación no tiene base de datos." },
     ]);
   }
-  for (const url of ["/api/auditorias", "/api/nc-auditoria", "/api/nc-auditoria/opciones"]) {
+  for (const url of [
+    "/api/auditorias",
+    "/api/nc-auditoria",
+    "/api/nc-auditoria/opciones",
+    "/api/nc-auditoria/1",
+  ]) {
     const res = await pedir(url, { EsUsuarioCalidad: true });
     expect([res.statusCode, res.json()]).toEqual([
       503,
