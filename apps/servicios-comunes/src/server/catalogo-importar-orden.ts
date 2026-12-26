@@ -36,8 +36,8 @@ function leerArgumentos(argumentos: string[]) {
     args: argumentos,
     allowPositionals: true,
     options: {
-      respuestas: { type: "string" },
-      personas: { type: "string" },
+      respuestas: { type: "string", multiple: true },
+      personas: { type: "string", multiple: true },
       aplicar: { type: "boolean" },
     },
   });
@@ -45,12 +45,17 @@ function leerArgumentos(argumentos: string[]) {
   if (!aplicacion || sobran.length > 0 || !CLAVE_APLICACION.test(aplicacion)) {
     throw new ErrorUso("Hace falta <aplicacion>, con la clave de una aplicación.");
   }
-  if (!values.respuestas) throw new ErrorUso("Falta --respuestas.");
-  if (!values.personas) throw new ErrorUso("Falta --personas.");
+  // Repetida, valdría solo la última y la otra se perdería sin avisar.
+  const unFichero = (opcion: "respuestas" | "personas"): string => {
+    const [ruta, ...otras] = values[opcion] ?? [];
+    if (!ruta) throw new ErrorUso(`Falta --${opcion}.`);
+    if (otras.length > 0) throw new ErrorUso(`--${opcion} solo puede ponerse una vez.`);
+    return ruta;
+  };
   return {
     aplicacion,
-    respuestas: values.respuestas,
-    personas: values.personas,
+    respuestas: unFichero("respuestas"),
+    personas: unFichero("personas"),
     aplicar: values.aplicar === true,
   };
 }
@@ -102,7 +107,9 @@ export async function ejecutarImportarCatalogo(
     const r = await ejecutarImportacion(db, plan, aplicar);
     salida.out(
       aplicar
-        ? "Importación hecha."
+        ? r.personas > 0
+          ? "Importación hecha."
+          : "No había nada nuevo que importar: no se ha escrito nada."
         : "Simulación: no se ha escrito nada. Para importar de verdad, repita la orden con --aplicar.",
     );
     const verbo = aplicar ? "importadas" : "por importar";
@@ -121,7 +128,7 @@ export async function ejecutarImportarCatalogo(
       return 1;
     }
     if ((error as { code?: unknown }).code?.toString().startsWith("ERR_PARSE_ARGS")) {
-      salida.err(`importar-catalogo: ${(error as Error).message}\n${USO}`);
+      salida.err(`importar-catalogo: una opción no existe o no lleva su valor.\n${USO}`);
       return 2;
     }
     salida.err(`importar-catalogo: error inesperado (${describir(error)}).`);

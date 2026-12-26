@@ -198,11 +198,14 @@ describe("quién se resuelve (R1, R2)", () => {
     },
   );
 
-  it.each(["0900003", "007", " 7", "7 "])("el identificador no canónico «%s»", async (id) => {
-    const gente = [persona(1, { idLanzadera: id })];
-    const err = await rechazada(fichero(gente), actuales(gente), "--aplicar");
-    expect(err).toContain("usuario 1: identificador no canónico");
-  });
+  it.each(["0900003", "007", " 7", "7 ", "1001\n", "1001\n2", "１００１", "+1001"])(
+    "el identificador no canónico «%s»",
+    async (id) => {
+      const gente = [persona(1, { idLanzadera: id })];
+      const err = await rechazada(fichero(gente), actuales(gente), "--aplicar");
+      expect(err).toContain("usuario 1: identificador no canónico");
+    },
+  );
 
   it("dos personas con el mismo identificador: las dos quedan sin resolver", async () => {
     const gente = [persona(1), persona(2, { idLanzadera: "1001" }), persona(3)];
@@ -268,6 +271,16 @@ describe("el contenido del fichero (R3)", () => {
       "una respuesta sin decisión ni comentario",
       { respuestas: [respuesta("INV-002", { decision: null })] },
       "usuario 1, función INV-002: sin decisión ni comentario",
+    ],
+    [
+      "una respuesta sin decisión y con un comentario de solo espacios",
+      { respuestas: [respuesta("INV-002", { decision: null, comentario: " \n\t" })] },
+      "usuario 1, función INV-002: sin decisión ni comentario",
+    ],
+    [
+      "un comentario con un carácter de control que PostgreSQL sí admite",
+      { respuestas: [respuesta("INV-001", { comentario: "uno\u001bdos" })] },
+      "comentario con caracteres de control",
     ],
     [
       "un comentario de más de 2000 caracteres",
@@ -393,6 +406,7 @@ describe("la importación (R4, R5)", () => {
     const antes = await foto();
     const r = await ejecutar(fichero(gente), actuales(gente), "--aplicar");
     expect(r.codigo).toBe(0);
+    expect(r.out).toContain("no se ha escrito nada");
     expect(r.out).toContain("personas importadas: 0");
     expect(r.out).toContain("respuestas importadas: 0");
     expect(r.out).toContain("personas que ya estaban: 2");
@@ -614,6 +628,14 @@ describe("el fichero y el uso (antes de abrir la base)", () => {
     ["sin --respuestas", ["alfa", "--personas", "b"]],
     ["sin --personas", ["alfa", "--respuestas", "a"]],
     ["con una opción desconocida", ["alfa", "--respuestas", "a", "--personas", "b", "--forzar"]],
+    [
+      "con --respuestas repetida",
+      ["alfa", "--respuestas", "a", "--respuestas", "c", "--personas", "b"],
+    ],
+    [
+      "con --personas repetida",
+      ["alfa", "--respuestas", "a", "--personas", "b", "--personas", "c"],
+    ],
     ["con --respuestas sin valor", ["alfa", "--personas", "b", "--respuestas"]],
   ])("%s: sale con 2, muestra el uso y no toca la base", async (_caso, args) => {
     const antes = await foto();
@@ -622,6 +644,11 @@ describe("el fichero y el uso (antes de abrir la base)", () => {
     expect(r.out).toBe("");
     expect(r.err).toContain("Uso: importar-catalogo");
     expect(await foto()).toEqual(antes);
+  });
+
+  it("lo tecleado de más no se repite en pantalla", async () => {
+    const r = await conSinBase(["alfa", `--${email(1)}`]);
+    expect(r.codigo).toBe(2);
   });
 
   it("un fichero que no se puede leer: sale con 1 y dice cuál, sin llegar a la base", async () => {
@@ -655,6 +682,11 @@ describe("el fichero y el uso (antes de abrir la base)", () => {
     ],
     ["un formato distinto", { formato: 2 }, "formato"],
     ["una fecha que no es una fecha", { exportadoEn: COMENTARIO }, "exportadoEn"],
+    [
+      "una fecha más fina que el milisegundo",
+      { exportadoEn: "2027-01-09T00:00:00.123456Z" },
+      "exportadoEn",
+    ],
     ["un usuario que no es entero positivo", { personas: [persona(0)] }, "personas.0.usuario"],
     [
       "una respuesta con un campo que falta",

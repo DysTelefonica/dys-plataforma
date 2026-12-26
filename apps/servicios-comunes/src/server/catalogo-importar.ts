@@ -10,7 +10,8 @@ import type { CatalogoParticipantesTable, CatalogoRespuestasTable, Database } fr
  */
 export class ErrorImportacion extends Error {}
 
-const fecha = z.iso.datetime({ offset: true });
+// Hasta el milisegundo, que es lo que se guarda: con más, lo guardado no sería idéntico a lo del fichero.
+const fecha = z.iso.datetime({ offset: true }).refine((f) => !/\.\d{4}/.test(f));
 
 const respuestaSchema = z.strictObject({
   funcionId: z.string().min(1),
