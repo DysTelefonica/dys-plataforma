@@ -12,6 +12,7 @@ const MIGRACIONES_WEB = [
   "0005_suplantacion_revocada",
   "0006_catalogo_funciones",
   "0009_mapeo_lanzadera",
+  "0022_catalogo_respuestas_anteriores",
 ];
 
 /** Todo lo que cuelga de `expedientes_legacy`: relaciones, restricciones e índices. */
