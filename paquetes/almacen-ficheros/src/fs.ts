@@ -39,12 +39,15 @@ export function adaptadorAnexosFs(raiz: string): PuertoAlmacenAnexos {
     return join(raiz, ...tramos);
   }
 
-  /** `null` solo si de verdad no existe: un fallo de permisos o de red no puede pasar por un hueco libre. */
+  /**
+   * `null` solo si de verdad no existe: un fallo de permisos o de red no puede pasar por un hueco libre. Un nombre
+   * que no cabe tampoco existe: en Linux son 255 bytes, y con tildes se pasa con menos letras.
+   */
   const mirar = async (destino: string) => {
     try {
       return await stat(destino);
     } catch (error) {
-      if (codigo(error) === "ENOENT" || codigo(error) === "ENOTDIR") return null;
+      if (["ENOENT", "ENOTDIR", "ENAMETOOLONG"].includes(codigo(error) ?? "")) return null;
       throw new ErrorAlmacenAnexos("error-lectura", "No se pudo mirar el anexo.", { cause: error });
     }
   };

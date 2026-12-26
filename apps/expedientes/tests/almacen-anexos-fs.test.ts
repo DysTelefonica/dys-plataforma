@@ -91,6 +91,14 @@ describe("adaptador de carpeta", () => {
       expect(await readdir(join(raiz, "ANEXOS", "00042"))).toEqual([]);
     });
 
+    it("un nombre que no cabe en el disco no existe: se sigue probando con los otros", async () => {
+      const a = adaptadorAnexosFs(raiz);
+      const reparar = await fallar("ENAMETOOLONG");
+      expect(await a.existe(CLAVE)).toBe(false);
+      await expect(a.leer(CLAVE)).rejects.toMatchObject({ causa: "no-existe" });
+      reparar();
+    });
+
     it("lo que de verdad no existe sigue sin existir, también bajo un fichero", async () => {
       const a = adaptadorAnexosFs(raiz);
       await a.guardar(CLAVE, Readable.from(["x"]));

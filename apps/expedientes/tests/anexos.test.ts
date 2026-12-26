@@ -595,7 +595,12 @@ describe("abrir (AbrirEnLocal)", () => {
     } finally {
       fallo.leer = false;
     }
-    expect(stderr.join("")).toContain("no se pudo leer un anexo");
+    const linea = stderr.map((l) => JSON.parse(l)).find((l) => l.event.action === "app.log");
+    expect(linea).toMatchObject({
+      message: "no se pudo leer un anexo",
+      details: { expediente: EXP, documento: id },
+    });
+    expect(stderr.join("")).not.toContain("acta.pdf");
     expect((await abrir(EXP, id)).statusCode).toBe(200);
   });
 
