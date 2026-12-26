@@ -15,6 +15,7 @@ import { type Me, SUPLANTACION } from "../shared/me.js";
 import type { Config } from "./config.js";
 import { registrarControlSuplantacion } from "./control-suplantacion.js";
 import type { Database } from "./db.js";
+import { registrarFichaProyecto } from "./ficha-proyecto.js";
 import { crearResolverIdentidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
 import { registrarNcProyecto } from "./nc-proyecto.js";
 
@@ -122,6 +123,7 @@ export async function buildApp(
     };
   });
   registrarNcProyecto(app, db);
+  registrarFichaProyecto(app, db);
 
   if (web) {
     await app.register(fastifyStatic, { root: web });
