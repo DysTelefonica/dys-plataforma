@@ -36,15 +36,12 @@ import { registrarEntidades } from "./entidades.js";
 import { registrarEntidadesEscritura } from "./entidades-escritura.js";
 import { registrarEntidadesFicha } from "./entidades-ficha.js";
 import { adaptadorEntregaCarpeta } from "./entrega-e2e/carpeta.js";
+import { registrarErrores } from "./errores.js";
 import { registrarExpedientes } from "./expedientes.js";
 import { registrarExportacion } from "./exportar.js";
 import { registrarFicha } from "./ficha.js";
 import { registrarHitos } from "./hitos.js";
-import {
-  type ConfigLanzadera,
-  crearIdentidadLanzadera,
-  registrarRechazosDelPase,
-} from "./identidad/lanzadera/index.js";
+import { type ConfigLanzadera, crearIdentidadLanzadera } from "./identidad/lanzadera/index.js";
 import { crearIdentidadProvisional } from "./identidad/provisional/index.js";
 import { registrarInformeTarea } from "./informe-tarea.js";
 import { userContextFromIdentity } from "./logging-identidad.js";
@@ -216,12 +213,13 @@ export async function buildApp({
         anotar: (nota) => observability.warn("auth.pase", "Lanzadera pass note", { details: nota }),
       })
     : crearIdentidadProvisional({ db, ahora });
-  if (lanzadera) registrarRechazosDelPase(app);
+  registrarErrores(app);
+  // Antes que el acceso, que puede dar de alta a la persona del pase: un rechazo no escribe nada.
+  // La cookie de la entrada provisional ya es SameSite; el pase lo pone la puerta venga de donde venga la petición.
+  if (lanzadera) app.addHook("onRequest", exigirMismoOrigen);
   registrarAcceso(app, identidad.resolverIdentidad, identidad.rutasPublicas, {
     alResolver: (request) => setTraceUser(userContextFromIdentity(request.identidad)),
   });
-  // La cookie de la entrada provisional ya es SameSite; el pase lo pone la puerta venga de donde venga la petición.
-  if (lanzadera) app.addHook("onRequest", exigirMismoOrigen);
 
   app.get("/api/healthz", async (): Promise<Health> => ({ status: "ok", commit }));
   identidad.registrar(app);
