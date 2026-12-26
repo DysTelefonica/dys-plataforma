@@ -45,6 +45,7 @@ export const TIPOS_MOVIMIENTO = [
   "comentario",
   "pantallazo",
   "vincular_tarde",
+  "retirar_pantallazo",
 ] as const;
 export const tipoMovimientoSchema = z.enum(TIPOS_MOVIMIENTO);
 export type TipoMovimiento = z.infer<typeof tipoMovimientoSchema>;
@@ -220,6 +221,9 @@ export const consultaPantallazoSchema = z.strictObject({
 });
 export type RondaPantallazo = number | "propuesta";
 
+/** Cuerpo de `POST /api/tareas/:id/pantallazos/:pid/retirar`: solo la administración general, siempre con motivo. */
+export const retirarPantallazoSchema = z.strictObject({ motivo: textoNoVacio(MOTIVO_MAX) });
+
 /** Cuerpo de `POST /api/tareas/:id/comentarios`. */
 export const comentarioSchema = z.strictObject({ texto: textoNoVacio(TEXTO_MAX) });
 
@@ -327,8 +331,17 @@ export const pantallazoSchema = z.object({
   bytes: z.number().int(),
   autor: z.string(),
   subidoEn: z.string(),
+  /** Cuándo se retiró: su fichero ya no existe y no se sirve. `null` mientras se sirve. */
+  retiradoEn: z.string().nullable(),
 });
 export type Pantallazo = z.infer<typeof pantallazoSchema>;
+
+/** Lo que responde el servidor (404) al pedir la imagen de un pantallazo retirado. */
+export const PANTALLAZO_RETIRADO = "El pantallazo se ha retirado.";
+
+/** Un pantallazo retirado conserva su sitio y su número, pero ya no se sirve ni se cuenta. */
+export const estaRetirado = (p: { retiradoEn?: string | null }): boolean =>
+  typeof p.retiradoEn === "string";
 
 export const detalleTareaSchema = resumenTareaSchema.extend({
   descripcion: z.string(),

@@ -75,6 +75,7 @@ export type PantallazosTable = {
   clave: string;
   autor: string;
   subido_en: Marca;
+  retirado_en: ColumnType<Date | null, Date | null | undefined, Date | null>;
 };
 
 export type ClientesTable = {
@@ -117,6 +118,19 @@ export type CatalogoRespuestasTable = {
   actualizada_en: Marca;
 };
 
+/** Lo que decía una respuesta antes de dejarla en blanco o de cambiarla: solo se añaden filas. */
+export type CatalogoRespuestasQuitadasTable = {
+  id: Generated<number>;
+  aplicacion: string;
+  usuario_id: string;
+  funcion_id: string;
+  decision: Decision | null;
+  comentario: string;
+  version: string;
+  respondida_en: Marca;
+  quitada_en: Marca;
+};
+
 export type CatalogoSuplantacionesTable = {
   id: Generated<number>;
   aplicacion: string;
@@ -139,6 +153,7 @@ export type Database = {
   "desarrollo.clientes_movimientos": ClientesMovimientosTable;
   "desarrollo.catalogo_participantes": CatalogoParticipantesTable;
   "desarrollo.catalogo_respuestas": CatalogoRespuestasTable;
+  "desarrollo.catalogo_respuestas_quitadas": CatalogoRespuestasQuitadasTable;
   "desarrollo.catalogo_suplantaciones": CatalogoSuplantacionesTable;
 };
 

@@ -1,4 +1,5 @@
-import { PANTALLAZO_MAX_BYTES, type TipoPantallazo } from "../shared/tablero";
+import { estaRetirado, PANTALLAZO_MAX_BYTES, type TipoPantallazo } from "../shared/tablero";
+import { fechaCorta } from "./fechas";
 
 /** Aviso junto a cualquier zona para pegar pantallazos, mientras el entorno no admita datos reales. */
 export const AVISO_DATOS_REALES =
@@ -72,3 +73,30 @@ export function nombreVisible(nombre: string, tipo: TipoPantallazo, orden: numbe
   if (nombre && !/^image\.(png|jpe?g)$/i.test(nombre)) return nombre;
   return `captura-pegada-${orden}${tipo === "image/png" ? ".png" : ".jpg"}`;
 }
+
+type ConRetirada = { retiradoEn: string | null };
+
+/** Los que se sirven: los retirados no cuentan ni para el límite ni para «n de 10». */
+export const disponibles = <T extends ConRetirada>(lista: readonly T[]): T[] =>
+  lista.filter((p) => !estaRetirado(p));
+
+/**
+ * A qué pantallazo se pasa desde `id` con Siguiente (1) o Anterior (-1): se saltan los retirados y se da la
+ * vuelta. `null` si no hay otro que ver.
+ */
+export function vecino<T extends ConRetirada & { id: number }>(
+  lista: readonly T[],
+  id: number,
+  paso: 1 | -1,
+): T | null {
+  const i = lista.findIndex((p) => p.id === id);
+  for (let k = 1; k < lista.length; k++) {
+    const candidato = lista[(((i + paso * k) % lista.length) + lista.length) % lista.length];
+    if (candidato && !estaRetirado(candidato)) return candidato;
+  }
+  return null;
+}
+
+/** El pie de un pantallazo retirado: conserva su número en la lista y dice cuándo se retiró. */
+export const pieRetirado = (numero: number, retiradoEn: string): string =>
+  `Pantallazo ${numero} · ${fechaCorta(retiradoEn)}`;

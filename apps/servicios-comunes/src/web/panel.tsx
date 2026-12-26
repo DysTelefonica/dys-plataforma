@@ -28,6 +28,7 @@ import { FichaPrueba } from "./ficha";
 import { validarComentario } from "./formularios";
 import { describirMovimiento } from "./historial";
 import { Miniaturas } from "./miniaturas";
+import { disponibles } from "./pantallazos";
 import { esColumnaFinal } from "./pasos";
 import {
   puedeAnadirAPropuesta,
@@ -362,17 +363,17 @@ function CuerpoDetalle({
           <h3 id="pics-h" tabIndex={-1}>
             Pantallazos de la propuesta{" "}
             <span className="num sub">
-              ({propuesta.length} de {PANTALLAZOS_MAX})
+              ({disponibles(propuesta).length} de {PANTALLAZOS_MAX})
             </span>
           </h3>
           <Miniaturas
-            tareaId={t.id}
+            tarea={t}
             lista={propuesta}
             grupo="propuesta"
             vacio="La propuesta no tiene pantallazos."
           />
         </section>
-        <AnadirPantallazos tarea={t} existentes={propuesta.length} />
+        <AnadirPantallazos tarea={t} existentes={disponibles(propuesta).length} />
       </Seccion>
       <Seccion clave="rondas" titulo={`Rondas (${t.rondas.length})`}>
         <Rondas
@@ -636,7 +637,7 @@ function Rondas({
   const { caps } = useContexto();
   const olvidable = puedeAnadirOlvidado(caps, t);
   const { autor, creadaEn } = t;
-  const propuesta = t.pantallazos.filter((p) => p.ronda === null).length;
+  const propuesta = disponibles(t.pantallazos.filter((p) => p.ronda === null)).length;
   const editable = puedeEnlazar(caps, t);
   return (
     <>
@@ -715,13 +716,13 @@ function Rondas({
                       ) : (
                         <>
                           <Miniaturas
-                            tareaId={t.id}
+                            tarea={t}
                             lista={fotos}
                             grupo={`ronda ${r.numero}`}
                             vacio="Esta ronda no tiene pantallazos."
                           />
                           <span className="sub num">
-                            {fotos.length} de {PANTALLAZOS_MAX}
+                            {disponibles(fotos).length} de {PANTALLAZOS_MAX}
                           </span>
                         </>
                       )}
@@ -865,7 +866,7 @@ function CuerpoFicha({
       <Seccion clave="fdesc" titulo="Descripción y pantallazos de la tarea">
         <p style={{ whiteSpace: "pre-wrap" }}>{tarea.descripcion || "Sin descripción."}</p>
         <Miniaturas
-          tareaId={tarea.id}
+          tarea={tarea}
           lista={propuesta}
           grupo="propuesta"
           vacio="La propuesta no tiene pantallazos."
