@@ -14,12 +14,11 @@ export type EventOutcome = "success" | "failure";
 
 export type DependencyType = "database" | "http" | "cache" | "queue" | "service";
 
+/** Solo identificadores: los nombres de las personas no se registran. */
 export type UserLogContext = {
   id: string;
-  name?: string;
   roles?: string[];
   actor_id?: string;
-  actor_name?: string;
   impersonation_mode?: "ver" | "actuar";
 };
 
@@ -34,7 +33,7 @@ export type TraceContext = {
 export type HttpLogContext = {
   request?: {
     method: string;
-    path: string;
+    /** La plantilla de la ruta (`/api/x/:id`); falta si la petición no tiene ninguna. */
     route?: string;
   };
   response?: {

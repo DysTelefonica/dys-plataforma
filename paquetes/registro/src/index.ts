@@ -21,6 +21,7 @@ export {
   logRequestStart,
   type ObservabilityOptions,
   registerObservability,
+  sinDirecciones,
 } from "./fastify-plugin.js";
 export { createKyselyLogHandler } from "./kysely-plugin.js";
 export { createLogger, StructuredLogger } from "./logger.js";

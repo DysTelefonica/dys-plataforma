@@ -1,7 +1,12 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { esApi, exigirMismoOrigen, registrarAcceso } from "@dys/identidad";
-import { createFastifyLogger, registerObservability, type StructuredLogger } from "@dys/registro";
+import {
+  createFastifyLogger,
+  registerObservability,
+  type StructuredLogger,
+  sinDirecciones,
+} from "@dys/registro";
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyRequest, LogController } from "fastify";
 import type { Health } from "../shared/health.js";
@@ -36,7 +41,7 @@ export async function buildApp(
   const app = Fastify({
     // `request.start`/`request.end` ya los emite `registerObservability`: se apaga el registro propio de Fastify.
     loggerInstance: createFastifyLogger(logger),
-    logController: new LogController({ disableRequestLogging: true }),
+    logController: sinDirecciones(new LogController({ disableRequestLogging: true })),
   });
 
   const web = webRoot && existsSync(join(webRoot, "index.html")) ? webRoot : undefined;

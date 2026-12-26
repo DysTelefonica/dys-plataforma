@@ -6,6 +6,7 @@ import {
   leerCuerpoRechazado,
   registerObservability,
   type StructuredLogger,
+  sinDirecciones,
   type UserLogContext,
 } from "@dys/registro";
 import fastifyCookie from "@fastify/cookie";
@@ -83,7 +84,7 @@ export async function buildApp({
   const app = Fastify({
     // `request.log` va al registro estructurado; `request.start` y `request.end` los emite `registerObservability`.
     loggerInstance: createFastifyLogger(logger),
-    logController: new LogController({ disableRequestLogging: true }),
+    logController: sinDirecciones(new LogController({ disableRequestLogging: true })),
     trustProxy:
       typeof trustProxy === "number" ? (_direccion, salto) => salto < trustProxy : trustProxy,
   });

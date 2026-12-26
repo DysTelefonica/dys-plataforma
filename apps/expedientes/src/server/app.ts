@@ -7,6 +7,7 @@ import {
   registerObservability,
   type StructuredLogger,
   setTraceUser,
+  sinDirecciones,
 } from "@dys/registro";
 import fastifyCookie from "@fastify/cookie";
 import fastifyStatic from "@fastify/static";
@@ -189,7 +190,7 @@ export async function buildApp({
     // `request.log` / `app.log` van al logger estructurado; `request.start`/`request.end` ya los
     // emite `registerObservability`, así que se apaga el registro de peticiones propio de Fastify.
     loggerInstance: createFastifyLogger(observability),
-    logController: new LogController({ disableRequestLogging: true }),
+    logController: sinDirecciones(new LogController({ disableRequestLogging: true })),
     trustProxy:
       typeof trustProxy === "number" ? (_direccion, salto) => salto < trustProxy : trustProxy,
     // Exportar una lista envía hasta MAX_IDS_EXPORTACION (2.000) ids de hasta nueve cifras en la URL (unos
