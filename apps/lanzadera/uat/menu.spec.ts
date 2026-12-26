@@ -163,7 +163,7 @@ const panel = (p: Page) => p.locator("#panel-aplicaciones");
 const otrasPaginas = (p: Page) =>
   p.route(/\/(expedientes|no-conformidades)\//, (ruta) =>
     ruta.fulfill({
-      contentType: "text/html",
+      contentType: "text/html; charset=utf-8",
       body: "<title>Otra aplicación</title><h1>Otra aplicación</h1>",
     }),
   );
@@ -265,6 +265,12 @@ caso("UAT-10", async ({ browser }) => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(sobra, nombre).toBe(0);
+    // Nada de la cabecera queda debajo de otra cosa ni fuera de la pantalla.
+    const huecos = await pagina.locator(".top > *").evaluateAll((elementos) => {
+      const cajas = elementos.map((e) => e.getBoundingClientRect()).filter((c) => c.width > 0);
+      return cajas.map((c, i) => (cajas[i + 1]?.left ?? window.innerWidth) - c.right);
+    });
+    expect(Math.min(...huecos), nombre).toBeGreaterThanOrEqual(0);
     await expect(panel(pagina).getByRole("link", { name: "Inicio de la Lanzadera" })).toBeVisible();
     await captura(pagina, `UAT-10-${nombre}`);
   }
@@ -292,6 +298,10 @@ caso("UAT-11", async ({ browser }) => {
   await pagina.keyboard.press("Escape");
   await pagina.getByRole("button", { name: "Salir", exact: true }).first().click();
   await expect(pagina.getByLabel("Suplantación activa: solo lectura")).toHaveCount(0);
+  // El resumen de la salida tapa la página hasta que se cierra.
+  await expect(pagina.getByRole("dialog")).toBeVisible();
+  await pagina.keyboard.press("Escape");
+  await expect(pagina.getByRole("dialog")).toHaveCount(0);
   await cambio(pagina).click();
   await expect(panel(pagina).getByText("Tus aplicaciones", { exact: true })).toBeVisible();
 });

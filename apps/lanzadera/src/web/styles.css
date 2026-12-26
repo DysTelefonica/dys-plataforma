@@ -445,6 +445,8 @@ button.nv {
     gap: 4px;
     overflow-x: auto;
     padding-bottom: 2px;
+    /* Los textos solo para lectores van en posición absoluta: sin esto se salen de la lista y ensanchan la página. */
+    position: relative;
   }
   .side a,
   .side .nv {
@@ -467,6 +469,7 @@ button.nv {
     grid-template-columns: 1fr;
   }
   /* No caben todos: se quitan los que aún no hacen nada y la bombilla, que repite una entrada del menú. */
+  .top > .search,
   .top > .iconbtn:disabled,
   .top > a.iconbtn {
     display: none;
