@@ -1,0 +1,31 @@
+{
+  "name": "@dys/excel",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Respuesta de Fastify con un libro .xlsx: tipos de columna, formatos y tope de filas.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "fastify": "^5.12.9",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "fastify": "^5.12.9"
+  }
+}

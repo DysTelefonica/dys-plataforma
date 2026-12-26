@@ -14,6 +14,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/expedientes/package.json apps/expedientes/
 COPY paquetes/pruebas-pg/package.json paquetes/pruebas-pg/
 COPY paquetes/almacen-ficheros/package.json paquetes/almacen-ficheros/
+COPY paquetes/excel/package.json paquetes/excel/
 COPY paquetes/registro/package.json paquetes/registro/
 COPY paquetes/identidad/package.json paquetes/identidad/
 COPY paquetes/ui/package.json paquetes/ui/
@@ -21,6 +22,7 @@ COPY paquetes/ui/package.json paquetes/ui/
 FROM base AS build
 RUN pnpm install --frozen-lockfile --filter expedientes-web...
 COPY paquetes/almacen-ficheros paquetes/almacen-ficheros
+COPY paquetes/excel paquetes/excel
 COPY paquetes/registro paquetes/registro
 COPY paquetes/identidad paquetes/identidad
 COPY paquetes/ui paquetes/ui
@@ -46,7 +48,10 @@ COPY --from=build /app/paquetes/almacen-ficheros/package.json /app/paquetes/alma
 COPY --from=build /app/paquetes/almacen-ficheros/dist /app/paquetes/almacen-ficheros/dist
 COPY --from=build /app/paquetes/registro/package.json /app/paquetes/registro/package.json
 COPY --from=build /app/paquetes/registro/dist /app/paquetes/registro/dist
-# `@dys/identidad` tiene dependencias propias (jose, zod): lleva también su node_modules.
+# `@dys/excel` (exceljs) y `@dys/identidad` (jose, zod) tienen dependencias propias: llevan también su node_modules.
+COPY --from=prod-deps /app/paquetes/excel/node_modules /app/paquetes/excel/node_modules
+COPY --from=build /app/paquetes/excel/package.json /app/paquetes/excel/package.json
+COPY --from=build /app/paquetes/excel/dist /app/paquetes/excel/dist
 COPY --from=prod-deps /app/paquetes/identidad/node_modules /app/paquetes/identidad/node_modules
 COPY --from=build /app/paquetes/identidad/package.json /app/paquetes/identidad/package.json
 COPY --from=build /app/paquetes/identidad/dist /app/paquetes/identidad/dist

@@ -1,3 +1,4 @@
+import { responderXlsx } from "@dys/excel";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Kysely } from "kysely";
 import type { ZodError } from "zod";
@@ -14,7 +15,6 @@ import {
 import datosBrutos from "./catalogo/expedientes.json" with { type: "json" };
 import { alSustituir, conservar, respuestaParaCambiar } from "./catalogo-historial.js";
 import type { Database } from "./db.js";
-import { responderXlsx } from "./exportar.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { SIN_SEPARADAS } from "./identidad/lanzadera/personas.js";
 
