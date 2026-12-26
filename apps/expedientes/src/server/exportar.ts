@@ -8,6 +8,7 @@ import { filtrosExpedientesSchema } from "../shared/expedientes.js";
 import type { Database } from "./db.js";
 import { DESDE_BANDEJA, dia, errorDeConsulta, filtrarYOrdenar, plegar } from "./expedientes.js";
 import { hoyEnMadrid } from "./fechas.js";
+import { NOMBRE_CALIDAD, NOMBRE_SEGURIDAD, nombreVisible, PERSONAS } from "./nombres-personas.js";
 
 /** Tope de filas de una exportación; por encima, 400 y se pide acotar la búsqueda. */
 export const MAX_FILAS_EXPORTACION = 10_000;
@@ -46,10 +47,8 @@ export const DESDE_EXPEDIENTE_ENTIDADES = sql`${DESDE_BANDEJA}
     ON f.idoficinaprograma = e.idoficinaprograma
   LEFT JOIN expedientes_legacy.tbejercitos j
     ON j.idejercito = e.idejercito
-  LEFT JOIN expedientes.usuarios uc
-    ON uc.id_lanzadera = e.idresponsablecalidad
-  LEFT JOIN expedientes.usuarios us
-    ON us.id_lanzadera = e.idresponsableseguridad`;
+  LEFT JOIN ${PERSONAS} uc ON uc.id = e.idresponsablecalidad
+  LEFT JOIN ${PERSONAS} us ON us.id = e.idresponsableseguridad`;
 
 const unir = (origen: RawBuilder<unknown>, separador = "|"): RawBuilder<unknown> => sql`(
   SELECT string_agg(t.v, ${sql.lit(separador)} ORDER BY t.ord)
@@ -86,20 +85,20 @@ export const CADENA_CONTRATISTAS = sql`nullif(${unir(
 )}, '')`;
 
 /**
- * «Jefe Proyecto» como `InformeVivo_LeerJPs` (`modInformeVivo.bas:221-274`): todos los responsables
- * con usuario, por `idexpedienteresponsable`, unidos con «|» y con su rol: « (JP)» si `EsJefeProyecto`
+ * «Jefe Proyecto» como `InformeVivo_LeerJPs` (`modInformeVivo.bas:221-274`): todos los responsables (el Access
+ * se salta a quien no encuentra; aquí sale con su id, para que se vea), por `idexpedienteresponsable`, unidos con «|» y con su rol: « (JP)» si `EsJefeProyecto`
  * es «Sí», « (Preventa)» si `esPreventa` lo es (ambos si los dos) y « (Técnico)» si ninguno
  * (`InformeVivo_ResponsableConRol`, `:265-274`). Sin más filtro: el AGEDYS genérico no lo vacía.
  */
 const CADENA_JPS = sql`nullif(${unir(
-  sql`SELECT coalesce(u.nombre, '') || CASE
+  sql`SELECT ${nombreVisible("r.idusuario", "u")} || CASE
         WHEN lower(coalesce(r.esjefeproyecto, '')) = 'sí' OR lower(coalesce(r.espreventa, '')) = 'sí'
         THEN (CASE WHEN lower(coalesce(r.esjefeproyecto, '')) = 'sí' THEN ' (JP)' ELSE '' END)
           || (CASE WHEN lower(coalesce(r.espreventa, '')) = 'sí' THEN ' (Preventa)' ELSE '' END)
         ELSE ' (Técnico)' END AS v,
       r.idexpedienteresponsable AS ord
     FROM expedientes_legacy.tbexpedientesresponsables r
-    JOIN expedientes.usuarios u ON u.id_lanzadera = r.idusuario
+    LEFT JOIN ${PERSONAS} u ON u.id = r.idusuario
     WHERE r.idexpediente = e.idexpediente`,
 )}, '')`;
 
@@ -182,11 +181,11 @@ const COLUMNAS: Columna[] = [
   { cabecera: "Observaciones", expr: e("observaciones"), tipo: "texto", ancho: 40 },
   { cabecera: "Se Ejecuta en Defensa", expr: e("ambito"), tipo: "texto", ancho: 14 },
   { cabecera: "NPedido", expr: e("npedido"), tipo: "texto", ancho: 14 },
-  { cabecera: "Calidad", expr: sql`nullif(uc.nombre, '')`, tipo: "texto", ancho: 24 },
+  { cabecera: "Calidad", expr: NOMBRE_CALIDAD, tipo: "texto", ancho: 24 },
   {
     cabecera: "Seguridad",
     // Como el legacy: sin responsable de seguridad (vacío o 0), «N/A».
-    expr: sql`coalesce(nullif(nullif(us.nombre, ''), '0'), 'N/A')`,
+    expr: sql`coalesce(${NOMBRE_SEGURIDAD}, 'N/A')`,
     tipo: "texto",
     ancho: 24,
   },

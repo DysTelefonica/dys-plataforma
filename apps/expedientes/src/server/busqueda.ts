@@ -26,6 +26,7 @@ import {
   responderXlsx,
 } from "./exportar.js";
 import { hoyEnMadrid } from "./fechas.js";
+import { PERSONAS } from "./nombres-personas.js";
 import { CODIGO } from "./tareas.js";
 import { textoUltimoCambio } from "./ultimo-cambio.js";
 
@@ -85,8 +86,8 @@ function condicionesDe(c: CriteriosBusqueda): RawBuilder<SqlBool> {
   if (c.ambito) cond.push(igual(sql`e.ambito`, c.ambito));
   if (c.codigo) cond.push(igual(CODIGO, c.codigo));
   if (c.idexp !== undefined) cond.push(sql<SqlBool>`e.idexpediente = ${c.idexp}`);
-  if (c.tecnico) cond.push(igual(sql`nullif(us.nombre, '')`, c.tecnico));
-  if (c.calidad) cond.push(igual(sql`nullif(uc.nombre, '')`, c.calidad));
+  if (c.tecnico) cond.push(igual(sql`us.nombre`, c.tecnico));
+  if (c.calidad) cond.push(igual(sql`uc.nombre`, c.calidad));
   if (c.comercial) {
     cond.push(sql<SqlBool>`EXISTS (
       SELECT 1 FROM expedientes_legacy.tbexpedientescomerciales x
@@ -97,7 +98,7 @@ function condicionesDe(c: CriteriosBusqueda): RawBuilder<SqlBool> {
   if (c.jp) {
     cond.push(sql<SqlBool>`lower(coalesce(e.agedysgenerico, '')) <> 'sí' AND EXISTS (
       SELECT 1 FROM expedientes_legacy.tbexpedientesresponsables r
-      JOIN expedientes.usuarios u ON u.id_lanzadera = r.idusuario
+      JOIN ${PERSONAS} u ON u.id = r.idusuario
       WHERE r.idexpediente = e.idexpediente
         AND lower(coalesce(r.esjefeproyecto, '')) <> 'no'
         AND ${contiene(sql`u.nombre`, c.jp)})`);
@@ -230,19 +231,19 @@ export function registrarBusqueda(
         FROM expedientes_legacy.tbexpedientessuministradores x
         JOIN expedientes_legacy.tbsuministradores s ON s.idsuministrador = x.idsuministrador
         WHERE x.idpadre IS NULL AND lower(x.contratistaprincipal) = 'sí'`),
-      texto(sql`SELECT nullif(u.nombre, '0') AS v
-        FROM expedientes_legacy.tbexpedientes e
-        JOIN expedientes.usuarios u ON u.id_lanzadera = e.idresponsableseguridad`),
       texto(sql`SELECT u.nombre AS v
         FROM expedientes_legacy.tbexpedientes e
-        JOIN expedientes.usuarios u ON u.id_lanzadera = e.idresponsablecalidad`),
+        JOIN ${PERSONAS} u ON u.id = e.idresponsableseguridad`),
+      texto(sql`SELECT u.nombre AS v
+        FROM expedientes_legacy.tbexpedientes e
+        JOIN ${PERSONAS} u ON u.id = e.idresponsablecalidad`),
       texto(sql`SELECT cm.comercial AS v
         FROM expedientes_legacy.tbexpedientescomerciales x
         JOIN expedientes_legacy.tbcomerciales cm ON cm.idcomercial = x.idcomercial`),
       texto(sql`SELECT u.nombre AS v
         FROM expedientes_legacy.tbexpedientes e
         JOIN expedientes_legacy.tbexpedientesresponsables r ON r.idexpediente = e.idexpediente
-        JOIN expedientes.usuarios u ON u.id_lanzadera = r.idusuario
+        JOIN ${PERSONAS} u ON u.id = r.idusuario
         WHERE lower(coalesce(e.agedysgenerico, '')) <> 'sí'
           AND lower(coalesce(r.esjefeproyecto, '')) <> 'no'`),
       texto(sql`SELECT r.rac AS v

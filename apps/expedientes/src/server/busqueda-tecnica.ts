@@ -15,6 +15,7 @@ import type { Database } from "./db.js";
 import { dia, errorDeConsulta, plegar } from "./expedientes.js";
 import { DESDE_EXPEDIENTE_ENTIDADES, INFORMES, responderXlsx } from "./exportar.js";
 import { hoyEnMadrid } from "./fechas.js";
+import { PERSONAS } from "./nombres-personas.js";
 
 /**
  * Búsqueda Simplificada del técnico (`FormExpedientesGestionTecnica`): los criterios de
@@ -48,7 +49,7 @@ function condiciones(c: CriteriosTecnicos): RawBuilder<SqlBool> {
   if (c.miembro) {
     cond.push(sql<SqlBool>`EXISTS (
       SELECT 1 FROM expedientes_legacy.tbexpedientesresponsables r
-      JOIN expedientes.usuarios u ON u.id_lanzadera = r.idusuario
+      JOIN ${PERSONAS} u ON u.id = r.idusuario
       WHERE r.idexpediente = e.idexpediente
         AND lower(r.esjefeproyecto) = 'sí' AND lower(u.nombre) = lower(${c.miembro}))`);
   }
@@ -161,7 +162,7 @@ export function registrarBusquedaTecnica(
       texto(sql`SELECT u.nombre AS v
         FROM expedientes_legacy.tbexpedientes e
         JOIN expedientes_legacy.tbexpedientesresponsables r ON r.idexpediente = e.idexpediente
-        JOIN expedientes.usuarios u ON u.id_lanzadera = r.idusuario
+        JOIN ${PERSONAS} u ON u.id = r.idusuario
         WHERE lower(coalesce(e.agedysgenerico, '')) <> 'sí' AND lower(r.esjefeproyecto) = 'sí'`),
       // La cadena de contratistas principales raíz de cada expediente, como `GetCadenaJerarquica`:
       // por nemotécnico y nombre, unidos con «|» y sin los elementos vacíos.
