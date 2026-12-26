@@ -31,6 +31,14 @@ export const PERSONAS = {
     permisos: INVENTARIO,
     suplantacion: { actor_id_lanzadera: "1", actor_nombre: "Persona Prueba01", modo: "ver" },
   },
+  // Una persona de administración general a la que se «actúa»: la suplantación no admite retirar pantallazos.
+  adminActuada: {
+    sub: "6",
+    nombre: "Persona Prueba06",
+    admin: true,
+    permisos: [],
+    suplantacion: { actor_id_lanzadera: "1", actor_nombre: "Persona Prueba01", modo: "actuar" },
+  },
   lectoraActuada: {
     sub: "5",
     nombre: "Persona Prueba05",

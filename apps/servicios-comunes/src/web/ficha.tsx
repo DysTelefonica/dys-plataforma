@@ -7,6 +7,7 @@ import { CANCELADA, useContexto } from "./contexto";
 import { CONFLICTO_FICHA, ErrorApi, mensajeDe } from "./errores";
 import { fechaCorta } from "./fechas";
 import { validarFicha } from "./formularios";
+import { disponibles } from "./pantallazos";
 import { faltan, subirPendientes } from "./subidas";
 import { useColeccion, ZonaPantallazos } from "./zona-pantallazos";
 
@@ -30,7 +31,10 @@ export function FichaPrueba({ tarea, onVolver, onEnviada }: Props) {
   const actual = tarea.rondas.find((r) => r.numero === ronda);
   // El hueco se cuenta al abrir: los que se suban desde aquí ya están en la colección y no cuentan dos veces.
   const [hueco] = useState(() =>
-    Math.max(0, PANTALLAZOS_MAX - tarea.pantallazos.filter((p) => p.ronda === ronda).length),
+    Math.max(
+      0,
+      PANTALLAZOS_MAX - disponibles(tarea.pantallazos.filter((p) => p.ronda === ronda)).length,
+    ),
   );
   const [resultado, setResultado] = useState<ResultadoFicha | "">("");
   const [probado, setProbado] = useState("");

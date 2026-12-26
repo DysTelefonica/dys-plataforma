@@ -14,6 +14,7 @@ import {
   pantalla,
   pegar,
   RESULTADOS,
+  subirPantallazo,
   tarjeta,
 } from "./ayudas.js";
 import { CASOS } from "./casos.js";
@@ -26,6 +27,8 @@ const MAL = "La fecha sale sin el año";
 const DE_IA = "Avisar de las licencias que caducan";
 const DOS_RONDAS = "Ordenar las licencias por proveedor";
 const SIN_SUBIR = "Mostrar el número de puestos";
+const CON_ERROR = "Mostrar el proveedor en la ficha";
+const MOTIVO_RETIRADA = "Subí la captura de otra tarea";
 
 const caso = (id: string, prueba: (n: { browser: Browser }) => Promise<void>) => {
   const c = CASOS.find((x) => x.id === id);
@@ -529,4 +532,97 @@ caso("UAT-32", async ({ browser }) => {
   await captura(q, "UAT-32", "-b-sin-acceso");
   await q.getByRole("link", { name: "Ver las tareas a las que tiene acceso" }).click();
   await expect(q.getByRole("heading", { level: 1 })).toHaveText(/Licencias/);
+});
+
+caso("UAT-33", async ({ browser }) => {
+  const p = await entrar(browser, "admin");
+  const alta = await api(p, "POST", "/tareas", {
+    aplicacion: "licencias",
+    titulo: CON_ERROR,
+    descripcion: "Una tarea con dos capturas, una de ellas subida por error.",
+  });
+  expect(alta.estado, JSON.stringify(alta.cuerpo)).toBe(201);
+  const id: number = alta.cuerpo.id;
+  const equivocado = await subirPantallazo(p, id, pantalla(ROJO));
+  await subirPantallazo(p, id, pantalla(VERDE));
+  await p.reload();
+  const panel = await abrirDetalle(p, CON_ERROR);
+  const lista = panel.getByRole("list", { name: "Pantallazos de la propuesta" });
+  await expect(panel.getByText("(2 de 10)")).toBeVisible();
+  await lista.getByRole("button", { name: "Ampliar el pantallazo 1 de 2 (propuesta)" }).click();
+  const visor = p.getByRole("dialog", { name: /^Pantallazo 1 de 2/ });
+  await visor.getByRole("button", { name: "Retirar pantallazo…" }).click();
+  const d = p.getByRole("dialog", { name: /^Retirar el pantallazo 1/ });
+  await expect(
+    d.getByText(
+      "El fichero se borra y no se puede recuperar desde aquí. Las copias de seguridad anteriores lo conservan.",
+    ),
+  ).toBeVisible();
+  await expect(d.getByText("No escriba en el motivo los datos que quiere retirar.")).toBeVisible();
+  // Sin motivo no se retira y no cambia nada.
+  const antes = guardado(id);
+  await d.getByRole("button", { name: "Retirar el pantallazo", exact: true }).click();
+  await expect(d.getByLabel("Motivo")).toHaveAttribute("aria-invalid", "true");
+  expect(guardado(id)).toBe(antes);
+  await captura(d, "UAT-33", "-a-dialogo");
+  await d.getByLabel("Motivo").fill(MOTIVO_RETIRADA);
+  await d.getByRole("button", { name: "Retirar el pantallazo", exact: true }).click();
+  await expect(d).toBeHidden();
+  await expect(visor).toBeHidden();
+
+  // En su sitio, «Pantallazo retirado» con la fecha; el otro sigue, con su imagen.
+  await expect(lista.getByText("Pantallazo retirado")).toBeVisible();
+  await expect(lista).toContainText(/Pantallazo 1 · \d{1,2} [a-z]{3} \d{4}/);
+  await expect(lista.getByRole("button", { name: /^Ampliar el pantallazo/ })).toHaveCount(1);
+  await expect(lista.locator("img")).toHaveCount(1);
+  await expect
+    .poll(() => lista.locator("img").evaluate((e) => (e as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(panel.getByText("(1 de 10)")).toBeVisible();
+  // El historial dice quién y por qué, y no el nombre del fichero.
+  const resumen = panel.locator("summary", { hasText: "Historial" });
+  if (!(await resumen.locator("..").evaluate((e) => (e as HTMLDetailsElement).open))) {
+    await resumen.click();
+  }
+  const linea = panel.locator("ol.tl li").first();
+  await expect(linea).toContainText("Persona Prueba01");
+  await expect(linea).toContainText(
+    `Retiró un pantallazo de la propuesta. Motivo: ${MOTIVO_RETIRADA}`,
+  );
+  await captura(p, "UAT-33", "-b-resultado");
+  // Su dirección ya no lo sirve, y queda marcado en la base.
+  const servido = await api(p, "GET", `/tareas/${id}/pantallazos/${equivocado}`);
+  expect(servido.estado).toBe(404);
+  expect(servido.cuerpo).toEqual({ error: "El pantallazo se ha retirado." });
+  expect(
+    consulta(
+      `select count(*) from desarrollo.pantallazos where tarea_id = ${id} and retirado_en is not null`,
+    ),
+  ).toBe("1");
+});
+
+caso("UAT-34", async ({ browser }) => {
+  const id = consulta(`select id from desarrollo.tareas where titulo = '${CON_ERROR}'`);
+  const vigente = consulta(
+    `select id from desarrollo.pantallazos where tarea_id = ${id} and retirado_en is null`,
+  );
+  for (const quien of ["tramitadora", "adminActuada"] as const) {
+    const p = await entrar(browser, quien);
+    const panel = await abrirDetalle(p, CON_ERROR);
+    const lista = panel.getByRole("list", { name: "Pantallazos de la propuesta" });
+    await lista.getByRole("button", { name: "Ampliar el pantallazo 2 de 2 (propuesta)" }).click();
+    const visor = p.getByRole("dialog", { name: /^Pantallazo 2 de 2/ });
+    await expect(visor.getByRole("img")).toBeVisible();
+    await expect(visor.getByRole("button", { name: "Cerrar" })).toBeVisible();
+    await expect(visor.getByRole("button", { name: /^Retirar pantallazo/ })).toHaveCount(0);
+    await captura(visor, "UAT-34", quien === "tramitadora" ? "-a-tramitadora" : "-b-suplantando");
+  }
+  // Y el servidor tampoco lo admite a quien tramita: 403 y no cambia nada.
+  const t = await entrar(browser, "tramitadora");
+  const antes = guardado(id);
+  const r = await api(t, "POST", `/tareas/${id}/pantallazos/${vigente}/retirar`, {
+    motivo: "No debería poder.",
+  });
+  expect(r.estado).toBe(403);
+  expect(guardado(id)).toBe(antes);
 });

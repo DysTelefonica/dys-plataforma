@@ -194,4 +194,16 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADO un enlace al tablero de una aplicación, CUANDO lo abre quien la tramita, ENTONCES ve solo esa sin perder su elección recordada; quien no la tramita ve que no tiene acceso, y no otra aplicación.",
   },
+  {
+    id: "UAT-33",
+    titulo: "Retirar un pantallazo subido por error",
+    criterio:
+      "DADA una tarea con dos pantallazos, CUANDO el administrador general retira uno con su motivo, ENTONCES en su sitio se ve «Pantallazo retirado» con la fecha, el otro sigue, el historial dice quién y por qué, y su dirección ya no lo sirve.",
+  },
+  {
+    id: "UAT-34",
+    titulo: "Retirar es solo de la administración general",
+    criterio:
+      "DADO un pantallazo, CUANDO lo amplía quien tramita la aplicación, o el administrador general suplantando, ENTONCES no se ofrece retirarlo.",
+  },
 ];
