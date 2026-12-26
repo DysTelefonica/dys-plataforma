@@ -4,6 +4,7 @@ import type { Resumen, ResumenApp } from "../shared/resumen";
 import { Icon, iconoDe } from "./Icon";
 import { porClave, totales } from "./resumen";
 import { Candado, enSoloLectura, explicacionBloqueo } from "./SoloLectura";
+import type { ServiciosComunes } from "./servicios-comunes";
 
 function Insignia({ estado }: { estado: ResumenApp | undefined }) {
   if (!estado) return null;
@@ -41,7 +42,15 @@ function Insignia({ estado }: { estado: ResumenApp | undefined }) {
   );
 }
 
-export function Lateral({ me, resumen }: { me: Me; resumen: Resumen | undefined }) {
+export function Lateral({
+  me,
+  resumen,
+  servicios,
+}: {
+  me: Me;
+  resumen: Resumen | undefined;
+  servicios: ServiciosComunes;
+}) {
   const total = resumen ? totales(resumen) : undefined;
   const bloqueado = enSoloLectura(me);
   return (
@@ -150,24 +159,22 @@ export function Lateral({ me, resumen }: { me: Me; resumen: Resumen | undefined 
             {bloqueado && <Candado />}
           </button>
         </li>
-        <li>
-          <button
-            className={bloqueado ? "nv wb" : "nv"}
-            type="button"
-            aria-disabled="true"
-            title={bloqueado ? explicacionBloqueo("enviar propuestas de mejora") : undefined}
-          >
-            <Icon nombre="bulb" />
-            <span className="nm">
-              Mejoras y propuestas
-              <small className="pd">Próximamente</small>
-              {bloqueado && (
-                <span className="sr">{explicacionBloqueo("enviar propuestas de mejora")}</span>
-              )}
-            </span>
-            {bloqueado && <Candado />}
-          </button>
-        </li>
+        {servicios.catalogo && (
+          <li>
+            <a href="/desarrollo/catalogo">
+              <Icon nombre="catalog" />
+              <span className="nm">Catálogo de funciones</span>
+            </a>
+          </li>
+        )}
+        {servicios.tablero && (
+          <li>
+            <a href="/desarrollo/">
+              <Icon nombre="bulb" />
+              <span className="nm">Mejoras y propuestas</span>
+            </a>
+          </li>
+        )}
       </ul>
 
       <div className="legend">

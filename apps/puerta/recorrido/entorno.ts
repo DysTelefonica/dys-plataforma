@@ -246,6 +246,7 @@ export async function levantar(
         await lista();
       },
       pararLanzadera: () => docker("stop", nombres.lanzadera),
+      pararAplicacion: () => docker("stop", nombres.real),
       /** Las órdenes con las que quien opera el servidor da de alta y revoca máquinas. */
       clientes: (...args: string[]) =>
         docker("exec", nombres.real, "node", "dist/server/clientes-cli.js", ...args),
