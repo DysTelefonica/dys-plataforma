@@ -39,8 +39,16 @@ export function adaptadorAnexosFs(raiz: string): PuertoAlmacenAnexos {
     return join(raiz, ...tramos);
   }
 
-  const esFichero = async (destino: string) =>
-    (await stat(destino).catch(() => null))?.isFile() === true;
+  /** `null` solo si de verdad no existe: un fallo de permisos o de red no puede pasar por un hueco libre. */
+  const mirar = async (destino: string) => {
+    try {
+      return await stat(destino);
+    } catch (error) {
+      if (codigo(error) === "ENOENT" || codigo(error) === "ENOTDIR") return null;
+      throw new ErrorAlmacenAnexos("error-lectura", "No se pudo mirar el anexo.", { cause: error });
+    }
+  };
+  const esFichero = async (destino: string) => (await mirar(destino))?.isFile() === true;
 
   return {
     async existe(clave: string): Promise<boolean> {
@@ -49,7 +57,7 @@ export function adaptadorAnexosFs(raiz: string): PuertoAlmacenAnexos {
 
     async leer(clave: string): Promise<{ flujo: Readable; bytes: number }> {
       const destino = await ruta(clave);
-      const info = await stat(destino).catch(() => null);
+      const info = await mirar(destino);
       if (!info?.isFile()) throw new ErrorAlmacenAnexos("no-existe", "El anexo no existe.");
       return { flujo: createReadStream(destino), bytes: info.size };
     },
