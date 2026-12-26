@@ -178,6 +178,13 @@ test("rechaza la documentación: va en el repositorio privado", () => {
   assert.ok(r.every((i) => i.motivo.startsWith("documentación: va en el repositorio privado")));
 });
 
+test("de la skill contexto-proyecto admite solo su SKILL.md", () => {
+  const skill = ".agents/skills/contexto-proyecto/SKILL.md";
+  assert.deepEqual(comprobarPublico(tmpdir(), [skill]), []);
+  const fuera = [".agents/skills/contexto-proyecto/otro.md", ".agents/skills/contexto-proyecto/sub/SKILL.md", ".agents/skills/otra/SKILL.md"];
+  assert.deepEqual(comprobarPublico(tmpdir(), fuera).map((i) => i.fichero), fuera);
+});
+
 test("admite los README, los punteros para las IAs y el código cuya ruta contiene «docs»", () => {
   const dentro = ["README.md", "AGENTS.md", "CLAUDE.md", "apps/x/README.md", "paquetes/p/README.md", ".agents/skills-puente/documentacion-privada/SKILL.md", "apps/x/src/docs/ruta.ts"];
   assert.deepEqual(comprobarPublico(tmpdir(), dentro), []);

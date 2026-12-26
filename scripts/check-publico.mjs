@@ -52,7 +52,7 @@ const SOLO_LOCAL = /(?:^|\/)docs-local\/|(?:^|\/)docs\/uat\/(?:evidencias\/|ejec
 const CARPETA_DE_DOCUMENTACION = /^(?:(?:apps|paquetes)\/[^/]+\/)?(?:docs|design|deploy|infra|odd)\//;
 const DOCUMENTO = /\.(?:mdx?|docx?|xlsx?|pptx?|pdf|png|jpe?g|gif|webp)$/i;
 const DOCUMENTO_ADMITIDO =
-  /^(?:README|AGENTS|CLAUDE)\.md$|^(?:apps|paquetes)\/[^/]+\/README\.md$|^\.agents\/(?:skills|skills-puente)\/documentacion-privada\//;
+  /^(?:README|AGENTS|CLAUDE)\.md$|^(?:apps|paquetes)\/[^/]+\/README\.md$|^\.agents\/(?:skills|skills-puente)\/documentacion-privada\/|^\.agents\/skills\/contexto-proyecto\/SKILL\.md$/;
 const esDocumentacion = (f) =>
   CARPETA_DE_DOCUMENTACION.test(f) || (DOCUMENTO.test(f) && !DOCUMENTO_ADMITIDO.test(f));
 
