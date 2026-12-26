@@ -17,7 +17,7 @@ export const COLUMNAS_NC = [
 export type ColumnaNc = (typeof COLUMNAS_NC)[number];
 
 /** Lo que cabe en un `integer` de PostgreSQL. */
-const id = z.coerce.number().int().positive().max(2_147_483_647);
+export const idSchema = z.coerce.number().int().positive().max(2_147_483_647);
 const texto = z.string().trim().max(200);
 const siNo = z.enum(["si", "no"]);
 
@@ -26,9 +26,9 @@ export const consultaNcSchema = z.strictObject({
   /** Palabra clave: descripción, causa raíz, acciones correctivas y tareas. */
   q: texto.optional(),
   codigo: z.string().max(255).optional(),
-  expediente: id.optional(),
+  expediente: idSchema.optional(),
   juridica: z.string().max(255).optional(),
-  tipo: id.optional(),
+  tipo: idSchema.optional(),
   estado: z.enum([ABIERTAS, ...ESTADOS]).optional(),
   descripcion: texto.optional(),
   notas: texto.optional(),
@@ -39,8 +39,8 @@ export const consultaNcSchema = z.strictObject({
   /** «Reg. cerrados»: con fecha de cierre. */
   cerrada: siNo.optional(),
   /** Responsable de Calidad y jefe de proyecto, por su identificador de la Lanzadera. */
-  calidad: id.optional(),
-  jefe: id.optional(),
+  calidad: idSchema.optional(),
+  jefe: idSchema.optional(),
   sort: z.enum(COLUMNAS_NC).default("apertura"),
   dir: z.enum(["asc", "desc"]).default("desc"),
   page: z.coerce.number().int().min(1).default(1),

@@ -26,7 +26,7 @@ const RUTA_OPCIONES = "/api/nc-proyecto/opciones";
 const SIN_BASE = "La búsqueda no está disponible: esta instalación no tiene base de datos.";
 
 /** Expediente.cls:123-132. */
-const TEXTO_EXPEDIENTE = sql`CASE
+export const TEXTO_EXPEDIENTE = sql`CASE
   WHEN coalesce(e.nemotecnico, '') = '' THEN coalesce(e.codexp, '')
   WHEN coalesce(e.codexp, '') = '' THEN e.nemotecnico
   ELSE e.nemotecnico || ' (' || e.codexp || ')' END`;
@@ -99,7 +99,7 @@ const ORDEN: Record<ColumnaNc, RawBuilder<unknown>> = {
   cierre: sql`calculo.fechacierre`,
 };
 
-const dia = (columna: RawBuilder<unknown>) => sql`to_char(${columna}, 'YYYY-MM-DD')`;
+export const dia = (columna: RawBuilder<unknown>) => sql`to_char(${columna}, 'YYYY-MM-DD')`;
 
 async function buscar(db: Kysely<Database>, c: ConsultaNc): Promise<PaginaNc> {
   const desde = sql`noconformidades_legacy.tbnoconformidades n

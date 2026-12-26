@@ -22,6 +22,13 @@ it("sin base de datos, la búsqueda responde 503 y lo dice; lo demás sigue func
     expect((await pedir(url, {})).statusCode).toBe(403);
     expect((await app.inject({ url })).statusCode).toBe(401);
   }
+  for (const url of ["/api/nc-proyecto/4", "/api/nc-proyecto/4/historial"]) {
+    const res = await pedir(url);
+    expect([res.statusCode, res.json()]).toEqual([
+      503,
+      { error: "La ficha no está disponible: esta instalación no tiene base de datos." },
+    ]);
+  }
   expect((await pedir("/api/me")).statusCode).toBe(200);
   await app.close();
 });
