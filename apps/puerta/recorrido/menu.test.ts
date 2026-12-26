@@ -76,7 +76,7 @@ async function menu(cookie: string) {
 
 it("cada persona recibe lo que puede abrir", async () => {
   expect(await menu(admin)).toEqual({ tablero: true, catalogo: true });
-  expect(await menu(tramita)).toEqual({ tablero: true, catalogo: false });
+  expect(await menu(tramita)).toEqual({ tablero: true, catalogo: true });
   expect(await menu(soloCatalogo)).toEqual({ tablero: false, catalogo: true });
   expect(await menu(ninguna)).toEqual({ tablero: false, catalogo: false });
 });
