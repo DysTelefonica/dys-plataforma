@@ -2,6 +2,7 @@ import { z } from "zod";
 import { loadDatabaseUrl } from "./config.js";
 import { createDb } from "./db.js";
 import {
+  BaseConUsuarios,
   CORREO_ADMIN_DEMO,
   CORREO_TRAMITADORA_DEMO,
   sembrarUsuarios,
@@ -63,15 +64,23 @@ if (correoTramitadora !== undefined && correoTramitadora === correoAdmin) {
 const db = createDb(loadDatabaseUrl());
 try {
   // Los usuarios primero: la caché de entidades resuelve por ellos los nombres de los responsables.
+  // Solo se siembra una base sin usuarios: nunca se pisa a quien ya exista.
   await sembrarUsuarios(
     db,
     seedPassword,
     seedAdminPassword,
     { tramitadora: correoTramitadora, admin: correoAdmin },
     !!process.env.LANZADERA_JWKS?.trim(),
+    true,
   );
   await sembrar(db);
   console.log("seed: expedientes y usuarios sintéticos listos");
+} catch (error) {
+  if (!(error instanceof BaseConUsuarios)) throw error;
+  console.error(
+    "seed: rechazado. La base ya tiene usuarios; la siembra solo sirve para una base vacía y no se cambia nada.",
+  );
+  process.exitCode = 1;
 } finally {
   await db.destroy();
 }

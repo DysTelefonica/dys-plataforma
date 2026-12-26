@@ -6,15 +6,17 @@ import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
 import { anotarAdministracion } from "./auditoria-administracion.js";
 import { loadDatabaseUrl } from "./config.js";
 import { createDb } from "./db.js";
-import { hayAdministradorActivo } from "./permisos-legacy.js";
+import { hayAdministradorActivo, personaLegacyDe } from "./permisos-legacy.js";
 import { registrarAplicaciones, registrarPersonaLegacy } from "./seed-datos.js";
 
 /*
- * Solo para la primera instalación: se niega, sin cambiar nada, si ya hay una persona administradora general
- * activa (para volver a entrar, `enlace-admin`). Da de alta a la persona administradora de la Lanzadera: administradora general y administradora de todas las
- * aplicaciones del fichero de configuración, en la réplica de `lanzadera_legacy`. Sus datos llegan
- * por variables de entorno y nunca se escriben en el repositorio ni en la salida. Si la persona ya existe
- * (sin ser administradora), la hace administradora y activa, le cambia la contraseña y la desbloquea. No toca a nadie más.
+ * Solo para dar de alta a una persona que aún no tiene cuenta en la Lanzadera: administradora general y
+ * administradora de todas las aplicaciones del fichero de configuración, en la réplica de `lanzadera_legacy`.
+ * Se niega, sin cambiar nada, si el correo ya tiene cuenta (para volver a entrar, `enlace-admin`), si la persona
+ * ya figura en el legacy sin ser administradora general activa y sin bloqueo, o si no figura y ya hay otra
+ * administradora general activa. Si ya figura en el legacy como administradora general activa, no cambia sus
+ * datos ni los permisos que tenga: crea su cuenta y añade solo los permisos que le falten. Sus datos llegan
+ * por variables de entorno y nunca se escriben en el repositorio ni en la salida. No toca a nadie más.
  */
 const entornoSchema = z.object({
   LANZADERA_ADMIN_EMAIL: z.string().trim().toLowerCase().pipe(z.email()),
@@ -39,55 +41,83 @@ if (contrasenaDebil(entorno.data.LANZADERA_ADMIN_PASSWORD, entorno.data.LANZADER
   process.exit(1);
 }
 const { LANZADERA_ADMIN_EMAIL: email, LANZADERA_ADMIN_NOMBRE: nombre } = entorno.data;
-const fila = {
-  nombre,
-  password_hash: await hash(entorno.data.LANZADERA_ADMIN_PASSWORD),
-  fallos_login: 0,
-  bloqueado_hasta: null,
-};
+const passwordHash = await hash(entorno.data.LANZADERA_ADMIN_PASSWORD);
 
-class YaHayAdministrador extends Error {}
+/** Motivo del rechazo, ya redactado para la salida. */
+class Rechazo extends Error {}
 
 const db = createDb(loadDatabaseUrl());
 try {
   await db.transaction().execute(async (trx) => {
-    // Serializa dos altas simultáneas: la segunda ve a la administradora que dejó la primera.
+    // Serializa dos altas simultáneas: la segunda ve lo que dejó la primera.
     await sql`SELECT pg_advisory_xact_lock(hashtext('alta-admin'))`.execute(trx);
-    if (await hayAdministradorActivo(trx)) throw new YaHayAdministrador();
+    const cuenta = await trx
+      .selectFrom("usuarios")
+      .select("id")
+      .where("email", "=", email)
+      .executeTakeFirst();
+    if (cuenta) {
+      throw new Rechazo(
+        "Ese correo ya tiene cuenta y el alta no la modifica. Si es una persona administradora general activa, use enlace-admin para volver a entrar.",
+      );
+    }
+    const persona = await personaLegacyDe(trx, email);
+    if (persona) {
+      const falta = [
+        persona.activa ? null : "estar activa, sin fecha de baja ni de bloqueo",
+        persona.esAdministrador ? null : "ser administradora general",
+      ].filter((f) => f !== null);
+      if (falta.length > 0) {
+        throw new Rechazo(
+          `Ese correo ya figura en el legacy y el alta no cambia sus datos. Para continuar tendría que ${falta.join(" y ")}.`,
+        );
+      }
+    } else if (await hayAdministradorActivo(trx)) {
+      throw new Rechazo(
+        "Ya hay una persona administradora general activa; el alta solo sirve para la primera instalación. Para volver a entrar, use enlace-admin.",
+      );
+    }
     await registrarAplicaciones(trx);
     const { id } = await trx
       .insertInto("usuarios")
-      .values({ email, cargo: "Administración", ...fila })
-      .onConflict((oc) => oc.column("email").doUpdateSet(fila))
+      .values({
+        email,
+        cargo: "Administración",
+        nombre,
+        password_hash: passwordHash,
+        fallos_login: 0,
+        bloqueado_hasta: null,
+      })
       .returning("id")
       .executeTakeFirstOrThrow();
-    // Si la persona ya existía, su contraseña cambia: sus sesiones abiertas dejan de valer.
-    await trx.deleteFrom("sesiones").where("usuario_id", "=", id).execute();
     await anotarAdministracion(trx, {
       momento: new Date(),
       actorId: null,
       accion: "administrador_registrado",
       sujetoId: id,
     });
-    const correo = await registrarPersonaLegacy(trx, {
-      correo: email,
-      nombre,
-      esAdministrador: true,
-    });
+    // Con fila en el legacy se conserva tal cual (con su grafía de la clave); sin ella se crea.
+    const existente = persona
+      ? (
+          await sql<{ correousuario: string }>`
+            SELECT correousuario FROM lanzadera_legacy.tbusuariosaplicaciones
+            WHERE lower(btrim(correousuario)) = lower(btrim(${email}))`.execute(trx)
+        ).rows[0]?.correousuario
+      : undefined;
+    const correo =
+      existente ??
+      (await registrarPersonaLegacy(trx, { correo: email, nombre, esAdministrador: true }));
     for (const { idaplicacion } of APLICACIONES_LEGACY) {
       await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicacionespermisos
           (correousuario, idaplicacion, esusuarioadministrador, esusuariosinacceso)
         VALUES (${correo}, ${idaplicacion}, 'Sí', 'No')
-        ON CONFLICT (correousuario, idaplicacion)
-        DO UPDATE SET esusuarioadministrador = 'Sí', esusuariosinacceso = 'No'`.execute(trx);
+        ON CONFLICT (correousuario, idaplicacion) DO NOTHING`.execute(trx);
     }
   });
   console.log("alta-admin: persona administradora lista, con acceso a todas las aplicaciones");
 } catch (error) {
-  if (!(error instanceof YaHayAdministrador)) throw error;
-  console.error(
-    "alta-admin: rechazado. Ya hay una persona administradora general activa; el alta solo sirve para la primera instalación. Para volver a entrar, use enlace-admin.",
-  );
+  if (!(error instanceof Rechazo)) throw error;
+  console.error(`alta-admin: rechazado. ${error.message}`);
   process.exitCode = 1;
 } finally {
   await db.destroy();
