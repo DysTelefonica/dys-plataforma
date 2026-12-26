@@ -130,6 +130,8 @@ export const api = {
       imagen: { archivo, tipo },
       ...o,
     }),
+  retirarPantallazo: (id: number, pid: number, c: { motivo: string }, o?: Escritura) =>
+    post(`/api/tareas/${id}/pantallazos/${pid}/retirar`, c, o),
   catalogos: (signal?: AbortSignal) => pedir("/api/catalogos", listaCatalogosSchema, { signal }),
   catalogo: (clave: string, signal?: AbortSignal) =>
     pedir(urlCatalogo(clave), cuestionarioSchema, { signal }),

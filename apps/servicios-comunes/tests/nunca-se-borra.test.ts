@@ -43,6 +43,10 @@ const DATOS: Record<string, string[]> = {
     `INSERT INTO desarrollo.catalogo_suplantaciones (aplicacion, usuario_id, actor_id, actor_nombre, accion, funcion_id, hecho_en)
       VALUES ('alfa', '42', '7', 'Persona Prueba03', 'responder', 'AA-001', now())`,
   ],
+  "0006_respuestas_quitadas": [
+    `INSERT INTO desarrollo.catalogo_respuestas_quitadas (aplicacion, usuario_id, funcion_id, decision, comentario, version, respondida_en, quitada_en)
+      VALUES ('alfa', '42', 'AA-002', 'nose', 'Un comentario', 'v1', now(), now())`,
+  ],
 };
 
 describe("al actualizar", () => {
@@ -105,7 +109,7 @@ describe("en el código", () => {
       .sort()
       .flatMap((f) => borradosDe(leer(join(SERVIDOR, f))).map((que) => `${f}: ${que}`));
     expect(borrados).toEqual([
-      // Quien responde deja su propia respuesta en blanco, sin decisión ni comentario.
+      // Quien responde deja en blanco su propia respuesta: lo que había pasa a `catalogo_respuestas_quitadas`.
       "rutas-catalogo.ts: desarrollo.catalogo_respuestas",
       // Quitar un enlace de la ronda en curso: queda en el historial, con su motivo.
       "rutas-tareas.ts: desarrollo.vinculos",

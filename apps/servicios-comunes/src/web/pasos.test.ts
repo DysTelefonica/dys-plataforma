@@ -8,6 +8,7 @@ import {
   puedeAnadirOlvidado,
   puedeMover,
   puedeProbarTarea,
+  puedeRetirarPantallazo,
 } from "./permisos";
 
 describe("pasos permitidos", () => {
@@ -135,6 +136,22 @@ describe("capacidades por papel y suplantación", () => {
     expect(puedeAnadirOlvidado(lectura, { aplicacionActiva: true, columna: "aprobada" })).toBe(
       false,
     );
+  });
+
+  it("retirar un pantallazo es solo de la administración general, sin suplantar en ningún modo y con la aplicación activa", () => {
+    const activa = { aplicacionActiva: true };
+    expect(puedeRetirarPantallazo(capacidades(me({ adminGeneral: true })), activa)).toBe(true);
+    expect(puedeRetirarPantallazo(capacidades(me()), activa)).toBe(false);
+    expect(puedeRetirarPantallazo(capacidades(me({ aplicaciones: [] })), activa)).toBe(false);
+    expect(
+      puedeRetirarPantallazo(capacidades(me({ adminGeneral: true })), { aplicacionActiva: false }),
+    ).toBe(false);
+    for (const mode of ["ver", "actuar"] as const) {
+      const suplantando = capacidades(
+        me({ adminGeneral: true, impersonation: { actor: "A", mode } }),
+      );
+      expect(puedeRetirarPantallazo(suplantando, activa), mode).toBe(false);
+    }
   });
 
   it("una aplicación retirada solo se lee", () => {

@@ -57,6 +57,13 @@ export const puedeEnlazar = (c: Capacidades, t: Ref) =>
 export const puedeAnadirOlvidado = (c: Capacidades, t: Ref) =>
   c.puedeAdministrar && t.aplicacionActiva;
 
+/**
+ * Retirar un pantallazo subido por error es solo de la administración general, y nunca suplantando: ni en «ver»
+ * ni en «actuar». En cualquier columna, también con la ronda cerrada.
+ */
+export const puedeRetirarPantallazo = (c: Capacidades, t: Pick<ResumenTarea, "aplicacionActiva">) =>
+  c.puedeAdministrar && c.suplantacion === null && t.aplicacionActiva;
+
 /** Columnas donde un pantallazo nuevo va a la propuesta (en «Para prueba» va a la ronda; en las cerradas, no cabe). */
 const COLUMNAS_PROPUESTA: readonly Columna[] = [
   "backlog",

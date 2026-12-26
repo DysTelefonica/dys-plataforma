@@ -7,6 +7,7 @@
   },
   "scripts": {
     "check:limites": "node scripts/check-limites.mjs",
+    "check:migraciones": "node scripts/check-migraciones.mjs",
     "check:publico": "node scripts/check-publico.mjs",
     "test:limites": "node --test \"scripts/tests/*.test.mjs\"",
     "check:paquetes": "cd paquetes && biome check ."
