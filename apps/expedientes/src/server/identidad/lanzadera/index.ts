@@ -25,7 +25,7 @@ export type ConfigLanzadera = {
 };
 
 /** Un pase válido que Expedientes no puede atender: responde con su código y su mensaje. */
-class PaseNoAtendido extends Error {
+export class PaseNoAtendido extends Error {
   constructor(
     readonly statusCode: 403 | 409,
     message: string,
@@ -142,13 +142,4 @@ export function crearIdentidadLanzadera({
       registrarAvisos(app, { db });
     },
   };
-}
-
-/** Va antes que las rutas. Da a los rechazos la forma `{ error }` del resto de la API. */
-export function registrarRechazosDelPase(app: FastifyInstance): void {
-  app.setErrorHandler((error, _request, reply) =>
-    error instanceof PaseNoAtendido
-      ? reply.code(error.statusCode).send({ error: error.message })
-      : reply.send(error),
-  );
 }
