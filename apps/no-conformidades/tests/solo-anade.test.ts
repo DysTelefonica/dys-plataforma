@@ -14,9 +14,10 @@ import { proveedor } from "../src/server/migrator.js";
  * Las migraciones solo añaden: nunca borran ni cambian de tipo. Si esta prueba falla, no se cambia la prueba: se cambia
  * la migración. Sustituir una restricción (DROP CONSTRAINT) también falla, aunque la nueva sea más amplia: se decide caso
  * por caso con SANEAMIENTO.
+ * `BEFORE TRUNCATE` no vacía nada: solo existe en un disparador, y aquí sirve para impedirlo.
  */
 const PROHIBIDO =
-  /\bdrop\b|\btruncate\b|\bdelete\s+from\b|\brename\b|\balter\s+(?:column\s+)?\S+\s+(?:set\s+data\s+)?type\b/i;
+  /\bdrop\b|(?<!\bbefore )\btruncate\b|\bdelete\s+from\b|\brename\b|\balter\s+(?:column\s+)?\S+\s+(?:set\s+data\s+)?type\b/i;
 
 /** Las sentencias que ejecuta una migración, sin base de datos: se anotan en vez de enviarse. */
 async function sentenciasDe(migrar: (db: Kysely<unknown>) => Promise<void>): Promise<string[]> {
@@ -63,6 +64,13 @@ it.each([
   'alter table "a" alter column "b" set data type text',
 ])("la prueba reconoce «%s»", (sentencia) => {
   expect(sentencia).toMatch(PROHIBIDO);
+});
+
+it("un disparador que impide vaciar no se confunde con vaciar", () => {
+  const disparador =
+    "CREATE TRIGGER a BEFORE TRUNCATE ON b FOR EACH STATEMENT EXECUTE FUNCTION c()";
+  expect(disparador).not.toMatch(PROHIBIDO);
+  expect(`${disparador}; TRUNCATE b`).toMatch(PROHIBIDO);
 });
 
 /** Cambiar o borrar filas de `noconformidades.auditoria`, con Kysely o con SQL. */
