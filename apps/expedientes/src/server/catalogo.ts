@@ -15,6 +15,7 @@ import datosBrutos from "./catalogo/expedientes.json" with { type: "json" };
 import type { Database } from "./db.js";
 import { responderXlsx } from "./exportar.js";
 import { hoyEnMadrid } from "./fechas.js";
+import { SIN_SEPARADAS } from "./identidad/lanzadera/personas.js";
 
 /** El cuestionario de funciones del legacy, validado al arrancar: la versión sale de aquí. */
 export const CATALOGO = datosCatalogoSchema.parse(datosBrutos);
@@ -129,7 +130,12 @@ export function registrarCatalogo(app: FastifyInstance, db: Kysely<Database>, ah
   app.get("/api/catalogo/resultados", async (request, reply): Promise<Resultados | undefined> => {
     if (!exigirAdmin(request, reply)) return reply;
     const [personas, respuestas, cierres] = await Promise.all([
-      db.selectFrom("expedientes.usuarios").select(["id", "nombre"]).orderBy("nombre").execute(),
+      db
+        .selectFrom("expedientes.usuarios")
+        .select(["id", "nombre"])
+        .where(SIN_SEPARADAS)
+        .orderBy("nombre")
+        .execute(),
       db
         .selectFrom("expedientes.catalogo_respuestas")
         .select(["usuario_id", "funcion_id", "decision", "comentario"])

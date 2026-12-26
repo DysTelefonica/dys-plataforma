@@ -46,21 +46,6 @@ export async function permisosLegacyDe(
   }));
 }
 
-/**
- * Regla de acceso a una aplicación: algún indicador activo que no sea `EsUsuarioSinAcceso` ni
- * `EsUsuarioCalidadAvisos`, y `EsUsuarioSinAcceso` sin activar. Sin excepciones por aplicación.
- */
-export function tieneAcceso(p: PermisosAplicacion): boolean {
-  if (p.EsUsuarioSinAcceso) return false;
-  return (
-    p.EsUsuarioAdministrador ||
-    p.EsUsuarioCalidad ||
-    p.EsUsuarioEconomia ||
-    p.EsUsuarioSecretaria ||
-    p.EsUsuarioTecnico
-  );
-}
-
 /** Una fila está activa con `activado = -1` y sin fecha de baja ni de bloqueo. */
 export const filaActiva = (f: {
   activado: number;

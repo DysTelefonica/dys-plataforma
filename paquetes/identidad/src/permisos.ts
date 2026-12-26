@@ -33,3 +33,17 @@ export const NINGUN_PERMISO: Readonly<PermisosAplicacion> = {
   EsUsuarioSinAcceso: false,
   EsUsuarioCalidadAvisos: false,
 };
+
+/**
+ * Quién entra en una aplicación, igual en todas (contrato de entrada, 2.3): el administrador general, siempre;
+ * los demás, con algún permiso que no sea `EsUsuarioCalidadAvisos` y sin `EsUsuarioSinAcceso`. Qué puede hacer
+ * dentro lo decide cada aplicación.
+ */
+export function tieneAcceso(
+  permisos: PermisosAplicacion | undefined,
+  adminGeneral = false,
+): boolean {
+  if (adminGeneral) return true;
+  if (!permisos || permisos.EsUsuarioSinAcceso) return false;
+  return PERMISOS.some((p) => p !== "EsUsuarioCalidadAvisos" && permisos[p]);
+}

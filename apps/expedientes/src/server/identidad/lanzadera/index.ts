@@ -4,6 +4,7 @@ import {
   type IdentidadBase,
   type NotaPase,
   type PaseVerificado,
+  tieneAcceso,
 } from "@dys/identidad";
 import type { FastifyInstance } from "fastify";
 import type { Kysely } from "kysely";
@@ -12,7 +13,13 @@ import { registrarAvisos } from "../../avisos.js";
 import { registrarControlSuplantacion } from "../../control-suplantacion.js";
 import type { Database } from "../../db.js";
 import type { ProveedorIdentidad } from "../puerto.js";
-import { ConflictoPersona, enlazarActor, enlazarPersona } from "./personas.js";
+import {
+  ConflictoPersona,
+  cabeEnLaBase,
+  enlazarActor,
+  enlazarPersona,
+  type Separadas,
+} from "./personas.js";
 
 /** La clave de Expedientes en la Lanzadera (`apps/lanzadera/config/aplicaciones.json`). */
 const AUD = "expedientes";
@@ -24,7 +31,7 @@ export type ConfigLanzadera = {
 };
 
 /** Un pase válido que Expedientes no puede atender: responde con su código y su mensaje. */
-class PaseNoAtendido extends Error {
+export class PaseNoAtendido extends Error {
   constructor(
     readonly statusCode: 403 | 409,
     message: string,
@@ -35,27 +42,24 @@ class PaseNoAtendido extends Error {
 const SIN_ACCESO = "No tienes acceso a Expedientes. Pídelo a quien administra la Lanzadera.";
 const CONFLICTO =
   "Tus datos de la Lanzadera chocan con los de otra cuenta de Expedientes. Avisa a quien administra la aplicación.";
+const FUERA_DE_RANGO =
+  "Expedientes no puede usar tu cuenta de la Lanzadera. Avisa a quien la administra.";
 
 /**
  * Los permisos del pase como perfil de la web. El Access solo mira si la persona es administradora para
  * dejarla escribir (`Usuario.cls`, `EsAdministradorCalculado`); los demás permisos dan lectura.
- * `null` si no tiene acceso. `EsUsuarioCalidadAvisos` no da acceso.
+ * `null` si no tiene acceso.
  */
 export function perfilDelPase(
   pase: Pick<PaseVerificado, "admin_general" | "permisos">,
 ): Perfil | null {
-  if (pase.admin_general) return "Tramitación";
-  const p = pase.permisos;
-  if (!p || p.EsUsuarioSinAcceso) return null;
-  if (p.EsUsuarioAdministrador) return "Tramitación";
-  return p.EsUsuarioCalidad || p.EsUsuarioEconomia || p.EsUsuarioSecretaria || p.EsUsuarioTecnico
-    ? "Consulta"
-    : null;
+  if (!tieneAcceso(pase.permisos, pase.admin_general)) return null;
+  return pase.admin_general || pase.permisos?.EsUsuarioAdministrador ? "Tramitación" : "Consulta";
 }
 
 /**
  * Adaptador del pase de la Lanzadera: no hay inicio de sesión, sesiones, cookie ni «Ver como» propios.
- * `anotar` recibe el motivo de cada rechazo, nunca el pase ni datos personales.
+ * `anotar` recibe el motivo de cada rechazo y las filas separadas, solo con identificadores.
  */
 export function crearIdentidadLanzadera({
   db,
@@ -66,7 +70,7 @@ export function crearIdentidadLanzadera({
 }: ConfigLanzadera & {
   db: Kysely<Database>;
   ahora: () => Date;
-  anotar: (nota: NotaPase) => void;
+  anotar: (nota: NotaPase | (NotaPase & Separadas & { idLanzadera: number })) => void;
 }): ProveedorIdentidad {
   const resolverPase = crearAdaptadorPase<IdentidadBase & { pase: PaseVerificado }>({
     verificador: crearVerificadorPase({
@@ -84,13 +88,16 @@ export function crearIdentidadLanzadera({
   });
 
   const enlazar = async ({ sub, correo, nombre, usuario_red, suplantacion: s }: PaseVerificado) => {
+    if (!cabeEnLaBase(sub) || (s && !cabeEnLaBase(s.actor_id_lanzadera))) {
+      anotar({ motivo: "id_fuera_de_rango" });
+      throw new PaseNoAtendido(409, FUERA_DE_RANGO);
+    }
     try {
-      const id = await enlazarPersona(db, {
-        idLanzadera: sub,
-        correo,
-        nombre,
-        usuarioRed: usuario_red,
-      });
+      const id = await enlazarPersona(
+        db,
+        { idLanzadera: sub, correo, nombre, usuarioRed: usuario_red },
+        (filas) => anotar({ motivo: "fila_provisional_separada", idLanzadera: sub, ...filas }),
+      );
       if (!s) return { id };
       const actorId = await enlazarActor(db, {
         idLanzadera: s.actor_id_lanzadera,
@@ -146,13 +153,4 @@ export function crearIdentidadLanzadera({
       registrarAvisos(app, { db });
     },
   };
-}
-
-/** Va antes que las rutas. Da a los rechazos la forma `{ error }` del resto de la API. */
-export function registrarRechazosDelPase(app: FastifyInstance): void {
-  app.setErrorHandler((error, _request, reply) =>
-    error instanceof PaseNoAtendido
-      ? reply.code(error.statusCode).send({ error: error.message })
-      : reply.send(error),
-  );
 }

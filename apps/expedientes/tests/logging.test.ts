@@ -164,11 +164,11 @@ describe("structured logging (ECS JSON)", () => {
     const headers = redactHeaders({
       authorization: `Bearer ${jwt}`,
       cookie: "sid=abc123",
-      "x-correlation-id": "corr-123",
+      "x-correlation-id": "50000000-0000-4000-8000-000000000000",
     });
     expect(headers.authorization).toBe(REDACTED);
     expect(headers.cookie).toBe(REDACTED);
-    expect(headers["x-correlation-id"]).toBe("corr-123");
+    expect(headers["x-correlation-id"]).toBe("50000000-0000-4000-8000-000000000000");
   });
 
   it("propagates correlation.id end-to-end across Fastify lifecycle, dependencies, audit, and errors", async () => {
@@ -229,25 +229,27 @@ describe("structured logging (ECS JSON)", () => {
     const okRes = await app.inject({
       method: "GET",
       url: "/api/test-ok",
-      headers: { "x-correlation-id": "corr-abc-999" },
+      headers: { "x-correlation-id": "10000000-0000-4000-8000-000000000000" },
     });
 
     expect(okRes.statusCode).toBe(200);
-    expect(okRes.headers["x-correlation-id"]).toBe("corr-abc-999");
+    expect(okRes.headers["x-correlation-id"]).toBe("10000000-0000-4000-8000-000000000000");
     const okBody = okRes.json<{ outgoing: Record<string, string> }>();
-    expect(okBody.outgoing["X-Correlation-ID"]).toBe("corr-abc-999");
+    expect(okBody.outgoing["X-Correlation-ID"]).toBe("10000000-0000-4000-8000-000000000000");
     expect(okBody.outgoing["X-Trace-ID"]).toBeTruthy();
 
     const boomRes = await app.inject({
       method: "GET",
       url: "/api/test-boom",
-      headers: { "x-correlation-id": "corr-err-500" },
+      headers: { "x-correlation-id": "20000000-0000-4000-8000-000000000000" },
     });
     expect(boomRes.statusCode).toBe(500);
-    expect(boomRes.headers["x-correlation-id"]).toBe("corr-err-500");
+    expect(boomRes.headers["x-correlation-id"]).toBe("20000000-0000-4000-8000-000000000000");
 
     const events = sinks.allEvents();
-    const okEvents = events.filter((e) => e.correlation.id === "corr-abc-999");
+    const okEvents = events.filter(
+      (e) => e.correlation.id === "10000000-0000-4000-8000-000000000000",
+    );
     expect(okEvents.map((e) => e.event.action)).toEqual([
       "request.start",
       "dependency.call",
@@ -263,10 +265,8 @@ describe("structured logging (ECS JSON)", () => {
     expect(auditEvent.resource).toEqual({ type: "expediente", id: "42" });
     expect(auditEvent.user).toEqual({
       id: "3",
-      name: "Tramitadora 01",
       roles: ["Tramitación"],
       actor_id: "1",
-      actor_name: "Administradora 01",
       impersonation_mode: "actuar",
     });
     expect(auditEvent.details?.password).toBe(REDACTED);
@@ -279,12 +279,15 @@ describe("structured logging (ECS JSON)", () => {
     expect(typeof depEvent.event.duration_ms).toBe("number");
     expect(depEvent.span?.id).not.toBe(startEvent.span?.id);
 
-    const errEvents = events.filter((e) => e.correlation.id === "corr-err-500");
+    const errEvents = events.filter(
+      (e) => e.correlation.id === "20000000-0000-4000-8000-000000000000",
+    );
     const errLog = errEvents.find((e) => e.event.action === "error");
     expect(errLog?.log.level).toBe("ERROR");
     expect(errLog?.error?.code).toBe("ETIMEDOUT");
     expect(JSON.stringify(events)).not.toContain("Upstream timeout");
-    expect(errLog?.correlation.id).toBe("corr-err-500");
+    expect(JSON.stringify(events)).not.toMatch(/(Tramitadora|Administradora) 01/);
+    expect(errLog?.correlation.id).toBe("20000000-0000-4000-8000-000000000000");
 
     await app.close();
   });
@@ -304,7 +307,9 @@ describe("structured logging (ECS JSON)", () => {
       return new Response(JSON.stringify({ ok: true }), { status: 200 });
     };
 
-    const ctx = extractOrCreateTraceContext({ "x-correlation-id": "corr-fetch-1" });
+    const ctx = extractOrCreateTraceContext({
+      "x-correlation-id": "30000000-0000-4000-8000-000000000000",
+    });
     await runWithTraceContext(ctx, async () => {
       const res = await logger.tracedFetch(
         "lanzadera",
@@ -315,7 +320,7 @@ describe("structured logging (ECS JSON)", () => {
       expect(res.status).toBe(200);
     });
 
-    expect(capturedHeaders?.get("x-correlation-id")).toBe("corr-fetch-1");
+    expect(capturedHeaders?.get("x-correlation-id")).toBe("30000000-0000-4000-8000-000000000000");
     expect(capturedHeaders?.get("x-trace-id")).toBe(ctx.trace_id);
     const depEvent = at(sinks.allEvents(), 0);
     expect(depEvent.event.action).toBe("dependency.call");
@@ -337,7 +342,9 @@ describe("structured logging (ECS JSON)", () => {
       stderr: sinks.stderr,
     });
     const handler = createKyselyLogHandler(logger, 100);
-    const ctx = extractOrCreateTraceContext({ "x-correlation-id": "corr-db-1" });
+    const ctx = extractOrCreateTraceContext({
+      "x-correlation-id": "40000000-0000-4000-8000-000000000000",
+    });
 
     runWithTraceContext(ctx, () => {
       handler({
@@ -374,13 +381,13 @@ describe("structured logging (ECS JSON)", () => {
     const errEvent = at(events, 1);
 
     expect(slowEvent.log.level).toBe("WARN");
-    expect(slowEvent.correlation.id).toBe("corr-db-1");
+    expect(slowEvent.correlation.id).toBe("40000000-0000-4000-8000-000000000000");
     expect(slowEvent.event.duration_ms).toBe(245.67);
     expect(slowEvent.details?.slow_query).toBe(true);
 
     expect(errEvent.log.level).toBe("ERROR");
     expect(errEvent.error?.code).toBe("40P01");
-    expect(errEvent.correlation.id).toBe("corr-db-1");
+    expect(errEvent.correlation.id).toBe("40000000-0000-4000-8000-000000000000");
   });
 
   it("loads logging configuration defaults and overrides safely", () => {

@@ -6,6 +6,7 @@ import {
   type NotaPase,
   type PaseVerificado,
   type ResolverIdentidad,
+  tieneAcceso,
 } from "@dys/identidad";
 import type { FastifyRequest } from "fastify";
 import type { Me } from "../shared/me.js";
@@ -24,22 +25,6 @@ declare module "@dys/identidad" {
   interface Registro {
     identidad: Identidad;
   }
-}
-
-/**
- * Entra quien es administrador general o tiene algún permiso, salvo que lleve «sin acceso».
- * `EsUsuarioCalidadAvisos` no da acceso por sí solo.
- */
-function tieneAcceso({ admin_general, permisos: p }: PaseVerificado): boolean {
-  if (admin_general) return true;
-  if (!p || p.EsUsuarioSinAcceso) return false;
-  return (
-    p.EsUsuarioAdministrador ||
-    p.EsUsuarioCalidad ||
-    p.EsUsuarioEconomia ||
-    p.EsUsuarioSecretaria ||
-    p.EsUsuarioTecnico
-  );
 }
 
 /** Quien entra sin ser administrador ni de Calidad es técnico, como en el Access. */
@@ -80,7 +65,7 @@ export function crearResolverIdentidad(
     aIdentidad: (pase) => ({
       usuarioId: String(pase.sub),
       nombre: pase.nombre,
-      tieneAcceso: tieneAcceso(pase),
+      tieneAcceso: tieneAcceso(pase.permisos, pase.admin_general),
       rol: rolDe(pase),
     }),
     // Suplantar exige auditar a las dos personas, y todavía no hay dónde.

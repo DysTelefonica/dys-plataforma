@@ -9,7 +9,12 @@ export type {
 } from "./pase-verificador.js";
 export { crearVerificadorPase } from "./pase-verificador.js";
 export type { PermisosAplicacion } from "./permisos.js";
-export { NINGUN_PERMISO, PERMISOS, permisosAplicacionSchema } from "./permisos.js";
+export {
+  NINGUN_PERMISO,
+  PERMISOS,
+  permisosAplicacionSchema,
+  tieneAcceso,
+} from "./permisos.js";
 export type {
   IdentidadBase,
   IdentidadRegistrada,

@@ -1,3 +1,4 @@
+import { tieneAcceso } from "@dys/identidad";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Kysely, Transaction } from "kysely";
 import {
@@ -9,7 +10,6 @@ import {
   type ResumenCatalogo,
   terminadoSchema,
 } from "../shared/catalogo.js";
-import { tieneAcceso } from "./aplicaciones.js";
 import type { Database } from "./db.js";
 import { diaMadrid } from "./fechas.js";
 import type { Identidad } from "./identidad.js";
@@ -28,6 +28,9 @@ function identidadDe(request: FastifyRequest): Identidad {
   return request.identidad;
 }
 
+const entraEn = ({ permisosPorAplicacion, adminGeneral }: Identidad, clave: string) =>
+  tieneAcceso(permisosPorAplicacion[clave], adminGeneral);
+
 /**
  * El catálogo de funciones: responde cualquiera que entre en la aplicación, tenga o no papel en el tablero. Una
  * máquina, nunca.
@@ -42,7 +45,7 @@ export async function registrarCatalogos(
   const catalogoDe = (request: FastifyRequest) => {
     const { aplicacion } = request.params as { aplicacion: string };
     const catalogo = catalogos.get(aplicacion);
-    if (!catalogo || !tieneAcceso(identidadDe(request), aplicacion)) {
+    if (!catalogo || !entraEn(identidadDe(request), aplicacion)) {
       throw new Rechazo(404, NO_CATALOGO);
     }
     return { aplicacion, catalogo };
@@ -111,7 +114,7 @@ export async function registrarCatalogos(
 
     sub.get("/api/catalogos", SOLO_PERSONAS, async (request): Promise<ResumenCatalogo[]> => {
       const identidad = identidadDe(request);
-      const suyos = [...catalogos].filter(([clave]) => tieneAcceso(identidad, clave));
+      const suyos = [...catalogos].filter(([clave]) => entraEn(identidad, clave));
       if (suyos.length === 0) return [];
       const [respuestas, participaciones] = await Promise.all([
         db
