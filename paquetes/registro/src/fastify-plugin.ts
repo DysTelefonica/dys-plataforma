@@ -20,8 +20,9 @@ declare module "fastify" {
     requestStartTime: number;
     requestStartLogged: boolean;
     requestError: unknown;
-    /** El fallo de lo que se estaba enviando, si la respuesta ya había empezado. */
+    /** El fallo de lo que se estaba enviando, o de la propia respuesta. */
     responseStreamError: unknown;
+    requestEndLogged: boolean;
   }
 }
 
@@ -84,9 +85,12 @@ export function registerObservability(
   app.decorateRequest("requestStartLogged", false);
   app.decorateRequest("requestError", undefined);
   app.decorateRequest("responseStreamError", undefined);
+  app.decorateRequest("requestEndLogged", false);
 
-  /** `onResponse` solo llega si la respuesta se ha enviado entera: aquí se anota el final de las demás. */
+  /** El final de una respuesta que no se ha enviado entera. */
   const anotarCorte = (request: FastifyRequest, reply: FastifyReply) => {
+    if (request.requestEndLogged) return;
+    request.requestEndLogged = true;
     syncUser(request, options);
     logRequestStart(request, logger, options);
     const { texto, peticion } = httpDe(request);
@@ -119,9 +123,14 @@ export function registerObservability(
     request.requestStartTime = performance.now();
     request.requestStartLogged = false;
     reply.header("X-Correlation-ID", traceContext.correlation_id);
+    const cortada = () => runWithTraceContext(traceContext, () => anotarCorte(request, reply));
     reply.raw.once("close", () => {
-      if (reply.raw.writableFinished) return;
-      runWithTraceContext(traceContext, () => anotarCorte(request, reply));
+      if (!reply.raw.writableFinished) cortada();
+    });
+    // Con un error en la respuesta Fastify también llama a `onResponse`, como si se hubiera enviado: esto va antes.
+    reply.raw.prependOnceListener("error", (error) => {
+      request.responseStreamError ??= error;
+      cortada();
     });
   });
 
@@ -132,7 +141,7 @@ export function registerObservability(
   app.addHook("onSend", async (request, reply, payload) => {
     if (payload instanceof Readable) {
       payload.once("error", (error) => {
-        request.responseStreamError = error;
+        request.responseStreamError ??= error;
       });
     }
     if (request.traceContext && !reply.hasHeader("X-Correlation-ID")) {
@@ -158,6 +167,8 @@ export function registerObservability(
   });
 
   app.addHook("onResponse", async (request, reply) => {
+    if (request.requestEndLogged) return;
+    request.requestEndLogged = true;
     syncUser(request, options);
     logRequestStart(request, logger, options);
 

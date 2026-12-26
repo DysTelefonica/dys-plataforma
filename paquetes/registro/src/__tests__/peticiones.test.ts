@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
+import type { ServerResponse } from "node:http";
 import { type AddressInfo, connect } from "node:net";
 import { Readable } from "node:stream";
 import Fastify, { type FastifyInstance, LogController } from "fastify";
@@ -105,6 +106,13 @@ describe("envíos cortados", () => {
     await app.listen({ port: 0, host: "127.0.0.1" });
     return (app.server.address() as AddressInfo).port;
   };
+  /** Una descarga que no termina nunca. */
+  const sinFin = () =>
+    new Readable({
+      read() {
+        setTimeout(() => this.push("x".repeat(1000)), 5);
+      },
+    });
   const alFinal = () => vi.waitFor(() => expect(eventos("request.end")).toHaveLength(1));
 
   it("una descarga que falla a medias deja el error y el final de la petición", async () => {
@@ -145,15 +153,7 @@ describe("envíos cortados", () => {
   });
 
   it("si quien llama se va a mitad de la descarga, queda el final, pero no como error", async () => {
-    app.get("/api/libros/:id", (_request, reply) =>
-      reply.send(
-        new Readable({
-          read() {
-            setTimeout(() => this.push("x".repeat(1000)), 5);
-          },
-        }),
-      ),
-    );
+    app.get("/api/libros/:id", (_request, reply) => reply.send(sinFin()));
     const port = await escuchar();
     await new Promise<void>((hecho) => {
       const s = connect(port, "127.0.0.1", () =>
@@ -197,6 +197,35 @@ describe("envíos cortados", () => {
     expect(eventos("request.end")).toHaveLength(1);
     expect(eventos("request.end")[0]?.http?.response).toBeUndefined();
   });
+
+  it.each<[string, (raw: ServerResponse) => void]>([
+    ["avisa de un error y se cierra", (raw) => raw.destroy(new Error(DATO))],
+    [
+      "avisa de un error y se cierra más tarde",
+      (raw) => {
+        raw.emit("error", new Error(DATO));
+        setTimeout(() => raw.destroy(), 20);
+      },
+    ],
+  ])(
+    "si la respuesta %s sin terminar, queda un solo final, y es un corte",
+    async (_caso, romper) => {
+      app.get("/api/libros/:id", (_request, reply) => {
+        setTimeout(() => romper(reply.raw), 30);
+        return reply.send(sinFin());
+      });
+      const port = await escuchar();
+      await expect(
+        fetch(`http://127.0.0.1:${port}/api/libros/1`).then((r) => r.text()),
+      ).rejects.toThrow();
+      await new Promise((r) => setTimeout(r, 100));
+      expect(eventos("request.end").map((e) => [e.message, e.log.level])).toEqual([
+        ["GET /api/libros/:id -> cut short", "ERROR"],
+      ]);
+      expect(eventos("error")).toHaveLength(1);
+      expect(lineas.join("")).not.toContain(DATO);
+    },
+  );
 
   it("una descarga completa deja un solo final, con su estado", async () => {
     app.get("/api/libros/:id", (_request, reply) => reply.send(Readable.from(["a", "b"])));

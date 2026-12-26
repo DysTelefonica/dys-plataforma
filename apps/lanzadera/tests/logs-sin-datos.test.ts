@@ -174,6 +174,7 @@ describe("S7 · el registro de la aplicación no contiene datos personales ni se
 
     const registroCompleto = lineas.join("");
     expect(registroCompleto).toContain("/permisos/:idAplicacion");
+    expect(registroCompleto).not.toContain("/permisos/19");
     for (const secreto of [correo, correo.split("@")[0] ?? "?", nombre, MARTA, c?.value ?? "?"]) {
       expect(registroCompleto, secreto).not.toContain(secreto);
     }
