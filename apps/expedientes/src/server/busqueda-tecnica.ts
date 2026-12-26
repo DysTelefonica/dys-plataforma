@@ -1,3 +1,4 @@
+import { responderXlsx } from "@dys/excel";
 import type { FastifyInstance } from "fastify";
 import { type Kysely, type RawBuilder, type SqlBool, sql } from "kysely";
 import {
@@ -13,7 +14,7 @@ import { ErrorEstadoLegacy, estadoCalculado, estadoTexto } from "../shared/exped
 import { condicionesPalabraClave, TIPO_NODO } from "./busqueda.js";
 import type { Database } from "./db.js";
 import { dia, errorDeConsulta, plegar } from "./expedientes.js";
-import { DESDE_EXPEDIENTE_ENTIDADES, INFORMES, responderXlsx } from "./exportar.js";
+import { DESDE_EXPEDIENTE_ENTIDADES, INFORMES } from "./exportar.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { PERSONAS } from "./nombres-personas.js";
 
