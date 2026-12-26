@@ -133,7 +133,7 @@ Responde cualquier persona que entre en la aplicación, aunque no tenga papel en
 
 La pantalla está en `/desarrollo/catalogo` (con un solo catálogo lo abre; con varios, los lista) y en `/desarrollo/catalogo/<clave>`; los resultados, en `/desarrollo/catalogo/<clave>/resultados`. No hay botón de guardar: cada respuesta se guarda sola. Con «Actuar como» no pide confirmación por respuesta; un aviso fijo dice en nombre de quién se responde.
 
-Una respuesta que se deja en blanco ya no cuenta ni se enseña, pero lo que había no se pierde: queda en `desarrollo.catalogo_respuestas_quitadas`, con la persona, la función, la decisión, el comentario y los dos momentos. Solo se añaden filas, y ninguna ruta la lee. Cambiar una respuesta por otra no guarda la anterior.
+Una respuesta que se deja en blanco ya no cuenta ni se enseña, pero lo que había no se pierde: queda en `desarrollo.catalogo_respuestas_quitadas`, con la persona, la función, la decisión, el comentario y los dos momentos. Lo mismo al cambiarla: siempre que cambia la decisión y, si solo cambia el comentario, cuando el anterior llevaba al menos un minuto guardado. Un comentario que cambia antes se toma por el mismo que se sigue escribiendo, porque la pantalla guarda en cada pausa. Solo se añaden filas, y ninguna ruta la lee.
 
 Lo respondido con «Actuar como» queda además en `desarrollo.catalogo_suplantaciones`, con las dos personas.
 

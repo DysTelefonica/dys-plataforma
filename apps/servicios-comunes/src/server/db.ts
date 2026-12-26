@@ -118,7 +118,7 @@ export type CatalogoRespuestasTable = {
   actualizada_en: Marca;
 };
 
-/** Lo que decía una respuesta cuando se dejó en blanco: solo se añaden filas. */
+/** Lo que decía una respuesta antes de dejarla en blanco o de cambiarla: solo se añaden filas. */
 export type CatalogoRespuestasQuitadasTable = {
   id: Generated<number>;
   aplicacion: string;
