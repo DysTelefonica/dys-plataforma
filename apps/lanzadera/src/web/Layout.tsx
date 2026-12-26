@@ -7,6 +7,7 @@ import { Banner } from "./Banner";
 import { Cabecera } from "./Cabecera";
 import { DialogoSalida, type Salida } from "./DialogoSalida";
 import { Lateral } from "./Lateral";
+import { consultarServicios, SIN_SERVICIOS } from "./servicios-comunes";
 
 /** Marco, banner y diálogo de salida mientras hay suplantación; cabecera y lateral de quien se ve. */
 export function Layout({ me, children }: { me: Me; children: ReactNode }) {
@@ -14,6 +15,14 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
   const { data: resumen } = useQuery({
     queryKey: ["resumen", me.usuario.id],
     queryFn: fetchResumen,
+  });
+  // Una vez por persona vista: al empezar o terminar una suplantación se vuelve a pedir, sin guardar la anterior.
+  const { data: servicios = SIN_SERVICIOS } = useQuery({
+    queryKey: ["servicios-comunes", me.usuario.id],
+    queryFn: () => consultarServicios(),
+    retry: false,
+    gcTime: 0,
+    staleTime: Number.POSITIVE_INFINITY,
   });
   const enAdmin = useMatch("/admin/*") !== null;
   const suplantacion = me.suplantacion;
@@ -56,7 +65,7 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
         <>
           <Cabecera me={me} />
           <div className="shell">
-            <Lateral me={me} resumen={resumen} />
+            <Lateral me={me} resumen={resumen} servicios={servicios} />
             <main id="main">{children}</main>
           </div>
         </>
