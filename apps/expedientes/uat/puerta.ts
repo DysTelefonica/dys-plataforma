@@ -16,12 +16,28 @@ const RAIZ = join(import.meta.dirname, "..");
 const COMPILADA = join(RAIZ, "dist", "con-pase");
 const PREFIJO = "/expedientes";
 
+/** Cómo contesta la puerta a `/api/marco`: como la Lanzadera, con una página que no lo es, sin contestar o con un error. */
+export type ModoMarco = "contesta" | "no-esta" | "lento" | "falla";
+
+/** Las aplicaciones de la persona que ha entrado, y las de la persona a la que se ve en una suplantación. */
+const APLICACIONES = [
+  { clave: "expedientes", nombre: "Expedientes", url: "/expedientes/", estado: "web" },
+  { clave: "nc", nombre: "No Conformidades", url: "/no-conformidades/", estado: "web" },
+  { clave: "riesgos", nombre: "Riesgos", url: null, estado: "access" },
+];
+const APLICACIONES_VISTA = [
+  { clave: "expedientes", nombre: "Expedientes", url: "/expedientes/", estado: "web" },
+  { clave: "hps", nombre: "Solicitudes HPS", url: null, estado: "access" },
+];
+
 export type Puerta = {
   url: string;
   /** Quién ha entrado en la Lanzadera (lo que cambia respecto a un pase técnico); `null`, nadie. */
   entrar: (claims: Record<string, unknown> | null) => void;
   /** Las aplicaciones que la persona tramita en el tablero; `null`, los servicios comunes no están. */
   tramitar: (claves: string[] | null) => void;
+  /** Qué contesta a `/api/marco`; por defecto `contesta`, como la Lanzadera real. */
+  marco: (modo: ModoMarco) => void;
   /** Peticiones que han pasado por la puerta desde la última llamada, como `GET /api/me`. */
   peticiones: () => string[];
   cerrar: () => Promise<void>;
@@ -60,6 +76,7 @@ export async function abrirPuerta(): Promise<Puerta> {
   const lanzadera = crearLanzadera();
   let persona: Record<string, unknown> | null = null;
   let tramita: string[] | null = null;
+  let modoMarco: ModoMarco = "contesta";
   let vistas: string[] = [];
 
   const puertoApp = await puertoLibre();
@@ -90,6 +107,30 @@ export async function abrirPuerta(): Promise<Puerta> {
       respuesta.setHeader("content-type", "application/json");
       const aplicaciones = tramita.map((clave) => ({ clave }));
       respuesta.end(JSON.stringify({ adminGeneral: false, aplicaciones }));
+      return;
+    }
+    if (ruta === "/api/marco" && modoMarco !== "no-esta") {
+      if (modoMarco === "lento") return; // No contesta nunca: la página se rinde pasado su plazo.
+      respuesta.setHeader("content-type", "application/json");
+      if (modoMarco === "falla" || !persona) {
+        respuesta.statusCode = modoMarco === "falla" ? 502 : 401;
+        respuesta.end(JSON.stringify({ error: "No" }));
+        return;
+      }
+      const suplantacion = persona.suplantacion as { modo: string } | undefined;
+      respuesta.end(
+        JSON.stringify({
+          persona: { nombre: String(persona.nombre), cargo: "Cargo de prueba" },
+          aplicaciones: suplantacion ? APLICACIONES_VISTA : APLICACIONES,
+          suplantacion: suplantacion
+            ? {
+                modo: suplantacion.modo,
+                nombre: String(persona.nombre),
+                finPrevisto: "2099-01-01T00:00:00.000Z",
+              }
+            : null,
+        }),
+      );
       return;
     }
     if (ruta !== PREFIJO && !ruta.startsWith(`${PREFIJO}/`)) {
@@ -145,6 +186,9 @@ export async function abrirPuerta(): Promise<Puerta> {
     },
     tramitar: (claves) => {
       tramita = claves;
+    },
+    marco: (modo) => {
+      modoMarco = modo;
     },
     peticiones: () => {
       const hasta = vistas;
