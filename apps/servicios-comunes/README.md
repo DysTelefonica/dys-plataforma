@@ -227,7 +227,13 @@ Fichero de respuestas (`--respuestas`; las fechas, en ISO 8601):
       "idLanzadera": "1001",
       "terminado": { "version": "2027-001", "en": "2027-01-06T10:00:00.000Z" },
       "respuestas": [
-        { "funcionId": "INV-001", "decision": "queda", "comentario": "", "version": "2027-001", "actualizadaEn": "2027-01-05T10:00:00.000Z" }
+        {
+          "funcionId": "INV-001",
+          "decision": "queda",
+          "comentario": "",
+          "version": "2027-001",
+          "actualizadaEn": "2027-01-05T10:00:00.000Z"
+        }
       ]
     }
   ]
