@@ -19,7 +19,7 @@ Solo con el pase de la Lanzadera (aplicación `nc`): no hay inicio de sesión ni
 pnpm install                                          # en la raíz del monorepo
 pnpm --filter no-conformidades-web typecheck          # compila antes los paquetes comunes, que las pruebas necesitan
 pnpm --filter no-conformidades-web test --project sin-base   # no necesita Docker
-pnpm --filter no-conformidades-web test               # todas: las de `tests/bd` necesitan Docker
+pnpm --filter no-conformidades-web test               # todas: `tests/bd` y el contrato necesitan Docker
 NODE_ENV=development pnpm --filter no-conformidades-web dev   # http://localhost:5173/nc/
 ```
 

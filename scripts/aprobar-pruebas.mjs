@@ -17,7 +17,8 @@ export const APLICACIONES = {
   },
   "no-conformidades": {
     imagen: "no-conformidades-web",
-    migraciones: "apps/no-conformidades/src/server/migrations",
+    // Solo la cadena que corre en las máquinas: `replica/` construye bases desechables.
+    migraciones: "apps/no-conformidades/src/server/migrations/web",
   },
 };
 

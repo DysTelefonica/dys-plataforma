@@ -65,8 +65,11 @@ test("toda aplicación con migraciones tiene su carpeta en la lista", () => {
   const raiz = new URL("../../", import.meta.url);
   for (const aplicacion of readdirSync(new URL("apps/", raiz))) {
     const carpeta = `apps/${aplicacion}/src/server/migrations`;
-    // Sin ella, la aprobación diría que no hay migraciones y dejaría volver atrás.
-    if (existsSync(new URL(carpeta, raiz))) assert.equal(APLICACIONES[aplicacion]?.migraciones, carpeta, aplicacion);
+    if (!existsSync(new URL(carpeta, raiz))) continue;
+    // Sin ella, la aprobación diría que no hay migraciones y dejaría volver atrás. Vale toda la carpeta o, si existe,
+    // solo `web/`: la réplica no corre en las máquinas.
+    const validas = [carpeta, `${carpeta}/web`].filter((c) => existsSync(new URL(c, raiz)));
+    assert.ok(validas.includes(APLICACIONES[aplicacion]?.migraciones), aplicacion);
   }
 });
 
