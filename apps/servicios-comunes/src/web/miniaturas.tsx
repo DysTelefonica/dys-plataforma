@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { type DetalleTarea, estaRetirado, type Pantallazo } from "../shared/tablero";
+import { enfocar } from "./accion";
 import { urlPantallazo } from "./cliente";
 import { useContexto } from "./contexto";
 import { Dialogo } from "./dialogo";
@@ -22,6 +23,13 @@ type Props = {
 export function Miniaturas({ tarea, lista, grupo, vacio }: Props) {
   // El id, no la posición: si la lista cambia mientras está ampliado, sigue siendo el mismo pantallazo.
   const [ampliado, setAmpliado] = useState<number | null>(null);
+  // Al retirar el que está ampliado desaparece el botón que lo abrió: el foco va a lo que queda en su sitio.
+  const recienRetirado = lista.find((p) => p.id === ampliado && estaRetirado(p))?.id;
+  useEffect(() => {
+    if (recienRetirado === undefined) return;
+    enfocar(`retirado-${recienRetirado}`);
+    setAmpliado(null);
+  }, [recienRetirado]);
   if (lista.length === 0) return <p className="sub">{vacio}</p>;
   return (
     <>
@@ -30,7 +38,9 @@ export function Miniaturas({ tarea, lista, grupo, vacio }: Props) {
           <li key={p.id}>
             {p.retiradoEn !== null ? (
               <>
-                <span className="th box ret">Pantallazo retirado</span>
+                <span id={`retirado-${p.id}`} tabIndex={-1} className="th box ret">
+                  Pantallazo retirado
+                </span>
                 <span className="cap">{pieRetirado(i + 1, p.retiradoEn)}</span>
               </>
             ) : (

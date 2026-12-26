@@ -394,7 +394,7 @@ export function DialogoRetirarPantallazo({
   };
 
   return (
-    <Dialogo idTitulo="rp-t" clase="dlg" onCerrar={onCerrar}>
+    <Dialogo idTitulo="rp-t" clase="dlg" cerrable={!enviando} onCerrar={onCerrar}>
       <form noValidate onSubmit={retirar} style={{ padding: 20 }}>
         <h2 id="rp-t" tabIndex={-1}>
           Retirar el pantallazo {numero} ({grupo})
@@ -429,7 +429,7 @@ export function DialogoRetirarPantallazo({
         </div>
         <ErrorFormulario mensaje={error} />
         <div className="acts">
-          <button type="button" className="btn" onClick={onCerrar}>
+          <button type="button" className="btn" disabled={enviando} onClick={onCerrar}>
             Cancelar
           </button>
           <button type="submit" className="btn pri dng" disabled={enviando}>
