@@ -120,7 +120,7 @@ async function buscar(db: Kysely<Database>, c: ConsultaNcAuditoria): Promise<Pag
       FROM ${desde} WHERE ${donde}`.execute(db),
     sql<PaginaNcAuditoria["items"][number]>`
       SELECT n.id, ${NOMBRE} AS auditoria, coalesce(n.numero, '') AS numero,
-        coalesce(n.descripcion, '') AS descripcion, n.tipo,
+        coalesce(n.descripcion, '') AS descripcion, coalesce(n.tipo, '') AS tipo,
         coalesce(n.responsableimplantacion, '') AS responsable, calculo.estado,
         ${dia(sql`n.fechaapertura`)} AS apertura, ${dia(sql`calculo.fechacierre`)} AS cierre
       FROM ${desde}
