@@ -6,14 +6,24 @@
   "description": "Lo común de las aplicaciones web: el sistema de diseño y qué servicios comunes puede abrir la persona.",
   "exports": {
     "./variables.css": "./src/variables.css",
-    "./servicios-comunes": "./src/servicios-comunes.ts"
+    "./servicios-comunes": "./src/servicios-comunes.ts",
+    "./Campana": "./src/Campana.tsx",
+    "./Icon": "./src/Icon.tsx",
+    "./iniciales": "./src/iniciales.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },
   "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1"
   }
 }
