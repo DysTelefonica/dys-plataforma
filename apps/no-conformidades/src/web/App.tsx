@@ -27,7 +27,7 @@ export function App() {
           <main id="main">
             <Routes>
               <Route path="/proyecto" element={<Buscar me={me} caducada={caducada} />} />
-              <Route path="/proyecto/:id" element={<Ficha caducada={caducada} />} />
+              <Route path="/proyecto/:id" element={<Ficha me={me} caducada={caducada} />} />
               <Route
                 path="*"
                 element={

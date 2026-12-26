@@ -16,20 +16,11 @@ import {
   leerBusqueda,
   textoDe,
 } from "./filtros-nc";
-import { Icon, type NombreIcono } from "./Icon";
+import { Icon } from "./Icon";
+import { Proximamente } from "./Proximamente";
 import { SesionCaducada } from "./SesionCaducada";
 
 const n = (x: number) => x.toLocaleString("es-ES");
-
-/** Se puede enfocar, para leer con el teclado que aún no está. */
-const Proximamente = ({ texto, icono }: { texto: string; icono: NombreIcono }) => (
-  <button type="button" className="btn" aria-disabled="true">
-    <Icon nombre={icono} />
-    <span>
-      {texto} <small>Próximamente</small>
-    </span>
-  </button>
-);
 
 /** «Buscar no conformidad» de proyecto. Los filtros, el orden y la página están en la dirección. */
 export function Buscar({ me, caducada }: { me: Me; caducada: boolean }) {

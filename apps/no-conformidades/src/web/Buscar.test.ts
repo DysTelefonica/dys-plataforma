@@ -172,9 +172,9 @@ describe("buscar no conformidad", () => {
   });
 });
 
-it("la ficha todavía no está: lo dice y deja volver a los resultados", () => {
+it("mientras llega la ficha, lo dice y deja volver a los resultados", () => {
   const html = pintar("/proyecto/7", {});
   expect(html).toContain("No conformidad de proyecto</h1>");
-  expect(html).toContain("Próximamente");
+  expect(contenido(html)).toContain("Cargando…");
   expect(html).toMatch(/<a href="\/proyecto"[^>]*>Volver a los resultados<\/a>/);
 });
