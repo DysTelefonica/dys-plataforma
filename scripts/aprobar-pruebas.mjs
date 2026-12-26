@@ -15,8 +15,11 @@ export const APLICACIONES = {
     imagen: "servicios-comunes-web",
     migraciones: "apps/servicios-comunes/src/server/migrations",
   },
-  // Todavía no tiene base de datos: con su primera migración, aquí va su carpeta.
-  "no-conformidades": { imagen: "no-conformidades-web", migraciones: null },
+  "no-conformidades": {
+    imagen: "no-conformidades-web",
+    // Solo la cadena que corre en las máquinas: `replica/` construye bases desechables.
+    migraciones: "apps/no-conformidades/src/server/migrations/web",
+  },
 };
 
 const ejecutarReal = (programa, argumentos) =>

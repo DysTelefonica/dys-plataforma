@@ -51,3 +51,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const e = envSchema.parse(env);
   return { nodeEnv: e.NODE_ENV, port: e.PORT, commit: e.APP_COMMIT, jwks: e.LANZADERA_JWKS };
 }
+
+/** Solo la piden las migraciones: el servidor todavía arranca sin base de datos. */
+export function loadDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string {
+  return z.object({ DATABASE_URL: z.string().min(1) }).parse(env).DATABASE_URL;
+}
