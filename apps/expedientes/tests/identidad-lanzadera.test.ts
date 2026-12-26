@@ -781,7 +781,7 @@ describe("quien suplantó antes de entrar y ya tenía cuenta", () => {
     });
     const funcion = (await app.inject({ url: "/api/catalogo", headers: pase() })).json()
       .funciones[0].id;
-    // Todo lo que se guarda a nombre de alguien, hecho por quien suplanta.
+    // Lo que antes se guardaba a nombre de alguien está cerrado: quien suplanta ya no deja nada en esas tablas.
     const hechas = await Promise.all([
       app.inject({
         method: "PUT",
@@ -796,7 +796,7 @@ describe("quien suplantó antes de entrar y ya tenía cuenta", () => {
         payload: { terminado: true },
       }),
     ]);
-    expect(hechas.map((r) => r.statusCode)).toEqual([200, 200]);
+    expect(hechas.map((r) => r.statusCode)).toEqual([410, 410]);
     const { rows: claves } = await sql<{ tabla: string; columna: string }>`
       SELECT c.conrelid::regclass::text AS tabla, a.attname AS columna FROM pg_constraint c
       JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)
