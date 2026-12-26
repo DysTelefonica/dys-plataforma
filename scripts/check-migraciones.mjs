@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 export const EXCEPCIONES = [];
 
 /** Aplicaciones que aún no usan la prueba. Solo puede menguar: al usarla, se quitan de aquí. */
-export const PENDIENTES = ["no-conformidades", "servicios-comunes"];
+export const PENDIENTES = ["no-conformidades"];
 
 const CODIGO = /(?<!\.d)\.(?:[cm]?[jt]s|sql)$/;
 const IGNORADAS = new Set(["node_modules", "dist", "coverage"]);
