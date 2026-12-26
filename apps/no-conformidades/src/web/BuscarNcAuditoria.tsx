@@ -57,7 +57,10 @@ function Tabla({ filas, busqueda: _, ...orden }: PropsTabla<PaginaNcAuditoria["i
               </b>
             </td>
             <td>{f.descripcion}</td>
-            <Celda rotulo={COLUMNAS.tipo} valor={TITULOS_TIPO[f.tipo]} />
+            <Celda
+              rotulo={COLUMNAS.tipo}
+              valor={(TITULOS_TIPO as Record<string, string>)[f.tipo] ?? f.tipo}
+            />
             <Celda rotulo={COLUMNAS.responsable} valor={f.responsable} />
             <td>
               <Estado estado={f.estado} />
