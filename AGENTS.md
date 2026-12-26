@@ -19,6 +19,14 @@ Este repositorio es **público y lleva solo código**. Todo lo demás está en u
 | `documentacion-privada` | Documentación, dónde documentar, decisión, diseño, informe, guía, roadmap, plan, `odd/tasks`, `AGENTS.md` de una aplicación, skill nueva, usuarios o direcciones de un entorno, capturas, repositorio privado, o no saber si algo puede ser público | [SKILL.md](.agents/skills/documentacion-privada/SKILL.md) |
 <!-- /personal-skills:slice:dys-plataforma -->
 
+## Sesión nueva: contexto completo
+
+**Cargue lo primero la skill [`contexto-proyecto`](.agents/skills/contexto-proyecto/SKILL.md)**, y siempre que dude de si puede hacer algo. Dice qué leer, qué no se puede romper y a quién preguntar.
+
+| Skill | Cuándo | Ruta |
+| --- | --- | --- |
+| `contexto-proyecto` | Sesión nueva, empezar con una aplicación, cómo se entra, pase, qué está certificado, PostgreSQL, tablas legacy, qué puedo hacer y qué no, a quién pregunto | [SKILL.md](.agents/skills/contexto-proyecto/SKILL.md) |
+
 ## Reglas del código
 
 - `apps/<a>` no importa nada de `apps/<b>`; lo común va en `paquetes/`. Lo comprueba `pnpm check:limites`.
