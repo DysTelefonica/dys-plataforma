@@ -42,6 +42,7 @@ export const test = base.extend<
           PORT: String(puerto),
           APP_COMMIT: "uat",
           LANZADERA_JWKS: JSON.stringify(claves.jwks),
+          DATABASE_URL: "",
         },
         stdio: ["ignore", registro, registro],
       });
