@@ -11,6 +11,7 @@
     "build": "pnpm --filter @dys/identidad build && pnpm --filter @dys/registro build && vite build && tsc -p tsconfig.server.json",
     "start": "node dist/server/index.js",
     "test": "vitest run",
+    "uat": "playwright test -c uat/playwright.config.ts",
     "check": "biome check .",
     "typecheck": "pnpm --filter @dys/identidad build && pnpm --filter @dys/registro build && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "db:migrate": "tsx src/server/migrate.ts",
@@ -29,6 +30,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.64.0",
     "@biomejs/biome": "^2.6.10",
     "@dys/pruebas-pg": "workspace:*",
     "@dys/ui": "workspace:*",
