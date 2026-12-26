@@ -1,6 +1,12 @@
 import { performance } from "node:perf_hooks";
-import type { FastifyInstance, FastifyRequest } from "fastify";
-import { enterTraceContext, extractOrCreateTraceContext, setTraceUser } from "./context.js";
+import { Readable } from "node:stream";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import {
+  enterTraceContext,
+  extractOrCreateTraceContext,
+  runWithTraceContext,
+  setTraceUser,
+} from "./context.js";
 import type { StructuredLogger } from "./logger.js";
 import type { TraceContext, UserLogContext } from "./types.js";
 
@@ -14,11 +20,21 @@ declare module "fastify" {
     requestStartTime: number;
     requestStartLogged: boolean;
     requestError: unknown;
+    /** El fallo de lo que se estaba enviando, si la respuesta ya había empezado. */
+    responseStreamError: unknown;
   }
 }
 
-function cleanPath(url: string): string {
-  return url.split("?")[0] ?? url;
+/**
+ * Método y plantilla de la ruta. Nunca la dirección recibida: la escribe quien llama y puede llevar un correo, un
+ * nombre o un pase. Sin ruta (un 404) solo queda el método.
+ */
+function httpDe(request: FastifyRequest) {
+  const { url: route } = request.routeOptions;
+  return {
+    texto: `${request.method} ${route ?? "(sin ruta)"}`,
+    peticion: { method: request.method, ...(route ? { route } : {}) },
+  };
 }
 
 export type ObservabilityOptions = {
@@ -44,15 +60,10 @@ export function logRequestStart(
 
   syncUser(request, options);
 
-  logger.emit("INFO", "request.start", `${request.method} ${cleanPath(request.url)}`, {
+  const { texto, peticion } = httpDe(request);
+  logger.emit("INFO", "request.start", texto, {
     category: "http",
-    http: {
-      request: {
-        method: request.method,
-        path: cleanPath(request.url),
-        ...(request.routeOptions.url ? { route: request.routeOptions.url } : {}),
-      },
-    },
+    http: { request: peticion },
     client: { ip: request.ip },
   });
 }
@@ -72,6 +83,34 @@ export function registerObservability(
   app.decorateRequest("requestStartTime", 0);
   app.decorateRequest("requestStartLogged", false);
   app.decorateRequest("requestError", undefined);
+  app.decorateRequest("responseStreamError", undefined);
+
+  /** `onResponse` solo llega si la respuesta se ha enviado entera: aquí se anota el final de las demás. */
+  const anotarCorte = (request: FastifyRequest, reply: FastifyReply) => {
+    syncUser(request, options);
+    logRequestStart(request, logger, options);
+    const { texto, peticion } = httpDe(request);
+    const error = request.responseStreamError;
+    if (error !== undefined) {
+      logger.error("error", `Response cut short in ${texto}`, error, {
+        category: "error",
+        http: { request: peticion },
+        client: { ip: request.ip },
+      });
+    }
+    // Que se vaya quien llama es normal; que falle lo que se enviaba, no.
+    logger.emit(error === undefined ? "INFO" : "ERROR", "request.end", `${texto} -> cut short`, {
+      category: "http",
+      code: "http.response.cut",
+      outcome: "failure",
+      duration_ms: performance.now() - request.requestStartTime,
+      http: {
+        request: peticion,
+        ...(reply.raw.headersSent ? { response: { status_code: reply.statusCode } } : {}),
+      },
+      client: { ip: request.ip },
+    });
+  };
 
   app.addHook("onRequest", async (request, reply) => {
     const traceContext = extractOrCreateTraceContext(request.headers);
@@ -80,13 +119,22 @@ export function registerObservability(
     request.requestStartTime = performance.now();
     request.requestStartLogged = false;
     reply.header("X-Correlation-ID", traceContext.correlation_id);
+    reply.raw.once("close", () => {
+      if (reply.raw.writableFinished) return;
+      runWithTraceContext(traceContext, () => anotarCorte(request, reply));
+    });
   });
 
   app.addHook("preHandler", async (request) => {
     logRequestStart(request, logger, options);
   });
 
-  app.addHook("onSend", async (request, reply) => {
+  app.addHook("onSend", async (request, reply, payload) => {
+    if (payload instanceof Readable) {
+      payload.once("error", (error) => {
+        request.responseStreamError = error;
+      });
+    }
     if (request.traceContext && !reply.hasHeader("X-Correlation-ID")) {
       reply.header("X-Correlation-ID", request.traceContext.correlation_id);
     }
@@ -96,15 +144,10 @@ export function registerObservability(
     if (error === undefined || reply.statusCode < 500) return;
     syncUser(request, options);
     logRequestStart(request, logger, options);
-    logger.error("error", `Unhandled error in ${request.method} ${cleanPath(request.url)}`, error, {
+    const { texto, peticion } = httpDe(request);
+    logger.error("error", `Unhandled error in ${texto}`, error, {
       category: "error",
-      http: {
-        request: {
-          method: request.method,
-          path: cleanPath(request.url),
-          ...(request.routeOptions.url ? { route: request.routeOptions.url } : {}),
-        },
-      },
+      http: { request: peticion },
       client: { ip: request.ip },
     });
   });
@@ -123,26 +166,13 @@ export function registerObservability(
     const outcome = statusCode >= 400 ? "failure" : "success";
     const level = statusCode >= 500 ? "ERROR" : statusCode >= 400 ? "WARN" : "INFO";
 
-    logger.emit(
-      level,
-      "request.end",
-      `${request.method} ${cleanPath(request.url)} -> ${statusCode}`,
-      {
-        category: "http",
-        outcome,
-        duration_ms,
-        http: {
-          request: {
-            method: request.method,
-            path: cleanPath(request.url),
-            ...(request.routeOptions.url ? { route: request.routeOptions.url } : {}),
-          },
-          response: {
-            status_code: statusCode,
-          },
-        },
-        client: { ip: request.ip },
-      },
-    );
+    const { texto, peticion } = httpDe(request);
+    logger.emit(level, "request.end", `${texto} -> ${statusCode}`, {
+      category: "http",
+      outcome,
+      duration_ms,
+      http: { request: peticion, response: { status_code: statusCode } },
+      client: { ip: request.ip },
+    });
   });
 }

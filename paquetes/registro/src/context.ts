@@ -7,7 +7,11 @@ export const REQUEST_ID_HEADER = "x-request-id";
 export const TRACE_ID_HEADER = "x-trace-id";
 export const SPAN_ID_HEADER = "x-span-id";
 
-const SAFE_ID_RE = /^[A-Za-z0-9._:/-]{1,128}$/;
+/**
+ * Un UUID o 32 cifras hexadecimales, que es lo que generan la puerta y las aplicaciones. Cualquier otro texto lo
+ * elige quien llama y podría llevar un dato personal. La puerta aplica la misma regla: se cambian juntas.
+ */
+const SAFE_ID_RE = /^(?:[0-9a-f]{32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i;
 
 const traceStorage = new AsyncLocalStorage<TraceContext>();
 

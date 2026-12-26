@@ -45,9 +45,10 @@ map "$aplicacion|$ruta" $falta_barra {
   "~^[^|]+\|/[^/]+$" 1;
 }
 
+# Solo un UUID o 32 cifras hexadecimales: la misma regla que `@dys/registro`, se cambian juntas.
 map $http_x_correlation_id $correlacion {
   default $request_id;
-  "~^[A-Za-z0-9._-]{8,128}$" $http_x_correlation_id;
+  "~*^([0-9a-f]{32}|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$" $http_x_correlation_id;
 }
 
 # El proxy de fuera añade al final la dirección de quien le llama; lo anterior lo ha podido escribir el navegador.
