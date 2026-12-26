@@ -52,7 +52,6 @@ test(titulo("FI01"), async ({ page: p, abrirConBase }) => {
   await expect(panel(p).getByRole("row", { name: /^1\.2 Tarea de prueba 2/ })).toContainText(
     "PendienteActiva",
   );
-  await expect(panel(p)).toContainText("de cada acción y tarea: Próximamente.");
   await captura(p, "FI01", "-b-acciones");
   await pestana(p, "Control de eficacia").click();
   await expect(panel(p)).toContainText("Todavía no se ha registrado.");
@@ -95,7 +94,7 @@ test(titulo("FI03"), async ({ page: p, abrirConBase }) => {
   await p.goto(`${deCalidad.url}/nc/proyecto/15`);
   await expect(p.getByText("Borrada. Motivo: Alta de prueba duplicada.")).toBeVisible();
   await expect(botones).toHaveText([
-    "Historial Próximamente",
+    "Historial",
     "Informe Word Próximamente",
     "Enviar por correo Próximamente",
   ]);
@@ -154,4 +153,53 @@ test(titulo("FI06"), async ({ page: p, abrirConBase }) => {
     await pestana(p, "Acciones y tareas").click();
     await captura(p, "FI06", `-${ancho}`);
   }
+});
+
+test(titulo("FI07"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(TECNICO);
+  await p.goto(`${url}/nc/proyecto/4`);
+  await pestana(p, "Acciones y tareas").click();
+  const boton = (texto: string) => panel(p).getByRole("button", { name: texto, exact: true });
+  const primera = boton("Notas, documentos e historial (1 documento)");
+  const segunda = boton("Notas, documentos e historial (1 nota)");
+  await primera.click();
+  await segunda.click();
+  await expect(primera).toHaveAttribute("aria-expanded", "true");
+  await expect(panel(p).getByText("Documento de prueba 2 NC0004_AR0411_01.pdf")).toBeVisible();
+  await expect(panel(p).getByText("Nota de prueba de la tarea 412.")).toBeVisible();
+  await expect(panel(p).getByText("No hay cambios registrados.")).toHaveCount(2);
+  await captura(p, "FI07", "-a-dos-tareas");
+  await primera.click();
+  await expect(panel(p).getByText("Documento de prueba 2 NC0004_AR0411_01.pdf")).toHaveCount(0);
+
+  await p.goto(`${url}/nc/proyecto/7`);
+  await pestana(p, "Acciones y tareas").click();
+  await expect(panel(p).getByRole("article").getByText("Pendiente de replanificar")).toHaveCount(2);
+  await boton("Notas e historial (1 cambio)").press("Enter");
+  await boton("Notas, documentos e historial (1 cambio)").press("Enter");
+  await expect(panel(p).getByText("Alta de la acción de prueba")).toBeVisible();
+  await expect(panel(p).getByText("Dato tres")).toBeVisible();
+  await captura(p, "FI07", "-b-accion-y-tarea");
+  await p.setViewportSize({ width: 390, height: 800 });
+  await sinDesplazamiento(p, 390);
+  await captura(p, "FI07", "-c-390");
+});
+
+test(titulo("FI08"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(CALIDAD);
+  const historial = p.getByRole("region", { name: "Historial de la no conformidad" });
+  await p.route("**/7/historial", (r) => r.abort());
+  await p.goto(`${url}/nc/proyecto/7`);
+  await p.getByRole("button", { name: "Historial", exact: true }).click();
+  await expect(historial.getByRole("alert")).toContainText("No se ha podido cargar el historial.");
+  await p.unroute("**/7/historial");
+  await historial.getByRole("button", { name: "Reintentar" }).click();
+  await expect(historial.locator("ol > li")).toHaveText([
+    /^Alta de prueba\d{2}\/\d{2}\/\d{4} 09:30 · Persona Prueba03Dato unoDato dos$/,
+    /^Cambio de prueba\d{2}\/\d{2}\/\d{4} 09:30 · Persona Prueba03$/,
+  ]);
+  await captura(p, "FI08");
+  await p.goto(`${url}/nc/proyecto/1`);
+  await p.getByRole("button", { name: "Historial", exact: true }).click();
+  await expect(historial).toContainText("No hay cambios registrados.");
 });
