@@ -134,13 +134,13 @@ describe("rechaza lo que quita, estrecha o borra", () => {
       "pasar una columna a NOT NULL",
       `${ALTER_PERSONAS} ALTER COLUMN edad SET NOT NULL`,
       "prueba.personas.edad",
-      "pasa a ser NOT NULL",
+      "la columna admitía nulos y pasa a ser NOT NULL",
     ],
     [
       "columna nueva NOT NULL sin valor por defecto",
       `${ALTER_SIN_CLAVE} ADD COLUMN extra integer NOT NULL`,
       "prueba.sin_clave.extra",
-      "sin valor por defecto",
+      "columna nueva NOT NULL sin valor por defecto",
     ],
     [
       "UNIQUE nuevo",
