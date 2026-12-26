@@ -797,8 +797,9 @@ main {
   .tiles {
     grid-template-columns: 1fr;
   }
-  /* No caben todos: primero se quitan los que aún no hacen nada. */
-  .top > .iconbtn:disabled {
+  /* No caben todos: se quitan los que aún no hacen nada y la bombilla, que repite una entrada del menú. */
+  .top > .iconbtn:disabled,
+  .top > a.iconbtn {
     display: none;
   }
 }

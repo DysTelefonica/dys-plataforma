@@ -63,7 +63,7 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
         </main>
       ) : (
         <>
-          <Cabecera me={me} />
+          <Cabecera me={me} servicios={servicios} />
           <div className="shell">
             <Lateral me={me} resumen={resumen} servicios={servicios} />
             <main id="main">{children}</main>

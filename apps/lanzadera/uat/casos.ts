@@ -38,4 +38,10 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADA una administradora que ve la Lanzadera como otra persona, CUANDO mira el menú, ENTONCES las entradas son las de esa persona; y al salir, sin recargar, vuelven las suyas.",
   },
+  {
+    id: "UAT-07",
+    titulo: "La bombilla de la cabecera",
+    criterio:
+      "DADA una persona que puede abrir el tablero, CUANDO pulsa la bombilla, ENTONCES llega a él; quien no puede, no la ve. Sale de la misma pregunta que el menú. En una pantalla estrecha no cabe, y se llega por el menú.",
+  },
 ];

@@ -6,6 +6,7 @@ import { cerrarSesion } from "./api";
 import { CambiarContrasena } from "./CambiarContrasena";
 import { Icon } from "./Icon";
 import { Candado, enSoloLectura, explicacionBloqueo } from "./SoloLectura";
+import type { ServiciosComunes } from "./servicios-comunes";
 
 const iniciales = (nombre: string) =>
   nombre
@@ -22,7 +23,7 @@ function BotonBloqueado({
   nombre,
   accion,
 }: {
-  icono: "catalog" | "bulb";
+  icono: "catalog";
   nombre: string;
   accion: string;
 }) {
@@ -38,7 +39,7 @@ function BotonBloqueado({
   );
 }
 
-export function Cabecera({ me }: { me: Me }) {
+export function Cabecera({ me, servicios }: { me: Me; servicios: ServiciosComunes }) {
   const bloqueado = enSoloLectura(me);
   const buscador = useRef<HTMLInputElement>(null);
   const [cambiando, setCambiando] = useState(false);
@@ -92,39 +93,27 @@ export function Cabecera({ me }: { me: Me }) {
       </search>
       <span className="grow" />
       {bloqueado ? (
-        <>
-          <BotonBloqueado
-            icono="catalog"
-            nombre="Catálogo de aplicaciones"
-            accion="pedir acceso a otras aplicaciones"
-          />
-          <BotonBloqueado
-            icono="bulb"
-            nombre="Proponer una mejora"
-            accion="enviar propuestas de mejora"
-          />
-        </>
+        <BotonBloqueado
+          icono="catalog"
+          nombre="Catálogo de aplicaciones"
+          accion="pedir acceso a otras aplicaciones"
+        />
       ) : (
-        <>
-          <button
-            className="iconbtn"
-            type="button"
-            disabled
-            title="Catálogo de aplicaciones · Próximamente"
-          >
-            <Icon nombre="catalog" />
-            <span className="sr">Catálogo de aplicaciones (próximamente)</span>
-          </button>
-          <button
-            className="iconbtn"
-            type="button"
-            disabled
-            title="Proponer una mejora · Próximamente"
-          >
-            <Icon nombre="bulb" />
-            <span className="sr">Proponer una mejora (próximamente)</span>
-          </button>
-        </>
+        <button
+          className="iconbtn"
+          type="button"
+          disabled
+          title="Catálogo de aplicaciones · Próximamente"
+        >
+          <Icon nombre="catalog" />
+          <span className="sr">Catálogo de aplicaciones (próximamente)</span>
+        </button>
+      )}
+      {servicios.tablero && (
+        <a className="iconbtn" href="/desarrollo/" title="Mejoras y propuestas">
+          <Icon nombre="bulb" />
+          <span className="sr">Mejoras y propuestas</span>
+        </a>
       )}
       <Avisos />
       <div className="me">
