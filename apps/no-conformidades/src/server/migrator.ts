@@ -25,8 +25,8 @@ const CREADO_POR = {
 const MARCA_BASE_COMUN = "noconformidades.base_comun";
 
 /**
- * La aplicación se niega a migrar esa base. Su texto lo escribimos aquí y no lleva datos: es el único mensaje
- * de error que `migrate.ts` enseña.
+ * La aplicación se niega a migrar o sembrar esa base. Su texto lo escribimos aquí y no lleva datos: es el único mensaje
+ * de error que `migrate.ts` y `seed.ts` enseñan.
  */
 export class MigracionRechazada extends Error {}
 
@@ -52,7 +52,7 @@ async function rechazarBaseComun(db: Kysely<unknown>): Promise<void> {
     SELECT current_setting(${MARCA_BASE_COMUN}, true) AS valor`.execute(db);
   if (marca.rows[0]?.valor === "on") {
     throw new MigracionRechazada(
-      `La base lleva la marca de base común (${MARCA_BASE_COMUN}): la réplica solo construye bases desechables y no se ejecuta aquí.`,
+      `La base lleva la marca de base común (${MARCA_BASE_COMUN}): la réplica y la semilla solo sirven para bases desechables y no se ejecutan aquí.`,
     );
   }
 }
@@ -83,6 +83,17 @@ async function exigirBaseDesechable(db: Kysely<unknown>): Promise<void> {
         `El esquema ${esquema} ya contiene tablas que la réplica no ha creado: solo construye bases desechables y no se ejecuta aquí.`,
       );
     }
+  }
+}
+
+/** Para la semilla. Que una tabla esté vacía no prueba nada: tiene que constar que la réplica creó todas. Solo lee. */
+export async function exigirReplica(db: Kysely<unknown>): Promise<void> {
+  await rechazarBaseComun(db);
+  const aplicadas = await replicaAplicada(db);
+  if (!Object.values(CREADO_POR).every((migracion) => aplicadas.includes(migracion))) {
+    throw new MigracionRechazada(
+      "En esta base no consta que la réplica haya creado las tablas legacy: la semilla solo sirve para bases desechables y no se ejecuta aquí.",
+    );
   }
 }
 
