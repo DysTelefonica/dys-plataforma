@@ -4,9 +4,14 @@ import { join } from "node:path";
 import { PassThrough, Readable } from "node:stream";
 import { adaptadorAnexosFs, ErrorAlmacenAnexos } from "@dys/almacen-ficheros";
 import { contratoAlmacenAnexos, flujoQueFalla } from "@dys/almacen-ficheros/contrato";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { crearAlmacenAnexos } from "../src/server/almacen-anexos/index.js";
 import { claveAnexo } from "../src/shared/anexos.js";
+
+vi.mock("node:fs/promises", async (original) => {
+  const real = await original<typeof import("node:fs/promises")>();
+  return { ...real, stat: vi.fn(real.stat) };
+});
 
 let base: string;
 let raiz: string;
@@ -43,6 +48,65 @@ describe("adaptador de carpeta", () => {
     const nombres = await readdir(join(raiz, "ANEXOS", "00007"));
     expect(nombres).toEqual([descompuesto.normalize("NFC")]);
     expect(nombres[0]).not.toBe(descompuesto);
+  });
+
+  describe("si no se puede mirar el fichero (permisos, red…), no cuenta como que no existe", () => {
+    const CLAVE = "ANEXOS/00042/acta.pdf";
+    const actual = () => readFile(join(raiz, CLAVE), "utf8");
+    /** Falla al mirar el fichero a partir de la vez `desde`; la raíz se mira con normalidad. */
+    const fallar = async (code: string, desde = 1) => {
+      const real = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+      let veces = 0;
+      vi.mocked(stat).mockImplementation((async (ruta: string) => {
+        if (String(ruta).endsWith("acta.pdf") && ++veces >= desde) {
+          throw Object.assign(new Error("fallo del disco"), { code });
+        }
+        return real.stat(ruta);
+      }) as typeof stat);
+      return () => vi.mocked(stat).mockImplementation(real.stat as typeof stat);
+    };
+
+    it.each(["EACCES", "EPERM", "EIO", "EBUSY", "ESTALE"])(
+      "%s: leer y preguntar si existe fallan, y guardar no pisa el que ya está",
+      async (code) => {
+        const a = adaptadorAnexosFs(raiz);
+        await a.guardar(CLAVE, Readable.from(["bueno"]));
+        const reparar = await fallar(code);
+        const error = { causa: "error-lectura", cause: expect.objectContaining({ code }) };
+        await expect(a.leer(CLAVE)).rejects.toMatchObject(error);
+        await expect(a.existe(CLAVE)).rejects.toMatchObject(error);
+        await expect(a.guardar(CLAVE, Readable.from(["otro"]))).rejects.toMatchObject(error);
+        reparar();
+        expect(await actual()).toBe("bueno");
+        expect(await readdir(join(raiz, "ANEXOS", "00042"))).toEqual(["acta.pdf"]);
+      },
+    );
+
+    it("si falla justo antes de poner el nombre final, no escribe ni deja el temporal", async () => {
+      const reparar = await fallar("EIO", 2);
+      await expect(
+        adaptadorAnexosFs(raiz).guardar(CLAVE, Readable.from(["x"])),
+      ).rejects.toMatchObject({ causa: "error-lectura" });
+      reparar();
+      expect(await readdir(join(raiz, "ANEXOS", "00042"))).toEqual([]);
+    });
+
+    it("un nombre que no cabe en el disco no existe: se sigue probando con los otros", async () => {
+      const a = adaptadorAnexosFs(raiz);
+      const reparar = await fallar("ENAMETOOLONG");
+      expect(await a.existe(CLAVE)).toBe(false);
+      await expect(a.leer(CLAVE)).rejects.toMatchObject({ causa: "no-existe" });
+      reparar();
+    });
+
+    it("lo que de verdad no existe sigue sin existir, también bajo un fichero", async () => {
+      const a = adaptadorAnexosFs(raiz);
+      await a.guardar(CLAVE, Readable.from(["x"]));
+      for (const clave of ["ANEXOS/00042/otra.pdf", `${CLAVE}/dentro.pdf`]) {
+        expect(await a.existe(clave)).toBe(false);
+        await expect(a.leer(clave)).rejects.toMatchObject({ causa: "no-existe" });
+      }
+    });
   });
 
   it("no deja temporales tras guardar, fallar ni superar el límite: solo los ficheros finales", async () => {
