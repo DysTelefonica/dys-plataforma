@@ -2,6 +2,7 @@ import { z } from "zod";
 import { loadDatabaseUrl } from "./config.js";
 import { createDb } from "./db.js";
 import {
+  BaseConDatosLegacy,
   BaseConUsuarios,
   CORREO_ADMIN_DEMO,
   CORREO_TRAMITADORA_DEMO,
@@ -76,9 +77,15 @@ try {
   await sembrar(db);
   console.log("seed: expedientes y usuarios sintéticos listos");
 } catch (error) {
-  if (!(error instanceof BaseConUsuarios)) throw error;
+  const motivo =
+    error instanceof BaseConUsuarios
+      ? "La base ya tiene usuarios"
+      : error instanceof BaseConDatosLegacy
+        ? "La base tiene datos copiados de Access"
+        : undefined;
+  if (motivo === undefined) throw error;
   console.error(
-    "seed: rechazado. La base ya tiene usuarios; la siembra solo sirve para una base vacía y no se cambia nada.",
+    `seed: rechazado. ${motivo}; la siembra solo sirve para una base vacía y no se cambia nada.`,
   );
   process.exitCode = 1;
 } finally {
