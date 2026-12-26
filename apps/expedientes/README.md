@@ -37,3 +37,11 @@ La siembra solo se ejecuta sobre una base sin usuarios: si ya hay alguno, se nie
 En PowerShell: `$env:SEED_PASSWORD = node -p "require('node:crypto').randomBytes(18).toString('base64url')"` (y lo mismo para `SEED_ADMIN_PASSWORD`).
 
 Las personas administradoras pueden «Ver como» / «Actuar como» otra persona desde `/admin/personas`; queda auditado con ambas identidades.
+
+## Trasladar las respuestas del catálogo
+
+```sh
+node dist/server/catalogo-respaldo-cli.js trasladar <fichero.json>
+```
+
+Escribe las respuestas vigentes y los cierres en el formato que importa `servicios-comunes`. Solo lee la base (una transacción de solo lectura) y no pisa un fichero que ya exista; el fichero se crea con permiso 0600. Si alguna persona con respuestas o cierre no tiene `id_lanzadera` o tiene uno provisional (de 900001 a 900999), no escribe nada, termina con error y lista su número de `usuario` y el motivo. En pantalla solo salen recuentos, números de `usuario` y motivos.
