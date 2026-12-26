@@ -1,3 +1,4 @@
+import { consultarTablero } from "@dys/ui/servicios-comunes";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router";
 import type { Me } from "../shared/auth";
@@ -33,6 +34,9 @@ const MENU: {
   { nombre: "Abrir como técnico", icono: "shield", ruta: "/expedientes/tecnico" },
 ];
 
+/** Dirección fija del tablero de Expedientes, que es de los servicios comunes: fuera de esta aplicación. */
+const TABLERO = "/desarrollo/tareas/expedientes";
+
 /** Barra lateral: el menú principal del legacy. Tareas abre el panel; la búsqueda, el árbol de expedientes. */
 export function Sidebar({ me }: { me: Me }) {
   const { pathname } = useLocation();
@@ -40,6 +44,15 @@ export function Sidebar({ me }: { me: Me }) {
     queryKey: ["tareas", me.usuario.id],
     queryFn: fetchTareas,
     staleTime: 30_000,
+  });
+  // Una vez por persona vista. Solo detrás de la puerta: sin ella no hay servicios comunes.
+  const { data: tablero = false } = useQuery({
+    queryKey: ["tablero", me.usuario.id],
+    queryFn: () => consultarTablero("expedientes"),
+    enabled: me.porLanzadera,
+    retry: false,
+    gcTime: 0,
+    staleTime: Number.POSITIVE_INFINITY,
   });
   const total = tareas.data?.tareas.reduce((suma, t) => suma + t.recuento, 0);
   const enTareas = pathname === "/" || pathname === "/bandeja";
@@ -128,6 +141,14 @@ export function Sidebar({ me }: { me: Me }) {
               <Icon nombre="flag" />
               <span>Resultados del catálogo</span>
             </Link>
+          </li>
+        )}
+        {tablero && (
+          <li>
+            <a className="sl" href={TABLERO}>
+              <Icon nombre="bulb" />
+              <span>Mejoras y propuestas</span>
+            </a>
           </li>
         )}
       </ul>

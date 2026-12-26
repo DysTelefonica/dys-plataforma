@@ -826,11 +826,10 @@ export async function fetchUsuarioExistente(correo: string): Promise<UsuarioExis
 /** Alta de un usuario técnico (`UsuarioRegistrado_Alta`). Rechazos con el mensaje del legacy: `ApiError` 400 o 409. */
 export async function altaUsuarioTecnico(
   cuerpo: AltaUsuarioTecnico,
-  actuando: boolean,
 ): Promise<RespuestaAltaTecnico> {
   const res = await enviar("/api/usuarios-tecnicos", {
     method: "POST",
-    headers: cabecerasEscritura(actuando),
+    headers: cabecerasEscritura(false),
     body: JSON.stringify(cuerpo),
   });
   return respuestaAltaTecnicoSchema.parse(await res.json());
