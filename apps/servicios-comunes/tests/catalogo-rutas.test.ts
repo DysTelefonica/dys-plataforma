@@ -233,6 +233,35 @@ describe("responder", () => {
     expect(await sinId()).toEqual([primera, { ...primera, decision: "nose", comentario: "" }]);
   });
 
+  it("quitarla varias veces a la vez guarda una sola fila", async () => {
+    await responder("alfa", "alfa", "INV-001", { decision: "queda", comentario: "La uso." });
+    const res = await Promise.all(
+      [1, 2, 3, 4].map(() => responder("alfa", "alfa", "INV-001", { decision: null })),
+    );
+    expect(res.map((r) => r.statusCode)).toEqual([200, 200, 200, 200]);
+    expect((await quitadas()).map((q) => [q.decision, q.comentario])).toEqual([
+      ["queda", "La uso."],
+    ]);
+  });
+
+  it("quitarla y responder a la vez: gana la última, y lo quitado queda guardado", async () => {
+    for (let vez = 0; vez < 10; vez++) {
+      await sql`TRUNCATE desarrollo.catalogo_respuestas_quitadas`.execute(bd.db);
+      await responder("alfa", "alfa", "INV-001", { decision: "queda" });
+      await Promise.all([
+        responder("alfa", "alfa", "INV-001", { decision: null }),
+        responder("alfa", "alfa", "INV-001", { decision: "nose" }),
+      ]);
+      const guardado = (await quitadas()).map((q) => q.decision);
+      const vigente = (await foto()).respuestas.map((r) => r.decision);
+      // Primero se quitó, o primero se respondió: no hay otro final posible.
+      expect([
+        { guardado: ["queda"], vigente: ["nose"] },
+        { guardado: ["nose"], vigente: [] },
+      ]).toContainEqual({ guardado, vigente });
+    }
+  });
+
   it("quitar una respuesta que no existe no guarda nada", async () => {
     await responder("alfa", "alfa", "INV-001", { decision: null });
     expect(await quitadas()).toEqual([]);

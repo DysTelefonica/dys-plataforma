@@ -24,6 +24,7 @@ async function correr(
   ids: unknown[],
   retirados: unknown[] = [],
   entretanto: unknown[] = [],
+  motivo = "El pantallazo se ha retirado.",
 ) {
   const pedidas: string[] = [];
   let out = "";
@@ -42,7 +43,7 @@ async function correr(
       if (ruta !== "/api/tareas/1") {
         pedidas.push(ruta);
         if (entretanto.some((id) => ruta.endsWith(`/pantallazos/${id}`))) {
-          return new Response(JSON.stringify({ error: "El pantallazo se ha retirado." }), {
+          return new Response(JSON.stringify({ error: motivo }), {
             status: 404,
           });
         }
@@ -151,6 +152,14 @@ describe("ver --descargar", () => {
       "DES-0001-pantallazo-7.png",
     ]);
     expect(r.out).toContain("Omitidos por estar retirados: 1.");
+  });
+
+  it("cualquier otro 404 a media descarga sigue siendo un fallo", async () => {
+    const orden = ["ver", "1", "--descargar", join(raiz, "a", "b", "bajadas")];
+    const r = await correr(orden, [7, 12, 15], [], [12], "El pantallazo no existe.");
+    expect(r.codigo).toBe(1);
+    expect(r.err).toContain("El pantallazo no existe.");
+    expect(r.out).not.toContain("Omitidos");
   });
 
   it("sin retirados no dice nada de ellos", async () => {
