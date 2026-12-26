@@ -8,13 +8,14 @@ Solo con el pase de la Lanzadera (aplicación `nc`): no hay inicio de sesión ni
 
 Con `DATABASE_URL`, quien usa «Ver como» en la Lanzadera entra en solo lectura con los permisos de la persona vista: un aviso lo dice en pantalla, toda escritura se rechaza (403) y cada petición a la API queda en `noconformidades.auditoria` con los identificadores de las dos personas, nunca sus nombres, y el de correlación, que lleva a su resultado en el registro. A esa tabla la aplicación solo añade filas. Si no se puede anotar, la petición no se atiende (500). Sin `DATABASE_URL` no entra (403), y quien actúa como otra persona no entra nunca (403): antes tiene que salir de ese modo en la Lanzadera.
 
-| Variable         | Valor                                                                                      |
-| ---------------- | ------------------------------------------------------------------------------------------ |
-| `LANZADERA_JWKS` | JSON con las claves públicas de la Lanzadera. Obligatoria fuera de `development` y `test`. |
-| `DATABASE_URL`   | Cadena de conexión de PostgreSQL. Opcional: sin ella no hay búsqueda ni «Ver como».        |
-| `NODE_ENV`       | Sin valor se trata como `production`.                                                      |
-| `PORT`           | Por defecto, 8000.                                                                         |
-| `APP_COMMIT`     | Versión que devuelve `GET /api/healthz`.                                                   |
+| Variable         | Valor                                                                                               |
+| ---------------- | --------------------------------------------------------------------------------------------------- |
+| `LANZADERA_JWKS` | JSON con las claves públicas de la Lanzadera. Obligatoria fuera de `development` y `test`.          |
+| `DATABASE_URL`   | Cadena de conexión de PostgreSQL. Opcional: sin ella no hay búsqueda ni «Ver como».                 |
+| `ANEXOS_FS_RAIZ` | Carpeta de los documentos: la «Anexos» del Access. Solo se lee. Opcional: sin ella no se descargan. |
+| `NODE_ENV`       | Sin valor se trata como `production`.                                                               |
+| `PORT`           | Por defecto, 8000.                                                                                  |
+| `APP_COMMIT`     | Versión que devuelve `GET /api/healthz`.                                                            |
 
 ## Buscar no conformidades de proyecto
 
@@ -24,6 +25,7 @@ Todas son de lectura; sin `DATABASE_URL` responden 503. Los contratos, que compa
 - `GET /api/nc-proyecto/opciones`: los valores de los filtros y, en `inicial`, aquellos con los que empieza la persona: «Abiertas» y, si es técnico, las suyas como jefe de proyecto. Se pueden quitar.
 - `GET /api/nc-proyecto/exportar.xlsx`: un Excel con todas las que cumplen los filtros, en el orden de la lista y sin páginas. Con más de 10.000 responde 400 y pide acotar la búsqueda.
 - `GET /api/nc-proyecto/:id`: la ficha entera. El motivo de borrado no se envía a un técnico.
+- `GET /api/nc-proyecto/documentos/:id`: descarga el fichero de un documento, por el identificador del documento. Si el fichero no está en la carpeta, responde 404 y lo dice.
 - `GET /api/nc-proyecto/:id/historial`, `GET /api/nc-proyecto/acciones/:id/historial` y `GET /api/nc-proyecto/tareas/:id/historial`: el histórico de cambios. El de una NC solo lo ven Calidad y los administradores.
 
 De auditorías, solo para Calidad y administradores (contratos en `src/shared/auditorias.ts`):
