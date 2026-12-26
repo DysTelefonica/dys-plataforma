@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
+import ExcelJS from "exceljs";
 import { TITULOS_ESTADO } from "../src/shared/estado.js";
-import { captura, REGISTRO, test, titulo } from "./ayudas.js";
+import { captura, REGISTRO, RESULTADOS, test, titulo } from "./ayudas.js";
 
 // Las personas y las NC son las de la semilla: NC 1 a 16; las 9, 13 y 16 son del segundo expediente.
 const CALIDAD = {
@@ -63,7 +65,6 @@ test(titulo("BU01"), async ({ page: p, abrirConBase }) => {
       "NC0004",
     ]);
     await expect(p.locator('main button[aria-disabled="true"]')).toHaveText([
-      "Exportar a Excel Próximamente",
       "Informe Word Próximamente",
       "Nueva Próximamente",
     ]);
@@ -79,7 +80,7 @@ test(titulo("BU02"), async ({ page: p, abrirConBase }) => {
     "5 no conformidades en las que usted es jefe de proyecto Ver las de todos Hay 8 más en otros estados. Buscar en todos",
   );
   await expect(chips(p)).toHaveText(["Estado: Abiertas", "Jefe de proyecto: Persona Prueba01"]);
-  await expect(p.locator('main button[aria-disabled="true"]')).toHaveCount(2);
+  await expect(p.locator('main button[aria-disabled="true"]')).toHaveCount(1);
   await captura(p, "BU02");
 });
 
@@ -532,4 +533,29 @@ test(titulo("BU18"), async ({ page: p, abrirConBase }) => {
     await salen(p, [7]);
   }
   await captura(p, "BU18");
+});
+
+test(titulo("BU19"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(TECNICO);
+  const boton = p.getByRole("button", { name: "Exportar a Excel" });
+  await p.goto(`${url}/nc/proyecto?q=prueba&sort=codigo&dir=asc&size=5&page=2`);
+  await expect(columna(p, 0)).toHaveText(["NC0006", "NC0007", "NC0008", "NC0009", "NC0010"]);
+  const [descarga] = await Promise.all([p.waitForEvent("download"), boton.click()]);
+  expect(descarga.suggestedFilename()).toMatch(/^no-conformidades-proyecto-\d{8}\.xlsx$/);
+  const ruta = join(RESULTADOS, "evidencias", "BU19.xlsx");
+  await descarga.saveAs(ruta);
+  const libro = new ExcelJS.Workbook();
+  await libro.xlsx.readFile(ruta);
+  const codigos = libro.worksheets[0]?.getColumn(1).values.slice(2);
+  expect(codigos).toEqual(TODAS.map((id) => `NC${String(id).padStart(4, "0")}`));
+  await captura(p, "BU19", "-a-exportar");
+
+  await p.route("**/exportar.xlsx?*", (r) => r.abort());
+  await boton.click();
+  await expect(p.getByRole("alert")).toHaveText("No se ha podido exportar. Vuelva a intentarlo.");
+  await captura(p, "BU19", "-b-fallo");
+
+  await p.goto(`${url}/nc/proyecto?codigo=NADA`);
+  await salen(p, []);
+  await expect(boton).toBeDisabled();
 });

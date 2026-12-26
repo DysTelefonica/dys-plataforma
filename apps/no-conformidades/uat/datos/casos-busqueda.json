@@ -142,5 +142,13 @@
     "titulo": "Buscar sin tildes",
     "criterio": "DADA una no conformidad con tildes en su texto, CUANDO se busca sin ellas o en mayúsculas, ENTONCES sale igual que con ellas.",
     "ref": "src/server/nc-proyecto.ts (plegar)"
+  },
+  {
+    "id": "BU19",
+    "area": "Excel",
+    "audiencia": "usuario",
+    "titulo": "Exportar a Excel",
+    "criterio": "DADA una búsqueda con más de una página, CUANDO un técnico la exporta, ENTONCES se descarga un Excel con todas las del resultado, en el orden de la lista; sin resultados no se puede exportar, y si falla se avisa.",
+    "ref": "NC-044; src/server/nc-proyecto.ts, src/web/Buscar.tsx"
   }
 ]

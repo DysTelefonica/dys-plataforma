@@ -1,4 +1,9 @@
-import { type FichaNc, fichaNcSchema } from "../shared/ficha-proyecto";
+import {
+  type FichaNc,
+  fichaNcSchema,
+  type Historial,
+  historialSchema,
+} from "../shared/ficha-proyecto";
 import { type Me, meSchema } from "../shared/me";
 import {
   type OpcionesNc,
@@ -25,18 +30,27 @@ export class ErrorApi extends Error {
 export const urlApi = (ruta: string, base: string = import.meta.env.BASE_URL): string =>
   `${base.replace(/\/$/, "")}${ruta}`;
 
-async function pedir<T>(
-  ruta: string,
-  esquema: { parse: (dato: unknown) => T },
-  signal?: AbortSignal,
-): Promise<T> {
+async function responder(ruta: string, signal?: AbortSignal): Promise<Response> {
   const respuesta = await fetch(urlApi(ruta), { signal });
   if (!respuesta.ok) {
     // Un error de la puerta puede no ser JSON.
     const cuerpo = await respuesta.json().catch(() => undefined);
     throw new ErrorApi(respuesta.status, cuerpo?.codigo, cuerpo?.error);
   }
-  return esquema.parse(await respuesta.json());
+  return respuesta;
+}
+
+const pedir = async <T>(
+  ruta: string,
+  esquema: { parse: (dato: unknown) => T },
+  signal?: AbortSignal,
+): Promise<T> => esquema.parse(await (await responder(ruta, signal)).json());
+
+/** El .xlsx de la búsqueda, con el nombre que le da el servidor. */
+export async function fetchExcelNc(peticion: URLSearchParams) {
+  const respuesta = await responder(`/api/nc-proyecto/exportar.xlsx?${peticion}`);
+  const nombre = /filename="([^"]+)"/.exec(respuesta.headers.get("Content-Disposition") ?? "")?.[1];
+  return { blob: await respuesta.blob(), nombre: nombre ?? "no-conformidades-proyecto.xlsx" };
 }
 
 export const fetchMe = (): Promise<Me> => pedir("/api/me", meSchema);
@@ -49,3 +63,7 @@ export const fetchOpcionesNc = (signal?: AbortSignal) =>
 
 export const fetchFichaNc = (id: string, signal?: AbortSignal) =>
   pedir<FichaNc>(`/api/nc-proyecto/${encodeURIComponent(id)}`, fichaNcSchema, signal);
+
+/** `de`: el identificador de una NC, o `acciones/<id>` o `tareas/<id>`. */
+export const fetchHistorialNc = (de: string, signal?: AbortSignal) =>
+  pedir<Historial>(`/api/nc-proyecto/${de}/historial`, historialSchema, signal);

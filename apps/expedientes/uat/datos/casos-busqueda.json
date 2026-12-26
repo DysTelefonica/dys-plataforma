@@ -568,7 +568,7 @@
       "Ejecuta `node_modules/.bin/vitest run tests/exportar.test.ts`."
     ],
     "esperado": "La petición con 2.001 ids devuelve 400 («Parámetros no válidos: ids.»); todas las pruebas de tests/busqueda.test.ts y tests/exportar.test.ts pasan, incluidos los límites de 2.000 coincidencias y 10.000 filas.",
-    "ref": "src/server/busqueda.ts (MAX_RESULTADOS_BUSQUEDA = 2000) · src/shared/busqueda.ts (MAX_IDS_EXPORTACION = 2000) · src/server/exportar.ts (MAX_FILAS_EXPORTACION = 10_000) · tests/busqueda.test.ts · tests/exportar.test.ts"
+    "ref": "src/server/busqueda.ts (MAX_RESULTADOS_BUSQUEDA = 2000) · src/shared/busqueda.ts (MAX_IDS_EXPORTACION = 2000) · paquetes/excel (MAX_FILAS_EXPORTACION = 10_000) · tests/busqueda.test.ts · tests/exportar.test.ts"
   },
   {
     "id": "BD03",
