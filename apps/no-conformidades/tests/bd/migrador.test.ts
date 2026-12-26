@@ -60,7 +60,10 @@ async function marcarComun() {
 
 describe("sin opción", () => {
   it("en una base vacía solo crea el esquema propio, no el del Access", async () => {
-    expect(migrar()).toMatchObject({ status: 0, stdout: "Success: 0001_esquema\n" });
+    expect(migrar()).toMatchObject({
+      status: 0,
+      stdout: "Success: 0001_esquema\nSuccess: 0002_auditoria\n",
+    });
     expect(await legacy()).toEqual([]);
     expect(await contenido()).toContain("esquema noconformidades");
   });
@@ -78,7 +81,8 @@ describe("con --replica", () => {
   it("construye una base desechable, y repetirla no cambia nada", async () => {
     expect(migrar("--replica")).toMatchObject({
       status: 0,
-      stdout: "Success: 0001_noconformidades_legacy\nSuccess: 0001_esquema\n",
+      stdout:
+        "Success: 0001_noconformidades_legacy\nSuccess: 0001_esquema\nSuccess: 0002_auditoria\n",
     });
     const antes = await contenido();
     expect(migrar("--replica")).toMatchObject({ status: 0, stdout: "" });
