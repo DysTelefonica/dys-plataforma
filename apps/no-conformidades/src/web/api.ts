@@ -1,4 +1,12 @@
 import {
+  type Auditorias,
+  auditoriasSchema,
+  type OpcionesNcAuditoria,
+  opcionesNcAuditoriaSchema,
+  type PaginaNcAuditoria,
+  paginaNcAuditoriaSchema,
+} from "../shared/auditorias";
+import {
   type FichaNc,
   fichaNcSchema,
   type Historial,
@@ -67,3 +75,12 @@ export const fetchFichaNc = (id: string, signal?: AbortSignal) =>
 /** `de`: el identificador de una NC, o `acciones/<id>` o `tareas/<id>`. */
 export const fetchHistorialNc = (de: string, signal?: AbortSignal) =>
   pedir<Historial>(`/api/nc-proyecto/${de}/historial`, historialSchema, signal);
+
+export const fetchAuditorias = (peticion: URLSearchParams, signal?: AbortSignal) =>
+  pedir<Auditorias>(`/api/auditorias?${peticion}`, auditoriasSchema, signal);
+
+export const fetchNcAuditoria = (peticion: URLSearchParams, signal?: AbortSignal) =>
+  pedir<PaginaNcAuditoria>(`/api/nc-auditoria?${peticion}`, paginaNcAuditoriaSchema, signal);
+
+export const fetchOpcionesNcAuditoria = (signal?: AbortSignal) =>
+  pedir<OpcionesNcAuditoria>("/api/nc-auditoria/opciones", opcionesNcAuditoriaSchema, signal);

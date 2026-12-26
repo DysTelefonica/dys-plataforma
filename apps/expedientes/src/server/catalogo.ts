@@ -1,19 +1,14 @@
 import { responderXlsx } from "@dys/excel";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Kysely } from "kysely";
-import type { ZodError } from "zod";
 import {
   type Catalogo,
   type Decision,
   datosCatalogoSchema,
   ETIQUETA_DECISION,
-  guardarRespuestaSchema,
-  type Respuesta,
   type Resultados,
-  terminadoSchema,
 } from "../shared/catalogo.js";
 import datosBrutos from "./catalogo/expedientes.json" with { type: "json" };
-import { alSustituir, conservar, respuestaParaCambiar } from "./catalogo-historial.js";
 import type { Database } from "./db.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { SIN_SEPARADAS } from "./identidad/lanzadera/personas.js";
@@ -25,8 +20,8 @@ const AREAS = new Map(CATALOGO.areas.map((a) => [a.id, a.nombre]));
 
 const SOLO_ADMIN = "Solo las personas administradoras pueden hacer esto.";
 
-const errorDeCuerpo = (error: ZodError) =>
-  `Respuesta no válida: ${[...new Set(error.issues.map((i) => i.path.join(".") || "cuerpo"))].join(", ")}.`;
+const CERRADO =
+  "El cuestionario de funciones ya está cerrado en esta aplicación: ahora se contesta en «Desarrollo». Sus cambios no se han guardado.";
 
 /** Quien pide, tal como la ve la aplicación: con una suplantación, el sujeto. */
 function identidadDe(request: FastifyRequest) {
@@ -71,73 +66,12 @@ export function registrarCatalogo(app: FastifyInstance, db: Kysely<Database>, ah
     };
   });
 
-  // El estado completo de la función: idempotente, así el guardado automático puede repetirse.
-  app.put<{ Params: { funcionId: string } }>(
-    "/api/catalogo/respuestas/:funcionId",
-    async (request, reply): Promise<Respuesta> => {
-      const { funcionId } = request.params;
-      if (!FUNCIONES.has(funcionId)) {
-        return reply.code(400).send({ error: "La función no existe en el catálogo." });
-      }
-      const parsed = guardarRespuestaSchema.safeParse(request.body);
-      if (!parsed.success) return reply.code(400).send({ error: errorDeCuerpo(parsed.error) });
-      const { decision, comentario } = parsed.data;
-      const usuarioId = Number(identidadDe(request).usuarioId);
-
-      // Lo que decía la respuesta se guarda en la misma transacción: si no se puede guardar, la respuesta no cambia.
-      await db.transaction().execute(async (trx) => {
-        const anterior = await respuestaParaCambiar(trx, usuarioId, funcionId);
-        const momento = ahora();
-        if (decision === null && comentario === "") {
-          // Dejarla en blanco la quita de las respuestas vigentes, pero lo que decía queda. Repetirlo no encuentra nada.
-          if (!anterior) return;
-          await trx
-            .deleteFrom("expedientes.catalogo_respuestas")
-            .where("usuario_id", "=", usuarioId)
-            .where("funcion_id", "=", funcionId)
-            .execute();
-          await conservar(trx, anterior, momento);
-          return;
-        }
-        const que = anterior ? alSustituir(anterior, decision, comentario, momento) : "nueva";
-        if (que === "igual") return;
-        if (anterior && que === "conservar") await conservar(trx, anterior, momento);
-        const valores = {
-          decision,
-          comentario,
-          version: CATALOGO.version,
-          actualizada_en: momento,
-        };
-        await trx
-          .insertInto("expedientes.catalogo_respuestas")
-          .values({ usuario_id: usuarioId, funcion_id: funcionId, ...valores })
-          .onConflict((c) => c.columns(["usuario_id", "funcion_id"]).doUpdateSet(valores))
-          .execute();
-      });
-      return { decision, comentario };
-    },
-  );
-
-  app.put("/api/catalogo/terminado", async (request, reply) => {
-    const parsed = terminadoSchema.safeParse(request.body);
-    if (!parsed.success) return reply.code(400).send({ error: errorDeCuerpo(parsed.error) });
-    const { terminado } = parsed.data;
-    const usuarioId = Number(identidadDe(request).usuarioId);
-    if (terminado) {
-      const valores = { version: CATALOGO.version, terminado_en: ahora() };
-      await db
-        .insertInto("expedientes.catalogo_cierres")
-        .values({ usuario_id: usuarioId, ...valores })
-        .onConflict((c) => c.column("usuario_id").doUpdateSet(valores))
-        .execute();
-    } else {
-      await db
-        .deleteFrom("expedientes.catalogo_cierres")
-        .where("usuario_id", "=", usuarioId)
-        .execute();
-    }
-    return { terminado };
-  });
+  // El cuestionario ya se contesta en «Desarrollo»: estas rutas no escriben nunca, para nadie ni con ningún cuerpo.
+  // Responden en `onRequest`, después del acceso y de la suplantación (sin sesión, 401) pero antes de leer el cuerpo.
+  const cerrar = async (_request: FastifyRequest, reply: FastifyReply) =>
+    reply.code(410).send({ error: CERRADO });
+  app.put("/api/catalogo/respuestas/:funcionId", { onRequest: cerrar }, cerrar);
+  app.put("/api/catalogo/terminado", { onRequest: cerrar }, cerrar);
 
   app.get("/api/catalogo/resultados", async (request, reply): Promise<Resultados | undefined> => {
     if (!exigirAdmin(request, reply)) return reply;

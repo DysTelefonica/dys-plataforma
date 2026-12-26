@@ -3,7 +3,7 @@ import { type EstadoNc, TITULOS_ESTADO } from "./estado.js";
 
 /** El filtro «Abiertas» del Access: sin borrar y con alguna tarea sin terminar. No es uno de los diez estados. */
 export const ABIERTAS = "Abiertas";
-const ESTADOS = Object.keys(TITULOS_ESTADO) as EstadoNc[];
+export const ESTADOS = Object.keys(TITULOS_ESTADO) as EstadoNc[];
 
 /** Las seis columnas de la lista. */
 export const COLUMNAS_NC = [
@@ -18,8 +18,8 @@ export type ColumnaNc = (typeof COLUMNAS_NC)[number];
 
 /** Lo que cabe en un `integer` de PostgreSQL. */
 export const idSchema = z.coerce.number().int().positive().max(2_147_483_647);
-const texto = z.string().trim().max(200);
-const siNo = z.enum(["si", "no"]);
+export const texto = z.string().trim().max(200);
+export const siNo = z.enum(["si", "no"]);
 
 /** `GET /api/nc-proyecto`: lo que no se indica, no filtra; un texto vacío, tampoco. */
 export const consultaNcSchema = z.strictObject({

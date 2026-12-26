@@ -26,6 +26,11 @@ Todas son de lectura; sin `DATABASE_URL` responden 503. Los contratos, que compa
 - `GET /api/nc-proyecto/:id`: la ficha entera. El motivo de borrado no se envía a un técnico.
 - `GET /api/nc-proyecto/:id/historial`, `GET /api/nc-proyecto/acciones/:id/historial` y `GET /api/nc-proyecto/tareas/:id/historial`: el histórico de cambios. El de una NC solo lo ven Calidad y los administradores.
 
+De auditorías, solo para Calidad y administradores (contratos en `src/shared/auditorias.ts`):
+
+- `GET /api/auditorias`: las auditorías, por año y tipo, con cuántas no conformidades y documentos tiene cada una.
+- `GET /api/nc-auditoria` y `GET /api/nc-auditoria/opciones`: la lista de sus no conformidades y los valores de los filtros, como las de proyecto. Las pantallas están en `/nc/auditorias` y `/nc/nc-auditoria`.
+
 La pantalla está en `/nc/proyecto` y cada no conformidad, en `/nc/proyecto/<id>`. Los filtros, el orden y la página van en la dirección, y las personas, por su identificador. Una dirección sin nada empieza con los filtros de `inicial`; con todos quitados lleva `estado=todos`, que no llega a la API.
 
 El estado y la fecha de cierre se calculan al leer (`src/server/estado.ts`). Los textos se buscan sin distinguir mayúsculas ni tildes, como en Expedientes; el Access sí distingue las tildes.

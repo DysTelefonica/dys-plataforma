@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import type { FichaNc } from "../shared/ficha-proyecto";
 import { ErrorApi, fetchHistorialNc } from "./api";
-import { fecha } from "./filtros-nc";
+import { fecha } from "./definir-busqueda";
 import { SesionCaducada } from "./SesionCaducada";
 
 /** De qué es el histórico: lo que va entre `/api/nc-proyecto/` y `/historial`. */

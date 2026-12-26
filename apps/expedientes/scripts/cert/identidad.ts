@@ -5,7 +5,7 @@ import { crearLanzadera, type Permiso, permisos } from "./pases.js";
 /*
  * Entrada con el pase de la Lanzadera: quién entra, con qué permisos y qué pasa durante una suplantación. Usa
  * dos personas propias con ids del rango alto reservado, que solo existen en el esquema `expedientes`, y las
- * retira al terminar. La única escritura es «He terminado» del catálogo, también de ese esquema.
+ * retira al terminar. La única escritura es su preferencia «Mostrar estado», que también se retira.
  */
 
 const S = "identidad";
@@ -14,7 +14,8 @@ const ACTOR = 2_100_000_002;
 const OTRA = 2_100_000_003;
 const PROPIAS = [PERSONA, ACTOR, OTRA];
 const CORREO = "cert-pase@ejemplo.invalid";
-const RUTA = "/api/catalogo/terminado";
+const USUARIO_RED = "cert.pase";
+const RUTA = "/api/preferencias/mostrar-estado";
 
 export async function seccionIdentidad(run: Run): Promise<void> {
   await retirar(run);
@@ -31,7 +32,7 @@ const pase = (run: Run, cambios: Record<string, unknown> = {}) =>
   run.lanzadera.pase({
     sub: String(PERSONA),
     correo: CORREO,
-    usuario_red: "cert.pase",
+    usuario_red: USUARIO_RED,
     nombre: "Persona del pase de certificación",
     ...cambios,
   });
@@ -113,11 +114,10 @@ async function entradas(run: Run): Promise<void> {
 }
 
 async function suplantacion(run: Run): Promise<void> {
-  const cierres = async () =>
+  const guardadas = async () =>
     (
-      await sql<{ n: number }>`SELECT count(*)::int AS n FROM expedientes.catalogo_cierres c
-        JOIN expedientes.usuarios u ON u.id = c.usuario_id
-        WHERE u.id_lanzadera = ${PERSONA}`.execute(run.db)
+      await sql<{ n: number }>`SELECT count(*)::int AS n FROM expedientes_legacy.tbconfmostrarestado
+        WHERE usuariored = ${USUARIO_RED}`.execute(run.db)
     ).rows[0]?.n;
   const intentar = async (modo: "ver" | "actuar", confirmar: boolean) => {
     const cabeceras = {
@@ -131,9 +131,9 @@ async function suplantacion(run: Run): Promise<void> {
       ...(confirmar && { "x-confirmar-actuar": "1" }),
     };
     const res = await peticion({ app: run.app, entrada: () => cabeceras }, "PUT", RUTA, {
-      terminado: true,
+      mostrarEstado: false,
     });
-    return [res.estado, await cierres()];
+    return [res.estado, await guardadas()];
   };
   comprobarIgual(run, S, "«ver» no escribe: 403", await intentar("ver", true), [403, 0]);
   comprobarIgual(
@@ -182,11 +182,13 @@ async function suplantacion(run: Run): Promise<void> {
   );
 }
 
-/** Quita las personas de esta sección y su auditoría; sus avisos y su cierre del catálogo caen en cascada. */
+/** Quita las personas de esta sección, su auditoría y su preferencia; sus avisos caen en cascada. */
 async function retirar(run: Run): Promise<void> {
   const suyas = sql`(SELECT id FROM expedientes.usuarios WHERE id_lanzadera = ANY(${PROPIAS}::int[]))`;
   await sql`DELETE FROM expedientes.auditoria
     WHERE actor_id IN ${suyas} OR sujeto_id IN ${suyas}`.execute(run.db);
+  await sql`DELETE FROM expedientes_legacy.tbconfmostrarestado
+    WHERE usuariored = ${USUARIO_RED}`.execute(run.db);
   const { numAffectedRows } = await sql`DELETE FROM expedientes.usuarios
     WHERE id_lanzadera = ANY(${PROPIAS}::int[])`.execute(run.db);
   if (numAffectedRows) info(run, `identidad: ${numAffectedRows} personas propias retiradas`);

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { OpcionesNc } from "../shared/nc-proyecto";
-import { aBusqueda, aPeticion, conmigo, FILTROS, fecha, leerBusqueda, textoDe } from "./filtros-nc";
+import { fecha } from "./definir-busqueda";
+import { BUSQUEDA_NC, conmigo } from "./filtros-nc";
+
+const { aBusqueda, aPeticion, filtros: FILTROS, leer: leerBusqueda, textoDe } = BUSQUEDA_NC;
 
 const INICIAL: OpcionesNc["inicial"] = { estado: "Abiertas", jefe: 1 };
 const OPCIONES: OpcionesNc = {

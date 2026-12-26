@@ -1,7 +1,9 @@
 import { Link } from "react-router";
 import { type EstadoNc, TITULOS_ESTADO } from "../shared/estado";
-import { COLUMNAS_NC, type ColumnaNc, type PaginaNc } from "../shared/nc-proyecto";
-import { COLUMNAS, fecha } from "./filtros-nc";
+import { COLUMNAS_NC, type PaginaNc } from "../shared/nc-proyecto";
+import type { ConsultaBase } from "./definir-busqueda";
+import { fecha } from "./definir-busqueda";
+import { COLUMNAS } from "./filtros-nc";
 
 const COLOR: Record<EstadoNc, "red" | "amb" | "grn" | "blu" | "gry"> = {
   BORRADA: "gry",
@@ -21,42 +23,57 @@ export const Estado = ({ estado }: { estado: EstadoNc }) => (
 );
 
 /** Una celda con su rótulo para la ventana estrecha, donde no se ve la cabecera; vacía, sin él. */
-const Celda = ({ rotulo, valor }: { rotulo: string; valor: string }) => (
+export const Celda = ({ rotulo, valor }: { rotulo: string; valor: string }) => (
   <td data-l={valor ? rotulo : undefined}>{valor}</td>
 );
 
-type Props = {
-  filas: PaginaNc["items"];
-  sort: ColumnaNc;
-  dir: "asc" | "desc";
-  alOrdenar: (sort: ColumnaNc, dir: "asc" | "desc") => void;
+/** Lo que recibe la tabla de una búsqueda. */
+export type PropsTabla<F> = {
+  filas: F[];
+  sort: string;
+  dir: ConsultaBase["dir"];
+  alOrdenar: (sort: string, dir: ConsultaBase["dir"]) => void;
   /** La búsqueda de esta lista, para volver a ella desde la ficha. */
   busqueda: string;
 };
 
-export function BuscarTabla({ filas, sort, dir, alOrdenar, busqueda }: Props) {
+export function CabeceraOrdenable({
+  columnas,
+  sort,
+  dir,
+  alOrdenar,
+}: { columnas: [clave: string, titulo: string][] } & Omit<
+  PropsTabla<unknown>,
+  "filas" | "busqueda"
+>) {
+  return (
+    <thead>
+      <tr>
+        {columnas.map(([c, titulo]) => {
+          const orden = c !== sort ? "none" : dir === "asc" ? "ascending" : "descending";
+          return (
+            <th key={c} scope="col" aria-sort={orden}>
+              <button
+                type="button"
+                onClick={() => alOrdenar(c, orden === "ascending" ? "desc" : "asc")}
+              >
+                {titulo}
+                <span className="flecha" aria-hidden="true">
+                  {orden === "none" ? "" : dir === "asc" ? "↑" : "↓"}
+                </span>
+              </button>
+            </th>
+          );
+        })}
+      </tr>
+    </thead>
+  );
+}
+
+export function BuscarTabla({ filas, busqueda, ...orden }: PropsTabla<PaginaNc["items"][number]>) {
   return (
     <table>
-      <thead>
-        <tr>
-          {COLUMNAS_NC.map((c) => {
-            const orden = c !== sort ? "none" : dir === "asc" ? "ascending" : "descending";
-            return (
-              <th key={c} scope="col" aria-sort={orden}>
-                <button
-                  type="button"
-                  onClick={() => alOrdenar(c, orden === "ascending" ? "desc" : "asc")}
-                >
-                  {COLUMNAS[c]}
-                  <span className="flecha" aria-hidden="true">
-                    {orden === "none" ? "" : dir === "asc" ? "↑" : "↓"}
-                  </span>
-                </button>
-              </th>
-            );
-          })}
-        </tr>
-      </thead>
+      <CabeceraOrdenable columnas={COLUMNAS_NC.map((c) => [c, COLUMNAS[c]])} {...orden} />
       <tbody>
         {filas.map((f) => (
           <tr key={f.id}>
