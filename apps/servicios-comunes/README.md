@@ -200,6 +200,51 @@ docker exec <contenedor> node dist/server/clientes-cli.js listar
 
 `administrar` exige `--autorizado-por`. Salida: 0 bien, 1 error, 2 uso incorrecto.
 
+### Importar respuestas del catálogo
+
+Traslada a este servicio las respuestas de un catálogo dadas en otra aplicación. Sin `--aplicar` hace todas las comprobaciones y cuenta lo que importaría, pero no escribe nada.
+
+```sh
+pnpm --filter servicios-comunes importar-catalogo <aplicacion> --respuestas <fichero> --personas <fichero> [--aplicar]
+# En la imagen:
+docker exec <contenedor> node dist/server/catalogo-importar-cli.js <aplicacion> --respuestas <fichero> --personas <fichero>
+```
+
+Salida: 0 bien, 1 error o importación rechazada, 2 uso incorrecto. Los argumentos y los ficheros se validan antes de abrir la base. Todo es estricto: un campo de más es un error. La salida solo lleva cuentas, números de `usuario`, ids de función y motivos, nunca nombres, correos ni comentarios.
+
+Fichero de respuestas (`--respuestas`; las fechas, en ISO 8601):
+
+```json
+{
+  "formato": 1,
+  "aplicacion": "alfa",
+  "exportadoEn": "2027-01-09T00:00:00.000Z",
+  "personas": [
+    {
+      "usuario": 1,
+      "nombre": "Persona Prueba01",
+      "email": "prueba01@example.invalid",
+      "idLanzadera": "1001",
+      "terminado": { "version": "2027-001", "en": "2027-01-06T10:00:00.000Z" },
+      "respuestas": [
+        { "funcionId": "INV-001", "decision": "queda", "comentario": "", "version": "2027-001", "actualizadaEn": "2027-01-05T10:00:00.000Z" }
+      ]
+    }
+  ]
+}
+```
+
+`usuario` es el número de la persona en la aplicación de origen; `terminado` y `decision` pueden ser `null`. Fichero de personas (`--personas`): los identificadores y correos que existen hoy en el servicio de identidad. Un identificador repetido lo invalida.
+
+```json
+{ "formato": 1, "personas": [{ "id": "1001", "email": "prueba01@example.invalid" }] }
+```
+
+- Solo cuentan las personas con respuestas o con cierre. Una se **resuelve** si su `idLanzadera` es un número canónico (`^[1-9]\d*$`), no está entre 900001 y 900999 (identificadores provisionales de cuentas de prueba), existe en el fichero de personas con el mismo correo (sin distinguir mayúsculas ni espacios de alrededor) y ninguna otra persona del fichero de respuestas lo repite. Si **alguien** no se resuelve, no se importa nada, a nadie: se dice cuántas y el `usuario` de cada una con su motivo.
+- La `aplicacion` del fichero debe ser la indicada y tener catálogo cargado; cada `funcionId` debe existir en él; no puede repetirse un `usuario` ni una función de una persona; toda respuesta lleva decisión o comentario; el comentario, hasta 2000 caracteres y sin caracteres de control. El comentario se guarda tal cual, sin recortarlo.
+- Una sola transacción, con la tabla de participantes bloqueada para que ningún guardado se cuele. A quien aún no participa se le crea su participación, su cierre y sus respuestas (decisión, comentario, versión y fecha del fichero). De quien ya participa tiene que estar todo igual en la base (cierre y cada respuesta, campo a campo); si algo difiere o falta, se para todo y se dice el `usuario`. Las respuestas de más que ya hay en la base no molestan. Nunca se modifica ni se quita nada.
+- Antes de confirmar se vuelve a leer lo escrito y se compara con el fichero; si no coincide, se deshace.
+
 ## CLI `desarrollo`
 
 Para que una IA (o una persona) mire y escriba en el tablero desde la línea de órdenes, con lo mismo que hace la pantalla salvo la ficha de prueba: aprobar y rechazar son solo de personas, el CLI no lo ofrece y la API lo rechaza con 403 para cualquier máquina. Usa solo la API y la entrada de máquinas.
