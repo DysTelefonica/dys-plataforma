@@ -18,7 +18,7 @@ import { registrarControlSuplantacion } from "./control-suplantacion.js";
 import type { Database } from "./db.js";
 import { crearAlmacen, registrarDocumentos } from "./documentos.js";
 import { registrarFichaProyecto } from "./ficha-proyecto.js";
-import { crearResolverIdentidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
+import { crearResolverIdentidad, esDeCalidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
 import { registrarNcProyecto } from "./nc-proyecto.js";
 
 const RUTA_SALUD = "/api/healthz";
@@ -120,7 +120,7 @@ export async function buildApp(
     return {
       nombre,
       rol,
-      tablero: rol !== "tecnico",
+      tablero: esDeCalidad(identidad),
       ...(suplantacion && { suplantacion: { actor: suplantacion.actor.nombre } }),
     };
   });

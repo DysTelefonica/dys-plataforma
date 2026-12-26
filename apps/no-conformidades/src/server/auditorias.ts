@@ -16,6 +16,9 @@ import { ABIERTAS } from "../shared/nc-proyecto.js";
 import type { Database } from "./db.js";
 import { calculoAuditoria } from "./estado.js";
 import { hoyEnMadrid } from "./fechas.js";
+import { registrarFichaAuditoria } from "./ficha-auditoria.js";
+import { registrarSinBase } from "./ficha-comun.js";
+import { esDeCalidad } from "./identidad.js";
 import { CORREOS_CALIDAD, contiene, dia, noValidos } from "./nc-proyecto.js";
 
 /*
@@ -30,7 +33,7 @@ const SIN_BASE = "Las auditorías no están disponibles: esta instalación no ti
 const SOLO_CALIDAD = "Las auditorías solo las ven Calidad y los administradores.";
 
 /** El año de inicio y el tipo (Auditoria.cls:110). */
-const NOMBRE = sql<string>`concat_ws('_', extract(year FROM au.fechainicio)::int, nullif(au.tipo, ''))`;
+export const NOMBRE = sql<string>`concat_ws('_', extract(year FROM au.fechainicio)::int, nullif(au.tipo, ''))`;
 
 async function leerAuditorias(db: Kysely<Database>, c: ConsultaAuditorias): Promise<Auditorias> {
   const cond: RawBuilder<SqlBool>[] = [sql`true`];
@@ -159,13 +162,14 @@ export function registrarAuditorias(app: FastifyInstance, db: Kysely<Database> |
   // En su propio contexto: el permiso vale para estas rutas y ninguna otra.
   app.register(async (rutas) => {
     rutas.addHook("onRequest", async ({ identidad }, reply) => {
-      if (identidad?.rol === "tecnico") return reply.code(403).send({ error: SOLO_CALIDAD });
+      if (!esDeCalidad(identidad)) return reply.code(403).send({ error: SOLO_CALIDAD });
     });
 
     if (!db) {
       for (const url of [RUTA_AUDITORIAS, RUTA_NC, RUTA_OPCIONES]) {
         rutas.get(url, async (_request, reply) => reply.code(503).send({ error: SIN_BASE }));
       }
+      registrarSinBase(rutas, RUTA_NC, SIN_BASE);
       return;
     }
 
@@ -182,5 +186,6 @@ export function registrarAuditorias(app: FastifyInstance, db: Kysely<Database> |
     });
 
     rutas.get(RUTA_OPCIONES, async () => leerOpciones(db));
+    registrarFichaAuditoria(rutas, db);
   });
 }

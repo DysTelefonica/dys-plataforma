@@ -1,0 +1,120 @@
+import type { FastifyInstance } from "fastify";
+import { type Kysely, sql } from "kysely";
+import type { FichaNcAuditoria } from "../shared/ficha-auditoria.js";
+import { idSchema } from "../shared/nc-proyecto.js";
+import { NOMBRE } from "./auditorias.js";
+import type { Database } from "./db.js";
+import { calculoAuditoria } from "./estado.js";
+import { hoyEnMadrid } from "./fechas.js";
+import {
+  ID_NO_VALIDO,
+  leerAcciones,
+  leerDocumentos,
+  leerReplanificaciones,
+  NO_EXISTE,
+  nombreDe,
+  type Origen,
+  registrarHistoriales,
+  texto,
+} from "./ficha-comun.js";
+import { dia } from "./nc-proyecto.js";
+
+/*
+ * La ficha de una NC de auditoría, de solo lectura. Se registra dentro de las rutas de auditorías, que ya exigen Calidad
+ * o administrador. Las citas `fichero:línea` son del código del Access.
+ */
+
+const RUTA = "/api/nc-auditoria";
+
+const AUDITORIA: Origen = {
+  nc: "tbnoconformidadesauditoria",
+  acciones: "tbncauditoriaaccioncorrectivas",
+  tareas: "tbncauditoriaaccionesrealizadas",
+  clave: "id",
+  documentos: "tbdocumentosauditorias",
+  replanificaciones: "tbreplanificacionesauditoria",
+  log: "tblogauditoria",
+  // Se guarda el nombre, aunque alguna fila puede llevar el usuario de red (ARAuditoria.cls:40-60).
+  persona: (columna) => sql<string>`coalesce(nullif(${nombreDe(columna)}, ''), ${columna}, '')`,
+};
+
+type Cabecera = Omit<
+  FichaNcAuditoria,
+  "acciones" | "documentos" | "replanificaciones" | "general"
+> &
+  FichaNcAuditoria["general"];
+
+/** Form_FormNCAuditoriaGeneral.cls:251-440. */
+async function leerCabecera(db: Kysely<Database>, id: number, hoy: string) {
+  const { rows } = await sql<Cabecera>`
+    SELECT n.id, ${NOMBRE} AS auditoria, ${texto(sql`n.numero`)} AS numero, calculo.estado,
+      ${texto(sql`n.tipo`)} AS tipo, ${texto(sql`n.puntonorma`)} AS "puntoNorma",
+      ${texto(sql`n.responsableimplantacion`)} AS responsable,
+      ${texto(sql`n.descripcion`)} AS descripcion, ${texto(sql`n.causaraiz`)} AS causa,
+      ${dia(sql`n.fechaapertura`)} AS apertura,
+      ${dia(sql`calculo.fprevcierre`)} AS "cierrePrevisto", ${dia(sql`calculo.fechacierre`)} AS cierre,
+      ${texto(sql`n.requiereaccioncorrectiva`)} AS "requiereAccion",
+      CASE WHEN sinaccion THEN ${texto(sql`n.motivonoaccioncorrectiva`)} ELSE '' END
+        AS "motivoNoAccion",
+      ${texto(sql`n.requierecontroleficacia`)} AS "requiereControl",
+      CASE WHEN sincontrol THEN ${texto(sql`n.motivonorequierecontroleficacia`)} ELSE '' END
+        AS "motivoNoRequiere",
+      -- Sin acción correctiva no hay control de eficacia; el Access lo deja abierto y dice «Sí».
+      CASE WHEN NOT sincontrol AND NOT sinaccion THEN json_build_object(
+        'prevista', ${dia(sql`n.fechaprevistacontroleficacia`)},
+        'control', ${texto(sql`n.controleficacia`)},
+        'fecha', ${dia(sql`n.fechacontroleficacia`)},
+        'resultado', ${texto(sql`n.resultadocontroleficacia`)},
+        'conforme', ${texto(sql`n.conformecontroleficacia`)}) END AS eficacia,
+      ${texto(sql`n.notas`)} AS notas,
+      CASE WHEN n.borrado <> 0 THEN ${texto(sql`n.motivoborrado`)} END AS "motivoBorrado"
+    FROM noconformidades_legacy.tbnoconformidadesauditoria n
+    JOIN ${calculoAuditoria(hoy)} ON calculo.id = n.id
+    LEFT JOIN noconformidades_legacy.tbauditorias au ON au.idauditoria = n.idauditoria
+    CROSS JOIN LATERAL (SELECT
+      coalesce(lower(n.requiereaccioncorrectiva) = 'no', false) AS sinaccion,
+      lower(n.requierecontroleficacia) = 'no' AS sincontrol) r
+    WHERE n.id = ${id}`.execute(db);
+  return rows[0];
+}
+
+/** `rutas`: el contexto de auditorías, donde ya se ha comprobado el permiso. */
+export function registrarFichaAuditoria(rutas: FastifyInstance, db: Kysely<Database>): void {
+  rutas.get(`${RUTA}/:id`, async ({ params }, reply): Promise<FichaNcAuditoria> => {
+    const id = idSchema.safeParse((params as { id: string }).id);
+    if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
+    const hoy = hoyEnMadrid();
+    const cabecera = await leerCabecera(db, id.data, hoy);
+    if (!cabecera) return reply.code(404).send({ error: NO_EXISTE });
+    // Los documentos de la auditoría no salen aquí (constructor.bas:5365-5450).
+    const [acciones, documentos, replanificaciones] = await Promise.all([
+      leerAcciones(db, AUDITORIA, id.data, hoy),
+      leerDocumentos(db, AUDITORIA, id.data),
+      leerReplanificaciones(db, AUDITORIA, id.data),
+    ]);
+    const {
+      auditoria,
+      numero,
+      estado,
+      eficacia,
+      notas,
+      motivoBorrado,
+      id: _,
+      ...general
+    } = cabecera;
+    return {
+      id: id.data,
+      auditoria,
+      numero,
+      estado,
+      general,
+      acciones,
+      eficacia,
+      replanificaciones,
+      notas,
+      documentos,
+      motivoBorrado,
+    };
+  });
+  registrarHistoriales(rutas, db, RUTA, AUDITORIA);
+}
