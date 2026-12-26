@@ -20,7 +20,7 @@ const ESTADO_ACCION: Record<Accion["estado"], [titulo: string, color: string]> =
   PTEREPLANIFICAR: ["Pendiente de replanificar", "red"],
   FINALIZADA: ["Finalizada", "grn"],
   ACTIVA: ["Activa", "blu"],
-  REGISTRADA: ["Tareas sin planificar", "gry"],
+  REGISTRADA: ["Todas las tareas sin planificar", "gry"],
 };
 
 /** Los títulos del Access (Entorno.cls:240-244). */
