@@ -205,7 +205,12 @@ export function empezarPost(
   total: number,
   ahora: number,
   cabeceras: [string, string][] = [],
-): { respuesta: Promise<string>; recibido: () => string; cortar: () => void } {
+): {
+  respuesta: Promise<string>;
+  recibido: () => string;
+  seguir: (octetos: number) => void;
+  cortar: () => void;
+} {
   const s = connect(puerto, "127.0.0.1");
   let texto = "";
   const respuesta = new Promise<string>((bien) => {
@@ -221,5 +226,6 @@ export function empezarPost(
     `POST ${ruta} HTTP/1.1\r\nHost: puerta.invalid\r\nContent-Length: ${total}\r\n${extra}\r\n`,
   );
   s.write(Buffer.alloc(ahora, "a"));
-  return { respuesta, recibido: () => texto, cortar: () => s.destroy() };
+  const seguir = (octetos: number) => void s.write(Buffer.alloc(octetos, "a"));
+  return { respuesta, recibido: () => texto, seguir, cortar: () => s.destroy() };
 }
