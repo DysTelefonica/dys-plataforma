@@ -15,17 +15,17 @@ const PASES = {
 const BUSCAR = "Buscar no conformidad";
 /** Los de «Proyectos» que todavía no están. */
 const PROYECTOS = ["Nueva no conformidad", "Seguimiento", "Tipos", "Informe indicador"];
-const AUDITORIAS = [
-  "Buscar auditorías",
-  "Buscar NC auditorías",
-  "Seguimiento",
-  "Nueva auditoría",
-  "Nueva NC de auditoría",
-];
+/** Las de «Auditorías» que ya están: su dirección y el título de su página. */
+const BUSCAR_AUDITORIAS = [
+  ["Buscar auditorías", "auditorias", "Auditorías"],
+  ["Buscar NC auditorías", "nc-auditoria", "No conformidades de auditoría"],
+] as const;
+const AUDITORIAS = ["Seguimiento", "Nueva auditoría", "Nueva NC de auditoría"];
 const conNota = (nombres: string[], nota = PROXIMAMENTE) => nombres.map((n) => `${n}${nota}`);
 const MENU_COMPLETO = [
   BUSCAR,
   ...conNota(PROYECTOS),
+  ...BUSCAR_AUDITORIAS.map(([nombre]) => nombre),
   ...conNota(AUDITORIAS),
   `Ayuda${PROXIMAMENTE}`,
   "Catálogo de funciones",
@@ -85,8 +85,27 @@ for (const [i, nombre] of PROYECTOS.entries()) {
   });
 }
 
+for (const [i, [nombre, ruta, cabecera]] of BUSCAR_AUDITORIAS.entries()) {
+  const id = `MU0${i + 6}`;
+  test(titulo(id), async ({ page: p, abrir }) => {
+    for (const papel of ["administrador", "calidad"] as const) {
+      const puerta = await abrir(PASES[papel]);
+      await entrar(p, puerta);
+      const entrada = grupo(p, "Auditorías").getByRole("link", { name: nombre, exact: true });
+      await entrada.click();
+      await expect(p.getByRole("heading", { name: cabecera, exact: true })).toBeVisible();
+      expect(p.url()).toBe(`${puerta.url}/nc/${ruta}`);
+      await expect(entrada).toHaveAttribute("aria-current", "page");
+      await captura(menu(p), id, `-${papel}`);
+    }
+    await entrar(p, await abrir(PASES.tecnico));
+    await expect(menu(p)).not.toContainText(/auditoría/i);
+    await captura(menu(p), id, "-tecnico");
+  });
+}
+
 for (const [i, nombre] of AUDITORIAS.entries()) {
-  const id = `MU${String(i + 6).padStart(2, "0")}`;
+  const id = `MU${String(i + 8).padStart(2, "0")}`;
   test(titulo(id), async ({ page: p, abrir }) => {
     for (const papel of ["administrador", "calidad"] as const) {
       await entrar(p, await abrir(PASES[papel]));

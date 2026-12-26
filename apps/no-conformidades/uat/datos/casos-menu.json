@@ -44,7 +44,7 @@
     "area": "Auditorías",
     "audiencia": "usuario",
     "titulo": "Auditorías: Buscar auditorías",
-    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Auditorías», ENTONCES ven «Buscar auditorías» con «Próximamente», y pulsarla no lleva a ningún sitio; un técnico no la tiene.",
+    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Auditorías», ENTONCES ven «Buscar auditorías» y, al pulsarla, llegan a la lista, y la entrada queda marcada como la actual; un técnico no la tiene.",
     "ref": "NC-112; src/web/Menu.tsx"
   },
   {
@@ -52,7 +52,7 @@
     "area": "Auditorías",
     "audiencia": "usuario",
     "titulo": "Auditorías: Buscar NC auditorías",
-    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Auditorías», ENTONCES ven «Buscar NC auditorías» con «Próximamente», y pulsarla no lleva a ningún sitio; un técnico no la tiene.",
+    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Auditorías», ENTONCES ven «Buscar NC auditorías» y, al pulsarla, llegan a la búsqueda, y la entrada queda marcada como la actual; un técnico no la tiene.",
     "ref": "NC-114; src/web/Menu.tsx"
   },
   {
