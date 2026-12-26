@@ -142,9 +142,10 @@ function estadoDeTareas({ estado }: ConsultaTareas, hoy: string): RawBuilder<Sql
     return sql`t.fechainicio IS NOT NULL AND t.fechafinprevista IS NOT NULL
       AND t.fechafinreal IS NULL`;
   }
+  if (estado === "SINTERMINAR") return sql`t.fechafinreal IS NULL`;
   // constructor.bas:3960 y 3993.
   if (estado === "IRREGULAR") {
-    return sql`n.borrado = 0 AND (
+    return sql`(
       (t.fechainicio IS NULL AND (t.fechafinprevista IS NOT NULL OR t.fechafinreal IS NOT NULL))
       OR (t.fechafinprevista IS NULL AND (t.fechainicio IS NOT NULL OR t.fechafinreal IS NOT NULL)))`;
   }
@@ -215,7 +216,8 @@ const leerTareas = (
       ${o.responsableTarea} AS responsable, ${o.calidad} AS calidad,
       ${estadoTarea(hoy)} AS estado, ${dia(sql`t.fechafinprevista`)} AS prevista`,
     desdeTareas(o, hoy),
-    sql`${filtrar(o, ambito, c, o.responsableTarea)} AND ${estadoDeTareas(c, hoy)}`,
+    // Las de NC borradas no salen nunca; en el Access, sí con algunos filtros (constructor.bas:3502 y 3655).
+    sql`n.borrado = 0 AND ${filtrar(o, ambito, c, o.responsableTarea)} AND ${estadoDeTareas(c, hoy)}`,
     sql`t.fechafinprevista NULLS LAST, t.idaccionrealizada`,
   );
 };
