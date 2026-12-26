@@ -8,14 +8,14 @@ Solo con el pase de la Lanzadera (aplicación `nc`): no hay inicio de sesión ni
 
 Con `DATABASE_URL`, quien usa «Ver como» en la Lanzadera entra en solo lectura con los permisos de la persona vista: un aviso lo dice en pantalla, toda escritura se rechaza (403) y cada petición a la API queda en `noconformidades.auditoria` con los identificadores de las dos personas, nunca sus nombres, y el de correlación, que lleva a su resultado en el registro. A esa tabla la aplicación solo añade filas. Si no se puede anotar, la petición no se atiende (500). Sin `DATABASE_URL` no entra (403), y quien actúa como otra persona no entra nunca (403): antes tiene que salir de ese modo en la Lanzadera.
 
-| Variable         | Valor                                                                                      |
-| ---------------- | ------------------------------------------------------------------------------------------ |
-| `LANZADERA_JWKS` | JSON con las claves públicas de la Lanzadera. Obligatoria fuera de `development` y `test`. |
-| `DATABASE_URL`   | Cadena de conexión de PostgreSQL. Opcional: sin ella no hay búsqueda ni «Ver como».        |
+| Variable         | Valor                                                                                               |
+| ---------------- | --------------------------------------------------------------------------------------------------- |
+| `LANZADERA_JWKS` | JSON con las claves públicas de la Lanzadera. Obligatoria fuera de `development` y `test`.          |
+| `DATABASE_URL`   | Cadena de conexión de PostgreSQL. Opcional: sin ella no hay búsqueda ni «Ver como».                 |
 | `ANEXOS_FS_RAIZ` | Carpeta de los documentos: la «Anexos» del Access. Solo se lee. Opcional: sin ella no se descargan. |
-| `NODE_ENV`       | Sin valor se trata como `production`.                                                      |
-| `PORT`           | Por defecto, 8000.                                                                         |
-| `APP_COMMIT`     | Versión que devuelve `GET /api/healthz`.                                                   |
+| `NODE_ENV`       | Sin valor se trata como `production`.                                                               |
+| `PORT`           | Por defecto, 8000.                                                                                  |
+| `APP_COMMIT`     | Versión que devuelve `GET /api/healthz`.                                                            |
 
 ## Buscar no conformidades de proyecto
 
