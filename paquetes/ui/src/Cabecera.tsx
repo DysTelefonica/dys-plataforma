@@ -1,0 +1,101 @@
+import type { ReactNode } from "react";
+import { Campana, type PropsCampana } from "./Campana";
+import { type Enlace, enlaceHtml } from "./enlace";
+import { TRAZOS_COMUNES, Trazo } from "./Icon";
+import { iniciales } from "./iniciales";
+
+export type PropsCabecera = {
+  /** Dirección del enlace de la marca. */
+  inicio: string;
+  /** Lo que lee el lector de pantalla en el enlace de la marca. */
+  etiquetaInicio: string;
+  /** Icono de la aplicación, dentro del recuadro de la marca. */
+  logo: ReactNode;
+  /** Nombre de la aplicación. */
+  titulo: ReactNode;
+  /** Cómo pintar el enlace de la marca; por defecto, un `<a href>`. */
+  enlace?: Enlace;
+  /** Entre la marca y el hueco: el buscador de la Lanzadera, la navegación de Expedientes. */
+  centro?: ReactNode;
+  /** Botones propios de la aplicación, antes de la campana. */
+  acciones?: ReactNode;
+  avisos: PropsCampana;
+  persona: { nombre: string; detalle: string };
+  /** Sin esta función no hay botón de cambiar contraseña. */
+  onCambiarContrasena?: () => void;
+  /** Sin esta función no hay botón de cerrar sesión. */
+  onSalir?: () => void;
+  saliendo?: boolean;
+  /** Al final de la cabecera: el diálogo de cambiar contraseña. */
+  children?: ReactNode;
+};
+
+/** La cabecera de las aplicaciones: marca, avisos y persona. Solo pinta lo que recibe. */
+export function Cabecera({
+  inicio,
+  etiquetaInicio,
+  logo,
+  titulo,
+  enlace = enlaceHtml,
+  centro,
+  acciones,
+  avisos,
+  persona,
+  onCambiarContrasena,
+  onSalir,
+  saliendo = false,
+  children,
+}: PropsCabecera) {
+  return (
+    <header className="top">
+      {enlace({
+        destino: inicio,
+        className: "brand",
+        ariaLabel: etiquetaInicio,
+        children: (
+          <>
+            <span className="logo">{logo}</span>
+            <span>{titulo}</span>
+          </>
+        ),
+      })}
+      {centro}
+      <span className="grow" />
+      {acciones}
+      <Campana {...avisos} />
+      <div className="me">
+        <span className="av" aria-hidden="true">
+          {iniciales(persona.nombre)}
+        </span>
+        <div className="me-datos">
+          <b>{persona.nombre}</b>
+          <span>{persona.detalle}</span>
+        </div>
+        {onCambiarContrasena && (
+          <button
+            className="iconbtn"
+            type="button"
+            onClick={onCambiarContrasena}
+            title="Cambiar contraseña"
+          >
+            <Trazo d={TRAZOS_COMUNES.lock} />
+            <span className="sr">Cambiar contraseña</span>
+          </button>
+        )}
+        {onSalir && (
+          <button
+            className="iconbtn"
+            type="button"
+            onClick={onSalir}
+            disabled={saliendo}
+            title="Cerrar sesión"
+          >
+            <Trazo d={TRAZOS_COMUNES.logout} />
+            <span className="sr">Cerrar sesión</span>
+          </button>
+        )}
+      </div>
+      {children}
+    </header>
+  );
+}
