@@ -1,11 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import type { Me } from "../shared/me";
 import type { PaginaNc } from "../shared/nc-proyecto";
-import { ErrorApi, fetchNcProyecto, fetchOpcionesNc } from "./api";
+import { ErrorApi, fetchExcelNc, fetchNcProyecto, fetchOpcionesNc } from "./api";
 import { BuscarFiltros } from "./BuscarFiltros";
 import { BuscarTabla } from "./BuscarTabla";
+import { descargar } from "./descarga";
 import {
   aBusqueda,
   aPeticion,
@@ -39,6 +40,12 @@ export function Buscar({ me, caducada }: { me: Me; caducada: boolean }) {
     queryFn: ({ signal }) => fetchNcProyecto(peticion, signal),
     enabled: consulta !== undefined,
   });
+  // Todas las del resultado, no solo la página que se ve.
+  const excel = useMutation({
+    mutationFn: () => fetchExcelNc(aPeticion({ ...consulta, page: undefined, size: undefined })),
+    onSuccess: ({ blob, nombre }) => descargar(blob, nombre),
+  });
+  const errorExcel = excel.error instanceof ErrorApi ? excel.error : undefined;
   // Lo último que se ha visto sigue en pantalla mientras llega lo nuevo, y también si no llega.
   const [visto, setVisto] = useState<PaginaNc>();
   if (lista.data && lista.data !== visto) setVisto(lista.data);
@@ -74,7 +81,15 @@ export function Buscar({ me, caducada }: { me: Me; caducada: boolean }) {
       <div className="ph">
         <h1>No conformidades de proyecto</h1>
         <div className="acciones">
-          <Proximamente texto="Exportar a Excel" icono="file" />
+          <button
+            type="button"
+            className="btn"
+            disabled={excel.isPending || !lista.data?.total}
+            onClick={() => excel.mutate()}
+          >
+            <Icon nombre="file" />
+            {excel.isPending ? "Exportando…" : "Exportar a Excel"}
+          </button>
           <Proximamente texto="Informe Word" icono="file" />
           {me.rol !== "tecnico" && <Proximamente texto="Nueva" icono="plus" />}
         </div>
@@ -92,6 +107,19 @@ export function Buscar({ me, caducada }: { me: Me; caducada: boolean }) {
             <button type="button" className="btn" onClick={reintentar}>
               Reintentar
             </button>
+          </p>
+        )
+      )}
+      {errorExcel?.estado === 401 ? (
+        <SesionCaducada />
+      ) : (
+        excel.error && (
+          <p className="note red" role="alert">
+            <b>
+              {errorExcel?.estado === 400 && errorExcel.texto
+                ? errorExcel.texto
+                : "No se ha podido exportar. Vuelva a intentarlo."}
+            </b>
           </p>
         )
       )}

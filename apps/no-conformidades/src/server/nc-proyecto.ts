@@ -1,10 +1,14 @@
+import { errorDeTope, type LibroXlsx, MAX_FILAS_EXPORTACION, responderXlsx } from "@dys/excel";
 import type { FastifyInstance } from "fastify";
 import { type Kysely, type RawBuilder, type SqlBool, sql } from "kysely";
-import { TITULOS_ESTADO } from "../shared/estado.js";
+import type { ZodError } from "zod";
+import { type EstadoNc, TITULOS_ESTADO } from "../shared/estado.js";
 import {
   ABIERTAS,
   type ColumnaNc,
+  type ConsultaExcel,
   type ConsultaNc,
+  consultaExcelSchema,
   consultaNcSchema,
   type OpcionesNc,
   type PaginaNc,
@@ -23,6 +27,7 @@ export const ID_APLICACION = 8;
 
 const RUTA = "/api/nc-proyecto";
 const RUTA_OPCIONES = "/api/nc-proyecto/opciones";
+const RUTA_EXCEL = "/api/nc-proyecto/exportar.xlsx";
 const SIN_BASE = "La búsqueda no está disponible: esta instalación no tiene base de datos.";
 
 /** Expediente.cls:123-132. */
@@ -48,7 +53,7 @@ const contiene = (columna: RawBuilder<unknown>, texto: string) =>
   sql<SqlBool>`strpos(${plegar(columna)}, ${plegar(sql`${texto}::text`)}) > 0`;
 
 /** Todos los filtros menos el estado, que además se cuenta aparte. Un texto vacío no filtra. */
-function condiciones(c: ConsultaNc): RawBuilder<SqlBool> {
+function condiciones(c: ConsultaExcel): RawBuilder<SqlBool> {
   const cond: RawBuilder<SqlBool>[] = [sql`true`];
   if (c.codigo) cond.push(sql`lower(n.codigonoconformidad) = lower(${c.codigo}::text)`);
   if (c.expediente) cond.push(sql`n.idexpediente = ${c.expediente}`);
@@ -88,7 +93,7 @@ function condiciones(c: ConsultaNc): RawBuilder<SqlBool> {
   return sql`${sql.join(cond, sql` AND `)}`;
 }
 
-function condicionEstado({ estado }: ConsultaNc): RawBuilder<SqlBool> {
+function condicionEstado({ estado }: ConsultaExcel): RawBuilder<SqlBool> {
   if (!estado) return sql`true`;
   return estado === ABIERTAS ? sql`calculo.abierta` : sql`calculo.estado = ${estado}`;
 }
@@ -105,9 +110,20 @@ const ORDEN: Record<ColumnaNc, RawBuilder<unknown>> = {
 
 export const dia = (columna: RawBuilder<unknown>) => sql`to_char(${columna}, 'YYYY-MM-DD')`;
 
+/** La lista del Access lo guarda con esa errata (Form_FormNCProyectoGeneral.form.txt:1656). */
+export const DETECTADO_POR = sql<string>`CASE lower(n.detectadopor) WHEN 'provedor' THEN 'Proveedor'
+  ELSE coalesce(n.detectadopor, '') END`;
+
+const desdeNc = (hoy: string) => sql`noconformidades_legacy.tbnoconformidades n
+  JOIN ${calculoProyecto(hoy)} ON calculo.id = n.idnoconformidad
+  LEFT JOIN expedientes_legacy.tbexpedientes e ON e.idexpediente = n.idexpediente`;
+
+/** El mismo orden en la lista y en el Excel. */
+const ordenar = (c: ConsultaExcel) =>
+  sql`${ORDEN[c.sort]} ${c.dir === "desc" ? sql`DESC` : sql`ASC`} NULLS LAST, n.idnoconformidad`;
+
 async function buscar(db: Kysely<Database>, c: ConsultaNc): Promise<PaginaNc> {
-  const desde = sql`noconformidades_legacy.tbnoconformidades n
-    JOIN ${calculoProyecto(hoyEnMadrid())} ON calculo.id = n.idnoconformidad`;
+  const desde = desdeNc(hoyEnMadrid());
   const donde = condiciones(c);
   const enEstado = condicionEstado(c);
   const [recuento, filas] = await Promise.all([
@@ -124,11 +140,9 @@ async function buscar(db: Kysely<Database>, c: ConsultaNc): Promise<PaginaNc> {
           coalesce(nullif(n.codigonoconformidadasociada, ''), o.codigonoconformidad)
         END AS "vinculadaCon"
       FROM ${desde}
-      LEFT JOIN expedientes_legacy.tbexpedientes e ON e.idexpediente = n.idexpediente
       LEFT JOIN noconformidades_legacy.tbnoconformidades o ON o.idnoconformidad = n.idncasociada
       WHERE ${donde} AND ${enEstado}
-      ORDER BY ${ORDEN[c.sort]} ${c.dir === "desc" ? sql`DESC` : sql`ASC`} NULLS LAST,
-        n.idnoconformidad
+      ORDER BY ${ordenar(c)}
       LIMIT ${c.size} OFFSET ${(c.page - 1) * c.size}`.execute(db),
   ]);
   const { total, todas } = recuento.rows[0] ?? { total: 0, todas: 0 };
@@ -140,6 +154,46 @@ async function buscar(db: Kysely<Database>, c: ConsultaNc): Promise<PaginaNc> {
     enOtrosEstados: c.estado ? todas - total : null,
     items: filas.rows,
   };
+}
+
+/**
+ * Las diez columnas del Access, en su orden y con sus rótulos (FuncionesGenerales.bas:4199). El estado y las fechas de
+ * cierre son los calculados, como en la lista; el Access exporta los guardados.
+ */
+const LIBRO: LibroXlsx = {
+  hoja: "No conformidades de proyecto",
+  columnas: [
+    { cabecera: "Código NC", tipo: "texto", ancho: 14 },
+    { cabecera: "Descripción", tipo: "texto", ancho: 60 },
+    { cabecera: "Expediente", tipo: "texto", ancho: 32 },
+    { cabecera: "Resp. Calidad", tipo: "texto", ancho: 26 },
+    {
+      cabecera: "Estado",
+      tipo: "texto",
+      ancho: 34,
+      convertir: (v) => TITULOS_ESTADO[v as EstadoNc],
+    },
+    { cabecera: "F. Apertura", tipo: "fecha", ancho: 13 },
+    { cabecera: "F. Prev. Cierre", tipo: "fecha", ancho: 15 },
+    { cabecera: "F. Cierre", tipo: "fecha", ancho: 13 },
+    { cabecera: "Tipología", tipo: "texto", ancho: 30 },
+    { cabecera: "Detectado Por", tipo: "texto", ancho: 16 },
+  ],
+};
+
+/** Todas las que cumplen los filtros, hasta el tope; cada fila lleva cuántas son en total. */
+async function filasExcel(db: Kysely<Database>, c: ConsultaExcel, hoy: string) {
+  const { rows } = await sql<Record<string, string | null> & { total: number }>`
+    SELECT n.codigonoconformidad AS c0, n.descripcion AS c1, ${TEXTO_EXPEDIENTE} AS c2,
+      n.responsablecalidad AS c3, calculo.estado AS c4, ${dia(sql`n.fechaapertura`)} AS c5,
+      ${dia(sql`calculo.fprevcierre`)} AS c6, ${dia(sql`calculo.fechacierre`)} AS c7,
+      t.tipologia AS c8, ${DETECTADO_POR} AS c9, (count(*) OVER ())::int AS total
+    FROM ${desdeNc(hoy)}
+    LEFT JOIN noconformidades_legacy.tbtiposncproyectos t ON t.idtipo = n.idtipo
+    WHERE ${condiciones(c)} AND ${condicionEstado(c)}
+    ORDER BY ${ordenar(c)}
+    LIMIT ${MAX_FILAS_EXPORTACION}`.execute(db);
+  return rows;
 }
 
 /** Los valores de las listas del Access, de las mismas tablas. */
@@ -182,9 +236,15 @@ async function leerOpciones(db: Kysely<Database>): Promise<Omit<OpcionesNc, "ini
   };
 }
 
+/** Qué parámetro no vale, nunca lo que se ha escrito en él. */
+const noValidos = (error: ZodError) => {
+  const cuales = new Set(error.issues.map((i) => i.path.join(".") || "consulta"));
+  return `Parámetros no válidos: ${[...cuales].join(", ")}.`;
+};
+
 export function registrarNcProyecto(app: FastifyInstance, db: Kysely<Database> | undefined): void {
   if (!db) {
-    for (const url of [RUTA, RUTA_OPCIONES]) {
+    for (const url of [RUTA, RUTA_OPCIONES, RUTA_EXCEL]) {
       app.get(url, async (_request, reply) => reply.code(503).send({ error: SIN_BASE }));
     }
     return;
@@ -192,12 +252,29 @@ export function registrarNcProyecto(app: FastifyInstance, db: Kysely<Database> |
 
   app.get(RUTA, async (request, reply): Promise<PaginaNc> => {
     const consulta = consultaNcSchema.safeParse(request.query);
-    if (!consulta.success) {
-      // Qué parámetro no vale, nunca lo que se ha escrito en él.
-      const cuales = new Set(consulta.error.issues.map((i) => i.path.join(".") || "consulta"));
-      return reply.code(400).send({ error: `Parámetros no válidos: ${[...cuales].join(", ")}.` });
-    }
+    if (!consulta.success) return reply.code(400).send({ error: noValidos(consulta.error) });
     return buscar(db, consulta.data);
+  });
+
+  // Todos los usuarios, como en el Access (Form_FormNCProyectoGestion.cls:107-144 y 924-933).
+  app.get(RUTA_EXCEL, async (request, reply) => {
+    const consulta = consultaExcelSchema.safeParse(request.query);
+    if (!consulta.success) return reply.code(400).send({ error: noValidos(consulta.error) });
+    const hoy = hoyEnMadrid();
+    const filas = await filasExcel(db, consulta.data, hoy);
+    const total = filas[0]?.total ?? 0;
+    if (total > MAX_FILAS_EXPORTACION) {
+      return reply.code(400).send({ error: errorDeTope(total, "no conformidades") });
+    }
+    app.observability.audit({
+      action: "nc_proyecto.export_xlsx",
+      outcome: "success",
+      resource: { type: "nc_proyecto_export", id: hoy },
+      message: "Project records exported to Excel",
+      details: { row_count: total },
+    });
+    const nombre = `no-conformidades-proyecto-${hoy.replaceAll("-", "")}.xlsx`;
+    return responderXlsx(reply, filas, nombre, LIBRO);
   });
 
   app.get(RUTA_OPCIONES, async ({ identidad }): Promise<OpcionesNc> => {
