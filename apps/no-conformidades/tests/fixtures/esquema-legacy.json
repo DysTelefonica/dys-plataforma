@@ -1,5 +1,5 @@
 {
-  "tbanexos": {
+  "noconformidades_legacy.tbanexos": {
     "columnas": [
       { "nombre": "idanexo", "tipo": "integer", "nulo": false, "defecto": null, "identidad": null },
       {
@@ -55,7 +55,7 @@
       "tbanexos_tbnoconformidadestbanexos": "CREATE INDEX tbanexos_tbnoconformidadestbanexos ON noconformidades_legacy.tbanexos USING btree (idnoconformidad)"
     }
   },
-  "tbanexosauditoria": {
+  "noconformidades_legacy.tbanexosauditoria": {
     "columnas": [
       { "nombre": "idanexo", "tipo": "integer", "nulo": false, "defecto": null, "identidad": null },
       {
@@ -95,7 +95,7 @@
       "tbanexosauditoria_idnoconformidad": "CREATE INDEX tbanexosauditoria_idnoconformidad ON noconformidades_legacy.tbanexosauditoria USING btree (idauditoria)"
     }
   },
-  "tbanexosncauditorias": {
+  "noconformidades_legacy.tbanexosncauditorias": {
     "columnas": [
       { "nombre": "idanexo", "tipo": "integer", "nulo": false, "defecto": null, "identidad": null },
       {
@@ -135,7 +135,7 @@
       "tbanexosncauditorias_idnoconformidad": "CREATE INDEX tbanexosncauditorias_idnoconformidad ON noconformidades_legacy.tbanexosncauditorias USING btree (idnoconformidad)"
     }
   },
-  "tbauditorialog": {
+  "noconformidades_legacy.tbauditorialog": {
     "columnas": [
       { "nombre": "idlog", "tipo": "integer", "nulo": false, "defecto": null, "identidad": null },
       { "nombre": "idnc", "tipo": "integer", "nulo": true, "defecto": null, "identidad": null },
@@ -168,7 +168,7 @@
       "tbauditorialog_idproyecto": "CREATE INDEX tbauditorialog_idproyecto ON noconformidades_legacy.tbauditorialog USING btree (idnc)"
     }
   },
-  "tbauditorias": {
+  "noconformidades_legacy.tbauditorias": {
     "columnas": [
       {
         "nombre": "idauditoria",
@@ -206,7 +206,7 @@
       "tbauditorias_idauditoria": "CREATE INDEX tbauditorias_idauditoria ON noconformidades_legacy.tbauditorias USING btree (idauditoria)"
     }
   },
-  "tbauxpuntonorma": {
+  "noconformidades_legacy.tbauxpuntonorma": {
     "columnas": [
       {
         "nombre": "puntonorma",
@@ -221,7 +221,7 @@
     },
     "indices": {}
   },
-  "tbcacheindicadoresproyectodetalle": {
+  "noconformidades_legacy.tbcacheindicadoresproyectodetalle": {
     "columnas": [
       {
         "nombre": "idcachedetalle",
@@ -396,7 +396,7 @@
       "tbcacheindicadoresproyectodetalle_ix_tbcacheindicadore_7c2c018a": "CREATE INDEX tbcacheindicadoresproyectodetalle_ix_tbcacheindicadore_7c2c018a ON noconformidades_legacy.tbcacheindicadoresproyectodetalle USING btree (idnoconformidad)"
     }
   },
-  "tbcacheindicadoresproyectoheader": {
+  "noconformidades_legacy.tbcacheindicadoresproyectoheader": {
     "columnas": [
       {
         "nombre": "idcacheindicadorproyecto",
@@ -439,7 +439,7 @@
     },
     "indices": {}
   },
-  "tbcachelistadonc": {
+  "noconformidades_legacy.tbcachelistadonc": {
     "columnas": [
       {
         "nombre": "idnoconformidad",
@@ -572,7 +572,7 @@
       "tbcachelistadonc_pk_tbcachelistadonc": "CREATE UNIQUE INDEX tbcachelistadonc_pk_tbcachelistadonc ON noconformidades_legacy.tbcachelistadonc USING btree (idnoconformidad)"
     }
   },
-  "tbcachencproyecto": {
+  "noconformidades_legacy.tbcachencproyecto": {
     "columnas": [
       {
         "nombre": "idnoconformidad",
@@ -634,7 +634,7 @@
       "tbcachencproyecto_idxusuariocache": "CREATE INDEX tbcachencproyecto_idxusuariocache ON noconformidades_legacy.tbcachencproyecto USING btree (usuariocache)"
     }
   },
-  "tbconexiones": {
+  "noconformidades_legacy.tbconexiones": {
     "columnas": [
       {
         "nombre": "usuario",
@@ -684,7 +684,7 @@
     },
     "indices": {}
   },
-  "tbconfiguracion": {
+  "noconformidades_legacy.tbconfiguracion": {
     "columnas": [
       { "nombre": "id", "tipo": "integer", "nulo": false, "defecto": null, "identidad": null },
       {
@@ -722,7 +722,7 @@
     },
     "indices": {}
   },
-  "tbconsultasporfechas": {
+  "noconformidades_legacy.tbconsultasporfechas": {
     "columnas": [
       {
         "nombre": "descripcion",
@@ -737,7 +737,7 @@
     },
     "indices": {}
   },
-  "tbdocumentosauditorias": {
+  "noconformidades_legacy.tbdocumentosauditorias": {
     "columnas": [
       {
         "nombre": "iddocumento",
@@ -806,7 +806,7 @@
       "tbdocumentosauditorias_tbnoconformidadesauditoriatbdoc_11794232": "CREATE INDEX tbdocumentosauditorias_tbnoconformidadesauditoriatbdoc_11794232 ON noconformidades_legacy.tbdocumentosauditorias USING btree (idnoconformidad)"
     }
   },
-  "tbherramientadocayuda": {
+  "noconformidades_legacy.tbherramientadocayuda": {
     "columnas": [
       {
         "nombre": "nombreformulario",
@@ -828,7 +828,7 @@
     },
     "indices": {}
   },
-  "tblog": {
+  "noconformidades_legacy.tblog": {
     "columnas": [
       { "nombre": "idlog", "tipo": "integer", "nulo": false, "defecto": null, "identidad": null },
       { "nombre": "idnc", "tipo": "integer", "nulo": true, "defecto": null, "identidad": null },
@@ -861,7 +861,7 @@
       "tblog_idproyecto": "CREATE INDEX tblog_idproyecto ON noconformidades_legacy.tblog USING btree (idnc)"
     }
   },
-  "tblogauditoria": {
+  "noconformidades_legacy.tblogauditoria": {
     "columnas": [
       { "nombre": "idlog", "tipo": "integer", "nulo": false, "defecto": null, "identidad": null },
       { "nombre": "idnc", "tipo": "integer", "nulo": true, "defecto": null, "identidad": null },
@@ -894,7 +894,7 @@
       "tblogauditoria_idproyecto": "CREATE INDEX tblogauditoria_idproyecto ON noconformidades_legacy.tblogauditoria USING btree (idnc)"
     }
   },
-  "tblogcache": {
+  "noconformidades_legacy.tblogcache": {
     "columnas": [
       {
         "nombre": "idlog",
@@ -960,7 +960,7 @@
       "tblogcache_idxlogcache_usuario": "CREATE INDEX tblogcache_idxlogcache_usuario ON noconformidades_legacy.tblogcache USING btree (usuario)"
     }
   },
-  "tbncaccioncorrectivas": {
+  "noconformidades_legacy.tbncaccioncorrectivas": {
     "columnas": [
       {
         "nombre": "idaccioncorrectiva",
@@ -1039,7 +1039,7 @@
       "tbncaccioncorrectivas_tbnoconformidadestbncaccioncorrectivas": "CREATE INDEX tbncaccioncorrectivas_tbnoconformidadestbncaccioncorrectivas ON noconformidades_legacy.tbncaccioncorrectivas USING btree (idnoconformidad)"
     }
   },
-  "tbncaccionesrealizadas": {
+  "noconformidades_legacy.tbncaccionesrealizadas": {
     "columnas": [
       {
         "nombre": "idaccionrealizada",
@@ -1117,7 +1117,7 @@
       "tbncaccionesrealizadas_tbncaccioncorrectivastbncaccion_cb82a6e6": "CREATE INDEX tbncaccionesrealizadas_tbncaccioncorrectivastbncaccion_cb82a6e6 ON noconformidades_legacy.tbncaccionesrealizadas USING btree (idaccioncorrectiva)"
     }
   },
-  "tbncaravisos": {
+  "noconformidades_legacy.tbncaravisos": {
     "columnas": [
       { "nombre": "id", "tipo": "integer", "nulo": false, "defecto": null, "identidad": null },
       { "nombre": "idar", "tipo": "integer", "nulo": true, "defecto": null, "identidad": null },
@@ -1158,7 +1158,7 @@
       "tbncaravisos_idar": "CREATE INDEX tbncaravisos_idar ON noconformidades_legacy.tbncaravisos USING btree (idar)"
     }
   },
-  "tbncauditoriaaccioncorrectivas": {
+  "noconformidades_legacy.tbncauditoriaaccioncorrectivas": {
     "columnas": [
       {
         "nombre": "idaccioncorrectiva",
@@ -1231,7 +1231,7 @@
       "tbncauditoriaaccioncorrectivas_tbnoconformidadesaudito_905f3e0f": "CREATE INDEX tbncauditoriaaccioncorrectivas_tbnoconformidadesaudito_905f3e0f ON noconformidades_legacy.tbncauditoriaaccioncorrectivas USING btree (id)"
     }
   },
-  "tbncauditoriaaccionesrealizadas": {
+  "noconformidades_legacy.tbncauditoriaaccionesrealizadas": {
     "columnas": [
       {
         "nombre": "idaccionrealizada",
@@ -1309,7 +1309,7 @@
       "tbncauditoriaaccionesrealizadas_tbncauditoriaaccioncor_2096eaff": "CREATE INDEX tbncauditoriaaccionesrealizadas_tbncauditoriaaccioncor_2096eaff ON noconformidades_legacy.tbncauditoriaaccionesrealizadas USING btree (idaccioncorrectiva)"
     }
   },
-  "tbncdocumentos": {
+  "noconformidades_legacy.tbncdocumentos": {
     "columnas": [
       {
         "nombre": "iddocumento",
@@ -1367,7 +1367,7 @@
       "tbncdocumentos_tbnoconformidadestbncdocumentos": "CREATE INDEX tbncdocumentos_tbnoconformidadestbncdocumentos ON noconformidades_legacy.tbncdocumentos USING btree (idnoconformidad)"
     }
   },
-  "tbncinformacionrac": {
+  "noconformidades_legacy.tbncinformacionrac": {
     "columnas": [
       {
         "nombre": "idinformacionrac",
@@ -1430,7 +1430,7 @@
       "tbncinformacionrac_tbnoconformidadestbncinformacionrac": "CREATE INDEX tbncinformacionrac_tbnoconformidadestbncinformacionrac ON noconformidades_legacy.tbncinformacionrac USING btree (idnoconformidad)"
     }
   },
-  "tbncinformacionracanexos": {
+  "noconformidades_legacy.tbncinformacionracanexos": {
     "columnas": [
       {
         "nombre": "idanexoinformacionrac",
@@ -1472,7 +1472,7 @@
       "tbncinformacionracanexos_tbncinformacionractbncinforma_6752235f": "CREATE INDEX tbncinformacionracanexos_tbncinformacionractbncinforma_6752235f ON noconformidades_legacy.tbncinformacionracanexos USING btree (idinformacionrac)"
     }
   },
-  "tbnoconformidades": {
+  "noconformidades_legacy.tbnoconformidades": {
     "columnas": [
       {
         "nombre": "idnoconformidad",
@@ -1769,7 +1769,7 @@
       "tbnoconformidades_idtipo": "CREATE INDEX tbnoconformidades_idtipo ON noconformidades_legacy.tbnoconformidades USING btree (idtipo)"
     }
   },
-  "tbnoconformidadesauditoria": {
+  "noconformidades_legacy.tbnoconformidadesauditoria": {
     "columnas": [
       { "nombre": "id", "tipo": "integer", "nulo": false, "defecto": null, "identidad": null },
       {
@@ -1936,7 +1936,7 @@
       "tbnoconformidadesauditoria_tbauditoriastbnoconformidad_546e682e": "CREATE INDEX tbnoconformidadesauditoria_tbauditoriastbnoconformidad_546e682e ON noconformidades_legacy.tbnoconformidadesauditoria USING btree (idauditoria)"
     }
   },
-  "tbnoconformidadesingresoporlotesdetalle": {
+  "noconformidades_legacy.tbnoconformidadesingresoporlotesdetalle": {
     "columnas": [
       {
         "nombre": "idloteexcel",
@@ -2062,7 +2062,7 @@
       "tbnoconformidadesingresoporlotesdetalle_idloteexcel": "CREATE INDEX tbnoconformidadesingresoporlotesdetalle_idloteexcel ON noconformidades_legacy.tbnoconformidadesingresoporlotesdetalle USING btree (idloteexcel)"
     }
   },
-  "tbnoconformidadesingresoporlotesprincipal": {
+  "noconformidades_legacy.tbnoconformidadesingresoporlotesprincipal": {
     "columnas": [
       {
         "nombre": "idloteexcel",
@@ -2114,7 +2114,7 @@
       "tbnoconformidadesingresoporlotesprincipal_idloteexcel": "CREATE INDEX tbnoconformidadesingresoporlotesprincipal_idloteexcel ON noconformidades_legacy.tbnoconformidadesingresoporlotesprincipal USING btree (idloteexcel)"
     }
   },
-  "tbnoconformidadesingresoporlotestemporal": {
+  "noconformidades_legacy.tbnoconformidadesingresoporlotestemporal": {
     "columnas": [
       { "nombre": "idtmp", "tipo": "integer", "nulo": false, "defecto": "0", "identidad": null },
       {
@@ -2229,7 +2229,7 @@
       "tbnoconformidadesingresoporlotestemporal_idloteexcel": "CREATE INDEX tbnoconformidadesingresoporlotestemporal_idloteexcel ON noconformidades_legacy.tbnoconformidadesingresoporlotestemporal USING btree (idtmp)"
     }
   },
-  "tbreplanificacionesauditoria": {
+  "noconformidades_legacy.tbreplanificacionesauditoria": {
     "columnas": [
       {
         "nombre": "idreplanificacion",
@@ -2290,7 +2290,7 @@
       "tbreplanificacionesauditoria_idreplanificacion": "CREATE INDEX tbreplanificacionesauditoria_idreplanificacion ON noconformidades_legacy.tbreplanificacionesauditoria USING btree (idreplanificacion)"
     }
   },
-  "tbreplanificacionesproyecto": {
+  "noconformidades_legacy.tbreplanificacionesproyecto": {
     "columnas": [
       {
         "nombre": "idreplanificacion",
@@ -2374,7 +2374,7 @@
       "tbreplanificacionesproyecto_tbncaccionesrealizadastbre_961fee37": "CREATE INDEX tbreplanificacionesproyecto_tbncaccionesrealizadastbre_961fee37 ON noconformidades_legacy.tbreplanificacionesproyecto USING btree (idaccionrealizada)"
     }
   },
-  "tbtareasexplicaciones": {
+  "noconformidades_legacy.tbtareasexplicaciones": {
     "columnas": [
       {
         "nombre": "nodotarea",
@@ -2397,7 +2397,7 @@
     },
     "indices": {}
   },
-  "tbtipologia": {
+  "noconformidades_legacy.tbtipologia": {
     "columnas": [
       {
         "nombre": "codtipologia",
@@ -2421,7 +2421,7 @@
       "tbtipologia_idtipologia": "CREATE INDEX tbtipologia_idtipologia ON noconformidades_legacy.tbtipologia USING btree (codtipologia)"
     }
   },
-  "tbtiposncproyectos": {
+  "noconformidades_legacy.tbtiposncproyectos": {
     "columnas": [
       { "nombre": "idtipo", "tipo": "integer", "nulo": false, "defecto": null, "identidad": null },
       {
@@ -2437,6 +2437,1755 @@
     },
     "indices": {
       "tbtiposncproyectos_idtipologia": "CREATE INDEX tbtiposncproyectos_idtipologia ON noconformidades_legacy.tbtiposncproyectos USING btree (idtipo)"
+    }
+  },
+  "expedientes_legacy.tbexpedientes": {
+    "columnas": [
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": "BY DEFAULT"
+      },
+      {
+        "nombre": "idexpedientepadre",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "ordinale2e",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nemotecnico",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      { "nombre": "titulo", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "importelicitacion",
+        "tipo": "double precision",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "importecontratacion",
+        "tipo": "double precision",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "codproyecto",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "codexp",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "codexplargo",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "cods4h",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechainiciocontrato",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechafincontrato",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechafingarantia",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "esam",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "eslote",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "esbasado",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "esexpediente",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "ordinal",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "idgradoclasificacion",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "idorganocontratacion",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "idoficinaprograma",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "idejercito",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "accesosharepoint",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "observaciones",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechacreacion",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "idusuariocreacion",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechaultimocambio",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "idusuarioultimocambio",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      { "nombre": "idestado", "tipo": "integer", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "ambito",
+        "tipo": "character varying(10)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "npedido",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "idresponsablecalidad",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "adjudicado",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "enperiododeadjudicacion",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "tipo",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "tipoinforme",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "agedysaplica",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "agedysgenerico",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "hpsaplica",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "cadenapecal",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "pecal",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "postagedo",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechapreoferta",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "aplicaestado",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechainiciolicitacion",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechaoferta",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechaadjudicacion",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechafirmacontrato",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "garantiameses",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechacertificacion",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechaperdida",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechadesestimada",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "estado",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "codigoactividad",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "aplicatareas4h",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "contratistaprincipal",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "idresponsableseguridad",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "objetocontrato",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "hashactual",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "hashultimaexportacion",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      }
+    ],
+    "restricciones": {
+      "tbexpedientes_primarykey": "PRIMARY KEY (idexpediente)"
+    },
+    "indices": {
+      "tbexpedientes_idejercito": "CREATE INDEX tbexpedientes_idejercito ON expedientes_legacy.tbexpedientes USING btree (idejercito)",
+      "tbexpedientes_idestado": "CREATE INDEX tbexpedientes_idestado ON expedientes_legacy.tbexpedientes USING btree (idestado)",
+      "tbexpedientes_idexpediente": "CREATE INDEX tbexpedientes_idexpediente ON expedientes_legacy.tbexpedientes USING btree (idexpediente)",
+      "tbexpedientes_idexpediente1": "CREATE INDEX tbexpedientes_idexpediente1 ON expedientes_legacy.tbexpedientes USING btree (idexpedientepadre)",
+      "tbexpedientes_idgradoclasificacion": "CREATE INDEX tbexpedientes_idgradoclasificacion ON expedientes_legacy.tbexpedientes USING btree (idgradoclasificacion)",
+      "tbexpedientes_idoficinaprograma": "CREATE INDEX tbexpedientes_idoficinaprograma ON expedientes_legacy.tbexpedientes USING btree (idoficinaprograma)",
+      "tbexpedientes_idorganocontratacion": "CREATE INDEX tbexpedientes_idorganocontratacion ON expedientes_legacy.tbexpedientes USING btree (idorganocontratacion)",
+      "tbexpedientes_idresponsablecalidad": "CREATE INDEX tbexpedientes_idresponsablecalidad ON expedientes_legacy.tbexpedientes USING btree (idresponsableseguridad)",
+      "tbexpedientes_idusuario": "CREATE INDEX tbexpedientes_idusuario ON expedientes_legacy.tbexpedientes USING btree (idresponsablecalidad)",
+      "tbexpedientes_unico": "CREATE UNIQUE INDEX tbexpedientes_unico ON expedientes_legacy.tbexpedientes USING btree (ordinale2e)"
+    }
+  },
+  "expedientes_legacy.tbexpedientesjuridicas": {
+    "columnas": [
+      {
+        "nombre": "idexpedientejuridica",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": "0",
+        "identidad": null
+      },
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": "0",
+        "identidad": null
+      },
+      {
+        "nombre": "idjuridica",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": "0",
+        "identidad": null
+      },
+      {
+        "nombre": "idsuministrador",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "contratistaprincipal",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "subcontratista",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      }
+    ],
+    "restricciones": {
+      "tbexpedientesjuridicas_primarykey": "PRIMARY KEY (idexpedientejuridica)",
+      "fk_tbexpedientestbexpedientesjuridicas": "FOREIGN KEY (idexpediente) REFERENCES expedientes_legacy.tbexpedientes(idexpediente) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    "indices": {
+      "tbexpedientesjuridicas_idexpediente": "CREATE INDEX tbexpedientesjuridicas_idexpediente ON expedientes_legacy.tbexpedientesjuridicas USING btree (idexpediente)",
+      "tbexpedientesjuridicas_idexpedientejuridica": "CREATE INDEX tbexpedientesjuridicas_idexpedientejuridica ON expedientes_legacy.tbexpedientesjuridicas USING btree (idexpedientejuridica)",
+      "tbexpedientesjuridicas_idjuridica": "CREATE INDEX tbexpedientesjuridicas_idjuridica ON expedientes_legacy.tbexpedientesjuridicas USING btree (idjuridica)",
+      "tbexpedientesjuridicas_idsuministrador": "CREATE INDEX tbexpedientesjuridicas_idsuministrador ON expedientes_legacy.tbexpedientesjuridicas USING btree (idsuministrador)",
+      "tbexpedientesjuridicas_sec": "CREATE UNIQUE INDEX tbexpedientesjuridicas_sec ON expedientes_legacy.tbexpedientesjuridicas USING btree (idexpediente, idjuridica)",
+      "tbexpedientesjuridicas_tbexpedientestbexpedientesjuridicas": "CREATE INDEX tbexpedientesjuridicas_tbexpedientestbexpedientesjuridicas ON expedientes_legacy.tbexpedientesjuridicas USING btree (idexpediente)"
+    }
+  },
+  "expedientes_legacy.tbexpedientesresponsables": {
+    "columnas": [
+      {
+        "nombre": "idexpedienteresponsable",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": "BY DEFAULT"
+      },
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "idusuario",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "correosiempre",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "esjefeproyecto",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "espreventa",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      }
+    ],
+    "restricciones": {
+      "tbexpedientesresponsables_primarykey": "PRIMARY KEY (idexpedienteresponsable)",
+      "fk_tbexpedientestbexpedientesresponsables": "FOREIGN KEY (idexpediente) REFERENCES expedientes_legacy.tbexpedientes(idexpediente) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    "indices": {
+      "tbexpedientesresponsables_idexpediente": "CREATE INDEX tbexpedientesresponsables_idexpediente ON expedientes_legacy.tbexpedientesresponsables USING btree (idexpediente)",
+      "tbexpedientesresponsables_idexpedienteresponasble": "CREATE INDEX tbexpedientesresponsables_idexpedienteresponasble ON expedientes_legacy.tbexpedientesresponsables USING btree (idexpedienteresponsable)",
+      "tbexpedientesresponsables_idusuario": "CREATE INDEX tbexpedientesresponsables_idusuario ON expedientes_legacy.tbexpedientesresponsables USING btree (idusuario)",
+      "tbexpedientesresponsables_sec": "CREATE INDEX tbexpedientesresponsables_sec ON expedientes_legacy.tbexpedientesresponsables USING btree (idexpediente, idusuario)",
+      "tbexpedientesresponsables_tbexpedientestbexpedientesre_1b7ae1d5": "CREATE INDEX tbexpedientesresponsables_tbexpedientestbexpedientesre_1b7ae1d5 ON expedientes_legacy.tbexpedientesresponsables USING btree (idexpediente)"
+    }
+  },
+  "expedientes_legacy.tbjuridicas": {
+    "columnas": [
+      {
+        "nombre": "idjuridica",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "juridica",
+        "tipo": "character varying(255)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
+      { "nombre": "descripcion", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "idsuministrador",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      }
+    ],
+    "restricciones": {
+      "tbjuridicas_primarykey": "PRIMARY KEY (idjuridica)"
+    },
+    "indices": {
+      "tbjuridicas_idjuridica": "CREATE INDEX tbjuridicas_idjuridica ON expedientes_legacy.tbjuridicas USING btree (idjuridica)",
+      "tbjuridicas_idsuministrador": "CREATE INDEX tbjuridicas_idsuministrador ON expedientes_legacy.tbjuridicas USING btree (idsuministrador)",
+      "tbjuridicas_juridica": "CREATE UNIQUE INDEX tbjuridicas_juridica ON expedientes_legacy.tbjuridicas USING btree (juridica)"
+    }
+  },
+  "gestion_riesgos_legacy.tbproyectos": {
+    "columnas": [
+      {
+        "nombre": "idproyecto",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": "BY DEFAULT"
+      },
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": "0",
+        "identidad": null
+      },
+      {
+        "nombre": "proyecto",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "juridica",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nombreproyecto",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "cliente",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechaprevistacierre",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechacierre",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fecharegistroinicial",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "elaborado",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "revisado",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "aprobado",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "codigodocumento",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "parainformeavisos",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechafirmacontrato",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "riesgosdelaoferta",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "riesgosdelsubcontratista",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nombreusuariocalidad",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "enute",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechamaxproximapublicacion",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "requiereriesgodebiblioteca",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "correorac",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      { "nombre": "ordinal", "tipo": "integer", "nulo": true, "defecto": "0", "identidad": null },
+      {
+        "nombre": "cadenanombreautorizados",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nombreparanodo",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      }
+    ],
+    "restricciones": {
+      "tbproyectos_primarykey": "PRIMARY KEY (idproyecto)"
+    },
+    "indices": {
+      "tbproyectos_iddocumento": "CREATE INDEX tbproyectos_iddocumento ON gestion_riesgos_legacy.tbproyectos USING btree (idproyecto)",
+      "tbproyectos_idexpediente": "CREATE INDEX tbproyectos_idexpediente ON gestion_riesgos_legacy.tbproyectos USING btree (idexpediente)"
+    }
+  },
+  "gestion_riesgos_legacy.tbproyectosediciones": {
+    "columnas": [
+      {
+        "nombre": "idedicion",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": "BY DEFAULT"
+      },
+      {
+        "nombre": "idproyecto",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechaedicion",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "edicion",
+        "tipo": "smallint",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "elaborado",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "revisado",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "aprobado",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechapublicacion",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "entregadoaclienteorac",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      { "nombre": "comentarios", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "permitidoimprimirexcel",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "iddocumentoagedo",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nombrearchivoinforme",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechamaxproximapublicacion",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechapreparadaparapublicar",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "usuarioproponepublicar",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "propuestarechazadaporcalidadfecha",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "propuestarechazadaporcalidadmotivo",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "usuariocalidadrechazapropuesta",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "notascalidadparapublicar",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechaultimocambio",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "usuarioultimocambio",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "propuestaesultimaedicion",
+        "tipo": "smallint",
+        "nulo": false,
+        "defecto": "0",
+        "identidad": null
+      }
+    ],
+    "restricciones": {
+      "tbproyectosediciones_propuestaesultimaedicion_ck": "CHECK ((propuestaesultimaedicion = ANY (ARRAY[0, '-1'::integer])))",
+      "tbproyectosediciones_primarykey": "PRIMARY KEY (idedicion)",
+      "fk_{f7ae798a-e400-4a5f-96e2-2cac0f15f996}": "FOREIGN KEY (idproyecto) REFERENCES gestion_riesgos_legacy.tbproyectos(idproyecto) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    "indices": {
+      "tbproyectosediciones_iddocumentoagedo": "CREATE INDEX tbproyectosediciones_iddocumentoagedo ON gestion_riesgos_legacy.tbproyectosediciones USING btree (iddocumentoagedo)",
+      "tbproyectosediciones_idedicion": "CREATE INDEX tbproyectosediciones_idedicion ON gestion_riesgos_legacy.tbproyectosediciones USING btree (idedicion)",
+      "tbproyectosediciones_idproyecto": "CREATE INDEX tbproyectosediciones_idproyecto ON gestion_riesgos_legacy.tbproyectosediciones USING btree (idproyecto)",
+      "tbproyectosediciones_secundaria": "CREATE UNIQUE INDEX tbproyectosediciones_secundaria ON gestion_riesgos_legacy.tbproyectosediciones USING btree (idedicion, idproyecto)",
+      "tbproyectosediciones_{f7ae798a-e400-4a5f-96e2-2cac0f15f996}": "CREATE INDEX \"tbproyectosediciones_{f7ae798a-e400-4a5f-96e2-2cac0f15f996}\" ON gestion_riesgos_legacy.tbproyectosediciones USING btree (idproyecto)"
+    }
+  },
+  "gestion_riesgos_legacy.tbriesgos": {
+    "columnas": [
+      {
+        "nombre": "idriesgo",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": "BY DEFAULT"
+      },
+      {
+        "nombre": "idedicion",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "codigounico",
+        "tipo": "character varying(255)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "codigoriesgo",
+        "tipo": "character varying(5)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechadetectado",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "detectadopor",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "entidaddetecta",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "plazo",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "calidad",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "coste",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "impactoglobal",
+        "tipo": "character varying(15)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "vulnerabilidad",
+        "tipo": "character varying(15)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "valoracion",
+        "tipo": "character varying(15)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "mitigacion",
+        "tipo": "character varying(15)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "contingencia",
+        "tipo": "character varying(15)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "requiereplancontingencia",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      { "nombre": "descripcion", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
+      { "nombre": "causaraiz", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "estado",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechaestado",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "priorizacion",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechamaterializado",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fecharetirado",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechacerrado",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechamitigacionaceptar",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "justificacionaceptacionriesgo",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechajustificacionaceptacionriesgo",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechaaprobacionaceptacionporcalidad",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fecharechazoaceptacionporcalidad",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "justificacionretiroriesgo",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechajustificacionretiroriesgo",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechaaprobacionretiroporcalidad",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fecharechazoretiroporcalidad",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "requiereriesgodebiblioteca",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "codriesgobiblioteca",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "riesgopendienteretipificacion",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechariesgopararetipificar",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechariesgoretipificado",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "diassinrespuestacalidadaceptacion",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "diassinrespuestacalidadretiro",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "diassinrespuestacalidadretipificacion",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "origen",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "hayerrorenriesgo",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nombrenododesc",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nombrenodoestado",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nombreicono",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "coloricono",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "idriesgoprincipal",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      }
+    ],
+    "restricciones": {
+      "tbriesgos_primarykey": "PRIMARY KEY (idriesgo)",
+      "fk_{8ccf7a24-79d6-4965-b15b-f4e3a6e73f15}": "FOREIGN KEY (idedicion) REFERENCES gestion_riesgos_legacy.tbproyectosediciones(idedicion) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    "indices": {
+      "tbriesgos_codigounico": "CREATE INDEX tbriesgos_codigounico ON gestion_riesgos_legacy.tbriesgos USING btree (codigounico)",
+      "tbriesgos_idedicion": "CREATE INDEX tbriesgos_idedicion ON gestion_riesgos_legacy.tbriesgos USING btree (idedicion)",
+      "tbriesgos_idriesgo": "CREATE INDEX tbriesgos_idriesgo ON gestion_riesgos_legacy.tbriesgos USING btree (idriesgo)",
+      "tbriesgos_idx_riesgoprincipal": "CREATE INDEX tbriesgos_idx_riesgoprincipal ON gestion_riesgos_legacy.tbriesgos USING btree (idriesgoprincipal)",
+      "tbriesgos_secundaria": "CREATE UNIQUE INDEX tbriesgos_secundaria ON gestion_riesgos_legacy.tbriesgos USING btree (idriesgo, idedicion)",
+      "tbriesgos_tercera": "CREATE INDEX tbriesgos_tercera ON gestion_riesgos_legacy.tbriesgos USING btree (idedicion, codigoriesgo)",
+      "tbriesgos_{8ccf7a24-79d6-4965-b15b-f4e3a6e73f15}": "CREATE INDEX \"tbriesgos_{8ccf7a24-79d6-4965-b15b-f4e3a6e73f15}\" ON gestion_riesgos_legacy.tbriesgos USING btree (idedicion)"
+    }
+  },
+  "gestion_riesgos_legacy.tbriesgosnc": {
+    "columnas": [
+      { "nombre": "id", "tipo": "integer", "nulo": false, "defecto": null, "identidad": null },
+      { "nombre": "idriesgo", "tipo": "integer", "nulo": true, "defecto": null, "identidad": null },
+      { "nombre": "idnc", "tipo": "integer", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "fecharegistro",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "paranc",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechadecison",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      }
+    ],
+    "restricciones": {
+      "tbriesgosnc_primarykey": "PRIMARY KEY (id)"
+    },
+    "indices": {
+      "tbriesgosnc_id": "CREATE INDEX tbriesgosnc_id ON gestion_riesgos_legacy.tbriesgosnc USING btree (id)",
+      "tbriesgosnc_idnc": "CREATE INDEX tbriesgosnc_idnc ON gestion_riesgos_legacy.tbriesgosnc USING btree (idnc)",
+      "tbriesgosnc_idriesgo": "CREATE INDEX tbriesgosnc_idriesgo ON gestion_riesgos_legacy.tbriesgosnc USING btree (idriesgo)"
+    }
+  },
+  "lanzadera_legacy.tbaplicaciones": {
+    "columnas": [
+      {
+        "nombre": "idaplicacion",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nombreaplicacion",
+        "tipo": "character varying(255)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nombrecorto",
+        "tipo": "character varying(255)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nombreejecutable",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nombrearchivodatos",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "pass",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nombrecarpeta",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nombrefuncionpublicacion",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nombrecarpetatemporal",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "tituloaplicacion",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nombreiconoparaarbol",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nombreicono",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nombreiconolanzadera",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "ejecucionenoficina",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nombrecarpetadocumentacion",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nombredirectorioiconos",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nombredirectorioayuda",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nombredirectoriorecursos",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "urldirectorioiconoaplicacion",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "enpruebas",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "coniconoenlanzadera",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      { "nombre": "comando", "tipo": "text", "nulo": true, "defecto": null, "identidad": null }
+    ],
+    "restricciones": {
+      "tbaplicaciones_primarykey": "PRIMARY KEY (idaplicacion)"
+    },
+    "indices": {
+      "tbaplicaciones_idaplicacion": "CREATE INDEX tbaplicaciones_idaplicacion ON lanzadera_legacy.tbaplicaciones USING btree (idaplicacion)",
+      "tbaplicaciones_nombreaplicacion": "CREATE UNIQUE INDEX tbaplicaciones_nombreaplicacion ON lanzadera_legacy.tbaplicaciones USING btree (nombreaplicacion)",
+      "tbaplicaciones_nombreaplicacion1": "CREATE UNIQUE INDEX tbaplicaciones_nombreaplicacion1 ON lanzadera_legacy.tbaplicaciones USING btree (nombrecorto)"
+    }
+  },
+  "lanzadera_legacy.tbusuariosaplicaciones": {
+    "columnas": [
+      {
+        "nombre": "correousuario",
+        "tipo": "character varying(255)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "password",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "usuariored",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nombre",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "matricula",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechaalta",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "activado",
+        "tipo": "smallint",
+        "nulo": false,
+        "defecto": "0",
+        "identidad": null
+      },
+      {
+        "nombre": "fechaproximocambiocontrasenia",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechaultimaconexion",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "tienequecambiarlacontrasenia",
+        "tipo": "smallint",
+        "nulo": false,
+        "defecto": "0",
+        "identidad": null
+      },
+      {
+        "nombre": "telefono",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "movil",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "observaciones",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "usuarioimborrable",
+        "tipo": "smallint",
+        "nulo": false,
+        "defecto": "0",
+        "identidad": null
+      },
+      {
+        "nombre": "esadministrador",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "permisosasignados",
+        "tipo": "smallint",
+        "nulo": false,
+        "defecto": "0",
+        "identidad": null
+      },
+      {
+        "nombre": "fechabaja",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "passwordnuncacaduca",
+        "tipo": "smallint",
+        "nulo": false,
+        "defecto": "0",
+        "identidad": null
+      },
+      {
+        "nombre": "mantenerlanzaderaabierta",
+        "tipo": "smallint",
+        "nulo": false,
+        "defecto": "0",
+        "identidad": null
+      },
+      {
+        "nombre": "passincialplana",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "usuariossid",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "id",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": "BY DEFAULT"
+      },
+      {
+        "nombre": "jefedelusuario",
+        "tipo": "character varying(50)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "permisopruebas",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "paratareasprogramadas",
+        "tipo": "smallint",
+        "nulo": false,
+        "defecto": "0",
+        "identidad": null
+      },
+      {
+        "nombre": "fechabloqueo",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      }
+    ],
+    "restricciones": {
+      "tbusuariosaplicaciones_activado_ck": "CHECK ((activado = ANY (ARRAY[0, '-1'::integer])))",
+      "tbusuariosaplicaciones_mantenerlanzaderaabierta_ck": "CHECK ((mantenerlanzaderaabierta = ANY (ARRAY[0, '-1'::integer])))",
+      "tbusuariosaplicaciones_paratareasprogramadas_ck": "CHECK ((paratareasprogramadas = ANY (ARRAY[0, '-1'::integer])))",
+      "tbusuariosaplicaciones_passwordnuncacaduca_ck": "CHECK ((passwordnuncacaduca = ANY (ARRAY[0, '-1'::integer])))",
+      "tbusuariosaplicaciones_permisosasignados_ck": "CHECK ((permisosasignados = ANY (ARRAY[0, '-1'::integer])))",
+      "tbusuariosaplicaciones_tienequecambiarlacontrasenia_ck": "CHECK ((tienequecambiarlacontrasenia = ANY (ARRAY[0, '-1'::integer])))",
+      "tbusuariosaplicaciones_usuarioimborrable_ck": "CHECK ((usuarioimborrable = ANY (ARRAY[0, '-1'::integer])))",
+      "tbusuariosaplicaciones_primarykey": "PRIMARY KEY (correousuario)"
+    },
+    "indices": {
+      "tbusuariosaplicaciones_id": "CREATE UNIQUE INDEX tbusuariosaplicaciones_id ON lanzadera_legacy.tbusuariosaplicaciones USING btree (id)",
+      "tbusuariosaplicaciones_usuariossid": "CREATE INDEX tbusuariosaplicaciones_usuariossid ON lanzadera_legacy.tbusuariosaplicaciones USING btree (usuariossid)"
+    }
+  },
+  "lanzadera_legacy.tbusuariosaplicacionespermisos": {
+    "columnas": [
+      {
+        "nombre": "correousuario",
+        "tipo": "character varying(255)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "idaplicacion",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "esusuarioadministrador",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "esusuariocalidad",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "esusuarioeconomia",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "esusuariosecretaria",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "esusuariotecnico",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "esusuariosinacceso",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "esusuariocalidadavisos",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      }
+    ],
+    "restricciones": {
+      "tbusuariosaplicacionespermisos_primarykey": "PRIMARY KEY (correousuario, idaplicacion)",
+      "fk_{cc570485-919b-4483-817f-22cc7ed23d6e}": "FOREIGN KEY (idaplicacion) REFERENCES lanzadera_legacy.tbaplicaciones(idaplicacion) ON UPDATE CASCADE ON DELETE CASCADE",
+      "fk_{d37b534e-7186-4341-95de-c52bb833445f}": "FOREIGN KEY (correousuario) REFERENCES lanzadera_legacy.tbusuariosaplicaciones(correousuario) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    "indices": {
+      "tbusuariosaplicacionespermisos_correousuario": "CREATE INDEX tbusuariosaplicacionespermisos_correousuario ON lanzadera_legacy.tbusuariosaplicacionespermisos USING btree (correousuario)",
+      "tbusuariosaplicacionespermisos_idaplicacion": "CREATE INDEX tbusuariosaplicacionespermisos_idaplicacion ON lanzadera_legacy.tbusuariosaplicacionespermisos USING btree (idaplicacion)",
+      "tbusuariosaplicacionespermisos_{cc570485-919b-4483-817_53a21452": "CREATE INDEX \"tbusuariosaplicacionespermisos_{cc570485-919b-4483-817_53a21452\" ON lanzadera_legacy.tbusuariosaplicacionespermisos USING btree (idaplicacion)",
+      "tbusuariosaplicacionespermisos_{d37b534e-7186-4341-95d_8e3c0544": "CREATE INDEX \"tbusuariosaplicacionespermisos_{d37b534e-7186-4341-95d_8e3c0544\" ON lanzadera_legacy.tbusuariosaplicacionespermisos USING btree (correousuario)"
     }
   }
 }

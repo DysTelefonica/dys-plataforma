@@ -13,14 +13,25 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(raiz, { recursive: true, force: true }));
 
-/** Un servidor inventado cuya única tarea tiene pantallazos con esos identificadores. */
-async function descargar(ids: unknown[]) {
+const RETIRADO = "2026-12-16T09:30:00.000Z";
+
+/**
+ * Un servidor inventado cuya única tarea tiene pantallazos con esos identificadores; `retirados` son los que se han
+ * retirado y `entretanto`, los que se retiran después de leer la tarea.
+ */
+async function correr(
+  args: string[],
+  ids: unknown[],
+  retirados: unknown[] = [],
+  entretanto: unknown[] = [],
+  motivo = "El pantallazo se ha retirado.",
+) {
   const pedidas: string[] = [];
   let out = "";
   let err = "";
   const json = (cuerpo: unknown) =>
     new Response(JSON.stringify(cuerpo), { headers: { "content-type": "application/json" } });
-  const codigo = await ejecutar(["ver", "1", "--descargar", join(raiz, "a", "b", "bajadas")], {
+  const codigo = await ejecutar(args, {
     env: {
       DESARROLLO_URL: "https://servidor.example/desarrollo",
       DESARROLLO_CLIENT_ID: "ia-lector",
@@ -31,6 +42,11 @@ async function descargar(ids: unknown[]) {
       if (ruta === "/api/token") return json({ access_token: "token-de-ejemplo" });
       if (ruta !== "/api/tareas/1") {
         pedidas.push(ruta);
+        if (entretanto.some((id) => ruta.endsWith(`/pantallazos/${id}`))) {
+          return new Response(JSON.stringify({ error: motivo }), {
+            status: 404,
+          });
+        }
         return new Response("imagen");
       }
       return json({
@@ -50,7 +66,13 @@ async function descargar(ids: unknown[]) {
         resolutores: [],
         rondas: [],
         movimientos: [],
-        pantallazos: ids.map((id) => ({ id, ronda: null, tipo: "image/png", bytes: 6 })),
+        pantallazos: ids.map((id) => ({
+          id,
+          ronda: null,
+          tipo: "image/png",
+          bytes: 6,
+          retiradoEn: retirados.includes(id) ? RETIRADO : null,
+        })),
       });
     },
     out: (t) => {
@@ -64,6 +86,9 @@ async function descargar(ids: unknown[]) {
   });
   return { codigo, out, err, pedidas };
 }
+
+const descargar = (ids: unknown[], retirados: unknown[] = [], entretanto: unknown[] = []) =>
+  correr(["ver", "1", "--descargar", join(raiz, "a", "b", "bajadas")], ids, retirados, entretanto);
 
 /** Todos los ficheros que han quedado, estén donde estén. */
 const ficheros = () =>
@@ -96,4 +121,71 @@ describe("ver --descargar", () => {
       expect(existsSync(join(raiz, "a", "b", "bajadas"))).toBe(false);
     },
   );
+
+  it("salta los retirados: no pide su dirección, guarda los demás y dice cuántos omitió", async () => {
+    const r = await descargar([7, 12, 15], [12]);
+    expect(r.codigo).toBe(0);
+    expect(r.pedidas).toEqual(["/api/tareas/1/pantallazos/7", "/api/tareas/1/pantallazos/15"]);
+    expect(readdirSync(join(raiz, "a", "b", "bajadas")).sort()).toEqual([
+      "DES-0001-pantallazo-15.png",
+      "DES-0001-pantallazo-7.png",
+    ]);
+    expect(r.out).toContain("Pantallazos guardados (2):");
+    expect(r.out).toContain("Omitidos por estar retirados: 1.");
+  });
+
+  it("si todos están retirados no falla, no pide nada y lo dice", async () => {
+    const r = await descargar([7, 12], [7, 12]);
+    expect(r.codigo).toBe(0);
+    expect(r.pedidas).toEqual([]);
+    expect(ficheros()).toEqual([]);
+    expect(r.out).toContain("No queda ningún pantallazo que bajar.");
+    expect(r.out).not.toContain("La tarea no tiene pantallazos.");
+    expect(r.out).toContain("Omitidos por estar retirados: 2.");
+  });
+
+  it("si uno se retira mientras se descarga, guarda los demás y lo cuenta como omitido", async () => {
+    const r = await descargar([7, 12, 15], [], [12]);
+    expect(r.codigo).toBe(0);
+    expect(readdirSync(join(raiz, "a", "b", "bajadas")).sort()).toEqual([
+      "DES-0001-pantallazo-15.png",
+      "DES-0001-pantallazo-7.png",
+    ]);
+    expect(r.out).toContain("Omitidos por estar retirados: 1.");
+  });
+
+  it("cualquier otro 404 a media descarga sigue siendo un fallo", async () => {
+    const orden = ["ver", "1", "--descargar", join(raiz, "a", "b", "bajadas")];
+    const r = await correr(orden, [7, 12, 15], [], [12], "El pantallazo no existe.");
+    expect(r.codigo).toBe(1);
+    expect(r.err).toContain("El pantallazo no existe.");
+    expect(r.out).not.toContain("Omitidos");
+  });
+
+  it("sin retirados no dice nada de ellos", async () => {
+    const r = await descargar([7]);
+    expect(r.out).not.toContain("retirados");
+  });
+});
+
+describe("ver", () => {
+  it("cuenta y lista solo los pantallazos que hay, y dice cuántos están retirados", async () => {
+    const r = await correr(["ver", "1"], [7, 12, 15], [12]);
+    expect(r.codigo).toBe(0);
+    expect(r.out).toContain(
+      "Pantallazos: 2 (ids 7, 15) · se bajan con --descargar <carpeta> · Retirados: 1",
+    );
+    expect(r.out).not.toContain("ids 7, 12");
+    expect(r.pedidas).toEqual([]);
+  });
+
+  it("con todos retirados, ninguno disponible y cuántos se retiraron", async () => {
+    const r = await correr(["ver", "1"], [7], [7]);
+    expect(r.out).toContain("Pantallazos: 0 · Retirados: 1");
+  });
+
+  it("sin retirados, la línea es la de siempre", async () => {
+    const r = await correr(["ver", "1"], [7, 12]);
+    expect(r.out).toContain("Pantallazos: 2 (ids 7, 12) · se bajan con --descargar <carpeta>\n");
+  });
 });

@@ -31,6 +31,13 @@ export const PERSONAS = {
     permisos: INVENTARIO,
     suplantacion: { actor_id_lanzadera: "1", actor_nombre: "Persona Prueba01", modo: "ver" },
   },
+  tramitadoraActuada: {
+    sub: "2",
+    nombre: "Persona Prueba02",
+    admin: false,
+    permisos: [{ idAplicacion: 1, clave: "licencias", permisos: ["EsUsuarioAdministrador"] }],
+    suplantacion: { actor_id_lanzadera: "1", actor_nombre: "Persona Prueba01", modo: "actuar" },
+  },
   lectoraActuada: {
     sub: "5",
     nombre: "Persona Prueba05",
