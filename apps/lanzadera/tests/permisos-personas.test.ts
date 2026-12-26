@@ -619,13 +619,12 @@ describe("S6, S10, S11 · quién puede y sobre quién", () => {
 
   it("ninguna ruta cambia ni borra la ficha de una persona: quien lo añada debe proteger a la última administradora", () => {
     const carpeta = join(import.meta.dirname, "../src/server");
+    // En SQL y con el constructor de consultas, que es como escriben casi todas las rutas.
+    const ESCRITURA =
+      /(UPDATE|DELETE\s+FROM)\s+lanzadera_legacy\.tbusuariosaplicaciones\b|(updateTable|deleteFrom)\(\s*["'`](lanzadera_legacy\.)?tbusuariosaplicaciones\b/i;
     const escriben = readdirSync(carpeta)
       .filter((f) => f.endsWith(".ts"))
-      .filter((f) =>
-        /(UPDATE|DELETE\s+FROM)\s+lanzadera_legacy\.tbusuariosaplicaciones\b/i.test(
-          readFileSync(join(carpeta, f), "utf8"),
-        ),
-      );
+      .filter((f) => ESCRITURA.test(readFileSync(join(carpeta, f), "utf8")));
     // Solo la siembra de datos ficticios, que no es una ruta y se niega si ya hay personas.
     expect(escriben).toEqual(["seed-datos.ts"]);
   });
