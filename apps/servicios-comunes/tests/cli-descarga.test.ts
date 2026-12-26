@@ -125,7 +125,8 @@ describe("ver --descargar", () => {
     expect(r.codigo).toBe(0);
     expect(r.pedidas).toEqual([]);
     expect(ficheros()).toEqual([]);
-    expect(r.out).toContain("La tarea no tiene pantallazos.");
+    expect(r.out).toContain("No queda ningún pantallazo que bajar.");
+    expect(r.out).not.toContain("La tarea no tiene pantallazos.");
     expect(r.out).toContain("Omitidos por estar retirados: 2.");
   });
 

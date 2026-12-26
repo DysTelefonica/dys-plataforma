@@ -416,7 +416,9 @@ async function verOrden(ctx: Contexto): Promise<Resultado> {
     texto.push(
       guardados.length > 0
         ? `Pantallazos guardados (${guardados.length}):`
-        : "La tarea no tiene pantallazos.",
+        : retirados > 0
+          ? "No queda ningún pantallazo que bajar."
+          : "La tarea no tiene pantallazos.",
       ...guardados.map((g) => `  ${g}`),
     );
     if (retirados > 0) texto.push(`Omitidos por estar retirados: ${retirados}.`);

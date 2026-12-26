@@ -572,6 +572,8 @@ caso("UAT-33", async ({ browser }) => {
 
   // En su sitio, «Pantallazo retirado» con la fecha; el otro sigue, con su imagen.
   await expect(lista.getByText("Pantallazo retirado")).toBeVisible();
+  // El foco del teclado queda ahí, no se pierde.
+  await expect(lista.getByText("Pantallazo retirado")).toBeFocused();
   await expect(lista).toContainText(/Pantallazo 1 · \d{1,2} [a-z]{3} \d{4}/);
   await expect(lista.getByRole("button", { name: /^Ampliar el pantallazo/ })).toHaveCount(1);
   await expect(lista.locator("img")).toHaveCount(1);
