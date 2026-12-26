@@ -40,8 +40,8 @@ test(titulo("AU01"), async ({ page: p, abrirConBase }) => {
   await p.goto(`${url}/nc/`);
   await p.getByRole("link", { name: "Buscar auditorías" }).click();
   await expect(cuenta(p)).toHaveText("2 auditorías");
-  await expect(filas(p).nth(0)).toContainText(/^\d{4}_ExternaExterna.*Ver las 20$/);
-  await expect(filas(p).nth(1)).toContainText(/^\d{4}_InternaInterna.*Ver las 31$/);
+  await expect(filas(p).nth(0)).toContainText(/^\d{4}_ExternaExterna.*Ver \(2\)0$/);
+  await expect(filas(p).nth(1)).toContainText(/^\d{4}_InternaInterna.*Ver \(3\)1$/);
   await captura(p, "AU01", "-a-todas");
   await campo(p, "Tipo").selectOption("Interna");
   await expect(cuenta(p)).toHaveText("1 auditoría");
@@ -52,7 +52,7 @@ test(titulo("AU01"), async ({ page: p, abrirConBase }) => {
   await expect(p.getByRole("heading", { name: "Ninguna auditoría cumple" })).toBeVisible();
   await p.getByRole("button", { name: "Quitar los filtros" }).click();
   await expect(cuenta(p)).toHaveText("2 auditorías");
-  await p.getByRole("link", { name: /^Ver las 3 de/ }).click();
+  await p.getByRole("link", { name: /^Ver \(3\) de/ }).click();
   await salen(p, [1, 2, 3]);
   await expect(chips(p)).toHaveText([/^Auditoría: \d{4}_Interna$/]);
   await captura(p, "AU01", "-b-sus-no-conformidades");

@@ -743,11 +743,14 @@ describe("ficheros del catálogo", () => {
     }
   };
 
-  it("carga todos los publicados, y el de No Conformidades tiene sus 142 funciones", () => {
+  it("carga todos los publicados, con sus funciones y su versión", () => {
     const publicados = readdirSync(new URL("../catalogo/", import.meta.url));
     const catalogos = cargarCatalogos();
     expect([...catalogos.keys()].map((clave) => `${clave}.json`)).toEqual(publicados.sort());
     expect(catalogos.get("nc")?.funciones).toHaveLength(142);
+    // Las respuestas que se trasladan se dieron a estas funciones y a esta versión.
+    expect(catalogos.get("expedientes")?.funciones).toHaveLength(143);
+    expect(catalogos.get("expedientes")?.version).toBe("2026-011");
   });
 
   it("se sirve cada .json de la carpeta, y nada más", () =>
