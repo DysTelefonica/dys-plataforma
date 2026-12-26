@@ -28,7 +28,7 @@ NODE_ENV=development pnpm --filter no-conformidades-web dev   # http://localhost
 
 ## Base de datos
 
-El servidor solo la usa para la auditoría de «Ver como»: arranca sin ella y nunca aplica migraciones. Para aplicarlas hace falta `DATABASE_URL`:
+El servidor solo la usa para la auditoría de «Ver como»: arranca sin ella. La imagen, si tiene `DATABASE_URL`, aplica al arrancar las migraciones del esquema propio, nunca la réplica. A mano, también con `DATABASE_URL`:
 
 ```sh
 pnpm --filter no-conformidades-web db:migrate           # solo el esquema propio, `noconformidades`
