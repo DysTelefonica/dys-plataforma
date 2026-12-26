@@ -34,3 +34,15 @@ it.each([
 ])("rechaza una fila %s", async (_caso, actor, sujeto, modo, correlacion?: string | null) => {
   await expect(anotar(actor, sujeto, modo, correlacion)).rejects.toThrow();
 });
+
+it.each([
+  ["cambiarla", "UPDATE noconformidades.auditoria SET actor_id = 3"],
+  ["borrarla", "DELETE FROM noconformidades.auditoria"],
+  ["vaciarla", "TRUNCATE noconformidades.auditoria"],
+])("la base no deja %s", async (_caso, sentencia) => {
+  await anotar(1, 2, "ver");
+  const filas = () => sql`SELECT * FROM noconformidades.auditoria ORDER BY id`.execute(bd.db);
+  const { rows: antes } = await filas();
+  await expect(sql.raw(sentencia).execute(bd.db)).rejects.toThrow("solo admite inserciones");
+  expect((await filas()).rows).toEqual(antes);
+});
