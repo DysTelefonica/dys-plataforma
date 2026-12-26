@@ -52,7 +52,28 @@ export type CorreosDemo = { tramitadora?: string; admin?: string };
 /** La siembra pedida solo para una base vacía ha encontrado usuarios: no se cambia nada. */
 export class BaseConUsuarios extends Error {}
 
-/** Deja los usuarios sintéticos en su estado inicial (también sin bloqueos); se puede repetir. Con `soloBaseVacia`, comprueba dentro de la misma transacción, y con un cerrojo que serializa dos siembras simultáneas, que no hay ningún usuario y, si lo hay, lanza `BaseConUsuarios` sin cambiar nada. `password` es la de las tramitadoras y `passwordAdmin` la de los administradores; no hay contraseña por defecto. Con `conPase`, las cuentas de demostración con el correo de una persona real no llevan el mapeo sintético ni se les cambia el que tengan: las enlaza su primer pase, que con otro `id_lanzadera` daría 409. */
+/** La siembra pedida solo para una base vacía ha encontrado datos copiados de Access: no se cambia nada. */
+export class BaseConDatosLegacy extends Error {}
+
+/**
+ * ¿Alguna tabla de un esquema `*_legacy` tiene filas? Vale para cualquiera, no solo para las que esta aplicación
+ * conoce. `tbaplicaciones` no cuenta: es el catálogo de aplicaciones, que la propia réplica rellena.
+ */
+async function hayDatosLegacy(db: Kysely<Database>): Promise<boolean> {
+  const { rows } = await sql<{ esquema: string; tabla: string }>`
+    SELECT n.nspname AS esquema, c.relname AS tabla
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname LIKE '%\\_legacy' AND c.relkind IN ('r', 'p') AND c.relname <> 'tbaplicaciones'
+    ORDER BY 1, 2`.execute(db);
+  for (const { esquema, tabla } of rows) {
+    const { rows: hay } = await sql<{ hay: boolean }>`
+      SELECT EXISTS (SELECT 1 FROM ${sql.table(`${esquema}.${tabla}`)}) AS hay`.execute(db);
+    if (hay[0]?.hay) return true;
+  }
+  return false;
+}
+
+/** Deja los usuarios sintéticos en su estado inicial (también sin bloqueos); se puede repetir. Con `soloBaseVacia`, comprueba dentro de la misma transacción, y con un cerrojo que serializa dos siembras simultáneas, que no hay ningún usuario ni datos copiados de Access, y si los hay lanza `BaseConUsuarios` o `BaseConDatosLegacy` sin cambiar nada. `password` es la de las tramitadoras y `passwordAdmin` la de los administradores; no hay contraseña por defecto. Con `conPase`, las cuentas de demostración con el correo de una persona real no llevan el mapeo sintético ni se les cambia el que tengan: las enlaza su primer pase, que con otro `id_lanzadera` daría 409. */
 export async function sembrarUsuarios(
   db: Kysely<Database>,
   password: string,
@@ -83,6 +104,7 @@ export async function sembrarUsuarios(
         .limit(1)
         .executeTakeFirst();
       if (alguno) throw new BaseConUsuarios();
+      if (await hayDatosLegacy(trx)) throw new BaseConDatosLegacy();
     }
     // Las cuentas de demostración se reconocen por su nombre: si su correo cambió (o vuelve al de
     // ejemplo), se renombra la misma fila, así no queda una cuenta con el correo anterior y su id

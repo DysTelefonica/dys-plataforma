@@ -24,8 +24,8 @@ const PROYECTOS: Entrada[] = [
   { nombre: "Informe indicador", icono: "file", restringida: true },
 ];
 const AUDITORIAS: Entrada[] = [
-  { nombre: "Buscar auditorías", icono: "search" },
-  { nombre: "Buscar NC auditorías", icono: "search" },
+  { nombre: "Buscar auditorías", icono: "search", ruta: "/auditorias" },
+  { nombre: "Buscar NC auditorías", icono: "search", ruta: "/nc-auditoria" },
   { nombre: "Seguimiento", icono: "batch" },
   { nombre: "Nueva auditoría", icono: "plus" },
   { nombre: "Nueva NC de auditoría", icono: "plus" },
@@ -51,6 +51,20 @@ function Pendiente({ entrada, tecnico }: { entrada: Entrada; tecnico: boolean })
   );
 }
 
+const Entradas = ({ entradas, tecnico }: { entradas: Entrada[]; tecnico: boolean }) =>
+  entradas.map((e) =>
+    e.ruta ? (
+      <li key={e.nombre}>
+        <NavLink to={e.ruta}>
+          <Icon nombre={e.icono} />
+          <span className="nm">{e.nombre}</span>
+        </NavLink>
+      </li>
+    ) : (
+      <Pendiente key={e.nombre} entrada={e} tecnico={tecnico} />
+    ),
+  );
+
 export function Menu({ me }: { me: Me }) {
   const tecnico = me.rol === "tecnico";
   return (
@@ -59,18 +73,7 @@ export function Menu({ me }: { me: Me }) {
         Proyectos
       </p>
       <ul aria-labelledby="proyectos">
-        {PROYECTOS.map((e) =>
-          e.ruta ? (
-            <li key={e.nombre}>
-              <NavLink to={e.ruta}>
-                <Icon nombre={e.icono} />
-                <span className="nm">{e.nombre}</span>
-              </NavLink>
-            </li>
-          ) : (
-            <Pendiente key={e.nombre} entrada={e} tecnico={tecnico} />
-          ),
-        )}
+        <Entradas entradas={PROYECTOS} tecnico={tecnico} />
       </ul>
       {!tecnico && (
         <>
@@ -78,9 +81,7 @@ export function Menu({ me }: { me: Me }) {
             Auditorías
           </p>
           <ul aria-labelledby="auditorias">
-            {AUDITORIAS.map((e) => (
-              <Pendiente key={e.nombre} entrada={e} tecnico={tecnico} />
-            ))}
+            <Entradas entradas={AUDITORIAS} tecnico={tecnico} />
           </ul>
         </>
       )}

@@ -47,8 +47,8 @@ describe("menú", () => {
         "Informe indicador · Próximamente",
       ],
       Auditorías: [
-        "Buscar auditorías · Próximamente",
-        "Buscar NC auditorías · Próximamente",
+        "Buscar auditorías · /auditorias",
+        "Buscar NC auditorías · /nc-auditoria",
         "Seguimiento · Próximamente",
         "Nueva auditoría · Próximamente",
         "Nueva NC de auditoría · Próximamente",

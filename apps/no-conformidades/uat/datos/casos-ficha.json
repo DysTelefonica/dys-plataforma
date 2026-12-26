@@ -62,5 +62,13 @@
     "titulo": "Historial de la no conformidad",
     "criterio": "DADA una no conformidad con cambios, CUANDO Calidad pulsa «Historial», ENTONCES salen por fecha con quién los hizo; sin cambios, se dice; y si falla, se puede reintentar.",
     "ref": "NC-041; src/web/Detalle.tsx"
+  },
+  {
+    "id": "FI09",
+    "area": "Documentos",
+    "audiencia": "usuario",
+    "titulo": "Descargar un documento",
+    "criterio": "DADA una no conformidad con documentos, CUANDO un técnico pulsa uno, ENTONCES se descarga con su nombre; si el fichero no está en la carpeta, se dice cuál es el problema y se puede seguir.",
+    "ref": "NC-084 y 088; src/server/documentos.ts, src/web/Detalle.tsx"
   }
 ]

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
 import { captura, test, titulo } from "./ayudas.js";
 
@@ -202,4 +203,21 @@ test(titulo("FI08"), async ({ page: p, abrirConBase }) => {
   await p.goto(`${url}/nc/proyecto/1`);
   await p.getByRole("button", { name: "Historial", exact: true }).click();
   await expect(historial).toContainText("No hay cambios registrados.");
+});
+
+test(titulo("FI09"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(TECNICO);
+  await p.goto(`${url}/nc/proyecto/4`);
+  await pestana(p, "Documentos").click();
+  const boton = (n: number) =>
+    panel(p).getByRole("button", { name: new RegExp(`^Documento de prueba ${n} `) });
+  const [descarga] = await Promise.all([p.waitForEvent("download"), boton(1).click()]);
+  expect(descarga.suggestedFilename()).toBe("NC0004_01.pdf");
+  expect(readFileSync(await descarga.path(), "utf8")).toBe("Fichero inventado");
+  await expect(p.getByRole("alert")).toHaveCount(0);
+  await boton(2).click();
+  await expect(panel(p).getByRole("alert")).toHaveText(
+    "El fichero de este documento no está en la carpeta de anexos.",
+  );
+  await captura(p, "FI09");
 });

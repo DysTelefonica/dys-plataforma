@@ -32,6 +32,11 @@ const envSchema = z
       .string()
       .optional()
       .transform((valor) => valor?.trim() || undefined),
+    /** La carpeta de los documentos: la «Anexos» del Access. Basta con poder leerla. */
+    ANEXOS_FS_RAIZ: z
+      .string()
+      .optional()
+      .transform((valor) => valor?.trim() || undefined),
   })
   .superRefine((env, ctx) => {
     if (!env.LANZADERA_JWKS && env.NODE_ENV !== "development" && env.NODE_ENV !== "test") {
@@ -51,6 +56,8 @@ export type Config = {
   jwks: { keys: Record<string, unknown>[] } | undefined;
   /** Sin ella el servidor arranca igual, pero no hay búsqueda ni entra nadie viendo como otra persona. */
   databaseUrl: string | undefined;
+  /** Sin ella la ficha enseña los documentos, pero no se descargan. */
+  raizAnexos: string | undefined;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -61,6 +68,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     commit: e.APP_COMMIT,
     jwks: e.LANZADERA_JWKS,
     databaseUrl: e.DATABASE_URL,
+    raizAnexos: e.ANEXOS_FS_RAIZ,
   };
 }
 

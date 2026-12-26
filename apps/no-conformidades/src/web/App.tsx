@@ -1,13 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
 import { Route, Routes } from "react-router";
 import { SUPLANTACION } from "../shared/me";
+import { Auditorias } from "./Auditorias";
 import { ErrorApi, fetchMe } from "./api";
 import { Banner } from "./Banner";
 import { Buscar } from "./Buscar";
+import { BuscarNcAuditoria } from "./BuscarNcAuditoria";
 import { Cabecera } from "./Cabecera";
 import { Ficha } from "./Ficha";
 import { Menu } from "./Menu";
 import { SesionCaducada } from "./SesionCaducada";
+
+const SOLO_CALIDAD = (
+  <>
+    <h1>Auditorías</h1>
+    <p className="note amb" role="alert">
+      <b>Las auditorías solo las ven Calidad y los administradores.</b>
+    </p>
+  </>
+);
 
 export function App() {
   const { data: me, error, refetch } = useQuery({ queryKey: ["me"], queryFn: fetchMe });
@@ -15,6 +26,7 @@ export function App() {
 
   if (me && estado !== 403) {
     const caducada = estado === 401;
+    const tecnico = me.rol === "tecnico";
     return (
       <>
         <a className="skip" href="#main">
@@ -28,6 +40,14 @@ export function App() {
             <Routes>
               <Route path="/proyecto" element={<Buscar me={me} caducada={caducada} />} />
               <Route path="/proyecto/:id" element={<Ficha me={me} caducada={caducada} />} />
+              <Route
+                path="/auditorias"
+                element={tecnico ? SOLO_CALIDAD : <Auditorias caducada={caducada} />}
+              />
+              <Route
+                path="/nc-auditoria"
+                element={tecnico ? SOLO_CALIDAD : <BuscarNcAuditoria caducada={caducada} />}
+              />
               <Route
                 path="*"
                 element={

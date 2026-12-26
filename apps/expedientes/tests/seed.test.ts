@@ -204,6 +204,41 @@ describe("seed.ts (db:seed)", () => {
     expect(await usuarios(bd)).toEqual({ total: 0, admins: 0 });
   });
 
+  it.each([
+    ["una persona de la Lanzadera", "lanzadera_legacy.tbusuariosaplicaciones"],
+    ["una tabla que Expedientes no conoce", "otra_legacy.tbcualquiera"],
+  ])(
+    "sin usuarios, pero con datos copiados de Access (%s), se niega y no cambia nada",
+    async (_que, tabla) => {
+      if (tabla.startsWith("otra")) {
+        await sql`CREATE SCHEMA otra_legacy`.execute(bd.db);
+        await sql`CREATE TABLE otra_legacy.tbcualquiera (id integer)`.execute(bd.db);
+        await sql`INSERT INTO otra_legacy.tbcualquiera VALUES (1)`.execute(bd.db);
+      } else {
+        await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones
+        (correousuario, nombre, activado, tienequecambiarlacontrasenia, usuarioimborrable, esadministrador,
+         permisosasignados, passwordnuncacaduca, mantenerlanzaderaabierta, paratareasprogramadas)
+        VALUES ('persona@ejemplo.invalid', 'Persona de Access', -1, 0, 0, 'No', 0, 0, 0, 0)`.execute(
+          bd.db,
+        );
+      }
+      try {
+        const antes = await contarTodas(bd);
+        const r = ejecutar({ ALLOW_DEV_SEED: "1" });
+        expect(r.status).toBe(1);
+        expect(r.stdout).toBe("");
+        expect(r.stderr).toContain("tiene datos copiados de Access");
+        expect(r.stderr).not.toContain("Persona de Access");
+        expect(await usuarios(bd)).toEqual({ total: 0, admins: 0 });
+        expect(await contarTodas(bd)).toEqual(antes);
+      } finally {
+        await sql`DELETE FROM lanzadera_legacy.tbusuariosaplicaciones`.execute(bd.db);
+        await sql`DROP SCHEMA IF EXISTS otra_legacy CASCADE`.execute(bd.db);
+      }
+    },
+    30_000,
+  );
+
   it("con ALLOW_DEV_SEED=1 siembra, y repetirlo se niega sin cambiar nada", async () => {
     const primera = ejecutar({ ALLOW_DEV_SEED: "1" });
     expect(primera.status, primera.stderr).toBe(0);
