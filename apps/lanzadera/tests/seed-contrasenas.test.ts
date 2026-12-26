@@ -44,10 +44,13 @@ async function usuarios() {
 const vaciarUsuarios = () =>
   conBd((db) =>
     db.transaction().execute(async (trx) => {
-      // Las entradas solo admiten inserciones y dependen de los usuarios: se vacían con sus disparadores apartados.
-      await sql`alter table lanzadera.entradas_aplicacion disable trigger user`.execute(trx);
+      // Estas tablas solo admiten inserciones y dependen de los usuarios: se vacían con sus disparadores apartados.
+      const soloInserciones = ["entradas_aplicacion", "auditoria_administracion", "accesos_sesion"];
+      for (const t of soloInserciones)
+        await sql`alter table ${sql.table(`lanzadera.${t}`)} disable trigger user`.execute(trx);
       await sql`truncate lanzadera.usuarios restart identity cascade`.execute(trx);
-      await sql`alter table lanzadera.entradas_aplicacion enable trigger user`.execute(trx);
+      for (const t of soloInserciones)
+        await sql`alter table ${sql.table(`lanzadera.${t}`)} enable trigger user`.execute(trx);
     }),
   );
 

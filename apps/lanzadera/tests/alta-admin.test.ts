@@ -1,7 +1,8 @@
 import { spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { APLICACIONES_LEGACY } from "../src/server/aplicaciones-legacy.js";
 import { insertarPersonaLegacy } from "../src/server/seed-datos.js";
 import {
@@ -9,7 +10,6 @@ import {
   conBd,
   contrasenaDe,
   crearApp,
-  DESCONOCIDA,
   fijarPermisos,
   IVAN,
   LUCIA,
@@ -19,17 +19,22 @@ import {
   sesionDe,
 } from "./helpers.js";
 
+/** La persona que se da de alta: otra en cada prueba, porque su fila del legacy no se borra. */
+let nueva = "";
+beforeEach(() => {
+  nueva = `n${randomUUID()}@ejemplo.invalid`;
+});
+
 /** Cada prueba arranca un proceso `tsx`, lento con la máquina cargada. */
 const LIMITE = { timeout: 30_000 };
 const DATOS = {
-  LANZADERA_ADMIN_EMAIL: DESCONOCIDA.toUpperCase(),
   LANZADERA_ADMIN_NOMBRE: "Persona Administradora",
   LANZADERA_ADMIN_PASSWORD: `${CREDENCIALES.administradores}-alta`,
 };
 
 function alta(variables: Record<string, string | undefined> = {}) {
   return spawnSync(process.execPath, ["--import", "tsx", "src/server/alta-admin.ts"], {
-    env: { ...process.env, ...DATOS, ...variables },
+    env: { ...process.env, LANZADERA_ADMIN_EMAIL: nueva.toUpperCase(), ...DATOS, ...variables },
     encoding: "utf8",
   });
 }
@@ -91,9 +96,9 @@ describe("alta de la persona administradora", () => {
       expect(r.stderr).toBe("");
       expect(r.status).toBe(0);
       expect(r.stdout).not.toContain(DATOS.LANZADERA_ADMIN_PASSWORD);
-      expect(r.stdout.toLowerCase()).not.toContain(DESCONOCIDA);
+      expect(r.stdout.toLowerCase()).not.toContain(nueva);
 
-      const me = await yo(app, DESCONOCIDA, DATOS.LANZADERA_ADMIN_PASSWORD);
+      const me = await yo(app, nueva, DATOS.LANZADERA_ADMIN_PASSWORD);
       expect(me.esAdmin).toBe(true);
       expect(me.usuario.nombre).toBe(DATOS.LANZADERA_ADMIN_NOMBRE);
       expect(me.otrasAplicaciones).toEqual([]);
@@ -103,13 +108,9 @@ describe("alta de la persona administradora", () => {
       const despues = await estado();
       expect(despues.usuarios.slice(0, -1)).toEqual(antes.usuarios);
       // En el legacy: una fila de persona y una de permisos por aplicación del fichero, y nada más cambia.
-      expect(despues.personas.filter((f) => f.correousuario !== DESCONOCIDA)).toEqual(
-        antes.personas,
-      );
-      expect(despues.permisos.filter((f) => f.correousuario !== DESCONOCIDA)).toEqual(
-        antes.permisos,
-      );
-      const fila = despues.personas.find(de(DESCONOCIDA));
+      expect(despues.personas.filter((f) => f.correousuario !== nueva)).toEqual(antes.personas);
+      expect(despues.permisos.filter((f) => f.correousuario !== nueva)).toEqual(antes.permisos);
+      const fila = despues.personas.find(de(nueva));
       expect(fila).toMatchObject({
         nombre: DATOS.LANZADERA_ADMIN_NOMBRE,
         esadministrador: "Sí",
@@ -119,7 +120,7 @@ describe("alta de la persona administradora", () => {
         password: null,
         passincialplana: null,
       });
-      const suyos = despues.permisos.filter(de(DESCONOCIDA));
+      const suyos = despues.permisos.filter(de(nueva));
       expect(suyos.map((f) => f.idaplicacion).sort()).toEqual(
         APLICACIONES_LEGACY.map((a) => a.idaplicacion).sort(),
       );
@@ -168,14 +169,14 @@ describe("alta de la persona administradora", () => {
   ) => {
     await conBd((db) =>
       insertarPersonaLegacy(db, {
-        correo: DESCONOCIDA,
+        correo: nueva,
         nombre: "Nombre en el legacy",
         esAdministrador,
         permisosAsignados: 0,
         fechaAlta: new Date("2020-01-01T00:00:00Z"),
       }),
     );
-    if (Object.keys(cambios).length > 0) await ponerPersona(DESCONOCIDA, cambios);
+    if (Object.keys(cambios).length > 0) await ponerPersona(nueva, cambios);
   };
 
   it(
@@ -185,7 +186,7 @@ describe("alta de la persona administradora", () => {
       app = await crearApp();
       await soloLegacy(true);
       const [primera, ...resto] = APLICACIONES_LEGACY;
-      await fijarPermisos(DESCONOCIDA, primera?.idaplicacion ?? 0, {
+      await fijarPermisos(nueva, primera?.idaplicacion ?? 0, {
         esusuarioadministrador: "No",
         esusuariotecnico: "Sí",
         esusuariosinacceso: "Sí",
@@ -198,7 +199,7 @@ describe("alta de la persona administradora", () => {
       // Su cuenta es nueva; el resto de la web no cambia.
       expect(despues.usuarios.slice(0, -1)).toEqual(antes.usuarios);
       expect(despues.usuarios.at(-1)).toMatchObject({
-        email: DESCONOCIDA,
+        email: nueva,
         nombre: DATOS.LANZADERA_ADMIN_NOMBRE,
       });
       expect(despues.sesiones).toEqual(antes.sesiones);
@@ -206,9 +207,9 @@ describe("alta de la persona administradora", () => {
       expect(despues.personas).toEqual(antes.personas);
       expect(despues.catalogo).toEqual(antes.catalogo);
       // Sus permisos previos no cambian y solo se añaden los de las aplicaciones que no tenía.
-      const previos = antes.permisos.filter(de(DESCONOCIDA));
+      const previos = antes.permisos.filter(de(nueva));
       expect(previos).toHaveLength(1);
-      const suyos = despues.permisos.filter(de(DESCONOCIDA));
+      const suyos = despues.permisos.filter(de(nueva));
       expect(suyos).toHaveLength(APLICACIONES_LEGACY.length);
       expect(suyos.find((f) => f.idaplicacion === primera?.idaplicacion)).toEqual(previos[0]);
       for (const { idaplicacion } of resto) {
@@ -217,8 +218,8 @@ describe("alta de la persona administradora", () => {
           esusuariosinacceso: "No",
         });
       }
-      expect(despues.permisos.filter((f) => f.correousuario !== DESCONOCIDA)).toEqual(
-        antes.permisos.filter((f) => f.correousuario !== DESCONOCIDA),
+      expect(despues.permisos.filter((f) => f.correousuario !== nueva)).toEqual(
+        antes.permisos.filter((f) => f.correousuario !== nueva),
       );
     },
   );
@@ -281,7 +282,7 @@ describe("alta de la persona administradora", () => {
       accion: "administrador_registrado",
       actor_id: null,
       detalle: {},
-      email: DESCONOCIDA,
+      email: nueva,
     });
   });
 
