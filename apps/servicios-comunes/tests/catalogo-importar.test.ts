@@ -206,7 +206,7 @@ describe("quién se resuelve (R1, R2)", () => {
 
   it("dos personas con el mismo identificador: las dos quedan sin resolver", async () => {
     const gente = [persona(1), persona(2, { idLanzadera: "1001" }), persona(3)];
-    const err = await rechazada(fichero(gente), actuales(gente), "--aplicar");
+    const err = await rechazada(fichero(gente), actuales([persona(1), persona(3)]), "--aplicar");
     expect(err).toContain("Personas sin resolver: 2");
     expect(err).toContain("usuario 1: identificador repetido");
     expect(err).toContain("usuario 2: identificador repetido");
