@@ -4555,3 +4555,12 @@ tr.flag th[scope="row"] {
   color: #475569;
   padding: 8px 10px;
 }
+.ct-comentario {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-left: 3px solid var(--line);
+  padding: 2px 10px;
+}
+.ct-cerrado {
+  margin-bottom: 16px;
+}
