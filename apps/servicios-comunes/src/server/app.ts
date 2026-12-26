@@ -5,6 +5,7 @@ import { exigirEscrituraPermitida, exigirMismoOrigen, registrarAcceso } from "@d
 import {
   createFastifyLogger,
   createLogger,
+  leerCuerpoRechazado,
   registerObservability,
   type StructuredLogger,
   setTraceUser,
@@ -88,6 +89,7 @@ export async function buildApp(
     }
     return responderError(error, reply);
   });
+  leerCuerpoRechazado(app);
 
   registerObservability(app, observability, {
     userFromRequest: (request) =>
