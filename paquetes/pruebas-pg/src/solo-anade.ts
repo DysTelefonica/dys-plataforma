@@ -3,7 +3,8 @@ import pg from "pg";
 /*
  * Regla «siempre hacia delante»: toda migración posterior a la de partida solo añade. Se aplican de una en
  * una sobre una base que ya tiene las anteriores; antes de cada una se toma una instantánea del catálogo y se
- * protegen las filas, y después se compara.
+ * protegen las filas, y después se compara. Además, ninguna migración, tampoco las de partida, crea nada en un
+ * esquema `*_legacy`: son de Access y están certificados.
  */
 
 export type Columna = {
@@ -276,6 +277,14 @@ async function proteger(cliente: pg.Client, tablas: string[]): Promise<void> {
   }
 }
 
+/** Los esquemas `*_legacy` de la base. La cadena de la web empieza sin ninguno y tiene que acabar igual. */
+async function esquemasLegacy(cliente: pg.Client): Promise<string[]> {
+  const { rows } = await cliente.query<{ esquema: string }>(
+    `SELECT nspname::text AS esquema FROM pg_namespace WHERE nspname LIKE '%\\_legacy' ORDER BY 1`,
+  );
+  return rows.map((f) => f.esquema);
+}
+
 async function retirar(cliente: pg.Client): Promise<void> {
   await cliente.query(`DROP SCHEMA IF EXISTS ${ESQUEMA_PROTECCION} CASCADE`);
 }
@@ -316,10 +325,17 @@ export async function verificarMigracionesSoloAnaden(
         `Se esperaba aplicar la migración ${esperada} y se aplicó ${aplicada ?? "ninguna"}.`,
       );
     }
+    const nuevos = (await esquemasLegacy(cliente)).filter((e) => !legacyPrevios.includes(e));
+    if (nuevos.length > 0) {
+      throw new Error(
+        `Migración ${esperada}, objeto ${nuevos.join(", ")}: una migración de la web no crea un esquema \`*_legacy\`; es de Access y está certificado.`,
+      );
+    }
   };
 
   const cliente = new pg.Client({ connectionString: opciones.url });
   await cliente.connect();
+  const legacyPrevios = await esquemasLegacy(cliente);
   const problemas: string[] = [];
   const usadas = new Set<ExcepcionCheck>();
   const comprobadas: string[] = [];
