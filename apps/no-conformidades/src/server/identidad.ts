@@ -30,6 +30,12 @@ declare module "@dys/identidad" {
   }
 }
 
+/** Lo que solo ven Calidad y los administradores: la lista de quién sí. Sin identidad, falla. */
+export function esDeCalidad(identidad: Identidad | undefined): boolean {
+  if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
+  return identidad.rol === "calidad" || identidad.rol === "administrador";
+}
+
 /** Quien entra sin ser administrador ni de Calidad es técnico, como en el Access. */
 function rolDe({ admin_general, permisos: p }: PaseVerificado): Me["rol"] {
   if (admin_general || p?.EsUsuarioAdministrador) return "administrador";

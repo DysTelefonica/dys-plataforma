@@ -116,5 +116,5 @@ export function registrarFichaAuditoria(rutas: FastifyInstance, db: Kysely<Datab
       motivoBorrado,
     };
   });
-  registrarHistoriales(rutas, db, RUTA, AUDITORIA, () => true);
+  registrarHistoriales(rutas, db, RUTA, AUDITORIA);
 }

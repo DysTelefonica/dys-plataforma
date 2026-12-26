@@ -3,6 +3,7 @@ import { type Kysely, type RawBuilder, sql } from "kysely";
 import type { FichaNc, Historial } from "../shared/ficha-proyecto.js";
 import { idSchema } from "../shared/nc-proyecto.js";
 import type { Database } from "./db.js";
+import { esDeCalidad } from "./identidad.js";
 import { dia } from "./nc-proyecto.js";
 
 /*
@@ -159,13 +160,12 @@ async function leerHistorial(
   }));
 }
 
-/** Los tres históricos de una ficha, bajo `/api/<base>`. `veElDeLaNc`: los otros dos los ve quien ve la ficha. */
+/** Los tres históricos de una ficha, bajo `/api/<base>`. El de la NC, solo Calidad y administradores; los otros dos, quien ve la ficha. */
 export function registrarHistoriales(
   app: FastifyInstance,
   db: Kysely<Database>,
   base: string,
   origen: Origen,
-  veElDeLaNc: (rol: string | undefined) => boolean,
 ): void {
   const rutas: [ruta: string, de: DeQue][] = [
     [`${base}/:id/historial`, "nc"],
@@ -174,7 +174,8 @@ export function registrarHistoriales(
   ];
   for (const [ruta, de] of rutas) {
     app.get(ruta, async ({ identidad, params }, reply) => {
-      if (de === "nc" && !veElDeLaNc(identidad?.rol)) {
+      // Form_FormNCProyectoGestion.cls:924 y 1275.
+      if (!esDeCalidad(identidad) && de === "nc") {
         return reply.code(403).send({ error: SOLO_CALIDAD });
       }
       const id = idSchema.safeParse((params as { id: string }).id);

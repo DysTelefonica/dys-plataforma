@@ -18,6 +18,7 @@ import { calculoAuditoria } from "./estado.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { registrarFichaAuditoria } from "./ficha-auditoria.js";
 import { registrarSinBase } from "./ficha-comun.js";
+import { esDeCalidad } from "./identidad.js";
 import { CORREOS_CALIDAD, contiene, dia, noValidos } from "./nc-proyecto.js";
 
 /*
@@ -161,7 +162,7 @@ export function registrarAuditorias(app: FastifyInstance, db: Kysely<Database> |
   // En su propio contexto: el permiso vale para estas rutas y ninguna otra.
   app.register(async (rutas) => {
     rutas.addHook("onRequest", async ({ identidad }, reply) => {
-      if (identidad?.rol === "tecnico") return reply.code(403).send({ error: SOLO_CALIDAD });
+      if (!esDeCalidad(identidad)) return reply.code(403).send({ error: SOLO_CALIDAD });
     });
 
     if (!db) {

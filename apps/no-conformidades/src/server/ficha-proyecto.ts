@@ -17,6 +17,7 @@ import {
   registrarSinBase,
   texto,
 } from "./ficha-comun.js";
+import { esDeCalidad } from "./identidad.js";
 import { DETECTADO_POR, dia, TEXTO_EXPEDIENTE } from "./nc-proyecto.js";
 
 /*
@@ -177,14 +178,13 @@ export function registrarFichaProyecto(
   }
 
   app.get(`${RUTA}/:id`, async ({ identidad, params }, reply) => {
-    if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
+    const veMotivoBorrado = esDeCalidad(identidad);
     const id = idSchema.safeParse((params as { id: string }).id);
     if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
     // La pestaña «Motivo borrado» no se abre a un técnico (Form_FormNCProyecto.cls:384).
-    const ficha = await leerFicha(db, id.data, identidad.rol !== "tecnico");
+    const ficha = await leerFicha(db, id.data, veMotivoBorrado);
     return ficha ?? reply.code(404).send({ error: NO_EXISTE });
   });
 
-  // El de la NC, solo Calidad y administradores (Form_FormNCProyectoGestion.cls:924 y 1275).
-  registrarHistoriales(app, db, RUTA, PROYECTO, (rol) => rol !== "tecnico");
+  registrarHistoriales(app, db, RUTA, PROYECTO);
 }

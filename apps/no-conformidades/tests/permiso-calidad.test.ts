@@ -1,0 +1,52 @@
+import Fastify from "fastify";
+import type { Kysely } from "kysely";
+import { expect, it } from "vitest";
+import { registrarAuditorias } from "../src/server/auditorias.js";
+import type { Database } from "../src/server/db.js";
+import { registrarFichaProyecto } from "../src/server/ficha-proyecto.js";
+import type { Identidad } from "../src/server/identidad.js";
+
+const RUTAS = [
+  "/api/nc-proyecto/1/historial",
+  "/api/auditorias",
+  "/api/nc-auditoria",
+  "/api/nc-auditoria/opciones",
+  "/api/nc-auditoria/1",
+  "/api/nc-auditoria/1/historial",
+  "/api/nc-auditoria/acciones/1/historial",
+  "/api/nc-auditoria/tareas/1/historial",
+];
+
+/** Las rutas solas, sin el control de acceso que va delante: aquí se ve si el permiso se sostiene por sí mismo. */
+async function pedir(url: string, identidad?: object) {
+  const app = Fastify();
+  app.addHook("onRequest", async (request) => {
+    if (identidad) request.identidad = identidad as Identidad;
+  });
+  // Quien no puede ver algo no llega a consultar nada.
+  let tocada = false;
+  const db = new Proxy(
+    {},
+    {
+      get: () => {
+        tocada = true;
+      },
+    },
+  );
+  registrarFichaProyecto(app, db as Kysely<Database>);
+  registrarAuditorias(app, db as Kysely<Database>);
+  const { statusCode } = await app.inject(url);
+  await app.close();
+  expect(tocada).toBe(false);
+  return statusCode;
+}
+
+it.each(RUTAS)(
+  "%s: sin identidad falla, y con un papel que no es de la lista responde 403",
+  async (url) => {
+    expect(await pedir(url)).toBe(500);
+    expect(await pedir(url, { rol: "tecnico" })).toBe(403);
+    expect(await pedir(url, { rol: "otro" })).toBe(403);
+    expect(await pedir(url, {})).toBe(403);
+  },
+);
