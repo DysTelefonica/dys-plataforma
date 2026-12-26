@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { NINGUN_PERMISO, PERMISOS } from "@dys/identidad";
 import {
   AUD_SERVICIOS_COMUNES,
   CABECERA_PASE,
   type PaseV1,
   paseV1Schema,
 } from "@dys/identidad/pase-esquema";
+import { NINGUN_PERMISO, PERMISOS, tieneAcceso } from "@dys/identidad/permisos";
 import type { FastifyInstance } from "fastify";
 import { SignJWT } from "jose";
 import type { Kysely } from "kysely";
@@ -14,12 +14,7 @@ import { anotarEntrada } from "./auditoria-entrada.js";
 import type { AuthDeps } from "./auth.js";
 import type { Database, EntradasAplicacionTable } from "./db.js";
 import type { ClavesPase } from "./pase-claves.js";
-import {
-  type FichaLegacy,
-  fichaLegacyDe,
-  permisosLegacyDe,
-  tieneAcceso,
-} from "./permisos-legacy.js";
+import { type FichaLegacy, fichaLegacyDe, permisosLegacyDe } from "./permisos-legacy.js";
 import { type Identidad, RUTA_PASE } from "./suplantacion.js";
 
 const VIDA_S = 60;
