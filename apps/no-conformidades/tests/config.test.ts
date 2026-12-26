@@ -29,6 +29,11 @@ describe("sin las claves de la Lanzadera", () => {
   });
 });
 
+it("sin DATABASE_URL, o en blanco, no hay base de datos", () => {
+  expect(loadConfig({ NODE_ENV: "test" }).databaseUrl).toBeUndefined();
+  expect(loadConfig({ NODE_ENV: "test", DATABASE_URL: " " }).databaseUrl).toBeUndefined();
+});
+
 describe("con claves que no valen", () => {
   it("no arranca, tampoco en desarrollo, y no escribe la clave en el error", async () => {
     const { privateKey, jwks } = await crearClaves();

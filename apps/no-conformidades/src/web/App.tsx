@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { SUPLANTACION } from "../shared/me";
 import { ErrorApi, fetchMe } from "./api";
+import { Banner } from "./Banner";
 import { Cabecera } from "./Cabecera";
 import { Menu } from "./Menu";
 
@@ -14,6 +15,7 @@ export function App() {
         <a className="skip" href="#main">
           Saltar al contenido
         </a>
+        {me.suplantacion && <Banner sujeto={me.nombre} actor={me.suplantacion.actor} />}
         <Cabecera me={me} />
         <div className="shell">
           <Menu me={me} />
@@ -39,8 +41,10 @@ export function App() {
       <h1>No Conformidades</h1>
       {estado === 403 && codigo === SUPLANTACION ? (
         <p className="note amb" role="alert">
-          <b>No se puede entrar en No Conformidades mientras ve o actúa como otra persona.</b> Salga
-          antes de ese modo en la Lanzadera.
+          <b>
+            No se puede entrar en No Conformidades con este modo de ver o actuar como otra persona.
+          </b>{" "}
+          Salga antes de ese modo en la Lanzadera.
         </p>
       ) : estado === 403 ? (
         <p className="note amb" role="alert">

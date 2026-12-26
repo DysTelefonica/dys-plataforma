@@ -14,16 +14,27 @@ async function puertoLibre(): Promise<number> {
 }
 
 // Windows no tiene señales: allí `kill` corta el proceso sin avisarle.
-it.skipIf(process.platform === "win32").each(["SIGTERM", "SIGINT"] as const)(
-  "con %s el servidor para una sola vez y sale con 0",
-  async (senal) => {
+it.skipIf(process.platform === "win32").each([
+  ["SIGTERM", ""],
+  ["SIGINT", ""],
+  // Nadie escucha en el puerto 1: arranca igual, porque el servidor no migra ni consulta al empezar.
+  ["SIGTERM", "postgres://127.0.0.1:1/prueba"],
+] as const)(
+  "con %s y DATABASE_URL «%s» el servidor para una sola vez y sale con 0",
+  async (senal, DATABASE_URL) => {
     const puerto = await puertoLibre();
     const servidor = spawn(
       process.execPath,
       ["--conditions=development", "--import", "tsx", join("src", "server", "index.ts")],
       {
         cwd: join(import.meta.dirname, ".."),
-        env: { ...process.env, NODE_ENV: "test", LANZADERA_JWKS: "", PORT: String(puerto) },
+        env: {
+          ...process.env,
+          NODE_ENV: "test",
+          LANZADERA_JWKS: "",
+          DATABASE_URL,
+          PORT: String(puerto),
+        },
       },
     );
     try {
