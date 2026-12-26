@@ -2,7 +2,16 @@ import { spawnSync } from "node:child_process";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterEach, describe, expect, it } from "vitest";
-import { CREDENCIALES, conBd, correoNuevo, crearApp, LUCIA, sesionDe } from "./helpers.js";
+import {
+  CREDENCIALES,
+  conBd,
+  correoNuevo,
+  crearApp,
+  LUCIA,
+  sesionDe,
+  vaciarLegacy,
+  vaciarUsuarios,
+} from "./helpers.js";
 
 /** Cada prueba arranca un proceso `tsx`, lento con la máquina cargada. */
 const LIMITE = { timeout: 30_000 };
@@ -39,11 +48,11 @@ const sembrar = (variables: Record<string, string> = {}) =>
   });
 
 /** Lo que debe decir un rechazo: el motivo, sin contraseñas y sin salida normal. */
-function esperarRechazo(r: ReturnType<typeof sembrar>) {
+function esperarRechazo(r: ReturnType<typeof sembrar>, motivo = "ya tiene usuarios") {
   expect(r.status).toBe(1);
   expect(r.stdout).toBe("");
   expect(r.stderr).toContain("seed: rechazado");
-  expect(r.stderr).toContain("ya tiene usuarios");
+  expect(r.stderr).toContain(motivo);
   expect(r.stderr).not.toContain(SIEMBRA.SEED_PASSWORD);
   expect(r.stderr).not.toContain(SIEMBRA.SEED_ADMIN_PASSWORD);
 }
@@ -99,6 +108,34 @@ describe("la siembra sintética solo vale para una base sin usuarios", () => {
       expect(antes.sesiones.length).toBeGreaterThan(0);
       esperarRechazo(sembrar());
       expect(await estado()).toEqual(antes);
+    },
+  );
+
+  it(
+    "sin cuentas, pero con personas o permisos copiados de Access, se niega y no cambia nada",
+    LIMITE,
+    async () => {
+      app = await crearApp();
+      // Lo que quedaría al copiar los datos de Access en una base nueva: réplica con filas y web sin cuentas.
+      await vaciarUsuarios();
+      const antes = await estado();
+      expect(antes.usuarios).toEqual([]);
+      expect(antes.legacy.length).toBeGreaterThan(0);
+      esperarRechazo(sembrar(), "tiene datos copiados de Access");
+      expect(await estado()).toEqual(antes);
+    },
+  );
+
+  it(
+    "con la base vacía de verdad sí siembra, aunque ya esté el catálogo de aplicaciones",
+    LIMITE,
+    async () => {
+      app = await crearApp();
+      await vaciarUsuarios();
+      await vaciarLegacy();
+      const r = sembrar();
+      expect(r.status, r.stderr).toBe(0);
+      expect((await estado()).usuarios.length).toBeGreaterThan(0);
     },
   );
 });

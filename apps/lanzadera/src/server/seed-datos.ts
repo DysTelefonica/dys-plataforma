@@ -217,10 +217,32 @@ async function reemplazarPermisosLegacy(
 /** La siembra pedida solo para una base vacía ha encontrado usuarios: no se cambia nada. */
 export class BaseConUsuarios extends Error {}
 
+/** La siembra pedida solo para una base vacía ha encontrado datos copiados de Access: no se cambia nada. */
+export class BaseConDatosLegacy extends Error {}
+
+/**
+ * ¿Alguna tabla de un esquema `*_legacy` tiene filas? Vale para cualquiera, no solo para las que esta aplicación
+ * conoce. `tbaplicaciones` no cuenta: es el catálogo de aplicaciones, que la propia réplica rellena.
+ */
+async function hayDatosLegacy(db: Kysely<Database>): Promise<boolean> {
+  const { rows } = await sql<{ esquema: string; tabla: string }>`
+    SELECT n.nspname AS esquema, c.relname AS tabla
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname LIKE '%\\_legacy' AND c.relkind IN ('r', 'p') AND c.relname <> 'tbaplicaciones'
+    ORDER BY 1, 2`.execute(db);
+  for (const { esquema, tabla } of rows) {
+    const { rows: hay } = await sql<{ hay: boolean }>`
+      SELECT EXISTS (SELECT 1 FROM ${sql.table(`${esquema}.${tabla}`)}) AS hay`.execute(db);
+    if (hay[0]?.hay) return true;
+  }
+  return false;
+}
+
 /**
  * Deja las aplicaciones y los usuarios sintéticos en su estado inicial; se puede repetir. Todo en una transacción.
  * Con `soloBaseVacia`, comprueba en ella, y con un cerrojo que serializa dos siembras simultáneas, que no hay
- * ningún usuario y, si lo hay, lanza `BaseConUsuarios` sin cambiar nada.
+ * ningún usuario ni datos copiados de Access; si los hay, lanza `BaseConUsuarios` o `BaseConDatosLegacy` sin
+ * cambiar nada.
  */
 export async function sembrar(
   db: Kysely<Database>,
@@ -234,6 +256,7 @@ export async function sembrar(
       await sql`SELECT pg_advisory_xact_lock(hashtext('seed'))`.execute(trx);
       const alguno = await trx.selectFrom("usuarios").select("id").limit(1).executeTakeFirst();
       if (alguno) throw new BaseConUsuarios();
+      if (await hayDatosLegacy(trx)) throw new BaseConDatosLegacy();
     }
     await registrarAplicaciones(trx);
 
