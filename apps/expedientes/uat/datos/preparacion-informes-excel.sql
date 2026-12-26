@@ -105,7 +105,7 @@ WHERE NOT EXISTS (SELECT 1 FROM expedientes_legacy.tbe2eenlaces l WHERE l.idexpe
 --   9921 y 9922 títulos que empiezan por = y por @ (y con HTML, +, - y guillemets): el libro los guarda como texto
 --   9923 sin ningún dato: sin contratista, ejército, fechas, responsables ni calidad ni seguridad
 --   9924 dos contratistas principales (el de nombre sin nemotécnico va primero) y un subcontratista que no cuenta
---   9925 un responsable con usuario y otro cuyo usuario no existe, que no sale en «Jefe Proyecto»
+--   9925 un responsable con usuario y otro cuyo usuario no existe, que sale en «Jefe Proyecto» con su id
 INSERT INTO expedientes_legacy.tbsuministradores (idsuministrador, nombre, cif, nemotecnico, consorciopropio)
 SELECT v.id, v.nombre, v.cif, v.nem, 'No'
 FROM (VALUES

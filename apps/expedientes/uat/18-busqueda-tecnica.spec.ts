@@ -539,7 +539,8 @@ test(titulo("TU24"), async ({ page }) => {
   const primero = await tituloDe(filas(page).first());
   await grid(page).focus();
   await page.keyboard.press("End");
-  await expect(page.locator(".bt-pos")).toContainText(/–[\d.]+ de /);
+  // «…–2.220 de 2.220»: la tabla ha llegado al final y sus últimas filas son las que se ven.
+  await expect(page.locator(".bt-pos")).toContainText(/–([\d.]+) de \1(?![\d.])/);
   const ultimo = await tituloDe(filas(page).last());
   await foto(page, "TU24", "lista-completa");
 

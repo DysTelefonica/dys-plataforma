@@ -1110,7 +1110,7 @@
     "criterio": "DADO un expediente sin anexos, CUANDO una tramitadora elige un documento en la pestaña Anexos, ENTONCES el documento se guarda en el acto, aparece en la lista con su nombre y sigue ahí al recargar.",
     "pasos": [
       "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
-      "Abre la pestaña Anexos de la ficha del expediente EXP-2024-0020: (dirección del entorno)/expedientes/20?pestana=anexos.",
+      "Abre la pestaña Anexos de la ficha del expediente 28: (dirección del entorno)/expedientes/28?pestana=anexos.",
       "Comprueba que dice «Este expediente no tiene anexos.».",
       "Pulsa «Añadir anexo» y elige un documento llamado «Memoria técnica año ñandú.pdf».",
       "Recarga la página."
