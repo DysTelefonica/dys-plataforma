@@ -52,7 +52,7 @@
     "area": "Ficha",
     "audiencia": "usuario",
     "titulo": "La ficha de una NC de auditoría",
-    "criterio": "DADA una no conformidad de auditoría con acciones, CUANDO Calidad la abre desde la lista, ENTONCES cada pestaña enseña sus datos, el detalle de cada acción y tarea se abre debajo y al volver la lista está igual.",
+    "criterio": "DADA una no conformidad de auditoría con acciones, CUANDO Calidad la abre desde la lista, ENTONCES cada pestaña enseña sus datos, el detalle de cada acción y tarea se abre debajo, sus documentos se descargan y al volver la lista está igual.",
     "ref": "NC-138, 151, 156, 158, 162, 164, 172, 176, 178, 184 y 190; src/web/FichaNcAuditoria.tsx"
   },
   {

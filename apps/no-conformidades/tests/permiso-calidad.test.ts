@@ -15,6 +15,7 @@ const RUTAS = [
   "/api/nc-auditoria/1/historial",
   "/api/nc-auditoria/acciones/1/historial",
   "/api/nc-auditoria/tareas/1/historial",
+  "/api/nc-auditoria/documentos/1",
 ];
 
 /** Las rutas solas, sin el control de acceso que va delante: aquí se ve si el permiso se sostiene por sí mismo. */
@@ -34,7 +35,7 @@ async function pedir(url: string, identidad?: object) {
     },
   );
   registrarFichaProyecto(app, db as Kysely<Database>);
-  registrarAuditorias(app, db as Kysely<Database>);
+  registrarAuditorias(app, db as Kysely<Database>, "/no-existe");
   const { statusCode } = await app.inject(url);
   await app.close();
   expect(tocada).toBe(false);

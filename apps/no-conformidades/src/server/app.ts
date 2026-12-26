@@ -16,7 +16,7 @@ import { registrarAuditorias } from "./auditorias.js";
 import type { Config } from "./config.js";
 import { registrarControlSuplantacion } from "./control-suplantacion.js";
 import type { Database } from "./db.js";
-import { crearAlmacen, registrarDocumentos } from "./documentos.js";
+import { registrarDocumentosProyecto } from "./documentos.js";
 import { registrarFichaProyecto } from "./ficha-proyecto.js";
 import { crearResolverIdentidad, esDeCalidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
 import { registrarNcProyecto } from "./nc-proyecto.js";
@@ -126,8 +126,8 @@ export async function buildApp(
   });
   registrarNcProyecto(app, db);
   registrarFichaProyecto(app, db);
-  registrarDocumentos(app, db, crearAlmacen(config.raizAnexos));
-  registrarAuditorias(app, db);
+  registrarDocumentosProyecto(app, db, config.raizAnexos);
+  registrarAuditorias(app, db, config.raizAnexosAuditorias);
 
   if (web) {
     await app.register(fastifyStatic, { root: web });

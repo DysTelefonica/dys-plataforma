@@ -111,3 +111,68 @@ describe("descargar un documento", () => {
     );
   });
 });
+
+describe("descargar un documento de auditoría", () => {
+  // La auditoría 1 de la semilla empezó hace 200 días.
+  const anio = new Date(
+    Date.parse(`${hoyEnMadrid()}T00:00:00Z`) - 200 * 86_400_000,
+  ).getUTCFullYear();
+  let raiz: string;
+  let conAuditorias: FastifyInstance;
+  beforeAll(async () => {
+    raiz = join(carpeta, "..", "Auditorias");
+    const nc = join(raiz, `${anio}_Interna`, "NC01");
+    await mkdir(join(nc, "AR01"), { recursive: true });
+    await writeFile(join(raiz, `${anio}_Interna`, "AU_01.pdf"), "de la auditoría");
+    await writeFile(join(nc, "NC01_01.pdf"), "de la NC");
+    await writeFile(join(nc, "AR01", "AR01_01.pdf"), "de la tarea");
+    // Los de la semilla son 1 a 3. Estos no deben sacar nada de la carpeta ni dar error.
+    await sql`INSERT INTO noconformidades_legacy.tbauditorias (idauditoria, tipo, fechainicio)
+      VALUES (90, '../..', '2020-01-01'), (91, NULL, NULL)`.execute(bd.db);
+    await sql`INSERT INTO noconformidades_legacy.tbdocumentosauditorias
+      (iddocumento, idauditoria, documento, nombreanexo) VALUES
+      (90, 90, 'Por el tipo', 'fuera.txt'), (91, 91, 'Sin nombre de carpeta', 'fuera.txt'),
+      (92, 1, 'Por el fichero', '../../fuera.txt'), (93, 1, 'Falta', 'nada.pdf')`.execute(bd.db);
+    conAuditorias = await buildApp(
+      loadConfig({
+        LANZADERA_JWKS: JSON.stringify(claves.jwks),
+        ANEXOS_AUDITORIAS_FS_RAIZ: raiz,
+      }),
+      { logger, db: createDb<Database>(bd.url, logger) },
+    );
+  });
+  afterAll(() => conAuditorias.close());
+  const pedirAuditoria = async (id: string | number, permisos: object, en = conAuditorias) =>
+    en.inject({
+      url: `/api/nc-auditoria/documentos/${id}`,
+      headers: { [CABECERA_PASE]: await firmarPase(claves, permisos) },
+    });
+  const CALIDAD = { EsUsuarioCalidad: true };
+
+  it.each([
+    ["de la auditoría", 1],
+    ["de la NC", 2],
+    ["de la tarea", 3],
+  ])("el %s, en la carpeta en que lo guarda el Access", async (contenido, id) => {
+    const res = await pedirAuditoria(id, CALIDAD);
+    expect([res.statusCode, res.body]).toEqual([200, contenido]);
+  });
+
+  it.each([90, 91, 92, 93])("el %i no sale de la carpeta: 404 y lo dice", async (id) => {
+    const res = await pedirAuditoria(id, CALIDAD);
+    expect([res.statusCode, res.json()]).toEqual([
+      404,
+      { error: "El fichero de este documento no está en la carpeta de anexos." },
+    ]);
+  });
+
+  it("un técnico recibe 403, también si el documento no existe; sin carpeta, 503", async () => {
+    for (const id of [3, 999]) {
+      expect((await pedirAuditoria(id, { EsUsuarioTecnico: true })).statusCode).toBe(403);
+    }
+    expect((await pedirAuditoria(999, CALIDAD)).statusCode).toBe(404);
+    expect((await pedirAuditoria("..%2F1", CALIDAD)).statusCode).toBe(400);
+    // La de proyecto no vale para estos.
+    expect((await pedirAuditoria(3, CALIDAD, app)).statusCode).toBe(503);
+  });
+});
