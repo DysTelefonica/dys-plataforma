@@ -246,7 +246,7 @@ export function Seguimiento({ me, caducada }: { me: Me; caducada: boolean }) {
 
   const contenido = (
     <>
-      <section className="filtros-seg" aria-label="Filtros">
+      <section className="card filtros-seg" aria-label="Filtros">
         {campo(lista, "Estado", ESTADOS[lista])}
         {opciones &&
           COMUNES.map((clave) =>
@@ -275,7 +275,7 @@ export function Seguimiento({ me, caducada }: { me: Me; caducada: boolean }) {
       {!datos ? (
         !error && !caducada && <p role="status">Cargando…</p>
       ) : datos.total === 0 ? (
-        <div className="vacio">
+        <div className="card vacio">
           <h2>
             {enRevision
               ? "No hay nada por revisar con esos filtros"
@@ -292,7 +292,7 @@ export function Seguimiento({ me, caducada }: { me: Me; caducada: boolean }) {
           )}
         </div>
       ) : (
-        <>
+        <div className="card">
           {enRevision
             ? revision.data && <TablaRevision filas={revision.data.items} />
             : tareas.data && <TablaTareas filas={tareas.data.items} />}
@@ -319,7 +319,7 @@ export function Seguimiento({ me, caducada }: { me: Me; caducada: boolean }) {
               </button>
             </span>
           </nav>
-        </>
+        </div>
       )}
     </>
   );
