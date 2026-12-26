@@ -1,9 +1,13 @@
 # Todo se decide sobre $request_uri, la ruta tal como llegó, y nunca sobre $uri, que nginx ya ha descodificado:
 # así la puerta y la aplicación no pueden entender rutas distintas.
 
+# Nada de lo que escribe quien llama: ni la ruta, que puede llevar un correo o un nombre, ni un método inventado. La
+# ruta que llega a una aplicación la registra ella, como plantilla y con la misma correlación. De lo que se queda en
+# la puerta se anota el motivo.
 log_format puerta escape=json
-  '{"time":"$time_iso8601","service":"puerta","method":"$request_method","path":"$ruta","status":$status,'
-  '"duration_s":$request_time,"application":"$aplicacion","via":"$via","upstream_status":"$upstream_status",'
+  '{"time":"$time_iso8601","service":"puerta","method":"$metodo","kind":"$clase","status":$status,'
+  '"reason":"$motivo_registrado","duration_s":$request_time,"application":"$aplicacion","via":"$via",'
+  '"upstream_status":"$upstream_status",'
   '"client_ip":"$visitante$remote_addr","correlation_id":"$correlacion"}';
 access_log /dev/stdout puerta;
 
@@ -17,6 +21,29 @@ map "" $lanzadera {
 map $request_uri $ruta {
   default "";
   "~^(?<solo_ruta>[^?]*)" $solo_ruta;
+}
+
+map $request_method $metodo {
+  default OTRO;
+  "~^(GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS)$" $request_method;
+}
+
+map $ruta $clase {
+  default pagina;
+  "" "";
+  "~^(/[a-z0-9-]+)?/api/healthz$" salud;
+  "~^(/[a-z0-9-]+)?/api(/|$)" api;
+}
+
+# Por qué no ha llegado una petición a su destino, de esta lista cerrada; vacío si ha llegado. Donde la puerta decide,
+# el motivo es $motivo. Lo que rechaza nginx por su cuenta se reconoce porque nadie ha contestado: sin hora de cabeceras.
+map "$motivo|$status|$upstream_header_time|$via" $motivo_registrado {
+  default "";
+  "~^(?<decidido>[a-z_]+)\|" $decidido;
+  "~^\|413\|[-, ]*\|" demasiado_grande;
+  "~^\|50[0234]\|[-, ]*\|lanzadera$" lanzadera_caida;
+  "~^\|50[0234]\|[-, ]*\|" aplicacion_caida;
+  "~^\|4(?!99)[0-9][0-9]\|[-, ]*\|" peticion_incorrecta;
 }
 
 # Lo que recibe la aplicación: la ruta sin su primer tramo, con la consulta y la codificación intactas.
@@ -118,12 +145,15 @@ server {
   # tiempos de lectura y de envío no se tocan: cortarían un Excel lento o una subida.
   proxy_connect_timeout 2s;
 
+  set $motivo "";
   if ($ruta_ambigua) {
+    set $motivo ruta_ambigua;
     return 400;
   }
 
   location / {
     if ($sin_instalar) {
+      set $motivo aplicacion_sin_ajuste;
       return 404;
     }
     if ($falta_barra) {
@@ -149,10 +179,12 @@ server {
   # La ruta por la que la puerta pregunta no existe para nadie más. nginx compara aquí la ruta descodificada,
   # como hará la Lanzadera.
   location ^~ /api/interno {
+    set $motivo ruta_reservada;
     return 404;
   }
 
   location ^~ /-/ {
+    set $motivo ruta_reservada;
     return 404;
   }
 
@@ -210,6 +242,7 @@ server {
 
   # `volver` es siempre lo último y va sin codificar: su valor es todo lo que sigue hasta el final.
   location @entrar {
+    set $motivo sin_sesion;
     default_type "application/json; charset=utf-8";
     add_header Cache-Control no-store always;
     if ($es_navegacion) {
@@ -219,6 +252,7 @@ server {
   }
 
   location @prohibido {
+    set $motivo sin_acceso;
     default_type "application/json; charset=utf-8";
     add_header Cache-Control no-store always;
     if ($es_navegacion) {
@@ -235,6 +269,7 @@ server {
   }
 
   location @sin_respuesta {
+    set $motivo lanzadera_caida;
     default_type "application/json; charset=utf-8";
     add_header Cache-Control no-store always;
     return 503 '{"error":"La Lanzadera no responde. Inténtelo de nuevo en unos minutos."}';
