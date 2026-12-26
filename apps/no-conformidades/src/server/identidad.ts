@@ -31,7 +31,7 @@ declare module "@dys/identidad" {
 }
 
 /** Lo que solo ven Calidad y los administradores: la lista de quién sí. Sin identidad, falla. */
-export function esDeCalidad(identidad: Identidad | undefined): boolean {
+export function esDeCalidad(identidad: Identidad | null | undefined): boolean {
   if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
   return identidad.rol === "calidad" || identidad.rol === "administrador";
 }
