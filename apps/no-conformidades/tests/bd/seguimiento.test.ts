@@ -74,11 +74,10 @@ describe("tareas", () => {
     // La 511 vence hoy: aún está activa, pero el Access ya la cuenta (6477). La de una NC borrada, no.
     ["pendientes de proyecto", "proyecto/tareas?estado=PENDIENTES", [511, 711, 1611]],
     ["por replanificar: las mismas", "proyecto/tareas?estado=PTEREPLANIFICAR", [511, 711, 1611]],
-    ["activas (3655)", "proyecto/tareas?estado=ACTIVA", [412, 421, 511, 611, 711, 1611]],
     [
-      "sin terminar, también las que no han empezado",
-      "proyecto/tareas?estado=SINTERMINAR",
-      [311, 312, 412, 421, 422, 511, 611, 711, 1611],
+      "activas, también las de NC borradas (3655)",
+      "proyecto/tareas?estado=ACTIVA",
+      [412, 421, 511, 611, 711, 1511, 1611],
     ],
     ["de una persona", "proyecto/tareas?estado=PENDIENTES&responsable=1", [511, 711, 1611]],
     ["por Calidad de su NC", "proyecto/tareas?estado=PENDIENTES&calidad=4", [1611]],
@@ -92,14 +91,11 @@ describe("tareas", () => {
     expect([ids(items), total]).toEqual([esperadas, esperadas.length]);
   });
 
-  it("sin filtro salen todas menos las de NC borradas, por su fin previsto y con lo que enseña la lista", async () => {
+  it("sin filtro salen todas, también las de NC borradas (3502), por su fin previsto y con lo que enseña la lista", async () => {
     const { total, items } = await tareas("proyecto/tareas?size=200");
-    // La 1511 es la única de una NC borrada.
     const { rows } = await sql`SELECT count(*)::int AS n
-      FROM noconformidades_legacy.tbncaccionesrealizadas WHERE idaccionrealizada <> 1511`.execute(
-      bd.db,
-    );
-    expect(ids(items)).not.toContain(1511);
+      FROM noconformidades_legacy.tbncaccionesrealizadas`.execute(bd.db);
+    expect(ids(items)).toContain(1511);
     expect(rows).toEqual([{ n: total }]);
     const fechas = items.map((t) => t.prevista ?? "9999");
     expect(fechas).toEqual([...fechas].sort());
