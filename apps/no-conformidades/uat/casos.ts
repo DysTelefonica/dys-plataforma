@@ -1,5 +1,6 @@
+import busqueda from "./datos/casos-busqueda.json" with { type: "json" };
 import entrada from "./datos/casos-entrada.json" with { type: "json" };
 import menu from "./datos/casos-menu.json" with { type: "json" };
 
 /** Los criterios de aceptación. Cada prueba lleva su `id` en el título y en sus evidencias. */
-export const CASOS = [...entrada, ...menu];
+export const CASOS = [...entrada, ...menu, ...busqueda];

@@ -12,13 +12,9 @@ const PASES = {
   general: { permisos: {}, cambios: { admin_general: true } },
 };
 
-const PROYECTOS = [
-  "Buscar no conformidad",
-  "Nueva no conformidad",
-  "Seguimiento",
-  "Tipos",
-  "Informe indicador",
-];
+const BUSCAR = "Buscar no conformidad";
+/** Los de «Proyectos» que todavía no están. */
+const PROYECTOS = ["Nueva no conformidad", "Seguimiento", "Tipos", "Informe indicador"];
 const AUDITORIAS = [
   "Buscar auditorías",
   "Buscar NC auditorías",
@@ -28,6 +24,7 @@ const AUDITORIAS = [
 ];
 const conNota = (nombres: string[], nota = PROXIMAMENTE) => nombres.map((n) => `${n}${nota}`);
 const MENU_COMPLETO = [
+  BUSCAR,
   ...conNota(PROYECTOS),
   ...conNota(AUDITORIAS),
   `Ayuda${PROXIMAMENTE}`,
@@ -61,9 +58,23 @@ async function noDisponible(p: Page, lista: string, nombre: string, nota: string
   return entrada;
 }
 
+test(titulo("MU01"), async ({ page: p, abrir }) => {
+  for (const papel of ["administrador", "calidad", "tecnico"] as const) {
+    const puerta = await abrir(PASES[papel]);
+    await entrar(p, puerta);
+    const entrada = grupo(p, "Proyectos").getByRole("link", { name: BUSCAR, exact: true });
+    await expect(entrada).not.toHaveAttribute("aria-current");
+    await entrada.click();
+    await expect(p.getByRole("heading", { name: "No conformidades de proyecto" })).toBeVisible();
+    expect(p.url()).toBe(`${puerta.url}/nc/proyecto`);
+    await expect(entrada).toHaveAttribute("aria-current", "page");
+    await captura(menu(p), "MU01", `-${papel}`);
+  }
+});
+
 for (const [i, nombre] of PROYECTOS.entries()) {
-  const id = `MU0${i + 1}`;
-  const restringida = !["Buscar no conformidad", "Seguimiento"].includes(nombre);
+  const id = `MU0${i + 2}`;
+  const restringida = nombre !== "Seguimiento";
   test(titulo(id), async ({ page: p, abrir }) => {
     for (const papel of ["administrador", "calidad", "tecnico"] as const) {
       await entrar(p, await abrir(PASES[papel]));
@@ -148,7 +159,7 @@ test(titulo("MU14"), async ({ page: p, abrir }) => {
   const tecnico = await abrir(PASES.tecnico);
   const meTecnico = await entrar(p, tecnico);
   await expect(menu(p).getByRole("listitem")).toHaveText([
-    `Buscar no conformidad${PROXIMAMENTE}`,
+    BUSCAR,
     `Nueva no conformidad${RESTRINGIDA}`,
     `Seguimiento${PROXIMAMENTE}`,
     `Tipos${RESTRINGIDA}`,
@@ -196,7 +207,7 @@ test(titulo("MU17"), async ({ page: p, abrir }) => {
     "Saltar al contenido",
     "No Conformidades",
     "Volver a la Lanzadera",
-    `Buscar no conformidad${PROXIMAMENTE}`,
+    BUSCAR,
     `Nueva no conformidad${RESTRINGIDA}`,
     `Seguimiento${PROXIMAMENTE}`,
     `Tipos${RESTRINGIDA}`,

@@ -1,15 +1,21 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, openSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
+import { crearGlobalSetup } from "@dys/pruebas-pg/global-setup";
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
+import type { TestProject } from "vitest/node";
 import { type Claves, crearClaves, firmarPase } from "../tests/ayudas.js";
 import { CASOS } from "./casos.js";
 import { abrirPuerta, type Puerta } from "./puerta.js";
 
 export const RESULTADOS = join(import.meta.dirname, ".resultados");
 const EVIDENCIAS = join(RESULTADOS, "evidencias");
+
+const RAIZ = join(import.meta.dirname, "..");
+/** Donde escribe el servidor. */
+export const REGISTRO = join(RESULTADOS, "servidor.log");
 
 type App = { puerto: number; claves: Claves };
 type DatosPase = { permisos?: Parameters<typeof firmarPase>[1]; cambios?: Record<string, unknown> };
@@ -22,62 +28,97 @@ async function puertoLibre(): Promise<number> {
   return port;
 }
 
+/** El servidor compilado, como en producción, con claves de usar y tirar. Sin `databaseUrl`, sin base de datos. */
+async function conServidor(databaseUrl: string, usar: (app: App) => Promise<void>): Promise<void> {
+  mkdirSync(EVIDENCIAS, { recursive: true });
+  const claves = await crearClaves();
+  const puerto = await puertoLibre();
+  const registro = openSync(REGISTRO, "a");
+  const proceso = spawn(process.execPath, ["dist/server/index.js"], {
+    cwd: RAIZ,
+    env: {
+      ...process.env,
+      NODE_ENV: "production",
+      PORT: String(puerto),
+      APP_COMMIT: "uat",
+      LANZADERA_JWKS: JSON.stringify(claves.jwks),
+      DATABASE_URL: databaseUrl,
+    },
+    stdio: ["ignore", registro, registro],
+  });
+  try {
+    await expect
+      .poll(
+        () =>
+          fetch(`http://127.0.0.1:${puerto}/api/healthz`).then(
+            (r) => r.status,
+            () => 0,
+          ),
+        { timeout: 20_000 },
+      )
+      .toBe(200);
+    await usar({ puerto, claves });
+  } finally {
+    proceso.kill();
+  }
+}
+
+/** Un postgres:16 desechable, el mismo de las pruebas, con la réplica y la semilla. */
+async function conBase(usar: (databaseUrl: string) => Promise<void>): Promise<void> {
+  let url = "";
+  const proyecto = {
+    provide: (_clave: string, valor: string) => {
+      url = valor;
+    },
+  } as unknown as TestProject;
+  const retirar = await crearGlobalSetup({ prefijo: "no-conformidades-web-uat" })(proyecto);
+  try {
+    for (const guion of [["migrate.ts", "--replica"], ["seed.ts"]]) {
+      const [fichero = "", ...opciones] = guion;
+      execFileSync(
+        process.execPath,
+        ["--import", "tsx", join("src", "server", fichero), ...opciones],
+        { cwd: RAIZ, env: { ...process.env, DATABASE_URL: url }, stdio: "pipe" },
+      );
+    }
+    await usar(url);
+  } finally {
+    retirar();
+  }
+}
+
+type Abrir = (pase: DatosPase | "sin pase") => Promise<Puerta>;
+
+/** Da una función que abre una puerta para ese pase, firmado de nuevo en cada petición. */
+async function conPuertas(servidor: App, usar: (abrir: Abrir) => Promise<void>): Promise<void> {
+  const puertas: Puerta[] = [];
+  await usar(async (datos) => {
+    const puerta = await abrirPuerta(servidor.puerto, async () =>
+      datos === "sin pase" ? undefined : firmarPase(servidor.claves, datos.permisos, datos.cambios),
+    );
+    puertas.push(puerta);
+    return puerta;
+  });
+  for (const p of puertas) p.cerrar();
+}
+
 export const test = base.extend<
-  { abrir: (pase: DatosPase | "sin pase") => Promise<Puerta> },
-  { servidor: App }
+  { abrir: Abrir; abrirConBase: Abrir },
+  { servidor: App; servidorConBase: App }
 >({
-  /** El servidor compilado, como en producción, con claves de usar y tirar. */
   servidor: [
     // biome-ignore lint/correctness/noEmptyPattern: Playwright exige desestructurar el primer parámetro.
-    async ({}, usar) => {
-      mkdirSync(EVIDENCIAS, { recursive: true });
-      const claves = await crearClaves();
-      const puerto = await puertoLibre();
-      const registro = openSync(join(RESULTADOS, "servidor.log"), "a");
-      const proceso = spawn(process.execPath, ["dist/server/index.js"], {
-        cwd: join(import.meta.dirname, ".."),
-        env: {
-          ...process.env,
-          NODE_ENV: "production",
-          PORT: String(puerto),
-          APP_COMMIT: "uat",
-          LANZADERA_JWKS: JSON.stringify(claves.jwks),
-          DATABASE_URL: "",
-        },
-        stdio: ["ignore", registro, registro],
-      });
-      try {
-        await expect
-          .poll(
-            () =>
-              fetch(`http://127.0.0.1:${puerto}/api/healthz`).then(
-                (r) => r.status,
-                () => 0,
-              ),
-            { timeout: 20_000 },
-          )
-          .toBe(200);
-        await usar({ puerto, claves });
-      } finally {
-        proceso.kill();
-      }
-    },
+    ({}, usar) => conServidor("", usar),
     { scope: "worker" },
   ],
-  /** Abre una puerta que identifica a la persona con ese pase, firmado de nuevo en cada petición. */
-  abrir: async ({ servidor }, usar) => {
-    const puertas: Puerta[] = [];
-    await usar(async (datos) => {
-      const puerta = await abrirPuerta(servidor.puerto, async () =>
-        datos === "sin pase"
-          ? undefined
-          : firmarPase(servidor.claves, datos.permisos, datos.cambios),
-      );
-      puertas.push(puerta);
-      return puerta;
-    });
-    for (const p of puertas) p.cerrar();
-  },
+  servidorConBase: [
+    // biome-ignore lint/correctness/noEmptyPattern: Playwright exige desestructurar el primer parámetro.
+    ({}, usar) => conBase((url) => conServidor(url, usar)),
+    // La primera vez hay que esperar a PostgreSQL.
+    { scope: "worker", timeout: 120_000 },
+  ],
+  abrir: ({ servidor }, usar) => conPuertas(servidor, usar),
+  abrirConBase: ({ servidorConBase }, usar) => conPuertas(servidorConBase, usar),
 });
 
 /** El título de una prueba, a partir de su caso. */
