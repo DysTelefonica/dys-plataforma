@@ -268,6 +268,35 @@ describe("responder", () => {
     }
   });
 
+  it("el guardado que espera a otro lleva la hora posterior", async () => {
+    await responder("alfa", "alfa", "INV-001", { decision: "queda" });
+    // Otra sesión tiene bloqueada la fila de la persona; mientras tanto pasa una hora.
+    let soltar = () => {};
+    const suelta = new Promise<void>((r) => {
+      soltar = r;
+    });
+    let bloqueada = () => {};
+    const lista = new Promise<void>((r) => {
+      bloqueada = r;
+    });
+    const otra = bd.db.transaction().execute(async (trx) => {
+      await sql`SELECT 1 FROM desarrollo.catalogo_participantes FOR UPDATE`.execute(trx);
+      bloqueada();
+      await suelta;
+    });
+    await lista;
+    const guardado = responder("alfa", "alfa", "INV-001", { decision: "nose" });
+    const esperando = () =>
+      sql<{ n: number }>`SELECT count(*)::int AS n FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event_type = 'Lock'`.execute(bd.db);
+    await expect.poll(async () => (await esperando()).rows[0]?.n).toBe(1);
+    reloj = new Date(AHORA.getTime() + 3_600_000);
+    soltar();
+    await otra;
+    expect((await guardado).statusCode).toBe(200);
+    expect((await foto()).respuestas).toMatchObject([{ decision: "nose", actualizada_en: reloj }]);
+  });
+
   it("quitar una respuesta que no existe no guarda nada", async () => {
     await responder("alfa", "alfa", "INV-001", { decision: null });
     expect(await quitadas()).toEqual([]);
@@ -341,6 +370,25 @@ describe("responder", () => {
       expect((await foto()).respuestas).toMatchObject([{ actualizada_en: enSegundos(0) }]);
       // Un segundo después del reenvío se cambia: es la respuesta de hace una hora, no un borrador.
       await en(3601, { decision: "queda", comentario: "Otra cosa." });
+      expect((await anteriores()).map((a) => a[1])).toEqual(["La uso."]);
+    });
+
+    it("al quitar la decisión y dejar el comentario, guarda la anterior aunque sea de hace un instante", async () => {
+      await en(0, { decision: "queda", comentario: "La uso." });
+      await en(1, { decision: null, comentario: "La uso." });
+      expect(await anteriores()).toEqual([["queda", "La uso.", enSegundos(0), enSegundos(1)]]);
+    });
+
+    it("ir y volver de una decisión en segundos guarda las dos anteriores", async () => {
+      await en(0, { decision: "queda" });
+      await en(1, { decision: "depreca" });
+      await en(2, { decision: "queda" });
+      expect((await anteriores()).map((a) => a[0])).toEqual(["queda", "depreca"]);
+    });
+
+    it("si el reloj del servidor retrocede, guarda la anterior", async () => {
+      await en(1000, { decision: "queda", comentario: "La uso." });
+      await en(990, { decision: "queda", comentario: "Otra cosa." });
       expect((await anteriores()).map((a) => a[1])).toEqual(["La uso."]);
     });
 

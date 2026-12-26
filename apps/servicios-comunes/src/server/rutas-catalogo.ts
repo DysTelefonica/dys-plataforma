@@ -70,7 +70,6 @@ export async function registrarCatalogos(
     hecho: Accion,
     cambio: (trx: Transaction<Database>, momento: Date) => Promise<unknown>,
   ): Promise<void> {
-    const momento = ahora();
     const { usuarioId: usuario_id, nombre, suplantacion } = identidad;
     const funcion_id = hecho.accion === "responder" ? hecho.funcionId : null;
     await db.transaction().execute(async (trx) => {
@@ -79,6 +78,8 @@ export async function registrarCatalogos(
         .values({ aplicacion, usuario_id, nombre })
         .onConflict((c) => c.columns(["aplicacion", "usuario_id"]).doUpdateSet({ nombre }))
         .execute();
+      // La hora, ya con la fila de la persona bloqueada: el que espera a otro guardado es el posterior.
+      const momento = ahora();
       await cambio(trx, momento);
       if (suplantacion) {
         await trx
@@ -231,18 +232,20 @@ export async function registrarCatalogos(
               .where("usuario_id", "=", identidad.usuarioId)
               .where("funcion_id", "=", funcionId)
               .executeTakeFirst();
-            const igual = anterior?.decision === decision && anterior.comentario === comentario;
-            if (anterior && !igual) {
+            if (anterior) {
+              // Repetir lo mismo no la hace más reciente: así se sabe cuánto lleva sin cambiar.
+              if (anterior.decision === decision && anterior.comentario === comentario) return;
               const otraDecision = anterior.decision !== null && anterior.decision !== decision;
-              const reposada = momento.getTime() - anterior.actualizada_en.getTime() >= BORRADOR_MS;
-              if (otraDecision || reposada) await conservar(trx, anterior, momento);
+              const edad = momento.getTime() - anterior.actualizada_en.getTime();
+              // Si el reloj ha retrocedido no se sabe cuánto lleva: se guarda.
+              const borrador = edad >= 0 && edad < BORRADOR_MS;
+              if (otraDecision || !borrador) await conservar(trx, anterior, momento);
             }
             const valores = {
               decision,
               comentario,
               version: catalogo.version,
-              // Repetir lo mismo no lo hace más reciente: así se sabe cuánto lleva sin cambiar.
-              actualizada_en: anterior && igual ? anterior.actualizada_en : momento,
+              actualizada_en: momento,
             };
             await trx
               .insertInto("desarrollo.catalogo_respuestas")
