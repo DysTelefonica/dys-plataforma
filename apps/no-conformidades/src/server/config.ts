@@ -49,7 +49,7 @@ export type Config = {
   commit: string;
   /** Sin ellas, identidad simulada (solo development y test). */
   jwks: { keys: Record<string, unknown>[] } | undefined;
-  /** Sin ella el servidor arranca igual, pero nadie entra viendo como otra persona: no hay dónde anotarlo. */
+  /** Sin ella el servidor arranca igual, pero no hay búsqueda ni entra nadie viendo como otra persona. */
   databaseUrl: string | undefined;
 };
 

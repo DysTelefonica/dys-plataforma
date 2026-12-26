@@ -16,6 +16,7 @@ import type { Config } from "./config.js";
 import { registrarControlSuplantacion } from "./control-suplantacion.js";
 import type { Database } from "./db.js";
 import { crearResolverIdentidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
+import { registrarNcProyecto } from "./nc-proyecto.js";
 
 const RUTA_SALUD = "/api/healthz";
 const SIN_ACCESO = "No tiene acceso a No Conformidades. Pídalo a quien administra la Lanzadera.";
@@ -27,7 +28,10 @@ export type AppOptions = {
   logger: StructuredLogger;
   /** Directorio con la web compilada. Si se omite o está vacío, no se sirve. */
   webRoot?: string;
-  /** Donde se anota lo que se hace viendo como otra persona; sin ella nadie entra así. La cierra la aplicación. */
+  /**
+   * De donde salen los datos y donde se anota lo que se hace viendo como otra persona; sin ella, la búsqueda responde
+   * 503 y nadie entra así. La cierra la aplicación.
+   */
   db?: Kysely<Database>;
 };
 
@@ -117,6 +121,7 @@ export async function buildApp(
       ...(suplantacion && { suplantacion: { actor: suplantacion.actor.nombre } }),
     };
   });
+  registrarNcProyecto(app, db);
 
   if (web) {
     await app.register(fastifyStatic, { root: web });

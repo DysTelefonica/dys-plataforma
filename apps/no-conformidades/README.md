@@ -11,10 +11,19 @@ Con `DATABASE_URL`, quien usa «Ver como» en la Lanzadera entra en solo lectura
 | Variable         | Valor                                                                                      |
 | ---------------- | ------------------------------------------------------------------------------------------ |
 | `LANZADERA_JWKS` | JSON con las claves públicas de la Lanzadera. Obligatoria fuera de `development` y `test`. |
-| `DATABASE_URL`   | Cadena de conexión de PostgreSQL. Opcional: sin ella no se admite «Ver como».              |
+| `DATABASE_URL`   | Cadena de conexión de PostgreSQL. Opcional: sin ella no hay búsqueda ni «Ver como».        |
 | `NODE_ENV`       | Sin valor se trata como `production`.                                                      |
 | `PORT`           | Por defecto, 8000.                                                                         |
 | `APP_COMMIT`     | Versión que devuelve `GET /api/healthz`.                                                   |
+
+## Buscar no conformidades de proyecto
+
+Las dos rutas son de lectura para cualquiera con acceso; sin `DATABASE_URL` responden 503. Los contratos, que comparten el servidor y la web, están en `src/shared/nc-proyecto.ts`.
+
+- `GET /api/nc-proyecto`: la lista, con filtros que se cumplen todos a la vez, orden y páginas. Un parámetro no válido responde 400 y dice cuál es. Con filtro de estado, `enOtrosEstados` dice cuántas más cumplen los demás filtros.
+- `GET /api/nc-proyecto/opciones`: los valores de los filtros y, en `inicial`, aquellos con los que empieza la persona: «Abiertas» y, si es técnico, las suyas como jefe de proyecto. Se pueden quitar.
+
+El estado y la fecha de cierre se calculan al leer (`src/server/estado.ts`). Los textos se buscan sin distinguir mayúsculas ni tildes, como en Expedientes; el Access sí distingue las tildes.
 
 ## Desarrollar y probar
 
@@ -28,7 +37,7 @@ NODE_ENV=development pnpm --filter no-conformidades-web dev   # http://localhost
 
 ## Base de datos
 
-El servidor solo la usa para la auditoría de «Ver como»: arranca sin ella. La imagen, si tiene `DATABASE_URL`, aplica al arrancar las migraciones del esquema propio, nunca la réplica. A mano, también con `DATABASE_URL`:
+El servidor la usa para la búsqueda, que solo lee de los esquemas `*_legacy`, y para la auditoría de «Ver como»: arranca sin ella. La imagen, si tiene `DATABASE_URL`, aplica al arrancar las migraciones del esquema propio, nunca la réplica. A mano, también con `DATABASE_URL`:
 
 ```sh
 pnpm --filter no-conformidades-web db:migrate           # solo el esquema propio, `noconformidades`

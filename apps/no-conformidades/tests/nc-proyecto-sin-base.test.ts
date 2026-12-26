@@ -1,0 +1,27 @@
+import { createLogger } from "@dys/registro";
+import { expect, it } from "vitest";
+import { buildApp } from "../src/server/app.js";
+import { loadConfig } from "../src/server/config.js";
+import { CABECERA_PASE, crearClaves, firmarPase } from "./ayudas.js";
+
+it("sin base de datos, la búsqueda responde 503 y lo dice; lo demás sigue funcionando", async () => {
+  const claves = await crearClaves();
+  const app = await buildApp(loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }), {
+    logger: createLogger({ serviceName: "prueba", environment: "test", enabled: false }),
+  });
+  const pedir = async (url: string, permisos?: object) => {
+    const headers = { [CABECERA_PASE]: await firmarPase(claves, permisos) };
+    return app.inject({ url, headers });
+  };
+  for (const url of ["/api/nc-proyecto?q=algo", "/api/nc-proyecto/opciones"]) {
+    const res = await pedir(url);
+    expect([res.statusCode, res.json()]).toEqual([
+      503,
+      { error: "La búsqueda no está disponible: esta instalación no tiene base de datos." },
+    ]);
+    expect((await pedir(url, {})).statusCode).toBe(403);
+    expect((await app.inject({ url })).statusCode).toBe(401);
+  }
+  expect((await pedir("/api/me")).statusCode).toBe(200);
+  await app.close();
+});
