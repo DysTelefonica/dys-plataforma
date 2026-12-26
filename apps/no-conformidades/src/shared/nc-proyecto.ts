@@ -48,6 +48,10 @@ export const consultaNcSchema = z.strictObject({
 });
 export type ConsultaNc = z.infer<typeof consultaNcSchema>;
 
+/** `GET /api/nc-proyecto/exportar.xlsx`: lo mismo, sin páginas. */
+export const consultaExcelSchema = consultaNcSchema.omit({ page: true, size: true });
+export type ConsultaExcel = z.infer<typeof consultaExcelSchema>;
+
 const filaNcSchema = z.object({
   id: z.number().int(),
   codigo: z.string(),
