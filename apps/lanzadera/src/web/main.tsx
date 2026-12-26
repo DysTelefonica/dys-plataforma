@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
 import "@dys/ui/variables.css";
+import "@dys/ui/comun.css";
 import { Acceso } from "./Acceso";
 import { App } from "./App";
 import { esSinSesion } from "./api";

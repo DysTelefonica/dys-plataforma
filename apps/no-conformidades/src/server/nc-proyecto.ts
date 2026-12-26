@@ -37,7 +37,7 @@ export const TEXTO_EXPEDIENTE = sql`CASE
   ELSE e.nemotecnico || ' (' || e.codexp || ')' END`;
 
 /** Las personas de Calidad (constructor.bas:399-403). */
-const CORREOS_CALIDAD = sql`SELECT p.correousuario
+export const CORREOS_CALIDAD = sql`SELECT p.correousuario
   FROM lanzadera_legacy.tbusuariosaplicacionespermisos p
   WHERE p.idaplicacion = ${ID_APLICACION} AND lower(p.esusuariocalidad) = 'sí'`;
 
@@ -49,7 +49,7 @@ const plegar = (texto: RawBuilder<unknown>) =>
  * El `InStr` del Access, pero sin distinguir tildes. Un nulo no contiene nada. `strpos` no tiene comodines:
  * «%», «_» y «\» son lo que se ha escrito.
  */
-const contiene = (columna: RawBuilder<unknown>, texto: string) =>
+export const contiene = (columna: RawBuilder<unknown>, texto: string) =>
   sql<SqlBool>`strpos(${plegar(columna)}, ${plegar(sql`${texto}::text`)}) > 0`;
 
 /** Todos los filtros menos el estado, que además se cuenta aparte. Un texto vacío no filtra. */
@@ -237,7 +237,7 @@ async function leerOpciones(db: Kysely<Database>): Promise<Omit<OpcionesNc, "ini
 }
 
 /** Qué parámetro no vale, nunca lo que se ha escrito en él. */
-const noValidos = (error: ZodError) => {
+export const noValidos = (error: ZodError) => {
   const cuales = new Set(error.issues.map((i) => i.path.join(".") || "consulta"));
   return `Parámetros no válidos: ${[...cuales].join(", ")}.`;
 };

@@ -6,6 +6,7 @@
   "description": "Lo común de las aplicaciones web: el sistema de diseño y qué servicios comunes puede abrir la persona.",
   "exports": {
     "./variables.css": "./src/variables.css",
+    "./comun.css": "./src/comun.css",
     "./servicios-comunes": "./src/servicios-comunes.ts",
     "./Campana": "./src/Campana.tsx",
     "./Icon": "./src/Icon.tsx",

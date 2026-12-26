@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import "@dys/ui/variables.css";
+import "@dys/ui/comun.css";
 import { App } from "./App";
 import "./styles.css";
 

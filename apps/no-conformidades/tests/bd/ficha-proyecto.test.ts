@@ -228,8 +228,9 @@ describe("la ficha", () => {
           finPrevisto: dia(30),
           // Con una tarea sin terminar no hay fin real (ACProyecto.cls:483).
           finReal: null,
+          cambios: 1,
         }),
-        expect.objectContaining({ id: 42, numero: 2 }),
+        expect.objectContaining({ id: 42, numero: 2, cambios: 0 }),
       ],
       eficacia: { prevista: null, control: "", fecha: null, resultado: "", conforme: "" },
       replanificaciones: [
@@ -265,6 +266,7 @@ describe("la ficha", () => {
         finPrevisto: dia(-60),
         finReal: dia(-65),
         notas: "",
+        cambios: 1,
         documentos: [{ id: 2, titulo: "Documento de prueba 2", archivo: "NC0004_AR0411_01.pdf" }],
       },
       expect.objectContaining({ id: 412, estado: "ACTIVA", finReal: null, documentos: [] }),
