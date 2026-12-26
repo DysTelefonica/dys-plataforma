@@ -83,8 +83,8 @@
     "id": "EU11",
     "area": "Permisos",
     "audiencia": "usuario",
-    "titulo": "Viendo o actuando como otra persona",
-    "criterio": "DADA una persona que está viendo o actuando como otra, CUANDO abre la aplicación, ENTONCES no entra ni llega ningún dato (403), se le explica que antes tiene que salir de ese modo y se ofrece volver a la Lanzadera.",
+    "titulo": "Viendo o actuando como otra persona, sin base de datos",
+    "criterio": "DADA la aplicación sin base de datos, donde no se puede anotar quién mira, y una persona que está viendo o actuando como otra, CUANDO abre la aplicación, ENTONCES no entra ni llega ningún dato (403), se le explica que antes tiene que salir de ese modo y se ofrece volver a la Lanzadera.",
     "ref": "src/server/app.ts (suplantando), src/web/App.tsx"
   },
   {

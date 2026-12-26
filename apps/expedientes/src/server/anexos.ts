@@ -169,6 +169,13 @@ export function registrarAnexos(
           if (error instanceof ErrorAlmacenAnexos && error.causa === "raiz-inexistente") {
             return reply.code(503).send({ error: MENSAJES_ANEXOS.sinAlmacen });
           }
+          if (error instanceof ErrorAlmacenAnexos && error.causa === "error-lectura") {
+            request.log.error(
+              { err: error, expediente: id, documento: doc },
+              "no se pudo leer un anexo",
+            );
+            return reply.code(502).send({ error: MENSAJES_ANEXOS.ficheroNoAccesible });
+          }
           if (error instanceof ErrorAlmacenAnexos) continue;
           throw error;
         }

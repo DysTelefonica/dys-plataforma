@@ -122,7 +122,7 @@ test(titulo("EU08"), async ({ page: p, abrir }) => {
 
 test(titulo("EU09"), async ({ page: p, abrir }) => {
   const puerta = await abrir({});
-  const interior = `${puerta.url}/nc/proyecto/123`;
+  const interior = `${puerta.url}/nc/interior/123`;
   await p.goto(interior);
   await expect(entrado(p)).toBeVisible();
   const me = await respuestaDeMe(p, () => p.reload());
@@ -159,7 +159,7 @@ test(titulo("EU11"), async ({ page: p, abrir }) => {
     const me = await respuestaDeMe(p, () => p.goto(`${puerta.url}/nc/`));
     expect(me.estado).toBe(403);
     await expect(p.getByRole("alert")).toHaveText(
-      "No se puede entrar en No Conformidades mientras ve o actúa como otra persona. Salga antes de ese modo en la Lanzadera.",
+      "No se puede entrar en No Conformidades con este modo de ver o actuar como otra persona. Salga antes de ese modo en la Lanzadera.",
     );
     await sinDatos(p, me.cuerpo, ["error", "codigo"]);
     expect(me.cuerpo).not.toContain("Persona");

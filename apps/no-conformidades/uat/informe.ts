@@ -53,7 +53,7 @@ export default class Informe implements Reporter {
 body{font:16px/1.5 "Segoe UI",sans-serif;margin:0 auto;max-width:1100px;padding:24px;background:#eef1f6;color:#0f1b33}
 section{background:#fff;border-radius:10px;padding:16px;margin:16px 0;border-left:6px solid #05603a}section.ko{border-color:#b42318}
 h2{font-size:18px;margin:0}h2 b{float:right;color:#05603a}.ko h2 b{color:#b42318}figure{margin:10px 0}img{max-width:100%;border:1px solid #d5dbe6}pre{white-space:pre-wrap;background:#eef1f6;padding:10px}
-</style><h1>UAT de No Conformidades: entrada y menú</h1><p>${pasan} de ${CASOS.length} criterios pasan · ${fecha} · Chromium ${version} · commit ${git("rev-parse", "HEAD")}${cambios} · datos inventados · la puerta, la Lanzadera y los servicios comunes son simulados</p>${filas.join("\n")}</html>`,
+</style><h1>UAT de No Conformidades: entrada, menú y búsqueda</h1><p>${pasan} de ${CASOS.length} criterios pasan · ${fecha} · Chromium ${version} · commit ${git("rev-parse", "HEAD")}${cambios} · datos inventados · la puerta, la Lanzadera y los servicios comunes son simulados</p>${filas.join("\n")}</html>`,
     );
   }
 }

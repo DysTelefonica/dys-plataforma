@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -581,6 +583,50 @@ describe("S6, S10, S11 · quién puede y sobre quién", () => {
       expect(res.json().error).toContain("administradora general");
     }
     expect(await foto()).toEqual(antes);
+  });
+
+  it("la única administradora general activa no puede dejar de serlo desde la web, ni por sí misma", async () => {
+    const { cookie } = await sesionDe(app, MARTA);
+    const marta = await idDe(MARTA);
+    const activar = (activado: number) =>
+      conBd((db) =>
+        sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones SET activado = ${activado} WHERE correousuario = ${IVAN}`.execute(
+          db,
+        ),
+      );
+    await activar(0);
+    try {
+      const antes = await foto();
+      for (const res of [
+        await guardar(cookie, marta, EXPEDIENTES, cuerpo),
+        await quitar(cookie, marta, EXPEDIENTES, { anterior: valores("EsUsuarioAdministrador") }),
+        await app.inject({
+          method: "POST",
+          url: "/api/admin/personas",
+          headers: { cookie },
+          payload: { correo: MARTA, nombre: nombreNuevo() },
+        }),
+      ]) {
+        expect(res.statusCode).toBe(409);
+      }
+      expect(await foto()).toEqual(antes);
+      const yo = await app.inject({ method: "GET", url: "/api/me", headers: { cookie } });
+      expect(yo.json().esAdmin).toBe(true);
+    } finally {
+      await activar(-1);
+    }
+  });
+
+  it("ninguna ruta cambia ni borra la ficha de una persona: quien lo añada debe proteger a la última administradora", () => {
+    const carpeta = join(import.meta.dirname, "../src/server");
+    // En SQL y con el constructor de consultas, que es como escriben casi todas las rutas.
+    const ESCRITURA =
+      /(UPDATE|DELETE\s+FROM)\s+lanzadera_legacy\.tbusuariosaplicaciones\b|(updateTable|deleteFrom)\(\s*["'`](lanzadera_legacy\.)?tbusuariosaplicaciones\b/i;
+    const escriben = readdirSync(carpeta)
+      .filter((f) => f.endsWith(".ts"))
+      .filter((f) => ESCRITURA.test(readFileSync(join(carpeta, f), "utf8")));
+    // Solo la siembra de datos ficticios, que no es una ruta y se niega si ya hay personas.
+    expect(escriben).toEqual(["seed-datos.ts"]);
   });
 
   it.each([

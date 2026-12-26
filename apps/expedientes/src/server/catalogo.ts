@@ -12,6 +12,7 @@ import {
   terminadoSchema,
 } from "../shared/catalogo.js";
 import datosBrutos from "./catalogo/expedientes.json" with { type: "json" };
+import { alSustituir, conservar, respuestaParaCambiar } from "./catalogo-historial.js";
 import type { Database } from "./db.js";
 import { responderXlsx } from "./exportar.js";
 import { hoyEnMadrid } from "./fechas.js";
@@ -83,25 +84,36 @@ export function registrarCatalogo(app: FastifyInstance, db: Kysely<Database>, ah
       const { decision, comentario } = parsed.data;
       const usuarioId = Number(identidadDe(request).usuarioId);
 
-      if (decision === null && comentario === "") {
-        await db
-          .deleteFrom("expedientes.catalogo_respuestas")
-          .where("usuario_id", "=", usuarioId)
-          .where("funcion_id", "=", funcionId)
-          .execute();
-      } else {
+      // Lo que decía la respuesta se guarda en la misma transacción: si no se puede guardar, la respuesta no cambia.
+      await db.transaction().execute(async (trx) => {
+        const anterior = await respuestaParaCambiar(trx, usuarioId, funcionId);
+        const momento = ahora();
+        if (decision === null && comentario === "") {
+          // Dejarla en blanco la quita de las respuestas vigentes, pero lo que decía queda. Repetirlo no encuentra nada.
+          if (!anterior) return;
+          await trx
+            .deleteFrom("expedientes.catalogo_respuestas")
+            .where("usuario_id", "=", usuarioId)
+            .where("funcion_id", "=", funcionId)
+            .execute();
+          await conservar(trx, anterior, momento);
+          return;
+        }
+        const que = anterior ? alSustituir(anterior, decision, comentario, momento) : "nueva";
+        if (que === "igual") return;
+        if (anterior && que === "conservar") await conservar(trx, anterior, momento);
         const valores = {
           decision,
           comentario,
           version: CATALOGO.version,
-          actualizada_en: ahora(),
+          actualizada_en: momento,
         };
-        await db
+        await trx
           .insertInto("expedientes.catalogo_respuestas")
           .values({ usuario_id: usuarioId, funcion_id: funcionId, ...valores })
           .onConflict((c) => c.columns(["usuario_id", "funcion_id"]).doUpdateSet(valores))
           .execute();
-      }
+      });
       return { decision, comentario };
     },
   );

@@ -75,6 +75,18 @@ export type CatalogoRespuestasTable = {
   actualizada_en: Date;
 };
 
+/** Lo que decía una respuesta antes de quitarla o cambiarla: solo se añade. */
+export type CatalogoRespuestasAnterioresTable = {
+  id: Generated<number>;
+  usuario_id: number;
+  funcion_id: string;
+  decision: Decision | null;
+  comentario: string;
+  version: string;
+  respondida_en: Date;
+  quitada_en: Date;
+};
+
 export type CatalogoCierresTable = {
   usuario_id: number;
   version: string;
@@ -88,5 +100,6 @@ export type WebTables = {
   "expedientes.auditoria": AuditoriaTable;
   "expedientes.avisos_usuario": AvisosUsuarioTable;
   "expedientes.catalogo_respuestas": CatalogoRespuestasTable;
+  "expedientes.catalogo_respuestas_anteriores": CatalogoRespuestasAnterioresTable;
   "expedientes.catalogo_cierres": CatalogoCierresTable;
 };

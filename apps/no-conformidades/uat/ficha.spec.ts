@@ -1,0 +1,157 @@
+import { expect, type Page } from "@playwright/test";
+import { captura, test, titulo } from "./ayudas.js";
+
+// Las NC son las de la semilla.
+const CALIDAD = {
+  permisos: { EsUsuarioCalidad: true },
+  cambios: { sub: "3", nombre: "Persona Prueba03" },
+};
+const TECNICO = {
+  permisos: { EsUsuarioTecnico: true },
+  cambios: { sub: "1", nombre: "Persona Prueba01" },
+};
+
+const codigo = (p: Page, texto: string) => p.getByRole("heading", { level: 1, name: texto });
+const pestana = (p: Page, nombre: string) => p.getByRole("tab", { name: nombre });
+const panel = (p: Page) => p.getByRole("tabpanel");
+const sinDesplazamiento = async (p: Page, ancho: number) =>
+  expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(ancho);
+
+test(titulo("FI01"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(CALIDAD);
+  await p.goto(`${url}/nc/proyecto/4`);
+  await expect(codigo(p, "NC0004")).toBeVisible();
+  await expect(p.getByRole("tab")).toHaveText([
+    "General",
+    "Acciones y tareas (2)",
+    "Control de eficacia",
+    "Replanificaciones (2)",
+    "Notas",
+    "Documentos (2)",
+  ]);
+  for (const texto of [
+    "PRUEBA UNO (EXP-PRUEBA-01)",
+    "Jurídica Prueba A",
+    "Tipo de prueba 2",
+    "Telefónica",
+    "Persona Prueba03",
+    "Persona Prueba01",
+    "Causa de prueba.",
+    "R001 Riesgo de prueba R001, R002 Riesgo de prueba R002",
+    "Sin cerrar",
+  ]) {
+    await expect(panel(p).getByText(texto, { exact: true })).toBeVisible();
+  }
+  await captura(p, "FI01", "-a-general");
+
+  await pestana(p, "Acciones y tareas").click();
+  await expect(panel(p).getByRole("article")).toHaveCount(2);
+  await expect(panel(p).getByRole("row", { name: /^1\.1 Tarea de prueba 1/ })).toContainText(
+    "Finalizada",
+  );
+  await expect(panel(p).getByRole("row", { name: /^1\.2 Tarea de prueba 2/ })).toContainText(
+    "PendienteActiva",
+  );
+  await expect(panel(p)).toContainText("de cada acción y tarea: Próximamente.");
+  await captura(p, "FI01", "-b-acciones");
+  await pestana(p, "Control de eficacia").click();
+  await expect(panel(p)).toContainText("Todavía no se ha registrado.");
+  await captura(p, "FI01", "-c-eficacia");
+  await pestana(p, "Replanificaciones").click();
+  await expect(panel(p).getByRole("row", { name: /^2\.1 Tarea de prueba 1/ })).toHaveCount(2);
+  await captura(p, "FI01", "-d-replanificaciones");
+  await pestana(p, "Notas").click();
+  await expect(panel(p)).toHaveText("Nota de prueba de la NC 4.");
+  await captura(p, "FI01", "-e-notas");
+  await pestana(p, "Documentos").click();
+  await expect(panel(p).getByRole("listitem")).toHaveText([
+    "Documento de prueba 1 NC0004_01.pdf",
+    "Documento de prueba 2 NC0004_AR0411_01.pdf",
+  ]);
+  await captura(p, "FI01", "-f-documentos");
+});
+
+test(titulo("FI02"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(CALIDAD);
+  await p.goto(`${url}/nc/proyecto/16`);
+  await expect(codigo(p, "NC0016")).toBeVisible();
+  const aviso = p.locator("main .note");
+  await expect(aviso).toContainText(
+    "Vinculada a NC0007, cuyo estado es: En ejecución fuera de plazo",
+  );
+  await captura(p, "FI02", "-a-vinculada");
+  await pestana(p, "Notas").click();
+  await expect(panel(p)).toHaveText("Nota de prueba de la NC 7.");
+  await aviso.getByRole("link", { name: "NC0007" }).click();
+  await expect(codigo(p, "NC0007")).toBeVisible();
+  await expect(aviso).toHaveCount(0);
+  await expect(pestana(p, "General")).toHaveAttribute("aria-selected", "true");
+  await captura(p, "FI02", "-b-original");
+});
+
+test(titulo("FI03"), async ({ page: p, abrirConBase }) => {
+  const botones = p.locator("main .ph button");
+  const deCalidad = await abrirConBase(CALIDAD);
+  await p.goto(`${deCalidad.url}/nc/proyecto/15`);
+  await expect(p.getByText("Borrada. Motivo: Alta de prueba duplicada.")).toBeVisible();
+  await expect(botones).toHaveText([
+    "Historial Próximamente",
+    "Informe Word Próximamente",
+    "Enviar por correo Próximamente",
+  ]);
+  await captura(p, "FI03", "-a-calidad");
+
+  const deTecnico = await abrirConBase(TECNICO);
+  const respuesta = p.waitForResponse((r) => r.url().endsWith("/api/nc-proyecto/15"));
+  await p.goto(`${deTecnico.url}/nc/proyecto/15`);
+  expect(await (await respuesta).text()).not.toContain("duplicada");
+  await expect(codigo(p, "NC0015")).toBeVisible();
+  await expect(p.getByText("Motivo:")).toHaveCount(0);
+  await expect(botones).toHaveText(["Informe Word Próximamente"]);
+  await captura(p, "FI03", "-b-tecnico");
+});
+
+test(titulo("FI04"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(TECNICO);
+  await p.goto(`${url}/nc/proyecto/8`);
+  await expect(panel(p).getByText("Motivo de prueba.", { exact: true })).toBeVisible();
+  await expect(pestana(p, "Control de eficacia")).toHaveCount(0);
+  await captura(p, "FI04");
+});
+
+test(titulo("FI05"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(CALIDAD);
+  for (const id of ["999", "algo"]) {
+    await p.goto(`${url}/nc/proyecto/${id}`);
+    await expect(p.getByRole("alert")).toHaveText("Esa no conformidad no existe o ya no está.");
+  }
+  await captura(p, "FI05", "-a-no-existe");
+  await p.route("**/api/nc-proyecto/4", (r) => r.abort());
+  await p.goto(`${url}/nc/proyecto/4`);
+  await expect(p.getByRole("alert")).toContainText("No se ha podido cargar la no conformidad.");
+  await captura(p, "FI05", "-b-fallo");
+  await p.unroute("**/api/nc-proyecto/4");
+  await p.getByRole("button", { name: "Reintentar" }).click();
+  await expect(codigo(p, "NC0004")).toBeVisible();
+});
+
+test(titulo("FI06"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(CALIDAD);
+  await p.goto(`${url}/nc/proyecto/4`);
+  await pestana(p, "General").focus();
+  await p.keyboard.press("ArrowLeft");
+  await expect(pestana(p, "Documentos")).toBeFocused();
+  await p.keyboard.press("ArrowRight");
+  await p.keyboard.press("ArrowRight");
+  await expect(pestana(p, "Acciones y tareas")).toBeFocused();
+  await expect(panel(p).getByRole("article")).toHaveCount(2);
+  for (const ancho of [390, 768, 1366]) {
+    await p.setViewportSize({ width: ancho, height: 800 });
+    for (const nombre of ["General", "Acciones y tareas", "Replanificaciones", "Documentos"]) {
+      await pestana(p, nombre).click();
+      await sinDesplazamiento(p, ancho);
+    }
+    await pestana(p, "Acciones y tareas").click();
+    await captura(p, "FI06", `-${ancho}`);
+  }
+});

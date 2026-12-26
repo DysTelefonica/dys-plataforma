@@ -1,9 +1,19 @@
 import { spawnSync } from "node:child_process";
 import type { FastifyInstance } from "fastify";
+import { sql } from "kysely";
 import { afterEach, describe, expect, it } from "vitest";
 import { loadDatabaseUrl } from "../src/server/config.js";
 import { createDb } from "../src/server/db.js";
-import { CREDENCIALES, contrasenaDe, crearApp, IVAN, LUCIA, login, MARTA } from "./helpers.js";
+import {
+  CREDENCIALES,
+  conBd,
+  contrasenaDe,
+  crearApp,
+  IVAN,
+  LUCIA,
+  login,
+  MARTA,
+} from "./helpers.js";
 
 /** Cada prueba arranca un proceso `tsx`, lento con la máquina cargada. */
 const LIMITE = { timeout: 30_000 };
@@ -30,6 +40,20 @@ async function usuarios() {
   }
 }
 
+/** La siembra solo vale para una base sin usuarios: se vacían los de la base de este fichero de pruebas. */
+const vaciarUsuarios = () =>
+  conBd((db) =>
+    db.transaction().execute(async (trx) => {
+      // Estas tablas solo admiten inserciones y dependen de los usuarios: se vacían con sus disparadores apartados.
+      const soloInserciones = ["entradas_aplicacion", "auditoria_administracion", "accesos_sesion"];
+      for (const t of soloInserciones)
+        await sql`alter table ${sql.table(`lanzadera.${t}`)} disable trigger user`.execute(trx);
+      await sql`truncate lanzadera.usuarios restart identity cascade`.execute(trx);
+      for (const t of soloInserciones)
+        await sql`alter table ${sql.table(`lanzadera.${t}`)} enable trigger user`.execute(trx);
+    }),
+  );
+
 let app: FastifyInstance | undefined;
 afterEach(async () => {
   await app?.close();
@@ -41,8 +65,10 @@ describe("credenciales de la siembra", () => {
     app = await crearApp();
     await login(app, LUCIA, "incorrecta");
     expect((await usuarios()).some((u) => u.fallos_login > 0)).toBe(true);
+    await vaciarUsuarios();
     const r = sembrarCon(NUEVAS);
     expect(r.status).toBe(0);
+    expect(await usuarios()).toHaveLength(5);
     expect((await usuarios()).every((u) => u.fallos_login === 0)).toBe(true);
     for (const secreto of [NUEVAS.SEED_PASSWORD, NUEVAS.SEED_ADMIN_PASSWORD]) {
       expect(r.stdout + r.stderr).not.toContain(secreto);

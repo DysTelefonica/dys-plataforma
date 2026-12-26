@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterEach, describe, expect, it } from "vitest";
-import { CREDENCIALES, conBd, correoNuevo, crearApp, LUCIA } from "./helpers.js";
+import { CREDENCIALES, conBd, correoNuevo, crearApp, LUCIA, sesionDe } from "./helpers.js";
 
 /** Cada prueba arranca un proceso `tsx`, lento con la máquina cargada. */
 const LIMITE = { timeout: 30_000 };
@@ -16,6 +16,7 @@ const SIEMBRA = {
 const estado = () =>
   conBd(async (db) => ({
     usuarios: await db.selectFrom("usuarios").selectAll().orderBy("id").execute(),
+    sesiones: await db.selectFrom("sesiones").selectAll().orderBy("id").execute(),
     aplicaciones: await db.selectFrom("aplicaciones").selectAll().orderBy("id").execute(),
     legacy: (
       await sql<
@@ -31,10 +32,26 @@ const estado = () =>
     ).rows,
   }));
 
+const sembrar = (variables: Record<string, string> = {}) =>
+  spawnSync(process.execPath, ["--import", "tsx", "src/server/seed.ts"], {
+    env: { ...process.env, ...SIEMBRA, ...variables },
+    encoding: "utf8",
+  });
+
+/** Lo que debe decir un rechazo: el motivo, sin contraseñas y sin salida normal. */
+function esperarRechazo(r: ReturnType<typeof sembrar>) {
+  expect(r.status).toBe(1);
+  expect(r.stdout).toBe("");
+  expect(r.stderr).toContain("seed: rechazado");
+  expect(r.stderr).toContain("ya tiene usuarios");
+  expect(r.stderr).not.toContain(SIEMBRA.SEED_PASSWORD);
+  expect(r.stderr).not.toContain(SIEMBRA.SEED_ADMIN_PASSWORD);
+}
+
 let app: FastifyInstance;
 afterEach(() => app.close());
 
-describe("S6 · la siembra sintética no toca una base con personas reales", () => {
+describe("la siembra sintética solo vale para una base sin usuarios", () => {
   it("se niega y no cambia nada si hay una cuenta que no es una de las suyas", LIMITE, async () => {
     app = await crearApp();
     await conBd((db) =>
@@ -44,32 +61,44 @@ describe("S6 · la siembra sintética no toca una base con personas reales", () 
         .execute(),
     );
     const antes = await estado();
-    const r = spawnSync(process.execPath, ["--import", "tsx", "src/server/seed.ts"], {
-      env: { ...process.env, ...SIEMBRA },
-      encoding: "utf8",
-    });
-    expect(r.status).toBe(1);
-    expect(r.stdout).toBe("");
-    expect(r.stderr).toContain("seed: rechazado");
-    expect(r.stderr).toContain("no son suyas");
-    expect(r.stderr).not.toContain(SIEMBRA.SEED_PASSWORD);
+    esperarRechazo(sembrar());
     expect(await estado()).toEqual(antes);
   });
 
   it(
-    "con otra base de correo, también ve como ajenas las cuentas ya sembradas",
+    "con otra base de correo, también se niega ante las cuentas ya sembradas",
     LIMITE,
     async () => {
       app = await crearApp();
       const antes = await estado();
-      const r = spawnSync(process.execPath, ["--import", "tsx", "src/server/seed.ts"], {
-        env: { ...process.env, ...SIEMBRA, SEED_CORREO_BASE: correoNuevo() },
-        encoding: "utf8",
-      });
-      expect(r.status).toBe(1);
-      expect(r.stderr).toContain("no son suyas");
+      esperarRechazo(sembrar({ SEED_CORREO_BASE: correoNuevo() }));
       expect(await estado()).toEqual(antes);
       expect((await estado()).usuarios.some((u) => u.email === LUCIA)).toBe(true);
+    },
+  );
+
+  it(
+    "se niega ante sus propias cuentas y no pisa lo que una persona haya cambiado",
+    LIMITE,
+    async () => {
+      app = await crearApp();
+      await sesionDe(app, LUCIA);
+      // Una persona de muestra cambia su contraseña, su nombre y un permiso.
+      await conBd(async (db) => {
+        await db
+          .updateTable("usuarios")
+          .set({ password_hash: "hash-cambiado-por-la-persona", nombre: "Nombre cambiado" })
+          .where("email", "=", LUCIA)
+          .execute();
+        await sql`UPDATE lanzadera_legacy.tbusuariosaplicacionespermisos
+          SET esusuariotecnico = 'No', esusuariocalidad = 'Sí' WHERE correousuario = ${LUCIA}`.execute(
+          db,
+        );
+      });
+      const antes = await estado();
+      expect(antes.sesiones.length).toBeGreaterThan(0);
+      esperarRechazo(sembrar());
+      expect(await estado()).toEqual(antes);
     },
   );
 });

@@ -4,7 +4,7 @@
     "area": "Proyectos",
     "audiencia": "usuario",
     "titulo": "Proyectos: Buscar no conformidad",
-    "criterio": "DADA cualquier persona con acceso, CUANDO mira «Proyectos», ENTONCES ve «Buscar no conformidad» con «Próximamente», y pulsarla no lleva a ningún sitio.",
+    "criterio": "DADA cualquier persona con acceso, CUANDO mira «Proyectos», ENTONCES ve «Buscar no conformidad» y, al pulsarla, llega a la búsqueda, y la entrada queda marcada como la actual.",
     "ref": "NC-016, NC-010; src/web/Menu.tsx"
   },
   {

@@ -25,4 +25,5 @@ jobs:
           node-version-file: .nvmrc
       - run: node --test 'scripts/tests/*.test.mjs'
       - run: node scripts/check-limites.mjs
+      - run: node scripts/check-migraciones.mjs
       - run: node scripts/check-publico.mjs

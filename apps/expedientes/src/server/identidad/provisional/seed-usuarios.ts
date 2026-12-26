@@ -1,5 +1,5 @@
 import { hash } from "@node-rs/argon2";
-import type { Kysely } from "kysely";
+import { type Kysely, sql } from "kysely";
 import type { Perfil } from "../../../shared/perfil.js";
 import type { Database } from "../../db.js";
 import { ID_LANZADERA_BASE, PERSONAS } from "../../seed-datos.js";
@@ -49,13 +49,17 @@ export const CORREO_ADMIN_DEMO = "administradora01@ejemplo.invalid";
 /** Correos que sustituyen a los de las cuentas de demostración; ausente = el de ejemplo. */
 export type CorreosDemo = { tramitadora?: string; admin?: string };
 
-/** Deja los usuarios sintéticos en su estado inicial (también sin bloqueos); se puede repetir. `password` es la de las tramitadoras y `passwordAdmin` la de los administradores; no hay contraseña por defecto. Con `conPase`, las cuentas de demostración con el correo de una persona real no llevan el mapeo sintético ni se les cambia el que tengan: las enlaza su primer pase, que con otro `id_lanzadera` daría 409. */
+/** La siembra pedida solo para una base vacía ha encontrado usuarios: no se cambia nada. */
+export class BaseConUsuarios extends Error {}
+
+/** Deja los usuarios sintéticos en su estado inicial (también sin bloqueos); se puede repetir. Con `soloBaseVacia`, comprueba dentro de la misma transacción, y con un cerrojo que serializa dos siembras simultáneas, que no hay ningún usuario y, si lo hay, lanza `BaseConUsuarios` sin cambiar nada. `password` es la de las tramitadoras y `passwordAdmin` la de los administradores; no hay contraseña por defecto. Con `conPase`, las cuentas de demostración con el correo de una persona real no llevan el mapeo sintético ni se les cambia el que tengan: las enlaza su primer pase, que con otro `id_lanzadera` daría 409. */
 export async function sembrarUsuarios(
   db: Kysely<Database>,
   password: string,
   passwordAdmin: string,
   correos: CorreosDemo = {},
   conPase = false,
+  soloBaseVacia = false,
 ): Promise<void> {
   const passwordHash = await hash(password);
   const passwordHashAdmin = await hash(passwordAdmin);
@@ -71,6 +75,15 @@ export async function sembrarUsuarios(
     sinMapeo: conPase && !!sustituto[u.email],
   }));
   await db.transaction().execute(async (trx) => {
+    if (soloBaseVacia) {
+      await sql`SELECT pg_advisory_xact_lock(hashtext('seed-usuarios'))`.execute(trx);
+      const alguno = await trx
+        .selectFrom("expedientes.usuarios")
+        .select("id")
+        .limit(1)
+        .executeTakeFirst();
+      if (alguno) throw new BaseConUsuarios();
+    }
     // Las cuentas de demostración se reconocen por su nombre: si su correo cambió (o vuelve al de
     // ejemplo), se renombra la misma fila, así no queda una cuenta con el correo anterior y su id
     // (sesiones, auditoría) se conserva.

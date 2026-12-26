@@ -1,5 +1,6 @@
 import { request as httpRequest } from "node:http";
 import type { AddressInfo } from "node:net";
+import type { PuertoAlmacenAnexos } from "@dys/almacen-ficheros";
 import type { BdTemporal } from "@dys/pruebas-pg";
 import type { StructuredLogger } from "@dys/registro";
 import { verify } from "@node-rs/argon2";
@@ -53,6 +54,7 @@ export type OpcionesBancoMaquinas = {
   env?: Record<string, string>;
   aplicaciones?: OpcionesBanco["aplicaciones"];
   carpetaCatalogos?: string;
+  almacen?: PuertoAlmacenAnexos;
 };
 
 /** El banco del tablero con la entrada de máquinas encendida y un reloj que la prueba mueve. */
@@ -67,6 +69,7 @@ export async function abrirBanco(
     ...(opciones.aplicaciones && { aplicaciones: opciones.aplicaciones }),
     ...(opciones.logger && { logger: opciones.logger }),
     ...(opciones.carpetaCatalogos && { carpetaCatalogos: opciones.carpetaCatalogos }),
+    ...(opciones.almacen && { almacen: opciones.almacen }),
     env: {
       ...(!opciones.sinSecreto && { DESARROLLO_JWT_SECRET: SECRETO_JWT }),
       ...opciones.env,

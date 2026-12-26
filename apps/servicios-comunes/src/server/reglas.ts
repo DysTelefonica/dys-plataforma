@@ -23,7 +23,8 @@ export type Accion =
   | "mover"
   | "enviarFicha"
   | "comentar"
-  | "subirPantallazo";
+  | "subirPantallazo"
+  | "retirarPantallazo";
 
 export type Actor = {
   id: string;
@@ -51,6 +52,7 @@ const SOLO_ADMIN: ReadonlySet<Accion> = new Set([
   "vincular",
   "vincularCerrada",
   "mover",
+  "retirarPantallazo",
 ]);
 
 /** El papel de una persona: administrador general, o tramitador de las aplicaciones donde tiene su permiso. */
@@ -68,8 +70,8 @@ export function actorDePersona(identidad: Identidad, aplicaciones: readonly Apli
       return aplicaciones.some((a) => this.puede(accion, a.clave));
     },
     puede(accion, clave) {
-      // La ficha de prueba es de quien prueba: nunca durante una suplantación, en ningún modo.
-      if (accion === "enviarFicha" && suplantada) return false;
+      // La ficha de prueba y retirar un pantallazo, solo en nombre propio: nunca durante una suplantación, en ningún modo.
+      if ((accion === "enviarFicha" || accion === "retirarPantallazo") && suplantada) return false;
       if (identidad.adminGeneral) return true;
       if (SOLO_ADMIN.has(accion)) return false;
       return suyas.has(clave);

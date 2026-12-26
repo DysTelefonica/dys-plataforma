@@ -214,14 +214,27 @@ async function reemplazarPermisosLegacy(
   }
 }
 
-/** Deja las aplicaciones y los usuarios sintéticos en su estado inicial; se puede repetir. Todo en una transacción. */
+/** La siembra pedida solo para una base vacía ha encontrado usuarios: no se cambia nada. */
+export class BaseConUsuarios extends Error {}
+
+/**
+ * Deja las aplicaciones y los usuarios sintéticos en su estado inicial; se puede repetir. Todo en una transacción.
+ * Con `soloBaseVacia`, comprueba en ella, y con un cerrojo que serializa dos siembras simultáneas, que no hay
+ * ningún usuario y, si lo hay, lanza `BaseConUsuarios` sin cambiar nada.
+ */
 export async function sembrar(
   db: Kysely<Database>,
   credenciales: CredencialesSiembra,
+  soloBaseVacia = false,
 ): Promise<void> {
   const hashPersonas = await hash(credenciales.personas);
   const hashAdministradores = await hash(credenciales.administradores);
   await db.transaction().execute(async (trx) => {
+    if (soloBaseVacia) {
+      await sql`SELECT pg_advisory_xact_lock(hashtext('seed'))`.execute(trx);
+      const alguno = await trx.selectFrom("usuarios").select("id").limit(1).executeTakeFirst();
+      if (alguno) throw new BaseConUsuarios();
+    }
     await registrarAplicaciones(trx);
 
     for (const u of USUARIOS) {

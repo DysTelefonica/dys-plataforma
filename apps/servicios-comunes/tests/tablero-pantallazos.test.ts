@@ -86,7 +86,7 @@ describe("subida y lectura", () => {
     expect(lectura.statusCode).toBe(200);
     expect(lectura.headers["content-type"]).toBe("image/png");
     expect(lectura.headers["x-content-type-options"]).toBe("nosniff");
-    expect(lectura.headers["cache-control"]).toBe("private");
+    expect(lectura.headers["cache-control"]).toBe("private, no-store");
     expect(lectura.rawPayload.equals(PNG)).toBe(true);
     // El historial lo recoge sin ningún nombre ni texto del fichero.
     expect(detalle.movimientos.at(-1)).toMatchObject({

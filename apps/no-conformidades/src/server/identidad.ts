@@ -15,6 +15,9 @@ import type { Config } from "./config.js";
 /** La clave de No Conformidades en la Lanzadera: la `aud` de sus pases. */
 const AUD = "nc";
 
+/** El motivo que da `@dys/identidad` al rechazar, con el pase ya verificado, a quien viene como otra persona. */
+export const SUPLANTACION_DESACTIVADA = "suplantacion_desactivada";
+
 export type Identidad = IdentidadBase & {
   /** Sin él la persona está identificada, pero no entra (403). */
   tieneAcceso: boolean;
@@ -36,10 +39,11 @@ function rolDe({ admin_general, permisos: p }: PaseVerificado): Me["rol"] {
 /**
  * Con las claves de la Lanzadera, solo su pase. Sin ellas, una identidad simulada, que lanza si el
  * entorno no es `development` o `test`. `anotar` recibe motivos, nunca el pase ni datos personales; con
- * la petición, si es ella la que se rechaza.
+ * la petición, si es ella la que se rechaza. `hayAuditoria`: sin dónde anotarlo, nadie entra como otra persona.
  */
 export function crearResolverIdentidad(
   { jwks, nodeEnv }: Config,
+  hayAuditoria: boolean,
   anotar: (nota: NotaPase, request?: FastifyRequest) => void,
 ): ResolverIdentidad {
   if (!jwks) {
@@ -53,7 +57,7 @@ export function crearResolverIdentidad(
       },
     });
   }
-  return crearAdaptadorPase({
+  const resolver = crearAdaptadorPase<Identidad>({
     verificador: crearVerificadorPase({
       jwks,
       aud: AUD,
@@ -62,14 +66,33 @@ export function crearResolverIdentidad(
         if (nota.claimsDesconocidos) anotar(nota);
       },
     }),
+    // Los permisos del pase son siempre los de la persona vista; quien mira solo consta en `suplantacion`.
     aIdentidad: (pase) => ({
       usuarioId: String(pase.sub),
       nombre: pase.nombre,
       tieneAcceso: tieneAcceso(pase.permisos, pase.admin_general),
       rol: rolDe(pase),
+      ...(pase.suplantacion && {
+        suplantacion: {
+          actor: {
+            id: String(pase.suplantacion.actor_id_lanzadera),
+            nombre: pase.suplantacion.actor_nombre,
+          },
+          sujeto: { id: String(pase.sub), nombre: pase.nombre },
+          modo: pase.suplantacion.modo,
+        },
+      }),
     }),
-    // Suplantar exige auditar a las dos personas, y todavía no hay dónde.
-    suplantacionPermitida: false,
+    suplantacionPermitida: hayAuditoria,
     alAnotar: anotar,
   });
+  return async (request) => {
+    const identidad = await resolver(request);
+    // De los modos de la Lanzadera, aquí solo se admite «ver».
+    if (identidad?.suplantacion && identidad.suplantacion.modo !== "ver") {
+      anotar({ motivo: SUPLANTACION_DESACTIVADA }, request);
+      return null;
+    }
+    return identidad;
+  };
 }

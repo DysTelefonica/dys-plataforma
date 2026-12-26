@@ -133,6 +133,24 @@ export const api = (pagina: Page, metodo: "GET" | "POST", ruta: string, cuerpo?:
     [metodo, ruta, cuerpo && JSON.stringify(cuerpo)] as const,
   );
 
+/** Sube un pantallazo a una tarea desde la página, con la identidad de quien la tiene abierta. */
+export async function subirPantallazo(pagina: Page, id: number, imagen: Buffer): Promise<number> {
+  const r = await pagina.evaluate(
+    async ([ruta, base64]) => {
+      const bytes = Uint8Array.from(atob(base64 as string), (c) => c.charCodeAt(0));
+      const res = await fetch(`/desarrollo/api${ruta}`, {
+        method: "POST",
+        headers: { "content-type": "image/png" },
+        body: bytes,
+      });
+      return { estado: res.status, cuerpo: await res.json() };
+    },
+    [`/tareas/${id}/pantallazos`, imagen.toString("base64")] as const,
+  );
+  expect(r.estado, JSON.stringify(r.cuerpo)).toBe(201);
+  return r.cuerpo.id;
+}
+
 /** Una tarea nueva en «Para prueba», en su ronda 1; `pagina` es de administración. */
 export async function crearEnPrueba(pagina: Page, titulo: string): Promise<number> {
   const paso = async (ruta: string, cuerpo: object) => {

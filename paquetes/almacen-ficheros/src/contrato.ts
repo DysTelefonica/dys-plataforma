@@ -182,6 +182,10 @@ export function contratoAlmacenAnexos(nombre: string, crear: FabricaAlmacen): vo
         "ANEXOS\\00042\\a.pdf",
         "C:/a.pdf",
         "ANEXOS/00042/a\u0000.pdf",
+        // En Windows son el mismo fichero que «a.pdf»: el segundo pisaría al primero.
+        "ANEXOS/00042/a.pdf.",
+        "ANEXOS/00042/a.pdf ",
+        "ANEXOS /00042/a.pdf",
       ];
       for (const mala of malas) {
         expect(await causaDe(a.guardar(mala, bytes("x"))), `guardar ${JSON.stringify(mala)}`).toBe(

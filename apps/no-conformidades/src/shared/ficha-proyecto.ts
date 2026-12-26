@@ -1,0 +1,130 @@
+import { z } from "zod";
+import { type EstadoNc, TITULOS_ESTADO } from "./estado.js";
+
+/** Los estados que el Access guarda en una acción correctiva y en una tarea (Entorno.cls:184-188 y 267-272). */
+export const ESTADOS_ACCION = [
+  "SINACCIONES",
+  "PTEREREGULARIZAR",
+  "PTEREPLANIFICAR",
+  "FINALIZADA",
+  "ACTIVA",
+  "REGISTRADA",
+] as const;
+export const ESTADOS_TAREA = [
+  "IRREGULAR",
+  "REGISTRADA",
+  "FINALIZADA",
+  "PTEREPLANIFICAR",
+  "ACTIVA",
+] as const;
+
+const id = z.number().int();
+const estado = z.enum(Object.keys(TITULOS_ESTADO) as EstadoNc[]);
+/** AAAA-MM-DD. */
+const fecha = z.string().nullable();
+/** Vacío si no hay dato. */
+const texto = z.string();
+
+/** Solo los datos: el fichero no se abre desde aquí. */
+const documentoSchema = z.object({ id, titulo: texto, archivo: texto });
+
+const comunesAccion = {
+  id,
+  numero: z.number().int().nullable(),
+  texto,
+  responsable: texto,
+  inicio: fecha,
+  finPrevisto: fecha,
+  finReal: fecha,
+  notas: texto,
+};
+
+/**
+ * `GET /api/nc-proyecto/:id`: la ficha entera. En una vinculada, el Access enseña una parte de la original: causa,
+ * tipo, entidad responsable, vehículo, si requiere control, fecha de cierre, `eficacia`, `notas`, `documentos` y
+ * `replanificaciones`. Lo demás es suyo.
+ */
+export const fichaNcSchema = z.object({
+  id,
+  codigo: texto,
+  estado,
+  /** Solo en una vinculada: la original, con su propio estado. */
+  original: z.object({ id, codigo: texto, estado }).nullable(),
+  general: z.object({
+    expediente: texto,
+    juridica: texto,
+    descripcion: texto,
+    causa: texto,
+    tipo: texto,
+    entidadResponsable: texto,
+    detectadoPor: texto,
+    responsableCalidad: texto,
+    jefeProyecto: texto,
+    vehiculo: texto,
+    concesion: texto,
+    riesgos: z.array(z.object({ codigo: texto, descripcion: texto })),
+    apertura: fecha,
+    cierrePrevisto: fecha,
+    cierre: fecha,
+    /** «Sí», «No» o vacío. */
+    requiereControl: texto,
+    /** Solo si no requiere control de eficacia. */
+    motivoNoRequiere: texto,
+  }),
+  acciones: z.array(
+    z.object({
+      ...comunesAccion,
+      estado: z.enum(ESTADOS_ACCION),
+      tareas: z.array(
+        z.object({
+          ...comunesAccion,
+          estado: z.enum(ESTADOS_TAREA),
+          documentos: z.array(documentoSchema),
+        }),
+      ),
+    }),
+  ),
+  /** `null` si no requiere control de eficacia: la pestaña no se abre. */
+  eficacia: z
+    .object({
+      prevista: fecha,
+      control: texto,
+      fecha,
+      resultado: texto,
+      /** «Sí», «No» o vacío. */
+      conforme: texto,
+    })
+    .nullable(),
+  replanificaciones: z.array(
+    z.object({
+      id,
+      numeroAccion: z.number().int().nullable(),
+      numeroTarea: z.number().int().nullable(),
+      accion: texto,
+      tarea: texto,
+      fecha,
+      antes: fecha,
+      despues: fecha,
+      observaciones: texto,
+    }),
+  ),
+  notas: texto,
+  /** Los de la NC y los de sus tareas. */
+  documentos: z.array(documentoSchema),
+  /** `null` si no está borrada o si quien mira no puede verlo: la pestaña no se abre. */
+  motivoBorrado: z.string().nullable(),
+});
+export type FichaNc = z.infer<typeof fichaNcSchema>;
+
+/** El histórico de cambios de una NC, de una acción o de una tarea, del más antiguo al más reciente. */
+export const historialSchema = z.array(
+  z.object({
+    id,
+    titulo: texto,
+    /** AAAA-MM-DDTHH:MM:SS, la hora que guardó el Access. */
+    fecha,
+    usuario: texto,
+    lineas: z.array(z.string()),
+  }),
+);
+export type Historial = z.infer<typeof historialSchema>;

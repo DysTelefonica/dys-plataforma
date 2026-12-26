@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Me } from "../shared/me";
 import { App } from "./App";
-import { ErrorApi, fetchMe, urlApi } from "./api";
+import { ErrorApi, fetchMe, fetchNcProyecto, urlApi } from "./api";
 
 const ME: Me = { nombre: "Persona Prueba01", rol: "tecnico", tablero: false };
 
@@ -22,7 +23,11 @@ function pintar(me: Me | undefined, error?: Error): string {
   }
   // React separa los textos contiguos con comentarios.
   return renderToString(
-    createElement(QueryClientProvider, { client: cliente }, createElement(App)),
+    createElement(
+      QueryClientProvider,
+      { client: cliente },
+      createElement(MemoryRouter, null, createElement(App)),
+    ),
   ).replaceAll("<!-- -->", "");
 }
 
@@ -43,6 +48,17 @@ describe("página de inicio", () => {
     expect(html).toContain("Ha entrado <b>Persona Prueba01</b>");
     expect(html).toContain(LANZADERA);
     expect(html).not.toContain('role="alert"');
+  });
+
+  it("viendo como otra persona, avisa de quién es, de quién mira y de que es solo lectura", () => {
+    const html = pintar({ ...ME, suplantacion: { actor: "Persona Prueba09" } });
+    const aviso = /<section class="vbar".*?<\/section>/.exec(html)?.[0] ?? "";
+    expect(aviso.replace(/<[^>]*>/g, "")).toBe(
+      "Ver como: está viendo No Conformidades como Persona Prueba01 · Solo lectura · Quien mira es Persona Prueba09Salir desde la Lanzadera",
+    );
+    expect(aviso).toContain('href="/"');
+    expect(html).toContain(MENU);
+    expect(pintar(ME)).not.toContain("vbar");
   });
 
   it("sin sesión, lo dice y lleva a la Lanzadera", () => {
@@ -80,7 +96,7 @@ describe("página de inicio", () => {
     (_caso, me) => {
       const html = pintar(me, new ErrorApi(403, "suplantacion"));
       expect(html).toContain(
-        "<b>No se puede entrar en No Conformidades mientras ve o actúa como otra persona.</b> Salga antes de ese modo en la Lanzadera.",
+        "<b>No se puede entrar en No Conformidades con este modo de ver o actuar como otra persona.</b> Salga antes de ese modo en la Lanzadera.",
       );
       expect(html).toContain(LANZADERA);
       expect(html).not.toMatch(/No tiene acceso|sesión|Persona Prueba01/);
@@ -117,5 +133,13 @@ describe("API", () => {
       Response.json({ error: "No", codigo: "suplantacion" }, { status: 403 }),
     );
     await expect(fetchMe()).rejects.toMatchObject({ estado: 403, codigo: "suplantacion" });
+  });
+
+  it("un fallo de la búsqueda trae lo que ha dicho el servidor", async () => {
+    vi.stubGlobal("fetch", async () => Response.json({ error: "Sin base." }, { status: 503 }));
+    await expect(fetchNcProyecto(new URLSearchParams())).rejects.toMatchObject({
+      estado: 503,
+      texto: "Sin base.",
+    });
   });
 });

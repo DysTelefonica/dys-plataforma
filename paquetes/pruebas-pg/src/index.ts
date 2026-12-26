@@ -46,3 +46,18 @@ export async function crearBd<Db extends { destroy(): Promise<void> }>(
     },
   };
 }
+
+export {
+  type Columna,
+  compararInstantaneas,
+  type ExcepcionCheck,
+  ensancha,
+  type Incumplimiento,
+  type Indice,
+  type Instantanea,
+  type OpcionesSoloAnade,
+  type Restriccion,
+  type ResultadoSoloAnade,
+  tomarInstantanea,
+  verificarMigracionesSoloAnaden,
+} from "./solo-anade.js";

@@ -31,3 +31,4 @@ docs-local/
 **/docs/uat/ejecucion-*
 **/docs/uat/uat-dev-*
 **/docs/uat/uat-staging-*
+.dysflow/

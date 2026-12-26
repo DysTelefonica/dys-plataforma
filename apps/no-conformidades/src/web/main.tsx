@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router";
 import "@dys/ui/variables.css";
 import { App } from "./App";
 import "./styles.css";
@@ -16,7 +17,9 @@ const cliente = new QueryClient({
 createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={cliente}>
-      <App />
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
+        <App />
+      </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,
 );

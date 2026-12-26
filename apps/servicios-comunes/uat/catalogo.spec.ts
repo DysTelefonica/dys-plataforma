@@ -183,3 +183,33 @@ caso("UAT-31", async ({ browser }) => {
   await expect(p.getByRole("alert")).toContainText("Solo la administración general");
   await captura(p, "UAT-31");
 });
+
+caso("UAT-36", async ({ browser }) => {
+  const anteriores = () =>
+    consulta(
+      "select coalesce(decision, '-') || '|' || comentario from desarrollo.catalogo_respuestas_quitadas where usuario_id = '4' and funcion_id = 'INV-020' order by id",
+    );
+  const p = await entrar(browser, "lectora", "catalogo/inventario");
+  const funcion = tarjeta(p, "INV-020");
+  const guardada = () => expect(funcion.getByRole("status")).toHaveText("Guardado");
+  await funcion.getByLabel("Comentario").fill("La uso cada mes.");
+  await elegir(p, "INV-020", "Se queda");
+  await guardada();
+  await expect.poll(() => respuestas("4")).toContain("INV-020|queda|La uso cada mes.");
+  await elegir(p, "INV-020", "Se depreca");
+  await expect.poll(() => respuestas("4")).toContain("INV-020|depreca|La uso cada mes.");
+  await guardada();
+  await expect(funcion.getByRole("radio", { name: "Se depreca" })).toBeChecked();
+  await captura(p, "UAT-36", "-a-cambiada");
+  expect(anteriores()).toBe("queda|La uso cada mes.");
+
+  await funcion.getByRole("button", { name: /^Quitar respuesta/ }).click();
+  await expect.poll(() => respuestas("4").some((r) => r.startsWith("INV-020"))).toBe(false);
+  await guardada();
+  await expect(funcion.getByRole("radio", { checked: true })).toHaveCount(0);
+  await captura(p, "UAT-36", "-b-quitada");
+  expect(anteriores().split(/\r?\n/)).toEqual([
+    "queda|La uso cada mes.",
+    "depreca|La uso cada mes.",
+  ]);
+});

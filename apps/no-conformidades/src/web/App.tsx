@@ -1,33 +1,46 @@
 import { useQuery } from "@tanstack/react-query";
+import { Route, Routes } from "react-router";
 import { SUPLANTACION } from "../shared/me";
 import { ErrorApi, fetchMe } from "./api";
+import { Banner } from "./Banner";
+import { Buscar } from "./Buscar";
 import { Cabecera } from "./Cabecera";
+import { Ficha } from "./Ficha";
 import { Menu } from "./Menu";
+import { SesionCaducada } from "./SesionCaducada";
 
 export function App() {
   const { data: me, error, refetch } = useQuery({ queryKey: ["me"], queryFn: fetchMe });
   const { estado, codigo } = error instanceof ErrorApi ? error : {};
 
   if (me && estado !== 403) {
+    const caducada = estado === 401;
     return (
       <>
         <a className="skip" href="#main">
           Saltar al contenido
         </a>
+        {me.suplantacion && <Banner sujeto={me.nombre} actor={me.suplantacion.actor} />}
         <Cabecera me={me} />
         <div className="shell">
           <Menu me={me} />
           <main id="main">
-            <h1>No Conformidades</h1>
-            {/* Lo que hay en pantalla se queda: solo se avisa. */}
-            {estado === 401 && (
-              <p className="note amb" role="alert">
-                <b>Su sesión ha caducado.</b> <a href={import.meta.env.BASE_URL}>Volver a entrar</a>
-              </p>
-            )}
-            <p>
-              Ha entrado <b>{me.nombre}</b>
-            </p>
+            <Routes>
+              <Route path="/proyecto" element={<Buscar me={me} caducada={caducada} />} />
+              <Route path="/proyecto/:id" element={<Ficha me={me} caducada={caducada} />} />
+              <Route
+                path="*"
+                element={
+                  <>
+                    <h1>No Conformidades</h1>
+                    {caducada && <SesionCaducada />}
+                    <p>
+                      Ha entrado <b>{me.nombre}</b>
+                    </p>
+                  </>
+                }
+              />
+            </Routes>
           </main>
         </div>
       </>
@@ -39,8 +52,10 @@ export function App() {
       <h1>No Conformidades</h1>
       {estado === 403 && codigo === SUPLANTACION ? (
         <p className="note amb" role="alert">
-          <b>No se puede entrar en No Conformidades mientras ve o actúa como otra persona.</b> Salga
-          antes de ese modo en la Lanzadera.
+          <b>
+            No se puede entrar en No Conformidades con este modo de ver o actuar como otra persona.
+          </b>{" "}
+          Salga antes de ese modo en la Lanzadera.
         </p>
       ) : estado === 403 ? (
         <p className="note amb" role="alert">

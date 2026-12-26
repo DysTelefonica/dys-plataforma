@@ -171,7 +171,8 @@ export const ORDENES: Orden[] = [
     nombre: "ver",
     grupo: "consultar",
     resumen: "Enseña una tarea entera: rondas, comentarios e historial.",
-    cuando: "Para conocer el estado exacto de una tarea. Con --descargar baja sus pantallazos.",
+    cuando:
+      "Para conocer el estado exacto de una tarea. Con --descargar baja sus pantallazos (los retirados se saltan y se dice cuántos).",
     alcance: "leer",
     escribe: false,
     posicionales: [tarea],
@@ -179,7 +180,8 @@ export const ORDENES: Orden[] = [
       {
         nombre: "descargar",
         tipo: "ruta",
-        ayuda: "Carpeta donde guardar los pantallazos de la tarea (se crea si no existe).",
+        ayuda:
+          "Carpeta donde guardar los pantallazos de la tarea (se crea si no existe). Los retirados no se bajan: se dice cuántos se omitieron.",
         ejemplo: "pantallazos",
       },
       { nombre: "todo", tipo: "bandera", ayuda: "Todo el historial, no solo lo último." },
@@ -849,6 +851,8 @@ export const RUTAS_EXCLUIDAS: Record<string, string> = {
     "El catálogo de funciones solo lo responden personas.",
   "POST /api/tareas/:id/ficha":
     "Aprobar y rechazar es solo de personas (regla del producto): la API lo rechaza con 403 para cualquier máquina.",
+  "POST /api/tareas/:id/pantallazos/:pid/retirar":
+    "Retirar un pantallazo es solo de personas (administración general, desde la pantalla y con motivo): la API lo rechaza con 403 para cualquier máquina.",
   "POST /api/token":
     "Lo usa el CLI por dentro, en cada orden, para pedir su token; no es una orden.",
 };
@@ -861,6 +865,8 @@ export const NO_EXISTE: Record<string, string> = {
     "Aprobar y rechazar tareas solo lo hacen personas, al enviar la ficha de prueba en la pantalla. Una IA no puede, aunque tenga todos los alcances.",
   ficha:
     "La ficha de prueba (aprobar o rechazar) solo la envían personas, desde la pantalla. El CLI no la ofrece.",
+  retirar:
+    "Retirar un pantallazo subido por error solo lo hace una persona administradora general, desde la pantalla y con motivo. El CLI no lo ofrece.",
   borrar:
     'No se borra nada. Una propuesta que no se hará se descarta: `desarrollo descartar <tarea> --motivo "..."`.',
   eliminar:

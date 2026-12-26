@@ -203,6 +203,7 @@ const resumenes = (db: Kysely<Database> | Trx) =>
         .selectFrom("desarrollo.pantallazos as p")
         .select(sql<number>`count(*)::int`.as("n"))
         .whereRef("p.tarea_id", "=", "t.id")
+        .where("p.retirado_en", "is", null)
         .as("num_pantallazos"),
       eb
         .selectFrom("desarrollo.movimientos as m")
@@ -362,7 +363,7 @@ export async function detalleDe(
       .execute(),
     db
       .selectFrom("desarrollo.pantallazos")
-      .select(["id", "ronda", "tipo", "bytes", "autor", "subido_en"])
+      .select(["id", "ronda", "tipo", "bytes", "autor", "subido_en", "retirado_en"])
       .where("tarea_id", "=", id)
       .orderBy("id")
       .execute(),
@@ -408,6 +409,7 @@ export async function detalleDe(
       bytes: p.bytes,
       autor: p.autor,
       subidoEn: p.subido_en.toISOString(),
+      retiradoEn: p.retirado_en?.toISOString() ?? null,
     })),
   };
 }

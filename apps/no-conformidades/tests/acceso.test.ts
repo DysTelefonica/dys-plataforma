@@ -15,7 +15,7 @@ const SIN_ACCESO = {
 };
 const SUPLANTANDO = {
   error:
-    "No se puede entrar en No Conformidades mientras ve o actúa como otra persona. Salga antes de ese modo en la Lanzadera.",
+    "No se puede entrar en No Conformidades con este modo de ver o actuar como otra persona. Salga antes de ese modo en la Lanzadera.",
   codigo: "suplantacion",
 };
 const OTRO_SITIO = { error: "Petición rechazada: viene de otro sitio." };
@@ -175,24 +175,27 @@ describe("con pase", () => {
     ]);
   });
 
-  it.each(["ver", "actuar"])("suplantando (%s) no se entra, y se dice por qué", async (modo) => {
-    const pase = await firmarPase(claves, undefined, { suplantacion: suplantacion(modo) });
-    const headers = { [CABECERA_PASE]: pase };
-    for (const url of ["/api/me", "/api/no-existe"]) {
-      lineas = [];
-      const res = await app.inject({ url, headers });
-      expect([res.statusCode, res.json()]).toEqual([403, SUPLANTANDO]);
-      // Lo mismo que se anotaba antes: el motivo, y ninguna de las dos personas.
-      const registro = lineas.map((l) => JSON.parse(l));
-      expect(registro.filter((l) => l.details).map((l) => l.details)).toEqual([
-        { motivo: "suplantacion_desactivada" },
-      ]);
-      expect(registro.filter((l) => l.user)).toEqual([]);
-      expect(lineas.join("")).not.toMatch(/Persona Prueba/);
-      expect(lineas.join("")).not.toContain(pase);
-    }
-    expect((await app.inject({ url: "/api/healthz", headers })).statusCode).toBe(200);
-  });
+  it.each(["ver", "actuar"])(
+    "sin base de datos, suplantando (%s) no se entra, y se dice por qué",
+    async (modo) => {
+      const pase = await firmarPase(claves, undefined, { suplantacion: suplantacion(modo) });
+      const headers = { [CABECERA_PASE]: pase };
+      for (const url of ["/api/me", "/api/no-existe"]) {
+        lineas = [];
+        const res = await app.inject({ url, headers });
+        expect([res.statusCode, res.json()]).toEqual([403, SUPLANTANDO]);
+        // Lo mismo que se anotaba antes: el motivo, y ninguna de las dos personas.
+        const registro = lineas.map((l) => JSON.parse(l));
+        expect(registro.filter((l) => l.details).map((l) => l.details)).toEqual([
+          { motivo: "suplantacion_desactivada" },
+        ]);
+        expect(registro.filter((l) => l.user)).toEqual([]);
+        expect(lineas.join("")).not.toMatch(/Persona Prueba/);
+        expect(lineas.join("")).not.toContain(pase);
+      }
+      expect((await app.inject({ url: "/api/healthz", headers })).statusCode).toBe(200);
+    },
+  );
 });
 
 describe("escrituras", () => {

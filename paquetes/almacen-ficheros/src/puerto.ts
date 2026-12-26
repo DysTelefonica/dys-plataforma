@@ -18,6 +18,8 @@ export type CausaAlmacenAnexos =
   | "clave-invalida"
   | "raiz-inexistente"
   | "demasiado-grande"
+  /** No se ha podido saber si está o qué tamaño tiene: no es lo mismo que «no-existe». */
+  | "error-lectura"
   | "error-escritura";
 
 export class ErrorAlmacenAnexos extends Error {
@@ -67,15 +69,14 @@ const llevaCaracteresProhibidos = (texto: string): boolean =>
 
 /**
  * Los tramos de una clave `a/b/c`: ruta relativa, sin tramos vacíos, `.` ni `..`, ni caracteres prohibidos en
- * Windows. Lanza «clave-invalida» si no lo es.
+ * Windows, ni acabados en punto o espacio, que Windows quita: `a.pdf.` sería el mismo fichero que `a.pdf`. Lanza «clave-invalida» si no lo es.
  */
 export function tramosDeClave(clave: string): string[] {
   const tramos = typeof clave === "string" ? clave.split("/") : [];
   const valida =
     tramos.length >= 1 &&
     tramos.every(
-      (t) =>
-        t !== "" && t !== "." && t !== ".." && t.length <= 255 && !llevaCaracteresProhibidos(t),
+      (t) => t !== "" && !/[. ]$/.test(t) && t.length <= 255 && !llevaCaracteresProhibidos(t),
     );
   if (!valida) throw new ErrorAlmacenAnexos("clave-invalida", "La clave del anexo no es válida.");
   return tramos;

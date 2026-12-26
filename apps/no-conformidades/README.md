@@ -4,24 +4,57 @@ Gestión de no conformidades. La web cuelga de `/nc/`; la puerta quita el prefij
 
 ## Cómo se entra
 
-Solo con el pase de la Lanzadera (aplicación `nc`): no hay inicio de sesión ni sesiones propias. Sin `LANZADERA_JWKS` la aplicación solo arranca con `NODE_ENV` igual a `development` o `test`, con una persona simulada. Quien está viendo o actuando como otra persona no entra (403): antes tiene que salir de ese modo en la Lanzadera.
+Solo con el pase de la Lanzadera (aplicación `nc`): no hay inicio de sesión ni sesiones propias. Sin `LANZADERA_JWKS` la aplicación solo arranca con `NODE_ENV` igual a `development` o `test`, con una persona simulada.
+
+Con `DATABASE_URL`, quien usa «Ver como» en la Lanzadera entra en solo lectura con los permisos de la persona vista: un aviso lo dice en pantalla, toda escritura se rechaza (403) y cada petición a la API queda en `noconformidades.auditoria` con los identificadores de las dos personas, nunca sus nombres, y el de correlación, que lleva a su resultado en el registro. A esa tabla la aplicación solo añade filas. Si no se puede anotar, la petición no se atiende (500). Sin `DATABASE_URL` no entra (403), y quien actúa como otra persona no entra nunca (403): antes tiene que salir de ese modo en la Lanzadera.
 
 | Variable         | Valor                                                                                      |
 | ---------------- | ------------------------------------------------------------------------------------------ |
 | `LANZADERA_JWKS` | JSON con las claves públicas de la Lanzadera. Obligatoria fuera de `development` y `test`. |
+| `DATABASE_URL`   | Cadena de conexión de PostgreSQL. Opcional: sin ella no hay búsqueda ni «Ver como».        |
 | `NODE_ENV`       | Sin valor se trata como `production`.                                                      |
 | `PORT`           | Por defecto, 8000.                                                                         |
 | `APP_COMMIT`     | Versión que devuelve `GET /api/healthz`.                                                   |
+
+## Buscar no conformidades de proyecto
+
+Todas son de lectura; sin `DATABASE_URL` responden 503. Los contratos, que comparten el servidor y la web, están en `src/shared/nc-proyecto.ts` y `src/shared/ficha-proyecto.ts`.
+
+- `GET /api/nc-proyecto`: la lista, con filtros que se cumplen todos a la vez, orden y páginas. Un parámetro no válido responde 400 y dice cuál es. Con filtro de estado, `enOtrosEstados` dice cuántas más cumplen los demás filtros.
+- `GET /api/nc-proyecto/opciones`: los valores de los filtros y, en `inicial`, aquellos con los que empieza la persona: «Abiertas» y, si es técnico, las suyas como jefe de proyecto. Se pueden quitar.
+- `GET /api/nc-proyecto/:id`: la ficha entera. El motivo de borrado no se envía a un técnico.
+- `GET /api/nc-proyecto/:id/historial`, `GET /api/nc-proyecto/acciones/:id/historial` y `GET /api/nc-proyecto/tareas/:id/historial`: el histórico de cambios. El de una NC solo lo ven Calidad y los administradores.
+
+La pantalla está en `/nc/proyecto` y cada no conformidad, en `/nc/proyecto/<id>`. Los filtros, el orden y la página van en la dirección, y las personas, por su identificador. Una dirección sin nada empieza con los filtros de `inicial`; con todos quitados lleva `estado=todos`, que no llega a la API.
+
+El estado y la fecha de cierre se calculan al leer (`src/server/estado.ts`). Los textos se buscan sin distinguir mayúsculas ni tildes, como en Expedientes; el Access sí distingue las tildes.
 
 ## Desarrollar y probar
 
 ```sh
 pnpm install                                          # en la raíz del monorepo
 pnpm --filter no-conformidades-web typecheck          # compila antes los paquetes comunes, que las pruebas necesitan
-pnpm --filter no-conformidades-web test               # no necesita Docker
+pnpm --filter no-conformidades-web test --project sin-base   # no necesita Docker
+pnpm --filter no-conformidades-web test               # todas: `tests/bd` y el contrato necesitan Docker
 NODE_ENV=development pnpm --filter no-conformidades-web dev   # http://localhost:5173/nc/
 ```
 
+## Base de datos
+
+El servidor la usa para la búsqueda, que solo lee de los esquemas `*_legacy`, y para la auditoría de «Ver como»: arranca sin ella. La imagen, si tiene `DATABASE_URL`, aplica al arrancar las migraciones del esquema propio, nunca la réplica. A mano, también con `DATABASE_URL`:
+
+```sh
+pnpm --filter no-conformidades-web db:migrate           # solo el esquema propio, `noconformidades`
+pnpm --filter no-conformidades-web db:migrate:replica   # además, los esquemas `*_legacy`: solo en bases desechables
+pnpm --filter no-conformidades-web db:seed              # datos inventados: solo en una base creada con la réplica
+```
+
+La réplica crea `noconformidades_legacy` y las tablas de `expedientes_legacy`, `gestion_riesgos_legacy` y `lanzadera_legacy` que la aplicación solo lee. Se niega en una base con el ajuste `noconformidades.base_comun = 'on'` o si alguno de esos esquemas ya tiene tablas que no creó ella. Las migraciones solo añaden: no borran, no cambian de tipo y no se deshacen.
+
+La semilla se niega, sin escribir nada, en una base marcada como común o si en el registro de la réplica no consta que ella creó las tablas. Las fechas se calculan respecto al día en que se siembra. Repetirla no cambia nada: una fila que ya existe se deja como está. Para tener fechas al día, se crea otra base.
+
 ## UAT
 
-`pnpm --filter no-conformidades-web uat` compila la aplicación y la prueba en Chromium con Playwright, detrás de una puerta de prueba (`uat/puerta.ts`). Los casos están en `uat/datos/casos-*.json`. No necesita Docker y no se ejecuta en la CI. El informe (`informe.html`) y las evidencias quedan en `uat/.resultados/`, que Git ignora y cada ejecución borra.
+`pnpm --filter no-conformidades-web uat` compila la aplicación y la prueba en Chromium con Playwright, siempre sin ventana, detrás de una puerta de prueba (`uat/puerta.ts`). Los casos están en `uat/datos/casos-*.json`. No se ejecuta en la CI. El informe (`informe.html`) y las evidencias quedan en `uat/.resultados/`, que Git ignora y cada ejecución borra.
+
+**Necesita Docker**: la búsqueda se prueba contra un `postgres:16` desechable, el mismo de las pruebas (`@dys/pruebas-pg`), con la réplica y la semilla. Se crea en un puerto libre de `127.0.0.1` y se retira al terminar; si la ejecución se corta, el contenedor que quede se llama `no-conformidades-web-uat-*`. La entrada, el menú y el aviso de que falta la base se prueban sin ella. La primera vez hace falta también el navegador: `pnpm --filter no-conformidades-web exec playwright install chromium`.

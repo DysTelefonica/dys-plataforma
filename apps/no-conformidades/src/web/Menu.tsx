@@ -1,3 +1,4 @@
+import { NavLink } from "react-router";
 import type { Me } from "../shared/me";
 import { Icon, type NombreIcono } from "./Icon";
 
@@ -10,11 +11,13 @@ type Entrada = {
   icono: NombreIcono;
   /** El menú de técnicos del Access no la tiene. */
   restringida?: true;
+  /** Solo las que ya están construidas. */
+  ruta?: string;
 };
 
-// Los menús del Access. Ninguna entrada está construida todavía.
+// Los menús del Access.
 const PROYECTOS: Entrada[] = [
-  { nombre: "Buscar no conformidad", icono: "search" },
+  { nombre: "Buscar no conformidad", icono: "search", ruta: "/proyecto" },
   { nombre: "Nueva no conformidad", icono: "plus", restringida: true },
   { nombre: "Seguimiento", icono: "batch" },
   { nombre: "Tipos", icono: "layers", restringida: true },
@@ -56,9 +59,18 @@ export function Menu({ me }: { me: Me }) {
         Proyectos
       </p>
       <ul aria-labelledby="proyectos">
-        {PROYECTOS.map((e) => (
-          <Pendiente key={e.nombre} entrada={e} tecnico={tecnico} />
-        ))}
+        {PROYECTOS.map((e) =>
+          e.ruta ? (
+            <li key={e.nombre}>
+              <NavLink to={e.ruta}>
+                <Icon nombre={e.icono} />
+                <span className="nm">{e.nombre}</span>
+              </NavLink>
+            </li>
+          ) : (
+            <Pendiente key={e.nombre} entrada={e} tecnico={tecnico} />
+          ),
+        )}
       </ul>
       {!tecnico && (
         <>

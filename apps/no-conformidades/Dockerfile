@@ -38,9 +38,10 @@ COPY --from=prod-deps /app/paquetes/identidad/node_modules /app/paquetes/identid
 COPY --from=build /app/paquetes/identidad/package.json /app/paquetes/identidad/package.json
 COPY --from=build /app/paquetes/identidad/dist /app/paquetes/identidad/dist
 COPY --from=build /app/apps/no-conformidades/dist ./dist
+COPY --chmod=755 apps/no-conformidades/docker-entrypoint.sh ./
 USER node
 EXPOSE 8000
 # La imagen no trae wget ni curl.
 HEALTHCHECK --interval=10s --timeout=3s --retries=6 --start-period=5s \
   CMD ["node", "-e", "fetch(`http://127.0.0.1:${process.env.PORT}/api/healthz`).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
-CMD ["node", "dist/server/index.js"]
+ENTRYPOINT ["./docker-entrypoint.sh"]

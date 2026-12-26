@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { createLogger, prepararCierre } from "@dys/registro";
 import { buildApp } from "./app.js";
 import { loadConfig } from "./config.js";
+import { createDb, type Database } from "./db.js";
 
 const config = loadConfig();
 const logger = createLogger({
@@ -12,13 +13,14 @@ const logger = createLogger({
 
 /** La web compilada; con `pnpm dev` no existe y la sirve Vite. */
 const webRoot = join(import.meta.dirname, "..", "web");
-const app = await buildApp(config, { logger, webRoot });
+const db = config.databaseUrl ? createDb<Database>(config.databaseUrl, logger) : undefined;
+const app = await buildApp(config, { logger, webRoot, db });
 
 /** Menos que los 10 s que espera Docker antes de matar el proceso. */
 const PLAZO_PARADA_MS = 8_000;
 const cerrar = prepararCierre(app);
 let parando = false;
-/** Termina las peticiones en curso y sale; una segunda señal no lo repite. */
+/** Termina las peticiones en curso, cierra la base y sale; una segunda señal no lo repite. */
 const parar = async () => {
   if (parando) return;
   parando = true;

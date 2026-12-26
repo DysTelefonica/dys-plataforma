@@ -506,6 +506,14 @@ dialog.dlg {
   cursor: default;
   width: 100%;
 }
+.th.ret {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  background: #f1f3f7;
+}
 .cap {
   font-size: 12px;
   color: var(--muted);

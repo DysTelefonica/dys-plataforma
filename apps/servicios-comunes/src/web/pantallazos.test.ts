@@ -3,10 +3,13 @@ import {
   AVISO_DATOS_REALES,
   AVISO_DATOS_REALES_NOMBRES,
   avisoDatosReales,
+  disponibles,
   evaluarFichero,
   formatearTamano,
   nombreVisible,
+  pieRetirado,
   tipoPorFirma,
+  vecino,
 } from "./pantallazos";
 
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -83,5 +86,33 @@ describe("pantallazos", () => {
   it("formatea el tamaño con coma", () => {
     expect(formatearTamano(1_572_864)).toBe("1,5 MB");
     expect(formatearTamano(20_480)).toBe("20 KB");
+  });
+
+  describe("los retirados", () => {
+    const p = (id: number, retiradoEn: string | null = null) => ({ id, retiradoEn });
+    const lista = [p(1), p(2, "2026-12-16T09:30:00.000Z"), p(3), p(4, "2026-12-16T09:30:00.000Z")];
+
+    it("no cuentan: solo se cuentan los que se sirven", () => {
+      expect(disponibles(lista).map((x) => x.id)).toEqual([1, 3]);
+      expect(disponibles([])).toEqual([]);
+    });
+
+    it("Anterior y Siguiente los saltan, dan la vuelta y no cambian los números de la lista", () => {
+      expect(vecino(lista, 1, 1)?.id).toBe(3);
+      expect(vecino(lista, 3, 1)?.id).toBe(1);
+      expect(vecino(lista, 1, -1)?.id).toBe(3);
+      expect(vecino(lista, 3, -1)?.id).toBe(1);
+      // El número del pantallazo 3 en la lista sigue siendo 3, aunque el 2 esté retirado.
+      expect(lista.findIndex((x) => x.id === 3) + 1).toBe(3);
+    });
+
+    it("sin otro que ver, no hay a dónde ir", () => {
+      expect(vecino([p(1), p(2, "2026-12-16T09:30:00.000Z")], 1, 1)).toBeNull();
+      expect(vecino([p(1)], 1, -1)).toBeNull();
+    });
+
+    it("el pie dice su número y la fecha en que se retiró", () => {
+      expect(pieRetirado(2, "2026-12-16T09:30:00.000Z")).toBe("Pantallazo 2 · 16 dic 2026");
+    });
   });
 });

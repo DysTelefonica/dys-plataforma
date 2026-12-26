@@ -289,6 +289,7 @@ export const NO_EXISTEN: string[] = [
   "Deshacer un descarte, o mover una tarea a una columna cualquiera.",
   "Cambiar los alcances de tu cliente o crear clientes. Lo hace quien opera el servidor.",
   "Añadir una issue o PR olvidada a una ronda ya cerrada: solo una persona administradora general, desde la pantalla y con motivo (queda marcada como añadida después). Una máquina recibe 403, sean cuales sean sus alcances.",
+  "Retirar un pantallazo subido por error: solo una persona administradora general, desde la pantalla y con motivo. Una máquina recibe 403, sean cuales sean sus alcances.",
   "Llamar a GitHub: el CLI solo apunta números de issue y PR; no los crea ni los lee.",
 ];
 
