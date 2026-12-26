@@ -12,6 +12,7 @@
     "./Campana": "./src/Campana.tsx",
     "./Cabecera": "./src/Cabecera.tsx",
     "./FranjaSuplantacion": "./src/FranjaSuplantacion.tsx",
+    "./SelectorAplicaciones": "./src/SelectorAplicaciones.tsx",
     "./Lateral": "./src/Lateral.tsx",
     "./SeccionLateral": "./src/SeccionLateral.tsx",
     "./Icon": "./src/Icon.tsx",
