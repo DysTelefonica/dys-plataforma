@@ -57,15 +57,16 @@ function TarjetaFuncion({ funcion, respuesta }: { funcion: Funcion; respuesta: R
 }
 
 /** El aviso de que el cuestionario se cierra aquí y dónde se contesta ahora. */
-function AvisoCerrado() {
+function AvisoCerrado({ conRespuestas }: { conRespuestas: boolean }) {
   return (
     <section className="note ct-cerrado" aria-label="Cuestionario cerrado">
       <Icon nombre="info" />
       <div>
         <b>Este cuestionario está cerrado.</b>
         <p>
-          Ya no se puede contestar ni cambiar nada en esta pantalla. Sus respuestas anteriores se
-          muestran a continuación, solo para consulta. El cuestionario continúa en «Desarrollo».
+          Ya no se puede contestar ni cambiar nada en esta pantalla.
+          {conRespuestas && " Sus respuestas se muestran a continuación, solo para consulta."} El
+          cuestionario continúa en «Desarrollo».
         </p>
         <p>
           <a className="btn pri" href={ENLACE_CATALOGO}>
@@ -101,7 +102,7 @@ export function Cuestionario({ datos }: { datos: DatosCatalogo }) {
         </div>
       </div>
 
-      <AvisoCerrado />
+      <AvisoCerrado conRespuestas={contestadas.length > 0} />
 
       {contestadas.length === 0 ? (
         <p className="card ct-vacio">No hay respuestas guardadas a su nombre.</p>

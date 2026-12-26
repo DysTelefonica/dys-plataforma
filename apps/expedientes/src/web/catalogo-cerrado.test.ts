@@ -76,6 +76,7 @@ describe("el cuestionario cerrado: pantalla de la persona", () => {
 
   it("muestra las respuestas y los comentarios, y nada para contestar, comentar o terminar", () => {
     const html = pintar(DATOS);
+    expect(html).toContain("Sus respuestas se muestran a continuación, solo para consulta.");
     expect(html).toContain("Función de prueba contestada");
     expect(html).toContain("Se depreca");
     expect(html).toContain("Ya no la utilizo");
@@ -100,6 +101,7 @@ describe("el cuestionario cerrado: pantalla de la persona", () => {
     expect(html).toContain("Este cuestionario está cerrado.");
     expect(enlaces(html)).toContain("/desarrollo/catalogo/expedientes");
     expect(html).toContain("No hay respuestas guardadas a su nombre.");
+    expect(html).not.toContain("Sus respuestas se muestran a continuación");
     expect(html).not.toContain("Función de prueba");
     expect(html).not.toContain("<button");
     expect(html).not.toContain("<textarea");
