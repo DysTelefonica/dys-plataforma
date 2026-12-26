@@ -58,6 +58,7 @@ describe("migración 0021: retira las claves ajenas de las copias viejas", () =>
     const bd = await crearBd();
     try {
       const migrator = crearMigratorReplica(bd.db);
+      expect((await migrator.migrateTo("0021_replica_retirar_fk_copias")).error).toBeUndefined();
       const sin = await hacia(bd);
       expect(sin).toHaveLength(11);
 
