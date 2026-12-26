@@ -395,7 +395,9 @@ test(titulo("XU10"), async ({ page }) => {
   await expect(lista(page, "am").locator("tbody tr")).toHaveCount(5);
   const { descarga, libro } = await exportar(page, () => botonExcel(page, "am").click(), "Simple");
   expect(dePorCodigo(libro, "UAT-IX-04")?.Contratistas).toBe("UAT Informes Beta, S.L.|UATINF");
-  expect(dePorCodigo(libro, "UAT-IX-05")?.["Jefe Proyecto"]).toBe("Informes 01 JP (JP)");
+  expect(dePorCodigo(libro, "UAT-IX-05")?.["Jefe Proyecto"]).toBe(
+    "Informes 01 JP (JP)|(usuario 999999 no encontrado) (Técnico)",
+  );
   await foto(page, "XU10", "lista-de-borde");
   await fotoLibro(
     page,
@@ -403,7 +405,7 @@ test(titulo("XU10"), async ({ page }) => {
     "contenido-del-libro",
     vistaDe(descarga.suggestedFilename(), libro, [
       `Contratistas de UAT-IX-04: «${String(dePorCodigo(libro, "UAT-IX-04")?.Contratistas)}» (el subcontratista «UATGAM» no cuenta).`,
-      `Jefe Proyecto de UAT-IX-05: «${String(dePorCodigo(libro, "UAT-IX-05")?.["Jefe Proyecto"])}» (el responsable sin usuario no sale).`,
+      `Jefe Proyecto de UAT-IX-05: «${String(dePorCodigo(libro, "UAT-IX-05")?.["Jefe Proyecto"])}» (el responsable sin usuario sale con su id, para que se vea).`,
     ]),
   );
 });

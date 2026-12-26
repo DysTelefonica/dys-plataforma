@@ -5,7 +5,7 @@ import { abrirFicha, expect, fila, foto, iniciarSesion, test, titulo, valorCampo
 import { psql, Registro, vitest } from "./desarrollo";
 
 /*
- * Pestaña Anexos de la ficha (EXP-115 a 117) y enlace de SharePoint (EXP-088). Expedientes reservados 20 a 27,
+ * Pestaña Anexos de la ficha (EXP-115 a 117) y enlace de SharePoint (EXP-088). Expedientes reservados 21 a 28 (BU28 borra el 20),
  * con los anexos sembrados por `uat/datos/preparacion-ficha.sql` (P4) y sus ficheros por `uat/global-setup.ts`.
  */
 
@@ -31,7 +31,7 @@ const ficheros = (id: number): string[] => {
 
 test(titulo("U50"), async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
-  await abrirFicha(page, 20, "anexos");
+  await abrirFicha(page, 28, "anexos");
   await expect(page.getByText("Este expediente no tiene anexos.")).toBeVisible();
   await expect(page.getByText("Añadir anexo", { exact: true })).toBeVisible();
   await foto(page, "U50", "sin-anexos");

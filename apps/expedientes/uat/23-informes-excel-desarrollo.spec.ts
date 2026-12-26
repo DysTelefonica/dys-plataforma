@@ -277,7 +277,9 @@ test(titulo("XD06"), async ({ page }) => {
   expect(sinDatos?.Seguridad).toBe("N/A");
   expect(sinDatos?.EnlazadoE2E).toBe("No");
   expect(filas[3]?.Contratistas).toBe("UAT Informes Beta, S.L.|UATINF");
-  expect(filas[4]?.["Jefe Proyecto"]).toBe("Informes 01 JP (JP)");
+  expect(filas[4]?.["Jefe Proyecto"]).toBe(
+    "Informes 01 JP (JP)|(usuario 999999 no encontrado) (Técnico)",
+  );
 });
 
 test(titulo("XD07"), async ({ page }) => {

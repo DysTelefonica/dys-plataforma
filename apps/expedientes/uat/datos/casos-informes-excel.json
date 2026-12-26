@@ -152,15 +152,15 @@
     "area": "Consulta Simple",
     "audiencia": "usuario",
     "origen": "solicitado",
-    "titulo": "Contratistas lista solo los principales y Jefe Proyecto solo a quien tiene usuario",
-    "criterio": "DADO un expediente con dos contratistas principales y un subcontratista, y otro con un responsable cuyo usuario no existe, CUANDO se exporta la Consulta Simple, ENTONCES «Contratistas» une con «|» solo los principales (el que no tiene nemotécnico va primero) y «Jefe Proyecto» omite al responsable sin usuario.",
+    "titulo": "Contratistas lista solo los principales y Jefe Proyecto avisa de quien no tiene usuario",
+    "criterio": "DADO un expediente con dos contratistas principales y un subcontratista, y otro con un responsable cuyo usuario no existe, CUANDO se exporta la Consulta Simple, ENTONCES «Contratistas» une con «|» solo los principales (el que no tiene nemotécnico va primero) y «Jefe Proyecto» enseña al responsable sin usuario con su id, para que se vea que falta.",
     "pasos": [
       "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
       "Abre (dirección del entorno)/expedientes y escribe «UAT excel borde» en «Palabra clave»; pulsa Intro.",
       "Pulsa «Excel» bajo la lista «Acuerdos Marco y los Expedientes individuales», deja marcada «Consulta Simple» y pulsa «Ejecutar consulta».",
       "Abre el archivo y lee «Contratistas» en UAT-IX-04 y «Jefe Proyecto» en UAT-IX-05."
     ],
-    "esperado": "UAT-IX-04: «UAT Informes Beta, S.L.|UATINF» (sin «UATGAM», que es subcontratista). UAT-IX-05: «Informes 01 JP (JP)», sin ningún segundo nombre.",
+    "esperado": "UAT-IX-04: «UAT Informes Beta, S.L.|UATINF» (sin «UATGAM», que es subcontratista). UAT-IX-05: «Informes 01 JP (JP)|(usuario 999999 no encontrado) (Técnico)». El Access se lo salta; diferencia aceptada.",
     "ref": "00_EXPEDIENTES modules/modInformeVivo.bas:221-274 (GetCadenaJerarquica) · src/server/exportar.ts"
   },
   {
@@ -300,13 +300,13 @@
     "audiencia": "desarrollo",
     "origen": "derivado",
     "titulo": "Texto literal, celdas vacías y cadenas de la Consulta Simple coinciden con las tablas",
-    "criterio": "DADO los expedientes UAT-IX-01 a UAT-IX-05 (ids 9921-9925), CUANDO se pide /api/busqueda/exportar con consulta=simple, ENTONCES los títulos que empiezan por = o @ son texto (no fórmula), el expediente sin datos tiene sus celdas vacías (Seguridad «N/A», EnlazadoE2E «No»), Contratistas solo une los principales y Jefe Proyecto omite al responsable sin usuario.",
+    "criterio": "DADO los expedientes UAT-IX-01 a UAT-IX-05 (ids 9921-9925), CUANDO se pide /api/busqueda/exportar con consulta=simple, ENTONCES los títulos que empiezan por = o @ son texto (no fórmula), el expediente sin datos tiene sus celdas vacías (Seguridad «N/A», EnlazadoE2E «No»), Contratistas solo une los principales y Jefe Proyecto enseña al responsable sin usuario con su id.",
     "pasos": [
       "Consulta con psql los títulos de 9921 y 9922, los contratistas de 9924 (`tbexpedientessuministradores`) y los responsables de 9925.",
       "Pide `GET /api/busqueda/exportar?consulta=simple&ids=9921,9922,9923,9924,9925` con la sesión de la tramitadora y lee el libro.",
       "Lee el tipo de cada celda de «Título»."
     ],
-    "esperado": "Las celdas «Título» de 9921 y 9922 son de tipo texto y valen lo que dice la tabla (sin fórmula). 9923: vacías salvo Tipo «Expediente individual», Estado «Oferta», Seguridad «N/A» y EnlazadoE2E «No». 9924: Contratistas «UAT Informes Beta, S.L.|UATINF». 9925: Jefe Proyecto «Informes 01 JP (JP)».",
+    "esperado": "Las celdas «Título» de 9921 y 9922 son de tipo texto y valen lo que dice la tabla (sin fórmula). 9923: vacías salvo Tipo «Expediente individual», Estado «Oferta», Seguridad «N/A» y EnlazadoE2E «No». 9924: Contratistas «UAT Informes Beta, S.L.|UATINF». 9925: Jefe Proyecto «Informes 01 JP (JP)|(usuario 999999 no encontrado) (Técnico)».",
     "ref": "src/server/exportar.ts · 00_EXPEDIENTES modules/modInformeVivo.bas:221-274"
   },
   {
