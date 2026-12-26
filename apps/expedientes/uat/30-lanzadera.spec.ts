@@ -192,6 +192,23 @@ test(titulo("LU08"), async ({ page }) => {
   await foto(page, "LU08", "actuar-como");
 });
 
+test(titulo("LU10"), async ({ page }) => {
+  const alta = page.getByRole("button", { name: "Nuevo técnico" });
+  const responsables = page.getByRole("button", { name: "Añadir responsable" });
+  const entidades = async () => {
+    await abrir(page, "/expedientes/21");
+    await page.getByRole("tab", { name: "Entidades" }).click();
+    await expect(responsables).toBeVisible();
+  };
+  puerta.entrar(TRAMITADORA);
+  await entidades();
+  await expect(alta).toBeVisible();
+  puerta.entrar(vista("actuar"));
+  await entidades();
+  await expect(alta).toHaveCount(0);
+  await foto(page, "LU10", "actuando");
+});
+
 test(titulo("LD01"), async ({ page }) => {
   const reg = new Registro("LD01");
   const cierres = () =>

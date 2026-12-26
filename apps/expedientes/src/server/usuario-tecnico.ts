@@ -31,8 +31,8 @@ import { errorDeConsulta } from "./expedientes.js";
  *   Un 23505 sobre la clave del correo (otra aplicación inserta a la vez, sin tomar el bloqueo) responde con la pregunta
  *   del usuario existente, no con un 500.
  * - Auditoría en `expedientes.auditoria` (con la IP) dentro de la misma transacción: no hay éxito sin su fila.
- * - Solo quien tiene el permiso de tramitador (`EsAdministrador`, `Form_Open`); «Ver como» y «Actuar como» los resuelve
- *   el hook de la suplantación.
+ * - Solo quien tiene el permiso de tramitador (`EsAdministrador`, `Form_Open`), y nunca durante una suplantación: da un
+ *   permiso, y eso no se hace en nombre de otra persona (contrato de entrada, 2.7).
  *
  * Defectos del legacy corregidos: ninguno de efecto en los datos. Se añade el tope de 255 caracteres de las columnas
  * (en el legacy lo rechazaba el motor con un error técnico) y las comparaciones de nombre, matrícula y usuario de red
@@ -166,6 +166,7 @@ export function registrarUsuarioTecnico(
   app.post(RUTA, async (request, reply) => {
     if (soloTramitadores(request, reply)) return reply;
     const identidad = identidadDe(request);
+    if (identidad.suplantacion) return reply.code(403).send({ error: M.suplantando });
     const cuerpo = altaUsuarioTecnicoSchema.safeParse(request.body);
     if (!cuerpo.success) return reply.code(400).send({ error: errorDeConsulta(cuerpo.error) });
     const datos = normalizarAltaTecnico(cuerpo.data);
@@ -192,8 +193,6 @@ export function registrarUsuarioTecnico(
     // Quien registra, como lo ve el legacy: su nombre, si no su usuario de red y, si no, «desconocido».
     const registradoPor =
       identidad.nombre.trim() || identidad.usuarioRed?.trim() || REGISTRADO_POR_DESCONOCIDO;
-    const actorId = Number(identidad.suplantacion?.actor.id ?? identidad.usuarioId);
-    const sujetoId = identidad.suplantacion ? Number(identidad.usuarioId) : null;
 
     try {
       const resultado = await db.transaction().execute(async (trx) => {
@@ -246,8 +245,8 @@ export function registrarUsuarioTecnico(
           .insertInto("expedientes.auditoria")
           .values({
             momento,
-            actor_id: actorId,
-            sujeto_id: sujetoId,
+            actor_id: Number(identidad.usuarioId),
+            sujeto_id: null,
             suplantacion_id: null,
             metodo: "POST",
             ruta: RUTA,

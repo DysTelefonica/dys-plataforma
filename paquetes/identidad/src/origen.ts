@@ -15,7 +15,8 @@ function mismoHost(origen: string, host: string): boolean {
  * si falta, `Origin` tiene que ser el host de la petición. Sin ninguna de las dos se rechaza: no se sabe de dónde
  * viene.
  *
- * Va después de `registrarAcceso`. Una aplicación que admita máquinas decide a qué peticiones no se lo aplica: un
+ * Va antes de `registrarAcceso` si resolver la identidad escribe algo: un rechazo no debe dejar rastro en la base.
+ * Una aplicación que admita máquinas decide a qué peticiones no se lo aplica: un
  * Bearer ya validado no lo envía un navegador desde otra web.
  */
 export async function exigirMismoOrigen(

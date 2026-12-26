@@ -115,6 +115,20 @@
     "ref": "Plan de la entrada por la Lanzadera (T9) · src/server/identidad/lanzadera/index.ts · src/web/AvisoSesion.tsx"
   },
   {
+    "id": "LU10",
+    "area": "Suplantación",
+    "titulo": "Actuando como otra persona no se dan de alta técnicos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADA una administradora que actúa como una tramitadora, CUANDO abre los responsables de un expediente, ENTONCES puede añadirlos, pero no se le ofrece dar de alta un técnico nuevo, porque eso concede un permiso.",
+    "pasos": [
+      "Entra como tramitadora y abre la pestaña «Entidades» de un expediente.",
+      "Vuelve a abrirla como una administradora que actúa como esa tramitadora."
+    ],
+    "esperado": "En el primer caso está el botón «Nuevo técnico». En el segundo no está, y el resto del formulario de responsables sí.",
+    "ref": "src/web/FichaEntidades.tsx · src/server/usuario-tecnico.ts"
+  },
+  {
     "id": "LD01",
     "area": "Seguridad",
     "titulo": "Otra web no puede escribir en Expedientes con la sesión de una persona",

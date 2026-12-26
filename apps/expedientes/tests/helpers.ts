@@ -15,7 +15,10 @@ export const CONSULTA = "consulta03@ejemplo.invalid";
 export const ADMIN1 = "administradora01@ejemplo.invalid";
 export const ADMIN2 = "administradora02@ejemplo.invalid";
 
-type Opciones = Pick<AppOptions, "ahora" | "trustProxy" | "plugins" | "webRoot" | "lanzadera">;
+type Opciones = Pick<
+  AppOptions,
+  "ahora" | "trustProxy" | "plugins" | "webRoot" | "lanzadera" | "logger"
+>;
 
 /** App sobre la BD de la prueba, con los usuarios sintéticos en su estado inicial. */
 export async function crearApp(bd: BdTemporal, opciones: Opciones = {}): Promise<FastifyInstance> {
