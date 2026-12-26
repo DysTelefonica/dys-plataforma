@@ -25,13 +25,12 @@ type Opcion = { valor: string | number; texto: string };
 /** Lo que lleva la dirección cuando no se filtra por estado; sin nada, son las pendientes. */
 const TODAS = "todas";
 // Los de los desplegables del Access (Form_FormNCProyectoSeguimientoTareas.cls:479-483 y
-// Form_FormNCProyectoSeguimientoNC.cls:441-448), más «Sin terminar».
+// Form_FormNCProyectoSeguimientoNC.cls:441-448), más «Todas», que allí es dejarlo vacío.
 const ESTADOS: Record<Lista, Opcion[]> = {
   tareas: [
     { valor: "", texto: "Pendientes" },
     { valor: "ACTIVA", texto: "Activa" },
     { valor: "PTEREPLANIFICAR", texto: "Pendiente de replanificar" },
-    { valor: "SINTERMINAR", texto: "Sin terminar" },
     { valor: TODAS, texto: "Todas" },
   ],
   revision: [

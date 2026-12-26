@@ -20,7 +20,7 @@
     "area": "Menú",
     "audiencia": "usuario",
     "titulo": "El contador",
-    "criterio": "DADA una persona de Calidad, CUANDO mira el menú, ENTONCES «Seguimiento» dice cuántos pendientes son suyos y cuántos hay, los mismos que en las dos listas; un administrador ve el total y un técnico no lo tiene.",
+    "criterio": "DADA una persona de Calidad, CUANDO mira el menú, ENTONCES «Seguimiento» dice cuántos pendientes son suyos y cuántos hay, los mismos que en las dos listas; a un administrador le cuentan todos como suyos y un técnico no lo tiene.",
     "ref": "NC-015; src/web/Menu.tsx"
   },
   {

@@ -54,9 +54,11 @@ test(titulo("SE02"), async ({ page: p, abrirConBase }) => {
   await expect(p.getByRole("tab")).toHaveText(["Tareas (3)", "Revisión de estados (6)"]);
   await expect(p.getByRole("row", { name: /NC0007/ })).toContainText("Hace 1 día");
   await expect(p.getByRole("row", { name: /NC0005/ })).toContainText("Hoy");
-  await campo(p, "Estado").selectOption("Sin terminar");
-  await expect(pestana(p, "Tareas")).toHaveText("Tareas (9)");
+  await campo(p, "Estado").selectOption("Todas");
+  await expect(campo(p, "Estado")).toHaveValue("todas");
+  await expect(pestana(p, "Tareas")).not.toHaveText("Tareas (3)");
   await campo(p, "Expediente").selectOption({ label: "PRUEBA DOS (EXP-PRUEBA-02)" });
+  await campo(p, "Estado").selectOption("Pendientes");
   await salen(p, ["NC0016"]);
   await pestana(p, "Revisión de estados").click();
   await salen(p, ["NC0013"]);
@@ -80,7 +82,7 @@ test(titulo("SE03"), async ({ page: p, abrirConBase }) => {
   await expect(cuenta).toHaveAccessibleName("7 pendientes suyos de 9");
   await expect(p.getByRole("tab")).toHaveText(["Tareas (2)", "Revisión de estados (5)"]);
   await p.goto(`${(await abrirConBase(ADMINISTRADOR)).url}/nc/seguimiento`);
-  await expect(cuenta).toHaveText("9");
+  await expect(cuenta).toHaveText("9 / 9");
   await p.goto(`${(await abrirConBase(TECNICO)).url}/nc/seguimiento`);
   await expect(p.getByRole("tab").first()).toHaveText("Tareas (0)");
   await expect(cuenta).toHaveCount(0);

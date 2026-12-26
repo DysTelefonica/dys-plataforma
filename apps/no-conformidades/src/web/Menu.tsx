@@ -56,21 +56,17 @@ function Pendiente({ entrada, tecnico }: { entrada: Entrada; tecnico: boolean })
   );
 }
 
-/** Lo pendiente: lo propio y el total; a un administrador, que lo sigue todo, el total. Si no llega, no sale. */
-function Cuenta({ de, rol }: { de: keyof Contador; rol: Me["rol"] }) {
+/** Lo pendiente: lo propio y el total, que para un administrador es lo mismo. Si no llega, no sale. */
+function Cuenta({ de }: { de: keyof Contador }) {
   const { data } = useQuery({
     queryKey: ["contador"],
     queryFn: ({ signal }) => fetchContador(signal),
   });
   if (!data) return null;
   const { propios, total } = data[de];
-  const [texto, lectura] =
-    rol === "administrador"
-      ? [`${total}`, `${total} pendientes`]
-      : [`${propios} / ${total}`, `${propios} pendientes suyos de ${total}`];
   return (
-    <span className="cnt" role="img" aria-label={lectura}>
-      {texto}
+    <span className="cnt" role="img" aria-label={`${propios} pendientes suyos de ${total}`}>
+      {propios} / {total}
     </span>
   );
 }
@@ -82,7 +78,7 @@ const Entradas = ({ entradas, rol }: { entradas: Entrada[]; rol: Me["rol"] }) =>
         <NavLink to={e.ruta}>
           <Icon nombre={e.icono} />
           <span className="nm">{e.nombre}</span>
-          {e.contador && rol !== "tecnico" && <Cuenta de={e.contador} rol={rol} />}
+          {e.contador && rol !== "tecnico" && <Cuenta de={e.contador} />}
         </NavLink>
       </li>
     ) : (
