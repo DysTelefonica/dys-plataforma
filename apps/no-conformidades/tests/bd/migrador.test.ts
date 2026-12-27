@@ -57,7 +57,7 @@ describe("con --replica", () => {
     expect(migrar("--replica")).toMatchObject({
       status: 0,
       stdout:
-        "Success: 0001_noconformidades_legacy\nSuccess: 0002_otras_aplicaciones_legacy\nSuccess: 0003_altas_de_la_web\nSuccess: 0001_esquema\nSuccess: 0002_auditoria\n",
+        "Success: 0001_noconformidades_legacy\nSuccess: 0002_otras_aplicaciones_legacy\nSuccess: 0003_altas_de_la_web\nSuccess: 0004_cola_de_correo\nSuccess: 0001_esquema\nSuccess: 0002_auditoria\n",
     });
     const antes = await contenido();
     expect(migrar("--replica")).toMatchObject({ status: 0, stdout: "" });
@@ -68,7 +68,7 @@ describe("con --replica", () => {
   it.each<[string, () => Promise<void>, string]>([
     ["la marca de base común", () => marcarComun(bd), "marca de base común"],
     ["tablas ajenas en noconformidades_legacy", tablaAjena, "tablas que la réplica no ha creado"],
-    ...["expedientes_legacy", "gestion_riesgos_legacy", "lanzadera_legacy"].map(
+    ...["correos_legacy", "expedientes_legacy", "gestion_riesgos_legacy", "lanzadera_legacy"].map(
       (esquema): [string, () => Promise<void>, string] => [
         `tablas ajenas en ${esquema}`,
         () => tablaAjena(esquema),

@@ -10,16 +10,21 @@ Con `DATABASE_URL`, quien usa «Ver como» en la Lanzadera entra en solo lectura
 
 Solo escriben Calidad y los administradores: a los demás, cualquier escritura en la API les responde 403.
 
-| Variable                    | Valor                                                                                                                                                                     |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `LANZADERA_JWKS`            | JSON con las claves públicas de la Lanzadera. Obligatoria fuera de `development` y `test`.                                                                                |
-| `DATABASE_URL`              | Cadena de conexión de PostgreSQL. Opcional: sin ella no hay búsqueda, alta, edición, «Ver como» ni «Actuar como».                                                         |
-| `ANEXOS_FS_RAIZ`            | Carpeta de los documentos: la «Anexos» del Access. El servidor necesita leer, escribir y borrar en ella. Opcional: sin ella los documentos no se descargan ni se cambian. |
-| `ANEXOS_MAX_MB`             | Tamaño máximo de un fichero, en MB, de 1 a 50. Por defecto, 50. Se lee entero en memoria, y el proxy de delante tiene que admitirlo.                                      |
-| `ANEXOS_AUDITORIAS_FS_RAIZ` | La de los de auditoría: la «Anexos Auditorias» del Access. Igual: también se escribe y se borra en ella.                                                                  |
-| `NODE_ENV`                  | Sin valor se trata como `production`.                                                                                                                                     |
-| `PORT`                      | Por defecto, 8000.                                                                                                                                                        |
-| `APP_COMMIT`                | Versión que devuelve `GET /api/healthz`.                                                                                                                                  |
+| Variable                    | Valor                                                                                                                                                                               |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LANZADERA_JWKS`            | JSON con las claves públicas de la Lanzadera. Obligatoria fuera de `development` y `test`.                                                                                          |
+| `DATABASE_URL`              | Cadena de conexión de PostgreSQL. Opcional: sin ella no hay búsqueda, alta, edición, «Ver como» ni «Actuar como».                                                                   |
+| `ANEXOS_FS_RAIZ`            | Carpeta de los documentos: la «Anexos» del Access. El servidor necesita leer, escribir y borrar en ella. Opcional: sin ella los documentos no se descargan ni se cambian.           |
+| `ANEXOS_MAX_MB`             | Tamaño máximo de un fichero, en MB, de 1 a 50. Por defecto, 50. Se lee entero en memoria, y el proxy de delante tiene que admitirlo.                                                |
+| `ANEXOS_AUDITORIAS_FS_RAIZ` | La de los de auditoría: la «Anexos Auditorias» del Access. Igual: también se escribe y se borra en ella.                                                                            |
+| `CORREO_COPIA_OCULTA`       | Copia oculta de cada correo, como la que el Access lleva en el código. Opcional.                                                                                                    |
+| `CORREO_ERRORES`            | A quién se avisa de los errores inesperados, con las direcciones separadas por punto y coma. Opcional: sin ella, solo quedan en el registro.                                        |
+| `CORREO_DESTINATARIOS`      | Solo con `reales` los correos van a sus destinatarios. Si falta o dice otra cosa, van solo a quien los manda, sin copia ni copia oculta y con un aviso, y los errores no se avisan. |
+| `NODE_ENV`                  | Sin valor se trata como `production`.                                                                                                                                               |
+| `PORT`                      | Por defecto, 8000.                                                                                                                                                                  |
+| `APP_COMMIT`                | Versión que devuelve `GET /api/healthz`.                                                                                                                                            |
+
+Los permisos del rol de `DATABASE_URL` en la base común son los de `config/permisos-rol.sql`, y ninguno más.
 
 ## Buscar no conformidades de proyecto
 
@@ -89,6 +94,12 @@ Los documentos de la no conformidad y de sus tareas, también solo para Calidad 
 La web enseña y comprueba antes de enviar las extensiones y un máximo de 50 MB, el valor por defecto de `ANEXOS_MAX_MB`. Con otro valor, el límite que cuenta es el del servidor, pero la web no lo sabe: no deja enviar más de 50 MB.
 
 Las cuatro sirven también en una cerrada y no cambian su estado. Si el título ya no es `base`, 409 con `codigo: "cambiada"` y el `titulo` de ahora. Si está borrada o es una vinculada, 409. Sin la carpeta, 503.
+
+Los correos de una no conformidad, solo para Calidad y administradores (contratos en `src/shared/correos.ts`). La web solo añade una fila a la cola común, `correos_legacy.tbcorreosenviados`; los envía el programa de siempre. Cuelgan de `/api/nc-proyecto/:id` y de `/api/nc-auditoria/:id`:
+
+- `GET .../correo`: el `para`, la `copia` y el `asunto` con los que se abre la ventana y, en una instalación de pruebas, un `aviso` con a quién va de verdad. En proyecto se propone al jefe de proyecto; en auditoría, a nadie.
+- `POST .../correo`, con esos tres y una clave, `intento` (repetirla no pone otra fila): lo pone en la cola con la ficha en el cuerpo. Sin destinatarios, sin asunto o con una dirección mal escrita, 400 con el mensaje en `campos`.
+- `POST .../aviso-alta`: el aviso a Calidad, con copia a quien la ha dado de alta. Lo pide la pantalla al salir de la ficha recién creada. Sin acciones no se pone en la cola y `aviso` dice por qué, salvo que una de auditoría no las requiera.
 
 Los tipos de las no conformidades de proyecto, solo para Calidad y administradores (contratos en `src/shared/tipos-proyecto.ts`). Su pantalla está en `/nc/tipos`:
 
