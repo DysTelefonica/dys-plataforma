@@ -497,6 +497,17 @@ describe("dar de alta una tarea", () => {
 });
 
 describe("editar una tarea", () => {
+  it("el texto que no se cambia se queda como estaba, con sus saltos y espacios; el que se cambia, como en el Access", async () => {
+    const viejo = " Una\nDos ";
+    const { id, tarea } = await conTarea({}, { accionrealizada: viejo, notas: viejo });
+    const suya = async () =>
+      (await filas("tbncaccionesrealizadas")).find((t) => t.idaccionrealizada === tarea);
+    const base = { ...BASE, tarea: viejo, notas: viejo };
+    const valores = { ...base, tarea: "Una\r\nDos", notas: "Tres\nCuatro" };
+    expect((await editar(id, tarea, { base, valores })).estado).toBe(200);
+    expect(await suya()).toMatchObject({ accionrealizada: viejo, notas: "Tres\r\nCuatro" });
+  });
+
   it("terminar la última, con su documento, cierra la NC y no toca nada más", async () => {
     const { id, accion, tarea } = await conTarea();
     await nuevoDocumento(tarea);

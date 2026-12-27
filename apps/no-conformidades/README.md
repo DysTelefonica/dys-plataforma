@@ -15,7 +15,7 @@ Solo escriben Calidad y los administradores: a los demás, cualquier escritura e
 | `LANZADERA_JWKS`            | JSON con las claves públicas de la Lanzadera. Obligatoria fuera de `development` y `test`.                                                                                |
 | `DATABASE_URL`              | Cadena de conexión de PostgreSQL. Opcional: sin ella no hay búsqueda, alta, edición, «Ver como» ni «Actuar como».                                                         |
 | `ANEXOS_FS_RAIZ`            | Carpeta de los documentos: la «Anexos» del Access. El servidor necesita leer, escribir y borrar en ella. Opcional: sin ella los documentos no se descargan ni se cambian. |
-| `ANEXOS_MAX_MB`             | Tamaño máximo de un fichero, en MB, de 1 a 500. Por defecto, 50. Se lee entero en memoria, y el proxy de delante tiene que admitirlo.                                     |
+| `ANEXOS_MAX_MB`             | Tamaño máximo de un fichero, en MB, de 1 a 50. Por defecto, 50. Se lee entero en memoria, y el proxy de delante tiene que admitirlo.                                      |
 | `ANEXOS_AUDITORIAS_FS_RAIZ` | La de los de auditoría: la «Anexos Auditorias» del Access. Igual: también se escribe y se borra en ella.                                                                  |
 | `NODE_ENV`                  | Sin valor se trata como `production`.                                                                                                                                     |
 | `PORT`                      | Por defecto, 8000.                                                                                                                                                        |
@@ -89,6 +89,20 @@ Los documentos de la no conformidad y de sus tareas, también solo para Calidad 
 La web enseña y comprueba antes de enviar las extensiones y un máximo de 50 MB, el valor por defecto de `ANEXOS_MAX_MB`. Con otro valor, el límite que cuenta es el del servidor, pero la web no lo sabe: no deja enviar más de 50 MB.
 
 Las cuatro sirven también en una cerrada y no cambian su estado. Si el título ya no es `base`, 409 con `codigo: "cambiada"` y el `titulo` de ahora. Si está borrada o es una vinculada, 409. Sin la carpeta, 503.
+
+Los tipos de las no conformidades de proyecto, solo para Calidad y administradores (contratos en `src/shared/tipos-proyecto.ts`):
+
+- `GET /api/tipos`: su `id`, su `nombre` y, en `usos`, cuántas no conformidades lo tienen, también borradas. Por nombre.
+- `POST /api/tipos`, con `nombre`: lo crea y responde 201 con el tipo. Si falta, es demasiado largo o ya lo tiene otro, sin distinguir mayúsculas, 400 con el mensaje en `campos`.
+- `PUT /api/tipos/:id`, con `base` (el nombre que se miraba) y `nombre`: responde 200 con el tipo. Todas las que cuenta `usos` pasan a enseñar el nombre nuevo.
+- `DELETE /api/tipos/:id`, con `base`: responde 200 con su `id` y su `nombre`. Si lo usa alguna no conformidad, también borrada, 409.
+
+Si el nombre ya no es `base`, 409 con `codigo: "cambiada"` y el `nombre` de ahora. Las tres escrituras quedan en el histórico, sin decir de qué no conformidad: no son de ninguna.
+
+Los indicadores de proyecto, solo para Calidad y administradores (contratos en `src/shared/indicadores.ts`):
+
+- `GET /api/indicadores`, con `anio` y `semestre` (1 o 2; si faltan, los de hoy): cuántas no conformidades sin borrar se abrieron en el periodo (`ABIERTAS`), se replanificaron retrasando su fecha máxima (`REPLAN`), estuvieron abiertas en algún momento (`DURANTE`) o tienen en él su última decisión de riesgo (`RIESGO`). El primer día y el último entran enteros.
+- `GET /api/indicadores/:clave/excel`, con los mismos parámetros: el Excel del Access con las que cuenta ese indicador, una por fila. El de `REPLAN` lleva otra hoja con sus replanificaciones. Si no hay ninguna, 400 y no hay fichero.
 
 De auditorías, solo para Calidad y administradores (contratos en `src/shared/auditorias.ts`):
 
