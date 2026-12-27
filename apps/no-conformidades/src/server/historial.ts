@@ -308,5 +308,7 @@ export async function anotarHistorial(
   if (!usuario) throw Object.assign(new Error(SIN_USUARIO_DE_RED), { statusCode: 409 });
   await sql`INSERT INTO ${sql.table(`noconformidades_legacy.${log}`)}
       (${sql.ref(de)}, usuario, fecha, titulo, linea)
-    VALUES (${id ?? null}, ${usuario}, ${ahoraEnMadrid()}, ${titulo}, ${linea || null})`.execute(trx);
+    VALUES (${id ?? null}, ${usuario}, ${ahoraEnMadrid()}, ${titulo}, ${linea || null})`.execute(
+    trx,
+  );
 }
