@@ -2,7 +2,6 @@ import type { FastifyInstance } from "fastify";
 import { type Kysely, sql } from "kysely";
 import type { FichaNcAuditoria } from "../shared/ficha-auditoria.js";
 import { idSchema } from "../shared/nc-proyecto.js";
-import { NOMBRE } from "./auditorias.js";
 import type { Database } from "./db.js";
 import { calculoAuditoria } from "./estado.js";
 import { hoyEnMadrid } from "./fechas.js";
@@ -12,6 +11,7 @@ import {
   leerDocumentos,
   leerReplanificaciones,
   NO_EXISTE,
+  NOMBRE,
   nombreDe,
   type Origen,
   registrarHistoriales,

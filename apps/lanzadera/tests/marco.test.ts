@@ -216,6 +216,24 @@ describe("GET /api/marco", () => {
     },
   );
 
+  it.each(["ver", "actuar"] as const)(
+    "«%s» caducada: vuelven las aplicaciones de quien administra, sin suplantación",
+    async (modo) => {
+      const headers = await verComo(MARTA, ELENA, modo);
+      enMinuto(31);
+      // Primera petición tras la caducidad: ninguna otra ruta la ha cerrado antes.
+      const cuerpo = marcoSchema.parse((await marco(headers)).json());
+      const me = meSchema.parse((await app.inject({ url: "/api/me", headers })).json());
+      expect(cuerpo.suplantacion).toBeNull();
+      expect(cuerpo.persona.nombre).toBe(me.usuario.nombre);
+      expect(cuerpo.persona.nombre).not.toBe("Persona Prueba27");
+      expect(cuerpo.aplicaciones.map((x) => x.clave)).toContain("seguridad");
+      expect(cuerpo.aplicaciones.map((x) => x.clave).sort()).toEqual(
+        me.aplicaciones.map((x) => x.clave).sort(),
+      );
+    },
+  );
+
   it("no escribe nada: ni auditoría durante una suplantación ni avisos", async () => {
     const headers = await verComo(MARTA, LUCIA, "actuar");
     const contar = () =>

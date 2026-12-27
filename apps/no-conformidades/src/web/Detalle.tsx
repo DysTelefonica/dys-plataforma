@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import type { FichaNc } from "../shared/ficha-proyecto";
-import { ErrorApi, fetchDocumentoNc, fetchHistorial } from "./api";
+import { ErrorApi, fetchDocumento, fetchHistorial } from "./api";
 import { fecha } from "./definir-busqueda";
 import { descargar } from "./descarga";
 import { SesionCaducada } from "./SesionCaducada";
@@ -55,9 +55,15 @@ export function Historial({ base, de }: { base: Base; de: Origen }) {
   );
 }
 
-function Documento({ documento: d }: { documento: FichaNc["documentos"][number] }) {
+function Documento({
+  base,
+  documento: d,
+}: {
+  base: Base;
+  documento: FichaNc["documentos"][number];
+}) {
   const { mutate, isPending, error } = useMutation({
-    mutationFn: () => fetchDocumentoNc(d.id),
+    mutationFn: () => fetchDocumento(base, d.id),
     onSuccess: (fichero) => descargar(fichero, d.archivo),
   });
   const { estado, texto } = error instanceof ErrorApi ? error : {};
@@ -83,25 +89,10 @@ type PropsDocumentos = { base: Base; documentos: FichaNc["documentos"] };
 
 export function ListaDocumentos({ base, documentos }: PropsDocumentos) {
   if (documentos.length === 0) return <p className="sub">No tiene documentos.</p>;
-  // Los de auditoría están en otras carpetas, y su descarga aún no está.
-  if (base === "nc-auditoria") {
-    return (
-      <>
-        <p className="sub">Todavía no se pueden abrir desde aquí.</p>
-        <ul className="documentos">
-          {documentos.map((d) => (
-            <li key={d.id}>
-              {d.titulo} <span className="sub">{d.archivo}</span>
-            </li>
-          ))}
-        </ul>
-      </>
-    );
-  }
   return (
     <ul className="documentos">
       {documentos.map((d) => (
-        <Documento key={d.id} documento={d} />
+        <Documento key={d.id} base={base} documento={d} />
       ))}
     </ul>
   );

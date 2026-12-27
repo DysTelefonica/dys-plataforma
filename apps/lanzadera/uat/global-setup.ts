@@ -54,6 +54,8 @@ export default async function preparar(): Promise<() => Promise<void>> {
       DATABASE_URL: `postgres://postgres@127.0.0.1:${puertoBd}/postgres`,
       SESSION_SECRET: `${azar()}${azar()}`,
       ENTORNO_PRUEBAS: "1",
+      // Dos aplicaciones con web: el botón de aplicaciones enseña las demás en Access.
+      APLICACIONES_WEB: "expedientes=/expedientes/,nc=/no-conformidades/",
       MIGRAR_REPLICA: "1",
       LANZADERA_ADMIN_EMAIL: admin.email,
       LANZADERA_ADMIN_NOMBRE: "Persona Prueba01",

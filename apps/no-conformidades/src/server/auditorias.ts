@@ -14,10 +14,11 @@ import {
 import { TITULOS_ESTADO } from "../shared/estado.js";
 import { ABIERTAS } from "../shared/nc-proyecto.js";
 import type { Database } from "./db.js";
+import { registrarDocumentosAuditoria } from "./documentos.js";
 import { calculoAuditoria } from "./estado.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { registrarFichaAuditoria } from "./ficha-auditoria.js";
-import { registrarSinBase } from "./ficha-comun.js";
+import { NOMBRE, registrarSinBase } from "./ficha-comun.js";
 import { esDeCalidad } from "./identidad.js";
 import { CORREOS_CALIDAD, contiene, dia, noValidos } from "./nc-proyecto.js";
 
@@ -31,9 +32,6 @@ const RUTA_NC = "/api/nc-auditoria";
 const RUTA_OPCIONES = "/api/nc-auditoria/opciones";
 const SIN_BASE = "Las auditorías no están disponibles: esta instalación no tiene base de datos.";
 const SOLO_CALIDAD = "Las auditorías solo las ven Calidad y los administradores.";
-
-/** El año de inicio y el tipo (Auditoria.cls:110). */
-export const NOMBRE = sql<string>`concat_ws('_', extract(year FROM au.fechainicio)::int, nullif(au.tipo, ''))`;
 
 async function leerAuditorias(db: Kysely<Database>, c: ConsultaAuditorias): Promise<Auditorias> {
   const cond: RawBuilder<SqlBool>[] = [sql`true`];
@@ -156,13 +154,19 @@ async function leerOpciones(db: Kysely<Database>): Promise<OpcionesNcAuditoria> 
   return { auditorias: auditorias.rows, responsables: responsables.rows };
 }
 
-export function registrarAuditorias(app: FastifyInstance, db: Kysely<Database> | undefined): void {
+/** `raizAnexos`: la carpeta de sus documentos. */
+export function registrarAuditorias(
+  app: FastifyInstance,
+  db: Kysely<Database> | undefined,
+  raizAnexos: string | undefined,
+): void {
   // En su propio contexto: el permiso vale para estas rutas y ninguna otra.
   app.register(async (rutas) => {
     rutas.addHook("onRequest", async ({ identidad }, reply) => {
       if (!esDeCalidad(identidad)) return reply.code(403).send({ error: SOLO_CALIDAD });
     });
 
+    registrarDocumentosAuditoria(rutas, db, raizAnexos);
     if (!db) {
       for (const url of [RUTA_AUDITORIAS, RUTA_NC, RUTA_OPCIONES]) {
         rutas.get(url, async (_request, reply) => reply.code(503).send({ error: SIN_BASE }));

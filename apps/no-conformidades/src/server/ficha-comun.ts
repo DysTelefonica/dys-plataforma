@@ -31,6 +31,9 @@ export type Origen = {
   persona: (columna: RawBuilder<unknown>) => RawBuilder<string>;
 };
 
+/** El nombre de una auditoría, «au»: el año de inicio y el tipo (Auditoria.cls:110). */
+export const NOMBRE = sql<string>`concat_ws('_', extract(year FROM au.fechainicio)::int, nullif(au.tipo, ''))`;
+
 const tabla = (nombre: string) => sql.table(`noconformidades_legacy.${nombre}`);
 
 export const texto = (columna: RawBuilder<unknown>) => sql<string>`coalesce(${columna}, '')`;
@@ -43,6 +46,15 @@ export const nombreDe = (usuarioRed: RawBuilder<unknown>) =>
 /** Del fichero, solo el nombre, como `GetFileName` (Form_FormNCProyectoDocumentos.cls:154). */
 const DOCUMENTO = sql`d.iddocumento AS id, d.documento AS titulo,
   regexp_replace(coalesce(d.nombreanexo, ''), '^.*[\\\\/]', '') AS archivo`;
+
+/** El estado de la tarea «t» (ARProyecto.cls:95-156). */
+export const estadoTarea = (hoy: string) => sql`CASE
+  WHEN (t.fechainicio IS NULL) <> (t.fechafinprevista IS NULL) THEN 'IRREGULAR'
+  WHEN t.fechainicio IS NULL AND t.fechafinreal IS NOT NULL THEN 'IRREGULAR'
+  WHEN t.fechainicio IS NULL THEN 'REGISTRADA'
+  WHEN t.fechafinreal IS NOT NULL THEN 'FINALIZADA'
+  WHEN t.fechafinprevista < ${hoy}::date THEN 'PTEREPLANIFICAR'
+  ELSE 'ACTIVA' END`;
 
 /** Por su número (Form_FormNCProyectoAcciones.cls:588-640). */
 export async function leerAcciones(db: Kysely<Database>, origen: Origen, id: number, hoy: string) {
@@ -82,14 +94,7 @@ export async function leerAcciones(db: Kysely<Database>, origen: Origen, id: num
           'notas', ${texto(sql`t.notas`)},
           'cambios', (SELECT count(*) FROM ${tabla(log)} l
             WHERE l.idar = t.idaccionrealizada),
-          -- ARProyecto.cls:95-156.
-          'estado', CASE
-            WHEN (t.fechainicio IS NULL) <> (t.fechafinprevista IS NULL) THEN 'IRREGULAR'
-            WHEN t.fechainicio IS NULL AND t.fechafinreal IS NOT NULL THEN 'IRREGULAR'
-            WHEN t.fechainicio IS NULL THEN 'REGISTRADA'
-            WHEN t.fechafinreal IS NOT NULL THEN 'FINALIZADA'
-            WHEN t.fechafinprevista < ${hoy}::date THEN 'PTEREPLANIFICAR'
-            ELSE 'ACTIVA' END,
+          'estado', ${estadoTarea(hoy)},
           'documentos', (SELECT coalesce(json_agg(x ORDER BY x.id), '[]') FROM (
             SELECT ${DOCUMENTO} FROM ${tabla(origen.documentos)} d
             WHERE d.idaccionrealizada = t.idaccionrealizada) x)

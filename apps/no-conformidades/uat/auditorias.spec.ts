@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
 import { captura, test, titulo } from "./ayudas.js";
 
@@ -184,8 +185,14 @@ test(titulo("AU07"), async ({ page: p, abrirConBase }) => {
   await panel(p)
     .getByRole("button", { name: "Notas, documentos e historial (1 documento)" })
     .click();
-  await expect(panel(p).getByText("Documento de prueba 3 AR01_01.pdf")).toBeVisible();
-  await expect(panel(p).getByText("Todavía no se pueden abrir desde aquí.")).toBeVisible();
+  const [descarga] = await Promise.all([
+    p.waitForEvent("download"),
+    panel(p)
+      .getByRole("button", { name: /^Documento de prueba 3 / })
+      .click(),
+  ]);
+  expect(descarga.suggestedFilename()).toBe("AR01_01.pdf");
+  expect(readFileSync(await descarga.path(), "utf8")).toBe("Fichero inventado de auditoría");
   await captura(p, "AU07", "-b-acciones");
   await pestana(p, "Replanificaciones").click();
   await expect(panel(p)).toContainText("Replanificación de prueba.");
