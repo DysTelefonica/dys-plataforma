@@ -1,4 +1,4 @@
-import { type RawBuilder, sql, type Transaction } from "kysely";
+import { type Kysely, type RawBuilder, sql, type Transaction } from "kysely";
 import type { Database } from "./db.js";
 import { CARPETAS, DE_AUDITORIA } from "./documentos.js";
 import { type ClaseDocumentos, COLUMNA, comparable } from "./fichero-proyecto.js";
@@ -13,15 +13,15 @@ const carpetaComparable = (ruta: RawBuilder<unknown>) =>
   sql`lower(regexp_replace(${ruta}, '[. ]+(/|$)', '\\1', 'g'))`;
 
 /**
- * De esos ficheros de una carpeta, los que usa otro documento que no sea `salvo`: uno de auditoría de esa misma carpeta,
- * que comparten las NC del mismo número y las tareas del mismo número; uno que lleve una ruta, que podría llegar a ella, o
- * uno de proyecto, como al eliminar uno de estos. Equivocarse así deja un fichero de más; al revés, borraría el de otro.
+ * De esos ficheros de una carpeta, con sus filas ya eliminadas, los que usa otro documento: uno de auditoría de esa misma
+ * carpeta, que comparten las NC del mismo número y las tareas del mismo número; uno que lleve una ruta, que podría llegar
+ * a ella, o uno de proyecto, como al eliminar uno de estos. Equivocarse así deja un fichero de más; al revés, borraría el
+ * de otro.
  */
 export async function leerCompartidos(
-  trx: Transaction<Database>,
+  db: Kysely<Database>,
   carpetas: string[],
   nombres: string[],
-  salvo = 0,
 ): Promise<string[]> {
   const { rows } = await sql<{ nombre: string }>`
     SELECT v.nombre FROM unnest(${nombres}::text[]) AS v (nombre)
@@ -30,12 +30,11 @@ export async function leerCompartidos(
       WHERE ${comparable(sql`d.nombreanexo`)} = ${comparable(sql`v.nombre`)}
     ) OR EXISTS (
       SELECT 1 ${DE_AUDITORIA}
-      WHERE d.iddocumento <> ${salvo}
-        AND ${comparable(sql`d.nombreanexo`)} = ${comparable(sql`v.nombre`)}
+      WHERE ${comparable(sql`d.nombreanexo`)} = ${comparable(sql`v.nombre`)}
         AND (${carpetaComparable(sql`array_to_string(${CARPETAS}, '/', '')`)}
             = ${carpetaComparable(sql`${carpetas.join("/")}::text`)}
           OR d.nombreanexo ~ '[\\\\/]')
-    )`.execute(trx);
+    )`.execute(db);
   return rows.map((r) => r.nombre);
 }
 
@@ -69,9 +68,7 @@ export const DOCUMENTOS_AUDITORIA: ClaseDocumentos = {
     // carpeta: `NC01_w7`, `AR01_w8`.
     return { id, nombre: `${subcarpeta.at(-1)}_w${id}`, subcarpeta };
   },
-  ubicar: async (trx, id, nombre) => {
-    const subcarpeta = await leerCarpetas(trx, id);
-    const compartido = (await leerCompartidos(trx, subcarpeta, [nombre], id)).length > 0;
-    return { subcarpeta, compartido };
-  },
+  ubicar: leerCarpetas,
+  estaCompartido: async (db, nombre, carpetas) =>
+    (await leerCompartidos(db, carpetas, [nombre])).length > 0,
 };

@@ -204,9 +204,12 @@ export async function almacenando(
   }
 }
 
-/** El nombre del fichero como lo entiende Windows: sin carpeta, mayúsculas ni los puntos y espacios del final. */
+/**
+ * El nombre del fichero como lo entiende Windows: sin carpeta, mayúsculas ni los puntos y espacios del final. Una tilde
+ * se puede guardar de dos formas: aquí son la misma.
+ */
 export const comparable = (columna: unknown) =>
-  sql`lower(regexp_replace(regexp_replace(${columna}, '^.*[\\\\/]', ''), '[. ]+$', ''))`;
+  sql`lower(regexp_replace(regexp_replace(normalize(${columna}, NFC), '^.*[\\\\/]', ''), '[. ]+$', ''))`;
 
 /** Lo que cambia entre los documentos de una NC de proyecto y los de una de auditoría. */
 export type ClaseDocumentos = {
@@ -217,12 +220,10 @@ export type ClaseDocumentos = {
   bloquear(trx: Transaction<Database>, nc: number): Promise<void>;
   /** Crea la fila, ya comprobada, y dice cómo se llama su fichero, sin la extensión, y dónde va. */
   crear(trx: Transaction<Database>, nc: number, dueno: Dueno, titulo: string): Promise<Escrito>;
-  /** Con su fila todavía: dónde está su fichero y si lo usa otro documento. */
-  ubicar(
-    trx: Transaction<Database>,
-    id: number,
-    nombre: string,
-  ): Promise<{ subcarpeta?: Subcarpeta; compartido: boolean }>;
+  /** Con su fila todavía: las carpetas de su fichero, de fuera adentro. */
+  ubicar(trx: Transaction<Database>, id: number): Promise<string[]>;
+  /** Con su fila ya eliminada y confirmada: si otro documento usa ese fichero de esas carpetas. */
+  estaCompartido(db: Kysely<Database>, nombre: string, carpetas: string[]): Promise<boolean>;
 };
 
 export const DOCUMENTOS_PROYECTO: ClaseDocumentos = {
@@ -247,20 +248,21 @@ export const DOCUMENTOS_PROYECTO: ClaseDocumentos = {
     const deTarea = tarea === null ? "" : `_AR${String(tarea).padStart(4, "0")}`;
     return { id, nombre: `${codigo}${deTarea}_w${id}` };
   },
+  ubicar: async () => [],
   /*
    * Lo usa otro documento, de proyecto o de auditoría. Los de auditoría están en otra carpeta configurada, pero desde aquí
    * no se puede saber si las dos son la misma o si una ruta guardada lleva de una a otra: basta con que coincida el nombre.
    * Equivocarse así deja un fichero de más; al revés, borraría el de otro.
    */
-  ubicar: async (trx, id, nombre) => {
+  estaCompartido: async (db, nombre) => {
     const { rows } = await sql<{ compartido: boolean }>`SELECT EXISTS (
         SELECT 1 FROM noconformidades_legacy.tbncdocumentos d
-        WHERE d.iddocumento <> ${id} AND ${comparable(sql`d.nombreanexo`)} = ${comparable(sql`${nombre}::text`)}
+        WHERE ${comparable(sql`d.nombreanexo`)} = ${comparable(sql`${nombre}::text`)}
       ) OR EXISTS (
         SELECT 1 FROM noconformidades_legacy.tbdocumentosauditorias d
         WHERE ${comparable(sql`d.nombreanexo`)} = ${comparable(sql`${nombre}::text`)}
-      ) AS compartido`.execute(trx);
-    return { compartido: rows[0]?.compartido === true };
+      ) AS compartido`.execute(db);
+    return rows[0]?.compartido === true;
   },
 };
 

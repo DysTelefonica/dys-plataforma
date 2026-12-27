@@ -40,6 +40,8 @@ export type EdicionTarea = {
   /** Cuántos tiene la tarea. */
   documentos: number;
   replanificaciones: number;
+  /** De ella y de lo que tiene: se manda tal cual en la `base` para borrarla. */
+  huella: string;
 };
 
 /** La `base` son los valores como estaban guardados al abrirla; lo que no tiene valor, "". */

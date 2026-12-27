@@ -150,24 +150,31 @@ const cambiar = (
     return { estado: 200, cuerpo: { id, nombre: nuevo } satisfies AuditoriaGuardada };
   });
 
-/** Con sus filas ya eliminadas y confirmadas, uno a uno. Devuelve cuántos no se han podido borrar; si ya no está, no cuenta. */
+/**
+ * Con sus filas ya eliminadas y confirmadas, uno a uno, mirando justo antes si otro documento lo usa: el Access no espera a
+ * la web. Queda un instante entre mirar y borrar que no se puede cerrar desde aquí. Devuelve cuántos se quedan porque los
+ * usa otro y cuántos no se han podido borrar; si ya no está, no cuenta.
+ */
 async function borrarFicheros(
+  db: Kysely<Database>,
   carpeta: Carpeta | undefined,
   log: FastifyBaseLogger,
   id: number,
   { nombre, ficheros }: { nombre: string; ficheros: string[] },
-): Promise<number> {
+): Promise<{ compartidos: number; fallidos: number }> {
+  let compartidos = 0;
   let fallidos = 0;
   for (const fichero of ficheros) {
     try {
       if (!carpeta) throw new Error(SIN_ALMACEN);
-      await borrarFichero(carpeta, fichero, nombre);
+      if ((await leerCompartidos(db, [nombre], [fichero])).length > 0) compartidos++;
+      else await borrarFichero(carpeta, fichero, nombre);
     } catch (error) {
       fallidos++;
       log.error({ err: error, auditoria: id }, "Deleted document file could not be removed");
     }
   }
-  return fallidos;
+  return { compartidos, fallidos };
 }
 
 async function eliminar(
@@ -179,7 +186,6 @@ async function eliminar(
 ): Promise<Respuesta> {
   const montada = await estaMontada(carpeta);
   let borrar = { nombre: "", ficheros: [] as string[] };
-  let compartidos: string[] = [];
   const respuesta = await sobreAuditoria(db, id, base, async (trx, { nombre }) => {
     // AO:130-133: también las borradas (constructor.bas:6121). La clave ajena se las llevaría.
     const ncs = await sql`SELECT 1 FROM noconformidades_legacy.tbnoconformidadesauditoria
@@ -193,20 +199,18 @@ async function eliminar(
     // AO:151-166.
     await sql`DELETE FROM noconformidades_legacy.tbdocumentosauditorias
       WHERE idauditoria = ${id}`.execute(trx);
-    const nombres = rows.map((r) => r.nombreanexo);
-    compartidos = await leerCompartidos(trx, [nombre], nombres);
-    borrar = { nombre, ficheros: nombres.filter((n) => !compartidos.includes(n)) };
+    borrar = { nombre, ficheros: rows.map((r) => r.nombreanexo) };
     await sql`DELETE FROM noconformidades_legacy.tbauditorias
       WHERE idauditoria = ${id}`.execute(trx);
     return { estado: 200, cuerpo: {} };
   });
   if (respuesta.estado !== 200) return respuesta;
 
-  const fallidos = await borrarFicheros(carpeta, log, id, borrar);
-  const ficherosNoEliminados = fallidos + compartidos.length;
+  const { compartidos, fallidos } = await borrarFicheros(db, carpeta, log, id, borrar);
+  const ficherosNoEliminados = fallidos + compartidos;
   const aviso = [
     fallidos > 0 ? FICHEROS_NO_ELIMINADOS : ELIMINADA,
-    ...(compartidos.length > 0 ? [COMPARTIDOS] : []),
+    ...(compartidos > 0 ? [COMPARTIDOS] : []),
   ].join(" ");
   const cuerpo: AuditoriaEliminada = {
     ficherosNoEliminados,
@@ -378,7 +382,6 @@ export function registrarEdicionAuditoria(
         const { data } = baseDocumentoSchema.safeParse(body);
         if (!data) return reply.code(SIN_LA_BASE.estado).send(SIN_LA_BASE.cuerpo);
         let borrar = { nombre: "", ficheros: [] as string[] };
-        let compartido = false;
         const { estado, cuerpo } = await sobreDocumento(
           base(),
           ids.data,
@@ -386,17 +389,21 @@ export function registrarEdicionAuditoria(
           async (trx, { id, nombreanexo }, { nombre }) => {
             await sql`DELETE FROM noconformidades_legacy.tbdocumentosauditorias
               WHERE iddocumento = ${id}`.execute(trx);
-            const ficheros = nombreanexo ? [nombreanexo] : [];
-            compartido = (await leerCompartidos(trx, [nombre], ficheros)).length > 0;
-            borrar = { nombre, ficheros };
+            borrar = { nombre, ficheros: nombreanexo ? [nombreanexo] : [] };
             return { estado: 200, cuerpo: {} };
           },
         );
         if (estado !== 200) return reply.code(estado).send(cuerpo);
-        if (compartido) {
+        const { compartidos, fallidos } = await borrarFicheros(
+          base(),
+          carpeta,
+          log,
+          ids.data.id,
+          borrar,
+        );
+        if (compartidos > 0) {
           return { ficheroEliminado: false, aviso: COMPARTIDO } satisfies DocumentoEliminado;
         }
-        const fallidos = await borrarFicheros(carpeta, log, ids.data.id, borrar);
         return {
           ficheroEliminado: fallidos === 0,
           aviso: fallidos === 0 ? null : FICHERO_NO_ELIMINADO,

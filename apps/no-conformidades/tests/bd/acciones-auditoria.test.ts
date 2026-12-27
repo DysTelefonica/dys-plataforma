@@ -13,6 +13,7 @@ import { sembrar } from "../../src/server/seed-datos.js";
 import type { AccionAuditoriaCreada } from "../../src/shared/escritura-nc-auditoria.js";
 import type { FichaNcAuditoria } from "../../src/shared/ficha-auditoria.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase, formulario } from "../ayudas.js";
+import { enOrden } from "./orden.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 /*
@@ -269,32 +270,6 @@ const cambiada = (que: string, ahora: object) => ({
   ...ahora,
 });
 
-/** Lanza las peticiones con algo bloqueado, cada una cuando la anterior ya espera: se atienden en ese orden. */
-const enOrden = async (
-  bloquear: (trx: Transaction<Database>) => Promise<unknown>,
-  lanzar: (() => ReturnType<typeof llamar>)[],
-) => {
-  const { lanzadas } = await db.transaction().execute(async (trx) => {
-    await bloquear(trx);
-    const peticiones: ReturnType<typeof llamar>[] = [];
-    for (const lanzarla of lanzar) {
-      peticiones.push(lanzarla());
-      await expect
-        .poll(
-          // Fuera de la transacción: dentro, esa vista no se actualiza.
-          async () =>
-            (
-              await sql<{ n: number }>`SELECT count(*)::int AS n FROM pg_stat_activity
-                WHERE datname = current_database() AND wait_event_type = 'Lock'`.execute(db)
-            ).rows[0]?.n,
-          { timeout: 20_000 },
-        )
-        .toBe(peticiones.length);
-    }
-    return { lanzadas: Promise.all(peticiones) };
-  });
-  return lanzadas;
-};
 const bloquearNc = (id: number) => (trx: Transaction<Database>) =>
   sql`SELECT 1 FROM noconformidades_legacy.tbnoconformidadesauditoria
     WHERE id = ${id} FOR UPDATE`.execute(trx);
@@ -459,7 +434,7 @@ describe("dar de alta una acción", () => {
 
   it("dos a la vez: con distinto texto, números distintos; con el mismo, solo una", async () => {
     const { id } = await nuevaNc();
-    const distintas = await enOrden(bloquearNc(id), [
+    const distintas = await enOrden(db, bloquearNc(id), [
       () => crearAccion(id, { ...NUEVA_ACCION, accion: "Una" }),
       () => crearAccion(id, { ...NUEVA_ACCION, accion: "Otra" }, { sub: "4" }),
     ]);
@@ -467,7 +442,7 @@ describe("dar de alta una acción", () => {
       [201, 1],
       [201, 2],
     ]);
-    const iguales = await enOrden(bloquearNc(id), [
+    const iguales = await enOrden(db, bloquearNc(id), [
       () => crearAccion(id, NUEVA_ACCION),
       () => crearAccion(id, { ...NUEVA_ACCION, accion: "NUEVA" }, { sub: "4" }),
     ]);
@@ -579,7 +554,7 @@ describe("editar una acción", () => {
     const accion = await nuevaAccion(id);
     // En el histórico de proyecto, el mismo número es otra cosa.
     await insertar("tblog", "idlog", { idac: accion, usuario: "prueba01", fecha: "2099-01-01" });
-    const [primera, segunda] = await enOrden(bloquearNc(id), [
+    const [primera, segunda] = await enOrden(db, bloquearNc(id), [
       () => editarAccion(id, accion, cambioDe(ACCION, { notas: "Una" }), { sub: "4" }),
       () => editarAccion(id, accion, cambioDe(ACCION, { accion: "Otra" })),
     ]);
@@ -669,7 +644,7 @@ describe("dar de alta una tarea", () => {
 
   it("dos a la vez: números distintos; en una acción de otra NC, 404", async () => {
     const { id, accion } = await conTarea();
-    const dos = await enOrden(bloquearNc(id), [
+    const dos = await enOrden(db, bloquearNc(id), [
       () => crearTarea(id, accion, { ...NUEVA_TAREA, tarea: "Una" }),
       () => crearTarea(id, accion, { ...NUEVA_TAREA, tarea: "Otra" }, { sub: "4" }),
     ]);
@@ -745,7 +720,7 @@ describe("editar una tarea", () => {
 
   it("dos personas a la vez: una guarda y la otra recibe lo de la primera", async () => {
     const { id, tarea } = await conTarea();
-    const [primera, segunda] = await enOrden(bloquearNc(id), [
+    const [primera, segunda] = await enOrden(db, bloquearNc(id), [
       () => editarTarea(id, tarea, cambioDe(TAREA, { notas: "Una" }), { sub: "4" }),
       () => editarTarea(id, tarea, cambioDe(TAREA, { finPrevisto: "2099-05-01" }, "Motivo")),
     ]);
@@ -798,7 +773,7 @@ describe("reabrir una tarea mientras otra persona da por conforme el control de 
 
   it("si primero se reabre, ya no se puede dar por conforme", async () => {
     const { id, tarea } = await terminada();
-    const [reabierta, conforme] = await enOrden(bloquearNc(id), [
+    const [reabierta, conforme] = await enOrden(db, bloquearNc(id), [
       reabrir(id, tarea),
       darConforme(id),
     ]);
@@ -811,7 +786,7 @@ describe("reabrir una tarea mientras otra persona da por conforme el control de 
 
   it("si primero se da por conforme, se reabre y conserva el resultado", async () => {
     const { id, tarea } = await terminada();
-    const [conforme, reabierta] = await enOrden(bloquearNc(id), [
+    const [conforme, reabierta] = await enOrden(db, bloquearNc(id), [
       darConforme(id),
       reabrir(id, tarea),
     ]);
@@ -958,7 +933,7 @@ describe("añadir un documento", () => {
 
   it("dos a la vez: con el mismo título, solo uno; con distinto, los dos con su fichero", async () => {
     const { id, auditoria, carpeta } = await nuevaNc();
-    const iguales = await enOrden(bloquearAuditoria(auditoria), [
+    const iguales = await enOrden(db, bloquearAuditoria(auditoria), [
       () => anadir(id, "Mismo"),
       () => anadir(id, "MISMO", pdf(), { sub: "4" }),
     ]);
@@ -1112,6 +1087,29 @@ describe("eliminar un documento", () => {
     await soloFaltan(antes, [deUna], []);
   });
 
+  it("si otra lo guarda justo al confirmar, el fichero también se queda", async () => {
+    const donde = await nuevaAuditoria();
+    const { id: una } = await nuevaNc({}, donde);
+    const { id: otra } = await nuevaNc({ tipo: "OB" }, donde);
+    const ruta = `${donde.carpeta}/NC01/NC01_01.pdf`;
+    const suyo = await delAccess({ idnoconformidad: una, nombreanexo: "NC01_01.pdf" }, ruta);
+    await sql
+      .raw(`CREATE FUNCTION public.entremedias() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+        INSERT INTO noconformidades_legacy.tbdocumentosauditorias (idnoconformidad, documento, nombreanexo)
+          VALUES (${otra}, 'Del Access', 'nc01_01.PDF'); RETURN NULL; END $$`)
+      .execute(db);
+    await sql`CREATE CONSTRAINT TRIGGER entremedias AFTER DELETE
+      ON noconformidades_legacy.tbdocumentosauditorias DEFERRABLE INITIALLY DEFERRED
+      FOR EACH ROW EXECUTE FUNCTION public.entremedias()`.execute(db);
+    try {
+      expect(await eliminar(una, suyo)).toEqual(COMPARTIDO);
+    } finally {
+      await sql`DROP FUNCTION public.entremedias() CASCADE`.execute(db);
+    }
+    expect((await filas("tbdocumentosauditorias")).some((d) => d.iddocumento === suyo)).toBe(false);
+    expect((await enCarpeta())[ruta]).toBe("del Access");
+  });
+
   it("la única evidencia de una tarea terminada, no; con otra, sí", async () => {
     const { id, tarea } = await conTarea({}, TERMINADA);
     const una = await delAccess({ idaccionrealizada: tarea });
@@ -1191,14 +1189,14 @@ describe("cambiar el tipo de la NC, que cambia su número y con él la carpeta",
       return nuevaNc({}, donde);
     };
     const primera = await conOtra();
-    const [anadido, rechazado] = await enOrden(bloquearAuditoria(primera.auditoria), [
+    const [anadido, rechazado] = await enOrden(db, bloquearAuditoria(primera.auditoria), [
       () => anadir(primera.id, "Uno"),
       () => cambiarTipo(primera.id, "OB"),
     ]);
     expect([anadido?.estado, rechazado]).toEqual([201, { estado: 409, cuerpo: CON_DOCUMENTOS }]);
 
     const segunda = await conOtra();
-    const [cambiado, despues] = await enOrden(bloquearAuditoria(segunda.auditoria), [
+    const [cambiado, despues] = await enOrden(db, bloquearAuditoria(segunda.auditoria), [
       () => cambiarTipo(segunda.id, "OB"),
       () => anadir(segunda.id, "Uno"),
     ]);

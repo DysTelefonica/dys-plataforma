@@ -275,11 +275,12 @@ export function rutasDocumentos(
     const { data } = baseDocumentoSchema.safeParse(body);
     if (!data) return reply.code(SIN_LA_BASE.estado).send(SIN_LA_BASE.cuerpo);
     let nombre = "";
-    let donde: Awaited<ReturnType<typeof documentos.ubicar>> = { compartido: false };
+    let carpetas: string[] = [];
     const eliminar = sobreDocumento(clase, ids.data, data.base, async (trx, d, dueno, nc) => {
       if (d.unicaEvidencia) return rechazo(409, ULTIMA_EVIDENCIA);
       nombre = d.nombreanexo ?? "";
-      if (nombre !== "") donde = await documentos.ubicar(trx, d.id, nombre);
+      // Antes de eliminar la fila, que es la que dice dónde está.
+      if (nombre !== "") carpetas = await documentos.ubicar(trx, d.id);
       await sql`DELETE FROM ${tabla(documentos.tabla)} WHERE iddocumento = ${d.id}`.execute(trx);
       // DO:53-59, aquí con la NC o la tarea de la que era (D-41).
       const deQuien =
@@ -292,11 +293,16 @@ export function rutasDocumentos(
     if (estado !== 200) return reply.code(estado).send(cuerpo);
 
     // Ya confirmado: pase lo que pase con el fichero, el documento no vuelve.
-    if (donde.compartido)
-      return { ficheroEliminado: false, aviso: COMPARTIDO } satisfies DocumentoEliminado;
     try {
       // Que ya no esté, o que nunca tuviera, no es un error (DO:50).
-      if (nombre !== "") await borrarFichero(carpeta, nombre, donde.subcarpeta);
+      if (nombre !== "") {
+        // El Access no espera a la web: se mira ya confirmado, por si acaba de guardar otro con ese nombre. Queda un
+        // instante entre mirar y borrar que no se puede cerrar desde aquí.
+        if (await documentos.estaCompartido(db, nombre, carpetas)) {
+          return { ficheroEliminado: false, aviso: COMPARTIDO } satisfies DocumentoEliminado;
+        }
+        await borrarFichero(carpeta, nombre, carpetas);
+      }
     } catch (error) {
       const { documento } = ids.data;
       log.error({ err: error, documento }, "Deleted document file could not be removed");
