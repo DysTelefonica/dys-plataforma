@@ -91,6 +91,8 @@ export function BuscarNcAuditoria({ caducada }: { caducada: boolean }) {
       clave="nc-auditoria"
       pedir={fetchNcAuditoria}
       Tabla={Tabla}
+      // Al cambiar la auditoría se vacía el estado (Form_FormNCAuditoriaGestion.cls:13-16).
+      alCambiar={(c) => ("auditoria" in c ? { ...c, estado: undefined } : c)}
       caducada={caducada}
       acciones={() => (
         <>

@@ -66,8 +66,9 @@ export const consultaNcAuditoriaSchema = z.strictObject({
   requiereControl: siNo.optional(),
   /** «Control de eficacia relleno». */
   controlDescrito: siNo.optional(),
-  sort: z.enum(COLUMNAS_NC_AUDITORIA).default("apertura"),
-  dir: z.enum(["asc", "desc"]).default("desc"),
+  /** Por tipo y número (constructor.bas:1995, 6176 y 6249). */
+  sort: z.enum(COLUMNAS_NC_AUDITORIA).default("tipo"),
+  dir: z.enum(["asc", "desc"]).default("asc"),
   page: z.coerce.number().int().min(1).default(1),
   size: z.coerce.number().int().min(1).max(200).default(50),
 });
