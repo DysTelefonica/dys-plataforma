@@ -12,6 +12,7 @@ import Fastify, { type FastifyInstance, type FastifyRequest, LogController } fro
 import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { type Me, SUPLANTACION } from "../shared/me.js";
+import { registrarAltaProyecto } from "./alta-proyecto.js";
 import { registrarAuditorias } from "./auditorias.js";
 import type { Config } from "./config.js";
 import { registrarControlSuplantacion } from "./control-suplantacion.js";
@@ -27,6 +28,7 @@ const SIN_ACCESO = "No tiene acceso a No Conformidades. Pídalo a quien administ
 const SUPLANTANDO =
   "No se puede entrar en No Conformidades con este modo de ver o actuar como otra persona. Salga antes de ese modo en la Lanzadera.";
 const SOLO_CALIDAD = "Solo Calidad y los administradores pueden hacer cambios en No Conformidades.";
+const PETICION_NO_VALIDA = "La petición no es válida.";
 const ERROR_INTERNO = "Se ha producido un error interno.";
 
 export type AppOptions = {
@@ -72,14 +74,19 @@ export async function buildApp(
   });
 
   // Solo es un rechazo el error que trae su propio 4xx. De lo demás, el detalle va únicamente al registro
-  // (`registerObservability`).
+  // (`registerObservability`). El texto va en `error`, donde lo lee la web; los de Fastify están en inglés.
   app.setErrorHandler((error, _request, reply) => {
-    const { statusCode, status } = (error instanceof Error ? error : {}) as {
+    const { statusCode, status, code, message } = (error instanceof Error ? error : {}) as {
       statusCode?: number;
       status?: number;
+      code?: string;
+      message?: string;
     };
     const estado = statusCode ?? status ?? 500;
-    if (estado >= 400 && estado < 500) return reply.code(estado).send(error);
+    if (estado >= 400 && estado < 500) {
+      const texto = code?.startsWith("FST_") ? PETICION_NO_VALIDA : message;
+      return reply.code(estado).send({ statusCode: estado, error: texto, message: texto });
+    }
     return reply.code(500).send({ error: ERROR_INTERNO });
   });
 
@@ -135,6 +142,7 @@ export async function buildApp(
   });
   registrarNcProyecto(app, db);
   registrarFichaProyecto(app, db);
+  registrarAltaProyecto(app, db);
   registrarDocumentosProyecto(app, db, config.raizAnexos);
   registrarAuditorias(app, db, config.raizAnexosAuditorias);
   registrarSeguimiento(app, db);

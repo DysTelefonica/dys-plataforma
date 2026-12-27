@@ -391,6 +391,8 @@ describe("fallos", () => {
   ])("un rechazo de la aplicación %s conserva su %i y su mensaje", async (_caso, estado, hacer) => {
     const res = await pedir(hacer);
     expect([res.statusCode, res.json().message]).toEqual([estado, "Ya está cerrada."]);
+    // Donde lo lee la web, como en las demás rutas.
+    expect(res.json().error).toBe("Ya está cerrada.");
   });
 
   it.each([
@@ -399,6 +401,8 @@ describe("fallos", () => {
   ])("un rechazo de Fastify conserva su %i", async (estado, tipo, payload) => {
     const res = await pedir(() => "no llega", { payload, headers: { "content-type": tipo } });
     expect([res.statusCode, res.json().statusCode]).toEqual([estado, estado]);
+    // El de Fastify está en inglés.
+    expect(res.json().error).toBe("La petición no es válida.");
   });
 });
 
