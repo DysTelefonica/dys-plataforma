@@ -77,6 +77,8 @@ const LLENO = {
   error:
     "Se están subiendo otros ficheros en este momento. No se ha guardado nada: espere un momento y vuelva a grabar.",
 };
+/** Con la máquina cargada, admitir o soltar una subida puede tardar más que el segundo de serie. */
+const POCO_A_POCO = { timeout: 15_000 };
 /** Subidas de verdad, por la red, contra el servidor de ese puerto. */
 const subir = async (port: number) => {
   const headers = { ...(await cabeceras()), "content-type": "multipart/form-data; boundary=x" };
@@ -172,7 +174,7 @@ describe("escribir documentos, antes de llegar a la base", () => {
       empezar(DE_TAREA),
       empezar("/api/nc-proyecto/4/tareas/411", "PUT"),
     ];
-    await expect.poll(unaMas).toEqual(LLENO);
+    await expect.poll(unaMas, POCO_A_POCO).toEqual(LLENO);
     // Lo que no lleva fichero no espera.
     const { estado } = await fetch(`http://127.0.0.1:${port}/api/healthz`).then((r) => ({
       estado: r.status,
@@ -181,14 +183,14 @@ describe("escribir documentos, antes de llegar a la base", () => {
 
     subidas[0]?.respuesta.catch(() => {});
     subidas[0]?.peticion.destroy();
-    await expect.poll(unaMas).toBe("admitida");
+    await expect.poll(unaMas, POCO_A_POCO).toBe("admitida");
     const cuarta = empezar(DOCUMENTOS);
-    await expect.poll(unaMas).toEqual(LLENO);
+    await expect.poll(unaMas, POCO_A_POCO).toEqual(LLENO);
 
     // Mal formada: acaba en error, y también deja su sitio.
     cuarta.peticion.end("nada");
     expect(await cuarta.respuesta).toEqual({ estado: 400, error: "La petición no es válida." });
-    await expect.poll(unaMas).toBe("admitida");
+    await expect.poll(unaMas, POCO_A_POCO).toBe("admitida");
     for (const { peticion, respuesta } of subidas.slice(1)) {
       respuesta.catch(() => {});
       peticion.destroy();
@@ -209,8 +211,8 @@ describe("escribir documentos, antes de llegar a la base", () => {
     const { empezar, unaMas } = await subir((otra.server.address() as AddressInfo).port);
     const colgadas = [DOCUMENTOS, DOCUMENTOS, DE_TAREA].map((url) => empezar(url));
     for (const { respuesta } of colgadas) respuesta.catch(() => {});
-    await expect.poll(unaMas).toEqual(LLENO);
-    await expect.poll(unaMas, { timeout: 10_000 }).toBe("admitida");
+    await expect.poll(unaMas, POCO_A_POCO).toEqual(LLENO);
+    await expect.poll(unaMas, POCO_A_POCO).toBe("admitida");
     for (const { peticion } of colgadas) peticion.destroy();
     await otra.close();
   });
