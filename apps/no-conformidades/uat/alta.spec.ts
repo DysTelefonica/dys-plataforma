@@ -434,7 +434,11 @@ test(titulo("AL09"), async ({ page: p, abrirConBase }) => {
 });
 
 test(titulo("AL10"), async ({ page: p, abrirConBase }) => {
-  await abrirAlta(p, (await abrirConBase(CALIDAD)).url);
+  const { url } = await abrirConBase(CALIDAD);
+  // Desde la búsqueda, para que «Atrás» tenga adónde volver.
+  await p.goto(`${url}/nc/proyecto`);
+  await menu(p).getByRole("link", { name: "Nueva no conformidad" }).click();
+  await expect(campo(p, "Buscar expediente")).toBeVisible();
   await rellenar(p, "Una sola vez.");
   await campo(p, "Sí").check();
   let enviadas = 0;
