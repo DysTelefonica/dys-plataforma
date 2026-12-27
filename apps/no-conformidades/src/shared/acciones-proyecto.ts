@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { altaProyectoSchema } from "./alta-proyecto.js";
 import type { Cambiada, NcGuardada } from "./edicion-proyecto.js";
+import { textoEscrito } from "./texto.js";
 
 /*
  * Las acciones correctivas de una no conformidad de proyecto. `POST /api/nc-proyecto/:id/acciones` lleva los tres campos
@@ -13,7 +14,7 @@ export const accionSchema = z.object({
   accion: altaProyectoSchema.shape.descripcion,
   /** El `valor` de uno de los jefes de proyecto que se ofrecen en el alta de una NC; "" si no tiene. */
   responsable: z.string().trim().default(""),
-  notas: z.string().trim().default(""),
+  notas: textoEscrito.default(""),
 });
 export type ValoresAccion = z.infer<typeof accionSchema>;
 export type CampoAccion = keyof ValoresAccion;
@@ -27,6 +28,8 @@ export type EdicionAccion = {
   /** Cuántos tienen entre todas sus tareas. */
   documentos: number;
   replanificaciones: number;
+  /** De ella, sus tareas y lo que tienen: se manda tal cual en la `base` para borrarla. */
+  huella: string;
 };
 
 /** La `base` son los valores como estaban guardados al abrirla; lo que no tiene valor, "". */

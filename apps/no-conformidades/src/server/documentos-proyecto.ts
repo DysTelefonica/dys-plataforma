@@ -178,23 +178,26 @@ const cambiarTitulo = (id: number, base: string, nuevo: string) =>
     };
   });
 
-/** El nombre del fichero como lo entiende Windows: sin carpeta, mayúsculas ni los puntos y espacios del final. */
+/**
+ * El nombre del fichero como lo entiende Windows: sin carpeta, mayúsculas ni los puntos y espacios del final. Una tilde
+ * se puede guardar de dos formas: aquí son la misma.
+ */
 const comparable = (columna: unknown) =>
-  sql`lower(regexp_replace(regexp_replace(${columna}, '^.*[\\\\/]', ''), '[. ]+$', ''))`;
+  sql`lower(regexp_replace(regexp_replace(normalize(${columna}, NFC), '^.*[\\\\/]', ''), '[. ]+$', ''))`;
 
 /**
  * Lo usa otro documento, de proyecto o de auditoría. Los de auditoría están en otra carpeta configurada, pero desde aquí
  * no se puede saber si las dos son la misma o si una ruta guardada lleva de una a otra: basta con que coincida el nombre.
  * Equivocarse así deja un fichero de más; al revés, borraría el de otro.
  */
-async function estaCompartido(trx: Transaction<Database>, id: number, nombre: string) {
+async function estaCompartido(db: Kysely<Database>, id: number, nombre: string) {
   const { rows } = await sql<{ compartido: boolean }>`SELECT EXISTS (
       SELECT 1 FROM noconformidades_legacy.tbncdocumentos d
       WHERE d.iddocumento <> ${id} AND ${comparable(sql`d.nombreanexo`)} = ${comparable(sql`${nombre}::text`)}
     ) OR EXISTS (
       SELECT 1 FROM noconformidades_legacy.tbdocumentosauditorias d
       WHERE ${comparable(sql`d.nombreanexo`)} = ${comparable(sql`${nombre}::text`)}
-    ) AS compartido`.execute(trx);
+    ) AS compartido`.execute(db);
   return rows[0]?.compartido === true;
 }
 
@@ -295,7 +298,14 @@ export function registrarEscrituraDocumentos(
         return { ficheroEliminado: false, aviso: COMPARTIDO } satisfies DocumentoEliminado;
       try {
         // Que ya no esté, o que nunca tuviera, no es un error (DO:50).
-        if (nombre !== "") await borrarFichero(carpeta, nombre);
+        if (nombre !== "") {
+          // El Access no bloquea la NC: se mira otra vez, ya confirmado, por si acaba de guardar otro con ese nombre. Queda
+          // un instante entre mirar y borrar que no se puede cerrar desde aquí.
+          if (await estaCompartido(db, id, nombre)) {
+            return { ficheroEliminado: false, aviso: COMPARTIDO } satisfies DocumentoEliminado;
+          }
+          await borrarFichero(carpeta, nombre);
+        }
       } catch (error) {
         log.error({ err: error, documento: id }, "Deleted document file could not be removed");
         const respuesta: DocumentoEliminado = {

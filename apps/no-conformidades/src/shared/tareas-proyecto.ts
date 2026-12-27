@@ -2,6 +2,7 @@ import { z } from "zod";
 import { accionSchema, MENSAJES_ACCION } from "./acciones-proyecto.js";
 import { altaProyectoSchema } from "./alta-proyecto.js";
 import type { Cambiada, NcGuardada } from "./edicion-proyecto.js";
+import { textoEscrito } from "./texto.js";
 
 /*
  * Las tareas de una acción correctiva de una no conformidad de proyecto. `POST /api/nc-proyecto/:id/acciones/:accion/tareas`
@@ -39,6 +40,8 @@ export type EdicionTarea = {
   /** Cuántos tiene la tarea. */
   documentos: number;
   replanificaciones: number;
+  /** De ella y de lo que tiene: se manda tal cual en la `base` para borrarla. */
+  huella: string;
 };
 
 /** La `base` son los valores como estaban guardados al abrirla; lo que no tiene valor, "". */
@@ -54,7 +57,7 @@ export const edicionTareaSchema = z.object({
   // Se comprueban campo a campo, como en el alta.
   valores: z.looseObject({}).catch({}),
   /** Solo cuenta, y hace falta, si cambia el fin previsto que ya tenía. */
-  motivo: z.string().trim().catch(""),
+  motivo: textoEscrito.catch(""),
 });
 
 /** Lo que se dice de cada campo que falta o no vale. */
