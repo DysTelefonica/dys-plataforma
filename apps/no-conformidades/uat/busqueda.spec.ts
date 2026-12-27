@@ -52,7 +52,7 @@ test(titulo("BU01"), async ({ page: p, abrirConBase }) => {
   ] as const) {
     const { url } = await abrirConBase(pase);
     await p.goto(`${url}/nc/`);
-    await p.getByRole("link", { name: "Buscar no conformidad" }).click();
+    await p.getByRole("navigation").getByRole("link", { name: "Buscar no conformidad" }).click();
     await salen(p, ABIERTAS);
     await expect(cuenta(p)).not.toContainText("jefe de proyecto");
     await expect(chips(p)).toHaveText(["Estado: Abiertas"]);
@@ -113,7 +113,7 @@ test(titulo("BU04"), async ({ page: p, abrirConBase }) => {
   await captura(p, "BU04", "-a-uno-a-uno-y-recargar");
 
   // El menú vuelve a empezar.
-  await p.getByRole("link", { name: "Buscar no conformidad" }).click();
+  await p.getByRole("navigation").getByRole("link", { name: "Buscar no conformidad" }).click();
   await salen(p, PROPIAS);
   await quitarTodos(p).click();
   await salen(p, TODAS);

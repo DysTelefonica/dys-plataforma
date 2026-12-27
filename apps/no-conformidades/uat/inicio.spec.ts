@@ -3,7 +3,7 @@ import { captura, test, titulo } from "./ayudas.js";
 
 const area = (p: Page, name: string) => p.getByRole("region", { name });
 const proyecto = (p: Page) => area(p, "No conformidades de proyecto");
-const tarjetas = (p: Page) => p.locator(".tarjeta b:first-child");
+const tarjetas = (p: Page) => p.locator(".tarjeta .tx b");
 
 test(titulo("IN01"), async ({ page: p, abrirConBase }) => {
   // Lo mismo que cuenta Seguimiento: SE01 y SE03.
