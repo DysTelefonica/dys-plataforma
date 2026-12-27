@@ -28,10 +28,12 @@ import { registrarEdicionProyecto } from "./edicion-proyecto.js";
 import { registrarFichaProyecto } from "./ficha-proyecto.js";
 import { abrirCarpeta } from "./fichero-proyecto.js";
 import { crearResolverIdentidad, esDeCalidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
+import { registrarIndicadores } from "./indicadores.js";
 import { registrarNcProyecto } from "./nc-proyecto.js";
 import { registrarNotasBorradoProyecto } from "./notas-borrado-proyecto.js";
 import { registrarSeguimiento } from "./seguimiento.js";
 import { registrarTareasProyecto } from "./tareas-proyecto.js";
+import { registrarTiposProyecto } from "./tipos-proyecto.js";
 import { registrarVinculadaProyecto } from "./vinculada-proyecto.js";
 
 const RUTA_SALUD = "/api/healthz";
@@ -174,6 +176,8 @@ export async function buildApp(
   const deAuditorias = abrirCarpeta(config.raizAnexosAuditorias, config.maxBytesAnexos);
   registrarEdicionAuditoria(app, db, deAuditorias);
   registrarSeguimiento(app, db);
+  registrarTiposProyecto(app, db);
+  registrarIndicadores(app, db);
 
   if (web) {
     await app.register(fastifyStatic, { root: web });
