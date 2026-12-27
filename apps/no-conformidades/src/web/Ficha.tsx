@@ -1,4 +1,6 @@
-import { Link } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { textoDetectadoPor } from "../shared/alta-proyecto";
 import type { FichaNc } from "../shared/ficha-proyecto";
 import type { Me } from "../shared/me";
 import { fetchFichaNc } from "./api";
@@ -25,7 +27,7 @@ function General({ general: g }: { general: FichaNc["general"] }) {
       <Dato rotulo="Jurídica">{g.juridica.split("|").join(", ")}</Dato>
       <Dato rotulo="Tipo">{g.tipo}</Dato>
       <Dato rotulo="Entidad responsable">{g.entidadResponsable}</Dato>
-      <Dato rotulo="Detectado por">{g.detectadoPor}</Dato>
+      <Dato rotulo="Detectado por">{textoDetectadoPor(g.detectadoPor)}</Dato>
       <Dato rotulo="Responsable de Calidad">{g.responsableCalidad}</Dato>
       <Dato rotulo="Jefe de proyecto">{g.jefeProyecto}</Dato>
       <Dato rotulo="Vehículo">{g.vehiculo}</Dato>
@@ -128,16 +130,42 @@ function Contenido({ nc, tecnico }: { nc: FichaNc; tecnico: boolean }) {
   );
 }
 
+/** Lo que acaba de hacer la pantalla de la que se viene. Una sola vez: al recargar ya no sale. */
+function Hecho() {
+  const { pathname, state } = useLocation();
+  const navegar = useNavigate();
+  const [texto] = useState<string | undefined>(state?.hecho);
+  const aviso = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (!texto) return;
+    aviso.current?.focus();
+    void navegar(pathname, { replace: true, state: null });
+  }, [texto, pathname, navegar]);
+  return (
+    texto && (
+      <p className="note grn" role="status" tabIndex={-1} ref={aviso}>
+        <b>{texto}</b>
+      </p>
+    )
+  );
+}
+
 /** La ficha de una NC de proyecto, de solo lectura, en su propia dirección. */
-export const Ficha = ({ me, caducada }: { me: Me; caducada: boolean }) => (
-  <MarcoFicha
-    titulo="No conformidad de proyecto"
-    lista="/proyecto"
-    clave="ficha-nc"
-    pedir={fetchFichaNc}
-    caducada={caducada}
-  >
-    {/* Otra NC empieza por su primera pestaña. */}
-    {(nc) => <Contenido key={nc.id} nc={nc} tecnico={me.rol === "tecnico"} />}
-  </MarcoFicha>
-);
+export function Ficha({ me, caducada }: { me: Me; caducada: boolean }) {
+  const { id } = useParams();
+  return (
+    <>
+      <Hecho key={id} />
+      <MarcoFicha
+        titulo="No conformidad de proyecto"
+        lista="/proyecto"
+        clave="ficha-nc"
+        pedir={fetchFichaNc}
+        caducada={caducada}
+      >
+        {/* Otra NC empieza por su primera pestaña. */}
+        {(nc) => <Contenido key={nc.id} nc={nc} tecnico={me.rol === "tecnico"} />}
+      </MarcoFicha>
+    </>
+  );
+}

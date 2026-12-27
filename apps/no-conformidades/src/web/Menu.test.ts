@@ -49,7 +49,7 @@ describe("menú", () => {
       Inicio: ["Inicio · /"],
       Proyectos: [
         "Buscar no conformidad · /proyecto",
-        "Nueva no conformidad · Próximamente",
+        "Nueva no conformidad · /nueva",
         "Seguimiento · /seguimiento",
         "Tipos · Próximamente",
         "Informe indicador · Próximamente",
