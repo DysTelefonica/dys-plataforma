@@ -22,6 +22,7 @@ import type { ClavesPase } from "./pase-claves.js";
 import type { ProveedorResumen } from "./resumen.js";
 import { resumenSintetico } from "./resumen-sintetico.js";
 import { registrarAvisos } from "./rutas-avisos.js";
+import { registrarMarco } from "./rutas-marco.js";
 import { registrarPersonas } from "./rutas-personas.js";
 import { registrarResumen } from "./rutas-resumen.js";
 import { registrarSuplantacion } from "./rutas-suplantacion.js";
@@ -125,6 +126,7 @@ export async function buildApp({
   registrarSuplantacion(app, deps);
   if (clavesPase) registrarPase(app, deps, clavesPase);
   registrarAvisos(app, deps);
+  registrarMarco(app, deps, entorno);
   registrarResumen(app, deps, resumen);
   for (const plugin of plugins) await app.register(plugin);
 

@@ -67,6 +67,8 @@ const RUTAS_DE_CONTROL = new Set([
 
 /** Por donde pregunta la puerta, en cada petición a una aplicación. Aplica sus propias reglas (`pase.ts`). */
 export const RUTA_PASE = "/api/interno/pase";
+/** La piden las demás aplicaciones en cada página, solo lee y no se audita, ni siquiera durante una suplantación. */
+export const RUTA_MARCO = "/api/marco";
 const RUTA_AVISO_LEIDO = "/api/avisos/:id/leido";
 const AVISOS_SUPLANTANDO = "No puedes gestionar los avisos de otra persona mientras la ves.";
 export const SOLO_LECTURA = "Solo lectura: estás viendo como otra persona";
@@ -342,7 +344,7 @@ export function registrarControlSuplantacion(app: FastifyInstance, deps: AuthDep
     request.identidad = identidad;
     // Las cabeceras y el método son los de la petición a la aplicación, que es quien la audita: aquí se anotaría una
     // fila por cada recurso de cada página.
-    if (request.routeOptions.url === RUTA_PASE) return;
+    if (request.routeOptions.url === RUTA_PASE || request.routeOptions.url === RUTA_MARCO) return;
     const s = identidad?.suplantacion;
     if (!s) {
       if (request.headers["x-confirmar-actuar"] !== undefined) {
