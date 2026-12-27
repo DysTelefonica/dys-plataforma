@@ -102,3 +102,37 @@ test(titulo("SE04"), async ({ page: p, abrir, abrirConBase }) => {
   expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await captura(p, "SE04", "-390");
 });
+
+test(titulo("SE05"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(ADMINISTRADOR);
+  const aviso = p.getByText(/pendientes? de revisar\./);
+  const enlace = p.getByRole("link", { name: /en Seguimiento$/ });
+  // Dirección, texto y las que salen al llegar.
+  const casos: [string, string, string[]][] = [
+    [
+      "",
+      "Hay 6 pendientes de revisar. Verlas en Seguimiento",
+      ["NC0001", "NC0002", "NC0010", "NC0011", "NC0013", "NC0014"],
+    ],
+    ["&calidad=4", "Hay 1 pendiente de revisar. Verla en Seguimiento", ["NC0013"]],
+    ["&jefe=2&expediente=2", "Hay 1 pendiente de revisar. Verla en Seguimiento", ["NC0013"]],
+  ];
+  for (const [filtros, texto, codigos] of casos) {
+    await p.goto(`${url}/nc/proyecto?estado=Abiertas${filtros}`);
+    await expect(aviso).toHaveText(texto);
+    if (!filtros) await captura(p, "SE05");
+    await enlace.click();
+    await expect(p.getByRole("heading", { name: "Seguimiento de proyecto" })).toBeVisible();
+    await expect(pestana(p, "Revisión de estados")).toHaveText(
+      `Revisión de estados (${codigos.length})`,
+    );
+    await salen(p, codigos);
+  }
+  // Ninguna, un filtro que Seguimiento no tiene y otro estado.
+  for (const filtros of ["estado=Abiertas&jefe=3", "estado=Abiertas&q=prueba", "estado=Cerrada"]) {
+    await p.goto(`${url}/nc/proyecto?${filtros}`);
+    await expect(p.getByRole("status")).toContainText(/no conformidad/);
+    await p.waitForLoadState("networkidle");
+    await expect(aviso).toHaveCount(0);
+  }
+});
