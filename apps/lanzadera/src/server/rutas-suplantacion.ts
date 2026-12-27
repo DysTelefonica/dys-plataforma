@@ -31,27 +31,27 @@ const NO_HAY = { error: "No hay ninguna suplantación en curso." };
 
 type AplicacionAbierta = { clave: string; nombre: string };
 
-/** Aplicaciones abiertas en cada suplantación: primer segmento de la ruta de las lecturas correctas. */
+/** Aplicaciones abiertas en cada suplantación: las que tienen una entrada registrada por la puerta. */
 async function aplicacionesAbiertas(
   db: Kysely<Database>,
   ids: number[],
 ): Promise<Map<number, AplicacionAbierta[]>> {
   const porSuplantacion = new Map<number, AplicacionAbierta[]>();
   if (ids.length === 0) return porSuplantacion;
-  const segmento = sql<string>`split_part(regexp_replace(ltrim(ruta, '/'), '^api/', ''), '/', 1)`;
-  const [vistas, aplicaciones] = await Promise.all([
+  const [entradas, aplicaciones] = await Promise.all([
     db
-      .selectFrom("auditoria")
-      .select(["suplantacion_id", segmento.as("segmento")])
+      .selectFrom("entradas_aplicacion")
+      .select(["suplantacion_id", "aplicacion"])
       .distinct()
       .where("suplantacion_id", "in", ids)
-      .where("metodo", "=", "GET")
-      .where("resultado", "<", 400)
+      .where("resultado", "=", "entrada")
       .execute(),
     db.selectFrom("aplicaciones").select(["clave", "nombre"]).orderBy("id").execute(),
   ]);
   for (const id of ids) {
-    const abiertas = new Set(vistas.filter((v) => v.suplantacion_id === id).map((v) => v.segmento));
+    const abiertas = new Set(
+      entradas.filter((e) => e.suplantacion_id === id).map((e) => e.aplicacion),
+    );
     porSuplantacion.set(
       id,
       aplicaciones.filter((a) => abiertas.has(a.clave)),
@@ -248,7 +248,12 @@ export function registrarSuplantacion(app: FastifyInstance, deps: AuthDeps): voi
       filas.map((f) => f.id),
     );
     const momento = ahora();
+    const primera = await db
+      .selectFrom("entradas_aplicacion")
+      .select((eb) => eb.fn.min("momento").as("momento"))
+      .executeTakeFirst();
     return {
+      aplicacionesDesde: primera?.momento?.toISOString() ?? null,
       suplantaciones: filas.map((f) => ({
         id: f.id,
         actor: { id: f.actor_id, nombre: f.actor_nombre },

@@ -129,7 +129,7 @@ describe("la siembra escribe el catálogo, las personas y los permisos en la ré
 
   it("repetirla deja lo mismo y no toca a nadie más", async () => {
     await conBd(async (db) => {
-      await sql`INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion, nombreaplicacion) VALUES (99, 'Ajena')`.execute(
+      await sql`INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion, nombreaplicacion, nombrecorto) VALUES (99, 'Ajena', 'Ajena')`.execute(
         db,
       );
       await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones
