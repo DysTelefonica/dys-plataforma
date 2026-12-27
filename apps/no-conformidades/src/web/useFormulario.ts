@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { useBlocker } from "react-router";
 import type { ExpedienteElegible } from "../shared/alta-proyecto";
 import type { Me } from "../shared/me";
 import {
@@ -11,9 +10,10 @@ import {
   type ValoresAlta,
 } from "./alta";
 import { ErrorApi } from "./api";
+import { useGrabando, useSinGrabar } from "./SinGrabar";
 
 /** Lo que cuenta o enseña las no conformidades de proyecto: con una nueva o cambiada, hay que pedirlo otra vez. */
-const LISTAS = [
+export const LISTAS = [
   "nc-proyecto",
   "opciones-nc",
   "seguimiento",
@@ -51,8 +51,8 @@ export function useFormulario<E, R>({
   const [fallo, setFallo] = useState<unknown>();
   const [avisos, setAvisos] = useState(0);
   const aviso = useRef<HTMLDivElement>(null);
-  /** Se sabe antes de volver a pintar: un doble clic no graba dos veces, y al terminar se sale sin preguntar. */
-  const envio = useRef<"enviando" | "grabado">(undefined);
+  /** Se sabe antes de volver a pintar: un doble clic no graba dos veces. Si se graba, se queda así. */
+  const enviado = useRef(false);
   const { mutate, isPending, isSuccess } = useMutation({
     mutationFn: enviar,
     // Sin red, que falle y se diga, en vez de enviarlo solo cuando vuelva.
@@ -62,30 +62,10 @@ export function useFormulario<E, R>({
     },
   });
 
+  const grabado = useGrabando(isPending);
   const { valores } = datos;
   const viendo = me.suplantacion?.modo === "ver";
-  const sucio = CAMPOS_ALTA.some((c) => valores[c] !== puesto[c]);
-
-  const salida = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      (envio.current === "enviando" || (sucio && envio.current !== "grabado")) &&
-      currentLocation.pathname !== nextLocation.pathname,
-  );
-  // Mientras graba no se sale, aunque se grabe tal como llegó: se guardaría igual y nadie lo diría. Con la respuesta se
-  // abre la ficha o se dice qué pasa.
-  const retenida = salida.state === "blocked" && isPending;
-  useEffect(() => {
-    if (retenida) salida.reset?.();
-  }, [retenida, salida]);
-  useEffect(() => {
-    if (!sucio && !isPending) return;
-    // Al cerrar o recargar pregunta el navegador, con su propio texto.
-    const preguntar = (e: BeforeUnloadEvent) => {
-      if (envio.current !== "grabado") e.preventDefault();
-    };
-    window.addEventListener("beforeunload", preguntar);
-    return () => window.removeEventListener("beforeunload", preguntar);
-  }, [sucio, isPending]);
+  const sinPreguntar = useSinGrabar(CAMPOS_ALTA.some((c) => valores[c] !== puesto[c]));
 
   useEffect(() => {
     if (avisos > 0) aviso.current?.focus();
@@ -103,11 +83,10 @@ export function useFormulario<E, R>({
     expediente,
     setExpediente,
     viendo,
-    salida,
     ocupado: isPending || isSuccess,
     grabando: isPending,
     /** Con lo escrito se puede intentar: ni es solo lectura ni se está grabando ya. */
-    puede: () => !viendo && !envio.current,
+    puede: () => !viendo && !enviado.current,
     poner: (cambios: Partial<ValoresAlta>) => setDatos((d) => cambiarAlta(d, cambios, comprobar)),
     rechazar,
     /** Empieza de nuevo con esos valores, sin perder que lo que no es `puestoAhora` está sin grabar. */
@@ -118,15 +97,16 @@ export function useFormulario<E, R>({
       setAvisos((veces) => veces + 1);
     },
     grabar: (listo: E) => {
-      if (envio.current) return;
-      envio.current = "enviando";
+      if (enviado.current) return;
+      enviado.current = true;
       mutate(listo, {
         onSuccess: (respuesta) => {
-          envio.current = "grabado";
+          grabado();
+          sinPreguntar();
           alGrabar(respuesta);
         },
         onError: (error) => {
-          envio.current = undefined;
+          enviado.current = false;
           const campos = (error instanceof ErrorApi && error.campos) || {};
           rechazar(campos, Object.keys(campos).length > 0 ? undefined : error);
         },

@@ -9,6 +9,7 @@ import { Resumen } from "./NuevaCampos";
 import { NuevaExpediente } from "./NuevaExpediente";
 import { Barra, Fallo, Preparando } from "./NuevaMarco";
 import { Secciones } from "./NuevaSecciones";
+import { PreguntaAlSalir } from "./SinGrabar";
 import { useFormulario } from "./useFormulario";
 
 /** Lo que se elige en los formularios de una no conformidad de proyecto. */
@@ -87,7 +88,11 @@ export function Nueva({ me, caducada }: { me: Me; caducada: boolean }) {
         caducada={caducada}
         fallo="No se ha podido preparar el alta."
       />
-      {opciones.data && <Formulario me={me} opciones={opciones.data} />}
+      {opciones.data && (
+        <PreguntaAlSalir>
+          <Formulario me={me} opciones={opciones.data} />
+        </PreguntaAlSalir>
+      )}
     </>
   );
 }

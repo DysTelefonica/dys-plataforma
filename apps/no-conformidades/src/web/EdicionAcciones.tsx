@@ -1,0 +1,580 @@
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import type { EdicionAccion, ValoresAccion } from "../shared/acciones-proyecto";
+import type { PersonaElegible } from "../shared/alta-proyecto";
+import type { FichaNc } from "../shared/ficha-proyecto";
+import type { EdicionTarea, ValoresTarea } from "../shared/tareas-proyecto";
+import {
+  borrarAccion,
+  borrarTarea,
+  crearAccion,
+  crearTarea,
+  editarAccion,
+  editarTarea,
+  fetchEdicionAccion,
+  fetchEdicionTarea,
+} from "./api-ficha";
+import { CampoFichero } from "./CampoFichero";
+import { Dialogo } from "./Dialogo";
+import { fecha } from "./definir-busqueda";
+import {
+  avisoSigueCerrada,
+  comprobarFichero,
+  conflictoDe,
+  fraseAlEliminar,
+  fraseEstado,
+  impedimento,
+  opcionesResponsable,
+  pideTarea,
+  preguntaAccion,
+  preguntaTarea,
+  tituloDe,
+  valorDe,
+} from "./edicion-ficha";
+import { useFicha } from "./FichaEditable";
+import { Acciones, type Mandos } from "./FichaPartes";
+import { Grabar, NoGrabado, Preparando, useEscritura, useFormulario, Ventana } from "./Formulario";
+import { useOpcionesAlta } from "./Nueva";
+import { Campo } from "./NuevaCampos";
+import { Fallo } from "./NuevaMarco";
+
+type Accion = FichaNc["acciones"][number];
+type Tarea = Accion["tareas"][number];
+
+/** Lo que se abre: sin `accion` o sin `tarea`, para añadirla. */
+type Abierta =
+  | { que: "accion"; accion?: Accion }
+  | { que: "tarea"; accion: Accion; tarea?: Tarea }
+  | { que: "borrar-accion"; accion: Accion }
+  | { que: "borrar-tarea"; accion: Accion; tarea: Tarea };
+
+const ACCION_VACIA: ValoresAccion = { accion: "", responsable: "", notas: "" };
+const TAREA_VACIA: ValoresTarea = {
+  tarea: "",
+  inicio: "",
+  finPrevisto: "",
+  finReal: "",
+  responsable: "",
+  notas: "",
+};
+const ETIQUETAS: Record<string, string> = {
+  accion: "Acción correctiva",
+  tarea: "Tarea",
+  inicio: "Inicio",
+  finPrevisto: "Fin previsto",
+  finReal: "Fin real",
+  responsable: "Responsable",
+  notas: "Notas",
+};
+const FECHAS = ["inicio", "finPrevisto", "finReal"];
+
+/** Lo guardado ahora, pedido al abrir y solo entonces: es la `base`, y no puede cambiar mientras se escribe. */
+const useLoGuardado = <T,>(
+  clave: (string | number)[],
+  pedir: (signal: AbortSignal) => Promise<T>,
+  hace = true,
+) =>
+  useQuery({
+    queryKey: ["edicion", ...clave],
+    queryFn: ({ signal }) => pedir(signal),
+    enabled: hace,
+    gcTime: 0,
+    staleTime: Number.POSITIVE_INFINITY,
+    refetchOnWindowFocus: false,
+  });
+
+/** Cómo se lee un valor de una acción o de una tarea. */
+const leer = (jefes: PersonaElegible[]) => (campo: string, valor: string) => {
+  if (FECHAS.includes(campo)) return fecha(valor);
+  if (campo !== "responsable") return valor;
+  return jefes.find((j) => j.valor === valor)?.nombre ?? valor;
+};
+
+function FormularioAccion({
+  accion,
+  valores,
+  jefes,
+  cerrar,
+}: {
+  accion: Accion | undefined;
+  valores: ValoresAccion;
+  jefes: PersonaElegible[];
+  cerrar: () => void;
+}) {
+  const { nc, me, avisar } = useFicha();
+  const f = useFormulario(valores);
+  const { grabar, ocupado } = useEscritura((v: { base: ValoresAccion; valores: ValoresAccion }) =>
+    accion ? editarAccion(me, nc.id, accion.id, v) : crearAccion(me, nc.id, v.valores),
+  );
+  return (
+    <Ventana
+      titulo={`${accion ? "Editar" : "Añadir"} acción correctiva`}
+      subtitulo={accion ? `${nc.codigo}. Acción ${accion.numero}` : nc.codigo}
+      sucio={f.sucio}
+      ocupado={ocupado}
+      marco={f.marco}
+      onCerrar={cerrar}
+      onGrabar={() =>
+        grabar(
+          { base: f.base, valores: f.valores },
+          (guardada) => {
+            cerrar();
+            avisar({
+              hecho: "Acción grabada.",
+              ...(accion
+                ? { ademas: fraseEstado(guardada) }
+                : { atencion: avisoSigueCerrada(guardada) }),
+            });
+          },
+          f.rechazar,
+        )
+      }
+      boton={<Grabar ocupado={ocupado} />}
+    >
+      <NoGrabado de={f} etiquetas={ETIQUETAS} mostrar={leer(jefes)} />
+      <Campo {...f} campo="accion" etiqueta="Acción correctiva" tipo="lineas" obligatorio />
+      <Campo
+        {...f}
+        campo="responsable"
+        etiqueta="Responsable"
+        opciones={opcionesResponsable(jefes, f.base.responsable, accion?.responsable ?? "")}
+      />
+      <Campo {...f} campo="notas" etiqueta="Notas" tipo="lineas" />
+    </Ventana>
+  );
+}
+
+export function FormularioTarea({
+  accion,
+  guardada,
+  jefes,
+  nombreResponsable,
+  cerrar,
+}: {
+  accion: Accion;
+  /** Sin ella, es nueva. */
+  guardada: (EdicionTarea & { id: number }) | undefined;
+  jefes: PersonaElegible[];
+  nombreResponsable: string;
+  cerrar: () => void;
+}) {
+  const { nc, me, avisar } = useFicha();
+  const [inicial] = useState(() => ({
+    ...(guardada?.valores ?? {
+      ...TAREA_VACIA,
+      responsable: valorDe(jefes, accion.responsable),
+    }),
+    motivo: "",
+    tituloEvidencia: "",
+  }));
+  const f = useFormulario(inicial);
+  const [fichero, setFichero] = useState<File>();
+  const { grabar, ocupado } = useEscritura((v: typeof inicial) => {
+    const { motivo, tituloEvidencia, ...valores } = v;
+    const evidencia = pide.evidencia && fichero && { fichero, titulo: tituloEvidencia };
+    if (!guardada) return crearTarea(me, nc.id, accion.id, valores, evidencia || undefined);
+    const { motivo: _m, tituloEvidencia: _t, ...base } = f.base;
+    const cuerpo = { base, valores, motivo: pide.motivo ? motivo : "" };
+    return editarTarea(me, nc.id, guardada.id, cuerpo, evidencia || undefined);
+  });
+  const segunFechas = pideTarea(f.valores, guardada && f.base, guardada?.documentos ?? 0);
+  // Si el servidor pide la evidencia, se enseña aunque aquí no constara que hiciera falta.
+  const pide = {
+    ...segunFechas,
+    evidencia: segunFechas.evidencia || (f.valores.finReal !== "" && !!f.errores.evidencia),
+  };
+  const elegir = (elegido: File | undefined) => {
+    const propuesto = fichero ? tituloDe(fichero.name) : "";
+    setFichero(elegido);
+    if (elegido && f.valores.tituloEvidencia === propuesto) {
+      f.poner({ tituloEvidencia: tituloDe(elegido.name) });
+    }
+    // Se dice al elegirlo, sin esperar a grabar.
+    f.marcar("evidencia", elegido && comprobarFichero(elegido));
+  };
+  return (
+    <Ventana
+      titulo={`${guardada ? "Editar" : "Añadir"} tarea`}
+      subtitulo={`Acción ${accion.numero}. ${accion.texto}`}
+      sucio={f.sucio || fichero !== undefined}
+      ocupado={ocupado}
+      marco={f.marco}
+      onCerrar={cerrar}
+      onGrabar={() => {
+        const malo = pide.evidencia && fichero && comprobarFichero(fichero);
+        if (malo) {
+          f.rechazarCampos({ evidencia: malo });
+          return;
+        }
+        grabar(
+          f.valores,
+          (respuesta) => {
+            cerrar();
+            avisar({ hecho: "Tarea grabada.", ademas: fraseEstado(respuesta) });
+          },
+          f.rechazar,
+        );
+      }}
+      boton={
+        <Grabar
+          ocupado={ocupado}
+          {...(pide.evidencia && fichero && { enCurso: "Subiendo el fichero…" })}
+        />
+      }
+    >
+      <NoGrabado de={f} etiquetas={ETIQUETAS} mostrar={leer(jefes)} />
+      <Campo {...f} campo="tarea" etiqueta="Tarea" tipo="lineas" obligatorio />
+      <div className="fechas">
+        <Campo {...f} campo="inicio" etiqueta="Inicio" tipo="date" />
+        <Campo {...f} campo="finPrevisto" etiqueta="Fin previsto" tipo="date" />
+        <Campo {...f} campo="finReal" etiqueta="Fin real" tipo="date" />
+      </div>
+      <p className={pide.finAntesDelInicio ? "pendiente" : "sr"} role="status">
+        {pide.finAntesDelInicio && "El fin previsto es anterior al inicio. Se puede grabar así."}
+      </p>
+      {pide.motivo && (
+        <Campo
+          {...f}
+          campo="motivo"
+          etiqueta="Motivo de la replanificación"
+          ayuda="Ha cambiado el fin previsto. Queda anotado en «Replanificaciones»."
+          tipo="lineas"
+          obligatorio
+        />
+      )}
+      {pide.evidencia && (
+        <>
+          <CampoFichero
+            campo="evidencia"
+            etiqueta="Evidencia"
+            ayuda="Para terminar una tarea hay que adjuntar un documento que lo demuestre."
+            error={f.errores.evidencia}
+            elegir={elegir}
+          />
+          <Campo {...f} campo="tituloEvidencia" etiqueta="Título de la evidencia" />
+        </>
+      )}
+      <Campo
+        {...f}
+        campo="responsable"
+        etiqueta="Responsable"
+        ayuda="Si lo deja vacío, el de la acción."
+        opciones={opcionesResponsable(jefes, inicial.responsable, nombreResponsable)}
+      />
+      <Campo {...f} campo="notas" etiqueta="Notas" tipo="lineas" />
+    </Ventana>
+  );
+}
+
+function VentanaAccion({ accion, cerrar }: { accion: Accion | undefined; cerrar: () => void }) {
+  const { nc } = useFicha();
+  const opciones = useOpcionesAlta();
+  const guardada = useLoGuardado(
+    ["accion", nc.id, accion?.id ?? 0],
+    (signal) => fetchEdicionAccion(nc.id, accion?.id ?? 0, signal),
+    accion !== undefined,
+  );
+  const jefes = opciones.data?.jefes;
+  const valores = accion
+    ? guardada.data?.valores
+    : jefes && { ...ACCION_VACIA, responsable: valorDe(jefes, nc.general.jefeProyecto) };
+  if (!jefes || !valores) {
+    return (
+      <Ventana
+        titulo={`${accion ? "Editar" : "Añadir"} acción correctiva`}
+        subtitulo={nc.codigo}
+        onCerrar={cerrar}
+      >
+        <Preparando
+          error={opciones.error ?? guardada.error}
+          reintentar={() => {
+            if (opciones.error) void opciones.refetch();
+            if (guardada.error) void guardada.refetch();
+          }}
+        />
+      </Ventana>
+    );
+  }
+  return <FormularioAccion {...{ accion, valores, jefes, cerrar }} />;
+}
+
+function VentanaTarea({
+  accion,
+  tarea,
+  cerrar,
+}: {
+  accion: Accion;
+  tarea: Tarea | undefined;
+  cerrar: () => void;
+}) {
+  const { nc } = useFicha();
+  const opciones = useOpcionesAlta();
+  const guardada = useLoGuardado(
+    ["tarea", nc.id, tarea?.id ?? 0],
+    (signal) => fetchEdicionTarea(nc.id, tarea?.id ?? 0, signal),
+    tarea !== undefined,
+  );
+  const jefes = opciones.data?.jefes;
+  if (!jefes || (tarea && !guardada.data)) {
+    return (
+      <Ventana
+        titulo={`${tarea ? "Editar" : "Añadir"} tarea`}
+        subtitulo={`Acción ${accion.numero}. ${accion.texto}`}
+        onCerrar={cerrar}
+      >
+        <Preparando
+          error={opciones.error ?? guardada.error}
+          reintentar={() => {
+            if (opciones.error) void opciones.refetch();
+            if (guardada.error) void guardada.refetch();
+          }}
+        />
+      </Ventana>
+    );
+  }
+  return (
+    <FormularioTarea
+      accion={accion}
+      guardada={tarea && guardada.data && { ...guardada.data, id: tarea.id }}
+      jefes={jefes}
+      nombreResponsable={tarea?.responsable ?? ""}
+      cerrar={cerrar}
+    />
+  );
+}
+
+/** La pregunta antes de eliminar, con lo que se va y lo que se queda según lo guardado ahora. */
+function Eliminar<G extends { valores: Record<string, string> }>({
+  titulo,
+  guardada,
+  pregunta,
+  borrar,
+  hecho,
+  cerrar,
+}: {
+  titulo: string;
+  guardada: ReturnType<typeof useLoGuardado<G>>;
+  pregunta: (g: G) => string;
+  borrar: (g: G) => ReturnType<typeof borrarAccion>;
+  hecho: string;
+  cerrar: () => void;
+}) {
+  const { avisar, viendo } = useFicha();
+  const { data: opciones } = useOpcionesAlta();
+  const { grabar, ocupado } = useEscritura(borrar);
+  const [rechazo, setRechazo] = useState<{ error: unknown; antes: G }>();
+  const conflicto = conflictoDe(rechazo?.error);
+  const aviso = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (rechazo) aviso.current?.focus();
+  }, [rechazo]);
+  const { data, isFetching } = guardada;
+  const mostrar = leer(opciones?.jefes ?? []);
+  return (
+    <Dialogo
+      titulo={titulo}
+      texto={data ? pregunta(data) : ""}
+      si={ocupado ? "Eliminando…" : "Eliminar"}
+      no="Cancelar"
+      peligro
+      ocupado={ocupado}
+      espera={!data || isFetching}
+      impedido={viendo}
+      onNo={cerrar}
+      onSi={() =>
+        data &&
+        grabar(
+          data,
+          (respuesta) => {
+            cerrar();
+            avisar({ hecho, ademas: fraseAlEliminar(respuesta) });
+          },
+          (error) => {
+            setRechazo({ error, antes: data });
+            // Lo que se pregunta pasa a ser lo que hay ahora.
+            if (conflictoDe(error)) void guardada.refetch();
+          },
+        )
+      }
+    >
+      {!data && <Preparando error={guardada.error} reintentar={() => void guardada.refetch()} />}
+      {rechazo && (
+        <div ref={aviso} tabIndex={-1}>
+          {conflicto ? (
+            <div className="note amb" role="alert">
+              <b>{conflicto.frase}</b>
+              <p>No se ha eliminado nada. Revise lo que hay ahora antes de eliminarla.</p>
+              <dl className="datos">
+                {Object.entries(conflicto.ahora)
+                  .filter(([campo, ahora]) => ahora !== rechazo.antes.valores[campo])
+                  .map(([campo, ahora]) => (
+                    <div key={campo}>
+                      <dt>{ETIQUETAS[campo] ?? campo}</dt>
+                      <dd>
+                        <b>Guardado ahora:</b> {mostrar(campo, ahora) || "Vacío"}
+                      </dd>
+                      <dd>
+                        <b>Antes:</b>{" "}
+                        {mostrar(campo, rechazo.antes.valores[campo] ?? "") || "Vacío"}
+                      </dd>
+                    </div>
+                  ))}
+              </dl>
+            </div>
+          ) : (
+            <Fallo error={rechazo.error} comprobar="no se ha eliminado" />
+          )}
+        </div>
+      )}
+    </Dialogo>
+  );
+}
+
+function EliminarAccion({ accion, cerrar }: { accion: Accion; cerrar: () => void }) {
+  const { nc, me } = useFicha();
+  const guardada = useLoGuardado<EdicionAccion>(["accion", nc.id, accion.id], (signal) =>
+    fetchEdicionAccion(nc.id, accion.id, signal),
+  );
+  return (
+    <Eliminar
+      titulo={`¿Eliminar la acción ${accion.numero}?`}
+      guardada={guardada}
+      pregunta={(g) => preguntaAccion(g.valores.accion, g.tareas.length, g)}
+      borrar={(g) => borrarAccion(me, nc.id, accion.id, { ...g.valores, huella: g.huella })}
+      hecho="Acción eliminada."
+      cerrar={cerrar}
+    />
+  );
+}
+
+function EliminarTarea({
+  accion,
+  tarea,
+  cerrar,
+}: {
+  accion: Accion;
+  tarea: Tarea;
+  cerrar: () => void;
+}) {
+  const { nc, me } = useFicha();
+  const guardada = useLoGuardado<EdicionTarea>(["tarea", nc.id, tarea.id], (signal) =>
+    fetchEdicionTarea(nc.id, tarea.id, signal),
+  );
+  return (
+    <Eliminar
+      titulo={`¿Eliminar la tarea ${accion.numero}.${tarea.numero}?`}
+      guardada={guardada}
+      pregunta={(g) => preguntaTarea(g.valores.tarea, g)}
+      borrar={(g) => borrarTarea(me, nc.id, tarea.id, { ...g.valores, huella: g.huella })}
+      hecho="Tarea eliminada."
+      cerrar={cerrar}
+    />
+  );
+}
+
+/** «Acciones y tareas», con lo necesario para cambiarlas. */
+export function EdicionAcciones() {
+  const { nc, me, planificando } = useFicha();
+  const [abierta, setAbierta] = useState<Abierta>();
+  const anadir = useRef<HTMLButtonElement>(null);
+  const motivo = impedimento(nc, me.rol, "acciones");
+  const incompleta = nc.porCompletar.includes("general");
+  const cerrar = () => setAbierta(undefined);
+
+  // Tras un control no conforme se empieza añadiendo una. El foco, antes en el botón: es adonde vuelve al cerrar.
+  useEffect(() => {
+    if (!planificando || !anadir.current) return;
+    anadir.current.focus();
+    setAbierta({ que: "accion" });
+  }, [planificando]);
+
+  const mandos: Mandos | undefined = motivo
+    ? undefined
+    : {
+        accion: (accion) => (
+          <div className="acciones">
+            <button
+              type="button"
+              className="btn mini"
+              aria-label={`Editar la acción ${accion.numero}`}
+              onClick={() => setAbierta({ que: "accion", accion })}
+            >
+              Editar
+            </button>
+            <button
+              type="button"
+              className="btn mini rojo"
+              aria-label={`Eliminar la acción ${accion.numero}`}
+              onClick={() => setAbierta({ que: "borrar-accion", accion })}
+            >
+              Eliminar
+            </button>
+          </div>
+        ),
+        tarea: (accion, tarea) => (
+          <div className="acciones">
+            <button
+              type="button"
+              className="btn mini"
+              aria-label={`Editar la tarea ${accion.numero}.${tarea.numero}`}
+              onClick={() => setAbierta({ que: "tarea", accion, tarea })}
+            >
+              Editar
+            </button>
+            <button
+              type="button"
+              className="btn mini rojo"
+              aria-label={`Eliminar la tarea ${accion.numero}.${tarea.numero}`}
+              onClick={() => setAbierta({ que: "borrar-tarea", accion, tarea })}
+            >
+              Eliminar
+            </button>
+          </div>
+        ),
+        pie: (accion) =>
+          !incompleta && (
+            <div className="pie">
+              <button
+                type="button"
+                className="btn mini"
+                aria-label={`Añadir una tarea a la acción ${accion.numero}`}
+                onClick={() => setAbierta({ que: "tarea", accion })}
+              >
+                Añadir tarea
+              </button>
+            </div>
+          ),
+      };
+  return (
+    <>
+      {motivo ? (
+        <p className="note">{motivo}</p>
+      ) : incompleta ? (
+        <p className="note">Faltan datos en «General». Complételos para poder añadir acciones.</p>
+      ) : (
+        <div className="ph">
+          <h2>Acciones correctivas</h2>
+          <button
+            type="button"
+            className="btn pri"
+            ref={anadir}
+            onClick={() => setAbierta({ que: "accion" })}
+          >
+            Añadir acción
+          </button>
+        </div>
+      )}
+      <Acciones base="nc-proyecto" acciones={nc.acciones} mandos={mandos} />
+      {abierta?.que === "accion" && <VentanaAccion accion={abierta.accion} cerrar={cerrar} />}
+      {abierta?.que === "tarea" && (
+        <VentanaTarea accion={abierta.accion} tarea={abierta.tarea} cerrar={cerrar} />
+      )}
+      {abierta?.que === "borrar-accion" && (
+        <EliminarAccion accion={abierta.accion} cerrar={cerrar} />
+      )}
+      {abierta?.que === "borrar-tarea" && (
+        <EliminarTarea accion={abierta.accion} tarea={abierta.tarea} cerrar={cerrar} />
+      )}
+    </>
+  );
+}

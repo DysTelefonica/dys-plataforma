@@ -20,6 +20,12 @@ export const EXTENSIONES_DOCUMENTO = [
   ...["zip", "7z", "rar", "xml", "mpp", "vsd", "vsdx", "dwg", "xsig", "yml"],
 ];
 
+/**
+ * El tamaño máximo que se dice y se comprueba antes de enviar: el de serie de `ANEXOS_MAX_MB`. Si la instalación tiene
+ * otro más bajo, lo dice el servidor al rechazarlo.
+ */
+export const MAX_BYTES_DOCUMENTO = 50 * 1024 * 1024;
+
 export const MENSAJES_DOCUMENTO = {
   sinTitulo: "Escriba el título",
   largo: "No puede pasar de 255 caracteres",

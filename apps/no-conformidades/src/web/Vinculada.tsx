@@ -14,6 +14,7 @@ import { Campo, Resumen } from "./NuevaCampos";
 import { NuevaExpediente } from "./NuevaExpediente";
 import { Barra, Fallo, Preparando } from "./NuevaMarco";
 import { comprobarVinculada, textosCopiados, valoresVinculada } from "./reglas-vinculada";
+import { PreguntaAlSalir } from "./SinGrabar";
 import { useFormulario } from "./useFormulario";
 
 function Copiado({ codigo, copiado: c }: { codigo: string; copiado: InicioVinculada["copiado"] }) {
@@ -175,7 +176,9 @@ export function Vinculada({ me, caducada }: { me: Me; caducada: boolean }) {
         fallo="No se ha podido preparar el alta."
       />
       {inicio.data && opciones.data && (
-        <Formulario key={id} me={me} inicio={inicio.data} opciones={opciones.data} />
+        <PreguntaAlSalir key={id}>
+          <Formulario me={me} inicio={inicio.data} opciones={opciones.data} />
+        </PreguntaAlSalir>
       )}
     </>
   );

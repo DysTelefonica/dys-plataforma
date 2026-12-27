@@ -339,7 +339,7 @@ const FICHA: FichaNc = {
 
 /** La aplicación en esa dirección, con lo que ya ha contestado la API. */
 function pintar(
-  ruta: string,
+  ruta: string | { pathname: string; state: unknown },
   { me = CALIDAD, nc = {}, edicion = {} }: { me?: Me; nc?: object; edicion?: Partial<EdicionNc> },
 ): string {
   const cliente = new QueryClient({
@@ -419,6 +419,15 @@ describe("la pantalla", () => {
     }
     for (const c of ["descripcion", "fechaApertura", "detectadoPor", "responsableCalidad"]) {
       expect([c, fijo(c)]).toEqual([c, false]);
+    }
+  });
+
+  it("quien sale del formulario por otra pestaña llega a ella, y en una borrada se avisa una vez", () => {
+    const nc = { estado: "BORRADA", motivoBorrado: "" };
+    for (const pestana of ["general", "notas"]) {
+      const html = pintar({ pathname: "/proyecto/4", state: { pestana } }, { nc });
+      expect(html).toMatch(new RegExp(`id="pestana-${pestana}"[^>]*aria-selected="true"`));
+      expect(html.match(/Está borrada\. Para cambiarla/g)).toHaveLength(1);
     }
   });
 

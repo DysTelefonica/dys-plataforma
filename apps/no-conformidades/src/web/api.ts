@@ -6,7 +6,6 @@ import {
   opcionesAltaSchema,
   type PaginaExpedientes,
   paginaExpedientesSchema,
-  type RechazoAlta,
 } from "../shared/alta-proyecto";
 import {
   type Auditorias,
@@ -60,16 +59,16 @@ export class ErrorApi extends Error {
   readonly codigo: string | undefined;
   /** Lo que ha dicho el servidor. */
   readonly texto: string | undefined;
-  /** Un mensaje por cada campo que falta o no vale, en el 400 de un alta. */
-  readonly campos: RechazoAlta["campos"] | undefined;
-  /** La respuesta entera: un conflicto trae además quién ha cambiado lo mismo y cuándo. */
-  readonly cuerpo: unknown;
+  /** Un mensaje por cada campo que falta o no vale, en un 400. */
+  readonly campos: Record<string, string> | undefined;
+  /** La respuesta entera: en el 409 de lo que ha cambiado otra persona lleva lo que hay ahora. */
+  readonly cuerpo: Record<string, unknown>;
   constructor(
     estado: number,
     codigo?: string,
     texto?: string,
-    campos?: RechazoAlta["campos"],
-    cuerpo?: unknown,
+    campos?: Record<string, string>,
+    cuerpo: Record<string, unknown> = {},
   ) {
     super(`Error ${estado}`);
     this.estado = estado;
@@ -94,23 +93,33 @@ async function responder(ruta: string, opciones?: RequestInit): Promise<Response
   return respuesta;
 }
 
-const pedir = async <T>(
+export const pedir = async <T>(
   ruta: string,
   esquema: { parse: (dato: unknown) => T },
   signal?: AbortSignal,
 ): Promise<T> => esquema.parse(await (await responder(ruta, { signal })).json());
 
-/** Toda escritura. Actuando como otra persona va confirmada: si no, el servidor la rechaza (428). */
-async function escribir<T>(
+/**
+ * Toda escritura. Actuando como otra persona va confirmada: si no, el servidor la rechaza (428). Un formulario
+ * va como tal, con sus ficheros; lo demás, como JSON; y sin `cuerpo`, sin nada.
+ */
+export async function escribir<T>(
   me: Me,
-  method: "POST" | "PUT",
+  method: "POST" | "PUT" | "DELETE",
   ruta: string,
   cuerpo: unknown,
   esquema: { parse: (dato: unknown) => T },
 ): Promise<T> {
-  const headers = new Headers({ "Content-Type": "application/json" });
+  const formulario = cuerpo instanceof FormData;
+  const headers = new Headers(
+    formulario || cuerpo === undefined ? undefined : { "Content-Type": "application/json" },
+  );
   if (me.suplantacion?.modo === "actuar") headers.set("X-Confirmar-Actuar", "1");
-  const respuesta = await responder(ruta, { method, headers, body: JSON.stringify(cuerpo) });
+  const respuesta = await responder(ruta, {
+    method,
+    headers,
+    body: formulario ? cuerpo : JSON.stringify(cuerpo),
+  });
   return esquema.parse(await respuesta.json());
 }
 

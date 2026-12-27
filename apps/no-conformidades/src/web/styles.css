@@ -36,6 +36,10 @@ a {
   outline-offset: 2px;
   border-radius: 6px;
 }
+/* Recibe el foco al abrirse, sin ser un control: el contorno lo rodearía entero. */
+form.alta:focus-visible {
+  outline: none;
+}
 .note {
   display: block;
   font-size: inherit;
@@ -677,6 +681,16 @@ div.note {
   border-top: 1px solid var(--line);
   font-variant-numeric: tabular-nums;
 }
+/* Una fecha no se parte. */
+.tabla .fecha {
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  .accion .tabla th,
+  .accion .tabla td {
+    padding-inline: 8px;
+  }
+}
 .documentos {
   display: grid;
   gap: 8px;
@@ -992,6 +1006,10 @@ a.tarjeta:hover {
 .buscador .fld {
   flex: 1 1 260px;
 }
+/* Tan alto como la lista de al lado: así las dos etiquetas quedan en la misma línea. */
+.buscador .fld input {
+  min-height: 40px;
+}
 .faltan ul {
   padding-left: 20px;
   list-style: disc;
@@ -1027,4 +1045,37 @@ html:has(.barra) {
   html:has(.barra) {
     scroll-padding-bottom: 150px;
   }
+}
+
+/* Lo que se cambia en la ficha */
+.btn.rojo {
+  border-color: var(--red-b);
+  color: var(--red);
+}
+.hecho,
+.bloque {
+  display: grid;
+  gap: 8px;
+}
+.bloque {
+  gap: 14px;
+}
+.accion header > .acciones {
+  margin-top: 8px;
+}
+.ph h2,
+.bloque h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.fechas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px 20px;
+}
+.notas textarea {
+  min-height: 180px;
+}
+.final {
+  justify-content: flex-end;
 }

@@ -6,7 +6,7 @@ import { fetchExcelNc, fetchNcProyecto, fetchOpcionesNc } from "./api";
 import { BuscarTabla } from "./BuscarTabla";
 import { useExportarExcel } from "./ExportarExcel";
 import { BUSQUEDA_NC, conmigo } from "./filtros-nc";
-import { Hecho } from "./Hecho";
+import { HechoAlLlegar } from "./Hecho";
 import { Icon } from "./Icon";
 import { ListaBusqueda } from "./ListaBusqueda";
 import { Proximamente } from "./Proximamente";
@@ -32,7 +32,7 @@ export function Buscar({ me, caducada }: { me: Me; caducada: boolean }) {
 
   return (
     <>
-      <Hecho />
+      <HechoAlLlegar />
       <ListaBusqueda
         titulo="No conformidades de proyecto"
         busqueda={BUSQUEDA_NC}

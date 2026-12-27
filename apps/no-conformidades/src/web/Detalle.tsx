@@ -55,12 +55,15 @@ export function Historial({ base, de }: { base: Base; de: Origen }) {
   );
 }
 
-function Documento({
+/** El botón que descarga un documento; con `soloTitulo`, sin el nombre de su fichero. */
+export function Descargar({
   base,
   documento: d,
+  soloTitulo,
 }: {
   base: Base;
   documento: FichaNc["documentos"][number];
+  soloTitulo?: true;
 }) {
   const { mutate, isPending, error } = useMutation({
     mutationFn: () => fetchDocumento(base, d.id),
@@ -68,9 +71,10 @@ function Documento({
   });
   const { estado, texto } = error instanceof ErrorApi ? error : {};
   return (
-    <li>
+    <>
       <button type="button" className="ver" disabled={isPending} onClick={() => mutate()}>
-        {d.titulo} <span className="sub">{isPending ? "Descargando…" : d.archivo}</span>
+        {d.titulo}{" "}
+        <span className="sub">{isPending ? "Descargando…" : !soloTitulo && d.archivo}</span>
       </button>
       {estado === 401 ? (
         <SesionCaducada />
@@ -81,7 +85,7 @@ function Documento({
           </p>
         )
       )}
-    </li>
+    </>
   );
 }
 
@@ -92,7 +96,9 @@ export function ListaDocumentos({ base, documentos }: PropsDocumentos) {
   return (
     <ul className="documentos">
       {documentos.map((d) => (
-        <Documento key={d.id} base={base} documento={d} />
+        <li key={d.id}>
+          <Descargar base={base} documento={d} />
+        </li>
       ))}
     </ul>
   );
