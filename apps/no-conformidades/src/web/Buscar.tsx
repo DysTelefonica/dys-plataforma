@@ -58,23 +58,21 @@ export function Buscar({ me, caducada }: { me: Me; caducada: boolean }) {
         </>
       )}
       avisos={
-        <>
-          <AvisoRevisar consulta={BUSQUEDA_NC.leer(params, inicial).consulta} />
-          {errorExcel?.estado === 401 ? (
-            <SesionCaducada />
-          ) : (
-            excel.error && (
-              <p className="note red" role="alert">
-                <b>
-                  {errorExcel?.estado === 400 && errorExcel.texto
-                    ? errorExcel.texto
-                    : "No se ha podido exportar. Vuelva a intentarlo."}
-                </b>
-              </p>
-            )
-          )}
-        </>
+        errorExcel?.estado === 401 ? (
+          <SesionCaducada />
+        ) : (
+          excel.error && (
+            <p className="note red" role="alert">
+              <b>
+                {errorExcel?.estado === 400 && errorExcel.texto
+                  ? errorExcel.texto
+                  : "No se ha podido exportar. Vuelva a intentarlo."}
+              </b>
+            </p>
+          )
+        )
       }
+      trasRecuento={<AvisoRevisar consulta={BUSQUEDA_NC.leer(params, inicial).consulta} />}
       recuento={({ jefe }, con, enfocar) =>
         jefe !== undefined && jefe === inicial?.jefe
           ? {
