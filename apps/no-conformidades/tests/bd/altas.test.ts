@@ -51,6 +51,20 @@ it("repetir la semilla no hace bajar el contador", async () => {
   expect(await siguiente()).toBe(antes + 1);
 });
 
+it("tampoco baja si solo queda la fila 1 y las siguientes se borraron", async () => {
+  await sql`INSERT INTO noconformidades_legacy.tblogcache (idlog, idnoconformidad) VALUES (1, 1)`.execute(
+    bd.db,
+  );
+  await sql`SELECT setval(pg_get_serial_sequence('noconformidades_legacy.tblogcache', 'idlog'), 5)`.execute(
+    bd.db,
+  );
+  await sembrar(bd.db, HOY);
+  const { rows } = await sql<{ id: number }>`
+    INSERT INTO noconformidades_legacy.tblogcache (idnoconformidad) VALUES (1)
+    RETURNING idlog AS id`.execute(bd.db);
+  expect(rows[0]?.id).toBe(6);
+});
+
 it("dos altas a la vez reciben identificadores distintos", async () => {
   const ids = await Promise.all([1, 2, 3, 4].map((n) => nuevaAccion(1, n).execute(bd.db)));
   expect(new Set(ids.map((r) => r.rows[0]?.id)).size).toBe(4);

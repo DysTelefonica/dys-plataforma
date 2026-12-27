@@ -644,8 +644,10 @@ async function adelantarContadores(db: Kysely<unknown>): Promise<void> {
   for (const { tabla, columna, contador } of rows) {
     await sql`SELECT setval(${contador}::regclass, max(${sql.ref(columna)}))
       FROM ${sql.table(tabla)}
-      HAVING max(${sql.ref(columna)}) > (SELECT last_value FROM ${sql.table(contador)})
-        OR max(${sql.ref(columna)}) = 1`.execute(db);
+      HAVING max(${sql.ref(columna)}) >= (
+        SELECT CASE WHEN is_called THEN last_value + 1 ELSE last_value END FROM ${sql.table(contador)})`.execute(
+      db,
+    );
   }
 }
 
