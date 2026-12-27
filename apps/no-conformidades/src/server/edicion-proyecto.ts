@@ -126,6 +126,7 @@ export async function conflicto<T extends object>(
   cual: number | RawBuilder<unknown>,
   ahora: T,
   de: EntradaHistorial["de"] = "idnc",
+  que = QUE[de],
 ): Promise<Cambiada<T>> {
   const suyas = typeof cual === "number" ? sql`${sql.ref(`l.${de}`)} = ${cual}` : cual;
   const { rows } = await sql<{ quien: string | null; cuando: string | null }>`
@@ -135,7 +136,7 @@ export async function conflicto<T extends object>(
     ORDER BY l.fecha DESC NULLS LAST, l.idlog DESC LIMIT 1`.execute(db);
   const { quien, cuando } = rows[0] ?? { quien: null, cuando: null };
   return {
-    error: `No se ha grabado: ${quien ?? "otra persona"} ha cambiado ${QUE[de]}.`,
+    error: `No se ha grabado: ${quien ?? "otra persona"} ha cambiado ${que}.`,
     codigo: "cambiada",
     quien,
     cuando,
