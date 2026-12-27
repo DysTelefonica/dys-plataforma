@@ -32,7 +32,8 @@ describe("permisosLegacyDe", () => {
     app: number,
     valores: Record<string, string | null> = {},
   ) => {
-    await sql`INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion) VALUES (${app})
+    await sql`INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion, nombreaplicacion, nombrecorto)
+      VALUES (${app}, ${`Aplicación ${app}`}, ${`Aplicación ${app}`})
       ON CONFLICT DO NOTHING`.execute(trx);
     await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones (correousuario) VALUES (${correo})
       ON CONFLICT DO NOTHING`.execute(trx);

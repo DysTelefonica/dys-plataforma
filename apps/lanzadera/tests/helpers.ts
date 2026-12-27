@@ -96,7 +96,8 @@ export const fijarPermisos = (
   valores: Record<string, string | null> = {},
 ) =>
   conBd(async (db) => {
-    await sql`INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion) VALUES (${idaplicacion})
+    await sql`INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion, nombreaplicacion, nombrecorto)
+      VALUES (${idaplicacion}, ${`Aplicación ${idaplicacion}`}, ${`Aplicación ${idaplicacion}`})
       ON CONFLICT DO NOTHING`.execute(db);
     await sql`DELETE FROM lanzadera_legacy.tbusuariosaplicacionespermisos
       WHERE correousuario = ${correo} AND idaplicacion = ${idaplicacion}`.execute(db);
