@@ -1314,7 +1314,11 @@ describe("cambiar el año de la auditoría a la vez que se le añade algo", () =
         llamar(ruta === "borrado" ? "POST" : "PUT", `${RAIZ}/${nc.id}/${ruta}`, cuerpo);
       const cambiar = await cambiarAnio(nc.auditoria, Number(nc.carpeta.slice(0, 4)));
       const escrituras = primeroLaNc ? [enLaNc, cambiar] : [cambiar, enLaNc];
-      const respuestas = await enOrden(db, bloquearAuditoria(nc.auditoria), escrituras);
+      // La nota guarda la NC una sola vez: no vuelve a comprobar su auditoría y no espera a nadie.
+      const respuestas =
+        ruta === "nota"
+          ? await Promise.all(escrituras.map((escribir) => escribir()))
+          : await enOrden(db, bloquearAuditoria(nc.auditoria), escrituras);
       expect(respuestas.map((r) => r.estado)).toEqual([200, 200]);
     }
   });
