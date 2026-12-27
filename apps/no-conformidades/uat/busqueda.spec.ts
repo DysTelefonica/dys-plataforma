@@ -455,7 +455,7 @@ test(titulo("BU15"), async ({ page: p, abrir }) => {
   );
   await expect(p.getByRole("table")).toHaveCount(0);
   await captura(p, "BU15");
-  await p.getByRole("link", { name: "No Conformidades, inicio" }).click();
+  await p.getByRole("link", { name: "Inicio", exact: true }).click();
   await expect(p.getByText("Ha entrado Persona Prueba03", { exact: true })).toBeVisible();
 });
 
