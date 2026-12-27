@@ -41,9 +41,19 @@ test(titulo("AU01"), async ({ page: p, abrirConBase }) => {
   await p.goto(`${url}/nc/`);
   await p.getByRole("link", { name: "Buscar auditorías" }).click();
   await expect(cuenta(p)).toHaveText("2 auditorías");
-  await expect(filas(p).nth(0)).toContainText(/^\d{4}_ExternaExterna.*Ver \(2\)0$/);
-  await expect(filas(p).nth(1)).toContainText(/^\d{4}_InternaInterna.*Ver \(3\)1$/);
+  await expect(filas(p).nth(0)).toContainText(/^\d{4}_ExternaExterna.*Ver \(2\)Ninguno$/);
+  await expect(filas(p).nth(1)).toContainText(/^\d{4}_InternaInterna.*Ver \(3\)Ver \(1\)$/);
   await captura(p, "AU01", "-a-todas");
+  await p.getByRole("button", { name: /^Ver \(1\) documentos de/ }).click();
+  const [descarga] = await Promise.all([
+    p.waitForEvent("download"),
+    p.getByRole("button", { name: "Documento de prueba 1 AU_01.pdf" }).click(),
+  ]);
+  expect(descarga.suggestedFilename()).toBe("AU_01.pdf");
+  expect(readFileSync(await descarga.path(), "utf8")).toBe("De la auditoría");
+  await captura(p, "AU01", "-c-documentos");
+  await p.getByRole("button", { name: /^Ocultar \(1\) documentos de/ }).click();
+  await expect(p.getByText("AU_01.pdf")).toHaveCount(0);
   await campo(p, "Tipo").selectOption("Interna");
   await expect(cuenta(p)).toHaveText("1 auditoría");
   await p.reload();

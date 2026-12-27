@@ -48,6 +48,17 @@ export const PERSONAS = {
 } as const;
 export type Quien = keyof typeof PERSONAS;
 
+/** Las aplicaciones de la persona que ha entrado, y las de la persona a la que se ve en una suplantación. */
+const APLICACIONES = [
+  { clave: "licencias", nombre: "Licencias", url: "/licencias/", estado: "web" },
+  { clave: "inventario", nombre: "Inventario", url: "/inventario/", estado: "web" },
+  { clave: "almacen", nombre: "Almacén", url: null, estado: "access" },
+];
+const APLICACIONES_VISTA = [
+  { clave: "licencias", nombre: "Licencias", url: "/licencias/", estado: "web" },
+  { clave: "reservas", nombre: "Reservas", url: null, estado: "access" },
+];
+
 export async function crearClaves() {
   const { publicKey, privateKey } = await generateKeyPair("ES256", { extractable: true });
   const jwk = { ...(await exportJWK(publicKey)), kid: "uat", alg: "ES256", use: "sig" };
@@ -56,13 +67,34 @@ export async function crearClaves() {
 
 /**
  * Una puerta de pruebas con el contrato de la real: quita el prefijo, no pasa cookies en ningún sentido,
- * descarta el pase que traiga el navegador, pone el suyo y deja pasar un `Bearer` sin añadirle pase.
+ * descarta el pase que traiga el navegador, pone el suyo y deja pasar un `Bearer` sin añadirle pase. Como la
+ * Lanzadera, contesta `/api/marco` con las aplicaciones de la persona (las de la persona vista, si hay
+ * suplantación) y cualquier otra dirección que no sea de la aplicación, con una página suya.
  */
 export async function abrirPuerta(quien: Quien, puertoApp: number, clave: CryptoKey) {
   const persona = PERSONAS[quien];
   const servidor: Server = createServer(async (req, res) => {
+    if (req.url?.split("?")[0] === "/api/marco") {
+      const suplantacion = "suplantacion" in persona ? persona.suplantacion : undefined;
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(
+        JSON.stringify({
+          persona: { nombre: persona.nombre, cargo: "Cargo de prueba" },
+          aplicaciones: suplantacion ? APLICACIONES_VISTA : APLICACIONES,
+          suplantacion: suplantacion
+            ? {
+                modo: suplantacion.modo,
+                nombre: persona.nombre,
+                finPrevisto: "2099-01-01T00:00:00.000Z",
+              }
+            : null,
+        }),
+      );
+      return;
+    }
     if (!req.url?.startsWith("/desarrollo/")) {
-      res.writeHead(404).end();
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end("<title>Lanzadera</title><h1>Lanzadera de prueba</h1>");
       return;
     }
     const { cookie: _c, "x-lanzadera-pase": _p, ...cabeceras } = req.headers;
