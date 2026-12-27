@@ -118,6 +118,14 @@ Crear, cambiar y eliminar una auditoría, y sus documentos propios, también sol
 
 Si ya no es lo guardado, 409 con `codigo: "cambiada"` y lo que hay ahora; `quien` y `cuando` van a `null`.
 
+Lo que se escribe en una no conformidad de auditoría, también solo para Calidad y administradores (contratos en `src/shared/escritura-nc-auditoria.ts`). Todavía no tiene pantalla:
+
+- `GET /api/nc-auditoria/alta/opciones`: los tipos, los puntos de la norma y las personas que se ofrecen como responsables de la implantación. El punto y el responsable también se pueden escribir a mano.
+- `POST /api/auditorias/:id/nc`: la crea en la auditoría `:id` con el número siguiente de su tipo y responde 201 con su `id`, su `numero` y su `tipo`. Lo que falta o no vale, 400 con todo en `campos`. Un punto de la norma nuevo se añade a la lista.
+- `GET /api/nc-auditoria/:id/edicion`: su `auditoria`, su `numero` y los campos del alta como están guardados (`valores`).
+- `PUT /api/nc-auditoria/:id`, con `base` y `valores`: como la edición de una de proyecto. Responde 200 con el `id`, el `numero`, el `tipo`, `estadoAntes` y `estado`. Si cambia el tipo, toma el número siguiente del nuevo. Si deja de requerir acciones, queda cerrada en su fecha de apertura; las acciones que tuviera se conservan.
+- `PUT /api/nc-auditoria/:id/control-eficacia`, `PUT` y `DELETE /api/nc-auditoria/:id/nota`, y `POST` y `DELETE /api/nc-auditoria/:id/borrado`: como los de proyecto, con la respuesta de la edición.
+
 Las pantallas están en `/nc/auditorias`, `/nc/nc-auditoria` y `/nc/nc-auditoria/<id>`.
 
 La pantalla está en `/nc/proyecto` y cada no conformidad, en `/nc/proyecto/<id>`. Los filtros, el orden y la página van en la dirección, y las personas, por su identificador. Una dirección sin nada empieza con los filtros de `inicial`; con todos quitados lleva `estado=todos`, que no llega a la API.

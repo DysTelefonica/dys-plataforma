@@ -10,6 +10,7 @@ import type { Database } from "../src/server/db.js";
 import { registrarEscrituraDocumentos } from "../src/server/documentos-proyecto.js";
 import { registrarEdicionAuditoria } from "../src/server/edicion-auditoria.js";
 import { registrarEdicionProyecto } from "../src/server/edicion-proyecto.js";
+import { registrarEscrituraNcAuditoria } from "../src/server/escritura-nc-auditoria.js";
 import { registrarFichaProyecto } from "../src/server/ficha-proyecto.js";
 import type { Identidad } from "../src/server/identidad.js";
 import { registrarIndicadores } from "../src/server/indicadores.js";
@@ -54,6 +55,15 @@ const RUTAS = [
   "/api/nc-auditoria/acciones/1/historial",
   "/api/nc-auditoria/tareas/1/historial",
   "/api/nc-auditoria/documentos/1",
+  "/api/nc-auditoria/alta/opciones",
+  "/api/nc-auditoria/1/edicion",
+  "POST /api/auditorias/1/nc",
+  "PUT /api/nc-auditoria/1",
+  "PUT /api/nc-auditoria/1/control-eficacia",
+  "PUT /api/nc-auditoria/1/nota",
+  "DELETE /api/nc-auditoria/1/nota",
+  "POST /api/nc-auditoria/1/borrado",
+  "DELETE /api/nc-auditoria/1/borrado",
   "/api/seguimiento/auditoria/tareas",
   "/api/seguimiento/auditoria/revision",
   "/api/seguimiento/auditoria/inicial",
@@ -93,6 +103,7 @@ async function pedir(ruta: string, identidad?: object) {
   registrarEscrituraDocumentos(app, db as Kysely<Database>, undefined);
   registrarBorradoAccionesProyecto(app, db as Kysely<Database>);
   registrarAuditorias(app, db as Kysely<Database>, "/no-existe");
+  registrarEscrituraNcAuditoria(app, db as Kysely<Database>);
   registrarEdicionAuditoria(app, db as Kysely<Database>, undefined);
   registrarSeguimiento(app, db as Kysely<Database>);
   registrarTiposProyecto(app, db as Kysely<Database>);

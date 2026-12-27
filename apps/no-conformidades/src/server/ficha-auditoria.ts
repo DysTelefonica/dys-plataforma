@@ -29,7 +29,7 @@ import { dia } from "./nc-proyecto.js";
 
 const RUTA = "/api/nc-auditoria";
 
-const AUDITORIA: Origen = {
+export const AUDITORIA: Origen = {
   nc: "tbnoconformidadesauditoria",
   acciones: "tbncauditoriaaccioncorrectivas",
   tareas: "tbncauditoriaaccionesrealizadas",
