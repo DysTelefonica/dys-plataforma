@@ -1,4 +1,6 @@
 import { Cabecera as CabeceraComun } from "@dys/ui/Cabecera";
+import type { AplicacionMarco } from "@dys/ui/marco";
+import { SelectorAplicaciones } from "@dys/ui/SelectorAplicaciones";
 import type { ServiciosComunes } from "@dys/ui/servicios-comunes";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -31,6 +33,17 @@ function BotonBloqueado({
   );
 }
 
+/** Las aplicaciones de la persona como las enseña el panel: primero las que tienen web, como en el resto de aplicaciones. */
+function aplicacionesDelPanel({ aplicaciones }: Me): AplicacionMarco[] {
+  const lista = aplicaciones.map(({ clave, nombre, url }) => ({
+    clave,
+    nombre,
+    url,
+    estado: url ? ("web" as const) : ("access" as const),
+  }));
+  return [...lista.filter((a) => a.url), ...lista.filter((a) => !a.url)];
+}
+
 export function Cabecera({ me, servicios }: { me: Me; servicios: ServiciosComunes }) {
   const bloqueado = enSoloLectura(me);
   const avisos = useAvisos();
@@ -59,6 +72,13 @@ export function Cabecera({ me, servicios }: { me: Me; servicios: ServiciosComune
     <CabeceraComun
       inicio="/"
       etiquetaInicio="Lanzadera, inicio"
+      selector={
+        <SelectorAplicaciones
+          nombre="Lanzadera"
+          clave={null}
+          aplicaciones={aplicacionesDelPanel(me)}
+        />
+      }
       logo={<Icon nombre="grid" />}
       titulo={
         <>

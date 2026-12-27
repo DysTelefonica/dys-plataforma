@@ -13,6 +13,8 @@ export type PropsCabecera = {
   logo: ReactNode;
   /** Nombre de la aplicación. */
   titulo: ReactNode;
+  /** El botón de cambiar de aplicación; ocupa el sitio de la marca. Sin él, la marca enlazada. */
+  selector?: ReactNode;
   /** Cómo pintar el enlace de la marca; por defecto, un `<a href>`. */
   enlace?: Enlace;
   /** Entre la marca y el hueco: el buscador de la Lanzadera, la navegación de Expedientes. */
@@ -36,6 +38,7 @@ export function Cabecera({
   etiquetaInicio,
   logo,
   titulo,
+  selector,
   enlace = enlaceHtml,
   centro,
   acciones,
@@ -48,17 +51,18 @@ export function Cabecera({
 }: PropsCabecera) {
   return (
     <header className="top">
-      {enlace({
-        destino: inicio,
-        className: "brand",
-        ariaLabel: etiquetaInicio,
-        children: (
-          <>
-            <span className="logo">{logo}</span>
-            <span>{titulo}</span>
-          </>
-        ),
-      })}
+      {selector ??
+        enlace({
+          destino: inicio,
+          className: "brand",
+          ariaLabel: etiquetaInicio,
+          children: (
+            <>
+              <span className="logo">{logo}</span>
+              <span>{titulo}</span>
+            </>
+          ),
+        })}
       {centro}
       <span className="grow" />
       {acciones}
