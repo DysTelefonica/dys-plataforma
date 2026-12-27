@@ -127,6 +127,20 @@ const leido = (valores: Record<string, unknown>, campo: CampoAlta) =>
 
 const QUE = { idnc: "esta no conformidad", idac: "esta acción", idar: "esta tarea" };
 
+/** El 409 de lo que ha cambiado otra persona, con lo que hay `ahora`; quién y cuándo, si se sabe. */
+export const cambiada = <T extends object>(
+  ahora: T,
+  que: string,
+  quien: string | null = null,
+  cuando: string | null = null,
+): Cambiada<T> => ({
+  error: `No se ha grabado: ${quien ?? "otra persona"} ha cambiado ${que}.`,
+  codigo: "cambiada",
+  quien,
+  cuando,
+  ...ahora,
+});
+
 /**
  * El 409 de lo que ha cambiado otra persona: quién y cuándo, según el histórico de `de` (el último, si son varios), que
  * de serie es el de proyecto, y lo que hay `ahora`.
@@ -146,13 +160,7 @@ export async function conflicto<T extends object>(
     WHERE ${sql.ref(`l.${de}`)} = ANY(${[id].flat()}::integer[])
     ORDER BY l.fecha DESC NULLS LAST, l.idlog DESC LIMIT 1`.execute(db);
   const { quien, cuando } = rows[0] ?? { quien: null, cuando: null };
-  return {
-    error: `No se ha grabado: ${quien ?? "otra persona"} ha cambiado ${que}.`,
-    codigo: "cambiada",
-    quien,
-    cuando,
-    ...ahora,
-  };
+  return cambiada(ahora, que, quien, cuando);
 }
 
 /** La fila que se guarda, o todo lo que falta o no vale. `cambia` dice si un campo no es el que había. */

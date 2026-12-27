@@ -23,6 +23,7 @@ import { registrarControlSuplantacion } from "./control-suplantacion.js";
 import type { Database } from "./db.js";
 import { registrarDocumentosProyecto } from "./documentos.js";
 import { registrarEscrituraDocumentos } from "./documentos-proyecto.js";
+import { registrarEdicionAuditoria } from "./edicion-auditoria.js";
 import { registrarEdicionProyecto } from "./edicion-proyecto.js";
 import { registrarEscrituraNcAuditoria } from "./escritura-nc-auditoria.js";
 import { registrarFichaProyecto } from "./ficha-proyecto.js";
@@ -172,6 +173,8 @@ export async function buildApp(
   registrarDocumentosProyecto(app, db, config.raizAnexos);
   registrarAuditorias(app, db, config.raizAnexosAuditorias);
   registrarEscrituraNcAuditoria(app, db);
+  const deAuditorias = abrirCarpeta(config.raizAnexosAuditorias, config.maxBytesAnexos);
+  registrarEdicionAuditoria(app, db, deAuditorias);
   registrarSeguimiento(app, db);
 
   if (web) {

@@ -1,4 +1,3 @@
-import { stat } from "node:fs/promises";
 import type { FastifyInstance } from "fastify";
 import { type Kysely, sql, type Transaction } from "kysely";
 import pg from "pg";
@@ -33,6 +32,7 @@ import {
   conFichero,
   type Documento,
   type Dueno,
+  estaMontada,
   ficheroDe,
   textoDe,
 } from "./fichero-proyecto.js";
@@ -56,10 +56,14 @@ const RUTA_DOCUMENTO = "/api/nc-proyecto/:id/documentos/:documento";
 
 const ULTIMA_EVIDENCIA =
   "Es la única evidencia de una tarea terminada. Añada otra antes de eliminar esta.";
-const COMPARTIDO = "El documento se ha eliminado. Su fichero se conserva: lo usa otro documento.";
-const FICHERO_NO_ELIMINADO =
+export const COMPARTIDO =
+  "El documento se ha eliminado. Su fichero se conserva: lo usa otro documento.";
+export const FICHERO_NO_ELIMINADO =
   "El documento se ha eliminado, pero su fichero no se ha podido borrar de la carpeta de anexos.";
-const SIN_LA_BASE: Respuesta = { estado: 400, cuerpo: { error: PETICION_NO_VALIDA, campos: {} } };
+export const SIN_LA_BASE: Respuesta = {
+  estado: 400,
+  cuerpo: { error: PETICION_NO_VALIDA, campos: {} },
+};
 
 /** Por qué no se pueden cambiar sus documentos ni los de sus tareas (D-43). */
 function impedimento(nc: FilaNc): string | undefined {
@@ -179,7 +183,7 @@ const cambiarTitulo = (id: number, base: string, nuevo: string) =>
   });
 
 /** El nombre del fichero como lo entiende Windows: sin carpeta, mayúsculas ni los puntos y espacios del final. */
-const comparable = (columna: unknown) =>
+export const comparable = (columna: unknown) =>
   sql`lower(regexp_replace(regexp_replace(${columna}, '^.*[\\\\/]', ''), '[. ]+$', ''))`;
 
 /**
@@ -209,8 +213,7 @@ export function registrarEscrituraDocumentos(
       if (!esDeCalidad(identidad)) return reply.code(403).send({ error: SOLO_CALIDAD });
       if (!db) return reply.code(503).send({ error: SIN_BASE });
       // También para cambiar el título o eliminar: sin la carpeta quedarían ficheros sin documento.
-      const montada = carpeta && (await stat(carpeta.raiz).catch(() => undefined))?.isDirectory();
-      if (!montada) return reply.code(503).send({ error: SIN_ALMACEN });
+      if (!(await estaMontada(carpeta))) return reply.code(503).send({ error: SIN_ALMACEN });
     });
     aceptarFormularios(rutas, carpeta);
 

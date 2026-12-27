@@ -8,6 +8,7 @@ import { registrarBorradoAccionesProyecto } from "../src/server/borrado-acciones
 import { registrarControlEficacia } from "../src/server/control-eficacia.js";
 import type { Database } from "../src/server/db.js";
 import { registrarEscrituraDocumentos } from "../src/server/documentos-proyecto.js";
+import { registrarEdicionAuditoria } from "../src/server/edicion-auditoria.js";
 import { registrarEdicionProyecto } from "../src/server/edicion-proyecto.js";
 import { registrarEscrituraNcAuditoria } from "../src/server/escritura-nc-auditoria.js";
 import { registrarFichaProyecto } from "../src/server/ficha-proyecto.js";
@@ -39,6 +40,12 @@ const RUTAS = [
   "POST /api/nc-proyecto/1/vinculada",
   "/api/expedientes",
   "/api/auditorias",
+  "POST /api/auditorias",
+  "PUT /api/auditorias/1",
+  "DELETE /api/auditorias/1",
+  "POST /api/auditorias/1/documentos",
+  "PUT /api/auditorias/1/documentos/1",
+  "DELETE /api/auditorias/1/documentos/1",
   "/api/nc-auditoria",
   "/api/nc-auditoria/opciones",
   "/api/nc-auditoria/1",
@@ -89,6 +96,7 @@ async function pedir(ruta: string, identidad?: object) {
   registrarBorradoAccionesProyecto(app, db as Kysely<Database>);
   registrarAuditorias(app, db as Kysely<Database>, "/no-existe");
   registrarEscrituraNcAuditoria(app, db as Kysely<Database>);
+  registrarEdicionAuditoria(app, db as Kysely<Database>, undefined);
   registrarSeguimiento(app, db as Kysely<Database>);
   const { statusCode } = await app.inject({
     method: method as "GET" | "POST" | "PUT" | "DELETE",
