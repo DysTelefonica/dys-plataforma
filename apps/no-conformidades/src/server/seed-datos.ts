@@ -634,6 +634,23 @@ async function hayAjenas(db: Kysely<unknown>, datos: Tablas): Promise<boolean> {
   return false;
 }
 
+/** La semilla escribe los identificadores a mano: el contador de cada tabla se deja por encima, y nunca baja. */
+async function adelantarContadores(db: Kysely<unknown>): Promise<void> {
+  const { rows } = await sql<{ tabla: string; columna: string; contador: string }>`
+    SELECT c.table_schema || '.' || c.table_name AS tabla, c.column_name AS columna,
+      pg_get_serial_sequence(c.table_schema || '.' || c.table_name, c.column_name) AS contador
+    FROM information_schema.columns c
+    WHERE c.table_schema = 'noconformidades_legacy' AND c.is_identity = 'YES'`.execute(db);
+  for (const { tabla, columna, contador } of rows) {
+    await sql`SELECT setval(${contador}::regclass, max(${sql.ref(columna)}))
+      FROM ${sql.table(tabla)}
+      HAVING max(${sql.ref(columna)}) >= (
+        SELECT CASE WHEN is_called THEN last_value + 1 ELSE last_value END FROM ${sql.table(contador)})`.execute(
+      db,
+    );
+  }
+}
+
 /**
  * Siembra en una sola transacción. Una fila que ya existe se deja como está. Se niega si hay no conformidades que no
  * puso ella: no son inventadas o las ha dado de alta alguien.
@@ -659,5 +676,6 @@ export async function sembrar(
         .onConflict((c) => c.doNothing())
         .execute();
     }
+    await adelantarContadores(trx);
   });
 }
