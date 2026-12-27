@@ -1100,7 +1100,7 @@ html:has(.barra) {
   align-items: start;
 }
 .periodo .fld {
-  flex: 0 1 230px;
+  flex: 0 1 260px;
 }
 .periodo :is(input, .btn) {
   min-height: 40px;
