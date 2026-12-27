@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect } from "@playwright/test";
 import { captura, testQueEscribe as test, titulo } from "./ayudas.js";
@@ -412,7 +412,7 @@ test(titulo("AE09"), async ({ page: p, servidorConBase: { anexos }, abrirConBase
   await expect(panel(p).getByRole("row", { name: /Revisar el registro/ })).toContainText(
     "Persona Prueba99",
   );
-  await expect(panel(p).getByRole("button", { name: /^Eliminar/ })).toHaveCount(0);
+  await expect(panel(p).getByRole("button", { name: /^Eliminar/ })).toHaveCount(2);
   await captura(p, "AE09", "-a-accion-y-tarea");
 
   await boton(p, "Editar la tarea 1.1").click();
@@ -442,6 +442,53 @@ test(titulo("AE09"), async ({ page: p, servidorConBase: { anexos }, abrirConBase
   await expect(hecho(p)).toContainText("La no conformidad pasa a estar cerrada");
   await expect(estado(p)).toHaveText("Cerrada");
   await captura(p, "AE09", "-c-cerrada");
+});
+
+test(titulo("AE14"), async ({ page: p, servidorConBase: { anexos }, abrirConBase }) => {
+  const { url } = await abrirConBase(CALIDAD);
+  const { id: auditoria } = await nuevaAuditoria(p, url, 2018);
+  const { id } = await nuevaNcDe(p, auditoria);
+  await abrirNc(p, url, id, ACCIONES);
+  await boton(p, "Añadir acción").click();
+  await campo(p, "Acción correctiva").fill("Corregir el registro");
+  await grabar(p);
+  for (const [tarea, evidencia] of [
+    ["Revisar", "Registro uno.pdf"],
+    ["Firmar", "Registro dos.pdf"],
+  ] as const) {
+    await boton(p, "Añadir una tarea a la acción 1").click();
+    await campo(p, "Tarea").fill(tarea);
+    await campo(p, "Inicio").fill(dia(-5));
+    await campo(p, "Fin previsto").fill(dia(5));
+    await campo(p, "Fin real").fill(dia());
+    await campo(p, "Evidencia").setInputFiles(fichero(evidencia));
+    await grabar(p);
+    await expect(panel(p).getByRole("row", { name: new RegExp(tarea) })).toBeVisible();
+  }
+  const carpeta = join(anexos, "auditorias", "2018_Interna", "NC01");
+  const suyos = (...donde: string[]) =>
+    existsSync(join(carpeta, ...donde))
+      ? readdirSync(join(carpeta, ...donde)).filter((f) => f.endsWith(".pdf"))
+      : [];
+  expect([suyos("AR01").length, suyos("AR02").length, suyos().length]).toEqual([1, 1, 0]);
+
+  await boton(p, "Eliminar la tarea 1.1").click();
+  await expect(dialogo(p)).toContainText("Su documento se conserva en «Documentos».");
+  await captura(p, "AE14", "-a-pregunta");
+  await grabar(p, "Eliminar");
+  await expect(hecho(p)).toContainText("Tarea eliminada.");
+  await expect(panel(p).getByRole("row", { name: /Revisar/ })).toHaveCount(0);
+  expect([suyos("AR01").length, suyos("AR02").length, suyos().length]).toEqual([0, 1, 1]);
+
+  await boton(p, "Eliminar la acción 1").click();
+  await expect(dialogo(p)).toContainText("Se elimina junto con su tarea.");
+  await grabar(p, "Eliminar");
+  await expect(hecho(p)).toContainText("Acción eliminada.");
+  await expect(panel(p)).toContainText("No tiene acciones correctivas.");
+  expect([suyos("AR02").length, suyos().length]).toEqual([0, 2]);
+  await pestana(p, "Documentos (2)").click();
+  await expect(panel(p).locator("tbody tr")).toHaveCount(2);
+  await captura(p, "AE14", "-b-documentos-conservados");
 });
 
 test(titulo("AE10"), async ({ page: p, abrirConBase }) => {

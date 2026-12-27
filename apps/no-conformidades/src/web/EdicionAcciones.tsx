@@ -414,7 +414,8 @@ function Eliminar<G extends { valores: Record<string, string> }>({
           data,
           (respuesta) => {
             cerrar();
-            avisar({ hecho, ademas: fraseEstado(respuesta) });
+            const atencion = respuesta.aviso ?? undefined;
+            avisar({ hecho, ademas: fraseEstado(respuesta), atencion });
           },
           (error) => {
             setRechazo({ error, antes: data });
@@ -493,8 +494,6 @@ export function EdicionAcciones() {
   const motivo = impedimento(nc, me.rol, "acciones");
   const incompleta = nc.porCompletar.includes("general");
   const cerrar = () => setAbierta(undefined);
-  // Las de auditoría todavía no se eliminan: está sin decidir qué pasa con sus documentos.
-  const seEliminan = nc.base === "nc-proyecto";
 
   // Tras un control no conforme se empieza añadiendo una. El foco, antes en el botón: es adonde vuelve al cerrar.
   useEffect(() => {
@@ -516,16 +515,14 @@ export function EdicionAcciones() {
             >
               Editar
             </button>
-            {seEliminan && (
-              <button
-                type="button"
-                className="btn mini rojo"
-                aria-label={`Eliminar la acción ${accion.numero}`}
-                onClick={() => setAbierta({ que: "borrar-accion", accion })}
-              >
-                Eliminar
-              </button>
-            )}
+            <button
+              type="button"
+              className="btn mini rojo"
+              aria-label={`Eliminar la acción ${accion.numero}`}
+              onClick={() => setAbierta({ que: "borrar-accion", accion })}
+            >
+              Eliminar
+            </button>
           </div>
         ),
         tarea: (accion, tarea) => (
@@ -538,16 +535,14 @@ export function EdicionAcciones() {
             >
               Editar
             </button>
-            {seEliminan && (
-              <button
-                type="button"
-                className="btn mini rojo"
-                aria-label={`Eliminar la tarea ${accion.numero}.${tarea.numero}`}
-                onClick={() => setAbierta({ que: "borrar-tarea", accion, tarea })}
-              >
-                Eliminar
-              </button>
-            )}
+            <button
+              type="button"
+              className="btn mini rojo"
+              aria-label={`Eliminar la tarea ${accion.numero}.${tarea.numero}`}
+              onClick={() => setAbierta({ que: "borrar-tarea", accion, tarea })}
+            >
+              Eliminar
+            </button>
           </div>
         ),
         pie: (accion) =>

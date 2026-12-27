@@ -139,7 +139,7 @@ Las pantallas:
 - `/nc/auditorias`: la lista, desde la que se crea, se cambia y se elimina una auditoría. `/nc/nueva-auditoria` es la misma con la ventana de crearla abierta.
 - `/nc/auditorias/<id>/documentos`: sus documentos propios.
 - `/nc/nueva-nc-auditoria`: el alta de una no conformidad, con `?auditoria=<id>` si se viene de una auditoría; sin él, se elige.
-- `/nc/nc-auditoria` y `/nc/nc-auditoria/<id>`: la búsqueda y la ficha, en la que se cambia lo mismo que en la de proyecto menos eliminar acciones y tareas. `/nc/nc-auditoria/<id>/editar`, el formulario de los datos generales, dentro de la ficha.
+- `/nc/nc-auditoria` y `/nc/nc-auditoria/<id>`: la búsqueda y la ficha, en la que se cambia lo mismo que en la de proyecto. `/nc/nc-auditoria/<id>/editar`, el formulario de los datos generales, dentro de la ficha.
 
 Las pestañas de la ficha son las mismas para las dos clases: `abrirNc`, en `src/web/edicion-ficha.ts`, dice en qué se distinguen, y `src/web/api-ficha.ts`, de qué ruta cuelgan.
 

@@ -30,12 +30,13 @@ export type Cual = number | { base: Base | "auditorias"; id: number };
 const guardadaSchema = z.object({
   estadoAntes: z.string().nullable(),
   estado: z.string().nullable(),
+  /** Lo que ha pasado con los ficheros al eliminar una acción o una tarea de auditoría. */
+  aviso: z.string().nullish(),
 });
-/** Las de auditoría no llevan huella: no se borran. */
 const suyo = {
   documentos: z.number(),
   replanificaciones: z.number(),
-  huella: z.string().default(""),
+  huella: z.string(),
 };
 const edicionAccion = z.object({
   numero: z.number(),

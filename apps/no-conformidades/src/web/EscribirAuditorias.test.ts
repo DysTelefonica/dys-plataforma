@@ -316,14 +316,15 @@ describe("la ficha de una no conformidad de auditoría", () => {
   const en = (pestana: string, nc = FICHA) =>
     pintar({ pathname: "/nc-auditoria/5", state: { pestana } }, { nc });
 
-  it("se cambia todo menos eliminar acciones y tareas, que está sin decidir", () => {
+  it("se cambia todo, también eliminando acciones y tareas", () => {
     const html = en("acciones");
     expect(html).toContain('href="/nc-auditoria/5/editar"');
     expect(html).toContain(">Borrar</button>");
     expect(html).toContain("Añadir acción");
     expect(html).toContain('aria-label="Editar la tarea 1.1"');
     expect(html).toContain('aria-label="Añadir una tarea a la acción 1"');
-    expect(html).not.toContain("Eliminar");
+    expect(html).toContain("Eliminar la acción");
+    expect(html).toContain("Eliminar la tarea");
     expect(en("notas")).toContain("Eliminar la nota");
     expect(en("eficacia")).toContain("En qué consiste");
     expect(en("documentos")).toContain("Los de la auditoría están en «Auditorías».");
@@ -461,14 +462,15 @@ describe("lo que se envía", () => {
     }
   });
 
-  it("una acción de auditoría se abre aunque no lleve huella", async () => {
+  it("una acción de auditoría se abre con su huella, que hace falta para eliminarla", async () => {
     const accion = {
       numero: 1,
       valores: { accion: "Corregir", responsable: "", notas: "" },
       ...{ tareas: [511], documentos: 0, replanificaciones: 0 },
+      huella: "7-abc",
     };
     const visto = espiar(accion);
-    expect(await fetchEdicionAccion(DE_AUDITORIA, 51)).toMatchObject({ tareas: [511] });
+    expect(await fetchEdicionAccion(DE_AUDITORIA, 51)).toMatchObject({ huella: "7-abc" });
     expect(visto().ruta).toBe("GET /api/nc-auditoria/5/acciones/51/edicion");
   });
 
