@@ -67,6 +67,13 @@ test(titulo("SE02"), async ({ page: p, abrirConBase }) => {
   await campo(p, "Estado").selectOption("Todas");
   await expect(campo(p, "Estado")).toHaveValue("todas");
   await expect(p.getByText("Lo de todo el equipo.")).toBeVisible();
+  // La tarea de una NC borrada, que no está entre las pendientes, lo dice en «Estado de la NC».
+  await expect(
+    p
+      .getByRole("row", { name: /NC0015/ })
+      .getByRole("cell")
+      .nth(4),
+  ).toHaveText("Borrada");
   await expect(pestana(p, "Tareas")).not.toHaveText("Tareas (3)");
   await campo(p, "Expediente").selectOption({ label: "PRUEBA DOS (EXP-PRUEBA-02)" });
   await campo(p, "Estado").selectOption("Pendientes");
