@@ -40,6 +40,12 @@ Las pantallas están en `/nc/auditorias`, `/nc/nc-auditoria` y `/nc/nc-auditoria
 
 La pantalla está en `/nc/proyecto` y cada no conformidad, en `/nc/proyecto/<id>`. Los filtros, el orden y la página van en la dirección, y las personas, por su identificador. Una dirección sin nada empieza con los filtros de `inicial`; con todos quitados lleva `estado=todos`, que no llega a la API.
 
+Seguimiento, de proyecto para cualquiera con acceso y de auditoría solo para Calidad y administradores (contratos en `src/shared/seguimiento.ts`):
+
+- `GET /api/seguimiento/<proyecto|auditoria>/tareas` y `/revision`: las dos listas, con las consultas del Access. `estado=PENDIENTES` es con lo que se empieza; sin `estado`, todas.
+- `GET /api/seguimiento/<proyecto|auditoria>/inicial`: los filtros con los que empieza la persona.
+- `GET /api/seguimiento/contador`: tareas más no conformidades pendientes, las propias y todas. Solo Calidad y administradores.
+
 El estado y la fecha de cierre se calculan al leer (`src/server/estado.ts`). Los textos se buscan sin distinguir mayúsculas ni tildes, como en Expedientes; el Access sí distingue las tildes.
 
 ## Desarrollar y probar

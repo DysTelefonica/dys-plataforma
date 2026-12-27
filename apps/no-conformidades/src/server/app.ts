@@ -20,6 +20,7 @@ import { registrarDocumentosProyecto } from "./documentos.js";
 import { registrarFichaProyecto } from "./ficha-proyecto.js";
 import { crearResolverIdentidad, esDeCalidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
 import { registrarNcProyecto } from "./nc-proyecto.js";
+import { registrarSeguimiento } from "./seguimiento.js";
 
 const RUTA_SALUD = "/api/healthz";
 const SIN_ACCESO = "No tiene acceso a No Conformidades. Pídalo a quien administra la Lanzadera.";
@@ -128,6 +129,7 @@ export async function buildApp(
   registrarFichaProyecto(app, db);
   registrarDocumentosProyecto(app, db, config.raizAnexos);
   registrarAuditorias(app, db, config.raizAnexosAuditorias);
+  registrarSeguimiento(app, db);
 
   if (web) {
     await app.register(fastifyStatic, { root: web });

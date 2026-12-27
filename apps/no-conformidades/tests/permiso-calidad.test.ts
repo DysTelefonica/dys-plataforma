@@ -5,6 +5,7 @@ import { registrarAuditorias } from "../src/server/auditorias.js";
 import type { Database } from "../src/server/db.js";
 import { registrarFichaProyecto } from "../src/server/ficha-proyecto.js";
 import type { Identidad } from "../src/server/identidad.js";
+import { registrarSeguimiento } from "../src/server/seguimiento.js";
 
 const RUTAS = [
   "/api/nc-proyecto/1/historial",
@@ -16,6 +17,9 @@ const RUTAS = [
   "/api/nc-auditoria/acciones/1/historial",
   "/api/nc-auditoria/tareas/1/historial",
   "/api/nc-auditoria/documentos/1",
+  "/api/seguimiento/auditoria/tareas",
+  "/api/seguimiento/auditoria/revision",
+  "/api/seguimiento/auditoria/inicial",
 ];
 
 /** Las rutas solas, sin el control de acceso que va delante: aquí se ve si el permiso se sostiene por sí mismo. */
@@ -36,6 +40,7 @@ async function pedir(url: string, identidad?: object) {
   );
   registrarFichaProyecto(app, db as Kysely<Database>);
   registrarAuditorias(app, db as Kysely<Database>, "/no-existe");
+  registrarSeguimiento(app, db as Kysely<Database>);
   const { statusCode } = await app.inject(url);
   await app.close();
   expect(tocada).toBe(false);
