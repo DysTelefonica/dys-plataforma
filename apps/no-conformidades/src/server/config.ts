@@ -32,11 +32,13 @@ const envSchema = z
       .string()
       .optional()
       .transform((valor) => valor?.trim() || undefined),
-    /** La carpeta de los documentos: la «Anexos» del Access. Basta con poder leerla. */
+    /** La carpeta de los documentos: la «Anexos» del Access. Hay que poder escribir y borrar en ella. */
     ANEXOS_FS_RAIZ: z
       .string()
       .optional()
       .transform((valor) => valor?.trim() || undefined),
+    /** Lo que puede ocupar un fichero, como en Expedientes. El tope, porque se lee entero en memoria. */
+    ANEXOS_MAX_MB: z.coerce.number().int().min(1).max(500).default(50),
     /** La de los documentos de auditoría: la «Anexos Auditorias» del Access. */
     ANEXOS_AUDITORIAS_FS_RAIZ: z
       .string()
@@ -61,8 +63,9 @@ export type Config = {
   jwks: { keys: Record<string, unknown>[] } | undefined;
   /** Sin ella el servidor arranca igual, pero no hay búsqueda ni entra nadie viendo como otra persona. */
   databaseUrl: string | undefined;
-  /** Sin ella la ficha enseña los documentos, pero no se descargan. */
+  /** Sin ella la ficha enseña los documentos, pero no se descargan ni se cambian. */
   raizAnexos: string | undefined;
+  maxBytesAnexos: number;
   raizAnexosAuditorias: string | undefined;
 };
 
@@ -75,6 +78,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     jwks: e.LANZADERA_JWKS,
     databaseUrl: e.DATABASE_URL,
     raizAnexos: e.ANEXOS_FS_RAIZ,
+    maxBytesAnexos: e.ANEXOS_MAX_MB * 1024 * 1024,
     raizAnexosAuditorias: e.ANEXOS_AUDITORIAS_FS_RAIZ,
   };
 }

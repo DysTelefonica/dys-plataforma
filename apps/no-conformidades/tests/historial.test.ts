@@ -5,6 +5,7 @@ import {
   type FilaTarea,
   textoHistorialAccion,
   textoHistorialNc,
+  textoHistorialReplanificacion,
   textoHistorialTarea,
 } from "../src/server/historial.js";
 
@@ -195,5 +196,30 @@ it("una tarea lleva los suyos", () => {
   );
   expect(textoHistorialTarea(tarea, { ...tarea, fechafinreal: "2026-03-30" })).toBe(
     "\r\nEdición de Acción Realizada\r\nFechaFinReal_Inicial:NULL|FechaFinReal_Final:30/03/2026",
+  );
+});
+
+it("una replanificación lleva la fecha de antes, la nueva y el motivo, con sus nombres del Access", () => {
+  expect(
+    textoHistorialReplanificacion({
+      fechaprevistaalinicio: "2026-04-01",
+      fechaprevistareplanificada: "2026-05-10",
+      observaciones: "Motivo de prueba",
+    }),
+  ).toBe(
+    [
+      "",
+      "Alta de Replanificación",
+      "FechaPrevistaAlInicio:01/04/2026",
+      "FechaPrevistaReplanificada:10/05/2026",
+      "Observaciones:Motivo de prueba",
+    ].join("\r\n"),
+  );
+});
+
+it("la eliminación lleva todos los campos de lo borrado, como un alta", () => {
+  const alta = textoHistorialAccion(null, ACCION);
+  expect(textoHistorialAccion(null, ACCION, "Eliminación")).toBe(
+    alta.replace("Alta de Acción Correctiva", "Eliminación de Acción Correctiva"),
   );
 });
