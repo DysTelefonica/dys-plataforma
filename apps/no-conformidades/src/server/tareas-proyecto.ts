@@ -36,6 +36,7 @@ import {
 import { ahoraEnMadrid, hoyEnMadrid } from "./fechas.js";
 import { estadoTarea, ID_NO_VALIDO, NO_EXISTE } from "./ficha-comun.js";
 import { type FilaTarea, textoHistorialReplanificacion, textoHistorialTarea } from "./historial.js";
+import { HUELLA_TAREA } from "./huella.js";
 import { esDeCalidad, firmante } from "./identidad.js";
 import { dia } from "./nc-proyecto.js";
 
@@ -55,15 +56,16 @@ const CAMPOS = tareaSchema.keyof().options;
 const leido = lector(tareaSchema);
 
 /** Una tarea como la necesita su histórico, y lo que hace falta de su acción y de lo que tiene. */
-type Tarea = FilaTarea & {
-  numeroaccion: number;
+export type Tarea = FilaTarea & {
+  numeroaccion: number | null;
   responsableaccion: string | null;
   documentos: number;
   replanificaciones: number;
+  huella: string;
 };
 
 /** `undefined` si no existe o no es de esa NC. */
-async function leerTarea(
+export async function leerTarea(
   db: Kysely<Database>,
   nc: number,
   id: number,
@@ -79,7 +81,8 @@ async function leerTarea(
       (SELECT count(*)::int FROM noconformidades_legacy.tbncdocumentos d
         WHERE d.idaccionrealizada = t.idaccionrealizada) AS documentos,
       (SELECT count(*)::int FROM noconformidades_legacy.tbreplanificacionesproyecto r
-        WHERE r.idaccionrealizada = t.idaccionrealizada) AS replanificaciones
+        WHERE r.idaccionrealizada = t.idaccionrealizada) AS replanificaciones,
+      ${HUELLA_TAREA} AS huella
     FROM noconformidades_legacy.tbncaccionesrealizadas t
     JOIN noconformidades_legacy.tbncaccioncorrectivas a USING (idaccioncorrectiva)
     WHERE t.idaccionrealizada = ${id} AND a.idnoconformidad = ${nc} ${bloqueo}`.execute(db);
@@ -93,6 +96,19 @@ const valoresDe = (t: FilaTarea): ValoresTarea => ({
   finReal: String(t.fechafinreal ?? ""),
   responsable: String(t.responsable ?? ""),
   notas: String(t.notas ?? ""),
+});
+
+/** Lo guardado ya no es la `base`. */
+export const tareaDistinta = (base: ValoresTarea, valores: ValoresTarea): boolean =>
+  CAMPOS.some((c) => leido(base, c) !== leido(valores, c));
+
+export const edicionDe = (tarea: Tarea): EdicionTarea => ({
+  numero: Number(tarea.naccion),
+  accion: { id: Number(tarea.idaccioncorrectiva), numero: Number(tarea.numeroaccion) },
+  valores: valoresDe(tarea),
+  documentos: tarea.documentos,
+  replanificaciones: tarea.replanificaciones,
+  huella: tarea.huella,
 });
 
 type Guardada = { id: number; valores: ValoresTarea; documentos: number; motivo: string };
@@ -237,7 +253,7 @@ const editar =
     const antes = await leerTarea(trx, nc, id, sql`FOR UPDATE OF t`);
     if (!antes) return rechazo(404, NO_EXISTE);
     const valores = valoresDe(antes);
-    if (CAMPOS.some((c) => leido(base, c) !== leido(valores, c))) {
+    if (tareaDistinta(base, valores)) {
       const cuerpo: TareaCambiada = await conflicto(trx, id, { valores }, "idar");
       return { estado: 409, cuerpo };
     }
@@ -310,14 +326,7 @@ export function registrarTareasProyecto(
       if (!ids.success) return reply.code(400).send({ error: ID_NO_VALIDO });
       const tarea = await leerTarea(db, ids.data.id, ids.data.tarea);
       if (!tarea) return reply.code(404).send({ error: NO_EXISTE });
-      const { documentos, replanificaciones } = tarea;
-      return {
-        numero: Number(tarea.naccion),
-        accion: { id: Number(tarea.idaccioncorrectiva), numero: Number(tarea.numeroaccion) },
-        valores: valoresDe(tarea),
-        documentos,
-        replanificaciones,
-      };
+      return edicionDe(tarea);
     });
 
     rutas.post(RUTA, async ({ identidad, params, body }, reply) => {

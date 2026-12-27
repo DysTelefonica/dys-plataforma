@@ -515,7 +515,12 @@ describe("editar una acción", () => {
     const accion = await nuevaAccion(id);
     const abrir = (nc: number) =>
       llamar("GET", `/api/nc-proyecto/${nc}/acciones/${accion}/edicion`);
-    expect(await abrir(id)).toEqual({ estado: 200, cuerpo: { numero: 1, valores: BASE } });
+    const huella = expect.stringMatching(/^\d+-[0-9a-f]{64}$/);
+    const sinTareas = { tareas: [], documentos: 0, replanificaciones: 0, huella };
+    expect(await abrir(id)).toEqual({
+      estado: 200,
+      cuerpo: { numero: 1, valores: BASE, ...sinTareas },
+    });
     expect((await abrir(await nuevaNc())).estado).toBe(404);
   });
 

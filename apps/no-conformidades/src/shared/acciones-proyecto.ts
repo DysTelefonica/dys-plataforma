@@ -19,7 +19,17 @@ export type ValoresAccion = z.infer<typeof accionSchema>;
 export type CampoAccion = keyof ValoresAccion;
 
 /** `GET /api/nc-proyecto/:id/acciones/:accion/edicion`: lo guardado, para abrirla y mandarlo después como `base`. */
-export type EdicionAccion = { numero: number; valores: ValoresAccion };
+export type EdicionAccion = {
+  numero: number;
+  valores: ValoresAccion;
+  /** Los identificadores de sus tareas, por su número. */
+  tareas: number[];
+  /** Cuántos tienen entre todas sus tareas. */
+  documentos: number;
+  replanificaciones: number;
+  /** De ella, sus tareas y lo que tienen: se manda tal cual en la `base` para borrarla. */
+  huella: string;
+};
 
 /** La `base` son los valores como estaban guardados al abrirla; lo que no tiene valor, "". */
 export const edicionAccionSchema = z.object({
