@@ -4,7 +4,7 @@
     "area": "Auditorías",
     "audiencia": "usuario",
     "titulo": "Buscar auditorías",
-    "criterio": "DADA Calidad, CUANDO abre «Buscar auditorías» desde el menú, ENTONCES las ve de la más reciente a la más antigua, las filtra por año y tipo, y desde una llega a sus no conformidades.",
+    "criterio": "DADA Calidad, CUANDO abre «Buscar auditorías» desde el menú, ENTONCES las ve de la más reciente a la más antigua, las filtra por año y tipo, abre los documentos de una y llega a sus no conformidades.",
     "ref": "NC-119, 120 y 122; src/web/Auditorias.tsx"
   },
   {

@@ -35,7 +35,7 @@ export const fecha = z.string().nullable();
 export const texto = z.string();
 
 /** Solo los datos: el fichero no se abre desde aquí. */
-const documentoSchema = z.object({ id, titulo: texto, archivo: texto });
+export const documentoSchema = z.object({ id, titulo: texto, archivo: texto });
 
 const comunesAccion = {
   id,

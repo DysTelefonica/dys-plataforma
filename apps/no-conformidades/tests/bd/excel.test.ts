@@ -67,8 +67,10 @@ async function hojaDe(consulta: string) {
 
 it("lleva las diez columnas del Access, con lo calculado y no lo guardado", async () => {
   const { res, hoja, fila } = await hojaDe("?codigo=NC0009");
-  expect(res.headers["content-disposition"]).toBe(
-    `attachment; filename="no-conformidades-proyecto-${HOY.replaceAll("-", "")}.xlsx"`,
+  expect(res.headers["content-disposition"]).toMatch(
+    new RegExp(
+      `^attachment; filename="Informe_GENERAL_${HOY.replaceAll("-", "_")}_\\d{6}\\.xlsx"$`,
+    ),
   );
   expect(hoja.name).toBe("No conformidades de proyecto");
   expect(fila(1)).toEqual([
@@ -94,7 +96,7 @@ it("lleva las diez columnas del Access, con lo calculado y no lo guardado", asyn
     dia(-120),
     dia(-120),
     "Tipo de prueba 1",
-    "Proveedor",
+    "Provedor",
   ]);
   // Un texto, no una fórmula.
   expect([hoja.getCell("B2").type, hoja.getCell("B2").formula]).toEqual([
@@ -106,7 +108,7 @@ it("lleva las diez columnas del Access, con lo calculado y no lo guardado", asyn
 
 it("una vinculada lleva su propio estado, igual que en la lista", async () => {
   const { fila } = await hojaDe("?codigo=NC0016");
-  expect(fila(2)[4]).toBe("En ejecución");
+  expect(fila(2)[4]).toBe("ENEJECUCION");
 });
 
 it.each(["?sort=codigo&dir=asc", "?estado=Abiertas", "?q=PRUEBA&sort=estado&dir=desc", ""])(

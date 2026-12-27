@@ -43,6 +43,7 @@ async function conServidor(databaseUrl: string, usar: (app: App) => Promise<void
   const deTarea = join(anexos, "auditorias", `${anio}_Interna`, "NC01", "AR01");
   mkdirSync(deTarea, { recursive: true });
   writeFileSync(join(deTarea, "AR01_01.pdf"), "Fichero inventado de auditoría");
+  writeFileSync(join(anexos, "auditorias", `${anio}_Interna`, "AU_01.pdf"), "De la auditoría");
   const proceso = spawn(process.execPath, ["dist/server/index.js"], {
     cwd: RAIZ,
     env: {

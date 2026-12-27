@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { documentoSchema } from "./ficha-proyecto.js";
 import { ABIERTAS, ESTADOS, idSchema, siNo, texto } from "./nc-proyecto.js";
 
 /** Los valores fijos del Access (Form_FormAuditoriasGestion.form.txt:879-881). */
@@ -25,7 +26,7 @@ export const auditoriasSchema = z.object({
       fin: z.string().nullable(),
       noConformidades: z.number().int(),
       /** Los de la auditoría, sin contar los de sus NC ni los de sus tareas. */
-      documentos: z.number().int(),
+      documentos: z.array(documentoSchema),
     }),
   ),
 });
@@ -65,8 +66,9 @@ export const consultaNcAuditoriaSchema = z.strictObject({
   requiereControl: siNo.optional(),
   /** «Control de eficacia relleno». */
   controlDescrito: siNo.optional(),
-  sort: z.enum(COLUMNAS_NC_AUDITORIA).default("apertura"),
-  dir: z.enum(["asc", "desc"]).default("desc"),
+  /** Por tipo y número (constructor.bas:1995, 6176 y 6249). */
+  sort: z.enum(COLUMNAS_NC_AUDITORIA).default("tipo"),
+  dir: z.enum(["asc", "desc"]).default("asc"),
   page: z.coerce.number().int().min(1).default(1),
   size: z.coerce.number().int().min(1).max(200).default(50),
 });

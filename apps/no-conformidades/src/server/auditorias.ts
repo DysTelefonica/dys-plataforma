@@ -18,7 +18,7 @@ import { registrarDocumentosAuditoria } from "./documentos.js";
 import { calculoAuditoria } from "./estado.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { registrarFichaAuditoria } from "./ficha-auditoria.js";
-import { NOMBRE, registrarSinBase } from "./ficha-comun.js";
+import { DOCUMENTO, NOMBRE, registrarSinBase } from "./ficha-comun.js";
 import { esDeCalidad } from "./identidad.js";
 import { CORREOS_CALIDAD, contiene, dia, noValidos } from "./nc-proyecto.js";
 
@@ -47,8 +47,9 @@ async function leerAuditorias(db: Kysely<Database>, c: ConsultaAuditorias): Prom
         ${dia(sql`au.fechainicio`)} AS inicio, ${dia(sql`au.fechafin`)} AS fin,
         (SELECT count(*)::int FROM noconformidades_legacy.tbnoconformidadesauditoria n
           WHERE n.idauditoria = au.idauditoria) AS "noConformidades",
-        (SELECT count(*)::int FROM noconformidades_legacy.tbdocumentosauditorias d
-          WHERE d.idauditoria = au.idauditoria) AS documentos
+        (SELECT coalesce(json_agg(x ORDER BY x.id), '[]') FROM (
+          SELECT ${DOCUMENTO} FROM noconformidades_legacy.tbdocumentosauditorias d
+          WHERE d.idauditoria = au.idauditoria) x) AS documentos
       FROM noconformidades_legacy.tbauditorias au
       WHERE ${sql.join(cond, sql` AND `)}
       ORDER BY au.idauditoria DESC`.execute(db),
@@ -102,7 +103,7 @@ const NUMERO = sql`lpad(n.numero, 10, '0')`;
 const ORDEN: Record<ColumnaNcAuditoria, RawBuilder<unknown>[]> = {
   auditoria: [NOMBRE, NUMERO],
   descripcion: [sql`n.descripcion`],
-  tipo: [titulo(TITULOS_TIPO, sql`n.tipo`)],
+  tipo: [titulo(TITULOS_TIPO, sql`n.tipo`), NUMERO],
   responsable: [sql`nullif(n.responsableimplantacion, '')`],
   estado: [titulo(TITULOS_ESTADO, sql`calculo.estado`)],
   apertura: [sql`n.fechaapertura`],

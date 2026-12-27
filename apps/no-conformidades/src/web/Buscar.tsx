@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router";
 import type { Me } from "../shared/me";
 import { AvisoRevisar } from "./AvisoRevisar";
@@ -24,6 +24,9 @@ export function Buscar({ me, caducada }: { me: Me; caducada: boolean }) {
     const { consulta } = BUSQUEDA_NC.leer(params, inicial);
     return fetchExcelNc(BUSQUEDA_NC.aPeticion({ ...consulta, page: undefined, size: undefined }));
   });
+  // Solo vuelve a pedir lo que se ve: el estado y las fechas ya se calculan al leer (D-03).
+  const cliente = useQueryClient();
+  const pidiendo = useIsFetching({ queryKey: ["nc-proyecto"] }) > 0;
 
   return (
     <ListaBusqueda
@@ -38,6 +41,14 @@ export function Buscar({ me, caducada }: { me: Me; caducada: boolean }) {
       caducada={caducada}
       acciones={(total) => (
         <>
+          <button
+            type="button"
+            className="btn"
+            disabled={pidiendo}
+            onClick={() => void cliente.invalidateQueries({ queryKey: ["nc-proyecto"] })}
+          >
+            Actualizar
+          </button>
           {excel.boton(Boolean(total))}
           <Proximamente texto="Informe Word" icono="file" />
           {me.rol !== "tecnico" && <Proximamente texto="Nueva" icono="plus" />}
