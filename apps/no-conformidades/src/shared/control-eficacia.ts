@@ -1,6 +1,6 @@
 import { z } from "zod";
+import { textoEscrito as texto } from "./texto.js";
 
-const texto = z.string().trim();
 const valoresControlSchema = z.object({
   /** El plan. Las fechas, AAAA-MM-DD; lo que no tiene valor, "". */
   fechaPrevista: texto,

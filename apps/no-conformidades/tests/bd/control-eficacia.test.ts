@@ -301,6 +301,13 @@ describe("lo que se guarda", () => {
     expect((await fila(id)).fechacontroleficacia).toBe(`${hoy}T00:00:00`);
   });
 
+  it("un texto guardado con el salto del navegador no es un cambio de otra persona", async () => {
+    const id = await nueva({ controleficacia: "Una\nDos" });
+    const base = { ...CON_PLAN, control: "Una\nDos" };
+    expect((await guardar(id, base, { control: "Una\nDos\nTres" })).estado).toBe(200);
+    expect(await fila(id)).toMatchObject({ controleficacia: "Una\r\nDos\r\nTres" });
+  });
+
   it("un administrador también guarda, y firma quien actúa de verdad", async () => {
     const id = await nueva();
     const actor = { actor_id_lanzadera: "4", actor_nombre: "Persona Prueba04", modo: "actuar" };
