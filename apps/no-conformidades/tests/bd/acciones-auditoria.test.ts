@@ -811,6 +811,37 @@ describe("reabrir una tarea mientras otra persona da por conforme el control de 
   });
 });
 
+describe("añadir un documento mientras otra persona graba el control de eficacia", () => {
+  it.each([
+    ["primero el control", 0],
+    ["primero el documento", 1],
+  ])("%s: los dos se guardan", async (_caso, primero) => {
+    const { id } = await conTarea(
+      {
+        requierecontroleficacia: "Sí",
+        controleficacia: "Control",
+        fechaprevistacontroleficacia: "2099-06-01",
+      },
+      TERMINADA,
+    );
+    const base = {
+      fechaPrevista: "2099-06-01",
+      control: "Control",
+      fecha: "",
+      resultado: "",
+      conforme: "",
+    };
+    const valores = { ...base, fecha: "2026-03-01", resultado: "Resultado", conforme: "Sí" };
+    const escrituras = [
+      () => llamar("PUT", `${RAIZ}/${id}/control-eficacia`, { base, valores }, { sub: "4" }),
+      () => anadir(id, "A la vez"),
+    ];
+    if (primero === 1) escrituras.reverse();
+    const respuestas = await enOrden(db, bloquearNc(id), escrituras);
+    expect(respuestas.map((r) => r.estado).toSorted()).toEqual([200, 201]);
+  });
+});
+
 describe("una tarea con su evidencia, a la vez", () => {
   const FIN = "2026-02-12";
   const terminar = (nc: Id, tarea: Id, campos: Campos = { evidencia: pdf("Acta.docx") }) => {
