@@ -433,6 +433,19 @@ test(titulo("AE09"), async ({ page: p, servidorConBase: { anexos }, abrirConBase
   expect(
     existsSync(join(anexos, "auditorias", "2019_Interna", "NC01", "AR01", archivo ?? "")),
   ).toBe(true);
+  await boton(p, "Cambiar el título de Registro firmado").click();
+  await campo(p, "Título").fill("Registro con las firmas");
+  await grabar(p);
+  await expect(panel(p).locator("tbody tr")).toContainText(["Registro con las firmas"]);
+
+  // El historial de la acción y el de la tarea, cada uno con lo suyo.
+  await pestana(p, ACCIONES).click();
+  for (const detalle of [/^Notas e historial/, /^Notas, documentos e historial/]) {
+    await panel(p).getByRole("button", { name: detalle }).click();
+  }
+  await expect(panel(p).getByText("Alta de Acción Correctiva", { exact: true })).toBeVisible();
+  await expect(panel(p).getByText("Alta de Acción Realizada", { exact: true })).toBeVisible();
+  await expect(panel(p).getByText("Alta de Replanificación", { exact: true })).toBeVisible();
 
   await pestana(p, CONTROL).click();
   await campo(p, "Fecha del control").fill(dia());
@@ -525,7 +538,11 @@ test(titulo("AE11"), async ({ page: p, abrirConBase }) => {
   await grabar(p);
   await expect(panel(p).locator("tbody tr")).toContainText(["No conformidad"]);
   await captura(p, "AE11", "-a-documentos");
-  await boton(p, "Eliminar Foto").click();
+  await boton(p, "Cambiar el título de Foto").click();
+  await campo(p, "Título").fill("Foto del laboratorio");
+  await grabar(p);
+  await expect(hecho(p)).toHaveText("Título cambiado.");
+  await boton(p, "Eliminar Foto del laboratorio").click();
   await grabar(p, "Eliminar");
   await expect(hecho(p)).toHaveText("Documento eliminado.");
 

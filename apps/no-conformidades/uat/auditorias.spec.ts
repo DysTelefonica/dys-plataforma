@@ -97,6 +97,12 @@ test(titulo("AU02"), async ({ page: p, abrirConBase }) => {
   await p.getByRole("columnheader", { name: "Tipo" }).getByRole("button").click();
   await expect(filas(p).nth(0)).toContainText("No conformidad");
   await captura(p, "AU02", "-b-todas-por-tipo");
+  // «Actualizar» vuelve a pedir la lista tal como está (D-03).
+  await Promise.all([
+    p.waitForResponse((r) => r.url().includes("/api/nc-auditoria?") && r.url().includes("tipo")),
+    p.getByRole("button", { name: "Actualizar" }).click(),
+  ]);
+  await salen(p, [1, 2, 3, 4, 5]);
 });
 
 test(titulo("AU03"), async ({ page: p, abrirConBase }) => {
