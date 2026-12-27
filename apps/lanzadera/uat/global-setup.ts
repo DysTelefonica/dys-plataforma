@@ -139,6 +139,7 @@ export default async function preparar(): Promise<() => Promise<void>> {
     modificar(desactivada.correo, "activado = 0, fechabaja = '2029-03-15 00:00:00'");
 
     process.env.UAT_URL = url;
+    process.env.UAT_CONTENEDOR = contenedor;
     process.env.UAT_ADMIN = JSON.stringify(admin);
     process.env.UAT_PERSONA = JSON.stringify(persona);
     process.env.UAT_APLICACION = JSON.stringify(deAplicacion);
