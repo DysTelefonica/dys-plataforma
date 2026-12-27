@@ -11,10 +11,12 @@ beforeAll(async () => {
 });
 afterAll(() => bd.cerrar());
 
-const nuevaAccion = (nc: number, numero: number) => sql<{ id: number }>`
+const nuevaAccion = (nc: number, numero: number, texto = `Alta ${nc}.${numero}`) => sql<{
+  id: number;
+}>`
   INSERT INTO noconformidades_legacy.tbncaccioncorrectivas
     (idnoconformidad, naccion, accioncorrectiva, fechaaccioncorrectiva)
-  VALUES (${nc}, ${numero}, ${`Alta ${nc}.${numero}`}, ${HOY})
+  VALUES (${nc}, ${numero}, ${texto}, ${HOY})
   RETURNING idaccioncorrectiva AS id`;
 
 it("tras la semilla, el contador de cada tabla da un número que nadie tiene, también al repetirla", async () => {
@@ -55,12 +57,22 @@ it("dos altas a la vez reciben identificadores distintos", async () => {
 });
 
 it("dos altas a la vez con el mismo número: entra una y la otra se rechaza", async () => {
-  const altas = await Promise.allSettled([7, 7].map((n) => nuevaAccion(2, n).execute(bd.db)));
+  const altas = await Promise.allSettled(
+    ["Una", "Otra"].map((texto) => nuevaAccion(2, 7, texto).execute(bd.db)),
+  );
   const rechazadas = altas.flatMap((a) => (a.status === "rejected" ? [a.reason] : []));
   expect(rechazadas).toHaveLength(1);
   // El que tendrá que reintentar la web, y ningún otro.
   expect(rechazadas[0]).toMatchObject({
     code: "23505",
     constraint: "tbncaccioncorrectivas_numeracion",
+  });
+});
+
+it("la misma acción con otro número la rechaza el índice del Access, que no se arregla reintentando", async () => {
+  await nuevaAccion(3, 8, "Repetida").execute(bd.db);
+  await expect(nuevaAccion(3, 9, "Repetida").execute(bd.db)).rejects.toMatchObject({
+    code: "23505",
+    constraint: "tbncaccioncorrectivas_segunda",
   });
 });
