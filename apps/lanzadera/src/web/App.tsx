@@ -7,6 +7,7 @@ import { Historial } from "./Historial";
 import { Home } from "./Home";
 import { Layout } from "./Layout";
 import { Login } from "./Login";
+import { Perfil } from "./Perfil";
 import { Personas } from "./Personas";
 import { SesionCaducada } from "./SesionCaducada";
 
@@ -25,6 +26,7 @@ export function App() {
     <Layout me={datos}>
       <Routes>
         <Route path="/admin/personas" element={<Personas me={datos} />} />
+        <Route path="/perfil" element={<Perfil me={datos} />} />
         <Route path="/admin/suplantaciones" element={<Historial me={datos} />} />
         <Route path="*" element={<Home me={datos} />} />
       </Routes>

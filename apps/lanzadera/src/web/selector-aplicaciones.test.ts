@@ -35,7 +35,8 @@ const cabecera = (datos: Me) =>
     createElement(
       QueryClientProvider,
       { client: new QueryClient() },
-      createElement(Cabecera, { me: datos, servicios }),
+      // La cabecera lleva un enlace de la aplicación («Mi perfil»): como en la página, va dentro de un enrutador.
+      createElement(MemoryRouter, null, createElement(Cabecera, { me: datos, servicios })),
     ),
   ).replace(/<!-- -->/g, "");
 
@@ -55,7 +56,11 @@ describe("el botón de aplicaciones de la cabecera", () => {
   it("no pide nada a la Lanzadera: no hay consulta del marco", () => {
     const client = new QueryClient();
     renderToString(
-      createElement(QueryClientProvider, { client }, createElement(Cabecera, { me, servicios })),
+      createElement(
+        QueryClientProvider,
+        { client },
+        createElement(MemoryRouter, null, createElement(Cabecera, { me, servicios })),
+      ),
     );
     expect(
       client

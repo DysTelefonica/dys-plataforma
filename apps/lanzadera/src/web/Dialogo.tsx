@@ -19,11 +19,16 @@ export function Dialogo({ titulo, descripcion, icono, onCerrar, children }: Prop
   useEffect(() => {
     const dialogo = ref.current;
     if (!dialogo || dialogo.open) return;
+    // Quien abre el diálogo: al cerrarlo, también con sus botones, el foco vuelve ahí y no se pierde.
+    const anterior = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialogo.showModal();
     // Al abrirse, el navegador enfoca la cruz, que va primero: si hay algo que escribir, se empieza por ahí.
     dialogo
       .querySelector<HTMLElement>('input:not([type="radio"], [type="checkbox"]), textarea')
       ?.focus();
+    return () => {
+      if (anterior?.isConnected) anterior.focus();
+    };
   }, []);
 
   return (

@@ -556,3 +556,68 @@ button.nv {
     transition: none;
   }
 }
+
+/* Personas: búsqueda por nombre, ficha y «Mi perfil» */
+.busca {
+  display: block;
+  margin-bottom: 12px;
+}
+.busca label {
+  display: block;
+  font-weight: 600;
+  font-size: 13.5px;
+  margin-bottom: 4px;
+}
+.busca-campo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 420px;
+  padding: 0 4px 0 10px;
+  border: 1px solid #6d7b94;
+  border-radius: 8px;
+  background: #fff;
+}
+.busca-campo input {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+}
+.busca-campo input:focus-visible {
+  outline: none;
+}
+.busca-campo:focus-within {
+  outline: 2px solid var(--pri);
+  outline-offset: 1px;
+}
+.busca .hint {
+  margin-top: 6px;
+}
+.ficha {
+  margin: 0;
+}
+.ficha-fila {
+  display: contents;
+}
+.ficha dd {
+  overflow-wrap: anywhere;
+}
+.ficha-titulo {
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+.panel + .panel {
+  margin-top: 14px;
+}
+@media (max-width: 480px) {
+  .ficha {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ficha-fila:not(:first-child) dt {
+    margin-top: 6px;
+  }
+}

@@ -4,6 +4,7 @@ import { SelectorAplicaciones } from "@dys/ui/SelectorAplicaciones";
 import type { ServiciosComunes } from "@dys/ui/servicios-comunes";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { NavLink } from "react-router";
 import type { Me } from "../shared/auth";
 import { useAvisos } from "./Avisos";
 import { cerrarSesion } from "./api";
@@ -108,6 +109,10 @@ export function Cabecera({ me, servicios }: { me: Me; servicios: ServiciosComune
       }
       acciones={
         <>
+          <NavLink className="iconbtn perfil" to="/perfil" title="Mi perfil">
+            <Icon nombre="users" />
+            <span className="sr">Mi perfil</span>
+          </NavLink>
           {bloqueado ? (
             <BotonBloqueado
               icono="catalog"
