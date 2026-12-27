@@ -17,6 +17,7 @@ import {
   progresoPorArea,
 } from "./catalogo-filtros";
 import { rutaCatalogo, rutaResultados } from "./catalogo-ruta";
+import { catalogosPropios } from "./catalogos";
 import { api } from "./cliente";
 import { ErrorApi } from "./errores";
 import { serializarGuardados, vaciarEsperas } from "./guardado-serie";
@@ -426,11 +427,7 @@ export const NoCargado = ({ error }: { error: unknown }) => (
 
 /** Los catálogos que la persona puede responder; con uno solo, se abre directamente. */
 function Lista({ me }: { me: Me }) {
-  const consulta = useQuery({
-    queryKey: ["catalogos"],
-    queryFn: ({ signal }) => api.catalogos(signal),
-    staleTime: 0,
-  });
+  const consulta = useQuery({ ...catalogosPropios(), staleTime: 0 });
   if (consulta.isError) return <NoCargado error={consulta.error} />;
   if (!consulta.data) return <Cargando />;
   const [unico, ...resto] = consulta.data;
