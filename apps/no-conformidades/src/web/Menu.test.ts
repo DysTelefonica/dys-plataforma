@@ -56,7 +56,7 @@ describe("menú", () => {
       Auditorías: [
         "Buscar auditorías · /auditorias",
         "Buscar NC auditorías · /nc-auditoria",
-        "Seguimiento · Próximamente",
+        "Seguimiento · /seguimiento-auditorias",
         "Nueva auditoría · Próximamente",
         "Nueva NC de auditoría · Próximamente",
       ],

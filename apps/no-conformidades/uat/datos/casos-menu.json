@@ -60,7 +60,7 @@
     "area": "Auditorías",
     "audiencia": "usuario",
     "titulo": "Auditorías: Seguimiento",
-    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Auditorías», ENTONCES ven «Seguimiento» con «Próximamente», y pulsarla no lleva a ningún sitio; un técnico no la tiene.",
+    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Auditorías», ENTONCES ven «Seguimiento» y, al pulsarla, llegan a él, y la entrada queda marcada como la actual; un técnico no la tiene.",
     "ref": "NC-116; src/web/Menu.tsx"
   },
   {

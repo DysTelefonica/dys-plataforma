@@ -31,7 +31,12 @@ const PROYECTOS: Entrada[] = [
 const AUDITORIAS: Entrada[] = [
   { nombre: "Buscar auditorías", icono: "search", ruta: "/auditorias" },
   { nombre: "Buscar NC auditorías", icono: "search", ruta: "/nc-auditoria" },
-  { nombre: "Seguimiento", icono: "batch" },
+  {
+    nombre: "Seguimiento",
+    icono: "batch",
+    ruta: "/seguimiento-auditorias",
+    contador: "auditoria",
+  },
   { nombre: "Nueva auditoría", icono: "plus" },
   { nombre: "Nueva NC de auditoría", icono: "plus" },
 ];

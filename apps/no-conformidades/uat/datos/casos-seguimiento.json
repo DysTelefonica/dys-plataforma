@@ -38,5 +38,13 @@
     "titulo": "El aviso de las pendientes de revisar",
     "criterio": "DADA la búsqueda de proyecto con «Abiertas», CUANDO hay no conformidades por revisar, ENTONCES un aviso dice cuántas son y lleva a Seguimiento con los mismos filtros y el mismo número; no sale si no hay ninguna, con otro estado ni con un filtro que Seguimiento no tiene.",
     "ref": "D-16; src/web/AvisoRevisar.tsx"
+  },
+  {
+    "id": "SE06",
+    "area": "Seguimiento",
+    "audiencia": "usuario",
+    "titulo": "Seguimiento de auditorías",
+    "criterio": "DADA una persona de Calidad y una administradora, CUANDO abren «Seguimiento» de auditorías, ENTONCES ven las tareas y las no conformidades de auditoría pendientes, las filtran por responsable y auditoría, llegan a la ficha y vuelven, y el contador coincide; un técnico no entra.",
+    "ref": "NC-111, 196, 197 y 199; src/web/Seguimiento.tsx"
   }
 ]
