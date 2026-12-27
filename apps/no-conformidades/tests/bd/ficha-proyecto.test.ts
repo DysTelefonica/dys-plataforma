@@ -1,6 +1,6 @@
 import { createLogger } from "@dys/registro";
 import type { FastifyInstance } from "fastify";
-import { sql } from "kysely";
+import { type RawBuilder, sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
@@ -217,6 +217,7 @@ describe("la ficha", () => {
         requiereControl: "Sí",
         motivoNoRequiere: "",
       },
+      porCompletar: [],
       acciones: [
         expect.objectContaining({
           id: 41,
@@ -307,6 +308,7 @@ describe("la ficha", () => {
         cierrePrevisto: null,
         cierre: null,
       },
+      porCompletar: ["general", "acciones", "eficacia"],
       acciones: [],
       eficacia: { prevista: null, control: "", fecha: null, resultado: "", conforme: "" },
       replanificaciones: [],
@@ -420,7 +422,45 @@ it("el motivo de borrado no llega a un técnico, que sí ve lo demás", async ()
   expect((await ficha(15, { EsUsuarioAdministrador: true })).motivoBorrado).not.toBeNull();
   expect(await ficha(15, { EsUsuarioTecnico: true })).toEqual({
     ...deCalidad,
+    // No lo requiere, y a él no se le cierra esa pestaña.
+    eficacia: expect.anything(),
     motivoBorrado: null,
+  });
+});
+
+it("si no requiere control de eficacia, su pestaña solo la abre un técnico", async () => {
+  await sql`UPDATE noconformidades_legacy.tbnoconformidades SET requierecontroleficacia = 'No'
+    WHERE idnoconformidad = 6`.execute(bd.db);
+  expect((await ficha(6)).eficacia).toBeNull();
+  expect((await ficha(6, { EsUsuarioTecnico: true })).eficacia).not.toBeNull();
+});
+
+describe("lo que falta por completar", () => {
+  const poner = (id: number, cambio: RawBuilder<unknown>) =>
+    sql`UPDATE noconformidades_legacy.tbnoconformidades SET ${cambio}
+      WHERE idnoconformidad = ${id}`.execute(bd.db);
+  const falta = async (id: number, permisos?: object) => (await ficha(id, permisos)).porCompletar;
+
+  it("las acciones, si no tiene, alguna no tiene tareas o va fuera de plazo (NCProyecto.cls:1194)", async () => {
+    for (const id of [1, 2]) expect(await falta(id)).toContain("acciones");
+    for (const id of [3, 5, 10]) expect(await falta(id)).not.toContain("acciones");
+  });
+
+  it("los datos generales (NCProyecto.cls:1053) y el control a medias (NCProyecto.cls:1121)", async () => {
+    expect(await falta(11)).toEqual([]);
+    await poner(11, sql`causayanalisraiz = NULL`);
+    expect(await falta(11)).toEqual(["general"]);
+    await poner(11, sql`causayanalisraiz = 'Causa', conformecontroleficacia = 'Sí'`);
+    expect(await falta(11)).toEqual(["eficacia"]);
+    // A un técnico no se le marca.
+    expect(await falta(11, { EsUsuarioTecnico: true })).toEqual([]);
+    await poner(11, sql`conformecontroleficacia = NULL`);
+  });
+
+  it("ni las cerradas ni las borradas (FuncionesGenerales.bas:2099-2104)", async () => {
+    await poner(8, sql`causayanalisraiz = NULL`);
+    expect([await falta(8), await falta(15)]).toEqual([[], []]);
+    await poner(8, sql`causayanalisraiz = 'Causa de prueba.'`);
   });
 });
 

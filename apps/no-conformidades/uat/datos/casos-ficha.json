@@ -28,7 +28,7 @@
     "area": "Contenido",
     "audiencia": "usuario",
     "titulo": "Sin control de eficacia",
-    "criterio": "DADA una no conformidad que no requiere control de eficacia, CUANDO se abre, ENTONCES no tiene esa pestaña y en «General» consta el motivo.",
+    "criterio": "DADA una no conformidad que no requiere control de eficacia, CUANDO se abre, ENTONCES en «General» consta el motivo y no tiene esa pestaña, salvo para un técnico, como en el Access.",
     "ref": "NC-055 y 064"
   },
   {
@@ -70,5 +70,13 @@
     "titulo": "Descargar un documento",
     "criterio": "DADA una no conformidad con documentos, CUANDO un técnico pulsa uno, ENTONCES se descarga con su nombre; si el fichero no está en la carpeta, se dice cuál es el problema y se puede seguir.",
     "ref": "NC-084 y 088; src/server/documentos.ts, src/web/Detalle.tsx"
+  },
+  {
+    "id": "FI10",
+    "area": "Contenido",
+    "audiencia": "usuario",
+    "titulo": "Lo que falta y el orden",
+    "criterio": "DADA una ficha, CUANDO la abre quien no es técnico, ENTONCES las pestañas a las que les falta algo dicen «Por completar»; y las acciones y las tareas se ordenan por número, por fecha de inicio o por fecha de fin prevista.",
+    "ref": "src/web/FichaPartes.tsx, src/server/ficha-comun.ts"
   }
 ]
