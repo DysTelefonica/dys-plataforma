@@ -74,6 +74,8 @@ export const paginaTareasSchema = pagina(
     /** La tipología o, en auditoría, uno de `TITULOS_TIPO`; la base admite otros. */
     tipo: z.string(),
     estado: z.enum(ESTADOS_TAREA),
+    /** Lo que el Access enseña como estado de la tarea (constructor.bas:3631-3740). */
+    estadoNc: z.enum(ESTADOS),
     /** AAAA-MM-DD. */
     prevista: z.string().nullable(),
   }),

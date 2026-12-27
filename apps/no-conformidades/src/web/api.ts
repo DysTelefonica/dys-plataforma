@@ -20,6 +20,16 @@ import {
   type PaginaNc,
   paginaNcSchema,
 } from "../shared/nc-proyecto";
+import {
+  type Contador,
+  contadorSchema,
+  type InicialSeguimiento,
+  inicialSeguimientoSchema,
+  type PaginaRevision,
+  type PaginaTareas,
+  paginaRevisionSchema,
+  paginaTareasSchema,
+} from "../shared/seguimiento";
 
 /** Una respuesta de error de la API. */
 export class ErrorApi extends Error {
@@ -96,3 +106,20 @@ export const fetchFichaNcAuditoria = (id: string, signal?: AbortSignal) =>
     fichaNcAuditoriaSchema,
     signal,
   );
+
+export const fetchContador = (signal?: AbortSignal) =>
+  pedir<Contador>("/api/seguimiento/contador", contadorSchema, signal);
+export const fetchInicialSeguimiento = (signal?: AbortSignal) =>
+  pedir<InicialSeguimiento>("/api/seguimiento/proyecto/inicial", inicialSeguimientoSchema, signal);
+
+/** Las dos listas de Seguimiento de proyecto. */
+export const fetchSeguimiento = {
+  tareas: (peticion: URLSearchParams, signal?: AbortSignal) =>
+    pedir<PaginaTareas>(`/api/seguimiento/proyecto/tareas?${peticion}`, paginaTareasSchema, signal),
+  revision: (peticion: URLSearchParams, signal?: AbortSignal) =>
+    pedir<PaginaRevision>(
+      `/api/seguimiento/proyecto/revision?${peticion}`,
+      paginaRevisionSchema,
+      signal,
+    ),
+};

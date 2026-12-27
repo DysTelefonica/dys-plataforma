@@ -1,0 +1,122 @@
+import { expect, type Page } from "@playwright/test";
+import { captura, test, titulo } from "./ayudas.js";
+
+// La semilla: tareas pendientes, las de las NC 5 (vence hoy), 7 y 16; por revisar, las NC 1, 2, 10, 11, 13 y 14.
+const CALIDAD = {
+  permisos: { EsUsuarioCalidad: true },
+  cambios: { sub: "3", nombre: "Persona Prueba03" },
+};
+const ADMINISTRADOR = {
+  permisos: { EsUsuarioAdministrador: true },
+  cambios: { sub: "5", nombre: "Persona Prueba05" },
+};
+const TECNICO = {
+  permisos: { EsUsuarioTecnico: true },
+  cambios: { sub: "2", nombre: "Persona Prueba02" },
+};
+
+const pestana = (p: Page, nombre: string) => p.getByRole("tab", { name: nombre });
+const campo = (p: Page, etiqueta: string) =>
+  p.getByRole("region", { name: "Filtros" }).getByLabel(etiqueta, { exact: true });
+const chips = (p: Page) => p.getByRole("list", { name: "Filtros aplicados" }).getByRole("button");
+const salen = (p: Page, codigos: string[]) =>
+  expect(p.locator("tbody tr td:first-child a")).toHaveText(codigos);
+
+test(titulo("SE01"), async ({ page: p, abrirConBase }) => {
+  const calidad = await abrirConBase(CALIDAD);
+  await p.goto(`${calidad.url}/nc/`);
+  await p.getByRole("link", { name: /^Seguimiento/ }).click();
+  await expect(p.getByText("Empieza por lo suyo.")).toBeVisible();
+  await expect(chips(p)).toHaveText(["Responsable de Calidad: Persona Prueba03"]);
+  await salen(p, ["NC0007", "NC0005"]);
+  await captura(p, "SE01", "-a-calidad");
+  await chips(p).click();
+  await salen(p, ["NC0007", "NC0016", "NC0005"]);
+  await p.reload();
+  await salen(p, ["NC0007", "NC0016", "NC0005"]);
+  await expect(chips(p)).toHaveCount(0);
+
+  await p.goto(`${(await abrirConBase(TECNICO)).url}/nc/seguimiento`);
+  await expect(chips(p)).toHaveText(["Responsable: Persona Prueba02"]);
+  await expect(p.getByRole("heading", { name: "No hay tareas con esos filtros" })).toBeVisible();
+  await pestana(p, "Revisión de estados").click();
+  await salen(p, ["NC0013"]);
+  await captura(p, "SE01", "-b-tecnico");
+
+  await p.goto(`${(await abrirConBase(ADMINISTRADOR)).url}/nc/seguimiento`);
+  await expect(p.getByText("Lo pendiente de todo el equipo.")).toBeVisible();
+  await salen(p, ["NC0007", "NC0016", "NC0005"]);
+});
+
+test(titulo("SE02"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(ADMINISTRADOR);
+  await p.goto(`${url}/nc/seguimiento`);
+  await expect(p.getByRole("tab")).toHaveText(["Tareas (3)", "Revisión de estados (6)"]);
+  await expect(p.getByRole("row", { name: /NC0007/ })).toContainText("Hace 1 día");
+  await expect(p.getByRole("row", { name: /NC0005/ })).toContainText("Hoy");
+  // El estado de la NC y el de la tarea, cada uno en su columna.
+  await expect(p.getByRole("row", { name: /NC0007/ }).getByRole("cell")).toContainText([
+    "NC0007",
+    "1.1",
+    "Persona Prueba01",
+    "Persona Prueba03",
+    "En ejecución fuera de plazo",
+    "Pendiente de replanificar",
+    "Hace 1 día",
+  ]);
+  await campo(p, "Estado").selectOption("Todas");
+  await expect(campo(p, "Estado")).toHaveValue("todas");
+  await expect(p.getByText("Lo de todo el equipo.")).toBeVisible();
+  // La tarea de una NC borrada, que no está entre las pendientes, lo dice en «Estado de la NC».
+  await expect(
+    p
+      .getByRole("row", { name: /NC0015/ })
+      .getByRole("cell")
+      .nth(4),
+  ).toHaveText("Borrada");
+  await expect(pestana(p, "Tareas")).not.toHaveText("Tareas (3)");
+  await campo(p, "Expediente").selectOption({ label: "PRUEBA DOS (EXP-PRUEBA-02)" });
+  await campo(p, "Estado").selectOption("Pendientes");
+  await salen(p, ["NC0016"]);
+  await pestana(p, "Revisión de estados").click();
+  await salen(p, ["NC0013"]);
+  await campo(p, "Expediente").selectOption("Todos");
+  await campo(p, "Estado").selectOption("Cerrada Pendiente de control de eficacia caducada");
+  await salen(p, ["NC0010", "NC0013"]);
+  await captura(p, "SE02", "-revision");
+  const antes = p.url();
+  await p.getByRole("link", { name: "NC0010" }).click();
+  await expect(p.getByRole("heading", { level: 1 })).toContainText("NC0010");
+  await p.getByRole("link", { name: "Volver a Seguimiento" }).click();
+  await salen(p, ["NC0010", "NC0013"]);
+  expect(p.url()).toBe(antes);
+});
+
+test(titulo("SE03"), async ({ page: p, abrirConBase }) => {
+  const cuenta = p.locator("nav .cnt");
+  await p.goto(`${(await abrirConBase(CALIDAD)).url}/nc/seguimiento`);
+  // 2 tareas y 5 NC suyas; 3 y 6 en total.
+  await expect(cuenta).toHaveText("7 / 9");
+  await expect(cuenta).toHaveAccessibleName("7 pendientes suyos de 9");
+  await expect(p.getByRole("tab")).toHaveText(["Tareas (2)", "Revisión de estados (5)"]);
+  await p.goto(`${(await abrirConBase(ADMINISTRADOR)).url}/nc/seguimiento`);
+  await expect(cuenta).toHaveText("9 / 9");
+  await p.goto(`${(await abrirConBase(TECNICO)).url}/nc/seguimiento`);
+  await expect(p.getByRole("tab").first()).toHaveText("Tareas (0)");
+  await expect(cuenta).toHaveCount(0);
+});
+
+test(titulo("SE04"), async ({ page: p, abrir, abrirConBase }) => {
+  await p.goto(`${(await abrir(CALIDAD)).url}/nc/seguimiento`);
+  await expect(p.getByRole("alert")).toContainText("no tiene base de datos");
+  const { url } = await abrirConBase(ADMINISTRADOR);
+  await p.route("**/proyecto/tareas?*", (r) => r.abort());
+  await p.goto(`${url}/nc/seguimiento`);
+  await expect(p.getByRole("alert")).toContainText("No se ha podido cargar el seguimiento.");
+  await p.unroute("**/proyecto/tareas?*");
+  await p.getByRole("button", { name: "Reintentar" }).click();
+  await salen(p, ["NC0007", "NC0016", "NC0005"]);
+  await p.setViewportSize({ width: 390, height: 800 });
+  expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await captura(p, "SE04", "-390");
+});
