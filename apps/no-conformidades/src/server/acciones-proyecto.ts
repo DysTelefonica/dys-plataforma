@@ -100,33 +100,16 @@ export const valoresDe = (accion: FilaAccion): ValoresAccion => ({
 export const accionDistinta = (base: ValoresAccion, valores: ValoresAccion): boolean =>
   CAMPOS.some((c) => leido(base, c) !== leido(valores, c));
 
-/** Lo que da `/edicion`: en una de auditoría no hay huella, porque sus acciones y sus tareas no se borran. */
-export type ConHuellaSiEsDeProyecto<T extends { huella: string }> = Omit<T, "huella"> & {
-  huella?: string | undefined;
-};
-
 type LoDeSusTareas = Omit<EdicionAccion, "numero" | "valores">;
 
-/**
- * Sus tareas, por su número, cuántos documentos y replanificaciones tienen entre todas y, si es de proyecto, la huella de
- * todo.
- */
-export async function leerLoDeSusTareas(
-  db: Kysely<Database>,
-  accion: number,
-): Promise<LoDeSusTareas>;
+/** Sus tareas, por su número, cuántos documentos y replanificaciones tienen entre todas y la huella de todo. */
 export async function leerLoDeSusTareas(
   db: Kysely<Database>,
   accion: number,
   origen: Origen,
-): Promise<ConHuellaSiEsDeProyecto<LoDeSusTareas>>;
-export async function leerLoDeSusTareas(
-  db: Kysely<Database>,
-  accion: number,
-  origen = PROYECTO,
-): Promise<ConHuellaSiEsDeProyecto<LoDeSusTareas>> {
+): Promise<LoDeSusTareas> {
   const { tareas, documentos, replanificaciones } = origen;
-  const { rows } = await sql<ConHuellaSiEsDeProyecto<LoDeSusTareas>>`
+  const { rows } = await sql<LoDeSusTareas>`
     WITH suyas AS (SELECT idaccionrealizada, naccion
       FROM ${tabla(tareas)} WHERE idaccioncorrectiva = ${accion})
     SELECT (SELECT coalesce(json_agg(idaccionrealizada
@@ -134,8 +117,8 @@ export async function leerLoDeSusTareas(
       (SELECT count(*)::int FROM ${tabla(documentos)}
         JOIN suyas USING (idaccionrealizada)) AS documentos,
       (SELECT count(*)::int FROM ${tabla(replanificaciones)}
-        JOIN suyas USING (idaccionrealizada)) AS replanificaciones
-      ${origen === PROYECTO ? sql`, ${huellaAccion(accion)} AS huella` : sql``}`.execute(db);
+        JOIN suyas USING (idaccionrealizada)) AS replanificaciones,
+      ${huellaAccion(accion, origen)} AS huella`.execute(db);
   if (!rows[0]) throw new Error("No se han podido leer las tareas de la acción");
   return rows[0];
 }
@@ -369,21 +352,17 @@ export function rutasAcciones(
     return;
   }
 
-  rutas.get(
-    rutaEdicion,
-    async ({ params }, reply): Promise<ConHuellaSiEsDeProyecto<EdicionAccion>> => {
-      const ids = z.object({ id: idSchema, accion: idSchema }).safeParse(params);
-      if (!ids.success) return reply.code(400).send({ error: ID_NO_VALIDO });
-      const accion = await leerAccion(db, ids.data.accion, sql``, clase.origen);
-      if (accion?.idnoconformidad !== ids.data.id)
-        return reply.code(404).send({ error: NO_EXISTE });
-      return {
-        numero: Number(accion.naccion),
-        valores: valoresDe(accion),
-        ...(await leerLoDeSusTareas(db, ids.data.accion, clase.origen)),
-      };
-    },
-  );
+  rutas.get(rutaEdicion, async ({ params }, reply): Promise<EdicionAccion> => {
+    const ids = z.object({ id: idSchema, accion: idSchema }).safeParse(params);
+    if (!ids.success) return reply.code(400).send({ error: ID_NO_VALIDO });
+    const accion = await leerAccion(db, ids.data.accion, sql``, clase.origen);
+    if (accion?.idnoconformidad !== ids.data.id) return reply.code(404).send({ error: NO_EXISTE });
+    return {
+      numero: Number(accion.naccion),
+      valores: valoresDe(accion),
+      ...(await leerLoDeSusTareas(db, ids.data.accion, clase.origen)),
+    };
+  });
 
   rutas.post(ruta, async ({ identidad, params, body }, reply) => {
     if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");

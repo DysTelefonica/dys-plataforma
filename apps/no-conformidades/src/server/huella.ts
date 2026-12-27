@@ -1,4 +1,5 @@
 import { type RawBuilder, sql } from "kysely";
+import { type Origen, tabla } from "./ficha-comun.js";
 
 /*
  * La huella de lo que se va a borrar: una acción con sus tareas, o una tarea, con sus documentos y sus replanificaciones.
@@ -7,29 +8,35 @@ import { type RawBuilder, sql } from "kysely";
  * es un texto vacío y las claves van siempre en el mismo orden.
  */
 
-const huella = (contenido: RawBuilder<unknown>) => sql<string>`concat(
-  (SELECT coalesce(max(l.idlog), 0) FROM noconformidades_legacy.tblog l), '-',
+const huella = ({ log }: Origen, contenido: RawBuilder<unknown>) => sql<string>`concat(
+  (SELECT coalesce(max(l.idlog), 0) FROM ${tabla(log)} l), '-',
   encode(sha256(convert_to((${contenido})::text, 'UTF8')), 'hex'))`;
 
 /** Lo de la tarea «t». Su estado depende del día. */
-const DE_TAREA = sql`jsonb_build_array(to_jsonb(t) - 'estado'::text,
-  (SELECT jsonb_agg(to_jsonb(d) ORDER BY d.iddocumento) FROM noconformidades_legacy.tbncdocumentos d
+const deTarea = ({
+  documentos,
+  replanificaciones,
+}: Origen) => sql`jsonb_build_array(to_jsonb(t) - 'estado'::text,
+  (SELECT jsonb_agg(to_jsonb(d) ORDER BY d.iddocumento) FROM ${tabla(documentos)} d
     WHERE d.idaccionrealizada = t.idaccionrealizada),
   (SELECT jsonb_agg(to_jsonb(r) ORDER BY r.idreplanificacion)
-    FROM noconformidades_legacy.tbreplanificacionesproyecto r
+    FROM ${tabla(replanificaciones)} r
     WHERE r.idaccionrealizada = t.idaccionrealizada))`;
 
 /** La de la tarea «t». */
-export const HUELLA_TAREA = huella(DE_TAREA);
+export const huellaTarea = (origen: Origen) => huella(origen, deTarea(origen));
 
 /** La de una acción. Su estado y sus tres fechas salen de sus tareas. */
-export const huellaAccion = (accion: number) =>
-  huella(sql`jsonb_build_array(
+export const huellaAccion = (accion: number, origen: Origen) =>
+  huella(
+    origen,
+    sql`jsonb_build_array(
     (SELECT to_jsonb(a) - ARRAY['estado', 'fechainicialminima', 'fechafinalultima',
         'fechafinprevistaultima']
-      FROM noconformidades_legacy.tbncaccioncorrectivas a WHERE a.idaccioncorrectiva = ${accion}),
-    (SELECT jsonb_agg(${DE_TAREA} ORDER BY t.idaccionrealizada)
-      FROM noconformidades_legacy.tbncaccionesrealizadas t WHERE t.idaccioncorrectiva = ${accion}))`);
+      FROM ${tabla(origen.acciones)} a WHERE a.idaccioncorrectiva = ${accion}),
+    (SELECT jsonb_agg(${deTarea(origen)} ORDER BY t.idaccionrealizada)
+      FROM ${tabla(origen.tareas)} t WHERE t.idaccioncorrectiva = ${accion}))`,
+  );
 
 /** Las dos son del mismo contenido, aunque entre una y otra se haya anotado algo de otras. */
 export const mismaHuella = (una: string, otra: string): boolean =>

@@ -5,7 +5,8 @@ import { type EdicionTarea, edicionTareaSchema } from "./tareas-proyecto.js";
 
 /*
  * Borrar una tarea o una acción correctiva de una no conformidad de proyecto. Las dos rutas llevan en `base` los valores y
- * la `huella` que dio su `/edicion` a quien borra, y responden 200 con `NcGuardada`. Si ella o algo de lo que se va con
+ * la `huella` que dio su `/edicion` a quien borra, y responden 200 con `NcGuardada`; las mismas de `/api/nc-auditoria`,
+ * con `AccionAuditoriaBorrada`. Si ella o algo de lo que se va con
  * ella ya no es lo que se leyó, 409 con lo que daría ahora `/edicion`: con esa `huella` se puede volver a confirmar.
  */
 
