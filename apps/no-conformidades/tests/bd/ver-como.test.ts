@@ -86,10 +86,18 @@ it.each<[string, string, () => Promise<unknown>]>([
   ]);
 });
 
-it("ni un pase normal ni el de quien actúa como otra persona dejan filas", async () => {
+it("actuando como otra persona también anota cada petición, con su modo", async () => {
+  const headers = await viendo("7", "actuar");
+  expect((await app.inject({ url: "/api/me", headers })).statusCode).toBe(200);
+  expect((await app.inject({ method: "POST", url: "/api/me", headers })).statusCode).toBe(428);
+  expect(await filas()).toEqual([
+    fila({ modo: "actuar" }),
+    fila({ modo: "actuar", metodo: "POST" }),
+  ]);
+});
+
+it("un pase normal no deja filas", async () => {
   const normal = { [CABECERA_PASE]: await firmarPase(claves) };
   expect((await app.inject({ url: "/api/me", headers: normal })).statusCode).toBe(200);
-  const actuando = await viendo("7", "actuar");
-  expect((await app.inject({ url: "/api/me", headers: actuando })).statusCode).toBe(403);
   expect(await filas()).toEqual([]);
 });

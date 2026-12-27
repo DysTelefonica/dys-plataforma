@@ -6,12 +6,14 @@ Gestión de no conformidades. La web cuelga de `/nc/`; la puerta quita el prefij
 
 Solo con el pase de la Lanzadera (aplicación `nc`): no hay inicio de sesión ni sesiones propias. Sin `LANZADERA_JWKS` la aplicación solo arranca con `NODE_ENV` igual a `development` o `test`, con una persona simulada.
 
-Con `DATABASE_URL`, quien usa «Ver como» en la Lanzadera entra en solo lectura con los permisos de la persona vista: un aviso lo dice en pantalla, toda escritura se rechaza (403) y cada petición a la API queda en `noconformidades.auditoria` con los identificadores de las dos personas, nunca sus nombres, y el de correlación, que lleva a su resultado en el registro. A esa tabla la aplicación solo añade filas. Si no se puede anotar, la petición no se atiende (500). Sin `DATABASE_URL` no entra (403), y quien actúa como otra persona no entra nunca (403): antes tiene que salir de ese modo en la Lanzadera.
+Con `DATABASE_URL`, quien usa «Ver como» en la Lanzadera entra en solo lectura con los permisos de la persona vista: un aviso lo dice en pantalla, toda escritura se rechaza (403) y cada petición a la API queda en `noconformidades.auditoria` con los identificadores de las dos personas, nunca sus nombres, y el de correlación, que lleva a su resultado en el registro. A esa tabla la aplicación solo añade filas. Si no se puede anotar, la petición no se atiende (500). Con «Actuar como» es igual, salvo que puede escribir lo que pueda esa persona, confirmando cada escritura (`X-Confirmar-Actuar: 1`; si no, 428). Sin `DATABASE_URL` no se entra en ninguno de los dos modos (403).
+
+Solo escriben Calidad y los administradores: a los demás, cualquier escritura en la API les responde 403.
 
 | Variable                    | Valor                                                                                               |
 | --------------------------- | --------------------------------------------------------------------------------------------------- |
 | `LANZADERA_JWKS`            | JSON con las claves públicas de la Lanzadera. Obligatoria fuera de `development` y `test`.          |
-| `DATABASE_URL`              | Cadena de conexión de PostgreSQL. Opcional: sin ella no hay búsqueda ni «Ver como».                 |
+| `DATABASE_URL`              | Cadena de conexión de PostgreSQL. Opcional: sin ella no hay búsqueda, «Ver como» ni «Actuar como». |
 | `ANEXOS_FS_RAIZ`            | Carpeta de los documentos: la «Anexos» del Access. Solo se lee. Opcional: sin ella no se descargan. |
 | `ANEXOS_AUDITORIAS_FS_RAIZ` | Lo mismo para los de auditoría: la «Anexos Auditorias» del Access.                                  |
 | `NODE_ENV`                  | Sin valor se trata como `production`.                                                               |
@@ -61,7 +63,7 @@ NODE_ENV=development pnpm --filter no-conformidades-web dev   # http://localhost
 
 ## Base de datos
 
-El servidor la usa para la búsqueda, que solo lee de los esquemas `*_legacy`, y para la auditoría de «Ver como»: arranca sin ella. La imagen, si tiene `DATABASE_URL`, aplica al arrancar las migraciones del esquema propio, nunca la réplica. A mano, también con `DATABASE_URL`:
+El servidor la usa para la búsqueda, que solo lee de los esquemas `*_legacy`, y para la auditoría de «Ver como» y «Actuar como»: arranca sin ella. La imagen, si tiene `DATABASE_URL`, aplica al arrancar las migraciones del esquema propio, nunca la réplica. A mano, también con `DATABASE_URL`:
 
 ```sh
 pnpm --filter no-conformidades-web db:migrate           # solo el esquema propio, `noconformidades`

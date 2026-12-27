@@ -63,7 +63,7 @@ export function crearResolverIdentidad(
       },
     });
   }
-  const resolver = crearAdaptadorPase<Identidad>({
+  return crearAdaptadorPase<Identidad>({
     verificador: crearVerificadorPase({
       jwks,
       aud: AUD,
@@ -72,7 +72,7 @@ export function crearResolverIdentidad(
         if (nota.claimsDesconocidos) anotar(nota);
       },
     }),
-    // Los permisos del pase son siempre los de la persona vista; quien mira solo consta en `suplantacion`.
+    // Los permisos del pase son siempre los de la otra persona; quien mira o actúa solo consta en `suplantacion`.
     aIdentidad: (pase) => ({
       usuarioId: String(pase.sub),
       nombre: pase.nombre,
@@ -92,13 +92,4 @@ export function crearResolverIdentidad(
     suplantacionPermitida: hayAuditoria,
     alAnotar: anotar,
   });
-  return async (request) => {
-    const identidad = await resolver(request);
-    // De los modos de la Lanzadera, aquí solo se admite «ver».
-    if (identidad?.suplantacion && identidad.suplantacion.modo !== "ver") {
-      anotar({ motivo: SUPLANTACION_DESACTIVADA }, request);
-      return null;
-    }
-    return identidad;
-  };
 }
