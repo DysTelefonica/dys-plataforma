@@ -437,7 +437,7 @@ test(titulo("BU14"), async ({ page: p, abrirConBase }) => {
   });
   await p.goto(`${url}/nc/proyecto`);
   await salen(p, PROPIAS);
-  const aviso = p.getByRole("region", { name: "Ver como otra persona: solo lectura" });
+  const aviso = p.locator(".vtop");
   await expect(aviso).toContainText("Persona Prueba01");
   await expect(aviso).toContainText("Quien mira es Persona Prueba05");
   await captura(p, "BU14", "-a-inicial");

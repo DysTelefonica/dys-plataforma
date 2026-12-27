@@ -10,8 +10,8 @@ const PREFIJO = "/nc";
 /** Nadie escucha en el puerto 1: conectar falla, como con la aplicación parada. */
 const PUERTO_CERRADO = 1;
 
-/** Cómo contesta la Lanzadera a `/api/marco`: bien, con una página que no lo es, con un error o nunca. */
-export type ModoMarco = "contesta" | "no-esta" | "falla" | "lento";
+/** Cómo contesta la Lanzadera a `/api/marco`: bien, con una página que no lo es, con un error, con otra cosa o nunca. */
+export type ModoMarco = "contesta" | "no-esta" | "falla" | "invalido" | "lento";
 
 const aplicacion = (clave: string, nombre: string, url: string | null) => ({ clave, nombre, url });
 /** Las de quien ha entrado y las de la persona a la que se ve. */
@@ -62,6 +62,11 @@ export async function abrirPuerta(
     }
     if (ruta === "/api/marco" && puerta.marco !== "no-esta") {
       if (puerta.marco === "lento") return; // No contesta nunca: la página se rinde pasado su plazo.
+      if (puerta.marco === "invalido") {
+        res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+        res.end('{"aplicaciones":"ninguna"}');
+        return;
+      }
       const pase = await puerta.pase();
       const bien = puerta.marco === "contesta" && pase !== undefined;
       const datos = Buffer.from(pase?.split(".")[1] ?? "", "base64url").toString("utf8");

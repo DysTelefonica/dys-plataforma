@@ -55,9 +55,9 @@ describe("página de inicio", () => {
 
   it("viendo como otra persona, avisa de quién es, de quién mira y de que es solo lectura", () => {
     const html = pintar({ ...ME, suplantacion: { actor: "Persona Prueba09" } });
-    const aviso = /<section class="vbar".*?<\/section>/.exec(html)?.[0] ?? "";
-    expect(aviso.replace(/<[^>]*>/g, "")).toBe(
-      "Ver como: está viendo No Conformidades como Persona Prueba01 · Solo lectura · Quien mira es Persona Prueba09Salir desde la Lanzadera",
+    const aviso = /<div class="vtop".*?<\/div>/.exec(html)?.[0] ?? "";
+    expect(aviso.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")).toBe(
+      "Estás viendo como Persona Prueba01 · Solo lectura Salir desde la LanzaderaQuien mira es Persona Prueba09",
     );
     expect(aviso).toContain('href="/"');
     expect(html).toContain(MENU);

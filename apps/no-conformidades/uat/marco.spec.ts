@@ -65,7 +65,7 @@ test(titulo("MA03"), async ({ page: p, abrir }) => {
   await cambio(p).click();
   for (const [nombre, width, height] of [
     ["-ancha", 1366, 768],
-    ["-estrecha", 360, 740],
+    ["-estrecha", 390, 844],
   ] as const) {
     await p.setViewportSize({ width, height });
     await expect(panel(p)).toBeVisible();
@@ -96,12 +96,17 @@ test(titulo("MA04"), async ({ page: p, abrirConBase }) => {
   await cambio(p).click();
   await expect(panel(p)).toContainText("Solicitudes HPS");
   await expect(panel(p)).not.toContainText("Expedientes");
-  await captura(p, "MA04");
+  await expect(p.locator("body")).not.toContainText("@");
+  await captura(p, "MA04", "-ancha");
+  await p.setViewportSize({ width: 390, height: 844 });
+  expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await expect(panel(p)).toBeVisible();
+  await captura(p, "MA04", "-estrecha");
 });
 
 test(titulo("MA05"), async ({ page: p, abrir }) => {
   const puerta = await abrir({});
-  for (const modo of ["no-esta", "falla", "lento"] as const) {
+  for (const modo of ["no-esta", "falla", "invalido", "lento"] as const) {
     puerta.marco = modo;
     await p.goto(`${puerta.url}/nc/`);
     await expect(volver(p)).toBeVisible({ timeout: 2_000 });

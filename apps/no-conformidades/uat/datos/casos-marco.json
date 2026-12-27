@@ -28,7 +28,7 @@
     "area": "Botón de aplicaciones",
     "audiencia": "usuario",
     "titulo": "Viendo como otra persona",
-    "criterio": "DADA una administradora que ve como otra persona, CUANDO abre el botón, ENTONCES tiene las aplicaciones de la persona vista, y sigue el aviso que dice quién mira y cómo salir.",
+    "criterio": "DADA una administradora que ve como otra persona, CUANDO abre el botón, ENTONCES tiene las aplicaciones de la persona vista, la franja dice quién mira y cómo salir, y no sale ningún correo.",
     "ref": "src/web/Cabecera.tsx · @dys/ui SelectorAplicaciones"
   },
   {
@@ -36,7 +36,7 @@
     "area": "Botón de aplicaciones",
     "audiencia": "usuario",
     "titulo": "Si la Lanzadera no contesta, la cabecera es la de siempre",
-    "criterio": "DADA una Lanzadera que no tiene los datos, falla o no contesta, CUANDO se abre No Conformidades, ENTONCES están desde el primer momento la marca enlazada y «Volver a la Lanzadera», sin avisos; y si luego contesta, aparece el botón.",
+    "criterio": "DADA una Lanzadera que no tiene los datos, falla, da algo inválido o no contesta, CUANDO se abre No Conformidades, ENTONCES están desde el primer momento la marca enlazada y «Volver a la Lanzadera», sin avisos; y si luego contesta, aparece el botón.",
     "ref": "src/web/Cabecera.tsx · @dys/ui SelectorAplicaciones"
   },
   {
