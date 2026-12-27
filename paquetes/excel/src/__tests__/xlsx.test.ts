@@ -62,6 +62,38 @@ it.each(["=1+1", "+34 600", "-5", "@nota"])("«%s» es un texto, no una fórmula
   ]);
 });
 
+it("con filas previas y otra hoja, cada una lleva su cabecera debajo de las suyas", async () => {
+  const app = Fastify();
+  app.get("/", (_request, reply) =>
+    responderXlsx(
+      reply,
+      [{ c0: "uno", c2: "2026-01-31" }],
+      "prueba.xlsx",
+      { ...LIBRO, previas: ["Título", "=1+1"] },
+      { hoja: "Otra", columnas: [{ cabecera: "Suya", tipo: "numero" }], filas: [{ c0: 7 }] },
+    ),
+  );
+  const res = await app.inject("/");
+  await app.close();
+  const libro = new ExcelJS.Workbook();
+  await libro.xlsx.load(res.rawPayload as unknown as ExcelJS.Buffer);
+  const [hoja, otra] = libro.worksheets;
+  if (!hoja || !otra) throw new Error("faltan hojas");
+  expect(libro.worksheets.map((h) => [h.name, h.rowCount])).toEqual([
+    ["Prueba", 4],
+    ["Otra", 2],
+  ]);
+  const primeras = [1, 2, 3, 4].map((n) => hoja.getCell(n, 1).value);
+  expect(primeras).toEqual(["Título", "=1+1", "Texto", "uno"]);
+  expect(hoja.getCell("A2").type).toBe(ExcelJS.ValueType.String);
+  expect(hoja.getCell("C4").value).toEqual(new Date("2026-01-31T00:00:00Z"));
+  expect([hoja.getCell("A1").font?.bold, hoja.getCell("A3").font.bold]).toEqual([undefined, true]);
+  expect(hoja.views[0]).toMatchObject({ state: "frozen", ySplit: 3 });
+  expect(hoja.autoFilter).toBe("A3:E3");
+  expect([otra.getCell("A1").value, otra.getCell("A2").value]).toEqual(["Suya", 7]);
+  expect(otra.views[0]).toMatchObject({ state: "frozen", ySplit: 1 });
+});
+
 it("el aviso del tope dice qué se exporta, cuántas caben y cuántas hay", () => {
   expect(errorDeTope(12_345, "expedientes")).toBe(
     "La exportación admite como máximo 10.000 expedientes y hay 12.345 con estos filtros. Acota la búsqueda.",
