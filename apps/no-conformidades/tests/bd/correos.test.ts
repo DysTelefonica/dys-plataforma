@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { createLogger } from "@dys/registro";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
@@ -24,6 +25,7 @@ const crear = (env: Record<string, string>) =>
       LANZADERA_JWKS: JSON.stringify(claves.jwks),
       CORREO_COPIA_OCULTA: OCULTA,
       CORREO_ERRORES: ERRORES,
+      CORREO_DESTINATARIOS: "reales",
       ...env,
     }),
     { logger, db: bd.db as never },
@@ -33,23 +35,24 @@ beforeAll(async () => {
   await sembrar(bd.db as never, "2026-03-15");
   claves = await crearClaves();
   app = await crear({});
-  enPruebas = await crear({ CORREO_EN_PRUEBAS: "1" });
+  enPruebas = await crear({ CORREO_DESTINATARIOS: "" });
 });
 afterAll(() => bd.cerrar());
 
-type Quien = { sub?: string; permiso?: string };
+type Quien = { sub?: string; permiso?: string; suplantacion?: object };
 const llamar = async (
   method: "GET" | "POST",
   url: string,
   payload?: object,
-  { sub = "3", permiso = "EsUsuarioCalidad" }: Quien = {},
+  { sub = "3", permiso = "EsUsuarioCalidad", suplantacion }: Quien = {},
   en = app,
 ) => {
   const res = await en.inject({
     method,
     url,
     headers: {
-      [CABECERA_PASE]: await firmarPase(claves, { [permiso]: true }, { sub }),
+      [CABECERA_PASE]: await firmarPase(claves, { [permiso]: true }, { sub, suplantacion }),
+      "x-confirmar-actuar": "1",
       "sec-fetch-site": "same-origin",
     },
     ...(payload && { payload }),
@@ -61,6 +64,9 @@ const cola = async () =>
     await sql<{ fila: Record<string, unknown> }>`SELECT to_jsonb(c) AS fila
       FROM correos_legacy.tbcorreosenviados c ORDER BY idcorreo`.execute(bd.db)
   ).rows.map((r) => r.fila);
+/** Un envío a mano, con su clave. */
+const enviar = (url: string, correo: object, en = app, quien?: Quien) =>
+  llamar("POST", `${url}/correo`, { intento: randomUUID(), ...correo }, quien, en);
 /** Las que añade `hacer`. */
 const nuevas = async (hacer: () => Promise<unknown>) => {
   const antes = (await cola()).length;
@@ -125,7 +131,7 @@ describe("enviar una no conformidad", () => {
       asunto: " Otro asunto ",
     };
     const [fila, ...mas] = await nuevas(async () =>
-      expect(await llamar("POST", "/api/nc-proyecto/4/correo", correo)).toEqual({
+      expect(await enviar("/api/nc-proyecto/4", correo)).toEqual({
         estado: 200,
         cuerpo: { enCola: true, aviso: null },
       }),
@@ -177,7 +183,7 @@ describe("enviar una no conformidad", () => {
       ],
     ] as const) {
       const filas = await nuevas(async () => {
-        const { estado, cuerpo } = await llamar("POST", "/api/nc-proyecto/4/correo", correo);
+        const { estado, cuerpo } = await enviar("/api/nc-proyecto/4", correo);
         expect([estado, cuerpo.campos]).toEqual([400, campos]);
       });
       expect(filas).toEqual([]);
@@ -239,10 +245,12 @@ it("en pruebas, solo a quien lo manda y sin copia, con el aviso; y los errores n
     copia: "prueba02@ejemplo.invalid",
     asunto: "x",
   };
-  const [fila] = await nuevas(() =>
-    llamar("POST", "/api/nc-proyecto/4/correo", correo, {}, enPruebas),
-  );
-  expect(fila).toMatchObject({ destinatarios: propio, destinatariosconcopia: null });
+  const [fila] = await nuevas(() => enviar("/api/nc-proyecto/4", correo, enPruebas));
+  expect(fila).toMatchObject({
+    destinatarios: propio,
+    destinatariosconcopia: null,
+    destinatariosconcopiaoculta: null,
+  });
   expect(fila?.cuerpo).toContain("AVISO DE PERIODO DE PRUEBAS");
 });
 
@@ -282,5 +290,84 @@ it("un error inesperado se avisa, y la persona recibe el de siempre", async () =
     destinatariosconcopiaoculta: null,
     asunto: "Error en NO CONFORMIDADES Persona Prueba03",
   });
-  expect(fila?.cuerpo).toMatch(/^PANTALLA DEL ERROR: GET \/api\/tipos\r\nDETALLE: /);
+  // Con qué buscarlo, y nada de lo que diga el error: puede traer datos o la conexión.
+  expect(fila?.cuerpo).toMatch(
+    /^PANTALLA DEL ERROR: GET \/api\/tipos\r\nTIPO: \w+ 42P01\r\nPETICIÓN: \S+\. El detalle está en el registro del servidor\.$/,
+  );
+});
+
+it("repetir un envío o un aviso no pone otra fila; si falla, sí se puede repetir", async () => {
+  const correo = {
+    para: "prueba01@ejemplo.invalid",
+    copia: "",
+    asunto: "x",
+    intento: randomUUID(),
+  };
+  const mandar = () => llamar("POST", "/api/nc-proyecto/4/correo", correo);
+  // Sin la cola falla, y se dice: con la misma clave se puede repetir.
+  await sql`ALTER TABLE correos_legacy.tbcorreosenviados RENAME TO otra`.execute(bd.db);
+  try {
+    expect((await mandar()).estado).toBe(500);
+  } finally {
+    await sql`ALTER TABLE correos_legacy.otra RENAME TO tbcorreosenviados`.execute(bd.db);
+  }
+  const filas = await nuevas(async () => {
+    const respuestas = [...(await Promise.all([mandar(), mandar()])), await mandar()];
+    expect(respuestas.map((r) => r.estado)).toEqual([200, 200, 200]);
+  });
+  expect(filas).toHaveLength(1);
+  expect((await enviar("/api/nc-proyecto/4", { ...correo, intento: "no" })).estado).toBe(400);
+
+  const id = await proyecto(true);
+  const otraApp = await crear({});
+  const avisar = () => llamar("POST", `/api/nc-proyecto/${id}/aviso-alta`, undefined, {}, otraApp);
+  expect(await nuevas(() => Promise.all([avisar(), avisar()]))).toHaveLength(1);
+  expect(await nuevas(avisar)).toEqual([]);
+});
+
+it("actuando como otra persona, firma quien actúa de verdad", async () => {
+  const quien = {
+    sub: "4",
+    suplantacion: { modo: "actuar", actor: { sub: "3", nombre: "Persona Prueba03" } },
+  };
+  const correo = { para: "prueba01@ejemplo.invalid", copia: "", asunto: "x" };
+  const [fila] = await nuevas(async () =>
+    expect((await enviar("/api/nc-proyecto/4", correo, app, quien)).estado).toBe(200),
+  );
+  expect(fila).toMatchObject({ originador: "prueba03" });
+});
+
+it.each([
+  ["falta", undefined, true],
+  ["está mal escrito", "Reales", true],
+  ["dice «reales»", "reales", false],
+])("si el ajuste de los destinatarios %s", (_caso, valor, enPruebas) => {
+  const { correo } = loadConfig({ NODE_ENV: "test", CORREO_DESTINATARIOS: valor });
+  expect(correo.enPruebas).toBe(enPruebas);
+});
+
+it("basta con el permiso de añadir: leer, cambiar y borrar dan error", async () => {
+  await sql`CREATE ROLE solo_encola`.execute(bd.db);
+  await sql`GRANT USAGE ON SCHEMA correos_legacy TO solo_encola`.execute(bd.db);
+  await sql`GRANT INSERT ON correos_legacy.tbcorreosenviados TO solo_encola`.execute(bd.db);
+  const como = (orden: string) =>
+    bd.db.transaction().execute(async (trx) => {
+      await sql`SET LOCAL ROLE solo_encola`.execute(trx);
+      await sql.raw(orden).execute(trx);
+    });
+  const COLA = "correos_legacy.tbcorreosenviados";
+  try {
+    await como(`INSERT INTO ${COLA} (asunto, cuerpohtml) VALUES ('x', 0)`);
+    for (const orden of [
+      `SELECT 1 FROM ${COLA}`,
+      `UPDATE ${COLA} SET asunto = 'y'`,
+      `DELETE FROM ${COLA}`,
+      `INSERT INTO ${COLA} (asunto) VALUES ('x') RETURNING idcorreo`,
+    ]) {
+      await expect(como(orden), orden).rejects.toMatchObject({ code: "42501" });
+    }
+  } finally {
+    await sql`DROP OWNED BY solo_encola`.execute(bd.db);
+    await sql`DROP ROLE solo_encola`.execute(bd.db);
+  }
 });

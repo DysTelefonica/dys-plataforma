@@ -31,6 +31,8 @@ export const correoSchema = z.object({
   asunto: z.string().trim().min(1).max(255),
 });
 export type Correo = z.infer<typeof correoSchema>;
+/** Lo que se manda: `intento` es el mismo al repetirlo, y entonces no se pone en la cola otra vez. */
+export const envioSchema = correoSchema.extend({ intento: z.uuid() });
 
 /** `GET .../correo`: con lo que se abre la ventana. */
 export const propuestaCorreoSchema = z.object({
