@@ -37,6 +37,11 @@ El alta, solo para Calidad y administradores (contratos en `src/shared/alta-proy
 - `GET /api/expedientes`: la búsqueda de expedientes, por identificador, nemotécnico o título (`q`) y por responsable de Calidad (`calidad`), en páginas.
 - `POST /api/nc-proyecto`: crea la no conformidad y responde 201 con su `id` y su `codigo`. Si falta algo o no es válido, responde 400 con todo a la vez: `campos` lleva un mensaje por cada campo. Si quien la crea no tiene usuario de red, responde 409 y no guarda nada.
 
+El alta de una vinculada a otra, solo para Calidad y administradores (contrato en `src/shared/vinculada-proyecto.ts`):
+
+- `GET /api/nc-proyecto/:id/vinculada`: lo que necesita su formulario de la original `:id`. `valores` son los cuatro campos que se eligen, tal como empiezan; `expediente`, el de la original, y `copiado`, lo que se va a copiar de ella.
+- `POST /api/nc-proyecto/:id/vinculada`, con `idExpediente`, `descripcion`, `fechaApertura` y `detectadoPor`: la crea y responde 201 con su `id` y su `codigo`. El responsable de Calidad y el jefe de proyecto son los del expediente. Copia de la original, que no cambia, el resto de los datos, el estado, la nota y las acciones con sus tareas; no los documentos, los riesgos ni las replanificaciones. Lo que falta o no vale, 400, como en el alta; la apertura tampoco puede ser anterior a la de la original. Si la original está borrada, las dos rutas responden 409.
+
 La edición de los datos generales, solo para Calidad y administradores (contratos en `src/shared/edicion-proyecto.ts`):
 
 - `GET /api/nc-proyecto/:id/edicion`: los campos del alta como están guardados (`valores`), el expediente y, en `vinculadaA`, la original si es una vinculada. En ese caso, la causa, el tipo, la entidad responsable, el vehículo y el control de eficacia son los que tiene ahora la original.

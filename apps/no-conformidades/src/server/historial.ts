@@ -48,6 +48,34 @@ const CAMPOS = {
   CodConcesionAsociada: "valor",
 } as const;
 
+/** Los de una acción correctiva (ACProyecto.cls:698-720) y los de una tarea (ARProyecto.cls:307-329). */
+const CAMPOS_ACCION = {
+  IDAccionCorrectiva: "valor",
+  IDNoConformidad: "valor",
+  NAccion: "valor",
+  AccionCorrectiva: "valor",
+  FechaAccionCorrectiva: "fecha",
+  ESTADO: "valor",
+  FechaInicialMinima: "fecha",
+  FechaFinalUltima: "fecha",
+  FechaFinPrevistaUltima: "fecha",
+  Notas: "valor",
+  Responsable: "valor",
+} as const;
+const CAMPOS_TAREA = {
+  IDAccionRealizada: "valor",
+  IDAccionCorrectiva: "valor",
+  NAccion: "valor",
+  AccionRealizada: "valor",
+  FechaAccionRealizada: "fecha",
+  FechaInicio: "fecha",
+  FechaFinPrevista: "fecha",
+  FechaFinReal: "fecha",
+  Estado: "valor",
+  Notas: "valor",
+  Responsable: "valor",
+} as const;
+
 type Campo = keyof typeof CAMPOS;
 type Columna = Lowercase<Campo>;
 const NOMBRES = Object.keys(CAMPOS) as Campo[];
@@ -55,6 +83,9 @@ const columnaDe = (campo: Campo) => campo.toLowerCase() as Columna;
 
 /** Una NC de proyecto como la necesita su histórico; las fechas, AAAA-MM-DD. */
 export type FilaNc = Record<Columna, string | number | null>;
+/** Una acción o una tarea como las da `to_jsonb`: la fecha, AAAA-MM-DD, puede llevar detrás la hora. */
+export type FilaAccion = Record<Lowercase<keyof typeof CAMPOS_ACCION>, string | number | null>;
+export type FilaTarea = Record<Lowercase<keyof typeof CAMPOS_TAREA>, string | number | null>;
 
 /**
  * La NC, bloqueada hasta que acabe la transacción; `undefined` si no existe. Se lee antes de cambiarla y, para el
@@ -83,25 +114,52 @@ export async function leerNcBloqueada(
   return rows[0];
 }
 
-function valorDe(fila: FilaNc, campo: Campo): string {
-  const valor = fila[columnaDe(campo)];
-  if (valor === null || valor === "") return "NULL";
-  if (CAMPOS[campo] === "siNo") return valor === 0 ? "Falso" : "Verdadero";
-  if (CAMPOS[campo] === "fecha") return String(valor).split("-").reverse().join("/");
+type Tipo = "valor" | "siNo" | "fecha";
+type Fila = Record<string, string | number | null>;
+
+function valorDe(fila: Fila, campo: string, tipo: Tipo): string {
+  const valor = fila[campo.toLowerCase()] ?? "";
+  if (valor === "") return "NULL";
+  if (tipo === "siNo") return valor === 0 ? "Falso" : "Verdadero";
+  if (tipo === "fecha") {
+    // Como `CStr` con la configuración de España: sin la hora si es medianoche y sin el cero de delante.
+    const [fecha = "", hora = "00:00:00"] = String(valor).split(/[T ]/);
+    const diaMesAno = fecha.split("-").reverse().join("/");
+    return hora === "00:00:00" ? diaMesAno : `${diaMesAno} ${hora.replace(/^0/, "")}`;
+  }
   return String(valor);
 }
 
-/** El texto que el Access guarda en el histórico: todos los campos en un alta (`antes` nulo); si no, los que cambian. */
-export function textoHistorialNc(antes: FilaNc | null, despues: FilaNc): string {
-  const que = despues.esnoconformidad === 0 ? "Observación" : "No Conformidad";
-  const lineas = NOMBRES.flatMap((campo) => {
-    const nuevo = valorDe(despues, campo);
+/**
+ * El texto que el Access guarda en el histórico (FuncionesGenerales.bas:895-1000): todos los campos en un alta (`antes`
+ * nulo); si no, los que cambian.
+ */
+function textoHistorial(
+  campos: Record<string, Tipo>,
+  que: string,
+  antes: Fila | null,
+  despues: Fila,
+): string {
+  const lineas = Object.entries(campos).flatMap(([campo, tipo]) => {
+    const nuevo = valorDe(despues, campo, tipo);
     if (!antes) return [`${campo}:${nuevo}`];
-    const viejo = valorDe(antes, campo);
+    const viejo = valorDe(antes, campo, tipo);
     return viejo === nuevo ? [] : [`${campo}_Inicial:${viejo}|${campo}_Final:${nuevo}`];
   });
   return ["", `${antes ? "Edición" : "Alta"} de ${que}`, ...lineas].join("\r\n");
 }
+
+export const textoHistorialNc = (antes: FilaNc | null, despues: FilaNc): string =>
+  textoHistorial(
+    CAMPOS,
+    despues.esnoconformidad === 0 ? "Observación" : "No Conformidad",
+    antes,
+    despues,
+  );
+export const textoHistorialAccion = (antes: FilaAccion | null, despues: FilaAccion): string =>
+  textoHistorial(CAMPOS_ACCION, "Acción Correctiva", antes, despues);
+export const textoHistorialTarea = (antes: FilaTarea | null, despues: FilaTarea): string =>
+  textoHistorial(CAMPOS_TAREA, "Acción Realizada", antes, despues);
 
 export type EntradaHistorial = {
   /** El identificador, en la Lanzadera, de quien hace el cambio. */
