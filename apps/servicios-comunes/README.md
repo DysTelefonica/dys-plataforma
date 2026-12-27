@@ -124,7 +124,7 @@ La pantalla usa el marco común de `paquetes/ui` (`src/web/marco.tsx`): la misma
 - **Aplicaciones del botón.** Las pide la propia página a `GET /api/marco`, en la raíz del mismo dominio (la Lanzadera), con la función `consultarMarco` de `@dys/ui/marco`. Si no contesta en 3 segundos, falla o responde algo inválido, la cabecera enseña la marca y «Volver a la Lanzadera», el menú conserva sus secciones y no hay ningún aviso: la página no depende de esa respuesta. En una suplantación, la Lanzadera contesta por la persona vista.
 - **Suplantación.** La franja común dice a quién se ve o como quién se actúa y enlaza a la Lanzadera, donde se sale; la nota de la pantalla conserva las reglas propias del tablero y del catálogo y dice quién ha entrado. La cabecera no cambia la contraseña ni cierra la sesión: es de la Lanzadera.
 - **Alturas.** La cabecera (y la franja) se quedan arriba. Lo que se ancla a la ventana, como el panel de una tarea y el panel de control del catálogo, descuenta su altura con `--tope` (`styles.css`).
-- **Pruebas.** Las de la web (`vitest.web.config.ts`) fijan `BASE_URL` a `/desarrollo/`, como `vite.config.ts`, para que las direcciones que pintan sean las reales. La UAT (`uat/vista-marco.spec.ts`) pide a la puerta de pruebas `/api/marco` como la Lanzadera y simula con Playwright que no está, falla, es inválida o tarda.
+- **Pruebas.** Las de la web (`AJUSTES_WEB`, en `vitest.web.config.ts`) fijan `BASE_URL` a `/desarrollo/`, como `vite.config.ts`, para que las direcciones que pintan sean las reales. La UAT (`uat/vista-marco.spec.ts`) pide a la puerta de pruebas `/api/marco` como la Lanzadera y simula con Playwright que no está, falla, es inválida o tarda.
 
 ## Catálogo de funciones
 
