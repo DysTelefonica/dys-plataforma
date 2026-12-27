@@ -298,7 +298,8 @@ export const conFichero = (
       await sql`UPDATE ${tabla(donde)} SET nombreanexo = ${archivo}
         WHERE iddocumento = ${id}`.execute(trx);
       await almacenar(id, archivo, elegido, subcarpeta);
-      // DO:244-246: solo el título, pero aquí sí consta de qué NC o tarea es (D-41). En auditoría, el Access no lo anota.
+      // DO:244-246: solo el título, pero aquí sí consta de qué NC o tarea es (D-41). En auditoría, el Access no
+      // anota nada: hacerlo es una mejora de la web.
       const que = dueno.de === "idnc" ? "NC" : "AR";
       const entrada = { ...dueno, titulo: `Alta de Documento de ${que} de ${deQue}`, linea: null };
       return { documento: { id, titulo, archivo }, entrada };

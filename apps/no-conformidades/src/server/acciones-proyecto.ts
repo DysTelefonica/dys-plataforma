@@ -165,7 +165,10 @@ async function comprobar(
     : ofrecidos;
   const { elegido, rechazado } = elegirResponsable(responsables, pedido, cambia("responsable"));
   if (rechazado) campos.responsable = MENSAJES_ACCION.responsable;
-  if (propuesto !== undefined && pedido === "") campos.responsable = SIN_RESPONSABLE;
+  // Una antigua que ya estaba sin responsable se puede cambiar en lo demás.
+  if (propuesto !== undefined && pedido === "" && cambia("responsable")) {
+    campos.responsable = SIN_RESPONSABLE;
+  }
   if (!campos.accion && cambia("accion")) {
     // OA:17-55 y 75-98: sin distinguir mayúsculas. Se compara el texto que se va a guardar.
     const { rows } = await sql`SELECT 1 FROM ${tabla(acciones)}
