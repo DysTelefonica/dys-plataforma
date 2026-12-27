@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import ExcelJS from "exceljs";
 import { captura, test, titulo } from "./ayudas.js";
 
 // La semilla: tareas pendientes, las de las NC 5 (vence hoy), 7 y 16; por revisar, las NC 1, 2, 10, 11, 13 y 14.
@@ -178,6 +179,7 @@ test(titulo("SE06"), async ({ page: p, abrirConBase }) => {
     "Cierre previsto",
   ]);
   await expect(p.locator("tbody tr")).toContainText(["Observación"]);
+  await expect(p.getByRole("button", { name: /Exportar a Excel/ })).toHaveCount(0);
   await captura(p, "SE06", "-a-tareas");
   await campo(p, "Estado").selectOption("Todas");
   await campo(p, "Auditoría").selectOption({ index: 2 });
@@ -196,4 +198,25 @@ test(titulo("SE06"), async ({ page: p, abrirConBase }) => {
   await expect(chips(p)).toHaveText(["Responsable: Persona Prueba03"]);
   await p.goto(`${(await abrirConBase(TECNICO)).url}/nc/seguimiento-auditorias`);
   await expect(p.getByRole("alert")).toContainText("Las auditorías solo las ven Calidad");
+});
+
+test(titulo("SE07"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(CALIDAD);
+  await p.goto(`${url}/nc/seguimiento`);
+  await salen(p, ["NC0007", "NC0005"]);
+  const boton = p.getByRole("button", { name: "Exportar a Excel" });
+  const [descarga] = await Promise.all([p.waitForEvent("download"), boton.click()]);
+  expect(descarga.suggestedFilename()).toMatch(/^Tareas_Filtradas_\d{4}_\d{2}_\d{2}\.xlsx$/);
+  const libro = new ExcelJS.Workbook();
+  await libro.xlsx.readFile(await descarga.path());
+  expect(libro.worksheets[0]?.getColumn(2).values.slice(2)).toEqual(["NC0007", "NC0005"]);
+  await captura(p, "SE07");
+  await p.route("**/exportar.xlsx?*", (r) => r.abort());
+  await boton.click();
+  await expect(p.getByRole("alert")).toHaveText("No se ha podido exportar. Vuelva a intentarlo.");
+  // Sin tareas no hay nada que exportar, y la revisión de estados no se exporta.
+  await p.goto(`${(await abrirConBase(TECNICO)).url}/nc/seguimiento`);
+  await expect(boton).toBeDisabled();
+  await pestana(p, "Revisión de estados").click();
+  await expect(boton).toHaveCount(0);
 });

@@ -1,4 +1,5 @@
 import { createLogger } from "@dys/registro";
+import ExcelJS from "exceljs";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -218,4 +219,58 @@ it("permisos y parámetros", async () => {
   }
   expect((await pedir("proyecto/tareas?estado=OTRO")).statusCode).toBe(400);
   expect((await pedir("proyecto/revision?orden=1")).statusCode).toBe(400);
+});
+
+describe("el Excel de las tareas de proyecto", () => {
+  const RUTA = "proyecto/tareas/exportar.xlsx";
+  const hojaDe = async (consulta: string, pase?: Pase) => {
+    const res = await pedir(`${RUTA}${consulta}`, pase);
+    expect(res.statusCode).toBe(200);
+    const libro = new ExcelJS.Workbook();
+    await libro.xlsx.load(res.rawPayload as unknown as ExcelJS.Buffer);
+    const hoja = libro.worksheets[0];
+    if (!hoja) throw new Error("sin hoja");
+    const filas = Array.from({ length: hoja.rowCount }, (_, i) =>
+      Array.from({ length: 9 }, (_, j) => hoja.getCell(i + 1, j + 1).value),
+    );
+    return { res, hoja, filas };
+  };
+
+  it("lleva las nueve columnas del Access (FuncionesGenerales.bas:3965-4043)", async () => {
+    const { res, hoja, filas } = await hojaDe("?estado=PENDIENTES&calidad=3", TECNICO);
+    expect(res.headers["content-disposition"]).toBe(
+      `attachment; filename="Tareas_Filtradas_${HOY.replaceAll("-", "_")}.xlsx"`,
+    );
+    expect(hoja.name).toBe(HOY.split("-").reverse().join("_"));
+    const fecha = (d: string) => new Date(`${d}T00:00:00Z`);
+    const comunes = ["PRUEBA UNO", "01", "Tarea de prueba 1", "Persona Prueba01"];
+    expect(filas[0]).toEqual([
+      "Nemotécnico",
+      "NC",
+      "Nº Tarea",
+      "Tarea",
+      "Responsable",
+      "Estado",
+      "Fecha inicio",
+      "Fecha prev. cierre",
+      "Tipo NC",
+    ]);
+    expect(filas.slice(1).map((f) => [f[0], f[2], f[3], f[4]])).toEqual([comunes, comunes]);
+    expect(filas.slice(1).map((f) => [f[1], f[5], f[7]])).toEqual([
+      ["NC0007", "Pendiente de replanificar", fecha(dia(-1))],
+      ["NC0005", "Activa", fecha(dia(0))],
+    ]);
+    expect(filas[1]?.[8]).toBe("Tipo de prueba 1");
+  });
+
+  it("lleva todas las de la lista, no solo una página", async () => {
+    const { filas } = await hojaDe("");
+    expect(filas.length - 1).toBe((await tareas("proyecto/tareas?size=1")).total);
+  });
+
+  it("rechaza lo que no conoce, y las de auditoría no se exportan", async () => {
+    expect((await pedir(`${RUTA}?page=2`)).statusCode).toBe(400);
+    expect((await pedir("auditoria/tareas/exportar.xlsx")).statusCode).toBe(404);
+    expect((await app.inject(`/api/seguimiento/${RUTA}`)).statusCode).toBe(401);
+  });
 });

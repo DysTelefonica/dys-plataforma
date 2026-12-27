@@ -70,12 +70,16 @@ const pedir = async <T>(
 export const fetchDocumento = async (base: string, id: number): Promise<Blob> =>
   (await responder(`/api/${base}/documentos/${id}`)).blob();
 
-/** El .xlsx de la búsqueda, con el nombre que le da el servidor. */
-export async function fetchExcelNc(peticion: URLSearchParams) {
-  const respuesta = await responder(`/api/nc-proyecto/exportar.xlsx?${peticion}`);
+/** Un .xlsx, con el nombre que le da el servidor. */
+async function fetchExcel(ruta: string) {
+  const respuesta = await responder(ruta);
   const nombre = /filename="([^"]+)"/.exec(respuesta.headers.get("Content-Disposition") ?? "")?.[1];
-  return { blob: await respuesta.blob(), nombre: nombre ?? "no-conformidades-proyecto.xlsx" };
+  return { blob: await respuesta.blob(), nombre: nombre ?? "no-conformidades.xlsx" };
 }
+export const fetchExcelNc = (peticion: URLSearchParams) =>
+  fetchExcel(`/api/nc-proyecto/exportar.xlsx?${peticion}`);
+export const fetchExcelTareas = (peticion: URLSearchParams) =>
+  fetchExcel(`/api/seguimiento/proyecto/tareas/exportar.xlsx?${peticion}`);
 
 export const fetchMe = (): Promise<Me> => pedir("/api/me", meSchema);
 
