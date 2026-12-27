@@ -439,7 +439,7 @@ function EliminarAccion({ accion, cerrar }: { accion: Accion; cerrar: () => void
       titulo={`¿Eliminar la acción ${accion.numero}?`}
       guardada={guardada}
       pregunta={(g) => preguntaAccion(g.valores.accion, g.tareas.length, g)}
-      borrar={(g) => borrarAccion(me, nc.id, accion.id, { ...g.valores, tareas: g.tareas })}
+      borrar={(g) => borrarAccion(me, nc.id, accion.id, { ...g.valores, huella: g.huella })}
       hecho="Acción eliminada."
       cerrar={cerrar}
     />
@@ -464,7 +464,7 @@ function EliminarTarea({
       titulo={`¿Eliminar la tarea ${accion.numero}.${tarea.numero}?`}
       guardada={guardada}
       pregunta={(g) => preguntaTarea(g.valores.tarea, g)}
-      borrar={(g) => borrarTarea(me, nc.id, tarea.id, g.valores)}
+      borrar={(g) => borrarTarea(me, nc.id, tarea.id, { ...g.valores, huella: g.huella })}
       hecho="Tarea eliminada."
       cerrar={cerrar}
     />

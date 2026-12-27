@@ -4,7 +4,7 @@ import {
   edicionAccionSchema,
   type ValoresAccion,
 } from "../shared/acciones-proyecto";
-import type { BaseBorradoAccion } from "../shared/borrado-acciones-proyecto";
+import type { BaseBorradoAccion, BaseBorradoTarea } from "../shared/borrado-acciones-proyecto";
 import type { ValoresControl } from "../shared/control-eficacia";
 import type { DocumentoEliminado } from "../shared/documentos-proyecto";
 import { documentoSchema } from "../shared/ficha-proyecto";
@@ -24,18 +24,18 @@ const guardadaSchema = z.object({
   estadoAntes: z.string().nullable(),
   estado: z.string().nullable(),
 });
-const cuantos = { documentos: z.number(), replanificaciones: z.number() };
+const suyo = { documentos: z.number(), replanificaciones: z.number(), huella: z.string() };
 const edicionAccion = z.object({
   numero: z.number(),
   valores: edicionAccionSchema.shape.base,
   tareas: z.array(z.number()),
-  ...cuantos,
+  ...suyo,
 });
 const edicionTarea = z.object({
   numero: z.number(),
   accion: z.object({ id: z.number(), numero: z.number() }),
   valores: edicionTareaSchema.shape.base,
-  ...cuantos,
+  ...suyo,
 });
 const eliminadoSchema = z.object({ ficheroEliminado: z.boolean(), aviso: z.string().nullable() });
 const vinculadasSchema = z.object({
@@ -91,7 +91,7 @@ export const editarTarea = (
   evidencia?: Evidencia,
 ) =>
   escribir(me, "PUT", `${de(nc)}/tareas/${tarea}`, conEvidencia(cuerpo, evidencia), guardadaSchema);
-export const borrarTarea = (me: Me, nc: number, tarea: number, base: ValoresTarea) =>
+export const borrarTarea = (me: Me, nc: number, tarea: number, base: BaseBorradoTarea) =>
   escribir(me, "DELETE", `${de(nc)}/tareas/${tarea}`, { base }, guardadaSchema);
 
 export const grabarControl = (
