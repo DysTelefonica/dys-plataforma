@@ -69,7 +69,11 @@ export const suplantacionHistorialSchema = z.object({
 });
 export type SuplantacionHistorial = z.infer<typeof suplantacionHistorialSchema>;
 
-export const historialSchema = z.object({ suplantaciones: z.array(suplantacionHistorialSchema) });
+export const historialSchema = z.object({
+  suplantaciones: z.array(suplantacionHistorialSchema),
+  /** Desde cuándo se registran las entradas en aplicaciones; antes de eso no hay datos. `null` si aún no hay ninguna. */
+  aplicacionesDesde: z.string().nullable(),
+});
 export type Historial = z.infer<typeof historialSchema>;
 
 export const personasSchema = z.object({
