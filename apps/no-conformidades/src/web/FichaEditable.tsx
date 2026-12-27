@@ -5,7 +5,7 @@ import type { Me } from "../shared/me";
 import { abrirNc, type NcAbierta } from "./edicion-ficha";
 import { type Pestana, Pestanas } from "./FichaPartes";
 import { Hecho, type LoHecho } from "./Hecho";
-import { PreguntaAlSalir, SinGrabar, useHaySinGrabar } from "./SinGrabar";
+import { PreguntaAlSalir, SinGrabar, useHaySinGrabar, useSeGraba } from "./SinGrabar";
 
 /* Lo que comparten las pantallas que graban desde una lista o una ficha: quién es, si puede y qué se ha hecho. */
 
@@ -128,6 +128,7 @@ export function PestanasFicha({
 }) {
   const { pestana, irA } = useFicha();
   const sucia = useHaySinGrabar();
+  const grabando = useSeGraba();
   const [destino, setDestino] = useState<string>();
   // Por su identificador: al cambiar la ficha puede haber una más o una menos.
   const elegida = Math.max(
@@ -142,7 +143,9 @@ export function PestanasFicha({
         elegida={elegida}
         alElegir={(i) => i !== elegida && (salir ?? irA)(id(i))}
         impedir={(i) => {
-          if (salir || !sucia || i === elegida) return false;
+          if (salir || i === elegida) return false;
+          if (grabando) return true;
+          if (!sucia) return false;
           setDestino(id(i));
           return true;
         }}

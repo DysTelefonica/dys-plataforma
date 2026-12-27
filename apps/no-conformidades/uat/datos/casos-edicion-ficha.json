@@ -44,7 +44,7 @@
     "area": "Errores",
     "audiencia": "usuario",
     "titulo": "No se pierde ni se repite nada",
-    "criterio": "DADA la ventana de una acción con algo escrito, CUANDO se cierra, se va atrás, la rechaza el servidor o se cae la red, ENTONCES se pregunta o se dice el motivo y lo escrito sigue; un doble clic graba una sola vez.",
+    "criterio": "DADA la ventana de una acción con algo escrito, CUANDO se cierra, se va atrás, la rechaza el servidor o se cae la red, ENTONCES se pregunta o se dice el motivo y lo escrito sigue; un doble clic graba una sola vez y no se sale mientras se graba.",
     "ref": "src/web/Formulario.tsx, src/web/FichaEditable.tsx"
   },
   {

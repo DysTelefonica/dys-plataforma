@@ -4,7 +4,7 @@ import type { ExpedienteElegible } from "../shared/alta-proyecto";
 import type { Me } from "../shared/me";
 import { cambiarDatos, type Datos, type Errores } from "./alta";
 import { ErrorApi } from "./api";
-import { useSinGrabar } from "./SinGrabar";
+import { useGrabando, useSinGrabar } from "./SinGrabar";
 
 /** Lo que cuenta o enseña las no conformidades y las auditorías: con una nueva o cambiada, hay que pedirlo otra vez. */
 export const LISTAS = [
@@ -61,6 +61,7 @@ export function useFormulario<V extends Record<string, string>, E, R>({
     },
   });
 
+  const grabado = useGrabando(isPending);
   const { valores } = datos;
   const viendo = me.suplantacion?.modo === "ver";
   const sinPreguntar = useSinGrabar(Object.keys(puesto).some((c) => valores[c] !== puesto[c]));
@@ -99,6 +100,7 @@ export function useFormulario<V extends Record<string, string>, E, R>({
       enviado.current = true;
       mutate(listo, {
         onSuccess: (respuesta) => {
+          grabado();
           sinPreguntar();
           alGrabar(respuesta);
         },

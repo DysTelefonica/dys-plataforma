@@ -329,6 +329,29 @@ test(titulo("EA08"), async ({ page: p, abrirConBase }) => {
   await expect(p).toHaveURL(`${url}/nc/proyecto/6`);
   await expect(p.getByRole("tab", { name: /^Notas/ })).toHaveAttribute("aria-selected", "true");
   await expect(p.getByText("Sin grabar.")).toHaveCount(0);
+
+  // Mientras graba no se sale por ningún lado, ni se dice que se pierde.
+  await p.goto(`${url}/nc/proyecto/4`);
+  await p.getByRole("link", { name: "Editar", exact: true }).click();
+  await campo(p, "Descripción").fill("Con la respuesta tarde.");
+  let seguir = () => {};
+  const espera = new Promise<void>((listo) => {
+    seguir = listo;
+  });
+  await p.route("**/api/nc-proyecto/4", async (r) => {
+    if (r.request().method() === "PUT") await espera;
+    await r.continue();
+  });
+  await boton(p, "Grabar").click();
+  await expect(boton(p, "Grabando…")).toBeDisabled();
+  await expect(boton(p, "Cancelar")).toBeDisabled();
+  await p.getByRole("tab", { name: /^Notas/ }).click();
+  await p.goBack();
+  await expect(p).toHaveURL(`${url}/nc/proyecto/4/editar`);
+  await expect(dialogo(p)).toHaveCount(0);
+  await expect(campo(p, "Descripción")).toHaveValue("Con la respuesta tarde.");
+  seguir();
+  await guardada(p, 4, "NC0004");
 });
 
 test(titulo("EA09"), async ({ page: p, abrirConBase }) => {
