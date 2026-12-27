@@ -38,7 +38,7 @@ const DETECTADO = DETECTADO_POR.map((valor) => ({
 }));
 
 /** Lo que cuenta o enseña las no conformidades de proyecto: con una nueva, hay que pedirlo otra vez. */
-const LISTAS = [
+export const LISTAS = [
   "nc-proyecto",
   "opciones-nc",
   "seguimiento",
@@ -48,14 +48,21 @@ const LISTAS = [
 ];
 
 /** Por qué no se ha grabado, cuando no es por un campo. */
-export function Fallo({ error }: { error: unknown }) {
+export function Fallo({
+  error,
+  comprobar = "la no conformidad no se ha creado",
+}: {
+  error: unknown;
+  /** Lo que hay que mirar antes de repetir, si no se sabe qué ha pasado. */
+  comprobar?: string;
+}) {
   const { estado, texto } = error instanceof ErrorApi ? error : {};
   if (estado === 401) return <SesionCaducada />;
   return (
     <p className="note red" role="alert">
       <b>{texto ?? "No ha llegado la respuesta del servidor."}</b>
       {!texto &&
-        " Lo que ha escrito sigue aquí. Antes de grabar otra vez, compruebe en otra pestaña que la no conformidad no se ha creado."}
+        ` Lo que ha escrito sigue aquí. Antes de grabar otra vez, compruebe en otra pestaña que ${comprobar}.`}
     </p>
   );
 }

@@ -55,18 +55,18 @@ test(titulo("FI01"), async ({ page: p, abrirConBase }) => {
   );
   await captura(p, "FI01", "-b-acciones");
   await pestana(p, "Control de eficacia").click();
-  await expect(panel(p)).toContainText("Todavía no se ha registrado.");
+  await expect(p.getByLabel("Fecha del control")).toHaveValue("");
   await captura(p, "FI01", "-c-eficacia");
   await pestana(p, "Replanificaciones").click();
   await expect(panel(p).getByRole("row", { name: /^2\.1 Tarea de prueba 1/ })).toHaveCount(2);
   await captura(p, "FI01", "-d-replanificaciones");
   await pestana(p, "Notas").click();
-  await expect(panel(p)).toHaveText("Nota de prueba de la NC 4.");
+  await expect(p.getByLabel("Nota", { exact: true })).toHaveValue("Nota de prueba de la NC 4.");
   await captura(p, "FI01", "-e-notas");
   await pestana(p, "Documentos").click();
-  await expect(panel(p).getByRole("listitem")).toHaveText([
-    "Documento de prueba 1 NC0004_01.pdf",
-    "Documento de prueba 2 NC0004_AR0411_01.pdf",
+  await expect(panel(p).locator("tbody tr")).toHaveText([
+    /^Documento de prueba 1 No conformidadNC0004_01\.pdf/,
+    /^Documento de prueba 2 Tarea 1\.1NC0004_AR0411_01\.pdf/,
   ]);
   await captura(p, "FI01", "-f-documentos");
 });
@@ -75,13 +75,13 @@ test(titulo("FI02"), async ({ page: p, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
   await p.goto(`${url}/nc/proyecto/16`);
   await expect(codigo(p, "NC0016")).toBeVisible();
-  const aviso = p.locator("main .note");
+  const aviso = p.locator("main .note.amb");
   await expect(aviso).toContainText(
     "Vinculada a NC0007, cuyo estado es: En ejecución fuera de plazo",
   );
   await captura(p, "FI02", "-a-vinculada");
   await pestana(p, "Notas").click();
-  await expect(panel(p)).toHaveText("Nota de prueba de la NC 7.");
+  await expect(panel(p)).toContainText("Nota de prueba de la NC 7.");
   await aviso.getByRole("link", { name: "NC0007" }).click();
   await expect(codigo(p, "NC0007")).toBeVisible();
   await expect(aviso).toHaveCount(0);
@@ -98,6 +98,7 @@ test(titulo("FI03"), async ({ page: p, abrirConBase }) => {
     "Historial",
     "Informe Word Próximamente",
     "Enviar por correo Próximamente",
+    "Habilitar",
   ]);
   await captura(p, "FI03", "-a-calidad");
 
@@ -212,7 +213,7 @@ test(titulo("FI09"), async ({ page: p, abrirConBase }) => {
   await p.goto(`${url}/nc/proyecto/4`);
   await pestana(p, "Documentos").click();
   const boton = (n: number) =>
-    panel(p).getByRole("button", { name: new RegExp(`^Documento de prueba ${n} `) });
+    panel(p).getByRole("button", { name: `Documento de prueba ${n}`, exact: true });
   const [descarga] = await Promise.all([p.waitForEvent("download"), boton(1).click()]);
   expect(descarga.suggestedFilename()).toBe("NC0004_01.pdf");
   expect(readFileSync(await descarga.path(), "utf8")).toBe("Fichero inventado");

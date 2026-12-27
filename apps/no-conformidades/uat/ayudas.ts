@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, openSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -18,7 +18,13 @@ const RAIZ = join(import.meta.dirname, "..");
 /** Donde escribe el servidor. */
 export const REGISTRO = join(RESULTADOS, "servidor.log");
 
-type App = { puerto: number; claves: Claves };
+type App = {
+  puerto: number;
+  claves: Claves;
+  databaseUrl: string;
+  /** La carpeta de los documentos, solo suya: el servidor escribe y borra en ella. */
+  anexos: string;
+};
 type DatosPase = { permisos?: Parameters<typeof firmarPase>[1]; cambios?: Record<string, unknown> };
 
 async function puertoLibre(): Promise<number> {
@@ -69,9 +75,10 @@ async function conServidor(databaseUrl: string, usar: (app: App) => Promise<void
         { timeout: 20_000 },
       )
       .toBe(200);
-    await usar({ puerto, claves });
+    await usar({ puerto, claves, databaseUrl, anexos });
   } finally {
     proceso.kill();
+    rmSync(anexos, { recursive: true, force: true, maxRetries: 5 });
   }
 }
 
@@ -134,13 +141,17 @@ export const test = base.extend<
 });
 
 /** Para los casos que escriben: su propia base, que los demás no ven. Con otra, Playwright cambia de proceso. */
-export const testQueEscribe = test.extend<object, { servidorConBase: App }>({
-  servidorConBase: [
-    // biome-ignore lint/correctness/noEmptyPattern: Playwright exige desestructurar el primer parámetro.
-    ({}, usar) => conBase((url) => conServidor(url, usar)),
-    { scope: "worker", timeout: 120_000 },
-  ],
-});
+const conBasePropia = () =>
+  test.extend<object, { servidorConBase: App }>({
+    servidorConBase: [
+      // biome-ignore lint/correctness/noEmptyPattern: Playwright exige desestructurar el primer parámetro.
+      ({}, usar) => conBase((url) => conServidor(url, usar)),
+      { scope: "worker", timeout: 120_000 },
+    ],
+  });
+export const testQueEscribe = conBasePropia();
+/** Los de la ficha, que cambian las no conformidades de la semilla. */
+export const testDeFicha = conBasePropia();
 
 /** El título de una prueba, a partir de su caso. */
 export function titulo(id: string): string {

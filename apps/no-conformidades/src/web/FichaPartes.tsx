@@ -50,7 +50,25 @@ export function EstadoTarea({ estado }: { estado: Tarea["estado"] }) {
   return <span className={`badge b-${COLOR_TAREA[estado]}`}>{TITULOS_TAREA[estado]}</span>;
 }
 
-function FilaTarea({ base, accion, tarea: t }: { base: Base; accion: Accion; tarea: Tarea }) {
+/** Los botones para cambiarlas, si se pueden cambiar. */
+export type Mandos = {
+  accion: (accion: Accion) => ReactNode;
+  tarea: (accion: Accion, tarea: Tarea) => ReactNode;
+  /** Debajo de las tareas de cada acción. */
+  pie: (accion: Accion) => ReactNode;
+};
+
+function FilaTarea({
+  base,
+  accion,
+  tarea: t,
+  mandos,
+}: {
+  base: Base;
+  accion: Accion;
+  tarea: Tarea;
+  mandos: Mandos | undefined;
+}) {
   const { abierto, id, boton } = useDetalle(t);
   return (
     <>
@@ -69,10 +87,11 @@ function FilaTarea({ base, accion, tarea: t }: { base: Base; accion: Accion; tar
         <td>
           <EstadoTarea estado={t.estado} />
         </td>
+        {mandos && <td>{mandos.tarea(accion, t)}</td>}
       </tr>
       {abierto && (
         <tr>
-          <td className="con-detalle" colSpan={6}>
+          <td className="con-detalle" colSpan={mandos ? 7 : 6}>
             <Detalle {...t} base={base} id={id} de={`tareas/${t.id}`} />
           </td>
         </tr>
@@ -81,7 +100,15 @@ function FilaTarea({ base, accion, tarea: t }: { base: Base; accion: Accion; tar
   );
 }
 
-function TarjetaAccion({ base, accion: a }: { base: Base; accion: Accion }) {
+function TarjetaAccion({
+  base,
+  accion: a,
+  mandos,
+}: {
+  base: Base;
+  accion: Accion;
+  mandos: Mandos | undefined;
+}) {
   const [titulo, color] = ESTADO_ACCION[a.estado];
   const { abierto, id, boton } = useDetalle(a);
   return (
@@ -99,6 +126,7 @@ function TarjetaAccion({ base, accion: a }: { base: Base; accion: Accion }) {
           {fecha(a.finReal) || "pendiente"}
         </p>
         {boton}
+        {mandos?.accion(a)}
       </header>
       {abierto && <Detalle {...a} base={base} id={id} de={`acciones/${a.id}`} />}
       {a.tareas.length === 0 ? (
@@ -112,15 +140,21 @@ function TarjetaAccion({ base, accion: a }: { base: Base; accion: Accion }) {
                   {c}
                 </th>
               ))}
+              {mandos && (
+                <th scope="col">
+                  <span className="sr">Cambiar</span>
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
             {a.tareas.map((t) => (
-              <FilaTarea key={t.id} base={base} accion={a} tarea={t} />
+              <FilaTarea key={t.id} base={base} accion={a} tarea={t} mandos={mandos} />
             ))}
           </tbody>
         </table>
       )}
+      {mandos?.pie(a)}
     </article>
   );
 }
@@ -165,7 +199,15 @@ function OrdenarPor({
   );
 }
 
-export function Acciones({ base, acciones }: { base: Base; acciones: Accion[] }) {
+export function Acciones({
+  base,
+  acciones,
+  mandos,
+}: {
+  base: Base;
+  acciones: Accion[];
+  mandos?: Mandos | undefined;
+}) {
   const [deAcciones, setDeAcciones] = useState<Orden>("numero");
   const [deTareas, setDeTareas] = useState<Orden>("numero");
   if (acciones.length === 0) return <p>No tiene acciones correctivas.</p>;
@@ -180,6 +222,7 @@ export function Acciones({ base, acciones }: { base: Base; acciones: Accion[] })
           key={a.id}
           base={base}
           accion={{ ...a, tareas: ordenar(a.tareas, deTareas) }}
+          mandos={mandos}
         />
       ))}
     </>
@@ -249,12 +292,15 @@ export type Pestana = {
 export function Pestanas({
   pestanas,
   nombre = "Partes de la no conformidad",
+  impedir,
   ...control
 }: {
   pestanas: Pestana[];
   nombre?: string;
   elegida?: number;
   alElegir?: (i: number) => void;
+  /** Dice si de momento no se puede pasar a esa. */
+  impedir?: (i: number) => boolean;
 }) {
   const [propia, setPropia] = useState(0);
   const elegida = control.elegida ?? propia;
@@ -265,6 +311,7 @@ export function Pestanas({
     const destino = { ArrowRight: i + 1, ArrowLeft: i - 1 + n, Home: 0, End: n - 1 }[e.key];
     if (destino === undefined) return;
     e.preventDefault();
+    if (impedir?.(destino % n)) return;
     setElegida(destino % n);
     botones.current[destino % n]?.focus();
   };
@@ -284,7 +331,7 @@ export function Pestanas({
             aria-controls="panel"
             aria-selected={p === actual}
             tabIndex={p === actual ? 0 : -1}
-            onClick={() => setElegida(i)}
+            onClick={() => !impedir?.(i) && setElegida(i)}
             onKeyDown={(e) => mover(e, i)}
           >
             {p.titulo}

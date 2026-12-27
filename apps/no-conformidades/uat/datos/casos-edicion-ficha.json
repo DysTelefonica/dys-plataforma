@@ -1,0 +1,154 @@
+[
+  {
+    "id": "AC01",
+    "area": "Acciones",
+    "audiencia": "usuario",
+    "titulo": "De la primera acción al cierre",
+    "criterio": "DADA una no conformidad nueva que requiere control de eficacia, CUANDO Calidad le añade una acción y una tarea, termina la tarea con su evidencia y registra un control conforme, ENTONCES cada paso dice qué ha pasado, con las frases del Access al cambiar el estado, y queda «Cerrada».",
+    "ref": "src/web/EdicionAcciones.tsx, src/web/EdicionEficacia.tsx"
+  },
+  {
+    "id": "AC02",
+    "area": "Tareas",
+    "audiencia": "usuario",
+    "titulo": "Replanificar una tarea",
+    "criterio": "DADA una tarea con fin previsto, CUANDO se cambia, ENTONCES se pide el motivo, que es obligatorio, y queda en «Replanificaciones»; si es anterior al inicio, se avisa sin impedirlo; y el contador del menú se pide otra vez.",
+    "ref": "NC-079; src/web/EdicionAcciones.tsx"
+  },
+  {
+    "id": "AC03",
+    "area": "Acciones",
+    "audiencia": "usuario",
+    "titulo": "Reabrir una cerrada",
+    "criterio": "DADA una no conformidad cerrada, CUANDO se le añade una acción, ENTONCES avisa de que sigue cerrada hasta que tenga una tarea; CUANDO se le añade la tarea, ENTONCES dice que ha dejado de estar cerrada.",
+    "ref": "D-45; src/web/edicion-ficha.ts"
+  },
+  {
+    "id": "AC04",
+    "area": "Acciones",
+    "audiencia": "usuario",
+    "titulo": "Eliminar una acción con documentos",
+    "criterio": "DADA una acción con dos tareas, una replanificación y un documento, CUANDO se elimina, ENTONCES la pregunta dice todo lo que se va y que el documento se conserva, empieza en «Cancelar», y el documento queda como «De una tarea eliminada».",
+    "ref": "D-35; src/web/EdicionAcciones.tsx"
+  },
+  {
+    "id": "AC05",
+    "area": "Errores",
+    "audiencia": "usuario",
+    "titulo": "Otra persona la ha cambiado",
+    "criterio": "DADA una acción abierta para editarla, CUANDO otra persona la cambia antes, ENTONCES no se graba, dice quién y a qué hora, enseña lo de las dos y deja conservar lo suyo o cargar lo de ahora; al eliminarla, tampoco se elimina sin haberlo visto.",
+    "ref": "src/web/Formulario.tsx"
+  },
+  {
+    "id": "AC06",
+    "area": "Errores",
+    "audiencia": "usuario",
+    "titulo": "No se pierde ni se repite nada",
+    "criterio": "DADA la ventana de una acción con algo escrito, CUANDO se cierra, se va atrás, la rechaza el servidor o se cae la red, ENTONCES se pregunta o se dice el motivo y lo escrito sigue; un doble clic graba una sola vez.",
+    "ref": "src/web/Formulario.tsx, src/web/FichaEditable.tsx"
+  },
+  {
+    "id": "AC07",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "titulo": "Quien no puede cambiarla",
+    "criterio": "DADA la ficha, CUANDO la abre un técnico, o está vinculada o borrada, ENTONCES cada pestaña dice por qué no se puede cambiar y no enseña ningún botón para hacerlo.",
+    "ref": "src/web/edicion-ficha.ts"
+  },
+  {
+    "id": "AC08",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "titulo": "Actuando y viendo como otra persona",
+    "criterio": "DADA una persona administradora, CUANDO actúa como otra de Calidad, ENTONCES graba y la petición va confirmada, también con un fichero; CUANDO solo la ve, ENTONCES no puede grabar ni eliminar nada y se le dice por qué.",
+    "ref": "src/web/api.ts"
+  },
+  {
+    "id": "AC09",
+    "area": "Accesibilidad",
+    "audiencia": "usuario",
+    "titulo": "En el móvil y con el teclado",
+    "criterio": "DADA la ficha a 390, 768 y 1366 píxeles, CUANDO se recorren sus pestañas y la ventana de una tarea con el tabulador, ENTONCES nada se sale por los lados y el foco siempre se ve.",
+    "ref": "src/web/styles.css"
+  },
+  {
+    "id": "AC10",
+    "area": "Acciones",
+    "audiencia": "usuario",
+    "titulo": "Faltan datos generales",
+    "criterio": "DADA una no conformidad a la que le faltan datos generales, CUANDO se abren sus acciones, ENTONCES en vez de poder añadir dice qué hay que completar, y las que tiene se pueden editar.",
+    "ref": "src/web/EdicionAcciones.tsx"
+  },
+  {
+    "id": "CE01",
+    "area": "Control de eficacia",
+    "audiencia": "usuario",
+    "titulo": "Lo que falta y salir sin grabar",
+    "criterio": "DADA una no conformidad sin tareas terminadas, CUANDO se graba un resultado a medias o conforme, ENTONCES un resumen dice todo lo que falta; y cambiar de pestaña o cancelar pregunta antes de perderlo.",
+    "ref": "src/web/EdicionEficacia.tsx"
+  },
+  {
+    "id": "CE02",
+    "area": "Control de eficacia",
+    "audiencia": "usuario",
+    "titulo": "No conforme y quitar el resultado",
+    "criterio": "DADA una pendiente de su control, CUANDO el resultado no es conforme, ENTONCES pregunta si se planifica una acción y abre su ventana; CUANDO se quita el resultado, ENTONCES lo pregunta y conserva la previsión.",
+    "ref": "src/web/EdicionEficacia.tsx"
+  },
+  {
+    "id": "NT01",
+    "area": "Notas",
+    "audiencia": "usuario",
+    "titulo": "Guardar y eliminar la nota",
+    "criterio": "DADA una no conformidad sin nota, CUANDO se escribe, ENTONCES se guarda; dejarla vacía dice cómo se quita, y eliminarla lo pregunta antes.",
+    "ref": "src/web/EdicionNotas.tsx"
+  },
+  {
+    "id": "NT02",
+    "area": "Notas",
+    "audiencia": "usuario",
+    "titulo": "Otra persona ha cambiado la nota",
+    "criterio": "DADA una nota a medio escribir, CUANDO otra persona guarda la suya antes, ENTONCES dice quién y a qué hora, y se puede cargar la de ahora.",
+    "ref": "src/web/EdicionNotas.tsx"
+  },
+  {
+    "id": "DO01",
+    "area": "Documentos",
+    "audiencia": "usuario",
+    "titulo": "Añadir, cambiar el título y eliminar",
+    "criterio": "DADA una no conformidad, CUANDO se añade un documento, ENTONCES se lee antes qué se admite, un tipo que no vale no se envía, propone el título y dice que se está subiendo; después se puede cambiar su título y eliminarlo con su fichero.",
+    "ref": "src/web/EdicionDocumentos.tsx"
+  },
+  {
+    "id": "DO02",
+    "area": "Documentos",
+    "audiencia": "usuario",
+    "titulo": "La única evidencia de una tarea terminada",
+    "criterio": "DADA una tarea terminada con un solo documento, CUANDO se intenta eliminar, ENTONCES el servidor lo impide y se lee por qué; con otro añadido a la tarea, sí se puede.",
+    "ref": "src/web/EdicionDocumentos.tsx"
+  },
+  {
+    "id": "DO03",
+    "area": "Documentos",
+    "audiencia": "usuario",
+    "titulo": "Un fichero compartido o que falta",
+    "criterio": "DADO un documento cuyo fichero usa otro, CUANDO se elimina, ENTONCES avisa de que el fichero se conserva; CUANDO el fichero ya no está, ENTONCES se elimina igual.",
+    "ref": "src/web/EdicionDocumentos.tsx"
+  },
+  {
+    "id": "BO01",
+    "area": "Borrado",
+    "audiencia": "usuario",
+    "titulo": "Marcar como borrada una con vinculadas",
+    "criterio": "DADA una no conformidad con otra vinculada, CUANDO se borra, ENTONCES la pregunta dice cuántas y cuáles tiene, el motivo es obligatorio, y la ficha y la lista la enseñan borrada.",
+    "ref": "NC-041; src/web/BorrarNc.tsx"
+  },
+  {
+    "id": "BO02",
+    "area": "Borrado",
+    "audiencia": "usuario",
+    "titulo": "Habilitar una borrada",
+    "criterio": "DADA una no conformidad borrada, CUANDO se habilita, ENTONCES lo pregunta antes y vuelve a su estado.",
+    "ref": "src/web/BorrarNc.tsx"
+  }
+]

@@ -91,7 +91,7 @@ test(titulo("AL01"), async ({ page: p, abrirConBase }) => {
   await expect(p.getByRole("heading", { level: 1, name: codigo })).toBeVisible();
   await expect(registro(p, codigo)).toHaveCount(0);
   await p.getByRole("tab", { name: "Control de eficacia" }).click();
-  await expect(p.getByRole("tabpanel")).toContainText("Se revisará el siguiente envío.");
+  await expect(p.getByLabel("En qué consiste")).toHaveValue("Se revisará el siguiente envío.");
 
   // La segunda, sin recargar: la lista ya cargada enseña la nueva al volver.
   await p.goto(`${url}/nc/proyecto?estado=todos`);

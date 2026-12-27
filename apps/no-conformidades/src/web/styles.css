@@ -1015,3 +1015,36 @@ html:has(.barra) {
     scroll-padding-bottom: 150px;
   }
 }
+
+/* Lo que se cambia en la ficha */
+.btn.rojo {
+  border-color: var(--red-b);
+  color: var(--red);
+}
+.hecho,
+.bloque {
+  display: grid;
+  gap: 8px;
+}
+.bloque {
+  gap: 14px;
+}
+.accion header > .acciones {
+  margin-top: 8px;
+}
+.ph h2,
+.bloque h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.fechas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px 20px;
+}
+.notas textarea {
+  min-height: 180px;
+}
+.final {
+  justify-content: flex-end;
+}

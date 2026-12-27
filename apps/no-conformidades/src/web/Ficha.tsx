@@ -4,17 +4,19 @@ import { textoDetectadoPor } from "../shared/alta-proyecto";
 import type { FichaNc } from "../shared/ficha-proyecto";
 import type { Me } from "../shared/me";
 import { fetchFichaNc } from "./api";
+import { BorrarNc } from "./BorrarNc";
 import { Estado } from "./BuscarTabla";
-import { ListaDocumentos } from "./Detalle";
 import { fecha } from "./definir-busqueda";
+import { EdicionAcciones } from "./EdicionAcciones";
+import { EdicionDocumentos } from "./EdicionDocumentos";
+import { EdicionEficacia } from "./EdicionEficacia";
+import { EdicionNotas } from "./EdicionNotas";
+import { FichaEditable, PestanasFicha } from "./FichaEditable";
 import {
-  Acciones,
   Borrada,
   Dato,
-  Eficacia,
   MarcoFicha,
   type Pestana,
-  Pestanas,
   Replanificaciones,
   useHistorial,
 } from "./FichaPartes";
@@ -53,21 +55,21 @@ function General({ general: g }: { general: FichaNc["general"] }) {
 
 function Contenido({ nc, tecnico }: { nc: FichaNc; tecnico: boolean }) {
   const { boton, historial } = useHistorial("nc-proyecto", nc.id);
-  const { original, eficacia, notas, acciones, replanificaciones, documentos } = nc;
+  const { original, eficacia, acciones, replanificaciones, documentos } = nc;
   const pestanas: Pestana[] = [
     { id: "general", titulo: "General", contenido: <General general={nc.general} /> },
     {
       id: "acciones",
       titulo: "Acciones y tareas",
       cuantas: acciones.length,
-      contenido: <Acciones base="nc-proyecto" acciones={acciones} />,
+      contenido: <EdicionAcciones />,
     },
     ...(eficacia
       ? [
           {
             id: "eficacia",
             titulo: "Control de eficacia",
-            contenido: <Eficacia eficacia={eficacia} />,
+            contenido: <EdicionEficacia eficacia={eficacia} />,
           },
         ]
       : []),
@@ -80,13 +82,13 @@ function Contenido({ nc, tecnico }: { nc: FichaNc; tecnico: boolean }) {
     {
       id: "notas",
       titulo: "Notas",
-      contenido: <p className="texto">{notas || "No tiene notas."}</p>,
+      contenido: <EdicionNotas />,
     },
     {
       id: "documentos",
       titulo: "Documentos",
       cuantas: documentos.length,
-      contenido: <ListaDocumentos base="nc-proyecto" documentos={documentos} />,
+      contenido: <EdicionDocumentos />,
     },
   ];
   return (
@@ -101,6 +103,7 @@ function Contenido({ nc, tecnico }: { nc: FichaNc; tecnico: boolean }) {
           <Proximamente texto="Informe Word" icono="file" />
           {!tecnico && <Proximamente texto="Enviar por correo" />}
           {!tecnico && nc.estado !== "BORRADA" && !original && <Proximamente texto="Editar" />}
+          <BorrarNc />
         </div>
       </div>
       <p className="entradilla">{nc.general.descripcion}</p>
@@ -120,7 +123,7 @@ function Contenido({ nc, tecnico }: { nc: FichaNc; tecnico: boolean }) {
       )}
       <Borrada motivo={nc.motivoBorrado} />
       {historial}
-      <Pestanas
+      <PestanasFicha
         pestanas={pestanas.map((p) => ({
           ...p,
           falta: (nc.porCompletar as string[]).includes(p.id),
@@ -150,7 +153,7 @@ function Hecho() {
   );
 }
 
-/** La ficha de una NC de proyecto, de solo lectura, en su propia dirección. */
+/** La ficha de una NC de proyecto, en su propia dirección. */
 export function Ficha({ me, caducada }: { me: Me; caducada: boolean }) {
   const { id } = useParams();
   return (
@@ -164,7 +167,11 @@ export function Ficha({ me, caducada }: { me: Me; caducada: boolean }) {
         caducada={caducada}
       >
         {/* Otra NC empieza por su primera pestaña. */}
-        {(nc) => <Contenido key={nc.id} nc={nc} tecnico={me.rol === "tecnico"} />}
+        {(nc) => (
+          <FichaEditable key={nc.id} nc={nc} me={me}>
+            <Contenido nc={nc} tecnico={me.rol === "tecnico"} />
+          </FichaEditable>
+        )}
       </MarcoFicha>
     </>
   );
