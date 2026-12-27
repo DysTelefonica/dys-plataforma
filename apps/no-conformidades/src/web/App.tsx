@@ -35,7 +35,7 @@ export function App() {
         <a className="skip" href="#main">
           Saltar al contenido
         </a>
-        {me.suplantacion && <Banner sujeto={me.nombre} actor={me.suplantacion.actor} />}
+        {me.suplantacion && <Banner sujeto={me.nombre} {...me.suplantacion} />}
         <Cabecera me={me} />
         <div className="shell">
           <Menu me={me} />

@@ -1,17 +1,31 @@
 import { FranjaSuplantacion } from "@dys/ui/FranjaSuplantacion";
+import type { Me } from "../shared/me";
 
-/** La franja común mientras se ve la aplicación como otra persona, y quién mira. De ese modo se sale en la Lanzadera. */
-export function Banner({ sujeto, actor }: { sujeto: string; actor: string }) {
+type Props = NonNullable<Me["suplantacion"]> & { sujeto: string };
+
+/**
+ * La franja común mientras se ve la aplicación o se actúa como otra persona, y quién es de verdad. De ese modo se sale
+ * en la Lanzadera.
+ */
+export function Banner({ sujeto, actor, modo }: Props) {
   return (
     <FranjaSuplantacion
-      modo="ver"
+      modo={modo}
       sujeto={sujeto}
       segundos={null}
       aviso=""
       enlaceSalida={{ destino: "/", texto: "Salir desde la Lanzadera" }}
     >
       <p className="quien-mira">
-        Quien mira es <b>{actor}</b>
+        {modo === "actuar" ? (
+          <>
+            Cada cambio se registra como «hecho por <b>{actor}</b> actuando como <b>{sujeto}</b>»
+          </>
+        ) : (
+          <>
+            Quien mira es <b>{actor}</b>
+          </>
+        )}
       </p>
     </FranjaSuplantacion>
   );

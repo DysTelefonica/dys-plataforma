@@ -4,9 +4,10 @@ import type { Kysely } from "kysely";
 import type { Database } from "./db.js";
 
 /**
- * Solo lectura y auditoría de lo que se hace viendo como otra persona. Va justo después de `registrarAcceso` y antes
- * de cualquier otro rechazo, para anotarlos todos. Cada petición añade una fila, que no se vuelve a tocar: cómo terminó
- * está en el registro, con la misma correlación. Si no se puede añadir, la petición responde 500 y no se atiende.
+ * Auditoría de lo que se hace viendo o actuando como otra persona, y sus reglas de escritura: viendo, ninguna;
+ * actuando, solo confirmada. Va justo después de `registrarAcceso` y antes de cualquier otro rechazo, para anotarlos
+ * todos. Cada petición añade una fila, que no se vuelve a tocar: cómo terminó está en el registro, con la misma
+ * correlación. Si no se puede añadir, la petición responde 500 y no se atiende.
  */
 export function registrarControlSuplantacion(app: FastifyInstance, db: Kysely<Database>): void {
   app.addHook("onRequest", async (request, reply) => {
