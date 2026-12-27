@@ -46,6 +46,12 @@ El control de eficacia, solo para Calidad y administradores (contrato en `src/sh
 
 - `PUT /api/nc-proyecto/:id/control-eficacia`, con `base` (la `eficacia` de la ficha tal como se abrió) y `valores` (lo que se quiere guardar). Los dos llevan siempre los cinco campos, y lo que no tiene valor va como `""`: `fechaPrevista` y `control`, que son el plan, y `fecha`, `resultado` y `conforme`, que son el resultado. Con los tres últimos vacíos se quita el resultado y se conserva el plan. Responde como la edición: 200 con el `codigo`, `estadoAntes` y `estado`; 400 con todo lo que falta o no vale en `campos`, y 409 con `codigo: "cambiada"` si otra persona ha cambiado alguno de los cinco. El plan se puede guardar a medias mientras no haya resultado; con algo del resultado, hacen falta los cinco. «Sí» en `conforme` pide que haya acciones y que todas tengan sus tareas terminadas. Si está borrada, es una vinculada o no tiene marcado que requiere control de eficacia, 409 con el motivo.
 
+La nota y la marca de borrada, solo para Calidad y administradores (contratos en `src/shared/notas-borrado-proyecto.ts`). Las cuatro escrituras responden 200 como la edición:
+
+- `PUT /api/nc-proyecto/:id/nota`, con `base` (la nota que se miraba) y `nota`, la guarda; `DELETE` en la misma ruta, con `base` en el cuerpo, la quita, y su texto queda en el histórico. Si la nota ya no es `base`, no se guarda nada: 409 con `codigo: "cambiada"`, quién, cuándo y la `nota` de ahora. También responden 409 si está borrada o vinculada (su nota es la de la original), si no hay cambios o si no hay nota que quitar.
+- `POST /api/nc-proyecto/:id/borrado`, con `motivo`, la marca como borrada en cualquier estado; `DELETE` en la misma ruta, sin cuerpo, la habilita. El estado se recalcula. Si ya está borrada, o si no lo está, 409.
+- `GET /api/nc-proyecto/:id/vinculadas`: las vinculadas a ella que no están borradas, por código. Borrar la original no las cambia.
+
 De auditorías, solo para Calidad y administradores (contratos en `src/shared/auditorias.ts`):
 
 - `GET /api/auditorias`: las auditorías, por año y tipo, con cuántas no conformidades tiene cada una y sus documentos.

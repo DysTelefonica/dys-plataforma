@@ -23,6 +23,7 @@ import { registrarEdicionProyecto } from "./edicion-proyecto.js";
 import { registrarFichaProyecto } from "./ficha-proyecto.js";
 import { crearResolverIdentidad, esDeCalidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
 import { registrarNcProyecto } from "./nc-proyecto.js";
+import { registrarNotasBorradoProyecto } from "./notas-borrado-proyecto.js";
 import { registrarSeguimiento } from "./seguimiento.js";
 
 const RUTA_SALUD = "/api/healthz";
@@ -147,6 +148,7 @@ export async function buildApp(
   registrarAltaProyecto(app, db);
   registrarEdicionProyecto(app, db);
   registrarControlEficacia(app, db);
+  registrarNotasBorradoProyecto(app, db);
   registrarDocumentosProyecto(app, db, config.raizAnexos);
   registrarAuditorias(app, db, config.raizAnexosAuditorias);
   registrarSeguimiento(app, db);

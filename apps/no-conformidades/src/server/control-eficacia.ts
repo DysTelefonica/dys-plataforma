@@ -123,7 +123,7 @@ async function guardar(
 
     const actuales = valoresDe(antes);
     if (CAMPOS.some((c) => base[c] !== actuales[c].trim())) {
-      return { estado: 409, cuerpo: await conflicto(trx, id, actuales) };
+      return { estado: 409, cuerpo: await conflicto(trx, id, { valores: actuales }) };
     }
     const cambia = (campo: CampoControl) => valores[campo] !== base[campo];
     if (!CAMPOS.some(cambia)) return rechazo(409, SIN_CAMBIOS);

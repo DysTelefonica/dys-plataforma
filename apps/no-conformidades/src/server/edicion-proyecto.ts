@@ -3,9 +3,9 @@ import { type Kysely, sql } from "kysely";
 import { altaProyectoSchema, type CampoAlta, type RechazoAlta } from "../shared/alta-proyecto.js";
 import {
   CAMPOS_VINCULADA,
+  type Cambiada,
   type EdicionNc,
   edicionNcSchema,
-  type NcCambiada,
   type NcGuardada,
   type ValoresNc,
 } from "../shared/edicion-proyecto.js";
@@ -37,7 +37,7 @@ import { dia } from "./nc-proyecto.js";
 
 const RUTA = "/api/nc-proyecto/:id";
 const RUTA_EDICION = "/api/nc-proyecto/:id/edicion";
-const SIN_BASE = "La edición no está disponible: esta instalación no tiene base de datos.";
+export const SIN_BASE = "La edición no está disponible: esta instalación no tiene base de datos.";
 export const SOLO_CALIDAD = "Solo Calidad y los administradores cambian no conformidades.";
 export const PETICION_NO_VALIDA = "La petición no es válida.";
 export const BORRADA = "Está borrada. Para cambiarla, primero hay que habilitarla.";
@@ -110,12 +110,12 @@ async function leerEditable(db: Kysely<Database>, id: number): Promise<NcEditabl
 const leido = (valores: Record<string, unknown>, campo: CampoAlta) =>
   elegido(valores, campo) ?? valores[campo] ?? "";
 
-/** Quién la ha cambiado y cuándo, según el histórico, y los `valores` que hay ahora. */
-export async function conflicto<V>(
+/** El 409 de lo que ha cambiado otra persona: quién y cuándo, según el histórico, y lo que hay `ahora`. */
+export async function conflicto<T extends object>(
   db: Kysely<Database>,
   id: number,
-  valores: V,
-): Promise<NcCambiada<V>> {
+  ahora: T,
+): Promise<Cambiada<T>> {
   const { rows } = await sql<{ quien: string | null; cuando: string | null }>`
     SELECT nullif(${nombreDe(sql`l.usuario`)}, '') AS quien,
       to_char(l.fecha, 'YYYY-MM-DD"T"HH24:MI:SS') AS cuando
@@ -127,7 +127,7 @@ export async function conflicto<V>(
     codigo: "cambiada",
     quien,
     cuando,
-    valores,
+    ...ahora,
   };
 }
 
@@ -221,7 +221,7 @@ async function guardar(
 
     const comparados = nc.vinculadaA ? [...CAMPOS_VINCULADA, "jefeProyecto" as const] : CAMPOS;
     if (comparados.some((c) => leido(base, c) !== leido(nc.valores, c))) {
-      return { estado: 409, cuerpo: await conflicto(trx, id, nc.valores) };
+      return { estado: 409, cuerpo: await conflicto(trx, id, { valores: nc.valores }) };
     }
     const cambia = (campo: CampoAlta) => leido(peticion, campo) !== leido(base, campo);
     if (!(nc.vinculadaA ? CAMPOS_VINCULADA : CAMPOS).some(cambia)) return rechazo(409, SIN_CAMBIOS);

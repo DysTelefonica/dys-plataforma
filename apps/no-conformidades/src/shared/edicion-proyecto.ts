@@ -41,11 +41,11 @@ export const edicionNcSchema = z.object({
 export type NcGuardada = { codigo: string; estadoAntes: string | null; estado: string | null };
 
 /** El 409 cuando otra persona la ha cambiado: quién y cuándo, según el histórico, y lo que hay ahora. */
-export type NcCambiada<V = ValoresNc> = {
+export type Cambiada<T> = {
   error: string;
   codigo: "cambiada";
   quien: string | null;
   /** AAAA-MM-DDTHH:MM:SS, hora de Madrid. */
   cuando: string | null;
-  valores: V;
-};
+} & T;
+export type NcCambiada = Cambiada<{ valores: ValoresNc }>;

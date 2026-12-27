@@ -16,7 +16,7 @@ export type CampoControl = keyof ValoresControl;
 /**
  * `PUT /api/nc-proyecto/:id/control-eficacia`: la `base`, que es la `eficacia` de la ficha tal como se abrió, y los
  * `valores` que se quieren guardar. Responde 200 con `NcGuardada`; si la ha cambiado otra persona, 409 con
- * `NcCambiada<ValoresControl>`.
+ * `Cambiada<{ valores: ValoresControl }>`.
  */
 export const controlEficaciaSchema = z.object({
   base: valoresControlSchema,
