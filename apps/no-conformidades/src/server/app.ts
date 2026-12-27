@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { esApi, exigirMismoOrigen, registrarAcceso } from "@dys/identidad";
+import { esApi, exigirMismoOrigen, METODOS_SEGUROS, registrarAcceso } from "@dys/identidad";
 import {
   createFastifyLogger,
   registerObservability,
@@ -26,6 +26,7 @@ const RUTA_SALUD = "/api/healthz";
 const SIN_ACCESO = "No tiene acceso a No Conformidades. Pídalo a quien administra la Lanzadera.";
 const SUPLANTANDO =
   "No se puede entrar en No Conformidades con este modo de ver o actuar como otra persona. Salga antes de ese modo en la Lanzadera.";
+const SOLO_CALIDAD = "Solo Calidad y los administradores pueden hacer cambios en No Conformidades.";
 const ERROR_INTERNO = "Se ha producido un error interno.";
 
 export type AppOptions = {
@@ -33,8 +34,8 @@ export type AppOptions = {
   /** Directorio con la web compilada. Si se omite o está vacío, no se sirve. */
   webRoot?: string;
   /**
-   * De donde salen los datos y donde se anota lo que se hace viendo como otra persona; sin ella, la búsqueda responde
-   * 503 y nadie entra así. La cierra la aplicación.
+   * De donde salen los datos y donde se anota lo que se hace viendo o actuando como otra persona; sin ella, la
+   * búsqueda responde 503 y nadie entra así. La cierra la aplicación.
    */
   db?: Kysely<Database>;
 };
@@ -112,6 +113,11 @@ export async function buildApp(
     return reply.code(403).send({ error: SIN_ACCESO });
   });
   app.addHook("onRequest", exigirMismoOrigen);
+  // Aquí, y no en cada ruta, para que ninguna que escriba pueda olvidarlo.
+  app.addHook("onRequest", async (request, reply) => {
+    if (METODOS_SEGUROS.has(request.method) || !esApi(request)) return;
+    if (!esDeCalidad(request.identidad)) return reply.code(403).send({ error: SOLO_CALIDAD });
+  });
 
   app.get(RUTA_SALUD, async (): Promise<Health> => ({ status: "ok", commit: config.commit }));
   app.get("/api/me", async ({ identidad }): Promise<Me> => {
@@ -122,7 +128,9 @@ export async function buildApp(
       nombre,
       rol,
       tablero: esDeCalidad(identidad),
-      ...(suplantacion && { suplantacion: { actor: suplantacion.actor.nombre } }),
+      ...(suplantacion && {
+        suplantacion: { actor: suplantacion.actor.nombre, modo: suplantacion.modo },
+      }),
     };
   });
   registrarNcProyecto(app, db);

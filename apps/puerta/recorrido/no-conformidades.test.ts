@@ -90,37 +90,46 @@ it("sin sesión, la API responde 401 y la página lleva a la Lanzadera y vuelve"
   expect(pagina.cabeceras.location).toMatch(/\/\?volver=\/nc\/lista\?a=1$/);
 });
 
-it("viendo como otra persona se entra en solo lectura y queda anotado; actuando como ella, no se entra", async () => {
+it("viendo como otra persona solo se lee; actuando como ella se escribe lo que ella pueda, y queda anotado", async () => {
   const motivo = "Comprobar No Conformidades";
   await administrar("/api/suplantacion", { sujetoId: conPermiso.id, motivo, minutos: 15 });
   const vista = await con(admin, YO);
   expect(vista.estado, vista.texto).toBe(200);
-  expect(JSON.parse(vista.texto)).toEqual({
-    nombre: conPermiso.nombre,
-    rol: "tecnico",
-    tablero: false,
-    suplantacion: { actor: "Administrador de pruebas" },
-  });
+  const yo = { nombre: conPermiso.nombre, rol: "tecnico", tablero: false };
+  const actor = "Administrador de pruebas";
+  expect(JSON.parse(vista.texto)).toEqual({ ...yo, suplantacion: { actor, modo: "ver" } });
   // La corta la Lanzadera, que lo anota en su auditoría: no llega a la aplicación.
   const escritura = await con(admin, YO, { metodo: "POST", cuerpo: {} });
   expect(escritura.estado, escritura.texto).toBe(403);
 
   await administrar("/api/suplantacion/actuar", { motivo });
   const actuando = await con(admin, YO);
-  expect(actuando.estado).toBe(403);
-  expect(actuando.texto).not.toContain(conPermiso.nombre);
+  expect(actuando.estado, actuando.texto).toBe(200);
+  expect(JSON.parse(actuando.texto)).toEqual({ ...yo, suplantacion: { actor, modo: "actuar" } });
+  // Confirmada, llega a la aplicación. Quien actúa es administrador, pero mandan los permisos de la otra persona.
+  const confirmada = await con(admin, YO, {
+    metodo: "POST",
+    cuerpo: {},
+    cabeceras: { "X-Confirmar-Actuar": "1" },
+  });
+  expect(confirmada.estado, confirmada.texto).toBe(403);
+  expect(JSON.parse(confirmada.texto).error).toMatch(/^Solo Calidad y los administradores/);
 
-  // Las dos personas, solo por su identificador, y solo lo que ha llegado a la aplicación en «ver».
+  // Las dos personas, solo por su identificador, y solo lo que ha llegado a la aplicación.
   const filas = e.psql(
     `select metodo, ruta, modo, sujeto_id, actor_id <> sujeto_id from noconformidades.auditoria order by id`,
     "aplicacion",
   );
-  expect(filas.split("\n").map((f) => f.trim())).toEqual([`GET|/api/me|ver|${conPermiso.id}|t`]);
+  expect(filas.split("\n").map((f) => f.trim())).toEqual([
+    `GET|/api/me|ver|${conPermiso.id}|t`,
+    `GET|/api/me|actuar|${conPermiso.id}|t`,
+    `POST|/api/me|actuar|${conPermiso.id}|t`,
+  ]);
 
   await administrar("/api/suplantacion/salir");
   const propia = await con(admin, YO);
   expect(propia.estado).toBe(200);
-  expect(JSON.parse(propia.texto)).toMatchObject({ nombre: "Administrador de pruebas" });
+  expect(JSON.parse(propia.texto)).toMatchObject({ nombre: actor });
 });
 
 it("ningún registro lleva pases, cookies, claves, nombres ni correos", () => {

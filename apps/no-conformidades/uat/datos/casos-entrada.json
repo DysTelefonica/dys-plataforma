@@ -88,6 +88,14 @@
     "ref": "src/server/app.ts (suplantando), src/web/App.tsx"
   },
   {
+    "id": "EU12",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "titulo": "Actuando como otra persona",
+    "criterio": "DADA la aplicación con base de datos y una persona que actúa como otra, CUANDO abre la aplicación, ENTONCES entra con los permisos de esa otra persona, un aviso dice que cada cambio se registra a nombre de las dos y se ofrece salir desde la Lanzadera.",
+    "ref": "src/server/identidad.ts, src/server/control-suplantacion.ts, src/web/Banner.tsx"
+  },
+  {
     "id": "IN01",
     "area": "Inicio",
     "audiencia": "usuario",

@@ -58,7 +58,7 @@ describe("página de inicio", () => {
   });
 
   it("viendo como otra persona, avisa de quién es, de quién mira y de que es solo lectura", () => {
-    const html = pintar({ ...ME, suplantacion: { actor: "Persona Prueba09" } });
+    const html = pintar({ ...ME, suplantacion: { actor: "Persona Prueba09", modo: "ver" } });
     const aviso = /<div class="vtop".*?<\/div>/.exec(html)?.[0] ?? "";
     expect(aviso.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")).toBe(
       "Estás viendo como Persona Prueba01 · Solo lectura Salir desde la LanzaderaQuien mira es Persona Prueba09",
@@ -66,6 +66,16 @@ describe("página de inicio", () => {
     expect(aviso).toContain('href="/"');
     expect(html).toContain(MENU);
     expect(pintar(ME)).not.toContain("vbar");
+  });
+
+  it("actuando como otra persona, avisa de a nombre de quién y cómo se registra cada cambio", () => {
+    const html = pintar({ ...ME, suplantacion: { actor: "Persona Prueba09", modo: "actuar" } });
+    const aviso = /<div class="vtop".*?<\/div>/.exec(html)?.[0] ?? "";
+    expect(aviso.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")).toBe(
+      "Actuando como Persona Prueba01 · cada acción queda firmada con tu usuario Salir desde la LanzaderaCada cambio se registra como «hecho por Persona Prueba09 actuando como Persona Prueba01»",
+    );
+    expect(aviso).toContain('href="/"');
+    expect(html).toContain(MENU);
   });
 
   it("sin sesión, lo dice y lleva a la Lanzadera", () => {
@@ -145,8 +155,11 @@ describe("el botón de aplicaciones", () => {
   });
 
   it("viendo como otra persona se pregunta de nuevo, y sigue el aviso", () => {
-    const vista = { ...ME, suplantacion: { actor: "Persona Prueba09" } };
+    const suplantacion = { actor: "Persona Prueba09", modo: "ver" as const };
+    const vista: Me = { ...ME, suplantacion };
+    const actuando: Me = { ...ME, suplantacion: { ...suplantacion, modo: "actuar" } };
     expect(claveMarco(vista)).not.toEqual(claveMarco(ME));
+    expect(claveMarco(actuando)).not.toEqual(claveMarco(vista));
     const html = pintar(vista, undefined, MARCO);
     expect(html).toContain('class="cambio"');
     expect(html).toContain("Salir desde la Lanzadera");

@@ -18,6 +18,9 @@ const SUPLANTANDO = {
     "No se puede entrar en No Conformidades con este modo de ver o actuar como otra persona. Salga antes de ese modo en la Lanzadera.",
   codigo: "suplantacion",
 };
+const SOLO_CALIDAD = {
+  error: "Solo Calidad y los administradores pueden hacer cambios en No Conformidades.",
+};
 const OTRO_SITIO = { error: "Petición rechazada: viene de otro sitio." };
 
 let claves: Claves;
@@ -200,7 +203,7 @@ describe("con pase", () => {
 
 describe("escrituras", () => {
   const escribir = async (cabeceras: Record<string, string>) => {
-    const pase = await firmarPase(claves);
+    const pase = await firmarPase(claves, { EsUsuarioCalidad: true });
     return app.inject({
       method: "POST",
       url: "/api/cualquiera",
@@ -220,6 +223,60 @@ describe("escrituras", () => {
   it("deja pasar la del mismo sitio", async () => {
     expect((await escribir({ "sec-fetch-site": "same-origin" })).statusCode).toBe(404);
     expect((await escribir({ origin: "https://web.invalid" })).statusCode).toBe(404);
+  });
+
+  const METODOS = ["POST", "PUT", "PATCH", "DELETE"] as const;
+  /** Pide con cada método una ruta que escribe; dice qué ha contestado y cuáles han llegado a atenderse. */
+  const escribirEnRuta = async (pase: string, sitio = "same-origin") => {
+    const atendidas: string[] = [];
+    app.route({
+      method: [...METODOS],
+      url: "/api/prueba",
+      handler: async ({ method }) => {
+        atendidas.push(method);
+        return {};
+      },
+    });
+    const headers = { [CABECERA_PASE]: pase, "sec-fetch-site": sitio };
+    const respuestas = [];
+    for (const method of METODOS) {
+      const res = await app.inject({ method, url: "/api/prueba", headers });
+      respuestas.push([res.statusCode, res.json()]);
+    }
+    return { atendidas, respuestas };
+  };
+  const rechazadas = (estado: number, cuerpo: object) => ({
+    atendidas: [],
+    respuestas: METODOS.map(() => [estado, cuerpo]),
+  });
+
+  it("un técnico no escribe: 403 y no se atiende, tampoco donde no hay ruta", async () => {
+    const pase = await firmarPase(claves);
+    expect(await escribirEnRuta(pase)).toEqual(rechazadas(403, SOLO_CALIDAD));
+    const headers = { [CABECERA_PASE]: pase, "sec-fetch-site": "same-origin" };
+    const res = await app.inject({ method: "POST", url: "/api/no-existe", headers });
+    expect([res.statusCode, res.json()]).toEqual([403, SOLO_CALIDAD]);
+  });
+
+  it.each([
+    ["Calidad", { EsUsuarioCalidad: true }, false],
+    ["un administrador", { EsUsuarioAdministrador: true }, false],
+    ["un administrador general", {}, true],
+  ])("%s escribe", async (_caso, permisos, admin_general) => {
+    const pase = await firmarPase(claves, permisos, { admin_general });
+    expect(await escribirEnRuta(pase)).toEqual({
+      atendidas: METODOS,
+      respuestas: METODOS.map(() => [200, {}]),
+    });
+  });
+
+  it("antes que el papel se miran el acceso y el sitio de origen", async () => {
+    expect(await escribirEnRuta(await firmarPase(claves, {}))).toEqual(rechazadas(403, SIN_ACCESO));
+    await app.close();
+    await arrancar();
+    expect(await escribirEnRuta(await firmarPase(claves), "cross-site")).toEqual(
+      rechazadas(403, OTRO_SITIO),
+    );
   });
 });
 
@@ -267,7 +324,7 @@ describe("fallos", () => {
       { prefix: "/api/prueba" },
     );
     const headers = {
-      [CABECERA_PASE]: await firmarPase(claves),
+      [CABECERA_PASE]: await firmarPase(claves, { EsUsuarioCalidad: true }),
       "sec-fetch-site": "same-origin",
       ...peticion.headers,
     };

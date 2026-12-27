@@ -20,8 +20,12 @@ const SIN_AVISOS = {
   onLeer: () => {},
 };
 
-/** Una vez por persona vista, y de nuevo al empezar o terminar de ver como otra, sin guardar la anterior. */
-export const claveMarco = (me: Me) => ["marco", me.nombre, me.suplantacion?.actor ?? null] as const;
+/**
+ * Una vez por persona vista, y de nuevo al empezar, cambiar de modo o terminar de ver o actuar como otra, sin guardar
+ * la anterior.
+ */
+export const claveMarco = (me: Me) =>
+  ["marco", me.nombre, me.suplantacion?.actor ?? null, me.suplantacion?.modo ?? null] as const;
 
 /**
  * Con las aplicaciones que cuenta la Lanzadera, su botón ocupa el sitio de la marca. Mientras llegan, o si no contesta,

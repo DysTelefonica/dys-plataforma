@@ -9,10 +9,11 @@ import { createDb, type Database } from "../src/server/db.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "./ayudas.js";
 
 const SOLO_LECTURA = { error: "Solo lectura: estás viendo como otra persona" };
-const RECHAZO = {
-  error:
-    "No se puede entrar en No Conformidades con este modo de ver o actuar como otra persona. Salga antes de ese modo en la Lanzadera.",
-  codigo: "suplantacion",
+const FALTA_CONFIRMAR = {
+  error: "Confirma la acción: falta la cabecera X-Confirmar-Actuar.",
+};
+const SOLO_CALIDAD = {
+  error: "Solo Calidad y los administradores pueden hacer cambios en No Conformidades.",
 };
 const FALLO = { error: "Se ha producido un error interno." };
 const MISMO_SITIO = { "sec-fetch-site": "same-origin" };
@@ -118,19 +119,21 @@ const conResultado = () =>
 
 describe("viendo como otra persona", () => {
   it.each([
-    ["tecnico", false, { EsUsuarioTecnico: true }],
-    ["calidad", true, { EsUsuarioCalidad: true }],
+    ["ver", "tecnico", false, { EsUsuarioTecnico: true }],
+    ["ver", "calidad", true, { EsUsuarioCalidad: true }],
+    ["actuar", "tecnico", false, { EsUsuarioTecnico: true }],
+    ["actuar", "calidad", true, { EsUsuarioCalidad: true }],
   ])(
-    "se entra como la persona vista, %s (tablero: %s), y se sabe quién mira",
-    async (rol, tablero, permisos) => {
-      const res = await app.inject({ url: "/api/me", headers: await viendo(permisos) });
+    "en modo «%s» se entra como la otra persona, %s (tablero: %s), y se sabe quién es de verdad",
+    async (modo, rol, tablero, permisos) => {
+      const res = await app.inject({ url: "/api/me", headers: await viendo(permisos, modo) });
       expect([res.statusCode, res.json()]).toEqual([
         200,
         {
           nombre: "Persona Prueba01",
           rol,
           tablero,
-          suplantacion: { actor: "Persona Prueba09" },
+          suplantacion: { actor: "Persona Prueba09", modo },
         },
       ]);
     },
@@ -167,9 +170,14 @@ describe("viendo como otra persona", () => {
     ]);
   });
 
-  it.each(["GET", "POST"] as const)(
-    "si no se puede anotar, %s responde 500 y no se atiende",
-    async (method) => {
+  it.each([
+    ["GET", "ver"],
+    ["POST", "ver"],
+    ["GET", "actuar"],
+    ["POST", "actuar"],
+  ] as const)(
+    "si no se puede anotar, %s en modo «%s» responde 500 y no se atiende",
+    async (method, modo) => {
       let atendida = false;
       app.route({
         method,
@@ -180,7 +188,11 @@ describe("viendo como otra persona", () => {
         },
       });
       auditoria.falla = true;
-      const headers = { ...(await viendo()), ...MISMO_SITIO };
+      const headers = {
+        ...(await viendo({ EsUsuarioCalidad: true }, modo)),
+        ...MISMO_SITIO,
+        "x-confirmar-actuar": "1",
+      };
       const res = await app.inject({ method, url: "/api/prueba", headers });
       expect([res.statusCode, res.json(), atendida]).toEqual([500, FALLO, false]);
     },
@@ -228,29 +240,48 @@ describe("viendo como otra persona", () => {
   });
 });
 
-it("actuando como otra persona no se entra ni se escribe, aunque haya base", async () => {
-  const headers = {
-    ...(await viendo(undefined, "actuar")),
-    ...MISMO_SITIO,
-    "x-confirmar-actuar": "1",
-  };
-  for (const [method, url] of [
-    ["GET", "/api/me"],
-    ["POST", "/api/me"],
-  ] as const) {
-    const res = await app.inject({ method, url, headers });
-    expect([res.statusCode, res.json()]).toEqual([403, RECHAZO]);
-  }
-  expect(auditoria.filas).toEqual([]);
+describe("actuando como otra persona", () => {
+  const CONFIRMADA = { "x-confirmar-actuar": "1" };
+
+  it.each<[string, Parameters<typeof firmarPase>[1], object, number, object]>([
+    ["Calidad, confirmada, se atiende", { EsUsuarioCalidad: true }, CONFIRMADA, 200, {}],
+    ["Calidad, sin confirmar, da 428", { EsUsuarioCalidad: true }, {}, 428, FALTA_CONFIRMAR],
+    ["un técnico, confirmada, da 403", { EsUsuarioTecnico: true }, CONFIRMADA, 403, SOLO_CALIDAD],
+  ])(
+    "una escritura como %s, y queda anotada antes",
+    async (_caso, permisos, cabeceras, estado, cuerpo) => {
+      let durante: unknown;
+      app.post("/api/prueba", async () => {
+        durante = structuredClone(auditoria.filas);
+        return {};
+      });
+      const headers = { ...(await viendo(permisos, "actuar")), ...MISMO_SITIO, ...cabeceras };
+      const res = await app.inject({ method: "POST", url: "/api/prueba", headers });
+      expect([res.statusCode, res.json()]).toEqual([estado, cuerpo]);
+      const esperadas = [
+        fila({
+          modo: "actuar",
+          metodo: "POST",
+          ruta: "/api/prueba",
+          correlacion: res.headers["x-correlation-id"],
+        }),
+      ];
+      expect(durante).toEqual(estado === 200 ? esperadas : undefined);
+      expect(auditoria.filas).toEqual(esperadas);
+    },
+  );
 });
 
 it("con un pase normal nada cambia ni se anota", async () => {
   app.post("/api/prueba", async () => "hecho");
-  const headers = { [CABECERA_PASE]: await firmarPase(claves), ...MISMO_SITIO };
+  const headers = {
+    [CABECERA_PASE]: await firmarPase(claves, { EsUsuarioCalidad: true }),
+    ...MISMO_SITIO,
+  };
   const res = await app.inject({ url: "/api/me", headers });
   expect([res.statusCode, res.json()]).toEqual([
     200,
-    { nombre: "Persona Prueba01", rol: "tecnico", tablero: false },
+    { nombre: "Persona Prueba01", rol: "calidad", tablero: true },
   ]);
   expect((await app.inject({ method: "POST", url: "/api/prueba", headers })).body).toBe("hecho");
   expect(auditoria.filas).toEqual([]);

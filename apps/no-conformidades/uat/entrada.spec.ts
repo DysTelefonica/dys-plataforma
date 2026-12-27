@@ -174,6 +174,28 @@ test(titulo("EU11"), async ({ page: p, abrir }) => {
   }
 });
 
+test(titulo("EU12"), async ({ page: p, abrirConBase }) => {
+  const actor = "Persona Prueba05";
+  const suplantacion = { actor_id_lanzadera: "5", actor_nombre: actor, modo: "actuar" };
+  const puerta = await abrirConBase({ cambios: { sub: "1", suplantacion } });
+  const me = await respuestaDeMe(p, () => p.goto(`${puerta.url}/nc/`));
+  expect([me.estado, JSON.parse(me.cuerpo)]).toEqual([
+    200,
+    { nombre: NOMBRE, rol: "tecnico", tablero: false, suplantacion: { actor, modo: "actuar" } },
+  ]);
+  await expect(menu(p)).toBeVisible();
+  const aviso = p.locator(".vtop");
+  await expect(aviso).toContainText(`Actuando como ${NOMBRE}`);
+  await expect(aviso).toContainText(
+    `Cada cambio se registra como «hecho por ${actor} actuando como ${NOMBRE}»`,
+  );
+  await expect(aviso).not.toContainText("Solo lectura");
+  await captura(p, "EU12");
+  constancia("EU12", p, puerta, me);
+  await p.getByRole("link", { name: "Salir desde la Lanzadera" }).click();
+  await expect(p.getByRole("heading", { name: "Lanzadera de prueba" })).toBeVisible();
+});
+
 test(titulo("ED01"), async ({ servidor }) => {
   const peticion =
     "GET http://web.invalid/api/me HTTP/1.1\r\nHost: web.invalid\r\nConnection: close\r\n\r\n";
