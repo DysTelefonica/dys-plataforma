@@ -2,6 +2,8 @@ import { type Kysely, sql, type Transaction } from "kysely";
 import pg from "pg";
 import type { Database } from "./db.js";
 import { calculoProyecto } from "./estado.js";
+import { ESTADO_ACCION, hechosAccion } from "./ficha-comun.js";
+import { PROYECTO } from "./ficha-proyecto.js";
 
 const INTENTOS = 3;
 
@@ -50,4 +52,22 @@ export async function guardarEstado(
       ) THEN 'No' ELSE 'Sí' END
     FROM ${calculoProyecto(hoy)}
     WHERE calculo.id = n.idnoconformidad AND n.idnoconformidad = ${idnoconformidad}`.execute(trx);
+}
+
+/**
+ * Guarda en una acción de proyecto el estado y las tres fechas que salen de sus tareas, como los calcula la ficha; `hoy`,
+ * AAAA-MM-DD (ACProyectoOperaciones.cls:342). Va antes de `guardarEstado` y, como él, con la NC bloqueada.
+ */
+export async function guardarCalculoAccion(
+  trx: Transaction<Database>,
+  idaccioncorrectiva: number,
+  hoy: string,
+): Promise<void> {
+  await sql`
+    UPDATE noconformidades_legacy.tbncaccioncorrectivas a
+    SET estado = ${ESTADO_ACCION}, fechainicialminima = h.inicio,
+      fechafinprevistaultima = h.previsto, fechafinalultima = ${PROYECTO.finReal}
+    FROM (SELECT ${hechosAccion(hoy)} FROM noconformidades_legacy.tbncaccionesrealizadas t
+      WHERE t.idaccioncorrectiva = ${idaccioncorrectiva}) h
+    WHERE a.idaccioncorrectiva = ${idaccioncorrectiva}`.execute(trx);
 }

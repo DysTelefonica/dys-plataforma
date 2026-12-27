@@ -56,6 +56,25 @@ export const estadoTarea = (hoy: string) => sql`CASE
   WHEN t.fechafinprevista < ${hoy}::date THEN 'PTEREPLANIFICAR'
   ELSE 'ACTIVA' END`;
 
+/**
+ * Lo que se calcula de las tareas «t» de una acción. Como «h», de ahí salen su estado y sus fechas, también las que se
+ * guardan (escritura.ts).
+ */
+export const hechosAccion = (hoy: string) => sql`min(t.fechainicio) AS inicio,
+  max(t.fechafinprevista) AS previsto, max(t.fechafinreal) AS fin,
+  bool_or(t.fechafinreal IS NULL) AS pendiente,
+  bool_or(t.fechainicio IS NOT NULL AND t.fechafinprevista IS NULL) AS irregular,
+  bool_or(t.fechafinreal IS NULL AND t.fechafinprevista < ${hoy}::date) AS vencida,
+  bool_or(t.fechafinreal IS NULL AND t.fechafinprevista IS NOT NULL) AS activa`;
+
+/** ACProyecto.cls:152-193, en su orden. Sin tareas, los hechos son nulos. */
+export const ESTADO_ACCION = sql`CASE WHEN h.pendiente IS NULL THEN 'SINACCIONES'
+  WHEN h.irregular THEN 'PTEREREGULARIZAR'
+  WHEN h.vencida THEN 'PTEREPLANIFICAR'
+  WHEN NOT h.pendiente THEN 'FINALIZADA'
+  WHEN h.activa THEN 'ACTIVA'
+  ELSE 'REGISTRADA' END`;
+
 /** Por su número (Form_FormNCProyectoAcciones.cls:588-640). */
 export async function leerAcciones(db: Kysely<Database>, origen: Origen, id: number, hoy: string) {
   const { log, persona } = origen;
@@ -68,22 +87,11 @@ export async function leerAcciones(db: Kysely<Database>, origen: Origen, id: num
       ${texto(sql`a.notas`)} AS notas,
       (SELECT count(*)::int FROM ${tabla(log)} l
         WHERE l.idac = a.idaccioncorrectiva) AS cambios,
-      -- ACProyecto.cls:152-193, en su orden.
-      CASE WHEN h.tareas IS NULL THEN 'SINACCIONES'
-        WHEN h.irregular THEN 'PTEREREGULARIZAR'
-        WHEN h.vencida THEN 'PTEREPLANIFICAR'
-        WHEN NOT h.pendiente THEN 'FINALIZADA'
-        WHEN h.activa THEN 'ACTIVA'
-        ELSE 'REGISTRADA' END AS estado,
+      ${ESTADO_ACCION} AS estado,
       coalesce(h.tareas, '[]') AS tareas
     FROM ${tabla(origen.acciones)} a
     CROSS JOIN LATERAL (
-      SELECT min(t.fechainicio) AS inicio, max(t.fechafinprevista) AS previsto,
-        max(t.fechafinreal) AS fin,
-        bool_or(t.fechafinreal IS NULL) AS pendiente,
-        bool_or(t.fechainicio IS NOT NULL AND t.fechafinprevista IS NULL) AS irregular,
-        bool_or(t.fechafinreal IS NULL AND t.fechafinprevista < ${hoy}::date) AS vencida,
-        bool_or(t.fechafinreal IS NULL AND t.fechafinprevista IS NOT NULL) AS activa,
+      SELECT ${hechosAccion(hoy)},
         json_agg(json_build_object(
           'id', t.idaccionrealizada, 'numero', t.naccion,
           'texto', ${texto(sql`t.accionrealizada`)},

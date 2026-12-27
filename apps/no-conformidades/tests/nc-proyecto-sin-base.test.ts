@@ -58,6 +58,8 @@ it("sin base de datos, la búsqueda responde 503 y lo dice; lo demás sigue func
     ["POST", "/api/nc-proyecto/4/borrado", "La edición"],
     ["DELETE", "/api/nc-proyecto/4/borrado", "La edición"],
     ["GET", "/api/nc-proyecto/4/vinculadas", "La edición"],
+    ["POST", "/api/nc-proyecto/4/acciones", "La edición"],
+    ["PUT", "/api/nc-proyecto/4/acciones/1", "La edición"],
   ] as const) {
     const pase = await firmarPase(claves, { EsUsuarioCalidad: true });
     const headers = { [CABECERA_PASE]: pase, "sec-fetch-site": "same-origin" };

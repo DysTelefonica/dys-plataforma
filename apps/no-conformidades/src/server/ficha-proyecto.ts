@@ -45,6 +45,21 @@ export const PROYECTO: Origen = {
   persona: nombreDe,
 };
 
+/**
+ * A la NC «n» le falta algún dato general (NCProyecto.cls:1053-1119). Con los datos de la propia NC, también en una
+ * vinculada.
+ */
+export const FALTA_GENERAL = faltaAlguno([
+  sql`n.idexpediente`,
+  sql`n.descripcion`,
+  sql`n.causayanalisraiz`,
+  sql`n.idtipo`,
+  sql`n.entidadresponsable`,
+  sql`n.detectadopor`,
+  sql`n.responsabletelefonica`,
+  sql`n.requierecontroleficacia`,
+]);
+
 type Cabecera = Omit<FichaNc["general"], "riesgos"> &
   Pick<FichaNc, "id" | "codigo" | "estado" | "eficacia" | "notas" | "motivoBorrado"> & {
     /** La NC de la que salen los datos que una vinculada toma de la original; si no lo es, ella misma. */
@@ -93,17 +108,7 @@ async function leerCabecera(db: Kysely<Database>, id: number, hoy: string, tecni
       -- FG:670-678.
       CASE WHEN lower(f.requierecontroleficacia) = 'no'
         THEN ${texto(sql`n.motivonorequierecontroleficacia`)} ELSE '' END AS "motivoNoRequiere",
-      -- NCProyecto.cls:1053-1119: con los datos de la propia NC, también en una vinculada.
-      ${faltaAlguno([
-        sql`n.idexpediente`,
-        sql`n.descripcion`,
-        sql`n.causayanalisraiz`,
-        sql`n.idtipo`,
-        sql`n.entidadresponsable`,
-        sql`n.detectadopor`,
-        sql`n.responsabletelefonica`,
-        sql`n.requierecontroleficacia`,
-      ])} AS "faltaGeneral",
+      ${FALTA_GENERAL} AS "faltaGeneral",
       ${FALTA_EFICACIA} AS "faltaEficacia",
       -- Sin control de eficacia, la pestaña no se abre (FuncionesGenerales.bas:2091), salvo a un técnico
       -- (Form_FormNCProyecto.cls:384).

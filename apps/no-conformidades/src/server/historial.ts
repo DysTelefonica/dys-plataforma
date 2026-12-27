@@ -83,25 +83,66 @@ export async function leerNcBloqueada(
   return rows[0];
 }
 
-function valorDe(fila: FilaNc, campo: Campo): string {
-  const valor = fila[columnaDe(campo)];
-  if (valor === null || valor === "") return "NULL";
-  if (CAMPOS[campo] === "siNo") return valor === 0 ? "Falso" : "Verdadero";
-  if (CAMPOS[campo] === "fecha") return String(valor).split("-").reverse().join("/");
+/** Los de una acción correctiva (ACProyecto.cls:698). */
+const CAMPOS_ACCION = {
+  IDAccionCorrectiva: "valor",
+  IDNoConformidad: "valor",
+  NAccion: "valor",
+  AccionCorrectiva: "valor",
+  // Con su hora y ya con el formato del histórico.
+  FechaAccionCorrectiva: "valor",
+  ESTADO: "valor",
+  FechaInicialMinima: "fecha",
+  FechaFinalUltima: "fecha",
+  FechaFinPrevistaUltima: "fecha",
+  Notas: "valor",
+  Responsable: "valor",
+} as const;
+
+/**
+ * Una acción de proyecto como la necesita su histórico; las fechas, AAAA-MM-DD, salvo la suya, que va con la hora:
+ * `DD/MM/AAAA H:MM:SS`.
+ */
+export type FilaAccion = Record<Lowercase<keyof typeof CAMPOS_ACCION>, string | number | null>;
+
+type Tipo = "valor" | "siNo" | "fecha";
+type Fila = Record<string, string | number | null>;
+
+function valorDe(fila: Fila, campo: string, tipo: Tipo): string {
+  const valor = fila[campo.toLowerCase()] ?? "";
+  if (valor === "") return "NULL";
+  if (tipo === "siNo") return valor === 0 ? "Falso" : "Verdadero";
+  if (tipo === "fecha") return String(valor).split("-").reverse().join("/");
   return String(valor);
 }
 
-/** El texto que el Access guarda en el histórico: todos los campos en un alta (`antes` nulo); si no, los que cambian. */
-export function textoHistorialNc(antes: FilaNc | null, despues: FilaNc): string {
-  const que = despues.esnoconformidad === 0 ? "Observación" : "No Conformidad";
-  const lineas = NOMBRES.flatMap((campo) => {
-    const nuevo = valorDe(despues, campo);
+function textoHistorial(
+  campos: Record<string, Tipo>,
+  que: string,
+  antes: Fila | null,
+  despues: Fila,
+): string {
+  const lineas = Object.entries(campos).flatMap(([campo, tipo]) => {
+    const nuevo = valorDe(despues, campo, tipo);
     if (!antes) return [`${campo}:${nuevo}`];
-    const viejo = valorDe(antes, campo);
+    const viejo = valorDe(antes, campo, tipo);
     return viejo === nuevo ? [] : [`${campo}_Inicial:${viejo}|${campo}_Final:${nuevo}`];
   });
   return ["", `${antes ? "Edición" : "Alta"} de ${que}`, ...lineas].join("\r\n");
 }
+
+/** El texto que el Access guarda en el histórico: todos los campos en un alta (`antes` nulo); si no, los que cambian. */
+export const textoHistorialNc = (antes: FilaNc | null, despues: FilaNc): string =>
+  textoHistorial(
+    CAMPOS,
+    despues.esnoconformidad === 0 ? "Observación" : "No Conformidad",
+    antes,
+    despues,
+  );
+
+/** Lo mismo, de una acción correctiva. */
+export const textoHistorialAccion = (antes: FilaAccion | null, despues: FilaAccion): string =>
+  textoHistorial(CAMPOS_ACCION, "Acción Correctiva", antes, despues);
 
 export type EntradaHistorial = {
   /** El identificador, en la Lanzadera, de quien hace el cambio. */

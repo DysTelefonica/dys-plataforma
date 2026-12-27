@@ -1,5 +1,10 @@
 import { expect, it } from "vitest";
-import { type FilaNc, textoHistorialNc } from "../src/server/historial.js";
+import {
+  type FilaAccion,
+  type FilaNc,
+  textoHistorialAccion,
+  textoHistorialNc,
+} from "../src/server/historial.js";
 
 const NC: FilaNc = {
   idnoconformidad: 21,
@@ -116,4 +121,49 @@ it("es una observación según la fila de después", () => {
     "\r\nEdición de Observación\r\nEsNoConformidad_Inicial:Verdadero|EsNoConformidad_Final:Falso",
   );
   expect(textoHistorialNc(observacion, NC)).toMatch(/^\r\nEdición de No Conformidad\r\n/);
+});
+
+const ACCION: FilaAccion = {
+  idaccioncorrectiva: 31,
+  idnoconformidad: 21,
+  naccion: 2,
+  accioncorrectiva: "Acción de prueba",
+  fechaaccioncorrectiva: "05/03/2026 9:08:07",
+  estado: "FINALIZADA",
+  fechainicialminima: "2026-03-06",
+  fechafinalultima: "2026-03-07",
+  fechafinprevistaultima: "2026-03-08",
+  notas: null,
+  responsable: "prueba01",
+};
+
+it("el alta de una acción lleva sus once campos, en el orden del Access", () => {
+  expect(textoHistorialAccion(null, ACCION)).toBe(
+    [
+      "",
+      "Alta de Acción Correctiva",
+      "IDAccionCorrectiva:31",
+      "IDNoConformidad:21",
+      "NAccion:2",
+      "AccionCorrectiva:Acción de prueba",
+      "FechaAccionCorrectiva:05/03/2026 9:08:07",
+      "ESTADO:FINALIZADA",
+      "FechaInicialMinima:06/03/2026",
+      "FechaFinalUltima:07/03/2026",
+      "FechaFinPrevistaUltima:08/03/2026",
+      "Notas:NULL",
+      "Responsable:prueba01",
+    ].join("\r\n"),
+  );
+});
+
+it("la edición de una acción lleva solo lo que cambia", () => {
+  expect(textoHistorialAccion(ACCION, { ...ACCION, notas: "Nota", responsable: "" })).toBe(
+    [
+      "",
+      "Edición de Acción Correctiva",
+      "Notas_Inicial:NULL|Notas_Final:Nota",
+      "Responsable_Inicial:prueba01|Responsable_Final:NULL",
+    ].join("\r\n"),
+  );
 });

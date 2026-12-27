@@ -1,0 +1,274 @@
+import type { FastifyInstance } from "fastify";
+import { type Kysely, sql, type Transaction } from "kysely";
+import pg from "pg";
+import { z } from "zod";
+import {
+  type AccionCambiada,
+  type AccionCreada,
+  accionSchema,
+  type CampoAccion,
+  edicionAccionSchema,
+  MENSAJES_ACCION,
+  type RechazoAccion,
+  type ValoresAccion,
+} from "../shared/acciones-proyecto.js";
+import type { PersonaElegible } from "../shared/alta-proyecto.js";
+import type { NcGuardada } from "../shared/edicion-proyecto.js";
+import { idSchema } from "../shared/nc-proyecto.js";
+import { DATOS_NO_VALIDOS, leerOpciones } from "./datos-proyecto.js";
+import type { Database } from "./db.js";
+import {
+  BORRADA,
+  conflicto,
+  PETICION_NO_VALIDA,
+  type Respuesta,
+  rechazo,
+  SIN_BASE,
+  SIN_CAMBIOS,
+  SOLO_CALIDAD,
+} from "./edicion-proyecto.js";
+import { enTransaccion, guardarCalculoAccion, guardarEstado } from "./escritura.js";
+import { ahoraEnMadrid, hoyEnMadrid } from "./fechas.js";
+import { ID_NO_VALIDO, NO_EXISTE } from "./ficha-comun.js";
+import { FALTA_GENERAL } from "./ficha-proyecto.js";
+import {
+  anotarHistorial,
+  type FilaAccion,
+  type FilaNc,
+  leerNcBloqueada,
+  textoHistorialAccion,
+} from "./historial.js";
+import { esDeCalidad, firmante } from "./identidad.js";
+import { dia } from "./nc-proyecto.js";
+
+/*
+ * El alta y la edición de una acción correctiva de una no conformidad de proyecto. Las citas `fichero:línea` son del
+ * código del Access y «OA» es ACProyectoOperaciones.cls. Como en él, nada se copia a las NC vinculadas.
+ */
+
+const RUTA = "/api/nc-proyecto/:id/acciones";
+const RUTA_ACCION = "/api/nc-proyecto/:id/acciones/:accion";
+const FALTAN_DATOS = "Faltan datos en «General». Complételos para poder añadir acciones.";
+const REPETIDA = "Ya hay otra acción igual en esta no conformidad";
+
+/** Otra alta a la vez ha usado el mismo número: se calcula de nuevo. */
+const NUMERACION = ["tbncaccioncorrectivas_numeracion"];
+const CAMPOS = accionSchema.keyof().options;
+
+/** Lo que se compara y se guarda de un campo: leído como en el alta o, si así no vale, tal cual. */
+const leido = (valores: Record<string, unknown>, campo: CampoAccion) =>
+  accionSchema.shape[campo].safeParse(valores[campo]).data ?? valores[campo];
+
+const noValida = (campos: RechazoAccion["campos"]): Respuesta => {
+  const cuerpo: RechazoAccion = { error: DATOS_NO_VALIDOS, campos };
+  return { estado: 400, cuerpo };
+};
+
+/** Por qué no se pueden cambiar sus acciones. */
+function impedimento(nc: FilaNc): string | undefined {
+  if (nc.borrado !== 0) return BORRADA;
+  // Si la original ya no existe, no tiene código y es como si no estuviera vinculada, como en la ficha.
+  const original = nc.codigonoconformidadasociada;
+  if (original === null) return undefined;
+  return `Está vinculada a ${original}. Sus acciones y tareas se copiaron al darla de alta y no se pueden cambiar.`;
+}
+
+/** Una acción para su histórico, bloqueada; `undefined` si no existe. */
+async function leerAccion(trx: Transaction<Database>, id: number): Promise<FilaAccion | undefined> {
+  const { rows } = await sql<FilaAccion>`
+    SELECT a.idaccioncorrectiva, a.idnoconformidad, a.naccion, a.accioncorrectiva,
+      -- Con su hora, como la escribe el Access.
+      to_char(a.fechaaccioncorrectiva, 'DD/MM/YYYY FMHH24:MI:SS') AS fechaaccioncorrectiva,
+      a.estado, ${dia(sql`a.fechainicialminima`)} AS fechainicialminima,
+      ${dia(sql`a.fechafinalultima`)} AS fechafinalultima,
+      ${dia(sql`a.fechafinprevistaultima`)} AS fechafinprevistaultima,
+      a.notas, a.responsable
+    FROM noconformidades_legacy.tbncaccioncorrectivas a
+    WHERE a.idaccioncorrectiva = ${id} FOR UPDATE`.execute(trx);
+  return rows[0];
+}
+
+const valoresDe = (accion: FilaAccion): ValoresAccion => ({
+  accion: String(accion.accioncorrectiva ?? ""),
+  responsable: String(accion.responsable ?? ""),
+  notas: String(accion.notas ?? ""),
+});
+
+/** Los valores que se guardan, o todo lo que falta o no vale. Sin `guardada`, es un alta. */
+async function comprobar(
+  trx: Transaction<Database>,
+  nc: number,
+  peticion: Record<string, unknown>,
+  responsables: PersonaElegible[],
+  guardada?: { id: number; valores: ValoresAccion },
+): Promise<{ valores: ValoresAccion } | Respuesta> {
+  const cambia = (campo: CampoAccion) =>
+    !guardada || leido(peticion, campo) !== leido(guardada.valores, campo);
+  const { data, error } = accionSchema.safeParse(peticion);
+  const campos: RechazoAccion["campos"] = {};
+  for (const { path } of error?.issues ?? []) {
+    const campo = path[0] as CampoAccion;
+    campos[campo] = MENSAJES_ACCION[campo];
+  }
+  const responsable = leido(peticion, "responsable");
+  const elegido = responsables.find(({ valor }) => valor.trim() === responsable);
+  if (responsable !== "" && !elegido && cambia("responsable")) {
+    campos.responsable = MENSAJES_ACCION.responsable;
+  }
+  if (!campos.accion && cambia("accion")) {
+    // OA:17-55 y 75-98: sin distinguir mayúsculas. Se compara el texto que se va a guardar.
+    const { rows } = await sql`SELECT 1 FROM noconformidades_legacy.tbncaccioncorrectivas
+      WHERE idnoconformidad = ${nc} AND idaccioncorrectiva <> ${guardada?.id ?? 0}
+        AND lower(accioncorrectiva) = lower(${leido(peticion, "accion")})`.execute(trx);
+    if (rows.length > 0) campos.accion = REPETIDA;
+  }
+  if (!data || Object.keys(campos).length > 0) return noValida(campos);
+  return { valores: { ...data, responsable: elegido?.valor ?? data.responsable } };
+}
+
+/** La acción ya escrita y, si se ha editado, como estaba. */
+type Escrita = { accion: number; antes: FilaAccion | null };
+/** Con la NC ya bloqueada: escribe la acción o dice por qué no. */
+type Cambio = (trx: Transaction<Database>, nc: number) => Promise<Escrita | Respuesta>;
+
+async function escribir(
+  db: Kysely<Database>,
+  id: number,
+  persona: number,
+  cambio: Cambio,
+): Promise<Respuesta> {
+  try {
+    return await enTransaccion(db, NUMERACION, async (trx) => {
+      const nc = await leerNcBloqueada(trx, id);
+      if (!nc) return rechazo(404, NO_EXISTE);
+      const motivo = impedimento(nc);
+      if (motivo) return rechazo(409, motivo);
+      const escrita = await cambio(trx, id);
+      if ("cuerpo" in escrita) return escrita;
+
+      const { accion, antes } = escrita;
+      const despues = await leerAccion(trx, accion);
+      if (!despues) throw new Error("Falta la acción recién guardada");
+      // OA:193, 226 y 238: se anota antes de recalcular, así que un alta queda sin estado ni fechas.
+      await anotarHistorial(trx, {
+        persona,
+        de: "idac",
+        id: accion,
+        titulo: `${antes ? "Edición" : "Alta"} de Acción Correctiva`,
+        linea: textoHistorialAccion(antes, despues),
+      });
+      const hoy = hoyEnMadrid();
+      await guardarCalculoAccion(trx, accion, hoy);
+      await guardarEstado(trx, id, hoy);
+      const ncDespues = await leerNcBloqueada(trx, id);
+      if (!ncDespues) throw new Error("Falta la no conformidad recién cambiada");
+      const guardada: NcGuardada = {
+        codigo: String(nc.codigonoconformidad),
+        estadoAntes: nc.estado as string | null,
+        estado: ncDespues.estado as string | null,
+      };
+      if (antes) return { estado: 200, cuerpo: guardada };
+      const creada: AccionCreada = { id: accion, numero: Number(despues.naccion), ...guardada };
+      return { estado: 201, cuerpo: creada };
+    });
+  } catch (error) {
+    const repetida =
+      error instanceof pg.DatabaseError && error.constraint === "tbncaccioncorrectivas_segunda";
+    if (repetida) return noValida({ accion: REPETIDA });
+    throw error;
+  }
+}
+
+const crear =
+  (peticion: Record<string, unknown>, responsables: PersonaElegible[]): Cambio =>
+  async (trx, nc) => {
+    const general = await sql<{ falta: boolean }>`SELECT ${FALTA_GENERAL} AS falta
+      FROM noconformidades_legacy.tbnoconformidades n WHERE n.idnoconformidad = ${nc}`.execute(trx);
+    // modFrmNCProyectoAccionesHelper.bas:17.
+    if (general.rows[0]?.falta) return rechazo(409, FALTAN_DATOS);
+    const comprobada = await comprobar(trx, nc, peticion, responsables);
+    if ("cuerpo" in comprobada) return comprobada;
+    const { accion, notas, responsable } = comprobada.valores;
+    // OA:156-190; el número, FuncionesGenerales.bas:3650.
+    const { rows } = await sql<{ id: number }>`
+      INSERT INTO noconformidades_legacy.tbncaccioncorrectivas
+        (idnoconformidad, naccion, accioncorrectiva, fechaaccioncorrectiva, notas, responsable)
+      VALUES (${nc}, (SELECT coalesce(max(naccion), 0) + 1
+          FROM noconformidades_legacy.tbncaccioncorrectivas WHERE idnoconformidad = ${nc}),
+        ${accion}, ${ahoraEnMadrid()}, ${notas || null}, ${responsable || null})
+      RETURNING idaccioncorrectiva AS id`.execute(trx);
+    if (!rows[0]) throw new Error("No se ha creado la acción");
+    return { accion: rows[0].id, antes: null };
+  };
+
+const editar =
+  (
+    id: number,
+    base: ValoresAccion,
+    peticion: Record<string, unknown>,
+    responsables: PersonaElegible[],
+  ): Cambio =>
+  async (trx, nc) => {
+    const antes = await leerAccion(trx, id);
+    if (antes?.idnoconformidad !== nc) return rechazo(404, NO_EXISTE);
+    const valores = valoresDe(antes);
+    if (CAMPOS.some((c) => leido(base, c) !== leido(valores, c))) {
+      const cuerpo: AccionCambiada = await conflicto(trx, id, { valores }, "idac");
+      return { estado: 409, cuerpo };
+    }
+    if (CAMPOS.every((c) => leido(peticion, c) === leido(valores, c))) {
+      return rechazo(409, SIN_CAMBIOS);
+    }
+    const comprobada = await comprobar(trx, nc, peticion, responsables, { id, valores });
+    if ("cuerpo" in comprobada) return comprobada;
+    const { accion, notas, responsable } = comprobada.valores;
+    // OA:208-225.
+    await sql`UPDATE noconformidades_legacy.tbncaccioncorrectivas
+      SET accioncorrectiva = ${accion}, notas = ${notas || null}, responsable = ${responsable || null}
+      WHERE idaccioncorrectiva = ${id}`.execute(trx);
+    return { accion: id, antes };
+  };
+
+export function registrarAccionesProyecto(
+  app: FastifyInstance,
+  db: Kysely<Database> | undefined,
+): void {
+  // En su propio contexto: el permiso vale para estas rutas y ninguna otra.
+  app.register(async (rutas) => {
+    rutas.addHook("onRequest", async ({ identidad }, reply) => {
+      if (!esDeCalidad(identidad)) return reply.code(403).send({ error: SOLO_CALIDAD });
+    });
+
+    if (!db) {
+      rutas.post(RUTA, async (_request, reply) => reply.code(503).send({ error: SIN_BASE }));
+      rutas.put(RUTA_ACCION, async (_request, reply) => reply.code(503).send({ error: SIN_BASE }));
+      return;
+    }
+
+    rutas.post(RUTA, async ({ identidad, params, body }, reply) => {
+      if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
+      const id = idSchema.safeParse((params as { id: string }).id);
+      if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
+      // Lo que no es un objeto es un alta vacía.
+      const peticion = z.looseObject({}).catch({}).parse(body);
+      // Los responsables son los jefes de proyecto (FuncionesGenerales.bas:1763).
+      const { jefes } = await leerOpciones(db);
+      const cambio = crear(peticion, jefes);
+      const { estado, cuerpo } = await escribir(db, id.data, firmante(identidad), cambio);
+      return reply.code(estado).send(cuerpo);
+    });
+
+    rutas.put(RUTA_ACCION, async ({ identidad, params, body }, reply) => {
+      if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
+      const ids = z.object({ id: idSchema, accion: idSchema }).safeParse(params);
+      if (!ids.success) return reply.code(400).send({ error: ID_NO_VALIDO });
+      const peticion = edicionAccionSchema.safeParse(body);
+      if (!peticion.success) return reply.code(400).send({ error: PETICION_NO_VALIDA, campos: {} });
+      const { base, valores } = peticion.data;
+      const { jefes } = await leerOpciones(db);
+      const cambio = editar(ids.data.accion, base, valores, jefes);
+      const { estado, cuerpo } = await escribir(db, ids.data.id, firmante(identidad), cambio);
+      return reply.code(estado).send(cuerpo);
+    });
+  });
+}

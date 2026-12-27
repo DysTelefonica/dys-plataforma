@@ -26,7 +26,12 @@ import { enTransaccion, guardarEstado } from "./escritura.js";
 import { calculoProyecto } from "./estado.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { ID_NO_VALIDO, NO_EXISTE, nombreDe, texto } from "./ficha-comun.js";
-import { anotarHistorial, leerNcBloqueada, textoHistorialNc } from "./historial.js";
+import {
+  anotarHistorial,
+  type EntradaHistorial,
+  leerNcBloqueada,
+  textoHistorialNc,
+} from "./historial.js";
 import { esDeCalidad, firmante } from "./identidad.js";
 import { dia } from "./nc-proyecto.js";
 
@@ -110,16 +115,17 @@ async function leerEditable(db: Kysely<Database>, id: number): Promise<NcEditabl
 const leido = (valores: Record<string, unknown>, campo: CampoAlta) =>
   elegido(valores, campo) ?? valores[campo] ?? "";
 
-/** El 409 de lo que ha cambiado otra persona: quién y cuándo, según el histórico, y lo que hay `ahora`. */
+/** El 409 de lo que ha cambiado otra persona: quién y cuándo, según el histórico de `de`, y lo que hay `ahora`. */
 export async function conflicto<T extends object>(
   db: Kysely<Database>,
   id: number,
   ahora: T,
+  de: EntradaHistorial["de"] = "idnc",
 ): Promise<Cambiada<T>> {
   const { rows } = await sql<{ quien: string | null; cuando: string | null }>`
     SELECT nullif(${nombreDe(sql`l.usuario`)}, '') AS quien,
       to_char(l.fecha, 'YYYY-MM-DD"T"HH24:MI:SS') AS cuando
-    FROM noconformidades_legacy.tblog l WHERE l.idnc = ${id}
+    FROM noconformidades_legacy.tblog l WHERE ${sql.ref(`l.${de}`)} = ${id}
     ORDER BY l.fecha DESC NULLS LAST, l.idlog DESC LIMIT 1`.execute(db);
   const { quien, cuando } = rows[0] ?? { quien: null, cuando: null };
   return {

@@ -12,6 +12,7 @@ import Fastify, { type FastifyInstance, type FastifyRequest, LogController } fro
 import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { type Me, SUPLANTACION } from "../shared/me.js";
+import { registrarAccionesProyecto } from "./acciones-proyecto.js";
 import { registrarAltaProyecto } from "./alta-proyecto.js";
 import { registrarAuditorias } from "./auditorias.js";
 import type { Config } from "./config.js";
@@ -149,6 +150,7 @@ export async function buildApp(
   registrarEdicionProyecto(app, db);
   registrarControlEficacia(app, db);
   registrarNotasBorradoProyecto(app, db);
+  registrarAccionesProyecto(app, db);
   registrarDocumentosProyecto(app, db, config.raizAnexos);
   registrarAuditorias(app, db, config.raizAnexosAuditorias);
   registrarSeguimiento(app, db);

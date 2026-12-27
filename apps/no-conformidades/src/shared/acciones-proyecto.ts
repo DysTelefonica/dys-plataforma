@@ -1,0 +1,40 @@
+import { z } from "zod";
+import { altaProyectoSchema } from "./alta-proyecto.js";
+import type { Cambiada, NcGuardada } from "./edicion-proyecto.js";
+
+/*
+ * Las acciones correctivas de una no conformidad de proyecto. `POST /api/nc-proyecto/:id/acciones` lleva los tres campos
+ * y responde 201 con `AccionCreada`; `PUT /api/nc-proyecto/:id/acciones/:accion`, la `base` y los `valores`, y responde
+ * 200 con `NcGuardada`.
+ */
+
+export const accionSchema = z.object({
+  // El Access cambia los mismos caracteres que en la descripción de una NC (ACProyectoOperaciones.cls:135-136).
+  accion: altaProyectoSchema.shape.descripcion,
+  /** El `valor` de uno de los jefes de proyecto que se ofrecen en el alta de una NC; "" si no tiene. */
+  responsable: z.string().trim().default(""),
+  notas: z.string().trim().default(""),
+});
+export type ValoresAccion = z.infer<typeof accionSchema>;
+export type CampoAccion = keyof ValoresAccion;
+
+/** La `base` son los valores como estaban guardados al abrirla; lo que no tiene valor, "". */
+export const edicionAccionSchema = z.object({
+  base: z.object({ accion: z.string(), responsable: z.string(), notas: z.string() }),
+  // Se comprueban campo a campo, como en el alta.
+  valores: z.looseObject({}).catch({}),
+});
+
+/** Lo que se dice de cada campo que falta o no vale. */
+export const MENSAJES_ACCION: Record<CampoAccion, string> = {
+  accion: "Escriba la acción correctiva",
+  responsable: "Elija un responsable de la lista",
+  notas: "Escriba un texto",
+};
+
+/** El 400: un mensaje por cada campo que falta o no vale. */
+export type RechazoAccion = { error: string; campos: Partial<Record<CampoAccion, string>> };
+/** El 201: la acción creada y los estados de su NC. */
+export type AccionCreada = { id: number; numero: number } & NcGuardada;
+/** El 409 cuando otra persona la ha cambiado, con lo que hay ahora. */
+export type AccionCambiada = Cambiada<{ valores: ValoresAccion }>;
