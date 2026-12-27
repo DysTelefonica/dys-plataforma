@@ -76,7 +76,7 @@
     "area": "Límites",
     "audiencia": "usuario",
     "titulo": "Un nombre muy largo no rompe la página",
-    "criterio": "DADA una persona cuyo nombre mide 200 caracteres seguidos (el máximo del pase, que lleva el correo si no hay nombre), CUANDO entra desde un ordenador o con la ventana estrecha, ENTONCES se lee entero y la página no se sale por la derecha.",
+    "criterio": "DADA una persona cuyo nombre mide 200 caracteres seguidos (el máximo del pase, que lleva el correo si no hay nombre), CUANDO entra desde un ordenador o con la ventana estrecha, ENTONCES la cabecera lo corta y la página no se sale por la derecha.",
     "ref": "@dys/identidad pase-esquema.ts (nombre), src/web/styles.css"
   },
   {
@@ -86,6 +86,22 @@
     "titulo": "Viendo o actuando como otra persona, sin base de datos",
     "criterio": "DADA la aplicación sin base de datos, donde no se puede anotar quién mira, y una persona que está viendo o actuando como otra, CUANDO abre la aplicación, ENTONCES no entra ni llega ningún dato (403), se le explica que antes tiene que salir de ese modo y se ofrece volver a la Lanzadera.",
     "ref": "src/server/app.ts (suplantando), src/web/App.tsx"
+  },
+  {
+    "id": "IN01",
+    "area": "Inicio",
+    "audiencia": "usuario",
+    "titulo": "Las dos áreas, con una tarjeta por opción",
+    "criterio": "DADA una persona de Calidad, un técnico y un administrador, CUANDO abren No Conformidades, ENTONCES cada uno ve lo que puede usar, con lo suyo pendiente y la tarea más atrasada en «Seguimiento», y desde una tarjeta llega a esa opción.",
+    "ref": "design/no-conformidades-entrada/05-dos-areas-tarjetas; src/web/Inicio.tsx"
+  },
+  {
+    "id": "IN02",
+    "area": "Inicio",
+    "audiencia": "usuario",
+    "titulo": "El inicio sin base de datos y en el móvil",
+    "criterio": "DADA la aplicación sin base de datos, CUANDO se abre, ENTONCES las tarjetas están igual, sin números; y en el móvil la página no se sale por la derecha.",
+    "ref": "src/web/Inicio.tsx"
   },
   {
     "id": "ED01",

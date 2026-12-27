@@ -9,6 +9,7 @@ import { BuscarNcAuditoria } from "./BuscarNcAuditoria";
 import { Cabecera } from "./Cabecera";
 import { Ficha } from "./Ficha";
 import { FichaNcAuditoria } from "./FichaNcAuditoria";
+import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
 import { Seguimiento } from "./Seguimiento";
 import { SesionCaducada } from "./SesionCaducada";
@@ -74,11 +75,8 @@ export function App() {
                 path="*"
                 element={
                   <>
-                    <h1>No Conformidades</h1>
                     {caducada && <SesionCaducada />}
-                    <p>
-                      Ha entrado <b>{me.nombre}</b>
-                    </p>
+                    <Inicio me={me} />
                   </>
                 }
               />

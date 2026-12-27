@@ -4,8 +4,10 @@ import { captura, constancia, guardarSalida, respuestaDeMe, test, titulo } from 
 
 const NOMBRE = "Persona Prueba01";
 
-const inicio = (p: Page) => p.getByRole("heading", { name: "No Conformidades", level: 1 });
-const entrado = (p: Page, nombre = NOMBRE) => p.getByText(`Ha entrado ${nombre}`, { exact: true });
+const inicio = (p: Page) => p.getByRole("heading", { name: "Inicio", level: 1 });
+/** El nombre, en la cabecera. */
+const entrado = (p: Page, nombre = NOMBRE) =>
+  p.locator(".me-datos").getByText(nombre, { exact: true });
 const lanzadera = (p: Page) => p.getByRole("link", { name: "Volver a la Lanzadera" });
 
 const menu = (p: Page) => p.getByRole("navigation", { name: "Menú principal de No Conformidades" });
@@ -14,7 +16,7 @@ const menu = (p: Page) => p.getByRole("navigation", { name: "Menú principal de 
 async function sinDatos(p: Page, cuerpo: string, campos = ["error"]): Promise<void> {
   expect(Object.keys(JSON.parse(cuerpo))).toEqual(campos);
   await expect(menu(p)).toHaveCount(0);
-  await expect(p.getByText("Ha entrado")).toHaveCount(0);
+  await expect(p.locator(".me")).toHaveCount(0);
   await expect(p.locator("body")).not.toContainText(NOMBRE);
 }
 
@@ -143,7 +145,9 @@ test(titulo("EU10"), async ({ page: p, abrir }) => {
   ] as const) {
     await p.setViewportSize({ width, height: 768 });
     await p.goto(`${url}/nc/`);
-    await expect(entrado(p, nombre)).toBeVisible();
+    // En estrecho la cabecera solo enseña las iniciales.
+    if (width > 760) await expect(entrado(p, nombre)).toBeVisible();
+    await expect(inicio(p)).toBeVisible();
     await captura(p, "EU10", sufijo);
     expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }

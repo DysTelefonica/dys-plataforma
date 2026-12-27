@@ -129,7 +129,7 @@ test(titulo("MA06"), async ({ page: p, abrir }) => {
   const inicio = menu(p).getByRole("link", { name: "Inicio", exact: true });
   await expect(inicio).not.toHaveAttribute("aria-current");
   await inicio.click();
-  await expect(p.getByText("Ha entrado Persona Prueba01")).toBeVisible();
+  await expect(p.getByRole("heading", { name: "Inicio", level: 1 })).toBeVisible();
   expect(p.url()).toBe(`${url}/nc/`);
   await expect(inicio).toHaveAttribute("aria-current", "page");
 });

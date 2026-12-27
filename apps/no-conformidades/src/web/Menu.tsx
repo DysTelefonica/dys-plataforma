@@ -5,43 +5,12 @@ import { NavLink } from "react-router";
 import type { Me } from "../shared/me";
 import type { Contador } from "../shared/seguimiento";
 import { fetchContador } from "./api";
-import { Icon, type NombreIcono } from "./Icon";
+import { Icon } from "./Icon";
+import { AUDITORIAS, type Entrada, PROYECTOS } from "./secciones";
 
 /** Los sirve `servicios-comunes`, en el mismo dominio y fuera de `/nc/`. */
 const CATALOGO = "/desarrollo/catalogo/nc";
 const TABLERO = "/desarrollo/tareas/nc";
-
-type Entrada = {
-  nombre: string;
-  icono: NombreIcono;
-  /** El menú de técnicos del Access no la tiene. */
-  restringida?: true;
-  /** Solo las que ya están construidas. */
-  ruta?: string;
-  /** Cuál de los dos contadores lleva. */
-  contador?: keyof Contador;
-};
-
-// Los menús del Access.
-const PROYECTOS: Entrada[] = [
-  { nombre: "Buscar no conformidad", icono: "search", ruta: "/proyecto" },
-  { nombre: "Nueva no conformidad", icono: "plus", restringida: true },
-  { nombre: "Seguimiento", icono: "batch", ruta: "/seguimiento", contador: "proyecto" },
-  { nombre: "Tipos", icono: "layers", restringida: true },
-  { nombre: "Informe indicador", icono: "file", restringida: true },
-];
-const AUDITORIAS: Entrada[] = [
-  { nombre: "Buscar auditorías", icono: "search", ruta: "/auditorias" },
-  { nombre: "Buscar NC auditorías", icono: "search", ruta: "/nc-auditoria" },
-  {
-    nombre: "Seguimiento",
-    icono: "batch",
-    ruta: "/seguimiento-auditorias",
-    contador: "auditoria",
-  },
-  { nombre: "Nueva auditoría", icono: "plus" },
-  { nombre: "Nueva NC de auditoría", icono: "plus" },
-];
 
 /** Se puede enfocar, para leer con el teclado por qué no está disponible. */
 function Pendiente({ entrada, tecnico }: { entrada: Entrada; tecnico: boolean }) {

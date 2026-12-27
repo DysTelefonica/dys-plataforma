@@ -19,7 +19,7 @@ import {
   fetchSeguimiento,
 } from "./api";
 import { Celda, Estado } from "./BuscarTabla";
-import { conNombre, fecha } from "./definir-busqueda";
+import { conNombre, diasDesde, fecha } from "./definir-busqueda";
 import { EstadoTarea, Pestanas } from "./FichaPartes";
 import { conmigo } from "./filtros-nc";
 import { Icon } from "./Icon";
@@ -92,10 +92,7 @@ const n = (x: number) => x.toLocaleString("es-ES");
 
 /** La fecha y, si ya ha llegado, cuánto hace. */
 function Prevista({ dia }: { dia: string }) {
-  const hoy = new Date();
-  const dias = Math.round(
-    (Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()) - Date.parse(dia)) / 86_400_000,
-  );
+  const dias = diasDesde(dia);
   return (
     <>
       {fecha(dia)}
