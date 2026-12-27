@@ -4,7 +4,7 @@ import { type Kysely, sql } from "kysely";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { type BdTemporal, crearBd } from "./bd/pg.js";
 
-/** La forma de los cuatro esquemas `*_legacy` según el DDL certificado; no sale de la base migrada. */
+/** La forma de los cinco esquemas `*_legacy` según el DDL certificado; no sale de la base migrada. */
 const CERTIFICADO = JSON.parse(
   readFileSync(join(import.meta.dirname, "fixtures", "esquema-legacy.json"), "utf8"),
 );

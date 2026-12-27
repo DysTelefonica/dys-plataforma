@@ -204,16 +204,20 @@ export const CambiadoAlEliminar = ({
   antes,
   etiquetas,
   mostrar,
+  ademas,
 }: {
   conflicto: Conflicto;
   /** Lo que se miraba. */
   antes: Valores;
   etiquetas: Record<string, string>;
   mostrar: (campo: string, valor: string) => string;
+  /** Lo que ha cambiado y no es un campo. */
+  ademas?: string | undefined;
 }) => (
   <div className="note amb" role="alert">
     <b>{conflicto.frase}</b>
     <p>No se ha eliminado nada. Revise lo que hay ahora antes de eliminarla.</p>
+    {ademas && <p>{ademas}</p>}
     <dl className="datos">
       {Object.entries(conflicto.ahora)
         .filter(([campo, ahora]) => ahora !== antes[campo])

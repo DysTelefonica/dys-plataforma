@@ -19,6 +19,7 @@ const CREADO_POR = {
   expedientes_legacy: OTRAS_APLICACIONES,
   gestion_riesgos_legacy: OTRAS_APLICACIONES,
   lanzadera_legacy: OTRAS_APLICACIONES,
+  correos_legacy: "0004_cola_de_correo",
 };
 
 /** Ajuste de base de datos con el que se marca el PostgreSQL común: `ALTER DATABASE … SET noconformidades.base_comun = 'on'`. */

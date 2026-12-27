@@ -20,6 +20,7 @@ import { registrarBorradoAccionesProyecto } from "./borrado-acciones-proyecto.js
 import type { Config } from "./config.js";
 import { registrarControlEficacia } from "./control-eficacia.js";
 import { registrarControlSuplantacion } from "./control-suplantacion.js";
+import { avisarDelError, registrarCorreos } from "./correos.js";
 import type { Database } from "./db.js";
 import { registrarDocumentosProyecto } from "./documentos.js";
 import { registrarEscrituraDocumentos } from "./documentos-proyecto.js";
@@ -111,6 +112,13 @@ export async function buildApp(
             : message;
       return reply.code(estado).send({ statusCode: estado, error: texto, message: texto });
     }
+    // Sin esperar: la respuesta no depende del aviso.
+    void avisarDelError(db, config.correo, request.log, {
+      identidad: request.identidad,
+      ruta: `${request.method} ${request.routeOptions.url ?? ""}`,
+      error,
+      peticion: request.id,
+    });
     return reply.code(500).send({ error: ERROR_INTERNO });
   });
 
@@ -184,6 +192,7 @@ export async function buildApp(
   registrarSeguimiento(app, db);
   registrarTiposProyecto(app, db);
   registrarIndicadores(app, db);
+  registrarCorreos(app, db, config.correo);
 
   if (web) {
     await app.register(fastifyStatic, { root: web });
