@@ -78,8 +78,14 @@ const crear = (valores: Valores, permiso?: string) =>
   llamar("POST", "/api/auditorias", valores, { permiso });
 const cambiar = (id: Id, base: object, cambios: object) =>
   llamar("PUT", `/api/auditorias/${id}`, { base, valores: { ...base, ...cambios } });
-const eliminar = (id: Id, base: object, en = app) =>
-  llamar("DELETE", `/api/auditorias/${id}`, { base }, { en });
+/** Con los documentos que tiene, como si se acabara de abrir; o con los que se vieron. */
+const eliminar = async (id: Id, base: object, en = app, vistos?: number[]) =>
+  llamar(
+    "DELETE",
+    `/api/auditorias/${id}`,
+    { base, documentos: vistos ?? (await documentosDe(id)) },
+    { en },
+  );
 
 /** Todos los bytes posibles, y los finales de línea que un formulario podría estropear. */
 const BYTES = Buffer.concat([
@@ -101,6 +107,13 @@ const renombrar = (auditoria: Id, documento: Id, base: string, titulo: string) =
   llamar("PUT", `/api/auditorias/${auditoria}/documentos/${documento}`, { base, titulo });
 const quitar = (auditoria: Id, documento: Id, base = "Antiguo") =>
   llamar("DELETE", `/api/auditorias/${auditoria}/documentos/${documento}`, { base });
+
+async function documentosDe(auditoria: Id): Promise<number[]> {
+  const { rows } = await sql<{ id: number }>`SELECT iddocumento AS id
+    FROM noconformidades_legacy.tbdocumentosauditorias
+    WHERE idauditoria = ${Number(auditoria) || 0} ORDER BY 1`.execute(db);
+  return rows.map((r) => r.id);
+}
 
 const insertar = async (tabla: string, clave: string, fila: Fila): Promise<number> => {
   const nueva = await db
@@ -438,6 +451,25 @@ describe("eliminar una auditoría", () => {
     await fichero(nombre, "AU_01.pdf", "sigue");
     await delAccess({ idauditoria: id, nombreanexo: "AU_01.pdf" });
     await seRechaza(() => eliminar(id, base), 409, CON_NC);
+  });
+
+  it("si le han añadido un documento que no se veía, 409 con los de ahora, y siguen los dos", async () => {
+    const { id, base, nombre } = await nueva();
+    const visto = Number((await anadir(id, "El que se veía")).cuerpo.id);
+    const abierta = await documentosDe(id);
+    const { cuerpo } = await anadir(id, "De otra persona");
+    await seRechaza(() => eliminar(id, base, app, abierta), 409, {
+      error: "No se ha grabado: otra persona ha cambiado esta auditoría.",
+      codigo: "cambiada",
+      quien: null,
+      cuando: null,
+      valores: base,
+      documentos: [visto, cuerpo.id],
+    });
+    expect(await enCarpeta()).toHaveProperty([`${nombre}/${cuerpo.archivo}`]);
+    // Uno de menos no se pierde por borrarla: no hace falta preguntar otra vez.
+    expect((await quitar(id, visto, "El que se veía")).estado).toBe(200);
+    expect((await eliminar(id, base, app, [visto, cuerpo.id])).estado).toBe(200);
   });
 
   it("si a la vez le añaden una NC, espera y se niega: la clave ajena no se la lleva", async () => {
