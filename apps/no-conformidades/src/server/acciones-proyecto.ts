@@ -294,15 +294,15 @@ const editar =
       const cuerpo: AccionCambiada = await conflicto(trx, id, { valores }, "idac");
       return { estado: 409, cuerpo };
     }
-    if (CAMPOS.every((c) => leido(peticion, c) === leido(valores, c))) {
-      return rechazo(409, SIN_CAMBIOS);
-    }
+    const igual = (c: CampoAccion) => leido(peticion, c) === leido(valores, c);
+    if (CAMPOS.every(igual)) return rechazo(409, SIN_CAMBIOS);
     const comprobada = await comprobar(trx, nc, peticion, responsables, { id, valores });
     if ("cuerpo" in comprobada) return comprobada;
     const { accion, notas, responsable } = comprobada.valores;
-    // OA:208-225.
+    // OA:208-225. Un texto que no se ha cambiado se queda como está, con los saltos y espacios que tuviera.
     await sql`UPDATE noconformidades_legacy.tbncaccioncorrectivas
-      SET accioncorrectiva = ${accion}, notas = ${notas || null}, responsable = ${responsable || null}
+      SET accioncorrectiva = ${igual("accion") ? valores.accion : accion},
+        notas = ${(igual("notas") ? valores.notas : notas) || null}, responsable = ${responsable || null}
       WHERE idaccioncorrectiva = ${id}`.execute(trx);
     return escrita(trx, id, antes);
   };
