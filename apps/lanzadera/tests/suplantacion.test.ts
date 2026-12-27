@@ -1,11 +1,17 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { FastifyInstance, FastifyPluginAsync } from "fastify";
 import type { Kysely } from "kysely";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { loadDatabaseUrl } from "../src/server/config.js";
 import { createDb, type Database } from "../src/server/db.js";
+import { type ClavesPase, cargarClaves, crearClaves } from "../src/server/pase-claves.js";
 import { NINGUN_PERMISO } from "../src/shared/permisos.js";
 import {
+  abrirAplicacion,
   crearApp,
+  darAcceso,
   ELENA,
   IVAN,
   JORGE,
@@ -24,6 +30,8 @@ const SOLO_ADMIN = { error: "Solo las personas administradoras pueden hacer esto
 let app: FastifyInstance;
 let db: Kysely<Database>;
 let ahora: Date;
+let carpetaClaves: string;
+let claves: ClavesPase;
 
 /** Rutas que solo existen en las pruebas: una escritura sobre la persona vista y una "aplicación". */
 const rutasDePrueba: FastifyPluginAsync = async (instancia) => {
@@ -44,11 +52,17 @@ const rutasDePrueba: FastifyPluginAsync = async (instancia) => {
   instancia.get("/api/condor", async () => ({ app: "condor" }));
 };
 
+beforeAll(async () => {
+  carpetaClaves = mkdtempSync(join(tmpdir(), "suplantacion-"));
+  await crearClaves(carpetaClaves);
+  claves = await cargarClaves(carpetaClaves);
+});
+afterAll(() => rmSync(carpetaClaves, { recursive: true, force: true }));
 beforeEach(async () => {
   await limpiarSuplantaciones();
   ahora = new Date("2026-12-14T10:00:00Z");
   db = createDb(loadDatabaseUrl());
-  app = await crearApp(() => ahora, undefined, [rutasDePrueba]);
+  app = await crearApp(() => ahora, undefined, [rutasDePrueba], claves);
 });
 afterEach(async () => {
   await app.close();
@@ -346,6 +360,7 @@ describe("modo «Ver como»: solo lectura", () => {
           aplicacionesAbiertas: [],
         },
       ],
+      aplicacionesDesde: null,
     });
   });
 
@@ -565,8 +580,10 @@ describe("caducidad", () => {
 describe("salir y cerrar sesión", () => {
   it("salir devuelve duración, aplicaciones abiertas y escrituras, y restablece la sesión", async () => {
     const { headers, lucia, marta } = await martaVeComoLucia();
-    await get(headers, "/api/condor");
-    await get(headers, "/api/condor");
+    // Las aplicaciones se abren por la puerta, que pide el pase a la Lanzadera: ahí queda la entrada.
+    await darAcceso(LUCIA, "condor");
+    await abrirAplicacion(app, headers.cookie, "condor");
+    await abrirAplicacion(app, headers.cookie, "condor");
     await get(headers, "/api/me");
     avanzar(2);
     await actuar(headers);
@@ -715,7 +732,8 @@ describe("GET /api/suplantaciones y GET /api/personas", () => {
 
   it("lista las más recientes primero, con modo y aplicaciones abiertas", async () => {
     const { headers, lucia, marta } = await martaVeComoLucia();
-    await get(headers, "/api/condor");
+    await darAcceso(LUCIA, "condor");
+    await abrirAplicacion(app, headers.cookie, "condor");
     await actuar(headers);
     avanzar(10);
     await salir(headers);

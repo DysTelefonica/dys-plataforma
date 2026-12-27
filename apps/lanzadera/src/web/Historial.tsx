@@ -31,7 +31,9 @@ function Duracion({ s }: { s: SuplantacionHistorial }) {
   );
 }
 
-function Fila({ s }: { s: SuplantacionHistorial }) {
+function Fila({ s, desde }: { s: SuplantacionHistorial; desde: string | null }) {
+  // Antes de que se registraran las entradas, que no conste ninguna no quiere decir que no se abriera nada.
+  const sinDatos = desde === null || Date.parse(s.inicio) < Date.parse(desde);
   const sensible = esSensible(s);
   return (
     <tr className={`${sensible ? "flag" : ""} ${s.enCurso ? "live" : ""}`.trim()}>
@@ -69,7 +71,7 @@ function Fila({ s }: { s: SuplantacionHistorial }) {
       </td>
       <td data-l="Aplicaciones abiertas">
         {s.aplicacionesAbiertas.length === 0 ? (
-          <span className="s2">Ninguna</span>
+          <span className="s2">{sinDatos ? "Sin datos" : "Ninguna"}</span>
         ) : (
           <div className="apps2">
             {s.aplicacionesAbiertas.map((a) =>
@@ -152,6 +154,11 @@ function TablaHistorial() {
               <span>{actores === 1 ? "persona administradora" : "personas administradoras"}</span>
             </div>
           </div>
+          <p className="hint" style={{ marginBottom: 10 }}>
+            {historial.data.aplicacionesDesde
+              ? `Las aplicaciones abiertas constan desde el ${dia.format(new Date(historial.data.aplicacionesDesde))}.`
+              : "Todavía no constan aplicaciones abiertas."}
+          </p>
           <section className="card panel" aria-label="Sesiones">
             <div className="tblw">
               <table className="tbl">
@@ -180,7 +187,9 @@ function TablaHistorial() {
                       </td>
                     </tr>
                   ) : (
-                    visibles.map((s) => <Fila key={s.id} s={s} />)
+                    visibles.map((s) => (
+                      <Fila key={s.id} s={s} desde={historial.data.aplicacionesDesde} />
+                    ))
                   )}
                 </tbody>
               </table>
