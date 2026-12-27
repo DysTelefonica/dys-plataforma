@@ -38,5 +38,13 @@
     "titulo": "Quién puede, y en el móvil",
     "criterio": "DADA la ficha de una no conformidad de proyecto, CUANDO la abre un técnico, ENTONCES no ve «Enviar por correo»; CUANDO la abre Calidad en el móvil, ENTONCES la ventana cabe entera y no se puede salir mientras se envía.",
     "ref": "src/web/EnviarCorreo.tsx"
+  },
+  {
+    "id": "CO07",
+    "area": "Correos",
+    "audiencia": "usuario",
+    "titulo": "En una instalación de pruebas",
+    "criterio": "DADA una instalación sin destinatarios reales, CUANDO se envía una no conformidad, ENTONCES la ventana avisa antes de que irá solo a quien la envía, y a la cola va así, sin copia ni copia oculta y diciéndolo en el mensaje.",
+    "ref": "NC-042; src/server/correos.ts (aQuien)"
   }
 ]

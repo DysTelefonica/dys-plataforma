@@ -47,7 +47,11 @@ async function puertoLibre(): Promise<number> {
 }
 
 /** El servidor compilado, como en producción, con claves de usar y tirar. Sin `databaseUrl`, sin base de datos. */
-async function conServidor(databaseUrl: string, usar: (app: App) => Promise<void>): Promise<void> {
+async function conServidor(
+  databaseUrl: string,
+  usar: (app: App) => Promise<void>,
+  ajustes: Record<string, string> = {},
+): Promise<void> {
   mkdirSync(EVIDENCIAS, { recursive: true });
   const claves = await crearClaves();
   const puerto = await puertoLibre();
@@ -80,6 +84,7 @@ async function conServidor(databaseUrl: string, usar: (app: App) => Promise<void
       LANZADERA_JWKS: JSON.stringify(claves.jwks),
       DATABASE_URL: conexion,
       CORREO_DESTINATARIOS: "reales",
+      ...ajustes,
       ANEXOS_FS_RAIZ: anexos,
       ANEXOS_AUDITORIAS_FS_RAIZ: join(anexos, "auditorias"),
     },
@@ -184,11 +189,11 @@ export const test = base.extend<
 type EnLaBase = (texto: string, valores?: unknown[]) => Promise<Record<string, unknown>[]>;
 
 /** Para los casos que escriben: su propia base y su propia carpeta de documentos, que los demás no ven. Con otra, Playwright cambia de proceso. */
-export const conBasePropia = () =>
+export const conBasePropia = (ajustes: Record<string, string> = {}) =>
   test.extend<{ enLaBase: EnLaBase }, { servidorConBase: App }>({
     servidorConBase: [
       // biome-ignore lint/correctness/noEmptyPattern: Playwright exige desestructurar el primer parámetro.
-      ({}, usar) => conBase((url) => conServidor(url, usar)),
+      ({}, usar) => conBase((url) => conServidor(url, usar, ajustes)),
       { scope: "worker", timeout: 120_000 },
     ],
     enLaBase: ({ servidorConBase }, usar) =>
