@@ -101,6 +101,8 @@ a {
 /* El marco es el de @dys/ui; aquí, solo lo que tiene distinto esta aplicación. */
 /* Quién mira, debajo de la franja común de «Ver como» y con sus colores. */
 .vbar .vexit {
+  display: inline-flex;
+  align-items: center;
   text-decoration: none;
 }
 .quien-mira {
