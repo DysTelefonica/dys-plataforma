@@ -65,7 +65,7 @@ const CAMPOS = tareaSchema.keyof().options;
 const leido = lector(tareaSchema);
 
 /** Una tarea como la necesita su histórico, y lo que hace falta de su acción y de lo que tiene. */
-type Tarea = FilaTarea & {
+export type Tarea = FilaTarea & {
   numeroaccion: number;
   responsableaccion: string | null;
   documentos: number;
@@ -73,7 +73,7 @@ type Tarea = FilaTarea & {
 };
 
 /** `undefined` si no existe o no es de esa NC. */
-async function leerTarea(
+export async function leerTarea(
   db: Kysely<Database>,
   nc: number,
   id: number,
@@ -107,6 +107,19 @@ const valoresDe = (t: FilaTarea): ValoresTarea => ({
 
 /** El documento que llega con la tarea (D-31). */
 type Evidencia = { titulo: string; fichero: File; guardar: GuardarDocumento };
+
+/** El 409 si lo guardado ya no es la `base`. */
+export async function tareaCambiada(
+  trx: Transaction<Database>,
+  id: number,
+  base: ValoresTarea,
+  tarea: FilaTarea,
+): Promise<Respuesta | undefined> {
+  const valores = valoresDe(tarea);
+  if (CAMPOS.every((c) => leido(base, c) === leido(valores, c))) return undefined;
+  const cuerpo: TareaCambiada = await conflicto(trx, id, { valores }, "idar");
+  return { estado: 409, cuerpo };
+}
 
 type Guardada = { id: number; valores: ValoresTarea; documentos: number; motivo: string };
 
@@ -276,10 +289,8 @@ const editar =
     const antes = await leerTarea(trx, nc, id, sql`FOR UPDATE OF t`);
     if (!antes) return rechazo(404, NO_EXISTE);
     const valores = valoresDe(antes);
-    if (CAMPOS.some((c) => leido(base, c) !== leido(valores, c))) {
-      const cuerpo: TareaCambiada = await conflicto(trx, id, { valores }, "idar");
-      return { estado: 409, cuerpo };
-    }
+    const cambiada = await tareaCambiada(trx, id, base, antes);
+    if (cambiada) return cambiada;
     const accion = {
       id: Number(antes.idaccioncorrectiva),
       responsable: String(antes.responsableaccion ?? ""),

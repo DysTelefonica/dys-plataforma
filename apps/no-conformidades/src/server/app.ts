@@ -16,6 +16,7 @@ import { type Me, SUPLANTACION } from "../shared/me.js";
 import { registrarAccionesProyecto } from "./acciones-proyecto.js";
 import { registrarAltaProyecto } from "./alta-proyecto.js";
 import { registrarAuditorias } from "./auditorias.js";
+import { registrarBorradoAccionesProyecto } from "./borrado-acciones-proyecto.js";
 import type { Config } from "./config.js";
 import { registrarControlEficacia } from "./control-eficacia.js";
 import { registrarControlSuplantacion } from "./control-suplantacion.js";
@@ -166,6 +167,7 @@ export async function buildApp(
   const carpeta = abrirCarpeta(config.raizAnexos, config.maxBytesAnexos);
   registrarTareasProyecto(app, db, carpeta);
   registrarEscrituraDocumentos(app, db, carpeta);
+  registrarBorradoAccionesProyecto(app, db);
   registrarDocumentosProyecto(app, db, config.raizAnexos);
   registrarAuditorias(app, db, config.raizAnexosAuditorias);
   registrarSeguimiento(app, db);

@@ -117,21 +117,25 @@ const leido = (valores: Record<string, unknown>, campo: CampoAlta) =>
 
 const QUE = { idnc: "esta no conformidad", idac: "esta acción", idar: "esta tarea" };
 
-/** El 409 de lo que ha cambiado otra persona: quién y cuándo, según el histórico de `de`, y lo que hay `ahora`. */
+/**
+ * El 409 de lo que ha cambiado otra persona: quién y cuándo, según el histórico de `de` (el último, si son varios), y lo
+ * que hay `ahora`.
+ */
 export async function conflicto<T extends object>(
   db: Kysely<Database>,
-  id: number,
+  id: number | number[],
   ahora: T,
   de: EntradaHistorial["de"] = "idnc",
+  que = QUE[de],
 ): Promise<Cambiada<T>> {
   const { rows } = await sql<{ quien: string | null; cuando: string | null }>`
     SELECT nullif(${nombreDe(sql`l.usuario`)}, '') AS quien,
       to_char(l.fecha, 'YYYY-MM-DD"T"HH24:MI:SS') AS cuando
-    FROM noconformidades_legacy.tblog l WHERE ${sql.ref(`l.${de}`)} = ${id}
+    FROM noconformidades_legacy.tblog l WHERE ${sql.ref(`l.${de}`)} = ANY(${[id].flat()}::integer[])
     ORDER BY l.fecha DESC NULLS LAST, l.idlog DESC LIMIT 1`.execute(db);
   const { quien, cuando } = rows[0] ?? { quien: null, cuando: null };
   return {
-    error: `No se ha grabado: ${quien ?? "otra persona"} ha cambiado ${QUE[de]}.`,
+    error: `No se ha grabado: ${quien ?? "otra persona"} ha cambiado ${que}.`,
     codigo: "cambiada",
     quien,
     cuando,

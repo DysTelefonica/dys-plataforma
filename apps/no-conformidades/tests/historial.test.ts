@@ -216,3 +216,10 @@ it("una replanificación lleva la fecha de antes, la nueva y el motivo, con sus 
     ].join("\r\n"),
   );
 });
+
+it("la eliminación lleva todos los campos de lo borrado, como un alta", () => {
+  const alta = textoHistorialAccion(null, ACCION);
+  expect(textoHistorialAccion(null, ACCION, "Eliminación")).toBe(
+    alta.replace("Alta de Acción Correctiva", "Eliminación de Acción Correctiva"),
+  );
+});
