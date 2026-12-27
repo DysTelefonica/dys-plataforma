@@ -13,9 +13,11 @@ import { registrarEdicionProyecto } from "../src/server/edicion-proyecto.js";
 import { registrarEscrituraNcAuditoria } from "../src/server/escritura-nc-auditoria.js";
 import { registrarFichaProyecto } from "../src/server/ficha-proyecto.js";
 import type { Identidad } from "../src/server/identidad.js";
+import { registrarIndicadores } from "../src/server/indicadores.js";
 import { registrarNotasBorradoProyecto } from "../src/server/notas-borrado-proyecto.js";
 import { registrarSeguimiento } from "../src/server/seguimiento.js";
 import { registrarTareasProyecto } from "../src/server/tareas-proyecto.js";
+import { registrarTiposProyecto } from "../src/server/tipos-proyecto.js";
 import { registrarVinculadaProyecto } from "../src/server/vinculada-proyecto.js";
 
 const RUTAS = [
@@ -75,6 +77,12 @@ const RUTAS = [
   "/api/seguimiento/auditoria/tareas",
   "/api/seguimiento/auditoria/revision",
   "/api/seguimiento/auditoria/inicial",
+  "/api/tipos",
+  "POST /api/tipos",
+  "PUT /api/tipos/1",
+  "DELETE /api/tipos/1",
+  "/api/indicadores",
+  "/api/indicadores/REPLAN/excel",
 ];
 
 /** Las rutas solas, sin el control de acceso que va delante: aquí se ve si el permiso se sostiene por sí mismo. */
@@ -108,6 +116,8 @@ async function pedir(ruta: string, identidad?: object) {
   registrarEscrituraNcAuditoria(app, db as Kysely<Database>);
   registrarEdicionAuditoria(app, db as Kysely<Database>, undefined);
   registrarSeguimiento(app, db as Kysely<Database>);
+  registrarTiposProyecto(app, db as Kysely<Database>);
+  registrarIndicadores(app, db as Kysely<Database>);
   const { statusCode } = await app.inject({
     method: method as "GET" | "POST" | "PUT" | "DELETE",
     url,
