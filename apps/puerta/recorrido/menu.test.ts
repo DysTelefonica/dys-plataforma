@@ -23,6 +23,8 @@ let admin = "";
 let tramita = "";
 let correoTramita = "";
 let correoNinguna = "";
+let sinAcceso = "";
+let correoSinAcceso = "";
 let soloCatalogo = "";
 let ninguna = "";
 let idSoloCatalogo = 0;
@@ -62,6 +64,10 @@ beforeAll(async () => {
   const sinPermiso = await registrar(CONDOR, { EsUsuarioTecnico: true });
   ninguna = sinPermiso.cookie;
   correoNinguna = sinPermiso.correo;
+  // Solo los avisos de calidad: no dan entrada a ninguna aplicación.
+  const rechazada = await registrar(CONDOR, { EsUsuarioCalidadAvisos: true });
+  sinAcceso = rechazada.cookie;
+  correoSinAcceso = rechazada.correo;
 });
 afterAll(() => e?.parar());
 
@@ -100,14 +106,18 @@ const anotado = (correo: string) =>
 it("preguntar por el menú no anota nada; abrir de verdad servicios comunes, sí", async () => {
   await menu(tramita);
   await menu(ninguna);
-  expect(anotado(correoTramita)).toEqual([]);
-  expect(anotado(correoNinguna)).toEqual([]);
+  await menu(sinAcceso);
+  for (const correo of [correoTramita, correoNinguna, correoSinAcceso])
+    expect(anotado(correo)).toEqual([]);
 
   await con(tramita, "/desarrollo/");
   await con(ninguna, "/desarrollo/");
+  await con(sinAcceso, "/desarrollo/");
   await menu(tramita);
   expect(anotado(correoTramita)).toEqual(["entrada|1"]);
-  expect(anotado(correoNinguna)).toEqual(["sin_acceso|1"]);
+  // Puede entrar, aunque no tenga nada que abrir: tiene permiso en una aplicación.
+  expect(anotado(correoNinguna)).toEqual(["entrada|1"]);
+  expect(anotado(correoSinAcceso)).toEqual(["sin_acceso|1"]);
 });
 
 it("con «Ver como», lo de la persona vista, y al salir lo propio", async () => {

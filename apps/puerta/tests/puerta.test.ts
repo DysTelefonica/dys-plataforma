@@ -527,20 +527,31 @@ describe("la pregunta del menú no cuenta como entrada", () => {
     ["otra ruta que empieza igual", "GET", "/desarrollo/api/me2"],
     ["en mayúsculas", "GET", "/desarrollo/api/ME"],
     ["catálogos en mayúsculas", "GET", "/desarrollo/api/Catalogos"],
-    ["con la barra codificada", "GET", "/desarrollo/api%2Fme"],
-    ["con barra doble", "GET", "/desarrollo//api/me"],
     ["con consulta", "GET", "/desarrollo/api/me?x=1"],
     ["con consulta vacía", "GET", "/desarrollo/api/catalogos?"],
     ["HEAD", "HEAD", "/desarrollo/api/me"],
     ["POST", "POST", "/desarrollo/api/me"],
     ["POST de catálogos", "POST", "/desarrollo/api/catalogos"],
-    ["otro método", "get", "/desarrollo/api/me"],
-    ["otra aplicación", "GET", "/expedientes/api/me"],
+    ["otra aplicación", "GET", "/otra/api/me"],
     ["el principio de servicios comunes", "GET", "/desarrollo/"],
   ])("%s no se marca", async (_caso, metodo, ruta) => {
     await ir(ruta, [SESION], metodo);
-    for (const marca of marcas()) expect(marca).toEqual([]);
+    // Una pregunta y sin marca: si la puerta no llegara a preguntar, el caso no probaría nada.
+    expect(marcas()).toEqual([[]]);
   });
+
+  it.each([
+    ["la barra codificada", "GET", "/desarrollo/api%2Fme"],
+    ["una barra doble", "GET", "/desarrollo//api/me"],
+    ["un método en minúsculas", "get", "/desarrollo/api/me"],
+  ])(
+    "con %s la puerta ni siquiera pregunta, y no llega a la aplicación",
+    async (_caso, metodo, ruta) => {
+      await ir(ruta, [SESION], metodo);
+      expect(marcas()).toEqual([]);
+      nadieRecibe();
+    },
+  );
 
   it("lo que mande el navegador no llega, ni en otra ruta ni en la misma", async () => {
     for (const inventada of [
@@ -555,7 +566,7 @@ describe("la pregunta del menú no cuenta como entrada", () => {
     ] as [string, string][][]) {
       lanzadera.recibidas.length = 0;
       await ir("/desarrollo/api/x", [SESION, ...inventada]);
-      await ir("/expedientes/api/me", [SESION, ...inventada]);
+      await ir("/otra/api/me", [SESION, ...inventada]);
       await ir("/desarrollo/api/me2", [SESION, ...inventada]);
       expect(marcas()).toEqual([[], [], []]);
       lanzadera.recibidas.length = 0;
