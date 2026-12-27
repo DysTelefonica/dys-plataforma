@@ -384,7 +384,7 @@ describe("cambiar una auditoría", () => {
     const fin = String((await auditoria(id))?.fechafin).slice(0, 10);
     const ahora = { ...CAMBIADA, valores: { ...base, fechaFin: fin } };
     expect(rechazada).toEqual({ estado: 409, cuerpo: ahora });
-    await seRechaza(() => eliminar(id, base), 409, ahora);
+    await seRechaza(() => eliminar(id, base), 409, { ...ahora, documentos: [] });
   });
 
   it.each<[string, (id: number) => Promise<Fila>]>([
