@@ -46,17 +46,19 @@ it("sin base de datos, la búsqueda responde 503 y lo dice; lo demás sigue func
     ]);
     expect((await pedir(url)).statusCode).toBe(403);
   }
-  for (const [method, url] of [
-    ["GET", "/api/nc-proyecto/alta/opciones"],
-    ["GET", "/api/expedientes"],
-    ["POST", "/api/nc-proyecto"],
+  for (const [method, url, que] of [
+    ["GET", "/api/nc-proyecto/alta/opciones", "El alta"],
+    ["GET", "/api/expedientes", "El alta"],
+    ["POST", "/api/nc-proyecto", "El alta"],
+    ["GET", "/api/nc-proyecto/4/edicion", "La edición"],
+    ["PUT", "/api/nc-proyecto/4", "La edición"],
   ] as const) {
     const pase = await firmarPase(claves, { EsUsuarioCalidad: true });
     const headers = { [CABECERA_PASE]: pase, "sec-fetch-site": "same-origin" };
     const res = await app.inject({ method, url, headers });
     expect([res.statusCode, res.json()]).toEqual([
       503,
-      { error: "El alta no está disponible: esta instalación no tiene base de datos." },
+      { error: `${que} no está disponible: esta instalación no tiene base de datos.` },
     ]);
   }
   expect((await pedir("/api/me")).statusCode).toBe(200);
