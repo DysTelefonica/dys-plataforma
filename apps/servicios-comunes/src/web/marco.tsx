@@ -1,6 +1,6 @@
 import { Cabecera } from "@dys/ui/Cabecera";
 import { FranjaSuplantacion } from "@dys/ui/FranjaSuplantacion";
-import { TRAZOS_COMUNES, Trazo } from "@dys/ui/Icon";
+import { iconoDe, TRAZOS_COMUNES, Trazo } from "@dys/ui/Icon";
 import { Lateral } from "@dys/ui/Lateral";
 import { consultarMarco, type Marco as DatosMarco } from "@dys/ui/marco";
 import { SeccionLateral } from "@dys/ui/SeccionLateral";
@@ -12,6 +12,7 @@ import { catalogosPropios } from "./catalogos";
 import { Sesion } from "./sesion";
 
 const NOMBRE = "Desarrollo";
+const CLAVE = "servicios-comunes";
 const TABLERO = import.meta.env.BASE_URL;
 const CATALOGO = `${import.meta.env.BASE_URL}catalogo`;
 
@@ -53,15 +54,11 @@ function CabeceraComun({ me, marco }: { me: Me; marco: DatosMarco | null | undef
     <Cabecera
       inicio={TABLERO}
       etiquetaInicio={`${NOMBRE}, inicio`}
-      logo={<Trazo d={TRAZOS_COMUNES.bulb} />}
+      logo={<Trazo d={TRAZOS_COMUNES[iconoDe(CLAVE)]} />}
       titulo={NOMBRE}
       selector={
         marco ? (
-          <SelectorAplicaciones
-            nombre={NOMBRE}
-            clave="servicios-comunes"
-            aplicaciones={marco.aplicaciones}
-          />
+          <SelectorAplicaciones nombre={NOMBRE} clave={CLAVE} aplicaciones={marco.aplicaciones} />
         ) : undefined
       }
       centro={

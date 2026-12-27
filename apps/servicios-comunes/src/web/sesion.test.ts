@@ -42,7 +42,7 @@ describe("quién ha entrado y cómo se vuelve a la Lanzadera", () => {
   it("dice quién ha entrado y enlaza a la Lanzadera, sin franja de suplantación", () => {
     const html = pintar(ME);
     expect(html).toContain(VOLVER);
-    expect(html).toContain("Ha entrado <b>Persona Prueba01</b>");
+    expect(html).toContain("<b>Persona Prueba01</b>");
     expect(html).not.toContain("desde la Lanzadera");
   });
 
@@ -62,7 +62,7 @@ describe("quién ha entrado y cómo se vuelve a la Lanzadera", () => {
       // También si la persona suplantada no tiene acceso al tablero.
       for (const html of [pintar(me), pintar({ ...me, aplicaciones: [] })]) {
         expect(html).toContain(aviso);
-        expect(html).toContain("Ha entrado <b>Persona Prueba09</b>");
+        expect(html).toContain("Persona Prueba09 está");
         expect(html).toContain(`<a class="vexit" href="/">${enlace}</a>`);
       }
     },

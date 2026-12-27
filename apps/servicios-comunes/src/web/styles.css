@@ -626,8 +626,7 @@ dialog.lb {
   color: #fff;
 }
 
-.sesion,
-.quien {
+.sesion {
   margin-bottom: 12px;
 }
 .head {
@@ -685,7 +684,7 @@ dialog.lb {
 }
 .board {
   display: grid;
-  grid-template-columns: repeat(5, minmax(190px, 1fr)) var(--ancho-aprobada, 46px) var(
+  grid-template-columns: repeat(5, minmax(178px, 1fr)) var(--ancho-aprobada, 46px) var(
       --ancho-descartada,
       46px
     );

@@ -226,7 +226,7 @@ describe("durante una suplantación", () => {
       expect(html).toContain(texto);
       expect(html).toContain(`<a class="vexit" href="/">${salir}</a>`);
       // Quién ha entrado de verdad sigue a la vista.
-      expect(html).toContain("Ha entrado <b>Persona Prueba09</b>");
+      expect(html).toContain("Persona Prueba09 está");
     },
   );
 

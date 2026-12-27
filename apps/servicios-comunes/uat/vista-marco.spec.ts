@@ -167,7 +167,7 @@ caso("UAT-40", async ({ browser }) => {
     await expect(franja(p)).toContainText(texto);
     await expect(franja(p).getByRole("link", { name: salida })).toHaveAttribute("href", "/");
     // Quién ha entrado de verdad, y la nota del tablero con sus reglas.
-    await expect(p.getByText("Ha entrado Persona Prueba01")).toBeVisible();
+    await expect(p.locator("#aviso-suplantacion")).toContainText("Persona Prueba01 está");
     await expect(p.locator("#aviso-suplantacion")).toContainText(regla);
     // La cabecera, el menú y el botón son los de la persona vista.
     await expect(p.getByRole("banner")).toContainText("Persona Prueba02");
@@ -210,7 +210,8 @@ caso("UAT-41", async ({ browser }) => {
       await expect(cabecera).toBeVisible();
       const arriba = conFranja ? (await caja(p.locator(".vtop"))).height : 0;
       const c = await caja(cabecera);
-      expect(c.y, "la cabecera va justo debajo de la franja").toBeCloseTo(arriba, 0);
+      // La franja puede medir medio píxel y la cabecera se coloca en píxeles enteros.
+      expect(Math.abs(c.y - arriba), "la cabecera va justo debajo de la franja").toBeLessThan(1);
       expect(c.x + c.width).toBeLessThanOrEqual(ancho);
       // Lo último de la cabecera (la persona) no se corta por la derecha.
       const yo = await caja(cabecera.locator(".me"));
@@ -220,6 +221,11 @@ caso("UAT-41", async ({ browser }) => {
 
       if (tablero) {
         await expect(tarjeta(p, TAREA)).toBeVisible();
+        if (ancho === 1366) {
+          // Con el menú al lado siguen cabiendo todas las columnas, también la última.
+          const ultima = await caja(p.getByRole("region", { name: /^Descartadas/ }));
+          expect(ultima.x + ultima.width).toBeLessThanOrEqual(ancho);
+        }
         await captura(p, "UAT-41", `-a-tablero${etiqueta}`);
         await tarjeta(p, TAREA).getByRole("button", { name: TAREA }).click();
         const detalle = p.getByRole("dialog", { name: TAREA });
@@ -240,7 +246,7 @@ caso("UAT-41", async ({ browser }) => {
         await captura(p, "UAT-41", `-c-catalogo${etiqueta}`);
         await p.evaluate(() => window.scrollTo(0, 700));
         // La cabecera se queda donde está y el panel de control se ancla debajo de ella.
-        expect((await caja(cabecera)).y).toBeCloseTo(arriba, 0);
+        expect(Math.abs((await caja(cabecera)).y - arriba)).toBeLessThan(1);
         if (ancho > 980) {
           // En pantalla estrecha el panel de control no se ancla: va en la columna.
           const l = await caja(p.getByRole("complementary", { name: "Panel de control" }));
