@@ -24,7 +24,7 @@ const BUSCAR_AUDITORIAS = [
   ["Buscar auditorías", "auditorias", "Auditorías"],
   ["Buscar NC auditorías", "nc-auditoria", "No conformidades de auditoría"],
 ] as const;
-const AUDITORIAS = ["Seguimiento", "Nueva auditoría", "Nueva NC de auditoría"];
+const AUDITORIAS = ["Nueva auditoría", "Nueva NC de auditoría"];
 const SEGUIMIENTO = "Seguimiento";
 const conNota = (nombres: string[], nota = PROXIMAMENTE) => nombres.map((n) => `${n}${nota}`);
 const MENU_COMPLETO = [
@@ -33,6 +33,7 @@ const MENU_COMPLETO = [
   SEGUIMIENTO,
   ...conNota(["Tipos", "Informe indicador"]),
   ...BUSCAR_AUDITORIAS.map(([nombre]) => nombre),
+  SEGUIMIENTO,
   ...conNota(AUDITORIAS),
   `Ayuda${PROXIMAMENTE}`,
   "Catálogo de funciones",
@@ -122,8 +123,24 @@ for (const [i, [nombre, ruta, cabecera]] of BUSCAR_AUDITORIAS.entries()) {
   });
 }
 
+test(titulo("MU08"), async ({ page: p, abrir }) => {
+  for (const papel of ["administrador", "calidad"] as const) {
+    const puerta = await abrir(PASES[papel]);
+    await entrar(p, puerta);
+    const entrada = grupo(p, "Auditorías").getByRole("link", { name: SEGUIMIENTO });
+    await entrada.click();
+    await expect(p.getByRole("heading", { name: "Seguimiento de auditorías" })).toBeVisible();
+    expect(p.url()).toBe(`${puerta.url}/nc/seguimiento-auditorias`);
+    await expect(entrada).toHaveAttribute("aria-current", "page");
+    await captura(menu(p), "MU08", `-${papel}`);
+  }
+  await entrar(p, await abrir(PASES.tecnico));
+  await expect(menu(p)).not.toContainText(/auditoría/i);
+  await captura(menu(p), "MU08", "-tecnico");
+});
+
 for (const [i, nombre] of AUDITORIAS.entries()) {
-  const id = `MU${String(i + 8).padStart(2, "0")}`;
+  const id = `MU${String(i + 9).padStart(2, "0")}`;
   test(titulo(id), async ({ page: p, abrir }) => {
     for (const papel of ["administrador", "calidad"] as const) {
       await entrar(p, await abrir(PASES[papel]));

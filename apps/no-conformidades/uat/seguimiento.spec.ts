@@ -19,13 +19,16 @@ const pestana = (p: Page, nombre: string) => p.getByRole("tab", { name: nombre }
 const campo = (p: Page, etiqueta: string) =>
   p.getByRole("region", { name: "Filtros" }).getByLabel(etiqueta, { exact: true });
 const chips = (p: Page) => p.getByRole("list", { name: "Filtros aplicados" }).getByRole("button");
-const salen = (p: Page, codigos: string[]) =>
+const salen = (p: Page, codigos: (string | RegExp)[]) =>
   expect(p.locator("tbody tr td:first-child a")).toHaveText(codigos);
 
 test(titulo("SE01"), async ({ page: p, abrirConBase }) => {
   const calidad = await abrirConBase(CALIDAD);
   await p.goto(`${calidad.url}/nc/`);
-  await p.getByRole("link", { name: /^Seguimiento/ }).click();
+  await p
+    .getByRole("list", { name: "Proyectos" })
+    .getByRole("link", { name: /^Seguimiento/ })
+    .click();
   await expect(p.getByText("Empieza por lo suyo.")).toBeVisible();
   await expect(chips(p)).toHaveText(["Responsable de Calidad: Persona Prueba03"]);
   await salen(p, ["NC0007", "NC0005"]);
@@ -93,7 +96,9 @@ test(titulo("SE02"), async ({ page: p, abrirConBase }) => {
 });
 
 test(titulo("SE03"), async ({ page: p, abrirConBase }) => {
-  const cuenta = p.locator("nav .cnt");
+  const cuenta = p
+    .getByRole("list", { name: "Proyectos" })
+    .getByRole("img", { name: /pendientes suyos/ });
   await p.goto(`${(await abrirConBase(CALIDAD)).url}/nc/seguimiento`);
   // 2 tareas y 5 NC suyas; 3 y 6 en total.
   await expect(cuenta).toHaveText("7 / 9");
@@ -153,4 +158,42 @@ test(titulo("SE05"), async ({ page: p, abrirConBase }) => {
     await p.waitForLoadState("networkidle");
     await expect(aviso).toHaveCount(0);
   }
+});
+
+test(titulo("SE06"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(ADMINISTRADOR);
+  await p.goto(`${url}/nc/seguimiento-auditorias`);
+  await expect(p.getByText("Lo pendiente de todo el equipo.")).toBeVisible();
+  // La semilla: una tarea vencida, la de la NC 5, y una NC registrada, la 3.
+  await expect(p.getByRole("tab")).toHaveText(["Tareas (1)", "Revisión de estados (1)"]);
+  await expect(
+    p.getByRole("list", { name: "Auditorías" }).getByRole("img", { name: /pendientes suyos/ }),
+  ).toHaveText("2 / 2");
+  await expect(p.getByRole("columnheader")).toHaveText([
+    "No conformidad",
+    "Tarea",
+    "Responsable",
+    "Estado de la NC",
+    "Estado de la tarea",
+    "Cierre previsto",
+  ]);
+  await expect(p.locator("tbody tr")).toContainText(["Observación"]);
+  await captura(p, "SE06", "-a-tareas");
+  await campo(p, "Estado").selectOption("Todas");
+  await campo(p, "Auditoría").selectOption({ index: 2 });
+  await expect(pestana(p, "Tareas")).toHaveText("Tareas (2)");
+  await pestana(p, "Revisión de estados").click();
+  await salen(p, [/_Interna · 1$/]);
+  await captura(p, "SE06", "-b-revision");
+  const antes = p.url();
+  await p.locator("tbody a").click();
+  expect(p.url()).toBe(`${url}/nc/nc-auditoria/3`);
+  await p.getByRole("link", { name: "Volver a Seguimiento" }).click();
+  await salen(p, [/_Interna · 1$/]);
+  expect(p.url()).toBe(antes);
+
+  await p.goto(`${(await abrirConBase(CALIDAD)).url}/nc/seguimiento-auditorias`);
+  await expect(chips(p)).toHaveText(["Responsable: Persona Prueba03"]);
+  await p.goto(`${(await abrirConBase(TECNICO)).url}/nc/seguimiento-auditorias`);
+  await expect(p.getByRole("alert")).toContainText("Las auditorías solo las ven Calidad");
 });

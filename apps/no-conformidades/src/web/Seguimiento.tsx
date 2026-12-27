@@ -1,16 +1,23 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
+import { TITULOS_TIPO } from "../shared/auditorias";
 import { TITULOS_ESTADO } from "../shared/estado";
 import type { Me } from "../shared/me";
-import type { OpcionesNc } from "../shared/nc-proyecto";
 import {
+  type Ambito,
   type PaginaRevision,
   type PaginaTareas,
   PENDIENTES,
   REVISIONES,
 } from "../shared/seguimiento";
-import { ErrorApi, fetchInicialSeguimiento, fetchOpcionesNc, fetchSeguimiento } from "./api";
+import {
+  ErrorApi,
+  fetchInicialSeguimiento,
+  fetchOpcionesNc,
+  fetchOpcionesNcAuditoria,
+  fetchSeguimiento,
+} from "./api";
 import { Celda, Estado } from "./BuscarTabla";
 import { conNombre, fecha } from "./definir-busqueda";
 import { EstadoTarea, Pestanas } from "./FichaPartes";
@@ -40,16 +47,46 @@ const ESTADOS: Record<Lista, Opcion[]> = {
   ],
 };
 
-/** Los filtros que comparten las dos listas. */
-const COMUNES = ["responsable", "calidad", "expediente"] as const;
-const COMUN: Record<
-  (typeof COMUNES)[number],
-  { etiqueta: string; valores: (o: OpcionesNc) => Opcion[] }
-> = {
-  responsable: { etiqueta: "Responsable", valores: (o) => conNombre(o.jefes) },
-  calidad: { etiqueta: "Responsable de Calidad", valores: (o) => conNombre(o.calidad) },
-  expediente: { etiqueta: "Expediente", valores: (o) => conNombre(o.expedientes) },
-};
+type Clave = "responsable" | "calidad" | "expediente" | "auditoria";
+type Comun = { clave: Clave; etiqueta: string; vacio: string; valores: Opcion[] };
+
+/** En qué se diferencian el de proyecto y el de auditorías. */
+const AMBITO = {
+  proyecto: { titulo: "Seguimiento de proyecto", ruta: "/seguimiento", ficha: "/proyecto" },
+  auditoria: {
+    titulo: "Seguimiento de auditorías",
+    ruta: "/seguimiento-auditorias",
+    ficha: "/nc-auditoria",
+  },
+} as const;
+
+/** Los filtros que comparten las dos listas, con sus valores. */
+async function leerFiltros(ambito: Ambito, me: Me, signal: AbortSignal): Promise<Comun[]> {
+  const personas = (clave: Clave, etiqueta: string, xs: { id: number; nombre: string }[]) => ({
+    clave,
+    etiqueta,
+    vacio: "Todos",
+    valores: conNombre(xs),
+  });
+  if (ambito === "auditoria") {
+    const o = await fetchOpcionesNcAuditoria(signal);
+    return [
+      personas("responsable", "Responsable", o.responsables),
+      {
+        clave: "auditoria",
+        etiqueta: "Auditoría",
+        vacio: "Todas",
+        valores: conNombre(o.auditorias),
+      },
+    ];
+  }
+  const o = conmigo(await fetchOpcionesNc(signal), me.nombre);
+  return [
+    personas("responsable", "Responsable", o.jefes),
+    personas("calidad", "Responsable de Calidad", o.calidad),
+    personas("expediente", "Expediente", o.expedientes),
+  ];
+}
 
 const n = (x: number) => x.toLocaleString("es-ES");
 
@@ -71,14 +108,20 @@ function Prevista({ dia }: { dia: string }) {
   );
 }
 
-function Nc({ fila: f }: { fila: { ncId: number; nc: string; expediente: string } }) {
+function Nc({
+  ambito,
+  fila: f,
+}: {
+  ambito: Ambito;
+  fila: { ncId: number; nc: string; expediente: string };
+}) {
   const { pathname, search } = useLocation();
   return (
     <td>
-      <Link to={`/proyecto/${f.ncId}`} state={{ volver: pathname + search }}>
+      <Link to={`${AMBITO[ambito].ficha}/${f.ncId}`} state={{ volver: pathname + search }}>
         <b>{f.nc}</b>
       </Link>
-      <div className="sub">{f.expediente}</div>
+      {f.expediente && <div className="sub">{f.expediente}</div>}
     </td>
   );
 }
@@ -98,13 +141,13 @@ const Tabla = ({ columnas, children }: { columnas: string[]; children: ReactNode
   </table>
 );
 
-const TablaTareas = ({ filas }: { filas: PaginaTareas["items"] }) => (
+const TablaTareas = ({ ambito, filas }: { ambito: Ambito; filas: PaginaTareas["items"] }) => (
   <Tabla
     columnas={[
       "No conformidad",
       "Tarea",
       "Responsable",
-      "Responsable de Calidad",
+      ...(ambito === "proyecto" ? ["Responsable de Calidad"] : []),
       "Estado de la NC",
       "Estado de la tarea",
       "Cierre previsto",
@@ -112,16 +155,16 @@ const TablaTareas = ({ filas }: { filas: PaginaTareas["items"] }) => (
   >
     {filas.map((t) => (
       <tr key={t.id}>
-        <Nc fila={t} />
+        <Nc ambito={ambito} fila={t} />
         <td>
           <b>
             {t.numeroAccion}.{t.numero}
           </b>{" "}
           {t.texto}
-          <div className="sub">{t.tipo}</div>
+          <div className="sub">{(TITULOS_TIPO as Record<string, string>)[t.tipo] ?? t.tipo}</div>
         </td>
         <Celda rotulo="Responsable" valor={t.responsable} />
-        <Celda rotulo="Responsable de Calidad" valor={t.calidad} />
+        {ambito === "proyecto" && <Celda rotulo="Responsable de Calidad" valor={t.calidad} />}
         <td data-l="Estado de la NC">
           <Estado estado={t.estadoNc} />
         </td>
@@ -136,16 +179,22 @@ const TablaTareas = ({ filas }: { filas: PaginaTareas["items"] }) => (
   </Tabla>
 );
 
-const TablaRevision = ({ filas }: { filas: PaginaRevision["items"] }) => (
+const TablaRevision = ({ ambito, filas }: { ambito: Ambito; filas: PaginaRevision["items"] }) => (
   <Tabla
-    columnas={["No conformidad", "Descripción", "Responsable", "Responsable de Calidad", "Estado"]}
+    columnas={[
+      "No conformidad",
+      "Descripción",
+      "Responsable",
+      ...(ambito === "proyecto" ? ["Responsable de Calidad"] : []),
+      "Estado",
+    ]}
   >
     {filas.map((r) => (
       <tr key={r.id}>
-        <Nc fila={r} />
+        <Nc ambito={ambito} fila={r} />
         <td>{r.descripcion}</td>
         <Celda rotulo="Responsable" valor={r.responsable} />
-        <Celda rotulo="Responsable de Calidad" valor={r.calidad} />
+        {ambito === "proyecto" && <Celda rotulo="Responsable de Calidad" valor={r.calidad} />}
         <td>
           <Estado estado={r.estado} />
         </td>
@@ -154,18 +203,26 @@ const TablaRevision = ({ filas }: { filas: PaginaRevision["items"] }) => (
   </Tabla>
 );
 
-/** «Seguimiento» de proyecto. La pestaña, los filtros y las páginas van en la dirección. */
-export function Seguimiento({ me, caducada }: { me: Me; caducada: boolean }) {
+/** «Seguimiento», de proyecto o de auditorías. La pestaña, los filtros y las páginas van en la dirección. */
+export function Seguimiento({
+  ambito,
+  me,
+  caducada,
+}: {
+  ambito: Ambito;
+  me: Me;
+  caducada: boolean;
+}) {
   const [params, setParams] = useSearchParams();
   const inicial = useQuery({
-    queryKey: ["seguimiento-inicial"],
-    queryFn: ({ signal }) => fetchInicialSeguimiento(signal),
+    queryKey: ["seguimiento-inicial", ambito],
+    queryFn: ({ signal }) => fetchInicialSeguimiento(ambito, signal),
   });
   const valores = useQuery({
-    queryKey: ["opciones-nc"],
-    queryFn: ({ signal }) => fetchOpcionesNc(signal),
+    queryKey: ["seguimiento-filtros", ambito],
+    queryFn: ({ signal }) => leerFiltros(ambito, me, signal),
   });
-  const opciones = valores.data && conmigo(valores.data, me.nombre);
+  const comunes = valores.data ?? [];
 
   // Una dirección vacía empieza por lo de cada uno; con todo quitado lleva `de=todos`.
   const actuales =
@@ -191,7 +248,7 @@ export function Seguimiento({ me, caducada }: { me: Me; caducada: boolean }) {
     const p = new URLSearchParams();
     const estado = actuales.get(lista) ?? PENDIENTES;
     if (estado !== TODAS) p.set("estado", estado);
-    for (const clave of COMUNES) {
+    for (const clave of ["responsable", "calidad", "expediente", "auditoria"]) {
       const valor = actuales.get(clave);
       if (valor) p.set(clave, valor);
     }
@@ -203,14 +260,14 @@ export function Seguimiento({ me, caducada }: { me: Me; caducada: boolean }) {
   const pt = peticion("tareas");
   const pr = peticion("revision");
   const tareas = useQuery({
-    queryKey: ["seguimiento", "tareas", pt.toString()],
-    queryFn: ({ signal }) => fetchSeguimiento.tareas(pt, signal),
+    queryKey: ["seguimiento", ambito, "tareas", pt.toString()],
+    queryFn: ({ signal }) => fetchSeguimiento.tareas(ambito, pt, signal),
     enabled: listo,
     placeholderData: keepPreviousData,
   });
   const revision = useQuery({
-    queryKey: ["seguimiento", "revision", pr.toString()],
-    queryFn: ({ signal }) => fetchSeguimiento.revision(pr, signal),
+    queryKey: ["seguimiento", ambito, "revision", pr.toString()],
+    queryFn: ({ signal }) => fetchSeguimiento.revision(ambito, pr, signal),
     enabled: listo,
     placeholderData: keepPreviousData,
   });
@@ -222,11 +279,10 @@ export function Seguimiento({ me, caducada }: { me: Me; caducada: boolean }) {
   const lista: Lista = enRevision ? "revision" : "tareas";
   const datos = enRevision ? revision.data : tareas.data;
 
-  const chips = COMUNES.flatMap((clave) => {
+  const chips = comunes.flatMap(({ clave, etiqueta, valores }) => {
     const valor = actuales.get(clave);
-    if (!valor || !opciones) return [];
-    const { etiqueta, valores } = COMUN[clave];
-    const opcion = valores(opciones).find((o) => String(o.valor) === valor);
+    if (!valor) return [];
+    const opcion = valores.find((o) => String(o.valor) === valor);
     return [{ clave, texto: `${etiqueta}: ${opcion?.texto ?? valor}` }];
   });
   const campo = (clave: string, etiqueta: string, lista: Opcion[]) => (
@@ -245,19 +301,19 @@ export function Seguimiento({ me, caducada }: { me: Me; caducada: boolean }) {
       </select>
     </div>
   );
+  const estados =
+    ambito === "auditoria" && lista === "tareas"
+      ? ESTADOS.tareas.toSpliced(-1, 0, { valor: "IRREGULAR", texto: "Estado irregular" })
+      : ESTADOS[lista];
   const pasar = (a: number) => cambiar({ [`pagina-${lista}`]: String(a) });
 
   const contenido = (
     <>
       <section className="card filtros-seg" aria-label="Filtros">
-        {campo(lista, "Estado", ESTADOS[lista])}
-        {opciones &&
-          COMUNES.map((clave) =>
-            campo(clave, COMUN[clave].etiqueta, [
-              { valor: "", texto: "Todos" },
-              ...COMUN[clave].valores(opciones),
-            ]),
-          )}
+        {campo(lista, "Estado", estados)}
+        {comunes.map(({ clave, etiqueta, vacio, valores }) =>
+          campo(clave, etiqueta, [{ valor: "", texto: vacio }, ...valores]),
+        )}
       </section>
       {chips.length > 0 && (
         <ul className="chips" aria-label="Filtros aplicados">
@@ -288,7 +344,9 @@ export function Seguimiento({ me, caducada }: { me: Me; caducada: boolean }) {
             <button
               type="button"
               className="btn pri"
-              onClick={() => filtrar({ responsable: "", calidad: "", expediente: "" })}
+              onClick={() =>
+                filtrar({ responsable: "", calidad: "", expediente: "", auditoria: "" })
+              }
             >
               Quitar los filtros
             </button>
@@ -297,8 +355,8 @@ export function Seguimiento({ me, caducada }: { me: Me; caducada: boolean }) {
       ) : (
         <div className="card">
           {enRevision
-            ? revision.data && <TablaRevision filas={revision.data.items} />
-            : tareas.data && <TablaTareas filas={tareas.data.items} />}
+            ? revision.data && <TablaRevision ambito={ambito} filas={revision.data.items} />
+            : tareas.data && <TablaTareas ambito={ambito} filas={tareas.data.items} />}
           <nav className="pie" aria-label="Páginas">
             <span>
               Página {n(datos.page)} de {n(datos.paginas)}
@@ -331,7 +389,7 @@ export function Seguimiento({ me, caducada }: { me: Me; caducada: boolean }) {
     <>
       <div className="ph">
         <div>
-          <h1>Seguimiento de proyecto</h1>
+          <h1>{AMBITO[ambito].titulo}</h1>
           {listo && (
             <p className="sub">
               {actuales.has("responsable") || actuales.has("calidad")
@@ -352,7 +410,7 @@ export function Seguimiento({ me, caducada }: { me: Me; caducada: boolean }) {
         <SesionCaducada />
       ) : estado === 400 ? (
         <p className="note amb" role="alert">
-          <b>La dirección no es válida.</b> <Link to="/seguimiento">Empezar de nuevo</Link>
+          <b>La dirección no es válida.</b> <Link to={AMBITO[ambito].ruta}>Empezar de nuevo</Link>
         </p>
       ) : (
         error && (
