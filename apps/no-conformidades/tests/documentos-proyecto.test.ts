@@ -95,16 +95,27 @@ const subir = async (port: number) => {
     peticion.write("--x");
     return { peticion, respuesta };
   };
-  /** Lo que responde una más, sin acabar de mandarla; si no responde, es que la ha admitido. */
+  /** Lo que responde, sin acabar de mandarla; si no responde, es que la ha admitido. */
+  const queDice = ({ respuesta }: ReturnType<typeof empezar>) =>
+    Promise.race([respuesta, new Promise((r) => setTimeout(r, 1_000, "admitida"))]);
   const unaMas = async () => {
-    const { peticion, respuesta } = empezar(DOCUMENTOS);
-    const espera = new Promise((r) => setTimeout(r, 300, "admitida"));
-    const que = await Promise.race([respuesta, espera]);
-    respuesta.catch(() => {});
-    peticion.destroy();
+    const una = empezar(DOCUMENTOS);
+    const que = await queDice(una);
+    una.respuesta.catch(() => {});
+    una.peticion.destroy();
     return que;
   };
-  return { empezar, unaMas };
+  /**
+   * Ocupa un sitio, y no sigue hasta tenerlo. Si se prueba con otra a la vez, puede ser la otra la que se lo quede: esta
+   * recibiría el 503 y ya nadie lo ocuparía.
+   */
+  const ocupar = async (path: string, method?: string) => {
+    for (;;) {
+      const una = empezar(path, method);
+      if ((await queDice(una)) === "admitida") return una;
+    }
+  };
+  return { ocupar, unaMas };
 };
 
 describe("escribir documentos, antes de llegar a la base", () => {
@@ -170,11 +181,11 @@ describe("escribir documentos, antes de llegar a la base", () => {
     const otra = await crear({ ANEXOS_FS_RAIZ: carpeta, ANEXOS_MAX_MB: "1" });
     await otra.listen({ port: 0, host: "127.0.0.1" });
     const { port } = otra.server.address() as AddressInfo;
-    const { empezar, unaMas } = await subir(port);
+    const { ocupar, unaMas } = await subir(port);
     const subidas = [
-      empezar(DOCUMENTOS),
-      empezar(DE_TAREA),
-      empezar("/api/nc-proyecto/4/tareas/411", "PUT"),
+      await ocupar(DOCUMENTOS),
+      await ocupar(DE_TAREA),
+      await ocupar("/api/nc-proyecto/4/tareas/411", "PUT"),
     ];
     await expect.poll(unaMas, POCO_A_POCO).toEqual(LLENO);
     // Lo que no lleva fichero no espera.
@@ -185,8 +196,7 @@ describe("escribir documentos, antes de llegar a la base", () => {
 
     subidas[0]?.respuesta.catch(() => {});
     subidas[0]?.peticion.destroy();
-    await expect.poll(unaMas, POCO_A_POCO).toBe("admitida");
-    const cuarta = empezar(DOCUMENTOS);
+    const cuarta = await ocupar(DOCUMENTOS);
     await expect.poll(unaMas, POCO_A_POCO).toEqual(LLENO);
 
     // Mal formada: acaba en error, y también deja su sitio.
@@ -208,8 +218,8 @@ describe("escribir documentos, antes de llegar a la base", () => {
     // Node mira cada cierto tiempo las que han caducado, con el plazo que haya entonces.
     Object.assign(otra.server, { connectionsCheckingInterval: 100 });
     await otra.listen({ port: 0, host: "127.0.0.1" });
-    const { empezar, unaMas } = await subir((otra.server.address() as AddressInfo).port);
-    const colgadas = [DOCUMENTOS, DOCUMENTOS, DE_TAREA].map((url) => empezar(url));
+    const { ocupar, unaMas } = await subir((otra.server.address() as AddressInfo).port);
+    const colgadas = [await ocupar(DOCUMENTOS), await ocupar(DOCUMENTOS), await ocupar(DE_TAREA)];
     for (const { respuesta } of colgadas) respuesta.catch(() => {});
     await expect.poll(unaMas, POCO_A_POCO).toEqual(LLENO);
     // Ya ocupan los tres sitios: ahora, un plazo que se pueda esperar.

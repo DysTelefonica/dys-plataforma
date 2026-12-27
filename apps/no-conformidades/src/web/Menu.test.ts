@@ -51,8 +51,8 @@ describe("menú", () => {
         "Buscar no conformidad · /proyecto",
         "Nueva no conformidad · /nueva",
         "Seguimiento · /seguimiento",
-        "Tipos · Próximamente",
-        "Informe indicador · Próximamente",
+        "Tipos · /tipos",
+        "Informe indicador · /indicadores",
       ],
       Auditorías: [
         "Buscar auditorías · /auditorias",

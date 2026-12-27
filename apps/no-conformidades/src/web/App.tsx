@@ -9,11 +9,13 @@ import { BuscarNcAuditoria } from "./BuscarNcAuditoria";
 import { Cabecera } from "./Cabecera";
 import { Ficha } from "./Ficha";
 import { FichaNcAuditoria } from "./FichaNcAuditoria";
+import { Indicadores } from "./Indicadores";
 import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
 import { Nueva } from "./Nueva";
 import { Seguimiento } from "./Seguimiento";
 import { SesionCaducada } from "./SesionCaducada";
+import { Tipos } from "./Tipos";
 import { Vinculada } from "./Vinculada";
 
 const soloCalidad = (titulo: string, texto: string) => (
@@ -35,6 +37,14 @@ const EDICION_SOLO_CALIDAD = soloCalidad(
 const ALTA_SOLO_CALIDAD = soloCalidad(
   "Alta de no conformidad de proyecto",
   "Solo Calidad y los administradores dan de alta no conformidades.",
+);
+const TIPOS_SOLO_CALIDAD = soloCalidad(
+  "Tipos de no conformidad",
+  "Los tipos solo los ven y los cambian Calidad y los administradores.",
+);
+const INDICADORES_SOLO_CALIDAD = soloCalidad(
+  "Indicadores de proyecto",
+  "Los indicadores solo los ven Calidad y los administradores.",
 );
 
 export function App() {
@@ -86,6 +96,14 @@ export function App() {
                     <Seguimiento key="auditoria" ambito="auditoria" me={me} caducada={caducada} />
                   )
                 }
+              />
+              <Route
+                path="/tipos"
+                element={tecnico ? TIPOS_SOLO_CALIDAD : <Tipos me={me} caducada={caducada} />}
+              />
+              <Route
+                path="/indicadores"
+                element={tecnico ? INDICADORES_SOLO_CALIDAD : <Indicadores caducada={caducada} />}
               />
               <Route
                 path="/auditorias"

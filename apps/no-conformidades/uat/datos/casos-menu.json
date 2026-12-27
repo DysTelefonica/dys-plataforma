@@ -28,7 +28,7 @@
     "area": "Proyectos",
     "audiencia": "usuario",
     "titulo": "Proyectos: Tipos",
-    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Proyectos», ENTONCES ven «Tipos» con «Próximamente»; y a un técnico le sale desactivada, con «Solo Calidad y administradores». Pulsarla no lleva a ningún sitio.",
+    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Proyectos», ENTONCES ven «Tipos» y, al pulsarla, llegan a los tipos, y la entrada queda marcada como la actual; a un técnico le sale desactivada, con «Solo Calidad y administradores», y pulsarla no lleva a ningún sitio.",
     "ref": "NC-017; src/web/Menu.tsx"
   },
   {
@@ -36,7 +36,7 @@
     "area": "Proyectos",
     "audiencia": "usuario",
     "titulo": "Proyectos: Informe indicador",
-    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Proyectos», ENTONCES ven «Informe indicador» con «Próximamente»; y a un técnico le sale desactivada, con «Solo Calidad y administradores». Pulsarla no lleva a ningún sitio.",
+    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Proyectos», ENTONCES ven «Informe indicador» y, al pulsarla, llegan a los indicadores, y la entrada queda marcada como la actual; a un técnico le sale desactivada, con «Solo Calidad y administradores», y pulsarla no lleva a ningún sitio.",
     "ref": "NC-019; src/web/Menu.tsx"
   },
   {

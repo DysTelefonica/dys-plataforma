@@ -31,8 +31,20 @@ export const PROYECTOS: Entrada[] = [
     ruta: "/nueva",
   },
   { nombre: "Seguimiento", icono: "batch", ruta: "/seguimiento", contador: "proyecto" },
-  { nombre: "Tipos", icono: "layers", restringida: true },
-  { nombre: "Informe indicador", icono: "file", restringida: true },
+  {
+    nombre: "Tipos",
+    descripcion: "Los que se eligen en «Tipología»",
+    icono: "layers",
+    restringida: true,
+    ruta: "/tipos",
+  },
+  {
+    nombre: "Informe indicador",
+    descripcion: "Los cuatro de cada semestre, con su Excel",
+    icono: "file",
+    restringida: true,
+    ruta: "/indicadores",
+  },
 ];
 export const AUDITORIAS: Entrada[] = [
   {

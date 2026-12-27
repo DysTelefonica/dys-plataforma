@@ -90,7 +90,7 @@ La web enseña y comprueba antes de enviar las extensiones y un máximo de 50 MB
 
 Las cuatro sirven también en una cerrada y no cambian su estado. Si el título ya no es `base`, 409 con `codigo: "cambiada"` y el `titulo` de ahora. Si está borrada o es una vinculada, 409. Sin la carpeta, 503.
 
-Los tipos de las no conformidades de proyecto, solo para Calidad y administradores (contratos en `src/shared/tipos-proyecto.ts`):
+Los tipos de las no conformidades de proyecto, solo para Calidad y administradores (contratos en `src/shared/tipos-proyecto.ts`). Su pantalla está en `/nc/tipos`:
 
 - `GET /api/tipos`: su `id`, su `nombre` y, en `usos`, cuántas no conformidades lo tienen, también borradas. Por nombre.
 - `POST /api/tipos`, con `nombre`: lo crea y responde 201 con el tipo. Si falta, es demasiado largo o ya lo tiene otro, sin distinguir mayúsculas, 400 con el mensaje en `campos`.
@@ -99,7 +99,7 @@ Los tipos de las no conformidades de proyecto, solo para Calidad y administrador
 
 Si el nombre ya no es `base`, 409 con `codigo: "cambiada"` y el `nombre` de ahora. Las tres escrituras quedan en el histórico, sin decir de qué no conformidad: no son de ninguna.
 
-Los indicadores de proyecto, solo para Calidad y administradores (contratos en `src/shared/indicadores.ts`):
+Los indicadores de proyecto, solo para Calidad y administradores (contratos en `src/shared/indicadores.ts`). Su pantalla está en `/nc/indicadores`:
 
 - `GET /api/indicadores`, con `anio` y `semestre` (1 o 2; si faltan, los de hoy): cuántas no conformidades sin borrar se abrieron en el periodo (`ABIERTAS`), se replanificaron retrasando su fecha máxima (`REPLAN`), estuvieron abiertas en algún momento (`DURANTE`) o tienen en él su última decisión de riesgo (`RIESGO`). El primer día y el último entran enteros.
 - `GET /api/indicadores/:clave/excel`, con los mismos parámetros: el Excel del Access con las que cuenta ese indicador, una por fila. El de `REPLAN` lleva otra hoja con sus replanificaciones. Si no hay ninguna, 400 y no hay fichero.
@@ -177,4 +177,4 @@ Con `--personas <fichero.json>`, los datos se reparten entre las personas de una
 
 `pnpm --filter no-conformidades-web uat` compila la aplicación y la prueba en Chromium con Playwright, siempre sin ventana, detrás de una puerta de prueba (`uat/puerta.ts`). Los casos están en `uat/datos/casos-*.json`. No se ejecuta en la CI. El informe (`informe.html`) y las evidencias quedan en `uat/.resultados/`, que Git ignora y cada ejecución borra.
 
-**Necesita Docker**: la búsqueda se prueba contra un `postgres:16` desechable, el mismo de las pruebas (`@dys/pruebas-pg`), con la réplica y la semilla. Los casos del alta, los de la edición, los del alta vinculada y los que cambian las demás pestañas de la ficha, que escriben, tienen cada grupo el suyo, con su carpeta de documentos. Se crea en un puerto libre de `127.0.0.1` y se retira al terminar; si la ejecución se corta, el contenedor que quede se llama `no-conformidades-web-uat-*`. La entrada, el menú y el aviso de que falta la base se prueban sin ella. La primera vez hace falta también el navegador: `pnpm --filter no-conformidades-web exec playwright install chromium`.
+**Necesita Docker**: la búsqueda se prueba contra un `postgres:16` desechable, el mismo de las pruebas (`@dys/pruebas-pg`), con la réplica y la semilla. Los casos del alta, los de la edición, los del alta vinculada, los de los tipos y los que cambian las demás pestañas de la ficha, que escriben, tienen cada grupo el suyo, con su carpeta de documentos. Se crea en un puerto libre de `127.0.0.1` y se retira al terminar; si la ejecución se corta, el contenedor que quede se llama `no-conformidades-web-uat-*`. La entrada, el menú y el aviso de que falta la base se prueban sin ella. La primera vez hace falta también el navegador: `pnpm --filter no-conformidades-web exec playwright install chromium`.

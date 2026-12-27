@@ -271,7 +271,7 @@ const HOY = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" });
 /** El 409 de lo que ha cambiado otra persona. */
 export function conflictoDe(error: unknown, hoy = HOY.format(new Date())): Conflicto | undefined {
   if (!(error instanceof ErrorApi) || error.codigo !== "cambiada") return undefined;
-  const { cuando, valores, nota, titulo } = error.cuerpo;
+  const { cuando, valores, nota, titulo, nombre } = error.cuerpo;
   const [dia = "", hora = ""] = typeof cuando === "string" ? cuando.split("T") : [];
   const momento = dia && ` ${dia === hoy ? "" : `el ${fecha(dia)} `}a las ${hora.slice(0, 5)}`;
   const texto = (error.texto ?? "No se ha grabado: otra persona lo ha cambiado.").replace(
@@ -281,6 +281,7 @@ export function conflictoDe(error: unknown, hoy = HOY.format(new Date())): Confl
   const suelto: Valores = {};
   if (typeof nota === "string") suelto.nota = nota;
   if (typeof titulo === "string") suelto.titulo = titulo;
+  if (typeof nombre === "string") suelto.nombre = nombre;
   return {
     frase: `${texto}${momento}.`,
     ahora: valores && typeof valores === "object" ? (valores as Valores) : suelto,
