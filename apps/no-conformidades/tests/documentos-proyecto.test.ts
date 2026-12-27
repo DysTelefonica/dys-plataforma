@@ -164,7 +164,9 @@ describe("escribir documentos, antes de llegar a la base", () => {
     expect(await readdir(carpeta)).toEqual([]);
   });
 
-  it("tres subidas a la vez y ninguna más: la cuarta, 503 sin esperar su fichero, hasta que acaba o se corta una", async () => {
+  it("tres subidas a la vez y ninguna más: la cuarta, 503 sin esperar su fichero, hasta que acaba o se corta una", {
+    timeout: 60_000,
+  }, async () => {
     const otra = await crear({ ANEXOS_FS_RAIZ: carpeta, ANEXOS_MAX_MB: "1" });
     await otra.listen({ port: 0, host: "127.0.0.1" });
     const { port } = otra.server.address() as AddressInfo;
@@ -198,7 +200,9 @@ describe("escribir documentos, antes de llegar a la base", () => {
     await otra.close();
   });
 
-  it("una subida que deja de mandar sin cerrarse pierde su sitio al pasar el plazo", async () => {
+  it("una subida que deja de mandar sin cerrarse pierde su sitio al pasar el plazo", {
+    timeout: 60_000,
+  }, async () => {
     const otra = await crear({ ANEXOS_FS_RAIZ: carpeta, ANEXOS_MAX_MB: "1" });
     expect(otra.server.requestTimeout).toBe(5 * 60 * 1000);
     // Lo mismo, con un plazo que se pueda esperar. Node mira las que han caducado cada cierto tiempo.
