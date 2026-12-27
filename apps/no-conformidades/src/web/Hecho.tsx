@@ -13,10 +13,12 @@ export type EstadoHecho = {
 export type LoHecho = EstadoHecho & {
   /** Algo que hay que mirar, aunque se haya grabado. */
   atencion?: string | null | undefined;
+  /** Si no se ha hecho: `amb`, hay que mirarlo; `red`, ha fallado. */
+  tono?: "amb" | "red";
 };
 
 /** Recibe el foco: así se ve y lo dicen los lectores de pantalla, esté donde esté lo que se ha pulsado. */
-export function Hecho({ hecho, ademas, nueva, atencion }: LoHecho) {
+export function Hecho({ hecho, ademas, nueva, atencion, tono }: LoHecho) {
   const aviso = useRef<HTMLDivElement & HTMLParagraphElement>(null);
   useEffect(() => aviso.current?.focus(), []);
   const estado = { role: "status", tabIndex: -1, ref: aviso };
@@ -34,7 +36,7 @@ export function Hecho({ hecho, ademas, nueva, atencion }: LoHecho) {
   );
   if (!atencion) {
     return (
-      <p className="note grn" {...estado}>
+      <p className={`note ${tono ?? "grn"}`} {...estado}>
         {texto}
       </p>
     );

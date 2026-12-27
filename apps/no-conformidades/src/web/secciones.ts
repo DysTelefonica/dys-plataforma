@@ -31,8 +31,20 @@ export const PROYECTOS: Entrada[] = [
     ruta: "/nueva",
   },
   { nombre: "Seguimiento", icono: "batch", ruta: "/seguimiento", contador: "proyecto" },
-  { nombre: "Tipos", icono: "layers", restringida: true },
-  { nombre: "Informe indicador", icono: "file", restringida: true },
+  {
+    nombre: "Tipos",
+    descripcion: "Los que se eligen en «Tipología»",
+    icono: "layers",
+    restringida: true,
+    ruta: "/tipos",
+  },
+  {
+    nombre: "Informe indicador",
+    descripcion: "Los cuatro de cada semestre, con su Excel",
+    icono: "file",
+    restringida: true,
+    ruta: "/indicadores",
+  },
 ];
 export const AUDITORIAS: Entrada[] = [
   {
@@ -53,6 +65,16 @@ export const AUDITORIAS: Entrada[] = [
     ruta: "/seguimiento-auditorias",
     contador: "auditoria",
   },
-  { nombre: "Nueva auditoría", icono: "plus" },
-  { nombre: "Nueva NC de auditoría", icono: "plus" },
+  {
+    nombre: "Nueva auditoría",
+    descripcion: "Interna o externa, con sus fechas",
+    icono: "plus",
+    ruta: "/nueva-auditoria",
+  },
+  {
+    nombre: "Nueva NC de auditoría",
+    descripcion: "Con su auditoría, su punto de la norma y su responsable",
+    icono: "plus",
+    ruta: "/nueva-nc-auditoria",
+  },
 ];

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "ID01",
+    "area": "Indicadores",
+    "audiencia": "usuario",
+    "titulo": "Los cuatro indicadores de un semestre",
+    "criterio": "DADA una persona de Calidad, CUANDO pulsa «Informe indicador», ENTONCES ve los cuatro del semestre de hoy, con lo que cuenta cada uno; CUANDO cambia el periodo, ENTONCES se avisa de que las cifras son las de antes hasta que pulsa «Calcular»; donde no hay ninguna se dice y no hay Excel.",
+    "ref": "NC-019; src/web/Indicadores.tsx"
+  },
+  {
+    "id": "ID02",
+    "area": "Indicadores",
+    "audiencia": "usuario",
+    "titulo": "Un año que no vale",
+    "criterio": "DADO el periodo, CUANDO el año falta, no tiene cuatro cifras o es anterior a 1900, ENTONCES se dice junto al campo, que recibe el foco, y no se pide nada.",
+    "ref": "src/web/reglas-indicadores.ts"
+  },
+  {
+    "id": "ID03",
+    "area": "Indicadores",
+    "audiencia": "usuario",
+    "titulo": "El Excel de cada indicador",
+    "criterio": "DADO un semestre con alguna, CUANDO se descarga el Excel de cada indicador, ENTONCES tiene tantas filas como dice la cifra, y el de «Replanificadas», otra hoja; se dice qué fichero es o que no se ha podido descargar, y el foco sigue en el botón.",
+    "ref": "src/web/Indicadores.tsx"
+  },
+  {
+    "id": "ID04",
+    "area": "Indicadores",
+    "audiencia": "usuario",
+    "titulo": "Los indicadores, para un técnico y viendo como otra persona",
+    "criterio": "DADO un técnico, CUANDO abre la dirección, ENTONCES se le dice que son solo de Calidad y los administradores, y el servidor contesta 403; quien ve como una persona de Calidad los ve y descarga su Excel.",
+    "ref": "src/web/App.tsx"
+  },
+  {
+    "id": "ID05",
+    "area": "Indicadores",
+    "audiencia": "usuario",
+    "titulo": "Los indicadores: cargando y con fallos",
+    "criterio": "DADA la pantalla de indicadores, CUANDO calcula, falla o la sesión ha caducado, ENTONCES cada caso se dice, sin cifras de otro periodo, y se puede reintentar sin volver a escribirlo.",
+    "ref": "src/web/Carga.tsx, src/web/Indicadores.tsx"
+  },
+  {
+    "id": "ID06",
+    "area": "Indicadores",
+    "audiencia": "usuario",
+    "titulo": "Los indicadores en el móvil y con el teclado",
+    "criterio": "DADA una ventana de 390, 768 o 1366 píxeles, CUANDO se recorre con el tabulador, ENTONCES nada se sale por la derecha y se pasa en orden por el periodo y los Excel, con el foco a la vista.",
+    "ref": "src/web/styles.css"
+  }
+]

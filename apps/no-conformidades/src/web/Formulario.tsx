@@ -13,6 +13,7 @@ import {
   alGrabar,
   alLlegar,
   alRechazar,
+  type Conflicto,
   cambiar,
   cargarAhora,
   conservarLoMio,
@@ -21,18 +22,18 @@ import {
   estaSucio,
   type Valores,
 } from "./edicion-ficha";
-import { useFicha } from "./FichaEditable";
+import { usePantalla } from "./FichaEditable";
 import { idError } from "./NuevaCampos";
 import { Fallo } from "./NuevaMarco";
 import { SesionCaducada } from "./SesionCaducada";
 import { SinGrabar, useGrabando, useSinGrabar } from "./SinGrabar";
 import { LISTAS } from "./useFormulario";
 
-/* Las piezas con las que se graba en la ficha: el envío, el formulario, su ventana y lo que se dice si no se graba. */
+/* Las piezas con las que se graba en la ficha y en las auditorías: el envío, el formulario, su ventana y lo que se dice si no se graba. */
 
 /** Una escritura: nunca dos a la vez, nada si solo se está viendo y, al terminar, todo lo que la enseña se pide otra vez. */
 export function useEscritura<V, T>(peticion: (valor: V) => Promise<T>) {
-  const { viendo } = useFicha();
+  const { viendo } = usePantalla();
   const cliente = useQueryClient();
   /** Se sabe antes de volver a pintar: un doble clic no graba dos veces. */
   const enviando = useRef(false);
@@ -197,6 +198,40 @@ export function NoGrabado({
   );
 }
 
+/** Al eliminar, otra persona lo ha cambiado: nada se ha perdido y se enseña lo que hay ahora. */
+export const CambiadoAlEliminar = ({
+  conflicto,
+  antes,
+  etiquetas,
+  mostrar,
+}: {
+  conflicto: Conflicto;
+  /** Lo que se miraba. */
+  antes: Valores;
+  etiquetas: Record<string, string>;
+  mostrar: (campo: string, valor: string) => string;
+}) => (
+  <div className="note amb" role="alert">
+    <b>{conflicto.frase}</b>
+    <p>No se ha eliminado nada. Revise lo que hay ahora antes de eliminarla.</p>
+    <dl className="datos">
+      {Object.entries(conflicto.ahora)
+        .filter(([campo, ahora]) => ahora !== antes[campo])
+        .map(([campo, ahora]) => (
+          <div key={campo}>
+            <dt>{etiquetas[campo] ?? campo}</dt>
+            <dd>
+              <b>Guardado ahora:</b> {mostrar(campo, ahora) || "Vacío"}
+            </dd>
+            <dd>
+              <b>Antes:</b> {mostrar(campo, antes[campo] ?? "") || "Vacío"}
+            </dd>
+          </div>
+        ))}
+    </dl>
+  </div>
+);
+
 /** El botón que graba, con el motivo de que no se pueda. */
 export function Grabar({
   texto = "Grabar",
@@ -210,7 +245,7 @@ export function Grabar({
   enCurso?: string;
   peligro?: true;
 }) {
-  const { viendo } = useFicha();
+  const { viendo } = usePantalla();
   const id = useId();
   return (
     <>

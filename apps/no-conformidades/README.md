@@ -98,10 +98,10 @@ Las cuatro sirven también en una cerrada y no cambian su estado. Si el título 
 Los correos de una no conformidad, solo para Calidad y administradores (contratos en `src/shared/correos.ts`). La web solo añade una fila a la cola común, `correos_legacy.tbcorreosenviados`; los envía el programa de siempre. Cuelgan de `/api/nc-proyecto/:id` y de `/api/nc-auditoria/:id`:
 
 - `GET .../correo`: el `para`, la `copia` y el `asunto` con los que se abre la ventana y, en una instalación de pruebas, un `aviso` con a quién va de verdad. En proyecto se propone al jefe de proyecto; en auditoría, a nadie.
-- `POST .../correo`, con esos tres: lo pone en la cola con la ficha en el cuerpo. Sin destinatarios, sin asunto o con una dirección mal escrita, 400 con el mensaje en `campos`.
+- `POST .../correo`, con esos tres y una clave, `intento` (repetirla no pone otra fila): lo pone en la cola con la ficha en el cuerpo. Sin destinatarios, sin asunto o con una dirección mal escrita, 400 con el mensaje en `campos`.
 - `POST .../aviso-alta`: el aviso a Calidad, con copia a quien la ha dado de alta. Lo pide la pantalla al salir de la ficha recién creada. Sin acciones no se pone en la cola y `aviso` dice por qué, salvo que una de auditoría no las requiera.
 
-Los tipos de las no conformidades de proyecto, solo para Calidad y administradores (contratos en `src/shared/tipos-proyecto.ts`):
+Los tipos de las no conformidades de proyecto, solo para Calidad y administradores (contratos en `src/shared/tipos-proyecto.ts`). Su pantalla está en `/nc/tipos`:
 
 - `GET /api/tipos`: su `id`, su `nombre` y, en `usos`, cuántas no conformidades lo tienen, también borradas. Por nombre.
 - `POST /api/tipos`, con `nombre`: lo crea y responde 201 con el tipo. Si falta, es demasiado largo o ya lo tiene otro, sin distinguir mayúsculas, 400 con el mensaje en `campos`.
@@ -110,7 +110,7 @@ Los tipos de las no conformidades de proyecto, solo para Calidad y administrador
 
 Si el nombre ya no es `base`, 409 con `codigo: "cambiada"` y el `nombre` de ahora. Las tres escrituras quedan en el histórico, sin decir de qué no conformidad: no son de ninguna.
 
-Los indicadores de proyecto, solo para Calidad y administradores (contratos en `src/shared/indicadores.ts`):
+Los indicadores de proyecto, solo para Calidad y administradores (contratos en `src/shared/indicadores.ts`). Su pantalla está en `/nc/indicadores`:
 
 - `GET /api/indicadores`, con `anio` y `semestre` (1 o 2; si faltan, los de hoy): cuántas no conformidades sin borrar se abrieron en el periodo (`ABIERTAS`), se replanificaron retrasando su fecha máxima (`REPLAN`), estuvieron abiertas en algún momento (`DURANTE`) o tienen en él su última decisión de riesgo (`RIESGO`). El primer día y el último entran enteros.
 - `GET /api/indicadores/:clave/excel`, con los mismos parámetros: el Excel del Access con las que cuenta ese indicador, una por fila. El de `REPLAN` lleva otra hoja con sus replanificaciones. Si no hay ninguna, 400 y no hay fichero.
@@ -131,7 +131,7 @@ Crear, cambiar y eliminar una auditoría, y sus documentos propios, también sol
 
 Si ya no es lo guardado, 409 con `codigo: "cambiada"` y lo que hay ahora; `quien` y `cuando` van a `null`.
 
-Lo que se escribe en una no conformidad de auditoría, también solo para Calidad y administradores (contratos en `src/shared/escritura-nc-auditoria.ts`). Todavía no tiene pantalla:
+Lo que se escribe en una no conformidad de auditoría, también solo para Calidad y administradores (contratos en `src/shared/escritura-nc-auditoria.ts`):
 
 - `GET /api/nc-auditoria/alta/opciones`: los tipos, los puntos de la norma y las personas que se ofrecen como responsables de la implantación. El punto y el responsable también se pueden escribir a mano.
 - `POST /api/auditorias/:id/nc`: la crea en la auditoría `:id` con el número siguiente de su tipo y responde 201 con su `id`, su `numero` y su `tipo`. Lo que falta o no vale, 400 con todo en `campos`. Un punto de la norma nuevo se añade a la lista.
@@ -145,7 +145,14 @@ Lo que se escribe en una no conformidad de auditoría, también solo para Calida
 
 Al dar de alta una acción o una tarea, el 201 lleva su `id` y su `numero` y, de la no conformidad, el `tipo`, `estadoAntes` y `estado`. A una que no requiere acciones también se le pueden añadir, como en el Access, y sigue cerrada.
 
-Las pantallas están en `/nc/auditorias`, `/nc/nc-auditoria` y `/nc/nc-auditoria/<id>`.
+Las pantallas:
+
+- `/nc/auditorias`: la lista, desde la que se crea, se cambia y se elimina una auditoría. `/nc/nueva-auditoria` es la misma con la ventana de crearla abierta.
+- `/nc/auditorias/<id>/documentos`: sus documentos propios.
+- `/nc/nueva-nc-auditoria`: el alta de una no conformidad, con `?auditoria=<id>` si se viene de una auditoría; sin él, se elige.
+- `/nc/nc-auditoria` y `/nc/nc-auditoria/<id>`: la búsqueda y la ficha, en la que se cambia lo mismo que en la de proyecto. `/nc/nc-auditoria/<id>/editar`, el formulario de los datos generales, dentro de la ficha.
+
+Las pestañas de la ficha son las mismas para las dos clases: `abrirNc`, en `src/web/edicion-ficha.ts`, dice en qué se distinguen, y `src/web/api-ficha.ts`, de qué ruta cuelgan.
 
 La pantalla está en `/nc/proyecto` y cada no conformidad, en `/nc/proyecto/<id>`. En la ficha, Calidad y los administradores cambian las acciones, las tareas, el control de eficacia, la nota y los documentos, y la marcan como borrada o la habilitan; los datos generales, en `/nc/proyecto/<id>/editar`. Los filtros, el orden y la página van en la dirección, y las personas, por su identificador. Una dirección sin nada empieza con los filtros de `inicial`; con todos quitados lleva `estado=todos`, que no llega a la API.
 
@@ -188,4 +195,4 @@ Con `--personas <fichero.json>`, los datos se reparten entre las personas de una
 
 `pnpm --filter no-conformidades-web uat` compila la aplicación y la prueba en Chromium con Playwright, siempre sin ventana, detrás de una puerta de prueba (`uat/puerta.ts`). Los casos están en `uat/datos/casos-*.json`. No se ejecuta en la CI. El informe (`informe.html`) y las evidencias quedan en `uat/.resultados/`, que Git ignora y cada ejecución borra.
 
-**Necesita Docker**: la búsqueda se prueba contra un `postgres:16` desechable, el mismo de las pruebas (`@dys/pruebas-pg`), con la réplica y la semilla. Los casos del alta, los de la edición, los del alta vinculada y los que cambian las demás pestañas de la ficha, que escriben, tienen cada grupo el suyo, con su carpeta de documentos. Se crea en un puerto libre de `127.0.0.1` y se retira al terminar; si la ejecución se corta, el contenedor que quede se llama `no-conformidades-web-uat-*`. La entrada, el menú y el aviso de que falta la base se prueban sin ella. La primera vez hace falta también el navegador: `pnpm --filter no-conformidades-web exec playwright install chromium`.
+**Necesita Docker**: la búsqueda se prueba contra un `postgres:16` desechable, el mismo de las pruebas (`@dys/pruebas-pg`), con la réplica y la semilla. Los casos del alta, los de la edición, los del alta vinculada, los de los tipos y los que cambian las demás pestañas de la ficha, que escriben, tienen cada grupo el suyo, con su carpeta de documentos; los que escriben en las auditorías usan el del alta. Se crea en un puerto libre de `127.0.0.1` y se retira al terminar; si la ejecución se corta, el contenedor que quede se llama `no-conformidades-web-uat-*`. La entrada, el menú y el aviso de que falta la base se prueban sin ella. La primera vez hace falta también el navegador: `pnpm --filter no-conformidades-web exec playwright install chromium`.

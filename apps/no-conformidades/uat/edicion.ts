@@ -3,7 +3,7 @@ import { boton } from "./formulario.js";
 
 export { boton, campo, dialogo, sinDesplazamiento } from "./formulario.js";
 
-/* Lo que comparten las pruebas que cambian la ficha de una no conformidad de proyecto. */
+/* Lo que comparten las pruebas que cambian la ficha de una no conformidad. */
 
 export const CALIDAD = {
   permisos: { EsUsuarioCalidad: true },
@@ -54,12 +54,13 @@ export function escrituras(p: Page): Request[] {
   return vistas;
 }
 
-/** Lo que hace falta antes de la prueba, por la API y desde la propia página. */
+/** Lo que hace falta antes de la prueba, por la API y desde la propia página. `raiz`, de dónde cuelga la ruta. */
 export async function pedir<T = { id: number }>(
   p: Page,
   metodo: "POST" | "PUT" | "DELETE",
   ruta: string,
   cuerpo?: object,
+  raiz = "nc-proyecto",
 ): Promise<T> {
   const { estado, datos } = await p.evaluate(
     async ([method, url, body]) => {
@@ -69,7 +70,7 @@ export async function pedir<T = { id: number }>(
       });
       return { estado: respuesta.status, datos: await respuesta.json() };
     },
-    [metodo, `/nc/api/nc-proyecto${ruta}`, cuerpo ? JSON.stringify(cuerpo) : ""] as const,
+    [metodo, `/nc/api/${raiz}${ruta}`, cuerpo ? JSON.stringify(cuerpo) : ""] as const,
   );
   expect(estado, JSON.stringify(datos)).toBeLessThan(300);
   return datos as T;
@@ -113,7 +114,9 @@ export const fichero = (nombre: string, contenido = "Fichero inventado") => ({
 export async function grabar(p: Page, nombre = "Grabar") {
   const [respuesta] = await Promise.all([
     p.waitForResponse(
-      (r) => r.request().method() !== "GET" && r.url().includes("/api/nc-proyecto/"),
+      (r) =>
+        r.request().method() !== "GET" &&
+        /\/api\/(nc-proyecto|nc-auditoria|auditorias)/.test(r.url()),
     ),
     boton(p, nombre).click(),
   ]);

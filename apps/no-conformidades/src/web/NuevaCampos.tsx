@@ -1,4 +1,4 @@
-import type { ChangeEvent, ReactNode } from "react";
+import { type ChangeEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { CAMPOS_ALTA, type CambioControl, type DatosAlta, type Opcion } from "./alta";
 
 /** El control de cada campo, para enfocarlo desde el resumen. */
@@ -53,7 +53,7 @@ type Props<C extends string> = {
   etiqueta: string;
   poner: (cambios: Partial<Record<C, string>>) => void;
   obligatorio?: true | undefined;
-  ayuda?: string;
+  ayuda?: string | undefined;
   /** Lo que le falta sin que impida grabar. */
   falta?: string | false;
   /** Sin él, un texto de una línea o, con `opciones`, una lista. */
@@ -63,7 +63,7 @@ type Props<C extends string> = {
   vacio?: string;
   /** Se ve, pero no se cambia aquí. */
   fijo?: boolean;
-  ajeno?: Ajeno;
+  ajeno?: Ajeno | undefined;
 };
 
 /** Un campo con su etiqueta, su ayuda y su error. */
@@ -138,6 +138,66 @@ export function Campo<C extends string>({
   );
 }
 
+const OTRO = "(otro)";
+
+/** Un valor de una lista o, si no está, escrito a mano. */
+export function ListaOTexto<C extends string>({
+  otro,
+  etiquetaOtro,
+  ayudaOtro,
+  opciones = [],
+  ...props
+}: Props<C> & {
+  /** La última opción de la lista. */
+  otro: string;
+  etiquetaOtro: string;
+  ayudaOtro?: string;
+}) {
+  const { campo, valores, errores, poner } = props;
+  const [escribiendo, setEscribiendo] = useState(false);
+  const texto = useRef<HTMLDivElement>(null);
+  // Al elegir «Otro» se sigue escribiendo.
+  useEffect(() => {
+    if (escribiendo) texto.current?.querySelector("input")?.focus();
+  }, [escribiendo]);
+  const cambiar = (valor: string) => poner({ [campo]: valor } as Partial<Record<C, string>>);
+  // El resumen de errores lleva al campo: el control que manda es el que lleva su nombre.
+  const lista = `${campo}-lista`;
+  return (
+    <div className="bloque">
+      <Campo
+        {...props}
+        {...(escribiendo && {
+          campo: lista as C,
+          valores: { [lista]: OTRO } as Record<C, string>,
+          errores: {},
+          ajeno: undefined,
+        })}
+        opciones={[...opciones, { valor: OTRO, texto: otro }]}
+        poner={(cambios) => {
+          const [elegido = ""] = Object.values<string | undefined>(cambios);
+          setEscribiendo(elegido === OTRO);
+          cambiar(elegido === OTRO ? "" : elegido);
+        }}
+      />
+      {escribiendo && (
+        <div ref={texto}>
+          <Campo
+            campo={campo}
+            etiqueta={etiquetaOtro}
+            ayuda={ayudaOtro}
+            valores={valores}
+            errores={errores}
+            poner={poner}
+            obligatorio={props.obligatorio}
+            ajeno={props.ajeno}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Una pregunta de «Sí» o «No». */
 export function SiNo<C extends string>({
   campo,
@@ -148,9 +208,13 @@ export function SiNo<C extends string>({
   elegir,
   fijo,
   ajeno,
-}: Pick<Props<C>, "campo" | "valores" | "errores" | "obligatorio" | "fijo" | "ajeno"> & {
+  ayuda,
+  soloNo,
+}: Pick<Props<C>, "campo" | "valores" | "errores" | "obligatorio" | "fijo" | "ajeno" | "ayuda"> & {
   pregunta: string;
   elegir: (a: "Sí" | "No") => void;
+  /** «Sí» no se puede elegir. */
+  soloNo?: boolean;
 }) {
   const id = idDe(campo);
   return (
@@ -160,7 +224,10 @@ export function SiNo<C extends string>({
         aria-labelledby={`${id}-titulo`}
         aria-required={obligatorio}
         aria-invalid={errores[campo] ? true : undefined}
-        aria-describedby={errores[campo] && idError(campo)}
+        aria-describedby={
+          [errores[campo] && idError(campo), ayuda && `${id}-ayuda`].filter(Boolean).join(" ") ||
+          undefined
+        }
       >
         <span className="pregunta" id={`${id}-titulo`}>
           {pregunta} {obligatorio && <Obligatorio />}
@@ -171,8 +238,8 @@ export function SiNo<C extends string>({
               <input
                 type="radio"
                 name={campo}
-                id={v === "Sí" ? id : undefined}
-                disabled={fijo}
+                id={v === (soloNo ? "No" : "Sí") ? id : undefined}
+                disabled={fijo || (soloNo && v === "Sí")}
                 checked={valores[campo] === v}
                 onChange={() => elegir(v)}
               />
@@ -181,6 +248,11 @@ export function SiNo<C extends string>({
           ))}
         </div>
       </div>
+      {ayuda && (
+        <span className="hint" id={`${id}-ayuda`}>
+          {ayuda}
+        </span>
+      )}
       <ErrorCampo campo={campo} errores={errores} />
       <LoAjeno campo={campo} ajeno={ajeno} />
     </div>

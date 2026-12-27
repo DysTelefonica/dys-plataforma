@@ -1,0 +1,114 @@
+[
+  {
+    "id": "AE01",
+    "area": "Auditorías",
+    "audiencia": "usuario",
+    "titulo": "Crear una auditoría",
+    "criterio": "DADA Calidad, CUANDO elige «Nueva auditoría» en el menú, ENTONCES se abre la ventana sobre la lista, dice a la vez lo que falta y que el inicio no puede ser posterior al fin, y al grabar sale en la lista con el foco en el aviso; cerrarla con algo escrito pregunta antes.",
+    "ref": "src/web/AuditoriaVentanas.tsx; POST /api/auditorias"
+  },
+  {
+    "id": "AE02",
+    "area": "Auditorías",
+    "audiencia": "usuario",
+    "titulo": "Cambiar una auditoría con documentos",
+    "criterio": "DADA una auditoría con documentos, CUANDO se edita, ENTONCES el tipo no se puede cambiar y dice por qué, cambiar el año lo rechaza el servidor con ese motivo sin perder lo escrito, y las fechas dentro del año se guardan.",
+    "ref": "D-49; PUT /api/auditorias/:id"
+  },
+  {
+    "id": "AE03",
+    "area": "Auditorías",
+    "audiencia": "usuario",
+    "titulo": "Eliminar una auditoría",
+    "criterio": "DADA una auditoría con no conformidades, ENTONCES dice que no se puede eliminar; DADA otra sin ellas y con un documento, CUANDO se elimina, ENTONCES pregunta diciendo lo que se va, y la fila y el fichero desaparecen.",
+    "ref": "D-47; DELETE /api/auditorias/:id"
+  },
+  {
+    "id": "AE04",
+    "area": "Auditorías",
+    "audiencia": "usuario",
+    "titulo": "Otra persona cambia la auditoría mientras tanto",
+    "criterio": "DADA una auditoría abierta, CUANDO otra persona la cambia, ENTONCES al grabar se dice y se puede conservar lo propio, y al eliminar no se elimina nada hasta ver lo que hay ahora.",
+    "ref": "src/web/AuditoriaVentanas.tsx"
+  },
+  {
+    "id": "AE05",
+    "area": "Documentos de auditoría",
+    "audiencia": "usuario",
+    "titulo": "Los documentos propios de una auditoría",
+    "criterio": "DADA una auditoría, CUANDO se añade un documento, se cambia su título y se elimina, ENTONCES cada cosa se guarda, el título repetido se rechaza en su campo y el fichero se crea y se borra en su carpeta.",
+    "ref": "src/web/AuditoriaDocumentos.tsx"
+  },
+  {
+    "id": "AE06",
+    "area": "NC de auditoría",
+    "audiencia": "usuario",
+    "titulo": "Dar de alta una no conformidad de auditoría",
+    "criterio": "DADA una auditoría, CUANDO se graba el alta vacía, ENTONCES dice a la vez todo lo que falta, con un enlace a cada campo; y con un punto de la norma escrito a mano se crea, se abre su ficha y el punto se ofrece en la siguiente.",
+    "ref": "src/web/NuevaNcAuditoria.tsx; POST /api/auditorias/:id/nc"
+  },
+  {
+    "id": "AE07",
+    "area": "NC de auditoría",
+    "audiencia": "usuario",
+    "titulo": "Cambiar el tipo o decir que no requiere acciones",
+    "criterio": "DADA una no conformidad de auditoría, CUANDO se cambia el tipo, ENTONCES avisa antes de que cambia el número; CUANDO se dice que no requiere acciones, avisa de que se cierra y pregunta si se pierde el control; y con documentos el tipo no se puede cambiar.",
+    "ref": "D-51; src/web/EdicionNcAuditoria.tsx"
+  },
+  {
+    "id": "AE08",
+    "area": "NC de auditoría",
+    "audiencia": "usuario",
+    "titulo": "Otra persona la edita mientras tanto",
+    "criterio": "DADA la edición abierta, CUANDO otra persona guarda antes, ENTONCES dice quién y a qué hora, se traen sus cambios sin perder lo propio y se puede volver a grabar.",
+    "ref": "src/web/useTraerCambios.ts"
+  },
+  {
+    "id": "AE09",
+    "area": "Ficha de auditoría",
+    "audiencia": "usuario",
+    "titulo": "Acciones, tareas y control de eficacia",
+    "criterio": "DADA una no conformidad de auditoría, CUANDO se añade una acción y una tarea, se replanifica, se termina con su evidencia y se registra un control conforme, ENTONCES queda cerrada.",
+    "ref": "src/web/EdicionAcciones.tsx"
+  },
+  {
+    "id": "AE10",
+    "area": "Ficha de auditoría",
+    "audiencia": "usuario",
+    "titulo": "Añadir acciones a la que no las requiere",
+    "criterio": "DADA una que dice que no requiere acciones, CUANDO se le añade una, ENTONCES se guarda y avisa de que sigue cerrada.",
+    "ref": "src/web/EdicionAcciones.tsx"
+  },
+  {
+    "id": "AE11",
+    "area": "Ficha de auditoría",
+    "audiencia": "usuario",
+    "titulo": "Nota, documentos, borrar y habilitar",
+    "criterio": "DADA una no conformidad de auditoría, CUANDO se cambia su nota, se le añade y elimina un documento y se marca como borrada, ENTONCES cada cosa se guarda; borrada solo se puede habilitar.",
+    "ref": "src/web/FichaNcAuditoria.tsx"
+  },
+  {
+    "id": "AE12",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "titulo": "Viendo o actuando como otra persona, y un técnico",
+    "criterio": "DADA una persona que ve como otra, ENTONCES todo se abre y nada se graba; si actúa como ella, se graba con la confirmación; y a un técnico se le dice que no son para él.",
+    "ref": "src/web/App.tsx"
+  },
+  {
+    "id": "AE13",
+    "area": "Accesibilidad",
+    "audiencia": "usuario",
+    "titulo": "En el móvil, con el teclado y sin respuesta",
+    "criterio": "DADAS las pantallas nuevas a 390, 768 y 1366 píxeles, ENTONCES nada se sale por los lados y con el tabulador se llega a «Grabar» con el foco a la vista; y si no llega la respuesta, lo escrito sigue.",
+    "ref": "src/web/styles.css"
+  },
+  {
+    "id": "AE14",
+    "area": "Ficha de auditoría",
+    "audiencia": "usuario",
+    "titulo": "Eliminar acciones y tareas",
+    "criterio": "DADA una acción de auditoría con dos tareas terminadas, CUANDO se elimina una tarea y después la acción, ENTONCES se pregunta antes diciendo qué se conserva, y sus documentos pasan a la no conformidad, con el fichero en su carpeta.",
+    "ref": "D-61; src/web/EdicionAcciones.tsx"
+  }
+]

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Route, Routes } from "react-router";
 import { SUPLANTACION } from "../shared/me";
+import { AuditoriaDocumentos } from "./AuditoriaDocumentos";
 import { Auditorias } from "./Auditorias";
 import { ErrorApi, fetchMe } from "./api";
 import { Banner } from "./Banner";
@@ -9,11 +10,14 @@ import { BuscarNcAuditoria } from "./BuscarNcAuditoria";
 import { Cabecera } from "./Cabecera";
 import { Ficha } from "./Ficha";
 import { FichaNcAuditoria } from "./FichaNcAuditoria";
+import { Indicadores } from "./Indicadores";
 import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
 import { Nueva } from "./Nueva";
+import { NuevaNcAuditoria } from "./NuevaNcAuditoria";
 import { Seguimiento } from "./Seguimiento";
 import { SesionCaducada } from "./SesionCaducada";
+import { Tipos } from "./Tipos";
 import { Vinculada } from "./Vinculada";
 
 const soloCalidad = (titulo: string, texto: string) => (
@@ -35,6 +39,14 @@ const EDICION_SOLO_CALIDAD = soloCalidad(
 const ALTA_SOLO_CALIDAD = soloCalidad(
   "Alta de no conformidad de proyecto",
   "Solo Calidad y los administradores dan de alta no conformidades.",
+);
+const TIPOS_SOLO_CALIDAD = soloCalidad(
+  "Tipos de no conformidad",
+  "Los tipos solo los ven y los cambian Calidad y los administradores.",
+);
+const INDICADORES_SOLO_CALIDAD = soloCalidad(
+  "Indicadores de proyecto",
+  "Los indicadores solo los ven Calidad y los administradores.",
 );
 
 export function App() {
@@ -88,8 +100,37 @@ export function App() {
                 }
               />
               <Route
+                path="/tipos"
+                element={tecnico ? TIPOS_SOLO_CALIDAD : <Tipos me={me} caducada={caducada} />}
+              />
+              <Route
+                path="/indicadores"
+                element={tecnico ? INDICADORES_SOLO_CALIDAD : <Indicadores caducada={caducada} />}
+              />
+              <Route
                 path="/auditorias"
-                element={tecnico ? SOLO_CALIDAD : <Auditorias caducada={caducada} />}
+                element={tecnico ? SOLO_CALIDAD : <Auditorias me={me} caducada={caducada} />}
+              />
+              {/* La `key` la separa de la lista, que es la misma pantalla con la ventana cerrada. */}
+              <Route
+                path="/nueva-auditoria"
+                element={
+                  tecnico ? (
+                    SOLO_CALIDAD
+                  ) : (
+                    <Auditorias key="nueva" me={me} caducada={caducada} nueva />
+                  )
+                }
+              />
+              <Route
+                path="/auditorias/:id/documentos"
+                element={
+                  tecnico ? SOLO_CALIDAD : <AuditoriaDocumentos me={me} caducada={caducada} />
+                }
+              />
+              <Route
+                path="/nueva-nc-auditoria"
+                element={tecnico ? SOLO_CALIDAD : <NuevaNcAuditoria me={me} caducada={caducada} />}
               />
               <Route
                 path="/nc-auditoria"
@@ -97,7 +138,13 @@ export function App() {
               />
               <Route
                 path="/nc-auditoria/:id"
-                element={tecnico ? SOLO_CALIDAD : <FichaNcAuditoria caducada={caducada} />}
+                element={tecnico ? SOLO_CALIDAD : <FichaNcAuditoria me={me} caducada={caducada} />}
+              />
+              <Route
+                path="/nc-auditoria/:id/editar"
+                element={
+                  tecnico ? SOLO_CALIDAD : <FichaNcAuditoria me={me} caducada={caducada} editando />
+                }
               />
               <Route
                 path="*"

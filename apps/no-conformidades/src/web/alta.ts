@@ -20,6 +20,10 @@ export type ValoresAlta = Record<CampoAlta, string>;
 export type ErroresAlta = RechazoAlta["campos"];
 export type DatosAlta = { valores: ValoresAlta; errores: ErroresAlta };
 
+/* Lo mismo en cualquier formulario de una no conformidad: también en los de auditoría. */
+export type Errores<V> = Partial<Record<keyof V, string>>;
+export type Datos<V> = { valores: V; errores: Errores<V> };
+
 /** En el orden en que se rellenan. */
 export const CAMPOS_ALTA = Object.keys(MENSAJES_ALTA) as CampoAlta[];
 
@@ -64,20 +68,22 @@ export function comprobarAlta(valores: ValoresAlta): { alta?: AltaProyecto; erro
 }
 
 /** Cambia esos campos; el error de cada uno se quita si ya está bien. */
-export function cambiarAlta(
-  { valores, errores }: DatosAlta,
-  cambios: Partial<ValoresAlta>,
-  comprobar: (valores: ValoresAlta) => { errores: ErroresAlta } = comprobarAlta,
-): DatosAlta {
+export function cambiarDatos<V>(
+  { valores, errores }: Datos<V>,
+  cambios: Partial<V>,
+  comprobar: (valores: V) => { errores: Errores<V> },
+): Datos<V> {
   const nuevos = { ...valores, ...cambios };
   const siguen = comprobar(nuevos).errores;
   return {
     valores: nuevos,
     errores: Object.fromEntries(
       Object.entries(errores).filter(([c]) => !(c in cambios) || c in siguen),
-    ),
+    ) as Errores<V>,
   };
 }
+export const cambiarAlta = (datos: DatosAlta, cambios: Partial<ValoresAlta>): DatosAlta =>
+  cambiarDatos(datos, cambios, comprobarAlta);
 
 /**
  * Lo que cambia al elegir un expediente. Lo que él no tiene se queda como estaba, y si su responsable de Calidad ya no
