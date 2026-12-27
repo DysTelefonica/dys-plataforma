@@ -84,6 +84,12 @@ export type AccionAuditoriaCreada = { id: number; numero: number } & Omit<
   "id" | "numero"
 >;
 
+/**
+ * El 200 al borrar una acción o una tarea. `aviso` dice qué documentos de los que se conservan no tenían fichero y de
+ * cuáles no se ha podido quitar el original de la carpeta de su tarea.
+ */
+export type AccionAuditoriaBorrada = NcAuditoriaGuardada & { aviso: string | null };
+
 /** `GET /api/nc-auditoria/alta/opciones`. */
 export type OpcionesAltaNcAuditoria = {
   tipos: { valor: TipoNcAuditoria; nombre: string }[];

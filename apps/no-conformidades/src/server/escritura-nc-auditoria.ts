@@ -16,6 +16,7 @@ import {
 import { idSchema } from "../shared/nc-proyecto.js";
 import { rutasAcciones } from "./acciones-proyecto.js";
 import { SIN_BASE as SIN_BASE_ALTA } from "./alta-proyecto.js";
+import { rutasBorradoAcciones } from "./borrado-acciones-proyecto.js";
 import { cambiarNc, guardada, NC_AUDITORIA } from "./clase-nc.js";
 import { rutaControlEficacia } from "./control-eficacia.js";
 import {
@@ -336,6 +337,7 @@ export function registrarEscrituraNcAuditoria(
     rutasNotaBorrado(rutas, db, RAIZ, NC_AUDITORIA);
     rutaControlEficacia(rutas, db, RAIZ, NC_AUDITORIA);
     rutasAcciones(rutas, db, RAIZ, NC_AUDITORIA);
+    rutasBorradoAcciones(rutas, db, RAIZ, NC_AUDITORIA, carpeta);
     // Cada una en su contexto: las dos admiten formularios, y la carpeta que falta solo cierra los documentos.
     rutas.register(async (deTareas) => rutasTareas(deTareas, db, RAIZ, NC_AUDITORIA, carpeta));
     rutas.register(async (deDocumentos) =>

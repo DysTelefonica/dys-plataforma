@@ -70,6 +70,8 @@ const RUTAS = [
   "/api/nc-auditoria/1/tareas/1/edicion",
   "POST /api/nc-auditoria/1/documentos",
   "POST /api/nc-auditoria/1/tareas/1/documentos",
+  "DELETE /api/nc-auditoria/1/acciones/1",
+  "DELETE /api/nc-auditoria/1/tareas/1",
   "PUT /api/nc-auditoria/1/documentos/1",
   "DELETE /api/nc-auditoria/1/documentos/1",
   "/api/seguimiento/auditoria/tareas",

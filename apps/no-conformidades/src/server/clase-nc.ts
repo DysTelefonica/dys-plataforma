@@ -62,8 +62,8 @@ export type ClaseNc = {
   responsablePropuesto(nc: FilaComun): string | undefined;
   /** La fecha de una acción nueva. */
   fechaAccion(): string | null;
-  textoAccion(antes: FilaAccion | null, despues: FilaAccion): string;
-  textoTarea(antes: FilaTarea | null, despues: FilaTarea): string;
+  textoAccion(antes: FilaAccion | null, despues: FilaAccion, verbo?: "Eliminación"): string;
+  textoTarea(antes: FilaTarea | null, despues: FilaTarea, verbo?: "Eliminación"): string;
   /** El histórico de una acción lleva su estado ya calculado. */
   anotaEstadoAccion: boolean;
   /** Una replanificación guarda además el máximo de las fechas previstas de la NC. */
@@ -103,8 +103,8 @@ export const NC_PROYECTO: ClaseNc = {
   responsables: async (db) => (await leerOpciones(db)).jefes,
   responsablePropuesto: () => undefined,
   fechaAccion: ahoraEnMadrid,
-  textoAccion: (antes, despues) => textoHistorialAccion(antes, despues),
-  textoTarea: (antes, despues) => textoHistorialTarea(antes, despues),
+  textoAccion: textoHistorialAccion,
+  textoTarea: textoHistorialTarea,
   // ACProyectoOperaciones.cls:193, 226 y 238: se anota antes de recalcular, así que un alta queda sin estado.
   anotaEstadoAccion: false,
   guardaMaximos: true,

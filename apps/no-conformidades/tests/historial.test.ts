@@ -330,4 +330,17 @@ it("los de una acción y una tarea de auditoría llevan los suyos, con sus nombr
   expect(textoHistorialTareaAuditoria(tarea, { ...tarea, notas: "Nota", estado: "ACTIVA" })).toBe(
     "\r\nEdición de Acción Realizada\r\nESTADO_Inicial:REGISTRADA|ESTADO_Final:ACTIVA\r\nNotas_Inicial:NULL|Notas_Final:Nota",
   );
+  // Lo que se borra, como un alta.
+  for (const [eliminada, alta] of [
+    [
+      textoHistorialAccionAuditoria(null, ACCION, "Eliminación"),
+      textoHistorialAccionAuditoria(null, ACCION),
+    ],
+    [
+      textoHistorialTareaAuditoria(null, tarea, "Eliminación"),
+      textoHistorialTareaAuditoria(null, tarea),
+    ],
+  ]) {
+    expect(eliminada).toBe(alta?.replace("Alta de", "Eliminación de"));
+  }
 });

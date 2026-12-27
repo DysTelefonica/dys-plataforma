@@ -15,7 +15,6 @@ import {
 } from "../shared/tareas-proyecto.js";
 import {
   type Cambio,
-  type ConHuellaSiEsDeProyecto,
   elegirResponsable,
   escribir,
   faltanDatos,
@@ -36,7 +35,6 @@ import {
 } from "./edicion-proyecto.js";
 import { ahoraEnMadrid, hoyEnMadrid } from "./fechas.js";
 import { estadoTarea, ID_NO_VALIDO, NO_EXISTE, type Origen, tabla } from "./ficha-comun.js";
-import { PROYECTO } from "./ficha-proyecto.js";
 import {
   aceptarFormularios,
   type Carpeta,
@@ -48,7 +46,7 @@ import {
   textoDe,
 } from "./fichero-proyecto.js";
 import { type FilaTarea, textoHistorialReplanificacion } from "./historial.js";
-import { HUELLA_TAREA } from "./huella.js";
+import { huellaTarea } from "./huella.js";
 import { esDeCalidad, firmante } from "./identidad.js";
 import { dia } from "./nc-proyecto.js";
 
@@ -65,16 +63,13 @@ const FUTURA = "No puede ser posterior a hoy";
 const CAMPOS = tareaSchema.keyof().options;
 const leido = lector(tareaSchema);
 
-/**
- * Una tarea como la necesita su histórico, y lo que hace falta de su acción y de lo que tiene. La de auditoría no lleva
- * huella.
- */
-export type Tarea<Huella = string> = FilaTarea & {
+/** Una tarea como la necesita su histórico, y lo que hace falta de su acción y de lo que tiene. */
+export type Tarea = FilaTarea & {
   numeroaccion: number | null;
   responsableaccion: string | null;
   documentos: number;
   replanificaciones: number;
-  huella: Huella;
+  huella: string;
 };
 
 /** `undefined` si no existe o no es de esa NC. */
@@ -82,23 +77,11 @@ export async function leerTarea(
   db: Kysely<Database>,
   nc: number,
   id: number,
-): Promise<Tarea | undefined>;
-export async function leerTarea(
-  db: Kysely<Database>,
-  nc: number,
-  id: number,
   bloqueo: RawBuilder<unknown>,
   origen: Origen,
-): Promise<Tarea<string | undefined> | undefined>;
-export async function leerTarea(
-  db: Kysely<Database>,
-  nc: number,
-  id: number,
-  bloqueo: RawBuilder<unknown> = sql``,
-  origen = PROYECTO,
-): Promise<Tarea<string | undefined> | undefined> {
+): Promise<Tarea | undefined> {
   const { acciones, tareas, clave, documentos, replanificaciones } = origen;
-  const { rows } = await sql<Tarea<string | undefined>>`
+  const { rows } = await sql<Tarea>`
     SELECT t.idaccionrealizada, t.idaccioncorrectiva, t.naccion, t.accionrealizada,
       -- Con su hora, como la escribe el Access.
       to_char(t.fechaaccionrealizada, 'YYYY-MM-DD"T"HH24:MI:SS') AS fechaaccionrealizada,
@@ -108,8 +91,8 @@ export async function leerTarea(
       (SELECT count(*)::int FROM ${tabla(documentos)} d
         WHERE d.idaccionrealizada = t.idaccionrealizada) AS documentos,
       (SELECT count(*)::int FROM ${tabla(replanificaciones)} r
-        WHERE r.idaccionrealizada = t.idaccionrealizada) AS replanificaciones
-      ${origen === PROYECTO ? sql`, ${HUELLA_TAREA} AS huella` : sql``}
+        WHERE r.idaccionrealizada = t.idaccionrealizada) AS replanificaciones,
+      ${huellaTarea(origen)} AS huella
     FROM ${tabla(tareas)} t
     JOIN ${tabla(acciones)} a USING (idaccioncorrectiva)
     WHERE t.idaccionrealizada = ${id} AND ${sql.ref(`a.${clave}`)} = ${nc} ${bloqueo}`.execute(db);
@@ -132,7 +115,7 @@ type Evidencia = { titulo: string; fichero: File; guardar: GuardarDocumento };
 export const tareaDistinta = (base: ValoresTarea, valores: ValoresTarea): boolean =>
   CAMPOS.some((c) => leido(base, c) !== leido(valores, c));
 
-export const edicionDe = <H>(tarea: Tarea<H>) => ({
+export const edicionDe = (tarea: Tarea): EdicionTarea => ({
   numero: Number(tarea.naccion),
   accion: { id: Number(tarea.idaccioncorrectiva), numero: Number(tarea.numeroaccion) },
   valores: valoresDe(tarea),
@@ -460,16 +443,13 @@ export function rutasTareas(
     );
   };
 
-  rutas.get(
-    rutaEdicion,
-    async ({ params }, reply): Promise<ConHuellaSiEsDeProyecto<EdicionTarea>> => {
-      const ids = z.object({ id: idSchema, tarea: idSchema }).safeParse(params);
-      if (!ids.success) return reply.code(400).send({ error: ID_NO_VALIDO });
-      const tarea = await leerTarea(db, ids.data.id, ids.data.tarea, sql``, clase.origen);
-      if (!tarea) return reply.code(404).send({ error: NO_EXISTE });
-      return edicionDe(tarea);
-    },
-  );
+  rutas.get(rutaEdicion, async ({ params }, reply): Promise<EdicionTarea> => {
+    const ids = z.object({ id: idSchema, tarea: idSchema }).safeParse(params);
+    if (!ids.success) return reply.code(400).send({ error: ID_NO_VALIDO });
+    const tarea = await leerTarea(db, ids.data.id, ids.data.tarea, sql``, clase.origen);
+    if (!tarea) return reply.code(404).send({ error: NO_EXISTE });
+    return edicionDe(tarea);
+  });
 
   rutas.post(ruta, async (request, reply) => {
     const ids = z.object({ id: idSchema, accion: idSchema }).safeParse(request.params);
