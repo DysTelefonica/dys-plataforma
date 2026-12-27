@@ -413,7 +413,7 @@ it("en una vinculada, cada dato sale de la NC de la que lo saca el Access", asyn
   ]);
 });
 
-it("un técnico ve también el motivo de borrado (Form_FormNCProyecto.cls:384)", async () => {
+it("el motivo de borrado no llega a un técnico, que sí ve lo demás", async () => {
   const deCalidad = await ficha(15);
   expect(deCalidad).toMatchObject({
     estado: "BORRADA",
@@ -424,6 +424,7 @@ it("un técnico ve también el motivo de borrado (Form_FormNCProyecto.cls:384)",
     ...deCalidad,
     // No lo requiere, y a él no se le cierra esa pestaña.
     eficacia: expect.anything(),
+    motivoBorrado: null,
   });
 });
 

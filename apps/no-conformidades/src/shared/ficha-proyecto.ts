@@ -41,10 +41,10 @@ const comunesAccion = {
   cambios: z.number().int(),
 };
 
-/** Lo que tienen igual la ficha de una NC de proyecto y la de una de auditoría. */
 /** Las pestañas a las que les puede faltar algo. */
 export const PESTANAS_POR_COMPLETAR = ["general", "acciones", "eficacia"] as const;
 
+/** Lo que tienen igual la ficha de una NC de proyecto y la de una de auditoría. */
 export const comunesFicha = {
   /** Las que el Access marca con otro color. Vacío para un técnico, y si está cerrada o borrada. */
   porCompletar: z.array(z.enum(PESTANAS_POR_COMPLETAR)),
@@ -123,7 +123,7 @@ export const fichaNcSchema = z.object({
     motivoNoRequiere: texto,
   }),
   ...comunesFicha,
-  /** `null` si no está borrada. */
+  /** `null` si no está borrada o si quien mira no puede verlo: la pestaña no se abre. */
   motivoBorrado: z.string().nullable(),
 });
 export type FichaNc = z.infer<typeof fichaNcSchema>;

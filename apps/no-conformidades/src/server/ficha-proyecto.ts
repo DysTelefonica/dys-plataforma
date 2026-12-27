@@ -192,7 +192,8 @@ async function leerFicha(
     replanificaciones,
     notas,
     documentos,
-    motivoBorrado,
+    // Esa pestaña nace desactivada y a un técnico nadie se la activa (Form_FormNCProyecto.form.txt:957 y .cls:384).
+    motivoBorrado: tecnico ? null : motivoBorrado,
   };
 }
 

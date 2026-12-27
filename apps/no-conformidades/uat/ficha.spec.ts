@@ -104,9 +104,9 @@ test(titulo("FI03"), async ({ page: p, abrirConBase }) => {
   const deTecnico = await abrirConBase(TECNICO);
   const respuesta = p.waitForResponse((r) => r.url().endsWith("/api/nc-proyecto/15"));
   await p.goto(`${deTecnico.url}/nc/proyecto/15`);
-  expect((await respuesta).status()).toBe(200);
+  expect(await (await respuesta).text()).not.toContain("duplicada");
   await expect(codigo(p, "NC0015")).toBeVisible();
-  await expect(p.getByText("Borrada. Motivo: Alta de prueba duplicada.")).toBeVisible();
+  await expect(p.getByText("Motivo:")).toHaveCount(0);
   await expect(botones).toHaveText(["Informe Word Próximamente"]);
   await captura(p, "FI03", "-b-tecnico");
 });

@@ -20,7 +20,7 @@
     "area": "Permisos",
     "audiencia": "usuario",
     "titulo": "Lo que no ve un técnico",
-    "criterio": "DADA una no conformidad borrada, CUANDO la abren Calidad o un técnico, ENTONCES ven el motivo; y el técnico no tiene «Historial», «Editar» ni «Enviar por correo».",
+    "criterio": "DADA una no conformidad borrada, CUANDO la abre Calidad, ENTONCES ve el motivo; CUANDO la abre un técnico, ENTONCES no le llega el motivo ni tiene «Historial», «Editar» ni «Enviar por correo».",
     "ref": "NC-041 y 093"
   },
   {
