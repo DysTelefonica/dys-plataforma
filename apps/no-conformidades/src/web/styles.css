@@ -755,6 +755,7 @@ td.con-detalle {
 .historial ul {
   margin: 4px 0 0;
   padding-left: 18px;
+  list-style: disc;
 }
 @media (max-width: 760px), (pointer: coarse) {
   .ver {
