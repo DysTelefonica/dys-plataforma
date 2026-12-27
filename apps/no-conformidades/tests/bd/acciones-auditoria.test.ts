@@ -1207,6 +1207,56 @@ describe("cambiar el tipo de la NC, que cambia su número y con él la carpeta",
   });
 });
 
+describe("cambiar el año de la auditoría a la vez que se le añade algo", () => {
+  const cambiarAnio = async (auditoria: number, suyo: number) => {
+    const base = { tipo: "Interna", fechaInicio: `${suyo}-02-01`, fechaFin: `${suyo}-02-02` };
+    await sql`UPDATE noconformidades_legacy.tbauditorias SET fechafin = ${base.fechaFin}
+      WHERE idauditoria = ${auditoria}`.execute(db);
+    const valores = { ...base, fechaInicio: "1999-02-01", fechaFin: "1999-02-02" };
+    return () => llamar("PUT", `/api/auditorias/${auditoria}`, { base, valores });
+  };
+  const preparar = async () => {
+    const nc = await conTarea();
+    return { ...nc, cambiar: await cambiarAnio(nc.auditoria, Number(nc.carpeta.slice(0, 4))) };
+  };
+
+  it.each<[string, (nc: { id: number; tarea: number }) => ReturnType<typeof llamar>, string]>([
+    ["un documento de la NC", ({ id }) => anadir(id, "Uno"), "NC01"],
+    ["un documento de una tarea", ({ id, tarea }) => anadirATarea(id, tarea, "Uno"), "NC01/AR01"],
+  ])(
+    "%s: o no se cambia el año, o el fichero va a la carpeta nueva",
+    async (_que, anadirlo, en) => {
+      const primera = await preparar();
+      const [anadido, rechazado] = await enOrden(db, bloquearAuditoria(primera.auditoria), [
+        () => anadirlo(primera),
+        primera.cambiar,
+      ]);
+      expect([anadido?.estado, rechazado?.estado]).toEqual([201, 409]);
+      expect(rechazado?.cuerpo.error).toContain("No se puede cambiar el año ni el tipo");
+      expect(await enCarpeta()).toHaveProperty([
+        `${primera.carpeta}/${en}/${anadido?.cuerpo.archivo}`,
+      ]);
+
+      const segunda = await preparar();
+      const [cambiada, despues] = await enOrden(db, bloquearAuditoria(segunda.auditoria), [
+        segunda.cambiar,
+        () => anadirlo(segunda),
+      ]);
+      expect([cambiada?.estado, despues?.estado]).toEqual([200, 201]);
+      expect(await enCarpeta()).toHaveProperty([`1999_Interna/${en}/${despues?.cuerpo.archivo}`]);
+    },
+  );
+
+  it("una tarea espera a que acabe el cambio, y al revés", async () => {
+    const { id, accion, auditoria, cambiar } = await preparar();
+    const respuestas = await enOrden(db, bloquearAuditoria(auditoria), [
+      () => crearTarea(id, accion, NUEVA_TAREA),
+      cambiar,
+    ]);
+    expect(respuestas.map((r) => r.estado)).toEqual([201, 200]);
+  });
+});
+
 describe("cada escritura", () => {
   type Ids = { id: Id; accion: number; tarea: number; documento: number };
   const ESCRITURAS: [string, (ids: Ids, quien?: Quien) => ReturnType<typeof llamar>][] = [
