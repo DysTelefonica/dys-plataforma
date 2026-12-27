@@ -201,6 +201,13 @@ describe.each(TODAS)("%s", (_caso, guardada, escritura) => {
 });
 
 describe("la nota", () => {
+  it("los saltos de línea se guardan como en el Access, y no son un cambio", async () => {
+    const id = await nueva({ notas: "Una\nDos" });
+    expect((await escribir(id, ponerNota("Una\r\nDos", "Una\nDos"))).estado).toBe(409);
+    expect((await escribir(id, ponerNota("Una\nDos", "Una\nDos\nTres"))).estado).toBe(200);
+    expect(await fila(id)).toMatchObject({ notas: "Una\r\nDos\r\nTres" });
+  });
+
   it("se guarda sin espacios alrededor; en el histórico, todos los campos, como el Access", async () => {
     // El estado guardado está atrasado: el Access no lo recalcula al guardar la nota.
     const id = await nueva({ notas: null, estado: "ENEJECUCION" });
