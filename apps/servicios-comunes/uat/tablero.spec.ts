@@ -335,7 +335,8 @@ caso("UAT-13", async ({ browser }) => {
 });
 
 caso("UAT-14", async ({ browser }) => {
-  const p = await entrar(browser, "sinPermiso");
+  // La Lanzadera no cuenta las aplicaciones: la cabecera conserva su enlace de siempre.
+  const p = await entrar(browser, "sinPermiso", "", "no-esta");
   await expect(
     p.getByRole("heading", { name: "Sin acceso a las tareas de desarrollo" }),
   ).toBeVisible();

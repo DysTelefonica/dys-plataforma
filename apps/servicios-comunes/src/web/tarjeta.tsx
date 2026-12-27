@@ -55,7 +55,7 @@ export function Tarjeta({
         }}
         aria-labelledby={`c-${t.id}`}
       >
-        <div className="top">
+        <div className="kc-cab">
           <span className="code num">{t.codigo}</span>
           {t.numPantallazos > 0 && (
             <span className="sc num" role="img" aria-label={pantallazos(t.numPantallazos)}>

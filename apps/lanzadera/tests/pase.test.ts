@@ -332,3 +332,137 @@ describe("durante una suplantación", () => {
     expect(await contar()).toEqual(antes);
   });
 });
+
+describe("la pregunta del menú no es entrar", () => {
+  const SIN_ANOTAR = "x-puerta-sin-anotar";
+  /** Lo que pregunta la puerta; `extra` lleva la cabecera de la puerta y, a veces, la de quien suplanta. */
+  const preguntar = (
+    cookie: string,
+    extra: Record<string, string> = {},
+    aplicacion = "servicios-comunes",
+    metodo = "GET",
+  ) =>
+    app.inject({
+      url: "/api/interno/pase",
+      headers: {
+        cookie,
+        "x-puerta-aplicacion": aplicacion,
+        "x-puerta-metodo": metodo,
+        ...extra,
+      },
+    });
+  const resultados = () =>
+    conBd(async (db) =>
+      (await db.selectFrom("entradas_aplicacion").select("resultado").orderBy("id").execute()).map(
+        (f) => f.resultado,
+      ),
+    );
+
+  it("con «1» no se anota la entrada, y el pase es el mismo", async () => {
+    await fijarPermisos(LUCIA, EXPEDIENTES, { esusuariotecnico: "Sí" });
+    const { cookie } = await sesionDe(app, LUCIA);
+    const res = await preguntar(cookie, { [SIN_ANOTAR]: "1" });
+    expect(res.statusCode).toBe(204);
+    expect(res.body).toBe("");
+    expect(res.headers["cache-control"]).toBe("no-store");
+    await verificar(res.headers["x-lanzadera-pase"], "servicios-comunes");
+    expect(await resultados()).toEqual([]);
+  });
+
+  it("con «1» no se anota el «sin acceso», y sigue siendo 403 sin pase", async () => {
+    const { cookie } = await sesionDe(app, LUCIA);
+    const res = await preguntar(cookie, { [SIN_ANOTAR]: "1" });
+    expect(res.statusCode).toBe(403);
+    expect(res.headers["x-lanzadera-pase"]).toBeUndefined();
+    expect(res.body).toBe("");
+    expect(await resultados()).toEqual([]);
+  });
+
+  it("sin sesión sigue siendo 401 y no anota nada", async () => {
+    const res = await app.inject({
+      url: "/api/interno/pase",
+      headers: { "x-puerta-aplicacion": "servicios-comunes", [SIN_ANOTAR]: "1" },
+    });
+    expect(res.statusCode).toBe(401);
+    expect(await resultados()).toEqual([]);
+  });
+
+  it.each(["0", "true", "", "11", " 1", "1, 1"])(
+    "con el valor «%s» se anota como siempre",
+    async (valor) => {
+      await fijarPermisos(LUCIA, EXPEDIENTES, { esusuariotecnico: "Sí" });
+      const { cookie } = await sesionDe(app, LUCIA);
+      expect((await preguntar(cookie, { [SIN_ANOTAR]: valor })).statusCode).toBe(204);
+      await quitarPermisos(LUCIA);
+      expect((await preguntar(cookie, { [SIN_ANOTAR]: valor })).statusCode).toBe(403);
+      expect(await resultados()).toEqual(["entrada", "sin_acceso"]);
+    },
+  );
+
+  it("preguntar y después entrar de verdad deja una sola fila", async () => {
+    await fijarPermisos(LUCIA, EXPEDIENTES, { esusuariotecnico: "Sí" });
+    const { cookie } = await sesionDe(app, LUCIA);
+    expect((await preguntar(cookie, { [SIN_ANOTAR]: "1" })).statusCode).toBe(204);
+    expect(await resultados()).toEqual([]);
+    expect((await preguntar(cookie)).statusCode).toBe(204);
+    expect((await preguntar(cookie, { [SIN_ANOTAR]: "1" })).statusCode).toBe(204);
+    expect(await resultados()).toEqual(["entrada"]);
+  });
+
+  describe("durante una suplantación", () => {
+    let cookie: string;
+    const post = (url: string, payload: object) =>
+      app.inject({ method: "POST", url, headers: { cookie }, payload });
+
+    beforeEach(async () => {
+      await fijarPermisos(LUCIA, EXPEDIENTES, { esusuariotecnico: "Sí" });
+      cookie = (await sesionDe(app, MARTA)).cookie;
+      const { id: sujetoId } = await conBd((db) =>
+        db.selectFrom("usuarios").select("id").where("email", "=", LUCIA).executeTakeFirstOrThrow(),
+      );
+      const r = await post("/api/suplantacion", {
+        sujetoId,
+        motivo: "Comprobar el menú",
+        minutos: 15,
+      });
+      expect(r.statusCode).toBeLessThan(300);
+    });
+
+    it("«Ver como»: la pregunta de lectura no se anota, y la escritura sigue siendo «solo_lectura»", async () => {
+      const lectura = await preguntar(cookie, { [SIN_ANOTAR]: "1" });
+      expect(lectura.statusCode).toBe(204);
+      expect(await resultados()).toEqual([]);
+      const escritura = await preguntar(cookie, { [SIN_ANOTAR]: "1" }, "servicios-comunes", "POST");
+      expect(escritura.statusCode).toBe(403);
+      expect(escritura.headers["x-lanzadera-pase"]).toBeUndefined();
+      expect(await resultados()).toEqual(["solo_lectura"]);
+    });
+
+    it("«Actuar como»: la pregunta no se anota y el pase es el mismo", async () => {
+      expect(
+        (await post("/api/suplantacion/actuar", { motivo: "Comprobar el menú" })).statusCode,
+      ).toBeLessThan(300);
+      const res = await preguntar(cookie, { [SIN_ANOTAR]: "1" });
+      expect(res.statusCode).toBe(204);
+      expect(
+        (await verificar(res.headers["x-lanzadera-pase"], "servicios-comunes")).suplantacion,
+      ).toMatchObject({ modo: "actuar" });
+      expect(await resultados()).toEqual([]);
+    });
+
+    it("sin permiso de la persona vista, 403 y sin anotar", async () => {
+      await quitarPermisos(LUCIA);
+      expect((await preguntar(cookie, { [SIN_ANOTAR]: "1" })).statusCode).toBe(403);
+      expect(await resultados()).toEqual([]);
+    });
+  });
+
+  it("«suplantacion_terminada» se anota aunque lleve «1»", async () => {
+    await fijarPermisos(LUCIA, EXPEDIENTES, { esusuariotecnico: "Sí" });
+    const { cookie } = await sesionDe(app, LUCIA);
+    const res = await preguntar(cookie, { [SIN_ANOTAR]: "1", "x-confirmar-actuar": "1" });
+    expect(res.statusCode).toBe(403);
+    expect(res.headers["x-lanzadera-pase"]).toBeUndefined();
+    expect(await resultados()).toEqual(["suplantacion_terminada"]);
+  });
+});

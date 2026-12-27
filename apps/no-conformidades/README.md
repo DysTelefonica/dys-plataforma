@@ -31,7 +31,7 @@ Todas son de lectura; sin `DATABASE_URL` responden 503. Los contratos, que compa
 
 De auditorías, solo para Calidad y administradores (contratos en `src/shared/auditorias.ts`):
 
-- `GET /api/auditorias`: las auditorías, por año y tipo, con cuántas no conformidades y documentos tiene cada una.
+- `GET /api/auditorias`: las auditorías, por año y tipo, con cuántas no conformidades tiene cada una y sus documentos.
 - `GET /api/nc-auditoria` y `GET /api/nc-auditoria/opciones`: la lista de sus no conformidades y los valores de los filtros, como las de proyecto.
 - `GET /api/nc-auditoria/:id` y sus tres históricos (`/:id/historial`, `/acciones/:id/historial` y `/tareas/:id/historial`): la ficha de una, como la de proyecto.
 - `GET /api/nc-auditoria/documentos/:id`: descarga el fichero de un documento de auditoría, como el de proyecto.
@@ -46,7 +46,7 @@ Seguimiento, de proyecto para cualquiera con acceso y de auditoría solo para Ca
 - `GET /api/seguimiento/<proyecto|auditoria>/inicial`: los filtros con los que empieza la persona.
 - `GET /api/seguimiento/contador`: tareas más no conformidades pendientes, las propias y todas. Solo Calidad y administradores.
 
-El estado y la fecha de cierre se calculan al leer (`src/server/estado.ts`). Los textos se buscan sin distinguir mayúsculas ni tildes, como en Expedientes; el Access sí distingue las tildes.
+El estado y la fecha de cierre se calculan al leer (`src/server/estado.ts`). Los textos se buscan sin distinguir mayúsculas, pero sí tildes, como en el Access.
 
 ## Desarrollar y probar
 
