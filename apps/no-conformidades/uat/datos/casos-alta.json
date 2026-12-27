@@ -75,8 +75,8 @@
     "id": "AL10",
     "area": "Alta",
     "audiencia": "usuario",
-    "titulo": "Un doble clic no la crea dos veces",
-    "criterio": "DADA la pantalla del alta completa, CUANDO se pulsa «Grabar» dos veces seguidas, ENTONCES se envía una sola vez y el botón queda desactivado mientras se graba.",
+    "titulo": "Mientras graba, ni se repite ni se sale",
+    "criterio": "DADA la pantalla del alta completa, CUANDO se pulsa «Grabar» dos veces seguidas, ENTONCES se envía una sola vez y el botón queda desactivado mientras se graba; Y CUANDO se intenta salir antes de la respuesta por «Cancelar», el menú o «Atrás», ENTONCES sigue en la pantalla sin preguntar y, al llegar la respuesta, se abre la no conformidad creada.",
     "ref": "src/web/Nueva.tsx"
   }
 ]

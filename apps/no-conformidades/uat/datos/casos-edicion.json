@@ -60,7 +60,7 @@
     "area": "Salir",
     "audiencia": "usuario",
     "titulo": "Salir con cambios sin grabar",
-    "criterio": "DADA una edición con algo escrito, CUANDO se pulsa «Cancelar», otra pestaña o «Atrás», o se cierra la página, ENTONCES se pregunta antes y «Seguir aquí» lo conserva; sin nada escrito, no se pregunta.",
+    "criterio": "DADA una edición con algo escrito, CUANDO se pulsa «Cancelar», otra pestaña o «Atrás», o se cierra la página, ENTONCES se pregunta antes y «Seguir aquí» lo conserva; sin nada escrito, no se pregunta. CUANDO se intenta mientras se graba, ENTONCES sigue en la pantalla hasta que hay respuesta.",
     "ref": "src/web/useFormulario.ts"
   },
   {

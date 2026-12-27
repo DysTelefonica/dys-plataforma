@@ -410,7 +410,11 @@ test(titulo("AL09"), async ({ page: p, abrirConBase }) => {
 });
 
 test(titulo("AL10"), async ({ page: p, abrirConBase }) => {
-  await abrirAlta(p, (await abrirConBase(CALIDAD)).url);
+  const { url } = await abrirConBase(CALIDAD);
+  // Desde la búsqueda, para que «Atrás» tenga adónde volver.
+  await p.goto(`${url}/nc/proyecto`);
+  await menu(p).getByRole("link", { name: "Nueva no conformidad" }).click();
+  await expect(campo(p, "Buscar expediente")).toBeVisible();
   await rellenar(p, "Una sola vez.");
   await campo(p, "Sí").check();
   let enviadas = 0;
@@ -430,6 +434,14 @@ test(titulo("AL10"), async ({ page: p, abrirConBase }) => {
   });
   await expect(boton(p, "Grabando…")).toBeDisabled();
   await captura(p, "AL10", "-a-grabando");
+
+  // Mientras graba no se sale por ningún lado, ni se dice que se pierde.
+  await expect(boton(p, "Cancelar")).toBeDisabled();
+  await menu(p).getByRole("link", { name: "Seguimiento" }).first().click();
+  await p.goBack();
+  await expect(p).toHaveURL(/\/nc\/nueva$/);
+  await expect(dialogo(p)).toHaveCount(0);
+  await expect(campo(p, "Descripción")).toHaveValue("Una sola vez.");
   seguir();
   await expect(p.getByText(/^Registro correcto de la NC de Proyecto NC\d{4}$/)).toBeVisible();
   expect(enviadas).toBe(1);

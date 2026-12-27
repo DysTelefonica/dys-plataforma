@@ -70,6 +70,11 @@ export function useFormulario<E, R>({
     ({ currentLocation, nextLocation }) =>
       sucio && envio.current !== "grabado" && currentLocation.pathname !== nextLocation.pathname,
   );
+  // Mientras graba no se sale: se guardaría igual y nadie lo diría. Con la respuesta se abre la ficha o se dice qué pasa.
+  const retenida = salida.state === "blocked" && isPending;
+  useEffect(() => {
+    if (retenida) salida.reset?.();
+  }, [retenida, salida]);
   useEffect(() => {
     if (!sucio) return;
     // Al cerrar o recargar pregunta el navegador, con su propio texto.

@@ -84,7 +84,7 @@ export function Barra({
             ? "Está viendo la aplicación como otra persona, en solo lectura: no puede grabar."
             : texto}
         </p>
-        <button type="button" className="btn" onClick={alCancelar}>
+        <button type="button" className="btn" disabled={ocupado} onClick={alCancelar}>
           Cancelar
         </button>
         <button
@@ -98,7 +98,7 @@ export function Barra({
           {grabando ? "Grabando…" : "Grabar"}
         </button>
       </div>
-      {salida.state === "blocked" && (
+      {salida.state === "blocked" && !grabando && (
         <Dialogo
           titulo="Hay cambios sin grabar"
           texto="Si sale ahora, se pierde lo que ha escrito."
