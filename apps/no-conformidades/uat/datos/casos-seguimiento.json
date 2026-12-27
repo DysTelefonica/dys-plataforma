@@ -30,5 +30,13 @@
     "titulo": "Sin base de datos, fallo y móvil",
     "criterio": "DADO «Seguimiento», CUANDO no hay base de datos o falla, ENTONCES se dice y se puede reintentar; en el móvil nada se sale por los lados.",
     "ref": "src/web/Seguimiento.tsx"
+  },
+  {
+    "id": "SE05",
+    "area": "Búsqueda",
+    "audiencia": "usuario",
+    "titulo": "El aviso de las pendientes de revisar",
+    "criterio": "DADA la búsqueda de proyecto con «Abiertas», CUANDO hay no conformidades por revisar, ENTONCES un aviso dice cuántas son y lleva a Seguimiento con los mismos filtros y el mismo número; no sale si no hay ninguna, con otro estado ni con un filtro que Seguimiento no tiene.",
+    "ref": "D-16; src/web/AvisoRevisar.tsx"
   }
 ]

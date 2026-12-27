@@ -32,6 +32,8 @@ type Props<C extends ConsultaBase, O, F> = {
   Tabla: ComponentType<PropsTabla<F>>;
   acciones: (total: number | undefined) => ReactNode;
   avisos?: ReactNode;
+  /** Lo que va entre el recuento y la lista. */
+  trasRecuento?: ReactNode;
   /** Lo que se añade al recuento; `con` da la dirección con esos cambios. */
   recuento?: (
     consulta: C,
@@ -53,6 +55,7 @@ export function ListaBusqueda<C extends ConsultaBase, O, F>({
   Tabla,
   acciones,
   avisos,
+  trasRecuento,
   recuento,
   caducada,
 }: Props<C, O, F>) {
@@ -181,6 +184,7 @@ export function ListaBusqueda<C extends ConsultaBase, O, F>({
           !error && !caducada && (datos ? "Buscando…" : "Cargando…")
         )}
       </p>
+      {trasRecuento}
       {/* La página de un marcador antiguo puede no existir ya. */}
       {lista.data && lista.data.page > lista.data.paginas && lista.data.total > 0 && (
         <Navigate

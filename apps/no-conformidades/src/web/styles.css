@@ -645,6 +645,7 @@ a {
     min-height: 44px;
   }
   .cuenta a,
+  .note a,
   .codigo {
     display: inline-flex;
     align-items: center;
