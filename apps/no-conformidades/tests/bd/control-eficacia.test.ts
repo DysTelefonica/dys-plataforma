@@ -312,7 +312,10 @@ describe("lo que se guarda", () => {
     const id = await nueva({ controleficacia: " Una\nDos " });
     const base = { ...CON_PLAN, control: "Una\r\nDos" };
     expect((await guardar(id, base, CONFORME)).estado).toBe(200);
-    expect(await fila(id)).toMatchObject({ ...FILA_CONFORME, controleficacia: " Una\nDos " });
+    expect(await fila(id)).toMatchObject({
+      resultadocontroleficacia: "Resultado",
+      controleficacia: " Una\nDos ",
+    });
   });
 
   it("un administrador también guarda, y firma quien actúa de verdad", async () => {

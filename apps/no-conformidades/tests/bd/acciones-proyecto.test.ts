@@ -433,7 +433,8 @@ describe("editar una acción", () => {
     const id = await nuevaNc();
     const viejo = " Una\nDos ";
     const accion = await nuevaAccion(id, { accioncorrectiva: viejo, notas: viejo });
-    const suya = async () => (await filas(ACCIONES)).find((a) => a.idaccioncorrectiva === accion);
+    const suya = async () =>
+      (await filas("tbncaccioncorrectivas")).find((a) => a.idaccioncorrectiva === accion);
     const base = { accion: viejo, notas: viejo, responsable: "prueba01" };
     // Un navegador manda los saltos a su manera: no es un cambio.
     const valores = { ...base, accion: "Una\r\nDos", notas: "Tres\nCuatro" };
