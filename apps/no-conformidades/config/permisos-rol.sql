@@ -8,7 +8,8 @@ GRANT SELECT, INSERT, UPDATE ON noconformidades_legacy.tbnoconformidades, noconf
 GRANT SELECT, INSERT, UPDATE, DELETE ON noconformidades_legacy.tbncaccioncorrectivas, noconformidades_legacy.tbncaccionesrealizadas, noconformidades_legacy.tbncdocumentos TO <rol>;
 GRANT SELECT, INSERT, UPDATE, DELETE ON noconformidades_legacy.tbncauditoriaaccioncorrectivas, noconformidades_legacy.tbncauditoriaaccionesrealizadas TO <rol>;
 GRANT SELECT, INSERT, UPDATE, DELETE ON noconformidades_legacy.tbauditorias, noconformidades_legacy.tbdocumentosauditorias, noconformidades_legacy.tbtiposncproyectos TO <rol>;
-GRANT SELECT, INSERT ON noconformidades_legacy.tbreplanificacionesproyecto, noconformidades_legacy.tbreplanificacionesauditoria, noconformidades_legacy.tbauxpuntonorma TO <rol>;
+GRANT SELECT, INSERT, DELETE ON noconformidades_legacy.tbreplanificacionesproyecto, noconformidades_legacy.tbreplanificacionesauditoria TO <rol>;
+GRANT SELECT, INSERT ON noconformidades_legacy.tbauxpuntonorma TO <rol>;
 GRANT SELECT, INSERT ON noconformidades_legacy.tblog, noconformidades_legacy.tblogauditoria TO <rol>;
 GRANT SELECT ON expedientes_legacy.tbexpedientes, expedientes_legacy.tbexpedientesjuridicas, expedientes_legacy.tbexpedientesresponsables, expedientes_legacy.tbjuridicas TO <rol>;
 GRANT SELECT ON gestion_riesgos_legacy.tbriesgos, gestion_riesgos_legacy.tbriesgosnc TO <rol>;
