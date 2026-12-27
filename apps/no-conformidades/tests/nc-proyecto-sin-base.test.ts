@@ -46,7 +46,18 @@ it("sin base de datos, la búsqueda responde 503 y lo dice; lo demás sigue func
     ]);
     expect((await pedir(url)).statusCode).toBe(403);
   }
+  for (const url of ["/api/indicadores", "/api/indicadores/ABIERTAS/excel"]) {
+    const res = await pedir(url, { EsUsuarioCalidad: true });
+    expect([res.statusCode, res.json()]).toEqual([
+      503,
+      { error: "Los indicadores no están disponibles: esta instalación no tiene base de datos." },
+    ]);
+  }
   for (const [method, url, que] of [
+    ["GET", "/api/tipos", "La edición"],
+    ["POST", "/api/tipos", "La edición"],
+    ["PUT", "/api/tipos/1", "La edición"],
+    ["DELETE", "/api/tipos/1", "La edición"],
     ["GET", "/api/nc-proyecto/alta/opciones", "El alta"],
     ["GET", "/api/expedientes", "El alta"],
     ["POST", "/api/nc-proyecto", "El alta"],

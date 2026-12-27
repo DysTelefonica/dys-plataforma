@@ -243,10 +243,13 @@ export type EntradaHistorial = {
   log?: string;
 };
 
+/** La de algo que no es de ninguna NC, como un tipo: el Access deja vacíos los tres identificadores. */
+type EntradaSuelta = Omit<EntradaHistorial, "de" | "id"> & { de?: never; id?: never };
+
 /** Añade una fila al histórico. Quien no tiene usuario de red no puede firmarla: 409. */
 export async function anotarHistorial(
   trx: Transaction<Database>,
-  { persona, de, id, titulo, linea, log = "tblog" }: EntradaHistorial,
+  { persona, de = "idnc", id, titulo, linea, log = "tblog" }: EntradaHistorial | EntradaSuelta,
 ): Promise<void> {
   const { rows } = await sql<{ usuariored: string | null }>`
     SELECT usuariored FROM lanzadera_legacy.tbusuariosaplicaciones WHERE id = ${persona}`.execute(
@@ -256,5 +259,5 @@ export async function anotarHistorial(
   if (!usuario) throw Object.assign(new Error(SIN_USUARIO_DE_RED), { statusCode: 409 });
   await sql`INSERT INTO ${sql.table(`noconformidades_legacy.${log}`)}
       (${sql.ref(de)}, usuario, fecha, titulo, linea)
-    VALUES (${id}, ${usuario}, ${ahoraEnMadrid()}, ${titulo}, ${linea || null})`.execute(trx);
+    VALUES (${id ?? null}, ${usuario}, ${ahoraEnMadrid()}, ${titulo}, ${linea || null})`.execute(trx);
 }
