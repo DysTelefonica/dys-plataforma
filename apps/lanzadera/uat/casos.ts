@@ -44,4 +44,28 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADA una persona que puede abrir el tablero, CUANDO pulsa la bombilla, ENTONCES llega a él; quien no puede, no la ve. Sale de la misma pregunta que el menú. En una pantalla estrecha no cabe, y se llega por el menú.",
   },
+  {
+    id: "UAT-08",
+    titulo: "El botón de aplicaciones de la cabecera",
+    criterio:
+      "DADA una persona con aplicaciones, CUANDO pulsa el botón de la cabecera, ENTONCES se abre un panel con «Inicio de la Lanzadera» y «Tus aplicaciones», las que tienen web primero como enlaces y las que solo están en Access como texto sin enlace; al elegir una se va a esa aplicación y el menú lateral sigue siendo el de siempre.",
+  },
+  {
+    id: "UAT-09",
+    titulo: "El botón de aplicaciones con teclado y ratón",
+    criterio:
+      "DADA una persona que usa el teclado, CUANDO abre el botón con Intro, recorre el panel con Tab, pulsa Escape, sale del panel con Tab o pulsa fuera, ENTONCES el panel se cierra, y con Escape el foco vuelve al botón.",
+  },
+  {
+    id: "UAT-10",
+    titulo: "El botón de aplicaciones en pantalla ancha y estrecha",
+    criterio:
+      "DADA cualquier persona, CUANDO abre el panel en una pantalla ancha y en una estrecha, ENTONCES el panel cabe entero en la pantalla y la página no se desborda.",
+  },
+  {
+    id: "UAT-11",
+    titulo: "El botón de aplicaciones al ver como otra persona",
+    criterio:
+      "DADA una administradora que ve la Lanzadera como una persona sin aplicaciones, CUANDO abre el botón, ENTONCES solo ofrece «Inicio de la Lanzadera»; y al salir, sin recargar, vuelven las suyas.",
+  },
 ];

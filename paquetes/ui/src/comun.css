@@ -182,7 +182,8 @@ input {
   font-size: 16px;
   line-height: 1.1;
 }
-.brand .logo {
+.brand .logo,
+.cambio .logo {
   width: 30px;
   height: 30px;
   border-radius: 8px;
@@ -1011,5 +1012,87 @@ tr.live td:first-child {
   margin: 0;
   padding: 16px 14px;
   font-size: 13px;
+  color: var(--muted);
+}
+
+/* Botón de cambiar de aplicación, en el sitio de la marca */
+.cambio-app {
+  position: relative;
+}
+.cambio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.1;
+  color: #fff;
+  background: #10295a;
+  border: 1px solid #5d7fc4;
+  border-radius: 10px;
+  padding: 4px 12px 4px 5px;
+  min-height: 42px;
+  cursor: pointer;
+}
+.cambio:hover {
+  background: #1a3a78;
+}
+.cambio > .ic {
+  width: 18px;
+  height: 18px;
+}
+.apps-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 50;
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100vh - 140px);
+  overflow: auto;
+  padding: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  box-shadow: 0 12px 32px rgba(15, 27, 51, 0.25);
+}
+.apps-panel :focus-visible {
+  outline-color: var(--pri);
+}
+.apps-panel .eyebrow {
+  margin: 8px 0 4px;
+  padding: 0 10px;
+}
+.apps-panel ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.apps-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: #23324f;
+}
+a.apps-item:hover {
+  background: #eef3fc;
+}
+.apps-item[aria-current="true"] {
+  background: #eef3fc;
+  color: var(--navy);
+  font-weight: 700;
+}
+.apps-item small {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--muted);
 }
