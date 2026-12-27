@@ -584,6 +584,27 @@ describe("dos auditorías del mismo año y tipo comparten carpeta", () => {
       sin(antes, { tbdocumentosauditorias: (d) => d.iddocumento === suyo }, []),
     );
   });
+
+  it("si otra lo guarda justo al confirmar, el fichero también se queda", async () => {
+    const una = await nueva();
+    const otra = await nueva("Interna", una.anio);
+    await fichero(una.nombre, "AU_01.pdf", "en uso");
+    const suyo = await delAccess({ idauditoria: una.id, nombreanexo: "AU_01.pdf" });
+    await sql
+      .raw(`CREATE FUNCTION public.entremedias() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+        INSERT INTO noconformidades_legacy.tbdocumentosauditorias (idauditoria, documento, nombreanexo)
+          VALUES (${otra.id}, 'Del Access', 'au_01.PDF'); RETURN NULL; END $$`)
+      .execute(db);
+    await sql`CREATE CONSTRAINT TRIGGER entremedias AFTER DELETE
+      ON noconformidades_legacy.tbdocumentosauditorias DEFERRABLE INITIALLY DEFERRED
+      FOR EACH ROW EXECUTE FUNCTION public.entremedias()`.execute(db);
+    try {
+      expect((await quitar(una.id, suyo)).cuerpo.ficheroEliminado).toBe(false);
+    } finally {
+      await sql`DROP FUNCTION public.entremedias() CASCADE`.execute(db);
+    }
+    expect(await enCarpeta()).toMatchObject({ [`${una.nombre}/AU_01.pdf`]: "en uso" });
+  });
 });
 
 describe("los documentos propios de una auditoría", () => {

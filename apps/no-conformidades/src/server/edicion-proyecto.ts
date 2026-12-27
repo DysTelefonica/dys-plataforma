@@ -142,22 +142,22 @@ export const cambiada = <T extends object>(
 });
 
 /**
- * El 409 de lo que ha cambiado otra persona: quién y cuándo, según el histórico de `de` (el último, si son varios), que
- * de serie es el de proyecto, y lo que hay `ahora`.
+ * El 409 de lo que ha cambiado otra persona: quién y cuándo, según lo último del histórico, y lo que hay `ahora`. `cual`
+ * es el identificador en `de` o la condición que cumplen sus entradas, «l», en `log`, que de serie es el de proyecto.
  */
 export async function conflicto<T extends object>(
   db: Kysely<Database>,
-  id: number | number[],
+  cual: number | RawBuilder<unknown>,
   ahora: T,
   de: EntradaHistorial["de"] = "idnc",
   que = QUE[de],
   log = "tblog",
 ): Promise<Cambiada<T>> {
+  const suyas = typeof cual === "number" ? sql`${sql.ref(`l.${de}`)} = ${cual}` : cual;
   const { rows } = await sql<{ quien: string | null; cuando: string | null }>`
     SELECT nullif(${nombreDe(sql`l.usuario`)}, '') AS quien,
       to_char(l.fecha, 'YYYY-MM-DD"T"HH24:MI:SS') AS cuando
-    FROM ${sql.table(`noconformidades_legacy.${log}`)} l
-    WHERE ${sql.ref(`l.${de}`)} = ANY(${[id].flat()}::integer[])
+    FROM ${sql.table(`noconformidades_legacy.${log}`)} l WHERE ${suyas}
     ORDER BY l.fecha DESC NULLS LAST, l.idlog DESC LIMIT 1`.execute(db);
   const { quien, cuando } = rows[0] ?? { quien: null, cuando: null };
   return cambiada(ahora, que, quien, cuando);

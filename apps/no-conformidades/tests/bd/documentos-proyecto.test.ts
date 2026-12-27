@@ -11,6 +11,7 @@ import { createDb, type Database } from "../../src/server/db.js";
 import { sembrar } from "../../src/server/seed-datos.js";
 import type { FichaNc } from "../../src/shared/ficha-proyecto.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase, formulario } from "../ayudas.js";
+import { enOrden } from "./orden.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 type Fila = Record<string, unknown>;
@@ -398,6 +399,51 @@ describe("añadir un documento", () => {
     expect((await contenidoDe(dos?.cuerpo.archivo)).toString()).toBe("dos");
   });
 
+  describe("a la vez que otra persona borra su tarea", () => {
+    const preparar = async () => {
+      const { id, tarea } = await conTarea();
+      const { cuerpo } = await llamar("GET", `/api/nc-proyecto/${id}/tareas/${tarea}/edicion`);
+      const { valores, huella } = cuerpo;
+      return {
+        id,
+        tarea,
+        bloquear: (trx: Transaction<Database>) =>
+          sql`SELECT 1 FROM noconformidades_legacy.tbnoconformidades
+            WHERE idnoconformidad = ${id} FOR UPDATE`.execute(trx),
+        subir: () => anadirATarea(id, tarea, "A la vez"),
+        borrar: () =>
+          llamar("DELETE", `/api/nc-proyecto/${id}/tareas/${tarea}`, {
+            base: { ...valores, huella },
+          }),
+      };
+    };
+    const existe = async (tarea: number) =>
+      (await filas("tbncaccionesrealizadas")).some((t) => t.idaccionrealizada === tarea);
+
+    it("si se sube antes, no se borra: quien borra no sabía que estaba", async () => {
+      const { id, tarea, bloquear, subir, borrar } = await preparar();
+      const [subida, borrado] = await enOrden(db, bloquear, [subir, borrar]);
+      expect([subida?.estado, borrado?.estado]).toEqual([201, 409]);
+      expect(borrado?.cuerpo).toMatchObject({ codigo: "cambiada", documentos: 1 });
+      expect(await existe(tarea)).toBe(true);
+      expect(await documento(subida?.cuerpo.id)).toMatchObject({
+        idaccionrealizada: tarea,
+        idnoconformidad: null,
+        idnoconformidadresultante: id,
+      });
+      expect(await enCarpeta()).toContain(subida?.cuerpo.archivo);
+    });
+
+    it("si se borra antes, no se sube, y no queda ni la fila ni el fichero", async () => {
+      const { tarea, bloquear, subir, borrar } = await preparar();
+      const antes = [await filas("tbncdocumentos"), await enCarpeta()];
+      const [borrado, subida] = await enOrden(db, bloquear, [borrar, subir]);
+      expect([borrado?.estado, subida?.estado]).toEqual([200, 404]);
+      expect(await existe(tarea)).toBe(false);
+      expect([await filas("tbncdocumentos"), await enCarpeta()]).toEqual(antes);
+    });
+  });
+
   it("404 si no existe o la tarea es de otra NC; 409 si está borrada o vinculada, también en sus tareas", async () => {
     const { id } = await nuevaNc();
     const { tarea: ajena } = await conTarea();
@@ -659,6 +705,69 @@ describe("eliminar un documento", () => {
       WHERE iddocumento = ${otro}`.execute(db);
     },
   );
+
+  it.each([
+    ["la eñe, en mayúscula", "a\u00f1o.pdf", "A\u00d1O.PDF"],
+    ["la tilde, guardada en dos partes", "acci\u00f3n.pdf", "accio\u0301n.pdf"],
+    ["las dos cosas", "\u00e1mbito.pdf", "A\u0301MBITO.pdf"],
+  ])("también es el mismo si solo cambia %s", async (_caso, suNombre, nombre) => {
+    const { id } = await nuevaNc();
+    const suyo = await delAccess({ idnoconformidad: id, nombreanexo: suNombre }, "de dos");
+    await delAccess({ idnoconformidad: (await nuevaNc()).id, nombreanexo: nombre });
+    expect(await eliminar(id, suyo, "Antiguo")).toEqual(COMPARTIDO);
+    expect((await contenidoDe(suNombre)).toString()).toBe("de dos");
+  });
+
+  describe("lo que pasa entre confirmar y borrar el fichero", () => {
+    /** Ejecuta `orden` al confirmar la eliminación, cuando ya se había mirado si alguien más lo usaba. */
+    const alConfirmar = async (orden: string, hacer: () => Promise<unknown>) => {
+      await sql
+        .raw(`CREATE FUNCTION public.entremedias() RETURNS trigger LANGUAGE plpgsql
+          AS $$ BEGIN ${orden}; RETURN NULL; END $$`)
+        .execute(db);
+      await sql`CREATE CONSTRAINT TRIGGER entremedias AFTER DELETE
+        ON noconformidades_legacy.tbncdocumentos DEFERRABLE INITIALLY DEFERRED
+        FOR EACH ROW EXECUTE FUNCTION public.entremedias()`.execute(db);
+      try {
+        await hacer();
+      } finally {
+        await sql`DROP FUNCTION public.entremedias() CASCADE`.execute(db);
+      }
+    };
+
+    it("si el Access guarda otro con ese nombre, el fichero se queda", async () => {
+      const { id } = await nuevaNc();
+      const otra = await nuevaNc();
+      const suyo = await delAccess({ idnoconformidad: id, nombreanexo: "tarde.pdf" }, "en uso");
+      await alConfirmar(
+        `INSERT INTO noconformidades_legacy.tbncdocumentos (idnoconformidad, documento, nombreanexo)
+          VALUES (${otra.id}, 'Del Access', 'TARDE.pdf')`,
+        async () => expect(await eliminar(id, suyo, "Antiguo")).toEqual(COMPARTIDO),
+      );
+      expect(await documento(suyo)).toBeUndefined();
+      expect((await contenidoDe("tarde.pdf")).toString()).toBe("en uso");
+    });
+
+    it("si no se puede volver a mirar, el fichero se queda, y se dice", async () => {
+      const { id } = await nuevaNc();
+      const suyo = await delAccess({ idnoconformidad: id, nombreanexo: "duda.pdf" }, "en duda");
+      try {
+        await alConfirmar(
+          "ALTER TABLE noconformidades_legacy.tbdocumentosauditorias RENAME COLUMN nombreanexo TO otro",
+          async () => {
+            const { estado, cuerpo } = await eliminar(id, suyo, "Antiguo");
+            expect([estado, cuerpo.ficheroEliminado]).toEqual([200, false]);
+            expect(cuerpo.aviso).toContain("no se ha podido borrar");
+          },
+        );
+      } finally {
+        await sql`ALTER TABLE noconformidades_legacy.tbdocumentosauditorias
+          RENAME COLUMN otro TO nombreanexo`.execute(db);
+      }
+      expect(await documento(suyo)).toBeUndefined();
+      expect((await contenidoDe("duda.pdf")).toString()).toBe("en duda");
+    });
+  });
 
   it("si lo usa uno de auditoría, también se queda", async () => {
     const { id } = await nuevaNc();

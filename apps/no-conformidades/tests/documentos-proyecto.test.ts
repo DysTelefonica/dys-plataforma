@@ -154,7 +154,7 @@ describe("el tamaño máximo", () => {
   it("es de 50 MB si no se dice otro", () => {
     expect(loadConfig({ NODE_ENV: "test" }).maxBytesAnexos).toBe(50 * MB);
     expect(loadConfig({ NODE_ENV: "test", ANEXOS_MAX_MB: "8" }).maxBytesAnexos).toBe(8 * MB);
-    for (const ANEXOS_MAX_MB of ["0", "x", "1.5", "501"]) {
+    for (const ANEXOS_MAX_MB of ["0", "x", "1.5", "51"]) {
       expect(() => loadConfig({ NODE_ENV: "test", ANEXOS_MAX_MB })).toThrow();
     }
   });
