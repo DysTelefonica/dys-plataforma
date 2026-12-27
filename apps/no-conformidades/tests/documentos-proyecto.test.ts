@@ -72,6 +72,39 @@ const mandar = async (
 };
 const deTamano = (bytes: number) => new File([Buffer.alloc(bytes)], "grande.pdf");
 
+const LLENO = {
+  estado: 503,
+  error:
+    "Se están subiendo otros ficheros en este momento. No se ha guardado nada: espere un momento y vuelva a grabar.",
+};
+/** Subidas de verdad, por la red, contra el servidor de ese puerto. */
+const subir = async (port: number) => {
+  const headers = { ...(await cabeceras()), "content-type": "multipart/form-data; boundary=x" };
+  /** Empieza una subida y deja el fichero a medias. */
+  const empezar = (path: string, method = "POST") => {
+    const peticion: ClientRequest = request({ port, path, method, headers });
+    const respuesta = new Promise<{ estado?: number; error: string }>((si, no) => {
+      peticion.on("error", no);
+      peticion.on("response", async (r: IncomingMessage) => {
+        const { error } = JSON.parse((await r.toArray()).join(""));
+        si({ estado: r.statusCode, error });
+      });
+    });
+    peticion.write("--x");
+    return { peticion, respuesta };
+  };
+  /** Lo que responde una más, sin acabar de mandarla; si no responde, es que la ha admitido. */
+  const unaMas = async () => {
+    const { peticion, respuesta } = empezar(DOCUMENTOS);
+    const espera = new Promise((r) => setTimeout(r, 300, "admitida"));
+    const que = await Promise.race([respuesta, espera]);
+    respuesta.catch(() => {});
+    peticion.destroy();
+    return que;
+  };
+  return { empezar, unaMas };
+};
+
 describe("escribir documentos, antes de llegar a la base", () => {
   it.each(RUTAS)("%s %s: un técnico recibe 403 sin que se lea el cuerpo", async (method, url) => {
     let leido = false;
@@ -133,34 +166,7 @@ describe("escribir documentos, antes de llegar a la base", () => {
     const otra = await crear({ ANEXOS_FS_RAIZ: carpeta, ANEXOS_MAX_MB: "1" });
     await otra.listen({ port: 0, host: "127.0.0.1" });
     const { port } = otra.server.address() as AddressInfo;
-    const headers = { ...(await cabeceras()), "content-type": "multipart/form-data; boundary=x" };
-    /** Empieza una subida y deja el fichero a medias. */
-    const empezar = (path: string, method = "POST") => {
-      const peticion: ClientRequest = request({ port, path, method, headers });
-      const respuesta = new Promise<{ estado?: number; error: string }>((si, no) => {
-        peticion.on("error", no);
-        peticion.on("response", async (r: IncomingMessage) => {
-          const { error } = JSON.parse((await r.toArray()).join(""));
-          si({ estado: r.statusCode, error });
-        });
-      });
-      peticion.write("--x");
-      return { peticion, respuesta };
-    };
-    const LLENO = {
-      estado: 503,
-      error:
-        "Se están subiendo otros ficheros en este momento. No se ha guardado nada: espere un momento y vuelva a grabar.",
-    };
-    /** Lo que responde una más, sin acabar de mandarla; si no responde, es que la ha admitido. */
-    const unaMas = async () => {
-      const { peticion, respuesta } = empezar(DOCUMENTOS);
-      const espera = new Promise((r) => setTimeout(r, 300, "admitida"));
-      const que = await Promise.race([respuesta, espera]);
-      respuesta.catch(() => {});
-      peticion.destroy();
-      return que;
-    };
+    const { empezar, unaMas } = await subir(port);
     const subidas = [
       empezar(DOCUMENTOS),
       empezar(DE_TAREA),
@@ -187,6 +193,25 @@ describe("escribir documentos, antes de llegar a la base", () => {
       respuesta.catch(() => {});
       peticion.destroy();
     }
+    await otra.close();
+  });
+
+  it("una subida que deja de mandar sin cerrarse pierde su sitio al pasar el plazo", async () => {
+    const otra = await crear({ ANEXOS_FS_RAIZ: carpeta, ANEXOS_MAX_MB: "1" });
+    expect(otra.server.requestTimeout).toBe(5 * 60 * 1000);
+    // Lo mismo, con un plazo que se pueda esperar. Node mira las que han caducado cada cierto tiempo.
+    Object.assign(otra.server, {
+      requestTimeout: 2_000,
+      headersTimeout: 2_000,
+      connectionsCheckingInterval: 100,
+    });
+    await otra.listen({ port: 0, host: "127.0.0.1" });
+    const { empezar, unaMas } = await subir((otra.server.address() as AddressInfo).port);
+    const colgadas = [DOCUMENTOS, DOCUMENTOS, DE_TAREA].map((url) => empezar(url));
+    for (const { respuesta } of colgadas) respuesta.catch(() => {});
+    await expect.poll(unaMas).toEqual(LLENO);
+    await expect.poll(unaMas, { timeout: 10_000 }).toBe("admitida");
+    for (const { peticion } of colgadas) peticion.destroy();
     await otra.close();
   });
 
