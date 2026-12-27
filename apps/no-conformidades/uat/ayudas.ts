@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { crearGlobalSetup } from "@dys/pruebas-pg/global-setup";
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
+import pg from "pg";
 import type { TestProject } from "vitest/node";
 import { type Claves, crearClaves, firmarPase } from "../tests/ayudas.js";
 import { CASOS } from "./casos.js";
@@ -19,7 +20,7 @@ const RAIZ = join(import.meta.dirname, "..");
 /** Donde escribe el servidor. */
 export const REGISTRO = join(RESULTADOS, "servidor.log");
 
-type App = { puerto: number; claves: Claves };
+type App = { puerto: number; claves: Claves; databaseUrl: string };
 type DatosPase = { permisos?: Parameters<typeof firmarPase>[1]; cambios?: Record<string, unknown> };
 
 async function puertoLibre(): Promise<number> {
@@ -79,7 +80,7 @@ async function conServidor(databaseUrl: string, usar: (app: App) => Promise<void
       )
       .toBe(200);
     await expect.poll(() => [viejo, reciente].map(existsSync)).toEqual([false, true]);
-    await usar({ puerto, claves });
+    await usar({ puerto, claves, databaseUrl });
   } finally {
     proceso.kill();
   }
@@ -143,14 +144,29 @@ export const test = base.extend<
   abrirConBase: ({ servidorConBase }, usar) => conPuertas(servidorConBase, usar),
 });
 
+/** Cambia datos por debajo, para dejar una no conformidad como las antiguas. */
+type EnLaBase = (texto: string) => Promise<Record<string, unknown>[]>;
+
 /** Para los casos que escriben: su propia base, que los demás no ven. Con otra, Playwright cambia de proceso. */
-export const testQueEscribe = test.extend<object, { servidorConBase: App }>({
-  servidorConBase: [
-    // biome-ignore lint/correctness/noEmptyPattern: Playwright exige desestructurar el primer parámetro.
-    ({}, usar) => conBase((url) => conServidor(url, usar)),
-    { scope: "worker", timeout: 120_000 },
-  ],
-});
+export const conBasePropia = () =>
+  test.extend<{ enLaBase: EnLaBase }, { servidorConBase: App }>({
+    servidorConBase: [
+      // biome-ignore lint/correctness/noEmptyPattern: Playwright exige desestructurar el primer parámetro.
+      ({}, usar) => conBase((url) => conServidor(url, usar)),
+      { scope: "worker", timeout: 120_000 },
+    ],
+    enLaBase: ({ servidorConBase }, usar) =>
+      usar(async (texto) => {
+        const cliente = new pg.Client({ connectionString: servidorConBase.databaseUrl });
+        await cliente.connect();
+        try {
+          return (await cliente.query(texto)).rows;
+        } finally {
+          await cliente.end();
+        }
+      }),
+  });
+export const testQueEscribe = conBasePropia();
 
 /** El título de una prueba, a partir de su caso. */
 export function titulo(id: string): string {

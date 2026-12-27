@@ -98,7 +98,7 @@ export const consultaExpedientesSchema = z.strictObject({
 });
 export type ConsultaExpedientes = z.infer<typeof consultaExpedientesSchema>;
 
-const expedienteElegibleSchema = z.object({
+export const expedienteElegibleSchema = z.object({
   id: z.number().int(),
   codexp: z.string(),
   nemotecnico: z.string(),

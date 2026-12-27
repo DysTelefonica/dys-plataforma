@@ -1,4 +1,10 @@
-import type { AltaProyecto, CampoAlta, ExpedienteElegible } from "./alta-proyecto.js";
+import { z } from "zod";
+import {
+  type AltaProyecto,
+  type CampoAlta,
+  type ExpedienteElegible,
+  expedienteElegibleSchema,
+} from "./alta-proyecto.js";
 
 /*
  * El alta de una no conformidad de proyecto vinculada a otra, la original. Rechaza con `RechazoAlta` y, si la crea,
@@ -38,3 +44,27 @@ export type InicioVinculada = {
     conNota: boolean;
   };
 };
+
+const texto = z.string();
+const cuantas = z.number().int();
+export const inicioVinculadaSchema: z.ZodType<InicioVinculada> = z.object({
+  original: z.object({ id: z.number().int(), codigo: texto, fechaApertura: texto.nullable() }),
+  valores: z.object({
+    idExpediente: z.number().int().nullable(),
+    descripcion: texto,
+    fechaApertura: texto,
+    detectadoPor: texto,
+  }),
+  expediente: expedienteElegibleSchema.nullable(),
+  copiado: z.object({
+    causa: texto,
+    tipo: texto,
+    entidadResponsable: texto,
+    requiereControlEficacia: texto,
+    fechaPrevistaControlEficacia: texto.nullable(),
+    vehiculo: texto,
+    acciones: cuantas,
+    tareas: cuantas,
+    conNota: z.boolean(),
+  }),
+});
