@@ -5,13 +5,13 @@
     "titulo": "Entrar desde la Lanzadera abre Expedientes sin pedir contraseña",
     "audiencia": "usuario",
     "origen": "solicitado",
-    "criterio": "DADA una persona que ya ha entrado en la Lanzadera, CUANDO abre Expedientes, ENTONCES ve su nombre sin iniciar sesión otra vez, puede recargar una ficha y volver a la Lanzadera.",
+    "criterio": "DADA una persona que ya ha entrado en la Lanzadera, CUANDO abre Expedientes, ENTONCES ve su nombre sin iniciar sesión otra vez, puede recargar una ficha y volver a la Lanzadera desde el botón de aplicaciones.",
     "pasos": [
       "Entra en la Lanzadera de prueba como técnico y abre Expedientes.",
       "Abre el enlace directo de una ficha y recarga la página.",
-      "Pulsa «Volver a la Lanzadera»."
+      "Abre el botón de aplicaciones de la cabecera y pulsa «Inicio de la Lanzadera»."
     ],
-    "esperado": "Aparece su nombre; no hay «Cerrar sesión» ni «Personas»; la ficha se sigue viendo tras recargar y la dirección continúa dentro de /expedientes/; el enlace lleva a la Lanzadera.",
+    "esperado": "Aparece su nombre; no hay «Cerrar sesión» ni «Personas»; la ficha se sigue viendo tras recargar y la dirección continúa dentro de /expedientes/; en la cabecera está el botón de aplicaciones y ya no «Volver a la Lanzadera»; el inicio del panel lleva a la Lanzadera.",
     "ref": "Plan de la entrada por la Lanzadera (T9) · src/server/identidad/lanzadera/index.ts · src/web/AvisoSesion.tsx"
   },
   {
@@ -172,5 +172,80 @@
     ],
     "esperado": "Las respuestas y el comentario se ven sin controles para contestar ni terminar, con el aviso y el enlace /desarrollo/catalogo/expedientes. Las tres llamadas devuelven 410 «… ahora se contesta en «Desarrollo» …» y las tres tablas quedan idénticas. El enlace abre otra página completa de la misma dirección. Sin respuestas se lee «No hay respuestas guardadas a su nombre.» con el aviso y el enlace. Los resultados se ven con «Exportar a Excel».",
     "ref": "src/server/catalogo.ts · src/web/Catalogo.tsx"
+  },
+  {
+    "id": "LU11",
+    "area": "Botón de aplicaciones",
+    "titulo": "El botón de aplicaciones enseña las aplicaciones y lleva a ellas",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADA una persona que ha entrado por la Lanzadera, CUANDO abre Expedientes y pulsa el botón de la cabecera, ENTONCES ve «Inicio de la Lanzadera» y «Tus aplicaciones» con Expedientes marcada como abierta, y al elegir otra va a esa aplicación.",
+    "pasos": [
+      "Entra en la Lanzadera de prueba como técnico y abre Expedientes.",
+      "Pulsa el botón de la cabecera.",
+      "Elige «No Conformidades»."
+    ],
+    "esperado": "Antes de pulsar no hay «Volver a la Lanzadera» ni marca enlazada, y el botón dice «Expedientes». El panel muestra «Inicio de la Lanzadera», «Tus aplicaciones», «Expedientes» con «Abierta», «No Conformidades» como enlace y «Riesgos» con «En Access» y sin enlace. El menú lateral no cambia. Elegir «No Conformidades» abre otra página, no cambia la pantalla por dentro.",
+    "ref": "src/web/Cabecera.tsx · @dys/ui SelectorAplicaciones"
+  },
+  {
+    "id": "LU12",
+    "area": "Botón de aplicaciones",
+    "titulo": "El botón de aplicaciones se maneja con teclado",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADA una persona que usa el teclado, CUANDO abre el botón con Intro, recorre el panel con Tab y lo cierra con Escape, saliendo con Tab o pulsando fuera, ENTONCES el panel se cierra y, con Escape, el foco vuelve al botón.",
+    "pasos": [
+      "Con el foco en el botón, pulsa Intro y después Tab dos veces.",
+      "Pulsa Escape.",
+      "Vuelve a abrirlo y pulsa Tab hasta salir del panel.",
+      "Ábrelo otra vez y pulsa en el contenido de la página."
+    ],
+    "esperado": "Tab lleva a «Inicio de la Lanzadera» y a «Expedientes». Escape cierra el panel y deja el foco en el botón. Tab desde el último enlace cierra el panel. Pulsar fuera lo cierra.",
+    "ref": "src/web/Cabecera.tsx · @dys/ui SelectorAplicaciones"
+  },
+  {
+    "id": "LU13",
+    "area": "Botón de aplicaciones",
+    "titulo": "El botón de aplicaciones cabe en pantalla ancha y estrecha",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADA cualquier persona, CUANDO abre el panel con la ventana ancha y con la ventana estrecha, ENTONCES el panel cabe entero y la página no se desborda.",
+    "pasos": [
+      "Abre el panel con la ventana a 1366 píxeles de ancho.",
+      "Reduce la ventana a 390 píxeles y abre el panel."
+    ],
+    "esperado": "En las dos anchuras el panel queda dentro de la ventana, se lee «Inicio de la Lanzadera» y no aparece barra de desplazamiento horizontal.",
+    "ref": "src/web/Cabecera.tsx · @dys/ui SelectorAplicaciones"
+  },
+  {
+    "id": "LU14",
+    "area": "Suplantación",
+    "titulo": "En «Ver como» y «Actuar como» el botón lleva las aplicaciones de la persona vista",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADA una administradora que ve o actúa como otra persona, CUANDO abre Expedientes y pulsa el botón, ENTONCES el panel tiene las aplicaciones de la persona vista, y al terminar la suplantación y recargar, las suyas.",
+    "pasos": [
+      "Entra como administradora, empieza a ver como una tramitadora y abre el botón.",
+      "Repite en «Actuar como».",
+      "Termina la suplantación y recarga."
+    ],
+    "esperado": "El panel muestra «Solicitudes HPS» en Access y no «No Conformidades» ni «Riesgos»; la franja sigue ofreciendo salir desde la Lanzadera y no hay «Volver a la Lanzadera». Al recargar sin suplantación vuelven «No Conformidades» y las demás de la administradora.",
+    "ref": "src/web/Cabecera.tsx · @dys/ui SelectorAplicaciones"
+  },
+  {
+    "id": "LU15",
+    "area": "Botón de aplicaciones",
+    "titulo": "Si la Lanzadera no contesta, la cabecera es la de siempre",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADA una Lanzadera que no tiene los datos, falla o no contesta, CUANDO se abre Expedientes, ENTONCES la cabecera se ve desde el primer momento con la marca enlazada y «Volver a la Lanzadera», sin avisos ni cambios; y si luego contesta, aparece el botón.",
+    "pasos": [
+      "Entra en Expedientes con la Lanzadera sin la consulta de aplicaciones, con un error y sin contestar.",
+      "Espera más de tres segundos en cada caso.",
+      "Haz que la Lanzadera conteste y recarga."
+    ],
+    "esperado": "En los tres casos la cabecera lleva la marca «Expedientes» enlazada y «Volver a la Lanzadera» desde el principio, no hay botón ni mensajes y nada se mueve. Cuando contesta, aparece el botón y desaparece «Volver a la Lanzadera».",
+    "ref": "src/web/Cabecera.tsx · @dys/ui SelectorAplicaciones"
   }
 ]
