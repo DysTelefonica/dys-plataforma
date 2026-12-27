@@ -100,6 +100,15 @@ map $bearer $trae_token {
   "" 0;
 }
 
+# Lo que el menú de la Lanzadera y de Expedientes preguntan solos a servicios comunes: no es entrar. Sobre la dirección
+# original (`$request_uri` la conserva en una redirección interna), sin normalizar. Va con `~` y anclas porque en un
+# `map` la comparación literal no distingue mayúsculas: `/desarrollo/api/ME` también valdría.
+map "$request_method $request_uri" $sin_anotar {
+  default "";
+  "~^GET /desarrollo/api/me$" 1;
+  "~^GET /desarrollo/api/catalogos$" 1;
+}
+
 map "$request_method $ruta" $es_salud {
   default 0;
   "~^(GET|HEAD) /[a-z0-9-]+/api/healthz$" 1;
@@ -215,6 +224,8 @@ server {
     proxy_set_header x-lanzadera-pase "";
     proxy_set_header X-Puerta-Aplicacion $aplicacion;
     proxy_set_header X-Puerta-Metodo $request_method;
+    # Siempre puesta, `1` o vacía: así una que mande el navegador nunca llega a la Lanzadera.
+    proxy_set_header X-Puerta-Sin-Anotar $sin_anotar;
     proxy_set_header Content-Length "";
     # nginx no envía el cuerpo en una consulta de auth_request; se queda escrito porque su documentación lo pide así.
     proxy_pass_request_body off;

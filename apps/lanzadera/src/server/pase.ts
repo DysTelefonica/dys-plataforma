@@ -102,7 +102,8 @@ async function datosDelPase(
  * Ruta interna por la que la puerta pregunta, en cada petición a una aplicación, si la persona puede entrar.
  * 204 con el pase, 401 sin sesión o 403 sin permiso. La puerta no deja llegar aquí a nadie más. Sin claves no se
  * registra: la Lanzadera funciona igual y no da pases. La primera entrada y los rechazos quedan en la auditoría; si no
- * se pueden anotar, no hay pase.
+ * se pueden anotar, no hay pase. Si la puerta dice con `X-Puerta-Sin-Anotar: 1` que es la pregunta del menú, ni la
+ * entrada ni el «sin acceso» se anotan: nadie ha entrado. Cualquier otro valor se ignora.
  */
 export function registrarPase(
   app: FastifyInstance,
@@ -121,6 +122,8 @@ export function registrarPase(
     const anotar = (resultado: EntradasAplicacionTable["resultado"]) =>
       anotarEntrada(db, identidad, aud, resultado, momento);
     const { suplantacion } = identidad;
+    // Solo la puerta lo pone, siempre, y solo `1` vale: lo que mande el navegador no llega hasta aquí.
+    const sinAnotar = request.headers["x-puerta-sin-anotar"] === "1";
     if (suplantacion?.modo === "ver" && !LECTURAS.has(String(request.headers["x-puerta-metodo"]))) {
       await anotar("solo_lectura");
       return reply.code(403).send();
@@ -134,10 +137,10 @@ export function registrarPase(
 
     const datos = await datosDelPase(db, identidad, aud, momento);
     if (!datos) {
-      await anotar("sin_acceso");
+      if (!sinAnotar) await anotar("sin_acceso");
       return reply.code(403).send();
     }
-    await anotar("entrada");
+    if (!sinAnotar) await anotar("entrada");
     const pase = await new SignJWT(datos)
       .setProtectedHeader({ alg: "ES256", typ: "JWT", kid: claves.kid })
       .sign(claves.privada);
