@@ -38,6 +38,7 @@ a {
 }
 .note {
   display: block;
+  font-size: inherit;
   padding: 10px 12px;
   border: 1px solid;
   border-radius: 8px;
@@ -414,6 +415,7 @@ a {
 .badge {
   display: inline-block;
   max-width: 210px;
+  white-space: normal;
   overflow-wrap: normal;
   padding: 2px 9px;
   border: 1px solid;
