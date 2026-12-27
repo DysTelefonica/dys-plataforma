@@ -39,7 +39,7 @@ export const TITULOS_TIPO = {
   OP: "Oportunidad de mejora",
 } as const;
 export type TipoNcAuditoria = keyof typeof TITULOS_TIPO;
-const TIPOS_NC = Object.keys(TITULOS_TIPO) as TipoNcAuditoria[];
+export const TIPOS_NC = Object.keys(TITULOS_TIPO) as TipoNcAuditoria[];
 
 export const COLUMNAS_NC_AUDITORIA = [
   "auditoria",

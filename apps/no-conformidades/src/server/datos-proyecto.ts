@@ -23,17 +23,20 @@ export type ColumnasNc = Record<string, string | number | null>;
 export const DATOS_NO_VALIDOS = "Faltan datos o hay alguno que no es válido.";
 const SIN_CODIGO = "Este expediente no tiene código. Elija otro";
 
+/** constructor.bas:399-403. */
+export const leerDeCalidad = (db: Kysely<Database>) =>
+  sql<PersonaElegible>`SELECT ${PERSONA_DE_CALIDAD}
+    FROM lanzadera_legacy.tbusuariosaplicaciones u
+    WHERE u.nombre <> '' AND u.correousuario IN (${CORREOS_CALIDAD})
+    ORDER BY u.nombre, u.id`.execute(db);
+
 /** Las listas del formulario (Form_FormNCProyectoGeneral.cls:468-477). */
 export async function leerOpciones(db: Kysely<Database>): Promise<OpcionesAlta> {
   const [tipos, calidad, jefes] = await Promise.all([
     // constructor.bas:1439-1441.
     sql<OpcionesAlta["tipos"][number]>`SELECT idtipo AS id, coalesce(tipologia, '') AS nombre
       FROM noconformidades_legacy.tbtiposncproyectos ORDER BY nombre, id`.execute(db),
-    // constructor.bas:399-403.
-    sql<PersonaElegible>`SELECT ${PERSONA_DE_CALIDAD}
-      FROM lanzadera_legacy.tbusuariosaplicaciones u
-      WHERE u.nombre <> '' AND u.correousuario IN (${CORREOS_CALIDAD})
-      ORDER BY u.nombre, u.id`.execute(db),
+    leerDeCalidad(db),
     // Los responsables de expedientes, los que ya lo son en alguna NC (constructor.bas:5015-5052) y los de Calidad
     // (Entorno.cls:1501-1512).
     sql<PersonaElegible>`SELECT ${JEFE_DE_PROYECTO}
@@ -103,18 +106,55 @@ export const columnasPropias = (v: Valores, expediente: ExpedienteElegible): Col
   fechaapertura: v.fechaApertura || null,
 });
 
-/** Las que en una vinculada son las de su original y, por eso, no se guardan en ella. */
-export function columnasDeLaOriginal(v: Valores): ColumnasNc {
+type CampoPlan = "fechaPrevistaControlEficacia" | "controlEficacia";
+type ValoresPlan = Pick<
+  Valores,
+  CampoPlan | "requiereControlEficacia" | "motivoNoRequiereControlEficacia"
+>;
+
+/** El plan del control de eficacia, que se guarda igual en las NC de auditoría. */
+export function columnasDelPlan(v: ValoresPlan): ColumnasNc {
   const conControl = v.requiereControlEficacia === "Sí";
   return {
-    causayanalisraiz: v.causa || null,
-    causa: v.causa || null,
-    vehiculo: v.vehiculo || null,
-    idtipo: v.idTipo || null,
-    entidadresponsable: v.entidadResponsable || null,
     requierecontroleficacia: v.requiereControlEficacia || null,
     motivonorequierecontroleficacia: (!conControl && v.motivoNoRequiereControlEficacia) || null,
     fechaprevistacontroleficacia: (conControl && v.fechaPrevistaControlEficacia) || null,
     controleficacia: (conControl && v.controlEficacia) || null,
   };
 }
+
+/** Lo mismo al editar: con «No» se quita también el resultado, y el motivo solo se vacía al pasar a «Sí». */
+export function columnasDelPlanEditado(v: ValoresPlan, cambiaRequiere: boolean): ColumnasNc {
+  const { motivonorequierecontroleficacia: motivo = null, ...plan } = columnasDelPlan(v);
+  const sinTocarMotivo = v.requiereControlEficacia === "Sí" && !cambiaRequiere;
+  return {
+    ...plan,
+    ...(!sinTocarMotivo && { motivonorequierecontroleficacia: motivo }),
+    ...(v.requiereControlEficacia === "No" && {
+      fechacontroleficacia: null,
+      resultadocontroleficacia: null,
+      conformecontroleficacia: null,
+    }),
+  };
+}
+
+/** Lo que se ha vaciado del plan: con resultado, no se puede. */
+export function planVaciado(actuales: ValoresPlan, nuevos: ValoresPlan) {
+  const campos: Partial<Record<CampoPlan, string>> = {};
+  const vaciado = (campo: CampoPlan) => actuales[campo] && !nuevos[campo];
+  if (vaciado("fechaPrevistaControlEficacia")) {
+    campos.fechaPrevistaControlEficacia = "Ponga la fecha prevista";
+  }
+  if (vaciado("controlEficacia")) campos.controlEficacia = "Escriba en qué consiste el control";
+  return campos;
+}
+
+/** Las que en una vinculada son las de su original y, por eso, no se guardan en ella. */
+export const columnasDeLaOriginal = (v: Valores, plan = columnasDelPlan(v)): ColumnasNc => ({
+  causayanalisraiz: v.causa || null,
+  causa: v.causa || null,
+  vehiculo: v.vehiculo || null,
+  idtipo: v.idTipo || null,
+  entidadresponsable: v.entidadResponsable || null,
+  ...plan,
+});

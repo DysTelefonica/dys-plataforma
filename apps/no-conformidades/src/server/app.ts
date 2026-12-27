@@ -24,6 +24,7 @@ import type { Database } from "./db.js";
 import { registrarDocumentosProyecto } from "./documentos.js";
 import { registrarEscrituraDocumentos } from "./documentos-proyecto.js";
 import { registrarEdicionProyecto } from "./edicion-proyecto.js";
+import { registrarEscrituraNcAuditoria } from "./escritura-nc-auditoria.js";
 import { registrarFichaProyecto } from "./ficha-proyecto.js";
 import { abrirCarpeta } from "./fichero-proyecto.js";
 import { crearResolverIdentidad, esDeCalidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
@@ -170,6 +171,7 @@ export async function buildApp(
   registrarBorradoAccionesProyecto(app, db);
   registrarDocumentosProyecto(app, db, config.raizAnexos);
   registrarAuditorias(app, db, config.raizAnexosAuditorias);
+  registrarEscrituraNcAuditoria(app, db);
   registrarSeguimiento(app, db);
 
   if (web) {
