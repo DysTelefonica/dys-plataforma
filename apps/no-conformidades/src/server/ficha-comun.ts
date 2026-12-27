@@ -44,7 +44,7 @@ export const nombreDe = (usuarioRed: RawBuilder<unknown>) =>
     WHERE u.usuariored <> '' AND lower(u.usuariored) = lower(${usuarioRed}) ORDER BY u.id LIMIT 1)`);
 
 /** Del fichero, solo el nombre, como `GetFileName` (Form_FormNCProyectoDocumentos.cls:154). */
-const DOCUMENTO = sql`d.iddocumento AS id, d.documento AS titulo,
+export const DOCUMENTO = sql`d.iddocumento AS id, d.documento AS titulo,
   regexp_replace(coalesce(d.nombreanexo, ''), '^.*[\\\\/]', '') AS archivo`;
 
 /** El estado de la tarea «t» (ARProyecto.cls:95-156). */

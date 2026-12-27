@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { documentoSchema } from "./ficha-proyecto.js";
 import { ABIERTAS, ESTADOS, idSchema, siNo, texto } from "./nc-proyecto.js";
 
 /** Los valores fijos del Access (Form_FormAuditoriasGestion.form.txt:879-881). */
@@ -25,7 +26,7 @@ export const auditoriasSchema = z.object({
       fin: z.string().nullable(),
       noConformidades: z.number().int(),
       /** Los de la auditoría, sin contar los de sus NC ni los de sus tareas. */
-      documentos: z.number().int(),
+      documentos: z.array(documentoSchema),
     }),
   ),
 });
