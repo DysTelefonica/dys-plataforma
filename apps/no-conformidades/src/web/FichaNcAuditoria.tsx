@@ -25,6 +25,7 @@ import {
 } from "./FichaPartes";
 import { HechoAlLlegar } from "./Hecho";
 import { Proximamente } from "./Proximamente";
+import { VerPagina } from "./VerPagina";
 
 function General({ nc: { auditoria, numero, general: g } }: { nc: FichaAuditoria }) {
   return (
@@ -130,6 +131,7 @@ function Contenido({ nc, me, editando }: { nc: FichaAuditoria; me: Me; editando:
           <div className="acciones">
             {boton}
             <Proximamente texto="Informe Word" icono="file" />
+            <VerPagina />
             <EnviarCorreo />
             {!borrada && (
               <Link className="btn" to={`${ruta}/editar`} state={{ ...state, pestana: undefined }}>

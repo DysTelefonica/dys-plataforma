@@ -38,5 +38,13 @@
     "titulo": "Quién puede, y en el móvil",
     "criterio": "DADA la ficha de una no conformidad de proyecto, CUANDO la abre un técnico, ENTONCES no ve «Enviar por correo»; CUANDO la abre Calidad en el móvil, ENTONCES la ventana cabe entera y no se puede salir mientras se envía.",
     "ref": "src/web/EnviarCorreo.tsx"
+  },
+  {
+    "id": "CO06",
+    "area": "Correos",
+    "audiencia": "usuario",
+    "titulo": "Ver como página",
+    "criterio": "DADA la ficha de una no conformidad de proyecto o de auditoría, CUANDO se pulsa «Ver como página», ENTONCES se abre en otra pestaña la misma página que va en el correo, con sus acciones y sus tareas; un técnico también la tiene en las de proyecto, y no en las de auditoría.",
+    "ref": "NC-045 y NC-145; src/web/VerPagina.tsx"
   }
 ]

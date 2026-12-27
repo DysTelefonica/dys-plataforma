@@ -97,6 +97,7 @@ Las cuatro sirven también en una cerrada y no cambian su estado. Si el título 
 
 Los correos de una no conformidad, solo para Calidad y administradores (contratos en `src/shared/correos.ts`). La web solo añade una fila a la cola común, `correos_legacy.tbcorreosenviados`; los envía el programa de siempre. Cuelgan de `/api/nc-proyecto/:id` y de `/api/nc-auditoria/:id`:
 
+- `GET .../pagina`: esa misma ficha como página, para verla en el navegador. En proyectos, para cualquiera.
 - `GET .../correo`: el `para`, la `copia` y el `asunto` con los que se abre la ventana y, en una instalación de pruebas, un `aviso` con a quién va de verdad. En proyecto se propone al jefe de proyecto; en auditoría, a nadie.
 - `POST .../correo`, con esos tres y una clave, `intento` (repetirla no pone otra fila): lo pone en la cola con la ficha en el cuerpo. Sin destinatarios, sin asunto o con una dirección mal escrita, 400 con el mensaje en `campos`.
 - `POST .../aviso-alta`: el aviso a Calidad, con copia a quien la ha dado de alta. Lo pide la pantalla al salir de la ficha recién creada. Sin acciones no se pone en la cola y `aviso` dice por qué, salvo que una de auditoría no las requiera.
