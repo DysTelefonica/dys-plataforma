@@ -21,9 +21,11 @@ import {
   estaSucio,
   type Valores,
 } from "./edicion-ficha";
-import { SinGrabar, useFicha, useSinGrabar } from "./FichaEditable";
-import { Fallo, LISTAS } from "./Nueva";
+import { useFicha } from "./FichaEditable";
+import { Fallo } from "./NuevaMarco";
 import { SesionCaducada } from "./SesionCaducada";
+import { SinGrabar, useSinGrabar } from "./SinGrabar";
+import { LISTAS } from "./useFormulario";
 
 /* Las piezas con las que se graba en la ficha: el envío, el formulario, su ventana y lo que se dice si no se graba. */
 
@@ -38,7 +40,7 @@ export function useEscritura<V, T>(peticion: (valor: V) => Promise<T>) {
     // Sin red, que falle y se diga, en vez de enviarlo solo cuando vuelva.
     networkMode: "always",
     onSuccess: () => {
-      for (const clave of [...LISTAS, "ficha-nc", "historial"]) {
+      for (const clave of LISTAS) {
         void cliente.invalidateQueries({ queryKey: [clave] });
       }
     },

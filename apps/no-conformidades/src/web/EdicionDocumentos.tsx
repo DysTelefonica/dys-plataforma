@@ -14,8 +14,8 @@ import {
 } from "./edicion-ficha";
 import { useFicha } from "./FichaEditable";
 import { Grabar, NoGrabado, useEscritura, useFormulario, Ventana } from "./Formulario";
-import { Fallo } from "./Nueva";
 import { Campo } from "./NuevaCampos";
+import { Fallo } from "./NuevaMarco";
 
 type Documento = FichaNc["documentos"][number];
 
@@ -47,7 +47,7 @@ function Anadir({ cerrar }: { cerrar: () => void }) {
           { ...f.valores, fichero },
           () => {
             cerrar();
-            avisar({ titulo: "Documento añadido." });
+            avisar({ hecho: "Documento añadido." });
           },
           f.rechazar,
         );
@@ -104,7 +104,7 @@ function CambiarTitulo({ documento, cerrar }: { documento: Documento; cerrar: ()
           { base: f.base.titulo, titulo: f.valores.titulo },
           () => {
             cerrar();
-            avisar({ titulo: "Título cambiado." });
+            avisar({ hecho: "Título cambiado." });
           },
           f.rechazar,
         )
@@ -144,7 +144,7 @@ function Eliminar({ documento, cerrar }: { documento: Documento; cerrar: () => v
           titulo,
           ({ aviso: atencion }) => {
             cerrar();
-            avisar({ titulo: "Documento eliminado.", atencion });
+            avisar({ hecho: "Documento eliminado.", atencion });
           },
           (fallo) => {
             setError(fallo);

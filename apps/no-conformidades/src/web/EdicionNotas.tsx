@@ -2,9 +2,10 @@ import { useState } from "react";
 import { borrarNota, grabarNota } from "./api-ficha";
 import { Dialogo } from "./Dialogo";
 import { impedimento } from "./edicion-ficha";
-import { useFicha, useSinGrabar } from "./FichaEditable";
+import { useFicha } from "./FichaEditable";
 import { Grabar, NoGrabado, useEscritura, useFormulario } from "./Formulario";
 import { Campo } from "./NuevaCampos";
+import { useSinGrabar } from "./SinGrabar";
 
 /** «Notas»: la nota de la no conformidad. */
 export function EdicionNotas() {
@@ -37,7 +38,7 @@ export function EdicionNotas() {
       { base: base.nota, nota: valores.nota },
       () => {
         f.grabado(valores);
-        avisar({ titulo: "Nota guardada." });
+        avisar({ hecho: "Nota guardada." });
       },
       f.rechazar,
     );
@@ -48,7 +49,7 @@ export function EdicionNotas() {
       f.base.nota,
       () => {
         f.grabado({ nota: "" }, { nota: "" });
-        avisar({ titulo: "Nota eliminada." });
+        avisar({ hecho: "Nota eliminada." });
       },
       f.rechazar,
     );

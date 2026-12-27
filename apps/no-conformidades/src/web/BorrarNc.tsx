@@ -5,8 +5,8 @@ import { Dialogo } from "./Dialogo";
 import { avisoVinculadas } from "./edicion-ficha";
 import { useFicha } from "./FichaEditable";
 import { Grabar, NoGrabado, Preparando, useEscritura, useFormulario, Ventana } from "./Formulario";
-import { Fallo } from "./Nueva";
 import { Campo } from "./NuevaCampos";
+import { Fallo } from "./NuevaMarco";
 
 const SIN_MOTIVO = { motivo: "" };
 
@@ -36,7 +36,7 @@ function Borrar({ cerrar }: { cerrar: () => void }) {
           f.valores.motivo,
           () => {
             cerrar();
-            avisar({ titulo: "Marcada como borrada." });
+            avisar({ hecho: "Marcada como borrada." });
           },
           f.rechazar,
         )
@@ -77,7 +77,7 @@ function Habilitar({ cerrar }: { cerrar: () => void }) {
           undefined,
           () => {
             cerrar();
-            avisar({ titulo: "Habilitada." });
+            avisar({ hecho: "Habilitada." });
           },
           setError,
         )

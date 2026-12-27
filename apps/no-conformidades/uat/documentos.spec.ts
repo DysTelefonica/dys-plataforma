@@ -10,7 +10,6 @@ import {
   campo,
   dia,
   dialogo,
-  enLaBase,
   escrituras,
   estado,
   fichero,
@@ -157,12 +156,10 @@ test(titulo("DO02"), async ({ page: p, abrirConBase }) => {
   await captura(p, "DO02", "-b-queda-la-otra");
 });
 
-test(titulo("DO03"), async ({ page: p, servidorConBase, abrirConBase }) => {
+test(titulo("DO03"), async ({ page: p, servidorConBase: { anexos }, enLaBase, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
-  const { anexos, databaseUrl } = servidorConBase;
   // El de la NC 8 pasa a usar el mismo fichero que el primero de la NC 4.
   await enLaBase(
-    databaseUrl,
     "UPDATE noconformidades_legacy.tbncdocumentos SET nombreanexo = $1 WHERE iddocumento = 3",
     ["NC0004_01.pdf"],
   );

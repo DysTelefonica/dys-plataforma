@@ -1,5 +1,5 @@
 import type { ChangeEvent, ReactNode } from "react";
-import { CAMPOS_ALTA, type CambioControl, type DatosAlta } from "./alta";
+import { CAMPOS_ALTA, type CambioControl, type DatosAlta, type Opcion } from "./alta";
 
 /** El control de cada campo, para enfocarlo desde el resumen. */
 export const idDe = (campo: string) => `alta-${campo}`;
@@ -21,21 +21,49 @@ export const ErrorCampo = ({ campo, errores }: { campo: string; errores: Errores
     </span>
   );
 
+/** Lo que ha puesto otra persona en un campo que también ha cambiado quien edita. */
+export type Ajeno = { quien: string; texto: string; usar: () => void };
+
+export const LoAjeno = ({ campo, ajeno }: { campo: string; ajeno: Ajeno | undefined }) =>
+  ajeno && (
+    <div className="note amb">
+      <b id={`${idDe(campo)}-ajeno`}>Lo que ha escrito {ajeno.quien}:</b>
+      <span className="texto">{ajeno.texto || "Nada: lo ha dejado vacío."}</span>
+      <div>
+        <button
+          type="button"
+          className="btn"
+          aria-describedby={`${idDe(campo)}-ajeno`}
+          onClick={() => {
+            ajeno.usar();
+            // El botón desaparece: el foco pasa al campo.
+            document.getElementById(idDe(campo))?.focus();
+          }}
+        >
+          Usar este texto
+        </button>
+      </div>
+    </div>
+  );
+
 type Props<C extends string> = {
   valores: Record<C, string>;
   errores: Errores;
   campo: C;
   etiqueta: string;
   poner: (cambios: Partial<Record<C, string>>) => void;
-  obligatorio?: true;
+  obligatorio?: true | undefined;
   ayuda?: string;
   /** Lo que le falta sin que impida grabar. */
   falta?: string | false;
   /** Sin él, un texto de una línea o, con `opciones`, una lista. */
   tipo?: "date" | "lineas";
-  opciones?: { valor: string | number; texto: string }[];
+  opciones?: Opcion[];
   /** Lo que se lee en la lista cuando no se ha elegido nada. */
   vacio?: string;
+  /** Se ve, pero no se cambia aquí. */
+  fijo?: boolean;
+  ajeno?: Ajeno;
 };
 
 /** Un campo con su etiqueta, su ayuda y su error. */
@@ -49,6 +77,8 @@ export function Campo<C extends string>({
   tipo,
   opciones,
   vacio = "Elija…",
+  fijo,
+  ajeno,
   valores,
   errores,
 }: Props<C>) {
@@ -62,6 +92,7 @@ export function Campo<C extends string>({
     id,
     value: valores[campo],
     required: obligatorio,
+    disabled: fijo,
     "aria-invalid": errores[campo] ? true : undefined,
     "aria-describedby": descrito.join(" ") || undefined,
     onChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
@@ -102,6 +133,7 @@ export function Campo<C extends string>({
         </span>
       )}
       <ErrorCampo campo={campo} errores={errores} />
+      <LoAjeno campo={campo} ajeno={ajeno} />
     </div>
   );
 }
@@ -114,7 +146,9 @@ export function SiNo<C extends string>({
   valores,
   errores,
   elegir,
-}: Pick<Props<C>, "campo" | "valores" | "errores" | "obligatorio"> & {
+  fijo,
+  ajeno,
+}: Pick<Props<C>, "campo" | "valores" | "errores" | "obligatorio" | "fijo" | "ajeno"> & {
   pregunta: string;
   elegir: (a: "Sí" | "No") => void;
 }) {
@@ -138,6 +172,7 @@ export function SiNo<C extends string>({
                 type="radio"
                 name={campo}
                 id={v === "Sí" ? id : undefined}
+                disabled={fijo}
                 checked={valores[campo] === v}
                 onChange={() => elegir(v)}
               />
@@ -147,18 +182,50 @@ export function SiNo<C extends string>({
         </div>
       </div>
       <ErrorCampo campo={campo} errores={errores} />
+      <LoAjeno campo={campo} ajeno={ajeno} />
     </div>
   );
 }
 
 /** «¿Requiere control de eficacia?». */
-export const RequiereControl = (props: DatosAlta & { elegir: (a: CambioControl["a"]) => void }) => (
+export const RequiereControl = (
+  props: DatosAlta &
+    Pick<Props<string>, "fijo" | "ajeno"> & { elegir: (a: CambioControl["a"]) => void },
+) => (
   <SiNo
     {...props}
     campo="requiereControlEficacia"
     pregunta="¿Requiere control de eficacia?"
-    obligatorio
+    obligatorio={props.fijo ? undefined : true}
   />
+);
+
+/** Los mensajes de esos campos; cada línea lleva al suyo. */
+export const Lineas = ({
+  mensajes,
+  de = CAMPOS_ALTA,
+}: {
+  mensajes: Errores;
+  /** Los campos, en el orden en que se rellenan. */
+  de?: string[];
+}) => (
+  <ul>
+    {de
+      .filter((c) => mensajes[c])
+      .map((c) => (
+        <li key={c}>
+          <a
+            href={`#${idDe(c)}`}
+            onClick={(e) => {
+              e.preventDefault();
+              document.getElementById(idDe(c))?.focus();
+            }}
+          >
+            {mensajes[c]}
+          </a>
+        </li>
+      ))}
+  </ul>
 );
 
 /** Todo lo que falta o no vale; cada línea lleva a su campo. */
@@ -182,21 +249,7 @@ export function Resumen({
         No se ha grabado. {faltan ? (uno ? "Falta" : "Faltan") : "Hay que corregir"}{" "}
         {uno ? "un dato" : `${campos.length} datos`}:
       </b>
-      <ul>
-        {campos.map((c) => (
-          <li key={c}>
-            <a
-              href={`#${idDe(c)}`}
-              onClick={(e) => {
-                e.preventDefault();
-                document.getElementById(idDe(c))?.focus();
-              }}
-            >
-              {errores[c]}
-            </a>
-          </li>
-        ))}
-      </ul>
+      <Lineas mensajes={errores} de={de} />
     </section>
   );
 }

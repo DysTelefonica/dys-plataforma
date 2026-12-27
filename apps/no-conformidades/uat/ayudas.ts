@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { crearGlobalSetup } from "@dys/pruebas-pg/global-setup";
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
+import pg from "pg";
 import type { TestProject } from "vitest/node";
 import { type Claves, crearClaves, firmarPase } from "../tests/ayudas.js";
 import { CASOS } from "./casos.js";
@@ -140,14 +141,27 @@ export const test = base.extend<
   abrirConBase: ({ servidorConBase }, usar) => conPuertas(servidorConBase, usar),
 });
 
-/** Para los casos que escriben: su propia base, que los demás no ven. Con otra, Playwright cambia de proceso. */
-const conBasePropia = () =>
-  test.extend<object, { servidorConBase: App }>({
+/** Cambia datos por debajo, para dejar una no conformidad como las antiguas. */
+type EnLaBase = (texto: string, valores?: unknown[]) => Promise<Record<string, unknown>[]>;
+
+/** Para los casos que escriben: su propia base y su propia carpeta de documentos, que los demás no ven. Con otra, Playwright cambia de proceso. */
+export const conBasePropia = () =>
+  test.extend<{ enLaBase: EnLaBase }, { servidorConBase: App }>({
     servidorConBase: [
       // biome-ignore lint/correctness/noEmptyPattern: Playwright exige desestructurar el primer parámetro.
       ({}, usar) => conBase((url) => conServidor(url, usar)),
       { scope: "worker", timeout: 120_000 },
     ],
+    enLaBase: ({ servidorConBase }, usar) =>
+      usar(async (texto, valores) => {
+        const cliente = new pg.Client({ connectionString: servidorConBase.databaseUrl });
+        await cliente.connect();
+        try {
+          return (await cliente.query(texto, valores)).rows;
+        } finally {
+          await cliente.end();
+        }
+      }),
   });
 export const testQueEscribe = conBasePropia();
 /** Los de la ficha, que cambian las no conformidades de la semilla. */

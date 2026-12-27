@@ -12,10 +12,11 @@ import {
   SIN_RESULTADO,
   valoresControl,
 } from "./edicion-ficha";
-import { SinGrabar, useFicha, useSinGrabar } from "./FichaEditable";
+import { useFicha } from "./FichaEditable";
 import { Eficacia } from "./FichaPartes";
 import { Grabar, NoGrabado, useEscritura, useFormulario } from "./Formulario";
 import { Campo, Resumen, SiNo } from "./NuevaCampos";
+import { SinGrabar, useSinGrabar } from "./SinGrabar";
 
 const ETIQUETAS: Record<keyof ValoresControl, string> = {
   fechaPrevista: "Fecha prevista",
@@ -52,7 +53,7 @@ export function EdicionEficacia({ eficacia }: { eficacia: NonNullable<FichaNc["e
       { base, valores },
       (guardada) => {
         f.grabado(valores);
-        avisar({ titulo: "Control de eficacia grabado.", detalle: fraseEstado(guardada) });
+        avisar({ hecho: "Control de eficacia grabado.", ademas: fraseEstado(guardada) });
         if (recienNoConforme(base, valores)) setPregunta("noConforme");
       },
       f.rechazar,
@@ -67,7 +68,7 @@ export function EdicionEficacia({ eficacia }: { eficacia: NonNullable<FichaNc["e
       (guardada) => {
         // Lo que se haya escrito en la previsión sigue ahí, sin grabar.
         f.grabado(sinResultado, { ...valores, ...SIN_RESULTADO });
-        avisar({ titulo: "Resultado quitado.", detalle: fraseEstado(guardada) });
+        avisar({ hecho: "Resultado quitado.", ademas: fraseEstado(guardada) });
       },
       f.rechazar,
     );

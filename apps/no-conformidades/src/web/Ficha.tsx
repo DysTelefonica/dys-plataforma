@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { textoDetectadoPor } from "../shared/alta-proyecto";
 import type { FichaNc } from "../shared/ficha-proyecto";
@@ -7,6 +6,7 @@ import { fetchFichaNc } from "./api";
 import { BorrarNc } from "./BorrarNc";
 import { Estado } from "./BuscarTabla";
 import { fecha } from "./definir-busqueda";
+import { Edicion, NoSeEdita } from "./Edicion";
 import { EdicionAcciones } from "./EdicionAcciones";
 import { EdicionDocumentos } from "./EdicionDocumentos";
 import { EdicionEficacia } from "./EdicionEficacia";
@@ -20,6 +20,7 @@ import {
   Replanificaciones,
   useHistorial,
 } from "./FichaPartes";
+import { HechoAlLlegar } from "./Hecho";
 import { Proximamente } from "./Proximamente";
 
 function General({ general: g }: { general: FichaNc["general"] }) {
@@ -53,11 +54,28 @@ function General({ general: g }: { general: FichaNc["general"] }) {
   );
 }
 
-function Contenido({ nc, tecnico }: { nc: FichaNc; tecnico: boolean }) {
+/** Con `editando`, la pestaña General es el formulario; elegir otra es salir de él. */
+function Contenido({ nc, me, editando }: { nc: FichaNc; me: Me; editando: boolean }) {
+  const tecnico = me.rol === "tecnico";
   const { boton, historial } = useHistorial("nc-proyecto", nc.id);
+  const { state } = useLocation();
+  const navegar = useNavigate();
+  const ruta = `/proyecto/${nc.id}`;
+  const borrada = nc.estado === "BORRADA";
   const { original, eficacia, acciones, replanificaciones, documentos } = nc;
   const pestanas: Pestana[] = [
-    { id: "general", titulo: "General", contenido: <General general={nc.general} /> },
+    {
+      id: "general",
+      titulo: "General",
+      contenido: editando ? (
+        <Edicion me={me} nc={nc} />
+      ) : (
+        <>
+          {!tecnico && borrada && <NoSeEdita />}
+          <General general={nc.general} />
+        </>
+      ),
+    },
     {
       id: "acciones",
       titulo: "Acciones y tareas",
@@ -98,16 +116,31 @@ function Contenido({ nc, tecnico }: { nc: FichaNc; tecnico: boolean }) {
           <h1>{nc.codigo}</h1>
           <Estado estado={nc.estado} />
         </div>
-        <div className="acciones">
-          {!tecnico && boton}
-          <Proximamente texto="Informe Word" icono="file" />
-          {!tecnico && <Proximamente texto="Enviar por correo" />}
-          {!tecnico && nc.estado !== "BORRADA" && !original && <Proximamente texto="Editar" />}
-          <BorrarNc />
-        </div>
+        {!editando && (
+          <div className="acciones">
+            {!tecnico && boton}
+            <Proximamente texto="Informe Word" icono="file" />
+            {!tecnico && <Proximamente texto="Enviar por correo" />}
+            {!tecnico && !borrada && (
+              <>
+                <Link className="btn" to={`${ruta}/vinculada`} state={state}>
+                  Alta NC vinculada
+                </Link>
+                <Link
+                  className="btn"
+                  to={`${ruta}/editar`}
+                  state={{ ...state, pestana: undefined }}
+                >
+                  Editar
+                </Link>
+              </>
+            )}
+            <BorrarNc />
+          </div>
+        )}
       </div>
-      <p className="entradilla">{nc.general.descripcion}</p>
-      {original && (
+      {!editando && <p className="entradilla">{nc.general.descripcion}</p>}
+      {original && !editando && (
         <div className="note amb">
           <p>
             <b>
@@ -128,37 +161,32 @@ function Contenido({ nc, tecnico }: { nc: FichaNc; tecnico: boolean }) {
           ...p,
           falta: (nc.porCompletar as string[]).includes(p.id),
         }))}
+        salir={
+          // Quien sale del formulario por otra pestaña llega a ella.
+          editando
+            ? (pestana) => void navegar(ruta, { replace: true, state: { ...state, pestana } })
+            : undefined
+        }
       />
     </>
   );
 }
 
-/** Lo que acaba de hacer la pantalla de la que se viene. Una sola vez: al recargar ya no sale. */
-function Hecho() {
-  const { pathname, state } = useLocation();
-  const navegar = useNavigate();
-  const [texto] = useState<string | undefined>(state?.hecho);
-  const aviso = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    if (!texto) return;
-    aviso.current?.focus();
-    void navegar(pathname, { replace: true, state: null });
-  }, [texto, pathname, navegar]);
-  return (
-    texto && (
-      <p className="note grn" role="status" tabIndex={-1} ref={aviso}>
-        <b>{texto}</b>
-      </p>
-    )
-  );
-}
-
-/** La ficha de una NC de proyecto, en su propia dirección. */
-export function Ficha({ me, caducada }: { me: Me; caducada: boolean }) {
+/** La ficha de una NC de proyecto, en su propia dirección; con `editando`, en la de su formulario. */
+export function Ficha({
+  me,
+  caducada,
+  editando = false,
+}: {
+  me: Me;
+  caducada: boolean;
+  editando?: boolean;
+}) {
   const { id } = useParams();
+  const { state } = useLocation();
   return (
     <>
-      <Hecho key={id} />
+      {!editando && <HechoAlLlegar key={id} />}
       <MarcoFicha
         titulo="No conformidad de proyecto"
         lista="/proyecto"
@@ -168,8 +196,13 @@ export function Ficha({ me, caducada }: { me: Me; caducada: boolean }) {
       >
         {/* Otra NC empieza por su primera pestaña. */}
         {(nc) => (
-          <FichaEditable key={nc.id} nc={nc} me={me}>
-            <Contenido nc={nc} tecnico={me.rol === "tecnico"} />
+          <FichaEditable
+            key={`${nc.id} ${editando}`}
+            nc={nc}
+            me={me}
+            alEmpezar={editando ? undefined : state?.pestana}
+          >
+            <Contenido nc={nc} me={me} editando={editando} />
           </FichaEditable>
         )}
       </MarcoFicha>

@@ -4,7 +4,6 @@ import type { EdicionAccion, ValoresAccion } from "../shared/acciones-proyecto";
 import type { PersonaElegible } from "../shared/alta-proyecto";
 import type { FichaNc } from "../shared/ficha-proyecto";
 import type { EdicionTarea, ValoresTarea } from "../shared/tareas-proyecto";
-import { fetchOpcionesAlta } from "./api";
 import {
   borrarAccion,
   borrarTarea,
@@ -34,8 +33,9 @@ import {
 import { useFicha } from "./FichaEditable";
 import { Acciones, type Mandos } from "./FichaPartes";
 import { Grabar, NoGrabado, Preparando, useEscritura, useFormulario, Ventana } from "./Formulario";
-import { Fallo } from "./Nueva";
+import { useOpcionesAlta } from "./Nueva";
 import { Campo } from "./NuevaCampos";
+import { Fallo } from "./NuevaMarco";
 
 type Accion = FichaNc["acciones"][number];
 type Tarea = Accion["tareas"][number];
@@ -82,9 +82,6 @@ const useLoGuardado = <T,>(
     refetchOnWindowFocus: false,
   });
 
-const useOpciones = () =>
-  useQuery({ queryKey: ["opciones-alta"], queryFn: ({ signal }) => fetchOpcionesAlta(signal) });
-
 /** Cómo se lee un valor de una acción o de una tarea. */
 const leer = (jefes: PersonaElegible[]) => (campo: string, valor: string) => {
   if (FECHAS.includes(campo)) return fecha(valor);
@@ -122,9 +119,9 @@ function FormularioAccion({
           (guardada) => {
             cerrar();
             avisar({
-              titulo: "Acción grabada.",
+              hecho: "Acción grabada.",
               ...(accion
-                ? { detalle: fraseEstado(guardada) }
+                ? { ademas: fraseEstado(guardada) }
                 : { atencion: avisoSigueCerrada(guardada) }),
             });
           },
@@ -212,7 +209,7 @@ export function FormularioTarea({
           f.valores,
           (respuesta) => {
             cerrar();
-            avisar({ titulo: "Tarea grabada.", detalle: fraseEstado(respuesta) });
+            avisar({ hecho: "Tarea grabada.", ademas: fraseEstado(respuesta) });
           },
           f.rechazar,
         );
@@ -270,7 +267,7 @@ export function FormularioTarea({
 
 function VentanaAccion({ accion, cerrar }: { accion: Accion | undefined; cerrar: () => void }) {
   const { nc } = useFicha();
-  const opciones = useOpciones();
+  const opciones = useOpcionesAlta();
   const guardada = useLoGuardado(
     ["accion", nc.id, accion?.id ?? 0],
     (signal) => fetchEdicionAccion(nc.id, accion?.id ?? 0, signal),
@@ -310,7 +307,7 @@ function VentanaTarea({
   cerrar: () => void;
 }) {
   const { nc } = useFicha();
-  const opciones = useOpciones();
+  const opciones = useOpcionesAlta();
   const guardada = useLoGuardado(
     ["tarea", nc.id, tarea?.id ?? 0],
     (signal) => fetchEdicionTarea(nc.id, tarea?.id ?? 0, signal),
@@ -362,7 +359,7 @@ function Eliminar<G extends { valores: Record<string, string> }>({
   cerrar: () => void;
 }) {
   const { avisar, viendo } = useFicha();
-  const { data: opciones } = useOpciones();
+  const { data: opciones } = useOpcionesAlta();
   const { grabar, ocupado } = useEscritura(borrar);
   const [rechazo, setRechazo] = useState<{ error: unknown; antes: G }>();
   const conflicto = conflictoDe(rechazo?.error);
@@ -389,7 +386,7 @@ function Eliminar<G extends { valores: Record<string, string> }>({
           data,
           (respuesta) => {
             cerrar();
-            avisar({ titulo: hecho, detalle: fraseEstado(respuesta) });
+            avisar({ hecho, ademas: fraseEstado(respuesta) });
           },
           (error) => {
             setRechazo({ error, antes: data });

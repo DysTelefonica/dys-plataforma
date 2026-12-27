@@ -9,7 +9,6 @@ import {
   como,
   dia,
   dialogo,
-  enLaBase,
   escrita,
   escrituras,
   estado,
@@ -359,12 +358,11 @@ test(titulo("AC09"), async ({ page: p, abrirConBase }) => {
   }
 });
 
-test(titulo("AC10"), async ({ page: p, servidorConBase, abrirConBase }) => {
+test(titulo("AC10"), async ({ page: p, enLaBase, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
   const { id } = await nuevaNc(p, url);
   await nuevaAccion(p, id, "Corregir");
   await enLaBase(
-    servidorConBase.databaseUrl,
     "UPDATE noconformidades_legacy.tbnoconformidades SET causayanalisraiz = NULL WHERE idnoconformidad = $1",
     [id],
   );

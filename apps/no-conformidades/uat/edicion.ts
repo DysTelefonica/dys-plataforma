@@ -1,5 +1,7 @@
 import { expect, type Page, type Request } from "@playwright/test";
-import pg from "pg";
+import { boton } from "./formulario.js";
+
+export { boton, campo, dialogo, sinDesplazamiento } from "./formulario.js";
 
 /* Lo que comparten las pruebas que cambian la ficha de una no conformidad de proyecto. */
 
@@ -31,21 +33,11 @@ export const dia = (dias = 0) =>
   );
 export const escrita = (fecha: string) => fecha.split("-").reverse().join("/");
 
-export const dialogo = (p: Page) => p.getByRole("dialog");
 export const panel = (p: Page) => p.getByRole("tabpanel");
 export const pestana = (p: Page, nombre: string) => p.getByRole("tab", { name: nombre });
-export const boton = (p: Page, nombre: string) =>
-  p.getByRole("button", { name: nombre, exact: true });
-/** Por su etiqueta, con el asterisco o sin él. */
-export const campo = (p: Page, etiqueta: string) =>
-  p
-    .locator("input, select, textarea")
-    .and(p.getByLabel(new RegExp(`^\\s*${etiqueta}\\s*\\*?\\s*$`)));
 export const estado = (p: Page) => p.locator("main .ph .badge").first();
 /** El aviso de lo que se acaba de hacer. */
-export const hecho = (p: Page) => p.locator(".hecho");
-export const sinDesplazamiento = async (p: Page, ancho: number) =>
-  expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(ancho);
+export const hecho = (p: Page) => p.locator('main .hecho, main .note.grn[role="status"]');
 
 export async function abrirFicha(p: Page, url: string, id: number, en?: string) {
   await p.goto(`${url}/nc/proyecto/${id}`);
@@ -110,17 +102,6 @@ export const nuevaTarea = (p: Page, nc: number, accion: number, tarea: string, c
     ...{ responsable: "prueba01", notas: "" },
     ...cambios,
   });
-
-/** Lo que no se puede preparar por la API. */
-export async function enLaBase(databaseUrl: string, consulta: string, valores: unknown[]) {
-  const cliente = new pg.Client({ connectionString: databaseUrl });
-  await cliente.connect();
-  try {
-    await cliente.query(consulta, valores);
-  } finally {
-    await cliente.end();
-  }
-}
 
 export const fichero = (nombre: string, contenido = "Fichero inventado") => ({
   name: nombre,

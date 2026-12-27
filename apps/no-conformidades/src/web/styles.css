@@ -36,6 +36,10 @@ a {
   outline-offset: 2px;
   border-radius: 6px;
 }
+/* Recibe el foco al abrirse, sin ser un control: el contorno lo rodearía entero. */
+form.alta:focus-visible {
+  outline: none;
+}
 .note {
   display: block;
   font-size: inherit;
@@ -57,6 +61,11 @@ a {
   background: var(--grn-t);
   border-color: var(--grn-b);
   color: var(--grn);
+}
+.note.blu {
+  background: var(--blu-t);
+  border-color: var(--blu-b);
+  color: var(--blu);
 }
 .btn {
   display: inline-flex;
@@ -775,8 +784,9 @@ td.con-detalle {
   font-size: 12px;
   white-space: nowrap;
 }
-/* Los filtros y la lista llevan cada uno su tarjeta. */
-.panel:has(> .filtros-seg) {
+/* Los filtros y la lista llevan cada uno su tarjeta, y las secciones de un formulario, también. */
+.panel:has(> .filtros-seg),
+.panel:has(> .alta) {
   padding: 0;
   border: 0;
   background: none;
@@ -961,6 +971,13 @@ a.tarjeta:hover {
 .buscador label {
   line-height: 1.45;
 }
+/* Lo que se ve, pero no se cambia aquí: legible y sin parecer un campo libre. */
+.fld :disabled {
+  border-style: dashed;
+  background: #eceff5;
+  color: var(--ink);
+  opacity: 1;
+}
 /* El grupo sin contestar se marca en sus dos opciones, no alrededor. */
 .fld [role="radiogroup"][aria-invalid] {
   border: 0;
@@ -978,6 +995,10 @@ a.tarjeta:hover {
 }
 .buscador .fld {
   flex: 1 1 260px;
+}
+/* Tan alto como la lista de al lado: así las dos etiquetas quedan en la misma línea. */
+.buscador .fld input {
+  min-height: 40px;
 }
 .faltan ul {
   padding-left: 20px;
