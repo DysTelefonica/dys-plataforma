@@ -29,8 +29,8 @@ export function AvisoRevisar({ consulta }: { consulta: ConsultaNc | undefined })
   const peticion = new URLSearchParams(filtros);
   peticion.set("estado", PENDIENTES);
   const { data } = useQuery({
-    queryKey: ["seguimiento", "revision", peticion.toString()],
-    queryFn: ({ signal }) => fetchSeguimiento.revision(peticion, signal),
+    queryKey: ["seguimiento", "proyecto", "revision", peticion.toString()],
+    queryFn: ({ signal }) => fetchSeguimiento.revision("proyecto", peticion, signal),
     enabled: equivale,
   });
   if (!equivale || !data?.total) return null;

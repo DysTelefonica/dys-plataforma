@@ -21,6 +21,7 @@ import {
   paginaNcSchema,
 } from "../shared/nc-proyecto";
 import {
+  type Ambito,
   type Contador,
   contadorSchema,
   type InicialSeguimiento,
@@ -109,16 +110,20 @@ export const fetchFichaNcAuditoria = (id: string, signal?: AbortSignal) =>
 
 export const fetchContador = (signal?: AbortSignal) =>
   pedir<Contador>("/api/seguimiento/contador", contadorSchema, signal);
-export const fetchInicialSeguimiento = (signal?: AbortSignal) =>
-  pedir<InicialSeguimiento>("/api/seguimiento/proyecto/inicial", inicialSeguimientoSchema, signal);
+export const fetchInicialSeguimiento = (ambito: Ambito, signal?: AbortSignal) =>
+  pedir<InicialSeguimiento>(`/api/seguimiento/${ambito}/inicial`, inicialSeguimientoSchema, signal);
 
-/** Las dos listas de Seguimiento de proyecto. */
+/** Las dos listas de Seguimiento. */
 export const fetchSeguimiento = {
-  tareas: (peticion: URLSearchParams, signal?: AbortSignal) =>
-    pedir<PaginaTareas>(`/api/seguimiento/proyecto/tareas?${peticion}`, paginaTareasSchema, signal),
-  revision: (peticion: URLSearchParams, signal?: AbortSignal) =>
+  tareas: (ambito: Ambito, peticion: URLSearchParams, signal?: AbortSignal) =>
+    pedir<PaginaTareas>(
+      `/api/seguimiento/${ambito}/tareas?${peticion}`,
+      paginaTareasSchema,
+      signal,
+    ),
+  revision: (ambito: Ambito, peticion: URLSearchParams, signal?: AbortSignal) =>
     pedir<PaginaRevision>(
-      `/api/seguimiento/proyecto/revision?${peticion}`,
+      `/api/seguimiento/${ambito}/revision?${peticion}`,
       paginaRevisionSchema,
       signal,
     ),
