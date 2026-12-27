@@ -80,7 +80,7 @@ describe("las auditorías", () => {
         inicio: "2019-03-04",
         fin: null,
         noConformidades: 0,
-        documentos: 0,
+        documentos: [],
       },
       {
         id: 2,
@@ -89,10 +89,15 @@ describe("las auditorías", () => {
         inicio: dia(-100),
         fin: dia(-97),
         noConformidades: 2,
-        documentos: 0,
+        documentos: [],
       },
       // De sus tres documentos, uno es de la auditoría: los otros son de una NC y de una tarea.
-      expect.objectContaining({ id: 1, noConformidades: 4, documentos: 1 }),
+      expect.objectContaining({
+        id: 1,
+        noConformidades: 4,
+        // Los suyos, no los de sus NC ni los de sus tareas.
+        documentos: [{ id: 1, titulo: "Documento de prueba 1", archivo: "AU_01.pdf" }],
+      }),
     ]);
   });
 

@@ -497,6 +497,7 @@ test(titulo("BU17"), async ({ page: p, abrirConBase }) => {
     quitarTodos(p),
     p.getByRole("link", { name: "Ver las de todos" }),
     p.getByRole("link", { name: "Buscar en todos" }),
+    p.getByRole("link", { name: "Verlas en Seguimiento" }),
     ...["Código", "Descripción", "Expediente", "Estado", "Apertura", "Cierre"].map((name) =>
       p.getByRole("columnheader", { name }).getByRole("button"),
     ),
@@ -507,7 +508,7 @@ test(titulo("BU17"), async ({ page: p, abrirConBase }) => {
     await expect(destino).toBeFocused();
     await expect(foco).toHaveCSS("outline-style", "solid");
     await expect(foco).toHaveCSS("outline-width", "3px");
-    if (i === 10) {
+    if (i === 11) {
       await p.keyboard.press("Enter");
       await expect(p.getByRole("columnheader", { name: "Código" })).toHaveAttribute(
         "aria-sort",
