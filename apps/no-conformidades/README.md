@@ -60,7 +60,7 @@ La nota y la marca de borrada, solo para Calidad y administradores (contratos en
 Las acciones correctivas, solo para Calidad y administradores (contratos en `src/shared/acciones-proyecto.ts`):
 
 - `POST /api/nc-proyecto/:id/acciones`, con `accion`, `responsable` y `notas`: la crea con el número siguiente y responde 201 con su `id`, su `numero` y, de la no conformidad, el `codigo`, `estadoAntes` y `estado`. Solo `accion` es obligatoria. `responsable` es el `valor` de uno de los jefes de proyecto de `GET /api/nc-proyecto/alta/opciones`, o vacío. Lo que falta o no vale, o si ya hay otra acción igual en la no conformidad, 400 con todo en `campos`. Si a la no conformidad le faltan datos generales, 409.
-- `GET /api/nc-proyecto/:id/acciones/:accion/edicion`: su `numero` y los tres campos como están guardados.
+- `GET /api/nc-proyecto/:id/acciones/:accion/edicion`: su `numero`, los tres campos como están guardados, los identificadores de sus `tareas` y cuántos `documentos` y `replanificaciones` tienen entre todas.
 - `PUT /api/nc-proyecto/:id/acciones/:accion`, con `base` (los tres campos como están guardados, `responsable` también con su `valor`) y `valores`: responde 200 con el `codigo`, `estadoAntes` y `estado` de la no conformidad. Un responsable antiguo que ya no se ofrece vale si no se cambia. Si no hay cambios, 409; si otra persona ha cambiado alguno de los tres, 409 con `codigo: "cambiada"`, como en la edición.
 
 Las tareas de una acción, también solo para Calidad y administradores (contratos en `src/shared/tareas-proyecto.ts`):
@@ -68,6 +68,13 @@ Las tareas de una acción, también solo para Calidad y administradores (contrat
 - `POST /api/nc-proyecto/:id/acciones/:accion/tareas`, con `tarea`, `inicio`, `finPrevisto`, `finReal`, `responsable` y `notas`: la crea con el número siguiente de su acción y responde 201 como el alta de una acción. Solo `tarea` es obligatoria, y no puede repetirse en la acción. Las fechas van como AAAA-MM-DD o `""`. Sin `responsable`, toma el de la acción. El inicio y el fin previsto van juntos; el inicio y el fin real no pueden ser posteriores a hoy, ni el fin real anterior al inicio. Para terminarla hace falta un documento suyo (`evidencia` en `campos`), así que no se puede crear ya terminada. Si a la no conformidad le faltan datos generales, 409.
 - `GET /api/nc-proyecto/:id/tareas/:tarea/edicion`: su `numero`, su `accion`, los seis campos como están guardados y cuántos `documentos` y `replanificaciones` tiene.
 - `PUT /api/nc-proyecto/:id/tareas/:tarea`, con `base`, `valores` y `motivo`: responde como la edición de una acción. El fin previsto que ya tenía no se puede quitar; si se cambia por otro, `motivo` es obligatorio y se guarda una replanificación. Si no, `motivo` no cuenta.
+
+Borrarlas, también solo para Calidad y administradores (contratos en `src/shared/borrado-acciones-proyecto.ts`). Las dos rutas llevan en el cuerpo la `base`, lo que miraba quien borra según `/edicion`, y responden 200 con el `codigo`, `estadoAntes` y `estado` de la no conformidad. Si ya no es lo guardado, no se borra nada: 409 con `codigo: "cambiada"` y lo que hay ahora.
+
+- `DELETE /api/nc-proyecto/:id/tareas/:tarea`, con los seis campos en `base`: borra la tarea y sus replanificaciones.
+- `DELETE /api/nc-proyecto/:id/acciones/:accion`, con los tres campos y los identificadores de sus `tareas` en `base`: borra la acción, sus tareas y las replanificaciones de estas.
+
+Los números no se rehacen. Los documentos de las tareas borradas se conservan: pasan a la no conformidad, y su ficha los da con `deTareaEliminada: true`. Si su título se repite allí, se le añade de qué tarea era: «(tarea 1.2)». Lo borrado queda entero en el histórico de la no conformidad.
 
 Las escrituras de acciones y de tareas recalculan lo guardado de la acción y el estado de la no conformidad. Si está borrada o es una vinculada, 409. No cambian nada en sus vinculadas.
 

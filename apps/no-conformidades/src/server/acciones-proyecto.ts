@@ -46,7 +46,7 @@ import { dia } from "./nc-proyecto.js";
 /*
  * El alta y la edición de una acción correctiva de una no conformidad de proyecto. Las citas `fichero:línea` son del
  * código del Access y «OA» es ACProyectoOperaciones.cls. Como en él, nada se copia a las NC vinculadas. Lo que se exporta
- * lo comparten las tareas (tareas-proyecto.ts).
+ * lo comparten las tareas (tareas-proyecto.ts) y el borrado de unas y otras (borrado-acciones-proyecto.ts).
  */
 
 const RUTA = "/api/nc-proyecto/:id/acciones";
@@ -108,11 +108,33 @@ export async function leerAccion(
   return rows[0];
 }
 
-const valoresDe = (accion: FilaAccion): ValoresAccion => ({
+export const valoresDe = (accion: FilaAccion): ValoresAccion => ({
   accion: String(accion.accioncorrectiva ?? ""),
   responsable: String(accion.responsable ?? ""),
   notas: String(accion.notas ?? ""),
 });
+
+/** Lo guardado ya no es la `base`. */
+export const accionDistinta = (base: ValoresAccion, valores: ValoresAccion): boolean =>
+  CAMPOS.some((c) => leido(base, c) !== leido(valores, c));
+
+/** Sus tareas, por su número, y cuántos documentos y replanificaciones tienen entre todas. */
+export async function leerLoDeSusTareas(
+  db: Kysely<Database>,
+  accion: number,
+): Promise<Omit<EdicionAccion, "numero" | "valores">> {
+  const { rows } = await sql<Omit<EdicionAccion, "numero" | "valores">>`
+    WITH suyas AS (SELECT idaccionrealizada, naccion
+      FROM noconformidades_legacy.tbncaccionesrealizadas WHERE idaccioncorrectiva = ${accion})
+    SELECT (SELECT coalesce(json_agg(idaccionrealizada
+        ORDER BY naccion NULLS FIRST, idaccionrealizada), '[]') FROM suyas) AS tareas,
+      (SELECT count(*)::int FROM noconformidades_legacy.tbncdocumentos
+        JOIN suyas USING (idaccionrealizada)) AS documentos,
+      (SELECT count(*)::int FROM noconformidades_legacy.tbreplanificacionesproyecto
+        JOIN suyas USING (idaccionrealizada)) AS replanificaciones`.execute(db);
+  if (!rows[0]) throw new Error("No se han podido leer las tareas de la acción");
+  return rows[0];
+}
 
 /** Los valores que se guardan, o todo lo que falta o no vale. Sin `guardada`, es un alta. */
 async function comprobar(
@@ -144,7 +166,10 @@ async function comprobar(
   return { valores: { ...data, responsable: elegido?.valor ?? data.responsable } };
 }
 
-/** Lo ya escrito: la acción que hay que recalcular, lo que se anota, en orden, y, si es un alta, lo creado. */
+/**
+ * Lo ya escrito: la acción que hay que recalcular (si se ha borrado, no cambia nada), lo que se anota, en orden, y, si es
+ * un alta, lo creado.
+ */
 type Escrita = {
   accion: number;
   entradas: Omit<EntradaHistorial, "persona">[];
@@ -263,7 +288,7 @@ const editar =
     const antes = await leerAccion(trx, id, sql`FOR UPDATE`);
     if (antes?.idnoconformidad !== nc) return rechazo(404, NO_EXISTE);
     const valores = valoresDe(antes);
-    if (CAMPOS.some((c) => leido(base, c) !== leido(valores, c))) {
+    if (accionDistinta(base, valores)) {
       const cuerpo: AccionCambiada = await conflicto(trx, id, { valores }, "idac");
       return { estado: 409, cuerpo };
     }
@@ -303,7 +328,11 @@ export function registrarAccionesProyecto(
       const accion = await leerAccion(db, ids.data.accion);
       if (accion?.idnoconformidad !== ids.data.id)
         return reply.code(404).send({ error: NO_EXISTE });
-      return { numero: Number(accion.naccion), valores: valoresDe(accion) };
+      return {
+        numero: Number(accion.naccion),
+        valores: valoresDe(accion),
+        ...(await leerLoDeSusTareas(db, ids.data.accion)),
+      };
     });
 
     rutas.post(RUTA, async ({ identidad, params, body }, reply) => {

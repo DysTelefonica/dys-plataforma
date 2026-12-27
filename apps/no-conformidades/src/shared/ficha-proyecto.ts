@@ -96,7 +96,12 @@ export const comunesFicha = {
   ),
   notas: texto,
   /** Los de la NC y los de sus tareas. */
-  documentos: z.array(documentoSchema),
+  documentos: z.array(
+    documentoSchema.extend({
+      /** Solo en uno que era de una tarea que ya no existe: se quedó en la NC. */
+      deTareaEliminada: z.literal(true).optional(),
+    }),
+  ),
 };
 
 /**

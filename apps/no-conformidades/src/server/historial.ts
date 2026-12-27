@@ -92,6 +92,10 @@ export type FilaNc = Record<Columna, string | number | null>;
 /** Una acción o una tarea como las da `to_jsonb`: la fecha, AAAA-MM-DD, puede llevar detrás la hora. */
 export type FilaAccion = Record<Lowercase<keyof typeof CAMPOS_ACCION>, string | number | null>;
 export type FilaTarea = Record<Lowercase<keyof typeof CAMPOS_TAREA>, string | number | null>;
+export type FilaReplanificacion = Record<
+  Lowercase<keyof typeof CAMPOS_REPLANIFICACION>,
+  string | null
+>;
 
 /**
  * La NC, bloqueada hasta que acabe la transacción; `undefined` si no existe. Se lee antes de cambiarla y, para el
@@ -138,13 +142,14 @@ function valorDe(fila: Fila, campo: string, tipo: Tipo): string {
 
 /**
  * El texto que el Access guarda en el histórico (FuncionesGenerales.bas:895-1000): todos los campos en un alta (`antes`
- * nulo); si no, los que cambian.
+ * nulo); si no, los que cambian. El Access no anota lo que borra: aquí es como un alta, con `verbo`.
  */
 function textoHistorial(
   campos: Record<string, Tipo>,
   que: string,
   antes: Fila | null,
   despues: Fila,
+  verbo = antes ? "Edición" : "Alta",
 ): string {
   const lineas = Object.entries(campos).flatMap(([campo, tipo]) => {
     const nuevo = valorDe(despues, campo, tipo);
@@ -152,7 +157,7 @@ function textoHistorial(
     const viejo = valorDe(antes, campo, tipo);
     return viejo === nuevo ? [] : [`${campo}_Inicial:${viejo}|${campo}_Final:${nuevo}`];
   });
-  return ["", `${antes ? "Edición" : "Alta"} de ${que}`, ...lineas].join("\r\n");
+  return ["", `${verbo} de ${que}`, ...lineas].join("\r\n");
 }
 
 export const textoHistorialNc = (antes: FilaNc | null, despues: FilaNc): string =>
@@ -162,14 +167,21 @@ export const textoHistorialNc = (antes: FilaNc | null, despues: FilaNc): string 
     antes,
     despues,
   );
-export const textoHistorialAccion = (antes: FilaAccion | null, despues: FilaAccion): string =>
-  textoHistorial(CAMPOS_ACCION, "Acción Correctiva", antes, despues);
-export const textoHistorialTarea = (antes: FilaTarea | null, despues: FilaTarea): string =>
-  textoHistorial(CAMPOS_TAREA, "Acción Realizada", antes, despues);
+export const textoHistorialAccion = (
+  antes: FilaAccion | null,
+  despues: FilaAccion,
+  verbo?: "Eliminación",
+): string => textoHistorial(CAMPOS_ACCION, "Acción Correctiva", antes, despues, verbo);
+export const textoHistorialTarea = (
+  antes: FilaTarea | null,
+  despues: FilaTarea,
+  verbo?: "Eliminación",
+): string => textoHistorial(CAMPOS_TAREA, "Acción Realizada", antes, despues, verbo);
 /** El Access la anota sin texto y sin decir de qué tarea es (ReplanificacionesProyectoOperaciones.cls:208). */
 export const textoHistorialReplanificacion = (
-  fila: Record<Lowercase<keyof typeof CAMPOS_REPLANIFICACION>, string>,
-): string => textoHistorial(CAMPOS_REPLANIFICACION, "Replanificación", null, fila);
+  fila: FilaReplanificacion,
+  verbo?: "Eliminación",
+): string => textoHistorial(CAMPOS_REPLANIFICACION, "Replanificación", null, fila, verbo);
 
 export type EntradaHistorial = {
   /** El identificador, en la Lanzadera, de quien hace el cambio. */
