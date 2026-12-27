@@ -129,6 +129,15 @@ describe("la ficha de una NC de auditoría", () => {
     expect([nc.estado, nc.acciones, nc.eficacia]).toEqual(["Cerrada", [], null]);
   });
 
+  it("dice lo que falta por completar (NCAuditoria.cls:688-838)", async () => {
+    expect((await ficha(5)).porCompletar).toEqual(["acciones"]);
+    expect((await ficha(3)).porCompletar).toEqual(["acciones"]);
+    expect((await ficha(2)).porCompletar).toEqual([]);
+    await sql`UPDATE noconformidades_legacy.tbnoconformidadesauditoria SET puntonorma = ''
+      WHERE id = 5`.execute(bd.db);
+    expect((await ficha(5)).porCompletar).toEqual(["general", "acciones"]);
+  });
+
   it("deja vacío lo que no hay, también sin auditoría ni tipo", async () => {
     expect(await ficha(10)).toMatchObject({
       auditoria: "",

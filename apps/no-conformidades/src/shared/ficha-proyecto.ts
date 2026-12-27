@@ -41,8 +41,13 @@ const comunesAccion = {
   cambios: z.number().int(),
 };
 
+/** Las pestañas a las que les puede faltar algo. */
+export const PESTANAS_POR_COMPLETAR = ["general", "acciones", "eficacia"] as const;
+
 /** Lo que tienen igual la ficha de una NC de proyecto y la de una de auditoría. */
 export const comunesFicha = {
+  /** Las que el Access marca con otro color. Vacío para un técnico, y si está cerrada o borrada. */
+  porCompletar: z.array(z.enum(PESTANAS_POR_COMPLETAR)),
   acciones: z.array(
     z.object({
       ...comunesAccion,
@@ -56,7 +61,7 @@ export const comunesFicha = {
       ),
     }),
   ),
-  /** `null` si no requiere control de eficacia. */
+  /** `null` si la pestaña no se abre: no requiere control de eficacia y quien mira no es un técnico. */
   eficacia: z
     .object({
       prevista: fecha,

@@ -6,6 +6,8 @@ import type { Database } from "./db.js";
 import { calculoAuditoria } from "./estado.js";
 import { hoyEnMadrid } from "./fechas.js";
 import {
+  FALTA_EFICACIA,
+  faltaAlguno,
   ID_NO_VALIDO,
   leerAcciones,
   leerDocumentos,
@@ -14,6 +16,7 @@ import {
   NOMBRE,
   nombreDe,
   type Origen,
+  porCompletar,
   registrarHistoriales,
   texto,
 } from "./ficha-comun.js";
@@ -42,9 +45,9 @@ const AUDITORIA: Origen = {
 
 type Cabecera = Omit<
   FichaNcAuditoria,
-  "acciones" | "documentos" | "replanificaciones" | "general"
+  "acciones" | "documentos" | "replanificaciones" | "general" | "porCompletar"
 > &
-  FichaNcAuditoria["general"];
+  FichaNcAuditoria["general"] & { faltaGeneral: boolean; faltaEficacia: boolean };
 
 /** Form_FormNCAuditoriaGeneral.cls:251-440. */
 async function leerCabecera(db: Kysely<Database>, id: number, hoy: string) {
@@ -61,6 +64,17 @@ async function leerCabecera(db: Kysely<Database>, id: number, hoy: string) {
       ${texto(sql`n.requierecontroleficacia`)} AS "requiereControl",
       CASE WHEN sincontrol THEN ${texto(sql`n.motivonorequierecontroleficacia`)} ELSE '' END
         AS "motivoNoRequiere",
+      -- NCAuditoria.cls:688-745.
+      ${faltaAlguno([
+        sql`n.tipo`,
+        sql`n.requiereaccioncorrectiva`,
+        sql`n.descripcion`,
+        sql`n.causaraiz`,
+        sql`n.puntonorma`,
+        sql`n.responsableimplantacion`,
+        sql`n.requierecontroleficacia`,
+      ])} AS "faltaGeneral",
+      ${FALTA_EFICACIA} AS "faltaEficacia",
       -- Sin acción correctiva no hay control de eficacia; el Access lo deja abierto y dice «Sí».
       CASE WHEN NOT sincontrol AND NOT sinaccion THEN json_build_object(
         'prevista', ${dia(sql`n.fechaprevistacontroleficacia`)},
@@ -101,6 +115,8 @@ export function registrarFichaAuditoria(rutas: FastifyInstance, db: Kysely<Datab
       eficacia,
       notas,
       motivoBorrado,
+      faltaGeneral,
+      faltaEficacia,
       id: _,
       ...general
     } = cabecera;
@@ -110,6 +126,12 @@ export function registrarFichaAuditoria(rutas: FastifyInstance, db: Kysely<Datab
       numero,
       estado,
       general,
+      porCompletar: porCompletar(estado, {
+        general: faltaGeneral,
+        eficacia: faltaEficacia,
+        // Sin acción correctiva no se miran sus acciones (FuncionesGenerales.bas:2202).
+        requiereAccion: general.requiereAccion.toLowerCase() === "sí",
+      }),
       acciones,
       eficacia,
       replanificaciones,

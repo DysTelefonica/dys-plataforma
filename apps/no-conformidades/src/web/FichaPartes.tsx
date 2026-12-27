@@ -5,6 +5,7 @@ import type { FichaNc } from "../shared/ficha-proyecto";
 import { ErrorApi } from "./api";
 import { type Base, Detalle, Historial, useDetalle } from "./Detalle";
 import { fecha } from "./definir-busqueda";
+import { Icon } from "./Icon";
 import { SesionCaducada } from "./SesionCaducada";
 
 /* Lo que tienen igual la ficha de una NC de proyecto y la de una de auditoría. */
@@ -126,9 +127,65 @@ function TarjetaAccion({ base, accion: a }: { base: Base; accion: Accion }) {
   );
 }
 
+/** Las tres formas de ordenar del Access (Entorno.cls, ColEnumOrdenTitulo); empieza por el número. */
+const ORDENES = {
+  numero: "Nº",
+  inicio: "Fecha de inicio",
+  finPrevisto: "Fecha de fin prevista",
+} as const;
+type Orden = keyof typeof ORDENES;
+
+/** Sin fecha, delante, y con la misma, por su identificador, como en el Access (Entorno.cls:131-133). */
+const ordenar = <T extends { id: number } & Record<"inicio" | "finPrevisto", string | null>>(
+  xs: T[],
+  por: Orden,
+) =>
+  por === "numero"
+    ? xs
+    : xs.toSorted((a, b) => (a[por] ?? "").localeCompare(b[por] ?? "") || a.id - b.id);
+
+function OrdenarPor({
+  de,
+  valor,
+  alElegir,
+}: {
+  de: "acciones" | "tareas";
+  valor: Orden;
+  alElegir: (orden: Orden) => void;
+}) {
+  return (
+    <div className="cp">
+      <label htmlFor={`orden-${de}`}>Ordenar {de} por</label>
+      <select id={`orden-${de}`} value={valor} onChange={(e) => alElegir(e.target.value as Orden)}>
+        {Object.entries(ORDENES).map(([orden, texto]) => (
+          <option key={orden} value={orden}>
+            {texto}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 export function Acciones({ base, acciones }: { base: Base; acciones: Accion[] }) {
+  const [deAcciones, setDeAcciones] = useState<Orden>("numero");
+  const [deTareas, setDeTareas] = useState<Orden>("numero");
   if (acciones.length === 0) return <p>No tiene acciones correctivas.</p>;
-  return acciones.map((a) => <TarjetaAccion key={a.id} base={base} accion={a} />);
+  return (
+    <>
+      <div className="orden">
+        <OrdenarPor de="acciones" valor={deAcciones} alElegir={setDeAcciones} />
+        <OrdenarPor de="tareas" valor={deTareas} alElegir={setDeTareas} />
+      </div>
+      {ordenar(acciones, deAcciones).map((a) => (
+        <TarjetaAccion
+          key={a.id}
+          base={base}
+          accion={{ ...a, tareas: ordenar(a.tareas, deTareas) }}
+        />
+      ))}
+    </>
+  );
 }
 
 export function Eficacia({ eficacia: e }: { eficacia: NonNullable<FichaNc["eficacia"]> }) {
@@ -181,7 +238,14 @@ export function Replanificaciones({ filas }: { filas: FichaNc["replanificaciones
   );
 }
 
-export type Pestana = { id: string; titulo: string; cuantas?: number; contenido: ReactNode };
+export type Pestana = {
+  id: string;
+  titulo: string;
+  cuantas?: number;
+  contenido: ReactNode;
+  /** Le falta algo: el Access la pinta de otro color. */
+  falta?: boolean;
+};
 
 /** Con `elegida` y `alElegir` manda quien la usa; sin ellos, empieza por la primera. */
 export function Pestanas({
@@ -227,6 +291,13 @@ export function Pestanas({
           >
             {p.titulo}
             {p.cuantas !== undefined && <span className="cuantas"> ({p.cuantas})</span>}
+            {p.falta && " "}
+            {p.falta && (
+              <span className="falta">
+                <Icon nombre="alert" />
+                Por completar
+              </span>
+            )}
           </button>
         ))}
       </div>
