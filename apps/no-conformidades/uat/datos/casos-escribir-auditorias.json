@@ -68,7 +68,7 @@
     "area": "Ficha de auditoría",
     "audiencia": "usuario",
     "titulo": "Acciones, tareas y control de eficacia",
-    "criterio": "DADA una no conformidad de auditoría, CUANDO se añade una acción y una tarea, se replanifica, se termina con su evidencia, se cambia el título de esta y se registra un control conforme, ENTONCES queda cerrada, y la acción y la tarea tienen cada una su historial.",
+    "criterio": "DADA una no conformidad de auditoría, CUANDO se añade una acción y se cambia, se añade una tarea, se replanifica, se termina con su evidencia, se cambia el título de esta, se elimina otro documento y se registra un control conforme, ENTONCES queda cerrada, y la acción y la tarea tienen cada una su historial.",
     "ref": "src/web/EdicionAcciones.tsx"
   },
   {
@@ -84,7 +84,7 @@
     "area": "Ficha de auditoría",
     "audiencia": "usuario",
     "titulo": "Nota, documentos, borrar y habilitar",
-    "criterio": "DADA una no conformidad de auditoría, CUANDO se cambia su nota, se le añade un documento, se cambia su título, se elimina y se marca como borrada, ENTONCES cada cosa se guarda; borrada solo se puede habilitar.",
+    "criterio": "DADA una no conformidad de auditoría, CUANDO se guarda y se elimina su nota, se le añade un documento, se cambia su título, se elimina y se marca como borrada, ENTONCES cada cosa se guarda; borrada enseña el motivo y solo se puede habilitar.",
     "ref": "src/web/FichaNcAuditoria.tsx"
   },
   {
