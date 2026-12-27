@@ -1,13 +1,20 @@
-import { iniciales } from "@dys/ui/iniciales";
+import { Cabecera as CabeceraComun } from "@dys/ui/Cabecera";
+import type { Marco } from "@dys/ui/marco";
+import { SelectorAplicaciones } from "@dys/ui/SelectorAplicaciones";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, NavLink } from "react-router";
 import type { Me } from "../shared/auth";
-import { Avisos } from "./Avisos";
+import { useAvisos } from "./Avisos";
 import { cerrarSesion } from "./api";
 import { Icon } from "./Icon";
 
-export function Cabecera({ me }: { me: Me }) {
+/**
+ * `marco` es lo que cuenta la Lanzadera de la persona vista; `undefined` mientras llega y `null` si no contesta. Sin
+ * él, la marca sigue enlazada y «Volver a la Lanzadera» sigue en la cabecera.
+ */
+export function Cabecera({ me, marco }: { me: Me; marco?: Marco | null }) {
   const queryClient = useQueryClient();
+  const avisos = useAvisos();
   const salir = useMutation({
     mutationFn: cerrarSesion,
     onSuccess: () => {
@@ -16,48 +23,46 @@ export function Cabecera({ me }: { me: Me }) {
       queryClient.setQueryData(["me"], null);
     },
   });
+  const conSelector = me.porLanzadera && marco;
 
   return (
-    <header className="top">
-      <Link className="brand" to="/" aria-label="Expedientes, inicio">
-        <span className="logo">
-          <Icon nombre="file" />
-        </span>
-        <span>Expedientes</span>
-      </Link>
-      {me.esAdmin && !me.suplantacion && !me.porLanzadera && (
-        <nav aria-label="Administración">
-          <NavLink to="/admin/personas">Personas</NavLink>
-        </nav>
+    <CabeceraComun
+      inicio="/"
+      etiquetaInicio="Expedientes, inicio"
+      logo={<Icon nombre="file" />}
+      titulo="Expedientes"
+      selector={
+        conSelector ? (
+          <SelectorAplicaciones
+            nombre="Expedientes"
+            clave="expedientes"
+            aplicaciones={marco.aplicaciones}
+          />
+        ) : undefined
+      }
+      enlace={({ destino, className, ariaLabel, children }) => (
+        <Link className={className} to={destino} aria-label={ariaLabel}>
+          {children}
+        </Link>
       )}
-      {me.porLanzadera && (
-        <nav aria-label="Lanzadera">
-          <a href="/">Volver a la Lanzadera</a>
-        </nav>
-      )}
-      <span className="grow" />
-      <Avisos />
-      <div className="me">
-        <span className="av" aria-hidden="true">
-          {iniciales(me.usuario.nombre)}
-        </span>
-        <div className="me-datos">
-          <b>{me.usuario.nombre}</b>
-          <span>{me.perfil}</span>
-        </div>
-        {!me.porLanzadera && (
-          <button
-            className="iconbtn"
-            type="button"
-            onClick={() => salir.mutate()}
-            disabled={salir.isPending}
-            title="Cerrar sesión"
-          >
-            <Icon nombre="logout" />
-            <span className="sr">Cerrar sesión</span>
-          </button>
-        )}
-      </div>
-    </header>
+      centro={
+        <>
+          {me.esAdmin && !me.suplantacion && !me.porLanzadera && (
+            <nav aria-label="Administración">
+              <NavLink to="/admin/personas">Personas</NavLink>
+            </nav>
+          )}
+          {me.porLanzadera && !conSelector && (
+            <nav aria-label="Lanzadera">
+              <a href="/">Volver a la Lanzadera</a>
+            </nav>
+          )}
+        </>
+      }
+      avisos={avisos}
+      persona={{ nombre: me.usuario.nombre, detalle: me.perfil }}
+      onSalir={me.porLanzadera ? undefined : () => salir.mutate()}
+      saliendo={salir.isPending}
+    />
   );
 }
