@@ -14,10 +14,10 @@ const PASES = {
 
 const BUSCAR = "Buscar no conformidad";
 const NUEVA = "Nueva no conformidad";
-/** Los de «Proyectos» que todavía no están, con su caso. */
+/** Los de «Proyectos» que un técnico no puede usar: su caso, su dirección y el título de su página. */
 const PROYECTOS = [
-  ["MU04", "Tipos"],
-  ["MU05", "Informe indicador"],
+  ["MU04", "Tipos", "tipos", "Tipos de no conformidad"],
+  ["MU05", "Informe indicador", "indicadores", "Indicadores de proyecto"],
 ] as const;
 /** Las de «Auditorías» que ya están: su dirección y el título de su página. */
 const BUSCAR_AUDITORIAS = [
@@ -32,7 +32,7 @@ const MENU_COMPLETO = [
   BUSCAR,
   NUEVA,
   SEGUIMIENTO,
-  ...conNota(["Tipos", "Informe indicador"]),
+  ...PROYECTOS.map(([, nombre]) => nombre),
   ...BUSCAR_AUDITORIAS.map(([nombre]) => nombre),
   SEGUIMIENTO,
   ...conNota(AUDITORIAS),
@@ -111,14 +111,20 @@ test(titulo("MU03"), async ({ page: p, abrir }) => {
   }
 });
 
-for (const [id, nombre] of PROYECTOS) {
+for (const [id, nombre, ruta, cabecera] of PROYECTOS) {
   test(titulo(id), async ({ page: p, abrir }) => {
-    for (const papel of ["administrador", "calidad", "tecnico"] as const) {
-      await entrar(p, await abrir(PASES[papel]));
-      const nota = papel === "tecnico" ? RESTRINGIDA : PROXIMAMENTE;
-      const entrada = await noDisponible(p, "Proyectos", nombre, nota);
-      await captura(entrada, id, `-${papel}`);
+    for (const papel of ["administrador", "calidad"] as const) {
+      const puerta = await abrir(PASES[papel]);
+      await entrar(p, puerta);
+      const entrada = grupo(p, "Proyectos").getByRole("link", { name: nombre, exact: true });
+      await entrada.click();
+      await expect(p.getByRole("heading", { name: cabecera })).toBeVisible();
+      expect(p.url()).toBe(`${puerta.url}/nc/${ruta}`);
+      await expect(entrada).toHaveAttribute("aria-current", "page");
+      await captura(menu(p), id, `-${papel}`);
     }
+    await entrar(p, await abrir(PASES.tecnico));
+    await captura(await noDisponible(p, "Proyectos", nombre, RESTRINGIDA), id, "-tecnico");
   });
 }
 

@@ -22,6 +22,8 @@ export const LISTAS = [
   "contador",
   "ficha-nc",
   "historial",
+  "tipos",
+  "indicadores",
 ];
 
 /**

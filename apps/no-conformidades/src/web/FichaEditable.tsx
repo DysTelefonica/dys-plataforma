@@ -27,6 +27,25 @@ export function useFicha(): Compartido {
   return compartido;
 }
 
+const Viendo = createContext<string | false | undefined>(undefined);
+const porViendo = ({ suplantacion }: Me) =>
+  suplantacion?.modo === "ver" &&
+  "Está viendo la aplicación como otra persona, en solo lectura: no puede grabar.";
+
+/** Por qué no puede grabar nada, si solo está viendo la aplicación como otra persona. */
+export function useViendo(): string | false {
+  const viendo = useContext(Viendo);
+  if (viendo === undefined) throw new Error("Falta Grabable");
+  return viendo;
+}
+
+/** Alrededor de lo que se graba en una pantalla: uno por pantalla. */
+export const Grabable = ({ me, children }: { me: Me; children?: ReactNode }) => (
+  <Viendo value={porViendo(me)}>
+    <PreguntaAlSalir>{children}</PreguntaAlSalir>
+  </Viendo>
+);
+
 export function FichaEditable({
   nc,
   me,
@@ -48,9 +67,7 @@ export function FichaEditable({
       value={{
         nc,
         me,
-        viendo:
-          me.suplantacion?.modo === "ver" &&
-          "Está viendo la aplicación como otra persona, en solo lectura: no puede grabar.",
+        viendo: porViendo(me),
         avisar: (nuevo) => setAviso((antes) => ({ ...nuevo, vez: (antes?.vez ?? 0) + 1 })),
         pestana,
         irA: (id) => {
@@ -66,7 +83,7 @@ export function FichaEditable({
       }}
     >
       {aviso && <Hecho key={vez} {...hecho} />}
-      <PreguntaAlSalir>{children}</PreguntaAlSalir>
+      <Grabable me={me}>{children}</Grabable>
     </Contexto>
   );
 }

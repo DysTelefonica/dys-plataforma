@@ -21,7 +21,7 @@ import {
   estaSucio,
   type Valores,
 } from "./edicion-ficha";
-import { useFicha } from "./FichaEditable";
+import { useViendo } from "./FichaEditable";
 import { Fallo } from "./NuevaMarco";
 import { SesionCaducada } from "./SesionCaducada";
 import { SinGrabar, useSinGrabar } from "./SinGrabar";
@@ -31,7 +31,7 @@ import { LISTAS } from "./useFormulario";
 
 /** Una escritura: nunca dos a la vez, nada si solo se está viendo y, al terminar, todo lo que la enseña se pide otra vez. */
 export function useEscritura<V, T>(peticion: (valor: V) => Promise<T>) {
-  const { viendo } = useFicha();
+  const viendo = useViendo();
   const cliente = useQueryClient();
   /** Se sabe antes de volver a pintar: un doble clic no graba dos veces. */
   const enviando = useRef(false);
@@ -175,7 +175,7 @@ export function Grabar({
   enCurso?: string;
   peligro?: true;
 }) {
-  const { viendo } = useFicha();
+  const viendo = useViendo();
   const id = useId();
   return (
     <>

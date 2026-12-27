@@ -1079,3 +1079,63 @@ html:has(.barra) {
 .final {
   justify-content: flex-end;
 }
+
+/* Tipos e indicadores */
+@media (min-width: 761px) {
+  .tipos td {
+    vertical-align: middle;
+  }
+  /* Un nombre largo se parte; lo demás, no. */
+  .tipos :is(th, td):not(:first-child) {
+    white-space: nowrap;
+  }
+  .tipos .acciones {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+  }
+}
+.periodo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+}
+.periodo .fld {
+  flex: 0 1 230px;
+}
+.periodo :is(input, .btn) {
+  min-height: 40px;
+}
+/* A la altura de los campos, que llevan encima su etiqueta. */
+.periodo .btn {
+  margin-top: 24px;
+}
+.indicador {
+  /* Los cuatro botones quedan a la misma altura. */
+  grid-template-rows: auto auto 1fr auto;
+  align-content: stretch;
+}
+.indicador .total {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.indicador .btn {
+  justify-self: start;
+}
+.bien {
+  color: var(--grn);
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .periodo :is(.fld, .btn) {
+    flex: 1 1 100%;
+  }
+  .periodo .btn {
+    margin-top: 0;
+  }
+  .indicador .btn {
+    justify-self: stretch;
+  }
+}
