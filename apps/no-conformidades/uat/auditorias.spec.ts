@@ -41,9 +41,19 @@ test(titulo("AU01"), async ({ page: p, abrirConBase }) => {
   await p.goto(`${url}/nc/`);
   await p.getByRole("link", { name: "Buscar auditorías" }).click();
   await expect(cuenta(p)).toHaveText("2 auditorías");
-  await expect(filas(p).nth(0)).toContainText(/^\d{4}_ExternaExterna.*Ver \(2\)0$/);
-  await expect(filas(p).nth(1)).toContainText(/^\d{4}_InternaInterna.*Ver \(3\)1$/);
+  await expect(filas(p).nth(0)).toContainText(/^\d{4}_ExternaExterna.*Ver \(2\)Ninguno$/);
+  await expect(filas(p).nth(1)).toContainText(/^\d{4}_InternaInterna.*Ver \(3\)Ver \(1\)$/);
   await captura(p, "AU01", "-a-todas");
+  await p.getByRole("button", { name: /^Ver \(1\) documentos de/ }).click();
+  const [descarga] = await Promise.all([
+    p.waitForEvent("download"),
+    p.getByRole("button", { name: "Documento de prueba 1 AU_01.pdf" }).click(),
+  ]);
+  expect(descarga.suggestedFilename()).toBe("AU_01.pdf");
+  expect(readFileSync(await descarga.path(), "utf8")).toBe("De la auditoría");
+  await captura(p, "AU01", "-c-documentos");
+  await p.getByRole("button", { name: /^Ocultar \(1\) documentos de/ }).click();
+  await expect(p.getByText("AU_01.pdf")).toHaveCount(0);
   await campo(p, "Tipo").selectOption("Interna");
   await expect(cuenta(p)).toHaveText("1 auditoría");
   await p.reload();
@@ -71,10 +81,10 @@ test(titulo("AU02"), async ({ page: p, abrirConBase }) => {
   await expect(p.getByRole("columnheader")).toHaveText([
     "Auditoría y número",
     "Descripción",
-    "Tipo",
+    "Tipo↑",
     "Responsable",
     "Estado",
-    "Apertura↓",
+    "Apertura",
     "Cierre",
   ]);
   await captura(p, "AU02", "-a-abiertas");
@@ -91,7 +101,7 @@ test(titulo("AU03"), async ({ page: p, abrirConBase }) => {
     ["Descripción, causa, acciones o tareas", "Tarea de prueba 2", [1]],
     ["Estado", "Cerrada", [2, 4]],
     ["Responsable de implantación", "Persona Prueba03", [2]],
-    ["Descripción", "descripcion de prueba de la nc de auditoria 4.", [4]],
+    ["Descripción", "descripción de prueba de la nc de auditoría 4.", [4]],
     ["Tipo", "Observación", [2, 5]],
     ["Con control de eficacia", "Sí", [4]],
     ["Control de eficacia relleno", "No", [1, 2, 3, 5]],
@@ -110,6 +120,12 @@ test(titulo("AU03"), async ({ page: p, abrirConBase }) => {
     expect(p.url()).not.toContain("Persona");
   }
   await captura(p, "AU03");
+  // Cambiar la auditoría vacía el estado, como en el Access.
+  await p.goto(`${url}/nc/nc-auditoria?estado=Abiertas`);
+  await salen(p, [1, 5]);
+  await campo(p, "Auditoría").selectOption({ index: 1 });
+  await expect(campo(p, "Estado")).toHaveValue("");
+  await expect(chips(p)).toHaveCount(1);
 });
 
 test(titulo("AU04"), async ({ page: p, abrirConBase }) => {
@@ -160,7 +176,7 @@ const panel = (p: Page) => p.getByRole("tabpanel");
 
 test(titulo("AU07"), async ({ page: p, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
-  const lista = `${url}/nc/nc-auditoria?tipo=NC&sort=auditoria&dir=asc`;
+  const lista = `${url}/nc/nc-auditoria?tipo=NC&sort=auditoria`;
   await p.goto(lista);
   await salen(p, [1, 4]);
   await p.getByRole("link", { name: /_Interna · 1$/ }).click();

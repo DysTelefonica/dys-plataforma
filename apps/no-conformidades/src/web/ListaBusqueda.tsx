@@ -32,12 +32,16 @@ type Props<C extends ConsultaBase, O, F> = {
   Tabla: ComponentType<PropsTabla<F>>;
   acciones: (total: number | undefined) => ReactNode;
   avisos?: ReactNode;
+  /** Lo que va entre el recuento y la lista. */
+  trasRecuento?: ReactNode;
   /** Lo que se añade al recuento; `con` da la dirección con esos cambios. */
   recuento?: (
     consulta: C,
     con: (cambios: CambiosDe<C>) => URLSearchParams,
     enfocar: () => void,
   ) => { sigue?: string; enlace?: ReactNode };
+  /** Lo que un cambio de filtro cambia además. */
+  alCambiar?: (cambios: CambiosDe<C>) => CambiosDe<C>;
   caducada: boolean;
 };
 
@@ -53,7 +57,9 @@ export function ListaBusqueda<C extends ConsultaBase, O, F>({
   Tabla,
   acciones,
   avisos,
+  trasRecuento,
   recuento,
+  alCambiar = (cambios) => cambios,
   caducada,
 }: Props<C, O, F>) {
   const [params, setParams] = useSearchParams();
@@ -79,7 +85,7 @@ export function ListaBusqueda<C extends ConsultaBase, O, F>({
   const con = (cambios: CambiosDe<C>) =>
     busqueda.aBusqueda({ ...consulta, page: 1, ...cambios } as CambiosDe<C>);
   const cambiar = (cambios: CambiosDe<C>, escribiendo = false) =>
-    setParams(con(cambios), { replace: escribiendo });
+    setParams(con(alCambiar(cambios)), { replace: escribiendo });
   /** Lo que se ha pulsado puede desaparecer: el foco pasa al recuento. */
   const enfocar = () => cuenta.current?.focus();
   const quitar = (cambios: object) => {
@@ -181,6 +187,7 @@ export function ListaBusqueda<C extends ConsultaBase, O, F>({
           !error && !caducada && (datos ? "Buscando…" : "Cargando…")
         )}
       </p>
+      {trasRecuento}
       {/* La página de un marcador antiguo puede no existir ya. */}
       {lista.data && lista.data.page > lista.data.paginas && lista.data.total > 0 && (
         <Navigate

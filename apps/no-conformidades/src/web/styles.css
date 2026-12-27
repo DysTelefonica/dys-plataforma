@@ -645,6 +645,7 @@ a {
     min-height: 44px;
   }
   .cuenta a,
+  .note a,
   .codigo {
     display: inline-flex;
     align-items: center;
@@ -857,6 +858,33 @@ td.con-detalle {
 }
 .resultados .tabla th {
   padding: 8px 16px;
+}
+
+/* Seguimiento */
+.cnt {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+}
+/* Los filtros y la lista llevan cada uno su tarjeta. */
+.panel:has(> .filtros-seg) {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.filtros-seg {
+  display: grid;
+  padding: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+.filtros-seg ~ * {
+  margin-top: 14px;
 }
 
 /* Lo que falta en la ficha y el orden de sus acciones */

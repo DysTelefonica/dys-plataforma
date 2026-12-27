@@ -6,7 +6,9 @@ import type { Me } from "../shared/me";
 import { App } from "./App";
 import { ErrorApi, mensajeError } from "./errores";
 
-const VOLVER = '<a class="lk" href="/">Volver a la Lanzadera</a>';
+// Con la sesión, «Volver a la Lanzadera» va en la cabecera; sin ella, en la propia página.
+const VOLVER = '<a href="/">Volver a la Lanzadera</a>';
+const VOLVER_SIN_SESION = '<a class="lk" href="/">Volver a la Lanzadera</a>';
 const ME: Me = {
   name: "Persona Prueba01",
   adminGeneral: false,
@@ -40,13 +42,13 @@ describe("quién ha entrado y cómo se vuelve a la Lanzadera", () => {
   it("dice quién ha entrado y enlaza a la Lanzadera, sin franja de suplantación", () => {
     const html = pintar(ME);
     expect(html).toContain(VOLVER);
-    expect(html).toContain("Ha entrado <b>Persona Prueba01</b>");
+    expect(html).toContain("<b>Persona Prueba01</b>");
     expect(html).not.toContain("desde la Lanzadera");
   });
 
   it("si no se ha podido entrar, también se puede volver", () => {
     const html = pintar(new ErrorApi(401, mensajeError(401, undefined, false)));
-    expect(html).toContain(VOLVER);
+    expect(html).toContain(VOLVER_SIN_SESION);
     expect(html).toContain("Su sesión ha caducado.");
   });
 
@@ -60,8 +62,8 @@ describe("quién ha entrado y cómo se vuelve a la Lanzadera", () => {
       // También si la persona suplantada no tiene acceso al tablero.
       for (const html of [pintar(me), pintar({ ...me, aplicaciones: [] })]) {
         expect(html).toContain(aviso);
-        expect(html).toContain("Ha entrado <b>Persona Prueba09</b>");
-        expect(html).toContain(`<a class="lk" href="/">${enlace}</a>`);
+        expect(html).toContain("Persona Prueba09 está");
+        expect(html).toContain(`<a class="vexit" href="/">${enlace}</a>`);
       }
     },
   );
