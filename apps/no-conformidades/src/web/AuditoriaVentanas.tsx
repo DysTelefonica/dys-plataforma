@@ -1,6 +1,9 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { z } from "zod";
 import { TIPOS_AUDITORIA } from "../shared/auditorias";
 import type { ValoresAuditoria } from "../shared/edicion-auditoria";
+import { ErrorApi } from "./api";
 import { borrarAuditoria, crearAuditoria, editarAuditoria } from "./api-auditorias";
 import { Dialogo } from "./Dialogo";
 import { fecha, iguales } from "./definir-busqueda";
@@ -102,15 +105,26 @@ export function EditarAuditoria({
   );
 }
 
+/** Los que dice el servidor que tiene ahora, si la ha rechazado porque ha cambiado. */
+function documentosAhora(error: unknown): number[] | undefined {
+  const cuerpo = error instanceof ErrorApi ? error.cuerpo : undefined;
+  return z.object({ documentos: z.array(z.number()) }).safeParse(cuerpo).data?.documentos;
+}
+
 export function EliminarAuditoria({
   auditoria: a,
   cerrar,
   alTerminar,
 }: Props & { auditoria: Auditoria }) {
   const { me, viendo } = usePantalla();
-  const [base, setBase] = useState(() => valoresAuditoria(a));
-  const [rechazo, setRechazo] = useState<{ error: unknown; antes: ValoresAuditoria }>();
-  const { grabar, ocupado } = useEscritura((v: ValoresAuditoria) => borrarAuditoria(me, a.id, v));
+  const cliente = useQueryClient();
+  /** Lo que se está viendo, que es lo que se va. */
+  const [visto, setVisto] = useState(() => ({
+    base: valoresAuditoria(a),
+    documentos: a.documentos.map((d) => d.id),
+  }));
+  const [rechazo, setRechazo] = useState<{ error: unknown; antes: typeof visto }>();
+  const { grabar, ocupado } = useEscritura((v: typeof visto) => borrarAuditoria(me, a.id, v));
   const aviso = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (rechazo) aviso.current?.focus();
@@ -129,7 +143,7 @@ export function EliminarAuditoria({
   return (
     <Dialogo
       titulo={`¿Eliminar la auditoría ${a.nombre}?`}
-      texto={preguntaAuditoria(a.documentos.length)}
+      texto={preguntaAuditoria(visto.documentos.length)}
       si={ocupado ? "Eliminando…" : "Eliminar"}
       no="Cancelar"
       peligro
@@ -138,15 +152,19 @@ export function EliminarAuditoria({
       onNo={cerrar}
       onSi={() =>
         grabar(
-          base,
+          visto,
           ({ aviso: atencion }) => {
             cerrar();
             alTerminar({ hecho: `Auditoría ${a.nombre} eliminada.`, atencion });
           },
           (error) => {
-            setRechazo({ error, antes: base });
-            // Lo que se pregunta pasa a ser lo que hay ahora.
-            setBase({ ...base, ...conflictoDe(error)?.ahora });
+            setRechazo({ error, antes: visto });
+            // Lo que se pregunta pasa a ser lo que hay ahora, y la lista de detrás también.
+            setVisto({
+              base: { ...visto.base, ...conflictoDe(error)?.ahora },
+              documentos: documentosAhora(error) ?? visto.documentos,
+            });
+            void cliente.invalidateQueries({ queryKey: ["auditorias"] });
           },
         )
       }
@@ -156,9 +174,14 @@ export function EliminarAuditoria({
           {conflicto ? (
             <CambiadoAlEliminar
               conflicto={conflicto}
-              antes={rechazo.antes}
+              antes={rechazo.antes.base}
               etiquetas={ETIQUETAS}
               mostrar={leer}
+              ademas={
+                visto.documentos.some((d) => !rechazo.antes.documentos.includes(d))
+                  ? `Le han añadido documentos: ahora tiene ${visto.documentos.length}.`
+                  : undefined
+              }
             />
           ) : (
             <Fallo error={rechazo.error} comprobar="no se ha eliminado" />
