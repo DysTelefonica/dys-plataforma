@@ -2,9 +2,11 @@ import { expect, it } from "vitest";
 import {
   type FilaAccion,
   type FilaNc,
+  type FilaNcAuditoria,
   type FilaTarea,
   textoHistorialAccion,
   textoHistorialNc,
+  textoHistorialNcAuditoria,
   textoHistorialReplanificacion,
   textoHistorialTarea,
 } from "../src/server/historial.js";
@@ -221,5 +223,73 @@ it("la eliminación lleva todos los campos de lo borrado, como un alta", () => {
   const alta = textoHistorialAccion(null, ACCION);
   expect(textoHistorialAccion(null, ACCION, "Eliminación")).toBe(
     alta.replace("Alta de Acción Correctiva", "Eliminación de Acción Correctiva"),
+  );
+});
+
+it("el de una NC de auditoría lleva sus campos, en su orden, y siempre dice «No Conformidad»", () => {
+  const nc: FilaNcAuditoria = {
+    id: 7,
+    idauditoria: 2,
+    fechaapertura: "2026-03-05",
+    numero: "3",
+    descripcion: "Descripción",
+    causaraiz: "Causa",
+    accioncorrectiva: null,
+    correccion: null,
+    fechacierre: null,
+    fprevcierre: "2026-12-31",
+    responsableimplantacion: "Persona Prueba03",
+    requierecontroleficacia: "No",
+    controleficacia: null,
+    fechacontroleficacia: null,
+    fechaprevistacontroleficacia: null,
+    resultadocontroleficacia: null,
+    conformecontroleficacia: null,
+    requiereaccioncorrectiva: "Sí",
+    motivonoaccioncorrectiva: null,
+    tipo: "OB",
+    puntonorma: "4.2",
+    estado: "REGISTRADA",
+    borrado: 0,
+    motivoborrado: null,
+    notas: null,
+    cerrada: "Sí",
+    motivonorequierecontroleficacia: "Motivo",
+  };
+  expect(textoHistorialNcAuditoria(null, nc)).toBe(
+    [
+      "",
+      "Alta de No Conformidad",
+      "ID:7",
+      "IDAuditoria:2",
+      "FechaApertura:05/03/2026",
+      "Numero:3",
+      "DESCRIPCION:Descripción",
+      "CAUSARAIZ:Causa",
+      "ACCIONCORRECTIVA:NULL",
+      "CORRECCION:NULL",
+      "FECHACIERRE:NULL",
+      "FPREVCIERRE:31/12/2026",
+      "RESPONSABLEIMPLANTACION:Persona Prueba03",
+      "RequiereControlEficacia:No",
+      "ControlEficacia:NULL",
+      "FechaControlEficacia:NULL",
+      "FechaPrevistaControlEficacia:NULL",
+      "ResultadoControlEficacia:NULL",
+      "ConformeControlEficacia:NULL",
+      "RequiereAccionCorrectiva:Sí",
+      "MotivoNoAccionCorrectiva:NULL",
+      "Tipo:OB",
+      "PuntoNorma:4.2",
+      "ESTADO:REGISTRADA",
+      "Borrado:Falso",
+      "MotivoBorrado:NULL",
+      "Notas:NULL",
+      "Cerrada:Sí",
+      "MotivoNoRequiereControlEficacia:Motivo",
+    ].join("\r\n"),
+  );
+  expect(textoHistorialNcAuditoria(nc, { ...nc, tipo: "NC", numero: "1" })).toBe(
+    "\r\nEdición de No Conformidad\r\nNumero_Inicial:3|Numero_Final:1\r\nTipo_Inicial:OB|Tipo_Final:NC",
   );
 });
