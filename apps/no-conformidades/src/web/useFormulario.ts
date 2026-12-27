@@ -71,7 +71,8 @@ export function useFormulario<E, R>({
       (envio.current === "enviando" || (sucio && envio.current !== "grabado")) &&
       currentLocation.pathname !== nextLocation.pathname,
   );
-  // Mientras graba no se sale, aunque se grabe tal como llegó: se guardaría igual y nadie lo diría. Con la respuesta se abre la ficha o se dice qué pasa.
+  // Mientras graba no se sale, aunque se grabe tal como llegó: se guardaría igual y nadie lo diría. Con la respuesta se
+  // abre la ficha o se dice qué pasa.
   const retenida = salida.state === "blocked" && isPending;
   useEffect(() => {
     if (retenida) salida.reset?.();
