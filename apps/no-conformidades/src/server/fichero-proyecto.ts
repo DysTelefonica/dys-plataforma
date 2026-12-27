@@ -1,5 +1,5 @@
 import { stat } from "node:fs/promises";
-import { Readable } from "node:stream";
+import { finished, Readable } from "node:stream";
 import type { ReadableStream } from "node:stream/web";
 import {
   adaptadorAnexosFs,
@@ -39,11 +39,27 @@ export const estaMontada = async (carpeta: Carpeta | undefined): Promise<boolean
   carpeta !== undefined &&
   (await stat(carpeta.raiz).catch(() => undefined))?.isDirectory() === true;
 
+/** Cada subida ocupa en memoria varias veces lo que su fichero: medido, más de tres de 50 MB pueden tumbar el servidor. */
+const MAX_SUBIDAS = 3;
+const DEMASIADAS =
+  "Se están subiendo otros ficheros en este momento. No se ha guardado nada: espere un momento y vuelva a grabar.";
+let subidas = 0;
+
 /**
  * Las rutas de `rutas` admiten además `multipart/form-data`: su cuerpo es un `FormData`. Lo lee Node, sin dependencias,
  * y entero en memoria: así no se bloquea la NC mientras llega. El límite lo pone `ANEXOS_MAX_MB`.
+ * Se llama después de comprobar el permiso: quien no puede escribir no ocupa sitio.
  */
 export function aceptarFormularios(rutas: FastifyInstance, carpeta: Carpeta | undefined): void {
+  rutas.addHook("onRequest", async ({ headers }, reply) => {
+    if (!headers["content-type"]?.startsWith("multipart/form-data")) return;
+    if (subidas >= MAX_SUBIDAS) return reply.code(503).send({ error: DEMASIADAS });
+    subidas++;
+    // Acabe como acabe, también si se corta a medias.
+    finished(reply.raw, () => {
+      subidas--;
+    });
+  });
   rutas.addContentTypeParser(
     "multipart/form-data",
     { parseAs: "buffer", bodyLimit: (carpeta?.maxBytes ?? 0) + RESTO_DEL_FORMULARIO },

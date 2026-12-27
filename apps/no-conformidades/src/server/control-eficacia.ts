@@ -142,7 +142,14 @@ async function guardar(
     await trx
       .withTables<{ [TABLA]: ColumnasNc }>()
       .updateTable(TABLA)
-      .set(columnasDe(valores))
+      // Lo que no se ha cambiado se queda como está, con los saltos y espacios que tuviera.
+      .set(
+        columnasDe({
+          ...valores,
+          ...(!cambia("control") && { control: actuales.control }),
+          ...(!cambia("resultado") && { resultado: actuales.resultado }),
+        }),
+      )
       .where("idnoconformidad", "=", id)
       .execute();
     await guardarEstado(trx, id, hoy);
