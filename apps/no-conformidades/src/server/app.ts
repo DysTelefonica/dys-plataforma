@@ -43,6 +43,8 @@ const SUPLANTANDO =
   "No se puede entrar en No Conformidades con este modo de ver o actuar como otra persona. Salga antes de ese modo en la Lanzadera.";
 const SOLO_CALIDAD = "Solo Calidad y los administradores pueden hacer cambios en No Conformidades.";
 const PETICION_NO_VALIDA = "La petición no es válida.";
+/** Para que llegue entera una petición: 50 MB por una línea lenta. Una subida colgada no guarda su sitio para siempre. */
+const PLAZO_PETICION_MS = 5 * 60 * 1000;
 const ERROR_INTERNO = "Se ha producido un error interno.";
 
 export type AppOptions = {
@@ -69,6 +71,8 @@ export async function buildApp(
   });
 
   const app = Fastify({
+    // Fastify quita el de Node.
+    requestTimeout: PLAZO_PETICION_MS,
     // `request.start`/`request.end` ya los emite `registerObservability`: se apaga el registro propio de Fastify.
     loggerInstance: createFastifyLogger(logger),
     logController: sinDirecciones(new LogController({ disableRequestLogging: true })),

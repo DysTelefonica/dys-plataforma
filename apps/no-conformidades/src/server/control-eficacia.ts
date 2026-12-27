@@ -144,7 +144,13 @@ async function guardar(
       const cuerpo: RechazoControl = { error: DATOS_NO_VALIDOS, campos };
       return { estado: 400, cuerpo };
     }
-    const despues = await cambiarNc(trx, clase, id, columnasDe(valores));
+    // Lo que no se ha cambiado se queda como está, con los saltos y espacios que tuviera.
+    const fila = columnasDe({
+      ...valores,
+      ...(!cambia("control") && { control: actuales.control }),
+      ...(!cambia("resultado") && { resultado: actuales.resultado }),
+    });
+    const despues = await cambiarNc(trx, clase, id, fila);
 
     // CE:117-139: primero el plan y después el resultado. Las tres se anotan sin la NC de antes, con el texto de un alta
     // (OP:1101, 1274 y 1331), y el Access ya tiene en ella los cinco valores nuevos al anotar la primera.

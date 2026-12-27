@@ -16,6 +16,8 @@ export default defineConfig({
   use: {
     viewport: { width: 1366, height: 768 },
     locale: "es-ES",
+    // Las casillas de fecha usan el idioma del navegador, no el de la página.
+    launchOptions: { args: ["--lang=es-ES"], env: { ...process.env, LANGUAGE: "es_ES" } },
     timezoneId: "Europe/Madrid",
     screenshot: "only-on-failure",
   },

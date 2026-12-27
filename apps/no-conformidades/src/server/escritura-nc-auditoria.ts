@@ -288,8 +288,11 @@ const editar = (
     }
     if (Object.keys(campos).length > 0) return noValida(campos);
 
-    const plan = columnasDelPlanEditado(valores, cambia("requiereControlEficacia"));
-    const fila = columnasDe(valores, plan);
+    // Lo que no se ha cambiado se queda como está, con los saltos y espacios que tuviera.
+    const guardados = { ...valores };
+    for (const c of CAMPOS) if (!cambia(c)) guardados[c] = nc.valores[c];
+    const plan = columnasDelPlanEditado(guardados, cambia("requiereControlEficacia"));
+    const fila = columnasDe(guardados, plan);
     if (cambia("tipo")) {
       fila.numero = await siguienteNumero(trx, Number(antes.idauditoria), valores.tipo);
     }

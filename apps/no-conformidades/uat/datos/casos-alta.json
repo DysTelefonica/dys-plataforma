@@ -1,0 +1,82 @@
+[
+  {
+    "id": "AL01",
+    "area": "Alta",
+    "audiencia": "usuario",
+    "titulo": "Alta completa que requiere control de eficacia",
+    "criterio": "DADA una persona de Calidad con la búsqueda abierta, CUANDO da de alta una no conformidad con control de eficacia, ENTONCES llega a su ficha con «Registro correcto de la NC de Proyecto» y su código, que recibe el foco y no vuelve a salir al recargar; y al volver a la lista, la nueva está.",
+    "ref": "NC-038; src/web/Nueva.tsx, src/web/Ficha.tsx"
+  },
+  {
+    "id": "AL02",
+    "area": "Alta",
+    "audiencia": "usuario",
+    "titulo": "Alta que no requiere control de eficacia",
+    "criterio": "DADA una persona administradora, CUANDO cambia entre «Sí» y «No» con algo ya escrito, ENTONCES se le pregunta antes de perderlo y, si dice que no, se conserva; y puede grabar con el motivo y sin jefe de proyecto, que avisa pero no lo impide.",
+    "ref": "NC-038 y 055; src/web/alta.ts"
+  },
+  {
+    "id": "AL03",
+    "area": "Errores",
+    "audiencia": "usuario",
+    "titulo": "Falta todo",
+    "criterio": "DADA la pantalla del alta vacía, CUANDO se graba, ENTONCES no se envía nada, un resumen dice cuántos datos faltan y recibe el foco, cada línea lleva a su campo, cada campo dice lo suyo y su error se quita al corregirlo; con lo que rechaza el servidor pasa lo mismo.",
+    "ref": "src/web/NuevaCampos.tsx, src/shared/alta-proyecto.ts"
+  },
+  {
+    "id": "AL04",
+    "area": "Expediente",
+    "audiencia": "usuario",
+    "titulo": "Buscar y elegir el expediente",
+    "criterio": "DADA la pantalla del alta, CUANDO se busca un expediente por texto, por responsable de Calidad o sin nada, ENTONCES salen los que coinciden; si por texto solo hay uno, queda elegido; y el elegido pone a su responsable de Calidad y a su jefe de proyecto, que se pueden cambiar.",
+    "ref": "src/web/NuevaExpediente.tsx"
+  },
+  {
+    "id": "AL05",
+    "area": "Errores",
+    "audiencia": "usuario",
+    "titulo": "El servidor no la acepta o no responde",
+    "criterio": "DADA una persona sin usuario de red, CUANDO graba, ENTONCES lee el motivo completo y no pierde nada de lo escrito; si se cae la red, tampoco.",
+    "ref": "src/server/historial.ts, src/web/Nueva.tsx"
+  },
+  {
+    "id": "AL06",
+    "area": "Salir",
+    "audiencia": "usuario",
+    "titulo": "Salir con cambios sin grabar",
+    "criterio": "DADA la pantalla del alta con algo escrito, CUANDO se pulsa «Cancelar», una entrada del menú o «Atrás», o se cierra la pestaña, ENTONCES se pregunta antes y «Seguir aquí» lo conserva; sin nada escrito, se sale sin preguntar.",
+    "ref": "src/web/Nueva.tsx, src/web/Dialogo.tsx"
+  },
+  {
+    "id": "AL07",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "titulo": "Un técnico no da de alta",
+    "criterio": "DADO un técnico, CUANDO escribe la dirección del alta, ENTONCES lee que solo es para Calidad y los administradores y no ve el formulario.",
+    "ref": "NC-038; src/web/App.tsx"
+  },
+  {
+    "id": "AL08",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "titulo": "Actuando y viendo como otra persona",
+    "criterio": "DADA una persona administradora, CUANDO actúa como otra de Calidad, ENTONCES graba y la petición va confirmada; CUANDO solo la ve, ENTONCES abre el alta, pero no puede grabar y se le dice por qué.",
+    "ref": "src/web/api.ts, src/web/Nueva.tsx"
+  },
+  {
+    "id": "AL09",
+    "area": "Accesibilidad",
+    "audiencia": "usuario",
+    "titulo": "En el móvil y con el teclado",
+    "criterio": "DADA la pantalla del alta a 390, 768 y 1366 píxeles, CUANDO se recorre con el tabulador, ENTONCES nada se sale por los lados, el foco se ve y la barra de abajo nunca lo tapa.",
+    "ref": "src/web/styles.css"
+  },
+  {
+    "id": "AL10",
+    "area": "Alta",
+    "audiencia": "usuario",
+    "titulo": "Mientras graba, ni se repite ni se sale",
+    "criterio": "DADA la pantalla del alta completa, CUANDO se pulsa «Grabar» dos veces seguidas, ENTONCES se envía una sola vez y el botón queda desactivado mientras se graba; Y CUANDO se intenta salir antes de la respuesta por «Cancelar», el menú o «Atrás», ENTONCES sigue en la pantalla sin preguntar y, al llegar la respuesta, se abre la no conformidad creada.",
+    "ref": "src/web/Nueva.tsx"
+  }
+]

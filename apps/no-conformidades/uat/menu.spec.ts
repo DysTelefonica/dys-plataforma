@@ -13,9 +13,9 @@ const PASES = {
 };
 
 const BUSCAR = "Buscar no conformidad";
+const NUEVA = "Nueva no conformidad";
 /** Los de «Proyectos» que todavía no están, con su caso. */
 const PROYECTOS = [
-  ["MU02", "Nueva no conformidad"],
   ["MU04", "Tipos"],
   ["MU05", "Informe indicador"],
 ] as const;
@@ -30,7 +30,7 @@ const conNota = (nombres: string[], nota = PROXIMAMENTE) => nombres.map((n) => `
 const MENU_COMPLETO = [
   "Inicio",
   BUSCAR,
-  ...conNota(["Nueva no conformidad"]),
+  NUEVA,
   SEGUIMIENTO,
   ...conNota(["Tipos", "Informe indicador"]),
   ...BUSCAR_AUDITORIAS.map(([nombre]) => nombre),
@@ -79,6 +79,23 @@ test(titulo("MU01"), async ({ page: p, abrir }) => {
     await expect(entrada).toHaveAttribute("aria-current", "page");
     await captura(menu(p), "MU01", `-${papel}`);
   }
+});
+
+test(titulo("MU02"), async ({ page: p, abrir }) => {
+  for (const papel of ["administrador", "calidad"] as const) {
+    const puerta = await abrir(PASES[papel]);
+    await entrar(p, puerta);
+    const entrada = grupo(p, "Proyectos").getByRole("link", { name: NUEVA, exact: true });
+    await entrada.click();
+    await expect(
+      p.getByRole("heading", { name: "Alta de no conformidad de proyecto" }),
+    ).toBeVisible();
+    expect(p.url()).toBe(`${puerta.url}/nc/nueva`);
+    await expect(entrada).toHaveAttribute("aria-current", "page");
+    await captura(menu(p), "MU02", `-${papel}`);
+  }
+  await entrar(p, await abrir(PASES.tecnico));
+  await captura(await noDisponible(p, "Proyectos", NUEVA, RESTRINGIDA), "MU02", "-tecnico");
 });
 
 test(titulo("MU03"), async ({ page: p, abrir }) => {

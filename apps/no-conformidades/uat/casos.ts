@@ -1,3 +1,4 @@
+import alta from "./datos/casos-alta.json" with { type: "json" };
 import auditorias from "./datos/casos-auditorias.json" with { type: "json" };
 import busqueda from "./datos/casos-busqueda.json" with { type: "json" };
 import entrada from "./datos/casos-entrada.json" with { type: "json" };
@@ -15,4 +16,5 @@ export const CASOS = [
   ...ficha,
   ...auditorias,
   ...seguimiento,
+  ...alta,
 ];

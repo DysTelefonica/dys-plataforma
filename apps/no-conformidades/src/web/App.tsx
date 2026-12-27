@@ -11,16 +11,25 @@ import { Ficha } from "./Ficha";
 import { FichaNcAuditoria } from "./FichaNcAuditoria";
 import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
+import { Nueva } from "./Nueva";
 import { Seguimiento } from "./Seguimiento";
 import { SesionCaducada } from "./SesionCaducada";
 
-const SOLO_CALIDAD = (
+const soloCalidad = (titulo: string, texto: string) => (
   <>
-    <h1>Auditorías</h1>
+    <h1>{titulo}</h1>
     <p className="note amb" role="alert">
-      <b>Las auditorías solo las ven Calidad y los administradores.</b>
+      <b>{texto}</b>
     </p>
   </>
+);
+const SOLO_CALIDAD = soloCalidad(
+  "Auditorías",
+  "Las auditorías solo las ven Calidad y los administradores.",
+);
+const ALTA_SOLO_CALIDAD = soloCalidad(
+  "Alta de no conformidad de proyecto",
+  "Solo Calidad y los administradores dan de alta no conformidades.",
 );
 
 export function App() {
@@ -41,6 +50,10 @@ export function App() {
           <Menu me={me} />
           <main id="main">
             <Routes>
+              <Route
+                path="/nueva"
+                element={tecnico ? ALTA_SOLO_CALIDAD : <Nueva me={me} caducada={caducada} />}
+              />
               <Route path="/proyecto" element={<Buscar me={me} caducada={caducada} />} />
               <Route path="/proyecto/:id" element={<Ficha me={me} caducada={caducada} />} />
               <Route
