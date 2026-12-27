@@ -106,6 +106,33 @@ const CAMPOS_TAREA = {
   Notas: "valor",
   Responsable: "valor",
 } as const;
+/** Los de una acción (ACAuditoria.cls:667-677) y una tarea (ARAuditoria.cls:322-332) de auditoría. */
+const CAMPOS_ACCION_AUDITORIA = {
+  IDAccionCorrectiva: "valor",
+  ID: "valor",
+  NAccion: "valor",
+  AccionCorrectiva: "valor",
+  FechaAccionCorrectiva: "fecha",
+  ESTADO: "valor",
+  FechaInicialMinima: "fecha",
+  FechaFinalUltima: "fecha",
+  Notas: "valor",
+  Responsable: "valor",
+  FechaFinPrevistaUltima: "fecha",
+} as const;
+const CAMPOS_TAREA_AUDITORIA = {
+  IDAccionRealizada: "valor",
+  IDAccionCorrectiva: "valor",
+  NAccion: "valor",
+  AccionRealizada: "valor",
+  FechaAccionRealizada: "fecha",
+  FechaInicio: "fecha",
+  FechaFinPrevista: "fecha",
+  FechaFinReal: "fecha",
+  ESTADO: "valor",
+  Notas: "valor",
+  Responsable: "valor",
+} as const;
 /** Lo que se cuenta de una replanificación, con los nombres de ReplanificacionesProyecto.cls:122-128. */
 const CAMPOS_REPLANIFICACION = {
   FechaPrevistaAlInicio: "fecha",
@@ -119,7 +146,10 @@ export type FilaNcAuditoria = Record<
   Lowercase<keyof typeof CAMPOS_AUDITORIA>,
   string | number | null
 >;
-/** Una acción o una tarea como las da `to_jsonb`: la fecha, AAAA-MM-DD, puede llevar detrás la hora. */
+/**
+ * Una acción o una tarea como las da `to_jsonb`: la fecha, AAAA-MM-DD, puede llevar detrás la hora. `idnoconformidad` es el
+ * de su NC, también si es de auditoría.
+ */
 export type FilaAccion = Record<Lowercase<keyof typeof CAMPOS_ACCION>, string | number | null>;
 export type FilaTarea = Record<Lowercase<keyof typeof CAMPOS_TAREA>, string | number | null>;
 export type FilaReplanificacion = Record<
@@ -221,6 +251,20 @@ export const textoHistorialTarea = (
   despues: FilaTarea,
   verbo?: "Eliminación",
 ): string => textoHistorial(CAMPOS_TAREA, "Acción Realizada", antes, despues, verbo);
+export const textoHistorialAccionAuditoria = (
+  antes: FilaAccion | null,
+  despues: FilaAccion,
+): string => {
+  const conId = (fila: FilaAccion) => ({ ...fila, id: fila.idnoconformidad });
+  return textoHistorial(
+    CAMPOS_ACCION_AUDITORIA,
+    "Acción Correctiva",
+    antes && conId(antes),
+    conId(despues),
+  );
+};
+export const textoHistorialTareaAuditoria = (antes: FilaTarea | null, despues: FilaTarea): string =>
+  textoHistorial(CAMPOS_TAREA_AUDITORIA, "Acción Realizada", antes, despues);
 /** El Access la anota sin texto y sin decir de qué tarea es (ReplanificacionesProyectoOperaciones.cls:208). */
 export const textoHistorialReplanificacion = (
   fila: FilaReplanificacion,

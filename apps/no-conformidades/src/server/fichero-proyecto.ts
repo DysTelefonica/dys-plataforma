@@ -18,13 +18,14 @@ import type { FichaNc } from "../shared/ficha-proyecto.js";
 import type { Database } from "./db.js";
 import { SIN_ALMACEN } from "./documentos.js";
 import { PETICION_NO_VALIDA, type Respuesta, rechazo } from "./edicion-proyecto.js";
+import { tabla } from "./ficha-comun.js";
 import type { EntradaHistorial } from "./historial.js";
 
 /*
- * El fichero de un documento de proyecto: cómo llega, cómo se comprueba y cómo se guarda con su fila. Lo comparten los
- * documentos (documentos-proyecto.ts), la evidencia de una tarea (tareas-proyecto.ts) y, salvo la fila, los de una
- * auditoría (edicion-auditoria.ts). «DP» es DocumentoProyecto.cls y «DO», DocumentoProyectoOperaciones.cls, del código
- * del Access.
+ * El fichero de un documento: cómo llega, cómo se comprueba y cómo se guarda con su fila. Lo comparten los documentos de
+ * una NC (documentos-proyecto.ts), la evidencia de una tarea (tareas-proyecto.ts) y, salvo la fila, los de una auditoría
+ * (edicion-auditoria.ts). Lo que cambia si la NC es de auditoría está en fichero-auditoria.ts. «DP» es
+ * DocumentoProyecto.cls y «DO», DocumentoProyectoOperaciones.cls, del código del Access.
  */
 
 const NO_GUARDADO = "No se ha podido guardar el fichero. No se ha cambiado nada.";
@@ -95,30 +96,30 @@ export function partesDe(nombre: string): { base: string; extension: string } {
 /** De quién es un documento: de la NC (`idnc`) o de una tarea (`idar`), como en su histórico. */
 export type Dueno = { de: Extract<EntradaHistorial["de"], "idnc" | "idar">; id: number };
 
-/** Los documentos entre los que no se repite un título: la tabla y la columna de su dueño. */
-const ENTRE = {
-  idnc: ["tbncdocumentos", "idnoconformidad"],
-  idar: ["tbncdocumentos", "idaccionrealizada"],
-  auditoria: ["tbdocumentosauditorias", "idauditoria"],
+/** La columna que dice de quién es un documento. */
+export const COLUMNA = {
+  idnc: "idnoconformidad",
+  idar: "idaccionrealizada",
+  auditoria: "idauditoria",
 } as const;
-const tabla = (nombre: string) => sql.table(`noconformidades_legacy.${nombre}`);
+type TablaDocumentos = "tbncdocumentos" | "tbdocumentosauditorias";
 
 /** Lo que no vale del título y del fichero, si llega. `propio` es el documento que se cambia. */
 export async function comprobarDocumento(
   trx: Transaction<Database>,
-  { de, id }: { de: keyof typeof ENTRE; id: number },
+  { de, id }: { de: keyof typeof COLUMNA; id: number },
   titulo: string,
   fichero?: File,
   propio = 0,
+  donde: TablaDocumentos = "tbncdocumentos",
 ): Promise<RechazoDocumento["campos"]> {
   const campos: RechazoDocumento["campos"] = {};
   if (titulo === "") campos.titulo = MENSAJES_DOCUMENTO.sinTitulo;
   else if (titulo.length > 255) campos.titulo = MENSAJES_DOCUMENTO.largo;
   else {
     // DO:97-105 y DocumentoAuditoriaOperaciones.cls:268-281: entre los del mismo dueño, sin distinguir mayúsculas.
-    const [donde, columna] = ENTRE[de];
     const { rows } = await sql`SELECT 1 FROM ${tabla(donde)}
-      WHERE ${sql.ref(columna)} = ${id} AND iddocumento <> ${propio}
+      WHERE ${sql.ref(COLUMNA[de])} = ${id} AND iddocumento <> ${propio}
         AND lower(documento) = lower(${titulo})`.execute(trx);
     if (rows.length > 0) campos.titulo = MENSAJES_DOCUMENTO.repetido;
   }
@@ -128,12 +129,15 @@ export async function comprobarDocumento(
   return campos;
 }
 
+/** Un nombre o, si hay unas dentro de otras, uno por cada una. */
+type Subcarpeta = string | string[];
+
 /**
- * Solo un nombre de la propia carpeta o de su `subcarpeta`, que es otro nombre: con otra cosa, también si alguno está
+ * Solo un nombre de la propia carpeta o de su `subcarpeta`, que son otros nombres: con otra cosa, también si alguno está
  * vacío, falla. Los enlaces los rechaza el almacén.
  */
-function claveDe(nombre: string, subcarpeta?: string): string {
-  const tramos = subcarpeta === undefined ? [nombre] : [subcarpeta, nombre];
+function claveDe(nombre: string, subcarpeta: Subcarpeta = []): string {
+  const tramos = [subcarpeta, nombre].flat();
   if (tramos.some((tramo) => tramosDeClave(tramo).length > 1)) {
     throw new ErrorAlmacenAnexos("clave-invalida", "El nombre del anexo lleva una carpeta.");
   }
@@ -142,7 +146,7 @@ function claveDe(nombre: string, subcarpeta?: string): string {
 export const borrarFichero = async (
   { almacen }: Carpeta,
   nombre: string,
-  subcarpeta?: string,
+  subcarpeta?: Subcarpeta,
 ): Promise<void> => almacen.borrar(claveDe(nombre, subcarpeta));
 
 export type Documento = FichaNc["documentos"][number];
@@ -155,8 +159,7 @@ export type GuardarDocumento = (
   fichero: File,
 ) => Promise<{ documento: Documento; entrada: Omit<EntradaHistorial, "persona"> }>;
 
-type TablaDocumentos = (typeof ENTRE)[keyof typeof ENTRE][0];
-type Escrito = { id: number; nombre: string; subcarpeta?: string };
+type Escrito = { id: number; nombre: string; subcarpeta?: Subcarpeta | undefined };
 
 /** Borra el fichero que se acaba de escribir, salvo que su fila haya quedado confirmada aunque se avisara de un fallo. */
 async function deshacer(
@@ -180,7 +183,7 @@ export type Almacenar = (
   id: number,
   nombre: string,
   fichero: File,
-  subcarpeta?: string,
+  subcarpeta?: Subcarpeta,
 ) => Promise<void>;
 
 /**
@@ -217,37 +220,88 @@ export async function almacenando(
   }
 }
 
-/** Lo mismo, para un documento de proyecto: `guardar` escribe también su fila. */
+/**
+ * El nombre del fichero como lo entiende Windows: sin carpeta, mayúsculas ni los puntos y espacios del final. Una tilde
+ * se puede guardar de dos formas: aquí son la misma.
+ */
+export const comparable = (columna: unknown) =>
+  sql`lower(regexp_replace(regexp_replace(normalize(${columna}, NFC), '^.*[\\\\/]', ''), '[. ]+$', ''))`;
+
+/** Lo que cambia entre los documentos de una NC de proyecto y los de una de auditoría. */
+export type ClaseDocumentos = {
+  tabla: TablaDocumentos;
+  /** Cómo acaban los títulos de su histórico. */
+  deQue: string;
+  /** Lo que se bloquea antes que la NC cuando se escribe o se borra un fichero. */
+  bloquear(trx: Transaction<Database>, nc: number): Promise<void>;
+  /** Crea la fila, ya comprobada, y dice cómo se llama su fichero, sin la extensión, y dónde va. */
+  crear(trx: Transaction<Database>, nc: number, dueno: Dueno, titulo: string): Promise<Escrito>;
+  /** Con su fila todavía: las carpetas de su fichero, de fuera adentro. */
+  ubicar(trx: Transaction<Database>, id: number): Promise<string[]>;
+  /** Con su fila ya eliminada y confirmada: si otro documento usa ese fichero de esas carpetas. */
+  estaCompartido(db: Kysely<Database>, nombre: string, carpetas: string[]): Promise<boolean>;
+};
+
+export const DOCUMENTOS_PROYECTO: ClaseDocumentos = {
+  tabla: "tbncdocumentos",
+  deQue: "Proyecto",
+  // Todos están en la misma carpeta: no depende de nada que pueda cambiar.
+  bloquear: async () => undefined,
+  crear: async (trx, nc, dueno, titulo) => {
+    const tarea = dueno.de === "idar" ? dueno.id : null;
+    // DO:226-238: el de una tarea no lleva `idnoconformidad`.
+    const { rows } = await sql<{ id: number; codigo: string }>`
+      INSERT INTO noconformidades_legacy.tbncdocumentos
+        (idnoconformidad, idaccionrealizada, idnoconformidadresultante, documento)
+      VALUES (${tarea === null ? nc : null}, ${tarea}, ${nc}, ${titulo})
+      RETURNING iddocumento AS id, (SELECT n.codigonoconformidad
+        FROM noconformidades_legacy.tbnoconformidades n WHERE n.idnoconformidad = ${nc}) AS codigo`.execute(
+      trx,
+    );
+    if (!rows[0]) throw new Error("No se ha creado el documento");
+    const { id, codigo } = rows[0];
+    // DP:219 y 266, con el identificador en vez del ordinal: no se repite. La «w» hace que el Access no lo tome por uno.
+    const deTarea = tarea === null ? "" : `_AR${String(tarea).padStart(4, "0")}`;
+    return { id, nombre: `${codigo}${deTarea}_w${id}` };
+  },
+  ubicar: async () => [],
+  /*
+   * Lo usa otro documento, de proyecto o de auditoría. Los de auditoría están en otra carpeta configurada, pero desde aquí
+   * no se puede saber si las dos son la misma o si una ruta guardada lleva de una a otra: basta con que coincida el nombre.
+   * Equivocarse así deja un fichero de más; al revés, borraría el de otro.
+   */
+  estaCompartido: async (db, nombre) => {
+    const { rows } = await sql<{ compartido: boolean }>`SELECT EXISTS (
+        SELECT 1 FROM noconformidades_legacy.tbncdocumentos d
+        WHERE ${comparable(sql`d.nombreanexo`)} = ${comparable(sql`${nombre}::text`)}
+      ) OR EXISTS (
+        SELECT 1 FROM noconformidades_legacy.tbdocumentosauditorias d
+        WHERE ${comparable(sql`d.nombreanexo`)} = ${comparable(sql`${nombre}::text`)}
+      ) AS compartido`.execute(db);
+    return rows[0]?.compartido === true;
+  },
+};
+
+/** Lo mismo, para un documento de una NC o de una tarea: `guardar` escribe también su fila. */
 export const conFichero = (
   carpeta: Carpeta | undefined,
   db: Kysely<Database>,
   log: FastifyBaseLogger,
   fichero: File | undefined,
+  { tabla: donde, deQue, crear }: ClaseDocumentos,
   escritura: (guardar: GuardarDocumento) => Promise<Respuesta>,
 ): Promise<Respuesta> =>
-  almacenando(carpeta, db, log, fichero, "tbncdocumentos", (almacenar) =>
+  almacenando(carpeta, db, log, fichero, donde, (almacenar) =>
     escritura(async (trx, nc, dueno, titulo, elegido) => {
-      const tarea = dueno.de === "idar" ? dueno.id : null;
-      // DO:226-238: el de una tarea no lleva `idnoconformidad`.
-      const { rows } = await sql<{ id: number; codigo: string }>`
-        INSERT INTO noconformidades_legacy.tbncdocumentos
-          (idnoconformidad, idaccionrealizada, idnoconformidadresultante, documento)
-        VALUES (${tarea === null ? nc : null}, ${tarea}, ${nc}, ${titulo})
-        RETURNING iddocumento AS id, (SELECT n.codigonoconformidad
-          FROM noconformidades_legacy.tbnoconformidades n WHERE n.idnoconformidad = ${nc}) AS codigo`.execute(
-        trx,
-      );
-      if (!rows[0]) throw new Error("No se ha creado el documento");
-      const { id, codigo } = rows[0];
-      // DP:219 y 266, con el identificador en vez del ordinal: no se repite. La «w» hace que el Access no lo tome por uno.
-      const deTarea = tarea === null ? "" : `_AR${String(tarea).padStart(4, "0")}`;
-      const nombre = `${codigo}${deTarea}_w${id}.${partesDe(elegido.name).extension}`;
-      await sql`UPDATE noconformidades_legacy.tbncdocumentos SET nombreanexo = ${nombre}
+      const { id, nombre, subcarpeta } = await crear(trx, nc, dueno, titulo);
+      const archivo = `${nombre}.${partesDe(elegido.name).extension}`;
+      await sql`UPDATE ${tabla(donde)} SET nombreanexo = ${archivo}
         WHERE iddocumento = ${id}`.execute(trx);
-      await almacenar(id, nombre, elegido);
-      // DO:244-246: solo el título, pero aquí sí consta de qué NC o tarea es (D-41).
-      const que = tarea === null ? "NC" : "AR";
-      const entrada = { ...dueno, titulo: `Alta de Documento de ${que} de Proyecto`, linea: null };
-      return { documento: { id, titulo, archivo: nombre }, entrada };
+      await almacenar(id, archivo, elegido, subcarpeta);
+      // DO:244-246: solo el título, pero aquí sí consta de qué NC o tarea es (D-41). En auditoría, el Access no
+      // anota nada: hacerlo es una mejora de la web.
+      const que = dueno.de === "idnc" ? "NC" : "AR";
+      const entrada = { ...dueno, titulo: `Alta de Documento de ${que} de ${deQue}`, linea: null };
+      return { documento: { id, titulo, archivo }, entrada };
     }),
   );
