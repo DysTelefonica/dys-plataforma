@@ -48,6 +48,12 @@ test.afterAll(async () => {
   await puerta?.cerrar();
 });
 
+test.beforeEach(() => puerta.marco("contesta"));
+
+const cambio = (page: Page, nombre = "Expedientes") =>
+  page.getByRole("button", { name: `Cambiar de aplicación. Está en ${nombre}` });
+const panel = (page: Page) => page.locator("#panel-aplicaciones");
+const volver = (page: Page) => page.getByRole("link", { name: "Volver a la Lanzadera" });
 const abrir = (page: Page, ruta = "/") => page.goto(`${puerta.url}/expedientes${ruta}`);
 const campo = (page: Page, etiqueta: string) => page.getByLabel(etiqueta, { exact: true });
 const registrar = (page: Page) =>
@@ -89,7 +95,11 @@ test(titulo("LU01"), async ({ page }) => {
   await expect(page).toHaveURL(`${puerta.url}/expedientes/expedientes/21`);
   await foto(page, "LU01", "ficha-tras-recargar");
 
-  await page.getByRole("link", { name: "Volver a la Lanzadera" }).click();
+  // La Lanzadera contesta con las aplicaciones de la persona: el botón sustituye a «Volver a la Lanzadera».
+  await expect(cambio(page)).toBeVisible();
+  await expect(volver(page)).toHaveCount(0);
+  await cambio(page).click();
+  await panel(page).getByRole("link", { name: "Inicio de la Lanzadera" }).click();
   await expect(page).toHaveURL(`${puerta.url}/`);
   await expect(page.getByRole("heading", { name: "Lanzadera de prueba" })).toBeVisible();
 });
@@ -381,4 +391,156 @@ test(titulo("LD02"), async ({ page }) => {
   await expect(page.getByText("Administración · Catálogo de funciones")).toBeVisible();
   await expect(page.getByRole("button", { name: "Exportar a Excel" })).toBeVisible();
   await foto(page, "LD02", "resultados");
+});
+
+test(titulo("LU11"), async ({ page }) => {
+  puerta.entrar(TECNICO);
+  await abrir(page);
+  await expect(cambio(page)).toHaveAttribute("aria-expanded", "false");
+  await expect(volver(page)).toHaveCount(0);
+  await expect(page.locator(".brand")).toHaveCount(0);
+  await expect(panel(page)).toHaveCount(0);
+  await foto(page, "LU11", "cerrado");
+
+  await cambio(page).click();
+  await expect(cambio(page)).toHaveAttribute("aria-expanded", "true");
+  await expect(panel(page).locator(".apps-item").first()).toContainText("Inicio de la Lanzadera");
+  await expect(panel(page).locator(".apps-item").first()).toHaveAttribute("href", "/");
+  await expect(panel(page).getByText("Tus aplicaciones", { exact: true })).toBeVisible();
+  // La abierta lleva su marca; la que solo está en Access no es un enlace.
+  const abierta = panel(page).locator('a[href="/expedientes/"]');
+  await expect(abierta).toHaveAttribute("aria-current", "true");
+  await expect(abierta).toContainText("Abierta");
+  await expect(panel(page).locator('a[href="/no-conformidades/"]')).toContainText(
+    "No Conformidades",
+  );
+  const access = panel(page).locator("span.apps-item");
+  await expect(access).toContainText("Riesgos");
+  await expect(access).toContainText("En Access");
+  // Su menú lateral es el de siempre.
+  const lateral = page.getByRole("navigation", { name: "Menú principal de Expedientes" });
+  await expect(lateral.getByRole("link", { name: "Búsqueda de expedientes" })).toBeVisible();
+  await expect(lateral.locator(".apps-item")).toHaveCount(0);
+  await foto(page, "LU11", "abierto");
+
+  // Cambiar de aplicación es abrir otra página: no se mueve el enrutador de esta.
+  await page.evaluate(() => {
+    (window as unknown as { estaPagina?: boolean }).estaPagina = true;
+  });
+  await panel(page).locator('a[href="/no-conformidades/"]').click();
+  await expect(page).toHaveURL(`${puerta.url}/no-conformidades/`);
+  await expect(page.getByRole("heading", { name: "Lanzadera de prueba" })).toBeVisible();
+  expect(
+    await page.evaluate(() => (window as unknown as { estaPagina?: boolean }).estaPagina),
+  ).toBeUndefined();
+});
+
+test(titulo("LU12"), async ({ page }) => {
+  puerta.entrar(TECNICO);
+  await abrir(page);
+  const abierto = () => expect(cambio(page)).toHaveAttribute("aria-expanded", "true");
+  const cerrado = () => expect(cambio(page)).toHaveAttribute("aria-expanded", "false");
+
+  await cambio(page).focus();
+  await page.keyboard.press("Enter");
+  await abierto();
+  await page.keyboard.press("Tab");
+  await expect(panel(page).getByRole("link", { name: "Inicio de la Lanzadera" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(panel(page).locator('a[href="/expedientes/"]')).toBeFocused();
+  await foto(page, "LU12", "foco-en-el-panel");
+  await page.keyboard.press("Escape");
+  await cerrado();
+  await expect(cambio(page)).toBeFocused();
+
+  // Tab desde el último enlace saca el foco del panel y lo cierra.
+  await page.keyboard.press("Enter");
+  await abierto();
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+  await expect(panel(page).locator('a[href="/no-conformidades/"]')).toBeFocused();
+  await page.keyboard.press("Tab");
+  await cerrado();
+
+  // Pulsar fuera lo cierra.
+  await cambio(page).click();
+  await abierto();
+  await page.getByRole("main").click({ position: { x: 5, y: 300 } });
+  await cerrado();
+});
+
+test(titulo("LU13"), async ({ page }) => {
+  puerta.entrar(TECNICO);
+  await abrir(page);
+  for (const [nombre, ancho, alto] of [
+    ["ancho", 1366, 900],
+    ["estrecho", 390, 844],
+  ] as const) {
+    await page.setViewportSize({ width: ancho, height: alto });
+    if ((await cambio(page).getAttribute("aria-expanded")) !== "true") await cambio(page).click();
+    await expect(panel(page)).toBeVisible();
+    const caja = await panel(page).boundingBox();
+    expect(caja, nombre).not.toBeNull();
+    expect(caja?.x, nombre).toBeGreaterThanOrEqual(0);
+    expect((caja?.x ?? 0) + (caja?.width ?? 0), nombre).toBeLessThanOrEqual(ancho);
+    const sobra = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(sobra, nombre).toBe(0);
+    await expect(panel(page).getByRole("link", { name: "Inicio de la Lanzadera" })).toBeVisible();
+    await foto(page, "LU13", nombre);
+  }
+});
+
+test(titulo("LU14"), async ({ page }) => {
+  for (const modo of ["ver", "actuar"] as const) {
+    puerta.entrar(vista(modo));
+    await abrir(page);
+    await expect(page.getByLabel(/^Suplantación activa/)).toBeVisible();
+    await expect(cambio(page)).toBeVisible();
+    await expect(volver(page)).toHaveCount(0);
+    await cambio(page).click();
+    // Las aplicaciones son las de la persona vista, no las de quien la mira.
+    await expect(panel(page).getByText("Solicitudes HPS")).toBeVisible();
+    await expect(panel(page).getByText("En Access")).toBeVisible();
+    await expect(panel(page).getByText("No Conformidades")).toHaveCount(0);
+    await expect(panel(page).getByText("Riesgos")).toHaveCount(0);
+    await foto(page, "LU14", modo === "ver" ? "ver-como" : "actuar-como");
+    await page.keyboard.press("Escape");
+    // La franja sigue llevando a la Lanzadera para salir.
+    await expect(
+      page.getByRole("link", {
+        name: modo === "ver" ? "Salir o actuar desde la Lanzadera" : "Salir desde la Lanzadera",
+      }),
+    ).toHaveAttribute("href", "/");
+  }
+  // Al terminar la suplantación y recargar, vuelven las aplicaciones de la propia persona.
+  puerta.entrar(ADMINISTRADORA);
+  await page.reload();
+  await cambio(page).click();
+  await expect(panel(page).getByText("No Conformidades")).toBeVisible();
+  await expect(panel(page).getByText("Solicitudes HPS")).toHaveCount(0);
+});
+
+test(titulo("LU15"), async ({ page }) => {
+  puerta.entrar(TECNICO);
+  for (const modo of ["no-esta", "falla", "lento"] as const) {
+    puerta.marco(modo);
+    await abrir(page);
+    // La cabecera es la de siempre desde el primer momento: no espera a la Lanzadera.
+    await expect(volver(page)).toBeVisible({ timeout: 2_000 });
+    await expect(page.getByRole("link", { name: "Expedientes, inicio" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Tareas" })).toBeVisible();
+    // Más que el plazo de la consulta (3 s): no llega nada, y nada cambia ni se avisa.
+    await page.waitForTimeout(3_500);
+    await expect(cambio(page)).toHaveCount(0);
+    await expect(volver(page)).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(aviso(page)).toHaveCount(0);
+    await foto(page, "LU15", modo);
+  }
+  // Cuando la Lanzadera vuelve a contestar, aparece el botón y desaparece el enlace.
+  puerta.marco("contesta");
+  await abrir(page);
+  await expect(cambio(page)).toBeVisible();
+  await expect(volver(page)).toHaveCount(0);
 });
