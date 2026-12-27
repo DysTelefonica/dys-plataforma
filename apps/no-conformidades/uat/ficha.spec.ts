@@ -230,7 +230,6 @@ test(titulo("FI10"), async ({ page: p, abrirConBase }) => {
   await expect(p.getByRole("tab")).toHaveText([
     "General",
     "Acciones y tareas (1) Por completar",
-    "Control de eficacia",
     /^Replanificaciones/,
     "Notas",
     /^Documentos/,

@@ -420,7 +420,11 @@ it("un técnico ve también el motivo de borrado (Form_FormNCProyecto.cls:384)",
     motivoBorrado: "Alta de prueba duplicada.",
   });
   expect((await ficha(15, { EsUsuarioAdministrador: true })).motivoBorrado).not.toBeNull();
-  expect(await ficha(15, { EsUsuarioTecnico: true })).toEqual(deCalidad);
+  expect(await ficha(15, { EsUsuarioTecnico: true })).toEqual({
+    ...deCalidad,
+    // No lo requiere, y a él no se le cierra esa pestaña.
+    eficacia: expect.anything(),
+  });
 });
 
 it("si no requiere control de eficacia, su pestaña solo la abre un técnico", async () => {

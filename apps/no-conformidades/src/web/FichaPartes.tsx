@@ -275,6 +275,7 @@ export function Pestanas({ pestanas }: { pestanas: Pestana[] }) {
           >
             {p.titulo}
             {p.cuantas !== undefined && <span className="cuantas"> ({p.cuantas})</span>}
+            {p.falta && " "}
             {p.falta && (
               <span className="falta">
                 <Icon nombre="alert" />
