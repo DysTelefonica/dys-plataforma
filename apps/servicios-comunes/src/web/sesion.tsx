@@ -1,24 +1,26 @@
 import type { Me } from "../shared/me";
 
 /**
- * Quién ha entrado, la vuelta a la Lanzadera y, en una suplantación, la franja que la explica. La sesión y la
- * suplantación son de la Lanzadera: aquí solo se enlaza a ella. No es el marco común (cabecera y menú).
+ * Quién ha entrado y, en una suplantación, lo que cambia en esta pantalla. La sesión y la suplantación son de la
+ * Lanzadera: la cabecera y la franja comunes enlazan a ella (`marco.tsx`); sin sesión, el enlace va aquí.
  */
 export function Sesion({ me, catalogo }: { me: Me | undefined; catalogo: boolean }) {
-  const suplantacion = me?.impersonation;
-  return (
-    <>
+  if (!me) {
+    return (
       <nav className="sesion" aria-label="Lanzadera">
         <a className="lk" href="/">
           Volver a la Lanzadera
         </a>
-        {me && (
-          <span className="sub">
-            Ha entrado <b>{suplantacion?.actor ?? me.name}</b>
-          </span>
-        )}
       </nav>
-      {me && suplantacion && (
+    );
+  }
+  const suplantacion = me.impersonation;
+  return (
+    <>
+      <p className="sub quien">
+        Ha entrado <b>{suplantacion?.actor ?? me.name}</b>
+      </p>
+      {suplantacion && (
         <div
           className="note amb"
           id="aviso-suplantacion"
@@ -41,12 +43,7 @@ export function Sesion({ me, catalogo }: { me: Me | undefined; catalogo: boolean
                   ? "Cada respuesta se guarda al momento en su nombre y queda registrada con el nombre de ambas personas."
                   : "Cada cambio pedirá confirmación y se hará en su nombre. La ficha de prueba no está disponible."}
               </>
-            )}{" "}
-            <a className="lk" href="/">
-              {suplantacion.mode === "ver"
-                ? "Salir o actuar desde la Lanzadera"
-                : "Salir desde la Lanzadera"}
-            </a>
+            )}
           </span>
         </div>
       )}
