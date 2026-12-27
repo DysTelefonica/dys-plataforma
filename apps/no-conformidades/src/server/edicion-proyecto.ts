@@ -140,6 +140,7 @@ export async function conflicto<T extends object>(
   cual: number | RawBuilder<unknown>,
   ahora: T,
   de: EntradaHistorial["de"] = "idnc",
+  que = QUE[de],
 ): Promise<Cambiada<T>> {
   const suyas = typeof cual === "number" ? sql`${sql.ref(`l.${de}`)} = ${cual}` : cual;
   const { rows } = await sql<{ quien: string | null; cuando: string | null }>`
@@ -148,7 +149,7 @@ export async function conflicto<T extends object>(
     FROM noconformidades_legacy.tblog l WHERE ${suyas}
     ORDER BY l.fecha DESC NULLS LAST, l.idlog DESC LIMIT 1`.execute(db);
   const { quien, cuando } = rows[0] ?? { quien: null, cuando: null };
-  return cambiada(ahora, QUE[de], quien, cuando);
+  return cambiada(ahora, que, quien, cuando);
 }
 
 /** La fila que se guarda, o todo lo que falta o no vale. `cambia` dice si un campo no es el que había. */

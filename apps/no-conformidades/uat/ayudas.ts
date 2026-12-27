@@ -1,5 +1,6 @@
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, openSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, openSync, utimesSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -45,6 +46,14 @@ async function conServidor(databaseUrl: string, usar: (app: App) => Promise<void
   mkdirSync(deTarea, { recursive: true });
   writeFileSync(join(deTarea, "AR01_01.pdf"), "Fichero inventado de auditoría");
   writeFileSync(join(anexos, "auditorias", `${anio}_Interna`, "AU_01.pdf"), "De la auditoría");
+  // Lo que dejaría una caída a mitad de una subida: al arrancar se quita el de hace dos días, no el de ahora.
+  const [viejo, reciente] = [0, 1].map(() => join(anexos, `.${randomUUID()}.tmp`)) as [
+    string,
+    string,
+  ];
+  for (const temporal of [viejo, reciente]) writeFileSync(temporal, "A medias");
+  const anteayer = new Date(Date.now() - 2 * 86_400_000);
+  utimesSync(viejo, anteayer, anteayer);
   const proceso = spawn(process.execPath, ["dist/server/index.js"], {
     cwd: RAIZ,
     env: {
@@ -70,6 +79,7 @@ async function conServidor(databaseUrl: string, usar: (app: App) => Promise<void
         { timeout: 20_000 },
       )
       .toBe(200);
+    await expect.poll(() => [viejo, reciente].map(existsSync)).toEqual([false, true]);
     await usar({ puerto, claves, databaseUrl });
   } finally {
     proceso.kill();
