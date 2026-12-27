@@ -58,6 +58,11 @@ a {
   border-color: var(--grn-b);
   color: var(--grn);
 }
+.note.blu {
+  background: var(--blu-t);
+  border-color: var(--blu-b);
+  color: var(--blu);
+}
 .btn {
   display: inline-flex;
   align-items: center;
@@ -775,8 +780,9 @@ td.con-detalle {
   font-size: 12px;
   white-space: nowrap;
 }
-/* Los filtros y la lista llevan cada uno su tarjeta. */
-.panel:has(> .filtros-seg) {
+/* Los filtros y la lista llevan cada uno su tarjeta, y las secciones de un formulario, también. */
+.panel:has(> .filtros-seg),
+.panel:has(> .alta) {
   padding: 0;
   border: 0;
   background: none;
@@ -960,6 +966,13 @@ a.tarjeta:hover {
 }
 .buscador label {
   line-height: 1.45;
+}
+/* Lo que se ve, pero no se cambia aquí: legible y sin parecer un campo libre. */
+.fld :disabled {
+  border-style: dashed;
+  background: #eceff5;
+  color: var(--ink);
+  opacity: 1;
 }
 /* El grupo sin contestar se marca en sus dos opciones, no alrededor. */
 .fld [role="radiogroup"][aria-invalid] {

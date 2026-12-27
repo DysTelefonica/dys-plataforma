@@ -22,9 +22,10 @@ import {
   valoresIniciales,
 } from "./alta";
 import { crearNcProyecto, ErrorApi, fetchExpedientes } from "./api";
-import { Fallo } from "./Nueva";
+
 import { Campo, Resumen } from "./NuevaCampos";
 import { ListaExpedientes } from "./NuevaExpediente";
+import { Fallo } from "./NuevaMarco";
 
 const CALIDAD: Me = { nombre: "Persona Prueba03", rol: "calidad", tablero: true };
 const persona = (id: number, valor?: string): PersonaElegible => {
