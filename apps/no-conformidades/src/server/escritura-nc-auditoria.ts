@@ -76,14 +76,17 @@ const DEL_CONTROL: CampoNcAuditoria[] = [
 ];
 
 /** El mismo punto de la norma, aunque cambien las mayúsculas o lleve espacios de más. */
-const mismoPunto = (punto: RawBuilder<unknown>) =>
-  sql`lower(regexp_replace(trim(${punto}), '\\s+', ' ', 'g'))`;
+const sinEspacios = (punto: RawBuilder<unknown>) =>
+  sql`regexp_replace(trim(${punto}), '\\s+', ' ', 'g')`;
+const mismoPunto = (punto: RawBuilder<unknown>) => sql`lower(${sinEspacios(punto)})`;
 
 /** Las listas del formulario (AG:223-240). */
 async function leerOpciones(db: Kysely<Database>): Promise<OpcionesAltaNcAuditoria> {
   const [puntos, responsables] = await Promise.all([
     // constructor.bas:6343-6380 y FuncionesGenerales.bas:2861-2882: sin repetir y sin vacíos.
-    sql<{ v: string }>`SELECT min(puntonorma) AS v FROM noconformidades_legacy.tbauxpuntonorma
+    sql<{
+      v: string;
+    }>`SELECT min(${sinEspacios(sql`puntonorma`)}) AS v FROM noconformidades_legacy.tbauxpuntonorma
       WHERE trim(puntonorma) <> '' GROUP BY ${mismoPunto(sql`puntonorma`)} ORDER BY v`.execute(db),
     // Los de Calidad, por su nombre (FuncionesGenerales.bas:2830-2850).
     leerDeCalidad(db),
