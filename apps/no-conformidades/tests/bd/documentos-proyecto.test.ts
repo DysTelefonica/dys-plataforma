@@ -706,6 +706,69 @@ describe("eliminar un documento", () => {
     },
   );
 
+  it.each([
+    ["la eñe, en mayúscula", "a\u00f1o.pdf", "A\u00d1O.PDF"],
+    ["la tilde, guardada en dos partes", "acci\u00f3n.pdf", "accio\u0301n.pdf"],
+    ["las dos cosas", "\u00e1mbito.pdf", "A\u0301MBITO.pdf"],
+  ])("también es el mismo si solo cambia %s", async (_caso, suNombre, nombre) => {
+    const { id } = await nuevaNc();
+    const suyo = await delAccess({ idnoconformidad: id, nombreanexo: suNombre }, "de dos");
+    await delAccess({ idnoconformidad: (await nuevaNc()).id, nombreanexo: nombre });
+    expect(await eliminar(id, suyo, "Antiguo")).toEqual(COMPARTIDO);
+    expect((await contenidoDe(suNombre)).toString()).toBe("de dos");
+  });
+
+  describe("lo que pasa entre confirmar y borrar el fichero", () => {
+    /** Ejecuta `orden` al confirmar la eliminación, cuando ya se había mirado si alguien más lo usaba. */
+    const alConfirmar = async (orden: string, hacer: () => Promise<unknown>) => {
+      await sql
+        .raw(`CREATE FUNCTION public.entremedias() RETURNS trigger LANGUAGE plpgsql
+          AS $$ BEGIN ${orden}; RETURN NULL; END $$`)
+        .execute(db);
+      await sql`CREATE CONSTRAINT TRIGGER entremedias AFTER DELETE
+        ON noconformidades_legacy.tbncdocumentos DEFERRABLE INITIALLY DEFERRED
+        FOR EACH ROW EXECUTE FUNCTION public.entremedias()`.execute(db);
+      try {
+        await hacer();
+      } finally {
+        await sql`DROP FUNCTION public.entremedias() CASCADE`.execute(db);
+      }
+    };
+
+    it("si el Access guarda otro con ese nombre, el fichero se queda", async () => {
+      const { id } = await nuevaNc();
+      const otra = await nuevaNc();
+      const suyo = await delAccess({ idnoconformidad: id, nombreanexo: "tarde.pdf" }, "en uso");
+      await alConfirmar(
+        `INSERT INTO noconformidades_legacy.tbncdocumentos (idnoconformidad, documento, nombreanexo)
+          VALUES (${otra.id}, 'Del Access', 'TARDE.pdf')`,
+        async () => expect(await eliminar(id, suyo, "Antiguo")).toEqual(COMPARTIDO),
+      );
+      expect(await documento(suyo)).toBeUndefined();
+      expect((await contenidoDe("tarde.pdf")).toString()).toBe("en uso");
+    });
+
+    it("si no se puede volver a mirar, el fichero se queda, y se dice", async () => {
+      const { id } = await nuevaNc();
+      const suyo = await delAccess({ idnoconformidad: id, nombreanexo: "duda.pdf" }, "en duda");
+      try {
+        await alConfirmar(
+          "ALTER TABLE noconformidades_legacy.tbdocumentosauditorias RENAME COLUMN nombreanexo TO otro",
+          async () => {
+            const { estado, cuerpo } = await eliminar(id, suyo, "Antiguo");
+            expect([estado, cuerpo.ficheroEliminado]).toEqual([200, false]);
+            expect(cuerpo.aviso).toContain("no se ha podido borrar");
+          },
+        );
+      } finally {
+        await sql`ALTER TABLE noconformidades_legacy.tbdocumentosauditorias
+          RENAME COLUMN otro TO nombreanexo`.execute(db);
+      }
+      expect(await documento(suyo)).toBeUndefined();
+      expect((await contenidoDe("duda.pdf")).toString()).toBe("en duda");
+    });
+  });
+
   it("si lo usa uno de auditoría, también se queda", async () => {
     const { id } = await nuevaNc();
     const suyo = await delAccess({ idnoconformidad: id, nombreanexo: "auditado.pdf" }, "de dos");
