@@ -15,12 +15,12 @@ import { ID_NO_VALIDO, NOMBRE } from "./ficha-comun.js";
  * de sus rutas, que ya exigen Calidad o administrador.
  */
 
-const SIN_ALMACEN = "Los documentos no están disponibles en esta instalación.";
+export const SIN_ALMACEN = "Los documentos no están disponibles en esta instalación.";
 const NO_EXISTE = "El documento no existe o ya no está.";
 const SIN_FICHERO = "El fichero de este documento no está en la carpeta de anexos.";
 const NO_LEIDO = "No se ha podido leer el fichero de este documento.";
 
-/** La carpeta se usa en solo lectura: aquí no llega nada que escriba en ella. */
+/** Aquí solo se lee: en la de proyecto escribe fichero-proyecto.ts, y en la de auditoría, nadie. */
 type AlmacenDocumentos = Pick<PuertoAlmacenAnexos, "leer">;
 
 /** Sin `raiz`, no hay ficheros. */

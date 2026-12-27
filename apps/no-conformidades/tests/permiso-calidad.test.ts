@@ -6,6 +6,7 @@ import { registrarAltaProyecto } from "../src/server/alta-proyecto.js";
 import { registrarAuditorias } from "../src/server/auditorias.js";
 import { registrarControlEficacia } from "../src/server/control-eficacia.js";
 import type { Database } from "../src/server/db.js";
+import { registrarEscrituraDocumentos } from "../src/server/documentos-proyecto.js";
 import { registrarEdicionProyecto } from "../src/server/edicion-proyecto.js";
 import { registrarFichaProyecto } from "../src/server/ficha-proyecto.js";
 import type { Identidad } from "../src/server/identidad.js";
@@ -26,6 +27,10 @@ const RUTAS = [
   "POST /api/nc-proyecto/1/acciones/1/tareas",
   "PUT /api/nc-proyecto/1/tareas/1",
   "/api/nc-proyecto/1/tareas/1/edicion",
+  "POST /api/nc-proyecto/1/documentos",
+  "POST /api/nc-proyecto/1/tareas/1/documentos",
+  "PUT /api/nc-proyecto/1/documentos/1",
+  "DELETE /api/nc-proyecto/1/documentos/1",
   "/api/nc-proyecto/1/vinculada",
   "POST /api/nc-proyecto/1/vinculada",
   "/api/expedientes",
@@ -67,9 +72,13 @@ async function pedir(ruta: string, identidad?: object) {
   registrarNotasBorradoProyecto(app, db as Kysely<Database>);
   registrarAccionesProyecto(app, db as Kysely<Database>);
   registrarTareasProyecto(app, db as Kysely<Database>);
+  registrarEscrituraDocumentos(app, db as Kysely<Database>, undefined);
   registrarAuditorias(app, db as Kysely<Database>, "/no-existe");
   registrarSeguimiento(app, db as Kysely<Database>);
-  const { statusCode } = await app.inject({ method: method as "GET" | "POST" | "PUT", url });
+  const { statusCode } = await app.inject({
+    method: method as "GET" | "POST" | "PUT" | "DELETE",
+    url,
+  });
   await app.close();
   expect(tocada).toBe(false);
   return statusCode;
