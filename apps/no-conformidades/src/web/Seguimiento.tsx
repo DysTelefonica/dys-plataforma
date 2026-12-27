@@ -13,6 +13,7 @@ import {
 } from "../shared/seguimiento";
 import {
   ErrorApi,
+  fetchExcelTareas,
   fetchInicialSeguimiento,
   fetchOpcionesNc,
   fetchOpcionesNcAuditoria,
@@ -20,10 +21,10 @@ import {
 } from "./api";
 import { Celda, Estado } from "./BuscarTabla";
 import { conNombre, diasDesde, fecha } from "./definir-busqueda";
+import { useExportarExcel } from "./ExportarExcel";
 import { EstadoTarea, Pestanas } from "./FichaPartes";
 import { conmigo } from "./filtros-nc";
 import { Icon } from "./Icon";
-import { Proximamente } from "./Proximamente";
 import { SesionCaducada } from "./SesionCaducada";
 
 type Lista = "tareas" | "revision";
@@ -302,6 +303,12 @@ export function Seguimiento({
     ambito === "auditoria" && lista === "tareas"
       ? ESTADOS.tareas.toSpliced(-1, 0, { valor: "IRREGULAR", texto: "Estado irregular" })
       : ESTADOS[lista];
+  // Todas las de los filtros, no solo la página que se ve.
+  const excel = useExportarExcel(() => {
+    const p = new URLSearchParams(pt);
+    p.delete("page");
+    return fetchExcelTareas(p);
+  });
   const pasar = (a: number) => cambiar({ [`pagina-${lista}`]: String(a) });
 
   const contenido = (
@@ -397,10 +404,9 @@ export function Seguimiento({
             </p>
           )}
         </div>
-        {!enRevision && (
-          <div className="acciones">
-            <Proximamente texto="Exportar a Excel" icono="file" />
-          </div>
+        {/* El Access no exporta las tareas de auditoría. */}
+        {ambito === "proyecto" && !enRevision && (
+          <div className="acciones">{excel.boton((tareas.data?.total ?? 0) > 0)}</div>
         )}
       </div>
       {caducada || estado === 401 ? (
@@ -425,6 +431,7 @@ export function Seguimiento({
           </p>
         )
       )}
+      {excel.aviso}
       <Pestanas
         nombre="Qué está pendiente"
         elegida={enRevision ? 1 : 0}
