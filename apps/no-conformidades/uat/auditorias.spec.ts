@@ -90,7 +90,7 @@ test(titulo("AU03"), async ({ page: p, abrirConBase }) => {
   const casos: [string, string, number[]][] = [
     ["Descripción, causa, acciones o tareas", "Tarea de prueba 2", [1]],
     ["Estado", "Cerrada", [2, 4]],
-    ["Responsable de implantación", "Persona Prueba02", [1, 2, 3, 4, 5]],
+    ["Responsable de implantación", "Persona Prueba03", [2]],
     ["Descripción", "descripcion de prueba de la nc de auditoria 4.", [4]],
     ["Tipo", "Observación", [2, 5]],
     ["Con control de eficacia", "Sí", [4]],
