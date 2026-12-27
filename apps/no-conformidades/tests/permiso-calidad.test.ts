@@ -7,12 +7,14 @@ import type { Database } from "../src/server/db.js";
 import { registrarEdicionProyecto } from "../src/server/edicion-proyecto.js";
 import { registrarFichaProyecto } from "../src/server/ficha-proyecto.js";
 import type { Identidad } from "../src/server/identidad.js";
+import { registrarNotasBorradoProyecto } from "../src/server/notas-borrado-proyecto.js";
 import { registrarSeguimiento } from "../src/server/seguimiento.js";
 
 const RUTAS = [
   "/api/nc-proyecto/1/historial",
   "/api/nc-proyecto/alta/opciones",
   "/api/nc-proyecto/1/edicion",
+  "/api/nc-proyecto/1/vinculadas",
   "/api/expedientes",
   "/api/auditorias",
   "/api/nc-auditoria",
@@ -46,6 +48,7 @@ async function pedir(url: string, identidad?: object) {
   registrarFichaProyecto(app, db as Kysely<Database>);
   registrarAltaProyecto(app, db as Kysely<Database>);
   registrarEdicionProyecto(app, db as Kysely<Database>);
+  registrarNotasBorradoProyecto(app, db as Kysely<Database>);
   registrarAuditorias(app, db as Kysely<Database>, "/no-existe");
   registrarSeguimiento(app, db as Kysely<Database>);
   const { statusCode } = await app.inject(url);
