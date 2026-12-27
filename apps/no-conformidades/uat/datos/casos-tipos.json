@@ -1,0 +1,66 @@
+[
+  {
+    "id": "TI01",
+    "area": "Tipos",
+    "audiencia": "usuario",
+    "titulo": "Ver los tipos y añadir uno",
+    "criterio": "DADA una persona de Calidad, CUANDO pulsa «Tipos» en el menú, ENTONCES ve cada tipo con cuántas no conformidades lo usan; CUANDO añade uno, ENTONCES se dice, sale en la lista y se puede elegir en el alta.",
+    "ref": "NC-017; src/web/Tipos.tsx"
+  },
+  {
+    "id": "TI02",
+    "area": "Tipos",
+    "audiencia": "usuario",
+    "titulo": "Cambiar el nombre de uno",
+    "criterio": "DADO un tipo que usa una no conformidad, CUANDO se le cambia el nombre, ENTONCES antes se dice que ella pasará a tener el nuevo, y después se dice que se ha cambiado y la lista lo enseña.",
+    "ref": "src/web/Tipos.tsx"
+  },
+  {
+    "id": "TI03",
+    "area": "Tipos",
+    "audiencia": "usuario",
+    "titulo": "Lo que no vale y lo que no se graba",
+    "criterio": "DADA la ventana de un tipo, CUANDO el nombre falta, es demasiado largo, ya está o no ha cambiado, ENTONCES el mensaje sale junto al campo; CUANDO no contesta el servidor o se cierra, ENTONCES lo escrito sigue o se pregunta; un doble clic graba una sola vez.",
+    "ref": "src/web/reglas-tipos.ts, src/web/Tipos.tsx"
+  },
+  {
+    "id": "TI04",
+    "area": "Tipos",
+    "audiencia": "usuario",
+    "titulo": "Otra persona lo cambia o lo elimina",
+    "criterio": "DADO un tipo abierto, CUANDO otra persona lo cambia antes, ENTONCES no se graba ni se elimina, y se dice quién, a qué hora y cómo se llama ahora, sin perder lo escrito; CUANDO lo elimina, ENTONCES se dice, con lo que se había escrito.",
+    "ref": "src/web/reglas-tipos.ts, src/web/Tipos.tsx"
+  },
+  {
+    "id": "TI05",
+    "area": "Tipos",
+    "audiencia": "usuario",
+    "titulo": "Eliminar uno",
+    "criterio": "DADO un tipo en uso, CUANDO se quiere eliminar, ENTONCES se dice cuántas lo usan y no se puede; con uno sin usar se pregunta antes, empezando en «Cancelar»; si no contesta el servidor o se empieza a usar mientras tanto, se dice que no se ha eliminado; si no, se elimina.",
+    "ref": "src/web/Tipos.tsx"
+  },
+  {
+    "id": "TI06",
+    "area": "Tipos",
+    "audiencia": "usuario",
+    "titulo": "Quien no puede cambiarlos",
+    "criterio": "DADO un técnico, CUANDO abre la dirección, ENTONCES se le dice que son solo de Calidad y los administradores, y el servidor contesta 403; quien ve como otra persona los abre y no puede grabar ni eliminar; quien actúa como otra persona graba, y la petición va confirmada.",
+    "ref": "src/web/App.tsx, src/web/FichaEditable.tsx"
+  },
+  {
+    "id": "TI07",
+    "area": "Tipos",
+    "audiencia": "usuario",
+    "titulo": "Cargando, sin ninguno y con fallos",
+    "criterio": "DADA la pantalla de tipos, CUANDO carga, falla, no hay ninguno o la sesión ha caducado, ENTONCES cada caso se dice; se puede reintentar, y lo escrito no se pierde.",
+    "ref": "src/web/Carga.tsx, src/web/Tipos.tsx"
+  },
+  {
+    "id": "TI08",
+    "area": "Tipos",
+    "audiencia": "usuario",
+    "titulo": "Los tipos en el móvil y con el teclado",
+    "criterio": "DADA una ventana de 390, 768 o 1366 píxeles, CUANDO se usa con el teclado, ENTONCES nada se sale por la derecha, ni con un nombre muy largo, el foco se ve y vuelve a su botón al cerrar la ventana.",
+    "ref": "src/web/styles.css, src/web/Formulario.tsx"
+  }
+]

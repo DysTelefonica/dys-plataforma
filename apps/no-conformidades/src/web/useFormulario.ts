@@ -21,6 +21,8 @@ export const LISTAS = [
   "opciones-nc-auditoria",
   "opciones-alta-auditoria",
   "ficha-nc-auditoria",
+  "tipos",
+  "indicadores",
 ];
 
 /**

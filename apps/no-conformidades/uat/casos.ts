@@ -6,9 +6,11 @@ import edicionFicha from "./datos/casos-edicion-ficha.json" with { type: "json" 
 import entrada from "./datos/casos-entrada.json" with { type: "json" };
 import escribirAuditorias from "./datos/casos-escribir-auditorias.json" with { type: "json" };
 import ficha from "./datos/casos-ficha.json" with { type: "json" };
+import indicadores from "./datos/casos-indicadores.json" with { type: "json" };
 import marco from "./datos/casos-marco.json" with { type: "json" };
 import menu from "./datos/casos-menu.json" with { type: "json" };
 import seguimiento from "./datos/casos-seguimiento.json" with { type: "json" };
+import tipos from "./datos/casos-tipos.json" with { type: "json" };
 import vinculada from "./datos/casos-vinculada.json" with { type: "json" };
 
 /** Los criterios de aceptación. Cada prueba lleva su `id` en el título y en sus evidencias. */
@@ -25,4 +27,6 @@ export const CASOS = [
   ...edicionFicha,
   ...vinculada,
   ...escribirAuditorias,
+  ...tipos,
+  ...indicadores,
 ];

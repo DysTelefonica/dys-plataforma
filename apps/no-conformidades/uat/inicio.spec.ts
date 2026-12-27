@@ -18,7 +18,7 @@ test(titulo("IN01"), async ({ page: p, abrirConBase }) => {
   await expect(area(p, "Auditorías").getByRole("link", { name: /^Seguimiento/ })).toContainText(
     "No tiene nada pendiente.",
   );
-  await expect(p.locator('.tarjeta[aria-disabled="true"]')).toHaveCount(2);
+  await expect(p.locator('.tarjeta[aria-disabled="true"]')).toHaveCount(0);
   await captura(p, "IN01", "-a-calidad");
   await p.setViewportSize({ width: 390, height: 844 });
   expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
