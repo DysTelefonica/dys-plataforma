@@ -15,8 +15,8 @@ Solo escriben Calidad y los administradores: a los demás, cualquier escritura e
 | `LANZADERA_JWKS`            | JSON con las claves públicas de la Lanzadera. Obligatoria fuera de `development` y `test`.                                                                                |
 | `DATABASE_URL`              | Cadena de conexión de PostgreSQL. Opcional: sin ella no hay búsqueda, alta, edición, «Ver como» ni «Actuar como».                                                         |
 | `ANEXOS_FS_RAIZ`            | Carpeta de los documentos: la «Anexos» del Access. El servidor necesita leer, escribir y borrar en ella. Opcional: sin ella los documentos no se descargan ni se cambian. |
-| `ANEXOS_MAX_MB`             | Tamaño máximo de un fichero, en MB, de 1 a 500. Por defecto, 50. Se lee entero en memoria, y el proxy de delante tiene que admitirlo.                                     |
-| `ANEXOS_AUDITORIAS_FS_RAIZ` | La de los de auditoría: la «Anexos Auditorias» del Access. Solo se lee.                                                                                                   |
+| `ANEXOS_MAX_MB`             | Tamaño máximo de un fichero, en MB, de 1 a 50. Por defecto, 50. Se lee entero en memoria, y el proxy de delante tiene que admitirlo.                                      |
+| `ANEXOS_AUDITORIAS_FS_RAIZ` | La de los de auditoría: la «Anexos Auditorias» del Access. Igual: también se escribe y se borra en ella.                                                                  |
 | `NODE_ENV`                  | Sin valor se trata como `production`.                                                                                                                                     |
 | `PORT`                      | Por defecto, 8000.                                                                                                                                                        |
 | `APP_COMMIT`                | Versión que devuelve `GET /api/healthz`.                                                                                                                                  |
@@ -96,6 +96,28 @@ De auditorías, solo para Calidad y administradores (contratos en `src/shared/au
 - `GET /api/nc-auditoria` y `GET /api/nc-auditoria/opciones`: la lista de sus no conformidades y los valores de los filtros, como las de proyecto.
 - `GET /api/nc-auditoria/:id` y sus tres históricos (`/:id/historial`, `/acciones/:id/historial` y `/tareas/:id/historial`): la ficha de una, como la de proyecto.
 - `GET /api/nc-auditoria/documentos/:id`: descarga el fichero de un documento de auditoría, como el de proyecto.
+
+Crear, cambiar y eliminar una auditoría, y sus documentos propios, también solo para Calidad y administradores (contratos en `src/shared/edicion-auditoria.ts` y `src/shared/documentos-proyecto.ts`). Lo guardado, y cuántas no conformidades y documentos tiene, sale de `GET /api/auditorias`. No se anotan en ningún histórico.
+
+- `POST /api/auditorias`, con `tipo` («Interna» o «Externa»), `fechaInicio` y `fechaFin` (AAAA-MM-DD): responde 201 con su `id` y su `nombre`, el año de inicio y el tipo. Lo que falta o no vale, 400 con todo en `campos`.
+- `PUT /api/auditorias/:id`, con `base` (los tres campos que se miraban; lo que no tiene valor, `""`) y `valores`: responde 200 igual. Si no hay cambios, 409. Si cambiaría el nombre, que es el de la carpeta de sus documentos, y tiene alguno, propio, de sus no conformidades o de sus tareas, 409.
+- `DELETE` en la misma ruta, con `base`: responde 200 con `ficherosNoEliminados` y `aviso`. Borra la auditoría, sus documentos y los ficheros de estos; la carpeta se queda. Los que no se pueden borrar, o usa otro documento, se cuentan y `aviso` lo dice. Si tiene alguna no conformidad, también borrada, 409. Si tiene ficheros y falta la carpeta de anexos, 503.
+- `POST /api/auditorias/:id/documentos` y `PUT` y `DELETE /api/auditorias/:id/documentos/:documento`: como los de proyecto. El título no se repite entre los propios de la auditoría.
+
+Si ya no es lo guardado, 409 con `codigo: "cambiada"` y lo que hay ahora; `quien` y `cuando` van a `null`.
+
+Lo que se escribe en una no conformidad de auditoría, también solo para Calidad y administradores (contratos en `src/shared/escritura-nc-auditoria.ts`). Todavía no tiene pantalla:
+
+- `GET /api/nc-auditoria/alta/opciones`: los tipos, los puntos de la norma y las personas que se ofrecen como responsables de la implantación. El punto y el responsable también se pueden escribir a mano.
+- `POST /api/auditorias/:id/nc`: la crea en la auditoría `:id` con el número siguiente de su tipo y responde 201 con su `id`, su `numero` y su `tipo`. Lo que falta o no vale, 400 con todo en `campos`. Un punto de la norma nuevo se añade a la lista.
+- `GET /api/nc-auditoria/:id/edicion`: su `auditoria`, su `numero` y los campos del alta como están guardados (`valores`).
+- `PUT /api/nc-auditoria/:id`, con `base` y `valores`: como la edición de una de proyecto. Responde 200 con el `id`, el `numero`, el `tipo`, `estadoAntes` y `estado`. Si cambia el tipo, toma el número siguiente del nuevo; si ella o alguna de sus tareas tiene documentos, no se puede cambiar: 409. Si deja de requerir acciones, queda cerrada en su fecha de apertura; las acciones que tuviera se conservan.
+- `PUT /api/nc-auditoria/:id/control-eficacia`, `PUT` y `DELETE /api/nc-auditoria/:id/nota`, y `POST` y `DELETE /api/nc-auditoria/:id/borrado`: como los de proyecto, con la respuesta de la edición.
+- `POST /api/nc-auditoria/:id/acciones`, `PUT /api/nc-auditoria/:id/acciones/:accion` y `GET` en `.../:accion/edicion`: como los de proyecto, pero sin `huella`: no se borran. El responsable es obligatorio: el `valor` de uno de los de `alta/opciones` o el de la implantación, que es el que se guarda en el alta si no llega ninguno.
+- `POST /api/nc-auditoria/:id/acciones/:accion/tareas`, `PUT /api/nc-auditoria/:id/tareas/:tarea` y `GET` en `.../:tarea/edicion`: como los de proyecto, también con la evidencia a la vez y con la replanificación, y también sin `huella`.
+- `POST /api/nc-auditoria/:id/documentos` y `/tareas/:tarea/documentos`, y `PUT` y `DELETE /api/nc-auditoria/:id/documentos/:documento`: como los de proyecto. Los ficheros van en la carpeta de su no conformidad o de su tarea, dentro de la de la auditoría, y se crean si faltan. La comparten las del mismo número: el fichero que usa otro documento de esa carpeta no se borra.
+
+Al dar de alta una acción o una tarea, el 201 lleva su `id` y su `numero` y, de la no conformidad, el `tipo`, `estadoAntes` y `estado`. A una que no requiere acciones también se le pueden añadir, como en el Access, y sigue cerrada. Borrar acciones y tareas todavía no se puede.
 
 Las pantallas están en `/nc/auditorias`, `/nc/nc-auditoria` y `/nc/nc-auditoria/<id>`.
 

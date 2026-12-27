@@ -29,7 +29,7 @@ import { dia } from "./nc-proyecto.js";
 
 const RUTA = "/api/nc-auditoria";
 
-const AUDITORIA: Origen = {
+export const AUDITORIA: Origen = {
   nc: "tbnoconformidadesauditoria",
   acciones: "tbncauditoriaaccioncorrectivas",
   tareas: "tbncauditoriaaccionesrealizadas",
@@ -42,6 +42,17 @@ const AUDITORIA: Origen = {
   // Se guarda el nombre, aunque alguna fila puede llevar el usuario de red (ARAuditoria.cls:40-60).
   persona: (columna) => sql<string>`coalesce(nullif(${nombreDe(columna)}, ''), ${columna}, '')`,
 };
+
+/** A la NC «n» le falta algún dato general (NCAuditoria.cls:688-745). */
+export const FALTA_GENERAL_AUDITORIA = faltaAlguno([
+  sql`n.tipo`,
+  sql`n.requiereaccioncorrectiva`,
+  sql`n.descripcion`,
+  sql`n.causaraiz`,
+  sql`n.puntonorma`,
+  sql`n.responsableimplantacion`,
+  sql`n.requierecontroleficacia`,
+]);
 
 type Cabecera = Omit<
   FichaNcAuditoria,
@@ -64,16 +75,7 @@ async function leerCabecera(db: Kysely<Database>, id: number, hoy: string) {
       ${texto(sql`n.requierecontroleficacia`)} AS "requiereControl",
       CASE WHEN sincontrol THEN ${texto(sql`n.motivonorequierecontroleficacia`)} ELSE '' END
         AS "motivoNoRequiere",
-      -- NCAuditoria.cls:688-745.
-      ${faltaAlguno([
-        sql`n.tipo`,
-        sql`n.requiereaccioncorrectiva`,
-        sql`n.descripcion`,
-        sql`n.causaraiz`,
-        sql`n.puntonorma`,
-        sql`n.responsableimplantacion`,
-        sql`n.requierecontroleficacia`,
-      ])} AS "faltaGeneral",
+      ${FALTA_GENERAL_AUDITORIA} AS "faltaGeneral",
       ${FALTA_EFICACIA} AS "faltaEficacia",
       -- Sin acción correctiva no hay control de eficacia; el Access lo deja abierto y dice «Sí».
       CASE WHEN NOT sincontrol AND NOT sinaccion THEN json_build_object(

@@ -20,7 +20,7 @@ const NO_EXISTE = "El documento no existe o ya no está.";
 const SIN_FICHERO = "El fichero de este documento no está en la carpeta de anexos.";
 const NO_LEIDO = "No se ha podido leer el fichero de este documento.";
 
-/** Aquí solo se lee: en la de proyecto escribe fichero-proyecto.ts, y en la de auditoría, nadie. */
+/** Aquí solo se lee: escribe fichero-proyecto.ts. */
 type AlmacenDocumentos = Pick<PuertoAlmacenAnexos, "leer">;
 
 /** Sin `raiz`, no hay ficheros. */
@@ -28,24 +28,15 @@ const crearAlmacen = (raiz: string | undefined): AlmacenDocumentos | undefined =
   raiz === undefined ? undefined : adaptadorAnexosFs(raiz);
 
 /** Los de una NC de proyecto y sus tareas: todos juntos, en «Anexos» (DocumentoProyecto.cls:66). */
-const PROYECTO = sql`SELECT coalesce(d.nombreanexo, '') AS archivo, '' AS carpeta
+const PROYECTO = sql`SELECT coalesce(d.nombreanexo, '') AS archivo, '{}'::text[] AS carpetas
   FROM noconformidades_legacy.tbncdocumentos d`;
 
 /** `Format(numero, "00")`. */
 const dosCifras = (numero: RawBuilder<unknown>) =>
   sql`CASE WHEN length(${numero}) = 1 THEN '0' || ${numero} ELSE ${numero} END`;
 
-/**
- * Los de auditoría: una carpeta por auditoría y, dentro, `NCnn` y `ARnn` (DocumentoAuditoria.cls:312-380). Las tareas
- * del mismo número comparten carpeta aunque sean de otra acción, y las NC, aunque sean de otro tipo.
- */
-const AUDITORIA = sql`SELECT coalesce(d.nombreanexo, '') AS archivo,
-    ${NOMBRE} || '/' || CASE
-      WHEN d.idauditoria IS NOT NULL THEN ''
-      WHEN d.idnoconformidad IS NOT NULL THEN 'NC' || ${dosCifras(sql`n.numero`)} || '/'
-      ELSE 'NC' || ${dosCifras(sql`n.numero`)} || '/AR' || ${dosCifras(sql`t.naccion::text`)} || '/'
-    END AS carpeta
-  FROM noconformidades_legacy.tbdocumentosauditorias d
+/** Los documentos «d» de una auditoría «au»: los propios, los de sus NC «n» y los de sus tareas «t». */
+export const DE_AUDITORIA = sql`FROM noconformidades_legacy.tbdocumentosauditorias d
   LEFT JOIN noconformidades_legacy.tbncauditoriaaccionesrealizadas t
     ON t.idaccionrealizada = d.idaccionrealizada
   LEFT JOIN noconformidades_legacy.tbncauditoriaaccioncorrectivas a USING (idaccioncorrectiva)
@@ -53,6 +44,19 @@ const AUDITORIA = sql`SELECT coalesce(d.nombreanexo, '') AS archivo,
     ON n.id = coalesce(d.idnoconformidad, a.id)
   LEFT JOIN noconformidades_legacy.tbauditorias au
     ON au.idauditoria = coalesce(d.idauditoria, n.idauditoria)`;
+
+const CARPETA_NC = sql`'NC' || ${dosCifras(sql`n.numero`)}`;
+/**
+ * Las carpetas de un documento de `DE_AUDITORIA`, de fuera adentro: una por auditoría y, dentro, `NCnn` y `ARnn`
+ * (DocumentoAuditoria.cls:312-380). Las tareas del mismo número comparten carpeta aunque sean de otra acción, y las NC,
+ * aunque sean de otro tipo. Un nombre que no se puede saber es nulo.
+ */
+export const CARPETAS = sql<(string | null)[]>`CASE
+  WHEN d.idauditoria IS NOT NULL THEN ARRAY[${NOMBRE}]
+  WHEN d.idnoconformidad IS NOT NULL THEN ARRAY[${NOMBRE}, ${CARPETA_NC}]
+  ELSE ARRAY[${NOMBRE}, ${CARPETA_NC}, 'AR' || ${dosCifras(sql`t.naccion::text`)}] END`;
+const AUDITORIA = sql`SELECT coalesce(d.nombreanexo, '') AS archivo, ${CARPETAS} AS carpetas
+  ${DE_AUDITORIA}`;
 
 function registrar(
   app: FastifyInstance,
@@ -65,16 +69,16 @@ function registrar(
     if (!db || !almacen) return reply.code(503).send({ error: SIN_ALMACEN });
     const id = idSchema.safeParse((request.params as { id: string }).id);
     if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
-    const { rows } = await sql<{ archivo: string; carpeta: string | null }>`
+    const { rows } = await sql<{ archivo: string; carpetas: (string | null)[] }>`
       ${consulta} WHERE d.iddocumento = ${id.data}`.execute(db);
     const documento = rows[0];
     if (!documento) return reply.code(404).send({ error: NO_EXISTE });
     // La carpeta y el nombre salen de la base, nunca de la petición.
-    const { archivo, carpeta } = documento;
-    if (carpeta === null) return reply.code(404).send({ error: SIN_FICHERO });
+    const { archivo, carpetas } = documento;
+    if (carpetas.includes(null)) return reply.code(404).send({ error: SIN_FICHERO });
     let leido: Awaited<ReturnType<AlmacenDocumentos["leer"]>>;
     try {
-      leido = await almacen.leer(`${carpeta}${archivo}`);
+      leido = await almacen.leer([...carpetas, archivo].join("/"));
     } catch (error) {
       if (!(error instanceof ErrorAlmacenAnexos)) throw error;
       if (error.causa === "no-existe" || error.causa === "clave-invalida") {

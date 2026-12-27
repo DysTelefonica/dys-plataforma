@@ -1,3 +1,4 @@
+import { stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import type { ReadableStream } from "node:stream/web";
 import {
@@ -17,22 +18,27 @@ import type { FichaNc } from "../shared/ficha-proyecto.js";
 import type { Database } from "./db.js";
 import { SIN_ALMACEN } from "./documentos.js";
 import { PETICION_NO_VALIDA, type Respuesta, rechazo } from "./edicion-proyecto.js";
+import { tabla } from "./ficha-comun.js";
 import type { EntradaHistorial } from "./historial.js";
 
 /*
- * El fichero de un documento de proyecto: cómo llega, cómo se comprueba y cómo se guarda con su fila. Lo comparten los
- * documentos (documentos-proyecto.ts) y la evidencia de una tarea (tareas-proyecto.ts). «DP» es DocumentoProyecto.cls y
- * «DO», DocumentoProyectoOperaciones.cls, del código del Access.
+ * El fichero de un documento: cómo llega, cómo se comprueba y cómo se guarda con su fila. Lo comparten los documentos de
+ * una NC (documentos-proyecto.ts), la evidencia de una tarea (tareas-proyecto.ts) y, salvo la fila, los de una auditoría
+ * (edicion-auditoria.ts). Lo que cambia si la NC es de auditoría está en fichero-auditoria.ts. «DP» es
+ * DocumentoProyecto.cls y «DO», DocumentoProyectoOperaciones.cls, del código del Access.
  */
 
 const NO_GUARDADO = "No se ha podido guardar el fichero. No se ha cambiado nada.";
 /** Lo que puede ocupar lo demás del formulario: lo mismo que Fastify admite en un JSON. */
 const RESTO_DEL_FORMULARIO = 1024 * 1024;
 
-/** La carpeta «Anexos» del Access, donde están todos juntos (DP:66). */
+/** La carpeta «Anexos» del Access, donde están todos juntos (DP:66), o la «Anexos Auditorias», con una por auditoría. */
 export type Carpeta = { raiz: string; almacen: PuertoAlmacenAnexos; maxBytes: number };
 export const abrirCarpeta = (raiz: string | undefined, maxBytes: number): Carpeta | undefined =>
   raiz === undefined ? undefined : { raiz, almacen: adaptadorAnexosFs(raiz), maxBytes };
+export const estaMontada = async (carpeta: Carpeta | undefined): Promise<boolean> =>
+  carpeta !== undefined &&
+  (await stat(carpeta.raiz).catch(() => undefined))?.isDirectory() === true;
 
 /**
  * Las rutas de `rutas` admiten además `multipart/form-data`: su cuerpo es un `FormData`. Lo lee Node, sin dependencias,
@@ -74,22 +80,30 @@ export function partesDe(nombre: string): { base: string; extension: string } {
 /** De quién es un documento: de la NC (`idnc`) o de una tarea (`idar`), como en su histórico. */
 export type Dueno = { de: Extract<EntradaHistorial["de"], "idnc" | "idar">; id: number };
 
+/** La columna que dice de quién es un documento. */
+export const COLUMNA = {
+  idnc: "idnoconformidad",
+  idar: "idaccionrealizada",
+  auditoria: "idauditoria",
+} as const;
+type TablaDocumentos = "tbncdocumentos" | "tbdocumentosauditorias";
+
 /** Lo que no vale del título y del fichero, si llega. `propio` es el documento que se cambia. */
 export async function comprobarDocumento(
   trx: Transaction<Database>,
-  { de, id }: Dueno,
+  { de, id }: { de: keyof typeof COLUMNA; id: number },
   titulo: string,
   fichero?: File,
   propio = 0,
+  donde: TablaDocumentos = "tbncdocumentos",
 ): Promise<RechazoDocumento["campos"]> {
   const campos: RechazoDocumento["campos"] = {};
   if (titulo === "") campos.titulo = MENSAJES_DOCUMENTO.sinTitulo;
   else if (titulo.length > 255) campos.titulo = MENSAJES_DOCUMENTO.largo;
   else {
-    // DO:97-105: entre los de la NC o entre los de la tarea, sin distinguir mayúsculas.
-    const columna = de === "idnc" ? "idnoconformidad" : "idaccionrealizada";
-    const { rows } = await sql`SELECT 1 FROM noconformidades_legacy.tbncdocumentos
-      WHERE ${sql.ref(columna)} = ${id} AND iddocumento <> ${propio}
+    // DO:97-105 y DocumentoAuditoriaOperaciones.cls:268-281: entre los del mismo dueño, sin distinguir mayúsculas.
+    const { rows } = await sql`SELECT 1 FROM ${tabla(donde)}
+      WHERE ${sql.ref(COLUMNA[de])} = ${id} AND iddocumento <> ${propio}
         AND lower(documento) = lower(${titulo})`.execute(trx);
     if (rows.length > 0) campos.titulo = MENSAJES_DOCUMENTO.repetido;
   }
@@ -99,16 +113,25 @@ export async function comprobarDocumento(
   return campos;
 }
 
-/** Solo un nombre de la propia carpeta: con otra cosa, falla. Los enlaces los rechaza el almacén. */
-function exigirNombre(nombre: string): void {
-  if (tramosDeClave(nombre).length > 1) {
+/** Un nombre o, si hay unas dentro de otras, uno por cada una. */
+type Subcarpeta = string | string[];
+
+/**
+ * Solo un nombre de la propia carpeta o de su `subcarpeta`, que son otros nombres: con otra cosa, también si alguno está
+ * vacío, falla. Los enlaces los rechaza el almacén.
+ */
+function claveDe(nombre: string, subcarpeta: Subcarpeta = []): string {
+  const tramos = [subcarpeta, nombre].flat();
+  if (tramos.some((tramo) => tramosDeClave(tramo).length > 1)) {
     throw new ErrorAlmacenAnexos("clave-invalida", "El nombre del anexo lleva una carpeta.");
   }
+  return tramos.join("/");
 }
-export async function borrarFichero({ almacen }: Carpeta, nombre: string): Promise<void> {
-  exigirNombre(nombre);
-  await almacen.borrar(nombre);
-}
+export const borrarFichero = async (
+  { almacen }: Carpeta,
+  nombre: string,
+  subcarpeta?: Subcarpeta,
+): Promise<void> => almacen.borrar(claveDe(nombre, subcarpeta));
 
 export type Documento = FichaNc["documentos"][number];
 /** Reserva la fila y escribe el fichero, ya comprobados. Devuelve el documento y lo que hay que anotar. */
@@ -120,41 +143,95 @@ export type GuardarDocumento = (
   fichero: File,
 ) => Promise<{ documento: Documento; entrada: Omit<EntradaHistorial, "persona"> }>;
 
+type Escrito = { id: number; nombre: string; subcarpeta?: Subcarpeta | undefined };
+
 /** Borra el fichero que se acaba de escribir, salvo que su fila haya quedado confirmada aunque se avisara de un fallo. */
 async function deshacer(
   carpeta: Carpeta,
   db: Kysely<Database>,
   log: FastifyBaseLogger,
-  { id, nombre }: { id: number; nombre: string },
+  donde: TablaDocumentos,
+  { id, nombre, subcarpeta }: Escrito,
 ): Promise<void> {
   try {
-    const { rows } = await sql`SELECT 1 FROM noconformidades_legacy.tbncdocumentos
+    const { rows } = await sql`SELECT 1 FROM ${tabla(donde)}
       WHERE iddocumento = ${id}`.execute(db);
-    if (rows.length === 0) await borrarFichero(carpeta, nombre);
+    if (rows.length === 0) await borrarFichero(carpeta, nombre, subcarpeta);
   } catch (error) {
     log.error({ err: error, documento: id }, "Orphan document file could not be removed");
   }
 }
+
+/** Escribe el fichero, ya comprobado, de la fila `id`. Si ya hay uno con ese nombre, falla sin tocarlo. */
+export type Almacenar = (
+  id: number,
+  nombre: string,
+  fichero: File,
+  subcarpeta?: Subcarpeta,
+) => Promise<void>;
 
 /**
  * Una escritura que guarda un fichero dentro de su transacción (D-39): la fila, el fichero, el histórico y la
  * confirmación, en ese orden. Si algo falla después de escribirlo, también al confirmar, se borra ese fichero y ninguno
  * más. Si el proceso muere en medio queda un fichero sin fila: no estorba, porque su nombre no se repite.
  */
-export async function conFichero(
+export async function almacenando(
   carpeta: Carpeta | undefined,
   db: Kysely<Database>,
   log: FastifyBaseLogger,
   fichero: File | undefined,
-  escritura: (guardar: GuardarDocumento) => Promise<Respuesta>,
+  donde: TablaDocumentos,
+  escritura: (almacenar: Almacenar) => Promise<Respuesta>,
 ): Promise<Respuesta> {
   if (!carpeta) return rechazo(503, SIN_ALMACEN);
   if (fichero && fichero.size > carpeta.maxBytes) {
     return rechazo(413, MENSAJES_DOCUMENTO.demasiadoGrande(carpeta.maxBytes));
   }
-  let escrito: { id: number; nombre: string } | undefined;
+  let escrito: Escrito | undefined;
+  try {
+    return await escritura(async (id, nombre, elegido, subcarpeta) => {
+      const contenido = Readable.fromWeb(elegido.stream() as ReadableStream);
+      await carpeta.almacen.guardar(claveDe(nombre, subcarpeta), contenido);
+      escrito = { id, nombre, subcarpeta };
+    });
+  } catch (error) {
+    if (escrito) await deshacer(carpeta, db, log, donde, escrito);
+    if (!(error instanceof ErrorAlmacenAnexos)) throw error;
+    log.error({ err: error, causa: error.causa }, "Document file could not be written");
+    return error.causa === "raiz-inexistente"
+      ? rechazo(503, SIN_ALMACEN)
+      : rechazo(502, NO_GUARDADO);
+  }
+}
 
-  const guardar: GuardarDocumento = async (trx, nc, dueno, titulo, elegido) => {
+/**
+ * El nombre del fichero como lo entiende Windows: sin carpeta, mayúsculas ni los puntos y espacios del final. Una tilde
+ * se puede guardar de dos formas: aquí son la misma.
+ */
+export const comparable = (columna: unknown) =>
+  sql`lower(regexp_replace(regexp_replace(normalize(${columna}, NFC), '^.*[\\\\/]', ''), '[. ]+$', ''))`;
+
+/** Lo que cambia entre los documentos de una NC de proyecto y los de una de auditoría. */
+export type ClaseDocumentos = {
+  tabla: TablaDocumentos;
+  /** Cómo acaban los títulos de su histórico. */
+  deQue: string;
+  /** Lo que se bloquea antes que la NC cuando se escribe o se borra un fichero. */
+  bloquear(trx: Transaction<Database>, nc: number): Promise<void>;
+  /** Crea la fila, ya comprobada, y dice cómo se llama su fichero, sin la extensión, y dónde va. */
+  crear(trx: Transaction<Database>, nc: number, dueno: Dueno, titulo: string): Promise<Escrito>;
+  /** Con su fila todavía: las carpetas de su fichero, de fuera adentro. */
+  ubicar(trx: Transaction<Database>, id: number): Promise<string[]>;
+  /** Con su fila ya eliminada y confirmada: si otro documento usa ese fichero de esas carpetas. */
+  estaCompartido(db: Kysely<Database>, nombre: string, carpetas: string[]): Promise<boolean>;
+};
+
+export const DOCUMENTOS_PROYECTO: ClaseDocumentos = {
+  tabla: "tbncdocumentos",
+  deQue: "Proyecto",
+  // Todos están en la misma carpeta: no depende de nada que pueda cambiar.
+  bloquear: async () => undefined,
+  crear: async (trx, nc, dueno, titulo) => {
     const tarea = dueno.de === "idar" ? dueno.id : null;
     // DO:226-238: el de una tarea no lleva `idnoconformidad`.
     const { rows } = await sql<{ id: number; codigo: string }>`
@@ -169,28 +246,45 @@ export async function conFichero(
     const { id, codigo } = rows[0];
     // DP:219 y 266, con el identificador en vez del ordinal: no se repite. La «w» hace que el Access no lo tome por uno.
     const deTarea = tarea === null ? "" : `_AR${String(tarea).padStart(4, "0")}`;
-    const nombre = `${codigo}${deTarea}_w${id}.${partesDe(elegido.name).extension}`;
-    await sql`UPDATE noconformidades_legacy.tbncdocumentos SET nombreanexo = ${nombre}
-      WHERE iddocumento = ${id}`.execute(trx);
-    exigirNombre(nombre);
-    // Si ya hay uno con ese nombre, falla sin tocarlo.
-    const contenido = Readable.fromWeb(elegido.stream() as ReadableStream);
-    await carpeta.almacen.guardar(nombre, contenido);
-    escrito = { id, nombre };
-    // DO:244-246: solo el título, pero aquí sí consta de qué NC o tarea es (D-41).
-    const que = tarea === null ? "NC" : "AR";
-    const entrada = { ...dueno, titulo: `Alta de Documento de ${que} de Proyecto`, linea: null };
-    return { documento: { id, titulo, archivo: nombre }, entrada };
-  };
+    return { id, nombre: `${codigo}${deTarea}_w${id}` };
+  },
+  ubicar: async () => [],
+  /*
+   * Lo usa otro documento, de proyecto o de auditoría. Los de auditoría están en otra carpeta configurada, pero desde aquí
+   * no se puede saber si las dos son la misma o si una ruta guardada lleva de una a otra: basta con que coincida el nombre.
+   * Equivocarse así deja un fichero de más; al revés, borraría el de otro.
+   */
+  estaCompartido: async (db, nombre) => {
+    const { rows } = await sql<{ compartido: boolean }>`SELECT EXISTS (
+        SELECT 1 FROM noconformidades_legacy.tbncdocumentos d
+        WHERE ${comparable(sql`d.nombreanexo`)} = ${comparable(sql`${nombre}::text`)}
+      ) OR EXISTS (
+        SELECT 1 FROM noconformidades_legacy.tbdocumentosauditorias d
+        WHERE ${comparable(sql`d.nombreanexo`)} = ${comparable(sql`${nombre}::text`)}
+      ) AS compartido`.execute(db);
+    return rows[0]?.compartido === true;
+  },
+};
 
-  try {
-    return await escritura(guardar);
-  } catch (error) {
-    if (escrito) await deshacer(carpeta, db, log, escrito);
-    if (!(error instanceof ErrorAlmacenAnexos)) throw error;
-    log.error({ err: error, causa: error.causa }, "Document file could not be written");
-    return error.causa === "raiz-inexistente"
-      ? rechazo(503, SIN_ALMACEN)
-      : rechazo(502, NO_GUARDADO);
-  }
-}
+/** Lo mismo, para un documento de una NC o de una tarea: `guardar` escribe también su fila. */
+export const conFichero = (
+  carpeta: Carpeta | undefined,
+  db: Kysely<Database>,
+  log: FastifyBaseLogger,
+  fichero: File | undefined,
+  { tabla: donde, deQue, crear }: ClaseDocumentos,
+  escritura: (guardar: GuardarDocumento) => Promise<Respuesta>,
+): Promise<Respuesta> =>
+  almacenando(carpeta, db, log, fichero, donde, (almacenar) =>
+    escritura(async (trx, nc, dueno, titulo, elegido) => {
+      const { id, nombre, subcarpeta } = await crear(trx, nc, dueno, titulo);
+      const archivo = `${nombre}.${partesDe(elegido.name).extension}`;
+      await sql`UPDATE ${tabla(donde)} SET nombreanexo = ${archivo}
+        WHERE iddocumento = ${id}`.execute(trx);
+      await almacenar(id, archivo, elegido, subcarpeta);
+      // DO:244-246: solo el título, pero aquí sí consta de qué NC o tarea es (D-41). En auditoría, el Access no lo anota.
+      const que = dueno.de === "idnc" ? "NC" : "AR";
+      const entrada = { ...dueno, titulo: `Alta de Documento de ${que} de ${deQue}`, linea: null };
+      return { documento: { id, titulo, archivo }, entrada };
+    }),
+  );
