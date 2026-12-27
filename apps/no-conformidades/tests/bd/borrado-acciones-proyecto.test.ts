@@ -8,6 +8,7 @@ import { createDb, type Database } from "../../src/server/db.js";
 import { sembrar } from "../../src/server/seed-datos.js";
 import { type FichaNc, fichaNcSchema } from "../../src/shared/ficha-proyecto.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
+import { enOrden } from "./orden.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 type Fila = Record<string, unknown>;
@@ -111,23 +112,57 @@ const BASE = {
   notas: "Nota",
 };
 const BASE_ACCION = { accion: "Acción", responsable: "prueba01", notas: "" };
-const borrarTarea = (nc: Id, tarea: Id, base: Base = BASE, quien?: Quien) =>
-  llamar("DELETE", `/api/nc-proyecto/${nc}/tareas/${tarea}`, { base }, quien);
-const borrarAccion = (nc: Id, accion: Id, tareas: number[], base: Base = {}, quien?: Quien) =>
+/** Lo que da su `/edicion`. */
+const edicion = async (nc: Id, que: "acciones" | "tareas", id: Id) =>
+  (await llamar("GET", `/api/nc-proyecto/${nc}/${que}/${id}/edicion`)).cuerpo;
+/** El de una acción, como va en el 409: con cada tarea entera. */
+const edicionConTareas = async (nc: Id, accion: Id) => {
+  const suya = await edicion(nc, "acciones", accion);
+  const tareas = suya.tareas.map(async (id: number) => ({
+    id,
+    ...(await edicion(nc, "tareas", id)),
+  }));
+  return { ...suya, tareas: await Promise.all(tareas) };
+};
+const HUELLA = `0-${"0".repeat(64)}`;
+/** Sin `huella` en `base`, la de ahora; una cualquiera si no se puede leer. */
+const conHuella = async (nc: Id, que: "acciones" | "tareas", id: Id, base: Base) =>
+  "huella" in base ? base : { huella: (await edicion(nc, que, id)).huella ?? HUELLA, ...base };
+const borrarTarea = async (nc: Id, tarea: Id, base: Base = {}, quien?: Quien) =>
+  llamar(
+    "DELETE",
+    `/api/nc-proyecto/${nc}/tareas/${tarea}`,
+    { base: { ...BASE, ...(await conHuella(nc, "tareas", tarea, base)) } },
+    quien,
+  );
+const borrarAccion = async (nc: Id, accion: Id, base: Base = {}, quien?: Quien) =>
   llamar(
     "DELETE",
     `/api/nc-proyecto/${nc}/acciones/${accion}`,
-    { base: { ...BASE_ACCION, tareas, ...base } },
+    { base: { ...BASE_ACCION, ...(await conHuella(nc, "acciones", accion, base)) } },
     quien,
   );
 const editarTarea = (nc: Id, tarea: Id, valores: object, quien?: Quien) =>
   llamar(
     "PUT",
     `/api/nc-proyecto/${nc}/tareas/${tarea}`,
-    { base: BASE, valores: { ...BASE, ...valores } },
+    { base: BASE, valores: { ...BASE, ...valores }, motivo: "Motivo" },
     quien,
   );
 
+const cambiar = (tabla: string, clave: string, id: number, con: Fila) =>
+  db
+    .withTables<Record<string, Fila>>()
+    .updateTable(`noconformidades_legacy.${tabla}`)
+    .set(con)
+    .where(clave, "=", id)
+    .execute();
+const quitar = (tabla: string, clave: string, id: number) =>
+  db
+    .withTables<Record<string, Fila>>()
+    .deleteFrom(`noconformidades_legacy.${tabla}`)
+    .where(clave, "=", id)
+    .execute();
 const nuevoDocumento = (de: { nc?: number; tarea?: number }, documento: string) =>
   insertar("tbncdocumentos", "iddocumento", {
     idnoconformidad: de.nc,
@@ -252,32 +287,6 @@ const cambiada = (que: string, quien: string | null, ahora: object) => ({
   ...ahora,
 });
 
-/** Lanza las escrituras con algo bloqueado, cada una cuando la anterior ya espera: se atienden en ese orden. */
-const enOrden = async (
-  bloquear: (trx: Transaction<Database>) => Promise<unknown>,
-  escrituras: (() => ReturnType<typeof llamar>)[],
-) => {
-  const { lanzadas } = await db.transaction().execute(async (trx) => {
-    await bloquear(trx);
-    const peticiones: ReturnType<typeof llamar>[] = [];
-    for (const escritura of escrituras) {
-      peticiones.push(escritura());
-      await expect
-        .poll(
-          // Fuera de la transacción: dentro, esa vista no se actualiza.
-          async () =>
-            (
-              await sql<{ n: number }>`SELECT count(*)::int AS n FROM pg_stat_activity
-                WHERE datname = current_database() AND wait_event_type = 'Lock'`.execute(db)
-            ).rows[0]?.n,
-          { timeout: 20_000 },
-        )
-        .toBe(peticiones.length);
-    }
-    return { lanzadas: Promise.all(peticiones) };
-  });
-  return lanzadas;
-};
 const bloquearNc = (id: number) => (trx: Transaction<Database>) =>
   sql`SELECT 1 FROM noconformidades_legacy.tbnoconformidades
     WHERE idnoconformidad = ${id} FOR UPDATE`.execute(trx);
@@ -431,28 +440,32 @@ describe("borrar una tarea", () => {
 
   it("si ha cambiado, o sin la base entera, no se borra", async () => {
     const { id, tarea } = await conTarea();
-    const ahora = { valores: BASE };
     await seRechaza(
-      () => borrarTarea(id, tarea, { ...BASE, notas: "Otra" }),
+      () => borrarTarea(id, tarea, { notas: "Otra" }),
       409,
-      cambiada("esta tarea", null, ahora),
+      cambiada("esta tarea", null, await edicion(id, "tareas", tarea)),
     );
     const noVale = { error: "La petición no es válida.", campos: {} };
-    await seRechaza(() => borrarTarea(id, tarea, { tarea: "Tarea" }), 400, noVale);
+    await seRechaza(() => borrarTarea(id, tarea, { inicio: undefined }), 400, noVale);
+    await seRechaza(() => borrarTarea(id, tarea, { huella: undefined }), 400, noVale);
     const url = `/api/nc-proyecto/${id}/tareas/${tarea}`;
     await seRechaza(() => llamar("DELETE", url), 400, noVale);
   });
 
   it("si otra persona la edita antes, no se borra y se dice quién; si la edita después, ya no está", async () => {
     const editada = await conTarea();
-    const [edicion, borrado] = await enOrden(bloquearNc(editada.id), [
+    const { huella } = await edicion(editada.id, "tareas", editada.tarea);
+    const [guardada, borrado] = await enOrden(db, bloquearNc(editada.id), [
       () => editarTarea(editada.id, editada.tarea, { notas: "Otra" }, { sub: "4" }),
-      () => borrarTarea(editada.id, editada.tarea),
+      () => borrarTarea(editada.id, editada.tarea, { huella }),
     ]);
-    expect(edicion?.estado).toBe(200);
+    expect(guardada?.estado).toBe(200);
     expect(borrado).toEqual({
       estado: 409,
-      cuerpo: cambiada("esta tarea", "Persona Prueba04", { valores: { ...BASE, notas: "Otra" } }),
+      cuerpo: cambiada("esta tarea", "Persona Prueba04", {
+        ...(await edicion(editada.id, "tareas", editada.tarea)),
+        valores: { ...BASE, notas: "Otra" },
+      }),
     });
     const suya = (await filas("tbncaccionesrealizadas")).filter(
       (t) => t.idaccionrealizada === editada.tarea,
@@ -460,7 +473,7 @@ describe("borrar una tarea", () => {
     expect(suya).toMatchObject([{ notas: "Otra" }]);
 
     const borrada = await conTarea();
-    const [primero, segundo] = await enOrden(bloquearNc(borrada.id), [
+    const [primero, segundo] = await enOrden(db, bloquearNc(borrada.id), [
       () => borrarTarea(borrada.id, borrada.tarea),
       () => editarTarea(borrada.id, borrada.tarea, { notas: "Otra" }, { sub: "4" }),
     ]);
@@ -503,6 +516,28 @@ describe("los documentos que se conservan", () => {
   ])("si se repiten %s", async (_caso, deLaNc, deLaTarea, quedan) => {
     expect(await alBorrar(deLaNc, deLaTarea)).toEqual(quedan);
   });
+
+  it.each<[string, Fila, Fila]>([
+    ["la tarea", {}, { naccion: null }],
+    ["su acción", { naccion: null }, {}],
+  ])(
+    "si se repiten y %s no tiene número, se dice «sin número»",
+    async (_caso, enAccion, enTarea) => {
+      const id = await nuevaNc();
+      const accion = await nuevaAccion(id, enAccion);
+      const tarea = await nuevaTarea(accion, enTarea);
+      await nuevoDocumento({ nc: id }, "Acta");
+      const suyos = [
+        await nuevoDocumento({ tarea }, "Acta"),
+        await nuevoDocumento({ tarea }, "Acta"),
+      ];
+      expect((await borrarTarea(id, tarea)).estado).toBe(200);
+      expect(await Promise.all(suyos.map(documento))).toMatchObject([
+        { idnoconformidad: id, documento: "Acta (tarea sin número)" },
+        { idnoconformidad: id, documento: "Acta (tarea sin número, 2)" },
+      ]);
+    },
+  );
 
   it("la ficha los da en la NC, marcados; a los demás, no", async () => {
     const { id, accion, tarea } = await conTarea();
@@ -547,7 +582,7 @@ describe("borrar una acción", () => {
     await nuevaTarea(otra, TERMINADA);
     const antes = await todo();
     const { codigonoconformidad: codigo } = await nc(id);
-    expect(await borrarAccion(id, accion, tareas)).toEqual({
+    expect(await borrarAccion(id, accion)).toEqual({
       estado: 200,
       cuerpo: { codigo, estadoAntes: "REGISTRADA", estado: "Cerrada" },
     });
@@ -620,8 +655,8 @@ describe("borrar una acción", () => {
   });
 
   it("borrar la última deja la NC registrada", async () => {
-    const { id, accion, tareas } = await conDosTareas();
-    expect((await borrarAccion(id, accion, tareas)).estado).toBe(200);
+    const { id, accion } = await conDosTareas();
+    expect((await borrarAccion(id, accion)).estado).toBe(200);
     expect(await nc(id)).toMatchObject({
       estado: "REGISTRADA",
       cerrada: "Sí",
@@ -635,40 +670,236 @@ describe("borrar una acción", () => {
     await nuevoDocumento({ nc: id }, "De la NC");
     expect(await llamar("GET", `/api/nc-proyecto/${id}/acciones/${accion}/edicion`)).toEqual({
       estado: 200,
-      cuerpo: { numero: 3, valores: BASE_ACCION, tareas, documentos: 2, replanificaciones: 2 },
+      cuerpo: {
+        numero: 3,
+        valores: BASE_ACCION,
+        tareas,
+        documentos: 2,
+        replanificaciones: 2,
+        huella: expect.stringMatching(/^\d+-[0-9a-f]{64}$/),
+      },
     });
   });
 
   it("si ha cambiado ella, o sin la base entera, no se borra", async () => {
-    const { id, accion, tareas } = await conDosTareas();
+    const { id, accion } = await conDosTareas();
     await seRechaza(
-      () => borrarAccion(id, accion, tareas, { notas: "Otra" }),
+      () => borrarAccion(id, accion, { notas: "Otra" }),
       409,
-      cambiada("esta acción", null, { valores: BASE_ACCION, tareas }),
+      cambiada("esta acción", null, await edicionConTareas(id, accion)),
     );
     const noVale = { error: "La petición no es válida.", campos: {} };
-    await seRechaza(() => borrarAccion(id, accion, tareas, { tareas: undefined }), 400, noVale);
+    await seRechaza(() => borrarAccion(id, accion, { notas: undefined }), 400, noVale);
+    await seRechaza(() => borrarAccion(id, accion, { huella: undefined }), 400, noVale);
   });
 
   it("si le han añadido o quitado una tarea, no se borra y se dice quién", async () => {
     const { id, accion, tareas } = await conDosTareas();
     const [primera = 0, segunda = 0] = tareas;
+    const { huella: conDos } = await edicion(id, "acciones", accion);
     const alta = await llamar(
       "POST",
       `/api/nc-proyecto/${id}/acciones/${accion}/tareas`,
       { tarea: "Nueva" },
       { sub: "4" },
     );
-    const conNueva = [...tareas, alta.cuerpo.id];
-    const ahora = (ids: number[]) =>
-      cambiada("esta acción", "Persona Prueba04", { valores: BASE_ACCION, tareas: ids });
-    await seRechaza(() => borrarAccion(id, accion, tareas), 409, ahora(conNueva));
+    /** Se rechaza la de antes, con lo que hay ahora, que tiene esas tareas; da la huella nueva. */
+    const rechazada = async (huella: string, ids: number[]): Promise<string> => {
+      const ahora = await edicionConTareas(id, accion);
+      expect(ahora.tareas.map((t: { id: number }) => t.id)).toEqual(ids);
+      const cuerpo = cambiada("esta acción", "Persona Prueba04", ahora);
+      await seRechaza(() => borrarAccion(id, accion, { huella }), 409, cuerpo);
+      return ahora.huella;
+    };
+    const conTres = await rechazada(conDos, [...tareas, alta.cuerpo.id]);
 
-    expect((await borrarTarea(id, segunda, BASE, { sub: "4" })).estado).toBe(200);
-    const quedan = [primera, alta.cuerpo.id];
-    await seRechaza(() => borrarAccion(id, accion, conNueva), 409, ahora(quedan));
-    // El orden en que se mandan no cuenta.
-    expect((await borrarAccion(id, accion, quedan.toReversed())).estado).toBe(200);
+    expect((await borrarTarea(id, segunda, {}, { sub: "4" })).estado).toBe(200);
+    const huella = await rechazada(conTres, [primera, alta.cuerpo.id]);
+    expect((await borrarAccion(id, accion, { huella })).estado).toBe(200);
+  });
+
+  it.each<[string, Fila]>([
+    ["el texto", { accioncorrectiva: "Otra" }],
+    ["el responsable", { responsable: "prueba02" }],
+    ["las notas", { notas: "Otra" }],
+    ["las notas, de nada a un texto vacío", { notas: "" }],
+    ["el número", { naccion: 9 }],
+    ["la fecha", { fechaaccioncorrectiva: "2026-02-02" }],
+  ])("si desde que se leyó cambia de ella %s, no se borra", async (_caso, con) => {
+    const { id, accion } = await conDosTareas();
+    const { huella } = await edicion(id, "acciones", accion);
+    await cambiar("tbncaccioncorrectivas", "idaccioncorrectiva", accion, con);
+    const ahora = await edicionConTareas(id, accion);
+    const cuerpo = cambiada("esta acción", null, ahora);
+    // También con los valores de ahora: lo dice la huella.
+    const base = { ...ahora.valores, huella };
+    await seRechaza(() => borrarAccion(id, accion, base), 409, cuerpo);
+  });
+});
+
+type Leida = { id: number; accion: number; tarea: number; suyo: number; replanificacion: number };
+describe.each<
+  [
+    caso: string,
+    que: string,
+    ahora: (ids: Leida) => Promise<Fila>,
+    borrar: (ids: Leida, base: Base) => ReturnType<typeof llamar>,
+  ]
+>([
+  [
+    "una tarea",
+    "esta tarea",
+    ({ id, tarea }) => edicion(id, "tareas", tarea),
+    ({ id, tarea }, base) => borrarTarea(id, tarea, base),
+  ],
+  [
+    "una acción",
+    "esta acción",
+    ({ id, accion }) => edicionConTareas(id, accion),
+    ({ id, accion }, base) => borrarAccion(id, accion, base),
+  ],
+])("lo que cambia entre leer %s y confirmar que se borra", (_caso, que, ahora, borrar) => {
+  /** Su tarea, con un documento, `suyo`, y una replanificación. */
+  const leida = async () => {
+    const ids = await conTarea();
+    const suyo = await nuevoDocumento({ tarea: ids.tarea }, "Acta");
+    const replanificacion = await nuevaReplanificacion(ids.id, ids.tarea, "Uno");
+    const todos: Leida = { ...ids, suyo, replanificacion };
+    return { ids: todos, huella: (await ahora(todos)).huella };
+  };
+  const enTarea = (con: Fila) => (ids: Leida) =>
+    cambiar("tbncaccionesrealizadas", "idaccionrealizada", ids.tarea, con);
+  const enSuyo = (con: Fila) => (ids: Leida) =>
+    cambiar("tbncdocumentos", "iddocumento", ids.suyo, con);
+  const enReplanificacion = (con: Fila) => (ids: Leida) =>
+    cambiar("tbreplanificacionesproyecto", "idreplanificacion", ids.replanificacion, con);
+
+  it.each<[string, (ids: Leida) => Promise<unknown>]>([
+    ["el texto de la tarea", enTarea({ accionrealizada: "Otra" })],
+    ["su número", enTarea({ naccion: 9 })],
+    ["su fecha", enTarea({ fechaaccionrealizada: "2026-02-01T10:20:31" })],
+    ["su inicio", enTarea({ fechainicio: "2026-02-04" })],
+    ["su fin previsto", enTarea({ fechafinprevista: "2099-02-11" })],
+    ["su fin real", enTarea({ fechafinreal: "2026-02-12" })],
+    ["sus notas", enTarea({ notas: "Otra" })],
+    ["su responsable", enTarea({ responsable: "prueba02" })],
+    ["un documento más", ({ tarea }) => nuevoDocumento({ tarea }, "Otro")],
+    ["un documento menos", ({ suyo }) => quitar("tbncdocumentos", "iddocumento", suyo)],
+    ["el título de un documento", enSuyo({ documento: "Otro" })],
+    ["el fichero de un documento", enSuyo({ nombreanexo: "otro.pdf" })],
+    ["una replanificación más", ({ id, tarea }) => nuevaReplanificacion(id, tarea, "Dos")],
+    [
+      "una replanificación menos",
+      ({ replanificacion }) =>
+        quitar("tbreplanificacionesproyecto", "idreplanificacion", replanificacion),
+    ],
+    ["el motivo de una replanificación", enReplanificacion({ observaciones: "Otro" })],
+    [
+      "la fecha de una replanificación",
+      enReplanificacion({ fechaprevistareplanificada: "2099-02-11" }),
+    ],
+  ])("si es %s, no se borra nada y, si no consta, no se dice quién", async (_cambio, hacer) => {
+    const { ids, huella } = await leida();
+    await hacer(ids);
+    await seRechaza(() => borrar(ids, { huella }), 409, cambiada(que, null, await ahora(ids)));
+  });
+
+  it("distingue lo que no tiene valor de un texto vacío", async () => {
+    const { ids } = await leida();
+    await enTarea({ notas: null })(ids);
+    const { huella } = await ahora(ids);
+    await enTarea({ notas: "" })(ids);
+    const base = que === "esta tarea" ? { notas: "", huella } : { huella };
+    await seRechaza(() => borrar(ids, base), 409, cambiada(que, null, await ahora(ids)));
+  });
+
+  it("lo que se recalcula solo no cuenta, ni lo que se anota de otras", async () => {
+    const { ids, huella } = await leida();
+    await enTarea({ estado: "PTEREPLANIFICAR" })(ids);
+    await cambiar("tbncaccioncorrectivas", "idaccioncorrectiva", ids.accion, {
+      estado: "PTEREPLANIFICAR",
+      fechainicialminima: "2026-02-03",
+      fechafinprevistaultima: "2099-02-10",
+      fechafinalultima: "2026-02-12",
+    });
+    const otra = await conTarea();
+    expect((await editarTarea(otra.id, otra.tarea, { notas: "Otra" })).estado).toBe(200);
+    expect((await borrar(ids, { huella })).estado).toBe(200);
+  });
+
+  it.each([
+    ["una fecha de la tarea", { inicio: "2026-02-05" }, "fechainicio", 1],
+    [
+      "el fin previsto, con su replanificación,",
+      { finPrevisto: "2099-05-01" },
+      "fechafinprevista",
+      2,
+    ],
+  ])(
+    "si otra persona cambia %s antes, no se borra nada y se dice quién; si es después, ya no está",
+    async (_cambio, valores, columna, replanificaciones) => {
+      const suyas = async ({ accion, tarea, suyo }: Leida) => ({
+        acciones: (await filas("tbncaccioncorrectivas")).filter(
+          (f) => f.idaccioncorrectiva === accion,
+        ),
+        tareas: (await filas("tbncaccionesrealizadas")).filter(
+          (f) => f.idaccionrealizada === tarea,
+        ),
+        replanificaciones: (await filas("tbreplanificacionesproyecto")).filter(
+          (f) => f.idaccionrealizada === tarea,
+        ),
+        documento: await documento(suyo),
+      });
+      const editada = await leida();
+      const [guardada, rechazado] = await enOrden(db, bloquearNc(editada.ids.id), [
+        () => editarTarea(editada.ids.id, editada.ids.tarea, valores, { sub: "4" }),
+        () => borrar(editada.ids, { huella: editada.huella }),
+      ]);
+      expect(guardada?.estado).toBe(200);
+      const cuerpo = cambiada(que, "Persona Prueba04", await ahora(editada.ids));
+      expect(rechazado).toEqual({ estado: 409, cuerpo });
+      // Lleva lo que ha cambiado, para enseñarlo.
+      const enCuerpo = que === "esta tarea" ? rechazado?.cuerpo : rechazado?.cuerpo.tareas[0];
+      expect(enCuerpo).toMatchObject({ valores: { ...BASE, ...valores }, replanificaciones });
+      const quedan = await suyas(editada.ids);
+      expect(quedan).toMatchObject({
+        acciones: [{ accioncorrectiva: "Acción" }],
+        tareas: [{ [columna]: `${Object.values(valores)[0]}T00:00:00` }],
+        documento: { idnoconformidad: null, documento: "Acta" },
+      });
+      expect(quedan.replanificaciones).toHaveLength(replanificaciones);
+
+      const borrada = await leida();
+      const [hecho, tarde] = await enOrden(db, bloquearNc(borrada.ids.id), [
+        () => borrar(borrada.ids, { huella: borrada.huella }),
+        () => editarTarea(borrada.ids.id, borrada.ids.tarea, valores, { sub: "4" }),
+      ]);
+      expect(hecho?.estado).toBe(200);
+      expect(tarde).toEqual({ estado: 404, cuerpo: NO_EXISTE });
+      expect(await suyas(borrada.ids)).toMatchObject({
+        acciones: que === "esta tarea" ? [{ idaccioncorrectiva: borrada.ids.accion }] : [],
+        tareas: [],
+        replanificaciones: [],
+        documento: { idnoconformidad: borrada.ids.id, documento: "Acta" },
+      });
+    },
+  );
+
+  it("si le añaden un documento, que no se anota, no se culpa a quien la cambió antes de leerla, y se puede confirmar con lo que da el 409", async () => {
+    const { ids } = await leida();
+    const notas = "Otra";
+    expect((await editarTarea(ids.id, ids.tarea, { notas }, { sub: "4" })).estado).toBe(200);
+    const deTarea = que === "esta tarea" ? { notas } : {};
+    const { huella } = await ahora(ids);
+    const nuevo = await nuevoDocumento({ tarea: ids.tarea }, "Nuevo");
+    const antes = await todo();
+    const { estado, cuerpo } = await borrar(ids, { ...deTarea, huella });
+    expect([estado, cuerpo]).toEqual([409, cambiada(que, null, await ahora(ids))]);
+    expect(cuerpo.documentos).toBe(2);
+    expect(await todo()).toEqual(antes);
+
+    expect((await borrar(ids, { ...deTarea, huella: cuerpo.huella })).estado).toBe(200);
+    expect(await documento(nuevo)).toMatchObject({ idnoconformidad: ids.id, documento: "Nuevo" });
   });
 });
 
@@ -679,12 +910,12 @@ describe.each<
   [
     "borrar una tarea",
     "Eliminación de Acción Realizada",
-    ({ id, tarea }, quien) => borrarTarea(id, tarea, BASE, quien),
+    ({ id, tarea }, quien) => borrarTarea(id, tarea, {}, quien),
   ],
   [
     "borrar una acción",
     "Eliminación de Acción Correctiva",
-    ({ id, accion, tarea }, quien) => borrarAccion(id, accion, [Number(tarea)], {}, quien),
+    ({ id, accion }, quien) => borrarAccion(id, accion, {}, quien),
   ],
 ])("%s", (_caso, titulo, borrar) => {
   it("403 a un técnico, 404 si no existe o es de otra NC, y 400 si el identificador no vale", async () => {
@@ -722,12 +953,17 @@ describe.each<
     expect(await suyas()).toEqual(antes);
   });
 
-  it("en una cerrada, sí", async () => {
+  it("en una NC cerrada se puede, como en el Access, y tbncaravisos se queda como está, como hace el Access", async () => {
     const id = await nuevaNc({ estado: "Cerrada" });
     const accion = await nuevaAccion(id);
     const tarea = await nuevaTarea(accion);
+    await insertar("tbncaravisos", "id", { id: tarea, idar: tarea });
+    const avisos = await filas("tbncaravisos");
     const { estado, cuerpo } = await borrar({ id, accion, tarea });
     expect([estado, cuerpo.estadoAntes]).toEqual([200, "Cerrada"]);
+    const quedan = await filas("tbncaccionesrealizadas");
+    expect(quedan.filter((t) => t.idaccionrealizada === tarea)).toEqual([]);
+    expect(await filas("tbncaravisos")).toEqual(avisos);
   });
 
   it("firma quien actúa de verdad", async () => {

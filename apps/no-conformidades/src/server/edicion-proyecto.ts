@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { type Kysely, sql } from "kysely";
+import { type Kysely, type RawBuilder, sql } from "kysely";
 import { altaProyectoSchema, type CampoAlta, type RechazoAlta } from "../shared/alta-proyecto.js";
 import {
   CAMPOS_VINCULADA,
@@ -132,23 +132,23 @@ export const cambiada = <T extends object>(
 });
 
 /**
- * El 409 de lo que ha cambiado otra persona: quién y cuándo, según el histórico de `de` (el último, si son varios), y lo
- * que hay `ahora`.
+ * El 409 de lo que ha cambiado otra persona: quién y cuándo, según lo último del histórico, y lo que hay `ahora`. `cual`
+ * es el identificador en `de` o la condición que cumplen sus entradas, «l».
  */
 export async function conflicto<T extends object>(
   db: Kysely<Database>,
-  id: number | number[],
+  cual: number | RawBuilder<unknown>,
   ahora: T,
   de: EntradaHistorial["de"] = "idnc",
-  que = QUE[de],
 ): Promise<Cambiada<T>> {
+  const suyas = typeof cual === "number" ? sql`${sql.ref(`l.${de}`)} = ${cual}` : cual;
   const { rows } = await sql<{ quien: string | null; cuando: string | null }>`
     SELECT nullif(${nombreDe(sql`l.usuario`)}, '') AS quien,
       to_char(l.fecha, 'YYYY-MM-DD"T"HH24:MI:SS') AS cuando
-    FROM noconformidades_legacy.tblog l WHERE ${sql.ref(`l.${de}`)} = ANY(${[id].flat()}::integer[])
+    FROM noconformidades_legacy.tblog l WHERE ${suyas}
     ORDER BY l.fecha DESC NULLS LAST, l.idlog DESC LIMIT 1`.execute(db);
   const { quien, cuando } = rows[0] ?? { quien: null, cuando: null };
-  return cambiada(ahora, que, quien, cuando);
+  return cambiada(ahora, QUE[de], quien, cuando);
 }
 
 /** La fila que se guarda, o todo lo que falta o no vale. `cambia` dice si un campo no es el que había. */
