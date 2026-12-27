@@ -38,6 +38,11 @@ async function conServidor(databaseUrl: string, usar: (app: App) => Promise<void
   // Solo está el fichero de un documento de la semilla: los demás faltan.
   const anexos = mkdtempSync(join(tmpdir(), "nc-anexos-"));
   writeFileSync(join(anexos, "NC0004_01.pdf"), "Fichero inventado");
+  // El de la tarea 1 de la NC 1 de la auditoría interna de la semilla, que empezó hace 200 días.
+  const anio = new Date(Date.now() - 200 * 86_400_000).getFullYear();
+  const deTarea = join(anexos, "auditorias", `${anio}_Interna`, "NC01", "AR01");
+  mkdirSync(deTarea, { recursive: true });
+  writeFileSync(join(deTarea, "AR01_01.pdf"), "Fichero inventado de auditoría");
   const proceso = spawn(process.execPath, ["dist/server/index.js"], {
     cwd: RAIZ,
     env: {
@@ -48,6 +53,7 @@ async function conServidor(databaseUrl: string, usar: (app: App) => Promise<void
       LANZADERA_JWKS: JSON.stringify(claves.jwks),
       DATABASE_URL: databaseUrl,
       ANEXOS_FS_RAIZ: anexos,
+      ANEXOS_AUDITORIAS_FS_RAIZ: join(anexos, "auditorias"),
     },
     stdio: ["ignore", registro, registro],
   });
