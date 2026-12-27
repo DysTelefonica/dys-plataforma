@@ -18,6 +18,7 @@ import { test as base, expect, type Locator, type Page } from "@playwright/test"
 import pg from "pg";
 import type { TestProject } from "vitest/node";
 import { type Claves, crearClaves, firmarPase } from "../tests/ayudas.js";
+import { darPermisos } from "../tests/bd/permisos-rol.js";
 import { CASOS } from "./casos.js";
 import { abrirPuerta, type Puerta } from "./puerta.js";
 
@@ -68,6 +69,7 @@ async function conServidor(databaseUrl: string, usar: (app: App) => Promise<void
   for (const temporal of [viejo, reciente]) writeFileSync(temporal, "A medias");
   const anteayer = new Date(Date.now() - 2 * 86_400_000);
   utimesSync(viejo, anteayer, anteayer);
+  const conexion = databaseUrl && (await comoLaWeb(databaseUrl));
   const proceso = spawn(process.execPath, ["dist/server/index.js"], {
     cwd: RAIZ,
     env: {
@@ -76,7 +78,7 @@ async function conServidor(databaseUrl: string, usar: (app: App) => Promise<void
       PORT: String(puerto),
       APP_COMMIT: "uat",
       LANZADERA_JWKS: JSON.stringify(claves.jwks),
-      DATABASE_URL: databaseUrl,
+      DATABASE_URL: conexion,
       CORREO_DESTINATARIOS: "reales",
       ANEXOS_FS_RAIZ: anexos,
       ANEXOS_AUDITORIAS_FS_RAIZ: join(anexos, "auditorias"),
@@ -100,6 +102,24 @@ async function conServidor(databaseUrl: string, usar: (app: App) => Promise<void
     proceso.kill();
     rmSync(anexos, { recursive: true, force: true, maxRetries: 5 });
   }
+}
+
+/** La misma base, como entra la web: con un rol que solo tiene los permisos de config/permisos-rol.sql y su esquema. */
+async function comoLaWeb(databaseUrl: string): Promise<string> {
+  const url = new URL(databaseUrl);
+  url.username = "web_uat";
+  url.password = randomUUID();
+  const cliente = new pg.Client({ connectionString: databaseUrl });
+  await cliente.connect();
+  try {
+    await cliente.query(`CREATE ROLE web_uat LOGIN PASSWORD '${url.password}'`);
+    await cliente.query("GRANT USAGE ON SCHEMA noconformidades TO web_uat");
+    await cliente.query("GRANT ALL ON ALL TABLES IN SCHEMA noconformidades TO web_uat");
+    await darPermisos("web_uat", (orden) => cliente.query(orden));
+  } finally {
+    await cliente.end();
+  }
+  return url.href;
 }
 
 /** Un postgres:16 desechable, el mismo de las pruebas, con la réplica y la semilla. */

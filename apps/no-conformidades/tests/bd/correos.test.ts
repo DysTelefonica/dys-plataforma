@@ -345,29 +345,3 @@ it.each([
   const { correo } = loadConfig({ NODE_ENV: "test", CORREO_DESTINATARIOS: valor });
   expect(correo.enPruebas).toBe(enPruebas);
 });
-
-it("basta con el permiso de añadir: leer, cambiar y borrar dan error", async () => {
-  await sql`CREATE ROLE solo_encola`.execute(bd.db);
-  await sql`GRANT USAGE ON SCHEMA correos_legacy TO solo_encola`.execute(bd.db);
-  await sql`GRANT INSERT ON correos_legacy.tbcorreosenviados TO solo_encola`.execute(bd.db);
-  const como = (orden: string) =>
-    bd.db.transaction().execute(async (trx) => {
-      await sql`SET LOCAL ROLE solo_encola`.execute(trx);
-      await sql.raw(orden).execute(trx);
-    });
-  const COLA = "correos_legacy.tbcorreosenviados";
-  try {
-    await como(`INSERT INTO ${COLA} (asunto, cuerpohtml) VALUES ('x', 0)`);
-    for (const orden of [
-      `SELECT 1 FROM ${COLA}`,
-      `UPDATE ${COLA} SET asunto = 'y'`,
-      `DELETE FROM ${COLA}`,
-      `INSERT INTO ${COLA} (asunto) VALUES ('x') RETURNING idcorreo`,
-    ]) {
-      await expect(como(orden), orden).rejects.toMatchObject({ code: "42501" });
-    }
-  } finally {
-    await sql`DROP OWNED BY solo_encola`.execute(bd.db);
-    await sql`DROP ROLE solo_encola`.execute(bd.db);
-  }
-});
