@@ -175,7 +175,8 @@ export function registrarCorreos(
 
       rutas.get(`${raiz}/correo`, async ({ params, identidad }, reply) => {
         const abierta = await abrir(params, identidad);
-        if ("error" in abierta) return reply.code(abierta.estado).send({ error: abierta.error });
+        if (abierta.error !== undefined)
+          return reply.code(abierta.estado).send({ error: abierta.error });
         const { nc, persona } = abierta;
         return {
           para: nc.para,
@@ -189,7 +190,8 @@ export function registrarCorreos(
 
       rutas.post(`${raiz}/correo`, async ({ params, identidad, body }, reply) => {
         const abierta = await abrir(params, identidad);
-        if ("error" in abierta) return reply.code(abierta.estado).send({ error: abierta.error });
+        if (abierta.error !== undefined)
+          return reply.code(abierta.estado).send({ error: abierta.error });
         const { data, error } = correoSchema.safeParse(body);
         const campos: RechazoCorreo["campos"] = {};
         for (const { path, code } of error?.issues ?? []) {
@@ -230,7 +232,8 @@ export function registrarCorreos(
       // Form_FormNCProyecto.cls:75-83: al salir de la ficha recién dada de alta.
       rutas.post(`${raiz}/aviso-alta`, async ({ params, identidad }, reply) => {
         const abierta = await abrir(params, identidad);
-        if ("error" in abierta) return reply.code(abierta.estado).send({ error: abierta.error });
+        if (abierta.error !== undefined)
+          return reply.code(abierta.estado).send({ error: abierta.error });
         const { nc, persona } = abierta;
         if (!nc.seAvisa) {
           return { enCola: false, aviso: SIN_ACCIONES_NO_HAY_CORREO } satisfies AvisoAlta;

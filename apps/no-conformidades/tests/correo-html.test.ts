@@ -163,7 +163,8 @@ describe("el cuerpo del correo", () => {
         cuerpoAuditoria({ ...AUDITORIA, acciones: [{ ...ACCION, texto: malo }] }),
     );
     expect(html).not.toContain("<script");
-    expect(html).not.toContain('"><');
+    expect(html).not.toContain(malo);
+    expect(html).toContain("&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;");
   });
 });
 
