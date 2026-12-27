@@ -94,6 +94,8 @@ it("sin base de datos, la búsqueda responde 503 y lo dice; lo demás sigue func
     ["POST", "/api/nc-auditoria/4/acciones/1/tareas", "La edición"],
     ["PUT", "/api/nc-auditoria/4/tareas/1", "La edición"],
     ["GET", "/api/nc-auditoria/4/tareas/1/edicion", "La edición"],
+    ["DELETE", "/api/nc-auditoria/4/acciones/1", "La edición"],
+    ["DELETE", "/api/nc-auditoria/4/tareas/1", "La edición"],
     ["POST", "/api/nc-auditoria/4/documentos", "La edición"],
     ["POST", "/api/nc-auditoria/4/tareas/1/documentos", "La edición"],
     ["PUT", "/api/nc-auditoria/4/documentos/1", "La edición"],

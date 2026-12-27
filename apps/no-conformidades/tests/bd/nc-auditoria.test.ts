@@ -569,6 +569,19 @@ describe("la edición", () => {
     ]);
   });
 
+  it("el texto que no se cambia se queda como estaba, con sus saltos y espacios", async () => {
+    const viejo = " Una\nDos ";
+    const id = await nueva({ descripcion: viejo, causaraiz: viejo, controleficacia: viejo });
+    const { valores: base } = await abrir(id);
+    const valores = { ...base, causa: "Tres\nCuatro" };
+    expect((await llamar("PUT", `/api/nc-auditoria/${id}`, { base, valores })).estado).toBe(200);
+    expect(await fila(id)).toMatchObject({
+      descripcion: viejo,
+      causaraiz: "Tres\r\nCuatro",
+      controleficacia: viejo,
+    });
+  });
+
   it("al cambiar el tipo, toma el número siguiente del nuevo", async () => {
     const id = await nueva({ numero: "4" });
     const { idauditoria } = await fila(id);

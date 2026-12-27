@@ -16,6 +16,7 @@ import {
 import { idSchema } from "../shared/nc-proyecto.js";
 import { rutasAcciones } from "./acciones-proyecto.js";
 import { SIN_BASE as SIN_BASE_ALTA } from "./alta-proyecto.js";
+import { rutasBorradoAcciones } from "./borrado-acciones-proyecto.js";
 import { cambiarNc, guardada, NC_AUDITORIA } from "./clase-nc.js";
 import { rutaControlEficacia } from "./control-eficacia.js";
 import {
@@ -302,8 +303,11 @@ const editar = (
     }
     if (Object.keys(campos).length > 0) return noValida(campos);
 
-    const plan = columnasDelPlanEditado(valores, cambia("requiereControlEficacia"));
-    const fila = columnasDe(valores, plan);
+    // Lo que no se ha cambiado se queda como está, con los saltos y espacios que tuviera.
+    const guardados = { ...valores };
+    for (const c of CAMPOS) if (!cambia(c)) guardados[c] = nc.valores[c];
+    const plan = columnasDelPlanEditado(guardados, cambia("requiereControlEficacia"));
+    const fila = columnasDe(guardados, plan);
     if (cambia("tipo")) {
       if (await tieneDocumentos(trx, id)) return rechazo(409, CON_DOCUMENTOS);
       fila.numero = await siguienteNumero(trx, Number(antes.idauditoria), valores.tipo);
@@ -336,6 +340,7 @@ export function registrarEscrituraNcAuditoria(
     rutasNotaBorrado(rutas, db, RAIZ, NC_AUDITORIA);
     rutaControlEficacia(rutas, db, RAIZ, NC_AUDITORIA);
     rutasAcciones(rutas, db, RAIZ, NC_AUDITORIA);
+    rutasBorradoAcciones(rutas, db, RAIZ, NC_AUDITORIA, carpeta);
     // Cada una en su contexto: las dos admiten formularios, y la carpeta que falta solo cierra los documentos.
     rutas.register(async (deTareas) => rutasTareas(deTareas, db, RAIZ, NC_AUDITORIA, carpeta));
     rutas.register(async (deDocumentos) =>

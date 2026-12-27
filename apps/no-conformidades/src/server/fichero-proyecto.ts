@@ -136,7 +136,7 @@ type Subcarpeta = string | string[];
  * Solo un nombre de la propia carpeta o de su `subcarpeta`, que son otros nombres: con otra cosa, también si alguno está
  * vacío, falla. Los enlaces los rechaza el almacén.
  */
-function claveDe(nombre: string, subcarpeta: Subcarpeta = []): string {
+export function claveDe(nombre: string, subcarpeta: Subcarpeta = []): string {
   const tramos = [subcarpeta, nombre].flat();
   if (tramos.some((tramo) => tramosDeClave(tramo).length > 1)) {
     throw new ErrorAlmacenAnexos("clave-invalida", "El nombre del anexo lleva una carpeta.");
@@ -159,10 +159,11 @@ export type GuardarDocumento = (
   fichero: File,
 ) => Promise<{ documento: Documento; entrada: Omit<EntradaHistorial, "persona"> }>;
 
-type Escrito = { id: number; nombre: string; subcarpeta?: Subcarpeta | undefined };
+/** Un fichero que se acaba de escribir y el documento que lo nombra. */
+export type Escrito = { id: number; nombre: string; subcarpeta?: Subcarpeta | undefined };
 
 /** Borra el fichero que se acaba de escribir, salvo que su fila haya quedado confirmada aunque se avisara de un fallo. */
-async function deshacer(
+export async function deshacer(
   carpeta: Carpeta,
   db: Kysely<Database>,
   log: FastifyBaseLogger,
@@ -171,11 +172,18 @@ async function deshacer(
 ): Promise<void> {
   try {
     const { rows } = await sql`SELECT 1 FROM ${tabla(donde)}
-      WHERE iddocumento = ${id}`.execute(db);
+      WHERE iddocumento = ${id} AND nombreanexo = ${nombre}`.execute(db);
     if (rows.length === 0) await borrarFichero(carpeta, nombre, subcarpeta);
   } catch (error) {
     log.error({ err: error, documento: id }, "Orphan document file could not be removed");
   }
+}
+
+/** Lo que se responde a un fallo del almacén, con ese texto si no es que falta la carpeta; otro error sigue su camino. */
+export function falloDelAlmacen(error: unknown, log: FastifyBaseLogger, texto: string): Respuesta {
+  if (!(error instanceof ErrorAlmacenAnexos)) throw error;
+  log.error({ err: error, causa: error.causa }, "Document file could not be written");
+  return error.causa === "raiz-inexistente" ? rechazo(503, SIN_ALMACEN) : rechazo(502, texto);
 }
 
 /** Escribe el fichero, ya comprobado, de la fila `id`. Si ya hay uno con ese nombre, falla sin tocarlo. */
@@ -212,11 +220,7 @@ export async function almacenando(
     });
   } catch (error) {
     if (escrito) await deshacer(carpeta, db, log, donde, escrito);
-    if (!(error instanceof ErrorAlmacenAnexos)) throw error;
-    log.error({ err: error, causa: error.causa }, "Document file could not be written");
-    return error.causa === "raiz-inexistente"
-      ? rechazo(503, SIN_ALMACEN)
-      : rechazo(502, NO_GUARDADO);
+    return falloDelAlmacen(error, log, NO_GUARDADO);
   }
 }
 
@@ -226,6 +230,13 @@ export async function almacenando(
  */
 export const comparable = (columna: unknown) =>
   sql`lower(regexp_replace(regexp_replace(normalize(${columna}, NFC), '^.*[\\\\/]', ''), '[. ]+$', ''))`;
+
+/** Con su tarea todavía: pasa a la NC ese documento, con ese título. */
+export type Trasladar = (
+  trx: Transaction<Database>,
+  nc: number,
+  documento: { id: number; titulo: string },
+) => Promise<void>;
 
 /** Lo que cambia entre los documentos de una NC de proyecto y los de una de auditoría. */
 export type ClaseDocumentos = {
@@ -240,6 +251,13 @@ export type ClaseDocumentos = {
   ubicar(trx: Transaction<Database>, id: number): Promise<string[]>;
   /** Con su fila ya eliminada y confirmada: si otro documento usa ese fichero de esas carpetas. */
   estaCompartido(db: Kysely<Database>, nombre: string, carpetas: string[]): Promise<boolean>;
+  /** Una escritura que pasa a la NC los documentos de las tareas que borra: todo o nada, también con sus ficheros. */
+  trasladando(
+    carpeta: Carpeta | undefined,
+    db: Kysely<Database>,
+    log: FastifyBaseLogger,
+    escritura: (trasladar: Trasladar) => Promise<Respuesta>,
+  ): Promise<Respuesta>;
 };
 
 export const DOCUMENTOS_PROYECTO: ClaseDocumentos = {
@@ -280,6 +298,12 @@ export const DOCUMENTOS_PROYECTO: ClaseDocumentos = {
       ) AS compartido`.execute(db);
     return rows[0]?.compartido === true;
   },
+  // Siguen diciendo de qué tarea eran, y el fichero no se mueve: están todos en la misma carpeta.
+  trasladando: (_carpeta, _db, _log, escritura) =>
+    escritura(async (trx, nc, { id, titulo }) => {
+      await sql`UPDATE noconformidades_legacy.tbncdocumentos
+        SET idnoconformidad = ${nc}, documento = ${titulo} WHERE iddocumento = ${id}`.execute(trx);
+    }),
 };
 
 /** Lo mismo, para un documento de una NC o de una tarea: `guardar` escribe también su fila. */
