@@ -39,7 +39,7 @@ const envSchema = z
       .transform((valor) => valor?.trim() || undefined),
     /** Lo que puede ocupar un fichero, como en Expedientes. El tope, porque se lee entero en memoria. */
     ANEXOS_MAX_MB: z.coerce.number().int().min(1).max(50).default(50),
-    /** La de los documentos de auditoría: la «Anexos Auditorias» del Access. */
+    /** La de los documentos de auditoría: la «Anexos Auditorias» del Access. También se escribe y se borra en ella. */
     ANEXOS_AUDITORIAS_FS_RAIZ: z
       .string()
       .optional()
