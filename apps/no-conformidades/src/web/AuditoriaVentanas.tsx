@@ -178,7 +178,7 @@ export function EliminarAuditoria({
               etiquetas={ETIQUETAS}
               mostrar={leer}
               ademas={
-                visto.documentos.length > rechazo.antes.documentos.length
+                visto.documentos.some((d) => !rechazo.antes.documentos.includes(d))
                   ? `Le han añadido documentos: ahora tiene ${visto.documentos.length}.`
                   : undefined
               }
