@@ -81,9 +81,15 @@ function FilaTarea({
           <div>{boton}</div>
         </td>
         <td data-l="Responsable">{t.responsable}</td>
-        <td data-l="Inicio">{fecha(t.inicio)}</td>
-        <td data-l="Previsto">{fecha(t.finPrevisto)}</td>
-        <td data-l="Fin">{fecha(t.finReal) || "Pendiente"}</td>
+        <td className="fecha" data-l="Inicio">
+          {fecha(t.inicio)}
+        </td>
+        <td className="fecha" data-l="Previsto">
+          {fecha(t.finPrevisto)}
+        </td>
+        <td className="fecha" data-l="Fin">
+          {fecha(t.finReal) || "Pendiente"}
+        </td>
         <td>
           <EstadoTarea estado={t.estado} />
         </td>
@@ -268,9 +274,15 @@ export function Replanificaciones({ filas }: { filas: FichaNc["replanificaciones
               {r.tarea}
               <div className="sub">Acción: {r.accion}</div>
             </td>
-            <td data-l="Replanificada el">{fecha(r.fecha)}</td>
-            <td data-l="Fecha anterior">{fecha(r.antes)}</td>
-            <td data-l="Fecha nueva">{fecha(r.despues)}</td>
+            <td className="fecha" data-l="Replanificada el">
+              {fecha(r.fecha)}
+            </td>
+            <td className="fecha" data-l="Fecha anterior">
+              {fecha(r.antes)}
+            </td>
+            <td className="fecha" data-l="Fecha nueva">
+              {fecha(r.despues)}
+            </td>
             <td data-l={r.observaciones && "Motivo"}>{r.observaciones}</td>
           </tr>
         ))}
