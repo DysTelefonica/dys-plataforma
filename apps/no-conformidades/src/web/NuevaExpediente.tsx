@@ -9,7 +9,7 @@ import { type ErroresAlta, nombreExpediente } from "./alta";
 import { ErrorApi, fetchExpedientes } from "./api";
 import { Celda } from "./BuscarTabla";
 import { Dato } from "./FichaPartes";
-import { ErrorCampo, idDe, idError, Obligatorio } from "./NuevaCampos";
+import { type Ajeno, ErrorCampo, idDe, idError, LoAjeno, Obligatorio } from "./NuevaCampos";
 import { SesionCaducada } from "./SesionCaducada";
 
 const n = (x: number) => x.toLocaleString("es-ES");
@@ -103,11 +103,19 @@ export function NuevaExpediente({
   elegido,
   errores,
   alElegir,
+  cambiar = false,
+  personas = false,
+  ajeno,
 }: {
   calidad: PersonaElegible[];
   elegido: ExpedienteElegible | undefined;
   errores: ErroresAlta;
   alElegir: (expediente: ExpedienteElegible) => void;
+  /** Ya tenía uno: se enseña primero y, debajo, se busca otro. */
+  cambiar?: boolean;
+  /** Enseña también a sus personas. */
+  personas?: boolean;
+  ajeno?: Ajeno;
 }) {
   const [q, setQ] = useState("");
   const [responsable, setResponsable] = useState("");
@@ -145,14 +153,39 @@ export function NuevaExpediente({
 
   const id = idDe("idExpediente");
   const mal = errores.idExpediente !== undefined;
+  const datos = elegido && (
+    <dl className="datos" ref={ficha} tabIndex={-1}>
+      <Dato rotulo="Expediente elegido">{nombreExpediente(elegido)}</Dato>
+      <Dato rotulo="Título">{elegido.titulo}</Dato>
+      <Dato rotulo="Jurídica">{elegido.juridicas.split("|").join(", ")}</Dato>
+      {personas && (
+        <>
+          <Dato rotulo="Responsable de Calidad">
+            {elegido.responsableCalidad?.nombre ?? "Sin responsable de Calidad"}
+          </Dato>
+          <Dato rotulo="Jefe de proyecto">
+            {elegido.jefeProyecto?.nombre ?? "Sin jefe de proyecto"}
+          </Dato>
+        </>
+      )}
+    </dl>
+  );
   return (
     <section className="card panel" aria-labelledby="alta-expediente">
       <h2 id="alta-expediente">Expediente</h2>
+      {cambiar && datos}
+      <LoAjeno campo="idExpediente" ajeno={ajeno} />
       <div className="fld">
         <div className="buscador">
           <div className="fld">
             <label htmlFor={id}>
-              Buscar expediente <Obligatorio />
+              {cambiar ? (
+                "Cambiar el expediente"
+              ) : (
+                <>
+                  Buscar expediente <Obligatorio />
+                </>
+              )}
             </label>
             <input
               id={id}
@@ -160,7 +193,7 @@ export function NuevaExpediente({
               maxLength={200}
               autoComplete="off"
               value={q}
-              aria-required="true"
+              aria-required={!cambiar}
               aria-invalid={mal ? true : undefined}
               aria-describedby={mal ? `${idError("idExpediente")} ${id}-ayuda` : `${id}-ayuda`}
               onChange={(e) => setQ(e.target.value)}
@@ -225,13 +258,7 @@ export function NuevaExpediente({
           }}
         />
       )}
-      {elegido && (
-        <dl className="datos" ref={ficha} tabIndex={-1}>
-          <Dato rotulo="Expediente elegido">{nombreExpediente(elegido)}</Dato>
-          <Dato rotulo="Título">{elegido.titulo}</Dato>
-          <Dato rotulo="Jurídica">{elegido.juridicas.split("|").join(", ")}</Dato>
-        </dl>
-      )}
+      {!cambiar && datos}
     </section>
   );
 }

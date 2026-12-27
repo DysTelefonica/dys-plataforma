@@ -6,6 +6,7 @@ import { fetchExcelNc, fetchNcProyecto, fetchOpcionesNc } from "./api";
 import { BuscarTabla } from "./BuscarTabla";
 import { useExportarExcel } from "./ExportarExcel";
 import { BUSQUEDA_NC, conmigo } from "./filtros-nc";
+import { Hecho } from "./Hecho";
 import { Icon } from "./Icon";
 import { ListaBusqueda } from "./ListaBusqueda";
 import { Proximamente } from "./Proximamente";
@@ -30,50 +31,53 @@ export function Buscar({ me, caducada }: { me: Me; caducada: boolean }) {
   const pidiendo = useIsFetching({ queryKey: ["nc-proyecto"] }) > 0;
 
   return (
-    <ListaBusqueda
-      titulo="No conformidades de proyecto"
-      busqueda={BUSQUEDA_NC}
-      valores={valores}
-      opciones={opciones}
-      inicial={inicial}
-      clave="nc-proyecto"
-      pedir={fetchNcProyecto}
-      Tabla={BuscarTabla}
-      caducada={caducada}
-      acciones={(total) => (
-        <>
-          <button
-            type="button"
-            className="btn"
-            disabled={pidiendo}
-            onClick={() => void cliente.invalidateQueries({ queryKey: ["nc-proyecto"] })}
-          >
-            Actualizar
-          </button>
-          {excel.boton(Boolean(total))}
-          <Proximamente texto="Informe Word" icono="file" />
-          {me.rol !== "tecnico" && (
-            <Link className="btn" to="/nueva">
-              <Icon nombre="plus" />
-              Nueva
-            </Link>
-          )}
-        </>
-      )}
-      avisos={excel.aviso}
-      trasRecuento={<AvisoRevisar consulta={BUSQUEDA_NC.leer(params, inicial).consulta} />}
-      recuento={({ jefe }, con, enfocar) =>
-        jefe !== undefined && jefe === inicial?.jefe
-          ? {
-              sigue: " en las que usted es jefe de proyecto",
-              enlace: (
-                <Link to={{ search: con({ jefe: undefined }).toString() }} onClick={enfocar}>
-                  Ver las de todos
-                </Link>
-              ),
-            }
-          : {}
-      }
-    />
+    <>
+      <Hecho />
+      <ListaBusqueda
+        titulo="No conformidades de proyecto"
+        busqueda={BUSQUEDA_NC}
+        valores={valores}
+        opciones={opciones}
+        inicial={inicial}
+        clave="nc-proyecto"
+        pedir={fetchNcProyecto}
+        Tabla={BuscarTabla}
+        caducada={caducada}
+        acciones={(total) => (
+          <>
+            <button
+              type="button"
+              className="btn"
+              disabled={pidiendo}
+              onClick={() => void cliente.invalidateQueries({ queryKey: ["nc-proyecto"] })}
+            >
+              Actualizar
+            </button>
+            {excel.boton(Boolean(total))}
+            <Proximamente texto="Informe Word" icono="file" />
+            {me.rol !== "tecnico" && (
+              <Link className="btn" to="/nueva">
+                <Icon nombre="plus" />
+                Nueva
+              </Link>
+            )}
+          </>
+        )}
+        avisos={excel.aviso}
+        trasRecuento={<AvisoRevisar consulta={BUSQUEDA_NC.leer(params, inicial).consulta} />}
+        recuento={({ jefe }, con, enfocar) =>
+          jefe !== undefined && jefe === inicial?.jefe
+            ? {
+                sigue: " en las que usted es jefe de proyecto",
+                enlace: (
+                  <Link to={{ search: con({ jefe: undefined }).toString() }} onClick={enfocar}>
+                    Ver las de todos
+                  </Link>
+                ),
+              }
+            : {}
+        }
+      />
+    </>
   );
 }

@@ -16,6 +16,13 @@ import {
   type PaginaNcAuditoria,
   paginaNcAuditoriaSchema,
 } from "../shared/auditorias";
+import {
+  type EdicionNc,
+  edicionSchema,
+  type NcGuardada,
+  ncGuardadaSchema,
+  type ValoresNc,
+} from "../shared/edicion-proyecto";
 import { type FichaNcAuditoria, fichaNcAuditoriaSchema } from "../shared/ficha-auditoria";
 import {
   type FichaNc,
@@ -41,6 +48,11 @@ import {
   paginaRevisionSchema,
   paginaTareasSchema,
 } from "../shared/seguimiento";
+import {
+  type AltaVinculada,
+  type InicioVinculada,
+  inicioVinculadaSchema,
+} from "../shared/vinculada-proyecto";
 
 /** Una respuesta de error de la API. */
 export class ErrorApi extends Error {
@@ -50,12 +62,21 @@ export class ErrorApi extends Error {
   readonly texto: string | undefined;
   /** Un mensaje por cada campo que falta o no vale, en el 400 de un alta. */
   readonly campos: RechazoAlta["campos"] | undefined;
-  constructor(estado: number, codigo?: string, texto?: string, campos?: RechazoAlta["campos"]) {
+  /** La respuesta entera: un conflicto trae además quién ha cambiado lo mismo y cuándo. */
+  readonly cuerpo: unknown;
+  constructor(
+    estado: number,
+    codigo?: string,
+    texto?: string,
+    campos?: RechazoAlta["campos"],
+    cuerpo?: unknown,
+  ) {
     super(`Error ${estado}`);
     this.estado = estado;
     this.codigo = codigo;
     this.texto = texto;
     this.campos = campos;
+    this.cuerpo = cuerpo;
   }
 }
 
@@ -68,7 +89,7 @@ async function responder(ruta: string, opciones?: RequestInit): Promise<Response
   if (!respuesta.ok) {
     // Un error de la puerta puede no ser JSON.
     const cuerpo = await respuesta.json().catch(() => undefined);
-    throw new ErrorApi(respuesta.status, cuerpo?.codigo, cuerpo?.error, cuerpo?.campos);
+    throw new ErrorApi(respuesta.status, cuerpo?.codigo, cuerpo?.error, cuerpo?.campos, cuerpo);
   }
   return respuesta;
 }
@@ -82,7 +103,7 @@ const pedir = async <T>(
 /** Toda escritura. Actuando como otra persona va confirmada: si no, el servidor la rechaza (428). */
 async function escribir<T>(
   me: Me,
-  method: "POST",
+  method: "POST" | "PUT",
   ruta: string,
   cuerpo: unknown,
   esquema: { parse: (dato: unknown) => T },
@@ -128,6 +149,30 @@ export const fetchExpedientes = (consulta: { q: string; calidad: string; page: n
 };
 export const crearNcProyecto = (me: Me, alta: AltaProyecto) =>
   escribir<AltaCreada>(me, "POST", "/api/nc-proyecto", alta, altaCreadaSchema);
+
+export const fetchEdicionNc = (id: number, signal?: AbortSignal) =>
+  pedir<EdicionNc>(`/api/nc-proyecto/${id}/edicion`, edicionSchema, signal);
+/** `valores` lleva lo del formulario: el servidor lo lee como en el alta. */
+export const guardarNcProyecto = (
+  me: Me,
+  id: number,
+  cambio: { base: ValoresNc; valores: Record<keyof ValoresNc, string | number | null> },
+) => escribir<NcGuardada>(me, "PUT", `/api/nc-proyecto/${id}`, cambio, ncGuardadaSchema);
+
+export const fetchInicioVinculada = (id: string, signal?: AbortSignal) =>
+  pedir<InicioVinculada>(
+    `/api/nc-proyecto/${encodeURIComponent(id)}/vinculada`,
+    inicioVinculadaSchema,
+    signal,
+  );
+export const crearVinculada = (me: Me, original: number, alta: AltaVinculada) =>
+  escribir<AltaCreada>(
+    me,
+    "POST",
+    `/api/nc-proyecto/${original}/vinculada`,
+    alta,
+    altaCreadaSchema,
+  );
 
 export const fetchFichaNc = (id: string, signal?: AbortSignal) =>
   pedir<FichaNc>(`/api/nc-proyecto/${encodeURIComponent(id)}`, fichaNcSchema, signal);
