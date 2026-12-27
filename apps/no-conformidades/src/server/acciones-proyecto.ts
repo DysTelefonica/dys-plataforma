@@ -40,6 +40,7 @@ import {
   leerNcBloqueada,
   textoHistorialAccion,
 } from "./historial.js";
+import { huellaAccion } from "./huella.js";
 import { esDeCalidad, firmante } from "./identidad.js";
 import { dia } from "./nc-proyecto.js";
 
@@ -118,7 +119,7 @@ export const valoresDe = (accion: FilaAccion): ValoresAccion => ({
 export const accionDistinta = (base: ValoresAccion, valores: ValoresAccion): boolean =>
   CAMPOS.some((c) => leido(base, c) !== leido(valores, c));
 
-/** Sus tareas, por su número, y cuántos documentos y replanificaciones tienen entre todas. */
+/** Sus tareas, por su número, cuántos documentos y replanificaciones tienen entre todas, y la huella de todo. */
 export async function leerLoDeSusTareas(
   db: Kysely<Database>,
   accion: number,
@@ -131,7 +132,8 @@ export async function leerLoDeSusTareas(
       (SELECT count(*)::int FROM noconformidades_legacy.tbncdocumentos
         JOIN suyas USING (idaccionrealizada)) AS documentos,
       (SELECT count(*)::int FROM noconformidades_legacy.tbreplanificacionesproyecto
-        JOIN suyas USING (idaccionrealizada)) AS replanificaciones`.execute(db);
+        JOIN suyas USING (idaccionrealizada)) AS replanificaciones,
+      ${huellaAccion(accion)} AS huella`.execute(db);
   if (!rows[0]) throw new Error("No se han podido leer las tareas de la acción");
   return rows[0];
 }

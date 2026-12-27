@@ -693,6 +693,7 @@ describe("editar una tarea", () => {
         valores: { ...BASE, finPrevisto: "2099-05-01" },
         documentos: 1,
         replanificaciones: 1,
+        huella: expect.stringMatching(/^\d+-[0-9a-f]{64}$/),
       },
     });
     expect((await abrir(await nuevaNc(), tarea)).estado).toBe(404);

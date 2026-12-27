@@ -15,7 +15,7 @@ import {
 import { DATOS_NO_VALIDOS } from "./datos-proyecto.js";
 import type { Database } from "./db.js";
 import {
-  conflictoSegun,
+  conflicto,
   PETICION_NO_VALIDA,
   type Respuesta,
   rechazo,
@@ -103,7 +103,7 @@ async function leerMirado(
   if (textoEscrito.parse(nombre) === textoEscrito.parse(base)) return tipo;
   // El histórico no dice de qué tipo es cada línea: es la que le puso el nombre de ahora.
   const suya = sql<boolean>`l.titulo = ${`Edición de Tipo: ${nombre}`}`;
-  const cuerpo: TipoCambiado = await conflictoSegun(trx, suya, { nombre }, "este tipo");
+  const cuerpo: TipoCambiado = await conflicto(trx, suya, { nombre }, "idnc", "este tipo");
   return { estado: 409, cuerpo };
 }
 
