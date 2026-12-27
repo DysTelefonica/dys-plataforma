@@ -8,12 +8,15 @@ import { registrarBorradoAccionesProyecto } from "../src/server/borrado-acciones
 import { registrarControlEficacia } from "../src/server/control-eficacia.js";
 import type { Database } from "../src/server/db.js";
 import { registrarEscrituraDocumentos } from "../src/server/documentos-proyecto.js";
+import { registrarEdicionAuditoria } from "../src/server/edicion-auditoria.js";
 import { registrarEdicionProyecto } from "../src/server/edicion-proyecto.js";
 import { registrarFichaProyecto } from "../src/server/ficha-proyecto.js";
 import type { Identidad } from "../src/server/identidad.js";
+import { registrarIndicadores } from "../src/server/indicadores.js";
 import { registrarNotasBorradoProyecto } from "../src/server/notas-borrado-proyecto.js";
 import { registrarSeguimiento } from "../src/server/seguimiento.js";
 import { registrarTareasProyecto } from "../src/server/tareas-proyecto.js";
+import { registrarTiposProyecto } from "../src/server/tipos-proyecto.js";
 import { registrarVinculadaProyecto } from "../src/server/vinculada-proyecto.js";
 
 const RUTAS = [
@@ -38,6 +41,12 @@ const RUTAS = [
   "POST /api/nc-proyecto/1/vinculada",
   "/api/expedientes",
   "/api/auditorias",
+  "POST /api/auditorias",
+  "PUT /api/auditorias/1",
+  "DELETE /api/auditorias/1",
+  "POST /api/auditorias/1/documentos",
+  "PUT /api/auditorias/1/documentos/1",
+  "DELETE /api/auditorias/1/documentos/1",
   "/api/nc-auditoria",
   "/api/nc-auditoria/opciones",
   "/api/nc-auditoria/1",
@@ -48,6 +57,12 @@ const RUTAS = [
   "/api/seguimiento/auditoria/tareas",
   "/api/seguimiento/auditoria/revision",
   "/api/seguimiento/auditoria/inicial",
+  "/api/tipos",
+  "POST /api/tipos",
+  "PUT /api/tipos/1",
+  "DELETE /api/tipos/1",
+  "/api/indicadores",
+  "/api/indicadores/REPLAN/excel",
 ];
 
 /** Las rutas solas, sin el control de acceso que va delante: aquí se ve si el permiso se sostiene por sí mismo. */
@@ -78,7 +93,10 @@ async function pedir(ruta: string, identidad?: object) {
   registrarEscrituraDocumentos(app, db as Kysely<Database>, undefined);
   registrarBorradoAccionesProyecto(app, db as Kysely<Database>);
   registrarAuditorias(app, db as Kysely<Database>, "/no-existe");
+  registrarEdicionAuditoria(app, db as Kysely<Database>, undefined);
   registrarSeguimiento(app, db as Kysely<Database>);
+  registrarTiposProyecto(app, db as Kysely<Database>);
+  registrarIndicadores(app, db as Kysely<Database>);
   const { statusCode } = await app.inject({
     method: method as "GET" | "POST" | "PUT" | "DELETE",
     url,

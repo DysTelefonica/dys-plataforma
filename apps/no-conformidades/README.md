@@ -15,8 +15,8 @@ Solo escriben Calidad y los administradores: a los demás, cualquier escritura e
 | `LANZADERA_JWKS`            | JSON con las claves públicas de la Lanzadera. Obligatoria fuera de `development` y `test`.                                                                                |
 | `DATABASE_URL`              | Cadena de conexión de PostgreSQL. Opcional: sin ella no hay búsqueda, alta, edición, «Ver como» ni «Actuar como».                                                         |
 | `ANEXOS_FS_RAIZ`            | Carpeta de los documentos: la «Anexos» del Access. El servidor necesita leer, escribir y borrar en ella. Opcional: sin ella los documentos no se descargan ni se cambian. |
-| `ANEXOS_MAX_MB`             | Tamaño máximo de un fichero, en MB, de 1 a 500. Por defecto, 50. Se lee entero en memoria, y el proxy de delante tiene que admitirlo.                                     |
-| `ANEXOS_AUDITORIAS_FS_RAIZ` | La de los de auditoría: la «Anexos Auditorias» del Access. Solo se lee.                                                                                                   |
+| `ANEXOS_MAX_MB`             | Tamaño máximo de un fichero, en MB, de 1 a 50. Por defecto, 50. Se lee entero en memoria, y el proxy de delante tiene que admitirlo.                                      |
+| `ANEXOS_AUDITORIAS_FS_RAIZ` | La de los de auditoría: la «Anexos Auditorias» del Access. Igual: también se escribe y se borra en ella.                                                                  |
 | `NODE_ENV`                  | Sin valor se trata como `production`.                                                                                                                                     |
 | `PORT`                      | Por defecto, 8000.                                                                                                                                                        |
 | `APP_COMMIT`                | Versión que devuelve `GET /api/healthz`.                                                                                                                                  |
@@ -32,7 +32,7 @@ Son de lectura; sin `DATABASE_URL` responden 503. Los contratos, que comparten e
 - `GET /api/nc-proyecto/documentos/:id`: descarga el fichero de un documento, por el identificador del documento. Si el fichero no está en la carpeta, responde 404 y lo dice.
 - `GET /api/nc-proyecto/:id/historial`, `GET /api/nc-proyecto/acciones/:id/historial` y `GET /api/nc-proyecto/tareas/:id/historial`: el histórico de cambios. El de una NC solo lo ven Calidad y los administradores.
 
-El alta, solo para Calidad y administradores (contratos en `src/shared/alta-proyecto.ts`):
+El alta, solo para Calidad y administradores (contratos en `src/shared/alta-proyecto.ts`). Su pantalla está en `/nc/nueva`:
 
 - `GET /api/nc-proyecto/alta/opciones`: los tipos, los responsables de Calidad y los jefes de proyecto entre los que se elige. De cada persona, `valor` es lo que se guarda.
 - `GET /api/expedientes`: la búsqueda de expedientes, por identificador, nemotécnico o título (`q`) y por responsable de Calidad (`calidad`), en páginas.
@@ -88,12 +88,35 @@ Los documentos de la no conformidad y de sus tareas, también solo para Calidad 
 
 Las cuatro sirven también en una cerrada y no cambian su estado. Si el título ya no es `base`, 409 con `codigo: "cambiada"` y el `titulo` de ahora. Si está borrada o es una vinculada, 409. Sin la carpeta, 503.
 
+Los tipos de las no conformidades de proyecto, solo para Calidad y administradores (contratos en `src/shared/tipos-proyecto.ts`):
+
+- `GET /api/tipos`: su `id`, su `nombre` y, en `usos`, cuántas no conformidades lo tienen, también borradas. Por nombre.
+- `POST /api/tipos`, con `nombre`: lo crea y responde 201 con el tipo. Si falta, es demasiado largo o ya lo tiene otro, sin distinguir mayúsculas, 400 con el mensaje en `campos`.
+- `PUT /api/tipos/:id`, con `base` (el nombre que se miraba) y `nombre`: responde 200 con el tipo. Todas las que cuenta `usos` pasan a enseñar el nombre nuevo.
+- `DELETE /api/tipos/:id`, con `base`: responde 200 con su `id` y su `nombre`. Si lo usa alguna no conformidad, también borrada, 409.
+
+Si el nombre ya no es `base`, 409 con `codigo: "cambiada"` y el `nombre` de ahora. Las tres escrituras quedan en el histórico, sin decir de qué no conformidad: no son de ninguna.
+
+Los indicadores de proyecto, solo para Calidad y administradores (contratos en `src/shared/indicadores.ts`):
+
+- `GET /api/indicadores`, con `anio` y `semestre` (1 o 2; si faltan, los de hoy): cuántas no conformidades sin borrar se abrieron en el periodo (`ABIERTAS`), se replanificaron retrasando su fecha máxima (`REPLAN`), estuvieron abiertas en algún momento (`DURANTE`) o tienen en él su última decisión de riesgo (`RIESGO`). El primer día y el último entran enteros.
+- `GET /api/indicadores/:clave/excel`, con los mismos parámetros: el Excel del Access con las que cuenta ese indicador, una por fila. El de `REPLAN` lleva otra hoja con sus replanificaciones. Si no hay ninguna, 400 y no hay fichero.
+
 De auditorías, solo para Calidad y administradores (contratos en `src/shared/auditorias.ts`):
 
 - `GET /api/auditorias`: las auditorías, por año y tipo, con cuántas no conformidades tiene cada una y sus documentos.
 - `GET /api/nc-auditoria` y `GET /api/nc-auditoria/opciones`: la lista de sus no conformidades y los valores de los filtros, como las de proyecto.
 - `GET /api/nc-auditoria/:id` y sus tres históricos (`/:id/historial`, `/acciones/:id/historial` y `/tareas/:id/historial`): la ficha de una, como la de proyecto.
 - `GET /api/nc-auditoria/documentos/:id`: descarga el fichero de un documento de auditoría, como el de proyecto.
+
+Crear, cambiar y eliminar una auditoría, y sus documentos propios, también solo para Calidad y administradores (contratos en `src/shared/edicion-auditoria.ts` y `src/shared/documentos-proyecto.ts`). Lo guardado, y cuántas no conformidades y documentos tiene, sale de `GET /api/auditorias`. No se anotan en ningún histórico.
+
+- `POST /api/auditorias`, con `tipo` («Interna» o «Externa»), `fechaInicio` y `fechaFin` (AAAA-MM-DD): responde 201 con su `id` y su `nombre`, el año de inicio y el tipo. Lo que falta o no vale, 400 con todo en `campos`.
+- `PUT /api/auditorias/:id`, con `base` (los tres campos que se miraban; lo que no tiene valor, `""`) y `valores`: responde 200 igual. Si no hay cambios, 409. Si cambiaría el nombre, que es el de la carpeta de sus documentos, y tiene alguno, propio, de sus no conformidades o de sus tareas, 409.
+- `DELETE` en la misma ruta, con `base`: responde 200 con `ficherosNoEliminados` y `aviso`. Borra la auditoría, sus documentos y los ficheros de estos; la carpeta se queda. Los que no se pueden borrar, o usa otro documento, se cuentan y `aviso` lo dice. Si tiene alguna no conformidad, también borrada, 409. Si tiene ficheros y falta la carpeta de anexos, 503.
+- `POST /api/auditorias/:id/documentos` y `PUT` y `DELETE /api/auditorias/:id/documentos/:documento`: como los de proyecto. El título no se repite entre los propios de la auditoría.
+
+Si ya no es lo guardado, 409 con `codigo: "cambiada"` y lo que hay ahora; `quien` y `cuando` van a `null`.
 
 Las pantallas están en `/nc/auditorias`, `/nc/nc-auditoria` y `/nc/nc-auditoria/<id>`.
 
@@ -138,4 +161,4 @@ Con `--personas <fichero.json>`, los datos se reparten entre las personas de una
 
 `pnpm --filter no-conformidades-web uat` compila la aplicación y la prueba en Chromium con Playwright, siempre sin ventana, detrás de una puerta de prueba (`uat/puerta.ts`). Los casos están en `uat/datos/casos-*.json`. No se ejecuta en la CI. El informe (`informe.html`) y las evidencias quedan en `uat/.resultados/`, que Git ignora y cada ejecución borra.
 
-**Necesita Docker**: la búsqueda se prueba contra un `postgres:16` desechable, el mismo de las pruebas (`@dys/pruebas-pg`), con la réplica y la semilla. Se crea en un puerto libre de `127.0.0.1` y se retira al terminar; si la ejecución se corta, el contenedor que quede se llama `no-conformidades-web-uat-*`. La entrada, el menú y el aviso de que falta la base se prueban sin ella. La primera vez hace falta también el navegador: `pnpm --filter no-conformidades-web exec playwright install chromium`.
+**Necesita Docker**: la búsqueda se prueba contra un `postgres:16` desechable, el mismo de las pruebas (`@dys/pruebas-pg`), con la réplica y la semilla. Los casos del alta, que escriben, tienen el suyo. Se crea en un puerto libre de `127.0.0.1` y se retira al terminar; si la ejecución se corta, el contenedor que quede se llama `no-conformidades-web-uat-*`. La entrada, el menú y el aviso de que falta la base se prueban sin ella. La primera vez hace falta también el navegador: `pnpm --filter no-conformidades-web exec playwright install chromium`.

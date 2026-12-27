@@ -6,6 +6,7 @@ import { fetchExcelNc, fetchNcProyecto, fetchOpcionesNc } from "./api";
 import { BuscarTabla } from "./BuscarTabla";
 import { useExportarExcel } from "./ExportarExcel";
 import { BUSQUEDA_NC, conmigo } from "./filtros-nc";
+import { Icon } from "./Icon";
 import { ListaBusqueda } from "./ListaBusqueda";
 import { Proximamente } from "./Proximamente";
 
@@ -51,7 +52,12 @@ export function Buscar({ me, caducada }: { me: Me; caducada: boolean }) {
           </button>
           {excel.boton(Boolean(total))}
           <Proximamente texto="Informe Word" icono="file" />
-          {me.rol !== "tecnico" && <Proximamente texto="Nueva" icono="plus" />}
+          {me.rol !== "tecnico" && (
+            <Link className="btn" to="/nueva">
+              <Icon nombre="plus" />
+              Nueva
+            </Link>
+          )}
         </>
       )}
       avisos={excel.aviso}

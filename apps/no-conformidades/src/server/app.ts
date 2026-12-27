@@ -23,14 +23,17 @@ import { registrarControlSuplantacion } from "./control-suplantacion.js";
 import type { Database } from "./db.js";
 import { registrarDocumentosProyecto } from "./documentos.js";
 import { registrarEscrituraDocumentos } from "./documentos-proyecto.js";
+import { registrarEdicionAuditoria } from "./edicion-auditoria.js";
 import { registrarEdicionProyecto } from "./edicion-proyecto.js";
 import { registrarFichaProyecto } from "./ficha-proyecto.js";
 import { abrirCarpeta } from "./fichero-proyecto.js";
 import { crearResolverIdentidad, esDeCalidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
+import { registrarIndicadores } from "./indicadores.js";
 import { registrarNcProyecto } from "./nc-proyecto.js";
 import { registrarNotasBorradoProyecto } from "./notas-borrado-proyecto.js";
 import { registrarSeguimiento } from "./seguimiento.js";
 import { registrarTareasProyecto } from "./tareas-proyecto.js";
+import { registrarTiposProyecto } from "./tipos-proyecto.js";
 import { registrarVinculadaProyecto } from "./vinculada-proyecto.js";
 
 const RUTA_SALUD = "/api/healthz";
@@ -39,6 +42,8 @@ const SUPLANTANDO =
   "No se puede entrar en No Conformidades con este modo de ver o actuar como otra persona. Salga antes de ese modo en la Lanzadera.";
 const SOLO_CALIDAD = "Solo Calidad y los administradores pueden hacer cambios en No Conformidades.";
 const PETICION_NO_VALIDA = "La petición no es válida.";
+/** Para que llegue entera una petición: 50 MB por una línea lenta. Una subida colgada no guarda su sitio para siempre. */
+const PLAZO_PETICION_MS = 5 * 60 * 1000;
 const ERROR_INTERNO = "Se ha producido un error interno.";
 
 export type AppOptions = {
@@ -65,6 +70,8 @@ export async function buildApp(
   });
 
   const app = Fastify({
+    // Fastify quita el de Node.
+    requestTimeout: PLAZO_PETICION_MS,
     // `request.start`/`request.end` ya los emite `registerObservability`: se apaga el registro propio de Fastify.
     loggerInstance: createFastifyLogger(logger),
     logController: sinDirecciones(new LogController({ disableRequestLogging: true })),
@@ -170,7 +177,11 @@ export async function buildApp(
   registrarBorradoAccionesProyecto(app, db);
   registrarDocumentosProyecto(app, db, config.raizAnexos);
   registrarAuditorias(app, db, config.raizAnexosAuditorias);
+  const deAuditorias = abrirCarpeta(config.raizAnexosAuditorias, config.maxBytesAnexos);
+  registrarEdicionAuditoria(app, db, deAuditorias);
   registrarSeguimiento(app, db);
+  registrarTiposProyecto(app, db);
+  registrarIndicadores(app, db);
 
   if (web) {
     await app.register(fastifyStatic, { root: web });
