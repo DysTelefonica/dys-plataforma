@@ -11,6 +11,7 @@ import { registrarFichaProyecto } from "../src/server/ficha-proyecto.js";
 import type { Identidad } from "../src/server/identidad.js";
 import { registrarNotasBorradoProyecto } from "../src/server/notas-borrado-proyecto.js";
 import { registrarSeguimiento } from "../src/server/seguimiento.js";
+import { registrarTareasProyecto } from "../src/server/tareas-proyecto.js";
 import { registrarVinculadaProyecto } from "../src/server/vinculada-proyecto.js";
 
 const RUTAS = [
@@ -22,6 +23,9 @@ const RUTAS = [
   "POST /api/nc-proyecto/1/acciones",
   "PUT /api/nc-proyecto/1/acciones/1",
   "/api/nc-proyecto/1/acciones/1/edicion",
+  "POST /api/nc-proyecto/1/acciones/1/tareas",
+  "PUT /api/nc-proyecto/1/tareas/1",
+  "/api/nc-proyecto/1/tareas/1/edicion",
   "/api/nc-proyecto/1/vinculada",
   "POST /api/nc-proyecto/1/vinculada",
   "/api/expedientes",
@@ -62,6 +66,7 @@ async function pedir(ruta: string, identidad?: object) {
   registrarControlEficacia(app, db as Kysely<Database>);
   registrarNotasBorradoProyecto(app, db as Kysely<Database>);
   registrarAccionesProyecto(app, db as Kysely<Database>);
+  registrarTareasProyecto(app, db as Kysely<Database>);
   registrarAuditorias(app, db as Kysely<Database>, "/no-existe");
   registrarSeguimiento(app, db as Kysely<Database>);
   const { statusCode } = await app.inject({ method: method as "GET" | "POST" | "PUT", url });

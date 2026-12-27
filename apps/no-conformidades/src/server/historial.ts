@@ -75,6 +75,12 @@ const CAMPOS_TAREA = {
   Notas: "valor",
   Responsable: "valor",
 } as const;
+/** Lo que se cuenta de una replanificación, con los nombres de ReplanificacionesProyecto.cls:122-128. */
+const CAMPOS_REPLANIFICACION = {
+  FechaPrevistaAlInicio: "fecha",
+  FechaPrevistaReplanificada: "fecha",
+  Observaciones: "valor",
+} as const;
 
 type Campo = keyof typeof CAMPOS;
 type Columna = Lowercase<Campo>;
@@ -160,6 +166,10 @@ export const textoHistorialAccion = (antes: FilaAccion | null, despues: FilaAcci
   textoHistorial(CAMPOS_ACCION, "Acción Correctiva", antes, despues);
 export const textoHistorialTarea = (antes: FilaTarea | null, despues: FilaTarea): string =>
   textoHistorial(CAMPOS_TAREA, "Acción Realizada", antes, despues);
+/** El Access la anota sin texto y sin decir de qué tarea es (ReplanificacionesProyectoOperaciones.cls:208). */
+export const textoHistorialReplanificacion = (
+  fila: Record<Lowercase<keyof typeof CAMPOS_REPLANIFICACION>, string>,
+): string => textoHistorial(CAMPOS_REPLANIFICACION, "Replanificación", null, fila);
 
 export type EntradaHistorial = {
   /** El identificador, en la Lanzadera, de quien hace el cambio. */

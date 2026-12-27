@@ -63,7 +63,13 @@ Las acciones correctivas, solo para Calidad y administradores (contratos en `src
 - `GET /api/nc-proyecto/:id/acciones/:accion/edicion`: su `numero` y los tres campos como están guardados.
 - `PUT /api/nc-proyecto/:id/acciones/:accion`, con `base` (los tres campos como están guardados, `responsable` también con su `valor`) y `valores`: responde 200 con el `codigo`, `estadoAntes` y `estado` de la no conformidad. Un responsable antiguo que ya no se ofrece vale si no se cambia. Si no hay cambios, 409; si otra persona ha cambiado alguno de los tres, 409 con `codigo: "cambiada"`, como en la edición.
 
-Las dos recalculan lo guardado de la acción y el estado de la no conformidad. Si está borrada o es una vinculada, 409. No cambian nada en sus vinculadas.
+Las tareas de una acción, también solo para Calidad y administradores (contratos en `src/shared/tareas-proyecto.ts`):
+
+- `POST /api/nc-proyecto/:id/acciones/:accion/tareas`, con `tarea`, `inicio`, `finPrevisto`, `finReal`, `responsable` y `notas`: la crea con el número siguiente de su acción y responde 201 como el alta de una acción. Solo `tarea` es obligatoria, y no puede repetirse en la acción. Las fechas van como AAAA-MM-DD o `""`. Sin `responsable`, toma el de la acción. El inicio y el fin previsto van juntos; el inicio y el fin real no pueden ser posteriores a hoy, ni el fin real anterior al inicio. Para terminarla hace falta un documento suyo (`evidencia` en `campos`), así que no se puede crear ya terminada. Si a la no conformidad le faltan datos generales, 409.
+- `GET /api/nc-proyecto/:id/tareas/:tarea/edicion`: su `numero`, su `accion`, los seis campos como están guardados y cuántos `documentos` y `replanificaciones` tiene.
+- `PUT /api/nc-proyecto/:id/tareas/:tarea`, con `base`, `valores` y `motivo`: responde como la edición de una acción. El fin previsto que ya tenía no se puede quitar; si se cambia por otro, `motivo` es obligatorio y se guarda una replanificación. Si no, `motivo` no cuenta.
+
+Las escrituras de acciones y de tareas recalculan lo guardado de la acción y el estado de la no conformidad. Si está borrada o es una vinculada, 409. No cambian nada en sus vinculadas.
 
 De auditorías, solo para Calidad y administradores (contratos en `src/shared/auditorias.ts`):
 

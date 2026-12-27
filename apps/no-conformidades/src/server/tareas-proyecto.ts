@@ -1,0 +1,348 @@
+import type { FastifyInstance } from "fastify";
+import { type Kysely, sql, type Transaction } from "kysely";
+import { z } from "zod";
+import type { PersonaElegible } from "../shared/alta-proyecto.js";
+import { idSchema } from "../shared/nc-proyecto.js";
+import {
+  type CampoTarea,
+  type EdicionTarea,
+  edicionTareaSchema,
+  MENSAJES_TAREA,
+  type RechazoTarea,
+  type TareaCambiada,
+  tareaSchema,
+  type ValoresTarea,
+} from "../shared/tareas-proyecto.js";
+import {
+  type Cambio,
+  elegirResponsable,
+  escribir,
+  faltanDatos,
+  lector,
+  leerAccion,
+  noValida,
+} from "./acciones-proyecto.js";
+import { leerOpciones } from "./datos-proyecto.js";
+import type { Database } from "./db.js";
+import {
+  conflicto,
+  PETICION_NO_VALIDA,
+  type Respuesta,
+  rechazo,
+  SIN_BASE,
+  SIN_CAMBIOS,
+  SOLO_CALIDAD,
+} from "./edicion-proyecto.js";
+import { ahoraEnMadrid, hoyEnMadrid } from "./fechas.js";
+import { estadoTarea, ID_NO_VALIDO, NO_EXISTE } from "./ficha-comun.js";
+import { type FilaTarea, textoHistorialReplanificacion, textoHistorialTarea } from "./historial.js";
+import { esDeCalidad, firmante } from "./identidad.js";
+import { dia } from "./nc-proyecto.js";
+
+/*
+ * El alta y la edición de una tarea de una acción correctiva de una no conformidad de proyecto, con su replanificación.
+ * Las citas `fichero:línea` son del código del Access; «OT» es ARProyectoOperaciones.cls; «FT», modFichaNCAR.bas, y «OR»,
+ * ReplanificacionesProyectoOperaciones.cls.
+ */
+
+const RUTA = "/api/nc-proyecto/:id/acciones/:accion/tareas";
+const RUTA_TAREA = "/api/nc-proyecto/:id/tareas/:tarea";
+const RUTA_EDICION = `${RUTA_TAREA}/edicion`;
+const REPETIDA = "Ya hay otra tarea igual en esta acción";
+const FUTURA = "No puede ser posterior a hoy";
+
+const CAMPOS = tareaSchema.keyof().options;
+const leido = lector(tareaSchema);
+
+/** Una tarea como la necesita su histórico, y lo que hace falta de su acción y de lo que tiene. */
+type Tarea = FilaTarea & {
+  numeroaccion: number;
+  responsableaccion: string | null;
+  documentos: number;
+  replanificaciones: number;
+};
+
+/** `undefined` si no existe o no es de esa NC. */
+async function leerTarea(
+  db: Kysely<Database>,
+  nc: number,
+  id: number,
+  bloqueo = sql``,
+): Promise<Tarea | undefined> {
+  const { rows } = await sql<Tarea>`
+    SELECT t.idaccionrealizada, t.idaccioncorrectiva, t.naccion, t.accionrealizada,
+      -- Con su hora, como la escribe el Access.
+      to_char(t.fechaaccionrealizada, 'YYYY-MM-DD"T"HH24:MI:SS') AS fechaaccionrealizada,
+      ${dia(sql`t.fechainicio`)} AS fechainicio, ${dia(sql`t.fechafinprevista`)} AS fechafinprevista,
+      ${dia(sql`t.fechafinreal`)} AS fechafinreal, t.estado, t.notas, t.responsable,
+      a.naccion AS numeroaccion, a.responsable AS responsableaccion,
+      (SELECT count(*)::int FROM noconformidades_legacy.tbncdocumentos d
+        WHERE d.idaccionrealizada = t.idaccionrealizada) AS documentos,
+      (SELECT count(*)::int FROM noconformidades_legacy.tbreplanificacionesproyecto r
+        WHERE r.idaccionrealizada = t.idaccionrealizada) AS replanificaciones
+    FROM noconformidades_legacy.tbncaccionesrealizadas t
+    JOIN noconformidades_legacy.tbncaccioncorrectivas a USING (idaccioncorrectiva)
+    WHERE t.idaccionrealizada = ${id} AND a.idnoconformidad = ${nc} ${bloqueo}`.execute(db);
+  return rows[0];
+}
+
+const valoresDe = (t: FilaTarea): ValoresTarea => ({
+  tarea: String(t.accionrealizada ?? ""),
+  inicio: String(t.fechainicio ?? ""),
+  finPrevisto: String(t.fechafinprevista ?? ""),
+  finReal: String(t.fechafinreal ?? ""),
+  responsable: String(t.responsable ?? ""),
+  notas: String(t.notas ?? ""),
+});
+
+type Guardada = { id: number; valores: ValoresTarea; documentos: number; motivo: string };
+
+/** Lo que se guarda, o todo lo que falta o no vale. Sin `guardada`, es un alta. */
+async function comprobar(
+  trx: Transaction<Database>,
+  accion: { id: number; responsable: string },
+  peticion: Record<string, unknown>,
+  responsables: PersonaElegible[],
+  guardada?: Guardada,
+): Promise<{ valores: ValoresTarea } | Respuesta> {
+  const antes = guardada?.valores;
+  const cambia = (campo: CampoTarea) => !antes || leido(peticion, campo) !== leido(antes, campo);
+  const { data, error } = tareaSchema.safeParse(peticion);
+  const campos: RechazoTarea["campos"] = {};
+  for (const { path } of error?.issues ?? []) {
+    const campo = path[0] as CampoTarea;
+    campos[campo] = MENSAJES_TAREA[campo];
+  }
+  const pedido = leido(peticion, "responsable");
+  const { elegido, rechazado } = elegirResponsable(responsables, pedido, cambia("responsable"));
+  if (rechazado) campos.responsable = MENSAJES_TAREA.responsable;
+  if (!campos.tarea && cambia("tarea")) {
+    // OT:75-97 y 415-450: sin distinguir mayúsculas. Se compara el texto que se va a guardar.
+    const { rows } = await sql`SELECT 1 FROM noconformidades_legacy.tbncaccionesrealizadas
+      WHERE idaccioncorrectiva = ${accion.id} AND idaccionrealizada <> ${guardada?.id ?? 0}
+        AND lower(accionrealizada) = lower(${leido(peticion, "tarea")})`.execute(trx);
+    if (rows.length > 0) campos.tarea = REPETIDA;
+  }
+
+  // Las fechas se comprueban siempre, aunque no cambien. Una que no se ha podido leer ya tiene su mensaje.
+  const fecha = (campo: "inicio" | "finPrevisto" | "finReal") =>
+    tareaSchema.shape[campo].safeParse(peticion[campo]).data;
+  const [inicio, finPrevisto, finReal] = [fecha("inicio"), fecha("finPrevisto"), fecha("finReal")];
+  const hoy = hoyEnMadrid();
+  // FT:70-82.
+  if (inicio && inicio > hoy) campos.inicio = FUTURA;
+  // OT:48-53.
+  if (inicio === "" && finPrevisto) campos.inicio = "Ponga el inicio: ya hay fin previsto";
+  if (finPrevisto === "") {
+    // El Access deja vaciarlo si también se vacía el inicio.
+    if (antes?.finPrevisto) campos.finPrevisto = "No se puede quitar: ponga otra fecha";
+    // OT:42-47 y 54-59.
+    else if (inicio || finReal) campos.finPrevisto = "Ponga el fin previsto";
+  }
+  if (finReal && finReal > hoy) campos.finReal = FUTURA;
+  // OT:386-391.
+  else if (finReal && inicio && finReal < inicio) {
+    campos.finReal = "No puede ser anterior al inicio";
+  }
+  // OT:67-85: solo al terminarla. Una que ya estaba terminada sin documentos se puede seguir cambiando.
+  if (finReal && !antes?.finReal && !guardada?.documentos) {
+    campos.evidencia = "Adjunte la evidencia";
+  }
+  // FT:49-53 y 62-64.
+  if (antes?.finPrevisto && finPrevisto && finPrevisto !== antes.finPrevisto && !guardada?.motivo) {
+    campos.motivo = "Escriba el motivo";
+  }
+  if (!data || Object.keys(campos).length > 0) return noValida(campos);
+  // OT:151-153: vacío, el de su acción, también al editarla.
+  const responsable = elegido?.valor ?? (data.responsable || accion.responsable);
+  return { valores: { ...data, responsable } };
+}
+
+/** El mismo estado que se calcula al leerla (OT:200-205 y 258-259), con sus fechas ya guardadas. */
+const guardarEstadoTarea = (trx: Transaction<Database>, id: number) =>
+  sql`UPDATE noconformidades_legacy.tbncaccionesrealizadas t SET estado = ${estadoTarea(hoyEnMadrid())}
+    WHERE t.idaccionrealizada = ${id}`.execute(trx);
+
+/** Guarda la replanificación (OR:107-215). El máximo es el del fin previsto de todas las tareas de la NC. */
+async function replanificar(
+  trx: Transaction<Database>,
+  nc: number,
+  tarea: number,
+  antes: string,
+  despues: string,
+  motivo: string,
+): Promise<void> {
+  await sql`
+    INSERT INTO noconformidades_legacy.tbreplanificacionesproyecto
+      (idnoconformidad, idaccionrealizada, fechareprogramacion, fechaprevistaalinicio,
+        fechaprevistareplanificada, observaciones, maxglobalantesreplanificacion,
+        maxglobaldespuesreplanificacion, esaumentomaxglobal)
+    SELECT ${nc}::integer, ${tarea}::integer, ${hoyEnMadrid()}::date, m.antes, m.despues,
+      ${motivo}::text, greatest(m.antes, m.otras), greatest(m.despues, m.otras),
+      CASE WHEN greatest(m.despues, m.otras) > greatest(m.antes, m.otras) THEN -1 ELSE 0 END
+    FROM (
+      -- Sin otras tareas con fin previsto, «otras» es nula y greatest no la tiene en cuenta.
+      SELECT ${antes}::timestamp AS antes, ${despues}::timestamp AS despues,
+        max(t.fechafinprevista) AS otras
+      FROM noconformidades_legacy.tbncaccioncorrectivas a
+      JOIN noconformidades_legacy.tbncaccionesrealizadas t USING (idaccioncorrectiva)
+      WHERE a.idnoconformidad = ${nc} AND t.idaccionrealizada <> ${tarea}
+    ) m`.execute(trx);
+}
+
+const crear =
+  (idAccion: number, peticion: Record<string, unknown>, responsables: PersonaElegible[]): Cambio =>
+  async (trx, nc) => {
+    const accion = await leerAccion(trx, idAccion);
+    if (accion?.idnoconformidad !== nc) return rechazo(404, NO_EXISTE);
+    // Form_FormNCProyectoAcciones.cls:328.
+    const faltan = await faltanDatos(trx, nc, "tareas");
+    if (faltan) return faltan;
+    const suAccion = { id: idAccion, responsable: String(accion.responsable ?? "") };
+    const comprobada = await comprobar(trx, suAccion, peticion, responsables);
+    if ("cuerpo" in comprobada) return comprobada;
+    const { tarea, inicio, finPrevisto, responsable, notas } = comprobada.valores;
+    // OT:163-208; el número, ACProyecto.cls:79-112. El fin real no puede venir: aún no tiene documentos.
+    const { rows } = await sql<{ id: number }>`
+      INSERT INTO noconformidades_legacy.tbncaccionesrealizadas
+        (idaccioncorrectiva, naccion, accionrealizada, fechaaccionrealizada, fechainicio,
+          fechafinprevista, notas, responsable)
+      VALUES (${idAccion}, (SELECT coalesce(max(naccion), 0) + 1
+          FROM noconformidades_legacy.tbncaccionesrealizadas WHERE idaccioncorrectiva = ${idAccion}),
+        ${tarea}, ${ahoraEnMadrid()}, ${inicio || null}, ${finPrevisto || null},
+        ${notas || null}, ${responsable || null})
+      RETURNING idaccionrealizada AS id`.execute(trx);
+    const id = rows[0]?.id;
+    if (!id) throw new Error("No se ha creado la tarea");
+    await guardarEstadoTarea(trx, id);
+    const creada = await leerTarea(trx, nc, id);
+    if (!creada) throw new Error("Falta la tarea recién guardada");
+    const linea = textoHistorialTarea(null, creada);
+    return {
+      accion: idAccion,
+      entradas: [{ de: "idar", id, titulo: "Alta de Acción Realizada", linea }],
+      creada: { id, numero: Number(creada.naccion) },
+    };
+  };
+
+const editar =
+  (
+    id: number,
+    base: ValoresTarea,
+    peticion: Record<string, unknown>,
+    motivo: string,
+    responsables: PersonaElegible[],
+  ): Cambio =>
+  async (trx, nc) => {
+    const antes = await leerTarea(trx, nc, id, sql`FOR UPDATE OF t`);
+    if (!antes) return rechazo(404, NO_EXISTE);
+    const valores = valoresDe(antes);
+    if (CAMPOS.some((c) => leido(base, c) !== leido(valores, c))) {
+      const cuerpo: TareaCambiada = await conflicto(trx, id, { valores }, "idar");
+      return { estado: 409, cuerpo };
+    }
+    const accion = {
+      id: Number(antes.idaccioncorrectiva),
+      responsable: String(antes.responsableaccion ?? ""),
+    };
+    // Vaciar el responsable cuando ya es el de la acción lo deja como estaba.
+    const vaciado =
+      leido(peticion, "responsable") === "" && accion.responsable === valores.responsable;
+    const igual = (c: CampoTarea) =>
+      leido(peticion, c) === leido(valores, c) || (c === "responsable" && vaciado);
+    if (CAMPOS.every(igual)) return rechazo(409, SIN_CAMBIOS);
+    const { documentos } = antes;
+    const guardada = { id, valores, documentos, motivo };
+    const comprobada = await comprobar(trx, accion, peticion, responsables, guardada);
+    if ("cuerpo" in comprobada) return comprobada;
+    const { tarea, inicio, finPrevisto, finReal, responsable, notas } = comprobada.valores;
+    // OT:228-261: al editarla, la fecha de la tarea pasa a ser la de su fin real, o ninguna.
+    await sql`UPDATE noconformidades_legacy.tbncaccionesrealizadas
+      SET accionrealizada = ${tarea}, fechainicio = ${inicio || null},
+        fechafinprevista = ${finPrevisto || null}, fechafinreal = ${finReal || null},
+        fechaaccionrealizada = ${finReal || null}, notas = ${notas || null},
+        responsable = ${responsable || null}
+      WHERE idaccionrealizada = ${id}`.execute(trx);
+    await guardarEstadoTarea(trx, id);
+    const despues = await leerTarea(trx, nc, id);
+    if (!despues) throw new Error("Falta la tarea recién guardada");
+    // OT:263: el Access no cambia esa fecha en la tarea que anota, así que su histórico no la nombra.
+    const { fechaaccionrealizada } = antes;
+    const linea = textoHistorialTarea(antes, { ...despues, fechaaccionrealizada });
+    const edicion = { de: "idar", id, titulo: "Edición de Acción Realizada", linea } as const;
+    // OT:267-289.
+    if (!valores.finPrevisto || finPrevisto === valores.finPrevisto) {
+      return { accion: accion.id, entradas: [edicion] };
+    }
+    await replanificar(trx, nc, id, valores.finPrevisto, finPrevisto, motivo);
+    const replanificacion = {
+      de: "idar",
+      id,
+      titulo: "Alta de Replanificación",
+      linea: textoHistorialReplanificacion({
+        fechaprevistaalinicio: valores.finPrevisto,
+        fechaprevistareplanificada: finPrevisto,
+        observaciones: motivo,
+      }),
+    } as const;
+    return { accion: accion.id, entradas: [edicion, replanificacion] };
+  };
+
+export function registrarTareasProyecto(
+  app: FastifyInstance,
+  db: Kysely<Database> | undefined,
+): void {
+  // En su propio contexto: el permiso vale para estas rutas y ninguna otra.
+  app.register(async (rutas) => {
+    rutas.addHook("onRequest", async ({ identidad }, reply) => {
+      if (!esDeCalidad(identidad)) return reply.code(403).send({ error: SOLO_CALIDAD });
+    });
+
+    if (!db) {
+      rutas.post(RUTA, async (_request, reply) => reply.code(503).send({ error: SIN_BASE }));
+      rutas.put(RUTA_TAREA, async (_request, reply) => reply.code(503).send({ error: SIN_BASE }));
+      rutas.get(RUTA_EDICION, async (_request, reply) => reply.code(503).send({ error: SIN_BASE }));
+      return;
+    }
+
+    rutas.get(RUTA_EDICION, async ({ params }, reply): Promise<EdicionTarea> => {
+      const ids = z.object({ id: idSchema, tarea: idSchema }).safeParse(params);
+      if (!ids.success) return reply.code(400).send({ error: ID_NO_VALIDO });
+      const tarea = await leerTarea(db, ids.data.id, ids.data.tarea);
+      if (!tarea) return reply.code(404).send({ error: NO_EXISTE });
+      const { documentos, replanificaciones } = tarea;
+      return {
+        numero: Number(tarea.naccion),
+        accion: { id: Number(tarea.idaccioncorrectiva), numero: Number(tarea.numeroaccion) },
+        valores: valoresDe(tarea),
+        documentos,
+        replanificaciones,
+      };
+    });
+
+    rutas.post(RUTA, async ({ identidad, params, body }, reply) => {
+      if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
+      const ids = z.object({ id: idSchema, accion: idSchema }).safeParse(params);
+      if (!ids.success) return reply.code(400).send({ error: ID_NO_VALIDO });
+      // Lo que no es un objeto es un alta vacía.
+      const peticion = z.looseObject({}).catch({}).parse(body);
+      const { jefes } = await leerOpciones(db);
+      const cambio = crear(ids.data.accion, peticion, jefes);
+      const { estado, cuerpo } = await escribir(db, ids.data.id, firmante(identidad), cambio);
+      return reply.code(estado).send(cuerpo);
+    });
+
+    rutas.put(RUTA_TAREA, async ({ identidad, params, body }, reply) => {
+      if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
+      const ids = z.object({ id: idSchema, tarea: idSchema }).safeParse(params);
+      if (!ids.success) return reply.code(400).send({ error: ID_NO_VALIDO });
+      const peticion = edicionTareaSchema.safeParse(body);
+      if (!peticion.success) return reply.code(400).send({ error: PETICION_NO_VALIDA, campos: {} });
+      const { base, valores, motivo } = peticion.data;
+      const { jefes } = await leerOpciones(db);
+      const cambio = editar(ids.data.tarea, base, valores, motivo, jefes);
+      const { estado, cuerpo } = await escribir(db, ids.data.id, firmante(identidad), cambio);
+      return reply.code(estado).send(cuerpo);
+    });
+  });
+}
