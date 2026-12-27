@@ -18,7 +18,11 @@ function Escribir({
 }) {
   const { nc, me, avisar } = useFicha();
   const f = useFormulario(propuesta);
-  const { grabar, ocupado } = useEscritura((v: typeof propuesta) => enviarCorreo(me, nc, v));
+  /** El mismo al repetirlo, si no llega la respuesta: así no se envía dos veces. */
+  const [intento] = useState(() => `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  const { grabar, ocupado } = useEscritura((v: typeof propuesta) =>
+    enviarCorreo(me, nc, { ...v, intento }),
+  );
   return (
     <Ventana
       titulo="Enviar por correo"

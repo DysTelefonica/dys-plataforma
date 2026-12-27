@@ -84,6 +84,19 @@ test(titulo("CO01"), async ({ page: p, abrirConBase, enLaBase }) => {
     asunto: "Para su revisión",
     fechaenvio: null,
   });
+  // Si no llega la respuesta, se dice, y repetirlo no lo envía dos veces.
+  await boton(p, ENVIAR).click();
+  await p.route("**/correo", async (r) => {
+    if (r.request().method() === "POST") await r.fetch();
+    await (r.request().method() === "POST" ? r.abort() : r.continue());
+  });
+  await boton(p, "Enviar correo").click();
+  await expect(dialogo(p).getByRole("alert")).toContainText("No ha llegado la respuesta");
+  await p.unroute("**/correo");
+  await boton(p, "Enviar correo").click();
+  await expect(hecho(p)).toHaveText("Correo ordenado para su envío.");
+  expect(await enLaBase(COLA)).toHaveLength(antes + 2);
+
   // El mensaje, como lo verá quien lo reciba.
   const cuerpo = String(cola.at(-1)?.cuerpo);
   await p.setContent(cuerpo);

@@ -40,7 +40,7 @@ export function AvisoDeAlta({ me }: { me: Me }) {
         (error) =>
           setMensaje(
             (error instanceof ErrorApi && error.texto) ||
-              "No se ha podido comprobar si el aviso del alta a Calidad ha salido.",
+              "La no conformidad está grabada, pero no se sabe si el aviso a Calidad ha quedado en la cola de correo.",
           ),
       );
     }

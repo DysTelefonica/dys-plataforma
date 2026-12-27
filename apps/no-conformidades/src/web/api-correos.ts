@@ -18,7 +18,7 @@ export const fetchPropuesta = (nc: Cual, signal?: AbortSignal) =>
 export const enviarCorreo = (
   me: Me,
   nc: Cual,
-  correo: { para: string; copia: string; asunto: string },
+  correo: { para: string; copia: string; asunto: string; intento: string },
 ) => escribir<AvisoAlta>(me, "POST", `${de(nc)}/correo`, correo, avisoAltaSchema);
 
 const rutaAviso = (nc: Cual) => `${de(nc)}/aviso-alta`;

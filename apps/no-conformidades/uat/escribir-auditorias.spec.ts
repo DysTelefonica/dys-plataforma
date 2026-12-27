@@ -299,6 +299,8 @@ test(titulo("AE06"), async ({ page: p, abrirConBase }) => {
 
   // Desde el menú se elige la auditoría, y el punto nuevo ya se ofrece.
   await p.getByRole("navigation").getByRole("link", { name: "Nueva NC de auditoría" }).click();
+  // Se deja una recién creada sin acciones: no se avisa a Calidad, y se dice.
+  await boton(p, "Entendido").click();
   await expect(campo(p, "Auditoría")).toBeEnabled();
   await campo(p, "Punto de la norma").selectOption("9.9.1 [7.7]");
   await boton(p, "Grabar").click();

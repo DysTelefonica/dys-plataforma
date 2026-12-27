@@ -77,6 +77,7 @@ async function conServidor(databaseUrl: string, usar: (app: App) => Promise<void
       APP_COMMIT: "uat",
       LANZADERA_JWKS: JSON.stringify(claves.jwks),
       DATABASE_URL: databaseUrl,
+      CORREO_DESTINATARIOS: "reales",
       ANEXOS_FS_RAIZ: anexos,
       ANEXOS_AUDITORIAS_FS_RAIZ: join(anexos, "auditorias"),
     },
