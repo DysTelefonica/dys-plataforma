@@ -1,0 +1,40 @@
+import type { AltaProyecto, CampoAlta, ExpedienteElegible } from "./alta-proyecto.js";
+
+/*
+ * El alta de una no conformidad de proyecto vinculada a otra, la original. Rechaza con `RechazoAlta` y, si la crea,
+ * responde 201 con `AltaCreada`.
+ */
+
+/** Lo que se elige; lo demás lo pone el expediente o se copia de la original. */
+export const CAMPOS_ALTA_VINCULADA = [
+  "idExpediente",
+  "descripcion",
+  "fechaApertura",
+  "detectadoPor",
+] as const satisfies CampoAlta[];
+
+/** `POST /api/nc-proyecto/:id/vinculada`. Vale el `detectadoPor` de la original aunque no esté en la lista. */
+export type AltaVinculada = Pick<
+  AltaProyecto,
+  Exclude<(typeof CAMPOS_ALTA_VINCULADA)[number], "detectadoPor">
+> & { detectadoPor: string };
+
+/** `GET /api/nc-proyecto/:id/vinculada`: con qué empieza el formulario. Un texto sin valor, "". */
+export type InicioVinculada = {
+  original: { id: number; codigo: string; fechaApertura: string | null };
+  valores: Omit<AltaVinculada, "idExpediente"> & { idExpediente: number | null };
+  /** El de la original. */
+  expediente: ExpedienteElegible | null;
+  /** Lo que se copiará, como está guardado en la original. */
+  copiado: {
+    causa: string;
+    tipo: string;
+    entidadResponsable: string;
+    requiereControlEficacia: string;
+    fechaPrevistaControlEficacia: string | null;
+    vehiculo: string;
+    acciones: number;
+    tareas: number;
+    conNota: boolean;
+  };
+};
