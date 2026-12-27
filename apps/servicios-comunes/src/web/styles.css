@@ -115,6 +115,7 @@ textarea {
   min-height: 32px;
   padding: 0 10px;
   font-size: 13px;
+  position: static;
 }
 .btn.dng {
   color: var(--red);
@@ -275,12 +276,14 @@ fieldset {
   grid-template-columns: auto 1fr;
   gap: 4px 14px;
   font-size: 13.5px;
+  margin: 0;
 }
 .kv dt {
   color: var(--muted);
 }
 .kv dd {
   margin: 0;
+  font-weight: 400;
 }
 main {
   min-width: 0;
@@ -314,6 +317,17 @@ dialog {
   color: var(--ink);
   background: var(--surface);
   max-width: calc(100vw - 32px);
+  /* Lo común da a los diálogos otro ancho, otro alto máximo y sin desplazamiento: aquí siguen como estaban. */
+  width: fit-content;
+  max-height: calc(100% - 6px - 2em);
+  overflow: auto;
+}
+dialog[open] {
+  display: block;
+}
+dialog form {
+  display: block;
+  min-height: auto;
 }
 dialog::backdrop {
   background: rgba(15, 27, 51, 0.45);
@@ -613,10 +627,6 @@ dialog.lb {
 }
 
 .sesion {
-  display: flex;
-  justify-content: space-between;
-  gap: 4px 16px;
-  flex-wrap: wrap;
   margin-bottom: 12px;
 }
 .head {
@@ -674,7 +684,7 @@ dialog.lb {
 }
 .board {
   display: grid;
-  grid-template-columns: repeat(5, minmax(190px, 1fr)) var(--ancho-aprobada, 46px) var(
+  grid-template-columns: repeat(5, minmax(178px, 1fr)) var(--ancho-aprobada, 46px) var(
       --ancho-descartada,
       46px
     );
@@ -759,7 +769,7 @@ dialog.lb {
 .kc[draggable="true"] {
   cursor: grab;
 }
-.kc .top {
+.kc .kc-cab {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -807,6 +817,7 @@ dialog.lb {
   margin-top: 2px;
 }
 .empty {
+  text-align: start;
   border: 2px dashed #6d7b94;
   border-radius: 8px;
   padding: 12px 10px;
@@ -859,10 +870,10 @@ dialog.lb {
 }
 dialog.drawer {
   position: fixed;
-  inset: 0 0 0 auto;
+  inset: var(--tope) 0 0 auto;
   margin: 0 0 0 auto;
-  height: 100vh;
-  max-height: 100vh;
+  height: calc(100vh - var(--tope));
+  max-height: calc(100vh - var(--tope));
   width: min(580px, 100vw);
   border-radius: 0;
   border-width: 0 0 0 1px;
@@ -1164,8 +1175,8 @@ dialog.drawer[open] {
 }
 .ct-aside {
   position: sticky;
-  top: 12px;
-  max-height: calc(100vh - 24px);
+  top: calc(var(--tope) + 12px);
+  max-height: calc(100vh - var(--tope) - 24px);
   overflow: auto;
   display: grid;
   gap: 12px;
@@ -1402,4 +1413,61 @@ fieldset.ct-op legend {
   display: grid;
   gap: 4px;
   min-width: 260px;
+}
+
+/*
+ * Marco común: la cabecera (y la franja de suplantación, si hay) se queda arriba; lo que se ancla a la ventana
+ * descuenta su altura (`--tope`). `--bh` es la de la franja: la pone la propia franja.
+ */
+:root {
+  --cab: 56px;
+  --tope: calc(var(--bh, 0px) + var(--cab));
+}
+html {
+  scroll-padding-top: calc(var(--tope) + 8px);
+}
+.top {
+  position: sticky;
+  top: var(--bh, 0px);
+  z-index: 50;
+}
+.side {
+  background: #fff;
+  border-right: 1px solid var(--line);
+  padding: 16px 12px;
+}
+.sl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  font-weight: 500;
+  color: #23324f;
+  min-height: 40px;
+}
+.sl:hover {
+  background: #eef3fc;
+}
+.sl[aria-current] {
+  background: var(--pri);
+  color: #fff;
+}
+.shell.sin-menu {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 900px) {
+  .side {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 8px;
+  }
+  .side ul {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+  }
+  .sl {
+    white-space: nowrap;
+  }
 }
