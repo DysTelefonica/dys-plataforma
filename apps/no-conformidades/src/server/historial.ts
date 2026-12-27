@@ -254,6 +254,7 @@ export const textoHistorialTarea = (
 export const textoHistorialAccionAuditoria = (
   antes: FilaAccion | null,
   despues: FilaAccion,
+  verbo?: "Eliminación",
 ): string => {
   const conId = (fila: FilaAccion) => ({ ...fila, id: fila.idnoconformidad });
   return textoHistorial(
@@ -261,10 +262,14 @@ export const textoHistorialAccionAuditoria = (
     "Acción Correctiva",
     antes && conId(antes),
     conId(despues),
+    verbo,
   );
 };
-export const textoHistorialTareaAuditoria = (antes: FilaTarea | null, despues: FilaTarea): string =>
-  textoHistorial(CAMPOS_TAREA_AUDITORIA, "Acción Realizada", antes, despues);
+export const textoHistorialTareaAuditoria = (
+  antes: FilaTarea | null,
+  despues: FilaTarea,
+  verbo?: "Eliminación",
+): string => textoHistorial(CAMPOS_TAREA_AUDITORIA, "Acción Realizada", antes, despues, verbo);
 /** El Access la anota sin texto y sin decir de qué tarea es (ReplanificacionesProyectoOperaciones.cls:208). */
 export const textoHistorialReplanificacion = (
   fila: FilaReplanificacion,

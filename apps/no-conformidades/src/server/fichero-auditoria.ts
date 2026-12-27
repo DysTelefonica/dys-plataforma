@@ -1,11 +1,25 @@
+import { ErrorAlmacenAnexos, type PuertoAlmacenAnexos } from "@dys/almacen-ficheros";
 import { type Kysely, type RawBuilder, sql, type Transaction } from "kysely";
 import type { Database } from "./db.js";
-import { CARPETAS, DE_AUDITORIA } from "./documentos.js";
-import { type ClaseDocumentos, COLUMNA, comparable } from "./fichero-proyecto.js";
+import { CARPETAS, DE_AUDITORIA, SIN_ALMACEN } from "./documentos.js";
+import type { Respuesta } from "./edicion-proyecto.js";
+import {
+  borrarFichero,
+  type ClaseDocumentos,
+  COLUMNA,
+  claveDe,
+  comparable,
+  deshacer,
+  type Escrito,
+  estaMontada,
+  falloDelAlmacen,
+  partesDe,
+} from "./fichero-proyecto.js";
 
 /*
- * Dónde está el fichero de un documento de auditoría y quién más lo usa. La carpeta es la misma que al descargarlo:
- * `CARPETAS`, de documentos.ts. Las citas `fichero:línea` son del código del Access.
+ * Dónde está el fichero de un documento de auditoría, quién más lo usa y cómo pasa a la carpeta de la NC el de una tarea
+ * que se borra. La carpeta es la misma que al descargarlo: `CARPETAS`, de documentos.ts. Las citas `fichero:línea` son del
+ * código del Access.
  */
 
 /** La carpeta como la entiende Windows: sin distinguir mayúsculas ni los puntos y espacios del final de cada nombre. */
@@ -46,6 +60,124 @@ async function leerCarpetas(trx: Transaction<Database>, id: number): Promise<str
   return rows[0].carpetas.map((nombre) => nombre ?? "");
 }
 
+const NO_COPIADO =
+  "No se ha podido copiar un fichero a la carpeta de la no conformidad. No se ha borrado nada.";
+const SIN_FICHERO =
+  "Estos documentos se conservan, pero no se ha encontrado su fichero en la carpeta de anexos";
+const NO_QUITADO =
+  "El fichero de estos documentos se ha copiado a la carpeta de la no conformidad, pero no se ha podido quitar de la de su tarea";
+
+/**
+ * Copia el fichero del documento `id` a `carpetas`, con el nombre que tendría allí si se añadiera ahora, y comprueba que
+ * ha llegado entero. Nunca sustituye a otro: si ese nombre está cogido, lleva detrás un número. `alCopiar` recibe el nombre
+ * en cuanto existe la copia, antes de comprobarla. Sin nombre, es que no había fichero, con el mismo criterio que al
+ * descargarlo (documentos.ts).
+ */
+export async function copiarFichero(
+  almacen: PuertoAlmacenAnexos,
+  id: number,
+  origen: { nombre: string; subcarpeta: string[] },
+  carpetas: string[],
+  alCopiar: (nombre: string) => void,
+): Promise<string | undefined> {
+  const { extension } = partesDe(origen.nombre);
+  for (let n = 1; ; n++) {
+    let leido: Awaited<ReturnType<PuertoAlmacenAnexos["leer"]>>;
+    try {
+      leido = await almacen.leer(claveDe(origen.nombre, origen.subcarpeta));
+    } catch (error) {
+      const falta =
+        error instanceof ErrorAlmacenAnexos &&
+        (error.causa === "no-existe" || error.causa === "clave-invalida");
+      if (falta) return undefined;
+      throw error;
+    }
+    // Si no se puede abrir, falla antes de que el almacén lo escuche: sin esto se pararía el servidor.
+    leido.flujo.on("error", () => undefined);
+    const nombre = `${carpetas.at(-1)}_w${id}${n === 1 ? "" : `_${n}`}${extension && `.${extension}`}`;
+    const clave = claveDe(nombre, carpetas);
+    try {
+      await almacen.guardar(clave, leido.flujo);
+    } catch (error) {
+      if (error instanceof ErrorAlmacenAnexos && error.causa === "ya-existe") continue;
+      throw error;
+    } finally {
+      leido.flujo.destroy();
+    }
+    alCopiar(nombre);
+    const copia = await almacen.leer(clave);
+    copia.flujo.on("error", () => undefined).destroy();
+    if (copia.bytes !== leido.bytes) {
+      throw new ErrorAlmacenAnexos("error-escritura", "La copia del anexo no está entera.");
+    }
+    return nombre;
+  }
+}
+
+type Copia = Escrito & { titulo: string; origen: { nombre: string; subcarpeta: string[] } };
+
+/**
+ * Cada documento pasa a ser solo de la NC (D-61): la clave ajena borraría el que siguiera nombrando a su tarea. Como su
+ * carpeta es otra, primero se copia el fichero; si algo falla, también al confirmar, se quitan las copias y nunca los
+ * originales. Estos se quitan ya confirmado, si no los usa nadie más.
+ */
+const trasladando: ClaseDocumentos["trasladando"] = async (carpeta, db, log, escritura) => {
+  const copias: Copia[] = [];
+  const sinFichero: string[] = [];
+  let respuesta: Respuesta;
+  try {
+    respuesta = await escritura(async (trx, nc, { id, titulo }) => {
+      const deTarea = await leerCarpetas(trx, id);
+      const { rows } = await sql<{ nombre: string }>`
+        UPDATE noconformidades_legacy.tbdocumentosauditorias
+        SET idnoconformidad = ${nc}, idaccionrealizada = NULL, documento = ${titulo}
+        WHERE iddocumento = ${id} RETURNING coalesce(nombreanexo, '') AS nombre`.execute(trx);
+      const nombre = rows[0]?.nombre;
+      if (!nombre) return;
+      if (!carpeta || !(await estaMontada(carpeta))) {
+        throw new ErrorAlmacenAnexos("raiz-inexistente", SIN_ALMACEN);
+      }
+      const subcarpeta = await leerCarpetas(trx, id);
+      const origen = { nombre, subcarpeta: deTarea };
+      const nuevo = await copiarFichero(carpeta.almacen, id, origen, subcarpeta, (copiado) => {
+        copias.push({ id, nombre: copiado, subcarpeta, titulo, origen });
+      });
+      if (nuevo === undefined) {
+        sinFichero.push(titulo);
+        return;
+      }
+      await sql`UPDATE noconformidades_legacy.tbdocumentosauditorias SET nombreanexo = ${nuevo}
+        WHERE iddocumento = ${id}`.execute(trx);
+    });
+  } catch (error) {
+    if (carpeta) {
+      for (const copia of copias) await deshacer(carpeta, db, log, "tbdocumentosauditorias", copia);
+    }
+    return falloDelAlmacen(error, log, NO_COPIADO);
+  }
+  if (respuesta.estado !== 200) return respuesta;
+
+  const sinQuitar: string[] = [];
+  for (const { id, titulo, origen } of copias) {
+    try {
+      // Se mira ahora, uno a uno: el Access no espera a la web. Queda un instante entre mirar y borrar que no se puede
+      // cerrar desde aquí.
+      const compartidos = await leerCompartidos(db, origen.subcarpeta, [origen.nombre]);
+      if (carpeta && compartidos.length === 0) {
+        await borrarFichero(carpeta, origen.nombre, origen.subcarpeta);
+      }
+    } catch (error) {
+      sinQuitar.push(titulo);
+      log.error({ err: error, documento: id }, "Moved document file could not be removed");
+    }
+  }
+  const avisos = [
+    ...(sinFichero.length > 0 ? [`${SIN_FICHERO}: ${sinFichero.join(", ")}.`] : []),
+    ...(sinQuitar.length > 0 ? [`${NO_QUITADO}: ${sinQuitar.join(", ")}.`] : []),
+  ];
+  return { estado: 200, cuerpo: { ...respuesta.cuerpo, aviso: avisos.join(" ") || null } };
+};
+
 export const DOCUMENTOS_AUDITORIA: ClaseDocumentos = {
   tabla: "tbdocumentosauditorias",
   deQue: "Auditoría",
@@ -72,4 +204,5 @@ export const DOCUMENTOS_AUDITORIA: ClaseDocumentos = {
   ubicar: leerCarpetas,
   estaCompartido: async (db, nombre, carpetas) =>
     (await leerCompartidos(db, carpetas, [nombre])).length > 0,
+  trasladando,
 };

@@ -546,7 +546,14 @@ describe("editar una acción", () => {
     await delAccess({ idaccionrealizada: tarea });
     expect(await llamar("GET", `${RAIZ}/${id}/acciones/${accion}/edicion`)).toEqual({
       estado: 200,
-      cuerpo: { numero: 1, valores: ACCION, tareas: [tarea], documentos: 1, replanificaciones: 0 },
+      cuerpo: {
+        numero: 1,
+        valores: ACCION,
+        tareas: [tarea],
+        documentos: 1,
+        replanificaciones: 0,
+        huella: expect.stringMatching(/^\d+-[0-9a-f]{64}$/),
+      },
     });
     const editar = (valores: object) => () => editarAccion(id, accion, cambioDe(ACCION, valores));
     const falta = mal({ responsable: "Elija el responsable" });
@@ -751,6 +758,7 @@ describe("editar una tarea", () => {
         valores: TAREA,
         documentos: 0,
         replanificaciones: 0,
+        huella: expect.stringMatching(/^\d+-[0-9a-f]{64}$/),
       },
     });
     const { id: otra } = await nuevaNc();
