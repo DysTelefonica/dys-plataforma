@@ -1,47 +1,17 @@
 import { Lateral } from "@dys/ui/Lateral";
 import { SeccionLateral } from "@dys/ui/SeccionLateral";
 import { useQuery } from "@tanstack/react-query";
-import { NavLink } from "react-router";
+import { useEffect } from "react";
+import { NavLink, useLocation } from "react-router";
 import type { Me } from "../shared/me";
 import type { Contador } from "../shared/seguimiento";
 import { fetchContador } from "./api";
-import { Icon, type NombreIcono } from "./Icon";
+import { Icon } from "./Icon";
+import { AUDITORIAS, type Entrada, PROYECTOS } from "./secciones";
 
 /** Los sirve `servicios-comunes`, en el mismo dominio y fuera de `/nc/`. */
 const CATALOGO = "/desarrollo/catalogo/nc";
 const TABLERO = "/desarrollo/tareas/nc";
-
-type Entrada = {
-  nombre: string;
-  icono: NombreIcono;
-  /** El menú de técnicos del Access no la tiene. */
-  restringida?: true;
-  /** Solo las que ya están construidas. */
-  ruta?: string;
-  /** Cuál de los dos contadores lleva. */
-  contador?: keyof Contador;
-};
-
-// Los menús del Access.
-const PROYECTOS: Entrada[] = [
-  { nombre: "Buscar no conformidad", icono: "search", ruta: "/proyecto" },
-  { nombre: "Nueva no conformidad", icono: "plus", restringida: true },
-  { nombre: "Seguimiento", icono: "batch", ruta: "/seguimiento", contador: "proyecto" },
-  { nombre: "Tipos", icono: "layers", restringida: true },
-  { nombre: "Informe indicador", icono: "file", restringida: true },
-];
-const AUDITORIAS: Entrada[] = [
-  { nombre: "Buscar auditorías", icono: "search", ruta: "/auditorias" },
-  { nombre: "Buscar NC auditorías", icono: "search", ruta: "/nc-auditoria" },
-  {
-    nombre: "Seguimiento",
-    icono: "batch",
-    ruta: "/seguimiento-auditorias",
-    contador: "auditoria",
-  },
-  { nombre: "Nueva auditoría", icono: "plus" },
-  { nombre: "Nueva NC de auditoría", icono: "plus" },
-];
 
 /** Se puede enfocar, para leer con el teclado por qué no está disponible. */
 function Pendiente({ entrada, tecnico }: { entrada: Entrada; tecnico: boolean }) {
@@ -95,6 +65,16 @@ const Entradas = ({ entradas, rol }: { entradas: Entrada[]; rol: Me["rol"] }) =>
 
 export function Menu({ me }: { me: Me }) {
   const tecnico = me.rol === "tecnico";
+  const { pathname } = useLocation();
+  // En estrecho cada lista se desplaza a lo ancho: la entrada abierta se deja a la vista, sin mover la página.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: hay que repetirlo al cambiar de pantalla.
+  useEffect(() => {
+    const abierta = document.querySelector<HTMLElement>(".side a[aria-current]");
+    const lista = abierta?.closest("ul");
+    if (!abierta || !lista) return;
+    lista.scrollLeft =
+      abierta.offsetLeft - lista.offsetLeft - (lista.clientWidth - abierta.offsetWidth) / 2;
+  }, [pathname]);
   return (
     <Lateral etiqueta="Menú principal de No Conformidades">
       <SeccionLateral etiqueta="Inicio">

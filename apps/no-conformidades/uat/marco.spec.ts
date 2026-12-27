@@ -116,6 +116,12 @@ test(titulo("MA05"), async ({ page: p, abrir }) => {
     await expect(cambio(p)).toHaveCount(0);
     await expect(p.getByRole("alert")).toHaveCount(0);
     await captura(p, "MA05", `-${modo}`);
+    if (modo === "falla") {
+      await p.setViewportSize({ width: 390, height: 844 });
+      expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+      await captura(p, "MA05", `-${modo}-estrecha`);
+      await p.setViewportSize({ width: 1366, height: 768 });
+    }
   }
   puerta.marco = "contesta";
   await p.reload();
@@ -129,7 +135,7 @@ test(titulo("MA06"), async ({ page: p, abrir }) => {
   const inicio = menu(p).getByRole("link", { name: "Inicio", exact: true });
   await expect(inicio).not.toHaveAttribute("aria-current");
   await inicio.click();
-  await expect(p.getByText("Ha entrado Persona Prueba01")).toBeVisible();
+  await expect(p.getByRole("heading", { name: "Inicio", level: 1 })).toBeVisible();
   expect(p.url()).toBe(`${url}/nc/`);
   await expect(inicio).toHaveAttribute("aria-current", "page");
 });

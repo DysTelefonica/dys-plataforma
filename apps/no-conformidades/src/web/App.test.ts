@@ -47,8 +47,12 @@ describe("página de inicio", () => {
   it("dice quién ha entrado y enseña el menú", () => {
     const html = pintar(ME);
     expect(html).toContain(MENU);
-    expect(html).toContain("No Conformidades</h1>");
-    expect(html).toContain("Ha entrado <b>Persona Prueba01</b>");
+    expect(html).toContain("<h1>Inicio</h1>");
+    expect(html).toContain("<b>Persona Prueba01</b>");
+    expect(html).toContain("Buscar no conformidad");
+    // A un técnico no se le enseñan las auditorías ni lo que no puede usar.
+    expect(html).not.toMatch(/Auditorías<\/h2>|class="tarjeta"[^>]*aria-disabled/);
+    expect(pintar({ ...ME, rol: "calidad" })).toContain("Auditorías</h2>");
     expect(html).toContain(LANZADERA);
     expect(html).not.toContain('role="alert"');
   });

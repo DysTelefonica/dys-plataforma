@@ -805,3 +805,118 @@ td.con-detalle {
 .orden .cp {
   flex: 0 1 220px;
 }
+
+/* Inicio: las dos áreas con tarjetas */
+.area {
+  display: grid;
+  gap: 12px;
+}
+.area + .area {
+  margin-top: 12px;
+}
+.area h2 {
+  font-size: 17px;
+}
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.tarjetas .doble {
+  grid-column: span 2;
+}
+.tarjeta {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  height: 100%;
+  min-height: 104px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: var(--sh);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+a.tarjeta:hover {
+  border-color: var(--pri);
+}
+.tarjeta.con-pendiente {
+  border-top: 5px solid var(--red);
+  padding-top: 14px;
+}
+.recuadro {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  background: #e6effd;
+  color: var(--pri);
+}
+.tarjeta .tx {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.tarjeta .tx > * {
+  display: block;
+}
+.tarjeta .tx b {
+  font-size: 15px;
+}
+.tarjeta small {
+  color: var(--amb);
+  font-size: 13px;
+  font-weight: 700;
+}
+.tarjeta[aria-disabled="true"] {
+  border: 1px dashed #8a96ab;
+  background: #eceff7;
+  box-shadow: none;
+  color: #4a5873;
+  cursor: default;
+}
+.tarjeta[aria-disabled="true"] .recuadro {
+  background: #e0e4ee;
+  color: inherit;
+}
+.cuantos {
+  display: flex;
+  flex: none;
+  gap: 24px;
+}
+.cuantos > span {
+  max-width: 116px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.cuantos b {
+  display: block;
+  color: var(--ink);
+  font-size: 38px;
+  line-height: 1.1;
+}
+.cuantos .rojo b {
+  color: var(--red);
+}
+@media (max-width: 1100px) {
+  .tarjetas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 620px) {
+  .tarjetas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tarjetas .doble {
+    grid-column: auto;
+  }
+  .con-pendiente {
+    flex-wrap: wrap;
+  }
+}

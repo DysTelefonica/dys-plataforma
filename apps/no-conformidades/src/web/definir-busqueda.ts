@@ -91,3 +91,11 @@ export type Busqueda<C extends ConsultaBase, O> = ReturnType<typeof definirBusqu
 
 /** `2026-12-16` → `16/12/2026`. */
 export const fecha = (dia: string | null) => dia?.split("-").reverse().join("/") ?? "";
+
+/** Los días que hace de ese día, `AAAA-MM-DD`; negativos si aún no ha llegado. */
+export function diasDesde(dia: string): number {
+  const hoy = new Date();
+  return Math.round(
+    (Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()) - Date.parse(dia)) / 86_400_000,
+  );
+}

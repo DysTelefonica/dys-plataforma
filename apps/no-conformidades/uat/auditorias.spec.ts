@@ -39,7 +39,7 @@ const salen = (p: Page, ids: number[]) =>
 test(titulo("AU01"), async ({ page: p, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
   await p.goto(`${url}/nc/`);
-  await p.getByRole("link", { name: "Buscar auditorías" }).click();
+  await p.getByRole("navigation").getByRole("link", { name: "Buscar auditorías" }).click();
   await expect(cuenta(p)).toHaveText("2 auditorías");
   await expect(filas(p).nth(0)).toContainText(/^\d{4}_ExternaExterna.*Ver \(2\)Ninguno$/);
   await expect(filas(p).nth(1)).toContainText(/^\d{4}_InternaInterna.*Ver \(3\)Ver \(1\)$/);
@@ -72,7 +72,7 @@ test(titulo("AU01"), async ({ page: p, abrirConBase }) => {
 test(titulo("AU02"), async ({ page: p, abrirConBase }) => {
   const { url } = await abrirConBase(ADMINISTRADOR);
   await p.goto(`${url}/nc/`);
-  await p.getByRole("link", { name: "Buscar NC auditorías" }).click();
+  await p.getByRole("navigation").getByRole("link", { name: "Buscar NC auditorías" }).click();
   await salen(p, [1, 5]);
   await expect(chips(p)).toHaveText(["Estado: Abiertas"]);
   await expect(cuenta(p)).toHaveText(
