@@ -86,6 +86,8 @@ Los documentos de la no conformidad y de sus tareas, también solo para Calidad 
 - `PUT /api/nc-proyecto/:id/documentos/:documento`, con `base` (el título que se miraba) y `titulo`: cambia solo el título, y responde 200 como el alta.
 - `DELETE` en la misma ruta, con `base`: responde 200 con `ficheroEliminado` y `aviso`. El documento se elimina aunque su fichero no se pueda borrar; entonces, o si lo usa otro documento, `ficheroEliminado` es `false` y `aviso` dice por qué. El único documento de una tarea terminada no se puede eliminar: 409.
 
+La web enseña y comprueba antes de enviar las extensiones y un máximo de 50 MB, el valor por defecto de `ANEXOS_MAX_MB`. Con otro valor, el límite que cuenta es el del servidor, pero la web no lo sabe: no deja enviar más de 50 MB.
+
 Las cuatro sirven también en una cerrada y no cambian su estado. Si el título ya no es `base`, 409 con `codigo: "cambiada"` y el `titulo` de ahora. Si está borrada o es una vinculada, 409. Sin la carpeta, 503.
 
 Los tipos de las no conformidades de proyecto, solo para Calidad y administradores (contratos en `src/shared/tipos-proyecto.ts`):
@@ -134,7 +136,7 @@ Al dar de alta una acción o una tarea, el 201 lleva su `id` y su `numero` y, de
 
 Las pantallas están en `/nc/auditorias`, `/nc/nc-auditoria` y `/nc/nc-auditoria/<id>`.
 
-La pantalla está en `/nc/proyecto` y cada no conformidad, en `/nc/proyecto/<id>`. Los filtros, el orden y la página van en la dirección, y las personas, por su identificador. Una dirección sin nada empieza con los filtros de `inicial`; con todos quitados lleva `estado=todos`, que no llega a la API.
+La pantalla está en `/nc/proyecto` y cada no conformidad, en `/nc/proyecto/<id>`. En la ficha, Calidad y los administradores cambian las acciones, las tareas, el control de eficacia, la nota y los documentos, y la marcan como borrada o la habilitan; los datos generales, en `/nc/proyecto/<id>/editar`. Los filtros, el orden y la página van en la dirección, y las personas, por su identificador. Una dirección sin nada empieza con los filtros de `inicial`; con todos quitados lleva `estado=todos`, que no llega a la API.
 
 Seguimiento, de proyecto para cualquiera con acceso y de auditoría solo para Calidad y administradores (contratos en `src/shared/seguimiento.ts`):
 
@@ -175,4 +177,4 @@ Con `--personas <fichero.json>`, los datos se reparten entre las personas de una
 
 `pnpm --filter no-conformidades-web uat` compila la aplicación y la prueba en Chromium con Playwright, siempre sin ventana, detrás de una puerta de prueba (`uat/puerta.ts`). Los casos están en `uat/datos/casos-*.json`. No se ejecuta en la CI. El informe (`informe.html`) y las evidencias quedan en `uat/.resultados/`, que Git ignora y cada ejecución borra.
 
-**Necesita Docker**: la búsqueda se prueba contra un `postgres:16` desechable, el mismo de las pruebas (`@dys/pruebas-pg`), con la réplica y la semilla. Los casos del alta, los de la edición y los del alta vinculada, que escriben, tienen cada uno el suyo. Se crea en un puerto libre de `127.0.0.1` y se retira al terminar; si la ejecución se corta, el contenedor que quede se llama `no-conformidades-web-uat-*`. La entrada, el menú y el aviso de que falta la base se prueban sin ella. La primera vez hace falta también el navegador: `pnpm --filter no-conformidades-web exec playwright install chromium`.
+**Necesita Docker**: la búsqueda se prueba contra un `postgres:16` desechable, el mismo de las pruebas (`@dys/pruebas-pg`), con la réplica y la semilla. Los casos del alta, los de la edición, los del alta vinculada y los que cambian las demás pestañas de la ficha, que escriben, tienen cada grupo el suyo, con su carpeta de documentos. Se crea en un puerto libre de `127.0.0.1` y se retira al terminar; si la ejecución se corta, el contenedor que quede se llama `no-conformidades-web-uat-*`. La entrada, el menú y el aviso de que falta la base se prueban sin ella. La primera vez hace falta también el navegador: `pnpm --filter no-conformidades-web exec playwright install chromium`.

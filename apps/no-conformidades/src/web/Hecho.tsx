@@ -10,32 +10,55 @@ export type EstadoHecho = {
   nueva?: { id: number; codigo: string };
 };
 
+export type LoHecho = EstadoHecho & {
+  /** Algo que hay que mirar, aunque se haya grabado. */
+  atencion?: string | null | undefined;
+};
+
+/** Recibe el foco: así se ve y lo dicen los lectores de pantalla, esté donde esté lo que se ha pulsado. */
+export function Hecho({ hecho, ademas, nueva, atencion }: LoHecho) {
+  const aviso = useRef<HTMLDivElement & HTMLParagraphElement>(null);
+  useEffect(() => aviso.current?.focus(), []);
+  const estado = { role: "status", tabIndex: -1, ref: aviso };
+  const texto = (
+    <>
+      <b>{hecho}</b>
+      {ademas && <span> {ademas}</span>}
+      {nueva && (
+        <>
+          {" "}
+          <Link to={`/proyecto/${nueva.id}`}>Abrir {nueva.codigo}</Link>
+        </>
+      )}
+    </>
+  );
+  if (!atencion) {
+    return (
+      <p className="note grn" {...estado}>
+        {texto}
+      </p>
+    );
+  }
+  return (
+    <div className="hecho" {...estado}>
+      <p className="note grn">{texto}</p>
+      <p className="note amb">
+        <b>{atencion}</b>
+      </p>
+    </div>
+  );
+}
+
 /** Lo que acaba de hacer la pantalla de la que se viene. Una sola vez: al recargar ya no sale. */
-export function Hecho() {
+export function HechoAlLlegar() {
   const { pathname, search, state } = useLocation();
   const navegar = useNavigate();
   const [alLlegar] = useState<Partial<EstadoHecho>>(state ?? {});
   const { hecho, ademas, nueva, ...demas } = alLlegar;
-  const aviso = useRef<HTMLParagraphElement>(null);
   // Solo al llegar: después, la dirección cambia con los filtros.
   // biome-ignore lint/correctness/useExhaustiveDependencies: es lo que había al llegar.
   useEffect(() => {
-    if (!hecho) return;
-    aviso.current?.focus();
-    void navegar({ pathname, search }, { replace: true, state: demas });
+    if (hecho) void navegar({ pathname, search }, { replace: true, state: demas });
   }, []);
-  return (
-    hecho && (
-      <p className="note grn" role="status" tabIndex={-1} ref={aviso}>
-        <b>{hecho}</b>
-        {ademas && <span> {ademas}</span>}
-        {nueva && (
-          <>
-            {" "}
-            <Link to={`/proyecto/${nueva.id}`}>Abrir {nueva.codigo}</Link>
-          </>
-        )}
-      </p>
-    )
-  );
+  return hecho && <Hecho hecho={hecho} ademas={ademas} {...(nueva && { nueva })} />;
 }

@@ -1,17 +1,9 @@
 import type { ChangeEvent, ReactNode } from "react";
-import type { CampoAlta } from "../shared/alta-proyecto";
-import {
-  CAMPOS_ALTA,
-  type CambioControl,
-  type DatosAlta,
-  type ErroresAlta,
-  type Opcion,
-  type ValoresAlta,
-} from "./alta";
+import { CAMPOS_ALTA, type CambioControl, type DatosAlta, type Opcion } from "./alta";
 
 /** El control de cada campo, para enfocarlo desde el resumen. */
-export const idDe = (campo: CampoAlta) => `alta-${campo}`;
-export const idError = (campo: CampoAlta) => `${idDe(campo)}-error`;
+export const idDe = (campo: string) => `alta-${campo}`;
+export const idError = (campo: string) => `${idDe(campo)}-error`;
 
 export const Obligatorio = () => (
   <span className="req-m" aria-hidden="true">
@@ -19,7 +11,10 @@ export const Obligatorio = () => (
   </span>
 );
 
-export const ErrorCampo = ({ campo, errores }: { campo: CampoAlta } & Pick<DatosAlta, "errores">) =>
+/** Un mensaje por cada campo que falta o no vale. */
+type Errores = Record<string, string | undefined>;
+
+export const ErrorCampo = ({ campo, errores }: { campo: string; errores: Errores }) =>
   errores[campo] && (
     <span className="err" id={idError(campo)}>
       {errores[campo]}
@@ -29,7 +24,7 @@ export const ErrorCampo = ({ campo, errores }: { campo: CampoAlta } & Pick<Datos
 /** Lo que ha puesto otra persona en un campo que también ha cambiado quien edita. */
 export type Ajeno = { quien: string; texto: string; usar: () => void };
 
-export const LoAjeno = ({ campo, ajeno }: { campo: CampoAlta; ajeno: Ajeno | undefined }) =>
+export const LoAjeno = ({ campo, ajeno }: { campo: string; ajeno: Ajeno | undefined }) =>
   ajeno && (
     <div className="note amb">
       <b id={`${idDe(campo)}-ajeno`}>Lo que ha escrito {ajeno.quien}:</b>
@@ -51,24 +46,28 @@ export const LoAjeno = ({ campo, ajeno }: { campo: CampoAlta; ajeno: Ajeno | und
     </div>
   );
 
-type Props = DatosAlta & {
-  campo: CampoAlta;
+type Props<C extends string> = {
+  valores: Record<C, string>;
+  errores: Errores;
+  campo: C;
   etiqueta: string;
-  poner: (cambios: Partial<ValoresAlta>) => void;
-  obligatorio?: true;
+  poner: (cambios: Partial<Record<C, string>>) => void;
+  obligatorio?: true | undefined;
   ayuda?: string;
   /** Lo que le falta sin que impida grabar. */
   falta?: string | false;
   /** Sin él, un texto de una línea o, con `opciones`, una lista. */
   tipo?: "date" | "lineas";
   opciones?: Opcion[];
+  /** Lo que se lee en la lista cuando no se ha elegido nada. */
+  vacio?: string;
   /** Se ve, pero no se cambia aquí. */
   fijo?: boolean;
   ajeno?: Ajeno;
 };
 
 /** Un campo con su etiqueta, su ayuda y su error. */
-export function Campo({
+export function Campo<C extends string>({
   campo,
   etiqueta,
   poner,
@@ -77,11 +76,12 @@ export function Campo({
   falta,
   tipo,
   opciones,
+  vacio = "Elija…",
   fijo,
   ajeno,
   valores,
   errores,
-}: Props) {
+}: Props<C>) {
   const id = idDe(campo);
   const descrito = [
     errores[campo] && idError(campo),
@@ -96,7 +96,7 @@ export function Campo({
     "aria-invalid": errores[campo] ? true : undefined,
     "aria-describedby": descrito.join(" ") || undefined,
     onChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
-      poner({ [campo]: e.target.value }),
+      poner({ [campo]: e.target.value } as Partial<Record<C, string>>),
   };
   let control: ReactNode;
   if (tipo === "lineas") {
@@ -107,7 +107,7 @@ export function Campo({
   } else if (opciones) {
     control = (
       <select {...comunes}>
-        <option value="">Elija…</option>
+        <option value="">{vacio}</option>
         {opciones.map((o) => (
           <option key={o.valor} value={o.valor}>
             {o.texto}
@@ -138,27 +138,32 @@ export function Campo({
   );
 }
 
-/** «¿Requiere control de eficacia?». */
-export function RequiereControl({
+/** Una pregunta de «Sí» o «No». */
+export function SiNo<C extends string>({
+  campo,
+  pregunta,
+  obligatorio,
   valores,
   errores,
   elegir,
   fijo,
   ajeno,
-}: DatosAlta & Pick<Props, "fijo" | "ajeno"> & { elegir: (a: CambioControl["a"]) => void }) {
-  const campo = "requiereControlEficacia";
+}: Pick<Props<C>, "campo" | "valores" | "errores" | "obligatorio" | "fijo" | "ajeno"> & {
+  pregunta: string;
+  elegir: (a: "Sí" | "No") => void;
+}) {
   const id = idDe(campo);
   return (
     <div className="fld">
       <div
         role="radiogroup"
         aria-labelledby={`${id}-titulo`}
-        aria-required={!fijo}
+        aria-required={obligatorio}
         aria-invalid={errores[campo] ? true : undefined}
         aria-describedby={errores[campo] && idError(campo)}
       >
         <span className="pregunta" id={`${id}-titulo`}>
-          ¿Requiere control de eficacia? {!fijo && <Obligatorio />}
+          {pregunta} {obligatorio && <Obligatorio />}
         </span>
         <div className="seg">
           {(["Sí", "No"] as const).map((v) => (
@@ -182,38 +187,69 @@ export function RequiereControl({
   );
 }
 
+/** «¿Requiere control de eficacia?». */
+export const RequiereControl = (
+  props: DatosAlta &
+    Pick<Props<string>, "fijo" | "ajeno"> & { elegir: (a: CambioControl["a"]) => void },
+) => (
+  <SiNo
+    {...props}
+    campo="requiereControlEficacia"
+    pregunta="¿Requiere control de eficacia?"
+    obligatorio={props.fijo ? undefined : true}
+  />
+);
+
 /** Los mensajes de esos campos; cada línea lleva al suyo. */
-export const Lineas = ({ mensajes }: { mensajes: ErroresAlta }) => (
+export const Lineas = ({
+  mensajes,
+  de = CAMPOS_ALTA,
+}: {
+  mensajes: Errores;
+  /** Los campos, en el orden en que se rellenan. */
+  de?: string[];
+}) => (
   <ul>
-    {CAMPOS_ALTA.filter((c) => mensajes[c]).map((c) => (
-      <li key={c}>
-        <a
-          href={`#${idDe(c)}`}
-          onClick={(e) => {
-            e.preventDefault();
-            document.getElementById(idDe(c))?.focus();
-          }}
-        >
-          {mensajes[c]}
-        </a>
-      </li>
-    ))}
+    {de
+      .filter((c) => mensajes[c])
+      .map((c) => (
+        <li key={c}>
+          <a
+            href={`#${idDe(c)}`}
+            onClick={(e) => {
+              e.preventDefault();
+              document.getElementById(idDe(c))?.focus();
+            }}
+          >
+            {mensajes[c]}
+          </a>
+        </li>
+      ))}
   </ul>
 );
 
 /** Todo lo que falta o no vale; cada línea lleva a su campo. */
-export function Resumen({ valores, errores }: DatosAlta) {
-  const campos = CAMPOS_ALTA.filter((c) => errores[c]);
+export function Resumen({
+  valores,
+  errores,
+  de = CAMPOS_ALTA,
+}: {
+  valores: Record<string, string>;
+  errores: Errores;
+  /** Los campos, en el orden en que se rellenan. */
+  de?: string[];
+}) {
+  const campos = de.filter((c) => errores[c]);
   const uno = campos.length === 1;
   // Uno relleno que no vale no falta: hay que corregirlo.
-  const faltan = campos.every((c) => !valores[c].trim());
+  const faltan = campos.every((c) => !valores[c]?.trim());
   return (
     <section className="note red faltan" aria-labelledby="alta-resumen">
       <b id="alta-resumen">
         No se ha grabado. {faltan ? (uno ? "Falta" : "Faltan") : "Hay que corregir"}{" "}
         {uno ? "un dato" : `${campos.length} datos`}:
       </b>
-      <Lineas mensajes={errores} />
+      <Lineas mensajes={errores} de={de} />
     </section>
   );
 }

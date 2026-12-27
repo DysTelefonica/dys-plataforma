@@ -1,6 +1,14 @@
 import { execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, openSync, utimesSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -20,7 +28,13 @@ const RAIZ = join(import.meta.dirname, "..");
 /** Donde escribe el servidor. */
 export const REGISTRO = join(RESULTADOS, "servidor.log");
 
-type App = { puerto: number; claves: Claves; databaseUrl: string };
+type App = {
+  puerto: number;
+  claves: Claves;
+  databaseUrl: string;
+  /** La carpeta de los documentos, solo suya: el servidor escribe y borra en ella. */
+  anexos: string;
+};
 type DatosPase = { permisos?: Parameters<typeof firmarPase>[1]; cambios?: Record<string, unknown> };
 
 async function puertoLibre(): Promise<number> {
@@ -80,9 +94,10 @@ async function conServidor(databaseUrl: string, usar: (app: App) => Promise<void
       )
       .toBe(200);
     await expect.poll(() => [viejo, reciente].map(existsSync)).toEqual([false, true]);
-    await usar({ puerto, claves, databaseUrl });
+    await usar({ puerto, claves, databaseUrl, anexos });
   } finally {
     proceso.kill();
+    rmSync(anexos, { recursive: true, force: true, maxRetries: 5 });
   }
 }
 
@@ -145,9 +160,9 @@ export const test = base.extend<
 });
 
 /** Cambia datos por debajo, para dejar una no conformidad como las antiguas. */
-type EnLaBase = (texto: string) => Promise<Record<string, unknown>[]>;
+type EnLaBase = (texto: string, valores?: unknown[]) => Promise<Record<string, unknown>[]>;
 
-/** Para los casos que escriben: su propia base, que los demás no ven. Con otra, Playwright cambia de proceso. */
+/** Para los casos que escriben: su propia base y su propia carpeta de documentos, que los demás no ven. Con otra, Playwright cambia de proceso. */
 export const conBasePropia = () =>
   test.extend<{ enLaBase: EnLaBase }, { servidorConBase: App }>({
     servidorConBase: [
@@ -156,17 +171,19 @@ export const conBasePropia = () =>
       { scope: "worker", timeout: 120_000 },
     ],
     enLaBase: ({ servidorConBase }, usar) =>
-      usar(async (texto) => {
+      usar(async (texto, valores) => {
         const cliente = new pg.Client({ connectionString: servidorConBase.databaseUrl });
         await cliente.connect();
         try {
-          return (await cliente.query(texto)).rows;
+          return (await cliente.query(texto, valores)).rows;
         } finally {
           await cliente.end();
         }
       }),
   });
 export const testQueEscribe = conBasePropia();
+/** Los de la ficha, que cambian las no conformidades de la semilla. */
+export const testDeFicha = conBasePropia();
 
 /** El título de una prueba, a partir de su caso. */
 export function titulo(id: string): string {

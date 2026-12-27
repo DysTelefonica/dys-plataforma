@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { ErrorApi } from "./api";
-import { Dialogo } from "./Dialogo";
 import { SesionCaducada } from "./SesionCaducada";
 import type { Formulario } from "./useFormulario";
 
@@ -9,9 +8,13 @@ import type { Formulario } from "./useFormulario";
 /** Por qué no se ha grabado, cuando no es por un campo. */
 export function Fallo({
   error,
-  sinRespuesta = "Antes de grabar otra vez, compruebe en otra pestaña que la no conformidad no se ha creado.",
+  comprobar = "la no conformidad no se ha creado",
+  sinRespuesta = `Antes de grabar otra vez, compruebe en otra pestaña que ${comprobar}.`,
 }: {
   error: unknown;
+  /** Lo que hay que mirar antes de repetir, si no se sabe qué ha pasado. */
+  comprobar?: string;
+  /** Lo que se dice entonces, si no hay que mirar nada. */
   sinRespuesta?: string;
 }) {
   const { estado, texto } = error instanceof ErrorApi ? error : {};
@@ -64,50 +67,38 @@ export function Preparando({
   );
 }
 
-/** «Cancelar» y «Grabar», siempre a la vista, y la pregunta antes de salir con cambios. */
+/** «Cancelar» y «Grabar», siempre a la vista. */
 export function Barra({
-  formulario: { viendo, ocupado, grabando, salida },
+  formulario: { viendo, ocupado, grabando },
   texto,
   alCancelar,
   alGrabar,
 }: {
-  formulario: Pick<Formulario, "viendo" | "ocupado" | "grabando" | "salida">;
+  formulario: Pick<Formulario, "viendo" | "ocupado" | "grabando">;
   texto: ReactNode;
   alCancelar: () => void;
   alGrabar: () => void;
 }) {
   return (
-    <>
-      <div className="card barra">
-        <p className="sub" id="alta-barra">
-          {viendo
-            ? "Está viendo la aplicación como otra persona, en solo lectura: no puede grabar."
-            : texto}
-        </p>
-        <button type="button" className="btn" disabled={ocupado} onClick={alCancelar}>
-          Cancelar
-        </button>
-        <button
-          type="button"
-          className={viendo ? "btn" : "btn pri"}
-          disabled={ocupado}
-          aria-disabled={viendo || undefined}
-          aria-describedby="alta-barra"
-          onClick={alGrabar}
-        >
-          {grabando ? "Grabando…" : "Grabar"}
-        </button>
-      </div>
-      {salida.state === "blocked" && !grabando && (
-        <Dialogo
-          titulo="Hay cambios sin grabar"
-          texto="Si sale ahora, se pierde lo que ha escrito."
-          si="Salir sin grabar"
-          no="Seguir aquí"
-          onSi={salida.proceed}
-          onNo={salida.reset}
-        />
-      )}
-    </>
+    <div className="card barra">
+      <p className="sub" id="alta-barra">
+        {viendo
+          ? "Está viendo la aplicación como otra persona, en solo lectura: no puede grabar."
+          : texto}
+      </p>
+      <button type="button" className="btn" disabled={ocupado} onClick={alCancelar}>
+        Cancelar
+      </button>
+      <button
+        type="button"
+        className={viendo ? "btn" : "btn pri"}
+        disabled={ocupado}
+        aria-disabled={viendo || undefined}
+        aria-describedby="alta-barra"
+        onClick={alGrabar}
+      >
+        {grabando ? "Grabando…" : "Grabar"}
+      </button>
+    </div>
   );
 }
