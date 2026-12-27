@@ -68,22 +68,23 @@ export function useFormulario<E, R>({
 
   const salida = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      sucio && envio.current !== "grabado" && currentLocation.pathname !== nextLocation.pathname,
+      (envio.current === "enviando" || (sucio && envio.current !== "grabado")) &&
+      currentLocation.pathname !== nextLocation.pathname,
   );
-  // Mientras graba no se sale: se guardaría igual y nadie lo diría. Con la respuesta se abre la ficha o se dice qué pasa.
+  // Mientras graba no se sale, aunque se grabe tal como llegó: se guardaría igual y nadie lo diría. Con la respuesta se abre la ficha o se dice qué pasa.
   const retenida = salida.state === "blocked" && isPending;
   useEffect(() => {
     if (retenida) salida.reset?.();
   }, [retenida, salida]);
   useEffect(() => {
-    if (!sucio) return;
+    if (!sucio && !isPending) return;
     // Al cerrar o recargar pregunta el navegador, con su propio texto.
     const preguntar = (e: BeforeUnloadEvent) => {
       if (envio.current !== "grabado") e.preventDefault();
     };
     window.addEventListener("beforeunload", preguntar);
     return () => window.removeEventListener("beforeunload", preguntar);
-  }, [sucio]);
+  }, [sucio, isPending]);
 
   useEffect(() => {
     if (avisos > 0) aviso.current?.focus();
