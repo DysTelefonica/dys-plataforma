@@ -506,6 +506,65 @@ describe("el tamaño máximo de un cuerpo", () => {
   );
 });
 
+describe("la pregunta del menú no cuenta como entrada", () => {
+  /** Lo que la Lanzadera ha recibido en cada pregunta sobre `X-Puerta-Sin-Anotar`. */
+  const marcas = () =>
+    lanzadera.recibidas
+      .filter((r) => r.url === "/api/interno/pase")
+      .map((r) => valores(r, "X-Puerta-Sin-Anotar"));
+
+  it.each(["/desarrollo/api/me", "/desarrollo/api/catalogos"])(
+    "GET %s llega a la Lanzadera con «1», una sola vez, y la aplicación lo contesta igual",
+    async (ruta) => {
+      expect(await ir(ruta, [SESION])).toMatchObject({ estado: 200 });
+      expect(marcas()).toEqual([["1"]]);
+      expect(unica(comunes).url).toBe(ruta.replace("/desarrollo", ""));
+    },
+  );
+
+  it.each([
+    ["con barra final", "GET", "/desarrollo/api/me/"],
+    ["otra ruta que empieza igual", "GET", "/desarrollo/api/me2"],
+    ["en mayúsculas", "GET", "/desarrollo/api/ME"],
+    ["catálogos en mayúsculas", "GET", "/desarrollo/api/Catalogos"],
+    ["con la barra codificada", "GET", "/desarrollo/api%2Fme"],
+    ["con barra doble", "GET", "/desarrollo//api/me"],
+    ["con consulta", "GET", "/desarrollo/api/me?x=1"],
+    ["con consulta vacía", "GET", "/desarrollo/api/catalogos?"],
+    ["HEAD", "HEAD", "/desarrollo/api/me"],
+    ["POST", "POST", "/desarrollo/api/me"],
+    ["POST de catálogos", "POST", "/desarrollo/api/catalogos"],
+    ["otro método", "get", "/desarrollo/api/me"],
+    ["otra aplicación", "GET", "/expedientes/api/me"],
+    ["el principio de servicios comunes", "GET", "/desarrollo/"],
+  ])("%s no se marca", async (_caso, metodo, ruta) => {
+    await ir(ruta, [SESION], metodo);
+    for (const marca of marcas()) expect(marca).toEqual([]);
+  });
+
+  it("lo que mande el navegador no llega, ni en otra ruta ni en la misma", async () => {
+    for (const inventada of [
+      [["X-Puerta-Sin-Anotar", "1"]],
+      [["x-puerta-sin-anotar", "1"]],
+      [["X-PUERTA-SIN-ANOTAR", "1"]],
+      [["X_Puerta_Sin_Anotar", "1"]],
+      [
+        ["X-Puerta-Sin-Anotar", "1"],
+        ["X-Puerta-Sin-Anotar", "1"],
+      ],
+    ] as [string, string][][]) {
+      lanzadera.recibidas.length = 0;
+      await ir("/desarrollo/api/x", [SESION, ...inventada]);
+      await ir("/expedientes/api/me", [SESION, ...inventada]);
+      await ir("/desarrollo/api/me2", [SESION, ...inventada]);
+      expect(marcas()).toEqual([[], [], []]);
+      lanzadera.recibidas.length = 0;
+      await ir("/desarrollo/api/me", [SESION, ["X-Puerta-Sin-Anotar", "0"]]);
+      expect(marcas()).toEqual([["1"]]);
+    }
+  });
+});
+
 describe("cabeceras y registros", () => {
   it("añade la dirección, conserva el protocolo de fuera y pone la correlación", async () => {
     await ir("/desarrollo/", [
