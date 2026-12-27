@@ -1,6 +1,7 @@
 import Fastify from "fastify";
 import type { Kysely } from "kysely";
 import { expect, it } from "vitest";
+import { registrarAccionesProyecto } from "../src/server/acciones-proyecto.js";
 import { registrarAltaProyecto } from "../src/server/alta-proyecto.js";
 import { registrarAuditorias } from "../src/server/auditorias.js";
 import { registrarControlEficacia } from "../src/server/control-eficacia.js";
@@ -18,6 +19,9 @@ const RUTAS = [
   "/api/nc-proyecto/1/edicion",
   "PUT /api/nc-proyecto/1/control-eficacia",
   "/api/nc-proyecto/1/vinculadas",
+  "POST /api/nc-proyecto/1/acciones",
+  "PUT /api/nc-proyecto/1/acciones/1",
+  "/api/nc-proyecto/1/acciones/1/edicion",
   "/api/nc-proyecto/1/vinculada",
   "POST /api/nc-proyecto/1/vinculada",
   "/api/expedientes",
@@ -57,6 +61,7 @@ async function pedir(ruta: string, identidad?: object) {
   registrarEdicionProyecto(app, db as Kysely<Database>);
   registrarControlEficacia(app, db as Kysely<Database>);
   registrarNotasBorradoProyecto(app, db as Kysely<Database>);
+  registrarAccionesProyecto(app, db as Kysely<Database>);
   registrarAuditorias(app, db as Kysely<Database>, "/no-existe");
   registrarSeguimiento(app, db as Kysely<Database>);
   const { statusCode } = await app.inject({ method: method as "GET" | "POST" | "PUT", url });

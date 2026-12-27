@@ -57,6 +57,14 @@ La nota y la marca de borrada, solo para Calidad y administradores (contratos en
 - `POST /api/nc-proyecto/:id/borrado`, con `motivo`, la marca como borrada en cualquier estado; `DELETE` en la misma ruta, sin cuerpo, la habilita. El estado se recalcula. Si ya está borrada, o si no lo está, 409.
 - `GET /api/nc-proyecto/:id/vinculadas`: las vinculadas a ella que no están borradas, por código. Borrar la original no las cambia.
 
+Las acciones correctivas, solo para Calidad y administradores (contratos en `src/shared/acciones-proyecto.ts`):
+
+- `POST /api/nc-proyecto/:id/acciones`, con `accion`, `responsable` y `notas`: la crea con el número siguiente y responde 201 con su `id`, su `numero` y, de la no conformidad, el `codigo`, `estadoAntes` y `estado`. Solo `accion` es obligatoria. `responsable` es el `valor` de uno de los jefes de proyecto de `GET /api/nc-proyecto/alta/opciones`, o vacío. Lo que falta o no vale, o si ya hay otra acción igual en la no conformidad, 400 con todo en `campos`. Si a la no conformidad le faltan datos generales, 409.
+- `GET /api/nc-proyecto/:id/acciones/:accion/edicion`: su `numero` y los tres campos como están guardados.
+- `PUT /api/nc-proyecto/:id/acciones/:accion`, con `base` (los tres campos como están guardados, `responsable` también con su `valor`) y `valores`: responde 200 con el `codigo`, `estadoAntes` y `estado` de la no conformidad. Un responsable antiguo que ya no se ofrece vale si no se cambia. Si no hay cambios, 409; si otra persona ha cambiado alguno de los tres, 409 con `codigo: "cambiada"`, como en la edición.
+
+Las dos recalculan lo guardado de la acción y el estado de la no conformidad. Si está borrada o es una vinculada, 409. No cambian nada en sus vinculadas.
+
 De auditorías, solo para Calidad y administradores (contratos en `src/shared/auditorias.ts`):
 
 - `GET /api/auditorias`: las auditorías, por año y tipo, con cuántas no conformidades tiene cada una y sus documentos.
