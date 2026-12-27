@@ -12,7 +12,7 @@
     "area": "Proyectos",
     "audiencia": "usuario",
     "titulo": "Proyectos: Nueva no conformidad",
-    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Proyectos», ENTONCES ven «Nueva no conformidad» con «Próximamente»; y a un técnico le sale desactivada, con «Solo Calidad y administradores». Pulsarla no lleva a ningún sitio.",
+    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Proyectos», ENTONCES ven «Nueva no conformidad» y, al pulsarla, llegan al alta, y la entrada queda marcada como la actual; a un técnico le sale desactivada, con «Solo Calidad y administradores», y pulsarla no lleva a ningún sitio.",
     "ref": "NC-038; src/web/Menu.tsx"
   },
   {

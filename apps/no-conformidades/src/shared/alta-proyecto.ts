@@ -67,17 +67,24 @@ export const MENSAJES_ALTA: Record<CampoAlta, string> = {
 /** El 400 de un alta: un mensaje por cada campo que falta o no vale. */
 export type RechazoAlta = { error: string; campos: Partial<Record<CampoAlta, string>> };
 /** El 201: la no conformidad creada. */
-export type AltaCreada = { id: number; codigo: string };
+export const altaCreadaSchema = z.object({ id: z.number().int(), codigo: z.string() });
+export type AltaCreada = z.infer<typeof altaCreadaSchema>;
 
 /** Una persona que se puede elegir. `valor` es lo que se guarda de ella; `id`, el de la Lanzadera. */
-export type PersonaElegible = { id: number; valor: string; nombre: string };
+const personaElegibleSchema = z.object({
+  id: z.number().int(),
+  valor: z.string(),
+  nombre: z.string(),
+});
+export type PersonaElegible = z.infer<typeof personaElegibleSchema>;
 
 /** `GET /api/nc-proyecto/alta/opciones`. */
-export type OpcionesAlta = {
-  tipos: { id: number; nombre: string }[];
-  calidad: PersonaElegible[];
-  jefes: PersonaElegible[];
-};
+export const opcionesAltaSchema = z.object({
+  tipos: z.array(z.object({ id: z.number().int(), nombre: z.string() })),
+  calidad: z.array(personaElegibleSchema),
+  jefes: z.array(personaElegibleSchema),
+});
+export type OpcionesAlta = z.infer<typeof opcionesAltaSchema>;
 
 /** `GET /api/expedientes`: lo que no se indica, no filtra. */
 export const consultaExpedientesSchema = z.strictObject({
@@ -90,20 +97,22 @@ export const consultaExpedientesSchema = z.strictObject({
 });
 export type ConsultaExpedientes = z.infer<typeof consultaExpedientesSchema>;
 
-export type ExpedienteElegible = {
-  id: number;
-  codexp: string;
-  nemotecnico: string;
-  titulo: string;
+const expedienteElegibleSchema = z.object({
+  id: z.number().int(),
+  codexp: z.string(),
+  nemotecnico: z.string(),
+  titulo: z.string(),
   /** Separadas por «|», como se guardan en la no conformidad. */
-  juridicas: string;
-  responsableCalidad: PersonaElegible | null;
-  jefeProyecto: PersonaElegible | null;
-};
-export type PaginaExpedientes = {
-  total: number;
-  page: number;
-  size: number;
-  paginas: number;
-  items: ExpedienteElegible[];
-};
+  juridicas: z.string(),
+  responsableCalidad: personaElegibleSchema.nullable(),
+  jefeProyecto: personaElegibleSchema.nullable(),
+});
+export type ExpedienteElegible = z.infer<typeof expedienteElegibleSchema>;
+export const paginaExpedientesSchema = z.object({
+  total: z.number().int(),
+  page: z.number().int(),
+  size: z.number().int(),
+  paginas: z.number().int(),
+  items: z.array(expedienteElegibleSchema),
+});
+export type PaginaExpedientes = z.infer<typeof paginaExpedientesSchema>;

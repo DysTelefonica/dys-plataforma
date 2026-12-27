@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter } from "react-router";
+import { createBrowserRouter } from "react-router";
+import { RouterProvider } from "react-router/dom";
 import "@dys/ui/variables.css";
 import "@dys/ui/comun.css";
 import { App } from "./App";
@@ -15,12 +16,15 @@ const cliente = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: 15_000, refetchOnReconnect: false } },
 });
 
+// Las rutas están en `App`. Este tipo de enrutador es el que deja preguntar antes de salir de una pantalla.
+const enrutador = createBrowserRouter([{ path: "*", element: <App /> }], {
+  basename: import.meta.env.BASE_URL,
+});
+
 createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={cliente}>
-      <BrowserRouter basename={import.meta.env.BASE_URL}>
-        <App />
-      </BrowserRouter>
+      <RouterProvider router={enrutador} />
     </QueryClientProvider>
   </StrictMode>,
 );

@@ -53,6 +53,11 @@ a {
   border-color: var(--red-b);
   color: var(--red);
 }
+.note.grn {
+  background: var(--grn-t);
+  border-color: var(--grn-b);
+  color: var(--grn);
+}
 .btn {
   display: inline-flex;
   align-items: center;
@@ -67,6 +72,9 @@ a {
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+}
+a.btn {
+  text-decoration: none;
 }
 .btn:hover {
   border-color: var(--pri);
@@ -289,7 +297,8 @@ a {
   font-weight: 600;
 }
 .cp input,
-.cp select {
+.cp select,
+.fld select {
   width: 100%;
   min-height: 40px;
   padding: 0 10px;
@@ -472,7 +481,8 @@ a {
   }
   /* Menos de 16px, y el teléfono amplía la página al escribir. */
   .cp input,
-  .cp select {
+  .cp select,
+  .fld :is(input, select, textarea) {
     font-size: 16px;
   }
   .resultados table,
@@ -532,6 +542,9 @@ a {
   .chips button,
   .cp input,
   .cp select,
+  .fld select,
+  .seg label,
+  .alta .fld input:not([type="radio"]),
   .resultados th button {
     min-height: 44px;
   }
@@ -918,5 +931,75 @@ a.tarjeta:hover {
   }
   .con-pendiente {
     flex-wrap: wrap;
+  }
+}
+
+/* Alta de una no conformidad */
+.alta {
+  display: grid;
+  gap: 16px;
+  max-width: 1000px;
+}
+.columnas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
+}
+.fld {
+  align-content: start;
+  min-width: 0;
+}
+.pregunta {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.pendiente {
+  color: var(--amb);
+  font-size: 13px;
+  font-weight: 600;
+}
+.buscador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+.buscador .fld {
+  flex: 1 1 260px;
+}
+.faltan ul {
+  padding-left: 20px;
+  list-style: disc;
+}
+.note.faltan li a {
+  color: inherit;
+}
+/* Siempre a la vista. El margen al desplazar evita que ella, o la franja de «Ver como», tape lo que se enfoca. */
+.barra {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border-radius: var(--r) var(--r) 0 0;
+}
+.barra p {
+  flex: 1 1 240px;
+}
+html:has(.barra) {
+  scroll-padding: calc(var(--bh) + 12px) 0 90px;
+}
+@media (max-width: 760px) {
+  .columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .barra .btn {
+    flex: 1 1 130px;
+  }
+  html:has(.barra) {
+    scroll-padding-bottom: 150px;
   }
 }

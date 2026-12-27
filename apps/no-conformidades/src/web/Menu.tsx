@@ -50,7 +50,7 @@ function Cuenta({ de }: { de: keyof Contador }) {
 
 const Entradas = ({ entradas, rol }: { entradas: Entrada[]; rol: Me["rol"] }) =>
   entradas.map((e) =>
-    e.ruta ? (
+    e.ruta && !(e.restringida && rol === "tecnico") ? (
       <li key={e.nombre}>
         <NavLink to={e.ruta}>
           <Icon nombre={e.icono} />

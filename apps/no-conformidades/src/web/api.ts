@@ -1,4 +1,14 @@
 import {
+  type AltaCreada,
+  type AltaProyecto,
+  altaCreadaSchema,
+  type OpcionesAlta,
+  opcionesAltaSchema,
+  type PaginaExpedientes,
+  paginaExpedientesSchema,
+  type RechazoAlta,
+} from "../shared/alta-proyecto";
+import {
   type Auditorias,
   auditoriasSchema,
   type OpcionesNcAuditoria,
@@ -38,11 +48,14 @@ export class ErrorApi extends Error {
   readonly codigo: string | undefined;
   /** Lo que ha dicho el servidor. */
   readonly texto: string | undefined;
-  constructor(estado: number, codigo?: string, texto?: string) {
+  /** Un mensaje por cada campo que falta o no vale, en el 400 de un alta. */
+  readonly campos: RechazoAlta["campos"] | undefined;
+  constructor(estado: number, codigo?: string, texto?: string, campos?: RechazoAlta["campos"]) {
     super(`Error ${estado}`);
     this.estado = estado;
     this.codigo = codigo;
     this.texto = texto;
+    this.campos = campos;
   }
 }
 
@@ -50,12 +63,12 @@ export class ErrorApi extends Error {
 export const urlApi = (ruta: string, base: string = import.meta.env.BASE_URL): string =>
   `${base.replace(/\/$/, "")}${ruta}`;
 
-async function responder(ruta: string, signal?: AbortSignal): Promise<Response> {
-  const respuesta = await fetch(urlApi(ruta), { signal });
+async function responder(ruta: string, opciones?: RequestInit): Promise<Response> {
+  const respuesta = await fetch(urlApi(ruta), opciones);
   if (!respuesta.ok) {
     // Un error de la puerta puede no ser JSON.
     const cuerpo = await respuesta.json().catch(() => undefined);
-    throw new ErrorApi(respuesta.status, cuerpo?.codigo, cuerpo?.error);
+    throw new ErrorApi(respuesta.status, cuerpo?.codigo, cuerpo?.error, cuerpo?.campos);
   }
   return respuesta;
 }
@@ -64,7 +77,21 @@ const pedir = async <T>(
   ruta: string,
   esquema: { parse: (dato: unknown) => T },
   signal?: AbortSignal,
-): Promise<T> => esquema.parse(await (await responder(ruta, signal)).json());
+): Promise<T> => esquema.parse(await (await responder(ruta, { signal })).json());
+
+/** Toda escritura. Actuando como otra persona va confirmada: si no, el servidor la rechaza (428). */
+async function escribir<T>(
+  me: Me,
+  method: "POST",
+  ruta: string,
+  cuerpo: unknown,
+  esquema: { parse: (dato: unknown) => T },
+): Promise<T> {
+  const headers = new Headers({ "Content-Type": "application/json" });
+  if (me.suplantacion?.modo === "actuar") headers.set("X-Confirmar-Actuar", "1");
+  const respuesta = await responder(ruta, { method, headers, body: JSON.stringify(cuerpo) });
+  return esquema.parse(await respuesta.json());
+}
 
 /** El fichero de un documento. `base`: `nc-proyecto` o `nc-auditoria`. */
 export const fetchDocumento = async (base: string, id: number): Promise<Blob> =>
@@ -88,6 +115,19 @@ export const fetchNcProyecto = (peticion: URLSearchParams, signal?: AbortSignal)
 
 export const fetchOpcionesNc = (signal?: AbortSignal) =>
   pedir<OpcionesNc>("/api/nc-proyecto/opciones", opcionesNcSchema, signal);
+
+export const fetchOpcionesAlta = (signal?: AbortSignal) =>
+  pedir<OpcionesAlta>("/api/nc-proyecto/alta/opciones", opcionesAltaSchema, signal);
+/** Lo vacío no filtra. */
+export const fetchExpedientes = (consulta: { q: string; calidad: string; page: number }) => {
+  const peticion = Object.entries(consulta).flatMap(([c, v]) => (v ? [[c, String(v)]] : []));
+  return pedir<PaginaExpedientes>(
+    `/api/expedientes?${new URLSearchParams(peticion)}`,
+    paginaExpedientesSchema,
+  );
+};
+export const crearNcProyecto = (me: Me, alta: AltaProyecto) =>
+  escribir<AltaCreada>(me, "POST", "/api/nc-proyecto", alta, altaCreadaSchema);
 
 export const fetchFichaNc = (id: string, signal?: AbortSignal) =>
   pedir<FichaNc>(`/api/nc-proyecto/${encodeURIComponent(id)}`, fichaNcSchema, signal);
