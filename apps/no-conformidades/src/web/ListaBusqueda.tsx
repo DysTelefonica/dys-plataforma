@@ -40,6 +40,8 @@ type Props<C extends ConsultaBase, O, F> = {
     con: (cambios: CambiosDe<C>) => URLSearchParams,
     enfocar: () => void,
   ) => { sigue?: string; enlace?: ReactNode };
+  /** Lo que un cambio de filtro cambia además. */
+  alCambiar?: (cambios: CambiosDe<C>) => CambiosDe<C>;
   caducada: boolean;
 };
 
@@ -57,6 +59,7 @@ export function ListaBusqueda<C extends ConsultaBase, O, F>({
   avisos,
   trasRecuento,
   recuento,
+  alCambiar = (cambios) => cambios,
   caducada,
 }: Props<C, O, F>) {
   const [params, setParams] = useSearchParams();
@@ -82,7 +85,7 @@ export function ListaBusqueda<C extends ConsultaBase, O, F>({
   const con = (cambios: CambiosDe<C>) =>
     busqueda.aBusqueda({ ...consulta, page: 1, ...cambios } as CambiosDe<C>);
   const cambiar = (cambios: CambiosDe<C>, escribiendo = false) =>
-    setParams(con(cambios), { replace: escribiendo });
+    setParams(con(alCambiar(cambios)), { replace: escribiendo });
   /** Lo que se ha pulsado puede desaparecer: el foco pasa al recuento. */
   const enfocar = () => cuenta.current?.focus();
   const quitar = (cambios: object) => {

@@ -139,9 +139,9 @@
     "id": "BU18",
     "area": "Filtros",
     "audiencia": "usuario",
-    "titulo": "Buscar sin tildes",
-    "criterio": "DADA una no conformidad con tildes en su texto, CUANDO se busca sin ellas o en mayúsculas, ENTONCES sale igual que con ellas.",
-    "ref": "src/server/nc-proyecto.ts (plegar)"
+    "titulo": "Mayúsculas y tildes",
+    "criterio": "DADA una no conformidad con tildes en su texto, CUANDO se busca en mayúsculas, ENTONCES sale; y sin las tildes, no, como en el Access.",
+    "ref": "src/server/nc-proyecto.ts (contiene)"
   },
   {
     "id": "BU19",

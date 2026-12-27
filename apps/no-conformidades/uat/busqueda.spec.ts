@@ -529,10 +529,10 @@ test(titulo("BU17"), async ({ page: p, abrirConBase }) => {
 test(titulo("BU18"), async ({ page: p, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
   await p.goto(`${url}/nc/proyecto?estado=todos`);
-  for (const texto of ["Descripción de prueba de la NC 7.", "DESCRIPCION de prueba de la nc 7."]) {
-    await campo(p, PALABRA).fill(texto);
-    await salen(p, [7]);
-  }
+  await campo(p, PALABRA).fill("DESCRIPCIÓN de prueba de la nc 7.");
+  await salen(p, [7]);
+  await campo(p, PALABRA).fill("descripcion de prueba de la nc 7.");
+  await salen(p, []);
   await captura(p, "BU18");
 });
 
@@ -542,7 +542,7 @@ test(titulo("BU19"), async ({ page: p, abrirConBase }) => {
   await p.goto(`${url}/nc/proyecto?q=prueba&sort=codigo&dir=asc&size=5&page=2`);
   await expect(columna(p, 0)).toHaveText(["NC0006", "NC0007", "NC0008", "NC0009", "NC0010"]);
   const [descarga] = await Promise.all([p.waitForEvent("download"), boton.click()]);
-  expect(descarga.suggestedFilename()).toMatch(/^no-conformidades-proyecto-\d{8}\.xlsx$/);
+  expect(descarga.suggestedFilename()).toMatch(/^Informe_GENERAL_\d{4}_\d{2}_\d{2}_\d{6}\.xlsx$/);
   const ruta = join(RESULTADOS, "evidencias", "BU19.xlsx");
   await descarga.saveAs(ruta);
   const libro = new ExcelJS.Workbook();
@@ -559,4 +559,11 @@ test(titulo("BU19"), async ({ page: p, abrirConBase }) => {
   await p.goto(`${url}/nc/proyecto?codigo=NADA`);
   await salen(p, []);
   await expect(boton).toBeDisabled();
+
+  // «Actualizar» vuelve a pedir la lista con los mismos filtros (D-03).
+  await Promise.all([
+    p.waitForResponse((r) => r.url().includes("/api/nc-proyecto?") && r.url().includes("NADA")),
+    p.getByRole("button", { name: "Actualizar" }).click(),
+  ]);
+  await salen(p, []);
 });

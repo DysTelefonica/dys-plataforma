@@ -124,7 +124,8 @@ describe("las NC de auditoría", () => {
     ["sin filtros, todas, también las borradas", "", [1, 2, 3, 4, 5, 10]],
     ["auditoría (NG:831)", "auditoria=2", [4, 5]],
     ["tipo (NG:838)", "tipo=OB", [2, 5]],
-    ["descripción (NG:843), sin distinguir tildes", "descripcion=VALVULA", [10]],
+    ["descripción (NG:843), sin distinguir mayúsculas", "descripcion=VÁLVULA", [10]],
+    ["descripción: las tildes sí se distinguen", "descripcion=valvula", []],
     ["descripción: «%» es un «%»", "descripcion=100%25", [10]],
     ["responsable, por su nombre (NG:848)", "responsable=2", [1, 3, 4, 5]],
     ["responsable que no lo es de ninguna", "responsable=1", []],
@@ -132,8 +133,8 @@ describe("las NC de auditoría", () => {
     ["requiere control: no; un vacío no es «No»", "requiereControl=no", [1, 2, 3, 5]],
     ["control relleno: sí (NG:867)", "controlDescrito=si", [4]],
     ["control relleno: no", "controlDescrito=no", [1, 2, 3, 5, 10]],
-    ["palabra clave en la causa raíz (constructor.bas:6239)", "q=origen unico", [10]],
-    ["palabra clave en una acción", "q=accion correctiva de prueba 1", [1, 4, 5]],
+    ["palabra clave en la causa raíz (constructor.bas:6239)", "q=origen único", [10]],
+    ["palabra clave en una acción", "q=acción correctiva de prueba 1", [1, 4, 5]],
     ["palabra clave en una tarea", "q=Tarea de prueba 2", [1]],
     ["abiertas: con alguna tarea sin terminar (constructor.bas:1989)", "estado=Abiertas", [1, 5]],
     [
@@ -204,8 +205,9 @@ describe("las NC de auditoría", () => {
     },
   );
 
-  it("si no se pide otro orden, por apertura, de la más reciente a la más antigua", async () => {
-    expect((await buscar()).items.map((i) => i.id)).toEqual([4, 5, 1, 2, 3, 10]);
+  it("si no se pide otro orden, por tipo y número (constructor.bas:6176)", async () => {
+    // 1 y 4 son NC con el número 1; 10, NC con el 10; 2 y 5, OB; 3, OP.
+    expect((await buscar()).items.map((i) => i.id)).toEqual([1, 4, 10, 2, 5, 3]);
   });
 
   it("los valores de los filtros", async () => {
