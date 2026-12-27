@@ -36,6 +36,10 @@ export function esDeCalidad(identidad: Identidad | null | undefined): boolean {
   return identidad.rol === "calidad" || identidad.rol === "administrador";
 }
 
+/** Firma quien actúa de verdad. El identificador de la identidad de desarrollo no es un número. */
+export const firmante = ({ suplantacion, usuarioId }: Identidad): number =>
+  Number(suplantacion?.actor.id ?? usuarioId) || 0;
+
 /** Quien entra sin ser administrador ni de Calidad es técnico, como en el Access. */
 function rolDe({ admin_general, permisos: p }: PaseVerificado): Me["rol"] {
   if (admin_general || p?.EsUsuarioAdministrador) return "administrador";

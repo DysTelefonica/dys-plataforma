@@ -10,15 +10,15 @@ Con `DATABASE_URL`, quien usa «Ver como» en la Lanzadera entra en solo lectura
 
 Solo escriben Calidad y los administradores: a los demás, cualquier escritura en la API les responde 403.
 
-| Variable                    | Valor                                                                                                    |
-| --------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `LANZADERA_JWKS`            | JSON con las claves públicas de la Lanzadera. Obligatoria fuera de `development` y `test`.               |
-| `DATABASE_URL`              | Cadena de conexión de PostgreSQL. Opcional: sin ella no hay búsqueda, alta, «Ver como» ni «Actuar como». |
-| `ANEXOS_FS_RAIZ`            | Carpeta de los documentos: la «Anexos» del Access. Solo se lee. Opcional: sin ella no se descargan.      |
-| `ANEXOS_AUDITORIAS_FS_RAIZ` | Lo mismo para los de auditoría: la «Anexos Auditorias» del Access.                                       |
-| `NODE_ENV`                  | Sin valor se trata como `production`.                                                                    |
-| `PORT`                      | Por defecto, 8000.                                                                                       |
-| `APP_COMMIT`                | Versión que devuelve `GET /api/healthz`.                                                                 |
+| Variable                    | Valor                                                                                                             |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `LANZADERA_JWKS`            | JSON con las claves públicas de la Lanzadera. Obligatoria fuera de `development` y `test`.                        |
+| `DATABASE_URL`              | Cadena de conexión de PostgreSQL. Opcional: sin ella no hay búsqueda, alta, edición, «Ver como» ni «Actuar como». |
+| `ANEXOS_FS_RAIZ`            | Carpeta de los documentos: la «Anexos» del Access. Solo se lee. Opcional: sin ella no se descargan.               |
+| `ANEXOS_AUDITORIAS_FS_RAIZ` | Lo mismo para los de auditoría: la «Anexos Auditorias» del Access.                                                |
+| `NODE_ENV`                  | Sin valor se trata como `production`.                                                                             |
+| `PORT`                      | Por defecto, 8000.                                                                                                |
+| `APP_COMMIT`                | Versión que devuelve `GET /api/healthz`.                                                                          |
 
 ## Buscar no conformidades de proyecto
 
@@ -36,6 +36,11 @@ El alta, solo para Calidad y administradores (contratos en `src/shared/alta-proy
 - `GET /api/nc-proyecto/alta/opciones`: los tipos, los responsables de Calidad y los jefes de proyecto entre los que se elige. De cada persona, `valor` es lo que se guarda.
 - `GET /api/expedientes`: la búsqueda de expedientes, por identificador, nemotécnico o título (`q`) y por responsable de Calidad (`calidad`), en páginas.
 - `POST /api/nc-proyecto`: crea la no conformidad y responde 201 con su `id` y su `codigo`. Si falta algo o no es válido, responde 400 con todo a la vez: `campos` lleva un mensaje por cada campo. Si quien la crea no tiene usuario de red, responde 409 y no guarda nada.
+
+La edición de los datos generales, solo para Calidad y administradores (contratos en `src/shared/edicion-proyecto.ts`):
+
+- `GET /api/nc-proyecto/:id/edicion`: los campos del alta como están guardados (`valores`), el expediente y, en `vinculadaA`, la original si es una vinculada. En ese caso, la causa, el tipo, la entidad responsable, el vehículo y el control de eficacia son los que tiene ahora la original.
+- `PUT /api/nc-proyecto/:id`, con `base` (los `valores` tal como se abrieron) y `valores` (los que se quieren guardar): responde 200 con el `codigo`, `estadoAntes` y `estado`. Lo que falta o no vale, 400, como en el alta; un valor antiguo que ya no se ofrece vale si no se cambia. Si está borrada o no hay cambios, 409. Si otra persona ha cambiado alguno de esos campos desde que se abrió, no se guarda nada: 409 con `codigo: "cambiada"`, quién y cuándo según el histórico, y los `valores` de ahora. De una vinculada solo se guardan sus propios campos; los demás no se tienen en cuenta.
 
 De auditorías, solo para Calidad y administradores (contratos en `src/shared/auditorias.ts`):
 
@@ -69,7 +74,7 @@ NODE_ENV=development pnpm --filter no-conformidades-web dev   # http://localhost
 
 ## Base de datos
 
-El servidor la usa para la búsqueda, para el alta, que escribe en `noconformidades_legacy` lo mismo que el Access, y para la auditoría de «Ver como» y «Actuar como»: arranca sin ella. La imagen, si tiene `DATABASE_URL`, aplica al arrancar las migraciones del esquema propio, nunca la réplica. A mano, también con `DATABASE_URL`:
+El servidor la usa para la búsqueda, para el alta y la edición, que escriben en `noconformidades_legacy` como el Access, y para la auditoría de «Ver como» y «Actuar como»: arranca sin ella. La imagen, si tiene `DATABASE_URL`, aplica al arrancar las migraciones del esquema propio, nunca la réplica. A mano, también con `DATABASE_URL`:
 
 ```sh
 pnpm --filter no-conformidades-web db:migrate           # solo el esquema propio, `noconformidades`
