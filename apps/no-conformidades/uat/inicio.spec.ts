@@ -62,9 +62,10 @@ test(titulo("IN02"), async ({ page: p, abrir }) => {
     "SeguimientoTareas y no conformidades pendientes",
   );
   await expect(p.getByRole("alert")).toHaveCount(0);
+  await captura(p, "IN02", "-ancha");
   await p.setViewportSize({ width: 390, height: 844 });
   expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await captura(p, "IN02");
+  await captura(p, "IN02", "-estrecha");
   // En estrecho, la entrada abierta del menú queda a la vista, al llegar pulsando y al recargar.
   const menu = p.getByRole("navigation", { name: "Menú principal de No Conformidades" });
   for (const lista of ["Proyectos", "Auditorías"]) {
