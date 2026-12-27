@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { titulosConservados } from "../src/server/borrado-acciones-proyecto.js";
+import { numeroDe, titulosConservados } from "../src/server/borrado-acciones-proyecto.js";
 import {
   borradoAccionSchema,
   borradoTareaSchema,
@@ -44,10 +44,38 @@ it("no pasa de 255 caracteres, contados como en la base: se corta el título, no
   expect([[...primero].length, [...segundo].length]).toEqual([255, 255]);
 });
 
-it("hace falta la base entera y, de una acción, también sus tareas", () => {
-  const base = { accion: "A", responsable: "", notas: "" };
-  expect(borradoAccionSchema.safeParse({ base }).success).toBe(false);
-  expect(borradoAccionSchema.safeParse({ base: { ...base, tareas: ["1"] } }).success).toBe(false);
-  expect(borradoAccionSchema.safeParse({ base: { ...base, tareas: [] } }).success).toBe(true);
-  expect(borradoTareaSchema.safeParse({ base: { tarea: "T" } }).success).toBe(false);
+it("si a la tarea o a su acción les falta el número, se dice, también cuando se repite", () => {
+  expect(numeroDe({ numeroaccion: 1, naccion: 2 })).toBe("1.2");
+  for (const [numeroaccion, naccion] of [
+    [1, null],
+    [null, 2],
+    [null, null],
+  ] as const) {
+    const numero = numeroDe({ numeroaccion, naccion });
+    expect(titulosConservados(de(numero, "Acta", "Acta"), [])).toEqual([
+      "Acta (tarea sin número)",
+      "Acta (tarea sin número, 2)",
+    ]);
+  }
+});
+
+it("hace falta la base entera, con su huella", () => {
+  const huella = `12-${"0a".repeat(32)}`;
+  const accion = { accion: "A", responsable: "", notas: "" };
+  const tarea = {
+    ...{ tarea: "T", inicio: "", finPrevisto: "", finReal: "" },
+    ...{ responsable: "", notas: "" },
+  };
+  for (const [esquema, base] of [
+    [borradoAccionSchema, accion],
+    [borradoTareaSchema, tarea],
+  ] as const) {
+    const vale = (b: object) => esquema.safeParse({ base: b }).success;
+    expect(vale({ ...base, huella })).toBe(true);
+    expect(vale(base)).toBe(false);
+    expect(vale({ huella })).toBe(false);
+    for (const mala of ["", "12", huella.slice(0, -1), `x${huella}`, `${huella}\n`]) {
+      expect(vale({ ...base, huella: mala }), mala).toBe(false);
+    }
+  }
 });
