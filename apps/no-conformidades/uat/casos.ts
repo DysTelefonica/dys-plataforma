@@ -2,8 +2,17 @@ import auditorias from "./datos/casos-auditorias.json" with { type: "json" };
 import busqueda from "./datos/casos-busqueda.json" with { type: "json" };
 import entrada from "./datos/casos-entrada.json" with { type: "json" };
 import ficha from "./datos/casos-ficha.json" with { type: "json" };
+import marco from "./datos/casos-marco.json" with { type: "json" };
 import menu from "./datos/casos-menu.json" with { type: "json" };
 import seguimiento from "./datos/casos-seguimiento.json" with { type: "json" };
 
 /** Los criterios de aceptación. Cada prueba lleva su `id` en el título y en sus evidencias. */
-export const CASOS = [...entrada, ...menu, ...busqueda, ...ficha, ...auditorias, ...seguimiento];
+export const CASOS = [
+  ...entrada,
+  ...menu,
+  ...marco,
+  ...busqueda,
+  ...ficha,
+  ...auditorias,
+  ...seguimiento,
+];

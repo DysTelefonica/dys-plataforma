@@ -1,3 +1,5 @@
+import { Lateral } from "@dys/ui/Lateral";
+import { SeccionLateral } from "@dys/ui/SeccionLateral";
 import { useQuery } from "@tanstack/react-query";
 import { NavLink } from "react-router";
 import type { Me } from "../shared/me";
@@ -94,29 +96,30 @@ const Entradas = ({ entradas, rol }: { entradas: Entrada[]; rol: Me["rol"] }) =>
 export function Menu({ me }: { me: Me }) {
   const tecnico = me.rol === "tecnico";
   return (
-    <nav className="side" aria-label="Menú principal de No Conformidades">
-      <p className="eyebrow" id="proyectos">
-        Proyectos
-      </p>
-      <ul aria-labelledby="proyectos">
+    <Lateral etiqueta="Menú principal de No Conformidades">
+      <SeccionLateral etiqueta="Inicio">
+        <li>
+          <NavLink to="/" end>
+            <Icon nombre="home" />
+            <span className="nm">Inicio</span>
+          </NavLink>
+        </li>
+      </SeccionLateral>
+      <div className="sep" aria-hidden="true" />
+      <SeccionLateral titulo="Proyectos" id="proyectos">
         <Entradas entradas={PROYECTOS} rol={me.rol} />
-      </ul>
+      </SeccionLateral>
       {!tecnico && (
-        <>
-          <p className="eyebrow grp" id="auditorias">
-            Auditorías
-          </p>
-          <ul aria-labelledby="auditorias">
-            <Entradas entradas={AUDITORIAS} rol={me.rol} />
-          </ul>
-        </>
+        <SeccionLateral titulo="Auditorías" claseTitulo="grp" id="auditorias">
+          <Entradas entradas={AUDITORIAS} rol={me.rol} />
+        </SeccionLateral>
       )}
       <div className="sep" aria-hidden="true" />
-      <ul aria-label="Ayuda">
+      <SeccionLateral etiqueta="Ayuda">
         <Pendiente entrada={{ nombre: "Ayuda", icono: "help" }} tecnico={tecnico} />
-      </ul>
+      </SeccionLateral>
       <div className="sep" aria-hidden="true" />
-      <ul aria-label="Catálogo y propuestas">
+      <SeccionLateral etiqueta="Catálogo y propuestas">
         <li>
           <a href={CATALOGO}>
             <Icon nombre="catalog" />
@@ -131,7 +134,7 @@ export function Menu({ me }: { me: Me }) {
             </a>
           </li>
         )}
-      </ul>
-    </nav>
+      </SeccionLateral>
+    </Lateral>
   );
 }

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "MA01",
+    "area": "Botón de aplicaciones",
+    "audiencia": "usuario",
+    "titulo": "El botón de aplicaciones enseña las aplicaciones y lleva a ellas",
+    "criterio": "DADA una persona que ha entrado por la Lanzadera, CUANDO pulsa el botón de la cabecera, ENTONCES ve «Inicio de la Lanzadera» y sus aplicaciones, con No Conformidades marcada como abierta y las que solo están en Access sin enlace; al elegir otra va a ella, y el menú lateral no cambia.",
+    "ref": "src/web/Cabecera.tsx · @dys/ui SelectorAplicaciones"
+  },
+  {
+    "id": "MA02",
+    "area": "Botón de aplicaciones",
+    "audiencia": "usuario",
+    "titulo": "Con el teclado",
+    "criterio": "DADA una persona que usa el teclado, CUANDO abre el botón con Intro y lo cierra con Escape, saliendo con Tab o pulsando fuera, ENTONCES el panel se cierra y, con Escape, el foco vuelve al botón.",
+    "ref": "src/web/Cabecera.tsx · @dys/ui SelectorAplicaciones"
+  },
+  {
+    "id": "MA03",
+    "area": "Botón de aplicaciones",
+    "audiencia": "usuario",
+    "titulo": "Cabe en pantalla ancha y estrecha",
+    "criterio": "DADA cualquier persona, CUANDO abre el panel con la ventana ancha y con la estrecha, ENTONCES cabe entero y la página no se desborda.",
+    "ref": "src/web/Cabecera.tsx · @dys/ui SelectorAplicaciones"
+  },
+  {
+    "id": "MA04",
+    "area": "Botón de aplicaciones",
+    "audiencia": "usuario",
+    "titulo": "Viendo como otra persona",
+    "criterio": "DADA una administradora que ve como otra persona, CUANDO abre el botón, ENTONCES tiene las aplicaciones de la persona vista, y sigue el aviso que dice quién mira y cómo salir.",
+    "ref": "src/web/Cabecera.tsx · @dys/ui SelectorAplicaciones"
+  },
+  {
+    "id": "MA05",
+    "area": "Botón de aplicaciones",
+    "audiencia": "usuario",
+    "titulo": "Si la Lanzadera no contesta, la cabecera es la de siempre",
+    "criterio": "DADA una Lanzadera que no tiene los datos, falla o no contesta, CUANDO se abre No Conformidades, ENTONCES están desde el primer momento la marca enlazada y «Volver a la Lanzadera», sin avisos; y si luego contesta, aparece el botón.",
+    "ref": "src/web/Cabecera.tsx · @dys/ui SelectorAplicaciones"
+  },
+  {
+    "id": "MA06",
+    "area": "Menú",
+    "audiencia": "usuario",
+    "titulo": "Volver al inicio desde el menú",
+    "criterio": "DADA cualquier persona, CUANDO pulsa «Inicio» en el menú, ENTONCES vuelve a la página de inicio de No Conformidades sin recargar.",
+    "ref": "src/web/Menu.tsx"
+  }
+]

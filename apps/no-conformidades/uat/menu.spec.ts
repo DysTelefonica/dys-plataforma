@@ -28,6 +28,7 @@ const AUDITORIAS = ["Nueva auditoría", "Nueva NC de auditoría"];
 const SEGUIMIENTO = "Seguimiento";
 const conNota = (nombres: string[], nota = PROXIMAMENTE) => nombres.map((n) => `${n}${nota}`);
 const MENU_COMPLETO = [
+  "Inicio",
   BUSCAR,
   ...conNota(["Nueva no conformidad"]),
   SEGUIMIENTO,
@@ -210,6 +211,7 @@ test(titulo("MU14"), async ({ page: p, abrir }) => {
   const tecnico = await abrir(PASES.tecnico);
   const meTecnico = await entrar(p, tecnico);
   await expect(menu(p).getByRole("listitem")).toHaveText([
+    "Inicio",
     BUSCAR,
     `Nueva no conformidad${RESTRINGIDA}`,
     SEGUIMIENTO,
@@ -256,8 +258,9 @@ test(titulo("MU17"), async ({ page: p, abrir }) => {
   const foco = p.locator(":focus");
   const recorrido = [
     "Saltar al contenido",
-    "No Conformidades",
-    "Volver a la Lanzadera",
+    "Cambiar de aplicación. Está en No Conformidades",
+    "Notificaciones",
+    "Inicio",
     BUSCAR,
     `Nueva no conformidad${RESTRINGIDA}`,
     SEGUIMIENTO,
