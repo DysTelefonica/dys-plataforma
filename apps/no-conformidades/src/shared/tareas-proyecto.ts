@@ -2,6 +2,7 @@ import { z } from "zod";
 import { accionSchema, MENSAJES_ACCION } from "./acciones-proyecto.js";
 import { altaProyectoSchema } from "./alta-proyecto.js";
 import type { Cambiada, NcGuardada } from "./edicion-proyecto.js";
+import { textoEscrito } from "./texto.js";
 
 /*
  * Las tareas de una acción correctiva de una no conformidad de proyecto. `POST /api/nc-proyecto/:id/acciones/:accion/tareas`
@@ -54,7 +55,7 @@ export const edicionTareaSchema = z.object({
   // Se comprueban campo a campo, como en el alta.
   valores: z.looseObject({}).catch({}),
   /** Solo cuenta, y hace falta, si cambia el fin previsto que ya tenía. */
-  motivo: z.string().trim().catch(""),
+  motivo: textoEscrito.catch(""),
 });
 
 /** Lo que se dice de cada campo que falta o no vale. */

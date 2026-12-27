@@ -10,6 +10,7 @@ import {
 } from "../shared/control-eficacia.js";
 import type { NcGuardada } from "../shared/edicion-proyecto.js";
 import { idSchema } from "../shared/nc-proyecto.js";
+import { textoEscrito } from "../shared/texto.js";
 import { type ColumnasNc, DATOS_NO_VALIDOS, TABLA } from "./datos-proyecto.js";
 import type { Database } from "./db.js";
 import {
@@ -126,7 +127,7 @@ async function guardar(
     if (motivo) return rechazo(409, motivo);
 
     const actuales = valoresDe(antes);
-    if (CAMPOS.some((c) => base[c] !== actuales[c].trim())) {
+    if (CAMPOS.some((c) => base[c] !== textoEscrito.parse(actuales[c]))) {
       return { estado: 409, cuerpo: await conflicto(trx, id, { valores: actuales }) };
     }
     const cambia = (campo: CampoControl) => valores[campo] !== base[campo];

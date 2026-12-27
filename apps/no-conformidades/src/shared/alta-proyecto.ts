@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { idSchema, texto } from "./nc-proyecto.js";
+import { textoEscrito } from "./texto.js";
 
 /** Las dos listas fijas de la ficha del Access, con su errata: «Provedor» es lo que se guarda. */
 export const DETECTADO_POR = ["Cliente", "RAC", "Provedor", "Telefónica"] as const;
@@ -7,9 +8,9 @@ export const DETECTADO_POR = ["Cliente", "RAC", "Provedor", "Telefónica"] as co
 export const textoDetectadoPor = (valor: string) => (valor === "Provedor" ? "Proveedor" : valor);
 export const ENTIDADES_RESPONSABLES = ["Subcontratista", "Cliente", "Telefónica"] as const;
 
-const obligatorio = z.string().trim().min(1);
+const obligatorio = textoEscrito.min(1);
 /** Lo opcional puede faltar o ir vacío. */
-const opcional = z.string().trim();
+const opcional = textoEscrito;
 /** AAAA-MM-DD, de un día que existe. */
 const fecha = z.iso.date();
 
@@ -18,10 +19,8 @@ export const altaProyectoSchema = z
   .object({
     idExpediente: idSchema,
     // Los dos cambios los hace el Access al guardar (NCProyectoOperaciones.cls:332-333).
-    descripcion: z
-      .string()
-      .overwrite((v) => v.replaceAll("'", "").replaceAll(";", ":"))
-      .trim()
+    descripcion: textoEscrito
+      .overwrite((v) => v.replaceAll("'", "").replaceAll(";", ":").trim())
       .min(1),
     causa: obligatorio,
     idTipo: idSchema,

@@ -10,6 +10,7 @@ import {
   notaSchema,
   type RechazoTexto,
 } from "../shared/notas-borrado-proyecto.js";
+import { textoEscrito } from "../shared/texto.js";
 import { type ColumnasNc, DATOS_NO_VALIDOS, TABLA } from "./datos-proyecto.js";
 import type { Database } from "./db.js";
 import {
@@ -98,7 +99,7 @@ const cambiarNota =
       );
     }
     const nota = String(nc.notas ?? "");
-    if (nota.trim() !== base.trim()) {
+    if (textoEscrito.parse(nota) !== textoEscrito.parse(base)) {
       const cuerpo: NotaCambiada = await conflicto(trx, Number(nc.idnoconformidad), { nota });
       return { estado: 409, cuerpo };
     }
@@ -112,7 +113,7 @@ const cambiarNota =
         linea: (despues) => textoHistorialNc(nc, despues),
       };
     }
-    if (nueva === nota.trim()) return rechazo(409, SIN_CAMBIOS);
+    if (nueva === textoEscrito.parse(nota)) return rechazo(409, SIN_CAMBIOS);
     return {
       fila: { notas: nueva },
       recalcula: false,
