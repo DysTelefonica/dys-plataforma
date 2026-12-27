@@ -1,14 +1,15 @@
 import type { FastifyInstance } from "fastify";
-import { type Kysely, sql, type Transaction } from "kysely";
+import { type Kysely, type RawBuilder, sql, type Transaction } from "kysely";
 import { z } from "zod";
 import {
   type AccionCambiadaAlBorrar,
   type BaseBorradoAccion,
+  type BaseBorradoTarea,
   borradoAccionSchema,
   borradoTareaSchema,
+  type TareaCambiadaAlBorrar,
 } from "../shared/borrado-acciones-proyecto.js";
 import { idSchema } from "../shared/nc-proyecto.js";
-import type { ValoresTarea } from "../shared/tareas-proyecto.js";
 import {
   accionDistinta,
   type Cambio,
@@ -33,9 +34,10 @@ import {
   textoHistorialReplanificacion,
   textoHistorialTarea,
 } from "./historial.js";
+import { anotadoDespues, mismaHuella } from "./huella.js";
 import { esDeCalidad, firmante } from "./identidad.js";
 import { dia } from "./nc-proyecto.js";
-import { leerTarea, type Tarea, tareaCambiada } from "./tareas-proyecto.js";
+import { edicionDe, leerTarea, type Tarea, tareaDistinta } from "./tareas-proyecto.js";
 
 /*
  * Borrar una tarea (ARProyectoOperaciones.cls:339) o una acción correctiva con sus tareas (ACProyectoOperaciones.cls:299)
@@ -47,6 +49,10 @@ const RUTA_ACCION = "/api/nc-proyecto/:id/acciones/:accion";
 const RUTA_TAREA = "/api/nc-proyecto/:id/tareas/:tarea";
 /** Lo que cabe en el título de un documento. */
 const LARGO_TITULO = 255;
+
+/** El número con el que se nombra una tarea; en el Access puede faltar el suyo o el de su acción. */
+export const numeroDe = ({ numeroaccion, naccion }: Pick<Tarea, "numeroaccion" | "naccion">) =>
+  numeroaccion === null || naccion === null ? "sin número" : `${numeroaccion}.${naccion}`;
 
 /**
  * Los títulos con los que esos documentos pasan a la NC, que ya tiene los de `deLaNc`: `tbncdocumentos_sec` no deja que
@@ -73,9 +79,7 @@ export function titulosConservados(
 
 /** Pasa a la NC los documentos de esas tareas, que siguen diciendo de cuál eran. No toca ningún fichero. */
 async function conservarDocumentos(trx: Transaction<Database>, nc: number, tareas: Tarea[]) {
-  const numeros = new Map(
-    tareas.map((t) => [Number(t.idaccionrealizada), `${t.numeroaccion}.${t.naccion}`]),
-  );
+  const numeros = new Map(tareas.map((t) => [Number(t.idaccionrealizada), numeroDe(t)]));
   const { rows } = await sql<{ id: number; documento: string; idTarea: number | null }>`
     SELECT iddocumento AS id, documento, idaccionrealizada AS "idTarea"
     FROM noconformidades_legacy.tbncdocumentos
@@ -138,13 +142,26 @@ const anotado = (
   { de: "idnc", id: nc, titulo, linea },
 ];
 
+/**
+ * Bloquea esas tareas. Va antes de leerlas, y no en la misma consulta, para que la huella tenga ya lo que haya escrito
+ * quien las tuviera bloqueadas.
+ */
+const bloquearTareas = (trx: Transaction<Database>, cuales: RawBuilder<unknown>) =>
+  sql`SELECT 1 FROM noconformidades_legacy.tbncaccionesrealizadas WHERE ${cuales}
+    FOR UPDATE`.execute(trx);
+
 const borrarTarea =
-  (id: number, base: ValoresTarea): Cambio =>
+  (id: number, base: BaseBorradoTarea): Cambio =>
   async (trx, nc) => {
-    const tarea = await leerTarea(trx, nc, id, sql`FOR UPDATE OF t`);
+    await bloquearTareas(trx, sql`idaccionrealizada = ${id}`);
+    const tarea = await leerTarea(trx, nc, id);
     if (!tarea) return rechazo(404, NO_EXISTE);
-    const cambiada = await tareaCambiada(trx, id, base, tarea);
-    if (cambiada) return cambiada;
+    const ahora = edicionDe(tarea);
+    if (tareaDistinta(base, ahora.valores) || !mismaHuella(base.huella, ahora.huella)) {
+      const suyas = sql`l.idar = ${id} AND ${anotadoDespues(base.huella)}`;
+      const cuerpo: TareaCambiadaAlBorrar = await conflicto(trx, suyas, ahora, "idar");
+      return { estado: 409, cuerpo };
+    }
     const linea = await vaciarTareas(trx, nc, [tarea]);
     await sql`DELETE FROM noconformidades_legacy.tbncaccionesrealizadas
       WHERE idaccionrealizada = ${id}`.execute(trx);
@@ -160,24 +177,30 @@ const borrarAccion =
     // Bloqueada, tampoco se le pueden añadir tareas.
     const accion = await leerAccion(trx, id, sql`FOR UPDATE`);
     if (accion?.idnoconformidad !== nc) return rechazo(404, NO_EXISTE);
-    const valores = valoresDe(accion);
-    const { tareas: ids } = await leerLoDeSusTareas(trx, id);
-    const otras = [
-      ...ids.filter((t) => !base.tareas.includes(t)),
-      ...base.tareas.filter((t) => !ids.includes(t)),
-    ];
-    const ahora = { valores, tareas: ids };
-    let cuerpo: AccionCambiadaAlBorrar | undefined;
-    if (accionDistinta(base, valores)) cuerpo = await conflicto(trx, id, ahora, "idac");
-    // Quién ha añadido o quitado tareas lo dice el histórico de ellas.
-    else if (otras.length > 0) cuerpo = await conflicto(trx, otras, ahora, "idar", "esta acción");
-    if (cuerpo) return { estado: 409, cuerpo };
-
+    await bloquearTareas(trx, sql`idaccioncorrectiva = ${id}`);
+    const { tareas: ids, ...suyo } = await leerLoDeSusTareas(trx, id);
     const tareas: Tarea[] = [];
     for (const tarea of ids) {
-      const fila = await leerTarea(trx, nc, tarea, sql`FOR UPDATE OF t`);
+      const fila = await leerTarea(trx, nc, tarea);
       if (!fila) throw new Error("Falta una tarea de la acción que se borra");
       tareas.push(fila);
+    }
+    const valores = valoresDe(accion);
+    // Los valores también: `/edicion` los lee antes que la huella.
+    if (accionDistinta(base, valores) || !mismaHuella(base.huella, suyo.huella)) {
+      // De una tarea que ya no está solo queda su histórico, que dice de qué acción era.
+      const deElla = `\r\nIDAccionCorrectiva:${id}\r\n`;
+      const suyas = sql`(l.idac = ${id} OR l.idar = ANY(${ids}::integer[])
+        OR (l.idar IS NOT NULL AND strpos(l.linea, ${deElla}) > 0))
+        AND ${anotadoDespues(base.huella)}`;
+      const ahora = {
+        numero: Number(accion.naccion),
+        valores,
+        ...suyo,
+        tareas: tareas.map((t) => ({ id: Number(t.idaccionrealizada), ...edicionDe(t) })),
+      };
+      const cuerpo: AccionCambiadaAlBorrar = await conflicto(trx, suyas, ahora, "idac");
+      return { estado: 409, cuerpo };
     }
     const linea =
       textoHistorialAccion(null, accion, "Eliminación") + (await vaciarTareas(trx, nc, tareas));
