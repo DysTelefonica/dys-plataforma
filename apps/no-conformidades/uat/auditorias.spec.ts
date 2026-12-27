@@ -166,7 +166,7 @@ const panel = (p: Page) => p.getByRole("tabpanel");
 
 test(titulo("AU07"), async ({ page: p, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
-  const lista = `${url}/nc/nc-auditoria?tipo=NC&sort=auditoria&dir=asc`;
+  const lista = `${url}/nc/nc-auditoria?tipo=NC&sort=auditoria`;
   await p.goto(lista);
   await salen(p, [1, 4]);
   await p.getByRole("link", { name: /_Interna · 1$/ }).click();

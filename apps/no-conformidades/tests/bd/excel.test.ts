@@ -68,7 +68,9 @@ async function hojaDe(consulta: string) {
 it("lleva las diez columnas del Access, con lo calculado y no lo guardado", async () => {
   const { res, hoja, fila } = await hojaDe("?codigo=NC0009");
   expect(res.headers["content-disposition"]).toMatch(
-    new RegExp(`^attachment; filename="Informe_GENERAL_${HOY.replaceAll("-", "_")}_d{6}.xlsx"$`),
+    new RegExp(
+      `^attachment; filename="Informe_GENERAL_${HOY.replaceAll("-", "_")}_\\d{6}\\.xlsx"$`,
+    ),
   );
   expect(hoja.name).toBe("No conformidades de proyecto");
   expect(fila(1)).toEqual([
