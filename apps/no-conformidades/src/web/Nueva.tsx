@@ -90,6 +90,11 @@ function Formulario({ me, opciones }: { me: Me; opciones: OpcionesAlta }) {
     ({ currentLocation, nextLocation }) =>
       sucio && envio.current !== "grabado" && currentLocation.pathname !== nextLocation.pathname,
   );
+  // Mientras graba no se sale: la no conformidad se crearía igual y nadie lo diría. Con la respuesta se abre o se dice.
+  const retenida = salida.state === "blocked" && isPending;
+  useEffect(() => {
+    if (retenida) salida.reset?.();
+  }, [retenida, salida]);
   useEffect(() => {
     if (!sucio) return;
     // Al cerrar o recargar pregunta el navegador, con su propio texto.
@@ -268,7 +273,12 @@ function Formulario({ me, opciones }: { me: Me; opciones: OpcionesAlta }) {
             ? "Está viendo la aplicación como otra persona, en solo lectura: no puede grabar."
             : "Nace en estado «Registrada». Después se añaden acciones, notas y documentos."}
         </p>
-        <button type="button" className="btn" onClick={() => void navegar("/proyecto")}>
+        <button
+          type="button"
+          className="btn"
+          disabled={isPending || isSuccess}
+          onClick={() => void navegar("/proyecto")}
+        >
           Cancelar
         </button>
         <button
@@ -295,7 +305,7 @@ function Formulario({ me, opciones }: { me: Me; opciones: OpcionesAlta }) {
           onNo={() => setCambio(undefined)}
         />
       )}
-      {salida.state === "blocked" && (
+      {salida.state === "blocked" && !isPending && (
         <Dialogo
           titulo="Hay cambios sin grabar"
           texto="Si sale ahora, se pierde lo que ha escrito."
