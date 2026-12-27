@@ -1,3 +1,4 @@
+import type { Marco } from "@dys/ui/marco";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
@@ -6,15 +7,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Me } from "../shared/me";
 import { App } from "./App";
 import { ErrorApi, fetchMe, fetchNcProyecto, urlApi } from "./api";
+import { claveMarco } from "./Cabecera";
 
 const ME: Me = { nombre: "Persona Prueba01", rol: "tecnico", tablero: false };
 
 /** La página con lo último que se supo de la persona y, si lo hubo, el fallo al preguntarlo. */
-function pintar(me: Me | undefined, error?: Error): string {
+function pintar(me: Me | undefined, error?: Error, marco?: Marco | null): string {
   const cliente = new QueryClient({
     defaultOptions: { queries: { retry: false, refetchOnMount: false, retryOnMount: false } },
   });
   if (me) cliente.setQueryData(["me"], me);
+  if (me && marco !== undefined) cliente.setQueryData(claveMarco(me), marco);
   if (error) {
     cliente
       .getQueryCache()
@@ -52,9 +55,9 @@ describe("página de inicio", () => {
 
   it("viendo como otra persona, avisa de quién es, de quién mira y de que es solo lectura", () => {
     const html = pintar({ ...ME, suplantacion: { actor: "Persona Prueba09" } });
-    const aviso = /<section class="vbar".*?<\/section>/.exec(html)?.[0] ?? "";
-    expect(aviso.replace(/<[^>]*>/g, "")).toBe(
-      "Ver como: está viendo No Conformidades como Persona Prueba01 · Solo lectura · Quien mira es Persona Prueba09Salir desde la Lanzadera",
+    const aviso = /<div class="vtop".*?<\/div>/.exec(html)?.[0] ?? "";
+    expect(aviso.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")).toBe(
+      "Estás viendo como Persona Prueba01 · Solo lectura Salir desde la LanzaderaQuien mira es Persona Prueba09",
     );
     expect(aviso).toContain('href="/"');
     expect(html).toContain(MENU);
@@ -113,6 +116,36 @@ describe("página de inicio", () => {
     expect(html).toContain("Reintentar</button>");
     expect(html).not.toMatch(/sesión|acceso/);
     expect(html).not.toContain(MENU);
+  });
+});
+
+describe("el botón de aplicaciones", () => {
+  const MARCO: Marco = {
+    persona: { nombre: "Persona Prueba01", cargo: "Cargo de prueba" },
+    aplicaciones: [{ clave: "nc", nombre: "No Conformidades", url: "/nc/", estado: "web" }],
+    suplantacion: null,
+  };
+
+  it("con lo que cuenta la Lanzadera, ocupa el sitio de la marca", () => {
+    const html = pintar(ME, undefined, MARCO);
+    expect(html).toContain("Cambiar de aplicación. Está en </span>No Conformidades");
+    expect(html).not.toMatch(/class="brand"|Volver a la Lanzadera/);
+    expect(html).toContain(MENU);
+  });
+
+  it.each([undefined, null])("sin ello (%s), la cabecera es la de siempre", (marco) => {
+    const html = pintar(ME, undefined, marco);
+    expect(html).toContain('aria-label="No Conformidades, inicio"');
+    expect(html).toContain(LANZADERA);
+    expect(html).not.toContain('class="cambio"');
+  });
+
+  it("viendo como otra persona se pregunta de nuevo, y sigue el aviso", () => {
+    const vista = { ...ME, suplantacion: { actor: "Persona Prueba09" } };
+    expect(claveMarco(vista)).not.toEqual(claveMarco(ME));
+    const html = pintar(vista, undefined, MARCO);
+    expect(html).toContain('class="cambio"');
+    expect(html).toContain("Salir desde la Lanzadera");
   });
 });
 
