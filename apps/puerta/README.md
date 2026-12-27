@@ -30,10 +30,12 @@ Nunca llegan a una aplicación el pase ni las cookies que envíe el navegador, y
 
 ## Lo que espera de la Lanzadera
 
-`GET /api/interno/pase`, con la cookie del navegador, `X-Puerta-Aplicacion` (la clave de la aplicación) y `X-Puerta-Metodo` (el método original):
+`GET /api/interno/pase`, con la cookie del navegador, `X-Puerta-Aplicacion` (la clave de la aplicación) y `X-Puerta-Metodo` (el método original), y `X-Puerta-Sin-Anotar`:
 
 - `204` con el pase en `x-lanzadera-pase`: puede entrar;
 - `401`: no hay sesión; `403`: no puede entrar.
+
+`X-Puerta-Sin-Anotar` la pone la puerta siempre: `1` solo para `GET /desarrollo/api/me` y `GET /desarrollo/api/catalogos`, que el menú pregunta solo al pintarse, y vacía en cualquier otro caso, con la dirección original exacta (sin normalizar, con mayúsculas y sin consulta). Con `1`, la Lanzadera no anota la entrada ni el «sin acceso»; la respuesta es la misma. Lo que mande el navegador nunca llega.
 
 Una navegación sin sesión se envía a `/?volver=<ruta y consulta>`. `volver` va sin codificar y es todo lo que sigue hasta el final de la dirección. La Lanzadera debe comprobar que es una ruta local antes de usarlo.
 
