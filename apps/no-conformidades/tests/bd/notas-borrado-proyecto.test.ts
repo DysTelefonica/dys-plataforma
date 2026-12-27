@@ -215,11 +215,11 @@ describe("la nota", () => {
       id,
       ponerNota("", "  La 'nueva';\nsigue "),
       { estadoAntes: "ENEJECUCION", estado: "ENEJECUCION" },
-      { notas: "La 'nueva';\nsigue" },
+      { notas: "La 'nueva';\r\nsigue" },
       {
         titulo: "Registrar Notas",
         linea: expect.stringMatching(
-          /^\r\nAlta de No Conformidad\r\nIDNoConformidad:[\s\S]*\r\nNOTAS:La 'nueva';\nsigue\r\n/,
+          /^\r\nAlta de No Conformidad\r\nIDNoConformidad:[\s\S]*\r\nNOTAS:La 'nueva';\r\nsigue\r\n/,
         ),
       },
     );
