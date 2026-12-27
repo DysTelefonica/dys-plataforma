@@ -46,6 +46,7 @@ const RESTRINGIDA = "Solo Calidad y administradores";
 describe("menú", () => {
   it.each(["administrador", "calidad"] as const)("%s ve todas las entradas", (rol) => {
     expect(menu(persona(rol, true))).toEqual({
+      Inicio: ["Inicio · /"],
       Proyectos: [
         "Buscar no conformidad · /proyecto",
         "Nueva no conformidad · Próximamente",
@@ -67,6 +68,7 @@ describe("menú", () => {
 
   it("técnico: lo que no puede hacer dice por qué, y no hay auditorías ni tablero", () => {
     expect(menu(persona("tecnico", false))).toEqual({
+      Inicio: ["Inicio · /"],
       Proyectos: [
         "Buscar no conformidad · /proyecto",
         `Nueva no conformidad · ${RESTRINGIDA}`,

@@ -10,8 +10,24 @@ const PREFIJO = "/nc";
 /** Nadie escucha en el puerto 1: conectar falla, como con la aplicación parada. */
 const PUERTO_CERRADO = 1;
 
+/** Cómo contesta la Lanzadera a `/api/marco`: bien, con una página que no lo es, con un error, con otra cosa o nunca. */
+export type ModoMarco = "contesta" | "no-esta" | "falla" | "invalido" | "lento";
+
+const aplicacion = (clave: string, nombre: string, url: string | null) => ({ clave, nombre, url });
+/** Las de quien ha entrado y las de la persona a la que se ve. */
+const APLICACIONES = [
+  aplicacion("nc", "No Conformidades", "/nc/"),
+  aplicacion("expedientes", "Expedientes", "/expedientes/"),
+  aplicacion("riesgos", "Riesgos", null),
+];
+const APLICACIONES_VISTA = [
+  aplicacion("nc", "No Conformidades", "/nc/"),
+  aplicacion("hps", "Solicitudes HPS", null),
+];
+
 export type Puerta = {
   url: string;
+  marco: ModoMarco;
   /** El pase que añade a cada petición; `undefined` si no hay. */
   pase: () => Promise<string | undefined>;
   /** Con la sesión cerrada, la puerta contesta ella misma. */
@@ -41,6 +57,27 @@ export async function abrirPuerta(
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
       res.end(
         `<!doctype html><title>Servicios comunes</title><h1>Servicios comunes de prueba</h1><p>Dirección: ${encodeURI(ruta)}</p>`,
+      );
+      return;
+    }
+    if (ruta === "/api/marco" && puerta.marco !== "no-esta") {
+      if (puerta.marco === "lento") return; // No contesta nunca: la página se rinde pasado su plazo.
+      if (puerta.marco === "invalido") {
+        res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+        res.end('{"aplicaciones":"ninguna"}');
+        return;
+      }
+      const pase = await puerta.pase();
+      const bien = puerta.marco === "contesta" && pase !== undefined;
+      const datos = Buffer.from(pase?.split(".")[1] ?? "", "base64url").toString("utf8");
+      const vista = bien && JSON.parse(datos).suplantacion !== undefined;
+      res.writeHead(bien ? 200 : 502, { "content-type": "application/json; charset=utf-8" });
+      res.end(
+        JSON.stringify({
+          persona: { nombre: "Persona de prueba", cargo: "Cargo de prueba" },
+          aplicaciones: vista ? APLICACIONES_VISTA : APLICACIONES,
+          suplantacion: null,
+        }),
       );
       return;
     }
@@ -93,6 +130,7 @@ export async function abrirPuerta(
   await new Promise<void>((listo) => servidor.listen(0, "127.0.0.1", listo));
   const puerta: Puerta = {
     url: `http://127.0.0.1:${(servidor.address() as AddressInfo).port}`,
+    marco: "contesta",
     pase,
     sesionCerrada: false,
     apiCaida: false,
