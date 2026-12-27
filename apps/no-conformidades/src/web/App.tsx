@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router";
 import { SUPLANTACION } from "../shared/me";
 import { AuditoriaDocumentos } from "./AuditoriaDocumentos";
 import { Auditorias } from "./Auditorias";
+import { AvisoDeAlta } from "./AvisoDeAlta";
 import { ErrorApi, fetchMe } from "./api";
 import { Banner } from "./Banner";
 import { Buscar } from "./Buscar";
@@ -66,6 +67,7 @@ export function App() {
         <div className="shell">
           <Menu me={me} />
           <main id="main">
+            <AvisoDeAlta me={me} />
             <Routes>
               <Route
                 path="/nueva"

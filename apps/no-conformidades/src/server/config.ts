@@ -44,6 +44,11 @@ const envSchema = z
       .string()
       .optional()
       .transform((valor) => valor?.trim() || undefined),
+    /** Las direcciones que el Access lleva en el código: la copia oculta de cada correo y a quién van los errores. */
+    CORREO_COPIA_OCULTA: z.string().trim().default(""),
+    CORREO_ERRORES: z.string().trim().default(""),
+    /** Con «1», los correos van solo a quien los manda y los errores no se avisan. */
+    CORREO_EN_PRUEBAS: z.enum(["", "0", "1"]).default(""),
   })
   .superRefine((env, ctx) => {
     if (!env.LANZADERA_JWKS && env.NODE_ENV !== "development" && env.NODE_ENV !== "test") {
@@ -67,6 +72,7 @@ export type Config = {
   raizAnexos: string | undefined;
   maxBytesAnexos: number;
   raizAnexosAuditorias: string | undefined;
+  correo: { copiaOculta: string; errores: string; enPruebas: boolean };
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -80,6 +86,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     raizAnexos: e.ANEXOS_FS_RAIZ,
     maxBytesAnexos: e.ANEXOS_MAX_MB * 1024 * 1024,
     raizAnexosAuditorias: e.ANEXOS_AUDITORIAS_FS_RAIZ,
+    correo: {
+      copiaOculta: e.CORREO_COPIA_OCULTA,
+      errores: e.CORREO_ERRORES,
+      enPruebas: e.CORREO_EN_PRUEBAS === "1",
+    },
   };
 }
 

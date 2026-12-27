@@ -96,51 +96,58 @@ async function leerCabecera(db: Kysely<Database>, id: number, hoy: string) {
   return rows[0];
 }
 
+export async function leerFichaAuditoria(
+  db: Kysely<Database>,
+  id: number,
+): Promise<FichaNcAuditoria | undefined> {
+  const hoy = hoyEnMadrid();
+  const cabecera = await leerCabecera(db, id, hoy);
+  if (!cabecera) return undefined;
+  // Los documentos de la auditoría no salen aquí (constructor.bas:5365-5450).
+  const [acciones, documentos, replanificaciones] = await Promise.all([
+    leerAcciones(db, AUDITORIA, id, hoy),
+    leerDocumentos(db, AUDITORIA, id),
+    leerReplanificaciones(db, AUDITORIA, id),
+  ]);
+  const {
+    auditoria,
+    numero,
+    estado,
+    eficacia,
+    notas,
+    motivoBorrado,
+    faltaGeneral,
+    faltaEficacia,
+    id: _,
+    ...general
+  } = cabecera;
+  return {
+    id,
+    auditoria,
+    numero,
+    estado,
+    general,
+    porCompletar: porCompletar(estado, {
+      general: faltaGeneral,
+      eficacia: faltaEficacia,
+      // Sin acción correctiva no se miran sus acciones (FuncionesGenerales.bas:2202).
+      requiereAccion: general.requiereAccion.toLowerCase() === "sí",
+    }),
+    acciones,
+    eficacia,
+    replanificaciones,
+    notas,
+    documentos,
+    motivoBorrado,
+  };
+}
+
 /** `rutas`: el contexto de auditorías, donde ya se ha comprobado el permiso. */
 export function registrarFichaAuditoria(rutas: FastifyInstance, db: Kysely<Database>): void {
-  rutas.get(`${RUTA}/:id`, async ({ params }, reply): Promise<FichaNcAuditoria> => {
+  rutas.get(`${RUTA}/:id`, async ({ params }, reply) => {
     const id = idSchema.safeParse((params as { id: string }).id);
     if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
-    const hoy = hoyEnMadrid();
-    const cabecera = await leerCabecera(db, id.data, hoy);
-    if (!cabecera) return reply.code(404).send({ error: NO_EXISTE });
-    // Los documentos de la auditoría no salen aquí (constructor.bas:5365-5450).
-    const [acciones, documentos, replanificaciones] = await Promise.all([
-      leerAcciones(db, AUDITORIA, id.data, hoy),
-      leerDocumentos(db, AUDITORIA, id.data),
-      leerReplanificaciones(db, AUDITORIA, id.data),
-    ]);
-    const {
-      auditoria,
-      numero,
-      estado,
-      eficacia,
-      notas,
-      motivoBorrado,
-      faltaGeneral,
-      faltaEficacia,
-      id: _,
-      ...general
-    } = cabecera;
-    return {
-      id: id.data,
-      auditoria,
-      numero,
-      estado,
-      general,
-      porCompletar: porCompletar(estado, {
-        general: faltaGeneral,
-        eficacia: faltaEficacia,
-        // Sin acción correctiva no se miran sus acciones (FuncionesGenerales.bas:2202).
-        requiereAccion: general.requiereAccion.toLowerCase() === "sí",
-      }),
-      acciones,
-      eficacia,
-      replanificaciones,
-      notas,
-      documentos,
-      motivoBorrado,
-    };
+    return (await leerFichaAuditoria(db, id.data)) ?? reply.code(404).send({ error: NO_EXISTE });
   });
   registrarHistoriales(rutas, db, RUTA, AUDITORIA);
 }

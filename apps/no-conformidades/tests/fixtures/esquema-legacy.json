@@ -4187,5 +4187,136 @@
       "tbusuariosaplicacionespermisos_{cc570485-919b-4483-817_53a21452": "CREATE INDEX \"tbusuariosaplicacionespermisos_{cc570485-919b-4483-817_53a21452\" ON lanzadera_legacy.tbusuariosaplicacionespermisos USING btree (idaplicacion)",
       "tbusuariosaplicacionespermisos_{d37b534e-7186-4341-95d_8e3c0544": "CREATE INDEX \"tbusuariosaplicacionespermisos_{d37b534e-7186-4341-95d_8e3c0544\" ON lanzadera_legacy.tbusuariosaplicacionespermisos USING btree (correousuario)"
     }
+  },
+  "correos_legacy.tbcorreosenviados": {
+    "columnas": [
+      {
+        "nombre": "idcorreo",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": "BY DEFAULT"
+      },
+      {
+        "nombre": "urladjunto",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "aplicacion",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "originador",
+        "tipo": "character varying(50)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "destinatarios",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "destinatariosconcopia",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "destinatariosconcopiaoculta",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "asunto",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "cuerpo",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechaenvio",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "observaciones",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "ndpd",
+        "tipo": "character varying(50)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "npedido",
+        "tipo": "character varying(50)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "nfactura",
+        "tipo": "character varying(50)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "fechagrabacion",
+        "tipo": "timestamp(0) without time zone",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "cuerpohtml",
+        "tipo": "smallint",
+        "nulo": false,
+        "defecto": "0",
+        "identidad": null
+      },
+      {
+        "nombre": "idedicion",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      }
+    ],
+    "restricciones": {
+      "tbcorreosenviados_cuerpohtml_ck": "CHECK ((cuerpohtml = ANY (ARRAY[0, '-1'::integer])))",
+      "tbcorreosenviados_pkey": "PRIMARY KEY (idcorreo)"
+    },
+    "indices": {
+      "tbcorreosenviados_idcorreo": "CREATE INDEX tbcorreosenviados_idcorreo ON correos_legacy.tbcorreosenviados USING btree (idcorreo)",
+      "tbcorreosenviados_idedicion": "CREATE INDEX tbcorreosenviados_idedicion ON correos_legacy.tbcorreosenviados USING btree (idedicion)"
+    }
   }
 }

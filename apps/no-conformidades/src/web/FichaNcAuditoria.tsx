@@ -12,6 +12,7 @@ import { EdicionDocumentos } from "./EdicionDocumentos";
 import { EdicionEficacia } from "./EdicionEficacia";
 import { EdicionNcAuditoria } from "./EdicionNcAuditoria";
 import { EdicionNotas } from "./EdicionNotas";
+import { EnviarCorreo } from "./EnviarCorreo";
 import { impedimento, sinControl } from "./edicion-ficha";
 import { FichaEditable, PestanasFicha, useFicha } from "./FichaEditable";
 import {
@@ -129,7 +130,7 @@ function Contenido({ nc, me, editando }: { nc: FichaAuditoria; me: Me; editando:
           <div className="acciones">
             {boton}
             <Proximamente texto="Informe Word" icono="file" />
-            <Proximamente texto="Enviar por correo" />
+            <EnviarCorreo />
             {!borrada && (
               <Link className="btn" to={`${ruta}/editar`} state={{ ...state, pestana: undefined }}>
                 Editar

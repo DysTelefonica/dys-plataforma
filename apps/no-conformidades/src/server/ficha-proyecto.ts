@@ -143,7 +143,7 @@ async function leerRiesgos(db: Kysely<Database>, id: number) {
   return rows;
 }
 
-async function leerFicha(
+export async function leerFicha(
   db: Kysely<Database>,
   id: number,
   tecnico: boolean,

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "CO01",
+    "area": "Correos",
+    "audiencia": "usuario",
+    "titulo": "Enviar una no conformidad de proyecto",
+    "criterio": "DADA la ficha de una no conformidad, CUANDO se pulsa «Enviar por correo», ENTONCES se propone al jefe de proyecto y un asunto, que se pueden cambiar; lo que falta se dice junto a su campo; y al enviarlo queda en la cola, sin enviar, con sus datos, sus acciones y sus tareas.",
+    "ref": "NC-042; src/web/EnviarCorreo.tsx"
+  },
+  {
+    "id": "CO02",
+    "area": "Correos",
+    "audiencia": "usuario",
+    "titulo": "Salir de una recién creada sin acciones",
+    "criterio": "DADA una no conformidad que se acaba de dar de alta, CUANDO se sale de su ficha sin haberle puesto acciones, ENTONCES no se manda el correo a Calidad y se dice por qué, una sola vez; cambiar de pestaña o editarla no es salir.",
+    "ref": "NC-051; src/web/AvisoDeAlta.tsx"
+  },
+  {
+    "id": "CO03",
+    "area": "Correos",
+    "audiencia": "usuario",
+    "titulo": "Salir de una recién creada con acciones",
+    "criterio": "DADA una no conformidad que se acaba de dar de alta y tiene acciones, CUANDO se sale de su ficha o se cierra la página, ENTONCES el aviso a Calidad queda en la cola; al salir de una que ya existía, no.",
+    "ref": "NC-051; src/web/AvisoDeAlta.tsx"
+  },
+  {
+    "id": "CO04",
+    "area": "Correos",
+    "audiencia": "usuario",
+    "titulo": "Una de auditoría",
+    "criterio": "DADA una no conformidad de auditoría recién creada que no requiere acciones, CUANDO se sale de su ficha, ENTONCES se avisa a Calidad aunque no las tenga; CUANDO se envía una a mano, ENTONCES no se propone a nadie.",
+    "ref": "NC-144 y NC-150; src/web/AvisoDeAlta.tsx"
+  },
+  {
+    "id": "CO05",
+    "area": "Correos",
+    "audiencia": "usuario",
+    "titulo": "Quién puede, y en el móvil",
+    "criterio": "DADA la ficha de una no conformidad de proyecto, CUANDO la abre un técnico, ENTONCES no ve «Enviar por correo»; CUANDO la abre Calidad en el móvil, ENTONCES la ventana cabe entera y no se puede salir mientras se envía.",
+    "ref": "src/web/EnviarCorreo.tsx"
+  }
+]
