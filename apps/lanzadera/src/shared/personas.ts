@@ -93,3 +93,38 @@ export const contrasenaValida = (valor: unknown): valor is string =>
   valor.length >= CONTRASENA_MIN &&
   valor.length <= CONTRASENA_MAX &&
   valor.trim().length > 0;
+
+const textoOpcional = z.string().nullable();
+/**
+ * Lo que se muestra de una persona, de solo lectura. Las fechas son «año-mes-día»; los textos sin valor, `null`.
+ * `administrador` es la persona administradora global; `activado`, la marca del legacy.
+ */
+const datosDeFicha = {
+  nombre: textoOpcional,
+  correo: z.string(),
+  matricula: textoOpcional,
+  telefono: textoOpcional,
+  movil: textoOpcional,
+  usuarioRed: textoOpcional,
+  administrador: z.boolean(),
+  activado: z.boolean(),
+  fechaAlta: textoOpcional,
+  fechaBaja: textoOpcional,
+  fechaBloqueo: textoOpcional,
+  responsable: textoOpcional,
+};
+export const fichaPersonaSchema = z.object(datosDeFicha);
+export type FichaPersona = z.infer<typeof fichaPersonaSchema>;
+
+/** `permisos` es `null` si la persona no tiene fila en esa aplicación. */
+export const perfilSchema = z.object({
+  ...datosDeFicha,
+  aplicaciones: z.array(
+    z.object({
+      clave: z.string(),
+      nombre: z.string(),
+      permisos: permisosAplicacionSchema.nullable(),
+    }),
+  ),
+});
+export type Perfil = z.infer<typeof perfilSchema>;
