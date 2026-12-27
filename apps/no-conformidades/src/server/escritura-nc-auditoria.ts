@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { type Kysely, sql, type Transaction } from "kysely";
+import { type Kysely, type RawBuilder, sql, type Transaction } from "kysely";
 import { z } from "zod";
 import { TIPOS_NC, TITULOS_TIPO } from "../shared/auditorias.js";
 import {
@@ -82,12 +82,16 @@ const DEL_CONTROL: CampoNcAuditoria[] = [
   "controlEficacia",
 ];
 
+/** El mismo punto de la norma, aunque cambien las mayúsculas o lleve espacios de más. */
+const mismoPunto = (punto: RawBuilder<unknown>) =>
+  sql`lower(regexp_replace(trim(${punto}), '\\s+', ' ', 'g'))`;
+
 /** Las listas del formulario (AG:223-240). */
 async function leerOpciones(db: Kysely<Database>): Promise<OpcionesAltaNcAuditoria> {
   const [puntos, responsables] = await Promise.all([
-    // constructor.bas:6343-6380 y FuncionesGenerales.bas:2861-2882: sin repetir por mayúsculas ni vacíos.
+    // constructor.bas:6343-6380 y FuncionesGenerales.bas:2861-2882: sin repetir y sin vacíos.
     sql<{ v: string }>`SELECT min(puntonorma) AS v FROM noconformidades_legacy.tbauxpuntonorma
-      WHERE trim(puntonorma) <> '' GROUP BY lower(puntonorma) ORDER BY v`.execute(db),
+      WHERE trim(puntonorma) <> '' GROUP BY ${mismoPunto(sql`puntonorma`)} ORDER BY v`.execute(db),
     // Los de Calidad, por su nombre (FuncionesGenerales.bas:2830-2850).
     leerDeCalidad(db),
   ]);
@@ -167,17 +171,17 @@ async function tieneDocumentos(trx: Transaction<Database>, id: number): Promise<
 }
 
 /**
- * Añade el punto de la norma si no está, sin distinguir mayúsculas (FuncionesGenerales.bas:2957-2981). La clave de la
- * tabla sí las distingue: el bloqueo hace que dos personas a la vez no lo repitan. Va lo último: nadie que lo tenga
+ * Añade el punto de la norma si no está (FuncionesGenerales.bas:2957-2981). La clave de la
+ * tabla distingue hasta las mayúsculas: el bloqueo hace que dos personas a la vez no lo repitan. Va lo último: nadie que lo tenga
  * espera a otro.
  */
 async function registrarPuntoNorma(trx: Transaction<Database>, punto: string): Promise<void> {
   await sql`SELECT pg_advisory_xact_lock(
-    hashtextextended('tbauxpuntonorma:' || lower(${punto}::text), 0))`.execute(trx);
+    hashtextextended('tbauxpuntonorma:' || ${mismoPunto(sql`${punto}::text`)}, 0))`.execute(trx);
   await sql`INSERT INTO noconformidades_legacy.tbauxpuntonorma (puntonorma)
     SELECT ${punto}::text WHERE NOT EXISTS (
       SELECT 1 FROM noconformidades_legacy.tbauxpuntonorma p
-      WHERE lower(p.puntonorma) = lower(${punto}::text))
+      WHERE ${mismoPunto(sql`p.puntonorma`)} = ${mismoPunto(sql`${punto}::text`)})
     ON CONFLICT DO NOTHING`.execute(trx);
 }
 

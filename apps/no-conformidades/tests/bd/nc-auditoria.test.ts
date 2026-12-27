@@ -247,10 +247,10 @@ async function aLaVez<T>(
 describe("lo que se ofrece", () => {
   it("los tres tipos, los puntos de la norma sin repetir y las personas de Calidad", async () => {
     await sql`INSERT INTO noconformidades_legacy.tbauxpuntonorma
-      VALUES ('punto DE prueba 1'), (' ')`.execute(db);
+      VALUES ('punto DE prueba 1'), (' punto  de prueba 1'), (' ')`.execute(db);
     const { estado, cuerpo } = await llamar("GET", "/api/nc-auditoria/alta/opciones");
     await sql`DELETE FROM noconformidades_legacy.tbauxpuntonorma
-      WHERE puntonorma IN ('punto DE prueba 1', ' ')`.execute(db);
+      WHERE puntonorma IN ('punto DE prueba 1', ' punto  de prueba 1', ' ')`.execute(db);
     expect(estado).toBe(200);
     expect(cuerpo).toEqual({
       tipos: [
@@ -434,9 +434,9 @@ describe("el alta", () => {
     await loDemasIgual(uno.cuerpo.id, antes, { puntos: expect.arrayContaining(puntos) });
     expect((await todo()).puntos).toHaveLength(puntos.length);
 
-    const otro = await crear(auditoria, { ...ALTA, puntoNorma: "PUNTO D'ALTA" });
+    const otro = await crear(auditoria, { ...ALTA, puntoNorma: "PUNTO  D'ALTA" });
     // La NC guarda lo escrito.
-    expect(await fila(otro.cuerpo.id)).toMatchObject({ puntonorma: "PUNTO D'ALTA" });
+    expect(await fila(otro.cuerpo.id)).toMatchObject({ puntonorma: "PUNTO  D'ALTA" });
     expect((await todo()).puntos).toHaveLength(puntos.length);
   });
 
