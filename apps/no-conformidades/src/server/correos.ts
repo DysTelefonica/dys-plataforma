@@ -242,7 +242,7 @@ export function registrarCorreos(
           string,
         ];
         const destino = aQuien(ajustes, para, copia, persona.correo);
-        await encolarUnaVez(data.intento, () =>
+        await encolarUnaVez(`${persona.usuario} ${data.intento}`, () =>
           encolar(abierta.db, persona.usuario, {
             aplicacion: "NoConformidades",
             para: destino.para,
