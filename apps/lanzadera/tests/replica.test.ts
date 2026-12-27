@@ -4,6 +4,7 @@ import { type Kysely, sql } from "kysely";
 import { afterEach, describe, expect, it } from "vitest";
 import { createDb, type Database } from "../src/server/db.js";
 import { migrar } from "../src/server/migrator.js";
+import { registrarAplicaciones } from "../src/server/seed-datos.js";
 
 /** Cada prueba arranca un proceso `tsx`, lento con la máquina cargada. */
 const LIMITE = { timeout: 60_000 };
@@ -122,11 +123,74 @@ describe("réplica de lanzadera_legacy (S1)", () => {
     },
   );
 
+  it(
+    "tbaplicaciones exige los dos nombres y no admite repetirlos con otro id, tampoco cambiando mayúsculas",
+    LIMITE,
+    async () => {
+      const bd = await baseNueva(false);
+      expect(migrarProceso(bd.url, { MIGRAR_REPLICA: "1" }).status).toBe(0);
+      const insertar = (id: number, nombre: string | null, corto: string | null) =>
+        sql`INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion, nombreaplicacion, nombrecorto)
+          VALUES (${id}, ${nombre}, ${corto})`.execute(bd.db);
+      await insertar(7, "Gestión de prueba", "Prueba");
+      for (const [nombre, corto, code] of [
+        ["Gestión de prueba", "Otra", "23505"],
+        ["GESTIÓN DE PRUEBA", "Otra", "23505"],
+        ["Otra", "Prueba", "23505"],
+        ["Otra", "PRUEBA", "23505"],
+        [null, "Otra", "23502"],
+        ["Otra", null, "23502"],
+      ] as const) {
+        await expect(insertar(8, nombre, corto), `${nombre} / ${corto}`).rejects.toMatchObject({
+          code,
+        });
+      }
+      await insertar(8, "Otra", "Otra");
+    },
+  );
+
+  it(
+    "una réplica creada con la forma anterior se vuelve a migrar y a sembrar sin error ni cambios de forma",
+    LIMITE,
+    async () => {
+      const bd = await baseNueva(false);
+      expect(migrarProceso(bd.url, { MIGRAR_REPLICA: "1" }).status).toBe(0);
+      // Como la creaban las versiones anteriores: nombres opcionales y sin índices únicos.
+      await sql
+        .raw(`DROP INDEX lanzadera_legacy.tbaplicaciones_nombreaplicacion,
+        lanzadera_legacy.tbaplicaciones_nombreaplicacion1,
+        lanzadera_legacy.tbaplicaciones_nombreaplicacion1_ci,
+        lanzadera_legacy.tbaplicaciones_nombreaplicacion_ci`)
+        .execute(bd.db);
+      await sql
+        .raw(`ALTER TABLE lanzadera_legacy.tbaplicaciones
+        ALTER COLUMN nombreaplicacion DROP NOT NULL, ALTER COLUMN nombrecorto DROP NOT NULL`)
+        .execute(bd.db);
+      // Datos que la forma nueva no admitiría: si algo intentara imponerla, fallaría aquí.
+      await sql`INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion, nombreaplicacion, nombrecorto)
+        VALUES (900, 'Repetida', NULL), (901, 'Repetida', NULL)`.execute(bd.db);
+      const r = migrarProceso(bd.url, { MIGRAR_REPLICA: "1" });
+      expect(r.stderr).toBe("");
+      expect(r.status).toBe(0);
+      await registrarAplicaciones(bd.db);
+      await registrarAplicaciones(bd.db);
+      const { rows } = await sql<{ n: number }>`
+        SELECT count(*)::int AS n FROM lanzadera_legacy.tbaplicaciones WHERE nombreaplicacion = 'Repetida'`.execute(
+        bd.db,
+      );
+      expect(rows).toEqual([{ n: 2 }]);
+      const indices = await sql<{ n: string }>`
+        SELECT indexname AS n FROM pg_indexes
+        WHERE schemaname = 'lanzadera_legacy' AND tablename = 'tbaplicaciones'`.execute(bd.db);
+      expect(indices.rows).toEqual([{ n: "tbaplicaciones_primarykey" }]);
+    },
+  );
+
   it("es idempotente: repetirla no cambia nada de lo que ya hay", LIMITE, async () => {
     const bd = await baseNueva(false);
     expect(migrarProceso(bd.url, { MIGRAR_REPLICA: "1" }).status).toBe(0);
-    await sql`INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion, nombreaplicacion)
-      VALUES (7, 'Dato previo')`.execute(bd.db);
+    await sql`INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion, nombreaplicacion, nombrecorto)
+      VALUES (7, 'Dato previo', 'Previo')`.execute(bd.db);
     const r = migrarProceso(bd.url, { MIGRAR_REPLICA: "1" });
     expect(r.stderr).toBe("");
     expect(r.status).toBe(0);
