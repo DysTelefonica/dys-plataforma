@@ -105,7 +105,8 @@ const TablaTareas = ({ filas }: { filas: PaginaTareas["items"] }) => (
       "Tarea",
       "Responsable",
       "Responsable de Calidad",
-      "Estado",
+      "Estado de la NC",
+      "Estado de la tarea",
       "Cierre previsto",
     ]}
   >
@@ -121,7 +122,10 @@ const TablaTareas = ({ filas }: { filas: PaginaTareas["items"] }) => (
         </td>
         <Celda rotulo="Responsable" valor={t.responsable} />
         <Celda rotulo="Responsable de Calidad" valor={t.calidad} />
-        <td>
+        <td data-l="Estado de la NC">
+          <Estado estado={t.estadoNc} />
+        </td>
+        <td data-l="Estado de la tarea">
           <EstadoTarea estado={t.estado} />
         </td>
         <td data-l={t.prevista ? "Cierre previsto" : undefined}>
@@ -332,7 +336,9 @@ export function Seguimiento({ me, caducada }: { me: Me; caducada: boolean }) {
             <p className="sub">
               {actuales.has("responsable") || actuales.has("calidad")
                 ? "Empieza por lo suyo. Quite el filtro para ver lo de todo el equipo."
-                : "Lo pendiente de todo el equipo."}
+                : actuales.has(lista)
+                  ? "Lo de todo el equipo."
+                  : "Lo pendiente de todo el equipo."}
             </p>
           )}
         </div>
