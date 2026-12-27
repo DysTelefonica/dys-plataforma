@@ -179,6 +179,7 @@ test(titulo("SE06"), async ({ page: p, abrirConBase }) => {
     "Cierre previsto",
   ]);
   await expect(p.locator("tbody tr")).toContainText(["Observación"]);
+  await expect(p.getByRole("button", { name: /Exportar a Excel/ })).toHaveCount(0);
   await captura(p, "SE06", "-a-tareas");
   await campo(p, "Estado").selectOption("Todas");
   await campo(p, "Auditoría").selectOption({ index: 2 });

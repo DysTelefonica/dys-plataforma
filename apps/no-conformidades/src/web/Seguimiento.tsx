@@ -25,7 +25,6 @@ import { useExportarExcel } from "./ExportarExcel";
 import { EstadoTarea, Pestanas } from "./FichaPartes";
 import { conmigo } from "./filtros-nc";
 import { Icon } from "./Icon";
-import { Proximamente } from "./Proximamente";
 import { SesionCaducada } from "./SesionCaducada";
 
 type Lista = "tareas" | "revision";
@@ -408,14 +407,9 @@ export function Seguimiento({
             </p>
           )}
         </div>
-        {!enRevision && (
-          <div className="acciones">
-            {ambito === "proyecto" ? (
-              excel.boton((tareas.data?.total ?? 0) > 0)
-            ) : (
-              <Proximamente texto="Exportar a Excel" icono="file" />
-            )}
-          </div>
+        {/* El Access no exporta las tareas de auditoría. */}
+        {ambito === "proyecto" && !enRevision && (
+          <div className="acciones">{excel.boton((tareas.data?.total ?? 0) > 0)}</div>
         )}
       </div>
       {caducada || estado === 401 ? (
