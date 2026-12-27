@@ -37,6 +37,11 @@ const envSchema = z
       .string()
       .optional()
       .transform((valor) => valor?.trim() || undefined),
+    /** La de los documentos de auditoría: la «Anexos Auditorias» del Access. */
+    ANEXOS_AUDITORIAS_FS_RAIZ: z
+      .string()
+      .optional()
+      .transform((valor) => valor?.trim() || undefined),
   })
   .superRefine((env, ctx) => {
     if (!env.LANZADERA_JWKS && env.NODE_ENV !== "development" && env.NODE_ENV !== "test") {
@@ -58,6 +63,7 @@ export type Config = {
   databaseUrl: string | undefined;
   /** Sin ella la ficha enseña los documentos, pero no se descargan. */
   raizAnexos: string | undefined;
+  raizAnexosAuditorias: string | undefined;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -69,6 +75,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     jwks: e.LANZADERA_JWKS,
     databaseUrl: e.DATABASE_URL,
     raizAnexos: e.ANEXOS_FS_RAIZ,
+    raizAnexosAuditorias: e.ANEXOS_AUDITORIAS_FS_RAIZ,
   };
 }
 

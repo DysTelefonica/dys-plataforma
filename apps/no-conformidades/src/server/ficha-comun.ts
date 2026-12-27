@@ -29,6 +29,9 @@ export type Origen = {
   persona: (columna: RawBuilder<unknown>) => RawBuilder<string>;
 };
 
+/** El nombre de una auditoría, «au»: el año de inicio y el tipo (Auditoria.cls:110). */
+export const NOMBRE = sql<string>`concat_ws('_', extract(year FROM au.fechainicio)::int, nullif(au.tipo, ''))`;
+
 const tabla = (nombre: string) => sql.table(`noconformidades_legacy.${nombre}`);
 
 export const texto = (columna: RawBuilder<unknown>) => sql<string>`coalesce(${columna}, '')`;

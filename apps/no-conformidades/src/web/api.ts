@@ -55,9 +55,9 @@ const pedir = async <T>(
   signal?: AbortSignal,
 ): Promise<T> => esquema.parse(await (await responder(ruta, signal)).json());
 
-/** El fichero de un documento de una NC de proyecto. */
-export const fetchDocumentoNc = async (id: number): Promise<Blob> =>
-  (await responder(`/api/nc-proyecto/documentos/${id}`)).blob();
+/** El fichero de un documento. `base`: `nc-proyecto` o `nc-auditoria`. */
+export const fetchDocumento = async (base: string, id: number): Promise<Blob> =>
+  (await responder(`/api/${base}/documentos/${id}`)).blob();
 
 /** El .xlsx de la búsqueda, con el nombre que le da el servidor. */
 export async function fetchExcelNc(peticion: URLSearchParams) {
