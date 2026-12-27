@@ -21,6 +21,7 @@ import {
   avisoSigueCerrada,
   comprobarFichero,
   conflictoDe,
+  conPropuesto,
   fraseEstado,
   impedimento,
   opcionesResponsable,
@@ -32,7 +33,16 @@ import {
 } from "./edicion-ficha";
 import { useFicha } from "./FichaEditable";
 import { Acciones, type Mandos } from "./FichaPartes";
-import { Grabar, NoGrabado, Preparando, useEscritura, useFormulario, Ventana } from "./Formulario";
+import {
+  CambiadoAlEliminar,
+  Grabar,
+  NoGrabado,
+  Preparando,
+  useEscritura,
+  useFormulario,
+  Ventana,
+} from "./Formulario";
+import { useOpcionesAltaNc } from "./NcAuditoriaSecciones";
 import { useOpcionesAlta } from "./Nueva";
 import { Campo } from "./NuevaCampos";
 import { Fallo } from "./NuevaMarco";
@@ -82,6 +92,23 @@ const useLoGuardado = <T,>(
     refetchOnWindowFocus: false,
   });
 
+/** Los que se ofrecen como responsables: en proyecto, los jefes de proyecto; en auditoría, los de Calidad. */
+function useResponsables() {
+  const { nc } = useFicha();
+  const deProyecto = nc.base === "nc-proyecto";
+  const proyecto = useOpcionesAlta(deProyecto);
+  const auditoria = useOpcionesAltaNc(!deProyecto);
+  const { error, refetch } = deProyecto ? proyecto : auditoria;
+  const personas = deProyecto ? proyecto.data?.jefes : auditoria.data?.responsables;
+  return {
+    personas,
+    /** En una acción de auditoría vale además el de la implantación, que es el que se propone. */
+    deAccion: deProyecto ? personas : personas && conPropuesto(personas, nc.responsable),
+    error,
+    refetch,
+  };
+}
+
 /** Cómo se lee un valor de una acción o de una tarea. */
 const leer = (jefes: PersonaElegible[]) => (campo: string, valor: string) => {
   if (FECHAS.includes(campo)) return fecha(valor);
@@ -103,7 +130,7 @@ function FormularioAccion({
   const { nc, me, avisar } = useFicha();
   const f = useFormulario(valores);
   const { grabar, ocupado } = useEscritura((v: { base: ValoresAccion; valores: ValoresAccion }) =>
-    accion ? editarAccion(me, nc.id, accion.id, v) : crearAccion(me, nc.id, v.valores),
+    accion ? editarAccion(me, nc, accion.id, v) : crearAccion(me, nc, v.valores),
   );
   return (
     <Ventana
@@ -121,8 +148,8 @@ function FormularioAccion({
             avisar({
               hecho: "Acción grabada.",
               ...(accion
-                ? { ademas: fraseEstado(guardada) }
-                : { atencion: avisoSigueCerrada(guardada) }),
+                ? { ademas: fraseEstado(guardada, nc.base) }
+                : { atencion: avisoSigueCerrada(guardada, nc.sinAccion) }),
             });
           },
           f.rechazar,
@@ -136,6 +163,7 @@ function FormularioAccion({
         {...f}
         campo="responsable"
         etiqueta="Responsable"
+        obligatorio={nc.base === "nc-auditoria" || undefined}
         opciones={opcionesResponsable(jefes, f.base.responsable, accion?.responsable ?? "")}
       />
       <Campo {...f} campo="notas" etiqueta="Notas" tipo="lineas" />
@@ -171,10 +199,10 @@ export function FormularioTarea({
   const { grabar, ocupado } = useEscritura((v: typeof inicial) => {
     const { motivo, tituloEvidencia, ...valores } = v;
     const evidencia = pide.evidencia && fichero && { fichero, titulo: tituloEvidencia };
-    if (!guardada) return crearTarea(me, nc.id, accion.id, valores, evidencia || undefined);
+    if (!guardada) return crearTarea(me, nc, accion.id, valores, evidencia || undefined);
     const { motivo: _m, tituloEvidencia: _t, ...base } = f.base;
     const cuerpo = { base, valores, motivo: pide.motivo ? motivo : "" };
-    return editarTarea(me, nc.id, guardada.id, cuerpo, evidencia || undefined);
+    return editarTarea(me, nc, guardada.id, cuerpo, evidencia || undefined);
   });
   const segunFechas = pideTarea(f.valores, guardada && f.base, guardada?.documentos ?? 0);
   // Si el servidor pide la evidencia, se enseña aunque aquí no constara que hiciera falta.
@@ -209,7 +237,7 @@ export function FormularioTarea({
           f.valores,
           (respuesta) => {
             cerrar();
-            avisar({ hecho: "Tarea grabada.", ademas: fraseEstado(respuesta) });
+            avisar({ hecho: "Tarea grabada.", ademas: fraseEstado(respuesta, nc.base) });
           },
           f.rechazar,
         );
@@ -267,16 +295,16 @@ export function FormularioTarea({
 
 function VentanaAccion({ accion, cerrar }: { accion: Accion | undefined; cerrar: () => void }) {
   const { nc } = useFicha();
-  const opciones = useOpcionesAlta();
+  const responsables = useResponsables();
   const guardada = useLoGuardado(
-    ["accion", nc.id, accion?.id ?? 0],
-    (signal) => fetchEdicionAccion(nc.id, accion?.id ?? 0, signal),
+    ["accion", nc.base, nc.id, accion?.id ?? 0],
+    (signal) => fetchEdicionAccion(nc, accion?.id ?? 0, signal),
     accion !== undefined,
   );
-  const jefes = opciones.data?.jefes;
+  const jefes = responsables.deAccion;
   const valores = accion
     ? guardada.data?.valores
-    : jefes && { ...ACCION_VACIA, responsable: valorDe(jefes, nc.general.jefeProyecto) };
+    : jefes && { ...ACCION_VACIA, responsable: valorDe(jefes, nc.responsable) };
   if (!jefes || !valores) {
     return (
       <Ventana
@@ -285,9 +313,9 @@ function VentanaAccion({ accion, cerrar }: { accion: Accion | undefined; cerrar:
         onCerrar={cerrar}
       >
         <Preparando
-          error={opciones.error ?? guardada.error}
+          error={responsables.error ?? guardada.error}
           reintentar={() => {
-            if (opciones.error) void opciones.refetch();
+            if (responsables.error) void responsables.refetch();
             if (guardada.error) void guardada.refetch();
           }}
         />
@@ -307,13 +335,13 @@ function VentanaTarea({
   cerrar: () => void;
 }) {
   const { nc } = useFicha();
-  const opciones = useOpcionesAlta();
+  const responsables = useResponsables();
   const guardada = useLoGuardado(
-    ["tarea", nc.id, tarea?.id ?? 0],
-    (signal) => fetchEdicionTarea(nc.id, tarea?.id ?? 0, signal),
+    ["tarea", nc.base, nc.id, tarea?.id ?? 0],
+    (signal) => fetchEdicionTarea(nc, tarea?.id ?? 0, signal),
     tarea !== undefined,
   );
-  const jefes = opciones.data?.jefes;
+  const jefes = responsables.personas;
   if (!jefes || (tarea && !guardada.data)) {
     return (
       <Ventana
@@ -322,9 +350,9 @@ function VentanaTarea({
         onCerrar={cerrar}
       >
         <Preparando
-          error={opciones.error ?? guardada.error}
+          error={responsables.error ?? guardada.error}
           reintentar={() => {
-            if (opciones.error) void opciones.refetch();
+            if (responsables.error) void responsables.refetch();
             if (guardada.error) void guardada.refetch();
           }}
         />
@@ -359,7 +387,7 @@ function Eliminar<G extends { valores: Record<string, string> }>({
   cerrar: () => void;
 }) {
   const { avisar, viendo } = useFicha();
-  const { data: opciones } = useOpcionesAlta();
+  const { personas = [] } = useResponsables();
   const { grabar, ocupado } = useEscritura(borrar);
   const [rechazo, setRechazo] = useState<{ error: unknown; antes: G }>();
   const conflicto = conflictoDe(rechazo?.error);
@@ -368,7 +396,7 @@ function Eliminar<G extends { valores: Record<string, string> }>({
     if (rechazo) aviso.current?.focus();
   }, [rechazo]);
   const { data, isFetching } = guardada;
-  const mostrar = leer(opciones?.jefes ?? []);
+  const mostrar = leer(personas);
   return (
     <Dialogo
       titulo={titulo}
@@ -400,26 +428,12 @@ function Eliminar<G extends { valores: Record<string, string> }>({
       {rechazo && (
         <div ref={aviso} tabIndex={-1}>
           {conflicto ? (
-            <div className="note amb" role="alert">
-              <b>{conflicto.frase}</b>
-              <p>No se ha eliminado nada. Revise lo que hay ahora antes de eliminarla.</p>
-              <dl className="datos">
-                {Object.entries(conflicto.ahora)
-                  .filter(([campo, ahora]) => ahora !== rechazo.antes.valores[campo])
-                  .map(([campo, ahora]) => (
-                    <div key={campo}>
-                      <dt>{ETIQUETAS[campo] ?? campo}</dt>
-                      <dd>
-                        <b>Guardado ahora:</b> {mostrar(campo, ahora) || "Vacío"}
-                      </dd>
-                      <dd>
-                        <b>Antes:</b>{" "}
-                        {mostrar(campo, rechazo.antes.valores[campo] ?? "") || "Vacío"}
-                      </dd>
-                    </div>
-                  ))}
-              </dl>
-            </div>
+            <CambiadoAlEliminar
+              conflicto={conflicto}
+              antes={rechazo.antes.valores}
+              etiquetas={ETIQUETAS}
+              mostrar={mostrar}
+            />
           ) : (
             <Fallo error={rechazo.error} comprobar="no se ha eliminado" />
           )}
@@ -431,15 +445,15 @@ function Eliminar<G extends { valores: Record<string, string> }>({
 
 function EliminarAccion({ accion, cerrar }: { accion: Accion; cerrar: () => void }) {
   const { nc, me } = useFicha();
-  const guardada = useLoGuardado<EdicionAccion>(["accion", nc.id, accion.id], (signal) =>
-    fetchEdicionAccion(nc.id, accion.id, signal),
+  const guardada = useLoGuardado<EdicionAccion>(["accion", nc.base, nc.id, accion.id], (signal) =>
+    fetchEdicionAccion(nc, accion.id, signal),
   );
   return (
     <Eliminar
       titulo={`¿Eliminar la acción ${accion.numero}?`}
       guardada={guardada}
       pregunta={(g) => preguntaAccion(g.valores.accion, g.tareas.length, g)}
-      borrar={(g) => borrarAccion(me, nc.id, accion.id, { ...g.valores, huella: g.huella })}
+      borrar={(g) => borrarAccion(me, nc, accion.id, { ...g.valores, huella: g.huella })}
       hecho="Acción eliminada."
       cerrar={cerrar}
     />
@@ -456,15 +470,15 @@ function EliminarTarea({
   cerrar: () => void;
 }) {
   const { nc, me } = useFicha();
-  const guardada = useLoGuardado<EdicionTarea>(["tarea", nc.id, tarea.id], (signal) =>
-    fetchEdicionTarea(nc.id, tarea.id, signal),
+  const guardada = useLoGuardado<EdicionTarea>(["tarea", nc.base, nc.id, tarea.id], (signal) =>
+    fetchEdicionTarea(nc, tarea.id, signal),
   );
   return (
     <Eliminar
       titulo={`¿Eliminar la tarea ${accion.numero}.${tarea.numero}?`}
       guardada={guardada}
       pregunta={(g) => preguntaTarea(g.valores.tarea, g)}
-      borrar={(g) => borrarTarea(me, nc.id, tarea.id, { ...g.valores, huella: g.huella })}
+      borrar={(g) => borrarTarea(me, nc, tarea.id, { ...g.valores, huella: g.huella })}
       hecho="Tarea eliminada."
       cerrar={cerrar}
     />
@@ -479,6 +493,8 @@ export function EdicionAcciones() {
   const motivo = impedimento(nc, me.rol, "acciones");
   const incompleta = nc.porCompletar.includes("general");
   const cerrar = () => setAbierta(undefined);
+  // Las de auditoría todavía no se eliminan: está sin decidir qué pasa con sus documentos.
+  const seEliminan = nc.base === "nc-proyecto";
 
   // Tras un control no conforme se empieza añadiendo una. El foco, antes en el botón: es adonde vuelve al cerrar.
   useEffect(() => {
@@ -500,14 +516,16 @@ export function EdicionAcciones() {
             >
               Editar
             </button>
-            <button
-              type="button"
-              className="btn mini rojo"
-              aria-label={`Eliminar la acción ${accion.numero}`}
-              onClick={() => setAbierta({ que: "borrar-accion", accion })}
-            >
-              Eliminar
-            </button>
+            {seEliminan && (
+              <button
+                type="button"
+                className="btn mini rojo"
+                aria-label={`Eliminar la acción ${accion.numero}`}
+                onClick={() => setAbierta({ que: "borrar-accion", accion })}
+              >
+                Eliminar
+              </button>
+            )}
           </div>
         ),
         tarea: (accion, tarea) => (
@@ -520,14 +538,16 @@ export function EdicionAcciones() {
             >
               Editar
             </button>
-            <button
-              type="button"
-              className="btn mini rojo"
-              aria-label={`Eliminar la tarea ${accion.numero}.${tarea.numero}`}
-              onClick={() => setAbierta({ que: "borrar-tarea", accion, tarea })}
-            >
-              Eliminar
-            </button>
+            {seEliminan && (
+              <button
+                type="button"
+                className="btn mini rojo"
+                aria-label={`Eliminar la tarea ${accion.numero}.${tarea.numero}`}
+                onClick={() => setAbierta({ que: "borrar-tarea", accion, tarea })}
+              >
+                Eliminar
+              </button>
+            )}
           </div>
         ),
         pie: (accion) =>
@@ -563,7 +583,13 @@ export function EdicionAcciones() {
           </button>
         </div>
       )}
-      <Acciones base="nc-proyecto" acciones={nc.acciones} mandos={mandos} />
+      {!motivo && nc.sinAccion && (
+        <p className="note blu">
+          En «General» dice que no requiere acciones correctivas, y por eso está cerrada. Aun así se
+          pueden añadir.
+        </p>
+      )}
+      <Acciones base={nc.base} acciones={nc.acciones} mandos={mandos} />
       {abierta?.que === "accion" && <VentanaAccion accion={abierta.accion} cerrar={cerrar} />}
       {abierta?.que === "tarea" && (
         <VentanaTarea accion={abierta.accion} tarea={abierta.tarea} cerrar={cerrar} />

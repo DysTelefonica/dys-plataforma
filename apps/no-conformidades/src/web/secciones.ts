@@ -53,6 +53,16 @@ export const AUDITORIAS: Entrada[] = [
     ruta: "/seguimiento-auditorias",
     contador: "auditoria",
   },
-  { nombre: "Nueva auditoría", icono: "plus" },
-  { nombre: "Nueva NC de auditoría", icono: "plus" },
+  {
+    nombre: "Nueva auditoría",
+    descripcion: "Interna o externa, con sus fechas",
+    icono: "plus",
+    ruta: "/nueva-auditoria",
+  },
+  {
+    nombre: "Nueva NC de auditoría",
+    descripcion: "Con su auditoría, su punto de la norma y su responsable",
+    icono: "plus",
+    ruta: "/nueva-nc-auditoria",
+  },
 ];

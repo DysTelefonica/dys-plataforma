@@ -13,10 +13,11 @@ import { PreguntaAlSalir } from "./SinGrabar";
 import { useFormulario } from "./useFormulario";
 
 /** Lo que se elige en los formularios de una no conformidad de proyecto. */
-export const useOpcionesAlta = () =>
+export const useOpcionesAlta = (enabled = true) =>
   useQuery({
     queryKey: ["opciones-alta"],
     queryFn: ({ signal }) => fetchOpcionesAlta(signal),
+    enabled,
   });
 
 function Formulario({ me, opciones }: { me: Me; opciones: OpcionesAlta }) {

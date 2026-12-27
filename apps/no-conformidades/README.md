@@ -106,7 +106,7 @@ Crear, cambiar y eliminar una auditoría, y sus documentos propios, también sol
 
 Si ya no es lo guardado, 409 con `codigo: "cambiada"` y lo que hay ahora; `quien` y `cuando` van a `null`.
 
-Lo que se escribe en una no conformidad de auditoría, también solo para Calidad y administradores (contratos en `src/shared/escritura-nc-auditoria.ts`). Todavía no tiene pantalla:
+Lo que se escribe en una no conformidad de auditoría, también solo para Calidad y administradores (contratos en `src/shared/escritura-nc-auditoria.ts`):
 
 - `GET /api/nc-auditoria/alta/opciones`: los tipos, los puntos de la norma y las personas que se ofrecen como responsables de la implantación. El punto y el responsable también se pueden escribir a mano.
 - `POST /api/auditorias/:id/nc`: la crea en la auditoría `:id` con el número siguiente de su tipo y responde 201 con su `id`, su `numero` y su `tipo`. Lo que falta o no vale, 400 con todo en `campos`. Un punto de la norma nuevo se añade a la lista.
@@ -119,7 +119,14 @@ Lo que se escribe en una no conformidad de auditoría, también solo para Calida
 
 Al dar de alta una acción o una tarea, el 201 lleva su `id` y su `numero` y, de la no conformidad, el `tipo`, `estadoAntes` y `estado`. A una que no requiere acciones también se le pueden añadir, como en el Access, y sigue cerrada. Borrar acciones y tareas todavía no se puede.
 
-Las pantallas están en `/nc/auditorias`, `/nc/nc-auditoria` y `/nc/nc-auditoria/<id>`.
+Las pantallas:
+
+- `/nc/auditorias`: la lista, desde la que se crea, se cambia y se elimina una auditoría. `/nc/nueva-auditoria` es la misma con la ventana de crearla abierta.
+- `/nc/auditorias/<id>/documentos`: sus documentos propios.
+- `/nc/nueva-nc-auditoria`: el alta de una no conformidad, con `?auditoria=<id>` si se viene de una auditoría; sin él, se elige.
+- `/nc/nc-auditoria` y `/nc/nc-auditoria/<id>`: la búsqueda y la ficha, en la que se cambia lo mismo que en la de proyecto menos eliminar acciones y tareas. `/nc/nc-auditoria/<id>/editar`, el formulario de los datos generales, dentro de la ficha.
+
+Las pestañas de la ficha son las mismas para las dos clases: `abrirNc`, en `src/web/edicion-ficha.ts`, dice en qué se distinguen, y `src/web/api-ficha.ts`, de qué ruta cuelgan.
 
 La pantalla está en `/nc/proyecto` y cada no conformidad, en `/nc/proyecto/<id>`. En la ficha, Calidad y los administradores cambian las acciones, las tareas, el control de eficacia, la nota y los documentos, y la marcan como borrada o la habilitan; los datos generales, todavía no. Los filtros, el orden y la página van en la dirección, y las personas, por su identificador. Una dirección sin nada empieza con los filtros de `inicial`; con todos quitados lleva `estado=todos`, que no llega a la API.
 
@@ -162,4 +169,4 @@ Con `--personas <fichero.json>`, los datos se reparten entre las personas de una
 
 `pnpm --filter no-conformidades-web uat` compila la aplicación y la prueba en Chromium con Playwright, siempre sin ventana, detrás de una puerta de prueba (`uat/puerta.ts`). Los casos están en `uat/datos/casos-*.json`. No se ejecuta en la CI. El informe (`informe.html`) y las evidencias quedan en `uat/.resultados/`, que Git ignora y cada ejecución borra.
 
-**Necesita Docker**: la búsqueda se prueba contra un `postgres:16` desechable, el mismo de las pruebas (`@dys/pruebas-pg`), con la réplica y la semilla. Los casos del alta, los de la edición, los del alta vinculada y los que cambian las demás pestañas de la ficha, que escriben, tienen cada grupo el suyo, con su carpeta de documentos. Se crea en un puerto libre de `127.0.0.1` y se retira al terminar; si la ejecución se corta, el contenedor que quede se llama `no-conformidades-web-uat-*`. La entrada, el menú y el aviso de que falta la base se prueban sin ella. La primera vez hace falta también el navegador: `pnpm --filter no-conformidades-web exec playwright install chromium`.
+**Necesita Docker**: la búsqueda se prueba contra un `postgres:16` desechable, el mismo de las pruebas (`@dys/pruebas-pg`), con la réplica y la semilla. Los casos del alta, los de la edición, los del alta vinculada y los que cambian las demás pestañas de la ficha, que escriben, tienen cada grupo el suyo, con su carpeta de documentos; los que escriben en las auditorías usan el del alta. Se crea en un puerto libre de `127.0.0.1` y se retira al terminar; si la ejecución se corta, el contenedor que quede se llama `no-conformidades-web-uat-*`. La entrada, el menú y el aviso de que falta la base se prueban sin ella. La primera vez hace falta también el navegador: `pnpm --filter no-conformidades-web exec playwright install chromium`.

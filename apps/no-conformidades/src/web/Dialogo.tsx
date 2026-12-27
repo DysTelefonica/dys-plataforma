@@ -3,9 +3,10 @@ import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
 type Props = {
   titulo: string;
   texto: ReactNode;
-  si: string;
+  /** Sin él, solo informa. */
+  si?: string;
   no: string;
-  onSi: () => void;
+  onSi?: () => void;
   /** También con Esc. */
   onNo: () => void;
   /** Lo que hace `si` no se puede deshacer. */
@@ -70,17 +71,25 @@ export function Dialogo({
         )}
       </div>
       <div className="dfoot">
+        {si && (
+          <button
+            type="button"
+            className={impedido ? "btn" : peligro ? "btn pri dng" : "btn pri"}
+            disabled={ocupado || espera}
+            aria-disabled={impedido ? true : undefined}
+            aria-describedby={impedido ? `${id}-impedido` : undefined}
+            onClick={() => !impedido && onSi?.()}
+          >
+            {si}
+          </button>
+        )}
         <button
           type="button"
-          className={impedido ? "btn" : peligro ? "btn pri dng" : "btn pri"}
-          disabled={ocupado || espera}
-          aria-disabled={impedido ? true : undefined}
-          aria-describedby={impedido ? `${id}-impedido` : undefined}
-          onClick={() => !impedido && onSi()}
+          className={si ? "btn" : "btn pri"}
+          ref={boton}
+          disabled={ocupado}
+          onClick={onNo}
         >
-          {si}
-        </button>
-        <button type="button" className="btn" ref={boton} disabled={ocupado} onClick={onNo}>
           {no}
         </button>
       </div>

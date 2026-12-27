@@ -2,17 +2,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { ExpedienteElegible } from "../shared/alta-proyecto";
 import type { Me } from "../shared/me";
-import {
-  CAMPOS_ALTA,
-  cambiarAlta,
-  type DatosAlta,
-  type ErroresAlta,
-  type ValoresAlta,
-} from "./alta";
+import { cambiarDatos, type Datos, type Errores } from "./alta";
 import { ErrorApi } from "./api";
 import { useSinGrabar } from "./SinGrabar";
 
-/** Lo que cuenta o enseña las no conformidades de proyecto: con una nueva o cambiada, hay que pedirlo otra vez. */
+/** Lo que cuenta o enseña las no conformidades y las auditorías: con una nueva o cambiada, hay que pedirlo otra vez. */
 export const LISTAS = [
   "nc-proyecto",
   "opciones-nc",
@@ -22,13 +16,18 @@ export const LISTAS = [
   "contador",
   "ficha-nc",
   "historial",
+  "auditorias",
+  "nc-auditoria",
+  "opciones-nc-auditoria",
+  "opciones-alta-auditoria",
+  "ficha-nc-auditoria",
 ];
 
 /**
- * Lo común de los formularios de una no conformidad de proyecto: los valores y sus errores, el aviso que recibe el foco,
- * no salir sin preguntar y no grabar dos veces.
+ * Lo común de los formularios de los datos generales de una no conformidad: los valores y sus errores, el aviso que
+ * recibe el foco, no salir sin preguntar y no grabar dos veces.
  */
-export function useFormulario<E, R>({
+export function useFormulario<V extends Record<string, string>, E, R>({
   me,
   inicial,
   expedienteInicial,
@@ -37,16 +36,16 @@ export function useFormulario<E, R>({
   alGrabar,
 }: {
   me: Me;
-  inicial: ValoresAlta;
+  inicial: V;
   expedienteInicial?: ExpedienteElegible;
-  comprobar: (valores: ValoresAlta) => { errores: ErroresAlta };
+  comprobar: (valores: V) => { errores: Errores<V> };
   enviar: (envio: E) => Promise<R>;
   alGrabar: (respuesta: R) => void;
 }) {
   const cliente = useQueryClient();
   /** Lo que tiene el formulario sin que nadie lo toque: con eso no hay nada que perder. */
   const [puesto, setPuesto] = useState(inicial);
-  const [datos, setDatos] = useState<DatosAlta>({ valores: inicial, errores: {} });
+  const [datos, setDatos] = useState<Datos<V>>({ valores: inicial, errores: {} });
   const [expediente, setExpediente] = useState(expedienteInicial);
   const [fallo, setFallo] = useState<unknown>();
   const [avisos, setAvisos] = useState(0);
@@ -64,12 +63,12 @@ export function useFormulario<E, R>({
 
   const { valores } = datos;
   const viendo = me.suplantacion?.modo === "ver";
-  const sinPreguntar = useSinGrabar(CAMPOS_ALTA.some((c) => valores[c] !== puesto[c]));
+  const sinPreguntar = useSinGrabar(Object.keys(puesto).some((c) => valores[c] !== puesto[c]));
 
   useEffect(() => {
     if (avisos > 0) aviso.current?.focus();
   }, [avisos]);
-  const rechazar = (errores: ErroresAlta, error?: unknown) => {
+  const rechazar = (errores: Errores<V>, error?: unknown) => {
     setDatos((d) => ({ ...d, errores }));
     setFallo(error);
     setAvisos((veces) => veces + 1);
@@ -86,10 +85,10 @@ export function useFormulario<E, R>({
     grabando: isPending,
     /** Con lo escrito se puede intentar: ni es solo lectura ni se está grabando ya. */
     puede: () => !viendo && !enviado.current,
-    poner: (cambios: Partial<ValoresAlta>) => setDatos((d) => cambiarAlta(d, cambios, comprobar)),
+    poner: (cambios: Partial<V>) => setDatos((d) => cambiarDatos(d, cambios, comprobar)),
     rechazar,
     /** Empieza de nuevo con esos valores, sin perder que lo que no es `puestoAhora` está sin grabar. */
-    reponer: (ahora: ValoresAlta, puestoAhora: ValoresAlta) => {
+    reponer: (ahora: V, puestoAhora: V) => {
       setPuesto(puestoAhora);
       setDatos({ valores: ahora, errores: {} });
       setFallo(undefined);
@@ -106,10 +105,12 @@ export function useFormulario<E, R>({
         onError: (error) => {
           enviado.current = false;
           const campos = (error instanceof ErrorApi && error.campos) || {};
-          rechazar(campos, Object.keys(campos).length > 0 ? undefined : error);
+          rechazar(campos as Errores<V>, Object.keys(campos).length > 0 ? undefined : error);
         },
       });
     },
   };
 }
-export type Formulario = ReturnType<typeof useFormulario>;
+export type Formulario<V extends Record<string, string> = Record<string, string>> = ReturnType<
+  typeof useFormulario<V, unknown, unknown>
+>;

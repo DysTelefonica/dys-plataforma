@@ -11,8 +11,8 @@ import { useSinGrabar } from "./SinGrabar";
 export function EdicionNotas() {
   const { nc, me, viendo, avisar } = useFicha();
   const f = useFormulario({ nota: nc.notas });
-  const grabacion = useEscritura((v: { base: string; nota: string }) => grabarNota(me, nc.id, v));
-  const borrado = useEscritura((base: string) => borrarNota(me, nc.id, base));
+  const grabacion = useEscritura((v: { base: string; nota: string }) => grabarNota(me, nc, v));
+  const borrado = useEscritura((base: string) => borrarNota(me, nc, base));
   const [eliminando, setEliminando] = useState(false);
   useSinGrabar(f.sucio);
   const ocupado = grabacion.ocupado || borrado.ocupado;
