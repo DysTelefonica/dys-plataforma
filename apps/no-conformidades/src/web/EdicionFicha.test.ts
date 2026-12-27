@@ -450,7 +450,13 @@ describe("lo escrito no se pierde", () => {
     expect(alLlegar(cargarAhora(f), ahora).valores).toEqual(ahora);
     const html = renderToString(
       createElement(NoGrabado, {
-        de: { ...f, aviso: { current: null }, cargar: () => {}, conservar: () => {} },
+        de: {
+          ...f,
+          sinSitio: [],
+          aviso: { current: null },
+          cargar: () => {},
+          conservar: () => {},
+        },
         etiquetas: { accion: "Acción correctiva", notas: "Notas" },
       }),
     );
