@@ -20,6 +20,10 @@ test(titulo("IN01"), async ({ page: p, abrirConBase }) => {
   );
   await expect(p.locator('.tarjeta[aria-disabled="true"]')).toHaveCount(5);
   await captura(p, "IN01", "-a-calidad");
+  await p.setViewportSize({ width: 390, height: 844 });
+  expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await captura(p, "IN01", "-a-calidad-estrecha");
+  await p.setViewportSize({ width: 1366, height: 768 });
   await proyecto(p)
     .getByRole("link", { name: /^Seguimiento/ })
     .click();
@@ -43,6 +47,9 @@ test(titulo("IN01"), async ({ page: p, abrirConBase }) => {
   await expect(tarjetas(p)).toHaveText(["Seguimiento", "Buscar no conformidad"]);
   await expect(area(p, "Auditorías")).toHaveCount(0);
   await captura(p, "IN01", "-b-tecnico");
+  await p.setViewportSize({ width: 390, height: 844 });
+  await captura(p, "IN01", "-b-tecnico-estrecha");
+  await p.setViewportSize({ width: 1366, height: 768 });
   await proyecto(p)
     .getByRole("link", { name: /^Buscar no conformidad/ })
     .click();
@@ -58,4 +65,18 @@ test(titulo("IN02"), async ({ page: p, abrir }) => {
   await p.setViewportSize({ width: 390, height: 844 });
   expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await captura(p, "IN02");
+  // En estrecho, la entrada abierta del menú queda a la vista, al llegar pulsando y al recargar.
+  const menu = p.getByRole("navigation", { name: "Menú principal de No Conformidades" });
+  for (const lista of ["Proyectos", "Auditorías"]) {
+    const entrada = menu
+      .getByRole("list", { name: lista })
+      .getByRole("link", { name: "Seguimiento" });
+    await entrada.click();
+    for (const recargar of [false, true]) {
+      if (recargar) await p.reload();
+      await expect(entrada).toHaveAttribute("aria-current", "page");
+      await expect(entrada).toBeInViewport({ ratio: 0.99 });
+    }
+  }
+  await captura(p, "IN02", "-menu-en-seguimiento");
 });

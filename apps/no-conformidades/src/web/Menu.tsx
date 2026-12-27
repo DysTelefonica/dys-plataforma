@@ -1,7 +1,8 @@
 import { Lateral } from "@dys/ui/Lateral";
 import { SeccionLateral } from "@dys/ui/SeccionLateral";
 import { useQuery } from "@tanstack/react-query";
-import { NavLink } from "react-router";
+import { useEffect } from "react";
+import { NavLink, useLocation } from "react-router";
 import type { Me } from "../shared/me";
 import type { Contador } from "../shared/seguimiento";
 import { fetchContador } from "./api";
@@ -64,6 +65,16 @@ const Entradas = ({ entradas, rol }: { entradas: Entrada[]; rol: Me["rol"] }) =>
 
 export function Menu({ me }: { me: Me }) {
   const tecnico = me.rol === "tecnico";
+  const { pathname } = useLocation();
+  // En estrecho cada lista se desplaza a lo ancho: la entrada abierta se deja a la vista, sin mover la página.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: hay que repetirlo al cambiar de pantalla.
+  useEffect(() => {
+    const abierta = document.querySelector<HTMLElement>(".side a[aria-current]");
+    const lista = abierta?.closest("ul");
+    if (!abierta || !lista) return;
+    lista.scrollLeft =
+      abierta.offsetLeft - lista.offsetLeft - (lista.clientWidth - abierta.offsetWidth) / 2;
+  }, [pathname]);
   return (
     <Lateral etiqueta="Menú principal de No Conformidades">
       <SeccionLateral etiqueta="Inicio">

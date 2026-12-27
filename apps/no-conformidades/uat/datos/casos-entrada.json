@@ -100,7 +100,7 @@
     "area": "Inicio",
     "audiencia": "usuario",
     "titulo": "El inicio sin base de datos y en el móvil",
-    "criterio": "DADA la aplicación sin base de datos, CUANDO se abre, ENTONCES las tarjetas están igual, sin números; y en el móvil la página no se sale por la derecha.",
+    "criterio": "DADA la aplicación sin base de datos, CUANDO se abre, ENTONCES las tarjetas están igual, sin números; y en el móvil la página no se sale por la derecha y la entrada abierta del menú queda a la vista.",
     "ref": "src/web/Inicio.tsx"
   },
   {
