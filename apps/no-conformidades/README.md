@@ -13,7 +13,7 @@ Solo escriben Calidad y los administradores: a los demás, cualquier escritura e
 | Variable                    | Valor                                                                                               |
 | --------------------------- | --------------------------------------------------------------------------------------------------- |
 | `LANZADERA_JWKS`            | JSON con las claves públicas de la Lanzadera. Obligatoria fuera de `development` y `test`.          |
-| `DATABASE_URL`              | Cadena de conexión de PostgreSQL. Opcional: sin ella no hay búsqueda, «Ver como» ni «Actuar como». |
+| `DATABASE_URL`              | Cadena de conexión de PostgreSQL. Opcional: sin ella no hay búsqueda, «Ver como» ni «Actuar como».  |
 | `ANEXOS_FS_RAIZ`            | Carpeta de los documentos: la «Anexos» del Access. Solo se lee. Opcional: sin ella no se descargan. |
 | `ANEXOS_AUDITORIAS_FS_RAIZ` | Lo mismo para los de auditoría: la «Anexos Auditorias» del Access.                                  |
 | `NODE_ENV`                  | Sin valor se trata como `production`.                                                               |
