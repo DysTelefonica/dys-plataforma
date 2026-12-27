@@ -26,6 +26,8 @@ export type Origen = {
   documentos: string;
   replanificaciones: string;
   log: string;
+  /** El fin real de una acción; «h» son los datos de sus tareas. */
+  finReal: RawBuilder<unknown>;
   persona: (columna: RawBuilder<unknown>) => RawBuilder<string>;
 };
 
@@ -45,6 +47,15 @@ export const nombreDe = (usuarioRed: RawBuilder<unknown>) =>
 const DOCUMENTO = sql`d.iddocumento AS id, d.documento AS titulo,
   regexp_replace(coalesce(d.nombreanexo, ''), '^.*[\\\\/]', '') AS archivo`;
 
+/** El estado de la tarea «t» (ARProyecto.cls:95-156). */
+export const estadoTarea = (hoy: string) => sql`CASE
+  WHEN (t.fechainicio IS NULL) <> (t.fechafinprevista IS NULL) THEN 'IRREGULAR'
+  WHEN t.fechainicio IS NULL AND t.fechafinreal IS NOT NULL THEN 'IRREGULAR'
+  WHEN t.fechainicio IS NULL THEN 'REGISTRADA'
+  WHEN t.fechafinreal IS NOT NULL THEN 'FINALIZADA'
+  WHEN t.fechafinprevista < ${hoy}::date THEN 'PTEREPLANIFICAR'
+  ELSE 'ACTIVA' END`;
+
 /** Por su número (Form_FormNCProyectoAcciones.cls:588-640). */
 export async function leerAcciones(db: Kysely<Database>, origen: Origen, id: number, hoy: string) {
   const { log, persona } = origen;
@@ -53,8 +64,7 @@ export async function leerAcciones(db: Kysely<Database>, origen: Origen, id: num
       ${texto(sql`a.accioncorrectiva`)} AS texto,
       ${persona(sql`a.responsable`)} AS responsable,
       ${dia(sql`h.inicio`)} AS inicio, ${dia(sql`h.previsto`)} AS "finPrevisto",
-      -- Vacía mientras quede alguna tarea sin terminar (ACProyecto.cls:483).
-      ${dia(sql`CASE WHEN NOT h.pendiente THEN h.fin END`)} AS "finReal",
+      ${dia(origen.finReal)} AS "finReal",
       ${texto(sql`a.notas`)} AS notas,
       (SELECT count(*)::int FROM ${tabla(log)} l
         WHERE l.idac = a.idaccioncorrectiva) AS cambios,
@@ -84,14 +94,7 @@ export async function leerAcciones(db: Kysely<Database>, origen: Origen, id: num
           'notas', ${texto(sql`t.notas`)},
           'cambios', (SELECT count(*) FROM ${tabla(log)} l
             WHERE l.idar = t.idaccionrealizada),
-          -- ARProyecto.cls:95-156.
-          'estado', CASE
-            WHEN (t.fechainicio IS NULL) <> (t.fechafinprevista IS NULL) THEN 'IRREGULAR'
-            WHEN t.fechainicio IS NULL AND t.fechafinreal IS NOT NULL THEN 'IRREGULAR'
-            WHEN t.fechainicio IS NULL THEN 'REGISTRADA'
-            WHEN t.fechafinreal IS NOT NULL THEN 'FINALIZADA'
-            WHEN t.fechafinprevista < ${hoy}::date THEN 'PTEREPLANIFICAR'
-            ELSE 'ACTIVA' END,
+          'estado', ${estadoTarea(hoy)},
           'documentos', (SELECT coalesce(json_agg(x ORDER BY x.id), '[]') FROM (
             SELECT ${DOCUMENTO} FROM ${tabla(origen.documentos)} d
             WHERE d.idaccionrealizada = t.idaccionrealizada) x)

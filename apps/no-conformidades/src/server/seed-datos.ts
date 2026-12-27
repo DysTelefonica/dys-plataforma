@@ -242,6 +242,8 @@ const NC_AUDITORIA: NcAuditoria[] = [
       requiereaccioncorrectiva: "No",
       motivonoaccioncorrectiva: "Motivo de prueba.",
       cerrada: "Sí",
+      // El filtro solo ofrece a los de Calidad (FuncionesGenerales.bas:2841-2852).
+      responsableimplantacion: "Persona Prueba03",
     },
   },
   { id: 3, idauditoria: 1, tipo: "OP", numero: "1", estado: "REGISTRADA", apertura: -190 },

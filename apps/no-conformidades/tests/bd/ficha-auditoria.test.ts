@@ -92,8 +92,8 @@ describe("la ficha de una NC de auditoría", () => {
       id: 11,
       responsable: "Persona Prueba02",
       estado: "ACTIVA",
-      // El Access la rellena aunque quede alguna tarea sin terminar; aquí, como en proyecto, no.
-      finReal: null,
+      // La de su última tarea terminada, aunque le quede otra; en proyecto, no (ACAuditoria.cls:478).
+      finReal: dia(-95),
       cambios: 1,
     });
     // Se guarda el nombre, pero puede haber un usuario de red (ARAuditoria.cls:40-60).
