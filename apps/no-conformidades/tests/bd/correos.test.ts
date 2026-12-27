@@ -303,7 +303,9 @@ it("repetir un envío o un aviso no pone otra fila; si falla, sí se puede repet
     asunto: "x",
     intento: randomUUID(),
   };
-  const mandar = () => llamar("POST", "/api/nc-proyecto/4/correo", correo);
+  // Sin avisos de error: el del fallo se encola sin esperarlo y se contaría aquí.
+  const otraApp = await crear({ CORREO_ERRORES: "" });
+  const mandar = () => llamar("POST", "/api/nc-proyecto/4/correo", correo, {}, otraApp);
   // Sin la cola falla, y se dice: con la misma clave se puede repetir.
   await sql`ALTER TABLE correos_legacy.tbcorreosenviados RENAME TO otra`.execute(bd.db);
   try {
@@ -319,7 +321,6 @@ it("repetir un envío o un aviso no pone otra fila; si falla, sí se puede repet
   expect((await enviar("/api/nc-proyecto/4", { ...correo, intento: "no" })).estado).toBe(400);
 
   const id = await proyecto(true);
-  const otraApp = await crear({});
   const avisar = () => llamar("POST", `/api/nc-proyecto/${id}/aviso-alta`, undefined, {}, otraApp);
   expect(await nuevas(() => Promise.all([avisar(), avisar()]))).toHaveLength(1);
   expect(await nuevas(avisar)).toEqual([]);
