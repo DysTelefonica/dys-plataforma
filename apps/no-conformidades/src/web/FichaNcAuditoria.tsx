@@ -113,7 +113,12 @@ function Contenido({ nc }: { nc: FichaAuditoria }) {
       <p className="entradilla">{nc.general.descripcion}</p>
       <Borrada motivo={nc.motivoBorrado} />
       {historial}
-      <Pestanas pestanas={pestanas} />
+      <Pestanas
+        pestanas={pestanas.map((p) => ({
+          ...p,
+          falta: (nc.porCompletar as string[]).includes(p.id),
+        }))}
+      />
     </>
   );
 }

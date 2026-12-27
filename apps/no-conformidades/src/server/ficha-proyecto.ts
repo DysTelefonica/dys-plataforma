@@ -6,6 +6,8 @@ import type { Database } from "./db.js";
 import { calculoProyecto } from "./estado.js";
 import { hoyEnMadrid } from "./fechas.js";
 import {
+  FALTA_EFICACIA,
+  faltaAlguno,
   ID_NO_VALIDO,
   leerAcciones,
   leerDocumentos,
@@ -13,6 +15,7 @@ import {
   NO_EXISTE,
   nombreDe,
   type Origen,
+  porCompletar,
   registrarHistoriales,
   registrarSinBase,
   texto,
@@ -48,10 +51,12 @@ type Cabecera = Omit<FichaNc["general"], "riesgos"> &
     fuente: number;
     codigoFuente: string;
     estadoFuente: FichaNc["estado"];
+    faltaGeneral: boolean;
+    faltaEficacia: boolean;
   };
 
 /** «n» es la NC y «f», la fuente. Si la original ya no existe, es como si no estuviera vinculada (NCProyecto.cls:278). */
-async function leerCabecera(db: Kysely<Database>, id: number, hoy: string) {
+async function leerCabecera(db: Kysely<Database>, id: number, hoy: string, tecnico: boolean) {
   const { rows } = await sql<Cabecera>`
     SELECT n.idnoconformidad AS id, n.codigonoconformidad AS codigo, cn.estado,
       f.idnoconformidad AS fuente, f.codigonoconformidad AS "codigoFuente",
@@ -88,8 +93,21 @@ async function leerCabecera(db: Kysely<Database>, id: number, hoy: string) {
       -- FG:670-678.
       CASE WHEN lower(f.requierecontroleficacia) = 'no'
         THEN ${texto(sql`n.motivonorequierecontroleficacia`)} ELSE '' END AS "motivoNoRequiere",
-      -- Sin control de eficacia, la pestaña no se abre (FuncionesGenerales.bas:2091).
-      CASE WHEN lower(f.requierecontroleficacia) IS DISTINCT FROM 'no' THEN json_build_object(
+      -- NCProyecto.cls:1053-1119: con los datos de la propia NC, también en una vinculada.
+      ${faltaAlguno([
+        sql`n.idexpediente`,
+        sql`n.descripcion`,
+        sql`n.causayanalisraiz`,
+        sql`n.idtipo`,
+        sql`n.entidadresponsable`,
+        sql`n.detectadopor`,
+        sql`n.responsabletelefonica`,
+        sql`n.requierecontroleficacia`,
+      ])} AS "faltaGeneral",
+      ${FALTA_EFICACIA} AS "faltaEficacia",
+      -- Sin control de eficacia, la pestaña no se abre (FuncionesGenerales.bas:2091), salvo a un técnico
+      -- (Form_FormNCProyecto.cls:384).
+      CASE WHEN ${tecnico}::boolean OR lower(f.requierecontroleficacia) IS DISTINCT FROM 'no' THEN json_build_object(
         'prevista', ${dia(sql`f.fechaprevistacontroleficacia`)},
         'control', ${texto(sql`f.controleficacia`)},
         'fecha', ${dia(sql`f.fechacontroleficacia`)},
@@ -123,10 +141,10 @@ async function leerRiesgos(db: Kysely<Database>, id: number) {
 async function leerFicha(
   db: Kysely<Database>,
   id: number,
-  veMotivoBorrado: boolean,
+  tecnico: boolean,
 ): Promise<FichaNc | undefined> {
   const hoy = hoyEnMadrid();
-  const cabecera = await leerCabecera(db, id, hoy);
+  const cabecera = await leerCabecera(db, id, hoy, tecnico);
   if (!cabecera) return undefined;
   const { codigo, estado, fuente, codigoFuente, estadoFuente, eficacia, notas, motivoBorrado } =
     cabecera;
@@ -161,12 +179,20 @@ async function leerFicha(
       requiereControl: cabecera.requiereControl,
       motivoNoRequiere: cabecera.motivoNoRequiere,
     },
+    // A un técnico el Access no se lo marca (Form_FormNCProyecto.cls:384).
+    porCompletar: tecnico
+      ? []
+      : porCompletar(estado, {
+          general: cabecera.faltaGeneral,
+          eficacia: cabecera.faltaEficacia,
+          requiereAccion: true,
+        }),
     acciones,
     eficacia,
     replanificaciones,
     notas,
     documentos,
-    motivoBorrado: veMotivoBorrado ? motivoBorrado : null,
+    motivoBorrado,
   };
 }
 
@@ -180,11 +206,9 @@ export function registrarFichaProyecto(
   }
 
   app.get(`${RUTA}/:id`, async ({ identidad, params }, reply) => {
-    const veMotivoBorrado = esDeCalidad(identidad);
     const id = idSchema.safeParse((params as { id: string }).id);
     if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
-    // La pestaña «Motivo borrado» no se abre a un técnico (Form_FormNCProyecto.cls:384).
-    const ficha = await leerFicha(db, id.data, veMotivoBorrado);
+    const ficha = await leerFicha(db, id.data, !esDeCalidad(identidad));
     return ficha ?? reply.code(404).send({ error: NO_EXISTE });
   });
 

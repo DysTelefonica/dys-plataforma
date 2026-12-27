@@ -104,16 +104,18 @@ test(titulo("FI03"), async ({ page: p, abrirConBase }) => {
   const deTecnico = await abrirConBase(TECNICO);
   const respuesta = p.waitForResponse((r) => r.url().endsWith("/api/nc-proyecto/15"));
   await p.goto(`${deTecnico.url}/nc/proyecto/15`);
-  expect(await (await respuesta).text()).not.toContain("duplicada");
+  expect((await respuesta).status()).toBe(200);
   await expect(codigo(p, "NC0015")).toBeVisible();
-  await expect(p.getByText("Motivo:")).toHaveCount(0);
+  await expect(p.getByText("Borrada. Motivo: Alta de prueba duplicada.")).toBeVisible();
   await expect(botones).toHaveText(["Informe Word Próximamente"]);
   await captura(p, "FI03", "-b-tecnico");
 });
 
 test(titulo("FI04"), async ({ page: p, abrirConBase }) => {
-  const { url } = await abrirConBase(TECNICO);
-  await p.goto(`${url}/nc/proyecto/8`);
+  await p.goto(`${(await abrirConBase(TECNICO)).url}/nc/proyecto/8`);
+  // A un técnico el Access no le cierra ninguna.
+  await expect(pestana(p, "Control de eficacia")).toBeVisible();
+  await p.goto(`${(await abrirConBase(CALIDAD)).url}/nc/proyecto/8`);
   await expect(panel(p).getByText("Motivo de prueba.", { exact: true })).toBeVisible();
   await expect(pestana(p, "Control de eficacia")).toHaveCount(0);
   await captura(p, "FI04");
@@ -220,4 +222,36 @@ test(titulo("FI09"), async ({ page: p, abrirConBase }) => {
     "El fichero de este documento no está en la carpeta de anexos.",
   );
   await captura(p, "FI09");
+});
+
+test(titulo("FI10"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(CALIDAD);
+  await p.goto(`${url}/nc/proyecto/7`);
+  await expect(p.getByRole("tab")).toHaveText([
+    "General",
+    "Acciones y tareas (1) Por completar",
+    "Control de eficacia",
+    /^Replanificaciones/,
+    "Notas",
+    /^Documentos/,
+  ]);
+  await pestana(p, "Acciones y tareas").click();
+  await captura(p, "FI10", "-a-por-completar");
+  await p.goto(`${(await abrirConBase(TECNICO)).url}/nc/proyecto/7`);
+  await expect(codigo(p, "NC0007")).toBeVisible();
+  await expect(p.getByText("Por completar")).toHaveCount(0);
+
+  await p.goto(`${url}/nc/proyecto/4`);
+  await expect(p.getByText("Por completar")).toHaveCount(0);
+  await pestana(p, "Acciones y tareas").click();
+  const tareas = () => panel(p).getByRole("article").nth(1).locator("tbody b").allTextContents();
+  await expect(panel(p).getByLabel("Ordenar acciones por")).toHaveValue("numero");
+  expect(await tareas()).toEqual(["2.1", "2.2"]);
+  // La 2.2 no tiene fechas, y el Access pone esas delante.
+  await panel(p).getByLabel("Ordenar tareas por").selectOption("Fecha de inicio");
+  expect(await tareas()).toEqual(["2.2", "2.1"]);
+  await captura(p, "FI10", "-b-orden");
+  await p.setViewportSize({ width: 390, height: 800 });
+  expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await captura(p, "FI10", "-c-390");
 });

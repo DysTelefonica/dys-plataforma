@@ -203,3 +203,34 @@ export function registrarSinBase(app: FastifyInstance, base: string, error: stri
     app.get(`${base}${ruta}`, async (_request, reply) => reply.code(503).send({ error }));
   }
 }
+
+const vacio = (columna: RawBuilder<unknown>) => sql`coalesce(${columna}::text, '') = ''`;
+
+/** Falta alguno de esos datos. */
+export const faltaAlguno = (columnas: RawBuilder<unknown>[]) =>
+  sql<boolean>`(${sql.join(columnas.map(vacio), sql` OR `)})`;
+
+/**
+ * Lo que le falta al control de eficacia de «n»: decir si lo requiere o, si ya hay algo del resultado, el resto
+ * (NCProyecto.cls:1121-1192 y NCAuditoria.cls:747-818).
+ */
+export const FALTA_EFICACIA = sql<boolean>`(${vacio(sql`n.requierecontroleficacia`)} OR (
+  SELECT count(*) FILTER (WHERE v) NOT IN (0, 3) FROM (VALUES
+    (${vacio(sql`n.fechacontroleficacia`)}), (${vacio(sql`n.resultadocontroleficacia`)}),
+    (${vacio(sql`n.conformecontroleficacia`)})) AS x (v)))`;
+
+/** Las pestañas que el Access marca, con su criterio (FuncionesGenerales.bas:2098-2118 y 2189-2215). */
+export function porCompletar(
+  estado: FichaNc["estado"],
+  falta: { general: boolean; eficacia: boolean; requiereAccion: boolean },
+): FichaNc["porCompletar"] {
+  if (estado === "Cerrada" || estado === "BORRADA") return [];
+  const acciones =
+    falta.requiereAccion &&
+    ["REGISTRADA", "ACSSINTAREAS", "ENEJECUCIONFUERADEPLAZO"].includes(estado);
+  return [
+    ...(falta.general ? (["general"] as const) : []),
+    ...(acciones ? (["acciones"] as const) : []),
+    ...(falta.eficacia ? (["eficacia"] as const) : []),
+  ];
+}

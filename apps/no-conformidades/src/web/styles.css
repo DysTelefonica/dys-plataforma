@@ -858,3 +858,30 @@ td.con-detalle {
 .resultados .tabla th {
   padding: 8px 16px;
 }
+
+/* Lo que falta en la ficha y el orden de sus acciones */
+.falta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border: 1px solid var(--amb-b);
+  border-radius: 999px;
+  background: var(--amb-t);
+  color: var(--amb);
+  font-size: 12px;
+  font-weight: 600;
+}
+.falta .ic {
+  width: 14px;
+  height: 14px;
+}
+.orden {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.orden .cp {
+  flex: 0 1 220px;
+}
