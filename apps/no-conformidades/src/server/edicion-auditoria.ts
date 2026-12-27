@@ -23,15 +23,11 @@ import { idSchema } from "../shared/nc-proyecto.js";
 import { noValida } from "./acciones-proyecto.js";
 import type { Database } from "./db.js";
 import { DE_AUDITORIA, SIN_ALMACEN } from "./documentos.js";
-import {
-  COMPARTIDO,
-  comparable,
-  FICHERO_NO_ELIMINADO,
-  SIN_LA_BASE,
-} from "./documentos-proyecto.js";
+import { COMPARTIDO, FICHERO_NO_ELIMINADO, SIN_LA_BASE } from "./documentos-proyecto.js";
 import { cambiada, type Respuesta, rechazo, SIN_BASE, SIN_CAMBIOS } from "./edicion-proyecto.js";
 import { enTransaccion } from "./escritura.js";
 import { DOCUMENTO, ID_NO_VALIDO, NO_EXISTE, NOMBRE, texto } from "./ficha-comun.js";
+import { leerCompartidos } from "./fichero-auditoria.js";
 import {
   aceptarFormularios,
   almacenando,
@@ -57,6 +53,8 @@ const RUTA = "/api/auditorias";
 const RUTA_AUDITORIA = "/api/auditorias/:id";
 const RUTA_DOCUMENTOS = "/api/auditorias/:id/documentos";
 const RUTA_DOCUMENTO = "/api/auditorias/:id/documentos/:documento";
+
+const TABLA_DOCUMENTOS = "tbdocumentosauditorias";
 
 const CAMPOS: CampoAuditoria[] = auditoriaSchema.keyof().options;
 const SOLO_CALIDAD = "Solo Calidad y los administradores cambian auditorías.";
@@ -152,31 +150,6 @@ const cambiar = (
     return { estado: 200, cuerpo: { id, nombre: nuevo } satisfies AuditoriaGuardada };
   });
 
-/**
- * De los ficheros de las filas que se acaban de eliminar, los que todavía usa otro documento: uno de una auditoría con la
- * misma carpeta, uno que lleve una ruta, que podría llegar a ella, o uno de proyecto, como al eliminar uno de estos.
- * Equivocarse así deja un fichero de más; al revés, borraría el de otro.
- */
-async function leerCompartidos(
-  trx: Transaction<Database>,
-  carpeta: string,
-  nombres: string[],
-): Promise<string[]> {
-  const { rows } = await sql<{ nombre: string }>`
-    SELECT v.nombre FROM unnest(${nombres}::text[]) AS v (nombre)
-    WHERE EXISTS (
-      SELECT 1 FROM noconformidades_legacy.tbncdocumentos d
-      WHERE ${comparable(sql`d.nombreanexo`)} = ${comparable(sql`v.nombre`)}
-    ) OR EXISTS (
-      SELECT 1 FROM noconformidades_legacy.tbdocumentosauditorias d
-      LEFT JOIN noconformidades_legacy.tbauditorias au ON au.idauditoria = d.idauditoria
-      WHERE ${comparable(sql`d.nombreanexo`)} = ${comparable(sql`v.nombre`)}
-        AND (${comparable(NOMBRE)} = ${comparable(sql`${carpeta}::text`)}
-          OR d.nombreanexo ~ '[\\\\/]')
-    )`.execute(trx);
-  return rows.map((r) => r.nombre);
-}
-
 /** Con sus filas ya eliminadas y confirmadas, uno a uno. Devuelve cuántos no se han podido borrar; si ya no está, no cuenta. */
 async function borrarFicheros(
   carpeta: Carpeta | undefined,
@@ -221,7 +194,7 @@ async function eliminar(
     await sql`DELETE FROM noconformidades_legacy.tbdocumentosauditorias
       WHERE idauditoria = ${id}`.execute(trx);
     const nombres = rows.map((r) => r.nombreanexo);
-    compartidos = await leerCompartidos(trx, nombre, nombres);
+    compartidos = await leerCompartidos(trx, [nombre], nombres);
     borrar = { nombre, ficheros: nombres.filter((n) => !compartidos.includes(n)) };
     await sql`DELETE FROM noconformidades_legacy.tbauditorias
       WHERE idauditoria = ${id}`.execute(trx);
@@ -251,9 +224,10 @@ const anadirDocumento = (
   carpeta: Carpeta | undefined,
   log: FastifyBaseLogger,
 ) =>
-  almacenando(carpeta, db, log, elegido, "tbdocumentosauditorias", (almacenar) =>
+  almacenando(carpeta, db, log, elegido, TABLA_DOCUMENTOS, (almacenar) =>
     conAuditoria(db, id, async (trx, { nombre }) => {
-      const campos = await comprobarDocumento(trx, { de: "auditoria", id }, titulo, elegido);
+      const dueno = { de: "auditoria", id } as const;
+      const campos = await comprobarDocumento(trx, dueno, titulo, elegido, 0, TABLA_DOCUMENTOS);
       if (!elegido) campos.fichero = MENSAJES_DOCUMENTO.sinFichero;
       if (!elegido || Object.keys(campos).length > 0) return noValida(campos);
       const { rows } = await sql<{ id: number }>`
@@ -381,7 +355,14 @@ export function registrarEdicionAuditoria(
               return noValida({ titulo: MENSAJES_DOCUMENTO.igual });
             }
             const dueno = { de: "auditoria", id: ids.data.id } as const;
-            const campos = await comprobarDocumento(trx, dueno, nuevo, undefined, id);
+            const campos = await comprobarDocumento(
+              trx,
+              dueno,
+              nuevo,
+              undefined,
+              id,
+              TABLA_DOCUMENTOS,
+            );
             if (campos.titulo) return noValida({ titulo: campos.titulo });
             await sql`UPDATE noconformidades_legacy.tbdocumentosauditorias
               SET documento = ${nuevo} WHERE iddocumento = ${id}`.execute(trx);
@@ -406,7 +387,7 @@ export function registrarEdicionAuditoria(
             await sql`DELETE FROM noconformidades_legacy.tbdocumentosauditorias
               WHERE iddocumento = ${id}`.execute(trx);
             const ficheros = nombreanexo ? [nombreanexo] : [];
-            compartido = (await leerCompartidos(trx, nombre, ficheros)).length > 0;
+            compartido = (await leerCompartidos(trx, [nombre], ficheros)).length > 0;
             borrar = { nombre, ficheros };
             return { estado: 200, cuerpo: {} };
           },

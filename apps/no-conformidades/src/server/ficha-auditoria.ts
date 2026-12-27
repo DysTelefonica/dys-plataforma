@@ -43,6 +43,17 @@ export const AUDITORIA: Origen = {
   persona: (columna) => sql<string>`coalesce(nullif(${nombreDe(columna)}, ''), ${columna}, '')`,
 };
 
+/** A la NC «n» le falta algún dato general (NCAuditoria.cls:688-745). */
+export const FALTA_GENERAL_AUDITORIA = faltaAlguno([
+  sql`n.tipo`,
+  sql`n.requiereaccioncorrectiva`,
+  sql`n.descripcion`,
+  sql`n.causaraiz`,
+  sql`n.puntonorma`,
+  sql`n.responsableimplantacion`,
+  sql`n.requierecontroleficacia`,
+]);
+
 type Cabecera = Omit<
   FichaNcAuditoria,
   "acciones" | "documentos" | "replanificaciones" | "general" | "porCompletar"
@@ -64,16 +75,7 @@ async function leerCabecera(db: Kysely<Database>, id: number, hoy: string) {
       ${texto(sql`n.requierecontroleficacia`)} AS "requiereControl",
       CASE WHEN sincontrol THEN ${texto(sql`n.motivonorequierecontroleficacia`)} ELSE '' END
         AS "motivoNoRequiere",
-      -- NCAuditoria.cls:688-745.
-      ${faltaAlguno([
-        sql`n.tipo`,
-        sql`n.requiereaccioncorrectiva`,
-        sql`n.descripcion`,
-        sql`n.causaraiz`,
-        sql`n.puntonorma`,
-        sql`n.responsableimplantacion`,
-        sql`n.requierecontroleficacia`,
-      ])} AS "faltaGeneral",
+      ${FALTA_GENERAL_AUDITORIA} AS "faltaGeneral",
       ${FALTA_EFICACIA} AS "faltaEficacia",
       -- Sin acción correctiva no hay control de eficacia; el Access lo deja abierto y dice «Sí».
       CASE WHEN NOT sincontrol AND NOT sinaccion THEN json_build_object(

@@ -172,8 +172,8 @@ export async function buildApp(
   registrarBorradoAccionesProyecto(app, db);
   registrarDocumentosProyecto(app, db, config.raizAnexos);
   registrarAuditorias(app, db, config.raizAnexosAuditorias);
-  registrarEscrituraNcAuditoria(app, db);
   const deAuditorias = abrirCarpeta(config.raizAnexosAuditorias, config.maxBytesAnexos);
+  registrarEscrituraNcAuditoria(app, db, deAuditorias);
   registrarEdicionAuditoria(app, db, deAuditorias);
   registrarSeguimiento(app, db);
 
