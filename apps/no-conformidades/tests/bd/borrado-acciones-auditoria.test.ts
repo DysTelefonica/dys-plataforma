@@ -306,7 +306,7 @@ const NO_COPIADO = {
     "No se ha podido copiar un fichero a la carpeta de la no conformidad. No se ha borrado nada.",
 };
 const sinFichero = (titulos: string) =>
-  `Estos documentos se conservan, pero su fichero ya no estaba en la carpeta de anexos: ${titulos}.`;
+  `Estos documentos se conservan, pero no se ha encontrado su fichero en la carpeta de anexos: ${titulos}.`;
 const noQuitado = (titulos: string) =>
   `El fichero de estos documentos se ha copiado a la carpeta de la no conformidad, pero no se ha podido quitar de la de su tarea: ${titulos}.`;
 
@@ -799,7 +799,7 @@ describe.each<[caso: string, que: Que, titulo: string]>([
     expect(await documento(ids.uno)).toMatchObject({ nombreanexo: `NC01_w${ids.uno}.pdf` });
   });
 
-  it("e) si un fichero ya no estaba, su documento se conserva, lo demás sigue y se dice", async () => {
+  it("e) si no se encuentra un fichero, su documento se conserva, lo demás sigue y se dice", async () => {
     const ids = await conDocumentos();
     await rm(join(raiz, ids.deTarea, "AR01_01.pdf"));
     // Sin nombre nunca tuvo fichero: no hay nada que decir.

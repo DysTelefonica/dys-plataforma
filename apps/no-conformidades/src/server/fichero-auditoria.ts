@@ -63,7 +63,7 @@ async function leerCarpetas(trx: Transaction<Database>, id: number): Promise<str
 const NO_COPIADO =
   "No se ha podido copiar un fichero a la carpeta de la no conformidad. No se ha borrado nada.";
 const SIN_FICHERO =
-  "Estos documentos se conservan, pero su fichero ya no estaba en la carpeta de anexos";
+  "Estos documentos se conservan, pero no se ha encontrado su fichero en la carpeta de anexos";
 const NO_QUITADO =
   "El fichero de estos documentos se ha copiado a la carpeta de la no conformidad, pero no se ha podido quitar de la de su tarea";
 

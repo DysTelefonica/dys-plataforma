@@ -529,6 +529,18 @@ describe("editar una acción", () => {
     expect(vista.acciones[0]?.estado).toBe("PTEREPLANIFICAR");
   });
 
+  it("una antigua sin responsable se cambia en lo demás sin ponerlo", async () => {
+    const { id } = await nuevaNc();
+    const accion = await nuevaAccion(id, { responsable: null });
+    const base = { ...ACCION, responsable: "" };
+    const cambio = { base, valores: { ...base, notas: "Otra" } };
+    expect((await editarAccion(id, accion, cambio)).estado).toBe(200);
+    expect(await una("tbncauditoriaaccioncorrectivas", accion)).toMatchObject({
+      responsable: null,
+      notas: "Otra",
+    });
+  });
+
   it("se abre como está; sin responsable, sin cambios, de otra NC o sin la base, no se guarda", async () => {
     const { id, accion, tarea } = await conTarea();
     await delAccess({ idaccionrealizada: tarea });
@@ -1246,6 +1258,7 @@ describe("cambiar el tipo de la NC, que cambia su número y con él la carpeta",
   });
 });
 
+const SIN_RESULTADO = { fecha: "", resultado: "", conforme: "" };
 describe("cambiar el año de la auditoría a la vez que se le añade algo", () => {
   const cambiarAnio = async (auditoria: number, suyo: number) => {
     const base = { tipo: "Interna", fechaInicio: `${suyo}-02-01`, fechaFin: `${suyo}-02-02` };
@@ -1285,6 +1298,38 @@ describe("cambiar el año de la auditoría a la vez que se le añade algo", () =
       expect(await enCarpeta()).toHaveProperty([`1999_Interna/${en}/${despues?.cuerpo.archivo}`]);
     },
   );
+
+  it.each<[string, string, object]>([
+    ["la nota", "nota", { base: "Nota", nota: "Otra" }],
+    ["el borrado", "borrado", { motivo: "Repetida" }],
+    [
+      "el control de eficacia",
+      "control-eficacia",
+      {
+        base: { fechaPrevista: "2099-06-01", control: "Control", ...SIN_RESULTADO },
+        valores: { fechaPrevista: "2099-07-01", control: "Control", ...SIN_RESULTADO },
+      },
+    ],
+  ])("%s de una NC se guarda, y el año también, en los dos órdenes", async (_que, ruta, cuerpo) => {
+    for (const primeroLaNc of [true, false]) {
+      const nc = await nuevaNc({
+        notas: "Nota",
+        requierecontroleficacia: "Sí",
+        controleficacia: "Control",
+        fechaprevistacontroleficacia: "2099-06-01",
+      });
+      const enLaNc = () =>
+        llamar(ruta === "borrado" ? "POST" : "PUT", `${RAIZ}/${nc.id}/${ruta}`, cuerpo);
+      const cambiar = await cambiarAnio(nc.auditoria, Number(nc.carpeta.slice(0, 4)));
+      const escrituras = primeroLaNc ? [enLaNc, cambiar] : [cambiar, enLaNc];
+      // La nota guarda la NC una sola vez: no vuelve a comprobar su auditoría y no espera a nadie.
+      const respuestas =
+        ruta === "nota"
+          ? await Promise.all(escrituras.map((escribir) => escribir()))
+          : await enOrden(db, bloquearAuditoria(nc.auditoria), escrituras);
+      expect(respuestas.map((r) => r.estado)).toEqual([200, 200]);
+    }
+  });
 
   it("una tarea espera a que acabe el cambio, y al revés", async () => {
     const { id, accion, auditoria, cambiar } = await preparar();
