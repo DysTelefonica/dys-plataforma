@@ -331,6 +331,38 @@ describe("lo que se guarda", () => {
     });
   });
 
+  it("con el control conforme y una tarea sin terminar, guarda todo y no queda cerrada", async () => {
+    // Diferencia aceptada con el Access, la número 38: él rechaza el plan (OP:1061-1066).
+    const control = {
+      fechacontroleficacia: "2026-03-01",
+      resultadocontroleficacia: "Resultado",
+      conformecontroleficacia: "Sí",
+    };
+    const id = await conTarea({ ...control, estado: "Cerrada" }, "2099-01-01", null);
+    const antes = await fila(id);
+    const { estado, cuerpo } = await editar(id, {
+      causa: "Otra",
+      fechaPrevistaControlEficacia: "2099-07-01",
+      controlEficacia: "Plan",
+    });
+    expect([estado, cuerpo]).toEqual([
+      200,
+      { codigo: antes.codigonoconformidad, estadoAntes: "Cerrada", estado: "ENEJECUCION" },
+    ]);
+    expect(await fila(id)).toEqual({
+      ...antes,
+      ...DE_HOY,
+      causa: "Otra",
+      causayanalisraiz: "Otra",
+      fechaprevistacontroleficacia: "2099-07-01T00:00:00",
+      controleficacia: "Plan",
+      estado: "ENEJECUCION",
+      fprevcierre: "2099-01-01T00:00:00",
+      cerrada: "No",
+    });
+    expect(await titulos(id)).toEqual(["Edición de NC/Obs", "Registrar Control de Eficacia"]);
+  });
+
   it("vale lo que ya no se ofrece, si no se cambia", async () => {
     const antiguos = {
       responsablecalidad: "Persona Prueba08",

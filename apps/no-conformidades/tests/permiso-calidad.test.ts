@@ -3,6 +3,7 @@ import type { Kysely } from "kysely";
 import { expect, it } from "vitest";
 import { registrarAltaProyecto } from "../src/server/alta-proyecto.js";
 import { registrarAuditorias } from "../src/server/auditorias.js";
+import { registrarControlEficacia } from "../src/server/control-eficacia.js";
 import type { Database } from "../src/server/db.js";
 import { registrarEdicionProyecto } from "../src/server/edicion-proyecto.js";
 import { registrarFichaProyecto } from "../src/server/ficha-proyecto.js";
@@ -13,6 +14,7 @@ const RUTAS = [
   "/api/nc-proyecto/1/historial",
   "/api/nc-proyecto/alta/opciones",
   "/api/nc-proyecto/1/edicion",
+  "PUT /api/nc-proyecto/1/control-eficacia",
   "/api/expedientes",
   "/api/auditorias",
   "/api/nc-auditoria",
@@ -28,7 +30,8 @@ const RUTAS = [
 ];
 
 /** Las rutas solas, sin el control de acceso que va delante: aquí se ve si el permiso se sostiene por sí mismo. */
-async function pedir(url: string, identidad?: object) {
+async function pedir(ruta: string, identidad?: object) {
+  const [url = "", method = "GET"] = ruta.split(" ").toReversed();
   const app = Fastify();
   app.addHook("onRequest", async (request) => {
     if (identidad) request.identidad = identidad as Identidad;
@@ -46,9 +49,10 @@ async function pedir(url: string, identidad?: object) {
   registrarFichaProyecto(app, db as Kysely<Database>);
   registrarAltaProyecto(app, db as Kysely<Database>);
   registrarEdicionProyecto(app, db as Kysely<Database>);
+  registrarControlEficacia(app, db as Kysely<Database>);
   registrarAuditorias(app, db as Kysely<Database>, "/no-existe");
   registrarSeguimiento(app, db as Kysely<Database>);
-  const { statusCode } = await app.inject(url);
+  const { statusCode } = await app.inject({ method: method as "GET" | "PUT", url });
   await app.close();
   expect(tocada).toBe(false);
   return statusCode;
