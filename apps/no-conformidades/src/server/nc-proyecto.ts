@@ -173,13 +173,22 @@ const LIBRO: LibroXlsx = {
   ],
 };
 
+export const { columnas: COLUMNAS_EXCEL, hoja: HOJA_EXCEL } = LIBRO;
+
+/** Los valores de esas columnas; «t» es el tipo de la NC. */
+export const VALORES_EXCEL = sql`n.codigonoconformidad AS c0, n.descripcion AS c1,
+  n.nemotecnico AS c2, n.responsablecalidad AS c3, calculo.estado AS c4,
+  ${dia(sql`n.fechaapertura`)} AS c5, ${dia(sql`calculo.fprevcierre`)} AS c6,
+  ${dia(sql`calculo.fechacierre`)} AS c7, t.tipologia AS c8, ${DETECTADO_POR} AS c9`;
+
+/** El nombre del fichero del Access (FuncionesGenerales.bas:4298). */
+export const nombreInforme = (tipo: string) =>
+  `Informe_${tipo}_${ahoraEnMadrid().replace(/[- ]/g, "_").replaceAll(":", "")}.xlsx`;
+
 /** Todas las que cumplen los filtros, hasta el tope; cada fila lleva cuántas son en total. */
 async function filasExcel(db: Kysely<Database>, c: ConsultaExcel, hoy: string) {
   const { rows } = await sql<Record<string, string | null> & { total: number }>`
-    SELECT n.codigonoconformidad AS c0, n.descripcion AS c1, n.nemotecnico AS c2,
-      n.responsablecalidad AS c3, calculo.estado AS c4, ${dia(sql`n.fechaapertura`)} AS c5,
-      ${dia(sql`calculo.fprevcierre`)} AS c6, ${dia(sql`calculo.fechacierre`)} AS c7,
-      t.tipologia AS c8, ${DETECTADO_POR} AS c9, (count(*) OVER ())::int AS total
+    SELECT ${VALORES_EXCEL}, (count(*) OVER ())::int AS total
     FROM ${desdeNc(hoy)}
     LEFT JOIN noconformidades_legacy.tbtiposncproyectos t ON t.idtipo = n.idtipo
     WHERE ${condiciones(c)} AND ${condicionEstado(c)}
@@ -265,9 +274,7 @@ export function registrarNcProyecto(app: FastifyInstance, db: Kysely<Database> |
       message: "Project records exported to Excel",
       details: { row_count: total },
     });
-    // El del Access (FuncionesGenerales.bas:4298).
-    const nombre = `Informe_GENERAL_${ahoraEnMadrid().replace(/[- ]/g, "_").replaceAll(":", "")}.xlsx`;
-    return responderXlsx(reply, filas, nombre, LIBRO);
+    return responderXlsx(reply, filas, nombreInforme("GENERAL"), LIBRO);
   });
 
   app.get(RUTA_OPCIONES, async ({ identidad }): Promise<OpcionesNc> => {
