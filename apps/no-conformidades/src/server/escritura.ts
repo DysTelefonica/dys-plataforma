@@ -2,7 +2,7 @@ import { type Kysely, sql, type Transaction } from "kysely";
 import pg from "pg";
 import type { Database } from "./db.js";
 import { calculoProyecto } from "./estado.js";
-import { ESTADO_ACCION, hechosAccion, type Origen } from "./ficha-comun.js";
+import { ESTADO_ACCION, hechosAccion, type Origen, tabla } from "./ficha-comun.js";
 import { PROYECTO } from "./ficha-proyecto.js";
 
 const INTENTOS = 3;
@@ -42,7 +42,6 @@ export async function guardarEstado(
   { nc, acciones, tareas, clave }: Origen = PROYECTO,
   calculo = calculoProyecto,
 ): Promise<void> {
-  const tabla = (nombre: string) => sql.table(`noconformidades_legacy.${nombre}`);
   // `cerrada` es «Sí» si no queda ninguna tarea sin terminar, así que también en una NC sin tareas. Es a propósito: copia
   // al Access (FuncionesGenerales.bas:3795) y nadie la lee.
   await sql`
@@ -59,19 +58,21 @@ export async function guardarEstado(
 }
 
 /**
- * Guarda en una acción de proyecto el estado y las tres fechas que salen de sus tareas, como los calcula la ficha; `hoy`,
- * AAAA-MM-DD (ACProyectoOperaciones.cls:342). Va antes de `guardarEstado` y, como él, con la NC bloqueada.
+ * Guarda en una acción, de serie de proyecto, el estado y las tres fechas que salen de sus tareas, como los calcula la
+ * ficha; `hoy`, AAAA-MM-DD (ACProyectoOperaciones.cls:342 y ACAuditoriaOperaciones.cls:302). Va antes de `guardarEstado`
+ * y, como él, con la NC bloqueada.
  */
 export async function guardarCalculoAccion(
   trx: Transaction<Database>,
   idaccioncorrectiva: number,
   hoy: string,
+  { acciones, tareas, finReal }: Origen = PROYECTO,
 ): Promise<void> {
   await sql`
-    UPDATE noconformidades_legacy.tbncaccioncorrectivas a
+    UPDATE ${tabla(acciones)} a
     SET estado = ${ESTADO_ACCION}, fechainicialminima = h.inicio,
-      fechafinprevistaultima = h.previsto, fechafinalultima = ${PROYECTO.finReal}
-    FROM (SELECT ${hechosAccion(hoy)} FROM noconformidades_legacy.tbncaccionesrealizadas t
+      fechafinprevistaultima = h.previsto, fechafinalultima = ${finReal}
+    FROM (SELECT ${hechosAccion(hoy)} FROM ${tabla(tareas)} t
       WHERE t.idaccioncorrectiva = ${idaccioncorrectiva}) h
     WHERE a.idaccioncorrectiva = ${idaccioncorrectiva}`.execute(trx);
 }

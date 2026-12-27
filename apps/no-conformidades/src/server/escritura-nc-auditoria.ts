@@ -14,6 +14,7 @@ import {
   type ValoresNcAuditoria,
 } from "../shared/escritura-nc-auditoria.js";
 import { idSchema } from "../shared/nc-proyecto.js";
+import { rutasAcciones } from "./acciones-proyecto.js";
 import { SIN_BASE as SIN_BASE_ALTA } from "./alta-proyecto.js";
 import { cambiarNc, guardada, NC_AUDITORIA } from "./clase-nc.js";
 import { rutaControlEficacia } from "./control-eficacia.js";
@@ -26,6 +27,8 @@ import {
   planVaciado,
 } from "./datos-proyecto.js";
 import type { Database } from "./db.js";
+import { DE_AUDITORIA } from "./documentos.js";
+import { rutasDocumentos } from "./documentos-proyecto.js";
 import {
   APERTURA_TARDIA,
   BORRADA,
@@ -44,6 +47,7 @@ import { calculoAuditoria } from "./estado.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { AUDITORIA } from "./ficha-auditoria.js";
 import { ID_NO_VALIDO, NO_EXISTE, NOMBRE, texto } from "./ficha-comun.js";
+import type { Carpeta } from "./fichero-proyecto.js";
 import {
   anotarHistorial,
   leerNcAuditoriaBloqueada,
@@ -52,11 +56,12 @@ import {
 import { esDeCalidad, firmante } from "./identidad.js";
 import { dia } from "./nc-proyecto.js";
 import { rutasNotaBorrado } from "./notas-borrado-proyecto.js";
+import { rutasTareas } from "./tareas-proyecto.js";
 
 /*
- * Lo que se escribe en una no conformidad de auditoría: su alta y la edición de sus datos generales. La nota, el borrado
- * y el control de eficacia son los de proyecto. Las citas `fichero:línea` son del código del Access; «OP» es
- * NCaUDITORIAOperaciones.cls y «AG», Form_FormNCAuditoriaGeneral.cls.
+ * Lo que se escribe en una no conformidad de auditoría: su alta y la edición de sus datos generales. La nota, el borrado,
+ * el control de eficacia, las acciones, las tareas y los documentos son los de proyecto. Las citas `fichero:línea` son del
+ * código del Access; «OP» es NCaUDITORIAOperaciones.cls y «AG», Form_FormNCAuditoriaGeneral.cls.
  */
 
 const RAIZ = "/api/nc-auditoria";
@@ -65,6 +70,8 @@ const RUTA_OPCIONES = `${RAIZ}/alta/opciones`;
 const RUTA_EDICION = `${RAIZ}/:id/edicion`;
 const TABLA = "noconformidades_legacy.tbnoconformidadesauditoria";
 const MUY_LARGO = "No puede pasar de 255 caracteres";
+const CON_DOCUMENTOS =
+  "Tiene documentos guardados con su número actual. No se puede cambiar el tipo.";
 
 /** Otro cambio a la vez ha usado el mismo número en esa auditoría y ese tipo: se calcula de nuevo. */
 const NUMERACION = ["tbnoconformidadesauditoria_numeracion"];
@@ -143,16 +150,14 @@ const columnasDe = (v: ValoresNcAuditoria, plan: ColumnasNc): ColumnasNc => ({
 });
 
 /**
- * El siguiente al mayor de esa auditoría y ese tipo, también entre las borradas (Auditoria.cls:28-58). Bloquea la
- * auditoría: quien da de alta y quien cambia de tipo pasan de uno en uno, y ninguno espera a otro que le espera a él.
+ * El siguiente al mayor de esa auditoría y ese tipo, también entre las borradas (Auditoria.cls:28-58). Con la auditoría
+ * ya bloqueada: quien da de alta y quien cambia de tipo pasan de uno en uno.
  */
 async function siguienteNumero(
   trx: Transaction<Database>,
   auditoria: number,
   tipo: string,
 ): Promise<string> {
-  await sql`SELECT 1 FROM noconformidades_legacy.tbauditorias
-    WHERE idauditoria = ${auditoria} FOR UPDATE`.execute(trx);
   const { rows } = await sql<{ numero: string }>`
     SELECT (coalesce(max(n.numero::int), 0) + 1)::text AS numero
     FROM noconformidades_legacy.tbnoconformidadesauditoria n
@@ -160,6 +165,12 @@ async function siguienteNumero(
       AND n.numero ~ '^[0-9]{1,9}$'`.execute(trx);
   if (!rows[0]) throw new Error("No se ha podido calcular el número");
   return rows[0].numero;
+}
+
+/** Tiene algún documento, suyo o de una de sus tareas: el número de la NC está en el nombre de su carpeta. */
+async function tieneDocumentos(trx: Transaction<Database>, id: number): Promise<boolean> {
+  const { rows } = await sql`SELECT 1 ${DE_AUDITORIA} WHERE n.id = ${id} LIMIT 1`.execute(trx);
+  return rows.length > 0;
 }
 
 /**
@@ -261,6 +272,10 @@ const editar = (
   persona: number,
 ): Promise<Respuesta> =>
   enTransaccion(db, NUMERACION, async (trx) => {
+    const [base, valores] = [leer(peticionBase), leer(peticion)];
+    const cambia = (campo: CampoNcAuditoria) => valores[campo] !== base[campo];
+    // La auditoría, siempre antes que la NC: si no, podría esperar a quien le espera a ella.
+    if (cambia("tipo")) await NC_AUDITORIA.documentos.bloquear(trx, id);
     const antes = await leerNcAuditoriaBloqueada(trx, id);
     // Después de bloquearla: ya no la cambia nadie más.
     const nc = antes && (await leerEditable(trx, id));
@@ -268,12 +283,11 @@ const editar = (
     if (nc.borrada) return rechazo(409, BORRADA);
 
     const { log } = AUDITORIA;
-    const [base, actuales, valores] = [leer(peticionBase), leer(nc.valores), leer(peticion)];
+    const actuales = leer(nc.valores);
     if (CAMPOS.some((c) => base[c] !== actuales[c])) {
       const ahora = { valores: nc.valores };
       return { estado: 409, cuerpo: await conflicto(trx, id, ahora, "idnc", undefined, log) };
     }
-    const cambia = (campo: CampoNcAuditoria) => valores[campo] !== base[campo];
     if (!CAMPOS.some(cambia)) return rechazo(409, SIN_CAMBIOS);
 
     const campos = comprobar(peticion);
@@ -294,6 +308,7 @@ const editar = (
     const plan = columnasDelPlanEditado(guardados, cambia("requiereControlEficacia"));
     const fila = columnasDe(guardados, plan);
     if (cambia("tipo")) {
+      if (await tieneDocumentos(trx, id)) return rechazo(409, CON_DOCUMENTOS);
       fila.numero = await siguienteNumero(trx, Number(antes.idauditoria), valores.tipo);
     }
     const despues = await cambiarNc(trx, NC_AUDITORIA, id, fila);
@@ -313,6 +328,7 @@ const editar = (
 export function registrarEscrituraNcAuditoria(
   app: FastifyInstance,
   db: Kysely<Database> | undefined,
+  carpeta?: Carpeta,
 ): void {
   // En su propio contexto: el permiso vale para estas rutas y ninguna otra.
   app.register(async (rutas) => {
@@ -322,6 +338,12 @@ export function registrarEscrituraNcAuditoria(
 
     rutasNotaBorrado(rutas, db, RAIZ, NC_AUDITORIA);
     rutaControlEficacia(rutas, db, RAIZ, NC_AUDITORIA);
+    rutasAcciones(rutas, db, RAIZ, NC_AUDITORIA);
+    // Cada una en su contexto: las dos admiten formularios, y la carpeta que falta solo cierra los documentos.
+    rutas.register(async (deTareas) => rutasTareas(deTareas, db, RAIZ, NC_AUDITORIA, carpeta));
+    rutas.register(async (deDocumentos) =>
+      rutasDocumentos(deDocumentos, db, RAIZ, NC_AUDITORIA, carpeta),
+    );
 
     rutas.get(RUTA_OPCIONES, async (_request, reply) =>
       db ? leerOpciones(db) : reply.code(503).send({ error: SIN_BASE_ALTA }),

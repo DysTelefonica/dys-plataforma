@@ -1,26 +1,35 @@
-import type { Transaction } from "kysely";
+import type { Kysely, RawBuilder, Transaction } from "kysely";
+import type { PersonaElegible } from "../shared/alta-proyecto.js";
 import type { NcGuardada } from "../shared/edicion-proyecto.js";
 import type { NcAuditoriaGuardada } from "../shared/escritura-nc-auditoria.js";
-import type { ColumnasNc } from "./datos-proyecto.js";
+import { type ColumnasNc, leerDeCalidad, leerOpciones } from "./datos-proyecto.js";
 import type { Database } from "./db.js";
 import { guardarEstado } from "./escritura.js";
 import { calculoAuditoria, calculoProyecto } from "./estado.js";
-import { hoyEnMadrid } from "./fechas.js";
-import { AUDITORIA } from "./ficha-auditoria.js";
+import { ahoraEnMadrid, hoyEnMadrid } from "./fechas.js";
+import { AUDITORIA, FALTA_GENERAL_AUDITORIA } from "./ficha-auditoria.js";
 import type { Origen } from "./ficha-comun.js";
-import { PROYECTO } from "./ficha-proyecto.js";
+import { FALTA_GENERAL, PROYECTO } from "./ficha-proyecto.js";
+import { DOCUMENTOS_AUDITORIA } from "./fichero-auditoria.js";
+import { type ClaseDocumentos, DOCUMENTOS_PROYECTO } from "./fichero-proyecto.js";
 import {
+  type FilaAccion,
   type FilaNc,
   type FilaNcAuditoria,
+  type FilaTarea,
   leerNcAuditoriaBloqueada,
   leerNcBloqueada,
+  textoHistorialAccion,
+  textoHistorialAccionAuditoria,
   textoHistorialNc,
   textoHistorialNcAuditoria,
+  textoHistorialTarea,
+  textoHistorialTareaAuditoria,
 } from "./historial.js";
 
 /*
- * Lo que cambia entre una NC de proyecto y una de auditoría al escribir en ellas lo mismo: la nota, el borrado y el
- * control de eficacia. Las citas `fichero:línea` son del código del Access.
+ * Lo que cambia entre una NC de proyecto y una de auditoría al escribir en ellas lo mismo: la nota, el borrado, el
+ * control de eficacia, las acciones, las tareas y los documentos. Las citas `fichero:línea` son del código del Access.
  */
 
 /** Las columnas que tienen las dos. */
@@ -39,6 +48,26 @@ export type ClaseNc = {
   /** Por qué no se puede cambiar su nota o su control de eficacia, además de por estar borrada. */
   sinNota(nc: FilaComun): string | undefined;
   sinControl(nc: FilaComun): string | undefined;
+  /** Por qué no se pueden cambiar sus acciones y sus tareas, o los documentos de la NC y de sus tareas. */
+  sinAcciones(nc: FilaComun): string | undefined;
+  sinDocumentos(nc: FilaComun): string | undefined;
+  /** Su código o su número. */
+  nombre(nc: FilaComun): string;
+  documentos: ClaseDocumentos;
+  /** A la NC «n» le falta algún dato general: hacen falta todos para añadir acciones y tareas. */
+  faltaGeneral: RawBuilder<boolean>;
+  /** Los responsables que se ofrecen en una acción o en una tarea. */
+  responsables(db: Kysely<Database>): Promise<PersonaElegible[]>;
+  /** El responsable que se propone en sus acciones, si es obligatorio poner uno. */
+  responsablePropuesto(nc: FilaComun): string | undefined;
+  /** La fecha de una acción nueva. */
+  fechaAccion(): string | null;
+  textoAccion(antes: FilaAccion | null, despues: FilaAccion): string;
+  textoTarea(antes: FilaTarea | null, despues: FilaTarea): string;
+  /** El histórico de una acción lleva su estado ya calculado. */
+  anotaEstadoAccion: boolean;
+  /** Una replanificación guarda además el máximo de las fechas previstas de la NC. */
+  guardaMaximos: boolean;
 };
 
 /** Si la original ya no existe, no tiene código y es como si no estuviera vinculada, como en la ficha. */
@@ -58,6 +87,27 @@ export const NC_PROYECTO: ClaseNc = {
   // Form_FormNCProyectoNota.cls:107-127.
   sinNota: (nc: FilaNc) => vinculadaA(nc, "la nota es la"),
   sinControl: (nc: FilaNc) => vinculadaA(nc, "el control de eficacia es el"),
+  sinAcciones: ({ codigonoconformidadasociada: original }: FilaNc) =>
+    original === null
+      ? undefined
+      : `Está vinculada a ${original}. Sus acciones y tareas se copiaron al darla de alta y no se pueden cambiar.`,
+  // D-43; Form_FormNCProyectoDocumentos.cls:40-44 y 129-137.
+  sinDocumentos: ({ codigonoconformidadasociada: original }: FilaNc) =>
+    original === null
+      ? undefined
+      : `Está vinculada a ${original}: los documentos son los de la original y se cambian allí.`,
+  nombre: (nc: FilaNc) => String(nc.codigonoconformidad),
+  documentos: DOCUMENTOS_PROYECTO,
+  faltaGeneral: FALTA_GENERAL,
+  // Los jefes de proyecto (FuncionesGenerales.bas:1763).
+  responsables: async (db) => (await leerOpciones(db)).jefes,
+  responsablePropuesto: () => undefined,
+  fechaAccion: ahoraEnMadrid,
+  textoAccion: (antes, despues) => textoHistorialAccion(antes, despues),
+  textoTarea: (antes, despues) => textoHistorialTarea(antes, despues),
+  // ACProyectoOperaciones.cls:193, 226 y 238: se anota antes de recalcular, así que un alta queda sin estado.
+  anotaEstadoAccion: false,
+  guardaMaximos: true,
 };
 
 export const NC_AUDITORIA: ClaseNc = {
@@ -79,6 +129,23 @@ export const NC_AUDITORIA: ClaseNc = {
     String(nc.requiereaccioncorrectiva ?? "").toLowerCase() === "no"
       ? "No requiere acciones correctivas, así que no tiene control de eficacia. Se cambia en «General»."
       : undefined,
+  // No hay vinculadas, y el Access deja añadir acciones también a la que no las requiere.
+  sinAcciones: () => undefined,
+  sinDocumentos: () => undefined,
+  nombre: (nc: FilaNcAuditoria) => String(nc.numero ?? ""),
+  documentos: DOCUMENTOS_AUDITORIA,
+  faltaGeneral: FALTA_GENERAL_AUDITORIA,
+  // Los de Calidad, por su nombre (FuncionesGenerales.bas:2830-2850).
+  responsables: async (db) => (await leerDeCalidad(db)).rows,
+  // ACAuditoriaOperaciones.cls:82-85 y Form_FormNCAuditoriaAC.cls:60-62.
+  responsablePropuesto: (nc: FilaNcAuditoria) => String(nc.responsableimplantacion ?? ""),
+  // Nadie le da valor.
+  fechaAccion: () => null,
+  textoAccion: textoHistorialAccionAuditoria,
+  textoTarea: textoHistorialTareaAuditoria,
+  // ACAuditoriaOperaciones.cls:172-180 y 209-216.
+  anotaEstadoAccion: true,
+  guardaMaximos: false,
 };
 
 /** Guarda esas columnas, con el estado al día salvo que no se pida, y devuelve cómo queda. */
