@@ -29,3 +29,20 @@ pnpm --filter lanzadera-web uat         # navegador real, después de build; inf
 ```
 
 La documentación del proyecto está en un repositorio privado.
+
+## `GET /api/marco`
+
+Solo lectura, para las demás aplicaciones del mismo dominio (las pide el navegador, a la raíz, con su sesión; en `paquetes/ui`, `consultarMarco`). Exige sesión: sin ella, el mismo 401 que `/api/me`. Responde con `Cache-Control: no-store` y solo con lo de la persona efectiva (en una suplantación, la vista):
+
+```json
+{
+  "persona": { "nombre": "Persona Ejemplo", "cargo": "Tramitadora" },
+  "aplicaciones": [
+    { "clave": "registros", "nombre": "Registros", "url": "/registros/", "estado": "web" },
+    { "clave": "riesgos", "nombre": "Riesgos", "url": null, "estado": "access" }
+  ],
+  "suplantacion": null
+}
+```
+
+`aplicaciones` sale de la misma función que `/api/me`; primero las `web` y, dentro de cada grupo, el orden del menú. `suplantacion` es `null` o `{ "modo": "ver" | "actuar", "nombre": "…", "finPrevisto": "…" }`. Nunca lleva correos, identificadores, permisos ni el motivo de la suplantación. Con la cabecera `X-Peticion-De-Fondo` no alarga la sesión; no escribe nada, tampoco auditoría. Un campo nuevo es siempre opcional: las aplicaciones se publican por separado.
