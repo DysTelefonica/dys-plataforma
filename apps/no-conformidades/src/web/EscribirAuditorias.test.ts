@@ -430,7 +430,7 @@ describe("lo que se envía", () => {
     const casos: [object, () => Promise<unknown>, string][] = [
       [
         { ficherosNoEliminados: 0, aviso: null },
-        () => borrarAuditoria(ACTUANDO, 2, base),
+        () => borrarAuditoria(ACTUANDO, 2, { base, documentos: [] }),
         "DELETE /api/auditorias/2",
       ],
       [GUARDADA, () => crearNcAuditoria(ACTUANDO, "2", VALORES), "POST /api/auditorias/2/nc"],
@@ -478,7 +478,7 @@ describe("lo que se envía", () => {
     const error = "Tiene al menos una no conformidad asociada. No se puede eliminar.";
     espiar({ error }, 409);
     const base = { tipo: "", fechaInicio: "", fechaFin: "" };
-    await expect(borrarAuditoria(CALIDAD, 2, base)).rejects.toMatchObject({
+    await expect(borrarAuditoria(CALIDAD, 2, { base, documentos: [] })).rejects.toMatchObject({
       estado: 409,
       texto: error,
     } satisfies Partial<ErrorApi>);

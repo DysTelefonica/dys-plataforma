@@ -17,7 +17,7 @@ function Borrar({ cerrar }: { cerrar: () => void }) {
   // Solo las hay en proyecto.
   const conVinculadas = nc.base === "nc-proyecto";
   const { data, error, refetch } = useQuery({
-    queryKey: ["edicion", "vinculadas", nc.id],
+    queryKey: ["edicion", "vinculadas", nc.base, nc.id],
     queryFn: ({ signal }) => fetchVinculadas(nc.id, signal),
     enabled: conVinculadas,
     gcTime: 0,

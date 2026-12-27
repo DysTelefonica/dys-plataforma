@@ -164,7 +164,9 @@ function FormularioAccion({
         {...f}
         campo="responsable"
         etiqueta="Responsable"
-        obligatorio={nc.base === "nc-auditoria" || undefined}
+        obligatorio={
+          (nc.base === "nc-auditoria" && (!accion || f.base.responsable !== "")) || undefined
+        }
         opciones={opcionesResponsable(jefes, f.base.responsable, accion?.responsable ?? "")}
       />
       <Campo {...f} campo="notas" etiqueta="Notas" tipo="lineas" />

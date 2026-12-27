@@ -34,8 +34,11 @@ export const editarAuditoria = (
   id: number,
   cuerpo: { base: ValoresAuditoria; valores: ValoresAuditoria },
 ) => escribir(me, "PUT", `/api/auditorias/${id}`, cuerpo, auditoriaGuardada);
-export const borrarAuditoria = (me: Me, id: number, base: ValoresAuditoria) =>
-  escribir(me, "DELETE", `/api/auditorias/${id}`, { base }, auditoriaEliminada);
+export const borrarAuditoria = (
+  me: Me,
+  id: number,
+  cuerpo: { base: ValoresAuditoria; documentos: number[] },
+) => escribir(me, "DELETE", `/api/auditorias/${id}`, cuerpo, auditoriaEliminada);
 
 const creada = z.object({ id: z.number(), numero: z.string(), tipo: z.string() });
 const ncCreada: z.ZodType<NcAuditoriaCreada> = creada;
