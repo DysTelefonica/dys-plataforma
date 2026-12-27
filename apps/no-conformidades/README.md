@@ -42,6 +42,12 @@ La edición de los datos generales, solo para Calidad y administradores (contrat
 - `GET /api/nc-proyecto/:id/edicion`: los campos del alta como están guardados (`valores`), el expediente y, en `vinculadaA`, la original si es una vinculada. En ese caso, la causa, el tipo, la entidad responsable, el vehículo y el control de eficacia son los que tiene ahora la original.
 - `PUT /api/nc-proyecto/:id`, con `base` (los `valores` tal como se abrieron) y `valores` (los que se quieren guardar): responde 200 con el `codigo`, `estadoAntes` y `estado`. Lo que falta o no vale, 400, como en el alta; un valor antiguo que ya no se ofrece vale si no se cambia. Si está borrada o no hay cambios, 409. Si otra persona ha cambiado alguno de esos campos desde que se abrió, no se guarda nada: 409 con `codigo: "cambiada"`, quién y cuándo según el histórico, y los `valores` de ahora. De una vinculada solo se guardan sus propios campos; los demás no se tienen en cuenta.
 
+La nota y la marca de borrada, solo para Calidad y administradores (contratos en `src/shared/notas-borrado-proyecto.ts`). Las cuatro escrituras responden 200 como la edición:
+
+- `PUT /api/nc-proyecto/:id/nota`, con `base` (la nota que se miraba) y `nota`, la guarda; `DELETE` en la misma ruta, con `base` en el cuerpo, la quita, y su texto queda en el histórico. Si la nota ya no es `base`, no se guarda nada: 409 con `codigo: "cambiada"`, quién, cuándo y la `nota` de ahora. También responden 409 si está borrada o vinculada (su nota es la de la original), si no hay cambios o si no hay nota que quitar.
+- `POST /api/nc-proyecto/:id/borrado`, con `motivo`, la marca como borrada en cualquier estado; `DELETE` en la misma ruta, sin cuerpo, la habilita. El estado se recalcula. Si ya está borrada, o si no lo está, 409.
+- `GET /api/nc-proyecto/:id/vinculadas`: las vinculadas a ella que no están borradas, por código. Borrar la original no las cambia.
+
 De auditorías, solo para Calidad y administradores (contratos en `src/shared/auditorias.ts`):
 
 - `GET /api/auditorias`: las auditorías, por año y tipo, con cuántas no conformidades tiene cada una y sus documentos.

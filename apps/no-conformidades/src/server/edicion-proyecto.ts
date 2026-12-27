@@ -3,9 +3,9 @@ import { type Kysely, sql } from "kysely";
 import { altaProyectoSchema, type CampoAlta, type RechazoAlta } from "../shared/alta-proyecto.js";
 import {
   CAMPOS_VINCULADA,
+  type Cambiada,
   type EdicionNc,
   edicionNcSchema,
-  type NcCambiada,
   type NcGuardada,
   type ValoresNc,
 } from "../shared/edicion-proyecto.js";
@@ -37,11 +37,11 @@ import { dia } from "./nc-proyecto.js";
 
 const RUTA = "/api/nc-proyecto/:id";
 const RUTA_EDICION = "/api/nc-proyecto/:id/edicion";
-const SIN_BASE = "La edición no está disponible: esta instalación no tiene base de datos.";
-const SOLO_CALIDAD = "Solo Calidad y los administradores cambian no conformidades.";
-const PETICION_NO_VALIDA = "La petición no es válida.";
-const BORRADA = "Está borrada. Para cambiarla, primero hay que habilitarla.";
-const SIN_CAMBIOS = "No hay cambios que guardar.";
+export const SIN_BASE = "La edición no está disponible: esta instalación no tiene base de datos.";
+export const SOLO_CALIDAD = "Solo Calidad y los administradores cambian no conformidades.";
+export const PETICION_NO_VALIDA = "La petición no es válida.";
+export const BORRADA = "Está borrada. Para cambiarla, primero hay que habilitarla.";
+export const SIN_CAMBIOS = "No hay cambios que guardar.";
 
 const CAMPOS = altaProyectoSchema.keyof().options;
 /** Lo guardado en ellos vale, si no se cambia, aunque ya no se ofrezca o nunca haya estado en la lista. */
@@ -110,11 +110,12 @@ async function leerEditable(db: Kysely<Database>, id: number): Promise<NcEditabl
 const leido = (valores: Record<string, unknown>, campo: CampoAlta) =>
   elegido(valores, campo) ?? valores[campo] ?? "";
 
-async function conflicto(
+/** El 409 de lo que ha cambiado otra persona: quién y cuándo, según el histórico, y lo que hay `ahora`. */
+export async function conflicto<T extends object>(
   db: Kysely<Database>,
   id: number,
-  valores: ValoresNc,
-): Promise<NcCambiada> {
+  ahora: T,
+): Promise<Cambiada<T>> {
   const { rows } = await sql<{ quien: string | null; cuando: string | null }>`
     SELECT nullif(${nombreDe(sql`l.usuario`)}, '') AS quien,
       to_char(l.fecha, 'YYYY-MM-DD"T"HH24:MI:SS') AS cuando
@@ -126,7 +127,7 @@ async function conflicto(
     codigo: "cambiada",
     quien,
     cuando,
-    valores,
+    ...ahora,
   };
 }
 
@@ -194,8 +195,11 @@ function preparar(
   return { fila };
 }
 
-type Respuesta = { estado: number; cuerpo: object };
-const rechazo = (estado: number, error: string): Respuesta => ({ estado, cuerpo: { error } });
+export type Respuesta = { estado: number; cuerpo: object };
+export const rechazo = (estado: number, error: string): Respuesta => ({
+  estado,
+  cuerpo: { error },
+});
 
 async function guardar(
   db: Kysely<Database>,
@@ -217,7 +221,7 @@ async function guardar(
 
     const comparados = nc.vinculadaA ? [...CAMPOS_VINCULADA, "jefeProyecto" as const] : CAMPOS;
     if (comparados.some((c) => leido(base, c) !== leido(nc.valores, c))) {
-      return { estado: 409, cuerpo: await conflicto(trx, id, nc.valores) };
+      return { estado: 409, cuerpo: await conflicto(trx, id, { valores: nc.valores }) };
     }
     const cambia = (campo: CampoAlta) => leido(peticion, campo) !== leido(base, campo);
     if (!(nc.vinculadaA ? CAMPOS_VINCULADA : CAMPOS).some(cambia)) return rechazo(409, SIN_CAMBIOS);
