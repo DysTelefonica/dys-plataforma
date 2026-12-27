@@ -1,5 +1,6 @@
+import { FranjaSuplantacion } from "@dys/ui/FranjaSuplantacion";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink } from "react-router";
 import type { ResumenSalida, SuplantacionActiva } from "../shared/suplantacion";
 import { ApiError, actuarComo, salirSuplantacion } from "./api";
@@ -7,11 +8,7 @@ import { Dialogo } from "./Dialogo";
 import { FormularioMotivo } from "./FormularioMotivo";
 import { Icon } from "./Icon";
 
-export const mmss = (segundos: number) => {
-  const m = Math.floor(segundos / 60);
-  const s = segundos % 60;
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-};
+export { mmss } from "@dys/ui/FranjaSuplantacion";
 
 const primerNombre = (nombre: string) => nombre.split(" ")[0] ?? nombre;
 
@@ -119,8 +116,6 @@ export function Banner({ suplantacion, ahora, porLanzadera, onSalida, onCaducada
   const queryClient = useQueryClient();
   const [actuando, setActuando] = useState(false);
   const segundos = useCuentaAtras(suplantacion.finPrevisto, ahora);
-  const contenedor = useRef<HTMLDivElement>(null);
-  const modoActuar = suplantacion.modo === "actuar";
 
   const salir = useMutation({
     mutationFn: salirSuplantacion,
@@ -139,20 +134,6 @@ export function Banner({ suplantacion, ahora, porLanzadera, onSalida, onCaducada
     }
   }, [segundos, suplantacion, onCaducada]);
 
-  // Altura del bloque fijo, para que el lateral y el contenido la descuenten.
-  useLayoutEffect(() => {
-    const el = contenedor.current;
-    if (!el) return;
-    const medir = () => document.documentElement.style.setProperty("--bh", `${el.offsetHeight}px`);
-    medir();
-    const observador = new ResizeObserver(medir);
-    observador.observe(el);
-    return () => {
-      observador.disconnect();
-      document.documentElement.style.removeProperty("--bh");
-    };
-  }, []);
-
   const [aviso, setAviso] = useState("");
   useEffect(() => {
     if (segundos === 300 || segundos === 60) {
@@ -161,91 +142,46 @@ export function Banner({ suplantacion, ahora, porLanzadera, onSalida, onCaducada
   }, [segundos]);
 
   const sujeto = suplantacion.sujeto.nombre;
-  const cuenta = segundos !== null && (
-    <time role="timer" aria-live="off" dateTime={`PT${segundos}S`}>
-      {mmss(segundos)}
-    </time>
-  );
 
   return (
-    <div className="vtop" ref={contenedor}>
-      <section
-        className={modoActuar ? "vbar actuar" : "vbar"}
-        aria-label={
-          modoActuar
-            ? "Suplantación activa: actuando como otra persona"
-            : "Suplantación activa: solo lectura"
-        }
-      >
-        <span className="vic">
-          <Icon nombre={modoActuar ? "alert" : "eye"} tam="lg" />
-        </span>
-        <p className="vtx" id="vtx">
-          {modoActuar ? (
-            <>
-              Actuando como <b>{sujeto}</b> · cada acción queda firmada con tu usuario
-            </>
-          ) : (
-            <>
-              Estás viendo como <b>{sujeto}</b>
-            </>
-          )}{" "}
-          {suplantacion.motivo !== undefined && (
-            <>
-              · Motivo: <b>{suplantacion.motivo}</b>
-            </>
-          )}
-          {!modoActuar && (
-            <>
-              {" "}
-              · <b>Solo lectura</b>
-            </>
-          )}{" "}
-          {cuenta && <>· quedan {cuenta}</>}
-        </p>
-        {porLanzadera ? (
-          <a className="vexit" href="/">
-            {modoActuar ? "Salir desde la Lanzadera" : "Salir o actuar desde la Lanzadera"}
-          </a>
-        ) : (
-          <>
-            {!modoActuar && (
-              <button className="vexit actuar-btn" type="button" onClick={() => setActuando(true)}>
-                Actuar como {primerNombre(sujeto)}
-              </button>
-            )}
-            <button
-              className="vexit"
-              type="button"
-              onClick={() => salir.mutate()}
-              disabled={salir.isPending}
-              aria-busy={salir.isPending}
-            >
-              Salir
-            </button>
-          </>
-        )}
-        {salir.isError && (
-          <span className="vtx" role="alert">
-            {mensajeError(salir.error)}
-          </span>
-        )}
-      </section>
-      <p className="sr" role="status" aria-live="polite">
-        {aviso}
-      </p>
-      {!porLanzadera && (
-        <nav className="vtabs" aria-label="Administración">
-          <span className="vlab">Administración</span>
-          <NavLink to="/" end>
-            Vista de {primerNombre(sujeto)}
-          </NavLink>
-          <NavLink to="/admin/personas">Personas</NavLink>
-        </nav>
+    <FranjaSuplantacion
+      modo={suplantacion.modo}
+      sujeto={sujeto}
+      motivo={suplantacion.motivo}
+      segundos={segundos}
+      aviso={aviso}
+      onActuar={() => setActuando(true)}
+      onSalir={() => salir.mutate()}
+      saliendo={salir.isPending}
+      error={salir.isError ? mensajeError(salir.error) : undefined}
+      enlaceSalida={
+        porLanzadera
+          ? {
+              destino: "/",
+              texto:
+                suplantacion.modo === "actuar"
+                  ? "Salir desde la Lanzadera"
+                  : "Salir o actuar desde la Lanzadera",
+            }
+          : undefined
+      }
+      pestanas={
+        porLanzadera
+          ? undefined
+          : [
+              { destino: "/", exacto: true, contenido: <>Vista de {primerNombre(sujeto)}</> },
+              { destino: "/admin/personas", contenido: "Personas" },
+            ]
+      }
+      enlace={({ destino, exacto, children }) => (
+        <NavLink to={destino} end={exacto}>
+          {children}
+        </NavLink>
       )}
+    >
       {actuando && (
         <DialogoActuar suplantacion={suplantacion} onCerrar={() => setActuando(false)} />
       )}
-    </div>
+    </FranjaSuplantacion>
   );
 }
