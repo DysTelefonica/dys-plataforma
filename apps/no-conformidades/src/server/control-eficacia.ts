@@ -1,0 +1,201 @@
+import type { FastifyInstance } from "fastify";
+import { type Kysely, sql, type Transaction } from "kysely";
+import { z } from "zod";
+import {
+  type CampoControl,
+  controlEficaciaSchema,
+  MENSAJES_CONTROL,
+  type RechazoControl,
+  type ValoresControl,
+} from "../shared/control-eficacia.js";
+import type { NcGuardada } from "../shared/edicion-proyecto.js";
+import { idSchema } from "../shared/nc-proyecto.js";
+import { type ColumnasNc, DATOS_NO_VALIDOS, TABLA } from "./datos-proyecto.js";
+import type { Database } from "./db.js";
+import {
+  BORRADA,
+  conflicto,
+  PETICION_NO_VALIDA,
+  type Respuesta,
+  rechazo,
+  SIN_CAMBIOS,
+  SOLO_CALIDAD,
+} from "./edicion-proyecto.js";
+import { enTransaccion, guardarEstado } from "./escritura.js";
+import { hoyEnMadrid } from "./fechas.js";
+import { ID_NO_VALIDO, NO_EXISTE } from "./ficha-comun.js";
+import { anotarHistorial, type FilaNc, leerNcBloqueada, textoHistorialNc } from "./historial.js";
+import { esDeCalidad, firmante } from "./identidad.js";
+
+/*
+ * El control de eficacia de una no conformidad de proyecto: su plan y su resultado. Las citas `fichero:línea` son del
+ * código del Access; «OP» es NCProyectoOperaciones.cls y «CE», modFichaNCCE.bas.
+ */
+
+const RUTA = "/api/nc-proyecto/:id/control-eficacia";
+const SIN_BASE =
+  "El control de eficacia no está disponible: esta instalación no tiene base de datos.";
+const NO_REQUIERE = "Tiene marcado que no requiere control de eficacia. Se cambia en «General».";
+const SIN_INDICAR = "No tiene indicado si requiere control de eficacia. Se cambia en «General».";
+const FUTURA = "No puede ser posterior a hoy";
+const CON_TAREAS = "No puede ser conforme mientras queden tareas sin terminar";
+
+const DEL_PLAN: CampoControl[] = ["fechaPrevista", "control"];
+const DEL_RESULTADO: CampoControl[] = ["fecha", "resultado", "conforme"];
+const CAMPOS = [...DEL_PLAN, ...DEL_RESULTADO];
+
+const valoresDe = (nc: FilaNc): ValoresControl => ({
+  fechaPrevista: String(nc.fechaprevistacontroleficacia ?? ""),
+  control: String(nc.controleficacia ?? ""),
+  fecha: String(nc.fechacontroleficacia ?? ""),
+  resultado: String(nc.resultadocontroleficacia ?? ""),
+  conforme: String(nc.conformecontroleficacia ?? ""),
+});
+
+const columnasDe = (v: ValoresControl): ColumnasNc => ({
+  fechaprevistacontroleficacia: v.fechaPrevista || null,
+  controleficacia: v.control || null,
+  fechacontroleficacia: v.fecha || null,
+  resultadocontroleficacia: v.resultado || null,
+  conformecontroleficacia: v.conforme || null,
+});
+
+/** Por qué no se puede cambiar, sea lo que sea lo que se pida. */
+function impedimento(nc: FilaNc): string | undefined {
+  if (nc.borrado !== 0) return BORRADA;
+  // Si la original ya no existe, no tiene código y es como si no estuviera vinculada, como en la ficha.
+  const original = nc.codigonoconformidadasociada;
+  if (original) {
+    return `Está vinculada a ${original}: el control de eficacia es el de la original y se cambia allí.`;
+  }
+  // El Access lo pasa a «Sí» sin decirlo (OP:1060).
+  const requiere = String(nc.requierecontroleficacia ?? "").toLowerCase();
+  if (requiere === "sí") return undefined;
+  return requiere === "no" ? NO_REQUIERE : SIN_INDICAR;
+}
+
+/** Hay acciones, todas tienen tareas y todas las tareas están terminadas (OP:1237-1250). */
+async function tareasTerminadas(trx: Transaction<Database>, id: number): Promise<boolean> {
+  const { rows } = await sql<{ terminadas: boolean }>`
+    -- Una acción sin tareas da una fila sin fecha.
+    SELECT coalesce(bool_and(t.fechafinreal IS NOT NULL), false) AS terminadas
+    FROM noconformidades_legacy.tbncaccioncorrectivas a
+    LEFT JOIN noconformidades_legacy.tbncaccionesrealizadas t USING (idaccioncorrectiva)
+    WHERE a.idnoconformidad = ${id}`.execute(trx);
+  return rows[0]?.terminadas ?? false;
+}
+
+const esFecha = (valor: string) => z.iso.date().safeParse(valor).success;
+
+/** Todo lo que falta o no vale (OP:1216-1250 y CE:80-85). `cambia` dice si un campo no es el que había. */
+function comprobar(
+  valores: ValoresControl,
+  cambia: (campo: CampoControl) => boolean,
+  hoy: string,
+  terminadas: boolean,
+): RechazoControl["campos"] {
+  const { fechaPrevista, fecha, conforme } = valores;
+  const conResultado = DEL_RESULTADO.some((campo) => valores[campo]);
+  const campos: RechazoControl["campos"] = {};
+  const rechazar = (campo: CampoControl, mensaje = MENSAJES_CONTROL[campo]) => {
+    campos[campo] = mensaje;
+  };
+  for (const campo of CAMPOS) if (conResultado && !valores[campo]) rechazar(campo);
+  if (fechaPrevista && !esFecha(fechaPrevista)) rechazar("fechaPrevista");
+  if (fecha && !esFecha(fecha)) rechazar("fecha");
+  else if (fecha > hoy) rechazar("fecha", FUTURA);
+  if (conforme && conforme !== "Sí" && conforme !== "No") rechazar("conforme");
+  // Cambiar solo el plan no cierra nada, y también se puede desde los datos generales.
+  if (conforme === "Sí" && !terminadas && DEL_RESULTADO.some(cambia)) {
+    rechazar("conforme", CON_TAREAS);
+  }
+  return campos;
+}
+
+async function guardar(
+  db: Kysely<Database>,
+  id: number,
+  base: ValoresControl,
+  valores: ValoresControl,
+  persona: number,
+): Promise<Respuesta> {
+  return enTransaccion(db, [], async (trx) => {
+    const antes = await leerNcBloqueada(trx, id);
+    if (!antes) return rechazo(404, NO_EXISTE);
+    const motivo = impedimento(antes);
+    if (motivo) return rechazo(409, motivo);
+
+    const actuales = valoresDe(antes);
+    if (CAMPOS.some((c) => base[c] !== actuales[c].trim())) {
+      return { estado: 409, cuerpo: await conflicto(trx, id, { valores: actuales }) };
+    }
+    const cambia = (campo: CampoControl) => valores[campo] !== base[campo];
+    if (!CAMPOS.some(cambia)) return rechazo(409, SIN_CAMBIOS);
+
+    const hoy = hoyEnMadrid();
+    const campos = comprobar(valores, cambia, hoy, await tareasTerminadas(trx, id));
+    if (Object.keys(campos).length > 0) {
+      const cuerpo: RechazoControl = { error: DATOS_NO_VALIDOS, campos };
+      return { estado: 400, cuerpo };
+    }
+    await trx
+      .withTables<{ [TABLA]: ColumnasNc }>()
+      .updateTable(TABLA)
+      .set(columnasDe(valores))
+      .where("idnoconformidad", "=", id)
+      .execute();
+    await guardarEstado(trx, id, hoy);
+    const despues = await leerNcBloqueada(trx, id);
+    if (!despues) throw new Error("Falta la no conformidad recién cambiada");
+
+    // CE:117-139: primero el plan y después el resultado. Las tres se anotan sin la NC de antes, con el texto de un alta
+    // (OP:1101, 1274 y 1331), y el Access ya tiene en ella los cinco valores nuevos al anotar la primera.
+    const titulos: string[] = [];
+    if (DEL_PLAN.some(cambia)) titulos.push("Registrar Control de Eficacia");
+    if (DEL_RESULTADO.some(cambia)) {
+      titulos.push(
+        valores.fecha
+          ? "Registrar Resultado de Control de Eficacia"
+          : "Registrar Eliminación de Resultado de Control de Eficacia",
+      );
+    }
+    const linea = textoHistorialNc(null, despues);
+    for (const titulo of titulos) {
+      await anotarHistorial(trx, { persona, de: "idnc", id, titulo, linea });
+    }
+    const cuerpo: NcGuardada = {
+      codigo: String(despues.codigonoconformidad),
+      estadoAntes: antes.estado as string | null,
+      estado: despues.estado as string | null,
+    };
+    return { estado: 200, cuerpo };
+  });
+}
+
+export function registrarControlEficacia(
+  app: FastifyInstance,
+  db: Kysely<Database> | undefined,
+): void {
+  // En su propio contexto: el permiso vale para esta ruta y ninguna otra.
+  app.register(async (rutas) => {
+    rutas.addHook("onRequest", async ({ identidad }, reply) => {
+      if (!esDeCalidad(identidad)) return reply.code(403).send({ error: SOLO_CALIDAD });
+    });
+
+    if (!db) {
+      rutas.put(RUTA, async (_request, reply) => reply.code(503).send({ error: SIN_BASE }));
+      return;
+    }
+
+    rutas.put(RUTA, async ({ identidad, params, body }, reply) => {
+      if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
+      const id = idSchema.safeParse((params as { id: string }).id);
+      if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
+      const peticion = controlEficaciaSchema.safeParse(body);
+      if (!peticion.success) return reply.code(400).send({ error: PETICION_NO_VALIDA, campos: {} });
+      const { base, valores } = peticion.data;
+      const { estado, cuerpo } = await guardar(db, id.data, base, valores, firmante(identidad));
+      return reply.code(estado).send(cuerpo);
+    });
+  });
+}
