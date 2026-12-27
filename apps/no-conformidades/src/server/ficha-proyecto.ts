@@ -36,6 +36,8 @@ export const PROYECTO: Origen = {
   documentos: "tbncdocumentos",
   replanificaciones: "tbreplanificacionesproyecto",
   log: "tblog",
+  // Vacío mientras quede alguna tarea sin terminar (ACProyecto.cls:483).
+  finReal: sql`CASE WHEN NOT h.pendiente THEN h.fin END`,
   // Se guarda el usuario de red (ACProyecto.cls:61).
   persona: nombreDe,
 };

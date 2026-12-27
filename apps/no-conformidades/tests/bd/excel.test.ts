@@ -86,7 +86,8 @@ it("lleva las diez columnas del Access, con lo calculado y no lo guardado", asyn
   expect(fila(2)).toEqual([
     "NC0009",
     "=1+1",
-    "PRUEBA DOS (EXP-PRUEBA-02)",
+    // Solo el nemotécnico, no el texto de la lista.
+    "PRUEBA DOS",
     "Persona Prueba04",
     "Cerrada",
     dia(-200),

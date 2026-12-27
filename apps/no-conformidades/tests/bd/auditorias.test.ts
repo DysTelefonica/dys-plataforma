@@ -121,7 +121,7 @@ describe("las NC de auditoría", () => {
     ["tipo (NG:838)", "tipo=OB", [2, 5]],
     ["descripción (NG:843), sin distinguir tildes", "descripcion=VALVULA", [10]],
     ["descripción: «%» es un «%»", "descripcion=100%25", [10]],
-    ["responsable, por su nombre (NG:848)", "responsable=2", [1, 2, 3, 4, 5]],
+    ["responsable, por su nombre (NG:848)", "responsable=2", [1, 3, 4, 5]],
     ["responsable que no lo es de ninguna", "responsable=1", []],
     ["requiere control: sí (NG:860)", "requiereControl=si", [4]],
     ["requiere control: no; un vacío no es «No»", "requiereControl=no", [1, 2, 3, 5]],
@@ -157,7 +157,7 @@ describe("las NC de auditoría", () => {
           numero: "1",
           descripcion: "Descripción de prueba de la NC de auditoría 2.",
           tipo: "OB",
-          responsable: "Persona Prueba02",
+          responsable: "Persona Prueba03",
           estado: "Cerrada",
           apertura: dia(-190),
           // Se cierra el día en que se abre.
@@ -208,9 +208,8 @@ describe("las NC de auditoría", () => {
       .strict()
       .parse((await pedir("/api/nc-auditoria/opciones")).json());
     expect(opciones.auditorias.map((a) => a.id)).toEqual([3, 2, 1]);
-    // Los de Calidad y quien ya lo es de alguna.
+    // Solo los de Calidad: la 2 lo es de alguna NC, y no sale.
     expect(opciones.responsables).toEqual([
-      { id: 2, nombre: "Persona Prueba02" },
       { id: 3, nombre: "Persona Prueba03" },
       { id: 4, nombre: "Persona Prueba04" },
     ]);

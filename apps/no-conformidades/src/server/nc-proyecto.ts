@@ -157,7 +157,8 @@ async function buscar(db: Kysely<Database>, c: ConsultaNc): Promise<PaginaNc> {
 }
 
 /**
- * Las diez columnas del Access, en su orden y con sus rótulos (FuncionesGenerales.bas:4199). El estado y las fechas de
+ * Las diez columnas del Access, en su orden y con sus rótulos (FuncionesGenerales.bas:4199). El expediente es solo el
+ * nemotécnico guardado en la NC, aunque esté vacío (FuncionesGenerales.bas:4372). El estado y las fechas de
  * cierre son los calculados, como en la lista; el Access exporta los guardados.
  */
 const LIBRO: LibroXlsx = {
@@ -184,7 +185,7 @@ const LIBRO: LibroXlsx = {
 /** Todas las que cumplen los filtros, hasta el tope; cada fila lleva cuántas son en total. */
 async function filasExcel(db: Kysely<Database>, c: ConsultaExcel, hoy: string) {
   const { rows } = await sql<Record<string, string | null> & { total: number }>`
-    SELECT n.codigonoconformidad AS c0, n.descripcion AS c1, ${TEXTO_EXPEDIENTE} AS c2,
+    SELECT n.codigonoconformidad AS c0, n.descripcion AS c1, n.nemotecnico AS c2,
       n.responsablecalidad AS c3, calculo.estado AS c4, ${dia(sql`n.fechaapertura`)} AS c5,
       ${dia(sql`calculo.fprevcierre`)} AS c6, ${dia(sql`calculo.fechacierre`)} AS c7,
       t.tipologia AS c8, ${DETECTADO_POR} AS c9, (count(*) OVER ())::int AS total
