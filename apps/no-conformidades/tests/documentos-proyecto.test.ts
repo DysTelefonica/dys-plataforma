@@ -205,17 +205,15 @@ describe("escribir documentos, antes de llegar a la base", () => {
   }, async () => {
     const otra = await crear({ ANEXOS_FS_RAIZ: carpeta, ANEXOS_MAX_MB: "1" });
     expect(otra.server.requestTimeout).toBe(5 * 60 * 1000);
-    // Lo mismo, con un plazo que se pueda esperar. Node mira las que han caducado cada cierto tiempo.
-    Object.assign(otra.server, {
-      requestTimeout: 2_000,
-      headersTimeout: 2_000,
-      connectionsCheckingInterval: 100,
-    });
+    // Node mira cada cierto tiempo las que han caducado, con el plazo que haya entonces.
+    Object.assign(otra.server, { connectionsCheckingInterval: 100 });
     await otra.listen({ port: 0, host: "127.0.0.1" });
     const { empezar, unaMas } = await subir((otra.server.address() as AddressInfo).port);
     const colgadas = [DOCUMENTOS, DOCUMENTOS, DE_TAREA].map((url) => empezar(url));
     for (const { respuesta } of colgadas) respuesta.catch(() => {});
     await expect.poll(unaMas, POCO_A_POCO).toEqual(LLENO);
+    // Ya ocupan los tres sitios: ahora, un plazo que se pueda esperar.
+    Object.assign(otra.server, { requestTimeout: 1_000, headersTimeout: 1_000 });
     await expect.poll(unaMas, POCO_A_POCO).toBe("admitida");
     for (const { peticion } of colgadas) peticion.destroy();
     await otra.close();
