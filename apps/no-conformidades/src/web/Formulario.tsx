@@ -22,6 +22,7 @@ import {
   type Valores,
 } from "./edicion-ficha";
 import { useFicha } from "./FichaEditable";
+import { idError } from "./NuevaCampos";
 import { Fallo } from "./NuevaMarco";
 import { SesionCaducada } from "./SesionCaducada";
 import { SinGrabar, useGrabando, useSinGrabar } from "./SinGrabar";
@@ -72,19 +73,30 @@ const MAL = ["input", "select", "textarea"]
 /** Lo escrito en un formulario. Un rechazo no lo borra, y el foco va a lo que hay que mirar. */
 export function useFormulario<V extends Valores>(guardado: V) {
   const [estado, setEstado] = useState(() => empezar(guardado));
-  const [rechazos, setRechazos] = useState(0);
+  /** Lo último que se ha rechazado, por campos. */
+  const [rechazo, setRechazo] = useState<Record<string, string | undefined>>();
+  const [sinSitio, setSinSitio] = useState<string[]>([]);
   const marco = useRef<HTMLFormElement>(null);
   const aviso = useRef<HTMLDivElement>(null);
   const f = alLlegar(estado, guardado);
   if (f !== estado) setEstado(f);
   useEffect(() => {
-    if (rechazos > 0) {
+    if (!rechazo) return;
+    // Uno que ahora no se ve no puede llevar su mensaje al lado: se dice arriba.
+    const suyos = Object.entries(rechazo).flatMap(([campo, mensaje]) =>
+      mensaje && !document.getElementById(idError(campo)) ? [mensaje] : [],
+    );
+    setSinSitio(suyos);
+    if (suyos.length === 0) {
       (aviso.current ?? marco.current?.querySelector<HTMLElement>(MAL))?.focus();
     }
-  }, [rechazos]);
+  }, [rechazo]);
+  useEffect(() => {
+    if (sinSitio.length > 0) aviso.current?.focus();
+  }, [sinSitio]);
   const rechazar = (error: unknown) => {
     setEstado((x) => alRechazar(x, error));
-    setRechazos((veces) => veces + 1);
+    setRechazo((error instanceof ErrorApi && { ...error.campos }) || {});
   };
   const seguir = (con: typeof cargarAhora<V>) => () => {
     setEstado(con);
@@ -92,6 +104,7 @@ export function useFormulario<V extends Valores>(guardado: V) {
   };
   return {
     ...f,
+    sinSitio,
     sucio: estaSucio(f),
     marco,
     aviso,
@@ -103,7 +116,10 @@ export function useFormulario<V extends Valores>(guardado: V) {
     /** Lo que ya se sabe aquí que no vale. */
     rechazarCampos: (campos: Record<string, string>) =>
       rechazar(new ErrorApi(400, undefined, undefined, campos)),
-    grabado: (enviado: V, valores?: V) => setEstado((x) => alGrabar(x, enviado, valores)),
+    grabado: (enviado: V, valores?: V) => {
+      setEstado((x) => alGrabar(x, enviado, valores));
+      setSinSitio([]);
+    },
     /** Vuelve a lo guardado. */
     descartar: () => setEstado((x) => alGrabar(x, x.base, x.base)),
     cargar: seguir(cargarAhora),
@@ -112,7 +128,15 @@ export function useFormulario<V extends Valores>(guardado: V) {
 }
 type EnCurso = Pick<
   ReturnType<typeof useFormulario<Valores>>,
-  "fallo" | "conflicto" | "base" | "valores" | "guardado" | "errores" | "cargar" | "conservar"
+  | "fallo"
+  | "conflicto"
+  | "base"
+  | "valores"
+  | "guardado"
+  | "errores"
+  | "cargar"
+  | "conservar"
+  | "sinSitio"
 > & { aviso: RefObject<HTMLDivElement | null> };
 
 /** Por qué no se ha grabado, cuando no es por un campo; si otra persona lo ha cambiado, lo de cada una. */
@@ -154,6 +178,13 @@ export function NoGrabado({
             Cargar lo guardado ahora
           </button>
         </div>
+      </div>
+    );
+  }
+  if (de.sinSitio.length > 0) {
+    return (
+      <div ref={de.aviso} tabIndex={-1} role="alert" className="note red">
+        <b>No se ha grabado.</b> {de.sinSitio.join(". ")}.
       </div>
     );
   }

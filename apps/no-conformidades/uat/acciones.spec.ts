@@ -111,6 +111,21 @@ test(titulo("AC02"), async ({ page: p, abrirConBase }) => {
   await expect(panel(p).locator("tbody tr")).toContainText([escrita(dia(40))]);
   await expect(panel(p)).toContainText("Falta material.");
   await captura(p, "AC02", "-b-anotada");
+
+  // Si el servidor rechaza algo que ahora no se ve, se dice arriba.
+  await pestana(p, ACCIONES).click();
+  await p.route("**/tareas/*", (r) =>
+    r.request().method() === "PUT"
+      ? r.fulfill({ status: 400, json: { error: "x", campos: { motivo: "Escriba el motivo" } } })
+      : r.continue(),
+  );
+  await boton(p, "Editar la tarea 1.1").click();
+  await campo(p, "Notas").fill("Otra");
+  await expect(campo(p, "Motivo de la replanificación")).toHaveCount(0);
+  await boton(p, "Grabar").click();
+  await expect(dialogo(p).getByRole("alert")).toHaveText("No se ha grabado. Escriba el motivo.");
+  await expect(dialogo(p).getByRole("alert")).toBeFocused();
+  await expect(campo(p, "Notas")).toHaveValue("Otra");
 });
 
 test(titulo("AC03"), async ({ page: p, abrirConBase }) => {
