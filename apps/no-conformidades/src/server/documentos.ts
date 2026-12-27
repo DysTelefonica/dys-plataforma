@@ -20,7 +20,7 @@ const NO_EXISTE = "El documento no existe o ya no está.";
 const SIN_FICHERO = "El fichero de este documento no está en la carpeta de anexos.";
 const NO_LEIDO = "No se ha podido leer el fichero de este documento.";
 
-/** Aquí solo se lee: en la de proyecto escribe fichero-proyecto.ts, y en la de auditoría, nadie. */
+/** Aquí solo se lee: escribe fichero-proyecto.ts. */
 type AlmacenDocumentos = Pick<PuertoAlmacenAnexos, "leer">;
 
 /** Sin `raiz`, no hay ficheros. */
@@ -35,6 +35,16 @@ const PROYECTO = sql`SELECT coalesce(d.nombreanexo, '') AS archivo, '' AS carpet
 const dosCifras = (numero: RawBuilder<unknown>) =>
   sql`CASE WHEN length(${numero}) = 1 THEN '0' || ${numero} ELSE ${numero} END`;
 
+/** Los documentos «d» de una auditoría «au»: los propios, los de sus NC «n» y los de sus tareas «t». */
+export const DE_AUDITORIA = sql`FROM noconformidades_legacy.tbdocumentosauditorias d
+  LEFT JOIN noconformidades_legacy.tbncauditoriaaccionesrealizadas t
+    ON t.idaccionrealizada = d.idaccionrealizada
+  LEFT JOIN noconformidades_legacy.tbncauditoriaaccioncorrectivas a USING (idaccioncorrectiva)
+  LEFT JOIN noconformidades_legacy.tbnoconformidadesauditoria n
+    ON n.id = coalesce(d.idnoconformidad, a.id)
+  LEFT JOIN noconformidades_legacy.tbauditorias au
+    ON au.idauditoria = coalesce(d.idauditoria, n.idauditoria)`;
+
 /**
  * Los de auditoría: una carpeta por auditoría y, dentro, `NCnn` y `ARnn` (DocumentoAuditoria.cls:312-380). Las tareas
  * del mismo número comparten carpeta aunque sean de otra acción, y las NC, aunque sean de otro tipo.
@@ -45,14 +55,7 @@ const AUDITORIA = sql`SELECT coalesce(d.nombreanexo, '') AS archivo,
       WHEN d.idnoconformidad IS NOT NULL THEN 'NC' || ${dosCifras(sql`n.numero`)} || '/'
       ELSE 'NC' || ${dosCifras(sql`n.numero`)} || '/AR' || ${dosCifras(sql`t.naccion::text`)} || '/'
     END AS carpeta
-  FROM noconformidades_legacy.tbdocumentosauditorias d
-  LEFT JOIN noconformidades_legacy.tbncauditoriaaccionesrealizadas t
-    ON t.idaccionrealizada = d.idaccionrealizada
-  LEFT JOIN noconformidades_legacy.tbncauditoriaaccioncorrectivas a USING (idaccioncorrectiva)
-  LEFT JOIN noconformidades_legacy.tbnoconformidadesauditoria n
-    ON n.id = coalesce(d.idnoconformidad, a.id)
-  LEFT JOIN noconformidades_legacy.tbauditorias au
-    ON au.idauditoria = coalesce(d.idauditoria, n.idauditoria)`;
+  ${DE_AUDITORIA}`;
 
 function registrar(
   app: FastifyInstance,

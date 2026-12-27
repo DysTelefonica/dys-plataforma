@@ -21,6 +21,7 @@ import {
   panel,
   pedir,
   pestana,
+  retener,
   sinDesplazamiento,
   TECNICO,
 } from "./edicion.js";
@@ -257,10 +258,18 @@ test(titulo("AC06"), async ({ page: p, abrirConBase }) => {
   await p.unroute("**/acciones");
 
   enviadas.length = 0;
+  const seguir = await retener(p, "**/acciones");
   await boton(p, "Grabar").evaluate((b: HTMLButtonElement) => {
     b.click();
     b.click();
   });
+  // Mientras graba no se sale, ni se dice que se pierde.
+  await expect(dialogo(p).getByRole("button", { name: "Cancelar" })).toBeDisabled();
+  await p.goBack();
+  await expect(p).toHaveURL(new RegExp(`/proyecto/${id}$`));
+  await expect(p.getByText("Hay cambios sin grabar")).toHaveCount(0);
+  await expect(campo(p, "Acción correctiva")).toHaveValue("Otra acción");
+  seguir();
   await expect(hecho(p)).toHaveText("Acción grabada.");
   await expect(panel(p).getByRole("article")).toHaveCount(2);
   expect(enviadas).toHaveLength(1);

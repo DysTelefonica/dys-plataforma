@@ -24,7 +24,7 @@ import {
 import { useFicha } from "./FichaEditable";
 import { Fallo } from "./NuevaMarco";
 import { SesionCaducada } from "./SesionCaducada";
-import { SinGrabar, useSinGrabar } from "./SinGrabar";
+import { SinGrabar, useGrabando, useSinGrabar } from "./SinGrabar";
 import { LISTAS } from "./useFormulario";
 
 /* Las piezas con las que se graba en la ficha: el envío, el formulario, su ventana y lo que se dice si no se graba. */
@@ -45,11 +45,15 @@ export function useEscritura<V, T>(peticion: (valor: V) => Promise<T>) {
       }
     },
   });
+  const terminada = useGrabando(isPending);
   const grabar = (valor: V, alTerminar: (respuesta: T) => void, alFallar: (e: unknown) => void) => {
     if (viendo || enviando.current) return;
     enviando.current = true;
     mutate(valor, {
-      onSuccess: alTerminar,
+      onSuccess: (respuesta) => {
+        terminada();
+        alTerminar(respuesta);
+      },
       onError: alFallar,
       onSettled: () => {
         enviando.current = false;
