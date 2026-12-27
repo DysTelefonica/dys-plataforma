@@ -143,6 +143,15 @@ export const test = base.extend<
   abrirConBase: ({ servidorConBase }, usar) => conPuertas(servidorConBase, usar),
 });
 
+/** Para los casos que escriben: su propia base, que los demás no ven. Con otra, Playwright cambia de proceso. */
+export const testQueEscribe = test.extend<object, { servidorConBase: App }>({
+  servidorConBase: [
+    // biome-ignore lint/correctness/noEmptyPattern: Playwright exige desestructurar el primer parámetro.
+    ({}, usar) => conBase((url) => conServidor(url, usar)),
+    { scope: "worker", timeout: 120_000 },
+  ],
+});
+
 /** El título de una prueba, a partir de su caso. */
 export function titulo(id: string): string {
   const caso = CASOS.find((c) => c.id === id);

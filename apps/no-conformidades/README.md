@@ -32,7 +32,7 @@ Son de lectura; sin `DATABASE_URL` responden 503. Los contratos, que comparten e
 - `GET /api/nc-proyecto/documentos/:id`: descarga el fichero de un documento, por el identificador del documento. Si el fichero no está en la carpeta, responde 404 y lo dice.
 - `GET /api/nc-proyecto/:id/historial`, `GET /api/nc-proyecto/acciones/:id/historial` y `GET /api/nc-proyecto/tareas/:id/historial`: el histórico de cambios. El de una NC solo lo ven Calidad y los administradores.
 
-El alta, solo para Calidad y administradores (contratos en `src/shared/alta-proyecto.ts`):
+El alta, solo para Calidad y administradores (contratos en `src/shared/alta-proyecto.ts`). Su pantalla está en `/nc/nueva`:
 
 - `GET /api/nc-proyecto/alta/opciones`: los tipos, los responsables de Calidad y los jefes de proyecto entre los que se elige. De cada persona, `valor` es lo que se guarda.
 - `GET /api/expedientes`: la búsqueda de expedientes, por identificador, nemotécnico o título (`q`) y por responsable de Calidad (`calidad`), en páginas.
@@ -161,4 +161,4 @@ Con `--personas <fichero.json>`, los datos se reparten entre las personas de una
 
 `pnpm --filter no-conformidades-web uat` compila la aplicación y la prueba en Chromium con Playwright, siempre sin ventana, detrás de una puerta de prueba (`uat/puerta.ts`). Los casos están en `uat/datos/casos-*.json`. No se ejecuta en la CI. El informe (`informe.html`) y las evidencias quedan en `uat/.resultados/`, que Git ignora y cada ejecución borra.
 
-**Necesita Docker**: la búsqueda se prueba contra un `postgres:16` desechable, el mismo de las pruebas (`@dys/pruebas-pg`), con la réplica y la semilla. Se crea en un puerto libre de `127.0.0.1` y se retira al terminar; si la ejecución se corta, el contenedor que quede se llama `no-conformidades-web-uat-*`. La entrada, el menú y el aviso de que falta la base se prueban sin ella. La primera vez hace falta también el navegador: `pnpm --filter no-conformidades-web exec playwright install chromium`.
+**Necesita Docker**: la búsqueda se prueba contra un `postgres:16` desechable, el mismo de las pruebas (`@dys/pruebas-pg`), con la réplica y la semilla. Los casos del alta, que escriben, tienen el suyo. Se crea en un puerto libre de `127.0.0.1` y se retira al terminar; si la ejecución se corta, el contenedor que quede se llama `no-conformidades-web-uat-*`. La entrada, el menú y el aviso de que falta la base se prueban sin ella. La primera vez hace falta también el navegador: `pnpm --filter no-conformidades-web exec playwright install chromium`.

@@ -66,8 +66,11 @@ test(titulo("BU01"), async ({ page: p, abrirConBase }) => {
     ]);
     await expect(p.locator('main button[aria-disabled="true"]')).toHaveText([
       "Informe Word Próximamente",
-      "Nueva Próximamente",
     ]);
+    await expect(p.locator("main .ph").getByRole("link", { name: "Nueva" })).toHaveAttribute(
+      "href",
+      "/nc/nueva",
+    );
     await captura(p, "BU01", `-${papel}`);
   }
 });
@@ -81,6 +84,7 @@ test(titulo("BU02"), async ({ page: p, abrirConBase }) => {
   );
   await expect(chips(p)).toHaveText(["Estado: Abiertas", "Jefe de proyecto: Persona Prueba01"]);
   await expect(p.locator('main button[aria-disabled="true"]')).toHaveCount(1);
+  await expect(p.locator("main .ph").getByRole("link", { name: "Nueva" })).toHaveCount(0);
   await captura(p, "BU02");
 });
 
