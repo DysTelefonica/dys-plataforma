@@ -451,8 +451,8 @@ export function rutasTareas(
     const persona = firmante(identidad);
     const conEvidencia = async (evidencia?: Evidencia) => {
       const responsables = await clase.responsables(db);
-      const conFicheroNuevo = evidencia !== undefined;
-      return escribir(db, id, persona, cambio(responsables, evidencia), clase, conFicheroNuevo);
+      // También sin evidencia: mientras se guarda una tarea no cambia el nombre de su auditoría.
+      return escribir(db, id, persona, cambio(responsables, evidencia), clase, true);
     };
     if (!fichero) return conEvidencia();
     return conFichero(carpeta, db, log, fichero, clase.documentos, (guardarDocumento) =>

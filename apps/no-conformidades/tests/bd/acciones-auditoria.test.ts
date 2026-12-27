@@ -803,6 +803,37 @@ describe("reabrir una tarea mientras otra persona da por conforme el control de 
   });
 });
 
+describe("añadir un documento mientras otra persona graba el control de eficacia", () => {
+  it.each([
+    ["primero el control", 0],
+    ["primero el documento", 1],
+  ])("%s: los dos se guardan", async (_caso, primero) => {
+    const { id } = await conTarea(
+      {
+        requierecontroleficacia: "Sí",
+        controleficacia: "Control",
+        fechaprevistacontroleficacia: "2099-06-01",
+      },
+      TERMINADA,
+    );
+    const base = {
+      fechaPrevista: "2099-06-01",
+      control: "Control",
+      fecha: "",
+      resultado: "",
+      conforme: "",
+    };
+    const valores = { ...base, fecha: "2026-03-01", resultado: "Resultado", conforme: "Sí" };
+    const escrituras = [
+      () => llamar("PUT", `${RAIZ}/${id}/control-eficacia`, { base, valores }, { sub: "4" }),
+      () => anadir(id, "A la vez"),
+    ];
+    if (primero === 1) escrituras.reverse();
+    const respuestas = await enOrden(db, bloquearNc(id), escrituras);
+    expect(respuestas.map((r) => r.estado).toSorted()).toEqual([200, 201]);
+  });
+});
+
 describe("una tarea con su evidencia, a la vez", () => {
   const FIN = "2026-02-12";
   const terminar = (nc: Id, tarea: Id, campos: Campos = { evidencia: pdf("Acta.docx") }) => {
@@ -1204,6 +1235,56 @@ describe("cambiar el tipo de la NC, que cambia su número y con él la carpeta",
     const { archivo } = despues?.cuerpo ?? {};
     expect(archivo).toMatch(/^NC02_w\d+\.pdf$/);
     expect((await enCarpeta())[`${segunda.carpeta}/NC02/${archivo}`]).toBe("contenido");
+  });
+});
+
+describe("cambiar el año de la auditoría a la vez que se le añade algo", () => {
+  const cambiarAnio = async (auditoria: number, suyo: number) => {
+    const base = { tipo: "Interna", fechaInicio: `${suyo}-02-01`, fechaFin: `${suyo}-02-02` };
+    await sql`UPDATE noconformidades_legacy.tbauditorias SET fechafin = ${base.fechaFin}
+      WHERE idauditoria = ${auditoria}`.execute(db);
+    const valores = { ...base, fechaInicio: "1999-02-01", fechaFin: "1999-02-02" };
+    return () => llamar("PUT", `/api/auditorias/${auditoria}`, { base, valores });
+  };
+  const preparar = async () => {
+    const nc = await conTarea();
+    return { ...nc, cambiar: await cambiarAnio(nc.auditoria, Number(nc.carpeta.slice(0, 4))) };
+  };
+
+  it.each<[string, (nc: { id: number; tarea: number }) => ReturnType<typeof llamar>, string]>([
+    ["un documento de la NC", ({ id }) => anadir(id, "Uno"), "NC01"],
+    ["un documento de una tarea", ({ id, tarea }) => anadirATarea(id, tarea, "Uno"), "NC01/AR01"],
+  ])(
+    "%s: o no se cambia el año, o el fichero va a la carpeta nueva",
+    async (_que, anadirlo, en) => {
+      const primera = await preparar();
+      const [anadido, rechazado] = await enOrden(db, bloquearAuditoria(primera.auditoria), [
+        () => anadirlo(primera),
+        primera.cambiar,
+      ]);
+      expect([anadido?.estado, rechazado?.estado]).toEqual([201, 409]);
+      expect(rechazado?.cuerpo.error).toContain("No se puede cambiar el año ni el tipo");
+      expect(await enCarpeta()).toHaveProperty([
+        `${primera.carpeta}/${en}/${anadido?.cuerpo.archivo}`,
+      ]);
+
+      const segunda = await preparar();
+      const [cambiada, despues] = await enOrden(db, bloquearAuditoria(segunda.auditoria), [
+        segunda.cambiar,
+        () => anadirlo(segunda),
+      ]);
+      expect([cambiada?.estado, despues?.estado]).toEqual([200, 201]);
+      expect(await enCarpeta()).toHaveProperty([`1999_Interna/${en}/${despues?.cuerpo.archivo}`]);
+    },
+  );
+
+  it("una tarea espera a que acabe el cambio, y al revés", async () => {
+    const { id, accion, auditoria, cambiar } = await preparar();
+    const respuestas = await enOrden(db, bloquearAuditoria(auditoria), [
+      () => crearTarea(id, accion, NUEVA_TAREA),
+      cambiar,
+    ]);
+    expect(respuestas.map((r) => r.estado)).toEqual([201, 200]);
   });
 });
 

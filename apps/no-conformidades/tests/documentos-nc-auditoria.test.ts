@@ -56,21 +56,24 @@ const mandar = async (url: string, campos: Record<string, string | File>, en = a
   return { estado: res.statusCode, cuerpo: res.json() };
 };
 
-it.each(RUTAS)("%s %s: un técnico recibe 403 sin que se lea el cuerpo", async (method, url) => {
-  let leido = false;
-  const payload = new Readable({
-    read() {
-      leido = true;
-      this.push(null);
-    },
-  });
-  const headers = {
-    ...(await cabeceras({ EsUsuarioTecnico: true })),
-    "content-type": "multipart/form-data; boundary=x",
-  };
-  const res = await app.inject({ method, url, headers, payload });
-  expect([res.statusCode, leido]).toEqual([403, false]);
-});
+it.each([...RUTAS, ["POST", "/api/auditorias/1/documentos"]] as const)(
+  "%s %s: un técnico recibe 403 sin que se lea el cuerpo",
+  async (method, url) => {
+    let leido = false;
+    const payload = new Readable({
+      read() {
+        leido = true;
+        this.push(null);
+      },
+    });
+    const headers = {
+      ...(await cabeceras({ EsUsuarioTecnico: true })),
+      "content-type": "multipart/form-data; boundary=x",
+    };
+    const res = await app.inject({ method, url, headers, payload });
+    expect([res.statusCode, leido]).toEqual([403, false]);
+  },
+);
 
 it.each(RUTAS)("%s %s: sin su carpeta, o si no está montada, 503", async (method, url) => {
   for (const raiz of [undefined, join(base, "no-montada")]) {

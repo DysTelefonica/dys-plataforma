@@ -51,10 +51,11 @@ export const DOCUMENTOS_AUDITORIA: ClaseDocumentos = {
   deQue: "Auditoría",
   // Su auditoría, siempre antes que la NC, como al darla de alta y al cambiar su tipo: nadie espera a quien le espera a
   // él, y mientras tanto no cambian ni el nombre de la auditoría ni el número de la NC, de los que sale la carpeta.
+  // Sin bloquear su clave: quien guarda dos veces la NC en una transacción la vuelve a comprobar, y esperaría aquí.
   bloquear: async (trx, nc) => {
     await sql`SELECT 1 FROM noconformidades_legacy.tbauditorias WHERE idauditoria = (
       SELECT n.idauditoria FROM noconformidades_legacy.tbnoconformidadesauditoria n
-      WHERE n.id = ${nc}) FOR UPDATE`.execute(trx);
+      WHERE n.id = ${nc}) FOR NO KEY UPDATE`.execute(trx);
   },
   crear: async (trx, _nc, { de, id: dueno }, titulo) => {
     // DocumentoAuditoriaOperaciones.cls:62-77. Nadie da valor a `idauditoriaresultante`.
