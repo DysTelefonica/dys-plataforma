@@ -25,7 +25,10 @@ const salen = (p: Page, codigos: (string | RegExp)[]) =>
 test(titulo("SE01"), async ({ page: p, abrirConBase }) => {
   const calidad = await abrirConBase(CALIDAD);
   await p.goto(`${calidad.url}/nc/`);
-  await p.getByRole("link", { name: /^Seguimiento/ }).click();
+  await p
+    .getByRole("list", { name: "Proyectos" })
+    .getByRole("link", { name: /^Seguimiento/ })
+    .click();
   await expect(p.getByText("Empieza por lo suyo.")).toBeVisible();
   await expect(chips(p)).toHaveText(["Responsable de Calidad: Persona Prueba03"]);
   await salen(p, ["NC0007", "NC0005"]);
