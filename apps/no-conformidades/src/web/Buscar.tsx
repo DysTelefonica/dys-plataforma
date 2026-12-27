@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router";
 import type { Me } from "../shared/me";
+import { AvisoRevisar } from "./AvisoRevisar";
 import { ErrorApi, fetchExcelNc, fetchNcProyecto, fetchOpcionesNc } from "./api";
 import { BuscarTabla } from "./BuscarTabla";
 import { descargar } from "./descarga";
@@ -71,6 +72,7 @@ export function Buscar({ me, caducada }: { me: Me; caducada: boolean }) {
           )
         )
       }
+      trasRecuento={<AvisoRevisar consulta={BUSQUEDA_NC.leer(params, inicial).consulta} />}
       recuento={({ jefe }, con, enfocar) =>
         jefe !== undefined && jefe === inicial?.jefe
           ? {

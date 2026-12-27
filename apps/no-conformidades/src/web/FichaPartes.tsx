@@ -46,8 +46,12 @@ export const Dato = ({
   </div>
 );
 
+export function EstadoTarea({ estado }: { estado: Tarea["estado"] }) {
+  const [titulo, color] = ESTADO_TAREA[estado];
+  return <span className={`badge b-${color}`}>{titulo}</span>;
+}
+
 function FilaTarea({ base, accion, tarea: t }: { base: Base; accion: Accion; tarea: Tarea }) {
-  const [titulo, color] = ESTADO_TAREA[t.estado];
   const { abierto, id, boton } = useDetalle(t);
   return (
     <>
@@ -64,7 +68,7 @@ function FilaTarea({ base, accion, tarea: t }: { base: Base; accion: Accion; tar
         <td data-l="Previsto">{fecha(t.finPrevisto)}</td>
         <td data-l="Fin">{fecha(t.finReal) || "Pendiente"}</td>
         <td>
-          <span className={`badge b-${color}`}>{titulo}</span>
+          <EstadoTarea estado={t.estado} />
         </td>
       </tr>
       {abierto && (
@@ -179,8 +183,20 @@ export function Replanificaciones({ filas }: { filas: FichaNc["replanificaciones
 
 export type Pestana = { id: string; titulo: string; cuantas?: number; contenido: ReactNode };
 
-export function Pestanas({ pestanas }: { pestanas: Pestana[] }) {
-  const [elegida, setElegida] = useState(0);
+/** Con `elegida` y `alElegir` manda quien la usa; sin ellos, empieza por la primera. */
+export function Pestanas({
+  pestanas,
+  nombre = "Partes de la no conformidad",
+  ...control
+}: {
+  pestanas: Pestana[];
+  nombre?: string;
+  elegida?: number;
+  alElegir?: (i: number) => void;
+}) {
+  const [propia, setPropia] = useState(0);
+  const elegida = control.elegida ?? propia;
+  const setElegida = control.alElegir ?? setPropia;
   const botones = useRef<(HTMLButtonElement | null)[]>([]);
   const mover = (e: KeyboardEvent, i: number) => {
     const n = pestanas.length;
@@ -193,7 +209,7 @@ export function Pestanas({ pestanas }: { pestanas: Pestana[] }) {
   const actual = pestanas[elegida] ?? pestanas[0];
   return (
     <>
-      <div className="pestanas" role="tablist" aria-label="Partes de la no conformidad">
+      <div className="pestanas" role="tablist" aria-label={nombre}>
         {pestanas.map((p, i) => (
           <button
             key={p.id}
@@ -276,7 +292,7 @@ export function MarcoFicha<F>({
   children: (ficha: F) => ReactNode;
 }) {
   const { id = "" } = useParams();
-  // La lista deja aquí su búsqueda; el navegador la conserva al recargar.
+  // La lista deja aquí su búsqueda, y Seguimiento, su dirección; el navegador la conserva al recargar.
   const { state } = useLocation();
   const { data, error, refetch } = useQuery({
     queryKey: [clave, id],
@@ -288,7 +304,11 @@ export function MarcoFicha<F>({
   return (
     <>
       <p>
-        <Link to={{ pathname: lista, search: state?.busqueda }}>Volver a los resultados</Link>
+        {state?.volver ? (
+          <Link to={state.volver}>Volver a Seguimiento</Link>
+        ) : (
+          <Link to={{ pathname: lista, search: state?.busqueda }}>Volver a los resultados</Link>
+        )}
       </p>
       {(!data || noExiste) && <h1>{titulo}</h1>}
       {caducada || estado === 401 ? (
