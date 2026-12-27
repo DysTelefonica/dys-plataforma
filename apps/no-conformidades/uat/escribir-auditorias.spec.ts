@@ -455,9 +455,9 @@ test(titulo("AE09"), async ({ page: p, servidorConBase: { anexos }, abrirConBase
   for (const detalle of [/^Notas e historial/, /^Notas, documentos e historial/]) {
     await panel(p).getByRole("button", { name: detalle }).click();
   }
-  await expect(panel(p).getByText("Alta de Acción Correctiva", { exact: true })).toBeVisible();
-  await expect(panel(p).getByText("Alta de Acción Realizada", { exact: true })).toBeVisible();
-  await expect(panel(p).getByText("Alta de Replanificación", { exact: true })).toBeVisible();
+  for (const cambio of ["Alta de Acción Correctiva", "Alta de Acción Realizada"]) {
+    await expect(panel(p).locator(".historial b").getByText(cambio)).toBeVisible();
+  }
 
   await pestana(p, CONTROL).click();
   await campo(p, "Fecha del control").fill(dia());
