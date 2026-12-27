@@ -3,7 +3,7 @@ import { type Kysely, sql } from "kysely";
 import { TITULOS_TIPO } from "../shared/auditorias.js";
 import {
   type AvisoAlta,
-  correoSchema,
+  envioSchema,
   MENSAJES_CORREO,
   type PropuestaCorreo,
   type RechazoCorreo,
@@ -90,6 +90,29 @@ export function aQuien(
     : { para, copia, aviso: "" };
 }
 
+/**
+ * Lo que ya se ha puesto en la cola, por su clave: repetir una petición, por un doble clic o porque no llegó la respuesta,
+ * no añade otra fila. En memoria, porque la cola no se puede leer; hay un solo servidor. Si falla, se puede repetir.
+ */
+function unaVez(maximo = 1_000) {
+  const hechas = new Map<string, Promise<unknown>>();
+  return async (clave: string, encolarla: () => Promise<unknown>): Promise<void> => {
+    const antes = hechas.get(clave);
+    const esta = antes ?? encolarla();
+    if (!antes) {
+      hechas.set(clave, esta);
+      const [primera] = hechas.keys();
+      if (hechas.size > maximo && primera) hechas.delete(primera);
+    }
+    try {
+      await esta;
+    } catch (error) {
+      hechas.delete(clave);
+      throw error;
+    }
+  };
+}
+
 /** Lo que cambia de una clase a otra. */
 type Clase = {
   raiz: string;
@@ -152,6 +175,7 @@ export function registrarCorreos(
   db: Kysely<Database> | undefined,
   ajustes: Ajustes,
 ): void {
+  const encolarUnaVez = unaVez();
   // En su propio contexto: el permiso vale para estas rutas y ninguna otra. En proyectos, un técnico no los envía
   // (Form_FormNCProyectoGestion.cls:924), y las de auditoría no las ve.
   app.register(async (rutas) => {
@@ -192,7 +216,7 @@ export function registrarCorreos(
         const abierta = await abrir(params, identidad);
         if (abierta.error !== undefined)
           return reply.code(abierta.estado).send({ error: abierta.error });
-        const { data, error } = correoSchema.safeParse(body);
+        const { data, error } = envioSchema.safeParse(body);
         const campos: RechazoCorreo["campos"] = {};
         for (const { path, code } of error?.issues ?? []) {
           const campo = path[0] as keyof typeof campos;
@@ -218,14 +242,16 @@ export function registrarCorreos(
           string,
         ];
         const destino = aQuien(ajustes, para, copia, persona.correo);
-        await encolar(abierta.db, persona.usuario, {
-          aplicacion: "NoConformidades",
-          para: destino.para,
-          copia: destino.copia,
-          oculta: ajustes.copiaOculta,
-          asunto: data.asunto,
-          cuerpo: pagina(nc.nombre, destino.aviso + nc.cuerpo),
-        });
+        await encolarUnaVez(`${persona.usuario} ${data.intento}`, () =>
+          encolar(abierta.db, persona.usuario, {
+            aplicacion: "NoConformidades",
+            para: destino.para,
+            copia: destino.copia,
+            oculta: ajustes.enPruebas ? "" : ajustes.copiaOculta,
+            asunto: data.asunto,
+            cuerpo: pagina(nc.nombre, destino.aviso + nc.cuerpo),
+          }),
+        );
         return { enCola: true, aviso: null } satisfies AvisoAlta;
       });
 
@@ -244,17 +270,20 @@ export function registrarCorreos(
           return reply.code(409).send({ error: SIN_CORREO });
         }
         const destino = aQuien(ajustes, calidad, persona.correo, persona.correo);
-        await encolar(abierta.db, persona.usuario, {
-          aplicacion: "NoConformidades",
-          para: destino.para,
-          copia: destino.copia,
-          oculta: ajustes.copiaOculta,
-          asunto: `${nc.alta}(No Conformidades)`,
-          cuerpo: pagina(
-            nc.nombre,
-            enviador(persona) + tituloAlta(nc.alta) + destino.aviso + nc.cuerpo,
-          ),
-        });
+        // De cada una se avisa una vez.
+        await encolarUnaVez(nc.alta, () =>
+          encolar(abierta.db, persona.usuario, {
+            aplicacion: "NoConformidades",
+            para: destino.para,
+            copia: destino.copia,
+            oculta: ajustes.enPruebas ? "" : ajustes.copiaOculta,
+            asunto: `${nc.alta}(No Conformidades)`,
+            cuerpo: pagina(
+              nc.nombre,
+              enviador(persona) + tituloAlta(nc.alta) + destino.aviso + nc.cuerpo,
+            ),
+          }),
+        );
         return { enCola: true, aviso: null } satisfies AvisoAlta;
       });
     }
@@ -262,8 +291,9 @@ export function registrarCorreos(
 }
 
 /**
- * Un error inesperado, a quien administra (FG:1132-1210): salvo en pruebas o si la instalación no dice a quién. No lanza:
- * si tampoco se puede encolar, queda en el registro.
+ * Un error inesperado, a quien administra (FG:1132-1210): salvo en pruebas o si la instalación no dice a quién. No lleva su
+ * texto, que puede traer datos o cómo se conecta el servidor, sino con qué buscarlo en el registro. No lanza: si tampoco
+ * se puede encolar, queda en el registro y no se intenta otra vez.
  */
 export async function avisarDelError(
   db: Kysely<Database> | undefined,
@@ -273,7 +303,8 @@ export async function avisarDelError(
     identidad,
     ruta,
     error,
-  }: { identidad: Identidad | null | undefined; ruta: string; error: unknown },
+    peticion,
+  }: { identidad: Identidad | null | undefined; ruta: string; error: unknown; peticion: string },
 ): Promise<void> {
   if (!db || ajustes.enPruebas || ajustes.errores === "") return;
   try {
@@ -288,10 +319,17 @@ export async function avisarDelError(
       asunto: `Error en NO CONFORMIDADES ${persona.nombre}`.trim(),
       cuerpo: [
         `PANTALLA DEL ERROR: ${ruta}`,
-        `DETALLE: ${error instanceof Error ? error.message : "Desconocido"}`,
+        `TIPO: ${error instanceof Error ? error.name : "Desconocido"} ${codigoDe(error)}`.trim(),
+        `PETICIÓN: ${peticion}. El detalle está en el registro del servidor.`,
       ].join("\r\n"),
     });
   } catch (fallo) {
     log.error({ err: fallo }, "Error notice could not be queued");
   }
+}
+
+/** El código de PostgreSQL o de Node, si es de los suyos: letras, números y guiones bajos. */
+function codigoDe(error: unknown): string {
+  const { code } = (error ?? {}) as { code?: unknown };
+  return typeof code === "string" && /^\w{1,40}$/.test(code) ? code : "";
 }

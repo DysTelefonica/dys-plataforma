@@ -10,19 +10,19 @@ Con `DATABASE_URL`, quien usa «Ver como» en la Lanzadera entra en solo lectura
 
 Solo escriben Calidad y los administradores: a los demás, cualquier escritura en la API les responde 403.
 
-| Variable                    | Valor                                                                                                                                                                     |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `LANZADERA_JWKS`            | JSON con las claves públicas de la Lanzadera. Obligatoria fuera de `development` y `test`.                                                                                |
-| `DATABASE_URL`              | Cadena de conexión de PostgreSQL. Opcional: sin ella no hay búsqueda, alta, edición, «Ver como» ni «Actuar como».                                                         |
-| `ANEXOS_FS_RAIZ`            | Carpeta de los documentos: la «Anexos» del Access. El servidor necesita leer, escribir y borrar en ella. Opcional: sin ella los documentos no se descargan ni se cambian. |
-| `ANEXOS_MAX_MB`             | Tamaño máximo de un fichero, en MB, de 1 a 50. Por defecto, 50. Se lee entero en memoria, y el proxy de delante tiene que admitirlo.                                      |
-| `ANEXOS_AUDITORIAS_FS_RAIZ` | La de los de auditoría: la «Anexos Auditorias» del Access. Igual: también se escribe y se borra en ella.                                                                  |
-| `CORREO_COPIA_OCULTA`       | Copia oculta de cada correo, como la que el Access lleva en el código. Opcional.                                                                                          |
-| `CORREO_ERRORES`            | A quién se avisa de los errores inesperados, con las direcciones separadas por punto y coma. Opcional: sin ella, solo quedan en el registro.                              |
-| `CORREO_EN_PRUEBAS`         | Con `1`, los correos van solo a quien los manda, sin copia y con un aviso, y los errores no se avisan.                                                                    |
-| `NODE_ENV`                  | Sin valor se trata como `production`.                                                                                                                                     |
-| `PORT`                      | Por defecto, 8000.                                                                                                                                                        |
-| `APP_COMMIT`                | Versión que devuelve `GET /api/healthz`.                                                                                                                                  |
+| Variable                    | Valor                                                                                                                                                                               |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LANZADERA_JWKS`            | JSON con las claves públicas de la Lanzadera. Obligatoria fuera de `development` y `test`.                                                                                          |
+| `DATABASE_URL`              | Cadena de conexión de PostgreSQL. Opcional: sin ella no hay búsqueda, alta, edición, «Ver como» ni «Actuar como».                                                                   |
+| `ANEXOS_FS_RAIZ`            | Carpeta de los documentos: la «Anexos» del Access. El servidor necesita leer, escribir y borrar en ella. Opcional: sin ella los documentos no se descargan ni se cambian.           |
+| `ANEXOS_MAX_MB`             | Tamaño máximo de un fichero, en MB, de 1 a 50. Por defecto, 50. Se lee entero en memoria, y el proxy de delante tiene que admitirlo.                                                |
+| `ANEXOS_AUDITORIAS_FS_RAIZ` | La de los de auditoría: la «Anexos Auditorias» del Access. Igual: también se escribe y se borra en ella.                                                                            |
+| `CORREO_COPIA_OCULTA`       | Copia oculta de cada correo, como la que el Access lleva en el código. Opcional.                                                                                                    |
+| `CORREO_ERRORES`            | A quién se avisa de los errores inesperados, con las direcciones separadas por punto y coma. Opcional: sin ella, solo quedan en el registro.                                        |
+| `CORREO_DESTINATARIOS`      | Solo con `reales` los correos van a sus destinatarios. Si falta o dice otra cosa, van solo a quien los manda, sin copia ni copia oculta y con un aviso, y los errores no se avisan. |
+| `NODE_ENV`                  | Sin valor se trata como `production`.                                                                                                                                               |
+| `PORT`                      | Por defecto, 8000.                                                                                                                                                                  |
+| `APP_COMMIT`                | Versión que devuelve `GET /api/healthz`.                                                                                                                                            |
 
 ## Buscar no conformidades de proyecto
 

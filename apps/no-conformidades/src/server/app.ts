@@ -117,6 +117,7 @@ export async function buildApp(
       identidad: request.identidad,
       ruta: `${request.method} ${request.routeOptions.url ?? ""}`,
       error,
+      peticion: request.id,
     });
     return reply.code(500).send({ error: ERROR_INTERNO });
   });
