@@ -13,6 +13,7 @@ import {
 } from "../shared/seguimiento";
 import {
   ErrorApi,
+  fetchExcelTareas,
   fetchInicialSeguimiento,
   fetchOpcionesNc,
   fetchOpcionesNcAuditoria,
@@ -20,6 +21,7 @@ import {
 } from "./api";
 import { Celda, Estado } from "./BuscarTabla";
 import { conNombre, fecha } from "./definir-busqueda";
+import { useExportarExcel } from "./ExportarExcel";
 import { EstadoTarea, Pestanas } from "./FichaPartes";
 import { conmigo } from "./filtros-nc";
 import { Icon } from "./Icon";
@@ -305,6 +307,12 @@ export function Seguimiento({
     ambito === "auditoria" && lista === "tareas"
       ? ESTADOS.tareas.toSpliced(-1, 0, { valor: "IRREGULAR", texto: "Estado irregular" })
       : ESTADOS[lista];
+  // Todas las de los filtros, no solo la página que se ve.
+  const excel = useExportarExcel(() => {
+    const p = new URLSearchParams(pt);
+    p.delete("page");
+    return fetchExcelTareas(p);
+  });
   const pasar = (a: number) => cambiar({ [`pagina-${lista}`]: String(a) });
 
   const contenido = (
@@ -402,7 +410,11 @@ export function Seguimiento({
         </div>
         {!enRevision && (
           <div className="acciones">
-            <Proximamente texto="Exportar a Excel" icono="file" />
+            {ambito === "proyecto" ? (
+              excel.boton((tareas.data?.total ?? 0) > 0)
+            ) : (
+              <Proximamente texto="Exportar a Excel" icono="file" />
+            )}
           </div>
         )}
       </div>
@@ -428,6 +440,7 @@ export function Seguimiento({
           </p>
         )
       )}
+      {excel.aviso}
       <Pestanas
         nombre="Qué está pendiente"
         elegida={enRevision ? 1 : 0}

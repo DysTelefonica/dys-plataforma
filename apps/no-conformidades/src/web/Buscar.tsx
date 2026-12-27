@@ -1,15 +1,13 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router";
 import type { Me } from "../shared/me";
 import { AvisoRevisar } from "./AvisoRevisar";
-import { ErrorApi, fetchExcelNc, fetchNcProyecto, fetchOpcionesNc } from "./api";
+import { fetchExcelNc, fetchNcProyecto, fetchOpcionesNc } from "./api";
 import { BuscarTabla } from "./BuscarTabla";
-import { descargar } from "./descarga";
+import { useExportarExcel } from "./ExportarExcel";
 import { BUSQUEDA_NC, conmigo } from "./filtros-nc";
-import { Icon } from "./Icon";
 import { ListaBusqueda } from "./ListaBusqueda";
 import { Proximamente } from "./Proximamente";
-import { SesionCaducada } from "./SesionCaducada";
 
 /** «Buscar no conformidad» de proyecto. */
 export function Buscar({ me, caducada }: { me: Me; caducada: boolean }) {
@@ -22,14 +20,10 @@ export function Buscar({ me, caducada }: { me: Me; caducada: boolean }) {
   const inicial = opciones?.inicial;
 
   // Todas las del resultado, no solo la página que se ve.
-  const excel = useMutation({
-    mutationFn: () => {
-      const { consulta } = BUSQUEDA_NC.leer(params, inicial);
-      return fetchExcelNc(BUSQUEDA_NC.aPeticion({ ...consulta, page: undefined, size: undefined }));
-    },
-    onSuccess: ({ blob, nombre }) => descargar(blob, nombre),
+  const excel = useExportarExcel(() => {
+    const { consulta } = BUSQUEDA_NC.leer(params, inicial);
+    return fetchExcelNc(BUSQUEDA_NC.aPeticion({ ...consulta, page: undefined, size: undefined }));
   });
-  const errorExcel = excel.error instanceof ErrorApi ? excel.error : undefined;
 
   return (
     <ListaBusqueda
@@ -44,34 +38,12 @@ export function Buscar({ me, caducada }: { me: Me; caducada: boolean }) {
       caducada={caducada}
       acciones={(total) => (
         <>
-          <button
-            type="button"
-            className="btn"
-            disabled={excel.isPending || !total}
-            onClick={() => excel.mutate()}
-          >
-            <Icon nombre="file" />
-            {excel.isPending ? "Exportando…" : "Exportar a Excel"}
-          </button>
+          {excel.boton(Boolean(total))}
           <Proximamente texto="Informe Word" icono="file" />
           {me.rol !== "tecnico" && <Proximamente texto="Nueva" icono="plus" />}
         </>
       )}
-      avisos={
-        errorExcel?.estado === 401 ? (
-          <SesionCaducada />
-        ) : (
-          excel.error && (
-            <p className="note red" role="alert">
-              <b>
-                {errorExcel?.estado === 400 && errorExcel.texto
-                  ? errorExcel.texto
-                  : "No se ha podido exportar. Vuelva a intentarlo."}
-              </b>
-            </p>
-          )
-        )
-      }
+      avisos={excel.aviso}
       trasRecuento={<AvisoRevisar consulta={BUSQUEDA_NC.leer(params, inicial).consulta} />}
       recuento={({ jefe }, con, enfocar) =>
         jefe !== undefined && jefe === inicial?.jefe

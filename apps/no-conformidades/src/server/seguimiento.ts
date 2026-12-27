@@ -1,11 +1,15 @@
+import { errorDeTope, type LibroXlsx, MAX_FILAS_EXPORTACION, responderXlsx } from "@dys/excel";
 import type { FastifyInstance } from "fastify";
 import { type Kysely, type RawBuilder, type SqlBool, sql } from "kysely";
+import { TITULOS_TAREA } from "../shared/ficha-proyecto.js";
 import {
   AMBITOS,
   type Ambito,
+  type ConsultaExcelTareas,
   type ConsultaRevision,
   type ConsultaTareas,
   type Contador,
+  consultaExcelTareasSchema,
   consultaRevisionSchema,
   consultaTareasSchema,
   type InicialSeguimiento,
@@ -26,6 +30,7 @@ import { CORREOS_CALIDAD, dia, noValidos, TEXTO_EXPEDIENTE } from "./nc-proyecto
  * estados al abrirlo (constructor.bas:3563-3618); aquí se calculan. Las citas `fichero:línea` son del código del Access.
  */
 
+const RUTA_EXCEL = "/api/seguimiento/proyecto/tareas/exportar.xlsx";
 const SIN_BASE = "El seguimiento no está disponible: esta instalación no tiene base de datos.";
 const SOLO_CALIDAD = "Las auditorías solo las ven Calidad y los administradores.";
 const SIN_CONTADOR = "El contador es solo para Calidad y administradores.";
@@ -135,7 +140,7 @@ const desdeRevision = (o: Origen, ambito: Ambito, hoy: string) => sql`${o.nc(hoy
 const tareaPendiente = (hoy: string) => sql<SqlBool>`(t.fechainicio IS NOT NULL
   AND t.fechafinprevista <= ${hoy}::date AND t.fechafinreal IS NULL AND ${VIGENTE})`;
 
-function estadoDeTareas({ estado }: ConsultaTareas, hoy: string): RawBuilder<SqlBool> {
+function estadoDeTareas({ estado }: ConsultaExcelTareas, hoy: string): RawBuilder<SqlBool> {
   // También las de NC borradas (constructor.bas:3502).
   if (!estado) return sql`true`;
   // constructor.bas:3655.
@@ -170,7 +175,7 @@ const esPersona = (nombre: RawBuilder<string>, id: number) =>
 function filtrar(
   o: Origen,
   ambito: Ambito,
-  c: ConsultaTareas | ConsultaRevision,
+  c: ConsultaExcelTareas | ConsultaRevision,
   responsable: RawBuilder<string>,
 ): RawBuilder<SqlBool> {
   const cond: RawBuilder<SqlBool>[] = [sql`true`];
@@ -199,6 +204,8 @@ async function paginar<F>(
   return { total, page, size, paginas: Math.ceil(total / size), items: filas.rows };
 }
 
+const ORDEN_TAREAS = sql`t.fechafinprevista NULLS LAST, t.idaccionrealizada`;
+
 /** El Access no ordena ninguna de las dos listas. Las tareas van por su fin previsto, como en el diseño. */
 const leerTareas = (
   db: Kysely<Database>,
@@ -217,9 +224,43 @@ const leerTareas = (
       ${estadoTarea(hoy)} AS estado, calculo.estado AS "estadoNc", ${dia(sql`t.fechafinprevista`)} AS prevista`,
     desdeTareas(o, hoy),
     sql`${filtrar(o, ambito, c, o.responsableTarea)} AND ${estadoDeTareas(c, hoy)}`,
-    sql`t.fechafinprevista NULLS LAST, t.idaccionrealizada`,
+    ORDEN_TAREAS,
   );
 };
+
+/** Las nueve columnas del Access, en su orden y con sus rótulos (FuncionesGenerales.bas:3965-3974). */
+const COLUMNAS_EXCEL: LibroXlsx["columnas"] = [
+  { cabecera: "Nemotécnico", tipo: "texto", ancho: 26 },
+  { cabecera: "NC", tipo: "texto", ancho: 14 },
+  { cabecera: "Nº Tarea", tipo: "texto", ancho: 10 },
+  { cabecera: "Tarea", tipo: "texto", ancho: 60 },
+  { cabecera: "Responsable", tipo: "texto", ancho: 26 },
+  {
+    cabecera: "Estado",
+    tipo: "texto",
+    ancho: 26,
+    convertir: (v) => TITULOS_TAREA[v as keyof typeof TITULOS_TAREA],
+  },
+  { cabecera: "Fecha inicio", tipo: "fecha", ancho: 13 },
+  { cabecera: "Fecha prev. cierre", tipo: "fecha", ancho: 17 },
+  { cabecera: "Tipo NC", tipo: "texto", ancho: 30 },
+];
+
+/** Todas las que cumplen los filtros, hasta el tope; cada fila lleva cuántas son en total. */
+async function filasExcel(db: Kysely<Database>, c: ConsultaExcelTareas, hoy: string) {
+  const o = ORIGENES.proyecto;
+  const { rows } = await sql<Record<string, string | null> & { total: number }>`
+    SELECT coalesce(nullif(e.nemotecnico, ''), e.codexp) AS c0, ${o.nombre} AS c1,
+      lpad(t.naccion::text, greatest(2, length(t.naccion::text)), '0') AS c2,
+      t.accionrealizada AS c3, ${o.responsableTarea} AS c4, ${estadoTarea(hoy)} AS c5,
+      ${dia(sql`t.fechainicio`)} AS c6, ${dia(sql`t.fechafinprevista`)} AS c7, ${o.tipo} AS c8,
+      (count(*) OVER ())::int AS total
+    FROM ${desdeTareas(o, hoy)}
+    WHERE ${filtrar(o, "proyecto", c, o.responsableTarea)} AND ${estadoDeTareas(c, hoy)}
+    ORDER BY ${ORDEN_TAREAS}
+    LIMIT ${MAX_FILAS_EXPORTACION}`.execute(db);
+  return rows;
+}
 
 const leerRevision = (
   db: Kysely<Database>,
@@ -289,6 +330,7 @@ export function registrarSeguimiento(app: FastifyInstance, db: Kysely<Database> 
   if (!db) {
     for (const ruta of [
       "contador",
+      "proyecto/tareas/exportar.xlsx",
       ...AMBITOS.flatMap((a) => ["tareas", "revision", "inicial"].map((r) => `${a}/${r}`)),
     ]) {
       app.get(`/api/seguimiento/${ruta}`, async (_request, reply) =>
@@ -301,6 +343,30 @@ export function registrarSeguimiento(app: FastifyInstance, db: Kysely<Database> 
   app.get("/api/seguimiento/contador", async ({ identidad }, reply) => {
     if (!identidad || !esDeCalidad(identidad)) return reply.code(403).send({ error: SIN_CONTADOR });
     return contar(db, identidad);
+  });
+
+  // Todos los usuarios, como en el Access (Form_FormNCProyectoSeguimientoTareas.cls:109).
+  app.get(RUTA_EXCEL, async (request, reply) => {
+    const consulta = consultaExcelTareasSchema.safeParse(request.query);
+    if (!consulta.success) return reply.code(400).send({ error: noValidos(consulta.error) });
+    const hoy = hoyEnMadrid();
+    const filas = await filasExcel(db, consulta.data, hoy);
+    const total = filas[0]?.total ?? 0;
+    if (total > MAX_FILAS_EXPORTACION) {
+      return reply.code(400).send({ error: errorDeTope(total, "tareas") });
+    }
+    app.observability.audit({
+      action: "nc_seguimiento.export_xlsx",
+      outcome: "success",
+      resource: { type: "nc_seguimiento_export", id: hoy },
+      message: "Pending project tasks exported to Excel",
+      details: { row_count: total },
+    });
+    // El nombre y la hoja del Access (FuncionesGenerales.bas:3939 y 3975), con el mes y el día bien puestos (D-10).
+    return responderXlsx(reply, filas, `Tareas_Filtradas_${hoy.replaceAll("-", "_")}.xlsx`, {
+      hoja: hoy.split("-").reverse().join("_"),
+      columnas: COLUMNAS_EXCEL,
+    });
   });
 
   for (const ambito of AMBITOS) {
