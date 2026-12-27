@@ -120,3 +120,16 @@ export async function grabar(p: Page, nombre = "Grabar") {
   expect(respuesta.status()).toBeLessThan(300);
   return respuesta;
 }
+
+/** Las escrituras de esa ruta esperan sin respuesta. Devuelve cómo dejarlas seguir. */
+export async function retener(p: Page, ruta: string): Promise<() => void> {
+  let seguir = () => {};
+  const espera = new Promise<void>((listo) => {
+    seguir = listo;
+  });
+  await p.route(ruta, async (r) => {
+    if (r.request().method() !== "GET") await espera;
+    await r.continue();
+  });
+  return seguir;
+}

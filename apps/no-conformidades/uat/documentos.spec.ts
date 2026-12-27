@@ -21,6 +21,7 @@ import {
   panel,
   pedir,
   pestana,
+  retener,
 } from "./edicion.js";
 
 test(titulo("NT01"), async ({ page: p, abrirConBase }) => {
@@ -31,7 +32,13 @@ test(titulo("NT01"), async ({ page: p, abrirConBase }) => {
   await boton(p, "Grabar").click();
   await expect(campo(p, "Nota")).toHaveAccessibleDescription("Escriba la nota");
   await campo(p, "Nota").fill("Avisar al cliente.");
-  await grabar(p);
+  const seguir = await retener(p, "**/nota");
+  await boton(p, "Grabar").click();
+  // Mientras graba no se cambia de pestaña.
+  await pestana(p, "Documentos").click();
+  await expect(p.getByText("Hay cambios sin grabar")).toHaveCount(0);
+  await expect(campo(p, "Nota")).toHaveValue("Avisar al cliente.");
+  seguir();
   await expect(hecho(p)).toHaveText("Nota guardada.");
   await captura(p, "NT01", "-a-guardada");
   await campo(p, "Nota").fill("");
