@@ -8,6 +8,7 @@ import {
   type ExpedienteElegible,
   type OpcionesAlta,
   type PersonaElegible,
+  textoDetectadoPor,
 } from "../shared/alta-proyecto";
 import type { Me } from "../shared/me";
 import {
@@ -33,7 +34,7 @@ const personas = (xs: PersonaElegible[]) => xs.map((p) => ({ valor: p.valor, tex
 /** Se guarda con la errata del Access, y se enseña bien escrito. */
 const DETECTADO = DETECTADO_POR.map((valor) => ({
   valor,
-  texto: valor === "Provedor" ? "Proveedor" : valor,
+  texto: textoDetectadoPor(valor),
 }));
 
 /** Lo que cuenta o enseña las no conformidades de proyecto: con una nueva, hay que pedirlo otra vez. */

@@ -414,6 +414,11 @@ test(titulo("AL09"), async ({ page: p, abrirConBase }) => {
     for (let paso = 0; ; paso++) {
       expect(paso).toBeLessThan(60);
       await p.keyboard.press("Tab");
+      // El botón del calendario lo pinta el navegador dentro del campo de fecha, y `:focus` no lo ve.
+      if ((await foco.count()) === 0) {
+        expect(await p.evaluate(() => document.activeElement?.getAttribute("type"))).toBe("date");
+        continue;
+      }
       const enBarra = (await barra.locator(":focus").count()) > 0;
       await expect(foco).toHaveCSS("outline-style", "solid");
       await expect(foco).toBeInViewport();

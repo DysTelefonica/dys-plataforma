@@ -958,6 +958,18 @@ a.tarjeta:hover {
   font-size: 13px;
   font-weight: 600;
 }
+.buscador label {
+  line-height: 1.45;
+}
+/* El grupo sin contestar se marca en sus dos opciones, no alrededor. */
+.fld [role="radiogroup"][aria-invalid] {
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+}
+.fld [role="radiogroup"][aria-invalid] .seg label {
+  border-color: var(--red);
+}
 .buscador {
   display: flex;
   flex-wrap: wrap;

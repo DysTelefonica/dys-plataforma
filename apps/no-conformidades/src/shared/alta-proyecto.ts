@@ -3,6 +3,8 @@ import { idSchema, texto } from "./nc-proyecto.js";
 
 /** Las dos listas fijas de la ficha del Access, con su errata: «Provedor» es lo que se guarda. */
 export const DETECTADO_POR = ["Cliente", "RAC", "Provedor", "Telefónica"] as const;
+/** Como se enseña: sin la errata con la que se guarda. */
+export const textoDetectadoPor = (valor: string) => (valor === "Provedor" ? "Proveedor" : valor);
 export const ENTIDADES_RESPONSABLES = ["Subcontratista", "Cliente", "Telefónica"] as const;
 
 const obligatorio = z.string().trim().min(1);

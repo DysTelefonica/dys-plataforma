@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { textoDetectadoPor } from "../shared/alta-proyecto";
 import type { FichaNc } from "../shared/ficha-proyecto";
 import type { Me } from "../shared/me";
 import { fetchFichaNc } from "./api";
@@ -26,7 +27,7 @@ function General({ general: g }: { general: FichaNc["general"] }) {
       <Dato rotulo="Jurídica">{g.juridica.split("|").join(", ")}</Dato>
       <Dato rotulo="Tipo">{g.tipo}</Dato>
       <Dato rotulo="Entidad responsable">{g.entidadResponsable}</Dato>
-      <Dato rotulo="Detectado por">{g.detectadoPor}</Dato>
+      <Dato rotulo="Detectado por">{textoDetectadoPor(g.detectadoPor)}</Dato>
       <Dato rotulo="Responsable de Calidad">{g.responsableCalidad}</Dato>
       <Dato rotulo="Jefe de proyecto">{g.jefeProyecto}</Dato>
       <Dato rotulo="Vehículo">{g.vehiculo}</Dato>
