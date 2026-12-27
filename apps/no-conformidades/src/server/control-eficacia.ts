@@ -87,9 +87,10 @@ async function tareasTerminadas(trx: Transaction<Database>, id: number): Promise
 
 const esFecha = (valor: string) => z.iso.date().safeParse(valor).success;
 
-/** Todo lo que falta o no vale (OP:1216-1250 y CE:80-85). */
+/** Todo lo que falta o no vale (OP:1216-1250 y CE:80-85). `cambia` dice si un campo no es el que había. */
 function comprobar(
   valores: ValoresControl,
+  cambia: (campo: CampoControl) => boolean,
   hoy: string,
   terminadas: boolean,
 ): RechazoControl["campos"] {
@@ -104,7 +105,10 @@ function comprobar(
   if (fecha && !esFecha(fecha)) rechazar("fecha");
   else if (fecha > hoy) rechazar("fecha", FUTURA);
   if (conforme && conforme !== "Sí" && conforme !== "No") rechazar("conforme");
-  if (conforme === "Sí" && !terminadas) rechazar("conforme", CON_TAREAS);
+  // Cambiar solo el plan no cierra nada, y también se puede desde los datos generales.
+  if (conforme === "Sí" && !terminadas && DEL_RESULTADO.some(cambia)) {
+    rechazar("conforme", CON_TAREAS);
+  }
   return campos;
 }
 
@@ -129,7 +133,7 @@ async function guardar(
     if (!CAMPOS.some(cambia)) return rechazo(409, SIN_CAMBIOS);
 
     const hoy = hoyEnMadrid();
-    const campos = comprobar(valores, hoy, await tareasTerminadas(trx, id));
+    const campos = comprobar(valores, cambia, hoy, await tareasTerminadas(trx, id));
     if (Object.keys(campos).length > 0) {
       const cuerpo: RechazoControl = { error: DATOS_NO_VALIDOS, campos };
       return { estado: 400, cuerpo };
