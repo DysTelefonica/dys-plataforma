@@ -43,3 +43,14 @@ export function firmarPase(
     .setProtectedHeader({ alg: "ES256", typ: "JWT", kid: "clave-1" })
     .sign(claves.privateKey);
 }
+
+/** Un `multipart/form-data` como el que manda un navegador. */
+export async function formulario(campos: Record<string, string | File>) {
+  const datos = new FormData();
+  for (const [campo, valor] of Object.entries(campos)) datos.append(campo, valor);
+  const cuerpo = new Response(datos);
+  return {
+    headers: { "content-type": cuerpo.headers.get("content-type") ?? "" },
+    payload: Buffer.from(await cuerpo.arrayBuffer()),
+  };
+}

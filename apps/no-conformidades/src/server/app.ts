@@ -10,22 +10,27 @@ import {
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyRequest, LogController } from "fastify";
 import type { Kysely } from "kysely";
+import { MENSAJES_DOCUMENTO } from "../shared/documentos-proyecto.js";
 import type { Health } from "../shared/health.js";
 import { type Me, SUPLANTACION } from "../shared/me.js";
 import { registrarAccionesProyecto } from "./acciones-proyecto.js";
 import { registrarAltaProyecto } from "./alta-proyecto.js";
 import { registrarAuditorias } from "./auditorias.js";
+import { registrarBorradoAccionesProyecto } from "./borrado-acciones-proyecto.js";
 import type { Config } from "./config.js";
 import { registrarControlEficacia } from "./control-eficacia.js";
 import { registrarControlSuplantacion } from "./control-suplantacion.js";
 import type { Database } from "./db.js";
 import { registrarDocumentosProyecto } from "./documentos.js";
+import { registrarEscrituraDocumentos } from "./documentos-proyecto.js";
 import { registrarEdicionProyecto } from "./edicion-proyecto.js";
 import { registrarFichaProyecto } from "./ficha-proyecto.js";
+import { abrirCarpeta } from "./fichero-proyecto.js";
 import { crearResolverIdentidad, esDeCalidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
 import { registrarNcProyecto } from "./nc-proyecto.js";
 import { registrarNotasBorradoProyecto } from "./notas-borrado-proyecto.js";
 import { registrarSeguimiento } from "./seguimiento.js";
+import { registrarTareasProyecto } from "./tareas-proyecto.js";
 import { registrarVinculadaProyecto } from "./vinculada-proyecto.js";
 
 const RUTA_SALUD = "/api/healthz";
@@ -80,7 +85,7 @@ export async function buildApp(
 
   // Solo es un rechazo el error que trae su propio 4xx. De lo demás, el detalle va únicamente al registro
   // (`registerObservability`). El texto va en `error`, donde lo lee la web; los de Fastify están en inglés.
-  app.setErrorHandler((error, _request, reply) => {
+  app.setErrorHandler((error, request, reply) => {
     const { statusCode, status, code, message } = (error instanceof Error ? error : {}) as {
       statusCode?: number;
       status?: number;
@@ -89,7 +94,13 @@ export async function buildApp(
     };
     const estado = statusCode ?? status ?? 500;
     if (estado >= 400 && estado < 500) {
-      const texto = code?.startsWith("FST_") ? PETICION_NO_VALIDA : message;
+      const conFichero = request.headers["content-type"]?.startsWith("multipart/form-data");
+      const texto =
+        code === "FST_ERR_CTP_BODY_TOO_LARGE" && conFichero
+          ? MENSAJES_DOCUMENTO.demasiadoGrande(config.maxBytesAnexos)
+          : code?.startsWith("FST_")
+            ? PETICION_NO_VALIDA
+            : message;
       return reply.code(estado).send({ statusCode: estado, error: texto, message: texto });
     }
     return reply.code(500).send({ error: ERROR_INTERNO });
@@ -153,6 +164,10 @@ export async function buildApp(
   registrarControlEficacia(app, db);
   registrarNotasBorradoProyecto(app, db);
   registrarAccionesProyecto(app, db);
+  const carpeta = abrirCarpeta(config.raizAnexos, config.maxBytesAnexos);
+  registrarTareasProyecto(app, db, carpeta);
+  registrarEscrituraDocumentos(app, db, carpeta);
+  registrarBorradoAccionesProyecto(app, db);
   registrarDocumentosProyecto(app, db, config.raizAnexos);
   registrarAuditorias(app, db, config.raizAnexosAuditorias);
   registrarSeguimiento(app, db);

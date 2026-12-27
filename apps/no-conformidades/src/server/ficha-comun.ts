@@ -115,16 +115,25 @@ export async function leerAcciones(db: Kysely<Database>, origen: Origen, id: num
   return rows;
 }
 
-/** Los de la NC y los de sus tareas (constructor.bas:738-772). El Access no los ordena. */
+/**
+ * Los de la NC, también los que se conservan de una tarea eliminada, y los de sus tareas (constructor.bas:738-772). El
+ * Access no los ordena.
+ */
 export async function leerDocumentos(db: Kysely<Database>, origen: Origen, id: number) {
-  const { rows } = await sql<FichaNc["documentos"][number]>`
-    SELECT ${DOCUMENTO} FROM ${tabla(origen.documentos)} d
+  type Documento = FichaNc["documentos"][number];
+  const { rows } = await sql<Omit<Documento, "deTareaEliminada"> & { eliminada: boolean }>`
+    SELECT ${DOCUMENTO}, d.idaccionrealizada IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM ${tabla(origen.tareas)} t
+      WHERE t.idaccionrealizada = d.idaccionrealizada) AS eliminada
+    FROM ${tabla(origen.documentos)} d
     WHERE d.idnoconformidad = ${id} OR d.idaccionrealizada IN (
       SELECT t.idaccionrealizada FROM ${tabla(origen.tareas)} t
       JOIN ${tabla(origen.acciones)} a USING (idaccioncorrectiva)
       WHERE ${sql.ref(`a.${origen.clave}`)} = ${id})
     ORDER BY d.iddocumento`.execute(db);
-  return rows;
+  return rows.map(
+    ({ eliminada, ...d }): Documento => ({ ...d, ...(eliminada && { deTareaEliminada: true }) }),
+  );
 }
 
 /** constructor.bas:3220. El Access no las ordena; aquí, de la más antigua a la más reciente. */
