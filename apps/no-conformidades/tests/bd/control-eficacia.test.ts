@@ -429,6 +429,47 @@ describe("lo que se rechaza, sin guardar nada", () => {
     },
   );
 
+  it.each<[string, (string | null)[][]]>([
+    ["una acción sin tareas", [["2026-02-10"], []]],
+    ["una tarea sin terminar", [["2026-02-10", null]]],
+  ])("ya conforme y con %s: el plan se cambia; el resultado, no", async (_c, tareas) => {
+    const id = await nueva(
+      {
+        fechacontroleficacia: "2026-03-01",
+        resultadocontroleficacia: "Resultado",
+        conformecontroleficacia: "Sí",
+      },
+      tareas,
+    );
+    const base = { ...CON_PLAN, ...CONFORME };
+    const plan = { fechaPrevista: "2099-07-01", control: "Otro" };
+    const campos = { conforme: "No puede ser conforme mientras queden tareas sin terminar" };
+    await seRechaza(id, base, { ...plan, resultado: "Otro" }, 400, mal(campos));
+
+    const antes = await fila(id);
+    const { estado, cuerpo } = await guardar(id, base, plan);
+    expect(estado).toBe(200);
+    expect(cuerpo.estado).not.toBe("Cerrada");
+    const despues = await fila(id);
+    expect(despues).toEqual({
+      ...antes,
+      fechaprevistacontroleficacia: "2099-07-01T00:00:00",
+      controleficacia: "Otro",
+      // El estado y las fechas se guardan como tocan según sus tareas.
+      estado: cuerpo.estado,
+      fprevcierre: despues.fprevcierre,
+      fechacierre: despues.fechacierre,
+      cerrada: despues.cerrada,
+    });
+    expect(await titulos(id)).toEqual([PLAN]);
+
+    // Lo que lo saca de «conforme» sigue permitido.
+    const ahora = { ...base, ...plan };
+    expect((await guardar(id, ahora, { conforme: "No" })).estado).toBe(200);
+    const conNo = { ...ahora, conforme: "No" };
+    expect((await guardar(id, conNo, SIN_RESULTADO)).estado).toBe(200);
+  });
+
   it("si falla la última fila del histórico, no queda ni el cambio ni la primera", async () => {
     const id = await nueva();
     const antes = await fila(id);
