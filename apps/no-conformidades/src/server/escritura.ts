@@ -2,7 +2,7 @@ import { type Kysely, sql, type Transaction } from "kysely";
 import pg from "pg";
 import type { Database } from "./db.js";
 import { calculoProyecto } from "./estado.js";
-import { ESTADO_ACCION, hechosAccion } from "./ficha-comun.js";
+import { ESTADO_ACCION, hechosAccion, type Origen } from "./ficha-comun.js";
 import { PROYECTO } from "./ficha-proyecto.js";
 
 const INTENTOS = 3;
@@ -31,27 +31,31 @@ export async function enTransaccion<T>(
 }
 
 /**
- * Guarda en una NC de proyecto, también si está borrada, el estado y las fechas que le tocan; `hoy`, AAAA-MM-DD. Para
- * que dos cambios a la vez no guarden un estado atrasado, antes hay que bloquear la NC con `leerNcBloqueada`.
+ * Guarda en una NC, también si está borrada, el estado y las fechas que le tocan; `hoy`, AAAA-MM-DD. De serie, una de
+ * proyecto. Para que dos cambios a la vez no guarden un estado atrasado, antes hay que bloquear la NC con
+ * `leerNcBloqueada` o, si es de auditoría, `leerNcAuditoriaBloqueada`.
  */
 export async function guardarEstado(
   trx: Transaction<Database>,
-  idnoconformidad: number,
+  id: number,
   hoy: string,
+  { nc, acciones, tareas, clave }: Origen = PROYECTO,
+  calculo = calculoProyecto,
 ): Promise<void> {
+  const tabla = (nombre: string) => sql.table(`noconformidades_legacy.${nombre}`);
   // `cerrada` es «Sí» si no queda ninguna tarea sin terminar, así que también en una NC sin tareas. Es a propósito: copia
   // al Access (FuncionesGenerales.bas:3795) y nadie la lee.
   await sql`
-    UPDATE noconformidades_legacy.tbnoconformidades n
+    UPDATE ${tabla(nc)} n
     SET estado = calculo.estado, fprevcierre = calculo.fprevcierre,
       fechacierre = calculo.fechacierre,
       cerrada = CASE WHEN EXISTS (
-        SELECT 1 FROM noconformidades_legacy.tbncaccioncorrectivas a
-        JOIN noconformidades_legacy.tbncaccionesrealizadas t USING (idaccioncorrectiva)
-        WHERE a.idnoconformidad = n.idnoconformidad AND t.fechafinreal IS NULL
+        SELECT 1 FROM ${tabla(acciones)} a
+        JOIN ${tabla(tareas)} t USING (idaccioncorrectiva)
+        WHERE ${sql.ref(`a.${clave}`)} = ${sql.ref(`n.${clave}`)} AND t.fechafinreal IS NULL
       ) THEN 'No' ELSE 'Sí' END
-    FROM ${calculoProyecto(hoy)}
-    WHERE calculo.id = n.idnoconformidad AND n.idnoconformidad = ${idnoconformidad}`.execute(trx);
+    FROM ${calculo(hoy)}
+    WHERE calculo.id = ${sql.ref(`n.${clave}`)} AND ${sql.ref(`n.${clave}`)} = ${id}`.execute(trx);
 }
 
 /**

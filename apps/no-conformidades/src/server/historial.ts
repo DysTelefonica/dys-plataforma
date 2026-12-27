@@ -48,6 +48,37 @@ const CAMPOS = {
   CodConcesionAsociada: "valor",
 } as const;
 
+/** Los de una NC de auditoría (NCAuditoria.cls:1093-1119). */
+const CAMPOS_AUDITORIA = {
+  ID: "valor",
+  IDAuditoria: "valor",
+  FechaApertura: "fecha",
+  Numero: "valor",
+  DESCRIPCION: "valor",
+  CAUSARAIZ: "valor",
+  ACCIONCORRECTIVA: "valor",
+  CORRECCION: "valor",
+  FECHACIERRE: "fecha",
+  FPREVCIERRE: "fecha",
+  RESPONSABLEIMPLANTACION: "valor",
+  RequiereControlEficacia: "valor",
+  ControlEficacia: "valor",
+  FechaControlEficacia: "fecha",
+  FechaPrevistaControlEficacia: "fecha",
+  ResultadoControlEficacia: "valor",
+  ConformeControlEficacia: "valor",
+  RequiereAccionCorrectiva: "valor",
+  MotivoNoAccionCorrectiva: "valor",
+  Tipo: "valor",
+  PuntoNorma: "valor",
+  ESTADO: "valor",
+  Borrado: "siNo",
+  MotivoBorrado: "valor",
+  Notas: "valor",
+  Cerrada: "valor",
+  MotivoNoRequiereControlEficacia: "valor",
+} as const;
+
 /** Los de una acción correctiva (ACProyecto.cls:698-720) y los de una tarea (ARProyecto.cls:307-329). */
 const CAMPOS_ACCION = {
   IDAccionCorrectiva: "valor",
@@ -82,13 +113,12 @@ const CAMPOS_REPLANIFICACION = {
   Observaciones: "valor",
 } as const;
 
-type Campo = keyof typeof CAMPOS;
-type Columna = Lowercase<Campo>;
-const NOMBRES = Object.keys(CAMPOS) as Campo[];
-const columnaDe = (campo: Campo) => campo.toLowerCase() as Columna;
-
-/** Una NC de proyecto como la necesita su histórico; las fechas, AAAA-MM-DD. */
-export type FilaNc = Record<Columna, string | number | null>;
+/** Una NC como la necesita su histórico; las fechas, AAAA-MM-DD. */
+export type FilaNc = Record<Lowercase<keyof typeof CAMPOS>, string | number | null>;
+export type FilaNcAuditoria = Record<
+  Lowercase<keyof typeof CAMPOS_AUDITORIA>,
+  string | number | null
+>;
 /** Una acción o una tarea como las da `to_jsonb`: la fecha, AAAA-MM-DD, puede llevar detrás la hora. */
 export type FilaAccion = Record<Lowercase<keyof typeof CAMPOS_ACCION>, string | number | null>;
 export type FilaTarea = Record<Lowercase<keyof typeof CAMPOS_TAREA>, string | number | null>;
@@ -97,32 +127,41 @@ export type FilaReplanificacion = Record<
   string | null
 >;
 
-/**
- * La NC, bloqueada hasta que acabe la transacción; `undefined` si no existe. Se lee antes de cambiarla y, para el
- * histórico, otra vez después.
- */
-export async function leerNcBloqueada(
+async function leerBloqueada<F>(
   trx: Transaction<Database>,
-  idnoconformidad: number,
-): Promise<FilaNc | undefined> {
-  const columnas = NOMBRES.map((campo) => {
-    const columna = columnaDe(campo);
+  tabla: string,
+  clave: string,
+  campos: Record<string, Tipo>,
+  id: number,
+): Promise<F | undefined> {
+  const columnas = Object.entries(campos).map(([campo, tipo]) => {
+    const columna = campo.toLowerCase();
     const guardada = sql.ref(`n.${columna}`);
     // La columna existe, pero el Access no la escribe: el código sale de la NC a la que está vinculada.
     const valor =
       campo === "CodigoNoConformidadAsociada"
         ? sql`(SELECT o.codigonoconformidad FROM noconformidades_legacy.tbnoconformidades o
             WHERE o.idnoconformidad = n.idncasociada)`
-        : CAMPOS[campo] === "fecha"
+        : tipo === "fecha"
           ? dia(guardada)
           : guardada;
     return sql`${valor} AS ${sql.ref(columna)}`;
   });
-  const { rows } = await sql<FilaNc>`
-    SELECT ${sql.join(columnas)} FROM noconformidades_legacy.tbnoconformidades n
-    WHERE n.idnoconformidad = ${idnoconformidad} FOR UPDATE OF n`.execute(trx);
+  const { rows } = await sql<F>`
+    SELECT ${sql.join(columnas)} FROM ${sql.table(`noconformidades_legacy.${tabla}`)} n
+    WHERE ${sql.ref(`n.${clave}`)} = ${id} FOR UPDATE OF n`.execute(trx);
   return rows[0];
 }
+
+/**
+ * La NC, bloqueada hasta que acabe la transacción; `undefined` si no existe. Se lee antes de cambiarla y, para el
+ * histórico, otra vez después.
+ */
+export const leerNcBloqueada = (trx: Transaction<Database>, id: number) =>
+  leerBloqueada<FilaNc>(trx, "tbnoconformidades", "idnoconformidad", CAMPOS, id);
+/** Lo mismo, de una NC de auditoría. */
+export const leerNcAuditoriaBloqueada = (trx: Transaction<Database>, id: number) =>
+  leerBloqueada<FilaNcAuditoria>(trx, "tbnoconformidadesauditoria", "id", CAMPOS_AUDITORIA, id);
 
 type Tipo = "valor" | "siNo" | "fecha";
 type Fila = Record<string, string | number | null>;
@@ -167,6 +206,11 @@ export const textoHistorialNc = (antes: FilaNc | null, despues: FilaNc): string 
     antes,
     despues,
   );
+/** Sea del tipo que sea, el Access la llama «No Conformidad» (FuncionesGenerales.bas:1038-1043). */
+export const textoHistorialNcAuditoria = (
+  antes: FilaNcAuditoria | null,
+  despues: FilaNcAuditoria,
+): string => textoHistorial(CAMPOS_AUDITORIA, "No Conformidad", antes, despues);
 export const textoHistorialAccion = (
   antes: FilaAccion | null,
   despues: FilaAccion,
@@ -195,15 +239,17 @@ export type EntradaHistorial = {
   id: number;
   titulo: string;
   linea: string | null;
+  /** La tabla del histórico: de serie, la de proyecto. */
+  log?: string;
 };
 
 /** La de algo que no es de ninguna NC, como un tipo: el Access deja vacíos los tres identificadores. */
 type EntradaSuelta = Omit<EntradaHistorial, "de" | "id"> & { de?: never; id?: never };
 
-/** Añade una fila al histórico de proyecto. Quien no tiene usuario de red no puede firmarla: 409. */
+/** Añade una fila al histórico. Quien no tiene usuario de red no puede firmarla: 409. */
 export async function anotarHistorial(
   trx: Transaction<Database>,
-  { persona, de = "idnc", id, titulo, linea }: EntradaHistorial | EntradaSuelta,
+  { persona, de = "idnc", id, titulo, linea, log = "tblog" }: EntradaHistorial | EntradaSuelta,
 ): Promise<void> {
   const { rows } = await sql<{ usuariored: string | null }>`
     SELECT usuariored FROM lanzadera_legacy.tbusuariosaplicaciones WHERE id = ${persona}`.execute(
@@ -211,7 +257,8 @@ export async function anotarHistorial(
   );
   const usuario = rows[0]?.usuariored;
   if (!usuario) throw Object.assign(new Error(SIN_USUARIO_DE_RED), { statusCode: 409 });
-  await sql`INSERT INTO noconformidades_legacy.tblog (${sql.ref(de)}, usuario, fecha, titulo, linea)
+  await sql`INSERT INTO ${sql.table(`noconformidades_legacy.${log}`)}
+      (${sql.ref(de)}, usuario, fecha, titulo, linea)
     VALUES (${id ?? null}, ${usuario}, ${ahoraEnMadrid()}, ${titulo}, ${linea || null})`.execute(
     trx,
   );

@@ -103,6 +103,37 @@ test(titulo("VI02"), async ({ page: p, abrirConBase }) => {
   await captura(p, "VI02", "-b-el-mismo-dia");
 });
 
+test(titulo("VI05"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(CALIDAD);
+  await p.goto(`${url}/nc/proyecto/4`);
+  await p.getByRole("link", { name: "Alta NC vinculada" }).click();
+  await expect(campo(p, "Descripción")).toHaveValue("Descripción de prueba de la NC 4.");
+  let enviadas = 0;
+  let seguir = () => {};
+  const espera = new Promise<void>((listo) => {
+    seguir = listo;
+  });
+  await p.route("**/api/nc-proyecto/4/vinculada", async (r) => {
+    if (r.request().method() === "POST") {
+      enviadas++;
+      await espera;
+    }
+    await r.continue();
+  });
+  // Sin tocar nada: llega rellena y se puede grabar así.
+  await boton(p, "Grabar").click();
+  await expect(boton(p, "Grabando…")).toBeDisabled();
+  await expect(boton(p, "Cancelar")).toBeDisabled();
+  const menu = p.getByRole("navigation", { name: "Menú principal de No Conformidades" });
+  await menu.getByRole("link", { name: "Seguimiento" }).first().click();
+  await p.goBack();
+  await expect(cabecera(p, "NC0004")).toBeVisible();
+  await expect(dialogo(p)).toHaveCount(0);
+  seguir();
+  await expect(p.getByText(/^Registro correcto de la NC de Proyecto NC\d{4}/)).toBeVisible();
+  expect(enviadas).toBe(1);
+});
+
 test(titulo("VI03"), async ({ page: p, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
   await p.goto(`${url}/nc/proyecto/15/vinculada`);

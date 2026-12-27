@@ -13,12 +13,14 @@ import { idSchema } from "../shared/nc-proyecto.js";
 import {
   type ColumnasNc,
   columnasDeLaOriginal,
+  columnasDelPlanEditado,
   columnasPropias,
   comprobar,
   DATOS_NO_VALIDOS,
   elegido,
   leerExpedienteElegido,
   leerOpciones,
+  planVaciado,
   TABLA,
 } from "./datos-proyecto.js";
 import type { Database } from "./db.js";
@@ -48,6 +50,9 @@ export const PETICION_NO_VALIDA = "La petición no es válida.";
 export const BORRADA = "Está borrada. Para cambiarla, primero hay que habilitarla.";
 export const SIN_CAMBIOS = "No hay cambios que guardar.";
 
+export const APERTURA_TARDIA =
+  "La fecha de apertura no puede ser posterior a la fecha prevista de cierre";
+
 const CAMPOS = altaProyectoSchema.keyof().options;
 /** Lo guardado en ellos vale, si no se cambia, aunque ya no se ofrezca o nunca haya estado en la lista. */
 const DE_UNA_LISTA: CampoAlta[] = [
@@ -71,6 +76,15 @@ type NcEditable = Pick<EdicionNc, "codigo" | "vinculadaA" | "valores"> & {
   conResultado: boolean;
 };
 
+/** Un «Sí» o un «No» guardado. El Access no distingue mayúsculas al compararlo. */
+export const siNo = (columna: RawBuilder<unknown>) => sql`CASE lower(${columna})
+  WHEN 'sí' THEN 'Sí' WHEN 'no' THEN 'No' ELSE ${texto(columna)} END`;
+
+/** El control de eficacia de «n» ya tiene algo del resultado. */
+export const CON_RESULTADO = sql<boolean>`(n.fechacontroleficacia IS NOT NULL
+  OR coalesce(n.resultadocontroleficacia, '') <> ''
+  OR coalesce(n.conformecontroleficacia, '') <> '')`;
+
 /** «n» es la NC y «f», de donde salen los datos que una vinculada toma de su original, como en la ficha. */
 async function leerEditable(db: Kysely<Database>, id: number): Promise<NcEditable | undefined> {
   const { rows } = await sql<NcEditable>`
@@ -80,8 +94,7 @@ async function leerEditable(db: Kysely<Database>, id: number): Promise<NcEditabl
       ${dia(sql`o.fechaapertura`)} AS "aperturaOriginal",
       -- El Access lo recalcula y lo guarda al abrir la ficha (Form_FormNCProyectoGeneral.cls:610).
       ${dia(sql`calculo.fprevcierre`)} AS "cierrePrevisto",
-      (n.fechacontroleficacia IS NOT NULL OR coalesce(n.resultadocontroleficacia, '') <> ''
-        OR coalesce(n.conformecontroleficacia, '') <> '') AS "conResultado",
+      ${CON_RESULTADO} AS "conResultado",
       json_build_object(
         'idExpediente', n.idexpediente,
         'descripcion', ${texto(sql`n.descripcion`)},
@@ -92,10 +105,7 @@ async function leerEditable(db: Kysely<Database>, id: number): Promise<NcEditabl
         'entidadResponsable', ${texto(sql`f.entidadresponsable`)},
         'responsableCalidad', ${texto(sql`n.responsablecalidad`)},
         'jefeProyecto', ${texto(sql`n.responsabletelefonica`)},
-        -- El Access no distingue mayúsculas al compararlo.
-        'requiereControlEficacia', CASE lower(f.requierecontroleficacia)
-          WHEN 'sí' THEN 'Sí' WHEN 'no' THEN 'No'
-          ELSE ${texto(sql`f.requierecontroleficacia`)} END,
+        'requiereControlEficacia', ${siNo(sql`f.requierecontroleficacia`)},
         'fechaPrevistaControlEficacia', ${texto(dia(sql`f.fechaprevistacontroleficacia`))},
         'controlEficacia', ${texto(sql`f.controleficacia`)},
         -- El motivo es siempre el suyo (Form_FormNCProyectoGeneral.cls:670-678).
@@ -133,7 +143,7 @@ export const cambiada = <T extends object>(
 
 /**
  * El 409 de lo que ha cambiado otra persona: quién y cuándo, según lo último del histórico, y lo que hay `ahora`. `cual`
- * es el identificador en `de` o la condición que cumplen sus entradas, «l».
+ * es el identificador en `de` o la condición que cumplen sus entradas, «l», en `log`, que de serie es el de proyecto.
  */
 export async function conflicto<T extends object>(
   db: Kysely<Database>,
@@ -141,12 +151,13 @@ export async function conflicto<T extends object>(
   ahora: T,
   de: EntradaHistorial["de"] = "idnc",
   que = QUE[de],
+  log = "tblog",
 ): Promise<Cambiada<T>> {
   const suyas = typeof cual === "number" ? sql`${sql.ref(`l.${de}`)} = ${cual}` : cual;
   const { rows } = await sql<{ quien: string | null; cuando: string | null }>`
     SELECT nullif(${nombreDe(sql`l.usuario`)}, '') AS quien,
       to_char(l.fecha, 'YYYY-MM-DD"T"HH24:MI:SS') AS cuando
-    FROM noconformidades_legacy.tblog l WHERE ${suyas}
+    FROM ${sql.table(`noconformidades_legacy.${log}`)} l WHERE ${suyas}
     ORDER BY l.fecha DESC NULLS LAST, l.idlog DESC LIMIT 1`.execute(db);
   const { quien, cuando } = rows[0] ?? { quien: null, cuando: null };
   return cambiada(ahora, que, quien, cuando);
@@ -169,14 +180,14 @@ function preparar(
   expediente: Awaited<ReturnType<typeof leerExpedienteElegido>>,
 ): { fila: ColumnasNc } | { campos: RechazoAlta["campos"] } {
   const { campos, calidad, jefe } = comprobar(peticion, opciones, expediente);
+  const valores = Object.fromEntries(CAMPOS.map((c) => [c, leido(peticion, c)])) as ValoresNc;
   for (const campo of DE_UNA_LISTA) {
     if (!cambia(campo) && leido(peticion, campo) !== "") delete campos[campo];
   }
   // OP:222-229: siempre, aunque la fecha no se cambie.
   const apertura = elegido(peticion, "fechaApertura");
   if (apertura && cierrePrevisto && apertura > cierrePrevisto) {
-    campos.fechaApertura =
-      "La fecha de apertura no puede ser posterior a la fecha prevista de cierre";
+    campos.fechaApertura = APERTURA_TARDIA;
   }
   if (vinculadaA) {
     // OP:234-260.
@@ -187,17 +198,11 @@ function preparar(
     const suyos: CampoAlta[] = CAMPOS_VINCULADA;
     for (const campo of CAMPOS) if (!suyos.includes(campo)) delete campos[campo];
   } else if (conResultado && peticion.requiereControlEficacia === "Sí") {
-    const vaciado = (campo: "fechaPrevistaControlEficacia" | "controlEficacia") =>
-      actuales[campo] && leido(peticion, campo) === "";
-    if (vaciado("fechaPrevistaControlEficacia")) {
-      campos.fechaPrevistaControlEficacia = "Ponga la fecha prevista";
-    }
-    if (vaciado("controlEficacia")) campos.controlEficacia = "Escriba en qué consiste el control";
+    Object.assign(campos, planVaciado(actuales, valores));
   }
   if (!expediente || Object.keys(campos).length > 0) return { campos };
 
   const cambiaExpediente = cambia("idExpediente");
-  const valores = Object.fromEntries(CAMPOS.map((c) => [c, leido(peticion, c)])) as ValoresNc;
   // Lo que no se ha cambiado se queda como está, con los saltos y espacios que tuviera.
   for (const campo of TEXTOS) if (!cambia(campo)) valores[campo] = actuales[campo];
   if (calidad) valores.responsableCalidad = calidad.valor;
@@ -214,16 +219,9 @@ function preparar(
     ...(cambiaExpediente && { juridicaexp: expediente.juridicas || null }),
   };
   if (vinculadaA) return { fila };
-  Object.assign(fila, columnasDeLaOriginal(valores));
-  if (valores.requiereControlEficacia === "No") {
-    fila.fechacontroleficacia = null;
-    fila.resultadocontroleficacia = null;
-    fila.conformecontroleficacia = null;
-  } else if (!cambia("requiereControlEficacia")) {
-    // OP:503-513: el motivo solo se vacía al pasar a «Sí».
-    delete fila.motivonorequierecontroleficacia;
-  }
-  return { fila };
+  // OP:503-513.
+  const plan = columnasDelPlanEditado(valores, cambia("requiereControlEficacia"));
+  return { fila: { ...fila, ...columnasDeLaOriginal(valores, plan) } };
 }
 
 export type Respuesta = { estado: number; cuerpo: object };

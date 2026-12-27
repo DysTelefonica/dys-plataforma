@@ -21,6 +21,7 @@ import {
   avisoSigueCerrada,
   comprobarFichero,
   conflictoDe,
+  fraseAlEliminar,
   fraseEstado,
   impedimento,
   opcionesResponsable,
@@ -386,7 +387,7 @@ function Eliminar<G extends { valores: Record<string, string> }>({
           data,
           (respuesta) => {
             cerrar();
-            avisar({ hecho, ademas: fraseEstado(respuesta) });
+            avisar({ hecho, ademas: fraseAlEliminar(respuesta) });
           },
           (error) => {
             setRechazo({ error, antes: data });
