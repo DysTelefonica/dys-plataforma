@@ -1,11 +1,68 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { TIPOS_AUDITORIA } from "../shared/auditorias";
+import { type Auditorias as Lista, TIPOS_AUDITORIA } from "../shared/auditorias";
 import { ErrorApi, fetchAuditorias } from "./api";
 import { Celda } from "./BuscarTabla";
+import { ListaDocumentos } from "./Detalle";
 import { fecha } from "./definir-busqueda";
 import { Proximamente } from "./Proximamente";
 import { SesionCaducada } from "./SesionCaducada";
+
+function Fila({ auditoria: a }: { auditoria: Lista["items"][number] }) {
+  const [abierto, setAbierto] = useState(false);
+  const n = a.documentos.length;
+  const id = `documentos-${a.id}`;
+  return (
+    <>
+      <tr>
+        <td>
+          <b>{a.nombre}</b>
+        </td>
+        <Celda rotulo="Tipo" valor={a.tipo} />
+        <Celda rotulo="Inicio" valor={fecha(a.inicio)} />
+        <Celda rotulo="Fin" valor={fecha(a.fin)} />
+        <td data-l="No conformidades">
+          {a.noConformidades > 0 ? (
+            <Link
+              to={`/nc-auditoria?auditoria=${a.id}`}
+              aria-label={`Ver (${a.noConformidades}) de ${a.nombre}`}
+            >
+              Ver ({a.noConformidades})
+            </Link>
+          ) : (
+            "Ninguna"
+          )}
+        </td>
+        <td data-l="Documentos">
+          {n > 0 ? (
+            <button
+              type="button"
+              className="ver"
+              aria-expanded={abierto}
+              aria-controls={abierto ? id : undefined}
+              aria-label={`${abierto ? "Ocultar" : "Ver"} (${n}) documentos de ${a.nombre}`}
+              onClick={() => setAbierto(!abierto)}
+            >
+              {abierto ? "Ocultar" : "Ver"} ({n})
+            </button>
+          ) : (
+            "Ninguno"
+          )}
+        </td>
+      </tr>
+      {abierto && (
+        <tr>
+          <td className="con-detalle" colSpan={6}>
+            <div className="detalle" id={id}>
+              <ListaDocumentos base="nc-auditoria" documentos={a.documentos} />
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
 
 /** «Buscar auditorías». El año y el tipo van en la dirección. */
 export function Auditorias({ caducada }: { caducada: boolean }) {
@@ -95,27 +152,7 @@ export function Auditorias({ caducada }: { caducada: boolean }) {
               </thead>
               <tbody>
                 {data.items.map((a) => (
-                  <tr key={a.id}>
-                    <td>
-                      <b>{a.nombre}</b>
-                    </td>
-                    <Celda rotulo="Tipo" valor={a.tipo} />
-                    <Celda rotulo="Inicio" valor={fecha(a.inicio)} />
-                    <Celda rotulo="Fin" valor={fecha(a.fin)} />
-                    <td data-l="No conformidades">
-                      {a.noConformidades > 0 ? (
-                        <Link
-                          to={`/nc-auditoria?auditoria=${a.id}`}
-                          aria-label={`Ver (${a.noConformidades}) de ${a.nombre}`}
-                        >
-                          Ver ({a.noConformidades})
-                        </Link>
-                      ) : (
-                        "Ninguna"
-                      )}
-                    </td>
-                    <Celda rotulo="Documentos" valor={String(a.documentos)} />
-                  </tr>
+                  <Fila key={a.id} auditoria={a} />
                 ))}
               </tbody>
             </table>
