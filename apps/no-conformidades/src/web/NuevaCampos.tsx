@@ -61,8 +61,12 @@ export function Campo({
       poner({ [campo]: e.target.value }),
   };
   let control: ReactNode;
-  if (tipo === "lineas") control = <textarea {...comunes} />;
-  else if (opciones) {
+  if (tipo === "lineas") {
+    // Al enfocarlo, el navegador solo se asegura de que se vea el cursor: así tampoco lo tapa la barra de grabar.
+    control = (
+      <textarea {...comunes} onFocus={(e) => e.target.scrollIntoView({ block: "nearest" })} />
+    );
+  } else if (opciones) {
     control = (
       <select {...comunes}>
         <option value="">Elija…</option>
