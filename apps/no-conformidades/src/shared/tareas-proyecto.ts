@@ -6,7 +6,9 @@ import type { Cambiada, NcGuardada } from "./edicion-proyecto.js";
 /*
  * Las tareas de una acción correctiva de una no conformidad de proyecto. `POST /api/nc-proyecto/:id/acciones/:accion/tareas`
  * lleva los seis campos y responde 201 con `TareaCreada`; `PUT /api/nc-proyecto/:id/tareas/:tarea`, la `base`, los
- * `valores` y el `motivo`, y responde 200 con `NcGuardada`.
+ * `valores` y el `motivo`, y responde 200 con `NcGuardada`. Las dos van como JSON o, para adjuntar a la vez la evidencia,
+ * como `multipart/form-data`: `datos`, ese mismo JSON; `evidencia`, el fichero, y `tituloEvidencia`, su título, que si no
+ * llega es el nombre del fichero sin extensión.
  */
 
 /** AAAA-MM-DD, de un día que existe, o "". */
@@ -70,7 +72,7 @@ export const MENSAJES_TAREA: Record<CampoTarea, string> = {
 /** El 400: un mensaje por cada campo que falta o no vale. `evidencia` es el documento que pide una tarea terminada. */
 export type RechazoTarea = {
   error: string;
-  campos: Partial<Record<CampoTarea | "evidencia" | "motivo", string>>;
+  campos: Partial<Record<CampoTarea | "evidencia" | "tituloEvidencia" | "motivo", string>>;
 };
 /** El 201: la tarea creada y los estados de su NC. */
 export type TareaCreada = { id: number; numero: number } & NcGuardada;

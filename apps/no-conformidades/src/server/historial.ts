@@ -183,6 +183,10 @@ export const textoHistorialReplanificacion = (
   verbo?: "Eliminación",
 ): string => textoHistorial(CAMPOS_REPLANIFICACION, "Replanificación", null, fila, verbo);
 
+/** El cambio de título de un documento, que el Access no anota (D-42). */
+export const textoHistorialDocumento = (antes: string, despues: string): string =>
+  textoHistorial({ Documento: "valor" }, "Documento", { documento: antes }, { documento: despues });
+
 export type EntradaHistorial = {
   /** El identificador, en la Lanzadera, de quien hace el cambio. */
   persona: number;

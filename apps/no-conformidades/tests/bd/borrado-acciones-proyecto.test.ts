@@ -8,6 +8,7 @@ import { createDb, type Database } from "../../src/server/db.js";
 import { sembrar } from "../../src/server/seed-datos.js";
 import { type FichaNc, fichaNcSchema } from "../../src/shared/ficha-proyecto.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
+import { enOrden } from "./orden.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 type Fila = Record<string, unknown>;
@@ -286,32 +287,6 @@ const cambiada = (que: string, quien: string | null, ahora: object) => ({
   ...ahora,
 });
 
-/** Lanza las escrituras con algo bloqueado, cada una cuando la anterior ya espera: se atienden en ese orden. */
-const enOrden = async (
-  bloquear: (trx: Transaction<Database>) => Promise<unknown>,
-  escrituras: (() => ReturnType<typeof llamar>)[],
-) => {
-  const { lanzadas } = await db.transaction().execute(async (trx) => {
-    await bloquear(trx);
-    const peticiones: ReturnType<typeof llamar>[] = [];
-    for (const escritura of escrituras) {
-      peticiones.push(escritura());
-      await expect
-        .poll(
-          // Fuera de la transacción: dentro, esa vista no se actualiza.
-          async () =>
-            (
-              await sql<{ n: number }>`SELECT count(*)::int AS n FROM pg_stat_activity
-                WHERE datname = current_database() AND wait_event_type = 'Lock'`.execute(db)
-            ).rows[0]?.n,
-          { timeout: 20_000 },
-        )
-        .toBe(peticiones.length);
-    }
-    return { lanzadas: Promise.all(peticiones) };
-  });
-  return lanzadas;
-};
 const bloquearNc = (id: number) => (trx: Transaction<Database>) =>
   sql`SELECT 1 FROM noconformidades_legacy.tbnoconformidades
     WHERE idnoconformidad = ${id} FOR UPDATE`.execute(trx);
@@ -480,7 +455,7 @@ describe("borrar una tarea", () => {
   it("si otra persona la edita antes, no se borra y se dice quién; si la edita después, ya no está", async () => {
     const editada = await conTarea();
     const { huella } = await edicion(editada.id, "tareas", editada.tarea);
-    const [guardada, borrado] = await enOrden(bloquearNc(editada.id), [
+    const [guardada, borrado] = await enOrden(db, bloquearNc(editada.id), [
       () => editarTarea(editada.id, editada.tarea, { notas: "Otra" }, { sub: "4" }),
       () => borrarTarea(editada.id, editada.tarea, { huella }),
     ]);
@@ -498,7 +473,7 @@ describe("borrar una tarea", () => {
     expect(suya).toMatchObject([{ notas: "Otra" }]);
 
     const borrada = await conTarea();
-    const [primero, segundo] = await enOrden(bloquearNc(borrada.id), [
+    const [primero, segundo] = await enOrden(db, bloquearNc(borrada.id), [
       () => borrarTarea(borrada.id, borrada.tarea),
       () => editarTarea(borrada.id, borrada.tarea, { notas: "Otra" }, { sub: "4" }),
     ]);
@@ -876,7 +851,7 @@ describe.each<
         documento: await documento(suyo),
       });
       const editada = await leida();
-      const [guardada, rechazado] = await enOrden(bloquearNc(editada.ids.id), [
+      const [guardada, rechazado] = await enOrden(db, bloquearNc(editada.ids.id), [
         () => editarTarea(editada.ids.id, editada.ids.tarea, valores, { sub: "4" }),
         () => borrar(editada.ids, { huella: editada.huella }),
       ]);
@@ -895,7 +870,7 @@ describe.each<
       expect(quedan.replanificaciones).toHaveLength(replanificaciones);
 
       const borrada = await leida();
-      const [hecho, tarde] = await enOrden(bloquearNc(borrada.ids.id), [
+      const [hecho, tarde] = await enOrden(db, bloquearNc(borrada.ids.id), [
         () => borrar(borrada.ids, { huella: borrada.huella }),
         () => editarTarea(borrada.ids.id, borrada.ids.tarea, valores, { sub: "4" }),
       ]);
