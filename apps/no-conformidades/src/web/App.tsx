@@ -14,6 +14,7 @@ import { Menu } from "./Menu";
 import { Nueva } from "./Nueva";
 import { Seguimiento } from "./Seguimiento";
 import { SesionCaducada } from "./SesionCaducada";
+import { Vinculada } from "./Vinculada";
 
 const soloCalidad = (titulo: string, texto: string) => (
   <>
@@ -26,6 +27,10 @@ const soloCalidad = (titulo: string, texto: string) => (
 const SOLO_CALIDAD = soloCalidad(
   "Auditorías",
   "Las auditorías solo las ven Calidad y los administradores.",
+);
+const EDICION_SOLO_CALIDAD = soloCalidad(
+  "Edición de no conformidad de proyecto",
+  "Solo Calidad y los administradores cambian no conformidades.",
 );
 const ALTA_SOLO_CALIDAD = soloCalidad(
   "Alta de no conformidad de proyecto",
@@ -56,6 +61,16 @@ export function App() {
               />
               <Route path="/proyecto" element={<Buscar me={me} caducada={caducada} />} />
               <Route path="/proyecto/:id" element={<Ficha me={me} caducada={caducada} />} />
+              <Route
+                path="/proyecto/:id/editar"
+                element={
+                  tecnico ? EDICION_SOLO_CALIDAD : <Ficha me={me} caducada={caducada} editando />
+                }
+              />
+              <Route
+                path="/proyecto/:id/vinculada"
+                element={tecnico ? ALTA_SOLO_CALIDAD : <Vinculada me={me} caducada={caducada} />}
+              />
               <Route
                 path="/seguimiento"
                 element={

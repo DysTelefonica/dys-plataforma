@@ -2,11 +2,16 @@ import {
   type AltaProyecto,
   altaProyectoSchema,
   type CampoAlta,
+  DETECTADO_POR,
+  ENTIDADES_RESPONSABLES,
   type ExpedienteElegible,
   MENSAJES_ALTA,
+  type OpcionesAlta,
   type PersonaElegible,
   type RechazoAlta,
+  textoDetectadoPor,
 } from "../shared/alta-proyecto";
+import { iguales } from "./definir-busqueda";
 
 /* Las reglas del formulario del alta, sin nada de React. */
 
@@ -18,13 +23,33 @@ export type DatosAlta = { valores: ValoresAlta; errores: ErroresAlta };
 /** En el orden en que se rellenan. */
 export const CAMPOS_ALTA = Object.keys(MENSAJES_ALTA) as CampoAlta[];
 
+/** Como se llama cada uno en el formulario. */
+export const ETIQUETAS: Record<CampoAlta, string> = {
+  idExpediente: "Expediente",
+  descripcion: "Descripción",
+  causa: "Causa raíz y análisis",
+  idTipo: "Tipología",
+  fechaApertura: "Fecha de apertura",
+  detectadoPor: "Detectado por",
+  entidadResponsable: "Entidad responsable",
+  responsableCalidad: "Responsable de Calidad",
+  jefeProyecto: "Jefe de proyecto",
+  requiereControlEficacia: "¿Requiere control de eficacia?",
+  fechaPrevistaControlEficacia: "Fecha prevista del control de eficacia",
+  controlEficacia: "Control de eficacia",
+  motivoNoRequiereControlEficacia: "Motivo de que no lo requiera",
+  vehiculo: "Vehículo",
+  concesion: "Condor",
+};
+
 // `sv-SE` da la fecha como AAAA-MM-DD.
 const DIA_EN_MADRID = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" });
+export const hoyEnMadrid = (): string => DIA_EN_MADRID.format(new Date());
 
 /** Todo vacío, con la apertura de hoy. */
 export const valoresIniciales = (): ValoresAlta => ({
   ...(Object.fromEntries(CAMPOS_ALTA.map((c) => [c, ""])) as ValoresAlta),
-  fechaApertura: DIA_EN_MADRID.format(new Date()),
+  fechaApertura: hoyEnMadrid(),
 });
 
 /** Lo que se envía, o todo lo que falta o no vale, con las reglas y los mensajes del servidor. */
@@ -42,9 +67,10 @@ export function comprobarAlta(valores: ValoresAlta): { alta?: AltaProyecto; erro
 export function cambiarAlta(
   { valores, errores }: DatosAlta,
   cambios: Partial<ValoresAlta>,
+  comprobar: (valores: ValoresAlta) => { errores: ErroresAlta } = comprobarAlta,
 ): DatosAlta {
   const nuevos = { ...valores, ...cambios };
-  const siguen = comprobarAlta(nuevos).errores;
+  const siguen = comprobar(nuevos).errores;
   return {
     valores: nuevos,
     errores: Object.fromEntries(
@@ -91,6 +117,35 @@ export function cambioDeControl(v: ValoresAlta, a: CambioControl["a"]): CambioCo
         ? "Ya existen datos del Control de Eficacia. Al cambiar a «No» se perderán. ¿Continuar?"
         : undefined,
   };
+}
+
+export type Opcion = { valor: string | number; texto: string };
+/** Las de cada campo que se elige de una lista. */
+export type Listas = Partial<Record<CampoAlta, Opcion[]>>;
+
+const personas = (xs: PersonaElegible[]) => xs.map((p) => ({ valor: p.valor, texto: p.nombre }));
+
+/** Lo guardado que ya no se ofrece se ofrece también, como valor actual: se puede dejar. */
+export function listas(
+  { tipos, calidad, jefes }: OpcionesAlta,
+  actuales?: Partial<ValoresAlta>,
+): Listas {
+  const deHoy: Listas = {
+    idTipo: tipos.map((t) => ({ valor: t.id, texto: t.nombre })),
+    detectadoPor: DETECTADO_POR.map((valor) => ({ valor, texto: textoDetectadoPor(valor) })),
+    entidadResponsable: iguales(ENTIDADES_RESPONSABLES),
+    responsableCalidad: personas(calidad),
+    jefeProyecto: personas(jefes),
+  };
+  const conActual = ([campo, opciones]: [string, Opcion[]]) => {
+    const actual = actuales?.[campo as CampoAlta];
+    if (!actual || opciones.some((o) => String(o.valor) === actual)) return [campo, opciones];
+    // Un usuario de red puede estar guardado con otras mayúsculas.
+    const parecida = opciones.find((o) => String(o.valor).toLowerCase() === actual.toLowerCase());
+    const texto = parecida?.texto ?? (campo === "idTipo" ? `Tipo ${actual}` : actual);
+    return [campo, [{ valor: actual, texto: `${texto} (valor actual)` }, ...opciones]];
+  };
+  return Object.fromEntries(Object.entries(deHoy).map(conActual));
 }
 
 /** «NEMOTÉCNICO (CÓDIGO)». */

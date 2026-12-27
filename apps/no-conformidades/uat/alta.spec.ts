@@ -1,5 +1,15 @@
 import { expect, type Page, type Request } from "@playwright/test";
 import { captura, testQueEscribe as test, titulo } from "./ayudas.js";
+import {
+  boton,
+  buscar,
+  campo,
+  dialogo,
+  elegido,
+  recorrerHastaGrabar,
+  resumen,
+  sinDesplazamiento,
+} from "./formulario.js";
 
 // Los expedientes y las personas son los de la semilla. El código de cada alta se lee de la respuesta.
 const CALIDAD = {
@@ -14,29 +24,14 @@ const TITULO = "Alta de no conformidad de proyecto";
 const UNO = "PRUEBA UNO (EXP-PRUEBA-01)";
 const DOS = "PRUEBA DOS (EXP-PRUEBA-02)";
 
-/** Por su etiqueta, con el asterisco o sin él; una sección puede llamarse igual. */
-const campo = (p: Page, etiqueta: string) =>
-  p
-    .locator("input, select, textarea")
-    .and(p.getByLabel(new RegExp(`^\\s*${etiqueta}\\s*\\*?\\s*$`)));
-const boton = (p: Page, nombre: string) => p.getByRole("button", { name: nombre, exact: true });
 const cabecera = (p: Page) => p.getByRole("heading", { level: 1, name: TITULO });
-const dialogo = (p: Page) => p.getByRole("dialog");
-const elegido = (p: Page) => p.locator("main dl.datos");
-const resumen = (p: Page) => p.getByRole("region", { name: /^No se ha grabado/ });
 const menu = (p: Page) => p.getByRole("navigation", { name: "Menú principal de No Conformidades" });
 const esAlta = (r: Request) => r.method() === "POST" && r.url().endsWith("/api/nc-proyecto");
-const sinDesplazamiento = async (p: Page, ancho: number) =>
-  expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(ancho);
 
 async function abrirAlta(p: Page, url: string) {
   await p.goto(`${url}/nc/nueva`);
   await expect(cabecera(p)).toBeVisible();
   await expect(campo(p, "Buscar expediente")).toBeVisible();
-}
-async function buscar(p: Page, texto: string) {
-  await campo(p, "Buscar expediente").fill(texto);
-  await campo(p, "Buscar expediente").press("Enter");
 }
 /** Lo obligatorio, con el primer expediente; falta decir si requiere control de eficacia. */
 async function rellenar(p: Page, descripcion: string) {
@@ -409,26 +404,7 @@ test(titulo("AL09"), async ({ page: p, abrirConBase }) => {
     await captura(p, "AL09", `-${ancho}-b-errores`);
 
     // Desde el resumen hasta «Grabar», con el tabulador.
-    const foco = p.locator(":focus");
-    const barra = p.locator(".barra");
-    for (let paso = 0; ; paso++) {
-      expect(paso).toBeLessThan(60);
-      await p.keyboard.press("Tab");
-      // El botón del calendario lo pinta el navegador dentro del campo de fecha, y `:focus` no lo ve.
-      if ((await foco.count()) === 0) {
-        expect(await p.evaluate(() => document.activeElement?.getAttribute("type"))).toBe("date");
-        continue;
-      }
-      const enBarra = (await barra.locator(":focus").count()) > 0;
-      await expect(foco).toHaveCSS("outline-style", "solid");
-      await expect(foco).toBeInViewport();
-      if (!enBarra) {
-        const control = await foco.boundingBox();
-        const tapa = await barra.boundingBox();
-        expect((control?.y ?? 0) + (control?.height ?? 0)).toBeLessThanOrEqual(tapa?.y ?? 0);
-      }
-      if (await boton(p, "Grabar").evaluate((b) => b === document.activeElement)) break;
-    }
+    await recorrerHastaGrabar(p);
     await captura(p, "AL09", `-${ancho}-c-barra`);
   }
 });

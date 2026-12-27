@@ -1,0 +1,34 @@
+[
+  {
+    "id": "VI01",
+    "area": "Alta vinculada",
+    "audiencia": "usuario",
+    "titulo": "Alta vinculada completa",
+    "criterio": "DADA la ficha de una no conformidad, CUANDO se da de alta otra vinculada con otro expediente, ENTONCES se ve antes lo que se copia y las personas del expediente, y al grabar se vuelve a la lista con «Registro correcto de la NC de Proyecto … asociada con la NC …» y un enlace que abre la nueva.",
+    "ref": "NC-039 y 058; src/web/Vinculada.tsx"
+  },
+  {
+    "id": "VI02",
+    "area": "Errores",
+    "audiencia": "usuario",
+    "titulo": "Con una fecha anterior a la de la original",
+    "criterio": "DADA el alta de una vinculada, CUANDO la fecha de apertura es anterior a la de la original, ENTONCES no se envía nada y se dice cuál es esa fecha; con la misma fecha se puede, y al salir con cambios se pregunta.",
+    "ref": "src/web/reglas-vinculada.ts"
+  },
+  {
+    "id": "VI03",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "titulo": "La original está borrada",
+    "criterio": "DADA una no conformidad borrada, CUANDO se abre el alta de una vinculada a ella, ENTONCES se dice que primero hay que habilitarla, sin formulario y con un enlace para volver.",
+    "ref": "src/web/Vinculada.tsx"
+  },
+  {
+    "id": "VI04",
+    "area": "Accesibilidad",
+    "audiencia": "usuario",
+    "titulo": "En el móvil y con el teclado",
+    "criterio": "DADA el alta vinculada a 390, 768 y 1366 píxeles, CUANDO se recorre con el tabulador, ENTONCES nada se sale por los lados, el foco se ve y la barra de abajo nunca lo tapa.",
+    "ref": "src/web/styles.css"
+  }
+]

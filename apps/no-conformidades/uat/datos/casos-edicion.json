@@ -1,0 +1,82 @@
+[
+  {
+    "id": "EA01",
+    "area": "Edición",
+    "audiencia": "usuario",
+    "titulo": "Edición corriente",
+    "criterio": "DADA la ficha de una no conformidad, CUANDO una persona de Calidad la edita, cambia el expediente y graba, ENTONCES vuelve a la ficha con «Registro correcto de la NC de Proyecto» y su código, y la ficha y la lista enseñan lo nuevo; sin cambios, lee «No hay cambios que guardar.» y no se envía nada.",
+    "ref": "NC-054 y 053; src/web/Edicion.tsx"
+  },
+  {
+    "id": "EA02",
+    "area": "Edición",
+    "audiencia": "usuario",
+    "titulo": "Una antigua a la que le faltan datos",
+    "criterio": "DADA una no conformidad sin responsable de Calidad ni motivo y con valores que ya no se ofrecen, CUANDO se abre, ENTONCES un aviso en calma dice lo que falta, se propone el responsable del expediente y nada sale en rojo; al grabar, el mensaje sale junto a su campo, y lo antiguo se conserva.",
+    "ref": "src/web/reglas-edicion.ts"
+  },
+  {
+    "id": "EA03",
+    "area": "Conflicto",
+    "audiencia": "usuario",
+    "titulo": "Dos personas a la vez",
+    "criterio": "DADA una edición abierta, CUANDO otra persona guarda antes, ENTONCES se dice quién y a qué hora sin perder lo escrito; al traer los cambios, lo no tocado toma el valor nuevo y lo que han cambiado las dos se conserva con lo de la otra persona al lado; un segundo conflicto se resuelve igual y después se graba.",
+    "ref": "src/web/reglas-edicion.ts, src/web/Edicion.tsx"
+  },
+  {
+    "id": "EA04",
+    "area": "Vinculadas",
+    "audiencia": "usuario",
+    "titulo": "Editar una vinculada",
+    "criterio": "DADA una vinculada, CUANDO se edita, ENTONCES un aviso enlaza con la original, lo que es de ella se ve sin poder cambiarlo y el jefe de proyecto cambia solo con el expediente.",
+    "ref": "NC-058; src/web/Edicion.tsx"
+  },
+  {
+    "id": "EA05",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "titulo": "Una borrada no se edita",
+    "criterio": "DADA una no conformidad borrada, CUANDO se abre su ficha o la dirección de su edición, ENTONCES no hay formulario y se dice que primero hay que habilitarla.",
+    "ref": "src/web/Edicion.tsx"
+  },
+  {
+    "id": "EA06",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "titulo": "Un técnico no edita",
+    "criterio": "DADO un técnico, CUANDO abre una ficha, ENTONCES no tiene «Editar» ni «Alta NC vinculada», y si escribe sus direcciones lee que son solo para Calidad y los administradores.",
+    "ref": "src/web/App.tsx, src/web/Ficha.tsx"
+  },
+  {
+    "id": "EA07",
+    "area": "Control de eficacia",
+    "audiencia": "usuario",
+    "titulo": "De «Sí» a «No» y al revés",
+    "criterio": "DADA una no conformidad con el control de eficacia descrito, CUANDO se pasa a «No» y se graba, ENTONCES se pregunta antes de perderlo y se puede volver atrás; y si al grabar se cierra o se reabre, se dice como en el Access.",
+    "ref": "NC-055 y 064; src/web/reglas-edicion.ts"
+  },
+  {
+    "id": "EA08",
+    "area": "Salir",
+    "audiencia": "usuario",
+    "titulo": "Salir con cambios sin grabar",
+    "criterio": "DADA una edición con algo escrito, CUANDO se pulsa «Cancelar», otra pestaña o «Atrás», o se cierra la página, ENTONCES se pregunta antes y «Seguir aquí» lo conserva; sin nada escrito, no se pregunta.",
+    "ref": "src/web/useFormulario.ts"
+  },
+  {
+    "id": "EA09",
+    "area": "Accesibilidad",
+    "audiencia": "usuario",
+    "titulo": "En el móvil y con el teclado",
+    "criterio": "DADA la edición a 390, 768 y 1366 píxeles, CUANDO se recorre con el tabulador, ENTONCES nada se sale por los lados, el foco se ve y la barra de abajo nunca lo tapa; tampoco con el aviso de un conflicto.",
+    "ref": "src/web/styles.css"
+  },
+  {
+    "id": "EA10",
+    "area": "Errores",
+    "audiencia": "usuario",
+    "titulo": "El servidor no la acepta, no responde o es solo lectura",
+    "criterio": "DADA una edición con cambios, CUANDO quien graba no tiene usuario de red o se cae la red, ENTONCES lee el motivo y no pierde nada; y viendo como otra persona no puede grabar y se le dice por qué.",
+    "ref": "src/web/NuevaMarco.tsx"
+  }
+]
