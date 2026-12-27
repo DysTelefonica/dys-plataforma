@@ -10,10 +10,11 @@ import {
 } from "../shared/documentos-proyecto.js";
 import {
   type AuditoriaCambiada,
+  type AuditoriaCambiadaAlBorrar,
   type AuditoriaEliminada,
   type AuditoriaGuardada,
   auditoriaSchema,
-  baseAuditoriaSchema,
+  borradoAuditoriaSchema,
   type CampoAuditoria,
   type DatosAuditoria,
   edicionAuditoriaSchema,
@@ -106,6 +107,9 @@ const conAuditoria = (
     return rows[0] ? cambio(trx, rows[0]) : rechazo(404, NO_EXISTE);
   });
 
+const distinta = (base: ValoresAuditoria, valores: ValoresAuditoria) =>
+  CAMPOS.some((campo) => base[campo] !== valores[campo]);
+
 /** Un cambio sobre una auditoría que sigue como se miraba. */
 const sobreAuditoria = (
   db: Kysely<Database>,
@@ -115,7 +119,7 @@ const sobreAuditoria = (
 ) =>
   conAuditoria(db, id, async (trx, auditoria) => {
     const { valores } = auditoria;
-    if (CAMPOS.some((campo) => base[campo] !== valores[campo])) {
+    if (distinta(base, valores)) {
       const cuerpo: AuditoriaCambiada = cambiada({ valores }, ESTA);
       return { estado: 409, cuerpo };
     }
@@ -177,29 +181,38 @@ async function borrarFicheros(
   return { compartidos, fallidos };
 }
 
+type BorradoAuditoria = z.infer<typeof borradoAuditoriaSchema>;
 async function eliminar(
   db: Kysely<Database>,
   id: number,
-  base: ValoresAuditoria,
+  { base, documentos: vistos }: BorradoAuditoria,
   carpeta: Carpeta | undefined,
   log: FastifyBaseLogger,
 ): Promise<Respuesta> {
   const montada = await estaMontada(carpeta);
   let borrar = { nombre: "", ficheros: [] as string[] };
-  const respuesta = await sobreAuditoria(db, id, base, async (trx, { nombre }) => {
+  const respuesta = await conAuditoria(db, id, async (trx, { nombre, valores }) => {
     // AO:130-133: también las borradas (constructor.bas:6121). La clave ajena se las llevaría.
     const ncs = await sql`SELECT 1 FROM noconformidades_legacy.tbnoconformidadesauditoria
       WHERE idauditoria = ${id} LIMIT 1`.execute(trx);
     if (ncs.rows.length > 0) return rechazo(409, CON_NC);
-    const { rows } = await sql<{ nombreanexo: string }>`SELECT DISTINCT nombreanexo
-      FROM noconformidades_legacy.tbdocumentosauditorias
-      WHERE idauditoria = ${id} AND nombreanexo <> ''`.execute(trx);
+    const { rows } = await sql<{ id: number; nombreanexo: string | null }>`
+      SELECT iddocumento AS id, nombreanexo FROM noconformidades_legacy.tbdocumentosauditorias
+      WHERE idauditoria = ${id} ORDER BY iddocumento`.execute(trx);
+    // Los documentos se van con ella: si ha llegado uno que no se veía, se pregunta otra vez.
+    const documentos = rows.map((d) => d.id);
+    const nuevos = documentos.some((d) => !vistos.includes(d));
+    if (nuevos || distinta(base, valores)) {
+      const cuerpo: AuditoriaCambiadaAlBorrar = cambiada({ valores, documentos }, ESTA);
+      return { estado: 409, cuerpo };
+    }
+    const ficheros = [...new Set(rows.flatMap((d) => d.nombreanexo || []))];
     // Sin la carpeta quedarían ficheros sin documento.
-    if (rows.length > 0 && !montada) return rechazo(503, SIN_ALMACEN);
+    if (ficheros.length > 0 && !montada) return rechazo(503, SIN_ALMACEN);
     // AO:151-166.
     await sql`DELETE FROM noconformidades_legacy.tbdocumentosauditorias
       WHERE idauditoria = ${id}`.execute(trx);
-    borrar = { nombre, ficheros: rows.map((r) => r.nombreanexo) };
+    borrar = { nombre, ficheros };
     await sql`DELETE FROM noconformidades_legacy.tbauditorias
       WHERE idauditoria = ${id}`.execute(trx);
     return { estado: 200, cuerpo: {} };
@@ -313,9 +326,9 @@ export function registrarEdicionAuditoria(
     rutas.delete(RUTA_AUDITORIA, async ({ params, body, log }, reply) => {
       const ids = idAuditoria.safeParse(params);
       if (!ids.success) return reply.code(400).send({ error: ID_NO_VALIDO });
-      const { data } = baseAuditoriaSchema.safeParse(body);
+      const { data } = borradoAuditoriaSchema.safeParse(body);
       const { estado, cuerpo } = data
-        ? await eliminar(base(), ids.data.id, data.base, carpeta, log)
+        ? await eliminar(base(), ids.data.id, data, carpeta, log)
         : SIN_LA_BASE;
       return reply.code(estado).send(cuerpo);
     });

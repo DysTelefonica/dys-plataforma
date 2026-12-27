@@ -27,9 +27,13 @@ export type CampoAuditoria = keyof DatosAuditoria;
 /** Los tres campos como están guardados; sin valor, "". */
 export type ValoresAuditoria = Record<CampoAuditoria, string>;
 
-/** `DELETE /api/auditorias/:id`: los tres campos que se miraban. */
+/** Los tres campos que se miraban. */
 export const baseAuditoriaSchema = z.object({
   base: z.record(auditoriaSchema.keyof(), z.string()),
+});
+/** `DELETE`: además, los documentos que se estaban viendo, que se van con ella. */
+export const borradoAuditoriaSchema = baseAuditoriaSchema.extend({
+  documentos: z.array(z.number().int()),
 });
 /** `PUT`: además, los que se quieren guardar, que se comprueban como en el alta. */
 export const edicionAuditoriaSchema = baseAuditoriaSchema.extend({
@@ -40,5 +44,10 @@ export const edicionAuditoriaSchema = baseAuditoriaSchema.extend({
 export type AuditoriaGuardada = { id: number; nombre: string };
 /** El 409 cuando otra persona la ha cambiado. No hay histórico: `quien` y `cuando` son siempre `null`. */
 export type AuditoriaCambiada = Cambiada<{ valores: ValoresAuditoria }>;
+/** El de `DELETE`, también si ya no tiene los mismos documentos: los que hay ahora. */
+export type AuditoriaCambiadaAlBorrar = Cambiada<{
+  valores: ValoresAuditoria;
+  documentos: number[];
+}>;
 /** El 200 de `DELETE`. La auditoría ya no está; si quedan ficheros suyos en la carpeta, `aviso` dice por qué. */
 export type AuditoriaEliminada = { ficherosNoEliminados: number; aviso: string | null };

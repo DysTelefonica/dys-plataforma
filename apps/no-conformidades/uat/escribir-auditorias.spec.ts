@@ -198,6 +198,15 @@ test(titulo("AE04"), async ({ page: p, context, abrirConBase }) => {
   await expect(aviso).toContainText("No se ha eliminado nada.");
   await expect(aviso).toContainText("21/03/2014");
   await captura(p, "AE04", "-b-al-eliminar");
+  // Y si le añaden un documento, que se iría con ella sin saberlo.
+  await otra.goto(`${new URL(otra.url()).origin}/nc/auditorias/${id}/documentos`);
+  await boton(otra, "Añadir documento").click();
+  await campo(otra, "Fichero").setInputFiles(fichero("De otra persona.pdf"));
+  await grabar(otra);
+  await boton(p, "Eliminar").click();
+  await expect(aviso).toContainText("Le han añadido documentos: ahora tiene 1.");
+  await expect(dialogo(p)).toContainText("documento");
+  await captura(p, "AE04", "-c-con-un-documento-nuevo");
   await grabar(p, "Eliminar");
   await expect(hecho(p)).toHaveText("Auditoría 2014_Interna eliminada.");
 });
