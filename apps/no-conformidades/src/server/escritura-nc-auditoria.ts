@@ -135,12 +135,17 @@ const columnasDe = (v: ValoresNcAuditoria, plan: ColumnasNc): ColumnasNc => ({
   ...plan,
 });
 
-/** El siguiente al mayor de esa auditoría y ese tipo, también entre las borradas (Auditoria.cls:28-58). */
+/**
+ * El siguiente al mayor de esa auditoría y ese tipo, también entre las borradas (Auditoria.cls:28-58). Bloquea la
+ * auditoría: quien da de alta y quien cambia de tipo pasan de uno en uno, y ninguno espera a otro que le espera a él.
+ */
 async function siguienteNumero(
   trx: Transaction<Database>,
   auditoria: number,
   tipo: string,
 ): Promise<string> {
+  await sql`SELECT 1 FROM noconformidades_legacy.tbauditorias
+    WHERE idauditoria = ${auditoria} FOR UPDATE`.execute(trx);
   const { rows } = await sql<{ numero: string }>`
     SELECT (coalesce(max(n.numero::int), 0) + 1)::text AS numero
     FROM noconformidades_legacy.tbnoconformidadesauditoria n

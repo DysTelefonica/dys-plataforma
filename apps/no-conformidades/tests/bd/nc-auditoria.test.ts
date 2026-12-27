@@ -409,11 +409,10 @@ describe("el alta", () => {
     expect(altas.map((a) => a.cuerpo.numero).toSorted()).toEqual(["1", "2"]);
   });
 
-  it("a la vez que otra cambia a ese tipo: se repite con el número siguiente", async () => {
+  it("a la vez que otra cambia a ese tipo: cada una recibe un número", async () => {
     const auditoria = await nuevaAuditoria();
     const id = await nueva({ idauditoria: auditoria, tipo: "OB" });
     const { valores } = await abrir(id);
-    // Con la tabla bloqueada para escribir, las dos leen el mismo último número.
     const [alta, cambio] = await aLaVez(
       (trx) =>
         sql`LOCK TABLE noconformidades_legacy.tbnoconformidadesauditoria IN SHARE MODE`.execute(
