@@ -208,6 +208,28 @@ describe("lo que se abre para editar", () => {
 });
 
 describe("lo que se guarda", () => {
+  it("el texto que no se cambia se queda como estaba, con sus saltos y espacios; el que se cambia, como en el Access", async () => {
+    const viejo = " Una\nDos ";
+    const id = await nueva({
+      ...CON_NO,
+      descripcion: viejo,
+      causayanalisraiz: viejo,
+      motivonorequierecontroleficacia: viejo,
+    });
+    expect((await editar(id, { descripcion: "Tres\nCuatro" })).estado).toBe(200);
+    expect(await fila(id)).toMatchObject({
+      descripcion: "Tres\r\nCuatro",
+      causayanalisraiz: viejo,
+      motivonorequierecontroleficacia: viejo,
+    });
+    expect((await editar(id, { causa: "Cinco" })).estado).toBe(200);
+    expect(await fila(id)).toMatchObject({
+      descripcion: "Tres\r\nCuatro",
+      causayanalisraiz: "Cinco",
+      motivonorequierecontroleficacia: viejo,
+    });
+  });
+
   it("una edición corriente: la fila entera y una entrada con lo que cambia", async () => {
     // Un motivo que quedó de antes: el Access no lo toca si sigue en «Sí».
     const id = await nueva({ motivonorequierecontroleficacia: "Motivo antiguo" });
