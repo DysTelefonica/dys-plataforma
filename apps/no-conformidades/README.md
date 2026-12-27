@@ -143,7 +143,7 @@ Las pantallas:
 
 Las pestañas de la ficha son las mismas para las dos clases: `abrirNc`, en `src/web/edicion-ficha.ts`, dice en qué se distinguen, y `src/web/api-ficha.ts`, de qué ruta cuelgan.
 
-La pantalla está en `/nc/proyecto` y cada no conformidad, en `/nc/proyecto/<id>`. En la ficha, Calidad y los administradores cambian las acciones, las tareas, el control de eficacia, la nota y los documentos, y la marcan como borrada o la habilitan; los datos generales, todavía no. Los filtros, el orden y la página van en la dirección, y las personas, por su identificador. Una dirección sin nada empieza con los filtros de `inicial`; con todos quitados lleva `estado=todos`, que no llega a la API.
+La pantalla está en `/nc/proyecto` y cada no conformidad, en `/nc/proyecto/<id>`. En la ficha, Calidad y los administradores cambian las acciones, las tareas, el control de eficacia, la nota y los documentos, y la marcan como borrada o la habilitan; los datos generales, en `/nc/proyecto/<id>/editar`. Los filtros, el orden y la página van en la dirección, y las personas, por su identificador. Una dirección sin nada empieza con los filtros de `inicial`; con todos quitados lleva `estado=todos`, que no llega a la API.
 
 Seguimiento, de proyecto para cualquiera con acceso y de auditoría solo para Calidad y administradores (contratos en `src/shared/seguimiento.ts`):
 

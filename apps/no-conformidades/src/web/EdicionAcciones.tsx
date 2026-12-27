@@ -22,6 +22,7 @@ import {
   comprobarFichero,
   conflictoDe,
   conPropuesto,
+  fraseAlEliminar,
   fraseEstado,
   impedimento,
   opcionesResponsable,
@@ -386,7 +387,7 @@ function Eliminar<G extends { valores: Record<string, string> }>({
   hecho: string;
   cerrar: () => void;
 }) {
-  const { avisar, viendo } = useFicha();
+  const { avisar, nc, viendo } = useFicha();
   const { personas = [] } = useResponsables();
   const { grabar, ocupado } = useEscritura(borrar);
   const [rechazo, setRechazo] = useState<{ error: unknown; antes: G }>();
@@ -415,7 +416,7 @@ function Eliminar<G extends { valores: Record<string, string> }>({
           (respuesta) => {
             cerrar();
             const atencion = respuesta.aviso ?? undefined;
-            avisar({ hecho, ademas: fraseEstado(respuesta), atencion });
+            avisar({ hecho, ademas: fraseAlEliminar(respuesta, nc.base), atencion });
           },
           (error) => {
             setRechazo({ error, antes: data });

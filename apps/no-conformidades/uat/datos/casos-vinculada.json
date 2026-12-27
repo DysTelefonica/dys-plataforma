@@ -30,5 +30,13 @@
     "titulo": "En el móvil y con el teclado",
     "criterio": "DADA el alta vinculada a 390, 768 y 1366 píxeles, CUANDO se recorre con el tabulador, ENTONCES nada se sale por los lados, el foco se ve y la barra de abajo nunca lo tapa.",
     "ref": "src/web/styles.css"
+  },
+  {
+    "id": "VI05",
+    "area": "Alta vinculada",
+    "audiencia": "usuario",
+    "titulo": "Mientras graba no se sale, aunque no se haya tocado nada",
+    "criterio": "DADA el alta de una vinculada, que llega rellena, CUANDO se graba sin cambiar nada y se intenta salir por el menú o con «Atrás» antes de la respuesta, ENTONCES sigue en la pantalla y, al llegar la respuesta, dice que se ha creado, una sola vez.",
+    "ref": "src/web/useFormulario.ts"
   }
 ]

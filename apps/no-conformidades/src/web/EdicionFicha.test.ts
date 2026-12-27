@@ -32,6 +32,7 @@ import {
   diferencias,
   empezar,
   estaSucio,
+  fraseAlEliminar,
   fraseEstado,
   impedimento,
   opcionesResponsable,
@@ -234,6 +235,14 @@ describe("lo que se dice", () => {
       "Esta tarea cierra las acciones de la No Conformidad. Su estado pasa a ser «Cerrada Pendiente de control de eficacia»; pasará a «Cerrada» cuando se registre un control de eficacia conforme.",
     );
     expect(frase("ENEJECUCION", "CERRADAPTECECADUCADA")).toContain("eficacia caducada»");
+    // Al eliminar una, lo que cierra las acciones no es «esta tarea».
+    const alEliminar = (estadoAntes: string | null, estado: string) =>
+      fraseAlEliminar({ estadoAntes, estado });
+    expect(alEliminar("ENEJECUCION", "CERRADAPTECE")).toBe(
+      "Su estado pasa a ser «Cerrada Pendiente de control de eficacia».",
+    );
+    expect(alEliminar("ENEJECUCION", "Cerrada")).toBe("La NC de proyecto pasa a estar cerrada");
+    expect(alEliminar("ENEJECUCION", "ENEJECUCION")).toBeUndefined();
     // Quitar un «no conforme» no es cosa de ninguna tarea.
     expect(frase("CERRADACENOCONFORME", "CERRADAPTECE")).toBeUndefined();
   });

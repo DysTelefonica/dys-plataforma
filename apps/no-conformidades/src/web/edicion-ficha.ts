@@ -99,6 +99,14 @@ export function fraseEstado(
   return undefined;
 }
 
+/** Al eliminar una acción o una tarea no la cierra «esta tarea»: solo se dice a qué estado pasa. */
+export function fraseAlEliminar(guardada: Omit<NcGuardada, "codigo">, base?: Base) {
+  const frase = fraseEstado(guardada, base);
+  return frase?.startsWith("Esta tarea")
+    ? `Su estado pasa a ser «${TITULOS_ESTADO[guardada.estado as EstadoNc]}».`
+    : frase;
+}
+
 /** Una acción nueva no la reabre hasta que tiene una tarea; si dice que no las requiere, tampoco entonces. */
 export function avisoSigueCerrada(
   { estado }: Pick<NcGuardada, "estado">,
