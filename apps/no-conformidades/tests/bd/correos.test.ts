@@ -328,7 +328,7 @@ it("repetir un envío o un aviso no pone otra fila; si falla, sí se puede repet
 it("actuando como otra persona, firma quien actúa de verdad", async () => {
   const quien = {
     sub: "4",
-    suplantacion: { modo: "actuar", actor: { sub: "3", nombre: "Persona Prueba03" } },
+    suplantacion: { actor_id_lanzadera: "3", actor_nombre: "Persona Prueba03", modo: "actuar" },
   };
   const correo = { para: "prueba01@ejemplo.invalid", copia: "", asunto: "x" };
   const [fila] = await nuevas(async () =>
