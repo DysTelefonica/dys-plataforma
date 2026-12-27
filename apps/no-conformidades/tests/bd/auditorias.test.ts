@@ -208,9 +208,8 @@ describe("las NC de auditoría", () => {
       .strict()
       .parse((await pedir("/api/nc-auditoria/opciones")).json());
     expect(opciones.auditorias.map((a) => a.id)).toEqual([3, 2, 1]);
-    // Los de Calidad y quien ya lo es de alguna.
+    // Solo los de Calidad: la 2 lo es de alguna NC, y no sale.
     expect(opciones.responsables).toEqual([
-      { id: 2, nombre: "Persona Prueba02" },
       { id: 3, nombre: "Persona Prueba03" },
       { id: 4, nombre: "Persona Prueba04" },
     ]);

@@ -34,6 +34,8 @@ const AUDITORIA: Origen = {
   documentos: "tbdocumentosauditorias",
   replanificaciones: "tbreplanificacionesauditoria",
   log: "tblogauditoria",
+  // El último, aunque queden tareas sin terminar (ACAuditoria.cls:478 y FuncionesGenerales.bas:3520).
+  finReal: sql`h.fin`,
   // Se guarda el nombre, aunque alguna fila puede llevar el usuario de red (ARAuditoria.cls:40-60).
   persona: (columna) => sql<string>`coalesce(nullif(${nombreDe(columna)}, ''), ${columna}, '')`,
 };

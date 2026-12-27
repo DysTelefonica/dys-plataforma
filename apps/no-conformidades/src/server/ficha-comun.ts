@@ -26,6 +26,8 @@ export type Origen = {
   documentos: string;
   replanificaciones: string;
   log: string;
+  /** El fin real de una acción; «h» son los datos de sus tareas. */
+  finReal: RawBuilder<unknown>;
   persona: (columna: RawBuilder<unknown>) => RawBuilder<string>;
 };
 
@@ -50,8 +52,7 @@ export async function leerAcciones(db: Kysely<Database>, origen: Origen, id: num
       ${texto(sql`a.accioncorrectiva`)} AS texto,
       ${persona(sql`a.responsable`)} AS responsable,
       ${dia(sql`h.inicio`)} AS inicio, ${dia(sql`h.previsto`)} AS "finPrevisto",
-      -- Vacía mientras quede alguna tarea sin terminar (ACProyecto.cls:483).
-      ${dia(sql`CASE WHEN NOT h.pendiente THEN h.fin END`)} AS "finReal",
+      ${dia(origen.finReal)} AS "finReal",
       ${texto(sql`a.notas`)} AS notas,
       (SELECT count(*)::int FROM ${tabla(log)} l
         WHERE l.idac = a.idaccioncorrectiva) AS cambios,
