@@ -15,7 +15,7 @@ Solo escriben Calidad y los administradores: a los demás, cualquier escritura e
 | `LANZADERA_JWKS`            | JSON con las claves públicas de la Lanzadera. Obligatoria fuera de `development` y `test`.                                                                                |
 | `DATABASE_URL`              | Cadena de conexión de PostgreSQL. Opcional: sin ella no hay búsqueda, alta, edición, «Ver como» ni «Actuar como».                                                         |
 | `ANEXOS_FS_RAIZ`            | Carpeta de los documentos: la «Anexos» del Access. El servidor necesita leer, escribir y borrar en ella. Opcional: sin ella los documentos no se descargan ni se cambian. |
-| `ANEXOS_MAX_MB`             | Tamaño máximo de un fichero, en MB, de 1 a 500. Por defecto, 50. Se lee entero en memoria, y el proxy de delante tiene que admitirlo.                                     |
+| `ANEXOS_MAX_MB`             | Tamaño máximo de un fichero, en MB, de 1 a 50. Por defecto, 50. Se lee entero en memoria, y el proxy de delante tiene que admitirlo.                                      |
 | `ANEXOS_AUDITORIAS_FS_RAIZ` | La de los de auditoría: la «Anexos Auditorias» del Access. Solo se lee.                                                                                                   |
 | `NODE_ENV`                  | Sin valor se trata como `production`.                                                                                                                                     |
 | `PORT`                      | Por defecto, 8000.                                                                                                                                                        |
