@@ -244,7 +244,9 @@ describe("con la lista de personas de la Lanzadera", () => {
     const bd = await crearBd(true);
     try {
       await sql`INSERT INTO noconformidades_legacy.tbnoconformidades
-        (idnoconformidad, codigonoconformidad) VALUES (500, 'NC0500')`.execute(bd.db);
+        (idnoconformidad, codigonoconformidad, expediente) VALUES (500, 'NC0500', '')`.execute(
+        bd.db,
+      );
       const antes = await volcado(bd);
       await expect(sembrar(bd.db, HOY)).rejects.toThrow("que no ha puesto la semilla");
       expect(await volcado(bd)).toEqual(antes);
