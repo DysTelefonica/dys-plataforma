@@ -1,7 +1,11 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { migrarWeb } from "../../src/server/migrator.js";
 import { sembrar } from "../../src/server/seed-datos.js";
+import { repartir } from "../../src/server/seed-personas.js";
 import { type BdTemporal, crearBd, ejecutar, marcarComun } from "./pg.js";
 
 const HOY = "2026-03-15";
@@ -195,4 +199,78 @@ it("db:seed siembra, y repetirlo no cambia nada", async () => {
   } finally {
     await bd.cerrar();
   }
+});
+
+describe("con la lista de personas de la Lanzadera", () => {
+  const LISTA = [
+    { id: 12, nombre: "Persona Prueba12", papel: "calidad" },
+    { id: 7, nombre: "Persona Prueba07", papel: "tecnico" },
+    { id: 30, nombre: "Persona Prueba30", papel: "administrador" },
+  ];
+
+  it("todo es de ellas, y repetirla con otra más solo añade a esa persona", async () => {
+    const bd = await crearBd(true);
+    try {
+      await sembrar(bd.db, HOY, repartir(LISTA));
+      const { rows } = await sql`
+        SELECT DISTINCT n.responsablecalidad, n.responsabletelefonica, a.responsableimplantacion
+        FROM noconformidades_legacy.tbnoconformidades n
+        CROSS JOIN noconformidades_legacy.tbnoconformidadesauditoria a`.execute(bd.db);
+      expect(rows).toEqual([
+        {
+          responsablecalidad: "Persona Prueba12",
+          responsabletelefonica: "lanzadera7",
+          responsableimplantacion: "Persona Prueba12",
+        },
+      ]);
+      const personas = async () =>
+        (
+          await sql<{ id: number }>`SELECT id FROM lanzadera_legacy.tbusuariosaplicaciones
+            ORDER BY id`.execute(bd.db)
+        ).rows.map((f) => f.id);
+      expect(await personas()).toEqual([7, 12, 30]);
+      await sembrar(
+        bd.db,
+        HOY,
+        repartir([...LISTA, { id: 31, nombre: "Persona Prueba31", papel: "tecnico" }]),
+      );
+      expect(await personas()).toEqual([7, 12, 30, 31]);
+    } finally {
+      await bd.cerrar();
+    }
+  });
+
+  it("se niega si hay no conformidades que no puso ella, y no escribe nada", async () => {
+    const bd = await crearBd(true);
+    try {
+      await sql`INSERT INTO noconformidades_legacy.tbnoconformidades
+        (idnoconformidad, codigonoconformidad) VALUES (500, 'NC0500')`.execute(bd.db);
+      const antes = await volcado(bd);
+      await expect(sembrar(bd.db, HOY)).rejects.toThrow("que no ha puesto la semilla");
+      expect(await volcado(bd)).toEqual(antes);
+    } finally {
+      await bd.cerrar();
+    }
+  });
+
+  it("db:seed --personas lee el fichero, aunque lleve la marca de Windows, y dice por qué no vale", async () => {
+    const bd = await crearBd(true);
+    const carpeta = mkdtempSync(join(tmpdir(), "nc-personas-"));
+    const fichero = join(carpeta, "personas.json");
+    try {
+      writeFileSync(fichero, `\uFEFF${JSON.stringify(LISTA)}`);
+      expect(ejecutar(bd, "seed.ts", "--personas", fichero)).toMatchObject({
+        status: 0,
+        stdout: "Semilla inventada lista.\n",
+      });
+      writeFileSync(fichero, "[]");
+      const { status, stdout, stderr } = ejecutar(bd, "seed.ts", "--personas", fichero);
+      expect(status).toBe(1);
+      expect(stdout + stderr).toContain("La lista de personas no es válida");
+      expect(ejecutar(bd, "seed.ts", "--personas", join(carpeta, "no-esta")).status).toBe(1);
+    } finally {
+      rmSync(carpeta, { recursive: true });
+      await bd.cerrar();
+    }
+  });
 });
