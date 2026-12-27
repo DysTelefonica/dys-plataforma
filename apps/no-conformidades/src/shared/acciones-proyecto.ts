@@ -27,6 +27,8 @@ export type EdicionAccion = {
   /** Cuántos tienen entre todas sus tareas. */
   documentos: number;
   replanificaciones: number;
+  /** De ella, sus tareas y lo que tienen: se manda tal cual en la `base` para borrarla. */
+  huella: string;
 };
 
 /** La `base` son los valores como estaban guardados al abrirla; lo que no tiene valor, "". */

@@ -11,6 +11,7 @@ import { createDb, type Database } from "../../src/server/db.js";
 import { sembrar } from "../../src/server/seed-datos.js";
 import type { FichaNc } from "../../src/shared/ficha-proyecto.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase, formulario } from "../ayudas.js";
+import { enOrden } from "./orden.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 type Fila = Record<string, unknown>;
@@ -396,6 +397,51 @@ describe("añadir un documento", () => {
     expect([uno?.estado, dos?.estado]).toEqual([201, 201]);
     expect((await contenidoDe(uno?.cuerpo.archivo)).toString()).toBe("uno");
     expect((await contenidoDe(dos?.cuerpo.archivo)).toString()).toBe("dos");
+  });
+
+  describe("a la vez que otra persona borra su tarea", () => {
+    const preparar = async () => {
+      const { id, tarea } = await conTarea();
+      const { cuerpo } = await llamar("GET", `/api/nc-proyecto/${id}/tareas/${tarea}/edicion`);
+      const { valores, huella } = cuerpo;
+      return {
+        id,
+        tarea,
+        bloquear: (trx: Transaction<Database>) =>
+          sql`SELECT 1 FROM noconformidades_legacy.tbnoconformidades
+            WHERE idnoconformidad = ${id} FOR UPDATE`.execute(trx),
+        subir: () => anadirATarea(id, tarea, "A la vez"),
+        borrar: () =>
+          llamar("DELETE", `/api/nc-proyecto/${id}/tareas/${tarea}`, {
+            base: { ...valores, huella },
+          }),
+      };
+    };
+    const existe = async (tarea: number) =>
+      (await filas("tbncaccionesrealizadas")).some((t) => t.idaccionrealizada === tarea);
+
+    it("si se sube antes, no se borra: quien borra no sabía que estaba", async () => {
+      const { id, tarea, bloquear, subir, borrar } = await preparar();
+      const [subida, borrado] = await enOrden(db, bloquear, [subir, borrar]);
+      expect([subida?.estado, borrado?.estado]).toEqual([201, 409]);
+      expect(borrado?.cuerpo).toMatchObject({ codigo: "cambiada", documentos: 1 });
+      expect(await existe(tarea)).toBe(true);
+      expect(await documento(subida?.cuerpo.id)).toMatchObject({
+        idaccionrealizada: tarea,
+        idnoconformidad: null,
+        idnoconformidadresultante: id,
+      });
+      expect(await enCarpeta()).toContain(subida?.cuerpo.archivo);
+    });
+
+    it("si se borra antes, no se sube, y no queda ni la fila ni el fichero", async () => {
+      const { tarea, bloquear, subir, borrar } = await preparar();
+      const antes = [await filas("tbncdocumentos"), await enCarpeta()];
+      const [borrado, subida] = await enOrden(db, bloquear, [borrar, subir]);
+      expect([borrado?.estado, subida?.estado]).toEqual([200, 404]);
+      expect(await existe(tarea)).toBe(false);
+      expect([await filas("tbncdocumentos"), await enCarpeta()]).toEqual(antes);
+    });
   });
 
   it("404 si no existe o la tarea es de otra NC; 409 si está borrada o vinculada, también en sus tareas", async () => {
