@@ -116,9 +116,11 @@ describe("buscar no conformidad", () => {
           /<button[^>]*aria-disabled="true"[^>]*>(.*?)<\/button>/g,
         ),
       ].map(([, dentro = ""]) => dentro.replace(/<[^>]*>/g, ""));
-    const comunes = ["Informe Word Próximamente"];
-    expect(acciones(TECNICO)).toEqual(comunes);
-    expect(acciones(CALIDAD)).toEqual([...comunes, "Nueva Próximamente"]);
+    for (const me of [TECNICO, CALIDAD]) {
+      expect(acciones(me)).toEqual(["Informe Word Próximamente"]);
+      const nueva = contenido(pintar("/proyecto", { me })).includes('href="/nueva"');
+      expect(nueva).toBe(me === CALIDAD);
+    }
   });
 
   it("sin resultados, lo dice y ofrece quitar los filtros", () => {

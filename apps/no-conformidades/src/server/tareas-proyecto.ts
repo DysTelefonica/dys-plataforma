@@ -354,11 +354,13 @@ const editar =
     const { tarea, inicio, finPrevisto, finReal, responsable, notas } = comprobada.valores;
     // Antes que la tarea, como en el Access: sin la evidencia no se puede terminar.
     const adjunta = await guardarEvidencia(trx, nc, id, evidencia);
-    // OT:228-261: al editarla, la fecha de la tarea pasa a ser la de su fin real, o ninguna.
+    // OT:228-261: al editarla, la fecha de la tarea pasa a ser la de su fin real, o ninguna. Un texto que no se ha
+    // cambiado se queda como está, con los saltos y espacios que tuviera.
     await sql`UPDATE ${tabla(origen.tareas)}
-      SET accionrealizada = ${tarea}, fechainicio = ${inicio || null},
+      SET accionrealizada = ${igual("tarea") ? valores.tarea : tarea}, fechainicio = ${inicio || null},
         fechafinprevista = ${finPrevisto || null}, fechafinreal = ${finReal || null},
-        fechaaccionrealizada = ${finReal || null}, notas = ${notas || null},
+        fechaaccionrealizada = ${finReal || null},
+        notas = ${(igual("notas") ? valores.notas : notas) || null},
         responsable = ${responsable || null}
       WHERE idaccionrealizada = ${id}`.execute(trx);
     await guardarEstadoTarea(trx, origen, id);
