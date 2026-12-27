@@ -44,6 +44,7 @@ Seguimiento, de proyecto para cualquiera con acceso y de auditoría solo para Ca
 
 - `GET /api/seguimiento/<proyecto|auditoria>/tareas` y `/revision`: las dos listas, con las consultas del Access. `estado=PENDIENTES` es con lo que se empieza; sin `estado`, todas.
 - `GET /api/seguimiento/<proyecto|auditoria>/inicial`: los filtros con los que empieza la persona.
+- `GET /api/seguimiento/proyecto/tareas/exportar.xlsx`: el Excel de las tareas que cumplen los filtros, como el del Access.
 - `GET /api/seguimiento/contador`: tareas más no conformidades pendientes, las propias y todas. Solo Calidad y administradores.
 
 El estado y la fecha de cierre se calculan al leer (`src/server/estado.ts`). Los textos se buscan sin distinguir mayúsculas, pero sí tildes, como en el Access.

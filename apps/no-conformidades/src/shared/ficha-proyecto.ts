@@ -18,6 +18,15 @@ export const ESTADOS_TAREA = [
   "ACTIVA",
 ] as const;
 
+/** Los títulos del Access (Entorno.cls:240-244). */
+export const TITULOS_TAREA: Record<(typeof ESTADOS_TAREA)[number], string> = {
+  ACTIVA: "Activa",
+  FINALIZADA: "Finalizada",
+  PTEREPLANIFICAR: "Pendiente de replanificar",
+  IRREGULAR: "Estado irregular",
+  REGISTRADA: "Registrada",
+};
+
 const id = z.number().int();
 export const estado = z.enum(Object.keys(TITULOS_ESTADO) as EstadoNc[]);
 /** AAAA-MM-DD. */

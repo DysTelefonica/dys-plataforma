@@ -37,6 +37,10 @@ export const consultaTareasSchema = z.strictObject({
 });
 export type ConsultaTareas = z.infer<typeof consultaTareasSchema>;
 
+/** `GET /api/seguimiento/proyecto/tareas/exportar.xlsx`: lo mismo, sin páginas. Las de auditoría no se exportan. */
+export const consultaExcelTareasSchema = consultaTareasSchema.omit({ page: true, size: true });
+export type ConsultaExcelTareas = z.infer<typeof consultaExcelTareasSchema>;
+
 /** `GET /api/seguimiento/<ámbito>/revision`: sin `estado`, todas las que no están borradas. */
 export const consultaRevisionSchema = z.strictObject({
   estado: z.enum([PENDIENTES, ...REVISIONES]).optional(),

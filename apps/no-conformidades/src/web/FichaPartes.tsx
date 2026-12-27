@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
-import type { FichaNc } from "../shared/ficha-proyecto";
+import { type FichaNc, TITULOS_TAREA } from "../shared/ficha-proyecto";
 import { ErrorApi } from "./api";
 import { type Base, Detalle, Historial, useDetalle } from "./Detalle";
 import { fecha } from "./definir-busqueda";
@@ -23,13 +23,12 @@ const ESTADO_ACCION: Record<Accion["estado"], [titulo: string, color: string]> =
   REGISTRADA: ["Todas las tareas sin planificar", "gry"],
 };
 
-/** Los títulos del Access (Entorno.cls:240-244). */
-const ESTADO_TAREA: Record<Tarea["estado"], [titulo: string, color: string]> = {
-  ACTIVA: ["Activa", "blu"],
-  FINALIZADA: ["Finalizada", "grn"],
-  PTEREPLANIFICAR: ["Pendiente de replanificar", "red"],
-  IRREGULAR: ["Estado irregular", "amb"],
-  REGISTRADA: ["Registrada", "gry"],
+const COLOR_TAREA: Record<Tarea["estado"], string> = {
+  ACTIVA: "blu",
+  FINALIZADA: "grn",
+  PTEREPLANIFICAR: "red",
+  IRREGULAR: "amb",
+  REGISTRADA: "gry",
 };
 
 export const Dato = ({
@@ -48,8 +47,7 @@ export const Dato = ({
 );
 
 export function EstadoTarea({ estado }: { estado: Tarea["estado"] }) {
-  const [titulo, color] = ESTADO_TAREA[estado];
-  return <span className={`badge b-${color}`}>{titulo}</span>;
+  return <span className={`badge b-${COLOR_TAREA[estado]}`}>{TITULOS_TAREA[estado]}</span>;
 }
 
 function FilaTarea({ base, accion, tarea: t }: { base: Base; accion: Accion; tarea: Tarea }) {
