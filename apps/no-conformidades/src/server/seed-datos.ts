@@ -1,6 +1,7 @@
-import type { Kysely } from "kysely";
-import { exigirReplica } from "./migrator.js";
+import { type Kysely, sql } from "kysely";
+import { exigirReplica, MigracionRechazada } from "./migrator.js";
 import { ID_APLICACION } from "./nc-proyecto.js";
+import { REPARTO_PROPIO, type Reparto } from "./seed-personas.js";
 
 /*
  * Semilla inventada para bases desechables. Los identificadores van a mano, como están las tablas hoy (casi ninguna
@@ -16,17 +17,6 @@ type Tablas = Record<string, Fila[]>;
 const SI = -1;
 const NO = 0;
 
-const persona = (id: number, rol: string) => ({
-  id,
-  usuariored: `prueba0${id}`,
-  nombre: `Persona Prueba0${id}`,
-  rol,
-});
-const TECNICO1 = persona(1, "esusuariotecnico");
-const TECNICO2 = persona(2, "esusuariotecnico");
-const CALIDAD1 = persona(3, "esusuariocalidad");
-const CALIDAD2 = persona(4, "esusuariocalidad");
-const USUARIOS = [TECNICO1, TECNICO2, CALIDAD1, CALIDAD2, persona(5, "esusuarioadministrador")];
 const correo = (usuariored: string) => `${usuariored}@empresa.test`;
 
 const JURIDICAS = ["Jurídica Prueba A", "Jurídica Prueba B"];
@@ -40,22 +30,24 @@ type Expediente = {
   calidad: { id: number; nombre: string };
   jefe: { id: number; usuariored: string };
 };
-const EXPEDIENTE1: Expediente = {
-  id: 1,
-  codexp: "EXP-PRUEBA-01",
-  nemotecnico: "PRUEBA UNO",
-  juridicas: [0],
-  calidad: CALIDAD1,
-  jefe: TECNICO1,
-};
-const EXPEDIENTE2: Expediente = {
-  id: 2,
-  codexp: "EXP-PRUEBA-02",
-  nemotecnico: "PRUEBA DOS",
-  juridicas: [0, 1],
-  calidad: CALIDAD2,
-  jefe: TECNICO2,
-};
+const expedientesDe = (r: Reparto): [Expediente, Expediente] => [
+  {
+    id: 1,
+    codexp: "EXP-PRUEBA-01",
+    nemotecnico: "PRUEBA UNO",
+    juridicas: [0],
+    calidad: r.calidad1,
+    jefe: r.tecnico1,
+  },
+  {
+    id: 2,
+    codexp: "EXP-PRUEBA-02",
+    nemotecnico: "PRUEBA DOS",
+    juridicas: [0, 1],
+    calidad: r.calidad2,
+    jefe: r.tecnico2,
+  },
+];
 
 /** Todas las fechas de aquí abajo son días respecto a hoy: negativo, pasado. */
 type Tarea = { estado: string; inicio?: number; prevista?: number; fin?: number; notas?: string };
@@ -68,10 +60,11 @@ type NcProyecto = {
   id: number;
   estado: string;
   apertura: number;
-  expediente?: Expediente;
+  /** Si falta, el primero. */
+  expediente?: 2;
   acciones?: Accion[];
   /** De las acciones y las tareas; si falta, el jefe de proyecto. */
-  responsable?: string;
+  responsable?: "tecnico1";
   control?: Control;
   /** Valores que se apartan de lo habitual. */
   otros?: Fila;
@@ -152,7 +145,7 @@ const NC_PROYECTO: NcProyecto[] = [
     id: 9,
     estado: "Cerrada",
     apertura: -200,
-    expediente: EXPEDIENTE2,
+    expediente: 2,
     acciones: cerradaHace(120),
     control: { previsto: -60, hecho: -58, conforme: "Sí" },
   },
@@ -175,7 +168,7 @@ const NC_PROYECTO: NcProyecto[] = [
     id: 13,
     estado: "CERRADAPTECECADUCADA",
     apertura: -90,
-    expediente: EXPEDIENTE2,
+    expediente: 2,
     acciones: cerradaHace(30),
     control: { previsto: -1 },
   },
@@ -199,14 +192,16 @@ const NC_PROYECTO: NcProyecto[] = [
     id: 16,
     estado: "ENEJECUCIONFUERADEPLAZO",
     apertura: -40,
-    expediente: EXPEDIENTE2,
+    expediente: 2,
     acciones: conFinPrevisto(-1),
-    responsable: TECNICO1.usuariored,
+    responsable: "tecnico1",
     otros: { idncasociada: 7, idtipo: 1, notas: "Nota de prueba de la NC 7." },
   },
 ];
 
 type NcAuditoria = Omit<NcProyecto, "expediente" | "responsable"> & {
+  /** Es de una persona de Calidad, las únicas que ofrece el filtro (FuncionesGenerales.bas:2841-2852). */
+  deCalidad?: true;
   idauditoria: number;
   tipo: "NC" | "OB" | "OP";
   /** Correlativo dentro de la auditoría y del tipo (Auditoria.cls:46-58). */
@@ -238,12 +233,11 @@ const NC_AUDITORIA: NcAuditoria[] = [
     numero: "1",
     estado: "Cerrada",
     apertura: -190,
+    deCalidad: true,
     otros: {
       requiereaccioncorrectiva: "No",
       motivonoaccioncorrectiva: "Motivo de prueba.",
       cerrada: "Sí",
-      // El filtro solo ofrece a los de Calidad (FuncionesGenerales.bas:2841-2852).
-      responsableimplantacion: "Persona Prueba03",
     },
   },
   { id: 3, idauditoria: 1, tipo: "OP", numero: "1", estado: "REGISTRADA", apertura: -190 },
@@ -275,7 +269,8 @@ const extremo = (elegir: typeof Math.max, xs: (number | undefined)[]) => {
 };
 
 /** Las filas de cada tabla, en el orden de sus claves ajenas. `hoy` es una fecha AAAA-MM-DD. */
-export function generarDatos(hoy: string): Tablas {
+export function generarDatos(hoy: string, reparto: Reparto = REPARTO_PROPIO): Tablas {
+  const [expediente1, expediente2] = expedientesDe(reparto);
   const base = Date.parse(`${hoy}T00:00:00Z`);
   const dia = (n: number) => new Date(base + n * 86_400_000).toISOString().slice(0, 10);
   const diaONulo = (n: number | undefined) => (n === undefined ? null : dia(n));
@@ -365,7 +360,7 @@ export function generarDatos(hoy: string): Tablas {
   };
 
   const deProyecto = NC_PROYECTO.map((nc) => {
-    const expediente = nc.expediente ?? EXPEDIENTE1;
+    const expediente = nc.expediente ? expediente2 : expediente1;
     const juridica = expediente.juridicas.map((j) => JURIDICAS[j]).join("|");
     return {
       fila: {
@@ -393,13 +388,21 @@ export function generarDatos(hoy: string): Tablas {
         ...comunesDeNc(nc),
         ...nc.otros,
       } as Fila,
-      ...filasDeAcciones(nc, "idnoconformidad", nc.responsable ?? expediente.jefe.usuariored),
+      ...filasDeAcciones(
+        nc,
+        "idnoconformidad",
+        (nc.responsable ? reparto.tecnico1 : expediente.jefe).usuariored,
+      ),
     };
   });
 
   const deAuditoria = NC_AUDITORIA.map((nc) => {
     // En auditoría el responsable se guarda por su nombre (NCAuditoria.cls:24).
-    const responsable = TECNICO2.nombre;
+    // Con la lista de la Lanzadera, todas de Calidad: un técnico no entra en auditorías y no vería las suyas.
+    const deCalidad = nc.id % 2 === 0 ? reparto.calidad1 : reparto.calidad2;
+    const responsable = (
+      nc.deCalidad ? reparto.calidad1 : reparto === REPARTO_PROPIO ? reparto.tecnico2 : deCalidad
+    ).nombre;
     const comunes = comunesDeNc(nc);
     if (nc.otros?.requiereaccioncorrectiva === "No") {
       // Se cierra el día en que se abre (NCaUDITORIAOperaciones.cls:165-173).
@@ -429,29 +432,33 @@ export function generarDatos(hoy: string): Tablas {
     "lanzadera_legacy.tbaplicaciones": [
       { idaplicacion: ID_APLICACION, nombreaplicacion: "No Conformidades", nombrecorto: "NC" },
     ],
-    "lanzadera_legacy.tbusuariosaplicaciones": USUARIOS.map(({ id, usuariored, nombre }) => ({
-      id,
-      correousuario: correo(usuariored),
-      usuariored,
-      nombre,
-      activado: SI,
-      permisosasignados: SI,
-      esadministrador: "No",
-      fechaalta: dia(-400),
-    })),
-    "lanzadera_legacy.tbusuariosaplicacionespermisos": USUARIOS.map(({ usuariored, rol }) => ({
-      correousuario: correo(usuariored),
-      idaplicacion: ID_APLICACION,
-      esusuarioadministrador: "No",
-      esusuariocalidad: "No",
-      esusuarioeconomia: "No",
-      esusuariosecretaria: "No",
-      esusuariotecnico: "No",
-      esusuariosinacceso: "No",
-      esusuariocalidadavisos: "No",
-      [rol]: "Sí",
-    })),
-    "expedientes_legacy.tbexpedientes": [EXPEDIENTE1, EXPEDIENTE2].map((e) => ({
+    "lanzadera_legacy.tbusuariosaplicaciones": reparto.usuarios.map(
+      ({ id, usuariored, nombre }) => ({
+        id,
+        correousuario: correo(usuariored),
+        usuariored,
+        nombre,
+        activado: SI,
+        permisosasignados: SI,
+        esadministrador: "No",
+        fechaalta: dia(-400),
+      }),
+    ),
+    "lanzadera_legacy.tbusuariosaplicacionespermisos": reparto.usuarios.map(
+      ({ usuariored, rol }) => ({
+        correousuario: correo(usuariored),
+        idaplicacion: ID_APLICACION,
+        esusuarioadministrador: "No",
+        esusuariocalidad: "No",
+        esusuarioeconomia: "No",
+        esusuariosecretaria: "No",
+        esusuariotecnico: "No",
+        esusuariosinacceso: "No",
+        esusuariocalidadavisos: "No",
+        [rol]: "Sí",
+      }),
+    ),
+    "expedientes_legacy.tbexpedientes": [expediente1, expediente2].map((e) => ({
       idexpediente: e.id,
       codexp: e.codexp,
       nemotecnico: e.nemotecnico,
@@ -466,7 +473,7 @@ export function generarDatos(hoy: string): Tablas {
       idjuridica: i + 1,
       juridica,
     })),
-    "expedientes_legacy.tbexpedientesjuridicas": [EXPEDIENTE1, EXPEDIENTE2].flatMap((e) =>
+    "expedientes_legacy.tbexpedientesjuridicas": [expediente1, expediente2].flatMap((e) =>
       e.juridicas.map((j, i) => ({
         idexpedientejuridica: e.id * 10 + i + 1,
         idexpediente: e.id,
@@ -474,8 +481,8 @@ export function generarDatos(hoy: string): Tablas {
         contratistaprincipal: i === 0 ? "Sí" : "No",
       })),
     ),
-    "expedientes_legacy.tbexpedientesresponsables": [EXPEDIENTE1, EXPEDIENTE2].flatMap((e) =>
-      [TECNICO1, TECNICO2].map(({ id }, i) => ({
+    "expedientes_legacy.tbexpedientesresponsables": [expediente1, expediente2].flatMap((e) =>
+      [...new Set([reparto.tecnico1, reparto.tecnico2])].map(({ id }, i) => ({
         idexpedienteresponsable: e.id * 10 + i + 1,
         idexpediente: e.id,
         idusuario: id,
@@ -487,8 +494,8 @@ export function generarDatos(hoy: string): Tablas {
     "gestion_riesgos_legacy.tbproyectos": [
       {
         idproyecto: 1,
-        idexpediente: EXPEDIENTE1.id,
-        proyecto: EXPEDIENTE1.codexp,
+        idexpediente: expediente1.id,
+        proyecto: expediente1.codexp,
         nombreproyecto: "Proyecto de prueba 1",
       },
     ],
@@ -566,7 +573,7 @@ export function generarDatos(hoy: string): Tablas {
       ...{ idnc: null, idac: null, idar: null },
       ...l,
       fecha: `${dia(el)}T09:30:00`,
-      usuario: CALIDAD1.usuariored,
+      usuario: reparto.calidad1.usuariored,
     })),
     // «Sí» y la misma fecha dos veces, como RiesgoRepositorio.bas:125-129.
     "gestion_riesgos_legacy.tbriesgosnc": [
@@ -610,11 +617,41 @@ export function generarDatos(hoy: string): Tablas {
   };
 }
 
-/** Siembra en una sola transacción. Una fila que ya existe se deja como está. */
-export async function sembrar(db: Kysely<unknown>, hoy: string): Promise<void> {
+/** Hay alguna que no puso la semilla: se reconocen por su identificador y su descripción o su código. */
+async function hayAjenas(db: Kysely<unknown>, datos: Tablas): Promise<boolean> {
+  const clave = (fila: Fila | undefined) => `${fila?.id} ${fila?.marca}`;
+  const propias = (tabla: string, id: string, marca: string) =>
+    new Set((datos[tabla] ?? []).map((f) => clave({ id: f[id], marca: f[marca] })));
+  for (const [tabla, id, marca] of [
+    ["noconformidades_legacy.tbnoconformidades", "idnoconformidad", "codigonoconformidad"],
+    ["noconformidades_legacy.tbnoconformidadesauditoria", "id", "numero"],
+  ] as const) {
+    const suyas = propias(tabla, id, marca);
+    const { rows } = await sql<Fila>`
+      SELECT ${sql.ref(id)} AS id, ${sql.ref(marca)} AS marca FROM ${sql.table(tabla)}`.execute(db);
+    if (rows.some((fila) => !suyas.has(clave(fila)))) return true;
+  }
+  return false;
+}
+
+/**
+ * Siembra en una sola transacción. Una fila que ya existe se deja como está. Se niega si hay no conformidades que no
+ * puso ella: no son inventadas o las ha dado de alta alguien.
+ */
+export async function sembrar(
+  db: Kysely<unknown>,
+  hoy: string,
+  reparto: Reparto = REPARTO_PROPIO,
+): Promise<void> {
   await db.transaction().execute(async (trx) => {
     await exigirReplica(trx);
-    for (const [tabla, filas] of Object.entries(generarDatos(hoy))) {
+    const datos = generarDatos(hoy, reparto);
+    if (await hayAjenas(trx, datos)) {
+      throw new MigracionRechazada(
+        "En esta base hay no conformidades que no ha puesto la semilla: no se ejecuta aquí.",
+      );
+    }
+    for (const [tabla, filas] of Object.entries(datos)) {
       await trx
         .withTables<Record<string, Fila>>()
         .insertInto(tabla)
