@@ -54,8 +54,19 @@ test(titulo("SE02"), async ({ page: p, abrirConBase }) => {
   await expect(p.getByRole("tab")).toHaveText(["Tareas (3)", "Revisión de estados (6)"]);
   await expect(p.getByRole("row", { name: /NC0007/ })).toContainText("Hace 1 día");
   await expect(p.getByRole("row", { name: /NC0005/ })).toContainText("Hoy");
+  // El estado de la NC y el de la tarea, cada uno en su columna.
+  await expect(p.getByRole("row", { name: /NC0007/ }).getByRole("cell")).toContainText([
+    "NC0007",
+    "1.1",
+    "Persona Prueba01",
+    "Persona Prueba03",
+    "En ejecución fuera de plazo",
+    "Pendiente de replanificar",
+    "Hace 1 día",
+  ]);
   await campo(p, "Estado").selectOption("Todas");
   await expect(campo(p, "Estado")).toHaveValue("todas");
+  await expect(p.getByText("Lo de todo el equipo.")).toBeVisible();
   await expect(pestana(p, "Tareas")).not.toHaveText("Tareas (3)");
   await campo(p, "Expediente").selectOption({ label: "PRUEBA DOS (EXP-PRUEBA-02)" });
   await campo(p, "Estado").selectOption("Pendientes");

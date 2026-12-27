@@ -214,7 +214,7 @@ const leerTareas = (
       ${o.expediente} AS expediente, a.naccion AS "numeroAccion", t.naccion AS numero,
       ${texto(sql`t.accionrealizada`)} AS texto, ${o.tipo} AS tipo,
       ${o.responsableTarea} AS responsable, ${o.calidad} AS calidad,
-      ${estadoTarea(hoy)} AS estado, ${dia(sql`t.fechafinprevista`)} AS prevista`,
+      ${estadoTarea(hoy)} AS estado, calculo.estado AS "estadoNc", ${dia(sql`t.fechafinprevista`)} AS prevista`,
     desdeTareas(o, hoy),
     sql`${filtrar(o, ambito, c, o.responsableTarea)} AND ${estadoDeTareas(c, hoy)}`,
     sql`t.fechafinprevista NULLS LAST, t.idaccionrealizada`,

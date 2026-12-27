@@ -110,8 +110,8 @@ describe("tareas", () => {
       tipo: "Tipo de prueba 1",
       responsable: "Persona Prueba01",
       calidad: "Persona Prueba03",
-      // El de la tarea; el Access enseña ahí el de su NC.
       estado: "PTEREPLANIFICAR",
+      estadoNc: "ENEJECUCIONFUERADEPLAZO",
       prevista: dia(-1),
     });
     const [auditoria] = (await tareas("auditoria/tareas?estado=PENDIENTES")).items;

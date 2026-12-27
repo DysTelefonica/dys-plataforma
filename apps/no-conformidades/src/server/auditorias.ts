@@ -146,11 +146,9 @@ async function leerOpciones(db: Kysely<Database>): Promise<OpcionesNcAuditoria> 
   const [auditorias, responsables] = await Promise.all([
     sql<Opcion>`SELECT au.idauditoria AS id, ${NOMBRE} AS nombre
       FROM noconformidades_legacy.tbauditorias au ORDER BY au.idauditoria DESC`.execute(db),
-    // El Access solo ofrece los de Calidad (FuncionesGenerales.bas:2841-2852); aquí, también quien ya lo es de alguna.
+    // Solo los de Calidad (FuncionesGenerales.bas:2841-2852).
     sql<Opcion>`SELECT u.id, u.nombre FROM lanzadera_legacy.tbusuariosaplicaciones u
-      WHERE u.nombre <> '' AND (u.correousuario IN (${CORREOS_CALIDAD})
-        OR lower(u.nombre) IN (SELECT lower(n.responsableimplantacion)
-          FROM noconformidades_legacy.tbnoconformidadesauditoria n))
+      WHERE u.nombre <> '' AND u.correousuario IN (${CORREOS_CALIDAD})
       ORDER BY u.nombre, u.id`.execute(db),
   ]);
   return { auditorias: auditorias.rows, responsables: responsables.rows };
