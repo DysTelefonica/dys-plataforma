@@ -429,6 +429,18 @@ describe("editar una acción", () => {
     ]);
   });
 
+  it("el texto que no se cambia se queda como estaba, con sus saltos y espacios; el que se cambia, como en el Access", async () => {
+    const id = await nuevaNc();
+    const viejo = " Una\nDos ";
+    const accion = await nuevaAccion(id, { accioncorrectiva: viejo, notas: viejo });
+    const suya = async () => (await filas(ACCIONES)).find((a) => a.idaccioncorrectiva === accion);
+    const base = { accion: viejo, notas: viejo, responsable: "prueba01" };
+    // Un navegador manda los saltos a su manera: no es un cambio.
+    const valores = { ...base, accion: "Una\r\nDos", notas: "Tres\nCuatro" };
+    expect((await editar(id, accion, { base, valores })).estado).toBe(200);
+    expect(await suya()).toMatchObject({ accioncorrectiva: viejo, notas: "Tres\r\nCuatro" });
+  });
+
   it("también en una cerrada", async () => {
     const id = await nuevaNc({ estado: "Cerrada" });
     const accion = await nuevaAccion(id);

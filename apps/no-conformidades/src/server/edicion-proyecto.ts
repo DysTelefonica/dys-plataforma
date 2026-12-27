@@ -143,6 +143,14 @@ export async function conflicto<T extends object>(
   };
 }
 
+/** Los que se escriben en varias líneas. */
+const TEXTOS = [
+  "descripcion",
+  "causa",
+  "motivoNoRequiereControlEficacia",
+  "controlEficacia",
+] as const;
+
 /** La fila que se guarda, o todo lo que falta o no vale. `cambia` dice si un campo no es el que había. */
 function preparar(
   { valores: actuales, vinculadaA, aperturaOriginal, cierrePrevisto, conResultado }: NcEditable,
@@ -181,6 +189,8 @@ function preparar(
 
   const cambiaExpediente = cambia("idExpediente");
   const valores = Object.fromEntries(CAMPOS.map((c) => [c, leido(peticion, c)])) as ValoresNc;
+  // Lo que no se ha cambiado se queda como está, con los saltos y espacios que tuviera.
+  for (const campo of TEXTOS) if (!cambia(campo)) valores[campo] = actuales[campo];
   if (calidad) valores.responsableCalidad = calidad.valor;
   if (jefe) valores.jefeProyecto = jefe.valor;
   if (vinculadaA) {
