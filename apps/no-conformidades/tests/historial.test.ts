@@ -5,10 +5,12 @@ import {
   type FilaNcAuditoria,
   type FilaTarea,
   textoHistorialAccion,
+  textoHistorialAccionAuditoria,
   textoHistorialNc,
   textoHistorialNcAuditoria,
   textoHistorialReplanificacion,
   textoHistorialTarea,
+  textoHistorialTareaAuditoria,
 } from "../src/server/historial.js";
 
 const NC: FilaNc = {
@@ -291,5 +293,41 @@ it("el de una NC de auditoría lleva sus campos, en su orden, y siempre dice «N
   );
   expect(textoHistorialNcAuditoria(nc, { ...nc, tipo: "NC", numero: "1" })).toBe(
     "\r\nEdición de No Conformidad\r\nNumero_Inicial:3|Numero_Final:1\r\nTipo_Inicial:OB|Tipo_Final:NC",
+  );
+});
+
+it("los de una acción y una tarea de auditoría llevan los suyos, con sus nombres y en su orden", () => {
+  expect(textoHistorialAccionAuditoria(null, { ...ACCION, fechaaccioncorrectiva: null })).toBe(
+    [
+      "",
+      "Alta de Acción Correctiva",
+      "IDAccionCorrectiva:71",
+      "ID:7",
+      "NAccion:1",
+      "AccionCorrectiva:Acción",
+      "FechaAccionCorrectiva:NULL",
+      "ESTADO:ACTIVA",
+      "FechaInicialMinima:06/03/2026",
+      "FechaFinalUltima:NULL",
+      "Notas:NULL",
+      "Responsable:prueba01",
+      "FechaFinPrevistaUltima:01/04/2026",
+    ].join("\r\n"),
+  );
+  const tarea: FilaTarea = {
+    idaccionrealizada: 711,
+    idaccioncorrectiva: 71,
+    naccion: 2,
+    accionrealizada: "Tarea",
+    fechaaccionrealizada: null,
+    fechainicio: null,
+    fechafinprevista: null,
+    fechafinreal: null,
+    estado: "REGISTRADA",
+    notas: null,
+    responsable: null,
+  };
+  expect(textoHistorialTareaAuditoria(tarea, { ...tarea, notas: "Nota", estado: "ACTIVA" })).toBe(
+    "\r\nEdición de Acción Realizada\r\nESTADO_Inicial:REGISTRADA|ESTADO_Final:ACTIVA\r\nNotas_Inicial:NULL|Notas_Final:Nota",
   );
 });

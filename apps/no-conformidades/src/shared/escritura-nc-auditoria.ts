@@ -4,8 +4,9 @@ import { TIPOS_NC, type TipoNcAuditoria } from "./auditorias.js";
 import { textoEscrito } from "./texto.js";
 
 /*
- * El alta y la edición de los datos generales de una no conformidad de auditoría. Su nota, su marca de borrada y su
- * control de eficacia usan los contratos de las de proyecto.
+ * El alta y la edición de los datos generales de una no conformidad de auditoría. Su nota, su marca de borrada, su
+ * control de eficacia, sus acciones, sus tareas y sus documentos usan los contratos de las de proyecto. Donde estos
+ * responden `NcGuardada`, aquí es `NcAuditoriaGuardada`.
  */
 
 /** Lo que se dice de cada campo que falta o no vale. */
@@ -76,6 +77,12 @@ export type NcAuditoriaGuardada = NcAuditoriaCreada & {
   estadoAntes: string | null;
   estado: string | null;
 };
+
+/** El 201 de una acción o de una tarea: su identificador y su número, y de la NC, el tipo y los estados. */
+export type AccionAuditoriaCreada = { id: number; numero: number } & Omit<
+  NcAuditoriaGuardada,
+  "id" | "numero"
+>;
 
 /** `GET /api/nc-auditoria/alta/opciones`. */
 export type OpcionesAltaNcAuditoria = {
