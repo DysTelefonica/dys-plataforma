@@ -2,7 +2,7 @@ import { errorDeTope, type LibroXlsx, MAX_FILAS_EXPORTACION, responderXlsx } fro
 import type { FastifyInstance } from "fastify";
 import { type Kysely, type RawBuilder, type SqlBool, sql } from "kysely";
 import type { ZodError } from "zod";
-import { type EstadoNc, TITULOS_ESTADO } from "../shared/estado.js";
+import { TITULOS_ESTADO } from "../shared/estado.js";
 import {
   ABIERTAS,
   type ColumnaNc,
@@ -15,7 +15,7 @@ import {
 } from "../shared/nc-proyecto.js";
 import type { Database } from "./db.js";
 import { calculoProyecto } from "./estado.js";
-import { hoyEnMadrid } from "./fechas.js";
+import { ahoraEnMadrid, hoyEnMadrid } from "./fechas.js";
 
 /*
  * «Buscar no conformidad» de proyecto, de solo lectura. Lee cualquiera con acceso, que ya se ha comprobado antes de
@@ -41,16 +41,12 @@ export const CORREOS_CALIDAD = sql`SELECT p.correousuario
   FROM lanzadera_legacy.tbusuariosaplicacionespermisos p
   WHERE p.idaplicacion = ${ID_APLICACION} AND lower(p.esusuariocalidad) = 'sí'`;
 
-/** Minúsculas y sin tildes (la ñ se conserva), como en Expedientes. */
-const plegar = (texto: RawBuilder<unknown>) =>
-  sql`translate(lower(${texto}), 'áàâäéèêëíìîïóòôöúùûü', 'aaaaeeeeiiiioooouuuu')`;
-
 /**
- * El `InStr` del Access, pero sin distinguir tildes. Un nulo no contiene nada. `strpos` no tiene comodines:
+ * El `InStr` del Access: no distingue mayúsculas, pero sí tildes. Un nulo no contiene nada. `strpos` no tiene comodines:
  * «%», «_» y «\» son lo que se ha escrito.
  */
 export const contiene = (columna: RawBuilder<unknown>, texto: string) =>
-  sql<SqlBool>`strpos(${plegar(columna)}, ${plegar(sql`${texto}::text`)}) > 0`;
+  sql<SqlBool>`strpos(lower(${columna}), lower(${texto}::text)) > 0`;
 
 /** Todos los filtros menos el estado, que además se cuenta aparte. Un texto vacío no filtra. */
 function condiciones(c: ConsultaExcel): RawBuilder<SqlBool> {
@@ -110,9 +106,8 @@ const ORDEN: Record<ColumnaNc, RawBuilder<unknown>> = {
 
 export const dia = (columna: RawBuilder<unknown>) => sql`to_char(${columna}, 'YYYY-MM-DD')`;
 
-/** La lista del Access lo guarda con esa errata (Form_FormNCProyectoGeneral.form.txt:1656). */
-export const DETECTADO_POR = sql<string>`CASE lower(n.detectadopor) WHEN 'provedor' THEN 'Proveedor'
-  ELSE coalesce(n.detectadopor, '') END`;
+/** Como está guardado: la lista del Access tiene la errata «Provedor» (Form_FormNCProyectoGeneral.form.txt:1656). */
+export const DETECTADO_POR = sql<string>`coalesce(n.detectadopor, '')`;
 
 const desdeNc = (hoy: string) => sql`noconformidades_legacy.tbnoconformidades n
   JOIN ${calculoProyecto(hoy)} ON calculo.id = n.idnoconformidad
@@ -168,12 +163,8 @@ const LIBRO: LibroXlsx = {
     { cabecera: "Descripción", tipo: "texto", ancho: 60 },
     { cabecera: "Expediente", tipo: "texto", ancho: 32 },
     { cabecera: "Resp. Calidad", tipo: "texto", ancho: 26 },
-    {
-      cabecera: "Estado",
-      tipo: "texto",
-      ancho: 34,
-      convertir: (v) => TITULOS_ESTADO[v as EstadoNc],
-    },
+    // El código, como el Access (FuncionesGenerales.bas:4374); la pantalla enseña su título.
+    { cabecera: "Estado", tipo: "texto", ancho: 34 },
     { cabecera: "F. Apertura", tipo: "fecha", ancho: 13 },
     { cabecera: "F. Prev. Cierre", tipo: "fecha", ancho: 15 },
     { cabecera: "F. Cierre", tipo: "fecha", ancho: 13 },
@@ -274,7 +265,8 @@ export function registrarNcProyecto(app: FastifyInstance, db: Kysely<Database> |
       message: "Project records exported to Excel",
       details: { row_count: total },
     });
-    const nombre = `no-conformidades-proyecto-${hoy.replaceAll("-", "")}.xlsx`;
+    // El del Access (FuncionesGenerales.bas:4298).
+    const nombre = `Informe_GENERAL_${ahoraEnMadrid().replace(/[- ]/g, "_").replaceAll(":", "")}.xlsx`;
     return responderXlsx(reply, filas, nombre, LIBRO);
   });
 

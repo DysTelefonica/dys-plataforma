@@ -8,11 +8,32 @@ import type { Quien } from "./puerta.js";
 export const RESULTADOS = join(import.meta.dirname, ".resultados");
 export const CLI = join(import.meta.dirname, "..", "dist", "cli", "desarrollo.cjs");
 
-export async function entrar(navegador: Browser, quien: Quien, ruta = ""): Promise<Page> {
+/** Cómo contesta la Lanzadera a `/api/marco`: como siempre, con una página que no lo es, con un error, con algo inválido o sin contestar. */
+export type ModoMarco = "contesta" | "no-esta" | "falla" | "invalido" | "lento";
+
+export async function entrar(
+  navegador: Browser,
+  quien: Quien,
+  ruta = "",
+  marco: ModoMarco = "contesta",
+): Promise<Page> {
   const contexto = await navegador.newContext({
     baseURL: process.env[`UAT_URL_${quien}`],
     permissions: ["clipboard-read", "clipboard-write"],
   });
+  if (marco !== "contesta") {
+    await contexto.route("**/api/marco", (r) => {
+      if (marco === "lento") return; // No contesta nunca: la página se rinde pasado su plazo.
+      if (marco === "no-esta")
+        return r.fulfill({
+          status: 404,
+          contentType: "text/html",
+          body: "<title>Lanzadera</title>",
+        });
+      if (marco === "falla") return r.fulfill({ status: 502, json: { error: "No" } });
+      return r.fulfill({ json: { persona: { nombre: 1 }, aplicaciones: "no es una lista" } });
+    });
+  }
   const pagina = await contexto.newPage();
   await pagina.goto(`/desarrollo/${ruta}`);
   return pagina;

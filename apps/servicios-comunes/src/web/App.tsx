@@ -5,7 +5,7 @@ import type { RutaCatalogo } from "./catalogo-ruta";
 import { api } from "./cliente";
 import { Proveedor } from "./contexto";
 import { mensajeDe } from "./errores";
-import { Sesion } from "./sesion";
+import { Marco } from "./marco";
 import { Tablero } from "./tablero";
 
 /** Lo que pide la dirección: el catálogo de funciones (`leerRuta`) o el tablero de una sola aplicación. */
@@ -27,8 +27,7 @@ export function App({
       <a className="skip" href="#main">
         Saltar al contenido
       </a>
-      <main id="main" tabIndex={-1}>
-        <Sesion me={consulta.data} catalogo={catalogo !== null} />
+      <Marco me={consulta.data} catalogo={catalogo !== null}>
         {consulta.isPending ? (
           <p className="sub" role="status">
             Cargando…
@@ -78,7 +77,7 @@ export function App({
             <Tablero pedida={aplicacion} />
           </Proveedor>
         )}
-      </main>
+      </Marco>
     </>
   );
 }

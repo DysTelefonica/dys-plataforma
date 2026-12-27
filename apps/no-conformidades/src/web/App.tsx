@@ -10,6 +10,7 @@ import { Cabecera } from "./Cabecera";
 import { Ficha } from "./Ficha";
 import { FichaNcAuditoria } from "./FichaNcAuditoria";
 import { Menu } from "./Menu";
+import { Seguimiento } from "./Seguimiento";
 import { SesionCaducada } from "./SesionCaducada";
 
 const SOLO_CALIDAD = (
@@ -41,6 +42,22 @@ export function App() {
             <Routes>
               <Route path="/proyecto" element={<Buscar me={me} caducada={caducada} />} />
               <Route path="/proyecto/:id" element={<Ficha me={me} caducada={caducada} />} />
+              <Route
+                path="/seguimiento"
+                element={
+                  <Seguimiento key="proyecto" ambito="proyecto" me={me} caducada={caducada} />
+                }
+              />
+              <Route
+                path="/seguimiento-auditorias"
+                element={
+                  tecnico ? (
+                    SOLO_CALIDAD
+                  ) : (
+                    <Seguimiento key="auditoria" ambito="auditoria" me={me} caducada={caducada} />
+                  )
+                }
+              />
               <Route
                 path="/auditorias"
                 element={tecnico ? SOLO_CALIDAD : <Auditorias caducada={caducada} />}

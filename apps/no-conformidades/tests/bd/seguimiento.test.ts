@@ -95,7 +95,8 @@ describe("tareas", () => {
     const { total, items } = await tareas("proyecto/tareas?size=200");
     const { rows } = await sql`SELECT count(*)::int AS n
       FROM noconformidades_legacy.tbncaccionesrealizadas`.execute(bd.db);
-    expect(ids(items)).toContain(1511);
+    // La de una NC borrada lo dice en su estado; entre las pendientes no está.
+    expect(items.find((t) => t.id === 1511)).toMatchObject({ nc: "NC0015", estadoNc: "BORRADA" });
     expect(rows).toEqual([{ n: total }]);
     const fechas = items.map((t) => t.prevista ?? "9999");
     expect(fechas).toEqual([...fechas].sort());
@@ -110,8 +111,8 @@ describe("tareas", () => {
       tipo: "Tipo de prueba 1",
       responsable: "Persona Prueba01",
       calidad: "Persona Prueba03",
-      // El de la tarea; el Access enseña ahí el de su NC.
       estado: "PTEREPLANIFICAR",
+      estadoNc: "ENEJECUCIONFUERADEPLAZO",
       prevista: dia(-1),
     });
     const [auditoria] = (await tareas("auditoria/tareas?estado=PENDIENTES")).items;

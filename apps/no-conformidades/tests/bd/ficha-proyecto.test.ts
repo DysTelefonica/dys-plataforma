@@ -361,7 +361,7 @@ describe("la ficha", () => {
     expect(general).toMatchObject({
       causa: "Causa propia",
       juridica: "Jurídica Prueba A|Jurídica Prueba B",
-      detectadoPor: "Proveedor",
+      detectadoPor: "Provedor",
       responsableCalidad: "Persona Prueba04",
       jefeProyecto: "Persona Prueba02",
     });

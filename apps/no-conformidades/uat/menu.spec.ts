@@ -13,19 +13,27 @@ const PASES = {
 };
 
 const BUSCAR = "Buscar no conformidad";
-/** Los de «Proyectos» que todavía no están. */
-const PROYECTOS = ["Nueva no conformidad", "Seguimiento", "Tipos", "Informe indicador"];
+/** Los de «Proyectos» que todavía no están, con su caso. */
+const PROYECTOS = [
+  ["MU02", "Nueva no conformidad"],
+  ["MU04", "Tipos"],
+  ["MU05", "Informe indicador"],
+] as const;
 /** Las de «Auditorías» que ya están: su dirección y el título de su página. */
 const BUSCAR_AUDITORIAS = [
   ["Buscar auditorías", "auditorias", "Auditorías"],
   ["Buscar NC auditorías", "nc-auditoria", "No conformidades de auditoría"],
 ] as const;
-const AUDITORIAS = ["Seguimiento", "Nueva auditoría", "Nueva NC de auditoría"];
+const AUDITORIAS = ["Nueva auditoría", "Nueva NC de auditoría"];
+const SEGUIMIENTO = "Seguimiento";
 const conNota = (nombres: string[], nota = PROXIMAMENTE) => nombres.map((n) => `${n}${nota}`);
 const MENU_COMPLETO = [
   BUSCAR,
-  ...conNota(PROYECTOS),
+  ...conNota(["Nueva no conformidad"]),
+  SEGUIMIENTO,
+  ...conNota(["Tipos", "Informe indicador"]),
   ...BUSCAR_AUDITORIAS.map(([nombre]) => nombre),
+  SEGUIMIENTO,
   ...conNota(AUDITORIAS),
   `Ayuda${PROXIMAMENTE}`,
   "Catálogo de funciones",
@@ -50,7 +58,7 @@ async function noDisponible(p: Page, lista: string, nombre: string, nota: string
   const entrada = grupo(p, lista).getByRole("button", { name: `${nombre} ${nota}`, exact: true });
   await expect(entrada).toBeVisible();
   await expect(entrada).toHaveAttribute("aria-disabled", "true");
-  await expect(enlace(p, nombre)).toHaveCount(0);
+  await expect(grupo(p, lista).getByRole("link", { name: nombre })).toHaveCount(0);
   const antes = p.url();
   await entrada.click({ force: true });
   await expect(menu(p)).toBeVisible();
@@ -72,13 +80,24 @@ test(titulo("MU01"), async ({ page: p, abrir }) => {
   }
 });
 
-for (const [i, nombre] of PROYECTOS.entries()) {
-  const id = `MU0${i + 2}`;
-  const restringida = nombre !== "Seguimiento";
+test(titulo("MU03"), async ({ page: p, abrir }) => {
+  for (const papel of ["administrador", "calidad", "tecnico"] as const) {
+    const puerta = await abrir(PASES[papel]);
+    await entrar(p, puerta);
+    const entrada = grupo(p, "Proyectos").getByRole("link", { name: SEGUIMIENTO });
+    await entrada.click();
+    await expect(p.getByRole("heading", { name: "Seguimiento de proyecto" })).toBeVisible();
+    expect(p.url()).toBe(`${puerta.url}/nc/seguimiento`);
+    await expect(entrada).toHaveAttribute("aria-current", "page");
+    await captura(menu(p), "MU03", `-${papel}`);
+  }
+});
+
+for (const [id, nombre] of PROYECTOS) {
   test(titulo(id), async ({ page: p, abrir }) => {
     for (const papel of ["administrador", "calidad", "tecnico"] as const) {
       await entrar(p, await abrir(PASES[papel]));
-      const nota = papel === "tecnico" && restringida ? RESTRINGIDA : PROXIMAMENTE;
+      const nota = papel === "tecnico" ? RESTRINGIDA : PROXIMAMENTE;
       const entrada = await noDisponible(p, "Proyectos", nombre, nota);
       await captura(entrada, id, `-${papel}`);
     }
@@ -104,8 +123,24 @@ for (const [i, [nombre, ruta, cabecera]] of BUSCAR_AUDITORIAS.entries()) {
   });
 }
 
+test(titulo("MU08"), async ({ page: p, abrir }) => {
+  for (const papel of ["administrador", "calidad"] as const) {
+    const puerta = await abrir(PASES[papel]);
+    await entrar(p, puerta);
+    const entrada = grupo(p, "Auditorías").getByRole("link", { name: SEGUIMIENTO });
+    await entrada.click();
+    await expect(p.getByRole("heading", { name: "Seguimiento de auditorías" })).toBeVisible();
+    expect(p.url()).toBe(`${puerta.url}/nc/seguimiento-auditorias`);
+    await expect(entrada).toHaveAttribute("aria-current", "page");
+    await captura(menu(p), "MU08", `-${papel}`);
+  }
+  await entrar(p, await abrir(PASES.tecnico));
+  await expect(menu(p)).not.toContainText(/auditoría/i);
+  await captura(menu(p), "MU08", "-tecnico");
+});
+
 for (const [i, nombre] of AUDITORIAS.entries()) {
-  const id = `MU${String(i + 8).padStart(2, "0")}`;
+  const id = `MU${String(i + 9).padStart(2, "0")}`;
   test(titulo(id), async ({ page: p, abrir }) => {
     for (const papel of ["administrador", "calidad"] as const) {
       await entrar(p, await abrir(PASES[papel]));
@@ -115,10 +150,7 @@ for (const [i, nombre] of AUDITORIAS.entries()) {
     await entrar(p, await abrir(PASES.tecnico));
     await expect(grupo(p, "Auditorías")).toHaveCount(0);
     await expect(menu(p)).not.toContainText(/auditoría/i);
-    // «Seguimiento» le queda uno: el de proyectos.
-    await expect(menu(p).getByRole("button", { name: nombre })).toHaveCount(
-      nombre === "Seguimiento" ? 1 : 0,
-    );
+    await expect(menu(p).getByRole("button", { name: nombre })).toHaveCount(0);
     await captura(menu(p), id, "-tecnico");
   });
 }
@@ -180,7 +212,7 @@ test(titulo("MU14"), async ({ page: p, abrir }) => {
   await expect(menu(p).getByRole("listitem")).toHaveText([
     BUSCAR,
     `Nueva no conformidad${RESTRINGIDA}`,
-    `Seguimiento${PROXIMAMENTE}`,
+    SEGUIMIENTO,
     `Tipos${RESTRINGIDA}`,
     `Informe indicador${RESTRINGIDA}`,
     `Ayuda${PROXIMAMENTE}`,
@@ -228,7 +260,7 @@ test(titulo("MU17"), async ({ page: p, abrir }) => {
     "Volver a la Lanzadera",
     BUSCAR,
     `Nueva no conformidad${RESTRINGIDA}`,
-    `Seguimiento${PROXIMAMENTE}`,
+    SEGUIMIENTO,
     `Tipos${RESTRINGIDA}`,
     `Informe indicador${RESTRINGIDA}`,
     `Ayuda${PROXIMAMENTE}`,

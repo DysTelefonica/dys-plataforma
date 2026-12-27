@@ -218,4 +218,34 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADA una función respondida con su comentario, CUANDO la persona cambia la decisión y después quita la respuesta, ENTONCES la pantalla muestra solo lo último y las dos respuestas anteriores quedan guardadas.",
   },
+  {
+    id: "UAT-37",
+    titulo: "Cambiar de aplicación desde la cabecera",
+    criterio:
+      "DADA una persona con varias aplicaciones, CUANDO abre el botón de la cabecera, también con el teclado, ENTONCES ve el inicio de la Lanzadera y sus aplicaciones, las que están solo en Access sin enlace, y al elegir otra la página cambia a ella; Escape cierra el panel y devuelve el foco al botón.",
+  },
+  {
+    id: "UAT-38",
+    titulo: "Si la Lanzadera no contesta, la página sigue sirviendo",
+    criterio:
+      "DADA una Lanzadera que no está, falla, contesta algo inválido o tarda más de lo debido, CUANDO se abre la página, ENTONCES la cabecera enseña «Volver a la Lanzadera», el menú sigue con las secciones de la persona, no sale ningún aviso y el tablero se usa sin esperar.",
+  },
+  {
+    id: "UAT-39",
+    titulo: "Cada persona ve sus secciones",
+    criterio:
+      "DADAS el administrador general, quien tramita una aplicación, quien solo responde el catálogo y quien no tiene nada, CUANDO abren la aplicación, ENTONCES ven, en ese orden, «Tareas» y «Catálogo de funciones»; solo «Tareas»; solo «Catálogo de funciones»; y ninguna, con la explicación de que no tienen acceso. La sección abierta está marcada y los resultados no son una sección.",
+  },
+  {
+    id: "UAT-40",
+    titulo: "Ver o actuar como otra persona, en la cabecera",
+    criterio:
+      "DADA una suplantación, CUANDO se abre el tablero, ENTONCES la franja común dice a quién se ve o como quién se actúa y lleva a la Lanzadera; la cabecera y el botón de aplicaciones son los de la persona vista; quien ha entrado sigue a la vista, la nota del tablero conserva sus reglas y no aparece ningún correo.",
+  },
+  {
+    id: "UAT-41",
+    titulo: "La cabecera no tapa nada, en pantalla ancha y estrecha",
+    criterio:
+      "DADAS una pantalla de 1366x768 y otra de 390x844, CUANDO se abren el tablero, el panel de una tarea y el catálogo, con y sin suplantación, ENTONCES la cabecera (y la franja) quedan arriba sin tapar ni cortar nada, el panel de la tarea y el lateral del catálogo empiezan debajo de ellas y no hay desbordamiento horizontal.",
+  },
 ];

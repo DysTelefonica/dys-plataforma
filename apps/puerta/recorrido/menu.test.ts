@@ -21,6 +21,10 @@ const NINGUNO = {
 let e: Entorno;
 let admin = "";
 let tramita = "";
+let correoTramita = "";
+let correoNinguna = "";
+let sinAcceso = "";
+let correoSinAcceso = "";
 let soloCatalogo = "";
 let ninguna = "";
 let idSoloCatalogo = 0;
@@ -45,17 +49,25 @@ async function registrar(idAplicacion: number, permiso: Partial<typeof NINGUNO>)
   const { token } = await administrar(`/api/admin/personas/${id}/enlace`);
   const uso = await e.ir("/api/acceso", { metodo: "POST", cuerpo: { token, password } });
   expect(uso.estado).toBe(204);
-  return { id: id as number, cookie: await entrar(correo, password) };
+  return { id: id as number, correo, cookie: await entrar(correo, password) };
 }
 
 beforeAll(async () => {
   e = await levantar("servicios-comunes");
   admin = await entrar(ADMIN.correo, ADMIN.clave);
-  tramita = (await registrar(EXPEDIENTES, { EsUsuarioAdministrador: true })).cookie;
+  const tramitadora = await registrar(EXPEDIENTES, { EsUsuarioAdministrador: true });
+  tramita = tramitadora.cookie;
+  correoTramita = tramitadora.correo;
   const consulta = await registrar(NO_CONFORMIDADES, { EsUsuarioTecnico: true });
   soloCatalogo = consulta.cookie;
   idSoloCatalogo = consulta.id;
-  ninguna = (await registrar(CONDOR, { EsUsuarioTecnico: true })).cookie;
+  const sinPermiso = await registrar(CONDOR, { EsUsuarioTecnico: true });
+  ninguna = sinPermiso.cookie;
+  correoNinguna = sinPermiso.correo;
+  // Solo los avisos de calidad: no dan entrada a ninguna aplicación.
+  const rechazada = await registrar(CONDOR, { EsUsuarioCalidadAvisos: true });
+  sinAcceso = rechazada.cookie;
+  correoSinAcceso = rechazada.correo;
 });
 afterAll(() => e?.parar());
 
@@ -79,6 +91,33 @@ it("cada persona recibe lo que puede abrir", async () => {
   expect(await menu(tramita)).toEqual({ tablero: true, catalogo: true });
   expect(await menu(soloCatalogo)).toEqual({ tablero: false, catalogo: true });
   expect(await menu(ninguna)).toEqual({ tablero: false, catalogo: false });
+});
+
+/** Lo anotado de una persona en servicios comunes, como `resultado|cantidad` por línea. */
+const anotado = (correo: string) =>
+  e
+    .psql(
+      `select e.resultado, count(*) from lanzadera.entradas_aplicacion e join lanzadera.usuarios u on u.id = e.actor_id where u.email = '${correo}' and e.aplicacion = 'servicios-comunes' group by 1 order by 1`,
+    )
+    .split("\n")
+    .map((f) => f.trim())
+    .filter(Boolean);
+
+it("preguntar por el menú no anota nada; abrir de verdad servicios comunes, sí", async () => {
+  await menu(tramita);
+  await menu(ninguna);
+  await menu(sinAcceso);
+  for (const correo of [correoTramita, correoNinguna, correoSinAcceso])
+    expect(anotado(correo)).toEqual([]);
+
+  await con(tramita, "/desarrollo/");
+  await con(ninguna, "/desarrollo/");
+  await con(sinAcceso, "/desarrollo/");
+  await menu(tramita);
+  expect(anotado(correoTramita)).toEqual(["entrada|1"]);
+  // Puede entrar, aunque no tenga nada que abrir: tiene permiso en una aplicación.
+  expect(anotado(correoNinguna)).toEqual(["entrada|1"]);
+  expect(anotado(correoSinAcceso)).toEqual(["sin_acceso|1"]);
 });
 
 it("con «Ver como», lo de la persona vista, y al salir lo propio", async () => {

@@ -1,6 +1,7 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useIsFetching, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router";
 import type { Me } from "../shared/me";
+import { AvisoRevisar } from "./AvisoRevisar";
 import { ErrorApi, fetchExcelNc, fetchNcProyecto, fetchOpcionesNc } from "./api";
 import { BuscarTabla } from "./BuscarTabla";
 import { descargar } from "./descarga";
@@ -28,6 +29,9 @@ export function Buscar({ me, caducada }: { me: Me; caducada: boolean }) {
     },
     onSuccess: ({ blob, nombre }) => descargar(blob, nombre),
   });
+  // Solo vuelve a pedir lo que se ve: el estado y las fechas ya se calculan al leer (D-03).
+  const cliente = useQueryClient();
+  const pidiendo = useIsFetching({ queryKey: ["nc-proyecto"] }) > 0;
   const errorExcel = excel.error instanceof ErrorApi ? excel.error : undefined;
 
   return (
@@ -43,6 +47,14 @@ export function Buscar({ me, caducada }: { me: Me; caducada: boolean }) {
       caducada={caducada}
       acciones={(total) => (
         <>
+          <button
+            type="button"
+            className="btn"
+            disabled={pidiendo}
+            onClick={() => void cliente.invalidateQueries({ queryKey: ["nc-proyecto"] })}
+          >
+            Actualizar
+          </button>
           <button
             type="button"
             className="btn"
@@ -71,6 +83,7 @@ export function Buscar({ me, caducada }: { me: Me; caducada: boolean }) {
           )
         )
       }
+      trasRecuento={<AvisoRevisar consulta={BUSQUEDA_NC.leer(params, inicial).consulta} />}
       recuento={({ jefe }, con, enfocar) =>
         jefe !== undefined && jefe === inicial?.jefe
           ? {

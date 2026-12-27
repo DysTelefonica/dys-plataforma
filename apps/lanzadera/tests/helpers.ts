@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { createLogger, type LogLevel } from "@dys/registro";
 import type { FastifyInstance } from "fastify";
 import { type Kysely, sql } from "kysely";
+import { APLICACIONES_LEGACY } from "../src/server/aplicaciones-legacy.js";
 import { type AppOptions, buildApp } from "../src/server/app.js";
 import { loadDatabaseUrl } from "../src/server/config.js";
 import { createDb, type Database } from "../src/server/db.js";
@@ -103,6 +104,25 @@ export const fijarPermisos = (
     const columnas = ["correousuario", "idaplicacion", ...Object.keys(valores)];
     await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicacionespermisos (${sql.join(columnas.map((c) => sql.ref(c)))})
       VALUES (${sql.join([correo, idaplicacion, ...Object.values(valores)])})`.execute(db);
+  });
+
+/** Da a una persona permiso de técnico en una aplicación del catálogo, por su clave. */
+export const darAcceso = (correo: string, clave: string) => {
+  const aplicacion = APLICACIONES_LEGACY.find((a) => a.clave === clave);
+  if (!aplicacion) throw new Error(`Aplicación desconocida: ${clave}`);
+  return fijarPermisos(correo, aplicacion.idaplicacion, { esusuariotecnico: "Sí" });
+};
+
+/** Lo que hace la puerta al abrir una aplicación: pedir el pase a la ruta interna, con el método de la petición. */
+export const abrirAplicacion = (
+  app: FastifyInstance,
+  cookie: string,
+  aplicacion: string,
+  metodo = "GET",
+) =>
+  app.inject({
+    url: "/api/interno/pase",
+    headers: { cookie, "x-puerta-aplicacion": aplicacion, "x-puerta-metodo": metodo },
   });
 
 export const quitarPermisos = (correo: string) =>
