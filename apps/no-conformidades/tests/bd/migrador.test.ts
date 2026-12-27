@@ -57,7 +57,7 @@ describe("con --replica", () => {
     expect(migrar("--replica")).toMatchObject({
       status: 0,
       stdout:
-        "Success: 0001_noconformidades_legacy\nSuccess: 0002_otras_aplicaciones_legacy\nSuccess: 0001_esquema\nSuccess: 0002_auditoria\n",
+        "Success: 0001_noconformidades_legacy\nSuccess: 0002_otras_aplicaciones_legacy\nSuccess: 0003_altas_de_la_web\nSuccess: 0001_esquema\nSuccess: 0002_auditoria\n",
     });
     const antes = await contenido();
     expect(migrar("--replica")).toMatchObject({ status: 0, stdout: "" });
