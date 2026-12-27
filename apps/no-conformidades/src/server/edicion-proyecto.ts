@@ -117,6 +117,20 @@ const leido = (valores: Record<string, unknown>, campo: CampoAlta) =>
 
 const QUE = { idnc: "esta no conformidad", idac: "esta acción", idar: "esta tarea" };
 
+/** El 409 de lo que ha cambiado otra persona, con lo que hay `ahora`; quién y cuándo, si se sabe. */
+export const cambiada = <T extends object>(
+  ahora: T,
+  que: string,
+  quien: string | null = null,
+  cuando: string | null = null,
+): Cambiada<T> => ({
+  error: `No se ha grabado: ${quien ?? "otra persona"} ha cambiado ${que}.`,
+  codigo: "cambiada",
+  quien,
+  cuando,
+  ...ahora,
+});
+
 /**
  * El 409 de lo que ha cambiado otra persona: quién y cuándo, según lo último del histórico, y lo que hay `ahora`. `cual`
  * es el identificador en `de` o la condición que cumplen sus entradas, «l».
@@ -135,13 +149,7 @@ export async function conflicto<T extends object>(
     FROM noconformidades_legacy.tblog l WHERE ${suyas}
     ORDER BY l.fecha DESC NULLS LAST, l.idlog DESC LIMIT 1`.execute(db);
   const { quien, cuando } = rows[0] ?? { quien: null, cuando: null };
-  return {
-    error: `No se ha grabado: ${quien ?? "otra persona"} ha cambiado ${que}.`,
-    codigo: "cambiada",
-    quien,
-    cuando,
-    ...ahora,
-  };
+  return cambiada(ahora, que, quien, cuando);
 }
 
 /** La fila que se guarda, o todo lo que falta o no vale. `cambia` dice si un campo no es el que había. */
