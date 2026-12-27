@@ -24,6 +24,8 @@ Solo escriben Calidad y los administradores: a los demás, cualquier escritura e
 | `PORT`                      | Por defecto, 8000.                                                                                                                                                                  |
 | `APP_COMMIT`                | Versión que devuelve `GET /api/healthz`.                                                                                                                                            |
 
+Los permisos del rol de `DATABASE_URL` en la base común son los de `config/permisos-rol.sql`, y ninguno más.
+
 ## Buscar no conformidades de proyecto
 
 Son de lectura; sin `DATABASE_URL` responden 503. Los contratos, que comparten el servidor y la web, están en `src/shared/nc-proyecto.ts` y `src/shared/ficha-proyecto.ts`.
