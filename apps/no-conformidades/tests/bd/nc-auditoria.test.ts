@@ -247,10 +247,10 @@ async function aLaVez<T>(
 describe("lo que se ofrece", () => {
   it("los tres tipos, los puntos de la norma sin repetir y las personas de Calidad", async () => {
     await sql`INSERT INTO noconformidades_legacy.tbauxpuntonorma
-      VALUES ('punto DE prueba 1'), (' punto  de prueba 1'), (' ')`.execute(db);
+      VALUES ('punto DE prueba 1'), (' Punto  de prueba 1'), (' ')`.execute(db);
     const { estado, cuerpo } = await llamar("GET", "/api/nc-auditoria/alta/opciones");
     await sql`DELETE FROM noconformidades_legacy.tbauxpuntonorma
-      WHERE puntonorma IN ('punto DE prueba 1', ' punto  de prueba 1', ' ')`.execute(db);
+      WHERE puntonorma IN ('punto DE prueba 1', ' Punto  de prueba 1', ' ')`.execute(db);
     expect(estado).toBe(200);
     expect(cuerpo).toEqual({
       tipos: [
