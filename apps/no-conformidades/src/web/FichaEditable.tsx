@@ -1,79 +1,90 @@
 import { createContext, type ReactNode, useContext, useState } from "react";
+import type { FichaNcAuditoria } from "../shared/ficha-auditoria";
 import type { FichaNc } from "../shared/ficha-proyecto";
 import type { Me } from "../shared/me";
+import { abrirNc, type NcAbierta } from "./edicion-ficha";
 import { type Pestana, Pestanas } from "./FichaPartes";
 import { Hecho, type LoHecho } from "./Hecho";
 import { PreguntaAlSalir, SinGrabar, useHaySinGrabar, useSeGraba } from "./SinGrabar";
 
-/* Lo que comparten las pestañas de la ficha que se pueden cambiar: qué se ha hecho y cuál se ve. */
+/* Lo que comparten las pantallas que graban desde una lista o una ficha: quién es, si puede y qué se ha hecho. */
 
-type Compartido = {
-  nc: FichaNc;
+type Pantalla = {
   me: Me;
   /** Por qué no puede grabar nada, si solo está viendo la aplicación como otra persona. */
   viendo: string | false;
   avisar: (aviso: LoHecho) => void;
+  /** Quita el aviso de lo último que se ha hecho. */
+  callar: () => void;
+};
+const ContextoPantalla = createContext<Pantalla | undefined>(undefined);
+
+export function usePantalla(): Pantalla {
+  const pantalla = useContext(ContextoPantalla);
+  if (!pantalla) throw new Error("Falta PantallaEditable");
+  return pantalla;
+}
+
+export function PantallaEditable({ me, children }: { me: Me; children?: ReactNode }) {
+  const [aviso, setAviso] = useState<LoHecho & { vez: number }>();
+  const { vez, ...hecho } = aviso ?? { vez: 0, hecho: "" };
+  return (
+    <ContextoPantalla
+      value={{
+        me,
+        viendo:
+          me.suplantacion?.modo === "ver" &&
+          "Está viendo la aplicación como otra persona, en solo lectura: no puede grabar.",
+        avisar: (nuevo) => setAviso((antes) => ({ ...nuevo, vez: (antes?.vez ?? 0) + 1 })),
+        callar: () => setAviso(undefined),
+      }}
+    >
+      {aviso && <Hecho key={vez} {...hecho} />}
+      <PreguntaAlSalir>{children}</PreguntaAlSalir>
+    </ContextoPantalla>
+  );
+}
+
+/* Y lo que comparten, además, las pestañas de la ficha: cuál se ve. */
+
+type Compartido = {
+  nc: NcAbierta;
   pestana: string;
   irA: (pestana: string) => void;
   /** Hay que empezar «Acciones y tareas» añadiendo una acción. */
   planificando: boolean;
   planificar: () => void;
 };
-const Contexto = createContext<Compartido | undefined>(undefined);
+const ContextoFicha = createContext<Compartido | undefined>(undefined);
 
-export function useFicha(): Compartido {
-  const compartido = useContext(Contexto);
+export function useFicha(): Compartido & Pantalla {
+  const pantalla = usePantalla();
+  const compartido = useContext(ContextoFicha);
   if (!compartido) throw new Error("Falta FichaEditable");
-  return compartido;
+  return { ...pantalla, ...compartido };
 }
 
-const Viendo = createContext<string | false | undefined>(undefined);
-const porViendo = ({ suplantacion }: Me) =>
-  suplantacion?.modo === "ver" &&
-  "Está viendo la aplicación como otra persona, en solo lectura: no puede grabar.";
-
-/** Por qué no puede grabar nada, si solo está viendo la aplicación como otra persona. */
-export function useViendo(): string | false {
-  const viendo = useContext(Viendo);
-  if (viendo === undefined) throw new Error("Falta Grabable");
-  return viendo;
-}
-
-/** Alrededor de lo que se graba en una pantalla: uno por pantalla. */
-export const Grabable = ({ me, children }: { me: Me; children?: ReactNode }) => (
-  <Viendo value={porViendo(me)}>
-    <PreguntaAlSalir>{children}</PreguntaAlSalir>
-  </Viendo>
-);
-
-export function FichaEditable({
+function EnFicha({
   nc,
-  me,
-  alEmpezar = "general",
+  alEmpezar,
   children,
 }: {
-  nc: FichaNc;
-  me: Me;
-  /** La pestaña que se ve al llegar. */
-  alEmpezar?: string | undefined;
+  nc: NcAbierta;
+  alEmpezar: string;
   children?: ReactNode;
 }) {
-  const [aviso, setAviso] = useState<LoHecho & { vez: number }>();
+  const { callar } = usePantalla();
   const [pestana, setPestana] = useState(alEmpezar);
   const [planificando, setPlanificando] = useState(false);
-  const { vez, ...hecho } = aviso ?? { vez: 0, hecho: "" };
   return (
-    <Contexto
+    <ContextoFicha
       value={{
         nc,
-        me,
-        viendo: porViendo(me),
-        avisar: (nuevo) => setAviso((antes) => ({ ...nuevo, vez: (antes?.vez ?? 0) + 1 })),
         pestana,
         irA: (id) => {
           setPestana(id);
           setPlanificando(false);
-          setAviso(undefined);
+          callar();
         },
         planificando,
         planificar: () => {
@@ -82,11 +93,29 @@ export function FichaEditable({
         },
       }}
     >
-      {aviso && <Hecho key={vez} {...hecho} />}
-      <Grabable me={me}>{children}</Grabable>
-    </Contexto>
+      {children}
+    </ContextoFicha>
   );
 }
+
+export const FichaEditable = ({
+  nc,
+  me,
+  alEmpezar = "general",
+  children,
+}: {
+  nc: FichaNc | FichaNcAuditoria;
+  me: Me;
+  /** La pestaña que se ve al llegar. */
+  alEmpezar?: string | undefined;
+  children?: ReactNode;
+}) => (
+  <PantallaEditable me={me}>
+    <EnFicha nc={abrirNc(nc)} alEmpezar={alEmpezar}>
+      {children}
+    </EnFicha>
+  </PantallaEditable>
+);
 
 /** Las pestañas de la ficha, que preguntan antes de perder lo escrito en una. */
 export function PestanasFicha({

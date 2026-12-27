@@ -1,5 +1,5 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import type { CampoAlta, ExpedienteElegible, OpcionesAlta } from "../shared/alta-proyecto";
 import { type EdicionNc, type NcGuardada, quienCambiaSchema } from "../shared/edicion-proyecto";
@@ -8,6 +8,7 @@ import type { Me } from "../shared/me";
 import {
   CAMPOS_ALTA,
   cambiosDeExpediente,
+  type Errores,
   ETIQUETAS,
   type Listas,
   listas,
@@ -18,7 +19,7 @@ import { Dialogo } from "./Dialogo";
 import { fecha } from "./definir-busqueda";
 import type { EstadoHecho } from "./Hecho";
 import { useOpcionesAlta } from "./Nueva";
-import { type Ajeno, Lineas, Resumen } from "./NuevaCampos";
+import { Lineas, Resumen } from "./NuevaCampos";
 import { NuevaExpediente } from "./NuevaExpediente";
 import { Barra, Fallo, Preparando } from "./NuevaMarco";
 import { Secciones } from "./NuevaSecciones";
@@ -29,13 +30,15 @@ import {
   comprobarEdicion,
   fusionar,
   hayCambios,
+  type Partida,
   partir,
   pierdeControl,
   textoCierre,
   textoConflicto,
 } from "./reglas-edicion";
 import { SesionCaducada } from "./SesionCaducada";
-import { useFormulario } from "./useFormulario";
+import { type Formulario, useFormulario } from "./useFormulario";
+import { type Traido, useTraerCambios } from "./useTraerCambios";
 
 export const NoSeEdita = () => (
   <p className="note red">
@@ -57,29 +60,27 @@ function comoSeLee(
 
 const corto = (texto: string) => (texto.length > 80 ? `${texto.slice(0, 80)}…` : texto);
 
-type Traido = {
-  quien: string;
-  /** Lo que ha cambiado y quien edita no había tocado, con su valor de ahora. */
-  traidos: { campo: CampoAlta; texto: string }[];
-  choques: CampoAlta[];
-};
-
 /** Lo que ha pasado al traer los cambios de otra persona. */
-export const CambiosTraidos = ({ quien, traidos, choques }: Traido) => (
+export const CambiosTraidos = <C extends string>({
+  quien,
+  traidos,
+  choques,
+  etiquetas = ETIQUETAS as Record<string, string>,
+}: Traido<C> & { etiquetas?: Record<string, string> }) => (
   <div className="note blu faltan" role="status">
     <b>Ya tiene los cambios de {quien}. Revise y vuelva a grabar.</b>
     {traidos.length + choques.length > 0 && (
       <ul>
         {traidos.map(({ campo, texto }) => (
           <li key={campo}>
-            <b>{ETIQUETAS[campo]}:</b>{" "}
+            <b>{etiquetas[campo]}:</b>{" "}
             {texto ? `lo ha cambiado a «${corto(texto)}».` : "lo ha dejado vacío."} Usted no lo
             había tocado, así que se ha puesto ese valor.
           </li>
         ))}
         {choques.map((campo) => (
           <li key={campo}>
-            <b>{ETIQUETAS[campo]}:</b> lo han cambiado las dos personas. Se conserva lo de usted; lo
+            <b>{etiquetas[campo]}:</b> lo han cambiado las dos personas. Se conserva lo de usted; lo
             otro está junto al campo.
           </li>
         ))}
@@ -127,7 +128,93 @@ export function Conflicto({
   );
 }
 
-function Formulario({
+/** Lo que ha pasado al grabar los datos generales, o al traer los cambios de otra persona. */
+export function AvisosEdicion<C extends string>({
+  formulario,
+  cambios: { traer, traido },
+  campos,
+  etiquetas,
+}: {
+  formulario: Pick<Formulario<Record<C, string>>, "datos" | "fallo" | "aviso" | "ocupado">;
+  cambios: {
+    traer: { isPending: boolean; error: unknown; mutate: () => void };
+    traido: Traido<C> | undefined;
+  };
+  /** En el orden en que se rellenan. */
+  campos: C[];
+  etiquetas: Record<C, string>;
+}) {
+  const { datos, fallo, aviso, ocupado } = formulario;
+  const conErrores = Object.keys(datos.errores).length > 0;
+  if (fallo === undefined && !conErrores && !traido) return null;
+  return (
+    <div ref={aviso} tabIndex={-1}>
+      {fallo instanceof ErrorApi && fallo.codigo === "cambiada" ? (
+        <Conflicto
+          error={fallo}
+          trayendo={traer.isPending}
+          ocupado={ocupado}
+          falloAlTraer={traer.error}
+          alTraer={() => traer.mutate()}
+        />
+      ) : fallo !== undefined ? (
+        <Fallo
+          error={fallo}
+          sinRespuesta="Vuelva a grabar: si ya se había guardado, se le avisará."
+        />
+      ) : conErrores ? (
+        <Resumen {...datos} de={campos} />
+      ) : (
+        traido && <CambiosTraidos {...traido} etiquetas={etiquetas} />
+      )}
+    </div>
+  );
+}
+
+/** Lo que ya faltaba al abrirla y sigue faltando: no es un error de quien edita. */
+export function LoQueFaltaba<C extends string>({
+  formulario: { datos, fallo },
+  comprobar,
+  campos,
+}: {
+  formulario: Pick<Formulario<Record<C, string>>, "datos" | "fallo">;
+  comprobar: (valores: Record<C, string>) => { errores: Errores<Record<C, string>> };
+  campos: C[];
+}) {
+  const [faltaban] = useState(() => comprobar(datos.valores).errores);
+  if (fallo !== undefined || Object.keys(datos.errores).length > 0) return null;
+  const siguen = comprobar(datos.valores).errores;
+  const pendientes = Object.fromEntries(Object.entries(faltaban).filter(([c]) => c in siguen));
+  if (Object.keys(pendientes).length === 0) return null;
+  return (
+    <section className="note blu faltan" aria-labelledby="edicion-faltan">
+      <b id="edicion-faltan">A esta no conformidad le faltan datos que ahora son obligatorios:</b>
+      <Lineas mensajes={pendientes as Record<string, string>} de={campos} />
+    </section>
+  );
+}
+
+/** La pregunta del Access antes de grabar «No» con algo del control de eficacia. */
+export const PerderControl = ({
+  ademas = "",
+  onSi,
+  onNo,
+}: {
+  ademas?: string;
+  onSi: () => void;
+  onNo: () => void;
+}) => (
+  <Dialogo
+    titulo="Había un control de eficacia ya descrito"
+    texto={`¿Desea guardar y perder ese dato?${ademas}`}
+    si="Guardar y perderlo"
+    no="No guardar"
+    onSi={onSi}
+    onNo={onNo}
+  />
+);
+
+function FormularioEdicion({
   me,
   nc,
   edicion,
@@ -147,10 +234,6 @@ function Formulario({
   );
   const { base, puesto } = partida;
   const comprobar = (valores: typeof puesto) => comprobarEdicion(valores, base, vinculada);
-  /** Lo que ya faltaba al abrirla: no es un error de quien edita. */
-  const [faltaban] = useState(() => comprobar(puesto).errores);
-  const [traido, setTraido] = useState<Traido>();
-  const [ajenos, setAjenos] = useState<Partial<Record<CampoAlta, Ajeno>>>({});
   const [pregunta, setPregunta] = useState<Cambio>();
   const formulario = useFormulario({
     me,
@@ -166,70 +249,37 @@ function Formulario({
       void navegar(`/proyecto/${nc.id}`, { replace: true, state: { ...state, ...hecho } });
     },
   });
-  const { datos, poner, fallo, aviso, expediente, setExpediente } = formulario;
+  const { datos, poner, expediente, setExpediente } = formulario;
   const { valores, errores } = datos;
 
   const form = useRef<HTMLFormElement>(null);
   // El botón «Editar» desaparece: el foco pasa al formulario.
   useEffect(() => form.current?.focus({ preventScroll: true }), []);
 
-  // Se puede seguir escribiendo mientras llegan los cambios de la otra persona.
-  const escrito = useRef(datos.valores);
-  useLayoutEffect(() => {
-    escrito.current = datos.valores;
-  });
-  const traer = useMutation({
-    mutationFn: () => fetchEdicionNc(nc.id),
-    networkMode: "always",
-    onSuccess: (ahora) => {
-      const nueva = partir(ahora.valores, ahora.expediente, opciones.calidad);
-      const fusion = fusionar(partida, escrito.current, nueva);
-      const { data } = quienCambiaSchema.safeParse(fallo instanceof ErrorApi && fallo.cuerpo);
-      const quien = data?.quien ?? "otra persona";
+  const cambios = useTraerCambios<CampoAlta, Partida>({
+    partida,
+    setPartida,
+    formulario,
+    pedir: async () => {
+      const ahora = await fetchEdicionNc(nc.id);
       const guardado = aFormulario(ahora.valores);
-      const antes = aFormulario(base);
       const deAhora = listas(opciones, guardado);
-      const texto = (c: CampoAlta) => comoSeLee(c, guardado[c], deAhora, ahora.expediente);
-      const suyos = camposDe(vinculada);
-      const choques = fusion.choques.filter((c) => suyos.includes(c));
-      const nuevos = choques.map((c): [CampoAlta, Ajeno] => [
-        c,
-        {
-          quien,
-          texto: texto(c),
-          usar: () => {
-            formulario.poner({ [c]: guardado[c] });
-            if (c === "idExpediente") setExpediente(ahora.expediente ?? undefined);
-            setAjenos(({ [c]: _usado, ...quedan }) => quedan);
-          },
+      return {
+        partida: partir(ahora.valores, ahora.expediente, opciones.calidad),
+        texto: (c) => comoSeLee(c, guardado[c], deAhora, ahora.expediente),
+        alPoner: (c) => {
+          if (c === "idExpediente") setExpediente(ahora.expediente ?? undefined);
         },
-      ]);
-      // Lo de un conflicto anterior sin resolver sigue, si nadie lo ha vuelto a cambiar.
-      setAjenos((previos) => ({
-        ...Object.fromEntries(
-          CAMPOS_ALTA.flatMap((c) =>
-            previos[c] && guardado[c] === antes[c] ? [[c, previos[c]]] : [],
-          ),
-        ),
-        ...Object.fromEntries(nuevos),
-      }));
-      setTraido({
-        quien,
-        traidos: fusion.traidos
-          .filter((c) => suyos.includes(c))
-          .map((campo) => ({ campo, texto: texto(campo) })),
-        choques,
-      });
-      setPartida(nueva);
-      if (fusion.valores.idExpediente !== escrito.current.idExpediente) {
-        setExpediente(ahora.expediente ?? undefined);
-      }
-      formulario.reponer(fusion.valores, nueva.puesto);
+      };
     },
+    guardado: (p) => aFormulario(p.base),
+    fusionar,
+    suyos: camposDe(vinculada),
   });
+  const { ajenos } = cambios;
 
   const grabar = () => {
-    if (!formulario.puede() || traer.isPending) return;
+    if (!formulario.puede() || cambios.traer.isPending) return;
     if (!hayCambios(valores, base, vinculada)) {
       // Lo mismo que diría el servidor, sin preguntárselo.
       formulario.rechazar({}, new ErrorApi(409, undefined, "No hay cambios que guardar."));
@@ -241,11 +291,6 @@ function Formulario({
     else formulario.grabar(cambio);
   };
 
-  const conErrores = Object.keys(errores).length > 0;
-  const siguenFaltando = conErrores ? {} : comprobar(valores).errores;
-  const pendientes = Object.fromEntries(
-    Object.entries(faltaban).filter(([c]) => c in siguenFaltando),
-  );
   const fijos = CAMPOS_ALTA.filter((c) => !camposDe(vinculada).includes(c));
   return (
     <form
@@ -256,28 +301,12 @@ function Formulario({
       aria-label={`Datos generales de ${codigo}`}
       onSubmit={(e) => e.preventDefault()}
     >
-      {(fallo !== undefined || conErrores || traido) && (
-        <div ref={aviso} tabIndex={-1}>
-          {fallo instanceof ErrorApi && fallo.codigo === "cambiada" ? (
-            <Conflicto
-              error={fallo}
-              trayendo={traer.isPending}
-              ocupado={formulario.ocupado}
-              falloAlTraer={traer.error}
-              alTraer={() => traer.mutate()}
-            />
-          ) : fallo !== undefined ? (
-            <Fallo
-              error={fallo}
-              sinRespuesta="Vuelva a grabar: si ya se había guardado, se le avisará."
-            />
-          ) : conErrores ? (
-            <Resumen {...datos} />
-          ) : (
-            traido && <CambiosTraidos {...traido} />
-          )}
-        </div>
-      )}
+      <AvisosEdicion
+        formulario={formulario}
+        cambios={cambios}
+        campos={CAMPOS_ALTA}
+        etiquetas={ETIQUETAS}
+      />
       {vinculadaA && (
         <div className="note blu">
           <b>
@@ -289,14 +318,7 @@ function Formulario({
           </span>
         </div>
       )}
-      {fallo === undefined && Object.keys(pendientes).length > 0 && (
-        <section className="note blu faltan" aria-labelledby="edicion-faltan">
-          <b id="edicion-faltan">
-            A esta no conformidad le faltan datos que ahora son obligatorios:
-          </b>
-          <Lineas mensajes={pendientes} />
-        </section>
-      )}
+      <LoQueFaltaba formulario={formulario} comprobar={comprobar} campos={CAMPOS_ALTA} />
       <NuevaExpediente
         calidad={opciones.calidad}
         elegido={expediente}
@@ -329,11 +351,7 @@ function Formulario({
         alGrabar={grabar}
       />
       {pregunta && (
-        <Dialogo
-          titulo="Había un control de eficacia ya descrito"
-          texto="¿Desea guardar y perder ese dato?"
-          si="Guardar y perderlo"
-          no="No guardar"
+        <PerderControl
           onSi={() => {
             setPregunta(undefined);
             formulario.grabar(pregunta);
@@ -367,7 +385,7 @@ export function Edicion({ me, nc }: { me: Me; nc: FichaNc }) {
         fallo="No se ha podido preparar la edición."
       />
       {edicion.data && opciones.data && (
-        <Formulario me={me} nc={nc} edicion={edicion.data} opciones={opciones.data} />
+        <FormularioEdicion me={me} nc={nc} edicion={edicion.data} opciones={opciones.data} />
       )}
     </>
   );

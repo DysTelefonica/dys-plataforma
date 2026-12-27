@@ -13,6 +13,7 @@ import { ABIERTAS } from "../shared/nc-proyecto";
 import { fetchNcAuditoria, fetchOpcionesNcAuditoria } from "./api";
 import { CabeceraOrdenable, Celda, Estado, type PropsTabla } from "./BuscarTabla";
 import { conNombre, conTitulo, definirBusqueda, ESTADO, fecha, SI_NO } from "./definir-busqueda";
+import { Icon } from "./Icon";
 import { ListaBusqueda } from "./ListaBusqueda";
 import { Proximamente } from "./Proximamente";
 
@@ -97,7 +98,10 @@ export function BuscarNcAuditoria({ caducada }: { caducada: boolean }) {
       acciones={() => (
         <>
           <Proximamente texto="Informe Word" icono="file" />
-          <Proximamente texto="Nueva" icono="plus" />
+          <Link className="btn" to="/nueva-nc-auditoria">
+            <Icon nombre="plus" />
+            Nueva
+          </Link>
         </>
       )}
     />

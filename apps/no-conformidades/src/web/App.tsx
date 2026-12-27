@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Route, Routes } from "react-router";
 import { SUPLANTACION } from "../shared/me";
+import { AuditoriaDocumentos } from "./AuditoriaDocumentos";
 import { Auditorias } from "./Auditorias";
 import { ErrorApi, fetchMe } from "./api";
 import { Banner } from "./Banner";
@@ -13,6 +14,7 @@ import { Indicadores } from "./Indicadores";
 import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
 import { Nueva } from "./Nueva";
+import { NuevaNcAuditoria } from "./NuevaNcAuditoria";
 import { Seguimiento } from "./Seguimiento";
 import { SesionCaducada } from "./SesionCaducada";
 import { Tipos } from "./Tipos";
@@ -107,7 +109,28 @@ export function App() {
               />
               <Route
                 path="/auditorias"
-                element={tecnico ? SOLO_CALIDAD : <Auditorias caducada={caducada} />}
+                element={tecnico ? SOLO_CALIDAD : <Auditorias me={me} caducada={caducada} />}
+              />
+              {/* La `key` la separa de la lista, que es la misma pantalla con la ventana cerrada. */}
+              <Route
+                path="/nueva-auditoria"
+                element={
+                  tecnico ? (
+                    SOLO_CALIDAD
+                  ) : (
+                    <Auditorias key="nueva" me={me} caducada={caducada} nueva />
+                  )
+                }
+              />
+              <Route
+                path="/auditorias/:id/documentos"
+                element={
+                  tecnico ? SOLO_CALIDAD : <AuditoriaDocumentos me={me} caducada={caducada} />
+                }
+              />
+              <Route
+                path="/nueva-nc-auditoria"
+                element={tecnico ? SOLO_CALIDAD : <NuevaNcAuditoria me={me} caducada={caducada} />}
               />
               <Route
                 path="/nc-auditoria"
@@ -115,7 +138,13 @@ export function App() {
               />
               <Route
                 path="/nc-auditoria/:id"
-                element={tecnico ? SOLO_CALIDAD : <FichaNcAuditoria caducada={caducada} />}
+                element={tecnico ? SOLO_CALIDAD : <FichaNcAuditoria me={me} caducada={caducada} />}
+              />
+              <Route
+                path="/nc-auditoria/:id/editar"
+                element={
+                  tecnico ? SOLO_CALIDAD : <FichaNcAuditoria me={me} caducada={caducada} editando />
+                }
               />
               <Route
                 path="*"

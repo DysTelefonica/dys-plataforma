@@ -7,7 +7,7 @@ import { cambiarTipo, crearTipo, eliminarTipo, fetchTipos } from "./api-tipos";
 import { Carga } from "./Carga";
 import { Dialogo } from "./Dialogo";
 import { conflictoDe } from "./edicion-ficha";
-import { Grabable, useViendo } from "./FichaEditable";
+import { PantallaEditable, usePantalla } from "./FichaEditable";
 import { Grabar, useEscritura, useFormulario, Ventana } from "./Formulario";
 import { Hecho, type LoHecho } from "./Hecho";
 import { Campo } from "./NuevaCampos";
@@ -106,7 +106,7 @@ export function EliminarTipo({
   avisar,
   alResponder,
 }: DeVentana & { tipo: TipoNc }) {
-  const viendo = useViendo();
+  const { viendo } = usePantalla();
   const { grabar, ocupado } = useEscritura(() => eliminarTipo(me, tipo));
   if (tipo.usos > 0) {
     return (
@@ -166,7 +166,7 @@ export function Tipos({ me, caducada }: { me: Me; caducada: boolean }) {
     },
   };
   return (
-    <Grabable me={me}>
+    <PantallaEditable me={me}>
       <div className="alta">
         <div className="ph">
           <div>
@@ -247,6 +247,6 @@ export function Tipos({ me, caducada }: { me: Me; caducada: boolean }) {
       {abierta?.que === "eliminar" && abierta.tipo && (
         <EliminarTipo {...deVentana} tipo={abierta.tipo} />
       )}
-    </Grabable>
+    </PantallaEditable>
   );
 }

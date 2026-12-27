@@ -9,7 +9,7 @@ import { App } from "./App";
 import { ErrorApi } from "./api";
 import { cambiarTipo, crearTipo, eliminarTipo, fetchTipos } from "./api-tipos";
 import { conflictoDe } from "./edicion-ficha";
-import { Grabable } from "./FichaEditable";
+import { PantallaEditable } from "./FichaEditable";
 import { efectoDelCambio, enCuantas, leerNombre, noEliminado, yaNoEsta } from "./reglas-tipos";
 import { EliminarTipo, NombreTipo } from "./Tipos";
 
@@ -181,7 +181,7 @@ describe("la pantalla de los tipos", () => {
 
   const ventanas = { cerrar: () => {}, avisar: () => {}, alResponder: () => {} };
   const conVentana = (ventana: ReactElement, me: Me) =>
-    pintar(createElement(Grabable, { me }, ventana), { me });
+    pintar(createElement(PantallaEditable, { me }, ventana), { me });
 
   it("uno en uso no se puede eliminar y dice por qué", () => {
     const [enUso] = TIPOS as [TipoNc];

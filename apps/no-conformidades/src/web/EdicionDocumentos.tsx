@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FichaNc } from "../shared/ficha-proyecto";
 import { borrarDocumento, cambiarTitulo, crearDocumento } from "./api-ficha";
 import { CampoFichero } from "./CampoFichero";
-import { Descargar } from "./Detalle";
+import { type Base, Descargar } from "./Detalle";
 import { Dialogo } from "./Dialogo";
 import {
   comprobarDocumento,
@@ -10,29 +10,36 @@ import {
   conflictoDe,
   deQuien,
   impedimento,
+  preguntaDocumento,
   tituloDe,
 } from "./edicion-ficha";
-import { useFicha } from "./FichaEditable";
+import { useFicha, usePantalla } from "./FichaEditable";
 import { Grabar, NoGrabado, useEscritura, useFormulario, Ventana } from "./Formulario";
 import { Campo } from "./NuevaCampos";
 import { Fallo } from "./NuevaMarco";
 
 type Documento = FichaNc["documentos"][number];
 
-function Anadir({ cerrar }: { cerrar: () => void }) {
-  const { nc, me, avisar } = useFicha();
+/** De quién son: una no conformidad, con sus tareas, o una auditoría, que no las tiene. */
+type Dueno = {
+  base: Base | "auditorias";
+  id: number;
+  codigo: string;
+  tareas: { valor: number; texto: string }[];
+};
+type Props = { dueno: Dueno; cerrar: () => void };
+
+function Anadir({ dueno, cerrar }: Props) {
+  const { me, avisar } = usePantalla();
   const f = useFormulario({ titulo: "", tarea: "" });
   const [fichero, setFichero] = useState<File>();
   const { grabar, ocupado } = useEscritura((v: { titulo: string; tarea: string; fichero: File }) =>
-    crearDocumento(me, nc.id, v),
-  );
-  const tareas = nc.acciones.flatMap((a) =>
-    a.tareas.map((t) => ({ valor: t.id, texto: `Tarea ${a.numero}.${t.numero}. ${t.texto}` })),
+    crearDocumento(me, dueno, v),
   );
   return (
     <Ventana
       titulo="Añadir documento"
-      subtitulo={nc.codigo}
+      subtitulo={dueno.codigo}
       sucio={f.sucio || fichero !== undefined}
       ocupado={ocupado}
       marco={f.marco}
@@ -70,13 +77,13 @@ function Anadir({ cerrar }: { cerrar: () => void }) {
         }}
       />
       <Campo {...f} campo="titulo" etiqueta="Título" obligatorio />
-      {tareas.length > 0 && (
+      {dueno.tareas.length > 0 && (
         <Campo
           {...f}
           campo="tarea"
           etiqueta="De"
           vacio="No conformidad"
-          opciones={tareas}
+          opciones={dueno.tareas}
           ayuda="Puede ser de la no conformidad o de una de sus tareas."
         />
       )}
@@ -84,12 +91,12 @@ function Anadir({ cerrar }: { cerrar: () => void }) {
   );
 }
 
-function CambiarTitulo({ documento, cerrar }: { documento: Documento; cerrar: () => void }) {
-  const { nc, me, avisar } = useFicha();
+function CambiarTitulo({ dueno, documento, cerrar }: Props & { documento: Documento }) {
+  const { me, avisar } = usePantalla();
   const [inicial] = useState({ titulo: documento.titulo });
   const f = useFormulario(inicial);
   const { grabar, ocupado } = useEscritura((v: { base: string; titulo: string }) =>
-    cambiarTitulo(me, nc.id, documento.id, v),
+    cambiarTitulo(me, dueno, documento.id, v),
   );
   return (
     <Ventana
@@ -117,12 +124,12 @@ function CambiarTitulo({ documento, cerrar }: { documento: Documento; cerrar: ()
   );
 }
 
-function Eliminar({ documento, cerrar }: { documento: Documento; cerrar: () => void }) {
-  const { nc, me, viendo, avisar } = useFicha();
+function Eliminar({ dueno, documento, cerrar }: Props & { documento: Documento }) {
+  const { me, viendo, avisar } = usePantalla();
   const [titulo, setTitulo] = useState(documento.titulo);
   const [error, setError] = useState<unknown>();
   const { grabar, ocupado } = useEscritura((base: string) =>
-    borrarDocumento(me, nc.id, documento.id, base),
+    borrarDocumento(me, dueno, documento.id, base),
   );
   const aviso = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -132,7 +139,7 @@ function Eliminar({ documento, cerrar }: { documento: Documento; cerrar: () => v
   return (
     <Dialogo
       titulo={`¿Eliminar «${titulo}»?`}
-      texto="Se elimina también el fichero y no se puede recuperar."
+      texto={preguntaDocumento(dueno.base)}
       si={ocupado ? "Eliminando…" : "Eliminar"}
       no="Cancelar"
       peligro
@@ -173,12 +180,29 @@ function Eliminar({ documento, cerrar }: { documento: Documento; cerrar: () => v
   );
 }
 
-/** «Documentos»: los de la no conformidad y los de sus tareas. */
-export function EdicionDocumentos() {
-  const { nc, me } = useFicha();
+/** Los documentos de alguien, con lo necesario para cambiarlos. */
+export function Documentos({
+  dueno,
+  documentos,
+  titulo,
+  ayuda,
+  vacio,
+  motivo,
+  de,
+}: {
+  dueno: Dueno;
+  documentos: Documento[];
+  titulo: string;
+  ayuda: string;
+  /** Lo que se dice si no tiene ninguno. */
+  vacio: string;
+  /** Por qué no se pueden cambiar. */
+  motivo?: string | undefined;
+  /** De quién es cada uno, si no son todos del mismo. */
+  de?: (documento: Documento) => string;
+}) {
   const [abierta, setAbierta] = useState<"nuevo" | { que: "titulo" | "borrar"; d: Documento }>();
   const cerrar = () => setAbierta(undefined);
-  const motivo = impedimento(nc, me.rol, "documentos");
   const mandos = (d: Documento) => (
     <div className="acciones">
       <button
@@ -205,21 +229,21 @@ export function EdicionDocumentos() {
         <p className="note">{motivo}</p>
       ) : (
         <div className="ph">
-          <h2>Documentos</h2>
+          <h2>{titulo}</h2>
           <button type="button" className="btn pri" onClick={() => setAbierta("nuevo")}>
             Añadir documento
           </button>
         </div>
       )}
-      <p className="sub">Los de la no conformidad y los de sus tareas.</p>
-      {nc.documentos.length === 0 ? (
-        <p className="sub">No tiene documentos.</p>
+      <p className="sub">{ayuda}</p>
+      {documentos.length === 0 ? (
+        <p className="sub">{vacio}</p>
       ) : (
         <div className="accion">
           <table className="tabla">
             <thead>
               <tr>
-                {["Título", "De", "Fichero"].map((c) => (
+                {["Título", ...(de ? ["De"] : []), "Fichero"].map((c) => (
                   <th key={c} scope="col">
                     {c}
                   </th>
@@ -232,12 +256,16 @@ export function EdicionDocumentos() {
               </tr>
             </thead>
             <tbody>
-              {nc.documentos.map((d) => (
+              {documentos.map((d) => (
                 <tr key={d.id}>
                   <td>
-                    <Descargar base="nc-proyecto" documento={d} soloTitulo />
+                    <Descargar
+                      base={dueno.base === "auditorias" ? "nc-auditoria" : dueno.base}
+                      documento={d}
+                      soloTitulo
+                    />
                   </td>
-                  <td data-l="De">{deQuien(nc, d)}</td>
+                  {de && <td data-l="De">{de(d)}</td>}
                   <td data-l="Fichero">{d.archivo}</td>
                   {!motivo && <td>{mandos(d)}</td>}
                 </tr>
@@ -246,13 +274,32 @@ export function EdicionDocumentos() {
           </table>
         </div>
       )}
-      {abierta === "nuevo" && <Anadir cerrar={cerrar} />}
+      {abierta === "nuevo" && <Anadir dueno={dueno} cerrar={cerrar} />}
       {typeof abierta === "object" &&
         (abierta.que === "titulo" ? (
-          <CambiarTitulo documento={abierta.d} cerrar={cerrar} />
+          <CambiarTitulo dueno={dueno} documento={abierta.d} cerrar={cerrar} />
         ) : (
-          <Eliminar documento={abierta.d} cerrar={cerrar} />
+          <Eliminar dueno={dueno} documento={abierta.d} cerrar={cerrar} />
         ))}
     </>
+  );
+}
+
+/** «Documentos»: los de la no conformidad y los de sus tareas. */
+export function EdicionDocumentos() {
+  const { nc, me } = useFicha();
+  const tareas = nc.acciones.flatMap((a) =>
+    a.tareas.map((t) => ({ valor: t.id, texto: `Tarea ${a.numero}.${t.numero}. ${t.texto}` })),
+  );
+  return (
+    <Documentos
+      dueno={{ base: nc.base, id: nc.id, codigo: nc.codigo, tareas }}
+      documentos={nc.documentos}
+      titulo="Documentos"
+      ayuda={`Los de la no conformidad y los de sus tareas.${nc.base === "nc-auditoria" ? " Los de la auditoría están en «Auditorías»." : ""}`}
+      vacio="No tiene documentos."
+      motivo={impedimento(nc, me.rol, "documentos")}
+      de={(d) => deQuien(nc, d)}
+    />
   );
 }

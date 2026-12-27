@@ -13,13 +13,18 @@ const SIN_MOTIVO = { motivo: "" };
 function Borrar({ cerrar }: { cerrar: () => void }) {
   const { nc, me, avisar } = useFicha();
   const f = useFormulario(SIN_MOTIVO);
-  const { grabar, ocupado } = useEscritura((motivo: string) => marcarBorrada(me, nc.id, motivo));
+  const { grabar, ocupado } = useEscritura((motivo: string) => marcarBorrada(me, nc, motivo));
+  // Solo las hay en proyecto.
+  const conVinculadas = nc.base === "nc-proyecto";
   const { data, error, refetch } = useQuery({
     queryKey: ["edicion", "vinculadas", nc.id],
     queryFn: ({ signal }) => fetchVinculadas(nc.id, signal),
+    enabled: conVinculadas,
     gcTime: 0,
     staleTime: 0,
   });
+  // Sin saber cuáles tiene vinculadas, la pregunta estaría incompleta.
+  const lista = !conVinculadas || data !== undefined;
   const vinculadas = data && avisoVinculadas(data.items.map((v) => v.codigo));
   return (
     <Ventana
@@ -30,8 +35,7 @@ function Borrar({ cerrar }: { cerrar: () => void }) {
       marco={f.marco}
       onCerrar={cerrar}
       onGrabar={() =>
-        // Sin saber cuáles tiene vinculadas, la pregunta estaría incompleta.
-        data &&
+        lista &&
         grabar(
           f.valores.motivo,
           () => {
@@ -41,10 +45,10 @@ function Borrar({ cerrar }: { cerrar: () => void }) {
           f.rechazar,
         )
       }
-      boton={data && <Grabar texto="Marcar como borrada" ocupado={ocupado} peligro />}
+      boton={lista && <Grabar texto="Marcar como borrada" ocupado={ocupado} peligro />}
     >
       <NoGrabado de={f} etiquetas={{ motivo: "Motivo" }} />
-      {!data && <Preparando error={error} reintentar={() => void refetch()} />}
+      {!lista && <Preparando error={error} reintentar={() => void refetch()} />}
       {vinculadas && (
         <p className="note amb" role="status">
           {vinculadas}
@@ -57,7 +61,7 @@ function Borrar({ cerrar }: { cerrar: () => void }) {
 
 function Habilitar({ cerrar }: { cerrar: () => void }) {
   const { nc, me, viendo, avisar } = useFicha();
-  const { grabar, ocupado } = useEscritura(() => habilitar(me, nc.id));
+  const { grabar, ocupado } = useEscritura(() => habilitar(me, nc));
   const [error, setError] = useState<unknown>();
   const aviso = useRef<HTMLDivElement>(null);
   useEffect(() => {

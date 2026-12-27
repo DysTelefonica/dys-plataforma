@@ -32,7 +32,7 @@ export function EdicionEficacia({ eficacia }: { eficacia: NonNullable<FichaNc["e
   const { nc, me, viendo, avisar, planificar } = useFicha();
   const f = useFormulario(valoresControl(eficacia));
   const { grabar, ocupado } = useEscritura((v: { base: ValoresControl; valores: ValoresControl }) =>
-    grabarControl(me, nc.id, v),
+    grabarControl(me, nc, v),
   );
   const [pregunta, setPregunta] = useState<"quitar" | "noConforme" | "cancelar">();
   useSinGrabar(f.sucio);
@@ -53,7 +53,7 @@ export function EdicionEficacia({ eficacia }: { eficacia: NonNullable<FichaNc["e
       { base, valores },
       (guardada) => {
         f.grabado(valores);
-        avisar({ hecho: "Control de eficacia grabado.", ademas: fraseEstado(guardada) });
+        avisar({ hecho: "Control de eficacia grabado.", ademas: fraseEstado(guardada, nc.base) });
         if (recienNoConforme(base, valores)) setPregunta("noConforme");
       },
       f.rechazar,
@@ -68,7 +68,7 @@ export function EdicionEficacia({ eficacia }: { eficacia: NonNullable<FichaNc["e
       (guardada) => {
         // Lo que se haya escrito en la previsión sigue ahí, sin grabar.
         f.grabado(sinResultado, { ...valores, ...SIN_RESULTADO });
-        avisar({ hecho: "Resultado quitado.", ademas: fraseEstado(guardada) });
+        avisar({ hecho: "Resultado quitado.", ademas: fraseEstado(guardada, nc.base) });
       },
       f.rechazar,
     );

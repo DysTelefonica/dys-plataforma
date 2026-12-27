@@ -3,7 +3,7 @@ import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
 type Props = {
   titulo: string;
   texto: ReactNode;
-  /** Sin él, solo se puede cerrar. */
+  /** Sin él, solo informa. */
   si?: string;
   no: string;
   onSi?: () => void;
@@ -83,7 +83,13 @@ export function Dialogo({
             {si}
           </button>
         )}
-        <button type="button" className="btn" ref={boton} disabled={ocupado} onClick={onNo}>
+        <button
+          type="button"
+          className={si ? "btn" : "btn pri"}
+          ref={boton}
+          disabled={ocupado}
+          onClick={onNo}
+        >
           {no}
         </button>
       </div>

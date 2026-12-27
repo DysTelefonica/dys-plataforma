@@ -9,19 +9,46 @@ import {
 } from "../shared/documentos-proyecto";
 import type { NcGuardada } from "../shared/edicion-proyecto";
 import { type EstadoNc, TITULOS_ESTADO } from "../shared/estado";
+import type { FichaNcAuditoria } from "../shared/ficha-auditoria";
 import type { FichaNc } from "../shared/ficha-proyecto";
 import type { Me } from "../shared/me";
 import type { ValoresTarea } from "../shared/tareas-proyecto";
 import { ErrorApi } from "./api";
+import type { Base } from "./Detalle";
 import { fecha } from "./definir-busqueda";
 
-/* Las reglas de lo que se cambia en la ficha de una NC de proyecto, sin nada de React. */
+/* Las reglas de lo que se cambia en la ficha de una no conformidad, sin nada de React. */
+
+/** Una no conformidad como la necesitan las pestañas que se cambian, sea de proyecto o de auditoría. */
+export type NcAbierta = Pick<
+  FichaNc,
+  "id" | "codigo" | "estado" | "original" | "porCompletar" | "acciones" | "notas" | "documentos"
+> & {
+  base: Base;
+  general: { requiereControl: string };
+  /** Dice que no requiere acciones correctivas; una de proyecto siempre las requiere. */
+  sinAccion: boolean;
+  /** El nombre del que se propone en una acción nueva. */
+  responsable: string;
+};
+
+export const abrirNc = (nc: FichaNc | FichaNcAuditoria): NcAbierta =>
+  "codigo" in nc
+    ? { ...nc, base: "nc-proyecto", sinAccion: false, responsable: nc.general.jefeProyecto }
+    : {
+        ...nc,
+        base: "nc-auditoria",
+        codigo: `${nc.auditoria} · ${nc.numero}`,
+        original: null,
+        sinAccion: nc.general.requiereAccion.toLowerCase() === "no",
+        responsable: nc.general.responsable,
+      };
 
 type Parte = "acciones" | "eficacia" | "notas" | "documentos";
 
 /** Por qué esa pestaña es solo para leer; `undefined` si se puede cambiar. */
 export function impedimento(
-  { original, estado, general }: Pick<FichaNc, "original" | "estado" | "general">,
+  { original, estado, general }: Pick<NcAbierta, "original" | "estado" | "general">,
   rol: Me["rol"],
   parte: Parte,
 ): string | undefined {
@@ -57,13 +84,14 @@ export function impedimento(
 const CERRADA: EstadoNc = "Cerrada";
 
 /** Lo que dice el Access cuando un cambio cierra la no conformidad, la reabre o la deja a la espera de su control. */
-export function fraseEstado({
-  estadoAntes,
-  estado,
-}: Omit<NcGuardada, "codigo">): string | undefined {
+export function fraseEstado(
+  { estadoAntes, estado }: Omit<NcGuardada, "codigo">,
+  base: Base = "nc-proyecto",
+): string | undefined {
+  const nc = base === "nc-proyecto" ? "La NC de proyecto" : "La no conformidad";
   if (estado === estadoAntes) return undefined;
-  if (estado === CERRADA) return "La NC de proyecto pasa a estar cerrada";
-  if (estadoAntes === CERRADA) return "La NC de proyecto ha dejado de estar cerrada";
+  if (estado === CERRADA) return `${nc} pasa a estar cerrada`;
+  if (estadoAntes === CERRADA) return `${nc} ha dejado de estar cerrada`;
   const estaba = estadoAntes?.toLowerCase().startsWith("cerrada");
   if (!estaba && estado?.startsWith("CERRADAPTECE")) {
     return `Esta tarea cierra las acciones de la No Conformidad. Su estado pasa a ser «${TITULOS_ESTADO[estado as EstadoNc]}»; pasará a «Cerrada» cuando se registre un control de eficacia conforme.`;
@@ -72,16 +100,35 @@ export function fraseEstado({
 }
 
 /** Al eliminar una acción o una tarea no la cierra «esta tarea»: solo se dice a qué estado pasa. */
-export const fraseAlEliminar = (guardada: Parameters<typeof fraseEstado>[0]) =>
-  fraseEstado(guardada)?.startsWith("Esta tarea")
+export function fraseAlEliminar(guardada: Omit<NcGuardada, "codigo">, base?: Base) {
+  const frase = fraseEstado(guardada, base);
+  return frase?.startsWith("Esta tarea")
     ? `Su estado pasa a ser «${TITULOS_ESTADO[guardada.estado as EstadoNc]}».`
-    : fraseEstado(guardada);
+    : frase;
+}
 
-/** Una acción nueva no la reabre hasta que tiene una tarea. */
-export const avisoSigueCerrada = ({ estado }: Pick<NcGuardada, "estado">) =>
-  estado === CERRADA
-    ? "La no conformidad sigue cerrada. Añada una tarea a la acción para que vuelva a estar en ejecución."
-    : undefined;
+/** Una acción nueva no la reabre hasta que tiene una tarea; si dice que no las requiere, tampoco entonces. */
+export function avisoSigueCerrada(
+  { estado }: Pick<NcGuardada, "estado">,
+  sinAccion = false,
+): string | undefined {
+  if (estado !== CERRADA) return undefined;
+  return sinAccion
+    ? "La no conformidad sigue cerrada, porque en «General» dice que no requiere acciones correctivas."
+    : "La no conformidad sigue cerrada. Añada una tarea a la acción para que vuelva a estar en ejecución.";
+}
+
+/** Al eliminar un documento. En auditoría, varios pueden usar el mismo fichero. */
+export const preguntaDocumento = (base: Base | "auditorias"): string =>
+  base === "nc-proyecto"
+    ? "Se elimina también el fichero y no se puede recuperar."
+    : "Se elimina también el fichero, salvo que lo use otro documento. No se puede deshacer.";
+
+/** Por qué una de auditoría no tiene control de eficacia, si no es por otra cosa. */
+export const sinControl = ({ sinAccion }: Pick<NcAbierta, "sinAccion">): string =>
+  sinAccion
+    ? "No requiere acciones correctivas, así que no tiene control de eficacia. Se cambia en «General»."
+    : "Tiene marcado que no requiere control de eficacia. Se cambia en «General».";
 
 const varios = (n: number, uno: string, muchos: string) => (n === 1 ? uno : muchos);
 
@@ -180,6 +227,12 @@ export function deQuien(
   }
   return "No conformidad";
 }
+
+/** En auditoría se ofrece también el que se propone, aunque no esté en la lista: se puede haber escrito a mano. */
+export const conPropuesto = (personas: PersonaElegible[], nombre: string): PersonaElegible[] =>
+  nombre === "" || personas.some((p) => p.valor === nombre)
+    ? personas
+    : [...personas, { id: 0, valor: nombre, nombre }];
 
 /** Lo que se elige al empezar: la única persona que se llama así. La ficha solo trae los nombres. */
 export function valorDe(personas: PersonaElegible[], nombre: string): string {

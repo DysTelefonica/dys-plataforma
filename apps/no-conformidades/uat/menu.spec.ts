@@ -19,23 +19,25 @@ const PROYECTOS = [
   ["MU04", "Tipos", "tipos", "Tipos de no conformidad"],
   ["MU05", "Informe indicador", "indicadores", "Indicadores de proyecto"],
 ] as const;
-/** Las de «Auditorías» que ya están: su dirección y el título de su página. */
+/** Las de «Auditorías», con su caso: su dirección y el título de su página o de la ventana que abre. */
 const BUSCAR_AUDITORIAS = [
-  ["Buscar auditorías", "auditorias", "Auditorías"],
-  ["Buscar NC auditorías", "nc-auditoria", "No conformidades de auditoría"],
+  ["MU06", "Buscar auditorías", "auditorias", "Auditorías"],
+  ["MU07", "Buscar NC auditorías", "nc-auditoria", "No conformidades de auditoría"],
 ] as const;
-const AUDITORIAS = ["Nueva auditoría", "Nueva NC de auditoría"];
+const NUEVAS_AUDITORIAS = [
+  ["MU09", "Nueva auditoría", "nueva-auditoria", "Nueva auditoría"],
+  ["MU10", "Nueva NC de auditoría", "nueva-nc-auditoria", "Alta de no conformidad de auditoría"],
+] as const;
 const SEGUIMIENTO = "Seguimiento";
-const conNota = (nombres: string[], nota = PROXIMAMENTE) => nombres.map((n) => `${n}${nota}`);
 const MENU_COMPLETO = [
   "Inicio",
   BUSCAR,
   NUEVA,
   SEGUIMIENTO,
   ...PROYECTOS.map(([, nombre]) => nombre),
-  ...BUSCAR_AUDITORIAS.map(([nombre]) => nombre),
+  ...BUSCAR_AUDITORIAS.map(([, nombre]) => nombre),
   SEGUIMIENTO,
-  ...conNota(AUDITORIAS),
+  ...NUEVAS_AUDITORIAS.map(([, nombre]) => nombre),
   `Ayuda${PROXIMAMENTE}`,
   "Catálogo de funciones",
   "Mejoras y propuestas",
@@ -128,8 +130,7 @@ for (const [id, nombre, ruta, cabecera] of PROYECTOS) {
   });
 }
 
-for (const [i, [nombre, ruta, cabecera]] of BUSCAR_AUDITORIAS.entries()) {
-  const id = `MU0${i + 6}`;
+for (const [id, nombre, ruta, cabecera] of [...BUSCAR_AUDITORIAS, ...NUEVAS_AUDITORIAS]) {
   test(titulo(id), async ({ page: p, abrir }) => {
     for (const papel of ["administrador", "calidad"] as const) {
       const puerta = await abrir(PASES[papel]);
@@ -162,22 +163,6 @@ test(titulo("MU08"), async ({ page: p, abrir }) => {
   await expect(menu(p)).not.toContainText(/auditoría/i);
   await captura(menu(p), "MU08", "-tecnico");
 });
-
-for (const [i, nombre] of AUDITORIAS.entries()) {
-  const id = `MU${String(i + 9).padStart(2, "0")}`;
-  test(titulo(id), async ({ page: p, abrir }) => {
-    for (const papel of ["administrador", "calidad"] as const) {
-      await entrar(p, await abrir(PASES[papel]));
-      const entrada = await noDisponible(p, "Auditorías", nombre, PROXIMAMENTE);
-      await captura(entrada, id, `-${papel}`);
-    }
-    await entrar(p, await abrir(PASES.tecnico));
-    await expect(grupo(p, "Auditorías")).toHaveCount(0);
-    await expect(menu(p)).not.toContainText(/auditoría/i);
-    await expect(menu(p).getByRole("button", { name: nombre })).toHaveCount(0);
-    await captura(menu(p), id, "-tecnico");
-  });
-}
 
 test(titulo("MU11"), async ({ page: p, abrir }) => {
   for (const papel of ["administrador", "calidad", "tecnico"] as const) {

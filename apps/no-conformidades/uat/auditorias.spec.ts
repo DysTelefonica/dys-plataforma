@@ -41,19 +41,23 @@ test(titulo("AU01"), async ({ page: p, abrirConBase }) => {
   await p.goto(`${url}/nc/`);
   await p.getByRole("navigation").getByRole("link", { name: "Buscar auditorías" }).click();
   await expect(cuenta(p)).toHaveText("2 auditorías");
-  await expect(filas(p).nth(0)).toContainText(/^\d{4}_ExternaExterna.*Ver \(2\)Ninguno$/);
-  await expect(filas(p).nth(1)).toContainText(/^\d{4}_InternaInterna.*Ver \(3\)Ver \(1\)$/);
+  await expect(filas(p).nth(0)).toContainText(
+    /^\d{4}_Externa.*Ver \(2\)Añadir.*NingunoAñadirEditarEliminar$/,
+  );
+  await expect(filas(p).nth(1)).toContainText(
+    /^\d{4}_Interna.*Ver \(3\)Añadir.*Ver \(1\)EditarEliminar$/,
+  );
   await captura(p, "AU01", "-a-todas");
-  await p.getByRole("button", { name: /^Ver \(1\) documentos de/ }).click();
+  await p.getByRole("link", { name: /^Ver \(1\) documentos de/ }).click();
+  await expect(p.getByRole("heading", { level: 1 })).toHaveText(/^\d{4}_Interna$/);
   const [descarga] = await Promise.all([
     p.waitForEvent("download"),
-    p.getByRole("button", { name: "Documento de prueba 1 AU_01.pdf" }).click(),
+    p.getByRole("button", { name: "Documento de prueba 1", exact: true }).click(),
   ]);
   expect(descarga.suggestedFilename()).toBe("AU_01.pdf");
   expect(readFileSync(await descarga.path(), "utf8")).toBe("De la auditoría");
   await captura(p, "AU01", "-c-documentos");
-  await p.getByRole("button", { name: /^Ocultar \(1\) documentos de/ }).click();
-  await expect(p.getByText("AU_01.pdf")).toHaveCount(0);
+  await p.getByRole("link", { name: "Volver a las auditorías" }).click();
   await campo(p, "Tipo").selectOption("Interna");
   await expect(cuenta(p)).toHaveText("1 auditoría");
   await p.reload();
@@ -63,7 +67,7 @@ test(titulo("AU01"), async ({ page: p, abrirConBase }) => {
   await expect(p.getByRole("heading", { name: "Ninguna auditoría cumple" })).toBeVisible();
   await p.getByRole("button", { name: "Quitar los filtros" }).click();
   await expect(cuenta(p)).toHaveText("2 auditorías");
-  await p.getByRole("link", { name: /^Ver \(3\) de/ }).click();
+  await p.getByRole("link", { name: /^Ver \(3\) no conformidades de/ }).click();
   await salen(p, [1, 2, 3]);
   await expect(chips(p)).toHaveText([/^Auditoría: \d{4}_Interna$/]);
   await captura(p, "AU01", "-b-sus-no-conformidades");
@@ -213,9 +217,11 @@ test(titulo("AU07"), async ({ page: p, abrirConBase }) => {
   await pestana(p, "Replanificaciones").click();
   await expect(panel(p)).toContainText("Replanificación de prueba.");
   await pestana(p, "Notas").click();
-  await expect(panel(p)).toHaveText("Nota de prueba de la NC de auditoría 1.");
+  await expect(panel(p).getByRole("textbox", { name: "Nota" })).toHaveValue(
+    "Nota de prueba de la NC de auditoría 1.",
+  );
   await pestana(p, "Documentos").click();
-  await expect(panel(p).getByRole("listitem")).toHaveCount(2);
+  await expect(panel(p).locator("tbody tr")).toHaveCount(2);
   await p.getByRole("button", { name: "Historial", exact: true }).click();
   await expect(p.getByRole("region", { name: "Historial de la no conformidad" })).toContainText(
     "No hay cambios registrados.",
@@ -231,12 +237,11 @@ test(titulo("AU08"), async ({ page: p, abrirConBase }) => {
   await expect(panel(p).getByText("Motivo de que no requiera acción correctiva")).toBeVisible();
   await captura(p, "AU08", "-a-sin-accion");
   await pestana(p, "Acciones y tareas").click();
-  await expect(panel(p)).toHaveText(
-    "No requiere acción correctiva, así que no tiene acciones ni tareas.",
-  );
+  await expect(panel(p)).toContainText("Aun así se pueden añadir.");
+  await expect(panel(p)).toContainText("No tiene acciones correctivas.");
   await pestana(p, "Control de eficacia").click();
   await expect(panel(p)).toHaveText(
-    "No requiere control de eficacia, porque no requiere acción correctiva.",
+    "No requiere acciones correctivas, así que no tiene control de eficacia. Se cambia en «General».",
   );
   await p.goto(`${url}/nc/nc-auditoria/999`);
   await expect(p.getByRole("alert")).toHaveText("Esa no conformidad no existe o ya no está.");

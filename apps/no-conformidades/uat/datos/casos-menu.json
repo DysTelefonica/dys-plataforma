@@ -68,7 +68,7 @@
     "area": "Auditorías",
     "audiencia": "usuario",
     "titulo": "Auditorías: Nueva auditoría",
-    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Auditorías», ENTONCES ven «Nueva auditoría» con «Próximamente», y pulsarla no lleva a ningún sitio; un técnico no la tiene.",
+    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Auditorías», ENTONCES ven «Nueva auditoría» y, al pulsarla, se abre la ventana para crearla sobre la lista, y la entrada queda marcada como la actual; un técnico no la tiene.",
     "ref": "NC-113; src/web/Menu.tsx"
   },
   {
@@ -76,7 +76,7 @@
     "area": "Auditorías",
     "audiencia": "usuario",
     "titulo": "Auditorías: Nueva NC de auditoría",
-    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Auditorías», ENTONCES ven «Nueva NC de auditoría» con «Próximamente», y pulsarla no lleva a ningún sitio; un técnico no la tiene.",
+    "criterio": "DADAS una persona administradora y otra de Calidad, CUANDO miran «Auditorías», ENTONCES ven «Nueva NC de auditoría» y, al pulsarla, llegan a su alta, y la entrada queda marcada como la actual; un técnico no la tiene.",
     "ref": "NC-115; src/web/Menu.tsx"
   },
   {
