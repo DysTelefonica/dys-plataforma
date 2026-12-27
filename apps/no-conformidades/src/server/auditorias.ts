@@ -102,7 +102,7 @@ const NUMERO = sql`lpad(n.numero, 10, '0')`;
 const ORDEN: Record<ColumnaNcAuditoria, RawBuilder<unknown>[]> = {
   auditoria: [NOMBRE, NUMERO],
   descripcion: [sql`n.descripcion`],
-  tipo: [titulo(TITULOS_TIPO, sql`n.tipo`)],
+  tipo: [titulo(TITULOS_TIPO, sql`n.tipo`), NUMERO],
   responsable: [sql`nullif(n.responsableimplantacion, '')`],
   estado: [titulo(TITULOS_ESTADO, sql`calculo.estado`)],
   apertura: [sql`n.fechaapertura`],

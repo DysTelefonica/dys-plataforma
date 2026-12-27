@@ -172,7 +172,7 @@ describe("cada filtro por separado", () => {
     ["tipo (G:1019)", { tipo: 1 }, [1, 3, 5, 7, 9, 11, 13, 15, 16]],
     ["descripción (G:1024)", { descripcion: "de la nc 1." }, [1]],
     ["descripción con la tilde", { descripcion: "VÁLVULA" }, [101, 102]],
-    ["descripción sin la tilde", { descripcion: "valvula" }, [101, 102]],
+    ["descripción sin la tilde: no es la misma", { descripcion: "valvula" }, []],
     ["descripción con una tilde de más", { descripcion: "bómba" }, [103, 104]],
     ["jurídica sin la tilde", { juridica: "juridica prueba b" }, [9, 13, 16]],
     ["descripción: «%» es un «%»", { descripcion: "100%" }, [101]],

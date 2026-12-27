@@ -71,10 +71,10 @@ test(titulo("AU02"), async ({ page: p, abrirConBase }) => {
   await expect(p.getByRole("columnheader")).toHaveText([
     "Auditoría y número",
     "Descripción",
-    "Tipo",
+    "Tipo↑",
     "Responsable",
     "Estado",
-    "Apertura↓",
+    "Apertura",
     "Cierre",
   ]);
   await captura(p, "AU02", "-a-abiertas");
@@ -91,7 +91,7 @@ test(titulo("AU03"), async ({ page: p, abrirConBase }) => {
     ["Descripción, causa, acciones o tareas", "Tarea de prueba 2", [1]],
     ["Estado", "Cerrada", [2, 4]],
     ["Responsable de implantación", "Persona Prueba03", [2]],
-    ["Descripción", "descripcion de prueba de la nc de auditoria 4.", [4]],
+    ["Descripción", "descripción de prueba de la nc de auditoría 4.", [4]],
     ["Tipo", "Observación", [2, 5]],
     ["Con control de eficacia", "Sí", [4]],
     ["Control de eficacia relleno", "No", [1, 2, 3, 5]],
@@ -110,6 +110,12 @@ test(titulo("AU03"), async ({ page: p, abrirConBase }) => {
     expect(p.url()).not.toContain("Persona");
   }
   await captura(p, "AU03");
+  // Cambiar la auditoría vacía el estado, como en el Access.
+  await p.goto(`${url}/nc/nc-auditoria?estado=Abiertas`);
+  await salen(p, [1, 5]);
+  await campo(p, "Auditoría").selectOption({ index: 1 });
+  await expect(campo(p, "Estado")).toHaveValue("");
+  await expect(chips(p)).toHaveCount(1);
 });
 
 test(titulo("AU04"), async ({ page: p, abrirConBase }) => {
