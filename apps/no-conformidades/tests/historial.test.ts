@@ -2,8 +2,10 @@ import { expect, it } from "vitest";
 import {
   type FilaAccion,
   type FilaNc,
+  type FilaTarea,
   textoHistorialAccion,
   textoHistorialNc,
+  textoHistorialTarea,
 } from "../src/server/historial.js";
 
 const NC: FilaNc = {
@@ -124,46 +126,74 @@ it("es una observación según la fila de después", () => {
 });
 
 const ACCION: FilaAccion = {
-  idaccioncorrectiva: 31,
-  idnoconformidad: 21,
-  naccion: 2,
-  accioncorrectiva: "Acción de prueba",
-  fechaaccioncorrectiva: "05/03/2026 9:08:07",
-  estado: "FINALIZADA",
-  fechainicialminima: "2026-03-06",
-  fechafinalultima: "2026-03-07",
-  fechafinprevistaultima: "2026-03-08",
-  notas: null,
+  idaccioncorrectiva: 71,
+  idnoconformidad: 7,
+  naccion: 1,
+  accioncorrectiva: "Acción",
+  fechaaccioncorrectiva: "2026-03-05T09:08:07",
+  estado: "ACTIVA",
+  fechainicialminima: "2026-03-06T00:00:00",
+  fechafinalultima: null,
+  fechafinprevistaultima: "2026-04-01",
+  notas: "",
   responsable: "prueba01",
 };
 
-it("el alta de una acción lleva sus once campos, en el orden del Access", () => {
+it("una acción correctiva lleva los suyos, y una fecha con hora, la hora", () => {
   expect(textoHistorialAccion(null, ACCION)).toBe(
     [
       "",
       "Alta de Acción Correctiva",
-      "IDAccionCorrectiva:31",
-      "IDNoConformidad:21",
-      "NAccion:2",
-      "AccionCorrectiva:Acción de prueba",
+      "IDAccionCorrectiva:71",
+      "IDNoConformidad:7",
+      "NAccion:1",
+      "AccionCorrectiva:Acción",
       "FechaAccionCorrectiva:05/03/2026 9:08:07",
-      "ESTADO:FINALIZADA",
+      "ESTADO:ACTIVA",
       "FechaInicialMinima:06/03/2026",
-      "FechaFinalUltima:07/03/2026",
-      "FechaFinPrevistaUltima:08/03/2026",
+      "FechaFinalUltima:NULL",
+      "FechaFinPrevistaUltima:01/04/2026",
       "Notas:NULL",
       "Responsable:prueba01",
     ].join("\r\n"),
   );
+  expect(textoHistorialAccion(ACCION, { ...ACCION, notas: "Nota" })).toBe(
+    "\r\nEdición de Acción Correctiva\r\nNotas_Inicial:NULL|Notas_Final:Nota",
+  );
 });
 
-it("la edición de una acción lleva solo lo que cambia", () => {
-  expect(textoHistorialAccion(ACCION, { ...ACCION, notas: "Nota", responsable: "" })).toBe(
+it("una tarea lleva los suyos", () => {
+  const tarea: FilaTarea = {
+    idaccionrealizada: 711,
+    idaccioncorrectiva: 71,
+    naccion: 2,
+    accionrealizada: "Tarea",
+    fechaaccionrealizada: "2026-03-05T19:08:07",
+    fechainicio: "2026-03-06T00:00:00",
+    fechafinprevista: "2026-04-01T00:00:00",
+    fechafinreal: null,
+    estado: "ACTIVA",
+    notas: "Nota",
+    responsable: null,
+  };
+  expect(textoHistorialTarea(null, tarea)).toBe(
     [
       "",
-      "Edición de Acción Correctiva",
-      "Notas_Inicial:NULL|Notas_Final:Nota",
-      "Responsable_Inicial:prueba01|Responsable_Final:NULL",
+      "Alta de Acción Realizada",
+      "IDAccionRealizada:711",
+      "IDAccionCorrectiva:71",
+      "NAccion:2",
+      "AccionRealizada:Tarea",
+      "FechaAccionRealizada:05/03/2026 19:08:07",
+      "FechaInicio:06/03/2026",
+      "FechaFinPrevista:01/04/2026",
+      "FechaFinReal:NULL",
+      "Estado:ACTIVA",
+      "Notas:Nota",
+      "Responsable:NULL",
     ].join("\r\n"),
+  );
+  expect(textoHistorialTarea(tarea, { ...tarea, fechafinreal: "2026-03-30" })).toBe(
+    "\r\nEdición de Acción Realizada\r\nFechaFinReal_Inicial:NULL|FechaFinReal_Final:30/03/2026",
   );
 });

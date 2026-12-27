@@ -18,6 +18,9 @@ export const accionSchema = z.object({
 export type ValoresAccion = z.infer<typeof accionSchema>;
 export type CampoAccion = keyof ValoresAccion;
 
+/** `GET /api/nc-proyecto/:id/acciones/:accion/edicion`: lo guardado, para abrirla y mandarlo después como `base`. */
+export type EdicionAccion = { numero: number; valores: ValoresAccion };
+
 /** La `base` son los valores como estaban guardados al abrirla; lo que no tiene valor, "". */
 export const edicionAccionSchema = z.object({
   base: z.object({ accion: z.string(), responsable: z.string(), notas: z.string() }),

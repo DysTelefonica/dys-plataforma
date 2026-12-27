@@ -26,6 +26,7 @@ import { crearResolverIdentidad, esDeCalidad, SUPLANTACION_DESACTIVADA } from ".
 import { registrarNcProyecto } from "./nc-proyecto.js";
 import { registrarNotasBorradoProyecto } from "./notas-borrado-proyecto.js";
 import { registrarSeguimiento } from "./seguimiento.js";
+import { registrarVinculadaProyecto } from "./vinculada-proyecto.js";
 
 const RUTA_SALUD = "/api/healthz";
 const SIN_ACCESO = "No tiene acceso a No Conformidades. Pídalo a quien administra la Lanzadera.";
@@ -147,6 +148,7 @@ export async function buildApp(
   registrarNcProyecto(app, db);
   registrarFichaProyecto(app, db);
   registrarAltaProyecto(app, db);
+  registrarVinculadaProyecto(app, db);
   registrarEdicionProyecto(app, db);
   registrarControlEficacia(app, db);
   registrarNotasBorradoProyecto(app, db);

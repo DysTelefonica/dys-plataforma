@@ -7,6 +7,7 @@ import {
   type AccionCreada,
   accionSchema,
   type CampoAccion,
+  type EdicionAccion,
   edicionAccionSchema,
   MENSAJES_ACCION,
   type RechazoAccion,
@@ -48,6 +49,7 @@ import { dia } from "./nc-proyecto.js";
 
 const RUTA = "/api/nc-proyecto/:id/acciones";
 const RUTA_ACCION = "/api/nc-proyecto/:id/acciones/:accion";
+const RUTA_EDICION = `${RUTA_ACCION}/edicion`;
 const FALTAN_DATOS = "Faltan datos en «General». Complételos para poder añadir acciones.";
 const REPETIDA = "Ya hay otra acción igual en esta no conformidad";
 
@@ -73,18 +75,22 @@ function impedimento(nc: FilaNc): string | undefined {
   return `Está vinculada a ${original}. Sus acciones y tareas se copiaron al darla de alta y no se pueden cambiar.`;
 }
 
-/** Una acción para su histórico, bloqueada; `undefined` si no existe. */
-async function leerAccion(trx: Transaction<Database>, id: number): Promise<FilaAccion | undefined> {
+/** Una acción como la necesita su histórico; `undefined` si no existe. */
+async function leerAccion(
+  db: Kysely<Database>,
+  id: number,
+  bloqueo = sql``,
+): Promise<FilaAccion | undefined> {
   const { rows } = await sql<FilaAccion>`
     SELECT a.idaccioncorrectiva, a.idnoconformidad, a.naccion, a.accioncorrectiva,
       -- Con su hora, como la escribe el Access.
-      to_char(a.fechaaccioncorrectiva, 'DD/MM/YYYY FMHH24:MI:SS') AS fechaaccioncorrectiva,
+      to_char(a.fechaaccioncorrectiva, 'YYYY-MM-DD"T"HH24:MI:SS') AS fechaaccioncorrectiva,
       a.estado, ${dia(sql`a.fechainicialminima`)} AS fechainicialminima,
       ${dia(sql`a.fechafinalultima`)} AS fechafinalultima,
       ${dia(sql`a.fechafinprevistaultima`)} AS fechafinprevistaultima,
       a.notas, a.responsable
     FROM noconformidades_legacy.tbncaccioncorrectivas a
-    WHERE a.idaccioncorrectiva = ${id} FOR UPDATE`.execute(trx);
+    WHERE a.idaccioncorrectiva = ${id} ${bloqueo}`.execute(db);
   return rows[0];
 }
 
@@ -209,7 +215,7 @@ const editar =
     responsables: PersonaElegible[],
   ): Cambio =>
   async (trx, nc) => {
-    const antes = await leerAccion(trx, id);
+    const antes = await leerAccion(trx, id, sql`FOR UPDATE`);
     if (antes?.idnoconformidad !== nc) return rechazo(404, NO_EXISTE);
     const valores = valoresDe(antes);
     if (CAMPOS.some((c) => leido(base, c) !== leido(valores, c))) {
@@ -242,8 +248,18 @@ export function registrarAccionesProyecto(
     if (!db) {
       rutas.post(RUTA, async (_request, reply) => reply.code(503).send({ error: SIN_BASE }));
       rutas.put(RUTA_ACCION, async (_request, reply) => reply.code(503).send({ error: SIN_BASE }));
+      rutas.get(RUTA_EDICION, async (_request, reply) => reply.code(503).send({ error: SIN_BASE }));
       return;
     }
+
+    rutas.get(RUTA_EDICION, async ({ params }, reply): Promise<EdicionAccion> => {
+      const ids = z.object({ id: idSchema, accion: idSchema }).safeParse(params);
+      if (!ids.success) return reply.code(400).send({ error: ID_NO_VALIDO });
+      const accion = await leerAccion(db, ids.data.accion);
+      if (accion?.idnoconformidad !== ids.data.id)
+        return reply.code(404).send({ error: NO_EXISTE });
+      return { numero: Number(accion.naccion), valores: valoresDe(accion) };
+    });
 
     rutas.post(RUTA, async ({ identidad, params, body }, reply) => {
       if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");

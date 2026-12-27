@@ -37,6 +37,11 @@ El alta, solo para Calidad y administradores (contratos en `src/shared/alta-proy
 - `GET /api/expedientes`: la búsqueda de expedientes, por identificador, nemotécnico o título (`q`) y por responsable de Calidad (`calidad`), en páginas.
 - `POST /api/nc-proyecto`: crea la no conformidad y responde 201 con su `id` y su `codigo`. Si falta algo o no es válido, responde 400 con todo a la vez: `campos` lleva un mensaje por cada campo. Si quien la crea no tiene usuario de red, responde 409 y no guarda nada.
 
+El alta de una vinculada a otra, solo para Calidad y administradores (contrato en `src/shared/vinculada-proyecto.ts`):
+
+- `GET /api/nc-proyecto/:id/vinculada`: lo que necesita su formulario de la original `:id`. `valores` son los cuatro campos que se eligen, tal como empiezan; `expediente`, el de la original, y `copiado`, lo que se va a copiar de ella.
+- `POST /api/nc-proyecto/:id/vinculada`, con `idExpediente`, `descripcion`, `fechaApertura` y `detectadoPor`: la crea y responde 201 con su `id` y su `codigo`. El responsable de Calidad y el jefe de proyecto son los del expediente. Copia de la original, que no cambia, el resto de los datos, el estado, la nota y las acciones con sus tareas; no los documentos, los riesgos ni las replanificaciones. Lo que falta o no vale, 400, como en el alta; la apertura tampoco puede ser anterior a la de la original. Si la original está borrada, las dos rutas responden 409.
+
 La edición de los datos generales, solo para Calidad y administradores (contratos en `src/shared/edicion-proyecto.ts`):
 
 - `GET /api/nc-proyecto/:id/edicion`: los campos del alta como están guardados (`valores`), el expediente y, en `vinculadaA`, la original si es una vinculada. En ese caso, la causa, el tipo, la entidad responsable, el vehículo y el control de eficacia son los que tiene ahora la original.
@@ -44,7 +49,7 @@ La edición de los datos generales, solo para Calidad y administradores (contrat
 
 El control de eficacia, solo para Calidad y administradores (contrato en `src/shared/control-eficacia.ts`):
 
-- `PUT /api/nc-proyecto/:id/control-eficacia`, con `base` (la `eficacia` de la ficha tal como se abrió) y `valores` (lo que se quiere guardar). Los dos llevan siempre los cinco campos, y lo que no tiene valor va como `""`: `fechaPrevista` y `control`, que son el plan, y `fecha`, `resultado` y `conforme`, que son el resultado. Con los tres últimos vacíos se quita el resultado y se conserva el plan. Responde como la edición: 200 con el `codigo`, `estadoAntes` y `estado`; 400 con todo lo que falta o no vale en `campos`, y 409 con `codigo: "cambiada"` si otra persona ha cambiado alguno de los cinco. El plan se puede guardar a medias mientras no haya resultado; con algo del resultado, hacen falta los cinco. «Sí» en `conforme` pide que haya acciones y que todas tengan sus tareas terminadas. Si está borrada, es una vinculada o no tiene marcado que requiere control de eficacia, 409 con el motivo.
+- `PUT /api/nc-proyecto/:id/control-eficacia`, con `base` (la `eficacia` de la ficha tal como se abrió) y `valores` (lo que se quiere guardar). Los dos llevan siempre los cinco campos, y lo que no tiene valor va como `""`: `fechaPrevista` y `control`, que son el plan, y `fecha`, `resultado` y `conforme`, que son el resultado. Con los tres últimos vacíos se quita el resultado y se conserva el plan. Responde como la edición: 200 con el `codigo`, `estadoAntes` y `estado`; 400 con todo lo que falta o no vale en `campos`, y 409 con `codigo: "cambiada"` si otra persona ha cambiado alguno de los cinco. El plan se puede guardar a medias mientras no haya resultado; con algo del resultado, hacen falta los cinco. «Sí» en `conforme` pide que haya acciones y que todas tengan sus tareas terminadas, salvo que solo cambie el plan. Si está borrada, es una vinculada o no tiene marcado que requiere control de eficacia, 409 con el motivo.
 
 La nota y la marca de borrada, solo para Calidad y administradores (contratos en `src/shared/notas-borrado-proyecto.ts`). Las cuatro escrituras responden 200 como la edición:
 
@@ -55,6 +60,7 @@ La nota y la marca de borrada, solo para Calidad y administradores (contratos en
 Las acciones correctivas, solo para Calidad y administradores (contratos en `src/shared/acciones-proyecto.ts`):
 
 - `POST /api/nc-proyecto/:id/acciones`, con `accion`, `responsable` y `notas`: la crea con el número siguiente y responde 201 con su `id`, su `numero` y, de la no conformidad, el `codigo`, `estadoAntes` y `estado`. Solo `accion` es obligatoria. `responsable` es el `valor` de uno de los jefes de proyecto de `GET /api/nc-proyecto/alta/opciones`, o vacío. Lo que falta o no vale, o si ya hay otra acción igual en la no conformidad, 400 con todo en `campos`. Si a la no conformidad le faltan datos generales, 409.
+- `GET /api/nc-proyecto/:id/acciones/:accion/edicion`: su `numero` y los tres campos como están guardados.
 - `PUT /api/nc-proyecto/:id/acciones/:accion`, con `base` (los tres campos como están guardados, `responsable` también con su `valor`) y `valores`: responde 200 con el `codigo`, `estadoAntes` y `estado` de la no conformidad. Un responsable antiguo que ya no se ofrece vale si no se cambia. Si no hay cambios, 409; si otra persona ha cambiado alguno de los tres, 409 con `codigo: "cambiada"`, como en la edición.
 
 Las dos recalculan lo guardado de la acción y el estado de la no conformidad. Si está borrada o es una vinculada, 409. No cambian nada en sus vinculadas.

@@ -33,11 +33,11 @@ import { noValidos } from "./nc-proyecto.js";
 const RUTA = "/api/nc-proyecto";
 const RUTA_OPCIONES = "/api/nc-proyecto/alta/opciones";
 const RUTA_EXPEDIENTES = "/api/expedientes";
-const SIN_BASE = "El alta no está disponible: esta instalación no tiene base de datos.";
-const SOLO_CALIDAD = "Solo Calidad y los administradores dan de alta no conformidades.";
+export const SIN_BASE = "El alta no está disponible: esta instalación no tiene base de datos.";
+export const SOLO_CALIDAD = "Solo Calidad y los administradores dan de alta no conformidades.";
 
 /** Otra alta a la vez ha usado el mismo código: se calcula de nuevo. */
-const NUMERACION = ["tbnoconformidades_codigonoconformidad"];
+export const NUMERACION = ["tbnoconformidades_codigonoconformidad"];
 
 /** La fila que se guarda, sin su código, o todo lo que falta o no vale en lo que ha llegado. */
 async function preparar(
@@ -67,7 +67,7 @@ async function preparar(
 }
 
 /** El siguiente al mayor de los que son «NC» y cuatro cifras (NCProyecto.cls:1632-1662). */
-async function siguienteCodigo(trx: Transaction<Database>): Promise<string> {
+export async function siguienteCodigo(trx: Transaction<Database>): Promise<string> {
   const { rows } = await sql<{ ultimo: number | null }>`
     SELECT max(substr(codigonoconformidad, 3)::int) AS ultimo
     FROM noconformidades_legacy.tbnoconformidades

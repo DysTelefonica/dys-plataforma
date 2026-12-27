@@ -500,7 +500,7 @@ describe("editar una acción", () => {
       respuestas[0]?.estado === 200 ? ["Una", "Persona Prueba03"] : ["Otra", "Persona Prueba04"];
     // Quién y cuándo salen del histórico de la acción: el de la NC está vacío.
     expect(respuestas.find((r) => r.estado === 409)?.cuerpo).toEqual({
-      error: `No se ha grabado: ${quien} ha cambiado esta no conformidad.`,
+      error: `No se ha grabado: ${quien} ha cambiado esta acción.`,
       codigo: "cambiada",
       quien,
       cuando: FECHA_Y_HORA,
@@ -508,6 +508,15 @@ describe("editar una acción", () => {
     });
     expect(await accionesDe(id)).toMatchObject([{ notas }]);
     expect(await historial(accion)).toHaveLength(1);
+  });
+
+  it("se abre con lo que está guardado, y solo desde su NC", async () => {
+    const id = await nuevaNc();
+    const accion = await nuevaAccion(id);
+    const abrir = (nc: number) =>
+      llamar("GET", `/api/nc-proyecto/${nc}/acciones/${accion}/edicion`);
+    expect(await abrir(id)).toEqual({ estado: 200, cuerpo: { numero: 1, valores: BASE } });
+    expect((await abrir(await nuevaNc())).estado).toBe(404);
   });
 
   it("404 si la acción no existe o es de otra NC, y 400 si el identificador no vale", async () => {
