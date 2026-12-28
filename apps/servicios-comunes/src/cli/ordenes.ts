@@ -853,6 +853,8 @@ export const RUTAS_EXCLUIDAS: Record<string, string> = {
     "Aprobar y rechazar es solo de personas (regla del producto): la API lo rechaza con 403 para cualquier máquina.",
   "POST /api/tareas/:id/pantallazos/:pid/retirar":
     "Retirar un pantallazo es solo de personas (administración general, desde la pantalla y con motivo): la API lo rechaza con 403 para cualquier máquina.",
+  "POST /api/tareas/:id/recolocar":
+    "Mover una tarea a una columna cualquiera es solo de personas (administración general, desde la pantalla): la API lo rechaza con 403 para cualquier máquina.",
   "POST /api/token":
     "Lo usa el CLI por dentro, en cada orden, para pedir su token; no es una orden.",
 };
@@ -867,6 +869,8 @@ export const NO_EXISTE: Record<string, string> = {
     "La ficha de prueba (aprobar o rechazar) solo la envían personas, desde la pantalla. El CLI no la ofrece.",
   retirar:
     "Retirar un pantallazo subido por error solo lo hace una persona administradora general, desde la pantalla y con motivo. El CLI no lo ofrece.",
+  recolocar:
+    "Mover una tarea a una columna cualquiera solo lo hace una persona administradora general, desde la pantalla. El CLI no lo ofrece.",
   borrar:
     'No se borra nada. Una propuesta que no se hará se descarta: `desarrollo descartar <tarea> --motivo "..."`.',
   eliminar:

@@ -199,6 +199,7 @@ describe("panel: lo que lleva y lo que no", () => {
       trazabilidadIncluida: false,
       resumen: {
         hechas: 0,
+        hechasSinFicha: 0,
         enCurso: 0,
         planificadas: 0,
         propuestas: 0,

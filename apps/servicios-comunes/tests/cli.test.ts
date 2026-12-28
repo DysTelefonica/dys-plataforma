@@ -915,3 +915,36 @@ describe("comprobar", () => {
     expect(json((await cli(["comprobar", "--json"])).out)).toMatchObject({ ok: true });
   });
 });
+
+describe("una tarea aprobada por la administración sin ficha lo dice en cada salida", () => {
+  const ETIQUETA = "aprobada por administración, sin ficha";
+
+  it("listar, ver, traza e informe llevan la etiqueta; con una ficha aprobada, ninguna", async () => {
+    const ay = atajos(a.banco);
+    const sinFicha = await ay.alta("admin", { titulo: "Aprobada con un salto" });
+    const conFicha = await ay.alta("admin", { titulo: "Aprobada con ficha" });
+    await ay.planificar(conFicha);
+    await ay.issue(conFicha, 40);
+    await ay.pr(conFicha, 41);
+    await ay.aPrueba(conFicha);
+    await ay.ficha(conFicha, { resultado: "aprobada", probado: "Bien." }, "alfa");
+    const salto = await a.banco.pedir("admin", "POST", `/api/tareas/${sinFicha}/recolocar`, {
+      de: "backlog",
+      a: "aprobada",
+    });
+    expect(salto.statusCode).toBe(200);
+
+    const codigo = `DES-${String(sinFicha).padStart(4, "0")}`;
+    const otro = `DES-${String(conFicha).padStart(4, "0")}`;
+    const lista = (await cli(["listar", "--columna", "aprobada"])).out.split("\n");
+    expect(lista.find((l) => l.includes(codigo))).toContain(ETIQUETA);
+    expect(lista.find((l) => l.includes(otro))).not.toContain(ETIQUETA);
+    expect((await cli(["ver", codigo])).out).toContain(`Aprobadas (${ETIQUETA})`);
+    expect((await cli(["traza", codigo])).out).toContain(`Aprobadas (${ETIQUETA})`);
+    expect((await cli(["ver", otro])).out).not.toContain(ETIQUETA);
+    const informe = (await cli(["informe"])).out;
+    expect(informe).toContain(`De ellas, ${ETIQUETA}: **1**`);
+    expect(informe).toContain(`(${ETIQUETA})`);
+    expect(json((await cli(["ver", codigo, "--json"])).out).aprobadaSinFicha).toBe(true);
+  });
+});

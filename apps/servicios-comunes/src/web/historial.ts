@@ -31,6 +31,8 @@ export function describirMovimiento(m: Movimiento): string {
       return "Añadió un comentario.";
     case "retirar_pantallazo":
       return `Retiró un pantallazo de ${m.ronda === null ? "la propuesta" : `la ronda ${m.ronda}`}. ${m.texto}`;
+    case "recolocar":
+      return `La administración movió la tarea de ${col(m.de)} a ${col(m.a)}${ronda}.${detalle}`;
     case "pantallazo":
       return `Añadió un pantallazo${m.ronda === null ? " a la propuesta" : ` a la ronda ${m.ronda}`}.`;
   }

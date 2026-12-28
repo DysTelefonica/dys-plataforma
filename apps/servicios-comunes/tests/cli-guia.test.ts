@@ -118,6 +118,12 @@ describe("la guía: todos sus ejemplos se ejecutan contra la aplicación real", 
       "Retirar un pantallazo subido por error: solo una persona administradora general",
     );
     expect(RUTAS_EXCLUIDAS["POST /api/tareas/:id/pantallazos/:pid/retirar"]).toMatch(/personas/);
+    // Recolocar una tarea también: la guía lo dice, ninguna orden lo ofrece y la ruta consta como excluida.
+    expect(completa).toContain(
+      "mover una tarea a una columna cualquiera: solo una persona administradora general",
+    );
+    expect(RUTAS_EXCLUIDAS["POST /api/tareas/:id/recolocar"]).toMatch(/personas/);
+    expect(ORDENES.flatMap((o) => o.rutas)).not.toContain("POST /api/tareas/:id/recolocar");
     expect(ORDENES.flatMap((o) => o.rutas)).not.toContain(
       "POST /api/tareas/:id/pantallazos/:pid/retirar",
     );
