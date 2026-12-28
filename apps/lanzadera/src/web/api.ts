@@ -4,7 +4,7 @@ import {
   fichaAplicacionSchema,
   type ResumenAplicacion,
 } from "../shared/aplicaciones";
-import { type Me, meSchema } from "../shared/auth";
+import { type Me, meSchema, type Opciones, opcionesSchema } from "../shared/auth";
 import {
   type AltaPersona,
   camposRechazadosSchema,
@@ -14,8 +14,10 @@ import {
   datosGuardadosSchema,
   type EdicionPersona,
   type EnlaceAcceso,
+  type EnvioEnlace,
   edicionPersonaSchema,
   enlaceAccesoSchema,
+  envioEnlaceSchema,
   type FichaPersona,
   fichaPersonaSchema,
   type OpcionesAlta,
@@ -109,6 +111,20 @@ export async function iniciarSesion(email: string, password: string): Promise<vo
   });
 }
 
+/** Qué ofrece la página de acceso; se pide de fondo y sin sesión. */
+export async function fetchOpciones(): Promise<Opciones> {
+  return opcionesSchema.parse(await (await enviar("/api/auth/opciones", DE_FONDO)).json());
+}
+
+/** «He olvidado mi contraseña»: el servidor responde siempre lo mismo; solo un 400 o un 429 llegan como error. */
+export async function pedirEnlaceDeAcceso(email: string): Promise<void> {
+  await enviar("/api/auth/olvido", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+}
+
 export async function cerrarSesion(): Promise<void> {
   await enviar("/api/auth/logout", { method: "POST" });
 }
@@ -198,6 +214,14 @@ export async function fetchOpcionesAlta(): Promise<OpcionesAlta> {
 export async function crearEnlaceAcceso(personaId: number): Promise<EnlaceAcceso> {
   return enlaceAccesoSchema.parse(
     await (await enviar(`/api/admin/personas/${personaId}/enlace`, { method: "POST" })).json(),
+  );
+}
+
+export async function enviarEnlacePorCorreo(personaId: number): Promise<EnvioEnlace> {
+  return envioEnlaceSchema.parse(
+    await (
+      await enviar(`/api/admin/personas/${personaId}/enlace-correo`, { method: "POST" })
+    ).json(),
   );
 }
 

@@ -9,6 +9,10 @@ export const loginSchema = z.object({
 
 export type Login = z.infer<typeof loginSchema>;
 
+/** Lo que la página de acceso necesita saber antes de que nadie entre: público y sin datos de nadie. */
+export const opcionesSchema = z.object({ enlacePorCorreo: z.boolean() });
+export type Opciones = z.infer<typeof opcionesSchema>;
+
 const aplicacionBase = z.object({
   clave: z.string(),
   nombre: z.string(),

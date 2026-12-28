@@ -399,4 +399,46 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADO el aviso de un bloqueo en la cola de correo, CUANDO lo lee quien administra la base, ENTONCES es de la aplicación «Lanzadera», va solo a las personas administradoras generales activas con la copia oculta de la instalación, dice en castellano formal quién es la persona, cuándo se bloqueó y hasta cuándo (hora de Madrid), y no lleva contraseñas, direcciones IP ni nada de lo probado.",
   },
+  {
+    id: "UAT-64",
+    titulo: "Pedir el enlace desde el inicio de sesión y recibirlo por correo",
+    criterio:
+      "DADA una persona activa que ha olvidado su contraseña, CUANDO pulsa «He olvidado mi contraseña» en el inicio de sesión, escribe su correo y envía el formulario, ENTONCES ve un único mensaje fijo, con el foco en él y sin poder enviar otra vez; y en la cola de correo queda un solo mensaje de la aplicación «Lanzadera», solo para ella, con la copia oculta de la instalación, sin HTML y con el enlace en una línea propia cuya dirección es la configurada.",
+  },
+  {
+    id: "UAT-65",
+    titulo: "Abrir el enlace dos veces y usarlo una",
+    criterio:
+      "DADO el enlace recibido por correo, CUANDO se abre dos veces (como hace un filtro de correo antes que la persona) y después se elige la contraseña, ENTONCES abrirlo no lo gasta, la contraseña se guarda una sola vez, con ella se entra, el mismo enlace ya no sirve; y un enlace pedido después cancela el anterior.",
+  },
+  {
+    id: "UAT-66",
+    titulo: "La misma respuesta para cualquier correo, sin dejar nada",
+    criterio:
+      "DADOS un correo que no es de nadie, una persona desactivada y una persona administradora general, CUANDO piden el enlace, ENTONCES reciben exactamente la misma respuesta y el mismo mensaje en pantalla que una persona activa, y no se encola ningún correo ni se crea ningún enlace para las tres primeras.",
+  },
+  {
+    id: "UAT-67",
+    titulo: "La administradora envía el enlace por correo desde la ficha",
+    criterio:
+      "DADA una administradora que abre el enlace de acceso de una persona, CUANDO pulsa «Enviar enlace por correo», ENTONCES la pantalla dice que se ha enviado y no muestra el enlace; en la cola queda un solo mensaje para esa persona, el enlace sirve para elegir contraseña, la auditoría anota quién lo envió y que fue por correo, y a una persona administradora general no se le envía.",
+  },
+  {
+    id: "UAT-68",
+    titulo: "Enviar el enlace a 390 píxeles",
+    criterio:
+      "DADA una pantalla de 390 píxeles, CUANDO se abren «He olvidado mi contraseña» y el diálogo del enlace con el botón de enviar, ENTONCES ninguno se desborda en horizontal, Intro envía el formulario y quedan las capturas para revisarlas.",
+  },
+  {
+    id: "UAT-69",
+    titulo: "Con la función apagada no existe",
+    criterio:
+      "DADA una instalación sin la función encendida, CUANDO se abre el inicio de sesión y el diálogo del enlace, ENTONCES no hay «He olvidado mi contraseña» ni «Enviar enlace por correo», los dos servicios responden 404 y no se encola nada; el enlace en pantalla sigue funcionando.",
+  },
+  {
+    id: "UAT-70",
+    titulo: "Como mucho tres correos por hora y cuenta",
+    criterio:
+      "DADA una persona activa, CUANDO se pide cuatro veces su enlace en una hora, ENTONCES solo se encolan tres correos, la cuarta respuesta es igual a la primera y la auditoría guarda tres envíos por correo sin datos personales.",
+  },
 ];

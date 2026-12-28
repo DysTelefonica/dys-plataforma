@@ -60,6 +60,9 @@ export default async function preparar(): Promise<() => Promise<void>> {
       // Los correos van a sus destinatarios (a la cola, que aquí nadie envía) y con copia oculta: así se lee la fila.
       CORREO_DESTINATARIOS: "reales",
       CORREO_COPIA_OCULTA: "copia@ejemplo.invalid",
+      // El enlace de acceso por correo, encendido; la dirección con la que se componen es la de esta instalación.
+      ENLACE_POR_CORREO: "si",
+      DIRECCION_PUBLICA: `http://127.0.0.1:${puerto}`,
       // Dos aplicaciones con web: el botón de aplicaciones enseña las demás en Access.
       APLICACIONES_WEB: "expedientes=/expedientes/,nc=/no-conformidades/",
       MIGRAR_REPLICA: "1",
@@ -146,6 +149,12 @@ export default async function preparar(): Promise<() => Promise<void>> {
 
     process.env.UAT_URL = url;
     process.env.UAT_CONTENEDOR = contenedor;
+    // Para arrancar otra instalación con la función apagada sobre la misma base (UAT-69).
+    process.env.UAT_ARRANQUE = JSON.stringify({
+      raiz: RAIZ,
+      baseDeDatos: entorno.DATABASE_URL,
+      secreto: entorno.SESSION_SECRET,
+    });
     process.env.UAT_ADMIN = JSON.stringify(admin);
     process.env.UAT_PERSONA = JSON.stringify(persona);
     process.env.UAT_APLICACION = JSON.stringify(deAplicacion);
