@@ -53,9 +53,15 @@ async function esquemas(db: Kysely<Database>): Promise<string[]> {
 
 const columnas = async (db: Kysely<Database>, tabla: string) =>
   (
-    await sql<{ n: string; tipo: string; largo: number | null; identidad: string }>`
+    await sql<{
+      n: string;
+      tipo: string;
+      largo: number | null;
+      identidad: string;
+      anulable: string;
+    }>`
       SELECT column_name AS n, data_type AS tipo, character_maximum_length AS largo,
-             COALESCE(identity_generation, '') AS identidad
+             COALESCE(identity_generation, '') AS identidad, is_nullable AS anulable
       FROM information_schema.columns
       WHERE table_schema = 'lanzadera_legacy' AND table_name = ${tabla}
       ORDER BY ordinal_position`.execute(db)
@@ -92,12 +98,36 @@ describe("réplica de lanzadera_legacy (S1)", () => {
         "tbusuariosaplicaciones",
         "tbusuariosaplicacionespermisos",
       ]);
+      const texto = (n: string, largo: number, anulable = "YES") => ({
+        n,
+        tipo: "character varying",
+        largo,
+        identidad: "",
+        anulable,
+      });
       expect(await columnas(bd.db, "tbaplicaciones")).toEqual([
-        { n: "idaplicacion", tipo: "integer", largo: null, identidad: "BY DEFAULT" },
-        { n: "nombreaplicacion", tipo: "character varying", largo: 255, identidad: "" },
-        { n: "nombrecorto", tipo: "character varying", largo: 255, identidad: "" },
-        { n: "tituloaplicacion", tipo: "character varying", largo: 255, identidad: "" },
-        { n: "enpruebas", tipo: "character varying", largo: 2, identidad: "" },
+        { n: "idaplicacion", tipo: "integer", largo: null, identidad: "BY DEFAULT", anulable: "NO" },
+        texto("nombreaplicacion", 255, "NO"),
+        texto("nombrecorto", 255, "NO"),
+        texto("nombreejecutable", 255),
+        texto("nombrearchivodatos", 255),
+        texto("pass", 255),
+        texto("nombrecarpeta", 255),
+        texto("nombrefuncionpublicacion", 255),
+        texto("nombrecarpetatemporal", 255),
+        texto("tituloaplicacion", 255),
+        texto("nombreiconoparaarbol", 255),
+        texto("nombreicono", 255),
+        texto("nombreiconolanzadera", 255),
+        texto("ejecucionenoficina", 2),
+        texto("nombrecarpetadocumentacion", 255),
+        texto("nombredirectorioiconos", 255),
+        texto("nombredirectorioayuda", 255),
+        texto("nombredirectoriorecursos", 255),
+        texto("urldirectorioiconoaplicacion", 255),
+        texto("enpruebas", 2),
+        texto("coniconoenlanzadera", 2),
+        { n: "comando", tipo: "text", largo: null, identidad: "", anulable: "YES" },
       ]);
       const usuarios = await columnas(bd.db, "tbusuariosaplicaciones");
       expect(usuarios).toHaveLength(26);
@@ -183,6 +213,47 @@ describe("réplica de lanzadera_legacy (S1)", () => {
         SELECT indexname AS n FROM pg_indexes
         WHERE schemaname = 'lanzadera_legacy' AND tablename = 'tbaplicaciones'`.execute(bd.db);
       expect(indices.rows).toEqual([{ n: "tbaplicaciones_primarykey" }]);
+    },
+  );
+
+  it(
+    "una réplica creada antes de las columnas de la ficha de aplicación arranca de nuevo, conserva sus datos y su forma",
+    LIMITE,
+    async () => {
+      const bd = await baseNueva(false);
+      expect(migrarProceso(bd.url, { MIGRAR_REPLICA: "1" }).status).toBe(0);
+      // Como la creaban las versiones anteriores: solo las cinco columnas que entonces usaba la web.
+      await sql
+        .raw(`ALTER TABLE lanzadera_legacy.tbaplicaciones
+          DROP COLUMN nombreejecutable, DROP COLUMN nombrearchivodatos, DROP COLUMN pass,
+          DROP COLUMN nombrecarpeta, DROP COLUMN nombrefuncionpublicacion,
+          DROP COLUMN nombrecarpetatemporal, DROP COLUMN nombreiconoparaarbol,
+          DROP COLUMN nombreicono, DROP COLUMN nombreiconolanzadera, DROP COLUMN ejecucionenoficina,
+          DROP COLUMN nombrecarpetadocumentacion, DROP COLUMN nombredirectorioiconos,
+          DROP COLUMN nombredirectorioayuda, DROP COLUMN nombredirectoriorecursos,
+          DROP COLUMN urldirectorioiconoaplicacion, DROP COLUMN coniconoenlanzadera,
+          DROP COLUMN comando`)
+        .execute(bd.db);
+      await sql`INSERT INTO lanzadera_legacy.tbaplicaciones
+        (idaplicacion, nombreaplicacion, nombrecorto, tituloaplicacion, enpruebas)
+        VALUES (910, 'Anterior', 'Ant', 'Título anterior', 'Sí')`.execute(bd.db);
+      const antes = (await columnas(bd.db, "tbaplicaciones")).map((c) => c.n);
+      expect(antes).toEqual([
+        "idaplicacion",
+        "nombreaplicacion",
+        "nombrecorto",
+        "tituloaplicacion",
+        "enpruebas",
+      ]);
+      const r = migrarProceso(bd.url, { MIGRAR_REPLICA: "1" });
+      expect(r.stderr).toBe("");
+      expect(r.status).toBe(0);
+      await registrarAplicaciones(bd.db);
+      expect((await columnas(bd.db, "tbaplicaciones")).map((c) => c.n)).toEqual(antes);
+      const { rows } = await sql<{ nombreaplicacion: string; tituloaplicacion: string }>`
+        SELECT nombreaplicacion, tituloaplicacion FROM lanzadera_legacy.tbaplicaciones
+        WHERE idaplicacion = 910`.execute(bd.db);
+      expect(rows).toEqual([{ nombreaplicacion: "Anterior", tituloaplicacion: "Título anterior" }]);
     },
   );
 
