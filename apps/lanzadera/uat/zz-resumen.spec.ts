@@ -161,7 +161,7 @@ caso("UAT-73", async ({ browser }) => {
   // Con Expedientes real y No Conformidades de ejemplo (6 pendientes): la suma es solo la de Expedientes.
   const una = await abrir(browser, conExpedientes);
   await expect(frase(una.pagina)).toContainText(
-    "Tiene 33 pendientes en 1 aplicación con datos reales, 13 urgentes.",
+    "Hay 33 pendientes en 1 aplicación con datos reales, 13 urgentes.",
   );
   await expect(entrada(una.pagina, /^Inicio/)).toContainText("33");
   await expect(entrada(una.pagina, /^Inicio/)).not.toContainText("39");
@@ -171,14 +171,14 @@ caso("UAT-73", async ({ browser }) => {
   const otra = await abrir(browser, sinExpedientes);
   await expect(otra.pagina.locator("article.tile").first()).toBeVisible();
   await expect(frase(otra.pagina)).toHaveCount(0);
-  await expect(otra.pagina.getByText(/Tiene \d/)).toHaveCount(0);
+  await expect(otra.pagina.getByText(/Hay \d/)).toHaveCount(0);
   await expect(entrada(otra.pagina, /^Inicio/)).not.toContainText(/\d/);
   await otra.contexto.close();
 
   // Con un fallo, tampoco.
   const falla = await abrir(browser, conExpedientes, error500);
   await expect(tarjeta(falla.pagina, "Expedientes")).toContainText("No se ha podido leer");
-  await expect(falla.pagina.getByText(/Tiene \d/)).toHaveCount(0);
+  await expect(falla.pagina.getByText(/Hay \d/)).toHaveCount(0);
   await expect(frase(falla.pagina)).toHaveText("No se han podido leer los datos reales.");
   await expect(entrada(falla.pagina, /^Inicio/)).not.toContainText(/\d/);
   await foto(falla.pagina, "UAT-73");
@@ -244,7 +244,7 @@ caso("UAT-74", async ({ browser }) => {
     expect(lecturas.length, nombre).toBe(preguntas + 1);
     expect(resumenes.length, nombre).toBe(pedidosAlServidor);
     expect(await nc.textContent(), nombre).toBe(ncAntes);
-    await expect(frase(pagina), nombre).toContainText("Tiene 33 pendientes");
+    await expect(frase(pagina), nombre).toContainText("Hay 33 pendientes");
     await expect(pagina.getByRole("button", { name: "Reintentar" })).toHaveCount(0);
     if (nombre === "500") await foto(pagina, "UAT-74");
     await pagina.context().close();

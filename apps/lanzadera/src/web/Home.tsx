@@ -294,7 +294,7 @@ export function Inicio({
           <h1>{saludo(me.usuario.nombre, ahora)}</h1>
           {total ? (
             <p className="frase">
-              Tiene <b className="num">{total.pendientes}</b> pendientes en{" "}
+              Hay <b className="num">{total.pendientes}</b> pendientes en{" "}
               <span className="num">{total.aplicaciones}</span>{" "}
               {total.aplicaciones === 1 ? "aplicación" : "aplicaciones"} con datos reales,{" "}
               <b className="num">{total.urgentes}</b> urgentes.
@@ -308,7 +308,7 @@ export function Inicio({
           ) : leyendo ? (
             // Reserva el sitio de la frase para que las tarjetas no bajen cuando llegue.
             <p className="frase carga" aria-hidden="true">
-              Tiene xx pendientes en x aplicación con datos reales, xx urgentes.
+              Hay xx pendientes en x aplicación con datos reales, xx urgentes.
             </p>
           ) : fallidas ? (
             <p className="frase warn-txt">No se han podido leer los datos reales.</p>

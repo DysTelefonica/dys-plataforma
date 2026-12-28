@@ -155,21 +155,21 @@ describe("las demás conservan su número de ejemplo, y se ve", () => {
 describe("los totales de la página solo suman datos reales", () => {
   it("la frase suma Expedientes y no el ejemplo de HPS", () => {
     const frase = texto(inicio(CON_TODO, LEIDA));
-    expect(frase).toContain("Tiene 33 pendientes en 1 aplicación con datos reales, 13 urgentes.");
+    expect(frase).toContain("Hay 33 pendientes en 1 aplicación con datos reales, 13 urgentes.");
     expect(frase).not.toContain("44 pendientes");
     expect(frase).not.toContain("16 urgentes");
   });
 
   it("sin dato real, sin frase ni ceros: la persona sin Expedientes", () => {
     const html = inicio(SIN_EXPEDIENTES, {});
-    expect(texto(html)).not.toMatch(/Tiene \d/);
+    expect(texto(html)).not.toMatch(/Hay \d/);
     expect(texto(html)).not.toContain("pendientes en");
     expect(html).not.toContain("con datos reales");
   });
 
   it("si Expedientes falla, tampoco hay frase con ceros", () => {
     const html = inicio(CON_TODO, { expedientes: { estado: "error" } });
-    expect(texto(html)).not.toMatch(/Tiene \d/);
+    expect(texto(html)).not.toMatch(/Hay \d/);
     expect(texto(html)).toContain("No se han podido leer los datos reales");
   });
 
