@@ -188,7 +188,7 @@ pnpm --filter no-conformidades-web db:seed              # datos inventados: solo
 
 La réplica crea `noconformidades_legacy` y las tablas de `expedientes_legacy`, `gestion_riesgos_legacy` y `lanzadera_legacy` que la aplicación solo lee. Se niega en una base con el ajuste `noconformidades.base_comun = 'on'` o si alguno de esos esquemas ya tiene tablas que no creó ella. Las migraciones solo añaden: no borran, no cambian de tipo y no se deshacen.
 
-La semilla se niega, sin escribir nada, en una base marcada como común o si en el registro de la réplica no consta que ella creó las tablas. Las fechas se calculan respecto al día en que se siembra. Repetirla no cambia nada: una fila que ya existe se deja como está. También se niega si hay no conformidades que no puso ella. Para tener fechas al día, se crea otra base.
+La semilla se niega, sin escribir nada, en una base marcada como común o si en el registro de la réplica no consta que ella creó las tablas. Las fechas se calculan respecto al día en que se siembra. Repetirla con otra lista solo añade a las personas nuevas: lo demás no se cambia ni se devuelve, porque alguien puede haberlo cambiado o eliminado en la web. También se niega si hay no conformidades y no las puso ella. Para tener fechas al día, se crea otra base.
 
 Con `--personas <fichero.json>`, los datos se reparten entre las personas de una Lanzadera de pruebas, para que «lo suyo» coincida con quien entra: `[{"id": 12, "nombre": "…", "papel": "tecnico" | "calidad" | "administrador"}]`. El identificador es el que lleva el pase. Los dos primeros técnicos y las dos primeras personas de Calidad se reparten las no conformidades; las demás personas existen sin ninguna suya. Ese fichero no se guarda en ningún repositorio.
 
