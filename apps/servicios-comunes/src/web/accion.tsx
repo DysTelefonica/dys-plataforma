@@ -13,12 +13,12 @@ export function useAccion() {
   const [error, setError] = useState<string | null>(null);
   const ocupada = useRef(false);
 
-  async function ejecutar(
+  async function ejecutar<T extends DetalleTarea>(
     descripcion: string,
-    accion: (opciones: { confirmarActuar?: boolean }) => Promise<DetalleTarea>,
+    accion: (opciones: { confirmarActuar?: boolean }) => Promise<T>,
     /** Otra persona se ha adelantado (409): recibe el motivo, para refrescar lo que se ve. */
     alConflicto?: (motivo: string) => void,
-  ): Promise<DetalleTarea | null> {
+  ): Promise<T | null> {
     if (ocupada.current) return null;
     ocupada.current = true;
     setEnviando(true);

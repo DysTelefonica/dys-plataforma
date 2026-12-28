@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Columna, ResumenTarea } from "../shared/tablero";
 import { conectarArrastreTactil } from "./arrastre-tactil";
-import { pantallazos } from "./columnas";
+import { ETIQUETA_APROBADA_SIN_FICHA, pantallazos, ultimoRechazoVisible } from "./columnas";
 import { useContexto } from "./contexto";
 import { fechaCorta } from "./fechas";
 import { ListaPersonas } from "./lista-personas";
@@ -103,7 +103,12 @@ export function Tarjeta({
         )}
         {motivoCoincidencia && <p className="meta mt">Coincide: {motivoCoincidencia}</p>}
         {falta > 0 && <p className="meta warn">Falta subir {pantallazos(falta)}</p>}
-        {t.columna !== "aprobada" && t.ultimoMotivoRechazo && (
+        {t.aprobadaSinFicha && (
+          <p className="meta">
+            <span className="badge b-amb sin-ficha">{ETIQUETA_APROBADA_SIN_FICHA}</span>
+          </p>
+        )}
+        {ultimoRechazoVisible(t.columna) && t.ultimoMotivoRechazo && (
           <p className="rej" title={t.ultimoMotivoRechazo}>
             <b>Último rechazo:</b> {t.ultimoMotivoRechazo}
           </p>

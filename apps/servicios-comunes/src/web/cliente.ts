@@ -9,7 +9,9 @@ import {
   listaTareasSchema,
   type PersonasTarea,
   pantallazoCreadoSchema,
+  type Recolocar,
   type RondaPantallazo,
+  recolocadaSchema,
   type TipoPantallazo,
   type TipoVinculo,
   type Vincular,
@@ -114,6 +116,9 @@ export const api = {
   quitarVinculo: (id: number, vid: number, c: { motivo: string }, o?: Escritura) =>
     post(`/api/tareas/${id}/vinculos/${vid}/quitar`, c, o),
   mover: (id: number, c: { a: "prueba" }, o?: Escritura) => post(`/api/tareas/${id}/mover`, c, o),
+  /** Solo la administración general, en nombre propio: `de` es la columna que vio quien lo pide. */
+  recolocar: (id: number, c: Recolocar, o: Escritura = {}) =>
+    pedir(`/api/tareas/${id}/recolocar`, recolocadaSchema, { metodo: "POST", json: c, ...o }),
   ficha: (id: number, c: EnvioFicha, o?: Escritura) => post(`/api/tareas/${id}/ficha`, c, o),
   comentar: (id: number, c: { texto: string }, o?: Escritura) =>
     post(`/api/tareas/${id}/comentarios`, c, o),

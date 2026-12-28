@@ -16,6 +16,8 @@ export type Capacidades = {
   puedeAdministrar: boolean;
   /** La ficha de prueba no se envía en ninguna suplantación. */
   puedeProbar: boolean;
+  /** Mover una tarjeta a cualquier columna: la administración general en nombre propio, sin suplantar en ningún modo. */
+  puedeRecolocar: boolean;
 };
 
 export function capacidades(me: Me): Capacidades {
@@ -29,6 +31,7 @@ export function capacidades(me: Me): Capacidades {
     confirmaActuar: suplantacion === "actuar",
     puedeAdministrar: puedeEscribir && papel === "admin",
     puedeProbar: puedeEscribir && suplantacion === null,
+    puedeRecolocar: puedeEscribir && papel === "admin" && suplantacion === null,
   };
 }
 
@@ -37,8 +40,12 @@ type Ref = Pick<ResumenTarea, "aplicacionActiva" | "columna">;
 /** Una aplicación retirada de la configuración solo se lee. */
 export const puedeEscribirEn = (c: Capacidades, t: Pick<ResumenTarea, "aplicacionActiva">) =>
   c.puedeEscribir && t.aplicacionActiva;
+/** El movimiento libre: de cualquier columna a cualquier otra, también desde las finales. */
+export const puedeRecolocarTarea = (c: Capacidades, t: Pick<ResumenTarea, "aplicacionActiva">) =>
+  c.puedeRecolocar && t.aplicacionActiva;
 export const puedeMover = (c: Capacidades, t: Ref) =>
-  c.puedeAdministrar && t.aplicacionActiva && !esColumnaFinal(t.columna);
+  puedeRecolocarTarea(c, t) ||
+  (c.puedeAdministrar && t.aplicacionActiva && !esColumnaFinal(t.columna));
 export const puedeProbarTarea = (c: Capacidades, t: Ref) =>
   c.puedeProbar && t.aplicacionActiva && t.columna === "prueba";
 /** Solicitantes y resolutores los cambia la administración en cualquier columna. */
@@ -74,8 +81,16 @@ const COLUMNAS_PROPUESTA: readonly Columna[] = [
 export const puedeAnadirAPropuesta = (c: Capacidades, t: Ref) =>
   c.puedeEscribir && t.aplicacionActiva && COLUMNAS_PROPUESTA.includes(t.columna);
 
-/** Si la persona puede soltar la tarjeta en esa columna: el paso tiene que existir y ella, poder mover la tarea. */
+/**
+ * Si la persona puede soltar la tarjeta en esa columna: con el movimiento libre vale cualquier otra columna; si no, el
+ * paso tiene que existir y ella, poder mover la tarea.
+ */
 export function explicarSoltar(c: Capacidades, t: Ref, a: Columna): ExplicacionDestino {
+  if (puedeRecolocarTarea(c, t)) {
+    return t.columna === a
+      ? { permitido: false, mensaje: "La tarea ya está en esa columna." }
+      : { permitido: true };
+  }
   const paso = explicarDestino(t.columna, a);
   if (!paso.permitido || puedeMover(c, t)) return paso;
   return { permitido: false, mensaje: "No tiene permiso para mover esta tarea." };
