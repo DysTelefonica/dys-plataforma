@@ -1,5 +1,6 @@
 import { articulosContextuales, buscarArticulosAyuda } from "@dys/ui/ayuda";
 import { describe, expect, it } from "vitest";
+import codigoApp from "../App.tsx?raw";
 import {
   ARTICULOS_NO_CONFORMIDADES,
   etiquetaPantallaNc,
@@ -7,33 +8,59 @@ import {
   soporteNoConformidades,
 } from "./catalogo";
 
-const RUTAS_CALIDAD = [
-  "/",
-  "/proyecto",
-  "/proyecto/12",
-  "/proyecto/12/editar",
-  "/nueva",
-  "/proyecto/12/vinculada",
-  "/seguimiento",
-  "/seguimiento-auditorias",
-  "/auditorias",
-  "/nueva-auditoria",
-  "/tipos",
-  "/indicadores",
-] as const;
+/** Extrae las rutas y si excluyen al perfil técnico directamente desde `App.tsx`. */
+function extraerRutasDeApp(codigo: string): { ruta: string; soloCalidad: boolean }[] {
+  const rutas: { ruta: string; soloCalidad: boolean }[] = [];
+  const vistas = new Set<string>();
+  const anadir = (ruta: string, soloCalidad: boolean) => {
+    if (vistas.has(ruta)) return;
+    vistas.add(ruta);
+    rutas.push({ ruta, soloCalidad });
+  };
 
-const RUTAS_TECNICO = ["/", "/proyecto", "/proyecto/12", "/seguimiento"] as const;
+  let idx = 0;
+  while (idx < codigo.length) {
+    const pos = codigo.indexOf("<Route", idx);
+    if (pos === -1) break;
+    let i = pos + 6;
+    let prof = 0;
+    let fin = -1;
+    while (i < codigo.length) {
+      const ch = codigo[i];
+      if (ch === "{") prof += 1;
+      else if (ch === "}") prof -= 1;
+      else if (prof === 0 && ch === "/" && codigo[i + 1] === ">") {
+        fin = i + 2;
+        break;
+      }
+      i += 1;
+    }
+    if (fin === -1) break;
+    const bloque = codigo.slice(pos, fin);
+    idx = fin;
 
-const RUTAS_RESTRINGIDAS = [
-  "/proyecto/12/editar",
-  "/nueva",
-  "/proyecto/12/vinculada",
-  "/seguimiento-auditorias",
-  "/auditorias",
-  "/nueva-auditoria",
-  "/tipos",
-  "/indicadores",
-] as const;
+    const mPath = /\bpath\s*=\s*["']([^"']+)["']/.exec(bloque);
+    if (!mPath?.[1]) continue;
+    const path = mPath[1];
+    const mElem = /\belement\s*=\s*\{([\s\S]*)\}/.exec(bloque);
+    const expr = mElem?.[1]?.trim() ?? "";
+    const soloCalidad = /^tecnico\s*\?/.test(expr);
+
+    if (path === "*") {
+      if (/<Inicio\b/.test(expr)) anadir("/", soloCalidad);
+      continue;
+    }
+    if (path === "/ayuda") continue;
+    anadir(path, soloCalidad);
+  }
+  return rutas;
+}
+
+const concretarRuta = (patron: string) => patron.replace(/:[^/]+/g, "12");
+const RUTAS_APP = extraerRutasDeApp(codigoApp);
+const RUTAS_CALIDAD = RUTAS_APP.map((r) => concretarRuta(r.ruta));
+const RUTAS_TECNICO = RUTAS_APP.filter((r) => !r.soloCalidad).map((r) => concretarRuta(r.ruta));
+const RUTAS_RESTRINGIDAS = RUTAS_APP.filter((r) => r.soloCalidad).map((r) => concretarRuta(r.ruta));
 
 describe("catálogo de ayuda de No Conformidades", () => {
   it("todos los artículos tienen identificadores únicos y contenido no vacío", () => {

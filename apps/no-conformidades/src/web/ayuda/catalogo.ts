@@ -40,6 +40,11 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     contenido: [
       "En «Inicio» están los accesos a cada pantalla. En «Seguimiento» se ve cuántas tareas y cuántas no conformidades tiene pendientes. Lo que solo hacen Calidad y los administradores lo dice en el menú.",
     ],
+    revisado: {
+      "src/web/Inicio.tsx": "a75e382b5b7c",
+      "src/web/Menu.tsx": "ead98a2b9e44",
+      "src/web/Cabecera.tsx": "00e8895a299f",
+    },
   },
   {
     id: "roles-y-permisos",
@@ -52,6 +57,9 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "Un técnico busca y consulta las no conformidades de proyecto, sigue sus tareas y descarga los Excel. No cambia nada.",
       "Calidad y los administradores, además, dan de alta, editan y borran no conformidades, envían correos, gestionan los tipos, consultan los indicadores y trabajan con las auditorías.",
     ],
+    revisado: {
+      "src/web/App.tsx": "b612f494ded4",
+    },
   },
   {
     id: "buscar-nc-proyecto",
@@ -76,6 +84,12 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     contenido: [
       "Al entrar salen solo las abiertas y, si es técnico, solo aquellas en las que es jefe de proyecto. Si no encuentra una, quite los filtros que aparecen encima de la lista.",
     ],
+    revisado: {
+      "src/web/Buscar.tsx": "114482b6295c",
+      "src/web/BuscarFiltros.tsx": "902dcc28c509",
+      "src/web/ListaBusqueda.tsx": "a3b60aa708b8",
+      "src/web/ExportarExcel.tsx": "a7ce4beae1bd",
+    },
   },
   {
     id: "consultar-ficha-proyecto",
@@ -104,6 +118,11 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "El estado y las fechas de cierre se calculan solos, a partir de las tareas y del control de eficacia.",
       "«Ver como página» abre la no conformidad entera en otra pestaña, lista para leer o imprimir. Si está vinculada a otra, la ficha enlaza con la original.",
     ],
+    revisado: {
+      "src/web/Ficha.tsx": "cbaeeda00f6b",
+      "src/web/FichaPartes.tsx": "3dc33a4356eb",
+      "src/web/VerPagina.tsx": "1a4cd3e53f2f",
+    },
   },
   {
     id: "editar-ficha-proyecto",
@@ -122,6 +141,15 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "Si otra persona la ha cambiado mientras tanto, no se graba encima: la aplicación avisa y le deja traer esos cambios sin perder lo que ha escrito.",
       "Si sale con cambios sin grabar, la aplicación pregunta antes.",
     ],
+    revisado: {
+      "src/web/Edicion.tsx": "ab6e1921db2f",
+      "src/web/EdicionAcciones.tsx": "a2517eb365a6",
+      "src/web/EdicionDocumentos.tsx": "906b81b96707",
+      "src/web/EdicionEficacia.tsx": "ef522a960f9b",
+      "src/web/EdicionNotas.tsx": "249cf94c7f4b",
+      "src/web/EnviarCorreo.tsx": "1507ad8c63e7",
+      "src/web/BorrarNc.tsx": "31e335568762",
+    },
   },
   {
     id: "alta-nc-proyecto",
@@ -147,6 +175,12 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "El código se pone solo al grabar. Nace en estado «Registrada», y después se añaden las acciones, las notas y los documentos.",
       "Al salir de la ficha recién creada se avisa por correo a Calidad, si ya tiene alguna acción correctiva.",
     ],
+    revisado: {
+      "src/web/Nueva.tsx": "6d30f32d1125",
+      "src/web/NuevaExpediente.tsx": "f4f8c131a6d6",
+      "src/web/NuevaSecciones.tsx": "047ab1363a99",
+      "src/web/AvisoDeAlta.tsx": "091e41daf98a",
+    },
   },
   {
     id: "crear-nc-vinculada",
@@ -164,6 +198,9 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     contenido: [
       "La causa raíz, la tipología, la entidad responsable y el control de eficacia son los de la original. La original no cambia.",
     ],
+    revisado: {
+      "src/web/Vinculada.tsx": "effc863d2c99",
+    },
   },
   {
     id: "seguimiento-proyecto",
@@ -188,6 +225,10 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "Al entrar sale lo suyo. Quite el filtro para ver lo de todo el equipo. Las tareas se pueden exportar a Excel.",
       "A Calidad y a los administradores, el menú les dice cuántos pendientes son suyos y cuántos hay en total.",
     ],
+    revisado: {
+      "src/web/Seguimiento.tsx": "3e97a7fc80f4",
+      "src/web/AvisoRevisar.tsx": "9f786efb4bec",
+    },
   },
   {
     id: "seguimiento-auditorias",
@@ -205,6 +246,9 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     contenido: [
       "Solo lo ven Calidad y los administradores. Al entrar sale lo suyo; quite el filtro para ver lo de todos.",
     ],
+    revisado: {
+      "src/web/Seguimiento.tsx": "3e97a7fc80f4",
+    },
   },
   {
     id: "gestion-auditorias",
@@ -235,6 +279,16 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "En «Nueva NC de auditoría» se registra una no conformidad, una observación o una oportunidad de mejora.",
     ],
     contenido: ["Las auditorías solo las ven Calidad y los administradores."],
+    revisado: {
+      "src/web/Auditorias.tsx": "cf9237795207",
+      "src/web/AuditoriaVentanas.tsx": "698dcde35d04",
+      "src/web/AuditoriaDocumentos.tsx": "267815dd9bd6",
+      "src/web/BuscarNcAuditoria.tsx": "c170f45a18e9",
+      "src/web/NuevaNcAuditoria.tsx": "462594c04c9f",
+      "src/web/FichaNcAuditoria.tsx": "b39f4e45ae37",
+      "src/web/EdicionNcAuditoria.tsx": "924ee7bf9a3c",
+      "src/web/NcAuditoriaSecciones.tsx": "53bb014d784c",
+    },
   },
   {
     id: "gestion-tipos",
@@ -248,6 +302,9 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "Los tipos de esta pantalla son los que se eligen en «Tipología» en las no conformidades de proyecto.",
       "La lista dice cuántas usan cada uno, contando las borradas. Uno que se usa no se puede eliminar, pero sí cambiar de nombre.",
     ],
+    revisado: {
+      "src/web/Tipos.tsx": "c63ef10dea16",
+    },
   },
   {
     id: "informe-indicadores",
@@ -272,8 +329,41 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     contenido: [
       "Son cuatro: abiertas en el periodo, replanificadas, abiertas durante el periodo y con riesgo asociado. Una misma no conformidad puede contar en varios. Las borradas no cuentan.",
     ],
+    revisado: {
+      "src/web/Indicadores.tsx": "ed6c026cbdb6",
+    },
   },
 ];
+
+export const EXCEPCIONES_RUTAS: Readonly<Record<string, string>> = {};
+
+export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
+  "src/web/Banner.tsx":
+    "Franja común de aviso cuando otra persona consulta o actúa en nombre de un usuario.",
+  "src/web/BuscarTabla.tsx":
+    "Primitivas compartidas de tabla y etiquetas de estado usadas por varias pantallas.",
+  "src/web/CampoFichero.tsx": "Control auxiliar reutilizable de selección de ficheros adjuntos.",
+  "src/web/Carga.tsx": "Indicador genérico de carga y error de red compartido entre pantallas.",
+  "src/web/Detalle.tsx":
+    "Auxiliar genérico de carga de detalle de fichas sin flujo editorial propio.",
+  "src/web/Dialogo.tsx":
+    "Contenedor modal reutilizable compartido por varios formularios y confirmaciones.",
+  "src/web/FichaEditable.tsx":
+    "Marco compartido de estado de edición y solo lectura reutilizado en fichas y ventanas.",
+  "src/web/Formulario.tsx": "Auxiliar genérico de envío de formularios y control de concurrencia.",
+  "src/web/Hecho.tsx":
+    "Aviso transitorio de confirmación tras grabar cambios en cualquier pantalla.",
+  "src/web/Icon.tsx": "Catálogo local de trazos SVG compartidos por la interfaz.",
+  "src/web/NuevaCampos.tsx":
+    "Controles auxiliares de campos de formulario compartidos por altas y ediciones.",
+  "src/web/NuevaMarco.tsx": "Marco visual común de mensajes de validación en formularios.",
+  "src/web/PaginaAyuda.tsx":
+    "Contenedor del propio Centro de Ayuda; no requiere artículo dedicado.",
+  "src/web/Proximamente.tsx": "Marcador temporal para funciones pendientes de implantación.",
+  "src/web/SesionCaducada.tsx": "Aviso transversal de sesión caducada común a toda la aplicación.",
+  "src/web/SinGrabar.tsx": "Diálogo transversal de confirmación al salir con cambios sin grabar.",
+  "src/web/main.tsx": "Punto de entrada de React y montaje del cliente; sin interfaz propia.",
+};
 
 export const NOVEDADES_NO_CONFORMIDADES: readonly NovedadAyuda[] = [
   {

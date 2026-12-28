@@ -6,6 +6,7 @@
     "node": ">=24 <25"
   },
   "scripts": {
+    "check:ayuda": "node scripts/check-ayuda.mjs",
     "check:limites": "node scripts/check-limites.mjs",
     "check:migraciones": "node scripts/check-migraciones.mjs",
     "check:publico": "node scripts/check-publico.mjs",
