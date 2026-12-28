@@ -63,6 +63,8 @@ export default async function preparar(): Promise<() => Promise<void>> {
       // El enlace de acceso por correo, encendido; la dirección con la que se componen es la de esta instalación.
       ENLACE_POR_CORREO: "si",
       DIRECCION_PUBLICA: `http://127.0.0.1:${puerto}`,
+      // El aviso de errores inesperados, a una dirección inventada (UAT-89).
+      CORREO_ERRORES: "errores@ejemplo.invalid",
       // Dos aplicaciones con web: el botón de aplicaciones enseña las demás en Access.
       APLICACIONES_WEB: "expedientes=/expedientes/,nc=/no-conformidades/",
       MIGRAR_REPLICA: "1",
