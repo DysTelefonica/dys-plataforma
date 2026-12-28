@@ -421,7 +421,7 @@ describe("pasos prohibidos", () => {
     expect(await foto()).toBe(antes);
   });
 
-  it("la ficha la puede enviar el tramitador de la aplicación o el administrador; nadie más", async () => {
+  it("la ficha la puede enviar quien propuso la tarea y tramita la aplicación, o el administrador; nadie más", async () => {
     const cuerpo = { ronda: 1, resultado: "aprobada", probado: "Probado." };
     const id = await a.en("prueba");
     const antes = await foto();

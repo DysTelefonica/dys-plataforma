@@ -5,7 +5,7 @@ import { ETIQUETA_APROBADA_SIN_FICHA, pantallazos, ultimoRechazoVisible } from "
 import { useContexto } from "./contexto";
 import { fechaCorta } from "./fechas";
 import { ListaPersonas } from "./lista-personas";
-import { puedeMover, puedeProbarTarea } from "./permisos";
+import { puedeMover, puedeProbarTarea, quienPrueba } from "./permisos";
 import { faltan } from "./subidas";
 
 const Icono = () => (
@@ -47,6 +47,7 @@ export function Tarjeta({
   const { caps, nombreApp, pendientes } = useContexto();
   const movible = puedeMover(caps, t);
   const probar = puedeProbarTarea(caps, t);
+  const quien = quienPrueba(caps, t);
   const falta = faltan(pendientes[t.id] ?? []).length;
   const articulo = useRef<HTMLElement>(null);
   const soltar = useRef(alSoltar);
@@ -113,6 +114,7 @@ export function Tarjeta({
             <b>Último rechazo:</b> {t.ultimoMotivoRechazo}
           </p>
         )}
+        {quien && <p className="meta">{quien}</p>}
         {(probar || movible) && (
           <div className="ft">
             {probar && (

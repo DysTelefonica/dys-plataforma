@@ -266,4 +266,10 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADA la administración general en nombre propio, CUANDO suelta con el ratón una tarjeta en una columna a la que no se llega por el paso normal, ENTONCES el diálogo enseña de dónde a dónde y lo que falta, y con el botón «Mover sin esos datos» la tarea se mueve y el historial lo cuenta; sin ficha pasa a «Aprobadas» como «Aprobada por administración, sin ficha» (en la tarjeta y en el panel, con la ronda cerrada a la vista); desde Aprobadas vuelve a «Para prueba» y su ficha se envía con normalidad; si otra persona la movió antes, se enseña su motivo, se refresca el tablero y no cambia nada; quien tramita no ve «Mover a…» ni puede arrastrar; y con el dedo en el móvil se llega al mismo diálogo.",
   },
+  {
+    id: "UAT-45",
+    titulo: "Solo quien propuso la tarea, o la administración, envía su ficha de prueba",
+    criterio:
+      "DADAS dos personas que tramitan la misma aplicación y una tarea en «Para prueba» que propuso la primera, CUANDO las dos miran el tablero, ENTONCES la primera ve el botón «Probar» y la segunda, en su lugar y en el panel, «La prueba quien la propuso: <nombre de quien la propuso>.»; una llamada directa de la segunda a la ficha es 403 con «Solo puede aprobarla o rechazarla quien la propuso o la administración general.» y no cambia nada; la administración general ve el botón en esa tarjeta y en cualquier otra; en una tarea de la que no consta quién la propuso (anterior a la regla o dada de alta por una IA), nadie que tramite ve el botón, se les dice que la prueba la hace la administración general, su llamada directa también es 403 y la administración la aprueba con normalidad.",
+  },
 ];

@@ -31,6 +31,9 @@ const DOS_RONDAS = "Ordenar las licencias por proveedor";
 const SIN_SUBIR = "Mostrar el número de puestos";
 const CON_ERROR = "Mostrar el proveedor en la ficha";
 const MOTIVO_RETIRADA = "Subí la captura de otra tarea";
+const PROPIA = "Mostrar el estado de cada licencia";
+const SOLO_AUTORIA =
+  "Solo puede aprobarla o rechazarla quien la propuso o la administración general.";
 
 const caso = (id: string, prueba: (n: { browser: Browser }) => Promise<void>) => {
   const c = CASOS.find((x) => x.id === id);
@@ -418,8 +421,10 @@ caso("UAT-16", async ({ browser }) => {
 
 caso("UAT-17", async ({ browser }) => {
   const admin = await entrar(browser, "admin");
-  const id = await crearEnPrueba(admin, DOS_RONDAS);
   const p = await entrar(browser, "tramitadora");
+  // La da de alta quien la prueba: solo quien propuso la tarea, o la administración, envía su ficha.
+  const id = await crearEnPrueba(admin, DOS_RONDAS, p);
+  await p.reload();
   await tarjeta(p, DOS_RONDAS).getByRole("button", { name: "Probar" }).click();
   const f = p.getByRole("dialog", { name: DOS_RONDAS });
   await f.getByRole("radio", { name: "Aprobar" }).check();
@@ -1108,4 +1113,50 @@ caso("UAT-44", async ({ browser }) => {
   expect(cajaAviso && cajaAviso.x >= 0 && cajaAviso.x + cajaAviso.width <= 390).toBe(true);
   expect(columnaDe(id4)).toBe("prueba");
   expect(await lista.count()).toBe(1);
+});
+
+caso("UAT-45", async ({ browser }) => {
+  const admin = await entrar(browser, "admin");
+  const ella = await entrar(browser, "tramitadora");
+  const otra = await entrar(browser, "tramitadoraDos");
+  const id = await crearEnPrueba(admin, PROPIA, ella);
+  const sentencia = "La prueba quien la propuso: Persona Prueba02.";
+  const ficha = { ronda: 1, resultado: "aprobada", probado: "Probado." };
+  const rechazada = async (p: Page) => {
+    const antes = guardado(id);
+    const r = await api(p, "POST", `/tareas/${id}/ficha`, ficha);
+    expect([r.estado, r.cuerpo.error]).toEqual([403, SOLO_AUTORIA]);
+    expect(guardado(id)).toBe(antes);
+  };
+  for (const p of [admin, ella, otra]) await p.reload();
+
+  // Quien la propuso ve el botón y ninguna frase; la administración también ve el botón.
+  await expect(tarjeta(ella, PROPIA).getByRole("button", { name: "Probar" })).toBeVisible();
+  await expect(tarjeta(ella, PROPIA).getByText("La prueba quien la propuso")).toHaveCount(0);
+  await expect(tarjeta(admin, PROPIA).getByRole("button", { name: "Probar" })).toBeVisible();
+  await captura(ella, "UAT-45", "-a-quien-propuso");
+
+  // La otra persona no ve un botón que falla: ve quién tiene que probarla, en la tarjeta y en el panel.
+  await expect(tarjeta(otra, PROPIA).getByRole("button", { name: "Probar" })).toHaveCount(0);
+  await expect(tarjeta(otra, PROPIA).getByText(sentencia)).toBeVisible();
+  await captura(columna(otra, "Para prueba"), "UAT-45", "-b-otra-persona");
+  const panel = await abrirDetalle(otra, PROPIA);
+  await expect(panel.getByText(sentencia)).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Probar: enviar la ficha" })).toHaveCount(0);
+  await captura(otra, "UAT-45", "-c-panel");
+  await rechazada(otra);
+
+  // Sin cuenta guardada (una tarea anterior, o de una IA): solo la administración.
+  consulta(`update desarrollo.tareas set autor_id = null where id = ${id}`);
+  await ella.reload();
+  await expect(tarjeta(ella, PROPIA).getByRole("button", { name: "Probar" })).toHaveCount(0);
+  await expect(
+    tarjeta(ella, PROPIA).getByText("La prueba la hace la administración general."),
+  ).toBeVisible();
+  await captura(columna(ella, "Para prueba"), "UAT-45", "-d-sin-cuenta");
+  await rechazada(ella);
+  await admin.reload();
+  await expect(tarjeta(admin, PROPIA).getByRole("button", { name: "Probar" })).toBeVisible();
+  expect((await api(admin, "POST", `/tareas/${id}/ficha`, ficha)).estado).toBe(200);
+  expect(consulta(`select columna from desarrollo.tareas where id = ${id}`)).toBe("aprobada");
 });
