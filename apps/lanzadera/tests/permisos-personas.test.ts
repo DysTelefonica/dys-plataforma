@@ -625,8 +625,9 @@ describe("S6, S10, S11 · quién puede y sobre quién", () => {
     const escriben = readdirSync(carpeta)
       .filter((f) => f.endsWith(".ts"))
       .filter((f) => ESCRITURA.test(readFileSync(join(carpeta, f), "utf8")));
-    // Solo la siembra de datos ficticios, que no es una ruta y se niega si ya hay personas.
-    expect(escriben).toEqual(["seed-datos.ts"]);
+    // La siembra de datos ficticios, que no es una ruta y se niega si ya hay personas, y la edición de datos, que
+    // protege a la última administradora dentro de su transacción (tests/edicion-personas.test.ts).
+    expect(escriben).toEqual(["edicion-personas.ts", "seed-datos.ts"]);
   });
 
   it.each([

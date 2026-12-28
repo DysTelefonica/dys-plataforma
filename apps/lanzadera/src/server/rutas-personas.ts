@@ -6,8 +6,10 @@ import { z } from "zod";
 import { contrasenaDebil, MENSAJE_CONTRASENA_DEBIL } from "../shared/contrasenas.js";
 import {
   altaPersonaSchema,
+  cambioDatosSchema,
   cambioPermisosSchema,
   contrasenaValida,
+  type EdicionPersona,
   MENSAJE_CONTRASENA,
   MENSAJE_CORREO,
   MENSAJE_ENLACE,
@@ -26,6 +28,13 @@ import {
   demasiadosIntentos,
   type LimiteIp,
 } from "./auth.js";
+import {
+  bloquearEdiciones,
+  candidatosResponsable,
+  datosDeFila,
+  editarPersona,
+  filaDe,
+} from "./edicion-personas.js";
 import { crearEnlace, entregaDelEnlace, usarEnlace } from "./enlaces.js";
 import { esSi, filaActiva, personaLegacyDe } from "./permisos-legacy.js";
 import {
@@ -42,7 +51,7 @@ import { requerirAdmin } from "./suplantacion.js";
 const YA_TENIA_PERMISOS =
   "Esa persona ya tiene permisos guardados en el legacy: regístrela sin permisos y revíselos después.";
 const SUPLANTANDO =
-  "No se puede registrar a una persona ni crear enlaces mientras se ve o se actúa como otra persona.";
+  "No se puede registrar a una persona, crear enlaces ni modificar datos mientras se ve o se actúa como otra persona.";
 const OTRA_ADMINISTRADORA =
   "No se puede crear un enlace para otra persona administradora: se hace con la orden enlace-admin en la propia máquina.";
 const YA_REGISTRADA = "Esa persona ya está registrada en la Lanzadera.";
@@ -69,9 +78,16 @@ const idsConocidos = new Set(APLICACIONES_LEGACY.map((a) => a.idaplicacion));
 
 const accesoSchema = z.object({ token: z.string().min(1).max(512), password: z.unknown() });
 
+const FICHA_OCUPADA =
+  "La ficha está ocupada en este momento. No se ha guardado ningún cambio; vuelva a intentarlo.";
+
 function rechazar(reply: FastifyReply, error: unknown) {
   if (error instanceof Rechazo) {
     return reply.code(error.estado).send({ ...error.extra, error: error.message });
+  }
+  // La base ha agotado la espera de un bloqueo (`lock_timeout`): la transacción se ha deshecho entera.
+  if ((error as { code?: string } | null)?.code === "55P03") {
+    return reply.code(503).send({ error: FICHA_OCUPADA });
   }
   throw error;
 }
@@ -113,6 +129,8 @@ export function registrarPersonas(
 
     try {
       const id = await db.transaction().execute(async (trx) => {
+        // El mismo bloqueo que las ediciones de datos, para que ninguna se cruce con un alta.
+        await bloquearEdiciones(trx);
         // Serializa los altas del mismo correo: la segunda ve lo que dejó la primera.
         await sql`SELECT pg_advisory_xact_lock(hashtext(${`alta-persona:${correo}`}))`.execute(trx);
         const { rows } = await sql<{
@@ -270,6 +288,56 @@ export function registrarPersonas(
   app.delete("/api/admin/personas/:id/permisos/:idAplicacion", (request, reply) =>
     cambiarPermisos(request, reply, true),
   );
+
+  /** Los datos que se pueden modificar de una persona, el correo (que no se modifica) y a quién se puede elegir como responsable. */
+  app.get("/api/admin/personas/:id/datos", async (request, reply) => {
+    const identidad = await requerirAdmin(deps, request, reply);
+    if (!identidad) return;
+    const ids = idsSchema.pick({ id: true }).safeParse(request.params);
+    if (!ids.success) return reply.code(400).send({ error: "Identificador no válido." });
+    try {
+      const persona = await db
+        .selectFrom("usuarios")
+        .select("email")
+        .where("id", "=", ids.data.id)
+        .executeTakeFirst();
+      if (!persona) throw new Rechazo(404, "La persona no existe.");
+      const fila = await filaDe(db, persona.email);
+      const respuesta: EdicionPersona = {
+        datos: datosDeFila(fila),
+        correo: fila.correousuario.trim(),
+        fechaBaja: fila.fechabaja_texto,
+        responsables: await candidatosResponsable(db, persona.email),
+      };
+      return reply.header("Cache-Control", "no-store").send(respuesta);
+    } catch (error) {
+      return rechazar(reply, error);
+    }
+  });
+
+  /** Guarda los datos de una persona; ver `editarPersona`. Solo con la identidad propia, nunca suplantando. */
+  app.put("/api/admin/personas/:id/datos", async (request, reply) => {
+    const identidad = await requerirAdminSinSuplantar(request, reply);
+    if (!identidad) return;
+    const ids = idsSchema.pick({ id: true }).safeParse(request.params);
+    if (!ids.success) return reply.code(400).send({ error: "Identificador no válido." });
+    const cuerpo = cambioDatosSchema.safeParse(request.body);
+    if (!cuerpo.success) return reply.code(400).send({ error: "Los datos no son válidos." });
+    const momento = ahora();
+    try {
+      const datos = await db.transaction().execute((trx) =>
+        editarPersona(trx, {
+          momento,
+          actorId: identidad.actorId,
+          sujetoId: ids.data.id,
+          ...cuerpo.data,
+        }),
+      );
+      return reply.header("Cache-Control", "no-store").send({ datos });
+    } catch (error) {
+      return rechazar(reply, error);
+    }
+  });
 
   app.post("/api/admin/personas/:id/enlace", async (request, reply) => {
     const identidad = await requerirAdminSinSuplantar(request, reply);

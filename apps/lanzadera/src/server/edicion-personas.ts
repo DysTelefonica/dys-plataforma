@@ -1,0 +1,305 @@
+import { type Kysely, sql } from "kysely";
+import {
+  type CampoDatos,
+  type DatosEditables,
+  type ErroresDatos,
+  MENSAJE_RESPONSABLE_PROPIO,
+  MENSAJES_DATOS,
+  normalizarDatos,
+  sinEspacios,
+  validarDatos,
+} from "../shared/personas.js";
+import { anotarAdministracion } from "./auditoria-administracion.js";
+import type { Database } from "./db.js";
+import { esSi, filaActiva } from "./permisos-legacy.js";
+import { CORREO_REPETIDO, Rechazo } from "./permisos-personas.js";
+
+const SIN_FILA = "Esa persona no figura en el legacy: no se pueden modificar sus datos desde aquí.";
+const CAMBIADOS =
+  "Los datos de esta persona han cambiado desde que se mostraron. Se muestran los valores actuales; revíselos y vuelva a intentarlo.";
+const PROPIA_ADMINISTRACION = "No puede cambiar su propia condición de administrador global.";
+const PROPIA_ACTIVACION = "No puede cambiar su propia activación.";
+const ULTIMA_ADMINISTRADORA =
+  "Es la última persona administradora global activa: no se le puede quitar la administración ni desactivarla.";
+const CON_BAJA = "Esa persona tiene fecha de baja en el legacy: no se puede reactivar desde aquí.";
+const REPETIDOS = {
+  nombre: "Ya hay otra persona con ese nombre.",
+  usuarioRed: "Ya hay otra persona con ese usuario de red.",
+  matricula: "Ya hay otra persona con esa matrícula.",
+} as const;
+
+type Fila = {
+  correousuario: string;
+  nombre: string | null;
+  matricula: string | null;
+  usuariored: string | null;
+  telefono: string | null;
+  movil: string | null;
+  jefedelusuario: string | null;
+  esadministrador: string | null;
+  activado: number;
+  fechabaja: Date | null;
+  fechabloqueo: Date | null;
+  /** La fecha de baja como «año-mes-día», para enseñarla. */
+  fechabaja_texto: string | null;
+};
+const COLUMNAS = sql`correousuario, nombre, matricula, usuariored, telefono, movil, jefedelusuario,
+  esadministrador, activado, fechabaja, fechabloqueo, to_char(fechabaja, 'YYYY-MM-DD') AS fechabaja_texto`;
+
+/** Lo que se puede editar de una fila, tal como lo guarda el legacy y como se compara y se muestra. */
+export const datosDeFila = (f: Fila): DatosEditables => ({
+  nombre: sinEspacios(f.nombre),
+  matricula: sinEspacios(f.matricula),
+  usuarioRed: sinEspacios(f.usuariored),
+  telefono: sinEspacios(f.telefono),
+  movil: sinEspacios(f.movil),
+  responsable: sinEspacios(f.jefedelusuario),
+  administrador: esSi(f.esadministrador),
+  activado: f.activado === -1,
+});
+
+/**
+ * La fila de la persona en `tbusuariosaplicaciones`, localizada por el correo de su cuenta. Con `bloquear`, la
+ * deja bloqueada hasta el final de la transacción. Sin fila o con el correo repetido, lanza el rechazo.
+ */
+export async function filaDe(
+  db: Kysely<Database>,
+  correo: string,
+  bloquear = false,
+): Promise<Fila> {
+  const { rows } = await sql<Fila>`
+    SELECT ${COLUMNAS} FROM lanzadera_legacy.tbusuariosaplicaciones
+    WHERE lower(btrim(correousuario)) = lower(btrim(${correo}))
+    ${bloquear ? sql`FOR UPDATE` : sql``}`.execute(db);
+  if (rows.length > 1) throw new Rechazo(409, CORREO_REPETIDO);
+  const fila = rows[0];
+  if (!fila) throw new Rechazo(409, SIN_FILA);
+  return fila;
+}
+
+/** Las personas con cuenta en la web y usuario de red que se pueden elegir como responsables de otra. */
+export async function candidatosResponsable(
+  db: Kysely<Database>,
+  correoPropio: string,
+): Promise<{ usuarioRed: string; nombre: string }[]> {
+  const { rows } = await sql<{ usuariored: string; nombre: string | null }>`
+    SELECT btrim(l.usuariored) AS usuariored, l.nombre
+    FROM lanzadera_legacy.tbusuariosaplicaciones l
+    JOIN lanzadera.usuarios u ON lower(btrim(u.email)) = lower(btrim(l.correousuario))
+    WHERE btrim(coalesce(l.usuariored, '')) <> ''
+      AND lower(btrim(l.correousuario)) <> lower(btrim(${correoPropio}))
+    ORDER BY l.nombre, l.usuariored`.execute(db);
+  return rows.map((r) => ({
+    usuarioRed: r.usuariored,
+    nombre: sinEspacios(r.nombre) ?? r.usuariored,
+  }));
+}
+
+/** Los campos de texto cuyo valor guardado deja de ser el mismo, en el orden de la pantalla. */
+const CAMPOS_DE_DATOS = [
+  "nombre",
+  "matricula",
+  "usuarioRed",
+  "telefono",
+  "movil",
+  "responsable",
+] as const;
+
+const COLUMNA: Record<(typeof CAMPOS_DE_DATOS)[number], string> = {
+  nombre: "nombre",
+  matricula: "matricula",
+  usuarioRed: "usuariored",
+  telefono: "telefono",
+  movil: "movil",
+  responsable: "jefedelusuario",
+};
+
+const igualesSinMayusculas = (a: string | null, b: string | null) =>
+  a !== null && b !== null && a.toLowerCase() === b.toLowerCase();
+
+/** Cuánto espera una transacción de personas a un bloqueo antes de rendirse: otra aplicación escribe esta tabla. */
+const ESPERA_MAXIMA = "5s";
+
+/**
+ * Toma el bloqueo único que serializa las ediciones y los altas de personas, con una espera máxima. Si se agota,
+ * la base lanza el error 55P03, que las rutas contestan con un 503 y sin haber escrito nada. Dura hasta el final
+ * de la transacción y se toma al empezarla.
+ */
+export async function bloquearEdiciones(trx: Kysely<Database>): Promise<void> {
+  await sql.raw(`SET LOCAL lock_timeout = '${ESPERA_MAXIMA}'`).execute(trx);
+  await sql`SELECT pg_advisory_xact_lock(hashtext('editar-persona'))`.execute(trx);
+}
+
+/**
+ * Guarda los datos de una persona: `nuevo` sustituye a lo guardado siempre que `anterior` (lo que vio quien
+ * administra) coincida con ello; si no, lanza un 409 con los datos actuales. Va dentro de la transacción de quien
+ * llama. Un bloqueo único serializa todas las ediciones, porque la tabla no tiene índice de unicidad y porque
+ * quitar la administración depende de las demás filas. Cada cambio se anota con los nombres de sus campos; la
+ * administración y la activación, además, con su valor nuevo.
+ */
+export async function editarPersona(
+  trx: Kysely<Database>,
+  p: {
+    momento: Date;
+    actorId: number;
+    sujetoId: number;
+    anterior: DatosEditables;
+    nuevo: DatosEditables;
+  },
+): Promise<DatosEditables> {
+  const cuenta = await trx
+    .selectFrom("usuarios")
+    .select("email")
+    .where("id", "=", p.sujetoId)
+    .executeTakeFirst();
+  if (!cuenta) throw new Rechazo(404, "La persona no existe.");
+
+  await bloquearEdiciones(trx);
+  const fila = await filaDe(trx, cuenta.email, true);
+  const antes = datosDeFila(fila);
+  const anterior = normalizarDatos(p.anterior);
+  if ((Object.keys(antes) as CampoDatos[]).some((campo) => anterior[campo] !== antes[campo])) {
+    throw new Rechazo(409, CAMBIADOS, { actual: antes });
+  }
+
+  const nuevo = normalizarDatos(p.nuevo);
+  const errores: ErroresDatos = validarDatos(nuevo, antes);
+  if (Object.keys(errores).length > 0) throw rechazoDeCampos(400, errores);
+
+  if (nuevo.responsable !== null) {
+    if (igualesSinMayusculas(nuevo.responsable, antes.responsable)) {
+      // Solo cambian las mayúsculas: sigue siendo la misma persona.
+      nuevo.responsable = antes.responsable;
+    } else {
+      if (
+        igualesSinMayusculas(nuevo.responsable, antes.usuarioRed) ||
+        igualesSinMayusculas(nuevo.responsable, nuevo.usuarioRed)
+      ) {
+        throw rechazoDeCampos(400, { responsable: MENSAJE_RESPONSABLE_PROPIO });
+      }
+      const elegida = (await candidatosResponsable(trx, cuenta.email)).find((c) =>
+        igualesSinMayusculas(c.usuarioRed, nuevo.responsable),
+      );
+      if (!elegida) throw rechazoDeCampos(400, { responsable: MENSAJES_DATOS.responsable });
+      // Lo que se guarda es el usuario de red de esa persona, con su grafía.
+      nuevo.responsable = elegida.usuarioRed;
+    }
+  }
+
+  const cambia = (campo: CampoDatos) => nuevo[campo] !== antes[campo];
+  const datosCambiados = CAMPOS_DE_DATOS.filter(cambia);
+  const cambiaAdministrador = nuevo.administrador !== antes.administrador;
+  const cambiaActivado = nuevo.activado !== antes.activado;
+  // Guardar lo que ya había no es un cambio: ni se escribe ni se anota.
+  if (datosCambiados.length === 0 && !cambiaAdministrador && !cambiaActivado) return antes;
+
+  const esPropia = p.sujetoId === p.actorId;
+  if (cambiaAdministrador && esPropia) throw new Rechazo(409, PROPIA_ADMINISTRACION);
+  if (cambiaActivado && esPropia) throw new Rechazo(409, PROPIA_ACTIVACION);
+  if (cambiaActivado && nuevo.activado && fila.fechabaja !== null) throw new Rechazo(409, CON_BAJA);
+
+  if ((cambiaAdministrador && !nuevo.administrador) || (cambiaActivado && !nuevo.activado)) {
+    if (
+      esSi(fila.esadministrador) &&
+      filaActiva(fila) &&
+      !(await quedaOtraAdministradora(trx, fila))
+    ) {
+      throw new Rechazo(409, ULTIMA_ADMINISTRADORA);
+    }
+  }
+
+  const repetidos = await camposRepetidos(trx, fila.correousuario, nuevo, cambia);
+  if (Object.keys(repetidos).length > 0) throw rechazoDeCampos(409, repetidos);
+
+  const cambios = [
+    ...datosCambiados.map((c) => sql`${sql.ref(COLUMNA[c])} = ${nuevo[c]}`),
+    ...(cambiaAdministrador ? [sql`esadministrador = ${nuevo.administrador ? "Sí" : "No"}`] : []),
+    ...(cambiaActivado
+      ? nuevo.activado
+        ? [sql`activado = -1`, sql`fechabloqueo = NULL`]
+        : [sql`activado = 0`, sql`fechabloqueo = coalesce(fechabloqueo, ${p.momento})`]
+      : []),
+  ];
+  const actualizada = await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones
+    SET ${sql.join(cambios)} WHERE correousuario = ${fila.correousuario}`.execute(trx);
+  if (Number(actualizada.numAffectedRows) !== 1) {
+    throw new Error("La edición no ha cambiado exactamente una fila.");
+  }
+
+  const anotar = (accion: Parameters<typeof anotarAdministracion>[1]["accion"], extra = {}) =>
+    anotarAdministracion(trx, {
+      momento: p.momento,
+      actorId: p.actorId,
+      accion,
+      sujetoId: p.sujetoId,
+      detalle: extra,
+    });
+  if (datosCambiados.length > 0)
+    await anotar("persona_datos_cambiados", { campos: datosCambiados });
+  if (cambiaAdministrador) {
+    await anotar(nuevo.administrador ? "administrador_concedido" : "administrador_retirado", {
+      administrador: nuevo.administrador,
+    });
+  }
+  if (cambiaActivado) {
+    if (nuevo.activado) {
+      await anotar("persona_activada", { activa: true });
+    } else {
+      // Sin sesiones abiertas no puede seguir usando lo que ya tenía abierto.
+      const { numDeletedRows } = await trx
+        .deleteFrom("sesiones")
+        .where("usuario_id", "=", p.sujetoId)
+        .executeTakeFirst();
+      await anotar("persona_desactivada", {
+        activa: false,
+        sesionesCerradas: Number(numDeletedRows),
+      });
+    }
+  }
+
+  if (cambia("nombre")) {
+    await trx
+      .updateTable("usuarios")
+      .set({ nombre: nuevo.nombre ?? "" })
+      .where("id", "=", p.sujetoId)
+      .execute();
+  }
+  return nuevo;
+}
+
+function rechazoDeCampos(estado: number, campos: ErroresDatos): Rechazo {
+  return new Rechazo(estado, Object.values(campos).join(" "), { campos });
+}
+
+/** ¿Queda alguna otra persona administradora global activa, además de esta fila? */
+async function quedaOtraAdministradora(trx: Kysely<Database>, fila: Fila): Promise<boolean> {
+  const { rows } = await sql<Fila>`
+    SELECT ${COLUMNAS} FROM lanzadera_legacy.tbusuariosaplicaciones
+    WHERE esadministrador IS NOT NULL AND correousuario <> ${fila.correousuario}`.execute(trx);
+  return rows.some((f) => esSi(f.esadministrador) && filaActiva(f));
+}
+
+/** Los campos cambiados cuyo valor ya tiene otra fila, sin distinguir mayúsculas ni espacios en los extremos. */
+async function camposRepetidos(
+  trx: Kysely<Database>,
+  clave: string,
+  nuevo: DatosEditables,
+  cambia: (campo: CampoDatos) => boolean,
+): Promise<ErroresDatos> {
+  const errores: ErroresDatos = {};
+  for (const [campo, columna] of [
+    ["nombre", "nombre"],
+    ["usuarioRed", "usuariored"],
+    ["matricula", "matricula"],
+  ] as const) {
+    const valor = nuevo[campo];
+    if (!cambia(campo) || valor === null) continue;
+    const { rows } = await sql<{ n: number }>`
+      SELECT count(*)::int AS n FROM lanzadera_legacy.tbusuariosaplicaciones
+      WHERE lower(btrim(${sql.ref(columna)})) = lower(${valor}) AND correousuario <> ${clave}`.execute(
+      trx,
+    );
+    if ((rows[0]?.n ?? 0) > 0) errores[campo] = REPETIDOS[campo];
+  }
+  return errores;
+}

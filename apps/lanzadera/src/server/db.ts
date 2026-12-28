@@ -96,7 +96,12 @@ export type AuditoriaAdministracionTable = {
     | "enlace_creado"
     | "enlace_usado"
     | "permisos_cambiados"
-    | "contrasena_cambiada";
+    | "contrasena_cambiada"
+    | "persona_datos_cambiados"
+    | "administrador_concedido"
+    | "administrador_retirado"
+    | "persona_activada"
+    | "persona_desactivada";
   sujeto_id: number;
   /** Nunca correos, nombres, tokens ni hashes. */
   detalle: Record<string, unknown>;

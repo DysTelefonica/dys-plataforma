@@ -128,3 +128,118 @@ export const perfilSchema = z.object({
   ),
 });
 export type Perfil = z.infer<typeof perfilSchema>;
+
+export const USUARIO_RED_MAX = 50;
+export const TEXTO_MAX = 255;
+
+/** Los datos de una persona que se pueden modificar. `responsable` es el usuario de red de su responsable, como lo guarda el legacy. */
+const textoEditable = z.string().max(1000).nullable();
+export const datosEditablesSchema = z.strictObject({
+  nombre: textoEditable,
+  matricula: textoEditable,
+  usuarioRed: textoEditable,
+  telefono: textoEditable,
+  movil: textoEditable,
+  responsable: textoEditable,
+  administrador: z.boolean(),
+  activado: z.boolean(),
+});
+export type DatosEditables = z.infer<typeof datosEditablesSchema>;
+export type CampoDatos = keyof DatosEditables;
+
+/** `anterior` son los datos que la pantalla mostró; `nuevo`, los que se quieren guardar. */
+export const cambioDatosSchema = z.strictObject({
+  anterior: datosEditablesSchema,
+  nuevo: datosEditablesSchema,
+});
+
+/** Los campos con un mensaje propio, para mostrarlo junto a cada uno. */
+export type ErroresDatos = Partial<Record<CampoDatos, string>>;
+
+const SIN_CONTROL = "sin caracteres de control";
+export const MENSAJES_DATOS = {
+  nombre: `El nombre es obligatorio y admite hasta ${NOMBRE_MAX} caracteres, ${SIN_CONTROL}.`,
+  usuarioRed: `El usuario de red admite hasta ${USUARIO_RED_MAX} caracteres, ${SIN_CONTROL}.`,
+  matricula: `La matrícula admite hasta ${TEXTO_MAX} caracteres, ${SIN_CONTROL}.`,
+  telefono: `El teléfono admite hasta ${TEXTO_MAX} caracteres, ${SIN_CONTROL}.`,
+  movil: `El móvil admite hasta ${TEXTO_MAX} caracteres, ${SIN_CONTROL}.`,
+  responsable: "Elija una persona responsable de la lista o déjelo vacío.",
+} as const;
+export const MENSAJE_RESPONSABLE_PROPIO = "Una persona no puede ser su propio responsable.";
+export const MENSAJE_USUARIO_RED_FIJO =
+  "El usuario de red ya está asignado: no se puede cambiar ni vaciar.";
+export const MENSAJE_MATRICULA_VACIADA =
+  "La matrícula no se puede vaciar: indique otra o deje la actual.";
+
+const CAMPOS_TEXTO = ["nombre", "matricula", "usuarioRed", "telefono", "movil"] as const;
+const LONGITUD: Record<(typeof CAMPOS_TEXTO)[number], number> = {
+  nombre: NOMBRE_MAX,
+  usuarioRed: USUARIO_RED_MAX,
+  matricula: TEXTO_MAX,
+  telefono: TEXTO_MAX,
+  movil: TEXTO_MAX,
+};
+
+/** Sin espacios en los extremos; un texto vacío es «sin valor». */
+export const sinEspacios = (valor: string | null): string | null => valor?.trim() || null;
+
+/** Los textos recortados y los vacíos como `null`: así se comparan y así se guardan. */
+export const normalizarDatos = (d: DatosEditables): DatosEditables => ({
+  ...d,
+  nombre: sinEspacios(d.nombre),
+  matricula: sinEspacios(d.matricula),
+  usuarioRed: sinEspacios(d.usuarioRed),
+  telefono: sinEspacios(d.telefono),
+  movil: sinEspacios(d.movil),
+  responsable: sinEspacios(d.responsable),
+});
+
+/**
+ * Los campos de texto que no valen, con su mensaje. Se comprueba sobre los datos normalizados, comparados con
+ * los que había: la longitud y los caracteres de control, solo en lo que cambia; el nombre es obligatorio; la matrícula no se vacía y el usuario de red no se cambia ni se vacía
+ * una vez asignados.
+ */
+export function validarDatos(nuevo: DatosEditables, anterior: DatosEditables): ErroresDatos {
+  const errores: ErroresDatos = {};
+  for (const campo of CAMPOS_TEXTO) {
+    const valor = nuevo[campo];
+    // Un valor guardado que ya no cumple los límites no impide editar el resto: solo se revisa lo que cambia.
+    const cambia = valor !== anterior[campo];
+    if (
+      valor === null
+        ? campo === "nombre"
+        : cambia && (valor.length > LONGITUD[campo] || /\p{C}/u.test(valor))
+    ) {
+      errores[campo] = MENSAJES_DATOS[campo];
+    }
+  }
+  if (
+    !errores.usuarioRed &&
+    anterior.usuarioRed !== null &&
+    nuevo.usuarioRed !== anterior.usuarioRed
+  ) {
+    errores.usuarioRed = MENSAJE_USUARIO_RED_FIJO;
+  }
+  if (!errores.matricula && anterior.matricula !== null && nuevo.matricula === null) {
+    errores.matricula = MENSAJE_MATRICULA_VACIADA;
+  }
+  return errores;
+}
+
+const personaResponsableSchema = z.object({ usuarioRed: z.string(), nombre: z.string() });
+export const edicionPersonaSchema = z.object({
+  datos: datosEditablesSchema,
+  correo: z.string(),
+  fechaBaja: textoOpcional,
+  /** Las personas registradas con usuario de red que se pueden elegir como responsable. */
+  responsables: z.array(personaResponsableSchema),
+});
+export type EdicionPersona = z.infer<typeof edicionPersonaSchema>;
+
+export const datosGuardadosSchema = z.object({ datos: datosEditablesSchema });
+/** Cuerpo del 409 por cambio concurrente: los datos reales de ahora. */
+export const conflictoDatosSchema = z.object({ actual: datosEditablesSchema });
+/** Cuerpo de un 400 o un 409 que señala campos concretos. */
+export const camposRechazadosSchema = z.object({
+  campos: z.record(z.string(), z.string()),
+});
