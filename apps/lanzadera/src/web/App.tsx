@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Route, Routes } from "react-router";
 import type { Me } from "../shared/auth";
+import { Aplicaciones } from "./Aplicaciones";
 import { fetchMe } from "./api";
 import { Historial } from "./Historial";
 import { Home } from "./Home";
@@ -26,6 +27,7 @@ export function App() {
     <Layout me={datos}>
       <Routes>
         <Route path="/admin/personas" element={<Personas me={datos} />} />
+        <Route path="/admin/aplicaciones" element={<Aplicaciones me={datos} />} />
         <Route path="/perfil" element={<Perfil me={datos} />} />
         <Route path="/admin/suplantaciones" element={<Historial me={datos} />} />
         <Route path="*" element={<Home me={datos} />} />

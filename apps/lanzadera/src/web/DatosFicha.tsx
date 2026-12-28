@@ -1,11 +1,11 @@
 import type { FichaPersona } from "../shared/personas";
 import { filasDeFicha } from "./ficha";
 
-/** Los datos de una persona, de solo lectura: un par «dato, valor» por línea. */
-export function DatosFicha({ ficha }: { ficha: FichaPersona }) {
+/** Pares «dato, valor», uno por línea, de solo lectura. */
+export function ListaDeDatos({ filas }: { filas: { etiqueta: string; valor: string }[] }) {
   return (
     <dl className="kv ficha">
-      {filasDeFicha(ficha).map(({ etiqueta, valor }) => (
+      {filas.map(({ etiqueta, valor }) => (
         <div key={etiqueta} className="ficha-fila">
           <dt>{etiqueta}</dt>
           <dd>{valor}</dd>
@@ -13,4 +13,9 @@ export function DatosFicha({ ficha }: { ficha: FichaPersona }) {
       ))}
     </dl>
   );
+}
+
+/** Los datos de una persona, de solo lectura: un par «dato, valor» por línea. */
+export function DatosFicha({ ficha }: { ficha: FichaPersona }) {
+  return <ListaDeDatos filas={filasDeFicha(ficha)} />;
 }
