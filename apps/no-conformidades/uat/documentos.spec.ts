@@ -161,6 +161,10 @@ test(titulo("DO02"), async ({ page: p, abrirConBase }) => {
   await grabar(p, "Eliminar");
   await expect(panel(p).locator("tbody tr")).toHaveText([/segunda/]);
   await captura(p, "DO02", "-b-queda-la-otra");
+  await boton(p, "Cambiar el título de segunda").click();
+  await campo(p, "Título").fill("Fotos impresas");
+  await grabar(p);
+  await expect(panel(p).locator("tbody tr")).toHaveText([/Fotos impresas.*Tarea 1\.1/]);
 });
 
 test(titulo("DO03"), async ({ page: p, servidorConBase: { anexos }, enLaBase, abrirConBase }) => {

@@ -1,4 +1,4 @@
-import { type UseQueryResult, useQuery } from "@tanstack/react-query";
+import { type UseQueryResult, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ComponentType, type ReactNode, useRef, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import { ErrorApi } from "./api";
@@ -66,6 +66,7 @@ export function ListaBusqueda<C extends ConsultaBase, O, F>({
   const cuenta = useRef<HTMLParagraphElement>(null);
   const { consulta, invalida } = busqueda.leer(params, inicial);
   const peticion = busqueda.aPeticion((consulta ?? {}) as CambiosDe<C>);
+  const cliente = useQueryClient();
   const lista = useQuery({
     queryKey: [clave, peticion.toString()],
     queryFn: ({ signal }) => pedir(peticion, signal),
@@ -107,7 +108,18 @@ export function ListaBusqueda<C extends ConsultaBase, O, F>({
     <>
       <div className="ph">
         <h1>{titulo}</h1>
-        <div className="acciones">{acciones(lista.data?.total)}</div>
+        <div className="acciones">
+          {/* Solo vuelve a pedir lo que se ve: el estado y las fechas ya se calculan al leer (D-03). */}
+          <button
+            type="button"
+            className="btn"
+            disabled={lista.isFetching}
+            onClick={() => void cliente.invalidateQueries({ queryKey: [clave] })}
+          >
+            Actualizar
+          </button>
+          {acciones(lista.data?.total)}
+        </div>
       </div>
       {caducada || (error instanceof ErrorApi && error.estado === 401) ? (
         <SesionCaducada />

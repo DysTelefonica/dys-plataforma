@@ -12,8 +12,8 @@
     "area": "NC de auditoría",
     "audiencia": "usuario",
     "titulo": "Empieza con las abiertas",
-    "criterio": "DADO un administrador, CUANDO abre «Buscar NC auditorías», ENTONCES ve las abiertas, cuántas hay en otros estados y las siete columnas.",
-    "ref": "NC-134 y 136; src/web/BuscarNcAuditoria.tsx"
+    "criterio": "DADO un administrador, CUANDO abre «Buscar NC auditorías», ENTONCES ve las abiertas, cuántas hay en otros estados y las siete columnas; y «Actualizar» vuelve a pedir la lista tal como está.",
+    "ref": "NC-134, 136 y 137; src/web/BuscarNcAuditoria.tsx"
   },
   {
     "id": "AU03",
