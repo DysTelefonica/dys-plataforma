@@ -12,12 +12,14 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/lanzadera/package.json apps/lanzadera/
 COPY paquetes/pruebas-pg/package.json paquetes/pruebas-pg/
 COPY paquetes/ui/package.json paquetes/ui/
+COPY paquetes/correos/package.json paquetes/correos/
 COPY paquetes/identidad/package.json paquetes/identidad/
 COPY paquetes/registro/package.json paquetes/registro/
 
 FROM base AS build
 RUN pnpm install --frozen-lockfile --filter lanzadera-web...
 COPY paquetes/ui paquetes/ui
+COPY paquetes/correos paquetes/correos
 COPY paquetes/identidad paquetes/identidad
 COPY paquetes/registro paquetes/registro
 COPY apps/lanzadera apps/lanzadera
@@ -34,6 +36,9 @@ ENV NODE_ENV=production \
 WORKDIR /app/apps/lanzadera
 COPY --from=prod-deps /app/node_modules /app/node_modules
 COPY --from=prod-deps /app/apps/lanzadera/node_modules ./node_modules
+# El servidor importa `@dys/correos` en ejecución: lleva su `dist/`; no tiene dependencias propias en ejecución.
+COPY --from=build /app/paquetes/correos/package.json /app/paquetes/correos/package.json
+COPY --from=build /app/paquetes/correos/dist /app/paquetes/correos/dist
 # El servidor importa `@dys/identidad` en ejecución: lleva su `dist/` y sus propias dependencias.
 COPY --from=prod-deps /app/paquetes/identidad/node_modules /app/paquetes/identidad/node_modules
 COPY --from=build /app/paquetes/identidad/package.json /app/paquetes/identidad/package.json

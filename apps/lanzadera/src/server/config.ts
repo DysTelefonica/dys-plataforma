@@ -1,4 +1,5 @@
 import { isIP } from "node:net";
+import { type AjustesCorreo, leerAjustesCorreo } from "@dys/correos";
 import { z } from "zod";
 import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
 import type { Entorno } from "./auth.js";
@@ -100,6 +101,8 @@ export type Config = {
   entorno: Entorno;
   carpetaClavesPase: string | undefined;
   plazosSesion: PlazosSesion;
+  /** `CORREO_COPIA_OCULTA` y `CORREO_DESTINATARIOS`: solo con «reales» los correos van a sus destinatarios. */
+  correo: AjustesCorreo;
   logLevel: "DEBUG" | "INFO" | "WARN" | "ERROR" | "FATAL";
   serviceName: string;
   serviceEnv: string;
@@ -130,6 +133,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       maximoMs: parsed.SESION_MAXIMO_MINUTOS * 60_000,
     },
     carpetaClavesPase: parsed.PASE_CLAVES || undefined,
+    correo: leerAjustesCorreo(env),
     logLevel: parsed.LOG_LEVEL,
     serviceName: parsed.SERVICE_NAME,
     serviceEnv,
