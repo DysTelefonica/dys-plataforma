@@ -617,6 +617,17 @@ export function generarDatos(hoy: string, reparto: Reparto = REPARTO_PROPIO): Ta
   };
 }
 
+/** Ya se sembró: están sus no conformidades de proyecto, a las que la web nunca quita la fila ni cambia el código. */
+async function yaSembrada(db: Kysely<unknown>, datos: Tablas): Promise<boolean> {
+  const { rows } = await sql<{ clave: string }>`
+    SELECT idnoconformidad || ' ' || codigonoconformidad AS clave
+    FROM noconformidades_legacy.tbnoconformidades`.execute(db);
+  const hay = new Set(rows.map((f) => f.clave));
+  return (datos["noconformidades_legacy.tbnoconformidades"] ?? []).every((f) =>
+    hay.has(`${f.idnoconformidad} ${f.codigonoconformidad}`),
+  );
+}
+
 /** Hay alguna que no puso la semilla: se reconocen por su identificador y su descripción o su código. */
 async function hayAjenas(db: Kysely<unknown>, datos: Tablas): Promise<boolean> {
   const clave = (fila: Fila | undefined) => `${fila?.id} ${fila?.marca}`;
@@ -652,8 +663,8 @@ async function adelantarContadores(db: Kysely<unknown>): Promise<void> {
 }
 
 /**
- * Siembra en una sola transacción. Una fila que ya existe se deja como está. Se niega si hay no conformidades que no
- * puso ella: no son inventadas o las ha dado de alta alguien.
+ * Siembra en una sola transacción. Una fila que ya existe se deja como está. Repetirla solo añade personas: lo demás
+ * puede haberlo cambiado o eliminado alguien. Se niega si no es suya y hay no conformidades: no son inventadas.
  */
 export async function sembrar(
   db: Kysely<unknown>,
@@ -663,12 +674,14 @@ export async function sembrar(
   await db.transaction().execute(async (trx) => {
     await exigirReplica(trx);
     const datos = generarDatos(hoy, reparto);
-    if (await hayAjenas(trx, datos)) {
+    const soloPersonas = await yaSembrada(trx, datos);
+    if (!soloPersonas && (await hayAjenas(trx, datos))) {
       throw new MigracionRechazada(
         "En esta base hay no conformidades que no ha puesto la semilla: no se ejecuta aquí.",
       );
     }
     for (const [tabla, filas] of Object.entries(datos)) {
+      if (soloPersonas && !tabla.startsWith("lanzadera_legacy.")) continue;
       await trx
         .withTables<Record<string, Fila>>()
         .insertInto(tabla)

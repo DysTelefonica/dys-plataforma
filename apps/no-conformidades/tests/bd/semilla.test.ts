@@ -240,6 +240,39 @@ describe("con la lista de personas de la Lanzadera", () => {
     }
   });
 
+  it("repetirla cuando ya se ha usado la web solo añade personas: ni cambia ni devuelve nada", async () => {
+    const bd = await crearBd(true);
+    try {
+      await sembrar(bd.db, HOY, repartir(LISTA));
+      // Lo que se hace en la web: un alta, un cambio, otro tipo en una de auditoría, que le cambia el número, y borrados.
+      for (const orden of [
+        `INSERT INTO noconformidades_legacy.tbnoconformidades (codigonoconformidad, expediente)
+          VALUES ('NC0999', '')`,
+        "UPDATE noconformidades_legacy.tbnoconformidades SET notas = 'De una persona' WHERE idnoconformidad = 4",
+        "UPDATE noconformidades_legacy.tbnoconformidadesauditoria SET numero = '77' WHERE id = 1",
+        "DELETE FROM noconformidades_legacy.tbncaccionesrealizadas WHERE idaccionrealizada = 411",
+        "DELETE FROM noconformidades_legacy.tbncdocumentos",
+      ]) {
+        await sql.raw(orden).execute(bd.db);
+      }
+      const antes = await volcado(bd);
+      const nueva = { id: 31, nombre: "Persona Prueba31", papel: "tecnico" };
+      await sembrar(bd.db, "2026-04-20", repartir([...LISTA, nueva]));
+      const despues = await volcado(bd);
+      const cambian = Object.keys(antes).filter((t) => `${antes[t]}` !== `${despues[t]}`);
+      expect(cambian).toEqual([
+        "lanzadera_legacy.tbusuariosaplicaciones",
+        "lanzadera_legacy.tbusuariosaplicacionespermisos",
+      ]);
+      for (const tabla of cambian) {
+        expect(despues[tabla]).toHaveLength((antes[tabla]?.length ?? 0) + 1);
+        expect(despues[tabla]).toEqual(expect.arrayContaining(antes[tabla] ?? []));
+      }
+    } finally {
+      await bd.cerrar();
+    }
+  });
+
   it("se niega si hay no conformidades que no puso ella, y no escribe nada", async () => {
     const bd = await crearBd(true);
     try {
