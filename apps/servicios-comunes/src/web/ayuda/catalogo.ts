@@ -640,7 +640,7 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "src/web/sesion.tsx": "d180abe82921",
       "src/web/App.tsx": "6db3b46e0a87",
       "src/shared/catalogo.ts": "42be632aeb43",
-      "src/server/rutas-catalogo.ts": "270df50fdd4b",
+      "src/server/rutas-catalogo.ts": "e03ef517b0d0",
     },
   },
   {
@@ -684,7 +684,7 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "src/web/catalogo.tsx": "1bf5ae4bd5d5",
       "src/web/catalogo-filtros.ts": "ab4dadda0992",
       "src/server/resultados-catalogo.ts": "030b9218d649",
-      "src/server/rutas-catalogo.ts": "270df50fdd4b",
+      "src/server/rutas-catalogo.ts": "e03ef517b0d0",
     },
   },
 ];
