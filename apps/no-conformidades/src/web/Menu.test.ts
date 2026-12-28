@@ -61,7 +61,7 @@ describe("menú", () => {
         "Nueva auditoría · /nueva-auditoria",
         "Nueva NC de auditoría · /nueva-nc-auditoria",
       ],
-      Ayuda: ["Ayuda · Próximamente"],
+      Ayuda: ["Ayuda · /ayuda"],
       "Catálogo y propuestas": [CATALOGO, "Mejoras y propuestas · /desarrollo/tareas/nc"],
     });
   });
@@ -76,7 +76,7 @@ describe("menú", () => {
         `Tipos · ${RESTRINGIDA}`,
         `Informe indicador · ${RESTRINGIDA}`,
       ],
-      Ayuda: ["Ayuda · Próximamente"],
+      Ayuda: ["Ayuda · /ayuda"],
       "Catálogo y propuestas": [CATALOGO],
     });
   });

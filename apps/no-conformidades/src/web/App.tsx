@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router";
 import { SUPLANTACION } from "../shared/me";
 import { AuditoriaDocumentos } from "./AuditoriaDocumentos";
@@ -20,6 +21,10 @@ import { Seguimiento } from "./Seguimiento";
 import { SesionCaducada } from "./SesionCaducada";
 import { Tipos } from "./Tipos";
 import { Vinculada } from "./Vinculada";
+
+const PaginaAyuda = lazy(() =>
+  import("./PaginaAyuda").then((modulo) => ({ default: modulo.PaginaAyuda })),
+);
 
 const soloCalidad = (titulo: string, texto: string) => (
   <>
@@ -146,6 +151,14 @@ export function App() {
                 path="/nc-auditoria/:id/editar"
                 element={
                   tecnico ? SOLO_CALIDAD : <FichaNcAuditoria me={me} caducada={caducada} editando />
+                }
+              />
+              <Route
+                path="/ayuda"
+                element={
+                  <Suspense fallback={<p role="status">Cargando ayuda…</p>}>
+                    <PaginaAyuda me={me} />
+                  </Suspense>
                 }
               />
               <Route

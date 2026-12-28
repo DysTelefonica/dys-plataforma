@@ -2,7 +2,6 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { captura, constancia, respuestaDeMe, test, titulo } from "./ayudas.js";
 import type { Puerta } from "./puerta.js";
 
-const PROXIMAMENTE = "Próximamente";
 const RESTRINGIDA = "Solo Calidad y administradores";
 
 const PASES = {
@@ -38,7 +37,7 @@ const MENU_COMPLETO = [
   ...BUSCAR_AUDITORIAS.map(([, nombre]) => nombre),
   SEGUIMIENTO,
   ...NUEVAS_AUDITORIAS.map(([, nombre]) => nombre),
-  `Ayuda${PROXIMAMENTE}`,
+  "Ayuda",
   "Catálogo de funciones",
   "Mejoras y propuestas",
 ];
@@ -166,8 +165,14 @@ test(titulo("MU08"), async ({ page: p, abrir }) => {
 
 test(titulo("MU11"), async ({ page: p, abrir }) => {
   for (const papel of ["administrador", "calidad", "tecnico"] as const) {
-    await entrar(p, await abrir(PASES[papel]));
-    await captura(await noDisponible(p, "Ayuda", "Ayuda", PROXIMAMENTE), "MU11", `-${papel}`);
+    const puerta = await abrir(PASES[papel]);
+    await entrar(p, puerta);
+    const entrada = grupo(p, "Ayuda").getByRole("link", { name: "Ayuda", exact: true });
+    await entrada.click();
+    await expect(p.getByRole("heading", { name: "Ayuda de No Conformidades" })).toBeVisible();
+    expect(p.url()).toBe(`${puerta.url}/nc/ayuda`);
+    await expect(entrada).toHaveAttribute("aria-current", "page");
+    await captura(menu(p), "MU11", `-${papel}`);
   }
 });
 
@@ -225,7 +230,7 @@ test(titulo("MU14"), async ({ page: p, abrir }) => {
     SEGUIMIENTO,
     `Tipos${RESTRINGIDA}`,
     `Informe indicador${RESTRINGIDA}`,
-    `Ayuda${PROXIMAMENTE}`,
+    "Ayuda",
     "Catálogo de funciones",
   ]);
   await captura(p, "MU14", "-b-tecnico");
@@ -267,6 +272,7 @@ test(titulo("MU17"), async ({ page: p, abrir }) => {
   const recorrido = [
     "Saltar al contenido",
     "Cambiar de aplicación. Está en No Conformidades",
+    "Ayuda de esta pantalla",
     "Notificaciones",
     "Inicio",
     BUSCAR,
@@ -274,7 +280,7 @@ test(titulo("MU17"), async ({ page: p, abrir }) => {
     SEGUIMIENTO,
     `Tipos${RESTRINGIDA}`,
     `Informe indicador${RESTRINGIDA}`,
-    `Ayuda${PROXIMAMENTE}`,
+    "Ayuda",
     "Catálogo de funciones",
   ];
   for (const texto of recorrido) {

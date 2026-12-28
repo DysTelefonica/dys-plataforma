@@ -96,7 +96,12 @@ export function Menu({ me }: { me: Me }) {
       )}
       <div className="sep" aria-hidden="true" />
       <SeccionLateral etiqueta="Ayuda">
-        <Pendiente entrada={{ nombre: "Ayuda", icono: "help" }} tecnico={tecnico} />
+        <li>
+          <NavLink to="/ayuda">
+            <Icon nombre="help" />
+            <span className="nm">Ayuda</span>
+          </NavLink>
+        </li>
       </SeccionLateral>
       <div className="sep" aria-hidden="true" />
       <SeccionLateral etiqueta="Catálogo y propuestas">
