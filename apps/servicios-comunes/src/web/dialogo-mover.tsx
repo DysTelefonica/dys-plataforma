@@ -1,16 +1,26 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
+  COLUMNAS,
   type Columna,
   type DetalleTarea,
   ETIQUETA_COLUMNA,
+  ETIQUETA_SIN_FICHA,
+  type Recolocada,
   type ResumenTarea,
 } from "../shared/tablero";
 import { ErrorCampo, ErrorFormulario, enfocar, useAccion } from "./accion";
 import { api } from "./cliente";
 import { useContexto } from "./contexto";
 import { Dialogo } from "./dialogo";
-import { validarEnlace, validarMotivo, validarPlanificar } from "./formularios";
-import { pasosDesde } from "./pasos";
+import {
+  validarEnlace,
+  validarMotivo,
+  validarMotivoOpcional,
+  validarPlanificar,
+} from "./formularios";
+import { avisoDeFaltas, faltasAlMover, modoDeMover, pasosDesde } from "./pasos";
+import { puedeRecolocarTarea } from "./permisos";
 
 type Props = {
   tarea: ResumenTarea;
@@ -22,12 +32,21 @@ type Props = {
 
 type Errores = Partial<Record<"fecha" | "motivo" | "numero" | "repositorio", string>>;
 
-/** «Mover a…»: solo los pasos válidos de la columna actual, con los campos de cada uno. */
+/**
+ * «Mover a…»: solo los pasos válidos de la columna actual, con los campos de cada uno. La administración general ve las
+ * otras seis columnas: con los campos de un paso normal vacíos, o en un destino sin paso normal, el movimiento es libre,
+ * y el diálogo lo dice antes de confirmar.
+ */
 export function DialogoMover({ tarea: t, destinoInicial, onCerrar, onFicha }: Props) {
   const { caps, anunciar } = useContexto();
+  const cliente = useQueryClient();
+  const libre = puedeRecolocarTarea(caps, t);
   const pasos = pasosDesde(t.columna);
+  const destinos: readonly Columna[] = libre
+    ? COLUMNAS.filter((c) => c !== t.columna)
+    : pasos.map((p) => p.a);
   const [destino, setDestino] = useState<Columna>(
-    pasos.find((p) => p.a === destinoInicial)?.a ?? pasos[0]?.a ?? t.columna,
+    destinos.find((c) => c === destinoInicial) ?? pasos[0]?.a ?? destinos[0] ?? t.columna,
   );
   const [fecha, setFecha] = useState("");
   const [motivo, setMotivo] = useState("");
@@ -36,6 +55,20 @@ export function DialogoMover({ tarea: t, destinoInicial, onCerrar, onFicha }: Pr
   const [errores, setErrores] = useState<Errores>({});
   const { enviando, error, ejecutar } = useAccion();
   const paso = pasos.find((p) => p.a === destino);
+  // La ficha de la última ronda se lee del detalle (el panel ya lo tiene) para listar lo que faltaría al aprobar o rechazar.
+  const detalle = useQuery({
+    queryKey: ["detalle", t.id],
+    queryFn: ({ signal }) => api.detalle(t.id, signal),
+    enabled: libre,
+    retry: false,
+  });
+  const modo = libre
+    ? modoDeMover(paso, { fecha, motivo, numero, repositorio }, t.numPrs)
+    : "normal";
+  const esperaFicha =
+    modo === "libre" && detalle.isPending && (destino === "aprobada" || destino === "rechazada");
+  const ultimaFicha = detalle.data?.rondas.at(-1)?.ficha?.resultado ?? null;
+  const faltas = faltasAlMover({ ...t, ultimaFicha }, destino);
   const rondaNueva = (t.ronda ?? 0) + 1;
 
   const cabecera = (
@@ -49,7 +82,7 @@ export function DialogoMover({ tarea: t, destinoInicial, onCerrar, onFicha }: Pr
     </>
   );
 
-  if (t.columna === "prueba" || pasos.length === 0) {
+  if (!libre && (t.columna === "prueba" || pasos.length === 0)) {
     return (
       <Dialogo idTitulo="mv-t" clase="dlg" onCerrar={onCerrar}>
         <div className="dlgp">
@@ -82,9 +115,19 @@ export function DialogoMover({ tarea: t, destinoInicial, onCerrar, onFicha }: Pr
   const confirmar = async (ev: React.FormEvent) => {
     ev.preventDefault();
     const e: Errores = {};
-    let cuerpo: ((o: { confirmarActuar?: boolean }) => Promise<DetalleTarea>) | null = null;
+    let cuerpo: ((o: { confirmarActuar?: boolean }) => Promise<DetalleTarea | Recolocada>) | null =
+      null;
     const campos = paso?.campos ?? [];
-    if (destino === "planificada") {
+    if (esperaFicha) return;
+    if (modo === "libre") {
+      const v = validarMotivoOpcional(motivo);
+      if (!v.ok) e.motivo = v.errores.motivo;
+      else {
+        const sinMotivo = { de: t.columna, a: destino };
+        cuerpo = (o) =>
+          api.recolocar(t.id, v.valor ? { ...sinMotivo, motivo: v.valor } : sinMotivo, o);
+      }
+    } else if (destino === "planificada") {
       const v = validarPlanificar({ fecha, motivo });
       if (!v.ok) Object.assign(e, { fecha: v.errores.fecha, motivo: v.errores.motivo });
       else
@@ -104,9 +147,14 @@ export function DialogoMover({ tarea: t, destinoInicial, onCerrar, onFicha }: Pr
     setErrores(e);
     const primero = (["fecha", "motivo", "repositorio", "numero"] as const).find((k) => e[k]);
     if (primero || !cuerpo) return enfocar(`mv-${primero ?? ""}`);
-    const r = await ejecutar(`Mover ${t.codigo} a «${ETIQUETA_COLUMNA[destino]}».`, cuerpo);
+    const r = await ejecutar(`Mover ${t.codigo} a «${ETIQUETA_COLUMNA[destino]}».`, cuerpo, () => {
+      // Otra persona la movió antes: se refresca el tablero y el motivo del servidor queda a la vista.
+      void cliente.invalidateQueries({ queryKey: ["tareas"] });
+      void cliente.invalidateQueries({ queryKey: ["detalle", t.id] });
+    });
     if (r) {
-      anunciar(`${t.codigo} está ahora en «${ETIQUETA_COLUMNA[r.columna]}».`);
+      const sinDatos = "avisos" in r ? avisoDeFaltas(r.avisos.length) : "";
+      anunciar(`${t.codigo} está ahora en «${ETIQUETA_COLUMNA[r.columna]}».${sinDatos}`);
       onCerrar();
     }
   };
@@ -115,22 +163,35 @@ export function DialogoMover({ tarea: t, destinoInicial, onCerrar, onFicha }: Pr
     <Dialogo idTitulo="mv-t" clase="dlg" onCerrar={onCerrar}>
       <form className="mv" noValidate onSubmit={confirmar} style={{ padding: 20 }}>
         {cabecera}
+        {libre && t.columna === "prueba" && (
+          <div className="note amb" style={{ marginBottom: 10 }}>
+            <span>
+              Una tarea en «Para prueba» se aprueba o se rechaza, como es habitual,{" "}
+              <b>enviando la ficha de prueba</b>.
+            </span>
+            {caps.puedeProbar && (
+              <button type="button" className="btn mini" onClick={() => onFicha(t.id)}>
+                Abrir la ficha de prueba
+              </button>
+            )}
+          </div>
+        )}
         <fieldset className="fld">
           <legend>Mover a</legend>
           <div className="seg">
-            {pasos.map((p) => (
-              <label key={p.a}>
+            {destinos.map((c) => (
+              <label key={c}>
                 <input
                   type="radio"
                   name="to"
-                  value={p.a}
-                  checked={destino === p.a}
+                  value={c}
+                  checked={destino === c}
                   onChange={() => {
-                    setDestino(p.a);
+                    setDestino(c);
                     setErrores({});
                   }}
                 />{" "}
-                {ETIQUETA_COLUMNA[p.a]}
+                {ETIQUETA_COLUMNA[c]}
               </label>
             ))}
           </div>
@@ -206,7 +267,59 @@ export function DialogoMover({ tarea: t, destinoInicial, onCerrar, onFicha }: Pr
             </div>
           </>
         )}
-        {destino === "prueba" && (
+        {modo === "libre" && !paso?.campos.includes("motivo") && (
+          <div className="fld">
+            <label htmlFor="mv-motivo">
+              Motivo <span className="sub">(opcional)</span>
+            </label>
+            <input
+              id="mv-motivo"
+              type="text"
+              value={motivo}
+              aria-describedby="mv-e-motivo"
+              aria-invalid={errores.motivo ? true : undefined}
+              onChange={(ev) => setMotivo(ev.target.value)}
+            />
+            <ErrorCampo id="mv-e-motivo" mensaje={errores.motivo} />
+          </div>
+        )}
+        {modo === "libre" && (
+          <div className="note amb" id="mv-libre" style={{ marginBottom: 10 }}>
+            <div>
+              <p>
+                <b>Movimiento de administración</b>, de «{ETIQUETA_COLUMNA[t.columna]}» a «
+                {ETIQUETA_COLUMNA[destino]}»{paso ? "" : ", fuera del recorrido normal"}.
+              </p>
+              {esperaFicha ? (
+                <p>Comprobando la ficha de prueba…</p>
+              ) : faltas.length > 0 ? (
+                <>
+                  <p>Se mueve sin lo que pide el paso normal y que ahora falta:</p>
+                  <ul style={{ margin: "4px 0 4px 18px", listStyle: "disc" }}>
+                    {faltas.map((f) => (
+                      <li key={f}>{f}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p>No se ve que falte nada para este movimiento.</p>
+              )}
+              {destino === "aprobada" && !esperaFicha && faltas.length > 0 && (
+                <p>
+                  En la tarjeta se leerá «{ETIQUETA_SIN_FICHA}»: no cuenta como una prueba superada.
+                </p>
+              )}
+              {destino === "prueba" && (
+                <p>Se intentará leer la versión desplegada; si no se puede, se avisará de ello.</p>
+              )}
+              <p className="hint">
+                La lista definitiva la calcula el sistema al mover y queda en el historial.
+                {paso ? " Si prefiere el paso normal, rellene sus datos." : ""}
+              </p>
+            </div>
+          </div>
+        )}
+        {destino === "prueba" && modo === "normal" && (
           <div className="note" style={{ marginBottom: 10 }}>
             <span>
               Se lee la versión desplegada de la aplicación y queda como la versión que se prueba.
@@ -221,8 +334,12 @@ export function DialogoMover({ tarea: t, destinoInicial, onCerrar, onFicha }: Pr
           <button type="button" className="btn" onClick={onCerrar}>
             Cancelar
           </button>
-          <button type="submit" className="btn pri" disabled={enviando}>
-            {enviando ? "Guardando…" : "Confirmar el movimiento"}
+          <button type="submit" className="btn pri" disabled={enviando || esperaFicha}>
+            {enviando
+              ? "Guardando…"
+              : modo === "libre" && faltas.length > 0
+                ? "Mover sin esos datos"
+                : "Confirmar el movimiento"}
           </button>
         </div>
       </form>

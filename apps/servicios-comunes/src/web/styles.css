@@ -823,6 +823,10 @@ dialog.lb {
   color: var(--muted);
   font-size: 12.5px;
 }
+/* «Aprobada por administración, sin ficha» es larga: baja de línea en lugar de ensanchar la tarjeta. */
+.kc .sin-ficha {
+  white-space: normal;
+}
 .kc .rej {
   display: -webkit-box;
   -webkit-line-clamp: 3;

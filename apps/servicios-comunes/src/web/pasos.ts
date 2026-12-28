@@ -1,5 +1,5 @@
 import { PASOS, type Via } from "../shared/pasos";
-import { type Columna, ETIQUETA_COLUMNA } from "../shared/tablero";
+import { type Columna, ETIQUETA_COLUMNA, type ResultadoFicha } from "../shared/tablero";
 
 /** Un campo que pide un paso del tablero. */
 export type Campo = "fecha" | "motivo" | "issue" | "repositorio";
@@ -49,3 +49,55 @@ export function explicarDestino(de: Columna, a: Columna): ExplicacionDestino {
       : `${base} Esta tarea ya no admite movimientos.`,
   };
 }
+
+export type ModoMover = "normal" | "libre";
+
+/**
+ * Qué se va a hacer con lo que hay escrito en «Mover a…»: el paso normal (con sus campos, que se validan) o el
+ * movimiento libre de la administración. Es libre si el destino no tiene paso normal o si los campos del paso se han
+ * dejado vacíos; con algo escrito es siempre el paso normal, de modo que un dato mal puesto es un error y no un
+ * movimiento libre. De desarrollo a prueba, sin PR el paso normal no se puede dar.
+ */
+export function modoDeMover(
+  paso: PasoUi | undefined,
+  e: { fecha: string; motivo: string; numero: string; repositorio: string },
+  numPrs: number,
+): ModoMover {
+  if (!paso) return "libre";
+  const escrito = (t: string) => t.trim() !== "";
+  if (paso.campos.includes("fecha")) return escrito(e.fecha) ? "normal" : "libre";
+  if (paso.campos.includes("motivo")) return escrito(e.motivo) ? "normal" : "libre";
+  if (paso.campos.includes("issue")) {
+    return escrito(e.numero) || escrito(e.repositorio) ? "normal" : "libre";
+  }
+  return numPrs > 0 ? "normal" : "libre";
+}
+
+/**
+ * Lo que le faltaría a la tarea para el paso normal, con los datos que ya se ven en pantalla. En desarrollo y en prueba
+ * la ronda está abierta; desde cualquier otra columna la ronda que se abre está vacía. La versión desplegada y la lista
+ * definitiva las decide el servidor. `ultimaFicha`: el resultado de la ficha de la última ronda, `null` si no tiene.
+ */
+export function faltasAlMover(
+  t: {
+    columna: Columna;
+    fechaPrevista: string | null;
+    numIssues: number;
+    numPrs: number;
+    ultimaFicha: ResultadoFicha | null;
+  },
+  a: Columna,
+): string[] {
+  const abierta = t.columna === "desarrollo" || t.columna === "prueba";
+  const faltas: string[] = [];
+  if (a === "planificada" && !t.fechaPrevista) faltas.push("La fecha prevista.");
+  if (a === "desarrollo" && !(abierta && t.numIssues > 0)) faltas.push("La issue de la ronda.");
+  if (a === "prueba" && !(abierta && t.numPrs > 0)) faltas.push("Una PR en la ronda.");
+  if (a === "aprobada" && t.ultimaFicha !== "aprobada") faltas.push("La ficha de prueba aprobada.");
+  if (a === "rechazada" && t.ultimaFicha === null) faltas.push("La ficha de prueba.");
+  return faltas;
+}
+
+/** Lo que se añade al aviso de «ya está en…» cuando el servidor dijo que faltaban `n` cosas. */
+export const avisoDeFaltas = (n: number): string =>
+  n > 0 ? ` Se ha movido sin ${n} ${n === 1 ? "dato" : "datos"} que pide el paso normal.` : "";

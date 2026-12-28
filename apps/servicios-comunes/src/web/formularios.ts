@@ -135,6 +135,12 @@ export const validarMotivo = (texto: string, vacio: string) => {
   return resultado(v, { motivo: motivoDe(v, vacio) }, ["motivo"] as const);
 };
 
+/** Un motivo que se puede dejar vacío (el movimiento libre); si se escribe, con los mismos límites. */
+export const validarMotivoOpcional = (texto: string) => {
+  const v = texto.trim();
+  return resultado(v, { motivo: v ? motivoDe(v, "") : undefined }, ["motivo"] as const);
+};
+
 const NUMERO_GITHUB_MAX = 2_147_483_647;
 function numeroGitHub(texto: string, tipo: "issue" | "pr"): string | undefined {
   const nombre = tipo === "pr" ? "la PR" : "la issue";

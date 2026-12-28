@@ -252,12 +252,18 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-42",
     titulo: "Mover una tarjeta arrastrándola con el ratón, y en el móvil con «Mover a…»",
     criterio:
-      "Con una sola tarjeta a la vista, soltarla en la parte vacía de la columna, lejos de la cabecera, abre su diálogo; un paso que no existe avisa. En el móvil, el aviso cabe en una línea.",
+      "Con una sola tarjeta a la vista, soltarla en la parte vacía de la columna, lejos de la cabecera, abre su diálogo, también en una columna a la que no se llega por el paso normal (movimiento libre). En el móvil, el aviso de lo hecho cabe en una línea.",
   },
   {
     id: "UAT-43",
     titulo: "Mover una tarjeta con el dedo, en el móvil",
     criterio:
-      "En un móvil de 390x844, mantener el dedo quieto sobre una tarjeta la levanta y se sigue con él; en el borde del tablero este se desplaza y se llega a una columna que no se veía. Soltar en un paso permitido abre el diálogo y se confirma; en uno no permitido el motivo se ve dentro de la pantalla y la tarea sigue en su columna. Un deslizamiento rápido solo desplaza, tocar abre la tarjeta y soltar fuera de una columna no cambia nada.",
+      "En un móvil de 390x844, mantener el dedo quieto sobre una tarjeta la levanta y se sigue con él; en el borde del tablero este se desplaza y se llega a una columna que no se veía. Soltar en un paso permitido abre el diálogo y se confirma; en uno fuera del paso normal se abre el diálogo del movimiento libre, entero dentro de la pantalla, y la tarea sigue en su columna hasta que se confirme. Un deslizamiento rápido solo desplaza, tocar abre la tarjeta y soltar fuera de una columna no cambia nada.",
+  },
+  {
+    id: "UAT-44",
+    titulo: "La administración mueve una tarjeta a cualquier columna y se le avisa de lo que falta",
+    criterio:
+      "DADA la administración general en nombre propio, CUANDO suelta con el ratón una tarjeta en una columna a la que no se llega por el paso normal, ENTONCES el diálogo enseña de dónde a dónde y lo que falta, y con el botón «Mover sin esos datos» la tarea se mueve y el historial lo cuenta; sin ficha pasa a «Aprobadas» como «Aprobada por administración, sin ficha» (en la tarjeta y en el panel, con la ronda cerrada a la vista); desde Aprobadas vuelve a «Para prueba» y su ficha se envía con normalidad; si otra persona la movió antes, se enseña su motivo, se refresca el tablero y no cambia nada; quien tramita no ve «Mover a…» ni puede arrastrar; y con el dedo en el móvil se llega al mismo diálogo.",
   },
 ];
