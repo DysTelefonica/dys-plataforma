@@ -16,6 +16,7 @@ import {
   personasTareaSchema,
   planificarSchema,
   quitarVinculoSchema,
+  recolocarSchema,
   repositorioSchema,
   vincularSchema,
 } from "../shared/tablero.js";
@@ -41,6 +42,7 @@ import {
   NO_EXISTE,
   parsear,
   Rechazo,
+  rondaAbierta,
   rondaActual,
   type Tablero,
   type Trx,
@@ -57,6 +59,19 @@ const SIN_DETALLE = "La operación no es posible en el estado actual de la tarea
 const sinLeer = (request: FastifyRequest): boolean =>
   request.maquina !== null && !request.maquina.alcances.includes("leer");
 const SIN_PR = "Hace falta al menos una PR vinculada para pasar a prueba.";
+const SIN_RONDA_ABIERTA = "La tarea no tiene una ronda abierta.";
+
+/** Lo que falta para el paso normal y no se exige al recolocar: se avisa. */
+const AVISO = {
+  fecha: "La tarea no tiene fecha prevista.",
+  issue: "La ronda en curso no tiene ninguna issue vinculada.",
+  pr: "La ronda en curso no tiene ninguna PR vinculada.",
+  sinDireccion:
+    "La aplicación no tiene configurada la dirección de su versión: no se guarda la versión probada.",
+  sinVersion: "No se pudo leer la versión desplegada: no se guarda la versión probada.",
+  fichaAprobada: "La última ronda no tiene ficha de prueba aprobada.",
+  ficha: "La última ronda no tiene ficha de prueba.",
+};
 
 /** Solo se añaden y quitan vínculos mientras la ronda está abierta: en desarrollo y en prueba. */
 const COLUMNAS_CON_VINCULOS: readonly Columna[] = ["desarrollo", "prueba"];
@@ -81,7 +96,12 @@ const vinculoEnRonda = (
     .where("numero", "=", v.numero)
     .executeTakeFirst();
 
-const contarPrs = async (db: Kysely<Database> | Trx, tareaId: number, ronda: number) =>
+const contarVinculos = async (
+  db: Kysely<Database> | Trx,
+  tareaId: number,
+  ronda: number,
+  tipo: "issue" | "pr",
+) =>
   Number(
     (
       await db
@@ -89,10 +109,12 @@ const contarPrs = async (db: Kysely<Database> | Trx, tareaId: number, ronda: num
         .select(sql<number>`count(*)::int`.as("n"))
         .where("tarea_id", "=", tareaId)
         .where("ronda", "=", ronda)
-        .where("tipo", "=", "pr")
+        .where("tipo", "=", tipo)
         .executeTakeFirstOrThrow()
     ).n,
   );
+const contarPrs = (db: Kysely<Database> | Trx, tareaId: number, ronda: number) =>
+  contarVinculos(db, tareaId, ronda, "pr");
 
 /** Los nombres de una lista, para el historial: «Ana, Luis» o «nadie». */
 const listaDe = (nombres: readonly string[]): string =>
@@ -390,12 +412,12 @@ export async function registrarTablero(t: Tablero): Promise<void> {
             // Solo AÑADE: la ronda y la tarea quedan como estaban; no abre ronda ni mueve la columna.
             const objetivo = await trx
               .selectFrom("desarrollo.rondas")
-              .select("ficha_resultado")
+              .select(["ficha_resultado", "cerrada_en"])
               .where("tarea_id", "=", id)
               .where("numero", "=", rondaCerrada)
               .executeTakeFirst();
             if (!objetivo) throw new Rechazo(404, "La ronda no existe.");
-            if (objetivo.ficha_resultado === null) {
+            if (rondaAbierta(objetivo)) {
               throw new Rechazo(
                 409,
                 `La ronda ${rondaCerrada} sigue abierta: vincula sin indicar la ronda.`,
@@ -459,6 +481,9 @@ export async function registrarTablero(t: Tablero): Promise<void> {
               `En «${ETIQUETA_COLUMNA[tarea.columna]}» no se pueden vincular issues ni PR.`,
             );
           } else {
+            if (!rondaAbierta(await rondaActual(trx, id))) {
+              throw new Rechazo(409, SIN_RONDA_ABIERTA);
+            }
             await tocar(trx, id, momento);
           }
           const existente = await vinculoEnRonda(trx, id, numeroRonda, { ...cuerpo, repositorio });
@@ -510,6 +535,7 @@ export async function registrarTablero(t: Tablero): Promise<void> {
         if (
           !COLUMNAS_CON_VINCULOS.includes(tarea.columna) ||
           !ronda ||
+          !rondaAbierta(ronda) ||
           ronda.numero !== vinculo.ronda
         ) {
           throw new Rechazo(409, "La ronda está cerrada: sus vínculos ya no se pueden quitar.");
@@ -551,7 +577,7 @@ export async function registrarTablero(t: Tablero): Promise<void> {
         );
       }
       const antes = await rondaActual(t.db, id);
-      if (!antes || (await contarPrs(t.db, id, antes.numero)) === 0) {
+      if (!antes || !rondaAbierta(antes) || (await contarPrs(t.db, id, antes.numero)) === 0) {
         throw new Rechazo(422, SIN_PR);
       }
       if (!aplicacion.healthz) {
@@ -564,7 +590,7 @@ export async function registrarTablero(t: Tablero): Promise<void> {
       return escribir(t, request, id, "tarea.prueba", async (trx, tarea, momento) => {
         exigirPaso("mover", tarea.columna, "prueba");
         const ronda = await rondaActual(trx, id);
-        if (!ronda || ronda.numero !== antes.numero) {
+        if (!ronda || !rondaAbierta(ronda) || ronda.numero !== antes.numero) {
           throw new Rechazo(409, "La tarea ha cambiado; vuelve a intentarlo.");
         }
         if ((await contarPrs(trx, id, ronda.numero)) === 0) throw new Rechazo(422, SIN_PR);
@@ -589,6 +615,103 @@ export async function registrarTablero(t: Tablero): Promise<void> {
       });
     });
 
+    /**
+     * La administración general, en nombre propio, mueve la tarea a cualquier otra columna: no se exige nada del paso
+     * normal, se avisa de lo que falta. Desarrollo y prueba siempre tienen una ronda abierta (se abre una si no la hay) y
+     * al salir de ellas la ronda se cierra sin ficha; no se borra nada.
+     */
+    sub.post("/api/tareas/:id/recolocar", { config: { maquina: false } }, async (request) => {
+      const { id, actor, tarea: previa } = await preparar(request, "recolocar");
+      const cuerpo = parsear(recolocarSchema, request.body);
+      const destino = cuerpo.a;
+      const direccion =
+        destino === "prueba"
+          ? t.aplicaciones.find((x) => x.clave === previa.aplicacion)?.healthz
+          : undefined;
+      const version = direccion ? await t.leerVersion(direccion) : null;
+      const avisos: string[] = [];
+      const detalle = await escribir(
+        t,
+        request,
+        id,
+        "tarea.recolocar",
+        async (trx, tarea, momento) => {
+          const etiqueta = (c: Columna) => `«${ETIQUETA_COLUMNA[c]}»`;
+          if (tarea.columna !== cuerpo.de) {
+            throw new Rechazo(
+              409,
+              `La tarea ya no está en ${etiqueta(cuerpo.de)}: está en ${etiqueta(tarea.columna)}.`,
+            );
+          }
+          if (tarea.columna === destino) {
+            throw new Rechazo(409, `La tarea ya está en ${etiqueta(destino)}.`);
+          }
+          const ultima = await rondaActual(trx, id);
+          let ronda = rondaAbierta(ultima) ? ultima : undefined;
+          if (COLUMNAS_CON_VINCULOS.includes(destino) && !ronda) {
+            const numero = (ultima?.numero ?? 0) + 1;
+            await trx.insertInto("desarrollo.rondas").values({ tarea_id: id, numero }).execute();
+            ronda = await rondaActual(trx, id);
+          }
+          const numeroRonda = COLUMNAS_CON_VINCULOS.includes(destino) ? ronda?.numero : undefined;
+
+          if (destino === "planificada" && tarea.fecha_prevista === null) avisos.push(AVISO.fecha);
+          if (destino === "desarrollo" && numeroRonda !== undefined) {
+            if ((await contarVinculos(trx, id, numeroRonda, "issue")) === 0)
+              avisos.push(AVISO.issue);
+          }
+          if (destino === "prueba" && numeroRonda !== undefined) {
+            if ((await contarPrs(trx, id, numeroRonda)) === 0) avisos.push(AVISO.pr);
+            if (!direccion) avisos.push(AVISO.sinDireccion);
+            else if (!version) avisos.push(AVISO.sinVersion);
+          }
+          const sinFicha = destino === "aprobada" && ultima?.ficha_resultado !== "aprobada";
+          if (sinFicha) avisos.push(AVISO.fichaAprobada);
+          if (destino === "rechazada" && (!ultima || ultima.ficha_resultado === null)) {
+            avisos.push(AVISO.ficha);
+          }
+
+          const cambios: { columna: Columna; fecha_realizacion?: string } = { columna: destino };
+          if (destino === "prueba") {
+            cambios.fecha_realizacion = tarea.fecha_realizacion ?? diaMadrid(momento);
+            // También si no se pudo leer: la de una entrada anterior no es la que se va a probar ahora.
+            await trx
+              .updateTable("desarrollo.rondas")
+              .set({ version_desplegada: version })
+              .where("tarea_id", "=", id)
+              .where("numero", "=", numeroRonda as number)
+              .execute();
+          }
+          // Al sacarla de desarrollo y prueba, la ronda abierta se cierra sin ficha y conserva todo lo suyo.
+          if (!COLUMNAS_CON_VINCULOS.includes(destino) && ronda) {
+            await trx
+              .updateTable("desarrollo.rondas")
+              .set({
+                cerrada_en: momento,
+                cerrada_motivo: `Cerrada al mover la tarea a ${etiqueta(destino)}.${cuerpo.motivo ? ` Motivo: ${cuerpo.motivo}` : ""}`,
+              })
+              .where("tarea_id", "=", id)
+              .where("numero", "=", ronda.numero)
+              .execute();
+          }
+          await tocar(trx, id, momento, cambios);
+          await anotar(trx, id, actor, momento, {
+            tipo: "recolocar",
+            de: tarea.columna,
+            a: destino,
+            ...(numeroRonda !== undefined && { ronda: numeroRonda }),
+            texto: [
+              ...(sinFicha ? ["Aprobada por administración, sin ficha."] : []),
+              ...(avisos.length > 0 ? [`Avisos: ${avisos.join(" ")}`] : []),
+              ...(cuerpo.motivo ? [`Motivo: ${cuerpo.motivo}`] : []),
+            ].join(" "),
+          });
+          return { de: tarea.columna, a: destino, avisos: avisos.length };
+        },
+      );
+      return { ...detalle, avisos };
+    });
+
     // Solo personas: la ruta no admite máquinas y, aparte, el papel de una máquina nunca lo permite.
     sub.post(RUTA_FICHA, { config: { maquina: false } }, async (request) => {
       const { id, actor, tarea: previa } = await preparar(request, "enviarFicha");
@@ -611,6 +734,9 @@ export async function registrarTablero(t: Tablero): Promise<void> {
         }
         if (!ronda || ronda.ficha_resultado !== null) {
           throw new Rechazo(409, "La ronda ya tiene su ficha de prueba.");
+        }
+        if (ronda.cerrada_en !== null) {
+          throw new Rechazo(409, "La ronda está cerrada: ya no admite ficha de prueba.");
         }
         await trx
           .updateTable("desarrollo.rondas")

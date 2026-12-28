@@ -352,3 +352,58 @@ describe("migración 0005: retirar un pantallazo", () => {
     }
   });
 });
+
+describe("migración 0007: recolocar", () => {
+  const columnas = () =>
+    sql<{ columna: string; tipo: string; nulo: string }>`
+      SELECT column_name AS columna, data_type AS tipo, is_nullable AS nulo FROM information_schema.columns
+      WHERE table_schema = 'desarrollo' AND table_name = 'rondas' AND column_name LIKE 'cerrada%'
+      ORDER BY 1`.execute(bd.db);
+  const movimiento = (tarea: number, tipo: string) =>
+    sql`INSERT INTO desarrollo.movimientos (tarea_id, momento, autor, tipo, texto)
+        VALUES (${tarea}, now(), 'A', ${tipo}, 'x')`.execute(bd.db);
+
+  it("añade a la ronda cuándo y por qué se cerró sin ficha, vacíos en las rondas que ya había", async () => {
+    expect((await columnas()).rows).toEqual([
+      { columna: "cerrada_en", tipo: "timestamp with time zone", nulo: "YES" },
+      { columna: "cerrada_motivo", tipo: "text", nulo: "YES" },
+    ]);
+    const id = (await insertarTarea()).rows[0]?.id as number;
+    await sql`INSERT INTO desarrollo.rondas (tarea_id, numero) VALUES (${id}, 1)`.execute(bd.db);
+    const { rows } = await sql<{ cerrada_en: Date | null; cerrada_motivo: string | null }>`
+      SELECT cerrada_en, cerrada_motivo FROM desarrollo.rondas WHERE tarea_id = ${id}`.execute(
+      bd.db,
+    );
+    expect(rows).toEqual([{ cerrada_en: null, cerrada_motivo: null }]);
+  });
+
+  it("el historial admite el tipo «recolocar» y sigue rechazando los que no existen", async () => {
+    const id = (await insertarTarea()).rows[0]?.id as number;
+    await expect(movimiento(id, "recolocar")).resolves.toBeDefined();
+    await expect(movimiento(id, "retirar_pantallazo")).resolves.toBeDefined();
+    await expect(movimiento(id, "mover_a_cualquiera")).rejects.toThrow(/movimientos_tipo_valido/);
+  });
+
+  it("down (solo en test) quita las columnas y el tipo, y up los rehace", async () => {
+    const id = (await insertarTarea()).rows[0]?.id as number;
+    const migrator = crearMigrator(bd.db);
+    expect((await migrator.migrateTo("0006_respuestas_quitadas")).error).toBeUndefined();
+    expect((await columnas()).rows).toEqual([]);
+    await expect(movimiento(id, "recolocar")).rejects.toThrow(/movimientos_tipo_valido/);
+    await expect(movimiento(id, "retirar_pantallazo")).resolves.toBeDefined();
+    expect((await migrator.migrateToLatest()).error).toBeUndefined();
+    expect((await columnas()).rows).toHaveLength(2);
+    await expect(movimiento(id, "recolocar")).resolves.toBeDefined();
+  });
+
+  it("down se niega fuera de development y test", async () => {
+    const previo = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      const { down } = await import("../src/server/migrations/0007_recolocar.js");
+      await expect(down(bd.db as Kysely<unknown>)).rejects.toThrow(/development y test/);
+    } finally {
+      process.env.NODE_ENV = previo;
+    }
+  });
+});

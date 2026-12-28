@@ -6,9 +6,10 @@ import {
   type PaseVerificado,
   tieneAcceso,
 } from "@dys/identidad";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Kysely } from "kysely";
 import type { Perfil } from "../../../shared/perfil.js";
+import { RUTA_RESUMEN } from "../../../shared/resumen.js";
 import { registrarAvisos } from "../../avisos.js";
 import { registrarControlSuplantacion } from "../../control-suplantacion.js";
 import type { Database } from "../../db.js";
@@ -56,6 +57,13 @@ export function perfilDelPase(
   if (!tieneAcceso(pase.permisos, pase.admin_general)) return null;
   return pase.admin_general || pase.permisos?.EsUsuarioAdministrador ? "Tramitación" : "Consulta";
 }
+
+/**
+ * La lectura de los totales para la portada: GET, esa ruta y sin consulta. Solo vale lo que la puerta y la Lanzadera
+ * también dejan pasar como lectura de la portada; cualquier otra forma de escribirla es una entrada como las demás.
+ */
+const esLecturaDeResumen = (request: FastifyRequest) =>
+  request.method === "GET" && request.url === RUTA_RESUMEN;
 
 /**
  * Adaptador del pase de la Lanzadera: no hay inicio de sesión, sesiones, cookie ni «Ver como» propios.
@@ -118,6 +126,28 @@ export function crearIdentidadLanzadera({
     }
   };
 
+  // La portada la mira quien aún no ha abierto la aplicación: nadie se da de alta ni se actualiza por mirarla.
+  const sinRegistrar = (pase: PaseVerificado, perfil: Perfil) => {
+    const usuarioId = `lanzadera-${pase.sub}`;
+    const s = pase.suplantacion;
+    return {
+      usuarioId,
+      nombre: pase.nombre,
+      perfil,
+      esAdmin: pase.admin_general,
+      idLanzadera: pase.sub,
+      usuarioRed: pase.usuario_red?.trim() || null,
+      sinRegistrar: true as const,
+      ...(s && {
+        suplantacion: {
+          actor: { id: `lanzadera-${s.actor_id_lanzadera}`, nombre: s.actor_nombre },
+          sujeto: { id: usuarioId, nombre: pase.nombre },
+          modo: s.modo,
+        },
+      }),
+    };
+  };
+
   return {
     resolverIdentidad: async (request) => {
       const resuelta = await resolverPase(request);
@@ -128,6 +158,7 @@ export function crearIdentidadLanzadera({
         anotar({ motivo: "sin_acceso" });
         throw new PaseNoAtendido(403, SIN_ACCESO);
       }
+      if (esLecturaDeResumen(request)) return sinRegistrar(pase, perfil);
       const { id, suplantacion } = await enlazar(pase);
       return {
         usuarioId: String(id),

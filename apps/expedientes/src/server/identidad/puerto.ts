@@ -10,6 +10,11 @@ export type Identidad = IdentidadBase & {
   idLanzadera: number | null;
   /** `TbUsuariosAplicaciones.UsuarioRed` del sujeto: la clave del legacy en sus tablas de configuración; `null` si no consta. */
   usuarioRed: string | null;
+  /**
+   * Solo en la lectura de los totales para la portada (`RUTA_RESUMEN`): la identidad sale del pase, sin dar de alta a
+   * nadie, y los ids no son los de `expedientes.usuarios`. No se audita ni durante una suplantación.
+   */
+  sinRegistrar?: true;
 };
 
 /** Lo que da cada adaptador: el provisional o el del pase de la Lanzadera. */

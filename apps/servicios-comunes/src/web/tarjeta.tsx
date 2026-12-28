@@ -1,4 +1,6 @@
-import type { ResumenTarea } from "../shared/tablero";
+import { useEffect, useRef } from "react";
+import type { Columna, ResumenTarea } from "../shared/tablero";
+import { conectarArrastreTactil } from "./arrastre-tactil";
 import { pantallazos } from "./columnas";
 import { useContexto } from "./contexto";
 import { fechaCorta } from "./fechas";
@@ -30,6 +32,8 @@ type Props = {
   motivoCoincidencia?: string;
   alAbrir: (id: number, modo: "detalle" | "ficha") => void;
   alMover: (tarea: ResumenTarea) => void;
+  /** Soltar con el dedo en una columna: lo mismo que soltar con el ratón. */
+  alSoltar: (id: number, destino: Columna) => void;
 };
 
 export function Tarjeta({
@@ -38,15 +42,25 @@ export function Tarjeta({
   motivoCoincidencia,
   alAbrir,
   alMover,
+  alSoltar,
 }: Props) {
   const { caps, nombreApp, pendientes } = useContexto();
   const movible = puedeMover(caps, t);
   const probar = puedeProbarTarea(caps, t);
   const falta = faltan(pendientes[t.id] ?? []).length;
+  const articulo = useRef<HTMLElement>(null);
+  const soltar = useRef(alSoltar);
+  soltar.current = alSoltar;
+  useEffect(() => {
+    const el = articulo.current;
+    if (!movible || !el) return;
+    return conectarArrastreTactil(el, (destino) => soltar.current(t.id, destino));
+  }, [movible, t.id]);
   const sinPr = t.columna === "desarrollo" && t.ronda !== null && t.numPrs === 0;
   return (
     <li>
       <article
+        ref={articulo}
         className="kc"
         draggable={movible}
         onDragStart={(ev) => {

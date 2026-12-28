@@ -67,6 +67,16 @@ const RUTAS_DE_CONTROL = new Set([
 
 /** Por donde pregunta la puerta, en cada petición a una aplicación. Aplica sus propias reglas (`pase.ts`). */
 export const RUTA_PASE = "/api/interno/pase";
+
+/** La que pone la puerta, siempre, en la pregunta por el pase. `1`: el menú; `entrada`: los totales de una aplicación. */
+export const MARCA_SIN_ANOTAR = "x-puerta-sin-anotar";
+export const SOLO_LECTURA_DE_RESUMEN = "entrada";
+
+/** Solo en la pregunta por el pase, que la puerta pone y el navegador no alcanza: en otra ruta no vale nada. */
+const esLecturaDeResumen = (request: FastifyRequest) =>
+  request.routeOptions.url === RUTA_PASE &&
+  request.headers[MARCA_SIN_ANOTAR] === SOLO_LECTURA_DE_RESUMEN;
+
 /** La piden las demás aplicaciones en cada página, solo lee y no se audita, ni siquiera durante una suplantación. */
 export const RUTA_MARCO = "/api/marco";
 const RUTA_AVISO_LEIDO = "/api/avisos/:id/leido";
@@ -276,7 +286,7 @@ async function resolverIdentidad(
   request: FastifyRequest,
 ): Promise<Identidad | null> {
   const momento = ahora();
-  const sesion = await sesionDe(db, request, momento, plazos);
+  const sesion = await sesionDe(db, request, momento, plazos, !esLecturaDeResumen(request));
   if (!sesion) return null;
   // Sin fila activa en el legacy la sesión ya no vale: responde igual que sin sesión.
   const actor = await personaLegacyDe(db, sesion.correo);

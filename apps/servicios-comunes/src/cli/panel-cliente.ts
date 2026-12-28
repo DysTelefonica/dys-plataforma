@@ -2,6 +2,8 @@
  * El programa que lleva el panel dentro. Es JavaScript sencillo (sin módulos ni librerías): lee los datos
  * incrustados y dibuja con DOM y SVG. Todo texto de una tarea entra con `textContent`, nunca como HTML.
  */
+import { ETIQUETA_SIN_FICHA } from "../shared/tablero.js";
+
 export const SCRIPT_PANEL = String.raw`
 (function () {
   'use strict';
@@ -98,12 +100,13 @@ export const SCRIPT_PANEL = String.raw`
     });
     return el('table', {}, [el('thead', {}, [cab]), el('tbody', {}, cuerpo)]);
   }
+  function sinFicha(t) { return t.aprobadaSinFicha ? ' (${ETIQUETA_SIN_FICHA})' : ''; }
   var C = {
     codigo: { id: 'codigo', titulo: 'Tarea', valor: function (t) { return t.id; }, texto: function (t) { return t.codigo; } },
     titulo: { id: 'titulo', titulo: 'Título', valor: function (t) { return t.titulo.toLowerCase(); }, texto: function (t) { return t.titulo; } },
     app: { id: 'app', titulo: 'Aplicación', valor: function (t) { return t.aplicacionNombre.toLowerCase(); }, texto: function (t) { return t.aplicacionNombre; } },
     estado: { id: 'estado', titulo: 'Estado', valor: function (t) { return t.columna; }, texto: function (t) { return COL[t.columna] + (t.ronda ? ' · ronda ' + t.ronda : ''); } },
-    aprobada: { id: 'aprobada', titulo: 'Aprobada', valor: function (t) { return t.fechaAprobacion || ''; }, texto: function (t) { return fecha(t.fechaAprobacion); } },
+    aprobada: { id: 'aprobada', titulo: 'Aprobada', valor: function (t) { return t.fechaAprobacion || ''; }, texto: function (t) { return fecha(t.fechaAprobacion) + sinFicha(t); } },
     prevista: { id: 'prevista', titulo: 'Prevista', valor: function (t) { return t.fechaPrevista || '9999'; }, texto: function (t) { return fecha(t.fechaPrevista); } },
     creada: { id: 'creada', titulo: 'Propuesta', valor: function (t) { return t.creadaEn; }, texto: function (t) { return fecha(t.creadaEn); } },
     retraso: { id: 'retraso', titulo: 'Retraso', valor: function (t) { return t.diasRetraso; }, texto: function (t) { return t.diasRetraso + ' d'; } }
@@ -126,6 +129,7 @@ export const SCRIPT_PANEL = String.raw`
       ['hecha', 'Hecho en el periodo', c.hechas], ['curso', 'En curso', c.enCurso], ['falta', 'Planificadas', c.planificadas],
       ['falta', 'Propuestas', c.propuestas], ['retraso', 'Retrasadas', c.retrasadas]
     ];
+    if (!f && r.hechasSinFicha > 0) tarjetas.push(['hecha', 'De ellas, ' + '${ETIQUETA_SIN_FICHA}', r.hechasSinFicha]);
     if (!f) tarjetas.push(['', 'Sin asignar', r.sinAsignar], ['', 'Creadas en el periodo', r.creadas], ['', 'Descartadas en el periodo', r.descartadas], ['', 'Total de tareas', r.total]);
     return { f: f, tarjetas: tarjetas };
   }
@@ -249,7 +253,7 @@ export const SCRIPT_PANEL = String.raw`
     var pares = [
       ['Aplicación', t.aplicacionNombre], ['Estado', COL[t.columna] + (t.ronda ? ' (ronda ' + t.ronda + ' de ' + t.rondas + ')' : '')],
       ['Propuesta', fecha(t.creadaEn)], ['Fecha prevista', fecha(t.fechaPrevista)], ['Realización', fecha(t.fechaRealizacion)],
-      ['Aprobada', fecha(t.fechaAprobacion)], ['Descartada', fecha(t.fechaDescarte)],
+      ['Aprobada', fecha(t.fechaAprobacion) + sinFicha(t)], ['Descartada', fecha(t.fechaDescarte)],
       ['Retraso', t.retrasada ? t.diasRetraso + ' días' : 'No']
     ];
     if (t.solicitantes) pares.push(['Pide', t.solicitantes.join(', ') || '—']);
