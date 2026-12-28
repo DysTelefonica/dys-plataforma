@@ -126,13 +126,22 @@ map $ruta $es_api {
   "~^/[a-z0-9-]+/api/" 1;
 }
 
-# Por dónde va cada petición: «lanzadera», «consulta» (se le pregunta a la Lanzadera), «salud» o «maquina».
-map "$aplicacion|$es_salud|$admite_maquinas|$es_api|$trae_token|$es_canje" $via {
+# Lo que la aplicación publica para quien aún no ha entrado: solo lectura y solo bajo esta carpeta, con un nombre de fichero
+# sin nada más que letras, cifras, punto, guion y guion bajo (ni «;», ni «%», ni barras). Va con «~» y anclas, y sin «i»:
+# mayúsculas, la carpeta sin su barra final o cualquier otra ruta de la aplicación siguen pidiendo sesión.
+map "$request_method $ruta" $es_descarga {
+  default 0;
+  "~^(GET|HEAD) /desarrollo/descargas/dys/[A-Za-z0-9._-]+$" 1;
+}
+
+# Por dónde va cada petición: «lanzadera», «consulta» (se le pregunta a la Lanzadera), «salud», «descarga» o «maquina».
+map "$aplicacion|$es_salud|$es_descarga|$admite_maquinas|$es_api|$trae_token|$es_canje" $via {
   default consulta;
   "~^\|" lanzadera;
   "~^[^|]+\|1\|" salud;
-  "~^[^|]+\|0\|1\|1\|1\|" maquina;
-  "~^[^|]+\|0\|1\|1\|0\|1$" maquina;
+  "~^[^|]+\|0\|1\|" descarga;
+  "~^[^|]+\|0\|0\|1\|1\|1\|" maquina;
+  "~^[^|]+\|0\|0\|1\|1\|0\|1$" maquina;
 }
 
 # Tokens personales de la Lanzadera: «Authorization: Bearer dys_» y 43 caracteres. Lo que se le parece pero no es exacto
@@ -276,6 +285,9 @@ server {
     if ($via = salud) {
       rewrite ^ /-/salud-aplicacion last;
     }
+    if ($via = descarga) {
+      rewrite ^ /-/descarga last;
+    }
     if ($via = maquina) {
       rewrite ^ /-/maquina last;
     }
@@ -417,5 +429,14 @@ server {
       return 400 '{"codigo":"$token_error","error":"$token_mensaje"}';
     }
     return 401 '{"codigo":"$token_error","error":"$token_mensaje"}';
+  }
+
+  # Lo que la aplicación publica para quien aún no ha entrado: sin pase y sin ninguna credencial hacia ella.
+  location = /-/descarga {
+    internal;
+    include /etc/nginx/puerta/hacia-aplicacion.conf;
+    proxy_set_header Authorization "";
+    proxy_set_header x-lanzadera-pase "";
+    proxy_pass http://$destino$ruta_aplicacion;
   }
 }

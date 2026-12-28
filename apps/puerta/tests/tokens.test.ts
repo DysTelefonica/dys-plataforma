@@ -387,6 +387,91 @@ describe("en las rutas de la Lanzadera, un token solo abre /api/token/yo", () =>
   });
 });
 
+describe("U9: la descarga de la CLI, sin sesión, sin pase y sin credenciales", () => {
+  const DESCARGA = "/desarrollo/descargas/dys/version.json";
+
+  it.each(["GET", "HEAD"])(
+    "%s: llega a la aplicación sin preguntar a la Lanzadera, con nada de nadie",
+    async (metodo) => {
+      const r = await ir(
+        `${DESCARGA}?a=1`,
+        [bearer(BUENO), ["Cookie", "otra=1"], ["x-lanzadera-pase", PASE]],
+        metodo,
+      );
+      expect(r.estado).toBe(200);
+      const recibida = unica(comunes);
+      expect(recibida).toMatchObject({ metodo, url: "/descargas/dys/version.json?a=1" });
+      for (const c of ["Authorization", "Cookie", "x-lanzadera-pase"]) {
+        expect(valores(recibida, c), c).toEqual([]);
+      }
+      expect(lanzadera.recibidas).toEqual([]);
+    },
+  );
+
+  it("un fichero cualquiera de esa carpeta, con su extensión", async () => {
+    expect((await ir("/desarrollo/descargas/dys/dys-1.2.3_x64.zip")).estado).toBe(200);
+    expect(unica(comunes).url).toBe("/descargas/dys/dys-1.2.3_x64.zip");
+  });
+
+  it.each([
+    ["con ..", "/desarrollo/descargas/dys/../api/x", 400],
+    ["con .. y barra final", "/desarrollo/descargas/dys/..", 400],
+    ["con .. codificado", "/desarrollo/descargas/dys/%2e%2e/api/x", 400],
+    ["con .. a medias codificado", "/desarrollo/descargas/dys/.%2e/api/x", 400],
+    ["con %2f", "/desarrollo/descargas/dys/a%2fb", 400],
+    ["con %2F", "/desarrollo/descargas/dys/a%2Fb", 400],
+    ["con barras dobles", "/desarrollo/descargas//dys/version.json", 400],
+    ["con barras dobles al final", "/desarrollo/descargas/dys//version.json", 400],
+    ["con barra inversa", "/desarrollo/descargas/dys/a\\b", 400],
+    ["con punto y coma", "/desarrollo/descargas/dys/version.json;x", 401],
+    ["con punto y coma y una carpeta", "/desarrollo/descargas/dys/;/api/x", 401],
+    ["con un carácter codificado", "/desarrollo/descargas/dys/version%2Ejson", 400],
+    ["con otro carácter codificado", "/desarrollo/descargas/dys/version%20json", 401],
+    ["en mayúsculas", "/desarrollo/DESCARGAS/dys/version.json", 401],
+    ["en mayúsculas, la carpeta de la CLI", "/desarrollo/descargas/DYS/version.json", 401],
+    ["la carpeta sin barra final", "/desarrollo/descargas/dys", 401],
+    ["la carpeta con barra final", "/desarrollo/descargas/dys/", 401],
+    ["la carpeta de al lado", "/desarrollo/descargas/otra/version.json", 401],
+    ["una carpeta más abajo", "/desarrollo/descargas/dys/a/version.json", 401],
+    ["un nombre que solo empieza igual", "/desarrollo/descargas/dysx/version.json", 401],
+    ["cualquier otra ruta de /desarrollo/", "/desarrollo/api/x", 401],
+    ["la API de la propia carpeta", "/desarrollo/api/descargas/dys/version.json", 401],
+  ])(
+    "%s sigue pidiendo sesión (o es ambigua): nada llega a la aplicación",
+    async (_caso, ruta, estado) => {
+      const r = await ir(ruta);
+      expect(r.estado).toBe(estado);
+      expect(comunes.recibidas).toEqual([]);
+      // Con sesión sigue yendo por donde iba, con su pase (y las ambiguas, a ninguna parte).
+      comunes.recibidas.length = 0;
+      lanzadera.recibidas.length = 0;
+      if (estado === 401) {
+        const con = await ir(ruta, [SESION]);
+        expect(con.estado).not.toBe(401);
+      }
+    },
+  );
+
+  it.each(["POST", "PUT", "PATCH", "DELETE", "OPTIONS"])(
+    "%s: pide sesión, como cualquier otra petición",
+    async (metodo) => {
+      const r = await ir(DESCARGA, [], metodo, metodo === "OPTIONS" ? "" : "x");
+      expect(r.estado).toBe(401);
+      expect(comunes.recibidas).toEqual([]);
+    },
+  );
+
+  it("con la aplicación en mayúsculas ni siquiera es la aplicación: va a la Lanzadera, sin nada de la persona", async () => {
+    const r = await ir("/Desarrollo/descargas/dys/version.json", [bearer(BUENO)]);
+    expect(r.estado).toBe(403);
+    nadieRecibe();
+  });
+
+  it("la carpeta de otra aplicación no es de ninguna excepción", async () => {
+    expect((await ir("/otra/descargas/dys/version.json")).estado).toBe(401);
+  });
+});
+
 describe("registro", () => {
   it("el valor de un token no aparece, ni recortado, en lo que escribe la puerta, y los motivos son de una lista cerrada", async () => {
     const valoresUsados = [BUENO, ...Object.keys(ERRORES).map(token)];

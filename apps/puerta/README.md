@@ -24,6 +24,7 @@ Escucha en el puerto 8080, sin root. El disco puede ser de solo lectura si `/tmp
 | `/<aplicación>/…`                                                                   | Pregunta a la Lanzadera y, si puede entrar, la pasa sin el prefijo, con el pase y sin cookies                     |
 | `GET` o `HEAD` de `/<aplicación>/api/healthz`                                       | A la aplicación, sin preguntar y sin pase                                                                         |
 | `/<aplicación>/api/…` con `Authorization: Bearer`, y `POST /<aplicación>/api/token` | Solo si la aplicación admite máquinas: sin preguntar, sin pase y sin cookies. El token lo comprueba la aplicación |
+| `GET` o `HEAD` de `/desarrollo/descargas/dys/<fichero>`                             | A servicios comunes, sin sesión, sin preguntar y sin pase ni credencial alguna (véase «Tokens personales»)        |
 | `Authorization: Bearer dys_…` (un token personal)                                   | A la Lanzadera, que lo comprueba y da el pase; la aplicación recibe el pase, nunca el token (véase abajo)         |
 | Ruta ambigua (`//`, `..`, `%2f`, `%2e`, `\`…)                                       | 400                                                                                                               |
 
@@ -43,6 +44,8 @@ Solo es un token personal `Authorization: Bearer dys_` y 43 caracteres, una sola
 | `/<aplicación>/…`                                                                             | Pregunta a la Lanzadera con el token y la aplicación; la aplicación recibe el pase, sin `Authorization` |
 
 Los errores llegan al cliente como JSON `{ "codigo", "error" }`, con `Cache-Control: no-store` y, con 429, `Retry-After`; nunca una página ni un salto al inicio de sesión, aunque pida HTML. Los estados y los mensajes son los de la Lanzadera (`apps/lanzadera/src/server/uso-tokens.ts`): se cambian juntos. Una Lanzadera anterior, que no conoce los tokens, da 401 sin código: es `token_desconocido`, y aunque diera el pase, sin `x-puerta-token: 1` la puerta no lo deja pasar (503).
+
+**Descarga sin sesión.** `GET` y `HEAD` de `/desarrollo/descargas/dys/<fichero>`, con el nombre solo de letras, cifras, `.`, `-` y `_`, van a servicios comunes sin pregunta, sin pase y sin `Authorization`, cookies ni pase hacia la aplicación. Cualquier otra ruta de `/desarrollo/` (también la carpeta sin su barra, con otras mayúsculas, con `;`, `%` o `..`, y cualquier otro método) pide sesión como siempre.
 
 **Al instalar**, primero esta puerta y después la Lanzadera con `TOKENS_PERSONAS`.
 
