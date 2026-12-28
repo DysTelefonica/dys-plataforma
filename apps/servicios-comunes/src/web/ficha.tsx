@@ -25,7 +25,7 @@ type Errores = Partial<Record<"resultado" | "probado" | "mal", string>>;
  * pasa a otra, deja de poder enviarse.
  */
 export function FichaPrueba({ tarea, onVolver, onEnviada }: Props) {
-  const { escribir, aplicarDetalle, anunciar } = useContexto();
+  const { escribir, aplicarDetalle, anunciar, caps } = useContexto();
   const cliente = useQueryClient();
   const [ronda] = useState(tarea.ronda ?? 0);
   const actual = tarea.rondas.find((r) => r.numero === ronda);
@@ -49,6 +49,8 @@ export function FichaPrueba({ tarea, onVolver, onEnviada }: Props) {
   const ficha = actual?.ficha ?? null;
   const otraRonda = tarea.ronda !== ronda;
   const cerrada = tarea.columna !== "prueba" || otraRonda || ficha !== null;
+  // Sin PR en la ronda no se puede aprobar (el servidor lo vuelve a comprobar); rechazar sigue siendo posible.
+  const sinPr = !cerrada && actual !== undefined && actual.prs.length === 0;
   // Con la ronda cerrada, reintentar no serviría: no se propone.
   const sinSubir = !cerrada && coleccion.elementos.some((e) => e.error);
 
@@ -61,6 +63,11 @@ export function FichaPrueba({ tarea, onVolver, onEnviada }: Props) {
     ev.preventDefault();
     if (ocupada.current || cerrada) return;
     const v = validarFicha({ resultado, probado, mal });
+    if (sinPr && resultado === "aprobada") {
+      setErrores({ resultado: "No se puede aprobar sin una PR registrada en la ronda." });
+      enfocar("fi-res-ko");
+      return;
+    }
     setErrores(v.ok ? {} : v.errores);
     if (!v.ok) {
       enfocar({ resultado: "fi-res-ok", probado: "fi-prob", mal: "fi-mal" }[v.primero]);
@@ -123,6 +130,8 @@ export function FichaPrueba({ tarea, onVolver, onEnviada }: Props) {
         recargar();
         anunciar("La ficha no se ha enviado: se ha recargado la tarea.", true);
       } else {
+        // 422: puede que se haya quitado la PR mientras se escribía; con la tarea recargada la nota lo dice.
+        if (e instanceof ErrorApi && e.estado === 422) recargar();
         setError(mensajeDe(e, true));
       }
     } finally {
@@ -154,15 +163,32 @@ export function FichaPrueba({ tarea, onVolver, onEnviada }: Props) {
           </span>
         </div>
       )}
+      {sinPr && (
+        <div className="note amb" id="fi-sin-pr" style={{ marginBottom: 14 }}>
+          <span>
+            <b>Esta ronda no tiene ninguna PR registrada: no se puede aprobar.</b>{" "}
+            {caps.puedeAdministrar
+              ? "Regístrela en el detalle de la tarea, con «Añadir issue o PR…». "
+              : "La administración tiene que registrarla en el detalle de la tarea, con «Añadir issue o PR…». "}
+            Mientras tanto, «Rechazar» sigue disponible.
+          </span>
+        </div>
+      )}
       <fieldset className="fld">
         <legend>Resultado de la prueba</legend>
-        <div className="seg" role="radiogroup" aria-describedby="fi-e-res">
+        <div
+          className="seg"
+          role="radiogroup"
+          aria-describedby={sinPr ? "fi-e-res fi-sin-pr" : "fi-e-res"}
+        >
           <label>
             <input
               id="fi-res-ok"
               type="radio"
               name="res"
               checked={resultado === "aprobada"}
+              disabled={sinPr}
+              aria-describedby={sinPr ? "fi-sin-pr" : undefined}
               onChange={() => setResultado("aprobada")}
             />{" "}
             Aprobar

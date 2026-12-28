@@ -995,6 +995,10 @@ caso("UAT-44", async ({ browser }) => {
   await expect(admin.getByText(/^DES-\d+ está ahora en «Para prueba»\./)).toBeVisible();
   expect(columnaDe(id2)).toBe("prueba");
   expect(consulta(`select count(*) from desarrollo.rondas where tarea_id = ${id2}`)).toBe("2");
+  // Aprobar exige una PR en la ronda nueva: se registra antes de probar.
+  const pr2 = await api(admin, "POST", `/tareas/${id2}/vinculos`, { tipo: "pr", numero: 903 });
+  expect(pr2.estado, JSON.stringify(pr2.cuerpo)).toBe(201);
+  await aislar(admin, t2);
   await tarjeta(admin, t2).getByRole("button", { name: "Probar", exact: true }).click();
   const ficha = admin.getByRole("dialog", { name: t2 });
   await ficha.getByRole("radio", { name: "Aprobar" }).check();
@@ -1400,4 +1404,124 @@ caso("UAT-46", async ({ browser }) => {
   await expect(movil.getByText("Propuesta actualizada.")).toBeHidden({ timeout: 20_000 });
   await filaMovil.evaluate((e) => e.scrollIntoView({ block: "start" }));
   await captura(movil, "UAT-46", "-g-movil-historial");
+});
+
+caso("UAT-51", async ({ browser }) => {
+  const SIN_PR =
+    "No se puede aprobar: la ronda que se prueba no tiene ninguna PR registrada. La administración tiene que registrarla, en el detalle de la tarea, con «Añadir issue o PR…». Hasta entonces usted puede rechazarla si algo no funciona.";
+  const admin = await entrar(browser, "admin");
+  const ella = await entrar(browser, "tramitadora");
+  const sinPr = async (titulo: string) => {
+    const alta = await api(ella, "POST", "/tareas", {
+      aplicacion: "licencias",
+      titulo,
+      descripcion: "Tarea cuya ronda se prueba sin PR.",
+    });
+    expect(alta.estado, JSON.stringify(alta.cuerpo)).toBe(201);
+    const id: number = alta.cuerpo.id;
+    const salto = await api(admin, "POST", `/tareas/${id}/recolocar`, {
+      de: "backlog",
+      a: "prueba",
+    });
+    expect(salto.estado, JSON.stringify(salto.cuerpo)).toBe(200);
+    return id;
+  };
+  const t1 = "Mostrar el coste anual de cada licencia";
+  const id = await sinPr(t1);
+  for (const p of [admin, ella]) await p.reload();
+
+  // Quien prueba lo lee antes de escribir: «Aprobar» no se puede elegir, «Rechazar» sí.
+  await tarjeta(ella, t1).getByRole("button", { name: "Probar" }).click();
+  const f = ella.getByRole("dialog", { name: t1 });
+  const nota = f.locator("#fi-sin-pr");
+  await expect(nota).toContainText(
+    "Esta ronda no tiene ninguna PR registrada: no se puede aprobar.",
+  );
+  await expect(nota).toContainText("La administración tiene que registrarla");
+  await expect(nota).toContainText("«Añadir issue o PR…»");
+  const aprobar = f.getByRole("radio", { name: "Aprobar" });
+  await expect(aprobar).toBeDisabled();
+  await expect(aprobar).toHaveAttribute("aria-describedby", "fi-sin-pr");
+  await expect(f.getByRole("radio", { name: "Rechazar" })).toBeEnabled();
+  await captura(ella, "UAT-51", "-a-sin-pr");
+
+  // La administración lee dónde registrarla.
+  await tarjeta(admin, t1).getByRole("button", { name: "Probar" }).click();
+  const fAdmin = admin.getByRole("dialog", { name: t1 });
+  await expect(fAdmin.locator("#fi-sin-pr")).toContainText(
+    "Regístrela en el detalle de la tarea, con «Añadir issue o PR…».",
+  );
+  await captura(admin, "UAT-51", "-b-administracion");
+  await admin.keyboard.press("Escape");
+
+  // Una llamada directa, de quien la propuso o de la administración: 422 y no cambia nada.
+  const antes = guardado(id);
+  for (const p of [ella, admin]) {
+    const r = await api(p, "POST", `/tareas/${id}/ficha`, {
+      ronda: 1,
+      resultado: "aprobada",
+      probado: "Probado.",
+    });
+    expect([r.estado, r.cuerpo.error]).toEqual([422, SIN_PR]);
+  }
+  expect(guardado(id)).toBe(antes);
+
+  // Con la PR registrada, la ficha se abre con «Aprobar» disponible.
+  await ella.keyboard.press("Escape");
+  const pr = await api(admin, "POST", `/tareas/${id}/vinculos`, { tipo: "pr", numero: 71 });
+  expect(pr.estado, JSON.stringify(pr.cuerpo)).toBe(201);
+  await ella.reload();
+  await tarjeta(ella, t1).getByRole("button", { name: "Probar" }).click();
+  const f2 = ella.getByRole("dialog", { name: t1 });
+  await expect(f2.getByRole("radio", { name: "Aprobar" })).toBeEnabled();
+  await expect(f2.locator("#fi-sin-pr")).toHaveCount(0);
+
+  // Se quita la PR mientras se escribe: el servidor da su motivo y lo escrito se conserva.
+  await f2.getByRole("radio", { name: "Aprobar" }).check();
+  await f2.getByLabel(/Qué ha probado/).fill("Abrí la lista de licencias");
+  const vid: number = (await api(admin, "GET", `/tareas/${id}`)).cuerpo.rondas[0].prs[0].id;
+  for (const [de, a] of [
+    ["prueba", "desarrollo"],
+    ["desarrollo", "prueba"],
+  ]) {
+    if (de === "desarrollo") {
+      const q = await api(admin, "POST", `/tareas/${id}/vinculos/${vid}/quitar`, {
+        motivo: "Era otra PR.",
+      });
+      expect(q.estado, JSON.stringify(q.cuerpo)).toBe(200);
+    }
+    const m = await api(admin, "POST", `/tareas/${id}/recolocar`, { de, a });
+    expect(m.estado, JSON.stringify(m.cuerpo)).toBe(200);
+  }
+  const rondas = consulta(`select count(*) from desarrollo.rondas where tarea_id = ${id}`);
+  await f2.getByRole("button", { name: "Enviar la ficha" }).click();
+  await expect(f2.getByText(SIN_PR, { exact: false })).toBeVisible();
+  await expect(f2.getByLabel(/Qué ha probado/)).toHaveValue("Abrí la lista de licencias");
+  expect(consulta(`select columna from desarrollo.tareas where id = ${id}`)).toBe("prueba");
+  expect(consulta(`select count(*) from desarrollo.rondas where tarea_id = ${id}`)).toBe(rondas);
+  await captura(ella, "UAT-51", "-c-quitada-al-escribir");
+
+  // Rechazarla sin PR funciona.
+  await expect(f2.locator("#fi-sin-pr")).toBeVisible();
+  await f2.getByRole("radio", { name: "Rechazar" }).check();
+  await f2.getByLabel(/Qué está mal/).fill("El coste sale sin decimales");
+  await f2.getByRole("button", { name: "Enviar la ficha" }).click();
+  await expect(f2.getByText("Ficha enviada.")).toBeVisible();
+  expect(consulta(`select columna from desarrollo.tareas where id = ${id}`)).toBe("rechazada");
+
+  // En un móvil de 390x844 el aviso y la ficha caben.
+  const t2 = "Mostrar la moneda de cada licencia";
+  await sinPr(t2);
+  const movil = await entrarMovil(browser, "tramitadora");
+  await movil.getByLabel("Buscar tareas").fill(t2);
+  await expect(movil.locator(".kc")).toHaveCount(1);
+  await tarjeta(movil, t2).getByRole("button", { name: "Probar" }).click();
+  const fMovil = movil.getByRole("dialog", { name: t2 });
+  const avisoMovil = fMovil.locator("#fi-sin-pr");
+  await expect(avisoMovil).toBeVisible();
+  await avisoMovil.scrollIntoViewIfNeeded();
+  const caja = await avisoMovil.boundingBox();
+  expect(caja && caja.x >= 0 && caja.x + caja.width <= 390).toBe(true);
+  expect(await movil.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await captura(movil, "UAT-51", "-d-movil");
 });
