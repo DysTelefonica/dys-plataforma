@@ -62,3 +62,28 @@ export const resumenSchema = z.object({
 });
 
 export type Resumen = z.infer<typeof resumenSchema>;
+
+/**
+ * Lo que una aplicación con web contesta a la portada en `GET <su ruta>/api/resumen`: dos totales y una frase. Los
+ * campos que no se conocen se descartan; lo demás debe cumplirse o la lectura cuenta como fallida.
+ */
+export const resumenRealSchema = z.object({
+  pendientes: z.number().int().min(0),
+  urgentes: z.number().int().min(0),
+  /** Una línea para la persona: qué cuenta el número (por ejemplo, que las listas son las del departamento). */
+  detalle: z.string().trim().min(1).max(300),
+});
+
+export type ResumenReal = z.infer<typeof resumenRealSchema>;
+
+/**
+ * Las aplicaciones cuyos totales son reales: la web de la Lanzadera se los pide a cada una, nunca el servidor. Se
+ * amplía añadiendo una aplicación aquí. `ruta` es la dirección exacta, sin consulta, y `etiqueta` lo que cuenta el
+ * número en su tarjeta.
+ */
+export const APLICACIONES_CON_RESUMEN_REAL = [
+  { clave: "expedientes", ruta: "/expedientes/api/resumen", etiqueta: "tareas" },
+] as const;
+
+/** Lo que se espera a cada aplicación antes de dar su lectura por fallida. */
+export const PLAZO_RESUMEN_REAL_MS = 3000;
