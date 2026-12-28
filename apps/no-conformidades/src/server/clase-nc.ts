@@ -1,3 +1,4 @@
+import { ahoraEnMadrid } from "@dys/correos";
 import type { Kysely, RawBuilder, Transaction } from "kysely";
 import type { PersonaElegible } from "../shared/alta-proyecto.js";
 import type { NcGuardada } from "../shared/edicion-proyecto.js";
@@ -6,7 +7,7 @@ import { type ColumnasNc, leerDeCalidad, leerOpciones } from "./datos-proyecto.j
 import type { Database } from "./db.js";
 import { guardarEstado } from "./escritura.js";
 import { calculoAuditoria, calculoProyecto } from "./estado.js";
-import { ahoraEnMadrid, hoyEnMadrid } from "./fechas.js";
+import { hoyEnMadrid } from "./fechas.js";
 import { AUDITORIA, FALTA_GENERAL_AUDITORIA } from "./ficha-auditoria.js";
 import type { Origen } from "./ficha-comun.js";
 import { FALTA_GENERAL, PROYECTO } from "./ficha-proyecto.js";
