@@ -219,6 +219,11 @@ button.nv {
   gap: 12px;
   margin-bottom: 18px;
 }
+/* El saludo ocupa todo el ancho: su caja no depende de lo largo que sea el texto de debajo. */
+.hello > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 .hello h1 {
   font-size: 24px;
   line-height: 1.15;
