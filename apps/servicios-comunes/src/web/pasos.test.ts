@@ -17,6 +17,7 @@ import {
   puedeProbarTarea,
   puedeRecolocarTarea,
   puedeRetirarPantallazo,
+  quienPrueba,
 } from "./permisos";
 
 describe("pasos permitidos", () => {
@@ -76,6 +77,8 @@ const me = (extra: object = {}) => ({
   ...extra,
 });
 
+const enPrueba = { aplicacionActiva: true, columna: "prueba" } as const;
+
 describe("capacidades por papel y suplantación", () => {
   it("soltar una tarjeta pide el mismo permiso que el botón de mover", () => {
     const persona = (adminGeneral: boolean) =>
@@ -125,7 +128,45 @@ describe("capacidades por papel y suplantación", () => {
     );
     expect(c).toMatchObject({ puedeEscribir: true, confirmaActuar: true, puedeProbar: false });
     expect(puedeMover(c, { aplicacionActiva: true, columna: "backlog" })).toBe(true);
-    expect(puedeProbarTarea(c, { aplicacionActiva: true, columna: "prueba" })).toBe(false);
+    expect(puedeProbarTarea(c, { ...enPrueba, esMia: true })).toBe(false);
+    expect(
+      quienPrueba(c, { ...enPrueba, esMia: true, autor: "Persona Prueba03", autorConocido: true }),
+    ).toBeNull();
+  });
+
+  describe("la ficha: quien propuso la tarea o la administración general", () => {
+    const ajena = { ...enPrueba, esMia: false, autor: "Persona Prueba03", autorConocido: true };
+    const tramitador = capacidades(me());
+    const admin = capacidades(me({ adminGeneral: true }));
+
+    it("quien propuso ve el botón y ninguna frase", () => {
+      const propia = { ...ajena, esMia: true };
+      expect(puedeProbarTarea(tramitador, propia)).toBe(true);
+      expect(quienPrueba(tramitador, propia)).toBeNull();
+    });
+
+    it("otra persona de la aplicación no ve el botón, sino quién tiene que probarla", () => {
+      expect(puedeProbarTarea(tramitador, ajena)).toBe(false);
+      expect(quienPrueba(tramitador, ajena)).toBe("La prueba quien la propuso: Persona Prueba03.");
+    });
+
+    it("sin cuenta de quien la propuso, lo hace la administración general", () => {
+      const antigua = { ...ajena, autorConocido: false };
+      expect(quienPrueba(tramitador, antigua)).toBe("La prueba la hace la administración general.");
+    });
+
+    it("la administración general ve el botón en cualquiera y nunca la frase", () => {
+      for (const t of [ajena, { ...ajena, autorConocido: false }]) {
+        expect(puedeProbarTarea(admin, t)).toBe(true);
+        expect(quienPrueba(admin, t)).toBeNull();
+      }
+    });
+
+    it("fuera de «Para prueba», con la aplicación retirada o sin papel no hay frase", () => {
+      expect(quienPrueba(tramitador, { ...ajena, columna: "desarrollo" })).toBeNull();
+      expect(quienPrueba(tramitador, { ...ajena, aplicacionActiva: false })).toBeNull();
+      expect(quienPrueba(capacidades(me({ aplicaciones: [] })), ajena)).toBeNull();
+    });
   });
 
   it("un enlace olvidado en una ronda cerrada solo lo añade la administración general, y con la aplicación activa", () => {

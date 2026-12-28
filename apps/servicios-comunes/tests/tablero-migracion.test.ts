@@ -407,3 +407,42 @@ describe("migración 0007: recolocar", () => {
     }
   });
 });
+
+describe("migración 0008: la cuenta de quien propuso la tarea", () => {
+  const columna = () =>
+    sql<{ tipo: string; nulo: string }>`
+      SELECT data_type AS tipo, is_nullable AS nulo FROM information_schema.columns
+      WHERE table_schema = 'desarrollo' AND table_name = 'tareas' AND column_name = 'autor_id'`.execute(
+      bd.db,
+    );
+
+  it("añade una columna de texto que admite vacío; las tareas que ya había quedan sin cuenta", async () => {
+    expect((await columna()).rows).toEqual([{ tipo: "text", nulo: "YES" }]);
+    const id = (await insertarTarea()).rows[0]?.id as number;
+    const { rows } = await sql<{ autor: string; autor_id: string | null }>`
+      SELECT autor, autor_id FROM desarrollo.tareas WHERE id = ${id}`.execute(bd.db);
+    expect(rows).toEqual([{ autor: "Autora", autor_id: null }]);
+  });
+
+  it("down (solo en test) quita la columna conservando las tareas, y up la rehace", async () => {
+    const id = (await insertarTarea()).rows[0]?.id as number;
+    const migrator = crearMigrator(bd.db);
+    expect((await migrator.migrateTo("0007_recolocar")).error).toBeUndefined();
+    expect((await columna()).rows).toEqual([]);
+    const { rows } = await sql`SELECT id FROM desarrollo.tareas WHERE id = ${id}`.execute(bd.db);
+    expect(rows).toHaveLength(1);
+    expect((await migrator.migrateToLatest()).error).toBeUndefined();
+    expect((await columna()).rows).toHaveLength(1);
+  });
+
+  it("down se niega fuera de development y test", async () => {
+    const previo = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      const { down } = await import("../src/server/migrations/0008_autor_cuenta.js");
+      await expect(down(bd.db as Kysely<unknown>)).rejects.toThrow(/development y test/);
+    } finally {
+      process.env.NODE_ENV = previo;
+    }
+  });
+});

@@ -283,7 +283,7 @@ export const REGLAS: string[] = [
 ];
 
 export const NO_EXISTEN: string[] = [
-  "Aprobar o rechazar una tarea. Solo personas, enviando la ficha de prueba en la pantalla.",
+  "Aprobar o rechazar una tarea. Solo personas —quien la propuso con su cuenta o la administración general; las tareas dadas de alta por una IA, solo la administración—, enviando la ficha de prueba en la pantalla.",
   "Borrar una tarea. Una propuesta que no se hará se descarta (`descartar`).",
   "Editar el título o la descripción. Se comenta (`comentar`) o se crea otra tarea.",
   "Deshacer un descarte, o mover una tarea a una columna cualquiera: solo una persona administradora general, desde la pantalla y avisando de lo que falta. Una máquina recibe 403, sean cuales sean sus alcances. Si la aprueba así, sin ficha de prueba, sale como «aprobada por administración, sin ficha».",

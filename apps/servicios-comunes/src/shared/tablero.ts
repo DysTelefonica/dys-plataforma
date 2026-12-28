@@ -266,6 +266,10 @@ export const resumenTareaSchema = z.object({
   titulo: z.string(),
   /** Quien dio de alta la tarea, según su identidad. */
   autor: z.string(),
+  /** Cierto si quien lo pide dio de alta la tarea con su cuenta (nunca un cliente máquina). */
+  esMia: z.boolean(),
+  /** Falso si no consta la cuenta de quien la propuso (anterior a la regla o dada de alta por una máquina). */
+  autorConocido: z.boolean(),
   /** Quiénes piden el cambio: siempre al menos uno. */
   solicitantes: z.array(z.string()),
   /** Quiénes lo resuelven (personas o IA); vacía mientras nadie esté asignado. */

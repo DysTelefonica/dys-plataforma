@@ -231,18 +231,27 @@ export async function subirPantallazo(pagina: Page, id: number, imagen: Buffer):
   return r.cuerpo.id;
 }
 
-/** Una tarea nueva en «Para prueba», en su ronda 1; `pagina` es de administración. */
-export async function crearEnPrueba(pagina: Page, titulo: string): Promise<number> {
+/**
+ * Una tarea nueva en «Para prueba», en su ronda 1; `pagina` es de administración. La da de alta `creadora` (por
+ * defecto, la misma administración): solo quien la propuso, o la administración, envía su ficha.
+ */
+export async function crearEnPrueba(
+  pagina: Page,
+  titulo: string,
+  creadora: Page = pagina,
+): Promise<number> {
   const paso = async (ruta: string, cuerpo: object) => {
     const r = await api(pagina, "POST", ruta, cuerpo);
     expect(r.estado, `${ruta}: ${JSON.stringify(r.cuerpo)}`).toBeLessThan(300);
     return r.cuerpo;
   };
-  const { id } = await paso("/tareas", {
+  const alta = await api(creadora, "POST", "/tareas", {
     aplicacion: "licencias",
     titulo,
     descripcion: "Tarea preparada para la prueba.",
   });
+  expect(alta.estado, JSON.stringify(alta.cuerpo)).toBe(201);
+  const { id } = alta.cuerpo as { id: number };
   await paso(`/tareas/${id}/planificar`, { fechaPrevista: "2027-01-20", motivo: "Entrega" });
   await paso(`/tareas/${id}/vinculos`, { tipo: "issue", numero: 60 });
   await paso(`/tareas/${id}/vinculos`, { tipo: "pr", numero: 70 });

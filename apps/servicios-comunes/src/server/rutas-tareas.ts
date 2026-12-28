@@ -37,6 +37,7 @@ import {
   detalleDe,
   escribir,
   exigir,
+  exigirFicha,
   exigirGlobal,
   listar,
   NO_EXISTE,
@@ -212,6 +213,7 @@ export async function registrarTablero(t: Tablero): Promise<void> {
       const id = idDe(request);
       const tarea = await cargarTarea(t.db, actor, id);
       exigir(actor, accion, tarea.aplicacion);
+      if (accion === "enviarFicha") exigirFicha(actor, tarea);
       return { id, actor, tarea };
     }
 
@@ -246,7 +248,7 @@ export async function registrarTablero(t: Tablero): Promise<void> {
       exigirGlobal(actor, "ver");
       const id = idDe(request);
       await cargarTarea(t.db, actor, id);
-      return detalleDe(t, t.db, id);
+      return detalleDe(t, t.db, id, actor);
     });
 
     sub.post("/api/tareas", ABIERTA_A_MAQUINAS, async (request, reply) => {
@@ -272,6 +274,8 @@ export async function registrarTablero(t: Tablero): Promise<void> {
             titulo: cuerpo.titulo,
             descripcion: cuerpo.descripcion,
             autor: actor.nombre,
+            // Solo las personas: una máquina no tiene cuenta de persona y su ficha la envía la administración.
+            autor_id: actor.esMaquina ? null : actor.id,
             solicitantes: cuerpo.solicitantes ?? [nombreDePersona(actor.nombre)],
             pantalla: cuerpo.pantalla,
             columna: "backlog",
@@ -281,7 +285,7 @@ export async function registrarTablero(t: Tablero): Promise<void> {
           .returning("id")
           .executeTakeFirstOrThrow();
         await anotar(trx, id, actor, momento, { tipo: "alta", a: "backlog" });
-        return { id, detalle: await detalleDe(t, trx, id) };
+        return { id, detalle: await detalleDe(t, trx, id, actor) };
       });
       auditar(t, actor, "tarea.alta", id, { aplicacion: cuerpo.aplicacion });
       return reply.code(201).send(detalle);
@@ -723,6 +727,8 @@ export async function registrarTablero(t: Tablero): Promise<void> {
       const direccion = t.aplicaciones.find((a) => a.clave === previa.aplicacion)?.healthz;
       const version = direccion ? await t.leerVersion(direccion) : null;
       return escribir(t, request, id, "tarea.ficha", async (trx, tarea, momento) => {
+        // Con la fila bloqueada: la tarea y la persona pueden haber cambiado desde la primera comprobación.
+        exigirFicha(actor, tarea);
         exigirPaso("ficha", tarea.columna, cuerpo.resultado);
         const ronda = await rondaActual(trx, id);
         // Quien prueba decide sobre la ronda que tenía delante, no sobre otra que haya empezado después.

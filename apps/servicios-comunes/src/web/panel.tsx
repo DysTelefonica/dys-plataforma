@@ -39,6 +39,7 @@ import {
   puedeMover,
   puedeProbarTarea,
   puedeRecolocarTarea,
+  quienPrueba,
 } from "./permisos";
 import { altaPor } from "./personas";
 import { faltan, subirPendientes } from "./subidas";
@@ -240,6 +241,11 @@ function CuerpoDetalle({
           <button type="button" className="btn pri" onClick={onFicha}>
             Probar: enviar la ficha
           </button>
+        </div>
+      )}
+      {quienPrueba(caps, t) && (
+        <div className="note">
+          <span>{quienPrueba(caps, t)}</span>
         </div>
       )}
       {t.columna === "prueba" && caps.suplantacion && (

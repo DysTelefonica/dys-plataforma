@@ -46,8 +46,25 @@ export const puedeRecolocarTarea = (c: Capacidades, t: Pick<ResumenTarea, "aplic
 export const puedeMover = (c: Capacidades, t: Ref) =>
   puedeRecolocarTarea(c, t) ||
   (c.puedeAdministrar && t.aplicacionActiva && !esColumnaFinal(t.columna));
-export const puedeProbarTarea = (c: Capacidades, t: Ref) =>
-  c.puedeProbar && t.aplicacionActiva && t.columna === "prueba";
+/** La ficha la envía la administración general o quien propuso la tarea; el servidor lo vuelve a decidir. */
+export const puedeProbarTarea = (c: Capacidades, t: Ref & Pick<ResumenTarea, "esMia">) =>
+  c.puedeProbar && t.aplicacionActiva && t.columna === "prueba" && (c.papel === "admin" || t.esMia);
+
+/**
+ * Para quien podría escribir pero no es quien propuso la tarea: quién tiene que probarla, en vez de un botón que
+ * falla. Sin cuenta de quien la propuso (tarea anterior o de una máquina), la administración general. En una
+ * suplantación no se dice nada: ahí la ficha no existe para nadie.
+ */
+export function quienPrueba(
+  c: Capacidades,
+  t: Ref & Pick<ResumenTarea, "esMia" | "autor" | "autorConocido">,
+): string | null {
+  if (!c.puedeProbar || !t.aplicacionActiva || t.columna !== "prueba") return null;
+  if (puedeProbarTarea(c, t)) return null;
+  return t.autorConocido
+    ? `La prueba quien la propuso: ${t.autor}.`
+    : "La prueba la hace la administración general.";
+}
 /** Solicitantes y resolutores los cambia la administración en cualquier columna. */
 export const puedeCambiarPersonas = (c: Capacidades, t: Pick<ResumenTarea, "aplicacionActiva">) =>
   c.puedeAdministrar && t.aplicacionActiva;

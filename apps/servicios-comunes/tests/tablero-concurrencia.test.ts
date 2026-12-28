@@ -77,7 +77,8 @@ describe("escrituras a la vez", () => {
         resultado: "aprobada",
         probado: "Probado por uno.",
       }),
-      b.pedir("alfa2", "POST", `/api/tareas/${id}/ficha`, {
+      // La administración, que también puede: alfa2 no propuso la tarea y recibiría 403.
+      b.pedir("admin", "POST", `/api/tareas/${id}/ficha`, {
         ronda: 1,
         resultado: "rechazada",
         probado: "Probado por dos.",
