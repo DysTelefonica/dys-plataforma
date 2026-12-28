@@ -9,6 +9,7 @@ import {
   cambioDatosSchema,
   cambioPermisosSchema,
   contrasenaValida,
+  type DatosEditables,
   type EdicionPersona,
   MENSAJE_CONTRASENA,
   MENSAJE_CORREO,
@@ -16,9 +17,12 @@ import {
   MENSAJE_NOMBRE,
   MENSAJE_PERMISOS,
   MENSAJE_SIN_MARCAR,
+  normalizarDatos,
+  type OpcionesAlta,
   type PermisosPersona,
   type PersonaRegistrada,
   quitarPermisosSchema,
+  validarDatos,
 } from "../shared/personas.js";
 import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
 import { anotarAdministracion } from "./auditoria-administracion.js";
@@ -30,10 +34,13 @@ import {
 } from "./auth.js";
 import {
   bloquearEdiciones,
+  camposRepetidos,
   candidatosResponsable,
   datosDeFila,
   editarPersona,
   filaDe,
+  rechazoDeCampos,
+  resolverResponsable,
 } from "./edicion-personas.js";
 import { crearEnlace, entregaDelEnlace, usarEnlace } from "./enlaces.js";
 import { esSi, filaActiva, personaLegacyDe } from "./permisos-legacy.js";
@@ -55,6 +62,19 @@ const SUPLANTANDO =
 const OTRA_ADMINISTRADORA =
   "No se puede crear un enlace para otra persona administradora: se hace con la orden enlace-admin en la propia máquina.";
 const YA_REGISTRADA = "Esa persona ya está registrada en la Lanzadera.";
+const YA_EN_LEGACY_CON_DATOS =
+  "Esa persona ya figura en el legacy: sus datos no se pueden indicar al registrarla, porque sustituirían a los que ya tiene. Regístrela sin ellos y modifíquelos después.";
+const SIN_DATOS: DatosEditables = {
+  nombre: null,
+  matricula: null,
+  usuarioRed: null,
+  telefono: null,
+  movil: null,
+  responsable: null,
+  administrador: false,
+  activado: true,
+};
+const CAMPOS_OPCIONALES = ["matricula", "usuarioRed", "telefono", "movil", "responsable"] as const;
 const NO_ACTIVA =
   "Esa persona figura en el legacy, pero no está activa (de baja, bloqueada o sin activar): no se registra de nuevo ni se reactiva desde aquí.";
 
@@ -92,6 +112,20 @@ function rechazar(reply: FastifyReply, error: unknown) {
   throw error;
 }
 
+/** Las aplicaciones del catálogo en las que se pueden dar permisos, con su `idaplicacion` del legacy. */
+async function catalogoDePermisos(db: AuthDeps["db"]) {
+  const catalogo = await db
+    .selectFrom("aplicaciones")
+    .select(["clave", "nombre"])
+    .orderBy("id")
+    .execute();
+  const idDe = new Map(APLICACIONES_LEGACY.map((a) => [a.clave, a.idaplicacion]));
+  return catalogo.flatMap((a) => {
+    const idAplicacion = idDe.get(a.clave);
+    return idAplicacion === undefined ? [] : [{ idAplicacion, ...a }];
+  });
+}
+
 export function registrarPersonas(
   app: FastifyInstance,
   deps: AuthDeps,
@@ -123,6 +157,24 @@ export function registrarPersonas(
     if (permisos.some((a) => !idsConocidos.has(a.idAplicacion))) {
       return reply.code(400).send({ error: MENSAJE_PERMISOS });
     }
+    // Los datos opcionales siguen las mismas reglas que al modificarlos; aquí no hay nada guardado con lo que compararlos.
+    const datos = normalizarDatos({
+      nombre,
+      matricula: entrada.data.matricula ?? null,
+      usuarioRed: entrada.data.usuarioRed ?? null,
+      telefono: entrada.data.telefono ?? null,
+      movil: entrada.data.movil ?? null,
+      responsable: entrada.data.responsable ?? null,
+      administrador: false,
+      activado: true,
+    });
+    const invalidos = validarDatos(datos, SIN_DATOS);
+    // El nombre ya lo ha revisado el esquema, con su mensaje de siempre.
+    delete invalidos.nombre;
+    if (Object.keys(invalidos).length > 0) {
+      return reply.code(400).send({ error: Object.values(invalidos).join(" "), campos: invalidos });
+    }
+    const dados = CAMPOS_OPCIONALES.filter((c) => datos[c] !== null);
     const momento = ahora();
     // Nadie conoce esta contraseña: la persona elegirá la suya con el enlace.
     const inutilizable = await hash(randomBytes(32).toString("base64url"));
@@ -155,13 +207,24 @@ export function registrarPersonas(
           throw new Rechazo(409, ADMINISTRADORA);
         }
 
+        if (fila && dados.length > 0) throw new Rechazo(409, YA_EN_LEGACY_CON_DATOS);
         if (!fila) {
+          // Como al modificar: la matrícula y el usuario de red no se repiten; el nombre no tiene esa regla al registrar.
+          const repetidos = await camposRepetidos(
+            trx,
+            correo,
+            { ...datos, nombre: null },
+            () => true,
+          );
+          if (Object.keys(repetidos).length > 0) throw rechazoDeCampos(409, repetidos);
+          await resolverResponsable(trx, correo, datos, { responsable: null, usuarioRed: null });
           await insertarPersonaLegacy(trx, {
             correo,
             nombre,
             esAdministrador: false,
             permisosAsignados: 0,
             fechaAlta: momento,
+            datos,
           });
         }
         const { id } = await trx
@@ -174,7 +237,11 @@ export function registrarPersonas(
           actorId: identidad.actorId,
           accion: "persona_registrada",
           sujetoId: id,
-          detalle: { filaLegacy: fila ? "existente" : "creada" },
+          // Los nombres de los datos dados, nunca sus valores.
+          detalle: {
+            filaLegacy: fila ? "existente" : "creada",
+            ...(dados.length > 0 ? { campos: dados } : {}),
+          },
         });
         const guardados = await valoresPorAplicacion(trx, fila?.correousuario ?? correo);
         if (permisos.some((a) => guardados.has(a.idAplicacion))) {
@@ -216,23 +283,27 @@ export function registrarPersonas(
       if (!persona) throw new Rechazo(404, "La persona no existe.");
       const correo = await correoParaPermisos(db, persona.email);
       const valores = await valoresPorAplicacion(db, correo);
-      const catalogo = await db
-        .selectFrom("aplicaciones")
-        .select(["clave", "nombre"])
-        .orderBy("id")
-        .execute();
-      const idDe = new Map(APLICACIONES_LEGACY.map((a) => [a.clave, a.idaplicacion]));
       const respuesta: PermisosPersona = {
-        aplicaciones: catalogo.flatMap((a) => {
-          const idAplicacion = idDe.get(a.clave);
-          if (idAplicacion === undefined) return [];
-          return [{ idAplicacion, ...a, valores: valores.get(idAplicacion) ?? null }];
-        }),
+        aplicaciones: (await catalogoDePermisos(db)).map((a) => ({
+          ...a,
+          valores: valores.get(a.idAplicacion) ?? null,
+        })),
       };
       return reply.header("Cache-Control", "no-store").send(respuesta);
     } catch (error) {
       return rechazar(reply, error);
     }
+  });
+
+  /** Lo que el diálogo de alta necesita: las aplicaciones en las que se pueden dar permisos y a quién se puede elegir de responsable. */
+  app.get("/api/admin/alta/opciones", async (request, reply) => {
+    const identidad = await requerirAdmin(deps, request, reply);
+    if (!identidad) return;
+    const respuesta: OpcionesAlta = {
+      aplicaciones: await catalogoDePermisos(db),
+      responsables: await candidatosResponsable(db, ""),
+    };
+    return reply.header("Cache-Control", "no-store").send(respuesta);
   });
 
   /** Guarda (`PUT`) o quita (`DELETE`) los permisos de una persona en una aplicación; ver `escribirPermisos`. */
