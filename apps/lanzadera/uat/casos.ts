@@ -403,7 +403,7 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-64",
     titulo: "Pedir el enlace desde el inicio de sesión y recibirlo por correo",
     criterio:
-      "DADA una persona activa que ha olvidado su contraseña, CUANDO pulsa «He olvidado mi contraseña» en el inicio de sesión, escribe su correo y envía el formulario, ENTONCES ve un único mensaje fijo, con el foco en él y sin poder enviar otra vez; y en la cola de correo queda un solo mensaje de la aplicación «Lanzadera», solo para ella, con la copia oculta de la instalación, sin HTML y con el enlace en una línea propia cuya dirección es la configurada.",
+      "DADA una persona activa que ha olvidado su contraseña, CUANDO pulsa «He olvidado mi contraseña» en el inicio de sesión, escribe su correo y envía el formulario, ENTONCES ve un único mensaje fijo, con el foco en él y sin poder enviar otra vez; y en la cola de correo queda un solo mensaje de la aplicación «Lanzadera», solo para ella, sin copia oculta aunque la instalación la tenga, sin HTML y con el enlace en una línea propia cuya dirección es la configurada.",
   },
   {
     id: "UAT-65",

@@ -79,7 +79,7 @@ type Correo = {
   aplicacion: string;
   destinatarios: string;
   destinatariosconcopia: string | null;
-  destinatariosconcopiaoculta: string;
+  destinatariosconcopiaoculta: string | null;
   asunto: string;
   cuerpo: string;
   cuerpohtml: number;
@@ -160,7 +160,7 @@ caso("UAT-64", async ({ browser }) => {
     aplicacion: "Lanzadera",
     destinatarios: yo.email,
     destinatariosconcopia: null,
-    destinatariosconcopiaoculta: "copia@ejemplo.invalid",
+    destinatariosconcopiaoculta: null,
     asunto: ASUNTO,
     cuerpohtml: 0,
   });

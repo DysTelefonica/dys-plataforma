@@ -88,7 +88,7 @@ describe("S11, S12 · quien administra lo envía", () => {
       aplicacion: "Lanzadera",
       destinatarios: LUCIA,
       destinatariosconcopia: null,
-      destinatariosconcopiaoculta: "oculta@ejemplo.invalid",
+      destinatariosconcopiaoculta: null,
       cuerpohtml: 0,
     });
     const token = tokenDe(fila?.cuerpo ?? null);
