@@ -55,7 +55,7 @@ export async function leerDocx(docx: Buffer) {
   return {
     xml,
     cuerpo,
-    paginas: xml.split('<w:br w:type="page"/>').length,
+    paginas: xml.split("<w:pageBreakBefore/>").length,
     cabecera: await parte("word/header1.xml"),
     pie: await parte("word/footer1.xml"),
   };

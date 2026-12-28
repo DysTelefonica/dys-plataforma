@@ -124,14 +124,16 @@ const apartadoAcciones = (acciones: AccionInforme[]) => [
     tabla([5000], [fila(celdas([5000], [`Nº:${numero}      ${texto}`], TITULO_ACCION))], ""),
     ...(tareas.length > 0 ? [parrafos("", "", JUNTO), tablaTareas(tareas)] : []),
   ]),
-  "<w:p/>",
 ];
 
-/** `InsertarNoConformidad`. */
-function bloque(nc: NcInforme): string {
+/**
+ * `InsertarNoConformidad`. Cada una empieza página con su primer párrafo y no deja ninguno detrás: un salto aparte, si la
+ * anterior llena la hoja, cae en la siguiente y la deja en blanco.
+ */
+function bloque(nc: NcInforme, i: number): string {
   const anchos = nc.principales.map(() => Math.floor(5000 / nc.principales.length));
   return [
-    "<w:p/>",
+    parrafos("", "", i > 0 ? "<w:pageBreakBefore/>" : ""),
     parrafos(nc.titulo, "", '<w:pStyle w:val="Ttulo1"/>'),
     tabla(anchos, [
       fila(
@@ -160,12 +162,13 @@ function bloque(nc: NcInforme): string {
         ]),
       ),
     ),
-    "<w:p/>",
-    ...(nc.acciones ? apartadoAcciones(nc.acciones) : []),
+    ...(nc.acciones ? ["<w:p/>", ...apartadoAcciones(nc.acciones)] : []),
   ].join("");
 }
 
-const SALTO_DE_PAGINA = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+/** Detrás de la última tabla Word exige un párrafo: uno de un punto, que no abre otra página. */
+const FINAL =
+  '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr></w:p>';
 const DOCUMENTO = "word/document.xml";
 
 /**
@@ -187,7 +190,7 @@ export async function crearInforme(
   const conMargenes = final.replace(/<w:pgMar\b[^>]*>/, (margenes) =>
     margenes.replace(/\bw:(top|right|bottom|left)="[^"]*"/g, `w:$1="${MARGEN}"`),
   );
-  zip.file(DOCUMENTO, principio + ncs.map(bloque).join(SALTO_DE_PAGINA) + conMargenes);
+  zip.file(DOCUMENTO, principio + ncs.map(bloque).join("") + FINAL + conMargenes);
 
   for (const pie of zip.file(/^word\/footer\d*\.xml$/)) {
     const xml = await pie.async("string");

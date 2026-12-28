@@ -48,8 +48,11 @@ it("las tablas del Access, en su orden; una acción sin tareas no lleva la suya"
 });
 
 it("cada una en su página, y sin el apartado de acciones si no lo lleva", async () => {
-  const { cuerpo, paginas } = await crear(nc(), nc({ titulo: "OTRA", acciones: null }));
+  const { xml, cuerpo, paginas } = await crear(nc(), nc({ titulo: "OTRA", acciones: null }));
   expect(paginas).toBe(2);
+  // El salto, en el primer párrafo de la segunda y pegado a la tabla de antes: suelto, dejaría una hoja en blanco.
+  expect(xml).toContain("</w:tbl><w:p><w:pPr><w:pageBreakBefore/></w:pPr></w:p>");
+  expect(xml).not.toContain('w:type="page"');
   expect(cuerpo.filter((x) => typeof x === "string")).toEqual(["NO CONFORMIDAD NC0001", "OTRA"]);
   expect(cuerpo.filter((x) => JSON.stringify(x).includes("Acciones Correctivas"))).toHaveLength(1);
 });
