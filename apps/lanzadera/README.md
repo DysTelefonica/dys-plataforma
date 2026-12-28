@@ -30,6 +30,17 @@ pnpm --filter lanzadera-web uat         # navegador real, después de build; inf
 
 La documentación del proyecto está en un repositorio privado.
 
+## Correos
+
+La web añade el mensaje a la cola común (`@dys/correos`) y no lo envía ella. Hoy hay uno: el aviso a quienes administran cuando una cuenta se bloquea por fallos de contraseña.
+
+| Variable               | Para qué                                                                                                                                     |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CORREO_DESTINATARIOS` | Solo con `reales` los correos van a sus destinatarios. Si falta o dice otra cosa, el aviso no se envía y queda dicho en el registro.          |
+| `CORREO_COPIA_OCULTA`  | Copia oculta de cada correo. Opcional.                                                                                                       |
+
+El rol de la aplicación necesita los permisos sobre la cola que da `config/permisos-rol.sql`. Sin ellos, la cuenta se bloquea igual y el fallo queda en el registro.
+
 ## `GET /api/marco`
 
 Solo lectura, para las demás aplicaciones del mismo dominio (las pide el navegador, a la raíz, con su sesión; en `paquetes/ui`, `consultarMarco`). Exige sesión: sin ella, el mismo 401 que `/api/me`. Responde con `Cache-Control: no-store` y solo con lo de la persona efectiva (en una suplantación, la vista):
