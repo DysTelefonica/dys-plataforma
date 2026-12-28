@@ -64,7 +64,11 @@ describe("el menú", () => {
         createElement(
           QueryClientProvider,
           { client: new QueryClient() },
-          createElement(Cabecera, { me: { ...me, suplantacion }, servicios }),
+          createElement(
+            MemoryRouter,
+            null,
+            createElement(Cabecera, { me: { ...me, suplantacion }, servicios }),
+          ),
         ),
       );
     expect(cabecera({ tablero: true, catalogo: false })).toMatch(

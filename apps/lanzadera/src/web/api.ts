@@ -4,9 +4,13 @@ import {
   conflictoPermisosSchema,
   type EnlaceAcceso,
   enlaceAccesoSchema,
+  type FichaPersona,
+  fichaPersonaSchema,
+  type Perfil,
   type PermisosMarcados,
   type PermisosPersona,
   type PersonaRegistrada,
+  perfilSchema,
   permisosGuardadosSchema,
   permisosPersonaSchema,
   personaRegistradaSchema,
@@ -86,6 +90,16 @@ function enviarJson(url: string, cuerpo: unknown): Promise<Response> {
 
 export async function fetchPersonas(): Promise<Persona[]> {
   return personasSchema.parse(await (await enviar("/api/personas")).json()).personas;
+}
+
+export async function fetchFicha(personaId: number): Promise<FichaPersona> {
+  return fichaPersonaSchema.parse(
+    await (await enviar(`/api/admin/personas/${personaId}/ficha`)).json(),
+  );
+}
+
+export async function fetchPerfil(): Promise<Perfil> {
+  return perfilSchema.parse(await (await enviar("/api/perfil")).json());
 }
 
 export async function fetchHistorial(deFondo = false): Promise<Historial> {

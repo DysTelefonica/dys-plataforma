@@ -14,6 +14,7 @@ import {
   ApiError,
   ConflictoPermisos,
   crearEnlaceAcceso,
+  fetchFicha,
   fetchPermisosPersona,
   fetchPersonas,
   guardarPermisos,
@@ -21,6 +22,8 @@ import {
   quitarPermisos,
   registrarPersona,
 } from "./api";
+import { anuncioDeResultados, filtrarPorNombre } from "./buscar";
+import { DatosFicha } from "./DatosFicha";
 import { Dialogo } from "./Dialogo";
 import { FormularioMotivo } from "./FormularioMotivo";
 import { Icon } from "./Icon";
@@ -309,7 +312,7 @@ function DialogoEnlace({
 }
 
 const CASILLAS: { clave: keyof PermisosMarcados; etiqueta: string }[] = [
-  { clave: "EsUsuarioAdministrador", etiqueta: "Administrador" },
+  { clave: "EsUsuarioAdministrador", etiqueta: "Tramita todas las funciones" },
   { clave: "EsUsuarioCalidad", etiqueta: "Calidad" },
   { clave: "EsUsuarioEconomia", etiqueta: "Economía" },
   { clave: "EsUsuarioSecretaria", etiqueta: "Secretaría" },
@@ -532,8 +535,51 @@ function DialogoPermisos({
   );
 }
 
+/** La ficha de una persona, de solo lectura: lo que el legacy guarda de ella. */
+function DialogoFicha({
+  persona,
+  onCerrar,
+}: {
+  persona: { id: number; nombre: string };
+  onCerrar: () => void;
+}) {
+  const ficha = useQuery({
+    queryKey: ["ficha", persona.id],
+    queryFn: () => fetchFicha(persona.id),
+    gcTime: 0,
+  });
+  return (
+    <Dialogo
+      icono="file"
+      titulo={`Ficha de ${persona.nombre}`}
+      descripcion="Los datos se muestran bloqueados para que no se puedan editar."
+      onCerrar={onCerrar}
+    >
+      <div className="db">
+        {ficha.isPending && <p className="hint">Cargando…</p>}
+        {ficha.isError && (
+          <p className="err" role="alert">
+            {mensajeDe(ficha.error, "No se ha podido cargar la ficha.")}
+          </p>
+        )}
+        {ficha.data && <DatosFicha ficha={ficha.data} />}
+      </div>
+      <div className="dfoot">
+        <button className="btn" type="button" onClick={onCerrar}>
+          Cerrar
+        </button>
+      </div>
+    </Dialogo>
+  );
+}
+
 function ListaPersonas({ yo }: { yo: number }) {
   const personas = useQuery({ queryKey: ["personas"], queryFn: fetchPersonas });
+  const idBusqueda = useId();
+  const campoBusqueda = useRef<HTMLInputElement>(null);
+  const [busqueda, setBusqueda] = useState("");
+  const [conFicha, setConFicha] = useState<{ id: number; nombre: string } | null>(null);
+  const visibles = personas.data ? filtrarPorNombre(personas.data, busqueda) : [];
   const [elegida, setElegida] = useState<Persona | null>(null);
   const [registrando, setRegistrando] = useState(false);
   const [conEnlace, setConEnlace] = useState<{ id: number; nombre: string } | null>(null);
@@ -563,93 +609,134 @@ function ListaPersonas({ yo }: { yo: number }) {
       )}
       {personas.data && (
         <section className="card panel" aria-label="Personas">
-          <div className="tblw">
-            <table className="tbl">
-              <caption className="sr">Personas con acceso a la Lanzadera</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Persona</th>
-                  <th scope="col">Cargo</th>
-                  <th scope="col">Rol</th>
-                  <th scope="col">
-                    <span className="sr">Acciones</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {personas.data.map((p) => (
-                  <tr key={p.id}>
-                    <td data-l="Persona">
-                      <div className="nm2">
-                        <span className={p.esAdmin ? "pav adm" : "pav"} aria-hidden="true">
-                          {iniciales(p.nombre)}
-                        </span>
-                        <span>
-                          <b>{p.nombre}</b>
-                          <small>{p.email}</small>
-                        </span>
-                      </div>
-                    </td>
-                    <td data-l="Cargo">{p.cargo}</td>
-                    <td data-l="Rol">
-                      {p.esAdmin ? (
-                        <span className="badge b-vio">Administrador</span>
-                      ) : (
-                        <span className="badge b-gry">Persona usuaria</span>
-                      )}
-                    </td>
-                    <td className="r" data-l="Acciones">
-                      {p.activa && !p.esAdmin && (
-                        <div className="vwrap">
-                          <button className="btn" type="button" onClick={() => setConPermisos(p)}>
-                            <Icon nombre="users" />
-                            Permisos
-                          </button>
-                        </div>
-                      )}
-                      {p.activa && (!p.esAdmin || p.id === yo) && (
-                        <div className="vwrap">
-                          <button className="btn" type="button" onClick={() => setConEnlace(p)}>
-                            <Icon nombre="lock" />
-                            Crear enlace de acceso
-                          </button>
-                        </div>
-                      )}
-                      {p.esAdmin ? (
-                        <div className="vwrap">
-                          <button
-                            className="btn ver"
-                            type="button"
-                            aria-disabled="true"
-                            aria-describedby={`no-${p.id}`}
-                          >
-                            <Icon nombre="lock" />
-                            Ver como {primerNombre(p.nombre)}
-                          </button>
-                          <p className="nobar" id={`no-${p.id}`}>
-                            <Icon nombre="info" tam="sm" />
-                            <span>
-                              No disponible: las personas administradoras no se pueden suplantar.
-                            </span>
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="vwrap">
-                          <button className="btn ver" type="button" onClick={() => setElegida(p)}>
-                            <Icon nombre="eye" />
-                            Ver como {primerNombre(p.nombre)}
-                          </button>
-                          <p className="hint">Solo lectura · quedará registrado con tu usuario</p>
-                        </div>
-                      )}
-                    </td>
+          <search className="busca">
+            <label htmlFor={idBusqueda}>Buscar por nombre</label>
+            <div className="busca-campo">
+              <Icon nombre="search" tam="sm" />
+              <input
+                id={idBusqueda}
+                ref={campoBusqueda}
+                type="text"
+                autoComplete="off"
+                aria-describedby={`${idBusqueda}-resultados`}
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+              />
+              {busqueda !== "" && (
+                <button
+                  className="iconbtn"
+                  type="button"
+                  onClick={() => {
+                    setBusqueda("");
+                    campoBusqueda.current?.focus();
+                  }}
+                >
+                  <Icon nombre="x" />
+                  <span className="sr">Borrar búsqueda</span>
+                </button>
+              )}
+            </div>
+            <p className="hint" role="status" id={`${idBusqueda}-resultados`}>
+              {anuncioDeResultados(visibles.length, busqueda)}
+            </p>
+          </search>
+          {visibles.length > 0 && (
+            <div className="tblw">
+              <table className="tbl">
+                <caption className="sr">Personas con acceso a la Lanzadera</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Persona</th>
+                    <th scope="col">Cargo</th>
+                    <th scope="col">Rol</th>
+                    <th scope="col">
+                      <span className="sr">Acciones</span>
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {visibles.map((p) => (
+                    <tr key={p.id}>
+                      <td data-l="Persona">
+                        <div className="nm2">
+                          <span className={p.esAdmin ? "pav adm" : "pav"} aria-hidden="true">
+                            {iniciales(p.nombre)}
+                          </span>
+                          <span>
+                            <b>{p.nombre}</b>
+                            <small>{p.email}</small>
+                          </span>
+                        </div>
+                      </td>
+                      <td data-l="Cargo">{p.cargo}</td>
+                      <td data-l="Rol">
+                        {p.esAdmin ? (
+                          <span className="badge b-vio">Administrador global</span>
+                        ) : (
+                          <span className="badge b-gry">Persona usuaria</span>
+                        )}
+                        {!p.activa && <span className="badge b-amb">Desactivada</span>}
+                      </td>
+                      <td className="r" data-l="Acciones">
+                        <div className="vwrap">
+                          <button className="btn" type="button" onClick={() => setConFicha(p)}>
+                            <Icon nombre="file" />
+                            Ficha<span className="sr"> de {p.nombre}</span>
+                          </button>
+                        </div>
+                        {p.activa && !p.esAdmin && (
+                          <div className="vwrap">
+                            <button className="btn" type="button" onClick={() => setConPermisos(p)}>
+                              <Icon nombre="users" />
+                              Permisos
+                            </button>
+                          </div>
+                        )}
+                        {p.activa && (!p.esAdmin || p.id === yo) && (
+                          <div className="vwrap">
+                            <button className="btn" type="button" onClick={() => setConEnlace(p)}>
+                              <Icon nombre="lock" />
+                              Crear enlace de acceso
+                            </button>
+                          </div>
+                        )}
+                        {p.esAdmin ? (
+                          <div className="vwrap">
+                            <button
+                              className="btn ver"
+                              type="button"
+                              aria-disabled="true"
+                              aria-describedby={`no-${p.id}`}
+                            >
+                              <Icon nombre="lock" />
+                              Ver como {primerNombre(p.nombre)}
+                            </button>
+                            <p className="nobar" id={`no-${p.id}`}>
+                              <Icon nombre="info" tam="sm" />
+                              <span>
+                                No disponible: las personas administradoras no se pueden suplantar.
+                              </span>
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="vwrap">
+                            <button className="btn ver" type="button" onClick={() => setElegida(p)}>
+                              <Icon nombre="eye" />
+                              Ver como {primerNombre(p.nombre)}
+                            </button>
+                            <p className="hint">Solo lectura · quedará registrado con tu usuario</p>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       )}
+      {conFicha && <DialogoFicha persona={conFicha} onCerrar={() => setConFicha(null)} />}
       {elegida && <DialogoVerComo persona={elegida} onCerrar={() => setElegida(null)} />}
       {registrando && (
         <DialogoRegistrar

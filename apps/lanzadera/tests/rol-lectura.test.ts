@@ -4,6 +4,7 @@ import { type Kysely, sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../src/server/app.js";
 import { createDb, type Database } from "../src/server/db.js";
+import { fichaDe, perfilDe } from "../src/server/ficha.js";
 import {
   administradoresLegacy,
   permisosLegacyDe,
@@ -73,6 +74,15 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     expect(await personaLegacyDe(lector, LUCIA)).toEqual({ activa: true, esAdministrador: false });
     expect(await personaLegacyDe(lector, MARTA)).toEqual({ activa: true, esAdministrador: true });
     expect(await administradoresLegacy(lector, [LUCIA, MARTA, JORGE])).toEqual(new Set([MARTA]));
+  });
+
+  it("la ficha y el perfil de una persona se leen con él", async () => {
+    const cuenta = { email: LUCIA, nombre: "Lucía" };
+    // Con una persona responsable, que se busca en otra consulta.
+    await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones SET jefedelusuario = 'red-de-nadie'
+      WHERE correousuario = ${LUCIA}`.execute(dueno);
+    expect(await fichaDe(lector, cuenta)).toEqual(await fichaDe(dueno, cuenta));
+    expect(await perfilDe(lector, cuenta)).toEqual(await perfilDe(dueno, cuenta));
   });
 
   it.each([

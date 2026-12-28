@@ -68,4 +68,46 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADA una administradora que ve la Lanzadera como una persona sin aplicaciones, CUANDO abre el botón, ENTONCES solo ofrece «Inicio de la Lanzadera»; y al salir, sin recargar, vuelven las suyas.",
   },
+  {
+    id: "UAT-12",
+    titulo: "Buscar personas por el nombre",
+    criterio:
+      "DADA una administradora en la lista de personas, CUANDO escribe parte de un nombre sin acentos o con otras mayúsculas, ENTONCES se listan las personas cuyo nombre lo contiene, también las desactivadas, y se anuncia cuántas hay.",
+  },
+  {
+    id: "UAT-13",
+    titulo: "Buscar sin resultados y borrar la búsqueda",
+    criterio:
+      "DADA una búsqueda que no coincide con nadie, CUANDO se escribe, ENTONCES se dice con claridad que no hay resultados; y al pulsar «Borrar búsqueda» vuelve la lista completa y el foco queda en el campo.",
+  },
+  {
+    id: "UAT-14",
+    titulo: "Ficha de una persona activa, desactivada y administradora",
+    criterio:
+      "DADA una administradora, CUANDO abre la ficha de una persona activa, de una desactivada y de otra administradora, ENTONCES ve en cada una sus datos de solo lectura, con «Sin datos» donde no hay valor, «Administrador global» solo en quien lo es (no en quien únicamente tramita todas las funciones de una aplicación) y sin datos propios de Access; y al cerrarla vuelve a la lista con el foco en el botón de esa persona.",
+  },
+  {
+    id: "UAT-15",
+    titulo: "Mi perfil",
+    criterio:
+      "DADA cualquier persona, CUANDO pulsa «Mi perfil» en la cabecera, ENTONCES ve sus datos, con «Administrador global» para la persona, y sus permisos en cada aplicación, con «Tramita todas las funciones» para el permiso de aplicación, todo bloqueado para que no se pueda editar.",
+  },
+  {
+    id: "UAT-16",
+    titulo: "Una persona no administradora no puede abrir la ficha de nadie",
+    criterio:
+      "DADA una persona que no es administradora global, también si tramita todas las funciones de una aplicación, CUANDO entra en la página de personas o pide la ficha de otra persona a la API, ENTONCES la página dice que es solo para personas administradoras y la API responde que no tiene permiso, sin enseñar ningún dato.",
+  },
+  {
+    id: "UAT-17",
+    titulo: "Mi perfil al ver como otra persona",
+    criterio:
+      "DADA una administradora que ve la Lanzadera como otra persona, CUANDO abre «Mi perfil», ENTONCES ve el perfil de esa persona; y al salir, sin recargar, el suyo.",
+  },
+  {
+    id: "UAT-18",
+    titulo: "Ficha y perfil en una pantalla estrecha",
+    criterio:
+      "DADA una pantalla estrecha, CUANDO se abre la ficha de una persona y la página «Mi perfil», ENTONCES el contenido cabe y la página no se desborda.",
+  },
 ];

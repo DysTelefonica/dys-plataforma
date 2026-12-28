@@ -108,6 +108,15 @@ export function Lateral({
         </SeccionLateral>
       )}
 
+      <SeccionLateral titulo="Mi cuenta" claseTitulo="grp" id="cuenta">
+        <li>
+          <NavLink to="/perfil">
+            <Icon nombre="users" />
+            <span className="nm">Mi perfil</span>
+          </NavLink>
+        </li>
+      </SeccionLateral>
+
       {me.esAdmin && (
         <SeccionLateral titulo="Administración" claseTitulo="grp" id="admin">
           <li>
