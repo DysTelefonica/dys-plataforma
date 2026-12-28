@@ -1,11 +1,11 @@
 import type { FastifyInstance } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
-import { buildApp } from "../src/server/app.js";
 import { loadDatabaseUrl } from "../src/server/config.js";
 import { createDb } from "../src/server/db.js";
 import { sembrar } from "../src/server/seed-datos.js";
 import {
   CREDENCIALES,
+  construirApp,
   contrasenaDe,
   contrasenaNueva,
   correoNuevo,
@@ -24,7 +24,7 @@ describe("S7 · el registro de la aplicación no contiene datos personales ni se
     const db = createDb(loadDatabaseUrl());
     await sembrar(db, CREDENCIALES);
     // El registro estructurado real, al máximo detalle, recogido en memoria.
-    app = await buildApp({
+    app = await construirApp({
       commit: "test",
       db,
       sessionSecret: SESSION_SECRET,
@@ -118,7 +118,7 @@ describe("S7 · el registro de la aplicación no contiene datos personales ni se
     const { lineas, logger } = registroEnMemoria("DEBUG");
     const db = createDb(loadDatabaseUrl());
     await sembrar(db, CREDENCIALES);
-    app = await buildApp({
+    app = await construirApp({
       commit: "test",
       db,
       sessionSecret: SESSION_SECRET,
@@ -190,7 +190,7 @@ describe("S7 · el registro de la aplicación no contiene datos personales ni se
       .select("id")
       .where("email", "=", MARTA)
       .executeTakeFirstOrThrow();
-    app = await buildApp({
+    app = await construirApp({
       commit: "test",
       db,
       sessionSecret: SESSION_SECRET,

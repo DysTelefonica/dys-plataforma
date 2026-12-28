@@ -27,7 +27,7 @@ it.each([
       });
       s.on("close", () => bien([...texto.matchAll(/HTTP\/1\.1 (\d+)/g)].map((m) => m[1] ?? "")));
       s.write(
-        `POST /api/auth/login HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\n${resto}`,
+        `POST /api/auth/login HTTP/1.1\r\nHost: x\r\nSec-Fetch-Site: same-origin\r\nContent-Type: application/json\r\n${resto}`,
       );
       // En la misma conexión: solo contesta si lo anterior se ha leído entero.
       s.write("GET /api/healthz HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n");

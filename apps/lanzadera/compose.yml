@@ -27,7 +27,7 @@ services:
       # Base desechable: migrate.js crea también la réplica de lanzadera_legacy (nunca en el PostgreSQL común).
       MIGRAR_REPLICA: "1"
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       db:
         condition: service_healthy

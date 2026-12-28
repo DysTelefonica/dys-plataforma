@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { type AjustesCorreo, leerAjustesCorreo } from "@dys/correos";
+import { exigirMismoOrigen } from "@dys/identidad/origen";
 import {
   createFastifyLogger,
   createLogger,
@@ -137,14 +138,9 @@ export async function buildApp({
   await app.register(fastifyCookie, { secret: sessionSecret });
 
   // Las demás aplicaciones viven en subdominios del mismo sitio, y SameSite no las distingue: una escritura que el
-  // navegador declara de otro origen se rechaza. Sin la cabecera (no es un navegador) no hay cookie que aprovechar.
-  app.addHook("onRequest", async (request, reply) => {
-    const origen = request.headers["sec-fetch-site"];
-    if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return;
-    if (origen !== undefined && origen !== "same-origin") {
-      return reply.code(403).send({ error: "Petición rechazada: viene de otro sitio." });
-    }
-  });
+  // navegador declara de otro origen se rechaza. Sin `Sec-Fetch-Site`, `Origin` tiene que ser el de la petición; sin
+  // ninguna de las dos, tampoco se admite. Va antes de todo lo que escribe: un rechazo no deja rastro en la base.
+  app.addHook("onRequest", exigirMismoOrigen);
 
   const deps = { db, ahora, plazos: plazosSesion, correo: { ajustes: correo, log: logger } };
   // El control de suplantación va antes que cualquier ruta o plugin: sus hooks solo alcanzan lo registrado después.

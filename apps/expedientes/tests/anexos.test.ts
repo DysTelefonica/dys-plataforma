@@ -1,9 +1,12 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { request as httpRequest } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   adaptadorAnexosFs,
   ErrorAlmacenAnexos,
+  type OpcionesGuardar,
   type PuertoAlmacenAnexos,
 } from "@dys/almacen-ficheros";
 import type { FastifyInstance } from "fastify";
@@ -42,7 +45,19 @@ let stderr: string[];
 let avisos: number[];
 
 /** Fallos y ganchos que un test inyecta en el almacén real. */
-const fallo = { leer: false, guardar: false, borrar: false };
+const fallo = {
+  leer: false,
+  guardar: false,
+  borrar: false,
+  /** El renombrado final (`confirmar`) falla. */
+  confirmar: false,
+  /** Sustituye el plazo sin datos que pide la ruta, para no esperar un minuto. */
+  sinDatosMs: undefined as number | undefined,
+  /** Se ejecuta justo antes de borrar un fichero. */
+  alBorrar: undefined as (() => Promise<void>) | undefined,
+};
+/** Las opciones con que la ruta pidió recibir cada cuerpo. */
+const recibidas: OpcionesGuardar[] = [];
 
 const TRAMITADORA1_ID = { id: 0, lanzadera: 0 };
 const ADMIN1_ID = { id: 0, lanzadera: 0 };
@@ -100,6 +115,115 @@ const fechaUltimoCambio = async (id: number) =>
   ).rows[0]?.f;
 const eventos = (lineas: string[]) => lineas.map((l) => JSON.parse(l) as StructuredLogEvent);
 
+type Subida = {
+  escribir: (trozo: string | Buffer) => Promise<void>;
+  terminar: (trozo?: string | Buffer) => void;
+  cortar: () => void;
+  respuesta: Promise<{ estado: number; cuerpo: string }>;
+};
+const subidas: Subida[] = [];
+
+/** Una subida por un socket de verdad, para dejarla a medias: `inject` entrega el cuerpo entero de golpe. */
+async function abrirSubida(
+  id: number | string,
+  nombre: string,
+  { longitud, headers = cookie }: { longitud?: number; headers?: Record<string, string> } = {},
+): Promise<Subida> {
+  if (!app.server.listening) await app.listen({ port: 0, host: "127.0.0.1" });
+  const { port } = app.server.address() as AddressInfo;
+  const peticion = httpRequest({
+    host: "127.0.0.1",
+    port,
+    method: "POST",
+    path: `${url(id)}?nombre=${encodeURIComponent(nombre)}`,
+    headers: {
+      ...headers,
+      "content-type": "application/octet-stream",
+      ...(longitud !== undefined && { "content-length": String(longitud) }),
+    },
+  });
+  const respuesta = new Promise<{ estado: number; cuerpo: string }>((resolve, reject) => {
+    peticion.on("response", (r) => {
+      const trozos: Buffer[] = [];
+      r.on("data", (t: Buffer) => trozos.push(t));
+      r.on("end", () =>
+        resolve({ estado: r.statusCode ?? 0, cuerpo: Buffer.concat(trozos).toString("utf8") }),
+      );
+      r.on("error", reject);
+    });
+    peticion.on("error", reject);
+  });
+  respuesta.catch(() => undefined); // una subida que se corta a propósito no es un rechazo sin atender
+  peticion.flushHeaders();
+  const subida: Subida = {
+    escribir: (trozo) =>
+      new Promise<void>((ok, ko) => peticion.write(trozo, (e) => (e ? ko(e) : ok()))),
+    terminar: (trozo) => void peticion.end(trozo),
+    cortar: () => void peticion.destroy(),
+    respuesta,
+  };
+  subidas.push(subida);
+  return subida;
+}
+
+const esperar = async (cumple: () => Promise<boolean>, que: string, ms = 5_000) => {
+  const limite = Date.now() + ms;
+  while (!(await cumple())) {
+    if (Date.now() > limite) throw new Error(`No llegó a ocurrir: ${que}`);
+    await new Promise((r) => setTimeout(r, 25));
+  }
+};
+/** Falla con un mensaje claro, en vez de quedarse colgada, si lo que se espera no termina. */
+const en = <T>(ms: number, promesa: Promise<T>, que: string): Promise<T> =>
+  Promise.race([
+    promesa,
+    new Promise<never>((_, ko) =>
+      setTimeout(() => ko(new Error(`Sigue esperando tras ${ms} ms: ${que}`)), ms).unref(),
+    ),
+  ]);
+/** El evento de auditoría de una subida rechazada (llega aunque el cliente ya no esté para recibir la respuesta). */
+async function esperarAuditoriaDeFallo(): Promise<StructuredLogEvent> {
+  let encontrado: StructuredLogEvent | undefined;
+  await esperar(async () => {
+    encontrado = eventos(stdout.concat(stderr)).find(
+      (x) => x.event?.action === "anexo.add" && x.event?.outcome === "failure",
+    );
+    return encontrado !== undefined;
+  }, "la auditoría del fallo");
+  return encontrado as StructuredLogEvent;
+}
+const temporales = async (id: number) =>
+  (await ficheros(id)).filter((f) => f.startsWith(".") && f.endsWith(".tmp"));
+const sesionesInactivas = async () =>
+  Number(
+    (
+      await sql<{ n: string }>`SELECT count(*) AS n FROM pg_stat_activity
+        WHERE datname = current_database() AND state LIKE 'idle in transaction%'`.execute(bd.db)
+    ).rows[0]?.n,
+  );
+/** `true` si la fila del expediente se puede bloquear ahora mismo: nadie la retiene. */
+async function bloqueoLibre(id: number): Promise<boolean> {
+  try {
+    await bd.db.transaction().execute(async (trx) => {
+      await sql`SELECT 1 FROM expedientes_legacy.tbexpedientes
+        WHERE idexpediente = ${id} FOR NO KEY UPDATE NOWAIT`.execute(trx);
+    });
+    return true;
+  } catch (error) {
+    if ((error as { code?: string }).code === "55P03") return false;
+    throw error;
+  }
+}
+/** Un fallo al confirmar (commit), no al insertar: el trigger se evalúa al final de la transacción. */
+async function fallarAlConfirmar() {
+  await sql`CREATE OR REPLACE FUNCTION expedientes_legacy.anx_fallo() RETURNS trigger
+    LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'fallo al confirmar'; END $$`.execute(bd.db);
+  await sql`CREATE CONSTRAINT TRIGGER anx_fallo AFTER INSERT ON expedientes_legacy.tbexpedientesanexos
+    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION expedientes_legacy.anx_fallo()`.execute(
+    bd.db,
+  );
+}
+
 /** Un anexo ya existente (fila y fichero), como los que dejó el Access. */
 async function sembrarAnexo(id: number, nombre: string, contenido: string | null = "viejo") {
   const { rows } = await sql<{
@@ -127,7 +251,29 @@ function almacenConFallos(real: PuertoAlmacenAnexos): PuertoAlmacenAnexos {
       }
       return real.guardar(c, contenido, opciones);
     },
+    async recibir(c, contenido, opciones) {
+      recibidas.push({ ...opciones });
+      if (fallo.guardar) {
+        contenido.resume();
+        throw new ErrorAlmacenAnexos("error-escritura", "disco lleno");
+      }
+      const recepcion = await real.recibir(c, contenido, {
+        ...opciones,
+        ...(fallo.sinDatosMs !== undefined && { sinDatosMs: fallo.sinDatosMs }),
+      });
+      return {
+        bytes: recepcion.bytes,
+        descartar: () => recepcion.descartar(),
+        async confirmar() {
+          if (fallo.confirmar) {
+            throw new ErrorAlmacenAnexos("error-escritura", "no se puede renombrar");
+          }
+          await recepcion.confirmar();
+        },
+      };
+    },
     async borrar(c) {
+      await fallo.alBorrar?.();
       if (fallo.borrar) throw new ErrorAlmacenAnexos("error-escritura", "no se puede borrar");
       await real.borrar(c);
     },
@@ -191,6 +337,10 @@ beforeEach(async () => {
   }
   fallo.guardar = false;
   fallo.borrar = false;
+  fallo.confirmar = false;
+  fallo.sinDatosMs = undefined;
+  fallo.alBorrar = undefined;
+  recibidas.length = 0;
   stdout = [];
   stderr = [];
   avisos = [];
@@ -199,6 +349,7 @@ beforeEach(async () => {
   cookie = await sesionDe(app, TRAMITADORA);
 });
 afterEach(async () => {
+  for (const subida of subidas.splice(0)) subida.cortar();
   await sql`DROP TRIGGER IF EXISTS anx_fallo ON expedientes_legacy.tbexpedientesanexos`.execute(
     bd.db,
   );
@@ -435,7 +586,7 @@ describe("añadir (RegistrarAnexo)", () => {
     expect(res.statusCode).toBe(500);
     expect(await filas(EXP)).toEqual([]);
     expect(await ficheros(EXP)).toEqual([]);
-    expect(await readdir(raiz)).toEqual([]); // la fila va primero: ni siquiera se crea la carpeta
+    // El cuerpo se recibe antes que la fila: la carpeta puede existir, pero sin ficheros ni temporales (arriba).
   });
 
   it("si el INSERT falla, un fichero sin fila que ya estuviera ahí no se toca", async () => {
@@ -642,7 +793,7 @@ describe("eliminar (EliminarAnexo)", () => {
     expect(await ultimoCambio()).toHaveLength(1);
     const e = eventos(stderr).find((x) => x.event?.code === "anexos.fichero_huerfano");
     expect(e?.log.level).toBe("ERROR");
-    expect(e?.details).toMatchObject({ clave: "ANEXOS/09511/Informe año.pdf" });
+    expect(e?.details).toMatchObject({ fichero: "ANEXOS/09511/Informe año.pdf" });
     const auditoria = eventos(stdout.concat(stderr)).find(
       (x) => x.event?.action === "anexo.delete" && x.event?.outcome === "failure",
     );
@@ -782,5 +933,260 @@ describe("lo que ya existía sigue igual", () => {
     expect(res.statusCode, res.body).toBe(200);
     expect(res.json().id).toBe(EXP);
     expect(Object.keys(res.json())).not.toContain("anexos");
+  });
+});
+
+describe("recepción del cuerpo antes de la transacción", () => {
+  it("una subida a medias no retiene el bloqueo de la fila ni una conexión: otras peticiones del mismo expediente terminan entretanto", async () => {
+    const lenta = await abrirSubida(EXP, "lenta.pdf");
+    await lenta.escribir("primera parte, ");
+    await esperar(async () => (await temporales(EXP)).length === 1, "llega al temporal");
+    expect(await bloqueoLibre(EXP), "la fila del expediente sigue bloqueada").toBe(true);
+    expect(await sesionesInactivas(), "hay una transacción abierta esperando el cuerpo").toBe(0);
+    const otra = await en(
+      5_000,
+      subir(EXP, "otra.pdf", "otra"),
+      "otra subida del mismo expediente",
+    );
+    expect(otra.statusCode, otra.body).toBe(201);
+    const id = await sembrarAnexo(EXP, "para-borrar.pdf");
+    expect((await en(5_000, borrar(EXP, id), "eliminar un anexo")).statusCode).toBe(200);
+
+    lenta.terminar("y el final");
+    expect(await lenta.respuesta).toMatchObject({ estado: 201 });
+    expect(await readFile(join(carpeta(EXP), "lenta.pdf"), "utf8")).toBe(
+      "primera parte, y el final",
+    );
+    expect(await ficheros(EXP)).toEqual(["lenta.pdf", "otra.pdf"]);
+  });
+
+  it("más subidas a medias que conexiones tiene el pool no la agotan: el expediente se sigue sirviendo", async () => {
+    const nombres = Array.from({ length: 12 }, (_, i) => `parcial${i}.pdf`);
+    const abiertas = await Promise.all(nombres.map((n) => abrirSubida(EXP, n)));
+    await Promise.all(abiertas.map((s, i) => s.escribir(`trozo ${i}`)));
+    await esperar(async () => (await temporales(EXP)).length === 12, "los doce temporales");
+    const lista = await en(5_000, listar(EXP), "listar los anexos");
+    expect(lista.statusCode, lista.body).toBe(200);
+    for (const s of abiertas) s.terminar("!");
+    for (const s of abiertas) {
+      expect(await en(10_000, s.respuesta, "terminar")).toMatchObject({ estado: 201 });
+    }
+    expect(await ficheros(EXP)).toEqual([...nombres].sort());
+    expect(await filas(EXP)).toHaveLength(12);
+  });
+
+  it("dos subidas simultáneas del mismo nombre: una gana (201), la otra 409, y lo guardado es lo de la ganadora", async () => {
+    const a = await abrirSubida(EXP, "misma.pdf");
+    const b = await abrirSubida(EXP, "misma.pdf");
+    await a.escribir("AAAA");
+    await b.escribir("BBBB");
+    await esperar(async () => (await temporales(EXP)).length === 2, "los dos temporales");
+    a.terminar("-a");
+    b.terminar("-b");
+    const [ra, rb] = await Promise.all([a.respuesta, b.respuesta]);
+    expect([ra.estado, rb.estado].sort()).toEqual([201, 409]);
+    expect(JSON.parse((ra.estado === 409 ? ra : rb).cuerpo)).toEqual({
+      error: MENSAJES_ANEXOS.repetido,
+    });
+    expect(await readFile(join(carpeta(EXP), "misma.pdf"), "utf8")).toBe(
+      ra.estado === 201 ? "AAAA-a" : "BBBB-b",
+    );
+    expect(await ficheros(EXP)).toEqual(["misma.pdf"]);
+    expect(await filas(EXP)).toHaveLength(1);
+  });
+
+  describe("las negativas que se dan antes de leer el cuerpo siguen dándose antes de recibirlo", () => {
+    const casos: [string, () => Promise<Subida>, number, string][] = [
+      [
+        "expediente inexistente",
+        () => abrirSubida(99999, "a.pdf", { longitud: 1000 }),
+        404,
+        "Expediente no encontrado.",
+      ],
+      [
+        "nombre repetido",
+        async () => {
+          await sembrarAnexo(EXP, "ya.pdf", null);
+          return abrirSubida(EXP, "YA.pdf", { longitud: 1000 });
+        },
+        409,
+        MENSAJES_ANEXOS.repetido,
+      ],
+      [
+        "perfil sin permiso",
+        async () =>
+          abrirSubida(EXP, "a.pdf", { longitud: 1000, headers: await sesionDe(app, CONSULTA) }),
+        403,
+        MENSAJES_ANEXOS.soloPerfil,
+      ],
+      [
+        "nombre no válido",
+        () => abrirSubida(EXP, "a.exe", { longitud: 1000 }),
+        400,
+        MENSAJES_ANEXOS.extension,
+      ],
+      [
+        "tamaño declarado excesivo",
+        () => abrirSubida(EXP, "a.pdf", { longitud: MAX_BYTES + 1 }),
+        413,
+        MENSAJES_ANEXOS.demasiadoGrande(MAX_BYTES),
+      ],
+    ];
+    it.each(casos)(
+      "%s: responde sin que llegue el cuerpo y sin tocar el almacén",
+      async (_titulo, abrir, estado, mensaje) => {
+        const subida = await abrir();
+        const res = await en(5_000, subida.respuesta, "la respuesta, sin haber mandado el cuerpo");
+        expect(res.estado).toBe(estado);
+        expect(JSON.parse(res.cuerpo)).toEqual({ error: mensaje });
+        expect(await readdir(raiz)).toEqual([]);
+      },
+    );
+  });
+
+  describe("lo que cambia entre la comprobación previa y la transacción se vuelve a comprobar", () => {
+    it("otro front añade el mismo nombre mientras llega el cuerpo: 409, sin tocar su fichero y sin temporal", async () => {
+      const lenta = await abrirSubida(EXP, "carrera.pdf");
+      await lenta.escribir("MIO");
+      await esperar(async () => (await temporales(EXP)).length === 1, "llega al temporal");
+      await en(
+        3_000,
+        sembrarAnexo(EXP, "carrera.pdf", "AJENO"),
+        "otro front añade el mismo nombre",
+      );
+      lenta.terminar("-tarde");
+      const res = await lenta.respuesta;
+      expect(res.estado).toBe(409);
+      expect(JSON.parse(res.cuerpo)).toEqual({ error: MENSAJES_ANEXOS.repetido });
+      expect(await ficheros(EXP)).toEqual(["carrera.pdf"]);
+      expect(await readFile(join(carpeta(EXP), "carrera.pdf"), "utf8")).toBe("AJENO");
+      expect(await filas(EXP)).toHaveLength(1);
+    });
+
+    it("el expediente desaparece mientras llega el cuerpo: 404, sin fila, fichero ni temporal", async () => {
+      const lenta = await abrirSubida(VACIO, "tarde.pdf");
+      await lenta.escribir("MIO");
+      await esperar(async () => (await temporales(VACIO)).length === 1, "llega al temporal");
+      await en(
+        3_000,
+        sql`DELETE FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ${VACIO}`.execute(
+          bd.db,
+        ),
+        "borrar el expediente",
+      );
+      lenta.terminar("-tarde");
+      const res = await lenta.respuesta;
+      expect(res.estado).toBe(404);
+      expect(await filas(VACIO)).toEqual([]);
+      expect(await ficheros(VACIO)).toEqual([]);
+    });
+  });
+
+  describe("cualquier fallo deja sin fila, sin fichero y sin temporal, y con lo anterior en su sitio", () => {
+    const sinRastro = async () => {
+      expect(await filas(EXP)).toEqual([]);
+      expect(await temporales(EXP)).toEqual([]);
+      expect(await bloqueoLibre(EXP)).toBe(true);
+      expect(await sesionesInactivas()).toBe(0);
+    };
+    const liberado = async () => (await bloqueoLibre(EXP)) && (await sesionesInactivas()) === 0;
+
+    it("el cliente se desconecta a mitad del cuerpo", async () => {
+      const lenta = await abrirSubida(EXP, "cortada.pdf");
+      await lenta.escribir("a medias");
+      await esperar(async () => (await temporales(EXP)).length === 1, "llega al temporal");
+      lenta.cortar();
+      await esperar(async () => (await temporales(EXP)).length === 0, "se retira el temporal");
+      await esperar(liberado, "se libera todo");
+      await sinRastro();
+      expect(await ficheros(EXP)).toEqual([]);
+    });
+
+    it("el cuerpo supera el máximo sin haberlo declarado: se abandona (413 en la auditoría) y lo anterior sigue ahí", async () => {
+      await mkdir(carpeta(EXP), { recursive: true });
+      await writeFile(join(carpeta(EXP), "huerfano.pdf"), "huérfano");
+      // Sin Content-Length (por trozos): solo el límite del flujo puede pararla.
+      const grande = await abrirSubida(EXP, "huerfano.pdf");
+      await grande.escribir(Buffer.alloc(600));
+      await esperar(async () => (await temporales(EXP)).length === 1, "llega al temporal");
+      await grande.escribir(Buffer.alloc(600)).catch(() => undefined);
+      expect((await esperarAuditoriaDeFallo()).details).toMatchObject({ status_code: 413 });
+      await esperar(async () => (await temporales(EXP)).length === 0, "se retira el temporal");
+      await esperar(liberado, "se libera todo");
+      await sinRastro();
+      expect(await ficheros(EXP)).toEqual(["huerfano.pdf"]);
+      expect(await readFile(join(carpeta(EXP), "huerfano.pdf"), "utf8")).toBe("huérfano");
+    });
+
+    it("falla el renombrado final: 502, y el fichero sin fila que ya estaba no se toca", async () => {
+      await mkdir(carpeta(EXP), { recursive: true });
+      await writeFile(join(carpeta(EXP), "huerfano.pdf"), "huérfano");
+      fallo.confirmar = true;
+      const res = await subir(EXP, "huerfano.pdf", "nuevo");
+      expect(res.statusCode, res.body).toBe(502);
+      expect(res.json()).toEqual({ error: MENSAJES_ANEXOS.noGuardado });
+      await sinRastro();
+      expect(await ficheros(EXP)).toEqual(["huerfano.pdf"]);
+      expect(await readFile(join(carpeta(EXP), "huerfano.pdf"), "utf8")).toBe("huérfano");
+    });
+
+    it("falla el INSERT con el cuerpo ya recibido: 500, sin temporal", async () => {
+      await sql`CREATE OR REPLACE FUNCTION expedientes_legacy.anx_fallo() RETURNS trigger
+        LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'fallo de prueba'; END $$`.execute(bd.db);
+      await sql`CREATE TRIGGER anx_fallo BEFORE INSERT ON expedientes_legacy.tbexpedientesanexos
+        FOR EACH ROW EXECUTE FUNCTION expedientes_legacy.anx_fallo()`.execute(bd.db);
+      expect((await subir(EXP, "a.pdf")).statusCode).toBe(500);
+      await sinRastro();
+      expect(await ficheros(EXP)).toEqual([]);
+    });
+
+    it("falla la confirmación después del renombrado: el fichero se retira con el expediente bloqueado, para no borrar el de otra subida", async () => {
+      await fallarAlConfirmar();
+      let bloqueadoAlBorrar: boolean | undefined;
+      fallo.alBorrar = async () => {
+        bloqueadoAlBorrar = !(await bloqueoLibre(EXP));
+      };
+      expect((await subir(EXP, "a.pdf")).statusCode).toBe(500);
+      expect(bloqueadoAlBorrar).toBe(true);
+      await sinRastro();
+      expect(await ficheros(EXP)).toEqual([]);
+    });
+  });
+
+  describe("una subida que no manda nada no se queda esperando para siempre", () => {
+    it("la ruta pide un plazo sin datos finito y suficiente para una línea lenta", async () => {
+      expect((await subir(EXP, "a.pdf")).statusCode).toBe(201);
+      expect(recibidas).toHaveLength(1);
+      expect(recibidas[0]).toMatchObject({ sobrescribir: true, maxBytes: MAX_BYTES });
+      expect(recibidas[0]?.sinDatosMs).toBeGreaterThanOrEqual(10_000);
+      expect(recibidas[0]?.sinDatosMs).toBeLessThanOrEqual(300_000);
+    });
+
+    it("pasado el plazo sin recibir nada se abandona: sin fila, sin temporal y con todo liberado", async () => {
+      fallo.sinDatosMs = 300;
+      const parada = await abrirSubida(EXP, "parada.pdf");
+      await parada.escribir("y no sigo");
+      await esperar(async () => (await temporales(EXP)).length === 1, "llega al temporal");
+      await esperar(async () => (await temporales(EXP)).length === 0, "se abandona la subida");
+      await esperar(
+        async () => (await bloqueoLibre(EXP)) && (await sesionesInactivas()) === 0,
+        "se libera todo",
+      );
+      expect(await filas(EXP)).toEqual([]);
+      expect(await ficheros(EXP)).toEqual([]);
+      expect((await esperarAuditoriaDeFallo()).details).toMatchObject({ status_code: 408 });
+    });
+
+    it("una subida lenta pero continua no se corta", async () => {
+      fallo.sinDatosMs = 400;
+      const lenta = await abrirSubida(EXP, "lenta.pdf");
+      for (const trozo of ["a", "b", "c", "d", "e"]) {
+        await lenta.escribir(trozo);
+        await new Promise((r) => setTimeout(r, 150));
+      }
+      lenta.terminar();
+      expect(await lenta.respuesta).toMatchObject({ estado: 201 });
+      expect(await readFile(join(carpeta(EXP), "lenta.pdf"), "utf8")).toBe("abcde");
+    });
   });
 });

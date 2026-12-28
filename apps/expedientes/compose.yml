@@ -30,7 +30,7 @@ services:
       # Base local desechable: la entrada construye también la réplica de expedientes_legacy.
       MIGRAR_REPLICA: "1"
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       db:
         condition: service_healthy
