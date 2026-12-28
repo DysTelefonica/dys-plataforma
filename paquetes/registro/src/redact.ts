@@ -22,6 +22,9 @@ const SENSITIVE_KEY_EXACT = new Set([
   "apikey",
   "x_api_key",
   "x_lanzadera_pase",
+  "clave",
+  "clave_privada",
+  "pase",
   "session",
   "session_id",
   "session_secret",
@@ -66,8 +69,12 @@ const SENSITIVE_KEY_TOKENS = new Set([
   "telefono",
 ]);
 
+// Solo `contrasena` y `clave_privada` se buscan dentro del nombre. `clave` y `pase` solo cuando son el nombre entero:
+// `clave_ajena` o `pases_dia` son campos de negocio y no se ocultan.
 const SENSITIVE_KEY_SUBSTRINGS = [
   "password",
+  "contrasena",
+  "clave_privada",
   "passwd",
   "secret",
   "token",
@@ -88,7 +95,7 @@ const SENSITIVE_KEY_SUBSTRINGS = [
 ];
 
 const BEARER_OR_BASIC_RE = /\b(Bearer|Basic)\s+[A-Za-z0-9\-._~+/]+=*/gi;
-const JWT_RE = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g;
+const JWT_RE = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}(?![A-Za-z0-9_-])/g;
 const CONN_STRING_CRED_RE =
   /\b(postgres(?:ql)?|mysql|redis|amqp|https?):\/\/([^:\s/@]+):([^@\s/]+)@/gi;
 const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
@@ -96,6 +103,8 @@ const UNICODE_LINE_SEP_RE = /[\u2028\u2029]/g;
 
 function normalizeKey(key: string): string {
   return key
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_")
