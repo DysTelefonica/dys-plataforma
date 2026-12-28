@@ -314,7 +314,9 @@ caso("UAT-84", async ({ browser }) => {
   }[];
   expect(lista.map((t) => t.id)).not.toContain(id);
   // Repetirlo no es un error, y la fila queda: retirada, no borrada.
-  const otra = await contexto.request.post(`/api/tokens/${id}/retirar`);
+  const otra = await contexto.request.post(`/api/tokens/${id}/retirar`, {
+    headers: { "sec-fetch-site": "same-origin" },
+  });
   expect(otra.status()).toBe(204);
   expect(
     sql(
@@ -383,6 +385,7 @@ caso("UAT-87", async ({ browser }) => {
   await expect(menu(pagina).getByRole("link", { name: "Tokens" })).toBeVisible();
 
   const inicio = await contexto.request.post("/api/suplantacion", {
+    headers: { "sec-fetch-site": "same-origin" },
     data: { sujetoId: persona.id, motivo: MOTIVO, minutos: 15 },
   });
   expect(inicio.status()).toBe(201);
@@ -397,7 +400,9 @@ caso("UAT-87", async ({ browser }) => {
   }
   expect((await (await contexto.request.get("/api/me")).json()).tokens).toBe(false);
 
-  const salida = await contexto.request.post("/api/suplantacion/salir");
+  const salida = await contexto.request.post("/api/suplantacion/salir", {
+    headers: { "sec-fetch-site": "same-origin" },
+  });
   expect(salida.status()).toBe(200);
   await pagina.goto("/");
   await expect(menu(pagina).getByRole("link", { name: "Tokens" })).toBeVisible();
