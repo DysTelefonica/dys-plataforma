@@ -21,6 +21,7 @@ const app = await buildApp({
   commit: config.commit,
   tokensPersonas: config.tokensPersonas,
   tokensAmbitosApagados: config.tokensAmbitosApagados,
+  tokensVersionMinima: config.tokensVersionMinima,
   db: createDb(config.databaseUrl, { logger }),
   sessionSecret: config.sessionSecret,
   webRoot,

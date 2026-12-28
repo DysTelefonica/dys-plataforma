@@ -158,6 +158,23 @@ const tokensAmbitosApagadosSchema = z
     return [...new Set(partes)];
   });
 
+/**
+ * La versión mínima de la CLI que dice `/api/token/yo`, como `1.2.3`. Con una anterior, la CLI no envía cambios y
+ * explica cómo actualizarse. Vacía o sin definir: `0.0.0`, que no exige nada.
+ */
+const tokensVersionMinimaSchema = z
+  .string()
+  .optional()
+  .transform((valor, ctx): string => {
+    const texto = valor?.trim();
+    if (!texto) return "0.0.0";
+    if (!/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(texto)) {
+      ctx.addIssue({ code: "custom", message: "TOKENS_VERSION_MINIMA: una versión como 1.2.3" });
+      return z.NEVER;
+    }
+    return texto;
+  });
+
 /** Minutos enteros, o el valor por defecto. Al menos 15: la última actividad se guarda con 5 minutos de margen. */
 const minutos = (porDefecto: number) =>
   z.coerce.number().int().min(15).max(1440).default(porDefecto);
@@ -176,6 +193,7 @@ const envSchema = z.object({
   APLICACIONES_WEB: aplicacionesWebSchema,
   TOKENS_PERSONAS: tokensPersonasSchema,
   TOKENS_AMBITOS_APAGADOS: tokensAmbitosApagadosSchema,
+  TOKENS_VERSION_MINIMA: tokensVersionMinimaSchema,
   ENTORNO_PRUEBAS: z.enum(["0", "1"]).default("0"),
   PORT: z.coerce.number().int().min(1).max(65535).default(8000),
   SESION_INACTIVIDAD_MINUTOS: minutos(60),
@@ -203,6 +221,8 @@ export type Config = {
   tokensPersonas: number[];
   /** Partes de ámbitos (`aplicacion.parte`) que esta instalación no ofrece. */
   tokensAmbitosApagados: string[];
+  /** La versión mínima de la CLI que se anuncia con los tokens. */
+  tokensVersionMinima: string;
   plazosSesion: PlazosSesion;
   /** `CORREO_COPIA_OCULTA` y `CORREO_DESTINATARIOS`: solo con «reales» los correos van a sus destinatarios. */
   correo: AjustesCorreo;
@@ -247,6 +267,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     carpetaClavesPase: parsed.PASE_CLAVES || undefined,
     tokensPersonas: parsed.TOKENS_PERSONAS,
     tokensAmbitosApagados: parsed.TOKENS_AMBITOS_APAGADOS,
+    tokensVersionMinima: parsed.TOKENS_VERSION_MINIMA,
     correo: leerAjustesCorreo(env),
     enlaceCorreo:
       parsed.ENLACE_POR_CORREO === "si" && parsed.DIRECCION_PUBLICA

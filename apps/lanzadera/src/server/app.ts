@@ -17,6 +17,11 @@ import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyPluginAsync, LogController } from "fastify";
 import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
+import {
+  APLICACIONES_CON_TOKEN,
+  type AplicacionConToken,
+  validarAplicacionesConToken,
+} from "./aplicaciones-con-token.js";
 import { crearBloqueoPorDireccion, crearLimiteIp, type Entorno, registrarAuth } from "./auth.js";
 import { registrarAvisoDeErrores } from "./aviso-errores.js";
 import { registrarContrasena } from "./contrasena.js";
@@ -37,6 +42,7 @@ import { registrarSuplantacion } from "./rutas-suplantacion.js";
 import { registrarTokens } from "./rutas-tokens.js";
 import { PLAZOS_POR_DEFECTO, type PlazosSesion } from "./sesiones.js";
 import { type Identidad, registrarControlSuplantacion } from "./suplantacion.js";
+import { crearUsoTokens, registrarTokenYo } from "./uso-tokens.js";
 
 export type AppOptions = {
   commit: string;
@@ -65,6 +71,10 @@ export type AppOptions = {
   tokensPersonas?: readonly number[];
   /** Partes de ámbitos (`aplicacion.parte`) que esta instalación apaga: salen con «Todavía no» y se rechazan. */
   tokensAmbitosApagados?: readonly string[];
+  /** Aplicaciones que admiten tokens. Por defecto, la lista del código, que hoy está vacía; las pruebas pasan la suya. */
+  aplicacionesConToken?: readonly AplicacionConToken[];
+  /** La versión mínima de la CLI que dice `/api/token/yo`; sin ella, `0.0.0`. */
+  tokensVersionMinima?: string;
   /** Plugins extra, registrados tras el control de suplantación. Hoy solo los usan las pruebas. */
   plugins?: FastifyPluginAsync[];
   /** Registro estructurado de `@dys/registro`; por defecto, a la salida estándar y desactivado en las pruebas. Las pruebas del registro lo capturan con él. */
@@ -97,6 +107,8 @@ export async function buildApp({
   clavesPase,
   tokensPersonas = [],
   tokensAmbitosApagados = [],
+  aplicacionesConToken = APLICACIONES_CON_TOKEN,
+  tokensVersionMinima = "0.0.0",
   plugins = [],
   logger = createLogger({
     serviceName: "lanzadera-web",
@@ -152,6 +164,14 @@ export async function buildApp({
   app.addHook("onRequest", exigirMismoOrigen);
 
   const deps = { db, ahora, plazos: plazosSesion, correo: { ajustes: correo, log: logger } };
+  const conTokens = new Set(tokensPersonas);
+  // Antes que el control de suplantación y que cualquier ruta: la credencial de token se mira en todas.
+  const usoTokens = crearUsoTokens(app, deps, {
+    personas: conTokens,
+    apagadas: new Set(tokensAmbitosApagados),
+    aplicaciones: validarAplicacionesConToken(aplicacionesConToken),
+    versionMinima: tokensVersionMinima,
+  });
   // El control de suplantación va antes que cualquier ruta o plugin: sus hooks solo alcanzan lo registrado después.
   registrarControlSuplantacion(app, deps);
 
@@ -159,7 +179,6 @@ export async function buildApp({
   // Los fallos por IP son los mismos para el login y para el uso de un enlace de acceso.
   const limite = crearLimiteIp();
   const bloqueo = crearBloqueoPorDireccion();
-  const conTokens = new Set(tokensPersonas);
   registrarAuth(app, deps, entorno, limite, bloqueo, conTokens);
   registrarOlvido(app, deps, enlaceCorreo, trabajos);
   registrarPersonas(app, deps, limite, bloqueo, enlaceCorreo);
@@ -168,7 +187,8 @@ export async function buildApp({
   registrarContrasena(app, deps, limite, bloqueo);
   registrarSuplantacion(app, deps);
   registrarTokens(app, deps, limite, bloqueo, conTokens, new Set(tokensAmbitosApagados));
-  if (clavesPase) registrarPase(app, deps, clavesPase);
+  registrarTokenYo(app, usoTokens);
+  if (clavesPase) registrarPase(app, deps, clavesPase, usoTokens);
   registrarAvisos(app, deps);
   registrarMarco(app, deps, entorno);
   registrarResumen(app, deps, resumen);

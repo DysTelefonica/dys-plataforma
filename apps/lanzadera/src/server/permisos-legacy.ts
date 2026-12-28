@@ -92,6 +92,14 @@ export type FichaLegacy = {
   esAdministrador: boolean;
 };
 
+const NOMBRE_MAX = 200;
+
+/** Recorta sin dejar medio carácter al final. */
+const recortar = (texto: string) => texto.slice(0, NOMBRE_MAX).replace(/[\uD800-\uDBFF]$/, "");
+
+/** El nombre con el que se muestra a una persona: el suyo, o su correo si no lo tiene. */
+export const nombreDe = (ficha: FichaLegacy) => recortar(ficha.nombre?.trim() || ficha.correo);
+
 /** Datos de una persona activa para su pase, o `null` si no está activa o su correo está repetido. */
 export async function fichaLegacyDe(
   db: Kysely<Database>,

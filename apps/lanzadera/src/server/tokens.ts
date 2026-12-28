@@ -191,3 +191,23 @@ export async function retirarTokensDe(
     await anotarRetirada(trx, token, { ...datos, usuarioId });
   }
 }
+
+/**
+ * Una persona que Access ha desactivado o bloqueado: se retiran sus tokens vivos, anotando cada uno en la auditoría,
+ * la primera vez que se intenta usar uno. Su fila de `usuarios` va antes que sus tokens, el mismo orden que al cambiar
+ * la contraseña, al desactivarla desde la web y al crear un token: nadie espera a nadie para siempre. Con la fila
+ * bloqueada se vuelve a mirar el legacy: si la han reactivado mientras tanto, no se retira nada. Con varias peticiones
+ * a la vez, solo la primera retira y anota; las demás no encuentran nada vivo.
+ */
+export async function retirarTokensDeDesactivada(
+  db: Kysely<Database>,
+  usuarioId: number,
+  correo: string,
+  ahora: Date,
+): Promise<void> {
+  await db.transaction().execute(async (trx) => {
+    await trx.selectFrom("usuarios").select("id").where("id", "=", usuarioId).forUpdate().execute();
+    if ((await personaLegacyDe(trx, correo))?.activa) return;
+    await retirarTokensDe(trx, usuarioId, { ahora, actorId: null, motivo: "desactivacion" });
+  });
+}
