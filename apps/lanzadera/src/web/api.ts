@@ -18,6 +18,8 @@ import {
   enlaceAccesoSchema,
   type FichaPersona,
   fichaPersonaSchema,
+  type OpcionesAlta,
+  opcionesAltaSchema,
   type Perfil,
   type PermisosMarcados,
   type PermisosPersona,
@@ -152,10 +154,26 @@ export async function marcarAvisoLeido(id: number): Promise<void> {
   await enviar(`/api/avisos/${id}/leido`, { method: "POST" });
 }
 
+/** Un error del servidor que señala campos concretos: un mensaje para cada uno. */
+function conCampos(error: unknown): never {
+  if (!(error instanceof ApiError)) throw error;
+  const campos = camposRechazadosSchema.safeParse(error.cuerpo);
+  if (campos.success) throw new CamposRechazados(error.status, error.message, campos.data.campos);
+  throw error;
+}
+
 export async function registrarPersona(entrada: AltaPersona): Promise<PersonaRegistrada> {
-  return personaRegistradaSchema.parse(
-    await (await enviarJson("/api/admin/personas", entrada)).json(),
-  );
+  try {
+    return personaRegistradaSchema.parse(
+      await (await enviarJson("/api/admin/personas", entrada)).json(),
+    );
+  } catch (error) {
+    return conCampos(error);
+  }
+}
+
+export async function fetchOpcionesAlta(): Promise<OpcionesAlta> {
+  return opcionesAltaSchema.parse(await (await enviar("/api/admin/alta/opciones")).json());
 }
 
 export async function crearEnlaceAcceso(personaId: number): Promise<EnlaceAcceso> {
@@ -270,8 +288,6 @@ export async function guardarDatos(
     if (!(error instanceof ApiError)) throw error;
     const conflicto = error.status === 409 ? conflictoDatosSchema.safeParse(error.cuerpo) : null;
     if (conflicto?.success) throw new ConflictoDatos(error.message, conflicto.data.actual);
-    const campos = camposRechazadosSchema.safeParse(error.cuerpo);
-    if (campos.success) throw new CamposRechazados(error.status, error.message, campos.data.campos);
-    throw error;
+    return conCampos(error);
   }
 }

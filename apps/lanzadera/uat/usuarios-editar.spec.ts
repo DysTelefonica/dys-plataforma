@@ -1,15 +1,22 @@
 import { type APIRequestContext, expect, type Locator, type Page } from "@playwright/test";
 import {
+  APLICACION,
   admin,
   anonimo,
+  aplicacionesAbiertas,
+  aplicacionesCerradas,
+  azar,
   captura,
   caso,
+  claveNueva,
   conAcceso,
+  entrarPorLaPagina,
   menu,
   modificarFila,
   type Persona,
   paginaConSesion,
   paginaDeAcceso,
+  personas,
   sesion,
   sesionAdmin,
   sql,
@@ -900,5 +907,210 @@ caso("UAT-50", async ({ browser }) => {
   const rb = await guardarApi(quien, r.id, { activado: true });
   expect(rb.status()).toBe(409);
   expect((await rb.json()).error).toBe(CON_BAJA);
+  await quien.dispose();
+});
+
+const dialogoDeAlta = (p: Page) => p.getByRole("dialog", { name: "Registrar a una persona" });
+const aplicacionEnAlta = (d: Locator, nombre: string) =>
+  d.locator("details.perm-app").filter({ hasText: nombre });
+/** Despliega una aplicación en el diálogo de alta y marca esos permisos. */
+async function marcarEnAlta(d: Locator, aplicacion: string, ...permisos: string[]) {
+  const bloque = aplicacionEnAlta(d, aplicacion);
+  await bloque.locator("summary").click();
+  for (const permiso of permisos) await bloque.getByLabel(permiso, { exact: true }).check();
+}
+/** Los enlaces de «Tus aplicaciones» que son aplicaciones: sin «Inicio», que lleva cualquier persona. */
+const aplicacionesDe = (p: Page) =>
+  aplicacionesAbiertas(p).getByRole("link").filter({ hasNotText: "Inicio" });
+const SIN_PERMISOS = "Sin permisos, podrá entrar en la Lanzadera pero no abrir ninguna aplicación.";
+const sinDesbordar = (p: Page) =>
+  p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+/** Con el diálogo del enlace abierto tras registrar, lo crea y deja elegida la contraseña de la persona. */
+async function elegirContrasenaDesdeElEnlace(pagina: Page, p: { nombre: string; email: string }) {
+  const d = pagina.getByRole("dialog", { name: `Enlace de acceso para ${p.nombre}` });
+  await expect(d).toBeVisible();
+  await d.getByRole("button", { name: "Crear enlace" }).click();
+  const direccion = await d.getByLabel("Dirección del enlace").inputValue();
+  const token = direccion.split("#")[1] ?? "";
+  expect(token.length).toBeGreaterThan(20);
+  const password = claveNueva();
+  const sin = await anonimo();
+  expect((await sin.post("/api/acceso", { data: { token, password } })).status()).toBe(204);
+  await d.getByRole("button", { name: "Cerrar" }).last().click();
+  return password;
+}
+
+caso("UAT-51", async ({ browser }) => {
+  const quien = await sesionAdmin();
+  const pagina = await paginaAdmin(browser);
+  const correo = `p${azar()}@ejemplo.invalid`;
+  const nombre = "Persona Prueba81";
+  await pagina.getByRole("button", { name: "Registrar a una persona" }).click();
+  const d = dialogoDeAlta(pagina);
+  await expect(d.getByText(SIN_PERMISOS)).toBeVisible();
+  await d.getByLabel("Correo electrónico").fill(correo);
+  await d.getByLabel("Nombre y apellidos").fill(nombre);
+  await campo(d, "Matrícula").fill("M-0081");
+  await campo(d, "Usuario de red").fill("uprueba81");
+  await campo(d, "Teléfono").fill("900 000 081");
+  await campo(d, "Móvil").fill("600 000 081");
+  await d.getByLabel("Responsable").selectOption({ label: "Persona Prueba01 (uprueba01)" });
+  await marcarEnAlta(d, "Expedientes", "Técnico");
+  await marcarEnAlta(d, "No Conformidades", "Calidad", "Economía");
+  await expect(d.getByText("Se darán permisos en 2 aplicaciones.")).toBeVisible();
+  await expect(d.getByText(SIN_PERMISOS)).toHaveCount(0);
+  await captura(pagina, "UAT-51-registro-1280");
+  await d.getByRole("button", { name: "Registrar", exact: true }).click();
+
+  const password = await elegirContrasenaDesdeElEnlace(pagina, { nombre, email: correo });
+  const id = (await personas(quien)).find((x) => x.email === correo)?.id ?? 0;
+  expect(id).toBeGreaterThan(0);
+  expect(await datosDe(quien, id)).toMatchObject({
+    nombre,
+    matricula: "M-0081",
+    usuarioRed: "uprueba81",
+    telefono: "900 000 081",
+    movil: "600 000 081",
+    responsable: "uprueba01",
+    administrador: false,
+    activado: true,
+  });
+  expect(
+    sql(
+      `SELECT string_agg(idaplicacion::text, ',' ORDER BY idaplicacion) FROM lanzadera_legacy.tbusuariosaplicacionespermisos WHERE correousuario = '${correo}'`,
+    ),
+  ).toBe(`${APLICACION.noConformidades},${APLICACION.expedientes}`);
+
+  // La persona entra y ve exactamente esas aplicaciones.
+  const suya = await entrarPorLaPagina(browser, { email: correo, password });
+  await expect(aplicacionesDe(suya.pagina)).toHaveCount(2);
+  await expect(
+    aplicacionesAbiertas(suya.pagina).getByRole("link", { name: /Expedientes/ }),
+  ).toBeVisible();
+  await expect(
+    aplicacionesAbiertas(suya.pagina).getByRole("link", { name: /No Conformidades/ }),
+  ).toBeVisible();
+  await expect(
+    aplicacionesCerradas(suya.pagina).locator("li").filter({ hasText: "Condor" }),
+  ).toContainText("Sin acceso");
+  await quien.dispose();
+});
+
+caso("UAT-52", async ({ browser }) => {
+  const quien = await sesionAdmin();
+  const pagina = await paginaAdmin(browser);
+  const correo = `p${azar()}@ejemplo.invalid`;
+  const nombre = "Persona Prueba82";
+  await pagina.getByRole("button", { name: "Registrar a una persona" }).click();
+  const d = dialogoDeAlta(pagina);
+  await d.getByLabel("Correo electrónico").fill(correo);
+  await d.getByLabel("Nombre y apellidos").fill(nombre);
+  await expect(d.getByText(SIN_PERMISOS)).toBeVisible();
+  await captura(pagina, "UAT-52-sin-permisos");
+  await d.getByRole("button", { name: "Registrar", exact: true }).click();
+  const password = await elegirContrasenaDesdeElEnlace(pagina, { nombre, email: correo });
+  const id = (await personas(quien)).find((x) => x.email === correo)?.id ?? 0;
+  expect(await datosDe(quien, id)).toMatchObject({ nombre, matricula: null, usuarioRed: null });
+  const suya = await entrarPorLaPagina(browser, { email: correo, password });
+  await expect(aplicacionesDe(suya.pagina)).toHaveCount(0);
+  await quien.dispose();
+});
+
+caso("UAT-53", async ({ browser }) => {
+  const quien = await sesionAdmin();
+  const otra = await conAcceso(quien, "Persona Prueba83");
+  expect(
+    (await guardarApi(quien, otra.id, { usuarioRed: "uprueba83", matricula: "M-0083" })).status(),
+  ).toBe(200);
+  const antes = (await personas(quien)).length;
+  const pagina = await paginaAdmin(browser);
+  const correo = `p${azar()}@ejemplo.invalid`;
+  await pagina.getByRole("button", { name: "Registrar a una persona" }).click();
+  const d = dialogoDeAlta(pagina);
+  await d.getByLabel("Correo electrónico").fill(correo);
+  await d.getByLabel("Nombre y apellidos").fill("Persona Prueba84");
+  await campo(d, "Usuario de red").fill(" UPRUEBA83 ");
+  await campo(d, "Teléfono").fill("900 000 084");
+  await marcarEnAlta(d, "Expedientes", "Técnico");
+  await d.getByRole("button", { name: "Registrar", exact: true }).click();
+
+  const error = d.getByText("Ya hay otra persona con ese usuario de red.");
+  await expect(error).toBeVisible();
+  await expect(error).toHaveAttribute("role", "alert");
+  await expect(campo(d, "Usuario de red")).toBeFocused();
+  await expect(campo(d, "Usuario de red")).toHaveAttribute("aria-invalid", "true");
+  // El mensaje no dice de quién es el usuario de red.
+  await expect(d.locator("p.err")).toHaveText(["Ya hay otra persona con ese usuario de red."]);
+  // Se conserva lo escrito, incluidos los permisos marcados.
+  await expect(campo(d, "Teléfono")).toHaveValue("900 000 084");
+  await expect(d.getByText("Se darán permisos en 1 aplicación.")).toBeVisible();
+  await captura(pagina, "UAT-53-repetido");
+  expect((await personas(quien)).length).toBe(antes);
+  expect(
+    sql(
+      `SELECT count(*) FROM lanzadera_legacy.tbusuariosaplicaciones WHERE lower(correousuario) = '${correo}'`,
+    ),
+  ).toBe("0");
+  expect(
+    sql(
+      `SELECT count(*) FROM lanzadera_legacy.tbusuariosaplicacionespermisos WHERE correousuario = '${correo}'`,
+    ),
+  ).toBe("0");
+  expect(sql(`SELECT count(*) FROM lanzadera.usuarios WHERE email = '${correo}'`)).toBe("0");
+
+  // Corregido, se registra.
+  await campo(d, "Usuario de red").fill("uprueba84");
+  await d.getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(
+    pagina.getByRole("dialog", { name: "Enlace de acceso para Persona Prueba84" }),
+  ).toBeVisible();
+  expect((await personas(quien)).length).toBe(antes + 1);
+  await pagina.keyboard.press("Escape");
+
+  // La ayuda de «Modificar» explica cómo cambiar un correo.
+  const { f } = await abrirFormulario(pagina, otra.nombre);
+  await expect(
+    f.getByText(
+      "Para cambiarlo, registre la cuenta nueva y desactive la anterior; los permisos hay que darlos de nuevo.",
+    ),
+  ).toBeVisible();
+  await quien.dispose();
+});
+
+caso("UAT-54", async ({ browser }) => {
+  const quien = await sesionAdmin();
+  const otra = await conAcceso(quien, "Persona Prueba85");
+  expect((await guardarApi(quien, otra.id, { matricula: "M-0085" })).status()).toBe(200);
+  const pagina = await paginaAdmin(browser);
+  await pagina.setViewportSize({ width: 390, height: 844 });
+  await pagina.getByRole("button", { name: "Registrar a una persona" }).click();
+  const d = dialogoDeAlta(pagina);
+  await expect(d).toBeVisible();
+  expect(await sinDesbordar(pagina)).toBe(0);
+  expect(await d.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
+  await expect(d.getByRole("button", { name: "Registrar", exact: true })).toBeInViewport();
+  // Los permisos van plegados, una aplicación por bloque.
+  const bloques = d.locator("details.perm-app");
+  expect(await bloques.count()).toBeGreaterThanOrEqual(10);
+  await expect(bloques.locator("[open]")).toHaveCount(0);
+  // El cuerpo se desplaza y los botones siguen a la vista.
+  const cuerpo = d.locator(".db");
+  expect(await cuerpo.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true);
+  await cuerpo.evaluate((e) => e.scrollTo(0, e.scrollHeight));
+  await expect(d.getByRole("button", { name: "Registrar", exact: true })).toBeInViewport();
+  await captura(pagina, "UAT-54-registro-390");
+
+  // Un error lleva el foco al campo, que queda a la vista.
+  await cuerpo.evaluate((e) => e.scrollTo(0, e.scrollHeight));
+  await d.getByLabel("Correo electrónico").fill(`p${azar()}@ejemplo.invalid`);
+  await d.getByLabel("Nombre y apellidos").fill("Persona Prueba86");
+  await campo(d, "Matrícula").fill("m-0085");
+  await d.getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(d.getByText("Ya hay otra persona con esa matrícula.")).toBeVisible();
+  await expect(campo(d, "Matrícula")).toBeFocused();
+  await expect(campo(d, "Matrícula")).toBeInViewport();
+  expect(await sinDesbordar(pagina)).toBe(0);
+  await captura(pagina, "UAT-54-error-390");
   await quien.dispose();
 });

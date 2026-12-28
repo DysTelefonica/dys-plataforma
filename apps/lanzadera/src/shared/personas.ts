@@ -66,6 +66,9 @@ export const permisosGuardadosSchema = z.object({ permisos: valoresLegacySchema.
 /** Cuerpo del 409 por cambio concurrente: los valores reales de ahora. */
 export const conflictoPermisosSchema = z.object({ actual: valoresLegacySchema.nullable() });
 
+/** Un texto opcional que llega tal cual: el recorte, la longitud y los caracteres se revisan con `validarDatos`. */
+const textoEditable = z.string().max(1000).nullable();
+
 export const altaPersonaSchema = z.object({
   correo: z.string().trim().toLowerCase().max(CORREO_MAX).pipe(z.email()),
   nombre: z
@@ -74,6 +77,12 @@ export const altaPersonaSchema = z.object({
     .min(1)
     .max(NOMBRE_MAX)
     .regex(/^\P{C}*$/u),
+  // Los datos opcionales son los mismos que se modifican después y siguen sus reglas (`validarDatos`).
+  matricula: textoEditable.optional(),
+  usuarioRed: textoEditable.optional(),
+  telefono: textoEditable.optional(),
+  movil: textoEditable.optional(),
+  responsable: textoEditable.optional(),
   permisos: permisosNuevaPersonaSchema.optional(),
 });
 export type AltaPersona = z.infer<typeof altaPersonaSchema>;
@@ -133,7 +142,6 @@ export const USUARIO_RED_MAX = 50;
 export const TEXTO_MAX = 255;
 
 /** Los datos de una persona que se pueden modificar. `responsable` es el usuario de red de su responsable, como lo guarda el legacy. */
-const textoEditable = z.string().max(1000).nullable();
 export const datosEditablesSchema = z.strictObject({
   nombre: textoEditable,
   matricula: textoEditable,
@@ -237,6 +245,15 @@ export const edicionPersonaSchema = z.object({
   responsables: z.array(personaResponsableSchema),
 });
 export type EdicionPersona = z.infer<typeof edicionPersonaSchema>;
+
+/** Lo que el diálogo de alta pide al servidor: el catálogo de permisos y las personas elegibles de responsable. */
+export const opcionesAltaSchema = z.object({
+  aplicaciones: z.array(
+    z.object({ idAplicacion: z.number().int(), clave: z.string(), nombre: z.string() }),
+  ),
+  responsables: z.array(personaResponsableSchema),
+});
+export type OpcionesAlta = z.infer<typeof opcionesAltaSchema>;
 
 export const datosGuardadosSchema = z.object({ datos: datosEditablesSchema });
 /** Cuerpo del 409 por cambio concurrente: los datos reales de ahora. */
