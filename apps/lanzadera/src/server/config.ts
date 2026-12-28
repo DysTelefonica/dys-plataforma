@@ -65,6 +65,30 @@ const aplicacionesWebSchema = z
     return webs;
   });
 
+/**
+ * El origen público de la Lanzadera, para los enlaces que viajan por correo: https, o http solo en la propia máquina;
+ * sin ruta, parámetros, fragmento ni usuario. Vacío o sin definir: no hay dirección.
+ */
+const direccionPublicaSchema = z
+  .string()
+  .optional()
+  .transform((valor, ctx): string | undefined => {
+    const texto = valor?.trim();
+    if (!texto) return undefined;
+    const url =
+      /^https?:\/\/[^\s/?#@]+\/?$/.test(texto) && URL.canParse(texto) ? new URL(texto) : null;
+    const local = ["localhost", "127.0.0.1", "[::1]"];
+    if (!url || (url.protocol === "http:" && !local.includes(url.hostname))) {
+      ctx.addIssue({
+        code: "custom",
+        message:
+          "DIRECCION_PUBLICA: un origen https (http solo para localhost), sin ruta, parámetros ni usuario",
+      });
+      return z.NEVER;
+    }
+    return url.origin;
+  });
+
 /** Minutos enteros, o el valor por defecto. Al menos 15: la última actividad se guarda con 5 minutos de margen. */
 const minutos = (porDefecto: number) =>
   z.coerce.number().int().min(15).max(1440).default(porDefecto);
@@ -87,6 +111,9 @@ const envSchema = z.object({
   SESION_MAXIMO_MINUTOS: minutos(480),
   /** Carpeta de las claves del pase. Sin ella, la Lanzadera no da pases. */
   PASE_CLAVES: z.string().optional(),
+  /** Solo con `si` (tal cual) se envía por correo el enlace de acceso. */
+  ENLACE_POR_CORREO: z.string().optional(),
+  DIRECCION_PUBLICA: direccionPublicaSchema,
   LOG_LEVEL: logLevelSchema,
   SERVICE_NAME: z.string().min(1).default("lanzadera-web"),
   SERVICE_ENV: z.string().min(1).optional(),
@@ -103,6 +130,8 @@ export type Config = {
   plazosSesion: PlazosSesion;
   /** `CORREO_COPIA_OCULTA` y `CORREO_DESTINATARIOS`: solo con «reales» los correos van a sus destinatarios. */
   correo: AjustesCorreo;
+  /** Con `ENLACE_POR_CORREO=si` y su `DIRECCION_PUBLICA`; sin definir, la función está apagada. */
+  enlaceCorreo: { direccionPublica: string } | undefined;
   logLevel: "DEBUG" | "INFO" | "WARN" | "ERROR" | "FATAL";
   serviceName: string;
   serviceEnv: string;
@@ -119,6 +148,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       message: "SESION_INACTIVIDAD_MINUTOS no puede ser mayor que SESION_MAXIMO_MINUTOS",
       path: ["SESION_INACTIVIDAD_MINUTOS"],
     })
+    .refine((e) => e.ENLACE_POR_CORREO !== "si" || e.DIRECCION_PUBLICA !== undefined, {
+      message:
+        "ENLACE_POR_CORREO=si exige DIRECCION_PUBLICA: la dirección con la que se componen los enlaces",
+      path: ["DIRECCION_PUBLICA"],
+    })
     .parse(env);
   const serviceEnv =
     parsed.SERVICE_ENV ?? (env.NODE_ENV === "production" ? "pro" : (env.NODE_ENV ?? "dev"));
@@ -134,6 +168,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     },
     carpetaClavesPase: parsed.PASE_CLAVES || undefined,
     correo: leerAjustesCorreo(env),
+    enlaceCorreo:
+      parsed.ENLACE_POR_CORREO === "si" && parsed.DIRECCION_PUBLICA
+        ? { direccionPublica: parsed.DIRECCION_PUBLICA }
+        : undefined,
     logLevel: parsed.LOG_LEVEL,
     serviceName: parsed.SERVICE_NAME,
     serviceEnv,

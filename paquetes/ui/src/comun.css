@@ -303,6 +303,9 @@ main {
 .login-card h1 {
   font-size: 22px;
 }
+.login-card .btn {
+  justify-content: center;
+}
 .fld {
   display: grid;
   gap: 4px;

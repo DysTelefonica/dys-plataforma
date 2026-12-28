@@ -15,6 +15,13 @@ const hashToken = (token: string) => createHash("sha256").update(token).digest("
  * Lo que recibe quien administra al crear un enlace. Es el único sitio que lo decide: hoy, el token y su
  * caducidad para mostrar la dirección en pantalla (la web la compone con su propio origen).
  */
+/**
+ * La dirección que lleva el correo: el origen de la configuración y el token en el fragmento, que no llega al servidor
+ * ni a ningún registro. Es la misma forma que compone la web al mostrar el enlace en pantalla.
+ */
+export const direccionDelEnlace = (direccionPublica: string, token: string): string =>
+  `${direccionPublica}/acceso#${token}`;
+
 export const entregaDelEnlace = (token: string, expiraEn: Date): EnlaceAcceso => ({
   token,
   expiraEn: expiraEn.toISOString(),
@@ -42,7 +49,18 @@ export async function cancelarEnlaces(
  */
 export async function crearEnlace(
   trx: Transaction<Database>,
-  { usuarioId, actorId, ahora }: { usuarioId: number; actorId: number | null; ahora: Date },
+  {
+    usuarioId,
+    actorId,
+    ahora,
+    medio,
+  }: {
+    usuarioId: number;
+    actorId: number | null;
+    ahora: Date;
+    /** Por dónde llega el enlace, si no es por pantalla; consta en la auditoría y no es un dato personal. */
+    medio?: "correo";
+  },
 ): Promise<{ token: string; expiraEn: Date }> {
   // Serializa los enlaces de la misma persona.
   await trx
@@ -69,7 +87,7 @@ export async function crearEnlace(
     actorId,
     accion: "enlace_creado",
     sujetoId: usuarioId,
-    detalle: { canceladas },
+    detalle: medio ? { canceladas, medio } : { canceladas },
   });
   return { token, expiraEn };
 }

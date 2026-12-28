@@ -20,8 +20,10 @@ import {
   ConflictoDatos,
   ConflictoPermisos,
   crearEnlaceAcceso,
+  enviarEnlacePorCorreo,
   fetchEdicion,
   fetchFicha,
+  fetchOpciones,
   fetchOpcionesAlta,
   fetchPermisosPersona,
   fetchPersonas,
@@ -337,12 +339,24 @@ function DialogoEnlace({
   persona,
   onCerrar,
 }: {
-  persona: { id: number; nombre: string };
+  persona: { id: number; nombre: string; esAdmin?: boolean };
   onCerrar: () => void;
 }) {
   const id = useId();
   const [copiada, setCopiada] = useState(false);
   const crear = useMutation({ mutationFn: () => crearEnlaceAcceso(persona.id) });
+  const enviarPorCorreo = useMutation({ mutationFn: () => enviarEnlacePorCorreo(persona.id) });
+  // El botón de enviar solo existe con la función activada; si no se puede saber, no se ofrece.
+  const opciones = useQuery({
+    queryKey: ["opciones"],
+    queryFn: fetchOpciones,
+    retry: false,
+    staleTime: 60_000,
+  });
+  // A una persona administradora general no se le ofrece enviarlo por correo: tiene la orden `enlace-admin`.
+  const conCorreo = opciones.data?.enlacePorCorreo === true && !persona.esAdmin;
+  const envio = enviarPorCorreo.data;
+  const enviado = envio?.enviado === true;
 
   async function copiar(direccion: string) {
     try {
@@ -390,26 +404,71 @@ function DialogoEnlace({
               {copiada ? "Dirección copiada." : ""}
             </p>
           </>
-        ) : (
-          <div className="note">
-            <Icon nombre="info" />
+        ) : enviado ? (
+          <div className="note" role="status">
+            <Icon nombre="check" />
             <div>
-              Se creará un enlace nuevo y se cancelará cualquier otro que la persona tuviera sin
-              usar.
+              <b>Enlace enviado por correo</b>
+              <br />
+              La persona lo recibirá en su correo. Por seguridad no se muestra aquí
+              {envio?.expiraEn
+                ? `; es válido hasta el ${new Date(envio.expiraEn).toLocaleString("es-ES")}`
+                : ""}
+              . Si pide otro, este dejará de valer.
             </div>
           </div>
+        ) : (
+          <>
+            {envio && (
+              <div className="note amb" role="status">
+                <Icon nombre="alert" />
+                <div>
+                  <b>No se ha enviado ningún correo</b>
+                  <br />
+                  En este entorno de pruebas los enlaces no se envían por correo, y no se ha creado
+                  ningún enlace. Puede crear uno y mostrarlo en pantalla.
+                </div>
+              </div>
+            )}
+            <div className="note">
+              <Icon nombre="info" />
+              <div>
+                Se creará un enlace nuevo y se cancelará cualquier otro que la persona tuviera sin
+                usar.
+              </div>
+            </div>
+          </>
         )}
         {crear.isError && (
           <p className="err" role="alert">
             {mensajeDe(crear.error, "No se ha podido crear el enlace. Inténtelo de nuevo.")}
           </p>
         )}
+        {enviarPorCorreo.isError && (
+          <p className="err" role="alert">
+            {mensajeDe(
+              enviarPorCorreo.error,
+              "No se ha podido enviar el enlace por correo. Inténtelo de nuevo.",
+            )}
+          </p>
+        )}
       </div>
       <div className="dfoot">
         <button className="btn" type="button" onClick={onCerrar}>
-          {enlace ? "Cerrar" : "Cancelar"}
+          {enlace || enviado ? "Cerrar" : "Cancelar"}
         </button>
-        {enlace ? (
+        {!enlace && !enviado && conCorreo && (
+          <button
+            className="btn"
+            type="button"
+            disabled={enviarPorCorreo.isPending || crear.isPending}
+            aria-busy={enviarPorCorreo.isPending}
+            onClick={() => enviarPorCorreo.mutate()}
+          >
+            Enviar enlace por correo
+          </button>
+        )}
+        {enviado ? null : enlace ? (
           <button
             className="btn pri"
             type="button"
@@ -421,7 +480,7 @@ function DialogoEnlace({
           <button
             className="btn pri"
             type="button"
-            disabled={crear.isPending}
+            disabled={crear.isPending || enviarPorCorreo.isPending}
             aria-busy={crear.isPending}
             onClick={() => crear.mutate()}
           >
@@ -1168,7 +1227,11 @@ function ListaPersonas({ yo }: { yo: number }) {
   const visibles = personas.data ? filtrarPorNombre(personas.data, busqueda) : [];
   const [elegida, setElegida] = useState<Persona | null>(null);
   const [registrando, setRegistrando] = useState(false);
-  const [conEnlace, setConEnlace] = useState<{ id: number; nombre: string } | null>(null);
+  const [conEnlace, setConEnlace] = useState<{
+    id: number;
+    nombre: string;
+    esAdmin?: boolean;
+  } | null>(null);
   const [conPermisos, setConPermisos] = useState<{ id: number; nombre: string } | null>(null);
 
   return (

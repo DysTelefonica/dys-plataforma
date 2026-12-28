@@ -66,7 +66,8 @@ export type LimiteIp = {
   devolver(ip: string): void;
 };
 
-export function crearLimiteIp(): LimiteIp {
+/** `maximo`: los intentos que admite cada dirección por ventana; cada uso del límite lleva su propia cuenta. */
+export function crearLimiteIp(maximo = MAX_INTENTOS_IP): LimiteIp {
   const fallosPorIp = new Map<string, { desde: number; total: number }>();
 
   /** Fallos vigentes de la IP en su ventana (0 si la ventana ya venció). */
@@ -76,7 +77,7 @@ export function crearLimiteIp(): LimiteIp {
   };
 
   return {
-    superado: (ip, ahoraMs) => fallosDe(ip, ahoraMs) >= MAX_INTENTOS_IP,
+    superado: (ip, ahoraMs) => fallosDe(ip, ahoraMs) >= maximo,
     /** El mapa está acotado: al llenarse se descarta la entrada más antigua. */
     anotar(ip, ahoraMs) {
       const previo = fallosPorIp.get(ip);

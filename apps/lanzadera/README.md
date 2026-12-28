@@ -32,12 +32,16 @@ La documentación del proyecto está en un repositorio privado.
 
 ## Correos
 
-La web añade el mensaje a la cola común (`@dys/correos`) y no lo envía ella. Hoy hay uno: el aviso a quienes administran cuando una cuenta se bloquea por fallos de contraseña.
+La web añade el mensaje a la cola común (`@dys/correos`) y no lo envía ella. Hoy hay dos: el aviso a quienes administran cuando una cuenta se bloquea por fallos de contraseña y, si se enciende, el enlace de acceso de un solo uso (24 horas) para elegir una contraseña nueva.
 
-| Variable               | Para qué                                                                                                                             |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `CORREO_DESTINATARIOS` | Solo con `reales` los correos van a sus destinatarios. Si falta o dice otra cosa, el aviso no se envía y queda dicho en el registro. |
-| `CORREO_COPIA_OCULTA`  | Copia oculta de cada correo. Opcional.                                                                                               |
+| Variable               | Para qué                                                                                                                                                                                                                                                                                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `CORREO_DESTINATARIOS` | Solo con `reales` los correos van a sus destinatarios. Si falta o dice otra cosa, el aviso no se envía y queda dicho en el registro.                                                                                                                                                                                                             |
+| `CORREO_COPIA_OCULTA`  | Copia oculta de cada correo, salvo el del enlace de contraseña. Opcional.                                                                                                                                                                                                                                                                        |
+| `ENLACE_POR_CORREO`    | Solo con `si`, tal cual, se envía por correo el enlace de acceso de un solo uso: «He olvidado mi contraseña» en el inicio de sesión y «Enviar enlace por correo» en la ficha de la persona. Con cualquier otro valor o sin definir no se ofrece y sus dos servicios responden 404. Con `si` y sin `DIRECCION_PUBLICA`, la aplicación no arranca. |
+| `DIRECCION_PUBLICA`    | Origen con el que se componen los enlaces del correo, por ejemplo `https://lanzadera.ejemplo.invalid`: https y sin ruta (http solo para `localhost`). Nunca sale de la petición. Obligatoria con `ENLACE_POR_CORREO=si`.                                                                                                                         |
+
+El enlace por correo está apagado salvo que se encienda con `ENLACE_POR_CORREO=si`: el mensaje lleva el enlace en claro, así que no se enciende con datos reales hasta que quien envía la cola borre el cuerpo después de enviarlo. Nunca se envía a una persona administradora general (esas usan la orden `enlace-admin`), como mucho se envían tres por hora a cada cuenta y, con `CORREO_DESTINATARIOS` distinto de `reales`, «He olvidado mi contraseña» solo escribe a la propia persona y la administradora no puede enviarlo.
 
 El rol de la aplicación necesita los permisos sobre la cola que da `config/permisos-rol.sql`. Sin ellos, la cuenta se bloquea igual y el fallo queda en el registro.
 

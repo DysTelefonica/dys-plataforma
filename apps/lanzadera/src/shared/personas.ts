@@ -97,6 +97,14 @@ export type PersonaRegistrada = z.infer<typeof personaRegistradaSchema>;
 export const enlaceAccesoSchema = z.object({ token: z.string(), expiraEn: z.string() });
 export type EnlaceAcceso = z.infer<typeof enlaceAccesoSchema>;
 
+/** Qué pasó al pedir el envío del enlace por correo; el enlace en sí nunca viaja aquí. */
+export const envioEnlaceSchema = z.object({
+  enviado: z.boolean(),
+  expiraEn: z.string().optional(),
+  motivo: z.literal("pruebas").optional(),
+});
+export type EnvioEnlace = z.infer<typeof envioEnlaceSchema>;
+
 export const contrasenaValida = (valor: unknown): valor is string =>
   typeof valor === "string" &&
   valor.length >= CONTRASENA_MIN &&

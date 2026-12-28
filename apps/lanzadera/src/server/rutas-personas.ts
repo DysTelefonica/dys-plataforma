@@ -42,6 +42,7 @@ import {
   rechazoDeCampos,
   resolverResponsable,
 } from "./edicion-personas.js";
+import { type ConfigEnlaceCorreo, enviarEnlacePorCorreo } from "./enlace-correo.js";
 import { crearEnlace, entregaDelEnlace, usarEnlace } from "./enlaces.js";
 import { esSi, filaActiva, personaLegacyDe } from "./permisos-legacy.js";
 import {
@@ -61,6 +62,13 @@ const SUPLANTANDO =
   "No se puede registrar a una persona, crear enlaces ni modificar datos mientras se ve o se actúa como otra persona.";
 const OTRA_ADMINISTRADORA =
   "No se puede crear un enlace para otra persona administradora: se hace con la orden enlace-admin en la propia máquina.";
+const ADMINISTRADORA_SIN_CORREO =
+  "A una persona administradora no se le envía un enlace por correo: se hace con la orden enlace-admin en la propia máquina.";
+const LIMITE_ENLACES_CORREO =
+  "Ya se han enviado tres enlaces por correo a esa persona en la última hora. Espere antes de enviar otro.";
+const NO_ENVIADO =
+  "No se ha enviado el enlace por correo ni se ha creado ninguno nuevo: el anterior, si lo había, sigue valiendo. Inténtelo más tarde.";
+const NO_ACTIVA_ENLACE = "Esa persona no está activa: no se le puede dar un enlace.";
 const YA_REGISTRADA = "Esa persona ya está registrada en la Lanzadera.";
 const YA_EN_LEGACY_CON_DATOS =
   "Esa persona ya tiene datos en la Lanzadera de Access, y no se sustituyen al registrarla. Indique solo el correo, el nombre y los permisos, y modifique los demás datos después.";
@@ -131,6 +139,7 @@ export function registrarPersonas(
   deps: AuthDeps,
   limite: LimiteIp,
   bloqueo: BloqueoPorDireccion,
+  enlaceCorreo?: ConfigEnlaceCorreo,
 ): void {
   const { db, ahora } = deps;
 
@@ -444,6 +453,55 @@ export function registrarPersonas(
       .header("Cache-Control", "no-store")
       .send(entregaDelEnlace(token, expiraEn));
   });
+
+  if (enlaceCorreo) {
+    // Las mismas reglas que el enlace en pantalla; el enlace no se muestra: solo se dice si se ha enviado.
+    app.post("/api/admin/personas/:id/enlace-correo", async (request, reply) => {
+      const identidad = await requerirAdminSinSuplantar(request, reply);
+      if (!identidad) return;
+      const parametros = z
+        .object({ id: z.coerce.number().int().positive() })
+        .safeParse(request.params);
+      if (!parametros.success) return reply.code(400).send({ error: "Identificador no válido." });
+      const persona = await db
+        .selectFrom("usuarios")
+        .select(["id", "email"])
+        .where("id", "=", parametros.data.id)
+        .executeTakeFirst();
+      if (!persona) return reply.code(404).send({ error: "La persona no existe." });
+      const estado = await personaLegacyDe(db, persona.email);
+      // También la propia: quien lea la cola sería quien administra la plataforma.
+      if (estado?.esAdministrador) {
+        return reply.code(403).send({ error: ADMINISTRADORA_SIN_CORREO });
+      }
+      if (!estado?.activa) return reply.code(409).send({ error: NO_ACTIVA_ENLACE });
+      // En pruebas el único destino seguro sería quien administra, y entraría como otra persona: no se envía.
+      if (deps.correo.ajustes.enPruebas) {
+        return reply.send({ enviado: false, motivo: "pruebas" });
+      }
+      try {
+        const envio = await enviarEnlacePorCorreo(db, deps.correo, enlaceCorreo, {
+          usuarioId: persona.id,
+          actorId: identidad.actorId,
+          ahora: ahora(),
+        });
+        if (envio.tipo === "limite") {
+          return reply.code(429).send({ error: LIMITE_ENLACES_CORREO });
+        }
+        if (envio.tipo === "no-elegible") {
+          return reply.code(409).send({ error: NO_ACTIVA_ENLACE });
+        }
+        if (envio.tipo === "no-encolado") return reply.code(503).send({ error: NO_ENVIADO });
+        return reply
+          .header("Cache-Control", "no-store")
+          .send({ enviado: true, expiraEn: envio.expiraEn.toISOString() });
+      } catch {
+        // Solo el nombre del suceso: el error podría llevar datos.
+        deps.correo.log.error("enlace_correo.fallo", "Access link e-mail could not be queued");
+        return reply.code(503).send({ error: NO_ENVIADO });
+      }
+    });
+  }
 
   app.post("/api/acceso", async (request, reply) => {
     if (limite.superado(request.ip, ahora().getTime())) return demasiadosIntentos(reply);

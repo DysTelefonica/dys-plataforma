@@ -54,6 +54,8 @@ export async function crearApp(
   plazosSesion?: AppOptions["plazosSesion"],
   logger?: AppOptions["logger"],
   correo?: AjustesCorreo,
+  enlaceCorreo?: AppOptions["enlaceCorreo"],
+  webRoot?: string,
 ): Promise<FastifyInstance> {
   const db = createDb(loadDatabaseUrl());
   await sembrar(db, CREDENCIALES);
@@ -68,6 +70,8 @@ export async function crearApp(
     plazosSesion,
     logger,
     correo,
+    enlaceCorreo,
+    webRoot,
   });
 }
 
