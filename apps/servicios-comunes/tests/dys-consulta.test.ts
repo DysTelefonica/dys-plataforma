@@ -541,6 +541,7 @@ describe("errores del token", () => {
     expect(r.err).toContain("Espere 60 segundos");
     expect(siguiente(r.err).trim()).toBe('dys fichas listar-fichas --etiquetas "uno,dos"');
     // También con `--dato=valor`, y con un solo `--json`.
+    l.yo.fallo = json(429, { codigo: "demasiados_intentos" });
     const j = await correr(["fichas", "listar-fichas", "--etiquetas=uno,dos", "--json"], l);
     expect(JSON.parse(j.out).siguiente).toEqual([
       'dys fichas listar-fichas --etiquetas "uno,dos" --json',
@@ -563,6 +564,22 @@ describe("errores del token", () => {
       expect(r.out, nombre).not.toContain("con-reservada");
       expect(r.out, nombre).toContain("se ha ignorado 1 orden");
     }
+  });
+
+  it("una conexión que se corta a mitad de la respuesta es un fallo de conexión", async () => {
+    const { l, fichas } = nuevo();
+    const cortada = () =>
+      new Response(
+        new ReadableStream({
+          pull: (c) => c.error(new TypeError("terminated")),
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    fichas.forzar = (ruta) => (ruta.startsWith("/api/fichas") ? cortada() : undefined);
+    const r = await correr(["fichas", "listar-fichas"], l);
+    expect(r.codigo).toBe(1);
+    expect(r.err).toContain("No se ha podido conectar con la Lanzadera.");
+    expect(r.err).not.toContain("inesperado");
   });
 
   it("una respuesta que `dys` no entiende se dice con claridad", async () => {

@@ -62,6 +62,7 @@ export class Conexion {
       );
     }
     let res: Response;
+    let bytes: Uint8Array;
     try {
       res = await this.peticion(url.href, {
         method: "GET",
@@ -69,6 +70,8 @@ export class Conexion {
         redirect: "manual",
         signal: AbortSignal.timeout(ESPERA_MS),
       });
+      // Aquí dentro: la conexión también se puede cortar a mitad de la respuesta.
+      bytes = new Uint8Array(await res.arrayBuffer());
     } catch (e) {
       const agotado = e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
       throw new ErrorDys(
@@ -97,7 +100,7 @@ export class Conexion {
       estado: res.status,
       tipo: (res.headers.get("content-type") ?? "").split(";")[0]?.trim().toLowerCase() ?? "",
       cabeceras: res.headers,
-      bytes: new Uint8Array(await res.arrayBuffer()),
+      bytes,
     };
     if (res.status >= 400) throw this.rechazo(recibida, opciones);
     return recibida;
