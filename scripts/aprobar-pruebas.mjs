@@ -6,6 +6,7 @@ import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 const REGISTRO = "ghcr.io/dystelefonica";
+const ES_COMMIT = /^[0-9a-f]{40}$/;
 export const APLICACIONES = {
   lanzadera: { imagen: "lanzadera-web", migraciones: "apps/lanzadera/src/server/migrations" },
   // La puerta no guarda datos.
@@ -64,7 +65,7 @@ export function aprobar(aplicacion, version, ejecutar = ejecutarReal) {
   const nueva = leerImagen(ejecutar, `${nombre}:${version}`);
   if (!nueva) throw new Error(`${datos.imagen}:${version} no está publicada.`);
   // El commit completo lo dice la imagen: la etiqueta tiene que ser la suya.
-  if (!/^[0-9a-f]{40}$/.test(nueva.commit ?? "") || !nueva.commit.startsWith(version.slice(4))) {
+  if (!ES_COMMIT.test(nueva.commit ?? "") || !nueva.commit.startsWith(version.slice(4))) {
     throw new Error(`La imagen ${version} no dice que salga de ese commit.`);
   }
   if (!seCumple("merge-base", "--is-ancestor", nueva.commit, "HEAD")) {
@@ -76,6 +77,10 @@ export function aprobar(aplicacion, version, ejecutar = ejecutarReal) {
   const resultado = { aplicacion, version, nueva, anterior, migraciones: [], cambia: true };
   if (anterior?.huella === nueva.huella) return { ...resultado, cambia: false };
   if (anterior && datos.migraciones) {
+    // Sale de la imagen, igual que el de la nueva, y va a `git`: solo vale un commit entero.
+    if (!ES_COMMIT.test(anterior.commit ?? "")) {
+      throw new Error(`La imagen aprobada ahora en ${datos.imagen} no dice de qué commit sale.`);
+    }
     resultado.migraciones = ejecutar("git", [
       ...["diff", "--name-only", anterior.commit, nueva.commit, "--", datos.migraciones],
     ])

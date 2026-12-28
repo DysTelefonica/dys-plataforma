@@ -6,6 +6,11 @@ dist/
 
 # Secretos y configuración local: nunca al repositorio (es público).
 .env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
 **/deploy/pruebas/.env
 **/deploy/pruebas/logs/
 **/uat/.resultados/
