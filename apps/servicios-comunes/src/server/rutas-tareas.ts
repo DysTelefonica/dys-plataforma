@@ -62,6 +62,8 @@ const SIN_DETALLE = "La operación no es posible en el estado actual de la tarea
 const sinLeer = (request: FastifyRequest): boolean =>
   request.maquina !== null && !request.maquina.alcances.includes("leer");
 const SIN_PR = "Hace falta al menos una PR vinculada para pasar a prueba.";
+const SIN_PR_PARA_APROBAR =
+  "No se puede aprobar: la ronda que se prueba no tiene ninguna PR registrada. La administración tiene que registrarla, en el detalle de la tarea, con «Añadir issue o PR…». Hasta entonces usted puede rechazarla si algo no funciona.";
 const SIN_RONDA_ABIERTA = "La tarea no tiene una ronda abierta.";
 
 /** Lo que falta para el paso normal y no se exige al recolocar: se avisa. */
@@ -798,6 +800,10 @@ export async function registrarTablero(t: Tablero): Promise<void> {
         }
         if (ronda.cerrada_en !== null) {
           throw new Rechazo(409, "La ronda está cerrada: ya no admite ficha de prueba.");
+        }
+        // Antes de guardar nada: aprobar exige una PR vigente en la ronda que se prueba (también a la administración).
+        if (cuerpo.resultado === "aprobada" && (await contarPrs(trx, id, ronda.numero)) === 0) {
+          throw new Rechazo(422, SIN_PR_PARA_APROBAR);
         }
         await trx
           .updateTable("desarrollo.rondas")

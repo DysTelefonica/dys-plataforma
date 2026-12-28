@@ -274,6 +274,7 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "Pueden probar la tarea quien la propuso con su cuenta y la administración general. A los demás, la tarjeta les dice quién: «La prueba quien la propuso:» seguido de su nombre.",
       "Si no consta quién propuso la tarea, porque es anterior o la creó una IA, solo la prueba la administración general. La tarjeta dice «La prueba la hace la administración general.»",
       "Al aprobar, la tarea pasa a «Aprobadas». Al rechazar, pasa a «Rechazadas».",
+      "Para aprobar, la ronda que se prueba tiene que tener al menos una PR registrada. Si no la tiene, la ficha lo dice antes de escribir, «Aprobar» no se puede elegir y «Rechazar» sigue disponible. La administración registra la PR en el detalle de la tarea, con «Añadir issue o PR…»; las PR de rondas anteriores no cuentan.",
       "Al enviar la ficha se vuelve a leer la versión desplegada. Si es otra que la de la prueba, se guardan las dos y se le avisa; no impide enviarla.",
       "Nadie envía la ficha mientras ve o actúa como otra persona.",
       "Si otra persona envió antes la ficha, o la tarea ya no está en «Para prueba», se avisa, se recarga la tarea y lo que usted escribió se conserva sin enviar. Si la ronda ya no admite ficha, el aviso dice «Esta ronda ya no admite ficha.»",
@@ -338,6 +339,7 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
     contenido: [
       "«Añadir issue o PR…» solo se activa en «En desarrollo» y en «Para prueba».",
       "Una issue que ya se usó en una ronda anterior de la tarea no vale para una ronda nueva.",
+      "Para aprobar la tarea en la ficha de prueba también hace falta una PR en la ronda que se prueba, aunque la tarea ya esté en «Para prueba» sin ella: la ficha avisa y no deja elegir «Aprobar» hasta que se añada.",
       "Para pasar a «Para prueba», la ronda necesita al menos una PR: la tarjeta lo avisa con «Sin PR». Al pasar, se lee la versión desplegada de la aplicación y queda guardada como la que se prueba. Si falta la PR o no se puede leer la versión, el cuadro avisa y ofrece «Mover sin esos datos».",
       "Para quitar un enlace de la ronda en curso, pulse «Quitar» junto a él, escriba el «Motivo» y pulse «Quitar el enlace». La ronda no puede quedarse sin issue ni, en «Para prueba», sin PR.",
       "Si faltó un enlace en una ronda ya cerrada, pulse «Añadir un enlace olvidado…» y escriba el motivo. Queda marcado como «Añadido después»: nada de lo que ya tiene se cambia ni se quita.",

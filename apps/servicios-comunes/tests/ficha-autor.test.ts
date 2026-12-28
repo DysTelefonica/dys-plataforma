@@ -52,7 +52,7 @@ const foto = async () =>
     ),
   );
 
-/** Una tarea creada por `quien` en `aplicacion` y llevada a «Para prueba» por la administración (el salto no exige nada). */
+/** Una tarea creada por `quien` en `aplicacion` y llevada a «Para prueba» por la administración (el salto no exige nada), con una PR: sin ella no se aprueba. */
 async function enPrueba(
   quien: "alfa" | "alfa2" | "beta" = "alfa",
   aplicacion = "alfa",
@@ -63,6 +63,7 @@ async function enPrueba(
     a: "prueba",
   });
   if (res.statusCode !== 200) throw new Error(`recolocar: ${res.statusCode} ${res.body}`);
+  await a.pr(id, 200);
   return id;
 }
 
@@ -264,6 +265,10 @@ describe("tarea creada por un cliente máquina", () => {
     await m.banco.pedir("admin", "POST", `/api/tareas/${id}/recolocar`, {
       de: "backlog",
       a: "prueba",
+    });
+    await m.banco.pedir("admin", "POST", `/api/tareas/${id}/vinculos`, {
+      tipo: "pr",
+      numero: 200,
     });
     const antes = await foto();
     const res = await m.banco.pedir("alfa", "POST", `/api/tareas/${id}/ficha`, {
