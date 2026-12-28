@@ -22,6 +22,7 @@ const me = (aplicaciones: Me["aplicaciones"], entornoPruebas = false): Me => ({
   ahora: "2030-03-01T10:00:00.000Z",
   usuario: { id: 1, email: "p1@ejemplo.invalid", nombre: "Persona 1", cargo: "Cargo" },
   esAdmin: false,
+  tokens: false,
   entornoPruebas,
   aplicaciones,
   otrasAplicaciones: [],

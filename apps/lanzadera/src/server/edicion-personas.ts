@@ -13,6 +13,7 @@ import { anotarAdministracion } from "./auditoria-administracion.js";
 import type { Database } from "./db.js";
 import { esSi, filaActiva } from "./permisos-legacy.js";
 import { CORREO_REPETIDO, Rechazo } from "./permisos-personas.js";
+import { retirarTokensDe } from "./tokens.js";
 
 const SIN_FILA = "Esa persona no figura en el legacy: no se pueden modificar sus datos desde aquí.";
 const CAMBIADOS =
@@ -270,6 +271,18 @@ export async function editarPersona(
       await anotar("persona_desactivada", {
         activa: false,
         sesionesCerradas: Number(numDeletedRows),
+      });
+      // Sus tokens dejan de valer con ella; reactivarla no los devuelve. Con su fila bloqueada, un alta a la vez los ve.
+      await trx
+        .selectFrom("usuarios")
+        .select("id")
+        .where("id", "=", p.sujetoId)
+        .forUpdate()
+        .execute();
+      await retirarTokensDe(trx, p.sujetoId, {
+        ahora: p.momento,
+        actorId: p.actorId,
+        motivo: "desactivacion",
       });
     }
   }

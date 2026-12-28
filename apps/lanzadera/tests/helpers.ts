@@ -177,7 +177,12 @@ export const vaciarUsuarios = () =>
   conBd((db) =>
     db.transaction().execute(async (trx) => {
       // Estas tablas solo admiten inserciones y dependen de los usuarios: se vacían con sus disparadores apartados.
-      const soloInserciones = ["entradas_aplicacion", "auditoria_administracion", "accesos_sesion"];
+      const soloInserciones = [
+        "entradas_aplicacion",
+        "auditoria_administracion",
+        "accesos_sesion",
+        "tokens_personales",
+      ];
       for (const t of soloInserciones)
         await sql`alter table ${sql.table(`lanzadera.${t}`)} disable trigger user`.execute(trx);
       await sql`truncate lanzadera.usuarios restart identity cascade`.execute(trx);

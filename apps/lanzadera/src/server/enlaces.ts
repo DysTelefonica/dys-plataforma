@@ -6,6 +6,7 @@ import type { EnlaceAcceso } from "../shared/personas.js";
 import { anotarAdministracion } from "./auditoria-administracion.js";
 import type { Database } from "./db.js";
 import { personaLegacyDe } from "./permisos-legacy.js";
+import { retirarTokensDe } from "./tokens.js";
 
 export const VIGENCIA_ENLACE_MS = 24 * 60 * 60 * 1000;
 
@@ -149,6 +150,7 @@ export async function usarEnlace(
         .deleteFrom("sesiones")
         .where("usuario_id", "=", enlace.usuario_id)
         .executeTakeFirst();
+      await retirarTokensDe(trx, enlace.usuario_id, { ahora, actorId: null, motivo: "contrasena" });
       await anotarAdministracion(trx, {
         momento: ahora,
         // Quien usa el enlace no se ha identificado: consta quién lo creó, no quién lo usó.

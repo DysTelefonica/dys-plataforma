@@ -13,6 +13,7 @@ describe("el menú", () => {
     ahora: "2030-03-01T10:00:00.000Z",
     usuario: { id: 1, email: "p1@ejemplo.invalid", nombre: "Persona 1", cargo: "" },
     esAdmin: false,
+    tokens: false,
     entornoPruebas: true,
     aplicaciones: [],
     otrasAplicaciones: [],
