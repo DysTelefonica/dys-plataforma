@@ -419,6 +419,7 @@ caso("UAT-69", async ({ browser }) => {
         (
           await c.request.post("/api/auth/login", {
             data: { email: admin().email, password: admin().password },
+            headers: { "sec-fetch-site": "same-origin" },
           })
         ).status(),
       ).toBe(204);

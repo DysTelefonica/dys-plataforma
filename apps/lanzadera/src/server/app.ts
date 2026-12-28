@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { type AjustesCorreo, leerAjustesCorreo } from "@dys/correos";
-import { exigirMismoOrigen } from "@dys/identidad";
+import { exigirMismoOrigen } from "@dys/identidad/origen";
 import {
   createFastifyLogger,
   createLogger,

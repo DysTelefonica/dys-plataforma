@@ -152,7 +152,10 @@ caso("UAT-21", async ({ browser }) => {
     { email: "   ", password: "cualquiera-123456" },
     { email: yo.email, password: "" },
   ]) {
-    const r = await pagina.request.post("/api/auth/login", { data: datos });
+    const r = await pagina.request.post("/api/auth/login", {
+      data: datos,
+      headers: { "sec-fetch-site": "same-origin" },
+    });
     expect(r.status(), JSON.stringify(datos.email)).toBe(400);
     expect(await r.json()).toEqual({ error: "Datos de acceso no válidos." });
     expect(r.headers()["set-cookie"]).toBeUndefined();

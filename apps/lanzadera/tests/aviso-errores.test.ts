@@ -1,12 +1,11 @@
 import type { FastifyInstance, FastifyPluginAsync } from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buildApp } from "../src/server/app.js";
 import { enMadrid } from "../src/server/aviso-bloqueo.js";
 import { loadDatabaseUrl } from "../src/server/config.js";
 import { createDb } from "../src/server/db.js";
 import { sembrar } from "../src/server/seed-datos.js";
 import { cola, esperarCola, PRUEBAS, REALES, sinCola, vaciar } from "./apoyo-enlace-correo.js";
-import { CREDENCIALES, LUCIA, registroEnMemoria, SESSION_SECRET } from "./helpers.js";
+import { CREDENCIALES, construirApp, LUCIA, registroEnMemoria, SESSION_SECRET } from "./helpers.js";
 
 /*
  * El aviso al administrador de los errores inesperados: un correo por la cola común, como mucho uno por hora.
@@ -53,7 +52,7 @@ async function arrancar(opciones: { correo?: typeof REALES; destino?: string | u
   const memoria = registroEnMemoria();
   const db = createDb(loadDatabaseUrl());
   await sembrar(db, CREDENCIALES);
-  app = await buildApp({
+  app = await construirApp({
     commit: "test",
     db,
     sessionSecret: SESSION_SECRET,

@@ -642,7 +642,7 @@ describe("eliminar (EliminarAnexo)", () => {
     expect(await ultimoCambio()).toHaveLength(1);
     const e = eventos(stderr).find((x) => x.event?.code === "anexos.fichero_huerfano");
     expect(e?.log.level).toBe("ERROR");
-    expect(e?.details).toMatchObject({ clave: "ANEXOS/09511/Informe año.pdf" });
+    expect(e?.details).toMatchObject({ fichero: "ANEXOS/09511/Informe año.pdf" });
     const auditoria = eventos(stdout.concat(stderr)).find(
       (x) => x.event?.action === "anexo.delete" && x.event?.outcome === "failure",
     );
