@@ -1,0 +1,10 @@
+# Las acciones van fijadas por commit: esta PR semanal es la que las pone al día.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      acciones:
+        patterns: ["*"]
