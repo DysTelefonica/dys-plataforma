@@ -27,6 +27,7 @@ const app = await buildApp({
   plazosSesion: config.plazosSesion,
   correo: config.correo,
   enlaceCorreo: config.enlaceCorreo,
+  correoErrores: config.correoErrores,
   logger,
 });
 pararConSenales(app);
