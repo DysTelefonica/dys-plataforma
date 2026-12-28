@@ -194,6 +194,14 @@ export const sql = (consulta: string): string =>
     { encoding: "utf8" },
   ).trim();
 
+/** Cambia columnas de la fila de una persona en el legacy y comprueba que solo se ha modificado esa fila. */
+export function modificarFila(correo: string, cambios: string): void {
+  const resultado = sql(
+    `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET ${cambios} WHERE correousuario = '${correo}'`,
+  );
+  expect(resultado, `modificar la fila de ${correo}`).toBe("UPDATE 1");
+}
+
 /** Las personas que ve la administradora en su lista, por la API. */
 export async function personas(quien: APIRequestContext) {
   const r = await quien.get("/api/personas");

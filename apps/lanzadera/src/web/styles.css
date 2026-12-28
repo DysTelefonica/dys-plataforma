@@ -533,6 +533,20 @@ button.nv {
 }
 
 /* Diálogos */
+.fld select {
+  font: inherit;
+  color: var(--ink);
+  border: 1px solid #6d7b94;
+  border-radius: 8px;
+  padding: 8px 10px;
+  min-height: 38px;
+  background: #fff;
+  width: 100%;
+}
+.fld input[readonly] {
+  background: #eceff5;
+  color: #38465f;
+}
 .db .fld + .fld,
 .db .fld + .hint {
   margin-top: 14px;
@@ -619,5 +633,62 @@ button.nv {
   }
   .ficha-fila:not(:first-child) dt {
     margin-top: 6px;
+  }
+}
+
+/* Acciones de cada persona: en una línea si caben; si no, se parten, nunca se recortan. */
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+.acciones .vwrap {
+  margin-left: 0;
+  max-width: none;
+}
+.acciones .btn,
+.acciones .nobar {
+  white-space: nowrap;
+}
+@media (min-width: 901px) {
+  .acciones {
+    justify-content: flex-end;
+  }
+}
+/* Con sitio de sobra, las acciones piden su anchura entera y las demás columnas se ajustan. */
+@media (min-width: 1280px) {
+  .acciones {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+}
+@media (max-width: 900px) {
+  .acciones {
+    gap: 10px;
+  }
+  .acciones .btn {
+    min-height: 44px;
+  }
+}
+
+/* Nombre y correo de la lista: con sitio, en una línea cada uno. Un correo muy largo se parte, pero se ve entero. */
+.tbl .nm2 small {
+  max-width: 34ch;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 1280px) {
+  .tbl td[data-l="Persona"] {
+    min-width: 17.5rem;
+  }
+}
+/* En pantalla estrecha, la persona y su rol usan todo el ancho de la fila. */
+@media (max-width: 820px) {
+  .tbl td[data-l="Persona"],
+  .tbl td[data-l="Rol"] {
+    grid-column: 1 / -1;
+  }
+  .tbl .nm2 small {
+    max-width: none;
   }
 }

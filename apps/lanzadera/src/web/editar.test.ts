@@ -1,0 +1,170 @@
+import { describe, expect, it } from "vitest";
+import {
+  type DatosEditables,
+  MENSAJE_MATRICULA_VACIADA,
+  MENSAJE_USUARIO_RED_FIJO,
+  MENSAJES_DATOS,
+  normalizarDatos,
+  validarDatos,
+} from "../shared/personas";
+import { confirmaciones, datosDe, formularioDe, hayCambios } from "./editar";
+
+const guardados: DatosEditables = {
+  nombre: "Persona Prueba25",
+  matricula: "M-0001",
+  usuarioRed: "uprueba25",
+  telefono: null,
+  movil: null,
+  responsable: "uprueba01",
+  administrador: false,
+  activado: true,
+};
+
+describe("formularioDe y datosDe", () => {
+  it("lo que se muestra sin valor es un campo vacío, y al enviarlo vuelve a ser sin valor", () => {
+    const f = formularioDe(guardados);
+    expect(f.telefono).toBe("");
+    expect(datosDe(f)).toEqual(guardados);
+  });
+
+  it("recorta los textos y trata los vacíos como sin valor", () => {
+    const f = {
+      ...formularioDe(guardados),
+      nombre: "  Persona Nueva ",
+      telefono: "   ",
+      movil: " 600 ",
+    };
+    expect(datosDe(f)).toEqual({
+      ...guardados,
+      nombre: "Persona Nueva",
+      telefono: null,
+      movil: "600",
+    });
+  });
+});
+
+describe("hayCambios", () => {
+  it("no hay cambios con lo mismo, ni con otros espacios, ni con otras mayúsculas del responsable", () => {
+    const f = formularioDe(guardados);
+    expect(hayCambios(guardados, f)).toBe(false);
+    expect(hayCambios(guardados, { ...f, nombre: ` ${f.nombre} `, movil: "  " })).toBe(false);
+    expect(hayCambios(guardados, { ...f, responsable: "UPRUEBA01" })).toBe(false);
+  });
+
+  it("hay cambios con cualquier dato distinto, también administrador y activado", () => {
+    const f = formularioDe(guardados);
+    for (const cambio of [
+      { nombre: "Otro nombre" },
+      { matricula: "" },
+      { telefono: "900" },
+      { responsable: "" },
+      { administrador: true },
+      { activado: false },
+    ]) {
+      expect(hayCambios(guardados, { ...f, ...cambio }), JSON.stringify(cambio)).toBe(true);
+    }
+  });
+});
+
+describe("confirmaciones", () => {
+  const f = formularioDe(guardados);
+  it("no pide confirmar cambios que no son de nombre, administración ni activación", () => {
+    expect(confirmaciones("Persona", guardados, { ...f, telefono: "900", movil: "600" })).toEqual(
+      [],
+    );
+    // Solo cambian los espacios del nombre: no es otro nombre.
+    expect(confirmaciones("Persona", guardados, { ...f, nombre: ` ${f.nombre} ` })).toEqual([]);
+  });
+
+  it("avisa de que otras aplicaciones no cambian el nombre ya guardado", () => {
+    const frases = confirmaciones("Persona", guardados, { ...f, nombre: "Persona Otra" });
+    expect(frases).toEqual([
+      "Va a cambiar el nombre. Lo que otras aplicaciones ya hayan guardado con el nombre anterior no cambia.",
+    ]);
+  });
+
+  it("dice qué podrá hacer o dejará de poder hacer, con el nombre de la persona", () => {
+    const dar = confirmaciones("Persona Prueba25", guardados, { ...f, administrador: true });
+    expect(dar).toHaveLength(1);
+    expect(dar[0]).toContain("Persona Prueba25");
+    expect(dar[0]).toContain("Podrá ver todas las aplicaciones");
+    const quitar = confirmaciones("Persona Prueba25", { ...guardados, administrador: true }, f);
+    expect(quitar[0]).toContain("Dejará de poder gestionar personas y permisos");
+    const desactivar = confirmaciones("Persona Prueba25", guardados, { ...f, activado: false });
+    expect(desactivar[0]).toContain("no podrá entrar en la Lanzadera");
+    const reactivar = confirmaciones("Persona Prueba25", { ...guardados, activado: false }, f);
+    expect(reactivar[0]).toContain("Podrá volver a entrar");
+  });
+
+  it("con los dos cambios, una frase para cada uno", () => {
+    expect(
+      confirmaciones("Persona", guardados, { ...f, administrador: true, activado: false }),
+    ).toHaveLength(2);
+    expect(
+      confirmaciones("Persona", guardados, { ...f, nombre: "Otra", administrador: true }),
+    ).toHaveLength(2);
+  });
+});
+
+describe("validarDatos", () => {
+  const sinValor: DatosEditables = { ...guardados, matricula: null, usuarioRed: null };
+
+  it("acepta los datos buenos y los vacíos opcionales", () => {
+    expect(
+      validarDatos(normalizarDatos({ ...guardados, telefono: "  ", movil: "" }), guardados),
+    ).toEqual({});
+    // Sin matrícula ni usuario de red guardados se puede guardar el resto sin rellenarlos.
+    expect(validarDatos(sinValor, sinValor)).toEqual({});
+    expect(validarDatos({ ...sinValor, usuarioRed: "unuevo", matricula: "M-9" }, sinValor)).toEqual(
+      {},
+    );
+  });
+
+  it("el nombre es obligatorio y se nombra el campo en cada rechazo", () => {
+    expect(validarDatos(normalizarDatos({ ...guardados, nombre: "  " }), guardados)).toEqual({
+      nombre: MENSAJES_DATOS.nombre,
+    });
+    expect(validarDatos({ ...guardados, telefono: "9\u0000" }, guardados)).toEqual({
+      telefono: MENSAJES_DATOS.telefono,
+    });
+    expect(validarDatos({ ...guardados, movil: "x".repeat(256) }, guardados)).toEqual({
+      movil: MENSAJES_DATOS.movil,
+    });
+    expect(validarDatos({ ...sinValor, usuarioRed: "u".repeat(51) }, sinValor)).toEqual({
+      usuarioRed: MENSAJES_DATOS.usuarioRed,
+    });
+  });
+
+  it("los límites y los caracteres de control solo se comprueban en lo que cambia", () => {
+    const viejo: DatosEditables = {
+      ...guardados,
+      usuarioRed: "u".repeat(60),
+      movil: "6\u0007",
+      matricula: "m".repeat(300),
+    };
+    expect(validarDatos(viejo, viejo)).toEqual({});
+    expect(validarDatos({ ...viejo, telefono: "900" }, viejo)).toEqual({});
+    expect(validarDatos({ ...viejo, movil: "5\u0008" }, viejo)).toEqual({
+      movil: MENSAJES_DATOS.movil,
+    });
+    expect(validarDatos({ ...viejo, matricula: "m".repeat(301) }, viejo)).toEqual({
+      matricula: MENSAJES_DATOS.matricula,
+    });
+    // El nombre sigue siendo obligatorio aunque no cambie.
+    expect(validarDatos({ ...viejo, nombre: null }, { ...viejo, nombre: null })).toEqual({
+      nombre: MENSAJES_DATOS.nombre,
+    });
+  });
+
+  it("la matrícula no se vacía si tenía valor, y el usuario de red no se cambia ni se vacía si lo tenía", () => {
+    expect(validarDatos({ ...guardados, matricula: null }, guardados)).toEqual({
+      matricula: MENSAJE_MATRICULA_VACIADA,
+    });
+    expect(validarDatos({ ...guardados, matricula: "M-2" }, guardados)).toEqual({});
+    for (const usuarioRed of [null, "otro", "UPRUEBA25"]) {
+      expect(validarDatos({ ...guardados, usuarioRed }, guardados)).toEqual({
+        usuarioRed: MENSAJE_USUARIO_RED_FIJO,
+      });
+    }
+  });
+});

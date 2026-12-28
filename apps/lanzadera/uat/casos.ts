@@ -206,4 +206,58 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADA una persona que no es administradora global, CUANDO entra, ENTONCES su menú no tiene «Administración», las páginas de administración le dicen que son solo para administradoras y la API se las rechaza; las aplicaciones sin permiso salen como «Sin acceso», no se pueden abrir y el servidor no las incluye en su marco.",
   },
+  {
+    id: "UAT-35",
+    titulo: "Modificar los datos de una persona",
+    criterio:
+      "DADA una administradora global en la ficha de una persona, CUANDO pulsa «Modificar», cambia los datos, confirma el aviso del nombre y guarda, ENTONCES el correo se muestra sin poder editarse, la ficha y la lista enseñan los datos nuevos sin recargar la página, el foco vuelve al botón «Modificar», la persona ve los suyos en «Mi perfil» (que dice «Cargando…» mientras llegan) y lo guardado coincide con lo escrito.",
+  },
+  {
+    id: "UAT-36",
+    titulo: "Datos obligatorios, matrícula y usuario de red, y datos repetidos",
+    criterio:
+      "DADA una administradora global con el formulario de datos abierto, CUANDO deja el nombre vacío o vacía una matrícula que tenía, ENTONCES el error sale junto a su campo sin enviar nada al servidor; el usuario de red ya asignado no se puede editar, ni en la pantalla ni en el servidor; y un nombre, usuario de red o matrícula ya usados por otra persona se rechazan nombrando el campo, sin decir de quién son. Una persona sin matrícula ni usuario de red se guarda sin rellenarlos.",
+  },
+  {
+    id: "UAT-37",
+    titulo: "Dar y quitar la administración global",
+    criterio:
+      "DADA una administradora global, CUANDO cambia a «Sí» o a «No» el «Administrador global» de una persona, ENTONCES se pide confirmar diciendo qué podrá hacer o qué dejará de poder hacer, con «No» enfocado; con «No» no cambia nada; al confirmar queda guardado como «Sí» o «No» y el menú de esa persona, con la sesión que ya tenía abierta, gana o pierde «Administración».",
+  },
+  {
+    id: "UAT-38",
+    titulo: "Nadie cambia su propia administración ni su propia activación",
+    criterio:
+      "DADA una administradora global con su propio formulario abierto, CUANDO lo mira, ENTONCES «Administrador global» y «Activado» no se pueden cambiar y se dice por qué, el resto de sus datos sí se guardan, y el servidor rechaza los dos cambios sobre ella misma sin modificar nada.",
+  },
+  {
+    id: "UAT-39",
+    titulo: "Desactivar y reactivar a una persona",
+    criterio:
+      "DADA una persona con la sesión abierta, CUANDO una administradora global la desactiva y confirma, ENTONCES queda con «Activado» a «No» y fecha de bloqueo, su sesión se cierra, no puede volver a entrar y la lista la marca como desactivada; al reactivarla vuelve a entrar y la fecha de bloqueo desaparece. Si tiene fecha de baja, no se puede reactivar ni desde la pantalla ni desde el servidor.",
+  },
+  {
+    id: "UAT-40",
+    titulo: "Datos cambiados por otra persona mientras se editan",
+    criterio:
+      "DADA una administradora global con el formulario de una persona abierto, CUANDO otra administradora cambia sus datos antes de que guarde, ENTONCES el servidor no pisa el cambio ajeno, la pantalla avisa y muestra los datos actuales, y después se puede guardar sobre ellos.",
+  },
+  {
+    id: "UAT-41",
+    titulo: "Quien no administra no modifica datos",
+    criterio:
+      "DADA una persona que no es administradora global, también si administra una aplicación, CUANDO entra en la página de personas o pide o envía datos de otra persona al servidor, ENTONCES la página no ofrece nada, el servidor responde que no tiene permiso (o que falta la sesión) y los datos no cambian.",
+  },
+  {
+    id: "UAT-42",
+    titulo: "La última administradora global activa no se quita",
+    criterio:
+      "DADAS dos personas administradoras globales y ninguna más activa, CUANDO cada una intenta a la vez quitar la administración a la otra, o desactivarla, ENTONCES solo prospera una de las dos peticiones y queda exactamente una administradora activa.",
+  },
+  {
+    id: "UAT-43",
+    titulo: "Presentación de Personas en pantalla ancha y estrecha",
+    criterio:
+      "DADA una administradora global, CUANDO abre «Personas», ENTONCES la página explica primero para qué sirve, los botones de cada persona (Ficha, Permisos, Enlace de acceso, Ver como) llevan textos cortos y nombre accesible con la persona, ninguno queda tapado por la tabla a 1024, 1280 y 1440 px (a 1280 y más, en una línea), la frase de solo lectura aparece una sola vez y quien no se puede suplantar lleva su motivo en una línea; y a 390 px los botones se parten en filas separadas, de altura táctil y sin desplazamiento horizontal, también en la búsqueda y en el formulario de datos.",
+  },
 ];

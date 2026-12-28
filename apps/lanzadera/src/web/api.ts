@@ -1,8 +1,14 @@
 import { type Me, meSchema } from "../shared/auth";
 import {
   type AltaPersona,
+  camposRechazadosSchema,
+  conflictoDatosSchema,
   conflictoPermisosSchema,
+  type DatosEditables,
+  datosGuardadosSchema,
+  type EdicionPersona,
   type EnlaceAcceso,
+  edicionPersonaSchema,
   enlaceAccesoSchema,
   type FichaPersona,
   fichaPersonaSchema,
@@ -205,3 +211,52 @@ export const quitarPermisos = (
   idAplicacion: number,
   anterior: ValoresLegacy | null,
 ) => cambiarPermisos("DELETE", personaId, idAplicacion, { anterior });
+
+export async function fetchEdicion(personaId: number): Promise<EdicionPersona> {
+  return edicionPersonaSchema.parse(
+    await (await enviar(`/api/admin/personas/${personaId}/datos`)).json(),
+  );
+}
+
+/** Los datos han cambiado desde que se mostraron: `actual` es lo que hay ahora. */
+export class ConflictoDatos extends ApiError {
+  constructor(
+    message: string,
+    readonly actual: DatosEditables,
+  ) {
+    super(409, message);
+  }
+}
+
+/** El servidor rechaza campos concretos (datos no válidos o ya usados por otra persona): un mensaje para cada uno. */
+export class CamposRechazados extends ApiError {
+  constructor(
+    status: number,
+    message: string,
+    readonly campos: Record<string, string>,
+  ) {
+    super(status, message);
+  }
+}
+
+export async function guardarDatos(
+  personaId: number,
+  anterior: DatosEditables,
+  nuevo: DatosEditables,
+): Promise<DatosEditables> {
+  try {
+    const res = await enviar(`/api/admin/personas/${personaId}/datos`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ anterior, nuevo }),
+    });
+    return datosGuardadosSchema.parse(await res.json()).datos;
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    const conflicto = error.status === 409 ? conflictoDatosSchema.safeParse(error.cuerpo) : null;
+    if (conflicto?.success) throw new ConflictoDatos(error.message, conflicto.data.actual);
+    const campos = camposRechazadosSchema.safeParse(error.cuerpo);
+    if (campos.success) throw new CamposRechazados(error.status, error.message, campos.data.campos);
+    throw error;
+  }
+}
