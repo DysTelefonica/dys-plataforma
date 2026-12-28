@@ -1,0 +1,229 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ArticuloAyuda,
+  articulosContextuales,
+  ETIQUETAS_CATEGORIA,
+  filtrarPorRol,
+} from "./ayuda";
+import { type Enlace, enlaceHtml } from "./enlace";
+import { TRAZOS_COMUNES, Trazo } from "./Icon";
+
+export type PropsAyudaDrawer<Rol extends string = string> = {
+  /** Catálogo completo de artículos de ayuda de la aplicación. */
+  articulos: readonly ArticuloAyuda<Rol>[];
+  /** Ruta actual de la aplicación (p. ej. `useLocation().pathname`). */
+  rutaActual: string;
+  /** Rol activo de la persona, si la aplicación filtra contenido por perfil. */
+  rol?: Rol;
+  /** Nombre legible de la pantalla actual. */
+  etiquetaPantalla?: string;
+  /** Nombre legible del perfil actual. */
+  etiquetaRol?: string;
+  /** Ruta del Centro de Ayuda completo. Por defecto `"/ayuda"`. */
+  rutaCentroAyuda?: string;
+  /** Adaptador de enlace del enrutador de la aplicación; por defecto `<a href>`. */
+  enlace?: Enlace;
+};
+
+/** Botón de cabecera y panel deslizable de ayuda contextual para la pantalla actual. */
+export function AyudaDrawer<Rol extends string = string>({
+  articulos,
+  rutaActual,
+  rol,
+  etiquetaPantalla,
+  etiquetaRol,
+  rutaCentroAyuda = "/ayuda",
+  enlace = enlaceHtml,
+}: PropsAyudaDrawer<Rol>) {
+  const [abierto, setAbierto] = useState(false);
+  const [activoId, setActivoId] = useState<string | null>(null);
+  const [fallidas, setFallidas] = useState<ReadonlySet<string>>(() => new Set());
+  const contenedor = useRef<HTMLDivElement>(null);
+
+  const marcarFallida = (src: string) => {
+    setFallidas((actual) => {
+      if (actual.has(src)) return actual;
+      const siguiente = new Set(actual);
+      siguiente.add(src);
+      return siguiente;
+    });
+  };
+
+  const { visibles, esRespaldo } = useMemo(() => {
+    const contextuales = articulosContextuales(articulos, rutaActual, rol);
+    if (contextuales.length > 0) {
+      return { visibles: contextuales, esRespaldo: false };
+    }
+    const respaldo = filtrarPorRol(articulos, rol).filter((a) => a.categoria === "primeros-pasos");
+    return { visibles: respaldo, esRespaldo: true };
+  }, [articulos, rutaActual, rol]);
+
+  useEffect(() => {
+    setActivoId(visibles[0]?.id ?? null);
+  }, [visibles]);
+
+  // Cierra el panel si cambia la pantalla (por ejemplo al pulsar "Abrir Centro de Ayuda completo").
+  // biome-ignore lint/correctness/useExhaustiveDependencies: solo interesa reaccionar al cambio de ruta.
+  useEffect(() => {
+    setAbierto(false);
+  }, [rutaActual]);
+
+  // Atajo "?" fuera de campos editables para abrir/cerrar; Escape cierra siempre.
+  useEffect(() => {
+    const alPulsar = (evento: KeyboardEvent) => {
+      if (evento.key === "Escape") {
+        setAbierto(false);
+        return;
+      }
+      if (evento.key !== "?" || evento.ctrlKey || evento.metaKey || evento.altKey) return;
+      const activo = document.activeElement as HTMLElement | null;
+      const etiqueta = activo?.tagName ?? "";
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(etiqueta) || activo?.isContentEditable) {
+        return;
+      }
+      evento.preventDefault();
+      setAbierto((actual) => !actual);
+    };
+    document.addEventListener("keydown", alPulsar);
+    return () => document.removeEventListener("keydown", alPulsar);
+  }, []);
+
+  useEffect(() => {
+    if (!abierto) return;
+    const alHacerClic = (evento: MouseEvent) => {
+      if (!contenedor.current?.contains(evento.target as Node)) setAbierto(false);
+    };
+    document.addEventListener("mousedown", alHacerClic);
+    return () => document.removeEventListener("mousedown", alHacerClic);
+  }, [abierto]);
+
+  return (
+    <div className="ayuda-wrap" ref={contenedor}>
+      <button
+        className="iconbtn"
+        type="button"
+        aria-expanded={abierto}
+        aria-controls="panel-ayuda-contextual"
+        onClick={() => setAbierto((actual) => !actual)}
+        title="Ayuda de esta pantalla (?)"
+      >
+        <Trazo d={TRAZOS_COMUNES.help} />
+        <span className="sr">Ayuda de esta pantalla</span>
+      </button>
+      {abierto && (
+        <aside
+          className="ayuda-drawer"
+          id="panel-ayuda-contextual"
+          aria-label="Ayuda de esta pantalla"
+        >
+          <div className="ayuda-drawer-cab">
+            <div>
+              <h2>Ayuda de esta pantalla</h2>
+              {(etiquetaPantalla || etiquetaRol) && (
+                <p className="ayuda-drawer-meta">
+                  {etiquetaPantalla}
+                  {etiquetaPantalla && etiquetaRol ? " · " : ""}
+                  {etiquetaRol}
+                </p>
+              )}
+            </div>
+            <button
+              className="ayuda-cerrar"
+              type="button"
+              onClick={() => setAbierto(false)}
+              title="Cerrar ayuda (Escape)"
+            >
+              <Trazo d={TRAZOS_COMUNES.x} tam="sm" />
+              <span className="sr">Cerrar ayuda</span>
+            </button>
+          </div>
+
+          <div className="ayuda-drawer-cuerpo">
+            {esRespaldo && (
+              <p className="ayuda-respaldo">
+                No hay guías específicas para esta pantalla. Te mostramos los primeros pasos:
+              </p>
+            )}
+            {visibles.length === 0 ? (
+              <p className="ayuda-respaldo">No hay guías disponibles para este perfil.</p>
+            ) : (
+              <ul className="ayuda-drawer-lista">
+                {visibles.map((articulo) => {
+                  const expandido = activoId === articulo.id;
+                  const capturasVisibles = (articulo.capturas ?? []).filter(
+                    (c) => !fallidas.has(c.src),
+                  );
+                  return (
+                    <li key={articulo.id} className="ayuda-drawer-item">
+                      <button
+                        className="ayuda-drawer-toggle"
+                        type="button"
+                        aria-expanded={expandido}
+                        onClick={() =>
+                          setActivoId((actual) => (actual === articulo.id ? null : articulo.id))
+                        }
+                      >
+                        <span className="ayuda-drawer-titulo">
+                          <span className="badge b-gry">
+                            {ETIQUETAS_CATEGORIA[articulo.categoria]}
+                          </span>
+                          <strong>{articulo.titulo}</strong>
+                        </span>
+                        <Trazo d={TRAZOS_COMUNES.down} tam="sm" />
+                      </button>
+                      {expandido && (
+                        <div className="ayuda-drawer-detalle">
+                          <p className="ayuda-resumen">{articulo.resumen}</p>
+                          {articulo.pasos && articulo.pasos.length > 0 && (
+                            <ol className="ayuda-pasos">
+                              {articulo.pasos.map((paso) => (
+                                <li key={paso}>{paso}</li>
+                              ))}
+                            </ol>
+                          )}
+                          {articulo.contenido.map((parrafo) => (
+                            <p key={parrafo} className="ayuda-parrafo">
+                              {parrafo}
+                            </p>
+                          ))}
+                          {capturasVisibles.length > 0 && (
+                            <div className="ayuda-capturas">
+                              {capturasVisibles.map((captura) => (
+                                <figure key={captura.src} className="ayuda-captura">
+                                  <img
+                                    src={captura.src}
+                                    alt={captura.alt}
+                                    loading="lazy"
+                                    onError={() => marcarFallida(captura.src)}
+                                  />
+                                  <figcaption>{captura.pie}</figcaption>
+                                </figure>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+
+          <div className="ayuda-drawer-pie">
+            {enlace({
+              destino: rutaCentroAyuda,
+              className: "ayuda-enlace-centro",
+              children: (
+                <>
+                  <span>Abrir Centro de Ayuda completo</span>
+                  <Trazo d={TRAZOS_COMUNES.arrow} tam="sm" />
+                </>
+              ),
+            })}
+          </div>
+        </aside>
+      )}
+    </div>
+  );
+}
