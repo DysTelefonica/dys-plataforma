@@ -65,7 +65,7 @@ async function total(): Promise<number> {
   return n;
 }
 
-caso("UAT-43", async ({ browser }) => {
+caso("UAT-44", async ({ browser }) => {
   const { pagina } = await paginaConSesion(browser, admin(), "/");
   const n = await total();
   expect(n).toBeGreaterThan(1);
@@ -80,7 +80,7 @@ caso("UAT-43", async ({ browser }) => {
   ).toBeVisible();
   await expect(filas(pagina)).toHaveCount(n);
   await expect(pagina.getByText(`${n} aplicaciones.`)).toBeVisible();
-  await captura(pagina, "UAT-43-lista");
+  await captura(pagina, "UAT-44-lista");
 
   // Sin acentos y con otras mayúsculas; varias coinciden y ninguna queda elegida.
   await campo(pagina).fill("GESTION DE");
@@ -99,7 +99,7 @@ caso("UAT-43", async ({ browser }) => {
     pagina.getByText("1 aplicación encontrada. Pulse Intro para abrir su ficha."),
   ).toBeVisible();
   await expect(pagina.getByRole("dialog")).toHaveCount(0);
-  await captura(pagina, "UAT-43-elegida");
+  await captura(pagina, "UAT-44-elegida");
 
   // Con Intro se abre su ficha, y al cerrarla el foco vuelve al campo.
   await pagina.keyboard.press("Enter");
@@ -114,7 +114,7 @@ caso("UAT-43", async ({ browser }) => {
   await expect(pagina.getByRole("dialog")).toHaveCount(0);
 });
 
-caso("UAT-44", async ({ browser }) => {
+caso("UAT-45", async ({ browser }) => {
   const { pagina } = await paginaConSesion(browser, admin(), "/admin/aplicaciones");
   const n = await total();
   await expect(filas(pagina)).toHaveCount(n);
@@ -123,7 +123,7 @@ caso("UAT-44", async ({ browser }) => {
   await campo(pagina).fill("zzz");
   await expect(pagina.getByText("Ninguna aplicación coincide con «zzz».")).toBeVisible();
   await expect(lista(pagina)).toHaveCount(0);
-  await captura(pagina, "UAT-44");
+  await captura(pagina, "UAT-45");
 
   await borrar(pagina).click();
   await expect(campo(pagina)).toHaveValue("");
@@ -133,7 +133,7 @@ caso("UAT-44", async ({ browser }) => {
   await expect(borrar(pagina)).toHaveCount(0);
 });
 
-caso("UAT-45", async ({ browser }) => {
+caso("UAT-46", async ({ browser }) => {
   const { pagina } = await paginaConSesion(browser, admin(), "/admin/aplicaciones");
   await pagina.getByRole("button", { name: `Ficha de ${NOMBRE}`, exact: true }).click();
   const d = ficha(pagina);
@@ -153,7 +153,7 @@ caso("UAT-45", async ({ browser }) => {
   await expect(d).not.toContainText(SECRETO);
   await expect(d).not.toContainText(NO_DEBE_VERSE);
   await expect(d.locator("input, textarea, select")).toHaveCount(0);
-  await captura(pagina, "UAT-45");
+  await captura(pagina, "UAT-46");
   // Tampoco la API la entrega, ni la lista ni la ficha.
   const quien = await sesionAdmin();
   for (const url of ["/api/admin/aplicaciones", `/api/admin/aplicaciones/${ID}`]) {
@@ -174,7 +174,7 @@ caso("UAT-45", async ({ browser }) => {
   ).toBeFocused();
 });
 
-caso("UAT-46", async ({ browser }) => {
+caso("UAT-47", async ({ browser }) => {
   const yo = quienEs("APLICACION");
   const { pagina } = await paginaConSesion(browser, yo, "/admin/aplicaciones");
   // Administra Expedientes, pero no es administradora global: no hay entrada, pantalla ni datos.
@@ -185,7 +185,7 @@ caso("UAT-46", async ({ browser }) => {
     0,
   );
   await expect(menu(pagina).getByRole("link", { name: "Personas", exact: true })).toHaveCount(0);
-  await captura(pagina, "UAT-46");
+  await captura(pagina, "UAT-47");
 
   for (const url of ["/api/admin/aplicaciones", `/api/admin/aplicaciones/${ID}`]) {
     const r = await pagina.request.get(url);
@@ -206,12 +206,12 @@ caso("UAT-46", async ({ browser }) => {
   await sin.dispose();
 });
 
-caso("UAT-47", async ({ browser }) => {
+caso("UAT-48", async ({ browser }) => {
   const { pagina } = await paginaConSesion(browser, admin(), "/admin/aplicaciones");
   await pagina.setViewportSize({ width: 390, height: 844 });
   await expect(filas(pagina).first()).toBeVisible();
   expect(await sobra(pagina), "lista").toBe(0);
-  await captura(pagina, "UAT-47-lista");
+  await captura(pagina, "UAT-48-lista");
 
   await campo(pagina).fill("nandu");
   await expect(filas(pagina)).toHaveCount(1);
@@ -226,5 +226,5 @@ caso("UAT-47", async ({ browser }) => {
   expect(await d.evaluate((e) => e.scrollWidth - e.clientWidth), "ficha").toBe(0);
   const ruta = await dato(d, "Carpeta").boundingBox();
   expect((ruta?.x ?? 0) + (ruta?.width ?? 0), "ruta").toBeLessThanOrEqual(390);
-  await captura(pagina, "UAT-47-ficha");
+  await captura(pagina, "UAT-48-ficha");
 });
