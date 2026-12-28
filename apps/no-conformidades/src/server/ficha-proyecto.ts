@@ -60,6 +60,13 @@ export const FALTA_GENERAL = faltaAlguno([
   sql`n.requierecontroleficacia`,
 ]);
 
+/** Expediente.cls:204-228, en el orden en que se dieron de alta. */
+export const CADENA_JURIDICAS = sql`(SELECT string_agg(j.juridica, '|' ORDER BY ej.orden) FROM (
+  SELECT idjuridica, min(idexpedientejuridica) AS orden
+  FROM expedientes_legacy.tbexpedientesjuridicas
+  WHERE idexpediente = n.idexpediente GROUP BY idjuridica) ej
+  JOIN expedientes_legacy.tbjuridicas j USING (idjuridica))`;
+
 type Cabecera = Omit<FichaNc["general"], "riesgos"> &
   Pick<FichaNc, "id" | "codigo" | "estado" | "eficacia" | "notas" | "motivoBorrado"> & {
     /** La NC de la que salen los datos que una vinculada toma de la original; si no lo es, ella misma. */
@@ -77,12 +84,7 @@ async function leerCabecera(db: Kysely<Database>, id: number, hoy: string, tecni
       f.idnoconformidad AS fuente, f.codigonoconformidad AS "codigoFuente",
       cf.estado AS "estadoFuente",
       ${texto(TEXTO_EXPEDIENTE)} AS expediente,
-      -- Expediente.cls:204-228, en el orden en que se dieron de alta.
-      ${texto(sql`(SELECT string_agg(j.juridica, '|' ORDER BY ej.orden) FROM (
-        SELECT idjuridica, min(idexpedientejuridica) AS orden
-        FROM expedientes_legacy.tbexpedientesjuridicas
-        WHERE idexpediente = n.idexpediente GROUP BY idjuridica) ej
-        JOIN expedientes_legacy.tbjuridicas j USING (idjuridica))`)} AS juridica,
+      ${texto(CADENA_JURIDICAS)} AS juridica,
       ${texto(sql`n.descripcion`)} AS descripcion,
       ${texto(sql`f.causayanalisraiz`)} AS causa,
       ${texto(sql`t.tipologia`)} AS tipo,

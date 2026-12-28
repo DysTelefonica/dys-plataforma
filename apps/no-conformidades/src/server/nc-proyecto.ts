@@ -182,8 +182,16 @@ export const VALORES_EXCEL = sql`n.codigonoconformidad AS c0, n.descripcion AS c
   ${dia(sql`calculo.fechacierre`)} AS c7, t.tipologia AS c8, ${DETECTADO_POR} AS c9`;
 
 /** El nombre del fichero del Access (FuncionesGenerales.bas:4298). */
-export const nombreInforme = (tipo: string) =>
-  `Informe_${tipo}_${ahoraEnMadrid().replace(/[- ]/g, "_").replaceAll(":", "")}.xlsx`;
+export const nombreInforme = (tipo: string, extension = "xlsx") =>
+  `Informe_${tipo}_${ahoraEnMadrid().replace(/[- ]/g, "_").replaceAll(":", "")}.${extension}`;
+
+/** Todas las que cumplen los filtros, en el orden de la lista. */
+export async function idsDeListaProyecto(db: Kysely<Database>, c: ConsultaExcel) {
+  const { rows } = await sql<{ id: number }>`SELECT n.idnoconformidad AS id
+    FROM ${desdeNc(hoyEnMadrid())}
+    WHERE ${condiciones(c)} AND ${condicionEstado(c)} ORDER BY ${ordenar(c)}`.execute(db);
+  return rows.map((r) => r.id);
+}
 
 /** Todas las que cumplen los filtros, hasta el tope; cada fila lleva cuántas son en total. */
 async function filasExcel(db: Kysely<Database>, c: ConsultaExcel, hoy: string) {

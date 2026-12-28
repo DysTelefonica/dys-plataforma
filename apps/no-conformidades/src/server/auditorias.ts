@@ -31,7 +31,7 @@ const RUTA_AUDITORIAS = "/api/auditorias";
 const RUTA_NC = "/api/nc-auditoria";
 const RUTA_OPCIONES = "/api/nc-auditoria/opciones";
 const SIN_BASE = "Las auditorías no están disponibles: esta instalación no tiene base de datos.";
-const SOLO_CALIDAD = "Las auditorías solo las ven Calidad y los administradores.";
+export const SOLO_CALIDAD = "Las auditorías solo las ven Calidad y los administradores.";
 
 async function leerAuditorias(db: Kysely<Database>, c: ConsultaAuditorias): Promise<Auditorias> {
   const cond: RawBuilder<SqlBool>[] = [sql`true`];
@@ -57,8 +57,10 @@ async function leerAuditorias(db: Kysely<Database>, c: ConsultaAuditorias): Prom
   return { anios: anios.rows.map((r) => r.v), items: items.rows };
 }
 
+type ConsultaLista = Omit<ConsultaNcAuditoria, "page" | "size">;
+
 /** Todos los filtros menos el estado, que además se cuenta aparte. Un texto vacío no filtra. */
-function condiciones(c: ConsultaNcAuditoria): RawBuilder<SqlBool> {
+function condiciones(c: ConsultaLista): RawBuilder<SqlBool> {
   const cond: RawBuilder<SqlBool>[] = [sql`true`];
   if (c.auditoria) cond.push(sql`n.idauditoria = ${c.auditoria}`);
   if (c.tipo) cond.push(sql`n.tipo = ${c.tipo}`);
@@ -89,7 +91,7 @@ function condiciones(c: ConsultaNcAuditoria): RawBuilder<SqlBool> {
   return sql`${sql.join(cond, sql` AND `)}`;
 }
 
-function condicionEstado({ estado }: ConsultaNcAuditoria): RawBuilder<SqlBool> {
+function condicionEstado({ estado }: ConsultaLista): RawBuilder<SqlBool> {
   if (!estado) return sql`true`;
   return estado === ABIERTAS ? sql`calculo.abierta` : sql`calculo.estado = ${estado}`;
 }
@@ -110,12 +112,26 @@ const ORDEN: Record<ColumnaNcAuditoria, RawBuilder<unknown>[]> = {
   cierre: [sql`calculo.fechacierre`],
 };
 
+const desdeNc = (hoy: string) => sql`noconformidades_legacy.tbnoconformidadesauditoria n
+  JOIN ${calculoAuditoria(hoy)} ON calculo.id = n.id`;
+
+function ordenar({ sort, dir }: ConsultaLista) {
+  const sentido = dir === "desc" ? sql`DESC NULLS LAST` : sql`ASC NULLS LAST`;
+  return sql`${sql.join(ORDEN[sort].map((columna) => sql`${columna} ${sentido}`))}, n.id`;
+}
+
+/** Todas las que cumplen los filtros, en el orden de la lista. */
+export async function idsDeListaAuditoria(db: Kysely<Database>, c: ConsultaLista) {
+  const { rows } = await sql<{ id: number }>`SELECT n.id FROM ${desdeNc(hoyEnMadrid())}
+    LEFT JOIN noconformidades_legacy.tbauditorias au ON au.idauditoria = n.idauditoria
+    WHERE ${condiciones(c)} AND ${condicionEstado(c)} ORDER BY ${ordenar(c)}`.execute(db);
+  return rows.map((r) => r.id);
+}
+
 async function buscar(db: Kysely<Database>, c: ConsultaNcAuditoria): Promise<PaginaNcAuditoria> {
-  const desde = sql`noconformidades_legacy.tbnoconformidadesauditoria n
-    JOIN ${calculoAuditoria(hoyEnMadrid())} ON calculo.id = n.id`;
+  const desde = desdeNc(hoyEnMadrid());
   const donde = condiciones(c);
   const enEstado = condicionEstado(c);
-  const sentido = c.dir === "desc" ? sql`DESC NULLS LAST` : sql`ASC NULLS LAST`;
   const [recuento, filas] = await Promise.all([
     sql<{ total: number; todas: number }>`
       SELECT (count(*) FILTER (WHERE ${enEstado}))::int AS total, count(*)::int AS todas
@@ -128,7 +144,7 @@ async function buscar(db: Kysely<Database>, c: ConsultaNcAuditoria): Promise<Pag
       FROM ${desde}
       LEFT JOIN noconformidades_legacy.tbauditorias au ON au.idauditoria = n.idauditoria
       WHERE ${donde} AND ${enEstado}
-      ORDER BY ${sql.join(ORDEN[c.sort].map((columna) => sql`${columna} ${sentido}`))}, n.id
+      ORDER BY ${ordenar(c)}
       LIMIT ${c.size} OFFSET ${(c.page - 1) * c.size}`.execute(db),
   ]);
   const { total, todas } = recuento.rows[0] ?? { total: 0, todas: 0 };
