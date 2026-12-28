@@ -5,6 +5,7 @@ import { exigirMismoOrigen } from "@dys/identidad/origen";
 import {
   createFastifyLogger,
   createLogger,
+  cuerpoErrorInterno,
   leerCuerpoRechazado,
   registerObservability,
   type StructuredLogger,
@@ -123,6 +124,14 @@ export async function buildApp({
   registerObservability(app, logger, {
     userFromRequest: (request) =>
       request.identidad ? usuarioDeRegistro(request.identidad) : undefined,
+  });
+
+  // Solo es un rechazo el error que trae su propio 4xx, que Fastify contesta como siempre. De lo demás, el detalle va
+  // únicamente al registro (`registerObservability`): el mensaje de PostgreSQL lleva valores de las filas.
+  app.setErrorHandler((error, _request, reply) => {
+    const estado = (error as { statusCode?: number } | null)?.statusCode;
+    if (estado !== undefined && estado >= 400 && estado < 500) return reply.send(error);
+    return reply.code(500).send(cuerpoErrorInterno(reply));
   });
 
   if (correoErrores) {

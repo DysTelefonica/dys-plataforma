@@ -18,6 +18,7 @@ export {
 export { leerCuerpoRechazado } from "./cuerpo-rechazado.js";
 export { createFastifyLogger } from "./fastify-logger.js";
 export {
+  cuerpoErrorInterno,
   logRequestStart,
   type ObservabilityOptions,
   registerObservability,
