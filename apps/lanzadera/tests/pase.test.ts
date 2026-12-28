@@ -466,3 +466,164 @@ describe("la pregunta del menú no es entrar", () => {
     expect(await resultados()).toEqual(["suplantacion_terminada"]);
   });
 });
+
+describe("la lectura del resumen no es entrar", () => {
+  const MARCA = "x-puerta-sin-anotar";
+  const ENTRADA = { [MARCA]: "entrada" };
+  const preguntar = (cookie: string, extra: Record<string, string> = {}, metodo = "GET") =>
+    app.inject({
+      url: "/api/interno/pase",
+      headers: {
+        cookie,
+        "x-puerta-aplicacion": "expedientes",
+        "x-puerta-metodo": metodo,
+        ...extra,
+      },
+    });
+  const resultados = () =>
+    conBd(async (db) =>
+      (await db.selectFrom("entradas_aplicacion").select("resultado").orderBy("id").execute()).map(
+        (f) => f.resultado,
+      ),
+    );
+  const actividad = () =>
+    conBd(
+      async (db) =>
+        (await db.selectFrom("sesiones").select("ultima_actividad").executeTakeFirstOrThrow())
+          .ultima_actividad,
+    );
+  const filasDeAuditoria = () =>
+    conBd(async (db) => ({
+      auditoria: (await db.selectFrom("auditoria").select("id").execute()).length,
+      avisos: (await db.selectFrom("avisos_usuario").select("id").execute()).length,
+    }));
+
+  it("con «entrada» no se anota la entrada, y el pase es el mismo", async () => {
+    await fijarPermisos(LUCIA, EXPEDIENTES, { esusuariotecnico: "Sí" });
+    const { cookie } = await sesionDe(app, LUCIA);
+    const res = await preguntar(cookie, ENTRADA);
+    expect(res.statusCode).toBe(204);
+    expect(res.body).toBe("");
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(await verificar(res.headers["x-lanzadera-pase"], "expedientes")).toMatchObject({
+      aud: "expedientes",
+      admin_general: false,
+    });
+    expect(await resultados()).toEqual([]);
+  });
+
+  it("no alarga la sesión, y la misma cabecera en otra ruta no impide que cuente como actividad", async () => {
+    await fijarPermisos(LUCIA, EXPEDIENTES, { esusuariotecnico: "Sí" });
+    const { cookie } = await sesionDe(app, LUCIA);
+    const inicial = await actividad();
+    ahora = new Date(ahora.getTime() + 20 * 60_000);
+    expect((await preguntar(cookie, ENTRADA)).statusCode).toBe(204);
+    expect(await actividad()).toEqual(inicial);
+    // La cabecera es de la puerta: en cualquier otra ruta no sirve de nada.
+    expect((await app.inject({ url: "/api/me", headers: { cookie, ...ENTRADA } })).statusCode).toBe(
+      200,
+    );
+    expect((await actividad()).getTime()).toBeGreaterThan(inicial.getTime());
+  });
+
+  it("sin permiso, 403 y el «sin_acceso» sí se anota", async () => {
+    const { cookie } = await sesionDe(app, LUCIA);
+    const res = await preguntar(cookie, ENTRADA);
+    expect(res.statusCode).toBe(403);
+    expect(res.headers["x-lanzadera-pase"]).toBeUndefined();
+    expect(res.body).toBe("");
+    expect(await resultados()).toEqual(["sin_acceso"]);
+  });
+
+  it("sin sesión sigue siendo 401 y no anota nada", async () => {
+    const res = await app.inject({
+      url: "/api/interno/pase",
+      headers: { "x-puerta-aplicacion": "expedientes", ...ENTRADA },
+    });
+    expect(res.statusCode).toBe(401);
+    expect(await resultados()).toEqual([]);
+  });
+
+  it.each(["Entrada", "ENTRADA", "entrada ", " entrada", "entrada, entrada", "entradas", "0"])(
+    "con el valor «%s» se anota como siempre y la sesión cuenta",
+    async (valor) => {
+      await fijarPermisos(LUCIA, EXPEDIENTES, { esusuariotecnico: "Sí" });
+      const { cookie } = await sesionDe(app, LUCIA);
+      const inicial = await actividad();
+      ahora = new Date(ahora.getTime() + 20 * 60_000);
+      expect((await preguntar(cookie, { [MARCA]: valor })).statusCode).toBe(204);
+      expect(await resultados()).toEqual(["entrada"]);
+      expect((await actividad()).getTime()).toBeGreaterThan(inicial.getTime());
+    },
+  );
+
+  it("preguntar con «entrada» y después entrar de verdad deja una sola fila", async () => {
+    await fijarPermisos(LUCIA, EXPEDIENTES, { esusuariotecnico: "Sí" });
+    const { cookie } = await sesionDe(app, LUCIA);
+    expect((await preguntar(cookie, ENTRADA)).statusCode).toBe(204);
+    expect((await preguntar(cookie)).statusCode).toBe(204);
+    expect((await preguntar(cookie, ENTRADA)).statusCode).toBe(204);
+    expect(await resultados()).toEqual(["entrada"]);
+  });
+
+  describe("durante una suplantación", () => {
+    let cookie: string;
+    const post = (url: string, payload: object) =>
+      app.inject({ method: "POST", url, headers: { cookie }, payload });
+
+    beforeEach(async () => {
+      await fijarPermisos(LUCIA, EXPEDIENTES, { esusuariotecnico: "Sí" });
+      cookie = (await sesionDe(app, MARTA)).cookie;
+      const { id: sujetoId } = await conBd((db) =>
+        db.selectFrom("usuarios").select("id").where("email", "=", LUCIA).executeTakeFirstOrThrow(),
+      );
+      const r = await post("/api/suplantacion", {
+        sujetoId,
+        motivo: "Comprobar el resumen",
+        minutos: 15,
+      });
+      expect(r.statusCode).toBeLessThan(300);
+    });
+
+    it("«Ver como»: pase de la persona vista, sin entrada, sin auditoría y sin alargar la sesión", async () => {
+      const antes = await filasDeAuditoria();
+      const inicial = await actividad();
+      // Más que lo que tarda en volver a contar la actividad, y menos que lo que dura la suplantación.
+      ahora = new Date(ahora.getTime() + 10 * 60_000);
+      const res = await preguntar(cookie, ENTRADA);
+      expect(res.statusCode).toBe(204);
+      const pase = await verificar(res.headers["x-lanzadera-pase"], "expedientes");
+      expect(pase).toMatchObject({ correo: LUCIA, suplantacion: { modo: "ver" } });
+      expect(await resultados()).toEqual([]);
+      expect(await filasDeAuditoria()).toEqual(antes);
+      expect(await actividad()).toEqual(inicial);
+    });
+
+    it("«Ver como»: la escritura sigue siendo «solo_lectura» y se anota", async () => {
+      const res = await preguntar(cookie, ENTRADA, "POST");
+      expect(res.statusCode).toBe(403);
+      expect(res.headers["x-lanzadera-pase"]).toBeUndefined();
+      expect(await resultados()).toEqual(["solo_lectura"]);
+    });
+
+    it("«Actuar como»: pase de la persona vista, sin entrada y sin auditoría", async () => {
+      expect(
+        (await post("/api/suplantacion/actuar", { motivo: "Comprobar el resumen" })).statusCode,
+      ).toBeLessThan(300);
+      const antes = await filasDeAuditoria();
+      const res = await preguntar(cookie, ENTRADA);
+      expect(res.statusCode).toBe(204);
+      expect(
+        (await verificar(res.headers["x-lanzadera-pase"], "expedientes")).suplantacion,
+      ).toMatchObject({ modo: "actuar" });
+      expect(await resultados()).toEqual([]);
+      expect(await filasDeAuditoria()).toEqual(antes);
+    });
+
+    it("sin permiso de la persona vista, 403 y el «sin_acceso» se anota", async () => {
+      await quitarPermisos(LUCIA);
+      expect((await preguntar(cookie, ENTRADA)).statusCode).toBe(403);
+      expect(await resultados()).toEqual(["sin_acceso"]);
+    });
+  });
+});
