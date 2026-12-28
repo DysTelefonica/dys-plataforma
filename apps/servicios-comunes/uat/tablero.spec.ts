@@ -9,7 +9,9 @@ import {
   columna,
   consulta,
   crearEnPrueba,
+  dedo,
   entrar,
+  entrarMovil,
   guardado,
   pantalla,
   pegar,
@@ -659,4 +661,208 @@ caso("UAT-35", async ({ browser }) => {
   await expect(panel.getByText("(0 de 10)")).toBeVisible();
   await captura(p, "UAT-35");
   expect(guardado(id)).toBe(antes);
+});
+
+caso("UAT-42", async ({ browser }) => {
+  const titulo = "Tarjeta para arrastrar";
+  const admin = await entrar(browser, "admin");
+  const alta = await api(admin, "POST", "/tareas", {
+    aplicacion: "licencias",
+    titulo,
+    descripcion: "Una sola tarjeta a la vista.",
+  });
+  expect(alta.estado).toBe(201);
+  await admin.reload();
+  await admin.getByLabel("Buscar tareas").fill(titulo);
+  await expect(admin.locator(".kc")).toHaveCount(1);
+
+  /** Ratón de verdad: del título de la tarjeta al fondo de la ventana, dentro de la columna. */
+  const soltarAbajo = async (destino: string) => {
+    const boton = tarjeta(admin, titulo).getByRole("button", { name: titulo });
+    const de = await boton.boundingBox();
+    const a = await columna(admin, destino).boundingBox();
+    if (!de || !a) throw new Error("Sin sitio en pantalla");
+    await admin.mouse.move(de.x + 20, de.y + 8);
+    await admin.mouse.down();
+    await admin.mouse.move(de.x + 30, de.y + 18, { steps: 4 });
+    await admin.mouse.move(a.x + a.width / 2, 840, { steps: 25 });
+    await admin.mouse.up();
+  };
+  // Con la lista de una columna final abierta, las demás no se encogen.
+  await admin.getByRole("button", { name: /^Aprobadas:/ }).click();
+  await soltarAbajo("Para prueba");
+  await expect(admin.getByText(/^No se puede pasar de «Propuestas» a «Para prueba»/)).toBeVisible();
+  await soltarAbajo("Planificadas");
+  const d = admin.getByRole("dialog", { name: /^Mover DES-/ });
+  await expect(d.getByRole("radio", { name: "Planificadas" })).toBeChecked();
+  await captura(admin, "UAT-42", "-raton");
+  await d.getByRole("button", { name: "Cancelar" }).click();
+
+  await admin.setViewportSize({ width: 390, height: 844 });
+  await tarjeta(admin, titulo)
+    .getByRole("button", { name: /^Mover DES-/ })
+    .click();
+  await d.getByLabel("Fecha prevista").fill("2027-01-20");
+  await d.getByLabel("Motivo").fill("Entrega");
+  await d.getByRole("button", { name: "Confirmar" }).click();
+  const aviso = admin.getByText(/^DES-\d+ está ahora en «Planificadas»\.$/);
+  await expect(aviso).toBeVisible();
+  const caja = await aviso.boundingBox();
+  expect(caja?.height).toBeLessThan(50);
+  expect((caja?.x ?? -1) >= 0 && (caja?.x ?? 0) + (caja?.width ?? 999) <= 390).toBe(true);
+  await captura(admin, "UAT-42", "-movil");
+});
+
+caso("UAT-43", async ({ browser }) => {
+  const titulo = "Tarjeta para el dedo";
+  const admin = await entrarMovil(browser, "admin");
+  const alta = await api(admin, "POST", "/tareas", {
+    aplicacion: "licencias",
+    titulo,
+    descripcion: "Una sola tarjeta a la vista, para moverla con el dedo.",
+  });
+  expect(alta.estado).toBe(201);
+  const id: number = alta.cuerpo.id;
+  await admin.reload();
+  await admin.getByLabel("Buscar tareas").fill(titulo);
+  await expect(admin.locator(".kc")).toHaveCount(1);
+  const dialogos = admin.getByRole("dialog");
+  const lista = admin.locator(".bw");
+  const desplazado = () => lista.evaluate((e) => e.scrollLeft);
+  const columnaGuardada = () => consulta(`select columna from desarrollo.tareas where id = ${id}`);
+  const antes = guardado(id);
+  const finger = await dedo(admin);
+  /** Un punto de la tarjeta que no es un botón, con la página y el tablero al principio. */
+  const agarre = async () => {
+    await admin.evaluate(() => window.scrollTo(0, 0));
+    await lista.evaluate((e) => e.scrollTo(0, 0));
+    const caja = await tarjeta(admin, titulo).locator(".code").boundingBox();
+    if (!caja) throw new Error("Sin sitio en pantalla");
+    return { x: caja.x + caja.width / 2, y: caja.y + caja.height / 2 };
+  };
+  const levantada = admin.locator(".kc[data-alzada]");
+  /** Lleva el dedo al borde derecho hasta que la columna pasa bajo el punto `x`, y lo deja allí. */
+  const hastaColumna = async (nombre: string, x: number) => {
+    await finger.mover(360, 500);
+    await expect
+      .poll(
+        async () => {
+          const c = await columna(admin, nombre).boundingBox();
+          return !!c && c.x < x - 3 && c.x + c.width > x + 3;
+        },
+        { intervals: [25], timeout: 15_000 },
+      )
+      .toBe(true);
+    await finger.mover(x, 500, 1);
+  };
+
+  // Tocar sigue abriendo la tarjeta.
+  const t = await tarjeta(admin, titulo).getByRole("button", { name: titulo }).boundingBox();
+  if (!t) throw new Error("Sin sitio en pantalla");
+  await finger.tocar(t.x + 10, t.y + 6);
+  await expect(admin.getByRole("dialog", { name: titulo })).toBeVisible();
+  await admin.keyboard.press("Escape");
+  await expect(dialogos).toHaveCount(0);
+
+  // Un deslizamiento rápido solo desplaza el tablero.
+  const { x, y } = await agarre();
+  expect(await desplazado()).toBe(0);
+  await finger.bajar(x, y);
+  await finger.mover(x - 160, y, 8);
+  await finger.subir();
+  await expect.poll(desplazado).toBeGreaterThan(0);
+  await expect(levantada).toHaveCount(0);
+  await expect(dialogos).toHaveCount(0);
+  expect(await columnaGuardada()).toBe("backlog");
+
+  // Soltar fuera de cualquier columna no cambia nada.
+  const origen = await agarre();
+  const cabecera = await admin.getByRole("heading", { level: 1 }).boundingBox();
+  if (!cabecera) throw new Error("Sin sitio en pantalla");
+  await finger.bajar(origen.x, origen.y);
+  await admin.waitForTimeout(700);
+  await expect(levantada).toHaveCount(1);
+  await finger.mover(cabecera.x + 40, cabecera.y + cabecera.height / 2, 12);
+  await admin.waitForTimeout(800); // La captura, con el cuadro ya asentado.
+  await captura(admin, "UAT-43", "-a-levantada");
+  await finger.subir();
+  await expect(levantada).toHaveCount(0);
+  await admin.waitForTimeout(400);
+  await expect(dialogos).toHaveCount(0);
+  expect(await columnaGuardada()).toBe("backlog");
+  expect(guardado(id)).toBe(antes);
+
+  // Cerca del borde inferior de la ventana se desplaza la página; soltar en la columna de origen no cambia nada.
+  const bajo = await agarre();
+  await finger.bajar(bajo.x, bajo.y);
+  await admin.waitForTimeout(700);
+  await expect(levantada).toHaveCount(1);
+  await finger.mover(60, 830, 10);
+  await expect.poll(() => admin.evaluate(() => scrollY), { intervals: [50] }).toBeGreaterThan(40);
+  await finger.subir();
+  await expect(levantada).toHaveCount(0);
+  await expect(dialogos).toHaveCount(0);
+  expect(guardado(id)).toBe(antes);
+
+  // Ya sobre otra columna, un segundo dedo, el sistema o Escape la devuelven a su sitio sin preguntar nada.
+  const cancelaciones: { cancelar: () => Promise<void>; sigueElDedo: boolean }[] = [
+    { cancelar: () => finger.otroDedo(60, 700), sigueElDedo: true },
+    { cancelar: () => finger.interrumpir(), sigueElDedo: false },
+    { cancelar: () => admin.keyboard.press("Escape"), sigueElDedo: true },
+  ];
+  for (const { cancelar, sigueElDedo } of cancelaciones) {
+    const punto = await agarre();
+    await finger.bajar(punto.x, punto.y);
+    await admin.waitForTimeout(700);
+    await finger.mover(300, 600, 8);
+    await expect(columna(admin, "Planificadas")).toHaveAttribute("data-sobre", "true");
+    await cancelar();
+    await expect(levantada).toHaveCount(0);
+    if (sigueElDedo) await finger.subir();
+    await admin.waitForTimeout(300);
+    await expect(dialogos).toHaveCount(0);
+    expect(guardado(id)).toBe(antes);
+  }
+
+  // Un paso que no existe: el motivo se ve dentro de la pantalla y la tarea sigue donde estaba.
+  const segundo = await agarre();
+  await finger.bajar(segundo.x, segundo.y);
+  await admin.waitForTimeout(700);
+  await expect(levantada).toHaveCount(1);
+  await hastaColumna("Para prueba", 200);
+  await expect(columna(admin, "Para prueba")).toHaveAttribute("data-sobre", "true");
+  await finger.subir();
+  const motivo = admin.getByText(/^No se puede pasar de «Propuestas» a «Para prueba»/);
+  await expect(motivo).toBeVisible();
+  const caja = await motivo.boundingBox();
+  expect(caja && caja.x >= 0 && caja.x + caja.width <= 390).toBe(true);
+  expect(caja && caja.y >= 0 && caja.y + caja.height <= 844).toBe(true);
+  await captura(admin, "UAT-43", "-b-aviso");
+  await expect(dialogos).toHaveCount(0);
+  expect(await columnaGuardada()).toBe("backlog");
+  expect(guardado(id)).toBe(antes);
+
+  // Un paso permitido en una columna que no se veía: se llega con el borde y se abre el diálogo de siempre.
+  const otra = await agarre();
+  await finger.bajar(otra.x, otra.y);
+  await admin.waitForTimeout(700);
+  await expect(levantada).toHaveCount(1);
+  await finger.mover(360, 500, 8);
+  await expect
+    .poll(() => lista.evaluate((e) => e.scrollLeft + e.clientWidth >= e.scrollWidth - 1), {
+      intervals: [50],
+    })
+    .toBe(true);
+  await finger.mover(352, 500, 1);
+  await expect(columna(admin, "Descartadas")).toHaveAttribute("data-sobre", "true");
+  await captura(admin, "UAT-43", "-c-borde");
+  await finger.subir();
+  const d = admin.getByRole("dialog", { name: /^Mover DES-/ });
+  await expect(d.getByRole("radio", { name: "Descartadas" })).toBeChecked();
+  await captura(admin, "UAT-43", "-d-dialogo");
+  await d.getByLabel("Motivo").fill("Ya no hace falta");
+  await d.getByRole("button", { name: "Confirmar" }).click();
+  await expect(admin.getByText(/^DES-\d+ está ahora en «Descartadas»\.$/)).toBeVisible();
+  expect(await columnaGuardada()).toBe("descartada");
+  await captura(admin, "UAT-43", "-e-hecho");
 });

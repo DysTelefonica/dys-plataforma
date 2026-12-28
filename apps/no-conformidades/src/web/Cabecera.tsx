@@ -1,8 +1,11 @@
+import { AyudaDrawer } from "@dys/ui/AyudaDrawer";
 import { Cabecera as CabeceraComun } from "@dys/ui/Cabecera";
 import { consultarMarco } from "@dys/ui/marco";
 import { SelectorAplicaciones } from "@dys/ui/SelectorAplicaciones";
 import { useQuery } from "@tanstack/react-query";
+import { Link, useLocation } from "react-router";
 import type { Me } from "../shared/me";
+import { ARTICULOS_NO_CONFORMIDADES, etiquetaPantallaNc } from "./ayuda/catalogo";
 import { Icon } from "./Icon";
 
 const NOMBRE = "No Conformidades";
@@ -32,6 +35,7 @@ export const claveMarco = (me: Me) =>
  * la marca enlazada y «Volver a la Lanzadera».
  */
 export function Cabecera({ me }: { me: Me }) {
+  const { pathname } = useLocation();
   const { data: marco } = useQuery({
     queryKey: claveMarco(me),
     queryFn: () => consultarMarco(),
@@ -55,6 +59,25 @@ export function Cabecera({ me }: { me: Me }) {
             <a href="/">Volver a la Lanzadera</a>
           </nav>
         )
+      }
+      acciones={
+        <AyudaDrawer
+          articulos={ARTICULOS_NO_CONFORMIDADES}
+          rutaActual={pathname}
+          rol={me.rol}
+          etiquetaPantalla={etiquetaPantallaNc(pathname)}
+          etiquetaRol={ROLES[me.rol]}
+          enlace={({ destino, className, ariaLabel, children }) => (
+            <Link
+              to={destino}
+              state={{ desde: pathname }}
+              className={className}
+              aria-label={ariaLabel}
+            >
+              {children}
+            </Link>
+          )}
+        />
       }
       avisos={SIN_AVISOS}
       persona={{ nombre: me.nombre, detalle: ROLES[me.rol] }}

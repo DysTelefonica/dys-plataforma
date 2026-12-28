@@ -26,7 +26,14 @@ export function filasDeFicha(f: FichaPersona): { etiqueta: string; valor: string
     { etiqueta: "Móvil", valor: texto(f.movil) },
     { etiqueta: "Usuario de red", valor: texto(f.usuarioRed) },
     { etiqueta: "Administrador global", valor: siNo(f.administrador) },
-    { etiqueta: "Activado", valor: siNo(f.activado) },
+    {
+      etiqueta: "Activado",
+      // Bloqueada (también desde Access) y sin baja: se dice desde cuándo, igual que la lista la marca desactivada.
+      valor:
+        !f.activado && f.fechaBloqueo && !f.fechaBaja
+          ? `Bloqueada desde el ${fechaLegible(f.fechaBloqueo)}`
+          : siNo(f.activado),
+    },
     { etiqueta: "Fecha de alta", valor: fecha(f.fechaAlta) },
     { etiqueta: "Fecha de baja", valor: fecha(f.fechaBaja) },
     { etiqueta: "Fecha de bloqueo", valor: fecha(f.fechaBloqueo) },

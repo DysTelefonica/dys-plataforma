@@ -84,8 +84,8 @@
     "area": "Ayuda",
     "audiencia": "usuario",
     "titulo": "Ayuda",
-    "criterio": "DADA cualquier persona con acceso, CUANDO mira el menú, ENTONCES ve «Ayuda» con «Próximamente», y pulsarla no lleva a ningún sitio.",
-    "ref": "NC-012; src/web/Menu.tsx"
+    "criterio": "DADA cualquier persona con acceso, CUANDO mira el menú, ENTONCES ve «Ayuda» y, al pulsarla, llega al Centro de Ayuda (/ayuda), y la entrada queda marcada como la actual.",
+    "ref": "NC-012; src/web/Menu.tsx, src/web/PaginaAyuda.tsx"
   },
   {
     "id": "MU12",

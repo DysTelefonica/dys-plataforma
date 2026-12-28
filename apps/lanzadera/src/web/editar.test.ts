@@ -92,8 +92,16 @@ describe("confirmaciones", () => {
     expect(quitar[0]).toContain("Dejará de poder gestionar personas y permisos");
     const desactivar = confirmaciones("Persona Prueba25", guardados, { ...f, activado: false });
     expect(desactivar[0]).toContain("no podrá entrar en la Lanzadera");
+    expect(desactivar[0]).toContain(
+      "Mientras se siga usando la Lanzadera de Access, esta persona podría seguir entrando en ella desde algunos equipos",
+    );
     const reactivar = confirmaciones("Persona Prueba25", { ...guardados, activado: false }, f);
     expect(reactivar[0]).toContain("Podrá volver a entrar");
+    // El aviso de Access es solo de la desactivación.
+    expect(reactivar[0]).not.toContain("Lanzadera de Access");
+    expect(confirmaciones("Persona", guardados, { ...f, administrador: true })[0]).not.toContain(
+      "Lanzadera de Access",
+    );
   });
 
   it("con los dos cambios, una frase para cada uno", () => {

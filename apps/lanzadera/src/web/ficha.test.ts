@@ -74,6 +74,33 @@ describe("filasDeFicha", () => {
   });
 });
 
+describe("filasDeFicha de una persona bloqueada", () => {
+  it("dice desde cuándo está bloqueada, sin quitar la fila de la fecha de bloqueo", () => {
+    const filas = Object.fromEntries(
+      filasDeFicha({ ...ficha, activado: false, fechaBloqueo: "2029-05-03" }).map((f) => [
+        f.etiqueta,
+        f.valor,
+      ]),
+    );
+    expect(filas).toMatchObject({
+      Activado: "Bloqueada desde el 03/05/2029",
+      "Fecha de bloqueo": "03/05/2029",
+    });
+  });
+
+  it("con fecha de baja, o sin fecha de bloqueo, sigue siendo «No»", () => {
+    for (const cambios of [
+      { activado: false, fechaBloqueo: "2029-05-03", fechaBaja: "2029-06-01" },
+      { activado: false, fechaBloqueo: null },
+    ]) {
+      const filas = Object.fromEntries(
+        filasDeFicha({ ...ficha, ...cambios }).map((f) => [f.etiqueta, f.valor]),
+      );
+      expect(filas.Activado).toBe("No");
+    }
+  });
+});
+
 describe("permisosLegibles", () => {
   const ninguno = {
     EsUsuarioAdministrador: false,

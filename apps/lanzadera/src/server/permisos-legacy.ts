@@ -49,8 +49,8 @@ export async function permisosLegacyDe(
 /** Una fila está activa con `activado = -1` y sin fecha de baja ni de bloqueo. */
 export const filaActiva = (f: {
   activado: number;
-  fechabaja: Date | null;
-  fechabloqueo: Date | null;
+  fechabaja: Date | string | null;
+  fechabloqueo: Date | string | null;
 }): boolean => f.activado === -1 && f.fechabaja === null && f.fechabloqueo === null;
 
 export type PersonaLegacy = { activa: boolean; esAdministrador: boolean };

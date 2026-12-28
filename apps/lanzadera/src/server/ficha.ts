@@ -2,7 +2,7 @@ import { type Kysely, sql } from "kysely";
 import type { FichaPersona, Perfil } from "../shared/personas.js";
 import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
 import type { Database } from "./db.js";
-import { esSi, permisosLegacyDe } from "./permisos-legacy.js";
+import { esSi, filaActiva, permisosLegacyDe } from "./permisos-legacy.js";
 import { CORREO_REPETIDO, Rechazo } from "./permisos-personas.js";
 
 /** La cuenta de la web de la persona: lo único que se muestra si no tiene fila en el legacy. */
@@ -88,7 +88,8 @@ export async function fichaDe(db: Kysely<Database>, cuenta: Cuenta): Promise<Fic
     movil: sinEspacios(fila.movil),
     usuarioRed: sinEspacios(fila.usuariored),
     administrador: esSi(fila.esadministrador),
-    activado: fila.activado === -1,
+    // La misma regla que la lista: con baja o con bloqueo (también el que escribe Access) no está activada.
+    activado: filaActiva(fila),
     fechaAlta: fila.fechaalta,
     fechaBaja: fila.fechabaja,
     fechaBloqueo: fila.fechabloqueo,

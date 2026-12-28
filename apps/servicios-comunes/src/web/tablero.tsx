@@ -122,14 +122,16 @@ export function Tablero({ pedida }: { pedida: string | null }) {
     anunciar(`Mostrando: ${etiquetaAmbito(clave, nombreApp)}. Se recordará la próxima vez.`);
   };
 
-  const soltar = (ev: DragEvent, destino: Columna) => {
-    ev.preventDefault();
-    const id = Number(ev.dataTransfer.getData("text/plain"));
+  const soltarTarea = (id: number, destino: Columna) => {
     const tarea = todas?.find((t) => t.id === id);
     if (!tarea || tarea.columna === destino) return;
     const e = explicarSoltar(caps, tarea, destino);
     if (e.permitido) setMover({ tarea, destino });
     else anunciar(e.mensaje, true);
+  };
+  const soltar = (ev: DragEvent, destino: Columna) => {
+    ev.preventDefault();
+    soltarTarea(Number(ev.dataTransfer.getData("text/plain")), destino);
   };
 
   const unica = !varias ? (claves[0] ?? null) : null;
@@ -273,7 +275,7 @@ export function Tablero({ pedida }: { pedida: string | null }) {
           aria-label="Tablero de tareas (se desplaza hacia los lados si no cabe)"
         >
           <div
-            className={`board${rail ? " has-open" : ""}`}
+            className="board"
             style={Object.fromEntries(
               [...conResultados].map((c) => [`--ancho-${c}`, "minmax(190px, 1fr)"]),
             )}
@@ -289,6 +291,7 @@ export function Tablero({ pedida }: { pedida: string | null }) {
                   key={c}
                   className={`col k-${c}${terminal ? " term" : ""}${rail === c ? " open" : ""}`}
                   aria-labelledby={`h-${c}`}
+                  data-columna={c}
                   onDragOver={(ev) => ev.preventDefault()}
                   onDrop={(ev) => soltar(ev, c)}
                 >
@@ -323,6 +326,7 @@ export function Tablero({ pedida }: { pedida: string | null }) {
                           motivoCoincidencia={motivos.get(t.id)}
                           alAbrir={abrir}
                           alMover={(tarea) => setMover({ tarea })}
+                          alSoltar={soltarTarea}
                         />
                       ))}
                     </ul>

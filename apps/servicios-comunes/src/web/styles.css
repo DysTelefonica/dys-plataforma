@@ -690,10 +690,9 @@ dialog.lb {
     );
   gap: 10px;
   position: relative;
-  align-items: start;
-}
-.board.has-open {
-  min-height: 480px;
+  /* Se puede soltar en cualquier punto bajo la cabecera, aunque la columna tenga pocas tarjetas. */
+  align-items: stretch;
+  min-height: max(480px, calc(100vh - 230px));
 }
 .col {
   background: #e3e8f1;
@@ -768,6 +767,26 @@ dialog.lb {
 }
 .kc[draggable="true"] {
   cursor: grab;
+}
+/* Con el dedo: sin selección ni menú del sistema, y la tarjeta levantada sigue al dedo (ver arrastre-tactil.ts). */
+.kc[data-tocando] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.kc[data-alzada] {
+  position: fixed;
+  box-sizing: border-box;
+  z-index: 100;
+  margin: 0;
+  pointer-events: none;
+  transform: scale(1.04);
+  box-shadow: 0 14px 28px rgba(15, 27, 51, 0.35);
+}
+.col[data-sobre] {
+  outline: 3px solid var(--pri);
+  outline-offset: -3px;
+  background: #d3dcee;
 }
 .kc .kc-cab {
   display: flex;
@@ -1096,6 +1115,10 @@ dialog.drawer[open] {
 }
 .toast {
   inset: auto auto 18px 50%;
+  width: max-content;
+  max-width: min(620px, calc(100vw - 32px));
+  /* Solo lleva texto: no tapa la columna que tiene debajo al soltar una tarjeta. */
+  pointer-events: none;
   margin: 0;
   border: 0;
 }
