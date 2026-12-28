@@ -130,6 +130,30 @@ describe("S4 · el mensaje", () => {
   });
 });
 
+describe("el cuerpo del error inesperado", () => {
+  it("lleva un texto fijo y el identificador de la petición que el registro anota con el error completo", async () => {
+    const { app: a, eventos } = await arrancar();
+    const r = await fallar(a);
+    const [linea, ...otras] = eventos().filter((e) => e.event.action === "error");
+    expect(otras).toEqual([]);
+    expect(r.statusCode).toBe(500);
+    expect(r.json()).toEqual({
+      error: `Se ha producido un error interno. Identificador: ${linea.request.id}`,
+    });
+    expect(r.body).not.toContain("clave-secreta-123");
+    expect(linea).toMatchObject({ error: { type: "Error" } });
+  });
+
+  it("un 4xx conserva el cuerpo de siempre", async () => {
+    const { app: a } = await arrancar();
+    const r = await fallar(a, "/api/prueba-4xx");
+    expect([r.statusCode, r.json()]).toEqual([
+      400,
+      { statusCode: 400, code: undefined, error: "Bad Request", message: MENSAJE_SECRETO },
+    ]);
+  });
+});
+
 describe("S2 · solo los errores inesperados", () => {
   it("un 4xx, el 503 previsto y un rechazo de validación no avisan", async () => {
     const { app: a, eventos } = await arrancar();
@@ -171,7 +195,9 @@ describe("S3 · la respuesta no cambia ni espera al correo", () => {
       resto;
     expect(con.statusCode).toBe(sin.statusCode);
     expect(con.statusCode).toBe(500);
-    expect(con.body).toBe(sin.body);
+    // Solo cambia el identificador de la petición, que es distinto en cada una.
+    const sinIdentificador = (cuerpo: string) => cuerpo.replace(/[0-9a-f-]{36}/, "<id>");
+    expect(sinIdentificador(con.body)).toBe(sinIdentificador(sin.body));
     expect(sinVariable(con.headers)).toEqual(sinVariable(sin.headers));
     // Cerrar espera al trabajo en marcha: sin sondear, el correo ya está.
     await encendida.app.close();

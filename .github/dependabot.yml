@@ -8,3 +8,19 @@ updates:
     groups:
       acciones:
         patterns: ["*"]
+  # La imagen de Node va fijada por huella en las cuatro aplicaciones: sin esta PR no recibiría sus arreglos.
+  # El salto de versión mayor se hace a mano, junto con `.nvmrc`.
+  - package-ecosystem: docker
+    directories:
+      - /apps/expedientes
+      - /apps/lanzadera
+      - /apps/no-conformidades
+      - /apps/servicios-comunes
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
+    groups:
+      node:
+        patterns: ["node"]

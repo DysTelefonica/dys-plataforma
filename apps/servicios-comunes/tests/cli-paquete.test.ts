@@ -1,4 +1,5 @@
 import { execFile, execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { tmpdir } from "node:os";
@@ -135,6 +136,18 @@ describe("`dys` es otro fichero, también solo de Node", () => {
     expect(entrar.codigo).toBe(1);
     expect(entrar.err).toContain("necesita una terminal de verdad");
     expect(entrar.out).toBe("");
+  });
+
+  it("la compilación escribe version.json con la versión del programa y la huella del fichero que acaba de generar", async () => {
+    const generado = join(aplicacion, "dist", "cli", "dys.cjs");
+    const texto = readFileSync(join(aplicacion, "dist", "cli", "version.json"), "utf8");
+    const version = JSON.parse(texto);
+    expect(Object.keys(version).sort()).toEqual(["fichero", "sha256", "version"]);
+    expect(version.fichero).toBe("dys.cjs");
+    expect(version.sha256).toBe(createHash("sha256").update(readFileSync(generado)).digest("hex"));
+    // La versión sale del propio programa, no de una segunda copia.
+    expect((await correr(["--version"], {}, dys)).out).toBe(`dys ${version.version}\n`);
+    expect(texto.endsWith("\n")).toBe(true);
   });
 
   it("un token puesto en la orden se rechaza sin repetirlo", async () => {

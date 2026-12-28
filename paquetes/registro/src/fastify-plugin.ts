@@ -48,6 +48,16 @@ export function sinDirecciones<T extends LogController>(control: T): T {
   return control;
 }
 
+const ERROR_INTERNO = "Se ha producido un error interno.";
+
+/**
+ * El cuerpo de un 500: texto fijo, nunca el mensaje del error, más el identificador de la petición con el que
+ * `registerObservability` registra el error completo. El texto va en `error`, donde lo leen las webs.
+ */
+export function cuerpoErrorInterno(reply: FastifyReply): { error: string } {
+  return { error: `${ERROR_INTERNO} Identificador: ${reply.request.traceContext.request_id}` };
+}
+
 export type ObservabilityOptions = {
   /**
    * Traduce la identidad de la aplicación (si la petición la tiene) al usuario neutro del registro.

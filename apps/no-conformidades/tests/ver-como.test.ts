@@ -15,7 +15,9 @@ const FALTA_CONFIRMAR = {
 const SOLO_CALIDAD = {
   error: "Solo Calidad y los administradores pueden hacer cambios en No Conformidades.",
 };
-const FALLO = { error: "Se ha producido un error interno." };
+const FALLO = {
+  error: expect.stringMatching(/^Se ha producido un error interno\. Identificador: [0-9a-f-]{36}$/),
+};
 const MISMO_SITIO = { "sec-fetch-site": "same-origin" };
 
 /** Hace de PostgreSQL con la única tabla que se usa; la de verdad se prueba en `tests/bd`. */

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { crearAlmacenWindows } from "./almacen-windows.js";
 import { ejecutar } from "./ejecutar.js";
+import { crearInstaladorWindows } from "./instalador-windows.js";
 import { leerOculto } from "./terminal.js";
 
 /*
@@ -34,6 +35,8 @@ if (Number(process.versions.node.split(".")[0]) < MINIMO_NODE) {
     err: (texto) => void process.stderr.write(texto),
     ahora: () => new Date(),
     almacen: crearAlmacenWindows(),
+    instalador: process.platform === "win32" ? crearInstaladorWindows() : undefined,
+    programa: process.argv[1] ?? "dys.cjs",
     terminal: process.stdin.isTTY === true && process.stdout.isTTY === true,
     pedirToken: () => leerOculto(process.stdin, process.stdout, "Token: "),
   }).then((codigo) => {

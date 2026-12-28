@@ -148,6 +148,58 @@ describe("adaptador de carpeta", () => {
     expect(await readFile(join(dir, "lento.pdf"), "utf8")).toBe("primera mitadsegunda mitad");
   });
 
+  describe("recibir y confirmar o descartar", () => {
+    const dir = () => join(raiz, "ANEXOS", "00042");
+    const CLAVE = "ANEXOS/00042/lento.pdf";
+
+    it("mientras está recibido hay un solo temporal oculto en la misma carpeta; confirmar lo renombra y descartar lo quita", async () => {
+      const a = adaptadorAnexosFs(raiz);
+      const recepcion = await a.recibir(CLAVE, Readable.from(["contenido"]));
+      const durante = await readdir(dir());
+      expect(durante).toHaveLength(1);
+      expect(durante[0]).toMatch(/^\.[0-9a-f-]{36}\.tmp$/);
+      expect(recepcion.bytes).toBe(9);
+      await recepcion.confirmar();
+      expect(await readdir(dir())).toEqual(["lento.pdf"]);
+      expect(await readFile(join(dir(), "lento.pdf"), "utf8")).toBe("contenido");
+
+      const otra = await a.recibir("ANEXOS/00042/otra.pdf", Readable.from(["x"]));
+      expect(await readdir(dir())).toHaveLength(2);
+      await otra.descartar();
+      expect(await readdir(dir())).toEqual(["lento.pdf"]);
+    });
+
+    it("no deja temporal si recibir falla (corte, límite, falta de datos) ni si confirmar falla", async () => {
+      const a = adaptadorAnexosFs(raiz);
+      const parada = new PassThrough();
+      parada.write("algo");
+      await a
+        .recibir("ANEXOS/00042/corta.pdf", flujoQueFalla(Buffer.from("m")), {})
+        .catch(() => {});
+      await a
+        .recibir("ANEXOS/00042/grande.pdf", Readable.from(["123456"]), { maxBytes: 5 })
+        .catch(() => {});
+      await a.recibir("ANEXOS/00042/parada.pdf", parada, { sinDatosMs: 100 }).catch(() => {});
+      expect(await readdir(dir())).toEqual([]);
+
+      const ocupada = await a.recibir(CLAVE, Readable.from(["mio"]));
+      await writeFile(join(dir(), "lento.pdf"), "de otro");
+      await expect(ocupada.confirmar()).rejects.toMatchObject({ causa: "ya-existe" });
+      expect(await readdir(dir())).toEqual(["lento.pdf"]);
+      expect(await readFile(join(dir(), "lento.pdf"), "utf8")).toBe("de otro");
+    });
+
+    it("si el renombrado falla, error-escritura, sin temporal y sin tocar lo que hubiera", async () => {
+      const a = adaptadorAnexosFs(raiz);
+      const recepcion = await a.recibir(CLAVE, Readable.from(["x"]), { sobrescribir: true });
+      // Una carpeta con el nombre final: renombrar un fichero encima falla en cualquier sistema.
+      await mkdir(join(dir(), "lento.pdf"));
+      await expect(recepcion.confirmar()).rejects.toMatchObject({ causa: "error-escritura" });
+      expect(await readdir(dir())).toEqual(["lento.pdf"]);
+      await expect(recepcion.descartar()).resolves.toBeUndefined();
+    });
+  });
+
   it("un nombre de 255 caracteres cabe aunque el temporal lleve su propio nombre", async () => {
     const nombre = `${"a".repeat(251)}.pdf`;
     const a = adaptadorAnexosFs(raiz);

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { esApi, exigirMismoOrigen, METODOS_SEGUROS, registrarAcceso } from "@dys/identidad";
 import {
   createFastifyLogger,
+  cuerpoErrorInterno,
   registerObservability,
   type StructuredLogger,
   sinDirecciones,
@@ -47,7 +48,6 @@ const SOLO_CALIDAD = "Solo Calidad y los administradores pueden hacer cambios en
 const PETICION_NO_VALIDA = "La petición no es válida.";
 /** Para que llegue entera una petición: 50 MB por una línea lenta. Una subida colgada no guarda su sitio para siempre. */
 const PLAZO_PETICION_MS = 5 * 60 * 1000;
-const ERROR_INTERNO = "Se ha producido un error interno.";
 
 export type AppOptions = {
   logger: StructuredLogger;
@@ -121,7 +121,7 @@ export async function buildApp(
       // El del registro: el de Fastify no sale en él.
       peticion: request.traceContext.request_id,
     });
-    return reply.code(500).send({ error: ERROR_INTERNO });
+    return reply.code(500).send(cuerpoErrorInterno(reply));
   });
 
   // Solo el identificador: los nombres no se registran.
