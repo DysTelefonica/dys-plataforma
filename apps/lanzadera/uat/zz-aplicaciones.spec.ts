@@ -38,6 +38,13 @@ test.beforeAll(() => {
   expect(r, "añadir la aplicación de prueba").toBe("INSERT 0 1");
 });
 
+// La fila de prueba se retira al terminar: otra ejecución sobre la misma base vuelve a empezar de cero.
+test.afterAll(() => {
+  expect(sql(`DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${ID}`)).toBe(
+    "DELETE 1",
+  );
+});
+
 const quienEs = (cual: "APLICACION"): Persona => JSON.parse(process.env[`UAT_${cual}`] ?? "{}");
 const lista = (p: Page) =>
   p.getByRole("table", { name: "Aplicaciones del catálogo de la Lanzadera" });
@@ -227,4 +234,28 @@ caso("UAT-48", async ({ browser }) => {
   const ruta = await dato(d, "Carpeta").boundingBox();
   expect((ruta?.x ?? 0) + (ruta?.width ?? 0), "ruta").toBeLessThanOrEqual(390);
   await captura(pagina, "UAT-48-ficha");
+});
+
+caso("UAT-49", async ({ browser }) => {
+  const { pagina } = await paginaConSesion(browser, admin(), "/");
+  // Lo que el servidor responde se enseña tal cual, no un texto genérico.
+  const lista =
+    "No se pueden consultar las aplicaciones mientras se ve o se actúa como otra persona.";
+  await pagina.route("**/api/admin/aplicaciones", (r) =>
+    r.fulfill({ status: 403, json: { error: lista } }),
+  );
+  await pagina.goto("/admin/aplicaciones");
+  await expect(pagina.getByRole("alert").filter({ hasText: lista })).toBeVisible();
+  await captura(pagina, "UAT-49-lista");
+  await pagina.unroute("**/api/admin/aplicaciones");
+
+  const mensajeFicha =
+    "Los datos de las aplicaciones de esta instalación no están actualizados. Avise a quien la administra.";
+  await pagina.route(`**/api/admin/aplicaciones/${ID}`, (r) =>
+    r.fulfill({ status: 503, json: { error: mensajeFicha } }),
+  );
+  await pagina.goto("/admin/aplicaciones");
+  await pagina.getByRole("button", { name: `Ficha de ${NOMBRE}`, exact: true }).click();
+  await expect(ficha(pagina).getByRole("alert")).toHaveText(mensajeFicha);
+  await captura(pagina, "UAT-49-ficha");
 });

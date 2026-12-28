@@ -290,4 +290,10 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADA una administradora global en una pantalla de 390 píxeles, CUANDO ve la lista y abre la ficha de una aplicación con una ruta muy larga, ENTONCES la ruta se parte en varias líneas y ni la página ni el diálogo tienen desplazamiento horizontal.",
   },
+  {
+    id: "UAT-49",
+    titulo: "Los errores del servidor se enseñan en la lista y en la ficha de aplicaciones",
+    criterio:
+      "DADA una administradora global, CUANDO el servidor rechaza la lista de aplicaciones o su ficha con un mensaje, ENTONCES la pantalla muestra ese mismo mensaje y no un texto genérico.",
+  },
 ];

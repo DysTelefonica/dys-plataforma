@@ -83,7 +83,9 @@ function ListaAplicaciones() {
       {aplicaciones.isError && (
         <p className="degbox" role="alert">
           <Icon nombre="alert" />
-          <span>No se ha podido cargar la lista de aplicaciones.</span>
+          <span>
+            {mensajeDe(aplicaciones.error, "No se ha podido cargar la lista de aplicaciones.")}
+          </span>
         </p>
       )}
       {aplicaciones.data && (

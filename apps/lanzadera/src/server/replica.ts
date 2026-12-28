@@ -198,10 +198,19 @@ export async function crearReplica<DB>(db: Kysely<DB>): Promise<void> {
   if (error) throw error;
   await db.transaction().execute(async (trx) => {
     if (await yaCreada(trx)) {
-      // Una sola sentencia: la propia tabla es el cerrojo, y dos arranques a la vez no se estorban.
+      // Primero se mira el catálogo, que no bloquea la tabla: un arranque con la réplica al día no toma ningún cerrojo.
+      const { rows } = await sql<{ n: string }>`
+        SELECT attname AS n FROM pg_attribute
+        WHERE attrelid = 'lanzadera_legacy.tbaplicaciones'::regclass AND attnum > 0 AND NOT attisdropped`.execute(
+        trx,
+      );
+      const tiene = new Set(rows.map((r) => r.n));
+      const faltan = COLUMNAS_AÑADIDAS.filter((c) => !tiene.has(c.split(" ")[0] ?? ""));
+      if (faltan.length === 0) return;
+      // Una sola sentencia con IF NOT EXISTS: si otro arranque la hace antes, esta no repite nada.
       await sql
         .raw(
-          `ALTER TABLE lanzadera_legacy.tbaplicaciones ${COLUMNAS_AÑADIDAS.map((c) => `ADD COLUMN IF NOT EXISTS ${c}`).join(", ")}`,
+          `ALTER TABLE lanzadera_legacy.tbaplicaciones ${faltan.map((c) => `ADD COLUMN IF NOT EXISTS ${c}`).join(", ")}`,
         )
         .execute(trx);
       return;

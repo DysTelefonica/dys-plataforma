@@ -41,10 +41,15 @@ function migrarProceso(url: string, variables: Record<string, string | undefined
 }
 
 /** Como `migrarProceso`, pero sin esperar: permite lanzar dos arranques a la vez. */
-function migrarProcesoAsync(url: string, variables: Record<string, string | undefined> = {}) {
+function migrarProcesoAsync(
+  url: string,
+  variables: Record<string, string | undefined> = {},
+  timeout?: number,
+) {
   return new Promise<{ status: number | null; stderr: string }>((resolver) => {
     const hijo = spawn(process.execPath, ["--import", "tsx", "src/server/migrate.ts"], {
       env: { ...process.env, DATABASE_URL: url, MIGRAR_REPLICA: undefined, ...variables },
+      timeout,
     });
     let stderr = "";
     hijo.stderr.on("data", (d) => {
@@ -430,6 +435,24 @@ describe("réplica de lanzadera_legacy (S1)", () => {
         expect([a.status, b.status]).toEqual([0, 0]);
         expect((await nombres(bd.db)).sort()).toEqual([...ANTIGUAS, ...AÑADIDAS].sort());
         expect(await filas(bd.db)).toEqual(antes);
+      },
+    );
+
+    it(
+      "una réplica al día no toma ningún cerrojo exclusivo: arranca con una lectura abierta sobre la tabla",
+      LIMITE,
+      async () => {
+        const bd = await antigua();
+        expect(migrarProceso(bd.url, { MIGRAR_REPLICA: "1" }).status).toBe(0);
+        const antes = await nombres(bd.db);
+        // Una lectura sin terminar retiene la tabla: un ALTER esperaría a que acabase.
+        const resultado = await bd.db.transaction().execute(async (trx) => {
+          await sql`SELECT count(*) FROM lanzadera_legacy.tbaplicaciones`.execute(trx);
+          return migrarProcesoAsync(bd.url, { MIGRAR_REPLICA: "1" }, 25_000);
+        });
+        expect(resultado.stderr).toBe("");
+        expect(resultado.status).toBe(0);
+        expect(await nombres(bd.db)).toEqual(antes);
       },
     );
 

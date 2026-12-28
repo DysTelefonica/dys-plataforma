@@ -121,7 +121,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
   });
 
   it("puede leer las columnas del catálogo de aplicaciones salvo pass, y no puede escribir en esa tabla", async () => {
-    const id = 9100 + Math.floor(Math.random() * 800);
+    const id = 20_000 + Math.floor(Math.random() * 800);
     const FALSA = `falsa-${randomBytes(4).toString("hex")}`;
     await sql`INSERT INTO lanzadera_legacy.tbaplicaciones
       (idaplicacion, nombreaplicacion, nombrecorto, pass, comando)
@@ -474,7 +474,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
   });
 
   it("ver las aplicaciones funciona con él: la lista y la ficha, sin la contraseña", async () => {
-    const id = 9900 + Math.floor(Math.random() * 90);
+    const id = 30_000 + Math.floor(Math.random() * 90);
     const FALSA = `falsa-${randomBytes(4).toString("hex")}`;
     await sql`INSERT INTO lanzadera_legacy.tbaplicaciones
       (idaplicacion, nombreaplicacion, nombrecorto, pass, comando, enpruebas)

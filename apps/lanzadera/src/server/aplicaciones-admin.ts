@@ -32,6 +32,9 @@ export async function listaAplicaciones(db: Kysely<Database>): Promise<ResumenAp
     .sort((a, b) => ORDEN_ESPANOL.compare(a.nombre, b.nombre) || a.id - b.id);
 }
 
+/** La réplica de esta instalación es de una versión anterior y no tiene las columnas de la ficha. */
+export class DatosAplicacionesAntiguos extends Error {}
+
 /** Los datos de una aplicación, con cada columna pedida por su nombre (nunca la contraseña); `null`: no existe. */
 export async function fichaAplicacion(
   db: Kysely<Database>,
@@ -65,7 +68,13 @@ export async function fichaAplicacion(
            nombrecarpetadocumentacion, nombredirectorioiconos, nombredirectorioayuda,
            nombredirectoriorecursos, urldirectorioiconoaplicacion, enpruebas, coniconoenlanzadera,
            comando
-    FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`.execute(db);
+    FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`
+    .execute(db)
+    .catch((error: unknown) => {
+      // 42703: columna inexistente. Solo lee: no se intenta arreglar nada.
+      if ((error as { code?: string }).code === "42703") throw new DatosAplicacionesAntiguos();
+      throw error;
+    });
   const f = rows[0];
   if (!f) return null;
   return {
