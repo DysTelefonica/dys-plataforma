@@ -1,5 +1,6 @@
 import {
   type AjustesCorreo,
+  ahoraEnMadrid,
   type Correo,
   destinatarios,
   encolar as encolarCorreo,
@@ -32,7 +33,6 @@ import {
 import { DATOS_NO_VALIDOS } from "./datos-proyecto.js";
 import type { Database } from "./db.js";
 import { SIN_BASE } from "./edicion-proyecto.js";
-import { ahoraEnMadrid } from "./fechas.js";
 import { leerFichaAuditoria } from "./ficha-auditoria.js";
 import { ID_NO_VALIDO, NO_EXISTE } from "./ficha-comun.js";
 import { leerFicha } from "./ficha-proyecto.js";

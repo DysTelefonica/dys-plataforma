@@ -1,3 +1,4 @@
+import { ahoraEnMadrid } from "@dys/correos";
 import { errorDeTope, type LibroXlsx, MAX_FILAS_EXPORTACION, responderXlsx } from "@dys/excel";
 import type { FastifyInstance } from "fastify";
 import { type Kysely, type RawBuilder, type SqlBool, sql } from "kysely";
@@ -15,7 +16,7 @@ import {
 } from "../shared/nc-proyecto.js";
 import type { Database } from "./db.js";
 import { calculoProyecto } from "./estado.js";
-import { ahoraEnMadrid, hoyEnMadrid } from "./fechas.js";
+import { hoyEnMadrid } from "./fechas.js";
 
 /*
  * «Buscar no conformidad» de proyecto, de solo lectura. Lee cualquiera con acceso, que ya se ha comprobado antes de

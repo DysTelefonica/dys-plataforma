@@ -5,8 +5,8 @@ import {
   PostgresIntrospector,
   PostgresQueryCompiler,
 } from "kysely";
-import { describe, expect, it, vi } from "vitest";
-import { destinatarios, encolar, leerAjustesCorreo, unaVez } from "../index.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ahoraEnMadrid, destinatarios, encolar, leerAjustesCorreo, unaVez } from "../index.js";
 
 describe("configuración", () => {
   it.each([undefined, "", "Reales", "si", "prueba"])("con %o, en pruebas", (valor) => {
@@ -97,5 +97,21 @@ describe("una vez", () => {
     const una = unaVez(2);
     for (const clave of ["a", "b", "c", "c", "a"]) await una(clave, encolarla);
     expect(encolarla).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe("ahora en Madrid", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  it.each([
+    ["2026-12-28T09:05:07Z", "2026-12-28 10:05:07"],
+    ["2026-07-15T09:05:07Z", "2026-07-15 11:05:07"],
+    ["2026-12-28T23:30:00Z", "2026-12-29 00:30:00"],
+    ["2026-06-30T22:00:00Z", "2026-07-01 00:00:00"],
+  ])("%s es %s: AAAA-MM-DD HH:MM:SS, con el horario de verano", (instante, esperado) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(instante));
+    expect(ahoraEnMadrid()).toBe(esperado);
   });
 });
