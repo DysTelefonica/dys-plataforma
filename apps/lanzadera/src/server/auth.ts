@@ -142,7 +142,7 @@ export const demasiadosIntentos = (reply: FastifyReply) =>
   reply
     .code(429)
     .header("Retry-After", String(VENTANA_INTENTOS_MS / 1000))
-    .send({ error: "Demasiados intentos. Inténtalo de nuevo más tarde." });
+    .send({ error: "Demasiados intentos. Inténtelo de nuevo más tarde." });
 
 /** Desde dónde y cuándo se escribe una contraseña. */
 type Intento = { ip: string; momento: Date; bloqueo: BloqueoPorDireccion };

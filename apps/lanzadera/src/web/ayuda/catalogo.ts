@@ -47,10 +47,10 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "La tecla «?» no hace nada mientras escribe en un campo o con un cuadro de diálogo abierto. Si le estorba, desmarque en el pie del panel de ayuda la casilla que activa el atajo de teclado.",
     ],
     revisado: {
-      "src/web/App.tsx": "50b23ba45a19",
-      "src/web/Cabecera.tsx": "d92d45e2dc2b",
+      "src/web/App.tsx": "a1cd86909588",
+      "src/web/Cabecera.tsx": "35c5fdd91293",
       "src/web/Layout.tsx": "9c04ef4649af",
-      "src/web/Lateral.tsx": "81a115d32358",
+      "src/web/Lateral.tsx": "beb44f48baf5",
     },
   },
   {
@@ -88,8 +88,8 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "La sesión se cierra sola tras 60 minutos sin actividad, y en todo caso a las 8 horas de haber entrado. Son los plazos habituales; la instalación puede tener otros.",
     ],
     revisado: {
-      "src/web/Login.tsx": "cc1b9d1e4f02",
-      "src/server/auth.ts": "3e8d2b35f6d7",
+      "src/web/Login.tsx": "7cdd4d1c9780",
+      "src/server/auth.ts": "8e5833d61abf",
       "src/server/sesiones.ts": "279be63b140e",
     },
   },
@@ -119,7 +119,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Se envían como mucho tres mensajes por hora y cuenta, y cada enlace nuevo cancela el anterior. Las personas administradoras globales no reciben este correo.",
     ],
     revisado: {
-      "src/web/Login.tsx": "cc1b9d1e4f02",
+      "src/web/Login.tsx": "7cdd4d1c9780",
       "src/server/rutas-olvido.ts": "644dbf2b19cb",
       "src/server/enlace-correo.ts": "9f8f76173048",
     },
@@ -231,8 +231,8 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "El número junto a una aplicación son sus pendientes. Con «Ej.» es de demostración y no suma en «Inicio». Con un guion, los contadores no están disponibles, y la aplicación se puede abrir igualmente.",
     ],
     revisado: {
-      "src/web/Lateral.tsx": "81a115d32358",
-      "src/web/Cabecera.tsx": "d92d45e2dc2b",
+      "src/web/Lateral.tsx": "beb44f48baf5",
+      "src/web/Cabecera.tsx": "35c5fdd91293",
       "src/server/menu.ts": "62d0791e2af0",
     },
   },
@@ -276,8 +276,37 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/CambiarContrasena.tsx": "f0107087c2a9",
-      "src/web/Cabecera.tsx": "d92d45e2dc2b",
+      "src/web/Cabecera.tsx": "35c5fdd91293",
       "src/server/contrasena.ts": "ea926db79c07",
+    },
+  },
+  {
+    id: "tokens",
+    titulo: "Tokens para su asistente",
+    resumen:
+      "Cómo dar a un programa permiso para usar las aplicaciones en su nombre, y quitárselo.",
+    categoria: "como-hacer",
+    rutas: ["/tokens"],
+    palabrasClave: ["token", "asistente", "permiso", "crear", "retirar", "caducidad", "copiar"],
+    pasos: [
+      "Entre en «Tokens», en «Mi cuenta» del menú lateral, y pulse «Crear token».",
+      "Escriba un «Nombre» para reconocerlo y elija cuándo «Caduca»: en 30 días, en 90 días o en un año.",
+      "En «Qué puede hacer», elija para cada aplicación «Sin acceso», «Leer» o «Leer y cambiar». Con «Elegir por partes» lo decide parte por parte.",
+      "Compruebe «Este token podrá» y pulse «Crear token». Confirme con su contraseña.",
+      "Pulse «Copiar» y guarde el valor en el programa que lo vaya a usar. No se vuelve a enseñar: si lo pierde, retírelo y cree otro.",
+      "Para quitarle el permiso, pulse «Retirar» en la lista y confírmelo en el mismo botón.",
+    ],
+    contenido: [
+      "Un token es como una llave: quien lo tenga puede hacer en su nombre lo que usted haya elegido. No lo envíe por correo ni lo comparta. Nunca puede hacer más que usted: si pierde un permiso, el token también. Tampoco puede crear otros tokens, cambiar contraseñas ni actuar como otra persona.",
+      "Puede tener hasta 10 tokens a la vez. La lista dice qué puede hacer cada uno, cuándo se usó por última vez y cuándo caduca, y avisa cuando le quedan 30 días o menos. Los que han caducado o se han retirado dejan de salir.",
+      "Al cambiar su contraseña se retiran todos sus tokens: tendrá que crearlos de nuevo. También se retiran si se desactiva su cuenta.",
+      "«Tokens» solo sale en el menú de las personas que los tienen activados. Las opciones marcadas «Todavía no» no se pueden elegir. Quien administra la Lanzadera puede ver los de todas las personas, nunca su valor, y retirarlos.",
+    ],
+    revisado: {
+      "src/web/Tokens.tsx": "20d60e1bba94",
+      "src/web/CrearToken.tsx": "da6ce7151cb5",
+      "src/server/tokens.ts": "e9ca08833f3b",
+      "src/shared/tokens.ts": "dd573d9b8230",
     },
   },
   {
@@ -320,7 +349,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para dar de alta a alguien, pulse «Registrar a una persona». Si no se puede cargar la lista, la pantalla lo dice: recargue la página.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "025332eadc28",
+      "src/web/Personas.tsx": "4aec8833b48a",
       "src/web/buscar.ts": "fc1c2f60da47",
     },
   },
@@ -345,7 +374,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para salir sin guardar, pulse «Cancelar» o Escape. Si no se puede registrar, el diálogo dice el motivo; si no lo conoce, dice «No se ha podido registrar a la persona»: inténtelo de nuevo.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "025332eadc28",
+      "src/web/Personas.tsx": "4aec8833b48a",
       "src/web/editar.ts": "fbdfb38c5be4",
       "src/shared/personas.ts": "fc07807c1eb5",
     },
@@ -382,7 +411,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Si otra persona ha cambiado los datos mientras usted editaba, el formulario muestra los nuevos y un aviso: revise y vuelva a guardar. Los cambios quedan registrados con su usuario.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "025332eadc28",
+      "src/web/Personas.tsx": "4aec8833b48a",
       "src/web/editar.ts": "fbdfb38c5be4",
       "src/web/ficha.ts": "3f688420aefc",
     },
@@ -414,7 +443,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "El botón «Permisos» no sale en las personas administradoras globales, que ven todas las aplicaciones, ni en las desactivadas. Si otra persona cambió los permisos mientras usted editaba, las casillas se actualizan a lo guardado: revise y guarde de nuevo.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "025332eadc28",
+      "src/web/Personas.tsx": "4aec8833b48a",
       "src/server/rutas-personas.ts": "2082cfae4b94",
       "src/server/permisos-personas.ts": "2fe1810c3aee",
     },
@@ -439,7 +468,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "A una persona administradora global solo se le ofrece el enlace de su propia cuenta. En un entorno de pruebas no se envían correos: el diálogo lo dice y puede crear el enlace y mostrarlo en pantalla. La persona lo usa en «Elija su contraseña».",
     ],
     revisado: {
-      "src/web/Personas.tsx": "025332eadc28",
+      "src/web/Personas.tsx": "4aec8833b48a",
       "src/server/enlaces.ts": "c290bf98fdcc",
       "src/server/enlace-correo.ts": "9f8f76173048",
     },
@@ -474,8 +503,8 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Durante la sesión no se cambia ninguna contraseña. La franja tiene dos pestañas: «Vista de …» y «Historial de suplantaciones». La ayuda de esta pantalla, mientras tanto, es la de la persona vista. Toda sesión, con su motivo, queda en el historial.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "025332eadc28",
-      "src/web/Banner.tsx": "bfaa3030990b",
+      "src/web/Personas.tsx": "4aec8833b48a",
+      "src/web/Banner.tsx": "fd53d111880f",
       "src/web/DialogoSalida.tsx": "0e162e5d3469",
       "src/web/FormularioMotivo.tsx": "d55eb716980a",
       "src/web/SoloLectura.tsx": "a496373bf5fd",
@@ -529,8 +558,8 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Si el catálogo está vacío, la pantalla dice «No hay aplicaciones». Si no se puede cargar, la pantalla lo indica: recargue la página.",
     ],
     revisado: {
-      "src/web/Aplicaciones.tsx": "3f16715d2b8b",
-      "src/web/aplicaciones.ts": "723cf4744230",
+      "src/web/Aplicaciones.tsx": "4c070c42b3f5",
+      "src/web/filas-aplicacion.ts": "723cf4744230",
       "src/web/buscar.ts": "fc1c2f60da47",
     },
   },
@@ -568,6 +597,7 @@ export function soporteLanzadera(): SoporteAyuda {
 const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/", "Inicio"],
   ["/perfil", "Mi perfil"],
+  ["/tokens", "Tokens"],
   ["/admin/personas", "Personas"],
   ["/admin/aplicaciones", "Fichas de aplicaciones"],
   ["/admin/suplantaciones", "Historial de suplantaciones"],
