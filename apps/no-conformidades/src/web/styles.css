@@ -79,6 +79,7 @@ form.alta:focus-visible {
   background: var(--surface);
   color: var(--pri);
   font: inherit;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -191,11 +192,13 @@ a.btn {
   text-decoration: none;
 }
 .side a:hover {
-  background: #eef3fc;
+  background: var(--bg-alt);
 }
 .side a[aria-current] {
-  background: var(--pri);
-  color: #fff;
+  background: var(--bg-alt);
+  color: var(--link-bg);
+  font-weight: 700;
+  border-left: 2px solid var(--pri);
 }
 .nv {
   background: none;
@@ -242,6 +245,10 @@ a.btn {
   .nv {
     width: auto;
     white-space: nowrap;
+  }
+  .side a[aria-current] {
+    border-left: 0;
+    border-bottom: 2px solid var(--pri);
   }
   /* La lista recorta lo que sobresale, también el foco. */
   .side :focus-visible {
@@ -376,7 +383,7 @@ a.btn {
 .resultados th {
   padding: 0 16px;
   border-bottom: 1px solid var(--line);
-  background: #f6f8fc;
+  background: var(--bg-alt);
   text-align: left;
   white-space: nowrap;
 }
@@ -394,7 +401,7 @@ a.btn {
   cursor: pointer;
 }
 .resultados th button:hover {
-  color: var(--pri);
+  color: var(--link-bg);
 }
 .flecha {
   display: inline-block;
@@ -517,7 +524,7 @@ a.btn {
     flex-wrap: wrap;
     gap: 0 16px;
     padding: 0 16px;
-    background: #f6f8fc;
+    background: var(--bg-alt);
     border-bottom: 1px solid var(--line);
   }
   .resultados thead tr::before {
@@ -601,7 +608,7 @@ div.note {
   min-height: 44px;
   padding: 0 14px;
   border: 0;
-  border-bottom: 3px solid transparent;
+  border-bottom: 2px solid transparent;
   background: none;
   color: var(--muted);
   font: inherit;
@@ -610,7 +617,8 @@ div.note {
 }
 .pestanas button[aria-selected="true"] {
   border-bottom-color: var(--pri);
-  color: var(--blu);
+  background: var(--bg-alt);
+  color: var(--link-bg);
 }
 /* La lista recorta lo que sobresale, también el foco. */
 .pestanas :focus-visible {
@@ -655,7 +663,7 @@ div.note {
 .accion header {
   padding: 12px 16px;
   border-bottom: 1px solid var(--line);
-  background: #f5f7fb;
+  background: var(--bg-alt);
 }
 .accion h2 {
   margin: 0;
@@ -675,6 +683,7 @@ div.note {
   vertical-align: top;
 }
 .tabla th {
+  background: var(--bg-alt);
   color: var(--muted);
   font-size: 12px;
   letter-spacing: 0.5px;
