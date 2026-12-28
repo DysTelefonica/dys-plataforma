@@ -13,6 +13,7 @@ import { ErrorCampo, ErrorFormulario, enfocar, useAccion } from "./accion";
 import { api } from "./cliente";
 import { useContexto } from "./contexto";
 import { Dialogo } from "./dialogo";
+import { ErrorApi } from "./errores";
 import {
   validarEnlace,
   validarMotivo,
@@ -53,6 +54,8 @@ export function DialogoMover({ tarea: t, destinoInicial, onCerrar, onFicha }: Pr
   const [numero, setNumero] = useState("");
   const [repositorio, setRepositorio] = useState("");
   const [errores, setErrores] = useState<Errores>({});
+  /** El paso normal a prueba se rechazó por lo que falta (la versión no se puede leer): se ofrece moverla sin ello. */
+  const [sinVersion, setSinVersion] = useState(false);
   const { enviando, error, ejecutar } = useAccion();
   const paso = pasos.find((p) => p.a === destino);
   // La ficha de la última ronda se lee del detalle (el panel ya lo tiene) para listar lo que faltaría al aprobar o rechazar.
@@ -62,13 +65,19 @@ export function DialogoMover({ tarea: t, destinoInicial, onCerrar, onFicha }: Pr
     enabled: libre,
     retry: false,
   });
-  const modo = libre
-    ? modoDeMover(paso, { fecha, motivo, numero, repositorio }, t.numPrs)
-    : "normal";
+  const faltaVersion = sinVersion && destino === "prueba";
+  const modo = !libre
+    ? "normal"
+    : faltaVersion
+      ? "libre"
+      : modoDeMover(paso, { fecha, motivo, numero, repositorio }, t.numPrs);
   const esperaFicha =
     modo === "libre" && detalle.isPending && (destino === "aprobada" || destino === "rechazada");
   const ultimaFicha = detalle.data?.rondas.at(-1)?.ficha?.resultado ?? null;
-  const faltas = faltasAlMover({ ...t, ultimaFicha }, destino);
+  const faltas = [
+    ...faltasAlMover({ ...t, ultimaFicha }, destino),
+    ...(faltaVersion ? ["La versión desplegada."] : []),
+  ];
   const rondaNueva = (t.ronda ?? 0) + 1;
 
   const cabecera = (
@@ -142,7 +151,11 @@ export function DialogoMover({ tarea: t, destinoInicial, onCerrar, onFicha }: Pr
       if (!v.ok) Object.assign(e, { numero: v.errores.numero, repositorio: v.errores.repositorio });
       else cuerpo = (o) => api.vincular(t.id, v.valor, o);
     } else {
-      cuerpo = (o) => api.mover(t.id, { a: "prueba" }, o);
+      cuerpo = (o) =>
+        api.mover(t.id, { a: "prueba" }, o).catch((err) => {
+          if (libre && err instanceof ErrorApi && err.estado === 422) setSinVersion(true);
+          throw err;
+        });
     }
     setErrores(e);
     const primero = (["fecha", "motivo", "repositorio", "numero"] as const).find((k) => e[k]);

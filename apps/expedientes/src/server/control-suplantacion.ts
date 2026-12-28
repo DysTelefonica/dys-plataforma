@@ -70,6 +70,8 @@ export function registrarControlSuplantacion(
       }
       return;
     }
+    // La lectura de los totales para la portada no es usar la aplicación: no deja fila ni con «Ver como».
+    if (request.identidad?.sinRegistrar) return;
 
     request.auditoria = {
       ...datosPropios(request),
