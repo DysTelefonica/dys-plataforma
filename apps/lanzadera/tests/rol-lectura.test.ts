@@ -556,7 +556,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         payload: {
           correo,
           nombre,
-          matricula: "M-ROL",
+          matricula: `M-${correo.slice(1, 9)}`,
           usuarioRed: `urol${correo.slice(1, 7)}`,
           telefono: "910 000 777",
           movil: "620 000 777",
@@ -585,7 +585,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         nombre,
         activado: -1,
         esadministrador: "No",
-        matricula: "M-ROL",
+        matricula: `M-${correo.slice(1, 9)}`,
         telefono: "910 000 777",
         movil: "620 000 777",
         jefedelusuario: "uprueba01",
@@ -597,6 +597,21 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         activa: true,
         esAdministrador: false,
       });
+      // Una instalación que aún no ha dado los permisos nuevos: el registro sencillo sigue funcionando.
+      const nuevas = "(matricula, usuariored, telefono, movil, jefedelusuario)";
+      const tabla = "lanzadera_legacy.tbusuariosaplicaciones";
+      await sql.raw(`REVOKE INSERT ${nuevas} ON ${tabla} FROM ${ROL}`).execute(dueno);
+      try {
+        const sencillo = await app.inject({
+          method: "POST",
+          url: "/api/admin/personas",
+          headers: { cookie: `${c?.name}=${c?.value}` },
+          payload: { correo: correoNuevo(), nombre: nombreNuevo() },
+        });
+        expect(sencillo.statusCode, sencillo.body).toBe(201);
+      } finally {
+        await sql.raw(`GRANT INSERT ${nuevas} ON ${tabla} TO ${ROL}`).execute(dueno);
+      }
     } finally {
       await app.close();
     }

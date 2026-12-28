@@ -185,7 +185,7 @@ describe("S1 · S2 · S4 · alta completa", () => {
     for (const extra of [{ administrador: true }, { activado: false }]) {
       const res = await alta(await comoMarta(), { ...COMPLETO(), ...extra });
       // Los campos que no son del alta no se leen: la persona queda sin administración y activa.
-      expect([201, 400]).toContain(res.statusCode);
+      expect(res.statusCode, res.body).toBe(201);
     }
     const filas = (await foto()).legacy.filter(
       (f) =>

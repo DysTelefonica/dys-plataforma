@@ -168,15 +168,24 @@ export async function insertarPersonaLegacy(
     };
   },
 ): Promise<void> {
+  // Solo las columnas con valor: PostgreSQL pide permiso sobre cada columna nombrada, aunque vaya a NULL, y el registro
+  // sencillo tiene que seguir funcionando con un rol que aún no tenga los permisos de estas cinco.
   const d = p.datos;
+  const opcionales = Object.entries({
+    matricula: d?.matricula,
+    usuariored: d?.usuarioRed,
+    telefono: d?.telefono,
+    movil: d?.movil,
+    jefedelusuario: d?.responsable,
+  }).filter(([, valor]) => valor != null);
+  const columnas = opcionales.map(([columna]) => sql`, ${sql.ref(columna)}`);
+  const valores = opcionales.map(([, valor]) => sql`, ${valor}`);
   await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones
       (correousuario, nombre, fechaalta, activado, tienequecambiarlacontrasenia, usuarioimborrable,
        esadministrador, permisosasignados, passwordnuncacaduca, mantenerlanzaderaabierta,
-       paratareasprogramadas, fechabaja, fechabloqueo, matricula, usuariored, telefono, movil,
-       jefedelusuario)
+       paratareasprogramadas, fechabaja, fechabloqueo${sql.join(columnas, sql``)})
     VALUES (${p.correo}, ${p.nombre}, ${p.fechaAlta}, -1, 0, 0, ${p.esAdministrador ? "Sí" : "No"},
-       ${p.permisosAsignados}, 0, 0, 0, NULL, NULL, ${d?.matricula ?? null}, ${d?.usuarioRed ?? null},
-       ${d?.telefono ?? null}, ${d?.movil ?? null}, ${d?.responsable ?? null})`.execute(db);
+       ${p.permisosAsignados}, 0, 0, 0, NULL, NULL${sql.join(valores, sql``)})`.execute(db);
 }
 
 /**
