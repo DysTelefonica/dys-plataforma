@@ -25,7 +25,7 @@ caso("UAT-33", async ({ browser }) => {
   await expect(menu(pagina).getByText("Administración", { exact: true })).toBeVisible();
   await expect(seccion.getByRole("link")).toHaveText([
     "Personas",
-    "Aplicaciones",
+    "Fichas de aplicaciones",
     "Historial de suplantaciones",
   ]);
   await captura(pagina, "UAT-33");

@@ -170,7 +170,7 @@ export function Lateral({
           <li>
             <NavLink to="/admin/aplicaciones">
               <Icon nombre="catalog" />
-              <span className="nm">Aplicaciones</span>
+              <span className="nm">Fichas de aplicaciones</span>
             </NavLink>
           </li>
           <li>

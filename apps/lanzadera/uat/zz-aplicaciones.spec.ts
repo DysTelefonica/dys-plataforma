@@ -76,12 +76,14 @@ caso("UAT-44", async ({ browser }) => {
   const { pagina } = await paginaConSesion(browser, admin(), "/");
   const n = await total();
   expect(n).toBeGreaterThan(1);
-  // «Aplicaciones» está en «Administración», junto a «Personas».
+  // «Fichas de aplicaciones» está en «Administración», junto a «Personas».
   await expect(enAdministracion(pagina).nth(0)).toHaveText("Personas");
-  await expect(enAdministracion(pagina).nth(1)).toHaveText("Aplicaciones");
+  await expect(enAdministracion(pagina).nth(1)).toHaveText("Fichas de aplicaciones");
   await enAdministracion(pagina).nth(1).click();
   await expect(pagina).toHaveURL(/\/admin\/aplicaciones$/);
-  await expect(pagina.getByRole("heading", { level: 1, name: "Aplicaciones" })).toBeVisible();
+  await expect(
+    pagina.getByRole("heading", { level: 1, name: "Fichas de aplicaciones" }),
+  ).toBeVisible();
   await expect(
     pagina.getByText("es de solo lectura desde aquí: estos datos los usa la versión de Access."),
   ).toBeVisible();
@@ -188,9 +190,9 @@ caso("UAT-47", async ({ browser }) => {
   await expect(pagina.getByText("Solo para personas administradoras")).toBeVisible();
   await expect(lista(pagina)).toHaveCount(0);
   await expect(campo(pagina)).toHaveCount(0);
-  await expect(menu(pagina).getByRole("link", { name: "Aplicaciones", exact: true })).toHaveCount(
-    0,
-  );
+  await expect(
+    menu(pagina).getByRole("link", { name: "Fichas de aplicaciones", exact: true }),
+  ).toHaveCount(0);
   await expect(menu(pagina).getByRole("link", { name: "Personas", exact: true })).toHaveCount(0);
   await captura(pagina, "UAT-47");
 
