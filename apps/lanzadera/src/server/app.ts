@@ -158,20 +158,22 @@ export async function buildApp({
   leerCuerpoRechazado(app);
   await app.register(fastifyCookie, { secret: sessionSecret });
 
-  // Las demás aplicaciones viven en subdominios del mismo sitio, y SameSite no las distingue: una escritura que el
-  // navegador declara de otro origen se rechaza. Sin `Sec-Fetch-Site`, `Origin` tiene que ser el de la petición; sin
-  // ninguna de las dos, tampoco se admite. Va antes de todo lo que escribe: un rechazo no deja rastro en la base.
-  app.addHook("onRequest", exigirMismoOrigen);
-
   const deps = { db, ahora, plazos: plazosSesion, correo: { ajustes: correo, log: logger } };
   const conTokens = new Set(tokensPersonas);
-  // Antes que el control de suplantación y que cualquier ruta: la credencial de token se mira en todas.
+  // La credencial de token se mira antes que nada, también antes que la regla de mismo origen: una escritura con token
+  // y sin Origin recibe el error del token (que no es de navegador), no el del origen. Sin token, la regla no cambia.
   const usoTokens = crearUsoTokens(app, deps, {
     personas: conTokens,
     apagadas: new Set(tokensAmbitosApagados),
     aplicaciones: validarAplicacionesConToken(aplicacionesConToken),
     versionMinima: tokensVersionMinima,
   });
+
+  // Las demás aplicaciones viven en subdominios del mismo sitio, y SameSite no las distingue: una escritura que el
+  // navegador declara de otro origen se rechaza. Sin `Sec-Fetch-Site`, `Origin` tiene que ser el de la petición; sin
+  // ninguna de las dos, tampoco se admite. Va antes de todo lo que escribe: un rechazo no deja rastro en la base.
+  app.addHook("onRequest", exigirMismoOrigen);
+
   // El control de suplantación va antes que cualquier ruta o plugin: sus hooks solo alcanzan lo registrado después.
   registrarControlSuplantacion(app, deps);
 

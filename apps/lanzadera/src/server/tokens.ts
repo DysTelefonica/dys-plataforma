@@ -6,7 +6,7 @@ import { MAX_TOKENS_VIVOS, PREFIJO_DYS } from "../shared/tokens.js";
 import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
 import { anotarAdministracion } from "./auditoria-administracion.js";
 import type { Database } from "./db.js";
-import { permisosLegacyDe, personaLegacyDe } from "./permisos-legacy.js";
+import { filasLegacyDe, permisosLegacyDe, personaLegacyDe } from "./permisos-legacy.js";
 
 export const huellaDe = (valor: string) => createHash("sha256").update(valor).digest("hex");
 
@@ -194,20 +194,24 @@ export async function retirarTokensDe(
 
 /**
  * Una persona que Access ha desactivado o bloqueado: se retiran sus tokens vivos, anotando cada uno en la auditoría,
- * la primera vez que se intenta usar uno. Su fila de `usuarios` va antes que sus tokens, el mismo orden que al cambiar
- * la contraseña, al desactivarla desde la web y al crear un token: nadie espera a nadie para siempre. Con la fila
- * bloqueada se vuelve a mirar el legacy: si la han reactivado mientras tanto, no se retira nada. Con varias peticiones
- * a la vez, solo la primera retira y anota; las demás no encuentran nada vivo.
+ * la primera vez que se intenta usar uno. **Solo con exactamente una fila suya en Access y esa fila inactiva o
+ * bloqueada**: sin fila o con varias (una réplica que se está recargando, un correo repetido) no se sabe nada, y retirar
+ * es irreversible. Su fila de `usuarios` va antes que sus tokens, el mismo orden que al cambiar la contraseña, al
+ * desactivarla desde la web y al crear un token: nadie espera a nadie para siempre. Con la fila bloqueada se vuelve a
+ * mirar el legacy: si ha cambiado mientras tanto, no se retira nada. Con varias peticiones a la vez, solo la primera
+ * retira y anota. Devuelve si lo ha hecho.
  */
 export async function retirarTokensDeDesactivada(
   db: Kysely<Database>,
   usuarioId: number,
   correo: string,
   ahora: Date,
-): Promise<void> {
-  await db.transaction().execute(async (trx) => {
+): Promise<boolean> {
+  return db.transaction().execute(async (trx) => {
     await trx.selectFrom("usuarios").select("id").where("id", "=", usuarioId).forUpdate().execute();
-    if ((await personaLegacyDe(trx, correo))?.activa) return;
+    if ((await filasLegacyDe(trx, correo)) !== 1) return false;
+    if ((await personaLegacyDe(trx, correo))?.activa !== false) return false;
     await retirarTokensDe(trx, usuarioId, { ahora, actorId: null, motivo: "desactivacion" });
+    return true;
   });
 }

@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { crearVerificadorPase } from "@dys/identidad";
+import { isSensitiveKey, REDACTED, redactValue, sanitizeString } from "@dys/registro";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -21,6 +22,7 @@ import {
 } from "../src/server/uso-tokens.js";
 import {
   conBd,
+  injectSinOrigen,
   JORGE,
   LUCIA,
   limpiarSuplantaciones,
@@ -391,6 +393,91 @@ describe("U2: se comprueba en cada petición", () => {
     ]);
   });
 
+  describe("con la fila de Access ausente o repetida no se sabe nada: no se retira nada, y vale cuando esté bien", () => {
+    const columnas = (db: Parameters<Parameters<typeof conBd>[0]>[0]) =>
+      sql<{
+        fila: unknown;
+      }>`SELECT to_jsonb(t) AS fila FROM lanzadera_legacy.tbusuariosaplicaciones t
+        WHERE correousuario = ${LUCIA}`.execute(db);
+
+    /** El estado de los tokens y de la auditoría no se ha movido. */
+    async function intacto(ids: number[]) {
+      const dadas = await filas();
+      for (const id of ids) {
+        expect(dadas.find((f) => f.id === id)).toMatchObject({
+          retirado_en: null,
+          retirado_por: null,
+        });
+      }
+      expect(await auditoriaRetiradas()).toEqual([]);
+    }
+
+    it("sin ninguna fila: 403 token_persona_no_admitida; al volver la fila, el token sigue valiendo", async () => {
+      const [a, b] = [await deLucia(), await deLucia([INFORMES_LEER])];
+      const fila = await conBd(async (db) => (await columnas(db)).rows[0]?.fila);
+      expect(fila).toBeTruthy();
+      await conBd((db) =>
+        sql`DELETE FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = ${LUCIA}`.execute(
+          db,
+        ),
+      );
+      try {
+        await rechazado(a.valor, 403, "token_persona_no_admitida");
+        await rechazado(b.valor, 403, "token_persona_no_admitida");
+        await intacto([a.id, b.id]);
+      } finally {
+        await conBd((db) =>
+          sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones OVERRIDING SYSTEM VALUE
+            SELECT * FROM jsonb_populate_record(NULL::lanzadera_legacy.tbusuariosaplicaciones, ${JSON.stringify(fila)}::jsonb)`.execute(
+            db,
+          ),
+        );
+      }
+      expect((await yo(a.valor)).statusCode).toBe(200);
+      // Los permisos de la persona se fueron con su fila (en cascada): el token vive, pero ya no tiene nada que hacer.
+      expect((await yo(b.valor)).json().token.ambitos).toEqual([]);
+      await intacto([a.id, b.id]);
+    });
+
+    it.each([
+      ["las dos activas", -1],
+      ["la repetida inactiva", 0],
+    ])(
+      "con la fila repetida (%s): 403 token_persona_no_admitida; al quitar la repetida, vale otra vez",
+      async (_caso, activado) => {
+        const [a, b] = [await deLucia(), await deLucia([INFORMES_LEER])];
+        await conBd((db) =>
+          sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones (correousuario, activado, esadministrador)
+          VALUES (${LUCIA.toUpperCase()}, ${activado}, 'No')`.execute(db),
+        );
+        try {
+          await rechazado(a.valor, 403, "token_persona_no_admitida");
+          await rechazado(b.valor, 403, "token_persona_no_admitida");
+          await intacto([a.id, b.id]);
+          // Aunque la propia fila de Lucía esté desactivada: con dos filas no se sabe cuál vale.
+          await ponerPersona(LUCIA, { activado: 0 });
+          await rechazado(a.valor, 403, "token_persona_no_admitida");
+          await intacto([a.id, b.id]);
+        } finally {
+          await conBd((db) =>
+            sql`DELETE FROM lanzadera_legacy.tbusuariosaplicaciones
+            WHERE correousuario = ${LUCIA.toUpperCase()}`.execute(db),
+          );
+          await ponerPersona(LUCIA, { activado: -1 });
+        }
+        expect((await yo(a.valor)).statusCode).toBe(200);
+        expect((await yo(b.valor)).statusCode).toBe(200);
+      },
+    );
+
+    it("con una sola fila inactiva sí se retira, como siempre", async () => {
+      const a = await deLucia();
+      await ponerPersona(LUCIA, { activado: 0 });
+      await rechazado(a.valor, 401, "token_retirado");
+      expect((await filas()).find((f) => f.id === a.id)?.retirado_en).toEqual(ahora);
+    });
+  });
+
   it("TOKENS_PERSONAS se mira al usarlo: fuera de la lista, 403 token_persona_no_admitida, sin retirar; al volver, vale otra vez", async () => {
     const { valor } = await deLucia();
     await app.close();
@@ -759,6 +846,60 @@ describe("U1: lo que trae la petición", () => {
   });
 });
 
+describe("el token y la regla de mismo origen de las escrituras", () => {
+  const sinOrigen = (
+    headers: Cabeceras,
+    url = "/api/tokens",
+    metodo: "POST" | "PUT" | "DELETE" = "POST",
+  ) => injectSinOrigen(app, { method: metodo, url, headers, payload: {} });
+  const antes = () => todoElEsquema();
+
+  it("una escritura con token y sin Origin recibe el error del token, no el del origen", async () => {
+    const { valor } = await deLucia();
+    const previo = await antes();
+    for (const [url, metodo] of [
+      ["/api/tokens", "POST"],
+      ["/api/contrasena", "POST"],
+      ["/api/suplantacion", "POST"],
+      ["/api/tokens/1/retirar", "POST"],
+      ["/api/inventada", "PUT"],
+    ] as const) {
+      const r = await sinOrigen(conToken(valor), url, metodo);
+      expect(r.statusCode, url).toBe(403);
+      expect(r.json(), url).toEqual({ codigo: "token_no_admitido", error: expect.any(String) });
+    }
+    const mal = await sinOrigen({ authorization: `bearer ${valor}` });
+    expect([mal.statusCode, mal.json().codigo]).toEqual([401, "token_mal_formado"]);
+    const doble = await sinOrigen(conToken(valor, lucia));
+    expect([doble.statusCode, doble.json().codigo]).toEqual([400, "token_con_sesion"]);
+    expect(await antes()).toBe(previo);
+  });
+
+  it("una escritura del navegador, sin token, sigue con la regla de hoy", async () => {
+    const previo = await antes();
+    const sin = await sinOrigen(lucia);
+    expect([sin.statusCode, sin.json()]).toEqual([
+      403,
+      { error: "Petición rechazada: viene de otro sitio." },
+    ]);
+    const ajeno = await sinOrigen({ ...lucia, "sec-fetch-site": "cross-site" });
+    expect(ajeno.statusCode).toBe(403);
+    expect(ajeno.json()).toEqual({ error: "Petición rechazada: viene de otro sitio." });
+    // Una máquina con otro formato de Bearer tampoco se libra de la regla.
+    const maquina = await sinOrigen({ authorization: "Bearer maquina.abc-123" });
+    expect(maquina.json()).toEqual({ error: "Petición rechazada: viene de otro sitio." });
+    expect(await antes()).toBe(previo);
+    // Y la misma escritura, de la propia página, pasa a la ruta.
+    const propia = await app.inject({
+      method: "POST",
+      url: "/api/tokens",
+      headers: { ...lucia, "sec-fetch-site": "same-origin" },
+      payload: {},
+    });
+    expect(propia.statusCode).toBe(400);
+  });
+});
+
 describe("U6 y U7: en la Lanzadera un token solo abre /api/token/yo", () => {
   /**
    * Las rutas registradas, tal como las lista Fastify en su árbol: cada línea es un tramo, con sus métodos si ahí acaba
@@ -897,6 +1038,16 @@ describe("U10: el valor no sale en ningún registro, y de un token solo consta s
     expect(rechazos.length).toBeGreaterThanOrEqual(5);
     expect(JSON.stringify(rechazos)).toContain(`"credencialId":${retirado.id}`);
     expect(JSON.stringify(rechazos)).not.toContain(`"credencialId":${id}`);
+  });
+
+  it("la redacción del registro deja ver el identificador y no deja pasar el valor de un token", () => {
+    const valor = `dys_${"QwErTy-_012".repeat(4)}`.slice(0, 47);
+    expect(isSensitiveKey("credencialId")).toBe(false);
+    expect(isSensitiveKey("codigo")).toBe(false);
+    expect(
+      redactValue({ codigo: "token_caducado", credencialId: 12, authorization: `Bearer ${valor}` }),
+    ).toEqual({ codigo: "token_caducado", credencialId: 12, authorization: REDACTED });
+    expect(sanitizeString(`Authorization: Bearer ${valor}`)).not.toContain(valor.slice(4, 20));
   });
 
   it("la auditoría de una retirada por desactivación lleva identificadores, nunca el valor ni el nombre", async () => {

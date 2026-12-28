@@ -228,9 +228,15 @@ export function crearUsoTokens(
 
       const ficha = await fichaLegacyDe(db, fila.email);
       if (!ficha) {
-        // Access la ha desactivado o bloqueado: sus tokens se retiran ahora, no esperan a caducar.
-        await retirarTokensDeDesactivada(db, fila.usuario_id, fila.email, momento);
-        return rechazo("token_retirado", fila.id);
+        // Access la ha desactivado o bloqueado (una sola fila, inactiva): sus tokens se retiran ahora, no esperan a
+        // caducar. Sin fila o con varias no se sabe nada: no se retira nada y el token vale cuando la fila esté bien.
+        const retirados = await retirarTokensDeDesactivada(
+          db,
+          fila.usuario_id,
+          fila.email,
+          momento,
+        );
+        return rechazo(retirados ? "token_retirado" : "token_persona_no_admitida", fila.id);
       }
       // Salir de la lista lo desactiva sin retirarlo: al volver, los vivos valen otra vez.
       if (!personas.has(ficha.id)) return rechazo("token_persona_no_admitida", fila.id);

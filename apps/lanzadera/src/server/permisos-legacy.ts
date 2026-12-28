@@ -53,6 +53,14 @@ export const filaActiva = (f: {
   fechabloqueo: Date | string | null;
 }): boolean => f.activado === -1 && f.fechabaja === null && f.fechabloqueo === null;
 
+/** Cuántas filas tiene una persona en `tbusuariosaplicaciones`: ninguna, una, o más de una (no se sabe cuál vale). */
+export async function filasLegacyDe(db: Kysely<Database>, correo: string): Promise<number> {
+  const { rows } = await sql<{ filas: string }>`
+    SELECT count(*) AS filas FROM lanzadera_legacy.tbusuariosaplicaciones
+    WHERE lower(btrim(correousuario)) = lower(btrim(${correo}))`.execute(db);
+  return Number(rows[0]?.filas ?? 0);
+}
+
 export type PersonaLegacy = { activa: boolean; esAdministrador: boolean };
 
 /**
