@@ -3202,7 +3202,7 @@ tr.flag th[scope="row"] {
   white-space: nowrap;
 }
 .bt-lnk:hover:not(:disabled) {
-  color: #084298;
+  color: var(--pri-hover);
 }
 .bt-lnk:disabled {
   color: var(--muted);

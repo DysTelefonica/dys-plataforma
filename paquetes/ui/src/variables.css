@@ -2,11 +2,14 @@
 :root {
   --bg: #eef1f6;
   --surface: #fff;
-  --ink: #0f1b33;
+  --ink: #031a34;
   --muted: #4a5873;
   --line: #d5dbe6;
-  --navy: #0a1f44;
-  --pri: #0a58ca;
+  --navy: #031a34;
+  --cabecera: #0066ff;
+  --pri: #0066ff;
+  --pri-hover: #0356c9;
+  --link-bg: #0356c9;
   --red: #b42318;
   --red-t: #fdeceb;
   --red-b: #f3b9b3;

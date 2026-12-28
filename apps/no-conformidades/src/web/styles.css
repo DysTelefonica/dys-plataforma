@@ -28,7 +28,7 @@ p {
   margin: 0;
 }
 a {
-  color: var(--pri);
+  color: var(--link-bg, #0356c9);
   text-decoration: underline;
 }
 :focus-visible {
@@ -95,7 +95,8 @@ a.btn {
   color: #fff;
 }
 .btn.pri:hover {
-  background: #084298;
+  background: var(--pri-hover);
+  border-color: var(--pri-hover);
   color: #fff;
 }
 .btn:disabled {

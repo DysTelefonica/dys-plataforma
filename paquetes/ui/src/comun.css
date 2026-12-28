@@ -112,7 +112,8 @@ input {
   justify-content: center;
 }
 .btn.pri:hover:not(:disabled) {
-  background: #084298;
+  background: var(--pri-hover);
+  border-color: var(--pri-hover);
   color: #fff;
 }
 .btn:disabled {
@@ -187,7 +188,7 @@ input {
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #2f7bf0, #0a58ca);
+  background: var(--pri);
   display: grid;
   place-items: center;
   flex: none;
@@ -197,21 +198,25 @@ input {
   margin-left: 6px;
   font-weight: 400;
   font-size: 11px;
-  color: #c3d0ea;
+  color: #fff;
   letter-spacing: 0.4px;
   text-transform: uppercase;
 }
 
 /* Cabecera */
 .top {
-  background: var(--navy);
+  background: var(--cabecera);
   color: #fff;
   display: flex;
   align-items: center;
   gap: 16px;
   padding: 0 24px;
   height: 56px;
-  border-bottom: 3px solid var(--pri);
+}
+.top .brand .logo,
+.top .cambio .logo {
+  background: #fff;
+  color: var(--cabecera);
 }
 .top .grow {
   flex: 1;
@@ -227,7 +232,7 @@ input {
   cursor: pointer;
 }
 .iconbtn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(3, 26, 52, 0.22);
 }
 .iconbtn:disabled {
   cursor: default;
@@ -244,19 +249,19 @@ input {
   display: block;
 }
 .me-datos span {
-  color: #c3d0ea;
+  color: #fff;
   font-size: 12px;
 }
 .av {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: #2a4a8f;
+  background: var(--pri-hover);
   display: grid;
   place-items: center;
   font-weight: 700;
   font-size: 13px;
-  border: 2px solid #5d7fc4;
+  border: 2px solid #fff;
   flex: none;
 }
 
@@ -264,7 +269,7 @@ input {
 .shell {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
-  min-height: calc(100vh - 59px);
+  min-height: calc(100vh - 56px);
 }
 
 /* Principal */
@@ -1030,15 +1035,15 @@ tr.live td:first-child {
   font-size: 16px;
   line-height: 1.1;
   color: #fff;
-  background: #10295a;
-  border: 1px solid #5d7fc4;
+  background: var(--pri-hover);
+  border: 1px solid rgba(255, 255, 255, 0.45);
   border-radius: 10px;
   padding: 4px 12px 4px 5px;
   min-height: 42px;
   cursor: pointer;
 }
 .cambio:hover {
-  background: #1a3a78;
+  background: var(--navy);
 }
 .cambio > .ic {
   width: 18px;
@@ -1136,7 +1141,7 @@ a.apps-item:hover {
 .ayuda-drawer {
   position: fixed;
   /* Respaldo si no se mide el borde inferior de la cabecera en cliente. */
-  top: 59px;
+  top: 56px;
   right: 0;
   bottom: 0;
   z-index: 60;
@@ -1274,7 +1279,7 @@ a.apps-item:hover {
   font-size: 13.5px;
 }
 .ayuda-drawer .ayuda-enlace-centro:hover {
-  background: #084298;
+  background: var(--pri-hover);
 }
 
 .ayuda-centro {
@@ -1302,7 +1307,7 @@ a.apps-item:hover {
 }
 .ayuda-buscador:focus-within {
   border-color: var(--pri);
-  box-shadow: 0 0 0 3px rgba(10, 88, 202, 0.16);
+  box-shadow: 0 0 0 3px rgba(0, 102, 255, 0.16);
 }
 .ayuda-buscador input {
   flex: 1;
