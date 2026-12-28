@@ -11,7 +11,8 @@
 }
 @font-face {
   font-family: "Telefonica Sans";
-  font-weight: 500;
+  /* Solo hay dos grosores: el medio vale también para los que piden más, o el navegador lo engordaría por su cuenta. */
+  font-weight: 500 800;
   font-style: normal;
   font-display: swap;
   src: url("/-/letra/telefonica-sans-500.woff2") format("woff2");

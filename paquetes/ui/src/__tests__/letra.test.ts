@@ -28,6 +28,12 @@ describe("@font-face", () => {
   });
 });
 
+describe("los grosores que no existen", () => {
+  it("600, 700 y 800 usan el medio: el navegador no engorda la letra", () => {
+    expect(letra).toContain("font-weight: 500 800;");
+  });
+});
+
 describe("la familia del texto", () => {
   it("se define una vez, con la de antes como respaldo y detrás de la corporativa", () => {
     const definiciones = letra.match(/--letra:[^;]*;/g) ?? [];
