@@ -125,7 +125,9 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     const FALSA = `falsa-${randomBytes(4).toString("hex")}`;
     await sql`INSERT INTO lanzadera_legacy.tbaplicaciones
       (idaplicacion, nombreaplicacion, nombrecorto, pass, comando)
-      VALUES (${id}, ${`Aplicación ${id}`}, ${`Corta ${id}`}, ${FALSA}, ${"ejecutar x"})`.execute(dueno);
+      VALUES (${id}, ${`Aplicación ${id}`}, ${`Corta ${id}`}, ${FALSA}, ${"ejecutar x"})`.execute(
+      dueno,
+    );
     const estado = async () =>
       (
         await sql<Record<string, unknown>>`
@@ -157,7 +159,9 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
       }
       expect(await estado()).toEqual(antes);
     } finally {
-      await sql`DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`.execute(dueno);
+      await sql`DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`.execute(
+        dueno,
+      );
     }
   });
 
@@ -466,6 +470,54 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
       expect(sinEditables(await legacy(persona.correo))).toEqual(antes);
     } finally {
       await app.close();
+    }
+  });
+
+  it("ver las aplicaciones funciona con él: la lista y la ficha, sin la contraseña", async () => {
+    const id = 9900 + Math.floor(Math.random() * 90);
+    const FALSA = `falsa-${randomBytes(4).toString("hex")}`;
+    await sql`INSERT INTO lanzadera_legacy.tbaplicaciones
+      (idaplicacion, nombreaplicacion, nombrecorto, pass, comando, enpruebas)
+      VALUES (${id}, ${`Aplicación ${id}`}, ${`Corta ${id}`}, ${FALSA}, 'ejecutar x', 'Sí')`.execute(
+      dueno,
+    );
+    const url = new URL(process.env.DATABASE_URL ?? "");
+    url.username = ROL;
+    url.password = CLAVE;
+    const app = await buildApp({
+      commit: "test",
+      db: createDb(url.href),
+      sessionSecret: SESSION_SECRET,
+    });
+    try {
+      const entrada = await app.inject({
+        method: "POST",
+        url: "/api/auth/login",
+        payload: { email: MARTA, password: contrasenaDe(MARTA) },
+      });
+      expect(entrada.statusCode).toBe(204);
+      const c = entrada.cookies[0];
+      const headers = { cookie: `${c?.name}=${c?.value}` };
+      const lista = await app.inject({ method: "GET", url: "/api/admin/aplicaciones", headers });
+      expect(lista.statusCode, lista.body).toBe(200);
+      expect(lista.json().aplicaciones).toEqual(
+        expect.arrayContaining([
+          { id, nombre: `Aplicación ${id}`, nombreCorto: `Corta ${id}`, titulo: null },
+        ]),
+      );
+      const ficha = await app.inject({
+        method: "GET",
+        url: `/api/admin/aplicaciones/${id}`,
+        headers,
+      });
+      expect(ficha.statusCode, ficha.body).toBe(200);
+      expect(ficha.json()).toMatchObject({ id, comando: "ejecutar x", enPruebas: true });
+      for (const res of [lista, ficha]) expect(res.body).not.toContain(FALSA);
+    } finally {
+      await app.close();
+      await sql`DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`.execute(
+        dueno,
+      );
     }
   });
 

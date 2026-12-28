@@ -106,7 +106,13 @@ describe("réplica de lanzadera_legacy (S1)", () => {
         anulable,
       });
       expect(await columnas(bd.db, "tbaplicaciones")).toEqual([
-        { n: "idaplicacion", tipo: "integer", largo: null, identidad: "BY DEFAULT", anulable: "NO" },
+        {
+          n: "idaplicacion",
+          tipo: "integer",
+          largo: null,
+          identidad: "BY DEFAULT",
+          anulable: "NO",
+        },
         texto("nombreaplicacion", 255, "NO"),
         texto("nombrecorto", 255, "NO"),
         texto("nombreejecutable", 255),
