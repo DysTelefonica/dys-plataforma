@@ -46,5 +46,13 @@
     "titulo": "Ver como página",
     "criterio": "DADA la ficha de una no conformidad de proyecto o de auditoría, CUANDO se pulsa «Ver como página», ENTONCES se abre en otra pestaña la misma página que va en el correo, con sus acciones y sus tareas; un técnico también la tiene en las de proyecto, y no en las de auditoría.",
     "ref": "NC-045 y NC-145; src/web/VerPagina.tsx"
+  },
+  {
+    "id": "CO07",
+    "area": "Correos",
+    "audiencia": "usuario",
+    "titulo": "En una instalación de pruebas",
+    "criterio": "DADA una instalación sin destinatarios reales, CUANDO se envía una no conformidad, ENTONCES la ventana avisa antes de que irá solo a quien la envía, y a la cola va así, sin copia ni copia oculta y diciéndolo en el mensaje.",
+    "ref": "NC-042; src/server/correos.ts (aQuien)"
   }
 ]
