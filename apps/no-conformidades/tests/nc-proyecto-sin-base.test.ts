@@ -46,6 +46,8 @@ it("sin base de datos, la búsqueda responde 503 y lo dice; lo demás sigue func
     ]);
     expect((await pedir(url)).statusCode).toBe(403);
   }
+  // La portada de la Lanzadera dice que no se ha podido leer, y no un 0.
+  expect((await pedir("/api/resumen")).statusCode).toBe(503);
   for (const url of ["/api/indicadores", "/api/indicadores/ABIERTAS/excel"]) {
     const res = await pedir(url, { EsUsuarioCalidad: true });
     expect([res.statusCode, res.json()]).toEqual([
