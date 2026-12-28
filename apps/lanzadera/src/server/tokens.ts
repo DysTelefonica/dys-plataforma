@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { tieneAcceso } from "@dys/identidad/permisos";
 import type { Kysely, Transaction } from "kysely";
 import { AMBITOS, type AplicacionAmbito, ambitosDe } from "../shared/ambitos.js";
-import { MAX_TOKENS_VIVOS, PREFIJO_TOKEN } from "../shared/tokens.js";
+import { MAX_TOKENS_VIVOS, PREFIJO_DYS } from "../shared/tokens.js";
 import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
 import { anotarAdministracion } from "./auditoria-administracion.js";
 import type { Database } from "./db.js";
@@ -95,8 +95,8 @@ export async function crearToken(
     .executeTakeFirstOrThrow();
   if (Number(vivos) >= MAX_TOKENS_VIVOS) return null;
 
-  const valor = `${PREFIJO_TOKEN}${randomBytes(32).toString("base64url")}`;
-  const principio = valor.slice(PREFIJO_TOKEN.length, PREFIJO_TOKEN.length + 4);
+  const valor = `${PREFIJO_DYS}${randomBytes(32).toString("base64url")}`;
+  const principio = valor.slice(PREFIJO_DYS.length, PREFIJO_DYS.length + 4);
   const caducaEn = new Date(ahora.getTime() + dias * 86_400_000);
   const { id } = await trx
     .insertInto("tokens_personales")

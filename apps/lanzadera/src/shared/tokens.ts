@@ -5,7 +5,7 @@ export const DIAS_CADUCIDAD = [30, 90, 365] as const;
 /** Desde cuántos días antes de caducar la lista lo avisa. */
 export const AVISO_DIAS = 30;
 export const NOMBRE_TOKEN_MAX = 60;
-export const PREFIJO_TOKEN = "dys_";
+export const PREFIJO_DYS = "dys_";
 
 export const MENSAJE_NOMBRE_TOKEN = `Escriba un nombre de 1 a ${NOMBRE_TOKEN_MAX} caracteres, sin saltos de línea ni otros caracteres de control.`;
 export const MENSAJE_CADUCIDAD = "Elija una caducidad de 30, 90 o 365 días.";
