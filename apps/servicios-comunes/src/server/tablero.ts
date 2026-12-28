@@ -130,6 +130,11 @@ export async function rondaActual(trx: Kysely<Database> | Trx, tareaId: number) 
     .executeTakeFirst();
 }
 
+/** La ronda sigue abierta si no tiene ficha y no se cerró al sacar la tarea de desarrollo o prueba con un salto. */
+export const rondaAbierta = (
+  r: { ficha_resultado: string | null; cerrada_en: Date | null } | undefined,
+): boolean => r !== undefined && r.ficha_resultado === null && r.cerrada_en === null;
+
 export type Movimiento = {
   tipo: TipoMovimiento;
   de?: Columna;
@@ -197,6 +202,13 @@ const resumenes = (db: Kysely<Database> | Trx) =>
         .orderBy("r.numero", "desc")
         .limit(1)
         .as("ultimo_motivo"),
+      eb
+        .selectFrom("desarrollo.rondas as r")
+        .select("r.ficha_resultado")
+        .whereRef("r.tarea_id", "=", "t.id")
+        .orderBy("r.numero", "desc")
+        .limit(1)
+        .as("ultima_ficha"),
       vinculosDeRondaActual("issue").as("num_issues"),
       vinculosDeRondaActual("pr").as("num_prs"),
       eb
@@ -230,6 +242,7 @@ const resumenDe = (f: FilaResumen, aplicaciones: readonly Aplicacion[]): Resumen
   fechaRealizacion: f.fecha_realizacion,
   ronda: f.ronda === null ? null : Number(f.ronda),
   ultimoMotivoRechazo: f.ultimo_motivo,
+  aprobadaSinFicha: f.columna === "aprobada" && f.ultima_ficha !== "aprobada",
   numIssues: Number(f.num_issues),
   numPrs: Number(f.num_prs),
   numPantallazos: Number(f.num_pantallazos),
@@ -389,6 +402,10 @@ export async function detalleDe(
               autor: r.ficha_autor ?? "",
               enviadaEn: r.ficha_en.toISOString(),
             }
+          : null,
+      cerrada:
+        r.cerrada_en && r.cerrada_motivo !== null
+          ? { en: r.cerrada_en.toISOString(), motivo: r.cerrada_motivo }
           : null,
     })),
     movimientos: movimientos.map((m) => ({

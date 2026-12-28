@@ -61,6 +61,24 @@ describe("describirMovimiento", () => {
     ).toBe("Retiró un pantallazo de la ronda 2. Motivo: Era otra pantalla.");
   });
 
+  it("un salto de la administración dice de dónde a dónde, la ronda y lo que avisó", () => {
+    expect(
+      describirMovimiento(
+        mov({
+          tipo: "recolocar",
+          de: "backlog",
+          a: "aprobada",
+          texto: "Aprobada por administración, sin ficha. Motivo: Urgente.",
+        }),
+      ),
+    ).toBe(
+      "La administración movió la tarea de «Propuestas» a «Aprobadas». Aprobada por administración, sin ficha. Motivo: Urgente.",
+    );
+    expect(
+      describirMovimiento(mov({ tipo: "recolocar", de: "aprobada", a: "desarrollo", ronda: 2 })),
+    ).toBe("La administración movió la tarea de «Aprobadas» a «En desarrollo» (ronda 2).");
+  });
+
   it("no interpreta el texto de la persona: lo deja tal cual", () => {
     const hostil = "<img src=x onerror=alert(1)>";
     expect(describirMovimiento(mov({ tipo: "descartar", texto: hostil }))).toContain(hostil);

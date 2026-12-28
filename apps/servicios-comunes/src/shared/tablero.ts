@@ -46,6 +46,7 @@ export const TIPOS_MOVIMIENTO = [
   "pantallazo",
   "vincular_tarde",
   "retirar_pantallazo",
+  "recolocar",
 ] as const;
 export const tipoMovimientoSchema = z.enum(TIPOS_MOVIMIENTO);
 export type TipoMovimiento = z.infer<typeof tipoMovimientoSchema>;
@@ -190,6 +191,20 @@ export const consultaVinculosSchema = z.strictObject({
 /** Cuerpo de `POST /api/tareas/:id/mover`: solo `desarrollo` → `prueba` se hace así. */
 export const moverSchema = z.strictObject({ a: columnaSchema });
 
+/**
+ * Cuerpo de `POST /api/tareas/:id/recolocar`: solo la administración general, de una columna cualquiera a otra.
+ * `de` es la columna que vio quien lo pide: si la tarea ya no está ahí, 409 y no se cambia nada.
+ */
+export const recolocarSchema = z.strictObject({
+  de: columnaSchema,
+  a: columnaSchema,
+  motivo: textoNoVacio(MOTIVO_MAX).optional(),
+});
+export type Recolocar = z.input<typeof recolocarSchema>;
+
+/** Cómo se llama una tarea que la administración pasó a «Aprobadas» sin que su última ronda tenga ficha aprobada. */
+export const ETIQUETA_SIN_FICHA = "aprobada por administración, sin ficha";
+
 export const RESULTADOS_FICHA = ["aprobada", "rechazada"] as const;
 export const resultadoFichaSchema = z.enum(RESULTADOS_FICHA);
 export type ResultadoFicha = z.infer<typeof resultadoFichaSchema>;
@@ -262,6 +277,8 @@ export const resumenTareaSchema = z.object({
   /** Número de la ronda en curso; `null` mientras no se haya vinculado la primera issue. */
   ronda: z.number().int().nullable(),
   ultimoMotivoRechazo: z.string().nullable(),
+  /** Cierto si está en «Aprobadas» y su última ronda no tiene ficha aprobada: la aprobó la administración con un salto. */
+  aprobadaSinFicha: z.boolean(),
   /** Issues y PR de la ronda en curso. */
   numIssues: z.number().int(),
   numPrs: z.number().int(),
@@ -306,6 +323,8 @@ export const rondaSchema = z.object({
   /** Versión desplegada al entrar en `prueba`. */
   version: z.string().nullable(),
   ficha: fichaEnviadaSchema.nullable(),
+  /** Cuándo y por qué se cerró sin ficha, al sacar la tarea de desarrollo o prueba con un salto; `null` si no. */
+  cerrada: z.object({ en: z.string(), motivo: z.string() }).nullable(),
 });
 export type Ronda = z.infer<typeof rondaSchema>;
 
@@ -350,6 +369,10 @@ export const detalleTareaSchema = resumenTareaSchema.extend({
   pantallazos: z.array(pantallazoSchema),
 });
 export type DetalleTarea = z.infer<typeof detalleTareaSchema>;
+
+/** Lo que responde `POST /api/tareas/:id/recolocar`: la tarea y lo que faltaba para el paso normal. */
+export const recolocadaSchema = detalleTareaSchema.extend({ avisos: z.array(z.string()) });
+export type Recolocada = z.infer<typeof recolocadaSchema>;
 
 /** Una issue o PR y la tarea y ronda que cubre. */
 export const coberturaSchema = vinculoSchema.extend({
