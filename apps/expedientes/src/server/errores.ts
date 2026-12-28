@@ -1,7 +1,6 @@
+import { cuerpoErrorInterno } from "@dys/registro";
 import type { FastifyInstance } from "fastify";
 import { PaseNoAtendido } from "./identidad/lanzadera/index.js";
-
-const ERROR_INTERNO = "Error interno.";
 
 /**
  * Va antes que las rutas. Solo es un rechazo el error que trae su propio 4xx. De lo demás, el detalle va únicamente
@@ -17,6 +16,6 @@ export function registrarErrores(app: FastifyInstance): void {
     if (estado !== undefined && estado >= 400 && estado < 500) {
       return reply.code(estado).send(error);
     }
-    return reply.code(500).send({ error: ERROR_INTERNO });
+    return reply.code(500).send(cuerpoErrorInterno(reply));
   });
 }

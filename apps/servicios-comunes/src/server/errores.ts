@@ -1,6 +1,5 @@
+import { cuerpoErrorInterno } from "@dys/registro";
 import type { FastifyReply } from "fastify";
-
-export const ERROR_INTERNO = "Se ha producido un error interno.";
 
 /**
  * Último recurso de los manejadores de errores. Un error de la petición (4xx) se responde como venga; cualquier
@@ -10,5 +9,5 @@ export const ERROR_INTERNO = "Se ha producido un error interno.";
 export function responderError(error: unknown, reply: FastifyReply) {
   const estado = (error as { statusCode?: number } | null)?.statusCode;
   if (estado !== undefined && estado >= 400 && estado < 500) return reply.send(error);
-  return reply.code(500).send({ error: ERROR_INTERNO });
+  return reply.code(500).send(cuerpoErrorInterno(reply));
 }

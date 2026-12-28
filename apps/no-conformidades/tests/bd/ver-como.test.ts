@@ -81,7 +81,11 @@ it.each<[string, string, () => Promise<unknown>]>([
   const res = await app.inject({ url: "/api/prueba", headers: await viendo(actor) });
   expect([res.statusCode, res.json(), atendida]).toEqual([
     500,
-    { error: "Se ha producido un error interno." },
+    {
+      error: expect.stringMatching(
+        /^Se ha producido un error interno\. Identificador: [0-9a-f-]{36}$/,
+      ),
+    },
     false,
   ]);
 });

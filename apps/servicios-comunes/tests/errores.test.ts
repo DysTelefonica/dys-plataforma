@@ -1,3 +1,4 @@
+import { createLogger } from "@dys/registro";
 import {
   DummyDriver,
   Kysely,
@@ -13,7 +14,9 @@ import { entorno } from "./ayudas.js";
 import { SECRETO_JWT } from "./maquinas-ayudas.js";
 
 const VALOR = "Persona Prueba99";
-const INTERNO = { error: "Se ha producido un error interno." };
+const INTERNO = {
+  error: expect.stringMatching(/^Se ha producido un error interno\. Identificador: [0-9a-f-]{36}$/),
+};
 
 /** Una base que falla como PostgreSQL: con un valor de la petición dentro del mensaje. */
 function baseQueFalla() {
@@ -60,6 +63,32 @@ describe("errores internos", () => {
     const res = await app.inject(p);
     expect([res.statusCode, res.json()]).toEqual([500, INTERNO]);
     expect(res.body).not.toContain(VALOR);
+  });
+
+  it("el 500 lleva el identificador de la petición que el registro anota con el error completo", async () => {
+    const lineas: string[] = [];
+    const salida = { write: (linea: string) => void lineas.push(linea) };
+    const logger = createLogger({
+      serviceName: "prueba",
+      environment: "test",
+      stdout: salida,
+      stderr: salida,
+    });
+    const app = await buildApp(loadConfig(entorno({ DESARROLLO_JWT_SECRET: SECRETO_JWT })), {
+      db: baseQueFalla(),
+      logger,
+    });
+    cerrar = () => app.close();
+    const res = await app.inject({ method: "GET", url: "/api/tareas" });
+    const [linea, ...otras] = lineas
+      .map((l) => JSON.parse(l))
+      .filter((l) => l.event.action === "error");
+    expect(otras).toEqual([]);
+    expect(res.statusCode).toBe(500);
+    expect(res.json()).toEqual({
+      error: `Se ha producido un error interno. Identificador: ${linea.request.id}`,
+    });
+    expect(linea).toMatchObject({ error: { type: "Error", code: "22P02" } });
   });
 
   it.each([
