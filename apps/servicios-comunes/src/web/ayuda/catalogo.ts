@@ -15,6 +15,22 @@ const ADMINISTRACION: readonly RolDesarrollo[] = ["admin"];
 const EN_TAREAS = ["/", "/tareas/:clave"] as const;
 const EN_CATALOGO = ["/catalogo", "/catalogo/:clave"] as const;
 
+export const FUENTE_RUTAS = {
+  tipo: "lista",
+  archivo: "src/web/rutas.ts",
+  nombre: "RUTAS",
+} as const;
+
+export const EXCEPCION_PERFILES = {
+  motivo:
+    "Las rutas están abiertas a todos los perfiles; qué ve cada perfil lo decide src/web/permisos.ts, no una lista de rutas por rol. La prueba src/web/ayuda/catalogo.test.ts compara los artículos con ese fichero: cada perfil ve solo lo suyo, quien tramita no ve la ayuda de administración y los pasos de mover y descartar coinciden con explicarSoltar.",
+} as const;
+
+export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
+  "src/web/main.tsx":
+    "Punto de entrada: monta React y la aplicación; no tiene pantalla ni texto propios que explicar.",
+};
+
 export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
   {
     id: "primeros-pasos",
@@ -40,6 +56,11 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
     contenido: [
       "Lo que ve depende de su perfil. Quien no tiene acceso al tablero ve «Sin acceso a las tareas de desarrollo» y puede responder el catálogo de funciones si entra en una aplicación que lo tenga.",
     ],
+    revisado: {
+      "src/web/marco.tsx": "8d5c5ca2c9f3",
+      "src/web/App.tsx": "6db3b46e0a87",
+      "src/web/permisos.ts": "c5a63a6a494f",
+    },
   },
   {
     id: "perfiles-y-permisos",
@@ -57,6 +78,14 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "Que un botón se vea no basta: el sistema vuelve a comprobar cada acción. Si no la permite, el mensaje dice por qué y no se cambia nada.",
       "Una aplicación retirada de la configuración solo se lee. Sus tareas solo las ve la administración general, en «Aplicaciones retiradas».",
     ],
+    revisado: {
+      "src/web/permisos.ts": "c5a63a6a494f",
+      "src/web/marco.tsx": "8d5c5ca2c9f3",
+      "src/web/App.tsx": "6db3b46e0a87",
+      "src/web/tablero.tsx": "6716bee33b04",
+      "src/web/catalogo.tsx": "1bf5ae4bd5d5",
+      "src/server/reglas.ts": "ff4fdb92e7de",
+    },
   },
   {
     id: "suplantacion",
@@ -72,6 +101,14 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "En ninguno de los dos modos se envía la ficha de prueba, ni se retira un pantallazo, ni se mueve una tarea fuera del recorrido normal.",
       "Para salir, o para cambiar de modo, use el enlace de la franja hacia la Lanzadera: «Salir o actuar desde la Lanzadera» o «Salir desde la Lanzadera».",
     ],
+    revisado: {
+      "src/web/sesion.tsx": "d180abe82921",
+      "src/web/marco.tsx": "8d5c5ca2c9f3",
+      "src/web/contexto.tsx": "00ab88071566",
+      "src/web/permisos.ts": "c5a63a6a494f",
+      "src/web/tablero.tsx": "6716bee33b04",
+      "src/web/catalogo.tsx": "1bf5ae4bd5d5",
+    },
   },
   {
     id: "usar-la-ayuda",
@@ -89,10 +126,17 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "Si no sale nada, pulse «Limpiar búsqueda y filtros».",
     ],
     contenido: [
-      "La tecla «?» no hace nada mientras escribe en un campo ni con un cuadro de diálogo abierto. Escape cierra el panel.",
+      "La tecla «?» no hace nada mientras el cursor está en un campo de texto o en una lista desplegable, ni con un cuadro de diálogo abierto. Desde un botón o una casilla sí funciona. Escape cierra el panel.",
+      "Al pie del panel, la casilla «Activar atajo de teclado» activa o desactiva la tecla «?», y el navegador recuerda su elección. Con el atajo desactivado, la interrogación de la cabecera sigue abriendo la ayuda.",
       "Al pie de la página, «Novedades» cuenta lo último que se ha añadido y «Soporte e incidencias» dice cómo avisar de un fallo o proponer una mejora. Si tiene acceso al tablero, lleva un enlace a él.",
       "Cada artículo solo aparece si usted puede usar lo que explica.",
     ],
+    revisado: {
+      "src/web/PaginaAyuda.tsx": "0d0d153f38f7",
+      "src/web/marco.tsx": "8d5c5ca2c9f3",
+      "src/web/dialogo.tsx": "f9263a796518",
+      "src/web/permisos.ts": "c5a63a6a494f",
+    },
   },
   {
     id: "tablero-y-columnas",
@@ -119,6 +163,14 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "«Aprobadas» y «Descartadas» se pliegan en una tira si la pantalla no es muy ancha. Pulse su nombre para mostrar u ocultar la lista; Escape la cierra.",
       "Si el tablero no cabe en la pantalla, se desplaza hacia los lados.",
     ],
+    revisado: {
+      "src/web/tablero.tsx": "6716bee33b04",
+      "src/web/tarjeta.tsx": "7d0da7a5dbf2",
+      "src/web/lista-personas.tsx": "6e488b67cf1e",
+      "src/web/columnas.ts": "90a06a23af97",
+      "src/web/permisos.ts": "c5a63a6a494f",
+      "src/shared/tablero.ts": "5f9b1a1d8a20",
+    },
   },
   {
     id: "buscar-tareas",
@@ -140,6 +192,12 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "El tablero recuerda la aplicación que eligió la última vez. Si solo tiene una aplicación, no hay selector y el título dice cuál es.",
       "En ese mismo selector, la administración general tiene además «Aplicaciones retiradas», que solo se leen.",
     ],
+    revisado: {
+      "src/web/tablero.tsx": "6716bee33b04",
+      "src/web/busqueda.ts": "5a08281263bf",
+      "src/web/aplicacionElegida.ts": "3de9383fb81d",
+      "src/shared/tablero.ts": "5f9b1a1d8a20",
+    },
   },
   {
     id: "crear-propuesta",
@@ -172,6 +230,17 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "Si algún pantallazo no se sube, la tarea se crea igualmente. Pulse «Reintentar la subida»: solo se sube lo que falta y no se crea otra tarea.",
       "El botón «Nueva tarea» está desactivado si no puede escribir, por ejemplo al ver como otra persona.",
     ],
+    revisado: {
+      "src/web/tablero.tsx": "6716bee33b04",
+      "src/web/dialogo-nueva.tsx": "454e4cb9d57a",
+      "src/web/zona-pantallazos.tsx": "caceda48c2ee",
+      "src/web/entrada-personas.tsx": "3ef2a9d442ec",
+      "src/web/contexto.tsx": "00ab88071566",
+      "src/web/pantallazos.ts": "fd239b5b5142",
+      "src/web/subidas.ts": "96b17c4751bc",
+      "src/web/permisos.ts": "c5a63a6a494f",
+      "src/shared/tablero.ts": "5f9b1a1d8a20",
+    },
   },
   {
     id: "anadir-pantallazos",
@@ -193,6 +262,14 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "Si uno no se sube, los demás ya están subidos. Pulse de nuevo «Subir los pantallazos» y solo se reintentan los que faltan.",
       "Cuando la propuesta ya tiene los 10, el detalle lo dice y no ofrece añadir más.",
     ],
+    revisado: {
+      "src/web/panel.tsx": "c3218fd2b7eb",
+      "src/web/zona-pantallazos.tsx": "caceda48c2ee",
+      "src/web/pantallazos.ts": "fd239b5b5142",
+      "src/web/subidas.ts": "96b17c4751bc",
+      "src/web/permisos.ts": "c5a63a6a494f",
+      "src/shared/tablero.ts": "5f9b1a1d8a20",
+    },
   },
   {
     id: "editar-propuesta",
@@ -216,6 +293,14 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "Si otra persona cambió esos textos mientras usted editaba, no se guarda nada: el cuadro enseña el motivo y conserva lo que usted escribió.",
       "Si no ha cambiado nada, el cuadro lo dice y no guarda.",
     ],
+    revisado: {
+      "src/web/panel.tsx": "c3218fd2b7eb",
+      "src/web/dialogos-panel.tsx": "507b4976bfaa",
+      "src/web/accion.tsx": "d28cbc4053f5",
+      "src/web/historial.ts": "687ff115557b",
+      "src/web/permisos.ts": "c5a63a6a494f",
+      "src/server/reglas.ts": "ff4fdb92e7de",
+    },
   },
   {
     id: "comentarios-e-historial",
@@ -236,6 +321,11 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "El «Historial» lista, de lo más reciente a lo más antiguo, cada cambio de la tarea con quién lo hizo y cuándo. Si una persona actuaba como otra, lo dice: «actuando».",
       "Se puede comentar en cualquier columna. No se puede si la aplicación está retirada ni al ver como otra persona.",
     ],
+    revisado: {
+      "src/web/panel.tsx": "c3218fd2b7eb",
+      "src/web/historial.ts": "687ff115557b",
+      "src/web/permisos.ts": "c5a63a6a494f",
+    },
   },
   {
     id: "rondas",
@@ -250,9 +340,15 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "Lo normal es que la ronda 1 empiece al vincular la primera issue. Si la prueba se rechaza, la tarea pasa a «Rechazadas»; al vincular una issue nueva empieza la ronda siguiente.",
       "Cada ronda guarda sus issues y PR, la versión que se probó, su ficha y los pantallazos de la prueba.",
       "El resultado de cada ronda se lee en su cabecera: «Aprobada», «Rechazada», «Pendiente de prueba», «En desarrollo», «Cerrada sin ficha» o «Sin ficha».",
-      "Una ficha enviada no se edita. Si faltó un enlace en una ronda cerrada, la administración general puede añadirlo después, con un motivo.",
+      "Una ficha enviada no se edita. Si faltó un enlace en una ronda cuya ficha ya se envió, la administración general puede añadirlo después, con un motivo.",
       "«Cerrada sin ficha» quiere decir que la administración sacó la tarea de «En desarrollo» o de «Para prueba» hacia otra columna con un movimiento libre.",
     ],
+    revisado: {
+      "src/web/panel.tsx": "c3218fd2b7eb",
+      "src/web/permisos.ts": "c5a63a6a494f",
+      "src/shared/tablero.ts": "5f9b1a1d8a20",
+      "src/server/rutas-tareas.ts": "79e8a37bd687",
+    },
   },
   {
     id: "probar-tarea",
@@ -279,6 +375,17 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "Nadie envía la ficha mientras ve o actúa como otra persona.",
       "Si otra persona envió antes la ficha, o la tarea ya no está en «Para prueba», se avisa, se recarga la tarea y lo que usted escribió se conserva sin enviar. Si la ronda ya no admite ficha, el aviso dice «Esta ronda ya no admite ficha.»",
     ],
+    revisado: {
+      "src/web/ficha.tsx": "1430600cc17e",
+      "src/web/panel.tsx": "c3218fd2b7eb",
+      "src/web/tarjeta.tsx": "7d0da7a5dbf2",
+      "src/web/zona-pantallazos.tsx": "caceda48c2ee",
+      "src/web/permisos.ts": "c5a63a6a494f",
+      "src/web/version.ts": "03436cdef100",
+      "src/web/errores.ts": "71838f9ae706",
+      "src/shared/pasos.ts": "a1c4377717e1",
+      "src/server/reglas.ts": "ff4fdb92e7de",
+    },
   },
   {
     id: "quien-pide-y-resuelve",
@@ -299,6 +406,15 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "El cambio queda en el historial, con lo que había antes y lo que hay después.",
       "Se puede en cualquier columna, salvo en una aplicación retirada.",
     ],
+    revisado: {
+      "src/web/panel.tsx": "c3218fd2b7eb",
+      "src/web/dialogos-panel.tsx": "507b4976bfaa",
+      "src/web/entrada-personas.tsx": "3ef2a9d442ec",
+      "src/web/lista-personas.tsx": "6e488b67cf1e",
+      "src/web/personas.ts": "02cfeae81c18",
+      "src/web/permisos.ts": "c5a63a6a494f",
+      "src/shared/tablero.ts": "5f9b1a1d8a20",
+    },
   },
   {
     id: "planificar-y-fechas",
@@ -315,11 +431,20 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "Pulse «Confirmar el movimiento».",
     ],
     contenido: [
-      "Si escribe la fecha, el motivo es obligatorio: sin él, el cuadro lo pide y no cambia nada. Si deja la fecha vacía, el motivo es opcional: el cuadro lo trata como un movimiento libre y avisa de que falta «La fecha prevista.»",
+      "Si escribe la fecha, el motivo es obligatorio: sin él, el cuadro lo pide y no cambia nada. En nombre propio, si deja la fecha vacía, el motivo es opcional: el cuadro lo trata como un movimiento libre y avisa de que falta «La fecha prevista.» Si actúa como otra persona, la fecha también es obligatoria.",
       "Para cambiar la fecha más tarde, abra el detalle de la tarea y pulse «Cambiar fecha…». Escriba la nueva «Fecha prevista» y el «Motivo», y pulse «Guardar la fecha».",
       "«Cambiar fecha…» está desactivado en «Propuestas», porque la fecha se pone al planificar, en «Aprobadas» y «Descartadas», y en una aplicación retirada.",
       "Cada cambio de fecha pide un motivo y queda en el historial. La tarjeta muestra «Prevista:» y la fecha, o «Sin fecha prevista».",
     ],
+    revisado: {
+      "src/web/panel.tsx": "c3218fd2b7eb",
+      "src/web/dialogo-mover.tsx": "b329114d6da9",
+      "src/web/dialogos-panel.tsx": "507b4976bfaa",
+      "src/web/tarjeta.tsx": "7d0da7a5dbf2",
+      "src/web/pasos.ts": "900b06932f58",
+      "src/web/formularios.ts": "3bc6a0f02889",
+      "src/web/permisos.ts": "c5a63a6a494f",
+    },
   },
   {
     id: "enlazar-issues-y-pr",
@@ -340,10 +465,21 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "«Añadir issue o PR…» solo se activa en «En desarrollo» y en «Para prueba».",
       "Una issue que ya se usó en una ronda anterior de la tarea no vale para una ronda nueva.",
       "Para aprobar la tarea en la ficha de prueba también hace falta una PR en la ronda que se prueba, aunque la tarea ya esté en «Para prueba» sin ella: la ficha avisa y no deja elegir «Aprobar» hasta que se añada.",
-      "Para pasar a «Para prueba», la ronda necesita al menos una PR: la tarjeta lo avisa con «Sin PR». Al pasar, se lee la versión desplegada de la aplicación y queda guardada como la que se prueba. Si falta la PR o no se puede leer la versión, el cuadro avisa y ofrece «Mover sin esos datos».",
+      "Para pasar a «Para prueba», la ronda necesita al menos una PR: la tarjeta lo avisa con «Sin PR». Al pasar, se lee la versión desplegada de la aplicación y queda guardada como la que se prueba. Si falta la PR o no se puede leer la versión, el cuadro avisa y, en nombre propio, ofrece «Mover sin esos datos».",
       "Para quitar un enlace de la ronda en curso, pulse «Quitar» junto a él, escriba el «Motivo» y pulse «Quitar el enlace». La ronda no puede quedarse sin issue ni, en «Para prueba», sin PR.",
-      "Si faltó un enlace en una ronda ya cerrada, pulse «Añadir un enlace olvidado…» y escriba el motivo. Queda marcado como «Añadido después»: nada de lo que ya tiene se cambia ni se quita.",
+      "Si faltó un enlace en una ronda cuya ficha ya se envió, pulse «Añadir un enlace olvidado…» y escriba el motivo. Queda marcado como «Añadido después»: nada de lo que ya tiene se cambia ni se quita.",
     ],
+    revisado: {
+      "src/web/dialogo-mover.tsx": "b329114d6da9",
+      "src/web/dialogos-panel.tsx": "507b4976bfaa",
+      "src/web/panel.tsx": "c3218fd2b7eb",
+      "src/web/tarjeta.tsx": "7d0da7a5dbf2",
+      "src/web/ficha.tsx": "1430600cc17e",
+      "src/web/pasos.ts": "900b06932f58",
+      "src/web/permisos.ts": "c5a63a6a494f",
+      "src/shared/pasos.ts": "a1c4377717e1",
+      "src/server/rutas-tareas.ts": "79e8a37bd687",
+    },
   },
   {
     id: "mover-una-tarjeta",
@@ -368,6 +504,16 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "Si actúa como otra persona, solo valen los pasos normales. En otro destino, un aviso dice por qué y el cuadro no se abre.",
       "Solo la administración general mueve tarjetas. Quien tramita no ve «Mover a…» ni puede arrastrar: la tarea que ha propuesto cambia de columna al enviar su ficha de prueba.",
     ],
+    revisado: {
+      "src/web/tablero.tsx": "6716bee33b04",
+      "src/web/tarjeta.tsx": "7d0da7a5dbf2",
+      "src/web/dialogo-mover.tsx": "b329114d6da9",
+      "src/web/panel.tsx": "c3218fd2b7eb",
+      "src/web/arrastre-tactil.ts": "c0ffa6af732d",
+      "src/web/pasos.ts": "900b06932f58",
+      "src/web/permisos.ts": "c5a63a6a494f",
+      "src/shared/pasos.ts": "a1c4377717e1",
+    },
   },
   {
     id: "mover-libre-administracion",
@@ -395,6 +541,18 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "Desde «Para prueba», aprobar o rechazar sigue siendo enviar la ficha: el cuadro ofrece «Abrir la ficha de prueba».",
       "No está disponible mientras se ve o se actúa como otra persona. Si otra persona movió antes la tarea, el cuadro enseña el motivo, se refresca el tablero y no cambia nada.",
     ],
+    revisado: {
+      "src/web/dialogo-mover.tsx": "b329114d6da9",
+      "src/web/accion.tsx": "d28cbc4053f5",
+      "src/web/panel.tsx": "c3218fd2b7eb",
+      "src/web/tarjeta.tsx": "7d0da7a5dbf2",
+      "src/web/columnas.ts": "90a06a23af97",
+      "src/web/historial.ts": "687ff115557b",
+      "src/web/pasos.ts": "900b06932f58",
+      "src/web/permisos.ts": "c5a63a6a494f",
+      "src/shared/tablero.ts": "5f9b1a1d8a20",
+      "src/server/rutas-tareas.ts": "79e8a37bd687",
+    },
   },
   {
     id: "descartar",
@@ -415,6 +573,12 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "Si actúa como otra persona, solo se descarta desde «Propuestas» y el motivo es obligatorio.",
       "Una tarea descartada no se borra. La administración general puede moverla otra vez con «Mover a…».",
     ],
+    revisado: {
+      "src/web/panel.tsx": "c3218fd2b7eb",
+      "src/web/dialogo-mover.tsx": "b329114d6da9",
+      "src/web/pasos.ts": "900b06932f58",
+      "src/web/permisos.ts": "c5a63a6a494f",
+    },
   },
   {
     id: "retirar-pantallazo",
@@ -436,6 +600,15 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "El pantallazo retirado conserva su sitio y su número en la lista, con el texto «Pantallazo retirado», y deja de contar para el máximo de 10.",
       "Se puede retirar en cualquier columna, también con la ronda cerrada. Nadie puede hacerlo mientras ve o actúa como otra persona.",
     ],
+    revisado: {
+      "src/web/miniaturas.tsx": "4323220e15a3",
+      "src/web/dialogos-panel.tsx": "507b4976bfaa",
+      "src/web/panel.tsx": "c3218fd2b7eb",
+      "src/web/pantallazos.ts": "fd239b5b5142",
+      "src/web/historial.ts": "687ff115557b",
+      "src/web/permisos.ts": "c5a63a6a494f",
+      "src/shared/tablero.ts": "5f9b1a1d8a20",
+    },
   },
   {
     id: "catalogo-responder",
@@ -460,6 +633,15 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "Si no hay ningún catálogo para usted, el aviso dice «Ahora mismo no hay ningún catálogo que pueda responder.»",
       "Al ver como otra persona no se puede responder. Al actuar como otra, cada respuesta se guarda al momento en su nombre y queda registrada con el nombre de ambas personas.",
     ],
+    revisado: {
+      "src/web/catalogo.tsx": "1bf5ae4bd5d5",
+      "src/web/catalogo-filtros.ts": "ab4dadda0992",
+      "src/web/marco.tsx": "8d5c5ca2c9f3",
+      "src/web/sesion.tsx": "d180abe82921",
+      "src/web/App.tsx": "6db3b46e0a87",
+      "src/shared/catalogo.ts": "42be632aeb43",
+      "src/server/rutas-catalogo.ts": "270df50fdd4b",
+    },
   },
   {
     id: "catalogo-terminar",
@@ -476,6 +658,10 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "La administración general lo ve en los resultados: «Ha terminado» en vez de «En curso».",
       "Al ver como otra persona, el botón está desactivado.",
     ],
+    revisado: {
+      "src/web/catalogo.tsx": "1bf5ae4bd5d5",
+      "src/web/catalogo-resultados.tsx": "1158296bf43b",
+    },
   },
   {
     id: "resultados-catalogo",
@@ -487,12 +673,19 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
     palabrasClave: ["resultados", "catalogo", "excel", "exportar", "discrepancias", "progreso"],
     contenido: [
       "Solo la administración general los ve. Se abren con «Ver los resultados», en el catálogo de una aplicación.",
-      "Arriba se cuenta cuántas personas han participado y cuántas han terminado. Solo cuenta a quien ha respondido algo: no aparece quien no ha empezado.",
+      "Arriba se cuenta cuántas personas han participado y cuántas han terminado. Solo cuenta a quien ha participado, que es quien ha respondido algo o ha pulsado «He terminado»: no aparece quien no ha empezado.",
       "«Progreso por persona» dice, de cada una, cuántas funciones ha respondido y si «Ha terminado» o está «En curso».",
       "«Resultados por función» cuenta, función por función, «Se queda», «Se depreca», «No lo sé» y «Sin respuesta», con los comentarios de cada persona.",
       "Elija un «Área», o marque «Solo con discrepancias» para ver las funciones donde unas personas dicen «se queda» y otras «se depreca». Llevan la marca «Discrepan».",
       "«Exportar a Excel» descarga los resultados en un libro de Excel. «Volver al cuestionario» vuelve al catálogo.",
     ],
+    revisado: {
+      "src/web/catalogo-resultados.tsx": "1158296bf43b",
+      "src/web/catalogo.tsx": "1bf5ae4bd5d5",
+      "src/web/catalogo-filtros.ts": "ab4dadda0992",
+      "src/server/resultados-catalogo.ts": "030b9218d649",
+      "src/server/rutas-catalogo.ts": "270df50fdd4b",
+    },
   },
 ];
 
