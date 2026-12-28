@@ -1,6 +1,9 @@
 # Contexto de construcción: la raíz del monorepo.
 #   docker build -f apps/no-conformidades/Dockerfile --build-arg APP_COMMIT=<sha> .
-FROM node:24-slim AS base
+# node:24.24.0-slim (Node oficial). La huella es la del índice multiplataforma.
+FROM node:24.24.0-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS node
+
+FROM node AS base
 RUN corepack enable
 WORKDIR /app
 # Solo los manifiestos de esta aplicación y de los paquetes compartidos de los
@@ -28,7 +31,8 @@ RUN pnpm --filter no-conformidades-web build
 FROM base AS prod-deps
 RUN pnpm install --prod --frozen-lockfile --filter no-conformidades-web...
 
-FROM base AS runtime
+# Parte de la imagen de Node, no de `base`: sin corepack ni manifiestos del workspace.
+FROM node AS runtime
 ARG APP_COMMIT=dev
 ENV NODE_ENV=production \
     APP_COMMIT=${APP_COMMIT} \
@@ -36,6 +40,8 @@ ENV NODE_ENV=production \
 WORKDIR /app/apps/no-conformidades
 COPY --from=prod-deps /app/node_modules /app/node_modules
 COPY --from=prod-deps /app/apps/no-conformidades/node_modules ./node_modules
+# Node lee su `"type": "module"` para cargar `dist/`.
+COPY apps/no-conformidades/package.json ./
 # Los enlaces del workspace (node_modules/@dys/*) apuntan a /app/paquetes/<paquete>.
 COPY --from=build /app/paquetes/almacen-ficheros/package.json /app/paquetes/almacen-ficheros/package.json
 COPY --from=build /app/paquetes/almacen-ficheros/dist /app/paquetes/almacen-ficheros/dist
