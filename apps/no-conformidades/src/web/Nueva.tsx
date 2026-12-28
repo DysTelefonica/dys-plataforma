@@ -30,7 +30,7 @@ function Formulario({ me, opciones }: { me: Me; opciones: OpcionesAlta }) {
     enviar: (alta: AltaProyecto) => crearNcProyecto(me, alta),
     alGrabar: ({ id, codigo }: AltaCreada) => {
       const hecho = `Registro correcto de la NC de Proyecto ${codigo}`;
-      void navegar(`/proyecto/${id}`, { replace: true, state: { hecho } });
+      void navegar(`/proyecto/${id}`, { replace: true, state: { hecho, recienCreada: true } });
     },
   });
   const { datos, poner, fallo, aviso, expediente, setExpediente } = formulario;
