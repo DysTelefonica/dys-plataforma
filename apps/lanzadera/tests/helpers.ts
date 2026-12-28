@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import type { AjustesCorreo } from "@dys/correos";
 import { createLogger, type LogLevel } from "@dys/registro";
 import type { FastifyInstance } from "fastify";
 import { type Kysely, sql } from "kysely";
@@ -52,6 +53,7 @@ export async function crearApp(
   clavesPase?: AppOptions["clavesPase"],
   plazosSesion?: AppOptions["plazosSesion"],
   logger?: AppOptions["logger"],
+  correo?: AjustesCorreo,
 ): Promise<FastifyInstance> {
   const db = createDb(loadDatabaseUrl());
   await sembrar(db, CREDENCIALES);
@@ -65,6 +67,7 @@ export async function crearApp(
     clavesPase,
     plazosSesion,
     logger,
+    correo,
   });
 }
 

@@ -89,7 +89,7 @@ const columnas = async (db: Kysely<Database>, tabla: string) =>
       ORDER BY ordinal_position`.execute(db)
   ).rows;
 
-const REGISTRADA = sql`SELECT count(*)::int AS n FROM lanzadera.replica_legacy`;
+const REGISTRADA = sql`SELECT count(*)::int AS n FROM lanzadera.replica_legacy WHERE nombre = 'lanzadera_legacy'`;
 
 describe("réplica de lanzadera_legacy (S1)", () => {
   it.each([
@@ -544,4 +544,281 @@ describe("réplica de lanzadera_legacy (S1)", () => {
     expect(r.status).toBe(1);
     expect(r.stderr).toContain("lanzadera.base_comun");
   });
+});
+
+describe("cola de correo de la réplica (B1)", () => {
+  const COLA = "correos_legacy.tbcorreosenviados";
+  const marcaDeBase = async (db: Kysely<Database>) => {
+    const { rows } = await sql<{ n: string }>`SELECT current_database() AS n`.execute(db);
+    await sql.raw(`ALTER DATABASE "${rows[0]?.n}" SET lanzadera.base_comun = 'on'`).execute(db);
+  };
+  const esquemaCorreos = async (db: Kysely<Database>) =>
+    (
+      await sql<{ n: string }>`
+        SELECT nspname AS n FROM pg_namespace WHERE nspname = 'correos_legacy'`.execute(db)
+    ).rows.map((r) => r.n);
+  const registroCorreos = async (db: Kysely<Database>) =>
+    (
+      await sql<{ n: string }>`
+        SELECT nombre AS n FROM lanzadera.replica_legacy ORDER BY 1`.execute(db)
+    ).rows.map((r) => r.n);
+  /** Lo que guarda cada columna de la cola, en orden. */
+  const columnasCola = async (db: Kysely<Database>) =>
+    (
+      await sql<{
+        n: string;
+        tipo: string;
+        largo: number | null;
+        identidad: string;
+        anulable: string;
+        defecto: string | null;
+      }>`
+        SELECT column_name AS n, data_type AS tipo, character_maximum_length AS largo,
+               COALESCE(identity_generation, '') AS identidad, is_nullable AS anulable,
+               column_default AS defecto
+        FROM information_schema.columns
+        WHERE table_schema = 'correos_legacy' AND table_name = 'tbcorreosenviados'
+        ORDER BY ordinal_position`.execute(db)
+    ).rows;
+  /** Como la dejaban las versiones anteriores: la réplica de lanzadera_legacy y nada de correos. */
+  async function sinCola() {
+    const bd = await baseNueva(false);
+    expect(migrarProceso(bd.url, { MIGRAR_REPLICA: "1" }).status).toBe(0);
+    await sql`DROP SCHEMA IF EXISTS correos_legacy CASCADE`.execute(bd.db);
+    await sql`DELETE FROM lanzadera.replica_legacy WHERE nombre = 'correos_legacy'`.execute(bd.db);
+    await sql`INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion, nombreaplicacion, nombrecorto)
+      VALUES (930, 'Previa', 'Prev')`.execute(bd.db);
+    return bd;
+  }
+  const lanzadera = async (db: Kysely<Database>) =>
+    (
+      await sql`SELECT idaplicacion, nombreaplicacion FROM lanzadera_legacy.tbaplicaciones ORDER BY 1`.execute(
+        db,
+      )
+    ).rows;
+
+  it(
+    "con MIGRAR_REPLICA=1 crea la cola con la forma del PostgreSQL común y la anota en su registro",
+    LIMITE,
+    async () => {
+      const bd = await baseNueva(false);
+      const r = migrarProceso(bd.url, { MIGRAR_REPLICA: "1" });
+      expect(r.stderr).toBe("");
+      expect(r.status).toBe(0);
+      expect(await tablas(bd.db, "correos_legacy")).toEqual(["tbcorreosenviados"]);
+      const texto = (n: string, largo: number) => ({
+        n,
+        tipo: "character varying",
+        largo,
+        identidad: "",
+        anulable: "YES",
+        defecto: null,
+      });
+      const libre = (n: string, tipo: string) => ({
+        n,
+        tipo,
+        largo: null,
+        identidad: "",
+        anulable: "YES",
+        defecto: null,
+      });
+      expect(await columnasCola(bd.db)).toEqual([
+        {
+          n: "idcorreo",
+          tipo: "integer",
+          largo: null,
+          identidad: "BY DEFAULT",
+          anulable: "NO",
+          defecto: null,
+        },
+        libre("urladjunto", "text"),
+        texto("aplicacion", 255),
+        texto("originador", 50),
+        libre("destinatarios", "text"),
+        libre("destinatariosconcopia", "text"),
+        libre("destinatariosconcopiaoculta", "text"),
+        texto("asunto", 255),
+        libre("cuerpo", "text"),
+        libre("fechaenvio", "timestamp without time zone"),
+        libre("observaciones", "text"),
+        texto("ndpd", 50),
+        texto("npedido", 50),
+        texto("nfactura", 50),
+        libre("fechagrabacion", "timestamp without time zone"),
+        { ...libre("cuerpohtml", "smallint"), anulable: "NO", defecto: "0" },
+        libre("idedicion", "integer"),
+      ]);
+      const restricciones = await sql<{ n: string; def: string }>`
+        SELECT conname AS n, pg_get_constraintdef(oid) AS def FROM pg_constraint
+        WHERE conrelid = 'correos_legacy.tbcorreosenviados'::regclass ORDER BY 1`.execute(bd.db);
+      expect(restricciones.rows).toEqual([
+        {
+          n: "tbcorreosenviados_cuerpohtml_ck",
+          def: "CHECK ((cuerpohtml = ANY (ARRAY[0, '-1'::integer])))",
+        },
+        { n: "tbcorreosenviados_pkey", def: "PRIMARY KEY (idcorreo)" },
+      ]);
+      const indices = await sql<{ n: string }>`
+        SELECT indexname AS n FROM pg_indexes
+        WHERE schemaname = 'correos_legacy' AND tablename = 'tbcorreosenviados' ORDER BY 1`.execute(
+        bd.db,
+      );
+      expect(indices.rows.map((i) => i.n)).toEqual([
+        "tbcorreosenviados_idcorreo",
+        "tbcorreosenviados_idedicion",
+        "tbcorreosenviados_pkey",
+      ]);
+      // La numera la base y solo admite 0 o -1 en cuerpohtml.
+      await sql`INSERT INTO correos_legacy.tbcorreosenviados (aplicacion) VALUES ('A'), ('B')`.execute(
+        bd.db,
+      );
+      const { rows } = await sql<{ idcorreo: number; cuerpohtml: number }>`
+        SELECT idcorreo, cuerpohtml FROM correos_legacy.tbcorreosenviados ORDER BY 1`.execute(
+        bd.db,
+      );
+      expect(rows.map((f) => f.cuerpohtml)).toEqual([0, 0]);
+      expect(rows[1]?.idcorreo).toBe((rows[0]?.idcorreo ?? 0) + 1);
+      await expect(
+        sql`INSERT INTO correos_legacy.tbcorreosenviados (cuerpohtml) VALUES (1)`.execute(bd.db),
+      ).rejects.toMatchObject({ code: "23514" });
+      expect(await registroCorreos(bd.db)).toEqual(["correos_legacy", "lanzadera_legacy"]);
+    },
+  );
+
+  it("sin MIGRAR_REPLICA no crea la cola", LIMITE, async () => {
+    const bd = await baseNueva(false);
+    expect(migrarProceso(bd.url).status).toBe(0);
+    expect(await esquemaCorreos(bd.db)).toEqual([]);
+  });
+
+  it(
+    "la marca de base común lo impide: ni en una base nueva ni en una réplica sin cola",
+    LIMITE,
+    async () => {
+      const nueva = await baseNueva(false);
+      await marcaDeBase(nueva.db);
+      const a = migrarProceso(nueva.url, { MIGRAR_REPLICA: "1" });
+      expect(a.status).toBe(1);
+      expect(a.stderr).toContain("lanzadera.base_comun");
+      expect(await esquemaCorreos(nueva.db)).toEqual([]);
+
+      const antigua = await sinCola();
+      await marcaDeBase(antigua.db);
+      const b = migrarProceso(antigua.url, { MIGRAR_REPLICA: "1" });
+      expect(b.status).toBe(1);
+      expect(b.stderr).toContain("lanzadera.base_comun");
+      expect(await esquemaCorreos(antigua.db)).toEqual([]);
+      expect(await registroCorreos(antigua.db)).toEqual(["lanzadera_legacy"]);
+    },
+  );
+
+  it(
+    "una réplica de la versión anterior gana la cola sin perder nada, y arrancar otra vez no cambia nada",
+    LIMITE,
+    async () => {
+      const bd = await sinCola();
+      const antes = await lanzadera(bd.db);
+      expect(antes).toHaveLength(1);
+      const r = migrarProceso(bd.url, { MIGRAR_REPLICA: "1" });
+      expect(r.stderr).toBe("");
+      expect(r.status).toBe(0);
+      expect(await lanzadera(bd.db)).toEqual(antes);
+      expect(await tablas(bd.db, "correos_legacy")).toEqual(["tbcorreosenviados"]);
+      expect(await registroCorreos(bd.db)).toEqual(["correos_legacy", "lanzadera_legacy"]);
+      // Con una fila ya en la cola, repetir el arranque la deja como está y no reinicia la numeración.
+      await sql`INSERT INTO correos_legacy.tbcorreosenviados (aplicacion, asunto) VALUES ('Previa', 'Uno')`.execute(
+        bd.db,
+      );
+      const foto = async () => ({
+        cola: (await sql`SELECT * FROM correos_legacy.tbcorreosenviados`.execute(bd.db)).rows,
+        columnas: await columnasCola(bd.db),
+        registro: (await sql`SELECT * FROM lanzadera.replica_legacy ORDER BY nombre`.execute(bd.db))
+          .rows,
+      });
+      const antesDeRepetir = await foto();
+      const otra = migrarProceso(bd.url, { MIGRAR_REPLICA: "1" });
+      expect(otra.stderr).toBe("");
+      expect(otra.status).toBe(0);
+      expect(await foto()).toEqual(antesDeRepetir);
+      await sql`INSERT INTO correos_legacy.tbcorreosenviados (aplicacion, asunto) VALUES ('Previa', 'Dos')`.execute(
+        bd.db,
+      );
+      const { rows } = await sql<{ n: number }>`
+        SELECT count(*)::int AS n FROM correos_legacy.tbcorreosenviados`.execute(bd.db);
+      expect(rows).toEqual([{ n: 2 }]);
+    },
+  );
+
+  it(
+    "dos arranques a la vez sobre una réplica sin cola terminan bien y la crean una vez",
+    LIMITE,
+    async () => {
+      const bd = await sinCola();
+      const [a, b] = await Promise.all([
+        migrarProcesoAsync(bd.url, { MIGRAR_REPLICA: "1" }),
+        migrarProcesoAsync(bd.url, { MIGRAR_REPLICA: "1" }),
+      ]);
+      expect(a.stderr).toBe("");
+      expect(b.stderr).toBe("");
+      expect([a.status, b.status]).toEqual([0, 0]);
+      expect(await tablas(bd.db, "correos_legacy")).toEqual(["tbcorreosenviados"]);
+      expect(await columnasCola(bd.db)).toHaveLength(17);
+      expect(await registroCorreos(bd.db)).toEqual(["correos_legacy", "lanzadera_legacy"]);
+    },
+  );
+
+  it("dos arranques a la vez sobre una base nueva terminan bien", LIMITE, async () => {
+    const bd = await baseNueva(false);
+    const [a, b] = await Promise.all([
+      migrarProcesoAsync(bd.url, { MIGRAR_REPLICA: "1" }),
+      migrarProcesoAsync(bd.url, { MIGRAR_REPLICA: "1" }),
+    ]);
+    expect(a.stderr).toBe("");
+    expect(b.stderr).toBe("");
+    expect([a.status, b.status]).toEqual([0, 0]);
+    expect(await tablas(bd.db, "correos_legacy")).toEqual(["tbcorreosenviados"]);
+    expect(await registroCorreos(bd.db)).toEqual(["correos_legacy", "lanzadera_legacy"]);
+  });
+
+  it(
+    "si la base ya tiene esa tabla de otra aplicación, no la toca ni la anota, y lo demás se crea",
+    LIMITE,
+    async () => {
+      const bd = await baseNueva(false);
+      await sql.raw("CREATE SCHEMA correos_legacy").execute(bd.db);
+      await sql
+        .raw("CREATE TABLE correos_legacy.tbcorreosenviados (idcorreo integer, asunto text)")
+        .execute(bd.db);
+      await sql`INSERT INTO correos_legacy.tbcorreosenviados VALUES (1, 'De otra aplicación')`.execute(
+        bd.db,
+      );
+      for (let i = 0; i < 2; i++) {
+        const r = migrarProceso(bd.url, { MIGRAR_REPLICA: "1" });
+        expect(r.stderr).toBe("");
+        expect(r.status).toBe(0);
+      }
+      expect((await columnasCola(bd.db)).map((c) => c.n)).toEqual(["idcorreo", "asunto"]);
+      expect((await sql`SELECT * FROM ${sql.table(COLA)}`.execute(bd.db)).rows).toEqual([
+        { idcorreo: 1, asunto: "De otra aplicación" },
+      ]);
+      expect(await tablas(bd.db, "correos_legacy")).toEqual(["tbcorreosenviados"]);
+      expect(await registroCorreos(bd.db)).toEqual(["lanzadera_legacy"]);
+      expect(await tablas(bd.db, "lanzadera_legacy")).toHaveLength(3);
+    },
+  );
+
+  it(
+    "un esquema correos_legacy que la réplica no creó no se toca, aunque no tenga esa tabla",
+    LIMITE,
+    async () => {
+      const bd = await baseNueva(false);
+      await sql.raw("CREATE SCHEMA correos_legacy").execute(bd.db);
+      await sql.raw("CREATE TABLE correos_legacy.tbotra (x integer)").execute(bd.db);
+      const r = migrarProceso(bd.url, { MIGRAR_REPLICA: "1" });
+      expect(r.stderr).toBe("");
+      expect(r.status).toBe(0);
+      expect(await tablas(bd.db, "correos_legacy")).toEqual(["tbotra"]);
+      expect(await registroCorreos(bd.db)).toEqual(["lanzadera_legacy"]);
+    },
+  );
 });

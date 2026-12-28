@@ -380,4 +380,23 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADAS las tres situaciones del inicio (con datos reales, con un fallo y sin datos reales), CUANDO se abren a 390 y a 1280 píxeles, ENTONCES cada una se ve completa, con el menú lateral, y quedan las capturas para revisarlas.",
   },
+  {
+    id: "UAT-61",
+    titulo: "Una cuenta se bloquea por fallos y se avisa a quienes administran",
+    criterio:
+      "DADA una persona a un fallo del tope de contraseñas equivocadas sumando direcciones, CUANDO falla una vez más, ENTONCES recibe el mismo mensaje de siempre («Correo o contraseña incorrectos.»), la cuenta queda bloqueada (tampoco entra con la contraseña buena) y se pone en la cola de correo un solo mensaje, aunque sigan los intentos; el límite por dirección de cinco intentos no pone ninguno.",
+  },
+  {
+    id: "UAT-62",
+    titulo:
+      "El bloqueo termina a los 15 minutos, salvo para quien está desactivado o bloqueado en Access",
+    criterio:
+      "DADA una cuenta bloqueada por fallos, CUANDO pasan los 15 minutos, ENTONCES la persona entra con su contraseña, la cuenta queda sin fallos y no se pone ningún correo más; y si en Access está desactivada o con fecha de bloqueo, sigue sin poder entrar con el mismo mensaje, y la web no escribe nada en su fila de Access.",
+  },
+  {
+    id: "UAT-63",
+    titulo: "El correo del bloqueo de una cuenta",
+    criterio:
+      "DADO el aviso de un bloqueo en la cola de correo, CUANDO lo lee quien administra la base, ENTONCES es de la aplicación «Lanzadera», va solo a las personas administradoras generales activas con la copia oculta de la instalación, dice en castellano formal quién es la persona, cuándo se bloqueó y hasta cuándo (hora de Madrid), y no lleva contraseñas, direcciones IP ni nada de lo probado.",
+  },
 ];

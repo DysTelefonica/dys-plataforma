@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { encolar } from "@dys/correos";
 import { type Kysely, sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../src/server/app.js";
@@ -615,5 +616,83 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     } finally {
       await app.close();
     }
+  });
+});
+
+describe("cola de correo con el rol (B2)", () => {
+  const COLA = "correos_legacy.tbcorreosenviados";
+  const cuantas = async () =>
+    (
+      await sql<{
+        n: number;
+      }>`SELECT count(*)::int AS n FROM correos_legacy.tbcorreosenviados`.execute(dueno)
+    ).rows[0]?.n;
+
+  it("solo puede añadir filas, con las columnas que rellena: ni leer, ni cambiar, ni borrar", async () => {
+    const asunto = `Prueba ${randomBytes(4).toString("hex")}`;
+    const antes = await cuantas();
+    await encolar(lector, {
+      aplicacion: "Lanzadera",
+      originador: "",
+      para: "a@ejemplo.invalid",
+      copia: "",
+      oculta: "oculta@ejemplo.invalid",
+      asunto,
+      cuerpo: "Cuerpo de prueba",
+      momento: "2026-12-28 10:00:00",
+    });
+    const { rows } = await sql<Record<string, unknown>>`
+      SELECT * FROM correos_legacy.tbcorreosenviados WHERE asunto = ${asunto}`.execute(dueno);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      aplicacion: "Lanzadera",
+      destinatarios: "a@ejemplo.invalid",
+      destinatariosconcopia: null,
+      destinatariosconcopiaoculta: "oculta@ejemplo.invalid",
+      cuerpo: "Cuerpo de prueba",
+      cuerpohtml: 0,
+      fechaenvio: null,
+    });
+    expect(rows[0]?.idcorreo).toEqual(expect.any(Number));
+    expect(await cuantas()).toBe((antes ?? 0) + 1);
+
+    const cerradas = [
+      `SELECT asunto FROM ${COLA}`,
+      `SELECT * FROM ${COLA}`,
+      `SELECT count(*) FROM ${COLA}`,
+      `INSERT INTO ${COLA} (asunto) VALUES ('x') RETURNING idcorreo`,
+      `UPDATE ${COLA} SET asunto = 'x'`,
+      `UPDATE ${COLA} SET fechaenvio = now()`,
+      `DELETE FROM ${COLA}`,
+      `TRUNCATE ${COLA}`,
+      // Lo que rellena la web es de la web; lo demás, del programa que envía.
+      `INSERT INTO ${COLA} (idcorreo, asunto) VALUES (999999, 'x')`,
+      `INSERT INTO ${COLA} (asunto, urladjunto) VALUES ('x', 'u')`,
+      `INSERT INTO ${COLA} (asunto, fechaenvio) VALUES ('x', now())`,
+      `INSERT INTO ${COLA} (asunto, observaciones) VALUES ('x', 'o')`,
+      `INSERT INTO ${COLA} (asunto, idedicion) VALUES ('x', 1)`,
+    ];
+    for (const orden of cerradas) {
+      await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(/permission denied/);
+    }
+    expect(await cuantas()).toBe((antes ?? 0) + 1);
+    const despues =
+      await sql`SELECT * FROM correos_legacy.tbcorreosenviados WHERE asunto = ${asunto}`.execute(
+        dueno,
+      );
+    expect(despues.rows).toEqual(rows);
+  });
+
+  it("no tiene permiso sobre la secuencia de la cola: la numera la identidad de la tabla", async () => {
+    const { rows } = await sql<{ n: string }>`
+      SELECT c.relname AS n FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace
+      WHERE s.nspname = 'correos_legacy' AND c.relkind = 'S'`.execute(dueno);
+    for (const { n } of rows) {
+      await expect(
+        sql.raw(`SELECT nextval('correos_legacy.${n}')`).execute(lector),
+        n,
+      ).rejects.toThrow(/permission denied/);
+    }
+    expect(GRANTS.filter((g) => /SEQUENCE/i.test(g) && g.includes("correos_legacy"))).toEqual([]);
   });
 });
