@@ -178,7 +178,8 @@ export function registrarCorreos(
   ajustes: Ajustes,
 ): void {
   // El doble clic en el pie de las listas del Access: la misma página que va en el correo, para verla. En proyectos, para
-  // cualquiera; las de auditoría, solo para quien las ve.
+  // cualquiera; las de auditoría, solo para quien las ve. La ficha llega sin el recorte de los técnicos: si `cuerpoProyecto`
+  // enseña algo más, hay que mirar que ellos lo puedan ver.
   for (const { raiz, leer } of CLASES) {
     app.get(`${raiz}/pagina`, async ({ params, identidad }, reply) => {
       if (raiz === AUDITORIA && !esDeCalidad(identidad)) {
