@@ -39,6 +39,65 @@ export async function entrar(
   return pagina;
 }
 
+/** Un móvil de 390x844 con pantalla táctil: el dedo entra por el protocolo del navegador, no por el ratón. */
+export async function entrarMovil(navegador: Browser, quien: Quien): Promise<Page> {
+  const contexto = await navegador.newContext({
+    baseURL: process.env[`UAT_URL_${quien}`],
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    hasTouch: true,
+    isMobile: true,
+  });
+  const pagina = await contexto.newPage();
+  await pagina.goto("/desarrollo/");
+  return pagina;
+}
+
+/** Un dedo de verdad: eventos táctiles del navegador (`Input.dispatchTouchEvent`), con sus tiempos. */
+export async function dedo(pagina: Page) {
+  const cdp = await pagina.context().newCDPSession(pagina);
+  let x = 0;
+  let y = 0;
+  const enviar = (tipo: string, puntos: { x: number; y: number; id: number }[]) =>
+    cdp.send("Input.dispatchTouchEvent", { type: tipo, touchPoints: puntos });
+  return {
+    async bajar(aX: number, aY: number) {
+      [x, y] = [aX, aY];
+      await enviar("touchStart", [{ x, y, id: 0 }]);
+    },
+    /** Camina hasta el punto en `pasos` movimientos, uno cada 16 ms. */
+    async mover(aX: number, aY: number, pasos = 6) {
+      const [x0, y0] = [x, y];
+      for (let i = 1; i <= pasos; i++) {
+        await enviar("touchMove", [
+          { x: x0 + ((aX - x0) * i) / pasos, y: y0 + ((aY - y0) * i) / pasos, id: 0 },
+        ]);
+        await pagina.waitForTimeout(16);
+      }
+      [x, y] = [aX, aY];
+    },
+    async subir() {
+      await enviar("touchEnd", []);
+    },
+    /** Apoya un segundo dedo sin levantar el primero. */
+    async otroDedo(bX: number, bY: number) {
+      await enviar("touchStart", [
+        { x, y, id: 0 },
+        { x: bX, y: bY, id: 1 },
+      ]);
+    },
+    /** El sistema se queda con el gesto (una llamada, un aviso…). */
+    async interrumpir() {
+      await enviar("touchCancel", []);
+    },
+    async tocar(aX: number, aY: number) {
+      await this.bajar(aX, aY);
+      await pagina.waitForTimeout(60);
+      await this.subir();
+    },
+  };
+}
+
 /** La captura que prueba el criterio: `id` es el del caso. */
 export async function captura(origen: Page | Locator, id: string, sufijo = ""): Promise<void> {
   const carpeta = join(RESULTADOS, "capturas");
