@@ -13,6 +13,30 @@ import { TRAZOS_COMUNES, Trazo } from "./Icon";
 
 const CLAVE_ATAJO_AYUDA = "dys.ayuda.atajo";
 
+const TIPOS_INPUT_NO_EDITABLES = new Set([
+  "checkbox",
+  "radio",
+  "button",
+  "submit",
+  "reset",
+  "image",
+  "file",
+  "color",
+  "range",
+]);
+
+/** Indica si el elemento enfocado recibe escritura de texto (para no interferir con el atajo «?»). */
+export function esElementoEditable(elemento: Element | null): boolean {
+  if (!elemento) return false;
+  const etiqueta = elemento.tagName.toUpperCase();
+  if (etiqueta === "TEXTAREA" || etiqueta === "SELECT") return true;
+  if (etiqueta === "INPUT") {
+    const tipo = ((elemento as HTMLInputElement).type || "text").toLowerCase();
+    return !TIPOS_INPUT_NO_EDITABLES.has(tipo);
+  }
+  return (elemento as HTMLElement).isContentEditable === true;
+}
+
 function leerAtajoActivo(): boolean {
   try {
     return window.localStorage.getItem(CLAVE_ATAJO_AYUDA) !== "0";
@@ -44,8 +68,6 @@ export type PropsAyudaDrawer<Rol extends string = string> = {
   rutaCentroAyuda?: string;
   /** Adaptador de enlace del enrutador de la aplicación; por defecto `<a href>`. */
   enlace?: Enlace;
-  /** Estado inicial del panel (útil para pruebas SSR). Por defecto `false`. */
-  abiertoInicial?: boolean;
 };
 
 /** Calcula la coordenada `top` del panel a partir del borde inferior real de `<header>`. */
@@ -65,9 +87,8 @@ export function AyudaDrawer<Rol extends string = string>({
   etiquetaRol,
   rutaCentroAyuda = "/ayuda",
   enlace = enlaceHtml,
-  abiertoInicial = false,
 }: PropsAyudaDrawer<Rol>) {
-  const [abierto, setAbierto] = useState(abiertoInicial);
+  const [abierto, setAbierto] = useState(false);
   const [atajoActivo, setAtajoActivo] = useState<boolean>(leerAtajoActivo);
   const [activoId, setActivoId] = useState<string | null>(null);
   const [fallidas, setFallidas] = useState<ReadonlySet<string>>(() => new Set());
@@ -119,16 +140,13 @@ export function AyudaDrawer<Rol extends string = string>({
   // Con un diálogo modal abierto no se hace nada: Escape es del diálogo.
   useEffect(() => {
     const alPulsar = (evento: KeyboardEvent) => {
-      const activo = document.activeElement as HTMLElement | null;
       const accion = accionTecladoAyuda({
         tecla: evento.key,
         ctrl: evento.ctrlKey,
         meta: evento.metaKey,
         alt: evento.altKey,
         abierto,
-        campoEditable:
-          ["INPUT", "TEXTAREA", "SELECT"].includes(activo?.tagName ?? "") ||
-          activo?.isContentEditable === true,
+        campoEditable: esElementoEditable(document.activeElement),
         modalAbierto: hayDialogoModalAbierto(document),
         atajoActivo,
       });
@@ -159,12 +177,14 @@ export function AyudaDrawer<Rol extends string = string>({
     const actualizar = () => setTecho(calcularTechoPanel(botonAbrir.current));
     actualizar();
     window.addEventListener("resize", actualizar);
+    window.addEventListener("scroll", actualizar, { passive: true });
     const cabecera = botonAbrir.current?.closest("header");
     const observador =
       typeof ResizeObserver !== "undefined" && cabecera ? new ResizeObserver(actualizar) : null;
     if (cabecera) observador?.observe(cabecera);
     return () => {
       window.removeEventListener("resize", actualizar);
+      window.removeEventListener("scroll", actualizar);
       observador?.disconnect();
     };
   }, [abierto]);

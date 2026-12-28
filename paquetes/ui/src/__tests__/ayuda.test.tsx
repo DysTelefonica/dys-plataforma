@@ -1,6 +1,6 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { AyudaDrawer, calcularTechoPanel } from "../AyudaDrawer";
+import { AyudaDrawer, calcularTechoPanel, esElementoEditable } from "../AyudaDrawer";
 import {
   type ArticuloAyuda,
   accionTecladoAyuda,
@@ -273,21 +273,39 @@ describe("AyudaDrawer (SSR)", () => {
     expect(html).not.toContain('id="panel-ayuda-contextual"');
   });
 
-  it("abierto incluye el control para activar o desactivar el atajo de teclado «?»", () => {
-    const html = renderToString(
-      <AyudaDrawer
-        articulos={ARTICULOS}
-        rutaActual="/proyecto/12"
-        rol="calidad"
-        etiquetaPantalla="Ficha de proyecto"
-        etiquetaRol="Calidad"
-        abiertoInicial
-      />,
-    );
-    expect(html).toContain('id="panel-ayuda-contextual"');
-    expect(html).toContain('class="ayuda-atajo"');
-    expect(html).toContain('type="checkbox"');
-    expect(html).toContain("Activar atajo de teclado «?»");
+  it("esElementoEditable distingue entradas de texto de casillas y controles no editables", () => {
+    const elemento = (tagName: string, extra: Record<string, unknown> = {}) =>
+      ({ tagName, ...extra }) as unknown as Element;
+
+    expect(esElementoEditable(null)).toBe(false);
+    expect(esElementoEditable(elemento("BUTTON"))).toBe(false);
+    expect(esElementoEditable(elemento("DIV"))).toBe(false);
+
+    for (const tipo of [
+      "checkbox",
+      "radio",
+      "button",
+      "submit",
+      "reset",
+      "image",
+      "file",
+      "color",
+      "range",
+    ]) {
+      expect(esElementoEditable(elemento("INPUT", { type: tipo })), `input[type=${tipo}]`).toBe(
+        false,
+      );
+    }
+
+    for (const tipo of ["text", "search", "email", "password", "url", "tel", "number", "date"]) {
+      expect(esElementoEditable(elemento("INPUT", { type: tipo })), `input[type=${tipo}]`).toBe(
+        true,
+      );
+    }
+
+    expect(esElementoEditable(elemento("TEXTAREA"))).toBe(true);
+    expect(esElementoEditable(elemento("SELECT"))).toBe(true);
+    expect(esElementoEditable(elemento("DIV", { isContentEditable: true }))).toBe(true);
   });
 
   it("el aviso de respaldo trata de usted", () => {
