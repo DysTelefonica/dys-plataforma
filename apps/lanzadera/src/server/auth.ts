@@ -5,7 +5,7 @@ import { loginSchema, type Me } from "../shared/auth.js";
 import { avisarBloqueoPorCorreo, type CorreoLanzadera } from "./aviso-bloqueo.js";
 import type { AccesosSesionTable, Database, UsuariosTable } from "./db.js";
 import { menuDe } from "./menu.js";
-import { personaLegacyDe } from "./permisos-legacy.js";
+import { fichaLegacyDe, personaLegacyDe } from "./permisos-legacy.js";
 import { cerrarSesion, iniciarSesion, type PlazosSesion } from "./sesiones.js";
 import { finalizar, type Identidad, suplantacionPublica } from "./suplantacion.js";
 
@@ -216,6 +216,7 @@ export function registrarAuth(
   entorno: Entorno,
   limite: LimiteIp,
   bloqueo: BloqueoPorDireccion,
+  conTokens: ReadonlySet<number>,
 ): void {
   const { db, ahora, plazos, correo } = deps;
   // Hash de relleno, calculado al arrancar: verificarlo cuando el correo no existe iguala el tiempo de respuesta.
@@ -308,6 +309,11 @@ export function registrarAuth(
       .where("id", "=", sesion.efectivoId)
       .executeTakeFirstOrThrow();
     const { esAdmin, aplicaciones, otrasAplicaciones } = await menuDe(db, usuario.email);
+    // Nunca mientras se ve o se actúa como otra persona: los tokens son de quien tiene la sesión.
+    const tokens =
+      conTokens.size > 0 &&
+      !sesion.suplantacion &&
+      conTokens.has((await fichaLegacyDe(db, sesion.actorCorreo))?.id ?? 0);
     return {
       ahora: ahora().toISOString(),
       usuario: {
@@ -317,6 +323,7 @@ export function registrarAuth(
         cargo: usuario.cargo,
       },
       esAdmin,
+      tokens,
       entornoPruebas: entorno.entornoPruebas,
       aplicaciones: aplicaciones.map((a) => ({
         ...a,

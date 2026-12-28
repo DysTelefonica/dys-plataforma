@@ -13,6 +13,7 @@ import { anotarAdministracion } from "./auditoria-administracion.js";
 import type { Database } from "./db.js";
 import { esSi, filaActiva } from "./permisos-legacy.js";
 import { CORREO_REPETIDO, Rechazo } from "./permisos-personas.js";
+import { retirarTokensDe } from "./tokens.js";
 
 const SIN_FILA = "Esa persona no figura en el legacy: no se pueden modificar sus datos desde aquí.";
 const CAMBIADOS =
@@ -262,6 +263,14 @@ export async function editarPersona(
     if (nuevo.activado) {
       await anotar("persona_activada", { activa: true });
     } else {
+      // Su fila, antes que sus sesiones: es el orden de quien cambia su contraseña o crea un token a la vez, y así ninguno
+      // de los dos espera al otro para siempre.
+      await trx
+        .selectFrom("usuarios")
+        .select("id")
+        .where("id", "=", p.sujetoId)
+        .forUpdate()
+        .execute();
       // Sin sesiones abiertas no puede seguir usando lo que ya tenía abierto.
       const { numDeletedRows } = await trx
         .deleteFrom("sesiones")
@@ -270,6 +279,12 @@ export async function editarPersona(
       await anotar("persona_desactivada", {
         activa: false,
         sesionesCerradas: Number(numDeletedRows),
+      });
+      // Sus tokens dejan de valer con ella; reactivarla no los devuelve.
+      await retirarTokensDe(trx, p.sujetoId, {
+        ahora: p.momento,
+        actorId: p.actorId,
+        motivo: "desactivacion",
       });
     }
   }

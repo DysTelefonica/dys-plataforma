@@ -46,6 +46,19 @@ El enlace por correo está apagado salvo que se encienda con `ENLACE_POR_CORREO=
 
 El rol de la aplicación necesita los permisos sobre la cola que da `config/permisos-rol.sql`. Sin ellos, la cuenta se bloquea igual y el fallo queda en el registro.
 
+## Tokens personales
+
+Una persona crea, ve y retira sus tokens en «Mi cuenta · Tokens»; quien administra ve además los de todas. Un token se crea con un nombre, una caducidad (30, 90 o 365 días) y los permisos que se elijan, y pide la contraseña. Su valor se enseña una sola vez: la base guarda solo su SHA-256 y los cuatro primeros caracteres. Se retiran solos al cambiar la contraseña (también con un enlace de acceso) y al desactivar a la persona desde la web. Con «Ver como» o «Actuar como» no se gestionan.
+
+Hoy un token creado no abre ninguna aplicación: esta parte solo lo guarda.
+
+| Variable                  | Para qué                                                                                                                                                                                                                           |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TOKENS_PERSONAS`         | Identificadores (`tbusuariosaplicaciones.id`) de las personas con tokens, separados por comas. Sin ella o vacía, la función no existe: sin entrada en el menú y con 404 en las rutas. Un valor mal escrito impide arrancar.        |
+| `TOKENS_AMBITOS_APAGADOS` | Opcional. Partes de los permisos (`aplicacion.parte`, por ejemplo `tablero.catalogo`) que esta instalación no ofrece, separadas por comas: salen con «Todavía no» y el servidor las rechaza. Un valor desconocido impide arrancar. |
+
+El catálogo de permisos está en `src/shared/ambitos.ts`. Un permiso nuevo no entra en los tokens ya creados: cada uno guarda la lista exacta del día en que se creó.
+
 ## `GET /api/marco`
 
 Solo lectura, para las demás aplicaciones del mismo dominio (las pide el navegador, a la raíz, con su sesión; en `paquetes/ui`, `consultarMarco`). Exige sesión: sin ella, el mismo 401 que `/api/me`. Responde con `Cache-Control: no-store` y solo con lo de la persona efectiva (en una suplantación, la vista):
