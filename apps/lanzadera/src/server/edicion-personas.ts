@@ -99,6 +99,37 @@ export async function candidatosResponsable(
   }));
 }
 
+/**
+ * Deja en `nuevo.responsable` el usuario de red, con su grafía guardada, de la persona elegida entre las registradas
+ * con usuario de red; con otro texto, o con la propia persona, lanza el rechazo del campo. Sirve a la edición y al
+ * alta (en el alta, `antes` no tiene ni responsable ni usuario de red).
+ */
+export async function resolverResponsable(
+  trx: Kysely<Database>,
+  correoPropio: string,
+  nuevo: DatosEditables,
+  antes: Pick<DatosEditables, "responsable" | "usuarioRed">,
+): Promise<void> {
+  if (nuevo.responsable === null) return;
+  if (igualesSinMayusculas(nuevo.responsable, antes.responsable)) {
+    // Solo cambian las mayúsculas: sigue siendo la misma persona.
+    nuevo.responsable = antes.responsable;
+    return;
+  }
+  if (
+    igualesSinMayusculas(nuevo.responsable, antes.usuarioRed) ||
+    igualesSinMayusculas(nuevo.responsable, nuevo.usuarioRed)
+  ) {
+    throw rechazoDeCampos(400, { responsable: MENSAJE_RESPONSABLE_PROPIO });
+  }
+  const elegida = (await candidatosResponsable(trx, correoPropio)).find((c) =>
+    igualesSinMayusculas(c.usuarioRed, nuevo.responsable),
+  );
+  if (!elegida) throw rechazoDeCampos(400, { responsable: MENSAJES_DATOS.responsable });
+  // Lo que se guarda es el usuario de red de esa persona, con su grafía.
+  nuevo.responsable = elegida.usuarioRed;
+}
+
 /** Los campos de texto cuyo valor guardado deja de ser el mismo, en el orden de la pantalla. */
 const CAMPOS_DE_DATOS = [
   "nombre",
@@ -170,25 +201,7 @@ export async function editarPersona(
   const errores: ErroresDatos = validarDatos(nuevo, antes);
   if (Object.keys(errores).length > 0) throw rechazoDeCampos(400, errores);
 
-  if (nuevo.responsable !== null) {
-    if (igualesSinMayusculas(nuevo.responsable, antes.responsable)) {
-      // Solo cambian las mayúsculas: sigue siendo la misma persona.
-      nuevo.responsable = antes.responsable;
-    } else {
-      if (
-        igualesSinMayusculas(nuevo.responsable, antes.usuarioRed) ||
-        igualesSinMayusculas(nuevo.responsable, nuevo.usuarioRed)
-      ) {
-        throw rechazoDeCampos(400, { responsable: MENSAJE_RESPONSABLE_PROPIO });
-      }
-      const elegida = (await candidatosResponsable(trx, cuenta.email)).find((c) =>
-        igualesSinMayusculas(c.usuarioRed, nuevo.responsable),
-      );
-      if (!elegida) throw rechazoDeCampos(400, { responsable: MENSAJES_DATOS.responsable });
-      // Lo que se guarda es el usuario de red de esa persona, con su grafía.
-      nuevo.responsable = elegida.usuarioRed;
-    }
-  }
+  await resolverResponsable(trx, cuenta.email, nuevo, antes);
 
   const cambia = (campo: CampoDatos) => nuevo[campo] !== antes[campo];
   const datosCambiados = CAMPOS_DE_DATOS.filter(cambia);
@@ -271,7 +284,7 @@ export async function editarPersona(
   return nuevo;
 }
 
-function rechazoDeCampos(estado: number, campos: ErroresDatos): Rechazo {
+export function rechazoDeCampos(estado: number, campos: ErroresDatos): Rechazo {
   return new Rechazo(estado, Object.values(campos).join(" "), { campos });
 }
 
@@ -284,7 +297,7 @@ async function quedaOtraAdministradora(trx: Kysely<Database>, fila: Fila): Promi
 }
 
 /** Los campos cambiados cuyo valor ya tiene otra fila, sin distinguir mayúsculas ni espacios en los extremos. */
-async function camposRepetidos(
+export async function camposRepetidos(
   trx: Kysely<Database>,
   clave: string,
   nuevo: DatosEditables,

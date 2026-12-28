@@ -22,6 +22,7 @@ import {
   crearEnlaceAcceso,
   fetchEdicion,
   fetchFicha,
+  fetchOpcionesAlta,
   fetchPermisosPersona,
   fetchPersonas,
   guardarDatos,
@@ -33,7 +34,15 @@ import {
 import { anuncioDeResultados, filtrarPorNombre } from "./buscar";
 import { DatosFicha } from "./DatosFicha";
 import { Dialogo } from "./Dialogo";
-import { confirmaciones, datosDe, type Formulario, formularioDe, hayCambios } from "./editar";
+import {
+  confirmaciones,
+  cuerpoDeAlta,
+  datosDe,
+  type Formulario,
+  formularioDe,
+  formularioVacio,
+  hayCambios,
+} from "./editar";
 import { FormularioMotivo } from "./FormularioMotivo";
 import { fechaLegible } from "./ficha";
 import { Icon } from "./Icon";
@@ -137,6 +146,17 @@ function DialogoVerComo({ persona, onCerrar }: { persona: Persona; onCerrar: () 
   );
 }
 
+const SIN_PERMISOS = "Sin permisos, podrá entrar en la Lanzadera pero no abrir ninguna aplicación.";
+const NINGUNO_MARCADO: PermisosMarcados = {
+  EsUsuarioAdministrador: false,
+  EsUsuarioCalidad: false,
+  EsUsuarioEconomia: false,
+  EsUsuarioSecretaria: false,
+  EsUsuarioTecnico: false,
+  EsUsuarioCalidadAvisos: false,
+};
+
+/** Registrar a una persona con todos sus datos y permisos en un solo paso: o se guarda todo o no se guarda nada. */
 function DialogoRegistrar({
   onCerrar,
   onRegistrada,
@@ -147,19 +167,59 @@ function DialogoRegistrar({
   const queryClient = useQueryClient();
   const id = useId();
   const [correo, setCorreo] = useState("");
-  const [nombre, setNombre] = useState("");
+  const [datos, setDatos] = useState<Formulario>(formularioVacio);
+  const [permisos, setPermisos] = useState<Record<number, PermisosMarcados>>({});
+  const [errores, setErrores] = useState<Record<string, string>>({});
+  const opciones = useQuery({
+    queryKey: ["alta-opciones"],
+    queryFn: fetchOpcionesAlta,
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 0,
+  });
   const registrar = useMutation({
-    mutationFn: () => registrarPersona({ correo, nombre }),
+    mutationFn: () => registrarPersona(cuerpoDeAlta(correo, datos, permisos)),
     onSuccess: async (persona) => {
       await queryClient.invalidateQueries({ queryKey: ["personas"] });
       onRegistrada(persona);
     },
+    onError: (error) => {
+      if (error instanceof CamposRechazados) {
+        setErrores(error.campos);
+        enfocarPrimero(error.campos);
+      }
+    },
   });
+
+  /** El primer campo con error, en el orden de la pantalla. */
+  function enfocarPrimero(campos: Record<string, string>) {
+    const orden = ["matricula", "usuarioRed", "telefono", "movil", "responsable"];
+    const primero = orden.find((c) => campos[c]);
+    if (primero) document.getElementById(`${id}-${primero}`)?.focus();
+  }
+
+  function cambiar<K extends keyof Formulario>(campo: K, valor: Formulario[K]) {
+    setErrores(({ [campo]: _quitado, ...resto }) => resto);
+    setDatos((d) => ({ ...d, [campo]: valor }));
+  }
 
   function enviar(e: FormEvent) {
     e.preventDefault();
+    // Las mismas reglas que al modificar. Del nombre se ocupa el servidor, con su mensaje de siempre.
+    const invalidos: Record<string, string> = validarDatos(
+      datosDe(datos),
+      datosDe(formularioVacio),
+    );
+    delete invalidos.nombre;
+    setErrores(invalidos);
+    if (Object.keys(invalidos).length > 0) {
+      enfocarPrimero(invalidos);
+      return;
+    }
     registrar.mutate();
   }
+
+  const marcadas = Object.values(permisos).filter((m) => Object.values(m).some(Boolean)).length;
+  const general = registrar.isError && !(registrar.error instanceof CamposRechazados);
 
   return (
     <Dialogo
@@ -190,11 +250,63 @@ function DialogoRegistrar({
               required
               maxLength={NOMBRE_MAX}
               autoComplete="off"
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
+              value={datos.nombre}
+              onChange={(e) => cambiar("nombre", e.target.value)}
             />
           </div>
-          {registrar.isError && (
+          {CAMPOS_DE_TEXTO.filter((c) => c.campo !== "nombre").map(
+            ({ campo, etiqueta, maximo }) => (
+              <CampoDeTexto
+                key={campo}
+                id={`${id}-${campo}`}
+                etiqueta={etiqueta}
+                maximo={maximo}
+                valor={datos[campo]}
+                error={errores[campo]}
+                onCambio={(v) => cambiar(campo, v)}
+              />
+            ),
+          )}
+          <SelectorResponsable
+            id={`${id}-responsable`}
+            valor={datos.responsable}
+            responsables={opciones.data?.responsables ?? []}
+            error={errores.responsable}
+            onCambio={(v) => cambiar("responsable", v)}
+          />
+          <fieldset className="dur">
+            <legend>Permisos por aplicación</legend>
+            {opciones.isPending && <p className="hint">Cargando…</p>}
+            {opciones.isError && (
+              <p className="err" role="alert">
+                {mensajeDe(opciones.error, "No se ha podido cargar la lista de aplicaciones.")}
+              </p>
+            )}
+            {opciones.data?.aplicaciones.map((a) => {
+              const marcados = permisos[a.idAplicacion] ?? NINGUNO_MARCADO;
+              const n = Object.values(marcados).filter(Boolean).length;
+              return (
+                <details key={a.idAplicacion} className="perm-app">
+                  <summary>
+                    {a.nombre}
+                    {n > 0 && (
+                      <span className="badge b-gry">{n === 1 ? "1 permiso" : `${n} permisos`}</span>
+                    )}
+                  </summary>
+                  <CasillasPermisos
+                    marcados={marcados}
+                    onCambio={(nuevos) => setPermisos((p) => ({ ...p, [a.idAplicacion]: nuevos }))}
+                  />
+                </details>
+              );
+            })}
+            <p className="hint" role="status">
+              {marcadas === 0
+                ? SIN_PERMISOS
+                : `Se darán permisos en ${marcadas === 1 ? "1 aplicación" : `${marcadas} aplicaciones`}.`}
+            </p>
+          </fieldset>
+          {general && (
             <p className="err" role="alert">
               {mensajeDe(
                 registrar.error,
@@ -375,6 +487,46 @@ function DialogoConfirmar({
   );
 }
 
+/** Las casillas de permisos de una aplicación y su aviso: las usan la pantalla de permisos y el alta. */
+function CasillasPermisos({
+  marcados,
+  deshabilitado,
+  onCambio,
+}: {
+  marcados: PermisosMarcados;
+  deshabilitado?: boolean;
+  onCambio: (marcados: PermisosMarcados) => void;
+}) {
+  const soloAvisos =
+    marcados.EsUsuarioCalidadAvisos &&
+    Object.entries(marcados).every(
+      ([clave, activo]) => clave === "EsUsuarioCalidadAvisos" || !activo,
+    );
+  return (
+    <>
+      <div className="seg">
+        {CASILLAS.map(({ clave, etiqueta }) => (
+          <label key={clave}>
+            <input
+              type="checkbox"
+              checked={marcados[clave]}
+              disabled={deshabilitado}
+              onChange={(e) => onCambio({ ...marcados, [clave]: e.target.checked })}
+            />
+            {etiqueta}
+          </label>
+        ))}
+      </div>
+      {soloAvisos && (
+        <div className="note amb" role="note">
+          <Icon nombre="alert" />
+          <div>Solo con «Avisos de calidad» la persona no podrá abrir la aplicación.</div>
+        </div>
+      )}
+    </>
+  );
+}
+
 function PermisosAplicacion({
   persona,
   aplicacion,
@@ -392,11 +544,6 @@ function PermisosAplicacion({
   // Si los valores guardados cambian (al guardar o por un conflicto), las casillas muestran los nuevos.
   useEffect(() => setMarcados(marcadosDe(aplicacion.valores)), [aplicacion.valores]);
   const hayMarcado = Object.values(marcados).some(Boolean);
-  const soloAvisos =
-    marcados.EsUsuarioCalidadAvisos &&
-    Object.entries(marcados).every(
-      ([clave, activo]) => clave === "EsUsuarioCalidadAvisos" || !activo,
-    );
 
   const cambiar = useMutation({
     mutationFn: (quitar: boolean) =>
@@ -420,28 +567,14 @@ function PermisosAplicacion({
   return (
     <fieldset className="dur">
       <legend>{aplicacion.nombre}</legend>
-      <div className="seg">
-        {CASILLAS.map(({ clave, etiqueta }) => (
-          <label key={clave}>
-            <input
-              type="checkbox"
-              checked={marcados[clave]}
-              disabled={cambiar.isPending}
-              onChange={(e) => {
-                setAviso(null);
-                setMarcados({ ...marcados, [clave]: e.target.checked });
-              }}
-            />
-            {etiqueta}
-          </label>
-        ))}
-      </div>
-      {soloAvisos && (
-        <div className="note amb" role="note">
-          <Icon nombre="alert" />
-          <div>Solo con «Avisos de calidad» la persona no podrá abrir la aplicación.</div>
-        </div>
-      )}
+      <CasillasPermisos
+        marcados={marcados}
+        deshabilitado={cambiar.isPending}
+        onCambio={(nuevos) => {
+          setAviso(null);
+          setMarcados(nuevos);
+        }}
+      />
       {!hayMarcado && aplicacion.valores && (
         <p className="hint">Marque al menos un permiso para guardar, o quite los permisos.</p>
       )}
@@ -662,6 +795,50 @@ function SiNo({
   );
 }
 
+/** El campo «Responsable»: las personas registradas con usuario de red. Un valor guardado que no es de nadie se sigue ofreciendo. */
+function SelectorResponsable({
+  id,
+  valor,
+  responsables,
+  error,
+  onCambio,
+}: {
+  id: string;
+  valor: string;
+  responsables: { usuarioRed: string; nombre: string }[];
+  error: string | undefined;
+  onCambio: (valor: string) => void;
+}) {
+  const elegida = responsables.find(
+    (r) => r.usuarioRed.toLowerCase() === valor.trim().toLowerCase(),
+  );
+  return (
+    <div className="fld">
+      <label htmlFor={id}>Responsable</label>
+      <select
+        id={id}
+        value={elegida?.usuarioRed ?? valor}
+        aria-invalid={error !== undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        onChange={(e) => onCambio(e.target.value)}
+      >
+        <option value="">Sin responsable</option>
+        {!elegida && valor.trim() !== "" && <option value={valor}>{valor} (valor guardado)</option>}
+        {responsables.map((r) => (
+          <option key={r.usuarioRed} value={r.usuarioRed}>
+            {r.nombre} ({r.usuarioRed})
+          </option>
+        ))}
+      </select>
+      {error && (
+        <p className="err" id={`${id}-error`} role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function FormularioDatos({
   persona,
   edicion,
@@ -738,11 +915,6 @@ function FormularioDatos({
   const frases = confirmaciones(persona.nombre, anterior, valores);
   const sinReactivar = !anterior.activado && edicion.fechaBaja !== null;
   const bloqueada = !anterior.activado && edicion.fechaBaja === null;
-  // El valor guardado puede no ser de nadie de la lista: se sigue ofreciendo para no perderlo sin querer.
-  const elegida = edicion.responsables.find(
-    (r) => r.usuarioRed.toLowerCase() === valores.responsable.trim().toLowerCase(),
-  );
-  const valorResponsable = elegida?.usuarioRed ?? valores.responsable;
 
   return (
     <form onSubmit={enviar} noValidate>
@@ -766,7 +938,8 @@ function FormularioDatos({
             aria-describedby={`${id}-correo-ayuda`}
           />
           <p className="hint" id={`${id}-correo-ayuda`}>
-            El correo no se puede modificar desde aquí.
+            El correo no se puede modificar desde aquí. Para cambiarlo, registre la cuenta nueva y
+            desactive la anterior; los permisos hay que darlos de nuevo.
           </p>
         </div>
         {CAMPOS_DE_TEXTO.map(({ campo, etiqueta, obligatorio, maximo }) => (
@@ -787,31 +960,13 @@ function FormularioDatos({
             onCambio={(v) => cambiar(campo, v)}
           />
         ))}
-        <div className="fld">
-          <label htmlFor={`${id}-responsable`}>Responsable</label>
-          <select
-            id={`${id}-responsable`}
-            value={valorResponsable}
-            aria-invalid={errores.responsable !== undefined}
-            aria-describedby={errores.responsable ? `${id}-responsable-error` : undefined}
-            onChange={(e) => cambiar("responsable", e.target.value)}
-          >
-            <option value="">Sin responsable</option>
-            {!elegida && valores.responsable.trim() !== "" && (
-              <option value={valores.responsable}>{valores.responsable} (valor guardado)</option>
-            )}
-            {edicion.responsables.map((r) => (
-              <option key={r.usuarioRed} value={r.usuarioRed}>
-                {r.nombre} ({r.usuarioRed})
-              </option>
-            ))}
-          </select>
-          {errores.responsable && (
-            <p className="err" id={`${id}-responsable-error`} role="alert">
-              {errores.responsable}
-            </p>
-          )}
-        </div>
+        <SelectorResponsable
+          id={`${id}-responsable`}
+          valor={valores.responsable}
+          responsables={edicion.responsables}
+          error={errores.responsable}
+          onCambio={(v) => cambiar("responsable", v)}
+        />
         <SiNo
           nombre={`${id}-administrador`}
           etiqueta="Administrador global"
