@@ -1227,7 +1227,11 @@ function ListaPersonas({ yo }: { yo: number }) {
   const visibles = personas.data ? filtrarPorNombre(personas.data, busqueda) : [];
   const [elegida, setElegida] = useState<Persona | null>(null);
   const [registrando, setRegistrando] = useState(false);
-  const [conEnlace, setConEnlace] = useState<{ id: number; nombre: string; esAdmin?: boolean } | null>(null);
+  const [conEnlace, setConEnlace] = useState<{
+    id: number;
+    nombre: string;
+    esAdmin?: boolean;
+  } | null>(null);
   const [conPermisos, setConPermisos] = useState<{ id: number; nombre: string } | null>(null);
 
   return (
