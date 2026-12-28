@@ -23,6 +23,7 @@ const NAVEGADOR: [string, string][] = [
 let lanzadera: Falso;
 let comunes: Falso;
 let otra: Falso;
+let expedientes: Falso;
 let puerta: Puerta;
 
 /** Con la cookie de sesión da el pase; sin ella, 401. Las demás rutas son la web de la Lanzadera. */
@@ -46,14 +47,21 @@ beforeAll(async () => {
   lanzadera = await servidorFalso(lanzaderaNormal);
   comunes = await servidorFalso(aplicacionNormal);
   otra = await servidorFalso(aplicacionNormal);
+  expedientes = await servidorFalso(aplicacionNormal);
   const en = (f: Falso) => `${inject("anfitrion")}:${f.puerto}`;
-  puerta = await arrancarPuerta({ lanzadera: en(lanzadera), comunes: en(comunes), otra: en(otra) });
+  puerta = await arrancarPuerta({
+    lanzadera: en(lanzadera),
+    comunes: en(comunes),
+    expedientes: en(expedientes),
+    otra: en(otra),
+  });
 });
 beforeEach(() => {
   lanzadera.responder = lanzaderaNormal;
   comunes.responder = aplicacionNormal;
   otra.responder = aplicacionNormal;
-  for (const f of [lanzadera, comunes, otra]) {
+  expedientes.responder = aplicacionNormal;
+  for (const f of [lanzadera, comunes, otra, expedientes]) {
     f.recibidas.length = 0;
     f.octetos = 0;
     f.alLlegar = null;
@@ -61,7 +69,7 @@ beforeEach(() => {
 });
 afterAll(async () => {
   puerta?.parar();
-  await Promise.all([lanzadera, comunes, otra].map((f) => f?.cerrar()));
+  await Promise.all([lanzadera, comunes, otra, expedientes].map((f) => f?.cerrar()));
 });
 
 const ir = (ruta: string, cabeceras: [string, string][] = [], metodo = "GET", cuerpo = "") =>
@@ -73,6 +81,7 @@ const unica = (f: Falso): Recibida => {
 const nadieRecibe = () => {
   expect(comunes.recibidas).toEqual([]);
   expect(otra.recibidas).toEqual([]);
+  expect(expedientes.recibidas).toEqual([]);
 };
 
 describe("con sesión y permiso", () => {
@@ -572,6 +581,77 @@ describe("la pregunta del menú no cuenta como entrada", () => {
       lanzadera.recibidas.length = 0;
       await ir("/desarrollo/api/me", [SESION, ["X-Puerta-Sin-Anotar", "0"]]);
       expect(marcas()).toEqual([["1"]]);
+    }
+  });
+});
+
+describe("la lectura del resumen de Expedientes no cuenta como entrada", () => {
+  const RESUMEN = "/expedientes/api/resumen";
+  const marcas = () =>
+    lanzadera.recibidas
+      .filter((r) => r.url === "/api/interno/pase")
+      .map((r) => valores(r, "X-Puerta-Sin-Anotar"));
+
+  it("GET llega a la Lanzadera con «entrada», una sola vez, y Expedientes lo contesta igual", async () => {
+    expect(await ir(RESUMEN, [SESION])).toMatchObject({ estado: 200 });
+    expect(marcas()).toEqual([["entrada"]]);
+    expect(unica(expedientes).url).toBe("/api/resumen");
+  });
+
+  it("lo que ya existía sigue con «1»", async () => {
+    await ir("/desarrollo/api/me", [SESION]);
+    expect(marcas()).toEqual([["1"]]);
+  });
+
+  // Se decide: la consulta no se admite. La puerta compara la dirección entera, y quien añade una consulta no es el
+  // portal; se atiende como cualquier otra petición, que sí cuenta como entrada.
+  it.each([
+    ["con barra final", "GET", "/expedientes/api/resumen/"],
+    ["otra ruta que empieza igual", "GET", "/expedientes/api/resumen2"],
+    ["una ruta debajo", "GET", "/expedientes/api/resumen/x"],
+    ["en mayúsculas", "GET", "/expedientes/api/RESUMEN"],
+    ["con consulta", "GET", "/expedientes/api/resumen?x=1"],
+    ["con consulta vacía", "GET", "/expedientes/api/resumen?"],
+    ["HEAD", "HEAD", "/expedientes/api/resumen"],
+    ["POST", "POST", "/expedientes/api/resumen"],
+    ["PUT", "PUT", "/expedientes/api/resumen"],
+    ["el mismo nombre en servicios comunes", "GET", "/desarrollo/api/resumen"],
+    ["el mismo nombre en otra aplicación", "GET", "/otra/api/resumen"],
+    ["otra ruta de Expedientes", "GET", "/expedientes/api/tareas"],
+  ])("%s no se marca", async (_caso, metodo, ruta) => {
+    await ir(ruta, [SESION], metodo);
+    // Una pregunta y sin marca: si la puerta no llegara a preguntar, el caso no probaría nada.
+    expect(marcas()).toEqual([[]]);
+  });
+
+  it.each([
+    ["la barra codificada", "GET", "/expedientes/api%2Fresumen"],
+    ["la barra codificada en minúsculas", "GET", "/expedientes/api%2fresumen"],
+    ["una barra doble", "GET", "/expedientes//api/resumen"],
+    ["la aplicación en mayúsculas, que no es una aplicación", "GET", "/Expedientes/api/resumen"],
+    ["un método en minúsculas", "get", "/expedientes/api/resumen"],
+  ])("con %s la puerta ni siquiera pregunta, y no llega a la aplicación", async (_caso, metodo, ruta) => {
+    await ir(ruta, [SESION], metodo);
+    expect(marcas()).toEqual([]);
+    nadieRecibe();
+  });
+
+  it("lo que mande el navegador no llega, ni en otra ruta ni en la misma", async () => {
+    for (const inventada of [
+      [["X-Puerta-Sin-Anotar", "entrada"]],
+      [["x-puerta-sin-anotar", "entrada"]],
+      [["X-PUERTA-SIN-ANOTAR", "entrada"]],
+      [["X_Puerta_Sin_Anotar", "entrada"]],
+      [["X-Puerta-Sin-Anotar", "1"]],
+    ] as [string, string][][]) {
+      lanzadera.recibidas.length = 0;
+      await ir("/expedientes/api/tareas", [SESION, ...inventada]);
+      await ir("/desarrollo/api/x", [SESION, ...inventada]);
+      await ir("/expedientes/api/resumen?x=1", [SESION, ...inventada]);
+      expect(marcas()).toEqual([[], [], []]);
+      lanzadera.recibidas.length = 0;
+      await ir(RESUMEN, [SESION, ...inventada]);
+      expect(marcas()).toEqual([["entrada"]]);
     }
   });
 });
