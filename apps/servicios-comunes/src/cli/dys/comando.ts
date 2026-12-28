@@ -31,8 +31,16 @@ export function unir(partes: readonly (string | Valor)[]): string | undefined {
 
 /** Los argumentos tal como llegaron, escritos otra vez, para repetir una orden. */
 export const repetir = (argv: readonly string[]): string | undefined =>
-  unir(argv.map((a) => (OPCION.test(a) ? a : valor(a))));
+  unir(
+    argv.flatMap((a) => {
+      const igual = a.indexOf("=");
+      // `--dato=valor` se escribe como `--dato valor`, que es lo mismo.
+      if (igual > 0 && OPCION.test(a.slice(0, igual)))
+        return [a.slice(0, igual), valor(a.slice(igual + 1))];
+      return [OPCION.test(a) ? a : valor(a)];
+    }),
+  );
 
 /** La misma orden pero con `--json`, si quien la escribió lo usó. */
 export const conJson = (orden: string, json: boolean): string =>
-  json && !/^dys (entrar|salir)\b/.test(orden) ? `${orden} --json` : orden;
+  json && !/^dys (entrar|salir)\b| --json\b/.test(orden) ? `${orden} --json` : orden;

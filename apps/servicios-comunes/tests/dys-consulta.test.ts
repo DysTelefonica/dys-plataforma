@@ -540,6 +540,23 @@ describe("errores del token", () => {
     const r = await correr(["fichas", "listar-fichas", "--etiquetas", "uno,dos"], l);
     expect(r.err).toContain("Espere 60 segundos");
     expect(siguiente(r.err).trim()).toBe('dys fichas listar-fichas --etiquetas "uno,dos"');
+    // También con `--dato=valor`, y con un solo `--json`.
+    const j = await correr(["fichas", "listar-fichas", "--etiquetas=uno,dos", "--json"], l);
+    expect(JSON.parse(j.out).siguiente).toEqual([
+      'dys fichas listar-fichas --etiquetas "uno,dos" --json',
+    ]);
+  });
+
+  it("una orden que declara un dato con el nombre de una opción de `dys` se descarta", async () => {
+    for (const nombre of ["help", "json", "guardar"]) {
+      const { l, fichas } = nuevo();
+      const dato = { nombre, tipo: "texto", requerido: false, donde: "consulta", ayuda: "Un dato." };
+      fichas.ordenes.push({ ...ordenFicha("con-reservada"), datos: [{ ...dato, limites: {} }] });
+      const r = await correr(["fichas"], l);
+      expect(r.codigo, nombre).toBe(0);
+      expect(r.out, nombre).not.toContain("con-reservada");
+      expect(r.out, nombre).toContain("se ha ignorado 1 orden");
+    }
   });
 
   it("una respuesta que `dys` no entiende se dice con claridad", async () => {
@@ -681,6 +698,27 @@ describe("`dys` sin nada más y la versión", () => {
     expect(r.out).toContain("no admite tokens");
     expect(r.out).toContain("fichas — «Fichas»: 4 para consultar");
     expect(siguiente(r.out).trim()).toBe("dys fichas");
+  });
+
+  it("una aplicación que no contesta tampoco tapa a las demás", async () => {
+    for (const nombre of ["TimeoutError", "TypeError"]) {
+      const { l } = nuevo();
+      l.aplicaciones.set("/desarrollo", () => {
+        throw Object.assign(new Error("fallo de red"), { name: nombre });
+      });
+      const r = await correr([], l);
+      expect(r.codigo, nombre).toBe(0);
+      expect(r.out).toContain("tablero — «Desarrollo»: no disponible");
+      expect(r.out).toContain("fichas — «Fichas»: 4 para consultar");
+    }
+  });
+
+  it("un token que ya no sirve se dice aunque solo lo note una aplicación", async () => {
+    const { l } = nuevo();
+    l.aplicaciones.set("/desarrollo", () => json(401, { codigo: "token_retirado" }));
+    const r = await correr([], l);
+    expect(r.codigo).toBe(1);
+    expect(r.err).toContain("fue retirado");
   });
 
   it("sin haber entrado dice cómo entrar y sale bien", async () => {

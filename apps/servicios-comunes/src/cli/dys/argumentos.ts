@@ -63,4 +63,4 @@ export function leerArgumentos(argv: readonly string[]): Argumentos {
 }
 
 /** Las opciones propias de `dys` que no son de ninguna orden. */
-export const OPCIONES_DE_DYS = ["json", "ayuda", "version", "todo", "guardar"] as const;
+export const OPCIONES_DE_DYS = ["json", "ayuda", "help", "version", "todo", "guardar"] as const;

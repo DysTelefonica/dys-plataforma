@@ -184,6 +184,9 @@ const quienEres = (yo: Yo, direccion: string): string[] => [
 
 type Estado = { app: Aplicacion; ordenes: Orden[] } | { app: Aplicacion; motivo: string };
 
+/** Fallos de una aplicación que no dicen nada del token ni de las demás. */
+const SOLO_DE_ELLA: readonly string[] = ["respuesta_no_valida", "sin_respuesta", "sin_conexion"];
+
 async function inicio(ctx: Contexto): Promise<Resultado> {
   const guardada = await enAlmacen(() => ctx.env.almacen.leer());
   if (!guardada) {
@@ -197,23 +200,25 @@ async function inicio(ctx: Contexto): Promise<Resultado> {
   const c = await conectar(ctx);
   const yo = await leerYo(c);
   const avisos = avisosDe(yo, ctx.env.ahora());
-  const estados: Estado[] = [];
-  for (const app of yo.aplicaciones) {
-    try {
-      const { ordenes, descartadas } = await leerOrdenes(c, app);
-      avisos.push(...avisoDeOrdenes(descartadas));
-      estados.push({ app, ordenes });
-    } catch (e) {
-      // Que una aplicación no admita tokens o no responda no tapa a las demás; un token que no sirve, sí.
-      if (
-        e instanceof ErrorDys &&
-        (e.clave === "respuesta_no_valida" ||
-          (e.estado !== undefined && ![401, 429].includes(e.estado)))
-      ) {
-        estados.push({ app, motivo: e.message });
-      } else throw e;
-    }
-  }
+  // A la vez: una aplicación lenta no retrasa a las demás.
+  const estados = await Promise.all(
+    yo.aplicaciones.map(async (app): Promise<Estado> => {
+      try {
+        const { ordenes, descartadas } = await leerOrdenes(c, app);
+        avisos.push(...avisoDeOrdenes(descartadas));
+        return { app, ordenes };
+      } catch (e) {
+        // Que una aplicación no admita tokens o no responda no tapa a las demás; un token que no sirve, sí.
+        if (
+          e instanceof ErrorDys &&
+          (SOLO_DE_ELLA.includes(e.clave) ||
+            (e.estado !== undefined && ![401, 429].includes(e.estado)))
+        )
+          return { app, motivo: e.message };
+        throw e;
+      }
+    }),
+  );
   const filas = estados.map((s) => {
     const nombre = `${s.app.clave} — ${externo(s.app.nombre)}`;
     if ("motivo" in s) return `  ${nombre}: no disponible (${linea(s.motivo, 160)})`;
