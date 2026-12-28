@@ -278,4 +278,28 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADAS dos personas que tramitan la misma aplicación y una propuesta de la primera, CUANDO la primera abre su panel, ENTONCES ve «Editar la propuesta…», el cuadro trae los tres campos rellenos con las mismas ayudas que al crear, y al guardar la tarjeta y el panel enseñan lo nuevo y el historial dice quién la editó y, en texto plano con sus saltos de línea y desplazable si es largo, lo que había antes; la segunda no ve el botón y su llamada directa es 403 con «Solo puede editarla quien la propuso o la administración general.» sin cambiar nada; si otra persona cambió entretanto esos textos, el cuadro enseña el motivo, conserva lo escrito, se refresca el tablero y no se pisa nada; la administración edita una tarea de otra persona en «En desarrollo» pero no en «Aprobadas», y quien la propuso ya no puede ni ver el botón (409, con la invitación a comentar); y en un móvil de 390x844 el cuadro y el historial caben sin desbordar.",
   },
+  {
+    id: "UAT-47",
+    titulo: "La interrogación de la cabecera abre y cierra la ayuda de la pantalla",
+    criterio:
+      "DADA la pantalla de las tareas, CUANDO se pulsa el botón de la interrogación o la tecla «?», ENTONCES se abre el panel «Ayuda de esta pantalla» con los artículos de esa pantalla y el perfil de la persona; se cierra con el botón, con «Cerrar ayuda», con Escape, con un clic fuera o con «?», el foco vuelve al botón, y «Abrir Centro de Ayuda completo» lleva a la página de ayuda diciendo desde qué pantalla se llegó.",
+  },
+  {
+    id: "UAT-48",
+    titulo: "«?» no actúa al escribir ni con un cuadro abierto, y Escape cierra solo lo de encima",
+    criterio:
+      "DADAS las tareas, CUANDO se escribe «?» en un campo o hay abierto un cuadro de diálogo o el detalle de una tarea, ENTONCES la ayuda no se abre y Escape cierra solo el cuadro; con la ayuda abierta y encima un cuadro, Escape cierra primero el cuadro y después la ayuda; con la ayuda abierta y una tira de columna o el selector de aplicación abiertos, cada Escape cierra una sola cosa; y el panel de ayuda cabe en la pantalla, sin desplazarse él entero, a 360, 390 y 1366 px.",
+  },
+  {
+    id: "UAT-49",
+    titulo: "La página de ayuda: menú, búsqueda sin tildes, novedades y soporte, sin desbordar",
+    criterio:
+      "DADA cualquier persona que entre, CUANDO abre «Ayuda» en el menú, ENTONCES ve la página de ayuda con la entrada marcada, busca sin tildes ni mayúsculas, ve las novedades fechadas y el bloque de soporte (con el enlace al tablero solo si tiene acceso a él) y la página no se desplaza a lo ancho a 360, 390 y 1366 px, ni con el panel abierto.",
+  },
+  {
+    id: "UAT-50",
+    titulo: "Cada perfil ve solo la ayuda de lo que puede abrir, también al ver como otra persona",
+    criterio:
+      "DADAS la administración, quien tramita, quien no tiene papel en el tablero y una suplantación, CUANDO abren la ayuda de su pantalla o la página, ENTONCES la administración ve los artículos de administración, quien tramita solo los del tablero, quien no tiene papel solo los generales y los del catálogo, y en una suplantación se ve la ayuda de la persona vista.",
+  },
 ];

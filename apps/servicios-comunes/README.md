@@ -129,16 +129,21 @@ Las demás aplicaciones pueden enlazar a estas, que no cambian. `<clave>` es la 
 | `/desarrollo/catalogo`                    | Los catálogos de funciones que la persona puede responder.                                                              |
 | `/desarrollo/catalogo/<clave>`            | El catálogo de esa aplicación. A quien no entra en ella le dice que no tiene acceso o que no hay catálogo.              |
 | `/desarrollo/catalogo/<clave>/resultados` | Sus resultados, solo para el administrador general.                                                                     |
+| `/desarrollo/ayuda`                       | La ayuda completa de la aplicación, para cualquiera que entre.                                                          |
 
 ## Cabecera, menú y suplantación
 
 La pantalla usa el marco común de `paquetes/ui` (`src/web/marco.tsx`): la misma cabecera que las demás aplicaciones, con el botón para cambiar de aplicación, el menú lateral y, en una suplantación, la franja común de «Ver como» / «Actuar como». No hay campana propia: la aplicación no tiene avisos, y la de la cabecera común sale vacía.
 
-- **Menú.** Solo las secciones de esta aplicación; las demás aplicaciones se cambian desde el botón de la cabecera. «Tareas» (`/desarrollo/`) lo ve el administrador general o quien tramita al menos una aplicación (`GET /api/me`); «Catálogo de funciones» (`/desarrollo/catalogo`), quien tiene al menos un catálogo (`GET /api/catalogos`). Los resultados del catálogo no son una sección: siguen tras su botón. Mostrar una sección no autoriza nada: el servidor decide cada petición. Quien no tiene ninguna ve la explicación de que no tiene acceso.
+- **Menú.** Solo las secciones de esta aplicación; las demás aplicaciones se cambian desde el botón de la cabecera. «Tareas» (`/desarrollo/`) lo ve el administrador general o quien tramita al menos una aplicación (`GET /api/me`); «Catálogo de funciones» (`/desarrollo/catalogo`), quien tiene al menos un catálogo (`GET /api/catalogos`). «Ayuda» (`/desarrollo/ayuda`) la ve cualquiera que entre. Los resultados del catálogo no son una sección: siguen tras su botón. Mostrar una sección no autoriza nada: el servidor decide cada petición. Quien no tiene ninguna ve la explicación de que no tiene acceso.
 - **Aplicaciones del botón.** Las pide la propia página a `GET /api/marco`, en la raíz del mismo dominio (la Lanzadera), con la función `consultarMarco` de `@dys/ui/marco`. Si no contesta en 3 segundos, falla o responde algo inválido, la cabecera enseña la marca y «Volver a la Lanzadera», el menú conserva sus secciones y no hay ningún aviso: la página no depende de esa respuesta. En una suplantación, la Lanzadera contesta por la persona vista.
 - **Suplantación.** La franja común dice a quién se ve o como quién se actúa y enlaza a la Lanzadera, donde se sale; la nota de la pantalla conserva las reglas propias del tablero y del catálogo y dice quién ha entrado. La cabecera no cambia la contraseña ni cierra la sesión: es de la Lanzadera.
 - **Alturas.** La cabecera (y la franja) se quedan arriba. Lo que se ancla a la ventana, como el panel de una tarea y el panel de control del catálogo, descuenta su altura con `--tope` (`styles.css`).
 - **Pruebas.** Las de la web (`AJUSTES_WEB`, en `vitest.web.config.ts`) fijan `BASE_URL` a `/desarrollo/`, como `vite.config.ts`, para que las direcciones que pintan sean las reales. La UAT (`uat/vista-marco.spec.ts`) pide a la puerta de pruebas `/api/marco` como la Lanzadera y simula con Playwright que no está, falla, es inválida o tarda.
+
+## Ayuda
+
+La ayuda es la común de las aplicaciones web (`AyudaDrawer` y `CentroAyuda` de `@dys/ui`): el botón «?» de la cabecera abre la de la pantalla, y «Ayuda» en el menú abre la página completa. Los artículos están en `src/web/ayuda/catalogo.ts` y salen según el perfil de la persona vista (`admin`, `tramitador` o `ninguno`, de `permisos.ts`). Una pantalla nueva, o un botón, filtro o permiso que cambia, corrige su artículo en la misma PR. Las direcciones de la web están en `src/web/rutas.ts` y `catalogo.test.ts` comprueba que cada una tiene artículo. El bloque de soporte enlaza con `tareas/servicios-comunes` si esta aplicación está en `APLICACIONES` y, si no, con la portada del tablero.
 
 ## Catálogo de funciones
 

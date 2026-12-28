@@ -36,6 +36,12 @@ const almacenLocal = (): Storage | null => {
   }
 };
 
+/**
+ * El panel de ayuda de la cabecera, si está abierto. Escape es primero suyo: lo cierra a él y deja lo demás. Quien
+ * lo mira escucha en captura, antes de que el panel se cierre y deje de verse.
+ */
+const hayAyudaAbierta = (): boolean => document.querySelector(".ayuda-drawer") !== null;
+
 /** `vez` cambia en cada apertura: pedir la ficha con el panel ya abierto lo vuelve a montar en ese modo. */
 type Abierta = { id: number; modo: "detalle" | "ficha"; vez: number };
 
@@ -98,10 +104,15 @@ export function Tablero({ pedida }: { pedida: string | null }) {
     [delAmbito, busqueda, porVinculo.data, nombreApp],
   );
 
-  // Escape cierra la tira de columna abierta cuando no hay ningún diálogo encima.
+  // Escape cierra la tira de columna abierta cuando no hay ningún diálogo ni la ayuda encima.
   useEffect(() => {
     const alTeclear = (ev: KeyboardEvent) => {
-      if (ev.code === "Escape" && rail && !document.querySelector("dialog[open]")) {
+      if (
+        ev.code === "Escape" &&
+        rail &&
+        !document.querySelector("dialog[open]") &&
+        !hayAyudaAbierta()
+      ) {
         const cerrada = rail;
         setRail(null);
         queueMicrotask(() =>
@@ -109,8 +120,8 @@ export function Tablero({ pedida }: { pedida: string | null }) {
         );
       }
     };
-    document.addEventListener("keydown", alTeclear);
-    return () => document.removeEventListener("keydown", alTeclear);
+    document.addEventListener("keydown", alTeclear, true);
+    return () => document.removeEventListener("keydown", alTeclear, true);
   }, [rail]);
 
   const elegir = (clave: string) => {
@@ -510,16 +521,16 @@ function SelectorAplicacion({
       if (raiz.current && !raiz.current.contains(ev.target as Node)) setAbierto(false);
     };
     const esc = (ev: KeyboardEvent) => {
-      if (ev.code === "Escape") {
+      if (ev.code === "Escape" && !hayAyudaAbierta()) {
         setAbierto(false);
         boton.current?.focus();
       }
     };
     document.addEventListener("mousedown", fuera);
-    document.addEventListener("keydown", esc);
+    document.addEventListener("keydown", esc, true);
     return () => {
       document.removeEventListener("mousedown", fuera);
-      document.removeEventListener("keydown", esc);
+      document.removeEventListener("keydown", esc, true);
     };
   }, [abierto]);
 

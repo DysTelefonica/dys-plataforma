@@ -1492,9 +1492,6 @@ html {
   background: var(--pri);
   color: #fff;
 }
-.shell.sin-menu {
-  grid-template-columns: minmax(0, 1fr);
-}
 @media (max-width: 900px) {
   .side {
     border-right: 0;

@@ -6,6 +6,7 @@ import "@dys/ui/comun.css";
 import { App } from "./App";
 import { aplicacionDeLaDireccion } from "./aplicacionElegida";
 import { leerRuta } from "./catalogo-ruta";
+import { esRutaAyuda } from "./rutas";
 import "./styles.css";
 
 const root = document.getElementById("root");
@@ -22,6 +23,7 @@ createRoot(root).render(
       <App
         catalogo={leerRuta(window.location.pathname)}
         aplicacion={aplicacionDeLaDireccion(window.location.pathname)}
+        ayuda={esRutaAyuda(window.location.pathname)}
       />
     </QueryClientProvider>
   </StrictMode>,
