@@ -31,6 +31,31 @@ import {
 const PERMISOS = readFileSync(new URL("../config/permisos-rol.sql", import.meta.url), "utf8");
 const GRANTS = PERMISOS.split("\n").filter((l) => l.startsWith("GRANT "));
 
+/** Las columnas de `tbaplicaciones` que lee la Lanzadera: todas menos `pass`. */
+const COLUMNAS_APLICACION = [
+  "idaplicacion",
+  "nombreaplicacion",
+  "nombrecorto",
+  "nombreejecutable",
+  "nombrearchivodatos",
+  "nombrecarpeta",
+  "nombrefuncionpublicacion",
+  "nombrecarpetatemporal",
+  "tituloaplicacion",
+  "nombreiconoparaarbol",
+  "nombreicono",
+  "nombreiconolanzadera",
+  "ejecucionenoficina",
+  "nombrecarpetadocumentacion",
+  "nombredirectorioiconos",
+  "nombredirectorioayuda",
+  "nombredirectoriorecursos",
+  "urldirectorioiconoaplicacion",
+  "enpruebas",
+  "coniconoenlanzadera",
+  "comando",
+];
+
 const ROL = `lectura_${randomBytes(6).toString("hex")}`;
 const CLAVE = randomBytes(12).toString("hex");
 
@@ -89,10 +114,51 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     "SELECT password FROM lanzadera_legacy.tbusuariosaplicaciones",
     "SELECT passincialplana FROM lanzadera_legacy.tbusuariosaplicaciones",
     "SELECT * FROM lanzadera_legacy.tbusuariosaplicaciones",
-    "SELECT idaplicacion FROM lanzadera_legacy.tbaplicaciones",
+    "SELECT pass FROM lanzadera_legacy.tbaplicaciones",
     "SELECT * FROM lanzadera_legacy.tbaplicaciones",
   ])("«%s» falla con permiso denegado", async (consulta) => {
     await expect(sql.raw(consulta).execute(lector)).rejects.toThrow(/permission denied/);
+  });
+
+  it("puede leer las columnas del catálogo de aplicaciones salvo pass, y no puede escribir en esa tabla", async () => {
+    const id = 9100 + Math.floor(Math.random() * 800);
+    const FALSA = `falsa-${randomBytes(4).toString("hex")}`;
+    await sql`INSERT INTO lanzadera_legacy.tbaplicaciones
+      (idaplicacion, nombreaplicacion, nombrecorto, pass, comando)
+      VALUES (${id}, ${`Aplicación ${id}`}, ${`Corta ${id}`}, ${FALSA}, ${"ejecutar x"})`.execute(dueno);
+    const estado = async () =>
+      (
+        await sql<Record<string, unknown>>`
+          SELECT idaplicacion, nombreaplicacion, nombrecorto, pass, comando
+          FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`.execute(dueno)
+      ).rows;
+    const antes = await estado();
+    try {
+      for (const columna of COLUMNAS_APLICACION) {
+        const { rows } = await sql
+          .raw(`SELECT ${columna} FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`)
+          .execute(lector);
+        expect(rows, columna).toHaveLength(1);
+      }
+      for (const orden of [
+        `SELECT pass FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`,
+        `SELECT idaplicacion, pass FROM lanzadera_legacy.tbaplicaciones`,
+        `SELECT * FROM lanzadera_legacy.tbaplicaciones`,
+        `SELECT count(pass) FROM lanzadera_legacy.tbaplicaciones`,
+        `INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion, nombreaplicacion, nombrecorto) VALUES (${id + 1000}, 'x', 'x')`,
+        `INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion, nombreaplicacion, nombrecorto, pass) VALUES (${id + 1000}, 'x', 'x', 'x')`,
+        `UPDATE lanzadera_legacy.tbaplicaciones SET nombrecorto = 'x' WHERE idaplicacion = ${id}`,
+        `UPDATE lanzadera_legacy.tbaplicaciones SET pass = 'x' WHERE idaplicacion = ${id}`,
+        `UPDATE lanzadera_legacy.tbaplicaciones SET comando = 'x'`,
+        `DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`,
+        "DELETE FROM lanzadera_legacy.tbaplicaciones",
+      ]) {
+        await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(/permission denied/);
+      }
+      expect(await estado()).toEqual(antes);
+    } finally {
+      await sql`DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`.execute(dueno);
+    }
   });
 
   it("solo puede escribir las columnas de la edición: ninguna otra de la tabla", async () => {
