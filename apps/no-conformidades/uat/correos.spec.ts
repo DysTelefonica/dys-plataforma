@@ -84,18 +84,28 @@ test(titulo("CO01"), async ({ page: p, abrirConBase, enLaBase }) => {
     asunto: "Para su revisión",
     fechaenvio: null,
   });
-  // Si no llega la respuesta, se dice, y repetirlo no lo envía dos veces.
-  await boton(p, ENVIAR).click();
-  await p.route("**/correo", async (r) => {
-    if (r.request().method() === "POST") await r.fetch();
-    await (r.request().method() === "POST" ? r.abort() : r.continue());
-  });
-  await boton(p, "Enviar correo").click();
-  await expect(dialogo(p).getByRole("alert")).toContainText("No ha llegado la respuesta");
-  await p.unroute("**/correo");
+  // Si no llega la respuesta, se dice, y repetirlo no lo envía dos veces; corregido, sí sale.
+  const enviarSinRespuesta = async () => {
+    await boton(p, ENVIAR).click();
+    await p.route("**/correo", async (r) => {
+      if (r.request().method() === "POST") await r.fetch();
+      await (r.request().method() === "POST" ? r.abort() : r.continue());
+    });
+    await boton(p, "Enviar correo").click();
+    await expect(dialogo(p).getByRole("alert")).toContainText("No ha llegado la respuesta");
+    await p.unroute("**/correo");
+  };
+  await enviarSinRespuesta();
   await boton(p, "Enviar correo").click();
   await expect(hecho(p)).toHaveText("Correo ordenado para su envío.");
   expect(await enLaBase(COLA)).toHaveLength(antes + 2);
+  await enviarSinRespuesta();
+  await campo(p, "Para").fill("prueba02@ejemplo.invalid");
+  await boton(p, "Enviar correo").click();
+  await expect(dialogo(p)).toHaveCount(0);
+  const conElCorregido = await enLaBase(COLA);
+  expect(conElCorregido).toHaveLength(antes + 4);
+  expect(conElCorregido.at(-1)).toMatchObject({ destinatarios: "prueba02@ejemplo.invalid" });
 
   // El mensaje, como lo verá quien lo reciba.
   const cuerpo = String(cola.at(-1)?.cuerpo);
