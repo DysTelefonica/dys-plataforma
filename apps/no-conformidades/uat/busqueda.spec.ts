@@ -81,7 +81,7 @@ test(titulo("BU02"), async ({ page: p, abrirConBase }) => {
     "5 no conformidades en las que usted es jefe de proyecto Ver las de todos Hay 8 más en otros estados. Buscar en todos",
   );
   await expect(chips(p)).toHaveText(["Estado: Abiertas", "Jefe de proyecto: Persona Prueba01"]);
-  await expect(p.locator('main button[aria-disabled="true"]')).toHaveCount(1);
+  await expect(p.getByRole("button", { name: "Informe Word" })).toBeEnabled();
   await expect(p.locator("main .ph").getByRole("link", { name: "Nueva" })).toHaveCount(0);
   await captura(p, "BU02");
 });
