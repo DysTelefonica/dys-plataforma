@@ -32,6 +32,7 @@ import { Miniaturas } from "./miniaturas";
 import { disponibles } from "./pantallazos";
 import { esColumnaFinal } from "./pasos";
 import {
+  pistaDescartar,
   puedeAnadirAPropuesta,
   puedeAnadirOlvidado,
   puedeCambiarPersonas,
@@ -376,9 +377,7 @@ function CuerpoDetalle({
                 {fin && !puedeRecolocarTarea(caps, t)
                   ? "Esta tarea ya no admite cambios de columna. "
                   : ""}
-                {!fin && t.columna !== "backlog"
-                  ? "Descartar solo es posible desde Propuestas. "
-                  : ""}
+                {pistaDescartar(caps, t)}
                 {t.columna === "backlog" ? "La fecha se pone al planificar. " : ""}
                 Cada cambio de fecha pide un motivo y todo queda en el historial.
               </p>

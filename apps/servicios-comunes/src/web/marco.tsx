@@ -1,3 +1,4 @@
+import { AyudaDrawer } from "@dys/ui/AyudaDrawer";
 import { Cabecera } from "@dys/ui/Cabecera";
 import { FranjaSuplantacion } from "@dys/ui/FranjaSuplantacion";
 import { iconoDe, TRAZOS_COMUNES, Trazo } from "@dys/ui/Icon";
@@ -8,13 +9,16 @@ import { SelectorAplicaciones } from "@dys/ui/SelectorAplicaciones";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { Me } from "../shared/me";
+import { ARTICULOS_DESARROLLO, etiquetaPantallaDesarrollo } from "./ayuda/catalogo";
 import { catalogosPropios } from "./catalogos";
+import { capacidades } from "./permisos";
 import { Sesion } from "./sesion";
 
-const NOMBRE = "Desarrollo";
-const CLAVE = "servicios-comunes";
+export const NOMBRE = "Desarrollo";
+export const CLAVE = "servicios-comunes";
 const TABLERO = import.meta.env.BASE_URL;
 const CATALOGO = `${import.meta.env.BASE_URL}catalogo`;
+const AYUDA = `${import.meta.env.BASE_URL}ayuda`;
 
 /** Esta aplicación no tiene avisos: la campana de la cabecera común se queda vacía. */
 const SIN_AVISOS = {
@@ -41,7 +45,7 @@ function useMarco(me: Me): DatosMarco | null | undefined {
   }).data;
 }
 
-const papel = (me: Me) =>
+export const papel = (me: Me) =>
   me.adminGeneral
     ? "Administración general"
     : me.aplicaciones.length > 0
@@ -49,7 +53,15 @@ const papel = (me: Me) =>
       : "Sin papel en el tablero";
 
 /** Con las aplicaciones de la Lanzadera, el botón ocupa el sitio de la marca; sin ellas, la marca y «Volver a la Lanzadera». */
-function CabeceraComun({ me, marco }: { me: Me; marco: DatosMarco | null | undefined }) {
+function CabeceraComun({
+  me,
+  marco,
+  ruta,
+}: {
+  me: Me;
+  marco: DatosMarco | null | undefined;
+  ruta: string;
+}) {
   return (
     <Cabecera
       inicio={TABLERO}
@@ -68,6 +80,25 @@ function CabeceraComun({ me, marco }: { me: Me; marco: DatosMarco | null | undef
           </nav>
         )
       }
+      acciones={
+        <AyudaDrawer
+          articulos={ARTICULOS_DESARROLLO}
+          rutaActual={ruta}
+          rol={capacidades(me).papel}
+          etiquetaPantalla={etiquetaPantallaDesarrollo(ruta)}
+          etiquetaRol={papel(me)}
+          rutaCentroAyuda={AYUDA}
+          enlace={({ destino, className, ariaLabel, children }) => (
+            <a
+              className={className}
+              href={`${destino}?desde=${encodeURIComponent(ruta)}`}
+              aria-label={ariaLabel}
+            >
+              {children}
+            </a>
+          )}
+        />
+      }
       avisos={SIN_AVISOS}
       persona={{ nombre: me.name, detalle: papel(me) }}
     />
@@ -76,7 +107,8 @@ function CabeceraComun({ me, marco }: { me: Me; marco: DatosMarco | null | undef
 
 /**
  * Las secciones de esta aplicación que la persona puede abrir. Mostrarlas no autoriza nada: el servidor sigue
- * decidiendo cada petición. Los resultados del catálogo no son una sección: están tras su botón.
+ * decidiendo cada petición. Los resultados del catálogo no son una sección: están tras su botón. La ayuda la ve
+ * cualquiera que entre.
  */
 function secciones(me: Me, hayCatalogos: boolean) {
   return [
@@ -93,11 +125,22 @@ function secciones(me: Me, hayCatalogos: boolean) {
           },
         ]
       : []),
+    { id: "ayuda", texto: "Ayuda", destino: AYUDA, trazo: TRAZOS_COMUNES.help },
   ];
 }
 
 /** El marco de una persona con sesión: franja de suplantación, cabecera, menú lateral y la página. */
-function ConSesion({ me, catalogo, children }: { me: Me; catalogo: boolean; children: ReactNode }) {
+function ConSesion({
+  me,
+  catalogo,
+  ruta,
+  children,
+}: {
+  me: Me;
+  catalogo: boolean;
+  ruta: string;
+  children: ReactNode;
+}) {
   const marco = useMarco(me);
   const { data: catalogos } = useQuery(catalogosPropios());
   const lista = secciones(me, (catalogos?.length ?? 0) > 0);
@@ -119,25 +162,24 @@ function ConSesion({ me, catalogo, children }: { me: Me; catalogo: boolean; chil
           }}
         />
       )}
-      <CabeceraComun me={me} marco={marco} />
-      <div className={lista.length > 0 ? "shell" : "shell sin-menu"}>
-        {lista.length > 0 && (
-          <Lateral etiqueta={`Menú principal de ${NOMBRE}`}>
-            <SeccionLateral etiqueta="Secciones">
-              {lista.map(({ id, texto, destino, trazo }) => {
-                const abierta = (id === "catalogo") === catalogo;
-                return (
-                  <li key={id}>
-                    <a className="sl" href={destino} aria-current={abierta ? "page" : undefined}>
-                      <Trazo d={trazo} />
-                      <span>{texto}</span>
-                    </a>
-                  </li>
-                );
-              })}
-            </SeccionLateral>
-          </Lateral>
-        )}
+      <CabeceraComun me={me} marco={marco} ruta={ruta} />
+      <div className="shell">
+        <Lateral etiqueta={`Menú principal de ${NOMBRE}`}>
+          <SeccionLateral etiqueta="Secciones">
+            {lista.map(({ id, texto, destino, trazo }) => {
+              const abierta =
+                id === (ruta === "/ayuda" ? "ayuda" : catalogo ? "catalogo" : "tareas");
+              return (
+                <li key={id}>
+                  <a className="sl" href={destino} aria-current={abierta ? "page" : undefined}>
+                    <Trazo d={trazo} />
+                    <span>{texto}</span>
+                  </a>
+                </li>
+              );
+            })}
+          </SeccionLateral>
+        </Lateral>
         <main id="main" tabIndex={-1}>
           <Sesion me={me} catalogo={catalogo} />
           {children}
@@ -154,10 +196,13 @@ function ConSesion({ me, catalogo, children }: { me: Me; catalogo: boolean; chil
 export function Marco({
   me,
   catalogo,
+  ruta,
   children,
 }: {
   me: Me | undefined;
   catalogo: boolean;
+  /** La pantalla abierta, como la escriben las rutas de la ayuda (`rutaDePantalla`). */
+  ruta: string;
   children: ReactNode;
 }) {
   if (!me) {
@@ -169,7 +214,7 @@ export function Marco({
     );
   }
   return (
-    <ConSesion me={me} catalogo={catalogo}>
+    <ConSesion me={me} catalogo={catalogo} ruta={ruta}>
       {children}
     </ConSesion>
   );

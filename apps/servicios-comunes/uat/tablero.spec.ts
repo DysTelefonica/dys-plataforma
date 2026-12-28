@@ -1304,6 +1304,7 @@ caso("UAT-46", async ({ browser }) => {
   expect(salto.estado).toBe(200);
   for (const p of [admin, ella]) await p.reload();
   const panelAdmin = await abrirDetalle(admin, t2);
+  await expect(panelAdmin).toContainText("Para descartarla desde esta columna, use «Mover a…».");
   await boton(panelAdmin).click();
   const d3 = dialogoEditar(admin);
   await d3.getByLabel("Título").fill(t2Nuevo);

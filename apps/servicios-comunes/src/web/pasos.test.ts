@@ -12,6 +12,7 @@ import {
 import {
   capacidades,
   explicarSoltar,
+  pistaDescartar,
   puedeAnadirOlvidado,
   puedeEditarTarea,
   puedeMover,
@@ -168,6 +169,23 @@ describe("capacidades por papel y suplantación", () => {
       expect(quienPrueba(tramitador, { ...ajena, aplicacionActiva: false })).toBeNull();
       expect(quienPrueba(capacidades(me({ aplicaciones: [] })), ajena)).toBeNull();
     });
+  });
+
+  it("la pista de «Descartar…»: en nombre propio lleva a «Mover a…»; en «actuar», solo desde «Propuestas»", () => {
+    const propio = capacidades(me({ adminGeneral: true }));
+    const actuando = capacidades(
+      me({ adminGeneral: true, impersonation: { actor: "A", mode: "actuar" } }),
+    );
+    for (const columna of COLUMNAS) {
+      const activa = columna !== "backlog" && !esColumnaFinal(columna);
+      const t = { aplicacionActiva: true, columna };
+      expect(pistaDescartar(propio, t), columna).toBe(
+        activa ? "Para descartarla desde esta columna, use «Mover a…». " : "",
+      );
+      expect(pistaDescartar(actuando, t), columna).toBe(
+        activa ? "Descartar solo es posible desde Propuestas. " : "",
+      );
+    }
   });
 
   describe("editar la propuesta: quien la propuso en «Propuestas» o la administración general fuera de las finales", () => {
