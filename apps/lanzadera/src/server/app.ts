@@ -18,6 +18,7 @@ import type { Health } from "../shared/health.js";
 import { crearBloqueoPorDireccion, crearLimiteIp, type Entorno, registrarAuth } from "./auth.js";
 import { registrarContrasena } from "./contrasena.js";
 import type { Database } from "./db.js";
+import type { ConfigEnlaceCorreo } from "./enlace-correo.js";
 import { registrarPase } from "./pase.js";
 import type { ClavesPase } from "./pase-claves.js";
 import type { ProveedorResumen } from "./resumen.js";
@@ -26,6 +27,7 @@ import { registrarAplicacionesAdmin } from "./rutas-aplicaciones.js";
 import { registrarAvisos } from "./rutas-avisos.js";
 import { registrarFicha } from "./rutas-ficha.js";
 import { registrarMarco } from "./rutas-marco.js";
+import { registrarOlvido } from "./rutas-olvido.js";
 import { registrarPersonas } from "./rutas-personas.js";
 import { registrarResumen } from "./rutas-resumen.js";
 import { registrarSuplantacion } from "./rutas-suplantacion.js";
@@ -49,6 +51,8 @@ export type AppOptions = {
   plazosSesion?: PlazosSesion;
   /** Cómo se envían los correos. Por defecto, en pruebas: a nadie que no sea quien los provoca. */
   correo?: AjustesCorreo;
+  /** Con él, la función de enviar por correo el enlace de acceso está encendida; sin él, no existe. */
+  enlaceCorreo?: ConfigEnlaceCorreo;
   /** Claves para firmar el pase de las aplicaciones; sin ellas no se dan pases. */
   clavesPase?: ClavesPase;
   /** Plugins extra, registrados tras el control de suplantación. Hoy solo los usan las pruebas. */
@@ -78,6 +82,7 @@ export async function buildApp({
   entorno = { aplicacionesWeb: new Map(), entornoPruebas: false },
   plazosSesion = PLAZOS_POR_DEFECTO,
   correo = leerAjustesCorreo({}),
+  enlaceCorreo,
   clavesPase,
   plugins = [],
   logger = createLogger({
@@ -95,7 +100,10 @@ export async function buildApp({
     trustProxy:
       typeof trustProxy === "number" ? (_direccion, salto) => salto < trustProxy : trustProxy,
   });
+  // El trabajo que sigue a una respuesta (los correos de «He olvidado mi contraseña») termina antes de cerrar la base.
+  const trabajos = new Set<Promise<void>>();
   app.addHook("onClose", async () => {
+    await Promise.allSettled([...trabajos]);
     await db.destroy();
   });
 
@@ -127,6 +135,7 @@ export async function buildApp({
   const limite = crearLimiteIp();
   const bloqueo = crearBloqueoPorDireccion();
   registrarAuth(app, deps, entorno, limite, bloqueo);
+  registrarOlvido(app, deps, enlaceCorreo, trabajos);
   registrarPersonas(app, deps, limite, bloqueo);
   registrarFicha(app, deps);
   registrarAplicacionesAdmin(app, deps);
