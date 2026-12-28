@@ -425,6 +425,20 @@ describe("recolocar: la ronda abierta (S3, S4, S12)", () => {
     expect(d.rondas[0]?.version).toBe("v1");
   });
 
+  it("si al volver a prueba no se lee la versión, no queda la de la entrada anterior", async () => {
+    const id = await tareaEn("desarrollo");
+    await recolocar(id, "desarrollo", "prueba");
+    expect((await detalle(id)).rondas[0]?.version).toBe("v1");
+    await recolocar(id, "prueba", "desarrollo");
+    a.banco.version.actual = null;
+    try {
+      await recolocar(id, "desarrollo", "prueba");
+    } finally {
+      a.banco.version.actual = "v1";
+    }
+    expect((await detalle(id)).rondas[0]?.version).toBeNull();
+  });
+
   it("al sacar la tarea de desarrollo o prueba, la ronda queda cerrada con el momento y el motivo, y conserva todo", async () => {
     const id = await tareaEn("prueba");
     const antes = (await detalle(id)).rondas[0];
