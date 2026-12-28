@@ -264,7 +264,10 @@ describe("S9 · si falla la cola no queda nada a medias", () => {
     expect(r.statusCode).toBe(503);
     expect(r.json().error).toContain("No se ha enviado");
     expect(await foto()).toEqual(antes);
-    expect(eventos().map((e) => e.event.action)).toContain("enlace_correo.fallo");
+    const fallo = eventos().find((e) => e.event.action === "enlace_correo.fallo");
+    // Solo el código de la base (la cola no existe: 42P01), ni el mensaje ni el error.
+    expect(fallo.details).toEqual({ codigo_postgres: "42P01" });
+    expect(fallo.error).toBeUndefined();
     const registro = lineas.join("");
     for (const dato of [LUCIA, previo, "Persona Prueba25", "acceso#"]) {
       expect(registro, dato).not.toContain(dato);
