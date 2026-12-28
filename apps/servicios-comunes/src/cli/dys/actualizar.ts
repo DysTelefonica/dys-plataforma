@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import { ErrorDys } from "./errores.js";
@@ -39,6 +40,12 @@ function sinCambios(e: unknown): never {
     );
   throw e;
 }
+
+/** La huella del fichero instalado; si no se puede leer, no coincide con ninguna. */
+const huellaDe = async (fichero: string): Promise<string | undefined> => {
+  const bytes = await readFile(fichero).catch(() => undefined);
+  return bytes && createHash("sha256").update(bytes).digest("hex");
+};
 
 /** `dys` está instalado si el fichero que se ejecuta es el de la carpeta de instalación. */
 export function comprobarInstalado(env: EntornoDys): void {
@@ -89,6 +96,24 @@ async function actualizarSinCambios(env: EntornoDys, direccion: string): Promise
   const mia = partes(VERSION_DYS) as [number, number, number];
   const suya = partes(publicada.version) as [number, number, number];
   const orden = compararVersion(suya, mia);
+  if (orden === 0 && (await huellaDe(env.programa)) !== publicada.sha256) {
+    return {
+      datos: {
+        actualizado: false,
+        version: VERSION_DYS,
+        disponible: publicada.version,
+        mismoFichero: false,
+      },
+      texto: [
+        `Su dys y el que ofrece la Lanzadera dicen ser la ${VERSION_DYS}, pero no son el mismo fichero.`,
+        "Puede que se haya publicado un cambio sin subir la versión, o que su fichero esté dañado. Avise a quien opera la Lanzadera.",
+        "Para poner el publicado, descargue dys.cjs de la Lanzadera y, desde la carpeta donde lo guarde, ejecute `node dys.cjs instalar`.",
+        NO_CAMBIADO,
+      ],
+      siguiente: [],
+      avisos: [],
+    };
+  }
   if (orden <= 0) {
     return {
       datos: { actualizado: false, version: VERSION_DYS, disponible: publicada.version },
