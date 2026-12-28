@@ -447,4 +447,34 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADA una instalación con la dirección de avisos de errores configurada, CUANDO una ruta de lectura falla de verdad por un error de la base de datos, ENTONCES la persona recibe un error del servidor con su identificador de correlación y se pone en la cola de correo un solo mensaje de la aplicación «Lanzadera», con el asunto «Error inesperado en la Lanzadera», para esa dirección, en castellano formal, con el momento, el método y la plantilla de la ruta (no la dirección recibida), el identificador de correlación y el código de error de PostgreSQL, y sin el mensaje del error, la traza, datos personales ni nada de lo enviado; y un segundo error en la misma hora no pone otro mensaje.",
   },
+  {
+    id: "UAT-90",
+    titulo: "El botón de ayuda abre y cierra con ratón y con teclado",
+    criterio:
+      "DADA una persona que ha entrado, CUANDO pulsa el botón de la interrogación de la cabecera, ENTONCES se abre el panel «Ayuda de esta pantalla» con los artículos de la pantalla; se cierra con su botón, con Escape y con un clic fuera, y el foco vuelve al botón que lo abrió; con Intro en el botón y con la tecla «?» se abre y se cierra igual.",
+  },
+  {
+    id: "UAT-91",
+    titulo: "La tecla «?» no estorba y se puede desactivar",
+    criterio:
+      "DADA una persona con la página abierta, CUANDO pulsa «?» mientras escribe en un campo o con un diálogo abierto, ENTONCES no se abre la ayuda y el campo recibe el carácter; al cerrar el diálogo, «?» vuelve a abrirla; y si desmarca «Activar atajo de teclado» en el panel, «?» no hace nada, tampoco al recargar, aunque el botón sigue abriéndola.",
+  },
+  {
+    id: "UAT-92",
+    titulo: "La búsqueda ignora las tildes y cada perfil ve solo sus artículos",
+    criterio:
+      "DADAS una persona usuaria y una administradora global, CUANDO buscan en la ayuda «contrasena» sin tilde, ENTONCES sale el artículo de la contraseña; la persona usuaria no ve ningún artículo de administración, ni en el Centro ni en el panel; la administradora los ve; y cuando la administradora ve la Lanzadera como una persona usuaria, ve solo los de esa persona, con su perfil.",
+  },
+  {
+    id: "UAT-93",
+    titulo: "La página /ayuda se abre directamente y está en el menú",
+    criterio:
+      "DADA cualquier persona, CUANDO escribe la dirección /ayuda en el navegador, ENTONCES el servidor la sirve (y sin sesión pide entrar y después muestra la ayuda); el menú tiene «Ayuda» para todos; el Centro se abre desde el panel con «Abrir Centro de Ayuda completo» y dice desde qué pantalla se llegó; y el bloque de soporte no enlaza con ningún tablero, porque la Lanzadera no tiene el suyo.",
+  },
+  {
+    id: "UAT-94",
+    titulo: "La ayuda no desplaza la página a lo ancho a 360, 390 y 1366 píxeles",
+    criterio:
+      "DADAS pantallas de 360, 390 y 1366 píxeles y una persona usuaria y una administradora, CUANDO abren el inicio con el panel de ayuda y el Centro de Ayuda, ENTONCES ninguno desborda en horizontal, el botón de la ayuda cabe en la cabecera y quedan las capturas del panel y del Centro a 1366 y 390 píxeles para el propietario.",
+  },
 ];

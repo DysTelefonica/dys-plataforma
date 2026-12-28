@@ -1,5 +1,5 @@
 import type { Readable } from "node:stream";
-import { ErrorAlmacenAnexos } from "@dys/almacen-ficheros";
+import { ErrorAlmacenAnexos, type RecepcionAlmacenAnexos } from "@dys/almacen-ficheros";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { type Kysely, sql, type Transaction } from "kysely";
 import { z } from "zod";
@@ -24,9 +24,11 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  *  - Añadir: si ya hay fila con ese nombre (sin distinguir mayúsculas) no hace nada (:1559-1566); la web lo rechaza
  *    con un mensaje (S4). El Access inserta la fila y luego copia el fichero (:1563-1570) y la web hace lo mismo, en
  *    la transacción: inserta la fila primero (L5 de odd/tasks/anexos.md: sus únicos hacen esperar o fallar a otro front
- *    que añada el mismo nombre, así que el fichero no puede pisar el suyo), guarda después el fichero por el puerto
- *    (temporal y renombrado) y confirma el último; si guardar falla se deshace todo, y si falla la confirmación se borra
- *    el fichero. Ninguna fila confirmada apunta a un fichero que falta (L4(4)) y nunca queda un fichero a medias. NO registra último cambio ni avisa a E2E (RegistrarAnexo no los llama; defecto anotado
+ *    que añada el mismo nombre, así que el fichero no puede pisar el suyo), pone después el fichero en su sitio y confirma
+ *    el último; si eso falla se deshace todo, y si falla la confirmación se borra el fichero. El cuerpo, en cambio, se
+ *    recibe ANTES de la transacción, en un temporal oculto de la misma carpeta (por el puerto): una subida lenta no retiene
+ *    una conexión ni el bloqueo de la fila. La transacción es corta (bloqueo, comprobaciones otra vez, fila y renombrado).
+ *    Ninguna fila confirmada apunta a un fichero que falta (L4(4)) y nunca queda un fichero a medias. NO registra último cambio ni avisa a E2E (RegistrarAnexo no los llama; defecto anotado
  *    en docs/defectos-legacy.md); ExpedienteJsonExporter no incluye anexos, así que no cambia nada de E2E.
  *  - Abrir: cualquier perfil (la imagen de abrir no se deshabilita, Form_FormExpedienteDocumentacion.cls:197-220); sin
  *    fichero, «No es accesible…» (:3081-3084). Se entrega como adjunto: abrirlo es del navegador.
@@ -38,12 +40,19 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  * La lista blanca de extensiones solo se aplica al añadir: un anexo heredado con otra extensión se abre y se elimina.
  */
 
+/**
+ * Cuánto se espera a que llegue algún dato de la subida: pasado, se abandona. Cuenta desde el último trozo, no desde el
+ * principio: una subida grande por una línea lenta, pero continua, no se corta.
+ */
+const PLAZO_SIN_DATOS_MS = 60_000;
+const SIN_DATOS = "La subida se ha interrumpido: no han llegado datos a tiempo.";
+
 /** El `Content-Type` que mandó quien añade un anexo (se sustituye para que Fastify no responda su propio 415). */
 const tipoRecibido = new WeakMap<FastifyRequest, string>();
 
 class Rechazo extends Error {
   constructor(
-    readonly estado: 400 | 404 | 409 | 413 | 502 | 503,
+    readonly estado: 400 | 404 | 408 | 409 | 413 | 502 | 503,
     mensaje: string,
   ) {
     super(mensaje);
@@ -71,6 +80,28 @@ async function bloquear(trx: Trx, id: number): Promise<void> {
   const { rows } = await sql`SELECT 1 FROM expedientes_legacy.tbexpedientes
     WHERE idexpediente = ${id} FOR NO KEY UPDATE`.execute(trx);
   if (rows.length === 0) throw new Rechazo(404, "Expediente no encontrado.");
+}
+
+/** 409 si el nombre ya está en el expediente (sin distinguir mayúsculas). */
+async function comprobarNombreLibre(consulta: Kysely<Database> | Trx, id: number, nombre: string) {
+  const existentes = await sql<{ nombre: string }>`SELECT nombredocumento AS nombre
+    FROM expedientes_legacy.tbexpedientesanexos WHERE idexpediente = ${id}`.execute(consulta);
+  const repetido = motivoNombreAnexoNoValido(
+    nombre,
+    existentes.rows.map((f) => f.nombre),
+  );
+  if (repetido !== null) throw new Rechazo(409, repetido);
+}
+
+/**
+ * Las negativas que dependen de la base y se dan antes de recibir el cuerpo: sin bloqueo y sin conexión retenida. Dentro de
+ * la transacción se repiten, ya con la fila bloqueada: aquí solo evitan recibir un fichero que no se va a aceptar.
+ */
+async function comprobarAntesDeRecibir(db: Kysely<Database>, id: number, nombre: string) {
+  const existe = await sql`SELECT 1 FROM expedientes_legacy.tbexpedientes
+    WHERE idexpediente = ${id}`.execute(db);
+  if (existe.rows.length === 0) throw new Rechazo(404, "Expediente no encontrado.");
+  await comprobarNombreLibre(db, id, nombre);
 }
 
 const dirDe = (id: number) => `ANEXOS/${String(id).padStart(5, "0")}/`;
@@ -224,20 +255,23 @@ export function registrarAnexos(
       }
 
       const clave = claveAnexo(id, nombre);
-      let guardado = false;
-      let bytes = 0;
+      let recepcion: RecepcionAlmacenAnexos | undefined;
+      let enSuSitio = false;
       try {
+        // Las negativas de siempre (404, 409) se dan antes de recibir el cuerpo...
+        await comprobarAntesDeRecibir(db, id, nombre);
+        // ...y el cuerpo llega a un temporal sin conexión ni bloqueo: solo entonces se abre la transacción.
+        const recibida = await almacen.recibir(clave, request.body as Readable, {
+          sobrescribir: true,
+          maxBytes,
+          sinDatosMs: PLAZO_SIN_DATOS_MS,
+        });
+        recepcion = recibida;
         const idDocumento = await db.transaction().execute(async (trx) => {
           await bloquear(trx, id);
-          const existentes = await sql<{ nombre: string }>`SELECT nombredocumento AS nombre
-            FROM expedientes_legacy.tbexpedientesanexos WHERE idexpediente = ${id}`.execute(trx);
-          const repetido = motivoNombreAnexoNoValido(
-            nombre,
-            existentes.rows.map((f) => f.nombre),
-          );
-          if (repetido !== null) throw new Rechazo(409, repetido);
+          await comprobarNombreLibre(trx, id, nombre);
           // Primero la fila: sus únicos hacen esperar o fallar (23505) a cualquier otro front que añada el mismo nombre
-          // a la vez, así que el fichero que se escribe después no puede pisar el de otro. `iddocumento` es una
+          // a la vez, así que el fichero que se pone después no puede pisar el de otro. `iddocumento` es una
           // identidad: se omite y lo asigna la base.
           const { rows } = await sql<{
             id: number;
@@ -246,12 +280,9 @@ export function registrarAnexos(
             trx,
           );
           // Con la fila ya nuestra, un fichero con esa clave que ninguna fila confirmada reclama es un huérfano
-          // (p. ej. un borrado que falló): se sustituye, como CopyFile del Access. Si guardar falla, se deshace todo.
-          ({ bytes } = await almacen.guardar(clave, request.body as Readable, {
-            sobrescribir: true,
-            maxBytes,
-          }));
-          guardado = true;
+          // (p. ej. un borrado que falló): se sustituye, como CopyFile del Access. Si confirmar falla, se deshace todo.
+          await recibida.confirmar();
+          enSuSitio = true;
           return (rows[0] as { id: number }).id;
         });
         app.observability.audit({
@@ -259,11 +290,12 @@ export function registrarAnexos(
           outcome: "success",
           resource: { type: "anexo", id: String(idDocumento) },
           message: "Anexo added",
-          details: { expediente: id, bytes },
+          details: { expediente: id, bytes: recibida.bytes },
         });
         return reply.code(201).send({ id: idDocumento, nombre });
       } catch (error) {
-        if (guardado) await borrarSiHuerfano(request, id, nombre, clave, almacen);
+        await recepcion?.descartar();
+        if (enSuSitio) await borrarSiHuerfano(request, id, nombre, clave, almacen);
         const rechazo = comoRechazo(error, maxBytes);
         if (rechazo) {
           if (rechazo.estado === 502)
@@ -339,7 +371,11 @@ export function registrarAnexos(
     },
   );
 
-  /** Lo que se deshace tras un fallo después de guardar el fichero: se borra si ninguna fila lo reclama (en SMB, sin distinguir mayúsculas). */
+  /**
+   * Lo que se deshace si la confirmación falla con el fichero ya en su sitio: se borra si ninguna fila lo reclama (en SMB,
+   * sin distinguir mayúsculas). Con el expediente bloqueado: otra subida del mismo nombre que esperaba ese bloqueo puede
+   * haber puesto ya su fichero, y sin el bloqueo se borraría el suyo antes de que confirme su fila.
+   */
   async function borrarSiHuerfano(
     request: FastifyRequest,
     id: number,
@@ -348,9 +384,14 @@ export function registrarAnexos(
     almacen: AlmacenAnexos["almacen"],
   ): Promise<void> {
     try {
-      const { rows } = await sql`SELECT 1 FROM expedientes_legacy.tbexpedientesanexos
-        WHERE idexpediente = ${id} AND lower(nombredocumento) = lower(${nombre})`.execute(db);
-      if (rows.length === 0) await almacen.borrar(clave);
+      await db.transaction().execute(async (trx) => {
+        // Sin comprobar que exista: si el expediente ya no está, ninguna fila reclama el fichero.
+        await sql`SELECT 1 FROM expedientes_legacy.tbexpedientes
+          WHERE idexpediente = ${id} FOR NO KEY UPDATE`.execute(trx);
+        const { rows } = await sql`SELECT 1 FROM expedientes_legacy.tbexpedientesanexos
+          WHERE idexpediente = ${id} AND lower(nombredocumento) = lower(${nombre})`.execute(trx);
+        if (rows.length === 0) await almacen.borrar(clave);
+      });
     } catch (error) {
       request.log.error(
         { err: error, event_code: "anexos.fichero_huerfano", fichero: clave, expediente: id },
@@ -367,6 +408,7 @@ function comoRechazo(error: unknown, maxBytes: number): Rechazo | null {
     if (error.causa === "demasiado-grande") {
       return new Rechazo(413, MENSAJES_ANEXOS.demasiadoGrande(maxBytes));
     }
+    if (error.causa === "sin-datos") return new Rechazo(408, SIN_DATOS);
     if (error.causa === "raiz-inexistente") return new Rechazo(503, MENSAJES_ANEXOS.sinAlmacen);
     return new Rechazo(502, MENSAJES_ANEXOS.noGuardado);
   }

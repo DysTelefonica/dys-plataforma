@@ -278,6 +278,25 @@ describe("lo declarado es lo que admite la ruta (S8)", () => {
   );
 });
 
+describe("el único paso de `pasar-a-prueba`", () => {
+  it("cada columna real que su `restringe` excluye la rechaza la ruta y la tarea no se mueve", async () => {
+    const orden = TODAS_LAS_ORDENES.find((o) => o.nombre === "pasar-a-prueba") as Orden;
+    const admitidas = orden.datos.find((d) => d.nombre === "a")?.limites.valores ?? [];
+    expect(admitidas).toEqual(["prueba"]);
+    const excluidas = COLUMNAS.filter((c) => !admitidas.includes(c));
+    expect(excluidas).toHaveLength(COLUMNAS.length - 1);
+    const administracion = perfil("administración general");
+    for (const columna of excluidas) {
+      await vaciar(bd.db);
+      const envio = await preparar(b, administracion, orden);
+      const res = await enviar(b, administracion, orden, { ...envio, cuerpo: { a: columna } });
+      expect(res.statusCode, `${columna}: ${res.body}`).toBeGreaterThanOrEqual(400);
+      expect(res.statusCode, `${columna}: ${res.body}`).toBeLessThan(500);
+      expect((await atajos(b).detalle(Number(envio.ruta.id))).columna, columna).toBe("desarrollo");
+    }
+  }, 60_000);
+});
+
 describe("quién ve qué (S7, S21)", () => {
   it.each(PERFILES.map((p) => [p.nombre, p] as const))(
     "%s: toda orden que se ofrece la admite la ruta y toda que no, la rechaza",

@@ -19,6 +19,7 @@ import { RUTA_TOKEN } from "../shared/maquinas.js";
 import { cargarCatalogos } from "./catalogos.js";
 import type { Config } from "./config.js";
 import { createDb, type Database } from "./db.js";
+import { registrarDescargas } from "./descargas.js";
 import { responderError } from "./errores.js";
 import { crearResolverIdentidad } from "./identidad.js";
 import { userContextFromIdentity } from "./logging-identidad.js";
@@ -50,11 +51,23 @@ export type AppOptions = {
   maquinas?: OpcionesMaquinas;
   /** Carpeta de los catálogos de funciones; por defecto, `catalogo/`. */
   carpetaCatalogos?: string;
+  /** Carpeta con `version.json` y `dys.cjs` para descargar; por defecto, `dist/cli`. Sin los ficheros, 404. */
+  carpetaDescargas?: string;
 };
 
 export async function buildApp(
   config: Config,
-  { webRoot, logger, db, ahora, leerVersion, almacen, maquinas, carpetaCatalogos }: AppOptions = {},
+  {
+    webRoot,
+    logger,
+    db,
+    ahora,
+    leerVersion,
+    almacen,
+    maquinas,
+    carpetaCatalogos,
+    carpetaDescargas,
+  }: AppOptions = {},
 ): Promise<FastifyInstance> {
   const observability =
     logger ??
@@ -152,6 +165,9 @@ export async function buildApp(
     leerVersion: leerVersion ?? leerVersionHealthz,
     almacen: almacen ?? (config.almacenDir ? adaptadorAnexosFs(config.almacenDir) : undefined),
   });
+
+  // Público y sin sesión: no es de la API, así que el acceso de arriba no lo toca.
+  registrarDescargas(app, carpetaDescargas);
 
   if (webRoot && existsSync(join(webRoot, "index.html"))) {
     await app.register(fastifyStatic, { root: webRoot });

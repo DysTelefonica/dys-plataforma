@@ -1,4 +1,5 @@
 import { execFile, execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { tmpdir } from "node:os";
@@ -20,6 +21,7 @@ let a: BancoCli;
 let todo: { id: string; secreto: string };
 let carpeta: string;
 let fichero: string;
+let dys: string;
 
 beforeAll(async () => {
   // El script documentado del proyecto: un solo fichero con esbuild.
@@ -33,6 +35,8 @@ beforeAll(async () => {
   carpeta = mkdtempSync(join(tmpdir(), "cli-paquete-"));
   fichero = join(carpeta, "desarrollo.cjs");
   copyFileSync(join(aplicacion, "dist", "cli", "desarrollo.cjs"), fichero);
+  dys = join(carpeta, "dys.cjs");
+  copyFileSync(join(aplicacion, "dist", "cli", "dys.cjs"), dys);
   bd = await crearBaseDeDatos();
   a = await abrirBancoCli(bd);
   todo = await a.cliente("ia-todo", ["leer", "actualizar", "administrar"]);
@@ -44,9 +48,9 @@ afterAll(async () => {
   rmSync(carpeta, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });
 
-const correr = async (args: string[], env: Record<string, string> = {}) => {
+const correr = async (args: string[], env: Record<string, string> = {}, programa?: string) => {
   try {
-    const r = await ejecutarArchivo(process.execPath, [fichero, ...args], {
+    const r = await ejecutarArchivo(process.execPath, [programa ?? fichero, ...args], {
       cwd: carpeta,
       env: { PATH: process.env.PATH ?? "", ...env },
       encoding: "utf8",
@@ -107,4 +111,50 @@ describe("el CLI es un solo fichero que solo necesita Node", () => {
     expect(sinEntorno.codigo).toBe(2);
     expect(sinEntorno.err).toContain("Falta DESARROLLO_URL");
   }, 240_000);
+});
+
+describe("`dys` es otro fichero, también solo de Node", () => {
+  it("no carga nada que no sea de Node, no arrastra el servidor y se mantiene pequeño", () => {
+    const texto = readFileSync(dys, "utf8");
+    expect(texto.startsWith("#!/usr/bin/env node")).toBe(true);
+    const externos = [...texto.matchAll(/\brequire\("([^"]+)"\)/g)]
+      .map((m) => m[1] as string)
+      .filter((m) => !builtinModules.includes(m.replace(/^node:/, "")));
+    expect(externos).toEqual([]);
+    expect(texto).not.toMatch(/import\.meta/);
+    expect(texto).not.toMatch(/fastify|kysely|argon2|pg-pool|@dys\//);
+    expect(texto.length).toBeLessThan(700_000);
+  });
+
+  it("dice su versión y su ayuda sin red, y sin una terminal de verdad `entrar` no se queda esperando", async () => {
+    const version = await correr(["--version"], {}, dys);
+    expect([version.codigo, version.out]).toEqual([0, "dys 0.1.0\n"]);
+    const ayuda = await correr(["--ayuda"], {}, dys);
+    expect(ayuda.codigo).toBe(0);
+    expect(ayuda.out).toContain("dys entrar <dirección>");
+    const entrar = await correr(["entrar", "https://lanzadera.example"], {}, dys);
+    expect(entrar.codigo).toBe(1);
+    expect(entrar.err).toContain("necesita una terminal de verdad");
+    expect(entrar.out).toBe("");
+  });
+
+  it("la compilación escribe version.json con la versión del programa y la huella del fichero que acaba de generar", async () => {
+    const generado = join(aplicacion, "dist", "cli", "dys.cjs");
+    const texto = readFileSync(join(aplicacion, "dist", "cli", "version.json"), "utf8");
+    const version = JSON.parse(texto);
+    expect(Object.keys(version).sort()).toEqual(["fichero", "sha256", "version"]);
+    expect(version.fichero).toBe("dys.cjs");
+    expect(version.sha256).toBe(createHash("sha256").update(readFileSync(generado)).digest("hex"));
+    // La versión sale del propio programa, no de una segunda copia.
+    expect((await correr(["--version"], {}, dys)).out).toBe(`dys ${version.version}\n`);
+    expect(texto.endsWith("\n")).toBe(true);
+  });
+
+  it("un token puesto en la orden se rechaza sin repetirlo", async () => {
+    const token = `dys_${"Pr0b4Inv3nt4d0".padEnd(42, "z")}Q`;
+    const r = await correr(["entrar", "https://lanzadera.example", token], {}, dys);
+    expect(r.codigo).toBe(2);
+    expect(r.err).toContain("No ponga el token en la orden");
+    expect(r.out + r.err).not.toContain(token.slice(4, 20));
+  });
 });

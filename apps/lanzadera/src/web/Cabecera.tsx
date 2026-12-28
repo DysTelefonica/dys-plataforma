@@ -1,13 +1,20 @@
+import { AyudaDrawer } from "@dys/ui/AyudaDrawer";
 import { Cabecera as CabeceraComun } from "@dys/ui/Cabecera";
 import type { AplicacionMarco } from "@dys/ui/marco";
 import { SelectorAplicaciones } from "@dys/ui/SelectorAplicaciones";
 import type { ServiciosComunes } from "@dys/ui/servicios-comunes";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { NavLink } from "react-router";
+import { Link, NavLink, useLocation } from "react-router";
 import type { Me } from "../shared/auth";
 import { useAvisos } from "./Avisos";
 import { cerrarSesion } from "./api";
+import {
+  ARTICULOS_LANZADERA,
+  ETIQUETAS_ROL,
+  etiquetaPantallaLanzadera,
+  rolDeAyuda,
+} from "./ayuda/catalogo";
 import { CambiarContrasena } from "./CambiarContrasena";
 import { Icon } from "./Icon";
 import { Candado, enSoloLectura, explicacionBloqueo } from "./SoloLectura";
@@ -47,6 +54,8 @@ function aplicacionesDelPanel({ aplicaciones }: Me): AplicacionMarco[] {
 
 export function Cabecera({ me, servicios }: { me: Me; servicios: ServiciosComunes }) {
   const bloqueado = enSoloLectura(me);
+  const { pathname } = useLocation();
+  const rol = rolDeAyuda(me);
   const avisos = useAvisos();
   const buscador = useRef<HTMLInputElement>(null);
   const [cambiando, setCambiando] = useState(false);
@@ -136,6 +145,23 @@ export function Cabecera({ me, servicios }: { me: Me; servicios: ServiciosComune
               <span className="sr">Mejoras y propuestas</span>
             </a>
           )}
+          <AyudaDrawer
+            articulos={ARTICULOS_LANZADERA}
+            rutaActual={pathname}
+            rol={rol}
+            etiquetaPantalla={etiquetaPantallaLanzadera(pathname)}
+            etiquetaRol={ETIQUETAS_ROL[rol]}
+            enlace={({ destino, className, ariaLabel, children }) => (
+              <Link
+                to={destino}
+                state={{ desde: pathname }}
+                className={className}
+                aria-label={ariaLabel}
+              >
+                {children}
+              </Link>
+            )}
+          />
         </>
       }
       avisos={avisos}

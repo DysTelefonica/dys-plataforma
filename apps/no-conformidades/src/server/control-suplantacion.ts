@@ -1,7 +1,15 @@
 import { exigirEscrituraPermitida, rutaDe } from "@dys/identidad";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Kysely } from "kysely";
+import { RUTA_RESUMEN } from "../shared/resumen.js";
 import type { Database } from "./db.js";
+
+/**
+ * La portada de la Lanzadera pide los totales sin que nadie abra la aplicación: mirarla no es entrar. Solo esa ruta, tal
+ * cual y con GET, como la reconocen la puerta y la Lanzadera; escrita de cualquier otra forma, se anota.
+ */
+const esLecturaDeResumen = ({ method, url }: FastifyRequest) =>
+  method === "GET" && url === RUTA_RESUMEN;
 
 /**
  * Auditoría de lo que se hace viendo o actuando como otra persona, y sus reglas de escritura: viendo, ninguna;
@@ -12,7 +20,7 @@ import type { Database } from "./db.js";
 export function registrarControlSuplantacion(app: FastifyInstance, db: Kysely<Database>): void {
   app.addHook("onRequest", async (request, reply) => {
     const s = request.identidad?.suplantacion;
-    if (!s) return;
+    if (!s || esLecturaDeResumen(request)) return;
     await db
       .insertInto("noconformidades.auditoria")
       .values({

@@ -16,9 +16,18 @@ const logger = createLogger({
 /** La web compilada; con `pnpm dev` no existe y la sirve Vite. */
 const webRoot = join(import.meta.dirname, "..", "web");
 
+/**
+ * Lo más que una transacción puede estar abierta sin hacer nada en la base. Lo único que espera dentro de una
+ * transacción sin usar la base es escribir un fichero pequeño en una carpeta compartida (entrega a E2E o renombrar un anexo) y comprobar una
+ * contraseña (decenas de milisegundos): un minuto sobra. Una consulta larga, como un informe, no cuenta: no está inactiva.
+ * Solo aquí: migrate.ts, seed.ts y las órdenes de consola usan `createDb` sin plazo.
+ */
+const PLAZO_TRANSACCION_INACTIVA_MS = 60_000;
+
 const db = createDb(config.databaseUrl, {
   logger,
   slowQueryThresholdMs: config.slowQueryThresholdMs,
+  idleInTransactionTimeoutMs: PLAZO_TRANSACCION_INACTIVA_MS,
 });
 const app = await buildApp({
   commit: config.commit,
