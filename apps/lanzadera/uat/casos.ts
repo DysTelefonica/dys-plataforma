@@ -260,4 +260,34 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADA una administradora global, CUANDO abre «Personas», ENTONCES la página explica primero para qué sirve, los botones de cada persona (Ficha, Permisos, Enlace de acceso, Ver como) llevan textos cortos y nombre accesible con la persona, ninguno queda tapado por la tabla a 1024, 1280 y 1440 px (a 1280 y más, en una línea), la frase de solo lectura aparece una sola vez y quien no se puede suplantar lleva su motivo en una línea; y a 390 px los botones se parten en filas separadas, de altura táctil y sin desplazamiento horizontal, también en la búsqueda y en el formulario de datos.",
   },
+  {
+    id: "UAT-44",
+    titulo: "Ver y buscar las aplicaciones del catálogo",
+    criterio:
+      "DADA una administradora global, CUANDO abre «Aplicaciones» en «Administración» (junto a «Personas») y escribe parte de un nombre, sin acentos o con otras mayúsculas, ENTONCES ve la lista con el aviso de que es de solo lectura y de que sus datos los usa la versión de Access, el número de resultados se anuncia en una región viva, y si queda una sola aplicación esa queda elegida sin abrirse y su ficha se abre con Intro.",
+  },
+  {
+    id: "UAT-45",
+    titulo: "Borrar la búsqueda de aplicaciones",
+    criterio:
+      "DADA una administradora global con una búsqueda sin resultados, CUANDO pulsa «Borrar búsqueda», ENTONCES se dice que ninguna aplicación coincide, el campo queda vacío con el foco y vuelven todas las aplicaciones con su recuento.",
+  },
+  {
+    id: "UAT-46",
+    titulo: "Ficha de una aplicación, sin contraseña",
+    criterio:
+      "DADA una administradora global, CUANDO abre la ficha de una aplicación, ENTONCES ve sus nombres, título, ejecutable, carpetas, comando e indicadores con «Sin datos» donde falta el valor, sin nada editable ni rastro de ninguna contraseña, tampoco en la respuesta del servidor; un identificador desconocido da 404 y uno mal formado, 400; al cerrarla el foco vuelve a su botón.",
+  },
+  {
+    id: "UAT-47",
+    titulo: "Quien no es administradora global no ve las aplicaciones",
+    criterio:
+      "DADA una persona que solo administra una aplicación, CUANDO entra, ENTONCES su menú no tiene «Aplicaciones», la página dice que es solo para personas administradoras y la API le responde que no tiene permiso (y sin sesión, que falta la sesión).",
+  },
+  {
+    id: "UAT-48",
+    titulo: "Aplicaciones en una pantalla estrecha",
+    criterio:
+      "DADA una administradora global en una pantalla de 390 píxeles, CUANDO ve la lista y abre la ficha de una aplicación con una ruta muy larga, ENTONCES la ruta se parte en varias líneas y ni la página ni el diálogo tienen desplazamiento horizontal.",
+  },
 ];

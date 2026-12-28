@@ -1,0 +1,230 @@
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import {
+  admin,
+  anonimo,
+  azar,
+  captura,
+  caso,
+  menu,
+  type Persona,
+  paginaConSesion,
+  sesion,
+  sesionAdmin,
+  sql,
+} from "./comun.js";
+
+/*
+ * Las aplicaciones del catálogo del legacy, solo lectura. El nombre del fichero lo deja el último: añade una
+ * aplicación al catálogo de la réplica y ningún caso anterior debe contarlas.
+ */
+const ID = 9001;
+const NOMBRE = "Aplicación Ñandú de prueba";
+const CORTO = "Ñandú corta";
+const RUTA_LARGA = `carpeta/${"muy-larga-".repeat(14)}final`;
+/** La contraseña de esa aplicación, inventada: no debe verse en ninguna parte. */
+const SECRETO = `secreto-${azar()}`;
+const SIN_ACCESO = "Solo las personas administradoras pueden hacer esto.";
+/** Lo que solo existe en Access y la contraseña: la ficha no lo muestra. */
+const NO_DEBE_VERSE = /contraseña|password|pass\b/i;
+
+test.beforeAll(() => {
+  const r = sql(
+    `INSERT INTO lanzadera_legacy.tbaplicaciones
+      (idaplicacion, nombreaplicacion, nombrecorto, tituloaplicacion, nombreejecutable, pass,
+       nombrecarpeta, comando, enpruebas, ejecucionenoficina)
+     VALUES (${ID}, '${NOMBRE}', '${CORTO}', 'Título de prueba', 'prueba.exe', '${SECRETO}',
+       '${RUTA_LARGA}', 'ejecutar --opcion-de-prueba', 'Sí', 'No')`,
+  );
+  expect(r, "añadir la aplicación de prueba").toBe("INSERT 0 1");
+});
+
+const quienEs = (cual: "APLICACION"): Persona => JSON.parse(process.env[`UAT_${cual}`] ?? "{}");
+const lista = (p: Page) =>
+  p.getByRole("table", { name: "Aplicaciones del catálogo de la Lanzadera" });
+const filas = (p: Page) => lista(p).locator("tbody tr");
+const campo = (p: Page) => p.getByLabel("Buscar por nombre");
+const borrar = (p: Page) => p.getByRole("button", { name: "Borrar búsqueda" });
+const ficha = (p: Page) => p.getByRole("dialog", { name: `Ficha de ${NOMBRE}` });
+const dato = (donde: Locator, etiqueta: string) =>
+  donde
+    .locator("dt")
+    .filter({ hasText: new RegExp(`^${etiqueta}$`) })
+    .locator("xpath=following-sibling::dd[1]");
+const sobra = (p: Page) =>
+  p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const enAdministracion = (p: Page) =>
+  menu(p).getByRole("list", { name: "Administración" }).getByRole("link");
+
+/** Cuántas aplicaciones tiene el catálogo ahora, por la API. */
+async function total(): Promise<number> {
+  const quien = await sesionAdmin();
+  const r = await quien.get("/api/admin/aplicaciones");
+  expect(r.status()).toBe(200);
+  const n = ((await r.json()).aplicaciones as unknown[]).length;
+  await quien.dispose();
+  return n;
+}
+
+caso("UAT-43", async ({ browser }) => {
+  const { pagina } = await paginaConSesion(browser, admin(), "/");
+  const n = await total();
+  expect(n).toBeGreaterThan(1);
+  // «Aplicaciones» está en «Administración», junto a «Personas».
+  await expect(enAdministracion(pagina).nth(0)).toHaveText("Personas");
+  await expect(enAdministracion(pagina).nth(1)).toHaveText("Aplicaciones");
+  await enAdministracion(pagina).nth(1).click();
+  await expect(pagina).toHaveURL(/\/admin\/aplicaciones$/);
+  await expect(pagina.getByRole("heading", { level: 1, name: "Aplicaciones" })).toBeVisible();
+  await expect(
+    pagina.getByText("es de solo lectura desde aquí: estos datos los usa la versión de Access."),
+  ).toBeVisible();
+  await expect(filas(pagina)).toHaveCount(n);
+  await expect(pagina.getByText(`${n} aplicaciones.`)).toBeVisible();
+  await captura(pagina, "UAT-43-lista");
+
+  // Sin acentos y con otras mayúsculas; varias coinciden y ninguna queda elegida.
+  await campo(pagina).fill("GESTION DE");
+  await expect(filas(pagina)).toHaveCount(2);
+  await expect(pagina.getByText("2 aplicaciones encontradas.")).toBeVisible();
+  await expect(pagina.locator("tr[aria-current]")).toHaveCount(0);
+  // El anuncio es una región viva: un lector de pantalla lo lee al cambiar.
+  await expect(pagina.getByText("2 aplicaciones encontradas.")).toHaveAttribute("role", "status");
+
+  // Con una sola, queda elegida pero no se abre nada por sí sola.
+  await campo(pagina).fill("nandu DE prueba");
+  await expect(filas(pagina)).toHaveCount(1);
+  await expect(filas(pagina).first()).toContainText(NOMBRE);
+  await expect(filas(pagina).first()).toHaveAttribute("aria-current", "true");
+  await expect(
+    pagina.getByText("1 aplicación encontrada. Pulse Intro para abrir su ficha."),
+  ).toBeVisible();
+  await expect(pagina.getByRole("dialog")).toHaveCount(0);
+  await captura(pagina, "UAT-43-elegida");
+
+  // Con Intro se abre su ficha, y al cerrarla el foco vuelve al campo.
+  await pagina.keyboard.press("Enter");
+  await expect(ficha(pagina)).toBeVisible();
+  await pagina.keyboard.press("Escape");
+  await expect(ficha(pagina)).toHaveCount(0);
+  await expect(campo(pagina)).toBeFocused();
+
+  // Con dos coincidencias, Intro no abre nada.
+  await campo(pagina).fill("gestion de");
+  await pagina.keyboard.press("Enter");
+  await expect(pagina.getByRole("dialog")).toHaveCount(0);
+});
+
+caso("UAT-44", async ({ browser }) => {
+  const { pagina } = await paginaConSesion(browser, admin(), "/admin/aplicaciones");
+  const n = await total();
+  await expect(filas(pagina)).toHaveCount(n);
+  await expect(borrar(pagina)).toHaveCount(0);
+
+  await campo(pagina).fill("zzz");
+  await expect(pagina.getByText("Ninguna aplicación coincide con «zzz».")).toBeVisible();
+  await expect(lista(pagina)).toHaveCount(0);
+  await captura(pagina, "UAT-44");
+
+  await borrar(pagina).click();
+  await expect(campo(pagina)).toHaveValue("");
+  await expect(campo(pagina)).toBeFocused();
+  await expect(filas(pagina)).toHaveCount(n);
+  await expect(pagina.getByText(`${n} aplicaciones.`)).toBeVisible();
+  await expect(borrar(pagina)).toHaveCount(0);
+});
+
+caso("UAT-45", async ({ browser }) => {
+  const { pagina } = await paginaConSesion(browser, admin(), "/admin/aplicaciones");
+  await pagina.getByRole("button", { name: `Ficha de ${NOMBRE}`, exact: true }).click();
+  const d = ficha(pagina);
+  await expect(d).toBeVisible();
+  await expect(dato(d, "Nombre")).toHaveText(NOMBRE);
+  await expect(dato(d, "Nombre corto")).toHaveText(CORTO);
+  await expect(dato(d, "Título")).toHaveText("Título de prueba");
+  await expect(dato(d, "Ejecutable")).toHaveText("prueba.exe");
+  await expect(dato(d, "Archivo de datos")).toHaveText("Sin datos");
+  await expect(dato(d, "Carpeta")).toHaveText(RUTA_LARGA);
+  await expect(dato(d, "Comando")).toHaveText("ejecutar --opcion-de-prueba");
+  await expect(dato(d, "Función de publicación")).toHaveText("Sin datos");
+  await expect(dato(d, "En pruebas")).toHaveText("Sí");
+  await expect(dato(d, "En oficina")).toHaveText("No");
+  await expect(dato(d, "Con icono en la Lanzadera")).toHaveText("Sin datos");
+  // Ni la contraseña ni nada que la insinúe, y nada que se pueda editar.
+  await expect(d).not.toContainText(SECRETO);
+  await expect(d).not.toContainText(NO_DEBE_VERSE);
+  await expect(d.locator("input, textarea, select")).toHaveCount(0);
+  await captura(pagina, "UAT-45");
+  // Tampoco la API la entrega, ni la lista ni la ficha.
+  const quien = await sesionAdmin();
+  for (const url of ["/api/admin/aplicaciones", `/api/admin/aplicaciones/${ID}`]) {
+    const r = await quien.get(url);
+    expect(r.status(), url).toBe(200);
+    const cuerpo = await r.text();
+    expect(cuerpo, url).not.toContain(SECRETO);
+    expect(cuerpo, url).not.toMatch(NO_DEBE_VERSE);
+  }
+  expect((await quien.get("/api/admin/aplicaciones/2000000000")).status()).toBe(404);
+  expect((await quien.get("/api/admin/aplicaciones/abc")).status()).toBe(400);
+  await quien.dispose();
+
+  await pagina.keyboard.press("Escape");
+  await expect(d).toHaveCount(0);
+  await expect(
+    pagina.getByRole("button", { name: `Ficha de ${NOMBRE}`, exact: true }),
+  ).toBeFocused();
+});
+
+caso("UAT-46", async ({ browser }) => {
+  const yo = quienEs("APLICACION");
+  const { pagina } = await paginaConSesion(browser, yo, "/admin/aplicaciones");
+  // Administra Expedientes, pero no es administradora global: no hay entrada, pantalla ni datos.
+  await expect(pagina.getByText("Solo para personas administradoras")).toBeVisible();
+  await expect(lista(pagina)).toHaveCount(0);
+  await expect(campo(pagina)).toHaveCount(0);
+  await expect(menu(pagina).getByRole("link", { name: "Aplicaciones", exact: true })).toHaveCount(
+    0,
+  );
+  await expect(menu(pagina).getByRole("link", { name: "Personas", exact: true })).toHaveCount(0);
+  await captura(pagina, "UAT-46");
+
+  for (const url of ["/api/admin/aplicaciones", `/api/admin/aplicaciones/${ID}`]) {
+    const r = await pagina.request.get(url);
+    expect(r.status(), url).toBe(403);
+    const cuerpo = await r.text();
+    expect(JSON.parse(cuerpo)).toEqual({ error: SIN_ACCESO });
+    expect(cuerpo, url).not.toContain(NOMBRE);
+  }
+  const propia = await sesion(yo.email, yo.password);
+  expect((await propia.get(`/api/admin/aplicaciones/${ID}`)).status()).toBe(403);
+  await propia.dispose();
+
+  // Sin sesión, la API responde que falta la sesión.
+  const sin = await anonimo();
+  for (const url of ["/api/admin/aplicaciones", `/api/admin/aplicaciones/${ID}`]) {
+    expect((await sin.get(url)).status(), url).toBe(401);
+  }
+  await sin.dispose();
+});
+
+caso("UAT-47", async ({ browser }) => {
+  const { pagina } = await paginaConSesion(browser, admin(), "/admin/aplicaciones");
+  await pagina.setViewportSize({ width: 390, height: 844 });
+  await expect(filas(pagina).first()).toBeVisible();
+  expect(await sobra(pagina), "lista").toBe(0);
+  await captura(pagina, "UAT-47-lista");
+
+  await campo(pagina).fill("nandu");
+  await expect(filas(pagina)).toHaveCount(1);
+  await pagina.getByRole("button", { name: `Ficha de ${NOMBRE}`, exact: true }).click();
+  const d = ficha(pagina);
+  // La ruta larga, sin espacios, se parte en varias líneas dentro del diálogo.
+  await expect(dato(d, "Carpeta")).toHaveText(RUTA_LARGA);
+  const caja = await d.boundingBox();
+  expect(caja?.x ?? -1, "ficha").toBeGreaterThanOrEqual(0);
+  expect((caja?.x ?? 0) + (caja?.width ?? 0), "ficha").toBeLessThanOrEqual(390);
+  expect(await sobra(pagina), "ficha").toBe(0);
+  expect(await d.evaluate((e) => e.scrollWidth - e.clientWidth), "ficha").toBe(0);
+  const ruta = await dato(d, "Carpeta").boundingBox();
+  expect((ruta?.x ?? 0) + (ruta?.width ?? 0), "ruta").toBeLessThanOrEqual(390);
+  await captura(pagina, "UAT-47-ficha");
+});
