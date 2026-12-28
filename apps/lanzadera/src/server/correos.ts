@@ -11,7 +11,7 @@ import type { Database } from "./db.js";
 export const APLICACION_CORREO = "Lanzadera";
 
 /** Lo que el registro necesita: el suceso se dice por su nombre y nunca con la dirección, el asunto ni el cuerpo. */
-export type RegistroCorreo = Pick<StructuredLogger, "warn">;
+export type RegistroCorreo = Pick<StructuredLogger, "warn" | "error">;
 
 export type MensajeLanzadera = {
   /** A quién iría en una instalación real; varias direcciones, separadas por punto y coma. */

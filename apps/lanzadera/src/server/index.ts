@@ -25,6 +25,7 @@ const app = await buildApp({
   trustProxy: config.trustProxy,
   entorno: config.entorno,
   plazosSesion: config.plazosSesion,
+  correo: config.correo,
   logger,
 });
 pararConSenales(app);

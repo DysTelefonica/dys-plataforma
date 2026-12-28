@@ -2,6 +2,7 @@ import { hash, verify } from "@node-rs/argon2";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Kysely, Selectable, Transaction } from "kysely";
 import { loginSchema, type Me } from "../shared/auth.js";
+import { avisarBloqueoPorCorreo, type CorreoLanzadera } from "./aviso-bloqueo.js";
 import type { AccesosSesionTable, Database, UsuariosTable } from "./db.js";
 import { menuDe } from "./menu.js";
 import { personaLegacyDe } from "./permisos-legacy.js";
@@ -23,7 +24,12 @@ export const MAX_INTENTOS_IP = 50;
 export const VENTANA_INTENTOS_MS = 15 * 60 * 1000;
 const MAX_IPS_EN_MEMORIA = 10_000;
 
-export type AuthDeps = { db: Kysely<Database>; ahora: () => Date; plazos: PlazosSesion };
+export type AuthDeps = {
+  db: Kysely<Database>;
+  ahora: () => Date;
+  plazos: PlazosSesion;
+  correo: CorreoLanzadera;
+};
 
 /** Lo que cambia en cada entorno y la web necesita saber; llega de la configuración. */
 export type Entorno = {
@@ -159,25 +165,43 @@ export const cuentaBloqueada = (usuario: Cuenta, { ip, momento, bloqueo }: Inten
   (usuario.bloqueado_hasta !== null && usuario.bloqueado_hasta > momento) ||
   bloqueo.bloqueada(usuario.id, ip, momento.getTime());
 
-/** Cuenta una contraseña equivocada, al entrar o al cambiarla. Dice si con ella se bloquea la cuenta entera. */
+/**
+ * Cuenta una contraseña equivocada, al entrar o al cambiarla. Dice si con ella se bloquea la cuenta entera, y entonces
+ * avisa por correo a quienes administran. Quien bloquea lo decide la base: solo la sentencia que pasa la cuenta de
+ * libre a bloqueada lo consigue, así que un bloqueo avisa una vez aunque lleguen fallos a la vez. Nunca avisa el límite
+ * por dirección, que no toca la cuenta.
+ */
 export async function anotarFalloDeContrasena(
   trx: Transaction<Database>,
   usuario: Cuenta,
   intento: Intento,
+  correo: CorreoLanzadera,
 ): Promise<boolean> {
   intento.bloqueo.anotar(usuario.id, intento.ip, intento.momento.getTime());
   // Un bloqueo ya vencido empieza la cuenta de cero.
   const fallos = (usuario.bloqueado_hasta ? 0 : usuario.fallos_login) + 1;
-  const bloquea = fallos >= MAX_FALLOS_CUENTA;
-  await trx
+  const alcanzaElTope = fallos >= MAX_FALLOS_CUENTA;
+  const hasta = new Date(intento.momento.getTime() + BLOQUEO_MS);
+  const actualizada = await trx
     .updateTable("usuarios")
-    .set({
-      fallos_login: fallos,
-      bloqueado_hasta: bloquea ? new Date(intento.momento.getTime() + BLOQUEO_MS) : null,
-    })
+    .set({ fallos_login: fallos, bloqueado_hasta: alcanzaElTope ? hasta : null })
     .where("id", "=", usuario.id)
-    .execute();
+    // Con una cuenta que ya está bloqueada, otro fallo no la bloquea otra vez.
+    .$if(alcanzaElTope, (consulta) =>
+      consulta.where((eb) =>
+        eb.or([eb("bloqueado_hasta", "is", null), eb("bloqueado_hasta", "<=", intento.momento)]),
+      ),
+    )
+    .executeTakeFirst();
   await anotarRechazo(trx, intento, "contrasena", usuario.id);
+  const bloquea = alcanzaElTope && actualizada.numUpdatedRows === 1n;
+  if (bloquea) {
+    await avisarBloqueoPorCorreo(trx, correo, {
+      usuarioId: usuario.id,
+      desde: intento.momento,
+      hasta,
+    });
+  }
   return bloquea;
 }
 
@@ -192,7 +216,7 @@ export function registrarAuth(
   limite: LimiteIp,
   bloqueo: BloqueoPorDireccion,
 ): void {
-  const { db, ahora, plazos } = deps;
+  const { db, ahora, plazos, correo } = deps;
   // Hash de relleno, calculado al arrancar: verificarlo cuando el correo no existe iguala el tiempo de respuesta.
   const relleno = hash("relleno-sin-usuario");
 
@@ -249,7 +273,7 @@ export function registrarAuth(
         return { tipo: "ok", usuarioId: usuario.id } as const;
       }
 
-      const bloquea = await anotarFalloDeContrasena(trx, usuario, intento);
+      const bloquea = await anotarFalloDeContrasena(trx, usuario, intento, correo);
       return { tipo: "incorrecto", cuentaBloqueada: bloquea ? usuario.id : undefined } as const;
     });
 

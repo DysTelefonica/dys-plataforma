@@ -152,6 +152,33 @@ export async function hayAdministradorActivo(db: Kysely<Database>): Promise<bool
   return rows.some((f) => esSi(f.esadministrador) && filaActiva(f));
 }
 
+/**
+ * Los correos de las personas administradoras generales activas, sin repetir y por orden. Con la clave repetida por
+ * mayúsculas no se sabe cuál fila vale: no cuenta (como en `personaLegacyDe`). Solo lee.
+ */
+export async function correosAdministradoresActivos(db: Kysely<Database>): Promise<string[]> {
+  const { rows } = await sql<{
+    correousuario: string;
+    activado: number;
+    fechabaja: Date | null;
+    fechabloqueo: Date | null;
+    esadministrador: string | null;
+  }>`
+    SELECT correousuario, activado, fechabaja, fechabloqueo, esadministrador
+    FROM lanzadera_legacy.tbusuariosaplicaciones
+    WHERE correousuario LIKE '%@%'`.execute(db);
+  const filasPorCorreo = new Map<string, number>();
+  for (const f of rows) {
+    const correo = f.correousuario.trim().toLowerCase();
+    filasPorCorreo.set(correo, (filasPorCorreo.get(correo) ?? 0) + 1);
+  }
+  return rows
+    .filter((f) => esSi(f.esadministrador) && filaActiva(f))
+    .map((f) => f.correousuario.trim())
+    .filter((c) => filasPorCorreo.get(c.toLowerCase()) === 1)
+    .sort();
+}
+
 /** Correos (en minúsculas) de entre los dados cuya fila única del legacy está activa. */
 export async function activasLegacy(db: Kysely<Database>, correos: string[]): Promise<Set<string>> {
   if (correos.length === 0) return new Set();

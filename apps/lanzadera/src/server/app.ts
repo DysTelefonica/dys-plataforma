@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { type AjustesCorreo, leerAjustesCorreo } from "@dys/correos";
 import {
   createFastifyLogger,
   createLogger,
@@ -46,6 +47,8 @@ export type AppOptions = {
   entorno?: Entorno;
   /** Por defecto, 60 minutos sin actividad y 8 horas como máximo. */
   plazosSesion?: PlazosSesion;
+  /** Cómo se envían los correos. Por defecto, en pruebas: a nadie que no sea quien los provoca. */
+  correo?: AjustesCorreo;
   /** Claves para firmar el pase de las aplicaciones; sin ellas no se dan pases. */
   clavesPase?: ClavesPase;
   /** Plugins extra, registrados tras el control de suplantación. Hoy solo los usan las pruebas. */
@@ -74,6 +77,7 @@ export async function buildApp({
   trustProxy = false,
   entorno = { aplicacionesWeb: new Map(), entornoPruebas: false },
   plazosSesion = PLAZOS_POR_DEFECTO,
+  correo = leerAjustesCorreo({}),
   clavesPase,
   plugins = [],
   logger = createLogger({
@@ -114,7 +118,7 @@ export async function buildApp({
     }
   });
 
-  const deps = { db, ahora, plazos: plazosSesion };
+  const deps = { db, ahora, plazos: plazosSesion, correo: { ajustes: correo, log: logger } };
   // El control de suplantación va antes que cualquier ruta o plugin: sus hooks solo alcanzan lo registrado después.
   registrarControlSuplantacion(app, deps);
 
