@@ -16,7 +16,10 @@
     "./Lateral": "./src/Lateral.tsx",
     "./SeccionLateral": "./src/SeccionLateral.tsx",
     "./Icon": "./src/Icon.tsx",
-    "./iniciales": "./src/iniciales.ts"
+    "./iniciales": "./src/iniciales.ts",
+    "./ayuda": "./src/ayuda.ts",
+    "./AyudaDrawer": "./src/AyudaDrawer.tsx",
+    "./CentroAyuda": "./src/CentroAyuda.tsx"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
