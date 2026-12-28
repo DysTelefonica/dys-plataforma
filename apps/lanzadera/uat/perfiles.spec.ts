@@ -23,7 +23,11 @@ caso("UAT-33", async ({ browser }) => {
   const { pagina } = await entrarPorLaPagina(browser, admin());
   const seccion = menu(pagina).getByRole("list", { name: "Administración" });
   await expect(menu(pagina).getByText("Administración", { exact: true })).toBeVisible();
-  await expect(seccion.getByRole("link")).toHaveText(["Personas", "Historial de suplantaciones"]);
+  await expect(seccion.getByRole("link")).toHaveText([
+    "Personas",
+    "Aplicaciones",
+    "Historial de suplantaciones",
+  ]);
   await captura(pagina, "UAT-33");
 
   await seccion.getByRole("link", { name: "Personas" }).click();

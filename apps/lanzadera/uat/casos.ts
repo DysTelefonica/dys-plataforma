@@ -198,7 +198,7 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-33",
     titulo: "Menú de una persona administradora global",
     criterio:
-      "DADA una administradora global, CUANDO entra, ENTONCES su menú tiene «Administración» con «Personas» y «Historial de suplantaciones», que llevan a su pantalla, ve todas las aplicaciones como accesibles y el servidor le contesta las llamadas de administración.",
+      "DADA una administradora global, CUANDO entra, ENTONCES su menú tiene «Administración» con «Personas», «Aplicaciones» y «Historial de suplantaciones», que llevan a su pantalla, ve todas las aplicaciones como accesibles y el servidor le contesta las llamadas de administración.",
   },
   {
     id: "UAT-34",
