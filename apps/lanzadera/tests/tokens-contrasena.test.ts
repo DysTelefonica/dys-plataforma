@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { retirarTokensDe } from "../src/server/tokens.js";
 import {
   conBd,
   contrasenaNueva,
@@ -321,5 +322,81 @@ describe("al desactivarla desde la web", () => {
     }
     expect(await filas()).toEqual(antes);
     expect((await app.inject({ url: "/api/me", headers: lucia })).statusCode).toBe(200);
+  });
+});
+
+describe("al retirar uno a mano", () => {
+  /** Mantiene la fila de la persona bloqueada y, mientras `retirar` espera, hace lo que haría quien cambia su contraseña. */
+  async function conLaFilaDeLuciaBloqueada(retirar: () => Promise<unknown>, luciaId: number) {
+    let retirando: Promise<unknown> | undefined;
+    await conBd((db) =>
+      db.transaction().execute(async (trx) => {
+        await trx
+          .selectFrom("usuarios")
+          .select("id")
+          .where("id", "=", luciaId)
+          .forUpdate()
+          .execute();
+        retirando = retirar();
+        await vi.waitFor(
+          async () => {
+            await sql`SELECT pg_stat_clear_snapshot()`.execute(trx);
+            const { rows } = await sql`SELECT 1 FROM pg_stat_activity
+              WHERE datname = current_database() AND wait_event_type = 'Lock'`.execute(trx);
+            expect(rows).toHaveLength(1);
+          },
+          { timeout: 4000, interval: 50 },
+        );
+        // Sus tokens, después de su fila: si `retirar` ya tuviera el del token, cada uno esperaría al otro.
+        await retirarTokensDe(trx, luciaId, { ahora, actorId: luciaId, motivo: "contrasena" });
+      }),
+    );
+    return retirando;
+  }
+
+  it("bloquea primero la fila de la persona, como quien cambia su contraseña: si coinciden, las dos acaban", async () => {
+    const id = await crear(lucia, LUCIA);
+    const luciaId = (await cuenta(LUCIA)).id;
+    const res = (await conLaFilaDeLuciaBloqueada(
+      () => app.inject({ method: "POST", url: `/api/tokens/${id}/retirar`, headers: lucia }),
+      luciaId,
+    )) as Awaited<ReturnType<typeof app.inject>>;
+    expect(res.statusCode, res.body).toBe(204);
+    expect((await filas()).map((f) => [f.id, f.retirado_en, f.retirado_por])).toEqual([
+      [id, ahora, luciaId],
+    ]);
+    // La retirada la anotó quien llegó primero; retirar uno ya retirado no es un error ni anota nada más.
+    expect((await auditoria()).map((f) => f.detalle.motivo)).toEqual(["contrasena"]);
+  });
+
+  it("también cuando lo retira quien administra, con las dos filas bloqueadas por orden de id", async () => {
+    const id = await crear(lucia, LUCIA);
+    const luciaId = (await cuenta(LUCIA)).id;
+    const martaId = (await cuenta(MARTA)).id;
+    const res = (await conLaFilaDeLuciaBloqueada(
+      () => app.inject({ method: "POST", url: `/api/tokens/${id}/retirar`, headers: marta }),
+      luciaId,
+    )) as Awaited<ReturnType<typeof app.inject>>;
+    expect(res.statusCode, res.body).toBe(204);
+    expect((await filas())[0]).toMatchObject({ retirado_en: ahora, retirado_por: luciaId });
+    expect(martaId).not.toBe(luciaId);
+    expect(await auditoria()).toHaveLength(1);
+  });
+
+  it("sin coincidencias, lo de siempre: lo retira, lo anota con quien lo retiró, y repetirlo no es un error", async () => {
+    const id = await crear(lucia, LUCIA);
+    const martaId = (await cuenta(MARTA)).id;
+    for (let i = 0; i < 2; i++) {
+      const res = await app.inject({
+        method: "POST",
+        url: `/api/tokens/${id}/retirar`,
+        headers: marta,
+      });
+      expect(res.statusCode).toBe(204);
+    }
+    expect((await filas())[0]).toMatchObject({ retirado_en: ahora, retirado_por: martaId });
+    expect((await auditoria()).map((f) => [f.actor_id, f.detalle.motivo])).toEqual([
+      [martaId, "administrador"],
+    ]);
   });
 });
