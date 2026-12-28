@@ -1,11 +1,12 @@
 import type { FastifyInstance, FastifyPluginAsync } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
-import { type AppOptions, buildApp } from "../src/server/app.js";
+import type { AppOptions } from "../src/server/app.js";
 import { loadDatabaseUrl } from "../src/server/config.js";
 import { createDb } from "../src/server/db.js";
 import { sembrar } from "../src/server/seed-datos.js";
 import {
   CREDENCIALES,
+  construirApp,
   correoNuevo,
   IVAN,
   LUCIA,
@@ -35,7 +36,7 @@ async function crear(opciones: Partial<AppOptions> = {}) {
   const registro = registroEnMemoria("DEBUG");
   const db = createDb(loadDatabaseUrl());
   await sembrar(db, CREDENCIALES);
-  app = await buildApp({
+  app = await construirApp({
     commit: "test",
     db,
     sessionSecret: SESSION_SECRET,

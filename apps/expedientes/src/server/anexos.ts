@@ -350,7 +350,7 @@ export function registrarAnexos(
           await almacenAnexos.almacen.borrar(clave);
         } catch (error) {
           request.log.error(
-            { err: error, event_code: "anexos.fichero_huerfano", clave, expediente: id },
+            { err: error, event_code: "anexos.fichero_huerfano", fichero: clave, expediente: id },
             "No se pudo borrar el fichero del anexo eliminado; queda huérfano",
           );
         }
@@ -394,7 +394,7 @@ export function registrarAnexos(
       });
     } catch (error) {
       request.log.error(
-        { err: error, event_code: "anexos.fichero_huerfano", clave, expediente: id },
+        { err: error, event_code: "anexos.fichero_huerfano", fichero: clave, expediente: id },
         "No se pudo deshacer el fichero de un anexo no guardado; queda huérfano",
       );
     }

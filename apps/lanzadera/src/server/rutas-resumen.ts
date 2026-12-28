@@ -23,7 +23,7 @@ export function registrarResumen(
         try {
           return resumenAppSchema.parse(await proveedor.obtener(clave, ahoraMs));
         } catch (error) {
-          request.log.warn({ err: error, clave }, "resumen no disponible");
+          request.log.warn({ err: error, aplicacion: clave }, "resumen no disponible");
           return resumenAppSchema.parse({
             clave,
             estado: "no_disponible",

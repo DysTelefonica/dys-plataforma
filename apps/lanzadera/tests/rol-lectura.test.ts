@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { encolar } from "@dys/correos";
 import { type Kysely, sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildApp } from "../src/server/app.js";
 import { createDb, type Database } from "../src/server/db.js";
 import { fichaDe, perfilDe } from "../src/server/ficha.js";
 import {
@@ -16,6 +15,7 @@ import { NINGUN_PERMISO } from "../src/shared/permisos.js";
 import {
   CREDENCIALES,
   conBd,
+  construirApp,
   contrasenaDe,
   correoNuevo,
   JORGE,
@@ -226,7 +226,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     const url = new URL(process.env.DATABASE_URL ?? "");
     url.username = ROL;
     url.password = CLAVE;
-    const app = await buildApp({
+    const app = await construirApp({
       commit: "test",
       db: createDb(url.href),
       sessionSecret: SESSION_SECRET,
@@ -339,7 +339,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     const url = new URL(process.env.DATABASE_URL ?? "");
     url.username = ROL;
     url.password = CLAVE;
-    const app = await buildApp({
+    const app = await construirApp({
       commit: "test",
       db: createDb(url.href),
       sessionSecret: SESSION_SECRET,
@@ -491,7 +491,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     const url = new URL(process.env.DATABASE_URL ?? "");
     url.username = ROL;
     url.password = CLAVE;
-    const app = await buildApp({
+    const app = await construirApp({
       commit: "test",
       db: createDb(url.href),
       sessionSecret: SESSION_SECRET,
@@ -535,7 +535,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     const url = new URL(process.env.DATABASE_URL ?? "");
     url.username = ROL;
     url.password = CLAVE;
-    const app = await buildApp({
+    const app = await construirApp({
       commit: "test",
       db: createDb(url.href),
       sessionSecret: SESSION_SECRET,

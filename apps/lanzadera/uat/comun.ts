@@ -175,6 +175,7 @@ export async function paginaConSesion(
   const contexto = await navegador.newContext({ baseURL: base() });
   const r = await contexto.request.post("/api/auth/login", {
     data: { email: quien.email, password: quien.password },
+    headers: { "sec-fetch-site": "same-origin" },
   });
   expect(r.status()).toBe(204);
   const pagina = await contexto.newPage();

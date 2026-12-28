@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { AjustesCorreo } from "@dys/correos";
 import { createLogger, type LogLevel } from "@dys/registro";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, InjectOptions, LightMyRequestResponse } from "fastify";
 import { type Kysely, sql } from "kysely";
 import { APLICACIONES_LEGACY } from "../src/server/aplicaciones-legacy.js";
 import { type AppOptions, buildApp } from "../src/server/app.js";
@@ -45,6 +45,49 @@ export function registroEnMemoria(level: LogLevel = "DEBUG") {
   return { lineas, logger, eventos: () => lineas.map((l) => JSON.parse(l)) };
 }
 
+const INYECCION_ORIGINAL = new WeakMap<FastifyInstance, FastifyInstance["inject"]>();
+const METODOS_SEGUROS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/**
+ * Hace que las escrituras de una prueba lleguen como las manda la página: con `Sec-Fetch-Site: same-origin`, salvo que
+ * la prueba ponga `Sec-Fetch-Site` u `Origin`. Para probar el rechazo de una escritura sin ninguna de las dos,
+ * `injectSinOrigen`.
+ */
+export function conOrigenPropio(app: FastifyInstance): FastifyInstance {
+  const original = app.inject.bind(app) as FastifyInstance["inject"];
+  INYECCION_ORIGINAL.set(app, original);
+  const conCabecera = ((opciones?: unknown, ...resto: unknown[]) => {
+    if (typeof opciones === "object" && opciones !== null && "method" in opciones) {
+      const peticion = opciones as { method?: string; headers?: Record<string, unknown> };
+      const metodo = String(peticion.method ?? "GET").toUpperCase();
+      const nombres = Object.keys(peticion.headers ?? {}).map((n) => n.toLowerCase());
+      if (
+        !METODOS_SEGUROS.has(metodo) &&
+        !nombres.includes("sec-fetch-site") &&
+        !nombres.includes("origin")
+      ) {
+        const headers = { ...peticion.headers, "sec-fetch-site": "same-origin" };
+        return (original as (...a: unknown[]) => unknown)({ ...peticion, headers }, ...resto);
+      }
+    }
+    return (original as (...a: unknown[]) => unknown)(opciones, ...resto);
+  }) as unknown as FastifyInstance["inject"];
+  app.inject = conCabecera;
+  return app;
+}
+
+/** Una petición tal cual, sin la cabecera que añade `conOrigenPropio`. */
+export const injectSinOrigen = (app: FastifyInstance, opciones: InjectOptions) => {
+  const original = INYECCION_ORIGINAL.get(app);
+  if (!original) throw new Error("La aplicación no viene de conOrigenPropio");
+  return (original as (o: InjectOptions) => Promise<LightMyRequestResponse>)(opciones);
+};
+
+/** `buildApp` con las escrituras de la prueba llegando como las manda la página (véase `conOrigenPropio`). */
+export async function construirApp(opciones: AppOptions): Promise<FastifyInstance> {
+  return conOrigenPropio(await buildApp(opciones));
+}
+
 /** App sobre la BD real, con los usuarios sintéticos en su estado inicial. */
 export async function crearApp(
   ahora?: () => Date,
@@ -59,7 +102,7 @@ export async function crearApp(
 ): Promise<FastifyInstance> {
   const db = createDb(loadDatabaseUrl());
   await sembrar(db, CREDENCIALES);
-  return buildApp({
+  return construirApp({
     commit: "test",
     db,
     sessionSecret: SESSION_SECRET,
@@ -177,7 +220,12 @@ export const vaciarUsuarios = () =>
   conBd((db) =>
     db.transaction().execute(async (trx) => {
       // Estas tablas solo admiten inserciones y dependen de los usuarios: se vacían con sus disparadores apartados.
-      const soloInserciones = ["entradas_aplicacion", "auditoria_administracion", "accesos_sesion"];
+      const soloInserciones = [
+        "entradas_aplicacion",
+        "auditoria_administracion",
+        "accesos_sesion",
+        "tokens_personales",
+      ];
       for (const t of soloInserciones)
         await sql`alter table ${sql.table(`lanzadera.${t}`)} disable trigger user`.execute(trx);
       await sql`truncate lanzadera.usuarios restart identity cascade`.execute(trx);

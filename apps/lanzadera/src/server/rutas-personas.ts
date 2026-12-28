@@ -42,7 +42,11 @@ import {
   rechazoDeCampos,
   resolverResponsable,
 } from "./edicion-personas.js";
-import { type ConfigEnlaceCorreo, enviarEnlacePorCorreo } from "./enlace-correo.js";
+import {
+  anotarFalloDelEnlace,
+  type ConfigEnlaceCorreo,
+  enviarEnlacePorCorreo,
+} from "./enlace-correo.js";
 import { crearEnlace, entregaDelEnlace, usarEnlace } from "./enlaces.js";
 import { esSi, filaActiva, personaLegacyDe } from "./permisos-legacy.js";
 import {
@@ -495,9 +499,9 @@ export function registrarPersonas(
         return reply
           .header("Cache-Control", "no-store")
           .send({ enviado: true, expiraEn: envio.expiraEn.toISOString() });
-      } catch {
-        // Solo el nombre del suceso: el error podría llevar datos.
-        deps.correo.log.error("enlace_correo.fallo", "Access link e-mail could not be queued");
+      } catch (error) {
+        // Del error solo el código de la base: el mensaje podría llevar datos.
+        anotarFalloDelEnlace(deps.correo.log, error);
         return reply.code(503).send({ error: NO_ENVIADO });
       }
     });

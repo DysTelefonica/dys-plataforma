@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { type AjustesCorreo, leerAjustesCorreo } from "@dys/correos";
+import { exigirMismoOrigen } from "@dys/identidad/origen";
 import {
   createFastifyLogger,
   createLogger,
@@ -16,6 +17,7 @@ import Fastify, { type FastifyInstance, type FastifyPluginAsync, LogController }
 import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { crearBloqueoPorDireccion, crearLimiteIp, type Entorno, registrarAuth } from "./auth.js";
+import { registrarAvisoDeErrores } from "./aviso-errores.js";
 import { registrarContrasena } from "./contrasena.js";
 import type { Database } from "./db.js";
 import type { ConfigEnlaceCorreo } from "./enlace-correo.js";
@@ -31,6 +33,7 @@ import { registrarOlvido } from "./rutas-olvido.js";
 import { registrarPersonas } from "./rutas-personas.js";
 import { registrarResumen } from "./rutas-resumen.js";
 import { registrarSuplantacion } from "./rutas-suplantacion.js";
+import { registrarTokens } from "./rutas-tokens.js";
 import { PLAZOS_POR_DEFECTO, type PlazosSesion } from "./sesiones.js";
 import { type Identidad, registrarControlSuplantacion } from "./suplantacion.js";
 
@@ -53,8 +56,14 @@ export type AppOptions = {
   correo?: AjustesCorreo;
   /** Con él, la función de enviar por correo el enlace de acceso está encendida; sin él, no existe. */
   enlaceCorreo?: ConfigEnlaceCorreo;
+  /** A quién se avisa por correo de un error inesperado (una o varias direcciones con «;»); sin él, no se avisa. */
+  correoErrores?: string;
   /** Claves para firmar el pase de las aplicaciones; sin ellas no se dan pases. */
   clavesPase?: ClavesPase;
+  /** Quién puede tener tokens personales (identificadores de `tbusuariosaplicaciones`). Sin nadie, la función no existe. */
+  tokensPersonas?: readonly number[];
+  /** Partes de ámbitos (`aplicacion.parte`) que esta instalación apaga: salen con «Todavía no» y se rechazan. */
+  tokensAmbitosApagados?: readonly string[];
   /** Plugins extra, registrados tras el control de suplantación. Hoy solo los usan las pruebas. */
   plugins?: FastifyPluginAsync[];
   /** Registro estructurado de `@dys/registro`; por defecto, a la salida estándar y desactivado en las pruebas. Las pruebas del registro lo capturan con él. */
@@ -83,7 +92,10 @@ export async function buildApp({
   plazosSesion = PLAZOS_POR_DEFECTO,
   correo = leerAjustesCorreo({}),
   enlaceCorreo,
+  correoErrores,
   clavesPase,
+  tokensPersonas = [],
+  tokensAmbitosApagados = [],
   plugins = [],
   logger = createLogger({
     serviceName: "lanzadera-web",
@@ -100,7 +112,7 @@ export async function buildApp({
     trustProxy:
       typeof trustProxy === "number" ? (_direccion, salto) => salto < trustProxy : trustProxy,
   });
-  // El trabajo que sigue a una respuesta (los correos de «He olvidado mi contraseña») termina antes de cerrar la base.
+  // El trabajo que sigue a una respuesta (los correos de «He olvidado mi contraseña» y de los errores) termina antes de cerrar la base.
   const trabajos = new Set<Promise<void>>();
   app.addHook("onClose", async () => {
     await Promise.allSettled([...trabajos]);
@@ -113,18 +125,22 @@ export async function buildApp({
       request.identidad ? usuarioDeRegistro(request.identidad) : undefined,
   });
 
+  if (correoErrores) {
+    registrarAvisoDeErrores(
+      app,
+      { db, ahora, correo: { ajustes: correo, log: logger } },
+      correoErrores,
+      trabajos,
+    );
+  }
+
   leerCuerpoRechazado(app);
   await app.register(fastifyCookie, { secret: sessionSecret });
 
   // Las demás aplicaciones viven en subdominios del mismo sitio, y SameSite no las distingue: una escritura que el
-  // navegador declara de otro origen se rechaza. Sin la cabecera (no es un navegador) no hay cookie que aprovechar.
-  app.addHook("onRequest", async (request, reply) => {
-    const origen = request.headers["sec-fetch-site"];
-    if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return;
-    if (origen !== undefined && origen !== "same-origin") {
-      return reply.code(403).send({ error: "Petición rechazada: viene de otro sitio." });
-    }
-  });
+  // navegador declara de otro origen se rechaza. Sin `Sec-Fetch-Site`, `Origin` tiene que ser el de la petición; sin
+  // ninguna de las dos, tampoco se admite. Va antes de todo lo que escribe: un rechazo no deja rastro en la base.
+  app.addHook("onRequest", exigirMismoOrigen);
 
   const deps = { db, ahora, plazos: plazosSesion, correo: { ajustes: correo, log: logger } };
   // El control de suplantación va antes que cualquier ruta o plugin: sus hooks solo alcanzan lo registrado después.
@@ -134,13 +150,15 @@ export async function buildApp({
   // Los fallos por IP son los mismos para el login y para el uso de un enlace de acceso.
   const limite = crearLimiteIp();
   const bloqueo = crearBloqueoPorDireccion();
-  registrarAuth(app, deps, entorno, limite, bloqueo);
+  const conTokens = new Set(tokensPersonas);
+  registrarAuth(app, deps, entorno, limite, bloqueo, conTokens);
   registrarOlvido(app, deps, enlaceCorreo, trabajos);
   registrarPersonas(app, deps, limite, bloqueo, enlaceCorreo);
   registrarFicha(app, deps);
   registrarAplicacionesAdmin(app, deps);
   registrarContrasena(app, deps, limite, bloqueo);
   registrarSuplantacion(app, deps);
+  registrarTokens(app, deps, limite, bloqueo, conTokens, new Set(tokensAmbitosApagados));
   if (clavesPase) registrarPase(app, deps, clavesPase);
   registrarAvisos(app, deps);
   registrarMarco(app, deps, entorno);
