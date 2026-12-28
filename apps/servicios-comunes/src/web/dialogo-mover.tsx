@@ -322,12 +322,12 @@ export function DialogoMover({ tarea: t, destinoInicial, onCerrar, onFicha }: Pr
                   En la tarjeta se leerá «{ETIQUETA_SIN_FICHA}»: no cuenta como una prueba superada.
                 </p>
               )}
-              {destino === "prueba" && (
+              {destino === "prueba" && !faltaVersion && (
                 <p>Se intentará leer la versión desplegada; si no se puede, se avisará de ello.</p>
               )}
               <p className="hint">
                 La lista definitiva la calcula el sistema al mover y queda en el historial.
-                {paso ? " Si prefiere el paso normal, rellene sus datos." : ""}
+                {paso?.campos.length ? " Si prefiere el paso normal, rellene sus datos." : ""}
               </p>
             </div>
           </div>

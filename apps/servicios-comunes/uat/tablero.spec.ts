@@ -1024,7 +1024,9 @@ caso("UAT-44", async ({ browser }) => {
   await expect(libre).toContainText("La versión desplegada.");
   await captura(admin, "UAT-44", "-g-sin-version");
   await mover.click();
-  await expect(admin.getByText(/^DES-\d+ está ahora en «Para prueba»\. Se ha movido/)).toBeVisible();
+  await expect(
+    admin.getByText(/^DES-\d+ está ahora en «Para prueba»\. Se ha movido/),
+  ).toBeVisible();
   expect(columnaDe(id5)).toBe("prueba");
 
   // Otra persona se adelanta: se enseña su motivo, se refresca el tablero y no cambia nada.
