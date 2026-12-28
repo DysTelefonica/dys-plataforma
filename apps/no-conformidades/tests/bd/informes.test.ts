@@ -56,7 +56,7 @@ beforeAll(async () => {
     vehiculo = 'Vehículo de la 16' WHERE idnoconformidad = 16`.execute(bd.db);
   await sql`INSERT INTO noconformidades_legacy.tbncaccionesrealizadas
     (idaccionrealizada, idaccioncorrectiva, naccion, accionrealizada, fechainicio, fechafinprevista)
-    SELECT 512, 51, 2, 'Otra tarea', fechainicio, fechafinprevista - 40
+    SELECT 512, 51, 2, 'Otra tarea', fechainicio, fechafinprevista - interval '40 days'
     FROM noconformidades_legacy.tbncaccionesrealizadas WHERE idaccionrealizada = 511`.execute(
     bd.db,
   );
