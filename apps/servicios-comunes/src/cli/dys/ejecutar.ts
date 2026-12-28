@@ -3,6 +3,7 @@ import { writeFile } from "node:fs/promises";
 import type { Orden } from "../../shared/ordenes.js";
 import { problemaDireccion } from "../entorno.js";
 import { imprimible, jsonImprimible, parecidos } from "../texto.js";
+import { actualizar as actualizarDys, comprobarInstalado } from "./actualizar.js";
 import { ErrorAlmacen } from "./almacen-windows.js";
 import { leerArgumentos } from "./argumentos.js";
 import { conJson, repetir, unir, valor } from "./comando.js";
@@ -18,6 +19,7 @@ import {
   siguientesDe,
 } from "./consulta.js";
 import { ErrorDys } from "./errores.js";
+import { desinstalar, instalar } from "./instalar.js";
 import { Conexion, FORMA_TOKEN, redactar } from "./red.js";
 import { externo, linea, plural, presentar } from "./salida.js";
 import {
@@ -26,9 +28,10 @@ import {
   avisosDe,
   leerOrdenes,
   leerYo,
+  PROPIAS,
   type Yo,
 } from "./servidor.js";
-import { type Credencial, type EntornoDys, VERSION_DYS } from "./tipos.js";
+import { type Credencial, type EntornoDys, type Resultado, VERSION_DYS } from "./tipos.js";
 
 /*
  * Punto de entrada de `dys`, sin tocar `process`: recibe los argumentos y el entorno y devuelve el código de
@@ -37,7 +40,6 @@ import { type Credencial, type EntornoDys, VERSION_DYS } from "./tipos.js";
  * `--json`, lo mismo en datos: `{ ok, datos, siguiente, avisos }` o `{ ok: false, error, siguiente }`.
  */
 
-type Resultado = { datos: unknown; texto: string[]; siguiente: string[]; avisos: string[] };
 type Contexto = {
   env: EntornoDys;
   secretos: string[];
@@ -52,6 +54,9 @@ const AYUDA = [
   "  dys                                          quién es usted, qué aplicaciones tiene y por dónde seguir",
   "  dys entrar <dirección>                       guarda su token (se pide sin mostrarlo, en una ventana suya)",
   "  dys salir                                    quita el token de este equipo",
+  "  dys instalar                                 (Windows) lo instala: `node dys.cjs instalar` con el fichero descargado de la Lanzadera",
+  "  dys actualizar                               lo cambia por la versión nueva de la Lanzadera, si la hay",
+  "  dys desinstalar                              quita dys de este equipo y de su Path (el token se quita con `dys salir`)",
   "  dys <aplicacion>                             las órdenes de esa aplicación",
   "  dys <aplicacion> <orden> [--dato valor …]    hace una consulta",
   "  dys <aplicacion> <orden> --ayuda             los datos que lleva esa orden",
@@ -63,6 +68,7 @@ const AYUDA = [
   "  --ayuda, --version",
   "",
   "Por ahora dys solo consulta. Nunca escriba el token en una orden: solo en `dys entrar`.",
+  "dys no se actualiza solo: avisa, y usted decide cuándo ejecutar `dys actualizar`.",
 ];
 
 const ENTRAR = "dys entrar <dirección>";
@@ -348,19 +354,28 @@ async function salir(ctx: Contexto): Promise<Resultado> {
   };
 }
 
+/** `instalar`: lo que sigue depende de si ya entró, que se mira sin llamar a nadie. */
+async function instalarDys(ctx: Contexto): Promise<Resultado> {
+  const entrado = ctx.env.instalador
+    ? (await ctx.env.almacen.leer().catch(() => undefined)) !== undefined
+    : false;
+  return instalar(ctx.env, entrado);
+}
+
+/** `actualizar`: usa solo la dirección guardada al entrar; el token no llega a la descarga. */
+async function actualizarPrograma(ctx: Contexto): Promise<Resultado> {
+  comprobarInstalado(ctx.env);
+  const c = await conectar(ctx);
+  return actualizarDys(ctx.env, c.direccion);
+}
+
 /* ---- una aplicación y sus órdenes ---- */
 
 function desconocida(clave: string, apps: readonly Aplicacion[]): ErrorDys {
-  const candidatas = [...apps.map((a) => a.clave), "entrar", "salir"];
+  const candidatas = [...apps.map((a) => a.clave), ...PROPIAS];
   const parecido = parecidos(clave, candidatas)[0];
   const siguiente =
-    parecido === undefined
-      ? ["dys"]
-      : parecido === "entrar"
-        ? [ENTRAR]
-        : parecido === "salir"
-          ? ["dys salir"]
-          : [`dys ${parecido}`];
+    parecido === undefined ? ["dys"] : parecido === "entrar" ? [ENTRAR] : [`dys ${parecido}`];
   return new ErrorDys(
     "aplicacion_desconocida",
     `No conozco ${externo(clave, 40)}.${parecido ? ` ¿Quería decir ${externo(parecido)}?` : ""}`,
@@ -589,7 +604,7 @@ export async function ejecutar(argv: readonly string[], exterior: EntornoDys): P
       });
       return 0;
     }
-    const global = primera === undefined || primera === "entrar" || primera === "salir";
+    const global = primera === undefined || PROPIAS.includes(primera);
     if (ctx.a.ayuda && global) {
       imprimir(ctx, {
         datos: { ayuda: AYUDA.join("\n") },
@@ -606,6 +621,16 @@ export async function ejecutar(argv: readonly string[], exterior: EntornoDys): P
     } else if (primera === "salir") {
       if (segunda !== undefined) throw sobraAlgo(segunda);
       imprimir(ctx, await salir(ctx));
+    } else if (primera === "instalar" || primera === "actualizar" || primera === "desinstalar") {
+      if (segunda !== undefined) throw sobraAlgo(segunda);
+      imprimir(
+        ctx,
+        primera === "instalar"
+          ? await instalarDys(ctx)
+          : primera === "actualizar"
+            ? await actualizarPrograma(ctx)
+            : await desinstalar(ctx.env),
+      );
     } else {
       if (tercera !== undefined || sobran.length > 0) throw sobraAlgo(tercera ?? "");
       imprimir(ctx, await aplicacion(ctx, primera, segunda));

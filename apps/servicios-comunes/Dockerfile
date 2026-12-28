@@ -27,6 +27,7 @@ COPY paquetes/identidad paquetes/identidad
 COPY apps/servicios-comunes apps/servicios-comunes
 RUN pnpm --filter servicios-comunes build
 # El CLI de las IA (un solo fichero para Node) sale en dist/cli/desarrollo.cjs; esbuild es una dependencia declarada.
+# El mismo paso genera dist/cli/dys.cjs y su dist/cli/version.json (versión y sha256), que el servidor publica.
 RUN pnpm --filter servicios-comunes cli:build
 
 FROM base AS prod-deps
@@ -50,7 +51,8 @@ COPY --from=prod-deps /app/paquetes/identidad/node_modules /app/paquetes/identid
 COPY --from=build /app/paquetes/identidad/package.json /app/paquetes/identidad/package.json
 COPY --from=build /app/paquetes/identidad/dist /app/paquetes/identidad/dist
 # `dist` lleva también el CLI de clientes de las máquinas (`node dist/server/clientes-cli.js <orden>`) y el CLI
-# `desarrollo` de las IA, ya empaquetado (`dist/cli/desarrollo.cjs`).
+# `desarrollo` de las IA, ya empaquetado (`dist/cli/desarrollo.cjs`), y `dys` con su `version.json`: el servidor
+# solo publica estos dos últimos, en `/descargas/dys/` (`/desarrollo/descargas/dys/` tras la puerta).
 COPY --from=build /app/apps/servicios-comunes/dist ./dist
 # Los catálogos de funciones se leen al arrancar.
 COPY apps/servicios-comunes/catalogo ./catalogo
