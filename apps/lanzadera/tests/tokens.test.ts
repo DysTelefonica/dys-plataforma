@@ -687,6 +687,16 @@ describe("S8: retirar", () => {
   const retirar = (headers: Cabeceras, id: number | string) =>
     post(`/api/tokens/${id}/retirar`, headers);
 
+  it("uno ya caducado se queda como está, sin error y sin anotarlo", async () => {
+    const { id } = await creado(lucia, LUCIA, { dias: 30 });
+    const antes = { filas: await filas(), auditoria: await auditoria() };
+    ahora = new Date(ahora.getTime() + 31 * 86_400_000);
+    lucia = await sesionDe(app, LUCIA);
+    expect((await retirar(lucia, id)).statusCode).toBe(204);
+    expect(await filas()).toEqual(antes.filas);
+    expect(await auditoria()).toEqual(antes.auditoria);
+  });
+
   it("lo retira su dueño, y repetirlo no es un error ni cambia nada", async () => {
     const { id } = await creado();
     const otro = await creado();

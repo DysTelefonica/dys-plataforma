@@ -151,7 +151,7 @@ type DatosRetirada = {
 };
 
 /**
- * Retira el token si sigue vivo y lo anota. Retirar uno ya retirado no hace nada. Se llama con la fila del token
+ * Retira el token si sigue vivo y lo anota. Retirar uno ya retirado o caducado no hace nada. Se llama con la fila del token
  * bloqueada. La fila nunca se borra.
  */
 export async function retirarToken(
@@ -164,6 +164,7 @@ export async function retirarToken(
     .set({ retirado_en: datos.ahora, retirado_por: datos.actorId })
     .where("id", "=", tokenId)
     .where("retirado_en", "is", null)
+    .where("caduca_en", ">", datos.ahora)
     .returning(["id", "ambitos", "caduca_en"])
     .executeTakeFirst();
   if (token) await anotarRetirada(trx, token, datos);
@@ -183,6 +184,7 @@ export async function retirarTokensDe(
     .set({ retirado_en: datos.ahora, retirado_por: datos.actorId })
     .where("usuario_id", "=", usuarioId)
     .where("retirado_en", "is", null)
+    .where("caduca_en", ">", datos.ahora)
     .returning(["id", "ambitos", "caduca_en"])
     .execute();
   for (const token of retirados.sort((a, b) => a.id - b.id)) {

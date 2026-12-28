@@ -224,6 +224,30 @@ describe("al desactivarla desde la web", () => {
     expect((await app.inject({ url: "/api/tokens", headers: lucia })).json().tokens).toEqual([]);
   });
 
+  it("si a la vez cambia su contraseña, las dos cosas acaban: bloquean en el mismo orden", async () => {
+    const id = await luciaId();
+    let desactivando: ReturnType<typeof guardarActivacion> | undefined;
+    await conBd((db) =>
+      db.transaction().execute(async (trx) => {
+        // Lo que hace quien cambia su contraseña: su fila y, después, sus sesiones.
+        await trx.selectFrom("usuarios").select("id").where("id", "=", id).forUpdate().execute();
+        desactivando = guardarActivacion(marta, id, false);
+        await vi.waitFor(
+          async () => {
+            await sql`SELECT pg_stat_clear_snapshot()`.execute(trx);
+            const { rows } = await sql`SELECT 1 FROM pg_stat_activity
+              WHERE datname = current_database() AND wait_event_type = 'Lock'
+                AND query ILIKE '%usuarios%for update%'`.execute(trx);
+            expect(rows).toHaveLength(1);
+          },
+          { timeout: 4000, interval: 50 },
+        );
+        await trx.deleteFrom("sesiones").where("usuario_id", "=", id).execute();
+      }),
+    );
+    expect((await desactivando)?.statusCode).toBe(200);
+  });
+
   it("si la desactivan justo mientras crea uno, no se crea", async () => {
     let creando: Promise<Awaited<ReturnType<FastifyInstance["inject"]>>> | undefined;
     await conBd((db) =>
@@ -255,7 +279,8 @@ describe("al desactivarla desde la web", () => {
             // Dentro de una transacción, la actividad es una foto fija: hay que pedir otra.
             await sql`SELECT pg_stat_clear_snapshot()`.execute(trx);
             const { rows } = await sql`SELECT 1 FROM pg_stat_activity
-              WHERE datname = current_database() AND wait_event_type = 'Lock'`.execute(trx);
+              WHERE datname = current_database() AND wait_event_type = 'Lock'
+                AND query ILIKE '%usuarios%for update%'`.execute(trx);
             expect(rows).toHaveLength(1);
           },
           { timeout: 4000, interval: 50 },

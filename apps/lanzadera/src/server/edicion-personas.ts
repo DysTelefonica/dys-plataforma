@@ -263,6 +263,14 @@ export async function editarPersona(
     if (nuevo.activado) {
       await anotar("persona_activada", { activa: true });
     } else {
+      // Su fila, antes que sus sesiones: es el orden de quien cambia su contraseña o crea un token a la vez, y así ninguno
+      // de los dos espera al otro para siempre.
+      await trx
+        .selectFrom("usuarios")
+        .select("id")
+        .where("id", "=", p.sujetoId)
+        .forUpdate()
+        .execute();
       // Sin sesiones abiertas no puede seguir usando lo que ya tenía abierto.
       const { numDeletedRows } = await trx
         .deleteFrom("sesiones")
@@ -272,13 +280,7 @@ export async function editarPersona(
         activa: false,
         sesionesCerradas: Number(numDeletedRows),
       });
-      // Sus tokens dejan de valer con ella; reactivarla no los devuelve. Con su fila bloqueada, un alta a la vez los ve.
-      await trx
-        .selectFrom("usuarios")
-        .select("id")
-        .where("id", "=", p.sujetoId)
-        .forUpdate()
-        .execute();
+      // Sus tokens dejan de valer con ella; reactivarla no los devuelve.
       await retirarTokensDe(trx, p.sujetoId, {
         ahora: p.momento,
         actorId: p.actorId,
