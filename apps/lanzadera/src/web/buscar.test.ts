@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anuncioDeResultados, filtrarPorNombre, normalizar } from "./buscar";
+import { anuncioDeAplicaciones, anuncioDeResultados, filtrarPorNombre, normalizar } from "./buscar";
 
 const personas = [
   { id: 1, nombre: "Ángela Núñez Prueba" },
@@ -54,5 +54,21 @@ describe("anuncioDeResultados", () => {
 
   it("sin resultados lo dice con claridad y repite lo buscado", () => {
     expect(anuncioDeResultados(0, " zzz ")).toBe("Ninguna persona coincide con «zzz».");
+  });
+});
+
+describe("anuncioDeAplicaciones", () => {
+  it("con el campo vacío cuenta todas las aplicaciones", () => {
+    expect(anuncioDeAplicaciones(12, "")).toBe("12 aplicaciones.");
+    expect(anuncioDeAplicaciones(1, "")).toBe("1 aplicación.");
+  });
+
+  it("con texto cuenta las encontradas", () => {
+    expect(anuncioDeAplicaciones(3, "exp")).toBe("3 aplicaciones encontradas.");
+    expect(anuncioDeAplicaciones(1, "exp")).toBe("1 aplicación encontrada.");
+  });
+
+  it("sin resultados lo dice con claridad y repite lo buscado", () => {
+    expect(anuncioDeAplicaciones(0, " zzz ")).toBe("Ninguna aplicación coincide con «zzz».");
   });
 });

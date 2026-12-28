@@ -1,3 +1,9 @@
+import {
+  aplicacionesAdminSchema,
+  type FichaAplicacion,
+  fichaAplicacionSchema,
+  type ResumenAplicacion,
+} from "../shared/aplicaciones";
 import { type Me, meSchema } from "../shared/auth";
 import {
   type AltaPersona,
@@ -102,6 +108,15 @@ export async function fetchFicha(personaId: number): Promise<FichaPersona> {
   return fichaPersonaSchema.parse(
     await (await enviar(`/api/admin/personas/${personaId}/ficha`)).json(),
   );
+}
+
+export async function fetchAplicaciones(): Promise<ResumenAplicacion[]> {
+  return aplicacionesAdminSchema.parse(await (await enviar("/api/admin/aplicaciones")).json())
+    .aplicaciones;
+}
+
+export async function fetchAplicacion(id: number): Promise<FichaAplicacion> {
+  return fichaAplicacionSchema.parse(await (await enviar(`/api/admin/aplicaciones/${id}`)).json());
 }
 
 export async function fetchPerfil(): Promise<Perfil> {
