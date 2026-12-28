@@ -446,3 +446,42 @@ describe("migración 0008: la cuenta de quien propuso la tarea", () => {
     }
   });
 });
+
+describe("migración 0009: editar", () => {
+  const movimiento = (tarea: number, tipo: string) =>
+    sql`INSERT INTO desarrollo.movimientos (tarea_id, momento, autor, tipo, texto)
+        VALUES (${tarea}, now(), 'A', ${tipo}, 'x')`.execute(bd.db);
+
+  it("el historial admite el tipo «editar», conserva los de antes y sigue rechazando los que no existen", async () => {
+    const id = (await insertarTarea()).rows[0]?.id as number;
+    for (const tipo of ["editar", "recolocar", "retirar_pantallazo", "alta", "personas"]) {
+      await expect(movimiento(id, tipo), tipo).resolves.toBeDefined();
+    }
+    await expect(movimiento(id, "editar_todo")).rejects.toThrow(/movimientos_tipo_valido/);
+  });
+
+  it("down (solo en test) quita el tipo y los movimientos de ese tipo, y up lo rehace", async () => {
+    const id = (await insertarTarea()).rows[0]?.id as number;
+    await movimiento(id, "editar");
+    await movimiento(id, "recolocar");
+    const migrator = crearMigrator(bd.db);
+    expect((await migrator.migrateTo("0008_autor_cuenta")).error).toBeUndefined();
+    await expect(movimiento(id, "editar")).rejects.toThrow(/movimientos_tipo_valido/);
+    const { rows } = await sql<{ tipo: string }>`
+      SELECT tipo FROM desarrollo.movimientos WHERE tarea_id = ${id}`.execute(bd.db);
+    expect(rows).toEqual([{ tipo: "recolocar" }]);
+    expect((await migrator.migrateToLatest()).error).toBeUndefined();
+    await expect(movimiento(id, "editar")).resolves.toBeDefined();
+  });
+
+  it("down se niega fuera de development y test", async () => {
+    const previo = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      const { down } = await import("../src/server/migrations/0009_editar.js");
+      await expect(down(bd.db as Kysely<unknown>)).rejects.toThrow(/development y test/);
+    } finally {
+      process.env.NODE_ENV = previo;
+    }
+  });
+});

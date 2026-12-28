@@ -1,5 +1,6 @@
 import {
   MOTIVO_MAX,
+  PANTALLA_MAX,
   REPOSITORIO,
   type ResultadoFicha,
   sinInvisibles,
@@ -66,6 +67,28 @@ export function validarNuevaTarea(e: NuevaTareaEntrada) {
   );
   if (v.solicitantes.length === 0) errores.solicitantes = ERROR_SIN_SOLICITANTE;
   return resultado(v, errores, ["aplicacion", "solicitantes", "titulo", "descripcion"] as const);
+}
+
+export type EdicionEntrada = { titulo: string; descripcion: string; pantalla: string };
+/** Los mismos límites que al crear la tarea; la pantalla puede quedar vacía. */
+export function validarEdicion(e: EdicionEntrada) {
+  const v = {
+    titulo: e.titulo.trim(),
+    descripcion: e.descripcion.trim(),
+    pantalla: e.pantalla.trim(),
+  };
+  const errores: Partial<Record<"titulo" | "descripcion" | "pantalla", string>> = {};
+  errores.titulo = textoObligatorio(v.titulo, TITULO_MAX, "Escriba un título.", "El título");
+  errores.descripcion = textoObligatorio(
+    v.descripcion,
+    TEXTO_MAX,
+    "Escriba la descripción.",
+    "La descripción",
+  );
+  errores.pantalla = conControl(v.pantalla)
+    ? SIN_CONTROL
+    : largo(v.pantalla, PANTALLA_MAX, "La pantalla");
+  return resultado(v, errores, ["titulo", "descripcion", "pantalla"] as const);
 }
 
 export type FichaEntrada = { resultado: ResultadoFicha | ""; probado: string; mal: string };

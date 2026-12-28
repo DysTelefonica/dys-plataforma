@@ -65,6 +65,15 @@ export function quienPrueba(
     ? `La prueba quien la propuso: ${t.autor}.`
     : "La prueba la hace la administración general.";
 }
+/**
+ * Editar el título, la descripción y la pantalla: quien propuso la tarea, solo en «Propuestas»; la administración
+ * general, en cualquier columna menos las finales. Con la suplantación vale la persona suplantada. El servidor lo
+ * vuelve a decidir.
+ */
+export const puedeEditarTarea = (c: Capacidades, t: Ref & Pick<ResumenTarea, "esMia">) =>
+  c.puedeEscribir &&
+  t.aplicacionActiva &&
+  (c.papel === "admin" ? !esColumnaFinal(t.columna) : t.columna === "backlog" && t.esMia);
 /** Solicitantes y resolutores los cambia la administración en cualquier columna. */
 export const puedeCambiarPersonas = (c: Capacidades, t: Pick<ResumenTarea, "aplicacionActiva">) =>
   c.puedeAdministrar && t.aplicacionActiva;

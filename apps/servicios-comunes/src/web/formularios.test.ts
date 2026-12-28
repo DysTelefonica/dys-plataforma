@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   validarCambioFecha,
   validarComentario,
+  validarEdicion,
   validarEnlace,
   validarEnlaceOlvidado,
   validarFicha,
@@ -10,6 +11,43 @@ import {
   validarNuevaTarea,
   validarPlanificar,
 } from "./formularios";
+
+describe("editar la propuesta", () => {
+  it("limpia los espacios y deja la pantalla vacía si se quiere", () => {
+    expect(validarEdicion({ titulo: " T ", descripcion: " D ", pantalla: "  " })).toEqual({
+      ok: true,
+      valor: { titulo: "T", descripcion: "D", pantalla: "" },
+    });
+  });
+
+  it("pide título y descripción, respeta los máximos de crear y rechaza lo que el servidor rechaza", () => {
+    const r = validarEdicion({ titulo: "", descripcion: " ", pantalla: "p".repeat(201) });
+    expect(r).toMatchObject({ ok: false, primero: "titulo" });
+    expect(!r.ok && r.errores).toEqual({
+      titulo: "Escriba un título.",
+      descripcion: "Escriba la descripción.",
+      pantalla: "La pantalla admite como máximo 200 caracteres.",
+    });
+    const largo = validarEdicion({
+      titulo: "t".repeat(201),
+      descripcion: "d".repeat(5001),
+      pantalla: "",
+    });
+    expect(!largo.ok && largo.errores).toEqual({
+      titulo: "El título admite como máximo 200 caracteres.",
+      descripcion: "La descripción admite como máximo 5000 caracteres.",
+    });
+    const invisible = validarEdicion({
+      titulo: "a\u202Eb",
+      descripcion: "d",
+      pantalla: "p\u200Bq",
+    });
+    expect(!invisible.ok && invisible.errores).toEqual({
+      titulo: "Hay un carácter que no se puede guardar. Quítelo e inténtelo de nuevo.",
+      pantalla: "Hay un carácter que no se puede guardar. Quítelo e inténtelo de nuevo.",
+    });
+  });
+});
 
 describe("ficha de prueba", () => {
   it("no hay resultado preseleccionado: sin elegir es un error", () => {

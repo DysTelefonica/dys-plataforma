@@ -285,7 +285,7 @@ export const REGLAS: string[] = [
 export const NO_EXISTEN: string[] = [
   "Aprobar o rechazar una tarea. Solo personas —quien la propuso con su cuenta o la administración general; las tareas dadas de alta por una IA, solo la administración—, enviando la ficha de prueba en la pantalla.",
   "Borrar una tarea. Una propuesta que no se hará se descarta (`descartar`).",
-  "Editar el título o la descripción. Se comenta (`comentar`) o se crea otra tarea.",
+  "Editar el título, la descripción o la pantalla: solo una persona, desde la pantalla (quien propuso la tarea mientras está en «Propuestas», o la administración general). Una máquina recibe 403, sean cuales sean sus alcances. Se comenta (`comentar`) o se crea otra tarea.",
   "Deshacer un descarte, o mover una tarea a una columna cualquiera: solo una persona administradora general, desde la pantalla y avisando de lo que falta. Una máquina recibe 403, sean cuales sean sus alcances. Si la aprueba así, sin ficha de prueba, sale como «aprobada por administración, sin ficha».",
   "Cambiar los alcances de tu cliente o crear clientes. Lo hace quien opera el servidor.",
   "Añadir una issue o PR olvidada a una ronda ya cerrada: solo una persona administradora general, desde la pantalla y con motivo (queda marcada como añadida después). Una máquina recibe 403, sean cuales sean sus alcances.",

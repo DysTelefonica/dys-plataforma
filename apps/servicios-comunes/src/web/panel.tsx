@@ -16,6 +16,7 @@ import { ETIQUETA_APROBADA_SIN_FICHA, pantallazos, ultimoRechazoVisible } from "
 import { CANCELADA, useContexto } from "./contexto";
 import { Dialogo } from "./dialogo";
 import {
+  DialogoEditar,
   DialogoEnlace,
   DialogoEnlaceOlvidado,
   DialogoFecha,
@@ -34,6 +35,7 @@ import {
   puedeAnadirAPropuesta,
   puedeAnadirOlvidado,
   puedeCambiarPersonas,
+  puedeEditarTarea,
   puedeEnlazar,
   puedeEscribirEn,
   puedeMover,
@@ -175,6 +177,12 @@ function CabeceraPanel({ tarea: t }: { tarea: ResumenTarea }) {
         <dd>{t.solicitantes.join(", ")}</dd>
         <dt>Resuelve</dt>
         <dd>{t.resolutores.length ? t.resolutores.join(", ") : "Sin asignar"}</dd>
+        {t.pantalla && (
+          <>
+            <dt>Pantalla</dt>
+            <dd>{t.pantalla}</dd>
+          </>
+        )}
         {alta && (
           <>
             <dt>Dada de alta por</dt>
@@ -221,7 +229,7 @@ function CuerpoDetalle({
 }) {
   const { caps, pendientes, reintentarSubida, reintentando } = useContexto();
   const [dialogo, setDialogo] = useState<
-    | { tipo: "fecha" | "enlace" | "personas" }
+    | { tipo: "fecha" | "enlace" | "personas" | "editar" }
     | { tipo: "quitar"; vinculo: Vinculo; ronda: number }
     | { tipo: "olvidado"; ronda: number }
     | null
@@ -240,6 +248,13 @@ function CuerpoDetalle({
         <div>
           <button type="button" className="btn pri" onClick={onFicha}>
             Probar: enviar la ficha
+          </button>
+        </div>
+      )}
+      {puedeEditarTarea(caps, t) && (
+        <div>
+          <button type="button" className="btn" onClick={() => setDialogo({ tipo: "editar" })}>
+            Editar la propuesta…
           </button>
         </div>
       )}
@@ -434,13 +449,18 @@ function CuerpoDetalle({
               {m.actor && <span className="sub"> (actuando: {m.actor})</span>}
               <span className="sub"> · {fechaCorta(m.momento)}</span>
               <br />
-              {describirMovimiento(m)}
+              {m.tipo === "editar" ? (
+                <div className="tl-prev">{describirMovimiento(m)}</div>
+              ) : (
+                describirMovimiento(m)
+              )}
             </li>
           ))}
         </ol>
       </Seccion>
       {dialogo?.tipo === "fecha" && <DialogoFecha tarea={t} onCerrar={() => setDialogo(null)} />}
       {dialogo?.tipo === "enlace" && <DialogoEnlace tarea={t} onCerrar={() => setDialogo(null)} />}
+      {dialogo?.tipo === "editar" && <DialogoEditar tarea={t} onCerrar={() => setDialogo(null)} />}
       {dialogo?.tipo === "personas" && (
         <DialogoPersonas tarea={t} todas={todas} onCerrar={() => setDialogo(null)} />
       )}

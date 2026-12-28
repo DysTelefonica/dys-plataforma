@@ -8,6 +8,7 @@ import * as m0005 from "./migrations/0005_retirar_pantallazo.js";
 import * as m0006 from "./migrations/0006_respuestas_quitadas.js";
 import * as m0007 from "./migrations/0007_recolocar.js";
 import * as m0008 from "./migrations/0008_autor_cuenta.js";
+import * as m0009 from "./migrations/0009_editar.js";
 
 /** Esquema del PostgreSQL común que es de esta aplicación; es el único que toca. */
 export const ESQUEMA = "desarrollo";
@@ -21,6 +22,7 @@ const migraciones: Record<string, Migration> = {
   "0006_respuestas_quitadas": m0006,
   "0007_recolocar": m0007,
   "0008_autor_cuenta": m0008,
+  "0009_editar": m0009,
 };
 
 /** Las migraciones y su registro (`desarrollo.kysely_migration`) viven solo en el esquema propio. */

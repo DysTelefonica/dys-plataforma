@@ -9,6 +9,7 @@ import {
   consultaVinculosSchema,
   descartarSchema,
   ETIQUETA_COLUMNA,
+  editarTareaSchema,
   fechasSchema,
   fichaSchema,
   moverSchema,
@@ -37,6 +38,7 @@ import {
   detalleDe,
   escribir,
   exigir,
+  exigirEdicion,
   exigirFicha,
   exigirGlobal,
   listar,
@@ -116,6 +118,19 @@ const contarVinculos = async (
   );
 const contarPrs = (db: Kysely<Database> | Trx, tareaId: number, ronda: number) =>
   contarVinculos(db, tareaId, ronda, "pr");
+
+/** Los textos que se pueden editar: su campo, cómo se nombra en una frase y cómo se rotula lo de antes en el historial. */
+const CAMPOS_EDITABLES = [
+  { campo: "titulo", nombre: "el título", rotulo: "Título anterior" },
+  { campo: "descripcion", nombre: "la descripción", rotulo: "Descripción anterior" },
+  { campo: "pantalla", nombre: "la pantalla", rotulo: "Pantalla anterior" },
+] as const;
+
+/** «el título», «el título y la pantalla», «el título, la descripción y la pantalla». */
+const enumerar = (nombres: readonly string[]): string =>
+  nombres.length < 2
+    ? nombres.join("")
+    : `${nombres.slice(0, -1).join(", ")} y ${nombres[nombres.length - 1]}`;
 
 /** Los nombres de una lista, para el historial: «Ana, Luis» o «nadie». */
 const listaDe = (nombres: readonly string[]): string =>
@@ -214,6 +229,7 @@ export async function registrarTablero(t: Tablero): Promise<void> {
       const tarea = await cargarTarea(t.db, actor, id);
       exigir(actor, accion, tarea.aplicacion);
       if (accion === "enviarFicha") exigirFicha(actor, tarea);
+      if (accion === "editar") exigirEdicion(actor, tarea);
       return { id, actor, tarea };
     }
 
@@ -346,6 +362,45 @@ export async function registrarTablero(t: Tablero): Promise<void> {
           texto: `${texto.join(" ")} Motivo: ${cuerpo.motivo}`,
         });
         return {};
+      });
+    });
+
+    /**
+     * Edita el título, la descripción y la pantalla. `antes` es lo que vio quien edita: si otra persona ha cambiado alguno de
+     * esos textos, 409 y no se pisa nada (un comentario o un pantallazo añadidos no cuentan). El movimiento guarda, rotulado y
+     * entero, lo de antes de cada texto que cambia.
+     */
+    sub.put("/api/tareas/:id", { config: { maquina: false } }, async (request) => {
+      const { id, actor } = await preparar(request, "editar");
+      const cuerpo = parsear(editarTareaSchema, request.body);
+      return escribir(t, request, id, "tarea.editar", async (trx, tarea, momento) => {
+        // Con la fila bloqueada: la columna y la persona pueden haber cambiado desde la primera comprobación.
+        exigirEdicion(actor, tarea);
+        const actual = await trx
+          .selectFrom("desarrollo.tareas")
+          .select(["titulo", "descripcion", "pantalla"])
+          .where("id", "=", id)
+          .executeTakeFirstOrThrow();
+        const ajenos = CAMPOS_EDITABLES.filter((c) => actual[c.campo] !== cuerpo.antes[c.campo]);
+        if (ajenos.length > 0) {
+          throw new Rechazo(
+            409,
+            `Otra persona ha cambiado ${enumerar(ajenos.map((c) => c.nombre))} mientras usted editaba. Vuelva a abrir la edición para ver el texto actual.`,
+          );
+        }
+        const cambiados = CAMPOS_EDITABLES.filter((c) => actual[c.campo] !== cuerpo[c.campo]);
+        await tocar(
+          trx,
+          id,
+          momento,
+          Object.fromEntries(cambiados.map((c) => [c.campo, cuerpo[c.campo]])),
+        );
+        await anotar(trx, id, actor, momento, {
+          tipo: "editar",
+          texto: cambiados.map((c) => `${c.rotulo}: ${actual[c.campo] || "(vacía)"}`).join("\n"),
+        });
+        // La auditoría no lleva textos: solo cuáles han cambiado.
+        return Object.fromEntries(CAMPOS_EDITABLES.map((c) => [c.campo, cambiados.includes(c)]));
       });
     });
 
