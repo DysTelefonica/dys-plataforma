@@ -550,7 +550,13 @@ describe("errores del token", () => {
   it("una orden que declara un dato con el nombre de una opción de `dys` se descarta", async () => {
     for (const nombre of ["help", "json", "guardar"]) {
       const { l, fichas } = nuevo();
-      const dato = { nombre, tipo: "texto", requerido: false, donde: "consulta", ayuda: "Un dato." };
+      const dato = {
+        nombre,
+        tipo: "texto",
+        requerido: false,
+        donde: "consulta",
+        ayuda: "Un dato.",
+      };
       fichas.ordenes.push({ ...ordenFicha("con-reservada"), datos: [{ ...dato, limites: {} }] });
       const r = await correr(["fichas"], l);
       expect(r.codigo, nombre).toBe(0);
