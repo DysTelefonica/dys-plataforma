@@ -23,6 +23,7 @@ import { responderError } from "./errores.js";
 import { crearResolverIdentidad } from "./identidad.js";
 import { userContextFromIdentity } from "./logging-identidad.js";
 import { crearEntradaMaquina, type OpcionesMaquinas } from "./maquinas.js";
+import { registrarOrdenes } from "./ordenes.js";
 import { registrarCatalogos } from "./rutas-catalogo.js";
 import { registrarMe } from "./rutas-me.js";
 import { RUTA_FICHA, registrarTablero } from "./rutas-tareas.js";
@@ -139,6 +140,7 @@ export async function buildApp(
 
   app.get("/api/healthz", async (): Promise<Health> => ({ status: "ok", commit: config.commit }));
   registrarMe(app, config.aplicaciones, config.datosRealesPermitidos);
+  registrarOrdenes(app, config.aplicaciones, [...catalogos.keys()]);
   entradaMaquina.registrarRutas();
   await registrarCatalogos(app, baseDatos, catalogos, reloj);
 
