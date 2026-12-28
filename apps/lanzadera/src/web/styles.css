@@ -715,7 +715,15 @@ button.nv {
 @media (min-width: 1280px) {
   .acciones {
     flex-wrap: nowrap;
-    gap: 6px;
+    gap: 4px;
+  }
+  /* Telefónica Sans es más ancha: con el icono pequeño y más cerca del texto, los cuatro botones caben también a 1280. */
+  .acciones .btn {
+    gap: 4px;
+  }
+  .acciones .btn .ic {
+    width: 16px;
+    height: 16px;
   }
 }
 @media (max-width: 900px) {
@@ -734,7 +742,7 @@ button.nv {
 }
 @media (min-width: 1280px) {
   .tbl td[data-l="Persona"] {
-    min-width: 17.5rem;
+    min-width: 18rem;
   }
 }
 /* En pantalla estrecha, la persona y su rol usan todo el ancho de la fila. */
