@@ -443,6 +443,12 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
       expect((await legacy(persona.correo)).fechabloqueo).not.toBeNull();
       expect((await guardar(persona.id, { activado: true })).statusCode).toBe(200);
       expect(await legacy(persona.correo)).toMatchObject({ activado: -1, fechabloqueo: null });
+      // Bloqueada desde Access (`activado` sigue en -1): se desbloquea en un solo paso con el mismo rol.
+      await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechabloqueo = now()
+        WHERE correousuario = ${persona.correo}`.execute(dueno);
+      expect((await datosDe(persona.id)).activado).toBe(false);
+      expect((await guardar(persona.id, { activado: true })).statusCode).toBe(200);
+      expect(await legacy(persona.correo)).toMatchObject({ activado: -1, fechabloqueo: null });
       expect((await guardar(persona.id, { telefono: null, movil: null })).statusCode).toBe(200);
       expect(await legacy(persona.correo)).toMatchObject({ telefono: null, movil: null });
 

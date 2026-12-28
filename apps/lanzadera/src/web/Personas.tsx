@@ -737,6 +737,7 @@ function FormularioDatos({
   const cambios = hayCambios(anterior, valores);
   const frases = confirmaciones(persona.nombre, anterior, valores);
   const sinReactivar = !anterior.activado && edicion.fechaBaja !== null;
+  const bloqueada = !anterior.activado && edicion.fechaBaja === null;
   // El valor guardado puede no ser de nadie de la lista: se sigue ofreciendo para no perderlo sin querer.
   const elegida = edicion.responsables.find(
     (r) => r.usuarioRed.toLowerCase() === valores.responsable.trim().toLowerCase(),
@@ -746,6 +747,15 @@ function FormularioDatos({
   return (
     <form onSubmit={enviar} noValidate>
       <div className="db">
+        {bloqueada && edicion.fechaBloqueo && (
+          <div className="note amb" role="alert" style={{ marginBottom: 14 }}>
+            <Icon nombre="alert" />
+            <div>
+              <b>Bloqueada desde el {fechaLegible(edicion.fechaBloqueo)}.</b> Esta persona no puede
+              entrar en la Lanzadera.
+            </div>
+          </div>
+        )}
         <div className="fld">
           <label htmlFor={`${id}-correo`}>Correo electrónico</label>
           <input
@@ -822,7 +832,9 @@ function FormularioDatos({
               ? "No puede cambiar su propia activación."
               : sinReactivar && edicion.fechaBaja
                 ? `Tiene fecha de baja (${fechaLegible(edicion.fechaBaja)}): no se puede reactivar desde aquí.`
-                : undefined
+                : !anterior.activado && edicion.fechaBloqueo
+                  ? "Bloqueada: marque «Sí» y guarde para desbloquearla."
+                  : undefined
           }
           onCambio={(v) => cambiar("activado", v)}
         />

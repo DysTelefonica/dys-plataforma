@@ -42,9 +42,12 @@ type Fila = {
   fechabloqueo: Date | null;
   /** La fecha de baja como «año-mes-día», para enseñarla. */
   fechabaja_texto: string | null;
+  /** La fecha de bloqueo como «año-mes-día», para enseñarla. */
+  fechabloqueo_texto: string | null;
 };
 const COLUMNAS = sql`correousuario, nombre, matricula, usuariored, telefono, movil, jefedelusuario,
-  esadministrador, activado, fechabaja, fechabloqueo, to_char(fechabaja, 'YYYY-MM-DD') AS fechabaja_texto`;
+  esadministrador, activado, fechabaja, fechabloqueo, to_char(fechabaja, 'YYYY-MM-DD') AS fechabaja_texto,
+  to_char(fechabloqueo, 'YYYY-MM-DD') AS fechabloqueo_texto`;
 
 /** Lo que se puede editar de una fila, tal como lo guarda el legacy y como se compara y se muestra. */
 export const datosDeFila = (f: Fila): DatosEditables => ({
@@ -55,7 +58,8 @@ export const datosDeFila = (f: Fila): DatosEditables => ({
   movil: sinEspacios(f.movil),
   responsable: sinEspacios(f.jefedelusuario),
   administrador: esSi(f.esadministrador),
-  activado: f.activado === -1,
+  // Access bloquea escribiendo `fechabloqueo` y puede dejar `activado` en -1: quien no puede entrar no está activada.
+  activado: filaActiva(f),
 });
 
 /**

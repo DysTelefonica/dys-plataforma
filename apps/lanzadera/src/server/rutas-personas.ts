@@ -307,6 +307,7 @@ export function registrarPersonas(
         datos: datosDeFila(fila),
         correo: fila.correousuario.trim(),
         fechaBaja: fila.fechabaja_texto,
+        fechaBloqueo: fila.fechabloqueo_texto,
         responsables: await candidatosResponsable(db, persona.email),
       };
       return reply.header("Cache-Control", "no-store").send(respuesta);

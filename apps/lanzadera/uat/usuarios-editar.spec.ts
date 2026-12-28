@@ -398,7 +398,7 @@ caso("UAT-39", async ({ browser }) => {
       `SELECT (fechabloqueo IS NOT NULL)::text || '|' || (fechabaja IS NULL)::text FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = '${p.email}'`,
     ),
   ).toBe("true|true");
-  await expect(dato(ficha, "Activado")).toHaveText("No");
+  await expect(dato(ficha, "Activado")).toHaveText(/^Bloqueada desde el \d\d\/\d\d\/\d{4}$/);
   await expect(fila(pagina, p.nombre)).toContainText("Desactivada");
   // Su sesión abierta se cierra y no puede volver a entrar.
   expect((await suya.contexto.request.get("/api/me")).status()).toBe(401);
@@ -792,5 +792,113 @@ caso("UAT-43", async ({ browser }) => {
   expect(await sobra()).toBe(0);
   expect(await movil.f.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
   await captura(pagina, "UAT-43-formulario-390");
+  await quien.dispose();
+});
+
+caso("UAT-50", async ({ browser }) => {
+  const quien = await sesionAdmin();
+  const AVISO_ACCESS =
+    "Mientras se siga usando la Lanzadera de Access, esta persona podría seguir entrando en ella desde algunos equipos";
+  const p = await conAcceso(quien, "Persona Prueba78");
+  const pagina = await paginaAdmin(browser);
+
+  // Desactivar avisa de Access; reactivar no.
+  const { ficha, f } = await abrirFormulario(pagina, p.nombre);
+  await grupo(f, "Activado").getByLabel("No").check();
+  await guardar(f).click();
+  await expect(confirmacion(pagina)).toContainText(AVISO_ACCESS);
+  await captura(pagina, "UAT-50-aviso-access");
+  await siConfirmar(pagina).click();
+  await expect(f).toHaveCount(0);
+  expect(crudo(p.email)).toBe("No|0");
+  const reactivar = await modificar(pagina, ficha, p.nombre);
+  await grupo(reactivar, "Activado").getByLabel("Sí").check();
+  await guardar(reactivar).click();
+  await expect(confirmacion(pagina)).toContainText("¿Reactivar a");
+  await expect(confirmacion(pagina)).not.toContainText("Lanzadera de Access");
+  await siConfirmar(pagina).click();
+  await expect(reactivar).toHaveCount(0);
+  await ficha.getByRole("button", { name: "Cerrar" }).last().click();
+
+  // Access la bloquea escribiendo la fecha y deja «activado» a -1.
+  const q = await conAcceso(quien, "Persona Prueba79");
+  modificarFila(q.email, "activado = -1, fechabloqueo = '2029-05-03 08:15:00'");
+  expect(crudo(q.email)).toBe("No|-1");
+  const anonima = await anonimo();
+  const entrar = () =>
+    anonima.post("/api/auth/login", { data: { email: q.email, password: q.password } });
+  expect((await entrar()).status()).toBe(401);
+
+  await pagina.reload();
+  await expect(fila(pagina, q.nombre)).toContainText("Desactivada");
+  const abierta = await abrirFicha(pagina, q.nombre);
+  // La ficha dice lo mismo que la lista, y conserva la fila de la fecha de bloqueo.
+  await expect(dato(abierta, "Activado")).toHaveText("Bloqueada desde el 03/05/2029");
+  await expect(dato(abierta, "Fecha de bloqueo")).toHaveText("03/05/2029");
+  await captura(pagina, "UAT-50-ficha-bloqueada");
+  await abierta.getByRole("button", { name: "Cerrar" }).last().click();
+
+  // El aviso está arriba del formulario y a la vista al abrirlo, con pantalla ancha y estrecha.
+  const dentro = async (aviso: Locator, f: Locator) => {
+    const cuerpo = f.locator(".db");
+    const [a, c] = [await aviso.boundingBox(), await cuerpo.boundingBox()];
+    const visible = pagina.viewportSize()?.height ?? 0;
+    expect(a && c, "el aviso y el cuerpo tienen caja").toBeTruthy();
+    if (!a || !c) return;
+    expect(a.y).toBeGreaterThanOrEqual(c.y - 0.5);
+    expect(a.y + a.height).toBeLessThanOrEqual(Math.min(c.y + c.height, visible) + 0.5);
+  };
+  for (const [ancho, alto] of [
+    [1280, 900],
+    [390, 844],
+  ]) {
+    await pagina.setViewportSize({ width: ancho, height: alto });
+    const abre = await abrirFormulario(pagina, q.nombre);
+    const aviso = abre.f.getByRole("alert").filter({ hasText: "Bloqueada desde el 03/05/2029" });
+    await expect(aviso).toBeVisible();
+    await dentro(aviso, abre.f);
+    // Está antes del primer campo.
+    const [y1, y2] = [
+      (await aviso.boundingBox())?.y ?? Number.POSITIVE_INFINITY,
+      (await campo(abre.f, "Correo electrónico").boundingBox())?.y ?? 0,
+    ];
+    expect(y1).toBeLessThan(y2);
+    await captura(pagina, `UAT-50-bloqueada-${ancho}`);
+    await abre.f.getByRole("button", { name: "Cancelar" }).click();
+    await abre.ficha.getByRole("button", { name: "Cerrar" }).last().click();
+  }
+  await pagina.setViewportSize({ width: 1280, height: 900 });
+  const bloqueada = await abrirFormulario(pagina, q.nombre);
+  const activado = grupo(bloqueada.f, "Activado");
+  await expect(activado.getByLabel("No")).toBeChecked();
+  // El grupo remite a un texto corto, sin repetir el aviso.
+  await expect(activado).toHaveAccessibleDescription(/marque «Sí» y guarde para desbloquearla/i);
+  await expect(guardar(bloqueada.f)).toBeDisabled();
+
+  await activado.getByLabel("Sí").check();
+  await expect(guardar(bloqueada.f)).toBeEnabled();
+  await guardar(bloqueada.f).click();
+  await expect(confirmacion(pagina)).toContainText(`¿Reactivar a ${q.nombre}?`);
+  await expect(noConfirmar(pagina)).toBeFocused();
+  await siConfirmar(pagina).click();
+  await expect(bloqueada.f).toHaveCount(0);
+  // Activada con el valor de Access y sin fecha de bloqueo, y ya puede entrar.
+  expect(crudo(q.email)).toBe("No|-1");
+  expect(
+    sql(
+      `SELECT (fechabloqueo IS NULL)::text FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = '${q.email}'`,
+    ),
+  ).toBe("true");
+  expect((await entrar()).status()).toBe(204);
+
+  // Con fecha de baja no se desbloquea.
+  const r = await conAcceso(quien, "Persona Prueba80");
+  modificarFila(
+    r.email,
+    "activado = -1, fechabloqueo = '2029-05-03 08:15:00', fechabaja = '2029-06-01 00:00:00'",
+  );
+  const rb = await guardarApi(quien, r.id, { activado: true });
+  expect(rb.status()).toBe(409);
+  expect((await rb.json()).error).toBe(CON_BAJA);
   await quien.dispose();
 });

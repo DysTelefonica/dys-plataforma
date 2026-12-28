@@ -296,4 +296,10 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADA una administradora global, CUANDO el servidor rechaza la lista de aplicaciones o su ficha con un mensaje, ENTONCES la pantalla muestra ese mismo mensaje y no un texto genérico.",
   },
+  {
+    id: "UAT-50",
+    titulo: "Desactivar avisa de Access y se desbloquea a quien Access bloqueó",
+    criterio:
+      "DADA una administradora global, CUANDO desactiva a una persona, ENTONCES la confirmación avisa de que, mientras se siga usando la Lanzadera de Access, esa persona podría seguir entrando en ella desde algunos equipos (y la de reactivar no lo dice); y DADA una persona bloqueada desde Access (con «Activado» todavía a «Sí» en Access), CUANDO se abre su formulario, ENTONCES dice que está bloqueada y desde qué fecha, «Guardar» se activa al marcar «Sí», se pide confirmación y, en un solo paso, la persona queda activada sin fecha de bloqueo y puede entrar, cosa que antes no podía; con fecha de baja no se puede.",
+  },
 ];
