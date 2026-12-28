@@ -1,4 +1,4 @@
-// Empaqueta el CLI en un solo fichero para Node: `dist/cli/desarrollo.cjs`.
+// Empaqueta los CLI en un solo fichero cada uno para Node: `dist/cli/desarrollo.cjs` y `dist/cli/dys.cjs`.
 // Las opciones son las del bundler (esbuild) y una sola excepción, explicada abajo.
 import { build } from "esbuild";
 
@@ -22,14 +22,20 @@ const sinIdiomasDeZod = {
   },
 };
 
-await build({
-  entryPoints: ["src/cli/main.ts"],
-  bundle: true,
-  platform: "node",
-  target: "node20",
-  format: "cjs",
-  loader: { ".css": "text" },
-  outfile: "dist/cli/desarrollo.cjs",
-  logLevel: "warning",
-  plugins: [sinIdiomasDeZod],
-});
+// Las mismas opciones para los dos: solo cambian la entrada y la salida.
+for (const [entrada, salida] of [
+  ["src/cli/main.ts", "dist/cli/desarrollo.cjs"],
+  ["src/cli/dys/main.ts", "dist/cli/dys.cjs"],
+]) {
+  await build({
+    entryPoints: [entrada],
+    bundle: true,
+    platform: "node",
+    target: "node20",
+    format: "cjs",
+    loader: { ".css": "text" },
+    outfile: salida,
+    logLevel: "warning",
+    plugins: [sinIdiomasDeZod],
+  });
+}

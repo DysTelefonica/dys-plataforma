@@ -8,6 +8,7 @@ import { loadConfig } from "../../src/server/config.js";
 import { createDb, type Database } from "../../src/server/db.js";
 import { hoyEnMadrid } from "../../src/server/fechas.js";
 import { sembrar } from "../../src/server/seed-datos.js";
+import { RUTA_RESUMEN, resumenSchema } from "../../src/shared/resumen.js";
 import {
   contadorSchema,
   inicialSeguimientoSchema,
@@ -208,6 +209,63 @@ it("cada uno empieza por lo suyo; un administrador que no es de Calidad, por tod
   expect(await inicial("proyecto", CALIDAD)).toEqual({ calidad: 3 });
   expect(await inicial("auditoria", CALIDAD)).toEqual({ responsable: 3 });
   expect(await inicial("proyecto", ADMINISTRADOR)).toEqual({});
+});
+
+describe("los totales para la portada de la Lanzadera", () => {
+  const pedirResumen = async (pase: Pase) =>
+    app.inject({
+      url: RUTA_RESUMEN,
+      headers: { [CABECERA_PASE]: await firmarPase(claves, ...pase) },
+    });
+
+  it.each<[string, Pase, string[], string]>([
+    [
+      "un técnico, solo de proyecto",
+      TECNICO,
+      ["proyecto"],
+      "Las tareas y no conformidades de proyecto a su cargo.",
+    ],
+    [
+      "Calidad, lo suyo",
+      CALIDAD,
+      ["proyecto", "auditoria"],
+      "Lo que tiene a su cargo en proyecto y en auditorías.",
+    ],
+    [
+      "un administrador que no es de Calidad, todo",
+      ADMINISTRADOR,
+      ["proyecto", "auditoria"],
+      "Lo de todo el equipo en proyecto y en auditorías.",
+    ],
+  ])("es lo que enseña «Inicio»: %s", async (_quien, pase, ambitos, deQue) => {
+    let porReplanificar = 0;
+    let porRevisar = 0;
+    for (const ambito of ambitos) {
+      const suyo = inicialSeguimientoSchema.parse(await leer(`${ambito}/inicial`, pase));
+      const consulta = Object.entries({ ...suyo, estado: "PENDIENTES" })
+        .map(([clave, valor]) => `${clave}=${valor}`)
+        .join("&");
+      porReplanificar += (await leer(`${ambito}/tareas?${consulta}`, pase)).total;
+      porRevisar += (await leer(`${ambito}/revision?${consulta}`, pase)).total;
+    }
+    const res = await pedirResumen(pase);
+    expect([res.statusCode, res.headers["cache-control"]]).toEqual([200, "no-store"]);
+    const resumen = resumenSchema.strict().parse(res.json());
+    expect(resumen).toEqual({
+      pendientes: porReplanificar + porRevisar,
+      urgentes: porReplanificar,
+      detalle: `${deQue} Son urgentes las tareas que vencen hoy o ya han vencido.`,
+    });
+    expect(resumen.pendientes).toBeGreaterThan(0);
+    expect(resumen.urgentes).toBeLessThanOrEqual(resumen.pendientes);
+  });
+
+  it("quien no tiene nada, ni consta en la base, ve 0 y 0; sin permiso, 403", async () => {
+    const nueva: Pase = [{ EsUsuarioTecnico: true }, { sub: "987654", nombre: "Persona Prueba98" }];
+    expect((await pedirResumen(nueva)).json()).toMatchObject({ pendientes: 0, urgentes: 0 });
+    expect((await pedirResumen([{}, {}])).statusCode).toBe(403);
+    expect((await app.inject(RUTA_RESUMEN)).statusCode).toBe(401);
+  });
 });
 
 it("permisos y parámetros", async () => {
