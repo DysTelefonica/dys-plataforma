@@ -237,6 +237,8 @@ describe("S2 · GET /api/admin/personas/:id/ficha", () => {
     const res = await ficha(LUCIA);
     expect(res.statusCode).toBe(409);
     expect(res.json()).toEqual({ error: CORREO_REPETIDO });
+    expect(CORREO_REPETIDO).toMatch(/^El Access tiene ese correo repetido/);
+    expect(CORREO_REPETIDO).not.toContain("legacy");
   });
 
   it("sin fila en el legacy devuelve solo lo de la cuenta, como persona no activada", async () => {

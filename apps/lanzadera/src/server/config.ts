@@ -89,6 +89,29 @@ const direccionPublicaSchema = z
     return url.origin;
   });
 
+/**
+ * Quién recibe el aviso de los errores inesperados: una dirección o varias separadas por «;». Vacío o sin definir: la
+ * función está apagada. Si alguna parte no lleva «@», no vale, y el mensaje nombra la variable, nunca su valor.
+ */
+const correoErroresSchema = z
+  .string()
+  .optional()
+  .transform((valor, ctx): string | undefined => {
+    if (!valor?.trim()) return undefined;
+    const partes = valor
+      .split(";")
+      .map((d) => d.trim())
+      .filter((d) => d !== "");
+    if (partes.length === 0 || !partes.every((d) => d.includes("@"))) {
+      ctx.addIssue({
+        code: "custom",
+        message: "CORREO_ERRORES: una dirección de correo, o varias separadas por punto y coma",
+      });
+      return z.NEVER;
+    }
+    return partes.join(";");
+  });
+
 /** Minutos enteros, o el valor por defecto. Al menos 15: la última actividad se guarda con 5 minutos de margen. */
 const minutos = (porDefecto: number) =>
   z.coerce.number().int().min(15).max(1440).default(porDefecto);
@@ -114,6 +137,7 @@ const envSchema = z.object({
   /** Solo con `si` (tal cual) se envía por correo el enlace de acceso. */
   ENLACE_POR_CORREO: z.string().optional(),
   DIRECCION_PUBLICA: direccionPublicaSchema,
+  CORREO_ERRORES: correoErroresSchema,
   LOG_LEVEL: logLevelSchema,
   SERVICE_NAME: z.string().min(1).default("lanzadera-web"),
   SERVICE_ENV: z.string().min(1).optional(),
@@ -132,6 +156,8 @@ export type Config = {
   correo: AjustesCorreo;
   /** Con `ENLACE_POR_CORREO=si` y su `DIRECCION_PUBLICA`; sin definir, la función está apagada. */
   enlaceCorreo: { direccionPublica: string } | undefined;
+  /** `CORREO_ERRORES`: a quién se avisa de los errores inesperados; sin definir, la función está apagada. */
+  correoErrores: string | undefined;
   logLevel: "DEBUG" | "INFO" | "WARN" | "ERROR" | "FATAL";
   serviceName: string;
   serviceEnv: string;
@@ -172,6 +198,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       parsed.ENLACE_POR_CORREO === "si" && parsed.DIRECCION_PUBLICA
         ? { direccionPublica: parsed.DIRECCION_PUBLICA }
         : undefined,
+    correoErrores: parsed.CORREO_ERRORES,
     logLevel: parsed.LOG_LEVEL,
     serviceName: parsed.SERVICE_NAME,
     serviceEnv,

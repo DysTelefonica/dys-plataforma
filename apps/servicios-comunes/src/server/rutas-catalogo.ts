@@ -31,7 +31,8 @@ function identidadDe(request: FastifyRequest): Identidad {
   return request.identidad;
 }
 
-const entraEn = ({ permisosPorAplicacion, adminGeneral }: Identidad, clave: string) =>
+/** Si la persona entra en la aplicación `clave`: la misma regla para el catálogo y para ofrecer sus órdenes. */
+export const entraEn = ({ permisosPorAplicacion, adminGeneral }: Identidad, clave: string) =>
   tieneAcceso(permisosPorAplicacion[clave], adminGeneral);
 
 /**

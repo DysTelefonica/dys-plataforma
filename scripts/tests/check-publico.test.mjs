@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
+import { gzipSync } from "node:zlib";
 import { comprobarPublico } from "../check-publico.mjs";
 
 // Los valores prohibidos se construyen aquí para no escribirlos en el repositorio.
@@ -106,7 +107,7 @@ test("rechaza direcciones de entornos (URL y dominio de correo) fuera de la list
   con(
     {
       "a.ts": `const u = "https://${maquina}/api";\n`,
-      "b.ps1": `$d = 'postgres://usuario:clave@${maquina}:5432/base'\n`,
+      "b.ps1": `$d = 'postgres://usuario:$clave@${maquina}:5432/base'\n`,
       "README.md": `Escriba a persona@${maquina}.\n`,
       "d.ts": `const ip = "http://${["10", "20", "30", "40"].join(".")}:8000";\n`,
     },
@@ -122,7 +123,7 @@ test("admite los hosts locales, los reservados y los de herramientas públicas",
   const lineas = [
     "http://localhost:8000/x",
     "http://127.0.0.1:5432",
-    "postgres://u:p@db:5432/x",
+    "postgres://u:$CLAVE@db:5432/x",
     `https://sharepoint.${EJEMPLO_TEST}/a`,
     "https://ejemplo.invalid/a",
     "https://app.example/a",
@@ -143,7 +144,7 @@ test("rechaza la contraseña de desarrollo de las dos formas: patrón y huella, 
   con(
     {
       "a.ts": `const p = "${candidata}";\n`,
-      "b.ps1": `$env:SEED_PASSWORD='${candidata}'\n`,
+      "b.ps1": `$env:SEED_VALOR='${candidata}'\n`,
       "c.ts": `const p = "${patron}";\n`,
       "d.ts": 'const p = "otra-cosa-de-igual-largo";\n',
     },
@@ -188,4 +189,112 @@ test("de la skill contexto-proyecto admite solo su SKILL.md", () => {
 test("admite los README, los punteros para las IAs y el código cuya ruta contiene «docs»", () => {
   const dentro = ["README.md", "AGENTS.md", "CLAUDE.md", "apps/x/README.md", "paquetes/p/README.md", ".agents/skills-puente/documentacion-privada/SKILL.md", "apps/x/src/docs/ruta.ts"];
   assert.deepEqual(comprobarPublico(tmpdir(), dentro), []);
+});
+
+// Lo que no debe aparecer se compone por partes para que este fichero también pase la comprobación.
+const FALSA = ["inventada", "9"].join("");
+const uri = (host, clave = FALSA) => `postgres://usuario:${clave}@${host}:5432/base`;
+const IP_PRIVADAS = [["10", "20", "30", "40"], ["172", "16", "0", "9"], ["172", "31", "0", "9"], ["192", "168", "7", "9"]].map((p) => p.join("."));
+
+test("rechaza por su nombre los ficheros de entorno, los de claves y los comprimidos", () => {
+  const entorno = [".", "env"].join("");
+  const fuera = [entorno, `apps/x/${entorno}`, `apps/x/${entorno}.local`, "a.pem", "b.KEY", "c.p12", "d.pfx", "e.zip", "f.tar.gz", "g.tgz"];
+  const r = comprobarPublico(tmpdir(), fuera);
+  assert.deepEqual(r.map((i) => i.fichero), fuera);
+  assert.ok(r.every((i) => i.motivo === "fichero de entorno, de claves o comprimido"));
+  con({ "entorno.ejemplo": "", "src/entorno.ts": "", "src/key.ts": "", "src/env.d.ts": "" }, (x) => assert.deepEqual(x, []));
+});
+
+test("rechaza una contraseña escrita en una dirección, aunque el host sea local, sin mostrarla", () => {
+  con({ "a.ts": `const u = "${uri("localhost")}";\n`, "b.yml": `URL: ${uri("db")}\n` }, (r) => {
+    assert.deepEqual(r.map((i) => [i.fichero, i.motivo]), [
+      ["a.ts:1", "contraseña escrita en una dirección"],
+      ["b.yml:1", "contraseña escrita en una dirección"],
+    ]);
+    assert.doesNotMatch(JSON.stringify(r), new RegExp(FALSA));
+  });
+});
+
+test("admite en una dirección las variables y los marcadores, y los valores inventados de las pruebas", () => {
+  const variables = ["${clave}", "$CLAVE", "<clave>", "%CLAVE%", "***"].map((c) => uri("db", c)).join("\n");
+  con({ "a.yml": variables, "apps/x/tests/a.test.ts": uri("localhost"), "apps/x/uat/b.ts": uri("db") }, (r) => assert.deepEqual(r, []));
+});
+
+test("rechaza la cabecera de una clave privada y la de un volcado de PostgreSQL, también en las pruebas", () => {
+  const cabecera = (tipo) => ["-----BEGIN", `${tipo}PRIVATE`, "KEY-----"].join(" ");
+  const volcado = ["-- PostgreSQL", "database", "dump"].join(" ");
+  con({ "a.ts": cabecera(""), "apps/x/tests/b.ts": cabecera("RSA "), "c.txt": cabecera("OPENSSH "), "d.sql": volcado }, (r) =>
+    assert.deepEqual(r.map((i) => [i.fichero, i.motivo]), [
+      ["a.ts:1", "clave privada"],
+      ["apps/x/tests/b.ts:1", "clave privada"],
+      ["c.txt:1", "clave privada"],
+      ["d.sql:1", "volcado de una base de datos"],
+    ]),
+  );
+});
+
+test("rechaza una contraseña, un secreto o un token escritos, sin mostrarlos", () => {
+  const ficheros = {
+    "a.ts": `const SESSION_SECRET = "${FALSA}";\n`,
+    "b.json": `{ "password": "${FALSA}" }\n`,
+    "c.yml": `  POSTGRES_PASSWORD: ${FALSA}\n`,
+    "d.ps1": `$env:API_TOKEN = '${FALSA}'\n`,
+    "d.yml": `  API_TOKEN: \${API_TOKEN:-${FALSA}}\n`,
+    "e.sh": `export API_TOKEN=${FALSA}\n`,
+    "apps/x/Dockerfile": `ENV API_TOKEN=${FALSA}\n`,
+  };
+  con(ficheros, (r) => {
+    assert.deepEqual(r.map((i) => i.fichero), Object.keys(ficheros).map((f) => `${f}:1`));
+    assert.ok(r.every((i) => i.motivo === "contraseña, secreto o token escrito"));
+    assert.doesNotMatch(JSON.stringify(r), new RegExp(FALSA));
+  });
+});
+
+test("admite los nombres de variable, las rutas, el código y los valores inventados de las pruebas", () => {
+  con(
+    {
+      "a.ts": 'const RUTA_TOKEN = "/api/token";\nconst x = { secreto: "DESARROLLO_CLIENT_SECRET", SESSION_SECRET: z.string().min(32) };\n',
+      "d.yml": "  API_TOKEN: ${API_TOKEN:-${OTRA_VARIABLE}}\n",
+      "b.yml": "  U: x://u:${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD}@db\n  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}\n  password: ${{ secrets.GITHUB_TOKEN }}\n",
+      "c.tsx": '<input type="password" autoComplete="new-password" />\n',
+      "apps/x/tests/a.test.ts": `const SESSION_SECRET = "${FALSA}";\n`,
+    },
+    (r) => assert.deepEqual(r, []),
+  );
+});
+
+test("rechaza las IP privadas sin esquema fuera de las pruebas, sin mostrarlas", () => {
+  con({ "a.ps1": IP_PRIVADAS.map((ip) => `$h = '${ip}'`).join("\n") }, (r) => {
+    assert.deepEqual(r.map((i) => i.fichero), [1, 2, 3, 4].map((n) => `a.ps1:${n}`));
+    assert.ok(r.every((i) => i.motivo === "dirección de un entorno"));
+    for (const ip of IP_PRIVADAS) assert.ok(!JSON.stringify(r).includes(ip));
+  });
+  const publicas = ["172.32.0.1", "1.10.20.30.40", "11.0.0.1", "127.0.0.1"].join("\n");
+  con({ "a.txt": publicas, "paquetes/x/src/__tests__/a.test.ts": IP_PRIVADAS.join("\n") }, (r) => assert.deepEqual(r, []));
+});
+
+test("un valor que solo empieza como un marcador no es un marcador", () => {
+  for (const valor of ["envidia9", "$", "[abierto9", "{abierto9", "%abierto9"]) {
+    const clave = valor === "$" ? "$9abierto" : valor;
+    con({ "a.txt": `x;PWD${"="}${clave}\n` }, (r) => assert.deepEqual(r.map((i) => i.fichero), ["a.txt:1"], valor));
+  }
+});
+
+test("lee los ficheros en UTF-16 y los comprimidos en base64", () => {
+  const linea = `const u = "${uri("localhost")}";\n`;
+  const b64 = (texto) => gzipSync(texto).toString("base64");
+  con(
+    {
+      "a.ps1": Buffer.from(`\ufeff${linea}`, "utf16le"),
+      "b.gz.b64": b64(`limpio\n${linea}`),
+      "limpio.gz.b64": b64("limpio\n"),
+      "roto.gz.b64": "no es gzip",
+    },
+    (r) =>
+      assert.deepEqual(r.map((i) => [i.fichero, i.motivo]), [
+        ["a.ps1:1", "contraseña escrita en una dirección"],
+        ["b.gz.b64:2", "contraseña escrita en una dirección"],
+        ["roto.gz.b64", "comprimido que no se puede leer"],
+      ]),
+  );
 });
