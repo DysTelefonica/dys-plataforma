@@ -1,11 +1,10 @@
 import type { FastifyInstance } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
-import { buildApp } from "../src/server/app.js";
 import { loadConfig, loadDatabaseUrl } from "../src/server/config.js";
 import { createDb } from "../src/server/db.js";
 import { sembrar } from "../src/server/seed-datos.js";
 import { meSchema } from "../src/shared/auth.js";
-import { CREDENCIALES, LUCIA, SESSION_SECRET, sesionDe } from "./helpers.js";
+import { CREDENCIALES, construirApp, LUCIA, SESSION_SECRET, sesionDe } from "./helpers.js";
 
 const configurar = (extra: NodeJS.ProcessEnv) =>
   loadConfig({ DATABASE_URL: loadDatabaseUrl(), SESSION_SECRET, ...extra });
@@ -20,7 +19,7 @@ async function yo(extra: NodeJS.ProcessEnv) {
   const config = configurar(extra);
   const db = createDb(config.databaseUrl);
   await sembrar(db, CREDENCIALES);
-  app = await buildApp({
+  app = await construirApp({
     commit: "test",
     db,
     sessionSecret: SESSION_SECRET,

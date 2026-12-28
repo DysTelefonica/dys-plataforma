@@ -1,7 +1,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { expect, type Page, request, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import {
   admin,
   anonimo,
@@ -9,6 +9,7 @@ import {
   captura,
   caso,
   claveNueva,
+  clienteDeApi,
   conAcceso,
   MENSAJE_ENLACE,
   modificarFila,
@@ -402,11 +403,11 @@ caso("UAT-69", async ({ browser }) => {
     await expect(botonOlvido(pagina)).toHaveCount(0);
     await captura(pagina, "UAT-69-acceso");
 
-    const sin = await request.newContext({ baseURL: url });
+    const sin = await clienteDeApi(url);
     expect(await (await sin.get("/api/auth/opciones")).json()).toEqual({ enlacePorCorreo: false });
     expect((await sin.post("/api/auth/olvido", { data: { email: yo.email } })).status()).toBe(404);
     // La administradora: ni el botón ni el servicio; el enlace en pantalla sigue ahí.
-    const quien = await request.newContext({ baseURL: url });
+    const quien = await clienteDeApi(url);
     const entra = await quien.post("/api/auth/login", {
       data: { email: admin().email, password: admin().password },
     });
@@ -419,6 +420,7 @@ caso("UAT-69", async ({ browser }) => {
         (
           await c.request.post("/api/auth/login", {
             data: { email: admin().email, password: admin().password },
+            headers: { "sec-fetch-site": "same-origin" },
           })
         ).status(),
       ).toBe(204);

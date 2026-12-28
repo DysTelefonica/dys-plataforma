@@ -20,7 +20,10 @@ async function entrar(navegador: Browser, quien: "ADMIN" | "PERSONA" | "APLICACI
   const contexto = await navegador.newContext({ baseURL: process.env.UAT_URL });
   const pagina = await contexto.newPage();
   const { email, password } = persona(quien);
-  const r = await contexto.request.post("/api/auth/login", { data: { email, password } });
+  const r = await contexto.request.post("/api/auth/login", {
+    data: { email, password },
+    headers: { "sec-fetch-site": "same-origin" },
+  });
   expect(r.status()).toBe(204);
   await pagina.goto(ruta);
   return pagina;
