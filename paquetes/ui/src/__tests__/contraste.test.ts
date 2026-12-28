@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const variablesCss: string = readFileSync(new URL("../variables.css", import.meta.url), "utf8");
+const comunCss: string = readFileSync(new URL("../comun.css", import.meta.url), "utf8");
 
 function parseTokens(css: string): Record<string, string> {
   const tokens: Record<string, string> = {};
@@ -150,5 +151,14 @@ describe("WCAG 2.1 contrast and Mistica Telefonica brand tokens", () => {
     expect(
       contrastRatio(tokens["--line-alta"] ?? "", tokens["--surface"] ?? ""),
     ).toBeGreaterThanOrEqual(3.0);
+  });
+
+  it("uses Mistica danger button colors with >= 4.5:1 contrast and no #8f1b11 in comun.css", () => {
+    const comunLower = comunCss.toLowerCase();
+    expect(comunLower).not.toContain("#8f1b11");
+    expect(comunLower).toContain("#d22a1e");
+    expect(comunLower).toContain("#c82c1e");
+    expect(contrastRatio("#ffffff", "#d22a1e")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio("#ffffff", "#c82c1e")).toBeGreaterThanOrEqual(4.5);
   });
 });

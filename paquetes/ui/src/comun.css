@@ -126,8 +126,8 @@ input {
 .btn.mini,
 .btn.sm {
   min-height: 32px;
-  padding: 0 10px;
-  font-size: 13px;
+  padding: 0 14px;
+  font-size: 14px;
   position: relative;
   z-index: 2;
 }
@@ -340,6 +340,10 @@ main {
   }
   main {
     padding: 16px;
+  }
+  .btn.mini,
+  .btn.sm {
+    min-height: 44px;
   }
 }
 @media (max-width: 760px) {
@@ -686,13 +690,13 @@ fieldset.dur legend {
   gap: 8px;
 }
 .btn.pri.dng {
-  background: var(--red);
-  border-color: var(--red);
+  background: #d22a1e;
+  border-color: #d22a1e;
   color: #fff;
 }
 .btn.pri.dng:hover:not(:disabled) {
-  background: #8f1b11;
-  border-color: #8f1b11;
+  background: #c82c1e;
+  border-color: #c82c1e;
   color: #fff;
 }
 .btn[aria-disabled="true"] {

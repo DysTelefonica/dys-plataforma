@@ -115,9 +115,6 @@ textarea {
   color: #fff;
 }
 .btn.mini {
-  min-height: 32px;
-  padding: 0 10px;
-  font-size: 13px;
   position: static;
 }
 .btn.dng {
@@ -630,16 +627,6 @@ dialog.lb {
 }
 .dlg.wide {
   width: 640px;
-}
-.btn.pri.dng {
-  background: var(--red);
-  border-color: var(--red);
-  color: #fff;
-}
-.btn.pri.dng:hover:not(:disabled) {
-  background: #8f1a10;
-  border-color: #8f1a10;
-  color: #fff;
 }
 
 .sesion {
