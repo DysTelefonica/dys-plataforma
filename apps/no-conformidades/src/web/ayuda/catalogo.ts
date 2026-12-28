@@ -12,6 +12,13 @@ export type RolNc = Me["rol"];
 export const FUENTE_RUTAS = {
   tipo: "react-router",
   archivo: "src/web/App.tsx",
+  sinPermiso: [
+    "SOLO_CALIDAD",
+    "ALTA_SOLO_CALIDAD",
+    "EDICION_SOLO_CALIDAD",
+    "TIPOS_SOLO_CALIDAD",
+    "INDICADORES_SOLO_CALIDAD",
+  ],
 } as const;
 
 const SOLO_CALIDAD: readonly RolNc[] = ["administrador", "calidad"];
@@ -88,12 +95,13 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     ],
     contenido: [
       "Al entrar salen solo las abiertas y, si es técnico, solo aquellas en las que es jefe de proyecto. Si no encuentra una, quite los filtros que aparecen encima de la lista.",
+      "El informe Word admite hasta 1.000 no conformidades; si el resultado tiene más, acote la búsqueda.",
     ],
     revisado: {
-      "src/web/Buscar.tsx": "114482b6295c",
+      "src/web/Buscar.tsx": "3246c6256f60",
       "src/web/BuscarFiltros.tsx": "902dcc28c509",
       "src/web/ListaBusqueda.tsx": "a3b60aa708b8",
-      "src/web/ExportarExcel.tsx": "a7ce4beae1bd",
+      "src/web/ExportarExcel.tsx": "2a9c201d2354",
     },
   },
   {
@@ -124,7 +132,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "«Informe Word» descarga su informe, y «Ver como página» la abre entera en otra pestaña, lista para leer o imprimir. Si está vinculada a otra, la ficha enlaza con la original.",
     ],
     revisado: {
-      "src/web/Ficha.tsx": "cbaeeda00f6b",
+      "src/web/Ficha.tsx": "3e933949d140",
       "src/web/FichaPartes.tsx": "3dc33a4356eb",
       "src/web/VerPagina.tsx": "1a4cd3e53f2f",
     },
@@ -227,11 +235,11 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "Pulse el código para abrir la ficha.",
     ],
     contenido: [
-      "Al entrar sale lo suyo. Quite el filtro para ver lo de todo el equipo. Las tareas se pueden exportar a Excel, y de las no conformidades de la lista se puede sacar el informe Word.",
+      "Al entrar sale lo suyo. Quite el filtro para ver lo de todo el equipo. Las tareas se pueden exportar a Excel, y de las no conformidades de la lista se puede sacar el informe Word (hasta 1.000 no conformidades).",
       "A Calidad y a los administradores, el menú les dice cuántos pendientes son suyos y cuántos hay en total.",
     ],
     revisado: {
-      "src/web/Seguimiento.tsx": "3e97a7fc80f4",
+      "src/web/Seguimiento.tsx": "92985a5491ea",
       "src/web/AvisoRevisar.tsx": "9f786efb4bec",
     },
   },
@@ -252,7 +260,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "Solo lo ven Calidad y los administradores. Al entrar sale lo suyo; quite el filtro para ver lo de todos.",
     ],
     revisado: {
-      "src/web/Seguimiento.tsx": "3e97a7fc80f4",
+      "src/web/Seguimiento.tsx": "92985a5491ea",
     },
   },
   {
@@ -283,14 +291,17 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "En «Buscar NC auditorías» se busca entre las no conformidades de todas las auditorías.",
       "En «Nueva NC de auditoría» se registra una no conformidad, una observación o una oportunidad de mejora.",
     ],
-    contenido: ["Las auditorías solo las ven Calidad y los administradores."],
+    contenido: [
+      "Las auditorías solo las ven Calidad y los administradores.",
+      "Tanto desde el listado de «Buscar NC auditorías» (hasta 1.000 registros) como desde la ficha de cada no conformidad se puede descargar el «Informe Word».",
+    ],
     revisado: {
       "src/web/Auditorias.tsx": "cf9237795207",
       "src/web/AuditoriaVentanas.tsx": "698dcde35d04",
       "src/web/AuditoriaDocumentos.tsx": "267815dd9bd6",
-      "src/web/BuscarNcAuditoria.tsx": "c170f45a18e9",
+      "src/web/BuscarNcAuditoria.tsx": "2e1a3ca0f34d",
       "src/web/NuevaNcAuditoria.tsx": "462594c04c9f",
-      "src/web/FichaNcAuditoria.tsx": "b39f4e45ae37",
+      "src/web/FichaNcAuditoria.tsx": "d38944f381f8",
       "src/web/EdicionNcAuditoria.tsx": "924ee7bf9a3c",
       "src/web/NcAuditoriaSecciones.tsx": "53bb014d784c",
     },
@@ -364,7 +375,6 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
   "src/web/NuevaMarco.tsx": "Marco visual común de mensajes de validación en formularios.",
   "src/web/PaginaAyuda.tsx":
     "Contenedor del propio Centro de Ayuda; no requiere artículo dedicado.",
-  "src/web/Proximamente.tsx": "Marcador temporal para funciones pendientes de implantación.",
   "src/web/SesionCaducada.tsx": "Aviso transversal de sesión caducada común a toda la aplicación.",
   "src/web/SinGrabar.tsx": "Diálogo transversal de confirmación al salir con cambios sin grabar.",
   "src/web/main.tsx": "Punto de entrada de React y montaje del cliente; sin interfaz propia.",

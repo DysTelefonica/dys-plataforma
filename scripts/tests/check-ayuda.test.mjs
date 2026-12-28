@@ -84,7 +84,8 @@ function catalogoBase(overrides = {}) {
     overrides.fuenteRutas === null
       ? ""
       : `export const FUENTE_RUTAS = ${
-          overrides.fuenteRutas ?? '{ tipo: "react-router", archivo: "src/web/App.tsx" }'
+          overrides.fuenteRutas ??
+          '{ tipo: "react-router", archivo: "src/web/App.tsx", sinPermiso: ["SOLO_CALIDAD"] }'
         } as const;\n`;
   const excepcionPerfiles = overrides.excepcionPerfiles
     ? `export const EXCEPCION_PERFILES = ${overrides.excepcionPerfiles} as const;\n`
@@ -185,7 +186,7 @@ test("huellaArchivo normaliza CRLF a LF", () => {
 });
 
 test("extraerRutasYPermisos extrae rutas, excluye * y /ayuda, incluye / por <Inicio> y detecta exclusiones por rol", () => {
-  const rutas = extraerRutasYPermisos(APP_TSX_BASE);
+  const rutas = extraerRutasYPermisos(APP_TSX_BASE, { sinPermiso: ["SOLO_CALIDAD"] });
   assert.deepEqual(rutas, [
     { ruta: "/lista", excluidos: [] },
     { ruta: "/admin", excluidos: ["tecnico"] },
@@ -206,14 +207,21 @@ test("regla 1: falla si una app web fuera de PENDIENTES no tiene catalogo.ts", (
   }
 });
 
-test("regla 1 (shrink-only): falla si una app en PENDIENTES ya tiene catalogo.ts", () => {
-  const raiz = montar(proyectoValido());
+test("regla 1 (shrink-only): falla solo si una app en PENDIENTES ya declara FUENTE_RUTAS en catalogo.ts", () => {
+  const conFuente = montar(proyectoValido());
+  const sinFuente = montar(
+    proyectoValido({
+      "apps/demo/src/web/ayuda/catalogo.ts": catalogoBase({ fuenteRutas: null }),
+    }),
+  );
   try {
-    const inf = comprobarAyuda(raiz, { pendientes: ["demo"], capturasPendientes: [] });
+    assert.deepEqual(comprobarAyuda(sinFuente, { pendientes: ["demo"], capturasPendientes: [] }), []);
+    const inf = comprobarAyuda(conFuente, { pendientes: ["demo"], capturasPendientes: [] });
     assert.equal(inf.length, 1);
     assert.match(inf[0].motivo, /PENDIENTES/);
   } finally {
-    rmSync(raiz, { recursive: true, force: true });
+    rmSync(conFuente, { recursive: true, force: true });
+    rmSync(sinFuente, { recursive: true, force: true });
   }
 });
 
@@ -634,5 +642,160 @@ test("fail-loud tipo lista: valida RUTAS, literales, lista vacía y exige EXCEPC
     rmSync(vacia, { recursive: true, force: true });
     rmSync(noLiteral, { recursive: true, force: true });
     rmSync(sinExcepcionPerfiles, { recursive: true, force: true });
+  }
+});
+
+test("edge-case 1: falla ante <Route index element={<B/>} /> sin atributo path literal", () => {
+  const raiz = montar(
+    proyectoValido({
+      "apps/demo/src/web/App.tsx": APP_TSX_BASE.replace(
+        '<Route path="/lista" element={<Lista />} />',
+        '<Route path="/lista" element={<Lista />} />\n      <Route index element={<Inicio />} />',
+      ),
+    }),
+  );
+  try {
+    const inf = comprobarAyuda(raiz, { pendientes: [], capturasPendientes: [] });
+    assert.ok(inf.some((i) => i.regla === 2 && /path/i.test(i.motivo)));
+  } finally {
+    rmSync(raiz, { recursive: true, force: true });
+  }
+});
+
+test("edge-case 2: falla ante <Route path='/a' Component={A} /> sin atributo element", () => {
+  const raiz = montar(
+    proyectoValido({
+      "apps/demo/src/web/App.tsx": APP_TSX_BASE.replace(
+        '<Route path="/lista" element={<Lista />} />',
+        '<Route path="/lista" Component={Lista} />',
+      ),
+    }),
+  );
+  try {
+    const inf = comprobarAyuda(raiz, { pendientes: [], capturasPendientes: [] });
+    assert.ok(inf.some((i) => i.regla === 2 && i.motivo.includes("/lista") && /element/i.test(i.motivo)));
+  } finally {
+    rmSync(raiz, { recursive: true, force: true });
+  }
+});
+
+test("edge-case 3: falla ante <Route path='/a' {...p} /> con spread en <Route>", () => {
+  const raiz = montar(
+    proyectoValido({
+      "apps/demo/src/web/App.tsx": APP_TSX_BASE.replace(
+        '<Route path="/lista" element={<Lista />} />',
+        '<Route path="/lista" {...p} />',
+      ),
+    }),
+  );
+  try {
+    const inf = comprobarAyuda(raiz, { pendientes: [], capturasPendientes: [] });
+    assert.ok(inf.some((i) => i.regla === 2 && /spread|\{\.\.\./i.test(i.motivo)));
+  } finally {
+    rmSync(raiz, { recursive: true, force: true });
+  }
+});
+
+test("edge-case 4: falla ante <Route path='/a' element={<SoloCalidad><A/></SoloCalidad>} /> con hijos", () => {
+  const raiz = montar(
+    proyectoValido({
+      "apps/demo/src/web/App.tsx": APP_TSX_BASE.replace(
+        '<Route path="/lista" element={<Lista />} />',
+        '<Route path="/lista" element={<SoloCalidad><Lista /></SoloCalidad>} />',
+      ),
+    }),
+  );
+  try {
+    const inf = comprobarAyuda(raiz, { pendientes: [], capturasPendientes: [] });
+    assert.ok(
+      inf.some((i) => i.regla === 2 && i.motivo.includes("/lista") && /autocerrado|hijos/i.test(i.motivo)),
+    );
+  } finally {
+    rmSync(raiz, { recursive: true, force: true });
+  }
+});
+
+test("edge-case 5: falla ante condicional cuya primera rama no está en sinPermiso o cuya segunda rama no es <Comp />", () => {
+  const ramaSiNoReconocida = montar(
+    proyectoValido({
+      "apps/demo/src/web/App.tsx": APP_TSX_BASE.replace(
+        '<Route path="/admin" element={tecnico ? SOLO_CALIDAD : <Admin />} />',
+        '<Route path="/admin" element={tecnico ? <Lista /> : <Admin />} />',
+      ),
+    }),
+  );
+  const ramaNoConHijos = montar(
+    proyectoValido({
+      "apps/demo/src/web/App.tsx": APP_TSX_BASE.replace(
+        '<Route path="/admin" element={tecnico ? SOLO_CALIDAD : <Admin />} />',
+        '<Route path="/admin" element={tecnico ? SOLO_CALIDAD : <SoloCalidad><Admin /></SoloCalidad>} />',
+      ),
+    }),
+  );
+  const sinListaSinPermiso = montar(
+    proyectoValido({
+      "apps/demo/src/web/ayuda/catalogo.ts": catalogoBase({
+        fuenteRutas: '{ tipo: "react-router", archivo: "src/web/App.tsx" }',
+      }),
+    }),
+  );
+  try {
+    assert.ok(
+      comprobarAyuda(ramaSiNoReconocida, { pendientes: [], capturasPendientes: [] }).some(
+        (i) => i.regla === 2 && i.motivo.includes("/admin") && i.motivo.includes("sinPermiso"),
+      ),
+    );
+    assert.ok(
+      comprobarAyuda(ramaNoConHijos, { pendientes: [], capturasPendientes: [] }).some(
+        (i) => i.regla === 2 && i.motivo.includes("/admin") && /autocerrado|hijos/i.test(i.motivo),
+      ),
+    );
+    assert.ok(
+      comprobarAyuda(sinListaSinPermiso, { pendientes: [], capturasPendientes: [] }).some(
+        (i) => i.regla === 2 && i.motivo.includes("/admin") && i.motivo.includes("sinPermiso"),
+      ),
+    );
+  } finally {
+    rmSync(ramaSiNoReconocida, { recursive: true, force: true });
+    rmSync(ramaNoConHijos, { recursive: true, force: true });
+    rmSync(sinListaSinPermiso, { recursive: true, force: true });
+  }
+});
+
+test("edge-case 6: falla si no se extrae ninguna ruta (p. ej. createBrowserRouter sin <Route>)", () => {
+  const raiz = montar(
+    proyectoValido({
+      "apps/demo/src/web/App.tsx": `
+import { createBrowserRouter, RouterProvider } from "react-router";
+const router = createBrowserRouter([{ path: "/b", element: <Lista /> }]);
+export function App() { return <RouterProvider router={router} />; }
+`,
+    }),
+  );
+  try {
+    const inf = comprobarAyuda(raiz, { pendientes: [], capturasPendientes: [] });
+    assert.ok(inf.some((i) => i.regla === 2 && /Cero rutas encontradas/i.test(i.motivo)));
+  } finally {
+    rmSync(raiz, { recursive: true, force: true });
+  }
+});
+
+test("edge-case 7: falla si EXCEPCIONES_RUTAS declara una ruta huérfana inexistente en la app", () => {
+  const raiz = montar(
+    proyectoValido({
+      "apps/demo/src/web/ayuda/catalogo.ts": catalogoBase({
+        excepcionesRutas: '{ "/fantasma": "Ruta obsoleta eliminada del enrutador." }',
+      }),
+    }),
+  );
+  try {
+    const inf = comprobarAyuda(raiz, { pendientes: [], capturasPendientes: [] });
+    assert.ok(
+      inf.some(
+        (i) => i.regla === 3 && i.motivo.includes("/fantasma") && i.motivo.includes("EXCEPCIONES_RUTAS"),
+      ),
+    );
+  } finally {
+    rmSync(raiz, { recursive: true, force: true });
   }
 });

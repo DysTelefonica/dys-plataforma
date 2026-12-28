@@ -1,10 +1,9 @@
 // Compuerta determinista de la ayuda integrada en aplicaciones web (issue #187).
 // Comprueba cobertura de aplicaciones, rutas, archivos .tsx, huellas SHA-256 por fichero,
 // coherencia de permisos por perfil, capturas UAT y ausencia de menciones a Access.
-// Límite del análisis estático: los componentes envoltorio de control de acceso como
-// `<SoloCalidad><A/></SoloCalidad>` no pueden distinguirse de componentes de pantalla
-// ordinarios; las restricciones de ruta deben declararse en el enrutador con el patrón
-// `alias ? <restricción> : <pantalla>` o `me.rol === "<rol>" ? <restricción> : <pantalla>`.
+// En rutas React Router solo se admiten componentes JSX autocerrados `<Comp ... />` sin hijos
+// o condicionales `alias ? SIN_PERMISO : <Comp ... />` / `me.rol === "<rol>" ? SIN_PERMISO : <Comp ... />`
+// con `SIN_PERMISO` declarado en `FUENTE_RUTAS.sinPermiso`.
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
@@ -171,13 +170,134 @@ function detectarOperadorCondicionalSuperior(expr) {
   return null;
 }
 
+/** Detecta si un tag `<Route ...>` contiene un atributo spread `{...expr}` en su nivel superior. */
+function tieneSpreadEnTagRoute(bloque) {
+  let prof = 0;
+  for (let i = 6; i < bloque.length; i += 1) {
+    const ch = bloque[i];
+    if (ch === '"' || ch === "'" || ch === "`") {
+      const fin = ch;
+      i += 1;
+      while (i < bloque.length) {
+        if (bloque[i] === "\\") {
+          i += 2;
+          continue;
+        }
+        if (bloque[i] === fin) break;
+        i += 1;
+      }
+      continue;
+    }
+    if (ch === "{") {
+      if (prof === 0 && bloque.slice(i + 1).trimStart().startsWith("...")) return true;
+      prof += 1;
+    } else if (ch === "}") {
+      prof = Math.max(0, prof - 1);
+    }
+  }
+  return false;
+}
+
+/** Comprueba si una expresión JSX es exactamente un componente autocerrado `<Comp ... />` sin hijos. */
+function esComponenteJsxAutocerrado(expr) {
+  const s = quitarParentesisExteriores(expr);
+  const mInicio = /^<[A-Z][\w$.]*(?=[\s/>])/.exec(s);
+  if (!mInicio) return false;
+  let i = mInicio[0].length;
+  let prof = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (ch === '"' || ch === "'" || ch === "`") {
+      const fin = ch;
+      i += 1;
+      while (i < s.length) {
+        if (s[i] === "\\") {
+          i += 2;
+          continue;
+        }
+        if (s[i] === fin) {
+          i += 1;
+          break;
+        }
+        i += 1;
+      }
+      continue;
+    }
+    if (ch === "{") prof += 1;
+    else if (ch === "}") {
+      prof -= 1;
+      if (prof < 0) return false;
+    } else if (prof === 0 && ch === "/" && s[i + 1] === ">") {
+      return s.slice(i + 2).trim().length === 0;
+    } else if (prof === 0 && ch === ">") {
+      return false;
+    }
+    i += 1;
+  }
+  return false;
+}
+
+/** Divide la parte posterior a `?` de un ternario en `{ ramaSi, ramaNo }` respetando anidación. */
+function dividirTernario(resto) {
+  let profLlaves = 0;
+  let profParen = 0;
+  let profCorch = 0;
+  let profTernario = 0;
+  for (let i = 0; i < resto.length; i += 1) {
+    const ch = resto[i];
+    const sig = resto[i + 1];
+    if (ch === '"' || ch === "'" || ch === "`") {
+      const fin = ch;
+      i += 1;
+      while (i < resto.length) {
+        if (resto[i] === "\\") {
+          i += 2;
+          continue;
+        }
+        if (resto[i] === fin) break;
+        i += 1;
+      }
+      continue;
+    }
+    if (ch === "{") profLlaves += 1;
+    else if (ch === "}") profLlaves = Math.max(0, profLlaves - 1);
+    else if (ch === "(") profParen += 1;
+    else if (ch === ")") profParen = Math.max(0, profParen - 1);
+    else if (ch === "[") profCorch += 1;
+    else if (ch === "]") profCorch = Math.max(0, profCorch - 1);
+    else if (profLlaves === 0 && profParen === 0 && profCorch === 0) {
+      if (ch === "?" && sig !== "." && sig !== "?") {
+        profTernario += 1;
+      } else if (ch === ":") {
+        if (profTernario === 0) {
+          return {
+            ramaSi: quitarParentesisExteriores(resto.slice(0, i)),
+            ramaNo: quitarParentesisExteriores(resto.slice(i + 1)),
+          };
+        }
+        profTernario -= 1;
+      }
+    }
+  }
+  return null;
+}
+
 /**
  * Analiza `<Route ...>` en un archivo React Router y devuelve `{ rutas, errores }`.
- * Falla en voz alta ante `path={...}` no literales, condicionales/operadores lógicos no reconocidos
- * en `element={...}` o elementos desconocidos en `path="*"`.
+ * Falla en voz alta ante `<Route>` sin `path` literal, sin `element`, con spread `{...}`,
+ * con JSX con hijos `<Wrapper>...</Wrapper>`, con condicionales fuera de `sinPermiso`,
+ * elementos desconocidos en `path="*"` o cero rutas encontradas.
  */
-function analizarRutasReactRouter(codigoAppTsx) {
+function analizarRutasReactRouter(
+  codigoAppTsx,
+  { archivo = "App.tsx", sinPermiso = [] } = {},
+) {
   const limpio = quitarComentarios(codigoAppTsx);
+  const setSinPermiso = new Set(
+    Array.isArray(sinPermiso)
+      ? sinPermiso.filter((s) => typeof s === "string" && s.trim().length > 0)
+      : [],
+  );
   const aliasRol = new Map();
   for (const m of limpio.matchAll(/\bconst\s+([A-Za-z_$][\w$]*)\s*=\s*me\.rol\s*===\s*["']([^"']+)["']/g)) {
     aliasRol.set(m[1], m[2]);
@@ -240,8 +360,16 @@ function analizarRutasReactRouter(codigoAppTsx) {
     const bloque = limpio.slice(pos, finTag);
     idx = finTag;
 
+    if (tieneSpreadEnTagRoute(bloque)) {
+      errores.push(`atributo spread {...} no admitido en <Route> de ${archivo}: ${bloque}`);
+      continue;
+    }
+
     const mPathAttr = /\bpath\s*=\s*/.exec(bloque);
-    if (!mPathAttr) continue;
+    if (!mPathAttr) {
+      errores.push(`<Route> sin atributo path literal en ${archivo}: ${bloque}`);
+      continue;
+    }
     const inicioValorPath = mPathAttr.index + mPathAttr[0].length;
     const delimitadorPath = bloque[inicioValorPath];
     let path = null;
@@ -256,53 +384,92 @@ function analizarRutasReactRouter(codigoAppTsx) {
         path = mLiteral[1];
       } else {
         errores.push(
-          `path no literal en <Route path={${exprPath}}>: declare una cadena literal en path`,
+          `path no literal en <Route path={${exprPath}}> (${archivo}): declare una cadena literal en path`,
         );
         continue;
       }
     }
-    if (path === null) continue;
+    if (path === null) {
+      errores.push(`path inválido o no literal en <Route> de ${archivo}: ${bloque}`);
+      continue;
+    }
 
     // Extraer el contenido de `element={...}`.
-    let exprElemento = "";
     const mElem = /\belement\s*=\s*\{/.exec(bloque);
-    if (mElem) {
-      const inicioLlave = mElem.index + mElem[0].length - 1;
-      const finLlave = encontrarCierreLlave(bloque, inicioLlave);
-      if (finLlave !== -1) exprElemento = quitarParentesisExteriores(bloque.slice(inicioLlave + 1, finLlave));
+    if (!mElem) {
+      errores.push(`<Route path="${path}"> sin atributo element={...} en ${archivo}`);
+      continue;
+    }
+    const inicioLlave = mElem.index + mElem[0].length - 1;
+    const finLlave = encontrarCierreLlave(bloque, inicioLlave);
+    const exprElemento =
+      finLlave !== -1 ? quitarParentesisExteriores(bloque.slice(inicioLlave + 1, finLlave)) : "";
+    if (!exprElemento) {
+      errores.push(`<Route path="${path}"> con atributo element vacío o inválido en ${archivo}`);
+      continue;
     }
 
-    const excluidos = [];
-    const mDirecto = /^me\.rol\s*===\s*["']([^"']+)["']\s*\?/.exec(exprElemento);
-    if (mDirecto) {
-      excluidos.push(mDirecto[1]);
-    } else {
-      const mTernario = /^([A-Za-z_$][\w$]*)\s*\?/.exec(exprElemento);
-      if (mTernario && aliasRol.has(mTernario[1])) {
-        excluidos.push(aliasRol.get(mTernario[1]));
-      } else {
-        const operador = detectarOperadorCondicionalSuperior(exprElemento);
-        if (operador !== null) {
-          errores.push(
-            `expresión condicional/lógica no reconocida (${operador}) en ruta '${path}': ${exprElemento}. Use 'alias ? <restricción> : <pantalla>' o 'me.rol === "<rol>" ? <restricción> : <pantalla>'`,
-          );
-          continue;
-        }
-      }
-    }
+    if (path === "/ayuda") continue;
 
     if (path === "*") {
       if (/<(?:Inicio|Home)\b/.test(exprElemento)) {
-        anadir("/", excluidos);
+        anadir("/", []);
       } else {
         errores.push(
-          `elemento no reconocido en <Route path="*" element={${exprElemento || "..."}}>: se esperaba <Inicio /> o <Home />`,
+          `elemento no reconocido en <Route path="*" element={${exprElemento}}> (${archivo}): se esperaba <Inicio /> o <Home />`,
         );
       }
       continue;
     }
-    if (path === "/ayuda") continue;
+
+    const excluidos = [];
+    const mDirecto = /^me\.rol\s*===\s*["']([^"']+)["']\s*\?/.exec(exprElemento);
+    const mTernario = !mDirecto ? /^([A-Za-z_$][\w$]*)\s*\?/.exec(exprElemento) : null;
+    const matchCondicional = mDirecto ?? (mTernario && aliasRol.has(mTernario[1]) ? mTernario : null);
+
+    if (matchCondicional) {
+      const rolExcluido = mDirecto ? mDirecto[1] : aliasRol.get(mTernario[1]);
+      const ramas = dividirTernario(exprElemento.slice(matchCondicional[0].length));
+      if (!ramas) {
+        errores.push(
+          `ternario incompleto en ruta '${path}' (${archivo}): ${exprElemento}`,
+        );
+        continue;
+      }
+      if (!/^[A-Za-z_$][\w$]*$/.test(ramas.ramaSi) || !setSinPermiso.has(ramas.ramaSi)) {
+        errores.push(
+          `rama de restricción no reconocida '${ramas.ramaSi}' en ruta '${path}' (${archivo}): declare el identificador en FUENTE_RUTAS.sinPermiso`,
+        );
+        continue;
+      }
+      if (!esComponenteJsxAutocerrado(ramas.ramaNo)) {
+        errores.push(
+          `rama permitida no reconocida en ruta '${path}' (${archivo}): '${ramas.ramaNo}' debe ser un componente JSX autocerrado <Comp ... /> sin hijos`,
+        );
+        continue;
+      }
+      excluidos.push(rolExcluido);
+    } else {
+      const operador = detectarOperadorCondicionalSuperior(exprElemento);
+      if (operador !== null) {
+        errores.push(
+          `expresión condicional/lógica no reconocida (${operador}) en ruta '${path}' (${archivo}): ${exprElemento}. Use 'alias ? SIN_PERMISO : <Pantalla />' o 'me.rol === "<rol>" ? SIN_PERMISO : <Pantalla />'`,
+        );
+        continue;
+      }
+      if (!esComponenteJsxAutocerrado(exprElemento)) {
+        errores.push(
+          `element no reconocido en ruta '${path}' (${archivo}): '${exprElemento}' debe ser un componente JSX autocerrado <Comp ... /> sin hijos`,
+        );
+        continue;
+      }
+    }
+
     anadir(path, excluidos);
+  }
+
+  if (rutas.length === 0 && errores.length === 0) {
+    errores.push(`Cero rutas encontradas en ${archivo}: no se halló ningún <Route> válido`);
   }
 
   return { rutas, errores };
@@ -312,8 +479,8 @@ function analizarRutasReactRouter(codigoAppTsx) {
  * Extrae rutas y perfiles excluidos desde el código de `App.tsx`.
  * Excluye `*` y `/ayuda`; incluye `/` si existe ruta raíz explícita o `<Inicio`/`<Home` en `*`.
  */
-export function extraerRutasYPermisos(codigoAppTsx) {
-  return analizarRutasReactRouter(codigoAppTsx).rutas;
+export function extraerRutasYPermisos(codigoAppTsx, opciones) {
+  return analizarRutasReactRouter(codigoAppTsx, opciones).rutas;
 }
 
 /** Extrae y valida una lista estática de literales de cadena (`FUENTE_RUTAS` tipo `"lista"`). */
@@ -748,11 +915,14 @@ export function comprobarAyuda(
     // Regla 1: aplicaciones web pendientes (lista solo decreciente).
     if (setPendientes.has(app)) {
       if (tieneCatalogo) {
-        infracciones.push({
-          app,
-          regla: 1,
-          motivo: `apps/${app} ya tiene src/web/ayuda/catalogo.ts; retírela de PENDIENTES en scripts/check-ayuda.mjs`,
-        });
+        const { fuenteRutas } = parsearCatalogo(readFileSync(rutaCatalogo, "utf8"));
+        if (fuenteRutas !== undefined) {
+          infracciones.push({
+            app,
+            regla: 1,
+            motivo: `apps/${app} ya declara FUENTE_RUTAS en src/web/ayuda/catalogo.ts; retírela de PENDIENTES en scripts/check-ayuda.mjs`,
+          });
+        }
       }
       continue;
     }
@@ -813,7 +983,10 @@ export function comprobarAyuda(
       } else {
         const codigoFuente = readFileSync(rutaFuenteAbs, "utf8");
         const analisis = esReactRouter
-          ? analizarRutasReactRouter(codigoFuente)
+          ? analizarRutasReactRouter(codigoFuente, {
+              archivo: archivoFuente,
+              sinPermiso: fuenteRutas.sinPermiso,
+            })
           : extraerListaRutas(codigoFuente, fuenteRutas.nombre, archivoFuente);
         rutasExtraidas = analisis.rutas;
         for (const err of analisis.errores) {
@@ -844,7 +1017,7 @@ export function comprobarAyuda(
           }
         }
 
-        // Regla 3: sin rutas huérfanas en catalogo.ts.
+        // Regla 3: sin rutas huérfanas en catalogo.ts ni en EXCEPCIONES_RUTAS.
         if (analisis.errores.length === 0) {
           for (const articulo of articulos) {
             for (const ruta of articulo.rutas ?? []) {
@@ -856,6 +1029,15 @@ export function comprobarAyuda(
                   motivo: `ruta huérfana '${ruta}' en el artículo '${articulo.id}': no existe en ${archivoFuente}`,
                 });
               }
+            }
+          }
+          for (const ruta of Object.keys(excepcionesRutas)) {
+            if (!rutasCodigo.has(ruta)) {
+              infracciones.push({
+                app,
+                regla: 3,
+                motivo: `ruta huérfana '${ruta}' en EXCEPCIONES_RUTAS: no existe en ${archivoFuente}`,
+              });
             }
           }
         }
