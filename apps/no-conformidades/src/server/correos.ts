@@ -1,3 +1,10 @@
+import {
+  type AjustesCorreo,
+  type Correo,
+  destinatarios,
+  encolar as encolarCorreo,
+  unaVez,
+} from "@dys/correos";
 import type { FastifyBaseLogger, FastifyInstance } from "fastify";
 import { type Kysely, sql } from "kysely";
 import { TITULOS_TIPO } from "../shared/auditorias.js";
@@ -13,7 +20,6 @@ import {
 import type { FichaNcAuditoria } from "../shared/ficha-auditoria.js";
 import type { FichaNc } from "../shared/ficha-proyecto.js";
 import { idSchema } from "../shared/nc-proyecto.js";
-import type { Config } from "./config.js";
 import {
   avisoPruebas,
   cuerpoAuditoria,
@@ -34,8 +40,7 @@ import { esDeCalidad, firmante, type Identidad } from "./identidad.js";
 import { CORREOS_CALIDAD } from "./nc-proyecto.js";
 
 /*
- * Los correos, como en el Access: la web añade una fila a la cola común y nada más; la envía el programa de siempre. Las
- * direcciones que el Access lleva en el código salen de la configuración. «FG» es FuncionesGenerales.bas.
+ * Los correos de una no conformidad, por la cola común (`@dys/correos`). «FG» es FuncionesGenerales.bas.
  */
 
 const SOLO_CALIDAD = "Solo Calidad y los administradores envían correos de una no conformidad.";
@@ -43,24 +48,12 @@ const SOLO_CALIDAD_VE = "Las auditorías solo las ven Calidad y los administrado
 const SIN_CORREO = "En pruebas no se puede enviar: el usuario conectado no tiene correo.";
 const SIN_CALIDAD = "No hay ningún usuario marcado como calidad que tenga correo.";
 
-type Ajustes = Config["correo"];
-type Fila = {
-  aplicacion: string;
-  para: string;
-  copia: string;
-  oculta: string;
-  asunto: string;
-  cuerpo: string;
-};
-
-/** Correo.cls:95-113. `cuerpohtml` va a 0 aunque el cuerpo sea HTML, como lo deja el Access. */
-const encolar = (db: Kysely<Database>, originador: string, fila: Fila) =>
-  sql`INSERT INTO correos_legacy.tbcorreosenviados (aplicacion, originador, destinatarios,
-      destinatariosconcopia, destinatariosconcopiaoculta, asunto, cuerpo, cuerpohtml, fechagrabacion)
-    VALUES (${fila.aplicacion}, ${originador}, ${fila.para || null}, ${fila.copia || null},
-      ${fila.oculta || null}, ${fila.asunto.slice(0, 255)}, ${fila.cuerpo}, 0, ${ahoraEnMadrid()})`.execute(
-    db,
-  );
+/** La fila de la cola, con quién la provoca y cuándo. */
+const encolar = (
+  db: Kysely<Database>,
+  originador: string,
+  fila: Omit<Correo, "originador" | "momento">,
+) => encolarCorreo(db, { ...fila, originador, momento: ahoraEnMadrid() });
 
 type Persona = { nombre: string; correo: string; usuario: string };
 async function leerPersona(db: Kysely<Database>, id: number): Promise<Persona> {
@@ -79,40 +72,16 @@ async function leerCorreosCalidad(db: Kysely<Database>): Promise<string> {
   return rows[0]?.correos ?? "";
 }
 
-/** En pruebas, solo a quien lo manda y sin copia (modCorreoPruebas.bas:37-79 y FG:3134-3166). */
-export function aQuien(
-  { enPruebas }: Pick<Ajustes, "enPruebas">,
+/** En pruebas, con el aviso de a quién habría ido (FG:3134-3166). */
+export const aQuien = (
+  ajustes: Pick<AjustesCorreo, "enPruebas">,
   para: string,
   copia: string,
   propio: string,
-) {
-  return enPruebas
-    ? { para: propio, copia: "", aviso: avisoPruebas(para, copia) }
-    : { para, copia, aviso: "" };
-}
-
-/**
- * Lo que ya se ha puesto en la cola, por su clave: repetir una petición, por un doble clic o porque no llegó la respuesta,
- * no añade otra fila. En memoria, porque la cola no se puede leer; hay un solo servidor. Si falla, se puede repetir.
- */
-function unaVez(maximo = 1_000) {
-  const hechas = new Map<string, Promise<unknown>>();
-  return async (clave: string, encolarla: () => Promise<unknown>): Promise<void> => {
-    const antes = hechas.get(clave);
-    const esta = antes ?? encolarla();
-    if (!antes) {
-      hechas.set(clave, esta);
-      const [primera] = hechas.keys();
-      if (hechas.size > maximo && primera) hechas.delete(primera);
-    }
-    try {
-      await esta;
-    } catch (error) {
-      hechas.delete(clave);
-      throw error;
-    }
-  };
-}
+) => ({
+  ...destinatarios(ajustes, para, copia, propio),
+  aviso: ajustes.enPruebas ? avisoPruebas(para, copia) : "",
+});
 
 /** Lo que cambia de una clase a otra. */
 type Clase = {
@@ -175,7 +144,7 @@ const CLASES: Clase[] = [
 export function registrarCorreos(
   app: FastifyInstance,
   db: Kysely<Database> | undefined,
-  ajustes: Ajustes,
+  ajustes: AjustesCorreo,
 ): void {
   // El doble clic en el pie de las listas del Access: la misma página que va en el correo, para verla. En proyectos, para
   // cualquiera; las de auditoría, solo para quien las ve. La ficha llega sin el recorte de los técnicos: si `cuerpoProyecto`
@@ -322,7 +291,7 @@ export function registrarCorreos(
  */
 export async function avisarDelError(
   db: Kysely<Database> | undefined,
-  ajustes: Ajustes,
+  ajustes: AjustesCorreo,
   log: FastifyBaseLogger,
   {
     identidad,
