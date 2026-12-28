@@ -58,6 +58,7 @@ Todas bajo `/api`; los cuerpos están definidos en `src/shared/tablero.ts`. Sin 
 | `PUT /tareas/:id` (`titulo`, `descripcion`, `pantalla` y `antes`, con los tres textos que vio quien edita; nunca una máquina) | quien propuso (en «Propuestas»), admin (salvo «Aprobadas» y «Descartadas») | 200, 400, 403, 404, 409                |
 | `PUT /tareas/:id/personas` (`solicitantes` y/o `resolutores`; cada lista sustituye a la anterior)                             | admin                                                                      | 200, 400, 403, 404, 409                |
 | `GET /informe?desde=&hasta=&aplicacion=a,b&nombres=true&trazabilidad=true`                                                    | tramitador, admin                                                          | 200, 400, 404                          |
+| `GET /ordenes` (solo personas; una máquina, 403)                                                                              | cualquier persona                                                          | 200                                    |
 
 `solicitantes` (de 1 a 10) y `resolutores` (de 0 a 10) son nombres escritos de hasta 100 caracteres, sin repetir aunque cambien las mayúsculas. Al crear, sin `solicitantes` es quien da de alta; el administrador los cambia en cualquier columna y cada cambio queda en el historial con el antes y el después (la auditoría no lleva nombres).
 
@@ -101,6 +102,14 @@ Las cifras de «lo hecho, lo que se hace y lo que falta» se calculan una sola v
 **Textos.** Un título, nombre, descripción, comentario o motivo con caracteres de control de dirección (U+202A–202E, U+2066–2069, U+061C, U+200E, U+200F) o de ancho cero (U+200B, U+200C, U+2060–2064, U+FEFF) es 400; la unión de ancho cero (U+200D) solo vale entre dos emojis. Un cuerpo JSON por encima del límite es 413 con un mensaje genérico (los pantallazos, 413 con el suyo).
 
 La versión desplegada se lee del `healthz` de la aplicación evaluada (3 s, sin seguir redirecciones, con el cuerpo acotado). Los pantallazos van a `ALMACEN_DIR`: hasta 10 en la propuesta y 10 más por ronda de prueba, de 5 MB cada uno.
+
+### Órdenes (`GET /api/ordenes`)
+
+Las órdenes que el tablero ofrece a un programa de línea de órdenes común, para que no lleve una copia de ellas. Formato `version: 1` (contrato en `src/shared/ordenes.ts`). Cada orden dice su nombre, una frase que la explica, cuándo usarla, su parte (`tareas`, `vinculos`, `aprobar`, `catalogo` o `informes`), si lee o cambia, si pide el «sí» fuerte de la persona (aprobar o rechazar con la ficha, retirar un pantallazo, mover a «Aprobadas» o «Rechazadas» con el movimiento libre), su método y ruta, sus datos (dónde van, si son obligatorios, límites y valores cerrados), un ejemplo con datos inventados y las órdenes que suelen venir después. Los límites y los valores cerrados se leen de los esquemas de `src/shared/` que ya validan las rutas: no se copian.
+
+Solo trae lo que quien pregunta puede hacer ahora, decidido con las reglas de `reglas.ts` y las del catálogo; viendo como otra persona («ver»), solo leer. Es una ayuda para descubrir, no un permiso: cada ruta sigue decidiendo en cada petición, y que una tarea concreta admita la orden (por ejemplo, haberla propuesto) solo se sabe al ejecutarla. Es solo para personas: una máquina recibe 403. Nunca lleva textos de la base de datos.
+
+La prueba `tests/ordenes.test.ts` falla si lo declarado y lo que admite el servidor no coinciden: toda ruta de `/api` tiene una orden o consta como excepción con su motivo, cada ejemplo se envía a la aplicación real, y para cada perfil toda orden ofrecida se admite y toda no ofrecida se rechaza.
 
 ## Detrás de la puerta
 
