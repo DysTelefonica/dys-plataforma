@@ -686,6 +686,8 @@ caso("UAT-42", async ({ browser }) => {
     await admin.mouse.move(a.x + a.width / 2, 840, { steps: 25 });
     await admin.mouse.up();
   };
+  // Con la lista de una columna final abierta, las demás no se encogen.
+  await admin.getByRole("button", { name: /^Aprobadas:/ }).click();
   await soltarAbajo("Para prueba");
   await expect(admin.getByText(/^No se puede pasar de «Propuestas» a «Para prueba»/)).toBeVisible();
   await soltarAbajo("Planificadas");
