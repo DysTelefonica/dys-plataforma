@@ -67,8 +67,8 @@ function ListaAplicaciones() {
     <>
       <div className="pagehd">
         <div>
-          <p className="eyebrow">Administración · Aplicaciones</p>
-          <h1>Aplicaciones</h1>
+          <p className="eyebrow">Administración · Fichas de aplicaciones</p>
+          <h1>Fichas de aplicaciones</h1>
           <p>
             La ficha de cada aplicación es de solo lectura desde aquí: estos datos los usa la
             versión de Access.
@@ -89,7 +89,7 @@ function ListaAplicaciones() {
         </p>
       )}
       {aplicaciones.data && (
-        <section className="card panel" aria-label="Aplicaciones">
+        <section className="card panel" aria-label="Fichas de aplicaciones">
           <search className="busca">
             <label htmlFor={idBusqueda}>Buscar por nombre</label>
             <div className="busca-campo">

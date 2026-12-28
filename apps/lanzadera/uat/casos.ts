@@ -264,7 +264,7 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-44",
     titulo: "Ver y buscar las aplicaciones del catálogo",
     criterio:
-      "DADA una administradora global, CUANDO abre «Aplicaciones» en «Administración» (junto a «Personas») y escribe parte de un nombre, sin acentos o con otras mayúsculas, ENTONCES ve la lista con el aviso de que es de solo lectura y de que sus datos los usa la versión de Access, el número de resultados se anuncia en una región viva, y si queda una sola aplicación esa queda elegida sin abrirse y su ficha se abre con Intro.",
+      "DADA una administradora global, CUANDO abre «Fichas de aplicaciones» en «Administración» (junto a «Personas») y escribe parte de un nombre, sin acentos o con otras mayúsculas, ENTONCES ve la lista con el aviso de que es de solo lectura y de que sus datos los usa la versión de Access, el número de resultados se anuncia en una región viva, y si queda una sola aplicación esa queda elegida sin abrirse y su ficha se abre con Intro.",
   },
   {
     id: "UAT-45",
@@ -282,7 +282,7 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-47",
     titulo: "Quien no es administradora global no ve las aplicaciones",
     criterio:
-      "DADA una persona que solo administra una aplicación, CUANDO entra, ENTONCES su menú no tiene «Aplicaciones», la página dice que es solo para personas administradoras y la API le responde que no tiene permiso (y sin sesión, que falta la sesión).",
+      "DADA una persona que solo administra una aplicación, CUANDO entra, ENTONCES su menú no tiene «Fichas de aplicaciones», la página dice que es solo para personas administradoras y la API le responde que no tiene permiso (y sin sesión, que falta la sesión).",
   },
   {
     id: "UAT-48",
