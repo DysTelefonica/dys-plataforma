@@ -90,17 +90,19 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: #fff;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 32px;
+  border: 1px solid var(--pri);
+  background: var(--surface);
+  color: var(--pri);
   font-weight: 600;
   cursor: pointer;
 }
 .btn:hover:not(:disabled) {
-  border-color: var(--pri);
-  color: var(--pri);
+  background: var(--blu-t);
+  border-color: var(--pri-hover);
+  color: var(--pri-hover);
 }
 .btn.pri {
   background: var(--pri);
@@ -123,6 +125,7 @@ textarea {
   border-color: var(--red-b);
 }
 .btn.dng:hover:not(:disabled) {
+  background: var(--red-t);
   border-color: var(--red);
   color: var(--red);
 }

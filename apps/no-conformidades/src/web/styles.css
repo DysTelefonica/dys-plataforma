@@ -28,7 +28,7 @@ p {
   margin: 0;
 }
 a {
-  color: var(--link-bg, #0356c9);
+  color: var(--pri);
   text-decoration: underline;
 }
 :focus-visible {
@@ -72,12 +72,12 @@ form.alta:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--pri);
+  border-radius: 32px;
   background: var(--surface);
-  color: var(--ink);
+  color: var(--pri);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -86,8 +86,9 @@ a.btn {
   text-decoration: none;
 }
 .btn:hover {
-  border-color: var(--pri);
-  color: var(--pri);
+  background: var(--blu-t);
+  border-color: var(--pri-hover);
+  color: var(--pri-hover);
 }
 .btn.pri {
   background: var(--pri);
@@ -101,14 +102,14 @@ a.btn {
 }
 .btn:disabled {
   border-color: var(--line);
-  color: var(--ink);
+  color: var(--muted);
   opacity: 0.7;
   cursor: default;
 }
 .btn[aria-disabled="true"] {
-  background: #eceff5;
-  color: #4a5873;
-  border: 1px dashed #8a96ab;
+  background: var(--bg-alt);
+  color: var(--muted);
+  border: 1px dashed var(--line-alta);
   cursor: not-allowed;
 }
 .btn small {
@@ -312,7 +313,7 @@ a.btn {
   width: 100%;
   min-height: 40px;
   padding: 0 10px;
-  border: 1px solid #6d7b94;
+  border: 1px solid var(--line-alta);
   border-radius: 8px;
   background: var(--surface);
   color: var(--ink);
@@ -1058,6 +1059,11 @@ html:has(.barra) {
 /* Lo que se cambia en la ficha */
 .btn.rojo {
   border-color: var(--red-b);
+  color: var(--red);
+}
+.btn.rojo:hover {
+  background: var(--red-t);
+  border-color: var(--red);
   color: var(--red);
 }
 .hecho,

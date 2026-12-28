@@ -52,23 +52,51 @@ function contrastRatio(fgHex: string, bgHex: string): number {
 describe("WCAG 2.1 contrast and Mistica Telefonica brand tokens", () => {
   const tokens = parseTokens(variablesCss);
 
-  it("removes legacy #0a1f44 and #0a58ca values from variables.css", () => {
-    expect(variablesCss.toLowerCase()).not.toContain("#0a1f44");
-    expect(variablesCss.toLowerCase()).not.toContain("#0a58ca");
+  it("removes legacy non-Mistica hex values from variables.css", () => {
+    const cssLower = variablesCss.toLowerCase();
+    for (const legacy of [
+      "#0a1f44",
+      "#0a58ca",
+      "#0f1b33",
+      "#eef1f6",
+      "#4a5873",
+      "#d5dbe6",
+      "#b42318",
+      "#8a4b00",
+      "#05603a",
+    ]) {
+      expect(cssLower).not.toContain(legacy);
+    }
   });
 
-  it("defines Mistica Telefonica brand tokens and preserves semantic tokens", () => {
+  it("defines the full Mistica Telefonica light palette tokens", () => {
+    expect(tokens["--bg"]?.toLowerCase()).toBe("#ffffff");
+    expect(tokens["--bg-alt"]?.toLowerCase()).toBe("#f7f7ff");
+    expect(tokens["--surface"]?.toLowerCase()).toBe("#ffffff");
+    expect(tokens["--ink"]?.toLowerCase()).toBe("#031a34");
+    expect(tokens["--navy"]?.toLowerCase()).toBe("#031a34");
+    expect(tokens["--muted"]?.toLowerCase()).toBe("#58617a");
+    expect(tokens["--line"]?.toLowerCase()).toBe("#d1d5e4");
+    expect(tokens["--line-alta"]?.toLowerCase()).toBe("#6e7894");
     expect(tokens["--cabecera"]?.toLowerCase()).toBe("#0066ff");
     expect(tokens["--pri"]?.toLowerCase()).toBe("#0066ff");
     expect(tokens["--pri-hover"]?.toLowerCase()).toBe("#0356c9");
     expect(tokens["--link-bg"]?.toLowerCase()).toBe("#0356c9");
-    expect(tokens["--ink"]?.toLowerCase()).toBe("#031a34");
-    expect(tokens["--navy"]?.toLowerCase()).toBe("#031a34");
-    expect(tokens["--bg"]?.toLowerCase()).toBe("#eef1f6");
-    expect(tokens["--surface"]?.toLowerCase()).toBe("#fff");
-    expect(tokens["--red"]?.toLowerCase()).toBe("#b42318");
-    expect(tokens["--amb"]?.toLowerCase()).toBe("#8a4b00");
-    expect(tokens["--grn"]?.toLowerCase()).toBe("#05603a");
+    expect(tokens["--red"]?.toLowerCase()).toBe("#c82c1e");
+    expect(tokens["--red-t"]?.toLowerCase()).toBe("#f9eeed");
+    expect(tokens["--red-b"]?.toLowerCase()).toBe("#f2b1a5");
+    expect(tokens["--amb"]?.toLowerCase()).toBe("#473515");
+    expect(tokens["--amb-t"]?.toLowerCase()).toBe("#fcf7db");
+    expect(tokens["--amb-b"]?.toLowerCase()).toBe("#e4c35c");
+    expect(tokens["--grn"]?.toLowerCase()).toBe("#253d3c");
+    expect(tokens["--grn-t"]?.toLowerCase()).toBe("#ebffff");
+    expect(tokens["--grn-b"]?.toLowerCase()).toBe("#9ed3d8");
+    expect(tokens["--blu"]?.toLowerCase()).toBe("#0356c9");
+    expect(tokens["--blu-t"]?.toLowerCase()).toBe("#e5f0ff");
+    expect(tokens["--blu-b"]?.toLowerCase()).toBe("#b2d1ff");
+    expect(tokens["--r"]?.toLowerCase()).toBe("10px");
+    expect(tokens["--sh"]).toContain("rgba(3, 26, 52,");
+    expect(tokens["--sh"]).not.toContain("15, 27, 51");
   });
 
   it("keeps >= 4.5:1 contrast for white text on header, primary button, hover, and navy", () => {
@@ -78,20 +106,49 @@ describe("WCAG 2.1 contrast and Mistica Telefonica brand tokens", () => {
     expect(contrastRatio("#ffffff", tokens["--navy"] ?? "")).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("keeps >= 4.5:1 contrast for primary text on surface and page background", () => {
+  it("keeps >= 4.5:1 contrast for primary and secondary text on surface, bg, and bg-alt", () => {
     const surface = tokens["--surface"] ?? "";
     const bg = tokens["--bg"] ?? "";
+    const bgAlt = tokens["--bg-alt"] ?? "";
     expect(contrastRatio(tokens["--ink"] ?? "", surface)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(tokens["--ink"] ?? "", bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(tokens["--ink"] ?? "", bgAlt)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(tokens["--navy"] ?? "", surface)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(tokens["--navy"] ?? "", bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(tokens["--muted"] ?? "", surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(tokens["--muted"] ?? "", bgAlt)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("keeps >= 4.5:1 contrast for links on surface (#0066FF) and page background (#0356C9)", () => {
+  it("keeps >= 4.5:1 contrast for links on bg, surface, and bg-alt", () => {
     const surface = tokens["--surface"] ?? "";
     const bg = tokens["--bg"] ?? "";
+    const bgAlt = tokens["--bg-alt"] ?? "";
     expect(contrastRatio(tokens["--pri"] ?? "", surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(tokens["--pri"] ?? "", bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(tokens["--pri"] ?? "", bgAlt)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(tokens["--link-bg"] ?? "", bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(tokens["--link-bg"] ?? "", bgAlt)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(tokens["--pri-hover"] ?? "", bg)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keeps >= 4.5:1 contrast for semantic text on semantic backgrounds", () => {
+    expect(contrastRatio(tokens["--grn"] ?? "", tokens["--grn-t"] ?? "")).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    expect(contrastRatio(tokens["--amb"] ?? "", tokens["--amb-t"] ?? "")).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    expect(contrastRatio(tokens["--red"] ?? "", tokens["--red-t"] ?? "")).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    expect(contrastRatio(tokens["--blu"] ?? "", tokens["--blu-t"] ?? "")).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+
+  it("keeps >= 3.0:1 WCAG 1.4.11 non-text contrast for --line-alta on --surface", () => {
+    expect(
+      contrastRatio(tokens["--line-alta"] ?? "", tokens["--surface"] ?? ""),
+    ).toBeGreaterThanOrEqual(3.0);
   });
 });

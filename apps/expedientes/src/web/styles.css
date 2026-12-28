@@ -2667,6 +2667,7 @@ tr.flag th[scope="row"] {
 .ge .btn.dng:not(.pri):hover:not(:disabled) {
   border-color: var(--red);
   background: var(--red-t);
+  color: var(--red);
 }
 .ge-msg {
   display: flex;
