@@ -64,9 +64,15 @@ export const cabecera = (p: Page) => p.getByRole("banner");
 export const paginaDeAcceso = (p: Page) =>
   p.getByRole("heading", { level: 1, name: "Iniciar sesión" });
 
+/**
+ * Un cliente de la API, sin navegador. Dice que escribe desde el mismo sitio, como hace el navegador con la página.
+ */
+export const clienteDeApi = (baseURL = base()) =>
+  request.newContext({ baseURL, extraHTTPHeaders: { "sec-fetch-site": "same-origin" } });
+
 /** Un cliente de la API con sesión abierta, como la de un navegador. Entra por el mismo punto que la página. */
 export async function sesion(email: string, password: string): Promise<APIRequestContext> {
-  const cliente = await request.newContext({ baseURL: base() });
+  const cliente = await clienteDeApi();
   const r = await cliente.post("/api/auth/login", { data: { email, password } });
   expect(r.status()).toBe(204);
   return cliente;
@@ -74,7 +80,7 @@ export async function sesion(email: string, password: string): Promise<APIReques
 export const sesionAdmin = () => sesion(admin().email, admin().password);
 
 /** Un cliente de la API sin sesión. */
-export const anonimo = () => request.newContext({ baseURL: base() });
+export const anonimo = () => clienteDeApi();
 
 type Marcados = Record<
   | "EsUsuarioAdministrador"
