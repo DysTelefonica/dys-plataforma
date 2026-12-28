@@ -95,10 +95,18 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     await expect(sql.raw(consulta).execute(lector)).rejects.toThrow(/permission denied/);
   });
 
-  it("tampoco puede escribir", async () => {
-    await expect(
-      sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones SET activado = 0`.execute(lector),
-    ).rejects.toThrow(/permission denied/);
+  it("solo puede escribir las columnas de la edición: ninguna otra de la tabla", async () => {
+    for (const orden of [
+      "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET correousuario = 'x@ejemplo.invalid'",
+      "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechaalta = now()",
+      "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechabaja = now()",
+      "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET id = id + 1000",
+      "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET permisosasignados = 0",
+      "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET usuarioimborrable = -1",
+      "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET observaciones = 'x'",
+    ]) {
+      await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(/permission denied/);
+    }
     expect(await conBd((db) => personaLegacyDe(db, LUCIA))).toEqual({
       activa: true,
       esAdministrador: false,
@@ -112,6 +120,8 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
       "INSERT INTO lanzadera_legacy.tbusuariosaplicaciones (correousuario, passincialplana) VALUES ('x@ejemplo.invalid', 'x')",
       `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET password = 'x' WHERE correousuario = '${LUCIA}'`,
       `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET passincialplana = 'x' WHERE correousuario = '${LUCIA}'`,
+      // Aunque se escriba una columna permitida en la misma orden.
+      `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET nombre = 'x', password = 'x' WHERE correousuario = '${LUCIA}'`,
     ]) {
       await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(/permission denied/);
     }
@@ -122,7 +132,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     expect(await conBd((db) => personaLegacyDe(db, LUCIA))).toEqual(antes);
   });
 
-  it("no puede modificar ni borrar personas", async () => {
+  it("no puede borrar personas ni cambiar su clave o sus fechas de alta y de baja", async () => {
     const nombre = async () =>
       (
         await sql<{ nombre: string }>`SELECT nombre FROM lanzadera_legacy.tbusuariosaplicaciones
@@ -130,9 +140,9 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
       ).rows[0]?.nombre;
     const antes = await nombre();
     for (const orden of [
-      `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET nombre = 'otro' WHERE correousuario = '${LUCIA}'`,
-      `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET activado = 0 WHERE correousuario = '${LUCIA}'`,
-      `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET esadministrador = 'Sí' WHERE correousuario = '${LUCIA}'`,
+      `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET correousuario = 'otro@ejemplo.invalid' WHERE correousuario = '${LUCIA}'`,
+      `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechabaja = now() WHERE correousuario = '${LUCIA}'`,
+      `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechaalta = now() WHERE correousuario = '${LUCIA}'`,
       `DELETE FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = '${LUCIA}'`,
       "DELETE FROM lanzadera_legacy.tbusuariosaplicaciones",
     ]) {
@@ -249,6 +259,145 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(/permission denied/);
       }
       expect(await guardadas(correo)).toEqual(antes);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("modificar los datos de una persona funciona con él, con todo lo demás de la tabla cerrado", async () => {
+    const url = new URL(process.env.DATABASE_URL ?? "");
+    url.username = ROL;
+    url.password = CLAVE;
+    const app = await buildApp({
+      commit: "test",
+      db: createDb(url.href),
+      sessionSecret: SESSION_SECRET,
+    });
+    const legacy = async (correo: string) =>
+      (
+        await sql<Record<string, unknown>>`
+          SELECT * FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = ${correo}`.execute(
+          dueno,
+        )
+      ).rows[0] as Record<string, unknown>;
+    try {
+      const entrada = await app.inject({
+        method: "POST",
+        url: "/api/auth/login",
+        payload: { email: MARTA, password: contrasenaDe(MARTA) },
+      });
+      expect(entrada.statusCode).toBe(204);
+      const c = entrada.cookies[0];
+      const cookie = `${c?.name}=${c?.value}`;
+      const registrar = async () => {
+        const correo = correoNuevo();
+        const alta = await app.inject({
+          method: "POST",
+          url: "/api/admin/personas",
+          headers: { cookie },
+          payload: { correo, nombre: nombreNuevo() },
+        });
+        expect(alta.statusCode).toBe(201);
+        return { correo, id: alta.json().id as number };
+      };
+      await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones SET usuariored = 'uprueba01'
+        WHERE correousuario = ${MARTA}`.execute(dueno);
+      const persona = await registrar();
+      const dependiente = await registrar();
+      const ruta = (id: number) => `/api/admin/personas/${id}/datos`;
+      const datosDe = async (id: number) => {
+        const res = await app.inject({ method: "GET", url: ruta(id), headers: { cookie } });
+        expect(res.statusCode, res.body).toBe(200);
+        return res.json().datos as Record<string, unknown>;
+      };
+      const guardar = async (id: number, cambios: Record<string, unknown>) => {
+        const anterior = await datosDe(id);
+        return app.inject({
+          method: "PUT",
+          url: ruta(id),
+          headers: { cookie },
+          payload: { anterior, nuevo: { ...anterior, ...cambios } },
+        });
+      };
+      const sufijo = randomBytes(4).toString("hex");
+      // Cada persona recibe su usuario de red (no tenían) y la segunda elige a la primera de responsable.
+      expect((await guardar(persona.id, { usuarioRed: `u${sufijo}` })).statusCode).toBe(200);
+      expect(
+        (await guardar(dependiente.id, { usuarioRed: `d${sufijo}`, responsable: `u${sufijo}` }))
+          .statusCode,
+      ).toBe(200);
+      const sinEditables = (f: Record<string, unknown>) =>
+        Object.fromEntries(
+          Object.entries(f).filter(
+            ([k]) =>
+              ![
+                "nombre",
+                "matricula",
+                "usuariored",
+                "telefono",
+                "movil",
+                "jefedelusuario",
+                "esadministrador",
+                "activado",
+                "fechabloqueo",
+              ].includes(k),
+          ),
+        );
+      const antes = sinEditables(await legacy(persona.correo));
+
+      const nombre = nombreNuevo();
+      const todo = await guardar(persona.id, {
+        nombre,
+        matricula: `M-${sufijo}`,
+        telefono: "910 000 000",
+        movil: "620 000 000",
+        responsable: "uprueba01",
+        administrador: true,
+      });
+      expect(todo.statusCode, todo.body).toBe(200);
+      expect(await legacy(persona.correo)).toMatchObject({
+        nombre,
+        matricula: `M-${sufijo}`,
+        usuariored: `u${sufijo}`,
+        telefono: "910 000 000",
+        movil: "620 000 000",
+        jefedelusuario: "uprueba01",
+        esadministrador: "Sí",
+      });
+      expect((await legacy(dependiente.correo)).jefedelusuario).toBe(`u${sufijo}`);
+      expect((await guardar(persona.id, { administrador: false })).statusCode).toBe(200);
+
+      // Desactivar (también cierra sus sesiones) y reactivar.
+      expect((await guardar(persona.id, { activado: false })).statusCode).toBe(200);
+      expect(await legacy(persona.correo)).toMatchObject({ activado: 0 });
+      expect((await legacy(persona.correo)).fechabloqueo).not.toBeNull();
+      expect((await guardar(persona.id, { activado: true })).statusCode).toBe(200);
+      expect(await legacy(persona.correo)).toMatchObject({ activado: -1, fechabloqueo: null });
+      expect((await guardar(persona.id, { telefono: null, movil: null })).statusCode).toBe(200);
+      expect(await legacy(persona.correo)).toMatchObject({ telefono: null, movil: null });
+
+      // Ni contraseñas, ni correo, ni fechas, ni el resto de la fila se han tocado.
+      expect(sinEditables(await legacy(persona.correo))).toEqual(antes);
+      expect(
+        (
+          await sql<{
+            nombre: string;
+          }>`SELECT nombre FROM lanzadera.usuarios WHERE id = ${persona.id}`.execute(dueno)
+        ).rows[0]?.nombre,
+      ).toBe(nombre);
+
+      // Y lo demás sigue cerrado con la conexión del rol.
+      for (const orden of [
+        `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET password = 'x' WHERE correousuario = '${persona.correo}'`,
+        `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET passincialplana = 'x' WHERE correousuario = '${persona.correo}'`,
+        `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET correousuario = 'x@ejemplo.invalid' WHERE correousuario = '${persona.correo}'`,
+        `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechaalta = now() WHERE correousuario = '${persona.correo}'`,
+        `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechabaja = now() WHERE correousuario = '${persona.correo}'`,
+        `DELETE FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = '${persona.correo}'`,
+      ]) {
+        await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(/permission denied/);
+      }
+      expect(sinEditables(await legacy(persona.correo))).toEqual(antes);
     } finally {
       await app.close();
     }
