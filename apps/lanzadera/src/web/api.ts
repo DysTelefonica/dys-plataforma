@@ -52,6 +52,15 @@ import {
   respuestaSuplantacionSchema,
   resumenSalidaSchema,
 } from "../shared/suplantacion";
+import {
+  type CatalogoTokens,
+  type CrearToken,
+  catalogoTokensSchema,
+  type TokenCreado,
+  tokenCreadoSchema,
+  tokensAjenosSchema,
+  tokensSchema,
+} from "../shared/tokens";
 
 export class ApiError extends Error {
   constructor(
@@ -333,4 +342,26 @@ export async function guardarDatos(
     if (conflicto?.success) throw new ConflictoDatos(error.message, conflicto.data.actual);
     return conCampos(error);
   }
+}
+
+export async function fetchCatalogoTokens(): Promise<CatalogoTokens> {
+  return catalogoTokensSchema.parse(await (await enviar("/api/tokens/catalogo")).json());
+}
+
+export async function fetchTokens() {
+  return tokensSchema.parse(await (await enviar("/api/tokens")).json()).tokens;
+}
+
+/** Los de todas las personas; solo para quien administra. Nunca llevan el valor. */
+export async function fetchTokensAjenos() {
+  return tokensAjenosSchema.parse(await (await enviar("/api/admin/tokens")).json()).tokens;
+}
+
+/** El valor del token solo viene en esta respuesta: quien llama lo enseña y no lo guarda en ningún otro sitio. */
+export async function crearToken(entrada: CrearToken): Promise<TokenCreado> {
+  return tokenCreadoSchema.parse(await (await enviarJson("/api/tokens", entrada)).json());
+}
+
+export async function retirarToken(id: number): Promise<void> {
+  await enviar(`/api/tokens/${id}/retirar`, { method: "POST" });
 }
