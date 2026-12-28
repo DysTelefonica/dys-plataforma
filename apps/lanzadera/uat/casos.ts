@@ -260,4 +260,10 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADA una administradora global, CUANDO abre «Personas», ENTONCES la página explica primero para qué sirve, los botones de cada persona (Ficha, Permisos, Enlace de acceso, Ver como) llevan textos cortos y nombre accesible con la persona, ninguno queda tapado por la tabla a 1024, 1280 y 1440 px (a 1280 y más, en una línea), la frase de solo lectura aparece una sola vez y quien no se puede suplantar lleva su motivo en una línea; y a 390 px los botones se parten en filas separadas, de altura táctil y sin desplazamiento horizontal, también en la búsqueda y en el formulario de datos.",
   },
+  {
+    id: "UAT-50",
+    titulo: "Desactivar avisa de Access y se desbloquea a quien Access bloqueó",
+    criterio:
+      "DADA una administradora global, CUANDO desactiva a una persona, ENTONCES la confirmación avisa de que, mientras se siga usando la Lanzadera de Access, esa persona podría seguir entrando en ella desde algunos equipos (y la de reactivar no lo dice); y DADA una persona bloqueada desde Access (con «Activado» todavía a «Sí» en Access), CUANDO se abre su formulario, ENTONCES dice que está bloqueada y desde qué fecha, «Guardar» se activa al marcar «Sí», se pide confirmación y, en un solo paso, la persona queda activada sin fecha de bloqueo y puede entrar, cosa que antes no podía; con fecha de baja no se puede.",
+  },
 ];

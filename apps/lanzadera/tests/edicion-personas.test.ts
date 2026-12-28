@@ -1183,3 +1183,90 @@ describe("bloqueo de ediciones compartido con el alta", () => {
     expect((await fila(LUCIA)).telefono).toBe("900 777 666");
   }, 25_000);
 });
+
+describe("persona bloqueada desde Access", () => {
+  const BLOQUEO = "2029-05-03 08:15:00";
+  /** Como la deja Access: sigue con `activado = -1` y escribe la fecha de bloqueo. */
+  const bloquear = () => ponerPersona(LUCIA, { activado: -1, fechabloqueo: BLOQUEO });
+
+  it("el formulario la da por no activada con su fecha de bloqueo, y desbloquear la deja entrar, en un solo paso", async () => {
+    await bloquear();
+    const id = await idDe(LUCIA);
+    const cookie = await comoMarta();
+    expect((await login(app, LUCIA)).statusCode).toBe(401);
+    const vista = (await ver(cookie, id)).json();
+    expect(vista.datos.activado).toBe(false);
+    expect(vista.fechaBloqueo).toBe("2029-05-03");
+
+    const res = await cambiar(cookie, id, { activado: true });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(await fila(LUCIA)).toMatchObject({ activado: -1, fechabloqueo: null, fechabaja: null });
+    expect((await login(app, LUCIA)).statusCode).toBe(204);
+    expect(await auditoria()).toEqual([
+      expect.objectContaining({
+        accion: "persona_activada",
+        sujeto_id: id,
+        detalle: { activa: true },
+      }),
+    ]);
+  });
+
+  it("con fecha de baja sigue sin poder desbloquearse", async () => {
+    await ponerPersona(LUCIA, {
+      activado: -1,
+      fechabloqueo: BLOQUEO,
+      fechabaja: "2029-03-15 00:00:00",
+    });
+    const id = await idDe(LUCIA);
+    const cookie = await comoMarta();
+    const antes = await foto();
+    const res = await cambiar(cookie, id, { activado: true });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error).toBe(
+      "Esa persona tiene fecha de baja en el legacy: no se puede reactivar desde aquí.",
+    );
+    expect(await foto()).toEqual(antes);
+  });
+
+  it("un bloqueo puesto o quitado desde Access con el formulario abierto da 409 con los valores actuales y no escribe nada", async () => {
+    const id = await idDe(LUCIA);
+    const cookie = await comoMarta();
+    // Se abre sin bloqueo; Access bloquea antes de guardar.
+    const abierta = (await ver(cookie, id)).json().datos as Datos;
+    await bloquear();
+    let antes = await foto();
+    let res = await guardar(cookie, id, {
+      anterior: abierta,
+      nuevo: { ...abierta, telefono: "900 111 000" },
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().actual).toEqual({ ...abierta, activado: false });
+    expect(await foto()).toEqual(antes);
+
+    // Se abre bloqueada; Access la desbloquea antes de guardar.
+    const bloqueada = (await ver(cookie, id)).json().datos as Datos;
+    await ponerPersona(LUCIA, { fechabloqueo: null });
+    antes = await foto();
+    res = await guardar(cookie, id, {
+      anterior: bloqueada,
+      nuevo: { ...bloqueada, activado: true },
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().actual).toEqual({ ...bloqueada, activado: true });
+    expect(await foto()).toEqual(antes);
+  });
+
+  it("cambiar otros datos de una persona bloqueada no toca el bloqueo", async () => {
+    await bloquear();
+    const id = await idDe(LUCIA);
+    const antes = await fila(LUCIA);
+    const res = await cambiar(await comoMarta(), id, { telefono: "900 222 333" });
+    expect(res.statusCode, res.body).toBe(200);
+    const despues = await fila(LUCIA);
+    expect(despues).toMatchObject({ telefono: "900 222 333", activado: -1 });
+    expect(despues.fechabloqueo).toEqual(antes.fechabloqueo);
+    expect(await auditoria()).toEqual([
+      expect.objectContaining({ accion: "persona_datos_cambiados" }),
+    ]);
+  });
+});

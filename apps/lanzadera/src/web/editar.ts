@@ -59,7 +59,7 @@ export function confirmaciones(nombre: string, anterior: DatosEditables, f: Form
     frases.push(
       f.activado
         ? `¿Reactivar a ${nombre}? Podrá volver a entrar en la Lanzadera y usar las aplicaciones en las que tenga permisos.`
-        : `¿Desactivar a ${nombre}? Se cerrarán sus sesiones abiertas y no podrá entrar en la Lanzadera hasta que se la reactive.`,
+        : `¿Desactivar a ${nombre}? Se cerrarán sus sesiones abiertas y no podrá entrar en la Lanzadera hasta que se la reactive. Mientras se siga usando la Lanzadera de Access, esta persona podría seguir entrando en ella desde algunos equipos.`,
     );
   }
   return frases;

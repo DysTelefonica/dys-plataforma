@@ -194,6 +194,28 @@ describe("S2 · GET /api/admin/personas/:id/ficha", () => {
     });
   });
 
+  it("«activado» coincide con la lista de personas en cada combinación de activación, bloqueo y baja", async () => {
+    const fecha = new Date("2029-05-03T08:15:00Z");
+    const { cookie } = await sesionDe(app, MARTA);
+    for (const [activado, fechabloqueo, fechabaja] of [
+      [-1, null, null],
+      [-1, fecha, null],
+      [0, fecha, null],
+      [0, null, null],
+      [-1, null, fecha],
+      [-1, fecha, fecha],
+    ] as const) {
+      await ponerPersona(LUCIA, { activado, fechabloqueo, fechabaja });
+      const delaFicha = (await ficha(LUCIA)).json().activado;
+      const lista = (await get("/api/personas", cookie)).json().personas as {
+        email: string;
+        activa: boolean;
+      }[];
+      const delaLista = lista.find((p) => p.email === LUCIA)?.activa;
+      expect(delaFicha, `${activado} ${fechabloqueo} ${fechabaja}`).toBe(delaLista);
+    }
+  });
+
   it("muestra a una persona administradora, también a otra distinta de quien la pide", async () => {
     const res = await ficha(IVAN, MARTA);
     expect(res.statusCode).toBe(200);

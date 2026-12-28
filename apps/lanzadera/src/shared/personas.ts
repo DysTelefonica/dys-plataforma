@@ -231,6 +231,8 @@ export const edicionPersonaSchema = z.object({
   datos: datosEditablesSchema,
   correo: z.string(),
   fechaBaja: textoOpcional,
+  /** Desde cuándo está bloqueada (por esta aplicación o por Access), «año-mes-día». */
+  fechaBloqueo: textoOpcional,
   /** Las personas registradas con usuario de red que se pueden elegir como responsable. */
   responsables: z.array(personaResponsableSchema),
 });
