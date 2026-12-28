@@ -715,3 +715,19 @@ details.perm-app summary {
   gap: 8px;
   min-height: 32px;
 }
+/* La flecha: sin ella no se ve que la aplicación se despliega. */
+details.perm-app summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin: 0 6px 0 auto;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+details.perm-app[open] summary::after {
+  transform: rotate(-135deg);
+}
+details.perm-app + .hint {
+  margin-top: 12px;
+}

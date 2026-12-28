@@ -63,7 +63,7 @@ const OTRA_ADMINISTRADORA =
   "No se puede crear un enlace para otra persona administradora: se hace con la orden enlace-admin en la propia máquina.";
 const YA_REGISTRADA = "Esa persona ya está registrada en la Lanzadera.";
 const YA_EN_LEGACY_CON_DATOS =
-  "Esa persona ya figura en el legacy: sus datos no se pueden indicar al registrarla, porque sustituirían a los que ya tiene. Regístrela sin ellos y modifíquelos después.";
+  "Esa persona ya tiene datos en la Lanzadera de Access, y no se sustituyen al registrarla. Indique solo el correo, el nombre y los permisos, y modifique los demás datos después.";
 const SIN_DATOS: DatosEditables = {
   nombre: null,
   matricula: null,

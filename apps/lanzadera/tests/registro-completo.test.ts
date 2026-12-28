@@ -338,6 +338,7 @@ describe("S6 · persona que solo figura en el legacy", () => {
       telefono: "910 111 222",
     });
     expect(res.statusCode).toBe(409);
+    expect(res.json().error).toContain("ya tiene datos en la Lanzadera de Access");
     expect(await foto()).toEqual(antes);
   });
 });
