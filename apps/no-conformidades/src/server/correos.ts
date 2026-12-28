@@ -39,6 +39,7 @@ import { CORREOS_CALIDAD } from "./nc-proyecto.js";
  */
 
 const SOLO_CALIDAD = "Solo Calidad y los administradores envían correos de una no conformidad.";
+const SOLO_CALIDAD_VE = "Las auditorías solo las ven Calidad y los administradores.";
 const SIN_CORREO = "En pruebas no se puede enviar: el usuario conectado no tiene correo.";
 const SIN_CALIDAD = "No hay ningún usuario marcado como calidad que tenga correo.";
 
@@ -165,9 +166,10 @@ async function deAuditoria(db: Kysely<Database>, id: number): Promise<Leida | un
   };
 }
 
+const AUDITORIA = "/api/nc-auditoria/:id";
 const CLASES: Clase[] = [
   { raiz: "/api/nc-proyecto/:id", leer: deProyecto },
-  { raiz: "/api/nc-auditoria/:id", leer: deAuditoria },
+  { raiz: AUDITORIA, leer: deAuditoria },
 ];
 
 export function registrarCorreos(
@@ -175,6 +177,28 @@ export function registrarCorreos(
   db: Kysely<Database> | undefined,
   ajustes: Ajustes,
 ): void {
+  // El doble clic en el pie de las listas del Access: la misma página que va en el correo, para verla. En proyectos, para
+  // cualquiera; las de auditoría, solo para quien las ve. La ficha llega sin el recorte de los técnicos: si `cuerpoProyecto`
+  // enseña algo más, hay que mirar que ellos lo puedan ver.
+  for (const { raiz, leer } of CLASES) {
+    app.get(`${raiz}/pagina`, async ({ params, identidad }, reply) => {
+      if (raiz === AUDITORIA && !esDeCalidad(identidad)) {
+        return reply.code(403).send({ error: SOLO_CALIDAD_VE });
+      }
+      if (!db) return reply.code(503).send({ error: SIN_BASE });
+      const id = idSchema.safeParse((params as { id: string }).id);
+      if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
+      const nc = await leer(db, id.data);
+      if (!nc) return reply.code(404).send({ error: NO_EXISTE });
+      return reply
+        .type("text/html; charset=utf-8")
+        .header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
+        .header("X-Content-Type-Options", "nosniff")
+        .header("Cache-Control", "no-store")
+        .send(pagina(nc.nombre, nc.cuerpo));
+    });
+  }
+
   const encolarUnaVez = unaVez();
   // En su propio contexto: el permiso vale para estas rutas y ninguna otra. En proyectos, un técnico no los envía
   // (Form_FormNCProyectoGestion.cls:924), y las de auditoría no las ve.

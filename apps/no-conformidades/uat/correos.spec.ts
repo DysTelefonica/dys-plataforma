@@ -219,3 +219,31 @@ test(titulo("CO05"), async ({ page: p, abrirConBase }) => {
   seguir();
   await expect(hecho(p)).toHaveText("Correo ordenado para su envío.");
 });
+
+test(titulo("CO06"), async ({ page: p, context, abrirConBase }) => {
+  /** La que se abre en otra pestaña. */
+  const verPagina = async () => {
+    const [otra] = await Promise.all([
+      context.waitForEvent("page"),
+      p.getByRole("link", { name: "Ver como página" }).click(),
+    ]);
+    await expect(otra.locator("body")).toContainText("Notificación de No Conformidades");
+    return otra;
+  };
+  const { url } = await abrirConBase(CALIDAD);
+  await p.goto(`${url}/nc/nc-auditoria/1`);
+  const deAuditoria = await verPagina();
+  await expect(deAuditoria).toHaveTitle("NC Auditoría 01");
+  await expect(deAuditoria.locator("body")).toContainText("Tarea de prueba 2");
+  await deAuditoria.close();
+
+  const tecnico = await abrirConBase(TECNICO);
+  await p.goto(`${tecnico.url}/nc/proyecto/4`);
+  const deProyecto = await verPagina();
+  await expect(deProyecto).toHaveTitle("NC NC0004");
+  await expect(deProyecto.locator("body")).toContainText("Acción 1");
+  await captura(deProyecto, "CO06", "-de-proyecto");
+  const respuesta = await deProyecto.goto(`${tecnico.url}/nc/api/nc-auditoria/1/pagina`);
+  expect(respuesta?.status()).toBe(403);
+  await captura(p, "CO06", "-boton");
+});

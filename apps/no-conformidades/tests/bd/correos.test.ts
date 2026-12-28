@@ -363,3 +363,26 @@ it.each([
   const { correo } = loadConfig({ NODE_ENV: "test", CORREO_DESTINATARIOS: valor });
   expect(correo.enPruebas).toBe(enPruebas);
 });
+
+it("la página es la del correo, escapada, sin guiones y sin guardarse", async () => {
+  await sql`UPDATE noconformidades_legacy.tbnoconformidades SET descripcion = '<script>x</script>'
+    WHERE idnoconformidad = 5`.execute(bd.db);
+  const pedir = async (url: string, permiso = "EsUsuarioTecnico") =>
+    app.inject({
+      url,
+      headers: { [CABECERA_PASE]: await firmarPase(claves, { [permiso]: true }) },
+    });
+  const res = await pedir("/api/nc-proyecto/5/pagina");
+  expect(res.statusCode).toBe(200);
+  expect(res.headers).toMatchObject({
+    "content-type": "text/html; charset=utf-8",
+    "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'",
+    "cache-control": "no-store",
+  });
+  expect(res.body).toContain("&lt;script&gt;x&lt;/script&gt;");
+  expect(res.body).not.toContain("<script");
+  expect((await pedir("/api/nc-proyecto/99999/pagina")).statusCode).toBe(404);
+  expect((await pedir("/api/nc-proyecto/x/pagina")).statusCode).toBe(400);
+  expect((await pedir("/api/nc-auditoria/1/pagina")).statusCode).toBe(403);
+  expect((await pedir("/api/nc-auditoria/1/pagina", "EsUsuarioCalidad")).statusCode).toBe(200);
+});

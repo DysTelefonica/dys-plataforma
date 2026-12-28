@@ -40,6 +40,14 @@
     "ref": "src/web/EnviarCorreo.tsx"
   },
   {
+    "id": "CO06",
+    "area": "Correos",
+    "audiencia": "usuario",
+    "titulo": "Ver como página",
+    "criterio": "DADA la ficha de una no conformidad de proyecto o de auditoría, CUANDO se pulsa «Ver como página», ENTONCES se abre en otra pestaña la misma página que va en el correo, con sus acciones y sus tareas; un técnico también la tiene en las de proyecto, y no en las de auditoría.",
+    "ref": "NC-045 y NC-145; src/web/VerPagina.tsx"
+  },
+  {
     "id": "CO07",
     "area": "Correos",
     "audiencia": "usuario",

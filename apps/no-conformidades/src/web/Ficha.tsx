@@ -23,6 +23,7 @@ import {
 } from "./FichaPartes";
 import { HechoAlLlegar } from "./Hecho";
 import { Proximamente } from "./Proximamente";
+import { VerPagina } from "./VerPagina";
 
 function General({ general: g }: { general: FichaNc["general"] }) {
   return (
@@ -121,6 +122,7 @@ function Contenido({ nc, me, editando }: { nc: FichaNc; me: Me; editando: boolea
           <div className="acciones">
             {!tecnico && boton}
             <Proximamente texto="Informe Word" icono="file" />
+            <VerPagina />
             {!tecnico && <EnviarCorreo />}
             {!tecnico && !borrada && (
               <>
