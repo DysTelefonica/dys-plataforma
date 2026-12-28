@@ -311,7 +311,9 @@ describe("rutas fuera de /api, donde no se pide el pase", () => {
   });
 });
 
-const FALLO = { error: "Se ha producido un error interno." };
+const FALLO = {
+  error: expect.stringMatching(/^Se ha producido un error interno\. Identificador: [0-9a-f-]{36}$/),
+};
 
 describe("fallos", () => {
   const DETALLE = "la consulta de Persona Prueba01 ha fallado en la tabla interna";
@@ -353,6 +355,22 @@ describe("fallos", () => {
       expect(lineas.join("")).not.toContain("Persona Prueba01");
     },
   );
+
+  it("el 500 lleva el identificador de la petición que el registro anota con el error completo", async () => {
+    const res = await pedir(() => {
+      throw Object.assign(new Error("fallo interno reconocible"), { code: "23505" });
+    });
+    const [linea, ...otras] = lineas
+      .map((l) => JSON.parse(l))
+      .filter((l) => l.event.action === "error");
+    expect(otras).toEqual([]);
+    expect(res.statusCode).toBe(500);
+    expect(res.json()).toEqual({
+      error: `Se ha producido un error interno. Identificador: ${linea.request.id}`,
+    });
+    expect(res.body).not.toContain("reconocible");
+    expect(linea).toMatchObject({ error: { type: "Error", code: "23505" } });
+  });
 
   it.each<[string, unknown]>([
     ["un objeto que dice ser un 400", { statusCode: 400, message: DETALLE }],

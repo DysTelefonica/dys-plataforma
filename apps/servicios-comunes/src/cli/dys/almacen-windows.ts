@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { correrPowerShell } from "./powershell.js";
 import type { Almacen } from "./tipos.js";
 
 /*
@@ -7,12 +7,10 @@ import type { Almacen } from "./tipos.js";
  *
  * El token solo viaja por la entrada estándar de PowerShell al guardar y solo vuelve por su salida estándar al leer:
  * nunca en los argumentos, en el entorno, en un fichero ni en un error. Todo lo que cruza va en base64 de UTF-8, así
- * que la codificación de la consola (PowerShell 5.1 usa la del sistema) no puede estropearlo. Este fichero no importa
- * nada que no sea de Node, para poder probarse solo.
+ * que la codificación de la consola (PowerShell 5.1 usa la del sistema) no puede estropearlo.
  */
 
 const OBJETIVO = "dys";
-const ESPERA_MS = 30_000;
 
 /** Un fallo del almacén, con un mensaje que se puede enseñar tal cual: nunca lleva el token. */
 export class ErrorAlmacen extends Error {}
@@ -130,43 +128,10 @@ export function crearAlmacenWindows(opciones: Opciones = {}): Almacen {
         ),
       );
     }
-    const raiz = process.env.SystemRoot;
-    const programa = raiz
-      ? `${raiz}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe`
-      : "powershell.exe";
-    return new Promise((resolver, rechazar) => {
-      const fallo = () =>
-        new ErrorAlmacen(
-          "No se ha podido usar el almacén de credenciales de Windows (PowerShell no ha respondido bien).",
-        );
-      let salida = "";
-      let terminado = false;
-      const fin = (accion: () => void) => {
-        if (terminado) return;
-        terminado = true;
-        clearTimeout(reloj);
-        accion();
-      };
-      const hijo = spawn(
-        programa,
-        // El guion va a la vista, sin codificar: una orden codificada la bloquean muchos antivirus.
-        ["-NoProfile", "-NonInteractive", "-Command", GUION],
-        { stdio: ["pipe", "pipe", "ignore"], windowsHide: true },
+    return correrPowerShell(GUION, lineas).catch(() => {
+      throw new ErrorAlmacen(
+        "No se ha podido usar el almacén de credenciales de Windows (PowerShell no ha respondido bien).",
       );
-      const reloj = setTimeout(() => {
-        hijo.kill();
-        fin(() => rechazar(fallo()));
-      }, ESPERA_MS);
-      hijo.stdout.setEncoding("ascii");
-      hijo.stdout.on("data", (trozo: string) => {
-        salida += trozo;
-      });
-      hijo.on("error", () => fin(() => rechazar(fallo())));
-      hijo.on("close", (codigo) =>
-        fin(() => (codigo === 0 ? resolver(salida.trim()) : rechazar(fallo()))),
-      );
-      hijo.stdin.on("error", () => {});
-      hijo.stdin.end(`${lineas.join("\n")}\n`);
     });
   }
 

@@ -131,6 +131,12 @@ export type Comprobado = {
 };
 
 const LISTA_MAX = 8;
+/** Los primeros valores que admite un dato. Los escribe la aplicación: salen limpios, como todo lo de fuera. */
+const losPrimeros = (valores: readonly string[]): string =>
+  valores
+    .slice(0, LISTA_MAX)
+    .map((v) => linea(v, 40))
+    .join(", ");
 /** Una ayuda acaba en punto; dentro de una frase, sobra. */
 const sinPunto = (texto: string): string => texto.replace(/\.$/, "");
 
@@ -158,7 +164,7 @@ type Sugerencia = { mensaje: string; sugerido?: string };
 function comprobarValor(v: string, l: Limites, de: string): Sugerencia | undefined {
   if (l.valores && !l.valores.includes(v)) {
     const parecido = parecidos(v, l.valores)[0];
-    const admitidos = l.valores.slice(0, LISTA_MAX).join(", ");
+    const admitidos = losPrimeros(l.valores);
     return {
       mensaje: `${externo(v, 40)} no es un valor de ${de}.${parecido ? ` ¿Quería decir ${externo(parecido, 40)}?` : ""} Valores admitidos: ${admitidos}${l.valores.length > LISTA_MAX ? ", …" : ""}.`,
       ...(parecido && { sugerido: parecido }),
@@ -353,7 +359,7 @@ function describir(d: Dato): string {
     else if (l.largoMax !== undefined) partes.push(`hasta ${l.largoMax} elementos`);
     else if (l.largoMin !== undefined) partes.push(`al menos ${l.largoMin} elementos`);
     const e = d.elemento;
-    if (e?.valores) partes.push(`cada uno: ${e.valores.slice(0, LISTA_MAX).join(", ")}`);
+    if (e?.valores) partes.push(`cada uno: ${losPrimeros(e.valores)}`);
     if (e?.largoMax !== undefined) partes.push(`cada uno de hasta ${e.largoMax} caracteres`);
     partes.push("repetible o separado por comas");
   } else {
@@ -362,7 +368,7 @@ function describir(d: Dato): string {
     else if (l.minimo !== undefined) partes.push(`mínimo ${l.minimo}`);
     else if (l.maximo !== undefined) partes.push(`máximo ${l.maximo}`);
     if (l.largoMax !== undefined) partes.push(`hasta ${l.largoMax} caracteres`);
-    if (l.valores) partes.push(`valores: ${l.valores.slice(0, LISTA_MAX).join(", ")}`);
+    if (l.valores) partes.push(`valores: ${losPrimeros(l.valores)}`);
   }
   return partes.length > 0 ? `; ${partes.join("; ")}` : "";
 }
@@ -393,7 +399,7 @@ export function ayudaDeOrden(o: Orden): string[] {
   }
   if (!devuelveJson(o))
     lineas.push(
-      `Devuelve un fichero (${o.devuelve.join(", ")}): hay que usar --guardar <fichero>.`,
+      `Devuelve un fichero (${o.devuelve.map((t) => linea(t, 80)).join(", ")}): hay que usar --guardar <fichero>.`,
     );
   return lineas;
 }
