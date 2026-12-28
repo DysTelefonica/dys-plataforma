@@ -1,4 +1,4 @@
-import { type Kysely, sql } from "kysely";
+import { type Kysely, sql, type Transaction } from "kysely";
 import type { CorreoLanzadera } from "./aviso-bloqueo.js";
 import { soloElCodigo } from "./codigo-postgres.js";
 import { encolarCorreo } from "./correos.js";
@@ -18,6 +18,10 @@ export const MAX_ENLACES_POR_HORA = 3;
 const VENTANA_ENLACES_MS = 60 * 60 * 1000;
 /** Lo que se espera a que otra operación suelte a esa persona: así un trabajo parado no retiene la conexión ni el cierre. */
 const ESPERA_MAXIMA = "5s";
+
+/** Acota la espera de los bloqueos de la transacción en curso: el trabajo de fondo no retiene la conexión ni el cierre. */
+export const acotarEsperaDeBloqueos = (trx: Transaction<Database>) =>
+  sql.raw(`SET LOCAL lock_timeout = '${ESPERA_MAXIMA}'`).execute(trx);
 
 export const ASUNTO_ENLACE = "Enlace para elegir su contraseña de la Lanzadera";
 
@@ -79,7 +83,7 @@ export async function enviarEnlacePorCorreo(
 ): Promise<EnvioDelEnlace> {
   try {
     return await db.transaction().execute(async (trx): Promise<EnvioDelEnlace> => {
-      await sql.raw(`SET LOCAL lock_timeout = '${ESPERA_MAXIMA}'`).execute(trx);
+      await acotarEsperaDeBloqueos(trx);
       const persona = await trx
         .selectFrom("usuarios")
         .select(["email", "nombre"])
