@@ -34,7 +34,13 @@ export function registrarDescargas(app: FastifyInstance, carpeta: string = CARPE
       const pedido = (request.params as { "*": string })["*"];
       const f = FICHEROS.get(pedido);
       let cuerpo: Buffer | undefined;
-      if (f) cuerpo = await readFile(join(carpeta, f.fichero)).catch(() => undefined);
+      if (f) {
+        cuerpo = await readFile(join(carpeta, f.fichero)).catch((e: NodeJS.ErrnoException) => {
+          // Sin publicar es un 404; cualquier otro fallo es del servidor: se registra y sale como 500.
+          if (e.code === "ENOENT") return undefined;
+          throw e;
+        });
+      }
       if (!f || !cuerpo) return reply.code(404).send({ error: "Not Found" });
       reply
         .header("content-type", f.tipo)

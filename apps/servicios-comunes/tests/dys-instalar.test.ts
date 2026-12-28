@@ -228,6 +228,34 @@ describe("`dys instalar`", () => {
   });
 });
 
+describe("`dys desinstalar` cuando algo falla", () => {
+  it("un fichero que no se puede borrar: dice que el Path ya está quitado y que quedan ficheros", async () => {
+    const p = preparar({ valor: "C:\\uno", tipo: "String" });
+    await instalar(p);
+    // Una carpeta con algo dentro en el sitio de un fichero: no se puede borrar como fichero.
+    rmSync(join(p.carpeta, "dys.cjs"));
+    mkdirSync(join(p.carpeta, "dys.cjs", "dentro"), { recursive: true });
+    const r = await correr(["desinstalar"], crearLanzadera(), { instalador: p.instalador });
+    expect(r.codigo).toBe(1);
+    expect(r.err).toContain("No se ha podido borrar todo");
+    expect(r.err).toContain("Su entrada del Path ya está quitada; quedan ficheros");
+    expect(await p.instalador.leerPath()).toEqual({ valor: "C:\\uno", tipo: "String" });
+  });
+
+  it("una carpeta que no se puede mirar: no cambia nada y no dice que lo ha quitado", async () => {
+    const p = preparar({ valor: "C:\\uno", tipo: "String" });
+    await instalar(p);
+    const antes = await p.instalador.leerPath();
+    rmSync(p.carpeta, { recursive: true });
+    writeFileSync(p.carpeta, "no es una carpeta");
+    const r = await correr(["desinstalar"], crearLanzadera(), { instalador: p.instalador });
+    expect(r.codigo).toBe(1);
+    expect(r.err).toContain("No se ha podido mirar la carpeta");
+    expect(r.err).toContain("No se ha cambiado nada");
+    expect(await p.instalador.leerPath()).toEqual(antes);
+  });
+});
+
 describe("`dys desinstalar`", () => {
   it("quita la carpeta y solo su entrada del Path, y recuerda que el token se quita con `dys salir`", async () => {
     const p = preparar({ valor: "%USERPROFILE%\\bin;C:\\a;C:\\a", tipo: "ExpandString" });

@@ -204,20 +204,40 @@ export async function instalar(env: EntornoDys, entrado: boolean): Promise<Resul
 export async function desinstalar(env: EntornoDys): Promise<Resultado> {
   const inst = env.instalador;
   if (!inst) throw sinInstalador();
+  // Todo lo que se puede comprobar, antes de cambiar nada.
+  const antes = await readdir(inst.carpeta).catch((e: NodeJS.ErrnoException) => {
+    if (e.code === "ENOENT") return [] as string[];
+    throw new ErrorDys(
+      "carpeta_ilegible",
+      `No se ha podido mirar la carpeta ${linea(inst.carpeta, 200)}.`,
+      1,
+      ["No se ha cambiado nada."],
+    );
+  });
   const path = await leerPath(inst);
   const nuevo = path ? sinCarpeta(path.valor, inst.carpeta) : undefined;
   if (path && nuevo !== undefined) {
     await escribirPath(inst, { valor: nuevo, tipo: path.tipo }, "No se ha borrado ningún fichero.");
   }
   const propios = new Set<string>([...FICHEROS, ...FICHEROS.map((f) => `${f}.nuevo`)]);
-  const antes = await readdir(inst.carpeta).catch(() => [] as string[]);
   const mios = antes.filter((f) => propios.has(f));
   const quedan = antes.filter((f) => !propios.has(f));
   try {
     for (const f of mios) await rm(join(inst.carpeta, f));
     if (mios.length > 0 && quedan.length === 0) await rmdir(inst.carpeta);
   } catch {
-    throw sinPermiso(inst.carpeta);
+    throw new ErrorDys(
+      "no_se_pudo_borrar",
+      `No se ha podido borrar todo lo de ${linea(inst.carpeta, 200)}.`,
+      1,
+      [
+        nuevo !== undefined
+          ? "Su entrada del Path ya está quitada; quedan ficheros en esa carpeta."
+          : "Quedan ficheros en esa carpeta; el Path no tenía su entrada.",
+        "Cierre lo que los tenga abiertos y repita la orden, o borre la carpeta a mano.",
+      ],
+      ["node dys.cjs desinstalar"],
+    );
   }
   const habia = mios.length > 0 || nuevo !== undefined;
   const recuerdo =

@@ -113,7 +113,7 @@ async function actualizarSinCambios(env: EntornoDys, direccion: string): Promise
   if (huella !== publicada.sha256) {
     throw new ErrorDys(
       "huella_no_coincide",
-      "El fichero descargado no coincide con la huella (sha256) que da la Lanzadera: la descarga está dañada.",
+      "El fichero descargado no coincide con la huella (sha256) que da la Lanzadera: la descarga está dañada, o se estaba publicando una versión nueva en ese momento.",
       1,
       ["Repita la orden. Si sigue igual, avise a quien opera la Lanzadera."],
     );

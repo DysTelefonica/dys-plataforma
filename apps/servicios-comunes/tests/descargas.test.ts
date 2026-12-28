@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createLogger } from "@dys/registro";
@@ -54,6 +54,15 @@ const publicadas = () =>
   });
 
 describe("las descargas de dys", () => {
+  it("un fallo al leer el fichero es un error del servidor, no «no publicado»", async () => {
+    const carpetaDescargas = await carpetaTemporal({ "version.json": VERSION });
+    // Una carpeta donde debía estar el fichero: existe y no se puede leer.
+    await mkdir(join(carpetaDescargas, "dys.cjs"));
+    const a = await arrancar({ carpetaDescargas });
+    expect((await a.inject("/descargas/dys/dys.cjs")).statusCode).toBe(500);
+    expect((await a.inject("/descargas/dys/version.json")).statusCode).toBe(200);
+  });
+
   it("sirven version.json y dys.cjs tal cual, sin sesión, con su tipo y sin guardarse en ninguna caché", async () => {
     const a = await arrancar({ carpetaDescargas: await publicadas() });
     for (const [nombre, tipo, cuerpo] of [
