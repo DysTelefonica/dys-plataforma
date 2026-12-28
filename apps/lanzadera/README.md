@@ -30,6 +30,10 @@ pnpm --filter lanzadera-web uat         # navegador real, después de build; inf
 
 La documentación del proyecto está en un repositorio privado.
 
+## Ayuda
+
+La ayuda de la pantalla (el botón «?» de la cabecera) y el Centro de Ayuda (`/ayuda`, con la entrada «Ayuda» del menú) usan `AyudaDrawer` y `CentroAyuda` de `@dys/ui`. Los artículos están en `src/web/ayuda/catalogo.ts`, con su prueba al lado. El perfil con el que se filtran es el de la persona vista, también durante «Ver como» y «Actuar como». No hay tablero propio de mejoras y propuestas, así que el bloque de soporte no enlaza con ninguno. Quien cambie una pantalla revisa sus artículos y renueva su marca con `pnpm check:ayuda -- --renovar lanzadera <id-del-artículo>`; `pnpm check:ayuda`, desde la raíz, comprueba que ninguna ruta ni pantalla se quede sin artículo.
+
 ## Correos
 
 La web añade el mensaje a la cola común (`@dys/correos`) y no lo envía ella. Hoy hay dos: el aviso a quienes administran cuando una cuenta se bloquea por fallos de contraseña y, si se enciende, el enlace de acceso de un solo uso (24 horas) para elegir una contraseña nueva.
