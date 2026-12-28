@@ -36,6 +36,7 @@ const ARTICULOS: readonly ArticuloAyuda<RolPrueba>[] = [
     palabrasClave: ["menu", "navegacion", "inicio"],
     capturas: [CAPTURA_INICIO],
     contenido: ["Usa el menú lateral para acceder a cada área."],
+    revisado: { "src/web/Inicio.tsx": "0123456789ab" },
   },
   {
     id: "ficha-explicacion",
@@ -240,6 +241,16 @@ describe("accionTecladoAyuda", () => {
   it("otras teclas no hacen nada", () => {
     expect(accionTecladoAyuda({ ...base, tecla: "a" })).toBeNull();
   });
+
+  it("con atajoActivo en false ignora «?» pero mantiene Escape para cerrar", () => {
+    expect(accionTecladoAyuda({ ...base, tecla: "?", atajoActivo: false })).toBeNull();
+    expect(
+      accionTecladoAyuda({ ...base, tecla: "?", abierto: true, atajoActivo: false }),
+    ).toBeNull();
+    expect(
+      accionTecladoAyuda({ ...base, tecla: "Escape", abierto: true, atajoActivo: false }),
+    ).toBe("cerrar");
+  });
 });
 
 describe("AyudaDrawer (SSR)", () => {
@@ -260,6 +271,23 @@ describe("AyudaDrawer (SSR)", () => {
     expect(html).toContain(`<path d="${TRAZOS_COMUNES.help}"`);
     expect(html).toContain('<span class="sr">Ayuda de esta pantalla</span>');
     expect(html).not.toContain('id="panel-ayuda-contextual"');
+  });
+
+  it("abierto incluye el control para activar o desactivar el atajo de teclado «?»", () => {
+    const html = renderToString(
+      <AyudaDrawer
+        articulos={ARTICULOS}
+        rutaActual="/proyecto/12"
+        rol="calidad"
+        etiquetaPantalla="Ficha de proyecto"
+        etiquetaRol="Calidad"
+        abiertoInicial
+      />,
+    );
+    expect(html).toContain('id="panel-ayuda-contextual"');
+    expect(html).toContain('class="ayuda-atajo"');
+    expect(html).toContain('type="checkbox"');
+    expect(html).toContain("Activar atajo de teclado «?»");
   });
 
   it("el aviso de respaldo trata de usted", () => {

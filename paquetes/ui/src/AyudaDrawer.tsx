@@ -11,6 +11,24 @@ import {
 import { type Enlace, enlaceHtml } from "./enlace";
 import { TRAZOS_COMUNES, Trazo } from "./Icon";
 
+const CLAVE_ATAJO_AYUDA = "dys.ayuda.atajo";
+
+function leerAtajoActivo(): boolean {
+  try {
+    return window.localStorage.getItem(CLAVE_ATAJO_AYUDA) !== "0";
+  } catch {
+    return true;
+  }
+}
+
+function guardarAtajoActivo(activo: boolean): void {
+  try {
+    window.localStorage.setItem(CLAVE_ATAJO_AYUDA, activo ? "1" : "0");
+  } catch {
+    // Sin almacenamiento disponible (SSR o navegación restringida).
+  }
+}
+
 export type PropsAyudaDrawer<Rol extends string = string> = {
   /** Catálogo completo de artículos de ayuda de la aplicación. */
   articulos: readonly ArticuloAyuda<Rol>[];
@@ -26,6 +44,8 @@ export type PropsAyudaDrawer<Rol extends string = string> = {
   rutaCentroAyuda?: string;
   /** Adaptador de enlace del enrutador de la aplicación; por defecto `<a href>`. */
   enlace?: Enlace;
+  /** Estado inicial del panel (útil para pruebas SSR). Por defecto `false`. */
+  abiertoInicial?: boolean;
 };
 
 /** Botón de cabecera y panel deslizable de ayuda contextual para la pantalla actual. */
@@ -37,13 +57,20 @@ export function AyudaDrawer<Rol extends string = string>({
   etiquetaRol,
   rutaCentroAyuda = "/ayuda",
   enlace = enlaceHtml,
+  abiertoInicial = false,
 }: PropsAyudaDrawer<Rol>) {
-  const [abierto, setAbierto] = useState(false);
+  const [abierto, setAbierto] = useState(abiertoInicial);
+  const [atajoActivo, setAtajoActivo] = useState<boolean>(leerAtajoActivo);
   const [activoId, setActivoId] = useState<string | null>(null);
   const [fallidas, setFallidas] = useState<ReadonlySet<string>>(() => new Set());
   const contenedor = useRef<HTMLDivElement>(null);
   const botonAbrir = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
+
+  const alCambiarAtajo = (activo: boolean) => {
+    setAtajoActivo(activo);
+    guardarAtajoActivo(activo);
+  };
 
   // Cierra el panel; si el foco estaba dentro, lo devuelve al botón que lo abrió antes de que el panel desaparezca.
   const cerrar = useCallback(() => {
@@ -94,6 +121,7 @@ export function AyudaDrawer<Rol extends string = string>({
           ["INPUT", "TEXTAREA", "SELECT"].includes(activo?.tagName ?? "") ||
           activo?.isContentEditable === true,
         modalAbierto: hayDialogoModalAbierto(document),
+        atajoActivo,
       });
       if (accion === null) return;
       if (accion === "cerrar") {
@@ -106,7 +134,7 @@ export function AyudaDrawer<Rol extends string = string>({
     };
     document.addEventListener("keydown", alPulsar);
     return () => document.removeEventListener("keydown", alPulsar);
-  }, [abierto, cerrar]);
+  }, [abierto, atajoActivo, cerrar]);
 
   useEffect(() => {
     if (!abierto) return;
@@ -126,7 +154,7 @@ export function AyudaDrawer<Rol extends string = string>({
         aria-expanded={abierto}
         aria-controls="panel-ayuda-contextual"
         onClick={() => setAbierto((actual) => !actual)}
-        title="Ayuda de esta pantalla (?)"
+        title={atajoActivo ? "Ayuda de esta pantalla (?)" : "Ayuda de esta pantalla"}
       >
         <Trazo d={TRAZOS_COMUNES.help} />
         <span className="sr">Ayuda de esta pantalla</span>
@@ -229,6 +257,14 @@ export function AyudaDrawer<Rol extends string = string>({
           </div>
 
           <div className="ayuda-drawer-pie">
+            <label className="ayuda-atajo">
+              <input
+                type="checkbox"
+                checked={atajoActivo}
+                onChange={(evento) => alCambiarAtajo(evento.target.checked)}
+              />
+              <span>Activar atajo de teclado «?»</span>
+            </label>
             {enlace({
               destino: rutaCentroAyuda,
               className: "ayuda-enlace-centro",

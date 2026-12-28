@@ -34,6 +34,8 @@ export type ArticuloAyuda<Rol extends string = string> = {
   pasos?: readonly string[];
   /** Párrafos explicativos o de referencia. */
   contenido: readonly string[];
+  /** Huellas SHA-256 (12 hex) por fichero de la aplicación revisado para este artículo. */
+  revisado?: Readonly<Record<string, string>>;
 };
 
 /** Novedad reciente de la aplicación mostrada en el Centro de Ayuda. */
@@ -229,6 +231,8 @@ export type EntradaTecladoAyuda = {
   campoEditable: boolean;
   /** Hay un diálogo modal abierto. */
   modalAbierto: boolean;
+  /** Si el atajo de teclado «?» está activado (por defecto `true`). */
+  atajoActivo?: boolean;
 };
 
 /**
@@ -238,6 +242,7 @@ export type EntradaTecladoAyuda = {
 export function accionTecladoAyuda(entrada: EntradaTecladoAyuda): "alternar" | "cerrar" | null {
   if (entrada.modalAbierto) return null;
   if (entrada.tecla === "Escape") return entrada.abierto ? "cerrar" : null;
+  if (entrada.atajoActivo === false) return null;
   if (entrada.tecla !== "?" || entrada.ctrl || entrada.meta || entrada.alt) return null;
   return entrada.campoEditable ? null : "alternar";
 }
