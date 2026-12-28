@@ -110,7 +110,8 @@ describe("S1, S12, S14 · el correo y el enlace", () => {
       aplicacion: "Lanzadera",
       destinatarios: LUCIA,
       destinatariosconcopia: null,
-      destinatariosconcopiaoculta: "oculta@ejemplo.invalid",
+      // La instalación tiene copia oculta, pero este correo no la lleva: quien lea el enlace puede usarlo.
+      destinatariosconcopiaoculta: null,
       cuerpohtml: 0,
       asunto: "Enlace para elegir su contraseña de la Lanzadera",
     });
@@ -547,6 +548,38 @@ describe("S7 · la misma respuesta, sin esperar al trabajo", () => {
     app = undefined;
     expect(await cola()).toHaveLength(1);
   });
+
+  it("si otra operación no suelta a la persona, el trabajo se rinde a los 5 segundos y el cierre termina", async () => {
+    const { app: a } = await arrancar();
+    const id = await idDe(LUCIA);
+    const db = createDb(loadDatabaseUrl());
+    let liberar = () => {};
+    const libre = new Promise<void>((r) => {
+      liberar = r;
+    });
+    let reteniendo: Promise<void> = Promise.resolve();
+    await new Promise<void>((tomada) => {
+      reteniendo = db.transaction().execute(async (trx) => {
+        await trx.selectFrom("usuarios").select("id").where("id", "=", id).forUpdate().execute();
+        tomada();
+        await libre;
+      });
+    });
+    try {
+      expect((await olvido(a, LUCIA)).statusCode).toBe(202);
+      const inicio = Date.now();
+      await a.close();
+      app = undefined;
+      expect(Date.now() - inicio).toBeLessThan(9000);
+      expect(Date.now() - inicio).toBeGreaterThan(3000);
+    } finally {
+      liberar();
+      await reteniendo;
+      await db.destroy();
+    }
+    expect(await cola()).toHaveLength(0);
+    expect(await enlaces()).toEqual([]);
+  }, 20_000);
 });
 
 describe("S8 · solo una persona activa", () => {

@@ -20,6 +20,8 @@ export type MensajeLanzadera = {
   propio?: string;
   asunto: string;
   cuerpo: string;
+  /** Sin la copia oculta de la instalación: para lo que solo debe leer su destinatario, como un enlace de acceso. */
+  sinCopiaOculta?: boolean;
 };
 
 export type ResultadoCorreo = "encolado" | "sin_destinatario" | "sin_asunto" | "pruebas";
@@ -41,7 +43,7 @@ export async function encolarCorreo(
   db: Kysely<Database>,
   ajustes: AjustesCorreo,
   log: RegistroCorreo,
-  { para, propio = "", asunto, cuerpo }: MensajeLanzadera,
+  { para, propio = "", asunto, cuerpo, sinCopiaOculta = false }: MensajeLanzadera,
 ): Promise<ResultadoCorreo> {
   const destino = direcciones(destinatarios(ajustes, para, "", propio).para);
   if (destino === "") {
@@ -62,7 +64,7 @@ export async function encolarCorreo(
     originador: "",
     para: destino,
     copia: "",
-    oculta: ajustes.enPruebas ? "" : ajustes.copiaOculta,
+    oculta: ajustes.enPruebas || sinCopiaOculta ? "" : ajustes.copiaOculta,
     asunto,
     cuerpo,
     momento: ahoraEnMadrid(),

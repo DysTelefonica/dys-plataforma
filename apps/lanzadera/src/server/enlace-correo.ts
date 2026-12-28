@@ -15,6 +15,8 @@ export type ConfigEnlaceCorreo = { direccionPublica: string };
 
 export const MAX_ENLACES_POR_HORA = 3;
 const VENTANA_ENLACES_MS = 60 * 60 * 1000;
+/** Lo que se espera a que otra operación suelte a esa persona: así un trabajo parado no retiene la conexión ni el cierre. */
+const ESPERA_MAXIMA = "5s";
 
 export const ASUNTO_ENLACE = "Enlace para elegir su contraseña de la Lanzadera";
 
@@ -66,6 +68,7 @@ export async function enviarEnlacePorCorreo(
 ): Promise<EnvioDelEnlace> {
   try {
     return await db.transaction().execute(async (trx): Promise<EnvioDelEnlace> => {
+      await sql.raw(`SET LOCAL lock_timeout = '${ESPERA_MAXIMA}'`).execute(trx);
       const persona = await trx
         .selectFrom("usuarios")
         .select(["email", "nombre"])
@@ -95,6 +98,8 @@ export async function enviarEnlacePorCorreo(
         para: persona.email,
         propio: enPruebasALaPersona ? persona.email : undefined,
         asunto: ASUNTO_ENLACE,
+        // Quien lea el enlace puede entrar como la persona: no va a la copia oculta.
+        sinCopiaOculta: true,
         cuerpo: cuerpoDelCorreo(persona.nombre.trim(), direccionDelEnlace(direccionPublica, token)),
       });
       if (resultado !== "encolado") throw new NoEncolado();
