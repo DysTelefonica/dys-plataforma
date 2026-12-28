@@ -1,4 +1,5 @@
 import type { Via } from "../shared/pasos.js";
+import type { Columna } from "../shared/tablero.js";
 import { aplicacionesVisibles } from "./aplicaciones.js";
 import type { Aplicacion } from "./config.js";
 import type { Identidad } from "./identidad.js";
@@ -25,7 +26,8 @@ export type Accion =
   | "comentar"
   | "subirPantallazo"
   | "retirarPantallazo"
-  | "recolocar";
+  | "recolocar"
+  | "editar";
 
 export type Actor = {
   id: string;
@@ -100,6 +102,22 @@ export const esAutor = (actor: Actor, autorId: string | null): boolean =>
  */
 export const puedeEnviarFicha = (actor: Actor, clave: string, autorId: string | null): boolean =>
   actor.puede("enviarFicha", clave) && (actor.adminGeneral || esAutor(actor, autorId));
+
+/**
+ * Editar el título, la descripción y la pantalla: el permiso de siempre en su aplicación Y, si es quien la propuso con su
+ * cuenta, solo mientras está en «Propuestas»; la administración general, en cualquier columna menos «Aprobadas» y
+ * «Descartadas». Una máquina nunca. Es la única regla: la ruta la usa antes de mirar la tarea y con ella bloqueada.
+ */
+export const puedeEditar = (
+  actor: Actor,
+  clave: string,
+  autorId: string | null,
+  columna: Columna,
+): boolean =>
+  actor.puede("editar", clave) &&
+  (actor.adminGeneral
+    ? columna !== "aprobada" && columna !== "descartada"
+    : columna === "backlog" && esAutor(actor, autorId));
 
 /** Acciones que exigen `administrar`; el resto de las de escritura se hacen con `actualizar` (o `administrar`). */
 const SOLO_ADMINISTRAR: ReadonlySet<Accion> = new Set([

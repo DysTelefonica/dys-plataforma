@@ -272,4 +272,10 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADAS dos personas que tramitan la misma aplicación y una tarea en «Para prueba» que propuso la primera, CUANDO las dos miran el tablero, ENTONCES la primera ve el botón «Probar» y la segunda, en su lugar y en el panel, «La prueba quien la propuso: <nombre de quien la propuso>.»; una llamada directa de la segunda a la ficha es 403 con «Solo puede aprobarla o rechazarla quien la propuso o la administración general.» y no cambia nada; la administración general ve el botón en esa tarjeta y en cualquier otra; en una tarea de la que no consta quién la propuso (anterior a la regla o dada de alta por una IA), nadie que tramite ve el botón, se les dice que la prueba la hace la administración general, su llamada directa también es 403 y la administración la aprueba con normalidad.",
   },
+  {
+    id: "UAT-46",
+    titulo: "Quien propuso la tarea, o la administración, edita su título, descripción y pantalla",
+    criterio:
+      "DADAS dos personas que tramitan la misma aplicación y una propuesta de la primera, CUANDO la primera abre su panel, ENTONCES ve «Editar la propuesta…», el cuadro trae los tres campos rellenos con las mismas ayudas que al crear, y al guardar la tarjeta y el panel enseñan lo nuevo y el historial dice quién la editó y, en texto plano con sus saltos de línea y desplazable si es largo, lo que había antes; la segunda no ve el botón y su llamada directa es 403 con «Solo puede editarla quien la propuso o la administración general.» sin cambiar nada; si otra persona cambió entretanto esos textos, el cuadro enseña el motivo, conserva lo escrito, se refresca el tablero y no se pisa nada; la administración edita una tarea de otra persona en «En desarrollo» pero no en «Aprobadas», y quien la propuso ya no puede ni ver el botón (409, con la invitación a comentar); y en un móvil de 390x844 el cuadro y el historial caben sin desbordar.",
+  },
 ];

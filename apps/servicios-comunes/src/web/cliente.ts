@@ -4,6 +4,7 @@ import {
   type AltaTarea,
   coberturasSchema,
   detalleTareaSchema,
+  type EditarTarea,
   type EnvioFicha,
   errorSchema,
   listaTareasSchema,
@@ -110,6 +111,9 @@ export const api = {
     c: { fechaPrevista?: string | null; fechaRealizacion?: string | null; motivo: string },
     o: Escritura = {},
   ) => pedir(`/api/tareas/${id}/fechas`, detalleTareaSchema, { metodo: "PUT", json: c, ...o }),
+  /** Quien propuso la tarea (en «Propuestas») o la administración general; `antes` es lo que vio quien edita. */
+  editar: (id: number, c: EditarTarea, o: Escritura = {}) =>
+    pedir(`/api/tareas/${id}`, detalleTareaSchema, { metodo: "PUT", json: c, ...o }),
   personas: (id: number, c: PersonasTarea, o: Escritura = {}) =>
     pedir(`/api/tareas/${id}/personas`, detalleTareaSchema, { metodo: "PUT", json: c, ...o }),
   vincular: (id: number, c: Vincular, o?: Escritura) => post(`/api/tareas/${id}/vinculos`, c, o),

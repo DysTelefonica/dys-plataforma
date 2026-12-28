@@ -201,7 +201,7 @@ export function cli(...args: string[]): { codigo: number; salida: string } {
 }
 
 /** Una llamada a la API desde la página, con la identidad de quien la tiene abierta. */
-export const api = (pagina: Page, metodo: "GET" | "POST", ruta: string, cuerpo?: object) =>
+export const api = (pagina: Page, metodo: "GET" | "POST" | "PUT", ruta: string, cuerpo?: object) =>
   pagina.evaluate(
     async ([m, r, c]) => {
       const res = await fetch(`/desarrollo/api${r}`, {

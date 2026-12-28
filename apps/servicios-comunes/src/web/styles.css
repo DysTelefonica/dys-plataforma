@@ -401,6 +401,18 @@ dialog.dlg {
   background: #fff;
   border: 2px solid var(--pri);
 }
+.tl-prev {
+  margin-top: 4px;
+  padding: 6px 8px;
+  max-height: 11em;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 13px;
+}
 .rej {
   background: var(--red-t);
   color: #5c0d06;

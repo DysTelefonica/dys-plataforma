@@ -8,6 +8,7 @@ import {
   type Columna,
   codigoTarea,
   type DetalleTarea,
+  ETIQUETA_COLUMNA,
   type ResumenTarea,
   type TipoMovimiento,
   type TipoVinculo,
@@ -16,7 +17,7 @@ import {
 } from "../shared/tablero.js";
 import type { Aplicacion } from "./config.js";
 import type { Database } from "./db.js";
-import { type Accion, type Actor, esAutor, puedeEnviarFicha } from "./reglas.js";
+import { type Accion, type Actor, esAutor, puedeEditar, puedeEnviarFicha } from "./reglas.js";
 import type { LeerVersion } from "./version.js";
 
 /** Un rechazo previsto: se responde con su estado y mensaje, sin cambiar nada. */
@@ -84,6 +85,24 @@ export function exigirFicha(actor: Actor, tarea: Pick<FilaTarea, "aplicacion" | 
   if (!puedeEnviarFicha(actor, tarea.aplicacion, tarea.autor_id)) {
     throw new Rechazo(403, SOLO_AUTORIA);
   }
+}
+
+export const SOLO_EDICION = "Solo puede editarla quien la propuso o la administración general.";
+
+/** Editar: tras `exigir`, quien no la propuso ni administra, 403; y si ya no se puede por la columna, 409 que lo explica. */
+export function exigirEdicion(
+  actor: Actor,
+  tarea: Pick<FilaTarea, "aplicacion" | "autor_id" | "columna">,
+): void {
+  if (puedeEditar(actor, tarea.aplicacion, tarea.autor_id, tarea.columna)) return;
+  if (!actor.adminGeneral && !esAutor(actor, tarea.autor_id)) throw new Rechazo(403, SOLO_EDICION);
+  const donde = `«${ETIQUETA_COLUMNA[tarea.columna]}»`;
+  throw new Rechazo(
+    409,
+    actor.adminGeneral
+      ? `La tarea está en ${donde}: ya no se puede editar.`
+      : `La tarea ya está en ${donde}: ya no se puede editar, pero puede añadir un comentario.`,
+  );
 }
 
 /**

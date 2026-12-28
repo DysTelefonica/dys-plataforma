@@ -13,6 +13,7 @@ import {
   capacidades,
   explicarSoltar,
   puedeAnadirOlvidado,
+  puedeEditarTarea,
   puedeMover,
   puedeProbarTarea,
   puedeRecolocarTarea,
@@ -166,6 +167,66 @@ describe("capacidades por papel y suplantación", () => {
       expect(quienPrueba(tramitador, { ...ajena, columna: "desarrollo" })).toBeNull();
       expect(quienPrueba(tramitador, { ...ajena, aplicacionActiva: false })).toBeNull();
       expect(quienPrueba(capacidades(me({ aplicaciones: [] })), ajena)).toBeNull();
+    });
+  });
+
+  describe("editar la propuesta: quien la propuso en «Propuestas» o la administración general fuera de las finales", () => {
+    const tramitador = capacidades(me());
+    const admin = capacidades(me({ adminGeneral: true }));
+    const tarea = (
+      columna: (typeof COLUMNAS)[number],
+      esMia: boolean,
+      aplicacionActiva = true,
+    ) => ({
+      aplicacionActiva,
+      columna,
+      esMia,
+    });
+
+    it("quien propuso la tarea solo la edita en «Propuestas»", () => {
+      for (const columna of COLUMNAS) {
+        expect(puedeEditarTarea(tramitador, tarea(columna, true)), columna).toBe(
+          columna === "backlog",
+        );
+      }
+    });
+
+    it("otra persona de la aplicación nunca la edita", () => {
+      for (const columna of COLUMNAS) {
+        expect(puedeEditarTarea(tramitador, tarea(columna, false)), columna).toBe(false);
+      }
+    });
+
+    it("la administración general la edita en cualquier columna menos «Aprobadas» y «Descartadas»", () => {
+      for (const columna of COLUMNAS) {
+        for (const esMia of [true, false]) {
+          expect(puedeEditarTarea(admin, tarea(columna, esMia)), columna).toBe(
+            !esColumnaFinal(columna),
+          );
+        }
+      }
+    });
+
+    it("con la aplicación retirada, sin papel o en solo lectura, nadie", () => {
+      expect(puedeEditarTarea(admin, tarea("backlog", true, false))).toBe(false);
+      expect(puedeEditarTarea(tramitador, tarea("backlog", true, false))).toBe(false);
+      expect(puedeEditarTarea(capacidades(me({ aplicaciones: [] })), tarea("backlog", true))).toBe(
+        false,
+      );
+      for (const adminGeneral of [true, false]) {
+        const lectura = capacidades(
+          me({ adminGeneral, impersonation: { actor: "A", mode: "ver" } }),
+        );
+        expect(puedeEditarTarea(lectura, tarea("backlog", true))).toBe(false);
+      }
+    });
+
+    it("en «actuar» se edita como la persona suplantada, con confirmación", () => {
+      const actuando = (adminGeneral: boolean) =>
+        capacidades(me({ adminGeneral, impersonation: { actor: "A", mode: "actuar" } }));
+      expect(puedeEditarTarea(actuando(false), tarea("backlog", true))).toBe(true);
+      expect(puedeEditarTarea(actuando(false), tarea("planificada", true))).toBe(false);
+      expect(puedeEditarTarea(actuando(true), tarea("desarrollo", false))).toBe(true);
     });
   });
 

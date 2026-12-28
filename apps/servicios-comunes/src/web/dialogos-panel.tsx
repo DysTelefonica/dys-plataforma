@@ -9,6 +9,7 @@ import { EntradaPersonas } from "./entrada-personas";
 import { fechaCorta } from "./fechas";
 import {
   validarCambioFecha,
+  validarEdicion,
   validarEnlace,
   validarEnlaceOlvidado,
   validarMotivo,
@@ -79,6 +80,122 @@ export function DialogoFecha({ tarea, onCerrar }: Base & { tarea: DetalleTarea }
           </button>
           <button type="submit" className="btn pri" disabled={enviando}>
             {enviando ? "Guardando…" : "Guardar la fecha"}
+          </button>
+        </div>
+      </form>
+    </Dialogo>
+  );
+}
+
+/**
+ * Editar el título, la descripción y la pantalla. Se envía también lo que se vio al abrir: si otra persona lo cambió
+ * mientras tanto, el servidor responde 409 y no se pisa nada; lo escrito aquí se conserva.
+ */
+export function DialogoEditar({ tarea, onCerrar }: Base & { tarea: DetalleTarea }) {
+  const { anunciar } = useContexto();
+  const cliente = useQueryClient();
+  const [visto] = useState({
+    titulo: tarea.titulo,
+    descripcion: tarea.descripcion,
+    pantalla: tarea.pantalla,
+  });
+  const [titulo, setTitulo] = useState(visto.titulo);
+  const [descripcion, setDescripcion] = useState(visto.descripcion);
+  const [pantalla, setPantalla] = useState(visto.pantalla);
+  const [errores, setErrores] = useState<{
+    titulo?: string;
+    descripcion?: string;
+    pantalla?: string;
+  }>({});
+  const { enviando, error, setError, ejecutar } = useAccion();
+
+  const guardar = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    const v = validarEdicion({ titulo, descripcion, pantalla });
+    setErrores(v.ok ? {} : v.errores);
+    if (!v.ok)
+      return enfocar({ titulo: "ed-tit", descripcion: "ed-des", pantalla: "ed-pan" }[v.primero]);
+    if (
+      v.valor.titulo === visto.titulo &&
+      v.valor.descripcion === visto.descripcion &&
+      v.valor.pantalla === visto.pantalla
+    ) {
+      return setError("No ha cambiado nada. No se ha guardado nada.");
+    }
+    const r = await ejecutar(
+      `Editar la propuesta ${tarea.codigo}.`,
+      (o) => api.editar(tarea.id, { ...v.valor, antes: visto }, o),
+      () => {
+        // Otra persona se ha adelantado, o la tarea ha cambiado de columna: se refresca lo que se ve y el motivo queda a la vista.
+        void cliente.invalidateQueries({ queryKey: ["tareas"] });
+        void cliente.invalidateQueries({ queryKey: ["detalle", tarea.id] });
+      },
+    );
+    if (r) {
+      anunciar("Propuesta actualizada. Lo anterior queda en el historial.");
+      onCerrar();
+    }
+  };
+
+  return (
+    <Dialogo idTitulo="ed-t" clase="dlg wide" onCerrar={onCerrar}>
+      <form noValidate onSubmit={guardar} style={{ padding: 20 }}>
+        <h2 id="ed-t" tabIndex={-1}>
+          Editar la propuesta {tarea.codigo}
+        </h2>
+        <p className="sub" style={{ marginBottom: 12 }}>
+          Lo que había antes queda en el historial.
+        </p>
+        <div className="fld">
+          <label htmlFor="ed-tit">Título</label>
+          <input
+            id="ed-tit"
+            type="text"
+            maxLength={200}
+            value={titulo}
+            aria-describedby="ed-e-tit"
+            aria-invalid={errores.titulo ? true : undefined}
+            onChange={(ev) => setTitulo(ev.target.value)}
+          />
+          <ErrorCampo id="ed-e-tit" mensaje={errores.titulo} />
+        </div>
+        <div className="fld">
+          <label htmlFor="ed-des">Descripción</label>
+          <textarea
+            id="ed-des"
+            value={descripcion}
+            aria-describedby="ed-h-des ed-e-des"
+            aria-invalid={errores.descripcion ? true : undefined}
+            onChange={(ev) => setDescripcion(ev.target.value)}
+          />
+          <p className="hint" id="ed-h-des">
+            Explique qué necesita y para qué. No incluya datos personales reales.
+          </p>
+          <ErrorCampo id="ed-e-des" mensaje={errores.descripcion} />
+        </div>
+        <div className="fld">
+          <label htmlFor="ed-pan">Pantalla</label>
+          <input
+            id="ed-pan"
+            type="text"
+            maxLength={200}
+            value={pantalla}
+            aria-describedby="ed-h-pan ed-e-pan"
+            aria-invalid={errores.pantalla ? true : undefined}
+            onChange={(ev) => setPantalla(ev.target.value)}
+          />
+          <p className="hint" id="ed-h-pan">
+            El nombre de la pantalla a la que se refiere. Puede dejarse vacío.
+          </p>
+          <ErrorCampo id="ed-e-pan" mensaje={errores.pantalla} />
+        </div>
+        <ErrorFormulario mensaje={error} />
+        <div className="acts">
+          <button type="button" className="btn" onClick={onCerrar}>
+            Cancelar
+          </button>
+          <button type="submit" className="btn pri" disabled={enviando}>
+            {enviando ? "Guardando…" : "Guardar los cambios"}
           </button>
         </div>
       </form>
