@@ -31,7 +31,7 @@ import { idsDeRevisionProyecto, idsDeTareasProyecto } from "./seguimiento.js";
  */
 
 /** El Access no tiene tope; aquí el informe se prepara entero en memoria. */
-const MAX_NC_INFORME = 2_000;
+const MAX_NC_INFORME = 1_000;
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const SIN_PLANTILLA =
   "El informe Word no está disponible: faltan sus plantillas en esta instalación.";
