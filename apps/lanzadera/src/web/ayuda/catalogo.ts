@@ -120,8 +120,8 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Login.tsx": "cc1b9d1e4f02",
-      "src/server/rutas-olvido.ts": "ea7405ceb909",
-      "src/server/enlace-correo.ts": "2e2fe93a1db3",
+      "src/server/rutas-olvido.ts": "644dbf2b19cb",
+      "src/server/enlace-correo.ts": "9f8f76173048",
     },
   },
   {
@@ -149,7 +149,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Acceso.tsx": "217d310ce34a",
-      "src/server/enlaces.ts": "7ffe3db39402",
+      "src/server/enlaces.ts": "42e299d61309",
       "src/shared/personas.ts": "fc07807c1eb5",
     },
   },
@@ -415,8 +415,8 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Personas.tsx": "025332eadc28",
-      "src/server/rutas-personas.ts": "3188029db9f1",
-      "src/server/permisos-personas.ts": "55c6bacd60c2",
+      "src/server/rutas-personas.ts": "2082cfae4b94",
+      "src/server/permisos-personas.ts": "2fe1810c3aee",
     },
   },
   {
@@ -440,8 +440,8 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Personas.tsx": "025332eadc28",
-      "src/server/enlaces.ts": "7ffe3db39402",
-      "src/server/enlace-correo.ts": "2e2fe93a1db3",
+      "src/server/enlaces.ts": "42e299d61309",
+      "src/server/enlace-correo.ts": "9f8f76173048",
     },
   },
   {
