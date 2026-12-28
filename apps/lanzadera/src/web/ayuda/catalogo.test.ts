@@ -38,7 +38,14 @@ const textosDe = (articulos: typeof ARTICULOS_LANZADERA) =>
 describe("catálogo de ayuda de la Lanzadera", () => {
   it("lee las rutas de App.tsx: el inicio, el perfil y la administración", () => {
     expect(RUTAS.sort()).toEqual(
-      ["/", "/admin/aplicaciones", "/admin/personas", "/admin/suplantaciones", "/perfil"].sort(),
+      [
+        "/",
+        "/admin/aplicaciones",
+        "/admin/personas",
+        "/admin/suplantaciones",
+        "/perfil",
+        "/tokens",
+      ].sort(),
     );
   });
 
