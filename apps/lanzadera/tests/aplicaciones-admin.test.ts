@@ -297,6 +297,9 @@ describe("S4 · la contraseña de la aplicación no sale", () => {
       expect(res.rawPayload.toString()).not.toContain(SECRETO);
     }
     expect(registro.lineas.join("\n")).not.toContain(SECRETO);
+    // Tampoco las carpetas ni el comando: enseñan cómo está montado el servidor.
+    for (const dato of ["carpeta/de/prueba", "carpeta/temporal", "ejecutar --opcion"])
+      expect(registro.lineas.join("\n")).not.toContain(dato);
     expect(registro.lineas.length).toBeGreaterThan(0);
   });
 });
