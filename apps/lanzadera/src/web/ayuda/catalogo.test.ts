@@ -1,6 +1,8 @@
 import { articulosContextuales, buscarArticulosAyuda } from "@dys/ui/ayuda";
 import { describe, expect, it } from "vitest";
 import codigoApp from "../App.tsx?raw";
+import codigoInicio from "../Home.tsx?raw";
+import { type Lecturas, totalesReales } from "../resumen";
 import {
   ARTICULOS_LANZADERA,
   etiquetaPantallaLanzadera,
@@ -166,6 +168,29 @@ describe("catálogo de ayuda de la Lanzadera", () => {
     ]) {
       expect(citados, nombre).toContain(nombre);
     }
+  });
+
+  it("la frase de totales del inicio se explica como se calcula: todas fallidas, una fallida y ninguna real", () => {
+    const articulo = ARTICULOS_LANZADERA.find((a) => a.id === "inicio-y-totales");
+    const texto = articulo?.contenido?.join(" ") ?? "";
+    const fallida = { estado: "error" } as const;
+    const leida: Lecturas[string] = {
+      estado: "ok",
+      datos: { pendientes: 1, urgentes: 0, detalle: "" },
+    };
+
+    // Sin ninguna leída no hay totales: la pantalla pone el mensaje si alguna falló, y nada si no había ninguna real.
+    expect(totalesReales({ una: fallida, otra: fallida })).toBeUndefined();
+    expect(codigoInicio).toContain("No se han podido leer los datos reales.");
+    expect(texto).toContain(
+      "Si ninguna se ha podido leer, en su lugar aparece «No se han podido leer los datos reales.»",
+    );
+    expect(totalesReales({})).toBeUndefined();
+    expect(texto).toContain("Si usted no tiene ninguna aplicación con datos reales, no hay frase.");
+
+    // «Sin contar» solo aparece cuando otra se ha leído.
+    expect(totalesReales({ una: leida, otra: fallida })?.sinContar).toEqual(["otra"]);
+    expect(texto).toContain("Si otra sí se ha leído, la frase añade «Sin contar …»");
   });
 
   it("el soporte no enlaza con un tablero que la Lanzadera no tiene", () => {

@@ -37,7 +37,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     palabrasClave: ["inicio", "entrar", "menu lateral", "aplicaciones", "ayuda", "atajo"],
     pasos: [
       "Inicie sesión con su correo electrónico y su contraseña. Si es la primera vez, elija antes su contraseña con el enlace de acceso que le haya hecho llegar quien administra la Lanzadera.",
-      "En «Inicio» verá una tarjeta por cada aplicación que puede abrir. Pulse el nombre de una aplicación para abrirla.",
+      "En «Inicio» verá una tarjeta por cada una de sus aplicaciones. Pulse el nombre de una para abrirla; las que no tienen enlace todavía no se abren desde la Lanzadera.",
       "Para moverse, use el menú lateral: «Tus aplicaciones», «Mi cuenta» y, si administra la Lanzadera, «Administración».",
       "Pulse el botón de la interrogación de la cabecera, o la tecla «?», para ver la ayuda de la pantalla abierta. «Abrir Centro de Ayuda completo» o la entrada «Ayuda» del menú muestran todos los artículos.",
       "Al terminar, pulse «Cerrar sesión» en la cabecera, junto a su nombre.",
@@ -82,9 +82,9 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     pasos: ["Escriba su «Correo electrónico» y su «Contraseña».", "Pulse «Entrar»."],
     contenido: [
       "Si el correo o la contraseña no son correctos, la pantalla dice «Correo o contraseña incorrectos.» sin indicar cuál de los dos falla. Compruebe las mayúsculas y vuelva a escribirlos.",
-      "Tras cinco intentos fallidos seguidos desde la misma conexión, esa persona no puede entrar desde ella durante 15 minutos. La pantalla sigue diciendo «Correo o contraseña incorrectos.» aunque ya escriba la contraseña buena: espere y vuelva a intentarlo. Con muchos fallos de una misma persona desde varios sitios se bloquea la cuenta entera durante otros 15 minutos y se avisa a quienes administran.",
+      "Tras cinco intentos fallidos seguidos desde la misma conexión, esa persona no puede entrar desde ella durante 15 minutos. La pantalla sigue diciendo «Correo o contraseña incorrectos.» aunque ya escriba la contraseña buena: espere y vuelva a intentarlo. Con muchos fallos de una misma persona desde varios sitios se bloquea la cuenta entera durante otros 15 minutos.",
       "Una cuenta desactivada o bloqueada recibe el mismo mensaje. Si ha olvidado la contraseña, lea «He olvidado mi contraseña»; si cree que su cuenta no debería estar desactivada, hable con quien administra la Lanzadera.",
-      "Si aparece un mensaje que dice que no se ha podido iniciar sesión, espere unos minutos y vuelva a intentarlo: ha habido demasiados intentos desde su conexión.",
+      "Si aparece un mensaje que dice que no se ha podido iniciar sesión, espere unos minutos y vuelva a intentarlo; si sigue, avise a quien administra la Lanzadera.",
       "La sesión se cierra sola tras 60 minutos sin actividad, y en todo caso a las 8 horas de haber entrado. Son los plazos habituales; la instalación puede tener otros.",
     ],
     revisado: {
@@ -145,7 +145,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     contenido: [
       "El enlace solo sirve una vez y es válido 24 horas. La contraseña lleva entre 12 y 200 caracteres y no puede ser solo espacios. Evite palabras comunes, secuencias, repeticiones, su correo y el nombre de la aplicación: si es demasiado fácil de adivinar, la pantalla lo dice y puede elegir otra.",
-      "Si ve «Enlace no válido», o el mensaje dice que el enlace no es válido o ha caducado, solicite uno nuevo a quien administra la Lanzadera. Al guardar la contraseña se cierran las demás sesiones de esa cuenta y usted recibe un aviso.",
+      "Si ve «Enlace no válido», o el mensaje dice que el enlace no es válido o ha caducado, solicite uno nuevo a quien administra la Lanzadera. Al guardar la contraseña se cierran todas las sesiones abiertas de esa cuenta y usted recibe un aviso.",
     ],
     revisado: {
       "src/web/Acceso.tsx": "217d310ce34a",
@@ -171,12 +171,12 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     pasos: [
       "Abra «Inicio». Cada tarjeta es una aplicación: pulse su nombre, o «Abrir», para entrar en ella.",
-      "Si una tarjeta dice «Sin lectura» o «No disponible», pulse «Reintentar» para volver a leer solo esa aplicación.",
+      "Si una tarjeta dice «Sin lectura», pulse «Reintentar» para volver a leer solo esa aplicación. Si dice «No disponible», «Reintentar» vuelve a pedir todos los números de ejemplo.",
     ],
     contenido: [
       "Cada tarjeta enseña los asuntos pendientes de una aplicación y, si los hay, cuántos son urgentes. «Al día» indica que no hay pendientes. Salen primero las tarjetas con más urgentes leídos de verdad; una tarjeta que falla o aún se lee conserva su sitio.",
-      "La frase «Hay … pendientes en … aplicaciones con datos reales, … urgentes» suma solo lo que se ha leído de verdad. Las tarjetas marcadas «Ejemplo» son de demostración y no suman. Si no se ha leído ninguna aplicación real, no hay frase de totales ni un cero.",
-      "Si una aplicación no contesta, la frase añade «Sin contar …» con su nombre, y su tarjeta dice «No se ha podido leer el número» sin poner otro en su lugar. La aplicación se puede abrir igualmente. El número no se actualiza solo: se lee al abrir «Inicio» y al pulsar «Reintentar». Si una tarjeta no es un enlace, esa aplicación no se abre desde la Lanzadera.",
+      "La frase «Hay … pendientes en … aplicaciones con datos reales, … urgentes» suma solo lo que se ha leído de verdad. Las tarjetas marcadas «Ejemplo» son de demostración y no suman. Si ninguna se ha podido leer, en su lugar aparece «No se han podido leer los datos reales.», nunca un cero. Si usted no tiene ninguna aplicación con datos reales, no hay frase.",
+      "Si una aplicación no contesta, su tarjeta dice «No se ha podido leer el número» sin poner otro en su lugar. Si otra sí se ha leído, la frase añade «Sin contar …» con el nombre de la que falta. La aplicación se puede abrir igualmente. El número no se actualiza solo: se lee al abrir «Inicio» y al pulsar «Reintentar». Una tarjeta sin enlace es de una aplicación que todavía no se abre desde la Lanzadera.",
       "Si falla el resumen de ejemplo, un aviso con su propio «Reintentar» lo indica. En un entorno de pruebas, una franja avisa de que las tarjetas «Ejemplo» no son datos reales.",
     ],
     revisado: {
@@ -223,7 +223,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     pasos: [
       "Pulse el botón de la esquina izquierda de la cabecera, «Cambiar de aplicación». Se abre el panel «Aplicaciones».",
-      "Pulse «Inicio de la Lanzadera» o el nombre de una aplicación para ir a ella.",
+      "Pulse «Inicio de la Lanzadera» o el nombre de una aplicación para ir a ella. Las que no tienen enlace todavía no se abren desde aquí.",
       "Para cerrar el panel sin elegir, pulse la tecla Escape o haga clic fuera.",
     ],
     contenido: [
@@ -248,7 +248,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     contenido: [
       "Los datos se muestran bloqueados para que no se puedan editar: «Nombre», «Correo electrónico», «Matrícula», «Teléfono», «Móvil», «Usuario de red», «Administrador global», «Activado», las fechas de alta, de baja y de bloqueo, y «Responsable». Lo que no tiene valor sale como «Sin datos». Si necesita corregir algo, pídalo a quien administra la Lanzadera.",
-      "«Permisos por aplicación» lista cada aplicación con el nombre de sus permisos o «Sin permisos». Si es administrador global lo indica, porque ve todas las aplicaciones tenga o no permisos guardados en ellas. Si no se puede cargar, la pantalla dice «No se ha podido cargar el perfil.»; recargue la página.",
+      "«Permisos por aplicación» lista cada aplicación con el nombre de sus permisos o «Sin permisos». Si es administrador global lo indica, porque ve todas las aplicaciones tenga o no permisos guardados en ellas. Si no se puede cargar, la pantalla dice el motivo o, si no lo conoce, «No se ha podido cargar el perfil.»; recargue la página.",
       "Con «Ver como», la persona administradora ve aquí el perfil de la persona vista.",
     ],
     revisado: {
@@ -316,7 +316,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     contenido: [
       "Con el campo vacío salen todas las personas, también las desactivadas, marcadas «Desactivada». La columna «Rol» dice «Administrador global» o «Persona usuaria», y el cargo si lo tiene. Bajo el campo, un mensaje dice cuántas se han encontrado.",
-      "No todos los botones salen en todas las filas. «Permisos» solo en personas activas que no son administradoras globales. «Enlace de acceso», en personas activas que no son administradoras globales y en su propia fila. «Ver como» está desactivado en las administradoras globales, con el texto «No disponible: es administrador global».",
+      "No todos los botones salen en todas las filas. «Permisos» solo en personas activas que no son administradoras globales. «Enlace de acceso», en personas activas que no son administradoras globales y en su propia fila. «Ver como» está desactivado en las administradoras globales, con el texto «No disponible: es administrador global». En una persona desactivada el botón aparece, pero al usarlo se rechaza con «Esa persona no está activa.».",
       "Para dar de alta a alguien, pulse «Registrar a una persona». Si no se puede cargar la lista, la pantalla lo dice: recargue la página.",
     ],
     revisado: {
@@ -342,7 +342,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     contenido: [
       "O se guarda todo o no se guarda nada. El correo admite hasta 254 caracteres y el nombre hasta 200; la matrícula, el teléfono y el móvil, hasta 255; el usuario de red, hasta 50. Cada fallo se explica bajo su campo y el cursor va al primero.",
       "La persona entra por primera vez con el enlace de un solo uso y elige ella misma su contraseña. El correo no se puede cambiar después: si estuviera mal, registre la cuenta nueva y desactive la anterior.",
-      "Para salir sin guardar, pulse «Cancelar» o Escape. Si falla por otra causa, el diálogo dice «No se ha podido registrar a la persona»: inténtelo de nuevo y, si persiste, avise a quien administra la Lanzadera.",
+      "Para salir sin guardar, pulse «Cancelar» o Escape. Si no se puede registrar, el diálogo dice el motivo; si no lo conoce, dice «No se ha podido registrar a la persona»: inténtelo de nuevo.",
     ],
     revisado: {
       "src/web/Personas.tsx": "025332eadc28",
@@ -378,7 +378,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     contenido: [
       "Puede cambiar «Nombre», «Matrícula», «Usuario de red», «Teléfono», «Móvil», «Responsable», «Administrador global» y «Activado». El correo no se puede modificar. El «Usuario de red», una vez asignado, no se puede cambiar ni vaciar.",
       "Se pide confirmación al cambiar el nombre, «Administrador global» o «Activado». Desactivar a alguien cierra sus sesiones abiertas y no podrá entrar hasta que se la reactive. Quitar la administración global le deja solo con las aplicaciones en las que tenga permisos. Darla le permite ver todas las aplicaciones, gestionar personas y permisos y ver la Lanzadera como otra persona.",
-      "En su propia ficha, «Administrador global» y «Activado» están bloqueados. Una persona con fecha de baja no se puede reactivar desde aquí. Si una persona está bloqueada, la ficha dice «Bloqueada desde el …» y que no puede entrar; se desbloquea poniendo «Activado» en «Sí» y guardando.",
+      "En su propia ficha, «Administrador global» y «Activado» están bloqueados. Una persona con fecha de baja no se puede reactivar desde aquí. Si una persona está bloqueada, la ficha dice «Bloqueada desde el …», y al pulsar «Modificar» se explica que no puede entrar; se desbloquea poniendo «Activado» en «Sí» y guardando.",
       "Si otra persona ha cambiado los datos mientras usted editaba, el formulario muestra los nuevos y un aviso: revise y vuelva a guardar. Los cambios quedan registrados con su usuario.",
     ],
     revisado: {
