@@ -505,7 +505,7 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-84",
     titulo: "Retirar un token con confirmación",
     criterio:
-      "DADA la lista de tokens, CUANDO se pulsa «Retirar», ENTONCES el botón pide confirmación («¿Seguro? Retirar ya») y salir de él lo deja como estaba; al confirmar, el token desaparece de la lista con un aviso, repetirlo por la API no da error y la fila queda retirada en el servidor.",
+      "DADA la lista de tokens, CUANDO se pulsa «Retirar», ENTONCES el botón pide confirmación («¿Seguro? Retirar ya»), salir de él lo deja como estaba y un doble clic solo pregunta, sin retirar nada; al confirmar, el token desaparece de la lista con un aviso, repetirlo por la API no da error y la fila queda retirada en el servidor.",
   },
   {
     id: "UAT-85",

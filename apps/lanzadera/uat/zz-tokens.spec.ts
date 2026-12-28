@@ -303,8 +303,24 @@ caso("UAT-84", async ({ browser }) => {
   await expect(fila.getByRole("button", { name: /¿Seguro\?/ })).toHaveCount(0);
   await expect(fila).toBeVisible();
 
-  await retirar.click();
-  await fila.getByRole("button", { name: /¿Seguro\? Retirar ya/ }).click();
+  // Un doble clic solo pregunta: el token sigue vivo.
+  let retiradas = 0;
+  pagina.on("request", (r) => {
+    if (r.url().endsWith(`/api/tokens/${id}/retirar`)) retiradas += 1;
+  });
+  await retirar.dblclick();
+  await expect(seguro).toBeVisible();
+  // El margen para que una retirada indebida hubiera salido.
+  await pagina.waitForTimeout(1_000);
+  await expect(fila).toBeVisible();
+  expect(retiradas).toBe(0);
+  expect(
+    sql(
+      `SELECT count(*) FROM lanzadera.tokens_personales WHERE id = ${id} AND retirado_en IS NULL`,
+    ),
+  ).toBe("1");
+
+  await seguro.click();
   await expect(fila).toHaveCount(0);
   await expect(pagina.getByText(`«${nombre}» retirado. Ha dejado de funcionar.`)).toBeVisible();
   await expect(titulo(pagina, "Tokens")).toBeFocused();
@@ -373,8 +389,14 @@ caso("UAT-86", async ({ browser }) => {
     ["post", "/api/tokens"],
     ["post", "/api/tokens/1/retirar"],
   ] as const) {
-    const r = await contexto.request[metodo](ruta);
+    const r = await contexto.request[metodo](ruta, {
+      headers: { "sec-fetch-site": "same-origin" },
+    });
     expect(r.status(), `${metodo.toUpperCase()} ${ruta}`).toBe(403);
+    // Lo rechaza la lista de personas, no la regla de origen.
+    expect(await r.json(), `${metodo.toUpperCase()} ${ruta}`).toMatchObject({
+      error: "No tiene acceso a los tokens.",
+    });
   }
   await contexto.close();
 });

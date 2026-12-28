@@ -303,7 +303,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "«Tokens» solo sale en el menú de las personas que los tienen activados. Las opciones marcadas «Todavía no» no se pueden elegir. Quien administra la Lanzadera puede ver los de todas las personas, nunca su valor, y retirarlos.",
     ],
     revisado: {
-      "src/web/Tokens.tsx": "20d60e1bba94",
+      "src/web/Tokens.tsx": "b837b8131f91",
       "src/web/CrearToken.tsx": "da6ce7151cb5",
       "src/server/tokens.ts": "e9ca08833f3b",
       "src/shared/tokens.ts": "dd573d9b8230",

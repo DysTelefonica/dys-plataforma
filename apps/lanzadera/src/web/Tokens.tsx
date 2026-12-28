@@ -268,7 +268,9 @@ function Fila({
           type="button"
           disabled={ocupado}
           onBlur={() => setSeguro(false)}
-          onClick={() => {
+          onClick={(evento) => {
+            // El segundo clic de un doble clic no confirma: nadie habría leído la pregunta. Con el teclado, `detail` es 0.
+            if (evento.detail > 1) return;
             if (seguro) onRetirar();
             else setSeguro(true);
           }}
