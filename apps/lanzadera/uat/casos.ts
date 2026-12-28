@@ -325,6 +325,8 @@ export const CASOS: readonly Caso[] = [
     titulo: "Registrar en una pantalla estrecha",
     criterio:
       "DADA una pantalla de 390 px, CUANDO se abre «Registrar a una persona», ENTONCES no hay desplazamiento horizontal, el cuerpo del diálogo se desplaza con los botones siempre a la vista, los permisos van plegados por aplicación y un error de un campo lleva el foco a ese campo, que queda a la vista.",
+  },
+  {
     id: "UAT-71",
     titulo: "Los totales reales de Expedientes en su tarjeta",
     criterio:
