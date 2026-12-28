@@ -529,6 +529,8 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
 
   it("registrar a una persona (S1) funciona con él, sin ids explícitos ni contraseñas", async () => {
     // La aplicación completa, con la conexión del rol: lo que se aplica es lo que se prueba.
+    await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones SET usuariored = 'uprueba01'
+      WHERE correousuario = ${MARTA}`.execute(dueno);
     const url = new URL(process.env.DATABASE_URL ?? "");
     url.username = ROL;
     url.password = CLAVE;
@@ -551,9 +553,30 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         method: "POST",
         url: "/api/admin/personas",
         headers: { cookie: `${c?.name}=${c?.value}` },
-        payload: { correo, nombre },
+        payload: {
+          correo,
+          nombre,
+          matricula: `M-${correo.slice(1, 9)}`,
+          usuarioRed: `urol${correo.slice(1, 7)}`,
+          telefono: "910 000 777",
+          movil: "620 000 777",
+          responsable: "uprueba01",
+          permisos: [
+            {
+              idAplicacion: 19,
+              permisos: {
+                EsUsuarioAdministrador: false,
+                EsUsuarioCalidad: false,
+                EsUsuarioEconomia: false,
+                EsUsuarioSecretaria: false,
+                EsUsuarioTecnico: true,
+                EsUsuarioCalidadAvisos: false,
+              },
+            },
+          ],
+        },
       });
-      expect(res.statusCode).toBe(201);
+      expect(res.statusCode, res.body).toBe(201);
       const { rows } = await sql<Record<string, unknown>>`
         SELECT * FROM lanzadera_legacy.tbusuariosaplicaciones
         WHERE correousuario = ${correo}`.execute(dueno);
@@ -562,6 +585,10 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         nombre,
         activado: -1,
         esadministrador: "No",
+        matricula: `M-${correo.slice(1, 9)}`,
+        telefono: "910 000 777",
+        movil: "620 000 777",
+        jefedelusuario: "uprueba01",
         password: null,
         passincialplana: null,
       });
@@ -570,6 +597,21 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         activa: true,
         esAdministrador: false,
       });
+      // Una instalación que aún no ha dado los permisos nuevos: el registro sencillo sigue funcionando.
+      const nuevas = "(matricula, usuariored, telefono, movil, jefedelusuario)";
+      const tabla = "lanzadera_legacy.tbusuariosaplicaciones";
+      await sql.raw(`REVOKE INSERT ${nuevas} ON ${tabla} FROM ${ROL}`).execute(dueno);
+      try {
+        const sencillo = await app.inject({
+          method: "POST",
+          url: "/api/admin/personas",
+          headers: { cookie: `${c?.name}=${c?.value}` },
+          payload: { correo: correoNuevo(), nombre: nombreNuevo() },
+        });
+        expect(sencillo.statusCode, sencillo.body).toBe(201);
+      } finally {
+        await sql.raw(`GRANT INSERT ${nuevas} ON ${tabla} TO ${ROL}`).execute(dueno);
+      }
     } finally {
       await app.close();
     }

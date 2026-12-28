@@ -72,7 +72,7 @@ describe("catálogo de ayuda de No Conformidades", () => {
     expect(todoTecnico.every((a) => !a.roles || a.roles.includes("tecnico"))).toBe(true);
   });
 
-  it("no contiene ninguna referencia a Access ni a versiones anteriores", () => {
+  it("trata de usted, y no contiene ninguna referencia a Access ni a versiones anteriores", () => {
     const textos: string[] = [];
     for (const articulo of ARTICULOS_NO_CONFORMIDADES) {
       textos.push(
@@ -90,6 +90,11 @@ describe("catálogo de ayuda de No Conformidades", () => {
     }
     const conAccess = textos.filter((t) => /access/i.test(t));
     expect(conAccess).toEqual([]);
+    // Las aplicaciones tratan de usted.
+    for (const tablero of [true, false]) textos.push(soporteNoConformidades(tablero).indicaciones);
+    const tutea =
+      /(^|[^\p{L}])(tu|tus|te|puedes|quieres|encuentras|pulsa|elige|combina|utiliza|selecciona|accede)(?![\p{L}])/iu;
+    expect(textos.filter((t) => tutea.test(t))).toEqual([]);
   });
 
   it("permite localizar artículos por palabras clave web", () => {
@@ -124,7 +129,7 @@ describe("catálogo de ayuda de No Conformidades", () => {
   it("soporte incluye el enlace al panel de tareas solo cuando me.tablero es verdadero", () => {
     expect(soporteNoConformidades(true).enlacePropuestas).toEqual({
       destino: "/desarrollo/tareas/nc",
-      texto: "Registrar incidencia en el panel de tareas",
+      texto: "Abrir el tablero de mejoras y propuestas",
     });
     expect(soporteNoConformidades(false).enlacePropuestas).toBeUndefined();
   });

@@ -1,4 +1,9 @@
-import { type DatosEditables, normalizarDatos } from "../shared/personas";
+import {
+  type AltaPersona,
+  type DatosEditables,
+  normalizarDatos,
+  type PermisosMarcados,
+} from "../shared/personas";
 
 /** Lo que se escribe en el formulario de datos: los textos tal cual, sin `null`. */
 export type Formulario = {
@@ -63,4 +68,42 @@ export function confirmaciones(nombre: string, anterior: DatosEditables, f: Form
     );
   }
   return frases;
+}
+
+/** El formulario de datos vacío: el punto de partida de un alta, sin nada guardado con lo que compararlo. */
+export const formularioVacio: Formulario = {
+  nombre: "",
+  matricula: "",
+  usuarioRed: "",
+  telefono: "",
+  movil: "",
+  responsable: "",
+  administrador: false,
+  activado: true,
+};
+
+/**
+ * Lo que se envía al registrar: el correo y el nombre, los datos opcionales que se hayan escrito (recortados) y los
+ * permisos de las aplicaciones que tengan alguno marcado. Lo que no se ha dado no se envía.
+ */
+export function cuerpoDeAlta(
+  correo: string,
+  f: Formulario,
+  permisos: Record<number, PermisosMarcados>,
+): AltaPersona {
+  const d = datosDe(f);
+  const dados = {
+    ...(d.matricula !== null && { matricula: d.matricula }),
+    ...(d.usuarioRed !== null && { usuarioRed: d.usuarioRed }),
+    ...(d.telefono !== null && { telefono: d.telefono }),
+    ...(d.movil !== null && { movil: d.movil }),
+    ...(d.responsable !== null && { responsable: d.responsable }),
+  };
+  const lista = Object.entries(permisos)
+    .filter(([, marcados]) => Object.values(marcados).some(Boolean))
+    .map(([idAplicacion, marcados]) => ({
+      idAplicacion: Number(idAplicacion),
+      permisos: marcados,
+    }));
+  return { correo, nombre: f.nombre, ...dados, ...(lista.length > 0 && { permisos: lista }) };
 }

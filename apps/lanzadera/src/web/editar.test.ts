@@ -7,7 +7,14 @@ import {
   normalizarDatos,
   validarDatos,
 } from "../shared/personas";
-import { confirmaciones, datosDe, formularioDe, hayCambios } from "./editar";
+import {
+  confirmaciones,
+  cuerpoDeAlta,
+  datosDe,
+  formularioDe,
+  formularioVacio,
+  hayCambios,
+} from "./editar";
 
 const guardados: DatosEditables = {
   nombre: "Persona Prueba25",
@@ -174,5 +181,52 @@ describe("validarDatos", () => {
         usuarioRed: MENSAJE_USUARIO_RED_FIJO,
       });
     }
+  });
+});
+
+describe("cuerpoDeAlta", () => {
+  const ninguno = {
+    EsUsuarioAdministrador: false,
+    EsUsuarioCalidad: false,
+    EsUsuarioEconomia: false,
+    EsUsuarioSecretaria: false,
+    EsUsuarioTecnico: false,
+    EsUsuarioCalidadAvisos: false,
+  };
+
+  it("sin datos opcionales ni permisos solo lleva el correo y el nombre", () => {
+    expect(
+      cuerpoDeAlta("p@ejemplo.invalid", { ...formularioVacio, nombre: "Persona" }, {}),
+    ).toEqual({
+      correo: "p@ejemplo.invalid",
+      nombre: "Persona",
+    });
+  });
+
+  it("lleva los datos escritos, recortados, y solo los permisos de las aplicaciones con algo marcado", () => {
+    const cuerpo = cuerpoDeAlta(
+      "p@ejemplo.invalid",
+      {
+        ...formularioVacio,
+        nombre: "Persona",
+        matricula: " M-1 ",
+        telefono: "   ",
+        responsable: "uprueba01",
+      },
+      { 19: { ...ninguno, EsUsuarioTecnico: true }, 23: ninguno },
+    );
+    expect(cuerpo).toEqual({
+      correo: "p@ejemplo.invalid",
+      nombre: "Persona",
+      matricula: "M-1",
+      responsable: "uprueba01",
+      permisos: [{ idAplicacion: 19, permisos: { ...ninguno, EsUsuarioTecnico: true } }],
+    });
+  });
+
+  it("nunca lleva administración ni activación", () => {
+    const cuerpo = cuerpoDeAlta("p@ejemplo.invalid", { ...formularioVacio, nombre: "P" }, {});
+    expect(Object.keys(cuerpo)).not.toContain("administrador");
+    expect(Object.keys(cuerpo)).not.toContain("activado");
   });
 });

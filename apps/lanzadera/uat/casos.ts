@@ -302,4 +302,28 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADA una administradora global, CUANDO desactiva a una persona, ENTONCES la confirmación avisa de que, mientras se siga usando la Lanzadera de Access, esa persona podría seguir entrando en ella desde algunos equipos (y la de reactivar no lo dice); y DADA una persona bloqueada desde Access (con «Activado» todavía a «Sí» en Access), CUANDO se abre su formulario, ENTONCES dice que está bloqueada y desde qué fecha, «Guardar» se activa al marcar «Sí», se pide confirmación y, en un solo paso, la persona queda activada sin fecha de bloqueo y puede entrar, cosa que antes no podía; con fecha de baja no se puede.",
   },
+  {
+    id: "UAT-51",
+    titulo: "Registrar a una persona con todos sus datos y permisos en un solo paso",
+    criterio:
+      "DADA una administradora global, CUANDO en «Registrar a una persona» escribe el correo, el nombre, la matrícula, el usuario de red, los teléfonos y el responsable, y marca permisos en dos aplicaciones, ENTONCES el diálogo dice cuántas aplicaciones recibirán permisos, se guarda todo a la vez, aparece el enlace de un solo uso como siempre y la persona, al entrar, ve exactamente esas aplicaciones y los datos que se escribieron.",
+  },
+  {
+    id: "UAT-52",
+    titulo: "Registrar sin permisos",
+    criterio:
+      "DADA una administradora global en «Registrar a una persona», CUANDO no marca ningún permiso, ENTONCES el diálogo dice «Sin permisos, podrá entrar en la Lanzadera pero no abrir ninguna aplicación.», se puede registrar y la persona entra sin ninguna aplicación.",
+  },
+  {
+    id: "UAT-53",
+    titulo: "Un dato repetido en el alta no guarda nada",
+    criterio:
+      "DADA una administradora global que registra a una persona con permisos y un usuario de red que ya tiene otra, CUANDO pulsa «Registrar», ENTONCES el error sale junto a ese campo sin decir de quién es, el foco va a él, lo escrito se conserva, no se crea ni cuenta, ni fila, ni permisos, ni enlace, y al corregirlo se registra; la ayuda de «Modificar» explica cómo cambiar el correo de una persona.",
+  },
+  {
+    id: "UAT-54",
+    titulo: "Registrar en una pantalla estrecha",
+    criterio:
+      "DADA una pantalla de 390 px, CUANDO se abre «Registrar a una persona», ENTONCES no hay desplazamiento horizontal, el cuerpo del diálogo se desplaza con los botones siempre a la vista, los permisos van plegados por aplicación y un error de un campo lleva el foco a ese campo, que queda a la vista.",
+  },
 ];
