@@ -126,6 +126,13 @@ test(titulo("AC02"), async ({ page: p, abrirConBase }) => {
   await expect(dialogo(p).getByRole("alert")).toHaveText("No se ha grabado. Escriba el motivo.");
   await expect(dialogo(p).getByRole("alert")).toBeFocused();
   await expect(campo(p, "Notas")).toHaveValue("Otra");
+  await p.unroute("**/tareas/*");
+  await grabar(p);
+
+  await boton(p, "Eliminar la tarea 1.1").click();
+  await grabar(p, "Eliminar");
+  await expect(panel(p).getByRole("row", { name: /Imprimir/ })).toHaveCount(0);
+  await expect(estado(p)).toHaveText("Acciones sin tareas");
 });
 
 test(titulo("AC03"), async ({ page: p, abrirConBase }) => {

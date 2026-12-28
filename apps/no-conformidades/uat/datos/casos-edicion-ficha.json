@@ -12,7 +12,7 @@
     "area": "Tareas",
     "audiencia": "usuario",
     "titulo": "Replanificar una tarea",
-    "criterio": "DADA una tarea con fin previsto, CUANDO se cambia, ENTONCES se pide el motivo, que es obligatorio, y queda en «Replanificaciones»; si es anterior al inicio, se avisa sin impedirlo; y el contador del menú se pide otra vez.",
+    "criterio": "DADA una tarea con fin previsto, CUANDO se cambia, ENTONCES se pide el motivo, que es obligatorio, y queda en «Replanificaciones»; si es anterior al inicio, se avisa sin impedirlo; y el contador del menú se pide otra vez; CUANDO se elimina la tarea, ENTONCES desaparece y el estado cambia.",
     "ref": "NC-079; src/web/EdicionAcciones.tsx"
   },
   {
@@ -124,7 +124,7 @@
     "area": "Documentos",
     "audiencia": "usuario",
     "titulo": "La única evidencia de una tarea terminada",
-    "criterio": "DADA una tarea terminada con un solo documento, CUANDO se intenta eliminar, ENTONCES el servidor lo impide y se lee por qué; con otro añadido a la tarea, sí se puede.",
+    "criterio": "DADA una tarea terminada con un solo documento, CUANDO se intenta eliminar, ENTONCES el servidor lo impide y se lee por qué; con otro añadido a la tarea, sí se puede; y el título del que queda se puede cambiar.",
     "ref": "src/web/EdicionDocumentos.tsx"
   },
   {
