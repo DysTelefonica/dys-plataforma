@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
+import type { RecienCreada } from "./AvisoDeAlta";
 
 /** Lo que deja en la dirección la pantalla que acaba de grabar. */
-export type EstadoHecho = {
+export type EstadoHecho = RecienCreada & {
   hecho: string;
   /** Lo que ha cambiado además. */
   ademas?: string | undefined;
@@ -56,7 +57,8 @@ export function HechoAlLlegar() {
   const { pathname, search, state } = useLocation();
   const navegar = useNavigate();
   const [alLlegar] = useState<Partial<EstadoHecho>>(state ?? {});
-  const { hecho, ademas, nueva, ...demas } = alLlegar;
+  // `recienCreada` tampoco se queda: al volver atrás no se avisa otra vez (AvisoDeAlta.tsx).
+  const { hecho, ademas, nueva, recienCreada: _, ...demas } = alLlegar;
   // Solo al llegar: después, la dirección cambia con los filtros.
   // biome-ignore lint/correctness/useExhaustiveDependencies: es lo que había al llegar.
   useEffect(() => {

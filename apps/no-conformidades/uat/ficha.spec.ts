@@ -97,7 +97,7 @@ test(titulo("FI03"), async ({ page: p, abrirConBase }) => {
   await expect(botones).toHaveText([
     "Historial",
     "Informe Word Próximamente",
-    "Enviar por correo Próximamente",
+    "Enviar por correo",
     "Habilitar",
   ]);
   await captura(p, "FI03", "-a-calidad");

@@ -11,6 +11,7 @@ import { EdicionAcciones } from "./EdicionAcciones";
 import { EdicionDocumentos } from "./EdicionDocumentos";
 import { EdicionEficacia } from "./EdicionEficacia";
 import { EdicionNotas } from "./EdicionNotas";
+import { EnviarCorreo } from "./EnviarCorreo";
 import { FichaEditable, PestanasFicha } from "./FichaEditable";
 import {
   Borrada,
@@ -120,7 +121,7 @@ function Contenido({ nc, me, editando }: { nc: FichaNc; me: Me; editando: boolea
           <div className="acciones">
             {!tecnico && boton}
             <Proximamente texto="Informe Word" icono="file" />
-            {!tecnico && <Proximamente texto="Enviar por correo" />}
+            {!tecnico && <EnviarCorreo />}
             {!tecnico && !borrada && (
               <>
                 <Link className="btn" to={`${ruta}/vinculada`} state={state}>

@@ -52,7 +52,10 @@ function Formulario({
       const { auditoria, ...valores } = datos.valores;
       const nombre = auditorias.find((a) => String(a.id) === auditoria)?.nombre ?? "";
       const nuevo = esPuntoNuevo(valores.puntoNorma, opciones.puntosNorma);
-      const hecho: EstadoHecho = loCreado(creada, nombre, valores, nuevo);
+      const hecho: EstadoHecho = {
+        ...loCreado(creada, nombre, valores, nuevo),
+        recienCreada: true,
+      };
       void navegar(`/nc-auditoria/${creada.id}`, { replace: true, state: hecho });
     },
   });

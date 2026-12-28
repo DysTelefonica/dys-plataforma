@@ -1,6 +1,7 @@
 import alta from "./datos/casos-alta.json" with { type: "json" };
 import auditorias from "./datos/casos-auditorias.json" with { type: "json" };
 import busqueda from "./datos/casos-busqueda.json" with { type: "json" };
+import correos from "./datos/casos-correos.json" with { type: "json" };
 import edicion from "./datos/casos-edicion.json" with { type: "json" };
 import edicionFicha from "./datos/casos-edicion-ficha.json" with { type: "json" };
 import entrada from "./datos/casos-entrada.json" with { type: "json" };
@@ -26,6 +27,7 @@ export const CASOS = [
   ...edicion,
   ...edicionFicha,
   ...vinculada,
+  ...correos,
   ...escribirAuditorias,
   ...tipos,
   ...indicadores,
