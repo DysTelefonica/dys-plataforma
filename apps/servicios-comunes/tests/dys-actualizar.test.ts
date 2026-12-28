@@ -122,7 +122,7 @@ describe("`dys actualizar` sin nada que instalar", () => {
   it("con la misma versión dice que ya está al día y no baja el programa", async () => {
     const i = instalado();
     const l = crearLanzadera();
-    publicar(l, "0.1.0");
+    publicar(l, "0.1.0", VIEJO);
     const r = await actualizar(i, l);
     expect(r.codigo).toBe(0);
     expect(r.out).toContain("ya está al día (0.1.0)");
@@ -132,6 +132,25 @@ describe("`dys actualizar` sin nada que instalar", () => {
     intacto(i);
     expect(JSON.parse((await actualizar(i, l, ["actualizar", "--json"])).out).datos).toMatchObject({
       actualizado: false,
+    });
+  });
+
+  it("con la misma versión y otro fichero no dice que está al día: lo cuenta y no cambia nada", async () => {
+    const i = instalado();
+    const l = crearLanzadera();
+    publicar(l, "0.1.0", NUEVO);
+    const r = await actualizar(i, l);
+    expect(r.codigo).toBe(0);
+    expect(r.out).not.toContain("al día");
+    expect(r.out).toContain("no son el mismo fichero");
+    expect(r.out).toContain("node dys.cjs instalar");
+    expect(l.peticiones.map((p) => new URL(p.url).pathname)).toEqual([
+      `${RUTA_DESCARGAS}version.json`,
+    ]);
+    intacto(i);
+    expect(JSON.parse((await actualizar(i, l, ["actualizar", "--json"])).out).datos).toMatchObject({
+      actualizado: false,
+      mismoFichero: false,
     });
   });
 
