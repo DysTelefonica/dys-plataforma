@@ -2,6 +2,7 @@ import { errorDeTope, type LibroXlsx, MAX_FILAS_EXPORTACION, responderXlsx } fro
 import type { FastifyInstance } from "fastify";
 import { type Kysely, type RawBuilder, type SqlBool, sql } from "kysely";
 import { TITULOS_TAREA } from "../shared/ficha-proyecto.js";
+import { type Resumen, RUTA_RESUMEN } from "../shared/resumen.js";
 import {
   AMBITOS,
   type Ambito,
@@ -349,8 +350,44 @@ async function leerInicial(
   return ambito === "proyecto" ? { calidad: id } : { responsable: id };
 }
 
+const URGENTES = "Son urgentes las tareas que vencen hoy o ya han vencido.";
+
+/** Lo mismo que suma «Inicio» (Inicio.tsx): las dos listas pendientes, con los filtros con los que empieza la persona. */
+async function resumir(db: Kysely<Database>, identidad: Identidad): Promise<Resumen> {
+  const hoy = hoyEnMadrid();
+  const contarEn = async (ambito: Ambito) => {
+    const o = ORIGENES[ambito];
+    const inicial = await leerInicial(db, ambito, identidad);
+    const c = { ...inicial, estado: PENDIENTES } as const;
+    const { rows } = await sql<{ tareas: number; revision: number }>`SELECT
+      (SELECT count(*) FROM ${desdeTareas(o, hoy)}
+        WHERE ${filtrar(o, ambito, c, o.responsableTarea)} AND ${estadoDeTareas(c, hoy)})::int AS tareas,
+      (SELECT count(*) FROM ${desdeRevision(o, ambito, hoy)}
+        WHERE ${filtrar(o, ambito, c, o.responsableNc)} AND ${estadoDeRevision(o, c, hoy)})::int AS revision`.execute(
+      db,
+    );
+    const { tareas = 0, revision = 0 } = rows[0] ?? {};
+    return { tareas, revision, suyo: Object.keys(inicial).length > 0 };
+  };
+  const deCalidad = esDeCalidad(identidad);
+  const cuentas = await Promise.all((deCalidad ? AMBITOS : (["proyecto"] as const)).map(contarEn));
+  const urgentes = cuentas.reduce((suma, { tareas }) => suma + tareas, 0);
+  let deQue = "Las tareas y no conformidades de proyecto a su cargo.";
+  if (deCalidad) {
+    deQue = cuentas.some(({ suyo }) => suyo)
+      ? "Lo que tiene a su cargo en proyecto y en auditorías."
+      : "Lo de todo el equipo en proyecto y en auditorías.";
+  }
+  return {
+    pendientes: cuentas.reduce((suma, { revision }) => suma + revision, urgentes),
+    urgentes,
+    detalle: `${deQue} ${URGENTES}`,
+  };
+}
+
 export function registrarSeguimiento(app: FastifyInstance, db: Kysely<Database> | undefined): void {
   if (!db) {
+    app.get(RUTA_RESUMEN, async (_request, reply) => reply.code(503).send({ error: SIN_BASE }));
     for (const ruta of [
       "contador",
       "proyecto/tareas/exportar.xlsx",
@@ -366,6 +403,12 @@ export function registrarSeguimiento(app: FastifyInstance, db: Kysely<Database> 
   app.get("/api/seguimiento/contador", async ({ identidad }, reply) => {
     if (!identidad || !esDeCalidad(identidad)) return reply.code(403).send({ error: SIN_CONTADOR });
     return contar(db, identidad);
+  });
+
+  app.get(RUTA_RESUMEN, async ({ identidad }, reply) => {
+    if (!identidad) throw new Error("Petición sin identidad");
+    reply.header("Cache-Control", "no-store");
+    return resumir(db, identidad);
   });
 
   // Todos los usuarios, como en el Access (Form_FormNCProyectoSeguimientoTareas.cls:109).
