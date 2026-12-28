@@ -39,6 +39,12 @@ Nunca llegan a una aplicación el pase ni las cookies que envíe el navegador, y
 
 Una navegación sin sesión se envía a `/?volver=<ruta y consulta>`. `volver` va sin codificar y es todo lo que sigue hasta el final de la dirección. La Lanzadera debe comprobar que es una ruta local antes de usarlo.
 
+## Cabeceras de seguridad
+
+Toda respuesta que sale de la puerta (la de una aplicación, la de la Lanzadera, las redirecciones y los errores que contesta la propia puerta) lleva `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` y una `Content-Security-Policy`. Las aplicaciones no tienen que ponerlas. Si quien contesta ya envía una de ellas, vale la suya y no se repite. Las respuestas de `/api/…` y `/<aplicación>/api/…` (salvo la salud) llevan `Cache-Control: no-store` si quien contesta no envía el suyo.
+
+Los valores están en `nginx/seguridad.conf` y las cabeceras las pone `nginx/seguridad-cabeceras.conf`, incluido en `http`. `add_header` solo se hereda si el bloque no declara otro: todo `location` (o `if`) que tenga un `add_header` propio debe incluir también `seguridad-cabeceras.conf`, o su respuesta sale sin ellas.
+
 ## Registro
 
 Una línea JSON por petición, sin nada que haya escrito quien llama: no lleva la ruta, porque puede contener un correo o un nombre. La ruta que llega a una aplicación la registra ella, como plantilla y con la misma `correlation_id`.
