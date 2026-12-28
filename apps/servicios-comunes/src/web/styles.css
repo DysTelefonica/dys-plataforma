@@ -690,10 +690,9 @@ dialog.lb {
     );
   gap: 10px;
   position: relative;
-  align-items: start;
-}
-.board.has-open {
-  min-height: 480px;
+  /* Se puede soltar en cualquier punto bajo la cabecera, aunque la columna tenga pocas tarjetas. */
+  align-items: stretch;
+  min-height: max(480px, calc(100vh - 230px));
 }
 .col {
   background: #e3e8f1;
@@ -1096,6 +1095,10 @@ dialog.drawer[open] {
 }
 .toast {
   inset: auto auto 18px 50%;
+  width: max-content;
+  max-width: min(620px, calc(100vw - 32px));
+  /* Solo lleva texto: no tapa la columna que tiene debajo al soltar una tarjeta. */
+  pointer-events: none;
   margin: 0;
   border: 0;
 }

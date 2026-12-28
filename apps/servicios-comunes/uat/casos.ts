@@ -248,4 +248,10 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADAS una pantalla de 1366x768 y otra de 390x844, CUANDO se abren el tablero, el panel de una tarea y el catálogo, con y sin suplantación, ENTONCES la cabecera (y la franja) quedan arriba sin tapar ni cortar nada, el panel de la tarea y el lateral del catálogo empiezan debajo de ellas y no hay desbordamiento horizontal.",
   },
+  {
+    id: "UAT-42",
+    titulo: "Mover una tarjeta arrastrándola con el ratón, y en el móvil con «Mover a…»",
+    criterio:
+      "Con una sola tarjeta a la vista, soltarla en la parte vacía de la columna, lejos de la cabecera, abre su diálogo; un paso que no existe avisa. En el móvil, el aviso cabe en una línea.",
+  },
 ];

@@ -660,3 +660,53 @@ caso("UAT-35", async ({ browser }) => {
   await captura(p, "UAT-35");
   expect(guardado(id)).toBe(antes);
 });
+
+caso("UAT-42", async ({ browser }) => {
+  const titulo = "Tarjeta para arrastrar";
+  const admin = await entrar(browser, "admin");
+  const alta = await api(admin, "POST", "/tareas", {
+    aplicacion: "licencias",
+    titulo,
+    descripcion: "Una sola tarjeta a la vista.",
+  });
+  expect(alta.estado).toBe(201);
+  await admin.reload();
+  await admin.getByLabel("Buscar tareas").fill(titulo);
+  await expect(admin.locator(".kc")).toHaveCount(1);
+
+  /** Ratón de verdad: del título de la tarjeta al fondo de la ventana, dentro de la columna. */
+  const soltarAbajo = async (destino: string) => {
+    const boton = tarjeta(admin, titulo).getByRole("button", { name: titulo });
+    const de = await boton.boundingBox();
+    const a = await columna(admin, destino).boundingBox();
+    if (!de || !a) throw new Error("Sin sitio en pantalla");
+    await admin.mouse.move(de.x + 20, de.y + 8);
+    await admin.mouse.down();
+    await admin.mouse.move(de.x + 30, de.y + 18, { steps: 4 });
+    await admin.mouse.move(a.x + a.width / 2, 840, { steps: 25 });
+    await admin.mouse.up();
+  };
+  // Con la lista de una columna final abierta, las demás no se encogen.
+  await admin.getByRole("button", { name: /^Aprobadas:/ }).click();
+  await soltarAbajo("Para prueba");
+  await expect(admin.getByText(/^No se puede pasar de «Propuestas» a «Para prueba»/)).toBeVisible();
+  await soltarAbajo("Planificadas");
+  const d = admin.getByRole("dialog", { name: /^Mover DES-/ });
+  await expect(d.getByRole("radio", { name: "Planificadas" })).toBeChecked();
+  await captura(admin, "UAT-42", "-raton");
+  await d.getByRole("button", { name: "Cancelar" }).click();
+
+  await admin.setViewportSize({ width: 390, height: 844 });
+  await tarjeta(admin, titulo)
+    .getByRole("button", { name: /^Mover DES-/ })
+    .click();
+  await d.getByLabel("Fecha prevista").fill("2027-01-20");
+  await d.getByLabel("Motivo").fill("Entrega");
+  await d.getByRole("button", { name: "Confirmar" }).click();
+  const aviso = admin.getByText(/^DES-\d+ está ahora en «Planificadas»\.$/);
+  await expect(aviso).toBeVisible();
+  const caja = await aviso.boundingBox();
+  expect(caja?.height).toBeLessThan(50);
+  expect((caja?.x ?? -1) >= 0 && (caja?.x ?? 0) + (caja?.width ?? 999) <= 390).toBe(true);
+  await captura(admin, "UAT-42", "-movil");
+});

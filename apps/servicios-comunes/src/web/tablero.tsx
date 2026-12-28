@@ -273,7 +273,7 @@ export function Tablero({ pedida }: { pedida: string | null }) {
           aria-label="Tablero de tareas (se desplaza hacia los lados si no cabe)"
         >
           <div
-            className={`board${rail ? " has-open" : ""}`}
+            className="board"
             style={Object.fromEntries(
               [...conResultados].map((c) => [`--ancho-${c}`, "minmax(190px, 1fr)"]),
             )}
