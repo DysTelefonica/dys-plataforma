@@ -2,9 +2,11 @@
 -- La web da de alta a las personas: INSERT solo de estas columnas (nunca password ni passincialplana), y modifica sus datos: UPDATE solo de las nueve columnas que se editan, sin DELETE sobre esa tabla.
 -- Y gestiona sus permisos por aplicación: INSERT y UPDATE de los siete indicadores (no de la clave) y DELETE de la fila.
 -- El id sale de la identidad: no hace falta permiso sobre su secuencia (lo comprueba tests/rol-lectura.test.ts).
+-- Las aplicaciones solo se leen: SELECT columna a columna de tbaplicaciones, sin INSERT, UPDATE ni DELETE.
 -- Nunca password, passincialplana ni tbaplicaciones.pass. tests/rol-lectura.test.ts ejecuta estas líneas.
 GRANT USAGE ON SCHEMA lanzadera_legacy TO <rol>;
 GRANT SELECT (id, correousuario, nombre, usuariored, esadministrador, activado, fechaalta, fechabaja, fechabloqueo, matricula, telefono, movil, jefedelusuario) ON lanzadera_legacy.tbusuariosaplicaciones TO <rol>;
+GRANT SELECT (idaplicacion, nombreaplicacion, nombrecorto, nombreejecutable, nombrearchivodatos, nombrecarpeta, nombrefuncionpublicacion, nombrecarpetatemporal, tituloaplicacion, nombreiconoparaarbol, nombreicono, nombreiconolanzadera, ejecucionenoficina, nombrecarpetadocumentacion, nombredirectorioiconos, nombredirectorioayuda, nombredirectoriorecursos, urldirectorioiconoaplicacion, enpruebas, coniconoenlanzadera, comando) ON lanzadera_legacy.tbaplicaciones TO <rol>;
 GRANT SELECT (correousuario, idaplicacion, esusuarioadministrador, esusuariocalidad, esusuarioeconomia, esusuariosecretaria, esusuariotecnico, esusuariosinacceso, esusuariocalidadavisos) ON lanzadera_legacy.tbusuariosaplicacionespermisos TO <rol>;
 GRANT INSERT (correousuario, nombre, fechaalta, activado, tienequecambiarlacontrasenia, usuarioimborrable, esadministrador, permisosasignados, passwordnuncacaduca, mantenerlanzaderaabierta, paratareasprogramadas, fechabaja, fechabloqueo) ON lanzadera_legacy.tbusuariosaplicaciones TO <rol>;
 GRANT UPDATE (nombre, matricula, usuariored, telefono, movil, jefedelusuario, esadministrador, activado, fechabloqueo) ON lanzadera_legacy.tbusuariosaplicaciones TO <rol>;

@@ -12,10 +12,18 @@ export function filtrarPorNombre<T extends { nombre: string }>(lista: T[], texto
   return lista.filter((p) => normalizar(p.nombre).includes(buscado));
 }
 
-/** Lo que se anuncia y se ve bajo el campo de búsqueda al cambiar los resultados. */
-export function anuncioDeResultados(total: number, texto: string): string {
+/** Lo que se anuncia y se ve bajo el campo de búsqueda: «uno» y «varios» nombran lo que se busca (femenino). */
+function anuncio(total: number, texto: string, uno: string, varios: string): string {
   const buscado = texto.trim();
-  if (buscado === "") return total === 1 ? "1 persona." : `${total} personas.`;
-  if (total === 0) return `Ninguna persona coincide con «${buscado}».`;
-  return total === 1 ? "1 persona encontrada." : `${total} personas encontradas.`;
+  if (buscado === "") return total === 1 ? `1 ${uno}.` : `${total} ${varios}.`;
+  if (total === 0) return `Ninguna ${uno} coincide con «${buscado}».`;
+  return total === 1 ? `1 ${uno} encontrada.` : `${total} ${varios} encontradas.`;
 }
+
+/** Lo que se anuncia y se ve bajo el campo de búsqueda de personas al cambiar los resultados. */
+export const anuncioDeResultados = (total: number, texto: string): string =>
+  anuncio(total, texto, "persona", "personas");
+
+/** Lo mismo para la búsqueda de aplicaciones. */
+export const anuncioDeAplicaciones = (total: number, texto: string): string =>
+  anuncio(total, texto, "aplicación", "aplicaciones");

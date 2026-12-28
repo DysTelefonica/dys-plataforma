@@ -21,6 +21,7 @@ import { registrarPase } from "./pase.js";
 import type { ClavesPase } from "./pase-claves.js";
 import type { ProveedorResumen } from "./resumen.js";
 import { resumenSintetico } from "./resumen-sintetico.js";
+import { registrarAplicacionesAdmin } from "./rutas-aplicaciones.js";
 import { registrarAvisos } from "./rutas-avisos.js";
 import { registrarFicha } from "./rutas-ficha.js";
 import { registrarMarco } from "./rutas-marco.js";
@@ -124,6 +125,7 @@ export async function buildApp({
   registrarAuth(app, deps, entorno, limite, bloqueo);
   registrarPersonas(app, deps, limite, bloqueo);
   registrarFicha(app, deps);
+  registrarAplicacionesAdmin(app, deps);
   registrarContrasena(app, deps, limite, bloqueo);
   registrarSuplantacion(app, deps);
   if (clavesPase) registrarPase(app, deps, clavesPase);

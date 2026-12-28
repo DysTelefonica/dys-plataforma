@@ -624,6 +624,13 @@ button.nv {
   font-size: 16px;
   margin-bottom: 8px;
 }
+.aplicaciones td {
+  overflow-wrap: anywhere;
+}
+.tbl tbody tr.sel {
+  background: #eef3ff;
+  box-shadow: inset 3px 0 0 var(--pri);
+}
 .panel + .panel {
   margin-top: 14px;
 }

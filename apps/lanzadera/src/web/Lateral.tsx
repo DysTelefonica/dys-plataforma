@@ -126,6 +126,12 @@ export function Lateral({
             </NavLink>
           </li>
           <li>
+            <NavLink to="/admin/aplicaciones">
+              <Icon nombre="catalog" />
+              <span className="nm">Aplicaciones</span>
+            </NavLink>
+          </li>
+          <li>
             <NavLink to="/admin/suplantaciones">
               <Icon nombre="eye" />
               <span className="nm">Historial de suplantaciones</span>

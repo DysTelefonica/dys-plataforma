@@ -31,6 +31,31 @@ import {
 const PERMISOS = readFileSync(new URL("../config/permisos-rol.sql", import.meta.url), "utf8");
 const GRANTS = PERMISOS.split("\n").filter((l) => l.startsWith("GRANT "));
 
+/** Las columnas de `tbaplicaciones` que lee la Lanzadera: todas menos `pass`. */
+const COLUMNAS_APLICACION = [
+  "idaplicacion",
+  "nombreaplicacion",
+  "nombrecorto",
+  "nombreejecutable",
+  "nombrearchivodatos",
+  "nombrecarpeta",
+  "nombrefuncionpublicacion",
+  "nombrecarpetatemporal",
+  "tituloaplicacion",
+  "nombreiconoparaarbol",
+  "nombreicono",
+  "nombreiconolanzadera",
+  "ejecucionenoficina",
+  "nombrecarpetadocumentacion",
+  "nombredirectorioiconos",
+  "nombredirectorioayuda",
+  "nombredirectoriorecursos",
+  "urldirectorioiconoaplicacion",
+  "enpruebas",
+  "coniconoenlanzadera",
+  "comando",
+];
+
 const ROL = `lectura_${randomBytes(6).toString("hex")}`;
 const CLAVE = randomBytes(12).toString("hex");
 
@@ -89,10 +114,55 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     "SELECT password FROM lanzadera_legacy.tbusuariosaplicaciones",
     "SELECT passincialplana FROM lanzadera_legacy.tbusuariosaplicaciones",
     "SELECT * FROM lanzadera_legacy.tbusuariosaplicaciones",
-    "SELECT idaplicacion FROM lanzadera_legacy.tbaplicaciones",
+    "SELECT pass FROM lanzadera_legacy.tbaplicaciones",
     "SELECT * FROM lanzadera_legacy.tbaplicaciones",
   ])("«%s» falla con permiso denegado", async (consulta) => {
     await expect(sql.raw(consulta).execute(lector)).rejects.toThrow(/permission denied/);
+  });
+
+  it("puede leer las columnas del catálogo de aplicaciones salvo pass, y no puede escribir en esa tabla", async () => {
+    const id = 20_000 + Math.floor(Math.random() * 800);
+    const FALSA = `falsa-${randomBytes(4).toString("hex")}`;
+    await sql`INSERT INTO lanzadera_legacy.tbaplicaciones
+      (idaplicacion, nombreaplicacion, nombrecorto, pass, comando)
+      VALUES (${id}, ${`Aplicación ${id}`}, ${`Corta ${id}`}, ${FALSA}, ${"ejecutar x"})`.execute(
+      dueno,
+    );
+    const estado = async () =>
+      (
+        await sql<Record<string, unknown>>`
+          SELECT idaplicacion, nombreaplicacion, nombrecorto, pass, comando
+          FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`.execute(dueno)
+      ).rows;
+    const antes = await estado();
+    try {
+      for (const columna of COLUMNAS_APLICACION) {
+        const { rows } = await sql
+          .raw(`SELECT ${columna} FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`)
+          .execute(lector);
+        expect(rows, columna).toHaveLength(1);
+      }
+      for (const orden of [
+        `SELECT pass FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`,
+        `SELECT idaplicacion, pass FROM lanzadera_legacy.tbaplicaciones`,
+        `SELECT * FROM lanzadera_legacy.tbaplicaciones`,
+        `SELECT count(pass) FROM lanzadera_legacy.tbaplicaciones`,
+        `INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion, nombreaplicacion, nombrecorto) VALUES (${id + 1000}, 'x', 'x')`,
+        `INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion, nombreaplicacion, nombrecorto, pass) VALUES (${id + 1000}, 'x', 'x', 'x')`,
+        `UPDATE lanzadera_legacy.tbaplicaciones SET nombrecorto = 'x' WHERE idaplicacion = ${id}`,
+        `UPDATE lanzadera_legacy.tbaplicaciones SET pass = 'x' WHERE idaplicacion = ${id}`,
+        `UPDATE lanzadera_legacy.tbaplicaciones SET comando = 'x'`,
+        `DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`,
+        "DELETE FROM lanzadera_legacy.tbaplicaciones",
+      ]) {
+        await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(/permission denied/);
+      }
+      expect(await estado()).toEqual(antes);
+    } finally {
+      await sql`DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`.execute(
+        dueno,
+      );
+    }
   });
 
   it("solo puede escribir las columnas de la edición: ninguna otra de la tabla", async () => {
@@ -406,6 +476,54 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
       expect(sinEditables(await legacy(persona.correo))).toEqual(antes);
     } finally {
       await app.close();
+    }
+  });
+
+  it("ver las aplicaciones funciona con él: la lista y la ficha, sin la contraseña", async () => {
+    const id = 30_000 + Math.floor(Math.random() * 90);
+    const FALSA = `falsa-${randomBytes(4).toString("hex")}`;
+    await sql`INSERT INTO lanzadera_legacy.tbaplicaciones
+      (idaplicacion, nombreaplicacion, nombrecorto, pass, comando, enpruebas)
+      VALUES (${id}, ${`Aplicación ${id}`}, ${`Corta ${id}`}, ${FALSA}, 'ejecutar x', 'Sí')`.execute(
+      dueno,
+    );
+    const url = new URL(process.env.DATABASE_URL ?? "");
+    url.username = ROL;
+    url.password = CLAVE;
+    const app = await buildApp({
+      commit: "test",
+      db: createDb(url.href),
+      sessionSecret: SESSION_SECRET,
+    });
+    try {
+      const entrada = await app.inject({
+        method: "POST",
+        url: "/api/auth/login",
+        payload: { email: MARTA, password: contrasenaDe(MARTA) },
+      });
+      expect(entrada.statusCode).toBe(204);
+      const c = entrada.cookies[0];
+      const headers = { cookie: `${c?.name}=${c?.value}` };
+      const lista = await app.inject({ method: "GET", url: "/api/admin/aplicaciones", headers });
+      expect(lista.statusCode, lista.body).toBe(200);
+      expect(lista.json().aplicaciones).toEqual(
+        expect.arrayContaining([
+          { id, nombre: `Aplicación ${id}`, nombreCorto: `Corta ${id}`, titulo: null },
+        ]),
+      );
+      const ficha = await app.inject({
+        method: "GET",
+        url: `/api/admin/aplicaciones/${id}`,
+        headers,
+      });
+      expect(ficha.statusCode, ficha.body).toBe(200);
+      expect(ficha.json()).toMatchObject({ id, comando: "ejecutar x", enPruebas: true });
+      for (const res of [lista, ficha]) expect(res.body).not.toContain(FALSA);
+    } finally {
+      await app.close();
+      await sql`DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`.execute(
+        dueno,
+      );
     }
   });
 
