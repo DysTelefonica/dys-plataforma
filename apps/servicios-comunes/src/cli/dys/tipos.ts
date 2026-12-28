@@ -18,6 +18,24 @@ export type Almacen = {
   quitar(): Promise<boolean>;
 };
 
+/** El `Path` del usuario tal como está en el registro: su texto sin expandir y su tipo, que hay que conservar. */
+export type PathUsuario = { valor: string; tipo: "String" | "ExpandString" };
+
+/**
+ * Dónde se instala `dys` y el `Path` de usuario. Solo existe en Windows; las pruebas lo ejecutan en cualquier
+ * sistema con una carpeta temporal y un Path en memoria. Una implementación que falla lanza `ErrorInstalador`.
+ */
+export type Instalador = {
+  /** La carpeta de instalación: `%LOCALAPPDATA%\Programs\dys`. */
+  carpeta: string;
+  /** `undefined` si el usuario no tiene ningún valor `Path`. */
+  leerPath(): Promise<PathUsuario | undefined>;
+  escribirPath(path: PathUsuario): Promise<void>;
+};
+
+/** Lo que devuelve cada orden de `dys`: los datos (para `--json`), el texto, la orden siguiente y los avisos. */
+export type Resultado = { datos: unknown; texto: string[]; siguiente: string[]; avisos: string[] };
+
 export type EntornoDys = {
   fetch: Fetch;
   /** Salida estándar. */
@@ -30,4 +48,8 @@ export type EntornoDys = {
   terminal: boolean;
   /** Pide el token sin enseñarlo. Solo se llama si `terminal`. */
   pedirToken(): Promise<string>;
+  /** `undefined` fuera de Windows: `dys` solo se instala allí. */
+  instalador: Instalador | undefined;
+  /** El fichero `.cjs` que se está ejecutando. */
+  programa: string;
 };

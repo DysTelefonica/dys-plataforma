@@ -1,6 +1,13 @@
 import type { Fetch } from "../src/cli/cliente.js";
 import { ejecutar } from "../src/cli/dys/ejecutar.js";
-import type { Almacen, Credencial, EntornoDys } from "../src/cli/dys/tipos.js";
+import { ErrorInstalador } from "../src/cli/dys/instalar.js";
+import type {
+  Almacen,
+  Credencial,
+  EntornoDys,
+  Instalador,
+  PathUsuario,
+} from "../src/cli/dys/tipos.js";
 import type { Dato, Orden } from "../src/shared/ordenes.js";
 import { type Banco, PNG, type Quien } from "./tablero-ayudas.js";
 
@@ -19,7 +26,13 @@ export const AHORA = new Date("2026-12-28T10:00:00.000Z");
 export const conPeligrosos = (texto: string): boolean =>
   [..."\u001b\u0007\u0000\u202e\r"].some((c) => texto.includes(c));
 
-export type Pet = { url: string; metodo: string; cabeceras: Record<string, string> };
+export type Pet = {
+  url: string;
+  metodo: string;
+  cabeceras: Record<string, string>;
+  redirect?: string;
+  credentials?: string;
+};
 type Servir = (metodo: string, ruta: string) => Response | Promise<Response>;
 
 export const json = (estado: number, cuerpo: unknown, cabeceras: Record<string, string> = {}) =>
@@ -53,13 +66,20 @@ export type Lanzadera = {
   aplicaciones: Map<string, Servir>;
   /** Las que llevan el token, en orden. */
   conToken(): Pet[];
+  /** Lo que se publica bajo `/desarrollo/descargas/dys/`, por nombre de fichero. Sin nada, 404. */
+  descargas: Map<string, () => Response>;
+  /** Las peticiones a `/desarrollo/descargas/dys/`. */
+  pedidasDeDescargas(): Pet[];
 };
+
+export const RUTA_DESCARGAS = "/desarrollo/descargas/dys/";
 
 export function crearLanzadera(
   opciones: { yo?: unknown; tablero?: Banco; quien?: Quien; fichas?: EstadoFichas } = {},
 ): Lanzadera {
   const peticiones: Pet[] = [];
   const aplicaciones = new Map<string, Servir>();
+  const descargas = new Map<string, () => Response>();
   const yo = { cuerpo: opciones.yo ?? yoPorDefecto() } as Lanzadera["yo"];
   if (opciones.tablero) {
     const b = opciones.tablero;
@@ -75,9 +95,22 @@ export function crearLanzadera(
 
   const fetch: Fetch = async (url, init) => {
     const cabeceras = Object.fromEntries(new Headers(init?.headers).entries());
-    peticiones.push({ url, metodo: init?.method ?? "GET", cabeceras });
+    peticiones.push({
+      url,
+      metodo: init?.method ?? "GET",
+      cabeceras,
+      redirect: init?.redirect,
+      credentials: init?.credentials,
+    });
     const u = new URL(url);
     if (u.origin !== DIRECCION) return json(404, { error: "Otro servidor." });
+    // Lo público no admite ni token ni cookies: una petición con cualquiera de los dos es un fallo de quien la hace.
+    if (u.pathname.startsWith(RUTA_DESCARGAS)) {
+      if (cabeceras.authorization !== undefined || cabeceras.cookie !== undefined)
+        return json(400, { error: "Con credenciales." });
+      const publicar = descargas.get(u.pathname.slice(RUTA_DESCARGAS.length));
+      return publicar ? publicar() : json(404, { error: "No existe." });
+    }
     // La puerta no admite cookies junto a un token, y a las aplicaciones solo les llega el pase de la persona.
     if (cabeceras.cookie !== undefined) return json(400, { error: "Con cookie." });
     if (cabeceras.authorization !== `Bearer ${TOKEN}`)
@@ -95,6 +128,9 @@ export function crearLanzadera(
     yo,
     aplicaciones,
     conToken: () => peticiones.filter((p) => p.cabeceras.authorization !== undefined),
+    descargas,
+    pedidasDeDescargas: () =>
+      peticiones.filter((p) => new URL(p.url).pathname.startsWith(RUTA_DESCARGAS)),
   };
 }
 
@@ -249,6 +285,35 @@ export function almacenEnMemoria(inicial?: Credencial): AlmacenPrueba {
   return a;
 }
 
+export type InstaladorPrueba = Instalador & {
+  path: PathUsuario | undefined;
+  escrituras: number;
+  /** Si se pone, leer o escribir el Path falla como falla el registro. */
+  fallarLectura: boolean;
+  fallarEscritura: boolean;
+};
+
+/** El Path de usuario en memoria, con su tipo, para probar `instalar` en cualquier sistema. */
+export function instaladorEnMemoria(carpeta: string, path?: PathUsuario): InstaladorPrueba {
+  const i: InstaladorPrueba = {
+    carpeta,
+    path,
+    escrituras: 0,
+    fallarLectura: false,
+    fallarEscritura: false,
+    leerPath: async () => {
+      if (i.fallarLectura) throw new ErrorInstalador("No se puede leer.");
+      return i.path;
+    },
+    escribirPath: async (nuevo) => {
+      if (i.fallarEscritura) throw new ErrorInstalador("No se puede escribir.");
+      i.path = nuevo;
+      i.escrituras += 1;
+    },
+  };
+  return i;
+}
+
 export type Salida = { codigo: number; out: string; err: string };
 
 export type OpcionesCorrer = {
@@ -256,6 +321,10 @@ export type OpcionesCorrer = {
   terminal?: boolean;
   pedirToken?: () => Promise<string>;
   ahora?: () => Date;
+  /** Sin él, este equipo no es Windows. */
+  instalador?: Instalador;
+  /** El fichero que se ejecuta. */
+  programa?: string;
 };
 
 /** Ejecuta `dys` en este proceso con la Lanzadera de mentira. Sin otra cosa, quien llama ya ha entrado. */
@@ -275,6 +344,8 @@ export async function correr(
       err += t;
     },
     ahora: opciones.ahora ?? (() => AHORA),
+    instalador: opciones.instalador,
+    programa: opciones.programa ?? "dys.cjs",
     almacen: opciones.almacen ?? almacenEnMemoria({ direccion: DIRECCION, token: TOKEN }),
     terminal: opciones.terminal ?? false,
     pedirToken:

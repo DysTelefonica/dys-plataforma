@@ -1,5 +1,8 @@
 // Empaqueta los CLI en un solo fichero cada uno para Node: `dist/cli/desarrollo.cjs` y `dist/cli/dys.cjs`.
 // Las opciones son las del bundler (esbuild) y una sola excepción, explicada abajo.
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
 import { build } from "esbuild";
 
 /*
@@ -39,3 +42,17 @@ for (const [entrada, salida] of [
     plugins: [sinIdiomasDeZod],
   });
 }
+
+/*
+ * `version.json` sale del fichero que se acaba de generar, nunca a mano: la huella es la de sus bytes y la versión es
+ * la que dice el propio programa (`--version`), así que no hay una segunda copia que se pueda olvidar.
+ */
+const programa = "dist/cli/dys.cjs";
+const dicho = execFileSync(process.execPath, [programa, "--version"], { encoding: "utf8" }).trim();
+const version = /^dys (\d+\.\d+\.\d+)$/.exec(dicho)?.[1];
+if (!version) throw new Error(`${programa} --version no dice una versión: «${dicho}»`);
+const sha256 = createHash("sha256").update(readFileSync(programa)).digest("hex");
+writeFileSync(
+  "dist/cli/version.json",
+  `${JSON.stringify({ version, fichero: "dys.cjs", sha256 }, null, 2)}\n`,
+);

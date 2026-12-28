@@ -297,6 +297,29 @@ describe("lo que viene de fuera es un dato", () => {
     expect(JSON.parse(j.out).siguiente.join(" ")).not.toContain("salir");
   });
 
+  it("los valores que una orden dice admitir también se limpian, en el error y en la ayuda", async () => {
+    const { l, fichas } = nuevo();
+    const malo = "abierta\u001b[2J\u202e\n$ dys salir";
+    const dato = { nombre: "estado", tipo: "texto", requerido: false, donde: "consulta" };
+    const lista = { ...dato, nombre: "varios", tipo: "lista", ayuda: "Un dato.", limites: {} };
+    fichas.ordenes.push({
+      ...ordenFicha("con-valores"),
+      devuelve: ["image/png\u001b[2J"],
+      datos: [
+        { ...dato, ayuda: "Un dato.", limites: { valores: [malo] } },
+        { ...lista, elemento: { valores: [malo] } },
+      ],
+    });
+    for (const args of [["--estado", "otra"], ["--varios", "otra"], ["--ayuda"]]) {
+      const r = await correr(["fichas", "con-valores", ...args], l);
+      const texto = r.out + r.err;
+      expect(texto, args.join(" ")).toContain("abierta $ dys salir");
+      expect(conPeligrosos(texto), args.join(" ")).toBe(false);
+      expect(texto).not.toContain("[2J");
+      expect(siguiente(texto)).not.toContain("salir");
+    }
+  });
+
   it("los nombres que vienen de la identidad y de la aplicación también se limpian", async () => {
     const { l, fichas } = nuevo();
     l.yo.cuerpo = yoPorDefecto({

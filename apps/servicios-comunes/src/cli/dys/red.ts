@@ -220,3 +220,95 @@ const CASOS: Record<string, CasoToken> = {
     [`Espere ${espera} segundos y repita la misma orden: no hace falta cambiar nada.`],
   ],
 };
+
+const ESPERA_DESCARGA_MS = 60_000;
+
+/**
+ * Una descarga pública: `GET` sin `Authorization`, sin cookies y sin seguir redirecciones, con un tope de bytes.
+ * Es una función aparte y no un método de `Conexion` para que no pueda llevar el token: no lo recibe.
+ */
+export async function pedirPublico(
+  peticion: Fetch,
+  url: URL,
+  { maximo, sujeto }: { maximo: number; sujeto: string },
+): Promise<Uint8Array> {
+  const sinConexion = (agotado: boolean) =>
+    new ErrorDys(
+      agotado ? "sin_respuesta" : "sin_conexion",
+      agotado
+        ? `La Lanzadera no ha respondido en ${ESPERA_DESCARGA_MS / 1000} segundos.`
+        : "No se ha podido conectar con la Lanzadera.",
+      1,
+      [
+        "Compruebe la conexión y repita la orden. Si sigue igual, avise a quien opera la Lanzadera.",
+      ],
+    );
+  const demasiado = () =>
+    new ErrorDys(
+      "descarga_demasiado_grande",
+      `${sujeto} es mayor de lo que dys acepta (${maximo} bytes): no lo descargo.`,
+      1,
+      ["Avise a quien opera la Lanzadera."],
+    );
+  let res: Response;
+  try {
+    res = await peticion(url.href, {
+      method: "GET",
+      headers: { accept: "*/*" },
+      redirect: "manual",
+      credentials: "omit",
+      signal: AbortSignal.timeout(ESPERA_DESCARGA_MS),
+    });
+  } catch (e) {
+    throw sinConexion(e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError"));
+  }
+  if (res.status === 0 || (res.status >= 300 && res.status < 400)) {
+    throw new ErrorDys(
+      "redireccion",
+      "La respuesta pide ir a otra dirección (redirección) y dys no la sigue.",
+      1,
+      ["Avise a quien opera la Lanzadera: la dirección ha cambiado o algo la está desviando."],
+      [],
+      res.status,
+    );
+  }
+  if (res.status !== 200) {
+    throw new ErrorDys(
+      `http_${res.status}`,
+      `No se ha podido descargar ${sujeto}: la Lanzadera ha respondido ${res.status}.`,
+      1,
+      res.status === 404 ? ["Puede que esta Lanzadera todavía no ofrezca dys para descargar."] : [],
+      [],
+      res.status,
+    );
+  }
+  const declarado = Number(res.headers.get("content-length"));
+  if (Number.isFinite(declarado) && declarado > maximo) {
+    await res.body?.cancel().catch(() => {});
+    throw demasiado();
+  }
+  const trozos: Uint8Array[] = [];
+  let total = 0;
+  try {
+    const lector = res.body?.getReader();
+    while (lector) {
+      const { done, value } = await lector.read();
+      if (done) break;
+      total += value.length;
+      if (total > maximo) {
+        await lector.cancel().catch(() => {});
+        throw demasiado();
+      }
+      trozos.push(value);
+    }
+  } catch (e) {
+    if (e instanceof ErrorDys) throw e;
+    throw new ErrorDys(
+      "descarga_cortada",
+      `La descarga de ${sujeto} se ha cortado antes de terminar.`,
+      1,
+      ["Compruebe la conexión y repita la orden."],
+    );
+  }
+  return Buffer.concat(trozos);
+}
