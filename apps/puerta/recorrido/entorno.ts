@@ -16,7 +16,12 @@ export type Respuesta = {
   texto: string;
   octetos: Buffer;
 };
-export type Peticion = { metodo?: string; cabeceras?: Record<string, string>; cuerpo?: unknown };
+/** Una cabecera a `undefined` no se envía: así se quita una de las que `ir` pone por defecto. */
+export type Peticion = {
+  metodo?: string;
+  cabeceras?: Record<string, string | undefined>;
+  cuerpo?: unknown;
+};
 
 function pedir(puerto: number, ruta: string, { metodo = "GET", cabeceras = {}, cuerpo }: Peticion) {
   const enBruto = Buffer.isBuffer(cuerpo);
@@ -25,15 +30,17 @@ function pedir(puerto: number, ruta: string, { metodo = "GET", cabeceras = {}, c
     const r = request(
       {
         ...{ host: "127.0.0.1", port: puerto, path: ruta, method: metodo, agent: false },
-        headers: {
-          ...(datos === undefined
-            ? {}
-            : {
-                "Content-Type": enBruto ? "application/octet-stream" : "application/json",
-                "Content-Length": Buffer.byteLength(datos),
-              }),
-          ...cabeceras,
-        },
+        headers: Object.fromEntries(
+          Object.entries({
+            ...(datos === undefined
+              ? {}
+              : {
+                  "Content-Type": enBruto ? "application/octet-stream" : "application/json",
+                  "Content-Length": Buffer.byteLength(datos),
+                }),
+            ...cabeceras,
+          }).filter(([, valor]) => valor !== undefined),
+        ),
       },
       (res) => {
         const trozos: Buffer[] = [];

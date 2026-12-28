@@ -23,7 +23,6 @@ const SENSITIVE_KEY_EXACT = new Set([
   "x_api_key",
   "x_lanzadera_pase",
   "clave",
-  "clave_privada",
   "pase",
   "session",
   "session_id",
