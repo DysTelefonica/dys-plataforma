@@ -3,6 +3,8 @@
 -- Y gestiona sus permisos por aplicación: INSERT y UPDATE de los siete indicadores (no de la clave) y DELETE de la fila.
 -- El id sale de la identidad: no hace falta permiso sobre su secuencia (lo comprueba tests/rol-lectura.test.ts).
 -- Las aplicaciones solo se leen: SELECT columna a columna de tbaplicaciones, sin INSERT, UPDATE ni DELETE.
+-- La cola común de correo es de solo añadir, y solo las columnas que rellena la web (nunca fechaenvio, adjuntos ni observaciones): sin SELECT, UPDATE ni DELETE.
+-- Su numeración la da la identidad de la tabla: tampoco hace falta permiso sobre su secuencia.
 -- Nunca password, passincialplana ni tbaplicaciones.pass. tests/rol-lectura.test.ts ejecuta estas líneas.
 GRANT USAGE ON SCHEMA lanzadera_legacy TO <rol>;
 GRANT SELECT (id, correousuario, nombre, usuariored, esadministrador, activado, fechaalta, fechabaja, fechabloqueo, matricula, telefono, movil, jefedelusuario) ON lanzadera_legacy.tbusuariosaplicaciones TO <rol>;
@@ -13,3 +15,5 @@ GRANT UPDATE (nombre, matricula, usuariored, telefono, movil, jefedelusuario, es
 GRANT INSERT (correousuario, idaplicacion, esusuarioadministrador, esusuariocalidad, esusuarioeconomia, esusuariosecretaria, esusuariotecnico, esusuariosinacceso, esusuariocalidadavisos) ON lanzadera_legacy.tbusuariosaplicacionespermisos TO <rol>;
 GRANT UPDATE (esusuarioadministrador, esusuariocalidad, esusuarioeconomia, esusuariosecretaria, esusuariotecnico, esusuariosinacceso, esusuariocalidadavisos) ON lanzadera_legacy.tbusuariosaplicacionespermisos TO <rol>;
 GRANT DELETE ON lanzadera_legacy.tbusuariosaplicacionespermisos TO <rol>;
+GRANT USAGE ON SCHEMA correos_legacy TO <rol>;
+GRANT INSERT (aplicacion, originador, destinatarios, destinatariosconcopia, destinatariosconcopiaoculta, asunto, cuerpo, cuerpohtml, fechagrabacion) ON correos_legacy.tbcorreosenviados TO <rol>;

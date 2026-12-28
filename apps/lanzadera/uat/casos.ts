@@ -264,7 +264,7 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-44",
     titulo: "Ver y buscar las aplicaciones del catálogo",
     criterio:
-      "DADA una administradora global, CUANDO abre «Aplicaciones» en «Administración» (junto a «Personas») y escribe parte de un nombre, sin acentos o con otras mayúsculas, ENTONCES ve la lista con el aviso de que es de solo lectura y de que sus datos los usa la versión de Access, el número de resultados se anuncia en una región viva, y si queda una sola aplicación esa queda elegida sin abrirse y su ficha se abre con Intro.",
+      "DADA una administradora global, CUANDO abre «Fichas de aplicaciones» en «Administración» (junto a «Personas») y escribe parte de un nombre, sin acentos o con otras mayúsculas, ENTONCES ve la lista con el aviso de que es de solo lectura y de que sus datos los usa la versión de Access, el número de resultados se anuncia en una región viva, y si queda una sola aplicación esa queda elegida sin abrirse y su ficha se abre con Intro.",
   },
   {
     id: "UAT-45",
@@ -282,7 +282,7 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-47",
     titulo: "Quien no es administradora global no ve las aplicaciones",
     criterio:
-      "DADA una persona que solo administra una aplicación, CUANDO entra, ENTONCES su menú no tiene «Aplicaciones», la página dice que es solo para personas administradoras y la API le responde que no tiene permiso (y sin sesión, que falta la sesión).",
+      "DADA una persona que solo administra una aplicación, CUANDO entra, ENTONCES su menú no tiene «Fichas de aplicaciones», la página dice que es solo para personas administradoras y la API le responde que no tiene permiso (y sin sesión, que falta la sesión).",
   },
   {
     id: "UAT-48",
@@ -325,5 +325,78 @@ export const CASOS: readonly Caso[] = [
     titulo: "Registrar en una pantalla estrecha",
     criterio:
       "DADA una pantalla de 390 px, CUANDO se abre «Registrar a una persona», ENTONCES no hay desplazamiento horizontal, el cuerpo del diálogo se desplaza con los botones siempre a la vista, los permisos van plegados por aplicación y un error de un campo lleva el foco a ese campo, que queda a la vista.",
+  },
+  {
+    id: "UAT-71",
+    titulo: "Los totales reales de Expedientes en su tarjeta",
+    criterio:
+      "DADA una persona que puede abrir Expedientes, CUANDO abre el inicio, ENTONCES su navegador pregunta una sola vez a la aplicación (GET /expedientes/api/resumen, sin consulta y de fondo) y su tarjeta y su entrada del menú enseñan esos pendientes y esos urgentes, la frase que dice que las listas son las del departamento y no las de cada persona como texto visible, y ningún destacado inventado. La cifra es la que contesta la aplicación, que es la suma de las cinco listas de su panel; en esta prueba la respuesta de la aplicación es de mentira, porque no hay otra detrás.",
+  },
+  {
+    id: "UAT-72",
+    titulo: "Las demás tarjetas son de ejemplo y se ve",
+    criterio:
+      "DADA una persona con otras aplicaciones, CUANDO mira el inicio y el menú, ENTONCES cada tarjeta que no tiene datos reales lleva la palabra «Ejemplo» junto a su número, su entrada del menú lleva «Ej.» y se lee como ejemplo en voz alta, la leyenda lo explica, y el aviso del entorno de pruebas y el pie hablan solo de las tarjetas marcadas «Ejemplo».",
+  },
+  {
+    id: "UAT-73",
+    titulo: "Los totales solo suman datos reales",
+    criterio:
+      "DADA una persona con datos reales y de ejemplo, CUANDO mira el inicio, ENTONCES la frase y la cifra de «Inicio» suman solo lo leído de la aplicación real; y sin ningún dato real (porque no tiene Expedientes o porque falla) no hay frase de totales ni cifra, ni siquiera un cero.",
+  },
+  {
+    id: "UAT-74",
+    titulo: "Una aplicación que falla o tarda",
+    criterio:
+      "DADA una aplicación que contesta con un error, con otra forma de respuesta o no contesta en 3 segundos, CUANDO se abre el inicio, ENTONCES su tarjeta dice que no se ha podido leer el número y ofrece «Reintentar», sin poner en su lugar el número de ejemplo; el resto de tarjetas ni esperan ni cambian, y al reintentar solo se vuelve a preguntar a esa aplicación.",
+  },
+  {
+    id: "UAT-75",
+    titulo: "Quien no puede abrir Expedientes no lo pregunta",
+    criterio:
+      "DADA una persona sin acceso a Expedientes o sin aplicaciones, CUANDO abre el inicio, ENTONCES el navegador no hace ninguna petición a Expedientes y el inicio sale completo, solo con tarjetas de ejemplo y sin totales.",
+  },
+  {
+    id: "UAT-76",
+    titulo: "Una lectura por visita, de fondo y sin sondeo",
+    criterio:
+      "DADA una persona que puede abrir Expedientes, CUANDO abre el inicio y espera, ENTONCES se lee una sola vez, sin repetir al cambiar de ventana ni cada cierto tiempo, y todo lo que pide el inicio lleva la marca de petición de fondo para que mirarlo no alargue la sesión; al volver de Expedientes con «Atrás» se lee de nuevo.",
+  },
+  {
+    id: "UAT-77",
+    titulo: "Los datos reales al ver como otra persona",
+    criterio:
+      "DADA una administradora que ve la Lanzadera como otra persona, CUANDO mira el inicio, ENTONCES se pregunta a las aplicaciones de la persona vista, no a las de la administradora: a Expedientes si esa persona lo abre y a ninguna si no; y al salir vuelve a leer las suyas.",
+  },
+  {
+    id: "UAT-78",
+    titulo: "Sin saltos al cargar y sin desbordes en pantalla estrecha",
+    criterio:
+      "DADA una persona que puede abrir Expedientes, CUANDO el número tarda en llegar, ENTONCES la tarjeta y la frase ocupan su sitio desde el principio y nada se mueve cuando llega, la lectura se anuncia con cortesía a quien usa un lector de pantalla, y a 390 y a 1280 píxeles la página no se desborda.",
+  },
+  {
+    id: "UAT-79",
+    titulo: "Normal, con fallo y sin datos reales, a 390 y 1280 píxeles",
+    criterio:
+      "DADAS las tres situaciones del inicio (con datos reales, con un fallo y sin datos reales), CUANDO se abren a 390 y a 1280 píxeles, ENTONCES cada una se ve completa, con el menú lateral, y quedan las capturas para revisarlas.",
+  },
+  {
+    id: "UAT-61",
+    titulo: "Una cuenta se bloquea por fallos y se avisa a quienes administran",
+    criterio:
+      "DADA una persona a un fallo del tope de contraseñas equivocadas sumando direcciones, CUANDO falla una vez más, ENTONCES recibe el mismo mensaje de siempre («Correo o contraseña incorrectos.»), la cuenta queda bloqueada (tampoco entra con la contraseña buena) y se pone en la cola de correo un solo mensaje, aunque sigan los intentos; el límite por dirección de cinco intentos no pone ninguno.",
+  },
+  {
+    id: "UAT-62",
+    titulo:
+      "El bloqueo termina a los 15 minutos, salvo para quien está desactivado o bloqueado en Access",
+    criterio:
+      "DADA una cuenta bloqueada por fallos, CUANDO pasan los 15 minutos, ENTONCES la persona entra con su contraseña, la cuenta queda sin fallos y no se pone ningún correo más; y si en Access está desactivada o con fecha de bloqueo, sigue sin poder entrar con el mismo mensaje, y la web no escribe nada en su fila de Access.",
+  },
+  {
+    id: "UAT-63",
+    titulo: "El correo del bloqueo de una cuenta",
+    criterio:
+      "DADO el aviso de un bloqueo en la cola de correo, CUANDO lo lee quien administra la base, ENTONCES es de la aplicación «Lanzadera», va solo a las personas administradoras generales activas con la copia oculta de la instalación, dice en castellano formal quién es la persona, cuándo se bloqueó y hasta cuándo (hora de Madrid), y no lleva contraseñas, direcciones IP ni nada de lo probado.",
   },
 ];

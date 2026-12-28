@@ -127,16 +127,20 @@ export async function escribir<T>(
 export const fetchDocumento = async (base: string, id: number): Promise<Blob> =>
   (await responder(`/api/${base}/documentos/${id}`)).blob();
 
-/** Un .xlsx, con el nombre que le da el servidor. */
-export async function fetchExcel(ruta: string) {
+/** Un fichero que se descarga, con el nombre que le da el servidor. */
+export async function fetchFichero(ruta: string) {
   const respuesta = await responder(ruta);
   const nombre = /filename="([^"]+)"/.exec(respuesta.headers.get("Content-Disposition") ?? "")?.[1];
-  return { blob: await respuesta.blob(), nombre: nombre ?? "no-conformidades.xlsx" };
+  return { blob: await respuesta.blob(), nombre: nombre ?? "no-conformidades" };
 }
 export const fetchExcelNc = (peticion: URLSearchParams) =>
-  fetchExcel(`/api/nc-proyecto/exportar.xlsx?${peticion}`);
+  fetchFichero(`/api/nc-proyecto/exportar.xlsx?${peticion}`);
 export const fetchExcelTareas = (peticion: URLSearchParams) =>
-  fetchExcel(`/api/seguimiento/proyecto/tareas/exportar.xlsx?${peticion}`);
+  fetchFichero(`/api/seguimiento/proyecto/tareas/exportar.xlsx?${peticion}`);
+
+/** El informe Word. `ruta`: lo que va entre `/api/` y `informe.docx`; con `peticion`, el de toda la lista. */
+export const fetchInforme = (ruta: string, peticion?: URLSearchParams) =>
+  fetchFichero(`/api/${ruta}/informe.docx${peticion ? `?${peticion}` : ""}`);
 
 export const fetchMe = (): Promise<Me> => pedir("/api/me", meSchema);
 

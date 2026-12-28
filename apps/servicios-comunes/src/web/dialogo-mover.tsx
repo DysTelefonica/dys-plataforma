@@ -21,7 +21,7 @@ import {
   validarPlanificar,
 } from "./formularios";
 import { avisoDeFaltas, faltasAlMover, modoDeMover, pasosDesde } from "./pasos";
-import { puedeRecolocarTarea } from "./permisos";
+import { puedeProbarTarea, puedeRecolocarTarea } from "./permisos";
 
 type Props = {
   tarea: ResumenTarea;
@@ -110,7 +110,7 @@ export function DialogoMover({ tarea: t, destinoInicial, onCerrar, onFicha }: Pr
             <button type="button" className="btn" onClick={onCerrar}>
               Cerrar
             </button>
-            {t.columna === "prueba" && caps.puedeProbar && (
+            {puedeProbarTarea(caps, t) && (
               <button type="button" className="btn pri" onClick={() => onFicha(t.id)}>
                 Abrir la ficha de prueba
               </button>
@@ -182,7 +182,7 @@ export function DialogoMover({ tarea: t, destinoInicial, onCerrar, onFicha }: Pr
               Una tarea en «Para prueba» se aprueba o se rechaza, como es habitual,{" "}
               <b>enviando la ficha de prueba</b>.
             </span>
-            {caps.puedeProbar && (
+            {puedeProbarTarea(caps, t) && (
               <button type="button" className="btn mini" onClick={() => onFicha(t.id)}>
                 Abrir la ficha de prueba
               </button>

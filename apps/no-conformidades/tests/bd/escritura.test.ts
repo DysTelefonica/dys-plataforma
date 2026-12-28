@@ -1,3 +1,4 @@
+import { ahoraEnMadrid } from "@dys/correos";
 import { createLogger } from "@dys/registro";
 import { type Kysely, sql, type Transaction } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -5,7 +6,6 @@ import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
 import { createDb, type Database } from "../../src/server/db.js";
 import { enTransaccion, guardarEstado } from "../../src/server/escritura.js";
-import { ahoraEnMadrid } from "../../src/server/fechas.js";
 import { anotarHistorial, leerNcBloqueada, textoHistorialNc } from "../../src/server/historial.js";
 import { sembrar } from "../../src/server/seed-datos.js";
 import { historialSchema } from "../../src/shared/ficha-proyecto.js";

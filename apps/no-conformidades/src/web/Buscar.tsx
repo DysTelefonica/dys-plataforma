@@ -2,14 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router";
 import type { Me } from "../shared/me";
 import { AvisoRevisar } from "./AvisoRevisar";
-import { fetchExcelNc, fetchNcProyecto, fetchOpcionesNc } from "./api";
+import { fetchExcelNc, fetchInforme, fetchNcProyecto, fetchOpcionesNc } from "./api";
 import { BuscarTabla } from "./BuscarTabla";
-import { useExportarExcel } from "./ExportarExcel";
+import { useExportarExcel, useInformeWord } from "./ExportarExcel";
 import { BUSQUEDA_NC, conmigo } from "./filtros-nc";
 import { HechoAlLlegar } from "./Hecho";
 import { Icon } from "./Icon";
 import { ListaBusqueda } from "./ListaBusqueda";
-import { Proximamente } from "./Proximamente";
 
 /** «Buscar no conformidad» de proyecto. */
 export function Buscar({ me, caducada }: { me: Me; caducada: boolean }) {
@@ -22,10 +21,12 @@ export function Buscar({ me, caducada }: { me: Me; caducada: boolean }) {
   const inicial = opciones?.inicial;
 
   // Todas las del resultado, no solo la página que se ve.
-  const excel = useExportarExcel(() => {
+  const todas = () => {
     const { consulta } = BUSQUEDA_NC.leer(params, inicial);
-    return fetchExcelNc(BUSQUEDA_NC.aPeticion({ ...consulta, page: undefined, size: undefined }));
-  });
+    return BUSQUEDA_NC.aPeticion({ ...consulta, page: undefined, size: undefined });
+  };
+  const excel = useExportarExcel(() => fetchExcelNc(todas()));
+  const informe = useInformeWord(() => fetchInforme("nc-proyecto", todas()));
 
   return (
     <>
@@ -43,7 +44,7 @@ export function Buscar({ me, caducada }: { me: Me; caducada: boolean }) {
         acciones={(total) => (
           <>
             {excel.boton(Boolean(total))}
-            <Proximamente texto="Informe Word" icono="file" />
+            {informe.boton(Boolean(total))}
             {me.rol !== "tecnico" && (
               <Link className="btn" to="/nueva">
                 <Icon nombre="plus" />
@@ -52,7 +53,12 @@ export function Buscar({ me, caducada }: { me: Me; caducada: boolean }) {
             )}
           </>
         )}
-        avisos={excel.aviso}
+        avisos={
+          <>
+            {excel.aviso}
+            {informe.aviso}
+          </>
+        }
         trasRecuento={<AvisoRevisar consulta={BUSQUEDA_NC.leer(params, inicial).consulta} />}
         recuento={({ jefe }, con, enfocar) =>
           jefe !== undefined && jefe === inicial?.jefe

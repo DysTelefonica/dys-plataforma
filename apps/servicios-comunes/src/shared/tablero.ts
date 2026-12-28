@@ -47,6 +47,7 @@ export const TIPOS_MOVIMIENTO = [
   "vincular_tarde",
   "retirar_pantallazo",
   "recolocar",
+  "editar",
 ] as const;
 export const tipoMovimientoSchema = z.enum(TIPOS_MOVIMIENTO);
 export type TipoMovimiento = z.infer<typeof tipoMovimientoSchema>;
@@ -122,6 +123,29 @@ export const altaTareaSchema = z.strictObject({
   solicitantes: personasSchema.refine((n) => n.length > 0).optional(),
 });
 export type AltaTarea = z.input<typeof altaTareaSchema>;
+
+/**
+ * Cuerpo de `PUT /api/tareas/:id`: el título, la descripción y la pantalla que quedan (los mismos límites que al crear) y,
+ * en `antes`, los que vio quien edita: si alguien los ha cambiado mientras tanto, 409 y no se guarda nada.
+ */
+export const editarTareaSchema = z
+  .strictObject({
+    titulo: altaTareaSchema.shape.titulo,
+    descripcion: altaTareaSchema.shape.descripcion,
+    pantalla: altaTareaSchema.shape.pantalla.unwrap(),
+    antes: z.strictObject({
+      titulo: z.string().max(TITULO_MAX),
+      descripcion: z.string().max(TEXTO_MAX),
+      pantalla: z.string().max(PANTALLA_MAX),
+    }),
+  })
+  .refine(
+    (c) =>
+      c.titulo !== c.antes.titulo ||
+      c.descripcion !== c.antes.descripcion ||
+      c.pantalla !== c.antes.pantalla,
+  );
+export type EditarTarea = z.input<typeof editarTareaSchema>;
 
 /** Cuerpo de `PUT /api/tareas/:id/personas`: cada lista enviada sustituye a la anterior; la que no viene no cambia. */
 export const personasTareaSchema = z
@@ -266,6 +290,10 @@ export const resumenTareaSchema = z.object({
   titulo: z.string(),
   /** Quien dio de alta la tarea, según su identidad. */
   autor: z.string(),
+  /** Cierto si quien lo pide dio de alta la tarea con su cuenta (nunca un cliente máquina). */
+  esMia: z.boolean(),
+  /** Falso si no consta la cuenta de quien la propuso (anterior a la regla o dada de alta por una máquina). */
+  autorConocido: z.boolean(),
   /** Quiénes piden el cambio: siempre al menos uno. */
   solicitantes: z.array(z.string()),
   /** Quiénes lo resuelven (personas o IA); vacía mientras nadie esté asignado. */

@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { TITULOS_TIPO } from "../shared/auditorias";
 import type { FichaNcAuditoria as FichaAuditoria } from "../shared/ficha-auditoria";
 import type { Me } from "../shared/me";
-import { fetchFichaNcAuditoria } from "./api";
+import { fetchFichaNcAuditoria, fetchInforme } from "./api";
 import { BorrarNc } from "./BorrarNc";
 import { Estado } from "./BuscarTabla";
 import { fecha } from "./definir-busqueda";
@@ -13,6 +13,7 @@ import { EdicionEficacia } from "./EdicionEficacia";
 import { EdicionNcAuditoria } from "./EdicionNcAuditoria";
 import { EdicionNotas } from "./EdicionNotas";
 import { EnviarCorreo } from "./EnviarCorreo";
+import { useInformeWord } from "./ExportarExcel";
 import { impedimento, sinControl } from "./edicion-ficha";
 import { FichaEditable, PestanasFicha, useFicha } from "./FichaEditable";
 import {
@@ -24,7 +25,6 @@ import {
   useHistorial,
 } from "./FichaPartes";
 import { HechoAlLlegar } from "./Hecho";
-import { Proximamente } from "./Proximamente";
 import { VerPagina } from "./VerPagina";
 
 function General({ nc: { auditoria, numero, general: g } }: { nc: FichaAuditoria }) {
@@ -71,6 +71,7 @@ function Control({ eficacia }: { eficacia: FichaAuditoria["eficacia"] }) {
 /** Con `editando`, la pestaña General es el formulario; elegir otra es salir de él. */
 function Contenido({ nc, me, editando }: { nc: FichaAuditoria; me: Me; editando: boolean }) {
   const { boton, historial } = useHistorial("nc-auditoria", nc.id);
+  const informe = useInformeWord(() => fetchInforme(`nc-auditoria/${nc.id}`));
   const { state } = useLocation();
   const navegar = useNavigate();
   const ruta = `/nc-auditoria/${nc.id}`;
@@ -130,7 +131,7 @@ function Contenido({ nc, me, editando }: { nc: FichaAuditoria; me: Me; editando:
         {!editando && (
           <div className="acciones">
             {boton}
-            <Proximamente texto="Informe Word" icono="file" />
+            {informe.boton()}
             <VerPagina />
             <EnviarCorreo />
             {!borrada && (
@@ -142,6 +143,7 @@ function Contenido({ nc, me, editando }: { nc: FichaAuditoria; me: Me; editando:
           </div>
         )}
       </div>
+      {!editando && informe.aviso}
       {!editando && <p className="entradilla">{nc.general.descripcion}</p>}
       <Borrada motivo={nc.motivoBorrado} />
       {historial}

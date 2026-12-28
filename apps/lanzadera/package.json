@@ -8,16 +8,17 @@
   },
   "scripts": {
     "dev": "concurrently -n server,web -c blue,green \"tsx watch src/server/index.ts\" \"vite\"",
-    "build": "pnpm --filter @dys/identidad build && pnpm --filter @dys/registro build && vite build && tsc -p tsconfig.server.json",
+    "build": "pnpm --filter @dys/correos build && pnpm --filter @dys/identidad build && pnpm --filter @dys/registro build && vite build && tsc -p tsconfig.server.json",
     "start": "node dist/server/index.js",
     "test": "vitest run",
     "uat": "playwright test -c uat/playwright.config.ts",
     "check": "biome check .",
-    "typecheck": "pnpm --filter @dys/identidad build && pnpm --filter @dys/registro build && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit",
+    "typecheck": "pnpm --filter @dys/correos build && pnpm --filter @dys/identidad build && pnpm --filter @dys/registro build && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "db:migrate": "tsx src/server/migrate.ts",
     "db:seed": "tsx src/server/seed.ts"
   },
   "dependencies": {
+    "@dys/correos": "workspace:*",
     "@dys/identidad": "workspace:*",
     "@dys/registro": "workspace:*",
     "@fastify/cookie": "^11.1.5",

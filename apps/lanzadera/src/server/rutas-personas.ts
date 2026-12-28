@@ -56,7 +56,7 @@ import { insertarPersonaLegacy } from "./seed-datos.js";
 import { requerirAdmin } from "./suplantacion.js";
 
 const YA_TENIA_PERMISOS =
-  "Esa persona ya tiene permisos guardados en el legacy: regístrela sin permisos y revíselos después.";
+  "Esa persona ya tiene permisos guardados en Access: regístrela sin permisos y revíselos después.";
 const SUPLANTANDO =
   "No se puede registrar a una persona, crear enlaces ni modificar datos mientras se ve o se actúa como otra persona.";
 const OTRA_ADMINISTRADORA =
@@ -76,7 +76,7 @@ const SIN_DATOS: DatosEditables = {
 };
 const CAMPOS_OPCIONALES = ["matricula", "usuarioRed", "telefono", "movil", "responsable"] as const;
 const NO_ACTIVA =
-  "Esa persona figura en el legacy, pero no está activa (de baja, bloqueada o sin activar): no se registra de nuevo ni se reactiva desde aquí.";
+  "Esa persona figura en Access, pero no está activa (de baja, bloqueada o sin activar): no se registra de nuevo ni se reactiva desde aquí.";
 
 function mensajeDeAlta(error: z.ZodError): string {
   const campos = new Set(error.issues.map((i) => i.path[0]));

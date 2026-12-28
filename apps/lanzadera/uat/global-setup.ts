@@ -57,6 +57,9 @@ export default async function preparar(): Promise<() => Promise<void>> {
       DATABASE_URL: `postgres://postgres@127.0.0.1:${puertoBd}/postgres`,
       SESSION_SECRET: `${azar()}${azar()}`,
       ENTORNO_PRUEBAS: "1",
+      // Los correos van a sus destinatarios (a la cola, que aquí nadie envía) y con copia oculta: así se lee la fila.
+      CORREO_DESTINATARIOS: "reales",
+      CORREO_COPIA_OCULTA: "copia@ejemplo.invalid",
       // Dos aplicaciones con web: el botón de aplicaciones enseña las demás en Access.
       APLICACIONES_WEB: "expedientes=/expedientes/,nc=/no-conformidades/",
       MIGRAR_REPLICA: "1",

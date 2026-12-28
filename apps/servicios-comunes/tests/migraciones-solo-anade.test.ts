@@ -18,6 +18,11 @@ const EXCEPCIONES: ExcepcionCheck[] = [
     objeto: "desarrollo.movimientos.movimientos_tipo_valido",
     motivo: "Admite los mismos tipos de movimiento que antes y uno más, «recolocar».",
   },
+  {
+    migracion: "0009_editar",
+    objeto: "desarrollo.movimientos.movimientos_tipo_valido",
+    motivo: "Admite los mismos tipos de movimiento que antes y uno más, «editar».",
+  },
 ];
 
 // La estructura. Que las filas se conserven con datos en cada tabla lo comprueba `nunca-se-borra.test.ts`.

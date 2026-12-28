@@ -14,6 +14,7 @@ import {
 import {
   ErrorApi,
   fetchExcelTareas,
+  fetchInforme,
   fetchInicialSeguimiento,
   fetchOpcionesNc,
   fetchOpcionesNcAuditoria,
@@ -21,7 +22,7 @@ import {
 } from "./api";
 import { Celda, Estado } from "./BuscarTabla";
 import { conNombre, diasDesde, fecha } from "./definir-busqueda";
-import { useExportarExcel } from "./ExportarExcel";
+import { useExportarExcel, useInformeWord } from "./ExportarExcel";
 import { EstadoTarea, Pestanas } from "./FichaPartes";
 import { conmigo } from "./filtros-nc";
 import { Icon } from "./Icon";
@@ -304,11 +305,15 @@ export function Seguimiento({
       ? ESTADOS.tareas.toSpliced(-1, 0, { valor: "IRREGULAR", texto: "Estado irregular" })
       : ESTADOS[lista];
   // Todas las de los filtros, no solo la página que se ve.
-  const excel = useExportarExcel(() => {
-    const p = new URLSearchParams(pt);
+  const todas = (peticion: URLSearchParams) => {
+    const p = new URLSearchParams(peticion);
     p.delete("page");
-    return fetchExcelTareas(p);
-  });
+    return p;
+  };
+  const excel = useExportarExcel(() => fetchExcelTareas(todas(pt)));
+  const informe = useInformeWord(() =>
+    fetchInforme(`seguimiento/proyecto/${lista}`, todas(enRevision ? pr : pt)),
+  );
   const pasar = (a: number) => cambiar({ [`pagina-${lista}`]: String(a) });
 
   const contenido = (
@@ -404,9 +409,12 @@ export function Seguimiento({
             </p>
           )}
         </div>
-        {/* El Access no exporta las tareas de auditoría. */}
-        {ambito === "proyecto" && !enRevision && (
-          <div className="acciones">{excel.boton((tareas.data?.total ?? 0) > 0)}</div>
+        {/* El Access solo exporta e imprime lo de proyecto. */}
+        {ambito === "proyecto" && (
+          <div className="acciones">
+            {!enRevision && excel.boton((tareas.data?.total ?? 0) > 0)}
+            {informe.boton((datos?.total ?? 0) > 0)}
+          </div>
         )}
       </div>
       {caducada || estado === 401 ? (
@@ -432,6 +440,7 @@ export function Seguimiento({
         )
       )}
       {excel.aviso}
+      {informe.aviso}
       <Pestanas
         nombre="Qué está pendiente"
         elegida={enRevision ? 1 : 0}

@@ -1,3 +1,4 @@
+import { ahoraEnMadrid } from "@dys/correos";
 import type { FastifyInstance } from "fastify";
 import { type Kysely, sql, type Transaction } from "kysely";
 import { z } from "zod";
@@ -22,7 +23,7 @@ import {
 import type { Database } from "./db.js";
 import { type Respuesta, rechazo } from "./edicion-proyecto.js";
 import { enTransaccion } from "./escritura.js";
-import { ahoraEnMadrid, hoyEnMadrid } from "./fechas.js";
+import { hoyEnMadrid } from "./fechas.js";
 import { estadoTarea, ID_NO_VALIDO, NO_EXISTE, texto } from "./ficha-comun.js";
 import {
   anotarHistorial,

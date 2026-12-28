@@ -5,24 +5,51 @@ import { NavLink } from "react-router";
 import type { Me } from "../shared/auth";
 import type { Resumen, ResumenApp } from "../shared/resumen";
 import { Icon, iconoDe } from "./Icon";
-import { porClave, totales } from "./resumen";
+import { type Lectura, type Lecturas, porClave, totalesReales } from "./resumen";
 import { Candado, enSoloLectura, explicacionBloqueo } from "./SoloLectura";
 
-function Insignia({ estado }: { estado: ResumenApp | undefined }) {
-  if (!estado) return null;
-  if (estado.estado === "no_disponible") {
+const NO_DISPONIBLE = (
+  <>
+    <span className="st warn" title="Contadores no disponibles">
+      <Icon nombre="alert" />
+    </span>
+    <span className="sr">Contadores no disponibles; se puede abrir. </span>
+    <span className="nb na" aria-hidden="true">
+      —
+    </span>
+  </>
+);
+
+/** El número de una aplicación que se lee de verdad: leyendo, leído o fallido. */
+function InsigniaReal({ lectura }: { lectura: Lectura }) {
+  if (lectura.estado === "error") return NO_DISPONIBLE;
+  if (lectura.estado === "cargando") {
     return (
       <>
-        <span className="st warn" title="Contadores no disponibles">
-          <Icon nombre="alert" />
+        <span className="nb ca" aria-hidden="true">
+          …
         </span>
-        <span className="sr">Contadores no disponibles; se puede abrir. </span>
-        <span className="nb na" aria-hidden="true">
-          —
-        </span>
+        <span className="sr">Leyendo el número. </span>
       </>
     );
   }
+  const { pendientes, urgentes } = lectura.datos;
+  return (
+    <>
+      <span className={urgentes > 0 ? "nb u" : "nb"} aria-hidden="true">
+        {pendientes}
+      </span>
+      <span className="sr">
+        {pendientes} pendientes{urgentes > 0 ? `, ${urgentes} urgentes` : ""}
+      </span>
+    </>
+  );
+}
+
+/** El número de ejemplo del servidor: se distingue por su texto «Ej.» y por lo que se lee en voz alta, no por el color. */
+function InsigniaEjemplo({ estado }: { estado: ResumenApp | undefined }) {
+  if (!estado) return null;
+  if (estado.estado === "no_disponible") return NO_DISPONIBLE;
   const { pendientes, urgentes } = estado.contadores;
   return (
     <>
@@ -34,26 +61,41 @@ function Insignia({ estado }: { estado: ResumenApp | undefined }) {
           <span className="sr">Datos en caché. </span>
         </>
       )}
-      <span className={urgentes > 0 ? "nb u" : "nb"} aria-hidden="true">
-        {pendientes}
+      <span className={urgentes > 0 ? "nb ej u" : "nb ej"} aria-hidden="true">
+        Ej. {pendientes}
       </span>
       <span className="sr">
-        {pendientes} pendientes{urgentes > 0 ? `, ${urgentes} urgentes` : ""}
+        Ejemplo: {pendientes} pendientes{urgentes > 0 ? `, ${urgentes} urgentes` : ""}
       </span>
     </>
   );
 }
 
+/** Real si se lee de verdad esa aplicación; si no, de ejemplo. */
+function Insignia({
+  lectura,
+  estado,
+}: {
+  lectura: Lectura | undefined;
+  estado: ResumenApp | undefined;
+}) {
+  return lectura ? <InsigniaReal lectura={lectura} /> : <InsigniaEjemplo estado={estado} />;
+}
+
 export function Lateral({
   me,
   resumen,
+  lecturas = {},
   servicios,
 }: {
   me: Me;
+  /** Los números de ejemplo del servidor. */
   resumen: Resumen | undefined;
+  /** Lo que se lee de verdad; solo esto suma en «Inicio». */
+  lecturas?: Lecturas;
   servicios: ServiciosComunes;
 }) {
-  const total = resumen ? totales(resumen) : undefined;
+  const total = totalesReales(lecturas);
   const bloqueado = enSoloLectura(me);
   return (
     <LateralComun etiqueta="Lanzadera">
@@ -76,7 +118,7 @@ export function Lateral({
               <a href={app.url}>
                 <Icon nombre={iconoDe(app.clave)} />
                 <span className="nm">{app.nombre}</span>
-                <Insignia estado={porClave(resumen, app.clave)} />
+                <Insignia lectura={lecturas[app.clave]} estado={porClave(resumen, app.clave)} />
               </a>
             ) : (
               <span className="nv">
@@ -85,7 +127,7 @@ export function Lateral({
                   {app.nombre}
                   <small>En Access</small>
                 </span>
-                <Insignia estado={porClave(resumen, app.clave)} />
+                <Insignia lectura={lecturas[app.clave]} estado={porClave(resumen, app.clave)} />
               </span>
             )}
           </li>
@@ -128,7 +170,7 @@ export function Lateral({
           <li>
             <NavLink to="/admin/aplicaciones">
               <Icon nombre="catalog" />
-              <span className="nm">Aplicaciones</span>
+              <span className="nm">Fichas de aplicaciones</span>
             </NavLink>
           </li>
           <li>
@@ -187,6 +229,12 @@ export function Lateral({
         <p>
           <span className="sw" aria-hidden="true" />
           Rojo: tiene tareas urgentes
+        </p>
+        <p>
+          <span className="nb ej" aria-hidden="true">
+            Ej.
+          </span>
+          Número de ejemplo
         </p>
         <p>
           <Icon nombre="clock" />

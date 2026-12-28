@@ -12,11 +12,14 @@ import {
 import {
   capacidades,
   explicarSoltar,
+  pistaDescartar,
   puedeAnadirOlvidado,
+  puedeEditarTarea,
   puedeMover,
   puedeProbarTarea,
   puedeRecolocarTarea,
   puedeRetirarPantallazo,
+  quienPrueba,
 } from "./permisos";
 
 describe("pasos permitidos", () => {
@@ -76,6 +79,8 @@ const me = (extra: object = {}) => ({
   ...extra,
 });
 
+const enPrueba = { aplicacionActiva: true, columna: "prueba" } as const;
+
 describe("capacidades por papel y suplantación", () => {
   it("soltar una tarjeta pide el mismo permiso que el botón de mover", () => {
     const persona = (adminGeneral: boolean) =>
@@ -125,7 +130,122 @@ describe("capacidades por papel y suplantación", () => {
     );
     expect(c).toMatchObject({ puedeEscribir: true, confirmaActuar: true, puedeProbar: false });
     expect(puedeMover(c, { aplicacionActiva: true, columna: "backlog" })).toBe(true);
-    expect(puedeProbarTarea(c, { aplicacionActiva: true, columna: "prueba" })).toBe(false);
+    expect(puedeProbarTarea(c, { ...enPrueba, esMia: true })).toBe(false);
+    expect(
+      quienPrueba(c, { ...enPrueba, esMia: true, autor: "Persona Prueba03", autorConocido: true }),
+    ).toBeNull();
+  });
+
+  describe("la ficha: quien propuso la tarea o la administración general", () => {
+    const ajena = { ...enPrueba, esMia: false, autor: "Persona Prueba03", autorConocido: true };
+    const tramitador = capacidades(me());
+    const admin = capacidades(me({ adminGeneral: true }));
+
+    it("quien propuso ve el botón y ninguna frase", () => {
+      const propia = { ...ajena, esMia: true };
+      expect(puedeProbarTarea(tramitador, propia)).toBe(true);
+      expect(quienPrueba(tramitador, propia)).toBeNull();
+    });
+
+    it("otra persona de la aplicación no ve el botón, sino quién tiene que probarla", () => {
+      expect(puedeProbarTarea(tramitador, ajena)).toBe(false);
+      expect(quienPrueba(tramitador, ajena)).toBe("La prueba quien la propuso: Persona Prueba03.");
+    });
+
+    it("sin cuenta de quien la propuso, lo hace la administración general", () => {
+      const antigua = { ...ajena, autorConocido: false };
+      expect(quienPrueba(tramitador, antigua)).toBe("La prueba la hace la administración general.");
+    });
+
+    it("la administración general ve el botón en cualquiera y nunca la frase", () => {
+      for (const t of [ajena, { ...ajena, autorConocido: false }]) {
+        expect(puedeProbarTarea(admin, t)).toBe(true);
+        expect(quienPrueba(admin, t)).toBeNull();
+      }
+    });
+
+    it("fuera de «Para prueba», con la aplicación retirada o sin papel no hay frase", () => {
+      expect(quienPrueba(tramitador, { ...ajena, columna: "desarrollo" })).toBeNull();
+      expect(quienPrueba(tramitador, { ...ajena, aplicacionActiva: false })).toBeNull();
+      expect(quienPrueba(capacidades(me({ aplicaciones: [] })), ajena)).toBeNull();
+    });
+  });
+
+  it("la pista de «Descartar…»: en nombre propio lleva a «Mover a…»; en «actuar», solo desde «Propuestas»", () => {
+    const propio = capacidades(me({ adminGeneral: true }));
+    const actuando = capacidades(
+      me({ adminGeneral: true, impersonation: { actor: "A", mode: "actuar" } }),
+    );
+    for (const columna of COLUMNAS) {
+      const activa = columna !== "backlog" && !esColumnaFinal(columna);
+      const t = { aplicacionActiva: true, columna };
+      expect(pistaDescartar(propio, t), columna).toBe(
+        activa ? "Para descartarla desde esta columna, use «Mover a…». " : "",
+      );
+      expect(pistaDescartar(actuando, t), columna).toBe(
+        activa ? "Descartar solo es posible desde Propuestas. " : "",
+      );
+    }
+  });
+
+  describe("editar la propuesta: quien la propuso en «Propuestas» o la administración general fuera de las finales", () => {
+    const tramitador = capacidades(me());
+    const admin = capacidades(me({ adminGeneral: true }));
+    const tarea = (
+      columna: (typeof COLUMNAS)[number],
+      esMia: boolean,
+      aplicacionActiva = true,
+    ) => ({
+      aplicacionActiva,
+      columna,
+      esMia,
+    });
+
+    it("quien propuso la tarea solo la edita en «Propuestas»", () => {
+      for (const columna of COLUMNAS) {
+        expect(puedeEditarTarea(tramitador, tarea(columna, true)), columna).toBe(
+          columna === "backlog",
+        );
+      }
+    });
+
+    it("otra persona de la aplicación nunca la edita", () => {
+      for (const columna of COLUMNAS) {
+        expect(puedeEditarTarea(tramitador, tarea(columna, false)), columna).toBe(false);
+      }
+    });
+
+    it("la administración general la edita en cualquier columna menos «Aprobadas» y «Descartadas»", () => {
+      for (const columna of COLUMNAS) {
+        for (const esMia of [true, false]) {
+          expect(puedeEditarTarea(admin, tarea(columna, esMia)), columna).toBe(
+            !esColumnaFinal(columna),
+          );
+        }
+      }
+    });
+
+    it("con la aplicación retirada, sin papel o en solo lectura, nadie", () => {
+      expect(puedeEditarTarea(admin, tarea("backlog", true, false))).toBe(false);
+      expect(puedeEditarTarea(tramitador, tarea("backlog", true, false))).toBe(false);
+      expect(puedeEditarTarea(capacidades(me({ aplicaciones: [] })), tarea("backlog", true))).toBe(
+        false,
+      );
+      for (const adminGeneral of [true, false]) {
+        const lectura = capacidades(
+          me({ adminGeneral, impersonation: { actor: "A", mode: "ver" } }),
+        );
+        expect(puedeEditarTarea(lectura, tarea("backlog", true))).toBe(false);
+      }
+    });
+
+    it("en «actuar» se edita como la persona suplantada, con confirmación", () => {
+      const actuando = (adminGeneral: boolean) =>
+        capacidades(me({ adminGeneral, impersonation: { actor: "A", mode: "actuar" } }));
+      expect(puedeEditarTarea(actuando(false), tarea("backlog", true))).toBe(true);
+      expect(puedeEditarTarea(actuando(false), tarea("planificada", true))).toBe(false);
+      expect(puedeEditarTarea(actuando(true), tarea("desarrollo", false))).toBe(true);
+    });
   });
 
   it("un enlace olvidado en una ronda cerrada solo lo añade la administración general, y con la aplicación activa", () => {

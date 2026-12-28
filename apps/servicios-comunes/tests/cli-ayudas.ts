@@ -104,8 +104,9 @@ export async function sembrarMundo(a: Abierto): Promise<void> {
   const b = a.banco;
   const ay = atajos(b);
   a.reloj.actual = new Date("2026-12-14T09:00:00.000Z");
-  const alta = (titulo: string, extra: object = {}) =>
-    ay.alta("admin", {
+  // Quien da de alta es quien después envía la ficha (solo quien propuso la tarea o la administración la envían).
+  const alta = (titulo: string, extra: object = {}, quien: "admin" | "alfa" = "admin") =>
+    ay.alta(quien, {
       titulo,
       descripcion: `Descripción de «${titulo}».`,
       solicitantes: ["Persona Prueba01"],
@@ -133,14 +134,14 @@ export async function sembrarMundo(a: Abierto): Promise<void> {
   await ay.issue(t7, 30);
   await ay.pr(t7, 33);
   await ay.aPrueba(t7);
-  const t8 = await alta("Botón de ayuda en el formulario"); // 8
+  const t8 = await alta("Botón de ayuda en el formulario", {}, "alfa"); // 8
   await ay.planificar(t8);
   await ay.issue(t8, 50);
   await ay.pr(t8, 51);
   await ay.aPrueba(t8);
   a.reloj.actual = new Date("2026-12-14T11:00:00.000Z");
   await ay.ficha(t8, { resultado: "aprobada", probado: "Probado el botón." });
-  const t9 = await alta("Recordar el orden de columnas"); // 9
+  const t9 = await alta("Recordar el orden de columnas", {}, "alfa"); // 9
   await ay.planificar(t9);
   await ay.issue(t9, 60);
   await ay.pr(t9, 61);

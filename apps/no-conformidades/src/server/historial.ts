@@ -1,6 +1,6 @@
+import { ahoraEnMadrid } from "@dys/correos";
 import { sql, type Transaction } from "kysely";
 import type { Database } from "./db.js";
-import { ahoraEnMadrid } from "./fechas.js";
 import { dia } from "./nc-proyecto.js";
 
 const SIN_USUARIO_DE_RED =

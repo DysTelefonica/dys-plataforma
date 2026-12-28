@@ -33,6 +33,15 @@ export const destinatarios = (
   propio: string,
 ) => (enPruebas ? { para: propio, copia: "" } : { para, copia });
 
+const HORA_EN_MADRID = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Europe/Madrid",
+  dateStyle: "short",
+  timeStyle: "medium",
+});
+
+/** El día y la hora en Madrid, `AAAA-MM-DD HH:MM:SS`. */
+export const ahoraEnMadrid = (): string => HORA_EN_MADRID.format(new Date());
+
 /** Varias direcciones van separadas por punto y coma. */
 export type Correo = {
   aplicacion: string;
