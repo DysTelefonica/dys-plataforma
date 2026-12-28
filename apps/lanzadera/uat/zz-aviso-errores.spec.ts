@@ -14,7 +14,8 @@ const correos = () =>
 
 caso("UAT-89", async ({ browser }) => {
   // Una página que otro caso dejó abierta pide los avisos cada minuto y se quedaría con el único correo de la hora.
-  for (const contexto of browser.contexts()) await contexto.close();
+  // Se dejan sin conexión en vez de cerrarlas: cerrar saca antes una captura de cada una y agota el tiempo del caso.
+  await Promise.all(browser.contexts().map((contexto) => contexto.setOffline(true)));
   const quien = await sesionAdmin();
   expect(correos()).toBe(0);
 
