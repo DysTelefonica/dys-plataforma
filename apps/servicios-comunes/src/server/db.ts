@@ -39,6 +39,8 @@ export type RondasTable = {
   ficha_version: ColumnType<string | null, string | null | undefined, string | null>;
   ficha_autor: ColumnType<string | null, string | null | undefined, string | null>;
   ficha_en: ColumnType<Date | null, Date | null | undefined, Date | null>;
+  cerrada_en: ColumnType<Date | null, Date | null | undefined, Date | null>;
+  cerrada_motivo: ColumnType<string | null, string | null | undefined, string | null>;
 };
 
 export type VinculosTable = {

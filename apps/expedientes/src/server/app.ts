@@ -50,6 +50,7 @@ import { registrarModificados } from "./modificados.js";
 import { registrarMostrarEstado } from "./mostrar-estado.js";
 import { adaptadorAvisoMvp, type PuertoAvisoCambioE2E } from "./notificar-e2e.js";
 import { registrarRegistrar } from "./registrar.js";
+import { registrarResumen } from "./resumen.js";
 import { registrarMe } from "./rutas-me.js";
 import { registrarSuministradores } from "./suministradores.js";
 import { registrarTareas } from "./tareas.js";
@@ -227,6 +228,7 @@ export async function buildApp({
   registrarMe(app, ahora, lanzadera !== undefined);
   registrarMostrarEstado(app, db);
   registrarTareas(app, db, ahora);
+  registrarResumen(app, db, ahora);
   registrarInformeTarea(app, db, ahora);
   registrarExpedientes(app, db, ahora);
   registrarExportacion(app, db, ahora);

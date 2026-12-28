@@ -768,6 +768,26 @@ dialog.lb {
 .kc[draggable="true"] {
   cursor: grab;
 }
+/* Con el dedo: sin selección ni menú del sistema, y la tarjeta levantada sigue al dedo (ver arrastre-tactil.ts). */
+.kc[data-tocando] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.kc[data-alzada] {
+  position: fixed;
+  box-sizing: border-box;
+  z-index: 100;
+  margin: 0;
+  pointer-events: none;
+  transform: scale(1.04);
+  box-shadow: 0 14px 28px rgba(15, 27, 51, 0.35);
+}
+.col[data-sobre] {
+  outline: 3px solid var(--pri);
+  outline-offset: -3px;
+  background: #d3dcee;
+}
 .kc .kc-cab {
   display: flex;
   justify-content: space-between;

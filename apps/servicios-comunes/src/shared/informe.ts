@@ -37,8 +37,10 @@ export const consultaInformeSchema = z.strictObject({
 
 /** Cifras de un conjunto de tareas. Las mismas en el resumen, por aplicación y por persona. */
 export const cifrasSchema = z.object({
-  /** Aprobadas con fecha de aprobación dentro del periodo (la de la ficha de prueba enviada). */
+  /** Aprobadas con fecha de aprobación dentro del periodo (la del último ingreso en «Aprobadas», por ficha o por salto). */
   hechas: entero,
+  /** De ellas, las que la administración aprobó con un salto, sin ficha aprobada: no son una prueba superada. */
+  hechasSinFicha: entero,
   /** En desarrollo, para prueba o rechazadas: lo que se está haciendo ahora. */
   enCurso: entero,
   /** En «Planificadas»: tienen fecha prevista pero no han empezado. */
@@ -88,9 +90,11 @@ export const tareaInformeSchema = z.object({
   creadaEn: dia,
   fechaPrevista: dia.nullable(),
   fechaRealizacion: dia.nullable(),
-  /** Día de la ficha de prueba aprobada; `null` si no está aprobada. */
+  /** Día del último ingreso en «Aprobadas»; `null` si no está aprobada ahora. */
   fechaAprobacion: dia.nullable(),
-  /** Día en que se descartó; `null` si no está descartada. */
+  /** Aprobada por administración con un salto, sin ficha aprobada en su última ronda. */
+  aprobadaSinFicha: z.boolean(),
+  /** Día del último ingreso en «Descartadas»; `null` si no está descartada ahora. */
   fechaDescarte: dia.nullable(),
   retrasada: z.boolean(),
   /** Días entre la fecha prevista y hoy si está retrasada; 0 si no. */

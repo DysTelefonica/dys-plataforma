@@ -254,4 +254,10 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "Con una sola tarjeta a la vista, soltarla en la parte vacía de la columna, lejos de la cabecera, abre su diálogo; un paso que no existe avisa. En el móvil, el aviso cabe en una línea.",
   },
+  {
+    id: "UAT-43",
+    titulo: "Mover una tarjeta con el dedo, en el móvil",
+    criterio:
+      "En un móvil de 390x844, mantener el dedo quieto sobre una tarjeta la levanta y se sigue con él; en el borde del tablero este se desplaza y se llega a una columna que no se veía. Soltar en un paso permitido abre el diálogo y se confirma; en uno no permitido el motivo se ve dentro de la pantalla y la tarea sigue en su columna. Un deslizamiento rápido solo desplaza, tocar abre la tarjeta y soltar fuera de una columna no cambia nada.",
+  },
 ];

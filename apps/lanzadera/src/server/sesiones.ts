@@ -101,13 +101,14 @@ function tokenDe(request: FastifyRequest): string | null {
 
 /**
  * Devuelve la sesión vigente de la petición, o `null` si no hay cookie válida o ha caducado, por inactividad o por
- * llegar al máximo. Si la petición es de la persona y no de fondo, cuenta como actividad.
+ * llegar al máximo. Si la petición es de la persona y no de fondo, cuenta como actividad, salvo con `renovar` en falso.
  */
 export async function sesionDe(
   db: Kysely<Database>,
   request: FastifyRequest,
   ahora: Date,
   { inactividadMs }: PlazosSesion,
+  renovar = true,
 ): Promise<Sesion | null> {
   const token = tokenDe(request);
   if (!token) return null;
@@ -123,7 +124,7 @@ export async function sesionDe(
   if (!fila) return null;
 
   const renovarAntesDe = new Date(ahora.getTime() - RENOVACION_MS);
-  if (!request.headers[CABECERA_DE_FONDO] && fila.ultima_actividad <= renovarAntesDe) {
+  if (renovar && !request.headers[CABECERA_DE_FONDO] && fila.ultima_actividad <= renovarAntesDe) {
     await db
       .updateTable("sesiones")
       .set({ ultima_actividad: ahora })

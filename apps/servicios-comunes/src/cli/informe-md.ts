@@ -1,5 +1,5 @@
 import type { Informe, TareaInforme } from "../shared/informe.js";
-import { ETIQUETA_COLUMNA } from "../shared/tablero.js";
+import { ETIQUETA_COLUMNA, ETIQUETA_SIN_FICHA } from "../shared/tablero.js";
 import { limpiar } from "./texto.js";
 
 /*
@@ -30,6 +30,7 @@ export function informeMarkdown(i: Informe): string {
   );
   l.push("## Resumen", "");
   l.push(`- Hecho en el periodo: **${r.hechas}**`);
+  if (r.hechasSinFicha > 0) l.push(`  - De ellas, ${ETIQUETA_SIN_FICHA}: **${r.hechasSinFicha}**`);
   l.push(`- En curso: **${r.enCurso}**`);
   l.push(`- Planificadas: **${r.planificadas}**`);
   l.push(`- Propuestas sin planificar: **${r.propuestas}**`);
@@ -39,7 +40,15 @@ export function informeMarkdown(i: Informe): string {
     `- Creadas en el periodo: ${r.creadas}; descartadas: ${r.descartadas}; total de tareas: ${r.total}`,
     "",
   );
-  l.push("## Hecho", "", ...tareas(i.hecho, (t) => ` — aprobada el ${t.fechaAprobacion}`));
+  l.push(
+    "## Hecho",
+    "",
+    ...tareas(
+      i.hecho,
+      (t) =>
+        ` — aprobada el ${t.fechaAprobacion}${t.aprobadaSinFicha ? ` (${ETIQUETA_SIN_FICHA})` : ""}`,
+    ),
+  );
   l.push(
     "## En curso",
     "",

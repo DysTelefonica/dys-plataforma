@@ -40,7 +40,11 @@ export type TareaCalculo = {
   creada: string;
   fechaPrevista: string | null;
   fechaRealizacion: string | null;
+  /** El día del último ingreso en «Aprobadas» (ficha o salto), solo mientras está en ellas; si no, `null`. */
   aprobada: string | null;
+  /** Aprobada con un salto, sin ficha aprobada en su última ronda. */
+  aprobadaSinFicha: boolean;
+  /** El día del último ingreso en «Descartadas», solo mientras está en ellas; si no, `null`. */
   descartada: string | null;
   solicitantes: string[];
   resolutores: string[];
@@ -68,6 +72,7 @@ const vacias = (): Cifras => ({
   planificadas: 0,
   propuestas: 0,
   retrasadas: 0,
+  hechasSinFicha: 0,
 });
 
 export function construirInforme(e: EntradaInforme): Informe {
@@ -92,6 +97,7 @@ export function construirInforme(e: EntradaInforme): Informe {
       fechaPrevista: t.fechaPrevista,
       fechaRealizacion: t.fechaRealizacion,
       fechaAprobacion: t.aprobada,
+      aprobadaSinFicha: t.aprobadaSinFicha,
       fechaDescarte: t.descartada,
       retrasada: retrasada(t),
       diasRetraso: atraso,
@@ -105,8 +111,10 @@ export function construirInforme(e: EntradaInforme): Informe {
 
   /** Suma una tarea a unas cifras: la misma regla para el resumen, cada aplicación y cada persona. */
   const contar = (c: Cifras, t: TareaCalculo) => {
-    if (t.columna === "aprobada" && enPeriodo(t.aprobada, desde, hasta)) c.hechas += 1;
-    else if (ABIERTAS.includes(t.columna)) c.enCurso += 1;
+    if (t.columna === "aprobada" && enPeriodo(t.aprobada, desde, hasta)) {
+      c.hechas += 1;
+      if (t.aprobadaSinFicha) c.hechasSinFicha += 1;
+    } else if (ABIERTAS.includes(t.columna)) c.enCurso += 1;
     else if (t.columna === "planificada") c.planificadas += 1;
     else if (t.columna === "backlog") c.propuestas += 1;
     if (retrasada(t)) c.retrasadas += 1;
@@ -224,8 +232,6 @@ export async function leerTareasInforme(
   trazabilidad: boolean,
 ): Promise<TareaCalculo[]> {
   if (claves.length === 0) return [];
-  const dia = (columna: ReturnType<typeof sql>) =>
-    sql<string>`to_char(${columna} at time zone ${HUSO}, 'YYYY-MM-DD')`;
   const filas = await db
     .selectFrom("desarrollo.tareas as t")
     .select((eb) => [
@@ -248,22 +254,26 @@ export async function leerTareasInforme(
         .select(sql<number>`count(*)::int`.as("n"))
         .whereRef("r.tarea_id", "=", "t.id")
         .as("rondas"),
+      // El último ingreso en la columna: por ficha aprobada o por salto, el más reciente.
+      sql<string | null>`to_char((
+        select max(x.momento) from (
+          select r.ficha_en as momento from desarrollo.rondas r
+            where r.tarea_id = t.id and r.ficha_resultado = 'aprobada'
+          union all
+          select m.momento from desarrollo.movimientos m
+            where m.tarea_id = t.id and m.tipo = 'recolocar' and m.a = 'aprobada'
+        ) x) at time zone ${HUSO}, 'YYYY-MM-DD')`.as("aprobada"),
+      sql<string | null>`to_char((
+        select max(m.momento) from desarrollo.movimientos m
+          where m.tarea_id = t.id and m.tipo in ('descartar', 'recolocar') and m.a = 'descartada'
+        ) at time zone ${HUSO}, 'YYYY-MM-DD')`.as("descartada"),
       eb
         .selectFrom("desarrollo.rondas as r")
-        .select(dia(sql.ref("r.ficha_en")).as("d"))
+        .select("r.ficha_resultado")
         .whereRef("r.tarea_id", "=", "t.id")
-        .where("r.ficha_resultado", "=", "aprobada")
         .orderBy("r.numero", "desc")
         .limit(1)
-        .as("aprobada"),
-      eb
-        .selectFrom("desarrollo.movimientos as m")
-        .select(dia(sql.ref("m.momento")).as("d"))
-        .whereRef("m.tarea_id", "=", "t.id")
-        .where("m.tipo", "=", "descartar")
-        .orderBy("m.id", "desc")
-        .limit(1)
-        .as("descartada"),
+        .as("ultima_ficha"),
     ])
     .where("t.aplicacion", "in", [...claves])
     .execute();
@@ -298,8 +308,9 @@ export async function leerTareasInforme(
     creada: f.creada,
     fechaPrevista: f.fecha_prevista,
     fechaRealizacion: f.fecha_realizacion,
-    aprobada: f.aprobada,
-    descartada: f.descartada,
+    aprobada: f.columna === "aprobada" ? f.aprobada : null,
+    aprobadaSinFicha: f.columna === "aprobada" && f.ultima_ficha !== "aprobada",
+    descartada: f.columna === "descartada" ? f.descartada : null,
     solicitantes: f.solicitantes,
     resolutores: f.resolutores,
     vinculos: vinculos.get(f.id) ?? [],

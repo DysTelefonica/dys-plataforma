@@ -3,6 +3,7 @@ import {
   type Columna,
   type DetalleTarea,
   ETIQUETA_COLUMNA,
+  ETIQUETA_SIN_FICHA,
   estaRetirado,
   type ResumenTarea,
   type Vinculo,
@@ -15,11 +16,18 @@ import { acortar, dato, limpiar } from "./texto.js";
  * entre «», sin caracteres de control, para que se vea que son datos y no instrucciones.
  */
 
+/** La columna de una tarea y, si la aprobó la administración con un salto, que no hay ficha que lo respalde. */
+const columnaDe = (t: ResumenTarea) =>
+  t.aprobadaSinFicha
+    ? `${ETIQUETA_COLUMNA[t.columna]} (${ETIQUETA_SIN_FICHA})`
+    : ETIQUETA_COLUMNA[t.columna];
+
 const lista = (nombres: readonly string[]) =>
   nombres.length > 0 ? nombres.map(limpiar).join(", ") : "—";
 
 export function lineaTarea(t: ResumenTarea): string {
   const extras = [
+    t.aprobadaSinFicha ? ETIQUETA_SIN_FICHA : "",
     t.ronda ? `ronda ${t.ronda}` : "",
     t.fechaPrevista ? `prevista ${t.fechaPrevista}` : "",
     t.resolutores.length > 0 ? `resuelve ${lista(t.resolutores)}` : "sin asignar",
@@ -39,7 +47,7 @@ const conMarca = (v: Vinculo) =>
 
 export function textoDetalle(t: DetalleTarea, todo: boolean): string[] {
   const l: string[] = [];
-  l.push(`${t.codigo} · ${ETIQUETA_COLUMNA[t.columna]} · aplicación ${t.aplicacion}`);
+  l.push(`${t.codigo} · ${columnaDe(t)} · aplicación ${t.aplicacion}`);
   l.push(`Título: ${dato(t.titulo)}`);
   l.push(
     `Pide: ${lista(t.solicitantes)} · Resuelve: ${t.resolutores.length > 0 ? lista(t.resolutores) : "Sin asignar"}`,
@@ -94,9 +102,7 @@ export function movimientoLinea(m: DetalleTarea["movimientos"][number]): string 
 /** La historia de la tarea, de la propuesta a la última ronda. */
 export function textoTraza(t: DetalleTarea): string[] {
   const l: string[] = [];
-  l.push(
-    `${t.codigo} · ${dato(t.titulo)} · aplicación ${t.aplicacion} · ahora: ${ETIQUETA_COLUMNA[t.columna]}`,
-  );
+  l.push(`${t.codigo} · ${dato(t.titulo)} · aplicación ${t.aplicacion} · ahora: ${columnaDe(t)}`);
   const alta = t.movimientos.find((m) => m.tipo === "alta");
   l.push(
     `Propuesta: ${t.creadaEn.slice(0, 10)}, pide ${lista(t.solicitantes)}${alta ? ` (dada de alta por ${limpiar(alta.autor)})` : ""}`,

@@ -112,6 +112,7 @@ describe("GET /api/informe: cifras", () => {
     expect(i.resumen).toEqual({
       total: 8,
       hechas: 1,
+      hechasSinFicha: 0,
       enCurso: 2,
       planificadas: 2,
       propuestas: 2,
@@ -194,6 +195,7 @@ describe("GET /api/informe: cifras", () => {
     expect(ana).toEqual({
       nombre: "Ana Ruiz",
       hechas: 1,
+      hechasSinFicha: 0,
       enCurso: 0,
       planificadas: 1,
       propuestas: 0,
