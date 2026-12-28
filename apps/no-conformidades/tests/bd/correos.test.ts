@@ -319,6 +319,23 @@ it("repetir un envío o un aviso no pone otra fila; si falla, sí se puede repet
   });
   expect(filas).toHaveLength(1);
   expect((await enviar("/api/nc-proyecto/4", { ...correo, intento: "no" })).estado).toBe(400);
+  // Con algo corregido es otro correo, aunque la ventana sea la misma; volver al primero no lo repite.
+  const corregidos = [
+    { ...correo, para: "prueba02@ejemplo.invalid" },
+    { ...correo, copia: "prueba02@ejemplo.invalid" },
+    { ...correo, asunto: "y" },
+  ];
+  const otros = await nuevas(async () => {
+    for (const c of [...corregidos, ...corregidos, correo]) {
+      const res = await llamar("POST", "/api/nc-proyecto/4/correo", c, {}, otraApp);
+      expect(res.estado).toBe(200);
+    }
+  });
+  expect(otros).toMatchObject([
+    { destinatarios: "prueba02@ejemplo.invalid" },
+    { destinatariosconcopia: "prueba02@ejemplo.invalid" },
+    { asunto: "y" },
+  ]);
 
   const id = await proyecto(true);
   const avisar = () => llamar("POST", `/api/nc-proyecto/${id}/aviso-alta`, undefined, {}, otraApp);
