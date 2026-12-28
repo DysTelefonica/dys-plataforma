@@ -1,0 +1,34 @@
+[
+  {
+    "id": "IW01",
+    "area": "Informes",
+    "audiencia": "usuario",
+    "titulo": "Informe Word de una no conformidad",
+    "criterio": "DADA la ficha de una no conformidad, CUANDO se pulsa «Informe Word», ENTONCES se descarga el informe del Access con sus datos, sus acciones y sus tareas; un técnico puede sacar los de proyecto.",
+    "ref": "NC-043, 098, 103 y 143; src/server/informes.ts, src/web/ExportarExcel.tsx"
+  },
+  {
+    "id": "IW02",
+    "area": "Informes",
+    "audiencia": "usuario",
+    "titulo": "Informe Word de toda la lista",
+    "criterio": "DADA una búsqueda con más de una página, CUANDO se pulsa «Informe Word», ENTONCES se descarga uno con todas las del resultado, en el orden de la lista y cada una en su página; sin resultados no se puede pedir.",
+    "ref": "NC-043 y 143; src/web/Buscar.tsx, src/web/BuscarNcAuditoria.tsx"
+  },
+  {
+    "id": "IW03",
+    "area": "Informes",
+    "audiencia": "usuario",
+    "titulo": "Informe Word desde Seguimiento",
+    "criterio": "DADO «Seguimiento» de proyecto, CUANDO se pulsa «Informe Word» en las tareas o en la revisión de estados, ENTONCES sale una vez cada no conformidad de la lista, en su orden; el de auditorías no lo tiene, como en el Access.",
+    "ref": "NC-098 y 103; src/web/Seguimiento.tsx"
+  },
+  {
+    "id": "IW04",
+    "area": "Informes",
+    "audiencia": "usuario",
+    "titulo": "Sin las plantillas",
+    "criterio": "DADA una instalación sin las plantillas de Word, CUANDO se pide un informe, ENTONCES se lee qué falta y la pantalla sigue funcionando.",
+    "ref": "src/server/informes.ts"
+  }
+]

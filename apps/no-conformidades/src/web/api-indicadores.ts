@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { INDICADORES, type Indicador, type Indicadores, type Periodo } from "../shared/indicadores";
-import { fetchExcel, pedir } from "./api";
+import { fetchFichero, pedir } from "./api";
 
 /* Los indicadores de las no conformidades de proyecto. */
 
@@ -23,4 +23,4 @@ export const fetchIndicadores = (periodo: Partial<PeriodoEscrito>, signal?: Abor
 export const fetchExcelIndicador = (
   clave: Indicador,
   { anio, semestre }: Pick<Periodo, "anio" | "semestre">,
-) => fetchExcel(`/api/indicadores/${clave}/excel?anio=${anio}&semestre=${semestre}`);
+) => fetchFichero(`/api/indicadores/${clave}/excel?anio=${anio}&semestre=${semestre}`);

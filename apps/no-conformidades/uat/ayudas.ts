@@ -19,6 +19,7 @@ import pg from "pg";
 import type { TestProject } from "vitest/node";
 import { type Claves, crearClaves, firmarPase } from "../tests/ayudas.js";
 import { darPermisos } from "../tests/bd/permisos-rol.js";
+import { plantillaDePrueba } from "../tests/docx.js";
 import { CASOS } from "./casos.js";
 import { abrirPuerta, type Puerta } from "./puerta.js";
 
@@ -73,6 +74,11 @@ async function conServidor(
   for (const temporal of [viejo, reciente]) writeFileSync(temporal, "A medias");
   const anteayer = new Date(Date.now() - 2 * 86_400_000);
   utimesSync(viejo, anteayer, anteayer);
+  const plantillas = join(anexos, "plantillas");
+  mkdirSync(plantillas);
+  for (const nombre of ["Plantilla_InformeNC", "Plantilla_InformeNCAuditoria"]) {
+    writeFileSync(join(plantillas, `${nombre}.docx`), await plantillaDePrueba(nombre));
+  }
   const conexion = databaseUrl && (await comoLaWeb(databaseUrl));
   const proceso = spawn(process.execPath, ["dist/server/index.js"], {
     cwd: RAIZ,
@@ -84,6 +90,7 @@ async function conServidor(
       LANZADERA_JWKS: JSON.stringify(claves.jwks),
       DATABASE_URL: conexion,
       CORREO_DESTINATARIOS: "reales",
+      PLANTILLAS_FS_RAIZ: plantillas,
       ...ajustes,
       ANEXOS_FS_RAIZ: anexos,
       ANEXOS_AUDITORIAS_FS_RAIZ: join(anexos, "auditorias"),
