@@ -48,6 +48,14 @@ export type PropsAyudaDrawer<Rol extends string = string> = {
   abiertoInicial?: boolean;
 };
 
+/** Calcula la coordenada `top` del panel a partir del borde inferior real de `<header>`. */
+export function calcularTechoPanel(boton: HTMLElement | null): number | undefined {
+  const cabecera = boton?.closest("header");
+  if (!cabecera) return undefined;
+  const { bottom } = cabecera.getBoundingClientRect();
+  return Math.max(0, Math.ceil(bottom));
+}
+
 /** Botón de cabecera y panel deslizable de ayuda contextual para la pantalla actual. */
 export function AyudaDrawer<Rol extends string = string>({
   articulos,
@@ -63,6 +71,7 @@ export function AyudaDrawer<Rol extends string = string>({
   const [atajoActivo, setAtajoActivo] = useState<boolean>(leerAtajoActivo);
   const [activoId, setActivoId] = useState<string | null>(null);
   const [fallidas, setFallidas] = useState<ReadonlySet<string>>(() => new Set());
+  const [techo, setTecho] = useState<number | undefined>(undefined);
   const contenedor = useRef<HTMLDivElement>(null);
   const botonAbrir = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
@@ -145,6 +154,21 @@ export function AyudaDrawer<Rol extends string = string>({
     return () => document.removeEventListener("mousedown", alHacerClic);
   }, [abierto]);
 
+  useEffect(() => {
+    if (!abierto) return;
+    const actualizar = () => setTecho(calcularTechoPanel(botonAbrir.current));
+    actualizar();
+    window.addEventListener("resize", actualizar);
+    const cabecera = botonAbrir.current?.closest("header");
+    const observador =
+      typeof ResizeObserver !== "undefined" && cabecera ? new ResizeObserver(actualizar) : null;
+    if (cabecera) observador?.observe(cabecera);
+    return () => {
+      window.removeEventListener("resize", actualizar);
+      observador?.disconnect();
+    };
+  }, [abierto]);
+
   return (
     <div className="ayuda-wrap" ref={contenedor}>
       <button
@@ -165,6 +189,7 @@ export function AyudaDrawer<Rol extends string = string>({
           className="ayuda-drawer"
           id="panel-ayuda-contextual"
           aria-label="Ayuda de esta pantalla"
+          style={techo !== undefined ? { top: `${techo}px` } : undefined}
         >
           <div className="ayuda-drawer-cab">
             <div>

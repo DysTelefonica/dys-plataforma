@@ -1,6 +1,6 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { AyudaDrawer } from "../AyudaDrawer";
+import { AyudaDrawer, calcularTechoPanel } from "../AyudaDrawer";
 import {
   type ArticuloAyuda,
   accionTecladoAyuda,
@@ -294,6 +294,25 @@ describe("AyudaDrawer (SSR)", () => {
     expect(TEXTO_SIN_GUIAS_PANTALLA).toBe(
       "No hay guías específicas para esta pantalla. Le mostramos los primeros pasos:",
     );
+  });
+
+  it("calcularTechoPanel mide el borde inferior real de la cabecera (con y sin franja de suplantación)", () => {
+    const botonConCabecera = (bottom: number) =>
+      ({
+        closest: (selector: string) =>
+          selector === "header"
+            ? ({ getBoundingClientRect: () => ({ bottom }) } as HTMLElement)
+            : null,
+      }) as unknown as HTMLElement;
+
+    expect(calcularTechoPanel(botonConCabecera(59))).toBe(59);
+    expect(calcularTechoPanel(botonConCabecera(102.4))).toBe(103);
+    expect(calcularTechoPanel(botonConCabecera(138))).toBe(138);
+    expect(calcularTechoPanel(botonConCabecera(-12))).toBe(0);
+
+    const botonSinCabecera = { closest: () => null } as unknown as HTMLElement;
+    expect(calcularTechoPanel(botonSinCabecera)).toBeUndefined();
+    expect(calcularTechoPanel(null)).toBeUndefined();
   });
 });
 

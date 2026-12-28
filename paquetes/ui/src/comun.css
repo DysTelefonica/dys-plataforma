@@ -1132,6 +1132,7 @@ a.apps-item:hover {
 }
 .ayuda-drawer {
   position: fixed;
+  /* Respaldo si no se mide el borde inferior de la cabecera en cliente. */
   top: 59px;
   right: 0;
   bottom: 0;

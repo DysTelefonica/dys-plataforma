@@ -1,6 +1,10 @@
 // Compuerta determinista de la ayuda integrada en aplicaciones web (issue #187).
 // Comprueba cobertura de aplicaciones, rutas, archivos .tsx, huellas SHA-256 por fichero,
 // coherencia de permisos por perfil, capturas UAT y ausencia de menciones a Access.
+// Límite del análisis estático: los componentes envoltorio de control de acceso como
+// `<SoloCalidad><A/></SoloCalidad>` no pueden distinguirse de componentes de pantalla
+// ordinarios; las restricciones de ruta deben declararse en el enrutador con el patrón
+// `alias ? <restricción> : <pantalla>` o `me.rol === "<rol>" ? <restricción> : <pantalla>`.
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
@@ -95,11 +99,84 @@ function encontrarCierreLlave(texto, inicio) {
   return -1;
 }
 
+/** Elimina paréntesis exteriores balanceados de una expresión. */
+function quitarParentesisExteriores(expr) {
+  let actual = expr.trim();
+  while (actual.startsWith("(") && actual.endsWith(")")) {
+    let prof = 0;
+    let cubreTodo = true;
+    for (let i = 0; i < actual.length; i += 1) {
+      const ch = actual[i];
+      if (ch === '"' || ch === "'" || ch === "`") {
+        const fin = ch;
+        i += 1;
+        while (i < actual.length) {
+          if (actual[i] === "\\") {
+            i += 2;
+            continue;
+          }
+          if (actual[i] === fin) break;
+          i += 1;
+        }
+        continue;
+      }
+      if (ch === "(") prof += 1;
+      else if (ch === ")") {
+        prof -= 1;
+        if (prof === 0 && i < actual.length - 1) {
+          cubreTodo = false;
+          break;
+        }
+      }
+    }
+    if (!cubreTodo || prof !== 0) break;
+    actual = actual.slice(1, -1).trim();
+  }
+  return actual;
+}
+
+/** Detecta operadores condicionales o lógicos (`?`, `&&`, `||`) en el nivel superior de una expresión. */
+function detectarOperadorCondicionalSuperior(expr) {
+  let profLlaves = 0;
+  let profParen = 0;
+  let profCorch = 0;
+  for (let i = 0; i < expr.length; i += 1) {
+    const ch = expr[i];
+    const sig = expr[i + 1];
+    if (ch === '"' || ch === "'" || ch === "`") {
+      const fin = ch;
+      i += 1;
+      while (i < expr.length) {
+        if (expr[i] === "\\") {
+          i += 2;
+          continue;
+        }
+        if (expr[i] === fin) break;
+        i += 1;
+      }
+      continue;
+    }
+    if (ch === "{") profLlaves += 1;
+    else if (ch === "}") profLlaves = Math.max(0, profLlaves - 1);
+    else if (ch === "(") profParen += 1;
+    else if (ch === ")") profParen = Math.max(0, profParen - 1);
+    else if (ch === "[") profCorch += 1;
+    else if (ch === "]") profCorch = Math.max(0, profCorch - 1);
+    else if (profLlaves === 0 && profParen === 0 && profCorch === 0) {
+      if (ch === "?" && sig !== ".") return sig === "?" ? "??" : "?";
+      if (ch === "&" && sig === "&") return "&&";
+      if (ch === "|" && sig === "|") return "||";
+    }
+  }
+  return null;
+}
+
 /**
- * Extrae rutas y perfiles excluidos desde el código de `App.tsx`.
- * Excluye `*` y `/ayuda`; incluye `/` si existe ruta raíz explícita o `<Inicio` en `*`.
+ * Analiza `<Route ...>` en un archivo React Router y devuelve `{ rutas, errores }`.
+ * Falla en voz alta ante `path={...}` no literales, condicionales/operadores lógicos no reconocidos
+ * en `element={...}` o elementos desconocidos en `path="*"`.
  */
-export function extraerRutasYPermisos(codigoAppTsx) {
+function analizarRutasReactRouter(codigoAppTsx) {
   const limpio = quitarComentarios(codigoAppTsx);
   const aliasRol = new Map();
   for (const m of limpio.matchAll(/\bconst\s+([A-Za-z_$][\w$]*)\s*=\s*me\.rol\s*===\s*["']([^"']+)["']/g)) {
@@ -107,6 +184,7 @@ export function extraerRutasYPermisos(codigoAppTsx) {
   }
 
   const rutas = [];
+  const errores = [];
   const vistas = new Set();
   const anadir = (ruta, excluidos) => {
     if (vistas.has(ruta)) return;
@@ -162,9 +240,28 @@ export function extraerRutasYPermisos(codigoAppTsx) {
     const bloque = limpio.slice(pos, finTag);
     idx = finTag;
 
-    const mPath = /\bpath\s*=\s*["']([^"']+)["']/.exec(bloque);
-    if (!mPath) continue;
-    const path = mPath[1];
+    const mPathAttr = /\bpath\s*=\s*/.exec(bloque);
+    if (!mPathAttr) continue;
+    const inicioValorPath = mPathAttr.index + mPathAttr[0].length;
+    const delimitadorPath = bloque[inicioValorPath];
+    let path = null;
+    if (delimitadorPath === '"' || delimitadorPath === "'") {
+      const finCadena = bloque.indexOf(delimitadorPath, inicioValorPath + 1);
+      if (finCadena !== -1) path = bloque.slice(inicioValorPath + 1, finCadena);
+    } else if (delimitadorPath === "{") {
+      const finLlave = encontrarCierreLlave(bloque, inicioValorPath);
+      const exprPath = finLlave !== -1 ? bloque.slice(inicioValorPath + 1, finLlave).trim() : "";
+      const mLiteral = /^["']([^"']+)["']$/.exec(exprPath);
+      if (mLiteral) {
+        path = mLiteral[1];
+      } else {
+        errores.push(
+          `path no literal en <Route path={${exprPath}}>: declare una cadena literal en path`,
+        );
+        continue;
+      }
+    }
+    if (path === null) continue;
 
     // Extraer el contenido de `element={...}`.
     let exprElemento = "";
@@ -172,7 +269,7 @@ export function extraerRutasYPermisos(codigoAppTsx) {
     if (mElem) {
       const inicioLlave = mElem.index + mElem[0].length - 1;
       const finLlave = encontrarCierreLlave(bloque, inicioLlave);
-      if (finLlave !== -1) exprElemento = bloque.slice(inicioLlave + 1, finLlave).trim();
+      if (finLlave !== -1) exprElemento = quitarParentesisExteriores(bloque.slice(inicioLlave + 1, finLlave));
     }
 
     const excluidos = [];
@@ -181,22 +278,129 @@ export function extraerRutasYPermisos(codigoAppTsx) {
       excluidos.push(mDirecto[1]);
     } else {
       const mTernario = /^([A-Za-z_$][\w$]*)\s*\?/.exec(exprElemento);
-      if (mTernario) {
-        const nombre = mTernario[1];
-        if (aliasRol.has(nombre)) excluidos.push(aliasRol.get(nombre));
-        else if (nombre === "tecnico") excluidos.push("tecnico");
+      if (mTernario && aliasRol.has(mTernario[1])) {
+        excluidos.push(aliasRol.get(mTernario[1]));
+      } else {
+        const operador = detectarOperadorCondicionalSuperior(exprElemento);
+        if (operador !== null) {
+          errores.push(
+            `expresión condicional/lógica no reconocida (${operador}) en ruta '${path}': ${exprElemento}. Use 'alias ? <restricción> : <pantalla>' o 'me.rol === "<rol>" ? <restricción> : <pantalla>'`,
+          );
+          continue;
+        }
       }
     }
 
     if (path === "*") {
-      if (/<Inicio\b/.test(exprElemento)) anadir("/", excluidos);
+      if (/<(?:Inicio|Home)\b/.test(exprElemento)) {
+        anadir("/", excluidos);
+      } else {
+        errores.push(
+          `elemento no reconocido en <Route path="*" element={${exprElemento || "..."}}>: se esperaba <Inicio /> o <Home />`,
+        );
+      }
       continue;
     }
     if (path === "/ayuda") continue;
     anadir(path, excluidos);
   }
 
-  return rutas;
+  return { rutas, errores };
+}
+
+/**
+ * Extrae rutas y perfiles excluidos desde el código de `App.tsx`.
+ * Excluye `*` y `/ayuda`; incluye `/` si existe ruta raíz explícita o `<Inicio`/`<Home` en `*`.
+ */
+export function extraerRutasYPermisos(codigoAppTsx) {
+  return analizarRutasReactRouter(codigoAppTsx).rutas;
+}
+
+/** Extrae y valida una lista estática de literales de cadena (`FUENTE_RUTAS` tipo `"lista"`). */
+function extraerListaRutas(codigo, nombre, archivo) {
+  const tokens = tokenizar(codigo);
+  let pos = 0;
+  const actual = () => tokens[pos];
+
+  while (pos < tokens.length) {
+    if (actual()?.tipo === "ident" && actual().valor === "export") pos += 1;
+    if (actual()?.tipo === "ident" && actual().valor === "const") {
+      pos += 1;
+      const nombreTok = actual();
+      if (!nombreTok || nombreTok.tipo !== "ident") continue;
+      pos += 1;
+
+      if (actual()?.valor === ":") {
+        pos += 1;
+        let prof = 0;
+        while (pos < tokens.length) {
+          const v = actual().valor;
+          if (v === "<" || v === "(" || v === "[" || v === "{") prof += 1;
+          else if (v === ">" || v === ")" || v === "]" || v === "}") prof -= 1;
+          else if (v === "=" && prof === 0) break;
+          pos += 1;
+        }
+      }
+
+      if (actual()?.valor === "=" && nombreTok.valor === nombre) {
+        pos += 1;
+        if (actual()?.valor !== "[") {
+          return {
+            rutas: [],
+            errores: [`'${nombre}' en ${archivo} debe ser un array literal de cadenas`],
+          };
+        }
+        pos += 1;
+        const rutas = [];
+        const vistas = new Set();
+        const errores = [];
+        let elementos = 0;
+        while (actual() && actual().valor !== "]") {
+          elementos += 1;
+          const elemTok = actual();
+          const sigTok = tokens[pos + 1];
+          const esLiteralSimple =
+            elemTok.tipo === "string" && (!sigTok || sigTok.valor === "," || sigTok.valor === "]");
+          if (!esLiteralSimple) {
+            errores.push(
+              `elemento no literal en '${nombre}' de ${archivo} (cerca de '${elemTok.valor}'): todas las rutas deben ser literales de cadena`,
+            );
+            let prof = 0;
+            while (actual()) {
+              const v = actual().valor;
+              if (v === "[" || v === "{" || v === "(") prof += 1;
+              else if (v === "]" || v === "}" || v === ")") {
+                if (prof === 0) break;
+                prof -= 1;
+              } else if (v === "," && prof === 0) {
+                break;
+              }
+              pos += 1;
+            }
+          } else {
+            const valor = elemTok.valor;
+            if (valor !== "/ayuda" && !vistas.has(valor)) {
+              vistas.add(valor);
+              rutas.push({ ruta: valor, excluidos: [] });
+            }
+            pos += 1;
+          }
+          if (actual()?.valor === ",") pos += 1;
+        }
+        if (elementos === 0) {
+          errores.push(`la lista '${nombre}' en ${archivo} está vacía`);
+        }
+        return { rutas, errores };
+      }
+      continue;
+    }
+    pos += 1;
+  }
+
+  return {
+    rutas: [],
+    errores: [`no se encontró la constante '${nombre}' en ${archivo}`],
+  };
 }
 
 /** Extrae la unión de roles desde `src/shared/me.ts`. */
@@ -486,8 +690,17 @@ function parsearCatalogo(codigo) {
 
   const excepcionesRutas = exportados.get("EXCEPCIONES_RUTAS") ?? {};
   const excepcionesArchivos = exportados.get("EXCEPCIONES_ARCHIVOS") ?? {};
+  const fuenteRutas = exportados.get("FUENTE_RUTAS");
+  const excepcionPerfiles = exportados.get("EXCEPCION_PERFILES");
 
-  return { articulos, novedades, excepcionesRutas, excepcionesArchivos };
+  return {
+    articulos,
+    novedades,
+    excepcionesRutas,
+    excepcionesArchivos,
+    fuenteRutas,
+    excepcionPerfiles,
+  };
 }
 
 function motivoDe(valor) {
@@ -554,50 +767,96 @@ export function comprobarAyuda(
     }
 
     const codigoCatalogo = readFileSync(rutaCatalogo, "utf8");
-    const { articulos, novedades, excepcionesRutas, excepcionesArchivos } =
-      parsearCatalogo(codigoCatalogo);
+    const {
+      articulos,
+      novedades,
+      excepcionesRutas,
+      excepcionesArchivos,
+      fuenteRutas,
+      excepcionPerfiles,
+    } = parsearCatalogo(codigoCatalogo);
 
-    // Regla 2 y 3: rutas extraídas de App.tsx vs catálogo.
-    const rutaAppTsx = join(dirWeb, "App.tsx");
+    // Regla 2 y 3: fuente explícita de rutas (`FUENTE_RUTAS`) vs catálogo.
     let rutasExtraidas = [];
-    if (!existsSync(rutaAppTsx)) {
-      infracciones.push({ app, regla: 2, motivo: `falta apps/${app}/src/web/App.tsx` });
-    } else {
-      rutasExtraidas = extraerRutasYPermisos(readFileSync(rutaAppTsx, "utf8"));
-      const rutasCodigo = new Set(rutasExtraidas.map((r) => r.ruta));
+    let tipoFuenteValido = null;
+    const esReactRouter =
+      fuenteRutas &&
+      typeof fuenteRutas === "object" &&
+      fuenteRutas.tipo === "react-router" &&
+      typeof fuenteRutas.archivo === "string" &&
+      fuenteRutas.archivo.trim().length > 0;
+    const esLista =
+      fuenteRutas &&
+      typeof fuenteRutas === "object" &&
+      fuenteRutas.tipo === "lista" &&
+      typeof fuenteRutas.archivo === "string" &&
+      fuenteRutas.archivo.trim().length > 0 &&
+      typeof fuenteRutas.nombre === "string" &&
+      fuenteRutas.nombre.trim().length > 0;
 
-      for (const { ruta } of rutasExtraidas) {
-        const cubiertaPorArticulo = articulos.some(
-          (a) => Array.isArray(a.rutas) && a.rutas.includes(ruta),
-        );
-        if (cubiertaPorArticulo) continue;
-        if (Object.hasOwn(excepcionesRutas, ruta)) {
-          if (!motivoDe(excepcionesRutas[ruta])) {
+    if (!esReactRouter && !esLista) {
+      infracciones.push({
+        app,
+        regla: 2,
+        motivo: `falta o no se reconoce FUENTE_RUTAS en apps/${app}/src/web/ayuda/catalogo.ts (declare { tipo: "react-router", archivo } o { tipo: "lista", archivo, nombre })`,
+      });
+    } else {
+      tipoFuenteValido = fuenteRutas.tipo;
+      const archivoFuente = fuenteRutas.archivo.split("\\").join("/");
+      const rutaFuenteAbs = resolve(dirApp, archivoFuente);
+      if (!rutaFuenteAbs.startsWith(dirApp + sep) || !existsSync(rutaFuenteAbs)) {
+        infracciones.push({
+          app,
+          regla: 2,
+          motivo: `FUENTE_RUTAS referencia un archivo inexistente: '${archivoFuente}'`,
+        });
+      } else {
+        const codigoFuente = readFileSync(rutaFuenteAbs, "utf8");
+        const analisis = esReactRouter
+          ? analizarRutasReactRouter(codigoFuente)
+          : extraerListaRutas(codigoFuente, fuenteRutas.nombre, archivoFuente);
+        rutasExtraidas = analisis.rutas;
+        for (const err of analisis.errores) {
+          infracciones.push({ app, regla: 2, motivo: err });
+        }
+
+        const rutasCodigo = new Set(rutasExtraidas.map((r) => r.ruta));
+
+        for (const { ruta } of rutasExtraidas) {
+          const cubiertaPorArticulo = articulos.some(
+            (a) => Array.isArray(a.rutas) && a.rutas.includes(ruta),
+          );
+          if (cubiertaPorArticulo) continue;
+          if (Object.hasOwn(excepcionesRutas, ruta)) {
+            if (!motivoDe(excepcionesRutas[ruta])) {
+              infracciones.push({
+                app,
+                regla: 2,
+                motivo: `EXCEPCIONES_RUTAS['${ruta}'] necesita un motivo no vacío`,
+              });
+            }
+          } else {
             infracciones.push({
               app,
               regla: 2,
-              motivo: `EXCEPCIONES_RUTAS['${ruta}'] necesita un motivo no vacío`,
+              motivo: `la ruta '${ruta}' de ${archivoFuente} no tiene ningún artículo en catalogo.ts ni entrada en EXCEPCIONES_RUTAS`,
             });
           }
-        } else {
-          infracciones.push({
-            app,
-            regla: 2,
-            motivo: `la ruta '${ruta}' de App.tsx no tiene ningún artículo en catalogo.ts ni entrada en EXCEPCIONES_RUTAS`,
-          });
         }
-      }
 
-      // Regla 3: sin rutas huérfanas en catalogo.ts.
-      for (const articulo of articulos) {
-        for (const ruta of articulo.rutas ?? []) {
-          if (ruta === "/" || ruta === "/ayuda") continue;
-          if (!rutasCodigo.has(ruta)) {
-            infracciones.push({
-              app,
-              regla: 3,
-              motivo: `ruta huérfana '${ruta}' en el artículo '${articulo.id}': no existe en App.tsx`,
-            });
+        // Regla 3: sin rutas huérfanas en catalogo.ts.
+        if (analisis.errores.length === 0) {
+          for (const articulo of articulos) {
+            for (const ruta of articulo.rutas ?? []) {
+              if (ruta === "/" || ruta === "/ayuda") continue;
+              if (!rutasCodigo.has(ruta)) {
+                infracciones.push({
+                  app,
+                  regla: 3,
+                  motivo: `ruta huérfana '${ruta}' en el artículo '${articulo.id}': no existe en ${archivoFuente}`,
+                });
+              }
+            }
           }
         }
       }
@@ -669,34 +928,57 @@ export function comprobarAyuda(
       }
     }
 
-    // Regla 6: coherencia bidireccional de perfiles y permisos (App.tsx + src/shared/me.ts).
-    const rutaMeTs = join(dirApp, "src", "shared", "me.ts");
-    if (existsSync(rutaMeTs) && rutasExtraidas.length > 0) {
-      const roles = extraerRolesMe(readFileSync(rutaMeTs, "utf8"));
-      for (const { ruta, excluidos } of rutasExtraidas) {
-        const esExcepcionRuta =
-          Object.hasOwn(excepcionesRutas, ruta) && Boolean(motivoDe(excepcionesRutas[ruta]));
-        for (const rol of roles) {
-          const puedeAbrir = !excluidos.includes(rol);
-          const visibles = articulos.filter(
-            (a) =>
-              Array.isArray(a.rutas) &&
-              a.rutas.includes(ruta) &&
-              (!Array.isArray(a.roles) || a.roles.length === 0 || a.roles.includes(rol)),
-          );
-          if (puedeAbrir && !esExcepcionRuta && visibles.length === 0) {
-            infracciones.push({
-              app,
-              regla: 6,
-              motivo: `el perfil '${rol}' puede abrir '${ruta}' pero no ve ningún artículo de ayuda para esa ruta`,
-            });
-          }
-          if (!puedeAbrir && visibles.length > 0) {
-            infracciones.push({
-              app,
-              regla: 6,
-              motivo: `el perfil '${rol}' no puede abrir '${ruta}' pero ve artículo(s): ${visibles.map((a) => a.id).join(", ")}`,
-            });
+    // Regla 6: coherencia bidireccional de perfiles y permisos (fail-loud sin EXCEPCION_PERFILES).
+    const tieneExcepcionPerfiles = Boolean(
+      excepcionPerfiles &&
+        typeof excepcionPerfiles === "object" &&
+        motivoDe(excepcionPerfiles),
+    );
+    if (tipoFuenteValido === "lista") {
+      if (!tieneExcepcionPerfiles) {
+        infracciones.push({
+          app,
+          regla: 6,
+          motivo: `FUENTE_RUTAS de tipo 'lista' no permite verificar permisos por perfil; declare EXCEPCION_PERFILES = { motivo: "..." } en catalogo.ts`,
+        });
+      }
+    } else if (tipoFuenteValido === "react-router") {
+      const rutaMeTs = join(dirApp, "src", "shared", "me.ts");
+      const roles = existsSync(rutaMeTs) ? extraerRolesMe(readFileSync(rutaMeTs, "utf8")) : [];
+      if (roles.length === 0) {
+        if (!tieneExcepcionPerfiles) {
+          infracciones.push({
+            app,
+            regla: 6,
+            motivo: `no se pudieron extraer roles desde src/shared/me.ts; defina la unión de roles o declare EXCEPCION_PERFILES = { motivo: "..." } en catalogo.ts`,
+          });
+        }
+      } else if (rutasExtraidas.length > 0) {
+        for (const { ruta, excluidos } of rutasExtraidas) {
+          const esExcepcionRuta =
+            Object.hasOwn(excepcionesRutas, ruta) && Boolean(motivoDe(excepcionesRutas[ruta]));
+          for (const rol of roles) {
+            const puedeAbrir = !excluidos.includes(rol);
+            const visibles = articulos.filter(
+              (a) =>
+                Array.isArray(a.rutas) &&
+                a.rutas.includes(ruta) &&
+                (!Array.isArray(a.roles) || a.roles.length === 0 || a.roles.includes(rol)),
+            );
+            if (puedeAbrir && !esExcepcionRuta && visibles.length === 0) {
+              infracciones.push({
+                app,
+                regla: 6,
+                motivo: `el perfil '${rol}' puede abrir '${ruta}' pero no ve ningún artículo de ayuda para esa ruta`,
+              });
+            }
+            if (!puedeAbrir && visibles.length > 0) {
+              infracciones.push({
+                app,
+                regla: 6,
+                motivo: `el perfil '${rol}' no puede abrir '${ruta}' pero ve artículo(s): ${visibles.map((a) => a.id).join(", ")}`,
+              });
+            }
           }
         }
       }

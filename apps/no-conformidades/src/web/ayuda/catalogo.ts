@@ -9,6 +9,11 @@ import type { Me } from "../../shared/me";
 
 export type RolNc = Me["rol"];
 
+export const FUENTE_RUTAS = {
+  tipo: "react-router",
+  archivo: "src/web/App.tsx",
+} as const;
+
 const SOLO_CALIDAD: readonly RolNc[] = ["administrador", "calidad"];
 
 const captura = (archivo: string, alt: string, pie: string): CapturaAyuda => ({
