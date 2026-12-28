@@ -368,6 +368,84 @@ async function ayudaConDialogo(p: Page) {
   await expect(panel).toHaveCount(0);
 }
 
+/** Con la franja de suplantación encima de la cabecera, el panel nace debajo y pulsar «?» lo cierra. */
+async function ayudaConFranja(p: Page, puerta: Puerta) {
+  const boton = p.locator("header.top").getByRole("button", { name: "Ayuda de esta pantalla" });
+  const panel = p.locator("#panel-ayuda-contextual");
+  const cabecera = p.locator("header.top");
+  await p.route("**/api/me", async (route) => {
+    const resp = await route.fetch();
+    const datos = (await resp.json()) as Record<string, unknown>;
+    await route.fulfill({
+      response: resp,
+      json: { ...datos, suplantacion: { actor: "Persona Prueba05", modo: "ver" } },
+    });
+  });
+  try {
+    await entrar(p, puerta);
+    await expect(p.getByText(/Estás viendo como/)).toBeVisible();
+    for (const tamano of [
+      { width: 1366, height: 720 },
+      { width: 390, height: 844 },
+    ]) {
+      await p.setViewportSize(tamano);
+      await boton.click();
+      await expect(panel).toBeVisible();
+      const [headerBox, drawerBox] = await Promise.all([
+        cabecera.boundingBox(),
+        panel.boundingBox(),
+      ]);
+      expect(headerBox, `cabecera a ${tamano.width}x${tamano.height}`).not.toBeNull();
+      expect(drawerBox, `panel a ${tamano.width}x${tamano.height}`).not.toBeNull();
+      if (!headerBox || !drawerBox) continue;
+      expect(
+        drawerBox.y,
+        `panel tapa la cabecera a ${tamano.width}x${tamano.height}`,
+      ).toBeGreaterThanOrEqual(headerBox.y + headerBox.height - 1);
+      await boton.click();
+      await expect(panel).toHaveCount(0);
+    }
+  } finally {
+    await p.unroute("**/api/me");
+  }
+}
+
+/** Ciclo completo del atajo «?» (WCAG 2.1.4): desactivar, persistir tras recarga y reactivar sin mover foco. */
+async function ayudaAtajoTeclado(p: Page) {
+  const boton = p.locator("header.top").getByRole("button", { name: "Ayuda de esta pantalla" });
+  const panel = p.locator("#panel-ayuda-contextual");
+  const casilla = panel.getByRole("checkbox", { name: "Activar atajo de teclado «?»" });
+
+  // a. Pulsar «?» abre el panel.
+  await p.keyboard.press("?");
+  await expect(panel).toBeVisible();
+  await expect(casilla).toBeChecked();
+
+  // b. Desmarcar la casilla, cerrar con Escape y pulsar «?» no vuelve a abrir el panel.
+  await casilla.uncheck();
+  await expect(casilla).not.toBeChecked();
+  await p.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await p.keyboard.press("?");
+  await expect(panel).toHaveCount(0);
+
+  // c. Tras recargar la página, la preferencia en localStorage sigue desactivando «?».
+  await p.reload();
+  await expect(menu(p)).toBeVisible();
+  await p.keyboard.press("?");
+  await expect(panel).toHaveCount(0);
+
+  // d. Abrir desde el botón de cabecera, marcar la casilla sin mover el foco y pulsar «?» cierra el panel.
+  await boton.click();
+  await expect(panel).toBeVisible();
+  await expect(casilla).not.toBeChecked();
+  await casilla.check();
+  await expect(casilla).toBeChecked();
+  await expect(casilla).toBeFocused();
+  await p.keyboard.press("?");
+  await expect(panel).toHaveCount(0);
+}
+
 test(titulo("MU16"), async ({ page: p, abrir }) => {
   await p.setViewportSize({ width: 360, height: 740 });
   const puerta = await abrir(PASES.calidad);
@@ -384,6 +462,8 @@ test(titulo("MU16"), async ({ page: p, abrir }) => {
   // Y la ayuda de la cabecera, a 360 y 390 (y a ordenador, para la captura).
   await ayudaCabe(p, [360, 390, 1280]);
   await ayudaConDialogo(p);
+  await ayudaAtajoTeclado(p);
+  await ayudaConFranja(p, puerta);
   await p.setViewportSize({ width: 360, height: 740 });
   await llegaA(p, enlace(p, "Mejoras y propuestas"), puerta, "/desarrollo/tareas/nc");
 });

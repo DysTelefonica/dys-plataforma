@@ -11,6 +11,48 @@ import {
 import { type Enlace, enlaceHtml } from "./enlace";
 import { TRAZOS_COMUNES, Trazo } from "./Icon";
 
+const CLAVE_ATAJO_AYUDA = "dys.ayuda.atajo";
+
+const TIPOS_INPUT_NO_EDITABLES = new Set([
+  "checkbox",
+  "radio",
+  "button",
+  "submit",
+  "reset",
+  "image",
+  "file",
+  "color",
+  "range",
+]);
+
+/** Indica si el elemento enfocado recibe escritura de texto (para no interferir con el atajo «?»). */
+export function esElementoEditable(elemento: Element | null): boolean {
+  if (!elemento) return false;
+  const etiqueta = elemento.tagName.toUpperCase();
+  if (etiqueta === "TEXTAREA" || etiqueta === "SELECT") return true;
+  if (etiqueta === "INPUT") {
+    const tipo = ((elemento as HTMLInputElement).type || "text").toLowerCase();
+    return !TIPOS_INPUT_NO_EDITABLES.has(tipo);
+  }
+  return (elemento as HTMLElement).isContentEditable === true;
+}
+
+function leerAtajoActivo(): boolean {
+  try {
+    return window.localStorage.getItem(CLAVE_ATAJO_AYUDA) !== "0";
+  } catch {
+    return true;
+  }
+}
+
+function guardarAtajoActivo(activo: boolean): void {
+  try {
+    window.localStorage.setItem(CLAVE_ATAJO_AYUDA, activo ? "1" : "0");
+  } catch {
+    // Sin almacenamiento disponible (SSR o navegación restringida).
+  }
+}
+
 export type PropsAyudaDrawer<Rol extends string = string> = {
   /** Catálogo completo de artículos de ayuda de la aplicación. */
   articulos: readonly ArticuloAyuda<Rol>[];
@@ -28,6 +70,14 @@ export type PropsAyudaDrawer<Rol extends string = string> = {
   enlace?: Enlace;
 };
 
+/** Calcula la coordenada `top` del panel a partir del borde inferior real de `<header>`. */
+export function calcularTechoPanel(boton: HTMLElement | null): number | undefined {
+  const cabecera = boton?.closest("header");
+  if (!cabecera) return undefined;
+  const { bottom } = cabecera.getBoundingClientRect();
+  return Math.max(0, Math.ceil(bottom));
+}
+
 /** Botón de cabecera y panel deslizable de ayuda contextual para la pantalla actual. */
 export function AyudaDrawer<Rol extends string = string>({
   articulos,
@@ -39,11 +89,18 @@ export function AyudaDrawer<Rol extends string = string>({
   enlace = enlaceHtml,
 }: PropsAyudaDrawer<Rol>) {
   const [abierto, setAbierto] = useState(false);
+  const [atajoActivo, setAtajoActivo] = useState<boolean>(leerAtajoActivo);
   const [activoId, setActivoId] = useState<string | null>(null);
   const [fallidas, setFallidas] = useState<ReadonlySet<string>>(() => new Set());
+  const [techo, setTecho] = useState<number | undefined>(undefined);
   const contenedor = useRef<HTMLDivElement>(null);
   const botonAbrir = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
+
+  const alCambiarAtajo = (activo: boolean) => {
+    setAtajoActivo(activo);
+    guardarAtajoActivo(activo);
+  };
 
   // Cierra el panel; si el foco estaba dentro, lo devuelve al botón que lo abrió antes de que el panel desaparezca.
   const cerrar = useCallback(() => {
@@ -83,17 +140,15 @@ export function AyudaDrawer<Rol extends string = string>({
   // Con un diálogo modal abierto no se hace nada: Escape es del diálogo.
   useEffect(() => {
     const alPulsar = (evento: KeyboardEvent) => {
-      const activo = document.activeElement as HTMLElement | null;
       const accion = accionTecladoAyuda({
         tecla: evento.key,
         ctrl: evento.ctrlKey,
         meta: evento.metaKey,
         alt: evento.altKey,
         abierto,
-        campoEditable:
-          ["INPUT", "TEXTAREA", "SELECT"].includes(activo?.tagName ?? "") ||
-          activo?.isContentEditable === true,
+        campoEditable: esElementoEditable(document.activeElement),
         modalAbierto: hayDialogoModalAbierto(document),
+        atajoActivo,
       });
       if (accion === null) return;
       if (accion === "cerrar") {
@@ -106,7 +161,7 @@ export function AyudaDrawer<Rol extends string = string>({
     };
     document.addEventListener("keydown", alPulsar);
     return () => document.removeEventListener("keydown", alPulsar);
-  }, [abierto, cerrar]);
+  }, [abierto, atajoActivo, cerrar]);
 
   useEffect(() => {
     if (!abierto) return;
@@ -115,6 +170,23 @@ export function AyudaDrawer<Rol extends string = string>({
     };
     document.addEventListener("mousedown", alHacerClic);
     return () => document.removeEventListener("mousedown", alHacerClic);
+  }, [abierto]);
+
+  useEffect(() => {
+    if (!abierto) return;
+    const actualizar = () => setTecho(calcularTechoPanel(botonAbrir.current));
+    actualizar();
+    window.addEventListener("resize", actualizar);
+    window.addEventListener("scroll", actualizar, { passive: true });
+    const cabecera = botonAbrir.current?.closest("header");
+    const observador =
+      typeof ResizeObserver !== "undefined" && cabecera ? new ResizeObserver(actualizar) : null;
+    if (cabecera) observador?.observe(cabecera);
+    return () => {
+      window.removeEventListener("resize", actualizar);
+      window.removeEventListener("scroll", actualizar);
+      observador?.disconnect();
+    };
   }, [abierto]);
 
   return (
@@ -126,7 +198,7 @@ export function AyudaDrawer<Rol extends string = string>({
         aria-expanded={abierto}
         aria-controls="panel-ayuda-contextual"
         onClick={() => setAbierto((actual) => !actual)}
-        title="Ayuda de esta pantalla (?)"
+        title={atajoActivo ? "Ayuda de esta pantalla (?)" : "Ayuda de esta pantalla"}
       >
         <Trazo d={TRAZOS_COMUNES.help} />
         <span className="sr">Ayuda de esta pantalla</span>
@@ -137,6 +209,7 @@ export function AyudaDrawer<Rol extends string = string>({
           className="ayuda-drawer"
           id="panel-ayuda-contextual"
           aria-label="Ayuda de esta pantalla"
+          style={techo !== undefined ? { top: `${techo}px` } : undefined}
         >
           <div className="ayuda-drawer-cab">
             <div>
@@ -229,6 +302,14 @@ export function AyudaDrawer<Rol extends string = string>({
           </div>
 
           <div className="ayuda-drawer-pie">
+            <label className="ayuda-atajo">
+              <input
+                type="checkbox"
+                checked={atajoActivo}
+                onChange={(evento) => alCambiarAtajo(evento.target.checked)}
+              />
+              <span>Activar atajo de teclado «?»</span>
+            </label>
             {enlace({
               destino: rutaCentroAyuda,
               className: "ayuda-enlace-centro",

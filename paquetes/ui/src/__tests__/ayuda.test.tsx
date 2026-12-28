@@ -1,6 +1,6 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { AyudaDrawer } from "../AyudaDrawer";
+import { AyudaDrawer, calcularTechoPanel, esElementoEditable } from "../AyudaDrawer";
 import {
   type ArticuloAyuda,
   accionTecladoAyuda,
@@ -36,6 +36,7 @@ const ARTICULOS: readonly ArticuloAyuda<RolPrueba>[] = [
     palabrasClave: ["menu", "navegacion", "inicio"],
     capturas: [CAPTURA_INICIO],
     contenido: ["Usa el menú lateral para acceder a cada área."],
+    revisado: { "src/web/Inicio.tsx": "0123456789ab" },
   },
   {
     id: "ficha-explicacion",
@@ -240,6 +241,16 @@ describe("accionTecladoAyuda", () => {
   it("otras teclas no hacen nada", () => {
     expect(accionTecladoAyuda({ ...base, tecla: "a" })).toBeNull();
   });
+
+  it("con atajoActivo en false ignora «?» pero mantiene Escape para cerrar", () => {
+    expect(accionTecladoAyuda({ ...base, tecla: "?", atajoActivo: false })).toBeNull();
+    expect(
+      accionTecladoAyuda({ ...base, tecla: "?", abierto: true, atajoActivo: false }),
+    ).toBeNull();
+    expect(
+      accionTecladoAyuda({ ...base, tecla: "Escape", abierto: true, atajoActivo: false }),
+    ).toBe("cerrar");
+  });
 });
 
 describe("AyudaDrawer (SSR)", () => {
@@ -262,10 +273,64 @@ describe("AyudaDrawer (SSR)", () => {
     expect(html).not.toContain('id="panel-ayuda-contextual"');
   });
 
+  it("esElementoEditable distingue entradas de texto de casillas y controles no editables", () => {
+    const elemento = (tagName: string, extra: Record<string, unknown> = {}) =>
+      ({ tagName, ...extra }) as unknown as Element;
+
+    expect(esElementoEditable(null)).toBe(false);
+    expect(esElementoEditable(elemento("BUTTON"))).toBe(false);
+    expect(esElementoEditable(elemento("DIV"))).toBe(false);
+
+    for (const tipo of [
+      "checkbox",
+      "radio",
+      "button",
+      "submit",
+      "reset",
+      "image",
+      "file",
+      "color",
+      "range",
+    ]) {
+      expect(esElementoEditable(elemento("INPUT", { type: tipo })), `input[type=${tipo}]`).toBe(
+        false,
+      );
+    }
+
+    for (const tipo of ["text", "search", "email", "password", "url", "tel", "number", "date"]) {
+      expect(esElementoEditable(elemento("INPUT", { type: tipo })), `input[type=${tipo}]`).toBe(
+        true,
+      );
+    }
+
+    expect(esElementoEditable(elemento("TEXTAREA"))).toBe(true);
+    expect(esElementoEditable(elemento("SELECT"))).toBe(true);
+    expect(esElementoEditable(elemento("DIV", { isContentEditable: true }))).toBe(true);
+  });
+
   it("el aviso de respaldo trata de usted", () => {
     expect(TEXTO_SIN_GUIAS_PANTALLA).toBe(
       "No hay guías específicas para esta pantalla. Le mostramos los primeros pasos:",
     );
+  });
+
+  it("calcularTechoPanel mide el borde inferior real de la cabecera (con y sin franja de suplantación)", () => {
+    const botonConCabecera = (bottom: number) =>
+      ({
+        closest: (selector: string) =>
+          selector === "header"
+            ? ({ getBoundingClientRect: () => ({ bottom }) } as HTMLElement)
+            : null,
+      }) as unknown as HTMLElement;
+
+    expect(calcularTechoPanel(botonConCabecera(59))).toBe(59);
+    expect(calcularTechoPanel(botonConCabecera(102.4))).toBe(103);
+    expect(calcularTechoPanel(botonConCabecera(138))).toBe(138);
+    expect(calcularTechoPanel(botonConCabecera(-12))).toBe(0);
+
+    const botonSinCabecera = { closest: () => null } as unknown as HTMLElement;
+    expect(calcularTechoPanel(botonSinCabecera)).toBeUndefined();
+    expect(calcularTechoPanel(null)).toBeUndefined();
   });
 });
 

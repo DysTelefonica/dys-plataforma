@@ -28,6 +28,7 @@ jobs:
       # check-react resuelve react y react-dom como Node: necesita las dependencias instaladas.
       - run: pnpm install --frozen-lockfile
       - run: node --test 'scripts/tests/*.test.mjs'
+      - run: node scripts/check-ayuda.mjs
       - run: node scripts/check-limites.mjs
       - run: node scripts/check-migraciones.mjs
       - run: node scripts/check-publico.mjs
