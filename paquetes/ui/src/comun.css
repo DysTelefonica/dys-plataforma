@@ -1244,7 +1244,8 @@ a.apps-item:hover {
   border-top: 1px solid var(--line);
   background: #f8fafd;
 }
-.ayuda-enlace-centro {
+/* Con el panel delante: cuelga de la cabecera, y el color que la aplicación da a `.top a` ganaría a esta clase sola. */
+.ayuda-drawer .ayuda-enlace-centro {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1256,7 +1257,7 @@ a.apps-item:hover {
   font-weight: 600;
   font-size: 13.5px;
 }
-.ayuda-enlace-centro:hover {
+.ayuda-drawer .ayuda-enlace-centro:hover {
   background: #084298;
 }
 

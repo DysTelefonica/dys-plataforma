@@ -322,6 +322,11 @@ async function ayudaCabe(p: Page, anchos: readonly number[]) {
         `${await c.textContent()} a ${ancho}`,
       ).toBeGreaterThanOrEqual(40);
     }
+    // Letra blanca sobre azul: la cabecera da su color a los enlaces que lleva dentro, y el panel cuelga de ella.
+    await expect(panel.getByRole("link", { name: "Abrir Centro de Ayuda completo" })).toHaveCSS(
+      "color",
+      "rgb(255, 255, 255)",
+    );
     await captura(p, "MU16", `-c-ayuda-${ancho}-abierta`);
     await p.keyboard.press("Tab");
     await expect(panel.locator(":focus")).toHaveCount(1);
