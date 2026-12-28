@@ -27,7 +27,7 @@ import { mensajeDe } from "./errores";
 import { fechaCorta } from "./fechas";
 import { FichaPrueba } from "./ficha";
 import { validarComentario } from "./formularios";
-import { describirMovimiento } from "./historial";
+import { describirMovimiento, viaAsistente } from "./historial";
 import { Miniaturas } from "./miniaturas";
 import { disponibles } from "./pantallazos";
 import { esColumnaFinal } from "./pasos";
@@ -445,6 +445,7 @@ function CuerpoDetalle({
           {[...t.movimientos].reverse().map((m) => (
             <li key={m.id}>
               <b>{m.autor}</b>
+              {m.asistente !== undefined && <span className="sub">, {viaAsistente(m)}</span>}
               {m.actor && <span className="sub"> (actuando: {m.actor})</span>}
               <span className="sub"> · {fechaCorta(m.momento)}</span>
               <br />

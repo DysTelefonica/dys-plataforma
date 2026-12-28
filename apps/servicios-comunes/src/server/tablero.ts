@@ -182,6 +182,8 @@ export function anotar(trx: Trx, tareaId: number, actor: Actor, momento: Date, m
       momento,
       autor: actor.nombre,
       actor: actor.actorReal?.nombre ?? null,
+      token_id: actor.asistente?.id ?? null,
+      token_nombre: actor.asistente?.nombre ?? null,
       tipo: m.tipo,
       de: m.de ?? null,
       a: m.a ?? null,
@@ -452,6 +454,8 @@ export async function detalleDe(
       momento: m.momento.toISOString(),
       autor: m.autor,
       actor: m.actor,
+      // Solo el nombre: el número del token es para el registro, no para quien mira el historial.
+      ...(m.token_nombre !== null && { asistente: m.token_nombre }),
       tipo: m.tipo,
       de: m.de,
       a: m.a,
@@ -499,7 +503,11 @@ export async function escribir(
   return detalleTrx;
 }
 
-/** Auditoría sin textos de usuario: solo identificadores, claves y columnas. Con suplantación, las dos personas. */
+/**
+ * Auditoría sin textos de usuario: solo identificadores, claves y columnas. Con suplantación, las dos personas; con el
+ * pase de un token, su número como `asistente_id` (nunca su nombre ni sus ámbitos; el registro oculta toda clave que
+ * se llame «token»).
+ */
 export function auditar(
   t: Tablero,
   actor: Actor,
@@ -515,6 +523,7 @@ export function auditar(
     details: {
       sujeto_id: actor.id,
       ...(actor.actorReal && { actor_id: actor.actorReal.id }),
+      ...(actor.asistente && { asistente_id: actor.asistente.id }),
       ...datos,
     },
   });

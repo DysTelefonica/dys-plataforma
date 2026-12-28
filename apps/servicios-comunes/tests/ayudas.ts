@@ -56,11 +56,13 @@ export type OpcionesPase = {
   kid?: string;
   nombre?: string;
   sub?: string;
+  /** Con él, el pase es el de un token personal (`v: 2`) con su marca. */
+  token?: { id: number; nombre: string; ambitos: string[] };
   /** Campos que esta aplicación no conoce. */
   extra?: Record<string, unknown>;
 };
 
-/** Pase v1 de servicios-comunes, firmado con la clave dada y válido en este momento. */
+/** Pase de servicios-comunes (v1, o v2 si lleva `token`), firmado con la clave dada y válido en este momento. */
 export async function firmarPase(claves: Claves, opciones: OpcionesPase = {}): Promise<string> {
   const ahora = Math.floor(Date.now() / 1000);
   const permisos = opciones.permisos ?? [
@@ -68,7 +70,7 @@ export async function firmarPase(claves: Claves, opciones: OpcionesPase = {}): P
     { clave: "beta", permisos: ["EsUsuarioCalidad", "EsUsuarioSinAcceso"] },
   ];
   return new SignJWT({
-    v: 1,
+    v: opciones.token ? 2 : 1,
     iss: "lanzadera",
     aud: opciones.aud ?? "servicios-comunes",
     iat: ahora,
@@ -81,6 +83,7 @@ export async function firmarPase(claves: Claves, opciones: OpcionesPase = {}): P
     admin_general: opciones.adminGeneral ?? false,
     permisos_por_aplicacion: permisos.map((p, i) => ({ idAplicacion: i + 1, ...p })),
     ...(opciones.suplantacion && { suplantacion: opciones.suplantacion }),
+    ...(opciones.token && { token: opciones.token }),
     ...opciones.extra,
   })
     .setProtectedHeader({ alg: "ES256", typ: "JWT", kid: opciones.kid ?? "clave-1" })

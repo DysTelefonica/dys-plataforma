@@ -2,6 +2,13 @@ import { ETIQUETA_COLUMNA, type Movimiento } from "../shared/tablero";
 
 const col = (c: Movimiento["de"]) => (c ? `«${ETIQUETA_COLUMNA[c]}»` : "");
 
+/**
+ * Con qué lo hizo la persona, si fue con su asistente (un token): «mediante su asistente «PC de casa»». El nombre lo
+ * escribió una persona: sale tal cual y quien lo pinta lo trata como texto, nunca como marcado. Sin asistente, nada.
+ */
+export const viaAsistente = (m: Movimiento): string | null =>
+  m.asistente === undefined ? null : `mediante su asistente «${m.asistente}»`;
+
 /** Una línea de historial en castellano. Los textos que escribió una persona van tal cual, como texto. */
 export function describirMovimiento(m: Movimiento): string {
   const ronda = m.ronda === null ? "" : ` (ronda ${m.ronda})`;

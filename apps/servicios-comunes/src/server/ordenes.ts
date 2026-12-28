@@ -37,6 +37,7 @@ import {
   TIPOS_PANTALLAZO,
   vincularSchema,
 } from "../shared/tablero.js";
+import { puedeConToken } from "./ambitos.js";
 import type { Aplicacion } from "./config.js";
 import type { Identidad } from "./identidad.js";
 import { type Accion, type Actor, actorDePersona } from "./reglas.js";
@@ -868,8 +869,9 @@ export const TODAS_LAS_ORDENES: Orden[] = DECLARACIONES.map((d) => d.orden);
 
 /**
  * Lo que `identidad` puede hacer ahora. Viendo como otra persona («ver») solo se lee; actuando, lo mismo que ella
- * salvo lo que `reglas.ts` reserva a quien lo hace en nombre propio. Una orden solo nombra, como siguientes, las
- * que también se ofrecen.
+ * salvo lo que `reglas.ts` reserva a quien lo hace en nombre propio. Con el pase de un token, además, solo lo que sus
+ * ámbitos permiten y nada de lo delicado (`ambitos.ts`). Una orden solo nombra, como siguientes, las que también se
+ * ofrecen.
  */
 export function ordenesDe(
   identidad: Identidad,
@@ -882,7 +884,10 @@ export function ordenesDe(
   };
   const soloLectura = identidad.suplantacion?.modo === "ver";
   const ofrecidas = DECLARACIONES.filter(
-    (d) => !(soloLectura && d.orden.nivel === "cambiar") && d.ofrecida(contexto),
+    (d) =>
+      !(soloLectura && d.orden.nivel === "cambiar") &&
+      (!identidad.token || puedeConToken(identidad.token, d.orden)) &&
+      d.ofrecida(contexto),
   ).map((d) => d.orden);
   const nombres = new Set(ofrecidas.map((o) => o.nombre));
   return {
