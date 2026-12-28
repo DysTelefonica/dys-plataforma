@@ -8,6 +8,7 @@ import {
   type Columna,
   codigoTarea,
   type DetalleTarea,
+  ETIQUETA_COLUMNA,
   type ResumenTarea,
   type TipoMovimiento,
   type TipoVinculo,
@@ -16,7 +17,7 @@ import {
 } from "../shared/tablero.js";
 import type { Aplicacion } from "./config.js";
 import type { Database } from "./db.js";
-import type { Accion, Actor } from "./reglas.js";
+import { type Accion, type Actor, esAutor, puedeEditar, puedeEnviarFicha } from "./reglas.js";
 import type { LeerVersion } from "./version.js";
 
 /** Un rechazo previsto: se responde con su estado y mensaje, sin cambiar nada. */
@@ -76,6 +77,34 @@ export function exigir(actor: Actor, accion: Accion, clave: string): void {
   if (!actor.puede(accion, clave)) throw new Rechazo(403, "No tienes permiso para hacer esto.");
 }
 
+export const SOLO_AUTORIA =
+  "Solo puede aprobarla o rechazarla quien la propuso o la administración general.";
+
+/** La ficha: tras `exigir` (el permiso de siempre), solo quien propuso la tarea o la administración general. */
+export function exigirFicha(actor: Actor, tarea: Pick<FilaTarea, "aplicacion" | "autor_id">): void {
+  if (!puedeEnviarFicha(actor, tarea.aplicacion, tarea.autor_id)) {
+    throw new Rechazo(403, SOLO_AUTORIA);
+  }
+}
+
+export const SOLO_EDICION = "Solo puede editarla quien la propuso o la administración general.";
+
+/** Editar: tras `exigir`, quien no la propuso ni administra, 403; y si ya no se puede por la columna, 409 que lo explica. */
+export function exigirEdicion(
+  actor: Actor,
+  tarea: Pick<FilaTarea, "aplicacion" | "autor_id" | "columna">,
+): void {
+  if (puedeEditar(actor, tarea.aplicacion, tarea.autor_id, tarea.columna)) return;
+  if (!actor.adminGeneral && !esAutor(actor, tarea.autor_id)) throw new Rechazo(403, SOLO_EDICION);
+  const donde = `«${ETIQUETA_COLUMNA[tarea.columna]}»`;
+  throw new Rechazo(
+    409,
+    actor.adminGeneral
+      ? `La tarea está en ${donde}: ya no se puede editar.`
+      : `La tarea ya está en ${donde}: ya no se puede editar, pero puede añadir un comentario.`,
+  );
+}
+
 /**
  * Un cliente máquina no puede hacer `accion` sea cual sea la tarea: 403 ya, sin mirar si la tarea existe, para que
  * el 403 no sirva para averiguar qué ids hay. Para una persona no hace nada: su 404 o 403 depende de la tarea.
@@ -89,6 +118,7 @@ export function exigirGlobal(actor: Actor, accion: Accion): void {
 export type FilaTarea = {
   id: number;
   aplicacion: string;
+  autor_id: string | null;
   columna: Columna;
   fecha_prevista: string | null;
   fecha_realizacion: string | null;
@@ -109,6 +139,7 @@ export async function cargarTarea(
     .select([
       "id",
       "aplicacion",
+      "autor_id",
       "columna",
       sql<string | null>`fecha_prevista::text`.as("fecha_prevista"),
       sql<string | null>`fecha_realizacion::text`.as("fecha_realizacion"),
@@ -181,6 +212,7 @@ const resumenes = (db: Kysely<Database> | Trx) =>
       "t.aplicacion",
       "t.titulo",
       "t.autor",
+      "t.autor_id",
       "t.solicitantes",
       "t.resolutores",
       "t.pantalla",
@@ -227,13 +259,19 @@ const resumenes = (db: Kysely<Database> | Trx) =>
 
 type FilaResumen = Awaited<ReturnType<ReturnType<typeof resumenes>["execute"]>>[number];
 
-const resumenDe = (f: FilaResumen, aplicaciones: readonly Aplicacion[]): ResumenTarea => ({
+const resumenDe = (
+  f: FilaResumen,
+  aplicaciones: readonly Aplicacion[],
+  actor: Actor,
+): ResumenTarea => ({
   id: f.id,
   codigo: codigoTarea(f.id),
   aplicacion: f.aplicacion,
   aplicacionActiva: aplicaciones.some((a) => a.clave === f.aplicacion),
   titulo: f.titulo,
   autor: f.autor,
+  esMia: esAutor(actor, f.autor_id),
+  autorConocido: f.autor_id !== null,
   solicitantes: f.solicitantes,
   resolutores: f.resolutores,
   pantalla: f.pantalla,
@@ -287,7 +325,7 @@ export async function listar(
     .filter(
       (f) => tiene(f.solicitantes, filtro.solicitante) && tiene(f.resolutores, filtro.resolutor),
     )
-    .map((f) => resumenDe(f, t.aplicaciones));
+    .map((f) => resumenDe(f, t.aplicaciones, actor));
 }
 
 type FilaVinculo = {
@@ -335,7 +373,7 @@ export async function buscarCobertura(
   const tareas = new Map(
     filas
       .filter((f) => actor.puede("ver", f.aplicacion))
-      .map((f) => [f.id, resumenDe(f, t.aplicaciones)]),
+      .map((f) => [f.id, resumenDe(f, t.aplicaciones, actor)]),
   );
   return vinculos.flatMap((v) => {
     const tarea = tareas.get(v.tarea_id);
@@ -347,6 +385,7 @@ export async function detalleDe(
   t: Tablero,
   db: Kysely<Database> | Trx,
   id: number,
+  actor: Actor,
 ): Promise<DetalleTarea> {
   const [fila, descripcion, rondas, vinculos, movimientos, pantallazos] = await Promise.all([
     resumenes(db).where("t.id", "=", id).executeTakeFirst(),
@@ -383,7 +422,7 @@ export async function detalleDe(
   ]);
   if (!fila || !descripcion) throw new Rechazo(404, NO_EXISTE);
   return {
-    ...resumenDe(fila, t.aplicaciones),
+    ...resumenDe(fila, t.aplicaciones, actor),
     descripcion: descripcion.descripcion,
     rondas: rondas.map((r) => ({
       numero: r.numero,
@@ -454,7 +493,7 @@ export async function escribir(
       throw new Rechazo(409, "La aplicación ya no está configurada: la tarea solo se puede leer.");
     }
     const datos = await cambio(trx, tarea, t.ahora());
-    return { detalleTrx: await detalleDe(t, trx, id), datos, tarea };
+    return { detalleTrx: await detalleDe(t, trx, id, actor), datos, tarea };
   });
   auditar(t, actor, accion, id, { aplicacion: tarea.aplicacion, ...datos });
   return detalleTrx;

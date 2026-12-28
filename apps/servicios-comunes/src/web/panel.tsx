@@ -16,6 +16,7 @@ import { ETIQUETA_APROBADA_SIN_FICHA, pantallazos, ultimoRechazoVisible } from "
 import { CANCELADA, useContexto } from "./contexto";
 import { Dialogo } from "./dialogo";
 import {
+  DialogoEditar,
   DialogoEnlace,
   DialogoEnlaceOlvidado,
   DialogoFecha,
@@ -31,14 +32,17 @@ import { Miniaturas } from "./miniaturas";
 import { disponibles } from "./pantallazos";
 import { esColumnaFinal } from "./pasos";
 import {
+  pistaDescartar,
   puedeAnadirAPropuesta,
   puedeAnadirOlvidado,
   puedeCambiarPersonas,
+  puedeEditarTarea,
   puedeEnlazar,
   puedeEscribirEn,
   puedeMover,
   puedeProbarTarea,
   puedeRecolocarTarea,
+  quienPrueba,
 } from "./permisos";
 import { altaPor } from "./personas";
 import { faltan, subirPendientes } from "./subidas";
@@ -174,6 +178,12 @@ function CabeceraPanel({ tarea: t }: { tarea: ResumenTarea }) {
         <dd>{t.solicitantes.join(", ")}</dd>
         <dt>Resuelve</dt>
         <dd>{t.resolutores.length ? t.resolutores.join(", ") : "Sin asignar"}</dd>
+        {t.pantalla && (
+          <>
+            <dt>Pantalla</dt>
+            <dd>{t.pantalla}</dd>
+          </>
+        )}
         {alta && (
           <>
             <dt>Dada de alta por</dt>
@@ -220,7 +230,7 @@ function CuerpoDetalle({
 }) {
   const { caps, pendientes, reintentarSubida, reintentando } = useContexto();
   const [dialogo, setDialogo] = useState<
-    | { tipo: "fecha" | "enlace" | "personas" }
+    | { tipo: "fecha" | "enlace" | "personas" | "editar" }
     | { tipo: "quitar"; vinculo: Vinculo; ronda: number }
     | { tipo: "olvidado"; ronda: number }
     | null
@@ -240,6 +250,18 @@ function CuerpoDetalle({
           <button type="button" className="btn pri" onClick={onFicha}>
             Probar: enviar la ficha
           </button>
+        </div>
+      )}
+      {puedeEditarTarea(caps, t) && (
+        <div>
+          <button type="button" className="btn" onClick={() => setDialogo({ tipo: "editar" })}>
+            Editar la propuesta…
+          </button>
+        </div>
+      )}
+      {quienPrueba(caps, t) && (
+        <div className="note">
+          <span>{quienPrueba(caps, t)}</span>
         </div>
       )}
       {t.columna === "prueba" && caps.suplantacion && (
@@ -355,9 +377,7 @@ function CuerpoDetalle({
                 {fin && !puedeRecolocarTarea(caps, t)
                   ? "Esta tarea ya no admite cambios de columna. "
                   : ""}
-                {!fin && t.columna !== "backlog"
-                  ? "Descartar solo es posible desde Propuestas. "
-                  : ""}
+                {pistaDescartar(caps, t)}
                 {t.columna === "backlog" ? "La fecha se pone al planificar. " : ""}
                 Cada cambio de fecha pide un motivo y todo queda en el historial.
               </p>
@@ -428,13 +448,18 @@ function CuerpoDetalle({
               {m.actor && <span className="sub"> (actuando: {m.actor})</span>}
               <span className="sub"> · {fechaCorta(m.momento)}</span>
               <br />
-              {describirMovimiento(m)}
+              {m.tipo === "editar" ? (
+                <div className="tl-prev">{describirMovimiento(m)}</div>
+              ) : (
+                describirMovimiento(m)
+              )}
             </li>
           ))}
         </ol>
       </Seccion>
       {dialogo?.tipo === "fecha" && <DialogoFecha tarea={t} onCerrar={() => setDialogo(null)} />}
       {dialogo?.tipo === "enlace" && <DialogoEnlace tarea={t} onCerrar={() => setDialogo(null)} />}
+      {dialogo?.tipo === "editar" && <DialogoEditar tarea={t} onCerrar={() => setDialogo(null)} />}
       {dialogo?.tipo === "personas" && (
         <DialogoPersonas tarea={t} todas={todas} onCerrar={() => setDialogo(null)} />
       )}

@@ -1,4 +1,5 @@
 import type { Via } from "../shared/pasos.js";
+import type { Columna } from "../shared/tablero.js";
 import { aplicacionesVisibles } from "./aplicaciones.js";
 import type { Aplicacion } from "./config.js";
 import type { Identidad } from "./identidad.js";
@@ -25,7 +26,8 @@ export type Accion =
   | "comentar"
   | "subirPantallazo"
   | "retirarPantallazo"
-  | "recolocar";
+  | "recolocar"
+  | "editar";
 
 export type Actor = {
   id: string;
@@ -38,6 +40,8 @@ export type Actor = {
   alcanza(clave: string): boolean;
   /** Si tiene algún papel: sin él, toda la API responde 403. */
   tienePapel: boolean;
+  /** La administración general (una máquina nunca lo es). */
+  adminGeneral: boolean;
   /** Un cliente máquina: su permiso no depende de la tarea, así que se exige antes de mirarla. */
   esMaquina: boolean;
   /** Si podría hacer `accion` en alguna aplicación. */
@@ -72,6 +76,7 @@ export function actorDePersona(identidad: Identidad, aplicaciones: readonly Apli
     nombre: identidad.nombre,
     ...(identidad.suplantacion && { actorReal: identidad.suplantacion.actor }),
     tienePapel: identidad.adminGeneral || suyas.size > 0,
+    adminGeneral: identidad.adminGeneral,
     esMaquina: false,
     alcanza: (clave) => identidad.adminGeneral || suyas.has(clave),
     puedeEnAlguna(accion) {
@@ -86,6 +91,33 @@ export function actorDePersona(identidad: Identidad, aplicaciones: readonly Apli
     },
   };
 }
+
+/** Si `actor` dio de alta la tarea con su cuenta. Sin cuenta guardada (tarea anterior o de una máquina), nadie lo es. */
+export const esAutor = (actor: Actor, autorId: string | null): boolean =>
+  !actor.esMaquina && autorId !== null && autorId === actor.id;
+
+/**
+ * Enviar la ficha de una tarea: el permiso de siempre en su aplicación Y, si no es administración general, haberla
+ * propuesto con su cuenta. Los nombres no deciden. Es la única regla: la ruta la usa antes de mirar la tarea y con ella bloqueada.
+ */
+export const puedeEnviarFicha = (actor: Actor, clave: string, autorId: string | null): boolean =>
+  actor.puede("enviarFicha", clave) && (actor.adminGeneral || esAutor(actor, autorId));
+
+/**
+ * Editar el título, la descripción y la pantalla: el permiso de siempre en su aplicación Y, si es quien la propuso con su
+ * cuenta, solo mientras está en «Propuestas»; la administración general, en cualquier columna menos «Aprobadas» y
+ * «Descartadas». Una máquina nunca. Es la única regla: la ruta la usa antes de mirar la tarea y con ella bloqueada.
+ */
+export const puedeEditar = (
+  actor: Actor,
+  clave: string,
+  autorId: string | null,
+  columna: Columna,
+): boolean =>
+  actor.puede("editar", clave) &&
+  (actor.adminGeneral
+    ? columna !== "aprobada" && columna !== "descartada"
+    : columna === "backlog" && esAutor(actor, autorId));
 
 /** Acciones que exigen `administrar`; el resto de las de escritura se hacen con `actualizar` (o `administrar`). */
 const SOLO_ADMINISTRAR: ReadonlySet<Accion> = new Set([
@@ -123,6 +155,7 @@ export function actorDeMaquina(maquina: Maquina, aplicaciones: readonly Aplicaci
     id: `maquina:${maquina.clientId}`,
     nombre: maquina.autor,
     tienePapel: true,
+    adminGeneral: false,
     esMaquina: true,
     alcanza: (clave) => claves.has(clave),
     puedeEnAlguna: permite,

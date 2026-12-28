@@ -34,7 +34,7 @@ export function registrarContrasena(
   limite: LimiteIp,
   bloqueo: BloqueoPorDireccion,
 ): void {
-  const { db, ahora } = deps;
+  const { db, ahora, correo } = deps;
 
   app.post("/api/contrasena", async (request, reply) => {
     const identidad = await requerirSesion(deps, request, reply);
@@ -65,7 +65,7 @@ export function registrarContrasena(
         return { tipo: "bloqueada" } as const;
       }
       if (!(await verify(usuario.password_hash, actual).catch(() => false))) {
-        const bloqueada = await anotarFalloDeContrasena(trx, usuario, donde);
+        const bloqueada = await anotarFalloDeContrasena(trx, usuario, donde, correo);
         return { tipo: "incorrecta", bloqueada } as const;
       }
       if (nueva === actual) return { tipo: "no-vale", error: IGUAL } as const;

@@ -13,6 +13,8 @@ export type TareasTable = {
   titulo: string;
   descripcion: string;
   autor: string;
+  /** La cuenta de quien la dio de alta; vacía en las anteriores a la regla y en las de un cliente máquina. Nunca sale al navegador. */
+  autor_id: ColumnType<string | null, string | null | undefined, string | null>;
   /** De 1 a 10 nombres, en el orden en que se escribieron. */
   solicitantes: string[];
   /** De 0 a 10 nombres. */

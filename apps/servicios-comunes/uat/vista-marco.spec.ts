@@ -110,21 +110,20 @@ caso("UAT-38", async ({ browser }) => {
 
 caso("UAT-39", async ({ browser }) => {
   const personas = [
-    ["admin", ["Tareas", "Catálogo de funciones"]],
-    ["tramitadora", ["Tareas"]],
-    ["lectora", ["Catálogo de funciones"]],
-    ["sinPermiso", []],
+    ["admin", ["Tareas", "Catálogo de funciones", "Ayuda"]],
+    ["tramitadora", ["Tareas", "Ayuda"]],
+    ["lectora", ["Catálogo de funciones", "Ayuda"]],
+    ["sinPermiso", ["Ayuda"]],
   ] as const;
   for (const [quien, esperadas] of personas) {
     const p = await entrar(browser, quien);
-    if (esperadas.length === 0) {
+    if (quien === "sinPermiso") {
       await expect(
         p.getByRole("heading", { name: "Sin acceso a las tareas de desarrollo" }),
       ).toBeVisible();
-      await expect(menu(p)).toHaveCount(0);
-    } else {
-      await expect(menu(p).getByRole("link")).toHaveText([...esperadas]);
     }
+    // La ayuda la ve cualquiera que entre, tenga o no papel en el tablero.
+    await expect(menu(p).getByRole("link")).toHaveText([...esperadas]);
     await captura(p, "UAT-39", `-${quien}`);
     await p.context().close();
   }
@@ -140,7 +139,7 @@ caso("UAT-39", async ({ browser }) => {
   await expect(catalogo).toHaveAttribute("aria-current", "page");
   await p.getByRole("link", { name: "Ver los resultados" }).click();
   await expect(p).toHaveURL(/\/catalogo\/inventario\/resultados$/);
-  await expect(menu(p).getByRole("link")).toHaveCount(2);
+  await expect(menu(p).getByRole("link")).toHaveCount(3);
   await expect(catalogo).toHaveAttribute("aria-current", "page");
   await tareas.click();
   await expect(p).toHaveURL(/\/desarrollo\/$/);
@@ -171,7 +170,7 @@ caso("UAT-40", async ({ browser }) => {
     await expect(p.locator("#aviso-suplantacion")).toContainText(regla);
     // La cabecera, el menú y el botón son los de la persona vista.
     await expect(p.getByRole("banner")).toContainText("Persona Prueba02");
-    await expect(menu(p).getByRole("link")).toHaveText(["Tareas"]);
+    await expect(menu(p).getByRole("link")).toHaveText(["Tareas", "Ayuda"]);
     await cambio(p).click();
     await expect(panel(p).getByRole("link", { name: "Licencias" })).toBeVisible();
     await expect(panel(p).getByText("Reservas")).toBeVisible();

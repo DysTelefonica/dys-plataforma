@@ -43,7 +43,8 @@ const post = (quien: Parameters<typeof a.banco.pedir>[0], url: string, cuerpo: o
  */
 async function sembrar() {
   en("2026-11-30T10:00:00Z");
-  const A = await ayudas.alta("admin", { solicitantes: ["Ana Ruiz"] });
+  // La da de alta quien después envía la ficha: solo quien propuso la tarea o la administración la envían.
+  const A = await ayudas.alta("alfa", { solicitantes: ["Ana Ruiz"] });
   en("2026-12-01T10:00:00Z");
   const G = await ayudas.alta("alfa");
   en("2026-12-02T10:00:00Z");

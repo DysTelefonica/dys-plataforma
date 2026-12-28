@@ -922,7 +922,8 @@ describe("una tarea aprobada por la administración sin ficha lo dice en cada sa
   it("listar, ver, traza e informe llevan la etiqueta; con una ficha aprobada, ninguna", async () => {
     const ay = atajos(a.banco);
     const sinFicha = await ay.alta("admin", { titulo: "Aprobada con un salto" });
-    const conFicha = await ay.alta("admin", { titulo: "Aprobada con ficha" });
+    // La propone quien después envía la ficha: solo quien propuso la tarea o la administración la envían.
+    const conFicha = await ay.alta("alfa", { titulo: "Aprobada con ficha" });
     await ay.planificar(conFicha);
     await ay.issue(conFicha, 40);
     await ay.pr(conFicha, 41);

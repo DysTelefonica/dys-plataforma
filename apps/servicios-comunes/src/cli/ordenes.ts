@@ -855,6 +855,8 @@ export const RUTAS_EXCLUIDAS: Record<string, string> = {
     "Retirar un pantallazo es solo de personas (administración general, desde la pantalla y con motivo): la API lo rechaza con 403 para cualquier máquina.",
   "POST /api/tareas/:id/recolocar":
     "Mover una tarea a una columna cualquiera es solo de personas (administración general, desde la pantalla): la API lo rechaza con 403 para cualquier máquina.",
+  "PUT /api/tareas/:id":
+    "Editar el título, la descripción y la pantalla es solo de personas (quien propuso la tarea o la administración general, desde la pantalla): la API lo rechaza con 403 para cualquier máquina.",
   "POST /api/token":
     "Lo usa el CLI por dentro, en cada orden, para pedir su token; no es una orden.",
 };
@@ -876,7 +878,7 @@ export const NO_EXISTE: Record<string, string> = {
   eliminar:
     'No se borra nada. Una propuesta que no se hará se descarta: `desarrollo descartar <tarea> --motivo "..."`.',
   editar:
-    "No se edita el título ni la descripción de una tarea. Lo que sí cambia: fechas (`fechas`), personas (`personas`), vínculos (`vincular`, `desvincular`) y comentarios (`comentar`).",
+    "Editar el título, la descripción o la pantalla de una tarea solo lo hace una persona, desde la pantalla: quien la propuso mientras está en «Propuestas», o la administración general. El CLI no lo ofrece. Lo que sí cambia: fechas (`fechas`), personas (`personas`), vínculos (`vincular`, `desvincular`) y comentarios (`comentar`).",
   actualizar:
     "No hay una orden «actualizar». Mira `desarrollo ayuda` para las órdenes que escriben: comentar, vincular, mover, fechas, personas.",
 };

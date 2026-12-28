@@ -26,6 +26,13 @@ describe("describirMovimiento", () => {
     );
   });
 
+  it("una edición dice qué había antes, con los saltos de línea y el texto entero", () => {
+    const texto = "Título anterior: Uno\nDescripción anterior: Línea 1\nLínea 2 <b>no es HTML</b>";
+    expect(describirMovimiento(mov({ tipo: "editar", texto }))).toBe(
+      `Editó la propuesta. Lo que había antes:\n${texto}`,
+    );
+  });
+
   it("el vínculo que abre la ronda dice también el paso", () => {
     expect(
       describirMovimiento(

@@ -14,6 +14,13 @@ export const PERSONAS = {
     admin: false,
     permisos: [{ idAplicacion: 1, clave: "licencias", permisos: ["EsUsuarioAdministrador"] }],
   },
+  // Otra tramitadora de la misma aplicación: no propuso las tareas de la anterior.
+  tramitadoraDos: {
+    sub: "6",
+    nombre: "Persona Prueba06",
+    admin: false,
+    permisos: [{ idAplicacion: 1, clave: "licencias", permisos: ["EsUsuarioAdministrador"] }],
+  },
   sinPermiso: { sub: "3", nombre: "Persona Prueba03", admin: false, permisos: [] },
   suplantada: {
     sub: "2",

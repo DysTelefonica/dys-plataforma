@@ -31,6 +31,9 @@ const DOS_RONDAS = "Ordenar las licencias por proveedor";
 const SIN_SUBIR = "Mostrar el número de puestos";
 const CON_ERROR = "Mostrar el proveedor en la ficha";
 const MOTIVO_RETIRADA = "Subí la captura de otra tarea";
+const PROPIA = "Mostrar el estado de cada licencia";
+const SOLO_AUTORIA =
+  "Solo puede aprobarla o rechazarla quien la propuso o la administración general.";
 
 const caso = (id: string, prueba: (n: { browser: Browser }) => Promise<void>) => {
   const c = CASOS.find((x) => x.id === id);
@@ -418,8 +421,10 @@ caso("UAT-16", async ({ browser }) => {
 
 caso("UAT-17", async ({ browser }) => {
   const admin = await entrar(browser, "admin");
-  const id = await crearEnPrueba(admin, DOS_RONDAS);
   const p = await entrar(browser, "tramitadora");
+  // La da de alta quien la prueba: solo quien propuso la tarea, o la administración, envía su ficha.
+  const id = await crearEnPrueba(admin, DOS_RONDAS, p);
+  await p.reload();
   await tarjeta(p, DOS_RONDAS).getByRole("button", { name: "Probar" }).click();
   const f = p.getByRole("dialog", { name: DOS_RONDAS });
   await f.getByRole("radio", { name: "Aprobar" }).check();
@@ -1108,4 +1113,291 @@ caso("UAT-44", async ({ browser }) => {
   expect(cajaAviso && cajaAviso.x >= 0 && cajaAviso.x + cajaAviso.width <= 390).toBe(true);
   expect(columnaDe(id4)).toBe("prueba");
   expect(await lista.count()).toBe(1);
+});
+
+caso("UAT-45", async ({ browser }) => {
+  const admin = await entrar(browser, "admin");
+  const ella = await entrar(browser, "tramitadora");
+  const otra = await entrar(browser, "tramitadoraDos");
+  const id = await crearEnPrueba(admin, PROPIA, ella);
+  const sentencia = "La prueba quien la propuso: Persona Prueba02.";
+  const ficha = { ronda: 1, resultado: "aprobada", probado: "Probado." };
+  const rechazada = async (p: Page) => {
+    const antes = guardado(id);
+    const r = await api(p, "POST", `/tareas/${id}/ficha`, ficha);
+    expect([r.estado, r.cuerpo.error]).toEqual([403, SOLO_AUTORIA]);
+    expect(guardado(id)).toBe(antes);
+  };
+  for (const p of [admin, ella, otra]) await p.reload();
+
+  // Quien la propuso ve el botón y ninguna frase; la administración también ve el botón.
+  await expect(tarjeta(ella, PROPIA).getByRole("button", { name: "Probar" })).toBeVisible();
+  await expect(tarjeta(ella, PROPIA).getByText("La prueba quien la propuso")).toHaveCount(0);
+  await expect(tarjeta(admin, PROPIA).getByRole("button", { name: "Probar" })).toBeVisible();
+  await captura(ella, "UAT-45", "-a-quien-propuso");
+
+  // La otra persona no ve un botón que falla: ve quién tiene que probarla, en la tarjeta y en el panel.
+  await expect(tarjeta(otra, PROPIA).getByRole("button", { name: "Probar" })).toHaveCount(0);
+  await expect(tarjeta(otra, PROPIA).getByText(sentencia)).toBeVisible();
+  await captura(columna(otra, "Para prueba"), "UAT-45", "-b-otra-persona");
+  const panel = await abrirDetalle(otra, PROPIA);
+  await expect(panel.getByText(sentencia)).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Probar: enviar la ficha" })).toHaveCount(0);
+  await captura(otra, "UAT-45", "-c-panel");
+  await rechazada(otra);
+
+  // Sin cuenta guardada (una tarea anterior, o de una IA): solo la administración.
+  consulta(`update desarrollo.tareas set autor_id = null where id = ${id}`);
+  await ella.reload();
+  await expect(tarjeta(ella, PROPIA).getByRole("button", { name: "Probar" })).toHaveCount(0);
+  await expect(
+    tarjeta(ella, PROPIA).getByText("La prueba la hace la administración general."),
+  ).toBeVisible();
+  await captura(columna(ella, "Para prueba"), "UAT-45", "-d-sin-cuenta");
+  await rechazada(ella);
+  await admin.reload();
+  await expect(tarjeta(admin, PROPIA).getByRole("button", { name: "Probar" })).toBeVisible();
+  expect((await api(admin, "POST", `/tareas/${id}/ficha`, ficha)).estado).toBe(200);
+  expect(consulta(`select columna from desarrollo.tareas where id = ${id}`)).toBe("aprobada");
+});
+
+caso("UAT-46", async ({ browser }) => {
+  const SOLO_EDICION = "Solo puede editarla quien la propuso o la administración general.";
+  const admin = await entrar(browser, "admin");
+  const ella = await entrar(browser, "tramitadora");
+  const otra = await entrar(browser, "tramitadoraDos");
+  const boton = (p: Page | Locator) => p.getByRole("button", { name: "Editar la propuesta…" });
+  const dialogoEditar = (p: Page) => p.getByRole("dialog", { name: /^Editar la propuesta DES-/ });
+  const historial = async (panel: Locator) => {
+    const resumen = panel.locator("summary", { hasText: "Historial" });
+    if (!(await resumen.locator("..").evaluate((e) => (e as HTMLDetailsElement).open))) {
+      await resumen.click();
+    }
+    return panel.locator("ol.tl li").first();
+  };
+  const alta = async (p: Page, titulo: string, descripcion: string, pantalla = "") => {
+    const r = await api(p, "POST", "/tareas", {
+      aplicacion: "licencias",
+      titulo,
+      descripcion,
+      pantalla,
+    });
+    expect(r.estado, JSON.stringify(r.cuerpo)).toBe(201);
+    return r.cuerpo.id as number;
+  };
+
+  const inicial = "Mostrar el saldo de cada contrato";
+  const nuevo = "Mostrar el saldo pendiente de cada contrato";
+  const descripcion =
+    "Primera línea de la descripción.\nSegunda línea, con <b>etiquetas</b> que no son HTML.";
+  const id = await alta(ella, inicial, descripcion, "Contratos");
+  for (const p of [admin, ella, otra]) await p.reload();
+
+  // Otra persona de la aplicación no ve el botón; su llamada directa es 403 y no cambia nada.
+  const panelOtra = await abrirDetalle(otra, inicial);
+  await expect(boton(panelOtra)).toHaveCount(0);
+  await captura(otra, "UAT-46", "-a-otra-persona");
+  const antes = guardado(id);
+  const cuerpo = {
+    titulo: nuevo,
+    descripcion,
+    pantalla: "Contratos",
+    antes: { titulo: inicial, descripcion, pantalla: "Contratos" },
+  };
+  const ajena = await api(otra, "PUT", `/tareas/${id}`, cuerpo);
+  expect([ajena.estado, ajena.cuerpo.error]).toEqual([403, SOLO_EDICION]);
+  expect(guardado(id)).toBe(antes);
+  await otra.keyboard.press("Escape");
+
+  // Quien la propuso: el cuadro trae los tres campos rellenos, con la ayuda de crear.
+  const panel = await abrirDetalle(ella, inicial);
+  await expect(panel.getByText("Contratos", { exact: true })).toBeVisible();
+  await boton(panel).click();
+  const d = dialogoEditar(ella);
+  await expect(d.getByLabel("Título")).toHaveValue(inicial);
+  await expect(d.getByLabel("Descripción")).toHaveValue(descripcion);
+  await expect(d.getByLabel("Pantalla")).toHaveValue("Contratos");
+  await expect(
+    d.getByText("Explique qué necesita y para qué. No incluya datos personales reales."),
+  ).toBeVisible();
+  await captura(ella, "UAT-46", "-b-dialogo");
+
+  // Un error se dice junto a su campo y lo escrito se conserva.
+  await d.getByLabel("Título").fill("");
+  await d.getByRole("button", { name: "Guardar los cambios" }).click();
+  await expect(d.getByText("Escriba un título.")).toBeVisible();
+  await expect(d.getByLabel("Descripción")).toHaveValue(descripcion);
+  expect(guardado(id)).toBe(antes);
+
+  const descripcionNueva = "Texto nuevo.\nCon dos líneas.";
+  await d.getByLabel("Título").fill(nuevo);
+  await d.getByLabel("Descripción").fill(descripcionNueva);
+  await d.getByLabel("Pantalla").fill("Listado de contratos");
+  await d.getByRole("button", { name: "Guardar los cambios" }).click();
+  await expect(d).toBeHidden();
+  await expect(tarjeta(ella, nuevo)).toBeVisible();
+  const panelNuevo = ella.getByRole("dialog", { name: nuevo });
+  await expect(panelNuevo.getByText("Texto nuevo.")).toBeVisible();
+  await expect(panelNuevo.getByText("Listado de contratos", { exact: true })).toBeVisible();
+  expect(consulta(`select titulo || '|' || pantalla from desarrollo.tareas where id = ${id}`)).toBe(
+    `${nuevo}|Listado de contratos`,
+  );
+  expect(
+    consulta(
+      `select count(*) from desarrollo.movimientos where tarea_id = ${id} and tipo = 'editar'`,
+    ),
+  ).toBe("1");
+
+  // El historial: quién, y lo de antes como texto plano, con sus saltos de línea.
+  const ultimo = await historial(panelNuevo);
+  await expect(ultimo).toContainText("Persona Prueba02");
+  await expect(ultimo).toContainText("Editó la propuesta.");
+  const previo = ultimo.locator(".tl-prev");
+  await expect(previo).toContainText(`Título anterior: ${inicial}`);
+  await expect(previo).toContainText("Pantalla anterior: Contratos");
+  expect(await previo.evaluate((e) => e.textContent)).toContain(
+    "Descripción anterior: Primera línea de la descripción.\nSegunda línea, con <b>etiquetas</b> que no son HTML.",
+  );
+  await expect(previo.locator("b")).toHaveCount(0);
+  // Los saltos de línea se ven como tales: el texto se pinta con «pre-wrap».
+  expect(await previo.evaluate((e) => getComputedStyle(e).whiteSpace)).toBe("pre-wrap");
+  await ultimo.scrollIntoViewIfNeeded();
+  // Sin el aviso por encima, con el historial arriba del panel.
+  await expect(ella.getByText("Propuesta actualizada.")).toBeHidden({ timeout: 20_000 });
+  await ultimo.evaluate((e) => e.scrollIntoView({ block: "start" }));
+  await captura(ella, "UAT-46", "-c-historial");
+
+  // Dos personas a la vez: lo de la otra no se pisa, el cuadro dice por qué y conserva lo escrito.
+  await boton(panelNuevo).click();
+  const d2 = dialogoEditar(ella);
+  await d2.getByLabel("Título").fill("Mi título pendiente");
+  const vista = { titulo: nuevo, descripcion: descripcionNueva, pantalla: "Listado de contratos" };
+  const otraEdicion = await api(admin, "PUT", `/tareas/${id}`, {
+    ...vista,
+    titulo: "Título de administración",
+    antes: vista,
+  });
+  expect(otraEdicion.estado).toBe(200);
+  await d2.getByRole("button", { name: "Guardar los cambios" }).click();
+  await expect(
+    d2.getByText(
+      "Otra persona ha cambiado el título mientras usted editaba. Vuelva a abrir la edición para ver el texto actual. No se ha cambiado nada.",
+    ),
+  ).toBeVisible();
+  await expect(d2.getByLabel("Título")).toHaveValue("Mi título pendiente");
+  await expect(tarjeta(ella, "Título de administración")).toBeVisible();
+  expect(consulta(`select titulo from desarrollo.tareas where id = ${id}`)).toBe(
+    "Título de administración",
+  );
+  await captura(ella, "UAT-46", "-d-conflicto");
+  await d2.getByRole("button", { name: "Cancelar" }).click();
+  await ella.keyboard.press("Escape");
+
+  // La administración edita la de otra persona en desarrollo; quien la propuso ya no puede, ni ve el botón.
+  const t2 = "Cambiar el orden de los contratos";
+  const t2Nuevo = "Ordenar los contratos por fecha de fin";
+  const id2 = await alta(ella, t2, "Quiero ordenarlos.");
+  const salto = await api(admin, "POST", `/tareas/${id2}/recolocar`, {
+    de: "backlog",
+    a: "desarrollo",
+  });
+  expect(salto.estado).toBe(200);
+  for (const p of [admin, ella]) await p.reload();
+  const panelAdmin = await abrirDetalle(admin, t2);
+  await expect(panelAdmin).toContainText("Para descartarla desde esta columna, use «Mover a…».");
+  await boton(panelAdmin).click();
+  const d3 = dialogoEditar(admin);
+  await d3.getByLabel("Título").fill(t2Nuevo);
+  await captura(admin, "UAT-46", "-e-administracion");
+  await d3.getByRole("button", { name: "Guardar los cambios" }).click();
+  await expect(d3).toBeHidden();
+  await expect(
+    columna(admin, "En desarrollo").getByRole("article", { name: t2Nuevo }),
+  ).toBeVisible();
+  await admin.keyboard.press("Escape");
+  await ella.reload();
+  const panelElla = await abrirDetalle(ella, t2Nuevo);
+  await expect(boton(panelElla)).toHaveCount(0);
+  const guardada = guardado(id2);
+  const fuera = await api(ella, "PUT", `/tareas/${id2}`, {
+    titulo: "Otro",
+    descripcion: "Quiero ordenarlos.",
+    pantalla: "",
+    antes: { titulo: t2Nuevo, descripcion: "Quiero ordenarlos.", pantalla: "" },
+  });
+  expect([fuera.estado, fuera.cuerpo.error]).toEqual([
+    409,
+    "La tarea ya está en «En desarrollo»: ya no se puede editar, pero puede añadir un comentario.",
+  ]);
+  expect(guardado(id2)).toBe(guardada);
+  await ella.keyboard.press("Escape");
+
+  // En una columna final, ni siquiera la administración.
+  await api(admin, "POST", `/tareas/${id2}/recolocar`, { de: "desarrollo", a: "descartada" });
+  await admin.reload();
+  await admin.getByRole("button", { name: /^Descartadas: / }).click();
+  const panelFinal = await abrirDetalle(admin, t2Nuevo);
+  await expect(boton(panelFinal)).toHaveCount(0);
+  const final = await api(admin, "PUT", `/tareas/${id2}`, {
+    titulo: "Otro",
+    descripcion: "Quiero ordenarlos.",
+    pantalla: "",
+    antes: { titulo: t2Nuevo, descripcion: "Quiero ordenarlos.", pantalla: "" },
+  });
+  expect([final.estado, final.cuerpo.error]).toEqual([
+    409,
+    "La tarea está en «Descartadas»: ya no se puede editar.",
+  ]);
+  await admin.keyboard.press("Escape");
+
+  // En el móvil: el cuadro y el historial, con un texto largo, caben sin desbordar.
+  const t3 = "Revisar el aviso de contratos vencidos";
+  const larga = Array.from(
+    { length: 130 },
+    (_, i) => `Línea ${i + 1} de una descripción larga.`,
+  ).join("\n");
+  const id3 = await alta(ella, t3, larga, "Avisos");
+  const movil = await entrarMovil(browser, "tramitadora");
+  await movil.getByLabel("Buscar tareas").fill(t3);
+  await expect(movil.locator(".kc")).toHaveCount(1);
+  const cabe = async (l: Locator) => {
+    const c = await l.boundingBox();
+    expect(c && c.x >= 0 && c.x + c.width <= 390).toBe(true);
+  };
+  const sinDesbordar = async () =>
+    expect(await movil.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      390,
+    );
+  const panelMovil = await abrirDetalle(movil, t3);
+  await boton(panelMovil).click();
+  const dMovil = dialogoEditar(movil);
+  await cabe(dMovil);
+  await cabe(dMovil.getByLabel("Descripción"));
+  await cabe(dMovil.getByRole("button", { name: "Guardar los cambios" }));
+  await sinDesbordar();
+  await captura(movil, "UAT-46", "-f-movil-dialogo");
+  await dMovil.getByLabel("Título").fill(`${t3} de este mes`);
+  await dMovil.getByLabel("Descripción").fill("Una descripción más corta.");
+  await dMovil.getByRole("button", { name: "Guardar los cambios" }).click();
+  await expect(dMovil).toBeHidden();
+  const panelMovil2 = movil.getByRole("dialog", { name: `${t3} de este mes` });
+  const filaMovil = await historial(panelMovil2);
+  const previoMovil = filaMovil.locator(".tl-prev");
+  await expect(previoMovil).toContainText(`Título anterior: ${t3}`);
+  await filaMovil.scrollIntoViewIfNeeded();
+  await cabe(previoMovil);
+  await sinDesbordar();
+  expect(
+    consulta(
+      `select count(*) from desarrollo.movimientos where tarea_id = ${id3} and tipo = 'editar'`,
+    ),
+  ).toBe("1");
+  // Un texto largo se pliega: la caja se desplaza y el final del texto sigue ahí, entero.
+  expect(await previoMovil.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true);
+  expect(await previoMovil.evaluate((e) => e.textContent)).toContain(
+    "Línea 130 de una descripción larga.",
+  );
+  await expect(movil.getByText("Propuesta actualizada.")).toBeHidden({ timeout: 20_000 });
+  await filaMovil.evaluate((e) => e.scrollIntoView({ block: "start" }));
+  await captura(movil, "UAT-46", "-g-movil-historial");
 });

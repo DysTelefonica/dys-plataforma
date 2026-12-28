@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { lazy, Suspense } from "react";
 import { Catalogo } from "./catalogo";
 import { ResultadosCatalogo } from "./catalogo-resultados";
 import type { RutaCatalogo } from "./catalogo-ruta";
@@ -6,15 +7,22 @@ import { api } from "./cliente";
 import { Proveedor } from "./contexto";
 import { mensajeDe } from "./errores";
 import { Marco } from "./marco";
+import { rutaDePantalla } from "./rutas";
 import { Tablero } from "./tablero";
 
-/** Lo que pide la dirección: el catálogo de funciones (`leerRuta`) o el tablero de una sola aplicación. */
+const PaginaAyuda = lazy(() =>
+  import("./PaginaAyuda").then((modulo) => ({ default: modulo.PaginaAyuda })),
+);
+
+/** Lo que pide la dirección: la ayuda, el catálogo de funciones (`leerRuta`) o el tablero de una sola aplicación. */
 export function App({
   catalogo = null,
   aplicacion = null,
+  ayuda = false,
 }: {
   catalogo?: RutaCatalogo | null;
   aplicacion?: string | null;
+  ayuda?: boolean;
 }) {
   const consulta = useQuery({
     queryKey: ["me"],
@@ -27,7 +35,11 @@ export function App({
       <a className="skip" href="#main">
         Saltar al contenido
       </a>
-      <Marco me={consulta.data} catalogo={catalogo !== null}>
+      <Marco
+        me={consulta.data}
+        catalogo={catalogo !== null}
+        ruta={rutaDePantalla({ ayuda, catalogo, aplicacion })}
+      >
         {consulta.isPending ? (
           <p className="sub" role="status">
             Cargando…
@@ -41,6 +53,17 @@ export function App({
               Reintentar
             </button>
           </div>
+        ) : ayuda ? (
+          // La ayuda la lee cualquiera que entre, tenga o no papel en el tablero.
+          <Suspense
+            fallback={
+              <p className="sub" role="status">
+                Cargando ayuda…
+              </p>
+            }
+          >
+            <PaginaAyuda me={consulta.data} />
+          </Suspense>
         ) : catalogo ? (
           // Antes de mirar el papel en el tablero: el catálogo lo responde cualquiera que entre en la aplicación.
           catalogo.clave && catalogo.resultados ? (

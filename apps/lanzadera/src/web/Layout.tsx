@@ -8,6 +8,7 @@ import { Banner } from "./Banner";
 import { Cabecera } from "./Cabecera";
 import { DialogoSalida, type Salida } from "./DialogoSalida";
 import { Lateral } from "./Lateral";
+import { useLecturasReales } from "./lecturas";
 
 /** Marco, banner y diálogo de salida mientras hay suplantación; cabecera y lateral de quien se ve. */
 export function Layout({ me, children }: { me: Me; children: ReactNode }) {
@@ -16,6 +17,7 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
     queryKey: ["resumen", me.usuario.id],
     queryFn: fetchResumen,
   });
+  const { lecturas } = useLecturasReales(me);
   // Una vez por persona vista: al empezar o terminar una suplantación se vuelve a pedir, sin guardar la anterior.
   const { data: servicios = SIN_SERVICIOS } = useQuery({
     queryKey: ["servicios-comunes", me.usuario.id],
@@ -39,7 +41,8 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
       </a>
       {me.entornoPruebas && (
         <p className="pruebas" role="note">
-          <b>Entorno de pruebas.</b> Los datos de las tarjetas son de demostración.
+          <b>Entorno de pruebas.</b> Los datos de las tarjetas marcadas «Ejemplo» son de
+          demostración.
         </p>
       )}
       {suplantacion && (
@@ -65,7 +68,7 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
         <>
           <Cabecera me={me} servicios={servicios} />
           <div className="shell">
-            <Lateral me={me} resumen={resumen} servicios={servicios} />
+            <Lateral me={me} resumen={resumen} lecturas={lecturas} servicios={servicios} />
             <main id="main">{children}</main>
           </div>
         </>

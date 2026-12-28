@@ -30,7 +30,13 @@ import {
   personaRegistradaSchema,
   type ValoresLegacy,
 } from "../shared/personas";
-import { type Resumen, resumenSchema } from "../shared/resumen";
+import {
+  PLAZO_RESUMEN_REAL_MS,
+  type Resumen,
+  type ResumenReal,
+  resumenRealSchema,
+  resumenSchema,
+} from "../shared/resumen";
 import { CABECERA_DE_FONDO } from "../shared/sesion";
 import {
   type Avisos,
@@ -78,8 +84,21 @@ export async function fetchMe(): Promise<Me | null> {
   }
 }
 
+/** Los números de ejemplo del servidor: se piden de fondo, como todo lo que carga el inicio sin que nadie haga nada. */
 export async function fetchResumen(): Promise<Resumen> {
-  return resumenSchema.parse(await (await enviar("/api/resumen")).json());
+  return resumenSchema.parse(await (await enviar("/api/resumen", DE_FONDO)).json());
+}
+
+/**
+ * Los totales reales de una aplicación, que contesta el navegador y no el servidor de la Lanzadera. De fondo, sin
+ * consulta y con un plazo: pasado, la lectura falla. Cualquier respuesta que no sea la esperada también.
+ */
+export async function fetchResumenReal(
+  ruta: string,
+  plazoMs = PLAZO_RESUMEN_REAL_MS,
+): Promise<ResumenReal> {
+  const res = await enviar(ruta, { ...DE_FONDO, signal: AbortSignal.timeout(plazoMs) });
+  return resumenRealSchema.parse(await res.json());
 }
 
 export async function iniciarSesion(email: string, password: string): Promise<void> {

@@ -126,6 +126,29 @@ button.nv {
   background: var(--red);
   color: #fff;
 }
+/* Número de ejemplo: borde discontinuo y el texto «Ej.»; no se distingue solo por el color. */
+.nb.ej {
+  background: #fff;
+  color: #38465f;
+  border: 1px dashed #8a97b1;
+  padding: 0 7px;
+  font-weight: 600;
+}
+.nb.ej.u {
+  color: #8f1d1d;
+  border-color: var(--red);
+}
+/* Leyendo: hueco con el ancho de un número. */
+.nb.ca {
+  background: #f1f4fa;
+  color: var(--muted);
+}
+.legend .nb.ej {
+  margin-left: 0;
+  min-width: 0;
+  padding: 0 6px;
+  font-size: 11px;
+}
 .nb.na {
   background: #fff;
   color: #6b3a00;
@@ -196,6 +219,11 @@ button.nv {
   gap: 12px;
   margin-bottom: 18px;
 }
+/* El saludo ocupa todo el ancho: su caja no depende de lo largo que sea el texto de debajo. */
+.hello > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 .hello h1 {
   font-size: 24px;
   line-height: 1.15;
@@ -208,6 +236,10 @@ button.nv {
 }
 .hello p b {
   color: var(--ink);
+}
+/* La frase del total reserva su sitio mientras se lee, para que las tarjetas no bajen al llegar. */
+.hello p.frase.carga {
+  visibility: hidden;
 }
 .warn-txt {
   color: var(--amb);
@@ -344,6 +376,18 @@ button.nv {
 .lbl {
   color: var(--muted);
   font-weight: 600;
+}
+.tile .sub.det {
+  min-height: 2lh;
+}
+.badge.ej {
+  background: #fff;
+  color: #38465f;
+  border: 1px dashed #8a97b1;
+  font-weight: 600;
+}
+.big.sin {
+  color: #8a97b1;
 }
 .tile .sub {
   margin: 0;

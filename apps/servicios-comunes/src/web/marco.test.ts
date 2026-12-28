@@ -12,6 +12,7 @@ import tarjeta from "./tarjeta.tsx?raw";
 
 const TABLERO = "/desarrollo/";
 const CATALOGO = "/desarrollo/catalogo";
+const AYUDA = "/desarrollo/ayuda";
 const VOLVER = '<a href="/">Volver a la Lanzadera</a>';
 
 const BASE: Me = {
@@ -48,9 +49,10 @@ type Datos = {
   /** `undefined`: todavía no ha llegado; `null`: no contesta. */
   marco?: DatosMarco | null;
   catalogo?: RutaCatalogo | null;
+  ayuda?: boolean;
 };
 
-function crear({ me = BASE, catalogos, marco, catalogo = null }: Datos) {
+function crear({ me = BASE, catalogos, marco, catalogo = null, ayuda = false }: Datos) {
   const cliente = new QueryClient();
   cliente.setQueryData(["me"], me);
   cliente.setQueryData(["tareas"], []);
@@ -58,7 +60,11 @@ function crear({ me = BASE, catalogos, marco, catalogo = null }: Datos) {
   if (marco !== undefined) cliente.setQueryData(claveMarco(me), marco);
   // React separa los textos contiguos con comentarios.
   const html = renderToString(
-    createElement(QueryClientProvider, { client: cliente }, createElement(App, { catalogo })),
+    createElement(
+      QueryClientProvider,
+      { client: cliente },
+      createElement(App, { catalogo, ayuda }),
+    ),
   ).replaceAll("<!-- -->", "");
   return { html, cliente };
 }
@@ -78,11 +84,21 @@ function secciones(html: string) {
 
 describe("el menú lateral: solo las secciones de esta aplicación", () => {
   it.each([
-    ["el administrador general", ADMIN, [], ["Tareas"]],
-    ["quien tramita una aplicación", TRAMITA, [], ["Tareas"]],
-    ["quien tramita y tiene catálogo", TRAMITA, CATALOGOS, ["Tareas", "Catálogo de funciones"]],
-    ["el administrador con catálogo", ADMIN, CATALOGOS, ["Tareas", "Catálogo de funciones"]],
-    ["quien solo responde el catálogo", SIN_PAPEL, CATALOGOS, ["Catálogo de funciones"]],
+    ["el administrador general", ADMIN, [], ["Tareas", "Ayuda"]],
+    ["quien tramita una aplicación", TRAMITA, [], ["Tareas", "Ayuda"]],
+    [
+      "quien tramita y tiene catálogo",
+      TRAMITA,
+      CATALOGOS,
+      ["Tareas", "Catálogo de funciones", "Ayuda"],
+    ],
+    [
+      "el administrador con catálogo",
+      ADMIN,
+      CATALOGOS,
+      ["Tareas", "Catálogo de funciones", "Ayuda"],
+    ],
+    ["quien solo responde el catálogo", SIN_PAPEL, CATALOGOS, ["Catálogo de funciones", "Ayuda"]],
   ] as const)("%s ve %j", (_quien, me, catalogos, esperadas) => {
     const html = pintar({ me, catalogos: [...catalogos], marco: MARCO });
     expect(secciones(html).map((s) => s.texto)).toEqual(esperadas);
@@ -91,31 +107,32 @@ describe("el menú lateral: solo las secciones de esta aplicación", () => {
 
   it("las direcciones son las de siempre", () => {
     const html = pintar({ me: TRAMITA, catalogos: [...CATALOGOS], marco: MARCO });
-    expect(secciones(html).map((s) => s.href)).toEqual([TABLERO, CATALOGO]);
+    expect(secciones(html).map((s) => s.href)).toEqual([TABLERO, CATALOGO, AYUDA]);
   });
 
-  it("quien no tiene papel ni catálogo no ve ninguna sección, solo que no hay acceso", () => {
+  it("quien no tiene papel ni catálogo solo ve la ayuda, y que no hay acceso", () => {
     const html = pintar({ me: SIN_PAPEL, catalogos: [], marco: MARCO });
-    expect(secciones(html)).toEqual([]);
-    expect(html).not.toContain('class="side"');
+    expect(secciones(html).map((s) => s.texto)).toEqual(["Ayuda"]);
     expect(html).toContain("Sin acceso a las tareas de desarrollo");
   });
 
   it("mientras no llega la lista de catálogos, no se enseña esa sección", () => {
     const html = pintar({ me: TRAMITA, marco: MARCO });
-    expect(secciones(html).map((s) => s.texto)).toEqual(["Tareas"]);
+    expect(secciones(html).map((s) => s.texto)).toEqual(["Tareas", "Ayuda"]);
   });
 
   it("marca la sección que está abierta", () => {
     const tablero = pintar({ me: TRAMITA, catalogos: [...CATALOGOS], marco: MARCO });
-    expect(secciones(tablero).map((s) => s.actual)).toEqual([true, false]);
+    expect(secciones(tablero).map((s) => s.actual)).toEqual([true, false, false]);
     const catalogo = pintar({
       me: TRAMITA,
       catalogos: [...CATALOGOS],
       marco: MARCO,
       catalogo: { clave: null, resultados: false },
     });
-    expect(secciones(catalogo).map((s) => s.actual)).toEqual([false, true]);
+    expect(secciones(catalogo).map((s) => s.actual)).toEqual([false, true, false]);
+    const ayuda = pintar({ me: TRAMITA, catalogos: [...CATALOGOS], marco: MARCO, ayuda: true });
+    expect(secciones(ayuda).map((s) => s.actual)).toEqual([false, false, true]);
   });
 
   it("los resultados no son una sección: siguen detrás de su botón, dentro del catálogo", () => {
@@ -125,12 +142,25 @@ describe("el menú lateral: solo las secciones de esta aplicación", () => {
       marco: MARCO,
       catalogo: { clave: "nc", resultados: true },
     });
-    expect(secciones(html).map((s) => s.texto)).toEqual(["Tareas", "Catálogo de funciones"]);
-    expect(secciones(html).map((s) => s.actual)).toEqual([false, true]);
+    expect(secciones(html).map((s) => s.texto)).toEqual([
+      "Tareas",
+      "Catálogo de funciones",
+      "Ayuda",
+    ]);
+    expect(secciones(html).map((s) => s.actual)).toEqual([false, true, false]);
   });
 });
 
 describe("la cabecera y el botón de aplicaciones", () => {
+  it("lleva el botón de la ayuda de la pantalla, también quien no tiene papel en el tablero", () => {
+    for (const me of [ADMIN, TRAMITA, SIN_PAPEL]) {
+      const html = pintar({ me, catalogos: [], marco: MARCO });
+      expect(/<header class="top">.*?<\/header>/.exec(html)?.[0]).toContain(
+        "Ayuda de esta pantalla",
+      );
+    }
+  });
+
   it("con las aplicaciones de la Lanzadera, el botón ocupa el sitio de la marca", () => {
     const html = pintar({ me: TRAMITA, catalogos: [], marco: MARCO });
     expect(html).toContain('<header class="top"><div class="cambio-app"><button class="cambio"');
@@ -148,7 +178,11 @@ describe("la cabecera y el botón de aplicaciones", () => {
     expect(html).toContain('<a class="brand" href="/desarrollo/" aria-label="Desarrollo, inicio">');
     expect(html).toContain(`<nav aria-label="Lanzadera">${VOLVER}</nav>`);
     expect(html).not.toContain('class="cambio"');
-    expect(secciones(html).map((s) => s.texto)).toEqual(["Tareas", "Catálogo de funciones"]);
+    expect(secciones(html).map((s) => s.texto)).toEqual([
+      "Tareas",
+      "Catálogo de funciones",
+      "Ayuda",
+    ]);
     // Ni en la cabecera ni en la página hay aviso de que la Lanzadera no contesta.
     expect(/<header class="top">.*?<\/header>/.exec(html)?.[0]).not.toContain("alert");
     expect(html).not.toContain("No se ha podido");
@@ -234,7 +268,7 @@ describe("durante una suplantación", () => {
     const html = pintar({ me: vista("ver"), catalogos: [], marco: marcoVisto });
     expect(html).toContain('class="cambio"');
     expect(html).toContain("Persona Prueba02");
-    expect(secciones(html).map((s) => s.texto)).toEqual(["Tareas"]);
+    expect(secciones(html).map((s) => s.texto)).toEqual(["Tareas", "Ayuda"]);
     // Sin saber a quién se ve, no hay aplicaciones que enseñar, pero sí «Volver a la Lanzadera».
     expect(pintar({ me: vista("ver"), catalogos: [], marco: null })).toContain(VOLVER);
   });
