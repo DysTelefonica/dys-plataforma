@@ -109,15 +109,15 @@ describe("buscar no conformidad", () => {
     expect(html).not.toMatch(/detectad/i);
   });
 
-  it("lo que aún no está dice «Próximamente», y un técnico no tiene «Nueva»", () => {
+  it("los dos ficheros se pueden pedir siempre, y un técnico no tiene «Nueva»", () => {
     const acciones = (me: Me) =>
       [
         ...contenido(pintar("/proyecto", { me })).matchAll(
-          /<button[^>]*aria-disabled="true"[^>]*>(.*?)<\/button>/g,
+          /<button[^>]*class="btn"[^>]*>(.*?)<\/button>/g,
         ),
       ].map(([, dentro = ""]) => dentro.replace(/<[^>]*>/g, ""));
     for (const me of [TECNICO, CALIDAD]) {
-      expect(acciones(me)).toEqual(["Informe Word Próximamente"]);
+      expect(acciones(me)).toEqual(expect.arrayContaining(["Exportar a Excel", "Informe Word"]));
       const nueva = contenido(pintar("/proyecto", { me })).includes('href="/nueva"');
       expect(nueva).toBe(me === CALIDAD);
     }

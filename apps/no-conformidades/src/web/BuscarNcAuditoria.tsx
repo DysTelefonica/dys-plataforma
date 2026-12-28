@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import {
   COLUMNAS_NC_AUDITORIA,
   type ColumnaNcAuditoria,
@@ -10,12 +10,12 @@ import {
   TITULOS_TIPO,
 } from "../shared/auditorias";
 import { ABIERTAS } from "../shared/nc-proyecto";
-import { fetchNcAuditoria, fetchOpcionesNcAuditoria } from "./api";
+import { fetchInforme, fetchNcAuditoria, fetchOpcionesNcAuditoria } from "./api";
 import { CabeceraOrdenable, Celda, Estado, type PropsTabla } from "./BuscarTabla";
 import { conNombre, conTitulo, definirBusqueda, ESTADO, fecha, SI_NO } from "./definir-busqueda";
+import { useInformeWord } from "./ExportarExcel";
 import { Icon } from "./Icon";
 import { ListaBusqueda } from "./ListaBusqueda";
-import { Proximamente } from "./Proximamente";
 
 const BUSQUEDA = definirBusqueda<ConsultaNcAuditoria, OpcionesNcAuditoria>({
   esquema: consultaNcAuditoriaSchema,
@@ -76,11 +76,22 @@ function Tabla({ filas, busqueda, ...orden }: PropsTabla<PaginaNcAuditoria["item
   );
 }
 
+const INICIAL = { estado: ABIERTAS } as const;
+
 /** «Buscar NC auditorías». */
 export function BuscarNcAuditoria({ caducada }: { caducada: boolean }) {
   const valores = useQuery({
     queryKey: ["opciones-nc-auditoria"],
     queryFn: ({ signal }) => fetchOpcionesNcAuditoria(signal),
+  });
+  const [params] = useSearchParams();
+  // Todas las del resultado, no solo la página que se ve.
+  const informe = useInformeWord(() => {
+    const { consulta } = BUSQUEDA.leer(params, INICIAL);
+    return fetchInforme(
+      "nc-auditoria",
+      BUSQUEDA.aPeticion({ ...consulta, page: undefined, size: undefined }),
+    );
   });
   return (
     <ListaBusqueda
@@ -88,16 +99,17 @@ export function BuscarNcAuditoria({ caducada }: { caducada: boolean }) {
       busqueda={BUSQUEDA}
       valores={valores}
       opciones={valores.data}
-      inicial={{ estado: ABIERTAS }}
+      inicial={INICIAL}
       clave="nc-auditoria"
       pedir={fetchNcAuditoria}
       Tabla={Tabla}
       // Al cambiar la auditoría se vacía el estado (Form_FormNCAuditoriaGestion.cls:13-16).
       alCambiar={(c) => ("auditoria" in c ? { ...c, estado: undefined } : c)}
       caducada={caducada}
-      acciones={() => (
+      avisos={informe.aviso}
+      acciones={(total) => (
         <>
-          <Proximamente texto="Informe Word" icono="file" />
+          {informe.boton(Boolean(total))}
           <Link className="btn" to="/nueva-nc-auditoria">
             <Icon nombre="plus" />
             Nueva

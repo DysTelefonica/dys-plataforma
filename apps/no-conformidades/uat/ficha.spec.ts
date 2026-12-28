@@ -94,12 +94,7 @@ test(titulo("FI03"), async ({ page: p, abrirConBase }) => {
   const deCalidad = await abrirConBase(CALIDAD);
   await p.goto(`${deCalidad.url}/nc/proyecto/15`);
   await expect(p.getByText("Borrada. Motivo: Alta de prueba duplicada.")).toBeVisible();
-  await expect(botones).toHaveText([
-    "Historial",
-    "Informe Word Próximamente",
-    "Enviar por correo",
-    "Habilitar",
-  ]);
+  await expect(botones).toHaveText(["Historial", "Informe Word", "Enviar por correo", "Habilitar"]);
   await captura(p, "FI03", "-a-calidad");
 
   const deTecnico = await abrirConBase(TECNICO);
@@ -108,7 +103,7 @@ test(titulo("FI03"), async ({ page: p, abrirConBase }) => {
   expect(await (await respuesta).text()).not.toContain("duplicada");
   await expect(codigo(p, "NC0015")).toBeVisible();
   await expect(p.getByText("Motivo:")).toHaveCount(0);
-  await expect(botones).toHaveText(["Informe Word Próximamente"]);
+  await expect(botones).toHaveText(["Informe Word"]);
   await captura(p, "FI03", "-b-tecnico");
 });
 

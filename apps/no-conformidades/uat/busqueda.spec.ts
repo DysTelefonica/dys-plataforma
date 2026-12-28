@@ -64,9 +64,7 @@ test(titulo("BU01"), async ({ page: p, abrirConBase }) => {
       "NC0016",
       "NC0004",
     ]);
-    await expect(p.locator('main button[aria-disabled="true"]')).toHaveText([
-      "Informe Word Próximamente",
-    ]);
+    await expect(p.locator("main .ph").getByRole("button")).toContainText(["Informe Word"]);
     await expect(p.locator("main .ph").getByRole("link", { name: "Nueva" })).toHaveAttribute(
       "href",
       "/nc/nueva",

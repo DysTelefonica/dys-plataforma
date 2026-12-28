@@ -8,6 +8,7 @@ import entrada from "./datos/casos-entrada.json" with { type: "json" };
 import escribirAuditorias from "./datos/casos-escribir-auditorias.json" with { type: "json" };
 import ficha from "./datos/casos-ficha.json" with { type: "json" };
 import indicadores from "./datos/casos-indicadores.json" with { type: "json" };
+import informes from "./datos/casos-informes.json" with { type: "json" };
 import marco from "./datos/casos-marco.json" with { type: "json" };
 import menu from "./datos/casos-menu.json" with { type: "json" };
 import seguimiento from "./datos/casos-seguimiento.json" with { type: "json" };
@@ -31,4 +32,5 @@ export const CASOS = [
   ...escribirAuditorias,
   ...tipos,
   ...indicadores,
+  ...informes,
 ];

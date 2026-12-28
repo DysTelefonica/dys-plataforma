@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { textoDetectadoPor } from "../shared/alta-proyecto";
 import type { FichaNc } from "../shared/ficha-proyecto";
 import type { Me } from "../shared/me";
-import { fetchFichaNc } from "./api";
+import { fetchFichaNc, fetchInforme } from "./api";
 import { BorrarNc } from "./BorrarNc";
 import { Estado } from "./BuscarTabla";
 import { fecha } from "./definir-busqueda";
@@ -12,6 +12,7 @@ import { EdicionDocumentos } from "./EdicionDocumentos";
 import { EdicionEficacia } from "./EdicionEficacia";
 import { EdicionNotas } from "./EdicionNotas";
 import { EnviarCorreo } from "./EnviarCorreo";
+import { useInformeWord } from "./ExportarExcel";
 import { FichaEditable, PestanasFicha } from "./FichaEditable";
 import {
   Borrada,
@@ -22,7 +23,6 @@ import {
   useHistorial,
 } from "./FichaPartes";
 import { HechoAlLlegar } from "./Hecho";
-import { Proximamente } from "./Proximamente";
 import { VerPagina } from "./VerPagina";
 
 function General({ general: g }: { general: FichaNc["general"] }) {
@@ -60,6 +60,7 @@ function General({ general: g }: { general: FichaNc["general"] }) {
 function Contenido({ nc, me, editando }: { nc: FichaNc; me: Me; editando: boolean }) {
   const tecnico = me.rol === "tecnico";
   const { boton, historial } = useHistorial("nc-proyecto", nc.id);
+  const informe = useInformeWord(() => fetchInforme(`nc-proyecto/${nc.id}`));
   const { state } = useLocation();
   const navegar = useNavigate();
   const ruta = `/proyecto/${nc.id}`;
@@ -121,7 +122,7 @@ function Contenido({ nc, me, editando }: { nc: FichaNc; me: Me; editando: boolea
         {!editando && (
           <div className="acciones">
             {!tecnico && boton}
-            <Proximamente texto="Informe Word" icono="file" />
+            {informe.boton()}
             <VerPagina />
             {!tecnico && <EnviarCorreo />}
             {!tecnico && !borrada && (
@@ -142,6 +143,7 @@ function Contenido({ nc, me, editando }: { nc: FichaNc; me: Me; editando: boolea
           </div>
         )}
       </div>
+      {!editando && informe.aviso}
       {!editando && <p className="entradilla">{nc.general.descripcion}</p>}
       {original && !editando && (
         <div className="note amb">
