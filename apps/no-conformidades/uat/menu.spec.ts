@@ -249,6 +249,125 @@ test(titulo("MU15"), async ({ page: p, abrir }) => {
   }
 });
 
+/**
+ * La cabecera cabe en `ancho`: la página no se ensancha y cada control se ve entero, sin pisar a otro y, los botones, con
+ * 40 px o más de lado.
+ */
+async function cabeceraCabe(p: Page, ancho: number) {
+  const cajas: { nombre: string; x: number; y: number; w: number; h: number; boton: boolean }[] =
+    [];
+  for (const c of await p.locator("header.top").locator("button:visible, a:visible").all()) {
+    const caja = await c.boundingBox();
+    const nombre = ((await c.getAttribute("title")) ?? (await c.textContent()) ?? "")
+      .trim()
+      .slice(0, 30);
+    if (!caja) throw new Error(`Sin caja: ${nombre}`);
+    cajas.push({
+      nombre,
+      x: Math.round(caja.x),
+      y: Math.round(caja.y),
+      w: Math.round(caja.width),
+      h: Math.round(caja.height),
+      boton: (await c.evaluate((e) => e.tagName)) === "BUTTON",
+    });
+  }
+  const detalle = JSON.stringify(
+    cajas.map((c) => `${c.nombre} x=${c.x}..${c.x + c.w} y=${c.y} h=${c.h}`),
+  );
+  expect(
+    await p.evaluate(() => document.documentElement.scrollWidth),
+    `página a ${ancho}: ${detalle}`,
+  ).toBeLessThanOrEqual(ancho);
+  for (const [i, c] of cajas.entries()) {
+    expect(c.x, `${c.nombre} a ${ancho}: ${detalle}`).toBeGreaterThanOrEqual(0);
+    expect(c.x + c.w, `${c.nombre} a ${ancho}: ${detalle}`).toBeLessThanOrEqual(ancho);
+    if (c.boton) expect(Math.min(c.w, c.h), `${c.nombre} a ${ancho}`).toBeGreaterThanOrEqual(40);
+    for (const otro of cajas.slice(i + 1)) {
+      const separados =
+        c.x + c.w <= otro.x ||
+        otro.x + otro.w <= c.x ||
+        c.y + c.h <= otro.y ||
+        otro.y + otro.h <= c.y;
+      expect(separados, `${c.nombre} pisa a ${otro.nombre} a ${ancho}: ${detalle}`).toBe(true);
+    }
+  }
+}
+
+/** El botón de ayuda y su panel, con la ayuda cerrada y abierta, a cada ancho. */
+async function ayudaCabe(p: Page, anchos: readonly number[]) {
+  const boton = p.locator("header.top").getByRole("button", { name: "Ayuda de esta pantalla" });
+  const panel = p.locator("#panel-ayuda-contextual");
+  for (const ancho of anchos) {
+    await p.setViewportSize({ width: ancho, height: 740 });
+    await expect(boton).toHaveAttribute("aria-expanded", "false");
+    await cabeceraCabe(p, ancho);
+    await captura(p, "MU16", `-c-ayuda-${ancho}-cerrada`);
+    // Con el teclado: se abre desde el botón y Escape, con el foco dentro, lo devuelve al botón.
+    await boton.focus();
+    await p.keyboard.press("Enter");
+    await expect(panel).toBeVisible();
+    await cabeceraCabe(p, ancho);
+    const caja = await panel.boundingBox();
+    expect(caja?.x, `panel a ${ancho}`).toBeGreaterThanOrEqual(0);
+    expect((caja?.x ?? 0) + (caja?.width ?? 0), `panel a ${ancho}`).toBeLessThanOrEqual(ancho);
+    for (const c of await panel.locator("button:visible").all()) {
+      const b = await c.boundingBox();
+      expect(b?.x, `${await c.textContent()} a ${ancho}`).toBeGreaterThanOrEqual(0);
+      expect(
+        (b?.x ?? 0) + (b?.width ?? 0),
+        `${await c.textContent()} a ${ancho}`,
+      ).toBeLessThanOrEqual(ancho);
+      expect(
+        Math.min(b?.width ?? 0, b?.height ?? 0),
+        `${await c.textContent()} a ${ancho}`,
+      ).toBeGreaterThanOrEqual(40);
+    }
+    // Letra blanca sobre azul: la cabecera da su color a los enlaces que lleva dentro, y el panel cuelga de ella.
+    await expect(panel.getByRole("link", { name: "Abrir Centro de Ayuda completo" })).toHaveCSS(
+      "color",
+      "rgb(255, 255, 255)",
+    );
+    await captura(p, "MU16", `-c-ayuda-${ancho}-abierta`);
+    await p.keyboard.press("Tab");
+    await expect(panel.locator(":focus")).toHaveCount(1);
+    await p.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    await expect(boton).toBeFocused();
+  }
+}
+
+/** Con un diálogo modal abierto, «?» no abre la ayuda y Escape lo cierra a él sin tocar el panel. */
+async function ayudaConDialogo(p: Page) {
+  const boton = p.locator("header.top").getByRole("button", { name: "Ayuda de esta pantalla" });
+  const panel = p.locator("#panel-ayuda-contextual");
+  const dialogo = p.locator("dialog#dialogo-prueba");
+  // Ninguna pantalla de esta aplicación abre un diálogo sin la base de datos: se abre uno modal en la página.
+  const abrirDialogo = () =>
+    p.evaluate(() => {
+      document.querySelector("dialog#dialogo-prueba")?.remove();
+      const d = document.createElement("dialog");
+      d.id = "dialogo-prueba";
+      d.innerHTML = '<button type="button">Aceptar</button>';
+      document.body.append(d);
+      d.showModal();
+    });
+  await abrirDialogo();
+  await p.keyboard.press("?");
+  await expect(panel).toHaveCount(0);
+  await p.keyboard.press("Escape");
+  await expect(dialogo).not.toHaveAttribute("open", "");
+  await expect(panel).toHaveCount(0);
+  await p.keyboard.press("?");
+  await expect(panel).toBeVisible();
+  await abrirDialogo();
+  await p.keyboard.press("Escape");
+  await expect(dialogo).not.toHaveAttribute("open", "");
+  await expect(panel).toBeVisible();
+  await expect(boton).toHaveAttribute("aria-expanded", "true");
+  await p.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+}
+
 test(titulo("MU16"), async ({ page: p, abrir }) => {
   await p.setViewportSize({ width: 360, height: 740 });
   const puerta = await abrir(PASES.calidad);
@@ -262,6 +381,10 @@ test(titulo("MU16"), async ({ page: p, abrir }) => {
   }
   await captura(p, "MU16", "-b-listas-desplazadas");
   expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  // Y la ayuda de la cabecera, a 360 y 390 (y a ordenador, para la captura).
+  await ayudaCabe(p, [360, 390, 1280]);
+  await ayudaConDialogo(p);
+  await p.setViewportSize({ width: 360, height: 740 });
   await llegaA(p, enlace(p, "Mejoras y propuestas"), puerta, "/desarrollo/tareas/nc");
 });
 

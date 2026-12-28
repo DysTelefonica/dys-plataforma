@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   type ArticuloAyuda,
+  accionTecladoAyuda,
   articulosContextuales,
   ETIQUETAS_CATEGORIA,
   filtrarPorRol,
+  hayDialogoModalAbierto,
+  TEXTO_SIN_GUIAS_PANTALLA,
 } from "./ayuda";
 import { type Enlace, enlaceHtml } from "./enlace";
 import { TRAZOS_COMUNES, Trazo } from "./Icon";
@@ -39,6 +42,14 @@ export function AyudaDrawer<Rol extends string = string>({
   const [activoId, setActivoId] = useState<string | null>(null);
   const [fallidas, setFallidas] = useState<ReadonlySet<string>>(() => new Set());
   const contenedor = useRef<HTMLDivElement>(null);
+  const botonAbrir = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
+
+  // Cierra el panel; si el foco estaba dentro, lo devuelve al botón que lo abrió antes de que el panel desaparezca.
+  const cerrar = useCallback(() => {
+    if (panel.current?.contains(document.activeElement)) botonAbrir.current?.focus();
+    setAbierto(false);
+  }, []);
 
   const marcarFallida = (src: string) => {
     setFallidas((actual) => {
@@ -68,25 +79,34 @@ export function AyudaDrawer<Rol extends string = string>({
     setAbierto(false);
   }, [rutaActual]);
 
-  // Atajo "?" fuera de campos editables para abrir/cerrar; Escape cierra siempre.
+  // Atajo "?" fuera de campos editables para abrir/cerrar; Escape cierra el panel abierto.
+  // Con un diálogo modal abierto no se hace nada: Escape es del diálogo.
   useEffect(() => {
     const alPulsar = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") {
-        setAbierto(false);
-        return;
-      }
-      if (evento.key !== "?" || evento.ctrlKey || evento.metaKey || evento.altKey) return;
       const activo = document.activeElement as HTMLElement | null;
-      const etiqueta = activo?.tagName ?? "";
-      if (["INPUT", "TEXTAREA", "SELECT"].includes(etiqueta) || activo?.isContentEditable) {
+      const accion = accionTecladoAyuda({
+        tecla: evento.key,
+        ctrl: evento.ctrlKey,
+        meta: evento.metaKey,
+        alt: evento.altKey,
+        abierto,
+        campoEditable:
+          ["INPUT", "TEXTAREA", "SELECT"].includes(activo?.tagName ?? "") ||
+          activo?.isContentEditable === true,
+        modalAbierto: hayDialogoModalAbierto(document),
+      });
+      if (accion === null) return;
+      if (accion === "cerrar") {
+        cerrar();
         return;
       }
       evento.preventDefault();
-      setAbierto((actual) => !actual);
+      if (abierto) cerrar();
+      else setAbierto(true);
     };
     document.addEventListener("keydown", alPulsar);
     return () => document.removeEventListener("keydown", alPulsar);
-  }, []);
+  }, [abierto, cerrar]);
 
   useEffect(() => {
     if (!abierto) return;
@@ -101,6 +121,7 @@ export function AyudaDrawer<Rol extends string = string>({
     <div className="ayuda-wrap" ref={contenedor}>
       <button
         className="iconbtn"
+        ref={botonAbrir}
         type="button"
         aria-expanded={abierto}
         aria-controls="panel-ayuda-contextual"
@@ -112,6 +133,7 @@ export function AyudaDrawer<Rol extends string = string>({
       </button>
       {abierto && (
         <aside
+          ref={panel}
           className="ayuda-drawer"
           id="panel-ayuda-contextual"
           aria-label="Ayuda de esta pantalla"
@@ -130,7 +152,7 @@ export function AyudaDrawer<Rol extends string = string>({
             <button
               className="ayuda-cerrar"
               type="button"
-              onClick={() => setAbierto(false)}
+              onClick={cerrar}
               title="Cerrar ayuda (Escape)"
             >
               <Trazo d={TRAZOS_COMUNES.x} tam="sm" />
@@ -139,11 +161,7 @@ export function AyudaDrawer<Rol extends string = string>({
           </div>
 
           <div className="ayuda-drawer-cuerpo">
-            {esRespaldo && (
-              <p className="ayuda-respaldo">
-                No hay guías específicas para esta pantalla. Te mostramos los primeros pasos:
-              </p>
-            )}
+            {esRespaldo && <p className="ayuda-respaldo">{TEXTO_SIN_GUIAS_PANTALLA}</p>}
             {visibles.length === 0 ? (
               <p className="ayuda-respaldo">No hay guías disponibles para este perfil.</p>
             ) : (

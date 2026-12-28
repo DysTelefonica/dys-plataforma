@@ -1097,6 +1097,35 @@ a.apps-item:hover {
   color: var(--muted);
 }
 
+/*
+ * Con el botón de ayuda la cabecera lleva más controles de ancho fijo (ayuda, avisos, persona) y ni la marca ni el
+ * botón de cambiar de aplicación podían ceder: sumaban más que la pantalla y a 360 y 390 px la página se ensanchaba.
+ * Ahora el nombre de la marca cede con puntos suspensivos, la persona no se encoge por debajo de su avatar y, en
+ * estrecho, la cabecera y el botón de cambiar de aplicación pierden unos píxeles de hueco. Solo en las cabeceras con
+ * ayuda: las demás quedan como estaban.
+ */
+.top:has(.ayuda-wrap) .brand {
+  min-width: 0;
+}
+.top:has(.ayuda-wrap) .brand > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .top:has(.ayuda-wrap) {
+    gap: 6px;
+  }
+  .top:has(.ayuda-wrap) .cambio {
+    gap: 6px;
+    padding-right: 8px;
+  }
+  .top:has(.ayuda-wrap) .me {
+    flex: none;
+  }
+}
+
 /* Ayuda contextual (panel de cabecera) y Centro de Ayuda */
 .ayuda-wrap {
   position: relative;
@@ -1138,8 +1167,8 @@ a.apps-item:hover {
 .ayuda-cerrar {
   display: inline-grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   border-radius: 8px;
   border: 1px solid var(--line);
   background: var(--surface);
@@ -1215,7 +1244,8 @@ a.apps-item:hover {
   border-top: 1px solid var(--line);
   background: #f8fafd;
 }
-.ayuda-enlace-centro {
+/* Con el panel delante: cuelga de la cabecera, y el color que la aplicación da a `.top a` ganaría a esta clase sola. */
+.ayuda-drawer .ayuda-enlace-centro {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1227,7 +1257,7 @@ a.apps-item:hover {
   font-weight: 600;
   font-size: 13.5px;
 }
-.ayuda-enlace-centro:hover {
+.ayuda-drawer .ayuda-enlace-centro:hover {
   background: #084298;
 }
 

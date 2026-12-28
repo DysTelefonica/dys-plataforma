@@ -168,3 +168,76 @@ export function buscarArticulosAyuda<Rol extends string>(
   puntuados.sort((a, b) => b.puntuacion - a.puntuacion || a.indice - b.indice);
   return puntuados.map((p) => p.articulo);
 }
+
+/** Aviso del panel de ayuda cuando la pantalla no tiene guías propias. */
+export const TEXTO_SIN_GUIAS_PANTALLA =
+  "No hay guías específicas para esta pantalla. Le mostramos los primeros pasos:";
+
+const MESES = [
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "octubre",
+  "noviembre",
+  "diciembre",
+] as const;
+
+/**
+ * Muestra una fecha de novedad en castellano («diciembre de 2026», «1 de diciembre de 2026»).
+ * Solo interpreta `AAAA-MM` y `AAAA-MM-DD` reales, sin pasar por zonas horarias; cualquier otro
+ * valor se devuelve tal como llegó.
+ */
+export function formatearFechaNovedad(fecha: string): string {
+  const partes = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(fecha);
+  if (!partes) return fecha;
+  const anio = Number(partes[1]);
+  const mes = Number(partes[2]);
+  const nombreMes = MESES[mes - 1];
+  if (!nombreMes) return fecha;
+  if (partes[3] === undefined) return `${nombreMes} de ${anio}`;
+  const dia = Number(partes[3]);
+  const diasDelMes = new Date(Date.UTC(anio, mes, 0)).getUTCDate();
+  if (dia < 1 || dia > diasDelMes) return fecha;
+  return `${dia} de ${nombreMes} de ${anio}`;
+}
+
+/** Diálogos modales: un `<dialog>` abierto con `showModal()` o un elemento `role="dialog"` con `aria-modal="true"`. */
+const SELECTOR_DIALOGO_MODAL = 'dialog[open]:modal, [role="dialog"][aria-modal="true"]';
+
+/** Indica si hay un diálogo modal abierto bajo `raiz` (normalmente `document`). */
+export function hayDialogoModalAbierto(raiz: {
+  querySelector(selector: string): unknown;
+}): boolean {
+  return raiz.querySelector(SELECTOR_DIALOGO_MODAL) !== null;
+}
+
+/** Datos de una pulsación y del estado de la página relevantes para el atajo de ayuda. */
+export type EntradaTecladoAyuda = {
+  tecla: string;
+  ctrl: boolean;
+  meta: boolean;
+  alt: boolean;
+  /** El panel de ayuda está abierto. */
+  abierto: boolean;
+  /** El foco está en un campo de texto editable. */
+  campoEditable: boolean;
+  /** Hay un diálogo modal abierto. */
+  modalAbierto: boolean;
+};
+
+/**
+ * Decide qué hace el teclado con el panel de ayuda: `"alternar"` («?»), `"cerrar"` (Escape con el
+ * panel abierto) o `null` (nada). Con un diálogo modal abierto no hace nada: Escape es del diálogo.
+ */
+export function accionTecladoAyuda(entrada: EntradaTecladoAyuda): "alternar" | "cerrar" | null {
+  if (entrada.modalAbierto) return null;
+  if (entrada.tecla === "Escape") return entrada.abierto ? "cerrar" : null;
+  if (entrada.tecla !== "?" || entrada.ctrl || entrada.meta || entrada.alt) return null;
+  return entrada.campoEditable ? null : "alternar";
+}
