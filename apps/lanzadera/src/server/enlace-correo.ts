@@ -1,5 +1,6 @@
 import { type Kysely, sql } from "kysely";
 import type { CorreoLanzadera } from "./aviso-bloqueo.js";
+import { soloElCodigo } from "./codigo-postgres.js";
 import { encolarCorreo } from "./correos.js";
 import type { Database } from "./db.js";
 import { crearEnlace, direccionDelEnlace } from "./enlaces.js";
@@ -36,6 +37,16 @@ function cuerpoDelCorreo(nombre: string, enlace: string): string {
     "",
     "Un cordial saludo.",
   ].join("\r\n");
+}
+
+/** El envío falló y no se ha podido ni intentar de otro modo: del error solo queda el código de la base, si lo tiene. */
+export function anotarFalloDelEnlace(log: CorreoLanzadera["log"], error: unknown): void {
+  log.error(
+    "enlace_correo.fallo",
+    "Access link e-mail could not be queued",
+    undefined,
+    soloElCodigo(error),
+  );
 }
 
 export type EnvioDelEnlace =

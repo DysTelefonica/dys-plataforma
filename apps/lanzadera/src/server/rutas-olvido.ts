@@ -1,7 +1,11 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { type AuthDeps, crearLimiteIp, demasiadosIntentos } from "./auth.js";
-import { type ConfigEnlaceCorreo, enviarEnlacePorCorreo } from "./enlace-correo.js";
+import {
+  anotarFalloDelEnlace,
+  type ConfigEnlaceCorreo,
+  enviarEnlacePorCorreo,
+} from "./enlace-correo.js";
 
 /** Pedidos de enlace por dirección y ventana (la de los fallos de acceso, 15 minutos): su propio presupuesto. */
 export const MAX_OLVIDOS_IP = 20;
@@ -55,10 +59,8 @@ export function registrarOlvido(
     if (!entrada.success) return reply.code(400).send({ error: FALTA_CORREO });
 
     const trabajo = atender(entrada.data.email, momento)
-      // Solo el nombre del suceso: ni la dirección, ni el enlace, ni el error, que podría llevarlos.
-      .catch(() =>
-        correo.log.error("enlace_correo.fallo", "Access link e-mail could not be queued"),
-      )
+      // Del error solo el código de la base: ni la dirección, ni el enlace, ni el mensaje, que podría llevarlos.
+      .catch((error) => anotarFalloDelEnlace(correo.log, error))
       .finally(() => trabajos.delete(trabajo));
     trabajos.add(trabajo);
     return reply.code(202).header("Cache-Control", "no-store").send({ recibido: true });
