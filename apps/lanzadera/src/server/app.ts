@@ -136,7 +136,7 @@ export async function buildApp({
   const bloqueo = crearBloqueoPorDireccion();
   registrarAuth(app, deps, entorno, limite, bloqueo);
   registrarOlvido(app, deps, enlaceCorreo, trabajos);
-  registrarPersonas(app, deps, limite, bloqueo);
+  registrarPersonas(app, deps, limite, bloqueo, enlaceCorreo);
   registrarFicha(app, deps);
   registrarAplicacionesAdmin(app, deps);
   registrarContrasena(app, deps, limite, bloqueo);
