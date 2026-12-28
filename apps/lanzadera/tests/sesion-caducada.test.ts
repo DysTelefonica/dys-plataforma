@@ -6,6 +6,7 @@ const me = (id: number, suplantacion: Me["suplantacion"] = null): Me => ({
   ahora: "2030-03-01T10:00:00.000Z",
   usuario: { id, email: `p${id}@ejemplo.invalid`, nombre: `Persona ${id}`, cargo: "" },
   esAdmin: false,
+  tokens: false,
   entornoPruebas: true,
   aplicaciones: [],
   otrasAplicaciones: [],

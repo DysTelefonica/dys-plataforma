@@ -29,6 +29,8 @@ export const meSchema = z.object({
     cargo: z.string(),
   }),
   esAdmin: z.boolean(),
+  /** ¿Puede esta persona gestionar tokens personales? Falso sin `TOKENS_PERSONAS` y mientras se ve o se actúa como otra. */
+  tokens: z.boolean(),
   /** Entorno de pruebas: la web lo avisa siempre, porque sus datos no son reales. */
   entornoPruebas: z.boolean(),
   /** Aplicaciones a las que tiene acceso, con sus siete permisos del legacy. */

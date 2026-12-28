@@ -101,7 +101,9 @@ export type AuditoriaAdministracionTable = {
     | "administrador_concedido"
     | "administrador_retirado"
     | "persona_activada"
-    | "persona_desactivada";
+    | "persona_desactivada"
+    | "token_creado"
+    | "token_retirado";
   sujeto_id: number;
   /** Nunca correos, nombres, tokens ni hashes. */
   detalle: Record<string, unknown>;
@@ -129,6 +131,24 @@ export type AccesosSesionTable = {
   ip: string | null;
 };
 
+export type TokensPersonalesTable = {
+  id: Generated<number>;
+  usuario_id: number;
+  nombre: string;
+  /** SHA-256 del valor; el valor en claro no se guarda. */
+  huella: string;
+  /** Los 4 primeros caracteres tras `dys_`. */
+  principio: string;
+  /** La lista exacta del día de su creación. */
+  ambitos: string[];
+  creado_en: Date;
+  caduca_en: Date;
+  retirado_en: Date | null;
+  /** `null` si se retiró solo, al cambiar la contraseña con un enlace. */
+  retirado_por: number | null;
+  ultimo_uso: Date | null;
+};
+
 export type Database = {
   usuarios: UsuariosTable;
   aplicaciones: AplicacionesTable;
@@ -140,6 +160,7 @@ export type Database = {
   auditoria_administracion: AuditoriaAdministracionTable;
   entradas_aplicacion: EntradasAplicacionTable;
   accesos_sesion: AccesosSesionTable;
+  tokens_personales: TokensPersonalesTable;
 };
 
 export type CreateDbOptions = {

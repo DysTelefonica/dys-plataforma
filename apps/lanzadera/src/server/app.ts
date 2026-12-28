@@ -32,6 +32,7 @@ import { registrarOlvido } from "./rutas-olvido.js";
 import { registrarPersonas } from "./rutas-personas.js";
 import { registrarResumen } from "./rutas-resumen.js";
 import { registrarSuplantacion } from "./rutas-suplantacion.js";
+import { registrarTokens } from "./rutas-tokens.js";
 import { PLAZOS_POR_DEFECTO, type PlazosSesion } from "./sesiones.js";
 import { type Identidad, registrarControlSuplantacion } from "./suplantacion.js";
 
@@ -58,6 +59,10 @@ export type AppOptions = {
   correoErrores?: string;
   /** Claves para firmar el pase de las aplicaciones; sin ellas no se dan pases. */
   clavesPase?: ClavesPase;
+  /** Quién puede tener tokens personales (identificadores de `tbusuariosaplicaciones`). Sin nadie, la función no existe. */
+  tokensPersonas?: readonly number[];
+  /** Partes de ámbitos (`aplicacion.parte`) que esta instalación apaga: salen con «Todavía no» y se rechazan. */
+  tokensAmbitosApagados?: readonly string[];
   /** Plugins extra, registrados tras el control de suplantación. Hoy solo los usan las pruebas. */
   plugins?: FastifyPluginAsync[];
   /** Registro estructurado de `@dys/registro`; por defecto, a la salida estándar y desactivado en las pruebas. Las pruebas del registro lo capturan con él. */
@@ -88,6 +93,8 @@ export async function buildApp({
   enlaceCorreo,
   correoErrores,
   clavesPase,
+  tokensPersonas = [],
+  tokensAmbitosApagados = [],
   plugins = [],
   logger = createLogger({
     serviceName: "lanzadera-web",
@@ -147,13 +154,15 @@ export async function buildApp({
   // Los fallos por IP son los mismos para el login y para el uso de un enlace de acceso.
   const limite = crearLimiteIp();
   const bloqueo = crearBloqueoPorDireccion();
-  registrarAuth(app, deps, entorno, limite, bloqueo);
+  const conTokens = new Set(tokensPersonas);
+  registrarAuth(app, deps, entorno, limite, bloqueo, conTokens);
   registrarOlvido(app, deps, enlaceCorreo, trabajos);
   registrarPersonas(app, deps, limite, bloqueo, enlaceCorreo);
   registrarFicha(app, deps);
   registrarAplicacionesAdmin(app, deps);
   registrarContrasena(app, deps, limite, bloqueo);
   registrarSuplantacion(app, deps);
+  registrarTokens(app, deps, limite, bloqueo, conTokens, new Set(tokensAmbitosApagados));
   if (clavesPase) registrarPase(app, deps, clavesPase);
   registrarAvisos(app, deps);
   registrarMarco(app, deps, entorno);

@@ -10,6 +10,7 @@ const me: Me = {
   ahora: "2030-06-15T12:00:00.000Z",
   usuario: { id: 1, email: "p1@ejemplo.invalid", nombre: "Persona 1", cargo: "" },
   esAdmin: true,
+  tokens: false,
   entornoPruebas: true,
   aplicaciones: [],
   otrasAplicaciones: [],
