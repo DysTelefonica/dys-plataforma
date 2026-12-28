@@ -74,7 +74,10 @@ export const ordenSchema = z.object({
   /** Cada aplicación tiene las suyas. */
   parte: z.string().regex(/^[a-z]+$/),
   nivel: nivelSchema,
-  /** Si pide el «sí» fuerte de la persona: aprobar o rechazar con la ficha, retirar un pantallazo. */
+  /**
+   * Si pide el «sí» fuerte de la persona: aprobar o rechazar con la ficha, mover una tarea sin ficha a «Aprobadas» o
+   * «Rechazadas» (el movimiento libre), retirar un pantallazo.
+   */
   confirmacionFuerte: z.boolean(),
   metodo: z.enum(METODOS),
   /** Con sus `:parametros`. */
