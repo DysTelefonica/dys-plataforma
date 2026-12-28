@@ -160,7 +160,9 @@ function estadoDeTareas({ estado }: ConsultaExcelTareas, hoy: string): RawBuilde
 const ncPendiente = (o: Origen, hoy: string) =>
   sql<SqlBool>`(${VIGENTE} AND ${cualquiera(Object.values(o.revisiones(hoy)))})`;
 
-function estadoDeRevision(o: Origen, { estado }: ConsultaRevision, hoy: string) {
+type ConsultaListaRevision = Omit<ConsultaRevision, "page" | "size">;
+
+function estadoDeRevision(o: Origen, { estado }: ConsultaListaRevision, hoy: string) {
   // constructor.bas:4123.
   if (!estado) return sql<SqlBool>`n.borrado = 0`;
   if (estado === PENDIENTES) return ncPendiente(o, hoy);
@@ -175,7 +177,7 @@ const esPersona = (nombre: RawBuilder<string>, id: number) =>
 function filtrar(
   o: Origen,
   ambito: Ambito,
-  c: ConsultaExcelTareas | ConsultaRevision,
+  c: ConsultaExcelTareas | ConsultaListaRevision,
   responsable: RawBuilder<string>,
 ): RawBuilder<SqlBool> {
   const cond: RawBuilder<SqlBool>[] = [sql`true`];
@@ -260,6 +262,27 @@ async function filasExcel(db: Kysely<Database>, c: ConsultaExcelTareas, hoy: str
     ORDER BY ${ORDEN_TAREAS}
     LIMIT ${MAX_FILAS_EXPORTACION}`.execute(db);
   return rows;
+}
+
+/** La NC de cada tarea que cumple los filtros, en el orden de la lista (modInformeSeguimiento.bas:92-114). */
+export async function idsDeTareasProyecto(db: Kysely<Database>, c: ConsultaExcelTareas) {
+  const o = ORIGENES.proyecto;
+  const hoy = hoyEnMadrid();
+  const { rows } = await sql<{ id: number }>`SELECT ${o.id} AS id FROM ${desdeTareas(o, hoy)}
+    WHERE ${filtrar(o, "proyecto", c, o.responsableTarea)} AND ${estadoDeTareas(c, hoy)}
+    ORDER BY ${ORDEN_TAREAS}`.execute(db);
+  return rows.map((r) => r.id);
+}
+
+/** Todas las que cumplen los filtros, en el orden de la lista. */
+export async function idsDeRevisionProyecto(db: Kysely<Database>, c: ConsultaListaRevision) {
+  const o = ORIGENES.proyecto;
+  const hoy = hoyEnMadrid();
+  const { rows } = await sql<{ id: number }>`
+    SELECT ${o.id} AS id FROM ${desdeRevision(o, "proyecto", hoy)}
+    WHERE ${filtrar(o, "proyecto", c, o.responsableNc)} AND ${estadoDeRevision(o, c, hoy)}
+    ORDER BY ${o.nombre}, ${o.id}`.execute(db);
+  return rows.map((r) => r.id);
 }
 
 const leerRevision = (

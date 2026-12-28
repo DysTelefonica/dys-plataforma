@@ -17,6 +17,7 @@ Solo escriben Calidad y los administradores: a los demás, cualquier escritura e
 | `ANEXOS_FS_RAIZ`            | Carpeta de los documentos: la «Anexos» del Access. El servidor necesita leer, escribir y borrar en ella. Opcional: sin ella los documentos no se descargan ni se cambian.           |
 | `ANEXOS_MAX_MB`             | Tamaño máximo de un fichero, en MB, de 1 a 50. Por defecto, 50. Se lee entero en memoria, y el proxy de delante tiene que admitirlo.                                                |
 | `ANEXOS_AUDITORIAS_FS_RAIZ` | La de los de auditoría: la «Anexos Auditorias» del Access. Igual: también se escribe y se borra en ella.                                                                            |
+| `PLANTILLAS_FS_RAIZ`        | Carpeta con las plantillas de los informes Word: la `recursos\Plantillas` del Access. Solo se lee. Opcional: sin ella no hay informes. No van en el repositorio.                    |
 | `CORREO_COPIA_OCULTA`       | Copia oculta de cada correo, como la que el Access lleva en el código. Opcional.                                                                                                    |
 | `CORREO_ERRORES`            | A quién se avisa de los errores inesperados, con las direcciones separadas por punto y coma. Opcional: sin ella, solo quedan en el registro.                                        |
 | `CORREO_DESTINATARIOS`      | Solo con `reales` los correos van a sus destinatarios. Si falta o dice otra cosa, van solo a quien los manda, sin copia ni copia oculta y con un aviso, y los errores no se avisan. |
@@ -33,6 +34,7 @@ Son de lectura; sin `DATABASE_URL` responden 503. Los contratos, que comparten e
 - `GET /api/nc-proyecto`: la lista, con filtros que se cumplen todos a la vez, orden y páginas. Un parámetro no válido responde 400 y dice cuál es. Con filtro de estado, `enOtrosEstados` dice cuántas más cumplen los demás filtros.
 - `GET /api/nc-proyecto/opciones`: los valores de los filtros y, en `inicial`, aquellos con los que empieza la persona: «Abiertas» y, si es técnico, las suyas como jefe de proyecto. Se pueden quitar.
 - `GET /api/nc-proyecto/exportar.xlsx`: un Excel con todas las que cumplen los filtros, en el orden de la lista y sin páginas. Con más de 10.000 responde 400 y pide acotar la búsqueda.
+- `GET /api/nc-proyecto/:id/informe.docx` y `GET /api/nc-proyecto/informe.docx`: el informe Word del Access, de una o de todas las que cumplen los filtros, cada una en su página. Las hay iguales en `/api/nc-auditoria`, y de listas en `/api/seguimiento/proyecto/tareas` y `/api/seguimiento/proyecto/revision`. Con más de 1.000, 400; sin las plantillas, 503.
 - `GET /api/nc-proyecto/:id`: la ficha entera. El motivo de borrado no se envía a un técnico.
 - `GET /api/nc-proyecto/documentos/:id`: descarga el fichero de un documento, por el identificador del documento. Si el fichero no está en la carpeta, responde 404 y lo dice.
 - `GET /api/nc-proyecto/:id/historial`, `GET /api/nc-proyecto/acciones/:id/historial` y `GET /api/nc-proyecto/tareas/:id/historial`: el histórico de cambios. El de una NC solo lo ven Calidad y los administradores.

@@ -45,6 +45,11 @@ const envSchema = z
       .string()
       .optional()
       .transform((valor) => valor?.trim() || undefined),
+    /** La de las plantillas de los informes Word: la «recursos\Plantillas» del Access. Solo se lee. */
+    PLANTILLAS_FS_RAIZ: z
+      .string()
+      .optional()
+      .transform((valor) => valor?.trim() || undefined),
   })
   .superRefine((env, ctx) => {
     if (!env.LANZADERA_JWKS && env.NODE_ENV !== "development" && env.NODE_ENV !== "test") {
@@ -68,6 +73,8 @@ export type Config = {
   raizAnexos: string | undefined;
   maxBytesAnexos: number;
   raizAnexosAuditorias: string | undefined;
+  /** Sin ella no hay informes Word. */
+  raizPlantillas: string | undefined;
   correo: AjustesCorreo;
 };
 
@@ -82,6 +89,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     raizAnexos: e.ANEXOS_FS_RAIZ,
     maxBytesAnexos: e.ANEXOS_MAX_MB * 1024 * 1024,
     raizAnexosAuditorias: e.ANEXOS_AUDITORIAS_FS_RAIZ,
+    raizPlantillas: e.PLANTILLAS_FS_RAIZ,
     correo: leerAjustesCorreo(env),
   };
 }
