@@ -1,6 +1,7 @@
 import { isIP } from "node:net";
 import { type AjustesCorreo, leerAjustesCorreo } from "@dys/correos";
 import { z } from "zod";
+import { AMBITOS } from "../shared/ambitos.js";
 import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
 import type { Entorno } from "./auth.js";
 import type { PlazosSesion } from "./sesiones.js";
@@ -112,6 +113,51 @@ const correoErroresSchema = z
     return partes.join(";");
   });
 
+/**
+ * Identificadores (`tbusuariosaplicaciones.id`) de las personas con tokens personales, separados por comas. Vacía o
+ * sin definir: nadie, y la función no existe. Un valor mal escrito impide arrancar y no se repite en el mensaje.
+ */
+const tokensPersonasSchema = z
+  .string()
+  .optional()
+  .transform((valor, ctx): number[] => {
+    const texto = valor?.trim();
+    if (!texto) return [];
+    const trozos = texto.split(",").map((p) => p.trim());
+    const ids = trozos.map((p) => (/^\d{1,10}$/.test(p) ? Number(p) : 0));
+    if (ids.some((id) => id < 1 || id > 2_147_483_647)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "TOKENS_PERSONAS: identificadores enteros positivos separados por comas",
+      });
+      return z.NEVER;
+    }
+    return [...new Set(ids)];
+  });
+
+/**
+ * Partes de los ámbitos de los tokens que esta instalación apaga, `aplicacion.parte` separadas por comas: salen con
+ * «Todavía no» y el servidor las rechaza. Un valor que no es una parte del catálogo impide arrancar.
+ */
+const tokensAmbitosApagadosSchema = z
+  .string()
+  .optional()
+  .transform((valor, ctx): string[] => {
+    const texto = valor?.trim();
+    if (!texto) return [];
+    const conocidas = new Set(AMBITOS.flatMap((a) => a.partes.map((p) => `${a.clave}.${p.clave}`)));
+    const partes = texto.split(",").map((p) => p.trim());
+    const desconocida = partes.find((p) => !conocidas.has(p));
+    if (desconocida !== undefined) {
+      ctx.addIssue({
+        code: "custom",
+        message: `TOKENS_AMBITOS_APAGADOS: «${desconocida}» no es una parte conocida; use aplicacion.parte separadas por comas`,
+      });
+      return z.NEVER;
+    }
+    return [...new Set(partes)];
+  });
+
 /** Minutos enteros, o el valor por defecto. Al menos 15: la última actividad se guarda con 5 minutos de margen. */
 const minutos = (porDefecto: number) =>
   z.coerce.number().int().min(15).max(1440).default(porDefecto);
@@ -128,6 +174,8 @@ const envSchema = z.object({
   APP_COMMIT: z.string().min(1).default("dev"),
   TRUST_PROXY: trustProxySchema,
   APLICACIONES_WEB: aplicacionesWebSchema,
+  TOKENS_PERSONAS: tokensPersonasSchema,
+  TOKENS_AMBITOS_APAGADOS: tokensAmbitosApagadosSchema,
   ENTORNO_PRUEBAS: z.enum(["0", "1"]).default("0"),
   PORT: z.coerce.number().int().min(1).max(65535).default(8000),
   SESION_INACTIVIDAD_MINUTOS: minutos(60),
@@ -151,6 +199,10 @@ export type Config = {
   trustProxy: boolean | number | string[];
   entorno: Entorno;
   carpetaClavesPase: string | undefined;
+  /** Quién puede tener tokens personales: identificadores de `tbusuariosaplicaciones`. Vacía: la función no existe. */
+  tokensPersonas: number[];
+  /** Partes de ámbitos (`aplicacion.parte`) que esta instalación no ofrece. */
+  tokensAmbitosApagados: string[];
   plazosSesion: PlazosSesion;
   /** `CORREO_COPIA_OCULTA` y `CORREO_DESTINATARIOS`: solo con «reales» los correos van a sus destinatarios. */
   correo: AjustesCorreo;
@@ -193,6 +245,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       maximoMs: parsed.SESION_MAXIMO_MINUTOS * 60_000,
     },
     carpetaClavesPase: parsed.PASE_CLAVES || undefined,
+    tokensPersonas: parsed.TOKENS_PERSONAS,
+    tokensAmbitosApagados: parsed.TOKENS_AMBITOS_APAGADOS,
     correo: leerAjustesCorreo(env),
     enlaceCorreo:
       parsed.ENLACE_POR_CORREO === "si" && parsed.DIRECCION_PUBLICA
