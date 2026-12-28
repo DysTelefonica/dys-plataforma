@@ -101,3 +101,14 @@ export const SUPLANTACION_VER = {
   actor_nombre: "Admin de prueba",
   modo: "ver",
 };
+
+/** Lo que lleva el pase de un token: su identificador, su nombre y los ámbitos de esa aplicación. */
+export const TOKEN_DE_PRUEBA = {
+  id: 12,
+  nombre: "Asistente de prueba",
+  ambitos: ["tablero.tareas:leer", "tablero.vinculos:cambiar"],
+};
+
+/** Pase de un token (`v: 2`) para una aplicación de negocio, válido en `AHORA`. */
+export const claimsToken = (extra: Record<string, unknown> = {}): Record<string, unknown> =>
+  claimsNegocio({ v: 2, token: TOKEN_DE_PRUEBA, ...extra });

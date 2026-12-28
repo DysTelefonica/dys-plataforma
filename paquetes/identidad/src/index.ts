@@ -5,6 +5,7 @@ export type {
   NotaPase,
   PaseVerificado,
   ResultadoPase,
+  TokenDePase,
   VerificadorPase,
 } from "./pase-verificador.js";
 export { crearVerificadorPase } from "./pase-verificador.js";

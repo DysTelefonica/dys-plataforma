@@ -7,11 +7,19 @@ import {
   type JWK,
   jwtVerify,
 } from "jose";
-import { nombresClaimsDesconocidos, paseV1Schema } from "./pase-esquema.js";
+import {
+  nombresClaimsDesconocidos,
+  type PaseV2,
+  paseV1Schema,
+  paseV2Schema,
+} from "./pase-esquema.js";
 import { NINGUN_PERMISO, type PermisosAplicacion } from "./permisos.js";
 
 /** Lo único que se anota de un pase: un código de motivo y nombres de claims, nunca valores. */
 export type NotaPase = { motivo: string; claimsDesconocidos?: readonly string[] };
+
+/** La marca de un pase de token: cuál es, cómo se llama y los ámbitos que valen para esta aplicación. Nunca vacía. */
+export type TokenDePase = { id: number; nombre: string; ambitos: readonly string[] };
 
 export type PaseVerificado = {
   jti: string;
@@ -29,6 +37,8 @@ export type PaseVerificado = {
   /** servicios-comunes: por clave de aplicación, ya convertidos en los siete booleanos. */
   permisos_por_aplicacion?: ReadonlyMap<string, PermisosAplicacion>;
   suplantacion?: { actor_id_lanzadera: number; actor_nombre: string; modo: "ver" | "actuar" };
+  /** Solo en el pase de un token (`v: 2`), y solo si la aplicación lo ha pedido con `admiteTokens`. */
+  token?: TokenDePase;
 };
 
 export type ResultadoPase = { ok: true; pase: PaseVerificado } | { ok: false; motivo: string };
@@ -105,17 +115,23 @@ const aPermisos = (activos: readonly string[]): PermisosAplicacion => {
 /**
  * Verifica el pase de la cabecera. Lanza al crearse si el JWKS no es válido. `alAnotar` recibe
  * solo códigos de motivo y nombres de claims desconocidos: nunca el pase ni el valor de un claim.
+ *
+ * `admiteTokens`: solo una aplicación que lo ponga a `true` entiende el pase de un token (`v: 2`, con `token` en
+ * el pase verificado); sin él, igual que antes, ese pase es una versión desconocida. Optar es decir que la aplicación
+ * comprueba los ámbitos en cada operación y que rechaza lo que un token no puede hacer.
  */
 export function crearVerificadorPase({
   jwks,
   aud,
   ahora = () => new Date(),
   alAnotar,
+  admiteTokens = false,
 }: {
   jwks: JSONWebKeySet;
   aud: string;
   ahora?: () => Date;
   alAnotar?: (nota: NotaPase) => void;
+  admiteTokens?: boolean;
 }): VerificadorPase {
   if (typeof aud !== "string" || aud === "")
     throw new Error("Falta la aud del verificador del pase.");
@@ -160,8 +176,10 @@ export function crearVerificadorPase({
         return fallo(motivoDeJose(error));
       }
 
-      if ((claims as { v?: unknown }).v !== 1) return fallo("version_desconocida");
-      const analisis = paseV1Schema.safeParse(claims);
+      const version = (claims as { v?: unknown }).v;
+      if (version !== 1 && !(version === 2 && admiteTokens)) return fallo("version_desconocida");
+      const analisis =
+        version === 2 ? paseV2Schema.safeParse(claims) : paseV1Schema.safeParse(claims);
       if (!analisis.success) {
         return fallo(`claim_invalido:${String(analisis.error.issues[0]?.path[0] ?? "")}`);
       }
@@ -170,7 +188,7 @@ export function crearVerificadorPase({
       // límite exacto difieren: `iat` a +5 s se acepta y `exp` a -5 s se rechaza (regla de jose).
       if (p.iat - momento.getTime() / 1000 > TOLERANCIA) return fallo("iat_futuro");
 
-      const desconocidos = nombresClaimsDesconocidos(claims);
+      const desconocidos = nombresClaimsDesconocidos(claims, version === 2 ? 2 : 1);
       if (desconocidos.length > 0) {
         alAnotar?.({
           motivo: "claims_desconocidos",
@@ -202,6 +220,8 @@ export function crearVerificadorPase({
           modo: p.suplantacion.modo,
         };
       }
+      // Solo el esquema v2 garantiza la marca: un claim «token» de un pase v1 es un claim desconocido y no cuenta.
+      if (version === 2) pase.token = (p as PaseV2).token;
       return { ok: true, pase };
     },
   };
