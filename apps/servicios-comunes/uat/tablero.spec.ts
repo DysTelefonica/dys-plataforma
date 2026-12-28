@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Locator, type Page, test } from "@playwright/test";
 import {
   abrirDetalle,
   api,
@@ -690,10 +690,14 @@ caso("UAT-42", async ({ browser }) => {
   };
   // Con la lista de una columna final abierta, las demás no se encogen.
   await admin.getByRole("button", { name: /^Aprobadas:/ }).click();
-  await soltarAbajo("Para prueba");
-  await expect(admin.getByText(/^No se puede pasar de «Propuestas» a «Para prueba»/)).toBeVisible();
-  await soltarAbajo("Planificadas");
+  // Una columna a la que no se llega por el paso normal abre el diálogo del movimiento libre, no un aviso.
   const d = admin.getByRole("dialog", { name: /^Mover DES-/ });
+  await soltarAbajo("Para prueba");
+  await expect(d.getByRole("radio", { name: "Para prueba" })).toBeChecked();
+  await expect(d.locator("#mv-libre")).toContainText("Movimiento de administración");
+  await d.getByRole("button", { name: "Cancelar" }).click();
+  await expect(d).toBeHidden();
+  await soltarAbajo("Planificadas");
   await expect(d.getByRole("radio", { name: "Planificadas" })).toBeChecked();
   await captura(admin, "UAT-42", "-raton");
   await d.getByRole("button", { name: "Cancelar" }).click();
@@ -824,7 +828,8 @@ caso("UAT-43", async ({ browser }) => {
     expect(guardado(id)).toBe(antes);
   }
 
-  // Un paso que no existe: el motivo se ve dentro de la pantalla y la tarea sigue donde estaba.
+  // Un destino fuera del paso normal: se abre el diálogo del movimiento libre, entero dentro de la pantalla, y la tarea
+  // sigue donde estaba mientras no se confirme.
   const segundo = await agarre();
   await finger.bajar(segundo.x, segundo.y);
   await admin.waitForTimeout(700);
@@ -832,14 +837,17 @@ caso("UAT-43", async ({ browser }) => {
   await hastaColumna("Para prueba", 200);
   await expect(columna(admin, "Para prueba")).toHaveAttribute("data-sobre", "true");
   await finger.subir();
-  const motivo = admin.getByText(/^No se puede pasar de «Propuestas» a «Para prueba»/);
-  await expect(motivo).toBeVisible();
-  const caja = await motivo.boundingBox();
+  const libre = admin.getByRole("dialog", { name: /^Mover DES-/ });
+  await expect(libre.getByRole("radio", { name: "Para prueba" })).toBeChecked();
+  const nota = libre.locator("#mv-libre");
+  await expect(nota).toContainText("de «Propuestas» a «Para prueba»");
+  const caja = await nota.boundingBox();
   expect(caja && caja.x >= 0 && caja.x + caja.width <= 390).toBe(true);
-  expect(caja && caja.y >= 0 && caja.y + caja.height <= 844).toBe(true);
-  await captura(admin, "UAT-43", "-b-aviso");
-  await expect(dialogos).toHaveCount(0);
+  await captura(admin, "UAT-43", "-b-dialogo-libre");
   expect(await columnaGuardada()).toBe("backlog");
+  expect(guardado(id)).toBe(antes);
+  await libre.getByRole("button", { name: "Cancelar" }).click();
+  await expect(dialogos).toHaveCount(0);
   expect(guardado(id)).toBe(antes);
 
   // Un paso permitido en una columna que no se veía: se llega con el borde y se abre el diálogo de siempre.
@@ -865,4 +873,239 @@ caso("UAT-43", async ({ browser }) => {
   await expect(admin.getByText(/^DES-\d+ está ahora en «Descartadas»\.$/)).toBeVisible();
   expect(await columnaGuardada()).toBe("descartada");
   await captura(admin, "UAT-43", "-e-hecho");
+});
+
+caso("UAT-44", async ({ browser }) => {
+  const admin = await entrar(browser, "admin");
+  const nueva = async (titulo: string, hasta: "backlog" | "planificada" | "prueba") => {
+    if (hasta === "prueba") return crearEnPrueba(admin, titulo);
+    const alta = await api(admin, "POST", "/tareas", {
+      aplicacion: "licencias",
+      titulo,
+      descripcion: "Tarea para mover sin pasar por el paso normal.",
+    });
+    expect(alta.estado).toBe(201);
+    const id: number = alta.cuerpo.id;
+    if (hasta === "planificada") {
+      const r = await api(admin, "POST", `/tareas/${id}/planificar`, {
+        fechaPrevista: "2027-01-20",
+        motivo: "Entrega",
+      });
+      expect(r.estado, JSON.stringify(r.cuerpo)).toBeLessThan(300);
+    }
+    return id;
+  };
+  const columnaDe = (id: number) =>
+    consulta(`select columna from desarrollo.tareas where id = ${id}`);
+  /** Deja a la vista solo la tarjeta del título. */
+  const aislar = async (p: Page, titulo: string) => {
+    await p.reload();
+    await p.getByLabel("Buscar tareas").fill(titulo);
+    await expect(p.locator(".kc")).toHaveCount(1);
+  };
+  /** Ratón de verdad: del título de la tarjeta a la parte baja de la columna de destino. */
+  const arrastrar = async (p: Page, titulo: string, destino: string) => {
+    const de = await tarjeta(p, titulo).getByRole("button", { name: titulo }).boundingBox();
+    const a = await columna(p, destino).boundingBox();
+    if (!de || !a) throw new Error("Sin sitio en pantalla");
+    await p.mouse.move(de.x + 20, de.y + 8);
+    await p.mouse.down();
+    await p.mouse.move(de.x + 30, de.y + 18, { steps: 4 });
+    await p.mouse.move(a.x + a.width / 2, Math.min(840, a.y + a.height - 10), { steps: 25 });
+    await p.mouse.up();
+  };
+  const dialogo = admin.getByRole("dialog", { name: /^Mover DES-/ });
+  const libre = dialogo.locator("#mv-libre");
+  const mover = dialogo.getByRole("button", { name: "Mover sin esos datos" });
+  const historial = async (panel: Locator) => {
+    const resumen = panel.locator("summary", { hasText: "Historial" });
+    if (!(await resumen.locator("..").evaluate((e) => (e as HTMLDetailsElement).open))) {
+      await resumen.click();
+    }
+    return panel.locator("ol.tl li").first();
+  };
+
+  // De planificada a desarrollo sin issue: avisa de lo que falta, se confirma y el historial lo cuenta.
+  const t1 = "Saltar a desarrollo sin issue";
+  const id1 = await nueva(t1, "planificada");
+  await aislar(admin, t1);
+  await arrastrar(admin, t1, "En desarrollo");
+  await expect(dialogo.getByRole("radio", { name: "En desarrollo" })).toBeChecked();
+  await expect(libre).toContainText("de «Planificadas» a «En desarrollo»");
+  await expect(libre).toContainText("La issue de la ronda.");
+  await captura(admin, "UAT-44", "-a-dialogo");
+  await mover.click();
+  await expect(
+    admin.getByText(
+      /^DES-\d+ está ahora en «En desarrollo»\. Se ha movido sin 1 dato que pide el paso normal\.$/,
+    ),
+  ).toBeVisible();
+  expect(columnaDe(id1)).toBe("desarrollo");
+  const panel1 = await abrirDetalle(admin, t1);
+  await expect(await historial(panel1)).toContainText(
+    "La administración movió la tarea de «Planificadas» a «En desarrollo» (ronda 1). Avisos: La ronda en curso no tiene ninguna issue vinculada.",
+  );
+  await admin.keyboard.press("Escape");
+
+  // De prueba a aprobada sin ficha: la ficha sigue siendo el primer camino y el resultado no es una prueba superada.
+  const t2 = "Aprobar sin ficha de prueba";
+  const id2 = await nueva(t2, "prueba");
+  await aislar(admin, t2);
+  await arrastrar(admin, t2, "Aprobadas");
+  await expect(dialogo.getByRole("button", { name: "Abrir la ficha de prueba" })).toBeVisible();
+  await expect(dialogo.getByRole("radio", { name: "Aprobadas" })).toBeChecked();
+  await expect(libre).toContainText("La ficha de prueba aprobada.");
+  await expect(libre).toContainText("«aprobada por administración, sin ficha»");
+  await expect(libre).toContainText("no cuenta como una prueba superada");
+  await captura(admin, "UAT-44", "-b-aprobar-sin-ficha");
+  await mover.click();
+  await expect(
+    admin.getByText(/^DES-\d+ está ahora en «Aprobadas»\. Se ha movido sin 1 dato/),
+  ).toBeVisible();
+  expect(columnaDe(id2)).toBe("aprobada");
+  await expect(tarjeta(admin, t2)).toContainText("Aprobada por administración, sin ficha");
+  await tarjeta(admin, t2).scrollIntoViewIfNeeded();
+  await captura(admin, "UAT-44", "-c-tarjeta");
+  const panel2 = await abrirDetalle(admin, t2);
+  await expect(panel2).toContainText("no como una prueba superada");
+  await captura(admin, "UAT-44", "-d-panel");
+  const ronda = panel2.locator("details.rnd", { hasText: "Ronda 1" });
+  if (!(await ronda.evaluate((e) => (e as HTMLDetailsElement).open))) {
+    await ronda.locator("summary").click();
+  }
+  await expect(ronda).toContainText("Cerrada sin ficha");
+  await expect(ronda).toContainText("Cerrada al mover la tarea a «Aprobadas».");
+  await expect(await historial(panel2)).toContainText(
+    "La administración movió la tarea de «Para prueba» a «Aprobadas». Aprobada por administración, sin ficha. Avisos: La última ronda no tiene ficha de prueba aprobada.",
+  );
+  await ronda.scrollIntoViewIfNeeded();
+  await captura(admin, "UAT-44", "-d-ronda-cerrada");
+  await admin.keyboard.press("Escape");
+
+  // De aprobada otra vez a prueba: nace una ronda nueva y la ficha de siempre funciona.
+  await arrastrar(admin, t2, "Para prueba");
+  await expect(dialogo.getByRole("radio", { name: "Para prueba" })).toBeChecked();
+  await expect(libre).toContainText("Una PR en la ronda.");
+  await mover.click();
+  await expect(admin.getByText(/^DES-\d+ está ahora en «Para prueba»\./)).toBeVisible();
+  expect(columnaDe(id2)).toBe("prueba");
+  expect(consulta(`select count(*) from desarrollo.rondas where tarea_id = ${id2}`)).toBe("2");
+  await tarjeta(admin, t2).getByRole("button", { name: "Probar", exact: true }).click();
+  const ficha = admin.getByRole("dialog", { name: t2 });
+  await ficha.getByRole("radio", { name: "Aprobar" }).check();
+  await ficha.getByLabel(/Qué ha probado/).fill("Se comprueba con normalidad");
+  await ficha.getByRole("button", { name: "Enviar la ficha" }).click();
+  await ficha.getByRole("button", { name: "Volver al tablero" }).click();
+  expect(columnaDe(id2)).toBe("aprobada");
+  await expect(tarjeta(admin, t2)).not.toContainText("Aprobada por administración");
+
+  // Con su PR pero sin poder leer la versión: el paso normal se rechaza y el mismo diálogo deja moverla sin ese dato.
+  const t5 = "Pasar a prueba sin versión legible";
+  const alta5 = await api(admin, "POST", "/tareas", {
+    aplicacion: "inventario",
+    titulo: t5,
+    descripcion: "Su aplicación no dice qué versión tiene.",
+  });
+  const id5: number = alta5.cuerpo.id;
+  for (const [ruta, cuerpo] of [
+    ["planificar", { fechaPrevista: "2027-01-20", motivo: "Entrega" }],
+    ["vinculos", { tipo: "issue", numero: 901 }],
+    ["vinculos", { tipo: "pr", numero: 902 }],
+  ] as const) {
+    const r = await api(admin, "POST", `/tareas/${id5}/${ruta}`, cuerpo);
+    expect(r.estado, JSON.stringify(r.cuerpo)).toBeLessThan(300);
+  }
+  await aislar(admin, t5);
+  await arrastrar(admin, t5, "Para prueba");
+  await expect(libre).toHaveCount(0);
+  await dialogo.getByRole("button", { name: "Confirmar el movimiento" }).click();
+  await expect(dialogo.getByRole("alert").filter({ hasText: "versión" })).toBeVisible();
+  expect(columnaDe(id5)).toBe("desarrollo");
+  await expect(libre).toContainText("La versión desplegada.");
+  await captura(admin, "UAT-44", "-g-sin-version");
+  await mover.click();
+  await expect(
+    admin.getByText(/^DES-\d+ está ahora en «Para prueba»\. Se ha movido/),
+  ).toBeVisible();
+  expect(columnaDe(id5)).toBe("prueba");
+
+  // Otra persona se adelanta: se enseña su motivo, se refresca el tablero y no cambia nada.
+  const t3 = "Mover cuando otra persona ya la movió";
+  const id3 = await nueva(t3, "planificada");
+  await aislar(admin, t3);
+  await arrastrar(admin, t3, "En desarrollo");
+  await expect(mover).toBeVisible();
+  const otra = await entrar(browser, "admin");
+  const antes = await api(otra, "POST", `/tareas/${id3}/recolocar`, {
+    de: "planificada",
+    a: "descartada",
+  });
+  expect(antes.estado).toBe(200);
+  const guardada = guardado(id3);
+  await mover.click();
+  await expect(
+    dialogo.getByText("La tarea ya no está en «Planificadas»: está en «Descartadas»."),
+  ).toBeVisible();
+  await expect(columna(admin, "Descartadas").getByRole("article", { name: t3 })).toBeVisible();
+  expect(guardado(id3)).toBe(guardada);
+  await captura(admin, "UAT-44", "-e-conflicto");
+  await dialogo.getByRole("button", { name: "Cancelar" }).click();
+
+  // Quien tramita no ve «Mover a…» ni puede arrastrar, tampoco desde una columna final.
+  const q = await entrar(browser, "tramitadora");
+  for (const [titulo, columnaOrigen, destino] of [
+    [t1, "desarrollo", "Planificadas"],
+    [t2, "aprobada", "Para prueba"],
+  ] as const) {
+    await aislar(q, titulo);
+    await expect(q.getByRole("button", { name: /^Mover / })).toHaveCount(0);
+    await expect(tarjeta(q, titulo)).toHaveAttribute("draggable", "false");
+    const id = titulo === t1 ? id1 : id2;
+    await arrastrar(q, titulo, destino);
+    await expect(q.getByRole("dialog")).toHaveCount(0);
+    expect(columnaDe(id)).toBe(columnaOrigen);
+  }
+
+  // Con el dedo, en el móvil: el mismo diálogo.
+  const t4 = "Mover con el dedo fuera del paso normal";
+  const id4 = await nueva(t4, "backlog");
+  const movil = await entrarMovil(browser, "admin");
+  await movil.getByLabel("Buscar tareas").fill(t4);
+  await expect(movil.locator(".kc")).toHaveCount(1);
+  const lista = movil.locator(".bw");
+  const finger = await dedo(movil);
+  await movil.evaluate(() => window.scrollTo(0, 0));
+  const agarre = await tarjeta(movil, t4).locator(".code").boundingBox();
+  if (!agarre) throw new Error("Sin sitio en pantalla");
+  await finger.bajar(agarre.x + agarre.width / 2, agarre.y + agarre.height / 2);
+  await movil.waitForTimeout(700);
+  await expect(movil.locator(".kc[data-alzada]")).toHaveCount(1);
+  await finger.mover(360, 500);
+  await expect
+    .poll(
+      async () => {
+        const c = await columna(movil, "Para prueba").boundingBox();
+        return !!c && c.x < 197 && c.x + c.width > 203;
+      },
+      { intervals: [25], timeout: 15_000 },
+    )
+    .toBe(true);
+  await finger.mover(200, 500, 1);
+  await expect(columna(movil, "Para prueba")).toHaveAttribute("data-sobre", "true");
+  await finger.subir();
+  const dMovil = movil.getByRole("dialog", { name: /^Mover DES-/ });
+  await expect(dMovil.getByRole("radio", { name: "Para prueba" })).toBeChecked();
+  const nota = dMovil.locator("#mv-libre");
+  await expect(nota).toContainText("Una PR en la ronda.");
+  await nota.scrollIntoViewIfNeeded();
+  const caja = await nota.boundingBox();
+  expect(caja && caja.x >= 0 && caja.x + caja.width <= 390).toBe(true);
+  await captura(movil, "UAT-44", "-f-movil");
+  await dMovil.getByRole("button", { name: "Mover sin esos datos" }).click();
+  const aviso = movil.getByText(/^DES-\d+ está ahora en «Para prueba»\. Se ha movido sin/);
+  await expect(aviso).toBeVisible();
+  const cajaAviso = await aviso.boundingBox();
+  expect(cajaAviso && cajaAviso.x >= 0 && cajaAviso.x + cajaAviso.width <= 390).toBe(true);
+  expect(columnaDe(id4)).toBe("prueba");
+  expect(await lista.count()).toBe(1);
 });

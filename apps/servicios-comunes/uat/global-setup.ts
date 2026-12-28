@@ -90,7 +90,8 @@ export default async function preparar(): Promise<() => Promise<void>> {
       nombre,
       permisoTramitador: "EsUsuarioAdministrador",
       repositorio: `ejemplo/${clave}`,
-      healthz,
+      // «Inventario» no dice qué versión tiene desplegada: su paso a prueba lo echa en falta.
+      ...(clave !== "inventario" && { healthz }),
     });
     const entorno = {
       ...process.env,

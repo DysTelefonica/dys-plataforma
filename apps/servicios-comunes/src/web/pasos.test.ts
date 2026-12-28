@@ -1,13 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { PASOS } from "../shared/pasos";
 import { COLUMNAS } from "../shared/tablero";
-import { esColumnaFinal, explicarDestino, pasosDesde } from "./pasos";
+import {
+  avisoDeFaltas,
+  esColumnaFinal,
+  explicarDestino,
+  faltasAlMover,
+  modoDeMover,
+  pasosDesde,
+} from "./pasos";
 import {
   capacidades,
   explicarSoltar,
   puedeAnadirOlvidado,
   puedeMover,
   puedeProbarTarea,
+  puedeRecolocarTarea,
   puedeRetirarPantallazo,
 } from "./permisos";
 
@@ -157,6 +165,147 @@ describe("capacidades por papel y suplantación", () => {
   it("una aplicación retirada solo se lee", () => {
     const c = capacidades(me({ adminGeneral: true }));
     expect(puedeMover(c, { aplicacionActiva: false, columna: "backlog" })).toBe(false);
+    expect(puedeRecolocarTarea(c, { aplicacionActiva: false })).toBe(false);
+    expect(
+      explicarSoltar(c, { aplicacionActiva: false, columna: "backlog" }, "aprobada").permitido,
+    ).toBe(false);
+  });
+
+  it("quien no es administración general sigue sin mover desde una columna final", () => {
+    const c = capacidades(me());
     expect(puedeMover(c, { aplicacionActiva: true, columna: "aprobada" })).toBe(false);
+    expect(puedeMover(c, { aplicacionActiva: true, columna: "descartada" })).toBe(false);
+    expect(puedeRecolocarTarea(c, { aplicacionActiva: true })).toBe(false);
+  });
+
+  it("la administración general, en nombre propio, mueve cualquier tarjeta a cualquier otra columna", () => {
+    const c = capacidades(me({ adminGeneral: true }));
+    expect(c.puedeRecolocar).toBe(true);
+    for (const de of COLUMNAS) {
+      const t = { aplicacionActiva: true, columna: de } as const;
+      expect(puedeMover(c, t), de).toBe(true);
+      expect(puedeRecolocarTarea(c, t), de).toBe(true);
+      for (const a of COLUMNAS) {
+        expect(explicarSoltar(c, t, a).permitido, `${de}>${a}`).toBe(de !== a);
+      }
+    }
+    expect(explicarSoltar(c, { aplicacionActiva: true, columna: "aprobada" }, "aprobada")).toEqual({
+      permitido: false,
+      mensaje: "La tarea ya está en esa columna.",
+    });
+  });
+
+  it("suplantando, en ningún modo hay movimiento libre; en «actuar» los pasos normales siguen como hasta ahora", () => {
+    for (const mode of ["ver", "actuar"] as const) {
+      const c = capacidades(me({ adminGeneral: true, impersonation: { actor: "A", mode } }));
+      expect(c.puedeRecolocar, mode).toBe(false);
+      expect(puedeRecolocarTarea(c, { aplicacionActiva: true }), mode).toBe(false);
+    }
+    const c = capacidades(
+      me({ adminGeneral: true, impersonation: { actor: "A", mode: "actuar" } }),
+    );
+    const t = { aplicacionActiva: true, columna: "backlog" } as const;
+    expect(explicarSoltar(c, t, "planificada")).toEqual({ permitido: true });
+    expect(explicarSoltar(c, t, "desarrollo")).toEqual({
+      permitido: false,
+      mensaje:
+        "No se puede pasar de «Propuestas» a «En desarrollo». Desde aquí solo a «Planificadas» o «Descartadas».",
+    });
+    expect(puedeMover(c, { aplicacionActiva: true, columna: "aprobada" })).toBe(false);
+    expect(puedeMover(c, { aplicacionActiva: true, columna: "prueba" })).toBe(true);
+  });
+
+  it("quien tramita sigue con los avisos de siempre al soltar donde no hay paso", () => {
+    const c = capacidades(me());
+    const t = { aplicacionActiva: true, columna: "backlog" } as const;
+    expect(explicarSoltar(c, t, "aprobada").permitido).toBe(false);
+  });
+});
+
+describe("modo del movimiento (normal o libre)", () => {
+  const vacio = { fecha: "", motivo: "", numero: "", repositorio: "" };
+  const planificar = pasosDesde("backlog")[0];
+  const descartar = pasosDesde("backlog")[1];
+  const issue = pasosDesde("planificada")[0];
+  const aPrueba = pasosDesde("desarrollo")[0];
+
+  it("un destino fuera del recorrido normal es siempre libre", () => {
+    expect(modoDeMover(undefined, vacio, 0)).toBe("libre");
+    expect(modoDeMover(undefined, { ...vacio, motivo: "x" }, 3)).toBe("libre");
+  });
+
+  it("con los campos del paso vacíos es libre; con algo escrito, normal (y se valida)", () => {
+    expect(modoDeMover(planificar, vacio, 0)).toBe("libre");
+    expect(modoDeMover(planificar, { ...vacio, fecha: "2027-01-20" }, 0)).toBe("normal");
+    expect(modoDeMover(descartar, vacio, 0)).toBe("libre");
+    expect(modoDeMover(descartar, { ...vacio, motivo: "Ya existe" }, 0)).toBe("normal");
+    expect(modoDeMover(issue, vacio, 0)).toBe("libre");
+    expect(modoDeMover(issue, { ...vacio, numero: "12" }, 0)).toBe("normal");
+  });
+
+  it("un número de issue mal escrito, o solo el repositorio, no se convierte en libre", () => {
+    expect(modoDeMover(issue, { ...vacio, numero: "doce" }, 0)).toBe("normal");
+    expect(modoDeMover(issue, { ...vacio, repositorio: "org-ejemplo/repo-alfa" }, 0)).toBe(
+      "normal",
+    );
+  });
+
+  it("de desarrollo a prueba, sin PR no hay paso normal que valga", () => {
+    expect(modoDeMover(aPrueba, vacio, 0)).toBe("libre");
+    expect(modoDeMover(aPrueba, vacio, 2)).toBe("normal");
+  });
+});
+
+describe("qué falta al mover sin el paso normal", () => {
+  const t = (extra: object = {}) => ({
+    columna: "backlog" as const,
+    fechaPrevista: null,
+    numIssues: 0,
+    numPrs: 0,
+    ultimaFicha: null,
+    ...extra,
+  });
+
+  it("a planificadas falta la fecha prevista, salvo que ya la tenga", () => {
+    expect(faltasAlMover(t(), "planificada")).toEqual(["La fecha prevista."]);
+    expect(faltasAlMover(t({ fechaPrevista: "2027-01-20" }), "planificada")).toEqual([]);
+  });
+
+  it("a desarrollo y a prueba cuenta la ronda abierta; fuera de ellas la ronda nueva está vacía", () => {
+    expect(faltasAlMover(t({ columna: "planificada", numIssues: 2 }), "desarrollo")).toEqual([
+      "La issue de la ronda.",
+    ]);
+    expect(faltasAlMover(t({ columna: "prueba", numIssues: 1, numPrs: 0 }), "desarrollo")).toEqual(
+      [],
+    );
+    expect(faltasAlMover(t({ columna: "desarrollo", numIssues: 1, numPrs: 0 }), "prueba")).toEqual([
+      "Una PR en la ronda.",
+    ]);
+    expect(faltasAlMover(t({ columna: "aprobada", numPrs: 3 }), "prueba")).toEqual([
+      "Una PR en la ronda.",
+    ]);
+  });
+
+  it("a aprobadas falta la ficha aprobada; a rechazadas, cualquier ficha", () => {
+    expect(faltasAlMover(t({ columna: "prueba" }), "aprobada")).toEqual([
+      "La ficha de prueba aprobada.",
+    ]);
+    expect(faltasAlMover(t({ ultimaFicha: "rechazada" }), "aprobada")).toEqual([
+      "La ficha de prueba aprobada.",
+    ]);
+    expect(faltasAlMover(t({ ultimaFicha: "aprobada" }), "aprobada")).toEqual([]);
+    expect(faltasAlMover(t({ columna: "prueba" }), "rechazada")).toEqual(["La ficha de prueba."]);
+    expect(faltasAlMover(t({ ultimaFicha: "aprobada" }), "rechazada")).toEqual([]);
+  });
+
+  it("a propuestas y descartadas no falta nada", () => {
+    expect(faltasAlMover(t({ columna: "aprobada" }), "backlog")).toEqual([]);
+    expect(faltasAlMover(t({ columna: "backlog" }), "descartada")).toEqual([]);
+  });
+
+  it("dice con palabras llanas cuántas cosas faltaban", () => {
+    expect(avisoDeFaltas(0)).toBe("");
+    expect(avisoDeFaltas(1)).toBe(" Se ha movido sin 1 dato que pide el paso normal.");
+    expect(avisoDeFaltas(3)).toBe(" Se ha movido sin 3 datos que pide el paso normal.");
   });
 });

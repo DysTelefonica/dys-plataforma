@@ -6,6 +6,7 @@ import {
   validarEnlaceOlvidado,
   validarFicha,
   validarMotivo,
+  validarMotivoOpcional,
   validarNuevaTarea,
   validarPlanificar,
 } from "./formularios";
@@ -127,6 +128,12 @@ describe("fechas, motivos y comentarios", () => {
   it("quitar un enlace exige motivo", () => {
     expect(validarMotivo("", "Quitar un enlace exige un motivo.")).toMatchObject({ ok: false });
     expect(validarMotivo(" Era otra ", "x")).toEqual({ ok: true, valor: "Era otra" });
+  });
+
+  it("el motivo del movimiento libre puede ir vacío, pero escrito tiene los mismos límites", () => {
+    expect(validarMotivoOpcional("  ")).toEqual({ ok: true, valor: "" });
+    expect(validarMotivoOpcional(" Error de alta ")).toEqual({ ok: true, valor: "Error de alta" });
+    expect(validarMotivoOpcional("x".repeat(1001))).toMatchObject({ ok: false, primero: "motivo" });
   });
 
   it("el comentario no puede ir vacío", () => {

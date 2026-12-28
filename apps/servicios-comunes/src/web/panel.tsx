@@ -12,7 +12,7 @@ import {
 } from "../shared/tablero";
 import { ErrorCampo, ErrorFormulario, enfocar, useAccion } from "./accion";
 import { api } from "./cliente";
-import { pantallazos } from "./columnas";
+import { ETIQUETA_APROBADA_SIN_FICHA, pantallazos, ultimoRechazoVisible } from "./columnas";
 import { CANCELADA, useContexto } from "./contexto";
 import { Dialogo } from "./dialogo";
 import {
@@ -38,6 +38,7 @@ import {
   puedeEscribirEn,
   puedeMover,
   puedeProbarTarea,
+  puedeRecolocarTarea,
 } from "./permisos";
 import { altaPor } from "./personas";
 import { faltan, subirPendientes } from "./subidas";
@@ -224,8 +225,8 @@ function CuerpoDetalle({
     | { tipo: "olvidado"; ronda: number }
     | null
   >(null);
-  // Aprobada, el rechazo ya está resuelto: queda en su ronda, no como aviso.
-  const ultimoRechazo = t.columna === "aprobada" ? null : t.ultimoMotivoRechazo;
+  // Fuera de rechazadas, desarrollo y prueba, el rechazo ya está resuelto o no viene al caso: queda en su ronda, no como aviso.
+  const ultimoRechazo = ultimoRechazoVisible(t.columna) ? t.ultimoMotivoRechazo : null;
   const falta = faltan(pendientes[t.id] ?? []);
   const comentarios = t.movimientos.filter((m) => m.tipo === "comentario");
   const propuesta = t.pantallazos.filter((p) => p.ronda === null);
@@ -253,6 +254,14 @@ function CuerpoDetalle({
         <div className="note">
           <span>
             La aplicación de esta tarea ya no está en la configuración: solo se puede leer.
+          </span>
+        </div>
+      )}
+      {t.aprobadaSinFicha && (
+        <div className="note amb">
+          <span>
+            <b>{ETIQUETA_APROBADA_SIN_FICHA}.</b> La aprobó la administración sin que se enviara una
+            ficha de prueba: cuenta como hecha, pero no como una prueba superada.
           </span>
         </div>
       )}
@@ -343,7 +352,9 @@ function CuerpoDetalle({
                 </button>
               </div>
               <p className="hint" style={{ marginTop: 8 }}>
-                {fin ? "Esta tarea ya no admite cambios de columna. " : ""}
+                {fin && !puedeRecolocarTarea(caps, t)
+                  ? "Esta tarea ya no admite cambios de columna. "
+                  : ""}
                 {!fin && t.columna !== "backlog"
                   ? "Descartar solo es posible desde Propuestas. "
                   : ""}
@@ -604,6 +615,7 @@ function resultadoRonda(r: Ronda, t: DetalleTarea): { texto: string; clase: stri
       ? { texto: "Aprobada", clase: "b-grn" }
       : { texto: "Rechazada", clase: "b-red" };
   }
+  if (r.cerrada) return { texto: "Cerrada sin ficha", clase: "b-amb" };
   if (r.numero === t.ronda && t.columna === "prueba")
     return { texto: "Pendiente de prueba", clase: "b-amb" };
   if (r.numero === t.ronda && t.columna === "desarrollo")
@@ -680,6 +692,14 @@ function Rondas({
                 </summary>
                 <div>
                   <dl className="kv">
+                    {r.cerrada && (
+                      <>
+                        <dt>Cerrada sin ficha</dt>
+                        <dd>
+                          {fechaCorta(r.cerrada.en)} · {r.cerrada.motivo}
+                        </dd>
+                      </>
+                    )}
                     {r.version && (
                       <>
                         <dt>Versión probada</dt>

@@ -5,6 +5,7 @@ import {
   type CapturaAyuda,
   type CategoriaAyuda,
   ETIQUETAS_CATEGORIA,
+  formatearFechaNovedad,
   type NovedadAyuda,
   type SoporteAyuda,
 } from "./ayuda";
@@ -151,7 +152,7 @@ export function CentroAyuda<Rol extends string = string>({
               <strong>No hay guías que coincidan con esa búsqueda.</strong>
             </p>
             <p className="sub">
-              Prueba con otro término o limpia los filtros para ver todo el catálogo disponible.
+              Pruebe con otro término o limpie los filtros para ver todo el catálogo disponible.
             </p>
             <button
               type="button"
@@ -234,7 +235,7 @@ export function CentroAyuda<Rol extends string = string>({
             {novedades.map((n) => (
               <li key={`${n.fecha}-${n.titulo}`}>
                 <time className="badge b-gry" dateTime={n.fecha}>
-                  {n.fecha}
+                  {formatearFechaNovedad(n.fecha)}
                 </time>
                 <div>
                   <strong>{n.titulo}</strong>

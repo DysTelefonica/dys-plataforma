@@ -3,13 +3,17 @@ import { describe, expect, it } from "vitest";
 import { AyudaDrawer } from "../AyudaDrawer";
 import {
   type ArticuloAyuda,
+  accionTecladoAyuda,
   articulosContextuales,
   buscarArticulosAyuda,
   type CapturaAyuda,
   coincideRutaAyuda,
   ETIQUETAS_CATEGORIA,
   filtrarPorRol,
+  formatearFechaNovedad,
+  hayDialogoModalAbierto,
   normalizarTextoAyuda,
+  TEXTO_SIN_GUIAS_PANTALLA,
 } from "../ayuda";
 import { CentroAyuda } from "../CentroAyuda";
 import { TRAZOS_COMUNES } from "../Icon";
@@ -140,6 +144,104 @@ describe("ayuda — utilidades puras", () => {
   });
 });
 
+describe("formatearFechaNovedad", () => {
+  it("muestra año y mes, y año, mes y día, en castellano", () => {
+    expect(formatearFechaNovedad("2026-12")).toBe("diciembre de 2026");
+    expect(formatearFechaNovedad("2026-12-01")).toBe("1 de diciembre de 2026");
+    expect(formatearFechaNovedad("2027-01-31")).toBe("31 de enero de 2027");
+    expect(formatearFechaNovedad("2024-02-29")).toBe("29 de febrero de 2024");
+  });
+
+  it("deja el texto tal cual si no tiene esa forma o no es una fecha real", () => {
+    for (const crudo of [
+      "próximamente",
+      "2026",
+      "2026-13",
+      "2026-00",
+      "2026-02-30",
+      "2025-02-29",
+      "2026-12-01T23:30:00Z",
+      "1/12/2026",
+      "",
+    ]) {
+      expect(formatearFechaNovedad(crudo)).toBe(crudo);
+    }
+  });
+});
+
+describe("hayDialogoModalAbierto", () => {
+  const raizCon = (...coincidencias: string[]) => ({
+    querySelector: (selector: string) =>
+      coincidencias.some((c) =>
+        selector
+          .split(",")
+          .map((p) => p.trim())
+          .includes(c),
+      )
+        ? {}
+        : null,
+  });
+
+  it("detecta un <dialog> abierto como modal y un role=dialog con aria-modal", () => {
+    expect(hayDialogoModalAbierto(raizCon("dialog[open]:modal"))).toBe(true);
+    expect(hayDialogoModalAbierto(raizCon('[role="dialog"][aria-modal="true"]'))).toBe(true);
+  });
+
+  it("no detecta nada si no hay diálogos modales", () => {
+    expect(hayDialogoModalAbierto(raizCon())).toBe(false);
+  });
+});
+
+describe("accionTecladoAyuda", () => {
+  const base = {
+    tecla: "?",
+    ctrl: false,
+    meta: false,
+    alt: false,
+    abierto: false,
+    campoEditable: false,
+    modalAbierto: false,
+  };
+
+  it("«?» alterna el panel fuera de campos editables", () => {
+    expect(accionTecladoAyuda(base)).toBe("alternar");
+    expect(accionTecladoAyuda({ ...base, abierto: true })).toBe("alternar");
+  });
+
+  it("«?» no hace nada en campos editables ni con Ctrl, Meta o Alt", () => {
+    expect(accionTecladoAyuda({ ...base, campoEditable: true })).toBeNull();
+    expect(accionTecladoAyuda({ ...base, ctrl: true })).toBeNull();
+    expect(accionTecladoAyuda({ ...base, meta: true })).toBeNull();
+    expect(accionTecladoAyuda({ ...base, alt: true })).toBeNull();
+  });
+
+  it("«?» no hace nada con un diálogo modal abierto, esté el panel abierto o no", () => {
+    expect(accionTecladoAyuda({ ...base, modalAbierto: true })).toBeNull();
+    expect(accionTecladoAyuda({ ...base, modalAbierto: true, abierto: true })).toBeNull();
+  });
+
+  it("Escape cierra el panel abierto, también desde un campo editable", () => {
+    expect(accionTecladoAyuda({ ...base, tecla: "Escape", abierto: true })).toBe("cerrar");
+    expect(
+      accionTecladoAyuda({ ...base, tecla: "Escape", abierto: true, campoEditable: true }),
+    ).toBe("cerrar");
+  });
+
+  it("Escape no hace nada con el panel cerrado", () => {
+    expect(accionTecladoAyuda({ ...base, tecla: "Escape" })).toBeNull();
+  });
+
+  it("Escape con un diálogo modal abierto lo cierra el diálogo y no cambia el panel", () => {
+    expect(
+      accionTecladoAyuda({ ...base, tecla: "Escape", abierto: true, modalAbierto: true }),
+    ).toBeNull();
+  });
+
+  it("otras teclas no hacen nada", () => {
+    expect(accionTecladoAyuda({ ...base, tecla: "a" })).toBeNull();
+  });
+});
+
 describe("AyudaDrawer (SSR)", () => {
   it("pinta el botón cerrado en la cabecera con icono de ayuda y accesibilidad", () => {
     const html = renderToString(
@@ -159,9 +261,42 @@ describe("AyudaDrawer (SSR)", () => {
     expect(html).toContain('<span class="sr">Ayuda de esta pantalla</span>');
     expect(html).not.toContain('id="panel-ayuda-contextual"');
   });
+
+  it("el aviso de respaldo trata de usted", () => {
+    expect(TEXTO_SIN_GUIAS_PANTALLA).toBe(
+      "No hay guías específicas para esta pantalla. Le mostramos los primeros pasos:",
+    );
+  });
 });
 
 describe("CentroAyuda (SSR)", () => {
+  it("sin resultados trata de usted", () => {
+    const html = renderToString(<CentroAyuda aplicacion="No Conformidades" articulos={[]} />);
+    expect(html).toContain(
+      "Pruebe con otro término o limpie los filtros para ver todo el catálogo disponible.",
+    );
+    expect(html).not.toContain("Prueba con");
+  });
+
+  it("muestra la fecha de la novedad en castellano y conserva el valor original en dateTime", () => {
+    const html = renderToString(
+      <CentroAyuda
+        aplicacion="X"
+        articulos={ARTICULOS}
+        novedades={[
+          { fecha: "2026-12", titulo: "A", resumen: "a" },
+          { fecha: "2026-12-01", titulo: "B", resumen: "b" },
+          { fecha: "pronto", titulo: "C", resumen: "c" },
+        ]}
+      />,
+    );
+    expect(html).toContain('dateTime="2026-12"');
+    expect(html).toMatch(/>diciembre de 2026<\/time>/);
+    expect(html).toContain('dateTime="2026-12-01"');
+    expect(html).toMatch(/>1 de diciembre de 2026<\/time>/);
+    expect(html).toMatch(/dateTime="pronto"[^>]*>pronto<\/time>/);
+  });
+
   it("pinta cabecera, buscador, filtros, artículos con capturas, novedades y soporte sin menciones legadas", () => {
     const html = renderToString(
       <CentroAyuda
