@@ -104,10 +104,13 @@ export default async function preparar(): Promise<() => Promise<void>> {
     };
     const sql = (consulta: string) =>
       docker("exec", contenedor, "psql", "-U", "postgres", "-tAc", consulta);
-    const modificar = (correo: string, cambios: string) =>
-      sql(
+    const modificar = (correo: string, cambios: string) => {
+      const resultado = sql(
         `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET ${cambios} WHERE correousuario = '${correo}'`,
       );
+      if (resultado !== "UPDATE 1")
+        throw new Error(`Se esperaba UPDATE 1 para ${correo}: ${resultado}`);
+    };
 
     const persona = await conAcceso("Persona Prueba02");
     // Administra una aplicación pero no es administradora general: no puede gestionar personas.

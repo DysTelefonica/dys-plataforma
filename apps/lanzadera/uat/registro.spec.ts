@@ -18,6 +18,7 @@ import {
   MENSAJE_ENLACE,
   marcar,
   menu,
+  modificarFila,
   type Persona,
   paginaConSesion,
   paginaNueva,
@@ -47,9 +48,7 @@ test.beforeAll(async () => {
   normal = await conAcceso(quien, "Persona Prueba20");
   // Otra persona administradora global: se marca en el legacy, que es de donde sale ese dato.
   otraAdmin = await registrar(quien, "Persona Prueba21");
-  sql(
-    `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET esadministrador = 'Sí' WHERE correousuario = '${otraAdmin.correo}'`,
-  );
+  modificarFila(otraAdmin.correo, "esadministrador = 'Sí'");
   await quien.dispose();
 });
 
@@ -181,9 +180,11 @@ caso("UAT-26", async ({ browser }) => {
 
   // Caducado: se adelanta su caducidad en la base de datos, porque no se espera 24 horas.
   const tercera = await crearEnlace(quien, p.id);
-  sql(
-    `UPDATE lanzadera.enlaces_acceso SET expira_en = now() - interval '1 minute' WHERE usuario_id = ${p.id} AND usado_en IS NULL AND cancelado_en IS NULL`,
-  );
+  expect(
+    sql(
+      `UPDATE lanzadera.enlaces_acceso SET expira_en = now() - interval '1 minute' WHERE usuario_id = ${p.id} AND usado_en IS NULL AND cancelado_en IS NULL`,
+    ),
+  ).toBe("UPDATE 1");
   const caducado = await sin.post("/api/acceso", { data: { token: tercera, password: otra } });
   expect(caducado.status()).toBe(400);
   expect(await caducado.json()).toEqual({ error: MENSAJE_ENLACE });
@@ -355,7 +356,9 @@ caso("UAT-29", async ({ browser }) => {
   const { pagina } = await paginaConSesion(browser, admin(), "/admin/personas");
 
   // La administradora le crea un enlace desde su fila.
-  await fila(pagina, p.nombre).getByRole("button", { name: "Crear enlace de acceso" }).click();
+  await fila(pagina, p.nombre)
+    .getByRole("button", { name: /^Enlace de acceso de / })
+    .click();
   const direccion = await crearEnlaceEnPantalla(pagina, p.nombre, "UAT-29-enlace");
 
   // La persona lo usa y cambia de contraseña: la de antes ya no entra, la nueva sí y su sesión abierta se cierra.
@@ -375,10 +378,10 @@ caso("UAT-29", async ({ browser }) => {
   // Para otra persona administradora no hay botón, y el servidor tampoco crea el enlace. Para la propia sí hay.
   await expect(fila(pagina, otraAdmin.correo)).toContainText("Administrador global");
   await expect(
-    fila(pagina, otraAdmin.correo).getByRole("button", { name: "Crear enlace de acceso" }),
+    fila(pagina, otraAdmin.correo).getByRole("button", { name: /^Enlace de acceso de / }),
   ).toHaveCount(0);
   await expect(
-    fila(pagina, "Persona Prueba01").getByRole("button", { name: "Crear enlace de acceso" }),
+    fila(pagina, "Persona Prueba01").getByRole("button", { name: /^Enlace de acceso de / }),
   ).toBeVisible();
   await captura(pagina, "UAT-29-sin-enlace");
   const enlacesDe = (id: number) =>

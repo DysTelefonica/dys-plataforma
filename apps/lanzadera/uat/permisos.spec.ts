@@ -28,7 +28,9 @@ const casilla = (g: Locator, nombre: string) => g.getByLabel(nombre, { exact: tr
 const guardar = (g: Locator) => g.getByRole("button", { name: "Guardar", exact: true });
 
 async function abrirPermisos(pagina: Page, nombre: string) {
-  await fila(pagina, nombre).getByRole("button", { name: "Permisos", exact: true }).click();
+  await fila(pagina, nombre)
+    .getByRole("button", { name: `Permisos de ${nombre}`, exact: true })
+    .click();
   const d = pagina.getByRole("dialog", { name: `Permisos de ${nombre}` });
   await expect(grupo(d, "Expedientes")).toBeVisible();
   return d;

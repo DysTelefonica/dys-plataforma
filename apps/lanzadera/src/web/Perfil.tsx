@@ -26,6 +26,7 @@ export function Perfil({ me }: { me: Me }) {
           </p>
         </div>
       </div>
+      {perfil.isPending && <p className="hint">Cargando…</p>}
       {perfil.isError && (
         <p className="degbox" role="alert">
           <Icon nombre="alert" />

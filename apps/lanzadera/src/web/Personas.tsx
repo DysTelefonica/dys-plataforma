@@ -4,19 +4,27 @@ import { useNavigate } from "react-router";
 import type { Me } from "../shared/auth";
 import {
   CORREO_MAX,
+  type EdicionPersona,
   NOMBRE_MAX,
   type PermisosMarcados,
   type PermisosPersona,
+  TEXTO_MAX,
+  USUARIO_RED_MAX,
   type ValoresLegacy,
+  validarDatos,
 } from "../shared/personas";
 import { MINUTOS_PERMITIDOS, type Persona } from "../shared/suplantacion";
 import {
   ApiError,
+  CamposRechazados,
+  ConflictoDatos,
   ConflictoPermisos,
   crearEnlaceAcceso,
+  fetchEdicion,
   fetchFicha,
   fetchPermisosPersona,
   fetchPersonas,
+  guardarDatos,
   guardarPermisos,
   iniciarSuplantacion,
   quitarPermisos,
@@ -25,7 +33,9 @@ import {
 import { anuncioDeResultados, filtrarPorNombre } from "./buscar";
 import { DatosFicha } from "./DatosFicha";
 import { Dialogo } from "./Dialogo";
+import { confirmaciones, datosDe, type Formulario, formularioDe, hayCambios } from "./editar";
 import { FormularioMotivo } from "./FormularioMotivo";
+import { fechaLegible } from "./ficha";
 import { Icon } from "./Icon";
 import { SinAcceso } from "./SinAcceso";
 
@@ -330,16 +340,18 @@ const marcadosDe = (valores: ValoresLegacy | null): PermisosMarcados => ({
   EsUsuarioCalidadAvisos: valores?.EsUsuarioCalidadAvisos?.toLowerCase() === "sí",
 });
 
-/** Confirmación de borrado: «No» es la respuesta que tiene el foco al abrirse. */
-function DialogoQuitar({
-  aplicacion,
-  persona,
+/** Confirmación de un cambio importante: «No» es la respuesta que tiene el foco al abrirse. */
+function DialogoConfirmar({
+  titulo,
+  descripcion,
+  etiquetaSi,
   enviando,
   onConfirmar,
   onCerrar,
 }: {
-  aplicacion: string;
-  persona: string;
+  titulo: string;
+  descripcion: string;
+  etiquetaSi: string;
   enviando: boolean;
   onConfirmar: () => void;
   onCerrar: () => void;
@@ -350,18 +362,13 @@ function DialogoQuitar({
     queueMicrotask(() => no.current?.focus());
   }, []);
   return (
-    <Dialogo
-      icono="alert"
-      titulo="Quitar permisos"
-      descripcion={`¿Quitar a ${persona} todos los permisos en ${aplicacion}? No podrá abrirla.`}
-      onCerrar={onCerrar}
-    >
+    <Dialogo icono="alert" titulo={titulo} descripcion={descripcion} onCerrar={onCerrar}>
       <div className="dfoot">
         <button className="btn pri" type="button" ref={no} onClick={onCerrar}>
           No
         </button>
         <button className="btn" type="button" disabled={enviando} onClick={onConfirmar}>
-          Sí, quitar
+          {etiquetaSi}
         </button>
       </div>
     </Dialogo>
@@ -463,9 +470,10 @@ function PermisosAplicacion({
         </button>
       </div>
       {confirmando && (
-        <DialogoQuitar
-          aplicacion={aplicacion.nombre}
-          persona={persona.nombre}
+        <DialogoConfirmar
+          titulo="Quitar permisos"
+          descripcion={`¿Quitar a ${persona.nombre} todos los permisos en ${aplicacion.nombre}? No podrá abrirla.`}
+          etiquetaSi="Sí, quitar"
           enviando={cambiar.isPending}
           onConfirmar={() => cambiar.mutate(true)}
           onCerrar={() => setConfirmando(false)}
@@ -535,27 +543,421 @@ function DialogoPermisos({
   );
 }
 
+type CampoTexto = "nombre" | "matricula" | "usuarioRed" | "telefono" | "movil";
+
+function CampoDeTexto({
+  id,
+  etiqueta,
+  obligatorio,
+  maximo,
+  valor,
+  error,
+  soloLectura,
+  ayuda,
+  onCambio,
+}: {
+  id: string;
+  etiqueta: string;
+  obligatorio?: boolean;
+  maximo: number;
+  valor: string;
+  error: string | undefined;
+  soloLectura?: boolean;
+  ayuda?: string;
+  onCambio: (valor: string) => void;
+}) {
+  return (
+    <div className="fld">
+      <label htmlFor={id}>
+        {etiqueta}
+        {obligatorio && (
+          <>
+            {" "}
+            <span className="req-m" aria-hidden="true">
+              *
+            </span>
+            <span className="sr">(obligatorio)</span>
+          </>
+        )}
+      </label>
+      <input
+        id={id}
+        type="text"
+        maxLength={maximo}
+        autoComplete="off"
+        value={valor}
+        readOnly={soloLectura}
+        aria-invalid={error !== undefined}
+        aria-describedby={
+          [ayuda && `${id}-ayuda`, error && `${id}-error`].filter(Boolean).join(" ") || undefined
+        }
+        onChange={(e) => onCambio(e.target.value)}
+      />
+      {ayuda && (
+        <p className="hint" id={`${id}-ayuda`}>
+          {ayuda}
+        </p>
+      )}
+      {error && (
+        <p className="err" id={`${id}-error`} role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+const CAMPOS_DE_TEXTO: {
+  campo: CampoTexto;
+  etiqueta: string;
+  obligatorio?: boolean;
+  maximo: number;
+}[] = [
+  { campo: "nombre", etiqueta: "Nombre", obligatorio: true, maximo: NOMBRE_MAX },
+  { campo: "matricula", etiqueta: "Matrícula", maximo: TEXTO_MAX },
+  { campo: "usuarioRed", etiqueta: "Usuario de red", maximo: USUARIO_RED_MAX },
+  { campo: "telefono", etiqueta: "Teléfono", maximo: TEXTO_MAX },
+  { campo: "movil", etiqueta: "Móvil", maximo: TEXTO_MAX },
+];
+
+function SiNo({
+  nombre,
+  etiqueta,
+  valor,
+  deshabilitado,
+  ayuda,
+  onCambio,
+}: {
+  nombre: string;
+  etiqueta: string;
+  valor: boolean;
+  deshabilitado: boolean;
+  ayuda?: string;
+  onCambio: (valor: boolean) => void;
+}) {
+  const ayudaId = `${nombre}-ayuda`;
+  return (
+    <fieldset className="dur" aria-describedby={ayuda ? ayudaId : undefined}>
+      <legend>{etiqueta}</legend>
+      <div className="seg">
+        {[true, false].map((v) => (
+          <label key={String(v)}>
+            <input
+              type="radio"
+              name={nombre}
+              checked={valor === v}
+              disabled={deshabilitado}
+              onChange={() => onCambio(v)}
+            />
+            {v ? "Sí" : "No"}
+          </label>
+        ))}
+      </div>
+      {ayuda && (
+        <p className="hint" id={ayudaId}>
+          {ayuda}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
+function FormularioDatos({
+  persona,
+  edicion,
+  esPropia,
+  onCerrar,
+  onGuardada,
+}: {
+  persona: { id: number; nombre: string };
+  edicion: EdicionPersona;
+  esPropia: boolean;
+  onCerrar: () => void;
+  onGuardada: (nombre: string | null) => void;
+}) {
+  const queryClient = useQueryClient();
+  const id = useId();
+  const anterior = edicion.datos;
+  const [valores, setValores] = useState<Formulario>(() => formularioDe(anterior));
+  const [errores, setErrores] = useState<Record<string, string>>({});
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [confirmando, setConfirmando] = useState(false);
+  // Si los datos guardados cambian (por otra persona), el formulario muestra los nuevos.
+  useEffect(() => setValores(formularioDe(anterior)), [anterior]);
+  useEffect(() => document.getElementById(`${id}-nombre`)?.focus(), [id]);
+
+  const guardar = useMutation({
+    mutationFn: () => guardarDatos(persona.id, anterior, datosDe(valores)),
+    onSuccess: async (datos) => {
+      await Promise.all(
+        [["personas"], ["ficha", persona.id], ["me"], ["perfil"]].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      );
+      onGuardada(datos.nombre);
+    },
+    onError: (error) => {
+      setConfirmando(false);
+      if (error instanceof ConflictoDatos) {
+        setErrores({});
+        setAviso(error.message);
+        queryClient.setQueryData<EdicionPersona>(["edicion", persona.id], {
+          ...edicion,
+          datos: error.actual,
+        });
+      } else if (error instanceof CamposRechazados) {
+        setAviso(null);
+        setErrores(error.campos);
+        const primero = CAMPOS_DE_TEXTO.find((c) => error.campos[c.campo]);
+        if (primero) document.getElementById(`${id}-${primero.campo}`)?.focus();
+        else document.getElementById(`${id}-responsable`)?.focus();
+      }
+    },
+  });
+
+  function cambiar<K extends keyof Formulario>(campo: K, valor: Formulario[K]) {
+    setAviso(null);
+    setErrores(({ [campo]: _quitado, ...resto }) => resto);
+    setValores((v) => ({ ...v, [campo]: valor }));
+  }
+
+  function enviar(e: FormEvent) {
+    e.preventDefault();
+    const invalidos: Record<string, string> = validarDatos(datosDe(valores), anterior);
+    setErrores(invalidos);
+    const primero = CAMPOS_DE_TEXTO.find((c) => invalidos[c.campo]);
+    if (primero) {
+      document.getElementById(`${id}-${primero.campo}`)?.focus();
+      return;
+    }
+    if (confirmaciones(persona.nombre, anterior, valores).length > 0) setConfirmando(true);
+    else guardar.mutate();
+  }
+
+  const cambios = hayCambios(anterior, valores);
+  const frases = confirmaciones(persona.nombre, anterior, valores);
+  const sinReactivar = !anterior.activado && edicion.fechaBaja !== null;
+  // El valor guardado puede no ser de nadie de la lista: se sigue ofreciendo para no perderlo sin querer.
+  const elegida = edicion.responsables.find(
+    (r) => r.usuarioRed.toLowerCase() === valores.responsable.trim().toLowerCase(),
+  );
+  const valorResponsable = elegida?.usuarioRed ?? valores.responsable;
+
+  return (
+    <form onSubmit={enviar} noValidate>
+      <div className="db">
+        <div className="fld">
+          <label htmlFor={`${id}-correo`}>Correo electrónico</label>
+          <input
+            id={`${id}-correo`}
+            type="text"
+            readOnly
+            value={edicion.correo}
+            aria-describedby={`${id}-correo-ayuda`}
+          />
+          <p className="hint" id={`${id}-correo-ayuda`}>
+            El correo no se puede modificar desde aquí.
+          </p>
+        </div>
+        {CAMPOS_DE_TEXTO.map(({ campo, etiqueta, obligatorio, maximo }) => (
+          <CampoDeTexto
+            key={campo}
+            id={`${id}-${campo}`}
+            etiqueta={etiqueta}
+            obligatorio={obligatorio}
+            maximo={maximo}
+            valor={valores[campo]}
+            error={errores[campo]}
+            soloLectura={campo === "usuarioRed" && anterior.usuarioRed !== null}
+            ayuda={
+              campo === "usuarioRed" && anterior.usuarioRed !== null
+                ? "Ya está asignado: no se puede cambiar ni vaciar."
+                : undefined
+            }
+            onCambio={(v) => cambiar(campo, v)}
+          />
+        ))}
+        <div className="fld">
+          <label htmlFor={`${id}-responsable`}>Responsable</label>
+          <select
+            id={`${id}-responsable`}
+            value={valorResponsable}
+            aria-invalid={errores.responsable !== undefined}
+            aria-describedby={errores.responsable ? `${id}-responsable-error` : undefined}
+            onChange={(e) => cambiar("responsable", e.target.value)}
+          >
+            <option value="">Sin responsable</option>
+            {!elegida && valores.responsable.trim() !== "" && (
+              <option value={valores.responsable}>{valores.responsable} (valor guardado)</option>
+            )}
+            {edicion.responsables.map((r) => (
+              <option key={r.usuarioRed} value={r.usuarioRed}>
+                {r.nombre} ({r.usuarioRed})
+              </option>
+            ))}
+          </select>
+          {errores.responsable && (
+            <p className="err" id={`${id}-responsable-error`} role="alert">
+              {errores.responsable}
+            </p>
+          )}
+        </div>
+        <SiNo
+          nombre={`${id}-administrador`}
+          etiqueta="Administrador global"
+          valor={valores.administrador}
+          deshabilitado={esPropia}
+          ayuda={
+            esPropia ? "No puede cambiar su propia condición de administrador global." : undefined
+          }
+          onCambio={(v) => cambiar("administrador", v)}
+        />
+        <SiNo
+          nombre={`${id}-activado`}
+          etiqueta="Activado"
+          valor={valores.activado}
+          deshabilitado={esPropia || sinReactivar}
+          ayuda={
+            esPropia
+              ? "No puede cambiar su propia activación."
+              : sinReactivar && edicion.fechaBaja
+                ? `Tiene fecha de baja (${fechaLegible(edicion.fechaBaja)}): no se puede reactivar desde aquí.`
+                : undefined
+          }
+          onCambio={(v) => cambiar("activado", v)}
+        />
+        {aviso && (
+          <p className="err" role="alert">
+            {aviso}
+          </p>
+        )}
+        {guardar.isError &&
+          !(
+            guardar.error instanceof ConflictoDatos || guardar.error instanceof CamposRechazados
+          ) && (
+            <p className="err" role="alert">
+              {mensajeDe(
+                guardar.error,
+                "No se han podido guardar los cambios. Inténtelo de nuevo.",
+              )}
+            </p>
+          )}
+      </div>
+      <div className="dfoot">
+        <button className="btn" type="button" onClick={onCerrar}>
+          Cancelar
+        </button>
+        <button
+          className="btn pri"
+          type="submit"
+          disabled={!cambios || guardar.isPending}
+          aria-busy={guardar.isPending}
+        >
+          Guardar
+        </button>
+      </div>
+      {confirmando && (
+        <DialogoConfirmar
+          titulo="Confirmar el cambio"
+          descripcion={frases.join(" ")}
+          etiquetaSi="Sí, guardar"
+          enviando={guardar.isPending}
+          onConfirmar={() => {
+            setConfirmando(false);
+            guardar.mutate();
+          }}
+          onCerrar={() => setConfirmando(false)}
+        />
+      )}
+    </form>
+  );
+}
+
+function DialogoModificar({
+  persona,
+  esPropia,
+  onCerrar,
+  onGuardada,
+}: {
+  persona: { id: number; nombre: string };
+  esPropia: boolean;
+  onCerrar: () => void;
+  onGuardada: (nombre: string | null) => void;
+}) {
+  const edicion = useQuery({
+    queryKey: ["edicion", persona.id],
+    queryFn: () => fetchEdicion(persona.id),
+    // Lo que se muestra es lo que se compara al guardar: no se refresca por debajo de quien edita.
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 0,
+  });
+  return (
+    <Dialogo
+      icono="file"
+      titulo={`Modificar a ${persona.nombre}`}
+      descripcion="Los cambios se guardan juntos y quedan registrados con su usuario."
+      onCerrar={onCerrar}
+    >
+      {edicion.data ? (
+        <FormularioDatos
+          persona={persona}
+          edicion={edicion.data}
+          esPropia={esPropia}
+          onCerrar={onCerrar}
+          onGuardada={onGuardada}
+        />
+      ) : (
+        <>
+          <div className="db">
+            {edicion.isPending && <p className="hint">Cargando…</p>}
+            {edicion.isError && (
+              <p className="err" role="alert">
+                {mensajeDe(edicion.error, "No se han podido cargar los datos.")}
+              </p>
+            )}
+          </div>
+          <div className="dfoot">
+            <button className="btn" type="button" onClick={onCerrar}>
+              Cerrar
+            </button>
+          </div>
+        </>
+      )}
+    </Dialogo>
+  );
+}
+
 /** La ficha de una persona, de solo lectura: lo que el legacy guarda de ella. */
 function DialogoFicha({
   persona,
+  esPropia,
   onCerrar,
+  onRenombrada,
 }: {
   persona: { id: number; nombre: string };
+  esPropia: boolean;
   onCerrar: () => void;
+  /** La persona se ha guardado con otro nombre. */
+  onRenombrada: (nombre: string) => void;
 }) {
   const ficha = useQuery({
     queryKey: ["ficha", persona.id],
     queryFn: () => fetchFicha(persona.id),
     gcTime: 0,
   });
+  const [modificando, setModificando] = useState(false);
+  const [guardada, setGuardada] = useState(false);
   return (
     <Dialogo
       icono="file"
       titulo={`Ficha de ${persona.nombre}`}
-      descripcion="Los datos se muestran bloqueados para que no se puedan editar."
+      descripcion="Los datos se muestran bloqueados; para cambiarlos, pulse «Modificar»."
       onCerrar={onCerrar}
     >
       <div className="db">
+        <p className="hint" role="status">
+          {guardada ? "Datos guardados." : ""}
+        </p>
         {ficha.isPending && <p className="hint">Cargando…</p>}
         {ficha.isError && (
           <p className="err" role="alert">
@@ -568,7 +970,24 @@ function DialogoFicha({
         <button className="btn" type="button" onClick={onCerrar}>
           Cerrar
         </button>
+        {ficha.data && (
+          <button className="btn pri" type="button" onClick={() => setModificando(true)}>
+            Modificar
+          </button>
+        )}
       </div>
+      {modificando && (
+        <DialogoModificar
+          persona={persona}
+          esPropia={esPropia}
+          onCerrar={() => setModificando(false)}
+          onGuardada={(nombre) => {
+            setModificando(false);
+            setGuardada(true);
+            if (nombre && nombre !== persona.nombre) onRenombrada(nombre);
+          }}
+        />
+      )}
     </Dialogo>
   );
 }
@@ -592,8 +1011,10 @@ function ListaPersonas({ yo }: { yo: number }) {
           <p className="eyebrow">Administración · Personas</p>
           <h1>Personas</h1>
           <p>
-            Empieza una sesión de «Ver como» para ver la Lanzadera exactamente como la ve otra
-            persona. Queda registrada con tu usuario.
+            Desde aquí puede buscar personas, ver y modificar su ficha, darles permisos y registrar
+            a otras nuevas. También puede empezar una sesión de «Ver como» para ver la Lanzadera tal
+            como la ve otra persona:{" "}
+            <span id="ver-como-aviso">es de solo lectura y queda registrada con su usuario.</span>
           </p>
         </div>
         <button className="btn pri" type="button" onClick={() => setRegistrando(true)}>
@@ -647,7 +1068,6 @@ function ListaPersonas({ yo }: { yo: number }) {
                 <thead>
                   <tr>
                     <th scope="col">Persona</th>
-                    <th scope="col">Cargo</th>
                     <th scope="col">Rol</th>
                     <th scope="col">
                       <span className="sr">Acciones</span>
@@ -668,7 +1088,6 @@ function ListaPersonas({ yo }: { yo: number }) {
                           </span>
                         </div>
                       </td>
-                      <td data-l="Cargo">{p.cargo}</td>
                       <td data-l="Rol">
                         {p.esAdmin ? (
                           <span className="badge b-vio">Administrador global</span>
@@ -676,57 +1095,70 @@ function ListaPersonas({ yo }: { yo: number }) {
                           <span className="badge b-gry">Persona usuaria</span>
                         )}
                         {!p.activa && <span className="badge b-amb">Desactivada</span>}
+                        {p.cargo && (
+                          <small className="s2">
+                            <span className="sr">Cargo: </span>
+                            {p.cargo}
+                          </small>
+                        )}
                       </td>
                       <td className="r" data-l="Acciones">
-                        <div className="vwrap">
-                          <button className="btn" type="button" onClick={() => setConFicha(p)}>
-                            <Icon nombre="file" />
-                            Ficha<span className="sr"> de {p.nombre}</span>
-                          </button>
+                        <div className="acciones">
+                          <div className="vwrap">
+                            <button className="btn" type="button" onClick={() => setConFicha(p)}>
+                              <Icon nombre="file" />
+                              Ficha<span className="sr"> de {p.nombre}</span>
+                            </button>
+                          </div>
+                          {p.activa && !p.esAdmin && (
+                            <div className="vwrap">
+                              <button
+                                className="btn"
+                                type="button"
+                                onClick={() => setConPermisos(p)}
+                              >
+                                <Icon nombre="users" />
+                                Permisos<span className="sr"> de {p.nombre}</span>
+                              </button>
+                            </div>
+                          )}
+                          {p.activa && (!p.esAdmin || p.id === yo) && (
+                            <div className="vwrap">
+                              <button className="btn" type="button" onClick={() => setConEnlace(p)}>
+                                <Icon nombre="lock" />
+                                Enlace de acceso<span className="sr"> de {p.nombre}</span>
+                              </button>
+                            </div>
+                          )}
+                          {p.esAdmin ? (
+                            <div className="vwrap">
+                              <button
+                                className="btn ver"
+                                type="button"
+                                aria-disabled="true"
+                                aria-describedby={`no-${p.id}`}
+                              >
+                                <Icon nombre="lock" />
+                                Ver como<span className="sr"> {p.nombre}</span>
+                              </button>
+                              <p className="nobar" id={`no-${p.id}`}>
+                                No disponible: es administrador global
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="vwrap">
+                              <button
+                                className="btn ver"
+                                type="button"
+                                aria-describedby="ver-como-aviso"
+                                onClick={() => setElegida(p)}
+                              >
+                                <Icon nombre="eye" />
+                                Ver como<span className="sr"> {p.nombre}</span>
+                              </button>
+                            </div>
+                          )}
                         </div>
-                        {p.activa && !p.esAdmin && (
-                          <div className="vwrap">
-                            <button className="btn" type="button" onClick={() => setConPermisos(p)}>
-                              <Icon nombre="users" />
-                              Permisos
-                            </button>
-                          </div>
-                        )}
-                        {p.activa && (!p.esAdmin || p.id === yo) && (
-                          <div className="vwrap">
-                            <button className="btn" type="button" onClick={() => setConEnlace(p)}>
-                              <Icon nombre="lock" />
-                              Crear enlace de acceso
-                            </button>
-                          </div>
-                        )}
-                        {p.esAdmin ? (
-                          <div className="vwrap">
-                            <button
-                              className="btn ver"
-                              type="button"
-                              aria-disabled="true"
-                              aria-describedby={`no-${p.id}`}
-                            >
-                              <Icon nombre="lock" />
-                              Ver como {primerNombre(p.nombre)}
-                            </button>
-                            <p className="nobar" id={`no-${p.id}`}>
-                              <Icon nombre="info" tam="sm" />
-                              <span>
-                                No disponible: las personas administradoras no se pueden suplantar.
-                              </span>
-                            </p>
-                          </div>
-                        ) : (
-                          <div className="vwrap">
-                            <button className="btn ver" type="button" onClick={() => setElegida(p)}>
-                              <Icon nombre="eye" />
-                              Ver como {primerNombre(p.nombre)}
-                            </button>
-                            <p className="hint">Solo lectura · quedará registrado con tu usuario</p>
-                          </div>
-                        )}
                       </td>
                     </tr>
                   ))}
@@ -736,7 +1168,14 @@ function ListaPersonas({ yo }: { yo: number }) {
           )}
         </section>
       )}
-      {conFicha && <DialogoFicha persona={conFicha} onCerrar={() => setConFicha(null)} />}
+      {conFicha && (
+        <DialogoFicha
+          persona={conFicha}
+          esPropia={conFicha.id === yo}
+          onCerrar={() => setConFicha(null)}
+          onRenombrada={(nombre) => setConFicha((c) => c && { ...c, nombre })}
+        />
+      )}
       {elegida && <DialogoVerComo persona={elegida} onCerrar={() => setElegida(null)} />}
       {registrando && (
         <DialogoRegistrar
