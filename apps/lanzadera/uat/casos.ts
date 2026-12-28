@@ -110,4 +110,100 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADA una pantalla estrecha, CUANDO se abre la ficha de una persona y la página «Mi perfil», ENTONCES el contenido cabe y la página no se desborda.",
   },
+  {
+    id: "UAT-19",
+    titulo: "Entrar desde la página de acceso",
+    criterio:
+      "DADA una persona registrada, CUANDO escribe su correo y su contraseña en la página de acceso y pulsa «Entrar», ENTONCES entra en la Lanzadera, el servidor le abre una sesión con una cookie que la página no puede leer y los datos que ve son los suyos.",
+  },
+  {
+    id: "UAT-20",
+    titulo: "Contraseña incorrecta y correo desconocido",
+    criterio:
+      "DADA la página de acceso, CUANDO se escribe una contraseña equivocada o un correo que no es de nadie, ENTONCES se dice lo mismo en los dos casos («Correo o contraseña incorrectos.»), el servidor responde igual, no se abre ninguna sesión y después la contraseña correcta sigue entrando.",
+  },
+  {
+    id: "UAT-21",
+    titulo: "Campos vacíos e Intro en el acceso",
+    criterio:
+      "DADA la página de acceso, CUANDO se pulsa «Entrar» con el correo o la contraseña vacíos o con un correo mal escrito, ENTONCES el formulario se detiene en el campo que falta sin llamar al servidor, que además rechaza esos datos si se le envían; y con los datos correctos, pulsar Intro en la contraseña equivale a pulsar «Entrar».",
+  },
+  {
+    id: "UAT-22",
+    titulo: "Bloqueo tras los intentos fallidos",
+    criterio:
+      "DADA una persona que falla su contraseña cinco veces seguidas desde una misma dirección, CUANDO escribe después la contraseña correcta, ENTONCES el servidor la rechaza con el mismo mensaje que a una contraseña equivocada y no abre sesión; otra persona sigue entrando desde esa dirección y, con un enlace nuevo de contraseña, la persona bloqueada vuelve a entrar. El fin del bloqueo por tiempo (15 minutos) no se comprueba aquí: el navegador no gobierna el reloj del servidor.",
+  },
+  {
+    id: "UAT-23",
+    titulo: "Cerrar sesión",
+    criterio:
+      "DADA una persona dentro de la Lanzadera, CUANDO pulsa «Cerrar sesión», ENTONCES el servidor termina esa sesión (la cookie anterior ya no sirve para ninguna llamada), la página vuelve al acceso, al volver atrás en el navegador no se ve ningún dato y las demás sesiones de la persona siguen abiertas.",
+  },
+  {
+    id: "UAT-24",
+    titulo: "Cambiar la propia contraseña",
+    criterio:
+      "DADA una persona dentro de la Lanzadera, CUANDO cambia su contraseña desde la cabecera, ENTONCES se le avisa si la actual no es correcta o si la nueva es corta, igual a la actual, distinta de su repetición o fácil de adivinar (sin llamar al servidor cuando el fallo se ve en la página); con datos correctos la contraseña cambia, la anterior deja de entrar, la nueva entra, su sesión sigue abierta y las otras se cierran.",
+  },
+  {
+    id: "UAT-25",
+    titulo: "Registrar a una persona y que elija su contraseña",
+    criterio:
+      "DADA una administradora global, CUANDO registra a una persona sin permisos, crea su enlace y la persona lo abre, elige su contraseña (con avisos si no es válida) y entra, ENTONCES la persona aparece en la lista, entra sin ninguna aplicación y la dirección del enlace deja de verse en la barra del navegador.",
+  },
+  {
+    id: "UAT-26",
+    titulo: "El enlace de acceso sirve una sola vez",
+    criterio:
+      "DADO un enlace de acceso, CUANDO se usa, se pide otro después, caduca o falta en la dirección, ENTONCES solo vale el último, una sola vez y antes de caducar; con un enlace que no vale se dice «El enlace no es válido o ha caducado» y la contraseña de la persona no cambia.",
+  },
+  {
+    id: "UAT-27",
+    titulo: "Altas rechazadas",
+    criterio:
+      "DADA una administradora global, CUANDO registra a una persona con un correo ya registrado (también con otras mayúsculas) o no válido, o sin nombre, ENTONCES el servidor lo rechaza con su mensaje y no se crea a nadie; y una persona que no es administradora no puede registrar a nadie.",
+  },
+  {
+    id: "UAT-28",
+    titulo: "Alta con permisos",
+    criterio:
+      "DADA una administradora global, CUANDO registra a una persona con permisos en varias aplicaciones, ENTONCES quedan guardados por aplicación y el menú de la persona los refleja al entrar; un alta con permisos no válidos se rechaza sin crear a la persona.",
+  },
+  {
+    id: "UAT-29",
+    titulo: "Enlace nuevo para una persona existente y ninguno para otra administradora",
+    criterio:
+      "DADA una persona que ya entra, CUANDO una administradora global le crea un enlace nuevo y la persona lo usa, ENTONCES su contraseña anterior deja de entrar, la nueva entra y sus sesiones abiertas se cierran; y para otra persona administradora no se ofrece enlace ni el servidor lo crea.",
+  },
+  {
+    id: "UAT-30",
+    titulo: "Permisos: ver, conceder, cambiar y quitar",
+    criterio:
+      "DADA una administradora global, CUANDO abre los permisos de una persona, elige una aplicación y concede, cambia y quita permisos, ENTONCES cada aplicación se guarda por separado, lo guardado coincide con lo marcado y el menú de la persona lo refleja al refrescar o volver a entrar.",
+  },
+  {
+    id: "UAT-31",
+    titulo: "Permisos: no se guarda sin nada marcado",
+    criterio:
+      "DADA una aplicación con o sin permisos de una persona, CUANDO no queda ninguno marcado, ENTONCES no se puede guardar y se indica que se use «Quitar permisos»; el servidor también lo rechaza con su mensaje y lo guardado no cambia.",
+  },
+  {
+    id: "UAT-32",
+    titulo: "Permisos: cambio simultáneo",
+    criterio:
+      "DADA una administradora con los permisos de una persona en pantalla, CUANDO otra administradora los cambia antes de que guarde, ENTONCES el servidor no pisa el cambio ajeno, la pantalla avisa y muestra los valores actuales, y después se puede guardar sobre ellos.",
+  },
+  {
+    id: "UAT-33",
+    titulo: "Menú de una persona administradora global",
+    criterio:
+      "DADA una administradora global, CUANDO entra, ENTONCES su menú tiene «Administración» con «Personas» y «Historial de suplantaciones», que llevan a su pantalla, ve todas las aplicaciones como accesibles y el servidor le contesta las llamadas de administración.",
+  },
+  {
+    id: "UAT-34",
+    titulo: "Menú de una persona sin administración y aplicaciones sin acceso",
+    criterio:
+      "DADA una persona que no es administradora global, CUANDO entra, ENTONCES su menú no tiene «Administración», las páginas de administración le dicen que son solo para administradoras y la API se las rechaza; las aplicaciones sin permiso salen como «Sin acceso», no se pueden abrir y el servidor no las incluye en su marco.",
+  },
 ];
