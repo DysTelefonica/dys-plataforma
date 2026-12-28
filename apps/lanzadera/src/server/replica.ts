@@ -8,7 +8,12 @@ import { type Kysely, sql } from "kysely";
  * réplica de Expedientes (migración 0017), salvo los SET de pg_dump, los comentarios y los índices duplicados
  * de nombre `{guid}`. `tbaplicaciones` lleva las columnas que lee la Lanzadera y `pass`, que solo está para comprobar
  * que el rol no puede leerla (nunca con un valor real), con sus mismas reglas (nombres obligatorios y sin repetir).
- * Una réplica ya creada conserva la forma con la que se creó: no se le añaden columnas.
+ *
+ * Una réplica ya creada conserva su forma salvo en una cosa: con MIGRAR_REPLICA=1, y solo si el registro propio de la web
+ * (`lanzadera.replica_legacy`) dice que esta réplica creó el esquema, se le añaden a `tbaplicaciones` las columnas que
+ * le faltan (`COLUMNAS_AÑADIDAS`: todas opcionales, sin valor por defecto, con `ADD COLUMN IF NOT EXISTS`). Nada más: ni
+ * borrados, ni cambios de tipo, ni restricciones, ni se toca ninguna fila. Sin MIGRAR_REPLICA, con un esquema que la
+ * réplica no creó o con la marca de base común, no se ejecuta ningún DDL.
  */
 
 /** Ajuste de base de datos con el que SANEAMIENTO marca el PostgreSQL común: `ALTER DATABASE … SET lanzadera.base_comun = 'on'`. */
@@ -118,6 +123,30 @@ const DDL = [
     ADD CONSTRAINT "fk_{d37b534e-7186-4341-95de-c52bb833445f}" FOREIGN KEY (correousuario) REFERENCES lanzadera_legacy.tbusuariosaplicaciones(correousuario) ON UPDATE CASCADE ON DELETE CASCADE`,
 ];
 
+/**
+ * Las columnas de `tbaplicaciones` que las réplicas creadas antes no tienen, en el orden con el que se crean ahora.
+ * Se mantienen iguales a las de la sentencia `CREATE TABLE` de arriba (lo comprueba tests/replica.test.ts).
+ */
+const COLUMNAS_AÑADIDAS = [
+  "nombreejecutable character varying(255)",
+  "nombrearchivodatos character varying(255)",
+  "pass character varying(255)",
+  "nombrecarpeta character varying(255)",
+  "nombrefuncionpublicacion character varying(255)",
+  "nombrecarpetatemporal character varying(255)",
+  "nombreiconoparaarbol character varying(255)",
+  "nombreicono character varying(255)",
+  "nombreiconolanzadera character varying(255)",
+  "ejecucionenoficina character varying(2)",
+  "nombrecarpetadocumentacion character varying(255)",
+  "nombredirectorioiconos character varying(255)",
+  "nombredirectorioayuda character varying(255)",
+  "nombredirectoriorecursos character varying(255)",
+  "urldirectorioiconoaplicacion character varying(255)",
+  "coniconoenlanzadera character varying(2)",
+  "comando text",
+];
+
 async function existeTabla<DB>(db: Kysely<DB>, nombre: string): Promise<boolean> {
   const { rows } = await sql<{
     e: boolean;
@@ -163,12 +192,20 @@ export async function comprobarReplica<DB>(db: Kysely<DB>): Promise<Error | unde
   return undefined;
 }
 
-/** Crea la réplica y su registro en una sola transacción. Si ya la creó antes, no hace nada. El esquema `lanzadera` debe existir. */
+/** Crea la réplica y su registro en una sola transacción. Si ya la creó antes, solo le añade a `tbaplicaciones` las columnas que le faltan (ver arriba). El esquema `lanzadera` debe existir. */
 export async function crearReplica<DB>(db: Kysely<DB>): Promise<void> {
   const error = await comprobarReplica(db);
   if (error) throw error;
-  if (await yaCreada(db)) return;
   await db.transaction().execute(async (trx) => {
+    if (await yaCreada(trx)) {
+      // Una sola sentencia: la propia tabla es el cerrojo, y dos arranques a la vez no se estorban.
+      await sql
+        .raw(
+          `ALTER TABLE lanzadera_legacy.tbaplicaciones ${COLUMNAS_AÑADIDAS.map((c) => `ADD COLUMN IF NOT EXISTS ${c}`).join(", ")}`,
+        )
+        .execute(trx);
+      return;
+    }
     for (const sentencia of DDL) await sql.raw(sentencia).execute(trx);
     await sql`CREATE TABLE IF NOT EXISTS lanzadera.replica_legacy (
       nombre text PRIMARY KEY, creada_en timestamptz NOT NULL DEFAULT now())`.execute(trx);

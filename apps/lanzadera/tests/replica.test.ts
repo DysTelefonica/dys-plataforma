@@ -1,7 +1,10 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { crearBd } from "@dys/pruebas-pg";
 import { type Kysely, sql } from "kysely";
 import { afterEach, describe, expect, it } from "vitest";
+import { fichaAplicacion, listaAplicaciones } from "../src/server/aplicaciones-admin.js";
 import { createDb, type Database } from "../src/server/db.js";
 import { migrar } from "../src/server/migrator.js";
 import { registrarAplicaciones } from "../src/server/seed-datos.js";
@@ -34,6 +37,20 @@ function migrarProceso(url: string, variables: Record<string, string | undefined
   return spawnSync(process.execPath, ["--import", "tsx", "src/server/migrate.ts"], {
     env: { ...process.env, DATABASE_URL: url, MIGRAR_REPLICA: undefined, ...variables },
     encoding: "utf8",
+  });
+}
+
+/** Como `migrarProceso`, pero sin esperar: permite lanzar dos arranques a la vez. */
+function migrarProcesoAsync(url: string, variables: Record<string, string | undefined> = {}) {
+  return new Promise<{ status: number | null; stderr: string }>((resolver) => {
+    const hijo = spawn(process.execPath, ["--import", "tsx", "src/server/migrate.ts"], {
+      env: { ...process.env, DATABASE_URL: url, MIGRAR_REPLICA: undefined, ...variables },
+    });
+    let stderr = "";
+    hijo.stderr.on("data", (d) => {
+      stderr += d;
+    });
+    hijo.on("close", (status) => resolver({ status, stderr }));
   });
 }
 
@@ -222,46 +239,243 @@ describe("réplica de lanzadera_legacy (S1)", () => {
     },
   );
 
-  it(
-    "una réplica creada antes de las columnas de la ficha de aplicación arranca de nuevo, conserva sus datos y su forma",
-    LIMITE,
-    async () => {
+  describe("una réplica creada con las cinco columnas anteriores de tbaplicaciones", () => {
+    /** Las columnas que añaden las versiones nuevas, todas opcionales. */
+    const AÑADIDAS = [
+      "nombreejecutable",
+      "nombrearchivodatos",
+      "pass",
+      "nombrecarpeta",
+      "nombrefuncionpublicacion",
+      "nombrecarpetatemporal",
+      "nombreiconoparaarbol",
+      "nombreicono",
+      "nombreiconolanzadera",
+      "ejecucionenoficina",
+      "nombrecarpetadocumentacion",
+      "nombredirectorioiconos",
+      "nombredirectorioayuda",
+      "nombredirectoriorecursos",
+      "urldirectorioiconoaplicacion",
+      "coniconoenlanzadera",
+      "comando",
+    ];
+    const ANTIGUAS = [
+      "idaplicacion",
+      "nombreaplicacion",
+      "nombrecorto",
+      "tituloaplicacion",
+      "enpruebas",
+    ];
+    const nombres = async (db: Kysely<Database>) =>
+      (await columnas(db, "tbaplicaciones")).map((c) => c.n);
+    const filas = async (db: Kysely<Database>) =>
+      (
+        await sql`SELECT idaplicacion, nombreaplicacion, nombrecorto, tituloaplicacion, enpruebas
+          FROM lanzadera_legacy.tbaplicaciones ORDER BY idaplicacion`.execute(db)
+      ).rows;
+
+    /** Una réplica como la creaban las versiones anteriores, con filas, y lo que había antes de volver a arrancar. */
+    async function antigua() {
       const bd = await baseNueva(false);
       expect(migrarProceso(bd.url, { MIGRAR_REPLICA: "1" }).status).toBe(0);
-      // Como la creaban las versiones anteriores: solo las cinco columnas que entonces usaba la web.
       await sql
-        .raw(`ALTER TABLE lanzadera_legacy.tbaplicaciones
-          DROP COLUMN nombreejecutable, DROP COLUMN nombrearchivodatos, DROP COLUMN pass,
-          DROP COLUMN nombrecarpeta, DROP COLUMN nombrefuncionpublicacion,
-          DROP COLUMN nombrecarpetatemporal, DROP COLUMN nombreiconoparaarbol,
-          DROP COLUMN nombreicono, DROP COLUMN nombreiconolanzadera, DROP COLUMN ejecucionenoficina,
-          DROP COLUMN nombrecarpetadocumentacion, DROP COLUMN nombredirectorioiconos,
-          DROP COLUMN nombredirectorioayuda, DROP COLUMN nombredirectoriorecursos,
-          DROP COLUMN urldirectorioiconoaplicacion, DROP COLUMN coniconoenlanzadera,
-          DROP COLUMN comando`)
+        .raw(
+          `ALTER TABLE lanzadera_legacy.tbaplicaciones ${AÑADIDAS.map((c) => `DROP COLUMN ${c}`).join(", ")}`,
+        )
         .execute(bd.db);
       await sql`INSERT INTO lanzadera_legacy.tbaplicaciones
         (idaplicacion, nombreaplicacion, nombrecorto, tituloaplicacion, enpruebas)
-        VALUES (910, 'Anterior', 'Ant', 'Título anterior', 'Sí')`.execute(bd.db);
-      const antes = (await columnas(bd.db, "tbaplicaciones")).map((c) => c.n);
-      expect(antes).toEqual([
-        "idaplicacion",
-        "nombreaplicacion",
-        "nombrecorto",
-        "tituloaplicacion",
-        "enpruebas",
-      ]);
+        VALUES (910, 'Anterior', 'Ant', 'Título anterior', 'Sí'),
+               (911, 'Sin título', 'Sin', NULL, NULL)`.execute(bd.db);
+      expect(await nombres(bd.db)).toEqual(ANTIGUAS);
+      return bd;
+    }
+
+    it(
+      "con MIGRAR_REPLICA=1 gana las columnas que faltan, vacías y sin defectos, y no toca ninguna fila",
+      LIMITE,
+      async () => {
+        const bd = await antigua();
+        const antes = await filas(bd.db);
+        expect(antes).toHaveLength(2);
+        const r = migrarProceso(bd.url, { MIGRAR_REPLICA: "1" });
+        expect(r.stderr).toBe("");
+        expect(r.status).toBe(0);
+        expect(await filas(bd.db)).toEqual(antes);
+        // Mismas columnas, tipos y obligatoriedad que una réplica nueva, sin valor por defecto.
+        const nueva = await baseNueva(false);
+        expect(migrarProceso(nueva.url, { MIGRAR_REPLICA: "1" }).status).toBe(0);
+        const ordenadas = (c: Awaited<ReturnType<typeof columnas>>) =>
+          [...c].sort((a, b) => a.n.localeCompare(b.n));
+        expect(ordenadas(await columnas(bd.db, "tbaplicaciones"))).toEqual(
+          ordenadas(await columnas(nueva.db, "tbaplicaciones")),
+        );
+        const { rows } = await sql<{ n: string; defecto: string | null }>`
+        SELECT column_name AS n, column_default AS defecto FROM information_schema.columns
+        WHERE table_schema = 'lanzadera_legacy' AND table_name = 'tbaplicaciones'
+          AND column_name IN (${sql.join(AÑADIDAS)})`.execute(bd.db);
+        expect(rows).toHaveLength(AÑADIDAS.length);
+        expect(rows.every((c) => c.defecto === null)).toBe(true);
+        const vacias = await sql<Record<string, unknown>>`
+        SELECT ${sql.join(AÑADIDAS.map((c) => sql.ref(c)))} FROM lanzadera_legacy.tbaplicaciones`.execute(
+          bd.db,
+        );
+        expect(vacias.rows).toHaveLength(2);
+        for (const fila of vacias.rows) {
+          expect(Object.values(fila).every((v) => v === null)).toBe(true);
+        }
+        // Sin restricciones nuevas ni índices nuevos: solo la clave primaria y los índices que ya había.
+        const restricciones = await sql<{ n: string }>`
+        SELECT conname AS n FROM pg_constraint
+        WHERE conrelid = 'lanzadera_legacy.tbaplicaciones'::regclass ORDER BY 1`.execute(bd.db);
+        expect(restricciones.rows).toEqual([{ n: "tbaplicaciones_primarykey" }]);
+      },
+    );
+
+    it(
+      "la lista y la ficha de la aplicación funcionan con ella, con lo nuevo sin valor (la pantalla lo enseña como «Sin datos»)",
+      LIMITE,
+      async () => {
+        const bd = await antigua();
+        expect(migrarProceso(bd.url, { MIGRAR_REPLICA: "1" }).status).toBe(0);
+        const lista = await listaAplicaciones(bd.db);
+        expect(lista.map((a) => a.id)).toEqual([910, 911]);
+        expect(lista[1]).toEqual({
+          id: 911,
+          nombre: "Sin título",
+          nombreCorto: "Sin",
+          titulo: null,
+        });
+        const ficha = await fichaAplicacion(bd.db, 910);
+        expect(ficha).toMatchObject({ id: 910, titulo: "Título anterior", enPruebas: true });
+        expect(ficha).toMatchObject({ comando: null, enOficina: null, conIconoEnLanzadera: null });
+        await registrarAplicaciones(bd.db);
+      },
+    );
+
+    it(
+      "los permisos de config/permisos-rol.sql se aplican y dejan leer todo menos pass",
+      LIMITE,
+      async () => {
+        const bd = await antigua();
+        expect(migrarProceso(bd.url, { MIGRAR_REPLICA: "1" }).status).toBe(0);
+        const rol = `replica_${randomBytes(5).toString("hex")}`;
+        const clave = randomBytes(8).toString("hex");
+        const grants = readFileSync(new URL("../config/permisos-rol.sql", import.meta.url), "utf8")
+          .split("\n")
+          .filter((l) => l.startsWith("GRANT "));
+        await sql.raw(`CREATE ROLE ${rol} LOGIN PASSWORD '${clave}'`).execute(bd.db);
+        const url = new URL(bd.url);
+        url.username = rol;
+        url.password = clave;
+        const lector = createDb(url.href);
+        try {
+          for (const g of grants) await sql.raw(g.replaceAll("<rol>", rol)).execute(bd.db);
+          const leidas = AÑADIDAS.filter((c) => c !== "pass");
+          const { rows } = await sql
+            .raw(
+              `SELECT ${[...ANTIGUAS, ...leidas].join(", ")} FROM lanzadera_legacy.tbaplicaciones`,
+            )
+            .execute(lector);
+          expect(rows).toHaveLength(2);
+          for (const orden of [
+            "SELECT pass FROM lanzadera_legacy.tbaplicaciones",
+            "SELECT * FROM lanzadera_legacy.tbaplicaciones",
+          ]) {
+            await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(
+              /permission denied/,
+            );
+          }
+        } finally {
+          await lector.destroy();
+          await sql.raw(`DROP OWNED BY ${rol}`).execute(bd.db);
+          await sql.raw(`DROP ROLE ${rol}`).execute(bd.db);
+        }
+      },
+    );
+
+    it("un segundo arranque no cambia nada", LIMITE, async () => {
+      const bd = await antigua();
+      expect(migrarProceso(bd.url, { MIGRAR_REPLICA: "1" }).status).toBe(0);
+      const foto = async () => ({
+        columnas: (
+          await sql`SELECT attnum, attname, atttypid, atttypmod, attnotnull FROM pg_attribute
+            WHERE attrelid = 'lanzadera_legacy.tbaplicaciones'::regclass AND attnum > 0
+              AND NOT attisdropped ORDER BY attnum`.execute(bd.db)
+        ).rows,
+        filas: await filas(bd.db),
+        registro: (await sql`SELECT * FROM lanzadera.replica_legacy`.execute(bd.db)).rows,
+      });
+      const antes = await foto();
+      expect(antes.columnas).toHaveLength(ANTIGUAS.length + AÑADIDAS.length);
       const r = migrarProceso(bd.url, { MIGRAR_REPLICA: "1" });
       expect(r.stderr).toBe("");
       expect(r.status).toBe(0);
-      await registrarAplicaciones(bd.db);
-      expect((await columnas(bd.db, "tbaplicaciones")).map((c) => c.n)).toEqual(antes);
-      const { rows } = await sql<{ nombreaplicacion: string; tituloaplicacion: string }>`
-        SELECT nombreaplicacion, tituloaplicacion FROM lanzadera_legacy.tbaplicaciones
-        WHERE idaplicacion = 910`.execute(bd.db);
-      expect(rows).toEqual([{ nombreaplicacion: "Anterior", tituloaplicacion: "Título anterior" }]);
-    },
-  );
+      expect(await foto()).toEqual(antes);
+    });
+
+    it(
+      "dos arranques a la vez terminan bien y la tabla queda con cada columna una vez",
+      LIMITE,
+      async () => {
+        const bd = await antigua();
+        const antes = await filas(bd.db);
+        const [a, b] = await Promise.all([
+          migrarProcesoAsync(bd.url, { MIGRAR_REPLICA: "1" }),
+          migrarProcesoAsync(bd.url, { MIGRAR_REPLICA: "1" }),
+        ]);
+        expect(a.stderr).toBe("");
+        expect(b.stderr).toBe("");
+        expect([a.status, b.status]).toEqual([0, 0]);
+        expect((await nombres(bd.db)).sort()).toEqual([...ANTIGUAS, ...AÑADIDAS].sort());
+        expect(await filas(bd.db)).toEqual(antes);
+      },
+    );
+
+    it("sin MIGRAR_REPLICA no se ejecuta ningún DDL", LIMITE, async () => {
+      const bd = await antigua();
+      expect(migrarProceso(bd.url).status).toBe(0);
+      expect(await nombres(bd.db)).toEqual(ANTIGUAS);
+    });
+
+    it("la marca de base común lo impide y no se añade nada", LIMITE, async () => {
+      const bd = await antigua();
+      const { rows } = await sql<{ n: string }>`SELECT current_database() AS n`.execute(bd.db);
+      await sql
+        .raw(`ALTER DATABASE "${rows[0]?.n}" SET lanzadera.base_comun = 'on'`)
+        .execute(bd.db);
+      const r = migrarProceso(bd.url, { MIGRAR_REPLICA: "1" });
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain("lanzadera.base_comun");
+      expect(await nombres(bd.db)).toEqual(ANTIGUAS);
+    });
+
+    it(
+      "un esquema que la réplica no creó no se toca, ni con MIGRAR_REPLICA=1",
+      LIMITE,
+      async () => {
+        const bd = await baseNueva(false);
+        await sql.raw("CREATE SCHEMA lanzadera_legacy").execute(bd.db);
+        await sql
+          .raw(
+            `CREATE TABLE lanzadera_legacy.tbaplicaciones (
+            idaplicacion integer NOT NULL, nombreaplicacion character varying(255) NOT NULL,
+            nombrecorto character varying(255) NOT NULL, tituloaplicacion character varying(255),
+            enpruebas character varying(2))`,
+          )
+          .execute(bd.db);
+        await sql`INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion, nombreaplicacion, nombrecorto)
+        VALUES (1, 'Ajena', 'Ajena')`.execute(bd.db);
+        const r = migrarProceso(bd.url, { MIGRAR_REPLICA: "1" });
+        expect(r.status).toBe(1);
+        expect(r.stderr).toContain("lanzadera_legacy");
+        expect(await nombres(bd.db)).toEqual(ANTIGUAS);
+        expect(await filas(bd.db)).toHaveLength(1);
+        expect(await esquemas(bd.db)).toEqual(["lanzadera_legacy"]);
+      },
+    );
+  });
 
   it("es idempotente: repetirla no cambia nada de lo que ya hay", LIMITE, async () => {
     const bd = await baseNueva(false);
