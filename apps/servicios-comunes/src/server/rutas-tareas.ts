@@ -674,14 +674,13 @@ export async function registrarTablero(t: Tablero): Promise<void> {
           const cambios: { columna: Columna; fecha_realizacion?: string } = { columna: destino };
           if (destino === "prueba") {
             cambios.fecha_realizacion = tarea.fecha_realizacion ?? diaMadrid(momento);
-            if (version) {
-              await trx
-                .updateTable("desarrollo.rondas")
-                .set({ version_desplegada: version })
-                .where("tarea_id", "=", id)
-                .where("numero", "=", numeroRonda as number)
-                .execute();
-            }
+            // También si no se pudo leer: la de una entrada anterior no es la que se va a probar ahora.
+            await trx
+              .updateTable("desarrollo.rondas")
+              .set({ version_desplegada: version })
+              .where("tarea_id", "=", id)
+              .where("numero", "=", numeroRonda as number)
+              .execute();
           }
           // Al sacarla de desarrollo y prueba, la ronda abierta se cierra sin ficha y conserva todo lo suyo.
           if (!COLUMNAS_CON_VINCULOS.includes(destino) && ronda) {
