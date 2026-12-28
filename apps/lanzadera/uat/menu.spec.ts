@@ -35,7 +35,10 @@ async function entrar(navegador: Browser, quien: "ADMIN" | "PERSONA", contesta: 
     return contesta(pregunta as "me" | "catalogos", ruta);
   });
   const { email, password } = persona(quien);
-  const r = await contexto.request.post("/api/auth/login", { data: { email, password } });
+  const r = await contexto.request.post("/api/auth/login", {
+    data: { email, password },
+    headers: { "sec-fetch-site": "same-origin" },
+  });
   expect(r.status()).toBe(204);
   await pagina.goto("/");
   // Menos que los 3 segundos que se espera a los servicios comunes: el menú no depende de ellos.

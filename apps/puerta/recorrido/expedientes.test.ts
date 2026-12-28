@@ -61,7 +61,7 @@ const yo = async (cookie: string) => {
   return JSON.parse(r.texto);
 };
 /** Un alta sencilla, con un nombre distinto cada vez: repetido da 409. */
-const escribir = async (cookie: string, cabeceras: Record<string, string> = {}) =>
+const escribir = async (cookie: string, cabeceras: Peticion["cabeceras"] = {}) =>
   (
     await con(cookie, "/expedientes/api/entidades/ejercitos", {
       metodo: "POST",
@@ -240,6 +240,35 @@ it("con la dirección completa en la línea de petición tampoco se entra sin se
     expect(normal.estado).toBe(200);
     expect(normal.texto).toContain("Expediente de prueba");
     expect((await con(administra.cookie, `${origen}${lista}`)).texto).toBe(normal.texto);
+  }
+});
+
+it("sin Sec-Fetch-Site, una escritura pasa con el Origin de la web y se rechaza con otro esquema, otro sitio o ninguno", async () => {
+  const WEB = "https://lanzadera.invalid";
+  // Como un navegador que no manda `Sec-Fetch-Site`: queda el `Origin`, o nada.
+  const sinSitio = (origin?: string) => ({ "Sec-Fetch-Site": undefined, Origin: origin });
+  const enlaces = () => e.psql("select count(*) from lanzadera.enlaces_acceso");
+  const enlace = async (cabeceras: Peticion["cabeceras"]) =>
+    (await con(admin, `/api/admin/personas/${consulta.id}/enlace`, { metodo: "POST", cabeceras }))
+      .estado;
+  const casos: [string, (c: Peticion["cabeceras"]) => Promise<number>][] = [
+    ["Lanzadera", enlace],
+    ["Expedientes", (c) => escribir(administra.cookie, c)],
+  ];
+  for (const [aplicacion, escribirCon] of casos) {
+    const antes = enlaces();
+    expect(await escribirCon(sinSitio(WEB)), `${aplicacion}: Origin de la web`).toBe(201);
+    const tras = enlaces();
+    for (const [motivo, cabeceras] of [
+      ["Origin con otro esquema", sinSitio("http://lanzadera.invalid")],
+      ["Origin de otro sitio", sinSitio("https://otro.invalid")],
+      ["Origin con otro puerto", sinSitio(`${WEB}:8443`)],
+      ["ni Origin ni Sec-Fetch-Site", sinSitio()],
+    ] as const) {
+      expect(await escribirCon(cabeceras), `${aplicacion}: ${motivo}`).toBe(403);
+    }
+    // Lo rechazado no deja nada: de la Lanzadera, ni una fila más que la de la escritura que pasó.
+    expect(enlaces()).toBe(aplicacion === "Lanzadera" ? String(Number(antes) + 1) : tras);
   }
 });
 

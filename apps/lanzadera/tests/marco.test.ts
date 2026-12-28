@@ -1,6 +1,5 @@
 import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { buildApp } from "../src/server/app.js";
 import { loadDatabaseUrl } from "../src/server/config.js";
 import { createDb } from "../src/server/db.js";
 import { sembrar } from "../src/server/seed-datos.js";
@@ -9,6 +8,7 @@ import { marcoSchema } from "../src/shared/marco.js";
 import {
   CREDENCIALES,
   conBd,
+  construirApp,
   ELENA,
   LUCIA,
   limpiarSuplantaciones,
@@ -34,7 +34,7 @@ beforeEach(async () => {
   await limpiarSuplantaciones();
   const db = createDb(loadDatabaseUrl());
   await sembrar(db, CREDENCIALES);
-  app = await buildApp({
+  app = await construirApp({
     commit: "test",
     db,
     sessionSecret: SESSION_SECRET,

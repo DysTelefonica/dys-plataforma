@@ -56,7 +56,10 @@ async function abrir(
     baseURL: process.env.UAT_URL,
     viewport: { width: 1280, height: 900 },
   });
-  const login = await contexto.request.post("/api/auth/login", { data: quien });
+  const login = await contexto.request.post("/api/auth/login", {
+    data: quien,
+    headers: { "sec-fetch-site": "same-origin" },
+  });
   expect(login.status()).toBe(204);
   const pagina = await contexto.newPage();
   const lecturas: Request[] = [];

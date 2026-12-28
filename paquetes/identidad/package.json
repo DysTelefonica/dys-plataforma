@@ -10,6 +10,11 @@
       "development": "./src/index.ts",
       "default": "./dist/index.js"
     },
+    "./origen": {
+      "types": "./dist/origen.d.ts",
+      "development": "./src/origen.ts",
+      "default": "./dist/origen.js"
+    },
     "./pase-esquema": {
       "types": "./dist/pase-esquema.d.ts",
       "development": "./src/pase-esquema.ts",

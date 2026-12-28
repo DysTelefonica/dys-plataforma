@@ -1,11 +1,18 @@
 import { createHash } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
-import { type AppOptions, buildApp } from "../src/server/app.js";
+import type { AppOptions } from "../src/server/app.js";
 import { loadDatabaseUrl } from "../src/server/config.js";
 import { createDb } from "../src/server/db.js";
 import { sembrar } from "../src/server/seed-datos.js";
-import { CREDENCIALES, conBd, contrasenaDe, SESSION_SECRET, vaciarUsuarios } from "./helpers.js";
+import {
+  CREDENCIALES,
+  conBd,
+  construirApp,
+  contrasenaDe,
+  SESSION_SECRET,
+  vaciarUsuarios,
+} from "./helpers.js";
 
 export type Cabeceras = Record<string, string>;
 
@@ -34,7 +41,7 @@ export async function crearAppConTokens(
   const db = createDb(loadDatabaseUrl());
   await sembrar(db, CREDENCIALES);
   const personas = correos && (await Promise.all(correos.map(idLegacyDe)));
-  return buildApp({
+  return construirApp({
     commit: "test",
     db,
     sessionSecret: SESSION_SECRET,
