@@ -31,6 +31,7 @@ import { registrarFichaProyecto } from "./ficha-proyecto.js";
 import { abrirCarpeta } from "./fichero-proyecto.js";
 import { crearResolverIdentidad, esDeCalidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
 import { registrarIndicadores } from "./indicadores.js";
+import { registrarInformes } from "./informes.js";
 import { registrarNcProyecto } from "./nc-proyecto.js";
 import { registrarNotasBorradoProyecto } from "./notas-borrado-proyecto.js";
 import { registrarSeguimiento } from "./seguimiento.js";
@@ -194,6 +195,7 @@ export async function buildApp(
   registrarTiposProyecto(app, db);
   registrarIndicadores(app, db);
   registrarCorreos(app, db, config.correo);
+  registrarInformes(app, db, config.raizPlantillas);
 
   if (web) {
     await app.register(fastifyStatic, { root: web });
