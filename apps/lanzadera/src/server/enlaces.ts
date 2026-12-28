@@ -12,16 +12,16 @@ export const VIGENCIA_ENLACE_MS = 24 * 60 * 60 * 1000;
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
 /**
- * Lo que recibe quien administra al crear un enlace. Es el único sitio que lo decide: hoy, el token y su
- * caducidad para mostrar la dirección en pantalla (la web la compone con su propio origen).
- */
-/**
  * La dirección que lleva el correo: el origen de la configuración y el token en el fragmento, que no llega al servidor
  * ni a ningún registro. Es la misma forma que compone la web al mostrar el enlace en pantalla.
  */
 export const direccionDelEnlace = (direccionPublica: string, token: string): string =>
   `${direccionPublica}/acceso#${token}`;
 
+/**
+ * Lo que recibe quien administra al crear un enlace. Es el único sitio que lo decide: hoy, el token y su
+ * caducidad para mostrar la dirección en pantalla (la web la compone con su propio origen).
+ */
 export const entregaDelEnlace = (token: string, expiraEn: Date): EnlaceAcceso => ({
   token,
   expiraEn: expiraEn.toISOString(),

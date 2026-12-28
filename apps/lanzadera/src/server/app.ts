@@ -16,6 +16,7 @@ import Fastify, { type FastifyInstance, type FastifyPluginAsync, LogController }
 import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { crearBloqueoPorDireccion, crearLimiteIp, type Entorno, registrarAuth } from "./auth.js";
+import { registrarAvisoDeErrores } from "./aviso-errores.js";
 import { registrarContrasena } from "./contrasena.js";
 import type { Database } from "./db.js";
 import type { ConfigEnlaceCorreo } from "./enlace-correo.js";
@@ -53,6 +54,8 @@ export type AppOptions = {
   correo?: AjustesCorreo;
   /** Con él, la función de enviar por correo el enlace de acceso está encendida; sin él, no existe. */
   enlaceCorreo?: ConfigEnlaceCorreo;
+  /** A quién se avisa por correo de un error inesperado (una o varias direcciones con «;»); sin él, no se avisa. */
+  correoErrores?: string;
   /** Claves para firmar el pase de las aplicaciones; sin ellas no se dan pases. */
   clavesPase?: ClavesPase;
   /** Plugins extra, registrados tras el control de suplantación. Hoy solo los usan las pruebas. */
@@ -83,6 +86,7 @@ export async function buildApp({
   plazosSesion = PLAZOS_POR_DEFECTO,
   correo = leerAjustesCorreo({}),
   enlaceCorreo,
+  correoErrores,
   clavesPase,
   plugins = [],
   logger = createLogger({
@@ -100,7 +104,7 @@ export async function buildApp({
     trustProxy:
       typeof trustProxy === "number" ? (_direccion, salto) => salto < trustProxy : trustProxy,
   });
-  // El trabajo que sigue a una respuesta (los correos de «He olvidado mi contraseña») termina antes de cerrar la base.
+  // El trabajo que sigue a una respuesta (los correos de «He olvidado mi contraseña» y de los errores) termina antes de cerrar la base.
   const trabajos = new Set<Promise<void>>();
   app.addHook("onClose", async () => {
     await Promise.allSettled([...trabajos]);
@@ -112,6 +116,15 @@ export async function buildApp({
     userFromRequest: (request) =>
       request.identidad ? usuarioDeRegistro(request.identidad) : undefined,
   });
+
+  if (correoErrores) {
+    registrarAvisoDeErrores(
+      app,
+      { db, ahora, correo: { ajustes: correo, log: logger } },
+      correoErrores,
+      trabajos,
+    );
+  }
 
   leerCuerpoRechazado(app);
   await app.register(fastifyCookie, { secret: sessionSecret });

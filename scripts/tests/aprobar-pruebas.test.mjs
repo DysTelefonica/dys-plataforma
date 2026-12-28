@@ -113,3 +113,20 @@ test("si la etiqueta no queda donde se pidió, falla", () => {
   const { ejecutar } = mundo({ pruebas: A, alCrear: () => huella(C) });
   assert.throws(() => aprobar("lanzadera", version(B), ejecutar), /no ha quedado/);
 });
+
+test("se niega si la imagen aprobada no dice un commit entero, sin pasárselo a git ni mover la etiqueta", () => {
+  for (const malo of [undefined, "", "--output=x", "abc1234", `${A} `]) {
+    const { estado, ejecutar } = mundo({ pruebas: A });
+    const vistos = [];
+    const conMalo = (programa, args) => {
+      if (programa === "git") vistos.push(...args);
+      if (args[3]?.endsWith(":pruebas") && args[5]?.includes(".Image")) {
+        return JSON.stringify({ config: { Env: malo === undefined ? [] : [`APP_COMMIT=${malo}`] } });
+      }
+      return ejecutar(programa, args);
+    };
+    assert.throws(() => aprobar("lanzadera", version(B), conMalo), /no dice de qué commit sale/);
+    assert.ok(!vistos.includes(malo) && !vistos.includes("diff"));
+    assert.deepEqual(estado, { pruebas: A, creadas: 0 });
+  }
+});

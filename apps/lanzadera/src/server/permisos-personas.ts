@@ -16,7 +16,7 @@ export class Rechazo extends Error {
 }
 
 export const CORREO_REPETIDO =
-  "El legacy tiene ese correo repetido y solo se diferencia en mayúsculas: hay que resolverlo allí antes de continuar con la persona.";
+  "El Access tiene ese correo repetido y solo se diferencia en mayúsculas: hay que resolverlo allí antes de continuar con la persona.";
 export const ADMINISTRADORA =
   "Los permisos de una persona administradora general no se gestionan aquí: ya ve todas las aplicaciones.";
 const NO_ACTIVA_PERMISOS =

@@ -441,4 +441,10 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADA una persona activa, CUANDO se pide cuatro veces su enlace en una hora, ENTONCES solo se encolan tres correos, la cuarta respuesta es igual a la primera y la auditoría guarda tres envíos por correo sin datos personales.",
   },
+  {
+    id: "UAT-89",
+    titulo: "Un error inesperado avisa a quien administra, como mucho una vez por hora",
+    criterio:
+      "DADA una instalación con la dirección de avisos de errores configurada, CUANDO una ruta de lectura falla de verdad por un error de la base de datos, ENTONCES la persona recibe un error del servidor con su identificador de correlación y se pone en la cola de correo un solo mensaje de la aplicación «Lanzadera», con el asunto «Error inesperado en la Lanzadera», para esa dirección, en castellano formal, con el momento, el método y la plantilla de la ruta (no la dirección recibida), el identificador de correlación y el código de error de PostgreSQL, y sin el mensaje del error, la traza, datos personales ni nada de lo enviado; y un segundo error en la misma hora no pone otro mensaje.",
+  },
 ];
