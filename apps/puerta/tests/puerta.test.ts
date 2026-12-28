@@ -630,11 +630,14 @@ describe("la lectura del resumen de Expedientes no cuenta como entrada", () => {
     ["una barra doble", "GET", "/expedientes//api/resumen"],
     ["la aplicación en mayúsculas, que no es una aplicación", "GET", "/Expedientes/api/resumen"],
     ["un método en minúsculas", "get", "/expedientes/api/resumen"],
-  ])("con %s la puerta ni siquiera pregunta, y no llega a la aplicación", async (_caso, metodo, ruta) => {
-    await ir(ruta, [SESION], metodo);
-    expect(marcas()).toEqual([]);
-    nadieRecibe();
-  });
+  ])(
+    "con %s la puerta ni siquiera pregunta, y no llega a la aplicación",
+    async (_caso, metodo, ruta) => {
+      await ir(ruta, [SESION], metodo);
+      expect(marcas()).toEqual([]);
+      nadieRecibe();
+    },
+  );
 
   it("lo que mande el navegador no llega, ni en otra ruta ni en la misma", async () => {
     for (const inventada of [
