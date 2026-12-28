@@ -1,0 +1,201 @@
+{
+  "hoy": "2026-12-14",
+  "usuario": { "id": "3", "nombre": "Tramitadora 01" },
+  "tareas": [
+    {
+      "id": 2,
+      "nombre": "A punto de recepcionar",
+      "descripcion": "Contratos y basados cuyo fin de contrato entra en el plazo de aviso. Prepara la recepción.",
+      "recuento": 7,
+      "urgencia": "urgente",
+      "items": [
+        {
+          "id": 119,
+          "codigo": "EXP-2025-0119",
+          "titulo": "Mantenimiento integral de sistemas de mando y control embarcados para las bases de la Península",
+          "fecha": "2026-12-15"
+        },
+        {
+          "id": 40,
+          "codigo": "EXP-2024-0040",
+          "titulo": "Adquisición de sistemas de gestión de combate naval para unidades de la Fuerza Conjunta",
+          "fecha": "2026-12-17"
+        },
+        {
+          "id": 122,
+          "codigo": "EXP-2025-0122",
+          "titulo": "Adquisición de sistemas de comunicaciones tácticas VHF/UHF para las bases de la Península",
+          "fecha": "2026-12-20"
+        },
+        {
+          "id": 109,
+          "codigo": "EXP-2025-0109",
+          "titulo": "Suministro de grupos electrógenos de despliegue del Cuartel General",
+          "fecha": "2026-12-23"
+        },
+        {
+          "id": 67,
+          "codigo": "EXP-2025-0067",
+          "titulo": "Mantenimiento integral de sistemas de comunicaciones tácticas VHF/UHF para el Ejército del Aire y del Espacio",
+          "fecha": "2026-12-25"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "nombre": "Algún hito a punto de recepcionar",
+      "descripcion": "Expedientes con un hito dentro del plazo de aviso. Confirma entrega y documentación.",
+      "recuento": 6,
+      "urgencia": "urgente",
+      "items": [
+        {
+          "id": 123,
+          "codigo": "EXP-2026-0123",
+          "titulo": "Asistencia técnica para helicópteros de transporte medio para las bases de la Península",
+          "fecha": "2026-12-14"
+        },
+        {
+          "id": 133,
+          "codigo": "EXP-2025-0133",
+          "titulo": "Suministro de munición de artillería de 155 mm para unidades de la Fuerza Conjunta",
+          "fecha": "2026-12-17"
+        },
+        {
+          "id": 66,
+          "codigo": "EXP-2025-0066",
+          "titulo": "Mantenimiento integral de equipos de protección NBQ para Baleares y Canarias",
+          "fecha": "2026-12-24"
+        },
+        {
+          "id": 106,
+          "codigo": "EXP-2025-0106",
+          "titulo": "Suministro de sistemas de gestión de combate naval para las bases de la Península",
+          "fecha": "2026-12-24"
+        },
+        {
+          "id": 20,
+          "codigo": "EXP-2025-0020",
+          "titulo": "Soporte logístico de equipos de guerra electrónica para las bases de la Península",
+          "fecha": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "nombre": "Adjudicados sin contrato",
+      "descripcion": "Adjudicados sin fechas de contrato ni garantía. Completa los datos del contrato.",
+      "recuento": 7,
+      "urgencia": "atencion",
+      "items": [
+        {
+          "id": 38,
+          "codigo": "EXP-2026-0038",
+          "titulo": "Mantenimiento integral de munición de artillería de 155 mm para la Armada",
+          "fecha": "2026-06-10"
+        },
+        {
+          "id": 52,
+          "codigo": "EXP-2026-0052",
+          "titulo": "Suministro de munición de artillería de 155 mm para la Armada",
+          "fecha": "2026-07-16"
+        },
+        {
+          "id": 86,
+          "codigo": "EXP-2026-0086",
+          "titulo": "Asistencia técnica para sistemas de mando y control embarcados para Baleares y Canarias",
+          "fecha": "2026-08-01"
+        },
+        {
+          "id": 115,
+          "codigo": "EXP-2026-0115",
+          "titulo": "Suministro de radares de vigilancia aérea de corto alcance para el Ejército de Tierra",
+          "fecha": "2026-09-27"
+        },
+        {
+          "id": 39,
+          "codigo": "EXP-2026-0039",
+          "titulo": "Asistencia técnica para simuladores de entrenamiento de tripulaciones para unidades de la Fuerza Conjunta",
+          "fecha": "2026-10-20"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "nombre": "Adjudicados TSOL sin CodS4H",
+      "descripcion": "Adjudicados de TSOL a los que falta el código S4H.",
+      "recuento": 5,
+      "urgencia": "revisar",
+      "items": [
+        {
+          "id": 74,
+          "codigo": "EXP-2024-0074",
+          "titulo": "Desarrollo e integración de vehículos de combate sobre ruedas 8x8 para el Ejército del Aire y del Espacio",
+          "fecha": "2025-01-11"
+        },
+        {
+          "id": 50,
+          "codigo": "EXP-2024-0050",
+          "titulo": "Modernización de redes seguras de datos clasificados del Cuartel General",
+          "fecha": "2025-02-23"
+        },
+        {
+          "id": 96,
+          "codigo": "EXP-2025-0096",
+          "titulo": "Suministro de helicópteros de transporte medio para la Armada",
+          "fecha": "2025-06-13"
+        },
+        {
+          "id": 85,
+          "codigo": "EXP-2026-0085",
+          "titulo": "Mantenimiento integral de sensores optrónicos de visión nocturna para el Ejército del Aire y del Espacio",
+          "fecha": "2026-06-09"
+        },
+        {
+          "id": 41,
+          "codigo": "EXP-2026-0041",
+          "titulo": "Modernización de vehículos de combate sobre ruedas 8x8 para unidades de la Fuerza Conjunta",
+          "fecha": "2026-08-09"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "nombre": "En fase de oferta por mucho tiempo",
+      "descripcion": "Ofertas sin decidir desde hace 45 días o más (ni adjudicadas, perdidas ni desestimadas).",
+      "recuento": 8,
+      "urgencia": "atencion",
+      "items": [
+        {
+          "id": 19,
+          "codigo": "EXP-2026-0019",
+          "titulo": "Soporte logístico de sistemas de gestión de combate naval para Baleares y Canarias",
+          "fecha": "2026-02-24"
+        },
+        {
+          "id": 65,
+          "codigo": "EXP-2026-0065",
+          "titulo": "Modernización de simuladores de entrenamiento de tripulaciones para Baleares y Canarias",
+          "fecha": "2026-03-01"
+        },
+        {
+          "id": 53,
+          "codigo": "EXP-2026-0053",
+          "titulo": "Soporte logístico de plataformas de ciberdefensa y monitorización para las bases de la Península",
+          "fecha": "2026-04-02"
+        },
+        {
+          "id": 140,
+          "codigo": "EXP-2026-0140",
+          "titulo": "Asistencia técnica para sensores optrónicos de visión nocturna para el Ejército del Aire y del Espacio",
+          "fecha": "2026-04-19"
+        },
+        {
+          "id": 59,
+          "codigo": "EXP-2026-0059",
+          "titulo": "Soporte logístico de sensores optrónicos de visión nocturna para el Ejército de Tierra",
+          "fecha": "2026-07-27"
+        }
+      ]
+    }
+  ]
+}
