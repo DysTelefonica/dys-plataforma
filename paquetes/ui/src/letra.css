@@ -1,0 +1,23 @@
+/* La tipografía corporativa, Telefónica Sans. Los ficheros tienen licencia y no están en el repositorio: la puerta los
+   sirve desde la carpeta que monta la instalación (véase apps/puerta/README.md). Sin ellos, el texto se pinta con la
+   siguiente de --letra, la de siempre, y `swap` evita que espere. La ruta es absoluta y fuera de las aplicaciones:
+   nunca lleva su prefijo. */
+@font-face {
+  font-family: "Telefonica Sans";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("/-/letra/telefonica-sans-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Telefonica Sans";
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url("/-/letra/telefonica-sans-500.woff2") format("woff2");
+}
+
+/* La familia del texto, en un solo sitio. La monoespaciada no cambia. */
+:root {
+  --letra: "Telefonica Sans", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
