@@ -51,7 +51,7 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
     palabrasClave: ["perfiles", "roles", "permisos", "administrador", "tramitador", "tramitacion"],
     contenido: [
       "Administración general. Ve las tareas de todas las aplicaciones. Solo ella planifica, mueve tareas, cambia fechas y personas, vincula issues y PR, descarta propuestas, retira pantallazos y ve los resultados del catálogo.",
-      "Tramitación. Quien tramita una aplicación ve y trabaja con las tareas de esa aplicación. Propone tareas, las comenta y añade pantallazos a las propuestas. Edita las propuestas que ha hecho y envía la ficha de prueba de las tareas que ha propuesto. No planifica, no mueve tareas ni cambia fechas.",
+      "Tramitación. Quien tramita una aplicación ve y trabaja con las tareas de esa aplicación. Propone tareas, las comenta y añade pantallazos a las propuestas. Edita las propuestas que ha hecho y envía la ficha de prueba de las tareas que ha propuesto. Al enviarla, la tarea pasa a «Aprobadas» o a «Rechazadas». No planifica, no mueve otras tareas ni cambia fechas.",
       "Sin papel en el tablero. Quien no administra ni tramita ninguna aplicación no abre el tablero: ve «Sin acceso a las tareas de desarrollo». Si entra en una aplicación con catálogo de funciones, puede responderlo.",
       "Su perfil se ve junto a su nombre, en la cabecera: «Administración general», «Tramitación» o «Sin papel en el tablero».",
       "Que un botón se vea no basta: el sistema vuelve a comprobar cada acción. Si no la permite, el mensaje dice por qué y no se cambia nada.",
@@ -90,7 +90,7 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
     ],
     contenido: [
       "La tecla «?» no hace nada mientras escribe en un campo ni con un cuadro de diálogo abierto. Escape cierra el panel.",
-      "Al pie de la página, «Novedades» cuenta lo último que se ha añadido y «Soporte e incidencias» lleva al tablero para avisar de un fallo o proponer una mejora.",
+      "Al pie de la página, «Novedades» cuenta lo último que se ha añadido y «Soporte e incidencias» dice cómo avisar de un fallo o proponer una mejora. Si tiene acceso al tablero, lleva un enlace a él.",
       "Cada artículo solo aparece si usted puede usar lo que explica.",
     ],
   },
@@ -111,6 +111,7 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "«Rechazadas»: tareas que no pasaron la prueba y esperan una nueva entrega.",
       "«Aprobadas»: tareas que pasaron la prueba.",
       "«Descartadas»: propuestas que no se van a hacer.",
+      "La administración general puede mover una tarea a cualquier columna aunque le falte algo de lo anterior. Queda en el historial.",
       "Una tarjeta muestra el código, por ejemplo «DES-0012», el título, quién solicita y quién resuelve, la fecha prevista y la ronda: «Ronda» con su número, o «Sin ronda».",
       "La marca «Sin PR» avisa de que una tarea «En desarrollo» todavía no tiene ninguna PR en su ronda.",
       "En «Rechazadas», «En desarrollo» y «Para prueba», la tarjeta muestra «Último rechazo:» con su motivo.",
@@ -137,7 +138,7 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
     contenido: [
       "La búsqueda no distingue tildes ni mayúsculas.",
       "El tablero recuerda la aplicación que eligió la última vez. Si solo tiene una aplicación, no hay selector y el título dice cuál es.",
-      "La administración general tiene además «Aplicaciones retiradas», que solo se leen.",
+      "En ese mismo selector, la administración general tiene además «Aplicaciones retiradas», que solo se leen.",
     ],
   },
   {
@@ -246,11 +247,11 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
     palabrasClave: ["ronda", "entrega", "version", "ficha", "issue", "pr"],
     contenido: [
       "Una ronda es un intento de entregar la tarea: se hace, se prueba y se aprueba o se rechaza.",
-      "La ronda 1 empieza al vincular la primera issue. Si la prueba se rechaza, la tarea pasa a «Rechazadas»; al vincular una issue nueva empieza la ronda siguiente.",
+      "Lo normal es que la ronda 1 empiece al vincular la primera issue. Si la prueba se rechaza, la tarea pasa a «Rechazadas»; al vincular una issue nueva empieza la ronda siguiente.",
       "Cada ronda guarda sus issues y PR, la versión que se probó, su ficha y los pantallazos de la prueba.",
       "El resultado de cada ronda se lee en su cabecera: «Aprobada», «Rechazada», «Pendiente de prueba», «En desarrollo», «Cerrada sin ficha» o «Sin ficha».",
       "Una ficha enviada no se edita. Si faltó un enlace en una ronda cerrada, la administración general puede añadirlo después, con un motivo.",
-      "«Cerrada sin ficha» quiere decir que la administración sacó la tarea de «En desarrollo» o de «Para prueba» con un movimiento libre.",
+      "«Cerrada sin ficha» quiere decir que la administración sacó la tarea de «En desarrollo» o de «Para prueba» hacia otra columna con un movimiento libre.",
     ],
   },
   {
@@ -313,7 +314,7 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "Pulse «Confirmar el movimiento».",
     ],
     contenido: [
-      "Si escribe la fecha, el motivo es obligatorio: sin él, el cuadro lo pide y no cambia nada. Si deja la fecha vacía, el cuadro lo trata como un movimiento libre y avisa de que falta «La fecha prevista.»",
+      "Si escribe la fecha, el motivo es obligatorio: sin él, el cuadro lo pide y no cambia nada. Si deja la fecha vacía, el motivo es opcional: el cuadro lo trata como un movimiento libre y avisa de que falta «La fecha prevista.»",
       "Para cambiar la fecha más tarde, abra el detalle de la tarea y pulse «Cambiar fecha…». Escriba la nueva «Fecha prevista» y el «Motivo», y pulse «Guardar la fecha».",
       "«Cambiar fecha…» está desactivado en «Propuestas», porque la fecha se pone al planificar, en «Aprobadas» y «Descartadas», y en una aplicación retirada.",
       "Cada cambio de fecha pide un motivo y queda en el historial. La tarjeta muestra «Prevista:» y la fecha, o «Sin fecha prevista».",
@@ -337,7 +338,7 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
     contenido: [
       "«Añadir issue o PR…» solo se activa en «En desarrollo» y en «Para prueba».",
       "Una issue que ya se usó en una ronda anterior de la tarea no vale para una ronda nueva.",
-      "Para pasar a «Para prueba», la ronda necesita al menos una PR: la tarjeta lo avisa con «Sin PR». Al pasar, se lee la versión desplegada de la aplicación y queda guardada como la que se prueba. Si no se puede leer, el paso se rechaza y la tarea no cambia.",
+      "Para pasar a «Para prueba», la ronda necesita al menos una PR: la tarjeta lo avisa con «Sin PR». Al pasar, se lee la versión desplegada de la aplicación y queda guardada como la que se prueba. Si falta la PR o no se puede leer la versión, el cuadro avisa y ofrece «Mover sin esos datos».",
       "Para quitar un enlace de la ronda en curso, pulse «Quitar» junto a él, escriba el «Motivo» y pulse «Quitar el enlace». La ronda no puede quedarse sin issue ni, en «Para prueba», sin PR.",
       "Si faltó un enlace en una ronda ya cerrada, pulse «Añadir un enlace olvidado…» y escriba el motivo. Queda marcado como «Añadido después»: nada de lo que ya tiene se cambia ni se quita.",
     ],
@@ -358,11 +359,12 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
     ],
     contenido: [
       "Soltar la tarjeta no la mueve todavía: abre el cuadro del movimiento con el destino puesto y hay que confirmarlo. Con «Cancelar» no cambia nada.",
-      "Cerca del borde del tablero, este se desplaza solo para llegar a otra columna.",
+      "Con el dedo, al acercar la tarjeta al borde del tablero, este se desplaza solo para llegar a otra columna.",
       "Con el dedo, un deslizamiento rápido solo desplaza la pantalla, tocar abre la tarjeta y soltar fuera de una columna no cambia nada. Un segundo dedo, o Escape, cancela.",
-      "Los pasos normales son: de «Propuestas» a «Planificadas» o «Descartadas»; de «Planificadas» a «En desarrollo»; de «Rechazadas» a «En desarrollo»; y de «En desarrollo» a «Para prueba». Una tarea en «Para prueba» no se mueve: se aprueba o se rechaza enviando la ficha de prueba.",
-      "Si el destino no es un paso permitido, un aviso dice por qué y el cuadro no se abre.",
-      "Solo la administración general mueve tarjetas. Quien tramita no ve «Mover a…» ni puede arrastrar.",
+      "Los pasos normales son: de «Propuestas» a «Planificadas» o «Descartadas»; de «Planificadas» a «En desarrollo»; de «Rechazadas» a «En desarrollo»; y de «En desarrollo» a «Para prueba». Lo normal en «Para prueba» es enviar la ficha, que aprueba o rechaza la tarea.",
+      "En nombre propio puede llevarla también a cualquier otra columna: el cuadro se abre igual y avisa de lo que falta antes de moverla. Lo explica el artículo sobre mover una tarea a cualquier columna.",
+      "Si actúa como otra persona, solo valen los pasos normales. En otro destino, un aviso dice por qué y el cuadro no se abre.",
+      "Solo la administración general mueve tarjetas. Quien tramita no ve «Mover a…» ni puede arrastrar: la tarea que ha propuesto cambia de columna al enviar su ficha de prueba.",
     ],
   },
   {
@@ -387,7 +389,7 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "Si falta algo, el botón dice «Mover sin esos datos». Si no, dice «Confirmar el movimiento». La lista definitiva la calcula el sistema al mover y queda en el historial.",
       "Si deja vacíos los datos del paso normal, el cuadro lo trata como un movimiento libre. Si escribe alguno, es el paso normal y un dato mal puesto es un error.",
       "Una tarea que pasa a «Aprobadas» sin ficha aprobada se lee «Aprobada por administración, sin ficha» en la tarjeta y en el detalle: cuenta como hecha, pero no como una prueba superada.",
-      "Al salir de «En desarrollo» o de «Para prueba», la ronda se cierra sin ficha y no se borra nada. Al pasar a «Para prueba» se intenta leer la versión desplegada; si no se puede, se avisa.",
+      "Entre «En desarrollo» y «Para prueba», la ronda sigue abierta. Al sacarla de esas dos columnas hacia otra, la ronda se cierra sin ficha y no se borra nada. Al pasar a «Para prueba» se intenta leer la versión desplegada; si no se puede, se avisa.",
       "Desde «Para prueba», aprobar o rechazar sigue siendo enviar la ficha: el cuadro ofrece «Abrir la ficha de prueba».",
       "No está disponible mientras se ve o se actúa como otra persona. Si otra persona movió antes la tarea, el cuadro enseña el motivo, se refresca el tablero y no cambia nada.",
     ],
@@ -402,12 +404,14 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
     palabrasClave: ["descartar", "descartada", "motivo", "rechazar propuesta"],
     pasos: [
       "Abra el detalle de una tarea que esté en «Propuestas» y pulse «Descartar…». También sirve «Mover a…» y elegir «Descartadas».",
-      "Escriba el «Motivo». Es obligatorio.",
+      "Escriba el «Motivo».",
       "Pulse «Confirmar el movimiento».",
     ],
     contenido: [
-      "Solo se descarta desde «Propuestas». El detalle lo dice: «Descartar solo es posible desde Propuestas.»",
-      "La tarea pasa a «Descartadas», con su motivo en el historial, y ya no admite cambios de columna. Solo la administración, en nombre propio, puede moverla otra vez.",
+      "El botón «Descartar…» solo se activa en «Propuestas». En nombre propio puede descartar una tarea de cualquier otra columna: use «Mover a…» y elija «Descartadas».",
+      "El motivo queda en el historial. En nombre propio puede dejarlo vacío: el cuadro lo trata como un movimiento libre y la tarea se descarta sin él.",
+      "Si actúa como otra persona, solo se descarta desde «Propuestas» y el motivo es obligatorio.",
+      "Una tarea descartada no se borra. La administración general puede moverla otra vez con «Mover a…».",
     ],
   },
   {

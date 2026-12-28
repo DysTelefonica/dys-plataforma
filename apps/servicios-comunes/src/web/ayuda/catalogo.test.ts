@@ -6,6 +6,8 @@ import {
 } from "@dys/ui/ayuda";
 import { describe, expect, it } from "vitest";
 import type { Me } from "../../shared/me";
+import { COLUMNAS, type Columna, ETIQUETA_COLUMNA } from "../../shared/tablero";
+import { type Capacidades, capacidades, explicarSoltar } from "../permisos";
 import rutasFuente from "../rutas.ts?raw";
 import {
   ARTICULOS_DESARROLLO,
@@ -193,6 +195,54 @@ describe("catálogo de ayuda de Desarrollo", () => {
     // Sin mirar mayúsculas: una etiqueta como «Aprobada por administración, sin ficha» se escribe en minúscula en el código.
     const minusculas = CODIGO.toLowerCase();
     expect([...citados].filter((c) => !minusculas.includes(c.toLowerCase()))).toEqual([]);
+  });
+
+  describe("mover y descartar dicen lo que el tablero permite", () => {
+    const admin = (mode?: "actuar") =>
+      capacidades(
+        persona({ adminGeneral: true, ...(mode && { impersonation: { actor: "A", mode } }) }),
+      );
+    const texto = (id: string) =>
+      ARTICULOS_DESARROLLO.find((a) => a.id === id)?.contenido.join("\n") ?? "";
+    const destinos = (c: Capacidades, de: Columna) =>
+      COLUMNAS.filter(
+        (a) => explicarSoltar(c, { aplicacionActiva: true, columna: de }, a).permitido,
+      );
+
+    it("en nombre propio, a cualquier otra columna", () => {
+      for (const de of COLUMNAS) {
+        expect(destinos(admin(), de), de).toEqual(COLUMNAS.filter((a) => a !== de));
+      }
+      expect(texto("mover-una-tarjeta")).toContain(
+        "En nombre propio puede llevarla también a cualquier otra columna",
+      );
+      expect(texto("descartar")).toContain(
+        "En nombre propio puede descartar una tarea de cualquier otra columna",
+      );
+    });
+
+    it("al actuar como otra persona, solo los pasos normales que enumera el artículo", () => {
+      const frase = /Los pasos normales son: ([^.]*)\./.exec(texto("mover-una-tarjeta"))?.[1] ?? "";
+      const escritos = frase.split(";").flatMap((paso) => {
+        const [de, ...a] = [...paso.matchAll(/«([^»]+)»/g)].map((m) => m[1]);
+        return a.map((destino) => `${de} > ${destino}`);
+      });
+      const reales = COLUMNAS.flatMap((de) =>
+        destinos(admin("actuar"), de).map(
+          (a) => `${ETIQUETA_COLUMNA[de]} > ${ETIQUETA_COLUMNA[a]}`,
+        ),
+      );
+      expect(escritos.sort()).toEqual(reales.sort());
+      expect(texto("mover-una-tarjeta")).toContain(
+        "Si actúa como otra persona, solo valen los pasos normales.",
+      );
+      expect(COLUMNAS.filter((de) => destinos(admin("actuar"), de).includes("descartada"))).toEqual(
+        ["backlog"],
+      );
+      expect(texto("descartar")).toContain(
+        "Si actúa como otra persona, solo se descarta desde «Propuestas»",
+      );
+    });
   });
 
   it("la búsqueda no distingue tildes ni mayúsculas", () => {

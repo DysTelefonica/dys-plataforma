@@ -107,6 +107,14 @@ const COLUMNAS_PROPUESTA: readonly Columna[] = [
 export const puedeAnadirAPropuesta = (c: Capacidades, t: Ref) =>
   c.puedeEscribir && t.aplicacionActiva && COLUMNAS_PROPUESTA.includes(t.columna);
 
+/** Por qué «Descartar…» está desactivado, y por dónde se descarta si se puede; vacío si está activo o ya es final. */
+export function pistaDescartar(c: Capacidades, t: Ref): string {
+  if (t.columna === "backlog" || esColumnaFinal(t.columna)) return "";
+  return puedeRecolocarTarea(c, t)
+    ? "Para descartarla desde esta columna, use «Mover a…». "
+    : "Descartar solo es posible desde Propuestas. ";
+}
+
 /**
  * Si la persona puede soltar la tarjeta en esa columna: con el movimiento libre vale cualquier otra columna; si no, el
  * paso tiene que existir y ella, poder mover la tarea.
