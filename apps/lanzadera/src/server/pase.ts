@@ -15,7 +15,12 @@ import type { AuthDeps } from "./auth.js";
 import type { Database, EntradasAplicacionTable } from "./db.js";
 import type { ClavesPase } from "./pase-claves.js";
 import { type FichaLegacy, fichaLegacyDe, permisosLegacyDe } from "./permisos-legacy.js";
-import { type Identidad, RUTA_PASE } from "./suplantacion.js";
+import {
+  type Identidad,
+  MARCA_SIN_ANOTAR,
+  RUTA_PASE,
+  SOLO_LECTURA_DE_RESUMEN,
+} from "./suplantacion.js";
 
 const VIDA_S = 60;
 const NOMBRE_MAX = 200;
@@ -103,7 +108,9 @@ async function datosDelPase(
  * 204 con el pase, 401 sin sesión o 403 sin permiso. La puerta no deja llegar aquí a nadie más. Sin claves no se
  * registra: la Lanzadera funciona igual y no da pases. La primera entrada y los rechazos quedan en la auditoría; si no
  * se pueden anotar, no hay pase. Si la puerta dice con `X-Puerta-Sin-Anotar: 1` que es la pregunta del menú, ni la
- * entrada ni el «sin acceso» se anotan: nadie ha entrado. Cualquier otro valor se ignora.
+ * entrada ni el «sin acceso» se anotan: nadie ha entrado. Con `entrada`, que es la lectura de los totales de una
+ * aplicación para la portada, no se anota la entrada ni se alarga la sesión, pero los rechazos sí se anotan.
+ * Cualquier otro valor se ignora.
  */
 export function registrarPase(
   app: FastifyInstance,
@@ -122,8 +129,11 @@ export function registrarPase(
     const anotar = (resultado: EntradasAplicacionTable["resultado"]) =>
       anotarEntrada(db, identidad, aud, resultado, momento);
     const { suplantacion } = identidad;
-    // Solo la puerta lo pone, siempre, y solo `1` vale: lo que mande el navegador no llega hasta aquí.
-    const sinAnotar = request.headers["x-puerta-sin-anotar"] === "1";
+    // Solo la puerta lo pone, siempre, y solo `1` y `entrada` valen: lo que mande el navegador no llega hasta aquí.
+    const marca = request.headers[MARCA_SIN_ANOTAR];
+    const sinAnotar = marca === "1";
+    // La lectura de un resumen no es entrar: la entrada no consta, pero los rechazos sí.
+    const sinAnotarEntrada = sinAnotar || marca === SOLO_LECTURA_DE_RESUMEN;
     if (suplantacion?.modo === "ver" && !LECTURAS.has(String(request.headers["x-puerta-metodo"]))) {
       await anotar("solo_lectura");
       return reply.code(403).send();
@@ -140,7 +150,7 @@ export function registrarPase(
       if (!sinAnotar) await anotar("sin_acceso");
       return reply.code(403).send();
     }
-    if (!sinAnotar) await anotar("entrada");
+    if (!sinAnotarEntrada) await anotar("entrada");
     const pase = await new SignJWT(datos)
       .setProtectedHeader({ alg: "ES256", typ: "JWT", kid: claves.kid })
       .sign(claves.privada);

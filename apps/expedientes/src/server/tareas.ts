@@ -85,12 +85,19 @@ function fechaTarea(
 /** El código con el que se conoce al expediente (EXP-2026-0412). */
 export const CODIGO = sql<string>`coalesce(nullif(e.codexplargo, ''), e.codexp, '')`;
 
+/** Cuántos expedientes tiene una lista: el recuento de `/api/tareas` y la suma de `/api/resumen`. */
+export async function contarTarea(db: Kysely<Database>, id: TareaId, hoy: string): Promise<number> {
+  const { rows } = await sql<{ n: string }>`
+    SELECT count(*) AS n FROM expedientes_legacy.tbexpedientes e
+    WHERE ${condicionTarea(id, hoy)}`.execute(db);
+  return Number(rows[0]?.n ?? 0);
+}
+
 async function resolverTarea(db: Kysely<Database>, id: TareaId, hoy: string) {
   const condicion = condicionTarea(id, hoy);
   const { expr, orden } = fechaTarea(id, hoy);
-  const [recuento, items] = await Promise.all([
-    sql<{ n: string }>`
-      SELECT count(*) AS n FROM expedientes_legacy.tbexpedientes e WHERE ${condicion}`.execute(db),
+  const [n, items] = await Promise.all([
+    contarTarea(db, id, hoy),
     sql<{ id: number; codigo: string; titulo: string; fecha: string | null }>`
       SELECT e.idexpediente AS id, ${CODIGO} AS codigo, coalesce(e.titulo, '') AS titulo,
              to_char(${expr}, 'YYYY-MM-DD') AS fecha
@@ -99,7 +106,7 @@ async function resolverTarea(db: Kysely<Database>, id: TareaId, hoy: string) {
       ORDER BY ${expr} ${sql.raw(orden)} NULLS LAST, e.idexpediente
       LIMIT ${ITEMS_POR_LISTA}`.execute(db),
   ]);
-  return { n: Number(recuento.rows[0]?.n ?? 0), items: items.rows };
+  return { n, items: items.rows };
 }
 
 export function registrarTareas(
