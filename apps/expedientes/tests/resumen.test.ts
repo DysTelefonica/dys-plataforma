@@ -300,7 +300,9 @@ describe("S7: lo que existía sigue igual", () => {
       expect(res.statusCode).toBe(200);
       // El fichero está formateado para leerse; el cuerpo, serializado a la manera de siempre, es el de antes de este cambio.
       const esperado = JSON.stringify(
-        JSON.parse(readFileSync(new URL("./fixtures/tareas-2026-12-14.json", import.meta.url), "utf8")),
+        JSON.parse(
+          readFileSync(new URL("./fixtures/tareas-2026-12-14.json", import.meta.url), "utf8"),
+        ),
       );
       expect(res.body).toBe(esperado);
     } finally {
