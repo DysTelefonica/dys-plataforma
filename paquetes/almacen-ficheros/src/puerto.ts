@@ -1,8 +1,8 @@
 import type { Readable } from "node:stream";
 
 /**
- * PUERTO de almacenamiento de los anexos (L2 de `odd/tasks/anexos.md`): guardar, leer en flujo, borrar y
- * preguntar si existe, siempre por una CLAVE derivada (en expedientes, `ANEXOS/<id con 5 cifras>/<nombre>`,
+ * PUERTO de almacenamiento de los anexos (L2 de `odd/tasks/anexos.md`): guardar (o recibir y después confirmar o
+ * descartar), leer en flujo, borrar y preguntar si existe, siempre por una CLAVE derivada (en expedientes, `ANEXOS/<id con 5 cifras>/<nombre>`,
  * véase `claveAnexo` en `src/shared/anexos.ts` de la aplicación). Hoy hay un adaptador de carpeta (`fs.ts`); si algún día se pide
  * otro almacén (objetos), lo que cambia es el adaptador, no quien lo usa. Lo que cualquier adaptador debe
  * cumplir lo fija `src/contrato.ts` (exportado como `@dys/almacen-ficheros/contrato`).
@@ -18,6 +18,8 @@ export type CausaAlmacenAnexos =
   | "clave-invalida"
   | "raiz-inexistente"
   | "demasiado-grande"
+  /** No llegó ningún dato en el plazo pedido (`sinDatosMs`): quien enviaba se ha parado. */
+  | "sin-datos"
   /** No se ha podido saber si está o qué tamaño tiene: no es lo mismo que «no-existe». */
   | "error-lectura"
   | "error-escritura";
@@ -38,7 +40,28 @@ export type OpcionesGuardar = {
   sobrescribir?: boolean;
   /** Tamaño máximo en bytes: al pasarlo falla con «demasiado-grande» y no queda nada con esa clave. */
   maxBytes?: number;
+  /**
+   * Plazo sin que llegue ningún dato: pasado, falla con «sin-datos» y no queda nada. Cuenta desde el último trozo
+   * recibido, no desde el principio, así que una línea lenta pero continua no se corta. Sin él, espera sin límite.
+   */
+  sinDatosMs?: number;
 };
+
+/**
+ * Un contenido ya recibido por entero, aún sin publicar bajo su clave. Mientras no se confirma, nadie lo ve y lo
+ * que hubiera bajo la clave sigue igual.
+ */
+export interface RecepcionAlmacenAnexos {
+  /** Los bytes recibidos. */
+  readonly bytes: number;
+  /**
+   * Lo pone bajo su clave de golpe: sin `sobrescribir`, vuelve a comprobar que siga libre y, si no, falla con
+   * «ya-existe». Si falla, no queda nada recibido y lo que hubiera sigue igual.
+   */
+  confirmar(): Promise<void>;
+  /** Tira lo recibido si no se ha confirmado. No falla, se puede repetir y no toca lo ya confirmado. */
+  descartar(): Promise<void>;
+}
 
 export interface PuertoAlmacenAnexos {
   /**
@@ -50,6 +73,15 @@ export interface PuertoAlmacenAnexos {
     contenido: Readable,
     opciones?: OpcionesGuardar,
   ): Promise<{ bytes: number }>;
+  /**
+   * Recibe el flujo entero (con las mismas opciones y errores que `guardar`) sin publicarlo todavía: quien llama lo
+   * confirma o lo descarta después. `guardar` es `recibir` y `confirmar`. Si falla, no queda nada recibido.
+   */
+  recibir(
+    clave: string,
+    contenido: Readable,
+    opciones?: OpcionesGuardar,
+  ): Promise<RecepcionAlmacenAnexos>;
   /** El contenido en flujo y su tamaño; «no-existe» si no hay nada con esa clave. */
   leer(clave: string): Promise<{ flujo: Readable; bytes: number }>;
   /** Quita lo que haya con esa clave; si no hay nada, termina bien. */

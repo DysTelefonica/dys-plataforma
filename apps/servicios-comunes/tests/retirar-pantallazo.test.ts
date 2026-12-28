@@ -28,6 +28,7 @@ const almacenFalla = { borrar: false };
 /** El almacén de la prueba: el de carpeta, pero con un borrado que puede fallar. */
 const almacen: PuertoAlmacenAnexos = {
   guardar: (clave, contenido, opciones) => real.guardar(clave, contenido, opciones),
+  recibir: (clave, contenido, opciones) => real.recibir(clave, contenido, opciones),
   leer: (clave) => real.leer(clave),
   existe: (clave) => real.existe(clave),
   borrar: async (clave) => {
