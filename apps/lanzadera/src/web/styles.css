@@ -518,6 +518,10 @@ button.nv {
   .top > a.iconbtn {
     display: none;
   }
+  /* Con el botón de la ayuda no cabe el avatar, que es solo adorno: sin él la cabecera cabe a 360 px. */
+  .top .me .av {
+    display: none;
+  }
 }
 /* Suplantación («Ver como» / «Actuar como») */
 .shell {
