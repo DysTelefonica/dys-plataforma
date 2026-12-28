@@ -12,7 +12,9 @@ const DESTINO = "errores@ejemplo.invalid";
 const correos = () =>
   Number(sql(`SELECT count(*) FROM correos_legacy.tbcorreosenviados WHERE asunto = '${ASUNTO}'`));
 
-caso("UAT-89", async () => {
+caso("UAT-89", async ({ browser }) => {
+  // Una página que otro caso dejó abierta pide los avisos cada minuto y se quedaría con el único correo de la hora.
+  for (const contexto of browser.contexts()) await contexto.close();
   const quien = await sesionAdmin();
   expect(correos()).toBe(0);
 
