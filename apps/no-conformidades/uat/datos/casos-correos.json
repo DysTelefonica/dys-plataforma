@@ -54,5 +54,13 @@
     "titulo": "En una instalación de pruebas",
     "criterio": "DADA una instalación sin destinatarios reales, CUANDO se envía una no conformidad, ENTONCES la ventana avisa antes de que irá solo a quien la envía, y a la cola va así, sin copia ni copia oculta y diciéndolo en el mensaje.",
     "ref": "NC-042; src/server/correos.ts (aQuien)"
+  },
+  {
+    "id": "CO08",
+    "area": "Correos",
+    "audiencia": "desarrollo",
+    "titulo": "Aviso de un error imprevisto",
+    "criterio": "DADA una instalación que dice a quién avisar, CUANDO falla algo imprevisto en el servidor, ENTONCES la persona lee que no se ha podido y a quien administra le queda un correo en la cola con dónde ha fallado y cómo buscarlo, sin el texto del error.",
+    "ref": "NC-216; src/server/correos.ts (avisarDelError)"
   }
 ]

@@ -117,7 +117,8 @@ export async function buildApp(
       identidad: request.identidad,
       ruta: `${request.method} ${request.routeOptions.url ?? ""}`,
       error,
-      peticion: request.id,
+      // El del registro: el de Fastify no sale en él.
+      peticion: request.traceContext.request_id,
     });
     return reply.code(500).send({ error: ERROR_INTERNO });
   });
