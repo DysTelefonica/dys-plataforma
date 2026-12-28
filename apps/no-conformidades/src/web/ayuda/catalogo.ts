@@ -49,14 +49,14 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     rutas: ["/", "/ayuda"],
     palabrasClave: ["perfiles", "roles", "permisos", "tecnico", "calidad", "administrador"],
     contenido: [
-      "Un técnico busca y consulta las no conformidades de proyecto, sigue sus tareas y descarga los Excel. No cambia nada.",
+      "Un técnico busca y consulta las no conformidades de proyecto, sigue sus tareas y descarga los Excel y los informes. No cambia nada.",
       "Calidad y los administradores, además, dan de alta, editan y borran no conformidades, envían correos, gestionan los tipos, consultan los indicadores y trabajan con las auditorías.",
     ],
   },
   {
     id: "buscar-nc-proyecto",
     titulo: "Buscar no conformidades de proyecto",
-    resumen: "Cómo filtrar las no conformidades de proyecto y exportarlas a Excel.",
+    resumen: "Cómo filtrar las no conformidades de proyecto y sacarlas en Excel o en Word.",
     categoria: "como-hacer",
     rutas: ["/proyecto"],
     palabrasClave: ["buscar", "filtros", "listado", "excel", "exportar", "expediente"],
@@ -71,7 +71,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "Entre en «Buscar no conformidad», en el menú de Proyectos.",
       "Escriba o elija en los filtros. La lista cambia sola; en «Más filtros» están el código, el jefe de proyecto, el tipo y los demás.",
       "Pulse el código de una no conformidad para abrir su ficha.",
-      "Pulse «Exportar a Excel» para descargar todas las del resultado, no solo las de la página que ve.",
+      "Pulse «Exportar a Excel» o «Informe Word» para descargar todas las del resultado, no solo las de la página que ve.",
     ],
     contenido: [
       "Al entrar salen solo las abiertas y, si es técnico, solo aquellas en las que es jefe de proyecto. Si no encuentra una, quite los filtros que aparecen encima de la lista.",
@@ -102,7 +102,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     contenido: [
       "La ficha tiene varias pestañas: los datos generales, las acciones correctivas con sus tareas, el control de eficacia, las replanificaciones, las notas y los documentos.",
       "El estado y las fechas de cierre se calculan solos, a partir de las tareas y del control de eficacia.",
-      "«Ver como página» abre la no conformidad entera en otra pestaña, lista para leer o imprimir. Si está vinculada a otra, la ficha enlaza con la original.",
+      "«Informe Word» descarga su informe, y «Ver como página» la abre entera en otra pestaña, lista para leer o imprimir. Si está vinculada a otra, la ficha enlaza con la original.",
     ],
   },
   {
@@ -185,7 +185,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "Pulse el código para abrir la ficha.",
     ],
     contenido: [
-      "Al entrar sale lo suyo. Quite el filtro para ver lo de todo el equipo. Las tareas se pueden exportar a Excel.",
+      "Al entrar sale lo suyo. Quite el filtro para ver lo de todo el equipo. Las tareas se pueden exportar a Excel, y de las no conformidades de la lista se puede sacar el informe Word.",
       "A Calidad y a los administradores, el menú les dice cuántos pendientes son suyos y cuántos hay en total.",
     ],
   },
