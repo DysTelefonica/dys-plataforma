@@ -8,6 +8,7 @@ import {
   ErrorAlmacenAnexos,
   type OpcionesGuardar,
   type PuertoAlmacenAnexos,
+  type RecepcionAlmacenAnexos,
   tramosDeClave,
 } from "./puerto.js";
 
@@ -33,7 +34,8 @@ async function siExiste<T>(mirada: Promise<T>): Promise<T | null> {
  *
  * - Escribe en un temporal oculto de la MISMA carpeta (`.<uuid>.tmp`, con nombre propio para que un nombre de
  *   255 caracteres quepa) y lo renombra al nombre final: el nombre final nunca existe a medias. Antes de
- *   renombrar vuelca a disco. Ante cualquier fallo borra su temporal y deja lo que hubiera.
+ *   renombrar vuelca a disco. Ante cualquier fallo borra su temporal y deja lo que hubiera. `recibir` hace la
+ *   primera mitad (el temporal) y `confirmar` o `descartar`, la segunda; `guardar` es `recibir` y `confirmar`.
  * - No crea la raíz (con un volumen sin montar escribiría dentro del contenedor): si falta, «raiz-inexistente».
  *   Sí crea `ANEXOS/<id>` (como `fso.CreateFolder` del Access, `ExpedienteOperaciones.cls:1568`).
  * - Sin `sobrescribir`, comprueba que no exista justo antes de renombrar; no usa enlaces duros porque SMB no
@@ -65,6 +67,80 @@ export function adaptadorAnexosFs(raiz: string): PuertoAlmacenAnexos {
   const mirar = (destino: string) => siExiste(stat(destino));
   const esFichero = async (destino: string) => (await mirar(destino))?.isFile() === true;
 
+  async function recibir(
+    clave: string,
+    contenido: Readable,
+    { sobrescribir = false, maxBytes, sinDatosMs }: OpcionesGuardar = {},
+  ): Promise<RecepcionAlmacenAnexos> {
+    const destino = await ruta(clave);
+    if (!sobrescribir && (await esFichero(destino))) {
+      throw new ErrorAlmacenAnexos("ya-existe", "Ya hay un anexo con esa clave.");
+    }
+    const temporal = join(dirname(destino), `.${randomUUID()}.tmp`);
+    let bytes = 0;
+    let plazo: NodeJS.Timeout | undefined;
+    const contador = new Transform({
+      transform(trozo: Buffer, _codificacion, siguiente) {
+        armarPlazo();
+        bytes += trozo.length;
+        if (maxBytes !== undefined && bytes > maxBytes) {
+          siguiente(
+            new ErrorAlmacenAnexos("demasiado-grande", "El anexo supera el tamaño máximo."),
+          );
+        } else {
+          siguiente(null, trozo);
+        }
+      },
+    });
+    /** Cada trozo recibido reinicia la cuenta: solo corta a quien deja de enviar. */
+    function armarPlazo() {
+      if (sinDatosMs === undefined) return;
+      clearTimeout(plazo);
+      plazo = setTimeout(
+        () => contador.destroy(new ErrorAlmacenAnexos("sin-datos", "No llegaron datos a tiempo.")),
+        sinDatosMs,
+      );
+    }
+    /** Quita el temporal si sigue ahí: no falla y se puede repetir. */
+    const descartar = () => unlink(temporal).catch(() => undefined);
+    const comoError = (error: unknown) =>
+      error instanceof ErrorAlmacenAnexos
+        ? error
+        : new ErrorAlmacenAnexos("error-escritura", "No se pudo guardar el anexo.", {
+            cause: error,
+          });
+    try {
+      await mkdir(dirname(destino), { recursive: true });
+      armarPlazo();
+      // `flush` vuelca a disco al cerrar, antes de renombrar.
+      await pipeline(
+        contenido,
+        contador,
+        createWriteStream(temporal, { flags: "wx", flush: true }),
+      );
+    } catch (error) {
+      await descartar();
+      throw comoError(error);
+    } finally {
+      clearTimeout(plazo);
+    }
+    return {
+      bytes,
+      async confirmar() {
+        try {
+          if (!sobrescribir && (await esFichero(destino))) {
+            throw new ErrorAlmacenAnexos("ya-existe", "Ya hay un anexo con esa clave.");
+          }
+          await rename(temporal, destino);
+        } catch (error) {
+          await descartar();
+          throw comoError(error);
+        }
+      },
+      descartar,
+    };
+  }
+
   return {
     async existe(clave: string): Promise<boolean> {
       return esFichero(await ruta(clave));
@@ -93,47 +169,14 @@ export function adaptadorAnexosFs(raiz: string): PuertoAlmacenAnexos {
     async guardar(
       clave: string,
       contenido: Readable,
-      { sobrescribir = false, maxBytes }: OpcionesGuardar = {},
+      opciones: OpcionesGuardar = {},
     ): Promise<{ bytes: number }> {
-      const destino = await ruta(clave);
-      if (!sobrescribir && (await esFichero(destino))) {
-        throw new ErrorAlmacenAnexos("ya-existe", "Ya hay un anexo con esa clave.");
-      }
-      const temporal = join(dirname(destino), `.${randomUUID()}.tmp`);
-      let bytes = 0;
-      const contador = new Transform({
-        transform(trozo: Buffer, _codificacion, siguiente) {
-          bytes += trozo.length;
-          if (maxBytes !== undefined && bytes > maxBytes) {
-            siguiente(
-              new ErrorAlmacenAnexos("demasiado-grande", "El anexo supera el tamaño máximo."),
-            );
-          } else {
-            siguiente(null, trozo);
-          }
-        },
-      });
-      try {
-        await mkdir(dirname(destino), { recursive: true });
-        // `flush` vuelca a disco al cerrar, antes de renombrar.
-        await pipeline(
-          contenido,
-          contador,
-          createWriteStream(temporal, { flags: "wx", flush: true }),
-        );
-        if (!sobrescribir && (await esFichero(destino))) {
-          throw new ErrorAlmacenAnexos("ya-existe", "Ya hay un anexo con esa clave.");
-        }
-        await rename(temporal, destino);
-        return { bytes };
-      } catch (error) {
-        await unlink(temporal).catch(() => undefined);
-        if (error instanceof ErrorAlmacenAnexos) throw error;
-        throw new ErrorAlmacenAnexos("error-escritura", "No se pudo guardar el anexo.", {
-          cause: error,
-        });
-      }
+      const recepcion = await recibir(clave, contenido, opciones);
+      await recepcion.confirmar();
+      return { bytes: recepcion.bytes };
     },
+
+    recibir,
   };
 }
 
