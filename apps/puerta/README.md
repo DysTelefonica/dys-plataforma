@@ -16,6 +16,19 @@ Proxy nginx delante de la Lanzadera y de las aplicaciones. Es el único punto de
 
 Escucha en el puerto 8080, sin root. El disco puede ser de solo lectura si `/tmp` admite escritura. Su salud está en `/-/salud`.
 
+## La tipografía corporativa
+
+Las cuatro webs usan Telefónica Sans (pesos 400 y 500). Los ficheros tienen licencia: **no están en la imagen ni deben entrar nunca en el repositorio**, ni en las pruebas, ni en lo que publica la integración continua. Se obtienen en el portal de marca de Telefónica y los pone la instalación.
+
+La instalación monta una carpeta, de solo lectura, en `/etc/nginx/letra/` del contenedor, con exactamente estos dos ficheros en WOFF2:
+
+- `telefonica-sans-400.woff2` (Regular)
+- `telefonica-sans-500.woff2` (Medium)
+
+La puerta los sirve en `/-/letra/telefonica-sans-400.woff2` y `/-/letra/telefonica-sans-500.woff2`, y en ninguna otra ruta ni con otro nombre: el resto de `/-/letra/…` sigue siendo 404. Solo `GET` y `HEAD` (otro método, 405), sin sesión y sin preguntar a la Lanzadera ni a ninguna aplicación, con `Cache-Control: public, max-age=2592000` (30 días). Los ficheros se leen en cada petición: se pueden cambiar sin reiniciar.
+
+Sin ellos, o sin la carpeta entera, no pasa nada grave: la puerta arranca y funciona igual, las webs pintan el texto con la letra de siempre (`Segoe UI` y las del sistema) y el navegador recibe un 404 con `Cache-Control: no-store`, de modo que la letra se use en cuanto se instale, sin esperar a que caduque nada. Al arrancar, una línea dice si está instalada o qué fichero falta; en el registro de acceso, esas peticiones llevan `reason: letra_sin_instalar`.
+
 ## Por dónde va cada petición
 
 | Petición                                                                            | Qué hace la puerta                                                                                                |
@@ -51,6 +64,7 @@ Una línea JSON por petición, sin nada que haya escrito quien llama: no lleva l
 | ----------------------- | ------------------------------------------------------------------------- |
 | `ruta_ambigua`          | La ruta se podría entender de dos formas                                  |
 | `ruta_reservada`        | Es una ruta interna de la puerta o de la Lanzadera                        |
+| `letra_sin_instalar`    | Se pide la tipografía y la instalación no ha puesto ese fichero           |
 | `aplicacion_sin_ajuste` | La aplicación no está en este despliegue                                  |
 | `sin_sesion`            | Nadie ha entrado en la Lanzadera                                          |
 | `sin_acceso`            | La persona no puede entrar en esa aplicación                              |

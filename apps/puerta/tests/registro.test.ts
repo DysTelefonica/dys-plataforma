@@ -136,6 +136,13 @@ it.each<Caso>([
     { status: 404, reason: "aplicacion_sin_ajuste", kind: "pagina", application: "nc" },
   ],
   [
+    "la tipografía, que esta puerta no tiene instalada",
+    "GET",
+    "/-/letra/telefonica-sans-400.woff2",
+    [DENTRO],
+    { status: 404, reason: "letra_sin_instalar", kind: "pagina" },
+  ],
+  [
     "la ruta por la que pregunta la puerta",
     "GET",
     `/api/interno/${DATO}`,
