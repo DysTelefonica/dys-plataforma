@@ -39,7 +39,9 @@ describe("la cabecera", () => {
 
   it("con los datos del marco, el botón ocupa el sitio de la marca y ya no hay «Volver a la Lanzadera»", () => {
     const html = cabecera(ME, MARCO);
-    expect(html).toContain('<header class="top"><div class="cambio-app"><button class="cambio"');
+    expect(html).toMatch(
+      /<header class="top"><span class="top-marca"><svg class="logo-telefonica"[^>]*>.*?<\/svg><\/span><span class="top-sep" aria-hidden="true"><\/span><div class="cambio-app"><button class="cambio"/,
+    );
     expect(html).toContain("Cambiar de aplicación. Está en </span>Expedientes");
     expect(html).not.toContain("Volver a la Lanzadera");
     expect(html).not.toContain('class="brand"');
