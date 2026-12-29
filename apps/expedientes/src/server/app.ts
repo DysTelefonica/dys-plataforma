@@ -45,6 +45,7 @@ import { registrarHitos } from "./hitos.js";
 import { type ConfigLanzadera, crearIdentidadLanzadera } from "./identidad/lanzadera/index.js";
 import { crearIdentidadProvisional } from "./identidad/provisional/index.js";
 import { registrarInformeTarea } from "./informe-tarea.js";
+import { type OpcionesLimitesOperacion, registrarLimitesOperacion } from "./limites-operacion.js";
 import { userContextFromIdentity } from "./logging-identidad.js";
 import { registrarModificados } from "./modificados.js";
 import { registrarMostrarEstado } from "./mostrar-estado.js";
@@ -104,6 +105,8 @@ export type AppOptions = {
   almacenAnexos?: AlmacenAnexos;
   /** Structured ECS logger. Defaults to a standard instance disabled under NODE_ENV=test. */
   logger?: StructuredLogger;
+  /** Cuotas por actor para operaciones costosas; por defecto `LIMITES_OPERACION_DEFECTO`. */
+  limitesOperacion?: OpcionesLimitesOperacion;
 };
 
 export async function buildApp({
@@ -122,6 +125,7 @@ export async function buildApp({
   avisoCambioE2E,
   almacenAnexos,
   logger,
+  limitesOperacion,
 }: AppOptions): Promise<FastifyInstance> {
   const rawLevel = process.env.LOG_LEVEL?.trim().toUpperCase();
   const fallbackLevel =
@@ -235,6 +239,7 @@ export async function buildApp({
 
   app.get("/api/healthz", async (): Promise<Health> => ({ status: "ok", commit }));
   identidad.registrar(app);
+  registrarLimitesOperacion(app, ahora, limitesOperacion);
   registrarMe(app, ahora, lanzadera !== undefined);
   registrarMostrarEstado(app, db);
   registrarTareas(app, db, ahora);
