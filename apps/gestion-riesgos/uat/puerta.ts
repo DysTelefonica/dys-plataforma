@@ -19,12 +19,19 @@ const APLICACIONES = [
   aplicacion("expedientes", "Expedientes", "/expedientes/"),
 ];
 
+export type RespuestaSimuladaApi = {
+  estado: number;
+  cuerpo: unknown;
+  cabeceras?: Record<string, string>;
+};
+
 export type Puerta = {
   url: string;
   marco: ModoMarco;
   pase: () => Promise<string | undefined>;
   sesionCerrada: boolean;
   apiCaida: boolean;
+  interceptarApi?: (rutaApp: string) => RespuestaSimuladaApi | undefined;
   enviado: string | undefined;
   cerrar: () => void;
 };
@@ -77,6 +84,19 @@ export async function abrirPuerta(
       res.writeHead(401, { "content-type": "application/json; charset=utf-8" });
       res.end('{"error":"Inicie sesión en la Lanzadera."}');
       return;
+    }
+    if (puerta.interceptarApi && rutaApp.startsWith("/api/")) {
+      const simulada = puerta.interceptarApi(rutaApp);
+      if (simulada) {
+        res.writeHead(simulada.estado, {
+          "content-type": "application/json; charset=utf-8",
+          ...simulada.cabeceras,
+        });
+        res.end(
+          typeof simulada.cuerpo === "string" ? simulada.cuerpo : JSON.stringify(simulada.cuerpo),
+        );
+        return;
+      }
     }
     const {
       cookie: _cookie,

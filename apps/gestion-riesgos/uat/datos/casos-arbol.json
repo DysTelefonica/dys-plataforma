@@ -1,0 +1,26 @@
+[
+  {
+    "id": "AR01",
+    "area": "Gestiones",
+    "audiencia": "usuario",
+    "titulo": "Buscador de gestiones de riesgo y acceso al árbol",
+    "criterio": "DADA una persona autenticada en /gestiones, CUANDO filtra y selecciona un expediente, ENTONCES accede al árbol de riesgos de su edición activa.",
+    "ref": "src/web/BuscadorGestiones.tsx, src/web/ArbolRiesgos.tsx"
+  },
+  {
+    "id": "AR02",
+    "area": "Árbol de riesgos",
+    "audiencia": "usuario",
+    "titulo": "Navegación de los cuatro niveles jerárquicos y teclado",
+    "criterio": "DADO el árbol de riesgos en edición activa, CUANDO se recorren Edición, Riesgo, Plan PM/PC y Acción con ratón y teclas de flecha, ENTONCES el panel derecho actualiza migas, metadatos e histórico de estados.",
+    "ref": "src/web/ArbolRiesgos.tsx"
+  },
+  {
+    "id": "AR03",
+    "area": "Árbol de riesgos",
+    "audiencia": "usuario",
+    "titulo": "Mostrar retirados, etiqueta estado/descripción y edición publicada",
+    "criterio": "DADO el árbol de riesgos, CUANDO se activa «Mostrar retirados», se alterna la etiqueta y se cambia a una edición publicada, ENTONCES se muestran retirados ordenados por ID y la edición publicada nunca marca avisos de publicabilidad.",
+    "ref": "src/web/ArbolRiesgos.tsx"
+  }
+]

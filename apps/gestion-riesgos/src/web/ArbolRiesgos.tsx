@@ -1,0 +1,993 @@
+import { useQuery } from "@tanstack/react-query";
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { Link, useParams, useSearchParams } from "react-router";
+import type {
+  AccionArbol,
+  ArbolRespuesta,
+  EdicionDetalle,
+  PlanArbol,
+  RiesgoArbol,
+} from "../shared/arbol";
+import type { Me } from "../shared/me";
+import { ErrorApi, fetchArbol, urlExportarArbol } from "./api";
+
+type Nodo =
+  | { id: string; tipo: "edicion"; edicion: EdicionDetalle; children: Nodo[] }
+  | { id: string; tipo: "riesgo"; riesgo: RiesgoArbol; children: Nodo[] }
+  | { id: string; tipo: "plan"; plan: PlanArbol; children: Nodo[] }
+  | { id: string; tipo: "accion"; accion: AccionArbol; children: Nodo[] };
+
+function construirRaiz(datos: ArbolRespuesta, mostrarRetirados: boolean): Nodo {
+  const riesgosOrdenados = [...datos.riesgos].sort((a, b) => {
+    if (!mostrarRetirados) {
+      const pa = a.priorizacion ?? Number.MAX_SAFE_INTEGER;
+      const pb = b.priorizacion ?? Number.MAX_SAFE_INTEGER;
+      if (pa !== pb) return pa - pb;
+    }
+    const cmp = a.codigo.localeCompare(b.codigo, "es", { numeric: true });
+    return cmp !== 0 ? cmp : a.idRiesgo - b.idRiesgo;
+  });
+
+  return {
+    id: datos.edicion.id,
+    tipo: "edicion",
+    edicion: datos.edicion,
+    children: riesgosOrdenados.map((r) => ({
+      id: r.id,
+      tipo: "riesgo",
+      riesgo: r,
+      children: r.planes.map((p) => ({
+        id: p.id,
+        tipo: "plan",
+        plan: p,
+        children: p.acciones.map((a) => ({
+          id: a.id,
+          tipo: "accion",
+          accion: a,
+          children: [],
+        })),
+      })),
+    })),
+  };
+}
+
+function esNodoIncompleto(nodo: Nodo, publicada: boolean): boolean {
+  if (publicada) return false;
+  if (nodo.tipo === "accion") return false;
+  if (nodo.tipo === "edicion") return nodo.edicion.incompleto;
+  if (nodo.tipo === "riesgo") return nodo.riesgo.incompleto;
+  return nodo.plan.incompleto;
+}
+
+function textoNodo(nodo: Nodo): string {
+  if (nodo.tipo === "edicion")
+    return `ed.${nodo.edicion.edicion} ${nodo.edicion.comentarios ?? ""}`;
+  if (nodo.tipo === "riesgo") {
+    return [
+      nodo.riesgo.codigo,
+      nodo.riesgo.descripcion,
+      nodo.riesgo.estado,
+      nodo.riesgo.causaRaiz,
+      nodo.riesgo.detectadoPor,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+  }
+  if (nodo.tipo === "plan") {
+    return [nodo.plan.codigo, nodo.plan.tipo, nodo.plan.disparador, nodo.plan.estado]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+  }
+  return [nodo.accion.codigo, nodo.accion.descripcion, nodo.accion.responsable, nodo.accion.estado]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+}
+
+function coincideFiltro(
+  nodo: Nodo,
+  query: string,
+  mostrarRetirados: boolean,
+  soloIncompletos: boolean,
+  publicada: boolean,
+): boolean {
+  if (nodo.tipo === "riesgo" && nodo.riesgo.retirado && !mostrarRetirados) return false;
+  if (nodo.tipo === "edicion") return true;
+  const q = query.trim().toLowerCase();
+  const selfQ = !q || textoNodo(nodo).includes(q);
+  const selfInc = !soloIncompletos || esNodoIncompleto(nodo, publicada);
+  const childMatch = nodo.children.some((c) =>
+    coincideFiltro(c, query, mostrarRetirados, soloIncompletos, publicada),
+  );
+  if (soloIncompletos) return (selfInc && selfQ) || childMatch;
+  return selfQ || childMatch;
+}
+
+function buscarConRuta(
+  nodo: Nodo,
+  objetivoId: string,
+  ruta: Nodo[] = [],
+): { nodo: Nodo; ruta: Nodo[] } | null {
+  const sig = [...ruta, nodo];
+  if (nodo.id === objetivoId) return { nodo, ruta: sig };
+  for (const h of nodo.children) {
+    const encontrado = buscarConRuta(h, objetivoId, sig);
+    if (encontrado) return encontrado;
+  }
+  return null;
+}
+
+function etiquetaMiga(nodo: Nodo): string {
+  if (nodo.tipo === "edicion") return `Ed. ${nodo.edicion.edicion}`;
+  if (nodo.tipo === "riesgo") return nodo.riesgo.codigo;
+  if (nodo.tipo === "plan") return nodo.plan.codigo;
+  return nodo.accion.codigo;
+}
+
+function anexosDelNodo(nodo: Nodo, totalProyecto: number): number {
+  if (nodo.tipo === "edicion") return nodo.edicion.anexos || totalProyecto;
+  if (nodo.tipo === "riesgo") return nodo.riesgo.anexos;
+  if (nodo.tipo === "plan") return nodo.plan.anexos;
+  return nodo.accion.anexos;
+}
+
+function IconoPublicabilidad({ incompleto }: { incompleto: boolean }) {
+  if (incompleto) {
+    return (
+      <span
+        className="pub-ico err"
+        role="img"
+        title="Pendiente de completar para publicar"
+        aria-label="Incompleto"
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 3.2 2.4 20h19.2L12 3.2Zm1 13.8h-2v-2h2v2Zm0-3.5h-2V9h2v4.5Z" />
+        </svg>
+      </span>
+    );
+  }
+  return (
+    <span className="pub-ico ok" role="img" title="Listo para publicación" aria-label="Completo">
+      <svg
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="9" />
+        <path d="m8.5 12.5 2.3 2.3 4.7-5" />
+      </svg>
+    </span>
+  );
+}
+
+export function ArbolRiesgos({ me }: { me: Me }) {
+  const { id } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const idProyecto = Number(id);
+  const edicionParam = searchParams.get("edicion");
+  const edicionSolicitada = edicionParam ? Number(edicionParam) : undefined;
+
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ["arbol-riesgos", idProyecto, edicionSolicitada ?? null],
+    queryFn: ({ signal }) => fetchArbol(idProyecto, edicionSolicitada, signal),
+    enabled: Number.isInteger(idProyecto) && idProyecto > 0,
+  });
+
+  const [mostrarRetirados, setMostrarRetirados] = useState(false);
+  const [mostrarDescripcion, setMostrarDescripcion] = useState(true);
+  const [soloIncompletos, setSoloIncompletos] = useState(false);
+  const [busqueda, setBusqueda] = useState("");
+  const [seleccionadoId, setSeleccionadoId] = useState<string>("");
+  const [abiertos, setAbiertos] = useState<Set<string>>(() => new Set());
+  const [anchoArbol, setAnchoArbol] = useState<number>(44);
+  const [arrastrando, setArrastrando] = useState(false);
+  const arbolRef = useRef<HTMLDivElement>(null);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+
+  // Initialize open nodes and selection whenever the loaded edition changes.
+  useEffect(() => {
+    if (!data) return;
+    const edId = data.edicion.id;
+    const primerRiesgo = data.riesgos.find((r) => !r.retirado) ?? data.riesgos[0];
+    const iniciales = new Set<string>([edId]);
+    if (primerRiesgo) {
+      iniciales.add(primerRiesgo.id);
+      for (const p of primerRiesgo.planes) iniciales.add(p.id);
+    }
+    setAbiertos(iniciales);
+    setSeleccionadoId(primerRiesgo?.id ?? edId);
+    if (data.edicion.publicada) setSoloIncompletos(false);
+  }, [data]);
+
+  const raiz = useMemo(
+    () => (data ? construirRaiz(data, mostrarRetirados) : null),
+    [data, mostrarRetirados],
+  );
+
+  const publicada = data?.edicion.publicada ?? false;
+  const filtroIncompletos = publicada ? false : soloIncompletos;
+
+  const abrirTodos = () => {
+    if (!raiz) return;
+    const todos = new Set<string>();
+    const recorrer = (n: Nodo) => {
+      todos.add(n.id);
+      for (const h of n.children) recorrer(h);
+    };
+    recorrer(raiz);
+    setAbiertos(todos);
+  };
+
+  const contraerTodos = () => {
+    if (!raiz) return;
+    setAbiertos(new Set([raiz.id]));
+  };
+
+  const alternarAbierto = (nodoId: string) => {
+    setAbiertos((prev) => {
+      const next = new Set(prev);
+      if (next.has(nodoId)) next.delete(nodoId);
+      else next.add(nodoId);
+      return next;
+    });
+  };
+
+  const alPulsarTecla = (e: KeyboardEvent<HTMLDivElement>) => {
+    const contenedor = arbolRef.current;
+    if (!contenedor) return;
+    const filas = [...contenedor.querySelectorAll<HTMLButtonElement>(".tree-row")];
+    const idx = filas.findIndex((r) => r.dataset.id === seleccionadoId);
+    if (idx < 0) return;
+
+    const enfocar = (idObjetivo: string) => {
+      requestAnimationFrame(() => {
+        contenedor
+          .querySelector<HTMLButtonElement>(`.tree-row[data-id="${CSS.escape(idObjetivo)}"]`)
+          ?.focus();
+      });
+    };
+
+    if (e.key === "ArrowDown" && idx < filas.length - 1) {
+      e.preventDefault();
+      const sig = filas[idx + 1]?.dataset.id;
+      if (sig) {
+        setSeleccionadoId(sig);
+        enfocar(sig);
+      }
+    } else if (e.key === "ArrowUp" && idx > 0) {
+      e.preventDefault();
+      const ant = filas[idx - 1]?.dataset.id;
+      if (ant) {
+        setSeleccionadoId(ant);
+        enfocar(ant);
+      }
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      setAbiertos((prev) => new Set(prev).add(seleccionadoId));
+      enfocar(seleccionadoId);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      setAbiertos((prev) => {
+        const next = new Set(prev);
+        next.delete(seleccionadoId);
+        return next;
+      });
+      enfocar(seleccionadoId);
+    }
+  };
+
+  const iniciarRedimension = () => {
+    setArrastrando(true);
+    const alMover = (ev: MouseEvent) => {
+      const caja = workspaceRef.current?.getBoundingClientRect();
+      if (!caja || caja.width <= 0) return;
+      const pct = Math.min(58, Math.max(26, ((ev.clientX - caja.left) / caja.width) * 100));
+      setAnchoArbol(pct);
+    };
+    const alSoltar = () => {
+      setArrastrando(false);
+      window.removeEventListener("mousemove", alMover);
+      window.removeEventListener("mouseup", alSoltar);
+    };
+    window.addEventListener("mousemove", alMover);
+    window.addEventListener("mouseup", alSoltar);
+  };
+
+  if (!Number.isInteger(idProyecto) || idProyecto <= 0) {
+    return (
+      <div className="gestiones-page">
+        <p className="note red" role="alert">
+          El identificador del proyecto no es válido.
+        </p>
+        <p>
+          <Link to="/gestiones">Volver a Gestiones de riesgo</Link>
+        </p>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="gestiones-page">
+        <p role="status">Cargando árbol de riesgos…</p>
+      </div>
+    );
+  }
+
+  if (error || !data || !raiz) {
+    const estadoError = error instanceof ErrorApi ? error.estado : undefined;
+    const textoError =
+      error instanceof ErrorApi && error.texto
+        ? error.texto
+        : "No se ha podido cargar el árbol de riesgos.";
+    return (
+      <div className="gestiones-page">
+        <div className={`note ${estadoError === 403 ? "amb" : "red"}`} role="alert">
+          <b>{textoError}</b>{" "}
+          {estadoError !== 403 && estadoError !== 404 && (
+            <button type="button" className="btn" onClick={() => void refetch()}>
+              Reintentar
+            </button>
+          )}
+        </div>
+        <p>
+          <Link to="/gestiones">Volver a Gestiones de riesgo</Link>
+        </p>
+      </div>
+    );
+  }
+
+  const encontrado = buscarConRuta(raiz, seleccionadoId) ?? { nodo: raiz, ruta: [raiz] };
+  const nodoActual = encontrado.nodo;
+  const rutaActual = encontrado.ruta;
+  const incActual = esNodoIncompleto(nodoActual, publicada);
+  const anexosActual = anexosDelNodo(nodoActual, data.totalAnexosProyecto);
+
+  const renderNodo = (nodo: Nodo) => {
+    if (!coincideFiltro(nodo, busqueda, mostrarRetirados, filtroIncompletos, publicada)) {
+      return null;
+    }
+    const hijos = nodo.children.filter((h) =>
+      coincideFiltro(h, busqueda, mostrarRetirados, filtroIncompletos, publicada),
+    );
+    const tieneHijos = hijos.length > 0;
+    const abierto = abiertos.has(nodo.id) || Boolean(busqueda.trim()) || filtroIncompletos;
+    const inc = esNodoIncompleto(nodo, publicada);
+    const seleccionado = nodoActual.id === nodo.id;
+    const retirado = nodo.tipo === "riesgo" && nodo.riesgo.retirado;
+
+    let etiquetaIzq = null;
+    let codigo = "";
+    let titulo = "";
+    let pildoraDer = null;
+
+    if (nodo.tipo === "edicion") {
+      etiquetaIzq = <span className="type-tag ed">Ed. {nodo.edicion.edicion}</span>;
+      codigo = data.proyecto.nombreProyecto;
+      titulo = publicada ? "(Publicada)" : "(Activa)";
+    } else if (nodo.tipo === "riesgo") {
+      const prio =
+        nodo.riesgo.priorizacion != null ? String(nodo.riesgo.priorizacion).padStart(2, "0") : "--";
+      etiquetaIzq = (
+        <span className="prio" title="Priorización">
+          {prio}
+        </span>
+      );
+      codigo = nodo.riesgo.codigo;
+      titulo = mostrarDescripcion ? nodo.riesgo.descripcion : nodo.riesgo.estado;
+      if (inc) pildoraDer = <span className="node-pill err">Incompleto</span>;
+      else if (nodo.riesgo.retirado) pildoraDer = <span className="node-pill neu">Retirado</span>;
+    } else if (nodo.tipo === "plan") {
+      const cls = nodo.plan.tipo === "PM" ? "pm" : "pc";
+      etiquetaIzq = <span className={`type-tag ${cls}`}>{nodo.plan.tipo}</span>;
+      codigo = nodo.plan.codigo;
+      titulo = nodo.plan.disparador || nodo.plan.estado || "Plan sin descripción";
+      pildoraDer = inc ? (
+        <span className="node-pill err">0 acc. · Incompleto</span>
+      ) : (
+        <span className="node-pill neu">{nodo.plan.acciones.length} acc.</span>
+      );
+    } else {
+      etiquetaIzq = <span className="type-tag ac">{nodo.accion.tipoPlan}</span>;
+      codigo = nodo.accion.codigo;
+      titulo = nodo.accion.descripcion || "Acción sin descripción";
+    }
+
+    return (
+      <div key={nodo.id} className="tree-node">
+        <button
+          type="button"
+          role="treeitem"
+          aria-expanded={tieneHijos ? abierto : undefined}
+          aria-selected={seleccionado}
+          className={`tree-row${inc ? " incomplete" : ""}${retirado ? " retired" : ""}`}
+          data-id={nodo.id}
+          onClick={(ev) => {
+            const target = ev.target as HTMLElement;
+            if (target.closest("[data-toggle]") && tieneHijos) {
+              alternarAbierto(nodo.id);
+            } else {
+              setSeleccionadoId(nodo.id);
+            }
+          }}
+        >
+          <span
+            className={`twisty${tieneHijos ? "" : " leaf"}`}
+            data-toggle={tieneHijos ? nodo.id : undefined}
+            data-open={abierto ? "true" : "false"}
+            aria-hidden="true"
+          >
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              aria-hidden="true"
+            >
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </span>
+          <IconoPublicabilidad incompleto={inc} />
+          {etiquetaIzq}
+          <span className="node-main">
+            <span className="node-code">{codigo}</span>
+            <span className="node-title">{titulo}</span>
+          </span>
+          {pildoraDer}
+        </button>
+        {tieneHijos && abierto && <div className="branch">{hijos.map((h) => renderNodo(h))}</div>}
+      </div>
+    );
+  };
+
+  return (
+    <div className="arbol-shell">
+      <section className="proj-bar" aria-label="Cabecera de la gestión de riesgo">
+        <div className="proj-left">
+          <Link className="back-link" to="/gestiones">
+            ← Gestiones de riesgo
+          </Link>
+          <div className="proj-title">
+            <h1>
+              {data.proyecto.proyecto} · {data.proyecto.nombreProyecto}
+            </h1>
+            <select
+              className="ed-select"
+              aria-label="Seleccionar edición"
+              value={data.edicion.edicion}
+              onChange={(e) => {
+                const next = new URLSearchParams(searchParams);
+                next.set("edicion", e.target.value);
+                setSearchParams(next);
+              }}
+            >
+              {data.ediciones.map((ed) => (
+                <option key={ed.idEdicion} value={ed.edicion}>
+                  Ed. {ed.edicion} ({ed.publicada ? "Publicada" : "Activa"})
+                </option>
+              ))}
+            </select>
+            <span className={`gr-badge ${publicada ? "ok" : "info"}`}>
+              {publicada ? "Publicada · Solo lectura" : "Activa · Solo lectura (Fase 1)"}
+            </span>
+          </div>
+        </div>
+        <div className="proj-actions">
+          <a
+            className="btn"
+            href={urlExportarArbol(data.proyecto.idProyecto, data.edicion.edicion)}
+            download={`arbol-riesgos-${data.proyecto.proyecto}-ed${data.edicion.edicion}.xlsx`}
+          >
+            Exportar Excel
+          </a>
+          <button type="button" className="btn" disabled title="Disponible en fase de edición">
+            Anexos del nodo ({anexosActual})
+          </button>
+          {me.rol !== "tecnico" && (
+            <button type="button" className="btn" disabled title="Disponible en fase de edición">
+              Datos del proyecto
+            </button>
+          )}
+          <button type="button" className="btn" disabled title="Disponible en fase de edición">
+            Priorización · Próximamente
+          </button>
+          <button type="button" className="btn pri" disabled title="Disponible en fase de edición">
+            Publicación · Próximamente
+          </button>
+        </div>
+      </section>
+
+      <div
+        className="workspace"
+        ref={workspaceRef}
+        style={{ "--tree-w": `${anchoArbol}%` } as CSSProperties}
+      >
+        <aside className="tree-pane" aria-label="Árbol de riesgos">
+          <div className="tree-tools">
+            <div className="search-wrap">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-4-4" />
+              </svg>
+              <input
+                type="search"
+                aria-label="Filtrar árbol de riesgos"
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                placeholder="Filtrar código, causa, plan o acción…"
+              />
+            </div>
+            <div className="chip-row">
+              <button
+                type="button"
+                className="chip-btn"
+                aria-pressed={mostrarRetirados}
+                onClick={() => setMostrarRetirados((v) => !v)}
+              >
+                Mostrar retirados
+              </button>
+              <button
+                type="button"
+                className="chip-btn"
+                aria-pressed={mostrarDescripcion}
+                onClick={() => setMostrarDescripcion((v) => !v)}
+              >
+                {mostrarDescripcion ? "Etiqueta: Descripción" : "Etiqueta: Estado"}
+              </button>
+              {!publicada && (
+                <button
+                  type="button"
+                  className="chip-btn err-chip"
+                  aria-pressed={soloIncompletos}
+                  onClick={() => setSoloIncompletos((v) => !v)}
+                >
+                  Solo incompletos ({data.publicabilidad.totalIncompletos})
+                </button>
+              )}
+            </div>
+            <div className="tree-meta">
+              <span>
+                Orden: {mostrarRetirados ? "ID de riesgo" : "Prioridad"} · 4 niveles (Edición ›
+                Riesgo › PM/PC › Acción)
+              </span>
+              <span>
+                <button type="button" className="mini-link" onClick={abrirTodos}>
+                  Expandir
+                </button>{" "}
+                ·{" "}
+                <button type="button" className="mini-link" onClick={contraerTodos}>
+                  Contraer
+                </button>
+              </span>
+            </div>
+          </div>
+
+          <div className="tree-scroll">
+            <div
+              ref={arbolRef}
+              className="tree"
+              role="tree"
+              aria-label="Jerarquía de riesgos de la edición"
+              onKeyDown={alPulsarTecla}
+            >
+              {renderNodo(raiz)}
+            </div>
+          </div>
+        </aside>
+
+        <hr
+          className={`resizer${arrastrando ? " dragging" : ""}`}
+          aria-orientation="vertical"
+          aria-label="Ajustar ancho del árbol"
+          aria-valuenow={Math.round(anchoArbol)}
+          aria-valuemin={26}
+          aria-valuemax={58}
+          tabIndex={0}
+          onMouseDown={iniciarRedimension}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft") setAnchoArbol((w) => Math.max(26, w - 3));
+            if (e.key === "ArrowRight") setAnchoArbol((w) => Math.min(58, w + 3));
+          }}
+        />
+
+        <section
+          className="detail-pane"
+          aria-label="Detalle del nodo seleccionado"
+          aria-live="polite"
+        >
+          <nav className="crumb" aria-label="Ruta del nodo">
+            {rutaActual.map((p, i) => (
+              <span key={p.id} className="crumb-seg">
+                {i > 0 && <span aria-hidden="true">›</span>}
+                <span className={i === rutaActual.length - 1 ? "cur" : undefined}>
+                  {etiquetaMiga(p)}
+                </span>
+              </span>
+            ))}
+          </nav>
+
+          {nodoActual.tipo === "edicion" && (
+            <>
+              <div className="det-head">
+                <div>
+                  <h2>
+                    Edición {nodoActual.edicion.edicion} · {publicada ? "Publicada" : "Activa"}
+                  </h2>
+                  <p className="det-sub">
+                    {data.proyecto.codigoDocumento ?? data.proyecto.proyecto}
+                    {data.proyecto.juridica ? ` · ${data.proyecto.juridica}` : ""}
+                  </p>
+                  <div className="det-badges">
+                    <span className={`gr-badge ${publicada ? "ok" : "info"}`}>
+                      {publicada ? "Histórica de solo lectura" : "Edición activa"}
+                    </span>
+                    {publicada && nodoActual.edicion.fechaPublicacion ? (
+                      <span className="gr-badge ok">
+                        Publicada el {nodoActual.edicion.fechaPublicacion}
+                      </span>
+                    ) : data.publicabilidad.totalIncompletos > 0 ? (
+                      <span className="gr-badge warn">
+                        {data.publicabilidad.totalIncompletos} elementos pendientes de completar
+                      </span>
+                    ) : (
+                      <span className="gr-badge ok">Lista para publicar</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {incActual && nodoActual.edicion.motivosIncompleto.length > 0 && (
+                <div className="alert-box err" role="status">
+                  <div>
+                    <strong>Publicabilidad de edición:</strong>{" "}
+                    {nodoActual.edicion.motivosIncompleto.join(" ")}
+                  </div>
+                </div>
+              )}
+
+              {publicada && (
+                <div className="alert-box ok">
+                  <span>
+                    Esta edición está publicada: se muestra en modo histórico de solo lectura y sin
+                    avisos de publicabilidad.
+                  </span>
+                </div>
+              )}
+
+              <section className="sec-box">
+                <h3>Datos de la edición</h3>
+                <dl className="kv three">
+                  <div className="kv-item">
+                    <dt>Fecha de edición</dt>
+                    <dd>{nodoActual.edicion.fechaEdicion ?? "—"}</dd>
+                  </div>
+                  <div className="kv-item">
+                    <dt>Próxima publicación</dt>
+                    <dd>{nodoActual.edicion.fechaMaxProximaPublicacion ?? "—"}</dd>
+                  </div>
+                  <div className="kv-item">
+                    <dt>Fin previsto expediente</dt>
+                    <dd>{data.proyecto.fechaPrevistaCierre ?? "—"}</dd>
+                  </div>
+                  <div className="kv-item">
+                    <dt>Elaborado por</dt>
+                    <dd>{nodoActual.edicion.elaborado ?? "—"}</dd>
+                  </div>
+                  <div className="kv-item">
+                    <dt>Revisado por</dt>
+                    <dd>{nodoActual.edicion.revisado ?? "—"}</dd>
+                  </div>
+                  <div className="kv-item">
+                    <dt>Aprobado por</dt>
+                    <dd>{nodoActual.edicion.aprobado ?? "—"}</dd>
+                  </div>
+                  <div className="kv-item">
+                    <dt>Entregado a cliente / RAC</dt>
+                    <dd>{nodoActual.edicion.entregadoACliente ? "Sí" : "No"}</dd>
+                  </div>
+                  <div className="kv-item">
+                    <dt>Suministradores en edición</dt>
+                    <dd>{nodoActual.edicion.suministradores}</dd>
+                  </div>
+                  <div className="kv-item">
+                    <dt>En UTE</dt>
+                    <dd>{data.proyecto.enUte ? "Sí" : "No"}</dd>
+                  </div>
+                  {nodoActual.edicion.comentarios && (
+                    <div className="kv-item full">
+                      <dt>Comentarios</dt>
+                      <dd>{nodoActual.edicion.comentarios}</dd>
+                    </div>
+                  )}
+                </dl>
+              </section>
+            </>
+          )}
+
+          {nodoActual.tipo === "riesgo" && (
+            <>
+              <div className="det-head">
+                <div>
+                  <h2>
+                    {nodoActual.riesgo.codigo} · {nodoActual.riesgo.descripcion}
+                  </h2>
+                  <p className="det-sub">
+                    {nodoActual.riesgo.codigoUnico}
+                    {nodoActual.riesgo.origen ? ` · Origen: ${nodoActual.riesgo.origen}` : ""}
+                    {nodoActual.riesgo.codigoBiblioteca
+                      ? ` (${nodoActual.riesgo.codigoBiblioteca})`
+                      : ""}
+                  </p>
+                  <div className="det-badges">
+                    <span className={`gr-badge ${nodoActual.riesgo.retirado ? "warn" : "info"}`}>
+                      {nodoActual.riesgo.estado}
+                    </span>
+                    {nodoActual.riesgo.esAlto && (
+                      <span className="gr-badge warn">Riesgo alto / muy alto</span>
+                    )}
+                    {nodoActual.riesgo.esPrincipal && (
+                      <span className="gr-badge neu">Riesgo principal</span>
+                    )}
+                    <span className={`gr-badge ${incActual ? "err" : "ok"}`}>
+                      {incActual ? "Bloquea publicación" : "Listo para publicar"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {incActual && nodoActual.riesgo.motivoIncompleto && (
+                <div className="alert-box err" role="status">
+                  <span>
+                    <strong>Publicabilidad:</strong> {nodoActual.riesgo.motivoIncompleto}
+                  </span>
+                </div>
+              )}
+
+              <section className="sec-box">
+                <h3>Detalle del riesgo</h3>
+                <dl className="kv">
+                  <div className="kv-item full">
+                    <dt>Causa raíz</dt>
+                    <dd>{nodoActual.riesgo.causaRaiz ?? "—"}</dd>
+                  </div>
+                  <div className="kv-item">
+                    <dt>Impacto global</dt>
+                    <dd>{nodoActual.riesgo.impactoGlobal ?? "Sin valorar"}</dd>
+                  </div>
+                  <div className="kv-item">
+                    <dt>Valoración / Vulnerabilidad</dt>
+                    <dd>
+                      {nodoActual.riesgo.valoracion ?? "Sin valorar"}
+                      {nodoActual.riesgo.vulnerabilidad
+                        ? ` · Vulnerabilidad ${nodoActual.riesgo.vulnerabilidad}`
+                        : ""}
+                    </dd>
+                  </div>
+                  <div className="kv-item">
+                    <dt>Mitigación / Contingencia</dt>
+                    <dd>
+                      {nodoActual.riesgo.mitigacion ?? "—"} /{" "}
+                      {nodoActual.riesgo.contingencia ?? "—"}
+                    </dd>
+                  </div>
+                  <div className="kv-item">
+                    <dt>Fecha de estado</dt>
+                    <dd>{nodoActual.riesgo.fechaEstado ?? "—"}</dd>
+                  </div>
+                  <div className="kv-item">
+                    <dt>Detectado</dt>
+                    <dd>
+                      {nodoActual.riesgo.fechaDetectado ?? "—"}
+                      {nodoActual.riesgo.detectadoPor ? ` · ${nodoActual.riesgo.detectadoPor}` : ""}
+                    </dd>
+                  </div>
+                  <div className="kv-item">
+                    <dt>Entidad que detecta</dt>
+                    <dd>{nodoActual.riesgo.entidadDetecta ?? "—"}</dd>
+                  </div>
+                </dl>
+              </section>
+
+              <section className="sec-box">
+                <h3>Histórico de estados hasta esta edición</h3>
+                {nodoActual.riesgo.historico.length === 0 ? (
+                  <p className="sub">Sin registros históricos disponibles.</p>
+                ) : (
+                  <table className="hist">
+                    <thead>
+                      <tr>
+                        <th scope="col">Edición</th>
+                        <th scope="col">Fecha</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col">Valoración</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {nodoActual.riesgo.historico.map((h) => (
+                        <tr key={`${h.edicion}-${h.estado}`}>
+                          <td>Ed. {h.edicion}</td>
+                          <td>{h.fecha ?? "—"}</td>
+                          <td>{h.estado}</td>
+                          <td>{h.valoracion ?? "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </section>
+            </>
+          )}
+
+          {nodoActual.tipo === "plan" && (
+            <>
+              <div className="det-head">
+                <div>
+                  <h2>
+                    {nodoActual.plan.codigo} ·{" "}
+                    {nodoActual.plan.tipo === "PM" ? "Plan de Mitigación" : "Plan de Contingencia"}
+                  </h2>
+                  <p className="det-sub">
+                    {nodoActual.plan.disparador || "Sin disparador definido"}
+                  </p>
+                  <div className="det-badges">
+                    <span className={`gr-badge ${nodoActual.plan.tipo === "PM" ? "info" : "orc"}`}>
+                      {nodoActual.plan.tipo === "PM"
+                        ? "Plan de Mitigación"
+                        : "Plan de Contingencia"}
+                    </span>
+                    <span className="gr-badge neu">{nodoActual.plan.estado ?? "Sin estado"}</span>
+                    <span className={`gr-badge ${incActual ? "err" : "ok"}`}>
+                      {incActual
+                        ? "Sin acciones · Incompleto"
+                        : `${nodoActual.plan.acciones.length} acciones`}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {incActual && nodoActual.plan.motivoIncompleto && (
+                <div className="alert-box err" role="status">
+                  <span>
+                    <strong>Publicabilidad:</strong> {nodoActual.plan.motivoIncompleto}
+                  </span>
+                </div>
+              )}
+
+              <section className="sec-box">
+                <h3>Datos del plan</h3>
+                <dl className="kv">
+                  <div className="kv-item full">
+                    <dt>Disparador / denominación del plan</dt>
+                    <dd>{nodoActual.plan.disparador || "—"}</dd>
+                  </div>
+                  <div className="kv-item">
+                    <dt>Estado</dt>
+                    <dd>{nodoActual.plan.estado ?? "—"}</dd>
+                  </div>
+                  <div className="kv-item">
+                    <dt>Acciones asociadas</dt>
+                    <dd>{nodoActual.plan.acciones.length}</dd>
+                  </div>
+                  <div className="kv-item">
+                    <dt>Fecha de activación</dt>
+                    <dd>{nodoActual.plan.fechaActivacion ?? "—"}</dd>
+                  </div>
+                  <div className="kv-item">
+                    <dt>Fecha de desactivación</dt>
+                    <dd>{nodoActual.plan.fechaDesactivacion ?? "—"}</dd>
+                  </div>
+                </dl>
+              </section>
+            </>
+          )}
+
+          {nodoActual.tipo === "accion" && (
+            <>
+              <div className="det-head">
+                <div>
+                  <h2>
+                    {nodoActual.accion.codigo} · Acción de{" "}
+                    {nodoActual.accion.tipoPlan === "PM" ? "Mitigación" : "Contingencia"}
+                  </h2>
+                  <p className="det-sub">{nodoActual.accion.descripcion || "Sin descripción"}</p>
+                  <div className="det-badges">
+                    <span className="gr-badge ok">Sin bloqueos de publicación</span>
+                    {nodoActual.accion.vencida ? (
+                      <span className="gr-badge warn">
+                        Fecha prevista superada · Seguimiento en Tareas
+                      </span>
+                    ) : (
+                      <span className="gr-badge neu">{nodoActual.accion.estado ?? "En plazo"}</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {nodoActual.accion.vencida && (
+                <div className="alert-box info">
+                  <span>
+                    Esta acción tiene la fecha prevista vencida. Por criterio de negocio no marca el
+                    árbol como incompleto; su seguimiento se gestiona desde{" "}
+                    <strong>Tareas pendientes</strong>.
+                  </span>
+                </div>
+              )}
+
+              <section className="sec-box">
+                <h3>Detalle de la acción</h3>
+                <dl className="kv">
+                  <div className="kv-item full">
+                    <dt>Descripción de la acción</dt>
+                    <dd>{nodoActual.accion.descripcion || "—"}</dd>
+                  </div>
+                  <div className="kv-item">
+                    <dt>Responsable</dt>
+                    <dd>{nodoActual.accion.responsable ?? "—"}</dd>
+                  </div>
+                  <div className="kv-item">
+                    <dt>Estado</dt>
+                    <dd>{nodoActual.accion.estado ?? "—"}</dd>
+                  </div>
+                  <div className="kv-item">
+                    <dt>Fecha de inicio</dt>
+                    <dd>{nodoActual.accion.fechaInicio ?? "—"}</dd>
+                  </div>
+                  <div className="kv-item">
+                    <dt>Fecha fin prevista</dt>
+                    <dd>{nodoActual.accion.fechaFinPrevista ?? "—"}</dd>
+                  </div>
+                  <div className="kv-item">
+                    <dt>Fecha fin real</dt>
+                    <dd>{nodoActual.accion.fechaFinReal ?? "—"}</dd>
+                  </div>
+                </dl>
+              </section>
+            </>
+          )}
+        </section>
+      </div>
+
+      <footer className="foot-bar">
+        <span>
+          {nodoActual.tipo === "riesgo" && nodoActual.riesgo.retiradoSinVisar ? (
+            <span className="foot-warn">Riesgo retirado sin visar</span>
+          ) : publicada ? (
+            `Edición ${data.edicion.edicion} publicada (histórica): solo lectura, sin avisos de publicabilidad.`
+          ) : data.publicabilidad.totalIncompletos > 0 ? (
+            `Estado de publicabilidad: ${data.publicabilidad.totalIncompletos} elementos pendientes de completar en Ed. ${data.edicion.edicion}`
+          ) : (
+            `Estado de publicabilidad: Edición ${data.edicion.edicion} lista para publicación.`
+          )}
+        </span>
+        <span>
+          {data.edicion.fechaUltimoCambio || data.edicion.usuarioUltimoCambio
+            ? `Último cambio: ${data.edicion.fechaUltimoCambio ?? "—"}${data.edicion.usuarioUltimoCambio ? ` · ${data.edicion.usuarioUltimoCambio}` : ""}`
+            : "Sin registro de último cambio"}
+        </span>
+      </footer>
+    </div>
+  );
+}

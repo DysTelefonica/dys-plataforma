@@ -38,6 +38,61 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     },
   },
   {
+    id: "buscar-gestiones-riesgo",
+    titulo: "Buscar gestiones de riesgo y abrir el último proyecto",
+    resumen:
+      "Cómo localizar un proyecto por expediente, jurídica o estado y exportar el listado a Excel.",
+    categoria: "como-hacer",
+    rutas: ["/gestiones"],
+    palabrasClave: ["gestiones", "buscador", "filtros", "excel", "ultimo proyecto"],
+    pasos: [
+      "Escriba un código de expediente, nombre de proyecto, jurídica, cliente o código documental en el campo Buscar.",
+      "Filtre por estado («Todas», «Activas» o «Cerradas») y pulse «Buscar» para actualizar la tabla.",
+      "Pulse sobre el expediente o el nombre de cualquier fila para abrir su árbol de riesgos, o use «Exportar Excel» para descargar el listado filtrado.",
+    ],
+    contenido: [
+      "Si accede con perfil Técnico, el listado muestra únicamente las gestiones de riesgo de los proyectos en los que consta como responsable o autorizado.",
+      "Desde «Último proyecto» en el inicio o el menú lateral accederá directamente al árbol de la última gestión de riesgo consultada por su usuario.",
+    ],
+    revisado: {
+      "src/web/BuscadorGestiones.tsx": "8304deeefd4a",
+      "src/web/UltimoProyecto.tsx": "f652146f348f",
+    },
+  },
+  {
+    id: "consultar-arbol-riesgos",
+    titulo: "Consultar el árbol de riesgos por edición",
+    resumen:
+      "Navegación por los cuatro niveles jerárquicos, filtros de vista, reglas de publicabilidad y exportación a Excel.",
+    categoria: "como-hacer",
+    rutas: ["/gestiones/:id/arbol"],
+    palabrasClave: [
+      "arbol",
+      "riesgos",
+      "edicion",
+      "mitigacion",
+      "contingencia",
+      "acciones",
+      "publicabilidad",
+      "retirados",
+      "excel",
+    ],
+    pasos: [
+      "Seleccione la edición en el desplegable superior para alternar entre la edición activa y las ediciones históricas publicadas.",
+      "Explore la jerarquía de cuatro niveles (Edición › Riesgo › Plan PM/PC › Acción) con el ratón o las teclas de flecha (↑ ↓ ← →).",
+      "Use los controles superiores del árbol para buscar texto, mostrar riesgos retirados, cambiar entre descripción y estado o filtrar solo elementos incompletos.",
+      "Consulte en el panel derecho la ruta del nodo, los detalles completos y el histórico de estados del riesgo hasta la edición seleccionada.",
+    ],
+    contenido: [
+      "En una edición publicada nunca se muestran avisos de publicabilidad: se consulta siempre en modo histórico de solo lectura.",
+      "En una edición activa, los avisos de publicabilidad se evalúan en su propio nivel: la edición comprueba únicamente sus evidencias obligatorias, el riesgo comprueba sus campos obligatorios y los planes de mitigación o contingencia requieren al menos una acción salvo que el riesgo esté aceptado o retirado.",
+      "Las acciones nunca se marcan como incompletas en el árbol; si una fecha prevista está superada, se muestra únicamente un aviso informativo en el panel de detalle.",
+    ],
+    revisado: {
+      "src/web/ArbolRiesgos.tsx": "da20c25a657f",
+    },
+  },
+  {
     id: "roles-y-permisos",
     titulo: "Perfiles y permisos en Gestión de Riesgos",
     resumen: "Qué ve y qué puede hacer cada perfil: Técnico, Calidad y Administrador.",
@@ -45,16 +100,19 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     rutas: ["/", "/ayuda"],
     palabrasClave: ["perfiles", "roles", "permisos", "tecnico", "calidad", "administrador"],
     contenido: [
-      "Un perfil Técnico puede consultar sus tareas pendientes, el último proyecto, las gestiones de riesgo y el control de cambios.",
+      "Un perfil Técnico puede consultar sus tareas pendientes, el último proyecto, las gestiones de riesgo autorizadas y el control de cambios.",
       "Calidad y los administradores disponen además del alta de nuevas gestiones de riesgo, la biblioteca de riesgos, el informe indicador y el tablero de mejoras y propuestas.",
     ],
     revisado: {
-      "src/web/App.tsx": "b8541f466505",
+      "src/web/App.tsx": "bf3bf186c9c3",
     },
   },
 ];
 
-export const EXCEPCIONES_RUTAS: Readonly<Record<string, string>> = {};
+export const EXCEPCIONES_RUTAS: Readonly<Record<string, string>> = {
+  "/ultimo-proyecto":
+    "Ruta de redirección directa al árbol de riesgos del último proyecto consultado.",
+};
 
 export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
   "src/web/Banner.tsx":
@@ -67,6 +125,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_GESTION_RIESGOS: readonly NovedadAyuda[] = [
+  {
+    fecha: "2026-12",
+    titulo: "Buscador de gestiones y árbol de riesgos de cuatro niveles",
+    resumen:
+      "Nuevas pantallas de consulta de gestiones de riesgo, acceso directo al último proyecto, árbol de riesgos con inspector contextual y exportación a Excel.",
+  },
   {
     fecha: "2026-12",
     titulo: "Inicio de Gestión de Riesgos y Centro de Ayuda integrado",
@@ -94,6 +158,9 @@ export function soporteGestionRiesgos(tablero: boolean): SoporteAyuda {
 
 const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/", "Inicio"],
+  ["/gestiones", "Gestiones de riesgo"],
+  ["/gestiones/:id/arbol", "Árbol de riesgos"],
+  ["/ultimo-proyecto", "Último proyecto"],
   ["/ayuda", "Centro de Ayuda"],
 ];
 

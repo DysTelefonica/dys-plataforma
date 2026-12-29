@@ -1,0 +1,171 @@
+import { createLogger } from "@dys/registro";
+import type { FastifyInstance } from "fastify";
+import { sql } from "kysely";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { buildApp } from "../../src/server/app.js";
+import { loadConfig } from "../../src/server/config.js";
+import { createDb, type Database } from "../../src/server/db.js";
+import { sembrar } from "../../src/server/seed-datos.js";
+import { REPARTO_PROPIO } from "../../src/server/seed-personas.js";
+import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
+import { type BdTemporal, crearBd } from "./pg.js";
+
+const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
+
+let bd: BdTemporal;
+let claves: Claves;
+let app: FastifyInstance;
+
+beforeEach(async () => {
+  bd = await crearBd(true);
+  await sembrar(bd.db, "2026-12-29", REPARTO_PROPIO);
+  claves = await crearClaves();
+  app = await buildApp(loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }), {
+    logger,
+    db: createDb<Database>(bd.url, logger),
+  });
+});
+
+afterEach(async () => {
+  await app.close();
+  await bd.cerrar();
+});
+
+const cabecerasCalidad = async () => ({
+  [CABECERA_PASE]: await firmarPase(
+    claves,
+    { EsUsuarioCalidad: true },
+    { sub: String(REPARTO_PROPIO.calidad1.id), nombre: REPARTO_PROPIO.calidad1.nombre },
+  ),
+});
+
+const cabecerasTecnicoAutorizado = async () => ({
+  [CABECERA_PASE]: await firmarPase(
+    claves,
+    { EsUsuarioTecnico: true },
+    { sub: String(REPARTO_PROPIO.tecnico1.id), nombre: REPARTO_PROPIO.tecnico1.nombre },
+  ),
+});
+
+const cabecerasTecnicoSinProyecto = async () => ({
+  [CABECERA_PASE]: await firmarPase(
+    claves,
+    { EsUsuarioTecnico: true },
+    { sub: "999", nombre: "Persona Prueba99" },
+  ),
+});
+
+describe("gestiones y árbol de riesgos (BD)", () => {
+  it("lista gestiones con filtros y respeta el alcance por perfil", async () => {
+    const resCalidad = await app.inject({
+      url: "/api/gestiones?q=EXP-PRUEBA&estado=activas",
+      headers: await cabecerasCalidad(),
+    });
+    expect(resCalidad.statusCode).toBe(200);
+    const cuerpo = resCalidad.json();
+    expect(cuerpo.total).toBe(1);
+    expect(cuerpo.gestiones[0]).toMatchObject({
+      idProyecto: 1,
+      proyecto: "EXP-PRUEBA-01",
+      edicionActual: 3,
+      edicionActivaPublicada: false,
+      riesgosActivos: 3,
+    });
+
+    const resTecOk = await app.inject({
+      url: "/api/gestiones",
+      headers: await cabecerasTecnicoAutorizado(),
+    });
+    expect(resTecOk.statusCode).toBe(200);
+    expect(resTecOk.json().total).toBe(1);
+
+    const resTecVacio = await app.inject({
+      url: "/api/gestiones",
+      headers: await cabecerasTecnicoSinProyecto(),
+    });
+    expect(resTecVacio.statusCode).toBe(200);
+    expect(resTecVacio.json()).toEqual({ total: 0, gestiones: [] });
+  });
+
+  it("exporta gestiones a Excel (.xlsx)", async () => {
+    const res = await app.inject({
+      url: "/api/gestiones/excel",
+      headers: await cabecerasCalidad(),
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toContain("spreadsheetml.sheet");
+    expect(res.headers["content-disposition"]).toContain("gestiones-riesgo.xlsx");
+    expect(res.rawPayload.subarray(0, 2).toString("utf8")).toBe("PK");
+  });
+
+  it("consulta /api/ultimo-proyecto respetando autorización", async () => {
+    await sql`
+      INSERT INTO gestion_riesgos_legacy.tbultimoproyecto (idproyecto, usuario, fecha)
+      VALUES (1, ${REPARTO_PROPIO.tecnico1.nombre}, '2026-12-28 10:00:00')
+    `.execute(bd.db);
+
+    const res = await app.inject({
+      url: "/api/ultimo-proyecto",
+      headers: await cabecerasTecnicoAutorizado(),
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      idProyecto: 1,
+      proyecto: "EXP-PRUEBA-01",
+    });
+
+    const resOtro = await app.inject({
+      url: "/api/ultimo-proyecto",
+      headers: await cabecerasTecnicoSinProyecto(),
+    });
+    expect(resOtro.statusCode).toBe(200);
+    expect(resOtro.json().idProyecto).toBeNull();
+  });
+
+  it("carga el árbol de edición activa y publicada, aplica publicabilidad 2026-11-02 y deniega 403 a técnico no autorizado", async () => {
+    const resActiva = await app.inject({
+      url: "/api/gestiones/1/arbol",
+      headers: await cabecerasCalidad(),
+    });
+    expect(resActiva.statusCode).toBe(200);
+    const arbol = resActiva.json();
+    expect(arbol.edicion.edicion).toBe(3);
+    expect(arbol.edicion.publicada).toBe(false);
+    // Edition 3 has 1 supplier and 0 evidence anexos -> edition incomplete on its own check.
+    expect(arbol.edicion.incompleto).toBe(true);
+    expect(arbol.riesgos).toHaveLength(3);
+    expect(arbol.riesgos[0].codigo).toBe("R001");
+    expect(arbol.riesgos[0].historico).toHaveLength(2);
+    expect(arbol.riesgos[0].planes).toHaveLength(2);
+
+    // Published edition 2 must NEVER be incomplete on any node.
+    const resPub = await app.inject({
+      url: "/api/gestiones/1/arbol?edicion=2",
+      headers: await cabecerasCalidad(),
+    });
+    expect(resPub.statusCode).toBe(200);
+    const pub = resPub.json();
+    expect(pub.edicion.edicion).toBe(2);
+    expect(pub.edicion.publicada).toBe(true);
+    expect(pub.edicion.incompleto).toBe(false);
+    expect(pub.publicabilidad.totalIncompletos).toBe(0);
+
+    // Unauthorized Técnico -> 403.
+    const res403 = await app.inject({
+      url: "/api/gestiones/1/arbol",
+      headers: await cabecerasTecnicoSinProyecto(),
+    });
+    expect(res403.statusCode).toBe(403);
+  });
+
+  it("exporta el árbol de riesgos a Excel (.xlsx)", async () => {
+    const res = await app.inject({
+      url: "/api/gestiones/1/excel?edicion=3",
+      headers: await cabecerasCalidad(),
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toContain("spreadsheetml.sheet");
+    expect(res.headers["content-disposition"]).toContain("arbol-riesgos-EXP-PRUEBA-01-ed3.xlsx");
+    expect(res.rawPayload.subarray(0, 2).toString("utf8")).toBe("PK");
+  });
+});
