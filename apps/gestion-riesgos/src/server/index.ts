@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { createLogger, prepararCierre } from "@dys/registro";
 import { buildApp } from "./app.js";
 import { loadConfig } from "./config.js";
+import { createDb, type Database } from "./db.js";
 
 const config = loadConfig();
 const logger = createLogger({
@@ -12,7 +13,8 @@ const logger = createLogger({
 
 /** Built web bundle; during `pnpm dev` it is served by Vite instead. */
 const webRoot = join(import.meta.dirname, "..", "web");
-const app = await buildApp(config, { logger, webRoot });
+const db = config.databaseUrl ? createDb<Database>(config.databaseUrl, logger) : undefined;
+const app = await buildApp(config, { logger, webRoot, db });
 
 /** Shorter than Docker's 10 s SIGKILL grace period. */
 const PLAZO_PARADA_MS = 8_000;

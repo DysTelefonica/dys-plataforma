@@ -28,6 +28,10 @@ const envSchema = z
           .pipe(z.looseObject({ keys: z.array(z.looseObject({})).min(1, "sin claves") }))
           .optional(),
       ),
+    DATABASE_URL: z
+      .string()
+      .optional()
+      .transform((value) => value?.trim() || undefined),
   })
   .superRefine((env, ctx) => {
     if (!env.LANZADERA_JWKS && env.NODE_ENV !== "development" && env.NODE_ENV !== "test") {
@@ -45,6 +49,8 @@ export type Config = {
   commit: string;
   /** When omitted, simulated identity is used (development and test only). */
   jwks: { keys: Record<string, unknown>[] } | undefined;
+  /** When omitted, the server still starts, but impersonation is rejected. */
+  databaseUrl: string | undefined;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -54,5 +60,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     port: e.PORT,
     commit: e.APP_COMMIT,
     jwks: e.LANZADERA_JWKS,
+    databaseUrl: e.DATABASE_URL,
   };
+}
+
+/** Required by migration and seed CLI entrypoints. */
+export function loadDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string {
+  return z.object({ DATABASE_URL: z.string().min(1) }).parse(env).DATABASE_URL;
 }
