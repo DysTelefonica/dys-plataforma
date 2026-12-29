@@ -158,3 +158,242 @@ test(titulo("U12"), async ({ page }) => {
   await expect(avisos).toHaveCount(0);
   await foto(page, "U12", "lote-14-sin-aviso-propio");
 });
+
+test(titulo("U63"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 144);
+  await editar(page);
+  await page.getByLabel("Nemotécnico", { exact: true }).fill("UAT-NEMO-0144");
+  await page.getByLabel("Código", { exact: true }).fill("24/UAT144");
+  await page.getByLabel("N.º de pedido", { exact: true }).fill("4599000144");
+  await page.getByLabel("Código de proyecto", { exact: true }).fill("PRY-UAT144");
+  await foto(page, "U63", "identificacion-editada");
+  await registrar(page);
+  await expect(page.getByText("Expediente registrado.")).toBeVisible();
+  await page.reload();
+  await expect(valorCampo(page, "Nemotécnico")).toHaveText("UAT-NEMO-0144");
+  await expect(valorCampo(page, "Código")).toHaveText("24/UAT144");
+  await expect(valorCampo(page, "N.º de pedido")).toHaveText("4599000144");
+  await expect(valorCampo(page, "Código de proyecto")).toHaveText("PRY-UAT144");
+  await foto(page, "U63", "tras-recargar");
+
+  // Restaura los valores originales para no alterar otros casos.
+  await editar(page);
+  await page.getByLabel("Nemotécnico", { exact: true }).fill("MUN15524-0144");
+  await page.getByLabel("Código", { exact: true }).fill("24/0144");
+  await page.getByLabel("N.º de pedido", { exact: true }).fill("4500002448");
+  await page.getByLabel("Código de proyecto", { exact: true }).fill("PRY-006");
+  await registrar(page);
+  await expect(page.getByText("Expediente registrado.")).toBeVisible();
+});
+
+test(titulo("U64"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 19);
+  await editar(page);
+  await expect(page.getByLabel("N.º de lote", { exact: true })).toHaveValue("19");
+  await page.getByRole("button", { name: "Rellenar el nemotécnico" }).click();
+  await expect(page.getByLabel("Nemotécnico", { exact: true })).toHaveValue("MUN15525-0003_L19");
+  await foto(page, "U64", "nemotecnico-calculado");
+  await registrar(page);
+  await expect(page.getByText("Expediente registrado.")).toBeVisible();
+  await page.reload();
+  await expect(valorCampo(page, "Nemotécnico")).toHaveText("MUN15525-0003_L19");
+  await foto(page, "U64", "tras-recargar");
+});
+
+test(titulo("U65"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 149);
+  await expect(valorCampo(page, "Ámbito")).toHaveText("FUERA");
+  await expect(valorCampo(page, "Aplica HPS")).toHaveText("No");
+  await editar(page);
+  await page.getByLabel("Ámbito", { exact: true }).selectOption("HPS");
+  await expect(page.getByLabel("Aplica HPS", { exact: true })).toHaveValue("Sí");
+  await foto(page, "U65", "ambito-hps-marca-aplica-hps");
+  await registrar(page);
+  await expect(page.getByText("Expediente registrado.")).toBeVisible();
+  await page.reload();
+  await expect(valorCampo(page, "Ámbito")).toHaveText("HPS");
+  await expect(valorCampo(page, "Aplica HPS")).toHaveText("Sí");
+  await foto(page, "U65", "tras-recargar");
+});
+
+test(titulo("U66"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 112);
+  await editar(page);
+  await page.getByLabel("Aplica HPS", { exact: true }).selectOption("Sí");
+  await page.getByLabel("Post-AGEDO", { exact: true }).selectOption("No");
+  await page.getByLabel("Tarea S4H", { exact: true }).selectOption("No");
+  await page.getByLabel("Aplica estado", { exact: true }).selectOption("No");
+  await page.getByLabel("AGEDYS", { exact: true }).selectOption("generico");
+  await foto(page, "U66", "indicadores-editados");
+  await registrar(page);
+  await expect(page.getByText("Expediente registrado.")).toBeVisible();
+  await page.reload();
+  await expect(valorCampo(page, "Aplica HPS")).toHaveText("Sí");
+  await expect(valorCampo(page, "Tarea S4H")).toHaveText("No");
+  await expect(valorCampo(page, "Aplica estado")).toHaveText("No");
+  await expect(valorCampo(page, "AGEDYS")).toHaveText("Sí, genérico (OTROS_COMERCIALES)");
+  await editar(page);
+  await expect(page.getByLabel("Post-AGEDO", { exact: true })).toHaveValue("No");
+  await expect(page.getByLabel("AGEDYS", { exact: true })).toHaveValue("generico");
+  await foto(page, "U66", "tras-recargar");
+  await cancelar(page);
+});
+
+test(titulo("U67"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 146);
+  await editar(page);
+  const lic = page.getByLabel("Importe de licitación (€)", { exact: true });
+  const cont = page.getByLabel("Importe de contratación (€)", { exact: true });
+  await lic.fill("abc");
+  await registrar(page);
+  await expect(alerta(page)).toContainText("El importe de licitación no es un número válido.");
+  await foto(page, "U67", "importe-no-valido");
+
+  await lic.fill("125.000,50");
+  await cont.fill("98.500,25");
+  await registrar(page);
+  await expect(page.getByText("Expediente registrado.")).toBeVisible();
+  await page.reload();
+  await expect(valorCampo(page, "Importe de licitación")).toHaveText("125.000,50 €");
+  await expect(valorCampo(page, "Importe de contratación")).toHaveText("98.500,25 €");
+  await foto(page, "U67", "importes-guardados");
+});
+
+test(titulo("U72"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 147);
+  await editar(page);
+  await page.getByLabel("Aplica estado", { exact: true }).selectOption("");
+  await registrar(page);
+  await expect(alerta(page)).toContainText("APLICAESTADO se ha de rellenar");
+  await foto(page, "U72", "sin-aplica-estado");
+
+  await page.getByLabel("Aplica estado", { exact: true }).selectOption("Sí");
+  await page.getByLabel("AGEDYS", { exact: true }).selectOption("");
+  await registrar(page);
+  await expect(alerta(page)).toContainText("Se ha de indicar si aplica a AGEDYS");
+  await foto(page, "U72", "sin-agedys");
+  await cancelar(page);
+  await expect(valorCampo(page, "Aplica estado")).toHaveText("Sí");
+  await expect(valorCampo(page, "AGEDYS")).toHaveText("No");
+
+  // El combo del ordinal solo ofrece 01..20; la regla del ordinal no numérico se comprueba también por la API.
+  const fichaResp = await page.request.get("/api/expedientes/147");
+  expect(fichaResp.status()).toBe(200);
+  const ficha = (await fichaResp.json()) as {
+    general: { clave: string; valor: string | number | null }[];
+    fechas: { clave: string; valor: string | number | null }[];
+    edicion: Record<string, string | number | null>;
+  };
+  const g = (clave: string) => String(ficha.general.find((c) => c.clave === clave)?.valor ?? "");
+  const f = (clave: string) => String(ficha.fechas.find((c) => c.clave === clave)?.valor ?? "");
+  const num = (clave: string) => {
+    const v = ficha.general.find((c) => c.clave === clave)?.valor;
+    return v === null || v === undefined || v === "" ? null : Number(v);
+  };
+  const idEd = (clave: string) => {
+    const v = ficha.edicion[clave];
+    return v === null || v === undefined || v === "" ? null : Number(v);
+  };
+  const putResp = await page.request.put("/api/expedientes/147", {
+    data: {
+      ambito: g("ambito"),
+      aplicaestado: String(ficha.edicion.aplicaestado ?? ""),
+      agedys: "no",
+      hpsaplica: g("hpsaplica"),
+      codexp: g("codexp"),
+      codexplargo: g("codexplargo"),
+      importelicitacion: num("importelicitacion"),
+      importecontratacion: num("importecontratacion"),
+      titulo: g("titulo"),
+      objetocontrato: g("objetocontrato"),
+      idgradoclasificacion: idEd("idgradoclasificacion"),
+      nemotecnico: g("nemotecnico"),
+      ordinal: "abc",
+      idorganocontratacion: idEd("idorganocontratacion"),
+      idejercito: idEd("idejercito"),
+      idoficinaprograma: idEd("idoficinaprograma"),
+      idresponsablecalidad: idEd("idresponsablecalidad"),
+      idresponsableseguridad: idEd("idresponsableseguridad"),
+      cods4h: g("cods4h"),
+      npedido: g("npedido"),
+      codproyecto: g("codproyecto"),
+      codigoactividad: g("codigoactividad"),
+      accesosharepoint: g("accesosharepoint"),
+      observaciones: g("observaciones"),
+      postagedo: String(ficha.edicion.postagedo ?? "Sí"),
+      aplicatareas4h: g("aplicatareas4h"),
+      fechainiciolicitacion: f("fechainiciolicitacion"),
+      fechapreoferta: f("fechapreoferta"),
+      fechaoferta: f("fechaoferta"),
+      fechadesestimada: f("fechadesestimada"),
+      fechaperdida: f("fechaperdida"),
+      fechainiciocontrato: f("fechainiciocontrato"),
+      fechafincontrato: f("fechafincontrato"),
+      garantiameses: String(ficha.edicion.garantiameses ?? ""),
+      fechaadjudicacion: f("fechaadjudicacion"),
+      fechafirmacontrato: f("fechafirmacontrato"),
+      fechacertificacion: f("fechacertificacion"),
+    },
+  });
+  expect(putResp.status()).toBe(409);
+  expect(await putResp.json()).toEqual({ error: "El ordinal ha de ser un valor numérico" });
+});
+
+test(titulo("U73"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 147);
+  await editar(page);
+
+  const casos: [string, string, string, string][] = [
+    ["Código", "24/0001", "El Código corto ya existe en el Expediente ID: 1", "codexp-duplicado"],
+    [
+      "N.º de pedido",
+      "4500000017",
+      "El NPedido ya existe en el Expediente ID: 1",
+      "npedido-duplicado",
+    ],
+    [
+      "Nemotécnico",
+      "MUN15524-0001",
+      "El Nemotécnico ya existe en el Expediente ID: 1",
+      "nemotecnico-duplicado",
+    ],
+    [
+      "Código de proyecto",
+      "PRY-012",
+      "El Código de Proyecto ya existe en el Expediente ID: 1",
+      "codproyecto-duplicado",
+    ],
+  ];
+  for (const [etiqueta, repetido, mensaje, slug] of casos) {
+    const campo = page.getByLabel(etiqueta, { exact: true });
+    const original = await campo.inputValue();
+    await campo.fill(repetido);
+    await registrar(page);
+    await expect(alerta(page)).toContainText(mensaje);
+    await foto(page, "U73", slug);
+    await campo.fill(original);
+  }
+  await cancelar(page);
+  await expect(valorCampo(page, "Código")).toHaveText("26/0147");
+  await expect(valorCampo(page, "Nemotécnico")).toHaveText("REDSEC26-0147");
+});
+
+test(titulo("U75"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 117);
+  await expect(valorCampo(page, "AGEDYS")).toHaveText("Sí, expediente normal");
+  await editar(page);
+  await page.getByLabel("AGEDYS", { exact: true }).selectOption("no");
+  await registrar(page);
+  await expect(alerta(page)).toContainText("No se puede quitar AGEDYS: ya tiene DPDs vinculados.");
+  await foto(page, "U75", "rechazo-quitar-agedys-con-dpds");
+  await cancelar(page);
+  await expect(valorCampo(page, "AGEDYS")).toHaveText("Sí, expediente normal");
+});
