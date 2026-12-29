@@ -2,7 +2,7 @@ import type { StructuredLogger } from "@dys/registro";
 import { Kysely, PostgresDialect } from "kysely";
 import pg from "pg";
 
-/** Tables queried by the server; each table is added when its first query lands. */
+/** Tables queried by the server; legacy tables are strictly read-only in Phase 1. */
 export type Database = {
   "gestionriesgos.auditoria": {
     momento: Date;
@@ -12,6 +12,142 @@ export type Database = {
     metodo: string;
     ruta: string;
     correlacion: string;
+  };
+  "expedientes_legacy.tbexpedientesresponsables": {
+    idexpedienteresponsable: number;
+    idexpediente: number;
+    idusuario: number;
+  };
+  "gestion_riesgos_legacy.tbproyectos": {
+    idproyecto: number;
+    idexpediente: number | null;
+    proyecto: string | null;
+    juridica: string | null;
+    nombreproyecto: string | null;
+    cliente: string | null;
+    fechaprevistacierre: Date | null;
+    fechacierre: Date | null;
+    elaborado: string | null;
+    revisado: string | null;
+    aprobado: string | null;
+    codigodocumento: string | null;
+    fechafirmacontrato: string | null;
+    nombreusuariocalidad: string | null;
+    enute: string | null;
+    fechamaxproximapublicacion: Date | null;
+    cadenanombreautorizados: string | null;
+    nombreparanodo: string | null;
+  };
+  "gestion_riesgos_legacy.tbproyectosediciones": {
+    idedicion: number;
+    idproyecto: number;
+    fechaedicion: Date | null;
+    edicion: number;
+    elaborado: string | null;
+    revisado: string | null;
+    aprobado: string | null;
+    fechapublicacion: Date | null;
+    entregadoaclienteorac: string | null;
+    comentarios: string | null;
+    nombrearchivoinforme: string | null;
+    fechamaxproximapublicacion: Date | null;
+    fechaultimocambio: Date | null;
+    usuarioultimocambio: string | null;
+  };
+  "gestion_riesgos_legacy.tbproyectosedicionessuministradores": {
+    id: number;
+    idedicion: number | null;
+    idsuministrador: number;
+    idanexo: number | null;
+  };
+  "gestion_riesgos_legacy.tbriesgos": {
+    idriesgo: number;
+    idedicion: number;
+    codigounico: string;
+    codigoriesgo: string;
+    fechadetectado: Date | null;
+    detectadopor: string | null;
+    entidaddetecta: string | null;
+    plazo: string | null;
+    calidad: string | null;
+    coste: string | null;
+    impactoglobal: string | null;
+    vulnerabilidad: string | null;
+    valoracion: string | null;
+    mitigacion: string | null;
+    contingencia: string | null;
+    requiereplancontingencia: string | null;
+    descripcion: string | null;
+    causaraiz: string | null;
+    estado: string | null;
+    fechaestado: string | null;
+    priorizacion: number | null;
+    fecharetirado: Date | null;
+    fechajustificacionretiroriesgo: Date | null;
+    fechaaprobacionretiroporcalidad: Date | null;
+    fecharechazoretiroporcalidad: Date | null;
+    codriesgobiblioteca: string | null;
+    origen: string | null;
+    hayerrorenriesgo: string | null;
+    idriesgoprincipal: number | null;
+  };
+  "gestion_riesgos_legacy.tbriesgosplanmitigacionppal": {
+    idmitigacion: number;
+    idriesgo: number;
+    codmitigacion: string | null;
+    disparadordelplan: string | null;
+    fechadeactivacion: Date | null;
+    fechadesactivacion: Date | null;
+    estado: string | null;
+  };
+  "gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle": {
+    idaccionmitigacion: number;
+    idmitigacion: number;
+    codaccion: string | null;
+    accion: string | null;
+    responsableaccion: string | null;
+    fechainicio: Date | null;
+    fechafinprevista: Date | null;
+    fechafinreal: Date | null;
+    esultimaaccion: string | null;
+    estado: string | null;
+  };
+  "gestion_riesgos_legacy.tbriesgosplancontingenciappal": {
+    idcontingencia: number;
+    idriesgo: number;
+    codcontingencia: string | null;
+    disparadordelplan: string | null;
+    fechadeactivacion: Date | null;
+    fechadesactivacion: Date | null;
+    estado: string | null;
+  };
+  "gestion_riesgos_legacy.tbriesgosplancontingenciadetalle": {
+    idaccioncontingencia: number;
+    idcontingencia: number;
+    codaccion: string | null;
+    accion: string | null;
+    responsableaccion: string | null;
+    fechainicio: Date | null;
+    fechafinprevista: Date | null;
+    fechafinreal: Date | null;
+    esultimaaccion: string | null;
+    estado: string | null;
+  };
+  "gestion_riesgos_legacy.tbanexos": {
+    idanexo: number;
+    idproyecto: number | null;
+    idedicion: number | null;
+    idriesgo: number | null;
+    evidenciaute: string | null;
+    evidenciasuministrador: string | null;
+    idaccionmitigacion: number | null;
+    idaccioncontingencia: number | null;
+  };
+  "gestion_riesgos_legacy.tbultimoproyecto": {
+    idultimoproyecto: number;
+    idproyecto: number | null;
+    usuario: string | null;
+    fecha: Date | null;
   };
 };
 

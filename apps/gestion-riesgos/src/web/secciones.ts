@@ -22,12 +22,14 @@ const ULTIMO_PROYECTO: Entrada = {
   nombre: "Último proyecto",
   descripcion: "Acceso rápido a la última gestión de riesgo consultada.",
   icono: "file",
+  ruta: "/ultimo-proyecto",
 };
 
 const GESTIONES_RIESGO: Entrada = {
   nombre: "Gestiones de riesgo",
   descripcion: "Consulta y filtrado de gestiones de riesgo de proyectos.",
   icono: "search",
+  ruta: "/gestiones",
 };
 
 const NUEVA_GESTION: Entrada = {
