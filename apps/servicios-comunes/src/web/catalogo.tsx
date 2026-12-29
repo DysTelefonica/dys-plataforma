@@ -19,6 +19,7 @@ import {
 import { rutaCatalogo, rutaResultados } from "./catalogo-ruta";
 import { catalogosPropios } from "./catalogos";
 import { api } from "./cliente";
+import { CANCELADA, Proveedor, useContexto } from "./contexto";
 import { ErrorApi } from "./errores";
 import { serializarGuardados, vaciarEsperas } from "./guardado-serie";
 
@@ -122,6 +123,7 @@ function TarjetaFuncion({
 }
 
 function Cuestionario({ clave, datos, me }: { clave: string; datos: DatosCuestionario; me: Me }) {
+  const { escribir } = useContexto();
   const modo = me.impersonation?.mode;
   const soloLectura = modo === "ver";
   const actuando = modo === "actuar";
@@ -204,8 +206,13 @@ function Cuestionario({ clave, datos, me }: { clave: string; datos: DatosCuestio
 
   const cierre = useMutation({
     mutationFn: (valor: boolean) =>
-      api.terminarCatalogo(clave, valor, { confirmarActuar: actuando }),
-    onSuccess: (r) => setTerminado(r.terminado),
+      escribir(
+        valor ? "Marcar el cuestionario como terminado" : "Seguir respondiendo el cuestionario",
+        (opciones) => api.terminarCatalogo(clave, valor, opciones),
+      ),
+    onSuccess: (r) => {
+      if (r !== CANCELADA) setTerminado(r.terminado);
+    },
   });
 
   const { respondidas, total, porcentaje } = progreso(datos.funciones, respuestas);
@@ -464,5 +471,9 @@ export function Catalogo({ clave, me }: { clave: string | null; me: Me }) {
   useEffect(() => {
     document.title = "Catálogo de funciones";
   }, []);
-  return clave ? <CargarCuestionario clave={clave} me={me} /> : <Lista me={me} />;
+  return (
+    <Proveedor me={me}>
+      {clave ? <CargarCuestionario clave={clave} me={me} /> : <Lista me={me} />}
+    </Proveedor>
+  );
 }
