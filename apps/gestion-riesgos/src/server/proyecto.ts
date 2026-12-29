@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { CambiosGlobalRespuesta, DatosProyectoRespuesta } from "../shared/proyecto.js";
 import type { Database } from "./db.js";
 import { esDeCalidad, type Identidad } from "./identidad.js";
+import { listarTecnicosDropdown } from "./proyectos-escritura.js";
 import {
   escaparLike,
   esSi,
@@ -38,7 +39,7 @@ async function cargarDatosProyecto(
       .executeTakeFirst(),
     db
       .selectFrom("gestion_riesgos_legacy.tbproyectosediciones")
-      .select(["idedicion", "edicion", "fechamaxproximapublicacion"])
+      .select(["idedicion", "edicion", "fechapublicacion", "fechamaxproximapublicacion"])
       .where("idproyecto", "=", idProyecto)
       .orderBy("edicion", "desc")
       .orderBy("idedicion", "desc")
@@ -143,7 +144,7 @@ async function cargarDatosProyecto(
   const necesitaCalidadNombre =
     !proyecto.nombreusuariocalidad?.trim() && expediente?.idresponsablecalidad != null;
 
-  const [riesgosTrasladadosRows, calidadUsuario] = await Promise.all([
+  const [riesgosTrasladadosRows, calidadUsuario, firmantes] = await Promise.all([
     idsRiesgosTrasladados.length > 0
       ? db
           .selectFrom("gestion_riesgos_legacy.tbriesgos")
@@ -158,6 +159,7 @@ async function cargarDatosProyecto(
           .where("id", "=", expediente.idresponsablecalidad)
           .executeTakeFirst()
       : Promise.resolve(undefined),
+    listarTecnicosDropdown(db),
   ]);
 
   const codigoPorRiesgoId = new Map(
@@ -186,18 +188,30 @@ async function cargarDatosProyecto(
           proyecto.nombreusuariocalidad?.trim() || calidadUsuario?.nombre?.trim() || null,
         fechaInicioContrato: fechaIso(expediente?.fechainiciocontrato),
         fechaFinContrato: fechaIso(expediente?.fechafincontrato),
+        fechaPrevistaCierre: fechaIso(proyecto.fechaprevistacierre),
+        fechaFirmaContrato: proyecto.fechafirmacontrato,
         fechaCierre: fechaIso(proyecto.fechacierre),
         fechaMaxProximaPublicacion: fechaIso(
           ultimaEdicion?.fechamaxproximapublicacion ?? proyecto.fechamaxproximapublicacion,
         ),
         paraInformeAvisos: esSi(proyecto.parainformeavisos),
         enUte: esSi(proyecto.enute),
+        requiereRiesgoDeBiblioteca: esSi(proyecto.requiereriesgodebiblioteca),
+        ordinal: proyecto.ordinal,
         codigoDocumento: proyecto.codigodocumento,
         correoRac: proyecto.correorac,
         elaborado: proyecto.elaborado,
         revisado: proyecto.revisado,
         aprobado: proyecto.aprobado,
       },
+      edicionActiva: ultimaEdicion
+        ? {
+            idEdicion: ultimaEdicion.idedicion,
+            edicion: ultimaEdicion.edicion,
+            publicada: ultimaEdicion.fechapublicacion != null,
+          }
+        : null,
+      firmantes,
       responsables: responsablesRows.map((r) => ({
         nombre: r.nombre?.trim() || `Usuario #${r.idusuario}`,
         correoSiempre: esSi(r.correosiempre),

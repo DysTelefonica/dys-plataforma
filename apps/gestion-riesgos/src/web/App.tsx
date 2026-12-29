@@ -15,6 +15,7 @@ import { DatosProyecto } from "./DatosProyecto";
 import { FichaRiesgo } from "./FichaRiesgo";
 import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
+import { NuevaGestion } from "./NuevaGestion";
 import { SesionCaducada } from "./SesionCaducada";
 import { TareasPendientes } from "./TareasPendientes";
 import { UltimoProyecto } from "./UltimoProyecto";
@@ -35,6 +36,16 @@ const SIN_PERMISO_PROYECTO = (
     <p className="note amb" role="alert">
       <b>No tiene permisos para consultar los datos del proyecto.</b> Esta sección está reservada a
       los perfiles de Calidad y Administrador.
+    </p>
+  </div>
+);
+
+const SIN_PERMISO_NUEVA_GESTION = (
+  <div className="gestiones-page">
+    <h1>Acceso restringido</h1>
+    <p className="note amb" role="alert">
+      <b>No tiene permisos para dar de alta una nueva gestión de riesgo.</b> Esta sección está
+      reservada a los perfiles de Calidad y Administrador.
     </p>
   </div>
 );
@@ -62,14 +73,20 @@ export function App() {
             {caducada && <SesionCaducada />}
             <Routes>
               <Route path="/tareas" element={<TareasPendientes me={me} />} />
-              <Route path="/gestiones" element={<BuscadorGestiones />} />
+              <Route path="/gestiones" element={<BuscadorGestiones me={me} />} />
+              <Route
+                path="/gestiones/nueva"
+                element={
+                  me.rol === "tecnico" ? SIN_PERMISO_NUEVA_GESTION : <NuevaGestion me={me} />
+                }
+              />
               <Route path="/gestiones/:id/arbol" element={<ArbolRiesgos me={me} />} />
               <Route path="/gestiones/:id/riesgos/:riesgoId" element={<FichaRiesgo />} />
               <Route path="/gestiones/:id/anexos" element={<AnexosGestion />} />
               <Route path="/gestiones/:id/cambios" element={<CambiosGestion />} />
               <Route
                 path="/gestiones/:id/proyecto"
-                element={me.rol === "tecnico" ? SIN_PERMISO_PROYECTO : <DatosProyecto />}
+                element={me.rol === "tecnico" ? SIN_PERMISO_PROYECTO : <DatosProyecto me={me} />}
               />
               <Route path="/cambios" element={<CambiosGlobal />} />
               <Route

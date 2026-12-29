@@ -1,0 +1,408 @@
+import { createLogger } from "@dys/registro";
+import type { FastifyInstance } from "fastify";
+import { sql } from "kysely";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { buildApp } from "../../src/server/app.js";
+import { loadConfig } from "../../src/server/config.js";
+import { createDb, type Database } from "../../src/server/db.js";
+import { sembrar } from "../../src/server/seed-datos.js";
+import { REPARTO_PROPIO } from "../../src/server/seed-personas.js";
+import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
+import { type BdTemporal, crearBd } from "./pg.js";
+
+const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
+
+let bd: BdTemporal;
+let claves: Claves;
+let app: FastifyInstance;
+
+beforeEach(async () => {
+  bd = await crearBd(true);
+  await sembrar(bd.db, "2026-12-29", REPARTO_PROPIO);
+  // Seed a second expediente without project (id=2) and a third without responsables (id=3).
+  await sql`
+    INSERT INTO expedientes_legacy.tbexpedientes
+      (idexpediente, ordinale2e, nemotecnico, titulo, codexp, codproyecto, estado, idresponsablecalidad, fechainiciocontrato, fechafincontrato)
+    VALUES
+      (2, 1002, 'PRUEBA DOS', 'Expediente sintético de prueba dos', 'EXP-PRUEBA-02', 'PRY-PRUEBA-02', 'En ejecución', ${REPARTO_PROPIO.calidad1.id}, '2026-08-01', '2027-08-01'),
+      (3, 1003, 'SIN RESP', 'Expediente sintético sin responsables', 'EXP-SIN-RESP', 'PRY-SIN-RESP', 'En ejecución', ${REPARTO_PROPIO.calidad1.id}, '2026-08-01', '2027-08-01')
+  `.execute(bd.db);
+  await sql`
+    INSERT INTO expedientes_legacy.tbexpedientesjuridicas
+      (idexpedientejuridica, idexpediente, idjuridica, contratistaprincipal, subcontratista)
+    VALUES
+      (2, 2, 1, 'Sí', 'No'),
+      (3, 3, 1, 'Sí', 'No')
+  `.execute(bd.db);
+  await sql`
+    INSERT INTO expedientes_legacy.tbexpedientesresponsables
+      (idexpediente, idusuario, correosiempre, esjefeproyecto, espreventa)
+    VALUES
+      (2, ${REPARTO_PROPIO.tecnico1.id}, 'Sí', 'Sí', 'No')
+  `.execute(bd.db);
+  await sql`
+    INSERT INTO gestion_riesgos_legacy.tbbibliotecariesgos
+      (codigo, tipo, descripcion, usuario, fechaalta, familia, activo)
+    VALUES
+      ('RiesgoParaRetipificar', 'Para retipificar', 'Riesgo temporal pendiente de tipificación', ${REPARTO_PROPIO.calidad1.nombre}, '2026-09-01', 'Otros', 'Sí')
+  `.execute(bd.db);
+
+  claves = await crearClaves();
+  app = await buildApp(loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }), {
+    logger,
+    db: createDb<Database>(bd.url, logger),
+  });
+});
+
+afterEach(async () => {
+  await app.close();
+  await bd.cerrar();
+});
+
+const cabecerasCalidad = async () => ({
+  [CABECERA_PASE]: await firmarPase(
+    claves,
+    { EsUsuarioCalidad: true },
+    { sub: String(REPARTO_PROPIO.calidad1.id), nombre: REPARTO_PROPIO.calidad1.nombre },
+  ),
+  "sec-fetch-site": "same-origin",
+});
+
+const cabecerasTecnico = async () => ({
+  [CABECERA_PASE]: await firmarPase(
+    claves,
+    { EsUsuarioTecnico: true },
+    { sub: String(REPARTO_PROPIO.tecnico1.id), nombre: REPARTO_PROPIO.tecnico1.nombre },
+  ),
+  "sec-fetch-site": "same-origin",
+});
+
+const cabecerasVerComoCalidad = async () => ({
+  [CABECERA_PASE]: await firmarPase(
+    claves,
+    { EsUsuarioCalidad: true },
+    {
+      sub: String(REPARTO_PROPIO.calidad1.id),
+      nombre: REPARTO_PROPIO.calidad1.nombre,
+      suplantacion: {
+        actor_id_lanzadera: "99",
+        actor_nombre: "Persona Prueba09",
+        modo: "ver",
+      },
+    },
+  ),
+  "sec-fetch-site": "same-origin",
+});
+
+const payloadGestionValida = (overrides: Record<string, unknown> = {}) => ({
+  idExpediente: 2,
+  proyecto: "EXP-PRUEBA-02",
+  nombreProyecto: "Proyecto Prueba Dos",
+  juridica: "Jurídica Prueba A",
+  cliente: "Cliente Prueba",
+  codigoDocumento: "GR-EXP-PRUEBA-02",
+  nombreUsuarioCalidad: REPARTO_PROPIO.calidad1.nombre,
+  elaborado: REPARTO_PROPIO.tecnico1.nombre,
+  revisado: REPARTO_PROPIO.calidad1.nombre,
+  aprobado: REPARTO_PROPIO.calidad2.nombre,
+  paraInformeAvisos: "Sí",
+  enUte: "Sí",
+  correoRac: "prueba-rac@empresa.test",
+  fechaPrevistaCierre: "2027-08-01",
+  ...overrides,
+});
+
+describe("Fase 2 Slice 2A: expedientes, proyectos y riesgos de oferta (BD)", () => {
+  it("busca expedientes y recarga datos derivados solo para Calidad/Admin", async () => {
+    const resBuscar = await app.inject({
+      url: "/api/expedientes/buscar?q=EXP-PRUEBA",
+      headers: await cabecerasCalidad(),
+    });
+    expect(resBuscar.statusCode).toBe(200);
+    const cuerpo = resBuscar.json();
+    expect(cuerpo.total).toBe(2);
+    expect(cuerpo.tecnicos.length).toBeGreaterThanOrEqual(3);
+
+    const exp1 = cuerpo.expedientes.find((e: { idExpediente: number }) => e.idExpediente === 1);
+    const exp2 = cuerpo.expedientes.find((e: { idExpediente: number }) => e.idExpediente === 2);
+    expect(exp1.yaTieneGestion).toBe(true);
+    expect(exp2.yaTieneGestion).toBe(false);
+    expect(exp2.codigoDocumentoSugerido).toBe("GR-EXP-PRUEBA-02");
+
+    const resDatos = await app.inject({
+      url: "/api/expedientes/2/datos",
+      headers: await cabecerasCalidad(),
+    });
+    expect(resDatos.statusCode).toBe(200);
+    expect(resDatos.json().codExp).toBe("EXP-PRUEBA-02");
+
+    const res404 = await app.inject({
+      url: "/api/expedientes/99999/datos",
+      headers: await cabecerasCalidad(),
+    });
+    expect(res404.statusCode).toBe(404);
+
+    const resTec = await app.inject({
+      url: "/api/expedientes/buscar",
+      headers: await cabecerasTecnico(),
+    });
+    expect(resTec.statusCode).toBe(403);
+  });
+
+  it("crea, edita y elimina una gestión de riesgo con IDENTITY nativo y validaciones", async () => {
+    // Rejects Elaborado === Revisado.
+    const resIgual = await app.inject({
+      method: "POST",
+      url: "/api/gestiones",
+      headers: await cabecerasCalidad(),
+      payload: payloadGestionValida({
+        elaborado: REPARTO_PROPIO.tecnico1.nombre,
+        revisado: REPARTO_PROPIO.tecnico1.nombre,
+      }),
+    });
+    expect(resIgual.statusCode).toBe(400);
+    expect(resIgual.json().error).toContain(
+      "La persona que elabora no puede ser la misma que revisa.",
+    );
+
+    // Rejects expediente without authorized responsibles.
+    const resSinResp = await app.inject({
+      method: "POST",
+      url: "/api/gestiones",
+      headers: await cabecerasCalidad(),
+      payload: payloadGestionValida({ idExpediente: 3, proyecto: "EXP-SIN-RESP" }),
+    });
+    expect(resSinResp.statusCode).toBe(400);
+    expect(resSinResp.json().error).toContain("responsables autorizados");
+
+    // Creates project + Ed. 1 using native IDENTITY.
+    const resCrear = await app.inject({
+      method: "POST",
+      url: "/api/gestiones",
+      headers: await cabecerasCalidad(),
+      payload: payloadGestionValida(),
+    });
+    expect(resCrear.statusCode).toBe(201);
+    const creada = resCrear.json();
+    expect(creada.idProyecto).toBeGreaterThan(1);
+    expect(creada.idEdicion).toBeGreaterThan(2);
+
+    const {
+      rows: [filaAntes],
+    } = await sql<{
+      fecharegistroinicial: Date | null;
+      requiereriesgodebiblioteca: string | null;
+    }>`
+      SELECT fecharegistroinicial, requiereriesgodebiblioteca
+      FROM gestion_riesgos_legacy.tbproyectos
+      WHERE idproyecto = ${creada.idProyecto}
+    `.execute(bd.db);
+    expect(filaAntes?.fecharegistroinicial).not.toBeNull();
+    expect(filaAntes?.requiereriesgodebiblioteca).toBe("Sí");
+
+    // Rejects duplicate when paraInformeAvisos === "Sí".
+    const resDup = await app.inject({
+      method: "POST",
+      url: "/api/gestiones",
+      headers: await cabecerasCalidad(),
+      payload: payloadGestionValida(),
+    });
+    expect(resDup.statusCode).toBe(409);
+
+    // Allows additional project when paraInformeAvisos === "No" with (GR02).
+    const resAdicional = await app.inject({
+      method: "POST",
+      url: "/api/gestiones",
+      headers: await cabecerasCalidad(),
+      payload: payloadGestionValida({ paraInformeAvisos: "No" }),
+    });
+    expect(resAdicional.statusCode).toBe(201);
+    expect(resAdicional.json().nombreProyecto).toBe("Proyecto Prueba Dos (GR02)");
+
+    // Updates project preserving fecharegistroinicial and requiereriesgodebiblioteca.
+    const resPatch = await app.inject({
+      method: "PATCH",
+      url: `/api/gestiones/${creada.idProyecto}`,
+      headers: await cabecerasCalidad(),
+      payload: payloadGestionValida({
+        nombreProyecto: "Proyecto Prueba Dos Actualizado",
+        aprobado: REPARTO_PROPIO.calidad1.nombre,
+        paraInformeAvisos: "No",
+      }),
+    });
+    expect(resPatch.statusCode).toBe(200);
+    expect(resPatch.json().nombreProyecto).toBe("Proyecto Prueba Dos Actualizado");
+
+    const {
+      rows: [filaDespues],
+    } = await sql<{
+      fecharegistroinicial: Date | null;
+      requiereriesgodebiblioteca: string | null;
+      nombreproyecto: string | null;
+    }>`
+      SELECT fecharegistroinicial, requiereriesgodebiblioteca, nombreproyecto
+      FROM gestion_riesgos_legacy.tbproyectos
+      WHERE idproyecto = ${creada.idProyecto}
+    `.execute(bd.db);
+    expect(filaDespues?.fecharegistroinicial?.getTime()).toBe(
+      filaAntes?.fecharegistroinicial?.getTime(),
+    );
+    expect(filaDespues?.requiereriesgodebiblioteca).toBe("Sí");
+    expect(filaDespues?.nombreproyecto).toBe("Proyecto Prueba Dos Actualizado");
+
+    // Deletes project (including tbultimoproyecto cleanup and FK cascade).
+    await sql`
+      INSERT INTO gestion_riesgos_legacy.tbultimoproyecto (idproyecto, usuario, fecha)
+      VALUES (${creada.idProyecto}, ${REPARTO_PROPIO.calidad1.nombre}, NOW())
+    `.execute(bd.db);
+
+    const resDel = await app.inject({
+      method: "DELETE",
+      url: `/api/gestiones/${creada.idProyecto}`,
+      headers: await cabecerasCalidad(),
+    });
+    expect(resDel.statusCode).toBe(200);
+    expect(resDel.json()).toEqual({ eliminado: true, idProyecto: creada.idProyecto });
+
+    const { rows: restantes } = await sql`
+      SELECT idedicion FROM gestion_riesgos_legacy.tbproyectosediciones
+      WHERE idproyecto = ${creada.idProyecto}
+    `.execute(bd.db);
+    expect(restantes).toHaveLength(0);
+  });
+
+  it("gestiona ciclo CRUD completo de riesgos de oferta en Ed. 1 y bloquea fuera de Ed. 1", async () => {
+    // Seeded project 1 is on Ed. 3 -> must reject offer risk creation with 409.
+    const resEd3 = await app.inject({
+      method: "POST",
+      url: "/api/gestiones/1/riesgos-oferta",
+      headers: await cabecerasCalidad(),
+      payload: {
+        descripcion: "Riesgo fuera de edición 1",
+        causaRaiz: "Causa prueba",
+        fechaDetectado: "2026-12-20",
+        trasladar: "Sí",
+        codRiesgoBiblioteca: "BIB-001",
+      },
+    });
+    expect(resEd3.statusCode).toBe(409);
+
+    // Create a fresh Ed. 1 project.
+    const resCrear = await app.inject({
+      method: "POST",
+      url: "/api/gestiones",
+      headers: await cabecerasCalidad(),
+      payload: payloadGestionValida(),
+    });
+    expect(resCrear.statusCode).toBe(201);
+    const { idProyecto } = resCrear.json();
+
+    // Reject RiesgoParaRetipificar.
+    const resRetip = await app.inject({
+      method: "POST",
+      url: `/api/gestiones/${idProyecto}/riesgos-oferta`,
+      headers: await cabecerasCalidad(),
+      payload: {
+        descripcion: "Riesgo con tipo para retipificar",
+        causaRaiz: "Causa prueba",
+        fechaDetectado: "2026-12-20",
+        trasladar: "Sí",
+        codRiesgoBiblioteca: "RiesgoParaRetipificar",
+      },
+    });
+    expect(resRetip.statusCode).toBe(400);
+    expect(resRetip.json().error).toContain("marcado para retipificar");
+
+    // Create offer risk with trasladar: "Sí" -> creates tbriesgosaintegrar + tbriesgos.
+    const resOferta = await app.inject({
+      method: "POST",
+      url: `/api/gestiones/${idProyecto}/riesgos-oferta`,
+      headers: await cabecerasCalidad(),
+      payload: {
+        descripcion: "Retraso potencial en suministro de equipamiento crítico.",
+        causaRaiz: "Dependencia de fabricante externo.",
+        fechaDetectado: "2026-12-20",
+        trasladar: "Sí",
+        codRiesgoBiblioteca: "BIB-001",
+      },
+    });
+    expect(resOferta.statusCode).toBe(201);
+    const oferta = resOferta.json();
+    expect(oferta.codRiesgo).toBe("Re001");
+    expect(oferta.idRiesgoTrasladado).toBeGreaterThan(0);
+    expect(oferta.codigoRiesgoTrasladado).toBe("R001");
+
+    // Attach an annex to the transferred risk so we verify annex cleanup on unlink/delete.
+    await sql`
+      INSERT INTO gestion_riesgos_legacy.tbanexos (idproyecto, idedicion, idriesgo, titulo)
+      VALUES (${idProyecto}, ${oferta.idEdicion}, ${oferta.idRiesgoTrasladado}, 'Anexo prueba oferta')
+    `.execute(bd.db);
+
+    // Edit offer risk to trasladar: "No" -> deletes linked annex & tbriesgos.
+    const resNoTrasladar = await app.inject({
+      method: "PATCH",
+      url: `/api/gestiones/${idProyecto}/riesgos-oferta/${oferta.idRiesgoExt}`,
+      headers: await cabecerasCalidad(),
+      payload: {
+        descripcion: "Retraso potencial en suministro de equipamiento crítico.",
+        causaRaiz: "Dependencia de fabricante externo.",
+        fechaDetectado: "2026-12-20",
+        trasladar: "No",
+        motivoNoIntegrado: "Asumido en condiciones del contrato.",
+        codRiesgoBiblioteca: "BIB-001",
+      },
+    });
+    expect(resNoTrasladar.statusCode).toBe(200);
+    expect(resNoTrasladar.json().idRiesgoTrasladado).toBeNull();
+
+    const { rows: riesgosTrasDesvincular } = await sql`
+      SELECT idriesgo FROM gestion_riesgos_legacy.tbriesgos
+      WHERE idriesgo = ${oferta.idRiesgoTrasladado}
+    `.execute(bd.db);
+    expect(riesgosTrasDesvincular).toHaveLength(0);
+
+    // Toggle back to trasladar: "Sí" and then DELETE offer risk.
+    const resReTrasladar = await app.inject({
+      method: "PATCH",
+      url: `/api/gestiones/${idProyecto}/riesgos-oferta/${oferta.idRiesgoExt}`,
+      headers: await cabecerasCalidad(),
+      payload: {
+        descripcion: "Retraso potencial en suministro de equipamiento crítico (revisado).",
+        causaRaiz: "Dependencia de fabricante externo.",
+        fechaDetectado: "2026-12-20",
+        trasladar: "Sí",
+        codRiesgoBiblioteca: "BIB-001",
+      },
+    });
+    expect(resReTrasladar.statusCode).toBe(200);
+    const idRiesgoNuevo = resReTrasladar.json().idRiesgoTrasladado;
+    expect(idRiesgoNuevo).toBeGreaterThan(0);
+
+    const resDelOferta = await app.inject({
+      method: "DELETE",
+      url: `/api/gestiones/${idProyecto}/riesgos-oferta/${oferta.idRiesgoExt}`,
+      headers: await cabecerasCalidad(),
+    });
+    expect(resDelOferta.statusCode).toBe(200);
+    expect(resDelOferta.json()).toEqual({
+      eliminado: true,
+      idRiesgoExt: oferta.idRiesgoExt,
+      idRiesgoEliminado: idRiesgoNuevo,
+    });
+  });
+
+  it("bloquea mutaciones en modo «Ver como» sin modificar la base de datos", async () => {
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/gestiones",
+      headers: await cabecerasVerComoCalidad(),
+      payload: payloadGestionValida(),
+    });
+    expect(res.statusCode).toBe(403);
+
+    const { rows } = await sql`
+      SELECT idproyecto FROM gestion_riesgos_legacy.tbproyectos
+    `.execute(bd.db);
+    expect(rows).toHaveLength(1);
+  });
+});

@@ -1,8 +1,8 @@
 import type { StructuredLogger } from "@dys/registro";
-import { Kysely, PostgresDialect } from "kysely";
+import { type Generated, Kysely, PostgresDialect } from "kysely";
 import pg from "pg";
 
-/** Tables queried by the server; legacy tables are strictly read-only in Phase 1. */
+/** Tables queried or mutated by the server; external `*_legacy` schemas are strictly read-only. */
 export type Database = {
   "gestionriesgos.auditoria": {
     momento: Date;
@@ -17,14 +17,33 @@ export type Database = {
     id: number;
     nombre: string | null;
     correousuario: string;
+    usuariored: string | null;
+  };
+  "lanzadera_legacy.tbusuariosaplicacionespermisos": {
+    correousuario: string;
+    idaplicacion: number;
+    esusuarioadministrador: string | null;
+    esusuariocalidad: string | null;
+    esusuarioeconomia: string | null;
+    esusuariosecretaria: string | null;
+    esusuariotecnico: string | null;
+    esusuariosinacceso: string | null;
+    esusuariocalidadavisos: string | null;
   };
   "expedientes_legacy.tbexpedientes": {
     idexpediente: number;
     codexp: string | null;
+    codexplargo: string | null;
+    codproyecto: string | null;
+    nemotecnico: string | null;
     titulo: string | null;
+    codigoactividad: string | null;
+    idorganocontratacion: number | null;
     fechainiciocontrato: Date | null;
     fechafincontrato: Date | null;
+    fechafirmacontrato: Date | null;
     idresponsablecalidad: number | null;
+    estado: string | null;
   };
   "expedientes_legacy.tbexpedientesjuridicas": {
     idexpedientejuridica: number;
@@ -50,7 +69,7 @@ export type Database = {
     espreventa: string | null;
   };
   "gestion_riesgos_legacy.tbproyectos": {
-    idproyecto: number;
+    idproyecto: Generated<number>;
     idexpediente: number | null;
     proyecto: string | null;
     juridica: string | null;
@@ -58,21 +77,26 @@ export type Database = {
     cliente: string | null;
     fechaprevistacierre: Date | null;
     fechacierre: Date | null;
+    fecharegistroinicial: Date | null;
     elaborado: string | null;
     revisado: string | null;
     aprobado: string | null;
     codigodocumento: string | null;
     parainformeavisos: string | null;
     fechafirmacontrato: string | null;
+    riesgosdelaoferta: string | null;
+    riesgosdelsubcontratista: string | null;
     nombreusuariocalidad: string | null;
     enute: string | null;
     fechamaxproximapublicacion: Date | null;
+    requiereriesgodebiblioteca: string | null;
     correorac: string | null;
+    ordinal: number | null;
     cadenanombreautorizados: string | null;
     nombreparanodo: string | null;
   };
   "gestion_riesgos_legacy.tbproyectosediciones": {
-    idedicion: number;
+    idedicion: Generated<number>;
     idproyecto: number;
     fechaedicion: Date | null;
     edicion: number;
@@ -82,6 +106,8 @@ export type Database = {
     fechapublicacion: Date | null;
     entregadoaclienteorac: string | null;
     comentarios: string | null;
+    permitidoimprimirexcel: string | null;
+    iddocumentoagedo: number | null;
     nombrearchivoinforme: string | null;
     fechamaxproximapublicacion: Date | null;
     fechapreparadaparapublicar: Date | null;
@@ -92,6 +118,7 @@ export type Database = {
     notascalidadparapublicar: string | null;
     fechaultimocambio: Date | null;
     usuarioultimocambio: string | null;
+    propuestaesultimaedicion: number;
   };
   "gestion_riesgos_legacy.tbexplicacioncarencias": {
     id: number;
@@ -105,7 +132,7 @@ export type Database = {
     idanexo: number | null;
   };
   "gestion_riesgos_legacy.tbriesgos": {
-    idriesgo: number;
+    idriesgo: Generated<number>;
     idedicion: number;
     codigounico: string;
     codigoriesgo: string;
@@ -140,12 +167,13 @@ export type Database = {
     fecharechazoretiroporcalidad: Date | null;
     requiereriesgodebiblioteca: string | null;
     codriesgobiblioteca: string | null;
+    riesgopendienteretipificacion: string | null;
     origen: string | null;
     hayerrorenriesgo: string | null;
     idriesgoprincipal: number | null;
   };
   "gestion_riesgos_legacy.tbriesgosaintegrar": {
-    idriesgoext: number;
+    idriesgoext: Generated<number>;
     codriesgo: string | null;
     idriesgo: number | null;
     origen: string | null;
@@ -153,9 +181,18 @@ export type Database = {
     descripcion: string | null;
     causaraiz: string | null;
     fechadetectado: Date | null;
+    fechaaltaregistro: Date | null;
+    usuarioregistra: string | null;
     motivonointegrado: string | null;
+    fechamotivo: Date | null;
     trasladar: string | null;
+    suministrador: string | null;
+    pedido: string | null;
+    proveedorpedido: string | null;
+    causariesgopedido: string | null;
+    requiereriesgodebiblioteca: string | null;
     codriesgobiblioteca: string | null;
+    riesgopendienteretipificacion: string | null;
   };
   "gestion_riesgos_legacy.tbriesgosplanmitigacionppal": {
     idmitigacion: number;
@@ -200,7 +237,7 @@ export type Database = {
     estado: string | null;
   };
   "gestion_riesgos_legacy.tbanexos": {
-    idanexo: number;
+    idanexo: Generated<number>;
     idproyecto: number | null;
     idedicion: number | null;
     idriesgo: number | null;
@@ -255,7 +292,7 @@ export type Database = {
     fecharegistro: Date | null;
   };
   "gestion_riesgos_legacy.tbultimoproyecto": {
-    idultimoproyecto: number;
+    idultimoproyecto: Generated<number>;
     idproyecto: number | null;
     usuario: string | null;
     fecha: Date | null;
