@@ -29,6 +29,7 @@ export type AuthDeps = {
   ahora: () => Date;
   plazos: PlazosSesion;
   correo: CorreoLanzadera;
+  cookieSegura?: boolean;
 };
 
 /** Lo que cambia en cada entorno y la web necesita saber; llega de la configuración. */
@@ -296,7 +297,15 @@ export function registrarAuth(
       return incorrecto(reply);
     }
     limite.devolver(request.ip);
-    await iniciarSesion(db, request, reply, resultado.usuarioId, ahoraMs, plazos);
+    await iniciarSesion(
+      db,
+      request,
+      reply,
+      resultado.usuarioId,
+      ahoraMs,
+      plazos,
+      Boolean(deps.cookieSegura),
+    );
     return reply.code(204).send();
   });
 

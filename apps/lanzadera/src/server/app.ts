@@ -49,6 +49,8 @@ export type AppOptions = {
   ahora?: () => Date;
   /** Proxies de confianza para X-Forwarded-*; por defecto ninguno. */
   trustProxy?: boolean | number | string[];
+  /** Exige el atributo `Secure` en la cookie de sesión aunque no llegue HTTPS ni `TRUST_PROXY`. */
+  cookieSegura?: boolean;
   /** Por defecto, ninguna aplicación tiene versión web y no es un entorno de pruebas. */
   entorno?: Entorno;
   /** Por defecto, 60 minutos sin actividad y 8 horas como máximo. */
@@ -89,6 +91,7 @@ export async function buildApp({
   resumen = resumenSintetico,
   ahora = () => new Date(),
   trustProxy = false,
+  cookieSegura = false,
   entorno = { aplicacionesWeb: new Map(), entornoPruebas: false },
   plazosSesion = PLAZOS_POR_DEFECTO,
   correo = leerAjustesCorreo({}),
@@ -151,7 +154,13 @@ export async function buildApp({
   // ninguna de las dos, tampoco se admite. Va antes de todo lo que escribe: un rechazo no deja rastro en la base.
   app.addHook("onRequest", exigirMismoOrigen);
 
-  const deps = { db, ahora, plazos: plazosSesion, correo: { ajustes: correo, log: logger } };
+  const deps = {
+    db,
+    ahora,
+    plazos: plazosSesion,
+    correo: { ajustes: correo, log: logger },
+    cookieSegura,
+  };
   // El control de suplantación va antes que cualquier ruta o plugin: sus hooks solo alcanzan lo registrado después.
   registrarControlSuplantacion(app, deps);
 
