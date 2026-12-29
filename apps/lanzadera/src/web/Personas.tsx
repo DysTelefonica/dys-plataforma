@@ -1335,7 +1335,7 @@ function ListaPersonas({ yo }: { yo: number }) {
                       <td className="r" data-l="Acciones">
                         <div className="acciones">
                           <div className="vwrap">
-                            <button className="btn" type="button" onClick={() => setConFicha(p)}>
+                            <button className="btn sm" type="button" onClick={() => setConFicha(p)}>
                               <Icon nombre="file" />
                               Ficha<span className="sr"> de {p.nombre}</span>
                             </button>
@@ -1343,7 +1343,7 @@ function ListaPersonas({ yo }: { yo: number }) {
                           {p.activa && !p.esAdmin && (
                             <div className="vwrap">
                               <button
-                                className="btn"
+                                className="btn sm"
                                 type="button"
                                 onClick={() => setConPermisos(p)}
                               >
@@ -1354,7 +1354,11 @@ function ListaPersonas({ yo }: { yo: number }) {
                           )}
                           {p.activa && !p.esAdmin && (
                             <div className="vwrap">
-                              <button className="btn" type="button" onClick={() => setConEnlace(p)}>
+                              <button
+                                className="btn sm"
+                                type="button"
+                                onClick={() => setConEnlace(p)}
+                              >
                                 <Icon nombre="lock" />
                                 Enlace de acceso<span className="sr"> de {p.nombre}</span>
                               </button>
@@ -1363,7 +1367,7 @@ function ListaPersonas({ yo }: { yo: number }) {
                           {p.esAdmin ? (
                             <div className="vwrap">
                               <button
-                                className="btn ver"
+                                className="btn sm ver"
                                 type="button"
                                 aria-disabled="true"
                                 aria-describedby={`no-${p.id}`}
@@ -1378,7 +1382,7 @@ function ListaPersonas({ yo }: { yo: number }) {
                           ) : (
                             <div className="vwrap">
                               <button
-                                className="btn ver"
+                                className="btn sm ver"
                                 type="button"
                                 aria-describedby="ver-como-aviso"
                                 onClick={() => setElegida(p)}

@@ -2682,6 +2682,7 @@ tr.flag th[scope="row"] {
 .ge .btn.dng:not(.pri):hover:not(:disabled) {
   border-color: var(--red);
   background: var(--red-t);
+  color: var(--red);
 }
 .ge-msg {
   display: flex;
@@ -3217,7 +3218,7 @@ tr.flag th[scope="row"] {
   white-space: nowrap;
 }
 .bt-lnk:hover:not(:disabled) {
-  color: #084298;
+  color: var(--pri-hover);
 }
 .bt-lnk:disabled {
   color: var(--muted);
