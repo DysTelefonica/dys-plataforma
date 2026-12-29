@@ -22,8 +22,14 @@ export function redactar(texto: string, secretos: readonly string[]): string {
   return t.replace(TOKEN_EN_TEXTO, "[oculto]");
 }
 
+export type MetodoHttp = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+
 export type Recibida = { estado: number; tipo: string; cabeceras: Headers; bytes: Uint8Array };
 export type OpcionesPeticion = {
+  /** Método HTTP (por defecto `GET`). */
+  metodo?: MetodoHttp;
+  /** Cuerpo JSON para peticiones de escritura. */
+  cuerpo?: unknown;
   /** De qué se trata, para el mensaje si el servidor la rechaza: «la orden», «la identidad»… */
   sujeto?: string;
   /** La orden corregida que se propone si la rechaza por algo que no es del token. */
@@ -53,7 +59,7 @@ export class Conexion {
     return [unir(["entrar", valor(this.direccion)]) ?? "dys entrar <dirección>"];
   }
 
-  /** Una petición `GET` con el token. Solo a la dirección fijada, sin seguir redirecciones. */
+  /** Una petición con el token. Solo a la dirección fijada, sin cookies ni seguir redirecciones. */
   async pedir(url: URL, opciones: OpcionesPeticion = {}): Promise<Recibida> {
     if (url.origin !== this.direccion) {
       throw new ErrorDys(
@@ -61,13 +67,25 @@ export class Conexion {
         "dys solo envía el token a la dirección de la Lanzadera en la que entró.",
       );
     }
+    const metodo = opciones.metodo ?? "GET";
+    const headers: Record<string, string> = {
+      authorization: `Bearer ${this.token}`,
+      accept: "application/json, */*;q=0.5",
+    };
+    let body: string | undefined;
+    if (opciones.cuerpo !== undefined) {
+      headers["content-type"] = "application/json";
+      body = JSON.stringify(opciones.cuerpo);
+    }
     let res: Response;
     let bytes: Uint8Array;
     try {
       res = await this.peticion(url.href, {
-        method: "GET",
-        headers: { authorization: `Bearer ${this.token}`, accept: "application/json, */*;q=0.5" },
+        method: metodo,
+        headers,
+        ...(body !== undefined && { body }),
         redirect: "manual",
+        credentials: "omit",
         signal: AbortSignal.timeout(ESPERA_MS),
       });
       // Aquí dentro: la conexión también se puede cortar a mitad de la respuesta.
@@ -241,7 +259,7 @@ const CASOS: Record<string, CasoToken> = {
   ],
   confirmacion_no_disponible: () => [
     "Esta operación pide su confirmación expresa y todavía no se puede dar con un token.",
-    ["Hágala desde el navegador, en la propia aplicación. Con dys, de momento, solo se consulta."],
+    ["Hágala desde el navegador, en la propia aplicación."],
   ],
   demasiados_intentos: (_c, _a, espera) => [
     `Demasiados intentos: la Lanzadera pide esperar ${espera} segundos.`,

@@ -47,14 +47,22 @@ export function ordenUsable(o: Orden): boolean {
   );
 }
 
-/** Lo único que `dys` hace hoy: un `GET` de lectura cuyos datos van en la ruta o tras el `?`. */
-export const ejecutable = (o: Orden): boolean =>
-  o.nivel === "leer" &&
-  o.metodo === "GET" &&
-  o.datos.every(
-    (d) =>
-      (d.donde === "ruta" || d.donde === "consulta") && d.tipo !== "objeto" && d.tipo !== "archivo",
-  );
+/**
+ * Lo que `dys` sabe ejecutar hoy:
+ * - lectura (`leer`): un `GET` con datos en la ruta o en la consulta (sin objetos ni archivos);
+ * - escritura (`cambiar`): `POST`, `PATCH`, `PUT` o `DELETE` con datos en la ruta, la consulta o el cuerpo JSON
+ *   (todavía no sube ficheros).
+ */
+export const ejecutable = (o: Orden): boolean => {
+  if (o.datos.some((d) => d.donde === "archivo" || d.tipo === "archivo")) return false;
+  if (o.nivel === "leer") {
+    return (
+      o.metodo === "GET" &&
+      o.datos.every((d) => (d.donde === "ruta" || d.donde === "consulta") && d.tipo !== "objeto")
+    );
+  }
+  return o.metodo !== "GET" && o.datos.every((d) => d.donde === "cuerpo" || d.tipo !== "objeto");
+};
 
 /** Si la orden devuelve JSON; si no, hay que guardarla en un fichero. */
 export const devuelveJson = (o: Orden): boolean =>
@@ -123,8 +131,10 @@ export function construirUrl(
 
 export type FalloDeDato = { mensaje: string };
 export type Comprobado = {
-  /** Los valores buenos, tal como se ponen en la dirección. */
+  /** Los valores buenos en texto (para ruta, consulta y para reconstruir órdenes sugeridas). */
   valores: Record<string, string>;
+  /** El cuerpo JSON listo para enviar, o `undefined` si la orden no declara datos de cuerpo. */
+  cuerpo: Record<string, unknown> | undefined;
   /** Lo que se propone en su lugar para un valor que casi vale. */
   sugeridos: Record<string, string>;
   fallos: FalloDeDato[];
@@ -176,10 +186,20 @@ function comprobarValor(v: string, l: Limites, de: string): Sugerencia | undefin
 
 /** Comprueba lo escrito con lo que la orden declara de cada dato, y nombra lo que falta o sobra. */
 export function comprobar(orden: Orden, escritas: ReadonlyMap<string, ValorOpcion[]>): Comprobado {
-  const r: Comprobado = { valores: {}, sugeridos: {}, fallos: [] };
+  const tieneCuerpo = orden.datos.some((d) => d.donde === "cuerpo");
+  const r: Comprobado = {
+    valores: {},
+    cuerpo: tieneCuerpo ? {} : undefined,
+    sugeridos: {},
+    fallos: [],
+  };
   const falla = (mensaje: string): undefined => {
     r.fallos.push({ mensaje });
     return undefined;
+  };
+  const poner = (d: Dato, texto: string, enCuerpo: unknown) => {
+    r.valores[d.nombre] = texto;
+    if (d.donde === "cuerpo" && r.cuerpo) r.cuerpo[d.nombre] = enCuerpo;
   };
   const nombres = orden.datos.map((d) => d.nombre);
   for (const k of escritas.keys()) {
@@ -195,7 +215,7 @@ export function comprobar(orden: Orden, escritas: ReadonlyMap<string, ValorOpcio
       continue;
     }
     if (crudos.includes(true)) {
-      if (d.tipo === "booleano" && crudos.length === 1) r.valores[d.nombre] = "true";
+      if (d.tipo === "booleano" && crudos.length === 1) poner(d, "true", true);
       else falla(`${de} necesita un valor.`);
       continue;
     }
@@ -204,18 +224,33 @@ export function comprobar(orden: Orden, escritas: ReadonlyMap<string, ValorOpcio
       falla(`${de} solo se puede poner una sola vez.`);
       continue;
     }
-    comprobarDato(d, de, textos, r);
+    comprobarDato(d, de, textos, r, poner);
   }
   return r;
 }
 
-function comprobarDato(d: Dato, de: string, textos: string[], r: Comprobado) {
+function comprobarDato(
+  d: Dato,
+  de: string,
+  textos: string[],
+  r: Comprobado,
+  poner: (d: Dato, texto: string, enCuerpo: unknown) => void,
+) {
   const falla = (mensaje: string): undefined => {
     r.fallos.push({ mensaje });
     return undefined;
   };
   const l = d.limites;
   if (d.tipo === "lista") {
+    if (
+      d.donde === "cuerpo" &&
+      l.largoMin === undefined &&
+      textos.length === 1 &&
+      (textos[0] as string).trim() === ""
+    ) {
+      poner(d, "", []);
+      return;
+    }
     const items = textos
       .flatMap((t) => t.split(","))
       .map((t) => t.trim())
@@ -237,12 +272,28 @@ function comprobarDato(d: Dato, de: string, textos: string[], r: Comprobado) {
         arreglados.push(problema.sugerido ?? item);
       } else arreglados.push(item);
     }
-    if (bien) r.valores[d.nombre] = items.join(",");
+    if (bien) poner(d, items.join(","), items);
     else if (arreglable) r.sugeridos[d.nombre] = arreglados.join(",");
     return;
   }
   const v = (textos[0] as string).trim();
-  if (v === "") return falla(`${de} necesita un valor.`);
+  if (d.donde === "cuerpo" && /\bnull\b/i.test(d.ayuda) && v.toLowerCase() === "null") {
+    poner(d, "null", null);
+    return;
+  }
+  if (v === "") {
+    if (
+      d.donde === "cuerpo" &&
+      d.tipo === "texto" &&
+      l.largoMin === undefined &&
+      !l.valores &&
+      !l.patron
+    ) {
+      poner(d, "", "");
+      return;
+    }
+    return falla(`${de} necesita un valor.`);
+  }
   if (d.tipo === "entero") {
     if (!/^-?\d{1,15}$/.test(v)) return falla(`${externo(v, 40)} no es un número entero.`);
     const n = Number(v);
@@ -252,37 +303,78 @@ function comprobarDato(d: Dato, de: string, textos: string[], r: Comprobado) {
       return falla(`${externo(v, 40)} no vale en ${de}: el máximo es ${l.maximo}.`);
     if (l.valores && !l.valores.includes(v)) {
       const p = comprobarValor(v, l, de);
+      if (p?.sugerido) r.sugeridos[d.nombre] = p.sugerido;
       return falla(p?.mensaje ?? `${externo(v, 40)} no vale en ${de}.`);
     }
-  } else if (d.tipo === "booleano") {
+    poner(d, v, n);
+    return;
+  }
+  if (d.tipo === "booleano") {
     if (!["true", "false"].includes(v.toLowerCase()))
       return falla(`${de} solo admite true o false.`);
-    r.valores[d.nombre] = v.toLowerCase();
+    const b = v.toLowerCase() === "true";
+    poner(d, String(b), b);
     return;
-  } else {
-    if (d.donde === "ruta" && (v === "." || v === ".."))
-      return falla(`${externo(v, 40)} no vale en ${de}.`);
-    const p = comprobarValor(v, l, de);
-    if (p) {
-      falla(p.mensaje);
-      if (p.sugerido) r.sugeridos[d.nombre] = p.sugerido;
-      return;
-    }
   }
-  r.valores[d.nombre] = v;
+  if (d.tipo === "objeto") {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(v);
+    } catch {
+      return falla(`${de} debe ser un objeto JSON, por ejemplo {"campo":"valor"}.`);
+    }
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      return falla(`${de} debe ser un objeto JSON, por ejemplo {"campo":"valor"}.`);
+    }
+    poner(d, v, parsed);
+    return;
+  }
+  if (d.donde === "ruta" && (v === "." || v === ".."))
+    return falla(`${externo(v, 40)} no vale en ${de}.`);
+  const p = comprobarValor(v, l, de);
+  if (p) {
+    falla(p.mensaje);
+    if (p.sugerido) r.sugeridos[d.nombre] = p.sugerido;
+    return;
+  }
+  poner(d, v, v);
 }
 
 /* ---- las órdenes que se proponen ---- */
 
 /** Los valores del ejemplo que la orden declara, solo de los datos que declara. */
 export function ejemploDe(o: Orden): Record<string, string> {
+  const cuerpo =
+    typeof o.ejemplo.cuerpo === "object" &&
+    o.ejemplo.cuerpo !== null &&
+    !Array.isArray(o.ejemplo.cuerpo)
+      ? (o.ejemplo.cuerpo as Record<string, unknown>)
+      : undefined;
+  const deCuerpo = (nombre: string): string | undefined => {
+    if (!cuerpo || !Object.hasOwn(cuerpo, nombre)) return undefined;
+    const v = cuerpo[nombre];
+    if (typeof v === "string") return v;
+    if (typeof v === "number" || typeof v === "boolean") return String(v);
+    if (v === null) return "null";
+    if (
+      Array.isArray(v) &&
+      v.every((x) => typeof x === "string" || typeof x === "number" || typeof x === "boolean")
+    )
+      return v.map(String).join(",");
+    if (typeof v === "object") return JSON.stringify(v);
+    return undefined;
+  };
   const dados = { ...o.ejemplo.ruta, ...o.ejemplo.consulta };
   return Object.fromEntries(
-    o.datos.flatMap((d) =>
-      (d.donde === "ruta" || d.donde === "consulta") && dados[d.nombre] !== undefined
-        ? [[d.nombre, dados[d.nombre] as string]]
-        : [],
-    ),
+    o.datos.flatMap((d) => {
+      const v =
+        d.donde === "cuerpo"
+          ? deCuerpo(d.nombre)
+          : d.donde === "ruta" || d.donde === "consulta"
+            ? dados[d.nombre]
+            : undefined;
+      return v !== undefined ? [[d.nombre, v]] : [];
+    }),
   );
 }
 
@@ -323,8 +415,8 @@ export function siguientesDe(
   escritos: Readonly<Record<string, string>>,
   datos?: unknown,
 ): string[] {
-  const primero: unknown = Array.isArray(datos) ? datos[0] : undefined;
-  const deLaLista = (n: string): string | undefined => {
+  const primero: unknown = Array.isArray(datos) ? datos[0] : datos;
+  const deLaRespuesta = (n: string): string | undefined => {
     if (typeof primero !== "object" || primero === null || !Object.hasOwn(primero, n)) return;
     const v = (primero as Record<string, unknown>)[n];
     return typeof v === "number" ? String(v) : undefined;
@@ -339,7 +431,7 @@ export function siguientesDe(
     const valores = ejemploDe(o);
     for (const d of o.datos) {
       if (d.donde !== "ruta" || d.tipo !== "entero") continue;
-      const v = propios.has(d.nombre) ? escritos[d.nombre] : deLaLista(d.nombre);
+      const v = propios.has(d.nombre) ? escritos[d.nombre] : deLaRespuesta(d.nombre);
       if (v && ENTERO.test(v)) valores[d.nombre] = v;
     }
     const orden = comandoDe(clave, o, valores);
@@ -378,17 +470,25 @@ const TIPO: Record<Dato["tipo"], string> = {
   entero: "número entero",
   booleano: "true o false",
   lista: "lista",
-  objeto: "objeto",
+  objeto: "objeto JSON",
   archivo: "fichero",
 };
 
 /** Qué hace la orden, qué datos lleva y cuáles son obligatorios. */
 export function ayudaDeOrden(o: Orden): string[] {
   const lineas = [`${o.nombre} — ${linea(o.explicacion, 200)}`, `Cuándo: ${linea(o.cuando, 300)}`];
-  if (!ejecutable(o))
+  if (!ejecutable(o)) {
+    const esArchivo = o.datos.some((d) => d.donde === "archivo" || d.tipo === "archivo");
     lineas.push(
-      "Todavía no desde dys: hoy dys solo hace consultas y esta orden no lo es. Se hace desde la aplicación, en el navegador.",
+      esArchivo
+        ? "Todavía no desde dys: esta orden sube un fichero y dys todavía no sube ficheros. Se hace desde la aplicación, en el navegador."
+        : "Todavía no desde dys: dys todavía no sabe ejecutar esta orden. Se hace desde la aplicación, en el navegador.",
     );
+  } else if (o.confirmacionFuerte) {
+    lineas.push(
+      "Pide confirmación en la Lanzadera: al ejecutarla quedará pendiente hasta que la persona la confirme o la rechace.",
+    );
+  }
   if (o.datos.length === 0) lineas.push("No lleva datos.");
   else {
     lineas.push("Datos:");

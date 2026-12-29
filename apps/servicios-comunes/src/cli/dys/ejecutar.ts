@@ -7,6 +7,7 @@ import { actualizar as actualizarDys, comprobarInstalado } from "./actualizar.js
 import { ErrorAlmacen } from "./almacen-windows.js";
 import { leerArgumentos } from "./argumentos.js";
 import { conJson, repetir, unir, valor } from "./comando.js";
+import { consultarConfirmacion, leerConfirmacionPendiente } from "./confirmacion.js";
 import {
   ayudaDeOrden,
   comandoDe,
@@ -48,7 +49,7 @@ type Contexto = {
 };
 
 const AYUDA = [
-  "dys: consulta las aplicaciones de la Lanzadera desde la línea de órdenes.",
+  "dys: consulta y opera las aplicaciones de la Lanzadera desde la línea de órdenes.",
   "",
   "Uso:",
   "  dys                                          quién es usted, qué aplicaciones tiene y por dónde seguir",
@@ -57,8 +58,9 @@ const AYUDA = [
   "  dys instalar                                 (Windows) lo instala: `node dys.cjs instalar` con el fichero descargado de la Lanzadera",
   "  dys actualizar                               lo cambia por la versión nueva de la Lanzadera, si la hay",
   "  dys desinstalar                              quita dys de este equipo y de su Path (el token se quita con `dys salir`)",
+  "  dys confirmacion <aplicacion> <id>           consulta el estado de una confirmación pendiente en la Lanzadera",
   "  dys <aplicacion>                             las órdenes de esa aplicación",
-  "  dys <aplicacion> <orden> [--dato valor …]    hace una consulta",
+  "  dys <aplicacion> <orden> [--dato valor …]    ejecuta una orden (consulta o cambio)",
   "  dys <aplicacion> <orden> --ayuda             los datos que lleva esa orden",
   "",
   "Opciones, en cualquier sitio:",
@@ -67,11 +69,13 @@ const AYUDA = [
   "  --guardar <fichero>  guarda un fichero que devuelva la orden (nunca sobrescribe)",
   "  --ayuda, --version",
   "",
-  "Por ahora dys solo consulta. Nunca escriba el token en una orden: solo en `dys entrar`.",
+  "Las operaciones delicadas quedan pendientes de confirmación en la campana de la Lanzadera (`dys confirmacion <aplicacion> <id>`).",
+  "Nunca escriba el token en una orden: solo en `dys entrar`.",
   "dys no se actualiza solo: avisa, y usted decide cuándo ejecutar `dys actualizar`.",
 ];
 
 const ENTRAR = "dys entrar <dirección>";
+const CONFIRMACION = "dys confirmacion <aplicacion> <id>";
 const COMO_ENTRAR = [
   "Cree un token en la Lanzadera (o pídalo a su administración) y ejecute, en una ventana suya (PowerShell o cmd):",
   `  ${ENTRAR}`,
@@ -228,8 +232,12 @@ async function inicio(ctx: Contexto): Promise<Resultado> {
   const filas = estados.map((s) => {
     const nombre = `${s.app.clave} — ${externo(s.app.nombre)}`;
     if ("motivo" in s) return `  ${nombre}: no disponible (${linea(s.motivo, 160)})`;
-    const consultar = s.ordenes.filter(ejecutable).length;
-    return `  ${nombre}: ${consultar} para consultar, ${s.ordenes.length - consultar} todavía no desde dys`;
+    const consultar = s.ordenes.filter((o) => ejecutable(o) && o.nivel === "leer").length;
+    const cambiar = s.ordenes.filter((o) => ejecutable(o) && o.nivel === "cambiar").length;
+    const noAun = s.ordenes.length - consultar - cambiar;
+    const partes = [`${consultar} para consultar`, `${cambiar} para cambiar`];
+    if (noAun > 0) partes.push(`${noAun} todavía no desde dys`);
+    return `  ${nombre}: ${partes.join(", ")}`;
   });
   const primera = estados.find((s) => "ordenes" in s && s.ordenes.length > 0);
   return {
@@ -244,7 +252,12 @@ async function inicio(ctx: Contexto): Promise<Resultado> {
           : {
               ...s.app,
               disponible: true,
-              consultar: s.ordenes.filter(ejecutable).map((o) => o.nombre),
+              consultar: s.ordenes
+                .filter((o) => ejecutable(o) && o.nivel === "leer")
+                .map((o) => o.nombre),
+              cambiar: s.ordenes
+                .filter((o) => ejecutable(o) && o.nivel === "cambiar")
+                .map((o) => o.nombre),
               todaviaNo: s.ordenes.filter((o) => !ejecutable(o)).map((o) => o.nombre),
             },
       ),
@@ -255,7 +268,7 @@ async function inicio(ctx: Contexto): Promise<Resultado> {
       yo.aplicaciones.length > 0 ? "Aplicaciones:" : "No tiene ninguna aplicación.",
       ...filas,
       "",
-      "Por ahora dys solo consulta: lo que cambia datos se hace desde la aplicación, en el navegador.",
+      `Para comprobar una operación pendiente de confirmación: ${CONFIRMACION}.`,
     ],
     siguiente: primera ? [`dys ${primera.app.clave}`] : [],
     avisos,
@@ -369,13 +382,85 @@ async function actualizarPrograma(ctx: Contexto): Promise<Resultado> {
   return actualizarDys(ctx.env, c.direccion);
 }
 
+/** `confirmacion`: consulta el estado de una confirmación pendiente en una aplicación. */
+async function confirmacion(
+  ctx: Contexto,
+  clave: string | undefined,
+  idCrudo: string | undefined,
+): Promise<Resultado> {
+  if (clave === undefined) {
+    throw new ErrorDys(
+      "falta_aplicacion",
+      "Falta la aplicación y el número de la confirmación.",
+      2,
+      ["Escriba la aplicación y el número, por ejemplo: dys confirmacion tablero 42."],
+      [CONFIRMACION],
+    );
+  }
+  if (idCrudo === undefined) {
+    throw new ErrorDys(
+      "falta_confirmacion",
+      "Falta el número de la confirmación.",
+      2,
+      ["Escriba el número entero que le devolvió la orden."],
+      [unir(["confirmacion", valor(clave), "<id>"]) ?? CONFIRMACION],
+    );
+  }
+  const id = idCrudo.trim();
+  if (!/^[1-9]\d{0,9}$/.test(id)) {
+    throw new ErrorDys(
+      "id_no_valido",
+      `${externo(idCrudo, 40)} no es un número de confirmación válido.`,
+      2,
+      ["El número de confirmación es un entero positivo, por ejemplo 42."],
+      [unir(["confirmacion", valor(clave), "42"]) ?? CONFIRMACION],
+    );
+  }
+  const sobraOpcion = [...ctx.a.opciones.keys()][0];
+  if (sobraOpcion !== undefined) {
+    throw new ErrorDys(
+      "uso",
+      `La opción --${linea(sobraOpcion, 40)} no existe en confirmacion.`,
+      2,
+      ["No se ha ejecutado nada."],
+      [unir(["confirmacion", valor(clave), id]) ?? CONFIRMACION],
+    );
+  }
+  const c = await conectar(ctx);
+  const yo = await leerYo(c);
+  const app = yo.aplicaciones.find((a) => a.clave === clave);
+  if (!app) {
+    const parecido = parecidos(
+      clave,
+      yo.aplicaciones.map((a) => a.clave),
+    )[0];
+    throw new ErrorDys(
+      "aplicacion_desconocida",
+      `No conozco ${externo(clave, 40)}.${parecido ? ` ¿Quería decir ${externo(parecido)}?` : ""}`,
+      2,
+      parecido
+        ? []
+        : [`Sus aplicaciones: ${yo.aplicaciones.map((a) => a.clave).join(", ") || "ninguna"}.`],
+      parecido ? [`dys confirmacion ${parecido} ${id}`] : ["dys"],
+    );
+  }
+  const avisos = avisosDe(yo, ctx.env.ahora());
+  return consultarConfirmacion(c, app, id, avisos);
+}
+
 /* ---- una aplicación y sus órdenes ---- */
 
 function desconocida(clave: string, apps: readonly Aplicacion[]): ErrorDys {
   const candidatas = [...apps.map((a) => a.clave), ...PROPIAS];
   const parecido = parecidos(clave, candidatas)[0];
   const siguiente =
-    parecido === undefined ? ["dys"] : parecido === "entrar" ? [ENTRAR] : [`dys ${parecido}`];
+    parecido === undefined
+      ? ["dys"]
+      : parecido === "entrar"
+        ? [ENTRAR]
+        : parecido === "confirmacion"
+          ? [CONFIRMACION]
+          : [`dys ${parecido}`];
   return new ErrorDys(
     "aplicacion_desconocida",
     `No conozco ${externo(clave, 40)}.${parecido ? ` ¿Quería decir ${externo(parecido)}?` : ""}`,
@@ -386,26 +471,32 @@ function desconocida(clave: string, apps: readonly Aplicacion[]): ErrorDys {
 }
 
 function listado(app: Aplicacion, ordenes: Orden[], avisos: string[]): Resultado {
-  const consultar = ordenes.filter(ejecutable);
+  const consultar = ordenes.filter((o) => ejecutable(o) && o.nivel === "leer");
+  const cambiar = ordenes.filter((o) => ejecutable(o) && o.nivel === "cambiar");
   const otras = ordenes.filter((o) => !ejecutable(o));
-  const primera = consultar
+  const primera = [...consultar, ...cambiar]
     .map((o) => comandoDe(app.clave, o, ejemploDe(o)))
     .find((c) => c !== undefined);
+  const formato = (o: Orden) =>
+    `  ${o.nombre} — ${linea(o.explicacion, 110)}${o.confirmacionFuerte ? " (pide confirmación)" : ""}`;
   return {
     datos: {
       aplicacion: app,
       consultar: consultar.map((o) => ({ nombre: o.nombre, explicacion: o.explicacion })),
+      cambiar: cambiar.map((o) => ({
+        nombre: o.nombre,
+        explicacion: o.explicacion,
+        confirmacionFuerte: o.confirmacionFuerte,
+      })),
       todaviaNo: otras.map((o) => o.nombre),
     },
     texto: [
-      `${externo(app.nombre)} (${app.clave}): ${plural(consultar.length, "orden", "órdenes")} para consultar.`,
+      `${externo(app.nombre)} (${app.clave}): ${plural(consultar.length, "orden", "órdenes")} para consultar, ${plural(cambiar.length, "orden", "órdenes")} para cambiar.`,
       "",
       ...(consultar.length > 0
-        ? [
-            "Para consultar:",
-            ...consultar.map((o) => `  ${o.nombre} — ${linea(o.explicacion, 110)}`),
-          ]
+        ? ["Para consultar:", ...consultar.map(formato)]
         : ["No hay ninguna orden de consulta."]),
+      ...(cambiar.length > 0 ? ["", "Para cambiar:", ...cambiar.map(formato)] : []),
       ...(otras.length > 0
         ? ["", `Todavía no desde dys: ${otras.map((o) => o.nombre).join(", ")}.`]
         : []),
@@ -424,7 +515,7 @@ async function hacer(
   ordenes: Orden[],
   avisos: string[],
 ): Promise<Resultado> {
-  const { valores, sugeridos, fallos } = comprobar(orden, ctx.a.opciones);
+  const { valores, cuerpo, sugeridos, fallos } = comprobar(orden, ctx.a.opciones);
   const guardar = ctx.a.opciones.get("guardar");
   let fichero: string | undefined;
   if (guardar !== undefined) {
@@ -467,7 +558,17 @@ async function hacer(
   if (fichero !== undefined && existsSync(fichero)) throw existe(fichero);
 
   const url = construirUrl(c.direccion, app.base, orden, valores);
-  const r = await c.pedir(url, { sujeto: "la orden", siguiente: [ayuda] });
+  const r = await c.pedir(url, {
+    metodo: orden.metodo,
+    cuerpo,
+    sujeto: "la orden",
+    siguiente: [ayuda],
+  });
+
+  if (r.estado === 202 && r.bytes.length > 0) {
+    const pendiente = leerConfirmacionPendiente(c, r, app, avisos);
+    if (pendiente) return pendiente;
+  }
 
   if (fichero !== undefined) {
     try {
@@ -507,7 +608,8 @@ async function hacer(
   }
   return {
     datos,
-    texto: presentar(datos, ctx.a.todo),
+    texto:
+      r.bytes.length === 0 && orden.nivel === "cambiar" ? ["Hecho."] : presentar(datos, ctx.a.todo),
     siguiente: siguientesOVolver(app, orden, ordenes, valores, datos),
     avisos,
   };
@@ -566,14 +668,17 @@ async function aplicacion(
     };
   }
   if (!ejecutable(orden)) {
+    const esArchivo = orden.datos.some((d) => d.donde === "archivo" || d.tipo === "archivo");
     throw new ErrorDys(
       "todavia_no",
-      orden.nivel === "cambiar"
-        ? `${orden.nombre} cambia datos y todavía no se puede hacer desde dys.`
-        : `${orden.nombre} no es una consulta que dys sepa hacer todavía.`,
+      esArchivo
+        ? `${orden.nombre} sube un fichero y todavía no se puede hacer desde dys.`
+        : `${orden.nombre} no es una orden que dys sepa ejecutar todavía.`,
       2,
       [
-        "Por ahora dys solo consulta: hágalo desde la aplicación, en el navegador.",
+        esArchivo
+          ? "Por ahora dys no sube ficheros: hágalo desde la aplicación, en el navegador."
+          : "Hágalo desde la aplicación, en el navegador.",
         "No se ha ejecutado nada.",
       ],
       [`dys ${app.clave}`],
@@ -605,7 +710,8 @@ export async function ejecutar(argv: readonly string[], exterior: EntornoDys): P
       return 0;
     }
     const global = primera === undefined || PROPIAS.includes(primera);
-    if (ctx.a.ayuda && global) {
+    if ((ctx.a.ayuda && global) || primera === "ayuda") {
+      if (primera === "ayuda" && segunda !== undefined) throw sobraAlgo(segunda);
       imprimir(ctx, {
         datos: { ayuda: AYUDA.join("\n") },
         texto: AYUDA,
@@ -631,6 +737,9 @@ export async function ejecutar(argv: readonly string[], exterior: EntornoDys): P
             ? await actualizarPrograma(ctx)
             : await desinstalar(ctx.env),
       );
+    } else if (primera === "confirmacion") {
+      if (sobran.length > 0) throw sobraAlgo(sobran[0] ?? "");
+      imprimir(ctx, await confirmacion(ctx, segunda, tercera));
     } else {
       if (tercera !== undefined || sobran.length > 0) throw sobraAlgo(tercera ?? "");
       imprimir(ctx, await aplicacion(ctx, primera, segunda));

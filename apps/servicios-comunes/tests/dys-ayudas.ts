@@ -30,10 +30,16 @@ export type Pet = {
   url: string;
   metodo: string;
   cabeceras: Record<string, string>;
+  cuerpo?: string;
   redirect?: string;
   credentials?: string;
 };
-type Servir = (metodo: string, ruta: string) => Response | Promise<Response>;
+type Servir = (
+  metodo: string,
+  ruta: string,
+  cuerpo: string | undefined,
+  cabeceras: Record<string, string>,
+) => Response | Promise<Response>;
 
 export const json = (estado: number, cuerpo: unknown, cabeceras: Record<string, string> = {}) =>
   new Response(JSON.stringify(cuerpo), {
@@ -83,10 +89,14 @@ export function crearLanzadera(
   const yo = { cuerpo: opciones.yo ?? yoPorDefecto() } as Lanzadera["yo"];
   if (opciones.tablero) {
     const b = opciones.tablero;
-    aplicaciones.set("/desarrollo", async (metodo, ruta) => {
+    aplicaciones.set("/desarrollo", async (metodo, ruta, cuerpo, cabeceras) => {
       // Como la Lanzadera: el pase es el del TOKEN de la persona, con los ámbitos que `/api/token/yo` dice que tiene
       // en esta aplicación; no el pase de su sesión en la web.
       const token = (yo.cuerpo as { token?: { nombre?: string; ambitos?: string[] } }).token;
+      const payload =
+        cuerpo !== undefined && cabeceras["content-type"]?.includes("application/json")
+          ? JSON.parse(cuerpo)
+          : cuerpo;
       const r = await b.pedirConToken(
         opciones.quien ?? "admin",
         {
@@ -94,8 +104,9 @@ export function crearLanzadera(
           nombre: token?.nombre ?? "Token de prueba",
           ambitos: (token?.ambitos ?? []).filter((a) => a.startsWith("tablero.")),
         },
-        metodo as "GET",
+        metodo as "GET" | "POST" | "PUT",
         ruta,
+        payload,
       );
       return new Response(r.rawPayload as unknown as BodyInit, {
         status: r.statusCode,
@@ -107,10 +118,12 @@ export function crearLanzadera(
 
   const fetch: Fetch = async (url, init) => {
     const cabeceras = Object.fromEntries(new Headers(init?.headers).entries());
+    const cuerpo = typeof init?.body === "string" ? init.body : undefined;
     peticiones.push({
       url,
       metodo: init?.method ?? "GET",
       cabeceras,
+      ...(cuerpo !== undefined && { cuerpo }),
       redirect: init?.redirect,
       credentials: init?.credentials,
     });
@@ -130,7 +143,12 @@ export function crearLanzadera(
     if (u.pathname === "/api/token/yo") return yo.fallo ?? json(200, yo.cuerpo);
     for (const [prefijo, servir] of aplicaciones) {
       if (u.pathname.startsWith(`${prefijo}/`))
-        return servir(init?.method ?? "GET", u.pathname.slice(prefijo.length) + u.search);
+        return servir(
+          init?.method ?? "GET",
+          u.pathname.slice(prefijo.length) + u.search,
+          cuerpo,
+          cabeceras,
+        );
     }
     return json(404, { error: "No existe." });
   };
@@ -153,7 +171,7 @@ export type EstadoFichas = {
   ordenes: unknown[];
   fichas: Ficha[];
   /** Una respuesta propia para una ruta (con su consulta), o `undefined` para seguir como siempre. */
-  forzar?: (ruta: string) => Response | undefined;
+  forzar?: (ruta: string, metodo?: string, cuerpo?: string) => Response | undefined;
 };
 
 const dato = (nombre: string, donde: "ruta" | "consulta", extra: Partial<Dato> = {}): Dato => ({
@@ -255,12 +273,32 @@ export const estadoFichas = (ordenes: unknown[] = ORDENES_FICHAS): EstadoFichas 
 });
 
 function servirFichas(est: EstadoFichas): Servir {
-  return (_metodo, ruta) => {
-    const propia = est.forzar?.(ruta);
+  return (metodo, ruta, cuerpo) => {
+    const propia = est.forzar?.(ruta, metodo, cuerpo);
     if (propia) return propia;
     const u = new URL(ruta, "https://interno.invalid");
     if (u.pathname === "/api/ordenes") return json(200, { version: 1, ordenes: est.ordenes });
-    if (u.pathname === "/api/fichas") return json(200, est.fichas);
+    if (u.pathname === "/api/fichas" && metodo === "GET") return json(200, est.fichas);
+    if (u.pathname === "/api/fichas" && metodo === "POST") {
+      const datos = cuerpo ? (JSON.parse(cuerpo) as { titulo?: string }) : {};
+      const numero = (est.fichas.at(-1)?.numero ?? 0) + 1;
+      const creada: Ficha = {
+        numero,
+        titulo: datos.titulo ?? "Sin título",
+        estado: "abierta",
+        etiquetas: [],
+        notas: {},
+      };
+      est.fichas.push(creada);
+      return json(201, creada);
+    }
+    const archivar = /^\/api\/fichas\/(\d+)\/archivar$/.exec(u.pathname);
+    if (archivar && metodo === "POST") {
+      const f = est.fichas.find((x) => x.numero === Number(archivar[1]));
+      if (!f) return json(404, { error: "No existe esa ficha." });
+      f.estado = "cerrada";
+      return json(200, f);
+    }
     if (/^\/api\/fichas\/\d+\/adjuntos\/\d+$/.test(u.pathname))
       return new Response(PNG as unknown as BodyInit, {
         status: 200,

@@ -21,7 +21,7 @@ export const NIVELES = ["leer", "cambiar"] as const;
 export const nivelSchema = z.enum(NIVELES);
 export type Nivel = z.infer<typeof nivelSchema>;
 
-export const METODOS = ["GET", "POST", "PUT"] as const;
+export const METODOS = ["GET", "POST", "PATCH", "PUT", "DELETE"] as const;
 
 export const TIPOS_DATO = ["texto", "entero", "booleano", "lista", "objeto", "archivo"] as const;
 /** Por dónde viaja un dato: en la dirección (`ruta`), tras el `?` (`consulta`), en el cuerpo JSON o como fichero. */
