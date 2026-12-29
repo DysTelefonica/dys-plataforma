@@ -178,11 +178,13 @@ export function ArbolRiesgos({ me }: { me: Me }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const idProyecto = Number(id);
   const edicionParam = searchParams.get("edicion");
+  const edicionIdParam = searchParams.get("edicionId");
   const edicionSolicitada = edicionParam ? Number(edicionParam) : undefined;
+  const edicionIdSolicitada = edicionIdParam ? Number(edicionIdParam) : undefined;
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ["arbol-riesgos", idProyecto, edicionSolicitada ?? null],
-    queryFn: ({ signal }) => fetchArbol(idProyecto, edicionSolicitada, signal),
+    queryKey: ["arbol-riesgos", idProyecto, edicionSolicitada ?? null, edicionIdSolicitada ?? null],
+    queryFn: ({ signal }) => fetchArbol(idProyecto, edicionSolicitada, signal, edicionIdSolicitada),
     enabled: Number.isInteger(idProyecto) && idProyecto > 0,
   });
 

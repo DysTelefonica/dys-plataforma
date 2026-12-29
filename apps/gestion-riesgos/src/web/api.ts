@@ -17,6 +17,13 @@ import {
   ultimoProyectoSchema,
 } from "../shared/gestiones";
 import { type Me, meSchema } from "../shared/me";
+import {
+  type AlcanceTareas,
+  type TareasRespuesta,
+  type TareasResumen,
+  tareasRespuestaSchema,
+  tareasResumenSchema,
+} from "../shared/tareas";
 
 /** API error response. */
 export class ErrorApi extends Error {
@@ -78,9 +85,17 @@ export const fetchArbol = (
   idProyecto: number,
   edicion?: number,
   signal?: AbortSignal,
+  edicionId?: number,
 ): Promise<ArbolRespuesta> => {
-  const qs = edicion != null ? `?edicion=${edicion}` : "";
-  return pedir(`/api/gestiones/${idProyecto}/arbol${qs}`, arbolRespuestaSchema, signal);
+  const params = new URLSearchParams();
+  if (edicionId != null) params.set("edicionId", String(edicionId));
+  else if (edicion != null) params.set("edicion", String(edicion));
+  const qs = params.toString();
+  return pedir(
+    `/api/gestiones/${idProyecto}/arbol${qs ? `?${qs}` : ""}`,
+    arbolRespuestaSchema,
+    signal,
+  );
 };
 
 export const urlExportarArbol = (idProyecto: number, edicion?: number): string => {
@@ -129,3 +144,14 @@ export const fetchBiblioteca = (
   const qs = params.toString();
   return pedir(`/api/biblioteca${qs ? `?${qs}` : ""}`, bibliotecaRespuestaSchema, signal);
 };
+
+export const fetchTareas = (
+  alcance?: AlcanceTareas,
+  signal?: AbortSignal,
+): Promise<TareasRespuesta> => {
+  const qs = alcance ? `?alcance=${alcance}` : "";
+  return pedir(`/api/tareas${qs}`, tareasRespuestaSchema, signal);
+};
+
+export const fetchTareasResumen = (signal?: AbortSignal): Promise<TareasResumen> =>
+  pedir("/api/tareas/resumen", tareasResumenSchema, signal);

@@ -1008,6 +1008,136 @@ a.tarjeta:hover {
   accent-color: var(--pri);
 }
 
+/* Tareas pendientes */
+.menu-badge {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 24px;
+  background: var(--blu-t);
+  color: var(--pri);
+  font-size: 12px;
+  font-weight: 700;
+}
+.menu-badge.urgente {
+  background: var(--red-t);
+  color: var(--red);
+}
+.side a[aria-current] .menu-badge {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+.tarjeta-estado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.tareas-page {
+  display: grid;
+  gap: 16px;
+}
+.alcance-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.tareas-resumen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.cat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.cat-pill:hover {
+  border-color: var(--pri);
+  color: var(--pri);
+}
+.cat-pill.urgente:not(.activa) {
+  border-color: var(--red-b);
+  background: var(--red-t);
+  color: var(--red);
+}
+.cat-pill.activa {
+  background: var(--pri);
+  border-color: var(--pri);
+  color: #fff;
+}
+.cat-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 24px;
+  background: var(--gr-bg-alt);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+.cat-pill.activa .cat-count {
+  background: rgba(255, 255, 255, 0.24);
+  color: #fff;
+}
+.tareas-grupos {
+  display: grid;
+  gap: 16px;
+}
+.tarea-bloque-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+.tarea-bloque-head h2 {
+  font-size: 16px;
+  line-height: 22px;
+}
+.tarea-cod {
+  margin-left: 6px;
+}
+.tarea-vencida {
+  color: var(--red);
+  font-weight: 600;
+}
+.tarea-accion {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
 @media (max-width: 1100px) {
   .tarjetas {
     grid-template-columns: repeat(2, minmax(0, 1fr));

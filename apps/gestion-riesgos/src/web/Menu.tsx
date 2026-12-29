@@ -1,8 +1,11 @@
 import { Lateral } from "@dys/ui/Lateral";
 import { SeccionLateral } from "@dys/ui/SeccionLateral";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { NavLink, useLocation } from "react-router";
 import type { Me } from "../shared/me";
+import type { TareasResumen } from "../shared/tareas";
+import { fetchTareasResumen } from "./api";
 import { Icon } from "./Icon";
 import { type Entrada, RIESGOS_MENU } from "./secciones";
 
@@ -30,13 +33,29 @@ function Pendiente({ entrada, tecnico }: { entrada: Entrada; tecnico: boolean })
   );
 }
 
-const Entradas = ({ entradas, rol }: { entradas: readonly Entrada[]; rol: Me["rol"] }) =>
+const Entradas = ({
+  entradas,
+  rol,
+  resumenTareas,
+}: {
+  entradas: readonly Entrada[];
+  rol: Me["rol"];
+  resumenTareas?: TareasResumen;
+}) =>
   entradas.map((e) =>
     e.ruta && !(e.restringida && rol === "tecnico") ? (
       <li key={e.nombre}>
         <NavLink to={e.ruta}>
           <Icon nombre={e.icono} />
           <span className="nm">{e.nombre}</span>
+          {e.ruta === "/tareas" && resumenTareas && resumenTareas.total > 0 && (
+            <span
+              className={`menu-badge${resumenTareas.urgentes > 0 ? " urgente" : ""}`}
+              title={`${resumenTareas.total} tareas pendientes`}
+            >
+              {resumenTareas.total}
+            </span>
+          )}
         </NavLink>
       </li>
     ) : (
@@ -46,6 +65,12 @@ const Entradas = ({ entradas, rol }: { entradas: readonly Entrada[]; rol: Me["ro
 
 export function Menu({ me }: { me: Me }) {
   const { pathname } = useLocation();
+  const { data: resumenTareas } = useQuery({
+    queryKey: ["tareas-resumen", me.rol],
+    queryFn: ({ signal }) => fetchTareasResumen(signal),
+    retry: false,
+  });
+
   // On narrow viewports each list scrolls horizontally: keep the active item visible.
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-run on route changes.
   useEffect(() => {
@@ -68,7 +93,7 @@ export function Menu({ me }: { me: Me }) {
       </SeccionLateral>
       <div className="sep" aria-hidden="true" />
       <SeccionLateral titulo="Riesgos" id="riesgos">
-        <Entradas entradas={RIESGOS_MENU} rol={me.rol} />
+        <Entradas entradas={RIESGOS_MENU} rol={me.rol} resumenTareas={resumenTareas} />
       </SeccionLateral>
       <div className="sep" aria-hidden="true" />
       <SeccionLateral titulo="Plataforma" claseTitulo="grp" id="plataforma">
