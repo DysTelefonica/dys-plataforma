@@ -23,6 +23,18 @@ const EXCEPCIONES: ExcepcionCheck[] = [
     objeto: "desarrollo.movimientos.movimientos_tipo_valido",
     motivo: "Admite los mismos tipos de movimiento que antes y uno más, «editar».",
   },
+  {
+    migracion: "0012_vinculos_commit",
+    objeto: "desarrollo.vinculos.vinculos_commit_pr",
+    motivo:
+      "Solo restringe la columna nueva «commit» (admite NULL, así que todas las filas previas son válidas).",
+  },
+  {
+    migracion: "0012_vinculos_commit",
+    objeto: "desarrollo.vinculos.vinculos_fecha_union_pr",
+    motivo:
+      "Solo restringe la columna nueva «fecha_union» (admite NULL, así que todas las filas previas son válidas).",
+  },
 ];
 
 // La estructura. Que las filas se conserven con datos en cada tabla lo comprueba `nunca-se-borra.test.ts`.

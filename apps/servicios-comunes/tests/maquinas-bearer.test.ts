@@ -325,6 +325,7 @@ describe("rutas que son solo de personas", () => {
     // Abrir una ruta a las máquinas es una decisión: se declara en la ruta y se añade aquí.
     expect(abiertas.sort()).toEqual(
       [
+        "GET /api/aplicaciones/:clave/version",
         "GET /api/healthz",
         "GET /api/informe",
         "GET /api/tareas",
@@ -332,6 +333,7 @@ describe("rutas que son solo de personas", () => {
         "GET /api/tareas/:id/pantallazos/:pid",
         "GET /api/vinculos",
         "GET /api/yo-maquina",
+        "PATCH /api/tareas/:id/vinculos/:vid",
         "POST /api/tareas",
         "POST /api/tareas/:id/comentarios",
         "POST /api/tareas/:id/descartar",
