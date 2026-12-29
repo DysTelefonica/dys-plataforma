@@ -1,0 +1,80 @@
+import type { NombreIcono } from "./Icon";
+
+export type Entrada = {
+  nombre: string;
+  descripcion: string;
+  icono: NombreIcono;
+  ruta?: string;
+  /** Restricted to Calidad and Administrator roles. */
+  restringida?: boolean;
+  /** Featured double-width card on the entry screen. */
+  destacada?: boolean;
+};
+
+const TAREAS_PENDIENTES: Entrada = {
+  nombre: "Tareas pendientes",
+  descripcion: "Acciones de respuesta y seguimiento con vencimiento próximo.",
+  icono: "clock",
+  destacada: true,
+};
+
+const ULTIMO_PROYECTO: Entrada = {
+  nombre: "Último proyecto",
+  descripcion: "Acceso rápido a la última gestión de riesgo consultada.",
+  icono: "file",
+};
+
+const GESTIONES_RIESGO: Entrada = {
+  nombre: "Gestiones de riesgo",
+  descripcion: "Consulta y filtrado de gestiones de riesgo de proyectos.",
+  icono: "search",
+};
+
+const NUEVA_GESTION: Entrada = {
+  nombre: "Nueva gestión de riesgo",
+  descripcion: "Alta de una nueva gestión de riesgo asociada a un expediente.",
+  icono: "plus",
+  restringida: true,
+};
+
+const CONTROL_CAMBIOS: Entrada = {
+  nombre: "Control de cambios",
+  descripcion: "Historial y seguimiento de cambios en los planes de riesgo.",
+  icono: "layers",
+};
+
+const BIBLIOTECA_RIESGOS: Entrada = {
+  nombre: "Biblioteca de riesgos",
+  descripcion: "Catálogo maestro de riesgos de referencia para nuevos proyectos.",
+  icono: "book",
+  restringida: true,
+};
+
+const INFORME_INDICADOR: Entrada = {
+  nombre: "Informe indicador",
+  descripcion: "Indicadores periódicos de evolución y cierre de riesgos.",
+  icono: "batch",
+  restringida: true,
+};
+
+/** Entry screen groups (Direction A). */
+export const ACTIVIDAD_INMEDIATA: readonly Entrada[] = [TAREAS_PENDIENTES, ULTIMO_PROYECTO];
+
+export const GESTIONES_SEGUIMIENTO: readonly Entrada[] = [
+  GESTIONES_RIESGO,
+  NUEVA_GESTION,
+  CONTROL_CAMBIOS,
+];
+
+export const GOBIERNO_REFERENCIA: readonly Entrada[] = [BIBLIOTECA_RIESGOS, INFORME_INDICADOR];
+
+/** Sidebar items under the "Riesgos" group. */
+export const RIESGOS_MENU: readonly Entrada[] = [
+  TAREAS_PENDIENTES,
+  GESTIONES_RIESGO,
+  ULTIMO_PROYECTO,
+  NUEVA_GESTION,
+  BIBLIOTECA_RIESGOS,
+  CONTROL_CAMBIOS,
+  INFORME_INDICADOR,
+];

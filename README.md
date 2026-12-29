@@ -7,6 +7,7 @@ Aplicaciones web de una misma plataforma, en un solo repositorio: cada una se ve
 | [`apps/lanzadera`](apps/lanzadera/README.md) | Entrada única: identificación, menú de aplicaciones y permisos |
 | [`apps/expedientes`](apps/expedientes/README.md) | Gestión de expedientes |
 | [`apps/no-conformidades`](apps/no-conformidades/README.md) | Gestión de no conformidades |
+| [`apps/gestion-riesgos`](apps/gestion-riesgos/README.md) | Gestión de riesgos |
 | `paquetes/` | Código compartido: interfaz, registro, ficheros y base de datos de pruebas |
 
 ## Empezar

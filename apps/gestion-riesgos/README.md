@@ -6,6 +6,16 @@ Gestión de riesgos. La web cuelga de `/riesgos/`; la puerta quita el prefijo, a
 
 Solo con el pase de la Lanzadera (aplicación `riesgos`): no hay inicio de sesión ni sesiones propias.
 
-## Estado
+## Comandos
 
-Carpeta inicial reservada para el desarrollo del primer MVP de solo lectura (servidor, interfaz, entrada por la Lanzadera, CI y UAT automática con Playwright), siguiendo el modelo común de `apps/expedientes` y `apps/no-conformidades`.
+Desde la raíz del monorepo:
+
+```sh
+pnpm install
+pnpm --filter gestion-riesgos-web dev
+pnpm --filter gestion-riesgos-web check
+pnpm --filter gestion-riesgos-web typecheck
+pnpm --filter gestion-riesgos-web test
+pnpm --filter gestion-riesgos-web build
+pnpm --filter gestion-riesgos-web uat
+```
