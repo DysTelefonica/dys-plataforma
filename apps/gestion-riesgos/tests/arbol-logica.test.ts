@@ -7,6 +7,8 @@ import {
   evaluarPublicabilidadEdicion,
   evaluarPublicabilidadPlan,
   evaluarPublicabilidadRiesgo,
+  fechaHoraIso,
+  fechaIso,
   ordenarRiesgos,
   resumirPublicabilidad,
   tecnicoAutorizadoEnProyecto,
@@ -16,6 +18,15 @@ describe("escaparLike", () => {
   it("escapa barra invertida, porcentaje y guion bajo", () => {
     expect(escaparLike("EXP_100%\\prueba")).toBe("EXP\\_100\\%\\\\prueba");
     expect(escaparLike("sin comodines")).toBe("sin comodines");
+  });
+});
+
+describe("fechaIso y fechaHoraIso", () => {
+  it("conserva el día calendario local de fechas sin zona horaria", () => {
+    expect(fechaIso(new Date(2026, 11, 21, 0, 0, 0))).toBe("2026-12-21");
+    expect(fechaHoraIso(new Date(2026, 11, 21, 9, 5, 0))).toBe("2026-12-21 09:05");
+    expect(fechaIso("2026-12-21T00:00:00Z")).toBe("2026-12-21");
+    expect(fechaIso(null)).toBeNull();
   });
 });
 

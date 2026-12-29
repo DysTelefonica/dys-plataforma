@@ -508,9 +508,9 @@ export function ArbolRiesgos({ me }: { me: Me }) {
             Control de cambios
           </Link>
           {me.rol !== "tecnico" && (
-            <button type="button" className="btn" disabled title="Disponible en fase de edición">
+            <Link className="btn" to={`/gestiones/${data.proyecto.idProyecto}/proyecto`}>
               Datos del proyecto
-            </button>
+            </Link>
           )}
           <button type="button" className="btn" disabled title="Disponible en fase de edición">
             Priorización · Próximamente

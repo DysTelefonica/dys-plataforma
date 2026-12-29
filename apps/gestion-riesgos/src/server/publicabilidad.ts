@@ -5,18 +5,24 @@ export function escaparLike(valor: string): string {
   return valor.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
+const dos = (n: number) => String(n).padStart(2, "0");
+
 /** Formats a Date or ISO-like string to `YYYY-MM-DD`, or null when empty. */
 export function fechaIso(valor: Date | string | null | undefined): string | null {
   if (valor == null) return null;
   if (valor instanceof Date) {
-    return Number.isNaN(valor.getTime()) ? null : valor.toISOString().slice(0, 10);
+    if (Number.isNaN(valor.getTime())) return null;
+    // PostgreSQL `timestamp without time zone` and `date` are parsed by `pg` as local calendar dates.
+    return `${valor.getFullYear()}-${dos(valor.getMonth() + 1)}-${dos(valor.getDate())}`;
   }
   const limpio = valor.trim();
   if (!limpio) return null;
   const match = /^(\d{4}-\d{2}-\d{2})/.exec(limpio);
   if (match?.[1]) return match[1];
   const d = new Date(limpio);
-  return Number.isNaN(d.getTime()) ? limpio : d.toISOString().slice(0, 10);
+  return Number.isNaN(d.getTime())
+    ? limpio
+    : `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
 }
 
 /** Formats a Date or string to `YYYY-MM-DD HH:MM`, or null when empty. */
@@ -24,7 +30,7 @@ export function fechaHoraIso(valor: Date | string | null | undefined): string | 
   if (valor == null) return null;
   if (valor instanceof Date) {
     if (Number.isNaN(valor.getTime())) return null;
-    return `${valor.toISOString().slice(0, 10)} ${valor.toISOString().slice(11, 16)}`;
+    return `${valor.getFullYear()}-${dos(valor.getMonth() + 1)}-${dos(valor.getDate())} ${dos(valor.getHours())}:${dos(valor.getMinutes())}`;
   }
   const limpio = valor.trim();
   if (!limpio) return null;

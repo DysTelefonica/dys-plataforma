@@ -1,0 +1,34 @@
+[
+  {
+    "id": "PR01",
+    "area": "Datos del proyecto",
+    "audiencia": "usuario",
+    "titulo": "Consulta de datos generales y responsables para Calidad y bloqueo para Técnico",
+    "criterio": "DADA una persona de Calidad en /gestiones/1/proyecto, CUANDO consulta Datos generales y Responsables, ENTONCES visualiza los datos del proyecto y responsables; y si accede un perfil Técnico, ENTONCES recibe un mensaje claro de acceso restringido.",
+    "ref": "src/web/DatosProyecto.tsx, src/web/App.tsx"
+  },
+  {
+    "id": "PR02",
+    "area": "Riesgos de oferta",
+    "audiencia": "usuario",
+    "titulo": "Consulta de riesgos de oferta con detalle y enlace al riesgo trasladado",
+    "criterio": "DADA la pestaña Riesgos de oferta en /gestiones/1/proyecto, CUANDO se selecciona un riesgo trasladado, ENTONCES muestra su detalle completo y el enlace directo Ir al riesgo trasladado.",
+    "ref": "src/web/DatosProyecto.tsx"
+  },
+  {
+    "id": "PR03",
+    "area": "Suministradores",
+    "audiencia": "usuario",
+    "titulo": "Consulta de suministradores por edición con distintivos de evidencia",
+    "criterio": "DADA la pestaña Suministradores en /gestiones/1/proyecto, CUANDO se consulta el listado, ENTONCES muestra suministradores, anexos y distintivos de Evidencia UTE y Evidencia suministrador.",
+    "ref": "src/web/DatosProyecto.tsx"
+  },
+  {
+    "id": "PR04",
+    "area": "Control de cambios global",
+    "audiencia": "usuario",
+    "titulo": "Consulta y búsqueda en el control de cambios global",
+    "criterio": "DADO el acceso a /cambios, CUANDO se consulta y filtra el registro global de cambios, ENTONCES muestra los cambios recientes en solo lectura con enlace al árbol de cada proyecto.",
+    "ref": "src/web/CambiosGlobal.tsx"
+  }
+]
