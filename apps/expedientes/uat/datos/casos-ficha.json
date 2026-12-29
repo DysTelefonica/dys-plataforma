@@ -686,7 +686,7 @@
       "Repite la instantánea del paso 1.",
       "Ejecuta: node_modules/.bin/vitest run tests/contrato-legacy.test.ts"
     ],
-    "esperado": "Los tres rechazos muestran su mensaje literal. La instantánea del paso 3 es idéntica a la del paso 1 (mismos md5, misma cuenta de filas de último cambio; en esta versión 31 tablas y 221 columnas, tras la tabla de anexos de la réplica 0018). Prueba de contrato: 8 passed («la base migrada coincide con la referencia certificada»).",
+    "esperado": "Los tres rechazos muestran su mensaje literal. La instantánea del paso 3 es idéntica a la del paso 1 (mismos md5, misma cuenta de filas de último cambio; en esta versión 33 tablas y 229 columnas, tras las tablas de responsables de calidad y seguridad de la réplica 0022). Prueba de contrato: 8 passed («la base migrada coincide con la referencia certificada»).",
     "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:861-1123 (MotivoNoOK antes de escribir) · AGENTS.md «Base de datos» (ni DROP ni ALTER destructivo sobre expedientes_legacy) · docs/contrato-postgresql.md · tests/contrato-legacy.test.ts · tests/hitos.test.ts «validaciones…nada cambia al rechazar»"
   },
   {
