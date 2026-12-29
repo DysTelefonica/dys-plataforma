@@ -11,7 +11,7 @@ export type RolRiesgos = Me["rol"];
 export const FUENTE_RUTAS = {
   tipo: "react-router",
   archivo: "src/web/App.tsx",
-  sinPermiso: [],
+  sinPermiso: ["SIN_PERMISO"],
 } as const;
 
 export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
@@ -89,7 +89,101 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Las acciones nunca se marcan como incompletas en el árbol; si una fecha prevista está superada, se muestra únicamente un aviso informativo en el panel de detalle.",
     ],
     revisado: {
-      "src/web/ArbolRiesgos.tsx": "da20c25a657f",
+      "src/web/ArbolRiesgos.tsx": "8ceb917a6fb7",
+    },
+  },
+  {
+    id: "consultar-ficha-completa-riesgo",
+    titulo: "Consultar la ficha completa de un riesgo",
+    resumen:
+      "Detalle completo en solo lectura de valoración, planes de mitigación y contingencia, aceptación, retirada, materializaciones, anexos e histórico.",
+    categoria: "como-hacer",
+    rutas: ["/gestiones/:id/riesgos/:riesgoId"],
+    palabrasClave: [
+      "ficha",
+      "riesgo",
+      "valoracion",
+      "mitigacion",
+      "contingencia",
+      "aceptacion",
+      "retirada",
+      "materializaciones",
+      "no conformidades",
+      "anexos",
+      "historico",
+    ],
+    pasos: [
+      "Desde el árbol de riesgos, seleccione un riesgo y pulse «Abrir ficha completa».",
+      "Use la barra de apartados superior para desplazarse entre identificación y valoración, planes y acciones, aceptación y materializaciones, anexos e histórico de estados.",
+      "Pulse «Volver al árbol» para regresar a la edición seleccionada del proyecto.",
+    ],
+    contenido: [
+      "La ficha muestra todos los atributos registrados para el riesgo en la edición consultada, incluyendo los impactos por plazo, calidad y coste, la causa raíz y el visado de aceptación o retirada por Calidad.",
+      "Si existen materializaciones o no conformidades vinculadas al riesgo, figuran en el tercer apartado junto con sus fechas de registro y decisión.",
+    ],
+    revisado: {
+      "src/web/FichaRiesgo.tsx": "091e01f60ab7",
+    },
+  },
+  {
+    id: "consultar-anexos-gestion",
+    titulo: "Consultar los anexos y evidencias de una gestión",
+    resumen:
+      "Listado en solo lectura de los documentos adjuntos por ámbito y sus distintivos de evidencia UTE o de suministrador.",
+    categoria: "como-hacer",
+    rutas: ["/gestiones/:id/anexos"],
+    palabrasClave: ["anexos", "evidencia", "ute", "suministrador", "documentos", "ambito"],
+    pasos: [
+      "Pulse «Anexos del nodo» desde el árbol de riesgos o «Anexos» desde la ficha de un riesgo.",
+      "Filtre por ámbito («Proyecto», «Edición», «Riesgo» o «Acción») o pulse «Ver todos los anexos del proyecto» para quitar el filtro del nodo actual.",
+      "Revise en la columna de evidencias los distintivos «Evidencia UTE» y «Evidencia suministrador».",
+    ],
+    contenido: [
+      "Cada fila muestra la fecha, el título, el nombre de archivo, el ámbito al que pertenece y el enlace directo al riesgo cuando el anexo está asociado a uno.",
+      "En esta fase la consulta de anexos es de solo lectura.",
+    ],
+    revisado: {
+      "src/web/AnexosGestion.tsx": "2561ed237979",
+    },
+  },
+  {
+    id: "consultar-control-cambios",
+    titulo: "Consultar el control de cambios entre ediciones",
+    resumen:
+      "Historial en solo lectura de los cambios registrados entre ediciones de una gestión de riesgo.",
+    categoria: "como-hacer",
+    rutas: ["/gestiones/:id/cambios"],
+    palabrasClave: ["cambios", "control de cambios", "ediciones", "historial", "trazabilidad"],
+    pasos: [
+      "Pulse «Control de cambios» desde la cabecera del árbol de riesgos o desde la ficha de un riesgo.",
+      "Revise la tabla ordenada por edición final y fecha de registro para comprobar qué campo de cada riesgo ha cambiado.",
+    ],
+    contenido: [
+      "Cada registro indica la transición de edición (edición inicial y edición final), el riesgo afectado, el campo modificado, la descripción del cambio y la fecha de registro.",
+    ],
+    revisado: {
+      "src/web/CambiosGestion.tsx": "9f4130f6176d",
+    },
+  },
+  {
+    id: "consultar-biblioteca-riesgos",
+    titulo: "Consultar la biblioteca de riesgos",
+    resumen:
+      "Catálogo maestro de riesgos de referencia con búsqueda por texto, familia y filtro de elementos activos.",
+    categoria: "como-hacer",
+    rutas: ["/biblioteca"],
+    roles: ["calidad", "administrador"],
+    palabrasClave: ["biblioteca", "catalogo", "familias", "riesgos tipo", "activos"],
+    pasos: [
+      "Acceda desde «Biblioteca de riesgos» en la pantalla de Inicio o en el menú lateral.",
+      "Escriba un texto en «Buscar», seleccione una familia o desmarque «Solo activos» para incluir riesgos inactivos y pulse «Buscar».",
+    ],
+    contenido: [
+      "La biblioteca de riesgos está reservada a los perfiles de Calidad y Administrador.",
+      "Permite localizar riesgos de referencia por código, tipo, familia o descripción en modo de solo lectura.",
+    ],
+    revisado: {
+      "src/web/BibliotecaRiesgos.tsx": "87a305a3fd11",
     },
   },
   {
@@ -104,7 +198,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Calidad y los administradores disponen además del alta de nuevas gestiones de riesgo, la biblioteca de riesgos, el informe indicador y el tablero de mejoras y propuestas.",
     ],
     revisado: {
-      "src/web/App.tsx": "bf3bf186c9c3",
+      "src/web/App.tsx": "54939824ea4e",
     },
   },
 ];
@@ -125,6 +219,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_GESTION_RIESGOS: readonly NovedadAyuda[] = [
+  {
+    fecha: "2026-12",
+    titulo: "Ficha completa del riesgo, anexos, control de cambios y biblioteca",
+    resumen:
+      "Nuevas pantallas de solo lectura para la ficha completa del riesgo, el listado de anexos con evidencias, el control de cambios y la biblioteca de riesgos.",
+  },
   {
     fecha: "2026-12",
     titulo: "Buscador de gestiones y árbol de riesgos de cuatro niveles",
@@ -160,6 +260,10 @@ const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/", "Inicio"],
   ["/gestiones", "Gestiones de riesgo"],
   ["/gestiones/:id/arbol", "Árbol de riesgos"],
+  ["/gestiones/:id/riesgos/:riesgoId", "Ficha completa del riesgo"],
+  ["/gestiones/:id/anexos", "Anexos de la gestión"],
+  ["/gestiones/:id/cambios", "Control de cambios"],
+  ["/biblioteca", "Biblioteca de riesgos"],
   ["/ultimo-proyecto", "Último proyecto"],
   ["/ayuda", "Centro de Ayuda"],
 ];

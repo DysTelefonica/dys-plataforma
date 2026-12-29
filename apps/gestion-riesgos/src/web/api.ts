@@ -1,5 +1,15 @@
 import { type ArbolRespuesta, arbolRespuestaSchema } from "../shared/arbol";
 import {
+  type AmbitoAnexo,
+  type AnexosRespuesta,
+  anexosRespuestaSchema,
+  type BibliotecaRespuesta,
+  bibliotecaRespuestaSchema,
+  type CambiosRespuesta,
+  cambiosRespuestaSchema,
+} from "../shared/biblioteca";
+import { type FichaRiesgoRespuesta, fichaRiesgoRespuestaSchema } from "../shared/ficha-riesgo";
+import {
   type EstadoGestion,
   type ListaGestiones,
   listaGestionesSchema,
@@ -76,4 +86,46 @@ export const fetchArbol = (
 export const urlExportarArbol = (idProyecto: number, edicion?: number): string => {
   const qs = edicion != null ? `?edicion=${edicion}` : "";
   return urlApi(`/api/gestiones/${idProyecto}/excel${qs}`);
+};
+
+export const fetchFichaRiesgo = (
+  idProyecto: number,
+  idRiesgo: number,
+  signal?: AbortSignal,
+): Promise<FichaRiesgoRespuesta> =>
+  pedir(`/api/gestiones/${idProyecto}/riesgos/${idRiesgo}`, fichaRiesgoRespuestaSchema, signal);
+
+export const fetchAnexosGestion = (
+  idProyecto: number,
+  filtros: { edicionId?: number; riesgoId?: number; ambito?: AmbitoAnexo } = {},
+  signal?: AbortSignal,
+): Promise<AnexosRespuesta> => {
+  const params = new URLSearchParams();
+  if (filtros.edicionId != null) params.set("edicionId", String(filtros.edicionId));
+  if (filtros.riesgoId != null) params.set("riesgoId", String(filtros.riesgoId));
+  if (filtros.ambito && filtros.ambito !== "todos") params.set("ambito", filtros.ambito);
+  const qs = params.toString();
+  return pedir(
+    `/api/gestiones/${idProyecto}/anexos${qs ? `?${qs}` : ""}`,
+    anexosRespuestaSchema,
+    signal,
+  );
+};
+
+export const fetchCambiosGestion = (
+  idProyecto: number,
+  signal?: AbortSignal,
+): Promise<CambiosRespuesta> =>
+  pedir(`/api/gestiones/${idProyecto}/cambios`, cambiosRespuestaSchema, signal);
+
+export const fetchBiblioteca = (
+  filtros: { q?: string; familia?: string; soloActivos?: boolean } = {},
+  signal?: AbortSignal,
+): Promise<BibliotecaRespuesta> => {
+  const params = new URLSearchParams();
+  if (filtros.q?.trim()) params.set("q", filtros.q.trim());
+  if (filtros.familia) params.set("familia", filtros.familia);
+  if (filtros.soloActivos === false) params.set("soloActivos", "false");
+  const qs = params.toString();
+  return pedir(`/api/biblioteca${qs ? `?${qs}` : ""}`, bibliotecaRespuestaSchema, signal);
 };
