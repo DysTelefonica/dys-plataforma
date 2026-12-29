@@ -67,6 +67,16 @@ const EN_LA_PUERTA = {
   "no-conformidades": { ajuste: "PUERTA_NO_CONFORMIDADES", ruta: "/nc" },
 };
 
+/** Lo que da el arranque de las pruebas (`global-setup`): quien levanta el entorno sin vitest lo pasa en `contexto`. */
+export type Contexto = { imagen: string; red: string; anfitrion: string };
+export type Opciones = {
+  /** Con la función de tokens personales encendida para la persona administradora que se da de alta. */
+  conTokens?: boolean;
+  contexto?: Contexto;
+  /** Dónde se publica la puerta, como en `docker run -p`; sin decir, un puerto libre solo en este equipo. */
+  publicar?: string;
+};
+
 /** Levanta PostgreSQL, la Lanzadera y la puerta como en un despliegue. `aplicaciones` da los puertos de las mínimas;
  * con el nombre de una aplicación, detrás de la puerta va solo su imagen real. */
 export async function levantar(
@@ -75,11 +85,20 @@ export async function levantar(
     | "servicios-comunes"
     | "expedientes"
     | "no-conformidades",
+  { conTokens = false, contexto, publicar = "127.0.0.1::8080" }: Opciones = {},
 ) {
   const marca = `recorrido-${randomBytes(4).toString("hex")}`;
   const imagen = `${marca}-lanzadera`;
   const raiz = resolve(import.meta.dirname, "../../..");
-  const red = inject("red");
+  const {
+    red,
+    imagen: imagenPuerta,
+    anfitrion,
+  } = contexto ?? {
+    red: inject("red"),
+    imagen: inject("imagen"),
+    anfitrion: inject("anfitrion"),
+  };
   const nombres = {
     bd: `${marca}-bd`,
     lanzadera: `${marca}-lanzadera`,
@@ -88,6 +107,8 @@ export async function levantar(
   };
   const imagenReal = `${marca}-imagen-real`;
   const real = typeof aplicaciones === "string" ? aplicaciones : null;
+  /** Lo que escribió la Lanzadera antes de que se la sustituyera por otra con otra lista de personas. */
+  const anteriores: string[] = [];
   const secretos = [azar(), `${azar()}${azar()}`, `${azar()}${azar()}`, ADMIN.clave];
   const [claveBd, claveSesion, claveMaquinas] = secretos;
 
@@ -128,6 +149,17 @@ export async function levantar(
     );
   const psql = (orden: string, base = "lanzadera") =>
     docker("exec", nombres.bd, "psql", "-U", "lanzadera", "-d", base, "-tAc", orden);
+  const volcar = (base: string) =>
+    docker("exec", nombres.bd, "pg_dump", "-U", "lanzadera", "-d", base, "--no-owner");
+  const arrancarLanzadera = (personas?: string) =>
+    docker(
+      ...["run", "-d", "--name", nombres.lanzadera, "--network", red, "-p", "127.0.0.1::8000"],
+      ...["-e", `DATABASE_URL=postgres://lanzadera:${claveBd}@${nombres.bd}:5432/lanzadera`],
+      ...["-e", `SESSION_SECRET=${claveSesion}`, "-e", "TRUST_PROXY=2", "-e", "MIGRAR_REPLICA=1"],
+      ...["-e", "PASE_CLAVES=/claves", "-e", "APLICACIONES_WEB=expedientes=/expedientes/,nc=/nc/"],
+      ...(personas ? ["-e", `TOKENS_PERSONAS=${personas}`] : []),
+      ...["-v", `${marca}:/claves:ro`, imagen],
+    );
 
   try {
     docker(
@@ -154,14 +186,7 @@ export async function levantar(
           ...["exec", nombres.bd, "pg_isready", "-h", "127.0.0.1", "-U", "lanzadera"],
         ]).status === 0,
     );
-    docker(
-      ...["run", "-d", "--name", nombres.lanzadera, "--network", red, "-p", "127.0.0.1::8000"],
-      ...["-e", `DATABASE_URL=postgres://lanzadera:${claveBd}@${nombres.bd}:5432/lanzadera`],
-      ...["-e", `SESSION_SECRET=${claveSesion}`, "-e", "TRUST_PROXY=2", "-e", "MIGRAR_REPLICA=1"],
-      ...["-e", "PASE_CLAVES=/claves", "-e", "APLICACIONES_WEB=expedientes=/expedientes/,nc=/nc/"],
-      ...["-v", `${marca}:/claves:ro`, imagen],
-    );
-    const anfitrion = inject("anfitrion");
+    arrancarLanzadera();
     let destinos: string[];
     if (typeof aplicaciones === "string") {
       docker(
@@ -202,8 +227,8 @@ export async function levantar(
     }
     docker(
       ...["run", "-d", "--name", nombres.puerta, "--network", red, "--read-only", "--tmpfs"],
-      ...["/tmp", "-p", "127.0.0.1::8080", "-e", `PUERTA_LANZADERA=${nombres.lanzadera}:8000`],
-      ...[...destinos, inject("imagen")],
+      ...["/tmp", "-p", publicar, "-e", `PUERTA_LANZADERA=${nombres.lanzadera}:8000`],
+      ...[...destinos, imagenPuerta],
     );
     const publicado = (nombre: string, puerto: number) =>
       Number(docker("port", nombre, `${puerto}/tcp`).split("\n")[0]?.split(":").pop());
@@ -238,11 +263,28 @@ export async function levantar(
       ...["node", "dist/server/alta-admin.js"],
     );
 
+    /** Sustituye la Lanzadera por otra, con las mismas bases y claves, que da tokens a estas personas (`TOKENS_PERSONAS`). */
+    const personasConToken = async (personas: string) => {
+      anteriores.push(registros(nombres.lanzadera));
+      docker("rm", "-f", nombres.lanzadera);
+      arrancarLanzadera(personas);
+      await lista();
+    };
+    /** El identificador en el legacy de la persona que dio de alta `alta-admin`: el que lleva `TOKENS_PERSONAS`. */
+    const idAdmin = () =>
+      psql(
+        `SELECT id FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = '${ADMIN.correo}'`,
+      );
+    if (conTokens) await personasConToken(idAdmin());
+
     return {
       ir,
       claves,
       jwks,
       psql,
+      volcar,
+      personasConToken,
+      idAdmin,
       parar,
       secretos,
       /** Pregunta a la Lanzadera sin pasar por la puerta: en un despliegue, nadie de fuera puede. */
@@ -258,6 +300,7 @@ export async function levantar(
       clientes: (...args: string[]) =>
         docker("exec", nombres.real, "node", "dist/server/clientes-cli.js", ...args),
       registros: () =>
+        anteriores.join("") +
         registros(nombres.lanzadera) +
         registros(nombres.puerta) +
         (real ? registros(nombres.real) : ""),

@@ -71,7 +71,7 @@ export async function registrarCatalogos(
     hecho: Accion,
     cambio: (trx: Transaction<Database>, momento: Date) => Promise<unknown>,
   ): Promise<void> {
-    const { usuarioId: usuario_id, nombre, suplantacion } = identidad;
+    const { usuarioId: usuario_id, nombre, suplantacion, token } = identidad;
     const funcion_id = hecho.accion === "responder" ? hecho.funcionId : null;
     await db.transaction().execute(async (trx) => {
       await trx
@@ -105,6 +105,8 @@ export async function registrarCatalogos(
       details: {
         sujeto_id: usuario_id,
         ...(suplantacion && { actor_id: suplantacion.actor.id }),
+        // Con el pase de un token, su número, como en las tareas.
+        ...(token && { asistente_id: token.id }),
         ...(funcion_id && { funcion_id }),
       },
     });
@@ -296,12 +298,13 @@ export async function registrarCatalogos(
     sub.get("/api/catalogos/:aplicacion/resultados.xlsx", SOLO_PERSONAS, async (request, reply) => {
       const { aplicacion, catalogo } = resultadosPara(request);
       const { libro, filas } = await libroDeResultados(db, aplicacion, catalogo);
+      const { usuarioId, token } = identidadDe(request);
       app.observability.audit({
         action: "catalogo.exportar",
         outcome: "success",
         resource: { type: "catalogo", id: aplicacion },
         message: "Resultados del catálogo exportados",
-        details: { sujeto_id: identidadDe(request).usuarioId, filas },
+        details: { sujeto_id: usuarioId, ...(token && { asistente_id: token.id }), filas },
       });
       const dia = diaMadrid(ahora()).replaceAll("-", "");
       return reply

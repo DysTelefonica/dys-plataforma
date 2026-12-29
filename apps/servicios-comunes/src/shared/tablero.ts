@@ -362,6 +362,8 @@ export const movimientoSchema = z.object({
   autor: z.string(),
   /** Quien actuaba de verdad cuando había una suplantación. */
   actor: z.string().nullable(),
+  /** El nombre del token personal con el que lo hizo la persona; falta si no fue con un token. */
+  asistente: z.string().optional(),
   tipo: tipoMovimientoSchema,
   de: columnaSchema.nullable(),
   a: columnaSchema.nullable(),

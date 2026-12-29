@@ -63,6 +63,9 @@ export type MovimientosTable = {
   momento: Marca;
   autor: string;
   actor: string | null;
+  /** El token personal con el que lo hizo la persona: su número y su nombre; vacíos si no fue con un token. */
+  token_id: number | null;
+  token_nombre: string | null;
   tipo: TipoMovimiento;
   de: Columna | null;
   a: Columna | null;

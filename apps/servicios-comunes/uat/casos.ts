@@ -308,4 +308,10 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADA una tarea en «Para prueba» cuya ronda no tiene ninguna PR, CUANDO quien la propuso abre la ficha, ENTONCES antes de escribir lee que la ronda no tiene PR y que la administración tiene que registrarla, «Aprobar» no se puede elegir y «Rechazar» sí; la administración lee dónde registrarla («Añadir issue o PR…»); una llamada directa a la ficha con «aprobada» (de quien la propuso o de la administración) es 422 con esa explicación y no cambia nada; si la PR se registra, la ficha se puede aprobar; si la PR se quita mientras se escribía, el envío se rechaza con el motivo del servidor y lo escrito se conserva; rechazarla sin PR funciona; y en un móvil de 390x844 el aviso y la ficha caben sin desbordar.",
   },
+  {
+    id: "UAT-52",
+    titulo: "El historial dice qué se hizo con un asistente, y con cuál",
+    criterio:
+      "DADA una tarea con un cambio hecho con un token personal y otro hecho por la persona en la web, CUANDO se abre su historial, ENTONCES el primero dice el nombre de la persona seguido de «mediante su asistente» y el nombre del token, como texto aunque lleve etiquetas, y el segundo no menciona ningún asistente; y en un móvil un nombre largo cabe sin desbordar.",
+  },
 ];

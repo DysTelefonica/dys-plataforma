@@ -70,9 +70,23 @@ export type Banco = {
     cuerpo?: object | Buffer,
     extra?: { pase?: OpcionesPase; cabeceras?: Record<string, string> },
   ): Promise<LightMyRequestResponse>;
+  /**
+   * Una petición como la reenvía la puerta con el pase de un token de `quien`: sin las cabeceras de un navegador
+   * (`Sec-Fetch-Site`, `Origin`); `cabeceras` añade las que la prueba quiera (una cookie, por ejemplo).
+   */
+  pedirConToken(
+    quien: Quien,
+    token: TokenPrueba,
+    metodo: "GET" | "HEAD" | "POST" | "PUT" | "DELETE",
+    url: string,
+    cuerpo?: object | Buffer,
+    cabeceras?: Record<string, string>,
+  ): Promise<LightMyRequestResponse>;
   /** Los ficheros que hay en el almacén de la prueba. */
   ficheros(): Promise<string[]>;
 };
+
+export type TokenPrueba = NonNullable<OpcionesPase["token"]>;
 
 export type OpcionesBanco = {
   aplicaciones?: (Omit<(typeof APLICACIONES)[number], "permisoTramitador"> & {
@@ -169,6 +183,22 @@ export async function crearBanco(
       if (Buffer.isBuffer(cuerpo)) peticion.payload = cuerpo;
       else if (cuerpo) peticion.payload = cuerpo;
       return app.inject(peticion);
+    },
+    async pedirConToken(quien, token, metodo, url, cuerpo, cabeceras = {}) {
+      const persona: Persona = PERSONAS[quien];
+      const pase = await firmarPase(claves, {
+        nombre: persona.nombre,
+        sub: persona.sub,
+        adminGeneral: persona.adminGeneral ?? false,
+        permisos: persona.permisos,
+        token,
+      });
+      return app.inject({
+        method: metodo,
+        url,
+        headers: { [CABECERA_PASE]: pase, ...cabeceras },
+        ...(cuerpo && { payload: cuerpo }),
+      });
     },
     async ficheros() {
       const carpetas = await readdir(join(raiz, "desarrollo")).catch(() => [] as string[]);

@@ -11,10 +11,17 @@ import {
 import { AUD_SERVICIOS_COMUNES } from "@dys/identidad/pase-esquema";
 import type { Config } from "./config.js";
 
-/** La identidad de esta aplicación: lo común más el papel general y los permisos por aplicación. */
+/** La marca de un pase de token: cuál es, cómo se llama (lo escribió una persona: es texto) y los ámbitos que le valen aquí. */
+export type TokenIdentidad = { id: number; nombre: string; ambitos: readonly string[] };
+
+/**
+ * La identidad de esta aplicación: lo común más el papel general y los permisos por aplicación. `token` solo va si el
+ * pase es el de un token personal; nunca junto a una suplantación (el verificador no lo admite).
+ */
 export type Identidad = IdentidadBase & {
   adminGeneral: boolean;
   permisosPorAplicacion: Record<string, PermisosAplicacion>;
+  token?: TokenIdentidad;
 };
 
 declare module "@dys/identidad" {
@@ -37,6 +44,7 @@ function aIdentidad(pase: PaseVerificado): Identidad {
     nombre: pase.nombre,
     adminGeneral: pase.admin_general,
     permisosPorAplicacion: Object.fromEntries(pase.permisos_por_aplicacion ?? []),
+    ...(pase.token && { token: pase.token }),
     ...(pase.suplantacion && {
       suplantacion: {
         actor: {
@@ -62,6 +70,8 @@ export function crearResolverIdentidad(
   const verificador = crearVerificadorPase({
     jwks: config.jwks,
     aud: AUD_SERVICIOS_COMUNES,
+    // Esta aplicación comprueba los ámbitos del token en cada petición (`ambitos.ts`) y rechaza lo que un token no hace.
+    admiteTokens: true,
     // También las notas del verificador (motivos de rechazo y claims desconocidos de un pase válido).
     alAnotar,
   });

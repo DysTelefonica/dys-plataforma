@@ -8,7 +8,10 @@ import { isSensitiveKey, REDACTED, redactValue, sanitizeString } from "@dys/regi
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { APLICACIONES_CON_TOKEN } from "../src/server/aplicaciones-con-token.js";
+import {
+  APLICACIONES_CON_TOKEN,
+  validarAplicacionesConToken,
+} from "../src/server/aplicaciones-con-token.js";
 import { loadConfig, loadDatabaseUrl } from "../src/server/config.js";
 import { type ClavesPase, cargarClaves, crearClaves } from "../src/server/pase-claves.js";
 import { RENOVACION_MS } from "../src/server/sesiones.js";
@@ -40,7 +43,7 @@ import {
   todoElEsquema,
 } from "./tokens-ayudas.js";
 
-/** La aplicación que, en estas pruebas, ha declarado que admite tokens. Inventada: la lista del código está vacía. */
+/** La aplicación que, en estas pruebas, ha declarado que admite tokens. Es la misma línea que la del código: una prueba lo comprueba. */
 const TABLERO = {
   clave: "tablero",
   aud: "servicios-comunes",
@@ -163,8 +166,9 @@ describe("TOKENS_VERSION_MINIMA", () => {
 });
 
 describe("la lista de aplicaciones que admiten tokens", () => {
-  it("la del código empieza vacía: ninguna aplicación lo admite todavía", () => {
-    expect(APLICACIONES_CON_TOKEN).toEqual([]);
+  it("la del código es exactamente el tablero, y es una lista válida", () => {
+    expect(APLICACIONES_CON_TOKEN).toEqual([TABLERO]);
+    expect(validarAplicacionesConToken(APLICACIONES_CON_TOKEN)).toBe(APLICACIONES_CON_TOKEN);
   });
 
   it("una lista mal escrita impide arrancar", async () => {
@@ -687,13 +691,25 @@ describe("U5: el pase de un token", () => {
     expect(res.headers["x-puerta-token"]).toBeUndefined();
   });
 
-  it("con la lista del código, que hoy está vacía, ninguna lo admite", async () => {
+  it("con la lista vacía, un token válido no abre nada", async () => {
     const { valor } = await deLucia();
     await app.close();
-    await abrir({ aplicacionesConToken: undefined }, false);
+    await abrir({ aplicacionesConToken: [] }, false);
     const res = await pase(valor);
     expect(res.statusCode).toBe(401);
     expect(res.headers["x-puerta-token-codigo"]).toBe("token_no_admitido");
+    expect(res.headers["x-lanzadera-pase"]).toBeUndefined();
+    expect((await yo(valor)).json().aplicaciones).toEqual([]);
+  });
+
+  it("con la lista del código, una aplicación que no está en ella sigue rechazada", async () => {
+    const { valor } = await deLucia();
+    await app.close();
+    await abrir({ aplicacionesConToken: undefined }, false);
+    const res = await pase(valor, "expedientes");
+    expect(res.statusCode).toBe(401);
+    expect(res.headers["x-puerta-token-codigo"]).toBe("token_no_admitido");
+    expect(res.headers["x-lanzadera-pase"]).toBeUndefined();
   });
 
   it("sin ningún ámbito en esa aplicación ahora, token_sin_ambito", async () => {

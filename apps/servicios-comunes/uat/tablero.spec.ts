@@ -1525,3 +1525,42 @@ caso("UAT-51", async ({ browser }) => {
   expect(await movil.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await captura(movil, "UAT-51", "-d-movil");
 });
+
+caso("UAT-52", async ({ browser }) => {
+  const titulo = "Avisar al asistente de cada cambio";
+  const nombre =
+    "PC de casa <b>muy</b> largo, para ver que cabe en la pantalla de un móvil sin desbordar";
+  const admin = await entrar(browser, "admin");
+  const r = await api(admin, "POST", "/tareas", {
+    aplicacion: "licencias",
+    titulo,
+    descripcion: "Una tarea para mirar su historial.",
+  });
+  expect(r.estado, JSON.stringify(r.cuerpo)).toBe(201);
+  const id = r.cuerpo.id as number;
+  const c = await api(admin, "POST", `/tareas/${id}/comentarios`, { texto: "Desde la web." });
+  expect(c.estado, JSON.stringify(c.cuerpo)).toBe(201);
+  // El alta queda como hecha con un token; el comentario, como hecho por la persona en la web.
+  consulta(
+    `update desarrollo.movimientos set token_id = 7, token_nombre = '${nombre}' where tarea_id = ${id} and tipo = 'alta'`,
+  );
+  const historial = async (p: Page) => {
+    await p.reload();
+    const panel = await abrirDetalle(p, titulo);
+    await panel.locator("summary", { hasText: "Historial" }).click();
+    return panel.locator("ol.tl li");
+  };
+  const lineas = await historial(admin);
+  const conAsistente = lineas.filter({ hasText: "Creó la tarea en «Propuestas»." });
+  await expect(conAsistente).toContainText(`, mediante su asistente «${nombre}»`);
+  await expect(conAsistente.locator("b")).toHaveCount(1);
+  await expect(lineas.filter({ hasText: "Añadió un comentario." })).not.toContainText("asistente");
+  await conAsistente.scrollIntoViewIfNeeded();
+  await captura(admin, "UAT-52", "-a-historial");
+
+  const movil = await entrarMovil(browser, "admin");
+  const enMovil = (await historial(movil)).filter({ hasText: "mediante su asistente" });
+  await enMovil.scrollIntoViewIfNeeded();
+  expect(await enMovil.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+  await captura(movil, "UAT-52", "-b-movil");
+});

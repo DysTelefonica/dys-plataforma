@@ -13,14 +13,16 @@ import {
   conPeligrosos,
   correr,
   crearLanzadera,
+  DIRECCION,
   type Lanzadera,
   yoPorDefecto,
 } from "./dys-ayudas.js";
 import { type Banco, crearBanco, crearBaseDeDatos, PNG, vaciar } from "./tablero-ayudas.js";
 
 /*
- * `dys` contra el tablero real: la puerta de mentira reenvía `/desarrollo/*` a la aplicación con el pase de una
- * persona firmado, como la Lanzadera, y el tablero no sabe nada de `dys`.
+ * `dys` contra el tablero real: la puerta de mentira reenvía `/desarrollo/*` a la aplicación con el pase firmado del
+ * TOKEN de la persona (con los ámbitos que `/api/token/yo` dice que tiene), como la Lanzadera, y el tablero no sabe
+ * nada de `dys`.
  */
 
 let bd: BdTemporal<Kysely<Database>>;
@@ -28,8 +30,17 @@ let b: Banco;
 let cerrar: () => Promise<void>;
 let carpeta: string;
 
+/** Lo que el token puede en el tablero: cambiar (sin lo delicado, que un token no hace) y el informe. */
+const AMBITOS = [
+  "tablero.tareas:cambiar",
+  "tablero.vinculos:cambiar",
+  "tablero.informes:leer",
+  "tablero.catalogo:cambiar",
+  "tablero.aprobar:cambiar",
+];
 const SOLO_TABLERO = {
   aplicaciones: [{ clave: "tablero", nombre: "Desarrollo", base: "/desarrollo/" }],
+  token: { nombre: "PC de casa", caduca: "2027-12-28T00:00:00Z", ambitos: AMBITOS },
 };
 const lanzadera = async (quien: "admin" | "sinPapel" | "alfa" = "admin"): Promise<Lanzadera> => {
   return crearLanzadera({ tablero: b, quien, yo: yoPorDefecto(SOLO_TABLERO) });
@@ -73,7 +84,7 @@ describe("el tablero visto desde `dys`", () => {
     const l = await lanzadera();
     const r = await correr([], l);
     expect(r.codigo, r.err).toBe(0);
-    expect(r.out).toContain("tablero — «Desarrollo»: 9 para consultar, 17 todavía no desde dys");
+    expect(r.out).toContain("tablero — «Desarrollo»: 9 para consultar, 14 todavía no desde dys");
     expect(siguiente(r.out).trim()).toBe("dys tablero");
   });
 
@@ -165,13 +176,74 @@ describe("cada orden de lectura del tablero, con su ejemplo", () => {
     30_000,
   );
 
-  it("el ejemplo de cada orden que cambia algo se niega antes de llamar", async () => {
+  it("el ejemplo de cada orden que cambia algo se niega antes de llamar; lo delicado ni siquiera se ofrece", async () => {
     const l = await lanzadera();
     for (const orden of TODAS_LAS_ORDENES.filter((o) => o.nivel === "cambiar")) {
       const r = await correr(["tablero", orden.nombre, ...argumentosDeEjemplo(orden)], l);
       expect(r.codigo, orden.nombre).toBe(2);
-      expect(r.err, orden.nombre).toContain("todavía no se puede hacer desde dys");
+      if (orden.confirmacionFuerte) {
+        expect(r.err, orden.nombre).toContain(`No hay ninguna orden «${orden.nombre}»`);
+      } else {
+        expect(r.err, orden.nombre).toContain("todavía no se puede hacer desde dys");
+      }
     }
     expect(dePedido(l)).toEqual([]);
+  });
+});
+
+describe("el tablero con el token de la persona", () => {
+  const nombresListados = (texto: string) =>
+    TODAS_LAS_ORDENES.map((o) => o.nombre).filter((n) => new RegExp(`\\b${n}\\b`).test(texto));
+
+  it("el pase que llega al tablero es el del token: lo que `dys` ve es la intersección de los ámbitos y de la persona", async () => {
+    const l = crearLanzadera({
+      tablero: b,
+      quien: "admin",
+      yo: yoPorDefecto({
+        ...SOLO_TABLERO,
+        token: {
+          nombre: "PC de casa",
+          caduca: "2027-12-28T00:00:00Z",
+          ambitos: ["tablero.tareas:leer"],
+        },
+      }),
+    });
+    const r = await correr(["tablero"], l);
+    expect(r.codigo, r.err).toBe(0);
+    expect(nombresListados(r.out).sort()).toEqual(["listar-tareas", "ver-pantallazo", "ver-tarea"]);
+    // Sin el ámbito, la orden ni se ofrece: `dys` no la lanza.
+    const informe = await correr(["tablero", "ver-informe"], l);
+    expect(informe.codigo).toBe(2);
+    expect(informe.err).toContain("No hay ninguna orden «ver-informe»");
+    expect(dePedido(l)).toEqual([]);
+  });
+
+  it("la persona manda aunque el token tenga el ámbito: sin papel solo se ofrece lo que ella puede", async () => {
+    const l = await lanzadera("sinPapel");
+    const r = await correr(["tablero"], l);
+    expect(nombresListados(r.out)).toEqual(["listar-catalogos"]);
+  });
+
+  it("si el token pierde el ámbito después de leer las órdenes, el servidor lo niega y `dys` dice cuál falta", async () => {
+    const l = await lanzadera();
+    const real = l.fetch;
+    l.fetch = async (url, init) => {
+      const res = await real(url, init);
+      if (new URL(url).pathname.endsWith("/api/ordenes")) {
+        l.yo.cuerpo = yoPorDefecto({
+          ...SOLO_TABLERO,
+          token: {
+            nombre: "PC de casa",
+            caduca: "2027-12-28T00:00:00Z",
+            ambitos: ["tablero.tareas:leer"],
+          },
+        });
+      }
+      return res;
+    };
+    const r = await correr(["tablero", "ver-informe"], l);
+    expect(r.codigo).toBe(1);
+    expect(r.err).toContain("no tiene el ámbito «tablero.informes:leer»");
+    expect(siguiente(r.err).trim()).toBe(`dys entrar ${DIRECCION}`);
   });
 });

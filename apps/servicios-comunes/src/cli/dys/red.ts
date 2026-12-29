@@ -175,9 +175,14 @@ export class Conexion {
     );
   }
 
-  /** Un token que no sirve se arregla entrando con otro; que la aplicación no lo admita, no. */
+  /** Un token que no sirve se arregla entrando con otro; que la aplicación no lo admita, una sesión de más o una operación que pide confirmación, no. */
   private paraEntrarSiToken(codigo: string): string[] {
-    return ["token_no_admitido", "token_persona_no_admitida"].includes(codigo)
+    return [
+      "token_no_admitido",
+      "token_persona_no_admitida",
+      "token_con_sesion",
+      "confirmacion_no_disponible",
+    ].includes(codigo)
       ? []
       : this.paraEntrar;
   }
@@ -214,6 +219,29 @@ const CASOS: Record<string, CasoToken> = {
   token_persona_no_admitida: () => [
     "Su persona ya no figura en la lista de las que pueden usar tokens.",
     ["Hable con la administración de la Lanzadera: con otro token no se arregla."],
+  ],
+  token_necesario: () => [
+    "La Lanzadera esperaba un token y esta petición no lo traía.",
+    [
+      "Repita la orden. Si sigue igual, entre otra vez: puede que el token guardado en este equipo se haya perdido.",
+    ],
+  ],
+  token_mal_formado: () => [
+    "Lo que se ha enviado no tiene la forma de un token, y la Lanzadera no lo acepta.",
+    [
+      "Puede que el que se guardó esté incompleto o dañado. Cree un token nuevo en la Lanzadera y entre con él.",
+    ],
+  ],
+  token_con_sesion: () => [
+    "La petición llevaba a la vez un token y una sesión del navegador (una cookie) y la Lanzadera no admite las dos.",
+    [
+      "dys nunca envía cookies: algo entre este equipo y la Lanzadera las está añadiendo, como un proxy o una extensión de la red.",
+      "Pruebe desde otra red o avise a quien opera la Lanzadera.",
+    ],
+  ],
+  confirmacion_no_disponible: () => [
+    "Esta operación pide su confirmación expresa y todavía no se puede dar con un token.",
+    ["Hágala desde el navegador, en la propia aplicación. Con dys, de momento, solo se consulta."],
   ],
   demasiados_intentos: (_c, _a, espera) => [
     `Demasiados intentos: la Lanzadera pide esperar ${espera} segundos.`,

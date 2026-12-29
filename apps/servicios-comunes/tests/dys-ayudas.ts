@@ -13,7 +13,7 @@ import { type Banco, PNG, type Quien } from "./tablero-ayudas.js";
 
 /*
  * Lo que comparten las pruebas de `dys`: una Lanzadera y su puerta de mentira (sirve `/api/token/yo`, rechaza toda
- * petición con cookie, quita `Authorization` y reenvía a cada aplicación lo que va bajo su base), el tablero real
+ * petición con cookie, quita `Authorization` y reenvía a cada aplicación lo que va bajo su base, con el pase del token), el tablero real
  * detrás de una de ellas y una aplicación inventada («fichas») cuyas órdenes `dys` no ha visto nunca.
  */
 
@@ -84,7 +84,19 @@ export function crearLanzadera(
   if (opciones.tablero) {
     const b = opciones.tablero;
     aplicaciones.set("/desarrollo", async (metodo, ruta) => {
-      const r = await b.pedir(opciones.quien ?? "admin", metodo as "GET", ruta);
+      // Como la Lanzadera: el pase es el del TOKEN de la persona, con los ámbitos que `/api/token/yo` dice que tiene
+      // en esta aplicación; no el pase de su sesión en la web.
+      const token = (yo.cuerpo as { token?: { nombre?: string; ambitos?: string[] } }).token;
+      const r = await b.pedirConToken(
+        opciones.quien ?? "admin",
+        {
+          id: 5,
+          nombre: token?.nombre ?? "Token de prueba",
+          ambitos: (token?.ambitos ?? []).filter((a) => a.startsWith("tablero.")),
+        },
+        metodo as "GET",
+        ruta,
+      );
       return new Response(r.rawPayload as unknown as BodyInit, {
         status: r.statusCode,
         headers: { "content-type": String(r.headers["content-type"] ?? "application/json") },

@@ -34,6 +34,8 @@ export type Actor = {
   nombre: string;
   /** Quien actúa de verdad cuando la persona está siendo suplantada. */
   actorReal?: { id: string; nombre: string };
+  /** El token personal con el que actúa la persona, si es el pase de un token: queda en el historial. */
+  asistente?: { id: number; nombre: string };
   /** Si puede hacer `accion` sobre las tareas de la aplicación `clave`. */
   puede(accion: Accion, clave: string): boolean;
   /** Si las tareas de la aplicación `clave` existen para él: si no, para él son un 404. */
@@ -75,6 +77,9 @@ export function actorDePersona(identidad: Identidad, aplicaciones: readonly Apli
     id: identidad.usuarioId,
     nombre: identidad.nombre,
     ...(identidad.suplantacion && { actorReal: identidad.suplantacion.actor }),
+    ...(identidad.token && {
+      asistente: { id: identidad.token.id, nombre: identidad.token.nombre },
+    }),
     tienePapel: identidad.adminGeneral || suyas.size > 0,
     adminGeneral: identidad.adminGeneral,
     esMaquina: false,

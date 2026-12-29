@@ -21,6 +21,7 @@ import Fastify, { type FastifyInstance, LogController } from "fastify";
 import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { RUTA_TOKEN } from "../shared/maquinas.js";
+import { registrarAmbitos } from "./ambitos.js";
 import { cargarCatalogos } from "./catalogos.js";
 import type { Config } from "./config.js";
 import { createDb, type Database } from "./db.js";
@@ -29,7 +30,7 @@ import { responderError } from "./errores.js";
 import { crearResolverIdentidad } from "./identidad.js";
 import { userContextFromIdentity } from "./logging-identidad.js";
 import { crearEntradaMaquina, type OpcionesMaquinas } from "./maquinas.js";
-import { registrarOrdenes } from "./ordenes.js";
+import { registrarOrdenes, TODAS_LAS_ORDENES } from "./ordenes.js";
 import { registrarCatalogos } from "./rutas-catalogo.js";
 import { registrarMe } from "./rutas-me.js";
 import { RUTA_FICHA, registrarTablero } from "./rutas-tareas.js";
@@ -150,13 +151,18 @@ export async function buildApp(
     alResolver: (request) => setTraceUser(userContextFromIdentity(request.identidad)),
   });
   app.addHook("onRequest", entradaMaquina.guardia);
-  // Un Bearer ya validado no lo envía un navegador desde otra web, y el token se pide con un secreto, sin sesión:
-  // el origen solo se comprueba a las personas.
+  // Un Bearer ya validado no lo envía un navegador desde otra web, y el token se pide con un secreto, sin sesión.
+  // Tampoco el pase de un token verificado, mientras la petición no traiga cookie (la puerta rechaza un token con
+  // sesión): con cookie, la regla de hoy. El origen solo se comprueba a las personas con su sesión.
   app.addHook("onRequest", async (request, reply) =>
-    request.maquina || (request.method === "POST" && request.routeOptions.url === RUTA_TOKEN)
+    request.maquina ||
+    (request.method === "POST" && request.routeOptions.url === RUTA_TOKEN) ||
+    (request.identidad?.token && request.headers.cookie === undefined)
       ? undefined
       : exigirMismoOrigen(request, reply),
   );
+  // Con el pase de un token: solo lo que su ámbito y su persona permiten, y antes de mirar ninguna tarea.
+  registrarAmbitos(app, TODAS_LAS_ORDENES);
   app.addHook("onRequest", async (request, reply) => {
     // La ficha de prueba es 403 con cualquier suplantación, también en «actuar» sin confirmar.
     if (request.identidad?.suplantacion && request.routeOptions.url === RUTA_FICHA) {
