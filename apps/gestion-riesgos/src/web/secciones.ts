@@ -49,6 +49,7 @@ const BIBLIOTECA_RIESGOS: Entrada = {
   nombre: "Biblioteca de riesgos",
   descripcion: "Catálogo maestro de riesgos de referencia para nuevos proyectos.",
   icono: "book",
+  ruta: "/biblioteca",
   restringida: true,
 };
 

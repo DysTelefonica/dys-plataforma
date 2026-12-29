@@ -82,10 +82,19 @@ export type Database = {
     estado: string | null;
     fechaestado: string | null;
     priorizacion: number | null;
+    fechamaterializado: Date | null;
     fecharetirado: Date | null;
+    fechacerrado: Date | null;
+    fechamitigacionaceptar: Date | null;
+    justificacionaceptacionriesgo: string | null;
+    fechajustificacionaceptacionriesgo: Date | null;
+    fechaaprobacionaceptacionporcalidad: Date | null;
+    fecharechazoaceptacionporcalidad: Date | null;
+    justificacionretiroriesgo: string | null;
     fechajustificacionretiroriesgo: Date | null;
     fechaaprobacionretiroporcalidad: Date | null;
     fecharechazoretiroporcalidad: Date | null;
+    requiereriesgodebiblioteca: string | null;
     codriesgobiblioteca: string | null;
     origen: string | null;
     hayerrorenriesgo: string | null;
@@ -138,10 +147,55 @@ export type Database = {
     idproyecto: number | null;
     idedicion: number | null;
     idriesgo: number | null;
+    fechaanexo: Date | null;
+    titulo: string | null;
+    nombrearchivo: string | null;
     evidenciaute: string | null;
     evidenciasuministrador: string | null;
     idaccionmitigacion: number | null;
     idaccioncontingencia: number | null;
+  };
+  "gestion_riesgos_legacy.tbbibliotecariesgos": {
+    idriesgotipo: number;
+    codigo: string | null;
+    tipo: string | null;
+    descripcion: string | null;
+    usuario: string | null;
+    fechaalta: Date | null;
+    fechamodificacion: Date | null;
+    familia: string | null;
+    activo: string | null;
+  };
+  "gestion_riesgos_legacy.tbriesgosmaterializaciones": {
+    id: number;
+    idproyecto: number;
+    codigoriesgo: string;
+    fecha: Date | null;
+    idedicion: number;
+    esmaterializacion: string;
+    idnc: number | null;
+    paranc: string | null;
+    fechadecison: Date | null;
+    estado: string | null;
+    idplancontingencia: number | null;
+  };
+  "gestion_riesgos_legacy.tbriesgosnc": {
+    id: number;
+    idriesgo: number | null;
+    idnc: number | null;
+    fecharegistro: Date | null;
+    paranc: string | null;
+    fechadecison: Date | null;
+  };
+  "gestion_riesgos_legacy.tbcambios": {
+    idcambio: number;
+    idproyecto: number;
+    edicioninicial: number | null;
+    edicionfinal: number;
+    riesgo: string | null;
+    nombrecampo: string | null;
+    descripcion: string | null;
+    fecharegistro: Date | null;
   };
   "gestion_riesgos_legacy.tbultimoproyecto": {
     idultimoproyecto: number;

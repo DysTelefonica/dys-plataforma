@@ -355,6 +355,10 @@ export function ArbolRiesgos({ me }: { me: Me }) {
   const rutaActual = encontrado.ruta;
   const incActual = esNodoIncompleto(nodoActual, publicada);
   const anexosActual = anexosDelNodo(nodoActual, data.totalAnexosProyecto);
+  const urlAnexosNodo =
+    nodoActual.tipo === "riesgo"
+      ? `/gestiones/${data.proyecto.idProyecto}/anexos?edicionId=${data.edicion.idEdicion}&riesgoId=${nodoActual.riesgo.idRiesgo}`
+      : `/gestiones/${data.proyecto.idProyecto}/anexos?edicionId=${data.edicion.idEdicion}`;
 
   const renderNodo = (nodo: Nodo) => {
     if (!coincideFiltro(nodo, busqueda, mostrarRetirados, filtroIncompletos, publicada)) {
@@ -495,9 +499,12 @@ export function ArbolRiesgos({ me }: { me: Me }) {
           >
             Exportar Excel
           </a>
-          <button type="button" className="btn" disabled title="Disponible en fase de edición">
+          <Link className="btn" to={urlAnexosNodo}>
             Anexos del nodo ({anexosActual})
-          </button>
+          </Link>
+          <Link className="btn" to={`/gestiones/${data.proyecto.idProyecto}/cambios`}>
+            Control de cambios
+          </Link>
           {me.rol !== "tecnico" && (
             <button type="button" className="btn" disabled title="Disponible en fase de edición">
               Datos del proyecto
@@ -755,6 +762,14 @@ export function ArbolRiesgos({ me }: { me: Me }) {
                       {incActual ? "Bloquea publicación" : "Listo para publicar"}
                     </span>
                   </div>
+                </div>
+                <div className="page-actions">
+                  <Link
+                    className="btn pri"
+                    to={`/gestiones/${data.proyecto.idProyecto}/riesgos/${nodoActual.riesgo.idRiesgo}`}
+                  >
+                    Abrir ficha completa
+                  </Link>
                 </div>
               </div>
 
