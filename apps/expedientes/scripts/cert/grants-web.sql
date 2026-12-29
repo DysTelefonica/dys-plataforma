@@ -21,7 +21,7 @@ GRANT INSERT ON expedientes.catalogo_respuestas_anteriores TO <rol_web>;
 GRANT SELECT, INSERT, UPDATE, DELETE ON expedientes.catalogo_cierres TO <rol_web>;
 
 -- Expedientes (`expedientes_legacy`): el expediente y sus tablas hijas.
-GRANT SELECT, INSERT, UPDATE, DELETE ON expedientes_legacy.tbexpedientes, expedientes_legacy.tbexpedientesresponsables, expedientes_legacy.tbexpedientesanualidades, expedientes_legacy.tbexpedientesmodificados, expedientes_legacy.tbexpedientessuministradores TO <rol_web>;
+GRANT SELECT, INSERT, UPDATE, DELETE ON expedientes_legacy.tbexpedientes, expedientes_legacy.tbexpedientesresponsables, expedientes_legacy.tbexpedientesrespcalidad, expedientes_legacy.tbexpedientesrespseguridad, expedientes_legacy.tbexpedientesanualidades, expedientes_legacy.tbexpedientesmodificados, expedientes_legacy.tbexpedientessuministradores TO <rol_web>;
 GRANT SELECT, INSERT, DELETE ON expedientes_legacy.tbexpedientescomerciales, expedientes_legacy.tbexpedientescpvs, expedientes_legacy.tbexpedienteslugaresejecucion, expedientes_legacy.tbexpedientespecal, expedientes_legacy.tbexpedientesracs, expedientes_legacy.tbexpedienteshitos, expedientes_legacy.tbexpedientesanexos TO <rol_web>;
 GRANT SELECT, DELETE ON expedientes_legacy.tbexpedientesconentidades TO <rol_web>;
 GRANT SELECT ON expedientes_legacy.tbjuridicas, expedientes_legacy.tbestados, expedientes_legacy.tbresponsablesporrol TO <rol_web>;

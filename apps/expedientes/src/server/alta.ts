@@ -38,7 +38,7 @@ import {
 } from "../shared/registrar.js";
 import { cargarCombos } from "./catalogo-combos.js";
 import type { Database } from "./db.js";
-import { sincronizarCabeceraPecal } from "./entidades-ficha.js";
+import { sincronizarCabeceraPecal, sincronizarRespDesdeCabecera } from "./entidades-ficha.js";
 import { errorDeConsulta } from "./expedientes.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { type PuertoAvisoCambioE2E, usuarioDeAviso } from "./notificar-e2e.js";
@@ -512,6 +512,15 @@ export function registrarAlta(
 
     if (idexpedientepadre !== null) await copiarColecciones(trx, idexpedientepadre, id);
     await sincronizarCabeceraPecal(trx, id);
+    const idRespCalidad = nulo(cuerpo.idresponsablecalidad);
+    const idRespSeguridad =
+      c.idresponsableseguridad == null ? null : Number(c.idresponsableseguridad);
+    if (idRespCalidad !== null && idRespCalidad > 0) {
+      await sincronizarRespDesdeCabecera(trx, id, "calidad", idRespCalidad);
+    }
+    if (idRespSeguridad !== null && idRespSeguridad > 0) {
+      await sincronizarRespDesdeCabecera(trx, id, "seguridad", idRespSeguridad);
+    }
 
     // El aviso de `Ordinal_AfterUpdate` (Form_FormExpedienteGeneral.cls:779-830): no bloquea y solo salta
     // al elegir un número en el combo; el que propone el alta se asigna por código, sin avisar.

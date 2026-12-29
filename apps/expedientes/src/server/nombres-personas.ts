@@ -26,3 +26,29 @@ export const nombreVisible = (id: string, alias: string): RawBuilder<string | nu
 
 export const NOMBRE_CALIDAD = nombreVisible("e.idresponsablecalidad", "uc");
 export const NOMBRE_SEGURIDAD = nombreVisible("e.idresponsableseguridad", "us");
+
+const cadenaResponsables = (
+  tabla: "tbexpedientesrespcalidad" | "tbexpedientesrespseguridad",
+  pk: "idexpedienterespcalidad" | "idexpedienterespseguridad",
+  fallback: RawBuilder<string | null>,
+): RawBuilder<string | null> =>
+  sql`coalesce((
+    SELECT string_agg(${nombreVisible("r.idusuario", "u")}, '|' ORDER BY (r.esprincipal = -1) DESC, r.${sql.id(pk)} ASC)
+    FROM ${sql.table(`expedientes_legacy.${tabla}`)} r
+    LEFT JOIN ${PERSONAS} u ON u.id = r.idusuario
+    WHERE r.idexpediente = e.idexpediente
+  ), ${fallback})`;
+
+/** Todos los responsables de calidad (principal primero, luego PK), unidos con «|»; sin filas, columna legacy. */
+export const CADENA_CALIDAD = cadenaResponsables(
+  "tbexpedientesrespcalidad",
+  "idexpedienterespcalidad",
+  NOMBRE_CALIDAD,
+);
+
+/** Todos los responsables de seguridad (principal primero, luego PK), unidos con «|»; sin filas, columna legacy. */
+export const CADENA_SEGURIDAD = cadenaResponsables(
+  "tbexpedientesrespseguridad",
+  "idexpedienterespseguridad",
+  NOMBRE_SEGURIDAD,
+);

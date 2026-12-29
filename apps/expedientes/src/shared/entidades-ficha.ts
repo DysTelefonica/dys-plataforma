@@ -64,6 +64,20 @@ export const altaResponsableSchema = z.strictObject({
 });
 export type AltaResponsable = z.infer<typeof altaResponsableSchema>;
 
+export const altaRespCalidadSeguridadSchema = z.strictObject({
+  idUsuario: idPositivo,
+  esPrincipal: z.boolean().optional(),
+  confirmarCambioPrincipal: z.boolean().optional(),
+});
+export type AltaRespCalidadSeguridad = z.infer<typeof altaRespCalidadSeguridadSchema>;
+
+export const promoverRespPrincipalSchema = z
+  .strictObject({
+    confirmarCambioPrincipal: z.boolean().optional(),
+  })
+  .optional();
+export type PromoverRespPrincipal = z.infer<typeof promoverRespPrincipalSchema>;
+
 export const editarResponsableSchema = z
   .strictObject({
     esPreventa: z.boolean().optional(),

@@ -94,6 +94,14 @@ const entidadVinculoSchema = z.object({
   nombre: z.string(),
 });
 
+export const responsableCalidadSeguridadSchema = z.object({
+  id: z.number().int(),
+  idUsuario: z.number().int(),
+  nombre: z.string(),
+  esPrincipal: z.boolean(),
+});
+export type ResponsableCalidadSeguridad = z.infer<typeof responsableCalidadSeguridadSchema>;
+
 export const fichaSchema = z.object({
   id: z.number().int(),
   codigo: z.string(),
@@ -116,6 +124,8 @@ export const fichaSchema = z.object({
         avisos: z.boolean(),
       }),
     ),
+    responsablesCalidad: z.array(responsableCalidadSeguridadSchema),
+    responsablesSeguridad: z.array(responsableCalidadSeguridadSchema),
     anualidades: z.array(
       z.object({
         anio: z.number().int().nullable(),
