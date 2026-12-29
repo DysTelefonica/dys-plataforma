@@ -31,7 +31,7 @@ const LIBRO_REGISTROS: LibroXlsx = {
   ],
 };
 
-function fechaHoyArchivo(ahora: Date): string {
+export function fechaHoyArchivo(ahora: Date): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" })
     .format(ahora)
     .replaceAll("-", "");

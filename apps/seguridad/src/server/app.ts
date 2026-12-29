@@ -22,6 +22,8 @@ import type { Database } from "./db.js";
 import { registrarExportaciones } from "./exportar.js";
 import { registrarFicha } from "./ficha.js";
 import { crearResolverIdentidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
+import { registrarInalcanzables } from "./inalcanzables.js";
+import { registrarRelaciones } from "./relaciones.js";
 
 const RUTA_SALUD = "/api/healthz";
 const SIN_ACCESO = "No tiene acceso a Seguridad. Pídalo a quien administra la Lanzadera.";
@@ -159,6 +161,8 @@ export async function buildApp(
   registrarFicha(app, db, almacen);
   registrarAnexos(app, db, almacen);
   registrarExportaciones(app, db);
+  registrarRelaciones(app, db, almacen);
+  registrarInalcanzables(app, db, almacen);
 
   if (web) {
     await app.register(fastifyStatic, { root: web });
