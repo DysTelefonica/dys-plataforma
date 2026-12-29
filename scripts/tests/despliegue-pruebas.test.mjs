@@ -60,6 +60,7 @@ test("aplicacionesAfectadas filtra por app y propaga cambios de paquetes solo a 
     "expedientes",
     "servicios-comunes",
     "no-conformidades",
+    "gestion-riesgos",
   ]);
 });
 
