@@ -513,7 +513,8 @@ button.nv {
     grid-template-columns: 1fr;
   }
   /* Con el selector de tema y la ayuda en la cabecera, se compacta el espacio para caber a 360 px. */
-  .top {
+  .top,
+  .top:has(.ayuda-wrap) {
     padding: 0 6px;
     gap: 4px;
   }
@@ -522,9 +523,10 @@ button.nv {
     height: 32px;
   }
   .top .cambio,
+  .top:has(.ayuda-wrap) .cambio,
   .top .me {
     padding: 4px 6px;
-    gap: 6px;
+    gap: 4px;
   }
   /* No caben todos: se quitan los que aún no hacen nada y la bombilla, que repite una entrada del menú. */
   .top > .search,
