@@ -86,8 +86,8 @@ a.btn {
   color: var(--pri-hover);
 }
 .btn.pri {
-  background: var(--pri);
-  border-color: var(--pri);
+  background: var(--pri-btn);
+  border-color: var(--pri-btn);
   color: #fff;
 }
 .btn.pri:hover {
@@ -121,8 +121,8 @@ a.btn {
 }
 .quien-mira {
   padding: 4px 18px;
-  background: #2b1a00;
-  color: #ffe08a;
+  background: var(--amb-t);
+  color: var(--amb);
   overflow-wrap: anywhere;
 }
 .top a {
@@ -178,7 +178,7 @@ a.btn {
   min-height: 40px;
   padding: 8px 10px;
   border-radius: 8px;
-  color: #23324f;
+  color: var(--ink);
   font: inherit;
   font-weight: 500;
   line-height: 1.25;
@@ -197,7 +197,7 @@ a.btn {
 .nv {
   background: none;
   border: 0;
-  color: #5b6985;
+  color: var(--muted);
   cursor: default;
 }
 .nv small {
@@ -409,7 +409,7 @@ a.btn {
   vertical-align: top;
 }
 .resultados tbody tr:hover {
-  background: #fafcff;
+  background: var(--bg-alt);
 }
 .codigo {
   font-weight: 700;
@@ -446,8 +446,8 @@ a.btn {
   border-color: var(--blu-b);
 }
 .b-gry {
-  background: #eceff5;
-  color: #38465f;
+  background: var(--bg-alt);
+  color: var(--muted);
   border-color: var(--line);
 }
 .pie {
@@ -750,7 +750,7 @@ div.note {
   gap: 16px 28px;
   padding: 16px;
   border-left: 4px solid var(--pri);
-  background: #f8faff;
+  background: var(--bg-alt);
 }
 .detalle h3,
 .panel > h2 {
@@ -801,7 +801,7 @@ td.con-detalle {
   margin-left: auto;
   padding: 1px 8px;
   border-radius: 999px;
-  background: var(--red);
+  background: var(--dng);
   color: #fff;
   font-size: 12px;
   white-space: nowrap;
@@ -901,8 +901,8 @@ a.tarjeta:hover {
   width: 42px;
   height: 42px;
   border-radius: 8px;
-  background: #e6effd;
-  color: var(--pri);
+  background: var(--blu-t);
+  color: var(--blu);
 }
 .tarjeta .tx {
   flex: 1 1 0;
@@ -920,14 +920,14 @@ a.tarjeta:hover {
   font-weight: 700;
 }
 .tarjeta[aria-disabled="true"] {
-  border: 1px dashed #8a96ab;
-  background: #eceff7;
+  border: 1px dashed var(--line-alta);
+  background: var(--bg-alt);
   box-shadow: none;
-  color: #4a5873;
+  color: var(--muted);
   cursor: default;
 }
 .tarjeta[aria-disabled="true"] .recuadro {
-  background: #e0e4ee;
+  background: var(--line);
   color: inherit;
 }
 .cuantos {
@@ -996,7 +996,7 @@ a.tarjeta:hover {
 /* Lo que se ve, pero no se cambia aquí: legible y sin parecer un campo libre. */
 .fld :disabled {
   border-style: dashed;
-  background: #eceff5;
+  background: var(--bg-alt);
   color: var(--ink);
   opacity: 1;
 }
@@ -1154,5 +1154,12 @@ html:has(.barra) {
   }
   .indicador .btn {
     justify-self: stretch;
+  }
+}
+@media (max-width: 480px) {
+  /* Evita el desborde de 3 px a 390 px cuando conviven el selector de aplicaciones, ayuda, tema y campana. */
+  .top {
+    padding: 0 8px;
+    gap: 4px;
   }
 }
