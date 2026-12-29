@@ -161,6 +161,37 @@ export const CASOS: readonly CasoUat[] = [
     criterio: "Buscador en modo oscuro y en pantalla móvil (390 px) sin desbordamiento horizontal.",
   },
   {
+    id: "FI01",
+    titulo:
+      "Ficha tipada desde vista rápida en Opción A (anexos a la izquierda, datos a la derecha)",
+    criterio:
+      "Ficha tipada desde vista rápida del buscador en Opción A con panel de anexos/contexto a la izquierda y campos tipados a la derecha.",
+  },
+  {
+    id: "FI02",
+    titulo:
+      "Descarga de adjunto con distintivo «Cifrado» y respuesta controlada si falta el fichero",
+    criterio:
+      "Descarga de adjunto con distintivo «Cifrado» y respuesta controlada cuando falta el fichero en almacén.",
+  },
+  {
+    id: "FI03",
+    titulo: "Navegación bidireccional entre registros relacionados desde la ficha",
+    criterio:
+      "Navegación bidireccional entre registros relacionados desde el panel lateral de la ficha.",
+  },
+  {
+    id: "FI04",
+    titulo: "Descarga de documentación de ayuda contextual del tipo desde la ficha",
+    criterio: "Descarga de documentación de ayuda contextual del tipo desde la ficha.",
+  },
+  {
+    id: "FI05",
+    titulo: "Ficha tipada en modo oscuro y en pantalla móvil (390 px)",
+    criterio:
+      "Ficha tipada en modo oscuro y en pantalla móvil (390 px) sin desbordamiento horizontal.",
+  },
+  {
     id: "CA01",
     titulo: "Captura de ayuda de la pantalla Inicio",
     criterio: "Genera la captura inicio.webp para el catálogo de ayuda.",

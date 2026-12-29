@@ -1,8 +1,9 @@
 import { execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdirSync, openSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { crearGlobalSetup } from "@dys/pruebas-pg/global-setup";
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
@@ -55,8 +56,12 @@ async function comoLaWeb(databaseUrl: string): Promise<string> {
   return url.href;
 }
 
-/** Starts the compiled production server with ephemeral JWKS and optional database connection. */
-async function conServidor(databaseUrl: string, usar: (app: App) => Promise<void>): Promise<void> {
+/** Starts the compiled production server with ephemeral JWKS and optional database/storage. */
+async function conServidor(
+  databaseUrl: string,
+  raizAnexos: string,
+  usar: (app: App) => Promise<void>,
+): Promise<void> {
   mkdirSync(EVIDENCIAS, { recursive: true });
   const claves = await crearClaves();
   const puerto = await puertoLibre();
@@ -72,6 +77,7 @@ async function conServidor(databaseUrl: string, usar: (app: App) => Promise<void
       APP_DESPLIEGUE: DESPLIEGUE_UAT,
       LANZADERA_JWKS: JSON.stringify(claves.jwks),
       DATABASE_URL: conexion,
+      ANEXOS_FS_RAIZ: raizAnexos,
     },
     stdio: ["ignore", registro, registro],
   });
@@ -128,6 +134,35 @@ async function conBase(usar: (databaseUrl: string) => Promise<void>): Promise<vo
   }
 }
 
+/** Creates a disposable attachment storage root with synthetic PDFs for DB-backed UAT specs. */
+async function conAnexosUat(usar: (raizAnexos: string) => Promise<void>): Promise<void> {
+  const raiz = mkdtempSync(join(tmpdir(), "seguridad-anexos-uat-"));
+  try {
+    const pdfSintetico = (etiqueta: string): Buffer =>
+      Buffer.from(`%PDF-1.4\n% Documento sintetico UAT: ${etiqueta}\n%%EOF\n`, "utf8");
+
+    // Intentionally omit `21_00004.pdf` so missing-attachment 404 behavior can be verified cleanly.
+    writeFileSync(join(raiz, "01_00001.pdf"), pdfSintetico("01_00001"));
+    writeFileSync(join(raiz, "05_00002.pdf"), pdfSintetico("05_00002"));
+    writeFileSync(join(raiz, "13_00003.pdf"), pdfSintetico("13_00003"));
+
+    const carpetaAyuda = join(raiz, "documentos de ayuda");
+    mkdirSync(carpetaAyuda, { recursive: true });
+    writeFileSync(
+      join(carpetaAyuda, "manual-seguridad-prueba.pdf"),
+      pdfSintetico("manual-seguridad-prueba"),
+    );
+    writeFileSync(
+      join(carpetaAyuda, "guia-correspondencia-prueba.pdf"),
+      pdfSintetico("guia-correspondencia-prueba"),
+    );
+
+    await usar(raiz);
+  } finally {
+    rmSync(raiz, { recursive: true, force: true });
+  }
+}
+
 type Abrir = (pase: DatosPase | "sin pase") => Promise<Puerta>;
 
 async function conPuertas(servidor: App, usar: (abrir: Abrir) => Promise<void>): Promise<void> {
@@ -150,7 +185,7 @@ async function conPuertas(servidor: App, usar: (abrir: Abrir) => Promise<void>):
 export const test = base.extend<{ abrir: Abrir }, { servidor: App }>({
   servidor: [
     // biome-ignore lint/correctness/noEmptyPattern: Playwright requires destructuring the first argument.
-    ({}, usar) => conServidor("", usar),
+    ({}, usar) => conServidor("", "", usar),
     { scope: "worker" },
   ],
   abrir: ({ servidor }, usar) => conPuertas(servidor, usar),
@@ -159,7 +194,8 @@ export const test = base.extend<{ abrir: Abrir }, { servidor: App }>({
 export const testConBase = base.extend<{ abrir: Abrir }, { servidorConBase: App }>({
   servidorConBase: [
     // biome-ignore lint/correctness/noEmptyPattern: Playwright requires destructuring the first argument.
-    ({}, usar) => conBase((url) => conServidor(url, usar)),
+    ({}, usar) =>
+      conBase((url) => conAnexosUat((raizAnexos) => conServidor(url, raizAnexos, usar))),
     { scope: "worker", timeout: 120_000 },
   ],
   abrir: ({ servidorConBase }, usar) => conPuertas(servidorConBase, usar),
