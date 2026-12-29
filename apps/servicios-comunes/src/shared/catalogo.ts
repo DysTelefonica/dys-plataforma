@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sinInvisibles } from "./tablero.js";
 
 /**
  * Catálogo de funciones de una aplicación (`catalogo/<app>.json`): lo que ve la persona usuaria y nada más. Se genera
@@ -76,6 +77,7 @@ export const guardarRespuestaSchema = z.strictObject({
     .max(COMENTARIO_MAX)
     // Sin caracteres de control (PostgreSQL rechaza el NUL); es multilínea: valen tabulador y saltos de línea.
     .refine((c) => !/[^\P{Cc}\t\n\r]/u.test(c))
+    .refine(sinInvisibles)
     .default(""),
 });
 
