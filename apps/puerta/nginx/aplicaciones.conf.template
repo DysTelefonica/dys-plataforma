@@ -6,6 +6,7 @@ map $ruta $aplicacion {
   default "";
   "~^/expedientes(/|$)" expedientes;
   "~^/nc(/|$)" nc;
+  "~^/seguridad(/|$)" seguridad;
   "~^/desarrollo(/|$)" servicios-comunes;
 }
 
@@ -14,6 +15,7 @@ map $aplicacion $destino {
   default "";
   expedientes "${PUERTA_EXPEDIENTES}";
   nc "${PUERTA_NO_CONFORMIDADES}";
+  seguridad "${PUERTA_SEGURIDAD}";
   servicios-comunes "${PUERTA_SERVICIOS_COMUNES}";
 }
 
