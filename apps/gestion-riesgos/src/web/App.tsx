@@ -2,12 +2,15 @@ import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router";
 import { SUPLANTACION } from "../shared/me";
+import { ArbolRiesgos } from "./ArbolRiesgos";
 import { ErrorApi, fetchMe } from "./api";
 import { Banner } from "./Banner";
+import { BuscadorGestiones } from "./BuscadorGestiones";
 import { Cabecera } from "./Cabecera";
 import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
 import { SesionCaducada } from "./SesionCaducada";
+import { UltimoProyecto } from "./UltimoProyecto";
 
 const PaginaAyuda = lazy(() =>
   import("./PaginaAyuda").then((modulo) => ({ default: modulo.PaginaAyuda })),
@@ -29,7 +32,11 @@ export function App() {
         <div className="shell">
           <Menu me={me} />
           <main id="main">
+            {caducada && <SesionCaducada />}
             <Routes>
+              <Route path="/gestiones" element={<BuscadorGestiones />} />
+              <Route path="/gestiones/:id/arbol" element={<ArbolRiesgos me={me} />} />
+              <Route path="/ultimo-proyecto" element={<UltimoProyecto />} />
               <Route
                 path="/ayuda"
                 element={
@@ -38,15 +45,7 @@ export function App() {
                   </Suspense>
                 }
               />
-              <Route
-                path="*"
-                element={
-                  <>
-                    {caducada && <SesionCaducada />}
-                    <Inicio me={me} />
-                  </>
-                }
-              />
+              <Route path="*" element={<Inicio me={me} />} />
             </Routes>
           </main>
         </div>
