@@ -489,3 +489,103 @@ test(titulo("IU21"), async ({ page }) => {
   }
   expect(peticiones).toBe(0);
 });
+
+const LISTAS_ACTIVAS = [
+  {
+    id: 2,
+    nombre: "A punto de recepcionar",
+    descripcion:
+      "Contratos y basados cuyo fin de contrato entra en el plazo de aviso. Prepara la recepción.",
+  },
+  {
+    id: 3,
+    nombre: "Algún hito a punto de recepcionar",
+    descripcion:
+      "Expedientes con un hito dentro del plazo de aviso. Confirma entrega y documentación.",
+  },
+  {
+    id: 4,
+    nombre: "Adjudicados sin contrato",
+    descripcion: "Adjudicados sin fechas de contrato ni garantía. Completa los datos del contrato.",
+  },
+  {
+    id: 5,
+    nombre: "Adjudicados TSOL sin CodS4H",
+    descripcion: "Adjudicados de TSOL a los que falta el código S4H.",
+  },
+  {
+    id: 6,
+    nombre: "En fase de oferta por mucho tiempo",
+    descripcion:
+      "Ofertas sin decidir desde hace 45 días o más (ni adjudicadas, perdidas ni desestimadas).",
+  },
+] as const;
+
+test(titulo("IU22"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Panel de Expedientes" })).toBeVisible();
+  await expect(page.locator("ul.wls > li")).toHaveCount(5);
+
+  const menu = page.getByRole("navigation", { name: "Menú principal de Expedientes" });
+  const enlaceTareas = menu.getByRole("link", { name: /^Tareas/ });
+  const insignia = enlaceTareas.locator(".nb.num");
+  await expect(insignia).toBeVisible();
+
+  const recuentos = (await page.locator("ul.wls .wc .num").allTextContents()).map((t) =>
+    Number(t.trim()),
+  );
+  const sumaTarjetas = recuentos.reduce((a, b) => a + b, 0);
+  expect(sumaTarjetas).toBeGreaterThan(0);
+
+  await expect(insignia).toHaveText(`${sumaTarjetas} tareas pendientes`);
+  await expect(page.locator(".ph-sub b.num").first()).toHaveText(String(sumaTarjetas));
+
+  const respuestaApi = await page.request.get("/api/tareas");
+  expect(respuestaApi.status()).toBe(200);
+  const datosApi = (await respuestaApi.json()) as { tareas: { recuento: number }[] };
+  const sumaApi = datosApi.tareas.reduce((a, t) => a + t.recuento, 0);
+  expect(sumaApi).toBe(sumaTarjetas);
+  await foto(page, "IU22", "contador-en-panel");
+
+  await page.goto("/expedientes");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Búsqueda de expedientes" }),
+  ).toBeVisible();
+  await expect(insignia).toBeVisible();
+  await expect(insignia).toHaveText(`${sumaTarjetas} tareas pendientes`);
+  await enlaceTareas.click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Panel de Expedientes" })).toBeVisible();
+  await foto(page, "IU22", "navegacion-desde-menu");
+});
+
+test(titulo("IU23"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Panel de Expedientes" })).toBeVisible();
+
+  const seccion = page.getByRole("region", { name: "Listas de trabajo" });
+  const tarjetas = seccion.locator("ul.wls > li > a.wl");
+  await expect(tarjetas).toHaveCount(5);
+
+  for (const lista of LISTAS_ACTIVAS) {
+    const tarjeta = seccion.locator(`a.wl[href="/bandeja?tarea=${lista.id}"]`);
+    await expect(tarjeta).toBeVisible();
+    await expect(tarjeta.locator(".wn")).toHaveText(lista.nombre);
+    await expect(tarjeta.locator(".wd")).toHaveText(lista.descripcion);
+    await expect(tarjeta).toContainText("Abrir bandeja filtrada");
+    const recuento = Number((await tarjeta.locator(".wc .num").textContent())?.trim());
+    expect(recuento).toBeGreaterThan(0);
+  }
+
+  await expect(seccion).not.toContainText("Estado desconocido");
+  await expect(seccion.locator('a[href="/bandeja?tarea=1"]')).toHaveCount(0);
+  await foto(page, "IU23", "cinco-listas-en-panel");
+
+  await seccion.locator('a.wl[href="/bandeja?tarea=2"]').click();
+  await expect(page).toHaveURL(/\/bandeja\?tarea=2$/);
+  await page.getByRole("button", { name: /^Filtros/ }).click();
+  await expect(page.getByLabel("Lista de trabajo")).toHaveValue("2");
+  await foto(page, "IU23", "bandeja-filtrada-desde-panel");
+});

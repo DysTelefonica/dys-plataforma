@@ -1337,3 +1337,71 @@ test(titulo("GU57"), async ({ page }) => {
   }
   await foto(page, "GU57", "tras-recargar", { alto: 1300 });
 });
+
+// ---- Búsqueda por nombre en los nueve catálogos (GU58-GU66) ----
+
+/** Comprueba el filtro «Buscar por nombre» de un catálogo: coincidencia, sin coincidencias y «Limpiar». */
+async function probarBusquedaCatalogo(
+  page: Page,
+  idCaso: string,
+  clave: keyof typeof CLAVE_DE_TITULO,
+) {
+  await iniciarSesion(page, "tramitadora");
+  await abrir(page, clave);
+  const antes = await registros(page);
+  expect(antes).toBeGreaterThan(2);
+  await expect(fila(page, "UAT cat otro")).toBeVisible();
+  await expect(fila(page, "UAT cat sin cambios")).toBeVisible();
+
+  const campo = page.getByLabel("Buscar por nombre");
+  const botonBuscar = page.getByRole("button", { name: "Buscar", exact: true });
+  const botonLimpiar = page.getByRole("button", { name: "Limpiar", exact: true });
+  await expect(botonLimpiar).toBeDisabled();
+
+  await campo.fill("cat otro");
+  await botonBuscar.click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("cat otro");
+  await expect(page.locator(".ph-sub")).toContainText(/^1 registro\b/);
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await expect(fila(page, "UAT cat otro")).toBeVisible();
+  await expect(fila(page, "UAT cat sin cambios")).toHaveCount(0);
+  await expect(botonLimpiar).toBeEnabled();
+  await foto(page, idCaso, "filtrado-por-nombre");
+
+  await campo.fill("zzz-sin-coincidencia-uat");
+  await campo.press("Enter");
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get("q"))
+    .toBe("zzz-sin-coincidencia-uat");
+  await expect(page.locator(".ph-sub")).toContainText(/^0 registros\b/);
+  await expect(page.locator("tbody")).toContainText(
+    "Ningún registro contiene «zzz-sin-coincidencia-uat».",
+  );
+  await foto(page, idCaso, "sin-coincidencias");
+
+  await botonLimpiar.click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBeNull();
+  await expect(campo).toHaveValue("");
+  await expect(botonLimpiar).toBeDisabled();
+  await expect.poll(async () => await registros(page)).toBe(antes);
+  await expect(fila(page, "UAT cat otro")).toBeVisible();
+  await expect(fila(page, "UAT cat sin cambios")).toBeVisible();
+}
+
+const BUSQUEDAS_CATALOGO: readonly { id: string; clave: keyof typeof CLAVE_DE_TITULO }[] = [
+  { id: "GU58", clave: "comerciales" },
+  { id: "GU59", clave: "cpv" },
+  { id: "GU60", clave: "ejercitos" },
+  { id: "GU61", clave: "lugares" },
+  { id: "GU62", clave: "oficinas" },
+  { id: "GU63", clave: "organos" },
+  { id: "GU64", clave: "pecal" },
+  { id: "GU65", clave: "racs" },
+  { id: "GU66", clave: "grados" },
+];
+
+for (const { id, clave } of BUSQUEDAS_CATALOGO) {
+  test(titulo(id), async ({ page }) => {
+    await probarBusquedaCatalogo(page, id, clave);
+  });
+}
