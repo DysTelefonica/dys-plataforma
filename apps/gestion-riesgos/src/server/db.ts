@@ -51,8 +51,19 @@ export type Database = {
     comentarios: string | null;
     nombrearchivoinforme: string | null;
     fechamaxproximapublicacion: Date | null;
+    fechapreparadaparapublicar: Date | null;
+    usuarioproponepublicar: string | null;
+    propuestarechazadaporcalidadfecha: Date | null;
+    propuestarechazadaporcalidadmotivo: string | null;
+    usuariocalidadrechazapropuesta: string | null;
+    notascalidadparapublicar: string | null;
     fechaultimocambio: Date | null;
     usuarioultimocambio: string | null;
+  };
+  "gestion_riesgos_legacy.tbexplicacioncarencias": {
+    id: number;
+    apartado: string | null;
+    explicacion: string | null;
   };
   "gestion_riesgos_legacy.tbproyectosedicionessuministradores": {
     id: number;

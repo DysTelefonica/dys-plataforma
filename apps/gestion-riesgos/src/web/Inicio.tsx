@@ -1,5 +1,8 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import type { Me } from "../shared/me";
+import type { TareasResumen } from "../shared/tareas";
+import { fetchTareasResumen } from "./api";
 import { Icon } from "./Icon";
 import {
   ACTIVIDAD_INMEDIATA,
@@ -8,7 +11,34 @@ import {
   GOBIERNO_REFERENCIA,
 } from "./secciones";
 
-function Tarjeta({ entrada: e }: { entrada: Entrada }) {
+function EstadoTareas({ resumen }: { resumen: TareasResumen }) {
+  if (resumen.total === 0) {
+    return (
+      <span className="tarjeta-estado">
+        <span className="gr-badge ok">Al día</span>
+      </span>
+    );
+  }
+  const etiquetaTotal = resumen.total === 1 ? "1 pendiente" : `${resumen.total} pendientes`;
+  return (
+    <span className="tarjeta-estado">
+      <span className={`gr-badge ${resumen.urgentes > 0 ? "err" : "warn"}`}>{etiquetaTotal}</span>
+      {resumen.urgentes > 0 && (
+        <span className="gr-badge err">
+          {resumen.urgentes === 1 ? "1 urgente" : `${resumen.urgentes} urgentes`}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function Tarjeta({
+  entrada: e,
+  resumenTareas,
+}: {
+  entrada: Entrada;
+  resumenTareas?: TareasResumen;
+}) {
   const contenido = (
     <>
       <span className="recuadro">
@@ -17,6 +47,7 @@ function Tarjeta({ entrada: e }: { entrada: Entrada }) {
       <span className="tx">
         <b>{e.nombre}</b>
         <span className="sub">{e.descripcion}</span>
+        {e.ruta === "/tareas" && resumenTareas && <EstadoTareas resumen={resumenTareas} />}
         {!e.ruta && <small>Próximamente</small>}
       </span>
     </>
@@ -37,11 +68,13 @@ function Area({
   id,
   titulo,
   entradas,
+  resumenTareas,
 }: {
   me: Me;
   id: string;
   titulo: string;
   entradas: readonly Entrada[];
+  resumenTareas?: TareasResumen;
 }) {
   const visibles = entradas.filter((e) => me.rol !== "tecnico" || !e.restringida);
   if (visibles.length === 0) return null;
@@ -51,7 +84,7 @@ function Area({
       <ul className="tarjetas">
         {visibles.map((e) => (
           <li key={e.nombre} className={e.destacada ? "doble" : undefined}>
-            <Tarjeta entrada={e} />
+            <Tarjeta entrada={e} resumenTareas={resumenTareas} />
           </li>
         ))}
       </ul>
@@ -61,10 +94,22 @@ function Area({
 
 /** Entry screen (Direction A): grouped card grid by operational area. */
 export function Inicio({ me }: { me: Me }) {
+  const { data: resumenTareas } = useQuery({
+    queryKey: ["tareas-resumen", me.rol],
+    queryFn: ({ signal }) => fetchTareasResumen(signal),
+    retry: false,
+  });
+
   return (
     <>
       <h1>Inicio</h1>
-      <Area me={me} id="actividad" titulo="Actividad inmediata" entradas={ACTIVIDAD_INMEDIATA} />
+      <Area
+        me={me}
+        id="actividad"
+        titulo="Actividad inmediata"
+        entradas={ACTIVIDAD_INMEDIATA}
+        resumenTareas={resumenTareas}
+      />
       <Area
         me={me}
         id="gestiones"

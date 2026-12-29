@@ -1,0 +1,18 @@
+[
+  {
+    "id": "TA01",
+    "area": "Tareas pendientes",
+    "audiencia": "usuario",
+    "titulo": "Bandeja de tareas pendientes para Calidad y tarjeta viva en Inicio",
+    "criterio": "DADA una persona de Calidad en Inicio y /tareas, CUANDO consulta la tarjeta destacada y la bandeja de tareas pendientes, ENTONCES visualiza el resumen en tiempo real, el selector de ámbito (Mis proyectos / Todos los proyectos), las 7 categorías con sus filtros y enlaces directos al árbol y a la ficha de riesgo.",
+    "ref": "src/web/TareasPendientes.tsx, src/web/Inicio.tsx, src/web/Menu.tsx"
+  },
+  {
+    "id": "TA02",
+    "area": "Tareas pendientes",
+    "audiencia": "usuario",
+    "titulo": "Bandeja de tareas pendientes para Técnico con sus 4 categorías",
+    "criterio": "DADA una persona con perfil Técnico en /tareas, CUANDO consulta su bandeja, ENTONCES visualiza únicamente sus 4 categorías de tareas pendientes con enlaces directos al árbol y a la ficha de riesgo, sin selector global de ámbito.",
+    "ref": "src/web/TareasPendientes.tsx"
+  }
+]

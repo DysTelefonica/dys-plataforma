@@ -14,6 +14,7 @@ import { FichaRiesgo } from "./FichaRiesgo";
 import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
 import { SesionCaducada } from "./SesionCaducada";
+import { TareasPendientes } from "./TareasPendientes";
 import { UltimoProyecto } from "./UltimoProyecto";
 
 const SIN_PERMISO = (
@@ -48,6 +49,7 @@ export function App() {
           <main id="main">
             {caducada && <SesionCaducada />}
             <Routes>
+              <Route path="/tareas" element={<TareasPendientes me={me} />} />
               <Route path="/gestiones" element={<BuscadorGestiones />} />
               <Route path="/gestiones/:id/arbol" element={<ArbolRiesgos me={me} />} />
               <Route path="/gestiones/:id/riesgos/:riesgoId" element={<FichaRiesgo />} />
