@@ -3,6 +3,8 @@ import { Campana, type PropsCampana } from "./Campana";
 import { type Enlace, enlaceHtml } from "./enlace";
 import { TRAZOS_COMUNES, Trazo } from "./Icon";
 import { iniciales } from "./iniciales";
+import { LogoTelefonica } from "./LogoTelefonica";
+import { SelectorTema } from "./SelectorTema";
 
 export type PropsCabecera = {
   /** Dirección del enlace de la marca. */
@@ -21,6 +23,8 @@ export type PropsCabecera = {
   centro?: ReactNode;
   /** Botones propios de la aplicación, antes de la campana. */
   acciones?: ReactNode;
+  /** Si es `true`, muestra el selector de tema en la cabecera. Por defecto `false` (aplicaciones aún sin modo oscuro). */
+  modoOscuro?: boolean;
   avisos: PropsCampana;
   persona: { nombre: string; detalle: string };
   /** Sin esta función no hay botón de cambiar contraseña. */
@@ -42,6 +46,7 @@ export function Cabecera({
   enlace = enlaceHtml,
   centro,
   acciones,
+  modoOscuro = false,
   avisos,
   persona,
   onCambiarContrasena,
@@ -51,6 +56,10 @@ export function Cabecera({
 }: PropsCabecera) {
   return (
     <header className="top">
+      <span className="top-marca">
+        <LogoTelefonica decorativo />
+      </span>
+      <span className="top-sep" aria-hidden="true" />
       {selector ??
         enlace({
           destino: inicio,
@@ -66,6 +75,7 @@ export function Cabecera({
       {centro}
       <span className="grow" />
       {acciones}
+      {modoOscuro && <SelectorTema />}
       <Campana {...avisos} />
       <div className="me">
         <span className="av" aria-hidden="true">

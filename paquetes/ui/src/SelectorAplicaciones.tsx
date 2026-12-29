@@ -1,5 +1,6 @@
 import { type FocusEvent, useEffect, useRef, useState } from "react";
-import { iconoDe, TRAZOS_COMUNES, Trazo } from "./Icon";
+import { TRAZOS_COMUNES, Trazo } from "./Icon";
+import { IconoAplicacion } from "./IconoAplicacion";
 import type { AplicacionMarco } from "./marco";
 
 export type PropsSelectorAplicaciones = {
@@ -25,7 +26,7 @@ export function PanelAplicaciones({
   return (
     <section className="apps-panel" id="panel-aplicaciones" aria-label="Aplicaciones">
       <a className="apps-item" href="/" onClick={onElegir}>
-        <Trazo d={TRAZOS_COMUNES.home} />
+        <IconoAplicacion clave="lanzadera" />
         <span>Inicio de la Lanzadera</span>
       </a>
       {aplicaciones.length > 0 && (
@@ -35,7 +36,7 @@ export function PanelAplicaciones({
           </p>
           <ul aria-labelledby="apps-titulo">
             {aplicaciones.map((app) => {
-              const icono = <Trazo d={TRAZOS_COMUNES[iconoDe(app.clave)]} />;
+              const icono = <IconoAplicacion clave={app.clave} />;
               if (!app.url) {
                 return (
                   <li key={app.clave}>
@@ -120,7 +121,7 @@ export function SelectorAplicaciones({ nombre, clave, aplicaciones }: PropsSelec
         onClick={() => setAbierto((a) => !a)}
       >
         <span className="logo">
-          <Trazo d={TRAZOS_COMUNES[iconoDe(clave ?? "")]} />
+          <IconoAplicacion clave={clave ?? "lanzadera"} />
         </span>
         <span className="sr">Cambiar de aplicación. Está en </span>
         {nombre}
