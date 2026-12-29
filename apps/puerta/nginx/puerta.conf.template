@@ -210,6 +210,7 @@ server {
   location @letra_sin_instalar {
     set $motivo letra_sin_instalar;
     add_header Cache-Control no-store always;
+    include /etc/nginx/puerta/seguridad-cabeceras.conf;
     return 404;
   }
 
@@ -276,7 +277,6 @@ server {
   location @entrar {
     set $motivo sin_sesion;
     default_type "application/json; charset=utf-8";
-    add_header Cache-Control no-store always;
     if ($es_navegacion) {
       return 302 /?volver=$request_uri;
     }
@@ -286,7 +286,6 @@ server {
   location @prohibido {
     set $motivo sin_acceso;
     default_type "application/json; charset=utf-8";
-    add_header Cache-Control no-store always;
     if ($es_navegacion) {
       rewrite ^ /-/sin-acceso last;
     }
@@ -296,14 +295,12 @@ server {
   location = /-/sin-acceso {
     internal;
     default_type "text/html; charset=utf-8";
-    add_header Cache-Control no-store always;
     return 403 '<!doctype html><html lang="es"><title>Sin acceso</title><h1>No tiene acceso a esta aplicación</h1><p><a href="/">Volver a la Lanzadera</a></p></html>';
   }
 
   location @sin_respuesta {
     set $motivo lanzadera_caida;
     default_type "application/json; charset=utf-8";
-    add_header Cache-Control no-store always;
     return 503 '{"error":"La Lanzadera no responde. Inténtelo de nuevo en unos minutos."}';
   }
 }
