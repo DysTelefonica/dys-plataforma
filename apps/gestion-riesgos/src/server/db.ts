@@ -13,10 +13,41 @@ export type Database = {
     ruta: string;
     correlacion: string;
   };
+  "lanzadera_legacy.tbusuariosaplicaciones": {
+    id: number;
+    nombre: string | null;
+    correousuario: string;
+  };
+  "expedientes_legacy.tbexpedientes": {
+    idexpediente: number;
+    codexp: string | null;
+    titulo: string | null;
+    fechainiciocontrato: Date | null;
+    fechafincontrato: Date | null;
+    idresponsablecalidad: number | null;
+  };
+  "expedientes_legacy.tbexpedientesjuridicas": {
+    idexpedientejuridica: number;
+    idexpediente: number | null;
+    idjuridica: number | null;
+    contratistaprincipal: string | null;
+  };
+  "expedientes_legacy.tbjuridicas": {
+    idjuridica: number;
+    juridica: string;
+  };
+  "expedientes_legacy.tbsuministradores": {
+    idsuministrador: number;
+    nombre: string | null;
+    cif: string;
+  };
   "expedientes_legacy.tbexpedientesresponsables": {
     idexpedienteresponsable: number;
     idexpediente: number;
     idusuario: number;
+    correosiempre: string | null;
+    esjefeproyecto: string | null;
+    espreventa: string | null;
   };
   "gestion_riesgos_legacy.tbproyectos": {
     idproyecto: number;
@@ -31,10 +62,12 @@ export type Database = {
     revisado: string | null;
     aprobado: string | null;
     codigodocumento: string | null;
+    parainformeavisos: string | null;
     fechafirmacontrato: string | null;
     nombreusuariocalidad: string | null;
     enute: string | null;
     fechamaxproximapublicacion: Date | null;
+    correorac: string | null;
     cadenanombreautorizados: string | null;
     nombreparanodo: string | null;
   };
@@ -110,6 +143,19 @@ export type Database = {
     origen: string | null;
     hayerrorenriesgo: string | null;
     idriesgoprincipal: number | null;
+  };
+  "gestion_riesgos_legacy.tbriesgosaintegrar": {
+    idriesgoext: number;
+    codriesgo: string | null;
+    idriesgo: number | null;
+    origen: string | null;
+    idedicion: number | null;
+    descripcion: string | null;
+    causaraiz: string | null;
+    fechadetectado: Date | null;
+    motivonointegrado: string | null;
+    trasladar: string | null;
+    codriesgobiblioteca: string | null;
   };
   "gestion_riesgos_legacy.tbriesgosplanmitigacionppal": {
     idmitigacion: number;
