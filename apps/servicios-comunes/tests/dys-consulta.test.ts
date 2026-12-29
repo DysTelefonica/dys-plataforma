@@ -45,14 +45,15 @@ const EJEMPLO = 'dys fichas listar-fichas --estado abierta --etiquetas "uno,dos"
 const diasDespues = (d: number) => new Date(AHORA.getTime() + d * 86_400_000).toISOString();
 
 describe("las órdenes se leen de la aplicación", () => {
-  it("`dys fichas` enseña lo que la aplicación declara, lo que cambia como «todavía no desde dys», y termina con una orden entera", async () => {
+  it("`dys fichas` enseña lo que la aplicación declara (para consultar y para cambiar), y termina con una orden entera", async () => {
     const { l } = nuevo();
     const r = await correr(["fichas"], l);
     expect(r.codigo).toBe(0);
     expect(r.err).toBe("");
     expect(r.out).toContain("listar-fichas — Lista las fichas.");
-    expect(r.out).toContain("Todavía no desde dys: crear-ficha, archivar-ficha");
-    expect(r.out).not.toContain("crear-ficha — ");
+    expect(r.out).toContain("Para cambiar:");
+    expect(r.out).toContain("crear-ficha — Crea una ficha.");
+    expect(r.out).toContain("archivar-ficha — Archiva una ficha.");
     expect(siguiente(r.out).trim()).toBe(
       'dys fichas listar-fichas --estado abierta --etiquetas "uno,dos"',
     );
@@ -84,14 +85,39 @@ describe("las órdenes se leen de la aplicación", () => {
     expect(dePedido(l)).toEqual([]);
   });
 
-  it("una orden que cambia datos se niega antes de llamar, y su ayuda dice por qué", async () => {
-    const { l } = nuevo();
-    const r = await correr(["fichas", "crear-ficha", "--titulo", "Nueva"], l);
+  it("una orden que sube un fichero se niega antes de llamar, y su ayuda dice por qué", async () => {
+    const { l, fichas } = nuevo();
+    fichas.ordenes.push(
+      ordenFicha("subir-adjunto", {
+        nivel: "cambiar",
+        metodo: "POST",
+        ruta: "/api/fichas/:numero/adjuntos",
+        datos: [
+          {
+            nombre: "numero",
+            tipo: "entero",
+            requerido: true,
+            donde: "ruta",
+            ayuda: "Número.",
+            limites: { minimo: 1 },
+          },
+          {
+            nombre: "imagen",
+            tipo: "archivo",
+            requerido: true,
+            donde: "archivo",
+            ayuda: "Imagen.",
+            limites: { maximo: 1024, valores: ["image/png"] },
+          },
+        ],
+      }),
+    );
+    const r = await correr(["fichas", "subir-adjunto", "--numero", "1"], l);
     expect(r.codigo).toBe(2);
-    expect(r.err).toContain("todavía no se puede hacer desde dys");
+    expect(r.err).toContain("sube un fichero y todavía no se puede hacer desde dys");
     expect(siguiente(r.err).trim()).toBe("dys fichas");
     expect(dePedido(l)).toEqual([]);
-    const ayuda = await correr(["fichas", "crear-ficha", "--ayuda"], l);
+    const ayuda = await correr(["fichas", "subir-adjunto", "--ayuda"], l);
     expect(ayuda.codigo).toBe(0);
     expect(ayuda.out).toContain("Todavía no desde dys");
   });
@@ -156,14 +182,15 @@ describe("hacer una consulta", () => {
     const { l, fichas } = nuevo();
     fichas.fichas.splice(0, 8);
     const r = await correr(["fichas", "listar-fichas"], l);
-    expect(siguiente(r.out).trim()).toBe("dys fichas ver-ficha --numero 9");
+    expect(siguiente(r.out)).toContain("dys fichas ver-ficha --numero 9");
+    expect(siguiente(r.out)).toContain("dys fichas crear-ficha --titulo Nueva");
     // Un texto, aunque parezca un número, o una lista vacía: queda el ejemplo que declara la aplicación.
     (fichas.fichas[0] as { numero: unknown }).numero = "8";
-    expect(siguiente((await correr(["fichas", "listar-fichas"], l)).out).trim()).toBe(
+    expect(siguiente((await correr(["fichas", "listar-fichas"], l)).out)).toContain(
       "dys fichas ver-ficha --numero 5",
     );
     fichas.fichas.length = 0;
-    expect(siguiente((await correr(["fichas", "listar-fichas"], l)).out).trim()).toBe(
+    expect(siguiente((await correr(["fichas", "listar-fichas"], l)).out)).toContain(
       "dys fichas ver-ficha --numero 5",
     );
   });
@@ -177,9 +204,11 @@ describe("hacer una consulta", () => {
     expect(r.out).toContain("etiquetas: 2 elementos");
     expect(r.out).toContain("notas: 2 campos");
     expect(r.out).toContain("se ve entero con --json");
-    // `ver-adjunto` toma el 7 de lo escrito y el 2 del ejemplo; `archivar-ficha` cambia datos y `ver-fecha` lleva un
-    // ejemplo que no se puede escribir sin riesgo en ninguna consola: ninguna se propone.
-    expect(siguiente(r.out).trim()).toBe("dys fichas ver-adjunto --numero 7 --adjunto 2");
+    // `ver-adjunto` toma el 7 de lo escrito y el 2 del ejemplo; `archivar-ficha` también toma el 7; `ver-fecha` lleva
+    // un ejemplo que no se puede escribir sin riesgo en ninguna consola y no se propone.
+    expect(siguiente(r.out)).toContain("dys fichas ver-adjunto --numero 7 --adjunto 2");
+    expect(siguiente(r.out)).toContain("dys fichas archivar-ficha --numero 7");
+    expect(siguiente(r.out)).not.toContain("ver-fecha");
   });
 
   it("`--json` da lo mismo en datos: el dato exacto del servidor, la orden siguiente y los avisos", async () => {
@@ -190,7 +219,10 @@ describe("hacer una consulta", () => {
     expect(JSON.parse(r.out)).toEqual({
       ok: true,
       datos: fichas.fichas[6],
-      siguiente: ["dys fichas ver-adjunto --numero 7 --adjunto 2 --json"],
+      siguiente: [
+        "dys fichas ver-adjunto --numero 7 --adjunto 2 --json",
+        "dys fichas archivar-ficha --numero 7 --json",
+      ],
       avisos: [],
     });
   });
@@ -725,8 +757,8 @@ describe("`dys` sin nada más y la versión", () => {
     expect(r.out).toContain(`Ha entrado como «Persona Prueba01» en ${DIRECCION}.`);
     expect(r.out).toContain("«PC de casa»");
     expect(r.out).toContain("fichas:leer");
-    expect(r.out).toContain("fichas — «Fichas»: 4 para consultar, 2 todavía no desde dys");
-    expect(r.out).toContain("dys solo consulta");
+    expect(r.out).toContain("fichas — «Fichas»: 4 para consultar, 2 para cambiar");
+    expect(r.out).toContain("dys confirmacion <aplicacion> <id>");
     expect(siguiente(r.out).trim()).toBe("dys fichas");
     expect(l.peticiones.map((p) => new URL(p.url).pathname)).toEqual([
       "/api/token/yo",

@@ -84,16 +84,20 @@ describe("el tablero visto desde `dys`", () => {
     const l = await lanzadera();
     const r = await correr([], l);
     expect(r.codigo, r.err).toBe(0);
-    expect(r.out).toContain("tablero — «Desarrollo»: 9 para consultar, 14 todavía no desde dys");
+    expect(r.out).toContain(
+      "tablero — «Desarrollo»: 9 para consultar, 13 para cambiar, 1 todavía no desde dys",
+    );
     expect(siguiente(r.out).trim()).toBe("dys tablero");
   });
 
-  it("`dys tablero` enseña lo que la aplicación declara a quien pregunta y propone la primera consulta, entera", async () => {
+  it("`dys tablero` enseña lo que la aplicación declara a quien pregunta y propone la primera orden, entera", async () => {
     const l = await lanzadera();
     const r = await correr(["tablero"], l);
     expect(r.codigo, r.err).toBe(0);
     expect(r.out).toContain("listar-tareas — Lista las tareas de las aplicaciones que usted ve.");
-    expect(r.out).toContain("Todavía no desde dys: crear-tarea, editar-tarea");
+    expect(r.out).toContain("Para cambiar:");
+    expect(r.out).toContain("crear-tarea — Propone una tarea nueva en una aplicación.");
+    expect(r.out).toContain("Todavía no desde dys: subir-pantallazo.");
     expect(siguiente(r.out).trim()).toBe(
       'dys tablero listar-tareas --aplicacion alfa --columna "backlog,planificada"',
     );
@@ -131,13 +135,14 @@ describe("el tablero visto desde `dys`", () => {
     expect(j.datos).toHaveLength(12);
   });
 
-  it("`ver-tarea` resume lo anidado y, como no quedan consultas siguientes, vuelve a la lista de órdenes", async () => {
+  it("`ver-tarea` resume lo anidado y propone las escrituras siguientes con el id de la tarea", async () => {
     const l = await lanzadera();
     const r = await correr(["tablero", "ver-tarea", "--id", "12"], l);
     expect(r.codigo, r.err).toBe(0);
     expect(r.out).toMatch(/^id: 12$/m);
     expect(r.out).toMatch(/^pantallazos: 3 elementos$/m);
-    expect(siguiente(r.out).trim()).toBe("dys tablero");
+    expect(siguiente(r.out)).toContain("dys tablero comentar-tarea --id 12");
+    expect(siguiente(r.out)).toContain("dys tablero vincular --id 12 --tipo issue --numero 100");
   });
 
   it("una tarea que no existe: el rechazo del servidor sale como dato", async () => {
@@ -176,18 +181,25 @@ describe("cada orden de lectura del tablero, con su ejemplo", () => {
     30_000,
   );
 
-  it("el ejemplo de cada orden que cambia algo se niega antes de llamar; lo delicado ni siquiera se ofrece", async () => {
+  it("una escritura ordinaria se ejecuta contra el tablero real; subir un fichero se niega antes de llamar y lo delicado ni se ofrece", async () => {
     const l = await lanzadera();
-    for (const orden of TODAS_LAS_ORDENES.filter((o) => o.nivel === "cambiar")) {
+    const comentario = await correr(
+      ["tablero", "comentar-tarea", "--id", "12", "--texto", "Comentario desde dys"],
+      l,
+    );
+    expect(comentario.codigo, `${comentario.out}\n${comentario.err}`).toBe(0);
+    expect(siguiente(comentario.out).trim()).toBe("dys tablero ver-tarea --id 12");
+
+    const antes = dePedido(l).length;
+    const fichero = await correr(["tablero", "subir-pantallazo", "--id", "12"], l);
+    expect(fichero.codigo).toBe(2);
+    expect(fichero.err).toContain("sube un fichero y todavía no se puede hacer desde dys");
+    for (const orden of TODAS_LAS_ORDENES.filter((o) => o.confirmacionFuerte)) {
       const r = await correr(["tablero", orden.nombre, ...argumentosDeEjemplo(orden)], l);
       expect(r.codigo, orden.nombre).toBe(2);
-      if (orden.confirmacionFuerte) {
-        expect(r.err, orden.nombre).toContain(`No hay ninguna orden «${orden.nombre}»`);
-      } else {
-        expect(r.err, orden.nombre).toContain("todavía no se puede hacer desde dys");
-      }
+      expect(r.err, orden.nombre).toContain(`No hay ninguna orden «${orden.nombre}»`);
     }
-    expect(dePedido(l)).toEqual([]);
+    expect(dePedido(l)).toHaveLength(antes);
   });
 });
 

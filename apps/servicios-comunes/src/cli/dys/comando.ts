@@ -5,8 +5,8 @@
 
 /** Sin comillas: letras, cifras y poco más; nunca al principio un guion, que parecería una opción. */
 const SIN_COMILLAS = /^[A-Za-z0-9][A-Za-z0-9._:/-]*$/;
-/** Entre comillas dobles: además espacios y comas (que en PowerShell separarían argumentos si no van entre comillas). */
-const ENTRE_COMILLAS = /^[A-Za-z0-9][A-Za-z0-9 ._,:/+=-]*$/;
+/** Entre comillas dobles: además letras con tilde, espacios y comas (que en PowerShell separarían argumentos si no van entre comillas). */
+const ENTRE_COMILLAS = /^[\p{L}\p{N}][\p{L}\p{N} ._,:/+=-]*$/u;
 const OPCION = /^--[A-Za-z][A-Za-z0-9_-]*$/;
 
 /** Una parte de la orden que es un valor de fuera, no una palabra de `dys`. */

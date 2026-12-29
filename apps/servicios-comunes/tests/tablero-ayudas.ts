@@ -65,7 +65,7 @@ export type Banco = {
   /** Una petición de `quien`; `extra` ajusta su pase (suplantación) y `cabeceras` añade cabeceras. */
   pedir(
     quien: Quien,
-    metodo: "GET" | "POST" | "PUT",
+    metodo: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
     url: string,
     cuerpo?: object | Buffer,
     extra?: { pase?: OpcionesPase; cabeceras?: Record<string, string> },

@@ -14,7 +14,15 @@ import { VERSION_DYS } from "./tipos.js";
 
 /** Lo que se escribe tras `dys`: no puede coincidir con una orden del propio programa. */
 const CLAVE_APLICACION = /^[a-z][a-z0-9-]*$/;
-export const PROPIAS = ["entrar", "salir", "instalar", "actualizar", "desinstalar"];
+export const PROPIAS = [
+  "entrar",
+  "salir",
+  "instalar",
+  "actualizar",
+  "desinstalar",
+  "confirmacion",
+  "ayuda",
+];
 
 const aplicacionSchema = z.object({
   clave: z.string().regex(CLAVE_APLICACION),
@@ -117,7 +125,7 @@ export function avisosDe(yo: Yo, ahora: Date): string[] {
   const mia = partes(VERSION_DYS) as [number, number, number];
   if (minima && compararVersion(mia, minima) < 0) {
     avisos.push(
-      `Aviso: esta versión de dys (${VERSION_DYS}) es anterior a la mínima (${yo.versionMinima}). Sigue pudiendo consultar, pero dys no se actualiza solo: para actualizarlo ejecute \`dys actualizar\`.`,
+      `Aviso: esta versión de dys (${VERSION_DYS}) es anterior a la mínima (${yo.versionMinima}). Sigue funcionando, pero dys no se actualiza solo: para actualizarlo ejecute \`dys actualizar\`.`,
     );
   }
   if (yo.descartadas > 0) {
