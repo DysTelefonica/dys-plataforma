@@ -10,6 +10,7 @@ import { ErrorApi, mensajeError } from "./errores";
 const VOLVER = '<a href="/">Volver a la Lanzadera</a>';
 const VOLVER_SIN_SESION = '<a class="lk" href="/">Volver a la Lanzadera</a>';
 const ME: Me = {
+  id: "101",
   name: "Persona Prueba01",
   adminGeneral: false,
   permisosPorAplicacion: {},

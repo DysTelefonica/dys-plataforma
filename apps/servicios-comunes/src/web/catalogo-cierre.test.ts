@@ -36,6 +36,7 @@ function pintar() {
     createElement(Catalogo, {
       clave: "alfa",
       me: {
+        id: "101",
         name: "Persona Prueba01",
         adminGeneral: false,
         permisosPorAplicacion: {},

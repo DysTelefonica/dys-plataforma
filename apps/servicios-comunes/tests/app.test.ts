@@ -70,6 +70,7 @@ describe("GET /api/me", () => {
     expect(res.statusCode).toBe(200);
     const cuerpo = res.json();
     expect(cuerpo).toEqual({
+      id: "42",
       name: "Persona Prueba01",
       adminGeneral: false,
       datosReales: false,

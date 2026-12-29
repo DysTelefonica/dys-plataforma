@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { meSchema } from "./me-schema";
 
 const base = {
+  id: "101",
   name: "Persona Prueba01",
   adminGeneral: false,
   permisosPorAplicacion: {},
@@ -30,5 +31,10 @@ describe("meSchema: aplicaciones", () => {
     ]);
     const sin = { ...base, aplicaciones: [{ clave: "alfa", nombre: "Alfa" }] };
     expect(meSchema.safeParse(sin).success).toBe(false);
+  });
+
+  it("exige el identificador opaco id", () => {
+    const { id: _id, ...sinId } = base;
+    expect(meSchema.safeParse(sinId).success).toBe(false);
   });
 });
