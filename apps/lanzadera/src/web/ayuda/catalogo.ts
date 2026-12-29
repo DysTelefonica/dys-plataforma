@@ -48,7 +48,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/App.tsx": "a1cd86909588",
-      "src/web/Cabecera.tsx": "34da9a8f512e",
+      "src/web/Cabecera.tsx": "9cb10c72feed",
       "src/web/Layout.tsx": "9c04ef4649af",
       "src/web/Lateral.tsx": "beb44f48baf5",
     },
@@ -189,21 +189,23 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
   {
     id: "avisos",
     titulo: "Avisos",
-    resumen: "Para qué sirve la campana de la cabecera y cómo marcar un aviso como leído.",
+    resumen:
+      "Para qué sirve la campana de la cabecera, cómo confirmar solicitudes pendientes y cómo marcar un aviso como leído.",
     categoria: "referencia",
     rutas: ["/"],
-    palabrasClave: ["avisos", "campana", "notificaciones", "leido"],
+    palabrasClave: ["avisos", "campana", "notificaciones", "leido", "confirmar", "rechazar"],
     pasos: [
-      "Pulse la campana «Notificaciones» de la cabecera. Si tiene avisos sin leer, un número lo indica.",
-      "En el panel, pulse «Marcar como leído» en cada aviso que ya haya visto.",
+      "Pulse la campana «Notificaciones» de la cabecera. Si tiene confirmaciones pendientes o avisos sin leer, un número indica el total.",
+      "Si aparece la sección «Pendientes de confirmar», revise cada solicitud y pulse «Confirmar» o «Rechazar».",
+      "En el bloque de avisos, pulse «Marcar como leído» en cada aviso que ya haya visto.",
       "Para cerrar el panel, pulse fuera de él o la tecla Escape.",
     ],
     contenido: [
-      "El panel enseña los avisos más recientes, hasta 50, con su fecha. Avisan, por ejemplo, de que se ha fijado su contraseña con un enlace de acceso o de que una persona administradora ha hecho un cambio en su nombre. Si no ha sido usted ni lo esperaba, avise a quien administra la Lanzadera.",
-      "Si no se ha podido marcar un aviso, el panel lo dice: vuelva a pulsar «Marcar como leído». Mientras una persona administradora ve la Lanzadera como usted, el panel va vacío y no se pueden marcar avisos.",
+      "El panel muestra arriba las solicitudes pendientes de confirmar con su fecha de creación y caducidad, y debajo los avisos más recientes, hasta 50, con su fecha. Los avisos informan, por ejemplo, de que se ha fijado su contraseña con un enlace de acceso o de que una persona administradora ha hecho un cambio en su nombre. Si no ha sido usted ni lo esperaba, avise a quien administra la Lanzadera.",
+      "Si una confirmación ha caducado, ya no está vigente o no se ha podido tramitar, el panel lo indica y actualiza la lista. Si no se ha podido marcar un aviso, el panel lo dice: vuelva a pulsar «Marcar como leído». Mientras una persona administradora ve la Lanzadera como usted, no se muestran confirmaciones pendientes, el panel va vacío y no se pueden marcar avisos.",
     ],
     revisado: {
-      "src/web/Avisos.tsx": "583ff3f6ea5c",
+      "src/web/Avisos.tsx": "809f5d40d4c4",
       "src/server/rutas-avisos.ts": "14cee8812c0f",
     },
   },
@@ -232,7 +234,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Lateral.tsx": "beb44f48baf5",
-      "src/web/Cabecera.tsx": "34da9a8f512e",
+      "src/web/Cabecera.tsx": "9cb10c72feed",
       "src/server/menu.ts": "62d0791e2af0",
     },
   },
@@ -276,7 +278,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/CambiarContrasena.tsx": "f0107087c2a9",
-      "src/web/Cabecera.tsx": "34da9a8f512e",
+      "src/web/Cabecera.tsx": "9cb10c72feed",
       "src/server/contrasena.ts": "ea926db79c07",
     },
   },

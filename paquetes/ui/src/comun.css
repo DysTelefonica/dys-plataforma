@@ -1041,7 +1041,7 @@ tr.live td:first-child {
   right: 0;
   top: 46px;
   z-index: 50;
-  width: 360px;
+  width: min(360px, calc(100vw - 24px));
   max-height: 70vh;
   overflow: auto;
   background: var(--surface);
@@ -1049,6 +1049,9 @@ tr.live td:first-child {
   border: 1px solid var(--line);
   border-radius: var(--r);
   box-shadow: var(--sh);
+}
+.avisos-panel :focus-visible {
+  outline-color: var(--pri);
 }
 .avisos-panel ul {
   list-style: none;
@@ -1071,7 +1074,7 @@ tr.live td:first-child {
   font-size: 12px;
   color: var(--muted);
 }
-.avisos-panel li button {
+.avisos-panel li button:not(.btn) {
   margin-top: 6px;
   background: none;
   border: 0;
@@ -1087,6 +1090,68 @@ tr.live td:first-child {
   padding: 16px 14px;
   font-size: 13px;
   color: var(--muted);
+}
+.avisos-titulo {
+  margin: 0;
+  padding: 10px 14px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--bg-alt);
+  border-bottom: 1px solid var(--line);
+}
+.avisos-confirmacion {
+  background: var(--surface);
+}
+.avisos-fechas {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.avisos-fechas time {
+  display: inline;
+  font-size: inherit;
+  color: inherit;
+}
+.avisos-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.avisos-panel .btn.avisos-rechazar {
+  background: var(--surface);
+  border-color: var(--red-b);
+  color: var(--red);
+}
+.avisos-panel .btn.avisos-rechazar:hover:not(:disabled) {
+  background: var(--red-t);
+  border-color: var(--red);
+  color: var(--red);
+}
+.avisos-error {
+  margin: 10px 14px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--red-t);
+  border: 1px solid var(--red-b);
+  color: var(--red);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+@media (max-width: 480px) {
+  .avisos-panel {
+    position: fixed;
+    top: 56px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: calc(100vh - 68px);
+  }
 }
 
 /* Botón de cambiar de aplicación, en el sitio de la marca */
