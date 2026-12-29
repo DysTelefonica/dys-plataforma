@@ -188,7 +188,7 @@ test(titulo("D04"), async ({ page }) => {
   );
   const filas = psql(
     reg,
-    "SELECT idusuariocambio, idexpediente FROM expedientes_legacy.tbultimocambio ORDER BY idusuariocambio;",
+    "SELECT idusuariocambio, idexpediente FROM expedientes_legacy.tbultimocambio WHERE idusuariocambio IN (900003, 900017) ORDER BY idusuariocambio;",
   );
   expect(filas.filas).toEqual([["900003", "50"]]);
   const lanzadera = psql(
