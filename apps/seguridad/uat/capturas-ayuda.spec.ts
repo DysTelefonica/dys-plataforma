@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { expect } from "@playwright/test";
-import { EVIDENCIAS, test, titulo } from "./ayudas.js";
+import { EVIDENCIAS, test, testConBase, titulo } from "./ayudas.js";
 
 test(titulo("CA01"), async ({ page: p, abrir }) => {
   const { url } = await abrir({});
@@ -9,6 +9,26 @@ test(titulo("CA01"), async ({ page: p, abrir }) => {
   await expect(p.getByRole("heading", { name: "Inicio", level: 1 })).toBeVisible();
   await p.screenshot({
     path: join(EVIDENCIAS, "inicio.webp"),
+    animations: "disabled",
+  });
+});
+
+testConBase(titulo("CA02"), async ({ page: p, abrir }) => {
+  const { url } = await abrir({});
+  await p.setViewportSize({ width: 1280, height: 800 });
+  await p.goto(`${url}/seguridad/buscador`);
+  await expect(p.getByRole("heading", { name: "Buscador unificado", level: 1 })).toBeVisible();
+  await p.locator("#buscador-tipo").selectOption("13");
+  await expect(p.getByText("Oficio de entrada prueba 01")).toBeVisible();
+  await p
+    .getByRole("button", { name: /Abrir vista rápida del registro 1 de Correspondencia/ })
+    .click();
+  const panel = p.locator("aside.vista-rapida");
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText("COR-PRUEBA-001");
+  await expect(panel).toContainText("oficio-entrada-01.pdf");
+  await p.screenshot({
+    path: join(EVIDENCIAS, "buscador.webp"),
     animations: "disabled",
   });
 });

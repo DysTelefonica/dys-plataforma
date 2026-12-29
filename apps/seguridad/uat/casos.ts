@@ -126,8 +126,48 @@ export const CASOS: readonly CasoUat[] = [
     criterio: "Navegan a /desarrollo/catalogo/seguridad y /desarrollo/tareas/seguridad.",
   },
   {
+    id: "BU01",
+    titulo: "Buscador unificado exige filtro inicial y filtra por texto y jurídicas",
+    criterio:
+      "Buscador unificado exige al menos un filtro o tipo sin escanear las 21 tablas, y filtra por texto y jurídicas (TdE/TME/TSOL/TIS).",
+  },
+  {
+    id: "BU02",
+    titulo: "Búsqueda avanzada por tipo con filtros específicos y desplegables DISTINCT",
+    criterio:
+      "Búsqueda avanzada por tipo despliega filtros específicos y desplegables DISTINCT (incluidos Correspondencia y Normativas).",
+  },
+  {
+    id: "BU03",
+    titulo: "Vista rápida en panel lateral (Opción C) con notas, campos, adjuntos y relaciones",
+    criterio:
+      "Vista rápida en panel lateral (Opción C) muestra notas, campos específicos, adjuntos y relaciones al seleccionar una fila, y permite ocultar/reabrir el panel.",
+  },
+  {
+    id: "BU04",
+    titulo: "Catálogo de los 21 tipos certificados (SEG-011), filtro y exportación a Excel",
+    criterio:
+      "Catálogo de tipos (SEG-011) muestra los 21 tipos certificados (sin ID 14), filtra por nombre y exporta a Excel.",
+  },
+  {
+    id: "BU05",
+    titulo: "Exportación a Excel desde el buscador con resultados filtrados",
+    criterio:
+      "Exportación a Excel desde el buscador descarga un libro .xlsx válido con los resultados filtrados.",
+  },
+  {
+    id: "BU06",
+    titulo: "Buscador en modo oscuro y en pantalla móvil (390 px)",
+    criterio: "Buscador en modo oscuro y en pantalla móvil (390 px) sin desbordamiento horizontal.",
+  },
+  {
     id: "CA01",
     titulo: "Captura de ayuda de la pantalla Inicio",
     criterio: "Genera la captura inicio.webp para el catálogo de ayuda.",
+  },
+  {
+    id: "CA02",
+    titulo: "Captura de ayuda de la pantalla Buscador unificado",
+    criterio: "Genera la captura buscador.webp para el catálogo de ayuda.",
   },
 ];

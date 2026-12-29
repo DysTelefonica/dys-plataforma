@@ -19,9 +19,9 @@ describe("catálogo de ayuda de Seguridad", () => {
   });
 
   it.each(["administrador", "miembro"] as const)(
-    "%s tiene ayuda contextual en inicio y en /ayuda",
+    "%s tiene ayuda contextual en inicio, /buscador y /ayuda",
     (rol) => {
-      for (const ruta of ["/", "/ayuda"]) {
+      for (const ruta of ["/", "/buscador", "/ayuda"]) {
         const contextuales = articulosContextuales(ARTICULOS_SEGURIDAD, ruta, rol);
         expect(contextuales.length, `sin artículos en ${ruta} para ${rol}`).toBeGreaterThan(0);
       }
@@ -60,6 +60,11 @@ describe("catálogo de ayuda de Seguridad", () => {
     }).map((a) => a.id);
     expect(porPerfiles).toContain("perfiles-y-acceso");
 
+    const porBuscador = buscarArticulosAyuda(ARTICULOS_SEGURIDAD, "excel", {
+      rol: "miembro",
+    }).map((a) => a.id);
+    expect(porBuscador).toContain("buscador-unificado-y-avanzado");
+
     const porAtajo = buscarArticulosAyuda(ARTICULOS_SEGURIDAD, "atajo", {
       rol: "administrador",
     }).map((a) => a.id);
@@ -68,7 +73,7 @@ describe("catálogo de ayuda de Seguridad", () => {
 
   it("declara capturas web válidas bajo ayuda-capturas/*.webp", () => {
     const conCapturas = ARTICULOS_SEGURIDAD.filter((a) => a.capturas && a.capturas.length > 0);
-    expect(conCapturas.length).toBeGreaterThanOrEqual(1);
+    expect(conCapturas.length).toBeGreaterThanOrEqual(2);
     const prefijo = `${import.meta.env.BASE_URL}ayuda-capturas/`;
     for (const articulo of conCapturas) {
       for (const captura of articulo.capturas ?? []) {
@@ -90,6 +95,7 @@ describe("catálogo de ayuda de Seguridad", () => {
 
   it("etiquetaPantallaSeguridad devuelve nombres legibles para las rutas", () => {
     expect(etiquetaPantallaSeguridad("/")).toBe("Inicio");
+    expect(etiquetaPantallaSeguridad("/buscador")).toBe("Buscador unificado");
     expect(etiquetaPantallaSeguridad("/ayuda")).toBe("Centro de Ayuda");
     expect(etiquetaPantallaSeguridad("/otra")).toBe("Seguridad");
   });

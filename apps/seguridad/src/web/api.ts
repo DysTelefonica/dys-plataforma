@@ -1,3 +1,15 @@
+import {
+  type ConsultaRegistros,
+  construirQueryRegistros,
+  type RespuestaOpcionesTipo,
+  type RespuestaRegistros,
+  type RespuestaTipos,
+  type ResumenRegistro,
+  respuestaOpcionesTipoSchema,
+  respuestaRegistrosSchema,
+  respuestaTiposSchema,
+  resumenRegistroSchema,
+} from "../shared/buscador";
 import { type Me, meSchema } from "../shared/me";
 
 /** An API error response. */
@@ -7,7 +19,7 @@ export class ErrorApi extends Error {
   readonly texto: string | undefined;
 
   constructor(estado: number, codigo?: string, texto?: string) {
-    super(`Error ${estado}`);
+    super(texto ?? `Error ${estado}`);
     this.estado = estado;
     this.codigo = codigo;
     this.texto = texto;
@@ -34,3 +46,56 @@ export const pedir = async <T>(
 ): Promise<T> => esquema.parse(await (await responder(ruta, { signal })).json());
 
 export const fetchMe = (): Promise<Me> => pedir("/api/me", meSchema);
+
+export const fetchTipos = (signal?: AbortSignal): Promise<RespuestaTipos> =>
+  pedir("/api/tipos", respuestaTiposSchema, signal);
+
+export const fetchOpcionesTipo = (
+  idTipo: number,
+  signal?: AbortSignal,
+): Promise<RespuestaOpcionesTipo> =>
+  pedir(`/api/tipos/${idTipo}/opciones`, respuestaOpcionesTipoSchema, signal);
+
+export const fetchRegistros = (
+  filtros: Partial<ConsultaRegistros>,
+  signal?: AbortSignal,
+): Promise<RespuestaRegistros> => {
+  const query = construirQueryRegistros(filtros, true).toString();
+  const ruta = query ? `/api/registros?${query}` : "/api/registros";
+  return pedir(ruta, respuestaRegistrosSchema, signal);
+};
+
+export const fetchResumenRegistro = (
+  idTipo: number,
+  id: number,
+  signal?: AbortSignal,
+): Promise<ResumenRegistro> =>
+  pedir(`/api/registros/${idTipo}/${id}/resumen`, resumenRegistroSchema, signal);
+
+export function rutaExportarRegistros(filtros: Partial<ConsultaRegistros>): string {
+  const query = construirQueryRegistros(filtros, false).toString();
+  return query ? `/api/registros/exportar.xlsx?${query}` : "/api/registros/exportar.xlsx";
+}
+
+export const RUTA_EXPORTAR_TIPOS = "/api/tipos/exportar.xlsx";
+
+/** Downloads an `.xlsx` file from an API route, surfacing JSON error messages cleanly. */
+export async function descargarExcel(ruta: string, nombrePorDefecto: string): Promise<void> {
+  const respuesta = await responder(ruta);
+  const blob = await respuesta.blob();
+  const disposicion = respuesta.headers.get("content-disposition") ?? "";
+  const matchNombre = /filename="([^"]+)"/i.exec(disposicion);
+  const nombre = matchNombre?.[1] ?? nombrePorDefecto;
+
+  const urlObjeto = URL.createObjectURL(blob);
+  try {
+    const enlace = document.createElement("a");
+    enlace.href = urlObjeto;
+    enlace.download = nombre;
+    document.body.append(enlace);
+    enlace.click();
+    enlace.remove();
+  } finally {
+    URL.revokeObjectURL(urlObjeto);
+  }
+}

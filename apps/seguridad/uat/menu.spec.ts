@@ -4,12 +4,12 @@ import { captura, respuestaDeMe, test, titulo } from "./ayudas.js";
 const menu = (p: Page) => p.getByRole("navigation", { name: "Menú principal de Seguridad" });
 const grupoConsulta = (p: Page) => menu(p).getByRole("list", { name: "Consulta", exact: true });
 
-const PROXIMAS = [
-  "Buscador unificado",
-  "Búsqueda avanzada por tipo",
-  "Registros con relaciones",
-  "Anexos inalcanzables",
+const ACTIVAS = [
+  { nombre: "Buscador unificado", href: "/seguridad/buscador" },
+  { nombre: "Búsqueda avanzada por tipo", href: "/seguridad/buscador?modo=avanzada" },
 ] as const;
+
+const PROXIMAS = ["Registros con relaciones", "Anexos inalcanzables"] as const;
 
 test(titulo("MU01"), async ({ page: p, abrir }) => {
   const puerta = await abrir({});
@@ -21,6 +21,14 @@ test(titulo("MU01"), async ({ page: p, abrir }) => {
     "aria-current",
     "page",
   );
+  for (const { nombre, href } of ACTIVAS) {
+    const entrada = grupoConsulta(p).getByRole("link", { name: nombre, exact: true });
+    await expect(entrada).toBeVisible();
+    await expect(entrada).toHaveAttribute("href", href);
+    const tarjeta = p.getByRole("main").getByRole("link", { name: new RegExp(nombre) });
+    await expect(tarjeta).toBeVisible();
+    await expect(tarjeta).toHaveAttribute("href", href);
+  }
   for (const nombre of PROXIMAS) {
     const entrada = grupoConsulta(p).getByRole("button", {
       name: `${nombre} Próximamente`,

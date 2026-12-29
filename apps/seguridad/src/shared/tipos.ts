@@ -1,0 +1,439 @@
+/**
+ * Static allowlist for all 21 certified Seguridad record types (IDs 1..13, 15..22 — ID 14 does not exist).
+ * Every SQL table and column identifier used by the server MUST come strictly from this frozen catalog.
+ */
+
+export type TipoCampoExtra = "texto" | "lista" | "fecha";
+
+export type CampoExtra = Readonly<{
+  columna: string;
+  etiqueta: string;
+  tipo: TipoCampoExtra;
+  opcionesEstaticas?: readonly string[];
+}>;
+
+export type DefinicionTipo = Readonly<{
+  id: number;
+  nombre: string;
+  alias: string;
+  descripcion: string;
+  tabla: string;
+  pk: string;
+  asunto: string;
+  notas: string;
+  fecha: string;
+  subtipo: string | null;
+  campos: readonly CampoExtra[];
+}>;
+
+/** Static correspondence delivery modes for ID 13 entry and exit ComboBoxes. */
+export const OPCIONES_MODO_CORRESPONDENCIA: readonly string[] = Object.freeze([
+  "Correo Postal",
+  "Mano",
+  "Buzón",
+]);
+
+function campo(
+  columna: string,
+  etiqueta: string,
+  tipo: TipoCampoExtra,
+  opcionesEstaticas?: readonly string[],
+): CampoExtra {
+  return Object.freeze(
+    opcionesEstaticas
+      ? { columna, etiqueta, tipo, opcionesEstaticas: Object.freeze([...opcionesEstaticas]) }
+      : { columna, etiqueta, tipo },
+  );
+}
+
+function definirTipo(def: DefinicionTipo): DefinicionTipo {
+  return Object.freeze({
+    ...def,
+    campos: Object.freeze([...def.campos]),
+  });
+}
+
+/** Frozen static allowlist of the 21 certified record types in `seguridad_legacy`. */
+export const TIPOS_CERTIFICADOS: readonly DefinicionTipo[] = Object.freeze([
+  definirTipo({
+    id: 1,
+    nombre: "Solicitud de integración",
+    alias: "Integración",
+    descripcion: "Solicitudes de integración de material clasificado.",
+    tabla: "tbmatclasificadosintegracion",
+    pk: "idsmatclasificadosintegracion",
+    asunto: "asuntomatclasificadosintegracion",
+    notas: "notasmatclasificadosintegracion",
+    fecha: "fechaenviomatclasificadosintegracion",
+    subtipo: null,
+    campos: [
+      campo("numerorecibomatclasificadosintegracion", "N.º de recibo", "texto"),
+      campo("fecharecibidomatclasificadosintegracion", "Fecha de recibo", "fecha"),
+      campo("refdelcontratomatclasificadosintegracion", "Referencia del contrato", "texto"),
+      campo("clasificacion", "Clasificación", "lista"),
+    ],
+  }),
+  definirTipo({
+    id: 2,
+    nombre: "Recibo de entrega y recepción (MP)",
+    alias: "Recibo entrega",
+    descripcion: "Recibos de entrega y recepción de material clasificado.",
+    tabla: "tbmatclasificadoreciboentrega",
+    pk: "idmatclasificadoreciboentrega",
+    asunto: "asuntomatclasificadoreciboentrega",
+    notas: "notasmatclasificadoreciboentrega",
+    fecha: "fechamatclasificadoreciboentrega",
+    subtipo: null,
+    campos: [
+      campo("numeromatclasificadoreciboentrega", "N.º de recibo", "texto"),
+      campo("destinatariomatclasificadoreciboentrega", "Destinatario", "texto"),
+      campo("expedientematclasificadoreciboentrega", "Expediente", "texto"),
+      campo("clasificacion", "Clasificación", "lista"),
+    ],
+  }),
+  definirTipo({
+    id: 3,
+    nombre: "Recibo de transporte de material clasificado",
+    alias: "Recibo transporte",
+    descripcion: "Recibos de transporte de material clasificado.",
+    tabla: "tbmatclasificadorecibotransporte",
+    pk: "idmatclasificadorecibotransporte",
+    asunto: "asuntomatclasificadorecibotransporte",
+    notas: "notasmatclasificadorecibotransporte",
+    fecha: "fechamatclasificadorecibotransporte",
+    subtipo: null,
+    campos: [
+      campo("numeromatclasificadorecibotransporte", "N.º de recibo", "texto"),
+      campo("remitentematclasificadorecibotransporte", "Remitente", "texto"),
+      campo("destinatariomatclasificadorecibotransporte", "Destinatario", "texto"),
+      campo("expedientematclasificadorecibotransporte", "Expediente", "texto"),
+      campo("clasificacion", "Clasificación", "lista"),
+    ],
+  }),
+  definirTipo({
+    id: 4,
+    nombre: "Solicitud documentación clasificada",
+    alias: "Sol. doc. clas.",
+    descripcion: "Solicitudes de documentación clasificada.",
+    tabla: "tbsoldocclas",
+    pk: "idsoldocclas",
+    asunto: "asuntosoldocclas",
+    notas: "notassoldocclas",
+    fecha: "fechasolicitudsoldocclas",
+    subtipo: null,
+    campos: [
+      campo("empresasolicitasoldocclas", "Empresa solicitante", "texto"),
+      campo("solicitantesoldocclas", "Solicitante", "texto"),
+    ],
+  }),
+  definirTipo({
+    id: 5,
+    nombre: "BUZÓN TE_Seguridad_Industrial",
+    alias: "Buzón TE",
+    descripcion: "Registros del buzón TE_Seguridad_Industrial.",
+    tabla: "tbbuzonte",
+    pk: "idbuzonte",
+    asunto: "asuntobuzonte",
+    notas: "notasbuzonte",
+    fecha: "fechabuzonte",
+    subtipo: null,
+    campos: [
+      campo("remitentebuzonte", "Remitente", "texto"),
+      campo("destinatariobuzonte", "Destinatario", "texto"),
+    ],
+  }),
+  definirTipo({
+    id: 6,
+    nombre: "Comunicación nombramiento Jefe de Seguridad",
+    alias: "Nombramiento JS",
+    descripcion: "Comunicaciones de nombramiento de Jefe de Seguridad.",
+    tabla: "tbnombramientojs",
+    pk: "idnombramientojs",
+    asunto: "asuntonombramientojs",
+    notas: "notasnombramientojs",
+    fecha: "fechanombramientojs",
+    subtipo: null,
+    campos: [
+      campo("numeroreferencianombramientojs", "N.º de referencia", "texto"),
+      campo("remitentenombramientojs", "Remitente", "texto"),
+      campo("destinatarionombramientojs", "Destinatario", "texto"),
+    ],
+  }),
+  definirTipo({
+    id: 7,
+    nombre: "HSEM / HSES",
+    alias: "HSEM / HSES",
+    descripcion: "Habilitaciones de seguridad de empresa y de establecimiento.",
+    tabla: "tbhsemhses",
+    pk: "idhsemhses",
+    asunto: "asuntohsemhses",
+    notas: "notaselevaciongradohsem",
+    fecha: "fechaelevaciongradohsem",
+    subtipo: "subtipoelevaciongradohsem",
+    campos: [
+      campo("subtipoelevaciongradohsem", "Subtipo", "lista"),
+      campo("gradoelevaciongradohsem", "Grado", "lista"),
+      campo("remitenteelevaciongradohsem", "Remitente", "texto"),
+      campo("destinatarioelevaciongradohsem", "Destinatario", "texto"),
+      campo("ubicacionelevaciongradohsem", "Ubicación", "texto"),
+      campo("soporteelevaciongradohsem", "Soporte", "lista"),
+    ],
+  }),
+  definirTipo({
+    id: 8,
+    nombre: "Seguridad de edificios",
+    alias: "Edificios",
+    descripcion: "Documentación de seguridad física de edificios.",
+    tabla: "tbseguridadedificio",
+    pk: "idseguridadedificio",
+    asunto: "asuntoseguridadedificio",
+    notas: "notasseguridadedificio",
+    fecha: "fechaseguridadedificio",
+    subtipo: null,
+    campos: [
+      campo("referenciaseguridadedificio", "Referencia", "texto"),
+      campo("numeroasiseguridadedificio", "N.º ASI", "texto"),
+      campo("ubicacionseguridadedificio", "Ubicación", "texto"),
+      campo("soporteseguridadedificio", "Soporte", "lista"),
+    ],
+  }),
+  definirTipo({
+    id: 9,
+    nombre: "Informes de seguimiento",
+    alias: "Informes",
+    descripcion: "Informes periódicos de seguimiento de seguridad.",
+    tabla: "tbinformes",
+    pk: "idinforme",
+    asunto: "asuntoinforme",
+    notas: "notasinformeseguimiento",
+    fecha: "fechainformeseguimiento",
+    subtipo: null,
+    campos: [
+      campo("referenciainformeseguimiento", "Referencia", "texto"),
+      campo("remitenteinformeseguimiento", "Remitente", "texto"),
+      campo("destinatarioinformeseguimiento", "Destinatario", "texto"),
+      campo("numeroasiinformeseguimiento", "N.º ASI", "texto"),
+      campo("ubicacioninformeseguimiento", "Ubicación", "texto"),
+      campo("soporteinformeseguimiento", "Soporte", "lista"),
+    ],
+  }),
+  definirTipo({
+    id: 10,
+    nombre: "Acreditación del Sistema",
+    alias: "Acreditación",
+    descripcion: "Expedientes de acreditación de sistemas de información.",
+    tabla: "tbacreditacionsistema",
+    pk: "idacreditacionsistema",
+    asunto: "asuntoacreditacionsistema",
+    notas: "notasacreditacionsistema",
+    fecha: "fechaacreditacionsistema",
+    subtipo: null,
+    campos: [
+      campo("numeroreferenciaacreditacionsistema", "N.º de referencia", "texto"),
+      campo("remitenteacreditacionsistema", "Remitente", "texto"),
+      campo("destinatarioacreditacionsistema", "Destinatario", "texto"),
+      campo("fechaentradaacreditacionsistema", "Fecha de entrada", "fecha"),
+      campo("fechasalidaacreditacionsistema", "Fecha de salida", "fecha"),
+    ],
+  }),
+  definirTipo({
+    id: 11,
+    nombre: "Ficha del contratista",
+    alias: "Contratista",
+    descripcion: "Fichas de seguridad del contratista.",
+    tabla: "tbfichacontratista",
+    pk: "idfichacontratista",
+    asunto: "asuntofichacontratista",
+    notas: "notasfichacontratista",
+    fecha: "fechafichacontratista",
+    subtipo: null,
+    campos: [],
+  }),
+  definirTipo({
+    id: 12,
+    nombre: "Inventario de documentación clasificada",
+    alias: "Inventario",
+    descripcion: "Inventarios periódicos de documentación clasificada.",
+    tabla: "tbinventariodocumentacionclasificada",
+    pk: "idinventariodocumentacionclasificada",
+    asunto: "asuntoinventariodocumentacionclasificada",
+    notas: "notaslistadodocumentacionclasificada",
+    fecha: "fechalistadodocumentacionclasificada",
+    subtipo: null,
+    campos: [
+      campo("remitentelistadodocumentacionclasificada", "Remitente", "texto"),
+      campo("destinatariolistadodocumentacionclasificada", "Destinatario", "texto"),
+    ],
+  }),
+  definirTipo({
+    id: 13,
+    nombre: "Correspondencia",
+    alias: "Correspondencia",
+    descripcion: "Correspondencia oficial de seguridad.",
+    tabla: "tbcorrespondencia",
+    pk: "idcorrespondencia",
+    asunto: "asuntocorrespondencia",
+    notas: "notascorrespondencia",
+    fecha: "fechacorrespondencia",
+    subtipo: "tipocorrespondenciaacreditacionsistema",
+    campos: [
+      campo("tipocorrespondenciaacreditacionsistema", "Tipo de correspondencia", "lista"),
+      campo("referenciacorrespondencia", "Referencia", "texto"),
+      campo("remitentecorrespondencia", "Remitente", "texto"),
+      campo("destinatariocorrespondencia", "Destinatario", "texto"),
+      campo("numeroasicorrespondencia", "N.º ASI", "texto"),
+      campo(
+        "modoentradacorrespondencia",
+        "Modo de entrada",
+        "lista",
+        OPCIONES_MODO_CORRESPONDENCIA,
+      ),
+      campo("modosalidacorrespondencia", "Modo de salida", "lista", OPCIONES_MODO_CORRESPONDENCIA),
+      campo("ubicacioncorrespondencia", "Ubicación", "texto"),
+      campo("soportecorrespondencia", "Soporte", "lista"),
+    ],
+  }),
+  definirTipo({
+    id: 15,
+    nombre: "Formación",
+    alias: "Formación",
+    descripcion: "Registros de formación en materia de seguridad.",
+    tabla: "tbformacion",
+    pk: "idformacion",
+    asunto: "asuntoformacion",
+    notas: "notasformacion",
+    fecha: "fechaformacion",
+    subtipo: null,
+    campos: [],
+  }),
+  definirTipo({
+    id: 16,
+    nombre: "Cripto/Cifra",
+    alias: "Cripto/Cifra",
+    descripcion: "Registros de material criptográfico y cifra.",
+    tabla: "tbcripto",
+    pk: "idcripto",
+    asunto: "asuntocripto",
+    notas: "notascripto",
+    fecha: "fechacripto",
+    subtipo: null,
+    campos: [campo("nreferenciacripto", "N.º de referencia", "texto")],
+  }),
+  definirTipo({
+    id: 17,
+    nombre: "Inspecciones / Auditorías de seguridad",
+    alias: "Inspecciones",
+    descripcion: "Inspecciones y auditorías de seguridad.",
+    tabla: "tbinspeccionesauditoriasseguridad",
+    pk: "idinspeccionesauditoriasseguridad",
+    asunto: "asuntoinspeccionesauditoriasseguridad",
+    notas: "notasinspecciones",
+    fecha: "fechainspeccion",
+    subtipo: null,
+    campos: [campo("nreferenciainspeccion", "N.º de referencia", "texto")],
+  }),
+  definirTipo({
+    id: 18,
+    nombre: "Certificados",
+    alias: "Certificados",
+    descripcion: "Certificados de seguridad emitidos o recibidos.",
+    tabla: "tbcertificados",
+    pk: "idcertificado",
+    asunto: "asuntocertificado",
+    notas: "notascertificado",
+    fecha: "fechacertificado",
+    subtipo: null,
+    campos: [
+      campo("referenciacertificado", "Referencia", "texto"),
+      campo("emisorautorcertificado", "Emisor / Autor", "texto"),
+      campo("destinatariocertificado", "Destinatario", "texto"),
+      campo("numeroasicertificado", "N.º ASI", "texto"),
+      campo("ubicacioncertificado", "Ubicación", "texto"),
+      campo("soportecertificado", "Soporte", "lista"),
+    ],
+  }),
+  definirTipo({
+    id: 19,
+    nombre: "Poderes seguridad",
+    alias: "Poderes",
+    descripcion: "Poderes y autorizaciones de seguridad.",
+    tabla: "tbpoderesseguridad",
+    pk: "idpoderesseguridad",
+    asunto: "asuntopoderesseguridad",
+    notas: "notaspoderesseguridad",
+    fecha: "fechapoderesseguridad",
+    subtipo: null,
+    campos: [
+      campo("referenciapoderesseguridad", "Referencia", "texto"),
+      campo("ubicacionpoderesseguridad", "Ubicación", "texto"),
+      campo("soportepoderesseguridad", "Soporte", "lista"),
+    ],
+  }),
+  definirTipo({
+    id: 20,
+    nombre: "Planes y Procedimientos de Seguridad",
+    alias: "Planes",
+    descripcion: "Planes y procedimientos internos de seguridad.",
+    tabla: "tbplanesseguridad",
+    pk: "idplanseguridad",
+    asunto: "asuntoplanseguridad",
+    notas: "notasplanseguridad",
+    fecha: "fechaplanseguridad",
+    subtipo: null,
+    campos: [
+      campo("referenciaplanseguridad", "Referencia", "texto"),
+      campo("ubicacionplanseguridad", "Ubicación", "texto"),
+      campo("soporteplanseguridad", "Soporte", "lista"),
+    ],
+  }),
+  definirTipo({
+    id: 21,
+    nombre: "ENS Servicios de Telefónica",
+    alias: "ENS",
+    descripcion: "Registros de cumplimiento del Esquema Nacional de Seguridad.",
+    tabla: "tbensserviciostelefonica",
+    pk: "idens",
+    asunto: "asuntoens",
+    notas: "notasens",
+    fecha: "fechaens",
+    subtipo: null,
+    campos: [campo("responsableproyecto", "Responsable del proyecto", "texto")],
+  }),
+  definirTipo({
+    id: 22,
+    nombre: "Normativas",
+    alias: "Normativas",
+    descripcion: "Normativas aplicables en materia de seguridad.",
+    tabla: "tbnormativas",
+    pk: "idnormativa",
+    asunto: "asuntonormativa",
+    notas: "notasnormativa",
+    fecha: "fechanormativa",
+    subtipo: "clasificacionauditoria",
+    campos: [
+      campo("clasificacionauditoria", "Clasificación", "lista"),
+      campo("soportenormativa", "Soporte", "lista"),
+      campo("nrefnormativa", "N.º de referencia", "texto"),
+    ],
+  }),
+]);
+
+export const IDS_TIPOS_CERTIFICADOS: readonly number[] = Object.freeze(
+  TIPOS_CERTIFICADOS.map((t) => t.id),
+);
+
+export const TIPOS_POR_ID: ReadonlyMap<number, DefinicionTipo> = new Map(
+  TIPOS_CERTIFICADOS.map((t) => [t.id, t]),
+);
+
+export function obtenerTipo(id: number): DefinicionTipo | undefined {
+  return TIPOS_POR_ID.get(id);
+}
+
+export function esIdTipoValido(id: number): boolean {
+  return Number.isInteger(id) && TIPOS_POR_ID.has(id);
+}
+
+export function obtenerCampoDeTipo(tipo: DefinicionTipo, columna: string): CampoExtra | undefined {
+  return tipo.campos.find((c) => c.columna === columna);
+}

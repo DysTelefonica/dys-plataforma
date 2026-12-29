@@ -1,7 +1,7 @@
 import { Lateral } from "@dys/ui/Lateral";
 import { SeccionLateral } from "@dys/ui/SeccionLateral";
 import { useEffect } from "react";
-import { NavLink, useLocation } from "react-router";
+import { Link, NavLink, useLocation } from "react-router";
 import type { Me } from "../shared/me";
 import { Icon } from "./Icon";
 import { CONSULTA_SEGURIDAD, type Entrada } from "./secciones";
@@ -25,22 +25,46 @@ function Pendiente({ entrada }: { entrada: Entrada }) {
   );
 }
 
-const Entradas = ({ entradas }: { entradas: readonly Entrada[] }) =>
-  entradas.map((entrada) =>
+function esEntradaActiva(ruta: string, pathname: string, search: string): boolean {
+  const [rutaPath, rutaQuery] = ruta.split("?", 2);
+  if (pathname !== rutaPath) return false;
+  const paramsActual = new URLSearchParams(search);
+  const esAvanzada = paramsActual.get("modo") === "avanzada";
+  if (rutaQuery) {
+    const paramsRuta = new URLSearchParams(rutaQuery);
+    return paramsRuta.get("modo") === "avanzada" && esAvanzada;
+  }
+  return !esAvanzada;
+}
+
+function Entradas({
+  entradas,
+  pathname,
+  search,
+}: {
+  entradas: readonly Entrada[];
+  pathname: string;
+  search: string;
+}) {
+  return entradas.map((entrada) =>
     entrada.ruta ? (
       <li key={entrada.nombre}>
-        <NavLink to={entrada.ruta}>
+        <Link
+          to={entrada.ruta}
+          aria-current={esEntradaActiva(entrada.ruta, pathname, search) ? "page" : undefined}
+        >
           <Icon nombre={entrada.icono} />
           <span className="nm">{entrada.nombre}</span>
-        </NavLink>
+        </Link>
       </li>
     ) : (
       <Pendiente key={entrada.nombre} entrada={entrada} />
     ),
   );
+}
 
 export function Menu({ me }: { me: Me }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   // On narrow screens each list scrolls horizontally: keep the active entry in view.
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-center when the active route changes.
   useEffect(() => {
@@ -49,7 +73,7 @@ export function Menu({ me }: { me: Me }) {
     if (!abierta || !lista) return;
     lista.scrollLeft =
       abierta.offsetLeft - lista.offsetLeft - (lista.clientWidth - abierta.offsetWidth) / 2;
-  }, [pathname]);
+  }, [pathname, search]);
 
   return (
     <Lateral etiqueta="Menú principal de Seguridad">
@@ -63,7 +87,7 @@ export function Menu({ me }: { me: Me }) {
       </SeccionLateral>
       <div className="sep" aria-hidden="true" />
       <SeccionLateral titulo="Consulta" id="consulta">
-        <Entradas entradas={CONSULTA_SEGURIDAD} />
+        <Entradas entradas={CONSULTA_SEGURIDAD} pathname={pathname} search={search} />
       </SeccionLateral>
       <div className="sep" aria-hidden="true" />
       <SeccionLateral etiqueta="Ayuda">
