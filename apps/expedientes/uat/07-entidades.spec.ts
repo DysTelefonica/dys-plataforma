@@ -44,7 +44,9 @@ test(titulo("U34"), async ({ page }) => {
   expect(await anualidades.locator("tbody tr").count()).toBeGreaterThan(0);
   await expect(panel.getByRole("combobox", { name: /^Añadir / })).toHaveCount(5);
   await expect(panel.getByRole("button", { name: "Añadir", exact: true })).toHaveCount(0);
-  await expect(panel.getByRole("button", { name: "Añadir responsable" })).toBeVisible();
+  await expect(
+    panel.getByRole("button", { name: "Añadir responsable", exact: true }),
+  ).toBeVisible();
   await expect(panel.getByRole("button", { name: "Añadir anualidad" })).toBeVisible();
   await expect(panel.getByRole("button", { name: "Quitar a Consulta 02" })).toBeVisible();
   await foto(page, "U34", "responsables-y-anualidades");
