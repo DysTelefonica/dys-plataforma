@@ -8,7 +8,7 @@ import {
 } from "../shared/ficha.js";
 import type { Database } from "./db.js";
 import { TIPO } from "./expedientes.js";
-import { NOMBRE_CALIDAD, NOMBRE_SEGURIDAD, nombreVisible, PERSONAS } from "./nombres-personas.js";
+import { CADENA_CALIDAD, CADENA_SEGURIDAD, nombreVisible, PERSONAS } from "./nombres-personas.js";
 import { CODIGO } from "./tareas.js";
 
 type Definicion = {
@@ -67,7 +67,7 @@ const GENERAL: Definicion[] = [
     clave: "responsablecalidad",
     etiqueta: "Responsable de calidad",
     tipo: "texto",
-    expr: NOMBRE_CALIDAD,
+    expr: CADENA_CALIDAD,
   },
   { clave: "cods4h", etiqueta: "Código S4H", tipo: "texto" },
   { clave: "npedido", etiqueta: "N.º de pedido", tipo: "texto" },
@@ -75,7 +75,7 @@ const GENERAL: Definicion[] = [
     clave: "responsableseguridad",
     etiqueta: "Responsable de seguridad",
     tipo: "texto",
-    expr: NOMBRE_SEGURIDAD,
+    expr: CADENA_SEGURIDAD,
   },
   { clave: "codproyecto", etiqueta: "Código de proyecto", tipo: "texto" },
   { clave: "tipo", etiqueta: "Tipo", tipo: "texto" },
@@ -237,72 +237,98 @@ export function registrarFicha(app: FastifyInstance, db: Kysely<Database>): void
     if (!fila) return reply.code(404).send({ error: "Expediente no encontrado." });
 
     type Vinculo = { id: number; catalogoId: number; nombre: string };
-    const [pecal, cpvs, lugares, comerciales, racs, responsables, anualidades, sums, hitos, mods] =
-      await Promise.all([
-        sql<Vinculo>`
+    const [
+      pecal,
+      cpvs,
+      lugares,
+      comerciales,
+      racs,
+      responsables,
+      responsablesCalidad,
+      responsablesSeguridad,
+      anualidades,
+      sums,
+      hitos,
+      mods,
+    ] = await Promise.all([
+      sql<Vinculo>`
           SELECT x.idpecalexpediente AS id, x.idpecal AS "catalogoId", p.pecal AS nombre
           FROM expedientes_legacy.tbexpedientespecal x
           JOIN expedientes_legacy.tbpecal p ON p.idpecal = x.idpecal
           WHERE x.idexpediente = ${id} ORDER BY p.pecal, x.idpecalexpediente`.execute(db),
-        sql<Vinculo>`
+      sql<Vinculo>`
           SELECT x.idcpvexpediente AS id, x.idcpv AS "catalogoId", p.cpv AS nombre
           FROM expedientes_legacy.tbexpedientescpvs x
           JOIN expedientes_legacy.tbcpv p ON p.idcpv = x.idcpv
           WHERE x.idexpediente = ${id} ORDER BY p.cpv, x.idcpvexpediente`.execute(db),
-        sql<Vinculo>`
+      sql<Vinculo>`
           SELECT x.idexpedientelugarejecucion AS id, x.idlugarejecucion AS "catalogoId",
                  coalesce(p.lugarejecucion, '') AS nombre
           FROM expedientes_legacy.tbexpedienteslugaresejecucion x
           JOIN expedientes_legacy.tblugaresejecucion p ON p.idlugarejecucion = x.idlugarejecucion
           WHERE x.idexpediente = ${id} ORDER BY p.lugarejecucion, x.idexpedientelugarejecucion`.execute(
-          db,
-        ),
-        sql<Vinculo>`
+        db,
+      ),
+      sql<Vinculo>`
           SELECT x.idcomercialexpediente AS id, x.idcomercial AS "catalogoId", p.comercial AS nombre
           FROM expedientes_legacy.tbexpedientescomerciales x
           JOIN expedientes_legacy.tbcomerciales p ON p.idcomercial = x.idcomercial
           WHERE x.idexpediente = ${id} ORDER BY p.comercial, x.idcomercialexpediente`.execute(db),
-        sql<Vinculo & { correo: string | null }>`
+      sql<Vinculo & { correo: string | null }>`
           SELECT x.idracexpediente AS id, x.idrac AS "catalogoId", p.rac AS nombre, p.correo
           FROM expedientes_legacy.tbexpedientesracs x
           JOIN expedientes_legacy.tbracs p ON p.idrac = x.idrac
           WHERE x.idexpediente = ${id} ORDER BY p.rac, x.idracexpediente`.execute(db),
-        sql<{
-          relId: number;
-          id: number;
-          nombre: string;
-          preventa: string | null;
-          jp: string | null;
-          avisos: string | null;
-        }>`
+      sql<{
+        relId: number;
+        id: number;
+        nombre: string;
+        preventa: string | null;
+        jp: string | null;
+        avisos: string | null;
+      }>`
           SELECT r.idexpedienteresponsable AS "relId", r.idusuario AS id,
                  ${nombreVisible("r.idusuario", "u")} AS nombre,
                  r.espreventa AS preventa, r.esjefeproyecto AS jp, r.correosiempre AS avisos
           FROM expedientes_legacy.tbexpedientesresponsables r
           LEFT JOIN ${PERSONAS} u ON u.id = r.idusuario
           WHERE r.idexpediente = ${id} ORDER BY r.idexpedienteresponsable`.execute(db),
-        sql<Ficha["entidades"]["anualidades"][number]>`
+      sql<{ id: number; idUsuario: number; nombre: string; esPrincipal: number }>`
+          SELECT r.idexpedienterespcalidad AS id, r.idusuario AS "idUsuario",
+                 ${nombreVisible("r.idusuario", "u")} AS nombre,
+                 r.esprincipal AS "esPrincipal"
+          FROM expedientes_legacy.tbexpedientesrespcalidad r
+          LEFT JOIN ${PERSONAS} u ON u.id = r.idusuario
+          WHERE r.idexpediente = ${id} ORDER BY r.idexpedienterespcalidad`.execute(db),
+      sql<{ id: number; idUsuario: number; nombre: string; esPrincipal: number }>`
+          SELECT r.idexpedienterespseguridad AS id, r.idusuario AS "idUsuario",
+                 ${nombreVisible("r.idusuario", "u")} AS nombre,
+                 r.esprincipal AS "esPrincipal"
+          FROM expedientes_legacy.tbexpedientesrespseguridad r
+          LEFT JOIN ${PERSONAS} u ON u.id = r.idusuario
+          WHERE r.idexpediente = ${id} ORDER BY r.idexpedienterespseguridad`.execute(db),
+      sql<Ficha["entidades"]["anualidades"][number]>`
           SELECT "año" AS anio, biiva, biipsi, biigic, biexenta,
                  round((coalesce(biiva, 0) + coalesce(biipsi, 0) + coalesce(biigic, 0)
                         + coalesce(biexenta, 0))::numeric, 2)::float8 AS presupuesto
           FROM expedientes_legacy.tbexpedientesanualidades
           WHERE idexpediente = ${id} ORDER BY "año", idanualidad`.execute(db),
-        filasSuministradores(db, id),
-        sql<Ficha["hitos"][number]>`
+      filasSuministradores(db, id),
+      sql<Ficha["hitos"][number]>`
           SELECT idhitoexpediente AS id, descripcion, ${dia("fechahito")} AS fecha,
                  to_char(fechahito, 'YYYY-MM-DD"T"HH24:MI:SS') AS instante,
                  ${dia("fechagarantiahito")} AS "finGarantia", importe
           FROM expedientes_legacy.tbexpedienteshitos
           WHERE idexpediente = ${id} ORDER BY fechahito, idhitoexpediente`.execute(db),
-        sql<Ficha["modificados"][number]>`
+      sql<Ficha["modificados"][number]>`
           SELECT idexpedientemodificado AS id, nmodificado AS numero,
                  ${dia("fechafirmamodificado")} AS firma, ${dia("fechafinmodificado")} AS fin,
                  descripcion
           FROM expedientes_legacy.tbexpedientesmodificados
           WHERE idexpediente = ${id} ORDER BY fechafirmamodificado, idexpedientemodificado`.execute(
-          db,
-        ),
-      ]);
+        db,
+      ),
+    ]);
 
     const general = campos(GENERAL, fila);
     return {
@@ -324,6 +350,18 @@ export function registrarFicha(app: FastifyInstance, db: Kysely<Database>): void
           nombre: r.nombre,
           jefeProyecto: esSi(r.jp),
           avisos: esSi(r.avisos),
+        })),
+        responsablesCalidad: responsablesCalidad.rows.map((r) => ({
+          id: r.id,
+          idUsuario: r.idUsuario,
+          nombre: r.nombre,
+          esPrincipal: r.esPrincipal === -1,
+        })),
+        responsablesSeguridad: responsablesSeguridad.rows.map((r) => ({
+          id: r.id,
+          idUsuario: r.idUsuario,
+          nombre: r.nombre,
+          esPrincipal: r.esPrincipal === -1,
         })),
         anualidades: anualidades.rows,
         detalle: {

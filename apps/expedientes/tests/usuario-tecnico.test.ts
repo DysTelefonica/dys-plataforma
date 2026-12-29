@@ -49,7 +49,9 @@ const P0005 = "prueba.p0005@telefonica.com"; // de baja
 const P0006_GUARDADO = "Prueba.P0006@Telefonica.com"; // guardado con mayúsculas
 
 async function sembrarLanzadera() {
-  await sql`TRUNCATE lanzadera_legacy.tbusuariosaplicacionespermisos,
+  await sql`TRUNCATE expedientes_legacy.tbexpedientesrespcalidad,
+    expedientes_legacy.tbexpedientesrespseguridad,
+    lanzadera_legacy.tbusuariosaplicacionespermisos,
     lanzadera_legacy.tbusuariosaplicaciones RESTART IDENTITY`.execute(bd.db);
   await sql`DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion <> 19`.execute(bd.db);
   await sql`INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion) VALUES (20)`.execute(bd.db);

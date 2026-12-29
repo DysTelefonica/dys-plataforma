@@ -744,6 +744,63 @@ export async function sembrar(db: Kysely<Database>): Promise<void> {
         .onConflict((oc) => oc.doNothing())
         .execute();
     }
+
+    // Poblar `tbexpedientesrespcalidad` y `tbexpedientesrespseguridad` solo para usuarios que existan en
+    // `lanzadera_legacy.tbusuariosaplicaciones` (FK), añadiendo al menos un secundario por tipo para UAT/fixtures.
+    const { rows: usuariosLanzadera } = await sql<{ id: number }>`
+      SELECT id FROM lanzadera_legacy.tbusuariosaplicaciones ORDER BY id`.execute(trx);
+    if (usuariosLanzadera.length > 0) {
+      const idsLanzadera = new Set(usuariosLanzadera.map((u) => u.id));
+      const filasCalidad: { idexpediente: number; idusuario: number; esprincipal: number }[] = [];
+      const filasSeguridad: { idexpediente: number; idusuario: number; esprincipal: number }[] = [];
+      let conSecundarioCalidad = false;
+      let conSecundarioSeguridad = false;
+
+      for (const exp of datos.tbexpedientes) {
+        const idExp = exp.idexpediente as number;
+        const idCal = exp.idresponsablecalidad;
+        if (typeof idCal === "number" && idCal > 0 && idsLanzadera.has(idCal)) {
+          filasCalidad.push({ idexpediente: idExp, idusuario: idCal, esprincipal: -1 });
+          if (!conSecundarioCalidad) {
+            const secundario = usuariosLanzadera.find((u) => u.id !== idCal);
+            if (secundario) {
+              filasCalidad.push({ idexpediente: idExp, idusuario: secundario.id, esprincipal: 0 });
+              conSecundarioCalidad = true;
+            }
+          }
+        }
+        const idSeg = exp.idresponsableseguridad;
+        if (typeof idSeg === "number" && idSeg > 0 && idsLanzadera.has(idSeg)) {
+          filasSeguridad.push({ idexpediente: idExp, idusuario: idSeg, esprincipal: -1 });
+          if (!conSecundarioSeguridad) {
+            const secundario = usuariosLanzadera.find((u) => u.id !== idSeg);
+            if (secundario) {
+              filasSeguridad.push({
+                idexpediente: idExp,
+                idusuario: secundario.id,
+                esprincipal: 0,
+              });
+              conSecundarioSeguridad = true;
+            }
+          }
+        }
+      }
+
+      if (filasCalidad.length > 0) {
+        await trx
+          .insertInto("expedientes_legacy.tbexpedientesrespcalidad")
+          .values(filasCalidad)
+          .onConflict((oc) => oc.doNothing())
+          .execute();
+      }
+      if (filasSeguridad.length > 0) {
+        await trx
+          .insertInto("expedientes_legacy.tbexpedientesrespseguridad")
+          .values(filasSeguridad)
+          .onConflict((oc) => oc.doNothing())
+          .execute();
+      }
+    }
   });
   await ajustarIdentidades(db, ESQUEMA);
   // Los ordinales sembrados (1000 + id) quedan por encima de la secuencia de los ordinales de miembro:
