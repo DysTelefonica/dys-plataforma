@@ -57,7 +57,7 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "Lo que ve depende de su perfil. Quien no tiene acceso al tablero ve «Sin acceso a las tareas de desarrollo» y puede responder el catálogo de funciones si entra en una aplicación que lo tenga.",
     ],
     revisado: {
-      "src/web/marco.tsx": "8d5c5ca2c9f3",
+      "src/web/marco.tsx": "97c6b052395c",
       "src/web/App.tsx": "6db3b46e0a87",
       "src/web/permisos.ts": "c5a63a6a494f",
     },
@@ -80,7 +80,7 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
     ],
     revisado: {
       "src/web/permisos.ts": "c5a63a6a494f",
-      "src/web/marco.tsx": "8d5c5ca2c9f3",
+      "src/web/marco.tsx": "97c6b052395c",
       "src/web/App.tsx": "6db3b46e0a87",
       "src/web/tablero.tsx": "2a30ce75d1e6",
       "src/web/catalogo.tsx": "9b1dd515b664",
@@ -103,7 +103,7 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
     ],
     revisado: {
       "src/web/sesion.tsx": "d180abe82921",
-      "src/web/marco.tsx": "8d5c5ca2c9f3",
+      "src/web/marco.tsx": "97c6b052395c",
       "src/web/contexto.tsx": "00ab88071566",
       "src/web/permisos.ts": "c5a63a6a494f",
       "src/web/tablero.tsx": "2a30ce75d1e6",
@@ -133,7 +133,7 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
     ],
     revisado: {
       "src/web/PaginaAyuda.tsx": "0d0d153f38f7",
-      "src/web/marco.tsx": "8d5c5ca2c9f3",
+      "src/web/marco.tsx": "97c6b052395c",
       "src/web/dialogo.tsx": "f9263a796518",
       "src/web/permisos.ts": "c5a63a6a494f",
     },
@@ -636,7 +636,7 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
     revisado: {
       "src/web/catalogo.tsx": "9b1dd515b664",
       "src/web/catalogo-filtros.ts": "ab4dadda0992",
-      "src/web/marco.tsx": "8d5c5ca2c9f3",
+      "src/web/marco.tsx": "97c6b052395c",
       "src/web/sesion.tsx": "d180abe82921",
       "src/web/App.tsx": "6db3b46e0a87",
       "src/shared/catalogo.ts": "149577a3fda8",
