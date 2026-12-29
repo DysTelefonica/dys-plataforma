@@ -65,18 +65,18 @@ it("el informe conserva nombres sencillos", async () => {
 });
 
 it("el informe muestra signos y etiquetas como texto", async () => {
-  const r = await salida("[Texto](https://ejemplo.invalid) <b>prueba</b> *nota* `dato` | &");
+  const r = await salida("[Texto](https://ejemplo.invalid/x) <b>prueba</b> *nota* `dato` | &");
   expect(r.codigo).toBe(0);
   expect(r.err).toBe("");
   expect(r.out).toContain(
-    "\\[Texto\\]\\(https://ejemplo.invalid\\) &lt;b&gt;prueba&lt;/b&gt; \\*nota\\* \\`dato\\` \\| &amp;",
+    "\\[Texto\\]\\(https://ejemplo.invalid/x\\) &lt;b&gt;prueba&lt;/b&gt; \\*nota\\* \\`dato\\` \\| &amp;",
   );
 });
 
 it("el informe JSON conserva los datos y presenta el texto aparte", async () => {
-  const nombre = "[Texto](https://ejemplo.invalid) <b>prueba</b>";
+  const nombre = "[Texto](https://ejemplo.invalid/x) <b>prueba</b>";
   const r = await salida(nombre, ["--json"]);
   expect(r.codigo).toBe(0);
   expect(JSON.parse(r.out).aplicaciones).toEqual([{ clave: "alfa", nombre }]);
-  expect(r.err).toContain("\\[Texto\\]\\(https://ejemplo.invalid\\) &lt;b&gt;prueba&lt;/b&gt;");
+  expect(r.err).toContain("\\[Texto\\]\\(https://ejemplo.invalid/x\\) &lt;b&gt;prueba&lt;/b&gt;");
 });
