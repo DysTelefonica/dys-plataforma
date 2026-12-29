@@ -44,7 +44,8 @@ textarea {
   position: absolute;
   left: 8px;
   top: -60px;
-  background: #fff;
+  background: var(--surface);
+  color: var(--ink);
   padding: 8px 14px;
   border-radius: 6px;
   z-index: 90;
@@ -99,8 +100,8 @@ textarea {
   color: var(--pri-hover);
 }
 .btn.pri {
-  background: var(--pri);
-  border-color: var(--pri);
+  background: var(--pri-btn);
+  border-color: var(--pri-btn);
   color: #fff;
 }
 .btn.pri:hover:not(:disabled) {
@@ -157,8 +158,8 @@ textarea {
   border-color: var(--blu-b);
 }
 .b-gry {
-  background: #eceff5;
-  color: #38465f;
+  background: var(--bg-alt);
+  color: var(--muted);
   border-color: var(--line);
 }
 .app {
@@ -167,7 +168,7 @@ textarea {
   padding: 1px 8px;
   border-radius: 6px;
   background: var(--blu-t);
-  color: #0a2f6b;
+  color: var(--blu);
   border: 1px solid var(--blu-b);
   font-size: 12px;
   font-weight: 600;
@@ -185,20 +186,20 @@ textarea {
 }
 .fld input:not([type="radio"]):not([type="checkbox"]),
 .fld select {
-  border: 1px solid #6d7b94;
+  border: 1px solid var(--line-alta);
   border-radius: 8px;
   padding: 8px 10px;
   min-height: 38px;
-  background: #fff;
+  background: var(--surface);
   width: 100%;
 }
 .fld textarea {
-  border: 1px solid #6d7b94;
+  border: 1px solid var(--line-alta);
   border-radius: 8px;
   padding: 8px 10px;
   min-height: 84px;
   resize: vertical;
-  background: #fff;
+  background: var(--surface);
   width: 100%;
 }
 .fld [aria-invalid="true"] {
@@ -225,17 +226,17 @@ fieldset {
   min-width: 96px;
   min-height: 36px;
   padding: 0 12px;
-  border: 1px solid #6d7b94;
+  border: 1px solid var(--line-alta);
   border-radius: 8px;
   cursor: pointer;
   font-weight: 600;
   font-size: 13.5px;
-  background: #fff;
+  background: var(--surface);
 }
 .seg label:has(input:checked) {
   background: var(--blu-t);
   border-color: var(--pri);
-  color: #0a4aa6;
+  color: var(--blu);
 }
 .seg label:focus-within {
   outline: 3px solid var(--pri);
@@ -253,18 +254,18 @@ fieldset {
   border-radius: 8px;
   background: var(--blu-t);
   border: 1px solid var(--blu-b);
-  color: #0a2f6b;
+  color: var(--blu);
   font-size: 13.5px;
 }
 .note.amb {
   background: var(--amb-t);
   border-color: var(--amb-b);
-  color: #5c3200;
+  color: var(--amb);
 }
 .note.red {
   background: var(--red-t);
   border-color: var(--red-b);
-  color: #5c0d06;
+  color: var(--red);
 }
 .kv {
   display: grid;
@@ -293,13 +294,13 @@ main {
   max-width: 620px;
   padding: 10px 16px;
   border-radius: 8px;
-  background: var(--navy);
+  background: var(--cabecera);
   color: #fff;
   font-weight: 600;
-  box-shadow: 0 10px 22px rgba(15, 27, 51, 0.25);
+  box-shadow: var(--sh);
 }
 .toast.err2 {
-  background: var(--red);
+  background: var(--dng);
 }
 .toast:empty {
   display: none;
@@ -308,7 +309,7 @@ dialog {
   border: 1px solid var(--line);
   border-radius: var(--r);
   padding: 0;
-  box-shadow: 0 10px 30px rgba(15, 27, 51, 0.3);
+  box-shadow: var(--sh);
   color: var(--ink);
   background: var(--surface);
   max-width: calc(100vw - 32px);
@@ -354,7 +355,7 @@ dialog.dlg {
   height: auto;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
 }
 .shot figcaption {
   font-size: 12px;
@@ -393,7 +394,7 @@ dialog.dlg {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface);
   border: 2px solid var(--pri);
 }
 .tl-prev {
@@ -410,7 +411,7 @@ dialog.dlg {
 }
 .rej {
   background: var(--red-t);
-  color: #5c0d06;
+  color: var(--red);
   border: 1px solid var(--red-b);
   border-radius: 6px;
   padding: 4px 8px;
@@ -420,7 +421,7 @@ dialog.dlg {
   border: 1px solid var(--line);
   border-radius: 8px;
   margin-bottom: 8px;
-  background: #fff;
+  background: var(--surface);
 }
 .rnd summary {
   cursor: pointer;
@@ -438,19 +439,20 @@ dialog.dlg {
 .pop {
   position: absolute;
   z-index: 40;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r);
-  box-shadow: 0 10px 22px rgba(15, 27, 51, 0.18);
+  box-shadow: var(--sh);
   padding: 8px;
   width: 300px;
 }
 .pop input {
   width: 100%;
   min-height: 36px;
-  border: 1px solid #6d7b94;
+  border: 1px solid var(--line-alta);
   border-radius: 8px;
   padding: 6px 10px;
+  background: var(--surface);
 }
 .pop ul {
   max-height: 280px;
@@ -509,7 +511,7 @@ dialog.dlg {
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 0;
-  background: #fff;
+  background: var(--surface);
   cursor: zoom-in;
   overflow: hidden;
 }
@@ -533,7 +535,7 @@ dialog.dlg {
   text-align: center;
   font-size: 12px;
   color: var(--muted);
-  background: #f1f3f7;
+  background: var(--bg-alt);
 }
 .cap {
   font-size: 12px;
@@ -544,9 +546,9 @@ dialog.dlg {
   display: flex;
   gap: 14px;
   align-items: center;
-  border: 2px dashed #6d7b94;
+  border: 2px dashed var(--line-alta);
   border-radius: var(--r);
-  background: #f6f8fc;
+  background: var(--bg-alt);
   padding: 14px;
   color: var(--ink);
 }
@@ -606,7 +608,7 @@ dialog.lb {
   border: 1px solid var(--line);
   border-radius: 8px;
   overflow: hidden;
-  background: #fff;
+  background: var(--surface);
   margin: 10px 0;
 }
 .lb .stage svg,
@@ -636,7 +638,7 @@ dialog.lb {
 }
 .head h1 {
   font-size: 24px;
-  color: var(--navy);
+  color: var(--ink);
 }
 .tools {
   display: flex;
@@ -647,9 +649,9 @@ dialog.lb {
 }
 .sel {
   min-height: 38px;
-  border: 1px solid #6d7b94;
+  border: 1px solid var(--line-alta);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   padding: 0 12px;
   display: inline-flex;
   gap: 8px;
@@ -692,7 +694,7 @@ dialog.lb {
   min-height: max(480px, calc(100vh - 230px));
 }
 .col {
-  background: #e3e8f1;
+  background: var(--bg-alt);
   border: 1px solid var(--line);
   border-top: 4px solid var(--line);
   border-radius: var(--r);
@@ -723,13 +725,13 @@ dialog.lb {
 }
 .col h2 {
   font-size: 14px;
-  color: var(--navy);
+  color: var(--ink);
 }
 .cnt {
   min-width: 24px;
   text-align: center;
   border-radius: 999px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   font-size: 12px;
   font-weight: 700;
@@ -753,7 +755,7 @@ dialog.lb {
   gap: 8px;
 }
 .kc {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
   box-shadow: var(--sh);
@@ -778,12 +780,12 @@ dialog.lb {
   margin: 0;
   pointer-events: none;
   transform: scale(1.04);
-  box-shadow: 0 14px 28px rgba(15, 27, 51, 0.35);
+  box-shadow: var(--sh);
 }
 .col[data-sobre] {
   outline: 3px solid var(--pri);
   outline-offset: -3px;
-  background: #d3dcee;
+  background: var(--blu-t);
 }
 .kc .kc-cab {
   display: flex;
@@ -804,7 +806,7 @@ dialog.lb {
 .kc h3 button {
   all: unset;
   cursor: pointer;
-  color: var(--navy);
+  color: var(--ink);
   font-weight: 700;
 }
 .kc h3 button:hover {
@@ -838,14 +840,14 @@ dialog.lb {
 }
 .empty {
   text-align: start;
-  border: 2px dashed #6d7b94;
+  border: 2px dashed var(--line-alta);
   border-radius: 8px;
   padding: 12px 10px;
   color: var(--muted);
   font-size: 13px;
   display: grid;
   gap: 8px;
-  background: rgba(255, 255, 255, 0.5);
+  background: var(--surface);
 }
 @media (min-width: 1800px) {
   .board {
@@ -882,8 +884,8 @@ dialog.lb {
     top: 0;
     width: 300px;
     z-index: 30;
-    box-shadow: 0 10px 22px rgba(15, 27, 51, 0.25);
-    background: #e3e8f1;
+    box-shadow: var(--sh);
+    background: var(--bg-alt);
     max-height: 70vh;
     overflow: auto;
   }
@@ -906,7 +908,7 @@ dialog.drawer[open] {
 .dr-h {
   padding: 14px 20px 0;
   border-bottom: 1px solid var(--line);
-  background: #fff;
+  background: var(--surface);
 }
 .dr-h .row {
   display: flex;
@@ -944,13 +946,13 @@ dialog.drawer[open] {
 }
 .dr-b h3 {
   font-size: 14px;
-  color: var(--navy);
+  color: var(--ink);
   margin-bottom: 6px;
 }
 .dr-f {
   padding: 12px 20px;
   border-top: 1px solid var(--line);
-  background: #f6f8fc;
+  background: var(--bg-alt);
   display: flex;
   gap: 8px;
   justify-content: flex-end;
@@ -981,13 +983,13 @@ dialog.drawer[open] {
 .dr-b details {
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
 }
 .dr-b details > summary {
   cursor: pointer;
   padding: 9px 12px;
   font-weight: 700;
-  color: var(--navy);
+  color: var(--ink);
   min-height: 40px;
   display: flex;
   align-items: center;
@@ -1004,7 +1006,7 @@ dialog.drawer[open] {
 .sk {
   height: 96px;
   border-radius: 8px;
-  background: linear-gradient(90deg, #e3e8f1, #f6f8fc, #e3e8f1);
+  background: linear-gradient(90deg, var(--line), var(--bg-alt), var(--line));
   background-size: 200% 100%;
   animation: sk 1.4s linear infinite;
   border: 1px solid var(--line);
@@ -1015,7 +1017,7 @@ dialog.drawer[open] {
   }
 }
 .kc .warn {
-  color: #5c3200;
+  color: var(--amb);
   font-weight: 600;
 }
 .toolbar-note {
@@ -1026,19 +1028,19 @@ dialog.drawer[open] {
 .srch input {
   min-height: 38px;
   width: 270px;
-  border: 1px solid #6d7b94;
+  border: 1px solid var(--line-alta);
   border-radius: 8px;
   padding: 0 10px;
-  background: #fff;
+  background: var(--surface);
 }
 .sinpr {
   display: inline-block;
-  border: 1px dashed #6d7b94;
+  border: 1px dashed var(--line-alta);
   border-radius: 6px;
   padding: 0 6px;
   font-size: 11.5px;
   color: var(--muted);
-  background: #fff;
+  background: var(--surface);
 }
 .kc .mt {
   color: var(--blu);
@@ -1062,7 +1064,7 @@ dialog.drawer[open] {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface);
   border: 2px solid var(--pri);
 }
 .tr-s {
@@ -1147,7 +1149,7 @@ dialog.drawer[open] {
   gap: 2px;
   border: 1px solid var(--blu-b);
   background: var(--blu-t);
-  color: #0a2f6b;
+  color: var(--blu);
   border-radius: 999px;
   padding: 1px 4px 1px 10px;
   font-size: 13px;
@@ -1162,10 +1164,10 @@ dialog.drawer[open] {
   border-radius: 999px;
   font-size: 16px;
   line-height: 1;
-  color: #0a2f6b;
+  color: var(--blu);
 }
 .chip-x:hover {
-  background: #fff;
+  background: var(--surface);
   color: var(--red);
 }
 .chip-add {
@@ -1236,7 +1238,7 @@ dialog.drawer[open] {
   border-radius: 6px;
 }
 .ct-aside nav.card a:hover {
-  background: #eef3fc;
+  background: var(--blu-t);
 }
 .ct-fuerte {
   font-weight: 700;
@@ -1280,12 +1282,12 @@ dialog.drawer[open] {
     SFMono-Regular,
     Consolas,
     monospace;
-  background: #e5e9f1;
+  background: var(--bg-alt);
   border-radius: 4px;
   padding: 2px 8px;
 }
 .ct-donde {
-  background: #f6f8fc;
+  background: var(--bg-alt);
   border-radius: 6px;
   padding: 6px 10px;
 }
@@ -1304,19 +1306,19 @@ fieldset.ct-op legend {
   min-width: 112px;
 }
 .ct-seg label.queda:has(input:checked) {
-  background: var(--grn);
-  border-color: var(--grn);
-  color: #fff;
+  background: var(--grn-t);
+  border-color: var(--grn-b);
+  color: var(--grn);
 }
 .ct-seg label.depreca:has(input:checked) {
-  background: var(--red);
-  border-color: var(--red);
-  color: #fff;
+  background: var(--red-t);
+  border-color: var(--red-b);
+  color: var(--red);
 }
 .ct-seg label.nose:has(input:checked) {
-  background: var(--amb);
-  border-color: var(--amb);
-  color: #fff;
+  background: var(--amb-t);
+  border-color: var(--amb-b);
+  color: var(--amb);
 }
 .seg.ct-seg input {
   position: absolute;
@@ -1420,11 +1422,11 @@ fieldset.ct-op legend {
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: var(--muted);
-  background: #f6f8fc;
+  background: var(--bg-alt);
   white-space: nowrap;
 }
 .ct-tabla tr.flag th[scope="row"] {
-  box-shadow: inset 4px 0 0 #b45f06;
+  box-shadow: inset 4px 0 0 var(--amb-b);
   padding-left: 12px;
 }
 .ct-nombre {
@@ -1456,7 +1458,7 @@ html {
   z-index: 50;
 }
 .side {
-  background: #fff;
+  background: var(--surface);
   border-right: 1px solid var(--line);
   padding: 16px 12px;
 }
@@ -1467,14 +1469,14 @@ html {
   padding: 9px 10px;
   border-radius: 8px;
   font-weight: 500;
-  color: #23324f;
+  color: var(--ink);
   min-height: 40px;
 }
 .sl:hover {
-  background: #eef3fc;
+  background: var(--blu-t);
 }
 .sl[aria-current] {
-  background: var(--pri);
+  background: var(--pri-btn);
   color: #fff;
 }
 @media (max-width: 900px) {
@@ -1490,5 +1492,11 @@ html {
   }
   .sl {
     white-space: nowrap;
+  }
+}
+@media (max-width: 480px) {
+  .top {
+    padding: 0 8px;
+    gap: 4px;
   }
 }
