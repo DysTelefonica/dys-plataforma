@@ -15,7 +15,8 @@
     "check": "biome check .",
     "typecheck": "pnpm --filter @dys/registro build && pnpm --filter @dys/identidad build && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "db:migrate": "tsx src/server/migrate.ts",
-    "db:migrate:replica": "tsx src/server/migrate.ts --replica"
+    "db:migrate:replica": "tsx src/server/migrate.ts --replica",
+    "db:seed": "tsx src/server/seed.ts"
   },
   "dependencies": {
     "@dys/identidad": "workspace:*",
