@@ -1287,6 +1287,42 @@
     "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls:534-604 (ComandoEliminarAnualidad_Click) → src/classes/ExpedienteOperaciones.cls:2440-2462 (EliminarAnualidad: DELETE por año y último cambio) · src/server/entidades-ficha.ts:560-577 · src/web/FichaEntidades.tsx:955-972 · tests/entidades-ficha.test.ts «Anualidades» y «Permisos, suplantación y aviso E2E no fatal» · uat/datos/preparacion-ficha.sql (P5)"
   },
   {
+    "id": "U61",
+    "area": "Entidades",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Responsables múltiples de calidad y de seguridad: primero principal automático, elección explícita del segundo, cambio de principal con confirmación y baja con promoción",
+    "criterio": "DADO un expediente sin responsables de calidad ni de seguridad, CUANDO la persona tramitadora añade el primero, añade el segundo eligiendo principal o secundario, promociona uno con «Hacer principal» y quita al principal, ENTONCES el primero pasa a principal automáticamente, el segundo exige elección explícita sin valor preseleccionado, cambiar el principal pide confirmación con el nombre del principal actual, y quitar al principal promociona al siguiente y actualiza la pestaña General.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha del expediente EXP-2024-0133: (dirección del entorno)/expedientes/133?pestana=entidades. En «Responsables de calidad» y «Responsables de seguridad» pone «Ninguno».",
+      "En «Responsables de calidad», elige a «Tramitadora 01» y pulsa «Añadir responsable de calidad» (sin selector de principal/secundario).",
+      "Elige a «Tramitadora 02», comprueba que ni «Principal» ni «Secundario» están marcados y pulsa «Añadir responsable de calidad» sin elegir.",
+      "Marca «Secundario» y pulsa «Añadir responsable de calidad».",
+      "Pulsa «Hacer principal» en la fila de «Tramitadora 02», cancela el diálogo y vuelve a pulsarlo confirmando con «Confirmar».",
+      "Elige a «Tramitadora 03», marca «Principal», pulsa «Añadir responsable de calidad» y confirma el cambio de principal.",
+      "Pulsa «Quitar» en la fila de «Tramitadora 03» (principal actual) y confirma con «Quitar». Abre la pestaña «General» para comprobar el responsable de calidad.",
+      "Vuelve a «Entidades» y repite en «Responsables de seguridad» con «Tramitadora 05» (primero automático), «Tramitadora 06» (secundario, luego «Hacer principal» con confirmación) y baja del principal «Tramitadora 06»."
+    ],
+    "esperado": "Paso 3: «Tramitadora 01» aparece con la marca «Principal» y desaparece del selector de candidatos. Paso 4: aparece el aviso del servidor «Hay que indicar si el nuevo responsable de calidad es principal o no.» y sigue solo 1 fila. Paso 5: «Tramitadora 02» se añade sin marca «Principal». Paso 6: al pulsar «Hacer principal» se abre el diálogo con «Ya hay un responsable principal: Tramitadora 01. ¿Quieres que este pase a ser el principal?»; al cancelar no cambia nada y al confirmar «Tramitadora 02» pasa a «Principal». Paso 7: pide confirmación con «Tramitadora 02» y al confirmar «Tramitadora 03» pasa a «Principal». Paso 8: al quitar «Tramitadora 03», «Tramitadora 01» (la primera fila restante) promociona automáticamente a «Principal» y en «General» aparece «Tramitadora 01». Paso 9: en «Responsables de seguridad» ocurre lo mismo: «Tramitadora 05» queda principal automáticamente, «Tramitadora 06» se añade como secundario y promociona tras confirmar, y al quitar «Tramitadora 06» vuelve a promocionar «Tramitadora 05».",
+    "ref": "src/server/entidades-ficha.ts (rutas /entidades/calidad y /entidades/seguridad) · src/web/FichaEntidades.tsx (BloqueRespCalidadSeguridad) · uat/datos/preparacion-ficha.sql (P6)"
+  },
+  {
+    "id": "U62",
+    "area": "Entidades",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Los responsables de calidad y de seguridad son de solo lectura para el perfil Consulta y en «Ver como»",
+    "criterio": "DADO un expediente con responsables de calidad y de seguridad asignados, CUANDO abre la pestaña Entidades una persona con perfil Consulta o una administradora en «Ver como», ENTONCES ve las listas con la marca «Principal» sin formulario ni botones de cambio o baja, y la API rechaza las escrituras con 403.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas).",
+      "Abre la ficha del expediente EXP-2024-0135: (dirección del entorno)/expedientes/135?pestana=entidades y revisa «Responsables de calidad» y «Responsables de seguridad».",
+      "Cierra la sesión, entra como administradora, inicia «Ver como Tramitadora» desde Personas con un motivo y abre la misma ficha."
+    ],
+    "esperado": "En ambos casos se ven en «Responsables de calidad» a «Tramitadora 01» (Principal) y «Tramitadora 02», y en «Responsables de seguridad» a «Tramitadora 05» (Principal) y «Tramitadora 06», sin selector, sin botones «Añadir responsable de …», «Hacer principal» ni «Quitar». Las llamadas directas POST/PATCH/DELETE a la API devuelven 403.",
+    "ref": "src/server/entidades-ficha.ts (soloTramitadores) · src/web/FichaEntidades.tsx · uat/datos/preparacion-ficha.sql (P6)"
+  },
+  {
     "id": "D17",
     "area": "Desarrollo",
     "audiencia": "desarrollo",
