@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Expedientes</title>
+  <rect width="32" height="32" rx="8" fill="#0066FF" />
+  <path
+    transform="translate(4 4)"
+    fill="#FFFFFF"
+    d="M9 3.5a.5.5 0 0 1 .354.146L12.207 6.5H19A2.5 2.5 0 0 1 21.5 9v8a2.5 2.5 0 0 1-2.5 2.5H5A2.5 2.5 0 0 1 2.5 17V6A2.5 2.5 0 0 1 5 3.5z"
+  />
+</svg>

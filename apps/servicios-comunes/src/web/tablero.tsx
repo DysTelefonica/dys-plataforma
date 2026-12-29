@@ -52,10 +52,10 @@ export function Tablero({ pedida }: { pedida: string | null }) {
   const admin = caps.papel === "admin";
   const varias = hayVariasAplicaciones(claves);
   const [elegida, setElegida] = useState(
-    () => pedida ?? leerElegida(almacenLocal(), me.name, claves, admin),
+    () => pedida ?? leerElegida(almacenLocal(), me.id, claves, admin),
   );
   // «Se recuerda su elección» solo tiene sentido si ya eligió: antes (o ahora) de elegir, no se dice.
-  const [haElegido, setHaElegido] = useState(() => hayElegidaGuardada(almacenLocal(), me.name));
+  const [haElegido, setHaElegido] = useState(() => hayElegidaGuardada(almacenLocal(), me.id));
   const [texto, setTexto] = useState("");
   const [abierta, setAbierta] = useState<Abierta | null>(null);
   const abrir = (id: number, modo: Abierta["modo"]) =>
@@ -126,7 +126,7 @@ export function Tablero({ pedida }: { pedida: string | null }) {
 
   const elegir = (clave: string) => {
     setElegida(clave);
-    guardarElegida(almacenLocal(), me.name, clave);
+    guardarElegida(almacenLocal(), me.id, clave);
     setHaElegido(true);
     // La dirección pedía otra: al recargar tiene que valer lo que se acaba de elegir.
     if (pedida) window.history.replaceState(null, "", import.meta.env.BASE_URL);

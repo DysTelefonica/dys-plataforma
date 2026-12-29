@@ -124,6 +124,7 @@ const envSchema = z
     // Sin valor se trata como producción: sin pase configurado no hay identidad simulada.
     NODE_ENV: z.string().min(1).default("production"),
     APP_COMMIT: z.string().min(1).default("dev"),
+    APP_DESPLIEGUE: textoOpcional,
     LANZADERA_JWKS: jwksSchema,
     SUPLANTACION_PERMITIDA: z
       .enum(["0", "1"], { error: "debe ser 0 o 1" })
@@ -161,6 +162,7 @@ export type Config = {
   port: number;
   nodeEnv: string;
   commit: string;
+  despliegue: string | undefined;
   /** Claves públicas con las que la Lanzadera firma el pase; sin ellas, identidad simulada. */
   jwks: { keys: Record<string, unknown>[] } | undefined;
   suplantacionPermitida: boolean;
@@ -199,6 +201,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     port: e.PORT,
     nodeEnv: e.NODE_ENV,
     commit: e.APP_COMMIT,
+    despliegue: e.APP_DESPLIEGUE,
     jwks: e.LANZADERA_JWKS,
     suplantacionPermitida: e.SUPLANTACION_PERMITIDA,
     datosRealesPermitidos: e.DATOS_REALES_PERMITIDOS,

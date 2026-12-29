@@ -187,3 +187,44 @@ test(titulo("HU05"), async ({ page }) => {
     if (ancho !== 360) await foto(page, "HU05", `centro-${ancho}`);
   }
 });
+
+test(titulo("HU06"), async ({ page }) => {
+  await iniciarSesion(page, "tecnico");
+  const botonTema = () => page.getByRole("banner").getByRole("button", { name: /^Tema:/ });
+  const menuTema = () => page.getByRole("menu", { name: "Elegir tema" });
+
+  await expect(botonTema()).toBeVisible();
+
+  // Cambiar a Claro.
+  await botonTema().click();
+  await expect(menuTema()).toBeVisible();
+  await menuTema().getByRole("menuitemradio", { name: "Claro" }).click();
+  await expect(page.locator("html")).not.toHaveAttribute("data-tema", "oscuro");
+  await expect(botonTema()).toHaveAttribute("aria-label", "Tema: Claro");
+
+  // Cambiar a Oscuro y comprobar persistencia tras recargar.
+  await botonTema().click();
+  await menuTema().getByRole("menuitemradio", { name: "Oscuro" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-tema", "oscuro");
+  await expect(botonTema()).toHaveAttribute("aria-label", "Tema: Oscuro");
+
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-tema", "oscuro");
+  await expect(botonTema()).toHaveAttribute("aria-label", "Tema: Oscuro");
+
+  // Sin desbordamiento en escritorio (1366) ni móvil (390).
+  for (const ancho of [1366, 390]) {
+    const etiqueta = `oscuro, ${ancho} px`;
+    await page.setViewportSize({ width: ancho, height: ancho > 500 ? 900 : 844 });
+    await expect(botonTema(), etiqueta).toBeVisible();
+    expect(await sobra(page), etiqueta).toBe(0);
+    await foto(page, "HU06", `oscuro-${ancho}`);
+  }
+
+  // Volver a «Como el equipo» y verificar persistencia.
+  await botonTema().click();
+  await menuTema().getByRole("menuitemradio", { name: "Como el equipo" }).click();
+  await expect(botonTema()).toHaveAttribute("aria-label", "Tema: Como el equipo");
+  const guardada = await page.evaluate(() => localStorage.getItem("dys.tema"));
+  expect(guardada).toBe("sistema");
+});

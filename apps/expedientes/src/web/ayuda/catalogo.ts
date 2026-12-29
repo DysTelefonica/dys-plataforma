@@ -60,6 +60,8 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "menu lateral",
       "ayuda",
       "atajo",
+      "tema",
+      "modo oscuro",
     ],
     pasos: [
       "Al entrar se abre «Panel de Expedientes», con la búsqueda rápida, las «Listas de trabajo» ordenadas por urgencia y «Próximos 30 días».",
@@ -71,11 +73,12 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     contenido: [
       "En «Próximos 30 días» aparecen los hitos, fines de contrato y vencimientos de garantía del mes siguiente, agrupados en «Esta semana», «Próximas dos semanas» y «Más adelante». Pulse cualquier fila para abrir la ficha del expediente.",
       "En la cabecera, el selector de aplicaciones permite cambiar a otra aplicación o volver a la Lanzadera. Si la Lanzadera no contesta, aparece el enlace «Volver a la Lanzadera».",
+      "El selector de tema de la cabecera (y de la pantalla de inicio de sesión) permite alternar entre «Como el equipo», «Claro» y «Oscuro»; la preferencia se recuerda en el navegador.",
       "La tecla «?» no actúa mientras escribe en un campo o con un cuadro de diálogo abierto. Si le estorba, desmarque en el pie del panel de ayuda la casilla «Activar atajo de teclado «?» ».",
     ],
     revisado: {
       "src/web/App.tsx": "7c01a32d3f3a",
-      "src/web/Cabecera.tsx": "c6c89a5ac4c8",
+      "src/web/Cabecera.tsx": "579534bd468d",
       "src/web/Layout.tsx": "1994287448eb",
       "src/web/Sidebar.tsx": "24374141ce15",
       "src/web/Home.tsx": "da5ace59d6ff",
@@ -110,7 +113,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     revisado: {
       "src/web/SinAcceso.tsx": "087e66fdaa86",
       "src/web/AvisoSesion.tsx": "24bd5ed3c2eb",
-      "src/web/Login.tsx": "e342f87b3a9d",
+      "src/web/Login.tsx": "def9eb965c36",
     },
   },
   {
@@ -190,7 +193,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "En «Tipo de consulta», «Consulta Simple» exporta 13 columnas y «Consulta Completa» exporta todas las del expediente.",
     ],
     revisado: {
-      "src/web/Busqueda.tsx": "b02c712d9eb5",
+      "src/web/Busqueda.tsx": "6ee2da95b825",
       "src/web/BusquedaCriterios.tsx": "7a89062c32af",
       "src/web/BusquedaListas.tsx": "3a3076261526",
       "src/web/BusquedaSeleccion.tsx": "7ba609298a78",
@@ -283,7 +286,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "Las personas con perfil «Consulta», o quienes están en «Ver como», ven todas las pestañas en solo lectura.",
     ],
     revisado: {
-      "src/web/Expediente.tsx": "50a0a1d6e654",
+      "src/web/Expediente.tsx": "d505b6c7f453",
       "src/web/FichaPestana.tsx": "45c9eb2c9728",
       "src/web/FichaEdicion.tsx": "42a7c1832641",
       "src/web/FichaRegistrar.tsx": "fe6b5291b8c2",
@@ -426,7 +429,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "Las personas administradoras no se pueden suplantar. Cuando la aplicación funciona detrás de la Lanzadera, la gestión de personas y suplantaciones se realiza desde la propia Lanzadera.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "e4a55adcca78",
+      "src/web/Personas.tsx": "9f8d0e84c679",
     },
   },
 ];

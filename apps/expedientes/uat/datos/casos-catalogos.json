@@ -1256,5 +1256,158 @@
     ],
     "esperado": "Cada elección de «UAT sel uno» muestra «PECAL ya estaba añadida.», «CPV ya estaba añadido.», «Lugar de ejecución ya estaba añadido.», «Comercial ya estaba añadido.» y «RAC ya estaba añadido.» (sin «añadida» ni «añadido» a secas), el bloque sigue con 1 fila, el combo queda vacío y el navegador no envía ninguna petición de escritura (POST, PUT o DELETE) sobre el expediente: el resultado en la base es el mismo de antes, que es lo que ya hacía el enlace repetido (204 sin escribir). Al elegir «UAT sel dos» en PECAL aparece «PECAL añadida.» y PECAL pasa a 2; tras recargar siguen 2 filas en PECAL y 1 en los otros cuatro bloques.",
     "ref": "odd/tasks/fase3-catalogos.md L14 (propietario: «Avisar «Ya estaba añadida» (recomendado)») · 00_EXPEDIENTES forms/Form_FormExpedienteEntidades.cls:1290-1315 y :2018-2027 · src/server/entidades-ficha.ts (el enlace repetido es idempotente: 204, sin escritura, sin último cambio ni aviso a E2E) · src/web/combo-anadir.ts (yaEstabaAnadida)"
+  },
+  {
+    "id": "GU58",
+    "area": "Búsqueda",
+    "titulo": "Buscar por nombre en Comerciales filtra las filas coincidentes, avisa sin coincidencias y limpia el filtro",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en Entidades › Comerciales, CUANDO busca un texto en «Buscar por nombre», ENTONCES solo quedan las filas coincidentes; si no hay coincidencias muestra el aviso vacío y «Limpiar» restaura el catálogo completo.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/comerciales y anota el número de registros.",
+      "En «Buscar por nombre» escribe «cat otro» y pulsa «Buscar».",
+      "Escribe «zzz-sin-coincidencia-uat» y pulsa Intro.",
+      "Pulsa «Limpiar»."
+    ],
+    "esperado": "Con «cat otro» queda 1 registro («UAT cat otro») y desaparece «UAT cat sin cambios». Con «zzz-sin-coincidencia-uat» muestra 0 registros y «Ningún registro contiene «zzz-sin-coincidencia-uat».». Con «Limpiar» el campo queda vacío y se recupera el total inicial.",
+    "ref": "EXP-132 · src/web/Entidades.tsx (Buscar por nombre, Buscar, Limpiar) · src/server/entidades.ts"
+  },
+  {
+    "id": "GU59",
+    "area": "Búsqueda",
+    "titulo": "Buscar por nombre en CPV filtra las filas coincidentes, avisa sin coincidencias y limpia el filtro",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en Entidades › CPV, CUANDO busca un texto en «Buscar por nombre», ENTONCES solo quedan las filas coincidentes; si no hay coincidencias muestra el aviso vacío y «Limpiar» restaura el catálogo completo.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/cpv y anota el número de registros.",
+      "En «Buscar por nombre» escribe «cat otro» y pulsa «Buscar».",
+      "Escribe «zzz-sin-coincidencia-uat» y pulsa Intro.",
+      "Pulsa «Limpiar»."
+    ],
+    "esperado": "Con «cat otro» queda 1 registro («UAT cat otro») y desaparece «UAT cat sin cambios». Con «zzz-sin-coincidencia-uat» muestra 0 registros y «Ningún registro contiene «zzz-sin-coincidencia-uat».». Con «Limpiar» el campo queda vacío y se recupera el total inicial.",
+    "ref": "EXP-135 · src/web/Entidades.tsx (Buscar por nombre, Buscar, Limpiar) · src/server/entidades.ts"
+  },
+  {
+    "id": "GU60",
+    "area": "Búsqueda",
+    "titulo": "Buscar por nombre en Ejércitos filtra las filas coincidentes, avisa sin coincidencias y limpia el filtro",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en Entidades › Ejércitos, CUANDO busca un texto en «Buscar por nombre», ENTONCES solo quedan las filas coincidentes; si no hay coincidencias muestra el aviso vacío y «Limpiar» restaura el catálogo completo.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/ejercitos y anota el número de registros.",
+      "En «Buscar por nombre» escribe «cat otro» y pulsa «Buscar».",
+      "Escribe «zzz-sin-coincidencia-uat» y pulsa Intro.",
+      "Pulsa «Limpiar»."
+    ],
+    "esperado": "Con «cat otro» queda 1 registro («UAT cat otro») y desaparece «UAT cat sin cambios». Con «zzz-sin-coincidencia-uat» muestra 0 registros y «Ningún registro contiene «zzz-sin-coincidencia-uat».». Con «Limpiar» el campo queda vacío y se recupera el total inicial.",
+    "ref": "EXP-138 · src/web/Entidades.tsx (Buscar por nombre, Buscar, Limpiar) · src/server/entidades.ts"
+  },
+  {
+    "id": "GU61",
+    "area": "Búsqueda",
+    "titulo": "Buscar por nombre en Lugares de ejecución filtra las filas coincidentes, avisa sin coincidencias y limpia el filtro",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en Entidades › Lugares de ejecución, CUANDO busca un texto en «Buscar por nombre», ENTONCES solo quedan las filas coincidentes; si no hay coincidencias muestra el aviso vacío y «Limpiar» restaura el catálogo completo.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/lugares y anota el número de registros.",
+      "En «Buscar por nombre» escribe «cat otro» y pulsa «Buscar».",
+      "Escribe «zzz-sin-coincidencia-uat» y pulsa Intro.",
+      "Pulsa «Limpiar»."
+    ],
+    "esperado": "Con «cat otro» queda 1 registro («UAT cat otro») y desaparece «UAT cat sin cambios». Con «zzz-sin-coincidencia-uat» muestra 0 registros y «Ningún registro contiene «zzz-sin-coincidencia-uat».». Con «Limpiar» el campo queda vacío y se recupera el total inicial.",
+    "ref": "EXP-144 · src/web/Entidades.tsx (Buscar por nombre, Buscar, Limpiar) · src/server/entidades.ts"
+  },
+  {
+    "id": "GU62",
+    "area": "Búsqueda",
+    "titulo": "Buscar por nombre en Oficinas de programa filtra las filas coincidentes, avisa sin coincidencias y limpia el filtro",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en Entidades › Oficinas de programa, CUANDO busca un texto en «Buscar por nombre», ENTONCES solo quedan las filas coincidentes; si no hay coincidencias muestra el aviso vacío y «Limpiar» restaura el catálogo completo.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/oficinas y anota el número de registros.",
+      "En «Buscar por nombre» escribe «cat otro» y pulsa «Buscar».",
+      "Escribe «zzz-sin-coincidencia-uat» y pulsa Intro.",
+      "Pulsa «Limpiar»."
+    ],
+    "esperado": "Con «cat otro» queda 1 registro («UAT cat otro») y desaparece «UAT cat sin cambios». Con «zzz-sin-coincidencia-uat» muestra 0 registros y «Ningún registro contiene «zzz-sin-coincidencia-uat».». Con «Limpiar» el campo queda vacío y se recupera el total inicial.",
+    "ref": "EXP-147 · src/web/Entidades.tsx (Buscar por nombre, Buscar, Limpiar) · src/server/entidades.ts"
+  },
+  {
+    "id": "GU63",
+    "area": "Búsqueda",
+    "titulo": "Buscar por nombre en Órganos de contratación filtra las filas coincidentes, avisa sin coincidencias y limpia el filtro",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en Entidades › Órganos de contratación, CUANDO busca un texto en «Buscar por nombre», ENTONCES solo quedan las filas coincidentes; si no hay coincidencias muestra el aviso vacío y «Limpiar» restaura el catálogo completo.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/organos y anota el número de registros.",
+      "En «Buscar por nombre» escribe «cat otro» y pulsa «Buscar».",
+      "Escribe «zzz-sin-coincidencia-uat» y pulsa Intro.",
+      "Pulsa «Limpiar»."
+    ],
+    "esperado": "Con «cat otro» queda 1 registro («UAT cat otro») y desaparece «UAT cat sin cambios». Con «zzz-sin-coincidencia-uat» muestra 0 registros y «Ningún registro contiene «zzz-sin-coincidencia-uat».». Con «Limpiar» el campo queda vacío y se recupera el total inicial.",
+    "ref": "EXP-150 · src/web/Entidades.tsx (Buscar por nombre, Buscar, Limpiar) · src/server/entidades.ts"
+  },
+  {
+    "id": "GU64",
+    "area": "Búsqueda",
+    "titulo": "Buscar por nombre en PECAL filtra las filas coincidentes, avisa sin coincidencias y limpia el filtro",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en Entidades › PECAL, CUANDO busca un texto en «Buscar por nombre», ENTONCES solo quedan las filas coincidentes; si no hay coincidencias muestra el aviso vacío y «Limpiar» restaura el catálogo completo.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/pecal y anota el número de registros.",
+      "En «Buscar por nombre» escribe «cat otro» y pulsa «Buscar».",
+      "Escribe «zzz-sin-coincidencia-uat» y pulsa Intro.",
+      "Pulsa «Limpiar»."
+    ],
+    "esperado": "Con «cat otro» queda 1 registro («UAT cat otro») y desaparece «UAT cat sin cambios». Con «zzz-sin-coincidencia-uat» muestra 0 registros y «Ningún registro contiene «zzz-sin-coincidencia-uat».». Con «Limpiar» el campo queda vacío y se recupera el total inicial.",
+    "ref": "EXP-153 · src/web/Entidades.tsx (Buscar por nombre, Buscar, Limpiar) · src/server/entidades.ts"
+  },
+  {
+    "id": "GU65",
+    "area": "Búsqueda",
+    "titulo": "Buscar por nombre en RAC filtra las filas coincidentes, avisa sin coincidencias y limpia el filtro",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en Entidades › RAC, CUANDO busca un texto en «Buscar por nombre», ENTONCES solo quedan las filas coincidentes; si no hay coincidencias muestra el aviso vacío y «Limpiar» restaura el catálogo completo.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/racs y anota el número de registros.",
+      "En «Buscar por nombre» escribe «cat otro» y pulsa «Buscar».",
+      "Escribe «zzz-sin-coincidencia-uat» y pulsa Intro.",
+      "Pulsa «Limpiar»."
+    ],
+    "esperado": "Con «cat otro» queda 1 registro («UAT cat otro») y desaparece «UAT cat sin cambios». Con «zzz-sin-coincidencia-uat» muestra 0 registros y «Ningún registro contiene «zzz-sin-coincidencia-uat».». Con «Limpiar» el campo queda vacío y se recupera el total inicial.",
+    "ref": "EXP-156 · src/web/Entidades.tsx (Buscar por nombre, Buscar, Limpiar) · src/server/entidades.ts"
+  },
+  {
+    "id": "GU66",
+    "area": "Búsqueda",
+    "titulo": "Buscar por nombre en Grados de clasificación filtra las filas coincidentes, avisa sin coincidencias y limpia el filtro",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADO una tramitadora en Entidades › Grados de clasificación, CUANDO busca un texto en «Buscar por nombre», ENTONCES solo quedan las filas coincidentes; si no hay coincidencias muestra el aviso vacío y «Limpiar» restaura el catálogo completo.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/entidades/grados y anota el número de registros.",
+      "En «Buscar por nombre» escribe «cat otro» y pulsa «Buscar».",
+      "Escribe «zzz-sin-coincidencia-uat» y pulsa Intro.",
+      "Pulsa «Limpiar»."
+    ],
+    "esperado": "Con «cat otro» queda 1 registro («UAT cat otro») y desaparece «UAT cat sin cambios». Con «zzz-sin-coincidencia-uat» muestra 0 registros y «Ningún registro contiene «zzz-sin-coincidencia-uat».». Con «Limpiar» el campo queda vacío y se recupera el total inicial.",
+    "ref": "EXP-159 · src/web/Entidades.tsx (Buscar por nombre, Buscar, Limpiar) · src/server/entidades.ts"
   }
 ]

@@ -686,7 +686,7 @@
       "Repite la instantánea del paso 1.",
       "Ejecuta: node_modules/.bin/vitest run tests/contrato-legacy.test.ts"
     ],
-    "esperado": "Los tres rechazos muestran su mensaje literal. La instantánea del paso 3 es idéntica a la del paso 1 (mismos md5, misma cuenta de filas de último cambio; en esta versión 31 tablas y 221 columnas, tras la tabla de anexos de la réplica 0018). Prueba de contrato: 8 passed («la base migrada coincide con la referencia certificada»).",
+    "esperado": "Los tres rechazos muestran su mensaje literal. La instantánea del paso 3 es idéntica a la del paso 1 (mismos md5, misma cuenta de filas de último cambio; en esta versión 33 tablas y 229 columnas, tras las tablas de responsables de calidad y seguridad de la réplica 0022). Prueba de contrato: 8 passed («la base migrada coincide con la referencia certificada»).",
     "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:861-1123 (MotivoNoOK antes de escribir) · AGENTS.md «Base de datos» (ni DROP ni ALTER destructivo sobre expedientes_legacy) · docs/contrato-postgresql.md · tests/contrato-legacy.test.ts · tests/hitos.test.ts «validaciones…nada cambia al rechazar»"
   },
   {
@@ -1321,6 +1321,218 @@
     ],
     "esperado": "En ambos casos se ven en «Responsables de calidad» a «Tramitadora 01» (Principal) y «Tramitadora 02», y en «Responsables de seguridad» a «Tramitadora 05» (Principal) y «Tramitadora 06», sin selector, sin botones «Añadir responsable de …», «Hacer principal» ni «Quitar». Las llamadas directas POST/PATCH/DELETE a la API devuelven 403.",
     "ref": "src/server/entidades-ficha.ts (soloTramitadores) · src/web/FichaEntidades.tsx · uat/datos/preparacion-ficha.sql (P6)"
+  },
+  {
+    "id": "U63",
+    "area": "General",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Editar los códigos de identificación y el nemotécnico en General los guarda y se conservan al recargar",
+    "criterio": "DADO un expediente en modo edición, CUANDO la tramitadora cambia Nemotécnico, Código, N.º de pedido y Código de proyecto y pulsa «Registrar», ENTONCES los cuatro valores se guardan y permanecen tras recargar.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas).",
+      "Abre la ficha del expediente EXP-2024-0144: (dirección del entorno)/expedientes/144 y pulsa «Editar».",
+      "Cambia «Nemotécnico» a «UAT-NEMO-0144», «Código» a «24/UAT144», «N.º de pedido» a «4599000144» y «Código de proyecto» a «PRY-UAT144».",
+      "Pulsa «Registrar» y recarga la página.",
+      "Restaura los valores originales y vuelve a pulsar «Registrar»."
+    ],
+    "esperado": "Aparece «Expediente registrado.» y, tras recargar, General muestra los cuatro valores nuevos. Al restaurar los originales vuelven a quedar guardados.",
+    "ref": "EXP-078 · src/web/FichaEdicion.tsx · src/server/registrar.ts"
+  },
+  {
+    "id": "U64",
+    "area": "General",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Autorrellenar el nemotécnico de un lote calcula el nemotécnico derivado del padre y el ordinal",
+    "criterio": "DADO un lote en modo edición cuyo padre tiene nemotécnico y ordinal numérico, CUANDO la tramitadora pulsa «Rellenar» junto a Nemotécnico y registra, ENTONCES se calcula «<nemotécnico del padre>_L<ordinal>» y se guarda.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas).",
+      "Abre la ficha del lote EXP-2026-0019 (padre EXP-2025-0003, nemotécnico MUN15525-0003, n.º de lote 19): (dirección del entorno)/expedientes/19 y pulsa «Editar».",
+      "Pulsa el botón «Rellenar» junto al campo «Nemotécnico».",
+      "Pulsa «Registrar» y recarga la página."
+    ],
+    "esperado": "El campo «Nemotécnico» se rellena automáticamente con «MUN15525-0003_L19». Al registrar aparece «Expediente registrado.» y el valor se mantiene tras recargar.",
+    "ref": "EXP-079 · src/shared/expediente-dominio.ts (nemotecnicoCalculado) · src/web/FichaEdicion.tsx"
+  },
+  {
+    "id": "U65",
+    "area": "General",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Elegir el ámbito HPS marca automáticamente «Aplica HPS» y se guarda al registrar",
+    "criterio": "DADO un expediente cuyo ámbito no es HPS y con «Aplica HPS» en «No», CUANDO la tramitadora elige el ámbito «HPS», ENTONCES «Aplica HPS» pasa automáticamente a «Sí» y ambos se conservan al registrar y recargar.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas).",
+      "Abre la ficha del expediente EXP-2024-0149 (ámbito FUERA, Aplica HPS No): (dirección del entorno)/expedientes/149 y pulsa «Editar».",
+      "Selecciona «HPS» en el campo «Ámbito».",
+      "Comprueba el valor de «Aplica HPS», pulsa «Registrar» y recarga la página."
+    ],
+    "esperado": "Al seleccionar «HPS», el combo «Aplica HPS» cambia en el acto a «Sí». Tras registrar y recargar, General muestra Ámbito «HPS» y Aplica HPS «Sí».",
+    "ref": "EXP-084 · src/web/ficha-edicion.ts (alElegirAmbito) · src/shared/expediente-dominio.ts (normalizarCabecera)"
+  },
+  {
+    "id": "U66",
+    "area": "General",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Cambiar los indicadores de General (Aplica HPS, Post-AGEDO, Tarea S4H, Aplica estado y AGEDYS) persiste al recargar",
+    "criterio": "DADO un expediente en modo edición, CUANDO la tramitadora cambia Aplica HPS, Post-AGEDO, Tarea S4H, Aplica estado y AGEDYS y pulsa «Registrar», ENTONCES los cinco indicadores se guardan y se conservan tras recargar.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas).",
+      "Abre la ficha del expediente EXP-2025-0112 (ámbito FUERA): (dirección del entorno)/expedientes/112 y pulsa «Editar».",
+      "Cambia «Aplica HPS» a «Sí», «Post-AGEDO» a «No», «Tarea S4H» a «No», «Aplica estado» a «No» y «AGEDYS» a «Sí Exp Genérico (OTROS_COMERCIALES)».",
+      "Pulsa «Registrar», recarga la página y abre de nuevo «Editar» para comprobar también «Post-AGEDO»."
+    ],
+    "esperado": "Tras recargar, General muestra Aplica HPS «Sí», Tarea S4H «No», Aplica estado «No» y AGEDYS «Sí, genérico (OTROS_COMERCIALES)»; al pulsar «Editar», «Post-AGEDO» conserva «No».",
+    "ref": "EXP-085 · src/web/FichaEdicion.tsx · src/server/registrar.ts · src/shared/registrar.ts"
+  },
+  {
+    "id": "U67",
+    "area": "General",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Editar los importes de licitación y contratación los valida, guarda y formatea en euros",
+    "criterio": "DADO un expediente en modo edición, CUANDO la tramitadora introduce importes de licitación y contratación válidos y pulsa «Registrar», ENTONCES se guardan y se muestran formateados en euros tras recargar; un importe no numérico se rechaza.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas).",
+      "Abre la ficha del expediente EXP-2026-0146: (dirección del entorno)/expedientes/146 y pulsa «Editar».",
+      "Escribe «abc» en «Importe de licitación (€)» y pulsa «Registrar».",
+      "Escribe «125.000,50» en «Importe de licitación (€)» y «98.500,25» en «Importe de contratación (€)», pulsa «Registrar» y recarga la página."
+    ],
+    "esperado": "El importe no numérico se rechaza con «El importe de licitación no es un número válido.». Con los importes válidos aparece «Expediente registrado.» y, tras recargar, General muestra «125.000,50 €» y «98.500,25 €».",
+    "ref": "EXP-086 · src/web/ficha-edicion.ts (parseImporte) · src/web/FichaEdicion.tsx · src/web/etiquetas.ts"
+  },
+  {
+    "id": "U68",
+    "area": "Fechas",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Editar y guardar las fechas restantes (licitación, preoferta, oferta, adjudicación, firma y recepción) persiste al recargar",
+    "criterio": "DADO un expediente con contrato en modo edición en la pestaña Fechas, CUANDO la tramitadora modifica Inicio de licitación, Preoferta, Oferta, Adjudicación, Firma del contrato y Recepción y pulsa «Registrar», ENTONCES todas se guardan y se conservan tras recargar.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas).",
+      "Abre la pestaña Fechas del expediente EXP-2024-0145: (dirección del entorno)/expedientes/145?pestana=fechas y pulsa «Editar».",
+      "Cambia «Inicio de licitación» a 10/01/2025, «Preoferta» a 22/12/2024, «Oferta» a 14/02/2025, «Adjudicación» a 08/04/2025, «Firma del contrato» a 25/04/2025 y «Recepción» a 15/06/2026.",
+      "Pulsa «Registrar» y recarga la página."
+    ],
+    "esperado": "Aparece «Expediente registrado.» y, tras recargar, las seis fechas muestran los nuevos valores en formato dd/mm/aaaa.",
+    "ref": "EXP-089 · src/web/FichaEdicion.tsx (EdicionFechas) · src/server/registrar.ts"
+  },
+  {
+    "id": "U69",
+    "area": "Modificados",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Editar un modificado existente actualiza sus campos y persiste al recargar",
+    "criterio": "DADO un expediente con modificados en la pestaña Modificados, CUANDO la tramitadora abre «Editar» en un modificado, cambia número, firma, fecha de fin y descripción y pulsa «Registrar», ENTONCES los cambios se guardan y permanecen al recargar.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas).",
+      "Abre la pestaña Modificados del expediente EXP-2024-0141: (dirección del entorno)/expedientes/141?pestana=modificados.",
+      "Pulsa «Editar» en el modificado n.º M1/2024.",
+      "Cambia «Nº» a «10», «Firma» a 10/04/2026, «Fecha de fin» a 10/04/2027 y «Descripción» a «Modificado UAT editado».",
+      "Pulsa «Registrar» y recarga la página."
+    ],
+    "esperado": "Aparece «Modificado guardado.», el diálogo se cierra y la fila muestra «10», «10/04/2026», «10/04/2027» y «Modificado UAT editado», valores que se mantienen tras recargar.",
+    "ref": "EXP-121 · src/web/FichaModificados.tsx · src/server/modificados.ts (editarModificado)"
+  },
+  {
+    "id": "U70",
+    "area": "Cambiar tipo",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Convertir un expediente individual a Acuerdo Marco desde Cambiar Tipo actualiza su tipo",
+    "criterio": "DADO un expediente individual sin derivados en la búsqueda, CUANDO la tramitadora abre «Cambiar Tipo», elige «Convertir a Acuerdo Marco» y pulsa «Registrar», ENTONCES el campo ID padre queda deshabilitado, la conversión se confirma y la ficha muestra Tipo «Acuerdo Marco».",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas).",
+      "Abre la búsqueda en (dirección del entorno)/expedientes, selecciona el expediente EXP-2025-0100 (ID 100) y pulsa «Cambiar Tipo».",
+      "Elige «Convertir a Acuerdo Marco» y comprueba que «ID padre» está deshabilitado.",
+      "Pulsa «Registrar» y abre la ficha del expediente 100."
+    ],
+    "esperado": "Aparece «Tipo cambiado: ahora es un Acuerdo Marco.», el expediente sigue visible en la lista de AM/Individuales y su ficha muestra Tipo «Acuerdo Marco».",
+    "ref": "EXP-124 · src/web/CambiarTipo.tsx · src/server/cambiar-tipo.ts"
+  },
+  {
+    "id": "U71",
+    "area": "Cambiar tipo",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Convertir un lote a Expediente Independiente desde Cambiar Tipo lo mueve y actualiza su tipo",
+    "criterio": "DADO un lote sin derivados en la búsqueda, CUANDO la tramitadora abre «Cambiar Tipo», elige «Convertir a Expediente Independiente» y pulsa «Registrar», ENTONCES el campo ID padre queda deshabilitado, el expediente pasa a la lista de AM/Individuales y su ficha muestra Tipo «Expediente individual».",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas).",
+      "Abre la búsqueda en (dirección del entorno)/expedientes, selecciona el lote EXP-2024-0016 (ID 16) en la lista de Lotes y pulsa «Cambiar Tipo».",
+      "Elige «Convertir a Expediente Independiente» y comprueba que «ID padre» está deshabilitado.",
+      "Pulsa «Registrar» y abre la ficha del expediente 16."
+    ],
+    "esperado": "Aparece «Tipo cambiado: ahora es un Expediente individual.», el expediente pasa a la lista de AM/Individuales y su ficha muestra Tipo «Expediente individual».",
+    "ref": "EXP-127 · src/web/CambiarTipo.tsx · src/server/cambiar-tipo.ts"
+  },
+  {
+    "id": "U72",
+    "area": "General",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Al guardar se rechazan los campos «Aplica» vacíos y un ordinal no numérico",
+    "criterio": "DADO un expediente en edición, CUANDO se vacía «Aplica estado» o «AGEDYS», o se envía un ordinal no numérico a la API, ENTONCES el servidor rechaza el registro con el mensaje exacto del dominio y no guarda cambios.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas).",
+      "Abre la ficha del expediente EXP-2026-0147: (dirección del entorno)/expedientes/147 y pulsa «Editar».",
+      "Deja vacío «Aplica estado» («—») y pulsa «Registrar».",
+      "Restaura «Aplica estado» a «Sí», deja vacío «AGEDYS» («—») y pulsa «Registrar»; después pulsa «Cancelar».",
+      "Envía un PUT /api/expedientes/147 con el ordinal «abc»."
+    ],
+    "esperado": "Se rechazan respectivamente con «APLICAESTADO se ha de rellenar», «Se ha de indicar si aplica a AGEDYS» y, con 409 en la API, «El ordinal ha de ser un valor numérico»; los valores guardados no cambian.",
+    "ref": "EXP-172 · src/shared/expediente-dominio.ts (motivoNoOK) · src/server/registrar.ts"
+  },
+  {
+    "id": "U73",
+    "area": "General",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Al guardar se rechazan los duplicados de código corto, pedido, nemotécnico y código de proyecto",
+    "criterio": "DADO un expediente en edición, CUANDO se cambia Código, N.º de pedido, Nemotécnico o Código de proyecto a un valor que ya usa otro expediente y se pulsa «Registrar», ENTONCES cada intento se rechaza indicando el ID del expediente duplicado.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas).",
+      "Abre la ficha del expediente EXP-2026-0147: (dirección del entorno)/expedientes/147 y pulsa «Editar».",
+      "Prueba sucesivamente (restaurando cada campo tras el rechazo) a guardar Código «24/0001», N.º de pedido «4500000017», Nemotécnico «MUN15524-0001» y Código de proyecto «PRY-012» (todos del expediente 1).",
+      "Pulsa «Cancelar»."
+    ],
+    "esperado": "Cada intento se rechaza respectivamente con «El Código corto ya existe en el Expediente ID: 1», «El NPedido ya existe en el Expediente ID: 1», «El Nemotécnico ya existe en el Expediente ID: 1» y «El Código de Proyecto ya existe en el Expediente ID: 1», y el expediente queda intacto.",
+    "ref": "EXP-173 · src/shared/expediente-dominio.ts (motivoNoOK) · src/server/registrar.ts (buscarDuplicados)"
+  },
+  {
+    "id": "U74",
+    "area": "Fechas",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Al guardar se rechazan las fechas incoherentes restantes (fin sin inicio, firma sin contrato o recepción sin firma)",
+    "criterio": "DADO un expediente con «Aplica estado» en «Sí» y sin fechas de contrato, CUANDO se intenta guardar Fin de contrato sin Inicio, Firma sin Inicio/Fin/Garantía o Recepción sin Firma, ENTONCES el servidor rechaza cada intento con el mensaje exacto del legacy.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas).",
+      "Abre la pestaña Fechas del expediente EXP-2026-0115: (dirección del entorno)/expedientes/115?pestana=fechas y pulsa «Editar».",
+      "Rellena solo «Fin de contrato» (31/12/2026) y pulsa «Registrar»; después vacíalo.",
+      "Rellena solo «Firma del contrato» (01/10/2026) y pulsa «Registrar»; después vacíalo.",
+      "Rellena «Inicio de contrato» (05/10/2026), «Fin de contrato» (05/10/2027), «Meses de garantía» (12) y «Recepción» (01/10/2027), dejando «Firma del contrato» vacía, y pulsa «Registrar»; después pulsa «Cancelar»."
+    ],
+    "esperado": "Se rechazan respectivamente con «Fecha fin contrato rellena y no lo está Fecha inicio contrato», «Fecha firma del contrato rellena pero una de estas tres no están rellenas.FechaInicioContrato,FechaFinContrato o GARANTIAMESES» y «Fecha certificación rellena pero una de estas 4 no están rellenas.FechaInicioContrato,FechaFinContrato,GARANTIAMESES o FECHAFIRMACONTRATO», sin guardar cambios.",
+    "ref": "EXP-174 · src/shared/expediente-dominio.ts (fechasIrregulares) · src/server/registrar.ts"
+  },
+  {
+    "id": "U75",
+    "area": "General",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "No se puede quitar AGEDYS a un expediente que ya tiene DPDs vinculados",
+    "criterio": "DADO un expediente con AGEDYS activo y al menos un DPD vinculado en AGEDYS, CUANDO la tramitadora cambia AGEDYS a «No» y pulsa «Registrar», ENTONCES se rechaza con «No se puede quitar AGEDYS: ya tiene DPDs vinculados.» y el valor se conserva.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas).",
+      "Abre la ficha del expediente EXP-2024-0117 (AGEDYS «Sí, expediente normal», con el DPD sintético DPD-UAT-0117-A): (dirección del entorno)/expedientes/117 y pulsa «Editar».",
+      "Cambia el campo «AGEDYS» a «No» y pulsa «Registrar».",
+      "Pulsa «Cancelar»."
+    ],
+    "esperado": "Aparece el error «No se puede quitar AGEDYS: ya tiene DPDs vinculados.» y, tras cancelar, AGEDYS sigue mostrando «Sí, expediente normal».",
+    "ref": "EXP-175 · src/shared/expediente-dominio.ts (motivoNoOK) · src/server/registrar.ts · uat/datos/preparacion-ficha.sql (P7)"
   },
   {
     "id": "D17",

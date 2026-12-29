@@ -2,6 +2,7 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Cabecera } from "../Cabecera";
 import { iconoDe, TRAZOS_COMUNES } from "../Icon";
+import { ICONOS_APLICACION } from "../IconoAplicacion";
 import type { AplicacionMarco } from "../marco";
 import { PanelAplicaciones, SelectorAplicaciones } from "../SelectorAplicaciones";
 
@@ -44,8 +45,8 @@ describe("el botón cerrado", () => {
     expect(html).toContain('type="button"');
     expect(html).toContain('aria-expanded="false"');
     expect(html).toContain('aria-controls="panel-aplicaciones"');
-    expect(html).toContain(`<span class="logo"><svg class="ic"`);
-    expect(html).toContain(`<path d="${TRAZOS_COMUNES.file}"`);
+    expect(html).toContain('<span class="logo"><svg class="ic-app"');
+    expect(html).toContain(`d="${ICONOS_APLICACION.folder[0]}"`);
     expect(html).toContain('<span class="sr">Cambiar de aplicación. Está en </span>Expedientes');
     expect(html).toContain(`<path d="${TRAZOS_COMUNES.down}"`);
   });
@@ -56,7 +57,7 @@ describe("el botón cerrado", () => {
 
   it("sin clave abierta (la Lanzadera) usa el icono de la rejilla", () => {
     const html = boton(null, APPS, "Lanzadera");
-    expect(html).toContain(`<path d="${TRAZOS_COMUNES.grid}"`);
+    expect(html).toContain(`d="${ICONOS_APLICACION.apps[0]}"`);
     expect(html).toContain("Está en </span>Lanzadera");
   });
 
@@ -115,8 +116,8 @@ describe("el panel", () => {
 
   it("cada aplicación pinta el icono de su clave", () => {
     const html = panel(null);
-    expect(html).toContain(`<path d="${TRAZOS_COMUNES[iconoDe("nc")]}"`);
-    expect(html).toContain(`<path d="${TRAZOS_COMUNES.risk}"`);
+    expect(html).toContain(`d="${ICONOS_APLICACION["file-error"][0]}"`);
+    expect(html).toContain(`d="${ICONOS_APLICACION.warning[0]}"`);
   });
 
   it("sin aplicaciones solo queda el inicio, sin título vacío", () => {
@@ -168,11 +169,19 @@ describe("en la cabecera", () => {
 
   it("el selector ocupa el sitio de la marca", () => {
     const html = pintar({ selector: <b id="sel">selector</b> });
-    expect(html).toContain('<header class="top"><b id="sel">selector</b><span class="grow">');
+    expect(html).toContain('class="top-marca"');
+    expect(html).toContain('class="logo-telefonica"');
+    expect(html).toContain(
+      '<span class="top-sep" aria-hidden="true"></span><b id="sel">selector</b><span class="grow">',
+    );
     expect(html).not.toContain('class="brand"');
   });
 
   it("sin selector la marca sale como siempre", () => {
-    expect(pintar()).toContain('<header class="top"><a class="brand" href="/"');
+    const html = pintar();
+    expect(html).toContain('class="top-marca"');
+    expect(html).toContain(
+      '<span class="top-sep" aria-hidden="true"></span><a class="brand" href="/"',
+    );
   });
 });

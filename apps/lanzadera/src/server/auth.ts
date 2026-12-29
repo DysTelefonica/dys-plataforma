@@ -29,6 +29,7 @@ export type AuthDeps = {
   ahora: () => Date;
   plazos: PlazosSesion;
   correo: CorreoLanzadera;
+  cookieSegura?: boolean;
 };
 
 /** Lo que cambia en cada entorno y la web necesita saber; llega de la configuración. */
@@ -152,7 +153,7 @@ export const demasiadosIntentos = (reply: FastifyReply) =>
   reply
     .code(429)
     .header("Retry-After", String(VENTANA_INTENTOS_MS / 1000))
-    .send({ error: "Demasiados intentos. Inténtalo de nuevo más tarde." });
+    .send({ error: "Demasiados intentos. Inténtelo de nuevo más tarde." });
 
 /** Desde dónde y cuándo se escribe una contraseña. */
 type Intento = { ip: string; momento: Date; bloqueo: BloqueoPorDireccion };
@@ -296,7 +297,15 @@ export function registrarAuth(
       return incorrecto(reply);
     }
     limite.devolver(request.ip);
-    await iniciarSesion(db, request, reply, resultado.usuarioId, ahoraMs, plazos);
+    await iniciarSesion(
+      db,
+      request,
+      reply,
+      resultado.usuarioId,
+      ahoraMs,
+      plazos,
+      Boolean(deps.cookieSegura),
+    );
     return reply.code(204).send();
   });
 

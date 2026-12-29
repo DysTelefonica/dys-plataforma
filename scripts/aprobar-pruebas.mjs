@@ -27,7 +27,7 @@ const ejecutarReal = (programa, argumentos) =>
   execFileSync(programa, argumentos, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 
 /** Huella y commit de una imagen publicada; `null` si esa etiqueta no existe. Cualquier otro fallo se propaga. */
-function leerImagen(ejecutar, referencia) {
+export function leerImagen(ejecutar, referencia) {
   const inspeccionar = (formato) =>
     JSON.parse(
       ejecutar("docker", ["buildx", "imagetools", "inspect", referencia, "--format", `{{json ${formato}}}`]),

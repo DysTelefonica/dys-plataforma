@@ -36,6 +36,7 @@ export const captura = (p: Page, id: string, ocultar: Locator[] = []) =>
   p.screenshot({
     path: join(import.meta.dirname, ".resultados", "capturas", `${id}.png`),
     mask: ocultar,
+    maskColor: "#6e7894",
   });
 
 export const azar = () => randomBytes(8).toString("hex");

@@ -3,8 +3,8 @@ export const RETIRADAS = "retiradas";
 
 export type Almacen = Pick<Storage, "getItem" | "setItem">;
 
-/** La última elección se recuerda por persona: dos personas en el mismo equipo no se pisan. */
-export const claveAlmacen = (persona: string): string => `dys.tareas.app.${persona}`;
+/** La última elección se recuerda por identificador opaco de persona: dos personas en el mismo equipo no se pisan ni se guarda su nombre. */
+export const claveAlmacen = (personaId: string): string => `dys.tareas.app.${personaId}`;
 
 /**
  * La aplicación que se muestra: la guardada si sigue siendo válida; con una sola aplicación, esa;
@@ -24,22 +24,22 @@ export function resolverElegida(
 
 export function leerElegida(
   almacen: Almacen | null,
-  persona: string,
+  personaId: string,
   claves: readonly string[],
   admin: boolean,
 ): string {
   let guardada: string | null = null;
   try {
-    guardada = almacen?.getItem(claveAlmacen(persona)) ?? null;
+    guardada = almacen?.getItem(claveAlmacen(personaId)) ?? null;
   } catch {
     // Sin almacenamiento (modo privado, política): se parte de «todas».
   }
   return resolverElegida(guardada, claves, admin);
 }
 
-export function guardarElegida(almacen: Almacen | null, persona: string, valor: string): void {
+export function guardarElegida(almacen: Almacen | null, personaId: string, valor: string): void {
   try {
-    almacen?.setItem(claveAlmacen(persona), valor);
+    almacen?.setItem(claveAlmacen(personaId), valor);
   } catch {
     // Recordar es una ayuda: si no se puede, la elección sigue valiendo en esta sesión.
   }
@@ -49,9 +49,9 @@ export function guardarElegida(almacen: Almacen | null, persona: string, valor: 
 export const hayVariasAplicaciones = (claves: readonly string[]): boolean => claves.length > 1;
 
 /** Si esta persona ya eligió alguna vez (hay algo guardado): solo entonces tiene sentido hablar de recordar. */
-export function hayElegidaGuardada(almacen: Almacen | null, persona: string): boolean {
+export function hayElegidaGuardada(almacen: Almacen | null, personaId: string): boolean {
   try {
-    return (almacen?.getItem(claveAlmacen(persona)) ?? null) !== null;
+    return (almacen?.getItem(claveAlmacen(personaId)) ?? null) !== null;
   } catch {
     return false;
   }

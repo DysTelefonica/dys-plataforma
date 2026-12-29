@@ -11,6 +11,7 @@ async function getHealth(env: NodeJS.ProcessEnv) {
   // La conexión es perezosa: este test no toca la BD.
   const app = await buildApp({
     commit: config.commit,
+    despliegue: config.despliegue,
     db: createDb(config.databaseUrl),
     sessionSecret: config.sessionSecret,
   });
@@ -24,6 +25,20 @@ describe("GET /api/healthz", () => {
     const res = await getHealth({ DATABASE_URL, APP_COMMIT: "abc1234" });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ status: "ok", commit: "abc1234" });
+  });
+
+  it("incluye despliegue cuando APP_DESPLIEGUE está definido", async () => {
+    const res = await getHealth({
+      DATABASE_URL,
+      APP_COMMIT: "abc1234",
+      APP_DESPLIEGUE: "2026-12-29T13:15:00Z",
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({
+      status: "ok",
+      commit: "abc1234",
+      despliegue: "2026-12-29T13:15:00Z",
+    });
   });
 
   it("devuelve dev si APP_COMMIT no está definido", async () => {

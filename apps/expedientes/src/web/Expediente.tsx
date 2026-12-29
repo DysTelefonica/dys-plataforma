@@ -93,7 +93,7 @@ export function Expediente() {
         <p className="err" role="alert">
           {noExiste
             ? "No existe ningún expediente con ese identificador."
-            : "Inténtalo de nuevo en unos instantes."}
+            : "Inténtelo de nuevo en unos instantes."}
         </p>
         <div className="fi-vuelta">{volver}</div>
       </>

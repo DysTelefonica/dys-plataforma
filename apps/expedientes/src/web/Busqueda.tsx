@@ -98,7 +98,7 @@ export function Busqueda({ me }: { me: Me }) {
     // Si no se pudo guardar, vuelve a lo que hay guardado y lo dice.
     onError: () => {
       setEleccion(null);
-      setErrorEstado("No se ha podido guardar «Mostrar estado». Inténtalo de nuevo.");
+      setErrorEstado("No se ha podido guardar «Mostrar estado». Inténtelo de nuevo.");
     },
   });
   // Al cambiar de sujeto («Ver como», «Actuar como», salir) no se arrastra la elección de otro.

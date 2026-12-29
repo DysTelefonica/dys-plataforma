@@ -143,8 +143,9 @@ async function totalTrasRespuesta(
   page: Page,
   respuesta: Awaited<ReturnType<typeof respuestaDeBusqueda>>,
 ) {
-  const { nodos } = (await respuesta.json()) as { nodos: unknown[] };
-  await expect(page.locator(".bq-tally .bq-tot b")).toHaveText(String(nodos.length));
+  const { nodos } = (await respuesta.json()) as { nodos: Array<{ coincide: boolean }> };
+  const coincidentes = nodos.filter((n) => n.coincide).length;
+  await expect(page.locator(".bq-tally .bq-tot b")).toHaveText(String(coincidentes));
   return total(page);
 }
 
@@ -198,4 +199,98 @@ test(titulo("BU10"), async ({ page }) => {
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("#bq-cpb")).toBeVisible();
   await expect(page.locator(".bq-resumen")).toHaveText("");
+});
+
+/** Selecciona la primera opción con resultados de un desplegable de criterios, verifica el filtrado y lo limpia. */
+async function probarFiltroDesplegable(
+  page: Page,
+  idCaso: string,
+  etiqueta: string,
+  paramUrl: string,
+  slug: string,
+) {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+  const inicial = await total(page);
+  expect(inicial).toBeGreaterThan(1);
+
+  const selector = page.getByLabel(etiqueta);
+  await expect
+    .poll(async () => await selector.locator("option:not([value=''])").count())
+    .toBeGreaterThan(0);
+  const opciones = await selector
+    .locator("option:not([value=''])")
+    .evaluateAll((els) => els.map((el) => (el as HTMLOptionElement).value).filter(Boolean));
+  expect(opciones.length).toBeGreaterThan(0);
+
+  let valorElegido: string | null = null;
+  let filtrados = 0;
+  for (const valor of opciones) {
+    const buscada = respuestaDeBusqueda(page, `${paramUrl}=`);
+    await selector.selectOption(valor);
+    await expect.poll(() => new URL(page.url()).searchParams.get(paramUrl)).toBe(valor);
+    filtrados = await totalTrasRespuesta(page, await buscada);
+    if (filtrados > 0 && filtrados < inicial) {
+      valorElegido = valor;
+      break;
+    }
+  }
+  expect(valorElegido).toBeTruthy();
+  expect(filtrados).toBeGreaterThan(0);
+  expect(filtrados).toBeLessThan(inicial);
+  await foto(page, idCaso, slug);
+
+  const restaurada = page.waitForResponse(
+    (r) => r.url().includes("/api/busqueda?") && !r.url().includes(`${paramUrl}=`),
+  );
+  await selector.selectOption("");
+  await expect.poll(() => new URL(page.url()).searchParams.get(paramUrl)).toBeNull();
+  expect(await totalTrasRespuesta(page, await restaurada)).toBe(inicial);
+}
+
+test(titulo("BU35"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+  const inicial = await total(page);
+  expect(inicial).toBeGreaterThan(1);
+
+  const selector = page.getByLabel("Nº Exp");
+  await expect(selector.locator('option[value="EXP-2026-0038"]')).toHaveCount(1);
+
+  const buscada = respuestaDeBusqueda(page, "codigo=EXP-2026-0038");
+  await selector.selectOption("EXP-2026-0038");
+  await expect.poll(() => new URL(page.url()).searchParams.get("codigo")).toBe("EXP-2026-0038");
+  expect(await totalTrasRespuesta(page, await buscada)).toBe(1);
+  await expect(page.locator(".bq-lc-am tbody tr")).toHaveCount(1);
+  await expect(page.locator(".bq-lc-am tbody")).toContainText("EXP-2026-0038");
+  await expect(page.locator(".bq-lc-am tbody")).not.toContainText("EXP-2025-0004");
+  await foto(page, "BU35", "filtro-codigo");
+
+  const restaurada = page.waitForResponse(
+    (r) => r.url().includes("/api/busqueda?") && !r.url().includes("codigo="),
+  );
+  await selector.selectOption("");
+  await expect.poll(() => new URL(page.url()).searchParams.get("codigo")).toBeNull();
+  expect(await totalTrasRespuesta(page, await restaurada)).toBe(inicial);
+  await expect(page.locator(".bq-lc-am tbody")).toContainText("EXP-2025-0004");
+});
+
+test(titulo("BU36"), async ({ page }) => {
+  await probarFiltroDesplegable(page, "BU36", "Comercial", "comercial", "filtro-comercial");
+});
+
+test(titulo("BU37"), async ({ page }) => {
+  await probarFiltroDesplegable(page, "BU37", "Jefe de proyecto", "jp", "filtro-jp");
+});
+
+test(titulo("BU38"), async ({ page }) => {
+  await probarFiltroDesplegable(page, "BU38", "RAC", "rac", "filtro-rac");
+});
+
+test(titulo("BU39"), async ({ page }) => {
+  await probarFiltroDesplegable(page, "BU39", "Calidad", "calidad", "filtro-calidad");
+});
+
+test(titulo("BU40"), async ({ page }) => {
+  await probarFiltroDesplegable(page, "BU40", "Técnico de seguridad", "tecnico", "filtro-tecnico");
 });
