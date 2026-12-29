@@ -147,6 +147,7 @@ export type TokensPersonalesTable = {
   /** `null` si se retiró solo, al cambiar la contraseña con un enlace. */
   retirado_por: number | null;
   ultimo_uso: Date | null;
+  ultimo_uso_ip: string | null;
 };
 
 export type Database = {

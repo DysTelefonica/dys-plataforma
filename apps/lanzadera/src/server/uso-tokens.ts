@@ -101,9 +101,11 @@ export type Rechazo = {
 export type Comprobado = {
   ok: true;
   id: number;
+  usuarioId: number;
   nombre: string;
   caducaEn: Date;
   ultimoUso: Date | null;
+  ultimoUsoIp: string | null;
   correo: string;
   ficha: FichaLegacy;
   /** Los ámbitos que valen ahora: los del token, los que la persona puede dar hoy y los que la instalación no apaga. */
@@ -211,6 +213,7 @@ export function crearUsoTokens(
           "t.caduca_en",
           "t.retirado_en",
           "t.ultimo_uso",
+          "t.ultimo_uso_ip",
           "u.email",
         ])
         .where("t.huella", "=", huellaDe(valor))
@@ -245,20 +248,56 @@ export function crearUsoTokens(
       return {
         ok: true,
         id: fila.id,
+        usuarioId: fila.usuario_id,
         nombre: fila.nombre,
         caducaEn: fila.caduca_en,
         ultimoUso: fila.ultimo_uso,
+        ultimoUsoIp: fila.ultimo_uso_ip,
         correo: fila.email,
         ficha,
         ambitos: fila.ambitos.filter((a) => posibles.has(a)),
       };
     },
 
-    async anotarUso(request, { id, ultimoUso }) {
+    async anotarUso(request, { id, usuarioId, nombre, ultimoUso, ultimoUsoIp }) {
       const momento = ahora();
+      const ip = request.ip?.trim() || null;
+      const lugarNuevo = ip !== null && ultimoUsoIp !== null && ultimoUsoIp !== ip;
+      const primeraIp = ip !== null && ultimoUsoIp === null;
       const antesDe = new Date(momento.getTime() - RENOVACION_MS);
-      if (ultimoUso && ultimoUso > antesDe) return;
+      if (!lugarNuevo && !primeraIp && ultimoUso && ultimoUso > antesDe) return;
       try {
+        if (lugarNuevo) {
+          // Actualización condicional: con peticiones simultáneas desde la nueva dirección solo una escribe el aviso.
+          const actualizado = await db
+            .updateTable("tokens_personales")
+            .set({ ultimo_uso: momento, ultimo_uso_ip: ip })
+            .where("id", "=", id)
+            .where("ultimo_uso_ip", "is not", null)
+            .where("ultimo_uso_ip", "<>", ip)
+            .returning("id")
+            .executeTakeFirst();
+          if (actualizado) {
+            await db
+              .insertInto("avisos_usuario")
+              .values({
+                usuario_id: usuarioId,
+                momento,
+                texto: `Su token «${nombre}» se ha usado desde una dirección distinta a la anterior. Si no ha sido usted, retírelo desde «Mi cuenta · Tokens».`,
+              })
+              .execute();
+          }
+          return;
+        }
+        if (primeraIp) {
+          await db
+            .updateTable("tokens_personales")
+            .set({ ultimo_uso: momento, ultimo_uso_ip: ip })
+            .where("id", "=", id)
+            .where("ultimo_uso_ip", "is", null)
+            .execute();
+          return;
+        }
         await db
           .updateTable("tokens_personales")
           .set({ ultimo_uso: momento })
