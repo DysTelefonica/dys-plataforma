@@ -1,4 +1,5 @@
 import { type FocusEvent, useEffect, useRef, useState } from "react";
+import { consultarDespliegueCompartido, type InfoDespliegue } from "./despliegue";
 import { TRAZOS_COMUNES, Trazo } from "./Icon";
 import { IconoAplicacion } from "./IconoAplicacion";
 import type { AplicacionMarco } from "./marco";
@@ -17,11 +18,14 @@ export function PanelAplicaciones({
   clave,
   aplicaciones,
   onElegir,
+  despliegue,
 }: {
   clave: string | null;
   aplicaciones: AplicacionMarco[];
   /** Se elige un enlace: el selector se cierra. */
   onElegir: () => void;
+  /** Último despliegue de la aplicación actual; útil sobre todo en móvil cuando la cabecera oculta el distintivo. */
+  despliegue?: InfoDespliegue | null;
 }) {
   return (
     <section className="apps-panel" id="panel-aplicaciones" aria-label="Aplicaciones">
@@ -71,6 +75,7 @@ export function PanelAplicaciones({
           </ul>
         </>
       )}
+      {despliegue && <p className="apps-despliegue num">{despliegue.detalle}</p>}
     </section>
   );
 }
@@ -82,11 +87,16 @@ export function PanelAplicaciones({
  */
 export function SelectorAplicaciones({ nombre, clave, aplicaciones }: PropsSelectorAplicaciones) {
   const [abierto, setAbierto] = useState(false);
+  const [despliegue, setDespliegue] = useState<InfoDespliegue | null>(null);
   const contenedor = useRef<HTMLDivElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!abierto) return;
+    let activo = true;
+    void consultarDespliegueCompartido().then((info) => {
+      if (activo) setDespliegue(info);
+    });
     const alPulsar = (evento: KeyboardEvent) => {
       if (evento.key !== "Escape") return;
       setAbierto(false);
@@ -98,6 +108,7 @@ export function SelectorAplicaciones({ nombre, clave, aplicaciones }: PropsSelec
     document.addEventListener("keydown", alPulsar);
     document.addEventListener("mousedown", alHacerClic);
     return () => {
+      activo = false;
       document.removeEventListener("keydown", alPulsar);
       document.removeEventListener("mousedown", alHacerClic);
     };
@@ -132,6 +143,7 @@ export function SelectorAplicaciones({ nombre, clave, aplicaciones }: PropsSelec
           clave={clave}
           aplicaciones={aplicaciones}
           onElegir={() => setAbierto(false)}
+          despliegue={despliegue}
         />
       )}
     </div>

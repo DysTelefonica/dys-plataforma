@@ -15,7 +15,12 @@ async function getHealth(env: NodeJS.ProcessEnv) {
   const config = loadConfig(env);
   // /api/healthz es público y no toca la BD: la conexión no llega a abrirse.
   const db = createDb(config.databaseUrl);
-  const app = await buildApp({ commit: config.commit, db, sessionSecret: config.sessionSecret });
+  const app = await buildApp({
+    commit: config.commit,
+    despliegue: config.despliegue,
+    db,
+    sessionSecret: config.sessionSecret,
+  });
   const res = await app.inject({ method: "GET", url: "/api/healthz" });
   await app.close();
   await db.destroy();
@@ -38,6 +43,22 @@ describe("GET /api/healthz", () => {
     const res = await getHealth({ NODE_ENV: "test", DATABASE_URL, SESSION_SECRET });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ status: "ok", commit: "dev" });
+  });
+
+  it("incluye despliegue cuando APP_DESPLIEGUE está definido", async () => {
+    const res = await getHealth({
+      NODE_ENV: "test",
+      DATABASE_URL,
+      SESSION_SECRET,
+      APP_COMMIT: "abc1234",
+      APP_DESPLIEGUE: "2026-12-29T13:15:00Z",
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({
+      status: "ok",
+      commit: "abc1234",
+      despliegue: "2026-12-29T13:15:00Z",
+    });
   });
 });
 
