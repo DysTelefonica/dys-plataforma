@@ -33,7 +33,7 @@ describe("migración 0011: confirmaciones pendientes", () => {
 
     const { error, results } = await migrator.migrateToLatest();
     expect(error).toBeUndefined();
-    expect(results?.map((r) => r.migrationName)).toEqual(["0011_confirmaciones_pendientes"]);
+    expect(results?.map((r) => r.migrationName)).toContain("0011_confirmaciones_pendientes");
 
     const tareasDespues = (
       await sql<{

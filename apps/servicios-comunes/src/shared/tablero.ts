@@ -97,6 +97,17 @@ export const repositorioSchema = z
   .regex(REPOSITORIO, "repositorio no válido: propietario/repo")
   .transform((r) => r.toLowerCase());
 
+/** Commit hexadecimal de Git (de 7 a 40 caracteres); se guarda siempre en minúsculas. */
+export const COMMIT_SHA = /^[0-9a-f]{7,40}$/i;
+export const commitSchema = z
+  .string()
+  .trim()
+  .regex(COMMIT_SHA, "commit no válido: de 7 a 40 caracteres hexadecimales")
+  .transform((c) => c.toLowerCase());
+
+/** Fecha y hora ISO 8601 con zona horaria (por ejemplo, `mergedAt` de GitHub). */
+export const fechaUnionSchema = z.iso.datetime({ offset: true });
+
 export const TIPOS_VINCULO = ["issue", "pr"] as const;
 export const tipoVinculoSchema = z.enum(TIPOS_VINCULO);
 export type TipoVinculo = z.infer<typeof tipoVinculoSchema>;
@@ -183,6 +194,10 @@ export const vincularSchema = z
     tipo: tipoVinculoSchema,
     numero: numeroGitHubSchema,
     repositorio: repositorioSchema.optional(),
+    /** Solo para PR: commit de unión (de 7 a 40 caracteres hexadecimales). */
+    commit: commitSchema.optional(),
+    /** Solo para PR: fecha y hora de unión en ISO 8601. */
+    fechaUnion: fechaUnionSchema.optional(),
     /** Solo la administradora general (una persona): añade el vínculo a esa ronda ya cerrada, con `motivo`. */
     ronda: z.number().int().min(1).max(2_147_483_647).optional(),
     motivo: textoNoVacio(MOTIVO_MAX).optional(),
@@ -195,8 +210,27 @@ export const vincularSchema = z
     if (c.motivo !== undefined && c.ronda === undefined) {
       ctx.addIssue({ code: "custom", path: ["ronda"], message: "ronda obligatoria con motivo" });
     }
+    if (c.tipo !== "pr") {
+      if (c.commit !== undefined) {
+        ctx.addIssue({ code: "custom", path: ["commit"], message: "solo para PR" });
+      }
+      if (c.fechaUnion !== undefined) {
+        ctx.addIssue({ code: "custom", path: ["fechaUnion"], message: "solo para PR" });
+      }
+    }
   });
 export type Vincular = z.input<typeof vincularSchema>;
+
+/** Cuerpo de `PATCH /api/tareas/:id/vinculos/:vid`: completa el commit y/o la fecha de unión de una PR. */
+export const completarVinculoSchema = z
+  .strictObject({
+    commit: commitSchema.optional(),
+    fechaUnion: fechaUnionSchema.optional(),
+  })
+  .refine((c) => c.commit !== undefined || c.fechaUnion !== undefined, {
+    message: "indica commit o fechaUnion",
+  });
+export type CompletarVinculo = z.input<typeof completarVinculoSchema>;
 
 /** Cuerpo de `POST /api/tareas/:id/vinculos/:vid/quitar`. */
 export const quitarVinculoSchema = z.strictObject({ motivo: textoNoVacio(MOTIVO_MAX) });
@@ -341,8 +375,19 @@ export const vinculoSchema = z.object({
   creadoEn: z.string(),
   /** Por qué se añadió con la ronda ya cerrada; `null` si se vinculó en su momento. */
   motivoTarde: z.string().nullable(),
+  /** Commit de unión de la PR; `null` si no consta o es una issue. */
+  commit: z.string().nullable().optional(),
+  /** Fecha y hora de unión de la PR en ISO 8601; `null` si no consta o es una issue. */
+  fechaUnion: z.string().nullable().optional(),
 });
 export type Vinculo = z.infer<typeof vinculoSchema>;
+
+/** Respuesta de `GET /api/aplicaciones/:clave/version`. Nunca expone la dirección `healthz`. */
+export const versionAplicacionSchema = z.object({
+  aplicacion: claveAplicacionSchema,
+  commit: z.string().nullable(),
+});
+export type VersionAplicacion = z.infer<typeof versionAplicacionSchema>;
 
 export const rondaSchema = z.object({
   numero: z.number().int(),

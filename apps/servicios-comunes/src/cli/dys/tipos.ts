@@ -36,6 +36,21 @@ export type Instalador = {
 /** Lo que devuelve cada orden de `dys`: los datos (para `--json`), el texto, la orden siguiente y los avisos. */
 export type Resultado = { datos: unknown; texto: string[]; siguiente: string[]; avisos: string[] };
 
+/** Datos de una PR leídos de GitHub (el título es texto externo no fiable). */
+export type PrGitHub = {
+  numero: number;
+  estado: string;
+  commit: string | null;
+  fechaUnion: string | null;
+  titulo: string;
+};
+
+/** Consulta externa de git/GitHub para `dys sincronizar`, inyectable en pruebas. */
+export type SincronizadorGit = {
+  leerPr: (repositorio: string, numero: number) => Promise<PrGitHub | null>;
+  contieneCommit: (commitPr: string, commitDesplegado: string) => Promise<boolean | null>;
+};
+
 export type EntornoDys = {
   fetch: Fetch;
   /** Salida estándar. */
@@ -52,4 +67,6 @@ export type EntornoDys = {
   instalador: Instalador | undefined;
   /** El fichero `.cjs` que se está ejecutando. */
   programa: string;
+  /** Consulta de PR y commits locales para `dys sincronizar`. */
+  sincronizador?: SincronizadorGit;
 };

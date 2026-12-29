@@ -85,7 +85,7 @@ describe("el tablero visto desde `dys`", () => {
     const r = await correr([], l);
     expect(r.codigo, r.err).toBe(0);
     expect(r.out).toContain(
-      "tablero — «Desarrollo»: 9 para consultar, 16 para cambiar, 1 todavía no desde dys",
+      "tablero — «Desarrollo»: 10 para consultar, 17 para cambiar, 1 todavía no desde dys",
     );
     expect(siguiente(r.out).trim()).toBe("dys tablero");
   });
@@ -241,7 +241,12 @@ describe("el tablero con el token de la persona", () => {
     });
     const r = await correr(["tablero"], l);
     expect(r.codigo, r.err).toBe(0);
-    expect(nombresListados(r.out).sort()).toEqual(["listar-tareas", "ver-pantallazo", "ver-tarea"]);
+    expect(nombresListados(r.out).sort()).toEqual([
+      "listar-tareas",
+      "ver-pantallazo",
+      "ver-tarea",
+      "ver-version",
+    ]);
     // Sin el ámbito, la orden ni se ofrece: `dys` no la lanza.
     const informe = await correr(["tablero", "ver-informe"], l);
     expect(informe.codigo).toBe(2);

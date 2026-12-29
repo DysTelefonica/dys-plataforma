@@ -861,6 +861,8 @@ export const RUTAS_EXCLUIDAS: Record<string, string> = {
     "Mover una tarea a una columna cualquiera es solo de personas (administración general, desde la pantalla): la API lo rechaza con 403 para cualquier máquina.",
   "PUT /api/tareas/:id":
     "Editar el título, la descripción y la pantalla es solo de personas (quien propuso la tarea o la administración general, desde la pantalla): la API lo rechaza con 403 para cualquier máquina.",
+  "PATCH /api/tareas/:id/vinculos/:vid":
+    "Completar el commit y la fecha de unión de una PR se hace desde `dys sincronizar` o directamente contra la API.",
   "POST /api/token":
     "Lo usa el CLI por dentro, en cada orden, para pedir su token; no es una orden.",
 };

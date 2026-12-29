@@ -167,6 +167,7 @@ export const ESCENARIOS: Record<string, Escenario> = {
     await conTarea(c);
     return {};
   },
+  "ver-version": nada,
   "ver-tarea": conTarea,
   "crear-tarea": nada,
   "editar-tarea": async ({ a, autor, orden }) => {
@@ -190,6 +191,11 @@ export const ESCENARIOS: Record<string, Escenario> = {
     const id = await a.alta(autor);
     await a.planificar(id);
     return { id: String(id) };
+  },
+  "completar-vinculo": async (c) => {
+    const id = await enDesarrollo(c);
+    const vinculo = (await c.a.detalle(id)).rondas[0].prs[0].id;
+    return { id: String(id), vid: String(vinculo) };
   },
   desvincular: async (c) => {
     const id = await enDesarrollo(c);

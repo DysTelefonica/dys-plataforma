@@ -108,7 +108,7 @@ export async function abrirBanco(
   /** Una petición con Bearer (o sin él si `token` es `undefined`). */
   const api = (
     token: string | undefined,
-    metodo: "GET" | "POST" | "PUT",
+    metodo: "GET" | "POST" | "PATCH" | "PUT",
     url: string,
     cuerpo?: object | Buffer,
     cabeceras: Record<string, string> = {},

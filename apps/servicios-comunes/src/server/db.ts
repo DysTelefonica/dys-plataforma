@@ -56,6 +56,8 @@ export type VinculosTable = {
   autor: string;
   creado_en: Marca;
   motivo_tarde: ColumnType<string | null, string | null | undefined, never>;
+  commit: ColumnType<string | null, string | null | undefined, string | null>;
+  fecha_union: ColumnType<Date | null, Date | null | undefined, Date | null>;
 };
 
 export type MovimientosTable = {

@@ -338,6 +338,8 @@ type FilaVinculo = {
   autor: string;
   creado_en: Date;
   motivo_tarde: string | null;
+  commit: string | null;
+  fecha_union: Date | null;
 };
 
 const vinculoDe = (v: FilaVinculo): Vinculo => ({
@@ -349,6 +351,8 @@ const vinculoDe = (v: FilaVinculo): Vinculo => ({
   autor: v.autor,
   creadoEn: v.creado_en.toISOString(),
   motivoTarde: v.motivo_tarde,
+  commit: v.commit,
+  fechaUnion: v.fecha_union?.toISOString() ?? null,
 });
 
 /**

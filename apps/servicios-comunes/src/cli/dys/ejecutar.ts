@@ -32,6 +32,12 @@ import {
   PROPIAS,
   type Yo,
 } from "./servidor.js";
+import {
+  crearSincronizadorGit,
+  ejecutarSincronizar,
+  USO_SINCRONIZAR,
+  validarOpcionesSincronizar,
+} from "./sincronizar.js";
 import { type Credencial, type EntornoDys, type Resultado, VERSION_DYS } from "./tipos.js";
 
 /*
@@ -59,6 +65,7 @@ const AYUDA = [
   "  dys actualizar                               lo cambia por la versión nueva de la Lanzadera, si la hay",
   "  dys desinstalar                              quita dys de este equipo y de su Path (el token se quita con `dys salir`)",
   "  dys confirmacion <aplicacion> <id>           consulta el estado de una confirmación pendiente en la Lanzadera",
+  "  dys sincronizar --tarea <id> --pr <num> …    registra una PR en el tablero y pasa a prueba si ya está desplegada",
   "  dys <aplicacion>                             las órdenes de esa aplicación",
   "  dys <aplicacion> <orden> [--dato valor …]    ejecuta una orden (consulta o cambio)",
   "  dys <aplicacion> <orden> --ayuda             los datos que lleva esa orden",
@@ -448,6 +455,26 @@ async function confirmacion(
   return consultarConfirmacion(c, app, id, avisos);
 }
 
+/** `sincronizar`: registra una PR en el tablero y pasa a prueba solo si su commit ya está desplegado. */
+async function sincronizar(ctx: Contexto): Promise<Resultado> {
+  const params = validarOpcionesSincronizar(ctx.a.opciones);
+  const c = await conectar(ctx);
+  const yo = await leerYo(c);
+  const app = yo.aplicaciones.find((a) => a.clave === "tablero");
+  if (!app) {
+    throw new ErrorDys(
+      "aplicacion_desconocida",
+      "No tiene acceso a la aplicación «tablero».",
+      1,
+      [`Sus aplicaciones: ${yo.aplicaciones.map((a) => a.clave).join(", ") || "ninguna"}.`],
+      ["dys"],
+    );
+  }
+  const avisos = avisosDe(yo, ctx.env.ahora());
+  const sincronizador = ctx.env.sincronizador ?? crearSincronizadorGit();
+  return ejecutarSincronizar(c, app, params, sincronizador, avisos);
+}
+
 /* ---- una aplicación y sus órdenes ---- */
 
 function desconocida(clave: string, apps: readonly Aplicacion[]): ErrorDys {
@@ -460,7 +487,9 @@ function desconocida(clave: string, apps: readonly Aplicacion[]): ErrorDys {
         ? [ENTRAR]
         : parecido === "confirmacion"
           ? [CONFIRMACION]
-          : [`dys ${parecido}`];
+          : parecido === "sincronizar"
+            ? [USO_SINCRONIZAR]
+            : [`dys ${parecido}`];
   return new ErrorDys(
     "aplicacion_desconocida",
     `No conozco ${externo(clave, 40)}.${parecido ? ` ¿Quería decir ${externo(parecido)}?` : ""}`,
@@ -740,6 +769,9 @@ export async function ejecutar(argv: readonly string[], exterior: EntornoDys): P
     } else if (primera === "confirmacion") {
       if (sobran.length > 0) throw sobraAlgo(sobran[0] ?? "");
       imprimir(ctx, await confirmacion(ctx, segunda, tercera));
+    } else if (primera === "sincronizar") {
+      if (segunda !== undefined) throw sobraAlgo(segunda);
+      imprimir(ctx, await sincronizar(ctx));
     } else {
       if (tercera !== undefined || sobran.length > 0) throw sobraAlgo(tercera ?? "");
       imprimir(ctx, await aplicacion(ctx, primera, segunda));

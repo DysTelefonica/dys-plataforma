@@ -82,6 +82,7 @@ const perfil = (nombre: string) => {
 /** Parte, nivel y «sí» fuerte de cada orden (S6, S19, S21). */
 const ESPERADAS: Record<string, [Parte, Nivel, boolean]> = {
   "listar-tareas": ["tareas", "leer", false],
+  "ver-version": ["tareas", "leer", false],
   "ver-tarea": ["tareas", "leer", false],
   "crear-tarea": ["tareas", "cambiar", false],
   "editar-tarea": ["tareas", "cambiar", false],
@@ -99,6 +100,7 @@ const ESPERADAS: Record<string, [Parte, Nivel, boolean]> = {
   "retirar-pantallazo": ["tareas", "cambiar", true],
   "buscar-vinculos": ["vinculos", "leer", false],
   vincular: ["vinculos", "cambiar", false],
+  "completar-vinculo": ["vinculos", "cambiar", false],
   desvincular: ["vinculos", "cambiar", false],
   "ver-informe": ["informes", "leer", false],
   "listar-catalogos": ["catalogo", "leer", false],
@@ -350,6 +352,7 @@ describe("quién ve qué (S7, S21)", () => {
     expect(nombresDe(await ofrecidasA(perfil("tramitador"))).sort()).toEqual(
       [
         "listar-tareas",
+        "ver-version",
         "ver-tarea",
         "crear-tarea",
         "editar-tarea",
@@ -370,6 +373,7 @@ describe("quién ve qué (S7, S21)", () => {
     expect(nombresDe(ofrecidas).sort()).toEqual(
       [
         "listar-tareas",
+        "ver-version",
         "ver-tarea",
         "ver-pantallazo",
         "buscar-vinculos",
