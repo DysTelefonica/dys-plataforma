@@ -23,6 +23,7 @@ import { registrarRutasGestiones } from "./gestiones.js";
 import { crearResolverIdentidad, esDeCalidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
 import { registrarRutasProyecto } from "./proyecto.js";
 import { registrarRutasProyectosEscritura } from "./proyectos-escritura.js";
+import { registrarRutasRiesgosEscritura } from "./riesgos-escritura.js";
 import { registrarRutasTareas } from "./tareas.js";
 
 const RUTA_SALUD = "/api/healthz";
@@ -139,6 +140,7 @@ export async function buildApp(
 
   registrarRutasGestiones(app, db);
   registrarRutasArbol(app, db);
+  registrarRutasRiesgosEscritura(app, db);
   registrarRutasFichaRiesgo(app, db);
   registrarRutasBiblioteca(app, db);
   registrarRutasProyecto(app, db);

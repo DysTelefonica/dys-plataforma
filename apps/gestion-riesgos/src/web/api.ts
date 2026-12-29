@@ -42,6 +42,16 @@ import {
   riesgoOfertaMutadoResponseSchema,
 } from "../shared/proyectos-escritura";
 import {
+  type ActualizarRiesgoBody,
+  type CrearRiesgoBody,
+  type OpcionesRiesgoRespuesta,
+  opcionesRiesgoRespuestaSchema,
+  type RiesgoEliminadoResponse,
+  type RiesgoMutadoResponse,
+  riesgoEliminadoResponseSchema,
+  riesgoMutadoResponseSchema,
+} from "../shared/riesgos-escritura";
+import {
   type AlcanceTareas,
   type TareasRespuesta,
   type TareasResumen,
@@ -84,7 +94,7 @@ export const pedir = async <T>(
 
 async function enviar<T>(
   ruta: string,
-  metodo: "POST" | "PATCH" | "DELETE",
+  metodo: "POST" | "PUT" | "PATCH" | "DELETE",
   esquema: { parse: (dato: unknown) => T },
   cuerpo?: unknown,
 ): Promise<T> {
@@ -266,4 +276,38 @@ export const eliminarRiesgoOferta = (
     `/api/gestiones/${idProyecto}/riesgos-oferta/${idRiesgoExt}`,
     "DELETE",
     riesgoOfertaEliminadoResponseSchema,
+  );
+
+export const fetchOpcionesRiesgo = (
+  idProyecto: number,
+  signal?: AbortSignal,
+): Promise<OpcionesRiesgoRespuesta> =>
+  pedir(`/api/gestiones/${idProyecto}/riesgos/opciones`, opcionesRiesgoRespuestaSchema, signal);
+
+export const crearRiesgo = (
+  idProyecto: number,
+  cuerpo: CrearRiesgoBody,
+): Promise<RiesgoMutadoResponse> =>
+  enviar(`/api/gestiones/${idProyecto}/riesgos`, "POST", riesgoMutadoResponseSchema, cuerpo);
+
+export const actualizarRiesgo = (
+  idProyecto: number,
+  idRiesgo: number,
+  cuerpo: ActualizarRiesgoBody,
+): Promise<RiesgoMutadoResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/riesgos/${idRiesgo}`,
+    "PUT",
+    riesgoMutadoResponseSchema,
+    cuerpo,
+  );
+
+export const eliminarRiesgo = (
+  idProyecto: number,
+  idRiesgo: number,
+): Promise<RiesgoEliminadoResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/riesgos/${idRiesgo}`,
+    "DELETE",
+    riesgoEliminadoResponseSchema,
   );

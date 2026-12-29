@@ -13,6 +13,7 @@ import { CambiosGestion } from "./CambiosGestion";
 import { CambiosGlobal } from "./CambiosGlobal";
 import { DatosProyecto } from "./DatosProyecto";
 import { FichaRiesgo } from "./FichaRiesgo";
+import { NuevoRiesgo } from "./FormularioRiesgo";
 import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
 import { NuevaGestion } from "./NuevaGestion";
@@ -81,7 +82,8 @@ export function App() {
                 }
               />
               <Route path="/gestiones/:id/arbol" element={<ArbolRiesgos me={me} />} />
-              <Route path="/gestiones/:id/riesgos/:riesgoId" element={<FichaRiesgo />} />
+              <Route path="/gestiones/:id/riesgos/nuevo" element={<NuevoRiesgo me={me} />} />
+              <Route path="/gestiones/:id/riesgos/:riesgoId" element={<FichaRiesgo me={me} />} />
               <Route path="/gestiones/:id/anexos" element={<AnexosGestion />} />
               <Route path="/gestiones/:id/cambios" element={<CambiosGestion />} />
               <Route

@@ -1,0 +1,399 @@
+import { createLogger } from "@dys/registro";
+import type { FastifyInstance } from "fastify";
+import { sql } from "kysely";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { buildApp } from "../../src/server/app.js";
+import { loadConfig } from "../../src/server/config.js";
+import { createDb, type Database } from "../../src/server/db.js";
+import { sembrar } from "../../src/server/seed-datos.js";
+import { REPARTO_PROPIO } from "../../src/server/seed-personas.js";
+import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
+import { type BdTemporal, crearBd } from "./pg.js";
+
+const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
+
+let bd: BdTemporal;
+let claves: Claves;
+let app: FastifyInstance;
+
+beforeEach(async () => {
+  bd = await crearBd(true);
+  await sembrar(bd.db, "2026-12-29", REPARTO_PROPIO);
+
+  // Add special retipification library risk R-PR-30 for Phase 3A integration tests.
+  await sql`
+    INSERT INTO gestion_riesgos_legacy.tbbibliotecariesgos
+      (codigo, tipo, descripcion, usuario, fechaalta, familia, activo)
+    VALUES
+      ('R-PR-30', 'Para retipificar', 'Riesgo temporal pendiente de tipificación por Calidad', ${REPARTO_PROPIO.calidad1.nombre}, '2026-09-01', 'Otros', 'Sí')
+  `.execute(bd.db);
+
+  claves = await crearClaves();
+  app = await buildApp(loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }), {
+    logger,
+    db: createDb<Database>(bd.url, logger),
+  });
+});
+
+afterEach(async () => {
+  await app.close();
+  await bd.cerrar();
+});
+
+const cabecerasCalidad = async () => ({
+  [CABECERA_PASE]: await firmarPase(
+    claves,
+    { EsUsuarioCalidad: true },
+    { sub: String(REPARTO_PROPIO.calidad1.id), nombre: REPARTO_PROPIO.calidad1.nombre },
+  ),
+  "sec-fetch-site": "same-origin",
+});
+
+const cabecerasTecnicoAutorizado = async () => ({
+  [CABECERA_PASE]: await firmarPase(
+    claves,
+    { EsUsuarioTecnico: true },
+    { sub: String(REPARTO_PROPIO.tecnico1.id), nombre: REPARTO_PROPIO.tecnico1.nombre },
+  ),
+  "sec-fetch-site": "same-origin",
+});
+
+const cabecerasTecnicoAjeno = async () => ({
+  [CABECERA_PASE]: await firmarPase(
+    claves,
+    { EsUsuarioTecnico: true },
+    { sub: "999", nombre: "Persona Prueba99" },
+  ),
+  "sec-fetch-site": "same-origin",
+});
+
+const cabecerasVerComo = async () => ({
+  [CABECERA_PASE]: await firmarPase(
+    claves,
+    { EsUsuarioCalidad: true },
+    {
+      sub: String(REPARTO_PROPIO.calidad1.id),
+      nombre: REPARTO_PROPIO.calidad1.nombre,
+      suplantacion: {
+        actor_id_lanzadera: "99",
+        actor_nombre: "Persona Prueba09",
+        modo: "ver",
+      },
+    },
+  ),
+  "sec-fetch-site": "same-origin",
+});
+
+const payloadRiesgoValido = (overrides: Record<string, unknown> = {}) => ({
+  descripcion: "Descripción libre inicial",
+  causaRaiz: "Dependencia de pruebas con proveedor externo.",
+  fechaDetectado: "2026-12-20",
+  entidadDetecta: "Persona",
+  detectadoPor: REPARTO_PROPIO.tecnico1.nombre,
+  origen: "Ejecución",
+  codRiesgoBiblioteca: "BIB-002",
+  idRiesgoPrincipal: null,
+  plazo: "Medio",
+  coste: "Medio",
+  calidad: "Medio",
+  vulnerabilidad: "Medio",
+  mitigacion: "Mitigar",
+  priorizacion: null,
+  ...overrides,
+});
+
+describe("Fase 3 Slice 3A: CRUD de riesgos, valoración, retipificación, borrado y GR-153 (BD)", () => {
+  it("expone GET /opciones según autorización y deniega 403 a técnico no asignado", async () => {
+    const resTecOk = await app.inject({
+      url: "/api/gestiones/1/riesgos/opciones",
+      headers: await cabecerasTecnicoAutorizado(),
+    });
+    expect(resTecOk.statusCode).toBe(200);
+    const opciones = resTecOk.json();
+    expect(opciones.esEdicionActiva).toBe(true);
+    expect(opciones.puedeEditar).toBe(true);
+    expect(opciones.puedeCrearOferta).toBe(false);
+    expect(opciones.requiereRiesgoDeBiblioteca).toBe(true);
+    expect(opciones.responsablesAutorizados).toContain(REPARTO_PROPIO.tecnico1.nombre);
+    expect(opciones.suministradoresEdicion).toContain("Empresa Prueba A");
+    expect(opciones.matrizValoracion.length).toBe(25);
+    // R001 (id=3) existed in Ed. 2 -> not deletable; R003 (id=4) and R004 (id=5) born in Ed. 3 -> deletable.
+    expect(opciones.riesgosEliminablesIds).not.toContain(3);
+    expect(opciones.riesgosEliminablesIds).toContain(4);
+
+    const resTec403 = await app.inject({
+      url: "/api/gestiones/1/riesgos/opciones",
+      headers: await cabecerasTecnicoAjeno(),
+    });
+    expect(resTec403.statusCode).toBe(403);
+  });
+
+  it("crea un riesgo con biblioteca, R-PR-30 retipificación, valoración, IDENTITY nativo y GR-153", async () => {
+    // Técnico cannot create risk with origen = Oferta.
+    const resOfertaTec = await app.inject({
+      method: "POST",
+      url: "/api/gestiones/1/riesgos",
+      headers: await cabecerasTecnicoAutorizado(),
+      payload: payloadRiesgoValido({ origen: "Oferta" }),
+    });
+    expect(resOfertaTec.statusCode).toBe(403);
+
+    // Create risk with R-PR-30 -> unlocks description, sets retipification pending + fechaRiesgoParaRetipificar.
+    // Plazo=Coste=Calidad=Medio -> ImpactoGlobal=Alto; Alto x Medio -> Valoracion=Alto; RequierePlanContingencia=Sí.
+    const resCrear = await app.inject({
+      method: "POST",
+      url: "/api/gestiones/1/riesgos",
+      headers: await cabecerasTecnicoAutorizado(),
+      payload: payloadRiesgoValido({
+        codRiesgoBiblioteca: "R-PR-30",
+        descripcion: "Riesgo nuevo pendiente de retipificación por Calidad",
+        causaRaiz: "Integración sin tipificar aún en catálogo.",
+      }),
+    });
+    expect(resCrear.statusCode).toBe(201);
+    const creado = resCrear.json();
+    expect(creado.idRiesgo).toBeGreaterThan(5);
+    expect(creado.codigoRiesgo).toBe("R005");
+    expect(creado.codigoUnico).toBe("001R005");
+    expect(creado.impactoGlobal).toBe("Alto");
+    expect(creado.valoracion).toBe("Alto");
+    expect(creado.requierePlanContingencia).toBe(true);
+    expect(creado.riesgoPendienteRetipificacion).toBe(true);
+    expect(creado.fechaMaxProximaPublicacion).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+    // Verify DB state: retipification dates, usuarioultimocambio = usuariored, fechamaxproximapublicacion stamped.
+    const {
+      rows: [riesgoRow],
+    } = await sql<{
+      riesgopendienteretipificacion: string | null;
+      fechariesgopararetipificar: Date | null;
+      fechariesgoretipificado: Date | null;
+      descripcion: string | null;
+    }>`
+      SELECT riesgopendienteretipificacion, fechariesgopararetipificar, fechariesgoretipificado, descripcion
+      FROM gestion_riesgos_legacy.tbriesgos
+      WHERE idriesgo = ${creado.idRiesgo}
+    `.execute(bd.db);
+    expect(riesgoRow?.riesgopendienteretipificacion).toBe("Sí");
+    expect(riesgoRow?.fechariesgopararetipificar).not.toBeNull();
+    expect(riesgoRow?.fechariesgoretipificado).toBeNull();
+    expect(riesgoRow?.descripcion).toBe("Riesgo nuevo pendiente de retipificación por Calidad");
+
+    const {
+      rows: [edRow],
+    } = await sql<{
+      usuarioultimocambio: string | null;
+      fechaultimocambio: Date | null;
+      fechamaxproximapublicacion: Date | null;
+    }>`
+      SELECT usuarioultimocambio, fechaultimocambio, fechamaxproximapublicacion
+      FROM gestion_riesgos_legacy.tbproyectosediciones
+      WHERE idedicion = 2
+    `.execute(bd.db);
+    expect(edRow?.usuarioultimocambio).toBe(REPARTO_PROPIO.tecnico1.usuariored);
+    expect(edRow?.fechaultimocambio).not.toBeNull();
+    expect(edRow?.fechamaxproximapublicacion).not.toBeNull();
+
+    // Switch away from R-PR-30 to BIB-002 -> locks description, clears fechariesgopararetipificar, sets fechariesgoretipificado.
+    const resRetip = await app.inject({
+      method: "PUT",
+      url: `/api/gestiones/1/riesgos/${creado.idRiesgo}`,
+      headers: await cabecerasCalidad(),
+      payload: payloadRiesgoValido({
+        codRiesgoBiblioteca: "BIB-002",
+        descripcion: "Texto ignorado al elegir BIB-002",
+        causaRaiz: "Cambios de alcance en fase de integración.",
+        plazo: "Bajo",
+        coste: "Bajo",
+        calidad: "Bajo",
+        vulnerabilidad: "Bajo",
+      }),
+    });
+    expect(resRetip.statusCode).toBe(200);
+    expect(resRetip.json().impactoGlobal).toBe("Medio"); // Bajo/Bajo/Bajo -> Medio
+    expect(resRetip.json().riesgoPendienteRetipificacion).toBe(false);
+
+    const {
+      rows: [trasRetip],
+    } = await sql<{
+      codriesgobiblioteca: string | null;
+      riesgopendienteretipificacion: string | null;
+      fechariesgopararetipificar: Date | null;
+      fechariesgoretipificado: Date | null;
+      descripcion: string | null;
+    }>`
+      SELECT codriesgobiblioteca, riesgopendienteretipificacion, fechariesgopararetipificar, fechariesgoretipificado, descripcion
+      FROM gestion_riesgos_legacy.tbriesgos
+      WHERE idriesgo = ${creado.idRiesgo}
+    `.execute(bd.db);
+    expect(trasRetip?.codriesgobiblioteca).toBe("BIB-002");
+    expect(trasRetip?.riesgopendienteretipificacion).toBe("No");
+    expect(trasRetip?.fechariesgopararetipificar).toBeNull();
+    expect(trasRetip?.fechariesgoretipificado).not.toBeNull();
+    expect(trasRetip?.descripcion).toBe(
+      "Desviación de esfuerzo por cambios de alcance no contemplados",
+    );
+  });
+
+  it("limpia campos de aceptación al cambiar mitigación desde Aceptar y rechaza ciclos de principal", async () => {
+    // Seeded risk id=4 (R003) has mitigacion='Aceptar' and acceptance fields populated.
+    const resLimpiar = await app.inject({
+      method: "PUT",
+      url: "/api/gestiones/1/riesgos/4",
+      headers: await cabecerasCalidad(),
+      payload: payloadRiesgoValido({
+        codRiesgoBiblioteca: "R-PR-30",
+        descripcion: "Cambio menor en el formato de actas de seguimiento.",
+        causaRaiz: "Actualización de plantilla administrativa.",
+        mitigacion: "Mitigar",
+        priorizacion: 3,
+      }),
+    });
+    expect(resLimpiar.statusCode).toBe(200);
+
+    const {
+      rows: [r4],
+    } = await sql<{
+      fechamitigacionaceptar: Date | null;
+      justificacionaceptacionriesgo: string | null;
+      fechajustificacionaceptacionriesgo: Date | null;
+      fechaaprobacionaceptacionporcalidad: Date | null;
+      fecharechazoaceptacionporcalidad: Date | null;
+    }>`
+      SELECT fechamitigacionaceptar, justificacionaceptacionriesgo, fechajustificacionaceptacionriesgo,
+             fechaaprobacionaceptacionporcalidad, fecharechazoaceptacionporcalidad
+      FROM gestion_riesgos_legacy.tbriesgos
+      WHERE idriesgo = 4
+    `.execute(bd.db);
+    expect(r4).toEqual({
+      fechamitigacionaceptar: null,
+      justificacionaceptacionriesgo: null,
+      fechajustificacionaceptacionriesgo: null,
+      fechaaprobacionaceptacionporcalidad: null,
+      fecharechazoaceptacionporcalidad: null,
+    });
+
+    // Link R004 (id=5) -> principal R003 (id=4), then try linking R003 (id=4) -> principal R004 (id=5) => cycle 400.
+    const resLink = await app.inject({
+      method: "PUT",
+      url: "/api/gestiones/1/riesgos/5",
+      headers: await cabecerasCalidad(),
+      payload: payloadRiesgoValido({
+        codRiesgoBiblioteca: "BIB-003",
+        causaRaiz: "Entorno compartido.",
+        entidadDetecta: "Empresa",
+        detectadoPor: "Empresa Prueba A",
+        idRiesgoPrincipal: 4,
+        priorizacion: 2,
+      }),
+    });
+    expect(resLink.statusCode).toBe(200);
+
+    const resCiclo = await app.inject({
+      method: "PUT",
+      url: "/api/gestiones/1/riesgos/4",
+      headers: await cabecerasCalidad(),
+      payload: payloadRiesgoValido({
+        codRiesgoBiblioteca: "R-PR-30",
+        descripcion: "Cambio menor en el formato de actas de seguimiento.",
+        causaRaiz: "Actualización de plantilla administrativa.",
+        idRiesgoPrincipal: 5,
+        priorizacion: 3,
+      }),
+    });
+    expect(resCiclo.statusCode).toBe(400);
+    expect(resCiclo.json().error).toContain("ciclo");
+  });
+
+  it("aplica todas las guardas GR-067 al eliminar y borra anexos + riesgo en transacción", async () => {
+    // 1. Inherited risk R001 (id=3, also in Ed. 2) -> 409.
+    const resHeredado = await app.inject({
+      method: "DELETE",
+      url: "/api/gestiones/1/riesgos/3",
+      headers: await cabecerasCalidad(),
+    });
+    expect(resHeredado.statusCode).toBe(409);
+
+    // 2. Risk with secondary risk -> 409.
+    await sql`UPDATE gestion_riesgos_legacy.tbriesgos SET idriesgoprincipal = 4 WHERE idriesgo = 5`.execute(
+      bd.db,
+    );
+    const resConSecundario = await app.inject({
+      method: "DELETE",
+      url: "/api/gestiones/1/riesgos/4",
+      headers: await cabecerasCalidad(),
+    });
+    expect(resConSecundario.statusCode).toBe(409);
+    expect(resConSecundario.json().error).toContain("riesgos secundarios");
+
+    // 3. Risk linked to external offer risk -> 409.
+    await sql`
+      INSERT INTO gestion_riesgos_legacy.tbriesgosaintegrar
+        (codriesgo, idriesgo, origen, idedicion, descripcion, trasladar)
+      VALUES ('Re001', 5, 'Oferta', 2, 'Riesgo externo', 'Sí')
+    `.execute(bd.db);
+    const resExterno = await app.inject({
+      method: "DELETE",
+      url: "/api/gestiones/1/riesgos/5",
+      headers: await cabecerasCalidad(),
+    });
+    expect(resExterno.statusCode).toBe(409);
+    expect(resExterno.json().error).toContain("riesgos de oferta");
+
+    // 4. Unlink secondary, attach annex to R003 (id=4), and delete R003 -> 200 and cleans tbanexos + tbriesgos.
+    await sql`UPDATE gestion_riesgos_legacy.tbriesgos SET idriesgoprincipal = NULL WHERE idriesgo = 5`.execute(
+      bd.db,
+    );
+    await sql`
+      INSERT INTO gestion_riesgos_legacy.tbanexos (idproyecto, idedicion, idriesgo, titulo)
+      VALUES (1, 2, 4, 'Anexo temporal de R003')
+    `.execute(bd.db);
+
+    const resOk = await app.inject({
+      method: "DELETE",
+      url: "/api/gestiones/1/riesgos/4",
+      headers: await cabecerasTecnicoAutorizado(),
+    });
+    expect(resOk.statusCode).toBe(200);
+    expect(resOk.json()).toMatchObject({ eliminado: true, idRiesgo: 4, idEdicion: 2 });
+
+    const { rows: anexosRestantes } = await sql`
+      SELECT idanexo FROM gestion_riesgos_legacy.tbanexos WHERE idriesgo = 4
+    `.execute(bd.db);
+    expect(anexosRestantes).toHaveLength(0);
+  });
+
+  it("bloquea mutaciones en edición publicada (409) y en modo Ver como (403)", async () => {
+    // Impersonation blocked before DB mutation.
+    const resVerComo = await app.inject({
+      method: "POST",
+      url: "/api/gestiones/1/riesgos",
+      headers: await cabecerasVerComo(),
+      payload: payloadRiesgoValido(),
+    });
+    expect(resVerComo.statusCode).toBe(403);
+
+    // Edit risk belonging to published edition 2 (id=1) -> 409.
+    const resPublicada = await app.inject({
+      method: "PUT",
+      url: "/api/gestiones/1/riesgos/1",
+      headers: await cabecerasCalidad(),
+      payload: payloadRiesgoValido(),
+    });
+    expect(resPublicada.statusCode).toBe(409);
+
+    // Publish active edition 3 -> create must fail with 409.
+    await sql`
+      UPDATE gestion_riesgos_legacy.tbproyectosediciones
+      SET fechapublicacion = '2026-12-29 00:00:00'
+      WHERE idedicion = 2
+    `.execute(bd.db);
+    const resPostPub = await app.inject({
+      method: "POST",
+      url: "/api/gestiones/1/riesgos",
+      headers: await cabecerasCalidad(),
+      payload: payloadRiesgoValido(),
+    });
+    expect(resPostPub.statusCode).toBe(409);
+  });
+});

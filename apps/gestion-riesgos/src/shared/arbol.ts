@@ -68,6 +68,7 @@ export const riesgoArbolSchema = z.object({
   codigoBiblioteca: z.string().nullable(),
   esAlto: z.boolean(),
   esPrincipal: z.boolean(),
+  idRiesgoPrincipal: z.number().int().nullable().optional(),
   retirado: z.boolean(),
   retiradoSinVisar: z.boolean(),
   incompleto: z.boolean(),

@@ -136,9 +136,9 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
   },
   {
     id: "consultar-arbol-riesgos",
-    titulo: "Consultar el árbol de riesgos por edición",
+    titulo: "Consultar y gestionar el árbol de riesgos por edición",
     resumen:
-      "Navegación por los cuatro niveles jerárquicos, filtros de vista, reglas de publicabilidad y exportación a Excel.",
+      "Navegación por los cuatro niveles jerárquicos, filtros de vista, reglas de publicabilidad, exportación a Excel y alta o eliminación de riesgos en la edición activa.",
     categoria: "como-hacer",
     rutas: ["/gestiones/:id/arbol"],
     palabrasClave: [
@@ -151,35 +151,75 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "publicabilidad",
       "retirados",
       "excel",
+      "nuevo riesgo",
+      "eliminar riesgo",
     ],
     pasos: [
       "Seleccione la edición en el desplegable superior para alternar entre la edición activa y las ediciones históricas publicadas.",
       "Explore la jerarquía de cuatro niveles (Edición › Riesgo › Plan PM/PC › Acción) con el ratón o las teclas de flecha (↑ ↓ ← →).",
       "Use los controles superiores del árbol para buscar texto, mostrar riesgos retirados, cambiar entre descripción y estado o filtrar solo elementos incompletos.",
-      "Consulte en el panel derecho la ruta del nodo, los detalles completos y el histórico de estados del riesgo hasta la edición seleccionada.",
+      "En una edición activa y con permisos de edición, pulse «Nuevo riesgo» para dar de alta un riesgo o seleccione un riesgo eliminable y pulse «Eliminar riesgo» confirmando la operación.",
     ],
     contenido: [
       "En una edición publicada nunca se muestran avisos de publicabilidad: se consulta siempre en modo histórico de solo lectura.",
       "En una edición activa, los avisos de publicabilidad se evalúan en su propio nivel: la edición comprueba únicamente sus evidencias obligatorias, el riesgo comprueba sus campos obligatorios y los planes de mitigación o contingencia requieren al menos una acción salvo que el riesgo esté aceptado o retirado.",
-      "Las acciones nunca se marcan como incompletas en el árbol; si una fecha prevista está superada, se muestra únicamente un aviso informativo en el panel de detalle.",
+      "Un riesgo solo puede eliminarse si ha nacido en la edición activa sin publicar, no procede de un riesgo de oferta y no tiene riesgos secundarios asociados. Al eliminar o modificar un riesgo se actualizan automáticamente el árbol y la bandeja de tareas pendientes.",
     ],
     revisado: {
-      "src/web/ArbolRiesgos.tsx": "bd205671760b",
+      "src/web/ArbolRiesgos.tsx": "b0a3b12e19d5",
+    },
+  },
+  {
+    id: "alta-nuevo-riesgo",
+    titulo: "Dar de alta un nuevo riesgo en la edición activa",
+    resumen:
+      "Formulario en tres pestañas para definir el riesgo (con o sin biblioteca y retipificación R-PR-30), calcular en vivo su valoración y establecer su estrategia de mitigación y contingencia.",
+    categoria: "como-hacer",
+    rutas: ["/gestiones/:id/riesgos/nuevo"],
+    palabrasClave: [
+      "nuevo riesgo",
+      "alta",
+      "biblioteca",
+      "retipificacion",
+      "R-PR-30",
+      "valoracion",
+      "impacto global",
+      "vulnerabilidad",
+      "mitigacion",
+      "contingencia",
+      "riesgo principal",
+    ],
+    pasos: [
+      "Desde el árbol de riesgos de una edición activa, pulse «Nuevo riesgo».",
+      "En «1. Definición», seleccione un riesgo de biblioteca si el proyecto lo requiere (o el código R-PR-30 para redactar una descripción libre pendiente de retipificación por Calidad), indique la causa raíz, la fecha de detección, la entidad y quien lo detecta, el origen y, si procede, el riesgo principal y la priorización.",
+      "En «2. Valoración», elija los niveles de plazo, coste, calidad y vulnerabilidad y compruebe en tiempo real el impacto global, la valoración resultante y si requiere plan de contingencia.",
+      "En «3. Mitigación y contingencia», seleccione la estrategia de mitigación y pulse «Crear riesgo» para guardar y abrir su ficha.",
+    ],
+    contenido: [
+      "Cuando plazo, coste y calidad coinciden en el mismo nivel (Bajo, Medio o Alto), el impacto global sube automáticamente un nivel; los extremos Muy Bajo y Muy Alto se mantienen.",
+      "Si el riesgo tiene origen «Oferta», únicamente los perfiles de Calidad y Administrador pueden registrarlo.",
+      "En modo «Ver como» o en ediciones publicadas o proyectos cerrados, el alta de riesgos permanece deshabilitada.",
+    ],
+    revisado: {
+      "src/web/FormularioRiesgo.tsx": "79dfb8f67b09",
     },
   },
   {
     id: "consultar-ficha-completa-riesgo",
-    titulo: "Consultar la ficha completa de un riesgo",
+    titulo: "Consultar y editar la ficha completa de un riesgo",
     resumen:
-      "Detalle completo en solo lectura de valoración, planes de mitigación y contingencia, aceptación, retirada, materializaciones, anexos e histórico.",
+      "Detalle completo y edición en tres pestañas de valoración, mitigación y contingencia, además de planes, aceptación, retirada, materializaciones, anexos e histórico.",
     categoria: "como-hacer",
     rutas: ["/gestiones/:id/riesgos/:riesgoId"],
     palabrasClave: [
       "ficha",
       "riesgo",
+      "editar",
+      "eliminar",
       "valoracion",
       "mitigacion",
       "contingencia",
+      "retipificacion",
       "aceptacion",
       "retirada",
       "materializaciones",
@@ -190,14 +230,16 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     pasos: [
       "Desde el árbol de riesgos, seleccione un riesgo y pulse «Abrir ficha completa».",
       "Use la barra de apartados superior para desplazarse entre identificación y valoración, planes y acciones, aceptación y materializaciones, anexos e histórico de estados.",
-      "Pulse «Volver al árbol» para regresar a la edición seleccionada del proyecto.",
+      "En la edición activa y con permisos de edición, pulse «Editar riesgo» para modificar definición, valoración o mitigación en las tres pestañas y confirme con «Guardar cambios del riesgo».",
+      "Si el riesgo cumple las condiciones de borrado, pulse «Eliminar riesgo» y confirme la acción para retirarlo junto con sus planes y anexos vinculados.",
     ],
     contenido: [
-      "La ficha muestra todos los atributos registrados para el riesgo en la edición consultada, incluyendo los impactos por plazo, calidad y coste, la causa raíz y el visado de aceptación o retirada por Calidad.",
-      "Si existen materializaciones o no conformidades vinculadas al riesgo, figuran en el tercer apartado junto con sus fechas de registro y decisión.",
+      "Al cambiar un riesgo marcado con el código R-PR-30 a otro código de la biblioteca, queda registrada automáticamente la fecha de retipificación y se bloquea la descripción al texto del catálogo.",
+      "Si cambia la estrategia de mitigación desde «Aceptar» a otra estrategia, se limpian automáticamente la justificación y las fechas de aceptación al guardar.",
+      "Cada alta, modificación o eliminación actualiza la fecha y persona de último cambio y recalcula la fecha máxima de próxima publicación de la gestión.",
     ],
     revisado: {
-      "src/web/FichaRiesgo.tsx": "091e01f60ab7",
+      "src/web/FichaRiesgo.tsx": "4f843421757a",
     },
   },
   {
@@ -328,7 +370,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Calidad y los administradores disponen además de los datos del proyecto, el alta de nuevas gestiones de riesgo, la biblioteca de riesgos, el informe indicador y el tablero de mejoras y propuestas.",
     ],
     revisado: {
-      "src/web/App.tsx": "79edcbcad936",
+      "src/web/App.tsx": "52741984f2c2",
     },
   },
 ];
@@ -349,6 +391,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_GESTION_RIESGOS: readonly NovedadAyuda[] = [
+  {
+    fecha: "2026-12",
+    titulo: "Alta, edición y eliminación de riesgos con valoración en vivo y retipificación",
+    resumen:
+      "Los usuarios autorizados ya pueden dar de alta, editar y eliminar riesgos en la edición activa desde el árbol y la ficha, con selección desde biblioteca o código R-PR-30, cálculo en vivo de impacto global y valoración, y recálculo automático de la fecha máxima de próxima publicación.",
+  },
   {
     fecha: "2026-12",
     titulo: "Alta, edición y eliminación de gestiones de riesgo y riesgos de oferta",
@@ -410,6 +458,7 @@ const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/gestiones", "Gestiones de riesgo"],
   ["/gestiones/nueva", "Nueva gestión de riesgo"],
   ["/gestiones/:id/arbol", "Árbol de riesgos"],
+  ["/gestiones/:id/riesgos/nuevo", "Nuevo riesgo"],
   ["/gestiones/:id/riesgos/:riesgoId", "Ficha completa del riesgo"],
   ["/gestiones/:id/anexos", "Anexos de la gestión"],
   ["/gestiones/:id/cambios", "Control de cambios"],

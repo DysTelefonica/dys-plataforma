@@ -168,6 +168,8 @@ export type Database = {
     requiereriesgodebiblioteca: string | null;
     codriesgobiblioteca: string | null;
     riesgopendienteretipificacion: string | null;
+    fechariesgopararetipificar: Date | null;
+    fechariesgoretipificado: Date | null;
     origen: string | null;
     hayerrorenriesgo: string | null;
     idriesgoprincipal: number | null;
@@ -296,6 +298,21 @@ export type Database = {
     idproyecto: number | null;
     usuario: string | null;
     fecha: Date | null;
+  };
+  "gestion_riesgos_legacy.tbriesgosvaloracion": {
+    impacto: string | null;
+    vulnerabilidad: string | null;
+    valoracion: string | null;
+  };
+  "gestion_riesgos_legacy.tbriesgosareasimpacto": {
+    tipo: string;
+    indice: string;
+    descripcion: string | null;
+    ordinal: number | null;
+  };
+  "gestion_riesgos_legacy.tbvaloresposiblesmitigacion": {
+    valores: string;
+    explicacion: string | null;
   };
 };
 

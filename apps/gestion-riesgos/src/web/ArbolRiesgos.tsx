@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import type {
   AccionArbol,
   ArbolRespuesta,
@@ -16,7 +16,8 @@ import type {
   RiesgoArbol,
 } from "../shared/arbol";
 import type { Me } from "../shared/me";
-import { ErrorApi, fetchArbol, urlExportarArbol } from "./api";
+import { ErrorApi, eliminarRiesgo, fetchArbol, fetchOpcionesRiesgo, urlExportarArbol } from "./api";
+import { invalidarCachesRiesgo } from "./FormularioRiesgo";
 
 type Nodo =
   | { id: string; tipo: "edicion"; edicion: EdicionDetalle; children: Nodo[] }
@@ -175,6 +176,8 @@ function IconoPublicabilidad({ incompleto }: { incompleto: boolean }) {
 
 export function ArbolRiesgos({ me }: { me: Me }) {
   const { id } = useParams();
+  const location = useLocation();
+  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const idProyecto = Number(id);
   const edicionParam = searchParams.get("edicion");
@@ -182,10 +185,41 @@ export function ArbolRiesgos({ me }: { me: Me }) {
   const edicionSolicitada = edicionParam ? Number(edicionParam) : undefined;
   const edicionIdSolicitada = edicionIdParam ? Number(edicionIdParam) : undefined;
 
+  const estadoNav = location.state as { mensaje?: string } | null;
+  const [mensajeArbol, setMensajeArbol] = useState<string | null>(estadoNav?.mensaje ?? null);
+  const [errorArbol, setErrorArbol] = useState<string | null>(null);
+  const [riesgoPendienteEliminar, setRiesgoPendienteEliminar] = useState<RiesgoArbol | null>(null);
+
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["arbol-riesgos", idProyecto, edicionSolicitada ?? null, edicionIdSolicitada ?? null],
     queryFn: ({ signal }) => fetchArbol(idProyecto, edicionSolicitada, signal, edicionIdSolicitada),
     enabled: Number.isInteger(idProyecto) && idProyecto > 0,
+  });
+
+  const { data: opciones } = useQuery({
+    queryKey: ["opciones-riesgo", idProyecto],
+    queryFn: ({ signal }) => fetchOpcionesRiesgo(idProyecto, signal),
+    enabled: Number.isInteger(idProyecto) && idProyecto > 0,
+    retry: false,
+  });
+
+  const mutacionEliminarRiesgo = useMutation({
+    mutationFn: (idRiesgo: number) => eliminarRiesgo(idProyecto, idRiesgo),
+    onSuccess: (_res, idRiesgo) => {
+      const codigo = riesgoPendienteEliminar?.codigo ?? `#${idRiesgo}`;
+      setRiesgoPendienteEliminar(null);
+      setErrorArbol(null);
+      setMensajeArbol(`Riesgo ${codigo} eliminado correctamente.`);
+      invalidarCachesRiesgo(queryClient, idProyecto, idRiesgo);
+    },
+    onError: (err) => {
+      setRiesgoPendienteEliminar(null);
+      setErrorArbol(
+        err instanceof ErrorApi && err.texto
+          ? err.texto
+          : "No se ha podido eliminar el riesgo seleccionado.",
+      );
+    },
   });
 
   const [mostrarRetirados, setMostrarRetirados] = useState(false);
@@ -362,6 +396,17 @@ export function ArbolRiesgos({ me }: { me: Me }) {
       ? `/gestiones/${data.proyecto.idProyecto}/anexos?edicionId=${data.edicion.idEdicion}&riesgoId=${nodoActual.riesgo.idRiesgo}`
       : `/gestiones/${data.proyecto.idProyecto}/anexos?edicionId=${data.edicion.idEdicion}`;
 
+  const puedeEditarEdicion =
+    !publicada &&
+    !me.suplantacion &&
+    Boolean(opciones?.puedeEditar) &&
+    opciones?.idEdicionActiva === data.edicion.idEdicion;
+
+  const puedeEliminarSeleccionado =
+    puedeEditarEdicion &&
+    nodoActual.tipo === "riesgo" &&
+    Boolean(opciones?.riesgosEliminablesIds.includes(nodoActual.riesgo.idRiesgo));
+
   const renderNodo = (nodo: Nodo) => {
     if (!coincideFiltro(nodo, busqueda, mostrarRetirados, filtroIncompletos, publicada)) {
       return null;
@@ -489,11 +534,20 @@ export function ArbolRiesgos({ me }: { me: Me }) {
               ))}
             </select>
             <span className={`gr-badge ${publicada ? "ok" : "info"}`}>
-              {publicada ? "Publicada · Solo lectura" : "Activa · Solo lectura (Fase 1)"}
+              {publicada
+                ? "Publicada · Solo lectura"
+                : puedeEditarEdicion
+                  ? "Activa · Editable"
+                  : "Activa · Solo lectura"}
             </span>
           </div>
         </div>
         <div className="proj-actions">
+          {puedeEditarEdicion && (
+            <Link className="btn pri" to={`/gestiones/${data.proyecto.idProyecto}/riesgos/nuevo`}>
+              Nuevo riesgo
+            </Link>
+          )}
           <a
             className="btn"
             href={urlExportarArbol(data.proyecto.idProyecto, data.edicion.edicion)}
@@ -638,6 +692,52 @@ export function ArbolRiesgos({ me }: { me: Me }) {
             ))}
           </nav>
 
+          {mensajeArbol && (
+            <p className="note ok" role="status">
+              {mensajeArbol}
+            </p>
+          )}
+
+          {errorArbol && (
+            <p className="note red" role="alert">
+              <b>{errorArbol}</b>
+            </p>
+          )}
+
+          {riesgoPendienteEliminar && (
+            <div
+              className="confirm-box"
+              role="alertdialog"
+              aria-label="Confirmar eliminación de riesgo"
+            >
+              <p>
+                <b>
+                  ¿Desea eliminar el riesgo {riesgoPendienteEliminar.codigo} («
+                  {riesgoPendienteEliminar.descripcion}»)?
+                </b>{" "}
+                Se eliminarán también sus planes, acciones y anexos vinculados. Esta acción no se
+                puede deshacer.
+              </p>
+              <div className="form-actions">
+                <button
+                  type="button"
+                  className="btn dng"
+                  disabled={mutacionEliminarRiesgo.isPending}
+                  onClick={() => mutacionEliminarRiesgo.mutate(riesgoPendienteEliminar.idRiesgo)}
+                >
+                  {mutacionEliminarRiesgo.isPending ? "Eliminando…" : "Confirmar eliminación"}
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setRiesgoPendienteEliminar(null)}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
+
           {nodoActual.tipo === "edicion" && (
             <>
               <div className="det-head">
@@ -772,6 +872,19 @@ export function ArbolRiesgos({ me }: { me: Me }) {
                   >
                     Abrir ficha completa
                   </Link>
+                  {puedeEliminarSeleccionado && (
+                    <button
+                      type="button"
+                      className="btn dng-outline"
+                      onClick={() => {
+                        setMensajeArbol(null);
+                        setErrorArbol(null);
+                        setRiesgoPendienteEliminar(nodoActual.riesgo);
+                      }}
+                    >
+                      Eliminar riesgo
+                    </button>
+                  )}
                 </div>
               </div>
 
