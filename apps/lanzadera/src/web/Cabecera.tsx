@@ -56,7 +56,7 @@ export function Cabecera({ me, servicios }: { me: Me; servicios: ServiciosComune
   const bloqueado = enSoloLectura(me);
   const { pathname } = useLocation();
   const rol = rolDeAyuda(me);
-  const avisos = useAvisos();
+  const avisos = useAvisos(me, servicios);
   const buscador = useRef<HTMLInputElement>(null);
   const [cambiando, setCambiando] = useState(false);
   const salir = useMutation({

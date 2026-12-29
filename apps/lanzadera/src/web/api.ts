@@ -203,6 +203,31 @@ export async function marcarAvisoLeido(id: number): Promise<void> {
   await enviar(`/api/avisos/${id}/leido`, { method: "POST" });
 }
 
+/**
+ * Solicitudes de confirmación pendientes de una aplicación, pedidas desde el navegador de fondo y con plazo.
+ * Nunca se almacenan en la caché del navegador porque pertenecen a la persona con sesión.
+ */
+export async function fetchConfirmacionesRuta(base: string, plazoMs = 3_000): Promise<unknown> {
+  const res = await enviar(`${base}/api/confirmaciones`, {
+    ...DE_FONDO,
+    cache: "no-store",
+    signal: AbortSignal.timeout(plazoMs),
+  });
+  return res.json();
+}
+
+/** Confirma o rechaza una solicitud pendiente en su aplicación de origen (acción directa de la persona). */
+export async function enviarResolucionConfirmacion(
+  base: string,
+  id: number,
+  accion: "confirmar" | "rechazar",
+): Promise<void> {
+  await enviar(`${base}/api/confirmaciones/${id}/${accion}`, {
+    method: "POST",
+    cache: "no-store",
+  });
+}
+
 /** Un error del servidor que señala campos concretos: un mensaje para cada uno. */
 function conCampos(error: unknown): never {
   if (!(error instanceof ApiError)) throw error;
