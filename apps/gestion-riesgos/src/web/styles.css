@@ -1,18 +1,10 @@
 :root {
-  --gr-bg-alt: #f2f4ff;
-  --gr-bg-subtle: #f7f8fc;
-  --gr-rail: #c5cbe0;
-  --gr-orc-ink: #471551;
-  --gr-orc-bg: #f8f0fd;
-  --gr-orc-bd: #cd97ef;
-}
-[data-tema="oscuro"] {
-  --gr-bg-alt: #00182f;
-  --gr-bg-subtle: #001126;
-  --gr-rail: #1c3a5e;
-  --gr-orc-ink: #cd97ef;
-  --gr-orc-bg: #471551;
-  --gr-orc-bd: #7f258e;
+  --gr-bg-alt: var(--bg-alt);
+  --gr-bg-subtle: var(--bg-alt);
+  --gr-rail: var(--line);
+  --gr-orc-ink: var(--vio);
+  --gr-orc-bg: var(--vio-t);
+  --gr-orc-bd: var(--vio-b);
 }
 
 * {
@@ -90,12 +82,13 @@ a {
   color: var(--pri);
 }
 .btn.pri {
-  background: var(--pri);
-  border-color: var(--pri);
+  background: var(--pri-btn);
+  border-color: var(--pri-btn);
   color: #fff;
 }
 .btn.pri:hover:not(:disabled) {
-  opacity: 0.92;
+  background: var(--pri-hover);
+  border-color: var(--pri-hover);
   color: #fff;
 }
 
@@ -107,8 +100,8 @@ a {
 }
 .quien-mira {
   padding: 4px 18px;
-  background: #2b1a00;
-  color: #ffe08a;
+  background: var(--amb-t);
+  color: var(--amb);
   overflow-wrap: anywhere;
 }
 .top a {
@@ -170,7 +163,7 @@ a {
   min-height: 40px;
   padding: 8px 10px;
   border-radius: 8px;
-  color: #23324f;
+  color: var(--ink);
   font: inherit;
   font-weight: 500;
   line-height: 1.25;
@@ -178,16 +171,16 @@ a {
   text-decoration: none;
 }
 .side a:hover {
-  background: #eef3fc;
+  background: var(--blu-t);
 }
 .side a[aria-current] {
-  background: var(--pri);
+  background: var(--pri-btn);
   color: #fff;
 }
 .nv {
   background: none;
   border: 0;
-  color: #5b6985;
+  color: var(--muted);
   cursor: default;
 }
 .nv small {
@@ -271,14 +264,14 @@ a.tarjeta:hover {
   font-weight: 700;
 }
 .tarjeta[aria-disabled="true"] {
-  border: 1px dashed #8a96ab;
-  background: #eceff7;
+  border: 1px dashed var(--line-alta);
+  background: var(--bg-alt);
   box-shadow: none;
-  color: #4a5873;
+  color: var(--muted);
   cursor: default;
 }
 .tarjeta[aria-disabled="true"] .recuadro {
-  background: #e0e4ee;
+  background: var(--line);
   color: inherit;
 }
 
@@ -1028,7 +1021,7 @@ a.tarjeta:hover {
   color: var(--red);
 }
 .side a[aria-current] .menu-badge {
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--pri-hover);
   color: #fff;
 }
 .tarjeta-estado {
@@ -1088,8 +1081,8 @@ a.tarjeta:hover {
   color: var(--red);
 }
 .cat-pill.activa {
-  background: var(--pri);
-  border-color: var(--pri);
+  background: var(--pri-btn);
+  border-color: var(--pri-btn);
   color: #fff;
 }
 .cat-count {
@@ -1106,7 +1099,7 @@ a.tarjeta:hover {
   font-weight: 700;
 }
 .cat-pill.activa .cat-count {
-  background: rgba(255, 255, 255, 0.24);
+  background: var(--pri-hover);
   color: #fff;
 }
 .tareas-grupos {

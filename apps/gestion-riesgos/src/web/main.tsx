@@ -1,3 +1,4 @@
+import { iniciarTema } from "@dys/ui/tema";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -7,6 +8,8 @@ import "@dys/ui/variables.css";
 import "@dys/ui/comun.css";
 import { App } from "./App";
 import "./styles.css";
+
+iniciarTema();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Falta #root");

@@ -115,7 +115,14 @@ export async function buildApp(
   });
   app.addHook("onRequest", exigirMismoOrigen);
 
-  app.get(RUTA_SALUD, async (): Promise<Health> => ({ status: "ok", commit: config.commit }));
+  app.get(
+    RUTA_SALUD,
+    async (): Promise<Health> => ({
+      status: "ok",
+      commit: config.commit,
+      ...(config.despliegue ? { despliegue: config.despliegue } : {}),
+    }),
+  );
   app.get("/api/me", async ({ identidad }): Promise<Me> => {
     if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
     const { nombre, rol, suplantacion } = identidad;
