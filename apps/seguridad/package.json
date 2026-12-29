@@ -8,17 +8,18 @@
   },
   "scripts": {
     "dev": "concurrently -n server,web -c blue,green \"tsx --conditions=development watch src/server/index.ts\" \"vite\"",
-    "build": "pnpm --filter @dys/registro build && pnpm --filter @dys/identidad build && vite build && tsc -p tsconfig.server.json",
+    "build": "pnpm --filter @dys/excel build && pnpm --filter @dys/registro build && pnpm --filter @dys/identidad build && vite build && tsc -p tsconfig.server.json",
     "start": "node dist/server/index.js",
     "test": "vitest run",
     "uat": "pnpm run build && playwright test -c uat/playwright.config.ts",
     "check": "biome check .",
-    "typecheck": "pnpm --filter @dys/registro build && pnpm --filter @dys/identidad build && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit",
+    "typecheck": "pnpm --filter @dys/excel build && pnpm --filter @dys/registro build && pnpm --filter @dys/identidad build && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "db:migrate": "tsx src/server/migrate.ts",
     "db:migrate:replica": "tsx src/server/migrate.ts --replica",
     "db:seed": "tsx src/server/seed.ts"
   },
   "dependencies": {
+    "@dys/excel": "workspace:*",
     "@dys/identidad": "workspace:*",
     "@dys/registro": "workspace:*",
     "@fastify/static": "^11.0.0",
@@ -39,6 +40,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "concurrently": "^10.1.0",
+    "exceljs": "^4.4.0",
     "jose": "^6.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

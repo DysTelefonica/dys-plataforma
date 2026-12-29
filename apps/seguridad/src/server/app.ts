@@ -13,9 +13,11 @@ import Fastify, { type FastifyInstance, type FastifyRequest, LogController } fro
 import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { type Me, SUPLANTACION } from "../shared/me.js";
+import { registrarBuscador } from "./buscador.js";
 import type { Config } from "./config.js";
 import { registrarControlSuplantacion } from "./control-suplantacion.js";
 import type { Database } from "./db.js";
+import { registrarExportaciones } from "./exportar.js";
 import { crearResolverIdentidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
 
 const RUTA_SALUD = "/api/healthz";
@@ -147,6 +149,9 @@ export async function buildApp(
       }),
     };
   });
+
+  registrarBuscador(app, db);
+  registrarExportaciones(app, db);
 
   if (web) {
     await app.register(fastifyStatic, { root: web });
