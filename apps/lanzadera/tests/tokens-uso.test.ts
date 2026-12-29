@@ -605,6 +605,55 @@ describe("U8: último uso", () => {
       );
     }
   });
+
+  it("avisa en la campana al usarlo desde una dirección distinta, sin duplicar en paralelo ni exponer el valor", async () => {
+    const { valor } = await deLucia();
+    const avisos = () =>
+      conBd((db) => db.selectFrom("avisos_usuario").selectAll().orderBy("id").execute());
+    const pedirDesde = (ip: string) =>
+      app.inject({
+        method: "GET",
+        url: "/api/token/yo",
+        remoteAddress: ip,
+        headers: { authorization: `Bearer ${valor}` },
+      });
+
+    // Primer uso: anota la dirección, pero no avisa.
+    expect((await pedirDesde("198.51.100.10")).statusCode).toBe(200);
+    expect((await filas())[0]?.ultimo_uso_ip).toBe("198.51.100.10");
+    expect(await avisos()).toEqual([]);
+
+    // Repetir desde la misma dirección no avisa.
+    ahora = new Date(ahora.getTime() + 10_000);
+    expect((await pedirDesde("198.51.100.10")).statusCode).toBe(200);
+    expect(await avisos()).toEqual([]);
+
+    // Un rechazo desde otra dirección no cambia la dirección ni avisa.
+    const rechazo = await app.inject({
+      method: "GET",
+      url: "/api/interno/pase",
+      remoteAddress: "203.0.113.77",
+      headers: { authorization: `Bearer ${valor}`, "x-puerta-aplicacion": "expedientes" },
+    });
+    expect(rechazo.statusCode).toBe(401);
+    expect((await filas())[0]?.ultimo_uso_ip).toBe("198.51.100.10");
+    expect(await avisos()).toEqual([]);
+
+    // Dos peticiones simultáneas desde una dirección nueva (incluso dentro de los 5 min): un solo aviso.
+    ahora = new Date(ahora.getTime() + 5_000);
+    const [r1, r2] = await Promise.all([pedirDesde("203.0.113.20"), pedirDesde("203.0.113.20")]);
+    expect(r1.statusCode).toBe(200);
+    expect(r2.statusCode).toBe(200);
+    expect((await filas())[0]?.ultimo_uso_ip).toBe("203.0.113.20");
+    expect((await filas())[0]?.ultimo_uso).toEqual(ahora);
+    const generados = await avisos();
+    expect(generados).toHaveLength(1);
+    expect(generados[0]?.leido).toBe(false);
+    expect(generados[0]?.texto).toContain("Asistente");
+    expect(generados[0]?.texto).toContain("dirección distinta");
+    expect(generados[0]?.texto).not.toContain(valor);
+    expect(generados[0]?.texto).not.toContain("203.0.113.20");
+  });
 });
 
 describe("U5: el pase de un token", () => {
