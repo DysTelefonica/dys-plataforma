@@ -55,6 +55,8 @@ beforeAll(async () => {
     lanzadera: en(lanzadera),
     comunes: en(comunes),
     otra: en(parada),
+    // Solo uno de los dos ficheros de la tipografía: el otro da su 404.
+    letra: { "telefonica-sans-400.woff2": "wOF2" },
   });
 });
 beforeEach(() => {
@@ -101,6 +103,8 @@ describe("S1: toda respuesta lleva las cuatro cabeceras, una vez", () => {
     ["400 de una ruta ambigua", 400, "/desarrollo//x", []],
     ["400 de una cabecera demasiado larga", 400, "/", [["X-Largo", "a".repeat(70_000)]]],
     ["502 de una aplicación parada", 502, "/otra/x", [SESION]],
+    ["la tipografía", 200, "/-/letra/telefonica-sans-400.woff2", []],
+    ["404 de la tipografía sin instalar", 404, "/-/letra/telefonica-sans-500.woff2", []],
   ] as [string, number, string, [string, string][]][])(
     "%s",
     async (_caso, estado, ruta, cabeceras) => {
@@ -109,6 +113,12 @@ describe("S1: toda respuesta lleva las cuatro cabeceras, una vez", () => {
       conSeguridad(r);
     },
   );
+
+  it("405 de la tipografía", async () => {
+    const r = await ir("/-/letra/telefonica-sans-400.woff2", [], "POST");
+    expect([r.estado, valores(r, "allow")]).toEqual([405, ["GET, HEAD"]]);
+    conSeguridad(r);
+  });
 
   it("403 de la puerta, en la API y en una página", async () => {
     lanzadera.responder = (_req, res) => void res.writeHead(403).end();
