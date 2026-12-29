@@ -1,4 +1,8 @@
 import { randomBytes } from "node:crypto";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { FastifyPluginAsync } from "fastify";
 import { describe, expect, it } from "vitest";
 import { buildApp } from "../src/server/app.js";
 import { loadConfig } from "../src/server/config.js";
@@ -34,5 +38,52 @@ describe("GET /api/healthz", () => {
     const res = await getHealth({ NODE_ENV: "test", DATABASE_URL, SESSION_SECRET });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ status: "ok", commit: "dev" });
+  });
+});
+
+describe("guardia de rutas fuera de /api (5.11)", () => {
+  it.each<[string, FastifyPluginAsync]>([
+    ["GET /fuera", async (a) => void a.get("/fuera", async () => "datos")],
+    ["GET /*", async (a) => void a.get("/*", async () => "datos")],
+  ])("no arranca si se registra %s sin webRoot", async (ruta, plugin) => {
+    const db = createDb(DATABASE_URL);
+    try {
+      await expect(
+        buildApp({ commit: "test", db, sessionSecret: SESSION_SECRET, plugins: [plugin] }),
+      ).rejects.toThrow(`Ruta fuera de /api, sin control de acceso: ${ruta}`);
+    } finally {
+      await db.destroy();
+    }
+  });
+
+  it("no arranca con POST /* incluso con webRoot, pero sí arranca con webRoot válido", async () => {
+    const raiz = await mkdtemp(join(tmpdir(), "exp-web-"));
+    await writeFile(join(raiz, "index.html"), "<title>expedientes</title>");
+    const db = createDb(DATABASE_URL);
+    try {
+      const app = await buildApp({
+        commit: "test",
+        db,
+        sessionSecret: SESSION_SECRET,
+        webRoot: raiz,
+      });
+      await app.close();
+
+      const mala: FastifyPluginAsync = async (a) => {
+        a.post("/*", async () => "datos");
+      };
+      await expect(
+        buildApp({
+          commit: "test",
+          db,
+          sessionSecret: SESSION_SECRET,
+          webRoot: raiz,
+          plugins: [mala],
+        }),
+      ).rejects.toThrow("Ruta fuera de /api, sin control de acceso: POST /*");
+    } finally {
+      await db.destroy();
+      await rm(raiz, { recursive: true, force: true });
+    }
   });
 });

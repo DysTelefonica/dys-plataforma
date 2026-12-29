@@ -439,6 +439,9 @@ test(titulo("U57"), async ({ page }) => {
   await foto(page, "U57", "tecnico-sin-quitar");
   const listaComerciales = await page.request.delete("/api/expedientes/131/comerciales/1");
   expect(listaComerciales.status()).toBe(403);
+  expect(await listaComerciales.text()).toContain(
+    "Solo las personas tramitadoras pueden modificar las entidades del expediente.",
+  );
 });
 
 test(titulo("U58"), async ({ page }) => {
@@ -600,6 +603,9 @@ test(titulo("U60"), async ({ page }) => {
   await foto(page, "U60", "tecnico-solo-lectura");
   const delTecnico = await page.request.delete("/api/expedientes/139/anualidades/2027");
   expect(delTecnico.status()).toBe(403);
+  expect(await delTecnico.text()).toContain(
+    "Solo las personas tramitadoras pueden modificar las entidades del expediente.",
+  );
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
 
   await iniciarSesion(page, "admin");
@@ -619,6 +625,7 @@ test(titulo("U60"), async ({ page }) => {
   await foto(page, "U60", "ver-como-solo-lectura");
   const verComo = await page.request.delete("/api/expedientes/139/anualidades/2027");
   expect(verComo.status()).toBe(403);
+  expect(await verComo.text()).toContain("Solo lectura: estás viendo como otra persona");
   await page.reload();
   await soloLectura();
   await page.getByRole("button", { name: "Salir", exact: true }).click();

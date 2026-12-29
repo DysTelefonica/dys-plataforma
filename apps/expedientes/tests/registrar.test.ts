@@ -982,7 +982,12 @@ describe("el aviso a E2E tras confirmar", () => {
 
 describe("permisos y suplantación", () => {
   it("sin sesión: 401", async () => {
-    const res = await app.inject({ method: "PUT", url: url(IND), payload: BASE });
+    const res = await app.inject({
+      method: "PUT",
+      url: url(IND),
+      headers: { "sec-fetch-site": "same-origin" },
+      payload: BASE,
+    });
     expect(res.statusCode).toBe(401);
   });
 

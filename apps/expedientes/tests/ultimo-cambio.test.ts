@@ -215,7 +215,14 @@ describe("registrar el último cambio tras escribir las empresas", () => {
       (await poner(EXP, ALFA)).statusCode, // 409 duplicada
       (await quitar(EXP, 424242)).statusCode, // 404 relación
       (await mover(EXP, alfa, alfa)).statusCode, // 409 ciclo
-      (await app.inject({ method: "POST", url: url(EXP), payload: {} })).statusCode, // 401
+      (
+        await app.inject({
+          method: "POST",
+          url: url(EXP),
+          headers: { "sec-fetch-site": "same-origin" },
+          payload: {},
+        })
+      ).statusCode, // 401
       (await app.inject({ method: "POST", url: url(EXP), headers: cookie, payload: {} }))
         .statusCode, // 400
     ];

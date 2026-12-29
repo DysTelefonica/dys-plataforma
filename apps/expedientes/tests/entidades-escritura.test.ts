@@ -569,9 +569,14 @@ describe.each(CATALOGOS)("catálogo $clave", (c) => {
 
     it("sin sesión recibe 401 y no se escribe nada", async () => {
       const sesion = "Sesión no iniciada.";
-      await rechaza(() => alta(c, { nombre: "UAT anónimo" }, {}), 401, sesion);
-      await rechaza(() => edita(c, id(FILA.editar), { nombre: "UAT anónimo" }, {}), 401, sesion);
-      await rechaza(() => baja(c, id(FILA.borrar), {}), 401, sesion);
+      const origen = { "sec-fetch-site": "same-origin" };
+      await rechaza(() => alta(c, { nombre: "UAT anónimo" }, origen), 401, sesion);
+      await rechaza(
+        () => edita(c, id(FILA.editar), { nombre: "UAT anónimo" }, origen),
+        401,
+        sesion,
+      );
+      await rechaza(() => baja(c, id(FILA.borrar), origen), 401, sesion);
     });
   });
 });

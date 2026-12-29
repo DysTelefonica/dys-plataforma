@@ -228,6 +228,7 @@ describe("5. límite de intentos de login por IP", () => {
       const r = await app.inject({
         method: "POST",
         url: "/api/auth/login",
+        headers: { "sec-fetch-site": "same-origin" },
         remoteAddress: "10.9.9.9",
         payload: { email: TRAMITADORA, password: PASSWORD_PRUEBAS },
       });
@@ -239,6 +240,7 @@ describe("5. límite de intentos de login por IP", () => {
     app.inject({
       method: "POST",
       url: "/api/auth/login",
+      headers: { "sec-fetch-site": "same-origin" },
       remoteAddress,
       payload: { email, password: "NO-USAR-90dde-xxxxxx" },
     });
