@@ -155,15 +155,12 @@ testConBase(titulo("BU03"), async ({ page: p, abrir }) => {
   await expect(vistaRapida(p)).toContainText("Consulta buzón seguridad industrial prueba 01");
   await captura(p, "BU03");
 
-  // Jump to the related record inside the lateral panel.
-  await vistaRapida(p)
-    .getByRole("button", { name: /Consulta buzón seguridad industrial prueba 01/ })
-    .click();
-  await expect(vistaRapida(p).getByRole("heading", { level: 2 })).toContainText(
-    "#1 · Consulta buzón seguridad industrial prueba 01",
-  );
-  await expect(vistaRapida(p)).toContainText("Nota breve de buzón prueba 01.");
-  await expect(vistaRapida(p)).toContainText("consulta-buzon-01.pdf");
+  // Verify the related record links directly to its full typed record view (/registros/5/1).
+  const enlaceRelacion = vistaRapida(p).getByRole("link", {
+    name: /Consulta buzón seguridad industrial prueba 01/,
+  });
+  await expect(enlaceRelacion).toBeVisible();
+  await expect(enlaceRelacion).toHaveAttribute("href", "/seguridad/registros/5/1");
 
   // Close the lateral panel and reopen it on row #2.
   await vistaRapida(p).getByRole("button", { name: "Cerrar vista rápida" }).click();

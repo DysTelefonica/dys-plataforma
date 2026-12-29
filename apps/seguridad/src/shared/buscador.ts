@@ -350,6 +350,7 @@ export const resumenRegistroSchema = z.object({
   campos: z.array(campoValorResumenSchema),
   adjuntos: z.array(adjuntoResumenSchema),
   relaciones: z.array(relacionResumenSchema),
+  almacenDisponible: z.boolean().default(false),
 });
 export type ResumenRegistro = z.infer<typeof resumenRegistroSchema>;
 

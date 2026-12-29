@@ -10,6 +10,7 @@ import {
   respuestaTiposSchema,
   resumenRegistroSchema,
 } from "../shared/buscador";
+import { type FichaRegistro, fichaRegistroSchema } from "../shared/ficha";
 import { type Me, meSchema } from "../shared/me";
 
 /** An API error response. */
@@ -71,6 +72,18 @@ export const fetchResumenRegistro = (
   signal?: AbortSignal,
 ): Promise<ResumenRegistro> =>
   pedir(`/api/registros/${idTipo}/${id}/resumen`, resumenRegistroSchema, signal);
+
+export const fetchFichaRegistro = (
+  idTipo: number,
+  id: number,
+  signal?: AbortSignal,
+): Promise<FichaRegistro> => pedir(`/api/registros/${idTipo}/${id}`, fichaRegistroSchema, signal);
+
+export const urlDescargaAdjunto = (idTipo: number, id: number, idAdjunto: number): string =>
+  urlApi(`/api/registros/${idTipo}/${id}/adjuntos/${idAdjunto}`);
+
+export const urlDescargaAyuda = (formulario: string, archivo: string): string =>
+  urlApi(`/api/ayuda-documental/${encodeURIComponent(formulario)}/${encodeURIComponent(archivo)}`);
 
 export function rutaExportarRegistros(filtros: Partial<ConsultaRegistros>): string {
   const query = construirQueryRegistros(filtros, false).toString();

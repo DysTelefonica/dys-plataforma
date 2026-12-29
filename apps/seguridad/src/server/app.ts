@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import type { PuertoAlmacenAnexos } from "@dys/almacen-ficheros";
 import { esApi, exigirMismoOrigen, registrarAcceso } from "@dys/identidad";
 import {
   createFastifyLogger,
@@ -13,11 +14,13 @@ import Fastify, { type FastifyInstance, type FastifyRequest, LogController } fro
 import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { type Me, SUPLANTACION } from "../shared/me.js";
+import { registrarAnexos } from "./anexos.js";
 import { registrarBuscador } from "./buscador.js";
 import type { Config } from "./config.js";
 import { registrarControlSuplantacion } from "./control-suplantacion.js";
 import type { Database } from "./db.js";
 import { registrarExportaciones } from "./exportar.js";
+import { registrarFicha } from "./ficha.js";
 import { crearResolverIdentidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
 
 const RUTA_SALUD = "/api/healthz";
@@ -34,11 +37,13 @@ export type AppOptions = {
   webRoot?: string;
   /** Database pool for audit logging and queries; without it, impersonation is rejected. Closed by the app. */
   db?: Kysely<Database>;
+  /** Optional file storage port for attachments and contextual help documents. */
+  almacen?: PuertoAlmacenAnexos;
 };
 
 export async function buildApp(
   config: Config,
-  { logger, webRoot, db }: AppOptions,
+  { logger, webRoot, db, almacen }: AppOptions,
 ): Promise<FastifyInstance> {
   const suplantando = new WeakSet<FastifyRequest>();
   // Fails fast before listening if Lanzadera JWKS are missing or invalid.
@@ -150,7 +155,9 @@ export async function buildApp(
     };
   });
 
-  registrarBuscador(app, db);
+  registrarBuscador(app, db, almacen);
+  registrarFicha(app, db, almacen);
+  registrarAnexos(app, db, almacen);
   registrarExportaciones(app, db);
 
   if (web) {

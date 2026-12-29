@@ -32,3 +32,24 @@ testConBase(titulo("CA02"), async ({ page: p, abrir }) => {
     animations: "disabled",
   });
 });
+
+testConBase(titulo("CA03"), async ({ page: p, abrir }) => {
+  const { url } = await abrir({});
+  await p.setViewportSize({ width: 1280, height: 800 });
+  await p.goto(`${url}/seguridad/registros/13/1`);
+  await expect(
+    p.getByRole("heading", { name: "#1 · Oficio de entrada prueba 01", level: 1 }),
+  ).toBeVisible();
+  const panelLateral = p.locator("aside.ficha-lateral");
+  await expect(panelLateral).toBeVisible();
+  await expect(panelLateral).toContainText("oficio-entrada-01.pdf");
+  await expect(panelLateral).toContainText("guia-correspondencia-prueba.pdf");
+  const datos = p.locator(".ficha-principal");
+  await expect(datos).toBeVisible();
+  await expect(datos).toContainText("COR-PRUEBA-001");
+  await expect(datos).toContainText("Organismo Prueba A");
+  await p.screenshot({
+    path: join(EVIDENCIAS, "ficha.webp"),
+    animations: "disabled",
+  });
+});

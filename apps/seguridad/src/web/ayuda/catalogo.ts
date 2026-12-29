@@ -88,14 +88,57 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
     contenido: [
       "Cuando no ha seleccionado ningún tipo ni ningún filtro, el buscador evita recorrer las 21 tablas completas y le pide indicar al menos un criterio o escoger un tipo concreto.",
       "La búsqueda de texto no distingue mayúsculas ni tildes. Los filtros de fechas incluyen el día completo indicado en «Fecha desde» y «Fecha hasta», excluyendo los registros sin fecha cuando alguno de los dos límites está activo.",
-      "Desde el panel lateral de vista rápida puede saltar directamente a la vista rápida de cualquier registro relacionado. La ficha completa y la descarga de archivos adjuntos se incorporarán en la siguiente entrega.",
+      "Desde el panel lateral de vista rápida puede descargar los archivos adjuntos, abrir directamente cualquier registro relacionado o pulsar «Abrir ficha completa» para consultar el detalle íntegro.",
     ],
     revisado: {
-      "src/web/PaginaBuscador.tsx": "2c4244778ae1",
+      "src/web/PaginaBuscador.tsx": "4938c6436965",
       "src/web/buscador/BarraFiltros.tsx": "bab94850e2ed",
       "src/web/buscador/TablaResultados.tsx": "b1d828098c0c",
-      "src/web/buscador/PanelVistaRapida.tsx": "17dfb521303d",
+      "src/web/buscador/PanelVistaRapida.tsx": "88a5b717ae06",
       "src/web/buscador/ModalCatalogoTipos.tsx": "6f3791330e86",
+    },
+  },
+  {
+    id: "ficha-registro-y-adjuntos",
+    titulo: "Ficha completa de registro, adjuntos, relaciones y ayuda documental",
+    resumen:
+      "Cómo consultar en solo lectura los datos tipados de cualquiera de los 21 tipos, descargar documentos adjuntos, navegar entre registros relacionados y abrir guías contextuales.",
+    categoria: "primeros-pasos",
+    rutas: ["/registros/:idTipo/:id"],
+    palabrasClave: [
+      "ficha",
+      "detalle",
+      "adjuntos",
+      "descargar",
+      "cifrado",
+      "relaciones",
+      "documentacion",
+      "ayuda documental",
+      "solo lectura",
+    ],
+    capturas: [
+      captura(
+        "ficha.webp",
+        "Ficha completa de un registro de Seguridad con el panel lateral izquierdo de adjuntos y relaciones y los datos del registro a la derecha",
+        "La pantalla «Ficha de registro», con el panel contextual a la izquierda y los campos específicos y notas a la derecha.",
+      ),
+    ],
+    pasos: [
+      "Abra cualquier registro desde «Abrir ficha completa» en la vista rápida del buscador o desde un registro relacionado.",
+      "Revise en la cabecera el tipo, el número de registro, el asunto, las fechas, la persona que registró el apunte y el estado de las cuatro entidades jurídicas («TdE», «TME», «TSOL», «TIS»).",
+      "Consulte en la columna izquierda los documentos adjuntos (con su nombre original, código interno, fecha y distintivo «Cifrado» cuando corresponda) y pulse «Descargar» para bajar cada archivo.",
+      "Navegue desde la misma columna izquierda a cualquier registro relacionado en ambos sentidos o descargue la documentación de ayuda asociada al tipo.",
+      "Revise en la columna derecha todos los campos específicos del tipo de registro y el bloque completo de notas.",
+    ],
+    contenido: [
+      "La ficha muestra la información íntegra de los 21 tipos de Seguridad en modo de solo lectura. Si un campo no tiene valor registrado, se muestra un guion («—»).",
+      "Cuando un documento adjunto figura marcado como «Cifrado», la etiqueta ámbar le advierte de esa condición antes de iniciar la descarga.",
+      "Si el almacén de documentos no está disponible temporalmente en el entorno, la ficha mantiene accesibles todos los metadatos y relaciones e indica que las descargas no están disponibles en ese momento.",
+    ],
+    revisado: {
+      "src/web/PaginaFicha.tsx": "08628121b0d3",
+      "src/web/ficha/PanelContextoFicha.tsx": "1e91d2a22928",
+      "src/web/ficha/DatosFicha.tsx": "7bf18fdab631",
     },
   },
   {
@@ -103,15 +146,15 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
     titulo: "Perfiles y acceso en Seguridad",
     resumen: "Qué perfiles acceden a la aplicación: Administrador y Miembro de Seguridad.",
     categoria: "explicacion",
-    rutas: ["/", "/buscador", "/ayuda"],
+    rutas: ["/", "/buscador", "/registros/:idTipo/:id", "/ayuda"],
     palabrasClave: ["perfiles", "roles", "permisos", "administrador", "miembro", "lanzadera"],
     contenido: [
       "El acceso a Seguridad se gestiona exclusivamente desde la Lanzadera. Si su cuenta no dispone de permiso en esta aplicación, solicítelo a quien administra la Lanzadera.",
-      "La aplicación distingue dos perfiles: «Administrador» y «Miembro de Seguridad». Ambos perfiles acceden al buscador unificado, a las búsquedas avanzadas por tipo, a la ayuda integrada y a los módulos comunes de «Catálogo de funciones» y «Mejoras y propuestas».",
+      "La aplicación distingue dos perfiles: «Administrador» y «Miembro de Seguridad». Ambos perfiles acceden al buscador unificado, a las búsquedas avanzadas por tipo, a la ficha completa de registros con descarga de adjuntos, a la ayuda integrada y a los módulos comunes de «Catálogo de funciones» y «Mejoras y propuestas».",
       "Cuando se entra desde la Lanzadera en modo «Ver como» otra persona, la aplicación muestra una franja superior de aviso, funciona en solo lectura y registra cada consulta en la auditoría.",
     ],
     revisado: {
-      "src/web/App.tsx": "7f53c5024d60",
+      "src/web/App.tsx": "a277137d9187",
     },
   },
   {
@@ -150,6 +193,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 export const NOVEDADES_SEGURIDAD: readonly NovedadAyuda[] = [
   {
     fecha: "2026-12",
+    titulo: "Ficha completa de registro, descarga de adjuntos y ayuda documental",
+    resumen:
+      "Ya puede abrir la ficha en solo lectura de cualquiera de los 21 tipos, descargar documentos adjuntos y documentación contextual de ayuda, y navegar entre registros relacionados.",
+  },
+  {
+    fecha: "2026-12",
     titulo: "Buscador unificado, búsquedas avanzadas por tipo y exportación a Excel",
     resumen:
       "Ya puede consultar los 21 tipos de Seguridad desde un único buscador, desplegar filtros específicos por categoría, abrir la vista rápida lateral y exportar listados a Excel.",
@@ -182,6 +231,7 @@ export function soporteSeguridad(tablero: boolean): SoporteAyuda {
 const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/", "Inicio"],
   ["/buscador", "Buscador unificado"],
+  ["/registros/:idTipo/:id", "Ficha de registro"],
   ["/ayuda", "Centro de Ayuda"],
 ];
 
