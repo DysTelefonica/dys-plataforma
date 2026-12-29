@@ -49,7 +49,7 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
     revisado: {
       "src/web/Inicio.tsx": "a28b32ffd547",
       "src/web/Menu.tsx": "303866a201d3",
-      "src/web/Cabecera.tsx": "385f790cb5e8",
+      "src/web/Cabecera.tsx": "8f1d76b205cb",
     },
   },
   {
@@ -62,10 +62,10 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
     contenido: [
       "El acceso a Seguridad se gestiona exclusivamente desde la Lanzadera. Si su cuenta no dispone de permiso en esta aplicación, solicítelo a quien administra la Lanzadera.",
       "La aplicación distingue dos perfiles: «Administrador» y «Miembro de Seguridad». Ambos perfiles acceden al marco de consulta, a la ayuda integrada y a los módulos comunes de «Catálogo de funciones» y «Mejoras y propuestas».",
-      "En esta primera fase, el acceso viendo o actuando como otra persona no está disponible: salga antes de ese modo en la Lanzadera para entrar en Seguridad.",
+      "Cuando se entra desde la Lanzadera en modo «Ver como» otra persona, la aplicación muestra una franja superior de aviso, funciona en solo lectura y registra cada consulta en la auditoría.",
     ],
     revisado: {
-      "src/web/App.tsx": "9a25e4e95164",
+      "src/web/App.tsx": "354d9af399f6",
     },
   },
   {
@@ -92,6 +92,8 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
 export const EXCEPCIONES_RUTAS: Readonly<Record<string, string>> = {};
 
 export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
+  "src/web/Banner.tsx":
+    "Franja común de aviso cuando otra persona consulta o actúa en nombre de un usuario.",
   "src/web/Icon.tsx": "Catálogo local de trazos SVG compartidos por la interfaz.",
   "src/web/SesionCaducada.tsx": "Aviso transversal de sesión caducada común a toda la aplicación.",
   "src/web/main.tsx": "Punto de entrada de React y montaje del cliente; sin interfaz propia.",
