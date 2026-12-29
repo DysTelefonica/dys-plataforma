@@ -60,7 +60,7 @@ function DialogoVerComo({ persona, onCerrar }: { persona: Persona; onCerrar: () 
           iniciar.isError
             ? iniciar.error instanceof ApiError
               ? iniciar.error.message
-              : "No se ha podido empezar la sesión. Inténtalo de nuevo."
+              : "No se ha podido empezar la sesión. Inténtelo de nuevo."
             : undefined
         }
         onEnviar={(motivo) => iniciar.mutate(motivo)}

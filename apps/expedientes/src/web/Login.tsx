@@ -6,7 +6,7 @@ import { Icon } from "./Icon";
 
 function mensaje(error: unknown): string {
   if (error instanceof ApiError && error.status === 401) return error.message;
-  return "No se ha podido iniciar sesión. Inténtalo de nuevo.";
+  return "No se ha podido iniciar sesión. Inténtelo de nuevo.";
 }
 
 export function Login() {
