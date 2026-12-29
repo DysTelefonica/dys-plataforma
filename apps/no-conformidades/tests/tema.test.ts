@@ -17,6 +17,10 @@ describe("modo oscuro compartido", () => {
 
     // CSP script-src 'self': ningún <script> sin atributo src en index.html.
     expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/i);
+
+    // La cabecera activa el selector de tema compartido.
+    const cabecera = readFileSync(resolve(WEB, "Cabecera.tsx"), "utf8");
+    expect(cabecera).toMatch(/<CabeceraComun[\s\S]*\bmodoOscuro\b/);
   });
 
   it("styles.css no deja colores fijos incompatibles con el modo oscuro", () => {
