@@ -2,7 +2,7 @@
 # nginxinc/nginx-unprivileged:1.30.6-alpine (nginx oficial, sin root). La huella es la del índice multiplataforma.
 FROM nginxinc/nginx-unprivileged@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
 
-COPY nginx/nginx.conf nginx/cabeceras.conf nginx/hacia-aplicacion.conf /etc/nginx/puerta/
+COPY nginx/nginx.conf nginx/cabeceras.conf nginx/hacia-aplicacion.conf nginx/letra.conf /etc/nginx/puerta/
 COPY nginx/puerta.conf.template nginx/aplicaciones.conf.template /etc/nginx/puerta/
 COPY --chmod=755 arrancar.sh /arrancar.sh
 

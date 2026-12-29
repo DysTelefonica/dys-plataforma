@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { type AddressInfo, connect } from "node:net";
 import { tmpdir } from "node:os";
@@ -95,6 +95,34 @@ export type Puerta = {
   parar: () => void;
 };
 
+/**
+ * Un volumen de Docker con esos ficheros. Las pruebas pueden correr dentro de un contenedor que habla con el Docker del
+ * equipo: una carpeta montada por su ruta tendría que existir también en el equipo, y un volumen se llena con `docker cp`.
+ */
+function crearVolumenDeLetra(
+  nombre: string,
+  carpeta: string,
+  ficheros: Record<string, Buffer | string>,
+) {
+  const volumen = `${nombre}-letra`;
+  const origen = join(carpeta, "letra");
+  mkdirSync(origen);
+  for (const [fichero, contenido] of Object.entries(ficheros))
+    writeFileSync(join(origen, fichero), contenido);
+  docker("volume", "create", volumen);
+  const ayudante = `${nombre}-ayudante`;
+  docker("create", "--name", ayudante, "-v", `${volumen}:/letra`, inject("imagen"));
+  try {
+    docker("cp", `${origen}/.`, `${ayudante}:/letra`);
+  } catch (e) {
+    docker("volume", "rm", "-f", volumen);
+    throw e;
+  } finally {
+    docker("rm", "-f", "-v", ayudante);
+  }
+  return volumen;
+}
+
 /** Arranca la imagen con el disco de solo lectura. */
 export async function arrancarPuerta(ajustes: {
   lanzadera: string;
@@ -102,6 +130,8 @@ export async function arrancarPuerta(ajustes: {
   expedientes?: string;
   noConformidades?: string;
   otra?: string;
+  /** La carpeta de la tipografía, con estos ficheros: `{}` es una carpeta vacía; sin ella, la carpeta no existe. */
+  letra?: Record<string, Buffer | string>;
 }): Promise<Puerta> {
   const nombre = `puerta-pruebas-${randomBytes(4).toString("hex")}`;
   const carpeta = mkdtempSync(join(tmpdir(), "puerta-"));
@@ -111,6 +141,7 @@ export async function arrancarPuerta(ajustes: {
         ...["-v", `${tablaConOtra(carpeta)}:/etc/nginx/puerta/aplicaciones.conf.template:ro`],
       ]
     : [];
+  const volumen = ajustes.letra ? crearVolumenDeLetra(nombre, carpeta, ajustes.letra) : null;
   docker(
     ...["run", "-d", "--name", nombre, "--read-only", "--tmpfs", "/tmp", "--network"],
     ...[inject("red"), "-p", "127.0.0.1::8080", "-e", `PUERTA_LANZADERA=${ajustes.lanzadera}`],
@@ -119,6 +150,7 @@ export async function arrancarPuerta(ajustes: {
     ...(ajustes.noConformidades
       ? ["-e", `PUERTA_NO_CONFORMIDADES=${ajustes.noConformidades}`]
       : []),
+    ...(volumen ? ["-v", `${volumen}:/etc/nginx/letra:ro`] : []),
     ...[...conOtra, inject("imagen")],
   );
   const registros = () => {
@@ -128,6 +160,7 @@ export async function arrancarPuerta(ajustes: {
   const temporal = () => Number(docker("exec", nombre, "du", "-sk", "/tmp").split("\t")[0]);
   const parar = () => {
     docker("rm", "-f", "-v", nombre);
+    if (volumen) docker("volume", "rm", "-f", volumen);
     rmSync(carpeta, { recursive: true, force: true });
   };
   try {

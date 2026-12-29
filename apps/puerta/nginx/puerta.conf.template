@@ -195,6 +195,23 @@ server {
     return 404;
   }
 
+  # La tipografía corporativa, de la carpeta que monta la instalación. Antes de lo reservado; solo estos dos nombres.
+  location = /-/letra/telefonica-sans-400.woff2 {
+    set $letra telefonica-sans-400.woff2;
+    include /etc/nginx/puerta/letra.conf;
+  }
+
+  location = /-/letra/telefonica-sans-500.woff2 {
+    set $letra telefonica-sans-500.woff2;
+    include /etc/nginx/puerta/letra.conf;
+  }
+
+  location @letra_sin_instalar {
+    set $motivo letra_sin_instalar;
+    add_header Cache-Control no-store always;
+    return 404;
+  }
+
   location ^~ /-/ {
     set $motivo ruta_reservada;
     return 404;
