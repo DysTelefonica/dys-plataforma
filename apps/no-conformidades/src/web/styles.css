@@ -1156,3 +1156,10 @@ html:has(.barra) {
     justify-self: stretch;
   }
 }
+@media (max-width: 480px) {
+  /* Evita el desborde de 3 px a 390 px cuando conviven el selector de aplicaciones, ayuda, tema y campana. */
+  .top {
+    padding: 0 8px;
+    gap: 4px;
+  }
+}
