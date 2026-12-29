@@ -113,7 +113,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     revisado: {
       "src/web/SinAcceso.tsx": "087e66fdaa86",
       "src/web/AvisoSesion.tsx": "24bd5ed3c2eb",
-      "src/web/Login.tsx": "bfcbc126e1e7",
+      "src/web/Login.tsx": "def9eb965c36",
     },
   },
   {
@@ -193,7 +193,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "En «Tipo de consulta», «Consulta Simple» exporta 13 columnas y «Consulta Completa» exporta todas las del expediente.",
     ],
     revisado: {
-      "src/web/Busqueda.tsx": "b02c712d9eb5",
+      "src/web/Busqueda.tsx": "6ee2da95b825",
       "src/web/BusquedaCriterios.tsx": "7a89062c32af",
       "src/web/BusquedaListas.tsx": "3a3076261526",
       "src/web/BusquedaSeleccion.tsx": "7ba609298a78",
@@ -286,7 +286,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "Las personas con perfil «Consulta», o quienes están en «Ver como», ven todas las pestañas en solo lectura.",
     ],
     revisado: {
-      "src/web/Expediente.tsx": "50a0a1d6e654",
+      "src/web/Expediente.tsx": "d505b6c7f453",
       "src/web/FichaPestana.tsx": "45c9eb2c9728",
       "src/web/FichaEdicion.tsx": "42a7c1832641",
       "src/web/FichaRegistrar.tsx": "fe6b5291b8c2",
@@ -429,7 +429,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "Las personas administradoras no se pueden suplantar. Cuando la aplicación funciona detrás de la Lanzadera, la gestión de personas y suplantaciones se realiza desde la propia Lanzadera.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "e4a55adcca78",
+      "src/web/Personas.tsx": "9f8d0e84c679",
     },
   },
 ];
