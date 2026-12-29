@@ -53,6 +53,14 @@ export const filaActiva = (f: {
   fechabloqueo: Date | string | null;
 }): boolean => f.activado === -1 && f.fechabaja === null && f.fechabloqueo === null;
 
+/** Cuántas filas tiene una persona en `tbusuariosaplicaciones`: ninguna, una, o más de una (no se sabe cuál vale). */
+export async function filasLegacyDe(db: Kysely<Database>, correo: string): Promise<number> {
+  const { rows } = await sql<{ filas: string }>`
+    SELECT count(*) AS filas FROM lanzadera_legacy.tbusuariosaplicaciones
+    WHERE lower(btrim(correousuario)) = lower(btrim(${correo}))`.execute(db);
+  return Number(rows[0]?.filas ?? 0);
+}
+
 export type PersonaLegacy = { activa: boolean; esAdministrador: boolean };
 
 /**
@@ -91,6 +99,14 @@ export type FichaLegacy = {
   usuarioRed: string | null;
   esAdministrador: boolean;
 };
+
+const NOMBRE_MAX = 200;
+
+/** Recorta sin dejar medio carácter al final. */
+const recortar = (texto: string) => texto.slice(0, NOMBRE_MAX).replace(/[\uD800-\uDBFF]$/, "");
+
+/** El nombre con el que se muestra a una persona: el suyo, o su correo si no lo tiene. */
+export const nombreDe = (ficha: FichaLegacy) => recortar(ficha.nombre?.trim() || ficha.correo);
 
 /** Datos de una persona activa para su pase, o `null` si no está activa o su correo está repetido. */
 export async function fichaLegacyDe(

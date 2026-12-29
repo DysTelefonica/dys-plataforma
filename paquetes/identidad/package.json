@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Puerto de identidad, hook de acceso para Fastify, identidad simulada y pase firmado v1 de la Lanzadera.",
+  "description": "Puerto de identidad, hook de acceso para Fastify, identidad simulada y pase firmado de la Lanzadera (v1, y v2 para tokens personales si la aplicación lo pide).",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

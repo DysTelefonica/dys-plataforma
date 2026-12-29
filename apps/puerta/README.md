@@ -37,9 +37,30 @@ Sin ellos, o sin la carpeta entera, no pasa nada grave: la puerta arranca y func
 | `/<aplicación>/…`                                                                   | Pregunta a la Lanzadera y, si puede entrar, la pasa sin el prefijo, con el pase y sin cookies                     |
 | `GET` o `HEAD` de `/<aplicación>/api/healthz`                                       | A la aplicación, sin preguntar y sin pase                                                                         |
 | `/<aplicación>/api/…` con `Authorization: Bearer`, y `POST /<aplicación>/api/token` | Solo si la aplicación admite máquinas: sin preguntar, sin pase y sin cookies. El token lo comprueba la aplicación |
+| `GET` o `HEAD` de `/desarrollo/descargas/dys/<fichero>`                             | A servicios comunes, sin sesión, sin preguntar y sin pase ni credencial alguna (véase «Tokens personales»)        |
+| `Authorization: Bearer dys_…` (un token personal)                                   | A la Lanzadera, que lo comprueba y da el pase; la aplicación recibe el pase, nunca el token (véase abajo)         |
 | Ruta ambigua (`//`, `..`, `%2f`, `%2e`, `\`…)                                       | 400                                                                                                               |
 
 Nunca llegan a una aplicación el pase ni las cookies que envíe el navegador, y nunca vuelven de ella `Set-Cookie`, `x-lanzadera-pase` ni órdenes `X-Accel-*`. Si la Lanzadera no contesta, 503.
+
+## Tokens personales
+
+Solo es un token personal `Authorization: Bearer dys_` y 43 caracteres, una sola vez. Los `Bearer` de las máquinas, con otro formato, siguen su vía de siempre. Lo demás que se le parece no sigue por ninguna otra vía:
+
+| Petición                                                                                      | Qué hace la puerta                                                                                      |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Mal escrito (otra grafía del esquema, espacios o tabuladores, corto, con restos, sin esquema) | 401 `token_mal_formado`, en cualquier ruta, sin preguntar a nadie                                       |
+| `Authorization` repetida                                                                      | 400, el de nginx                                                                                        |
+| Con la cookie `lanzadera_sid`, tenga el valor que tenga (se cambian juntos)                   | 400 `token_con_sesion`: no elige una de las dos credenciales                                            |
+| A una ruta de la Lanzadera que no es `GET /api/token/yo`                                      | 403 `token_no_admitido`, sin pasarla                                                                    |
+| `/api/token/yo`                                                                               | A la Lanzadera, con el token: es la única ruta suya que lo recibe                                       |
+| `/<aplicación>/…`                                                                             | Pregunta a la Lanzadera con el token y la aplicación; la aplicación recibe el pase, sin `Authorization` |
+
+Los errores llegan al cliente como JSON `{ "codigo", "error" }`, con `Cache-Control: no-store` y, con 429, `Retry-After`; nunca una página ni un salto al inicio de sesión, aunque pida HTML. Los estados y los mensajes son los de la Lanzadera (`apps/lanzadera/src/server/uso-tokens.ts`): se cambian juntos. Una Lanzadera anterior, que no conoce los tokens, da 401 sin código: es `token_desconocido`, y aunque diera el pase, sin `x-puerta-token: 1` la puerta no lo deja pasar (503).
+
+**Descarga sin sesión.** `GET` y `HEAD` de `/desarrollo/descargas/dys/<fichero>`, con el nombre solo de letras, cifras, `.`, `-` y `_`, van a servicios comunes sin pregunta, sin pase y sin `Authorization`, cookies ni pase hacia la aplicación. Cualquier otra ruta de `/desarrollo/` (también la carpeta sin su barra, con otras mayúsculas, con `;`, `%` o `..`, y cualquier otro método) pide sesión como siempre.
+
+**Al instalar**, primero esta puerta y después la Lanzadera con `TOKENS_PERSONAS`.
 
 ## Lo que espera de la Lanzadera
 
@@ -47,6 +68,8 @@ Nunca llegan a una aplicación el pase ni las cookies que envíe el navegador, y
 
 - `204` con el pase en `x-lanzadera-pase`: puede entrar;
 - `401`: no hay sesión; `403`: no puede entrar.
+
+Con un token personal, además, `Authorization` lleva solo ese token (a ningún otro destino llega). La Lanzadera contesta `204` con el pase y `x-puerta-token: 1`, o `401` con `x-puerta-token-codigo` (un código de la lista de arriba) y, con `demasiados_intentos`, `x-puerta-token-espera` en segundos. Cualquier otra respuesta es un error de token desconocido.
 
 `X-Puerta-Sin-Anotar` la pone la puerta siempre: `1` solo para `GET /desarrollo/api/me` y `GET /desarrollo/api/catalogos`, que el menú pregunta solo al pintarse; `entrada` solo para `GET /expedientes/api/resumen` y `GET /nc/api/resumen`, que la portada de la Lanzadera lee de cada aplicación con datos reales; y vacía en cualquier otro caso, con la dirección original exacta (sin normalizar, con mayúsculas y sin consulta). Con `1`, la Lanzadera no anota la entrada ni el «sin acceso»; con `entrada`, no anota la entrada, pero el «sin acceso» sí consta; la respuesta es la misma. Para añadir otra aplicación a la portada, una línea más en el `map $sin_anotar` de `nginx/puerta.conf.template`. Lo que mande el navegador nunca llega.
 
@@ -78,6 +101,8 @@ Una línea JSON por petición, sin nada que haya escrito quien llama: no lleva l
 | `lanzadera_caida`       | La Lanzadera no contesta o falla al preguntarle                           |
 | `demasiado_grande`      | El cuerpo supera el máximo                                                |
 | `peticion_incorrecta`   | nginx no la entiende: cabeceras inválidas o demasiado largas, por ejemplo |
+
+Los errores de un token personal tienen su propio motivo, el mismo código que se devuelve al cliente: `token_mal_formado`, `token_con_sesion`, `token_no_admitido`, `token_desconocido`, `token_caducado`, `token_retirado`, `token_sin_ambito`, `token_persona_no_admitida` y `demasiados_intentos`. Nunca llevan el valor del token.
 
 Los mensajes de error de nginx sobre una petición llevan su primera línea entera, así que están apagados (`nginx/nginx.conf`). Solo quedan los de arranque y vida del proceso.
 

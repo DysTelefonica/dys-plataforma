@@ -217,15 +217,33 @@ export function registrarTokens(
     if (!ids.success) return reply.code(400).send({ error: ID_NO_VALIDO });
     const momento = ahora();
     const encontrado = await db.transaction().execute(async (trx) => {
+      // Sin bloquear: de quién es no cambia nunca, y hace falta para saber qué filas bloquear primero.
       const token = await trx
         .selectFrom("tokens_personales")
         .select(["id", "usuario_id"])
         .where("id", "=", ids.data.id)
-        .forUpdate()
         .executeTakeFirst();
       // Quien no es el dueño ni administra no distingue un token ajeno de uno que no existe.
       const propio = token?.usuario_id === identidad.actorId;
       if (!token || !(propio || identidad.actorEsAdmin)) return false;
+      // Las filas de las personas (la del dueño y la de quien retira, por orden de `id`) antes que la del token: es el
+      // orden de quien cambia su contraseña, usa un enlace o desactiva a la persona. Al revés, si coinciden, la base
+      // aborta a una de las dos.
+      const personas = [...new Set([token.usuario_id, identidad.actorId])].sort((a, b) => a - b);
+      for (const personaId of personas) {
+        await trx
+          .selectFrom("usuarios")
+          .select("id")
+          .where("id", "=", personaId)
+          .forUpdate()
+          .execute();
+      }
+      await trx
+        .selectFrom("tokens_personales")
+        .select("id")
+        .where("id", "=", token.id)
+        .forUpdate()
+        .execute();
       await retirarToken(trx, token.id, {
         usuarioId: token.usuario_id,
         actorId: identidad.actorId,

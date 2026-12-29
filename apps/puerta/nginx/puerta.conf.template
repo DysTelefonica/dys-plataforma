@@ -90,10 +90,10 @@ map $http_x_forwarded_proto $protocolo {
   "~^https?$" $http_x_forwarded_proto;
 }
 
-# Un token bien formado, o nada.
+# Un token bien formado, o nada. Lo que empieza por «dys_» no es de una máquina: es un token personal y va por su camino.
 map $http_authorization $bearer {
   default "";
-  "~*^Bearer [A-Za-z0-9._~+/-]+=*$" $http_authorization;
+  "~*^Bearer (?!dys_)[A-Za-z0-9._~+/-]+=*$" $http_authorization;
 }
 map $bearer $trae_token {
   default 1;
@@ -117,28 +117,132 @@ map "$request_method $ruta" $es_salud {
   default 0;
   "~^(GET|HEAD) /[a-z0-9-]+/api/healthz$" 1;
 }
-map "$request_method $ruta" $es_canje {
+# Con un token personal («dys_…», bien o mal escrito) nunca es el canje de una máquina: pasa por la Lanzadera.
+map "$request_method $ruta|$clase_token" $es_canje {
   default 0;
-  "~^POST /[a-z0-9-]+/api/token$" 1;
+  "~^POST /[a-z0-9-]+/api/token\|$" 1;
 }
 map $ruta $es_api {
   default 0;
   "~^/[a-z0-9-]+/api/" 1;
 }
 
-# Por dónde va cada petición: «lanzadera», «consulta» (se le pregunta a la Lanzadera), «salud» o «maquina».
-map "$aplicacion|$es_salud|$admite_maquinas|$es_api|$trae_token|$es_canje" $via {
+# Lo que la aplicación publica para quien aún no ha entrado: solo lectura y solo bajo esta carpeta, con un nombre de fichero
+# sin nada más que letras, cifras, punto, guion y guion bajo (ni «;», ni «%», ni barras). Va con «~» y anclas, y sin «i»:
+# mayúsculas, la carpeta sin su barra final o cualquier otra ruta de la aplicación siguen pidiendo sesión.
+map "$request_method $ruta" $es_descarga {
+  default 0;
+  "~^(GET|HEAD) /desarrollo/descargas/dys/[A-Za-z0-9._-]+$" 1;
+}
+
+# Por dónde va cada petición: «lanzadera», «consulta» (se le pregunta a la Lanzadera), «salud», «descarga» o «maquina».
+map "$aplicacion|$es_salud|$es_descarga|$admite_maquinas|$es_api|$trae_token|$es_canje" $via {
   default consulta;
   "~^\|" lanzadera;
   "~^[^|]+\|1\|" salud;
-  "~^[^|]+\|0\|1\|1\|1\|" maquina;
-  "~^[^|]+\|0\|1\|1\|0\|1$" maquina;
+  "~^[^|]+\|0\|1\|" descarga;
+  "~^[^|]+\|0\|0\|1\|1\|1\|" maquina;
+  "~^[^|]+\|0\|0\|1\|1\|0\|1$" maquina;
 }
 
-# Sin un pase con forma de pase no hay destino: nginx no puede conectar y la respuesta es 503.
-map $pase $destino_con_pase {
+# Tokens personales de la Lanzadera: «Authorization: Bearer dys_» y 43 caracteres. Lo que se le parece pero no es exacto
+# (otra grafía del esquema, espacios de más, un valor corto o con restos) no sigue por ninguna otra vía: tiene su error.
+map $http_authorization $clase_token {
   default "";
-  "~^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$" $destino;
+  "~^Bearer dys_[A-Za-z0-9_-]{43}$" bien;
+  "~*^\s*(bearer\s+)?dys_" mal;
+}
+
+# La cookie de sesión de la Lanzadera, tenga el valor que tenga: con un token no se elige entre las dos credenciales.
+# El nombre es el de la cookie de la Lanzadera: se cambian juntos.
+map $http_cookie $con_sesion {
+  default 0;
+  "~lanzadera_sid" 1;
+}
+
+# Lo único que un token abre en la propia Lanzadera. Va con «~» y anclas: en un «map» el literal no distingue mayúsculas.
+map $ruta $es_yo {
+  default 0;
+  "~^/api/token/yo$" 1;
+}
+
+# Qué hace la puerta con la petición según su credencial. Vacío: no trae un token personal.
+#   mal, con_sesion: se rechaza aquí, sin preguntar a nadie;
+#   yo: a la Lanzadera, con el token, porque es ella quien lo comprueba (solo esa ruta);
+#   lanzadera_no_yo: cualquier otra ruta de la Lanzadera no admite tokens;
+#   pase: a una aplicación, y la Lanzadera da el pase de ese token o dice por qué no.
+map "$clase_token|$aplicacion|$es_yo|$con_sesion" $token_decision {
+  default "";
+  "~^mal\|" mal;
+  "~^bien\|[^|]*\|[01]\|1$" con_sesion;
+  "~^bien\|\|1\|0$" yo;
+  "~^bien\|\|" lanzadera_no_yo;
+  "~^bien\|[^|]+\|" pase;
+}
+
+# A la Lanzadera solo llega el token que ha de comprobar ella, y a ninguna aplicación llega nunca.
+map $token_decision $autorizacion_lanzadera {
+  default "";
+  yo $http_authorization;
+}
+map $token_decision $autorizacion_pase {
+  default "";
+  pase $http_authorization;
+}
+
+# El error de un token, de esta lista cerrada: el que decide la puerta o el que dice la Lanzadera en `x-puerta-token-codigo`
+# (nada o algo distinto: una Lanzadera que no conoce los tokens). Es también el motivo del registro.
+map "$token_decision|$token_codigo" $token_error {
+  default "";
+  "mal|" token_mal_formado;
+  "con_sesion|" token_con_sesion;
+  "lanzadera_no_yo|" token_no_admitido;
+  "pase|token_mal_formado" token_mal_formado;
+  "pase|token_con_sesion" token_con_sesion;
+  "pase|token_desconocido" token_desconocido;
+  "pase|token_caducado" token_caducado;
+  "pase|token_retirado" token_retirado;
+  "pase|token_sin_ambito" token_sin_ambito;
+  "pase|token_no_admitido" token_no_admitido;
+  "pase|token_persona_no_admitida" token_persona_no_admitida;
+  "pase|demasiados_intentos" demasiados_intentos;
+  "~^pase\|" token_desconocido;
+}
+
+# Estado y mensaje de cada error, los mismos que da la propia Lanzadera (`uso-tokens.ts`): se cambian juntos.
+map $token_error $token_estado {
+  default 401;
+  token_con_sesion 400;
+  token_sin_ambito 403;
+  token_no_admitido 403;
+  token_persona_no_admitida 403;
+  demasiados_intentos 429;
+}
+map $token_error $token_mensaje {
+  default "";
+  token_mal_formado "El token no tiene la forma correcta. Envíelo entero, una sola vez, como «Authorization: Bearer dys_…».";
+  token_con_sesion "No se puede enviar un token y una sesión de la web a la vez. Envíe solo uno.";
+  token_desconocido "El token no existe o está mal copiado. Compruebe que lo ha copiado entero.";
+  token_caducado "El token ha caducado. Cree otro en la Lanzadera.";
+  token_retirado "El token se ha retirado. Cree otro en la Lanzadera.";
+  token_sin_ambito "El token no tiene permiso para esto. Cree otro con los permisos que necesite.";
+  token_no_admitido "Esta aplicación no admite tokens personales.";
+  token_persona_no_admitida "Su persona ya no puede usar tokens personales. Consulte con quien administra la Lanzadera.";
+  demasiados_intentos "Demasiados intentos con un token que no existe. Inténtelo de nuevo más tarde.";
+}
+
+# Los segundos de espera que dice la Lanzadera, si son un número.
+map $token_espera_lanzadera $token_espera {
+  default "";
+  "~^[0-9]{1,5}$" $token_espera_lanzadera;
+}
+
+# Sin un pase con forma de pase no hay destino: nginx no puede conectar y la respuesta es 503. Con un token personal,
+# además, la Lanzadera tiene que haber dicho que lo ha atendido: una que no conoce los tokens no lo deja pasar.
+map "$pase|$token_decision|$token_atendido" $destino_con_pase {
+  default "";
+  "~^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\|pase\|1$" $destino;
+  "~^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\|(?!pase\|)" $destino;
 }
 
 # ¿El navegador pide una página? Los que no envían Sec-Fetch-Mode se distinguen por lo que aceptan.
@@ -165,6 +269,10 @@ server {
   }
 
   location / {
+    # Un token mal escrito, o junto a la sesión, o en una ruta de la Lanzadera que no es la suya: su error, nunca otra vía.
+    if ($token_decision ~ "^(mal|con_sesion|lanzadera_no_yo)$") {
+      rewrite ^ /-/token-error last;
+    }
     if ($sin_instalar) {
       set $motivo aplicacion_sin_ajuste;
       return 404;
@@ -178,12 +286,15 @@ server {
     if ($via = salud) {
       rewrite ^ /-/salud-aplicacion last;
     }
+    if ($via = descarga) {
+      rewrite ^ /-/descarga last;
+    }
     if ($via = maquina) {
       rewrite ^ /-/maquina last;
     }
 
     include /etc/nginx/puerta/cabeceras.conf;
-    proxy_set_header Authorization "";
+    proxy_set_header Authorization $autorizacion_lanzadera;
     proxy_set_header x-lanzadera-pase "";
     proxy_hide_header x-lanzadera-pase;
     proxy_pass http://$lanzadera$request_uri;
@@ -229,6 +340,10 @@ server {
     internal;
     auth_request /-/pase;
     auth_request_set $pase $upstream_http_x_lanzadera_pase;
+    # Lo que dice la Lanzadera de un token: si lo ha atendido, y si no, por qué y cuánto esperar.
+    auth_request_set $token_atendido $upstream_http_x_puerta_token;
+    auth_request_set $token_codigo $upstream_http_x_puerta_token_codigo;
+    auth_request_set $token_espera_lanzadera $upstream_http_x_puerta_token_espera;
     error_page 401 = @entrar;
     error_page 403 = @prohibido;
     error_page 500 = @sin_respuesta;
@@ -242,7 +357,8 @@ server {
   location = /-/pase {
     internal;
     include /etc/nginx/puerta/cabeceras.conf;
-    proxy_set_header Authorization "";
+    # El token personal, solo si lo es y va a una aplicación: la Lanzadera lo comprueba y da el pase. Nada más lo recibe.
+    proxy_set_header Authorization $autorizacion_pase;
     proxy_set_header x-lanzadera-pase "";
     proxy_set_header X-Puerta-Aplicacion $aplicacion;
     proxy_set_header X-Puerta-Metodo $request_method;
@@ -275,6 +391,10 @@ server {
 
   # `volver` es siempre lo último y va sin codificar: su valor es todo lo que sigue hasta el final.
   location @entrar {
+    # Un token no va al inicio de sesión: recibe su error en JSON, sea cual sea lo que acepte.
+    if ($token_decision = pase) {
+      rewrite ^ /-/token-error last;
+    }
     set $motivo sin_sesion;
     default_type "application/json; charset=utf-8";
     if ($es_navegacion) {
@@ -284,6 +404,9 @@ server {
   }
 
   location @prohibido {
+    if ($token_decision = pase) {
+      rewrite ^ /-/token-error last;
+    }
     set $motivo sin_acceso;
     default_type "application/json; charset=utf-8";
     if ($es_navegacion) {
@@ -302,5 +425,33 @@ server {
     set $motivo lanzadera_caida;
     default_type "application/json; charset=utf-8";
     return 503 '{"error":"La Lanzadera no responde. Inténtelo de nuevo en unos minutos."}';
+  }
+
+  # Tokens personales. El error, con su código y su mensaje, nunca una página ni un salto al inicio de sesión.
+  location = /-/token-error {
+    internal;
+    set $motivo $token_error;
+    default_type "application/json; charset=utf-8";
+    add_header Cache-Control no-store always;
+    add_header Retry-After $token_espera always;
+    if ($token_estado = 429) {
+      return 429 '{"codigo":"$token_error","error":"$token_mensaje"}';
+    }
+    if ($token_estado = 403) {
+      return 403 '{"codigo":"$token_error","error":"$token_mensaje"}';
+    }
+    if ($token_estado = 400) {
+      return 400 '{"codigo":"$token_error","error":"$token_mensaje"}';
+    }
+    return 401 '{"codigo":"$token_error","error":"$token_mensaje"}';
+  }
+
+  # Lo que la aplicación publica para quien aún no ha entrado: sin pase y sin ninguna credencial hacia ella.
+  location = /-/descarga {
+    internal;
+    include /etc/nginx/puerta/hacia-aplicacion.conf;
+    proxy_set_header Authorization "";
+    proxy_set_header x-lanzadera-pase "";
+    proxy_pass http://$destino$ruta_aplicacion;
   }
 }

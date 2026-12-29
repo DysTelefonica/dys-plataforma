@@ -54,14 +54,60 @@ El rol de la aplicación necesita los permisos sobre la cola que da `config/perm
 
 Una persona crea, ve y retira sus tokens en «Mi cuenta · Tokens»; quien administra ve además los de todas. Un token se crea con un nombre, una caducidad (30, 90 o 365 días) y los permisos que se elijan, y pide la contraseña. Su valor se enseña una sola vez: la base guarda solo su SHA-256 y los cuatro primeros caracteres. Se retiran solos al cambiar la contraseña (también con un enlace de acceso) y al desactivar a la persona desde la web. Con «Ver como» o «Actuar como» no se gestionan.
 
-Hoy un token creado no abre ninguna aplicación: esta parte solo lo guarda.
+Un token se usa con `Authorization: Bearer dys_…`, siempre a la dirección de la Lanzadera, también para las aplicaciones (véase «Usarlos»). **Hoy ninguna aplicación lo admite**, así que un token solo abre `GET /api/token/yo`.
 
 | Variable                  | Para qué                                                                                                                                                                                                                           |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `TOKENS_PERSONAS`         | Identificadores (`tbusuariosaplicaciones.id`) de las personas con tokens, separados por comas. Sin ella o vacía, la función no existe: sin entrada en el menú y con 404 en las rutas. Un valor mal escrito impide arrancar.        |
+| `TOKENS_VERSION_MINIMA`   | Opcional. La versión mínima de la CLI, como `1.2.3`, que dice `/api/token/yo`; con una anterior, la CLI no envía cambios y explica cómo actualizarse. Sin ella, `0.0.0`. Un valor mal escrito impide arrancar.                     |
 | `TOKENS_AMBITOS_APAGADOS` | Opcional. Partes de los permisos (`aplicacion.parte`, por ejemplo `tablero.catalogo`) que esta instalación no ofrece, separadas por comas: salen con «Todavía no» y el servidor las rechaza. Un valor desconocido impide arrancar. |
 
 El catálogo de permisos está en `src/shared/ambitos.ts`. Un permiso nuevo no entra en los tokens ya creados: cada uno guarda la lista exacta del día en que se creó.
+
+### Usarlos
+
+Se comprueba **en cada petición**, aquí y no en la puerta ni en la aplicación: el token existe (se busca por su SHA-256), no está retirado ni caducado, la persona sigue activa y sin bloqueo en Access y está en `TOKENS_PERSONAS`. Los permisos que valen son los del token, los que la persona tiene **ahora**, los del catálogo y los que `TOKENS_AMBITOS_APAGADOS` no apaga. Si Access desactiva o bloquea a la persona, sus tokens se retiran la primera vez que se intenta usar uno (una sola anotación por token, con el motivo «desactivación», y reactivarla no los devuelve). Salir de `TOKENS_PERSONAS` los desactiva sin retirarlos: al volver, los vivos valen otra vez. Sin `TOKENS_PERSONAS`, todo token da `token_desconocido` (exista o no) y `/api/token/yo` no existe.
+
+Un token abre **solo** `GET /api/token/yo` y la pregunta de la puerta por el pase. Cualquier otra ruta de la Lanzadera, también las que se añadan, lo rechaza con `token_no_admitido` sin mirar si existe; con él nunca hay «Ver como» ni «Actuar como». Tampoco vale con la cookie de sesión a la vez (`token_con_sesion`), ni con la cabecera repetida o escrita de otra forma (`token_mal_formado`): solo es un token `Bearer dys_` y 43 caracteres, una sola vez. Los `Bearer` de las máquinas de hoy, con otro formato, no se miran.
+
+`GET /api/token/yo` (con `Cache-Control: no-store`):
+
+```json
+{
+  "version": 1,
+  "persona": { "nombre": "Persona Ejemplo" },
+  "token": {
+    "nombre": "PC de casa",
+    "caduca": "2031-03-01T10:00:00.000Z",
+    "ambitos": ["tablero.tareas:leer"]
+  },
+  "aplicaciones": [{ "clave": "tablero", "nombre": "Desarrollo", "base": "/desarrollo/" }],
+  "versionMinima": "0.0.0"
+}
+```
+
+`ambitos` son los que valen ahora. `aplicaciones`, solo las que admiten tokens, en las que entra la persona y donde este token tiene algún permiso. Con una sesión de la web y sin token, 401.
+
+| Estado | `codigo`                    | Cuándo                                                                                   |
+| ------ | --------------------------- | ---------------------------------------------------------------------------------------- |
+| 400    | `token_con_sesion`          | Trae la cookie de sesión y un token                                                      |
+| 401    | `token_mal_formado`         | Se parece a un token pero no lo es (otra grafía del esquema, espacios, restos, repetido) |
+| 401    | `token_necesario`           | `/api/token/yo` sin token                                                                |
+| 401    | `token_desconocido`         | No existe, está mal copiado o la función está apagada                                    |
+| 401    | `token_caducado`            | Pasó su fecha                                                                            |
+| 401    | `token_retirado`            | Lo retiró alguien o se retiró solo, también por una persona desactivada                  |
+| 403    | `token_sin_ambito`          | No tiene ningún permiso en esa aplicación (el detalle lo dice cada aplicación)           |
+| 403    | `token_no_admitido`         | Esa aplicación, o esa ruta de la Lanzadera, no admite tokens                             |
+| 403    | `token_persona_no_admitida` | La persona ya no está en `TOKENS_PERSONAS`                                               |
+| 429    | `demasiados_intentos`       | Con `Retry-After`: 20 valores que no existen desde la misma dirección en 15 minutos      |
+
+Todos son JSON `{ "codigo", "error" }`, con el mensaje en castellano. El 429 cuenta **solo** los valores que no existen, por dirección (hace falta `TRUST_PROXY`, como en el inicio de sesión): quien trae un token que existe nunca se queda fuera por los fallos de otros detrás de la misma dirección. Eso no abre una vía para adivinar: un valor son 256 bits al azar, y la probabilidad de acertar uno por intento no cambia con el límite. El contador está en memoria de cada proceso.
+
+**La puerta.** Con un token, la puerta no pasa la cabecera a ninguna aplicación: pregunta a `GET /api/interno/pase`, con el token y la aplicación, y esta contesta el pase de siempre en `x-lanzadera-pase` más `x-puerta-token: 1`, o siempre 401 con `x-puerta-token-codigo` (y `x-puerta-token-espera`, con 429) para que la puerta componga el error. El pase de un token es `v: 2`, lleva `token` (`id`, `nombre`, `ambitos` de **esa** aplicación) y nunca `suplantacion`; el de la web sigue siendo `v: 1`. Solo se emite para las aplicaciones de `APLICACIONES_CON_TOKEN` (`src/server/aplicaciones-con-token.ts`), que **hoy está vacía**: una aplicación se añade con una línea cuando comprueba los permisos en cada operación y verifica el pase con `admiteTokens` (`@dys/identidad`). Las instaladas hoy rechazan un `v: 2` por sí solas.
+
+**Registro y auditoría.** Del token solo consta su identificador, nunca su valor ni su nombre. De cada petición no se escribe ninguna fila (serían millones y no dirían nada que no diga el registro); queda el último uso de cada token (`ultimo_uso`, como mucho una vez cada 5 minutos, sin alargar nada y sin que su fallo haga fallar la petición), el rechazo en el registro estructurado, y la retirada automática de un token de una persona desactivada, en la auditoría de administración.
+
+**Al instalar**, primero la puerta y después la Lanzadera, y no se pone `TOKENS_PERSONAS` hasta tener las dos. Una puerta anterior no conoce los tokens: no los pasa a la Lanzadera ni les da su error, y un `Bearer dys_…` hacia la aplicación de servicios comunes llegaría a su vía de máquinas. Una puerta nueva delante de una Lanzadera anterior los rechaza con `token_desconocido` y nunca deja pasar uno.
 
 ## `GET /api/marco`
 
