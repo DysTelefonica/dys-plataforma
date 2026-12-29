@@ -1352,7 +1352,7 @@ function ListaPersonas({ yo }: { yo: number }) {
                               </button>
                             </div>
                           )}
-                          {p.activa && (!p.esAdmin || p.id === yo) && (
+                          {p.activa && !p.esAdmin && (
                             <div className="vwrap">
                               <button className="btn" type="button" onClick={() => setConEnlace(p)}>
                                 <Icon nombre="lock" />
