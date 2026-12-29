@@ -11,7 +11,6 @@ import {
   leerPreferenciaTema,
   type PreferenciaTema,
   resolverTema,
-  SCRIPT_TEMA_INICIAL,
 } from "../tema";
 
 function crearAlmacen(inicial: Record<string, string> = {}) {
@@ -137,12 +136,6 @@ describe("tema — persistencia y resolución", () => {
 
     detener();
     expect(media.oyentesCount()).toBe(0);
-  });
-
-  it("SCRIPT_TEMA_INICIAL incluye la clave de almacenamiento y data-tema sin eval ni HTML crudo", () => {
-    expect(SCRIPT_TEMA_INICIAL).toContain(CLAVE_TEMA);
-    expect(SCRIPT_TEMA_INICIAL).toContain('data-tema","oscuro"');
-    expect(SCRIPT_TEMA_INICIAL).not.toContain("eval(");
   });
 });
 

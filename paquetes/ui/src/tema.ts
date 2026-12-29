@@ -6,12 +6,8 @@ export const CLAVE_TEMA = "dys.tema";
 
 const MEDIA_OSCURO = "(prefers-color-scheme: dark)";
 
-/**
- * Fragmento en línea para `index.html` (antes del primer pintado) que aplica `data-tema="oscuro"`
- * sin destello claro cuando el usuario o el equipo prefieren tema oscuro.
- */
-export const SCRIPT_TEMA_INICIAL =
-  '(function(){try{var p=localStorage.getItem("dys.tema");var o=p==="oscuro"||(p!=="claro"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(o)document.documentElement.setAttribute("data-tema","oscuro");}catch(e){}})();';
+// La política CSP (`script-src 'self'`) impide etiquetas `<script>` en línea en `index.html`;
+// cada aplicación debe llamar a `iniciarTema()` de forma síncrona al inicio de `main.tsx`, antes de `createRoot`.
 
 function esPreferenciaValida(valor: unknown): valor is PreferenciaTema {
   return valor === "sistema" || valor === "claro" || valor === "oscuro";
