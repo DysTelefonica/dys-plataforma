@@ -200,11 +200,16 @@ export async function buildApp(
   if (web) {
     await app.register(fastifyStatic, { root: web });
     app.setNotFoundHandler((request, reply) =>
-      request.method === "GET" && !esApi(request)
+      request.method === "GET" && !esApi(request) && !esCapturaAyuda(request)
         ? reply.sendFile("index.html")
         : reply.code(404).send({ error: "Not Found" }),
     );
   }
 
   return app;
+}
+
+function esCapturaAyuda(request: FastifyRequest): boolean {
+  const ruta = request.url.split("?", 1)[0] ?? "";
+  return ruta === "/ayuda-capturas" || ruta.startsWith("/ayuda-capturas/");
 }

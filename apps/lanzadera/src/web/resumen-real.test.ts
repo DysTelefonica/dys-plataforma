@@ -20,13 +20,25 @@ const app = (clave: string, url: string | null) => ({
 });
 
 describe("qué aplicaciones se leen de verdad", () => {
-  it("Expedientes, si la persona puede abrirla y tiene web, con su dirección exacta", () => {
+  it("Expedientes y No Conformidades, si la persona puede abrirlas y tienen web, con su dirección exacta", () => {
     const reales = aplicacionesReales({
-      aplicaciones: [app("hps", "/hps/"), app("expedientes", "/expedientes/")],
+      aplicaciones: [app("hps", "/hps/"), app("nc", "/nc/"), app("expedientes", "/expedientes/")],
     });
     expect(reales).toEqual([
       { clave: "expedientes", ruta: "/expedientes/api/resumen", etiqueta: "tareas" },
+      { clave: "nc", ruta: "/nc/api/resumen", etiqueta: "pendientes" },
     ]);
+  });
+
+  it("solo la que puede abrir: la otra no se pregunta", () => {
+    expect(aplicacionesReales({ aplicaciones: [app("nc", "/nc/")] }).map((r) => r.clave)).toEqual([
+      "nc",
+    ]);
+    expect(
+      aplicacionesReales({ aplicaciones: [app("expedientes", "/expedientes/")] }).map(
+        (r) => r.clave,
+      ),
+    ).toEqual(["expedientes"]);
   });
 
   it("nada si no está entre sus aplicaciones (no se pregunta, para no dejar rechazos)", () => {
@@ -36,7 +48,17 @@ describe("qué aplicaciones se leen de verdad", () => {
   });
 
   it("nada si solo está en Access", () => {
-    expect(aplicacionesReales({ aplicaciones: [app("expedientes", null)] })).toEqual([]);
+    expect(
+      aplicacionesReales({ aplicaciones: [app("expedientes", null), app("nc", null)] }),
+    ).toEqual([]);
+  });
+
+  it("una aplicación sin web no impide leer la otra", () => {
+    expect(
+      aplicacionesReales({ aplicaciones: [app("expedientes", null), app("nc", "/nc/")] }).map(
+        (r) => r.clave,
+      ),
+    ).toEqual(["nc"]);
   });
 });
 
@@ -80,6 +102,8 @@ describe("cómo se pide", () => {
     expect(url).toBe("/expedientes/api/resumen");
     expect(init?.method ?? "GET").toBe("GET");
     expect(init?.credentials).toBe("same-origin");
+    // El número es de cada persona: nunca de la memoria del navegador.
+    expect(init?.cache).toBe("no-store");
     expect(init?.headers).toEqual({ "x-peticion-de-fondo": "1" });
     expect(init?.signal).toBeInstanceOf(AbortSignal);
   });

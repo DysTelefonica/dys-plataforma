@@ -79,3 +79,17 @@ Solo lectura, para las demás aplicaciones del mismo dominio (las pide el navega
 ```
 
 `aplicaciones` sale de la misma función que `/api/me`; primero las `web` y, dentro de cada grupo, el orden del menú. `suplantacion` es `null` o `{ "modo": "ver" | "actuar", "nombre": "…", "finPrevisto": "…" }`. Nunca lleva correos, identificadores, permisos ni el motivo de la suplantación. Con la cabecera `X-Peticion-De-Fondo` no alarga la sesión; no escribe nada, tampoco auditoría. Un campo nuevo es siempre opcional: las aplicaciones se publican por separado.
+
+## Los números reales del inicio
+
+El resumen que sirve `GET /api/resumen` es de ejemplo. Los números reales no pasan por el servidor de la Lanzadera: los pide el navegador de la persona a cada aplicación, de fondo y con su sesión, a `GET <aplicación>/api/resumen` (`{ pendientes, urgentes, detalle }`, contrato en `src/shared/resumen.ts`). Las aplicaciones que se leen así son las de `APLICACIONES_CON_RESUMEN_REAL`, en ese fichero; hoy:
+
+| Clave         | Dirección                  | Qué cuenta | De quién es el número                                      |
+| ------------- | -------------------------- | ---------- | ---------------------------------------------------------- |
+| `expedientes` | `/expedientes/api/resumen` | tareas     | Del departamento: el mismo para todas las personas.        |
+| `nc`          | `/nc/api/resumen`          | pendientes | De cada persona: el suyo, y en «Ver como», el de la vista. |
+
+- Solo se pregunta a las aplicaciones que la persona vista puede abrir y que tienen web; a las demás, ni una petición.
+- Cada aplicación se lee por su cuenta y con un plazo de 3 segundos: una que falla o tarda no retrasa ni oculta a la otra. La frase de totales suma solo lo leído y dice cuál no cuenta.
+- Como el número puede ser de cada persona, nunca se guarda: la clave de la consulta lleva a la persona vista, no se conserva nada al dejar de mirarla, la petición va sin memoria del navegador y cada vez que se abre el inicio se pregunta de nuevo. Al volver con «Atrás» a una página guardada se comprueba quién tiene ahora la sesión: si es la misma persona se lee de nuevo y, si no, la página se recarga.
+- Para añadir una aplicación: una línea en esa lista y otra en el `map $sin_anotar` de la puerta (`apps/puerta/nginx/puerta.conf.template`), para que la lectura no cuente como entrada.

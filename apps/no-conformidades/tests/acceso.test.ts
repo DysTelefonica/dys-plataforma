@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -444,6 +444,22 @@ describe("con la web compilada", () => {
     }
     const headers = { [CABECERA_PASE]: await firmarPase(claves) };
     expect((await app.inject({ url: "/api/no-existe", headers })).statusCode).toBe(404);
+  });
+
+  it("responde 404 si falta una captura de la ayuda, no la página", async () => {
+    await mkdir(join(raiz, "ayuda-capturas"), { recursive: true });
+    await writeFile(join(raiz, "ayuda-capturas", "inicio.webp"), "RIFF");
+    const ok = await app.inject({ url: "/ayuda-capturas/inicio.webp" });
+    expect([ok.statusCode, ok.body]).toEqual([200, "RIFF"]);
+
+    for (const url of [
+      "/ayuda-capturas/no-existe.webp",
+      "/ayuda-capturas/no-existe.webp?v=1",
+      "/ayuda-capturas",
+    ]) {
+      const res = await app.inject({ url });
+      expect([res.statusCode, res.json()]).toEqual([404, { error: "Not Found" }]);
+    }
   });
 
   it.each(["POST", "PUT", "PATCH", "DELETE", "OPTIONS"] as const)(
