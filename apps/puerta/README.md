@@ -10,6 +10,7 @@ Proxy nginx delante de la Lanzadera y de las aplicaciones. Es el único punto de
 | `PUERTA_EXPEDIENTES`       | Dirección interna de Expedientes, que se sirve en `/expedientes/`                  |
 | `PUERTA_NO_CONFORMIDADES`  | Dirección interna de No Conformidades, que se sirve en `/nc/`                      |
 | `PUERTA_RIESGOS`           | Dirección interna de Riesgos, que se sirve en `/riesgos/`                          |
+| `PUERTA_SEGURIDAD`         | Dirección interna de Seguridad, que se sirve en `/seguridad/`                      |
 | `PUERTA_SERVICIOS_COMUNES` | Dirección interna de servicios comunes, que se sirve en `/desarrollo/`             |
 | `PUERTA_RESOLVER`          | DNS con el que se buscan las direcciones. Por defecto, el de Docker (`127.0.0.11`) |
 
@@ -72,7 +73,7 @@ Los errores llegan al cliente como JSON `{ "codigo", "error" }`, con `Cache-Cont
 
 Con un token personal, además, `Authorization` lleva solo ese token (a ningún otro destino llega). La Lanzadera contesta `204` con el pase y `x-puerta-token: 1`, o `401` con `x-puerta-token-codigo` (un código de la lista de arriba) y, con `demasiados_intentos`, `x-puerta-token-espera` en segundos. Cualquier otra respuesta es un error de token desconocido.
 
-`X-Puerta-Sin-Anotar` la pone la puerta siempre: `1` solo para `GET /desarrollo/api/me` y `GET /desarrollo/api/catalogos`, que el menú pregunta solo al pintarse; `entrada` solo para `GET /expedientes/api/resumen` y `GET /nc/api/resumen`, que la portada de la Lanzadera lee de cada aplicación con datos reales; y vacía en cualquier otro caso, con la dirección original exacta (sin normalizar, con mayúsculas y sin consulta). Con `1`, la Lanzadera no anota la entrada ni el «sin acceso»; con `entrada`, no anota la entrada, pero el «sin acceso» sí consta; la respuesta es la misma. Para añadir otra aplicación a la portada, una línea más en el `map $sin_anotar` de `nginx/puerta.conf.template`. Lo que mande el navegador nunca llega.
+`X-Puerta-Sin-Anotar` la pone la puerta siempre: `1` solo para `GET /desarrollo/api/me`, `GET /desarrollo/api/catalogos` y `GET /desarrollo/api/confirmaciones`, que el menú y la campana de la Lanzadera preguntan en segundo plano; `entrada` solo para `GET /expedientes/api/resumen` y `GET /nc/api/resumen`, que la portada de la Lanzadera lee de cada aplicación con datos reales; y vacía en cualquier otro caso, con la dirección original exacta (sin normalizar, con mayúsculas y sin consulta). Con `1`, la Lanzadera no anota la entrada ni el «sin acceso»; con `entrada`, no anota la entrada, pero el «sin acceso» sí consta; la respuesta es la misma. Para añadir otra aplicación a la portada, una línea más en el `map $sin_anotar` de `nginx/puerta.conf.template`. Lo que mande el navegador nunca llega.
 
 Una navegación sin sesión se envía a `/?volver=<ruta y consulta>`. `volver` va sin codificar y es todo lo que sigue hasta el final de la dirección. La Lanzadera debe comprobar que es una ruta local antes de usarlo.
 

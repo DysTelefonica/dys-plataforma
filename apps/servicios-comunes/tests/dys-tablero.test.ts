@@ -85,7 +85,7 @@ describe("el tablero visto desde `dys`", () => {
     const r = await correr([], l);
     expect(r.codigo, r.err).toBe(0);
     expect(r.out).toContain(
-      "tablero — «Desarrollo»: 9 para consultar, 13 para cambiar, 1 todavía no desde dys",
+      "tablero — «Desarrollo»: 9 para consultar, 16 para cambiar, 1 todavía no desde dys",
     );
     expect(siguiente(r.out).trim()).toBe("dys tablero");
   });
@@ -181,7 +181,7 @@ describe("cada orden de lectura del tablero, con su ejemplo", () => {
     30_000,
   );
 
-  it("una escritura ordinaria se ejecuta contra el tablero real; subir un fichero se niega antes de llamar y lo delicado ni se ofrece", async () => {
+  it("una escritura ordinaria se ejecuta contra el tablero real, subir un fichero se niega antes de llamar y lo delicado queda pendiente para confirmar", async () => {
     const l = await lanzadera();
     const comentario = await correr(
       ["tablero", "comentar-tarea", "--id", "12", "--texto", "Comentario desde dys"],
@@ -194,12 +194,31 @@ describe("cada orden de lectura del tablero, con su ejemplo", () => {
     const fichero = await correr(["tablero", "subir-pantallazo", "--id", "12"], l);
     expect(fichero.codigo).toBe(2);
     expect(fichero.err).toContain("sube un fichero y todavía no se puede hacer desde dys");
-    for (const orden of TODAS_LAS_ORDENES.filter((o) => o.confirmacionFuerte)) {
-      const r = await correr(["tablero", orden.nombre, ...argumentosDeEjemplo(orden)], l);
-      expect(r.codigo, orden.nombre).toBe(2);
-      expect(r.err, orden.nombre).toContain(`No hay ninguna orden «${orden.nombre}»`);
-    }
     expect(dePedido(l)).toHaveLength(antes);
+
+    const delicada = await correr(
+      [
+        "tablero",
+        "recolocar-a-resolucion",
+        "--id",
+        "12",
+        "--de",
+        "backlog",
+        "--a",
+        "rechazada",
+        "--motivo",
+        "No procede.",
+      ],
+      l,
+    );
+    expect(delicada.codigo, `${delicada.out}\n${delicada.err}`).toBe(0);
+    expect(delicada.out).toContain("Pendiente de confirmación");
+    const ordenConfirmacion = siguiente(delicada.out).trim();
+    const match = /^dys confirmacion tablero (\d+)$/.exec(ordenConfirmacion);
+    expect(match, ordenConfirmacion).not.toBeNull();
+    const estado = await correr(["confirmacion", "tablero", match?.[1] ?? ""], l);
+    expect(estado.codigo, `${estado.out}\n${estado.err}`).toBe(0);
+    expect(estado.out).toContain("Pendiente");
   });
 });
 

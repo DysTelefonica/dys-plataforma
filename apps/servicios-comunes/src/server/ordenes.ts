@@ -870,8 +870,8 @@ export const TODAS_LAS_ORDENES: Orden[] = DECLARACIONES.map((d) => d.orden);
 /**
  * Lo que `identidad` puede hacer ahora. Viendo como otra persona («ver») solo se lee; actuando, lo mismo que ella
  * salvo lo que `reglas.ts` reserva a quien lo hace en nombre propio. Con el pase de un token, además, solo lo que sus
- * ámbitos permiten y nada de lo delicado (`ambitos.ts`). Una orden solo nombra, como siguientes, las que también se
- * ofrecen.
+ * ámbitos permiten (`ambitos.ts`); las delicadas se ofrecen con `confirmacionFuerte: true` cuando el token tiene su
+ * ámbito. Una orden solo nombra, como siguientes, las que también se ofrecen.
  */
 export function ordenesDe(
   identidad: Identidad,

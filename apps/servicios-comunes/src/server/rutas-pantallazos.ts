@@ -13,6 +13,7 @@ import {
   TIPOS_PANTALLAZO,
   type TipoPantallazo,
 } from "../shared/tablero.js";
+import { crearConfirmacion } from "./confirmaciones.js";
 import { ImagenRota, limpiarImagen } from "./imagen.js";
 import type { Accion, Actor } from "./reglas.js";
 import {
@@ -24,6 +25,7 @@ import {
   Rechazo,
   rondaActual,
   type Tablero,
+  type Trx,
   tocar,
 } from "./tablero.js";
 
@@ -54,6 +56,55 @@ function limpiar(contenido: Buffer, tipo: TipoPantallazo): Buffer {
     if (error instanceof ImagenRota) throw new Rechazo(415, error.message);
     throw error;
   }
+}
+
+async function comprobarRetirarPantallazo(t: Tablero, trx: Trx, id: number, pid: number) {
+  const { almacen } = t;
+  if (!almacen) throw new Rechazo(503, SIN_ALMACEN);
+  const fila = await trx
+    .selectFrom("desarrollo.pantallazos")
+    .select(["ronda", "clave", "retirado_en"])
+    .where("tarea_id", "=", id)
+    .where("id", "=", pid)
+    .executeTakeFirst();
+  if (!fila) throw new Rechazo(404, NO_PANTALLAZO);
+  if (fila.retirado_en) throw new Rechazo(409, YA_RETIRADO);
+  return { almacen, fila };
+}
+
+/** Retira un pantallazo dentro de una transacción con la fila de la tarea bloqueada. */
+export async function aplicarRetirarPantallazo(
+  t: Tablero,
+  trx: Trx,
+  id: number,
+  pid: number,
+  actor: Actor,
+  motivo: string,
+  momento: Date,
+  alBorrar: () => void,
+): Promise<Record<string, string | number | boolean>> {
+  const { almacen, fila } = await comprobarRetirarPantallazo(t, trx, id, pid);
+  await trx
+    .updateTable("desarrollo.pantallazos")
+    .set({ retirado_en: momento })
+    .where("id", "=", pid)
+    .execute();
+  await tocar(trx, id, momento);
+  await anotar(trx, id, actor, momento, {
+    tipo: "retirar_pantallazo",
+    ...(fila.ronda !== null && { ronda: fila.ronda }),
+    texto: `Motivo: ${motivo}`,
+  });
+  // Lo último: si el borrado falla, todo lo anterior se deshace y el pantallazo sigue sirviéndose. Si la
+  // base falla al confirmar, repetir la petición lo termina, porque borrar lo que no está no falla.
+  await almacen.borrar(fila.clave).catch((error: unknown) => {
+    if (error instanceof ErrorAlmacenAnexos && error.causa === "raiz-inexistente") {
+      throw new Rechazo(503, SIN_ALMACEN);
+    }
+    throw error;
+  });
+  alBorrar();
+  return { pantallazo: pid, ronda: fila.ronda ?? "propuesta" };
 }
 
 export function registrarPantallazos(t: Tablero, sub: FastifyInstance, preparar: Preparar): void {
@@ -198,49 +249,36 @@ export function registrarPantallazos(t: Tablero, sub: FastifyInstance, preparar:
 
   // Solo la administración general, en nombre propio: una máquina recibe 403, sean cuales sean sus alcances.
   const soloPersonas = { config: { maquina: false } };
-  sub.post("/api/tareas/:id/pantallazos/:pid/retirar", soloPersonas, async (request) => {
+  sub.post("/api/tareas/:id/pantallazos/:pid/retirar", soloPersonas, async (request, reply) => {
     const { id, actor } = await preparar(request, "retirarPantallazo");
     const { motivo } = parsear(retirarPantallazoSchema, request.body);
     const pid = (request.params as { pid: string }).pid;
-    const { almacen } = t;
-    if (!almacen) throw new Rechazo(503, SIN_ALMACEN);
+    if (!t.almacen) throw new Rechazo(503, SIN_ALMACEN);
+    if (!/^\d{1,9}$/.test(pid)) throw new Rechazo(404, NO_PANTALLAZO);
+    const pidNum = Number(pid);
+    const token = request.identidad?.token;
+    if (token) {
+      return crearConfirmacion(
+        t,
+        request,
+        reply,
+        id,
+        token,
+        { orden: "retirar-pantallazo", datos: { pantallazoId: pidNum, motivo } },
+        async (trx) => {
+          await comprobarRetirarPantallazo(t, trx, id, pidNum);
+        },
+      );
+    }
     let borrado = false;
-    return escribir(t, request, id, "tarea.retirar_pantallazo", async (trx, _tarea, momento) => {
-      const fila = /^\d{1,9}$/.test(pid)
-        ? await trx
-            .selectFrom("desarrollo.pantallazos")
-            .select(["ronda", "clave", "retirado_en"])
-            .where("tarea_id", "=", id)
-            .where("id", "=", Number(pid))
-            .executeTakeFirst()
-        : undefined;
-      if (!fila) throw new Rechazo(404, NO_PANTALLAZO);
-      if (fila.retirado_en) throw new Rechazo(409, YA_RETIRADO);
-      await trx
-        .updateTable("desarrollo.pantallazos")
-        .set({ retirado_en: momento })
-        .where("id", "=", Number(pid))
-        .execute();
-      await tocar(trx, id, momento);
-      await anotar(trx, id, actor, momento, {
-        tipo: "retirar_pantallazo",
-        ...(fila.ronda !== null && { ronda: fila.ronda }),
-        texto: `Motivo: ${motivo}`,
-      });
-      // Lo último: si el borrado falla, todo lo anterior se deshace y el pantallazo sigue sirviéndose. Si la
-      // base falla al confirmar, repetir la petición lo termina, porque borrar lo que no está no falla.
-      await almacen.borrar(fila.clave).catch((error: unknown) => {
-        if (error instanceof ErrorAlmacenAnexos && error.causa === "raiz-inexistente") {
-          throw new Rechazo(503, SIN_ALMACEN);
-        }
-        throw error;
-      });
-      borrado = true;
-      return { pantallazo: Number(pid), ronda: fila.ronda ?? "propuesta" };
-    }).catch((error: unknown) => {
+    return escribir(t, request, id, "tarea.retirar_pantallazo", (trx, _tarea, momento) =>
+      aplicarRetirarPantallazo(t, trx, id, pidNum, actor, motivo, momento, () => {
+        borrado = true;
+      }),
+    ).catch((error: unknown) => {
       if (borrado) {
         request.log.error(
-          { err: error, event_code: "pantallazo_sin_marcar", tarea: id, pantallazo: Number(pid) },
+          { err: error, event_code: "pantallazo_sin_marcar", tarea: id, pantallazo: pidNum },
           "Pantallazo borrado sin quedar como retirado; repetir la retirada lo termina",
         );
       }

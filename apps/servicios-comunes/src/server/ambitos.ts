@@ -21,20 +21,19 @@ export const tieneAmbito = (token: Pick<TokenIdentidad, "ambitos">, parte: strin
   token.ambitos.includes(ambitoDe(parte, "cambiar")) ||
   (nivel === "leer" && token.ambitos.includes(ambitoDe(parte, "leer")));
 
-/** Si un token puede hacer la orden ahora: con su ámbito y sin ser de las que piden la confirmación expresa de la persona. */
+/** Si un token puede pedir la orden: basta tener su ámbito (las de `confirmacionFuerte` quedan pendientes del «sí» web). */
 export const puedeConToken = (
   token: Pick<TokenIdentidad, "ambitos">,
   orden: Pick<Orden, "parte" | "nivel" | "confirmacionFuerte">,
-): boolean => !orden.confirmacionFuerte && tieneAmbito(token, orden.parte, orden.nivel);
+): boolean => tieneAmbito(token, orden.parte, orden.nivel);
 
 const SIN_ORDEN = "Esta operación no se puede hacer con un token.";
-const SIN_CONFIRMACION =
-  "Esta operación pide su confirmación expresa y todavía no se puede dar con un token: hágala desde el navegador.";
 
-/** Lo que no necesita ningún ámbito: dónde está uno y las dos rutas de lectura que sirven para saber qué se puede hacer. */
+/** Lo que no necesita ningún ámbito: dónde está uno, qué se puede hacer y el estado de una confirmación propia. */
 const LIBRES: ReadonlySet<string> = new Set([
   "GET /api/ordenes",
   "GET /api/me",
+  "GET /api/confirmaciones/:id",
   // Públicas, sin datos de nadie: no dependen de la identidad.
   "GET /api/healthz",
   `POST ${RUTA_TOKEN}`,
@@ -42,11 +41,8 @@ const LIBRES: ReadonlySet<string> = new Set([
 
 type Rechazo = { error: string; codigo: string; ambito?: string };
 
-/** Lo que falta para que el token haga todas estas órdenes, o `undefined` si puede. Lo delicado se niega siempre. */
+/** Lo que falta para que el token haga todas estas órdenes, o `undefined` si puede. */
 function rechazoDe(token: TokenIdentidad, ordenes: readonly Orden[]): Rechazo | undefined {
-  if (ordenes.some((o) => o.confirmacionFuerte)) {
-    return { error: SIN_CONFIRMACION, codigo: "confirmacion_no_disponible" };
-  }
   const falta = ordenes.find((o) => !tieneAmbito(token, o.parte, o.nivel));
   if (!falta) return undefined;
   const ambito = ambitoDe(falta.parte, falta.nivel);
@@ -101,9 +97,10 @@ function segunCuerpo(
 
 /**
  * Con el pase de un token, en toda ruta de `/api`: sin orden declarada, 403; sin el ámbito de su orden, 403 con
- * `token_sin_ambito` y cuál falta; y lo delicado, 403 con `confirmacion_no_disponible`. Se decide antes de mirar la tarea,
- * así que la negación es la misma exista o no. Una ruta con varias órdenes (el movimiento libre) se decide con el cuerpo,
- * ya leído, pero también antes de tocar nada. Va después del acceso: sin pase de token no hace nada.
+ * `token_sin_ambito` y cuál falta; las delicadas pasan si el token tiene su ámbito y la ruta las deja pendientes de
+ * confirmación (202). Se decide antes de mirar la tarea, así que la negación es la misma exista o no. Una ruta con
+ * varias órdenes (el movimiento libre) se decide con el cuerpo, ya leído, pero también antes de tocar nada. Va después
+ * del acceso: sin pase de token no hace nada.
  */
 export function registrarAmbitos(app: FastifyInstance, ordenes: readonly Orden[]): void {
   const porRuta = new Map<string, Orden[]>();

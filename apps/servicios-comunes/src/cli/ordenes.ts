@@ -849,6 +849,10 @@ export const RUTAS_EXCLUIDAS: Record<string, string> = {
     "El catálogo de funciones solo lo responden personas.",
   "PUT /api/catalogos/:aplicacion/terminado":
     "El catálogo de funciones solo lo responden personas.",
+  "POST /api/confirmaciones/:id/confirmar":
+    "Confirmar una operación delicada es solo de la persona desde su sesión web: la API lo rechaza con 403 para cualquier máquina o token.",
+  "POST /api/confirmaciones/:id/rechazar":
+    "Rechazar una operación delicada es solo de la persona desde su sesión web: la API lo rechaza con 403 para cualquier máquina o token.",
   "POST /api/tareas/:id/ficha":
     "Aprobar y rechazar es solo de personas (regla del producto): la API lo rechaza con 403 para cualquier máquina.",
   "POST /api/tareas/:id/pantallazos/:pid/retirar":

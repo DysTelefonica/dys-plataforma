@@ -25,7 +25,8 @@ import {
 
 /*
  * El tablero con el pase de un token personal: lo que el token puede es lo que dicen sus ámbitos Y lo que puede la
- * persona; lo delicado no se hace con un token; el servidor decide en cada petición, con la aplicación real y pases firmados.
+ * persona; lo delicado con ámbito queda pendiente de confirmación (202) sin tocar la tarea; el servidor decide en cada
+ * petición, con la aplicación real y pases firmados.
  */
 
 let bd: BdTemporal<Kysely<Database>>;
@@ -72,14 +73,18 @@ async function estado(): Promise<string> {
   return JSON.stringify([await foto(b), rows, await b.ficheros()]);
 }
 
-const esperarRechazo = (res: { statusCode: number; json(): unknown }, codigo?: string) => {
+const esperarRechazo = (
+  res: { statusCode: number; json(): unknown },
+  codigo?: string,
+  ambitoEsperado?: string,
+) => {
   expect(res.statusCode).toBe(403);
-  const cuerpo = res.json() as { codigo?: string };
+  const cuerpo = res.json() as { codigo?: string; ambito?: string };
   expect(cuerpo.codigo).toBe(codigo);
+  if (ambitoEsperado !== undefined) expect(cuerpo.ambito).toBe(ambitoEsperado);
 };
 
-const noEsDelToken = (cuerpo: { codigo?: string }) =>
-  cuerpo.codigo !== "token_sin_ambito" && cuerpo.codigo !== "confirmacion_no_disponible";
+const noEsDelToken = (cuerpo: { codigo?: string }) => cuerpo.codigo !== "token_sin_ambito";
 
 describe("cada orden declarada, con el ámbito del token y lo que la persona puede", () => {
   /** Quién no puede la orden: la primera persona de la lista a la que el servidor no se la ofrece. */
@@ -120,6 +125,19 @@ describe("cada orden declarada, con el ámbito del token y lo que la persona pue
       };
       const dos = (res: { statusCode: number }) =>
         res.statusCode >= 200 && res.statusCode < 300 ? null : "debía salir bien";
+      const pendiente = (res: { statusCode: number; json(): unknown }) => {
+        if (res.statusCode !== 202) return "debía ser 202 confirmacion_pendiente";
+        const c = res.json() as {
+          codigo?: string;
+          confirmacion?: { id?: number; estado?: string };
+        };
+        if (c.codigo !== "confirmacion_pendiente")
+          return `el código debía ser confirmacion_pendiente`;
+        if (c.confirmacion?.estado !== "pendiente" || typeof c.confirmacion?.id !== "number") {
+          return "falta confirmacion pendiente";
+        }
+        return null;
+      };
       const negada =
         (codigo: string | undefined, ambitoDicho?: string) =>
         (res: { statusCode: number; json(): unknown }) => {
@@ -130,14 +148,13 @@ describe("cada orden declarada, con el ámbito del token y lo que la persona pue
             return `el ámbito debía ser ${ambitoDicho} y es ${c.ambito}`;
           return null;
         };
-      const confirmacion = negada("confirmacion_no_disponible");
 
       // El ámbito de la orden y la persona puede.
       await caso(
         "ámbito presente y la persona puede",
         administracion,
         [propio],
-        fuerte ? confirmacion : dos,
+        fuerte ? pendiente : dos,
         fuerte,
       );
       // `cambiar` incluye `leer`.
@@ -152,7 +169,7 @@ describe("cada orden declarada, con el ámbito del token y lo que la persona pue
       }
       // El ámbito está y la persona no puede: manda la persona, no el token.
       const quien = sinPermiso(orden);
-      if (!fuerte && quien) {
+      if (quien) {
         await caso(
           "ámbito presente y la persona no puede",
           quien,
@@ -171,7 +188,7 @@ describe("cada orden declarada, con el ámbito del token y lo que la persona pue
         "ámbito ausente y la persona puede",
         administracion,
         sinLaParte(orden.parte),
-        fuerte ? confirmacion : negada("token_sin_ambito", propio),
+        negada("token_sin_ambito", propio),
         true,
       );
       // Solo `leer` cuando hace falta `cambiar`.
@@ -180,7 +197,7 @@ describe("cada orden declarada, con el ámbito del token y lo que la persona pue
           "solo leer cuando hace falta cambiar",
           administracion,
           [ambito(orden.parte, "leer")],
-          fuerte ? confirmacion : negada("token_sin_ambito", propio),
+          negada("token_sin_ambito", propio),
           true,
         );
       }
@@ -190,9 +207,9 @@ describe("cada orden declarada, con el ámbito del token y lo que la persona pue
   );
 
   it("solo una orden queda sin una persona a la que el servidor no se la ofrezca: la lista de catálogos, que es de cualquiera", () => {
-    expect(
-      TODAS_LAS_ORDENES.filter((o) => !o.confirmacionFuerte && !sinPermiso(o)).map((o) => o.nombre),
-    ).toEqual(["listar-catalogos"]);
+    expect(TODAS_LAS_ORDENES.filter((o) => !sinPermiso(o)).map((o) => o.nombre)).toEqual([
+      "listar-catalogos",
+    ]);
   });
 });
 
@@ -204,21 +221,32 @@ describe("rutas sin orden y rutas públicas", () => {
     cuerpo?: object,
   ) => b.pedirConToken("admin", token(completo), metodo, url, cuerpo);
 
-  it("toda ruta real de /api sin orden se niega con un token, y solo quedan libres las dos de lectura y las públicas", async () => {
+  it("toda ruta real de /api sin orden se niega con un token, y solo quedan libres las de lectura declaradas y las públicas", async () => {
     const conOrden = new Set(TODAS_LAS_ORDENES.map((o) => `${o.metodo} ${o.ruta}`));
     const sinOrden = rutasDelServidor(b.app).filter(
       (r) => /^[A-Z]+ \/api(\/|$)/.test(r) && !conOrden.has(r),
     );
     expect(sinOrden.sort()).toEqual([
+      "GET /api/confirmaciones",
+      "GET /api/confirmaciones/:id",
       "GET /api/healthz",
       "GET /api/me",
       "GET /api/ordenes",
       "GET /api/yo-maquina",
+      "POST /api/confirmaciones/:id/confirmar",
+      "POST /api/confirmaciones/:id/rechazar",
       "POST /api/token",
     ]);
-    const res = await pedir("GET", "/api/yo-maquina");
-    expect(res.statusCode).toBe(403);
-    expect(res.body).not.toContain("clientId");
+    for (const [metodo, url] of [
+      ["GET", "/api/yo-maquina"],
+      ["GET", "/api/confirmaciones"],
+      ["POST", "/api/confirmaciones/1/confirmar"],
+      ["POST", "/api/confirmaciones/1/rechazar"],
+    ] as const) {
+      const res = await pedir(metodo, url, metodo === "POST" ? {} : undefined);
+      expect(res.statusCode, `${metodo} ${url}`).toBe(403);
+      expect(res.body).not.toContain("clientId");
+    }
   });
 
   it("`GET /api/ordenes`, `GET /api/me` y la salud siguen abiertos con cualquier ámbito", async () => {
@@ -274,64 +302,106 @@ describe("rutas sin orden y rutas públicas", () => {
   });
 });
 
-describe("lo delicado no se hace con un token, tenga o no el ámbito", () => {
+describe("lo delicado con un token exige ámbito y queda pendiente de confirmación", () => {
   const TODOS = [...TODOS_CAMBIAR];
-  const CON_Y_SIN_APROBAR = [
-    ["con `aprobar`", TODOS],
-    ["sin `aprobar`", TODOS.filter((a) => !a.startsWith("tablero.aprobar:"))],
-  ] as const;
 
-  it.each(CON_Y_SIN_APROBAR)(
-    "la ficha, retirar un pantallazo y el movimiento a «Aprobadas» o «Rechazadas»: 403 `confirmacion_no_disponible` %s y no cambia nada",
-    async (_que, ambitos) => {
-      await vaciar(bd.db);
-      const a = atajos(b);
-      const id = await a.en("prueba");
-      const libre = await a.alta("admin");
-      const subido = await b.pedir("admin", "POST", `/api/tareas/${id}/pantallazos`, PNG, {
-        cabeceras: { "content-type": "image/png" },
+  it("con el ámbito adecuado devuelve 202 `confirmacion_pendiente` y no cambia nada en las tareas", async () => {
+    await vaciar(bd.db);
+    const a = atajos(b);
+    const id = await a.en("prueba");
+    const libre = await a.alta("admin");
+    const subido = await b.pedir("admin", "POST", `/api/tareas/${id}/pantallazos`, PNG, {
+      cabeceras: { "content-type": "image/png" },
+    });
+    expect(subido.statusCode, subido.body).toBe(201);
+    const antes = await estado();
+    const t = token(TODOS);
+    const intentos: [string, "POST", string, object][] = [
+      [
+        "ficha",
+        "POST",
+        `/api/tareas/${id}/ficha`,
+        { ronda: 1, resultado: "aprobada", probado: "Lo probado." },
+      ],
+      [
+        "retirar",
+        "POST",
+        `/api/tareas/${id}/pantallazos/${subido.json().id}/retirar`,
+        { motivo: "Un motivo." },
+      ],
+      [
+        "a aprobada",
+        "POST",
+        `/api/tareas/${libre}/recolocar`,
+        { de: "backlog", a: "aprobada", motivo: "Un motivo." },
+      ],
+      [
+        "a rechazada",
+        "POST",
+        `/api/tareas/${libre}/recolocar`,
+        { de: "backlog", a: "rechazada", motivo: "Un motivo." },
+      ],
+    ];
+    for (const [que, metodo, url, cuerpo] of intentos) {
+      const res = await b.pedirConToken("admin", t, metodo, url, cuerpo);
+      expect(res.statusCode, que).toBe(202);
+      expect(res.headers["cache-control"], que).toBe("no-store");
+      expect(res.json(), que).toMatchObject({
+        codigo: "confirmacion_pendiente",
+        confirmacion: { estado: "pendiente" },
       });
-      expect(subido.statusCode, subido.body).toBe(201);
-      const antes = await estado();
-      const t = token(ambitos);
-      const intentos: [string, "POST", string, object][] = [
-        [
-          "ficha",
-          "POST",
-          `/api/tareas/${id}/ficha`,
-          { ronda: 1, resultado: "aprobada", probado: "Lo probado." },
-        ],
-        [
-          "retirar",
-          "POST",
-          `/api/tareas/${id}/pantallazos/${subido.json().id}/retirar`,
-          { motivo: "Un motivo." },
-        ],
-        [
-          "a aprobada",
-          "POST",
-          `/api/tareas/${libre}/recolocar`,
-          { de: "backlog", a: "aprobada", motivo: "Un motivo." },
-        ],
-        [
-          "a rechazada",
-          "POST",
-          `/api/tareas/${libre}/recolocar`,
-          { de: "backlog", a: "rechazada", motivo: "Un motivo." },
-        ],
-      ];
-      for (const [que, metodo, url, cuerpo] of intentos) {
-        const res = await b.pedirConToken("admin", t, metodo, url, cuerpo);
-        expect(res.statusCode, que).toBe(403);
-        expect((res.json() as { codigo: string }).codigo, que).toBe("confirmacion_no_disponible");
-      }
-      expect(await estado()).toBe(antes);
-      expect((await a.detalle(id)).columna).toBe("prueba");
-      expect((await a.detalle(libre)).columna).toBe("backlog");
-    },
-  );
+    }
+    expect(await estado()).toBe(antes);
+    expect((await a.detalle(id)).columna).toBe("prueba");
+    expect((await a.detalle(libre)).columna).toBe("backlog");
+  });
 
-  it("como control, la misma persona sin token sí aprueba y mueve a «Aprobadas»", async () => {
+  it("sin el ámbito requerido, 403 `token_sin_ambito` y no cambia nada ni crea confirmaciones", async () => {
+    await vaciar(bd.db);
+    const a = atajos(b);
+    const id = await a.en("prueba");
+    const libre = await a.alta("admin");
+    const subido = await b.pedir("admin", "POST", `/api/tareas/${id}/pantallazos`, PNG, {
+      cabeceras: { "content-type": "image/png" },
+    });
+    expect(subido.statusCode, subido.body).toBe(201);
+    const antes = await estado();
+
+    const sinAprobar = token(TODOS.filter((x) => !x.startsWith("tablero.aprobar:")));
+    const sinTareas = token(TODOS.filter((x) => !x.startsWith("tablero.tareas:")));
+    esperarRechazo(
+      await b.pedirConToken("admin", sinAprobar, "POST", `/api/tareas/${id}/ficha`, {
+        ronda: 1,
+        resultado: "aprobada",
+        probado: "Lo probado.",
+      }),
+      "token_sin_ambito",
+      "tablero.aprobar:cambiar",
+    );
+    esperarRechazo(
+      await b.pedirConToken("admin", sinAprobar, "POST", `/api/tareas/${libre}/recolocar`, {
+        de: "backlog",
+        a: "aprobada",
+        motivo: "Un motivo.",
+      }),
+      "token_sin_ambito",
+      "tablero.aprobar:cambiar",
+    );
+    esperarRechazo(
+      await b.pedirConToken(
+        "admin",
+        sinTareas,
+        "POST",
+        `/api/tareas/${id}/pantallazos/${subido.json().id}/retirar`,
+        { motivo: "Un motivo." },
+      ),
+      "token_sin_ambito",
+      "tablero.tareas:cambiar",
+    );
+    expect(await estado()).toBe(antes);
+  });
+
+  it("como control, la misma persona sin token sí aprueba y mueve a «Aprobadas» directamente", async () => {
     await vaciar(bd.db);
     const a = atajos(b);
     const id = await a.alta("admin");
@@ -383,7 +453,7 @@ describe("el movimiento libre depende de la columna de destino", () => {
   });
 
   it.each(["aprobada", "rechazada"])(
-    "a «%s» se niega con todos los ámbitos, también con `aprobar`, y la tarea no se mueve",
+    "a «%s» exige `aprobar:cambiar` y con él queda en 202 `confirmacion_pendiente` sin mover la tarea",
     async (destino) => {
       await vaciar(bd.db);
       const a = atajos(b);
@@ -392,11 +462,15 @@ describe("el movimiento libre depende de la columna de destino", () => {
       for (const ambitos of [
         TODOS_CAMBIAR,
         [ambito("tareas", "cambiar"), ambito("aprobar", "cambiar")],
-        [ambito("tareas", "cambiar")],
         [ambito("aprobar", "cambiar")],
       ]) {
         const res = await libre(id, destino, ambitos);
-        esperarRechazo(res, "confirmacion_no_disponible");
+        expect(res.statusCode).toBe(202);
+        expect(res.json()).toMatchObject({ codigo: "confirmacion_pendiente" });
+      }
+      for (const ambitos of [[ambito("tareas", "cambiar")], [ambito("aprobar", "leer")]]) {
+        const res = await libre(id, destino, ambitos);
+        esperarRechazo(res, "token_sin_ambito", "tablero.aprobar:cambiar");
       }
       expect(await estado()).toBe(antes);
     },
@@ -618,13 +692,11 @@ describe("`GET /api/ordenes` con un token da solo lo que el token puede hacer ah
   ];
 
   it.each(JUEGOS)(
-    "%s: lista justo las órdenes con ámbito y no delicadas, y el servidor acepta el ejemplo de cada una y rechaza el de las demás",
+    "%s: lista justo las órdenes con ámbito (incluidas las delicadas), y el servidor acepta el ejemplo de cada una y rechaza el de las demás",
     async (_que, ambitos) => {
       const listadas = await ofrecidas(administracion, ambitos);
       const nombres = listadas.map((o) => o.nombre);
-      const esperadas = TODAS_LAS_ORDENES.filter(
-        (o) => !o.confirmacionFuerte && cubre(ambitos, o),
-      ).map((o) => o.nombre);
+      const esperadas = TODAS_LAS_ORDENES.filter((o) => cubre(ambitos, o)).map((o) => o.nombre);
       expect(nombres).toEqual(esperadas);
       // Una orden solo nombra, como siguientes, las que también se ofrecen.
       for (const o of listadas) {
@@ -639,10 +711,16 @@ describe("`GET /api/ordenes` con un token da solo lo que el token puede hacer ah
         await vaciar(bd.db);
         const res = await enviar(b, conAmbitos, orden, await preparar(b, administracion, orden));
         if (nombres.includes(orden.nombre)) {
-          if (res.statusCode < 200 || res.statusCode >= 300)
+          if (orden.confirmacionFuerte) {
+            if (res.statusCode !== 202)
+              fallos.push(
+                `${orden.nombre}: se ofrece como delicada y el servidor responde ${res.statusCode} ${res.body.slice(0, 100)}`,
+              );
+          } else if (res.statusCode < 200 || res.statusCode >= 300) {
             fallos.push(
               `${orden.nombre}: se ofrece y el servidor responde ${res.statusCode} ${res.body.slice(0, 100)}`,
             );
+          }
         } else if (res.statusCode !== 403) {
           fallos.push(`${orden.nombre}: no se ofrece y el servidor responde ${res.statusCode}`);
         }
@@ -652,12 +730,13 @@ describe("`GET /api/ordenes` con un token da solo lo que el token puede hacer ah
     180_000,
   );
 
-  it("lo delicado no sale nunca, ni con todos los ámbitos", async () => {
-    const nombres = (await ofrecidas(administracion, TODOS_CAMBIAR)).map((o) => o.nombre);
+  it("lo delicado sale con `confirmacionFuerte: true` cuando el token tiene su ámbito", async () => {
+    const listadas = await ofrecidas(administracion, TODOS_CAMBIAR);
     for (const delicada of ["enviar-ficha", "retirar-pantallazo", "recolocar-a-resolucion"]) {
-      expect(nombres).not.toContain(delicada);
+      const orden = listadas.find((o) => o.nombre === delicada);
+      expect(orden?.confirmacionFuerte, delicada).toBe(true);
     }
-    expect(nombres).toContain("recolocar-tarea");
+    expect(listadas.find((o) => o.nombre === "recolocar-tarea")?.confirmacionFuerte).toBe(false);
   });
 
   it("es lo que ambos permiten: una persona sin papel con todos los ámbitos solo ve la lista de catálogos", async () => {

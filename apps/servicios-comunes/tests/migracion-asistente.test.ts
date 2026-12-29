@@ -41,7 +41,7 @@ describe("migración 0010: el asistente en el historial", () => {
 
     const { error, results } = await migrator.migrateToLatest();
     expect(error).toBeUndefined();
-    expect(results?.map((r) => r.migrationName)).toEqual(["0010_asistente"]);
+    expect(results?.map((r) => r.migrationName)).toContain("0010_asistente");
 
     const despues = await filas();
     expect(despues).toHaveLength(3);

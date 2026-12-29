@@ -25,6 +25,7 @@ const TABLAS = [
   "desarrollo.catalogo_suplantaciones",
   "desarrollo.clientes",
   "desarrollo.clientes_movimientos",
+  "desarrollo.confirmaciones_pendientes",
   "desarrollo.movimientos",
   "desarrollo.pantallazos",
   "desarrollo.rondas",
