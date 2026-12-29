@@ -76,23 +76,20 @@ testConBase(titulo("FI02"), async ({ page: p, abrir }) => {
   await expect(itemAdjunto.locator(".pill-aviso")).toHaveText("Cifrado");
 
   // Download encrypted attachment and verify HTTP 200, Content-Disposition, filename, and PDF bytes.
-  const [descarga, respuesta] = await Promise.all([
-    p.waitForEvent("download"),
-    p.waitForResponse(
-      (r) => new URL(r.url()).pathname === "/seguridad/api/registros/13/1/adjuntos/3",
-    ),
-    itemAdjunto.getByRole("link", { name: "Descargar" }).click(),
-  ]);
-  expect(respuesta.status()).toBe(200);
-  const disposicion = respuesta.headers()["content-disposition"] ?? "";
-  expect(disposicion).toContain("attachment");
-  expect(disposicion).toContain('filename="oficio-entrada-01.pdf"');
+  const enlaceDescarga = itemAdjunto.getByRole("link", { name: "Descargar" });
+  const [descarga] = await Promise.all([p.waitForEvent("download"), enlaceDescarga.click()]);
   expect(descarga.suggestedFilename()).toBe("oficio-entrada-01.pdf");
 
   const rutaDescarga = await descarga.path();
   expect(rutaDescarga).toBeTruthy();
   const bytes = readFileSync(rutaDescarga as string);
   expect(bytes.subarray(0, 5).toString("ascii")).toBe("%PDF-");
+
+  const respuesta = await p.request.get(`${url}/seguridad/api/registros/13/1/adjuntos/3`);
+  expect(respuesta.status()).toBe(200);
+  const disposicion = respuesta.headers()["content-disposition"] ?? "";
+  expect(disposicion).toContain("attachment");
+  expect(disposicion).toContain('filename="oficio-entrada-01.pdf"');
 
   // Verify missing file on disk (`21_00004.pdf` intentionally omitted) returns a controlled 404.
   const respuestaFaltante = await p.request.get(`${url}/seguridad/api/registros/21/1/adjuntos/4`);
@@ -157,25 +154,22 @@ testConBase(titulo("FI04"), async ({ page: p, abrir }) => {
   });
   await expect(itemAyuda).toBeVisible();
 
-  const [descarga, respuesta] = await Promise.all([
-    p.waitForEvent("download"),
-    p.waitForResponse(
-      (r) =>
-        new URL(r.url()).pathname ===
-        "/seguridad/api/ayuda-documental/FormCorrespondencia/guia-correspondencia-prueba.pdf",
-    ),
-    itemAyuda.getByRole("link", { name: "Descargar" }).click(),
-  ]);
-  expect(respuesta.status()).toBe(200);
-  const disposicion = respuesta.headers()["content-disposition"] ?? "";
-  expect(disposicion).toContain("attachment");
-  expect(disposicion).toContain('filename="guia-correspondencia-prueba.pdf"');
+  const enlaceAyuda = itemAyuda.getByRole("link", { name: "Descargar" });
+  const [descarga] = await Promise.all([p.waitForEvent("download"), enlaceAyuda.click()]);
   expect(descarga.suggestedFilename()).toBe("guia-correspondencia-prueba.pdf");
 
   const rutaDescarga = await descarga.path();
   expect(rutaDescarga).toBeTruthy();
   const bytes = readFileSync(rutaDescarga as string);
   expect(bytes.subarray(0, 5).toString("ascii")).toBe("%PDF-");
+
+  const respuesta = await p.request.get(
+    `${url}/seguridad/api/ayuda-documental/FormCorrespondencia/guia-correspondencia-prueba.pdf`,
+  );
+  expect(respuesta.status()).toBe(200);
+  const disposicion = respuesta.headers()["content-disposition"] ?? "";
+  expect(disposicion).toContain("attachment");
+  expect(disposicion).toContain('filename="guia-correspondencia-prueba.pdf"');
 
   await captura(p, "FI04");
 });
