@@ -35,7 +35,7 @@ const tsx = new URL("../node_modules/tsx/dist/cli.mjs", import.meta.url).pathnam
 const CLI = "scripts/cert/recorrido-escrituras.ts";
 
 /** Las comprobaciones de un recorrido completo en la base desechable (con la matrícula automática T-AUT). */
-const COMPROBACIONES = 520;
+const COMPROBACIONES = 558;
 
 /** `desechable`: solo la base de las pruebas puede pedir la matrícula automática T-AUT-NNN (EXP-104). */
 const ejecutar = (url: string | undefined, propietario?: string, desechable = false) => {
@@ -84,9 +84,9 @@ async function baseEnsayo(): Promise<BdTemporal> {
     bd.db,
   );
   // Los responsables son ids de la Lanzadera: 1..40 y el rango 900001+ de la semilla.
-  // La semilla no tiene responsables de seguridad.
+  // La semilla no tiene responsables de seguridad; se añaden dos activos para el recorrido de múltiples responsables (#24).
   await sql`INSERT INTO expedientes_legacy.tbresponsablesporrol (idresponsableporrol, idusuario, rol)
-    VALUES (100, 900012, 'Seguridad')`.execute(bd.db);
+    VALUES (100, 900012, 'Seguridad'), (101, 900013, 'Seguridad')`.execute(bd.db);
   const { nombre } = (
     await sql<{ nombre: string }>`SELECT current_database() AS nombre`.execute(bd.db)
   ).rows[0] as { nombre: string };
