@@ -28,6 +28,7 @@ import {
 import { cargarCombos } from "./catalogo-combos.js";
 import type { Database } from "./db.js";
 import type { PuertoDependenciasExternas } from "./dependencias-externas/puerto.js";
+import { sincronizarRespDesdeCabecera } from "./entidades-ficha.js";
 import { errorDeConsulta } from "./expedientes.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { type PuertoAvisoCambioE2E, usuarioDeAviso } from "./notificar-e2e.js";
@@ -403,6 +404,16 @@ export function registrarRegistrar(
     ];
     await sql`UPDATE expedientes_legacy.tbexpedientes SET ${sql.join(asignaciones)}
       WHERE idexpediente = ${id}`.execute(trx);
+
+    const nuevoCalidad = nulo(cuerpo.idresponsablecalidad);
+    const nuevoSeguridad =
+      c.idresponsableseguridad == null ? null : Number(c.idresponsableseguridad);
+    if (Number(inicial.idresponsablecalidad ?? 0) !== Number(nuevoCalidad ?? 0)) {
+      await sincronizarRespDesdeCabecera(trx, id, "calidad", nuevoCalidad);
+    }
+    if (Number(inicial.idresponsableseguridad ?? 0) !== Number(nuevoSeguridad ?? 0)) {
+      await sincronizarRespDesdeCabecera(trx, id, "seguridad", nuevoSeguridad);
+    }
 
     return { estado: nulo(estado), avisos };
   }

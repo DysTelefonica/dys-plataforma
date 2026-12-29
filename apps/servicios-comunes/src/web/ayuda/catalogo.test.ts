@@ -89,6 +89,7 @@ function textos(): string[] {
 }
 
 const persona = (cambios: Partial<Me>): Me => ({
+  id: "101",
   name: "Persona Prueba01",
   adminGeneral: false,
   permisosPorAplicacion: {},

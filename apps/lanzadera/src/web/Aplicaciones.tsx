@@ -3,11 +3,11 @@ import { useId, useRef, useState } from "react";
 import type { ResumenAplicacion } from "../shared/aplicaciones";
 import type { Me } from "../shared/auth";
 import { ApiError, fetchAplicacion, fetchAplicaciones } from "./api";
-import { filasDeAplicacion } from "./aplicaciones";
 import { anuncioDeAplicaciones, filtrarPorNombre } from "./buscar";
 import { ListaDeDatos } from "./DatosFicha";
 import { Dialogo } from "./Dialogo";
 import { SIN_DATOS } from "./ficha";
+import { filasDeAplicacion } from "./filas-aplicacion";
 import { Icon } from "./Icon";
 import { SinAcceso } from "./SinAcceso";
 

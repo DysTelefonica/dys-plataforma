@@ -71,6 +71,7 @@ describe("pasos permitidos", () => {
 });
 
 const me = (extra: object = {}) => ({
+  id: "101",
   name: "Persona Prueba01",
   adminGeneral: false,
   permisosPorAplicacion: {},
@@ -85,6 +86,7 @@ describe("capacidades por papel y suplantación", () => {
   it("soltar una tarjeta pide el mismo permiso que el botón de mover", () => {
     const persona = (adminGeneral: boolean) =>
       capacidades({
+        id: "101",
         name: "Persona Prueba01",
         adminGeneral,
         permisosPorAplicacion: {},

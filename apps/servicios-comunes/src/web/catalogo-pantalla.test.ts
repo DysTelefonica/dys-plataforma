@@ -8,6 +8,7 @@ import type { RutaCatalogo } from "./catalogo-ruta";
 
 /** Entra en una aplicación, pero no tiene papel en el tablero. */
 const SIN_PAPEL: Me = {
+  id: "101",
   name: "Persona Prueba01",
   adminGeneral: false,
   permisosPorAplicacion: { nc: { EsUsuarioTecnico: true } },

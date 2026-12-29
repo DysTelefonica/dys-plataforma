@@ -85,8 +85,10 @@ caso("UAT-34", async ({ browser }) => {
   // Pulsarla no lleva a ninguna parte.
   const direccion = pagina.url();
   await cerradas.locator("li").filter({ hasText: "No Conformidades" }).click();
-  await pagina.waitForTimeout(500);
-  expect(pagina.url()).toBe(direccion);
+  await pagina.evaluate(
+    () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+  );
+  await expect(pagina).toHaveURL(direccion);
 
   // El servidor lo ve igual: el marco que usan las demás aplicaciones solo trae la que puede abrir.
   const me = await (await pagina.request.get("/api/me")).json();

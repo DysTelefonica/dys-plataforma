@@ -61,7 +61,12 @@ async function martaComoTramitadora(): Promise<Cabeceras> {
 describe("/api/preferencias/mostrar-estado", () => {
   it("sin sesión responde 401 y no escribe", async () => {
     expect((await app.inject({ method: "GET", url: URL })).statusCode).toBe(401);
-    const res = await app.inject({ method: "PUT", url: URL, payload: { mostrarEstado: false } });
+    const res = await app.inject({
+      method: "PUT",
+      url: URL,
+      headers: { "sec-fetch-site": "same-origin" },
+      payload: { mostrarEstado: false },
+    });
     expect(res.statusCode).toBe(401);
     expect(await filas()).toEqual([]);
   });

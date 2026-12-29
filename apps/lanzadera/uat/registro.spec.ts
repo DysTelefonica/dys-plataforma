@@ -375,14 +375,14 @@ caso("UAT-29", async ({ browser }) => {
   expect(entra.status()).toBe(204);
   await captura(suya, "UAT-29-restablecida");
 
-  // Para otra persona administradora no hay botón, y el servidor tampoco crea el enlace. Para la propia sí hay.
+  // Para ninguna persona administradora (tampoco la propia) hay botón ni el servidor crea el enlace.
   await expect(fila(pagina, otraAdmin.correo)).toContainText("Administrador global");
   await expect(
     fila(pagina, otraAdmin.correo).getByRole("button", { name: /^Enlace de acceso de / }),
   ).toHaveCount(0);
   await expect(
     fila(pagina, "Persona Prueba01").getByRole("button", { name: /^Enlace de acceso de / }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await captura(pagina, "UAT-29-sin-enlace");
   const enlacesDe = (id: number) =>
     sql(`SELECT count(*) FROM lanzadera.enlaces_acceso WHERE usuario_id = ${id}`);
@@ -390,6 +390,10 @@ caso("UAT-29", async ({ browser }) => {
   expect(r.status()).toBe(403);
   expect((await r.json()).error).toContain("otra persona administradora");
   expect(enlacesDe(otraAdmin.id)).toBe("0");
+  const propio = await quien.post(`/api/admin/personas/${admin().id}/enlace`, { data: {} });
+  expect(propio.status()).toBe(403);
+  expect((await propio.json()).error).toContain("enlace-admin");
+  expect(enlacesDe(admin().id)).toBe("0");
   // Una persona sin permisos de administración tampoco crea enlaces, ni para otra persona normal.
   const comun = await sesion(normal.email, normal.password);
   const antesDelIntento = enlacesDe(p.id);

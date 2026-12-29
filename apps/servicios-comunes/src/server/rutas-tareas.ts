@@ -408,8 +408,9 @@ export async function registrarTablero(t: Tablero): Promise<void> {
 
     /** Cambia quién pide y quién resuelve: cada lista enviada sustituye a la anterior; la que no viene no cambia. */
     sub.put("/api/tareas/:id/personas", ABIERTA_A_MAQUINAS, async (request) => {
-      const { id, actor, tarea: previa } = await preparar(request, "personas");
       const cuerpo = parsear(personasTareaSchema, request.body);
+      if (cuerpo.solicitantes !== undefined) exigirGlobal(actorDe(request), "solicitantes");
+      const { id, actor, tarea: previa } = await preparar(request, "personas");
       if (cuerpo.solicitantes !== undefined) exigir(actor, "solicitantes", previa.aplicacion);
       return escribir(t, request, id, "tarea.personas", async (trx, _tarea, momento) => {
         const antes = await trx
@@ -453,14 +454,14 @@ export async function registrarTablero(t: Tablero): Promise<void> {
      * «Rechazadas») da, en la misma transacción, el paso a «En desarrollo» y abre la ronda.
      */
     sub.post("/api/tareas/:id/vinculos", ABIERTA_A_MAQUINAS, async (request, reply) => {
-      const { id, actor, tarea: previa } = await preparar(request, "vincular");
       const cuerpo = parsear(vincularSchema, request.body);
+      if (cuerpo.ronda !== undefined) exigirGlobal(actorDe(request), "vincularCerrada");
+      const { id, actor, tarea: previa } = await preparar(request, "vincular");
       const repositorio = cuerpo.repositorio ?? repositorioPorDefecto(previa.aplicacion);
       const { ronda: rondaCerrada, motivo } = cuerpo;
       // Añadir a una ronda cerrada es solo de una persona administradora general: una máquina, con el alcance
       // que tenga, recibe 403 antes de mirar nada más.
       if (rondaCerrada !== undefined) {
-        exigirGlobal(actor, "vincularCerrada");
         exigir(actor, "vincularCerrada", previa.aplicacion);
       }
       const detalle = await escribir(

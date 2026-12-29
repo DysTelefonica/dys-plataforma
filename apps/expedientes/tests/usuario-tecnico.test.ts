@@ -49,7 +49,9 @@ const P0005 = "prueba.p0005@telefonica.com"; // de baja
 const P0006_GUARDADO = "Prueba.P0006@Telefonica.com"; // guardado con mayúsculas
 
 async function sembrarLanzadera() {
-  await sql`TRUNCATE lanzadera_legacy.tbusuariosaplicacionespermisos,
+  await sql`TRUNCATE expedientes_legacy.tbexpedientesrespcalidad,
+    expedientes_legacy.tbexpedientesrespseguridad,
+    lanzadera_legacy.tbusuariosaplicacionespermisos,
     lanzadera_legacy.tbusuariosaplicaciones RESTART IDENTITY`.execute(bd.db);
   await sql`DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion <> 19`.execute(bd.db);
   await sql`INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion) VALUES (20)`.execute(bd.db);
@@ -133,7 +135,11 @@ const permisos = async (correo: string) =>
 
 beforeAll(async () => {
   bd = await crearBd();
-  app = await crearApp(bd, { ahora: () => ahora });
+  // La suite reutiliza una sola instancia de app y reinicia `ahora` en cada `beforeEach`.
+  app = await crearApp(bd, {
+    ahora: () => ahora,
+    limitesOperacion: { cuotas: { usuario_tecnico: { max: 1_000, ventanaMs: 60_000 } } },
+  });
   const tramitadora1 = await bd.db
     .selectFrom("expedientes.usuarios")
     .select(["id", "nombre"])
@@ -641,8 +647,9 @@ describe("quién puede", () => {
   });
 
   it("sin sesión recibe 401 y no se escribe nada", async () => {
-    await rechazado(cuerpo, 401, "Sesión no iniciada.", {});
-    expect((await existente(P0001, {})).statusCode).toBe(401);
+    const origen = { "sec-fetch-site": "same-origin" };
+    await rechazado(cuerpo, 401, "Sesión no iniciada.", origen);
+    expect((await existente(P0001, origen)).statusCode).toBe(401);
   });
 
   async function suplantar(modo: "ver" | "actuar") {

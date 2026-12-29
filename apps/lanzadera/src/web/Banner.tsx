@@ -15,7 +15,7 @@ const primerNombre = (nombre: string) => nombre.split(" ")[0] ?? nombre;
 const mensajeError = (error: unknown) =>
   error instanceof ApiError
     ? error.message
-    : "No se ha podido completar la acción. Inténtalo de nuevo.";
+    : "No se ha podido completar la acción. Inténtelo de nuevo.";
 
 /** Mientras llega a cero y el servidor siga con la sesión viva, se vuelve a preguntar como mucho cada 5 s. */
 const REINTENTO_MS = 5000;

@@ -1001,9 +1001,10 @@ describe("permisos y suplantación", () => {
 
   it("sin sesión: 401 en las tres operaciones y no se escribe nada", async () => {
     const sesion = "Sesión no iniciada.";
-    await rechaza(() => alta(NUEVA, {}), 401, sesion);
-    await rechaza(() => edita(E.editar, ORIGINAL, {}), 401, sesion);
-    await rechaza(() => baja(E.borrar, {}), 401, sesion);
+    const origen = { "sec-fetch-site": "same-origin" };
+    await rechaza(() => alta(NUEVA, origen), 401, sesion);
+    await rechaza(() => edita(E.editar, ORIGINAL, origen), 401, sesion);
+    await rechaza(() => baja(E.borrar, origen), 401, sesion);
   });
 
   async function suplantar(modo: "ver" | "actuar") {

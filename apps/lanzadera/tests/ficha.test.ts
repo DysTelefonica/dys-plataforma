@@ -16,6 +16,7 @@ import {
   ponerPersona,
   registroEnMemoria,
   sesionDe,
+  vaciarLegacy,
 } from "./helpers.js";
 
 const CLAVES_FICHA = [
@@ -58,17 +59,13 @@ const MAQUETA = {
 let app: FastifyInstance;
 beforeEach(async () => {
   await limpiarSuplantaciones();
+  await vaciarLegacy();
   app = await crearApp();
   await ponerPersona(MARTA, { usuariored: "uprueba01" });
   await ponerPersona(LUCIA, MAQUETA);
 });
-// Las filas que añaden las pruebas se retiran: la base se comparte entre las pruebas de este fichero.
-const FILAS_AJENAS = [LUCIA.toUpperCase(), `otra-${LUCIA}`];
 afterEach(async () => {
-  await conBd((db) =>
-    sql`DELETE FROM lanzadera_legacy.tbusuariosaplicaciones
-        WHERE correousuario IN (${sql.join(FILAS_AJENAS)})`.execute(db),
-  );
+  await vaciarLegacy();
   await app.close();
 });
 

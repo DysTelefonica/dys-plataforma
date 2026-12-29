@@ -62,7 +62,7 @@ export function Campana({ datos, leyendo, falla, onLeer }: PropsCampana) {
       {abierto && (
         <section className="avisos-panel" id="panel-avisos" aria-label="Notificaciones">
           {!datos || datos.avisos.length === 0 ? (
-            <p className="avisos-vacio">No tienes avisos.</p>
+            <p className="avisos-vacio">No tiene avisos.</p>
           ) : (
             <ul>
               {datos.avisos.map((a) => (
@@ -78,7 +78,7 @@ export function Campana({ datos, leyendo, falla, onLeer }: PropsCampana) {
               ))}
             </ul>
           )}
-          {falla && <p role="alert">No se ha podido marcar el aviso. Inténtalo de nuevo.</p>}
+          {falla && <p role="alert">No se ha podido marcar el aviso. Inténtelo de nuevo.</p>}
         </section>
       )}
     </div>

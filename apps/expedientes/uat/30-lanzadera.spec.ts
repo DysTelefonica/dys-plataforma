@@ -226,7 +226,7 @@ test(titulo("LU09"), async ({ page }) => {
 
 test(titulo("LU10"), async ({ page }) => {
   const alta = page.getByRole("button", { name: "Nuevo técnico" });
-  const responsables = page.getByRole("button", { name: "Añadir responsable" });
+  const responsables = page.getByRole("button", { name: "Añadir responsable", exact: true });
   const entidades = async () => {
     await abrir(page, "/expedientes/21");
     await page.getByRole("tab", { name: "Entidades" }).click();

@@ -1,24 +1,112 @@
-/* Variables de diseño comunes a todas las aplicaciones. */
+/* Variables de diseño comunes a todas las aplicaciones (Mística, piel Telefónica). */
 :root {
-  --bg: #eef1f6;
-  --surface: #fff;
-  --ink: #0f1b33;
-  --muted: #4a5873;
-  --line: #d5dbe6;
-  --navy: #0a1f44;
-  --pri: #0a58ca;
-  --red: #b42318;
-  --red-t: #fdeceb;
-  --red-b: #f3b9b3;
-  --amb: #8a4b00;
-  --amb-t: #fff3dc;
-  --amb-b: #f0cd8e;
-  --grn: #05603a;
-  --grn-t: #e4f5ec;
-  --grn-b: #a6d9bf;
-  --blu: #0a4aa6;
-  --blu-t: #e6effd;
-  --blu-b: #b5ccf2;
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-alt: #f2f4ff;
+  --surface: #ffffff;
+  --ink: #031a34;
+  --muted: #58617a;
+  --line: #d1d5e4;
+  --line-alta: #6e7894;
+  --navy: #031a34;
+  --cabecera: #0066ff;
+  --cabecera-borde: #0356c9;
+  --pri: #0066ff;
+  --pri-hover: #0356c9;
+  --pri-btn: #0066ff;
+  --link-bg: #0356c9;
+  --dng: #d22a1e;
+  --dng-hover: #c82c1e;
+  --red: #c82c1e;
+  --red-t: #f9eeed;
+  --red-b: #f2b1a5;
+  --amb: #473515;
+  --amb-t: #fcf7db;
+  --amb-b: #e4c35c;
+  --grn: #253d3c;
+  --grn-t: #ebffff;
+  --grn-b: #9ed3d8;
+  --blu: #0356c9;
+  --blu-t: #e5f0ff;
+  --blu-b: #b2d1ff;
+  --vio: #471551;
+  --vio-t: #f8f0fd;
+  --vio-b: #cd97ef;
   --r: 10px;
-  --sh: 0 1px 2px rgba(15, 27, 51, 0.08), 0 4px 14px rgba(15, 27, 51, 0.06);
+  --sh: 0 1px 2px rgba(3, 26, 52, 0.08), 0 4px 14px rgba(3, 26, 52, 0.06);
+}
+
+[data-tema="oscuro"] {
+  color-scheme: dark;
+  --bg: #000522;
+  --bg-alt: #000522;
+  --surface: #00182f;
+  --ink: #f7f7ff;
+  --muted: #b0b6ca;
+  --line: #00264d;
+  --line-alta: #6e7894;
+  --navy: #000522;
+  --cabecera: #000522;
+  --cabecera-borde: #00264d;
+  --pri: #227aff;
+  --pri-hover: #0356c9;
+  --pri-btn: #0066ff;
+  --link-bg: #80b3ff;
+  --dng: #d22a1e;
+  --dng-hover: #c82c1e;
+  --red: #f2b1a5;
+  --red-t: #491818;
+  --red-b: #d6786b;
+  --amb: #f3e996;
+  --amb-t: #473515;
+  --amb-b: #a7863e;
+  --grn: #9ed3d8;
+  --grn-t: #253d3c;
+  --grn-b: #528889;
+  --blu: #b2d1ff;
+  --blu-t: #002e73;
+  --blu-b: #227aff;
+  --vio: #cd97ef;
+  --vio-t: #471551;
+  --vio-b: #7f258e;
+  --sh: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+
+@media print {
+  :root,
+  [data-tema="oscuro"] {
+    color-scheme: light;
+    --bg: #ffffff;
+    --bg-alt: #f2f4ff;
+    --surface: #ffffff;
+    --ink: #031a34;
+    --muted: #58617a;
+    --line: #d1d5e4;
+    --line-alta: #6e7894;
+    --navy: #031a34;
+    --cabecera: #0066ff;
+    --cabecera-borde: #0356c9;
+    --pri: #0066ff;
+    --pri-hover: #0356c9;
+    --pri-btn: #0066ff;
+    --link-bg: #0356c9;
+    --dng: #d22a1e;
+    --dng-hover: #c82c1e;
+    --red: #c82c1e;
+    --red-t: #f9eeed;
+    --red-b: #f2b1a5;
+    --amb: #473515;
+    --amb-t: #fcf7db;
+    --amb-b: #e4c35c;
+    --grn: #253d3c;
+    --grn-t: #ebffff;
+    --grn-b: #9ed3d8;
+    --blu: #0356c9;
+    --blu-t: #e5f0ff;
+    --blu-b: #b2d1ff;
+    --vio: #471551;
+    --vio-t: #f8f0fd;
+    --vio-b: #cd97ef;
+    --sh: none;
+  }
 }

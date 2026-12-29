@@ -157,6 +157,14 @@ export function Lateral({
             <span className="nm">Mi perfil</span>
           </NavLink>
         </li>
+        {me.tokens && (
+          <li>
+            <NavLink to="/tokens">
+              <Icon nombre="shield" />
+              <span className="nm">Tokens</span>
+            </NavLink>
+          </li>
+        )}
       </SeccionLateral>
 
       {me.esAdmin && (

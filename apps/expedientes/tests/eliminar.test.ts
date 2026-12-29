@@ -451,7 +451,7 @@ describe("permisos", () => {
 
   it("sin sesión da 401 y no cambia nada", async () => {
     const antes = await foto();
-    expect((await eliminar(INDIVIDUAL, {})).statusCode).toBe(401);
+    expect((await eliminar(INDIVIDUAL, { "sec-fetch-site": "same-origin" })).statusCode).toBe(401);
     expect(await foto()).toEqual(antes);
   });
 

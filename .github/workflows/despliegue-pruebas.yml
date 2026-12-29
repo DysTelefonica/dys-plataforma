@@ -1,0 +1,93 @@
+name: despliegue-pruebas
+
+# Construye y promueve `:pruebas` al entrar cambios en main para las aplicaciones habilitadas en
+# la variable del repositorio DESPLIEGUE_CONTINUO_PRUEBAS (con freno automático en 02:00–04:00
+# Europe/Madrid y cuando cambian compose, permisos SQL o migraciones replica).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      aplicacion:
+        description: Aplicación (auto usa los cambios del último commit y la variable)
+        type: choice
+        required: true
+        default: auto
+        options: [auto, todas, lanzadera, puerta, expedientes, servicios-comunes, no-conformidades]
+
+# Encola envíos sucesivos a main sin cancelar en marcha para no perder aplicaciones afectadas.
+concurrency:
+  group: despliegue-pruebas
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      tiene_trabajos: ${{ steps.plan.outputs.tiene_trabajos }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - id: plan
+        run: node scripts/despliegue-pruebas.mjs plan
+        env:
+          DESPLIEGUE_CONTINUO_PRUEBAS: ${{ vars.DESPLIEGUE_CONTINUO_PRUEBAS }}
+          APLICACION_MANUAL: ${{ inputs.aplicacion }}
+          EVENT_BEFORE: ${{ github.event.before }}
+
+  desplegar:
+    if: github.ref == 'refs/heads/main' && needs.plan.outputs.tiene_trabajos == 'true'
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        run: |
+          echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          echo "despliegue=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: true
+          build-args: |
+            APP_COMMIT=${{ github.sha }}
+            APP_DESPLIEGUE=${{ steps.meta.outputs.despliegue }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ steps.meta.outputs.despliegue }}
+          tags: ghcr.io/dystelefonica/${{ matrix.imagen }}:sha-${{ steps.meta.outputs.short }}
+          cache-from: type=gha,scope=${{ matrix.cacheScope }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.cacheScope }}
+      - run: node scripts/despliegue-pruebas.mjs promover "$APLICACION" "sha-$SHORT_SHA"
+        env:
+          APLICACION: ${{ matrix.aplicacion }}
+          SHORT_SHA: ${{ steps.meta.outputs.short }}

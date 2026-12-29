@@ -352,9 +352,9 @@ export const CASOS: readonly Caso[] = [
   },
   {
     id: "UAT-75",
-    titulo: "Quien no puede abrir Expedientes no lo pregunta",
+    titulo: "Quien no puede abrir una aplicación no la pregunta",
     criterio:
-      "DADA una persona sin acceso a Expedientes o sin aplicaciones, CUANDO abre el inicio, ENTONCES el navegador no hace ninguna petición a Expedientes y el inicio sale completo, solo con tarjetas de ejemplo y sin totales.",
+      "DADA una persona sin acceso a Expedientes, a No Conformidades o a ninguna de las dos, CUANDO abre el inicio, ENTONCES el navegador solo pregunta a la que puede abrir, no hace ninguna petición a la otra ni a ninguna si no tiene ninguna, y el inicio sale completo, con tarjetas de ejemplo para el resto y totales solo de lo leído.",
   },
   {
     id: "UAT-76",
@@ -366,7 +366,7 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-77",
     titulo: "Los datos reales al ver como otra persona",
     criterio:
-      "DADA una administradora que ve la Lanzadera como otra persona, CUANDO mira el inicio, ENTONCES se pregunta a las aplicaciones de la persona vista, no a las de la administradora: a Expedientes si esa persona lo abre y a ninguna si no; y al salir vuelve a leer las suyas.",
+      "DADA una administradora que ve la Lanzadera como otra persona, CUANDO mira el inicio, ENTONCES se pregunta a las aplicaciones de la persona vista, no a las de la administradora: a Expedientes y a No Conformidades si esa persona las abre, con los números de esa persona, y a ninguna si no; y al salir vuelve a leer las suyas.",
   },
   {
     id: "UAT-78",
@@ -476,5 +476,71 @@ export const CASOS: readonly Caso[] = [
     titulo: "La ayuda no desplaza la página a lo ancho a 360, 390 y 1366 píxeles",
     criterio:
       "DADAS pantallas de 360, 390 y 1366 píxeles y una persona usuaria y una administradora, CUANDO abren el inicio con el panel de ayuda y el Centro de Ayuda, ENTONCES ninguno desborda en horizontal, el botón de la ayuda cabe en la cabecera y quedan las capturas del panel y del Centro a 1366 y 390 píxeles para el propietario.",
+  },
+  {
+    id: "UAT-80",
+    titulo: "Crear un token y ver su valor una sola vez",
+    criterio:
+      "DADA una persona con tokens activados, CUANDO elige un nombre, una caducidad y un nivel, confirma con su contraseña y lo crea, ENTONCES ve «Token creado» con el valor, «Copiar» y el aviso de que no se vuelve a enseñar; al volver a la lista solo ve cómo empieza, y ni la lista, ni recargar la página ni ninguna respuesta posterior del servidor lo enseñan de nuevo.",
+  },
+  {
+    id: "UAT-81",
+    titulo: "Una contraseña equivocada no crea nada",
+    criterio:
+      "DADA la confirmación con la contraseña, CUANDO se escribe una equivocada, ENTONCES el error sale junto al campo («La contraseña no es correcta.»), el diálogo sigue abierto, no se crea ningún token y la sesión no se cierra; con la correcta se crea.",
+  },
+  {
+    id: "UAT-82",
+    titulo: "Por aplicación, por partes y «Personalizado»",
+    criterio:
+      "DADA la pantalla de crear, CUANDO se elige «Leer» para una aplicación, ENTONCES aprobar queda sin acceso y el resto en leer sin verse «Personalizado»; con «Leer y cambiar» el resumen dice con claridad que incluye aprobar y rechazar, e informes queda en leer sin verse «Personalizado»; si se cambia una parte suelta, la aplicación pasa a «Personalizado» y el resumen enumera las partes; las aplicaciones todavía no disponibles salen apagadas con «Todavía no»; «Nunca podrá» dice crear otros tokens, cambiar contraseñas ni actuar como otra persona; y el token creado guarda exactamente esas partes.",
+  },
+  {
+    id: "UAT-83",
+    titulo: "Aviso rojo si el token puede cambiar personas o permisos",
+    criterio:
+      "DADA una persona administradora y un catálogo con todo disponible, CUANDO elige «Leer y cambiar» en Personas o en Permisos, ENTONCES el resumen enseña el aviso rojo «Token muy potente», que no sale con «Leer» ni con «Leer y cambiar» en otras aplicaciones; «Leer todo» solo lee y «Quitar todo» lo deja todo sin acceso.",
+  },
+  {
+    id: "UAT-84",
+    titulo: "Retirar un token con confirmación",
+    criterio:
+      "DADA la lista de tokens, CUANDO se pulsa «Retirar», ENTONCES el botón pide confirmación («¿Seguro? Retirar ya»), salir de él lo deja como estaba y un doble clic solo pregunta, sin retirar nada; al confirmar, el token desaparece de la lista con un aviso, repetirlo por la API no da error y la fila queda retirada en el servidor.",
+  },
+  {
+    id: "UAT-85",
+    titulo: "Quien administra ve los tokens de todas las personas, sin su valor",
+    criterio:
+      "DADA una persona administradora, CUANDO elige «De todas las personas», ENTONCES ve los tokens de las demás con su nombre, cómo empiezan y sus permisos, nunca su valor; quien no administra no tiene esa opción ni puede pedir esa lista.",
+  },
+  {
+    id: "UAT-86",
+    titulo: "Una persona que no está en la lista no ve los tokens",
+    criterio:
+      "DADA una persona que no está en la lista de personas con tokens, CUANDO entra, ENTONCES el menú no tiene «Tokens», la página dice que no están activados para su cuenta y el servidor le responde 403 en todas las rutas de tokens.",
+  },
+  {
+    id: "UAT-87",
+    titulo: "Con «Ver como» no hay tokens",
+    criterio:
+      "DADA una administradora que ve la Lanzadera como una persona con tokens, CUANDO mira el menú y abre la página, ENTONCES no ve la entrada «Tokens», la página no los enseña ni deja crear o retirar, y el servidor responde 403; al salir, vuelve a verlos.",
+  },
+  {
+    id: "UAT-88",
+    titulo: "Los tokens en pantalla estrecha, a 390 y 1280 píxeles",
+    criterio:
+      "DADAS la lista, la pantalla de crear y el token creado, CUANDO se abren a 390 y a 1280 píxeles, ENTONCES se ven completas y sin desplazamiento horizontal, se manejan con el teclado, el foco pasa al título al cambiar de vista y quedan las capturas para revisarlas.",
+  },
+  {
+    id: "UAT-95",
+    titulo: "Dos aplicaciones con datos reales, una de ellas falla o tarda",
+    criterio:
+      "DADA una persona que abre Expedientes y No Conformidades, CUANDO una de las dos contesta con un error, con otra forma de respuesta o no contesta en 3 segundos, ENTONCES la otra enseña su número sin esperarla, la frase suma solo la que se ha leído y dice «Sin contar» la que falla, la que falla no enseña ningún número y ofrece «Reintentar», y al reintentar solo se vuelve a preguntar a esa; quedan las capturas del inicio y del menú a 1280 y 390 píxeles.",
+  },
+  {
+    id: "UAT-96",
+    titulo: "El número de No Conformidades es de cada persona y nadie ve el de otra",
+    criterio:
+      "DADAS dos personas con dos números distintos en No Conformidades (una de Calidad y un técnico), CUANDO cada una abre el inicio, ENTONCES ve el suyo con la frase que envía la aplicación; y CUANDO una administradora empieza o termina «Ver como», pasa de «Ver como» a «Actuar como», caduca la sesión y entra otra persona, o la página guardada vuelve con «Atrás» tras entrar otra persona, ENTONCES nunca se ve en pantalla el número de la otra: mientras la aplicación no contesta no hay número, cada cambio vuelve a preguntar y, si la persona del navegador ya no es la de la página, la página se recarga; quedan las capturas del inicio y del menú de cada una a 1280 y 390 píxeles.",
   },
 ];

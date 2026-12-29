@@ -286,7 +286,7 @@ async function resolverIdentidad(
   request: FastifyRequest,
 ): Promise<Identidad | null> {
   const momento = ahora();
-  const sesion = await sesionDe(db, request, momento, plazos, !esLecturaDeResumen(request));
+  const sesion = await sesionDe(db, request, momento, plazos, false);
   if (!sesion) return null;
   // Sin fila activa en el legacy la sesión ya no vale: responde igual que sin sesión.
   const actor = await personaLegacyDe(db, sesion.correo);
@@ -297,8 +297,11 @@ async function resolverIdentidad(
         ? undefined
         : await cargarSuplantacion(db, sesion.suplantacionId);
     if (abierta && !abierta.fin_real) await revocar(db, request, abierta, momento);
+    await db.deleteFrom("sesiones").where("usuario_id", "=", sesion.usuarioId).execute();
     return null;
   }
+  if (!esLecturaDeResumen(request) && !(await sesionDe(db, request, momento, plazos, true)))
+    return null;
   const propia: Identidad = {
     sesionId: sesion.id,
     actorId: sesion.usuarioId,

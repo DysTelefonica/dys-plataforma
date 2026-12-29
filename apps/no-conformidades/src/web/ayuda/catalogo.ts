@@ -47,6 +47,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     pasos: [
       "Use el menú lateral para entrar en Proyectos, en Auditorías, si tiene permiso, o en Ayuda.",
       "Pulse la interrogación de la cabecera, o la tecla «?», para ver la ayuda de la pantalla abierta.",
+      "Pulse el selector de tema de la cabecera para elegir modo claro, oscuro o según el equipo.",
       "Pulse el nombre de la aplicación, arriba a la izquierda, para cambiar a otra.",
     ],
     contenido: [
@@ -55,7 +56,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     revisado: {
       "src/web/Inicio.tsx": "a75e382b5b7c",
       "src/web/Menu.tsx": "ead98a2b9e44",
-      "src/web/Cabecera.tsx": "00e8895a299f",
+      "src/web/Cabecera.tsx": "09a3d8cf89cd",
     },
   },
   {

@@ -100,6 +100,7 @@ function CabeceraComun({
         />
       }
       avisos={SIN_AVISOS}
+      modoOscuro
       persona={{ nombre: me.name, detalle: papel(me) }}
     />
   );

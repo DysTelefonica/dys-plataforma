@@ -1,7 +1,12 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { adaptadorAnexosFs, type PuertoAlmacenAnexos } from "@dys/almacen-ficheros";
-import { exigirEscrituraPermitida, exigirMismoOrigen, registrarAcceso } from "@dys/identidad";
+import {
+  esApi,
+  exigirEscrituraPermitida,
+  exigirMismoOrigen,
+  registrarAcceso,
+} from "@dys/identidad";
 import {
   createFastifyLogger,
   createLogger,
@@ -105,6 +110,15 @@ export async function buildApp(
         : config.trustProxy,
   });
 
+  const web = webRoot && existsSync(join(webRoot, "index.html")) ? webRoot : undefined;
+  app.addHook("onRoute", ({ url, method }) => {
+    if (url === "/api" || url.startsWith("/api/")) return;
+    const metodos = [method].flat();
+    const lectura = metodos.every((m) => m === "GET" || m === "HEAD");
+    if (lectura && (url === "/descargas/*" || (web && url === "/*"))) return;
+    throw new Error(`Ruta fuera de /api, sin control de acceso: ${metodos.join(",")} ${url}`);
+  });
+
   // Fuera del tablero (el token, por ejemplo) un cuerpo demasiado grande también es 413 y sin detalles de Fastify.
   app.setErrorHandler((error, _request, reply) => {
     if ((error as { code?: string }).code === "FST_ERR_CTP_BODY_TOO_LARGE") {
@@ -157,7 +171,14 @@ export async function buildApp(
     return exigirEscrituraPermitida(request, reply);
   });
 
-  app.get("/api/healthz", async (): Promise<Health> => ({ status: "ok", commit: config.commit }));
+  app.get(
+    "/api/healthz",
+    async (): Promise<Health> => ({
+      status: "ok",
+      commit: config.commit,
+      ...(config.despliegue ? { despliegue: config.despliegue } : {}),
+    }),
+  );
   registrarMe(app, config.aplicaciones, config.datosRealesPermitidos);
   registrarOrdenes(app, config.aplicaciones, [...catalogos.keys()]);
   entradaMaquina.registrarRutas();
@@ -175,10 +196,10 @@ export async function buildApp(
   // Público y sin sesión: no es de la API, así que el acceso de arriba no lo toca.
   registrarDescargas(app, carpetaDescargas);
 
-  if (webRoot && existsSync(join(webRoot, "index.html"))) {
-    await app.register(fastifyStatic, { root: webRoot });
+  if (web) {
+    await app.register(fastifyStatic, { root: web });
     app.setNotFoundHandler((request, reply) => {
-      if (request.method === "GET" && !request.url.startsWith("/api/")) {
+      if (request.method === "GET" && !esApi(request)) {
         return reply.sendFile("index.html");
       }
       return reply.code(404).send({ error: "Not Found" });

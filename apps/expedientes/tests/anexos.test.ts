@@ -504,6 +504,23 @@ describe("añadir (RegistrarAnexo)", () => {
     expect(await ficheros(EXP)).toEqual([]);
   });
 
+  it("si falla la confirmación y además falla el borrado del huérfano, el log no incluye el nombre del fichero (5.10-D106)", async () => {
+    await sql`CREATE OR REPLACE FUNCTION expedientes_legacy.anx_fallo() RETURNS trigger
+      LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'fallo al confirmar'; END $$`.execute(bd.db);
+    await sql`CREATE CONSTRAINT TRIGGER anx_fallo AFTER INSERT ON expedientes_legacy.tbexpedientesanexos
+      DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION expedientes_legacy.anx_fallo()`.execute(
+      bd.db,
+    );
+    fallo.borrar = true;
+    const res = await subir(EXP, "confidencial.pdf");
+    expect(res.statusCode).toBe(500);
+    const e = eventos(stderr).find((x) => x.event?.code === "anexos.fichero_huerfano");
+    expect(e?.log.level).toBe("ERROR");
+    expect(e?.details).toMatchObject({ expediente: EXP });
+    expect(e?.details?.fichero).toBeUndefined();
+    expect(JSON.stringify(e)).not.toContain("confidencial.pdf");
+  });
+
   it("dos filas que solo difieren en NFC/NFD: abrir y eliminar una no toca el fichero de la otra", async () => {
     const nfd = "cafe\u0301.pdf";
     const nfc = "caf\u00e9.pdf";
@@ -646,6 +663,15 @@ describe("añadir (RegistrarAnexo)", () => {
     expect(await filas(EXP)).toEqual([]);
     expect(await ficheros(EXP)).toEqual([]);
   });
+  it("el parser application/octet-stream de anexos no se filtra a otras rutas (5.9)", async () => {
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/expedientes",
+      headers: { ...cookie, "content-type": "application/octet-stream" },
+      payload: Buffer.from("no-es-json"),
+    });
+    expect(res.statusCode).toBe(415);
+  });
 });
 
 describe("listar", () => {
@@ -783,7 +809,7 @@ describe("eliminar (EliminarAnexo)", () => {
     expect(await filas(EXP)).toEqual([]);
   });
 
-  it("si el fichero no se puede borrar tras confirmar, 200, la fila se va y el huérfano queda en el log con su clave", async () => {
+  it("si el fichero no se puede borrar tras confirmar, 200, la fila se va y el huérfano queda en el log sin nombre de fichero (5.10-D106)", async () => {
     const id = await sembrarAnexo(EXP, "Informe año.pdf");
     fallo.borrar = true;
     const res = await borrar(EXP, id);
@@ -793,7 +819,9 @@ describe("eliminar (EliminarAnexo)", () => {
     expect(await ultimoCambio()).toHaveLength(1);
     const e = eventos(stderr).find((x) => x.event?.code === "anexos.fichero_huerfano");
     expect(e?.log.level).toBe("ERROR");
-    expect(e?.details).toMatchObject({ fichero: "ANEXOS/09511/Informe año.pdf" });
+    expect(e?.details).toMatchObject({ documento: id, expediente: EXP });
+    expect(e?.details?.fichero).toBeUndefined();
+    expect(JSON.stringify(e)).not.toContain("Informe año.pdf");
     const auditoria = eventos(stdout.concat(stderr)).find(
       (x) => x.event?.action === "anexo.delete" && x.event?.outcome === "failure",
     );
@@ -849,8 +877,9 @@ describe("permisos y suplantación", () => {
 
   it("sin sesión 401 al añadir y al eliminar", async () => {
     const id = await sembrarAnexo(EXP, "a.pdf");
-    expect((await subir(EXP, "b.pdf", "x", {})).statusCode).toBe(401);
-    expect((await borrar(EXP, id, {})).statusCode).toBe(401);
+    const origen = { "sec-fetch-site": "same-origin" };
+    expect((await subir(EXP, "b.pdf", "x", origen)).statusCode).toBe(401);
+    expect((await borrar(EXP, id, origen)).statusCode).toBe(401);
     expect(await filas(EXP)).toHaveLength(1);
   });
 

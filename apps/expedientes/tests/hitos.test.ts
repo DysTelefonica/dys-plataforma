@@ -531,11 +531,13 @@ describe("muchos hitos y longitud de descripción", () => {
 
 describe("permisos y suplantación", () => {
   it("sin sesión: 401", async () => {
+    const headers = { "sec-fetch-site": "same-origin" };
     expect(
-      (await app.inject({ method: "POST", url: urlHitos(EXP), payload: HITO })).statusCode,
+      (await app.inject({ method: "POST", url: urlHitos(EXP), headers, payload: HITO })).statusCode,
     ).toBe(401);
     expect(
-      (await app.inject({ method: "DELETE", url: `${urlHitos(EXP)}/2026-03-05` })).statusCode,
+      (await app.inject({ method: "DELETE", url: `${urlHitos(EXP)}/2026-03-05`, headers }))
+        .statusCode,
     ).toBe(401);
   });
 

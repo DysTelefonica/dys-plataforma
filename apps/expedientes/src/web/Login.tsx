@@ -1,3 +1,4 @@
+import { SelectorTema } from "@dys/ui/SelectorTema";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { ApiError, iniciarSesion } from "./api";
@@ -5,7 +6,7 @@ import { Icon } from "./Icon";
 
 function mensaje(error: unknown): string {
   if (error instanceof ApiError && error.status === 401) return error.message;
-  return "No se ha podido iniciar sesión. Inténtalo de nuevo.";
+  return "No se ha podido iniciar sesión. Inténtelo de nuevo.";
 }
 
 export function Login() {
@@ -25,11 +26,14 @@ export function Login() {
   return (
     <main className="login">
       <form className="card login-card" onSubmit={enviar}>
-        <div className="brand login-brand">
-          <span className="logo">
-            <Icon nombre="file" />
-          </span>
-          <span>Expedientes</span>
+        <div className="login-cab">
+          <div className="brand login-brand">
+            <span className="logo">
+              <Icon nombre="file" />
+            </span>
+            <span>Expedientes</span>
+          </div>
+          <SelectorTema variante="superficie" />
         </div>
         <h1>Iniciar sesión</h1>
         <div className="fld">
