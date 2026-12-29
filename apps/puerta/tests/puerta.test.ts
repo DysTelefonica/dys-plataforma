@@ -527,7 +527,7 @@ describe("la pregunta del menú no cuenta como entrada", () => {
       .filter((r) => r.url === "/api/interno/pase")
       .map((r) => valores(r, "X-Puerta-Sin-Anotar"));
 
-  it.each(["/desarrollo/api/me", "/desarrollo/api/catalogos"])(
+  it.each(["/desarrollo/api/me", "/desarrollo/api/catalogos", "/desarrollo/api/confirmaciones"])(
     "GET %s llega a la Lanzadera con «1», una sola vez, y la aplicación lo contesta igual",
     async (ruta) => {
       expect(await ir(ruta, [SESION])).toMatchObject({ estado: 200 });
@@ -538,15 +538,22 @@ describe("la pregunta del menú no cuenta como entrada", () => {
 
   it.each([
     ["con barra final", "GET", "/desarrollo/api/me/"],
+    ["confirmaciones con barra final", "GET", "/desarrollo/api/confirmaciones/"],
+    ["confirmación concreta", "GET", "/desarrollo/api/confirmaciones/1"],
     ["otra ruta que empieza igual", "GET", "/desarrollo/api/me2"],
     ["en mayúsculas", "GET", "/desarrollo/api/ME"],
     ["catálogos en mayúsculas", "GET", "/desarrollo/api/Catalogos"],
+    ["confirmaciones en mayúsculas", "GET", "/desarrollo/api/Confirmaciones"],
     ["con consulta", "GET", "/desarrollo/api/me?x=1"],
+    ["confirmaciones con consulta", "GET", "/desarrollo/api/confirmaciones?x=1"],
     ["con consulta vacía", "GET", "/desarrollo/api/catalogos?"],
     ["HEAD", "HEAD", "/desarrollo/api/me"],
+    ["HEAD de confirmaciones", "HEAD", "/desarrollo/api/confirmaciones"],
     ["POST", "POST", "/desarrollo/api/me"],
     ["POST de catálogos", "POST", "/desarrollo/api/catalogos"],
+    ["POST de confirmaciones", "POST", "/desarrollo/api/confirmaciones"],
     ["otra aplicación", "GET", "/otra/api/me"],
+    ["confirmaciones en otra aplicación", "GET", "/otra/api/confirmaciones"],
     ["el principio de servicios comunes", "GET", "/desarrollo/"],
   ])("%s no se marca", async (_caso, metodo, ruta) => {
     await ir(ruta, [SESION], metodo);

@@ -47,6 +47,10 @@ const DATOS: Record<string, string[]> = {
     `INSERT INTO desarrollo.catalogo_respuestas_quitadas (aplicacion, usuario_id, funcion_id, decision, comentario, version, respondida_en, quitada_en)
       VALUES ('alfa', '42', 'AA-002', 'nose', 'Un comentario', 'v1', now(), now())`,
   ],
+  "0011_confirmaciones_pendientes": [
+    `INSERT INTO desarrollo.confirmaciones_pendientes (usuario_id, token_id, token_nombre, orden, tarea_id, datos, texto, estado, creado_en, caduca_en)
+      VALUES ('42', 7, 'PC de casa', 'recolocar-a-resolucion', 1, '{"de":"rechazada","a":"aprobada"}'::jsonb, 'Mover la tarea DES-0001 («Un título») de «Rechazadas» a «Aprobadas» sin ficha de prueba, mediante su asistente «PC de casa».', 'pendiente', now(), now() + interval '30 minutes')`,
+  ],
 };
 
 describe("al actualizar", () => {

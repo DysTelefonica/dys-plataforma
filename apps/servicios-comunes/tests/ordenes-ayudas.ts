@@ -17,6 +17,14 @@ export const EXCEPCIONES: Record<string, string> = {
   "GET /api/me":
     "Dice quién es la persona y qué aplicaciones ve: el programa lo pregunta por su cuenta, no es una orden.",
   "GET /api/ordenes": "Es la propia declaración de las órdenes.",
+  "GET /api/confirmaciones":
+    "Lista las confirmaciones pendientes para la campana web de la Lanzadera: solo sesión web en nombre propio.",
+  "GET /api/confirmaciones/:id":
+    "Consulta el estado de una confirmación pendiente tras un 202: el programa la consulta por su cuenta.",
+  "POST /api/confirmaciones/:id/confirmar":
+    "Confirma una operación delicada desde la sesión web de la persona: nunca se ofrece como orden de CLI.",
+  "POST /api/confirmaciones/:id/rechazar":
+    "Rechaza una operación delicada desde la sesión web de la persona: nunca se ofrece como orden de CLI.",
 };
 
 /** Rutas que cubren varias órdenes a propósito, y cuántas: el movimiento libre pide una parte u otra según la columna. */

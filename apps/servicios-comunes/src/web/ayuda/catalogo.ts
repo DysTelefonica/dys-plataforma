@@ -347,7 +347,7 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "src/web/panel.tsx": "feb05c2640c9",
       "src/web/permisos.ts": "c5a63a6a494f",
       "src/shared/tablero.ts": "b9e4ff73488f",
-      "src/server/rutas-tareas.ts": "bb3c468b55e0",
+      "src/server/rutas-tareas.ts": "f767f8050c25",
     },
   },
   {
@@ -478,7 +478,7 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "src/web/pasos.ts": "900b06932f58",
       "src/web/permisos.ts": "c5a63a6a494f",
       "src/shared/pasos.ts": "a1c4377717e1",
-      "src/server/rutas-tareas.ts": "bb3c468b55e0",
+      "src/server/rutas-tareas.ts": "f767f8050c25",
     },
   },
   {
@@ -551,7 +551,7 @@ export const ARTICULOS_DESARROLLO: readonly ArticuloAyuda<RolDesarrollo>[] = [
       "src/web/pasos.ts": "900b06932f58",
       "src/web/permisos.ts": "c5a63a6a494f",
       "src/shared/tablero.ts": "b9e4ff73488f",
-      "src/server/rutas-tareas.ts": "bb3c468b55e0",
+      "src/server/rutas-tareas.ts": "f767f8050c25",
     },
   },
   {

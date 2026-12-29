@@ -17,14 +17,21 @@ import {
   personasTareaSchema,
   planificarSchema,
   quitarVinculoSchema,
+  RESULTADOS_FICHA,
+  type ResultadoFicha,
   recolocarSchema,
   repositorioSchema,
   vincularSchema,
 } from "../shared/tablero.js";
+import {
+  crearConfirmacion,
+  type DatosEnviarFicha,
+  type DatosRecolocarResolucion,
+} from "./confirmaciones.js";
 import type { Database } from "./db.js";
 import { responderError } from "./errores.js";
 import { diaMadrid } from "./fechas.js";
-import { actorDeMaquina, actorDePersona } from "./reglas.js";
+import { type Actor, actorDeMaquina, actorDePersona } from "./reglas.js";
 import { registrarInforme } from "./rutas-informe.js";
 import { registrarPantallazos } from "./rutas-pantallazos.js";
 import {
@@ -41,6 +48,7 @@ import {
   exigirEdicion,
   exigirFicha,
   exigirGlobal,
+  type FilaTarea,
   listar,
   NO_EXISTE,
   parsear,
@@ -158,6 +166,172 @@ function exigirPaso(via: Via, de: Columna, a: Columna): Paso {
     );
   }
   return paso;
+}
+
+const etiquetaColumna = (c: Columna) => `«${ETIQUETA_COLUMNA[c]}»`;
+
+function comprobarRecolocar(
+  tarea: Pick<FilaTarea, "columna">,
+  cuerpo: { de: Columna; a: Columna },
+): void {
+  if (tarea.columna !== cuerpo.de) {
+    throw new Rechazo(
+      409,
+      `La tarea ya no está en ${etiquetaColumna(cuerpo.de)}: está en ${etiquetaColumna(tarea.columna)}.`,
+    );
+  }
+  if (tarea.columna === cuerpo.a) {
+    throw new Rechazo(409, `La tarea ya está en ${etiquetaColumna(cuerpo.a)}.`);
+  }
+}
+
+/** Aplica el movimiento libre dentro de una transacción con la fila de la tarea bloqueada. */
+export async function aplicarRecolocar(
+  trx: Trx,
+  id: number,
+  actor: Actor,
+  tarea: FilaTarea,
+  cuerpo: { de: Columna; a: Columna; motivo?: string },
+  momento: Date,
+  direccion: string | undefined,
+  version: string | null,
+): Promise<{ avisos: string[]; auditoria: Record<string, string | number | boolean> }> {
+  const destino = cuerpo.a;
+  comprobarRecolocar(tarea, cuerpo);
+  const avisos: string[] = [];
+  const ultima = await rondaActual(trx, id);
+  let ronda = rondaAbierta(ultima) ? ultima : undefined;
+  if (COLUMNAS_CON_VINCULOS.includes(destino) && !ronda) {
+    const numero = (ultima?.numero ?? 0) + 1;
+    await trx.insertInto("desarrollo.rondas").values({ tarea_id: id, numero }).execute();
+    ronda = await rondaActual(trx, id);
+  }
+  const numeroRonda = COLUMNAS_CON_VINCULOS.includes(destino) ? ronda?.numero : undefined;
+
+  if (destino === "planificada" && tarea.fecha_prevista === null) avisos.push(AVISO.fecha);
+  if (destino === "desarrollo" && numeroRonda !== undefined) {
+    if ((await contarVinculos(trx, id, numeroRonda, "issue")) === 0) avisos.push(AVISO.issue);
+  }
+  if (destino === "prueba" && numeroRonda !== undefined) {
+    if ((await contarPrs(trx, id, numeroRonda)) === 0) avisos.push(AVISO.pr);
+    if (!direccion) avisos.push(AVISO.sinDireccion);
+    else if (!version) avisos.push(AVISO.sinVersion);
+  }
+  const sinFicha = destino === "aprobada" && ultima?.ficha_resultado !== "aprobada";
+  if (sinFicha) avisos.push(AVISO.fichaAprobada);
+  if (destino === "rechazada" && (!ultima || ultima.ficha_resultado === null)) {
+    avisos.push(AVISO.ficha);
+  }
+
+  const cambios: { columna: Columna; fecha_realizacion?: string } = { columna: destino };
+  if (destino === "prueba") {
+    cambios.fecha_realizacion = tarea.fecha_realizacion ?? diaMadrid(momento);
+    // También si no se pudo leer: la de una entrada anterior no es la que se va a probar ahora.
+    await trx
+      .updateTable("desarrollo.rondas")
+      .set({ version_desplegada: version })
+      .where("tarea_id", "=", id)
+      .where("numero", "=", numeroRonda as number)
+      .execute();
+  }
+  // Al sacarla de desarrollo y prueba, la ronda abierta se cierra sin ficha y conserva todo lo suyo.
+  if (!COLUMNAS_CON_VINCULOS.includes(destino) && ronda) {
+    await trx
+      .updateTable("desarrollo.rondas")
+      .set({
+        cerrada_en: momento,
+        cerrada_motivo: `Cerrada al mover la tarea a ${etiquetaColumna(destino)}.${cuerpo.motivo ? ` Motivo: ${cuerpo.motivo}` : ""}`,
+      })
+      .where("tarea_id", "=", id)
+      .where("numero", "=", ronda.numero)
+      .execute();
+  }
+  await tocar(trx, id, momento, cambios);
+  await anotar(trx, id, actor, momento, {
+    tipo: "recolocar",
+    de: tarea.columna,
+    a: destino,
+    ...(numeroRonda !== undefined && { ronda: numeroRonda }),
+    texto: [
+      ...(sinFicha ? ["Aprobada por administración, sin ficha."] : []),
+      ...(avisos.length > 0 ? [`Avisos: ${avisos.join(" ")}`] : []),
+      ...(cuerpo.motivo ? [`Motivo: ${cuerpo.motivo}`] : []),
+    ].join(" "),
+  });
+  return { avisos, auditoria: { de: tarea.columna, a: destino, avisos: avisos.length } };
+}
+
+async function comprobarFicha(
+  trx: Trx,
+  id: number,
+  actor: Actor,
+  tarea: FilaTarea,
+  cuerpo: DatosEnviarFicha,
+) {
+  // Con la fila bloqueada: la tarea y la persona pueden haber cambiado desde la primera comprobación.
+  exigirFicha(actor, tarea);
+  exigirPaso("ficha", tarea.columna, cuerpo.resultado);
+  if (cuerpo.resultado === "rechazada" && !cuerpo.mal) {
+    throw new Rechazo(422, "Indica qué está mal para rechazar la tarea.");
+  }
+  const ronda = await rondaActual(trx, id);
+  // Quien prueba decide sobre la ronda que tenía delante, no sobre otra que haya empezado después.
+  if (ronda && ronda.numero !== cuerpo.ronda) {
+    throw new Rechazo(
+      409,
+      `La ficha es de la ronda ${cuerpo.ronda} y la tarea está ahora en la ronda ${ronda.numero}.`,
+    );
+  }
+  if (!ronda || ronda.ficha_resultado !== null) {
+    throw new Rechazo(409, "La ronda ya tiene su ficha de prueba.");
+  }
+  if (ronda.cerrada_en !== null) {
+    throw new Rechazo(409, "La ronda está cerrada: ya no admite ficha de prueba.");
+  }
+  // Antes de guardar nada: aprobar exige una PR vigente en la ronda que se prueba (también a la administración).
+  if (cuerpo.resultado === "aprobada" && (await contarPrs(trx, id, ronda.numero)) === 0) {
+    throw new Rechazo(422, SIN_PR_PARA_APROBAR);
+  }
+  return ronda;
+}
+
+/** Aplica la ficha de prueba dentro de una transacción con la fila de la tarea bloqueada. */
+export async function aplicarFicha(
+  trx: Trx,
+  id: number,
+  actor: Actor,
+  tarea: FilaTarea,
+  cuerpo: DatosEnviarFicha,
+  momento: Date,
+  version: string | null,
+): Promise<Record<string, string | number | boolean>> {
+  const ronda = await comprobarFicha(trx, id, actor, tarea, cuerpo);
+  await trx
+    .updateTable("desarrollo.rondas")
+    .set({
+      ficha_resultado: cuerpo.resultado,
+      ficha_probado: cuerpo.probado,
+      ficha_mal: cuerpo.mal ?? "",
+      ficha_version: version,
+      ficha_autor: actor.nombre,
+      ficha_en: momento,
+    })
+    .where("tarea_id", "=", id)
+    .where("numero", "=", ronda.numero)
+    .execute();
+  await tocar(trx, id, momento, { columna: cuerpo.resultado });
+  await anotar(trx, id, actor, momento, {
+    tipo: "ficha",
+    de: tarea.columna,
+    a: cuerpo.resultado,
+    ronda: ronda.numero,
+  });
+  return {
+    de: tarea.columna,
+    a: cuerpo.resultado,
+    ronda: ronda.numero,
+    version_cambiada: version !== null && version !== ronda.version_desplegada,
+  };
 }
 
 export async function registrarTablero(t: Tablero): Promise<void> {
@@ -682,157 +856,95 @@ export async function registrarTablero(t: Tablero): Promise<void> {
      * normal, se avisa de lo que falta. Desarrollo y prueba siempre tienen una ronda abierta (se abre una si no la hay) y
      * al salir de ellas la ronda se cierra sin ficha; no se borra nada.
      */
-    sub.post("/api/tareas/:id/recolocar", { config: { maquina: false } }, async (request) => {
-      const { id, actor, tarea: previa } = await preparar(request, "recolocar");
-      const cuerpo = parsear(recolocarSchema, request.body);
-      const destino = cuerpo.a;
-      const direccion =
-        destino === "prueba"
-          ? t.aplicaciones.find((x) => x.clave === previa.aplicacion)?.healthz
-          : undefined;
-      const version = direccion ? await t.leerVersion(direccion) : null;
-      const avisos: string[] = [];
-      const detalle = await escribir(
-        t,
-        request,
-        id,
-        "tarea.recolocar",
-        async (trx, tarea, momento) => {
-          const etiqueta = (c: Columna) => `«${ETIQUETA_COLUMNA[c]}»`;
-          if (tarea.columna !== cuerpo.de) {
-            throw new Rechazo(
-              409,
-              `La tarea ya no está en ${etiqueta(cuerpo.de)}: está en ${etiqueta(tarea.columna)}.`,
+    sub.post(
+      "/api/tareas/:id/recolocar",
+      { config: { maquina: false } },
+      async (request, reply) => {
+        const { id, actor, tarea: previa } = await preparar(request, "recolocar");
+        const cuerpo = parsear(recolocarSchema, request.body);
+        const destino = cuerpo.a;
+        const token = request.identidad?.token;
+        if (token && (RESULTADOS_FICHA as readonly string[]).includes(destino)) {
+          const datos: DatosRecolocarResolucion = {
+            de: cuerpo.de,
+            a: destino as ResultadoFicha,
+            ...(cuerpo.motivo !== undefined && { motivo: cuerpo.motivo }),
+          };
+          return crearConfirmacion(
+            t,
+            request,
+            reply,
+            id,
+            token,
+            { orden: "recolocar-a-resolucion", datos },
+            async (_trx, tarea) => {
+              comprobarRecolocar(tarea, datos);
+            },
+          );
+        }
+        const direccion =
+          destino === "prueba"
+            ? t.aplicaciones.find((x) => x.clave === previa.aplicacion)?.healthz
+            : undefined;
+        const version = direccion ? await t.leerVersion(direccion) : null;
+        let avisos: string[] = [];
+        const detalle = await escribir(
+          t,
+          request,
+          id,
+          "tarea.recolocar",
+          async (trx, tarea, momento) => {
+            const resultado = await aplicarRecolocar(
+              trx,
+              id,
+              actor,
+              tarea,
+              cuerpo,
+              momento,
+              direccion,
+              version,
             );
-          }
-          if (tarea.columna === destino) {
-            throw new Rechazo(409, `La tarea ya está en ${etiqueta(destino)}.`);
-          }
-          const ultima = await rondaActual(trx, id);
-          let ronda = rondaAbierta(ultima) ? ultima : undefined;
-          if (COLUMNAS_CON_VINCULOS.includes(destino) && !ronda) {
-            const numero = (ultima?.numero ?? 0) + 1;
-            await trx.insertInto("desarrollo.rondas").values({ tarea_id: id, numero }).execute();
-            ronda = await rondaActual(trx, id);
-          }
-          const numeroRonda = COLUMNAS_CON_VINCULOS.includes(destino) ? ronda?.numero : undefined;
-
-          if (destino === "planificada" && tarea.fecha_prevista === null) avisos.push(AVISO.fecha);
-          if (destino === "desarrollo" && numeroRonda !== undefined) {
-            if ((await contarVinculos(trx, id, numeroRonda, "issue")) === 0)
-              avisos.push(AVISO.issue);
-          }
-          if (destino === "prueba" && numeroRonda !== undefined) {
-            if ((await contarPrs(trx, id, numeroRonda)) === 0) avisos.push(AVISO.pr);
-            if (!direccion) avisos.push(AVISO.sinDireccion);
-            else if (!version) avisos.push(AVISO.sinVersion);
-          }
-          const sinFicha = destino === "aprobada" && ultima?.ficha_resultado !== "aprobada";
-          if (sinFicha) avisos.push(AVISO.fichaAprobada);
-          if (destino === "rechazada" && (!ultima || ultima.ficha_resultado === null)) {
-            avisos.push(AVISO.ficha);
-          }
-
-          const cambios: { columna: Columna; fecha_realizacion?: string } = { columna: destino };
-          if (destino === "prueba") {
-            cambios.fecha_realizacion = tarea.fecha_realizacion ?? diaMadrid(momento);
-            // También si no se pudo leer: la de una entrada anterior no es la que se va a probar ahora.
-            await trx
-              .updateTable("desarrollo.rondas")
-              .set({ version_desplegada: version })
-              .where("tarea_id", "=", id)
-              .where("numero", "=", numeroRonda as number)
-              .execute();
-          }
-          // Al sacarla de desarrollo y prueba, la ronda abierta se cierra sin ficha y conserva todo lo suyo.
-          if (!COLUMNAS_CON_VINCULOS.includes(destino) && ronda) {
-            await trx
-              .updateTable("desarrollo.rondas")
-              .set({
-                cerrada_en: momento,
-                cerrada_motivo: `Cerrada al mover la tarea a ${etiqueta(destino)}.${cuerpo.motivo ? ` Motivo: ${cuerpo.motivo}` : ""}`,
-              })
-              .where("tarea_id", "=", id)
-              .where("numero", "=", ronda.numero)
-              .execute();
-          }
-          await tocar(trx, id, momento, cambios);
-          await anotar(trx, id, actor, momento, {
-            tipo: "recolocar",
-            de: tarea.columna,
-            a: destino,
-            ...(numeroRonda !== undefined && { ronda: numeroRonda }),
-            texto: [
-              ...(sinFicha ? ["Aprobada por administración, sin ficha."] : []),
-              ...(avisos.length > 0 ? [`Avisos: ${avisos.join(" ")}`] : []),
-              ...(cuerpo.motivo ? [`Motivo: ${cuerpo.motivo}`] : []),
-            ].join(" "),
-          });
-          return { de: tarea.columna, a: destino, avisos: avisos.length };
-        },
-      );
-      return { ...detalle, avisos };
-    });
+            avisos = resultado.avisos;
+            return resultado.auditoria;
+          },
+        );
+        return { ...detalle, avisos };
+      },
+    );
 
     // Solo personas: la ruta no admite máquinas y, aparte, el papel de una máquina nunca lo permite.
-    sub.post(RUTA_FICHA, { config: { maquina: false } }, async (request) => {
+    sub.post(RUTA_FICHA, { config: { maquina: false } }, async (request, reply) => {
       const { id, actor, tarea: previa } = await preparar(request, "enviarFicha");
       const cuerpo = parsear(fichaSchema, request.body);
       exigirPaso("ficha", previa.columna, cuerpo.resultado);
       if (cuerpo.resultado === "rechazada" && !cuerpo.mal) {
         throw new Rechazo(422, "Indica qué está mal para rechazar la tarea.");
       }
+      const token = request.identidad?.token;
+      if (token) {
+        const datos: DatosEnviarFicha = {
+          ronda: cuerpo.ronda,
+          resultado: cuerpo.resultado,
+          probado: cuerpo.probado,
+          ...(cuerpo.mal !== undefined && { mal: cuerpo.mal }),
+        };
+        return crearConfirmacion(
+          t,
+          request,
+          reply,
+          id,
+          token,
+          { orden: "enviar-ficha", datos },
+          async (trx, tarea) => {
+            await comprobarFicha(trx, id, actor, tarea, datos);
+          },
+        );
+      }
       const direccion = t.aplicaciones.find((a) => a.clave === previa.aplicacion)?.healthz;
       const version = direccion ? await t.leerVersion(direccion) : null;
-      return escribir(t, request, id, "tarea.ficha", async (trx, tarea, momento) => {
-        // Con la fila bloqueada: la tarea y la persona pueden haber cambiado desde la primera comprobación.
-        exigirFicha(actor, tarea);
-        exigirPaso("ficha", tarea.columna, cuerpo.resultado);
-        const ronda = await rondaActual(trx, id);
-        // Quien prueba decide sobre la ronda que tenía delante, no sobre otra que haya empezado después.
-        if (ronda && ronda.numero !== cuerpo.ronda) {
-          throw new Rechazo(
-            409,
-            `La ficha es de la ronda ${cuerpo.ronda} y la tarea está ahora en la ronda ${ronda.numero}.`,
-          );
-        }
-        if (!ronda || ronda.ficha_resultado !== null) {
-          throw new Rechazo(409, "La ronda ya tiene su ficha de prueba.");
-        }
-        if (ronda.cerrada_en !== null) {
-          throw new Rechazo(409, "La ronda está cerrada: ya no admite ficha de prueba.");
-        }
-        // Antes de guardar nada: aprobar exige una PR vigente en la ronda que se prueba (también a la administración).
-        if (cuerpo.resultado === "aprobada" && (await contarPrs(trx, id, ronda.numero)) === 0) {
-          throw new Rechazo(422, SIN_PR_PARA_APROBAR);
-        }
-        await trx
-          .updateTable("desarrollo.rondas")
-          .set({
-            ficha_resultado: cuerpo.resultado,
-            ficha_probado: cuerpo.probado,
-            ficha_mal: cuerpo.mal ?? "",
-            ficha_version: version,
-            ficha_autor: actor.nombre,
-            ficha_en: momento,
-          })
-          .where("tarea_id", "=", id)
-          .where("numero", "=", ronda.numero)
-          .execute();
-        await tocar(trx, id, momento, { columna: cuerpo.resultado });
-        await anotar(trx, id, actor, momento, {
-          tipo: "ficha",
-          de: tarea.columna,
-          a: cuerpo.resultado,
-          ronda: ronda.numero,
-        });
-        return {
-          de: tarea.columna,
-          a: cuerpo.resultado,
-          ronda: ronda.numero,
-          version_cambiada: version !== null && version !== ronda.version_desplegada,
-        };
-      });
+      return escribir(t, request, id, "tarea.ficha", (trx, tarea, momento) =>
+        aplicarFicha(trx, id, actor, tarea, cuerpo, momento, version),
+      );
     });
 
     sub.post("/api/tareas/:id/comentarios", ABIERTA_A_MAQUINAS, async (request, reply) => {
