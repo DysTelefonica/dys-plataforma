@@ -4,8 +4,14 @@ Seguridad. La web cuelga de `/seguridad/`; la puerta quita el prefijo, así que 
 
 ## Cómo se entra
 
-Solo con el pase de la Lanzadera (aplicación `seguridad`): no hay inicio de sesión ni sesiones propias.
+Solo con el pase de la Lanzadera (aplicación `seguridad`): no hay inicio de sesión ni sesiones propias. En el armazón inicial el modo «Ver como» / «Actuar como» se rechaza hasta incorporar el registro de auditoría en PostgreSQL.
 
-## Estado
+## Comandos
 
-Carpeta inicial reservada para el desarrollo del primer MVP de solo lectura (servidor, interfaz, entrada por la Lanzadera, CI y UAT automática con Playwright), siguiendo el modelo común de `apps/expedientes` y `apps/no-conformidades`.
+Desde la raíz del monorepo:
+
+- Desarrollo: `pnpm --filter seguridad-web dev`
+- Comprobaciones: `pnpm --filter seguridad-web check` y `pnpm --filter seguridad-web typecheck`
+- Pruebas unitarias e integración: `pnpm --filter seguridad-web test`
+- Compilación: `pnpm --filter seguridad-web build`
+- Pruebas UAT con Playwright: `pnpm --filter seguridad-web uat`
