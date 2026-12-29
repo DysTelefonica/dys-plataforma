@@ -1,0 +1,34 @@
+[
+  {
+    "id": "FB01",
+    "area": "Biblioteca de riesgos",
+    "audiencia": "usuario",
+    "titulo": "Consulta y filtrado de la biblioteca para Calidad y bloqueo para Técnico",
+    "criterio": "DADA una persona de Calidad en /biblioteca, CUANDO consulta y filtra el catálogo, ENTONCES visualiza los riesgos maestros; y si accede un perfil Técnico, ENTONCES recibe un mensaje claro de acceso restringido.",
+    "ref": "src/web/BibliotecaRiesgos.tsx, src/web/App.tsx"
+  },
+  {
+    "id": "FB02",
+    "area": "Ficha de riesgo",
+    "audiencia": "usuario",
+    "titulo": "Ficha completa del riesgo en solo lectura",
+    "criterio": "DADO un riesgo en /gestiones/1/riesgos/3, CUANDO se abre su ficha completa, ENTONCES muestra valoración, planes con acciones, materializaciones con NC vinculada, anexos e histórico de estados.",
+    "ref": "src/web/FichaRiesgo.tsx"
+  },
+  {
+    "id": "FB03",
+    "area": "Anexos",
+    "audiencia": "usuario",
+    "titulo": "Listado de anexos con distintivos de evidencia y filtro por ámbito",
+    "criterio": "DADA una gestión en /gestiones/1/anexos, CUANDO se consulta el listado y se filtra por ámbito, ENTONCES se muestran los anexos con sus distintivos de Evidencia UTE y Evidencia suministrador.",
+    "ref": "src/web/AnexosGestion.tsx"
+  },
+  {
+    "id": "FB04",
+    "area": "Control de cambios",
+    "audiencia": "usuario",
+    "titulo": "Historial de control de cambios entre ediciones",
+    "criterio": "DADA una gestión en /gestiones/1/cambios, CUANDO se accede al control de cambios, ENTONCES se muestran los registros de transición entre ediciones en modo de solo lectura.",
+    "ref": "src/web/CambiosGestion.tsx"
+  }
+]

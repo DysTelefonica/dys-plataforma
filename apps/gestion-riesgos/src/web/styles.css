@@ -952,6 +952,62 @@ a.tarjeta:hover {
   font-weight: 500;
 }
 
+/* Ficha de riesgo y filtros auxiliares */
+.ficha-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ficha-nav-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.ficha-nav-link:hover {
+  border-color: var(--pri);
+  color: var(--pri);
+}
+.planes-lista {
+  display: grid;
+  gap: 14px;
+}
+.plan-card {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--gr-bg-subtle);
+}
+.plan-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.check-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 14px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.check-inline input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--pri);
+}
+
 @media (max-width: 1100px) {
   .tarjetas {
     grid-template-columns: repeat(2, minmax(0, 1fr));
