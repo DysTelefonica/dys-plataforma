@@ -1,18 +1,53 @@
-import { useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "react-router";
-import { ErrorApi, fetchFichaRiesgo } from "./api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
+import type { Me } from "../shared/me";
+import { ErrorApi, eliminarRiesgo, fetchFichaRiesgo, fetchOpcionesRiesgo } from "./api";
+import { FormularioRiesgo, invalidarCachesRiesgo } from "./FormularioRiesgo";
 
-export function FichaRiesgo() {
+export function FichaRiesgo({ me }: { me: Me }) {
   const { id, riesgoId } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const queryClient = useQueryClient();
   const idProyecto = Number(id);
   const idRiesgo = Number(riesgoId);
   const valido =
     Number.isInteger(idProyecto) && idProyecto > 0 && Number.isInteger(idRiesgo) && idRiesgo > 0;
 
+  const estadoNav = location.state as { mensaje?: string } | null;
+  const [editando, setEditando] = useState(false);
+  const [confirmarEliminar, setConfirmarEliminar] = useState(false);
+  const [mensajeAccion, setMensajeAccion] = useState<string | null>(estadoNav?.mensaje ?? null);
+  const [errorAccion, setErrorAccion] = useState<string | null>(null);
+
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["ficha-riesgo", idProyecto, idRiesgo],
     queryFn: ({ signal }) => fetchFichaRiesgo(idProyecto, idRiesgo, signal),
     enabled: valido,
+  });
+
+  const { data: opciones } = useQuery({
+    queryKey: ["opciones-riesgo", idProyecto],
+    queryFn: ({ signal }) => fetchOpcionesRiesgo(idProyecto, signal),
+    enabled: valido,
+    retry: false,
+  });
+
+  const mutacionEliminar = useMutation({
+    mutationFn: () => eliminarRiesgo(idProyecto, idRiesgo),
+    onSuccess: () => {
+      invalidarCachesRiesgo(queryClient, idProyecto, idRiesgo);
+      void navigate(`/gestiones/${idProyecto}/arbol`, {
+        state: { mensaje: `Riesgo ${data?.riesgo.codigo ?? ""} eliminado correctamente.` },
+      });
+    },
+    onError: (err) => {
+      setConfirmarEliminar(false);
+      setErrorAccion(
+        err instanceof ErrorApi && err.texto ? err.texto : "No se ha podido eliminar el riesgo.",
+      );
+    },
   });
 
   if (!valido) {
@@ -58,6 +93,15 @@ export function FichaRiesgo() {
   const { proyecto, edicion, riesgo, planes, materializaciones, ncsVinculadas, anexos, historico } =
     data;
 
+  const puedeEditarRiesgo =
+    !me.suplantacion &&
+    !edicion.publicada &&
+    !proyecto.cerrado &&
+    Boolean(opciones?.puedeEditar) &&
+    opciones?.idEdicionActiva === edicion.idEdicion;
+  const puedeEliminarRiesgo =
+    puedeEditarRiesgo && Boolean(opciones?.riesgosEliminablesIds.includes(riesgo.idRiesgo));
+
   return (
     <div className="gestiones-page">
       <header className="page-head">
@@ -76,7 +120,12 @@ export function FichaRiesgo() {
           </h1>
           <p className="sub">
             {proyecto.proyecto} — {proyecto.nombreProyecto} · Edición {edicion.edicion} (
-            {edicion.publicada ? "Publicada · Solo lectura" : "Activa · Solo lectura"})
+            {edicion.publicada
+              ? "Publicada · Solo lectura"
+              : puedeEditarRiesgo
+                ? "Activa · Editable"
+                : "Activa · Solo lectura"}
+            )
           </p>
           <div className="det-badges">
             <span className={`gr-badge ${riesgo.retirado ? "warn" : "info"}`}>{riesgo.estado}</span>
@@ -85,6 +134,9 @@ export function FichaRiesgo() {
             )}
             {riesgo.esAlto && <span className="gr-badge warn">Riesgo alto / muy alto</span>}
             {riesgo.esPrincipal && <span className="gr-badge neu">Riesgo principal</span>}
+            {riesgo.riesgoPendienteRetipificacion && (
+              <span className="gr-badge warn">Pendiente de retipificación</span>
+            )}
             {riesgo.retiradoSinVisar && (
               <span className="gr-badge warn">Riesgo retirado sin visar</span>
             )}
@@ -94,6 +146,32 @@ export function FichaRiesgo() {
           </div>
         </div>
         <div className="page-actions">
+          {puedeEditarRiesgo && (
+            <button
+              type="button"
+              className="btn pri"
+              onClick={() => {
+                setMensajeAccion(null);
+                setErrorAccion(null);
+                setConfirmarEliminar(false);
+                setEditando((v) => !v);
+              }}
+            >
+              {editando ? "Ver ficha" : "Editar riesgo"}
+            </button>
+          )}
+          {puedeEliminarRiesgo && (
+            <button
+              type="button"
+              className="btn dng-outline"
+              onClick={() => {
+                setErrorAccion(null);
+                setConfirmarEliminar(true);
+              }}
+            >
+              Eliminar riesgo
+            </button>
+          )}
           <Link
             className="btn"
             to={`/gestiones/${proyecto.idProyecto}/arbol?edicion=${edicion.edicion}`}
@@ -111,6 +189,59 @@ export function FichaRiesgo() {
           </Link>
         </div>
       </header>
+
+      {mensajeAccion && (
+        <p className="note ok" role="status">
+          {mensajeAccion}
+        </p>
+      )}
+
+      {errorAccion && (
+        <p className="note red" role="alert">
+          <b>{errorAccion}</b>
+        </p>
+      )}
+
+      {confirmarEliminar && (
+        <div
+          className="confirm-box"
+          role="alertdialog"
+          aria-label="Confirmar eliminación de riesgo"
+        >
+          <p>
+            <b>¿Desea eliminar el riesgo {riesgo.codigo}?</b> Se eliminarán también sus planes,
+            acciones y anexos vinculados. Esta acción no se puede deshacer.
+          </p>
+          <div className="form-actions">
+            <button
+              type="button"
+              className="btn dng"
+              disabled={mutacionEliminar.isPending}
+              onClick={() => mutacionEliminar.mutate()}
+            >
+              {mutacionEliminar.isPending ? "Eliminando…" : "Confirmar eliminación"}
+            </button>
+            <button type="button" className="btn" onClick={() => setConfirmarEliminar(false)}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {editando && opciones && (
+        <section className="sec-box" aria-label="Editor de riesgo">
+          <FormularioRiesgo
+            idProyecto={idProyecto}
+            opciones={opciones}
+            riesgoExistente={riesgo}
+            onGuardado={(res) => {
+              setEditando(false);
+              setMensajeAccion(`Riesgo ${res.codigoRiesgo} actualizado correctamente.`);
+            }}
+            onCancelar={() => setEditando(false)}
+          />
+        </section>
+      )}
 
       <nav className="ficha-nav" aria-label="Apartados de la ficha del riesgo">
         <a className="ficha-nav-link" href="#identificacion">
