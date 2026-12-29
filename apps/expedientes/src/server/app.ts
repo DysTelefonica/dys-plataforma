@@ -107,10 +107,13 @@ export type AppOptions = {
   logger?: StructuredLogger;
   /** Cuotas por actor para operaciones costosas; por defecto `LIMITES_OPERACION_DEFECTO`. */
   limitesOperacion?: OpcionesLimitesOperacion;
+  /** Marca ISO del último despliegue de la imagen; sin definir en desarrollo local. */
+  despliegue?: string;
 };
 
 export async function buildApp({
   commit,
+  despliegue,
   db,
   sessionSecret,
   webRoot,
@@ -237,7 +240,14 @@ export async function buildApp({
     alResolver: (request) => setTraceUser(userContextFromIdentity(request.identidad)),
   });
 
-  app.get("/api/healthz", async (): Promise<Health> => ({ status: "ok", commit }));
+  app.get(
+    "/api/healthz",
+    async (): Promise<Health> => ({
+      status: "ok",
+      commit,
+      ...(despliegue ? { despliegue } : {}),
+    }),
+  );
   identidad.registrar(app);
   registrarLimitesOperacion(app, ahora, limitesOperacion);
   registrarMe(app, ahora, lanzadera !== undefined);

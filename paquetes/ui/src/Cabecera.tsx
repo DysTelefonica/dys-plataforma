@@ -1,5 +1,10 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Campana, type PropsCampana } from "./Campana";
+import {
+  consultarDespliegueCompartido,
+  formatearDespliegue,
+  type InfoDespliegue,
+} from "./despliegue";
 import { type Enlace, enlaceHtml } from "./enlace";
 import { TRAZOS_COMUNES, Trazo } from "./Icon";
 import { iniciales } from "./iniciales";
@@ -25,6 +30,8 @@ export type PropsCabecera = {
   acciones?: ReactNode;
   /** Si es `true`, muestra el selector de tema en la cabecera. Por defecto `false` (aplicaciones aún sin modo oscuro). */
   modoOscuro?: boolean;
+  /** Marca ISO del último despliegue; si se omite, se lee de `/api/healthz` en el navegador. */
+  despliegue?: string | null;
   avisos: PropsCampana;
   persona: { nombre: string; detalle: string };
   /** Sin esta función no hay botón de cambiar contraseña. */
@@ -47,6 +54,7 @@ export function Cabecera({
   centro,
   acciones,
   modoOscuro = false,
+  despliegue,
   avisos,
   persona,
   onCambiarContrasena,
@@ -54,8 +62,23 @@ export function Cabecera({
   saliendo = false,
   children,
 }: PropsCabecera) {
+  const [consultado, setConsultado] = useState<InfoDespliegue | null>(null);
+
+  useEffect(() => {
+    if (despliegue !== undefined) return;
+    let activo = true;
+    void consultarDespliegueCompartido().then((info) => {
+      if (activo) setConsultado(info);
+    });
+    return () => {
+      activo = false;
+    };
+  }, [despliegue]);
+
+  const infoDespliegue = despliegue !== undefined ? formatearDespliegue(despliegue) : consultado;
+
   return (
-    <header className="top">
+    <header className="top" data-despliegue={infoDespliegue?.iso}>
       <span className="top-marca">
         <LogoTelefonica decorativo />
       </span>
@@ -74,6 +97,12 @@ export function Cabecera({
         })}
       {centro}
       <span className="grow" />
+      {infoDespliegue && (
+        <span className="top-despliegue num" title={infoDespliegue.detalle}>
+          <span className="top-despliegue-etiq">Despliegue </span>
+          <time dateTime={infoDespliegue.iso}>{infoDespliegue.corto}</time>
+        </span>
+      )}
       {acciones}
       {modoOscuro && <SelectorTema />}
       <Campana {...avisos} />

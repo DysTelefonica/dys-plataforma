@@ -71,6 +71,8 @@ export type AppOptions = {
   plugins?: FastifyPluginAsync[];
   /** Registro estructurado de `@dys/registro`; por defecto, a la salida estándar y desactivado en las pruebas. Las pruebas del registro lo capturan con él. */
   logger?: StructuredLogger;
+  /** Marca ISO del último despliegue de la imagen; sin definir en desarrollo local. */
+  despliegue?: string;
 };
 
 /** Solo el id numérico de la cuenta: nunca correo ni nombre. Durante una suplantación, el sujeto y, aparte, el actor. */
@@ -85,6 +87,7 @@ function usuarioDeRegistro(identidad: Identidad): UserLogContext {
 
 export async function buildApp({
   commit,
+  despliegue,
   db,
   sessionSecret,
   webRoot,
@@ -164,7 +167,14 @@ export async function buildApp({
   // El control de suplantación va antes que cualquier ruta o plugin: sus hooks solo alcanzan lo registrado después.
   registrarControlSuplantacion(app, deps);
 
-  app.get("/api/healthz", async (): Promise<Health> => ({ status: "ok", commit }));
+  app.get(
+    "/api/healthz",
+    async (): Promise<Health> => ({
+      status: "ok",
+      commit,
+      ...(despliegue ? { despliegue } : {}),
+    }),
+  );
   // Los fallos por IP son los mismos para el login y para el uso de un enlace de acceso.
   const limite = crearLimiteIp();
   const bloqueo = crearBloqueoPorDireccion();

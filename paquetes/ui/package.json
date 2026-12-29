@@ -9,6 +9,7 @@
     "./comun.css": "./src/comun.css",
     "./servicios-comunes": "./src/servicios-comunes.ts",
     "./marco": "./src/marco.ts",
+    "./despliegue": "./src/despliegue.ts",
     "./Campana": "./src/Campana.tsx",
     "./Cabecera": "./src/Cabecera.tsx",
     "./LogoTelefonica": "./src/LogoTelefonica.tsx",

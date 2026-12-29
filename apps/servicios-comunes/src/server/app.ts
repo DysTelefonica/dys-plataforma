@@ -165,7 +165,14 @@ export async function buildApp(
     return exigirEscrituraPermitida(request, reply);
   });
 
-  app.get("/api/healthz", async (): Promise<Health> => ({ status: "ok", commit: config.commit }));
+  app.get(
+    "/api/healthz",
+    async (): Promise<Health> => ({
+      status: "ok",
+      commit: config.commit,
+      ...(config.despliegue ? { despliegue: config.despliegue } : {}),
+    }),
+  );
   registrarMe(app, config.aplicaciones, config.datosRealesPermitidos);
   registrarOrdenes(app, config.aplicaciones, [...catalogos.keys()]);
   entradaMaquina.registrarRutas();

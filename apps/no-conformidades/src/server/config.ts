@@ -17,6 +17,10 @@ const envSchema = z
     NODE_ENV: z.string().min(1).default("production"),
     PORT: z.coerce.number().int().min(1).max(65535).default(8000),
     APP_COMMIT: z.string().min(1).default("dev"),
+    APP_DESPLIEGUE: z
+      .string()
+      .optional()
+      .transform((valor) => valor?.trim() || undefined),
     /** Claves públicas de la Lanzadera (JWKS). El verificador del pase comprueba cada una al arrancar. */
     LANZADERA_JWKS: z
       .string()
@@ -65,6 +69,7 @@ export type Config = {
   nodeEnv: string;
   port: number;
   commit: string;
+  despliegue: string | undefined;
   /** Sin ellas, identidad simulada (solo development y test). */
   jwks: { keys: Record<string, unknown>[] } | undefined;
   /** Sin ella el servidor arranca igual, pero no hay búsqueda ni entra nadie viendo como otra persona. */
@@ -84,6 +89,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     nodeEnv: e.NODE_ENV,
     port: e.PORT,
     commit: e.APP_COMMIT,
+    despliegue: e.APP_DESPLIEGUE,
     jwks: e.LANZADERA_JWKS,
     databaseUrl: e.DATABASE_URL,
     raizAnexos: e.ANEXOS_FS_RAIZ,

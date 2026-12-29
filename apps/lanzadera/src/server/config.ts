@@ -172,6 +172,10 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   SESSION_SECRET: z.string().min(32),
   APP_COMMIT: z.string().min(1).default("dev"),
+  APP_DESPLIEGUE: z
+    .string()
+    .optional()
+    .transform((v) => v?.trim() || undefined),
   TRUST_PROXY: trustProxySchema,
   APLICACIONES_WEB: aplicacionesWebSchema,
   TOKENS_PERSONAS: tokensPersonasSchema,
@@ -197,6 +201,7 @@ export type Config = {
   databaseUrl: string;
   sessionSecret: string;
   commit: string;
+  despliegue: string | undefined;
   port: number;
   trustProxy: boolean | number | string[];
   /** Si la cookie de sesión lleva siempre el atributo `Secure`, incluso sin `TRUST_PROXY` ni HTTPS local. */
@@ -246,6 +251,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     databaseUrl: parsed.DATABASE_URL,
     sessionSecret: parsed.SESSION_SECRET,
     commit: parsed.APP_COMMIT,
+    despliegue: parsed.APP_DESPLIEGUE,
     port: parsed.PORT,
     trustProxy: parsed.TRUST_PROXY,
     cookieSegura,
