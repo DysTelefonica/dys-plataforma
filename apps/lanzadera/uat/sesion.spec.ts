@@ -141,7 +141,9 @@ caso("UAT-21", async ({ browser }) => {
   await entrar.click();
   await expect(correo).toBeFocused();
   expect(await correo.evaluate((e: HTMLInputElement) => e.validity.typeMismatch)).toBe(true);
-  await pagina.waitForTimeout(500);
+  await pagina.evaluate(
+    () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+  );
   expect(enviadas).toEqual([]);
   expect((await pagina.request.get("/api/me")).status()).toBe(401);
   expect(await cookieDeSesion(contexto)).toBeUndefined();
@@ -309,7 +311,9 @@ caso("UAT-24", async ({ browser }) => {
   await rellenar(yo.password, yo.password);
   await enviar();
   await expect(d.getByText("La contraseña nueva debe ser distinta de la actual.")).toBeVisible();
-  await pagina.waitForTimeout(500);
+  await pagina.evaluate(
+    () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+  );
   expect(enviadas).toEqual([]);
 
   // Lo que solo sabe el servidor: una contraseña fácil de adivinar y una actual equivocada.
