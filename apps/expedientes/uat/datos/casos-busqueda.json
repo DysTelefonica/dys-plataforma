@@ -541,6 +541,102 @@
     "ref": "00_EXPEDIENTES src/forms/Form_FormExpedientesGestion.cls:52-66 (EstablecerDatos: «Aún sin registrar», UltimoCambio.texto y la visibilidad) · src/classes/UltimoCambio.cls:48-87 (texto) · src/classes/Entorno.cls:293-308 y src/modules/constructor.bas:574-619 (la fila de la persona conectada, ORDER BY FechaCambio DESC) · src/modules/FUNCIONES UTILES.bas:189-216 (RegistrarUltimoCambio repone el texto) · odd/tasks/ultimo-cambio-lectura.md S1 (L1) · src/server/ultimo-cambio.ts (textoUltimoCambio) · src/server/busqueda.ts (GET /api/busqueda/ultimo-cambio) · src/web/Busqueda.tsx · tests/busqueda-ultimo-cambio.test.ts"
   },
   {
+    "id": "BU35",
+    "area": "Criterios de búsqueda",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El criterio «Nº Exp» filtra por el número de expediente elegido y al volver a «Todos» restaura la lista",
+    "criterio": "DADO una tramitadora en la búsqueda de expedientes, CUANDO elige un código en el desplegable «Nº Exp», ENTONCES solo aparecen los expedientes con ese código y desaparecen los demás; al volver a «Todos» se recupera el total inicial.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes y anota el total inicial.",
+      "En el desplegable «Nº Exp» elige «EXP-2026-0038».",
+      "Vuelve a elegir «Todos» en «Nº Exp»."
+    ],
+    "esperado": "Al elegir «EXP-2026-0038», la dirección refleja `codigo=EXP-2026-0038`, el total pasa a 1, aparece «EXP-2026-0038» y desaparece «EXP-2025-0004». Al volver a «Todos» desaparece el parámetro y se recupera el total inicial.",
+    "ref": "EXP-017 · src/web/BusquedaCriterios.tsx · src/server/busqueda.ts (condicionesDe: codigo)"
+  },
+  {
+    "id": "BU36",
+    "area": "Criterios de búsqueda",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El criterio «Comercial» filtra los expedientes por el comercial asignado",
+    "criterio": "DADO una tramitadora en la búsqueda de expedientes, CUANDO elige una persona en el desplegable «Comercial», ENTONCES la lista se acota a los expedientes con ese comercial y al volver a «Todos» se recupera el total inicial.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes y anota el total inicial.",
+      "En el desplegable «Comercial» elige la primera persona disponible.",
+      "Vuelve a elegir «Todos» en «Comercial»."
+    ],
+    "esperado": "La dirección refleja el parámetro `comercial`, el total baja por debajo del inicial manteniéndose mayor que cero y, al volver a «Todos», se recupera el total inicial.",
+    "ref": "EXP-019 · src/web/BusquedaCriterios.tsx · src/server/busqueda.ts (condicionesDe: comercial)"
+  },
+  {
+    "id": "BU37",
+    "area": "Criterios de búsqueda",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El criterio «Jefe de proyecto» filtra los expedientes por su jefe de proyecto",
+    "criterio": "DADO una tramitadora en la búsqueda de expedientes, CUANDO elige una persona en el desplegable «Jefe de proyecto», ENTONCES la lista se acota a los expedientes con ese jefe de proyecto y al volver a «Todos» se recupera el total inicial.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes y anota el total inicial.",
+      "En el desplegable «Jefe de proyecto» elige la primera persona disponible.",
+      "Vuelve a elegir «Todos» en «Jefe de proyecto»."
+    ],
+    "esperado": "La dirección refleja el parámetro `jp`, el total baja por debajo del inicial manteniéndose mayor que cero y, al volver a «Todos», se recupera el total inicial.",
+    "ref": "EXP-020 · src/web/BusquedaCriterios.tsx · src/server/busqueda.ts (condicionesDe: jp)"
+  },
+  {
+    "id": "BU38",
+    "area": "Criterios de búsqueda",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El criterio «RAC» filtra los expedientes por el RAC asignado",
+    "criterio": "DADO una tramitadora en la búsqueda de expedientes, CUANDO elige un valor en el desplegable «RAC», ENTONCES la lista se acota a los expedientes con ese RAC y al volver a «Todos» se recupera el total inicial.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes y anota el total inicial.",
+      "En el desplegable «RAC» elige la primera opción disponible.",
+      "Vuelve a elegir «Todos» en «RAC»."
+    ],
+    "esperado": "La dirección refleja el parámetro `rac`, el total baja por debajo del inicial manteniéndose mayor que cero y, al volver a «Todos», se recupera el total inicial.",
+    "ref": "EXP-021 · src/web/BusquedaCriterios.tsx · src/server/busqueda.ts (condicionesDe: rac)"
+  },
+  {
+    "id": "BU39",
+    "area": "Criterios de búsqueda",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El criterio «Calidad» filtra los expedientes por la persona responsable de calidad",
+    "criterio": "DADO una tramitadora en la búsqueda de expedientes, CUANDO elige una persona en el desplegable «Calidad», ENTONCES la lista se acota a los expedientes con esa persona responsable de calidad y al volver a «Todos» se recupera el total inicial.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes y anota el total inicial.",
+      "En el desplegable «Calidad» elige la primera persona disponible.",
+      "Vuelve a elegir «Todos» en «Calidad»."
+    ],
+    "esperado": "La dirección refleja el parámetro `calidad`, el total baja por debajo del inicial manteniéndose mayor que cero y, al volver a «Todos», se recupera el total inicial.",
+    "ref": "EXP-027 · src/web/BusquedaCriterios.tsx · src/server/busqueda.ts (condicionesDe: calidad)"
+  },
+  {
+    "id": "BU40",
+    "area": "Criterios de búsqueda",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El criterio «Técnico de seguridad» filtra los expedientes por la persona responsable de seguridad",
+    "criterio": "DADO una tramitadora en la búsqueda de expedientes, CUANDO elige una persona en el desplegable «Técnico de seguridad», ENTONCES la lista se acota a los expedientes con esa persona responsable de seguridad y al volver a «Todos» se recupera el total inicial.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre (dirección del entorno)/expedientes y anota el total inicial.",
+      "En el desplegable «Técnico de seguridad» elige la primera persona disponible.",
+      "Vuelve a elegir «Todos» en «Técnico de seguridad»."
+    ],
+    "esperado": "La dirección refleja el parámetro `tecnico`, el total baja por debajo del inicial manteniéndose mayor que cero y, al volver a «Todos», se recupera el total inicial.",
+    "ref": "EXP-028 · src/web/BusquedaCriterios.tsx · src/server/busqueda.ts (condicionesDe: tecnico)"
+  },
+  {
     "id": "BD01",
     "area": "Permisos y API",
     "audiencia": "desarrollo",

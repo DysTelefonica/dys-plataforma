@@ -312,6 +312,38 @@
     "ref": "00_EXPEDIENTES forms/Form_FormTareas.cls:247-249 · src/web/InformeTarea.tsx · tests/informe-tarea.test.ts (el tipo no existe: 400)"
   },
   {
+    "id": "IU22",
+    "area": "Panel y menú",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El contador de tareas pendientes del menú lateral coincide con la suma del panel y navega al panel",
+    "criterio": "DADO una persona tramitadora con tareas pendientes, CUANDO abre la aplicación, ENTONCES el enlace «Tareas» del menú lateral muestra una insignia con el total exacto de tareas pendientes (coincidente con la suma de las listas del panel y con GET /api/tareas) y, desde otra sección, al pulsarlo vuelve al panel.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre el panel ((dirección del entorno)/) y suma los recuentos de las cinco listas de trabajo.",
+      "Compara esa suma con el contador del enlace «Tareas» del menú lateral y con el subtítulo del panel.",
+      "Navega a (dirección del entorno)/expedientes, comprueba que el contador sigue visible con el mismo total y pulsa «Tareas» en el menú lateral."
+    ],
+    "esperado": "El contador del menú lateral muestra el total exacto (mayor que cero) igual a la suma de las cinco tarjetas del panel y al total de GET /api/tareas; se mantiene visible en otras pantallas y al pulsarlo vuelve al «Panel de Expedientes» (/).",
+    "ref": "EXP-008 · EXP-179 · src/web/Sidebar.tsx (GET /api/tareas, insignia .nb.num) · src/web/Home.tsx"
+  },
+  {
+    "id": "IU23",
+    "area": "Panel y menú",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El panel inicial muestra los cinco tipos de tarea activos con su explicación y enlace a la bandeja, sin «Estado desconocido»",
+    "criterio": "DADO una persona tramitadora en el panel inicial (/), CUANDO consulta «Listas de trabajo», ENTONCES ve las cinco listas activas (tipos 2 a 6) con su nombre, descripción y enlace a /bandeja?tarea=<id>, sin «Estado desconocido» (tipo 1), y pulsar una tarjeta abre la bandeja filtrada por esa lista.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre el panel ((dirección del entorno)/) y revisa la sección «Listas de trabajo».",
+      "Comprueba que aparecen las cinco listas activas con su explicación y que no figura «Estado desconocido».",
+      "Pulsa la tarjeta «A punto de recepcionar» y despliega «Filtros» en la bandeja."
+    ],
+    "esperado": "Se muestran exactamente 5 tarjetas («A punto de recepcionar», «Algún hito a punto de recepcionar», «Adjudicados sin contrato», «Adjudicados TSOL sin CodS4H» y «En fase de oferta por mucho tiempo»), cada una con su descripción, recuento mayor que cero y enlace a `/bandeja?tarea=<2..6>`. No aparece «Estado desconocido» ni enlace a `tarea=1`. Al pulsar la primera tarjeta se abre `/bandeja?tarea=2` con esa lista seleccionada.",
+    "ref": "EXP-054 · src/web/Home.tsx · src/shared/tareas.ts (TAREAS: tipos 2-6, sin tipo 1)"
+  },
+  {
     "id": "ID01",
     "area": "Resultado",
     "audiencia": "desarrollo",
