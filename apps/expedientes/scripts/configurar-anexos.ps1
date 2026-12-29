@@ -5,7 +5,7 @@
 
 .DESCRIPTION
   Pregunta cada valor, lo valida con las mismas reglas que el servidor y lo escribe en el fichero
-  (por defecto, el .env de la raíz del repositorio). Si la variable ya está, sustituye su línea; si no,
+  (por defecto, el .env de la aplicación). Si la variable ya está, sustituye su línea; si no,
   la añade al final. No muestra nunca el contenido del fichero ni los valores que ya tenía, y no toca
   ninguna otra variable. Escribe primero en un temporal y después lo sustituye, así que un fallo no deja
   el fichero a medias.
@@ -19,11 +19,11 @@
     - ANEXOS_MAX_MB: entero de 1 a 10240; 50 por defecto.
 
 .PARAMETER Fichero
-  Fichero de entorno que se actualiza. Por defecto, .env en la raíz del repositorio.
+  Fichero de entorno que se actualiza. Git debe ignorarlo. Por defecto, .env en la raíz de la aplicación.
 
 .EXAMPLE
   pwsh -File scripts/configurar-anexos.ps1
-  pwsh -File scripts/configurar-anexos.ps1 -Fichero C:\ruta\otro.env
+  pwsh -File scripts/configurar-anexos.ps1 -Fichero .env.local
 #>
 [CmdletBinding()]
 param(
@@ -31,6 +31,10 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+
+$Fichero = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Fichero)
+& git -C (Split-Path -Parent $Fichero) check-ignore -q -- $Fichero
+if ($LASTEXITCODE -ne 0) { throw "Git debe ignorar el fichero de entorno. No se ha escrito nada." }
 
 function Preguntar([string]$texto, [string]$defecto) {
   $sufijo = if ($defecto) { " [$defecto]" } else { "" }

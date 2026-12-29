@@ -1,0 +1,88 @@
+[
+  {
+    "id": "HU01",
+    "area": "Panel de ayuda",
+    "titulo": "El botón de ayuda abre y cierra el panel con ratón, teclado y clic fuera",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADA una persona con sesión iniciada en Expedientes, CUANDO abre y cierra la ayuda desde el botón de la cabecera, con Intro/Escape, con «?» y pulsando fuera, ENTONCES el panel se abre con las guías de la pantalla y devuelve el foco al cerrarse.",
+    "pasos": [
+      "Entra en Expedientes como técnico.",
+      "Pulsa el botón «Ayuda de esta pantalla» y lo cierra con «Cerrar ayuda».",
+      "Lo abre con Intro, enfoca un artículo y pulsa Escape.",
+      "Pulsa «?» dos veces y después abre y pulsa fuera del panel."
+    ],
+    "esperado": "El panel muestra «Primeros pasos en Expedientes», actualiza aria-expanded, cierra en todos los casos y devuelve el foco al botón al cerrar con botón o Escape.",
+    "ref": "src/web/Cabecera.tsx · src/web/ayuda/catalogo.ts"
+  },
+  {
+    "id": "HU02",
+    "area": "Atajo de teclado",
+    "titulo": "El atajo «?» no interfiere al escribir y se puede desactivar",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADA una persona en Expedientes, CUANDO escribe «?» en un campo o desactiva la casilla del atajo de teclado, ENTONCES «?» no abre el panel de ayuda.",
+    "pasos": [
+      "En el inicio, escribe «?» en la búsqueda rápida.",
+      "Abre el panel, desmarca «Activar atajo de teclado «?» » y lo cierra.",
+      "Pulsa «?» y recarga la página."
+    ],
+    "esperado": "Al escribir llega «?» al campo sin abrir el panel; tras desactivar el atajo, «?» no abre el panel ni siquiera después de recargar, pero el botón sigue funcionando.",
+    "ref": "src/web/Cabecera.tsx · @dys/ui AyudaDrawer"
+  },
+  {
+    "id": "HU03",
+    "area": "Perfiles y búsqueda",
+    "titulo": "Cada perfil ve solo sus artículos y la búsqueda funciona sin tildes",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADOS los perfiles Consulta, Tramitación y Administrador, CUANDO abren /ayuda y buscan sin tildes, ENTONCES cada perfil ve únicamente los artículos de las pantallas que puede abrir.",
+    "pasos": [
+      "Entra como Consulta, abre /ayuda y comprueba los artículos visibles.",
+      "Busca «busqueda» sin tilde.",
+      "Repite como Tramitación y como Administrador."
+    ],
+    "esperado": "Consulta no ve «Alta de expediente», «Entidades y catálogos», «Gestor E2E», «Resultados del catálogo» ni «Personas y «Ver como»»; Tramitación ve los tres primeros; Administrador ve todos; la búsqueda sin tildes encuentra «Búsqueda de expedientes».",
+    "ref": "src/web/PaginaAyuda.tsx · src/web/ayuda/catalogo.ts"
+  },
+  {
+    "id": "HU04",
+    "area": "Centro de Ayuda",
+    "titulo": "La entrada «Ayuda» del menú y el enlace del panel llevan al Centro de Ayuda",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADA cualquier persona, CUANDO accede a /ayuda directamente, desde «Ayuda» en el menú o desde «Abrir Centro de Ayuda completo», ENTONCES se carga el Centro de Ayuda y conserva la pantalla consultada.",
+    "pasos": [
+      "Entra como técnico y pulsa «Ayuda» en el menú lateral.",
+      "Navega a /bandeja, abre el panel y pulsa «Abrir Centro de Ayuda completo»."
+    ],
+    "esperado": "La página muestra «Ayuda de Expedientes», el enlace «Ayuda» queda activo y al llegar desde /bandeja se muestra «Pantalla consultada» con /bandeja.",
+    "ref": "src/web/Sidebar.tsx · src/web/PaginaAyuda.tsx"
+  },
+  {
+    "id": "HU05",
+    "area": "Diseño adaptable",
+    "titulo": "El panel y el Centro de Ayuda no desbordan a 360, 390 ni 1366 px",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADA cualquier persona, CUANDO abre el panel de ayuda y el Centro de Ayuda a 360, 390 y 1366 píxeles de ancho, ENTONCES todo cabe sin desplazamiento horizontal.",
+    "pasos": ["Abre el inicio, el panel de ayuda y /ayuda a 360, 390 y 1366 px."],
+    "esperado": "En los tres anchos el botón y el panel quedan dentro de la ventana y scrollWidth coincide con clientWidth.",
+    "ref": "src/web/Cabecera.tsx · src/web/PaginaAyuda.tsx"
+  },
+  {
+    "id": "HU06",
+    "area": "Modo oscuro",
+    "titulo": "El selector de tema alterna Claro, Oscuro y Como el equipo, persiste y no desborda",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADA una persona en Expedientes, CUANDO alterna el selector de tema entre Claro, Oscuro y Como el equipo y recarga la página, ENTONCES se aplica y recuerda data-tema=\"oscuro\" sin desbordamiento horizontal a 1366 ni 390 px.",
+    "pasos": [
+      "Entra en Expedientes como técnico y elige «Claro» en el selector de tema de la cabecera.",
+      "Elige «Oscuro», recarga la página y comprueba que se mantiene data-tema=\"oscuro\" a 1366 y 390 px.",
+      "Vuelve a elegir «Como el equipo» y comprueba que se guarda la preferencia."
+    ],
+    "esperado": "Al elegir «Oscuro» el documento adopta data-tema=\"oscuro\" y lo mantiene tras recargar; a 1366 y 390 px scrollWidth coincide con clientWidth; al volver a «Como el equipo» la preferencia queda guardada.",
+    "ref": "src/web/Cabecera.tsx · src/web/styles.css · @dys/ui SelectorTema"
+  }
+]

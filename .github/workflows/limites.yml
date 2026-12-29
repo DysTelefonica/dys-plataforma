@@ -35,3 +35,4 @@ jobs:
       - run: node scripts/check-migraciones.mjs
       - run: node scripts/check-publico.mjs
       - run: node scripts/check-react.mjs
+      - run: node scripts/check-seguridad.mjs

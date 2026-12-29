@@ -7,7 +7,13 @@ import { limpiar } from "./texto.js";
  * No calcula nada: escribe las cifras que ya trae el informe de la API.
  */
 
-const celda = (t: string) => limpiar(t).replace(/\|/g, "\\|").replace(/\s+/g, " ");
+const celda = (t: string) =>
+  limpiar(t)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/[\\`*_[\]{}()!|~]/g, "\\$&")
+    .replace(/\s+/g, " ");
 
 function tareas(lista: readonly TareaInforme[], extra: (t: TareaInforme) => string): string[] {
   if (lista.length === 0) return ["_Ninguna._", ""];

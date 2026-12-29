@@ -733,15 +733,23 @@ describe("validaciones del alta: mensajes literales del legacy y nada cambia al 
 
 describe("permisos y suplantación", () => {
   it("sin sesión: 401", async () => {
+    const headers = { "sec-fetch-site": "same-origin" };
     expect(
-      (await app.inject({ method: "POST", url: urlMod(EXP), payload: NUEVO })).statusCode,
+      (await app.inject({ method: "POST", url: urlMod(EXP), headers, payload: NUEVO })).statusCode,
     ).toBe(401);
     expect(
-      (await app.inject({ method: "PUT", url: `${urlMod(EXP)}/${ids.Segundo}`, payload: NUEVO }))
+      (
+        await app.inject({
+          method: "PUT",
+          url: `${urlMod(EXP)}/${ids.Segundo}`,
+          headers,
+          payload: NUEVO,
+        })
+      ).statusCode,
+    ).toBe(401);
+    expect(
+      (await app.inject({ method: "DELETE", url: `${urlMod(EXP)}/${ids.Segundo}`, headers }))
         .statusCode,
-    ).toBe(401);
-    expect(
-      (await app.inject({ method: "DELETE", url: `${urlMod(EXP)}/${ids.Segundo}` })).statusCode,
     ).toBe(401);
   });
 

@@ -106,7 +106,7 @@ export function Cabecera({ me, servicios }: { me: Me; servicios: ServiciosComune
               id="busqueda"
               ref={buscador}
               type="search"
-              placeholder="Buscar en todas tus aplicaciones…"
+              placeholder="Buscar en sus aplicaciones…"
               autoComplete="off"
               title="La búsqueda global llegará próximamente"
             />
@@ -165,6 +165,7 @@ export function Cabecera({ me, servicios }: { me: Me; servicios: ServiciosComune
         </>
       }
       avisos={avisos}
+      modoOscuro
       persona={{ nombre: me.usuario.nombre, detalle: me.usuario.cargo }}
       // Viendo o actuando como otra persona no se cambia ninguna contraseña.
       onCambiarContrasena={me.suplantacion ? undefined : () => setCambiando(true)}

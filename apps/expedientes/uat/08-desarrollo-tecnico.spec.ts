@@ -117,7 +117,7 @@ test(titulo("D14"), async ({ page }) => {
   ]);
 
   reg.nota("Paso 2: POST con el correo de cada una");
-  await iniciarSesion(page, "tramitadora");
+  await iniciarSesion(page, "tramitadora3");
   for (const correo of [
     "uat.sinpermiso@telefonica.com",
     "uat.banderas@telefonica.com",
@@ -204,7 +204,7 @@ test(titulo("D15"), async ({ page }) => {
 
   reg.nota("Paso 5: la tramitadora, con lo que el helper rechaza");
   await page.context().clearCookies();
-  await iniciarSesion(page, "tramitadora");
+  await iniciarSesion(page, "tramitadora4");
   const casos: [string, object, number, string][] = [
     ["Nombre vacío", { ...buena, nombre: "" }, 400, "Ha de indicar el nombre"],
     ["Correo vacío", { ...buena, correo: "" }, 400, "Ha de indicar el correo"],

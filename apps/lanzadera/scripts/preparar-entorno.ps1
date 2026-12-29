@@ -8,6 +8,7 @@
 #   docker compose run --rm alta-admin
 #
 # Se puede repetir: conserva los secretos que ya existan y cambia solo los datos de la persona.
+# Solo el usuario actual tendra acceso al fichero generado en Windows.
 # Windows PowerShell 5.1. El fichero es ASCII a proposito (5.1 lee sin BOM como ANSI).
 
 $ErrorActionPreference = 'Stop'
@@ -41,6 +42,9 @@ function LeerOculto([string]$Texto) {
 # Valores que ya hubiera: los secretos se conservan, porque la base ya creada usa el suyo.
 $valores = [ordered]@{}
 if (Test-Path -LiteralPath $Ruta) {
+    if ((Get-Item -Force -LiteralPath $Ruta).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        Fallar 'El destino debe ser un fichero local, no un enlace.'
+    }
     foreach ($l in [IO.File]::ReadAllLines($Ruta)) {
         if ($l -match '^\s*([A-Z_][A-Z0-9_]*)\s*=(.*)$') { $valores[$Matches[1]] = $Matches[2].Trim().Trim("'") }
     }
@@ -64,6 +68,20 @@ $valores['LANZADERA_ADMIN_PASSWORD'] = $clave
 
 # Entre comillas simples, docker compose toma cada valor tal cual (sin interpretar $).
 $lineas = @($valores.Keys | ForEach-Object { "{0}='{1}'" -f $_, $valores[$_] })
+# Aplicar los permisos antes de escribir los valores, tambien al repetir la preparacion.
+$usuario = [Security.Principal.WindowsIdentity]::GetCurrent().User
+$permisos = [Security.AccessControl.FileSecurity]::new()
+$permisos.SetAccessRuleProtection($true, $false)
+$permisos.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($usuario, 'FullControl', 'Allow'))
+if (-not (Test-Path -LiteralPath $Ruta)) {
+    [IO.File]::Open($Ruta, 'CreateNew', 'Write', 'None').Dispose()
+}
+$archivo = [IO.FileInfo]::new($Ruta)
+if ($PSVersionTable.PSEdition -eq 'Core') {
+    [IO.FileSystemAclExtensions]::SetAccessControl($archivo, $permisos)
+} else {
+    $archivo.SetAccessControl($permisos)
+}
 [IO.File]::WriteAllLines($Ruta, $lineas, (New-Object Text.UTF8Encoding($false)))
 
 Write-Host 'Fichero .env preparado. Siguiente:'

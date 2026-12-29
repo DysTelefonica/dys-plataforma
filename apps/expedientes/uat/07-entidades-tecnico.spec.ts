@@ -18,11 +18,11 @@ const responsables = (page: Page) =>
   page
     .getByRole("tabpanel")
     .locator(".fi-grupo")
-    .filter({ has: page.getByRole("heading", { name: "Responsables" }) });
+    .filter({ has: page.getByRole("heading", { name: /^Responsables \d+$/ }) });
 
 const personas = (grupo: Locator) => grupo.getByLabel("Persona");
 
-async function abrirEntidades(page: Page, cuenta: "tramitadora" | "tecnico" = "tramitadora") {
+async function abrirEntidades(page: Page, cuenta: "tramitadora2" | "tecnico" = "tramitadora2") {
   await iniciarSesion(page, cuenta);
   await abrirFicha(page, EXPEDIENTE, "entidades");
   return responsables(page);

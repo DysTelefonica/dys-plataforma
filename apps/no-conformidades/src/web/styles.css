@@ -5,13 +5,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font:
-    14px / 1.45 "Segoe UI",
-    system-ui,
-    -apple-system,
-    Roboto,
-    Arial,
-    sans-serif;
+  font: 14px / 1.45 var(--letra);
   min-height: 100vh;
 }
 main {
@@ -72,13 +66,14 @@ form.alta:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--pri);
+  border-radius: 32px;
   background: var(--surface);
-  color: var(--ink);
+  color: var(--pri);
   font: inherit;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -86,28 +81,30 @@ a.btn {
   text-decoration: none;
 }
 .btn:hover {
-  border-color: var(--pri);
-  color: var(--pri);
+  background: var(--blu-t);
+  border-color: var(--pri-hover);
+  color: var(--pri-hover);
 }
 .btn.pri {
-  background: var(--pri);
-  border-color: var(--pri);
+  background: var(--pri-btn);
+  border-color: var(--pri-btn);
   color: #fff;
 }
 .btn.pri:hover {
-  background: #084298;
+  background: var(--pri-hover);
+  border-color: var(--pri-hover);
   color: #fff;
 }
 .btn:disabled {
   border-color: var(--line);
-  color: var(--ink);
+  color: var(--muted);
   opacity: 0.7;
   cursor: default;
 }
 .btn[aria-disabled="true"] {
-  background: #eceff5;
-  color: #4a5873;
-  border: 1px dashed #8a96ab;
+  background: var(--bg-alt);
+  color: var(--muted);
+  border: 1px dashed var(--line-alta);
   cursor: not-allowed;
 }
 .btn small {
@@ -124,8 +121,8 @@ a.btn {
 }
 .quien-mira {
   padding: 4px 18px;
-  background: #2b1a00;
-  color: #ffe08a;
+  background: var(--amb-t);
+  color: var(--amb);
   overflow-wrap: anywhere;
 }
 .top a {
@@ -181,7 +178,7 @@ a.btn {
   min-height: 40px;
   padding: 8px 10px;
   border-radius: 8px;
-  color: #23324f;
+  color: var(--ink);
   font: inherit;
   font-weight: 500;
   line-height: 1.25;
@@ -189,16 +186,18 @@ a.btn {
   text-decoration: none;
 }
 .side a:hover {
-  background: #eef3fc;
+  background: var(--bg-alt);
 }
 .side a[aria-current] {
-  background: var(--pri);
-  color: #fff;
+  background: var(--bg-alt);
+  color: var(--link-bg);
+  font-weight: 700;
+  border-left: 2px solid var(--pri);
 }
 .nv {
   background: none;
   border: 0;
-  color: #5b6985;
+  color: var(--muted);
   cursor: default;
 }
 .nv small {
@@ -240,6 +239,10 @@ a.btn {
   .nv {
     width: auto;
     white-space: nowrap;
+  }
+  .side a[aria-current] {
+    border-left: 0;
+    border-bottom: 2px solid var(--pri);
   }
   /* La lista recorta lo que sobresale, también el foco. */
   .side :focus-visible {
@@ -311,7 +314,7 @@ a.btn {
   width: 100%;
   min-height: 40px;
   padding: 0 10px;
-  border: 1px solid #6d7b94;
+  border: 1px solid var(--line-alta);
   border-radius: 8px;
   background: var(--surface);
   color: var(--ink);
@@ -374,7 +377,7 @@ a.btn {
 .resultados th {
   padding: 0 16px;
   border-bottom: 1px solid var(--line);
-  background: #f6f8fc;
+  background: var(--bg-alt);
   text-align: left;
   white-space: nowrap;
 }
@@ -392,7 +395,7 @@ a.btn {
   cursor: pointer;
 }
 .resultados th button:hover {
-  color: var(--pri);
+  color: var(--link-bg);
 }
 .flecha {
   display: inline-block;
@@ -406,7 +409,7 @@ a.btn {
   vertical-align: top;
 }
 .resultados tbody tr:hover {
-  background: #fafcff;
+  background: var(--bg-alt);
 }
 .codigo {
   font-weight: 700;
@@ -443,8 +446,8 @@ a.btn {
   border-color: var(--blu-b);
 }
 .b-gry {
-  background: #eceff5;
-  color: #38465f;
+  background: var(--bg-alt);
+  color: var(--muted);
   border-color: var(--line);
 }
 .pie {
@@ -515,7 +518,7 @@ a.btn {
     flex-wrap: wrap;
     gap: 0 16px;
     padding: 0 16px;
-    background: #f6f8fc;
+    background: var(--bg-alt);
     border-bottom: 1px solid var(--line);
   }
   .resultados thead tr::before {
@@ -599,7 +602,7 @@ div.note {
   min-height: 44px;
   padding: 0 14px;
   border: 0;
-  border-bottom: 3px solid transparent;
+  border-bottom: 2px solid transparent;
   background: none;
   color: var(--muted);
   font: inherit;
@@ -608,7 +611,8 @@ div.note {
 }
 .pestanas button[aria-selected="true"] {
   border-bottom-color: var(--pri);
-  color: var(--blu);
+  background: var(--bg-alt);
+  color: var(--link-bg);
 }
 /* La lista recorta lo que sobresale, también el foco. */
 .pestanas :focus-visible {
@@ -653,7 +657,7 @@ div.note {
 .accion header {
   padding: 12px 16px;
   border-bottom: 1px solid var(--line);
-  background: #f5f7fb;
+  background: var(--bg-alt);
 }
 .accion h2 {
   margin: 0;
@@ -673,6 +677,7 @@ div.note {
   vertical-align: top;
 }
 .tabla th {
+  background: var(--bg-alt);
   color: var(--muted);
   font-size: 12px;
   letter-spacing: 0.5px;
@@ -745,7 +750,7 @@ div.note {
   gap: 16px 28px;
   padding: 16px;
   border-left: 4px solid var(--pri);
-  background: #f8faff;
+  background: var(--bg-alt);
 }
 .detalle h3,
 .panel > h2 {
@@ -796,7 +801,7 @@ td.con-detalle {
   margin-left: auto;
   padding: 1px 8px;
   border-radius: 999px;
-  background: var(--red);
+  background: var(--dng);
   color: #fff;
   font-size: 12px;
   white-space: nowrap;
@@ -896,8 +901,8 @@ a.tarjeta:hover {
   width: 42px;
   height: 42px;
   border-radius: 8px;
-  background: #e6effd;
-  color: var(--pri);
+  background: var(--blu-t);
+  color: var(--blu);
 }
 .tarjeta .tx {
   flex: 1 1 0;
@@ -915,14 +920,14 @@ a.tarjeta:hover {
   font-weight: 700;
 }
 .tarjeta[aria-disabled="true"] {
-  border: 1px dashed #8a96ab;
-  background: #eceff7;
+  border: 1px dashed var(--line-alta);
+  background: var(--bg-alt);
   box-shadow: none;
-  color: #4a5873;
+  color: var(--muted);
   cursor: default;
 }
 .tarjeta[aria-disabled="true"] .recuadro {
-  background: #e0e4ee;
+  background: var(--line);
   color: inherit;
 }
 .cuantos {
@@ -991,7 +996,7 @@ a.tarjeta:hover {
 /* Lo que se ve, pero no se cambia aquí: legible y sin parecer un campo libre. */
 .fld :disabled {
   border-style: dashed;
-  background: #eceff5;
+  background: var(--bg-alt);
   color: var(--ink);
   opacity: 1;
 }
@@ -1057,6 +1062,11 @@ html:has(.barra) {
 /* Lo que se cambia en la ficha */
 .btn.rojo {
   border-color: var(--red-b);
+  color: var(--red);
+}
+.btn.rojo:hover {
+  background: var(--red-t);
+  border-color: var(--red);
   color: var(--red);
 }
 .hecho,
@@ -1144,5 +1154,12 @@ html:has(.barra) {
   }
   .indicador .btn {
     justify-self: stretch;
+  }
+}
+@media (max-width: 480px) {
+  /* Evita el desborde de 3 px a 390 px cuando conviven el selector de aplicaciones, ayuda, tema y campana. */
+  .top {
+    padding: 0 8px;
+    gap: 4px;
   }
 }

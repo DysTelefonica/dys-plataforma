@@ -78,11 +78,13 @@ export type ResumenReal = z.infer<typeof resumenRealSchema>;
 
 /**
  * Las aplicaciones cuyos totales son reales: la web de la Lanzadera se los pide a cada una, nunca el servidor. Se
- * amplía añadiendo una aplicación aquí. `ruta` es la dirección exacta, sin consulta, y `etiqueta` lo que cuenta el
+ * amplía añadiendo una aplicación aquí; su número puede ser el mismo para todas las personas o el de cada una, y lo dice
+ * su `detalle`. `ruta` es la dirección exacta, sin consulta, y `etiqueta` lo que cuenta el
  * número en su tarjeta.
  */
 export const APLICACIONES_CON_RESUMEN_REAL = [
   { clave: "expedientes", ruta: "/expedientes/api/resumen", etiqueta: "tareas" },
+  { clave: "nc", ruta: "/nc/api/resumen", etiqueta: "pendientes" },
 ] as const;
 
 /** Lo que se espera a cada aplicación antes de dar su lectura por fallida. */

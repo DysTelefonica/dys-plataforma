@@ -172,6 +172,7 @@ describe("cabecera y firma", () => {
   it.each([
     ["jku", "https://ejemplo.invalid/jwks.json"],
     ["x5u", "https://ejemplo.invalid/cert"],
+    ["x5c", ["MIIB"]],
     ["jwk", { kty: "EC", crv: "P-256", x: "a", y: "b" }],
     ["crit", ["exp"]],
   ])("cabecera con %s", (nombre, valor) =>

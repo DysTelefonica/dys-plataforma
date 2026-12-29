@@ -55,6 +55,8 @@ export type AppOptions = {
   ahora?: () => Date;
   /** Proxies de confianza para X-Forwarded-*; por defecto ninguno. */
   trustProxy?: boolean | number | string[];
+  /** Exige el atributo `Secure` en la cookie de sesión aunque no llegue HTTPS ni `TRUST_PROXY`. */
+  cookieSegura?: boolean;
   /** Por defecto, ninguna aplicación tiene versión web y no es un entorno de pruebas. */
   entorno?: Entorno;
   /** Por defecto, 60 minutos sin actividad y 8 horas como máximo. */
@@ -79,6 +81,8 @@ export type AppOptions = {
   plugins?: FastifyPluginAsync[];
   /** Registro estructurado de `@dys/registro`; por defecto, a la salida estándar y desactivado en las pruebas. Las pruebas del registro lo capturan con él. */
   logger?: StructuredLogger;
+  /** Marca ISO del último despliegue de la imagen; sin definir en desarrollo local. */
+  despliegue?: string;
 };
 
 /** Solo el id numérico de la cuenta: nunca correo ni nombre. Durante una suplantación, el sujeto y, aparte, el actor. */
@@ -93,12 +97,14 @@ function usuarioDeRegistro(identidad: Identidad): UserLogContext {
 
 export async function buildApp({
   commit,
+  despliegue,
   db,
   sessionSecret,
   webRoot,
   resumen = resumenSintetico,
   ahora = () => new Date(),
   trustProxy = false,
+  cookieSegura = false,
   entorno = { aplicacionesWeb: new Map(), entornoPruebas: false },
   plazosSesion = PLAZOS_POR_DEFECTO,
   correo = leerAjustesCorreo({}),
@@ -158,7 +164,13 @@ export async function buildApp({
   leerCuerpoRechazado(app);
   await app.register(fastifyCookie, { secret: sessionSecret });
 
-  const deps = { db, ahora, plazos: plazosSesion, correo: { ajustes: correo, log: logger } };
+  const deps = {
+    db,
+    ahora,
+    plazos: plazosSesion,
+    correo: { ajustes: correo, log: logger },
+    cookieSegura,
+  };
   const conTokens = new Set(tokensPersonas);
   // La credencial de token se mira antes que nada, también antes que la regla de mismo origen: una escritura con token
   // y sin Origin recibe el error del token (que no es de navegador), no el del origen. Sin token, la regla no cambia.
@@ -177,7 +189,14 @@ export async function buildApp({
   // El control de suplantación va antes que cualquier ruta o plugin: sus hooks solo alcanzan lo registrado después.
   registrarControlSuplantacion(app, deps);
 
-  app.get("/api/healthz", async (): Promise<Health> => ({ status: "ok", commit }));
+  app.get(
+    "/api/healthz",
+    async (): Promise<Health> => ({
+      status: "ok",
+      commit,
+      ...(despliegue ? { despliegue } : {}),
+    }),
+  );
   // Los fallos por IP son los mismos para el login y para el uso de un enlace de acceso.
   const limite = crearLimiteIp();
   const bloqueo = crearBloqueoPorDireccion();

@@ -1,6 +1,9 @@
+import { once } from "node:events";
 import {
+  lstat,
   mkdir,
   mkdtemp,
+  open,
   readdir,
   readFile,
   rm,
@@ -13,14 +16,20 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough, Readable } from "node:stream";
 import { adaptadorAnexosFs, ErrorAlmacenAnexos, limpiarTemporales } from "@dys/almacen-ficheros";
-import { contratoAlmacenAnexos, flujoQueFalla } from "@dys/almacen-ficheros/contrato";
+import { contratoAlmacenAnexos, flujoQueFalla, leerTodo } from "@dys/almacen-ficheros/contrato";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { crearAlmacenAnexos } from "../src/server/almacen-anexos/index.js";
 import { claveAnexo } from "../src/shared/anexos.js";
 
 vi.mock("node:fs/promises", async (original) => {
   const real = await original<typeof import("node:fs/promises")>();
-  return { ...real, stat: vi.fn(real.stat) };
+  return {
+    ...real,
+    stat: vi.fn(real.stat),
+    lstat: vi.fn(real.lstat),
+    open: vi.fn(real.open),
+    readdir: vi.fn(real.readdir),
+  };
 });
 
 let base: string;
@@ -33,6 +42,9 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.mocked(lstat).mockReset();
+  vi.mocked(open).mockReset();
+  vi.mocked(readdir).mockReset();
   await rm(base, { recursive: true, force: true });
 });
 
@@ -73,7 +85,16 @@ describe("adaptador de carpeta", () => {
         }
         return real.stat(ruta);
       }) as typeof stat);
-      return () => vi.mocked(stat).mockImplementation(real.stat as typeof stat);
+      vi.mocked(open).mockImplementation((async (ruta: string, ...resto: never[]) => {
+        if (String(ruta).endsWith("acta.pdf")) {
+          throw Object.assign(new Error("fallo del disco"), { code });
+        }
+        return real.open(ruta, ...resto);
+      }) as typeof open);
+      return () => {
+        vi.mocked(stat).mockImplementation(real.stat as typeof stat);
+        vi.mocked(open).mockImplementation(real.open as typeof open);
+      };
     };
 
     it.each(["EACCES", "EPERM", "EIO", "EBUSY", "ESTALE"])(
@@ -146,6 +167,142 @@ describe("adaptador de carpeta", () => {
     expect(await guardado).toEqual({ bytes: 26 });
     expect(await readdir(dir)).toEqual(["lento.pdf"]);
     expect(await readFile(join(dir, "lento.pdf"), "utf8")).toBe("primera mitadsegunda mitad");
+  });
+
+  describe("al guardar, rechaza los nombres que el adaptador o Windows no admiten", () => {
+    const TEMPORAL_AJENO = ".0b7c1f0e-3c1d-4b52-9a57-1f2e3d4c5b6a.tmp";
+    const dir = () => join(raiz, "ANEXOS", "00042");
+
+    it.each([
+      `ANEXOS/00042/${TEMPORAL_AJENO}`,
+      "ANEXOS/00042/nul.txt",
+      "ANEXOS/00042/NUL",
+      "ANEXOS/00042/Con.pdf",
+      "ANEXOS/00042/aux",
+      "ANEXOS/00042/prn.a.b",
+      "ANEXOS/00042/com1",
+      "ANEXOS/00042/COM9.txt",
+      "ANEXOS/00042/lpt1.pdf",
+      "ANEXOS/00042/Lpt9",
+      "ANEXOS/00042/nul .txt",
+      "ANEXOS/00042/com3  .txt",
+      "ANEXOS/nul/a.pdf",
+      "aux/00042/a.pdf",
+    ])("%s: guardar y recibir fallan con «clave-invalida» y no dejan nada", async (clave) => {
+      const a = adaptadorAnexosFs(raiz);
+      await expect(a.guardar(clave, Readable.from(["x"]))).rejects.toMatchObject({
+        causa: "clave-invalida",
+      });
+      await expect(a.recibir(clave, Readable.from(["x"]))).rejects.toMatchObject({
+        causa: "clave-invalida",
+      });
+      expect(await readdir(raiz)).toEqual([]);
+    });
+
+    it.each([
+      "contrato.pdf",
+      "console.txt",
+      "nulo.pdf",
+      "com10.txt",
+      "com0.txt",
+      "a.nul",
+      "x.com1",
+      `a${TEMPORAL_AJENO}`,
+      TEMPORAL_AJENO.toUpperCase(),
+    ])("%s: se guarda con normalidad", async (nombre) => {
+      const a = adaptadorAnexosFs(raiz);
+      await a.guardar(`ANEXOS/00042/${nombre}`, Readable.from(["x"]));
+      expect(await readdir(dir())).toEqual([nombre]);
+    });
+
+    // En Windows, un fichero llamado así no se puede crear en la carpeta.
+    it.skipIf(process.platform === "win32")(
+      "lo que ya está guardado con esos nombres se sigue pudiendo leer, mirar y borrar",
+      async () => {
+        const a = adaptadorAnexosFs(raiz);
+        await mkdir(dir(), { recursive: true });
+        const claves = [`ANEXOS/00042/${TEMPORAL_AJENO}`, "ANEXOS/00042/nul.txt"];
+        for (const clave of claves) {
+          await writeFile(join(raiz, clave), "heredado");
+          expect(await a.existe(clave)).toBe(true);
+          const leido = await a.leer(clave);
+          expect(leido.bytes).toBe(8);
+          expect((await leerTodo(leido.flujo)).toString()).toBe("heredado");
+          await a.borrar(clave);
+          expect(await a.existe(clave)).toBe(false);
+        }
+      },
+    );
+  });
+
+  describe("leer abre el fichero una sola vez y de él saca el tamaño", () => {
+    const CLAVE = "ANEXOS/00042/acta.pdf";
+    const actual = () => vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+    const abiertos = () => Promise.all(vi.mocked(open).mock.results.map((r) => r.value));
+
+    it("el tamaño es el del fichero abierto, no el de otra mirada previa", async () => {
+      const a = adaptadorAnexosFs(raiz);
+      await a.guardar(CLAVE, Readable.from(["12345"]));
+      const real = await actual();
+      vi.mocked(stat).mockImplementation((async (ruta: string) => {
+        const info = await real.stat(ruta);
+        return String(ruta).endsWith("acta.pdf") ? Object.assign(info, { size: 999 }) : info;
+      }) as typeof stat);
+      try {
+        const leido = await a.leer(CLAVE);
+        expect(leido.bytes).toBe(5);
+        expect((await leerTodo(leido.flujo)).toString()).toBe("12345");
+      } finally {
+        vi.mocked(stat).mockImplementation(real.stat as typeof stat);
+      }
+    });
+
+    it("si el consumidor destruye el flujo, el fichero se cierra", async () => {
+      const a = adaptadorAnexosFs(raiz);
+      await a.guardar(CLAVE, Readable.from(["contenido"]));
+      const { flujo } = await a.leer(CLAVE);
+      flujo.destroy();
+      await once(flujo, "close");
+      const manejadores = await abiertos();
+      expect(manejadores).toHaveLength(1);
+      expect(manejadores[0].fd).toBe(-1);
+    });
+
+    it("si el flujo se lee entero, el fichero también se cierra", async () => {
+      const a = adaptadorAnexosFs(raiz);
+      await a.guardar(CLAVE, Readable.from(["contenido"]));
+      const { flujo } = await a.leer(CLAVE);
+      await leerTodo(flujo);
+      if (!flujo.closed) await once(flujo, "close");
+      expect((await abiertos()).map((h) => h.fd)).toEqual([-1]);
+    });
+
+    it("lo que no es un fichero falla con «no-existe» y no deja nada abierto", async () => {
+      await mkdir(join(raiz, "ANEXOS", "00042", "acta.pdf"), { recursive: true });
+      await expect(adaptadorAnexosFs(raiz).leer(CLAVE)).rejects.toMatchObject({
+        causa: "no-existe",
+      });
+      expect((await abiertos()).map((h) => h.fd)).toEqual([-1]);
+    });
+
+    // Aunque entre mirar y abrir el fichero se cambie por un enlace, no se sigue.
+    it.skipIf(process.platform === "win32")(
+      "no sigue un enlace aunque la mirada previa no lo viera",
+      async () => {
+        const fuera = join(base, "fuera");
+        await mkdir(fuera);
+        await writeFile(join(fuera, "acta.pdf"), "ajeno");
+        await mkdir(join(raiz, "ANEXOS", "00042"), { recursive: true });
+        await symlink(join(fuera, "acta.pdf"), join(raiz, "ANEXOS", "00042", "acta.pdf"));
+        const real = await actual();
+        vi.mocked(lstat).mockImplementation((async (ruta: string) =>
+          String(ruta).endsWith("acta.pdf") ? real.stat(ruta) : real.lstat(ruta)) as typeof lstat);
+        await expect(adaptadorAnexosFs(raiz).leer(CLAVE)).rejects.toMatchObject({
+          causa: "clave-invalida",
+        });
+        expect(await readFile(join(fuera, "acta.pdf"), "utf8")).toBe("ajeno");
+      },
+    );
   });
 
   describe("recibir y confirmar o descartar", () => {
@@ -333,6 +490,30 @@ describe("limpiarTemporales", () => {
     expect(await limpiarTemporales(raiz, ahora)).toEqual({ borrados: 0, fallidos: 0 });
     expect(await readdir(fuera)).toEqual([PROPIO]);
   });
+
+  // Entre listar la carpeta y mirar el fichero, el nombre puede pasar a ser otra cosa: se decide por lo que es ahora.
+  it.skipIf(process.platform === "win32")(
+    "no sigue enlaces ni toca lo que no es un fichero normal, aunque el listado lo diera por fichero",
+    async () => {
+      const fuera = join(base, "fuera");
+      await dejar(fuera, "viejo.pdf", 90 * DIA);
+      await symlink(join(fuera, "viejo.pdf"), join(raiz, PROPIO));
+      const carpeta = ".2b7c1f0e-3c1d-4b52-9a57-1f2e3d4c5b6a.tmp";
+      await mkdir(join(raiz, carpeta));
+      const vieja = new Date(ahora.getTime() - 90 * DIA);
+      await utimes(join(raiz, carpeta), vieja, vieja);
+      const real = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+      vi.mocked(readdir).mockImplementationOnce((async (...args: Parameters<typeof readdir>) =>
+        ((await real.readdir(...args)) as unknown as { name: string }[]).map((e) => ({
+          name: e.name,
+          isDirectory: () => false,
+          isFile: () => true,
+        }))) as never);
+      expect(await limpiarTemporales(raiz, ahora)).toEqual({ borrados: 0, fallidos: 0 });
+      expect((await readdir(raiz)).sort()).toEqual([carpeta, PROPIO].sort());
+      expect(await readdir(fuera)).toEqual(["viejo.pdf"]);
+    },
+  );
 
   it("lo que no se puede mirar se cuenta como fallido, sin lanzar", async () => {
     expect(await limpiarTemporales(join(base, "no-montada"), ahora)).toEqual({

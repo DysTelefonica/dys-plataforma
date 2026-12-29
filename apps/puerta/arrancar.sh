@@ -28,6 +28,17 @@ for nombre in $(grep -oh '\${PUERTA_[A-Z_]*}' "$plantillas"/*.template | tr -d '
 done
 [ "$error" -eq 0 ] || exit 1
 
+# La tipografía corporativa la monta la instalación y no está en la imagen. Solo se dice si está; nunca impide arrancar.
+faltan=""
+for fichero in telefonica-sans-400.woff2 telefonica-sans-500.woff2; do
+  [ -r "/etc/nginx/letra/$fichero" ] || faltan="${faltan:+$faltan, }$fichero"
+done
+if [ -z "$faltan" ]; then
+  echo "puerta: tipografía Telefónica Sans instalada." >&2
+else
+  echo "puerta: tipografía Telefónica Sans no instalada (falta $faltan); las webs usan la del sistema." >&2
+fi
+
 variables=$(grep -oh '\${PUERTA_[A-Z_]*}' "$plantillas"/*.template | sort -u | tr '\n' ' ')
 for plantilla in "$plantillas"/*.template; do
   envsubst "$variables" <"$plantilla" >"$destino/$(basename "$plantilla" .template)"

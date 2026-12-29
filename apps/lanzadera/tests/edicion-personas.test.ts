@@ -768,15 +768,16 @@ describe("S7 · administrador global", () => {
     expect(quedan).toBe(1);
   });
 
-  it("una sesión abierta deja de valer en la siguiente petición aunque sus filas de sesión sigan en la base", async () => {
+  it("la siguiente petición retira la sesión desactivada y exige un nuevo acceso", async () => {
     const ivan = (await sesionDe(app, IVAN)).cookie;
     const idMarta = await idDe(MARTA);
     expect((await ver(ivan, idMarta)).statusCode).toBe(200);
-    // Se desactiva directamente en el legacy, sin pasar por la edición: no cierra ninguna sesión.
+    // La siguiente petición comprueba también los cambios hechos directamente en el legacy.
     await ponerPersona(IVAN, { activado: 0 });
     expect((await ver(ivan, idMarta)).statusCode).toBe(401);
     await ponerPersona(IVAN, { activado: -1, esadministrador: "No" });
-    expect((await ver(ivan, idMarta)).statusCode).toBe(403);
+    expect((await ver(ivan, idMarta)).statusCode).toBe(401);
+    expect((await ver((await sesionDe(app, IVAN)).cookie, idMarta)).statusCode).toBe(403);
   });
 
   it("dos peticiones simultáneas que se desactivan una a otra: queda una activa", async () => {

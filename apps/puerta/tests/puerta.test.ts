@@ -24,6 +24,7 @@ let lanzadera: Falso;
 let comunes: Falso;
 let otra: Falso;
 let expedientes: Falso;
+let nc: Falso;
 let puerta: Puerta;
 
 /** Con la cookie de sesión da el pase; sin ella, 401. Las demás rutas son la web de la Lanzadera. */
@@ -48,11 +49,13 @@ beforeAll(async () => {
   comunes = await servidorFalso(aplicacionNormal);
   otra = await servidorFalso(aplicacionNormal);
   expedientes = await servidorFalso(aplicacionNormal);
+  nc = await servidorFalso(aplicacionNormal);
   const en = (f: Falso) => `${inject("anfitrion")}:${f.puerto}`;
   puerta = await arrancarPuerta({
     lanzadera: en(lanzadera),
     comunes: en(comunes),
     expedientes: en(expedientes),
+    noConformidades: en(nc),
     otra: en(otra),
   });
 });
@@ -61,7 +64,8 @@ beforeEach(() => {
   comunes.responder = aplicacionNormal;
   otra.responder = aplicacionNormal;
   expedientes.responder = aplicacionNormal;
-  for (const f of [lanzadera, comunes, otra, expedientes]) {
+  nc.responder = aplicacionNormal;
+  for (const f of [lanzadera, comunes, otra, expedientes, nc]) {
     f.recibidas.length = 0;
     f.octetos = 0;
     f.alLlegar = null;
@@ -69,7 +73,7 @@ beforeEach(() => {
 });
 afterAll(async () => {
   puerta?.parar();
-  await Promise.all([lanzadera, comunes, otra, expedientes].map((f) => f?.cerrar()));
+  await Promise.all([lanzadera, comunes, otra, expedientes, nc].map((f) => f?.cerrar()));
 });
 
 const ir = (ruta: string, cabeceras: [string, string][] = [], metodo = "GET", cuerpo = "") =>
@@ -82,6 +86,7 @@ const nadieRecibe = () => {
   expect(comunes.recibidas).toEqual([]);
   expect(otra.recibidas).toEqual([]);
   expect(expedientes.recibidas).toEqual([]);
+  expect(nc.recibidas).toEqual([]);
 };
 
 describe("con sesión y permiso", () => {
@@ -585,17 +590,22 @@ describe("la pregunta del menú no cuenta como entrada", () => {
   });
 });
 
-describe("la lectura del resumen de Expedientes no cuenta como entrada", () => {
-  const RESUMEN = "/expedientes/api/resumen";
+// Las aplicaciones cuyo resumen lee la portada de la Lanzadera: lo mismo para todas.
+describe.each([
+  ["Expedientes", "/expedientes", () => expedientes],
+  ["No Conformidades", "/nc", () => nc],
+])("la lectura del resumen de %s no cuenta como entrada", (_nombre, P, destino) => {
+  const RESUMEN = `${P}/api/resumen`;
+  const MAYUS = P.slice(1).replace(/^./, (c) => c.toUpperCase());
   const marcas = () =>
     lanzadera.recibidas
       .filter((r) => r.url === "/api/interno/pase")
       .map((r) => valores(r, "X-Puerta-Sin-Anotar"));
 
-  it("GET llega a la Lanzadera con «entrada», una sola vez, y Expedientes lo contesta igual", async () => {
+  it("GET llega a la Lanzadera con «entrada», una sola vez, y la aplicación lo contesta igual", async () => {
     expect(await ir(RESUMEN, [SESION])).toMatchObject({ estado: 200 });
     expect(marcas()).toEqual([["entrada"]]);
-    expect(unica(expedientes).url).toBe("/api/resumen");
+    expect(unica(destino()).url).toBe("/api/resumen");
   });
 
   it("lo que ya existía sigue con «1»", async () => {
@@ -606,18 +616,18 @@ describe("la lectura del resumen de Expedientes no cuenta como entrada", () => {
   // Se decide: la consulta no se admite. La puerta compara la dirección entera, y quien añade una consulta no es el
   // portal; se atiende como cualquier otra petición, que sí cuenta como entrada.
   it.each([
-    ["con barra final", "GET", "/expedientes/api/resumen/"],
-    ["otra ruta que empieza igual", "GET", "/expedientes/api/resumen2"],
-    ["una ruta debajo", "GET", "/expedientes/api/resumen/x"],
-    ["en mayúsculas", "GET", "/expedientes/api/RESUMEN"],
-    ["con consulta", "GET", "/expedientes/api/resumen?x=1"],
-    ["con consulta vacía", "GET", "/expedientes/api/resumen?"],
-    ["HEAD", "HEAD", "/expedientes/api/resumen"],
-    ["POST", "POST", "/expedientes/api/resumen"],
-    ["PUT", "PUT", "/expedientes/api/resumen"],
+    ["con barra final", "GET", `${P}/api/resumen/`],
+    ["otra ruta que empieza igual", "GET", `${P}/api/resumen2`],
+    ["una ruta debajo", "GET", `${P}/api/resumen/x`],
+    ["en mayúsculas", "GET", `${P}/api/RESUMEN`],
+    ["con consulta", "GET", `${P}/api/resumen?x=1`],
+    ["con consulta vacía", "GET", `${P}/api/resumen?`],
+    ["HEAD", "HEAD", `${P}/api/resumen`],
+    ["POST", "POST", `${P}/api/resumen`],
+    ["PUT", "PUT", `${P}/api/resumen`],
     ["el mismo nombre en servicios comunes", "GET", "/desarrollo/api/resumen"],
     ["el mismo nombre en otra aplicación", "GET", "/otra/api/resumen"],
-    ["otra ruta de Expedientes", "GET", "/expedientes/api/tareas"],
+    ["otra ruta de la misma aplicación", "GET", `${P}/api/tareas`],
   ])("%s no se marca", async (_caso, metodo, ruta) => {
     await ir(ruta, [SESION], metodo);
     // Una pregunta y sin marca: si la puerta no llegara a preguntar, el caso no probaría nada.
@@ -625,11 +635,11 @@ describe("la lectura del resumen de Expedientes no cuenta como entrada", () => {
   });
 
   it.each([
-    ["la barra codificada", "GET", "/expedientes/api%2Fresumen"],
-    ["la barra codificada en minúsculas", "GET", "/expedientes/api%2fresumen"],
-    ["una barra doble", "GET", "/expedientes//api/resumen"],
-    ["la aplicación en mayúsculas, que no es una aplicación", "GET", "/Expedientes/api/resumen"],
-    ["un método en minúsculas", "get", "/expedientes/api/resumen"],
+    ["la barra codificada", "GET", `${P}/api%2Fresumen`],
+    ["la barra codificada en minúsculas", "GET", `${P}/api%2fresumen`],
+    ["una barra doble", "GET", `${P}//api/resumen`],
+    ["la aplicación en mayúsculas, que no es una aplicación", "GET", `/${MAYUS}/api/resumen`],
+    ["un método en minúsculas", "get", `${P}/api/resumen`],
   ])(
     "con %s la puerta ni siquiera pregunta, y no llega a la aplicación",
     async (_caso, metodo, ruta) => {
@@ -648,9 +658,9 @@ describe("la lectura del resumen de Expedientes no cuenta como entrada", () => {
       [["X-Puerta-Sin-Anotar", "1"]],
     ] as [string, string][][]) {
       lanzadera.recibidas.length = 0;
-      await ir("/expedientes/api/tareas", [SESION, ...inventada]);
+      await ir(`${P}/api/tareas`, [SESION, ...inventada]);
       await ir("/desarrollo/api/x", [SESION, ...inventada]);
-      await ir("/expedientes/api/resumen?x=1", [SESION, ...inventada]);
+      await ir(`${P}/api/resumen?x=1`, [SESION, ...inventada]);
       expect(marcas()).toEqual([[], [], []]);
       lanzadera.recibidas.length = 0;
       await ir(RESUMEN, [SESION, ...inventada]);

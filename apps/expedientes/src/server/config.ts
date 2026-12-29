@@ -58,6 +58,7 @@ const envObjeto = z.object({
   // Sin valor se trata como producción: sin las claves de la Lanzadera no hay otra forma de entrar.
   NODE_ENV: z.string().min(1).default("production"),
   APP_COMMIT: z.string().min(1).default("dev"),
+  APP_DESPLIEGUE: textoOpcional,
   TRUST_PROXY: trustProxySchema,
   PORT: z.coerce.number().int().min(1).max(65535).default(8000),
   LOG_LEVEL: logLevelSchema,
@@ -117,6 +118,7 @@ export type Config = {
   databaseUrl: string;
   sessionSecret: string;
   commit: string;
+  despliegue: string | undefined;
   port: number;
   trustProxy: boolean | number | string[];
   logLevel: "DEBUG" | "INFO" | "WARN" | "ERROR" | "FATAL";
@@ -144,6 +146,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     databaseUrl: parsed.DATABASE_URL,
     sessionSecret: parsed.SESSION_SECRET,
     commit: parsed.APP_COMMIT,
+    despliegue: parsed.APP_DESPLIEGUE,
     port: parsed.PORT,
     trustProxy: parsed.TRUST_PROXY,
     logLevel: parsed.LOG_LEVEL,

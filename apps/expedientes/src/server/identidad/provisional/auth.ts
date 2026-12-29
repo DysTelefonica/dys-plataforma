@@ -66,7 +66,7 @@ export function registrarAuth(app: FastifyInstance, deps: AuthDeps): void {
       return reply
         .code(429)
         .header("Retry-After", String(VENTANA_INTENTOS_MS / 1000))
-        .send({ error: "Demasiados intentos. Inténtalo de nuevo más tarde." });
+        .send({ error: "Demasiados intentos. Inténtelo de nuevo más tarde." });
     }
     anotarFallo(request.ip, ahora().getTime());
     const entrada = loginSchema.safeParse(request.body);

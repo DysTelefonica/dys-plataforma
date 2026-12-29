@@ -497,7 +497,9 @@ describe("permisos: nada se escribe sin ellos", () => {
 
   it("sin sesión: 401", async () => {
     const antes = await huella();
-    for (const llamar of llamadas({})) expect((await llamar()).statusCode).toBe(401);
+    for (const llamar of llamadas({ "sec-fetch-site": "same-origin" })) {
+      expect((await llamar()).statusCode).toBe(401);
+    }
     expect(await huella()).toEqual(antes);
   });
 

@@ -66,7 +66,8 @@ export interface RecepcionAlmacenAnexos {
 export interface PuertoAlmacenAnexos {
   /**
    * Guarda el flujo bajo la clave. El contenido nunca es visible a medias: o aparece entero o no aparece, y al
-   * sobrescribir, ante un fallo queda el contenido anterior. Devuelve los bytes guardados.
+   * sobrescribir, ante un fallo queda el contenido anterior. Devuelve los bytes guardados. Un nombre que Windows
+   * reserva (CON, NUL, COM1…) se rechaza con «clave-invalida»; leer, borrar y preguntar no lo rechazan.
    */
   guardar(
     clave: string,

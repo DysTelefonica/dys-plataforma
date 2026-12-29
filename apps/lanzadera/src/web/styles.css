@@ -10,19 +10,19 @@
   width: 100%;
   height: 36px;
   border-radius: 8px;
-  border: 1px solid #3a5288;
-  background: #10295a;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: var(--pri-hover);
   color: #fff;
   padding: 0 34px 0 36px;
 }
 .search input::placeholder {
-  color: #c3d0ea;
+  color: #fff;
 }
 .search .ic {
   position: absolute;
   left: 10px;
   top: 10px;
-  color: #c3d0ea;
+  color: #fff;
 }
 .kb {
   position: absolute;
@@ -33,9 +33,9 @@
   line-height: 18px;
   min-width: 20px;
   text-align: center;
-  border: 1px solid #5d7fc4;
+  border: 1px solid rgba(255, 255, 255, 0.6);
   border-radius: 4px;
-  color: #dbe6fb;
+  color: #fff;
   padding: 0 4px;
 }
 .search input:focus + .kb {
@@ -44,7 +44,7 @@
 
 /* Lateral */
 .side {
-  background: #fff;
+  background: var(--surface);
   border-right: 1px solid var(--line);
   padding: 16px 12px;
   position: sticky;
@@ -71,13 +71,13 @@
   padding: 8px 10px;
   border-radius: 8px;
   font-weight: 500;
-  color: #23324f;
+  color: var(--ink);
   min-height: 40px;
   line-height: 1.25;
 }
 .side a:hover,
 button.nv:hover {
-  background: #eef3fc;
+  background: var(--blu-t);
 }
 .side a[aria-current] {
   background: var(--pri);
@@ -91,7 +91,7 @@ button.nv {
   cursor: default;
 }
 .nv.lk {
-  color: #38465f;
+  color: var(--muted);
 }
 .nv small {
   display: block;
@@ -111,8 +111,8 @@ button.nv {
 }
 .nb {
   margin-left: auto;
-  background: #eceff5;
-  color: #38465f;
+  background: var(--bg-alt);
+  color: var(--ink);
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
@@ -128,19 +128,19 @@ button.nv {
 }
 /* Número de ejemplo: borde discontinuo y el texto «Ej.»; no se distingue solo por el color. */
 .nb.ej {
-  background: #fff;
-  color: #38465f;
-  border: 1px dashed #8a97b1;
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px dashed var(--line-alta);
   padding: 0 7px;
   font-weight: 600;
 }
 .nb.ej.u {
-  color: #8f1d1d;
+  color: var(--red);
   border-color: var(--red);
 }
 /* Leyendo: hueco con el ancho de un número. */
 .nb.ca {
-  background: #f1f4fa;
+  background: var(--bg-alt);
   color: var(--muted);
 }
 .legend .nb.ej {
@@ -150,8 +150,8 @@ button.nv {
   font-size: 11px;
 }
 .nb.na {
-  background: #fff;
-  color: #6b3a00;
+  background: var(--surface);
+  color: var(--amb);
   border: 1px dashed var(--amb);
 }
 .side a[aria-current] .nb {
@@ -227,7 +227,7 @@ button.nv {
 .hello h1 {
   font-size: 24px;
   line-height: 1.15;
-  color: var(--navy);
+  color: var(--ink);
 }
 .hello p {
   color: var(--muted);
@@ -305,20 +305,20 @@ button.nv {
 }
 .tile:not(.sinweb):hover,
 .tile:not(.sinweb):focus-within {
-  box-shadow: 0 10px 22px rgba(15, 27, 51, 0.15);
+  box-shadow: var(--sh);
 }
 .tile:hover .go,
 .tile:focus-within .go {
   color: var(--pri);
 }
 .tile.hot {
-  border-top-color: #b45f06;
+  border-top-color: var(--amb-b);
 }
 .tile.ok {
   border-top-color: var(--grn-b);
 }
 .tile.degr {
-  background: #f6f8fc;
+  background: var(--bg-alt);
   box-shadow: none;
 }
 .th {
@@ -330,9 +330,9 @@ button.nv {
   width: 28px;
   height: 28px;
   border-radius: 7px;
-  background: #f1f4fa;
+  background: var(--bg-alt);
   border: 1px solid var(--line);
-  color: #38465f;
+  color: var(--muted);
   display: grid;
   place-items: center;
   flex: none;
@@ -342,7 +342,7 @@ button.nv {
   min-width: 0;
   font-size: 16px;
   line-height: 1.2;
-  color: var(--navy);
+  color: var(--ink);
 }
 .stretch {
   color: inherit;
@@ -371,7 +371,7 @@ button.nv {
   font-size: 30px;
   font-weight: 700;
   line-height: 1;
-  color: var(--navy);
+  color: var(--ink);
 }
 .lbl {
   color: var(--muted);
@@ -381,13 +381,13 @@ button.nv {
   min-height: 2lh;
 }
 .badge.ej {
-  background: #fff;
-  color: #38465f;
-  border: 1px dashed #8a97b1;
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px dashed var(--line-alta);
   font-weight: 600;
 }
 .big.sin {
-  color: #8a97b1;
+  color: var(--muted);
 }
 .tile .sub {
   margin: 0;
@@ -396,13 +396,13 @@ button.nv {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid #e5e9f1;
+  border-top: 1px solid var(--line);
 }
 .dst li > div {
   display: grid;
   gap: 4px;
   padding: 8px 0;
-  border-bottom: 1px solid #e5e9f1;
+  border-bottom: 1px solid var(--line);
   color: var(--ink);
   text-decoration: none;
   font-size: 13px;
@@ -419,8 +419,8 @@ button.nv {
     SFMono-Regular,
     Consolas,
     monospace;
-  color: #38465f;
-  background: #e5e9f1;
+  color: var(--muted);
+  background: var(--bg-alt);
   border-radius: 6px;
   padding: 1px 6px;
 }
@@ -450,7 +450,7 @@ button.nv {
   display: block;
 }
 .degbox span {
-  color: #6b3a00;
+  color: var(--amb);
 }
 .foot {
   margin-top: 20px;
@@ -512,6 +512,22 @@ button.nv {
   .tiles {
     grid-template-columns: 1fr;
   }
+  /* Con el selector de tema y la ayuda en la cabecera, se compacta el espacio para caber a 360 px. */
+  .top,
+  .top:has(.ayuda-wrap) {
+    padding: 0 6px;
+    gap: 4px;
+  }
+  .top .iconbtn {
+    width: 32px;
+    height: 32px;
+  }
+  .top .cambio,
+  .top:has(.ayuda-wrap) .cambio,
+  .top .me {
+    padding: 4px 6px;
+    gap: 4px;
+  }
   /* No caben todos: se quitan los que aún no hacen nada y la bombilla, que repite una entrada del menú. */
   .top > .search,
   .top > .iconbtn:disabled,
@@ -525,11 +541,11 @@ button.nv {
 }
 /* Suplantación («Ver como» / «Actuar como») */
 .shell {
-  min-height: calc(100vh - 59px - var(--bh));
+  min-height: calc(100vh - 56px - var(--bh));
 }
 .side {
   top: var(--bh);
-  height: calc(100vh - 59px - var(--bh));
+  height: calc(100vh - 56px - var(--bh));
 }
 @media (max-width: 900px) {
   .shell {
@@ -546,13 +562,13 @@ button.nv {
   cursor: not-allowed;
 }
 .side .nv.wb {
-  border: 1px dashed #8a96ab;
-  color: #38465f;
-  background: #f6f8fc;
+  border: 1px dashed var(--line-alta);
+  color: var(--muted);
+  background: var(--bg-alt);
 }
 .top .iconbtn.wb {
-  border: 1px dashed #8fa5cf;
-  color: #c3d0ea;
+  border: 1px dashed rgba(255, 255, 255, 0.7);
+  color: #fff;
 }
 .top .iconbtn.wb:hover {
   background: transparent;
@@ -584,16 +600,16 @@ button.nv {
 .fld select {
   font: inherit;
   color: var(--ink);
-  border: 1px solid #6d7b94;
+  border: 1px solid var(--line-alta);
   border-radius: 8px;
   padding: 8px 10px;
   min-height: 38px;
-  background: #fff;
+  background: var(--surface);
   width: 100%;
 }
 .fld input[readonly] {
-  background: #eceff5;
-  color: #38465f;
+  background: var(--bg-alt);
+  color: var(--muted);
 }
 .db .fld + .fld,
 .db .fld + .hint {
@@ -602,7 +618,7 @@ button.nv {
 .note.amb {
   background: var(--amb-t);
   border-color: var(--amb-b);
-  color: #5c3200;
+  color: var(--amb);
   font-size: 12.5px;
   padding: 6px 10px;
 }
@@ -636,9 +652,9 @@ button.nv {
   gap: 6px;
   max-width: 420px;
   padding: 0 4px 0 10px;
-  border: 1px solid #6d7b94;
+  border: 1px solid var(--line-alta);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
 }
 .busca-campo input {
   flex: 1;
@@ -676,7 +692,7 @@ button.nv {
   overflow-wrap: anywhere;
 }
 .tbl tbody tr.sel {
-  background: #eef3ff;
+  background: var(--blu-t);
   box-shadow: inset 3px 0 0 var(--pri);
 }
 .panel + .panel {
@@ -715,7 +731,15 @@ button.nv {
 @media (min-width: 1280px) {
   .acciones {
     flex-wrap: nowrap;
-    gap: 6px;
+    gap: 4px;
+  }
+  /* Telefónica Sans es más ancha: con el icono pequeño y más cerca del texto, los cuatro botones caben también a 1280. */
+  .acciones .btn {
+    gap: 4px;
+  }
+  .acciones .btn .ic {
+    width: 16px;
+    height: 16px;
   }
 }
 @media (max-width: 900px) {
@@ -734,7 +758,7 @@ button.nv {
 }
 @media (min-width: 1280px) {
   .tbl td[data-l="Persona"] {
-    min-width: 17.5rem;
+    min-width: 18rem;
   }
 }
 /* En pantalla estrecha, la persona y su rol usan todo el ancho de la fila. */
@@ -778,4 +802,159 @@ details.perm-app[open] summary::after {
 }
 details.perm-app + .hint {
   margin-top: 12px;
+}
+
+/* Tokens personales */
+.note.ok {
+  background: var(--grn-t);
+  border-color: var(--grn-b);
+  color: var(--grn);
+  margin: 0;
+}
+.tk-deq {
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.tk-mono,
+.tk-valor {
+  font-family: ui-monospace, Consolas, monospace;
+}
+.tk-puede .badge {
+  white-space: normal;
+  margin: 1px 4px 1px 0;
+}
+.tk-dos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 18px;
+  align-items: start;
+}
+.tk-dos .panel {
+  margin-bottom: 16px;
+}
+.tk-datos {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+}
+.tk-cab {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+}
+.tk-cab h2,
+.tk-lado h2 {
+  font-size: 17px;
+}
+.tk-app {
+  border-top: 1px solid var(--line);
+  padding: 13px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  align-items: center;
+}
+.tk-app:first-of-type {
+  border-top: 0;
+}
+.tk-app b {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.tk-apagada {
+  opacity: 0.7;
+}
+.tk-apagada .seg label {
+  cursor: not-allowed;
+  background: var(--bg);
+}
+.tk-apagada .badge {
+  margin-left: 8px;
+}
+.tk-partes {
+  grid-column: 1 / -1;
+}
+.tk-parte {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 7px 0 7px 16px;
+  border-left: 3px solid var(--line);
+  margin-top: 6px;
+}
+.tk-app fieldset,
+.tk-parte fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.tk-lado {
+  position: sticky;
+  top: 16px;
+}
+.tk-lado ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  list-style: disc;
+}
+.tk-lado li {
+  margin: 3px 0;
+}
+.tk-lado h3 {
+  font-size: 14px;
+  margin-top: 14px;
+}
+.tk-lado .note {
+  margin-top: 12px;
+}
+.tk-acciones {
+  margin-top: 16px;
+}
+.tk-valor-fila {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  align-items: stretch;
+}
+.tk-valor {
+  flex: 1;
+  min-width: 0;
+  border: 1px dashed var(--muted);
+  border-radius: 8px;
+  padding: 11px;
+  background: var(--bg);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.tk-guardar {
+  margin: 8px 0 14px;
+}
+@media (max-width: 900px) {
+  .tk-dos,
+  .tk-datos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tk-lado {
+    position: static;
+  }
+  .tk-app,
+  .tk-parte {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tk-valor-fila {
+    flex-direction: column;
+  }
+  .tk-app .seg label {
+    flex: 1;
+    min-width: 0;
+    padding: 0 6px;
+  }
 }

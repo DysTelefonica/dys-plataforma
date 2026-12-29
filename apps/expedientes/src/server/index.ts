@@ -31,6 +31,7 @@ const db = createDb(config.databaseUrl, {
 });
 const app = await buildApp({
   commit: config.commit,
+  despliegue: config.despliegue,
   db,
   sessionSecret: config.sessionSecret,
   webRoot,

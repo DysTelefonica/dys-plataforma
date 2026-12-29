@@ -23,14 +23,15 @@ const almacen = () => {
 };
 
 describe("aplicación elegida", () => {
-  it("recuerda la última elección de cada persona por separado", () => {
+  it("recuerda la última elección de cada persona por separado con clave opaca", () => {
     const a = almacen();
-    guardarElegida(a, "Persona Prueba01", "beta");
-    guardarElegida(a, "Persona Prueba02", "gamma");
-    expect(a.datos.get(claveAlmacen("Persona Prueba01"))).toBe("beta");
-    expect(leerElegida(a, "Persona Prueba01", claves, false)).toBe("beta");
-    expect(leerElegida(a, "Persona Prueba02", claves, false)).toBe("gamma");
-    expect(leerElegida(a, "Persona Prueba03", claves, false)).toBe(TODAS);
+    guardarElegida(a, "101", "beta");
+    guardarElegida(a, "102", "gamma");
+    expect(claveAlmacen("101")).toBe("dys.tareas.app.101");
+    expect(a.datos.get(claveAlmacen("101"))).toBe("beta");
+    expect(leerElegida(a, "101", claves, false)).toBe("beta");
+    expect(leerElegida(a, "102", claves, false)).toBe("gamma");
+    expect(leerElegida(a, "103", claves, false)).toBe(TODAS);
   });
 
   it("ignora una aplicación guardada que la persona ya no tiene", () => {
@@ -67,15 +68,15 @@ describe("aplicación elegida", () => {
 describe("aviso de que se recuerda la elección", () => {
   it("no se dice mientras no haya ninguna elección, ni guardada ni hecha ahora", () => {
     const a = almacen();
-    expect(hayElegidaGuardada(a, "Persona Prueba01")).toBe(false);
+    expect(hayElegidaGuardada(a, "101")).toBe(false);
     expect(avisoRecuerdo({ varias: true, haElegido: false })).toBe("");
   });
 
   it("tras elegir, o con una elección guardada de antes, se dice sin repetir el nombre de la aplicación", () => {
     const a = almacen();
-    guardarElegida(a, "Persona Prueba01", "beta");
-    expect(hayElegidaGuardada(a, "Persona Prueba01")).toBe(true);
-    expect(hayElegidaGuardada(a, "Persona Prueba02")).toBe(false);
+    guardarElegida(a, "101", "beta");
+    expect(hayElegidaGuardada(a, "101")).toBe(true);
+    expect(hayElegidaGuardada(a, "102")).toBe(false);
     expect(avisoRecuerdo({ varias: true, haElegido: true })).toBe(
       " Se recordará su elección la próxima vez.",
     );
@@ -92,8 +93,8 @@ describe("aviso de que se recuerda la elección", () => {
       },
       setItem: () => {},
     };
-    expect(hayElegidaGuardada(roto, "Persona Prueba01")).toBe(false);
-    expect(hayElegidaGuardada(null, "Persona Prueba01")).toBe(false);
+    expect(hayElegidaGuardada(roto, "101")).toBe(false);
+    expect(hayElegidaGuardada(null, "101")).toBe(false);
   });
 });
 

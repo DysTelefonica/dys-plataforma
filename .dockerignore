@@ -5,6 +5,11 @@
 **/*.log
 **/*.local
 **/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
 **/deploy/pruebas/logs
 **/uat/.resultados
 **/docs-local

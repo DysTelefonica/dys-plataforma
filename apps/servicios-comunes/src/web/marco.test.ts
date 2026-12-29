@@ -16,6 +16,7 @@ const AYUDA = "/desarrollo/ayuda";
 const VOLVER = '<a href="/">Volver a la Lanzadera</a>';
 
 const BASE: Me = {
+  id: "101",
   name: "Persona Prueba01",
   adminGeneral: false,
   permisosPorAplicacion: {},
@@ -163,7 +164,9 @@ describe("la cabecera y el botón de aplicaciones", () => {
 
   it("con las aplicaciones de la Lanzadera, el botón ocupa el sitio de la marca", () => {
     const html = pintar({ me: TRAMITA, catalogos: [], marco: MARCO });
-    expect(html).toContain('<header class="top"><div class="cambio-app"><button class="cambio"');
+    expect(html).toMatch(
+      /<header class="top"><span class="top-marca"><svg class="logo-telefonica"[^>]*>.*?<\/svg><\/span><span class="top-sep" aria-hidden="true"><\/span><div class="cambio-app"><button class="cambio"/,
+    );
     expect(html).toContain("Cambiar de aplicación. Está en </span>Desarrollo");
     expect(html).not.toContain("Volver a la Lanzadera");
     expect(html).not.toContain('class="brand"');

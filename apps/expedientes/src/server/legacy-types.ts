@@ -269,4 +269,16 @@ export type ReplicaLegacyTables = {
     usuariored: string | null;
     mostrarestado: string | null;
   };
+  "expedientes_legacy.tbexpedientesrespcalidad": {
+    idexpedienterespcalidad: Id;
+    idexpediente: number;
+    idusuario: number;
+    esprincipal: number;
+  };
+  "expedientes_legacy.tbexpedientesrespseguridad": {
+    idexpedienterespseguridad: Id;
+    idexpediente: number;
+    idusuario: number;
+    esprincipal: number;
+  };
 };

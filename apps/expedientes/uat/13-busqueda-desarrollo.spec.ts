@@ -31,6 +31,7 @@ test(titulo("BD01"), async ({ page }) => {
     const cuerpo = await resp.text();
     reg.literal(`${metodo} ${ruta} (técnico) -> ${resp.status()}`, cuerpo);
     expect(resp.status()).toBe(403);
+    expect(cuerpo).toContain("Solo las personas tramitadoras");
   }
 
   await page.getByRole("button", { name: "Cerrar sesión" }).click();

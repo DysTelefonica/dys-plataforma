@@ -206,8 +206,10 @@ test(titulo("ED04"), async ({ page }) => {
   registrar("GET /api/e2e/enlaces (Ver como)", lectura, "(lista)");
   expect(lectura.status()).toBe(200);
   const escritura = await page.request.post(exportar);
-  registrar(`POST ${exportar} (Ver como)`, escritura, await cuerpo(escritura));
+  const textoVerComo = await cuerpo(escritura);
+  registrar(`POST ${exportar} (Ver como)`, escritura, textoVerComo);
   expect(escritura.status()).toBe(403);
+  expect(textoVerComo).toContain("Solo lectura: estás viendo como otra persona");
   expect(filas()).toBe(base);
 
   reg.nota(

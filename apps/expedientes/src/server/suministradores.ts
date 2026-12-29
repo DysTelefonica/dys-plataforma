@@ -42,6 +42,7 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  */
 
 const SOLO_PERFIL = "Solo las personas tramitadoras pueden modificar las empresas del expediente.";
+const SOLO_CATALOGO = "Solo las personas tramitadoras pueden consultar las entidades.";
 const DUPLICADA = "La empresa ya está vinculada directamente a este nivel.";
 const CICLO = "No se puede mover una empresa dentro de sí misma ni de sus dependientes.";
 const DEPENDENCIAS = "Tiene dependencias.";
@@ -115,6 +116,9 @@ export function registrarSuministradores(
   avisoE2E: PuertoAvisoCambioE2E,
 ): void {
   app.get("/api/suministradores", async (request, reply): Promise<CatalogoEmpresas | undefined> => {
+    if (!esTramitador(identidadDe(request).perfil)) {
+      return reply.code(403).send({ error: SOLO_CATALOGO });
+    }
     const parsed = consultaEmpresasSchema.safeParse(request.query);
     if (!parsed.success) return reply.code(400).send({ error: errorDeConsulta(parsed.error) });
     const { q, propias } = parsed.data;

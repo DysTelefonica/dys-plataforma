@@ -1,4 +1,4 @@
-import { responderXlsx } from "@dys/excel";
+import { errorDeTope, MAX_FILAS_EXPORTACION, responderXlsx } from "@dys/excel";
 import type { FastifyInstance } from "fastify";
 import { type Kysely, type RawBuilder, type SqlBool, sql } from "kysely";
 import {
@@ -196,6 +196,9 @@ export function registrarBusquedaTecnica(
     const { consulta = "completa", ...criterios } = parsed.data;
     const informe = INFORMES[consulta];
     const filas = await buscar(criterios);
+    if (filas.length > MAX_FILAS_EXPORTACION) {
+      return reply.code(400).send({ error: errorDeTope(filas.length, "expedientes") });
+    }
     const ids = filas.map((f) => f.id);
     const { rows } = await app.observability.measureBlock("export.busqueda_tecnica_query", () =>
       sql<Record<string, string | number | null>>`

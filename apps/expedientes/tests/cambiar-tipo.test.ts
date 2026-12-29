@@ -478,6 +478,7 @@ describe("permisos y suplantación", () => {
     const res = await app.inject({
       method: "POST",
       url: url(IND),
+      headers: { "sec-fetch-site": "same-origin" },
       payload: { tipo: "acuerdo-marco" },
     });
     expect(res.statusCode).toBe(401);

@@ -71,7 +71,12 @@ describe("POST /api/auth/login", () => {
   });
 
   it("con un cuerpo no válido responde 400", async () => {
-    const res = await app.inject({ method: "POST", url: "/api/auth/login", payload: {} });
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      headers: { "sec-fetch-site": "same-origin" },
+      payload: {},
+    });
     expect(res.statusCode).toBe(400);
     expect(res.json()).toEqual({ error: "Datos de acceso no válidos." });
   });
@@ -159,10 +164,14 @@ describe("GET /api/me y POST /api/auth/logout", () => {
   });
 
   it("logout cierra la sesión en el servidor", async () => {
-    const { cookie } = await sesionDe(app, TRAMITADORA);
-    const out = await app.inject({ method: "POST", url: "/api/auth/logout", headers: { cookie } });
+    const sesion = await sesionDe(app, TRAMITADORA);
+    const out = await app.inject({ method: "POST", url: "/api/auth/logout", headers: sesion });
     expect(out.statusCode).toBe(204);
-    const res = await app.inject({ method: "GET", url: "/api/me", headers: { cookie } });
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/me",
+      headers: { cookie: sesion.cookie },
+    });
     expect(res.statusCode).toBe(401);
   });
 });
@@ -174,7 +183,11 @@ describe("toda ruta de /api salvo login y healthz exige sesión", () => {
     ["GET", "/api/no-existe"],
     ["GET", "/%61pi/me"],
   ])("%s %s sin sesión responde 401", async (method, url) => {
-    const res = await app.inject({ method: method as "GET" | "POST", url });
+    const res = await app.inject({
+      method: method as "GET" | "POST",
+      url,
+      headers: { "sec-fetch-site": "same-origin" },
+    });
     expect(res.statusCode).toBe(401);
   });
 

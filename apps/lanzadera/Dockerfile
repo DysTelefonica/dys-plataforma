@@ -34,8 +34,10 @@ RUN pnpm install --prod --frozen-lockfile --filter lanzadera-web...
 # Parte de la imagen de Node, no de `base`: sin corepack ni manifiestos del workspace.
 FROM node AS runtime
 ARG APP_COMMIT=dev
+ARG APP_DESPLIEGUE=
 ENV NODE_ENV=production \
     APP_COMMIT=${APP_COMMIT} \
+    APP_DESPLIEGUE=${APP_DESPLIEGUE} \
     PORT=8000
 WORKDIR /app/apps/lanzadera
 COPY --from=prod-deps /app/node_modules /app/node_modules

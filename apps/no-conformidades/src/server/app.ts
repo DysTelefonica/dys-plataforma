@@ -160,7 +160,14 @@ export async function buildApp(
     if (!esDeCalidad(request.identidad)) return reply.code(403).send({ error: SOLO_CALIDAD });
   });
 
-  app.get(RUTA_SALUD, async (): Promise<Health> => ({ status: "ok", commit: config.commit }));
+  app.get(
+    RUTA_SALUD,
+    async (): Promise<Health> => ({
+      status: "ok",
+      commit: config.commit,
+      ...(config.despliegue ? { despliegue: config.despliegue } : {}),
+    }),
+  );
   app.get("/api/me", async ({ identidad }): Promise<Me> => {
     if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
     const { nombre, rol, suplantacion } = identidad;
@@ -200,11 +207,16 @@ export async function buildApp(
   if (web) {
     await app.register(fastifyStatic, { root: web });
     app.setNotFoundHandler((request, reply) =>
-      request.method === "GET" && !esApi(request)
+      request.method === "GET" && !esApi(request) && !esCapturaAyuda(request)
         ? reply.sendFile("index.html")
         : reply.code(404).send({ error: "Not Found" }),
     );
   }
 
   return app;
+}
+
+function esCapturaAyuda(request: FastifyRequest): boolean {
+  const ruta = request.url.split("?", 1)[0] ?? "";
+  return ruta === "/ayuda-capturas" || ruta.startsWith("/ayuda-capturas/");
 }
