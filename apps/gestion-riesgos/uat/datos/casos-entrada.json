@@ -1,0 +1,74 @@
+[
+  {
+    "id": "EU01",
+    "area": "Entrada",
+    "audiencia": "usuario",
+    "titulo": "Entrar con pase (Calidad y Técnico)",
+    "criterio": "DADA una persona de Calidad y otra con perfil Técnico, CUANDO abren Gestión de Riesgos desde la Lanzadera, ENTONCES cada una ve su nombre, el menú y solo las secciones y tarjetas de su perfil.",
+    "ref": "src/server/identidad.ts, src/web/Inicio.tsx, src/web/Menu.tsx"
+  },
+  {
+    "id": "EU02",
+    "area": "Entrada",
+    "audiencia": "usuario",
+    "titulo": "Sin sesión",
+    "criterio": "DADA una petición sin pase, CUANDO se abre la aplicación, ENTONCES se avisa que no hay sesión, se ofrece volver a la Lanzadera y no llega ningún dato (401).",
+    "ref": "@dys/identidad registrarAcceso, src/web/App.tsx"
+  },
+  {
+    "id": "EU03",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "titulo": "Persona sin ningún permiso",
+    "criterio": "DADA una persona sin permisos en Gestión de Riesgos, CUANDO abre la aplicación, ENTONCES se le explica que no tiene acceso y no llega ningún dato (403).",
+    "ref": "src/server/app.ts, src/web/App.tsx"
+  },
+  {
+    "id": "EU04",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "titulo": "«Sin acceso» manda sobre los demás permisos",
+    "criterio": "DADA una persona con permiso técnico marcada además como «sin acceso», CUANDO abre la aplicación, ENTONCES no entra y no llega ningún dato (403).",
+    "ref": "src/server/identidad.ts"
+  },
+  {
+    "id": "EU05",
+    "area": "Entrada",
+    "audiencia": "usuario",
+    "titulo": "Pase de otra aplicación",
+    "criterio": "DADO un pase emitido para otra aplicación, CUANDO se abre Gestión de Riesgos con él, ENTONCES se rechaza como sin sesión (401).",
+    "ref": "src/server/identidad.ts (AUD)"
+  },
+  {
+    "id": "EU06",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "titulo": "Administrador general sin permiso propio",
+    "criterio": "DADA una persona administradora general sin permisos propios en Gestión de Riesgos, CUANDO abre la aplicación, ENTONCES entra como administradora (200).",
+    "ref": "src/server/identidad.ts"
+  },
+  {
+    "id": "EU07",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "titulo": "Suplantación rechazada sin base de auditoría",
+    "criterio": "DADA la aplicación sin base de datos y un pase de suplantación (ver o actuar), CUANDO se abre la aplicación, ENTONCES se rechaza (403) explicando que debe salir de ese modo en la Lanzadera.",
+    "ref": "src/server/app.ts, src/web/App.tsx"
+  },
+  {
+    "id": "EU08",
+    "area": "Ayuda",
+    "audiencia": "usuario",
+    "titulo": "Panel de ayuda contextual y Centro de Ayuda",
+    "criterio": "DADA la página abierta, CUANDO se pulsa el botón de ayuda de la cabecera y se accede a /ayuda, ENTONCES se muestran el panel contextual y el Centro de Ayuda.",
+    "ref": "src/web/Cabecera.tsx, src/web/PaginaAyuda.tsx, src/web/ayuda/catalogo.ts"
+  },
+  {
+    "id": "EU09",
+    "area": "Entrada",
+    "audiencia": "usuario",
+    "titulo": "Recargar en una ruta interior bajo /riesgos/",
+    "criterio": "DADA una ruta interior bajo /riesgos/, CUANDO se recarga la página, ENTONCES vuelve a cargar en la misma dirección.",
+    "ref": "src/server/app.ts (setNotFoundHandler), vite.config.ts (base)"
+  }
+]

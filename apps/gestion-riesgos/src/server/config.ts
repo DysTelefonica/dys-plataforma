@@ -1,0 +1,58 @@
+import { z } from "zod";
+
+const parseJson = (value: string, ctx: z.RefinementCtx): unknown => {
+  try {
+    return JSON.parse(value);
+  } catch {
+    // Omit raw value and parser error to avoid leaking sensitive config in logs.
+    ctx.addIssue({ code: "custom", message: "no es JSON válido" });
+    return z.NEVER;
+  }
+};
+
+const envSchema = z
+  .object({
+    // Defaults to production so missing JWKS fails closed outside development/test.
+    NODE_ENV: z.string().min(1).default("production"),
+    PORT: z.coerce.number().int().min(1).max(65535).default(8000),
+    APP_COMMIT: z.string().min(1).default("dev"),
+    /** Lanzadera public signing keys (JWKS), validated at startup. */
+    LANZADERA_JWKS: z
+      .string()
+      .optional()
+      .transform((value) => value?.trim() || undefined)
+      .pipe(
+        z
+          .string()
+          .transform(parseJson)
+          .pipe(z.looseObject({ keys: z.array(z.looseObject({})).min(1, "sin claves") }))
+          .optional(),
+      ),
+  })
+  .superRefine((env, ctx) => {
+    if (!env.LANZADERA_JWKS && env.NODE_ENV !== "development" && env.NODE_ENV !== "test") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["LANZADERA_JWKS"],
+        message: "obligatoria fuera de development y test: solo se entra con el pase",
+      });
+    }
+  });
+
+export type Config = {
+  nodeEnv: string;
+  port: number;
+  commit: string;
+  /** When omitted, simulated identity is used (development and test only). */
+  jwks: { keys: Record<string, unknown>[] } | undefined;
+};
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const e = envSchema.parse(env);
+  return {
+    nodeEnv: e.NODE_ENV,
+    port: e.PORT,
+    commit: e.APP_COMMIT,
+    jwks: e.LANZADERA_JWKS,
+  };
+}
