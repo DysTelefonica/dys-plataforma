@@ -48,7 +48,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/App.tsx": "a1cd86909588",
-      "src/web/Cabecera.tsx": "35c5fdd91293",
+      "src/web/Cabecera.tsx": "34da9a8f512e",
       "src/web/Layout.tsx": "9c04ef4649af",
       "src/web/Lateral.tsx": "beb44f48baf5",
     },
@@ -232,7 +232,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Lateral.tsx": "beb44f48baf5",
-      "src/web/Cabecera.tsx": "35c5fdd91293",
+      "src/web/Cabecera.tsx": "34da9a8f512e",
       "src/server/menu.ts": "62d0791e2af0",
     },
   },
@@ -276,7 +276,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/CambiarContrasena.tsx": "f0107087c2a9",
-      "src/web/Cabecera.tsx": "35c5fdd91293",
+      "src/web/Cabecera.tsx": "34da9a8f512e",
       "src/server/contrasena.ts": "ea926db79c07",
     },
   },
