@@ -13,13 +13,16 @@ export const CONSULTA_SEGURIDAD: readonly Entrada[] = [
   {
     nombre: "Buscador unificado",
     descripcion:
-      "Consulte expedientes, personas, equipos y acreditaciones desde un único buscador.",
+      "Busque registros en los 21 tipos de Seguridad por texto, fechas o entidades jurídicas.",
     icono: "search",
+    ruta: "/buscador",
   },
   {
     nombre: "Búsqueda avanzada por tipo",
-    descripcion: "Filtre registros por categoría de seguridad, estado, fechas o responsable.",
+    descripcion:
+      "Seleccione un tipo de registro para filtrar por sus campos específicos y exportar a Excel.",
     icono: "layers",
+    ruta: "/buscador?modo=avanzada",
   },
   {
     nombre: "Registros con relaciones",

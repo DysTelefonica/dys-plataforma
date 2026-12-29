@@ -28,14 +28,14 @@ function Tarjeta({ entrada }: { entrada: Entrada }) {
   );
 }
 
-/** Home screen: orientation banner and cards for the upcoming read-only Seguridad sections. */
+/** Home screen: orientation banner and cards for Seguridad search and upcoming sections. */
 export function Inicio({ me }: { me: Me }) {
   return (
     <>
       <h1>Inicio</h1>
       <p className="intro">
-        Bienvenido a Seguridad, {me.nombre}. Desde aquí podrá consultar la información de seguridad
-        a medida que se activen las pantallas de consulta.
+        Bienvenido a Seguridad, {me.nombre}. Desde aquí puede consultar los registros de seguridad
+        con el buscador unificado, filtrar por tipo de registro o exportar listados a Excel.
       </p>
       <section className="area" aria-labelledby="area-consulta">
         <h2 id="area-consulta">Consulta de Seguridad</h2>

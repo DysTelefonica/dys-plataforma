@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router";
+import { Route, Routes, useLocation } from "react-router";
 import { SUPLANTACION } from "../shared/me";
 import { ErrorApi, fetchMe } from "./api";
 import { Banner } from "./Banner";
 import { Cabecera } from "./Cabecera";
 import { Inicio } from "./Inicio";
+import { LimiteError } from "./LimiteError";
 import { Menu } from "./Menu";
 import { SesionCaducada } from "./SesionCaducada";
 
@@ -13,7 +14,12 @@ const PaginaAyuda = lazy(() =>
   import("./PaginaAyuda").then((modulo) => ({ default: modulo.PaginaAyuda })),
 );
 
+const PaginaBuscador = lazy(() =>
+  import("./PaginaBuscador").then((modulo) => ({ default: modulo.PaginaBuscador })),
+);
+
 export function App() {
+  const { pathname } = useLocation();
   const { data: me, error, refetch } = useQuery({ queryKey: ["me"], queryFn: fetchMe });
   const { estado, codigo } = error instanceof ErrorApi ? error : {};
 
@@ -29,25 +35,16 @@ export function App() {
         <div className="shell">
           <Menu me={me} />
           <main id="main">
-            <Routes>
-              <Route
-                path="/ayuda"
-                element={
-                  <Suspense fallback={<p role="status">Cargando ayuda…</p>}>
-                    <PaginaAyuda me={me} />
-                  </Suspense>
-                }
-              />
-              <Route
-                path="*"
-                element={
-                  <>
-                    {caducada && <SesionCaducada />}
-                    <Inicio me={me} />
-                  </>
-                }
-              />
-            </Routes>
+            {caducada && <SesionCaducada />}
+            <LimiteError resetKey={pathname}>
+              <Suspense fallback={<p role="status">Cargando pantalla…</p>}>
+                <Routes>
+                  <Route path="/buscador" element={<PaginaBuscador />} />
+                  <Route path="/ayuda" element={<PaginaAyuda me={me} />} />
+                  <Route path="*" element={<Inicio me={me} />} />
+                </Routes>
+              </Suspense>
+            </LimiteError>
           </main>
         </div>
       </>
