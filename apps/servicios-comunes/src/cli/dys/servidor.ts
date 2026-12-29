@@ -21,6 +21,7 @@ export const PROPIAS = [
   "actualizar",
   "desinstalar",
   "confirmacion",
+  "sincronizar",
   "ayuda",
 ];
 

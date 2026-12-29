@@ -19,6 +19,7 @@ import {
   COLUMNAS,
   claveAplicacionSchema,
   comentarioSchema,
+  completarVinculoSchema,
   consultaListaSchema,
   consultaPantallazoSchema,
   consultaVinculosSchema,
@@ -329,6 +330,25 @@ const DECLARACIONES: readonly Declaracion[] = [
     },
     ejemplo: { consulta: { aplicacion: "alfa", columna: "backlog,planificada" } },
     siguientes: ["ver-tarea", "crear-tarea"],
+    ofrecida: puede("ver"),
+  }),
+  declarar({
+    nombre: "ver-version",
+    explicacion: "Consulta el commit desplegado de una aplicación.",
+    cuando: "Para comprobar qué versión está instalada antes de pasar una tarea a prueba.",
+    parte: "tareas",
+    nivel: "leer",
+    metodo: "GET",
+    ruta: "/api/aplicaciones/:clave/version",
+    enRuta: {
+      clave: {
+        tipo: "texto",
+        ayuda: "Clave de la aplicación.",
+        esquema: claveAplicacionSchema,
+      },
+    },
+    ejemplo: { ruta: { clave: "alfa" } },
+    siguientes: ["listar-tareas"],
     ofrecida: puede("ver"),
   }),
   declarar({
@@ -711,12 +731,41 @@ const DECLARACIONES: readonly Declaracion[] = [
         numero: "Número de la issue o de la PR.",
         repositorio:
           "Repositorio, con la forma propietario/repo; sin él, el de la aplicación de la tarea.",
+        commit: "Solo para PR: commit de unión (de 7 a 40 caracteres hexadecimales).",
+        fechaUnion: "Solo para PR: fecha y hora de unión en ISO 8601.",
         ronda: "Solo para una ronda ya cerrada: su número. Va siempre junto a `motivo`.",
         motivo:
           "Solo para una ronda ya cerrada: por qué se añade tarde. Va siempre junto a `ronda`.",
       },
     },
     ejemplo: { ruta: { id: "12" }, cuerpo: { tipo: "issue", numero: 100 } },
+    siguientes: ["ver-tarea", "pasar-a-prueba"],
+    ofrecida: puede("vincular"),
+  }),
+  declarar({
+    nombre: "completar-vinculo",
+    explicacion: "Guarda el commit y la fecha de unión de una PR ya vinculada.",
+    cuando:
+      "Cuando la PR se ha unido y ya consta su commit o su fecha de unión en la ronda abierta.",
+    parte: "vinculos",
+    nivel: "cambiar",
+    metodo: "PATCH",
+    ruta: "/api/tareas/:id/vinculos/:vid",
+    enRuta: {
+      ...TAREA,
+      vid: { tipo: "entero", ayuda: "Número del vínculo, tal como lo da la tarea en su ronda." },
+    },
+    cuerpo: {
+      esquema: completarVinculoSchema,
+      ayudas: {
+        commit: "Commit de unión de la PR (de 7 a 40 caracteres hexadecimales).",
+        fechaUnion: "Fecha y hora de unión de la PR en ISO 8601.",
+      },
+    },
+    ejemplo: {
+      ruta: { id: "12", vid: "3" },
+      cuerpo: { commit: "a1b2c3d", fechaUnion: "2026-12-28T10:00:00.000Z" },
+    },
     siguientes: ["ver-tarea", "pasar-a-prueba"],
     ofrecida: puede("vincular"),
   }),

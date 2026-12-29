@@ -5,6 +5,7 @@ import {
   altaTareaSchema,
   type Columna,
   comentarioSchema,
+  completarVinculoSchema,
   consultaListaSchema,
   consultaVinculosSchema,
   descartarSchema,
@@ -673,6 +674,8 @@ export async function registrarTablero(t: Tablero): Promise<void> {
                 autor: actor.nombre,
                 creado_en: momento,
                 motivo_tarde: motivo,
+                commit: cuerpo.commit ?? null,
+                fecha_union: cuerpo.fechaUnion ? new Date(cuerpo.fechaUnion) : null,
               })
               .execute();
             await tocar(trx, id, momento);
@@ -734,6 +737,8 @@ export async function registrarTablero(t: Tablero): Promise<void> {
               numero: cuerpo.numero,
               autor: actor.nombre,
               creado_en: momento,
+              commit: cuerpo.commit ?? null,
+              fecha_union: cuerpo.fechaUnion ? new Date(cuerpo.fechaUnion) : null,
             })
             .execute();
           await anotar(trx, id, actor, momento, {
@@ -750,6 +755,68 @@ export async function registrarTablero(t: Tablero): Promise<void> {
         },
       );
       return reply.code(201).send(detalle);
+    });
+
+    /** Completa el commit y/o la fecha de unión de una PR ya vinculada en la ronda abierta. */
+    sub.patch("/api/tareas/:id/vinculos/:vid", ABIERTA_A_MAQUINAS, async (request) => {
+      const { id } = await preparar(request, "vincular");
+      const vid = (request.params as { vid: string }).vid;
+      const cuerpo = parsear(completarVinculoSchema, request.body);
+      return escribir(t, request, id, "tarea.completar_vinculo", async (trx, tarea, momento) => {
+        const vinculo = /^\d{1,9}$/.test(vid)
+          ? await trx
+              .selectFrom("desarrollo.vinculos")
+              .selectAll()
+              .where("tarea_id", "=", id)
+              .where("id", "=", Number(vid))
+              .executeTakeFirst()
+          : undefined;
+        if (!vinculo) throw new Rechazo(404, "El vínculo no existe.");
+        if (vinculo.tipo !== "pr") {
+          throw new Rechazo(422, "Solo las PR admiten commit y fecha de unión.");
+        }
+        const ronda = await rondaActual(trx, id);
+        if (
+          !COLUMNAS_CON_VINCULOS.includes(tarea.columna) ||
+          !ronda ||
+          !rondaAbierta(ronda) ||
+          ronda.numero !== vinculo.ronda
+        ) {
+          throw new Rechazo(409, "La ronda está cerrada: sus vínculos ya no se pueden modificar.");
+        }
+        const nuevoCommit = cuerpo.commit ?? vinculo.commit;
+        const nuevaFecha =
+          cuerpo.fechaUnion !== undefined ? new Date(cuerpo.fechaUnion) : vinculo.fecha_union;
+        const cambioCommit = nuevoCommit !== vinculo.commit;
+        const cambioFecha =
+          (nuevaFecha?.getTime() ?? null) !== (vinculo.fecha_union?.getTime() ?? null);
+        if (cambioCommit || cambioFecha) {
+          await trx
+            .updateTable("desarrollo.vinculos")
+            .set({
+              ...(cuerpo.commit !== undefined && { commit: nuevoCommit }),
+              ...(cuerpo.fechaUnion !== undefined && { fecha_union: nuevaFecha }),
+            })
+            .where("id", "=", vinculo.id)
+            .execute();
+          await tocar(trx, id, momento);
+        }
+        return { ronda: vinculo.ronda, modificado: cambioCommit || cambioFecha };
+      });
+    });
+
+    /** Consulta solo el commit desplegado de una aplicación; nunca expone su dirección `healthz`. */
+    sub.get("/api/aplicaciones/:clave/version", ABIERTA_A_MAQUINAS, async (request, reply) => {
+      const actor = actorDe(request);
+      exigirGlobal(actor, "ver");
+      const clave = (request.params as { clave?: string }).clave ?? "";
+      const aplicacion = t.aplicaciones.find((a) => a.clave === clave);
+      if (!aplicacion || !actor.puede("ver", clave)) {
+        throw new Rechazo(404, NO_APLICACION);
+      }
+      const commit = aplicacion.healthz ? await t.leerVersion(aplicacion.healthz) : null;
+      reply.header("cache-control", "no-store");
+      return { aplicacion: aplicacion.clave, commit };
     });
 
     /** Quita un vínculo de la ronda en curso, con motivo; la ronda no se queda sin issue (ni sin PR en prueba). */

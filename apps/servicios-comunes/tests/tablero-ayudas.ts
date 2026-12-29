@@ -77,7 +77,7 @@ export type Banco = {
   pedirConToken(
     quien: Quien,
     token: TokenPrueba,
-    metodo: "GET" | "HEAD" | "POST" | "PUT" | "DELETE",
+    metodo: "GET" | "HEAD" | "POST" | "PATCH" | "PUT" | "DELETE",
     url: string,
     cuerpo?: object | Buffer,
     cabeceras?: Record<string, string>,

@@ -11,6 +11,7 @@ import * as m0008 from "./migrations/0008_autor_cuenta.js";
 import * as m0009 from "./migrations/0009_editar.js";
 import * as m0010 from "./migrations/0010_asistente.js";
 import * as m0011 from "./migrations/0011_confirmaciones_pendientes.js";
+import * as m0012 from "./migrations/0012_vinculos_commit.js";
 
 /** Esquema del PostgreSQL común que es de esta aplicación; es el único que toca. */
 export const ESQUEMA = "desarrollo";
@@ -27,6 +28,7 @@ const migraciones: Record<string, Migration> = {
   "0009_editar": m0009,
   "0010_asistente": m0010,
   "0011_confirmaciones_pendientes": m0011,
+  "0012_vinculos_commit": m0012,
 };
 
 /** Las migraciones y su registro (`desarrollo.kysely_migration`) viven solo en el esquema propio. */

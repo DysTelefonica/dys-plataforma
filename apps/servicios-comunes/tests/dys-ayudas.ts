@@ -7,6 +7,7 @@ import type {
   EntornoDys,
   Instalador,
   PathUsuario,
+  SincronizadorGit,
 } from "../src/cli/dys/tipos.js";
 import type { Dato, Orden } from "../src/shared/ordenes.js";
 import { type Banco, PNG, type Quien } from "./tablero-ayudas.js";
@@ -104,7 +105,7 @@ export function crearLanzadera(
           nombre: token?.nombre ?? "Token de prueba",
           ambitos: (token?.ambitos ?? []).filter((a) => a.startsWith("tablero.")),
         },
-        metodo as "GET" | "POST" | "PUT",
+        metodo as "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
         ruta,
         payload,
       );
@@ -375,6 +376,8 @@ export type OpcionesCorrer = {
   instalador?: Instalador;
   /** El fichero que se ejecuta. */
   programa?: string;
+  /** Consulta git/GitHub para `dys sincronizar`. */
+  sincronizador?: SincronizadorGit;
 };
 
 /** Ejecuta `dys` en este proceso con la Lanzadera de mentira. Sin otra cosa, quien llama ya ha entrado. */
@@ -403,6 +406,7 @@ export async function correr(
       (async () => {
         throw new Error("no debía pedirse el token");
       }),
+    ...(opciones.sincronizador !== undefined && { sincronizador: opciones.sincronizador }),
   };
   const codigo = await ejecutar(argumentos, entorno);
   return { codigo, out, err };

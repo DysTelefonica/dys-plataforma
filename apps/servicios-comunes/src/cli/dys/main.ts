@@ -2,6 +2,7 @@
 import { crearAlmacenWindows } from "./almacen-windows.js";
 import { ejecutar } from "./ejecutar.js";
 import { crearInstaladorWindows } from "./instalador-windows.js";
+import { crearSincronizadorGit } from "./sincronizar.js";
 import { leerOculto } from "./terminal.js";
 
 /*
@@ -39,6 +40,7 @@ if (Number(process.versions.node.split(".")[0]) < MINIMO_NODE) {
     programa: process.argv[1] ?? "dys.cjs",
     terminal: process.stdin.isTTY === true && process.stdout.isTTY === true,
     pedirToken: () => leerOculto(process.stdin, process.stdout, "Token: "),
+    sincronizador: crearSincronizadorGit(),
   }).then((codigo) => {
     process.exitCode = codigo;
   });
