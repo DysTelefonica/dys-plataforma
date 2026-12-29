@@ -43,6 +43,7 @@ describe("la cabecera", () => {
       /<header class="top"><span class="top-marca"><svg class="logo-telefonica"[^>]*>.*?<\/svg><\/span><span class="top-sep" aria-hidden="true"><\/span><div class="cambio-app"><button class="cambio"/,
     );
     expect(html).toContain("Cambiar de aplicación. Está en </span>Expedientes");
+    expect(html).toContain('class="tema-wrap"');
     expect(html).not.toContain("Volver a la Lanzadera");
     expect(html).not.toContain('class="brand"');
     expect(html).not.toContain('aria-label="Lanzadera"');
