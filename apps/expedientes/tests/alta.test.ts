@@ -859,7 +859,7 @@ describe("más reglas del alta", () => {
   });
 
   it("un basado del AM por POST: normalización, valores heredados escritos, aviso y creación", async () => {
-    await q(sql`UPDATE expedientes_legacy.tbexpedientes SET idresponsableseguridad = 9401
+    await q(sql`UPDATE expedientes_legacy.tbexpedientes SET idresponsableseguridad = ${ADMIN1_ID.lanzadera}
       WHERE idexpediente = ${AM}`);
     const { cuerpo } = (await propuesta(`tipo=basado&padre=${AM}`)).json();
     const res = await alta({
@@ -886,7 +886,7 @@ describe("más reglas del alta", () => {
       postagedo: "Sí",
       aplicatareas4h: null,
       cods4h: "S4H-AM",
-      idresponsableseguridad: 9401,
+      idresponsableseguridad: ADMIN1_ID.lanzadera,
       creada: "2026-12-14 11:00:00",
     });
     expect(avisos).toEqual([id]);
@@ -965,5 +965,171 @@ describe("EXP-088: el acceso a SharePoint de un alta es un enlace http(s) válid
     });
     expect(sin.statusCode, sin.body).toBe(201);
     expect((await cabecera(sin.json().id)).accesosharepoint).toBeNull();
+  });
+});
+
+describe("derivados con responsable de calidad o seguridad de baja", () => {
+  const BAJA_CALIDAD = 9451;
+  const BAJA_SEGURIDAD = 9452;
+  const ACTIVA_CALIDAD = 9453;
+  const ACTIVA_SEGURIDAD = 9454;
+
+  const limpiarUsuariosPrueba = async () => {
+    await q(
+      sql`DELETE FROM expedientes_legacy.tbresponsablesporrol
+        WHERE idresponsableporrol IN (9451, 9452)`,
+    );
+    await q(
+      sql`DELETE FROM lanzadera_legacy.tbusuariosaplicaciones
+        WHERE id IN (${BAJA_CALIDAD}, ${BAJA_SEGURIDAD}, ${ACTIVA_CALIDAD}, ${ACTIVA_SEGURIDAD})`,
+    );
+  };
+
+  afterEach(limpiarUsuariosPrueba);
+
+  it("padre con responsable de calidad de baja: la propuesta lo vacía, el combo lo omite y POST lo rechaza con 400", async () => {
+    await q(sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones (id, correousuario, nombre, fechabaja)
+      VALUES (${BAJA_CALIDAD}, 'baja01@ejemplo.invalid', 'Persona Baja01', '2026-01-15')`);
+    await q(sql`INSERT INTO expedientes_legacy.tbresponsablesporrol (idresponsableporrol, idusuario, rol)
+      VALUES (9451, ${BAJA_CALIDAD}, 'Calidad')`);
+    await q(sql`UPDATE expedientes_legacy.tbexpedientes SET idresponsablecalidad = ${BAJA_CALIDAD}
+      WHERE idexpediente = ${AM}`);
+
+    for (const tipo of ["lote", "basado"] as const) {
+      const { cuerpo, edicion } = (await propuesta(`tipo=${tipo}&padre=${AM}`)).json();
+      expect(cuerpo.idresponsablecalidad).toBeNull();
+      expect(edicion.calidad.map((o: { id: number }) => o.id)).not.toContain(BAJA_CALIDAD);
+
+      const antes = await total();
+      const res = await alta({
+        ...cuerpo,
+        tipoAlta: tipo,
+        idexpedientepadre: AM,
+        npedido: "",
+        codproyecto: "",
+        codexp: `DER-CAL-${tipo}`,
+        idresponsablecalidad: BAJA_CALIDAD,
+      });
+      expect(res.statusCode, `${tipo}: ${res.body}`).toBe(400);
+      expect(res.json()).toEqual({ error: "Parámetros no válidos: idresponsablecalidad." });
+      expect(await total()).toBe(antes);
+      expect(avisos).toEqual([]);
+    }
+  });
+
+  it("padre con responsable de seguridad de baja: la propuesta usa el valor por defecto, el combo lo omite y POST lo rechaza con 400", async () => {
+    await q(sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones (id, correousuario, nombre, fechabaja)
+      VALUES (${BAJA_SEGURIDAD}, 'baja02@ejemplo.invalid', 'Persona Baja02', '2026-01-15')`);
+    await q(sql`INSERT INTO expedientes_legacy.tbresponsablesporrol (idresponsableporrol, idusuario, rol)
+      VALUES (9452, ${BAJA_SEGURIDAD}, 'Seguridad')`);
+    await q(sql`UPDATE expedientes_legacy.tbexpedientes SET idresponsableseguridad = ${BAJA_SEGURIDAD}
+      WHERE idexpediente = ${AM}`);
+
+    for (const tipo of ["lote", "basado"] as const) {
+      const { cuerpo, edicion } = (await propuesta(`tipo=${tipo}&padre=${AM}`)).json();
+      expect(cuerpo.idresponsableseguridad).toBe(CUERPO_VACIO.idresponsableseguridad);
+      expect(edicion.seguridad.map((o: { id: number }) => o.id)).not.toContain(BAJA_SEGURIDAD);
+
+      const antes = await total();
+      const res = await alta({
+        ...cuerpo,
+        tipoAlta: tipo,
+        idexpedientepadre: AM,
+        npedido: "",
+        codproyecto: "",
+        codexp: `DER-SEG-${tipo}`,
+        idresponsableseguridad: BAJA_SEGURIDAD,
+      });
+      expect(res.statusCode, `${tipo}: ${res.body}`).toBe(400);
+      expect(res.json()).toEqual({ error: "Parámetros no válidos: idresponsableseguridad." });
+      expect(await total()).toBe(antes);
+      expect(avisos).toEqual([]);
+    }
+  });
+
+  it("padre con responsables de calidad y seguridad activos sin rol: se heredan, salen en el combo y POST los acepta", async () => {
+    await q(sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones (id, correousuario, nombre, fechabaja)
+      VALUES (${ACTIVA_CALIDAD}, 'activa01@ejemplo.invalid', 'Persona Activa01', NULL),
+             (${ACTIVA_SEGURIDAD}, 'activa02@ejemplo.invalid', 'Persona Activa02', NULL)`);
+    await q(sql`UPDATE expedientes_legacy.tbexpedientes
+      SET idresponsablecalidad = ${ACTIVA_CALIDAD}, idresponsableseguridad = ${ACTIVA_SEGURIDAD}
+      WHERE idexpediente = ${AM}`);
+
+    const { cuerpo, edicion } = (await propuesta(`tipo=basado&padre=${AM}`)).json();
+    expect(cuerpo.idresponsablecalidad).toBe(ACTIVA_CALIDAD);
+    expect(cuerpo.idresponsableseguridad).toBe(ACTIVA_SEGURIDAD);
+    expect(edicion.calidad).toContainEqual({ id: ACTIVA_CALIDAD, nombre: "Persona Activa01" });
+    expect(edicion.seguridad).toContainEqual({ id: ACTIVA_SEGURIDAD, nombre: "Persona Activa02" });
+
+    const res = await alta({
+      ...cuerpo,
+      tipoAlta: "basado",
+      idexpedientepadre: AM,
+      npedido: "",
+      codproyecto: "",
+      codexp: "DER-ACT/1",
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    expect(await cabecera(res.json().id)).toMatchObject({
+      idresponsablecalidad: ACTIVA_CALIDAD,
+      idresponsableseguridad: ACTIVA_SEGURIDAD,
+    });
+  });
+
+  it("editar un expediente existente con responsables de baja los conserva en combos y al guardar", async () => {
+    await q(sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones (id, correousuario, nombre, fechabaja)
+      VALUES (${BAJA_CALIDAD}, 'baja01@ejemplo.invalid', 'Persona Baja01', '2026-01-15'),
+             (${BAJA_SEGURIDAD}, 'baja02@ejemplo.invalid', 'Persona Baja02', '2026-01-15')`);
+    await q(sql`UPDATE expedientes_legacy.tbexpedientes
+      SET idresponsablecalidad = ${BAJA_CALIDAD}, idresponsableseguridad = ${BAJA_SEGURIDAD}
+      WHERE idexpediente = ${AM}`);
+
+    const edicionRes = await app.inject({ url: `/api/expedientes/${AM}/edicion`, headers: cookie });
+    expect(edicionRes.statusCode).toBe(200);
+    const edicion = edicionRes.json();
+    expect(edicion.calidad).toContainEqual({ id: BAJA_CALIDAD, nombre: "Persona Baja01" });
+    expect(edicion.seguridad).toContainEqual({ id: BAJA_SEGURIDAD, nombre: "Persona Baja02" });
+
+    const guardarRes = await app.inject({
+      method: "PUT",
+      url: `/api/expedientes/${AM}`,
+      headers: cookie,
+      payload: {
+        ...CUERPO_VACIO,
+        ambito: "Defensa",
+        aplicaestado: "Sí",
+        agedys: "normal",
+        hpsaplica: "No",
+        codexp: "AM/9411",
+        codexplargo: "LARGO-AM",
+        titulo: "Acuerdo marco",
+        objetocontrato: "Objeto AM",
+        idgradoclasificacion: 9401,
+        nemotecnico: "NEM-AM",
+        idorganocontratacion: 9401,
+        idejercito: 9401,
+        idoficinaprograma: 9401,
+        idresponsablecalidad: BAJA_CALIDAD,
+        idresponsableseguridad: BAJA_SEGURIDAD,
+        cods4h: "S4H-AM",
+        npedido: "PED-AM",
+        codproyecto: "PROY-AM",
+        codigoactividad: "ACT-AM",
+        accesosharepoint: "https://ejemplo.invalid/am",
+        observaciones: "Obs AM actualizada",
+        postagedo: "No",
+        aplicatareas4h: "No",
+        fechaadjudicacion: "2026-03-01",
+        fechainiciocontrato: "2026-04-01",
+        fechafincontrato: "2027-06-30",
+        garantiameses: "12",
+      },
+    });
+    expect(guardarRes.statusCode, guardarRes.body).toBe(200);
+    expect(await cabecera(AM)).toMatchObject({
+      idresponsablecalidad: BAJA_CALIDAD,
+      idresponsableseguridad: BAJA_SEGURIDAD,
+      observaciones: "Obs AM actualizada",
+    });
   });
 });
