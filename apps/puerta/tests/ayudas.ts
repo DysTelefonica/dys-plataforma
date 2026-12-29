@@ -129,6 +129,7 @@ export async function arrancarPuerta(ajustes: {
   comunes?: string;
   expedientes?: string;
   noConformidades?: string;
+  riesgos?: string;
   otra?: string;
   /** La carpeta de la tipografía, con estos ficheros: `{}` es una carpeta vacía; sin ella, la carpeta no existe. */
   letra?: Record<string, Buffer | string>;
@@ -150,6 +151,7 @@ export async function arrancarPuerta(ajustes: {
     ...(ajustes.noConformidades
       ? ["-e", `PUERTA_NO_CONFORMIDADES=${ajustes.noConformidades}`]
       : []),
+    ...(ajustes.riesgos ? ["-e", `PUERTA_RIESGOS=${ajustes.riesgos}`] : []),
     ...(volumen ? ["-v", `${volumen}:/etc/nginx/letra:ro`] : []),
     ...[...conOtra, inject("imagen")],
   );

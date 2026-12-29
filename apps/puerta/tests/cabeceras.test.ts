@@ -49,7 +49,7 @@ beforeAll(async () => {
   comunes = await servidorFalso(aplicacionNormal);
   parada = await servidorFalso(aplicacionNormal);
   const en = (f: Falso) => `${inject("anfitrion")}:${f.puerto}`;
-  // «Otra» tiene su ajuste pero no contesta; NC no tiene ajuste y responde 404.
+  // «Otra» tiene su ajuste pero no contesta; NC y Riesgos no tienen ajuste y responden 404.
   await parada.cerrar();
   puerta = await arrancarPuerta({
     lanzadera: en(lanzadera),
@@ -99,6 +99,7 @@ describe("S1: toda respuesta lleva las cuatro cabeceras, una vez", () => {
     ["la redirección a la Lanzadera sin sesión", 302, "/desarrollo/", NAVEGADOR],
     ["401 de la puerta", 401, "/desarrollo/api/x", []],
     ["404 de una aplicación sin ajuste", 404, "/nc/", [SESION]],
+    ["404 de riesgos sin ajuste", 404, "/riesgos/", [SESION]],
     ["404 de una ruta reservada", 404, "/-/consulta", []],
     ["400 de una ruta ambigua", 400, "/desarrollo//x", []],
     ["400 de una cabecera demasiado larga", 400, "/", [["X-Largo", "a".repeat(70_000)]]],
