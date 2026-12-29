@@ -89,10 +89,20 @@ function dbFalsa(): Kysely<Database> {
           override async acquireConnection(): Promise<DatabaseConnection> {
             return {
               executeQuery: async <R>(consulta: { parameters: readonly unknown[] }) => {
-                const segundo = consulta.parameters.some((p) => String(p).includes("prueba02"));
+                const segundo = consulta.parameters.some(
+                  (p) => String(p).includes("prueba02") || p === 2,
+                );
                 const id = segundo ? 2 : 1;
                 return {
-                  rows: [{ id, id_lanzadera: id, usuario_red: `prueba0${id}` }] as R[],
+                  rows: [
+                    {
+                      id,
+                      email: `prueba0${id}@ejemplo.invalid`,
+                      nombre: `Persona Prueba0${id}`,
+                      id_lanzadera: id,
+                      usuario_red: `u${id}`,
+                    },
+                  ] as R[],
                 };
               },
               streamQuery: (await super.acquireConnection()).streamQuery,
