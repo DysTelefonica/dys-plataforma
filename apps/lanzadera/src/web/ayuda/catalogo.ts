@@ -89,7 +89,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Login.tsx": "cc1b9d1e4f02",
-      "src/server/auth.ts": "3e8d2b35f6d7",
+      "src/server/auth.ts": "d88a1a598812",
       "src/server/sesiones.ts": "279be63b140e",
     },
   },
@@ -316,11 +316,11 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     contenido: [
       "Con el campo vacío salen todas las personas, también las desactivadas, marcadas «Desactivada». La columna «Rol» dice «Administrador global» o «Persona usuaria», y el cargo si lo tiene. Bajo el campo, un mensaje dice cuántas se han encontrado.",
-      "No todos los botones salen en todas las filas. «Permisos» solo en personas activas que no son administradoras globales. «Enlace de acceso», en personas activas que no son administradoras globales y en su propia fila. «Ver como» está desactivado en las administradoras globales, con el texto «No disponible: es administrador global». En una persona desactivada el botón aparece, pero al usarlo se rechaza con «Esa persona no está activa.».",
+      "No todos los botones salen en todas las filas. «Permisos» solo en personas activas que no son administradoras globales. «Enlace de acceso», en personas activas que no son administradoras globales. «Ver como» está desactivado en las administradoras globales, con el texto «No disponible: es administrador global». En una persona desactivada el botón aparece, pero al usarlo se rechaza con «Esa persona no está activa.».",
       "Para dar de alta a alguien, pulse «Registrar a una persona». Si no se puede cargar la lista, la pantalla lo dice: recargue la página.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "025332eadc28",
+      "src/web/Personas.tsx": "3f69297a2193",
       "src/web/buscar.ts": "fc1c2f60da47",
     },
   },
@@ -345,7 +345,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para salir sin guardar, pulse «Cancelar» o Escape. Si no se puede registrar, el diálogo dice el motivo; si no lo conoce, dice «No se ha podido registrar a la persona»: inténtelo de nuevo.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "025332eadc28",
+      "src/web/Personas.tsx": "3f69297a2193",
       "src/web/editar.ts": "fbdfb38c5be4",
       "src/shared/personas.ts": "fc07807c1eb5",
     },
@@ -382,7 +382,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Si otra persona ha cambiado los datos mientras usted editaba, el formulario muestra los nuevos y un aviso: revise y vuelva a guardar. Los cambios quedan registrados con su usuario.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "025332eadc28",
+      "src/web/Personas.tsx": "3f69297a2193",
       "src/web/editar.ts": "fbdfb38c5be4",
       "src/web/ficha.ts": "3f688420aefc",
     },
@@ -414,8 +414,8 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "El botón «Permisos» no sale en las personas administradoras globales, que ven todas las aplicaciones, ni en las desactivadas. Si otra persona cambió los permisos mientras usted editaba, las casillas se actualizan a lo guardado: revise y guarde de nuevo.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "025332eadc28",
-      "src/server/rutas-personas.ts": "2082cfae4b94",
+      "src/web/Personas.tsx": "3f69297a2193",
+      "src/server/rutas-personas.ts": "d0c08cb83553",
       "src/server/permisos-personas.ts": "2fe1810c3aee",
     },
   },
@@ -436,10 +436,10 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     contenido: [
       "El enlace sirve una sola vez y es válido 24 horas. Al crear uno nuevo se cancela cualquier otro que la persona tuviera sin usar, y por correo se envían como mucho tres por hora y cuenta.",
       "Creado a mano, la dirección se muestra solo esta vez: si la pierde, cree otra. Enviado por correo, la dirección no se muestra. «Enviar enlace por correo» solo existe donde la instalación lo tiene activado, y no se ofrece para personas administradoras globales.",
-      "A una persona administradora global solo se le ofrece el enlace de su propia cuenta. En un entorno de pruebas no se envían correos: el diálogo lo dice y puede crear el enlace y mostrarlo en pantalla. La persona lo usa en «Elija su contraseña».",
+      "Para las personas administradoras globales no se crean enlaces desde la web: deben usar la orden de administración en el servidor. En un entorno de pruebas no se envían correos: el diálogo lo dice y puede crear el enlace y mostrarlo en pantalla. La persona lo usa en «Elija su contraseña».",
     ],
     revisado: {
-      "src/web/Personas.tsx": "025332eadc28",
+      "src/web/Personas.tsx": "3f69297a2193",
       "src/server/enlaces.ts": "c290bf98fdcc",
       "src/server/enlace-correo.ts": "9f8f76173048",
     },
@@ -474,7 +474,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Durante la sesión no se cambia ninguna contraseña. La franja tiene dos pestañas: «Vista de …» y «Historial de suplantaciones». La ayuda de esta pantalla, mientras tanto, es la de la persona vista. Toda sesión, con su motivo, queda en el historial.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "025332eadc28",
+      "src/web/Personas.tsx": "3f69297a2193",
       "src/web/Banner.tsx": "bfaa3030990b",
       "src/web/DialogoSalida.tsx": "0e162e5d3469",
       "src/web/FormularioMotivo.tsx": "d55eb716980a",

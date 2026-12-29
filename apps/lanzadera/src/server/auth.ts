@@ -111,27 +111,37 @@ export type BloqueoPorDireccion = {
 };
 
 export function crearBloqueoPorDireccion(): BloqueoPorDireccion {
-  const personas = new Map<number, Map<string, { total: number; ultimo: number }>>();
+  const parejas = new Map<string, { usuarioId: number; total: number; ultimo: number }>();
+  const claveDe = (usuarioId: number, ip: string) => `${usuarioId}:${ip}`;
   const vigente = (f: { ultimo: number }, ahoraMs: number) => ahoraMs - f.ultimo < BLOQUEO_MS;
 
   return {
     bloqueada(usuarioId, ip, ahoraMs) {
-      const f = personas.get(usuarioId)?.get(ip);
-      return f !== undefined && vigente(f, ahoraMs) && f.total >= MAX_FALLOS;
+      const clave = claveDe(usuarioId, ip);
+      const f = parejas.get(clave);
+      if (!f) return false;
+      parejas.delete(clave);
+      if (!vigente(f, ahoraMs)) return false;
+      parejas.set(clave, f);
+      return f.total >= MAX_FALLOS;
     },
     anotar(usuarioId, ip, ahoraMs) {
-      const direcciones = personas.get(usuarioId) ?? new Map();
-      for (const [otra, f] of direcciones) if (!vigente(f, ahoraMs)) direcciones.delete(otra);
-      const total = (direcciones.get(ip)?.total ?? 0) + 1;
-      direcciones.set(ip, { total, ultimo: ahoraMs });
-      personas.set(usuarioId, direcciones);
+      const clave = claveDe(usuarioId, ip);
+      const previo = parejas.get(clave);
+      const total = (previo && vigente(previo, ahoraMs) ? previo.total : 0) + 1;
+      parejas.delete(clave);
+      if (parejas.size >= MAX_IPS_EN_MEMORIA) {
+        const masAntigua = parejas.keys().next().value;
+        if (masAntigua !== undefined) parejas.delete(masAntigua);
+      }
+      parejas.set(clave, { usuarioId, total, ultimo: ahoraMs });
     },
     olvidar(usuarioId, ip) {
-      if (ip === undefined) personas.delete(usuarioId);
+      if (ip !== undefined) parejas.delete(claveDe(usuarioId, ip));
       else {
-        const direcciones = personas.get(usuarioId);
-        direcciones?.delete(ip);
-        if (direcciones?.size === 0) personas.delete(usuarioId);
+        for (const [clave, f] of parejas) {
+          if (f.usuarioId === usuarioId) parejas.delete(clave);
+        }
       }
     },
   };
