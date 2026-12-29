@@ -18,6 +18,9 @@ mkdirSync(EVIDENCIAS, { recursive: true });
 export const CUENTAS = {
   tecnico: "consulta01@ejemplo.invalid",
   tramitadora: "tramitadora01@ejemplo.invalid",
+  tramitadora2: "tramitadora02@ejemplo.invalid",
+  tramitadora3: "tramitadora03@ejemplo.invalid",
+  tramitadora4: "tramitadora04@ejemplo.invalid",
   admin: "administradora01@ejemplo.invalid",
 } as const;
 

@@ -22,7 +22,7 @@ const responsables = (page: Page) =>
 
 const personas = (grupo: Locator) => grupo.getByLabel("Persona");
 
-async function abrirEntidades(page: Page, cuenta: "tramitadora" | "tecnico" = "tramitadora") {
+async function abrirEntidades(page: Page, cuenta: "tramitadora2" | "tecnico" = "tramitadora2") {
   await iniciarSesion(page, cuenta);
   await abrirFicha(page, EXPEDIENTE, "entidades");
   return responsables(page);
