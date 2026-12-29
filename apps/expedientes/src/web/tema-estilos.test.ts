@@ -196,9 +196,11 @@ describe("Expedientes dark mode CSS tokens and contrast", () => {
   });
 
   it("enables CSP-safe theme bootstrap in main.tsx with the Mistica folder favicon", () => {
+    const faviconSvg = readFileSync(new URL("../../public/favicon.svg", import.meta.url), "utf8");
     expect(indexHtml).not.toMatch(/<script(?:\s[^>]*)?>[\s\S]*?\S[\s\S]*?<\/script>/i);
     expect(indexHtml).toContain('rel="icon"');
-    expect(indexHtml).toContain("%230066FF");
+    expect(indexHtml).toContain('href="/favicon.svg"');
+    expect(faviconSvg).toContain("#0066FF");
     expect(mainTsx).toContain("iniciarTema");
   });
 });
