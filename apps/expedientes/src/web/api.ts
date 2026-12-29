@@ -71,6 +71,7 @@ import {
 } from "../shared/entidades";
 import {
   type AltaAnualidad,
+  type AltaRespCalidadSeguridad,
   type AltaResponsable,
   type EditarResponsable,
   type OpcionesEntidadesFicha,
@@ -783,6 +784,73 @@ export async function editarResponsable(
 
 export const quitarResponsable = (expediente: number, idRel: number, actuando: boolean) =>
   deleteEntidad(expediente, "responsables", idRel, actuando);
+
+export type TipoRespCalidadSeguridad = "calidad" | "seguridad";
+
+export type ConfirmacionCambioPrincipal = {
+  requiereConfirmacion: true;
+  error: string;
+  nombrePrincipalActual: string;
+};
+
+/** Extrae el 409 de confirmación de cambio de responsable principal; `null` para cualquier otro error. */
+export function confirmacionCambioPrincipal(error: unknown): ConfirmacionCambioPrincipal | null {
+  if (!(error instanceof ApiError) || error.status !== 409 || !error.cuerpo) return null;
+  if (error.cuerpo.requiereConfirmacion !== true) return null;
+  return {
+    requiereConfirmacion: true,
+    error: error.message,
+    nombrePrincipalActual:
+      typeof error.cuerpo.nombrePrincipalActual === "string"
+        ? error.cuerpo.nombrePrincipalActual
+        : "",
+  };
+}
+
+export async function anadirResponsableCalidadSeguridad(
+  expediente: number,
+  tipo: TipoRespCalidadSeguridad,
+  cuerpo: AltaRespCalidadSeguridad,
+  actuando: boolean,
+): Promise<void> {
+  await enviar(`${urlExp(expediente)}/entidades/${tipo}`, {
+    method: "POST",
+    headers: cabecerasEscritura(actuando),
+    body: JSON.stringify(cuerpo),
+  });
+}
+
+export async function promoverResponsablePrincipal(
+  expediente: number,
+  tipo: TipoRespCalidadSeguridad,
+  registroId: number,
+  confirmarCambioPrincipal: boolean,
+  actuando: boolean,
+): Promise<void> {
+  await enviar(
+    `${urlExp(expediente)}/entidades/${tipo}/${encodeURIComponent(String(registroId))}/principal`,
+    {
+      method: "PATCH",
+      headers: cabecerasEscritura(actuando),
+      body: JSON.stringify(confirmarCambioPrincipal ? { confirmarCambioPrincipal: true } : {}),
+    },
+  );
+}
+
+export async function quitarResponsableCalidadSeguridad(
+  expediente: number,
+  tipo: TipoRespCalidadSeguridad,
+  registroId: number,
+  actuando: boolean,
+): Promise<void> {
+  await enviar(
+    `${urlExp(expediente)}/entidades/${tipo}/${encodeURIComponent(String(registroId))}`,
+    {
+      method: "DELETE",
+      headers: actuando ? { "X-Confirmar-Actuar": "1" } : undefined,
+    },
+  );
+}
 
 /** `UsuarioRegistrado_BuscarPorCorreo`: el usuario que ya tiene ese correo, o `null`. */
 export async function fetchUsuarioExistente(correo: string): Promise<UsuarioExistente | null> {

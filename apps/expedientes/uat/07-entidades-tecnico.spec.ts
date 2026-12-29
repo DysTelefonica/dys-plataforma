@@ -18,7 +18,7 @@ const responsables = (page: Page) =>
   page
     .getByRole("tabpanel")
     .locator(".fi-grupo")
-    .filter({ has: page.getByRole("heading", { name: "Responsables" }) });
+    .filter({ has: page.getByRole("heading", { name: /^Responsables \d+$/ }) });
 
 const personas = (grupo: Locator) => grupo.getByLabel("Persona");
 
