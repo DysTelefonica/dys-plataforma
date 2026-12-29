@@ -12,7 +12,7 @@ import type { Database } from "./db.js";
 import { dia } from "./expedientes.js";
 import { DESDE_EXPEDIENTE_ENTIDADES } from "./exportar.js";
 import { hoyEnMadrid } from "./fechas.js";
-import { NOMBRE_CALIDAD, NOMBRE_SEGURIDAD } from "./nombres-personas.js";
+import { CADENA_CALIDAD, CADENA_SEGURIDAD } from "./nombres-personas.js";
 import { condicionTarea, DIAS_AVISO, DIAS_OFERTA_SIN_DECISION } from "./tareas.js";
 
 /** Una fila de la consulta: el expediente (con sus nombres y su padre) y, en el tipo 3, su hito. */
@@ -167,7 +167,7 @@ async function filasDelTipo(db: Kysely<Database>, tipo: TareaId, hoy: string): P
     SELECT e.idexpediente AS id, e.codexp, e.titulo, e.nemotecnico, e.ordinal, e.esam, e.eslote,
            e.esbasado, e.esexpediente, e.garantiameses,
            ${sql.join(FECHAS.map((c) => sql`${dia(col(c))} AS ${sql.id(c)}`))},
-           ${NOMBRE_CALIDAD} AS calidad, ${NOMBRE_SEGURIDAD} AS seguridad,
+           ${CADENA_CALIDAD} AS calidad, ${CADENA_SEGURIDAD} AS seguridad,
            j.ejercito AS ejercito,
            p.idexpediente AS padre_id, p.nemotecnico AS padre_nemotecnico,
            p.esam AS padre_esam, p.eslote AS padre_eslote,

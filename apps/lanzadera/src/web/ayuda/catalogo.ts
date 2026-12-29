@@ -1,0 +1,580 @@
+import type { ArticuloAyuda, NovedadAyuda, SoporteAyuda } from "@dys/ui/ayuda";
+import { coincideRutaAyuda } from "@dys/ui/ayuda";
+import type { Me } from "../../shared/auth";
+
+/** El perfil con el que se enseña la ayuda: el de la persona vista, también durante «Ver como» y «Actuar como». */
+export type RolLanzadera = "persona" | "administrador";
+
+export const ETIQUETAS_ROL: Record<RolLanzadera, string> = {
+  persona: "Persona usuaria",
+  administrador: "Administrador global",
+};
+
+/** `me` es siempre el de la persona vista: durante una suplantación, el de la persona suplantada. */
+export const rolDeAyuda = ({ esAdmin }: Pick<Me, "esAdmin">): RolLanzadera =>
+  esAdmin ? "administrador" : "persona";
+
+export const FUENTE_RUTAS = {
+  tipo: "react-router",
+  archivo: "src/web/App.tsx",
+  sinPermiso: [],
+} as const;
+
+export const EXCEPCION_PERFILES = {
+  motivo:
+    "La Lanzadera no tiene un campo rol en Me: el perfil sale de esAdmin (RolLanzadera) y las rutas de administración no lo declaran en App.tsx, sino que cada pantalla muestra SinAcceso. catalogo.test.ts comprueba cada ruta de App.tsx contra los dos perfiles.",
+} as const;
+
+const SOLO_ADMINISTRACION: readonly RolLanzadera[] = ["administrador"];
+
+export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
+  {
+    id: "primeros-pasos",
+    titulo: "Primeros pasos en la Lanzadera",
+    resumen: "Cómo entrar, moverse por el menú y encontrar la ayuda.",
+    categoria: "primeros-pasos",
+    rutas: ["/"],
+    palabrasClave: ["inicio", "entrar", "menu lateral", "aplicaciones", "ayuda", "atajo"],
+    pasos: [
+      "Inicie sesión con su correo electrónico y su contraseña. Si es la primera vez, elija antes su contraseña con el enlace de acceso que le haya hecho llegar quien administra la Lanzadera.",
+      "En «Inicio» verá una tarjeta por cada una de sus aplicaciones. Pulse el nombre de una para abrirla; las que no tienen enlace todavía no se abren desde la Lanzadera.",
+      "Para moverse, use el menú lateral: «Tus aplicaciones», «Mi cuenta» y, si administra la Lanzadera, «Administración».",
+      "Pulse el botón de la interrogación de la cabecera, o la tecla «?», para ver la ayuda de la pantalla abierta. «Abrir Centro de Ayuda completo» o la entrada «Ayuda» del menú muestran todos los artículos.",
+      "Al terminar, pulse «Cerrar sesión» en la cabecera, junto a su nombre.",
+    ],
+    contenido: [
+      "La Lanzadera es la puerta de entrada a las aplicaciones de Defensa y Seguridad: le dice cuáles puede abrir y cuánto tiene pendiente en cada una. El detalle de cada tarea está en su aplicación.",
+      "La tecla «?» no hace nada mientras escribe en un campo o con un cuadro de diálogo abierto. Si le estorba, desmarque en el pie del panel de ayuda la casilla que activa el atajo de teclado.",
+    ],
+    revisado: {
+      "src/web/App.tsx": "50b23ba45a19",
+      "src/web/Cabecera.tsx": "d92d45e2dc2b",
+      "src/web/Layout.tsx": "9c04ef4649af",
+      "src/web/Lateral.tsx": "81a115d32358",
+    },
+  },
+  {
+    id: "perfiles-y-permisos",
+    titulo: "Perfiles y permisos",
+    resumen: "Qué puede hacer una persona usuaria y qué añade la administración global.",
+    categoria: "explicacion",
+    rutas: ["/perfil", "/ayuda"],
+    palabrasClave: ["perfiles", "roles", "permisos", "administrador global", "persona usuaria"],
+    contenido: [
+      "En la Lanzadera hay dos perfiles. La «Persona usuaria» entra, ve las aplicaciones en las que tiene permisos, consulta su perfil y cambia su contraseña. El «Administrador global», además, gestiona personas y permisos, consulta las fichas de las aplicaciones, revisa el historial de suplantaciones y puede ver la Lanzadera como otra persona. Ve todas las aplicaciones, tenga o no permisos guardados en ellas.",
+      "Los permisos son por aplicación. Cada aplicación tiene seis casillas: «Tramita todas las funciones», «Calidad», «Economía», «Secretaría», «Técnico» y «Avisos de calidad». Qué permite cada una lo decide la propia aplicación. Sin ningún permiso, la persona entra en la Lanzadera pero no puede abrir ninguna aplicación; con solo «Avisos de calidad» tampoco.",
+      "Las aplicaciones que no puede abrir aparecen en «Otras aplicaciones», marcadas «Sin acceso». Si abre una pantalla de administración sin serlo, la pantalla dice «Solo para personas administradoras». Para pedir un permiso, hable con quien administra la Lanzadera.",
+      "Esta ayuda solo enseña lo que su perfil puede abrir. Que un artículo esté oculto no da ni quita ningún permiso: quien decide es el servidor.",
+    ],
+    revisado: {
+      "src/web/Perfil.tsx": "bf25a45f1558",
+      "src/web/SinAcceso.tsx": "39ed1ba63aa7",
+      "src/web/ficha.ts": "3f688420aefc",
+      "src/server/menu.ts": "62d0791e2af0",
+    },
+  },
+  {
+    id: "iniciar-sesion",
+    titulo: "Iniciar sesión",
+    resumen: "Cómo entrar y qué hacer si no le deja.",
+    categoria: "como-hacer",
+    palabrasClave: ["entrar", "acceso", "login", "correo", "contrasena", "bloqueo", "bloqueada"],
+    pasos: ["Escriba su «Correo electrónico» y su «Contraseña».", "Pulse «Entrar»."],
+    contenido: [
+      "Si el correo o la contraseña no son correctos, la pantalla dice «Correo o contraseña incorrectos.» sin indicar cuál de los dos falla. Compruebe las mayúsculas y vuelva a escribirlos.",
+      "Tras cinco intentos fallidos seguidos desde la misma conexión, esa persona no puede entrar desde ella durante 15 minutos. La pantalla sigue diciendo «Correo o contraseña incorrectos.» aunque ya escriba la contraseña buena: espere y vuelva a intentarlo. Con muchos fallos de una misma persona desde varios sitios se bloquea la cuenta entera durante otros 15 minutos.",
+      "Una cuenta desactivada o bloqueada recibe el mismo mensaje. Si ha olvidado la contraseña, lea «He olvidado mi contraseña»; si cree que su cuenta no debería estar desactivada, hable con quien administra la Lanzadera.",
+      "Si aparece un mensaje que dice que no se ha podido iniciar sesión, espere unos minutos y vuelva a intentarlo; si sigue, avise a quien administra la Lanzadera.",
+      "La sesión se cierra sola tras 60 minutos sin actividad, y en todo caso a las 8 horas de haber entrado. Son los plazos habituales; la instalación puede tener otros.",
+    ],
+    revisado: {
+      "src/web/Login.tsx": "cc1b9d1e4f02",
+      "src/server/auth.ts": "7a24d49b994f",
+      "src/server/sesiones.ts": "9cd14faa7495",
+    },
+  },
+  {
+    id: "olvido-contrasena",
+    titulo: "He olvidado mi contraseña",
+    resumen: "Cómo pedir por correo un enlace para elegir una contraseña nueva.",
+    categoria: "como-hacer",
+    palabrasClave: [
+      "olvido",
+      "olvidado",
+      "recuperar",
+      "restablecer",
+      "contrasena",
+      "enlace",
+      "correo",
+    ],
+    pasos: [
+      "En la pantalla de iniciar sesión, pulse «He olvidado mi contraseña».",
+      "Escriba su «Correo electrónico» y pulse «Enviar enlace».",
+      "Abra el mensaje que reciba y siga el enlace: lleva a «Elija su contraseña».",
+      "Para volver sin pedir nada, pulse «Volver a iniciar sesión».",
+    ],
+    contenido: [
+      "El botón solo aparece en las instalaciones que tienen activado el envío del enlace por correo. Si no lo ve, pida el enlace a quien administra la Lanzadera.",
+      "La respuesta es siempre la misma, tenga o no cuenta esa dirección: «Si hay una cuenta activa con ese correo, recibirá un mensaje con un enlace para elegir una contraseña nueva. Si no le llega en unos minutos, pídalo a quien administra la Lanzadera.» Revise también la carpeta de correo no deseado.",
+      "Se envían como mucho tres mensajes por hora y cuenta, y cada enlace nuevo cancela el anterior. Las personas administradoras globales no reciben este correo.",
+    ],
+    revisado: {
+      "src/web/Login.tsx": "cc1b9d1e4f02",
+      "src/server/rutas-olvido.ts": "644dbf2b19cb",
+      "src/server/enlace-correo.ts": "9f8f76173048",
+    },
+  },
+  {
+    id: "elegir-contrasena-enlace",
+    titulo: "Elegir su contraseña con el enlace de acceso",
+    resumen: "Qué hacer cuando le han dado un enlace para fijar su contraseña.",
+    categoria: "como-hacer",
+    palabrasClave: [
+      "enlace",
+      "acceso",
+      "primera vez",
+      "contrasena",
+      "elija su contrasena",
+      "caducado",
+    ],
+    pasos: [
+      "Abra el enlace que le hayan hecho llegar, por correo o a mano. Se abre «Elija su contraseña».",
+      "Escriba su «Contraseña nueva» y repítala en «Repita la contraseña».",
+      "Pulse «Guardar contraseña». Aparece «Contraseña guardada».",
+      "Pulse «Ir al inicio de sesión» y entre con su correo y la contraseña que ha elegido.",
+    ],
+    contenido: [
+      "El enlace solo sirve una vez y es válido 24 horas. La contraseña lleva entre 12 y 200 caracteres y no puede ser solo espacios. Evite palabras comunes, secuencias, repeticiones, su correo y el nombre de la aplicación: si es demasiado fácil de adivinar, la pantalla lo dice y puede elegir otra.",
+      "Si ve «Enlace no válido», o el mensaje dice que el enlace no es válido o ha caducado, solicite uno nuevo a quien administra la Lanzadera. Al guardar la contraseña se cierran todas las sesiones abiertas de esa cuenta y usted recibe un aviso.",
+    ],
+    revisado: {
+      "src/web/Acceso.tsx": "217d310ce34a",
+      "src/server/enlaces.ts": "c290bf98fdcc",
+      "src/shared/personas.ts": "fc07807c1eb5",
+    },
+  },
+  {
+    id: "inicio-y-totales",
+    titulo: "El inicio, los totales y «Reintentar»",
+    resumen:
+      "Qué enseña cada tarjeta, de dónde sale la frase de totales y qué hacer si un número no se lee.",
+    categoria: "referencia",
+    rutas: ["/"],
+    palabrasClave: [
+      "inicio",
+      "tarjetas",
+      "totales",
+      "pendientes",
+      "urgentes",
+      "reintentar",
+      "ejemplo",
+    ],
+    pasos: [
+      "Abra «Inicio». Cada tarjeta es una aplicación: pulse su nombre, o «Abrir», para entrar en ella.",
+      "Si una tarjeta dice «Sin lectura», pulse «Reintentar» para volver a leer solo esa aplicación. Si dice «No disponible», «Reintentar» vuelve a pedir todos los números de ejemplo.",
+    ],
+    contenido: [
+      "Cada tarjeta enseña los asuntos pendientes de una aplicación y, si los hay, cuántos son urgentes. «Al día» indica que no hay pendientes. Algunos números son los de todo el departamento y otros son los suyos: la frase que acompaña al número de cada tarjeta dice cuál es. Salen primero las tarjetas con más urgentes leídos de verdad; una tarjeta que falla o aún se lee conserva su sitio.",
+      "La frase «Hay … pendientes en … aplicaciones con datos reales, … urgentes» suma solo lo que se ha leído de verdad. Las tarjetas marcadas «Ejemplo» son de demostración y no suman. Si ninguna se ha podido leer, en su lugar aparece «No se han podido leer los datos reales.», nunca un cero. Si usted no tiene ninguna aplicación con datos reales, no hay frase.",
+      "Si una aplicación no contesta, su tarjeta dice «No se ha podido leer el número» sin poner otro en su lugar. Si otra sí se ha leído, la frase añade «Sin contar …» con el nombre de la que falta. La aplicación se puede abrir igualmente. El número no se actualiza solo: se lee al abrir «Inicio» y al pulsar «Reintentar». Una tarjeta sin enlace es de una aplicación que todavía no se abre desde la Lanzadera.",
+      "Si falla el resumen de ejemplo, un aviso con su propio «Reintentar» lo indica. En un entorno de pruebas, una franja avisa de que las tarjetas «Ejemplo» no son datos reales.",
+    ],
+    revisado: {
+      "src/web/Home.tsx": "cd66d77bc56a",
+      "src/web/lecturas.ts": "b425fd7a4d5f",
+      "src/web/resumen.ts": "171a9c6605a0",
+      "src/shared/resumen.ts": "652029495d12",
+    },
+  },
+  {
+    id: "avisos",
+    titulo: "Avisos",
+    resumen: "Para qué sirve la campana de la cabecera y cómo marcar un aviso como leído.",
+    categoria: "referencia",
+    rutas: ["/"],
+    palabrasClave: ["avisos", "campana", "notificaciones", "leido"],
+    pasos: [
+      "Pulse la campana «Notificaciones» de la cabecera. Si tiene avisos sin leer, un número lo indica.",
+      "En el panel, pulse «Marcar como leído» en cada aviso que ya haya visto.",
+      "Para cerrar el panel, pulse fuera de él o la tecla Escape.",
+    ],
+    contenido: [
+      "El panel enseña los avisos más recientes, hasta 50, con su fecha. Avisan, por ejemplo, de que se ha fijado su contraseña con un enlace de acceso o de que una persona administradora ha hecho un cambio en su nombre. Si no ha sido usted ni lo esperaba, avise a quien administra la Lanzadera.",
+      "Si no se ha podido marcar un aviso, el panel lo dice: vuelva a pulsar «Marcar como leído». Mientras una persona administradora ve la Lanzadera como usted, el panel va vacío y no se pueden marcar avisos.",
+    ],
+    revisado: {
+      "src/web/Avisos.tsx": "583ff3f6ea5c",
+      "src/server/rutas-avisos.ts": "14cee8812c0f",
+    },
+  },
+  {
+    id: "menu-aplicaciones",
+    titulo: "El menú y el botón de aplicaciones",
+    resumen: "Cómo cambiar de aplicación y qué significan los números y los símbolos del menú.",
+    categoria: "referencia",
+    rutas: ["/"],
+    palabrasClave: [
+      "menu",
+      "aplicaciones",
+      "cambiar de aplicacion",
+      "sin acceso",
+      "leyenda",
+      "insignias",
+    ],
+    pasos: [
+      "Pulse el botón de la esquina izquierda de la cabecera, «Cambiar de aplicación». Se abre el panel «Aplicaciones».",
+      "Pulse «Inicio de la Lanzadera» o el nombre de una aplicación para ir a ella. Las que no tienen enlace todavía no se abren desde aquí.",
+      "Para cerrar el panel sin elegir, pulse la tecla Escape o haga clic fuera.",
+    ],
+    contenido: [
+      "El menú lateral tiene «Tus aplicaciones» (con «Inicio» y una entrada por aplicación), «Otras aplicaciones» (las que no puede abrir, con «Sin acceso»), «Mi cuenta» y, solo para el administrador global, «Administración». Debajo, una leyenda explica los símbolos: rojo, tareas urgentes; «Ej.», número de ejemplo; reloj, datos en caché; aviso, sin contadores pero se puede abrir; candado, sin acceso.",
+      "El número junto a una aplicación son sus pendientes. Con «Ej.» es de demostración y no suma en «Inicio». Con un guion, los contadores no están disponibles, y la aplicación se puede abrir igualmente.",
+    ],
+    revisado: {
+      "src/web/Lateral.tsx": "81a115d32358",
+      "src/web/Cabecera.tsx": "d92d45e2dc2b",
+      "src/server/menu.ts": "62d0791e2af0",
+    },
+  },
+  {
+    id: "mi-perfil",
+    titulo: "Mi perfil",
+    resumen: "Sus datos y sus permisos por aplicación, de solo lectura.",
+    categoria: "referencia",
+    rutas: ["/perfil"],
+    palabrasClave: ["perfil", "datos", "permisos", "cuenta", "ficha"],
+    pasos: [
+      "Entre en «Mi perfil» desde «Mi cuenta» del menú lateral, o con el botón «Mi perfil» de la cabecera.",
+    ],
+    contenido: [
+      "Los datos se muestran bloqueados para que no se puedan editar: «Nombre», «Correo electrónico», «Matrícula», «Teléfono», «Móvil», «Usuario de red», «Administrador global», «Activado», las fechas de alta, de baja y de bloqueo, y «Responsable». Lo que no tiene valor sale como «Sin datos». Si necesita corregir algo, pídalo a quien administra la Lanzadera.",
+      "«Permisos por aplicación» lista cada aplicación con el nombre de sus permisos o «Sin permisos». Si es administrador global lo indica, porque ve todas las aplicaciones tenga o no permisos guardados en ellas. Si no se puede cargar, la pantalla dice el motivo o, si no lo conoce, «No se ha podido cargar el perfil.»; recargue la página.",
+      "Con «Ver como», la persona administradora ve aquí el perfil de la persona vista.",
+    ],
+    revisado: {
+      "src/web/Perfil.tsx": "bf25a45f1558",
+      "src/web/DatosFicha.tsx": "cc90adc14846",
+      "src/web/ficha.ts": "3f688420aefc",
+    },
+  },
+  {
+    id: "cambiar-contrasena",
+    titulo: "Cambiar mi contraseña",
+    resumen: "Cómo poner una contraseña nueva sin salir de la Lanzadera.",
+    categoria: "como-hacer",
+    rutas: ["/perfil"],
+    palabrasClave: ["cambiar", "contrasena", "clave", "password", "seguridad"],
+    pasos: [
+      "Pulse el candado «Cambiar contraseña» de la cabecera, junto a su nombre. Se abre el diálogo «Cambiar contraseña».",
+      "Escriba su «Contraseña actual», la «Contraseña nueva» y repítala en «Repita la contraseña nueva».",
+      "Pulse «Cambiar contraseña». Aparece «Contraseña cambiada» y puede cerrar el diálogo con «Cerrar».",
+    ],
+    contenido: [
+      "La contraseña nueva lleva entre 12 y 200 caracteres, debe ser distinta de la actual y las dos copias deben coincidir. Evite palabras comunes, secuencias, repeticiones, su correo y el nombre de la aplicación: si es demasiado fácil de adivinar, el diálogo lo dice y puede escribir otra. Debajo de cada campo, un mensaje dice qué falla.",
+      "Esta sesión sigue abierta; las que tuviera abiertas en otro sitio se cierran. Si se equivoca con la contraseña actual, el diálogo dice «La contraseña actual no es correcta.»; los fallos cuentan igual que al iniciar sesión y, si son muchos, bloquean el acceso un tiempo.",
+      "Para salir sin cambiar nada, pulse «Cancelar» o la tecla Escape. El botón no aparece cuando una persona administradora ve la Lanzadera como otra: nadie cambia una contraseña ajena.",
+    ],
+    revisado: {
+      "src/web/CambiarContrasena.tsx": "f0107087c2a9",
+      "src/web/Cabecera.tsx": "d92d45e2dc2b",
+      "src/server/contrasena.ts": "ea926db79c07",
+    },
+  },
+  {
+    id: "sesion-caducada",
+    titulo: "La sesión ha caducado",
+    resumen: "Qué ocurre cuando se cierra su sesión con la página abierta y cómo seguir.",
+    categoria: "referencia",
+    palabrasClave: ["sesion", "caducada", "caducado", "expirada", "volver a entrar", "inactividad"],
+    pasos: [
+      "Cuando aparezca «La sesión ha caducado», escriba su correo y su contraseña, y pulse «Entrar».",
+      "Siga donde estaba: la página no se ha cerrado y no se pierde lo que tuviera escrito.",
+    ],
+    contenido: [
+      "La sesión caduca tras 60 minutos sin actividad, o a las 8 horas de haber entrado; son los plazos habituales y la instalación puede tener otros. El cuadro no se cierra con Escape: hay que volver a entrar.",
+      "Si entra otra persona, o la sesión que caducó era la de «Ver como», la página se recarga y no queda nada de lo anterior en pantalla.",
+      "Si en su lugar ve «Servidor no disponible», espere unos minutos y recargue la página.",
+    ],
+    revisado: {
+      "src/web/SesionCaducada.tsx": "c11b132c1d9b",
+      "src/web/sesion-caducada.ts": "fafc136d1f61",
+      "src/server/sesiones.ts": "9cd14faa7495",
+    },
+  },
+  {
+    id: "personas-lista",
+    titulo: "Personas: buscar y ver la lista",
+    resumen: "Cómo encontrar a una persona y qué se puede hacer con ella desde la lista.",
+    categoria: "referencia",
+    rutas: ["/admin/personas"],
+    roles: SOLO_ADMINISTRACION,
+    palabrasClave: ["personas", "buscar", "lista", "ficha", "administracion", "desactivada"],
+    pasos: [
+      "Entre en «Personas», en «Administración» del menú lateral.",
+      "Escriba en «Buscar por nombre»: la lista se filtra sola, sin distinguir mayúsculas ni tildes. Con «Borrar búsqueda» vuelve a verlas todas.",
+      "Pulse el botón de la fila que necesite: «Ficha», «Permisos», «Enlace de acceso» o «Ver como».",
+    ],
+    contenido: [
+      "Con el campo vacío salen todas las personas, también las desactivadas, marcadas «Desactivada». La columna «Rol» dice «Administrador global» o «Persona usuaria», y el cargo si lo tiene. Bajo el campo, un mensaje dice cuántas se han encontrado.",
+      "No todos los botones salen en todas las filas. «Permisos» solo en personas activas que no son administradoras globales. «Enlace de acceso», en personas activas que no son administradoras globales. «Ver como» está desactivado en las administradoras globales, con el texto «No disponible: es administrador global». En una persona desactivada el botón aparece, pero al usarlo se rechaza con «Esa persona no está activa.».",
+      "Para dar de alta a alguien, pulse «Registrar a una persona». Si no se puede cargar la lista, la pantalla lo dice: recargue la página.",
+    ],
+    revisado: {
+      "src/web/Personas.tsx": "3f69297a2193",
+      "src/web/buscar.ts": "fc1c2f60da47",
+    },
+  },
+  {
+    id: "personas-registrar",
+    titulo: "Registrar a una persona",
+    resumen: "Cómo dar de alta a una persona con sus datos y permisos de una sola vez.",
+    categoria: "como-hacer",
+    rutas: ["/admin/personas"],
+    roles: SOLO_ADMINISTRACION,
+    palabrasClave: ["alta", "registrar", "nueva persona", "crear", "permisos"],
+    pasos: [
+      "En «Personas», pulse «Registrar a una persona».",
+      "Escriba el «Correo electrónico» y el «Nombre y apellidos», que son obligatorios.",
+      "Si los conoce, rellene «Matrícula», «Usuario de red», «Teléfono» y «Móvil», y elija el «Responsable» entre las personas con usuario de red.",
+      "En «Permisos por aplicación», despliegue cada aplicación y use sus casillas. Sin ninguna, la persona entra pero no abre ninguna aplicación.",
+      "Pulse «Registrar». Se abre el diálogo del enlace de acceso para que se lo haga llegar (vea el artículo sobre el enlace de acceso).",
+    ],
+    contenido: [
+      "O se guarda todo o no se guarda nada. El correo admite hasta 254 caracteres y el nombre hasta 200; la matrícula, el teléfono y el móvil, hasta 255; el usuario de red, hasta 50. Cada fallo se explica bajo su campo y el cursor va al primero.",
+      "La persona entra por primera vez con el enlace de un solo uso y elige ella misma su contraseña. El correo no se puede cambiar después: si estuviera mal, registre la cuenta nueva y desactive la anterior.",
+      "Para salir sin guardar, pulse «Cancelar» o Escape. Si no se puede registrar, el diálogo dice el motivo; si no lo conoce, dice «No se ha podido registrar a la persona»: inténtelo de nuevo.",
+    ],
+    revisado: {
+      "src/web/Personas.tsx": "3f69297a2193",
+      "src/web/editar.ts": "fbdfb38c5be4",
+      "src/shared/personas.ts": "fc07807c1eb5",
+    },
+  },
+  {
+    id: "personas-modificar",
+    titulo: "Modificar una persona, desactivarla y desbloquearla",
+    resumen:
+      "Cómo cambiar sus datos, quitarle o devolverle el acceso y qué hacer con una cuenta bloqueada.",
+    categoria: "como-hacer",
+    rutas: ["/admin/personas"],
+    roles: SOLO_ADMINISTRACION,
+    palabrasClave: [
+      "modificar",
+      "editar",
+      "ficha",
+      "desactivar",
+      "reactivar",
+      "bloqueo",
+      "desbloquear",
+      "baja",
+      "administrador global",
+    ],
+    pasos: [
+      "En «Personas», pulse «Ficha» en la fila de la persona. Se abre «Ficha de …», de solo lectura.",
+      "Pulse «Modificar». En «Modificar a …» cambie lo que necesite. «Guardar» solo se activa cuando hay algún cambio.",
+      "Pulse «Guardar». Si el cambio es importante, aparece «Confirmar el cambio»: lea el aviso y pulse «Sí, guardar», o «No» para volver.",
+      "Para desactivar a la persona, ponga «Activado» en «No» y guarde. Para reactivarla o desbloquearla, ponga «Activado» en «Sí» y guarde.",
+    ],
+    contenido: [
+      "Puede cambiar «Nombre», «Matrícula», «Usuario de red», «Teléfono», «Móvil», «Responsable», «Administrador global» y «Activado». El correo no se puede modificar. El «Usuario de red», una vez asignado, no se puede cambiar ni vaciar.",
+      "Se pide confirmación al cambiar el nombre, «Administrador global» o «Activado». Desactivar a alguien cierra sus sesiones abiertas y no podrá entrar hasta que se la reactive. Quitar la administración global le deja solo con las aplicaciones en las que tenga permisos. Darla le permite ver todas las aplicaciones, gestionar personas y permisos y ver la Lanzadera como otra persona.",
+      "En su propia ficha, «Administrador global» y «Activado» están bloqueados. Una persona con fecha de baja no se puede reactivar desde aquí. Si una persona está bloqueada, la ficha dice «Bloqueada desde el …», y al pulsar «Modificar» se explica que no puede entrar; se desbloquea poniendo «Activado» en «Sí» y guardando.",
+      "Si otra persona ha cambiado los datos mientras usted editaba, el formulario muestra los nuevos y un aviso: revise y vuelva a guardar. Los cambios quedan registrados con su usuario.",
+    ],
+    revisado: {
+      "src/web/Personas.tsx": "3f69297a2193",
+      "src/web/editar.ts": "fbdfb38c5be4",
+      "src/web/ficha.ts": "3f688420aefc",
+    },
+  },
+  {
+    id: "personas-permisos",
+    titulo: "Dar y quitar permisos a una persona",
+    resumen: "Cómo cambiar lo que una persona puede abrir en cada aplicación.",
+    categoria: "como-hacer",
+    rutas: ["/admin/personas"],
+    roles: SOLO_ADMINISTRACION,
+    palabrasClave: [
+      "permisos",
+      "aplicaciones",
+      "calidad",
+      "tecnico",
+      "secretaria",
+      "economia",
+      "quitar permisos",
+    ],
+    pasos: [
+      "En «Personas», pulse «Permisos» en la fila de la persona. Se abre «Permisos de …», con un bloque por aplicación.",
+      "En la aplicación que quiera cambiar, use las casillas: «Tramita todas las funciones», «Calidad», «Economía», «Secretaría», «Técnico» y «Avisos de calidad».",
+      "Pulse «Guardar» en ese bloque. Debajo aparece «Permisos guardados.».",
+      "Para retirarlos todos, pulse «Quitar permisos» y confirme con «Sí, quitar»; con «No» no se cambia nada.",
+    ],
+    contenido: [
+      "Cada aplicación se guarda por separado, y el cambio se ve en el menú de la persona en su siguiente petición. «Guardar» necesita al menos una casilla; para dejar a la persona sin permisos, use «Quitar permisos». Con solo «Avisos de calidad», la persona no podrá abrir la aplicación, y el diálogo lo avisa.",
+      "El botón «Permisos» no sale en las personas administradoras globales, que ven todas las aplicaciones, ni en las desactivadas. Si otra persona cambió los permisos mientras usted editaba, las casillas se actualizan a lo guardado: revise y guarde de nuevo.",
+    ],
+    revisado: {
+      "src/web/Personas.tsx": "3f69297a2193",
+      "src/server/rutas-personas.ts": "d0c08cb83553",
+      "src/server/permisos-personas.ts": "2fe1810c3aee",
+    },
+  },
+  {
+    id: "personas-enlace",
+    titulo: "Enlace de acceso: a mano y por correo",
+    resumen: "Cómo dar a una persona un enlace de un solo uso para que elija su contraseña.",
+    categoria: "como-hacer",
+    rutas: ["/admin/personas"],
+    roles: SOLO_ADMINISTRACION,
+    palabrasClave: ["enlace", "acceso", "contrasena", "copiar", "enviar por correo", "primera vez"],
+    pasos: [
+      "En «Personas», pulse «Enlace de acceso» en la fila de la persona.",
+      "Para darlo a mano, pulse «Crear enlace», después «Copiar dirección» y haga llegar la dirección a la persona por un medio seguro.",
+      "Para enviarlo por correo, pulse «Enviar enlace por correo»; el diálogo pasa a «Enlace enviado por correo».",
+      "Pulse «Cerrar».",
+    ],
+    contenido: [
+      "El enlace sirve una sola vez y es válido 24 horas. Al crear uno nuevo se cancela cualquier otro que la persona tuviera sin usar, y por correo se envían como mucho tres por hora y cuenta.",
+      "Creado a mano, la dirección se muestra solo esta vez: si la pierde, cree otra. Enviado por correo, la dirección no se muestra. «Enviar enlace por correo» solo existe donde la instalación lo tiene activado, y no se ofrece para personas administradoras globales.",
+      "Para las personas administradoras globales no se crean enlaces desde la web: deben usar la orden de administración en el servidor. En un entorno de pruebas no se envían correos: el diálogo lo dice y puede crear el enlace y mostrarlo en pantalla. La persona lo usa en «Elija su contraseña».",
+    ],
+    revisado: {
+      "src/web/Personas.tsx": "3f69297a2193",
+      "src/server/enlaces.ts": "c290bf98fdcc",
+      "src/server/enlace-correo.ts": "9f8f76173048",
+    },
+  },
+  {
+    id: "ver-como",
+    titulo: "«Ver como» y «Actuar como»",
+    resumen:
+      "Cómo ver la Lanzadera con los ojos de otra persona y, si hace falta, actuar en su nombre.",
+    categoria: "como-hacer",
+    rutas: ["/admin/personas"],
+    roles: SOLO_ADMINISTRACION,
+    palabrasClave: [
+      "ver como",
+      "actuar como",
+      "suplantacion",
+      "motivo",
+      "solo lectura",
+      "salir",
+      "banner",
+    ],
+    pasos: [
+      "En «Personas», pulse «Ver como» en la fila de la persona. Se abre «Ver como …».",
+      "Escriba el motivo (al menos 10 caracteres) y elija la «Duración máxima»: 15, 30 o 60 minutos. Puede partir de uno de los motivos frecuentes.",
+      "Pulse «Empezar a ver como …». Verá la Lanzadera tal como la ve esa persona, con una franja fija que indica a quién está viendo, el motivo, «Solo lectura» y el tiempo que queda.",
+      "Para actuar en su nombre, pulse «Actuar como …» en la franja, escriba el segundo motivo, también de al menos 10 caracteres, y pulse «Empezar a actuar como …».",
+      "Para terminar, pulse «Salir». El resumen «Has salido de la vista de …» tiene «Volver a las personas» y «Ver el historial».",
+    ],
+    contenido: [
+      "«Ver como» es de solo lectura: no se puede modificar nada y la franja no se puede cerrar. En «Actuar como», cada cambio queda registrado como hecho por usted actuando como esa persona, y ella recibe un aviso.",
+      "No se puede ver como uno mismo, ni como una persona administradora global o desactivada, ni empezar otra sesión mientras hay una en curso. La sesión termina sola al agotarse el tiempo: entonces aparece «Sesión terminada». Quedan avisos para el lector de pantalla a los 5 minutos y a 1 minuto.",
+      "Durante la sesión no se cambia ninguna contraseña. La franja tiene dos pestañas: «Vista de …» y «Historial de suplantaciones». La ayuda de esta pantalla, mientras tanto, es la de la persona vista. Toda sesión, con su motivo, queda en el historial.",
+    ],
+    revisado: {
+      "src/web/Personas.tsx": "3f69297a2193",
+      "src/web/Banner.tsx": "bfaa3030990b",
+      "src/web/DialogoSalida.tsx": "0e162e5d3469",
+      "src/web/FormularioMotivo.tsx": "d55eb716980a",
+      "src/web/SoloLectura.tsx": "a496373bf5fd",
+      "src/server/rutas-suplantacion.ts": "5b1a3efc9b80",
+    },
+  },
+  {
+    id: "historial-suplantaciones",
+    titulo: "Historial de suplantaciones",
+    resumen: "Quién vio la Lanzadera como quién, por qué y qué aplicaciones abrió.",
+    categoria: "referencia",
+    rutas: ["/admin/suplantaciones"],
+    roles: SOLO_ADMINISTRACION,
+    palabrasClave: [
+      "historial",
+      "suplantaciones",
+      "auditoria",
+      "sensibles",
+      "sesiones",
+      "ver como",
+    ],
+    pasos: [
+      "Entre en «Historial de suplantaciones», en «Administración» del menú lateral.",
+      "Para ver solo las sesiones que abrieron HPS o Seguridad, active «Solo sesiones con aplicaciones sensibles».",
+    ],
+    contenido: [
+      "La tabla tiene una fila por sesión: «Quién», «A quién», «Motivo» (con «Actuó: …» si hubo «Actuar como»), «Modo», «Inicio – fin», «Duración» y «Aplicaciones abiertas». Una sesión en curso lleva «En curso» y se actualiza sola; una agotada, «Terminó por tiempo».",
+      "Arriba hay tres totales: sesiones registradas, con aplicaciones sensibles y personas administradoras. HPS y Seguridad son sensibles: abrirlas durante una suplantación señala la sesión como «Marcada para revisión», para que otra persona administradora la revise.",
+      "El historial no se puede editar ni borrar. Enseña las 200 sesiones más recientes. Las aplicaciones abiertas constan desde la fecha que dice la pantalla; antes de ella sale «Sin datos». Si no se puede cargar, la pantalla lo dice: recargue la página.",
+    ],
+    revisado: {
+      "src/web/Historial.tsx": "5626b31cd617",
+      "src/server/rutas-suplantacion.ts": "5b1a3efc9b80",
+    },
+  },
+  {
+    id: "fichas-aplicaciones",
+    titulo: "Fichas de aplicaciones",
+    resumen: "Cómo consultar los datos que la Lanzadera guarda de cada aplicación.",
+    categoria: "referencia",
+    rutas: ["/admin/aplicaciones"],
+    roles: SOLO_ADMINISTRACION,
+    palabrasClave: ["aplicaciones", "fichas", "catalogo", "datos", "buscar"],
+    pasos: [
+      "Entre en «Fichas de aplicaciones», en «Administración» del menú lateral.",
+      "Escriba en «Buscar por nombre»; la lista se filtra sin distinguir mayúsculas ni tildes. Con una sola coincidencia, Intro abre su ficha.",
+      "Pulse «Ficha» en la fila de la aplicación. Se abre «Ficha de …». Ciérrela con «Cerrar» o Escape.",
+    ],
+    contenido: [
+      "La tabla muestra «Aplicación», «Nombre corto» y «Título». La ficha es de solo lectura: enseña nombre, carpetas, iconos, comando, función de publicación y las marcas «En pruebas», «En oficina» y «Con icono en la Lanzadera». Lo que no tiene valor sale como «Sin datos». Desde aquí no se modifica nada y la ficha no enseña ninguna contraseña.",
+      "Si el catálogo está vacío, la pantalla dice «No hay aplicaciones». Si no se puede cargar, la pantalla lo indica: recargue la página.",
+    ],
+    revisado: {
+      "src/web/Aplicaciones.tsx": "3f16715d2b8b",
+      "src/web/aplicaciones.ts": "723cf4744230",
+      "src/web/buscar.ts": "fc1c2f60da47",
+    },
+  },
+];
+
+export const EXCEPCIONES_RUTAS: Readonly<Record<string, string>> = {};
+
+export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
+  "src/web/Dialogo.tsx":
+    "Contenedor modal reutilizable: lo usan los diálogos que ya describen sus artículos.",
+  "src/web/Icon.tsx": "Catálogo de trazos SVG de la interfaz; no tiene pantalla propia.",
+  "src/web/PaginaAyuda.tsx":
+    "Contenedor del propio Centro de Ayuda; no requiere artículo dedicado.",
+  "src/web/main.tsx": "Punto de entrada de React y rutas de montaje; sin interfaz propia.",
+};
+
+export const NOVEDADES_LANZADERA: readonly NovedadAyuda[] = [
+  {
+    fecha: "2026-12",
+    titulo: "Ayuda contextual y Centro de Ayuda integrado",
+    resumen:
+      "Pulse la interrogación de la cabecera para ver la ayuda de la pantalla abierta, o entre en «Ayuda» en el menú para verla toda.",
+  },
+];
+
+/** La Lanzadera no tiene un tablero propio de mejoras y propuestas: no hay enlace que ofrecer. */
+export function soporteLanzadera(): SoporteAyuda {
+  return {
+    canal: "Quien administra la Lanzadera",
+    indicaciones:
+      "Para avisar de un fallo o pedir un cambio, dígaselo a quien administra la Lanzadera. Cuéntele en qué pantalla estaba, qué hizo y qué esperaba ver.",
+  };
+}
+
+const ETIQUETAS_PANTALLA: readonly [string, string][] = [
+  ["/", "Inicio"],
+  ["/perfil", "Mi perfil"],
+  ["/admin/personas", "Personas"],
+  ["/admin/aplicaciones", "Fichas de aplicaciones"],
+  ["/admin/suplantaciones", "Historial de suplantaciones"],
+  ["/ayuda", "Centro de Ayuda"],
+];
+
+export function etiquetaPantallaLanzadera(pathname: string): string {
+  const encontrada = ETIQUETAS_PANTALLA.find(([patron]) => coincideRutaAyuda(patron, pathname));
+  return encontrada?.[1] ?? "Lanzadera";
+}

@@ -371,7 +371,15 @@ describe("estado del enlace (GET)", () => {
 
 describe("rechazos: no cambian nada", () => {
   it("sin sesión: 401", async () => {
-    expect((await app.inject({ method: "POST", url: url(AM) })).statusCode).toBe(401);
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: url(AM),
+          headers: { "sec-fetch-site": "same-origin" },
+        })
+      ).statusCode,
+    ).toBe(401);
   });
 
   it("un perfil Consulta (permiso Técnico) recibe 403", async () => {

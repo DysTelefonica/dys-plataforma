@@ -38,6 +38,7 @@ export async function iniciarSesion(
   usuarioId: number,
   ahora: Date,
   plazos: PlazosSesion,
+  cookieSegura = false,
 ): Promise<void> {
   const token = randomBytes(32).toString("base64url");
   const expiraEn = new Date(ahora.getTime() + plazos.maximoMs);
@@ -84,8 +85,8 @@ export async function iniciarSesion(
   reply.setCookie(COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    // Con trustProxy, `protocol` respeta X-Forwarded-Proto.
-    secure: request.protocol === "https",
+    // En producción se exige `Secure` salvo opt-out; fuera de ella, `protocol` respeta X-Forwarded-Proto con trustProxy.
+    secure: cookieSegura || request.protocol === "https",
     path: "/",
     expires: expiraEn,
     signed: true,

@@ -3,7 +3,19 @@ import type { FastifyInstance } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
 import { loadConfig, loadDatabaseUrl } from "../src/server/config.js";
 import { createDb } from "../src/server/db.js";
-import { contrasenaDe, crearApp, DESCONOCIDA, JORGE, LUCIA, login, sesionDe } from "./helpers.js";
+import { sembrar } from "../src/server/seed-datos.js";
+import {
+  CREDENCIALES,
+  construirApp,
+  contrasenaDe,
+  crearApp,
+  DESCONOCIDA,
+  JORGE,
+  LUCIA,
+  login,
+  SESSION_SECRET,
+  sesionDe,
+} from "./helpers.js";
 
 let app: FastifyInstance | undefined;
 afterEach(async () => {
@@ -205,6 +217,20 @@ describe("TRUST_PROXY", () => {
   it("con TRUST_PROXY=1, X-Forwarded-Proto: https marca la cookie Secure", async () => {
     app = await crearApp(undefined, conProxy("1"));
     const res = await loginHttps(app);
+    expect(res.statusCode).toBe(204);
+    expect(res.cookies[0]?.secure).toBe(true);
+  });
+
+  it("con cookieSegura, marca la cookie Secure incluso sin TRUST_PROXY ni X-Forwarded-Proto", async () => {
+    const db = createDb(loadDatabaseUrl());
+    await sembrar(db, CREDENCIALES);
+    app = await construirApp({
+      commit: "test",
+      db,
+      sessionSecret: SESSION_SECRET,
+      cookieSegura: true,
+    });
+    const res = await login(app, LUCIA);
     expect(res.statusCode).toBe(204);
     expect(res.cookies[0]?.secure).toBe(true);
   });

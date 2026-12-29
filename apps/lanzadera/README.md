@@ -30,6 +30,10 @@ pnpm --filter lanzadera-web uat         # navegador real, después de build; inf
 
 La documentación del proyecto está en un repositorio privado.
 
+## Ayuda
+
+La ayuda de la pantalla (el botón «?» de la cabecera) y el Centro de Ayuda (`/ayuda`, con la entrada «Ayuda» del menú) usan `AyudaDrawer` y `CentroAyuda` de `@dys/ui`. Los artículos están en `src/web/ayuda/catalogo.ts`, con su prueba al lado. El perfil con el que se filtran es el de la persona vista, también durante «Ver como» y «Actuar como». No hay tablero propio de mejoras y propuestas, así que el bloque de soporte no enlaza con ninguno. Quien cambie una pantalla revisa sus artículos y renueva su marca con `pnpm check:ayuda -- --renovar lanzadera <id-del-artículo>`; `pnpm check:ayuda`, desde la raíz, comprueba que ninguna ruta ni pantalla se quede sin artículo.
+
 ## Correos
 
 La web añade el mensaje a la cola común (`@dys/correos`) y no lo envía ella. Hoy hay dos: el aviso a quienes administran cuando una cuenta se bloquea por fallos de contraseña y, si se enciende, el enlace de acceso de un solo uso (24 horas) para elegir una contraseña nueva.
@@ -45,6 +49,19 @@ La web añade el mensaje a la cola común (`@dys/correos`) y no lo envía ella. 
 El enlace por correo está apagado salvo que se encienda con `ENLACE_POR_CORREO=si`: el mensaje lleva el enlace en claro, así que no se enciende con datos reales hasta que quien envía la cola borre el cuerpo después de enviarlo. Nunca se envía a una persona administradora general (esas usan la orden `enlace-admin`), como mucho se envían tres por hora a cada cuenta y, con `CORREO_DESTINATARIOS` distinto de `reales`, «He olvidado mi contraseña» solo escribe a la propia persona y la administradora no puede enviarlo.
 
 El rol de la aplicación necesita los permisos sobre la cola que da `config/permisos-rol.sql`. Sin ellos, la cuenta se bloquea igual y el fallo queda en el registro.
+
+## Tokens personales
+
+Una persona crea, ve y retira sus tokens en «Mi cuenta · Tokens»; quien administra ve además los de todas. Un token se crea con un nombre, una caducidad (30, 90 o 365 días) y los permisos que se elijan, y pide la contraseña. Su valor se enseña una sola vez: la base guarda solo su SHA-256 y los cuatro primeros caracteres. Se retiran solos al cambiar la contraseña (también con un enlace de acceso) y al desactivar a la persona desde la web. Con «Ver como» o «Actuar como» no se gestionan.
+
+Hoy un token creado no abre ninguna aplicación: esta parte solo lo guarda.
+
+| Variable                  | Para qué                                                                                                                                                                                                                           |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TOKENS_PERSONAS`         | Identificadores (`tbusuariosaplicaciones.id`) de las personas con tokens, separados por comas. Sin ella o vacía, la función no existe: sin entrada en el menú y con 404 en las rutas. Un valor mal escrito impide arrancar.        |
+| `TOKENS_AMBITOS_APAGADOS` | Opcional. Partes de los permisos (`aplicacion.parte`, por ejemplo `tablero.catalogo`) que esta instalación no ofrece, separadas por comas: salen con «Todavía no» y el servidor las rechaza. Un valor desconocido impide arrancar. |
+
+El catálogo de permisos está en `src/shared/ambitos.ts`. Un permiso nuevo no entra en los tokens ya creados: cada uno guarda la lista exacta del día en que se creó.
 
 ## `GET /api/marco`
 
@@ -62,3 +79,17 @@ Solo lectura, para las demás aplicaciones del mismo dominio (las pide el navega
 ```
 
 `aplicaciones` sale de la misma función que `/api/me`; primero las `web` y, dentro de cada grupo, el orden del menú. `suplantacion` es `null` o `{ "modo": "ver" | "actuar", "nombre": "…", "finPrevisto": "…" }`. Nunca lleva correos, identificadores, permisos ni el motivo de la suplantación. Con la cabecera `X-Peticion-De-Fondo` no alarga la sesión; no escribe nada, tampoco auditoría. Un campo nuevo es siempre opcional: las aplicaciones se publican por separado.
+
+## Los números reales del inicio
+
+El resumen que sirve `GET /api/resumen` es de ejemplo. Los números reales no pasan por el servidor de la Lanzadera: los pide el navegador de la persona a cada aplicación, de fondo y con su sesión, a `GET <aplicación>/api/resumen` (`{ pendientes, urgentes, detalle }`, contrato en `src/shared/resumen.ts`). Las aplicaciones que se leen así son las de `APLICACIONES_CON_RESUMEN_REAL`, en ese fichero; hoy:
+
+| Clave         | Dirección                  | Qué cuenta | De quién es el número                                      |
+| ------------- | -------------------------- | ---------- | ---------------------------------------------------------- |
+| `expedientes` | `/expedientes/api/resumen` | tareas     | Del departamento: el mismo para todas las personas.        |
+| `nc`          | `/nc/api/resumen`          | pendientes | De cada persona: el suyo, y en «Ver como», el de la vista. |
+
+- Solo se pregunta a las aplicaciones que la persona vista puede abrir y que tienen web; a las demás, ni una petición.
+- Cada aplicación se lee por su cuenta y con un plazo de 3 segundos: una que falla o tarda no retrasa ni oculta a la otra. La frase de totales suma solo lo leído y dice cuál no cuenta.
+- Como el número puede ser de cada persona, nunca se guarda: la clave de la consulta lleva a la persona vista, no se conserva nada al dejar de mirarla, la petición va sin memoria del navegador y cada vez que se abre el inicio se pregunta de nuevo. Al volver con «Atrás» a una página guardada se comprueba quién tiene ahora la sesión: si es la misma persona se lee de nuevo y, si no, la página se recarga.
+- Para añadir una aplicación: una línea en esa lista y otra en el `map $sin_anotar` de la puerta (`apps/puerta/nginx/puerta.conf.template`), para que la lectura no cuente como entrada.

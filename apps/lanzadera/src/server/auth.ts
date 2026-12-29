@@ -5,7 +5,7 @@ import { loginSchema, type Me } from "../shared/auth.js";
 import { avisarBloqueoPorCorreo, type CorreoLanzadera } from "./aviso-bloqueo.js";
 import type { AccesosSesionTable, Database, UsuariosTable } from "./db.js";
 import { menuDe } from "./menu.js";
-import { personaLegacyDe } from "./permisos-legacy.js";
+import { fichaLegacyDe, personaLegacyDe } from "./permisos-legacy.js";
 import { cerrarSesion, iniciarSesion, type PlazosSesion } from "./sesiones.js";
 import { finalizar, type Identidad, suplantacionPublica } from "./suplantacion.js";
 
@@ -29,6 +29,7 @@ export type AuthDeps = {
   ahora: () => Date;
   plazos: PlazosSesion;
   correo: CorreoLanzadera;
+  cookieSegura?: boolean;
 };
 
 /** Lo que cambia en cada entorno y la web necesita saber; llega de la configuración. */
@@ -111,27 +112,37 @@ export type BloqueoPorDireccion = {
 };
 
 export function crearBloqueoPorDireccion(): BloqueoPorDireccion {
-  const personas = new Map<number, Map<string, { total: number; ultimo: number }>>();
+  const parejas = new Map<string, { usuarioId: number; total: number; ultimo: number }>();
+  const claveDe = (usuarioId: number, ip: string) => `${usuarioId}:${ip}`;
   const vigente = (f: { ultimo: number }, ahoraMs: number) => ahoraMs - f.ultimo < BLOQUEO_MS;
 
   return {
     bloqueada(usuarioId, ip, ahoraMs) {
-      const f = personas.get(usuarioId)?.get(ip);
-      return f !== undefined && vigente(f, ahoraMs) && f.total >= MAX_FALLOS;
+      const clave = claveDe(usuarioId, ip);
+      const f = parejas.get(clave);
+      if (!f) return false;
+      parejas.delete(clave);
+      if (!vigente(f, ahoraMs)) return false;
+      parejas.set(clave, f);
+      return f.total >= MAX_FALLOS;
     },
     anotar(usuarioId, ip, ahoraMs) {
-      const direcciones = personas.get(usuarioId) ?? new Map();
-      for (const [otra, f] of direcciones) if (!vigente(f, ahoraMs)) direcciones.delete(otra);
-      const total = (direcciones.get(ip)?.total ?? 0) + 1;
-      direcciones.set(ip, { total, ultimo: ahoraMs });
-      personas.set(usuarioId, direcciones);
+      const clave = claveDe(usuarioId, ip);
+      const previo = parejas.get(clave);
+      const total = (previo && vigente(previo, ahoraMs) ? previo.total : 0) + 1;
+      parejas.delete(clave);
+      if (parejas.size >= MAX_IPS_EN_MEMORIA) {
+        const masAntigua = parejas.keys().next().value;
+        if (masAntigua !== undefined) parejas.delete(masAntigua);
+      }
+      parejas.set(clave, { usuarioId, total, ultimo: ahoraMs });
     },
     olvidar(usuarioId, ip) {
-      if (ip === undefined) personas.delete(usuarioId);
+      if (ip !== undefined) parejas.delete(claveDe(usuarioId, ip));
       else {
-        const direcciones = personas.get(usuarioId);
-        direcciones?.delete(ip);
-        if (direcciones?.size === 0) personas.delete(usuarioId);
+        for (const [clave, f] of parejas) {
+          if (f.usuarioId === usuarioId) parejas.delete(clave);
+        }
       }
     },
   };
@@ -216,6 +227,7 @@ export function registrarAuth(
   entorno: Entorno,
   limite: LimiteIp,
   bloqueo: BloqueoPorDireccion,
+  conTokens: ReadonlySet<number>,
 ): void {
   const { db, ahora, plazos, correo } = deps;
   // Hash de relleno, calculado al arrancar: verificarlo cuando el correo no existe iguala el tiempo de respuesta.
@@ -285,7 +297,15 @@ export function registrarAuth(
       return incorrecto(reply);
     }
     limite.devolver(request.ip);
-    await iniciarSesion(db, request, reply, resultado.usuarioId, ahoraMs, plazos);
+    await iniciarSesion(
+      db,
+      request,
+      reply,
+      resultado.usuarioId,
+      ahoraMs,
+      plazos,
+      Boolean(deps.cookieSegura),
+    );
     return reply.code(204).send();
   });
 
@@ -308,6 +328,11 @@ export function registrarAuth(
       .where("id", "=", sesion.efectivoId)
       .executeTakeFirstOrThrow();
     const { esAdmin, aplicaciones, otrasAplicaciones } = await menuDe(db, usuario.email);
+    // Nunca mientras se ve o se actúa como otra persona: los tokens son de quien tiene la sesión.
+    const tokens =
+      conTokens.size > 0 &&
+      !sesion.suplantacion &&
+      conTokens.has((await fichaLegacyDe(db, sesion.actorCorreo))?.id ?? 0);
     return {
       ahora: ahora().toISOString(),
       usuario: {
@@ -317,6 +342,7 @@ export function registrarAuth(
         cargo: usuario.cargo,
       },
       esAdmin,
+      tokens,
       entornoPruebas: entorno.entornoPruebas,
       aplicaciones: aplicaciones.map((a) => ({
         ...a,

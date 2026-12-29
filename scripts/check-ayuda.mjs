@@ -10,7 +10,7 @@ import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** Aplicaciones web aún pendientes de incorporar catálogo de ayuda (lista solo decreciente). */
-export const PENDIENTES = ["expedientes", "lanzadera"];
+export const PENDIENTES = [];
 
 /** Aplicaciones con catálogo cuya generación automática de capturas UAT está pendiente (lista solo decreciente). */
 export const CAPTURAS_PENDIENTES = ["no-conformidades"];

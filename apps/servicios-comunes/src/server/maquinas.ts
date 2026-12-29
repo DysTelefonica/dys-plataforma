@@ -117,69 +117,84 @@ export async function crearEntradaMaquina(
       .executeTakeFirst();
 
   function registrarToken() {
-    app.post(RUTA_TOKEN, async (request, reply) => {
-      reply.header("cache-control", "no-store");
-      if (!clave || !relleno) return reply.code(503).send({ error: NO_CONFIGURADA });
-      const cuerpo = tokenPeticionSchema.safeParse(request.body);
-      const clientId = cuerpo.success ? cuerpo.data.client_id : undefined;
-      // El límite va antes de cualquier trabajo (también de validar el cuerpo contra la base y de argon2).
-      const claveCliente = clientId && FORMATO_CLIENT_ID.test(clientId) ? clientId : "-";
-      const veredicto = limitador.admitir(
-        request.ip,
-        clientId === undefined ? undefined : claveCliente,
-      );
-      if (!veredicto.ok) {
-        auditar(request, claveCliente, "limite");
-        return reply
-          .code(429)
-          .header("retry-after", String(veredicto.reintentarEnSegundos))
-          .send({ error: DEMASIADOS });
-      }
-      if (!cuerpo.success) {
-        return reply.code(400).send({ error: "Petición no válida: client_id, client_secret." });
-      }
-      const { client_id: id, client_secret: secreto } = cuerpo.data;
-      const fila = await (FORMATO_CLIENT_ID.test(id) ? cliente(id) : undefined)?.catch(
-        (error: unknown) => {
-          veredicto.anular();
-          throw error;
+    app.post(
+      RUTA_TOKEN,
+      {
+        onRequest: async (request, reply) => {
+          reply.header("cache-control", "no-store");
+          const sitio = request.headers["sec-fetch-site"];
+          if (sitio !== undefined && sitio !== "same-origin") {
+            return reply.code(403).send({ error: "Petición rechazada: viene de otro sitio." });
+          }
+          const tipo = (request.headers["content-type"] ?? "").split(";")[0]?.trim().toLowerCase();
+          if (tipo !== "application/json") {
+            return reply.code(415).send({ error: "Tipo de contenido no admitido." });
+          }
         },
-      );
-      // Una sola verificación argon2 en todos los casos: cliente inexistente, secreto erróneo, revocado o caducado.
-      const coincide = await verificar(fila?.secreto_hash ?? relleno, secreto).catch(() => false);
-      // El motivo solo va al registro: la respuesta es siempre la misma.
-      const motivo = !fila
-        ? "desconocido"
-        : fila.revocado_en
-          ? "revocado"
-          : fila.secreto_caduca_en.getTime() <= ahora().getTime()
-            ? "caducado"
-            : !coincide
-              ? "secreto"
-              : undefined;
-      auditar(request, fila?.client_id ?? claveCliente, motivo);
-      if (motivo || !fila) return reply.code(401).send({ error: NO_VALIDAS });
-      // El intento sale bien: no gasta la cuota estricta de fallos (solo el trabajo de argon2).
-      veredicto.acierto();
-      const iat = segundos();
-      const token = await new SignJWT({
-        scope: fila.alcances.join(" "),
-        sv: fila.version_secreto,
-      })
-        .setProtectedHeader({ alg: "HS256" })
-        .setIssuer(EMISOR)
-        .setAudience(AUDIENCIA)
-        .setSubject(fila.client_id)
-        .setIssuedAt(iat)
-        .setExpirationTime(iat + TOKEN_SEGUNDOS)
-        .sign(clave);
-      const respuesta: TokenRespuesta = {
-        access_token: token,
-        token_type: "Bearer",
-        expires_in: TOKEN_SEGUNDOS,
-      };
-      return respuesta;
-    });
+      },
+      async (request, reply) => {
+        if (!clave || !relleno) return reply.code(503).send({ error: NO_CONFIGURADA });
+        const cuerpo = tokenPeticionSchema.safeParse(request.body);
+        const clientId = cuerpo.success ? cuerpo.data.client_id : undefined;
+        // El límite va antes de cualquier trabajo (también de validar el cuerpo contra la base y de argon2).
+        const claveCliente = clientId && FORMATO_CLIENT_ID.test(clientId) ? clientId : "-";
+        const veredicto = limitador.admitir(
+          request.ip,
+          clientId === undefined ? undefined : claveCliente,
+        );
+        if (!veredicto.ok) {
+          auditar(request, claveCliente, "limite");
+          return reply
+            .code(429)
+            .header("retry-after", String(veredicto.reintentarEnSegundos))
+            .send({ error: DEMASIADOS });
+        }
+        if (!cuerpo.success) {
+          return reply.code(400).send({ error: "Petición no válida: client_id, client_secret." });
+        }
+        const { client_id: id, client_secret: secreto } = cuerpo.data;
+        const fila = await (FORMATO_CLIENT_ID.test(id) ? cliente(id) : undefined)?.catch(
+          (error: unknown) => {
+            veredicto.anular();
+            throw error;
+          },
+        );
+        // Una sola verificación argon2 en todos los casos: cliente inexistente, secreto erróneo, revocado o caducado.
+        const coincide = await verificar(fila?.secreto_hash ?? relleno, secreto).catch(() => false);
+        // El motivo solo va al registro: la respuesta es siempre la misma.
+        const motivo = !fila
+          ? "desconocido"
+          : fila.revocado_en
+            ? "revocado"
+            : fila.secreto_caduca_en.getTime() <= ahora().getTime()
+              ? "caducado"
+              : !coincide
+                ? "secreto"
+                : undefined;
+        auditar(request, fila?.client_id ?? claveCliente, motivo);
+        if (motivo || !fila) return reply.code(401).send({ error: NO_VALIDAS });
+        // El intento sale bien: no gasta la cuota estricta de fallos (solo el trabajo de argon2).
+        veredicto.acierto();
+        const iat = segundos();
+        const token = await new SignJWT({
+          scope: fila.alcances.join(" "),
+          sv: fila.version_secreto,
+        })
+          .setProtectedHeader({ alg: "HS256" })
+          .setIssuer(EMISOR)
+          .setAudience(AUDIENCIA)
+          .setSubject(fila.client_id)
+          .setIssuedAt(iat)
+          .setExpirationTime(iat + TOKEN_SEGUNDOS)
+          .sign(clave);
+        const respuesta: TokenRespuesta = {
+          access_token: token,
+          token_type: "Bearer",
+          expires_in: TOKEN_SEGUNDOS,
+        };
+        return respuesta;
+      },
+    );
   }
 
   /** Nunca lleva el secreto ni el token; el `client_id` solo si tiene el formato válido. */

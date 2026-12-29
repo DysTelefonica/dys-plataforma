@@ -103,3 +103,67 @@ test(titulo("U16"), async ({ page }) => {
   await cancelar(page);
   await expect(valorCampo(page, "Observaciones")).not.toHaveText("x");
 });
+
+test(titulo("U68"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 145, "fechas");
+  await editar(page);
+  await page.getByLabel("Inicio de licitación", { exact: true }).fill("2025-01-10");
+  await page.getByLabel("Preoferta", { exact: true }).fill("2024-12-22");
+  await page.getByLabel("Oferta", { exact: true }).fill("2025-02-14");
+  await page.getByLabel("Adjudicación", { exact: true }).fill("2025-04-08");
+  await page.getByLabel("Firma del contrato", { exact: true }).fill("2025-04-25");
+  await page.getByLabel("Recepción", { exact: true }).fill("2026-06-15");
+  await foto(page, "U68", "fechas-restantes-editadas");
+  await registrar(page);
+  await expect(page.getByText("Expediente registrado.")).toBeVisible();
+  await page.reload();
+  await expect(valorCampo(page, "Inicio de licitación")).toHaveText("10/01/2025");
+  await expect(valorCampo(page, "Preoferta")).toHaveText("22/12/2024");
+  await expect(valorCampo(page, "Oferta")).toHaveText("14/02/2025");
+  await expect(valorCampo(page, "Adjudicación")).toHaveText("08/04/2025");
+  await expect(valorCampo(page, "Firma del contrato")).toHaveText("25/04/2025");
+  await expect(valorCampo(page, "Recepción")).toHaveText("15/06/2026");
+  await foto(page, "U68", "tras-recargar");
+});
+
+test(titulo("U74"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 115, "fechas");
+  await editar(page);
+
+  const fin = page.getByLabel("Fin de contrato", { exact: true });
+  const inicio = page.getByLabel("Inicio de contrato", { exact: true });
+  const meses = page.getByLabel("Meses de garantía", { exact: true });
+  const firma = page.getByLabel("Firma del contrato", { exact: true });
+  const recepcion = page.getByLabel("Recepción", { exact: true });
+
+  await fin.fill("2026-12-31");
+  await registrar(page);
+  await expect(page.getByRole("alert")).toContainText(
+    "Fecha fin contrato rellena y no lo está Fecha inicio contrato",
+  );
+  await foto(page, "U74", "fin-sin-inicio");
+  await fin.fill("");
+
+  await firma.fill("2026-10-01");
+  await registrar(page);
+  await expect(page.getByRole("alert")).toContainText(
+    "Fecha firma del contrato rellena pero una de estas tres no están rellenas.FechaInicioContrato,FechaFinContrato o GARANTIAMESES",
+  );
+  await foto(page, "U74", "firma-sin-contrato");
+  await firma.fill("");
+
+  await inicio.fill("2026-10-05");
+  await fin.fill("2027-10-05");
+  await meses.fill("12");
+  await recepcion.fill("2027-10-01");
+  await registrar(page);
+  await expect(page.getByRole("alert")).toContainText(
+    "Fecha certificación rellena pero una de estas 4 no están rellenas.FechaInicioContrato,FechaFinContrato,GARANTIAMESES o FECHAFIRMACONTRATO",
+  );
+  await foto(page, "U74", "recepcion-sin-firma");
+  await cancelar(page);
+  await expect(valorCampo(page, "Fin de contrato")).toHaveText("—");
+  await expect(valorCampo(page, "Recepción")).toHaveText("—");
+});

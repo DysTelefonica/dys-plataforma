@@ -1,7 +1,12 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { adaptadorAnexosFs, type PuertoAlmacenAnexos } from "@dys/almacen-ficheros";
-import { exigirEscrituraPermitida, exigirMismoOrigen, registrarAcceso } from "@dys/identidad";
+import {
+  esApi,
+  exigirEscrituraPermitida,
+  exigirMismoOrigen,
+  registrarAcceso,
+} from "@dys/identidad";
 import {
   createFastifyLogger,
   createLogger,
@@ -19,6 +24,7 @@ import { RUTA_TOKEN } from "../shared/maquinas.js";
 import { cargarCatalogos } from "./catalogos.js";
 import type { Config } from "./config.js";
 import { createDb, type Database } from "./db.js";
+import { registrarDescargas } from "./descargas.js";
 import { responderError } from "./errores.js";
 import { crearResolverIdentidad } from "./identidad.js";
 import { userContextFromIdentity } from "./logging-identidad.js";
@@ -50,11 +56,23 @@ export type AppOptions = {
   maquinas?: OpcionesMaquinas;
   /** Carpeta de los catálogos de funciones; por defecto, `catalogo/`. */
   carpetaCatalogos?: string;
+  /** Carpeta con `version.json` y `dys.cjs` para descargar; por defecto, `dist/cli`. Sin los ficheros, 404. */
+  carpetaDescargas?: string;
 };
 
 export async function buildApp(
   config: Config,
-  { webRoot, logger, db, ahora, leerVersion, almacen, maquinas, carpetaCatalogos }: AppOptions = {},
+  {
+    webRoot,
+    logger,
+    db,
+    ahora,
+    leerVersion,
+    almacen,
+    maquinas,
+    carpetaCatalogos,
+    carpetaDescargas,
+  }: AppOptions = {},
 ): Promise<FastifyInstance> {
   const observability =
     logger ??
@@ -89,6 +107,15 @@ export async function buildApp(
       typeof config.trustProxy === "number"
         ? (_direccion, salto) => salto < (config.trustProxy as number)
         : config.trustProxy,
+  });
+
+  const web = webRoot && existsSync(join(webRoot, "index.html")) ? webRoot : undefined;
+  app.addHook("onRoute", ({ url, method }) => {
+    if (url === "/api" || url.startsWith("/api/")) return;
+    const metodos = [method].flat();
+    const lectura = metodos.every((m) => m === "GET" || m === "HEAD");
+    if (lectura && (url === "/descargas/*" || (web && url === "/*"))) return;
+    throw new Error(`Ruta fuera de /api, sin control de acceso: ${metodos.join(",")} ${url}`);
   });
 
   // Fuera del tablero (el token, por ejemplo) un cuerpo demasiado grande también es 413 y sin detalles de Fastify.
@@ -153,10 +180,13 @@ export async function buildApp(
     almacen: almacen ?? (config.almacenDir ? adaptadorAnexosFs(config.almacenDir) : undefined),
   });
 
-  if (webRoot && existsSync(join(webRoot, "index.html"))) {
-    await app.register(fastifyStatic, { root: webRoot });
+  // Público y sin sesión: no es de la API, así que el acceso de arriba no lo toca.
+  registrarDescargas(app, carpetaDescargas);
+
+  if (web) {
+    await app.register(fastifyStatic, { root: web });
     app.setNotFoundHandler((request, reply) => {
-      if (request.method === "GET" && !request.url.startsWith("/api/")) {
+      if (request.method === "GET" && !esApi(request)) {
         return reply.sendFile("index.html");
       }
       return reply.code(404).send({ error: "Not Found" });

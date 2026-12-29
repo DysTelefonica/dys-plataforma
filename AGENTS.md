@@ -38,4 +38,4 @@ Este repositorio es **público y lleva solo código**. Todo lo demás está en u
 
 - Instalar: `pnpm install` en la raíz (un solo lockfile).
 - Trabajar en una aplicación: `pnpm --filter <nombre-del-paquete> <script>` (`check`, `typecheck`, `test`, `build`).
-- Antes de subir: `pnpm check:limites` y `pnpm check:publico`.
+- Antes de subir: `pnpm check:limites`, `pnpm check:publico` y `pnpm check:seguridad`.

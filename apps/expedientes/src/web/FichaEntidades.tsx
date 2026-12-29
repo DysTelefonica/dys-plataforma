@@ -10,8 +10,9 @@ import {
   type OpcionCatalogo,
   type OpcionRac,
 } from "../shared/entidades-ficha";
-import type { Ficha } from "../shared/ficha";
+import type { Ficha, ResponsableCalidadSeguridad } from "../shared/ficha";
 import { esTramitador } from "../shared/perfil";
+import type { OpcionCombo } from "../shared/registrar";
 import { AltaRapida, ETIQUETA_ALTA } from "./AltaRapida";
 import { AltaTecnico } from "./AltaTecnico";
 import {
@@ -23,9 +24,13 @@ import {
   anadirPecal,
   anadirRac,
   anadirResponsable,
+  anadirResponsableCalidadSeguridad,
+  confirmacionCambioPrincipal,
   editarResponsable,
+  fetchEdicion,
   fetchMe,
   fetchOpcionesEntidades,
+  promoverResponsablePrincipal,
   quitarAnualidad,
   quitarComercial,
   quitarCpv,
@@ -33,6 +38,8 @@ import {
   quitarPecal,
   quitarRac,
   quitarResponsable,
+  quitarResponsableCalidadSeguridad,
+  type TipoRespCalidadSeguridad,
 } from "./api";
 import { ComboAnadir } from "./ComboAnadir";
 import { type FamiliaCombo, yaEstabaAnadida } from "./combo-anadir";
@@ -40,6 +47,7 @@ import { Dialogo } from "./Dialogo";
 import { euros } from "./etiquetas";
 import { parseImporte } from "./ficha-edicion";
 import { Icon } from "./Icon";
+import { candidatosDisponibles } from "./resp-calidad-seguridad";
 import { responsableExistente } from "./responsable-existente";
 
 /*
@@ -65,6 +73,219 @@ type Confirmacion = {
   ejecutar: () => Promise<void>;
   mensajeExito: string;
 };
+
+type ConfirmacionPrincipal = {
+  mensaje: string;
+  ejecutar: () => Promise<void>;
+  mensajeExito: string;
+  despues?: () => void;
+};
+
+function ConfirmarCambioPrincipal({
+  confirmacion,
+  ocupado,
+  onConfirmar,
+  onCancelar,
+}: {
+  confirmacion: ConfirmacionPrincipal;
+  ocupado: boolean;
+  onConfirmar: () => void;
+  onCancelar: () => void;
+}) {
+  const cancelar = useRef<HTMLButtonElement>(null);
+  useEffect(() => cancelar.current?.focus(), []);
+  return (
+    <Dialogo
+      titulo="Cambiar responsable principal"
+      descripcion={confirmacion.mensaje}
+      icono="alert"
+      onCerrar={onCancelar}
+    >
+      <div className="dfoot">
+        <button type="button" className="btn" onClick={onCancelar} ref={cancelar}>
+          Cancelar
+        </button>
+        <button type="button" className="btn pri" disabled={ocupado} onClick={onConfirmar}>
+          Confirmar
+        </button>
+      </div>
+    </Dialogo>
+  );
+}
+
+function BloqueRespCalidadSeguridad({
+  titulo,
+  etiqueta,
+  filas,
+  opciones,
+  opcionesListas,
+  puedeEditar,
+  ocupado,
+  resetKey,
+  onLimpiarError,
+  onErrorValidacion,
+  onAnadir,
+  onHacerPrincipal,
+  onQuitar,
+}: {
+  titulo: string;
+  etiqueta: TipoRespCalidadSeguridad;
+  filas: ResponsableCalidadSeguridad[];
+  opciones: OpcionCombo[];
+  opcionesListas: boolean;
+  puedeEditar: boolean;
+  ocupado: boolean;
+  resetKey: number;
+  onLimpiarError: () => void;
+  onErrorValidacion: (mensaje: string) => void;
+  onAnadir: (idUsuario: number, esPrincipal: boolean | undefined, limpiar: () => void) => void;
+  onHacerPrincipal: (fila: ResponsableCalidadSeguridad) => void;
+  onQuitar: (fila: ResponsableCalidadSeguridad) => void;
+}) {
+  const baseId = useId();
+  const [idUsuario, setIdUsuario] = useState("");
+  const [rol, setRol] = useState<"" | "principal" | "secundario">("");
+
+  const candidatos = useMemo(() => candidatosDisponibles(opciones, filas), [opciones, filas]);
+  const requiereEleccion = filas.length >= 1;
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reiniciar formulario al cambiar de expediente
+  useEffect(() => {
+    setIdUsuario("");
+    setRol("");
+  }, [resetKey]);
+
+  useEffect(() => {
+    if (!requiereEleccion) setRol("");
+  }, [requiereEleccion]);
+
+  const limpiar = () => {
+    setIdUsuario("");
+    setRol("");
+  };
+
+  const enviar = (evento: FormEvent) => {
+    evento.preventDefault();
+    const uid = Number(idUsuario);
+    if (!Number.isInteger(uid) || uid <= 0) {
+      onErrorValidacion(MENSAJES_ENTIDADES_FICHA.usuarioNoIndicado);
+      return;
+    }
+    const esPrincipal = requiereEleccion
+      ? rol === "principal"
+        ? true
+        : rol === "secundario"
+          ? false
+          : undefined
+      : undefined;
+    onAnadir(uid, esPrincipal, limpiar);
+  };
+
+  return (
+    <section className="fi-grupo ancho">
+      <h2>
+        {titulo} <span className="num fi-n">{filas.length}</span>
+      </h2>
+      {puedeEditar && (
+        <form className="fe-resp-alta" onSubmit={enviar} noValidate>
+          <div className="fld fe-resp-sel">
+            <label htmlFor={`${baseId}-persona`}>Persona</label>
+            <select
+              id={`${baseId}-persona`}
+              value={idUsuario}
+              disabled={ocupado || !opcionesListas}
+              onChange={(e) => {
+                onLimpiarError();
+                setIdUsuario(e.target.value);
+              }}
+            >
+              <option value="">Seleccionar…</option>
+              {candidatos.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.nombre}
+                </option>
+              ))}
+            </select>
+          </div>
+          {requiereEleccion && (
+            <fieldset className="fe-resp-rol">
+              <legend className="sr">Tipo de responsable de {etiqueta}</legend>
+              <label className="fe-check">
+                <input
+                  type="radio"
+                  name={`${baseId}-rol`}
+                  value="principal"
+                  checked={rol === "principal"}
+                  disabled={ocupado}
+                  onChange={() => {
+                    onLimpiarError();
+                    setRol("principal");
+                  }}
+                />
+                Principal
+              </label>
+              <label className="fe-check">
+                <input
+                  type="radio"
+                  name={`${baseId}-rol`}
+                  value="secundario"
+                  checked={rol === "secundario"}
+                  disabled={ocupado}
+                  onChange={() => {
+                    onLimpiarError();
+                    setRol("secundario");
+                  }}
+                />
+                Secundario
+              </label>
+            </fieldset>
+          )}
+          <button type="submit" className="btn pri" disabled={ocupado}>
+            Añadir responsable de {etiqueta}
+          </button>
+        </form>
+      )}
+      {filas.length === 0 ? (
+        <p className="nul">Ninguno</p>
+      ) : (
+        <ul className="fe-lista">
+          {filas.map((r) => (
+            <li key={r.id} className="fe-item">
+              <span className="fe-item-txt fe-resp-multi-txt">
+                {r.nombre}
+                {r.esPrincipal && <span className="badge b-blu">Principal</span>}
+              </span>
+              {puedeEditar && (
+                <span className="fe-item-acts">
+                  {!r.esPrincipal && (
+                    <button
+                      type="button"
+                      className="btn mini"
+                      disabled={ocupado}
+                      aria-label={`Hacer principal de ${etiqueta} a ${r.nombre}`}
+                      onClick={() => onHacerPrincipal(r)}
+                    >
+                      Hacer principal
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn mini"
+                    disabled={ocupado}
+                    aria-label={`Quitar a ${r.nombre} de responsables de ${etiqueta}`}
+                    onClick={() => onQuitar(r)}
+                  >
+                    Quitar
+                  </button>
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
 
 function ConfirmarQuitar({
   confirmacion,
@@ -225,7 +446,7 @@ const ANUALIDAD_VACIA: FormAnualidad = {
 };
 
 export function FichaEntidades({ ficha }: { ficha: Ficha }) {
-  const { detalle, anualidades } = ficha.entidades;
+  const { detalle, anualidades, responsablesCalidad, responsablesSeguridad } = ficha.entidades;
   const cliente = useQueryClient();
   const me = useQuery({ queryKey: ["me"], queryFn: fetchMe, retry: false, staleTime: 60_000 });
   const modo = me.data?.suplantacion?.modo;
@@ -239,11 +460,21 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
     staleTime: 60_000,
   });
 
+  const edicion = useQuery({
+    queryKey: ["edicion", ficha.id],
+    queryFn: () => fetchEdicion(ficha.id),
+    enabled: puedeEditar,
+    staleTime: 60_000,
+  });
+
   const base = useId();
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [confirmando, setConfirmando] = useState<Confirmacion | null>(null);
+  const [confirmandoPrincipal, setConfirmandoPrincipal] = useState<ConfirmacionPrincipal | null>(
+    null,
+  );
   const [alta, setAlta] = useState<ClaveEditable | null>(null);
   const [altaTecnico, setAltaTecnico] = useState(false);
 
@@ -271,11 +502,19 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
     setError(null);
     setAviso(null);
     setConfirmando(null);
+    setConfirmandoPrincipal(null);
     setAlta(null);
     setAltaTecnico(false);
     limpiarFormularioResponsable();
     setFormAnio(ANUALIDAD_VACIA);
   }, [ficha.id]);
+
+  const refrescarFicha = async () => {
+    await Promise.all([
+      cliente.invalidateQueries({ queryKey: ["ficha"] }),
+      cliente.invalidateQueries({ queryKey: ["edicion", ficha.id] }),
+    ]);
+  };
 
   const escribir = async (
     operacion: () => Promise<void>,
@@ -287,7 +526,7 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
     setAviso(null);
     try {
       await operacion();
-      await cliente.invalidateQueries({ queryKey: ["ficha"] });
+      await refrescarFicha();
       despues?.();
       setAviso(mensaje);
     } catch (fallo) {
@@ -295,6 +534,43 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
     } finally {
       setOcupado(false);
     }
+  };
+
+  const escribirConConfirmacionPrincipal = async (
+    operacion: (confirmarCambio: boolean) => Promise<void>,
+    mensajeExito: string,
+    despues?: () => void,
+  ) => {
+    setOcupado(true);
+    setError(null);
+    setAviso(null);
+    try {
+      await operacion(false);
+      await refrescarFicha();
+      despues?.();
+      setAviso(mensajeExito);
+    } catch (fallo) {
+      const conf = confirmacionCambioPrincipal(fallo);
+      if (conf) {
+        setConfirmandoPrincipal({
+          mensaje: conf.error,
+          ejecutar: () => operacion(true),
+          mensajeExito,
+          despues,
+        });
+      } else {
+        setError(textoError(fallo));
+      }
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  const confirmarPrincipal = () => {
+    const accion = confirmandoPrincipal;
+    if (!accion) return;
+    setConfirmandoPrincipal(null);
+    void escribir(accion.ejecutar, accion.mensajeExito, accion.despues);
   };
 
   const copiar = async (texto: string, etiqueta: string) => {
@@ -831,6 +1107,110 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
           )}
         </section>
 
+        <BloqueRespCalidadSeguridad
+          titulo="Responsables de calidad"
+          etiqueta="calidad"
+          filas={responsablesCalidad}
+          opciones={edicion.data?.calidad ?? []}
+          opcionesListas={!!edicion.data}
+          puedeEditar={puedeEditar}
+          ocupado={ocupado}
+          resetKey={ficha.id}
+          onLimpiarError={() => setError(null)}
+          onErrorValidacion={setError}
+          onAnadir={(uid, esPrincipal, limpiar) =>
+            void escribirConConfirmacionPrincipal(
+              (confirmarCambio) =>
+                anadirResponsableCalidadSeguridad(
+                  ficha.id,
+                  "calidad",
+                  {
+                    idUsuario: uid,
+                    ...(esPrincipal !== undefined && { esPrincipal }),
+                    ...(confirmarCambio && { confirmarCambioPrincipal: true }),
+                  },
+                  actuando,
+                ),
+              "Responsable de calidad añadido.",
+              limpiar,
+            )
+          }
+          onHacerPrincipal={(fila) =>
+            void escribirConConfirmacionPrincipal(
+              (confirmarCambio) =>
+                promoverResponsablePrincipal(
+                  ficha.id,
+                  "calidad",
+                  fila.id,
+                  confirmarCambio,
+                  actuando,
+                ),
+              "Responsable principal de calidad actualizado.",
+            )
+          }
+          onQuitar={(fila) =>
+            setConfirmando({
+              titulo: "¿Quitar responsable de calidad?",
+              descripcion: `Se quitará a «${fila.nombre}» de los responsables de calidad de este expediente.`,
+              ejecutar: () =>
+                quitarResponsableCalidadSeguridad(ficha.id, "calidad", fila.id, actuando),
+              mensajeExito: "Responsable de calidad quitado.",
+            })
+          }
+        />
+
+        <BloqueRespCalidadSeguridad
+          titulo="Responsables de seguridad"
+          etiqueta="seguridad"
+          filas={responsablesSeguridad}
+          opciones={edicion.data?.seguridad ?? []}
+          opcionesListas={!!edicion.data}
+          puedeEditar={puedeEditar}
+          ocupado={ocupado}
+          resetKey={ficha.id}
+          onLimpiarError={() => setError(null)}
+          onErrorValidacion={setError}
+          onAnadir={(uid, esPrincipal, limpiar) =>
+            void escribirConConfirmacionPrincipal(
+              (confirmarCambio) =>
+                anadirResponsableCalidadSeguridad(
+                  ficha.id,
+                  "seguridad",
+                  {
+                    idUsuario: uid,
+                    ...(esPrincipal !== undefined && { esPrincipal }),
+                    ...(confirmarCambio && { confirmarCambioPrincipal: true }),
+                  },
+                  actuando,
+                ),
+              "Responsable de seguridad añadido.",
+              limpiar,
+            )
+          }
+          onHacerPrincipal={(fila) =>
+            void escribirConConfirmacionPrincipal(
+              (confirmarCambio) =>
+                promoverResponsablePrincipal(
+                  ficha.id,
+                  "seguridad",
+                  fila.id,
+                  confirmarCambio,
+                  actuando,
+                ),
+              "Responsable principal de seguridad actualizado.",
+            )
+          }
+          onQuitar={(fila) =>
+            setConfirmando({
+              titulo: "¿Quitar responsable de seguridad?",
+              descripcion: `Se quitará a «${fila.nombre}» de los responsables de seguridad de este expediente.`,
+              ejecutar: () =>
+                quitarResponsableCalidadSeguridad(ficha.id, "seguridad", fila.id, actuando),
+              mensajeExito: "Responsable de seguridad quitado.",
+            })
+          }
+        />
+
         <section className="fi-grupo ancho">
           <h2>
             Anualidades <span className="num fi-n">{anualidades.length}</span>
@@ -1006,6 +1386,15 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
           ocupado={ocupado}
           onConfirmar={confirmar}
           onCancelar={() => setConfirmando(null)}
+        />
+      )}
+
+      {confirmandoPrincipal && (
+        <ConfirmarCambioPrincipal
+          confirmacion={confirmandoPrincipal}
+          ocupado={ocupado}
+          onConfirmar={confirmarPrincipal}
+          onCancelar={() => setConfirmandoPrincipal(null)}
         />
       )}
     </div>

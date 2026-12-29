@@ -380,6 +380,35 @@ describe("GET /api/expedientes/tecnica/exportar.xlsx", () => {
     const res = await pedir("/exportar.xlsx?pecal=con");
     expect(res.statusCode).toBe(400);
   });
+
+  it("rechaza más de 20 empresas separadas por «|» con 400 (5.4)", async () => {
+    const veinte = Array.from({ length: 20 }, (_, i) => `E${i}`).join("|");
+    const veintiuna = Array.from({ length: 21 }, (_, i) => `E${i}`).join("|");
+    expect((await pedir(`?empresa=${encodeURIComponent(veinte)}`)).statusCode).toBe(200);
+    expect((await pedir(`?empresa=${encodeURIComponent(veintiuna)}`)).statusCode).toBe(400);
+    expect(
+      (await pedir(`/exportar.xlsx?empresa=${encodeURIComponent(veintiuna)}`)).statusCode,
+    ).toBe(400);
+  });
+
+  it("por encima de 10.000 filas la exportación responde 400 y pide acotar (5.4)", async () => {
+    await sql`INSERT INTO expedientes_legacy.tbexpedientes
+        (idexpediente, titulo, esam, eslote, esbasado, esexpediente, aplicaestado)
+      SELECT 200000 + g, 'Zztope ' || g, 'No', 'No', 'No', 'Sí', 'No'
+      FROM generate_series(1, 10001) g`.execute(bd.db);
+    try {
+      const res = await pedir("/exportar.xlsx?q=zztope");
+      expect(res.statusCode).toBe(400);
+      expect(res.json()).toEqual({
+        error:
+          "La exportación admite como máximo 10.000 expedientes y hay 10.001 con estos filtros. Acota la búsqueda.",
+      });
+    } finally {
+      await sql`DELETE FROM expedientes_legacy.tbexpedientes WHERE idexpediente > 200000`.execute(
+        bd.db,
+      );
+    }
+  });
 });
 
 describe("permisos", () => {

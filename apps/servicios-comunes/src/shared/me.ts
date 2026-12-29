@@ -8,6 +8,8 @@ export type AplicacionVisible = {
 
 /** La persona que ha entrado, tal como la ve la interfaz. */
 export type Me = {
+  /** Identificador opaco de la persona (`sub` del pase); sirve como clave local sin guardar el nombre. */
+  id: string;
   name: string;
   adminGeneral: boolean;
   permisosPorAplicacion: Record<string, Record<string, boolean>>;

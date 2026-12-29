@@ -37,7 +37,7 @@ export type VerificadorPase = { verificar(token: string): Promise<ResultadoPase>
 
 const TOLERANCIA = 5;
 const FORMA_COMPACTA = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$/;
-const CABECERAS_PROHIBIDAS = ["jku", "x5u", "jwk", "crit"];
+const CABECERAS_PROHIBIDAS = ["jku", "x5u", "x5c", "jwk", "crit"];
 const MAX_NOMBRES_ANOTADOS = 20;
 const MAX_LARGO_NOMBRE = 64;
 

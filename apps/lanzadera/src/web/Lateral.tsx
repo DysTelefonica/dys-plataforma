@@ -183,6 +183,16 @@ export function Lateral({
       )}
 
       <div className="sep" aria-hidden="true" />
+      <SeccionLateral etiqueta="Ayuda">
+        <li>
+          <NavLink to="/ayuda">
+            <Icon nombre="help" />
+            <span className="nm">Ayuda</span>
+          </NavLink>
+        </li>
+      </SeccionLateral>
+
+      <div className="sep" aria-hidden="true" />
       <SeccionLateral etiqueta="Catálogo y propuestas">
         <li>
           <button

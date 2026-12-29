@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Route, Routes } from "react-router";
 import type { Me } from "../shared/auth";
 import { Aplicaciones } from "./Aplicaciones";
@@ -11,6 +11,10 @@ import { Login } from "./Login";
 import { Perfil } from "./Perfil";
 import { Personas } from "./Personas";
 import { SesionCaducada } from "./SesionCaducada";
+
+const PaginaAyuda = lazy(() =>
+  import("./PaginaAyuda").then((modulo) => ({ default: modulo.PaginaAyuda })),
+);
 
 export function App() {
   const me = useQuery({ queryKey: ["me"], queryFn: fetchMe, retry: false, staleTime: 60_000 });
@@ -30,6 +34,14 @@ export function App() {
         <Route path="/admin/aplicaciones" element={<Aplicaciones me={datos} />} />
         <Route path="/perfil" element={<Perfil me={datos} />} />
         <Route path="/admin/suplantaciones" element={<Historial me={datos} />} />
+        <Route
+          path="/ayuda"
+          element={
+            <Suspense fallback={<p role="status">Cargando ayuda…</p>}>
+              <PaginaAyuda me={datos} />
+            </Suspense>
+          }
+        />
         <Route path="*" element={<Home me={datos} />} />
       </Routes>
       {me.data === null && <SesionCaducada anterior={datos} />}

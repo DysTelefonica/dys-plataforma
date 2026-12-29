@@ -3,6 +3,7 @@ import type { Me } from "../shared/me";
 
 /** `GET /api/me`. El tipo `Me` es del contrato compartido; aquí solo se comprueba la respuesta. */
 export const meSchema = z.object({
+  id: z.string(),
   name: z.string(),
   adminGeneral: z.boolean(),
   permisosPorAplicacion: z.record(z.string(), z.record(z.string(), z.boolean())),

@@ -81,7 +81,11 @@ it.each<[string, string, () => Promise<unknown>]>([
   const res = await app.inject({ url: "/api/prueba", headers: await viendo(actor) });
   expect([res.statusCode, res.json(), atendida]).toEqual([
     500,
-    { error: "Se ha producido un error interno." },
+    {
+      error: expect.stringMatching(
+        /^Se ha producido un error interno\. Identificador: [0-9a-f-]{36}$/,
+      ),
+    },
     false,
   ]);
 });
@@ -100,4 +104,37 @@ it("un pase normal no deja filas", async () => {
   const normal = { [CABECERA_PASE]: await firmarPase(claves) };
   expect((await app.inject({ url: "/api/me", headers: normal })).statusCode).toBe(200);
   expect(await filas()).toEqual([]);
+});
+
+it("mirar los totales de la portada no se anota, y solo eso: cualquier otra forma, sí", async () => {
+  const headers = await viendo();
+  const res = await app.inject({ url: "/api/resumen", headers });
+  expect(res.statusCode).toBe(200);
+  expect(await filas()).toEqual([]);
+
+  const otras: ["GET" | "HEAD" | "POST", string][] = [
+    ["GET", "/api/resumen/"],
+    ["GET", "/api/resumen/otra"],
+    ["GET", "/api/resumenes"],
+    ["GET", "/api/resumen?x=1"],
+    ["GET", "/api/Resumen"],
+    ["GET", "/api%2Fresumen"],
+    ["GET", "/api/resume%6E"],
+    ["HEAD", "/api/resumen"],
+    ["POST", "/api/resumen"],
+  ];
+  for (const [indice, [method, url]] of otras.entries()) {
+    await app.inject({ method, url, headers });
+    expect([method, url, (await filas()).length]).toEqual([method, url, indice + 1]);
+  }
+});
+
+it("sin permiso, los totales se rechazan también en «Ver como»", async () => {
+  const suplantacion = {
+    actor_id_lanzadera: "7",
+    actor_nombre: "Persona Prueba09",
+    modo: "ver",
+  };
+  const headers = { [CABECERA_PASE]: await firmarPase(claves, {}, { suplantacion }) };
+  expect((await app.inject({ url: "/api/resumen", headers })).statusCode).toBe(403);
 });

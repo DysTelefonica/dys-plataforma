@@ -275,7 +275,11 @@ it("un error inesperado se avisa, y la persona recibe el de siempre", async () =
     const antes = (await cola()).length;
     expect(await llamar("GET", "/api/tipos")).toEqual({
       estado: 500,
-      cuerpo: { error: "Se ha producido un error interno." },
+      cuerpo: {
+        error: expect.stringMatching(
+          /^Se ha producido un error interno\. Identificador: [0-9a-f-]{36}$/,
+        ),
+      },
     });
     await expect.poll(async () => (await cola()).length, { timeout: 5_000 }).toBe(antes + 1);
     await llamar("GET", "/api/tipos", undefined, {}, enPruebas);

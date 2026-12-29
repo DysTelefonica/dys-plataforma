@@ -846,9 +846,9 @@ test(titulo("MU31"), async ({ page, browser }) => {
   });
   expect(bloqueado.status()).toBe(403);
   expect(await bloqueado.text()).toContain("Solo lectura: estás viendo como otra persona");
-  expect(
-    (await (await page.request.get("/api/suministradores?q=UATN-FD31")).json()).empresas,
-  ).toEqual([]);
+  const consulta = await ver.request.get("/api/suministradores?q=UATN-FD31");
+  expect(consulta.status()).toBe(200);
+  expect((await consulta.json()).empresas).toEqual([]);
   await ver.getByRole("button", { name: "Salir", exact: true }).click();
 });
 

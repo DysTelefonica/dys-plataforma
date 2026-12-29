@@ -16,6 +16,7 @@ const AYUDA = "/desarrollo/ayuda";
 const VOLVER = '<a href="/">Volver a la Lanzadera</a>';
 
 const BASE: Me = {
+  id: "101",
   name: "Persona Prueba01",
   adminGeneral: false,
   permisosPorAplicacion: {},

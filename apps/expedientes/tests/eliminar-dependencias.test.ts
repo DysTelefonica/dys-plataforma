@@ -760,7 +760,7 @@ describe("permisos: con o sin uso, 401 y 403 no revelan ni cambian nada", () => 
       codproyectos: "DPD-DEP-P",
       idexpediente: X,
     });
-    const sin = await eliminar(X, {});
+    const sin = await eliminar(X, { "sec-fetch-site": "same-origin" });
     expect(sin.statusCode).toBe(401);
 
     const tecnico = await sesionDe(app, "consulta03@ejemplo.invalid");

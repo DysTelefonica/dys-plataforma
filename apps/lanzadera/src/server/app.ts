@@ -1,9 +1,11 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { type AjustesCorreo, leerAjustesCorreo } from "@dys/correos";
+import { exigirMismoOrigen } from "@dys/identidad/origen";
 import {
   createFastifyLogger,
   createLogger,
+  cuerpoErrorInterno,
   leerCuerpoRechazado,
   registerObservability,
   type StructuredLogger,
@@ -32,6 +34,7 @@ import { registrarOlvido } from "./rutas-olvido.js";
 import { registrarPersonas } from "./rutas-personas.js";
 import { registrarResumen } from "./rutas-resumen.js";
 import { registrarSuplantacion } from "./rutas-suplantacion.js";
+import { registrarTokens } from "./rutas-tokens.js";
 import { PLAZOS_POR_DEFECTO, type PlazosSesion } from "./sesiones.js";
 import { type Identidad, registrarControlSuplantacion } from "./suplantacion.js";
 
@@ -46,6 +49,8 @@ export type AppOptions = {
   ahora?: () => Date;
   /** Proxies de confianza para X-Forwarded-*; por defecto ninguno. */
   trustProxy?: boolean | number | string[];
+  /** Exige el atributo `Secure` en la cookie de sesión aunque no llegue HTTPS ni `TRUST_PROXY`. */
+  cookieSegura?: boolean;
   /** Por defecto, ninguna aplicación tiene versión web y no es un entorno de pruebas. */
   entorno?: Entorno;
   /** Por defecto, 60 minutos sin actividad y 8 horas como máximo. */
@@ -58,6 +63,10 @@ export type AppOptions = {
   correoErrores?: string;
   /** Claves para firmar el pase de las aplicaciones; sin ellas no se dan pases. */
   clavesPase?: ClavesPase;
+  /** Quién puede tener tokens personales (identificadores de `tbusuariosaplicaciones`). Sin nadie, la función no existe. */
+  tokensPersonas?: readonly number[];
+  /** Partes de ámbitos (`aplicacion.parte`) que esta instalación apaga: salen con «Todavía no» y se rechazan. */
+  tokensAmbitosApagados?: readonly string[];
   /** Plugins extra, registrados tras el control de suplantación. Hoy solo los usan las pruebas. */
   plugins?: FastifyPluginAsync[];
   /** Registro estructurado de `@dys/registro`; por defecto, a la salida estándar y desactivado en las pruebas. Las pruebas del registro lo capturan con él. */
@@ -82,12 +91,15 @@ export async function buildApp({
   resumen = resumenSintetico,
   ahora = () => new Date(),
   trustProxy = false,
+  cookieSegura = false,
   entorno = { aplicacionesWeb: new Map(), entornoPruebas: false },
   plazosSesion = PLAZOS_POR_DEFECTO,
   correo = leerAjustesCorreo({}),
   enlaceCorreo,
   correoErrores,
   clavesPase,
+  tokensPersonas = [],
+  tokensAmbitosApagados = [],
   plugins = [],
   logger = createLogger({
     serviceName: "lanzadera-web",
@@ -117,6 +129,14 @@ export async function buildApp({
       request.identidad ? usuarioDeRegistro(request.identidad) : undefined,
   });
 
+  // Solo es un rechazo el error que trae su propio 4xx, que Fastify contesta como siempre. De lo demás, el detalle va
+  // únicamente al registro (`registerObservability`): el mensaje de PostgreSQL lleva valores de las filas.
+  app.setErrorHandler((error, _request, reply) => {
+    const estado = (error as { statusCode?: number } | null)?.statusCode;
+    if (estado !== undefined && estado >= 400 && estado < 500) return reply.send(error);
+    return reply.code(500).send(cuerpoErrorInterno(reply));
+  });
+
   if (correoErrores) {
     registrarAvisoDeErrores(
       app,
@@ -130,16 +150,17 @@ export async function buildApp({
   await app.register(fastifyCookie, { secret: sessionSecret });
 
   // Las demás aplicaciones viven en subdominios del mismo sitio, y SameSite no las distingue: una escritura que el
-  // navegador declara de otro origen se rechaza. Sin la cabecera (no es un navegador) no hay cookie que aprovechar.
-  app.addHook("onRequest", async (request, reply) => {
-    const origen = request.headers["sec-fetch-site"];
-    if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return;
-    if (origen !== undefined && origen !== "same-origin") {
-      return reply.code(403).send({ error: "Petición rechazada: viene de otro sitio." });
-    }
-  });
+  // navegador declara de otro origen se rechaza. Sin `Sec-Fetch-Site`, `Origin` tiene que ser el de la petición; sin
+  // ninguna de las dos, tampoco se admite. Va antes de todo lo que escribe: un rechazo no deja rastro en la base.
+  app.addHook("onRequest", exigirMismoOrigen);
 
-  const deps = { db, ahora, plazos: plazosSesion, correo: { ajustes: correo, log: logger } };
+  const deps = {
+    db,
+    ahora,
+    plazos: plazosSesion,
+    correo: { ajustes: correo, log: logger },
+    cookieSegura,
+  };
   // El control de suplantación va antes que cualquier ruta o plugin: sus hooks solo alcanzan lo registrado después.
   registrarControlSuplantacion(app, deps);
 
@@ -147,13 +168,15 @@ export async function buildApp({
   // Los fallos por IP son los mismos para el login y para el uso de un enlace de acceso.
   const limite = crearLimiteIp();
   const bloqueo = crearBloqueoPorDireccion();
-  registrarAuth(app, deps, entorno, limite, bloqueo);
+  const conTokens = new Set(tokensPersonas);
+  registrarAuth(app, deps, entorno, limite, bloqueo, conTokens);
   registrarOlvido(app, deps, enlaceCorreo, trabajos);
   registrarPersonas(app, deps, limite, bloqueo, enlaceCorreo);
   registrarFicha(app, deps);
   registrarAplicacionesAdmin(app, deps);
   registrarContrasena(app, deps, limite, bloqueo);
   registrarSuplantacion(app, deps);
+  registrarTokens(app, deps, limite, bloqueo, conTokens, new Set(tokensAmbitosApagados));
   if (clavesPase) registrarPase(app, deps, clavesPase);
   registrarAvisos(app, deps);
   registrarMarco(app, deps, entorno);

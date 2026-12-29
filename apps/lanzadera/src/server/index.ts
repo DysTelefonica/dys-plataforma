@@ -19,10 +19,13 @@ const webRoot =
 const app = await buildApp({
   clavesPase: config.carpetaClavesPase ? await cargarClaves(config.carpetaClavesPase) : undefined,
   commit: config.commit,
+  tokensPersonas: config.tokensPersonas,
+  tokensAmbitosApagados: config.tokensAmbitosApagados,
   db: createDb(config.databaseUrl, { logger }),
   sessionSecret: config.sessionSecret,
   webRoot,
   trustProxy: config.trustProxy,
+  cookieSegura: config.cookieSegura,
   entorno: config.entorno,
   plazosSesion: config.plazosSesion,
   correo: config.correo,

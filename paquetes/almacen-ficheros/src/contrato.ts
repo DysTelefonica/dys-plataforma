@@ -1,4 +1,4 @@
-import { Readable } from "node:stream";
+import { PassThrough, Readable } from "node:stream";
 import { expect, it } from "vitest";
 import { ErrorAlmacenAnexos, type PuertoAlmacenAnexos } from "./puerto.js";
 
@@ -168,6 +168,97 @@ export function contratoAlmacenAnexos(nombre: string, crear: FabricaAlmacen): vo
   );
 
   it(
+    `${nombre}: recibir no publica nada hasta confirmar; confirmar lo deja entero y descartar después no lo toca`,
+    conAlmacen(async (a) => {
+      const recepcion = await a.recibir(CLAVE, Readable.from([Buffer.from([0, 255, 7])]));
+      expect(recepcion.bytes).toBe(3);
+      expect(await a.existe(CLAVE)).toBe(false);
+      await recepcion.confirmar();
+      expect(await a.existe(CLAVE)).toBe(true);
+      await recepcion.descartar();
+      const leido = await a.leer(CLAVE);
+      expect(leido.bytes).toBe(3);
+      expect((await leerTodo(leido.flujo)).equals(Buffer.from([0, 255, 7]))).toBe(true);
+    }),
+  );
+
+  it(
+    `${nombre}: descartar lo recibido no deja nada, se puede repetir y no toca el contenido anterior`,
+    conAlmacen(async (a) => {
+      const nueva = await a.recibir(CLAVE, bytes("uno"));
+      await nueva.descartar();
+      await expect(nueva.descartar()).resolves.toBeUndefined();
+      expect(await a.existe(CLAVE)).toBe(false);
+      await a.guardar(CLAVE, bytes("original"));
+      const otra = await a.recibir(CLAVE, bytes("otro"), { sobrescribir: true });
+      await otra.descartar();
+      expect((await leerTodo((await a.leer(CLAVE)).flujo)).toString()).toBe("original");
+    }),
+  );
+
+  it(
+    `${nombre}: recibir sin sobrescribir falla con «ya-existe» si la clave está ocupada, y confirmar también si se ocupa mientras tanto`,
+    conAlmacen(async (a) => {
+      await a.guardar(CLAVE, bytes("uno"));
+      expect(await causaDe(a.recibir(CLAVE, bytes("dos")))).toBe("ya-existe");
+      const libre = "ANEXOS/00042/libre.pdf";
+      const recepcion = await a.recibir(libre, bytes("mío"));
+      await a.guardar(libre, bytes("de otro"));
+      expect(await causaDe(recepcion.confirmar())).toBe("ya-existe");
+      expect((await leerTodo((await a.leer(libre)).flujo)).toString()).toBe("de otro");
+      expect((await leerTodo((await a.leer(CLAVE)).flujo)).toString()).toBe("uno");
+    }),
+  );
+
+  it(
+    `${nombre}: confirmar con sobrescribir sustituye el contenido de golpe`,
+    conAlmacen(async (a) => {
+      await a.guardar(CLAVE, bytes("uno"));
+      const recepcion = await a.recibir(CLAVE, bytes("dos"), { sobrescribir: true });
+      expect((await leerTodo((await a.leer(CLAVE)).flujo)).toString()).toBe("uno");
+      await recepcion.confirmar();
+      expect((await leerTodo((await a.leer(CLAVE)).flujo)).toString()).toBe("dos");
+    }),
+  );
+
+  it(
+    `${nombre}: recibir respeta el límite y, si la subida se corta, falla sin dejar nada ni tocar lo anterior`,
+    conAlmacen(async (a) => {
+      expect(await causaDe(a.recibir(CLAVE, bytes("123456"), { maxBytes: 5 }))).toBe(
+        "demasiado-grande",
+      );
+      expect(await a.existe(CLAVE)).toBe(false);
+      await a.guardar(CLAVE, bytes("original"));
+      expect(
+        await causaDe(
+          a.recibir(CLAVE, flujoQueFalla(Buffer.from("medio")), { sobrescribir: true }),
+        ),
+      ).toBe("error-escritura");
+      expect((await leerTodo((await a.leer(CLAVE)).flujo)).toString()).toBe("original");
+    }),
+  );
+
+  it(
+    `${nombre}: si no llega ningún dato en «sinDatosMs» falla con «sin-datos»; una subida lenta pero continua no se corta`,
+    conAlmacen(async (a) => {
+      const parada = new PassThrough();
+      parada.write("algo");
+      expect(await causaDe(a.recibir(CLAVE, parada, { sinDatosMs: 150 }))).toBe("sin-datos");
+      expect(await a.existe(CLAVE)).toBe(false);
+      const lenta = new PassThrough();
+      const recibida = a.recibir(CLAVE, lenta, { sinDatosMs: 400 });
+      for (const trozo of ["a", "b", "c", "d", "e"]) {
+        lenta.write(trozo);
+        await new Promise((r) => setTimeout(r, 150));
+      }
+      lenta.end();
+      const recepcion = await recibida;
+      expect(recepcion.bytes).toBe(5);
+      await recepcion.descartar();
+    }),
+  );
+
+  it(
     `${nombre}: rechaza las claves que salen de la raíz o no son una ruta relativa simple`,
     conAlmacen(async (a) => {
       const malas = [
@@ -189,6 +280,9 @@ export function contratoAlmacenAnexos(nombre: string, crear: FabricaAlmacen): vo
       ];
       for (const mala of malas) {
         expect(await causaDe(a.guardar(mala, bytes("x"))), `guardar ${JSON.stringify(mala)}`).toBe(
+          "clave-invalida",
+        );
+        expect(await causaDe(a.recibir(mala, bytes("x"))), `recibir ${JSON.stringify(mala)}`).toBe(
           "clave-invalida",
         );
         expect(await causaDe(a.leer(mala)), `leer ${JSON.stringify(mala)}`).toBe("clave-invalida");

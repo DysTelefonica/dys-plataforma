@@ -22,6 +22,7 @@ const me = (aplicaciones: Me["aplicaciones"], entornoPruebas = false): Me => ({
   ahora: "2030-03-01T10:00:00.000Z",
   usuario: { id: 1, email: "p1@ejemplo.invalid", nombre: "Persona 1", cargo: "Cargo" },
   esAdmin: false,
+  tokens: false,
   entornoPruebas,
   aplicaciones,
   otrasAplicaciones: [],
@@ -341,5 +342,161 @@ describe("el menú lateral", () => {
 
   it("la leyenda explica el número de ejemplo", () => {
     expect(texto(lateral(CON_TODO, LEIDA))).toContain("Número de ejemplo");
+  });
+});
+
+describe("con dos aplicaciones leídas de verdad", () => {
+  const DETALLE_NC =
+    "Lo que tiene a su cargo en proyecto y en auditorías. Son urgentes las tareas que vencen hoy o ya han vencido.";
+  const CON_AMBAS = me([
+    app("hps", "HPS", "/hps/"),
+    app("nc", "No Conformidades", "/nc/"),
+    app("expedientes", "Expedientes", "/expedientes/"),
+    app("riesgos", "Riesgos", null),
+  ]);
+  // El servidor aún manda un ejemplo de No Conformidades: no debe verse mientras se lee de verdad.
+  const CON_EJEMPLO_NC: Resumen = {
+    ...RESUMEN,
+    aplicaciones: [...RESUMEN.aplicaciones, ejemplo("nc", 6, 2)],
+  };
+  const AMBAS: Lecturas = {
+    ...LEIDA,
+    nc: { estado: "ok", datos: { pendientes: 7, urgentes: 3, detalle: DETALLE_NC } },
+  };
+  const html = inicio(CON_AMBAS, AMBAS, CON_EJEMPLO_NC);
+  const titulos = (bruto: string) =>
+    [...bruto.matchAll(/<h3>(.*?)<\/h3>/g)].map((m) => texto(m[1] ?? ""));
+
+  it("la tarjeta de No Conformidades enseña su número, lo que cuenta y su frase, sin «Ejemplo»", () => {
+    const nc = tarjeta(html, "No Conformidades");
+    expect(texto(nc)).toContain("7 pendientes");
+    expect(texto(nc)).toContain("3 urgentes");
+    expect(nc).toContain(`<p class="sub det">${DETALLE_NC}</p>`);
+    expect(nc).not.toContain("Ejemplo");
+    expect(nc).not.toMatch(/>(6|2)</);
+    expect(nc).not.toContain("NC-2026-0093");
+  });
+
+  it("la frase suma las dos y cuenta las aplicaciones", () => {
+    expect(texto(html)).toContain(
+      "Hay 40 pendientes en 2 aplicaciones con datos reales, 16 urgentes.",
+    );
+  });
+
+  it("solo las aplicaciones sin lectura conservan el aviso de ejemplo", () => {
+    const hps = tarjeta(html, "HPS");
+    expect(texto(hps)).toContain("Ejemplo");
+    expect(tarjeta(html, "Expedientes")).not.toContain("Ejemplo");
+    expect(tarjeta(html, "Riesgos")).toContain("Disponible en Access");
+  });
+
+  it("salen primero las de más urgentes leídos; las de ejemplo y sin web conservan su sitio", () => {
+    expect(titulos(html)).toEqual(["Expedientes", "No Conformidades", "HPS", "Riesgos"]);
+    const masUrgenteNc: Lecturas = {
+      ...AMBAS,
+      nc: { estado: "ok", datos: { pendientes: 7, urgentes: 20, detalle: DETALLE_NC } },
+    };
+    expect(titulos(inicio(CON_AMBAS, masUrgenteNc, CON_EJEMPLO_NC))).toEqual([
+      "No Conformidades",
+      "Expedientes",
+      "HPS",
+      "Riesgos",
+    ]);
+  });
+
+  it("si una falla, la otra se sigue viendo y la frase dice cuál no cuenta", () => {
+    const falla = inicio(CON_AMBAS, { ...AMBAS, nc: { estado: "error" } }, CON_EJEMPLO_NC);
+    expect(texto(tarjeta(falla, "Expedientes"))).toContain("33 tareas");
+    expect(texto(tarjeta(falla, "No Conformidades"))).toContain("No se ha podido leer el número.");
+    expect(tarjeta(falla, "No Conformidades")).not.toMatch(/>(6|7|2|3)</);
+    expect(texto(falla)).toContain(
+      "Hay 33 pendientes en 1 aplicación con datos reales, 13 urgentes.",
+    );
+    expect(texto(falla)).toContain("Sin contar No Conformidades (no se ha podido leer).");
+    expect(falla.match(/Reintentar la lectura de/g)).toHaveLength(1);
+    expect(falla).toContain('aria-label="Reintentar la lectura de No Conformidades"');
+  });
+
+  it("si una se está leyendo, la otra ya enseña su número", () => {
+    const leyendo = inicio(CON_AMBAS, { ...AMBAS, nc: { estado: "cargando" } }, CON_EJEMPLO_NC);
+    expect(texto(tarjeta(leyendo, "Expedientes"))).toContain("33 tareas");
+    expect(texto(tarjeta(leyendo, "No Conformidades"))).toContain("Leyendo");
+    expect(texto(leyendo)).toContain("Hay 33 pendientes en 1 aplicación con datos reales");
+  });
+
+  it("si fallan las dos, ninguna frase de números", () => {
+    const todas = inicio(
+      CON_AMBAS,
+      { expedientes: { estado: "error" }, nc: { estado: "error" } },
+      CON_EJEMPLO_NC,
+    );
+    expect(texto(todas)).not.toMatch(/Hay \d/);
+    expect(texto(todas)).toContain("No se han podido leer los datos reales.");
+    expect(todas.match(/Reintentar la lectura de/g)).toHaveLength(2);
+  });
+
+  it("la zona de avisos nombra las que se leen y las que fallan", () => {
+    const aviso = (lecturas: Lecturas) =>
+      texto(
+        inicio(CON_AMBAS, lecturas, CON_EJEMPLO_NC)
+          .split('aria-live="polite"')[1]
+          ?.split("</p>")[0] ?? "",
+      );
+    expect(aviso({ expedientes: { estado: "cargando" }, nc: { estado: "cargando" } })).toContain(
+      "Leyendo los datos reales de No Conformidades, Expedientes…",
+    );
+    expect(aviso({ ...AMBAS, nc: { estado: "error" } })).toContain(
+      "No se ha podido leer el número de No Conformidades.",
+    );
+  });
+
+  it("una aplicación que solo está en Access no se lee y sigue siendo de ejemplo", () => {
+    const soloAccess = me([
+      app("nc", "No Conformidades", null),
+      app("expedientes", "Expedientes", "/expedientes/"),
+    ]);
+    const bruto = inicio(soloAccess, LEIDA, CON_EJEMPLO_NC);
+    expect(texto(tarjeta(bruto, "No Conformidades"))).toContain("6 tareas Ejemplo");
+    expect(texto(bruto)).toContain("Hay 33 pendientes en 1 aplicación con datos reales");
+  });
+
+  describe("el menú lateral", () => {
+    const lateral = (lecturas: Lecturas) =>
+      renderToString(
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(Lateral, {
+            me: CON_AMBAS,
+            resumen: CON_EJEMPLO_NC,
+            lecturas,
+            servicios: { tablero: false, catalogo: false },
+          }),
+        ),
+      ).replace(/<!-- -->/g, "");
+    const entrada = (bruto: string, nombre: string) =>
+      bruto
+        .split("<li>")
+        .find((t) => t.includes(`>${nombre}<`))
+        ?.split("</li>")[0] ?? "";
+
+    it("No Conformidades se lee como real y «Inicio» suma las dos", () => {
+      const bruto = lateral(AMBAS);
+      const nc = entrada(bruto, "No Conformidades");
+      expect(nc).toContain('<span class="sr">7 pendientes, 3 urgentes</span>');
+      expect(nc).not.toContain("Ej.");
+      expect(nc).not.toMatch(/>(6|2)</);
+      expect(entrada(bruto, "Inicio")).toContain('<span class="nb" aria-hidden="true">40</span>');
+      expect(texto(entrada(bruto, "HPS"))).toContain("Ej. 11");
+    });
+
+    it("si falla, sin número real ni de ejemplo, y «Inicio» suma solo la otra", () => {
+      const bruto = lateral({ ...AMBAS, nc: { estado: "error" } });
+      const nc = entrada(bruto, "No Conformidades");
+      expect(nc).toContain("Contadores no disponibles");
+      expect(nc).not.toContain("Ej.");
+      expect(nc).not.toMatch(/>(6|7|2|3)</);
+      expect(entrada(bruto, "Inicio")).toContain('<span class="nb" aria-hidden="true">33</span>');
+    });
   });
 });

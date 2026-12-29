@@ -4,5 +4,6 @@ export {
   ErrorAlmacenAnexos,
   type OpcionesGuardar,
   type PuertoAlmacenAnexos,
+  type RecepcionAlmacenAnexos,
   tramosDeClave,
 } from "./puerto.js";

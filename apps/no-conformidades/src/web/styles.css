@@ -5,13 +5,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font:
-    14px / 1.45 "Segoe UI",
-    system-ui,
-    -apple-system,
-    Roboto,
-    Arial,
-    sans-serif;
+  font: 14px / 1.45 var(--letra);
   min-height: 100vh;
 }
 main {
