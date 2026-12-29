@@ -36,7 +36,7 @@ import {
   MENSAJES_REGISTRAR,
   opcionAgedys,
 } from "../shared/registrar.js";
-import { cargarCombos } from "./catalogo-combos.js";
+import { type Combos, cargarCombos } from "./catalogo-combos.js";
 import type { Database } from "./db.js";
 import { sincronizarCabeceraPecal } from "./entidades-ficha.js";
 import { errorDeConsulta } from "./expedientes.js";
@@ -153,12 +153,15 @@ function cuerpoDerivado(
   tipo: TipoAlta,
   ordinal: string,
   ejercito: string | null,
+  combos: Pick<Combos, "calidad" | "seguridad">,
 ): CuerpoRegistrar {
   const banderas = BANDERAS_ALTA[tipo];
   const nemotecnico = nemotecnicoCalculado(
     { ...banderas, ordinal, nemotecnico: "" },
     { padre: { esam: p.esam, eslote: p.eslote, nemotecnico: p.nemotecnico }, ejercito },
   );
+  const calidadPadre = numero(p.idresponsablecalidad);
+  const seguridadPadre = numero(p.idresponsableseguridad);
   return {
     ...CUERPO_VACIO,
     ambito: t(p.ambito),
@@ -173,8 +176,15 @@ function cuerpoDerivado(
     idorganocontratacion: numero(p.idorganocontratacion),
     idejercito: numero(p.idejercito),
     idoficinaprograma: numero(p.idoficinaprograma),
-    idresponsablecalidad: numero(p.idresponsablecalidad),
-    idresponsableseguridad: numero(p.idresponsableseguridad),
+    idresponsablecalidad:
+      calidadPadre !== null && combos.calidad.some((o) => o.id === calidadPadre)
+        ? calidadPadre
+        : CUERPO_VACIO.idresponsablecalidad,
+    idresponsableseguridad:
+      seguridadPadre !== null &&
+      (seguridadPadre === 0 || combos.seguridad.some((o) => o.id === seguridadPadre))
+        ? seguridadPadre
+        : CUERPO_VACIO.idresponsableseguridad,
     cods4h: t(p.cods4h),
     npedido: t(p.npedido),
     codproyecto: t(p.codproyecto),
@@ -339,15 +349,19 @@ export function registrarAlta(
     try {
       const padre = idPadre === undefined ? null : await leerPadre(db, idPadre, false);
       comprobarPadre(tipo, padre);
-      const combos = await cargarCombos(db, {
-        calidad: numero(padre?.idresponsablecalidad),
-        seguridad: numero(padre?.idresponsableseguridad),
-      });
+      const combos = await cargarCombos(
+        db,
+        {
+          calidad: numero(padre?.idresponsablecalidad),
+          seguridad: numero(padre?.idresponsableseguridad),
+        },
+        { soloActivos: true },
+      );
       let cuerpo: CuerpoRegistrar = CUERPO_VACIO;
       if (padre && idPadre !== undefined) {
         const ordinal = ordinalPropuestoDerivado(await ordinalesHermanos(db, idPadre, tipo));
         const ejercito = combos.ejercitos.find((e) => e.id === numero(padre.idejercito));
-        cuerpo = cuerpoDerivado(padre, tipo, ordinal, ejercito?.nombre ?? null);
+        cuerpo = cuerpoDerivado(padre, tipo, ordinal, ejercito?.nombre ?? null, combos);
       }
       const respuesta: PropuestaAlta = {
         cuerpo,
@@ -383,23 +397,31 @@ export function registrarAlta(
     const padre = idexpedientepadre === null ? null : await leerPadre(trx, idexpedientepadre, true);
     comprobarPadre(tipoAlta, padre);
 
-    // Los combos limitan lo que se puede elegir; en un derivado vale también el valor heredado.
-    const combos = await cargarCombos(trx, {
-      calidad: numero(padre?.idresponsablecalidad),
-      seguridad: numero(padre?.idresponsableseguridad),
-    });
-    const elegibles: [keyof CuerpoRegistrar, { id: number }[]][] = [
-      ["idgradoclasificacion", combos.grados],
-      ["idorganocontratacion", combos.organos],
-      ["idejercito", combos.ejercitos],
-      ["idoficinaprograma", combos.oficinas],
-      ["idresponsablecalidad", combos.calidad],
-      ["idresponsableseguridad", combos.seguridad],
+    // Los combos limitan lo que se puede elegir; en un derivado los catálogos admiten también el
+    // valor heredado, pero los responsables de calidad y seguridad solo se heredan si siguen activos.
+    const combos = await cargarCombos(
+      trx,
+      {
+        calidad: numero(padre?.idresponsablecalidad),
+        seguridad: numero(padre?.idresponsableseguridad),
+      },
+      { soloActivos: true },
+    );
+    const elegibles: [keyof CuerpoRegistrar, { id: number }[], boolean][] = [
+      ["idgradoclasificacion", combos.grados, true],
+      ["idorganocontratacion", combos.organos, true],
+      ["idejercito", combos.ejercitos, true],
+      ["idoficinaprograma", combos.oficinas, true],
+      ["idresponsablecalidad", combos.calidad, false],
+      ["idresponsableseguridad", combos.seguridad, false],
     ];
-    const invalido = elegibles.find(([campo, lista]) => {
+    const invalido = elegibles.find(([campo, lista, heredarFueraDeLista]) => {
       const elegido = cuerpo[campo] as number | null;
       if (elegido === null || (campo === "idresponsableseguridad" && elegido === 0)) return false;
-      return !lista.some((o) => o.id === elegido) && elegido !== numero(padre?.[campo]);
+      return (
+        !lista.some((o) => o.id === elegido) &&
+        !(heredarFueraDeLista && elegido === numero(padre?.[campo]))
+      );
     });
     if (invalido) throw new Rechazo(400, `Parámetros no válidos: ${invalido[0]}.`);
 
