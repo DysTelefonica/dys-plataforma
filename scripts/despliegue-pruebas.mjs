@@ -46,6 +46,13 @@ export const CONSTRUCCION = {
     cacheScope: "no-conformidades",
     dependeDePaquetes: true,
   },
+  "gestion-riesgos": {
+    imagen: APLICACIONES["gestion-riesgos"].imagen,
+    context: ".",
+    dockerfile: "apps/gestion-riesgos/Dockerfile",
+    cacheScope: "gestion-riesgos",
+    dependeDePaquetes: true,
+  },
 };
 
 const COMPARTIDOS_PAQUETES = new Set(["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"]);

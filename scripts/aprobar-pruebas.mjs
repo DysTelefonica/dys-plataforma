@@ -21,6 +21,11 @@ export const APLICACIONES = {
     // Solo la cadena que corre en las máquinas: `replica/` construye bases desechables.
     migraciones: "apps/no-conformidades/src/server/migrations/web",
   },
+  "gestion-riesgos": {
+    imagen: "gestion-riesgos-web",
+    // Solo la cadena que corre en las máquinas: `replica/` construye bases desechables.
+    migraciones: "apps/gestion-riesgos/src/server/migrations/web",
+  },
 };
 
 const ejecutarReal = (programa, argumentos) =>
