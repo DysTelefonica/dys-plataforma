@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FichaAplicacion } from "../shared/aplicaciones";
-import { filasDeAplicacion } from "./aplicaciones";
 import { SIN_DATOS } from "./ficha";
+import { filasDeAplicacion } from "./filas-aplicacion";
 
 const ficha: FichaAplicacion = {
   id: 7,

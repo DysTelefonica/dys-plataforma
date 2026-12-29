@@ -478,6 +478,60 @@ export const CASOS: readonly Caso[] = [
       "DADAS pantallas de 360, 390 y 1366 píxeles y una persona usuaria y una administradora, CUANDO abren el inicio con el panel de ayuda y el Centro de Ayuda, ENTONCES ninguno desborda en horizontal, el botón de la ayuda cabe en la cabecera y quedan las capturas del panel y del Centro a 1366 y 390 píxeles para el propietario.",
   },
   {
+    id: "UAT-80",
+    titulo: "Crear un token y ver su valor una sola vez",
+    criterio:
+      "DADA una persona con tokens activados, CUANDO elige un nombre, una caducidad y un nivel, confirma con su contraseña y lo crea, ENTONCES ve «Token creado» con el valor, «Copiar» y el aviso de que no se vuelve a enseñar; al volver a la lista solo ve cómo empieza, y ni la lista, ni recargar la página ni ninguna respuesta posterior del servidor lo enseñan de nuevo.",
+  },
+  {
+    id: "UAT-81",
+    titulo: "Una contraseña equivocada no crea nada",
+    criterio:
+      "DADA la confirmación con la contraseña, CUANDO se escribe una equivocada, ENTONCES el error sale junto al campo («La contraseña no es correcta.»), el diálogo sigue abierto, no se crea ningún token y la sesión no se cierra; con la correcta se crea.",
+  },
+  {
+    id: "UAT-82",
+    titulo: "Por aplicación, por partes y «Personalizado»",
+    criterio:
+      "DADA la pantalla de crear, CUANDO se elige «Leer» para una aplicación, ENTONCES aprobar queda sin acceso y el resto en leer sin verse «Personalizado»; con «Leer y cambiar» el resumen dice con claridad que incluye aprobar y rechazar, e informes queda en leer sin verse «Personalizado»; si se cambia una parte suelta, la aplicación pasa a «Personalizado» y el resumen enumera las partes; las aplicaciones todavía no disponibles salen apagadas con «Todavía no»; «Nunca podrá» dice crear otros tokens, cambiar contraseñas ni actuar como otra persona; y el token creado guarda exactamente esas partes.",
+  },
+  {
+    id: "UAT-83",
+    titulo: "Aviso rojo si el token puede cambiar personas o permisos",
+    criterio:
+      "DADA una persona administradora y un catálogo con todo disponible, CUANDO elige «Leer y cambiar» en Personas o en Permisos, ENTONCES el resumen enseña el aviso rojo «Token muy potente», que no sale con «Leer» ni con «Leer y cambiar» en otras aplicaciones; «Leer todo» solo lee y «Quitar todo» lo deja todo sin acceso.",
+  },
+  {
+    id: "UAT-84",
+    titulo: "Retirar un token con confirmación",
+    criterio:
+      "DADA la lista de tokens, CUANDO se pulsa «Retirar», ENTONCES el botón pide confirmación («¿Seguro? Retirar ya»), salir de él lo deja como estaba y un doble clic solo pregunta, sin retirar nada; al confirmar, el token desaparece de la lista con un aviso, repetirlo por la API no da error y la fila queda retirada en el servidor.",
+  },
+  {
+    id: "UAT-85",
+    titulo: "Quien administra ve los tokens de todas las personas, sin su valor",
+    criterio:
+      "DADA una persona administradora, CUANDO elige «De todas las personas», ENTONCES ve los tokens de las demás con su nombre, cómo empiezan y sus permisos, nunca su valor; quien no administra no tiene esa opción ni puede pedir esa lista.",
+  },
+  {
+    id: "UAT-86",
+    titulo: "Una persona que no está en la lista no ve los tokens",
+    criterio:
+      "DADA una persona que no está en la lista de personas con tokens, CUANDO entra, ENTONCES el menú no tiene «Tokens», la página dice que no están activados para su cuenta y el servidor le responde 403 en todas las rutas de tokens.",
+  },
+  {
+    id: "UAT-87",
+    titulo: "Con «Ver como» no hay tokens",
+    criterio:
+      "DADA una administradora que ve la Lanzadera como una persona con tokens, CUANDO mira el menú y abre la página, ENTONCES no ve la entrada «Tokens», la página no los enseña ni deja crear o retirar, y el servidor responde 403; al salir, vuelve a verlos.",
+  },
+  {
+    id: "UAT-88",
+    titulo: "Los tokens en pantalla estrecha, a 390 y 1280 píxeles",
+    criterio:
+      "DADAS la lista, la pantalla de crear y el token creado, CUANDO se abren a 390 y a 1280 píxeles, ENTONCES se ven completas y sin desplazamiento horizontal, se manejan con el teclado, el foco pasa al título al cambiar de vista y quedan las capturas para revisarlas.",
+  },
+  {
     id: "UAT-95",
     titulo: "Dos aplicaciones con datos reales, una de ellas falla o tarda",
     criterio:

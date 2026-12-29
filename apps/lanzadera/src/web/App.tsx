@@ -11,6 +11,7 @@ import { Login } from "./Login";
 import { Perfil } from "./Perfil";
 import { Personas } from "./Personas";
 import { SesionCaducada } from "./SesionCaducada";
+import { Tokens } from "./Tokens";
 
 const PaginaAyuda = lazy(() =>
   import("./PaginaAyuda").then((modulo) => ({ default: modulo.PaginaAyuda })),
@@ -33,6 +34,7 @@ export function App() {
         <Route path="/admin/personas" element={<Personas me={datos} />} />
         <Route path="/admin/aplicaciones" element={<Aplicaciones me={datos} />} />
         <Route path="/perfil" element={<Perfil me={datos} />} />
+        <Route path="/tokens" element={<Tokens me={datos} />} />
         <Route path="/admin/suplantaciones" element={<Historial me={datos} />} />
         <Route
           path="/ayuda"

@@ -77,13 +77,16 @@ export default async function preparar(): Promise<() => Promise<void>> {
     node("dist/server/migrate.js");
     node("dist/server/alta-admin.js");
     const registro = openSync(join(RESULTADOS, "app.log"), "w");
-    app = spawn(process.execPath, ["dist/server/index.js"], {
-      cwd: RAIZ,
-      env: entorno,
-      stdio: ["ignore", registro, registro],
-    });
+    const arrancar = (extra: Record<string, string> = {}) =>
+      spawn(process.execPath, ["dist/server/index.js"], {
+        cwd: RAIZ,
+        env: { ...entorno, ...extra },
+        stdio: ["ignore", registro, registro],
+      });
+    app = arrancar();
     const url = `http://127.0.0.1:${puerto}`;
-    await esperar("La Lanzadera", async () => (await fetch(`${url}/api/healthz`)).ok);
+    const lista = () => esperar("La Lanzadera", async () => (await fetch(`${url}/api/healthz`)).ok);
+    await lista();
 
     let cookie = "";
     const enviar = async (ruta: string, cuerpo: unknown, method = "POST") => {
@@ -140,6 +143,20 @@ export default async function preparar(): Promise<() => Promise<void>> {
     const acentuada = await registrar("Persona Acentuación Prueba04");
     const yo = await (await fetch(`${url}/api/me`, { headers: { cookie } })).json();
     admin.id = yo.usuario.id;
+
+    // Los tokens personales son para quien nombra `TOKENS_PERSONAS`, con los identificadores de Access, que solo se
+    // conocen ahora: la Lanzadera arranca otra vez con ellos. Las sesiones están en la base y siguen valiendo.
+    const idLegacy = (correo: string) =>
+      Number(
+        sql(
+          `SELECT id FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = '${correo}'`,
+        ),
+      );
+    const anterior = app;
+    anterior.kill();
+    await new Promise((r) => anterior.once("exit", r));
+    app = arrancar({ TOKENS_PERSONAS: [admin.email, deAplicacion.email].map(idLegacy).join(",") });
+    await lista();
 
     modificar(admin.email, "usuariored = 'uprueba01'");
     // El móvil queda sin valor a propósito: la ficha lo muestra como «Sin datos».

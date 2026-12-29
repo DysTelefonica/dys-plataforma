@@ -106,7 +106,7 @@ export function Cabecera({ me, servicios }: { me: Me; servicios: ServiciosComune
               id="busqueda"
               ref={buscador}
               type="search"
-              placeholder="Buscar en todas tus aplicaciones…"
+              placeholder="Buscar en sus aplicaciones…"
               autoComplete="off"
               title="La búsqueda global llegará próximamente"
             />
