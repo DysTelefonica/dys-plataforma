@@ -1,11 +1,18 @@
+import { AyudaDrawer } from "@dys/ui/AyudaDrawer";
 import { Cabecera as CabeceraComun } from "@dys/ui/Cabecera";
 import type { Marco } from "@dys/ui/marco";
 import { SelectorAplicaciones } from "@dys/ui/SelectorAplicaciones";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, NavLink } from "react-router";
+import { Link, NavLink, useLocation } from "react-router";
 import type { Me } from "../shared/auth";
 import { useAvisos } from "./Avisos";
 import { cerrarSesion } from "./api";
+import {
+  ARTICULOS_EXPEDIENTES,
+  ETIQUETAS_ROL,
+  etiquetaPantallaExpedientes,
+  rolDeAyuda,
+} from "./ayuda/catalogo";
 import { Icon } from "./Icon";
 
 /**
@@ -14,6 +21,8 @@ import { Icon } from "./Icon";
  */
 export function Cabecera({ me, marco }: { me: Me; marco?: Marco | null }) {
   const queryClient = useQueryClient();
+  const { pathname } = useLocation();
+  const rol = rolDeAyuda(me);
   const avisos = useAvisos();
   const salir = useMutation({
     mutationFn: cerrarSesion,
@@ -60,6 +69,25 @@ export function Cabecera({ me, marco }: { me: Me; marco?: Marco | null }) {
         </>
       }
       avisos={avisos}
+      acciones={
+        <AyudaDrawer
+          articulos={ARTICULOS_EXPEDIENTES}
+          rutaActual={pathname}
+          rol={rol}
+          etiquetaPantalla={etiquetaPantallaExpedientes(pathname)}
+          etiquetaRol={ETIQUETAS_ROL[rol]}
+          enlace={({ destino, className, ariaLabel, children }) => (
+            <Link
+              to={destino}
+              state={{ desde: pathname }}
+              className={className}
+              aria-label={ariaLabel}
+            >
+              {children}
+            </Link>
+          )}
+        />
+      }
       persona={{ nombre: me.usuario.nombre, detalle: me.perfil }}
       onSalir={me.porLanzadera ? undefined : () => salir.mutate()}
       saliendo={salir.isPending}
