@@ -13,7 +13,7 @@ on:
         type: choice
         required: true
         default: auto
-        options: [auto, todas, lanzadera, puerta, expedientes, servicios-comunes, no-conformidades, gestion-riesgos]
+        options: [auto, todas, lanzadera, puerta, expedientes, servicios-comunes, no-conformidades, gestion-riesgos, seguridad]
 
 # Encola envíos sucesivos a main sin cancelar en marcha para no perder aplicaciones afectadas.
 concurrency:
