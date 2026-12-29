@@ -15,11 +15,13 @@ export type AplicacionConToken = {
 };
 
 /**
- * Las aplicaciones que admiten tokens. **Empieza vacía a propósito:** ninguna lo admite todavía. Una aplicación se
- * añade aquí, con una línea, cuando comprueba los ámbitos en cada operación y verifica el pase con `admiteTokens`; la
- * Lanzadera solo emite el pase de un token (`v: 2`) para las de esta lista.
+ * Las aplicaciones que admiten tokens. Hoy, solo el tablero. Una aplicación se añade aquí, con una línea, cuando
+ * comprueba los ámbitos en cada operación y verifica el pase con `admiteTokens`; la Lanzadera solo emite el pase de un
+ * token (`v: 2`) para las de esta lista.
  */
-export const APLICACIONES_CON_TOKEN: readonly AplicacionConToken[] = [];
+export const APLICACIONES_CON_TOKEN: readonly AplicacionConToken[] = [
+  { clave: "tablero", aud: AUD_SERVICIOS_COMUNES, nombre: "Desarrollo", base: "/desarrollo/" },
+];
 
 const BASE = /^\/[a-z0-9-]+\/$/;
 
