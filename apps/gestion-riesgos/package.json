@@ -13,21 +13,27 @@
     "test": "vitest run",
     "uat": "pnpm run build && playwright test -c uat/playwright.config.ts",
     "check": "biome check .",
-    "typecheck": "pnpm --filter @dys/registro build && pnpm --filter @dys/identidad build && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit"
+    "typecheck": "pnpm --filter @dys/registro build && pnpm --filter @dys/identidad build && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit",
+    "db:migrate": "tsx src/server/migrate.ts",
+    "db:migrate:replica": "tsx src/server/migrate.ts --replica"
   },
   "dependencies": {
     "@dys/identidad": "workspace:*",
     "@dys/registro": "workspace:*",
     "@fastify/static": "^11.0.0",
     "fastify": "^5.12.9",
+    "kysely": "^0.29.9",
+    "pg": "^8.23.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
+    "@dys/pruebas-pg": "workspace:*",
     "@dys/ui": "workspace:*",
     "@playwright/test": "1.64.0",
     "@tanstack/react-query": "^5.108.7",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

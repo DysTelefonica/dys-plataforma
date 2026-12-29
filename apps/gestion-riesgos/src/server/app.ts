@@ -10,9 +10,12 @@ import {
 } from "@dys/registro";
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyRequest, LogController } from "fastify";
+import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { type Me, SUPLANTACION } from "../shared/me.js";
 import type { Config } from "./config.js";
+import { registrarControlSuplantacion } from "./control-suplantacion.js";
+import type { Database } from "./db.js";
 import { crearResolverIdentidad, esDeCalidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
 
 const RUTA_SALUD = "/api/healthz";
@@ -26,15 +29,17 @@ export type AppOptions = {
   logger: StructuredLogger;
   /** Directory with the built web bundle. Omitted or empty disables static serving. */
   webRoot?: string;
+  /** Database pool for queries and impersonation audit; closed on app shutdown. */
+  db?: Kysely<Database>;
 };
 
 export async function buildApp(
   config: Config,
-  { logger, webRoot }: AppOptions,
+  { logger, webRoot, db }: AppOptions,
 ): Promise<FastifyInstance> {
   const suplantando = new WeakSet<FastifyRequest>();
-  // Impersonation is rejected until an audit database is wired in.
-  const resolverIdentidad = crearResolverIdentidad(config, false, (nota, request) => {
+  // Impersonation is enabled only when an audit database is wired in.
+  const resolverIdentidad = crearResolverIdentidad(config, db !== undefined, (nota, request) => {
     logger.warn("auth.pase", "Lanzadera pass note", { details: nota });
     if (request && nota.motivo === SUPLANTACION_DESACTIVADA) suplantando.add(request);
   });
@@ -44,6 +49,8 @@ export async function buildApp(
     loggerInstance: createFastifyLogger(logger),
     logController: sinDirecciones(new LogController({ disableRequestLogging: true })),
   });
+
+  if (db) app.addHook("onClose", () => db.destroy());
 
   const web = webRoot && existsSync(join(webRoot, "index.html")) ? webRoot : undefined;
 
@@ -94,6 +101,7 @@ export async function buildApp(
 
   // Access hooks must precede all routes.
   registrarAcceso(app, resolverIdentidad, []);
+  if (db) registrarControlSuplantacion(app, db);
   app.addHook("onRequest", async (request, reply) => {
     if (!request.identidad || request.identidad.tieneAcceso) return;
     if (request.routeOptions.url === RUTA_SALUD) return;
