@@ -60,6 +60,8 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "menu lateral",
       "ayuda",
       "atajo",
+      "tema",
+      "modo oscuro",
     ],
     pasos: [
       "Al entrar se abre «Panel de Expedientes», con la búsqueda rápida, las «Listas de trabajo» ordenadas por urgencia y «Próximos 30 días».",
@@ -71,11 +73,12 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     contenido: [
       "En «Próximos 30 días» aparecen los hitos, fines de contrato y vencimientos de garantía del mes siguiente, agrupados en «Esta semana», «Próximas dos semanas» y «Más adelante». Pulse cualquier fila para abrir la ficha del expediente.",
       "En la cabecera, el selector de aplicaciones permite cambiar a otra aplicación o volver a la Lanzadera. Si la Lanzadera no contesta, aparece el enlace «Volver a la Lanzadera».",
+      "El selector de tema de la cabecera (y de la pantalla de inicio de sesión) permite alternar entre «Como el equipo», «Claro» y «Oscuro»; la preferencia se recuerda en el navegador.",
       "La tecla «?» no actúa mientras escribe en un campo o con un cuadro de diálogo abierto. Si le estorba, desmarque en el pie del panel de ayuda la casilla «Activar atajo de teclado «?» ».",
     ],
     revisado: {
       "src/web/App.tsx": "7c01a32d3f3a",
-      "src/web/Cabecera.tsx": "c6c89a5ac4c8",
+      "src/web/Cabecera.tsx": "579534bd468d",
       "src/web/Layout.tsx": "1994287448eb",
       "src/web/Sidebar.tsx": "24374141ce15",
       "src/web/Home.tsx": "da5ace59d6ff",
@@ -110,7 +113,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     revisado: {
       "src/web/SinAcceso.tsx": "087e66fdaa86",
       "src/web/AvisoSesion.tsx": "24bd5ed3c2eb",
-      "src/web/Login.tsx": "e342f87b3a9d",
+      "src/web/Login.tsx": "bfcbc126e1e7",
     },
   },
   {

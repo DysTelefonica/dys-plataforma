@@ -69,6 +69,7 @@ export function Cabecera({ me, marco }: { me: Me; marco?: Marco | null }) {
         </>
       }
       avisos={avisos}
+      modoOscuro
       acciones={
         <AyudaDrawer
           articulos={ARTICULOS_EXPEDIENTES}

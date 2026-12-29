@@ -69,5 +69,20 @@
     "pasos": ["Abre el inicio, el panel de ayuda y /ayuda a 360, 390 y 1366 px."],
     "esperado": "En los tres anchos el botón y el panel quedan dentro de la ventana y scrollWidth coincide con clientWidth.",
     "ref": "src/web/Cabecera.tsx · src/web/PaginaAyuda.tsx"
+  },
+  {
+    "id": "HU06",
+    "area": "Modo oscuro",
+    "titulo": "El selector de tema alterna Claro, Oscuro y Como el equipo, persiste y no desborda",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "criterio": "DADA una persona en Expedientes, CUANDO alterna el selector de tema entre Claro, Oscuro y Como el equipo y recarga la página, ENTONCES se aplica y recuerda data-tema=\"oscuro\" sin desbordamiento horizontal a 1366 ni 390 px.",
+    "pasos": [
+      "Entra en Expedientes como técnico y elige «Claro» en el selector de tema de la cabecera.",
+      "Elige «Oscuro», recarga la página y comprueba que se mantiene data-tema=\"oscuro\" a 1366 y 390 px.",
+      "Vuelve a elegir «Como el equipo» y comprueba que se guarda la preferencia."
+    ],
+    "esperado": "Al elegir «Oscuro» el documento adopta data-tema=\"oscuro\" y lo mantiene tras recargar; a 1366 y 390 px scrollWidth coincide con clientWidth; al volver a «Como el equipo» la preferencia queda guardada.",
+    "ref": "src/web/Cabecera.tsx · src/web/styles.css · @dys/ui SelectorTema"
   }
 ]

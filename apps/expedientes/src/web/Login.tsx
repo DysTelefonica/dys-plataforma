@@ -1,3 +1,4 @@
+import { SelectorTema } from "@dys/ui/SelectorTema";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { ApiError, iniciarSesion } from "./api";
@@ -25,11 +26,14 @@ export function Login() {
   return (
     <main className="login">
       <form className="card login-card" onSubmit={enviar}>
-        <div className="brand login-brand">
-          <span className="logo">
-            <Icon nombre="file" />
-          </span>
-          <span>Expedientes</span>
+        <div className="login-cab">
+          <div className="brand login-brand">
+            <span className="logo">
+              <Icon nombre="file" />
+            </span>
+            <span>Expedientes</span>
+          </div>
+          <SelectorTema variante="superficie" />
         </div>
         <h1>Iniciar sesión</h1>
         <div className="fld">
