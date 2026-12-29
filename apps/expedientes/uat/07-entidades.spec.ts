@@ -5,7 +5,7 @@ test(titulo("U34"), async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 31, "entidades");
   const panel = page.getByRole("tabpanel");
-  const grupo = (nombre: string) =>
+  const grupo = (nombre: string | RegExp) =>
     panel.locator(".fi-grupo").filter({ has: page.getByRole("heading", { name: nombre }) });
   await expect(grupo("PECAL")).toContainText("PECAL 2310");
   await expect(grupo("CPV")).toContainText("32000000-3");
@@ -15,7 +15,7 @@ test(titulo("U34"), async ({ page }) => {
   await expect(grupo("Comerciales")).toContainText("Responsable 01");
   await expect(grupo("RAC")).toContainText("Tramitadora 09 · tramitadora09@ejemplo.invalid");
   await foto(page, "U34", "grupos");
-  const responsables = grupo("Responsables").locator("tbody tr");
+  const responsables = grupo(/^Responsables \d+$/).locator("tbody tr");
   await expect(responsables).toHaveCount(3);
   // [nombre, preventa, jefe de proyecto, avisos por correo]
   const esperados: [string, boolean, boolean, boolean][] = [
@@ -54,7 +54,7 @@ const grupoResponsables = (page: Page) =>
   page
     .getByRole("tabpanel")
     .locator(".fi-grupo")
-    .filter({ has: page.getByRole("heading", { name: "Responsables" }) });
+    .filter({ has: page.getByRole("heading", { name: /^Responsables \d+$/ }) });
 const filaResponsable = (page: Page, nombre: string) =>
   grupoResponsables(page).locator("tbody tr").filter({ hasText: nombre });
 const casillaDe = (page: Page, etiqueta: string, nombre: string) =>
@@ -628,5 +628,169 @@ test(titulo("U60"), async ({ page }) => {
   expect(await verComo.text()).toContain("Solo lectura: estás viendo como otra persona");
   await page.reload();
   await soloLectura();
+  await page.getByRole("button", { name: "Salir", exact: true }).click();
+});
+
+test(titulo("U61"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 133, "entidades");
+
+  const calidad = bloque(page, "Responsables de calidad");
+  const seguridad = bloque(page, "Responsables de seguridad");
+  await expect(calidad).toContainText("Ninguno");
+  await expect(seguridad).toContainText("Ninguno");
+  await expect(calidad.getByRole("radio")).toHaveCount(0);
+  await foto(page, "U61", "antes");
+
+  // S7: primer responsable de calidad pasa a principal automáticamente.
+  await calidad.getByLabel("Persona").selectOption({ label: "Tramitadora 01" });
+  await calidad.getByRole("button", { name: "Añadir responsable de calidad" }).click();
+  await expect(avisoDe(page, "Responsable de calidad añadido.")).toBeVisible();
+  await expect(calidad.locator("li")).toHaveCount(1);
+  await expect(calidad.locator("li").first()).toContainText("Tramitadora 01");
+  await expect(calidad.locator("li").first()).toContainText("Principal");
+  await expect(
+    calidad.getByLabel("Persona").locator("option", { hasText: "Tramitadora 01" }),
+  ).toHaveCount(0);
+
+  // S8: a partir del segundo, requiere elección explícita sin valor preseleccionado.
+  await expect(calidad.getByRole("radio", { name: "Principal" })).not.toBeChecked();
+  await expect(calidad.getByRole("radio", { name: "Secundario" })).not.toBeChecked();
+  await calidad.getByLabel("Persona").selectOption({ label: "Tramitadora 02" });
+  await calidad.getByRole("button", { name: "Añadir responsable de calidad" }).click();
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: "Hay que indicar si el nuevo responsable de calidad es principal o no." }),
+  ).toBeVisible();
+  await expect(calidad.locator("li")).toHaveCount(1);
+
+  await calidad.getByRole("radio", { name: "Secundario" }).check();
+  await calidad.getByRole("button", { name: "Añadir responsable de calidad" }).click();
+  await expect(avisoDe(page, "Responsable de calidad añadido.")).toBeVisible();
+  await expect(calidad.locator("li")).toHaveCount(2);
+  await expect(calidad.locator("li").nth(1)).toContainText("Tramitadora 02");
+  await expect(calidad.locator("li").nth(1)).not.toContainText("Principal");
+  await foto(page, "U61", "dos-calidad");
+
+  // S9: promover con «Hacer principal» pide confirmación; cancelar no cambia nada.
+  await calidad
+    .getByRole("button", { name: "Hacer principal de calidad a Tramitadora 02" })
+    .click();
+  await expect(confirmacion(page)).toContainText(
+    "Ya hay un responsable principal: Tramitadora 01. ¿Quieres que este pase a ser el principal?",
+  );
+  await confirmacion(page).getByRole("button", { name: "Cancelar" }).click();
+  await expect(calidad.locator("li").first()).toContainText("Principal");
+
+  await calidad
+    .getByRole("button", { name: "Hacer principal de calidad a Tramitadora 02" })
+    .click();
+  await confirmacion(page).getByRole("button", { name: "Confirmar" }).click();
+  await expect(avisoDe(page, "Responsable principal de calidad actualizado.")).toBeVisible();
+  await expect(calidad.locator("li").nth(1)).toContainText("Principal");
+  await expect(calidad.locator("li").first()).not.toContainText("Principal");
+
+  // S9: añadir tercero como Principal pide confirmación con el principal actual.
+  await calidad.getByLabel("Persona").selectOption({ label: "Tramitadora 03" });
+  await calidad.getByRole("radio", { name: "Principal" }).check();
+  await calidad.getByRole("button", { name: "Añadir responsable de calidad" }).click();
+  await expect(confirmacion(page)).toContainText(
+    "Ya hay un responsable principal: Tramitadora 02. ¿Quieres que este pase a ser el principal?",
+  );
+  await confirmacion(page).getByRole("button", { name: "Confirmar" }).click();
+  await expect(avisoDe(page, "Responsable de calidad añadido.")).toBeVisible();
+  await expect(calidad.locator("li")).toHaveCount(3);
+  await expect(calidad.locator("li").nth(2)).toContainText("Principal");
+
+  // S11: quitar al principal promociona a la primera fila restante y actualiza General.
+  await calidad
+    .getByRole("button", { name: "Quitar a Tramitadora 03 de responsables de calidad" })
+    .click();
+  await confirmacion(page).getByRole("button", { name: "Quitar", exact: true }).click();
+  await expect(avisoDe(page, "Responsable de calidad quitado.")).toBeVisible();
+  await expect(calidad.locator("li")).toHaveCount(2);
+  await expect(calidad.locator("li").first()).toContainText("Tramitadora 01");
+  await expect(calidad.locator("li").first()).toContainText("Principal");
+  await page.getByRole("tab", { name: "General" }).click();
+  await expect(page.getByRole("tabpanel")).toContainText("Tramitadora 01");
+  await page.getByRole("tab", { name: "Entidades" }).click();
+
+  // Seguridad: primero automático, segundo secundario, promover y quitar principal.
+  await seguridad.getByLabel("Persona").selectOption({ label: "Tramitadora 05" });
+  await seguridad.getByRole("button", { name: "Añadir responsable de seguridad" }).click();
+  await expect(avisoDe(page, "Responsable de seguridad añadido.")).toBeVisible();
+  await expect(seguridad.locator("li")).toHaveCount(1);
+  await expect(seguridad.locator("li").first()).toContainText("Principal");
+
+  await seguridad.getByLabel("Persona").selectOption({ label: "Tramitadora 06" });
+  await seguridad.getByRole("radio", { name: "Secundario" }).check();
+  await seguridad.getByRole("button", { name: "Añadir responsable de seguridad" }).click();
+  await expect(avisoDe(page, "Responsable de seguridad añadido.")).toBeVisible();
+  await expect(seguridad.locator("li")).toHaveCount(2);
+
+  await seguridad
+    .getByRole("button", { name: "Hacer principal de seguridad a Tramitadora 06" })
+    .click();
+  await confirmacion(page).getByRole("button", { name: "Confirmar" }).click();
+  await expect(avisoDe(page, "Responsable principal de seguridad actualizado.")).toBeVisible();
+  await expect(seguridad.locator("li").nth(1)).toContainText("Principal");
+
+  await seguridad
+    .getByRole("button", { name: "Quitar a Tramitadora 06 de responsables de seguridad" })
+    .click();
+  await confirmacion(page).getByRole("button", { name: "Quitar", exact: true }).click();
+  await expect(avisoDe(page, "Responsable de seguridad quitado.")).toBeVisible();
+  await expect(seguridad.locator("li")).toHaveCount(1);
+  await expect(seguridad.locator("li").first()).toContainText("Tramitadora 05");
+  await expect(seguridad.locator("li").first()).toContainText("Principal");
+  await foto(page, "U61", "despues");
+});
+
+test(titulo("U62"), async ({ page }) => {
+  const comprobarSoloLectura = async () => {
+    for (const [tituloBloque, primero, segundo] of [
+      ["Responsables de calidad", "Tramitadora 01", "Tramitadora 02"],
+      ["Responsables de seguridad", "Tramitadora 05", "Tramitadora 06"],
+    ] as const) {
+      const b = bloque(page, tituloBloque);
+      await expect(b.locator("li")).toHaveCount(2);
+      await expect(b.locator("li").nth(0)).toContainText(primero);
+      await expect(b.locator("li").nth(0)).toContainText("Principal");
+      await expect(b.locator("li").nth(1)).toContainText(segundo);
+      await expect(b.locator("form")).toHaveCount(0);
+      await expect(b.getByRole("button")).toHaveCount(0);
+    }
+  };
+
+  await iniciarSesion(page, "tecnico");
+  await abrirFicha(page, 135, "entidades");
+  await comprobarSoloLectura();
+  await foto(page, "U62", "tecnico-solo-lectura");
+  const postTecnico = await page.request.post("/api/expedientes/135/entidades/calidad", {
+    data: { idUsuario: 900005, esPrincipal: false },
+  });
+  expect(postTecnico.status()).toBe(403);
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+
+  await iniciarSesion(page, "admin");
+  await page.getByRole("link", { name: "Personas" }).click();
+  await page
+    .getByRole("row", { name: /Tramitadora 01/ })
+    .getByRole("button", { name: "Ver como Tramitadora" })
+    .click();
+  await page.getByRole("dialog").getByLabel("Motivo").fill("Prueba UAT de responsables calidad");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Empezar a ver como Tramitadora" })
+    .click();
+  await expect(page.getByLabel("Suplantación activa: solo lectura")).toBeVisible();
+  await abrirFicha(page, 135, "entidades");
+  await comprobarSoloLectura();
+  await foto(page, "U62", "ver-como-solo-lectura");
+  const postVerComo = await page.request.post("/api/expedientes/135/entidades/seguridad", {
+    data: { idUsuario: 900009, esPrincipal: false },
+  });
+  expect(postVerComo.status()).toBe(403);
   await page.getByRole("button", { name: "Salir", exact: true }).click();
 });

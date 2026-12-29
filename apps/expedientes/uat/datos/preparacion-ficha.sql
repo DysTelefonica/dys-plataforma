@@ -96,3 +96,37 @@ INSERT INTO expedientes_legacy.tbexpedientesanualidades
 VALUES
   (139, 2026, 1000.50, NULL, NULL, 200, 21, 8, 7),
   (139, 2027, NULL, NULL, 3000, NULL, 21, 8, 7);
+
+-- P6 (U61 y U62, pestaña Entidades: responsables múltiples de calidad y de seguridad):
+--   Roles «Seguridad» en tbresponsablesporrol para Tramitadora 05 (900007), 06 (900008) y 07 (900009).
+--   133 (U61, ciclo completo): parte sin responsables de calidad ni de seguridad.
+--   135 (U62, solo lectura para técnico y «Ver como»): parte con dos de calidad (Tramitadora 01 principal,
+--       Tramitadora 02 secundario) y dos de seguridad (Tramitadora 05 principal, Tramitadora 06 secundario).
+INSERT INTO expedientes_legacy.tbresponsablesporrol (idusuario, rol)
+SELECT v.idusuario, 'Seguridad'
+FROM (VALUES (900007), (900008), (900009)) AS v(idusuario)
+WHERE NOT EXISTS (
+  SELECT 1 FROM expedientes_legacy.tbresponsablesporrol r
+  WHERE r.idusuario = v.idusuario AND lower(r.rol) = 'seguridad'
+);
+
+DELETE FROM expedientes_legacy.tbexpedientesrespcalidad WHERE idexpediente IN (133, 135);
+DELETE FROM expedientes_legacy.tbexpedientesrespseguridad WHERE idexpediente IN (133, 135);
+
+UPDATE expedientes_legacy.tbexpedientes
+SET idresponsablecalidad = NULL, idresponsableseguridad = NULL
+WHERE idexpediente = 133;
+
+INSERT INTO expedientes_legacy.tbexpedientesrespcalidad (idexpediente, idusuario, esprincipal)
+VALUES
+  (135, 900003, -1),
+  (135, 900004, 0);
+
+INSERT INTO expedientes_legacy.tbexpedientesrespseguridad (idexpediente, idusuario, esprincipal)
+VALUES
+  (135, 900007, -1),
+  (135, 900008, 0);
+
+UPDATE expedientes_legacy.tbexpedientes
+SET idresponsablecalidad = 900003, idresponsableseguridad = 900007
+WHERE idexpediente = 135;
