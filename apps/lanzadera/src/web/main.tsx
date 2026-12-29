@@ -1,3 +1,4 @@
+import { iniciarTema } from "@dys/ui/tema";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -21,6 +22,9 @@ const queryClient: QueryClient = new QueryClient({
 });
 const root = document.getElementById("root");
 if (!root) throw new Error("Falta #root");
+
+// Aplica el tema guardado o del sistema de forma síncrona antes de pintar (sin script inline por CSP).
+iniciarTema();
 
 createRoot(root).render(
   <StrictMode>
