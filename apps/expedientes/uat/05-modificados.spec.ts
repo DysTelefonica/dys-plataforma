@@ -168,3 +168,26 @@ test(titulo("U28"), async ({ page }) => {
   await expect(fila(page, "D'Artagnan UAT")).toHaveCount(0);
   await foto(page, "U28", "modificado-eliminado");
 });
+
+test(titulo("U69"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirFicha(page, 141, "modificados");
+  await editarFila(page, "M1/2024");
+  await expect(dialogo(page).getByRole("heading")).toHaveText("Editar el modificado n.º M1/2024");
+  await numero(dialogo(page)).fill("10");
+  await firma(dialogo(page)).fill("2026-04-10");
+  await finDe(dialogo(page)).fill("2027-04-10");
+  await desc(dialogo(page)).fill("Modificado UAT editado");
+  await foto(page, "U69", "dialogo-editado");
+  await dialogo(page).getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(page.getByText("Modificado guardado.")).toBeVisible();
+  await expect(dialogo(page)).toHaveCount(0);
+  await page.reload();
+  const editado = fila(page, "Modificado UAT editado");
+  await expect(editado).toHaveCount(1);
+  await expect(editado.locator("td").nth(0)).toHaveText("10");
+  await expect(editado.locator("td").nth(1)).toHaveText("10/04/2026");
+  await expect(editado.locator("td").nth(2)).toHaveText("10/04/2027");
+  await expect(editado.locator("td").nth(3)).toHaveText("Modificado UAT editado");
+  await foto(page, "U69", "tras-recargar");
+});

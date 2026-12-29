@@ -148,3 +148,9 @@ VALUES
 UPDATE expedientes_legacy.tbexpedientes
 SET idresponsablecalidad = 900003, idresponsableseguridad = 900007
 WHERE idexpediente = 135;
+
+-- P7 (U75, EXP-175): un expediente reservado (117, EXP-2024-0117, AGEDYS «Sí Exp Normal») vinculado a un DPD de
+-- AGEDYS, para que quitar AGEDYS se rechace al registrar. Id propio (9.400.117) que no colisiona con P3 de búsqueda.
+INSERT INTO agedys_legacy.tbproyectos (id_proyectos, codproyectos, idexpediente)
+VALUES (9400117, 'DPD-UAT-0117-A', 117)
+ON CONFLICT DO NOTHING;
