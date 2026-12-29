@@ -17,7 +17,7 @@ export const ADMIN2 = "administradora02@ejemplo.invalid";
 
 type Opciones = Pick<
   AppOptions,
-  "ahora" | "trustProxy" | "plugins" | "webRoot" | "lanzadera" | "logger"
+  "ahora" | "trustProxy" | "plugins" | "webRoot" | "lanzadera" | "logger" | "limitesOperacion"
 >;
 
 /** App sobre la BD de la prueba, con los usuarios sintéticos en su estado inicial. */

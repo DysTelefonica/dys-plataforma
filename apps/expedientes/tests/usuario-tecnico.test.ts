@@ -135,7 +135,11 @@ const permisos = async (correo: string) =>
 
 beforeAll(async () => {
   bd = await crearBd();
-  app = await crearApp(bd, { ahora: () => ahora });
+  // La suite reutiliza una sola instancia de app y reinicia `ahora` en cada `beforeEach`.
+  app = await crearApp(bd, {
+    ahora: () => ahora,
+    limitesOperacion: { cuotas: { usuario_tecnico: { max: 1_000, ventanaMs: 60_000 } } },
+  });
   const tramitadora1 = await bd.db
     .selectFrom("expedientes.usuarios")
     .select(["id", "nombre"])
