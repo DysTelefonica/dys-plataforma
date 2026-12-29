@@ -19,9 +19,16 @@ describe("catálogo de ayuda de Seguridad", () => {
   });
 
   it.each(["administrador", "miembro"] as const)(
-    "%s tiene ayuda contextual en inicio, /buscador, /registros/:idTipo/:id y /ayuda",
+    "%s tiene ayuda contextual en inicio, /buscador, /registros/:idTipo/:id, /relaciones, /anexos-inalcanzables y /ayuda",
     (rol) => {
-      for (const ruta of ["/", "/buscador", "/registros/13/1", "/ayuda"]) {
+      for (const ruta of [
+        "/",
+        "/buscador",
+        "/registros/13/1",
+        "/relaciones",
+        "/anexos-inalcanzables",
+        "/ayuda",
+      ]) {
         const contextuales = articulosContextuales(ARTICULOS_SEGURIDAD, ruta, rol);
         expect(contextuales.length, `sin artículos en ${ruta} para ${rol}`).toBeGreaterThan(0);
       }
@@ -74,6 +81,16 @@ describe("catálogo de ayuda de Seguridad", () => {
       rol: "miembro",
     }).map((a) => a.id);
     expect(porFicha).toContain("ficha-registro-y-adjuntos");
+
+    const porRelaciones = buscarArticulosAyuda(ARTICULOS_SEGURIDAD, "bidireccional", {
+      rol: "miembro",
+    }).map((a) => a.id);
+    expect(porRelaciones).toContain("registros-con-relaciones");
+
+    const porInalcanzables = buscarArticulosAyuda(ARTICULOS_SEGURIDAD, "inalcanzables", {
+      rol: "administrador",
+    }).map((a) => a.id);
+    expect(porInalcanzables).toContain("anexos-inalcanzables");
   });
 
   it("declara capturas web válidas bajo ayuda-capturas/*.webp", () => {
@@ -102,6 +119,8 @@ describe("catálogo de ayuda de Seguridad", () => {
     expect(etiquetaPantallaSeguridad("/")).toBe("Inicio");
     expect(etiquetaPantallaSeguridad("/buscador")).toBe("Buscador unificado");
     expect(etiquetaPantallaSeguridad("/registros/13/1")).toBe("Ficha de registro");
+    expect(etiquetaPantallaSeguridad("/relaciones")).toBe("Registros con relaciones");
+    expect(etiquetaPantallaSeguridad("/anexos-inalcanzables")).toBe("Anexos inalcanzables");
     expect(etiquetaPantallaSeguridad("/ayuda")).toBe("Centro de Ayuda");
     expect(etiquetaPantallaSeguridad("/otra")).toBe("Seguridad");
   });

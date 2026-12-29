@@ -33,22 +33,22 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
       captura(
         "inicio.webp",
         "Pantalla de inicio de Seguridad con el menú lateral y las tarjetas de consulta",
-        "La pantalla «Inicio», con el menú lateral y las tarjetas de consulta de Seguridad.",
+        "La pantalla «Inicio», con el menú lateral y las cuatro tarjetas de consulta de Seguridad.",
       ),
     ],
     pasos: [
-      "Use el menú lateral para abrir «Inicio», «Buscador unificado», «Búsqueda avanzada por tipo» o «Ayuda».",
+      "Use el menú lateral para abrir «Inicio», «Buscador unificado», «Búsqueda avanzada por tipo», «Registros con relaciones», «Anexos inalcanzables» o «Ayuda».",
       "Pulse la interrogación de la cabecera, o la tecla «?», para abrir la ayuda contextual de la pantalla actual.",
       "Use el selector de tema de la cabecera para cambiar entre modo claro, modo oscuro o el ajuste del equipo.",
       "Pulse el nombre de la aplicación, arriba a la izquierda, para cambiar a otra aplicación autorizada.",
     ],
     contenido: [
-      "En «Inicio» encontrará acceso directo a «Buscador unificado» y «Búsqueda avanzada por tipo», así como una vista de las próximas secciones: «Registros con relaciones» y «Anexos inalcanzables».",
-      "Las secciones marcadas como «Próximamente» muestran la estructura prevista de trabajo y se activarán de forma progresiva.",
+      "En «Inicio» encontrará acceso directo a las cuatro secciones de consulta de Seguridad: «Buscador unificado», «Búsqueda avanzada por tipo», «Registros con relaciones» y «Anexos inalcanzables».",
+      "Todas las pantallas funcionan en modo de solo lectura y respetan los permisos asignados desde la Lanzadera.",
     ],
     revisado: {
-      "src/web/Inicio.tsx": "e698696744de",
-      "src/web/Menu.tsx": "2c4f28960ea1",
+      "src/web/Inicio.tsx": "75fcfdb68afa",
+      "src/web/Menu.tsx": "a475c5daffd6",
       "src/web/Cabecera.tsx": "8f1d76b205cb",
     },
   },
@@ -142,19 +142,110 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
     },
   },
   {
+    id: "registros-con-relaciones",
+    titulo: "Registros con relaciones y exportación de vínculos",
+    resumen:
+      "Cómo consultar todos los registros vinculados entre sí en los 21 tipos, explorar sus relaciones bidireccionales y adjuntos y exportar listados a Excel.",
+    categoria: "primeros-pasos",
+    rutas: ["/relaciones"],
+    palabrasClave: [
+      "relaciones",
+      "vinculos",
+      "relacionados",
+      "bidireccional",
+      "adjuntos",
+      "excel",
+      "exportar",
+      "vista dividida",
+    ],
+    capturas: [
+      captura(
+        "relaciones.webp",
+        "Pantalla de Registros con relaciones en vista dividida con listado a la izquierda y detalle de vínculos y adjuntos a la derecha",
+        "La pantalla «Registros con relaciones», con filtros superiores, tabla principal y panel derecho de vínculos y adjuntos.",
+      ),
+    ],
+    pasos: [
+      "Abra «Registros con relaciones» desde el menú lateral o desde la tarjeta correspondiente en «Inicio».",
+      "Acote el listado mediante el cuadro de texto, el selector de los 21 tipos o los botones de entidades jurídicas («TdE», «TME», «TSOL», «TIS») y pulse «Filtrar».",
+      "Pulse cualquier fila de la tabla izquierda para desplegar en el panel derecho sus registros relacionados en ambos sentidos y sus documentos adjuntos.",
+      "Pulse «Abrir ficha principal» o cualquiera de las tarjetas relacionadas para abrir directamente la ficha completa de ese registro.",
+      "Pulse «Exportar Excel» en la barra superior para exportar el listado general filtrado, o «Exportar relacionados» dentro del panel derecho para descargar únicamente los vínculos del registro seleccionado.",
+    ],
+    contenido: [
+      "El listado principal reúne todos los registros distintos que participan en alguna relación, tanto si actúan como origen como si actúan como destino, ordenados por tipo y número de registro.",
+      "Los libros Excel exportados incluyen las nueve columnas habituales: identificador de registro, identificador de tipo, nombre del tipo, asunto, fecha y las cuatro entidades jurídicas («TdE», «TME», «TSOL», «TIS»).",
+      "Si el almacén de documentos no está disponible temporalmente, el panel derecho conserva la lista de adjuntos y sus fechas e indica que la descarga no está disponible en ese momento.",
+    ],
+    revisado: {
+      "src/web/PaginaRelaciones.tsx": "1bdcafb2bc4a",
+      "src/web/relaciones/BarraFiltrosRelaciones.tsx": "ebe96a28b8fb",
+      "src/web/relaciones/PanelDetalleRelaciones.tsx": "5893eccdb862",
+    },
+  },
+  {
+    id: "anexos-inalcanzables",
+    titulo: "Comprobación bajo demanda de anexos inalcanzables",
+    resumen:
+      "Cómo comprobar cuándo usted lo solicite qué archivos adjuntos registrados no están disponibles en el almacén y cómo exportar el informe a Excel.",
+    categoria: "primeros-pasos",
+    rutas: ["/anexos-inalcanzables"],
+    palabrasClave: [
+      "anexos",
+      "adjuntos",
+      "inalcanzables",
+      "comprobar",
+      "bajo demanda",
+      "almacen",
+      "excel",
+      "exportar",
+      "huérfanos",
+    ],
+    capturas: [
+      captura(
+        "anexos-inalcanzables.webp",
+        "Pantalla de Anexos inalcanzables con tarjetas de resumen KPI y tabla de documentos no localizados",
+        "La pantalla «Anexos inalcanzables», con tarjetas de indicadores tras la comprobación y listado con enlace a cada ficha.",
+      ),
+    ],
+    pasos: [
+      "Abra «Anexos inalcanzables» desde el menú lateral o desde «Inicio». Al entrar no se lanza ninguna comprobación automática.",
+      "Pulse «Comprobar anexos ahora» para revisar todos los adjuntos registrados frente al almacén de documentos.",
+      "Consulte las tres tarjetas superiores con el total de adjuntos revisados, los accesibles en almacén y los inalcanzables, junto con la fecha y hora de la comprobación.",
+      "Use el botón «Abrir ficha» en cada fila para revisar el registro asociado, o pulse «Exportar Excel» para descargar el informe completo.",
+      "Si necesita repetir el análisis tras corregir archivos en el almacén, pulse «Volver a comprobar ahora».",
+    ],
+    contenido: [
+      "La comprobación se ejecuta estrictamente bajo demanda cuando usted lo solicita, sin lanzarse al iniciar sesión ni al abrir la pantalla, y no modifica ningún registro ni archivo.",
+      "Si el almacén de documentos no está montado o devuelve un error de lectura, la pantalla muestra un aviso claro y detiene la comprobación para evitar falsos avisos de archivos ausentes.",
+      "Cuando un adjunto corresponde a un registro cuyo titular ya no figura en su tabla, la fila se conserva en el informe indicando «Registro no encontrado». La exportación a Excel incluye únicamente el código interno del archivo y nunca expone rutas internas del servidor.",
+    ],
+    revisado: {
+      "src/web/PaginaInalcanzables.tsx": "e09acc0e8fb7",
+      "src/web/inalcanzables/TablaInalcanzables.tsx": "d1274ce8d91a",
+    },
+  },
+  {
     id: "perfiles-y-acceso",
     titulo: "Perfiles y acceso en Seguridad",
     resumen: "Qué perfiles acceden a la aplicación: Administrador y Miembro de Seguridad.",
     categoria: "explicacion",
-    rutas: ["/", "/buscador", "/registros/:idTipo/:id", "/ayuda"],
+    rutas: [
+      "/",
+      "/buscador",
+      "/registros/:idTipo/:id",
+      "/relaciones",
+      "/anexos-inalcanzables",
+      "/ayuda",
+    ],
     palabrasClave: ["perfiles", "roles", "permisos", "administrador", "miembro", "lanzadera"],
     contenido: [
       "El acceso a Seguridad se gestiona exclusivamente desde la Lanzadera. Si su cuenta no dispone de permiso en esta aplicación, solicítelo a quien administra la Lanzadera.",
-      "La aplicación distingue dos perfiles: «Administrador» y «Miembro de Seguridad». Ambos perfiles acceden al buscador unificado, a las búsquedas avanzadas por tipo, a la ficha completa de registros con descarga de adjuntos, a la ayuda integrada y a los módulos comunes de «Catálogo de funciones» y «Mejoras y propuestas».",
+      "La aplicación distingue dos perfiles: «Administrador» y «Miembro de Seguridad». Ambos perfiles acceden al buscador unificado, a las búsquedas avanzadas por tipo, a la ficha completa de registros con descarga de adjuntos, a «Registros con relaciones», a «Anexos inalcanzables», a la ayuda integrada y a los módulos comunes de «Catálogo de funciones» y «Mejoras y propuestas».",
       "Cuando se entra desde la Lanzadera en modo «Ver como» otra persona, la aplicación muestra una franja superior de aviso, funciona en solo lectura y registra cada consulta en la auditoría.",
     ],
     revisado: {
-      "src/web/App.tsx": "a277137d9187",
+      "src/web/App.tsx": "a757e4828e6c",
     },
   },
   {
@@ -191,6 +282,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_SEGURIDAD: readonly NovedadAyuda[] = [
+  {
+    fecha: "2026-12",
+    titulo: "Registros con relaciones y comprobación bajo demanda de anexos inalcanzables",
+    resumen:
+      "Ya dispone de la vista dividida de registros con relaciones con exportación a Excel de nueve columnas y de la comprobación bajo demanda de anexos inalcanzables con tarjetas de resumen e informe descargable.",
+  },
   {
     fecha: "2026-12",
     titulo: "Ficha completa de registro, descarga de adjuntos y ayuda documental",
@@ -232,6 +329,8 @@ const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/", "Inicio"],
   ["/buscador", "Buscador unificado"],
   ["/registros/:idTipo/:id", "Ficha de registro"],
+  ["/relaciones", "Registros con relaciones"],
+  ["/anexos-inalcanzables", "Anexos inalcanzables"],
   ["/ayuda", "Centro de Ayuda"],
 ];
 

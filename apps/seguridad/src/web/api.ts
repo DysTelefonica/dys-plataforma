@@ -11,7 +11,16 @@ import {
   resumenRegistroSchema,
 } from "../shared/buscador";
 import { type FichaRegistro, fichaRegistroSchema } from "../shared/ficha";
+import { type RespuestaInalcanzables, respuestaInalcanzablesSchema } from "../shared/inalcanzables";
 import { type Me, meSchema } from "../shared/me";
+import {
+  type ConsultaRelaciones,
+  construirQueryRelaciones,
+  type DetalleRelaciones,
+  detalleRelacionesSchema,
+  type RespuestaRelaciones,
+  respuestaRelacionesSchema,
+} from "../shared/relaciones";
 
 /** An API error response. */
 export class ErrorApi extends Error {
@@ -91,6 +100,37 @@ export function rutaExportarRegistros(filtros: Partial<ConsultaRegistros>): stri
 }
 
 export const RUTA_EXPORTAR_TIPOS = "/api/tipos/exportar.xlsx";
+
+export const fetchRelaciones = (
+  filtros: Partial<ConsultaRelaciones>,
+  signal?: AbortSignal,
+): Promise<RespuestaRelaciones> => {
+  const query = construirQueryRelaciones(filtros, true).toString();
+  const ruta = query ? `/api/relaciones?${query}` : "/api/relaciones";
+  return pedir(ruta, respuestaRelacionesSchema, signal);
+};
+
+export const fetchDetalleRelaciones = (
+  idTipo: number,
+  id: number,
+  signal?: AbortSignal,
+): Promise<DetalleRelaciones> =>
+  pedir(`/api/relaciones/${idTipo}/${id}`, detalleRelacionesSchema, signal);
+
+export function rutaExportarRelaciones(filtros: Partial<ConsultaRelaciones>): string {
+  const query = construirQueryRelaciones(filtros, false).toString();
+  return query ? `/api/relaciones/exportar.xlsx?${query}` : "/api/relaciones/exportar.xlsx";
+}
+
+export const rutaExportarRelacionesDetalle = (idTipo: number, id: number): string =>
+  `/api/relaciones/${idTipo}/${id}/exportar.xlsx`;
+
+export const comprobarAnexosInalcanzables = async (): Promise<RespuestaInalcanzables> =>
+  respuestaInalcanzablesSchema.parse(
+    await (await responder("/api/anexos-inalcanzables/comprobar", { method: "POST" })).json(),
+  );
+
+export const RUTA_EXPORTAR_INALCANZABLES = "/api/anexos-inalcanzables/exportar.xlsx";
 
 /** Downloads an `.xlsx` file from an API route, surfacing JSON error messages cleanly. */
 export async function descargarExcel(ruta: string, nombrePorDefecto: string): Promise<void> {

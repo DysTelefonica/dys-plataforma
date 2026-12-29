@@ -100,9 +100,9 @@ export const CASOS: readonly CasoUat[] = [
   },
   {
     id: "MU01",
-    titulo: "Menú lateral y tarjetas de secciones próximas",
+    titulo: "Menú lateral y tarjetas activas de las cuatro secciones de Consulta",
     criterio:
-      "Muestra Inicio, las cuatro secciones Próximamente deshabilitadas, Ayuda y módulos comunes.",
+      "Muestra Inicio, las cuatro secciones de Consulta como enlaces activos sin «Próximamente», Ayuda y módulos comunes.",
   },
   {
     id: "MU02",
@@ -192,6 +192,36 @@ export const CASOS: readonly CasoUat[] = [
       "Ficha tipada en modo oscuro y en pantalla móvil (390 px) sin desbordamiento horizontal.",
   },
   {
+    id: "RL01",
+    titulo: "Registros con relaciones en vista dividida con filtros y detalle lateral",
+    criterio:
+      "Registros con relaciones (Opción A split view) lista registros vinculados, filtra por tipo y texto, y abre detalle lateral con enlaces a ficha y adjuntos.",
+  },
+  {
+    id: "RL02",
+    titulo: "Exportación a Excel de 9 columnas desde Registros con relaciones y su detalle",
+    criterio:
+      "Exportación a Excel de 9 columnas (IDRegistro..TIS) desde Registros con relaciones y desde los relacionados de un registro.",
+  },
+  {
+    id: "RL03",
+    titulo: "Anexos inalcanzables se ejecuta solo bajo demanda con KPIs y enlace a ficha",
+    criterio:
+      "Anexos inalcanzables no se ejecuta al cargar; tras pulsar «Comprobar anexos ahora» muestra KPIs (4 revisados, 3 accesibles, 1 inalcanzable) y enlace directo a la ficha.",
+  },
+  {
+    id: "RL04",
+    titulo: "Exportación a Excel de anexos inalcanzables sin exponer rutas del servidor",
+    criterio:
+      "Exportación a Excel de anexos inalcanzables genera un libro .xlsx válido sin exponer rutas del servidor.",
+  },
+  {
+    id: "RL05",
+    titulo: "Registros con relaciones y Anexos inalcanzables en modo oscuro y móvil (390 px)",
+    criterio:
+      "Registros con relaciones y Anexos inalcanzables en modo oscuro y móvil (390 px) sin desbordamiento horizontal.",
+  },
+  {
     id: "CA01",
     titulo: "Captura de ayuda de la pantalla Inicio",
     criterio: "Genera la captura inicio.webp para el catálogo de ayuda.",
@@ -205,5 +235,15 @@ export const CASOS: readonly CasoUat[] = [
     id: "CA03",
     titulo: "Captura de ayuda de la pantalla Ficha de registro",
     criterio: "Genera la captura ficha.webp para el catálogo de ayuda.",
+  },
+  {
+    id: "CA04",
+    titulo: "Captura de ayuda de la pantalla Registros con relaciones",
+    criterio: "Genera la captura relaciones.webp para el catálogo de ayuda.",
+  },
+  {
+    id: "CA05",
+    titulo: "Captura de ayuda de la pantalla Anexos inalcanzables",
+    criterio: "Genera la captura anexos-inalcanzables.webp para el catálogo de ayuda.",
   },
 ];

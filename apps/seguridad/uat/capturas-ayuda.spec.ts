@@ -53,3 +53,40 @@ testConBase(titulo("CA03"), async ({ page: p, abrir }) => {
     animations: "disabled",
   });
 });
+
+testConBase(titulo("CA04"), async ({ page: p, abrir }) => {
+  const { url } = await abrir({});
+  await p.setViewportSize({ width: 1280, height: 800 });
+  await p.goto(`${url}/seguridad/relaciones`);
+  await expect(
+    p.getByRole("heading", { name: "Registros con relaciones", level: 1 }),
+  ).toBeVisible();
+  await expect(p.getByText("Oficio de entrada prueba 01")).toBeVisible();
+  await p.getByRole("button", { name: /Ver relaciones del registro 1 de Correspondencia/ }).click();
+  const panel = p.getByRole("complementary", { name: "Detalle de relaciones" });
+  await expect(panel.getByRole("link", { name: "Abrir ficha principal" })).toBeVisible();
+  await expect(panel).toContainText("Consulta buzón seguridad industrial prueba 01");
+  await expect(panel).toContainText("oficio-entrada-01.pdf");
+  await p.screenshot({
+    path: join(EVIDENCIAS, "relaciones.webp"),
+    animations: "disabled",
+  });
+});
+
+testConBase(titulo("CA05"), async ({ page: p, abrir }) => {
+  const { url } = await abrir({});
+  await p.setViewportSize({ width: 1280, height: 800 });
+  await p.goto(`${url}/seguridad/anexos-inalcanzables`);
+  await expect(p.getByRole("heading", { name: "Anexos inalcanzables", level: 1 })).toBeVisible();
+  await p.getByRole("button", { name: "Comprobar anexos ahora" }).click();
+  const resumen = p.getByRole("region", { name: "Resumen de la comprobación" });
+  await expect(resumen).toBeVisible();
+  await expect(resumen).toContainText("Adjuntos revisados");
+  await expect(p.getByRole("region", { name: "Resultado de anexos inalcanzables" })).toContainText(
+    "evaluacion-ens-01.pdf",
+  );
+  await p.screenshot({
+    path: join(EVIDENCIAS, "anexos-inalcanzables.webp"),
+    animations: "disabled",
+  });
+});

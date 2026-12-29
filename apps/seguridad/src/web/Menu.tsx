@@ -10,21 +10,6 @@ import { CONSULTA_SEGURIDAD, type Entrada } from "./secciones";
 const CATALOGO = "/desarrollo/catalogo/seguridad";
 const TABLERO = "/desarrollo/tareas/seguridad";
 
-/** Focusable so keyboard users can read why an upcoming section is not yet active. */
-function Pendiente({ entrada }: { entrada: Entrada }) {
-  return (
-    <li>
-      <button className="nv" type="button" aria-disabled="true">
-        <Icon nombre={entrada.icono} />
-        <span className="nm">
-          {entrada.nombre}
-          <small className="pd">Próximamente</small>
-        </span>
-      </button>
-    </li>
-  );
-}
-
 function esEntradaActiva(ruta: string, pathname: string, search: string): boolean {
   const [rutaPath, rutaQuery] = ruta.split("?", 2);
   if (pathname !== rutaPath) return false;
@@ -46,21 +31,17 @@ function Entradas({
   pathname: string;
   search: string;
 }) {
-  return entradas.map((entrada) =>
-    entrada.ruta ? (
-      <li key={entrada.nombre}>
-        <Link
-          to={entrada.ruta}
-          aria-current={esEntradaActiva(entrada.ruta, pathname, search) ? "page" : undefined}
-        >
-          <Icon nombre={entrada.icono} />
-          <span className="nm">{entrada.nombre}</span>
-        </Link>
-      </li>
-    ) : (
-      <Pendiente key={entrada.nombre} entrada={entrada} />
-    ),
-  );
+  return entradas.map((entrada) => (
+    <li key={entrada.nombre}>
+      <Link
+        to={entrada.ruta}
+        aria-current={esEntradaActiva(entrada.ruta, pathname, search) ? "page" : undefined}
+      >
+        <Icon nombre={entrada.icono} />
+        <span className="nm">{entrada.nombre}</span>
+      </Link>
+    </li>
+  ));
 }
 
 export function Menu({ me }: { me: Me }) {
