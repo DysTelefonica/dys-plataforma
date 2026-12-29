@@ -289,9 +289,9 @@ describe("el cuestionario está cerrado", () => {
   );
 
   it.each([
-    ["sin sesión", undefined],
-    ["una cookie que no es de sesión", { cookie: "sid=basura" }],
-    ["una cookie vacía", { cookie: "" }],
+    ["sin sesión", { "sec-fetch-site": "same-origin" }],
+    ["una cookie que no es de sesión", { cookie: "sid=basura", "sec-fetch-site": "same-origin" }],
+    ["una cookie vacía", { cookie: "", "sec-fetch-site": "same-origin" }],
   ])("quien no tiene sesión (%s) sigue recibiendo 401 en las dos rutas", async (_caso, headers) => {
     await sembrarTodo();
     const antes = await nada();

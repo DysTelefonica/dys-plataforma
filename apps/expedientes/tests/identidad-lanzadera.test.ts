@@ -282,15 +282,16 @@ describe("origen de las escrituras", () => {
   it.each<[string, Record<string, string>]>([
     ["sin decir de dónde viene", {}],
     ["con el origen de otra web", { "sec-fetch-site": "cross-site" }],
-  ])("la entrada con contraseña no cambia: escribe %s", async (_n, cabeceras) => {
+  ])("la entrada con contraseña también exige mismo origen: rechaza %s", async (_n, cabeceras) => {
     const conContrasena = await crearApp(bd, { plugins: [rutas] });
     try {
+      const { cookie } = await sesionDe(conContrasena, TRAMITADORA);
       const res = await conContrasena.inject({
         method: "POST",
         url: "/api/pruebas/escribir",
-        headers: { ...(await sesionDe(conContrasena, TRAMITADORA)), ...cabeceras },
+        headers: { cookie, ...cabeceras },
       });
-      expect([res.statusCode, escrituras]).toEqual([200, 1]);
+      expect([res.statusCode, escrituras]).toEqual([403, 0]);
     } finally {
       await conContrasena.close();
     }

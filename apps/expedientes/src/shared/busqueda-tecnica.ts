@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { OPCIONES_CONSULTA, TIPOS_NODO } from "./busqueda.js";
 
+/** Máximo de empresas separadas por «|» admitidas en `criteriosTecnicosSchema.empresa`. */
+export const MAX_EMPRESAS_BUSQUEDA_TECNICA = 20;
+
 /**
  * Búsqueda Simplificada (legacy `FormExpedientesGestionTecnica`, «Abrir como técnico»): cinco criterios
  * en AND y una lista plana de todos los expedientes. Solo lectura. Ausente = «Todos».
@@ -15,7 +18,14 @@ export const criteriosTecnicosSchema = z.strictObject({
   /** Miembro del proyecto: jefe de proyecto con ese nombre. */
   miembro: z.string().min(1).max(255).optional(),
   /** Empresa: la cadena de contratistas principales unidos con «|» (cada elemento debe serlo). */
-  empresa: z.string().min(1).max(1000).optional(),
+  empresa: z
+    .string()
+    .min(1)
+    .max(1000)
+    .refine((v) => v.split("|").length <= MAX_EMPRESAS_BUSQUEDA_TECNICA, {
+      message: `Como máximo ${MAX_EMPRESAS_BUSQUEDA_TECNICA} empresas.`,
+    })
+    .optional(),
 });
 export type CriteriosTecnicos = z.infer<typeof criteriosTecnicosSchema>;
 

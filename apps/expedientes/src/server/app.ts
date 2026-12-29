@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { exigirMismoOrigen, registrarAcceso } from "@dys/identidad";
+import { esApi, exigirMismoOrigen, registrarAcceso } from "@dys/identidad";
 import {
   createFastifyLogger,
   createLogger,
@@ -199,6 +199,17 @@ export async function buildApp({
     http: { maxHeaderSize: 32_768 },
   });
 
+  const web = webRoot && existsSync(join(webRoot, "index.html")) ? webRoot : undefined;
+
+  // `registrarAcceso` solo protege bajo /api: con una ruta en otro sitio, el servidor no arranca. Va antes que
+  // cualquier ruta o complemento, que lo heredan. La única excepción es la que registra `fastifyStatic`.
+  app.addHook("onRoute", ({ url, method }) => {
+    if (url === "/api" || url.startsWith("/api/")) return;
+    const metodos = [method].flat();
+    if (web && url === "/*" && metodos.every((m) => m === "GET" || m === "HEAD")) return;
+    throw new Error(`Ruta fuera de /api, sin control de acceso: ${metodos.join(",")} ${url}`);
+  });
+
   registerObservability(app, observability, {
     userFromRequest: (request) =>
       request.identidad ? userContextFromIdentity(request.identidad) : undefined,
@@ -217,8 +228,7 @@ export async function buildApp({
     : crearIdentidadProvisional({ db, ahora });
   registrarErrores(app);
   // Antes que el acceso, que puede dar de alta a la persona del pase: un rechazo no escribe nada.
-  // La cookie de la entrada provisional ya es SameSite; el pase lo pone la puerta venga de donde venga la petición.
-  if (lanzadera) app.addHook("onRequest", exigirMismoOrigen);
+  app.addHook("onRequest", exigirMismoOrigen);
   registrarAcceso(app, identidad.resolverIdentidad, identidad.rutasPublicas, {
     alResolver: (request) => setTraceUser(userContextFromIdentity(request.identidad)),
   });
@@ -241,7 +251,9 @@ export async function buildApp({
   registrarAlta(app, db, ahora, avisoE2E);
   registrarHitos(app, db, ahora, avisoE2E);
   registrarModificados(app, db, ahora, avisoE2E);
-  registrarAnexos(app, db, ahora, almacenAnexos);
+  await app.register(async (scoped) => {
+    registrarAnexos(scoped, db, ahora, almacenAnexos);
+  });
   registrarEntidadesFicha(app, db, ahora, avisoE2E);
   registrarSuministradores(app, db, ahora, avisoE2E);
   registrarCambiarTipo(app, db, ahora, avisoE2E);
@@ -255,10 +267,10 @@ export async function buildApp({
   registrarUsuarioTecnico(app, db, ahora);
   for (const plugin of plugins) await app.register(plugin);
 
-  if (webRoot && existsSync(join(webRoot, "index.html"))) {
-    await app.register(fastifyStatic, { root: webRoot });
+  if (web) {
+    await app.register(fastifyStatic, { root: web });
     app.setNotFoundHandler((request, reply) => {
-      if (request.method === "GET" && !request.url.startsWith("/api/")) {
+      if (request.method === "GET" && !esApi(request)) {
         return reply.sendFile("index.html");
       }
       return reply.code(404).send({ error: "Not Found" });

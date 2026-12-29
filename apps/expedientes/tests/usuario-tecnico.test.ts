@@ -641,8 +641,9 @@ describe("quién puede", () => {
   });
 
   it("sin sesión recibe 401 y no se escribe nada", async () => {
-    await rechazado(cuerpo, 401, "Sesión no iniciada.", {});
-    expect((await existente(P0001, {})).statusCode).toBe(401);
+    const origen = { "sec-fetch-site": "same-origin" };
+    await rechazado(cuerpo, 401, "Sesión no iniciada.", origen);
+    expect((await existente(P0001, origen)).statusCode).toBe(401);
   });
 
   async function suplantar(modo: "ver" | "actuar") {

@@ -113,6 +113,7 @@ describe("POST /api/suplantacion: quién puede y a quién", () => {
     const res = await app.inject({
       method: "POST",
       url: "/api/suplantacion",
+      headers: { "sec-fetch-site": "same-origin" },
       payload: { sujetoId: 1, motivo: MOTIVO, minutos: 30 },
     });
     expect(res.statusCode).toBe(401);
