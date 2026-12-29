@@ -1,6 +1,12 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { test as base, expect, type Page } from "@playwright/test";
+import {
+  type APIRequestContext,
+  type Browser,
+  test as base,
+  expect,
+  type Page,
+} from "@playwright/test";
 import ExcelJS from "exceljs";
 import { PARTES } from "./partes";
 
@@ -15,11 +21,81 @@ export const CUENTAS = {
   admin: "administradora01@ejemplo.invalid",
 } as const;
 
+const METODOS_SEGUROS = new Set(["GET", "HEAD", "OPTIONS"]);
+const clientesEnvueltos = new WeakSet<APIRequestContext>();
+const navegadoresEnvueltos = new WeakSet<Browser>();
+
+function declaraOrigen(headers?: Record<string, string>): boolean {
+  if (!headers) return false;
+  return Object.keys(headers).some((clave) => {
+    const k = clave.toLowerCase();
+    return k === "sec-fetch-site" || k === "origin";
+  });
+}
+
+function conMismoOrigen<T extends { headers?: Record<string, string> } | undefined>(options: T): T {
+  if (declaraOrigen(options?.headers)) return options;
+  return {
+    ...options,
+    headers: {
+      ...options?.headers,
+      "sec-fetch-site": "same-origin",
+    },
+  } as T;
+}
+
+/**
+ * Playwright `request` / `page.request` no envían `Sec-Fetch-Site` ni `Origin` por defecto;
+ * añadimos `sec-fetch-site: same-origin` en escrituras API salvo que la prueba ya declare origen.
+ */
+function envolverApi(api: APIRequestContext): APIRequestContext {
+  if (clientesEnvueltos.has(api)) return api;
+  clientesEnvueltos.add(api);
+  for (const metodo of ["post", "put", "patch", "delete"] as const) {
+    const original = api[metodo].bind(api);
+    api[metodo] = ((url, options) =>
+      original(url, conMismoOrigen(options))) as (typeof api)[typeof metodo];
+  }
+  const fetchOriginal = api.fetch.bind(api);
+  api.fetch = ((urlOrRequest, options) => {
+    const metodo = (
+      options?.method ?? (typeof urlOrRequest === "string" ? "GET" : urlOrRequest.method())
+    ).toUpperCase();
+    return fetchOriginal(
+      urlOrRequest,
+      METODOS_SEGUROS.has(metodo) ? options : conMismoOrigen(options),
+    );
+  }) as typeof api.fetch;
+  return api;
+}
+
 /** Como `test` de Playwright, con la dirección de la aplicación que levanta `global-setup.ts`. */
 export const test = base.extend({
   // biome-ignore lint/correctness/noEmptyPattern: Playwright exige el patrón de desestructuración
   baseURL: async ({}, use) => {
     await use(process.env.UAT_BASE_URL);
+  },
+  browser: [
+    async ({ browser }, use) => {
+      if (!navegadoresEnvueltos.has(browser)) {
+        navegadoresEnvueltos.add(browser);
+        const newContextOriginal = browser.newContext.bind(browser);
+        browser.newContext = (async (...args) => {
+          const contexto = await newContextOriginal(...args);
+          envolverApi(contexto.request);
+          return contexto;
+        }) as typeof browser.newContext;
+      }
+      await use(browser);
+    },
+    { scope: "worker" },
+  ],
+  request: async ({ request }, use) => {
+    await use(envolverApi(request));
+  },
+  page: async ({ page }, use) => {
+    envolverApi(page.request);
+    await use(page);
   },
 });
 
