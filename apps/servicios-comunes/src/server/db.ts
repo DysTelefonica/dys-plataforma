@@ -2,6 +2,7 @@ import type { StructuredLogger } from "@dys/registro";
 import { type ColumnType, type Generated, Kysely, PostgresDialect } from "kysely";
 import pg from "pg";
 import type { Decision } from "../shared/catalogo.js";
+import type { EstadoConfirmacion, OrdenConfirmacion } from "../shared/confirmaciones.js";
 import type { Alcance } from "../shared/maquinas.js";
 import type { Columna, TipoMovimiento, TipoPantallazo, TipoVinculo } from "../shared/tablero.js";
 
@@ -149,6 +150,21 @@ export type CatalogoSuplantacionesTable = {
   hecho_en: Marca;
 };
 
+export type ConfirmacionesPendientesTable = {
+  id: Generated<number>;
+  usuario_id: string;
+  token_id: number;
+  token_nombre: string;
+  orden: OrdenConfirmacion;
+  tarea_id: number;
+  datos: ColumnType<unknown, string, string>;
+  texto: string;
+  estado: ColumnType<EstadoConfirmacion, EstadoConfirmacion | undefined, EstadoConfirmacion>;
+  creado_en: Marca;
+  caduca_en: Marca;
+  resuelto_en: ColumnType<Date | null, Date | null | undefined, Date | null>;
+};
+
 /** Solo el esquema `desarrollo`; sus tablas de migraciones no se consultan desde aquí. */
 export type Database = {
   "desarrollo.tareas": TareasTable;
@@ -162,6 +178,7 @@ export type Database = {
   "desarrollo.catalogo_respuestas": CatalogoRespuestasTable;
   "desarrollo.catalogo_respuestas_quitadas": CatalogoRespuestasQuitadasTable;
   "desarrollo.catalogo_suplantaciones": CatalogoSuplantacionesTable;
+  "desarrollo.confirmaciones_pendientes": ConfirmacionesPendientesTable;
 };
 
 export function createDb(databaseUrl: string, logger?: StructuredLogger): Kysely<Database> {

@@ -84,7 +84,7 @@ describe("el tablero visto desde `dys`", () => {
     const l = await lanzadera();
     const r = await correr([], l);
     expect(r.codigo, r.err).toBe(0);
-    expect(r.out).toContain("tablero — «Desarrollo»: 9 para consultar, 14 todavía no desde dys");
+    expect(r.out).toContain("tablero — «Desarrollo»: 9 para consultar, 17 todavía no desde dys");
     expect(siguiente(r.out).trim()).toBe("dys tablero");
   });
 
@@ -176,16 +176,12 @@ describe("cada orden de lectura del tablero, con su ejemplo", () => {
     30_000,
   );
 
-  it("el ejemplo de cada orden que cambia algo se niega antes de llamar; lo delicado ni siquiera se ofrece", async () => {
+  it("el ejemplo de cada orden que cambia algo se niega antes de llamar (incluidas las delicadas)", async () => {
     const l = await lanzadera();
     for (const orden of TODAS_LAS_ORDENES.filter((o) => o.nivel === "cambiar")) {
       const r = await correr(["tablero", orden.nombre, ...argumentosDeEjemplo(orden)], l);
       expect(r.codigo, orden.nombre).toBe(2);
-      if (orden.confirmacionFuerte) {
-        expect(r.err, orden.nombre).toContain(`No hay ninguna orden «${orden.nombre}»`);
-      } else {
-        expect(r.err, orden.nombre).toContain("todavía no se puede hacer desde dys");
-      }
+      expect(r.err, orden.nombre).toContain("todavía no se puede hacer desde dys");
     }
     expect(dePedido(l)).toEqual([]);
   });

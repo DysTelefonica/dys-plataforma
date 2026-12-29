@@ -24,6 +24,11 @@ import { RUTA_TOKEN } from "../shared/maquinas.js";
 import { registrarAmbitos } from "./ambitos.js";
 import { cargarCatalogos } from "./catalogos.js";
 import type { Config } from "./config.js";
+import {
+  esRutaConfirmacion,
+  registrarConfirmaciones,
+  SIN_CONFIRMACIONES_SUPLANTANDO,
+} from "./confirmaciones.js";
 import { createDb, type Database } from "./db.js";
 import { registrarDescargas } from "./descargas.js";
 import { responderError } from "./errores.js";
@@ -33,7 +38,8 @@ import { crearEntradaMaquina, type OpcionesMaquinas } from "./maquinas.js";
 import { registrarOrdenes, TODAS_LAS_ORDENES } from "./ordenes.js";
 import { registrarCatalogos } from "./rutas-catalogo.js";
 import { registrarMe } from "./rutas-me.js";
-import { RUTA_FICHA, registrarTablero } from "./rutas-tareas.js";
+import { aplicarRetirarPantallazo } from "./rutas-pantallazos.js";
+import { aplicarFicha, aplicarRecolocar, RUTA_FICHA, registrarTablero } from "./rutas-tareas.js";
 import { CUERPO_GRANDE } from "./tablero.js";
 import { type LeerVersion, leerVersionHealthz } from "./version.js";
 
@@ -164,9 +170,14 @@ export async function buildApp(
   // Con el pase de un token: solo lo que su ámbito y su persona permiten, y antes de mirar ninguna tarea.
   registrarAmbitos(app, TODAS_LAS_ORDENES);
   app.addHook("onRequest", async (request, reply) => {
-    // La ficha de prueba es 403 con cualquier suplantación, también en «actuar» sin confirmar.
-    if (request.identidad?.suplantacion && request.routeOptions.url === RUTA_FICHA) {
-      return reply.code(403).send({ error: SIN_FICHA_SUPLANTANDO });
+    // La ficha de prueba y las confirmaciones son 403 con cualquier suplantación, también en «actuar» sin confirmar.
+    if (request.identidad?.suplantacion) {
+      if (request.routeOptions.url === RUTA_FICHA) {
+        return reply.code(403).send({ error: SIN_FICHA_SUPLANTANDO });
+      }
+      if (esRutaConfirmacion(request.routeOptions.url)) {
+        return reply.code(403).send({ error: SIN_CONFIRMACIONES_SUPLANTANDO });
+      }
     }
     return exigirEscrituraPermitida(request, reply);
   });
@@ -184,14 +195,16 @@ export async function buildApp(
   entradaMaquina.registrarRutas();
   await registrarCatalogos(app, baseDatos, catalogos, reloj);
 
-  await registrarTablero({
+  const tablero = {
     app,
     db: baseDatos,
     aplicaciones: config.aplicaciones,
     ahora: reloj,
     leerVersion: leerVersion ?? leerVersionHealthz,
     almacen: almacen ?? (config.almacenDir ? adaptadorAnexosFs(config.almacenDir) : undefined),
-  });
+  };
+  await registrarTablero(tablero);
+  registrarConfirmaciones(tablero, { aplicarRecolocar, aplicarFicha, aplicarRetirarPantallazo });
 
   // Público y sin sesión: no es de la API, así que el acceso de arriba no lo toca.
   registrarDescargas(app, carpetaDescargas);
