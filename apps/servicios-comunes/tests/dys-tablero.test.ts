@@ -218,7 +218,7 @@ describe("cada orden de lectura del tablero, con su ejemplo", () => {
     expect(match, ordenConfirmacion).not.toBeNull();
     const estado = await correr(["confirmacion", "tablero", match?.[1] ?? ""], l);
     expect(estado.codigo, `${estado.out}\n${estado.err}`).toBe(0);
-    expect(estado.out).toContain("Pendiente");
+    expect(estado.out).toContain("pendiente");
   });
 });
 
