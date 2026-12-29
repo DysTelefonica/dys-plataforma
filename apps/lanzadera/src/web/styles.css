@@ -512,6 +512,19 @@ button.nv {
   .tiles {
     grid-template-columns: 1fr;
   }
+  /* Con el selector de tema y la ayuda en la cabecera, se compacta el espacio para caber a 360 px. */
+  .top {
+    padding: 0 6px;
+    gap: 4px;
+  }
+  .top .iconbtn {
+    width: 34px;
+    height: 34px;
+  }
+  .top .cambio {
+    padding: 4px 6px;
+    gap: 6px;
+  }
   /* No caben todos: se quitan los que aún no hacen nada y la bombilla, que repite una entrada del menú. */
   .top > .search,
   .top > .iconbtn:disabled,
