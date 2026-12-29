@@ -976,6 +976,14 @@ describe("derivados con responsable de calidad o seguridad de baja", () => {
 
   const limpiarUsuariosPrueba = async () => {
     await q(
+      sql`DELETE FROM expedientes_legacy.tbexpedientesrespcalidad
+        WHERE idusuario IN (${BAJA_CALIDAD}, ${BAJA_SEGURIDAD}, ${ACTIVA_CALIDAD}, ${ACTIVA_SEGURIDAD})`,
+    );
+    await q(
+      sql`DELETE FROM expedientes_legacy.tbexpedientesrespseguridad
+        WHERE idusuario IN (${BAJA_CALIDAD}, ${BAJA_SEGURIDAD}, ${ACTIVA_CALIDAD}, ${ACTIVA_SEGURIDAD})`,
+    );
+    await q(
       sql`DELETE FROM expedientes_legacy.tbresponsablesporrol
         WHERE idresponsableporrol IN (9451, 9452)`,
     );
