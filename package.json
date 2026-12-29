@@ -11,6 +11,7 @@
     "check:migraciones": "node scripts/check-migraciones.mjs",
     "check:publico": "node scripts/check-publico.mjs",
     "check:react": "node scripts/check-react.mjs",
+    "check:seguridad": "node scripts/check-seguridad.mjs",
     "test:limites": "node --test \"scripts/tests/*.test.mjs\"",
     "check:paquetes": "cd paquetes && biome check ."
   },
