@@ -177,6 +177,8 @@ const envSchema = z.object({
   TOKENS_PERSONAS: tokensPersonasSchema,
   TOKENS_AMBITOS_APAGADOS: tokensAmbitosApagadosSchema,
   ENTORNO_PRUEBAS: z.enum(["0", "1"]).default("0"),
+  /** Por defecto activa en producción fuera de `ENTORNO_PRUEBAS`; con `0` o `1` se fija explícitamente. */
+  COOKIE_SEGURA: z.enum(["0", "1"]).optional(),
   PORT: z.coerce.number().int().min(1).max(65535).default(8000),
   SESION_INACTIVIDAD_MINUTOS: minutos(60),
   SESION_MAXIMO_MINUTOS: minutos(480),
@@ -197,6 +199,8 @@ export type Config = {
   commit: string;
   port: number;
   trustProxy: boolean | number | string[];
+  /** Si la cookie de sesión lleva siempre el atributo `Secure`, incluso sin `TRUST_PROXY` ni HTTPS local. */
+  cookieSegura: boolean;
   entorno: Entorno;
   carpetaClavesPase: string | undefined;
   /** Quién puede tener tokens personales: identificadores de `tbusuariosaplicaciones`. Vacía: la función no existe. */
@@ -234,12 +238,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     .parse(env);
   const serviceEnv =
     parsed.SERVICE_ENV ?? (env.NODE_ENV === "production" ? "pro" : (env.NODE_ENV ?? "dev"));
+  const cookieSegura =
+    parsed.COOKIE_SEGURA !== undefined
+      ? parsed.COOKIE_SEGURA === "1"
+      : env.NODE_ENV === "production" && parsed.ENTORNO_PRUEBAS !== "1";
   return {
     databaseUrl: parsed.DATABASE_URL,
     sessionSecret: parsed.SESSION_SECRET,
     commit: parsed.APP_COMMIT,
     port: parsed.PORT,
     trustProxy: parsed.TRUST_PROXY,
+    cookieSegura,
     plazosSesion: {
       inactividadMs: parsed.SESION_INACTIVIDAD_MINUTOS * 60_000,
       maximoMs: parsed.SESION_MAXIMO_MINUTOS * 60_000,
