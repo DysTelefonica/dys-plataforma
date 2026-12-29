@@ -36,6 +36,11 @@ const envSchema = z
       .string()
       .optional()
       .transform((value) => value?.trim() || undefined),
+    /** Optional root folder for file attachments and contextual help documents. */
+    ANEXOS_FS_RAIZ: z
+      .string()
+      .optional()
+      .transform((value) => value?.trim() || undefined),
   })
   .superRefine((env, ctx) => {
     if (!env.LANZADERA_JWKS && env.NODE_ENV !== "development" && env.NODE_ENV !== "test") {
@@ -56,6 +61,8 @@ export type Config = {
   jwks: { keys: Record<string, unknown>[] } | undefined;
   /** Optional: without it, the server starts normally but impersonation is rejected. */
   databaseUrl: string | undefined;
+  /** Optional: without it, the server starts normally and file-backed endpoints return 503. */
+  raizAnexos: string | undefined;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -67,6 +74,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     despliegue: e.APP_DESPLIEGUE,
     jwks: e.LANZADERA_JWKS,
     databaseUrl: e.DATABASE_URL,
+    raizAnexos: e.ANEXOS_FS_RAIZ,
   };
 }
 

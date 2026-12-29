@@ -170,4 +170,9 @@ export const CASOS: readonly CasoUat[] = [
     titulo: "Captura de ayuda de la pantalla Buscador unificado",
     criterio: "Genera la captura buscador.webp para el catálogo de ayuda.",
   },
+  {
+    id: "CA03",
+    titulo: "Captura de ayuda de la pantalla Ficha de registro",
+    criterio: "Genera la captura ficha.webp para el catálogo de ayuda.",
+  },
 ];

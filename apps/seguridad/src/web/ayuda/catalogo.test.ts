@@ -19,9 +19,9 @@ describe("catálogo de ayuda de Seguridad", () => {
   });
 
   it.each(["administrador", "miembro"] as const)(
-    "%s tiene ayuda contextual en inicio, /buscador y /ayuda",
+    "%s tiene ayuda contextual en inicio, /buscador, /registros/:idTipo/:id y /ayuda",
     (rol) => {
-      for (const ruta of ["/", "/buscador", "/ayuda"]) {
+      for (const ruta of ["/", "/buscador", "/registros/13/1", "/ayuda"]) {
         const contextuales = articulosContextuales(ARTICULOS_SEGURIDAD, ruta, rol);
         expect(contextuales.length, `sin artículos en ${ruta} para ${rol}`).toBeGreaterThan(0);
       }
@@ -69,6 +69,11 @@ describe("catálogo de ayuda de Seguridad", () => {
       rol: "administrador",
     }).map((a) => a.id);
     expect(porAtajo).toContain("referencia-centro-ayuda");
+
+    const porFicha = buscarArticulosAyuda(ARTICULOS_SEGURIDAD, "cifrado", {
+      rol: "miembro",
+    }).map((a) => a.id);
+    expect(porFicha).toContain("ficha-registro-y-adjuntos");
   });
 
   it("declara capturas web válidas bajo ayuda-capturas/*.webp", () => {
@@ -96,6 +101,7 @@ describe("catálogo de ayuda de Seguridad", () => {
   it("etiquetaPantallaSeguridad devuelve nombres legibles para las rutas", () => {
     expect(etiquetaPantallaSeguridad("/")).toBe("Inicio");
     expect(etiquetaPantallaSeguridad("/buscador")).toBe("Buscador unificado");
+    expect(etiquetaPantallaSeguridad("/registros/13/1")).toBe("Ficha de registro");
     expect(etiquetaPantallaSeguridad("/ayuda")).toBe("Centro de Ayuda");
     expect(etiquetaPantallaSeguridad("/otra")).toBe("Seguridad");
   });

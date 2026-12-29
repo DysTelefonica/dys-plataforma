@@ -1072,3 +1072,310 @@ a.tarjeta:hover {
     max-height: none;
   }
 }
+
+.enlace-descarga-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  color: var(--pri);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.enlace-descarga-inline:hover {
+  text-decoration: underline;
+}
+
+a.item-relacion-btn {
+  text-decoration: none;
+}
+
+/* Ficha completa de registro (Opción A: contexto a la izquierda, datos a la derecha) */
+.ficha-pagina {
+  display: grid;
+  gap: 16px;
+}
+
+.ficha-migas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ficha-miga-enlace {
+  color: var(--pri);
+  text-decoration: none;
+}
+
+.ficha-miga-enlace:hover {
+  text-decoration: underline;
+}
+
+.ficha-cabecera {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: var(--sh);
+}
+
+.ficha-cabecera-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ficha-insignias {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pill-lectura {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--line-alta);
+  border-radius: 999px;
+  background: var(--bg-alt);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ficha-cabecera h1 {
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+.ficha-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.ficha-meta dt {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+
+.ficha-meta dd {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.ficha-meta-juridicas {
+  grid-column: span 2;
+}
+
+.pill-juridica.activa {
+  border-color: var(--blu-b);
+  background: var(--blu-t);
+  color: var(--blu);
+}
+
+.pill-juridica.inactiva {
+  border-color: var(--line);
+  background: var(--bg-alt);
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.ficha-columnas {
+  display: grid;
+  grid-template-columns: 350px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.ficha-lateral {
+  display: grid;
+  gap: 14px;
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+}
+
+.ficha-principal {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ficha-bloque {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: var(--sh);
+}
+
+.ficha-bloque h2 {
+  font-size: 15px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ficha-campos-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px 16px;
+  margin: 0;
+}
+
+.ficha-campo {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.ficha-campo dt {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+
+.ficha-campo dd {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.ficha-lista {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ficha-adjunto-item,
+.ficha-ayuda-item {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.ficha-adjunto-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ficha-adjunto-nombre {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ficha-adjunto-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ficha-codigo-archivo {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--bg-alt);
+  color: var(--muted);
+}
+
+.ficha-adjunto-acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.ficha-relacion-card {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.ficha-relacion-card:hover {
+  border-color: var(--pri);
+  background: var(--bg-alt);
+}
+
+.ficha-relacion-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ficha-relacion-asunto {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ficha-relacion-card:hover .ficha-relacion-asunto {
+  color: var(--pri);
+  text-decoration: underline;
+}
+
+.ficha-relacion-direccion {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  .ficha-columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ficha-lateral {
+    position: static;
+    max-height: none;
+  }
+  .ficha-meta-juridicas {
+    grid-column: span 1;
+  }
+}

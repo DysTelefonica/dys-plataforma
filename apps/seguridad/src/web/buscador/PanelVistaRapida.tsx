@@ -1,4 +1,6 @@
+import { Link } from "react-router";
 import type { ResumenRegistro } from "../../shared/buscador";
+import { urlDescargaAdjunto } from "../api";
 import { Icon } from "../Icon";
 import { etiquetasJuridicas, formatearFecha } from "./formato";
 
@@ -7,16 +9,9 @@ type Props = {
   cargando: boolean;
   error: string | undefined;
   onCerrar: () => void;
-  onAbrirRelacionado: (idTipo: number, idRegistro: number) => void;
 };
 
-export function PanelVistaRapida({
-  resumen,
-  cargando,
-  error,
-  onCerrar,
-  onAbrirRelacionado,
-}: Props) {
+export function PanelVistaRapida({ resumen, cargando, error, onCerrar }: Props) {
   return (
     <aside className="vista-rapida" aria-label="Vista rápida del registro">
       <div className="vista-rapida-cabecera">
@@ -133,11 +128,26 @@ export function PanelVistaRapida({
                       <span className="item-meta">
                         {formatearFecha(adj.fecha)}
                         {adj.encriptado && <span className="pill-aviso">Cifrado</span>}
+                        {resumen.almacenDisponible && (
+                          <a
+                            href={urlDescargaAdjunto(resumen.idTipo, resumen.id, adj.id)}
+                            download
+                            className="enlace-descarga-inline"
+                            aria-label={`Descargar ${adj.nombre}`}
+                          >
+                            <Icon nombre="download" tam="sm" />
+                            <span>Descargar</span>
+                          </a>
+                        )}
                       </span>
                     </li>
                   ))}
                 </ul>
-                <p className="nota-proxima">Descarga en T5.4.</p>
+                {!resumen.almacenDisponible && (
+                  <p className="nota-proxima">
+                    El almacén de documentos no está disponible temporalmente.
+                  </p>
+                )}
               </>
             )}
           </section>
@@ -150,17 +160,16 @@ export function PanelVistaRapida({
               <ul className="lista-simple">
                 {resumen.relaciones.map((rel) => (
                   <li key={rel.idRelacion}>
-                    <button
-                      type="button"
+                    <Link
+                      to={`/registros/${rel.idTipo}/${rel.idRegistro}`}
                       className="item-relacion-btn"
-                      onClick={() => onAbrirRelacionado(rel.idTipo, rel.idRegistro)}
                     >
                       <span className="insignia-tipo">{rel.tipoAlias}</span>
                       <span className="rel-asunto">
                         #{rel.idRegistro} · {rel.asunto ?? "Sin asunto"}
                       </span>
                       <span className="item-meta">{formatearFecha(rel.fecha)}</span>
-                    </button>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -168,9 +177,12 @@ export function PanelVistaRapida({
           </section>
 
           <div className="vista-rapida-pie">
-            <button type="button" className="btn btn-compacto" disabled aria-disabled="true">
-              Ver ficha completa (próximamente en T5.4)
-            </button>
+            <Link
+              to={`/registros/${resumen.idTipo}/${resumen.id}`}
+              className="btn pri btn-compacto"
+            >
+              Abrir ficha completa
+            </Link>
           </div>
         </div>
       ) : null}

@@ -10,6 +10,7 @@ WORKDIR /app
 # que dependa: pnpm los necesita para resolver el lockfile congelado.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/seguridad/package.json apps/seguridad/
+COPY paquetes/almacen-ficheros/package.json paquetes/almacen-ficheros/
 COPY paquetes/excel/package.json paquetes/excel/
 COPY paquetes/registro/package.json paquetes/registro/
 COPY paquetes/identidad/package.json paquetes/identidad/
@@ -18,6 +19,7 @@ COPY paquetes/pruebas-pg/package.json paquetes/pruebas-pg/
 
 FROM base AS build
 RUN pnpm install --frozen-lockfile --filter seguridad-web...
+COPY paquetes/almacen-ficheros paquetes/almacen-ficheros
 COPY paquetes/excel paquetes/excel
 COPY paquetes/registro paquetes/registro
 COPY paquetes/identidad paquetes/identidad
@@ -42,6 +44,8 @@ COPY --from=prod-deps /app/apps/seguridad/node_modules ./node_modules
 # Node lee su `"type": "module"` para cargar `dist/`.
 COPY apps/seguridad/package.json ./
 # Los enlaces del workspace (node_modules/@dys/*) apuntan a /app/paquetes/<paquete>.
+COPY --from=build /app/paquetes/almacen-ficheros/package.json /app/paquetes/almacen-ficheros/package.json
+COPY --from=build /app/paquetes/almacen-ficheros/dist /app/paquetes/almacen-ficheros/dist
 COPY --from=build /app/paquetes/registro/package.json /app/paquetes/registro/package.json
 COPY --from=build /app/paquetes/registro/dist /app/paquetes/registro/dist
 # `@dys/excel` (exceljs) y `@dys/identidad` (jose, zod) tienen dependencias propias: llevan también su node_modules.

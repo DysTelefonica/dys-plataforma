@@ -18,6 +18,10 @@ const PaginaBuscador = lazy(() =>
   import("./PaginaBuscador").then((modulo) => ({ default: modulo.PaginaBuscador })),
 );
 
+const PaginaFicha = lazy(() =>
+  import("./PaginaFicha").then((modulo) => ({ default: modulo.PaginaFicha })),
+);
+
 export function App() {
   const { pathname } = useLocation();
   const { data: me, error, refetch } = useQuery({ queryKey: ["me"], queryFn: fetchMe });
@@ -40,6 +44,7 @@ export function App() {
               <Suspense fallback={<p role="status">Cargando pantalla…</p>}>
                 <Routes>
                   <Route path="/buscador" element={<PaginaBuscador />} />
+                  <Route path="/registros/:idTipo/:id" element={<PaginaFicha />} />
                   <Route path="/ayuda" element={<PaginaAyuda me={me} />} />
                   <Route path="*" element={<Inicio me={me} />} />
                 </Routes>

@@ -76,6 +76,7 @@ describe("static allowlist of the 21 certified record types", () => {
       expect(def?.notas).toBe(semilla.nombrecamponotas);
       expect(def?.fecha).toBe(semilla.nombrecampofecha);
       expect(def?.subtipo).toBe(semilla.nombrecamposubtiporegistro);
+      expect(def?.nombreFormulario).toBe(semilla.nombreformulario);
     }
   });
 

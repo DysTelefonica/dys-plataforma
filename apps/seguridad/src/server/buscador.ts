@@ -1,3 +1,4 @@
+import type { PuertoAlmacenAnexos } from "@dys/almacen-ficheros";
 import type { FastifyInstance } from "fastify";
 import { type Kysely, type RawBuilder, type SqlBool, sql } from "kysely";
 import type { ZodError } from "zod";
@@ -301,7 +302,11 @@ function mapearFila(f: FilaDb): FilaRegistro {
   };
 }
 
-export function registrarBuscador(app: FastifyInstance, db?: Kysely<Database>): void {
+export function registrarBuscador(
+  app: FastifyInstance,
+  db?: Kysely<Database>,
+  almacen?: PuertoAlmacenAnexos,
+): void {
   app.get("/api/tipos", async (_request, reply): Promise<RespuestaTipos> => {
     if (!db) return reply.code(503).send({ error: SIN_BD });
 
@@ -569,6 +574,7 @@ export function registrarBuscador(app: FastifyInstance, db?: Kysely<Database>): 
         campos,
         adjuntos,
         relaciones,
+        almacenDisponible: almacen !== undefined,
       };
     },
   );

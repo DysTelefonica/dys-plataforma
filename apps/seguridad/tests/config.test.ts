@@ -37,6 +37,14 @@ it("APP_DESPLIEGUE se recorta y vacío queda sin definir", () => {
   ).toBe("2026-12-29T12:00:00Z");
 });
 
+it("ANEXOS_FS_RAIZ is optional, trimmed, and undefined when blank", () => {
+  expect(loadConfig({ NODE_ENV: "test" }).raizAnexos).toBeUndefined();
+  expect(loadConfig({ NODE_ENV: "test", ANEXOS_FS_RAIZ: "   " }).raizAnexos).toBeUndefined();
+  expect(loadConfig({ NODE_ENV: "test", ANEXOS_FS_RAIZ: " /mnt/anexos " }).raizAnexos).toBe(
+    "/mnt/anexos",
+  );
+});
+
 describe("con claves que no valen", () => {
   it("no arranca, tampoco en desarrollo, y no escribe la clave en el error", async () => {
     const { privateKey, jwks } = await crearClaves();

@@ -341,7 +341,6 @@ export function PaginaBuscador() {
             cargando={resumenQuery.isFetching}
             error={resumenQuery.error ? mensajeError(resumenQuery.error) : undefined}
             onCerrar={() => setSeleccion(null)}
-            onAbrirRelacionado={(idTipo, idRegistro) => setSeleccion({ idTipo, id: idRegistro })}
           />
         )}
       </div>
