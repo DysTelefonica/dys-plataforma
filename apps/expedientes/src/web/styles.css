@@ -2203,6 +2203,21 @@ tr.flag th[scope="row"] {
   font-weight: 600;
   cursor: pointer;
 }
+.fe-resp-rol {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.fe-resp-multi-txt {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
 .fe-anual-alta {
   display: grid;
   grid-template-columns: 96px repeat(4, minmax(0, 1fr)) auto;
@@ -2667,6 +2682,7 @@ tr.flag th[scope="row"] {
 .ge .btn.dng:not(.pri):hover:not(:disabled) {
   border-color: var(--red);
   background: var(--red-t);
+  color: var(--red);
 }
 .ge-msg {
   display: flex;
@@ -3202,7 +3218,7 @@ tr.flag th[scope="row"] {
   white-space: nowrap;
 }
 .bt-lnk:hover:not(:disabled) {
-  color: #084298;
+  color: var(--pri-hover);
 }
 .bt-lnk:disabled {
   color: var(--muted);

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { createReadStream, createWriteStream } from "node:fs";
-import { lstat, mkdir, readdir, rename, stat, unlink } from "node:fs/promises";
+import { constants, createWriteStream } from "node:fs";
+import { lstat, mkdir, open, readdir, rename, stat, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { type Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -11,6 +11,11 @@ import {
   type RecepcionAlmacenAnexos,
   tramosDeClave,
 } from "./puerto.js";
+
+/** Nombre de un temporal propio: al guardar no se admite, porque `limpiarTemporales` lo borraría. */
+const TEMPORAL = /^\.[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.tmp$/;
+/** Nombres de dispositivo de Windows, con o sin extensión y con espacios antes del punto, como los trata Windows. */
+const RESERVADO = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9]) *(?:\..*)?$/i;
 
 const codigo = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
 
@@ -40,11 +45,20 @@ async function siExiste<T>(mirada: Promise<T>): Promise<T | null> {
  *   Sí crea `ANEXOS/<id>` (como `fso.CreateFolder` del Access, `ExpedienteOperaciones.cls:1568`).
  * - Sin `sobrescribir`, comprueba que no exista justo antes de renombrar; no usa enlaces duros porque SMB no
  *   siempre los admite. Quien llama serializa las altas del mismo expediente (bloqueo de su fila).
- * - No pasa por enlaces: si un tramo de la clave lo es, «clave-invalida». La raíz sí puede serlo.
+ * - No pasa por enlaces: si un tramo de la clave lo es, «clave-invalida». La raíz sí puede serlo. Al leer, abre el
+ *   fichero sin seguir un enlace en el último tramo y saca el tamaño del mismo fichero abierto.
+ * - Al guardar rechaza con «clave-invalida» los nombres que Windows reserva (CON, NUL, COM1…) y el nombre de un
+ *   temporal propio, que `limpiarTemporales` borraría. Leer, mirar y borrar siguen admitiendo lo que ya hubiera.
  */
 export function adaptadorAnexosFs(raiz: string): PuertoAlmacenAnexos {
-  async function ruta(clave: string): Promise<string> {
+  async function ruta(clave: string, paraGuardar = false): Promise<string> {
     const tramos = tramosDeClave(clave);
+    if (
+      paraGuardar &&
+      (TEMPORAL.test(tramos.at(-1) ?? "") || tramos.some((t) => RESERVADO.test(t)))
+    ) {
+      throw new ErrorAlmacenAnexos("clave-invalida", "El nombre del anexo no se puede guardar.");
+    }
     const info = await stat(raiz).catch(() => null);
     if (!info?.isDirectory()) {
       throw new ErrorAlmacenAnexos(
@@ -72,7 +86,7 @@ export function adaptadorAnexosFs(raiz: string): PuertoAlmacenAnexos {
     contenido: Readable,
     { sobrescribir = false, maxBytes, sinDatosMs }: OpcionesGuardar = {},
   ): Promise<RecepcionAlmacenAnexos> {
-    const destino = await ruta(clave);
+    const destino = await ruta(clave, true);
     if (!sobrescribir && (await esFichero(destino))) {
       throw new ErrorAlmacenAnexos("ya-existe", "Ya hay un anexo con esa clave.");
     }
@@ -148,9 +162,26 @@ export function adaptadorAnexosFs(raiz: string): PuertoAlmacenAnexos {
 
     async leer(clave: string): Promise<{ flujo: Readable; bytes: number }> {
       const destino = await ruta(clave);
-      const info = await mirar(destino);
-      if (!info?.isFile()) throw new ErrorAlmacenAnexos("no-existe", "El anexo no existe.");
-      return { flujo: createReadStream(destino), bytes: info.size };
+      const noExiste = () => new ErrorAlmacenAnexos("no-existe", "El anexo no existe.");
+      // Sin seguir un enlace en el último tramo (donde exista `O_NOFOLLOW`): si se cambió tras mirar la ruta, falla.
+      const fichero = await siExiste(
+        open(destino, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0)),
+      ).catch((error: unknown) => {
+        throw codigo((error as Error).cause) === "ELOOP"
+          ? new ErrorAlmacenAnexos("clave-invalida", "La clave del anexo pasa por un enlace.")
+          : error;
+      });
+      if (!fichero) throw noExiste();
+      try {
+        // El tamaño sale del fichero abierto: tamaño y contenido son del mismo fichero.
+        const info = await siExiste(fichero.stat());
+        if (!info?.isFile()) throw noExiste();
+        // El flujo cierra el fichero al terminar, fallar o destruirse.
+        return { flujo: fichero.createReadStream(), bytes: info.size };
+      } catch (error) {
+        await fichero.close().catch(() => undefined);
+        throw error;
+      }
     },
 
     async borrar(clave: string): Promise<void> {
@@ -180,7 +211,6 @@ export function adaptadorAnexosFs(raiz: string): PuertoAlmacenAnexos {
   };
 }
 
-const TEMPORAL = /^\.[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.tmp$/;
 const UN_DIA_MS = 24 * 60 * 60 * 1000;
 
 /**
@@ -200,7 +230,9 @@ export async function limpiarTemporales(
         if (entrada.isDirectory()) await recorrer(ruta);
         else if (entrada.isFile() && TEMPORAL.test(entrada.name)) {
           try {
-            if (ahora.getTime() - (await stat(ruta)).mtimeMs <= UN_DIA_MS) continue;
+            // `lstat`: no sigue enlaces, y solo se borra un fichero normal.
+            const info = await lstat(ruta);
+            if (!info.isFile() || ahora.getTime() - info.mtimeMs <= UN_DIA_MS) continue;
             await unlink(ruta);
             total.borrados++;
           } catch (error) {

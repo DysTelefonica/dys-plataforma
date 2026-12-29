@@ -335,7 +335,12 @@ describe("permisos y suplantación", () => {
     const alfa = await rel(ALFA, null);
     const antes = await estado();
     for (const [method, u, payload] of casos(alfa)) {
-      const res = await app.inject({ method, url: u, payload: payload as object });
+      const res = await app.inject({
+        method,
+        url: u,
+        headers: { "sec-fetch-site": "same-origin" },
+        payload: payload as object,
+      });
       expect(res.statusCode, method).toBe(401);
     }
     await sinCambios(antes);
@@ -502,8 +507,18 @@ describe("GET /api/suministradores: catálogo de empresas", () => {
     expect((await app.inject({ method: "GET", url: "/api/suministradores" })).statusCode).toBe(401);
   });
 
-  it("lo ve cualquier perfil, también Consulta", async () => {
-    const { empresas } = await catalogo("?q=alfa", await sesionDe(app, CONSULTA));
+  it("un perfil Consulta recibe 403 y una persona tramitadora recibe 200", async () => {
+    const consulta = await app.inject({
+      method: "GET",
+      url: "/api/suministradores?q=alfa",
+      headers: await sesionDe(app, CONSULTA),
+    });
+    expect(consulta.statusCode, consulta.body).toBe(403);
+    expect(consulta.json()).toEqual({
+      error: "Solo las personas tramitadoras pueden consultar las entidades.",
+    });
+
+    const { empresas } = await catalogo("?q=alfa");
     expect(empresas.map((e) => e.id)).toEqual([ALFA]);
   });
 

@@ -17,7 +17,7 @@ export const ADMIN2 = "administradora02@ejemplo.invalid";
 
 type Opciones = Pick<
   AppOptions,
-  "ahora" | "trustProxy" | "plugins" | "webRoot" | "lanzadera" | "logger"
+  "ahora" | "trustProxy" | "plugins" | "webRoot" | "lanzadera" | "logger" | "limitesOperacion"
 >;
 
 /** App sobre la BD de la prueba, con los usuarios sintéticos en su estado inicial. */
@@ -35,13 +35,21 @@ export async function limpiarEstado(db: Kysely<Database>): Promise<void> {
 }
 
 export function login(app: FastifyInstance, email: string, password = PASSWORD_PRUEBAS) {
-  return app.inject({ method: "POST", url: "/api/auth/login", payload: { email, password } });
+  return app.inject({
+    method: "POST",
+    url: "/api/auth/login",
+    headers: { "sec-fetch-site": "same-origin" },
+    payload: { email, password },
+  });
 }
 
-/** Inicia sesión y devuelve la cabecera Cookie lista para reutilizar. */
-export async function sesionDe(app: FastifyInstance, email: string): Promise<{ cookie: string }> {
+/** Inicia sesión y devuelve las cabeceras (Cookie y origen) listas para reutilizar. */
+export async function sesionDe(
+  app: FastifyInstance,
+  email: string,
+): Promise<{ cookie: string; "sec-fetch-site": string }> {
   const res = await login(app, email);
   const c = res.cookies[0];
   if (res.statusCode !== 204 || !c) throw new Error(`login falló: ${res.statusCode}`);
-  return { cookie: `${c.name}=${c.value}` };
+  return { cookie: `${c.name}=${c.value}`, "sec-fetch-site": "same-origin" };
 }

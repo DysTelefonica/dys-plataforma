@@ -14,6 +14,7 @@ export function registrarMe(
     if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
     const s = identidad.suplantacion;
     return {
+      id: identidad.usuarioId,
       name: identidad.nombre,
       adminGeneral: identidad.adminGeneral,
       permisosPorAplicacion: identidad.permisosPorAplicacion,

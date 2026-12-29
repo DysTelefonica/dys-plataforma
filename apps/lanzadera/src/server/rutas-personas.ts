@@ -437,9 +437,14 @@ export function registrarPersonas(
       .where("id", "=", parametros.data.id)
       .executeTakeFirst();
     if (!persona) return reply.code(404).send({ error: "La persona no existe." });
+    if (persona.id === identidad.actorId) {
+      return reply.code(403).send({
+        error: "El enlace propio se crea con la orden enlace-admin en la propia máquina.",
+      });
+    }
     const estado = await personaLegacyDe(db, persona.email);
     // Con un enlace se fija la contraseña: sería una forma de entrar como otra persona administradora.
-    if (estado?.esAdministrador && persona.id !== identidad.actorId) {
+    if (estado?.esAdministrador) {
       return reply.code(403).send({ error: OTRA_ADMINISTRADORA });
     }
     if (!estado?.activa) {

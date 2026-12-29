@@ -89,8 +89,8 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Login.tsx": "7cdd4d1c9780",
-      "src/server/auth.ts": "8e5833d61abf",
-      "src/server/sesiones.ts": "279be63b140e",
+      "src/server/auth.ts": "171721e200e5",
+      "src/server/sesiones.ts": "9cd14faa7495",
     },
   },
   {
@@ -174,16 +174,16 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Si una tarjeta dice «Sin lectura», pulse «Reintentar» para volver a leer solo esa aplicación. Si dice «No disponible», «Reintentar» vuelve a pedir todos los números de ejemplo.",
     ],
     contenido: [
-      "Cada tarjeta enseña los asuntos pendientes de una aplicación y, si los hay, cuántos son urgentes. «Al día» indica que no hay pendientes. Salen primero las tarjetas con más urgentes leídos de verdad; una tarjeta que falla o aún se lee conserva su sitio.",
+      "Cada tarjeta enseña los asuntos pendientes de una aplicación y, si los hay, cuántos son urgentes. «Al día» indica que no hay pendientes. Algunos números son los de todo el departamento y otros son los suyos: la frase que acompaña al número de cada tarjeta dice cuál es. Salen primero las tarjetas con más urgentes leídos de verdad; una tarjeta que falla o aún se lee conserva su sitio.",
       "La frase «Hay … pendientes en … aplicaciones con datos reales, … urgentes» suma solo lo que se ha leído de verdad. Las tarjetas marcadas «Ejemplo» son de demostración y no suman. Si ninguna se ha podido leer, en su lugar aparece «No se han podido leer los datos reales.», nunca un cero. Si usted no tiene ninguna aplicación con datos reales, no hay frase.",
       "Si una aplicación no contesta, su tarjeta dice «No se ha podido leer el número» sin poner otro en su lugar. Si otra sí se ha leído, la frase añade «Sin contar …» con el nombre de la que falta. La aplicación se puede abrir igualmente. El número no se actualiza solo: se lee al abrir «Inicio» y al pulsar «Reintentar». Una tarjeta sin enlace es de una aplicación que todavía no se abre desde la Lanzadera.",
       "Si falla el resumen de ejemplo, un aviso con su propio «Reintentar» lo indica. En un entorno de pruebas, una franja avisa de que las tarjetas «Ejemplo» no son datos reales.",
     ],
     revisado: {
       "src/web/Home.tsx": "cd66d77bc56a",
-      "src/web/lecturas.ts": "d061f737e538",
+      "src/web/lecturas.ts": "b425fd7a4d5f",
       "src/web/resumen.ts": "171a9c6605a0",
-      "src/shared/resumen.ts": "ec7cb1b5bba0",
+      "src/shared/resumen.ts": "652029495d12",
     },
   },
   {
@@ -327,7 +327,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     revisado: {
       "src/web/SesionCaducada.tsx": "c11b132c1d9b",
       "src/web/sesion-caducada.ts": "fafc136d1f61",
-      "src/server/sesiones.ts": "279be63b140e",
+      "src/server/sesiones.ts": "9cd14faa7495",
     },
   },
   {
@@ -345,11 +345,11 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     contenido: [
       "Con el campo vacío salen todas las personas, también las desactivadas, marcadas «Desactivada». La columna «Rol» dice «Administrador global» o «Persona usuaria», y el cargo si lo tiene. Bajo el campo, un mensaje dice cuántas se han encontrado.",
-      "No todos los botones salen en todas las filas. «Permisos» solo en personas activas que no son administradoras globales. «Enlace de acceso», en personas activas que no son administradoras globales y en su propia fila. «Ver como» está desactivado en las administradoras globales, con el texto «No disponible: es administrador global». En una persona desactivada el botón aparece, pero al usarlo se rechaza con «Esa persona no está activa.».",
+      "No todos los botones salen en todas las filas. «Permisos» solo en personas activas que no son administradoras globales. «Enlace de acceso», en personas activas que no son administradoras globales. «Ver como» está desactivado en las administradoras globales, con el texto «No disponible: es administrador global». En una persona desactivada el botón aparece, pero al usarlo se rechaza con «Esa persona no está activa.».",
       "Para dar de alta a alguien, pulse «Registrar a una persona». Si no se puede cargar la lista, la pantalla lo dice: recargue la página.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "4aec8833b48a",
+      "src/web/Personas.tsx": "474dbdd4c3d8",
       "src/web/buscar.ts": "fc1c2f60da47",
     },
   },
@@ -374,7 +374,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para salir sin guardar, pulse «Cancelar» o Escape. Si no se puede registrar, el diálogo dice el motivo; si no lo conoce, dice «No se ha podido registrar a la persona»: inténtelo de nuevo.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "4aec8833b48a",
+      "src/web/Personas.tsx": "474dbdd4c3d8",
       "src/web/editar.ts": "fbdfb38c5be4",
       "src/shared/personas.ts": "fc07807c1eb5",
     },
@@ -411,7 +411,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Si otra persona ha cambiado los datos mientras usted editaba, el formulario muestra los nuevos y un aviso: revise y vuelva a guardar. Los cambios quedan registrados con su usuario.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "4aec8833b48a",
+      "src/web/Personas.tsx": "474dbdd4c3d8",
       "src/web/editar.ts": "fbdfb38c5be4",
       "src/web/ficha.ts": "3f688420aefc",
     },
@@ -443,8 +443,8 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "El botón «Permisos» no sale en las personas administradoras globales, que ven todas las aplicaciones, ni en las desactivadas. Si otra persona cambió los permisos mientras usted editaba, las casillas se actualizan a lo guardado: revise y guarde de nuevo.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "4aec8833b48a",
-      "src/server/rutas-personas.ts": "2082cfae4b94",
+      "src/web/Personas.tsx": "474dbdd4c3d8",
+      "src/server/rutas-personas.ts": "d0c08cb83553",
       "src/server/permisos-personas.ts": "2fe1810c3aee",
     },
   },
@@ -465,10 +465,10 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     contenido: [
       "El enlace sirve una sola vez y es válido 24 horas. Al crear uno nuevo se cancela cualquier otro que la persona tuviera sin usar, y por correo se envían como mucho tres por hora y cuenta.",
       "Creado a mano, la dirección se muestra solo esta vez: si la pierde, cree otra. Enviado por correo, la dirección no se muestra. «Enviar enlace por correo» solo existe donde la instalación lo tiene activado, y no se ofrece para personas administradoras globales.",
-      "A una persona administradora global solo se le ofrece el enlace de su propia cuenta. En un entorno de pruebas no se envían correos: el diálogo lo dice y puede crear el enlace y mostrarlo en pantalla. La persona lo usa en «Elija su contraseña».",
+      "Para las personas administradoras globales no se crean enlaces desde la web: deben usar la orden de administración en el servidor. En un entorno de pruebas no se envían correos: el diálogo lo dice y puede crear el enlace y mostrarlo en pantalla. La persona lo usa en «Elija su contraseña».",
     ],
     revisado: {
-      "src/web/Personas.tsx": "4aec8833b48a",
+      "src/web/Personas.tsx": "474dbdd4c3d8",
       "src/server/enlaces.ts": "c290bf98fdcc",
       "src/server/enlace-correo.ts": "9f8f76173048",
     },
@@ -503,7 +503,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Durante la sesión no se cambia ninguna contraseña. La franja tiene dos pestañas: «Vista de …» y «Historial de suplantaciones». La ayuda de esta pantalla, mientras tanto, es la de la persona vista. Toda sesión, con su motivo, queda en el historial.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "4aec8833b48a",
+      "src/web/Personas.tsx": "474dbdd4c3d8",
       "src/web/Banner.tsx": "fd53d111880f",
       "src/web/DialogoSalida.tsx": "0e162e5d3469",
       "src/web/FormularioMotivo.tsx": "d55eb716980a",

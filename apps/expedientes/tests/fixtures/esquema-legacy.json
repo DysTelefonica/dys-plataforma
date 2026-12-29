@@ -1502,6 +1502,53 @@
       }
     ]
   },
+  "tbexpedientesrespcalidad": {
+    "columnas": [
+      {
+        "nombre": "idexpedienterespcalidad",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idusuario",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "esprincipal",
+        "tipo": "smallint",
+        "nulo": false,
+        "defecto": "0",
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idexpedienterespcalidad"],
+    "clavesForaneas": [
+      {
+        "nombre": "tbexpedientesrespcalidad_idexpediente_fkey",
+        "definicion": "FOREIGN KEY (idexpediente) REFERENCES expedientes_legacy.tbexpedientes(idexpediente) ON DELETE CASCADE"
+      },
+      {
+        "nombre": "tbexpedientesrespcalidad_idusuario_fkey",
+        "definicion": "FOREIGN KEY (idusuario) REFERENCES lanzadera_legacy.tbusuariosaplicaciones(id)"
+      }
+    ]
+  },
   "tbexpedientesresponsables": {
     "columnas": [
       {
@@ -1558,6 +1605,53 @@
       {
         "nombre": "fk_tbexpedientestbexpedientesresponsables",
         "definicion": "FOREIGN KEY (idexpediente) REFERENCES expedientes_legacy.tbexpedientes(idexpediente) ON UPDATE CASCADE ON DELETE CASCADE"
+      }
+    ]
+  },
+  "tbexpedientesrespseguridad": {
+    "columnas": [
+      {
+        "nombre": "idexpedienterespseguridad",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": true,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "idusuario",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": false,
+        "noOdbc": false
+      },
+      {
+        "nombre": "esprincipal",
+        "tipo": "smallint",
+        "nulo": false,
+        "defecto": "0",
+        "identidad": false,
+        "noOdbc": false
+      }
+    ],
+    "clavePrimaria": ["idexpedienterespseguridad"],
+    "clavesForaneas": [
+      {
+        "nombre": "tbexpedientesrespseguridad_idexpediente_fkey",
+        "definicion": "FOREIGN KEY (idexpediente) REFERENCES expedientes_legacy.tbexpedientes(idexpediente) ON DELETE CASCADE"
+      },
+      {
+        "nombre": "tbexpedientesrespseguridad_idusuario_fkey",
+        "definicion": "FOREIGN KEY (idusuario) REFERENCES lanzadera_legacy.tbusuariosaplicaciones(id)"
       }
     ]
   },

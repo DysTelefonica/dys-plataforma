@@ -13,7 +13,7 @@ import { filtrosExpedientesSchema } from "../shared/expedientes.js";
 import type { Database } from "./db.js";
 import { DESDE_BANDEJA, dia, errorDeConsulta, filtrarYOrdenar, plegar } from "./expedientes.js";
 import { hoyEnMadrid } from "./fechas.js";
-import { NOMBRE_CALIDAD, NOMBRE_SEGURIDAD, nombreVisible, PERSONAS } from "./nombres-personas.js";
+import { CADENA_CALIDAD, CADENA_SEGURIDAD, nombreVisible, PERSONAS } from "./nombres-personas.js";
 
 type Columna = ColumnaXlsx & { expr: RawBuilder<unknown> };
 
@@ -167,11 +167,11 @@ const COLUMNAS: Columna[] = [
   { cabecera: "Observaciones", expr: e("observaciones"), tipo: "texto", ancho: 40 },
   { cabecera: "Se Ejecuta en Defensa", expr: e("ambito"), tipo: "texto", ancho: 14 },
   { cabecera: "NPedido", expr: e("npedido"), tipo: "texto", ancho: 14 },
-  { cabecera: "Calidad", expr: NOMBRE_CALIDAD, tipo: "texto", ancho: 24 },
+  { cabecera: "Calidad", expr: CADENA_CALIDAD, tipo: "texto", ancho: 24 },
   {
     cabecera: "Seguridad",
     // Como el legacy: sin responsable de seguridad (vacío o 0), «N/A».
-    expr: sql`coalesce(${NOMBRE_SEGURIDAD}, 'N/A')`,
+    expr: sql`coalesce(${CADENA_SEGURIDAD}, 'N/A')`,
     tipo: "texto",
     ancho: 24,
   },

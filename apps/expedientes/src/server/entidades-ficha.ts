@@ -12,6 +12,7 @@ import {
   altaLugarSchema,
   altaPecalSchema,
   altaRacSchema,
+  altaRespCalidadSeguridadSchema,
   altaResponsableSchema,
   anioNumerico,
   anioParametroSchema,
@@ -19,11 +20,13 @@ import {
   editarResponsableSchema,
   MENSAJES_ENTIDADES_FICHA,
   type OpcionesEntidadesFicha,
+  promoverRespPrincipalSchema,
 } from "../shared/entidades-ficha.js";
 import { idExpedienteSchema } from "../shared/ficha.js";
 import { esTramitador } from "../shared/perfil.js";
 import type { Database } from "./db.js";
 import { errorDeConsulta } from "./expedientes.js";
+import { nombreVisible, PERSONAS } from "./nombres-personas.js";
 import { type PuertoAvisoCambioE2E, usuarioDeAviso } from "./notificar-e2e.js";
 import { registrarUltimoCambio } from "./ultimo-cambio.js";
 
@@ -42,8 +45,9 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
 
 class Rechazo extends Error {
   constructor(
-    readonly estado: 404 | 409,
+    readonly estado: 400 | 404 | 409,
     mensaje: string,
+    readonly extra?: Record<string, unknown>,
   ) {
     super(mensaje);
   }
@@ -58,6 +62,7 @@ const identidadDe = (request: FastifyRequest) => {
 
 const paramsExpSchema = z.object({ id: idExpedienteSchema });
 const paramsRelSchema = z.object({ id: idExpedienteSchema, idRel: idExpedienteSchema });
+const paramsRegistroSchema = z.object({ id: idExpedienteSchema, registroId: idExpedienteSchema });
 const paramsAnioSchema = z.object({ id: idExpedienteSchema, anio: anioParametroSchema });
 
 const siNo = (valor: boolean): "Sí" | "No" => (valor ? "Sí" : "No");
@@ -66,6 +71,86 @@ async function bloquear(trx: Trx, id: number): Promise<void> {
   const { rows } = await sql`SELECT 1 FROM expedientes_legacy.tbexpedientes
     WHERE idexpediente = ${id} FOR UPDATE`.execute(trx);
   if (rows.length === 0) throw new Rechazo(404, "Expediente no encontrado.");
+}
+
+async function bloquearNoKey(trx: Trx, id: number): Promise<void> {
+  const { rows } = await sql`SELECT 1 FROM expedientes_legacy.tbexpedientes
+    WHERE idexpediente = ${id} FOR NO KEY UPDATE`.execute(trx);
+  if (rows.length === 0) throw new Rechazo(404, "Expediente no encontrado.");
+}
+
+export type TipoRespMulti = "calidad" | "seguridad";
+
+const CONFIG_RESP_MULTI = {
+  calidad: {
+    tabla: "expedientes_legacy.tbexpedientesrespcalidad",
+    pk: "idexpedienterespcalidad",
+    colLegacy: "idresponsablecalidad",
+    etiqueta: "calidad",
+  },
+  seguridad: {
+    tabla: "expedientes_legacy.tbexpedientesrespseguridad",
+    pk: "idexpedienterespseguridad",
+    colLegacy: "idresponsableseguridad",
+    etiqueta: "seguridad",
+  },
+} as const;
+
+async function recalcularCabeceraResp(trx: Trx, id: number, tipo: TipoRespMulti): Promise<void> {
+  const cfg = CONFIG_RESP_MULTI[tipo];
+  const { rows } = await sql<{ idusuario: number }>`
+    SELECT idusuario FROM ${sql.table(cfg.tabla)}
+    WHERE idexpediente = ${id}
+    ORDER BY (esprincipal = -1) DESC, ${sql.id(cfg.pk)} ASC
+    LIMIT 1`.execute(trx);
+  const idPrincipal = rows[0]?.idusuario ?? null;
+  await sql`UPDATE expedientes_legacy.tbexpedientes
+    SET ${sql.id(cfg.colLegacy)} = ${idPrincipal}
+    WHERE idexpediente = ${id}`.execute(trx);
+}
+
+async function nombreDeUsuario(trx: Trx, idUsuario: number): Promise<string> {
+  const { rows } = await sql<{ nombre: string | null }>`
+    SELECT ${nombreVisible("v.id", "u")} AS nombre
+    FROM (SELECT ${idUsuario}::int AS id) v
+    LEFT JOIN ${PERSONAS} u ON u.id = v.id`.execute(trx);
+  return rows[0]?.nombre ?? `(usuario ${idUsuario} no encontrado)`;
+}
+
+/**
+ * Mantiene `tbexpedientesrespcalidad` / `tbexpedientesrespseguridad` sincronizada cuando se guarda la
+ * cabecera desde `alta.ts` o `registrar.ts`. Solo inserta si el usuario existe en `lanzadera_legacy.tbusuariosaplicaciones`.
+ */
+export async function sincronizarRespDesdeCabecera(
+  trx: Trx,
+  idExpediente: number,
+  tipo: TipoRespMulti,
+  idUsuario: number | null,
+): Promise<void> {
+  const cfg = CONFIG_RESP_MULTI[tipo];
+  if (idUsuario === null || idUsuario <= 0) {
+    await sql`DELETE FROM ${sql.table(cfg.tabla)}
+      WHERE idexpediente = ${idExpediente}`.execute(trx);
+    return;
+  }
+  const existeUsuario = await sql`SELECT 1 FROM lanzadera_legacy.tbusuariosaplicaciones
+    WHERE id = ${idUsuario}`.execute(trx);
+  if (existeUsuario.rows.length === 0) return;
+
+  const existente = await sql<{ id: number }>`
+    SELECT ${sql.id(cfg.pk)} AS id FROM ${sql.table(cfg.tabla)}
+    WHERE idexpediente = ${idExpediente} AND idusuario = ${idUsuario}`.execute(trx);
+  if (existente.rows.length > 0) {
+    await sql`UPDATE ${sql.table(cfg.tabla)}
+      SET esprincipal = CASE WHEN idusuario = ${idUsuario} THEN -1 ELSE 0 END
+      WHERE idexpediente = ${idExpediente}`.execute(trx);
+  } else {
+    await sql`UPDATE ${sql.table(cfg.tabla)}
+      SET esprincipal = 0
+      WHERE idexpediente = ${idExpediente} AND esprincipal <> 0`.execute(trx);
+    await sql`INSERT INTO ${sql.table(cfg.tabla)} (idexpediente, idusuario, esprincipal)
+      VALUES (${idExpediente}, ${idUsuario}, -1)`.execute(trx);
+  }
 }
 
 /**
@@ -150,7 +235,9 @@ export function registrarEntidadesFicha(
     try {
       cambiado = await db.transaction().execute(operacion);
     } catch (error) {
-      if (error instanceof Rechazo) return reply.code(error.estado).send({ error: error.message });
+      if (error instanceof Rechazo) {
+        return reply.code(error.estado).send({ error: error.message, ...error.extra });
+      }
       throw error;
     }
     if (cambiado) await trasConfirmar(request, id, notificarE2E);
@@ -585,4 +672,212 @@ export function registrarEntidadesFicha(
       });
     },
   );
+
+  // 8. Responsables múltiples de Calidad y Seguridad (paridad con Access 2026-013, reglas S7–S11).
+  for (const tipo of ["calidad", "seguridad"] as const) {
+    const cfg = CONFIG_RESP_MULTI[tipo];
+
+    app.post<{ Params: { id: string } }>(
+      `/api/expedientes/:id/entidades/${tipo}`,
+      async (request, reply) => {
+        if (soloTramitadores(request, reply)) return reply;
+        const params = paramsExpSchema.safeParse(request.params);
+        if (!params.success) return reply.code(400).send({ error: errorDeConsulta(params.error) });
+        const cuerpo = altaRespCalidadSeguridadSchema.safeParse(request.body);
+        if (!cuerpo.success) return reply.code(400).send({ error: errorDeConsulta(cuerpo.error) });
+        const { id } = params.data;
+        const { idUsuario, esPrincipal, confirmarCambioPrincipal } = cuerpo.data;
+
+        let creado: { id: number; idUsuario: number; esPrincipal: boolean };
+        try {
+          creado = await db.transaction().execute(async (trx) => {
+            await bloquearNoKey(trx, id);
+            const existeUsuario = await sql`
+              SELECT 1 FROM lanzadera_legacy.tbusuariosaplicaciones
+              WHERE id = ${idUsuario}`.execute(trx);
+            if (existeUsuario.rows.length === 0) {
+              throw new Rechazo(
+                409,
+                `El usuario indicado como responsable de ${cfg.etiqueta} no existe en la lista de usuarios.`,
+              );
+            }
+
+            const { rows: existentes } = await sql<{
+              id: number;
+              idusuario: number;
+              esprincipal: number;
+            }>`
+              SELECT ${sql.id(cfg.pk)} AS id, idusuario, esprincipal
+              FROM ${sql.table(cfg.tabla)}
+              WHERE idexpediente = ${id}
+              ORDER BY ${sql.id(cfg.pk)} ASC`.execute(trx);
+
+            if (existentes.some((r) => r.idusuario === idUsuario)) {
+              throw new Rechazo(
+                409,
+                `Ese usuario ya es responsable de ${cfg.etiqueta} de este expediente.`,
+              );
+            }
+
+            let esPrincipalEfectivo: -1 | 0;
+            if (existentes.length === 0) {
+              // S7: el primero siempre es principal (-1), ignorando `esPrincipal`.
+              esPrincipalEfectivo = -1;
+            } else {
+              // S8: a partir del segundo, `esPrincipal` es obligatorio.
+              if (esPrincipal === undefined) {
+                throw new Rechazo(
+                  400,
+                  `Hay que indicar si el nuevo responsable de ${cfg.etiqueta} es principal o no.`,
+                );
+              }
+              if (esPrincipal) {
+                const principalActual = existentes.find((r) => r.esprincipal === -1);
+                if (principalActual) {
+                  // S9: cambiar el principal exige confirmación explícita.
+                  if (confirmarCambioPrincipal !== true) {
+                    const nombrePrincipalActual = await nombreDeUsuario(
+                      trx,
+                      principalActual.idusuario,
+                    );
+                    throw new Rechazo(
+                      409,
+                      `Ya hay un responsable principal: ${nombrePrincipalActual}. ¿Quieres que este pase a ser el principal?`,
+                      { requiereConfirmacion: true, nombrePrincipalActual },
+                    );
+                  }
+                  await sql`UPDATE ${sql.table(cfg.tabla)}
+                    SET esprincipal = 0
+                    WHERE idexpediente = ${id} AND esprincipal <> 0`.execute(trx);
+                }
+                esPrincipalEfectivo = -1;
+              } else {
+                esPrincipalEfectivo = 0;
+              }
+            }
+
+            const { rows: insertado } = await sql<{ id: number }>`
+              INSERT INTO ${sql.table(cfg.tabla)} (idexpediente, idusuario, esprincipal)
+              VALUES (${id}, ${idUsuario}, ${esPrincipalEfectivo})
+              RETURNING ${sql.id(cfg.pk)} AS id`.execute(trx);
+            // S10: recalcular columna legacy en la misma transacción.
+            await recalcularCabeceraResp(trx, id, tipo);
+            return {
+              id: (insertado[0] as { id: number }).id,
+              idUsuario,
+              esPrincipal: esPrincipalEfectivo === -1,
+            };
+          });
+        } catch (error) {
+          if (error instanceof Rechazo) {
+            return reply.code(error.estado).send({ error: error.message, ...error.extra });
+          }
+          throw error;
+        }
+        await trasConfirmar(request, id, true);
+        return reply.code(201).send(creado);
+      },
+    );
+
+    app.patch<{ Params: { id: string; registroId: string } }>(
+      `/api/expedientes/:id/entidades/${tipo}/:registroId/principal`,
+      async (request, reply) => {
+        if (soloTramitadores(request, reply)) return reply;
+        const params = paramsRegistroSchema.safeParse(request.params);
+        if (!params.success) return reply.code(400).send({ error: errorDeConsulta(params.error) });
+        const cuerpo = promoverRespPrincipalSchema.safeParse(request.body);
+        if (!cuerpo.success) return reply.code(400).send({ error: errorDeConsulta(cuerpo.error) });
+        const { id, registroId } = params.data;
+        const confirmarCambioPrincipal = cuerpo.data?.confirmarCambioPrincipal === true;
+
+        return escribir(request, reply, id, true, async (trx) => {
+          await bloquearNoKey(trx, id);
+          const { rows: existentes } = await sql<{
+            id: number;
+            idusuario: number;
+            esprincipal: number;
+          }>`
+            SELECT ${sql.id(cfg.pk)} AS id, idusuario, esprincipal
+            FROM ${sql.table(cfg.tabla)}
+            WHERE idexpediente = ${id}
+            ORDER BY ${sql.id(cfg.pk)} ASC`.execute(trx);
+
+          const objetivo = existentes.find((r) => r.id === registroId);
+          if (!objetivo) {
+            throw new Rechazo(404, MENSAJES_ENTIDADES_FICHA.responsableNoEncontrado);
+          }
+          if (objetivo.esprincipal === -1) {
+            await recalcularCabeceraResp(trx, id, tipo);
+            return false;
+          }
+
+          const principalActual = existentes.find(
+            (r) => r.esprincipal === -1 && r.id !== registroId,
+          );
+          if (principalActual && !confirmarCambioPrincipal) {
+            const nombrePrincipalActual = await nombreDeUsuario(trx, principalActual.idusuario);
+            throw new Rechazo(
+              409,
+              `Ya hay un responsable principal: ${nombrePrincipalActual}. ¿Quieres que este pase a ser el principal?`,
+              { requiereConfirmacion: true, nombrePrincipalActual },
+            );
+          }
+
+          await sql`UPDATE ${sql.table(cfg.tabla)}
+            SET esprincipal = 0
+            WHERE idexpediente = ${id} AND ${sql.id(cfg.pk)} <> ${registroId} AND esprincipal <> 0`.execute(
+            trx,
+          );
+          await sql`UPDATE ${sql.table(cfg.tabla)}
+            SET esprincipal = -1
+            WHERE ${sql.id(cfg.pk)} = ${registroId} AND idexpediente = ${id}`.execute(trx);
+          await recalcularCabeceraResp(trx, id, tipo);
+          return true;
+        });
+      },
+    );
+
+    app.delete<{ Params: { id: string; registroId: string } }>(
+      `/api/expedientes/:id/entidades/${tipo}/:registroId`,
+      async (request, reply) => {
+        if (soloTramitadores(request, reply)) return reply;
+        const params = paramsRegistroSchema.safeParse(request.params);
+        if (!params.success) return reply.code(400).send({ error: errorDeConsulta(params.error) });
+        const { id, registroId } = params.data;
+
+        return escribir(request, reply, id, true, async (trx) => {
+          await bloquearNoKey(trx, id);
+          const { rows: objetivoRows } = await sql<{ id: number; esprincipal: number }>`
+            SELECT ${sql.id(cfg.pk)} AS id, esprincipal
+            FROM ${sql.table(cfg.tabla)}
+            WHERE ${sql.id(cfg.pk)} = ${registroId} AND idexpediente = ${id}`.execute(trx);
+          const objetivo = objetivoRows[0];
+          if (!objetivo) {
+            throw new Rechazo(404, MENSAJES_ENTIDADES_FICHA.responsableNoEncontrado);
+          }
+
+          await sql`DELETE FROM ${sql.table(cfg.tabla)}
+            WHERE ${sql.id(cfg.pk)} = ${registroId} AND idexpediente = ${id}`.execute(trx);
+
+          // S11: al borrar el principal, promociona la fila restante de menor PK.
+          if (objetivo.esprincipal === -1) {
+            const { rows: siguientes } = await sql<{ id: number }>`
+              SELECT ${sql.id(cfg.pk)} AS id FROM ${sql.table(cfg.tabla)}
+              WHERE idexpediente = ${id}
+              ORDER BY ${sql.id(cfg.pk)} ASC
+              LIMIT 1`.execute(trx);
+            const siguiente = siguientes[0];
+            if (siguiente) {
+              await sql`UPDATE ${sql.table(cfg.tabla)}
+                SET esprincipal = -1
+                WHERE ${sql.id(cfg.pk)} = ${siguiente.id}`.execute(trx);
+            }
+          }
+          // S10: recalcular columna legacy (NULL si no queda ninguno).
+          await recalcularCabeceraResp(trx, id, tipo);
+          return true;
+        });
+      },
+    );
+  }
 }

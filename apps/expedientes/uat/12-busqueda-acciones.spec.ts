@@ -1,6 +1,15 @@
 import type { Page } from "@playwright/test";
 import ExcelJS from "exceljs";
-import { abrirBusqueda, expect, foto, iniciarSesion, test, titulo } from "./ayudas";
+import {
+  abrirBusqueda,
+  abrirFicha,
+  expect,
+  foto,
+  iniciarSesion,
+  test,
+  titulo,
+  valorCampo,
+} from "./ayudas";
 
 const lista = (page: Page, id: "am" | "lo" | "ba") => page.locator(`.bq-lc-${id}`);
 const barra = (page: Page, id: "am" | "lo" | "ba") => lista(page, id).getByRole("toolbar");
@@ -271,4 +280,52 @@ test(titulo("BU30"), async ({ page }) => {
   await expect(alerta).toContainText("Usuaria Hps 01");
   await expect(filaId(page, "am", 140)).toBeVisible();
   await foto(page, "BU30", "rechaza-eliminar-expediente-en-uso");
+});
+
+test(titulo("U70"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+
+  await filaId(page, "am", 100).click();
+  await barra(page, "am").getByRole("button", { name: "Cambiar Tipo" }).click();
+  const dialogo = page.getByRole("dialog");
+  await expect(dialogo.getByLabel("Tipo actual")).toHaveValue("Expediente individual");
+  await dialogo.getByLabel("Tipo", { exact: true }).selectOption("acuerdo-marco");
+  await expect(dialogo.getByLabel("ID padre")).toBeDisabled();
+  await foto(page, "U70", "dialogo-convertir-a-am");
+
+  await dialogo.getByRole("button", { name: "Registrar" }).click();
+  await expect(dialogo).toHaveCount(0);
+  await expect(page.locator(".ct-ok")).toHaveText("Tipo cambiado: ahora es un Acuerdo Marco.");
+  await expect(filaId(page, "am", 100)).toBeVisible();
+  await foto(page, "U70", "convertido-a-am");
+
+  await abrirFicha(page, 100);
+  await expect(valorCampo(page, "Tipo")).toHaveText("Acuerdo Marco");
+  await foto(page, "U70", "ficha-acuerdo-marco");
+});
+
+test(titulo("U71"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+
+  await filaId(page, "lo", 16).click();
+  await barra(page, "lo").getByRole("button", { name: "Cambiar Tipo" }).click();
+  const dialogo = page.getByRole("dialog");
+  await expect(dialogo.getByLabel("Tipo actual")).toHaveValue("Lote");
+  await dialogo.getByLabel("Tipo", { exact: true }).selectOption("independiente");
+  await expect(dialogo.getByLabel("ID padre")).toBeDisabled();
+  await foto(page, "U71", "dialogo-convertir-a-independiente");
+
+  await dialogo.getByRole("button", { name: "Registrar" }).click();
+  await expect(dialogo).toHaveCount(0);
+  await expect(page.locator(".ct-ok")).toHaveText(
+    "Tipo cambiado: ahora es un Expediente individual.",
+  );
+  await expect(filaId(page, "am", 16)).toBeVisible();
+  await foto(page, "U71", "convertido-a-independiente");
+
+  await abrirFicha(page, 16);
+  await expect(valorCampo(page, "Tipo")).toHaveText("Expediente individual");
+  await foto(page, "U71", "ficha-expediente-individual");
 });

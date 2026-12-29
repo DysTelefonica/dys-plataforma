@@ -60,7 +60,7 @@ async function peticionEnCurso(): Promise<{ respuesta: Promise<Response> }> {
   await bloqueo.query("LOCK TABLE expedientes.usuarios IN ACCESS EXCLUSIVE MODE");
   const respuesta = fetch(`${origen}/api/auth/login`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", origin: origen },
     body: JSON.stringify({ email: "nadie@ejemplo.invalid", password: "da-igual" }),
   });
   respuesta.catch(() => {}); // si el proceso muere antes de responder, lo comprueba cada prueba

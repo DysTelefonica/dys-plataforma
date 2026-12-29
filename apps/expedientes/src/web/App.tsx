@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Route, Routes } from "react-router";
 import { AltaExpediente } from "./AltaExpediente";
 import { AvisoSesion, SinEntrar } from "./AvisoSesion";
@@ -17,6 +17,10 @@ import { InformeTarea } from "./InformeTarea";
 import { Layout } from "./Layout";
 import { Login } from "./Login";
 import { Personas } from "./Personas";
+
+const PaginaAyuda = lazy(() =>
+  import("./PaginaAyuda").then((modulo) => ({ default: modulo.PaginaAyuda })),
+);
 
 export function App() {
   const me = useQuery({ queryKey: ["me"], queryFn: fetchMe, retry: false, staleTime: 60_000 });
@@ -56,6 +60,14 @@ export function App() {
         <Route path="/expedientes/tecnico" element={<BusquedaTecnica me={datos} />} />
         <Route path="/expedientes/nuevo" element={<AltaExpediente me={datos} />} />
         <Route path="/expedientes/:id" element={<Expediente />} />
+        <Route
+          path="/ayuda"
+          element={
+            <Suspense fallback={<p role="status">Cargando ayuda…</p>}>
+              <PaginaAyuda me={datos} />
+            </Suspense>
+          }
+        />
         <Route path="*" element={<Home me={datos} />} />
       </Routes>
       {porLanzadera && <AvisoSesion usuario={datos.usuario} caducada={caducada} />}

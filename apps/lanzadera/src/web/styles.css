@@ -10,19 +10,19 @@
   width: 100%;
   height: 36px;
   border-radius: 8px;
-  border: 1px solid #3a5288;
-  background: #10295a;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: var(--pri-hover);
   color: #fff;
   padding: 0 34px 0 36px;
 }
 .search input::placeholder {
-  color: #c3d0ea;
+  color: #fff;
 }
 .search .ic {
   position: absolute;
   left: 10px;
   top: 10px;
-  color: #c3d0ea;
+  color: #fff;
 }
 .kb {
   position: absolute;
@@ -33,9 +33,9 @@
   line-height: 18px;
   min-width: 20px;
   text-align: center;
-  border: 1px solid #5d7fc4;
+  border: 1px solid rgba(255, 255, 255, 0.6);
   border-radius: 4px;
-  color: #dbe6fb;
+  color: #fff;
   padding: 0 4px;
 }
 .search input:focus + .kb {
@@ -525,11 +525,11 @@ button.nv {
 }
 /* Suplantación («Ver como» / «Actuar como») */
 .shell {
-  min-height: calc(100vh - 59px - var(--bh));
+  min-height: calc(100vh - 56px - var(--bh));
 }
 .side {
   top: var(--bh);
-  height: calc(100vh - 59px - var(--bh));
+  height: calc(100vh - 56px - var(--bh));
 }
 @media (max-width: 900px) {
   .shell {
@@ -551,8 +551,8 @@ button.nv {
   background: #f6f8fc;
 }
 .top .iconbtn.wb {
-  border: 1px dashed #8fa5cf;
-  color: #c3d0ea;
+  border: 1px dashed rgba(255, 255, 255, 0.7);
+  color: #fff;
 }
 .top .iconbtn.wb:hover {
   background: transparent;
@@ -715,7 +715,15 @@ button.nv {
 @media (min-width: 1280px) {
   .acciones {
     flex-wrap: nowrap;
-    gap: 6px;
+    gap: 4px;
+  }
+  /* Telefónica Sans es más ancha: con el icono pequeño y más cerca del texto, los cuatro botones caben también a 1280. */
+  .acciones .btn {
+    gap: 4px;
+  }
+  .acciones .btn .ic {
+    width: 16px;
+    height: 16px;
   }
 }
 @media (max-width: 900px) {
@@ -734,7 +742,7 @@ button.nv {
 }
 @media (min-width: 1280px) {
   .tbl td[data-l="Persona"] {
-    min-width: 17.5rem;
+    min-width: 18rem;
   }
 }
 /* En pantalla estrecha, la persona y su rol usan todo el ancho de la fila. */

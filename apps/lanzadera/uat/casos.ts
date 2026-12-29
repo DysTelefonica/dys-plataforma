@@ -352,9 +352,9 @@ export const CASOS: readonly Caso[] = [
   },
   {
     id: "UAT-75",
-    titulo: "Quien no puede abrir Expedientes no lo pregunta",
+    titulo: "Quien no puede abrir una aplicación no la pregunta",
     criterio:
-      "DADA una persona sin acceso a Expedientes o sin aplicaciones, CUANDO abre el inicio, ENTONCES el navegador no hace ninguna petición a Expedientes y el inicio sale completo, solo con tarjetas de ejemplo y sin totales.",
+      "DADA una persona sin acceso a Expedientes, a No Conformidades o a ninguna de las dos, CUANDO abre el inicio, ENTONCES el navegador solo pregunta a la que puede abrir, no hace ninguna petición a la otra ni a ninguna si no tiene ninguna, y el inicio sale completo, con tarjetas de ejemplo para el resto y totales solo de lo leído.",
   },
   {
     id: "UAT-76",
@@ -366,7 +366,7 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-77",
     titulo: "Los datos reales al ver como otra persona",
     criterio:
-      "DADA una administradora que ve la Lanzadera como otra persona, CUANDO mira el inicio, ENTONCES se pregunta a las aplicaciones de la persona vista, no a las de la administradora: a Expedientes si esa persona lo abre y a ninguna si no; y al salir vuelve a leer las suyas.",
+      "DADA una administradora que ve la Lanzadera como otra persona, CUANDO mira el inicio, ENTONCES se pregunta a las aplicaciones de la persona vista, no a las de la administradora: a Expedientes y a No Conformidades si esa persona las abre, con los números de esa persona, y a ninguna si no; y al salir vuelve a leer las suyas.",
   },
   {
     id: "UAT-78",
@@ -530,5 +530,17 @@ export const CASOS: readonly Caso[] = [
     titulo: "Los tokens en pantalla estrecha, a 390 y 1280 píxeles",
     criterio:
       "DADAS la lista, la pantalla de crear y el token creado, CUANDO se abren a 390 y a 1280 píxeles, ENTONCES se ven completas y sin desplazamiento horizontal, se manejan con el teclado, el foco pasa al título al cambiar de vista y quedan las capturas para revisarlas.",
+  },
+  {
+    id: "UAT-95",
+    titulo: "Dos aplicaciones con datos reales, una de ellas falla o tarda",
+    criterio:
+      "DADA una persona que abre Expedientes y No Conformidades, CUANDO una de las dos contesta con un error, con otra forma de respuesta o no contesta en 3 segundos, ENTONCES la otra enseña su número sin esperarla, la frase suma solo la que se ha leído y dice «Sin contar» la que falla, la que falla no enseña ningún número y ofrece «Reintentar», y al reintentar solo se vuelve a preguntar a esa; quedan las capturas del inicio y del menú a 1280 y 390 píxeles.",
+  },
+  {
+    id: "UAT-96",
+    titulo: "El número de No Conformidades es de cada persona y nadie ve el de otra",
+    criterio:
+      "DADAS dos personas con dos números distintos en No Conformidades (una de Calidad y un técnico), CUANDO cada una abre el inicio, ENTONCES ve el suyo con la frase que envía la aplicación; y CUANDO una administradora empieza o termina «Ver como», pasa de «Ver como» a «Actuar como», caduca la sesión y entra otra persona, o la página guardada vuelve con «Atrás» tras entrar otra persona, ENTONCES nunca se ve en pantalla el número de la otra: mientras la aplicación no contesta no hay número, cada cambio vuelve a preguntar y, si la persona del navegador ya no es la de la página, la página se recarga; quedan las capturas del inicio y del menú de cada una a 1280 y 390 píxeles.",
   },
 ];

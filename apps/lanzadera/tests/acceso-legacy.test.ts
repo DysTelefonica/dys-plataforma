@@ -319,6 +319,16 @@ describe("S5: entrar en la Lanzadera", () => {
     "una sesión abierta deja de valer en la siguiente petición (%s), con la respuesta de «sin sesión»",
     async (_campo, cambio) => {
       const headers = await sesionDe(app, LUCIA);
+      const otra = await sesionDe(app, LUCIA);
+      const activa = await sesionDe(app, MARTA);
+      const ajenas = await conBd((db) =>
+        db
+          .selectFrom("sesiones as s")
+          .innerJoin("usuarios as u", "u.id", "s.usuario_id")
+          .select("s.id")
+          .where("u.email", "!=", LUCIA)
+          .execute(),
+      );
       expect((await get(headers, "/api/me")).statusCode).toBe(200);
       await ponerPersona(LUCIA, cambio);
       const sin = await app.inject({ method: "GET", url: "/api/me" });
@@ -328,6 +338,11 @@ describe("S5: entrar en la Lanzadera", () => {
         expect(res.json()).toEqual(SIN_SESION);
         expect(res.json()).toEqual(sin.json());
       }
+      expect(await sesiones()).toEqual(ajenas);
+      await ponerPersona(LUCIA, { activado: -1, fechabaja: null, fechabloqueo: null });
+      expect((await get(headers, "/api/me")).statusCode).toBe(401);
+      expect((await get(otra, "/api/me")).statusCode).toBe(401);
+      expect((await get(activa, "/api/me")).statusCode).toBe(200);
     },
   );
 });
@@ -390,6 +405,7 @@ describe("S6: /api/me", () => {
     await ponerPersona(MARTA, { activado: 0 });
     expect((await get(headers, "/api/me")).statusCode).toBe(401);
     expect(await ultima()).toMatchObject({ finalizada_por: "revocada" });
+    expect(await sesiones()).toEqual([]);
   });
 
   it("no se puede ver como una persona de baja", async () => {

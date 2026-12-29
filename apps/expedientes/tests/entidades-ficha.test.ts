@@ -856,8 +856,9 @@ describe("Responsables: paridad con el legacy (modResponsablesEdit, EliminarResp
       const rel = await sembrar(EXP, ADMIN1_ID.lanzadera, ["No", "Sí", "No"]);
       const antes = await huella();
       const tecnico = await sesionDe(app, CONSULTA);
-      for (const cabeceras of [{}, tecnico]) {
-        const esperado = Object.keys(cabeceras).length === 0 ? 401 : 403;
+      const origen = { "sec-fetch-site": "same-origin" };
+      for (const cabeceras of [origen, tecnico]) {
+        const esperado = cabeceras === origen ? 401 : 403;
         expect(
           (await post(ruta(EXP), { idUsuario: ADMIN2_ID.lanzadera }, cabeceras)).statusCode,
         ).toBe(esperado);

@@ -47,13 +47,22 @@ const porRol = async (
   db: QueryExecutorProvider,
   rol: "Calidad" | "Seguridad",
   actual: number | null,
+  soloActivos = false,
 ): Promise<OpcionCombo[]> =>
   (
-    await sql<OpcionCombo>`SELECT o.id, ${nombreVisible("o.id", "p")} AS nombre
-      FROM (SELECT u.id FROM ${USUARIOS_ELEGIBLES} u WHERE u.id IN ${IDS_CON_ROL(rol)}
-            UNION SELECT ${actual}::int WHERE ${actual}::int <> 0) o
-      LEFT JOIN ${PERSONAS} p ON p.id = o.id
-      ORDER BY lower(p.nombre), o.id`.execute(db)
+    await (soloActivos
+      ? sql<OpcionCombo>`SELECT o.id, ${nombreVisible("o.id", "p")} AS nombre
+          FROM (SELECT u.id FROM ${USUARIOS_ELEGIBLES} u
+                WHERE u.id IN ${IDS_CON_ROL(rol)}
+                   OR (u.id = ${actual}::int AND ${actual}::int <> 0)) o
+          LEFT JOIN ${PERSONAS} p ON p.id = o.id
+          ORDER BY lower(p.nombre), o.id`
+      : sql<OpcionCombo>`SELECT o.id, ${nombreVisible("o.id", "p")} AS nombre
+          FROM (SELECT u.id FROM ${USUARIOS_ELEGIBLES} u WHERE u.id IN ${IDS_CON_ROL(rol)}
+                UNION SELECT ${actual}::int WHERE ${actual}::int <> 0) o
+          LEFT JOIN ${PERSONAS} p ON p.id = o.id
+          ORDER BY lower(p.nombre), o.id`
+    ).execute(db)
   ).rows;
 
 export type Combos = Pick<
@@ -61,11 +70,17 @@ export type Combos = Pick<
   "grados" | "organos" | "ejercitos" | "oficinas" | "calidad" | "seguridad"
 >;
 
-/** Las listas de los seis combos; `actual` son los responsables que ya tiene el expediente. */
+/**
+ * Las listas de los seis combos; `actual` son los responsables que ya tiene el expediente (o el
+ * padre en un alta derivada). Con `soloActivos` (alta), `actual` solo se añade si sigue activo
+ * (`USUARIOS_ELEGIBLES`); en edición se conserva aunque esté de baja para no perderlo al guardar.
+ */
 export async function cargarCombos(
   db: QueryExecutorProvider,
   actual: { calidad: number | null; seguridad: number | null },
+  opciones: { soloActivos?: boolean } = {},
 ): Promise<Combos> {
+  const soloActivos = opciones.soloActivos ?? false;
   return {
     grados: await catalogo(
       db,
@@ -81,8 +96,8 @@ export async function cargarCombos(
     ),
     ejercitos: await catalogo(db, "tbejercitos", "idejercito", "ejercito"),
     oficinas: await catalogo(db, "tboficinasprograma", "idoficinaprograma", "oficinaprograma"),
-    calidad: await porRol(db, "Calidad", actual.calidad),
-    seguridad: await porRol(db, "Seguridad", actual.seguridad),
+    calidad: await porRol(db, "Calidad", actual.calidad, soloActivos),
+    seguridad: await porRol(db, "Seguridad", actual.seguridad, soloActivos),
   };
 }
 

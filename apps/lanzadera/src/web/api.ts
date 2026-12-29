@@ -108,7 +108,12 @@ export async function fetchResumenReal(
   ruta: string,
   plazoMs = PLAZO_RESUMEN_REAL_MS,
 ): Promise<ResumenReal> {
-  const res = await enviar(ruta, { ...DE_FONDO, signal: AbortSignal.timeout(plazoMs) });
+  // Sin memoria del navegador: el número puede ser de cada persona, y nunca debe verlo otra.
+  const res = await enviar(ruta, {
+    ...DE_FONDO,
+    cache: "no-store",
+    signal: AbortSignal.timeout(plazoMs),
+  });
   return resumenRealSchema.parse(await res.json());
 }
 

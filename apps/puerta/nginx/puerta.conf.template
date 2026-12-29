@@ -101,15 +101,16 @@ map $bearer $trae_token {
 }
 
 # Lo que la Lanzadera pide sola, sin que nadie abra una aplicación: no es entrar. Con «1» (el menú, a servicios comunes)
-# no se anota ni la entrada ni el «sin acceso». Con «entrada» (los totales de Expedientes para la portada) no se anota la
-# entrada ni se alarga la sesión, pero los rechazos sí constan. Sobre la dirección original (`$request_uri` la conserva
-# en una redirección interna), sin normalizar y sin consulta. Va con `~` y anclas porque en un `map` la comparación
-# literal no distingue mayúsculas: `/desarrollo/api/ME` también valdría.
+# no se anota ni la entrada ni el «sin acceso». Con «entrada» (los totales de Expedientes y de No Conformidades para la
+# portada) no se anota la entrada ni se alarga la sesión, pero los rechazos sí constan. Sobre la dirección original
+# (`$request_uri` la conserva en una redirección interna), sin normalizar y sin consulta. Va con `~` y anclas porque en
+# un `map` la comparación literal no distingue mayúsculas: `/desarrollo/api/ME` también valdría.
 map "$request_method $request_uri" $sin_anotar {
   default "";
   "~^GET /desarrollo/api/me$" 1;
   "~^GET /desarrollo/api/catalogos$" 1;
   "~^GET /expedientes/api/resumen$" entrada;
+  "~^GET /nc/api/resumen$" entrada;
 }
 
 map "$request_method $ruta" $es_salud {
@@ -195,6 +196,24 @@ server {
     return 404;
   }
 
+  # La tipografía corporativa, de la carpeta que monta la instalación. Antes de lo reservado; solo estos dos nombres.
+  location = /-/letra/telefonica-sans-400.woff2 {
+    set $letra telefonica-sans-400.woff2;
+    include /etc/nginx/puerta/letra.conf;
+  }
+
+  location = /-/letra/telefonica-sans-500.woff2 {
+    set $letra telefonica-sans-500.woff2;
+    include /etc/nginx/puerta/letra.conf;
+  }
+
+  location @letra_sin_instalar {
+    set $motivo letra_sin_instalar;
+    add_header Cache-Control no-store always;
+    include /etc/nginx/puerta/seguridad-cabeceras.conf;
+    return 404;
+  }
+
   location ^~ /-/ {
     set $motivo ruta_reservada;
     return 404;
@@ -258,7 +277,6 @@ server {
   location @entrar {
     set $motivo sin_sesion;
     default_type "application/json; charset=utf-8";
-    add_header Cache-Control no-store always;
     if ($es_navegacion) {
       return 302 /?volver=$request_uri;
     }
@@ -268,7 +286,6 @@ server {
   location @prohibido {
     set $motivo sin_acceso;
     default_type "application/json; charset=utf-8";
-    add_header Cache-Control no-store always;
     if ($es_navegacion) {
       rewrite ^ /-/sin-acceso last;
     }
@@ -278,14 +295,12 @@ server {
   location = /-/sin-acceso {
     internal;
     default_type "text/html; charset=utf-8";
-    add_header Cache-Control no-store always;
     return 403 '<!doctype html><html lang="es"><title>Sin acceso</title><h1>No tiene acceso a esta aplicación</h1><p><a href="/">Volver a la Lanzadera</a></p></html>';
   }
 
   location @sin_respuesta {
     set $motivo lanzadera_caida;
     default_type "application/json; charset=utf-8";
-    add_header Cache-Control no-store always;
     return 503 '{"error":"La Lanzadera no responde. Inténtelo de nuevo en unos minutos."}';
   }
 }

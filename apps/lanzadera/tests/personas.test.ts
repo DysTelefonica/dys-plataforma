@@ -439,14 +439,17 @@ describe("S2 · enlace de un solo uso", () => {
     expect(JSON.stringify(filas)).not.toContain(sha(token));
   });
 
-  it("no se puede crear para otra persona administradora, pero sí para una misma", async () => {
+  it("los enlaces de personas administradoras se crean con enlace-admin", async () => {
     const { cookie } = await sesionDe(app, MARTA);
     const antes = await foto();
     const res = await enlace(cookie, await idDe(IVAN));
     expect(res.statusCode).toBe(403);
     expect(res.json().error).toContain("otra persona administradora");
     expect(await foto()).toEqual(antes);
-    expect((await enlace(cookie, await idDe(MARTA))).statusCode).toBe(201);
+    const propio = await enlace(cookie, await idDe(MARTA));
+    expect(propio.statusCode).toBe(403);
+    expect(propio.json().error).toContain("enlace-admin");
+    expect(await foto()).toEqual(antes);
   });
 
   it.each(["same-site", "cross-site", "none"])(

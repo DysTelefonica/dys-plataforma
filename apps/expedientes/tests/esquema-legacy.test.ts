@@ -44,7 +44,9 @@ const TABLAS_0007 = ["tbe2ecola", "tbe2eenlaces", "tbultimocambio"];
 const TABLAS_0008 = ["tbconfmostrarestado"];
 // Réplica completada por 0018 (TbExpedientesAnexos).
 const TABLAS_0018 = ["tbexpedientesanexos"];
-const TABLAS_REPLICA = [...TABLAS_0007, ...TABLAS_0008, ...TABLAS_0018];
+// Réplica completada por 0022 (TbExpedientesRespCalidad, TbExpedientesRespSeguridad).
+const TABLAS_0022 = ["tbexpedientesrespcalidad", "tbexpedientesrespseguridad"];
+const TABLAS_REPLICA = [...TABLAS_0007, ...TABLAS_0008, ...TABLAS_0018, ...TABLAS_0022];
 
 async function tablasLegacy(bd: BdTemporal): Promise<string[]> {
   const r = await sql<{ table_name: string }>`
@@ -391,8 +393,8 @@ describe("forma legacy", () => {
     const r = await sql<{ n: string }>`
       SELECT count(*)::text AS n FROM pg_constraint
       WHERE contype = 'f' AND connamespace = 'expedientes_legacy'::regnamespace`.execute(bd.db);
-    // Las 11 de 0010 y la de tbexpedientesanexos (0018).
-    expect(r.rows[0]?.n).toBe("12");
+    // Las 11 de 0010, la de tbexpedientesanexos (0018) y las 4 de 0022.
+    expect(r.rows[0]?.n).toBe("16");
   });
 
   it("down() de 0011 se niega fuera de tests sin ALLOW_LEGACY_DOWN y no toca nada", async () => {
@@ -436,13 +438,15 @@ describe("forma legacy", () => {
     const r = await sql<{ t: string; n: string }>`
       SELECT conrelid::regclass::text AS t, conname AS n FROM pg_constraint
       WHERE contype = 'p' AND connamespace = 'expedientes_legacy'::regnamespace`.execute(bd.db);
-    expect(r.rows).toHaveLength(31);
+    expect(r.rows).toHaveLength(33);
     for (const { t, n } of r.rows) {
       const tabla = t.replace("expedientes_legacy.", "");
       expect(n, tabla).toBe(
         tabla === "tbresponsablesporrol"
           ? "tbresponsablesporrol_pk_tbresponsablesporrol"
-          : `${tabla}_primarykey`,
+          : tabla === "tbexpedientesrespcalidad" || tabla === "tbexpedientesrespseguridad"
+            ? `${tabla}_pkey`
+            : `${tabla}_primarykey`,
       );
     }
   });
@@ -539,11 +543,16 @@ describe("forma legacy", () => {
 
   it("los Sí/No de estas tablas son texto de 2 caracteres, no Yes/No: aceptan 'Sí' y 'No'", async () => {
     // Access los guarda como Text(2) (las consultas legacy comparan con el literal 'Sí'); el
-    // smallint 0/-1 con CHECK es solo para columnas Yes/No de Access y aquí no hay ninguna.
+    // smallint 0/-1 con CHECK es solo para columnas Yes/No de Access (esprincipal en 0022).
     const r = await sql<{ table_name: string; column_name: string }>`
       SELECT table_name, column_name FROM information_schema.columns
-      WHERE table_schema = 'expedientes_legacy' AND data_type = 'smallint'`.execute(bd.db);
-    expect(r.rows).toEqual([{ table_name: "tbexpedientesanualidades", column_name: "año" }]);
+      WHERE table_schema = 'expedientes_legacy' AND data_type = 'smallint'
+      ORDER BY table_name, column_name`.execute(bd.db);
+    expect(r.rows).toEqual([
+      { table_name: "tbexpedientesanualidades", column_name: "año" },
+      { table_name: "tbexpedientesrespcalidad", column_name: "esprincipal" },
+      { table_name: "tbexpedientesrespseguridad", column_name: "esprincipal" },
+    ]);
 
     const ins = await bd.db
       .insertInto("expedientes_legacy.tbexpedientes")
@@ -666,6 +675,31 @@ describe("forma legacy", () => {
       nombre: "fk_tbexpedientestbexpedientesdocrequeridos",
       definicion: `FOREIGN KEY (idexpediente) ${hacia} ${cascada}`,
     });
+    // 0022: responsables múltiples de Calidad y Seguridad (ON DELETE CASCADE y FK a Lanzadera).
+    esperadas.push(
+      {
+        origen: "expedientes_legacy.tbexpedientesrespcalidad",
+        nombre: "tbexpedientesrespcalidad_idexpediente_fkey",
+        definicion: `FOREIGN KEY (idexpediente) ${hacia} ON DELETE CASCADE`,
+      },
+      {
+        origen: "expedientes_legacy.tbexpedientesrespcalidad",
+        nombre: "tbexpedientesrespcalidad_idusuario_fkey",
+        definicion:
+          "FOREIGN KEY (idusuario) REFERENCES lanzadera_legacy.tbusuariosaplicaciones(id)",
+      },
+      {
+        origen: "expedientes_legacy.tbexpedientesrespseguridad",
+        nombre: "tbexpedientesrespseguridad_idexpediente_fkey",
+        definicion: `FOREIGN KEY (idexpediente) ${hacia} ON DELETE CASCADE`,
+      },
+      {
+        origen: "expedientes_legacy.tbexpedientesrespseguridad",
+        nombre: "tbexpedientesrespseguridad_idusuario_fkey",
+        definicion:
+          "FOREIGN KEY (idusuario) REFERENCES lanzadera_legacy.tbusuariosaplicaciones(id)",
+      },
+    );
     const orden = (a: { origen: string; nombre: string }, b: { origen: string; nombre: string }) =>
       `${a.origen} ${a.nombre}`.localeCompare(`${b.origen} ${b.nombre}`, "en");
     expect([...r.rows].sort(orden)).toEqual(esperadas.sort(orden));

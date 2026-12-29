@@ -16,6 +16,19 @@ Proxy nginx delante de la Lanzadera y de las aplicaciones. Es el único punto de
 
 Escucha en el puerto 8080, sin root. El disco puede ser de solo lectura si `/tmp` admite escritura. Su salud está en `/-/salud`.
 
+## La tipografía corporativa
+
+Las cuatro webs usan Telefónica Sans (pesos 400 y 500). Los ficheros tienen licencia: **no están en la imagen ni deben entrar nunca en el repositorio**, ni en las pruebas, ni en lo que publica la integración continua. Se obtienen en el portal de marca de Telefónica y los pone la instalación.
+
+La instalación monta una carpeta, de solo lectura, en `/etc/nginx/letra/` del contenedor, con exactamente estos dos ficheros en WOFF2:
+
+- `telefonica-sans-400.woff2` (Regular)
+- `telefonica-sans-500.woff2` (Medium)
+
+La puerta los sirve en `/-/letra/telefonica-sans-400.woff2` y `/-/letra/telefonica-sans-500.woff2`, y en ninguna otra ruta ni con otro nombre: el resto de `/-/letra/…` sigue siendo 404. Solo `GET` y `HEAD` (otro método, 405), sin sesión y sin preguntar a la Lanzadera ni a ninguna aplicación, con `Cache-Control: public, max-age=2592000` (30 días). Los ficheros se leen en cada petición: se pueden cambiar sin reiniciar.
+
+Sin ellos, o sin la carpeta entera, no pasa nada grave: la puerta arranca y funciona igual, las webs pintan el texto con la letra de siempre (`Segoe UI` y las del sistema) y el navegador recibe un 404 con `Cache-Control: no-store`, de modo que la letra se use en cuanto se instale, sin esperar a que caduque nada. Al arrancar, una línea dice si está instalada o qué fichero falta; en el registro de acceso, esas peticiones llevan `reason: letra_sin_instalar`.
+
 ## Por dónde va cada petición
 
 | Petición                                                                            | Qué hace la puerta                                                                                                |
@@ -35,9 +48,15 @@ Nunca llegan a una aplicación el pase ni las cookies que envíe el navegador, y
 - `204` con el pase en `x-lanzadera-pase`: puede entrar;
 - `401`: no hay sesión; `403`: no puede entrar.
 
-`X-Puerta-Sin-Anotar` la pone la puerta siempre: `1` solo para `GET /desarrollo/api/me` y `GET /desarrollo/api/catalogos`, que el menú pregunta solo al pintarse, y vacía en cualquier otro caso, con la dirección original exacta (sin normalizar, con mayúsculas y sin consulta). Con `1`, la Lanzadera no anota la entrada ni el «sin acceso»; la respuesta es la misma. Lo que mande el navegador nunca llega.
+`X-Puerta-Sin-Anotar` la pone la puerta siempre: `1` solo para `GET /desarrollo/api/me` y `GET /desarrollo/api/catalogos`, que el menú pregunta solo al pintarse; `entrada` solo para `GET /expedientes/api/resumen` y `GET /nc/api/resumen`, que la portada de la Lanzadera lee de cada aplicación con datos reales; y vacía en cualquier otro caso, con la dirección original exacta (sin normalizar, con mayúsculas y sin consulta). Con `1`, la Lanzadera no anota la entrada ni el «sin acceso»; con `entrada`, no anota la entrada, pero el «sin acceso» sí consta; la respuesta es la misma. Para añadir otra aplicación a la portada, una línea más en el `map $sin_anotar` de `nginx/puerta.conf.template`. Lo que mande el navegador nunca llega.
 
 Una navegación sin sesión se envía a `/?volver=<ruta y consulta>`. `volver` va sin codificar y es todo lo que sigue hasta el final de la dirección. La Lanzadera debe comprobar que es una ruta local antes de usarlo.
+
+## Cabeceras de seguridad
+
+Toda respuesta que sale de la puerta (la de una aplicación, la de la Lanzadera, las redirecciones y los errores que contesta la propia puerta) lleva `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` y una `Content-Security-Policy`. Las aplicaciones no tienen que ponerlas. Si quien contesta ya envía una de ellas, vale la suya y no se repite. Las respuestas de `/api/…` y `/<aplicación>/api/…` (salvo la salud) llevan `Cache-Control: no-store` si quien contesta no envía el suyo.
+
+Los valores están en `nginx/seguridad.conf` y las cabeceras las pone `nginx/seguridad-cabeceras.conf`, incluido en `http`. `add_header` solo se hereda si el bloque no declara otro: todo `location` (o `if`) que tenga un `add_header` propio debe incluir también `seguridad-cabeceras.conf`, o su respuesta sale sin ellas.
 
 ## Registro
 
@@ -51,6 +70,7 @@ Una línea JSON por petición, sin nada que haya escrito quien llama: no lleva l
 | ----------------------- | ------------------------------------------------------------------------- |
 | `ruta_ambigua`          | La ruta se podría entender de dos formas                                  |
 | `ruta_reservada`        | Es una ruta interna de la puerta o de la Lanzadera                        |
+| `letra_sin_instalar`    | Se pide la tipografía y la instalación no ha puesto ese fichero           |
 | `aplicacion_sin_ajuste` | La aplicación no está en este despliegue                                  |
 | `sin_sesion`            | Nadie ha entrado en la Lanzadera                                          |
 | `sin_acceso`            | La persona no puede entrar en esa aplicación                              |

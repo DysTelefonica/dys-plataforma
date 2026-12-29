@@ -25,6 +25,7 @@ const app = await buildApp({
   sessionSecret: config.sessionSecret,
   webRoot,
   trustProxy: config.trustProxy,
+  cookieSegura: config.cookieSegura,
   entorno: config.entorno,
   plazosSesion: config.plazosSesion,
   correo: config.correo,

@@ -96,3 +96,61 @@ INSERT INTO expedientes_legacy.tbexpedientesanualidades
 VALUES
   (139, 2026, 1000.50, NULL, NULL, 200, 21, 8, 7),
   (139, 2027, NULL, NULL, 3000, NULL, 21, 8, 7);
+
+-- P6 (U61 y U62, pestaña Entidades: responsables múltiples de calidad y de seguridad):
+--   Filas de Lanzadera para los usuarios sintéticos (900001..900018): FK de tbexpedientesrespcalidad/seguridad
+--   y secuencia por encima de 900018 para que los altos de técnicos en 07-entidades-tecnico no colisionen.
+--   Roles «Seguridad» en tbresponsablesporrol para Tramitadora 05 (900007), 06 (900008) y 07 (900009).
+--   133 (U61, ciclo completo): parte sin responsables de calidad ni de seguridad.
+--   135 (U62, solo lectura para técnico y «Ver como»): parte con dos de calidad (Tramitadora 01 principal,
+--       Tramitadora 02 secundario) y dos de seguridad (Tramitadora 05 principal, Tramitadora 06 secundario).
+INSERT INTO lanzadera_legacy.tbusuariosaplicaciones
+  (id, correousuario, nombre, usuariored, activado, esadministrador, fechabaja)
+SELECT id_lanzadera, email, nombre, usuario_red, -1, CASE WHEN es_admin THEN 'Sí' ELSE 'No' END, NULL
+FROM expedientes.usuarios
+WHERE id_lanzadera IS NOT NULL
+ON CONFLICT (correousuario) DO NOTHING;
+
+SELECT setval(
+  pg_get_serial_sequence('lanzadera_legacy.tbusuariosaplicaciones', 'id'),
+  GREATEST((SELECT max(id) FROM lanzadera_legacy.tbusuariosaplicaciones), 1)
+);
+
+INSERT INTO expedientes_legacy.tbresponsablesporrol (idresponsableporrol, idusuario, rol)
+SELECT
+  (SELECT COALESCE(MAX(idresponsableporrol), 0) FROM expedientes_legacy.tbresponsablesporrol)
+    + ROW_NUMBER() OVER (ORDER BY v.idusuario),
+  v.idusuario,
+  'Seguridad'
+FROM (VALUES (900007), (900008), (900009)) AS v(idusuario)
+WHERE NOT EXISTS (
+  SELECT 1 FROM expedientes_legacy.tbresponsablesporrol r
+  WHERE r.idusuario = v.idusuario AND lower(r.rol) = 'seguridad'
+);
+
+DELETE FROM expedientes_legacy.tbexpedientesrespcalidad WHERE idexpediente IN (133, 135);
+DELETE FROM expedientes_legacy.tbexpedientesrespseguridad WHERE idexpediente IN (133, 135);
+
+UPDATE expedientes_legacy.tbexpedientes
+SET idresponsablecalidad = NULL, idresponsableseguridad = NULL
+WHERE idexpediente = 133;
+
+INSERT INTO expedientes_legacy.tbexpedientesrespcalidad (idexpediente, idusuario, esprincipal)
+VALUES
+  (135, 900003, -1),
+  (135, 900004, 0);
+
+INSERT INTO expedientes_legacy.tbexpedientesrespseguridad (idexpediente, idusuario, esprincipal)
+VALUES
+  (135, 900007, -1),
+  (135, 900008, 0);
+
+UPDATE expedientes_legacy.tbexpedientes
+SET idresponsablecalidad = 900003, idresponsableseguridad = 900007
+WHERE idexpediente = 135;
+
+-- P7 (U75, EXP-175): un expediente reservado (117, EXP-2024-0117, AGEDYS «Sí Exp Normal») vinculado a un DPD de
+-- AGEDYS, para que quitar AGEDYS se rechace al registrar. Id propio (9.400.117) que no colisiona con P3 de búsqueda.
+INSERT INTO agedys_legacy.tbproyectos (id_proyectos, codproyectos, idexpediente)
+VALUES (9400117, 'DPD-UAT-0117-A', 117)
+ON CONFLICT DO NOTHING;

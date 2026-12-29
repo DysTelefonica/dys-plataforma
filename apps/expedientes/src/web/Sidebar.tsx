@@ -58,6 +58,7 @@ export function Sidebar({ me }: { me: Me }) {
   const enTareas = pathname === "/" || pathname === "/bandeja";
   const enCuestionario = pathname === "/catalogo";
   const enResultados = pathname === "/catalogo/resultados";
+  const enAyuda = pathname === "/ayuda";
   const enBusqueda =
     pathname === "/expedientes" ||
     (pathname.startsWith("/expedientes/") &&
@@ -151,6 +152,15 @@ export function Sidebar({ me }: { me: Me }) {
             </a>
           </li>
         )}
+      </ul>
+      <p className="eyebrow sd-tit">Ayuda</p>
+      <ul>
+        <li>
+          <Link className="sl" to="/ayuda" aria-current={enAyuda ? "page" : undefined}>
+            <Icon nombre="help" />
+            <span>Ayuda</span>
+          </Link>
+        </li>
       </ul>
     </nav>
   );

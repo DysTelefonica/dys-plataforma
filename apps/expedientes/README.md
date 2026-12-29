@@ -38,6 +38,10 @@ En PowerShell: `$env:SEED_PASSWORD = node -p "require('node:crypto').randomBytes
 
 Las personas administradoras pueden «Ver como» / «Actuar como» otra persona desde `/admin/personas`; queda auditado con ambas identidades.
 
+## Ayuda
+
+La ayuda de la pantalla (el botón «?» de la cabecera) y el Centro de Ayuda (`/ayuda`, con la entrada «Ayuda» del menú lateral) usan `AyudaDrawer` y `CentroAyuda` de `@dys/ui`. Los artículos están en `src/web/ayuda/catalogo.ts`, con su prueba al lado. El perfil con el que se filtran es el de la persona vista, también durante «Ver como» y «Actuar como». Cuando el tablero de mejoras está activo, el bloque de soporte enlaza con `/desarrollo/tareas/expedientes`. Quien cambie una pantalla revisa sus artículos y renueva su marca con `pnpm check:ayuda -- --renovar expedientes <id-del-artículo>`; `pnpm check:ayuda`, desde la raíz, comprueba que ninguna ruta ni pantalla se quede sin artículo.
+
 ## Trasladar las respuestas del catálogo
 
 ```sh

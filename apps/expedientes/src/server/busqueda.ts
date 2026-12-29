@@ -80,8 +80,28 @@ function condicionesDe(c: CriteriosBusqueda): RawBuilder<SqlBool> {
   if (c.ambito) cond.push(igual(sql`e.ambito`, c.ambito));
   if (c.codigo) cond.push(igual(CODIGO, c.codigo));
   if (c.idexp !== undefined) cond.push(sql<SqlBool>`e.idexpediente = ${c.idexp}`);
-  if (c.tecnico) cond.push(igual(sql`us.nombre`, c.tecnico));
-  if (c.calidad) cond.push(igual(sql`uc.nombre`, c.calidad));
+  if (c.tecnico) {
+    cond.push(sql<SqlBool>`(EXISTS (
+      SELECT 1 FROM expedientes_legacy.tbexpedientesrespseguridad rs
+      JOIN ${PERSONAS} u ON u.id = rs.idusuario
+      WHERE rs.idexpediente = e.idexpediente
+        AND ${igual(sql`u.nombre`, c.tecnico)}
+    ) OR (
+      NOT EXISTS (SELECT 1 FROM expedientes_legacy.tbexpedientesrespseguridad rs WHERE rs.idexpediente = e.idexpediente)
+      AND ${igual(sql`us.nombre`, c.tecnico)}
+    ))`);
+  }
+  if (c.calidad) {
+    cond.push(sql<SqlBool>`(EXISTS (
+      SELECT 1 FROM expedientes_legacy.tbexpedientesrespcalidad rc
+      JOIN ${PERSONAS} u ON u.id = rc.idusuario
+      WHERE rc.idexpediente = e.idexpediente
+        AND ${igual(sql`u.nombre`, c.calidad)}
+    ) OR (
+      NOT EXISTS (SELECT 1 FROM expedientes_legacy.tbexpedientesrespcalidad rc WHERE rc.idexpediente = e.idexpediente)
+      AND ${igual(sql`uc.nombre`, c.calidad)}
+    ))`);
+  }
   if (c.comercial) {
     cond.push(sql<SqlBool>`EXISTS (
       SELECT 1 FROM expedientes_legacy.tbexpedientescomerciales x
@@ -227,10 +247,18 @@ export function registrarBusqueda(
         WHERE x.idpadre IS NULL AND lower(x.contratistaprincipal) = 'sí'`),
       texto(sql`SELECT u.nombre AS v
         FROM expedientes_legacy.tbexpedientes e
-        JOIN ${PERSONAS} u ON u.id = e.idresponsableseguridad`),
+        JOIN ${PERSONAS} u ON u.id = e.idresponsableseguridad
+        UNION
+        SELECT u.nombre AS v
+        FROM expedientes_legacy.tbexpedientesrespseguridad rs
+        JOIN ${PERSONAS} u ON u.id = rs.idusuario`),
       texto(sql`SELECT u.nombre AS v
         FROM expedientes_legacy.tbexpedientes e
-        JOIN ${PERSONAS} u ON u.id = e.idresponsablecalidad`),
+        JOIN ${PERSONAS} u ON u.id = e.idresponsablecalidad
+        UNION
+        SELECT u.nombre AS v
+        FROM expedientes_legacy.tbexpedientesrespcalidad rc
+        JOIN ${PERSONAS} u ON u.id = rc.idusuario`),
       texto(sql`SELECT cm.comercial AS v
         FROM expedientes_legacy.tbexpedientescomerciales x
         JOIN expedientes_legacy.tbcomerciales cm ON cm.idcomercial = x.idcomercial`),
