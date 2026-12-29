@@ -48,7 +48,7 @@ Nunca llegan a una aplicación el pase ni las cookies que envíe el navegador, y
 - `204` con el pase en `x-lanzadera-pase`: puede entrar;
 - `401`: no hay sesión; `403`: no puede entrar.
 
-`X-Puerta-Sin-Anotar` la pone la puerta siempre: `1` solo para `GET /desarrollo/api/me` y `GET /desarrollo/api/catalogos`, que el menú pregunta solo al pintarse, y vacía en cualquier otro caso, con la dirección original exacta (sin normalizar, con mayúsculas y sin consulta). Con `1`, la Lanzadera no anota la entrada ni el «sin acceso»; la respuesta es la misma. Lo que mande el navegador nunca llega.
+`X-Puerta-Sin-Anotar` la pone la puerta siempre: `1` solo para `GET /desarrollo/api/me` y `GET /desarrollo/api/catalogos`, que el menú pregunta solo al pintarse; `entrada` solo para `GET /expedientes/api/resumen` y `GET /nc/api/resumen`, que la portada de la Lanzadera lee de cada aplicación con datos reales; y vacía en cualquier otro caso, con la dirección original exacta (sin normalizar, con mayúsculas y sin consulta). Con `1`, la Lanzadera no anota la entrada ni el «sin acceso»; con `entrada`, no anota la entrada, pero el «sin acceso» sí consta; la respuesta es la misma. Para añadir otra aplicación a la portada, una línea más en el `map $sin_anotar` de `nginx/puerta.conf.template`. Lo que mande el navegador nunca llega.
 
 Una navegación sin sesión se envía a `/?volver=<ruta y consulta>`. `volver` va sin codificar y es todo lo que sigue hasta el final de la dirección. La Lanzadera debe comprobar que es una ruta local antes de usarlo.
 

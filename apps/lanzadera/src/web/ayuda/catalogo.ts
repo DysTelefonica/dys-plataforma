@@ -174,16 +174,16 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Si una tarjeta dice «Sin lectura», pulse «Reintentar» para volver a leer solo esa aplicación. Si dice «No disponible», «Reintentar» vuelve a pedir todos los números de ejemplo.",
     ],
     contenido: [
-      "Cada tarjeta enseña los asuntos pendientes de una aplicación y, si los hay, cuántos son urgentes. «Al día» indica que no hay pendientes. Salen primero las tarjetas con más urgentes leídos de verdad; una tarjeta que falla o aún se lee conserva su sitio.",
+      "Cada tarjeta enseña los asuntos pendientes de una aplicación y, si los hay, cuántos son urgentes. «Al día» indica que no hay pendientes. Algunos números son los de todo el departamento y otros son los suyos: la frase que acompaña al número de cada tarjeta dice cuál es. Salen primero las tarjetas con más urgentes leídos de verdad; una tarjeta que falla o aún se lee conserva su sitio.",
       "La frase «Hay … pendientes en … aplicaciones con datos reales, … urgentes» suma solo lo que se ha leído de verdad. Las tarjetas marcadas «Ejemplo» son de demostración y no suman. Si ninguna se ha podido leer, en su lugar aparece «No se han podido leer los datos reales.», nunca un cero. Si usted no tiene ninguna aplicación con datos reales, no hay frase.",
       "Si una aplicación no contesta, su tarjeta dice «No se ha podido leer el número» sin poner otro en su lugar. Si otra sí se ha leído, la frase añade «Sin contar …» con el nombre de la que falta. La aplicación se puede abrir igualmente. El número no se actualiza solo: se lee al abrir «Inicio» y al pulsar «Reintentar». Una tarjeta sin enlace es de una aplicación que todavía no se abre desde la Lanzadera.",
       "Si falla el resumen de ejemplo, un aviso con su propio «Reintentar» lo indica. En un entorno de pruebas, una franja avisa de que las tarjetas «Ejemplo» no son datos reales.",
     ],
     revisado: {
       "src/web/Home.tsx": "cd66d77bc56a",
-      "src/web/lecturas.ts": "d061f737e538",
+      "src/web/lecturas.ts": "b425fd7a4d5f",
       "src/web/resumen.ts": "171a9c6605a0",
-      "src/shared/resumen.ts": "ec7cb1b5bba0",
+      "src/shared/resumen.ts": "652029495d12",
     },
   },
   {
