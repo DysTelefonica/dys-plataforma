@@ -5,7 +5,11 @@ import { ADMIN, type Entorno, levantar, type Peticion, type Respuesta } from "./
 /** Los tokens personales de punta a punta: la puerta, la Lanzadera y el tablero, con sus imágenes y sus bases. */
 const NOMBRE = "Asistente de prueba";
 const AMBITOS = ["tablero.tareas:cambiar", "tablero.vinculos:leer"];
-const TAREA = { aplicacion: "expedientes", titulo: "Tarea del asistente", descripcion: "Una prueba." };
+const TAREA = {
+  aplicacion: "expedientes",
+  titulo: "Tarea del asistente",
+  descripcion: "Una prueba.",
+};
 const SIN_ESTAR_EN_LA_LISTA = "999999";
 /** `dys_` y los cuatro primeros caracteres son lo único público de un token. */
 const PUBLICO = 8;
@@ -31,7 +35,8 @@ const rechazo = (r: Respuesta, estado: number, codigo: string) => {
   expect(r.cabeceras.location).toBeUndefined();
   expect(json(r)).toMatchObject({ codigo });
 };
-const cuenta = (tabla: string) => Number(e.psql(`SELECT count(*) FROM desarrollo.${tabla}`, "aplicacion"));
+const cuenta = (tabla: string) =>
+  Number(e.psql(`SELECT count(*) FROM desarrollo.${tabla}`, "aplicacion"));
 const tablero = (): [number, number] => [cuenta("tareas"), cuenta("movimientos")];
 type Orden = {
   nombre: string;
@@ -107,7 +112,8 @@ it("las órdenes son solo las que puede el token, ninguna delicada, y las de lec
     const consulta = new URLSearchParams(o.ejemplo.consulta).toString();
     const leida = await con(asistente, `/desarrollo${ruta}${consulta ? `?${consulta}` : ""}`);
     // Con los números de ejemplo, una tarea o un pantallazo que no existen son un 404 legítimo.
-    const bien = (leida.estado >= 200 && leida.estado < 300) || (leida.estado === 404 && ruta !== o.ruta);
+    const bien =
+      (leida.estado >= 200 && leida.estado < 300) || (leida.estado === 404 && ruta !== o.ruta);
     expect(bien, `${o.nombre}: ${leida.estado}`).toBe(true);
   }
 });
@@ -148,12 +154,19 @@ it("sin el ámbito, 403 token_sin_ambito y cuál falta; lo delicado, 403 confirm
   expect((await con(lector, "/desarrollo/api/tareas")).estado).toBe(200);
 
   const delicadas: [string, unknown][] = [
-    [`/desarrollo/api/tareas/${tarea}/ficha`, { ronda: 1, resultado: "aprobada", probado: "Bien." }],
+    [
+      `/desarrollo/api/tareas/${tarea}/ficha`,
+      { ronda: 1, resultado: "aprobada", probado: "Bien." },
+    ],
     [`/desarrollo/api/tareas/${tarea}/recolocar`, { de: "backlog", a: "aprobada" }],
     [`/desarrollo/api/tareas/${tarea}/pantallazos/1/retirar`, {}],
   ];
   for (const [ruta, cuerpo] of delicadas) {
-    rechazo(await con(asistente, ruta, { metodo: "POST", cuerpo }), 403, "confirmacion_no_disponible");
+    rechazo(
+      await con(asistente, ruta, { metodo: "POST", cuerpo }),
+      403,
+      "confirmacion_no_disponible",
+    );
   }
   expect(tablero()).toEqual(antes);
 });
@@ -161,14 +174,18 @@ it("sin el ámbito, 403 token_sin_ambito y cuál falta; lo delicado, 403 confirm
 it("retirado en la web, la siguiente petición es 401 token_retirado; caducado, 401 token_caducado", async () => {
   const { id, valor } = await crear("Se retira", ["tablero.tareas:leer"]);
   expect((await con(valor, "/desarrollo/api/tareas")).estado).toBe(200);
-  expect((await comoPersona(`/api/tokens/${id}/retirar`, { metodo: "POST", cuerpo: {} })).estado).toBe(204);
+  expect(
+    (await comoPersona(`/api/tokens/${id}/retirar`, { metodo: "POST", cuerpo: {} })).estado,
+  ).toBe(204);
   for (const ruta of ["/api/token/yo", "/desarrollo/api/tareas"]) {
     rechazo(await con(valor, ruta), 401, "token_retirado");
   }
 
   const caducable = await crear("Caduca", ["tablero.tareas:leer"]);
   expect((await con(caducable.valor, "/api/token/yo")).estado).toBe(200);
-  e.psql(`UPDATE lanzadera.tokens_personales SET caduca_en = now() - interval '1 day' WHERE id = ${caducable.id}`);
+  e.psql(
+    `UPDATE lanzadera.tokens_personales SET caduca_en = now() - interval '1 day' WHERE id = ${caducable.id}`,
+  );
   for (const ruta of ["/api/token/yo", "/desarrollo/api/tareas"]) {
     rechazo(await con(caducable.valor, ruta), 401, "token_caducado");
   }
@@ -215,7 +232,11 @@ it("cookie y token juntos, 400 token_con_sesion y nada cambia; otra aplicación,
 });
 
 it("el pase interno o uno falso, enviado desde fuera, no cambia nada", async () => {
-  const falsas = { "x-lanzadera-pase": "a.b.c", "x-puerta-token": "1", "x-puerta-aplicacion": "nc" };
+  const falsas = {
+    "x-lanzadera-pase": "a.b.c",
+    "x-puerta-token": "1",
+    "x-puerta-aplicacion": "nc",
+  };
   const normal = await con(asistente, "/desarrollo/api/ordenes");
   const falsa = await con(asistente, "/desarrollo/api/ordenes", { cabeceras: falsas });
   expect([falsa.estado, falsa.texto]).toEqual([normal.estado, normal.texto]);
@@ -248,13 +269,20 @@ it("las dos descargas de la CLI se piden sin sesión, con GET y con HEAD; lo dem
 
   // Otro nombre llega al tablero, que solo publica esos dos; con un carácter que no vale, no llega.
   expect((await e.ir(`${DESCARGAS}/otro.txt`)).estado).toBe(404);
-  for (const ruta of [`${DESCARGAS}/dys.cjs;x`, `${DESCARGAS}/a%20b`, `${DESCARGAS}/`, "/desarrollo/api/ordenes"]) {
+  for (const ruta of [
+    `${DESCARGAS}/dys.cjs;x`,
+    `${DESCARGAS}/a%20b`,
+    `${DESCARGAS}/`,
+    "/desarrollo/api/ordenes",
+  ]) {
     expect((await e.ir(ruta)).estado, ruta).toBe(401);
   }
   for (const ruta of [`${DESCARGAS}/../api/ordenes`, `${DESCARGAS}/%2e%2e/api/ordenes`]) {
     expect((await e.ir(ruta)).estado, ruta).toBe(400);
   }
-  expect((await e.ir(`${DESCARGAS}/version.json`, { metodo: "POST", cuerpo: {} })).estado).toBe(401);
+  expect((await e.ir(`${DESCARGAS}/version.json`, { metodo: "POST", cuerpo: {} })).estado).toBe(
+    401,
+  );
 });
 
 it("el valor de ningún token está en los registros de las tres piezas ni en las bases, salvo su huella", async () => {
@@ -264,7 +292,11 @@ it("el valor de ningún token está en los registros de las tres piezas ni en la
   expect(volcados[0]).toContain("tokens_personales");
   // Lo único que guarda la Lanzadera es el SHA-256.
   expect(volcados[0]).toContain(createHash("sha256").update(asistente).digest("hex"));
-  for (const [donde, texto] of [["registros", registros], ["Lanzadera", volcados[0]], ["tablero", volcados[1]]]) {
+  for (const [donde, texto] of [
+    ["registros", registros],
+    ["Lanzadera", volcados[0]],
+    ["tablero", volcados[1]],
+  ]) {
     const vistos = valores.flatMap((v, i) =>
       Array.from({ length: v.length - PUBLICO }, (_, desde) => v.slice(desde, desde + PUBLICO + 1))
         .filter((trozo) => texto?.includes(trozo))

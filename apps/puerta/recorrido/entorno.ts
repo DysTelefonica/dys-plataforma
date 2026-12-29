@@ -90,7 +90,11 @@ export async function levantar(
   const marca = `recorrido-${randomBytes(4).toString("hex")}`;
   const imagen = `${marca}-lanzadera`;
   const raiz = resolve(import.meta.dirname, "../../..");
-  const { red, imagen: imagenPuerta, anfitrion } = contexto ?? {
+  const {
+    red,
+    imagen: imagenPuerta,
+    anfitrion,
+  } = contexto ?? {
     red: inject("red"),
     imagen: inject("imagen"),
     anfitrion: inject("anfitrion"),
