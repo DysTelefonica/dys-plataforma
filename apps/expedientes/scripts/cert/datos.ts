@@ -46,7 +46,9 @@ export type Datos = {
   /** Los dos responsables que se asignan en Entidades. */
   responsables: [number, number];
   calidad: number | null;
+  calidadSecundario: number | null;
   seguridad: number | null;
+  seguridadSecundario: number | null;
   organo: number;
   ejercito: { id: number; nombre: string };
   grado: number | null;
@@ -140,16 +142,18 @@ export async function elegirDatos(ctx: Pick<Ctx, "db" | "salida">): Promise<Dato
     "responsables: dos personas elegibles (activas) de la Lanzadera",
   );
 
-  // Con el rol en `TbResponsablesPorRol` (el combo del alta) y activa en la Lanzadera.
-  const conRol = async (rol: "Calidad" | "Seguridad"): Promise<number> => {
-    const id = (
-      await sql<{ id: number | null }>`SELECT min(l.id) AS id
+  // Con el rol en `TbResponsablesPorRol` (el combo del alta) y activas en la Lanzadera (hasta dos: principal y secundario).
+  const conRol = async (rol: "Calidad" | "Seguridad"): Promise<[number, number | null]> => {
+    const ids = (
+      await sql<{ id: number }>`SELECT l.id
         FROM lanzadera_legacy.tbusuariosaplicaciones l
-        WHERE l.fechabaja IS NULL AND l.id IN ${IDS_CON_ROL(rol)}`.execute(db)
-    ).rows[0]?.id;
-    if (id === null || id === undefined)
+        WHERE l.fechabaja IS NULL AND l.id IN ${IDS_CON_ROL(rol)}
+        ORDER BY l.id LIMIT 2`.execute(db)
+    ).rows.map((r) => r.id);
+    const primero = ids[0];
+    if (primero === undefined)
       throw new Interrumpido(`Sin persona activa con el rol ${rol} (TbResponsablesPorRol)`);
-    return id;
+    return [primero, ids[1] ?? null];
   };
 
   const [organo] = exigir(
@@ -207,11 +211,15 @@ export async function elegirDatos(ctx: Pick<Ctx, "db" | "salida">): Promise<Dato
     "dos suministradores que no son de consorcio propio",
   );
 
+  const [calidad, calidadSecundario] = await conRol("Calidad");
+  const [seguridad, seguridadSecundario] = await conRol("Seguridad");
   const datos: Datos = {
     u0,
     responsables: [r1 as number, r2 as number],
-    calidad: await conRol("Calidad"),
-    seguridad: await conRol("Seguridad"),
+    calidad,
+    calidadSecundario,
+    seguridad,
+    seguridadSecundario,
     organo: organo as number,
     ejercito,
     grado: (await primeros(db, "tbgradosclasificacion", "idgradoclasificacion", 1))[0] ?? null,
@@ -228,7 +236,7 @@ export async function elegirDatos(ctx: Pick<Ctx, "db" | "salida">): Promise<Dato
   };
   info(
     ctx,
-    `selección (solo ids): persona Lanzadera=${u0}, responsables=${datos.responsables.join(",")}, calidad=${datos.calidad ?? "-"}, seguridad=${datos.seguridad ?? "-"}, órgano=${datos.organo}, ejército=${datos.ejercito.id}, grado=${datos.grado ?? "-"}, oficina=${datos.oficina ?? "-"}, comerciales=${datos.comerciales.join(",")}, cpv=${datos.cpvs.join(",")}, rac=${datos.racs.join(",")}, lugares=${datos.lugares.join(",")}, pecal=${datos.pecal.join(",")}, suministrador propio=${datos.propio}, ajenos=${datos.ajenos.join(",")}`,
+    `selección (solo ids): persona Lanzadera=${u0}, responsables=${datos.responsables.join(",")}, calidad=${[datos.calidad, datos.calidadSecundario].filter((x) => x !== null).join(",") || "-"}, seguridad=${[datos.seguridad, datos.seguridadSecundario].filter((x) => x !== null).join(",") || "-"}, órgano=${datos.organo}, ejército=${datos.ejercito.id}, grado=${datos.grado ?? "-"}, oficina=${datos.oficina ?? "-"}, comerciales=${datos.comerciales.join(",")}, cpv=${datos.cpvs.join(",")}, rac=${datos.racs.join(",")}, lugares=${datos.lugares.join(",")}, pecal=${datos.pecal.join(",")}, suministrador propio=${datos.propio}, ajenos=${datos.ajenos.join(",")}`,
   );
   return datos;
 }

@@ -722,6 +722,154 @@ async function entidades(run: Run, id: number): Promise<void> {
     id,
   );
 
+  // Múltiples responsables de Calidad y Seguridad (#24: tbexpedientesrespcalidad y tbexpedientesrespseguridad).
+  const rolesMulti = [
+    {
+      tipo: "calidad",
+      tabla: "tbexpedientesrespcalidad",
+      pk: "idexpedienterespcalidad",
+      colLegacy: "idresponsablecalidad",
+      primero: d.calidad,
+      segundo: d.calidadSecundario,
+    },
+    {
+      tipo: "seguridad",
+      tabla: "tbexpedientesrespseguridad",
+      pk: "idexpedienterespseguridad",
+      colLegacy: "idresponsableseguridad",
+      primero: d.seguridad,
+      segundo: d.seguridadSecundario,
+    },
+  ] as const;
+  for (const cfg of rolesMulti) {
+    if (cfg.primero === null || cfg.segundo === null) {
+      omitir(
+        run,
+        S,
+        `responsables de ${cfg.tipo} múltiples`,
+        `sin dos personas activas con rol ${cfg.tipo}`,
+      );
+      continue;
+    }
+    const baseUrl = `${url}/entidades/${cfg.tipo}`;
+    const leerMulti = () =>
+      filas(
+        run.db,
+        sql`SELECT idusuario, esprincipal
+          FROM ${sql.table(`expedientes_legacy.${cfg.tabla}`)}
+          WHERE idexpediente = ${id} ORDER BY ${sql.ref(cfg.pk)}`,
+      );
+    comprobarIgual(
+      run,
+      S,
+      `${cfg.tabla}: estado inicial sincronizado desde cabecera (principal ${cfg.primero})`,
+      await leerMulti(),
+      [{ idusuario: cfg.primero, esprincipal: -1 }],
+    );
+    const creado = await ejecutar(
+      run,
+      S,
+      `POST entidades/${cfg.tipo} (secundario)`,
+      id,
+      () => peticion(run, "POST", baseUrl, { idUsuario: cfg.segundo, esPrincipal: false }),
+      201,
+      "registra",
+    );
+    const idSegundo = nuevoId(creado, `POST entidades/${cfg.tipo}`);
+    comprobarFila(
+      run,
+      S,
+      `respuesta POST entidades/${cfg.tipo}: idUsuario y esPrincipal=false`,
+      cuerpoDe(creado),
+      { idUsuario: cfg.segundo, esPrincipal: false },
+    );
+    comprobarIgual(
+      run,
+      S,
+      `${cfg.tabla}: principal ${cfg.primero} (-1) y secundario ${cfg.segundo} (0)`,
+      await leerMulti(),
+      [
+        { idusuario: cfg.primero, esprincipal: -1 },
+        { idusuario: cfg.segundo, esprincipal: 0 },
+      ],
+    );
+    comprobarFila(
+      run,
+      S,
+      `TbExpedientes.${cfg.colLegacy}: sigue siendo el principal ${cfg.primero}`,
+      await plano(run, id),
+      { [cfg.colLegacy]: cfg.primero },
+    );
+    const rechazo = await ejecutar(
+      run,
+      S,
+      `PATCH entidades/${cfg.tipo}/:rel/principal sin confirmar (S9)`,
+      id,
+      () => peticion(run, "PATCH", `${baseUrl}/${idSegundo}/principal`, {}),
+      409,
+      "no-registra",
+    );
+    comprobarFila(
+      run,
+      S,
+      `respuesta 409 entidades/${cfg.tipo}: requiereConfirmacion=true`,
+      cuerpoDe(rechazo),
+      { requiereConfirmacion: true },
+    );
+    await ejecutar(
+      run,
+      S,
+      `PATCH entidades/${cfg.tipo}/:rel/principal con confirmarCambioPrincipal`,
+      id,
+      () =>
+        peticion(run, "PATCH", `${baseUrl}/${idSegundo}/principal`, {
+          confirmarCambioPrincipal: true,
+        }),
+      204,
+      "registra",
+    );
+    comprobarIgual(
+      run,
+      S,
+      `${cfg.tabla}: ${cfg.segundo} pasa a principal (-1) y ${cfg.primero} a secundario (0)`,
+      await leerMulti(),
+      [
+        { idusuario: cfg.primero, esprincipal: 0 },
+        { idusuario: cfg.segundo, esprincipal: -1 },
+      ],
+    );
+    comprobarFila(
+      run,
+      S,
+      `TbExpedientes.${cfg.colLegacy}: sincronizado al nuevo principal ${cfg.segundo}`,
+      await plano(run, id),
+      { [cfg.colLegacy]: cfg.segundo },
+    );
+    await ejecutar(
+      run,
+      S,
+      `DELETE entidades/${cfg.tipo}/:rel (principal actual, S11)`,
+      id,
+      () => peticion(run, "DELETE", `${baseUrl}/${idSegundo}`),
+      204,
+      "registra",
+    );
+    comprobarIgual(
+      run,
+      S,
+      `${cfg.tabla}: al borrar el principal, ${cfg.primero} promociona automáticamente a principal (-1)`,
+      await leerMulti(),
+      [{ idusuario: cfg.primero, esprincipal: -1 }],
+    );
+    comprobarFila(
+      run,
+      S,
+      `TbExpedientes.${cfg.colLegacy}: vuelve a sincronizarse con ${cfg.primero}`,
+      await plano(run, id),
+      { [cfg.colLegacy]: cfg.primero },
+    );
+  }
+
   // Anualidades: un año se guarda y se sobrescribe; IVA, IPSI e IGIC fijos (entidades-ficha.ts `guardarAnualidad`).
   const Y = run.anio;
   const anual = `${url}/anualidades`;
