@@ -16,6 +16,10 @@ const envSchema = z
     NODE_ENV: z.string().min(1).default("production"),
     PORT: z.coerce.number().int().min(1).max(65535).default(8000),
     APP_COMMIT: z.string().min(1).default("dev"),
+    APP_DESPLIEGUE: z
+      .string()
+      .optional()
+      .transform((value) => value?.trim() || undefined),
     /** Lanzadera public signing keys (JWKS), validated at startup. */
     LANZADERA_JWKS: z
       .string()
@@ -47,6 +51,7 @@ export type Config = {
   nodeEnv: string;
   port: number;
   commit: string;
+  despliegue: string | undefined;
   /** When omitted, simulated identity is used (development and test only). */
   jwks: { keys: Record<string, unknown>[] } | undefined;
   /** When omitted, the server still starts, but impersonation is rejected. */
@@ -59,6 +64,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     nodeEnv: e.NODE_ENV,
     port: e.PORT,
     commit: e.APP_COMMIT,
+    despliegue: e.APP_DESPLIEGUE,
     jwks: e.LANZADERA_JWKS,
     databaseUrl: e.DATABASE_URL,
   };

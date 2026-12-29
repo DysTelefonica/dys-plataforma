@@ -31,8 +31,10 @@ RUN pnpm install --prod --frozen-lockfile --filter gestion-riesgos-web...
 # Built from the clean Node image: no corepack or workspace manifests at runtime.
 FROM node AS runtime
 ARG APP_COMMIT=dev
+ARG APP_DESPLIEGUE=
 ENV NODE_ENV=production \
     APP_COMMIT=${APP_COMMIT} \
+    APP_DESPLIEGUE=${APP_DESPLIEGUE} \
     PORT=8000
 WORKDIR /app/apps/gestion-riesgos
 COPY --from=prod-deps /app/node_modules /app/node_modules
