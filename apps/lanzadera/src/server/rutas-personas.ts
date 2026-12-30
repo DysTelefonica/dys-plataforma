@@ -1,7 +1,4 @@
-import { randomBytes } from "node:crypto";
-import { hash } from "@node-rs/argon2";
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { sql } from "kysely";
 import { z } from "zod";
 import { contrasenaDebil, MENSAJE_CONTRASENA_DEBIL } from "../shared/contrasenas.js";
 import {
@@ -9,7 +6,6 @@ import {
   cambioDatosSchema,
   cambioPermisosSchema,
   contrasenaValida,
-  type DatosEditables,
   type EdicionPersona,
   MENSAJE_CONTRASENA,
   MENSAJE_CORREO,
@@ -17,51 +13,35 @@ import {
   MENSAJE_NOMBRE,
   MENSAJE_PERMISOS,
   MENSAJE_SIN_MARCAR,
-  normalizarDatos,
   type OpcionesAlta,
   type PermisosPersona,
   type PersonaRegistrada,
   quitarPermisosSchema,
-  validarDatos,
 } from "../shared/personas.js";
+import { prepararDatosAlta, registrarPersonaEnBd } from "./alta-persona.js";
 import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
-import { anotarAdministracion } from "./auditoria-administracion.js";
 import {
   type AuthDeps,
   type BloqueoPorDireccion,
   demasiadosIntentos,
   type LimiteIp,
 } from "./auth.js";
-import {
-  bloquearEdiciones,
-  camposRepetidos,
-  candidatosResponsable,
-  datosDeFila,
-  editarPersona,
-  filaDe,
-  rechazoDeCampos,
-  resolverResponsable,
-} from "./edicion-personas.js";
+import { candidatosResponsable, datosDeFila, editarPersona, filaDe } from "./edicion-personas.js";
 import {
   anotarFalloDelEnlace,
   type ConfigEnlaceCorreo,
   enviarEnlacePorCorreo,
 } from "./enlace-correo.js";
 import { crearEnlace, entregaDelEnlace, usarEnlace } from "./enlaces.js";
-import { esSi, filaActiva, personaLegacyDe } from "./permisos-legacy.js";
+import { personaLegacyDe } from "./permisos-legacy.js";
 import {
-  ADMINISTRADORA,
-  CORREO_REPETIDO,
   correoParaPermisos,
   escribirPermisos,
   Rechazo,
   valoresPorAplicacion,
 } from "./permisos-personas.js";
-import { insertarPersonaLegacy } from "./seed-datos.js";
 import { requerirAdmin } from "./suplantacion.js";
 
-const YA_TENIA_PERMISOS =
-  "Esa persona ya tiene permisos guardados en Access: regístrela sin permisos y revíselos después.";
 const SUPLANTANDO =
   "No se puede registrar a una persona, crear enlaces ni modificar datos mientras se ve o se actúa como otra persona.";
 const OTRA_ADMINISTRADORA =
@@ -73,22 +53,6 @@ const LIMITE_ENLACES_CORREO =
 const NO_ENVIADO =
   "No se ha enviado el enlace por correo ni se ha creado ninguno nuevo: el anterior, si lo había, sigue valiendo. Inténtelo más tarde.";
 const NO_ACTIVA_ENLACE = "Esa persona no está activa: no se le puede dar un enlace.";
-const YA_REGISTRADA = "Esa persona ya está registrada en la Lanzadera.";
-const YA_EN_LEGACY_CON_DATOS =
-  "Esa persona ya tiene datos en la Lanzadera de Access, y no se sustituyen al registrarla. Indique solo el correo, el nombre y los permisos, y modifique los demás datos después.";
-const SIN_DATOS: DatosEditables = {
-  nombre: null,
-  matricula: null,
-  usuarioRed: null,
-  telefono: null,
-  movil: null,
-  responsable: null,
-  administrador: false,
-  activado: true,
-};
-const CAMPOS_OPCIONALES = ["matricula", "usuarioRed", "telefono", "movil", "responsable"] as const;
-const NO_ACTIVA =
-  "Esa persona figura en Access, pero no está activa (de baja, bloqueada o sin activar): no se registra de nuevo ni se reactiva desde aquí.";
 
 function mensajeDeAlta(error: z.ZodError): string {
   const campos = new Set(error.issues.map((i) => i.path[0]));
@@ -170,110 +134,21 @@ export function registrarPersonas(
     if (permisos.some((a) => !idsConocidos.has(a.idAplicacion))) {
       return reply.code(400).send({ error: MENSAJE_PERMISOS });
     }
-    // Los datos opcionales siguen las mismas reglas que al modificarlos; aquí no hay nada guardado con lo que compararlos.
-    const datos = normalizarDatos({
-      nombre,
-      matricula: entrada.data.matricula ?? null,
-      usuarioRed: entrada.data.usuarioRed ?? null,
-      telefono: entrada.data.telefono ?? null,
-      movil: entrada.data.movil ?? null,
-      responsable: entrada.data.responsable ?? null,
-      administrador: false,
-      activado: true,
-    });
-    const invalidos = validarDatos(datos, SIN_DATOS);
-    // El nombre ya lo ha revisado el esquema, con su mensaje de siempre.
-    delete invalidos.nombre;
-    if (Object.keys(invalidos).length > 0) {
-      return reply.code(400).send({ error: Object.values(invalidos).join(" "), campos: invalidos });
+    const preparada = prepararDatosAlta(entrada.data);
+    if (!preparada.ok) {
+      return reply
+        .code(400)
+        .send({ error: Object.values(preparada.errores).join(" "), campos: preparada.errores });
     }
-    const dados = CAMPOS_OPCIONALES.filter((c) => datos[c] !== null);
     const momento = ahora();
-    // Nadie conoce esta contraseña: la persona elegirá la suya con el enlace.
-    const inutilizable = await hash(randomBytes(32).toString("base64url"));
-
     try {
-      const id = await db.transaction().execute(async (trx) => {
-        // El mismo bloqueo que las ediciones de datos, para que ninguna se cruce con un alta.
-        await bloquearEdiciones(trx);
-        // Serializa los altas del mismo correo: la segunda ve lo que dejó la primera.
-        await sql`SELECT pg_advisory_xact_lock(hashtext(${`alta-persona:${correo}`}))`.execute(trx);
-        const { rows } = await sql<{
-          correousuario: string;
-          activado: number;
-          fechabaja: Date | null;
-          fechabloqueo: Date | null;
-          esadministrador: string | null;
-        }>`SELECT correousuario, activado, fechabaja, fechabloqueo, esadministrador FROM lanzadera_legacy.tbusuariosaplicaciones
-          WHERE lower(btrim(correousuario)) = lower(btrim(${correo}))`.execute(trx);
-        if (rows.length > 1) throw new Rechazo(409, CORREO_REPETIDO);
-        const fila = rows[0];
-        if (fila && !filaActiva(fila)) throw new Rechazo(409, NO_ACTIVA);
-        const cuenta = await trx
-          .selectFrom("usuarios")
-          .select("id")
-          .where("email", "=", correo)
-          .executeTakeFirst();
-        if (cuenta) throw new Rechazo(409, YA_REGISTRADA);
-
-        if (permisos.length > 0 && fila && esSi(fila.esadministrador)) {
-          throw new Rechazo(409, ADMINISTRADORA);
-        }
-
-        if (fila && dados.length > 0) throw new Rechazo(409, YA_EN_LEGACY_CON_DATOS);
-        if (!fila) {
-          // Como al modificar: la matrícula y el usuario de red no se repiten; el nombre no tiene esa regla al registrar.
-          const repetidos = await camposRepetidos(
-            trx,
-            correo,
-            { ...datos, nombre: null },
-            () => true,
-          );
-          if (Object.keys(repetidos).length > 0) throw rechazoDeCampos(409, repetidos);
-          await resolverResponsable(trx, correo, datos, { responsable: null, usuarioRed: null });
-          await insertarPersonaLegacy(trx, {
-            correo,
-            nombre,
-            esAdministrador: false,
-            permisosAsignados: 0,
-            fechaAlta: momento,
-            datos,
-          });
-        }
-        const { id } = await trx
-          .insertInto("usuarios")
-          .values({ email: correo, nombre, cargo: "", password_hash: inutilizable })
-          .returning("id")
-          .executeTakeFirstOrThrow();
-        await anotarAdministracion(trx, {
-          momento,
+      const id = await db.transaction().execute((trx) =>
+        registrarPersonaEnBd(trx, {
+          alta: preparada.datos,
           actorId: identidad.actorId,
-          accion: "persona_registrada",
-          sujetoId: id,
-          // Los nombres de los datos dados, nunca sus valores.
-          detalle: {
-            filaLegacy: fila ? "existente" : "creada",
-            ...(dados.length > 0 ? { campos: dados } : {}),
-          },
-        });
-        const guardados = await valoresPorAplicacion(trx, fila?.correousuario ?? correo);
-        if (permisos.some((a) => guardados.has(a.idAplicacion))) {
-          throw new Rechazo(409, YA_TENIA_PERMISOS);
-        }
-        // Las mismas reglas y la misma auditoría que al cambiarlos después; si una falla, no se guarda nada.
-        for (const { idAplicacion, permisos: nuevo } of permisos) {
-          await escribirPermisos(trx, {
-            momento,
-            actorId: identidad.actorId,
-            sujetoId: id,
-            correo: fila?.correousuario ?? correo,
-            idAplicacion,
-            anterior: null,
-            nuevo,
-          });
-        }
-        return id;
-      });
+          momento,
+        }),
+      );
       const registrada: PersonaRegistrada = { id, correo, nombre };
       return reply.code(201).send(registrada);
     } catch (error) {

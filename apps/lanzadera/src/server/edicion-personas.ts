@@ -181,6 +181,7 @@ export async function editarPersona(
     sujetoId: number;
     anterior: DatosEditables;
     nuevo: DatosEditables;
+    asistenteId?: number;
   },
 ): Promise<DatosEditables> {
   const cuenta = await trx
@@ -244,13 +245,19 @@ export async function editarPersona(
     throw new Error("La edición no ha cambiado exactamente una fila.");
   }
 
-  const anotar = (accion: Parameters<typeof anotarAdministracion>[1]["accion"], extra = {}) =>
+  const anotar = (
+    accion: Parameters<typeof anotarAdministracion>[1]["accion"],
+    extra: Record<string, unknown> = {},
+  ) =>
     anotarAdministracion(trx, {
       momento: p.momento,
       actorId: p.actorId,
       accion,
       sujetoId: p.sujetoId,
-      detalle: extra,
+      detalle: {
+        ...extra,
+        ...(p.asistenteId !== undefined ? { asistenteId: p.asistenteId } : {}),
+      },
     });
   if (datosCambiados.length > 0)
     await anotar("persona_datos_cambiados", { campos: datosCambiados });

@@ -24,10 +24,11 @@ const app = (clave: string, url: string | null) => ({
 });
 
 const meBase = (
-  extra: Partial<Pick<Me, "usuario" | "aplicaciones" | "suplantacion">> = {},
-): Pick<Me, "usuario" | "aplicaciones" | "suplantacion"> => ({
+  extra: Partial<Pick<Me, "usuario" | "aplicaciones" | "esAdmin" | "suplantacion">> = {},
+): Pick<Me, "usuario" | "aplicaciones" | "esAdmin" | "suplantacion"> => ({
   usuario: { id: 10, email: "persona@example.com", nombre: "Persona Prueba", cargo: "Técnico" },
   aplicaciones: [app("expedientes", "/expedientes/")],
+  esAdmin: false,
   suplantacion: null,
   ...extra,
 });
@@ -49,6 +50,14 @@ const ITEM_SERVIDOR = {
   caducaEn: "2026-12-29T10:15:00.000Z",
 };
 
+const ITEM_LANZADERA_SERVIDOR = {
+  id: 3,
+  aplicacion: "Lanzadera",
+  texto: "Registrar a «Persona Nueva» (nueva@example.com) en la Lanzadera mediante su asistente.",
+  creadoEn: "2026-12-29T10:00:00.000Z",
+  caducaEn: "2026-12-29T10:30:00.000Z",
+};
+
 const ITEM_CAMPANA: ConfirmacionPendiente = {
   clave: "tablero:7",
   id: 7,
@@ -58,24 +67,45 @@ const ITEM_CAMPANA: ConfirmacionPendiente = {
   caducaEn: ITEM_SERVIDOR.caducaEn,
 };
 
+const ITEM_CAMPANA_LANZADERA: ConfirmacionPendiente = {
+  clave: "lanzadera:3",
+  id: 3,
+  aplicacion: "Lanzadera",
+  texto: ITEM_LANZADERA_SERVIDOR.texto,
+  creadoEn: ITEM_LANZADERA_SERVIDOR.creadoEn,
+  caducaEn: ITEM_LANZADERA_SERVIDOR.caducaEn,
+};
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
 describe("aplicacionesConConfirmaciones", () => {
-  it("incluye el tablero cuando el servicio está disponible y no hay suplantación", () => {
+  it("incluye solo el tablero para una persona no administradora cuando el servicio está disponible", () => {
     expect(aplicacionesConConfirmaciones(meBase(), { tablero: true })).toEqual([
       { clave: "tablero", base: "/desarrollo" },
     ]);
   });
 
-  it("no sondea el tablero cuando el servicio no está disponible o la persona no tiene acceso", () => {
+  it("incluye la Lanzadera para una persona administradora incluso sin tablero", () => {
+    expect(aplicacionesConConfirmaciones(meBase({ esAdmin: true }), { tablero: false })).toEqual([
+      { clave: "lanzadera", base: "" },
+    ]);
+    expect(aplicacionesConConfirmaciones(meBase({ esAdmin: true }), { tablero: true })).toEqual([
+      { clave: "lanzadera", base: "" },
+      { clave: "tablero", base: "/desarrollo" },
+    ]);
+  });
+
+  it("no sondea el tablero ni la Lanzadera para una persona no administradora sin tablero", () => {
     expect(aplicacionesConConfirmaciones(meBase(), { tablero: false })).toEqual([]);
   });
 
-  it("no sondea ninguna aplicación durante una suplantación", () => {
+  it("no sondea ninguna aplicación durante una suplantación, tampoco para personas administradoras", () => {
     expect(
-      aplicacionesConConfirmaciones(meBase({ suplantacion: SUPLANTACION }), { tablero: true }),
+      aplicacionesConConfirmaciones(meBase({ esAdmin: true, suplantacion: SUPLANTACION }), {
+        tablero: true,
+      }),
     ).toEqual([]);
   });
 
@@ -97,9 +127,12 @@ describe("aplicacionesConConfirmaciones", () => {
 
 describe("fetchConfirmaciones", () => {
   it("sondea de fondo con x-peticion-de-fondo: 1, same-origin, no-store y plazo de 3 s", async () => {
-    const fetchFalso = vi.fn(async (_url: string, _init?: RequestInit) =>
-      Response.json({ confirmaciones: [ITEM_SERVIDOR] }),
-    );
+    const fetchFalso = vi.fn(async (url: string, _init?: RequestInit) => {
+      if (url === "/api/confirmaciones") {
+        return Response.json({ confirmaciones: [ITEM_LANZADERA_SERVIDOR] });
+      }
+      return Response.json({ confirmaciones: [ITEM_SERVIDOR] });
+    });
     vi.stubGlobal("fetch", fetchFalso);
 
     const resultado = await fetchConfirmaciones({
@@ -107,15 +140,17 @@ describe("fetchConfirmaciones", () => {
       aplicaciones: APLICACIONES_CON_CONFIRMACIONES,
     });
 
-    expect(resultado).toEqual([ITEM_CAMPANA]);
-    expect(fetchFalso).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchFalso.mock.calls[0] ?? [];
-    expect(url).toBe("/desarrollo/api/confirmaciones");
-    expect(init?.method ?? "GET").toBe("GET");
-    expect(init?.credentials).toBe("same-origin");
-    expect(init?.cache).toBe("no-store");
-    expect(init?.headers).toEqual({ "x-peticion-de-fondo": "1" });
-    expect(init?.signal).toBeInstanceOf(AbortSignal);
+    expect(resultado).toEqual([ITEM_CAMPANA_LANZADERA, ITEM_CAMPANA]);
+    expect(fetchFalso).toHaveBeenCalledTimes(2);
+    const [urlLanzadera, initLanzadera] = fetchFalso.mock.calls[0] ?? [];
+    expect(urlLanzadera).toBe("/api/confirmaciones");
+    expect(initLanzadera?.method ?? "GET").toBe("GET");
+    expect(initLanzadera?.credentials).toBe("same-origin");
+    expect(initLanzadera?.cache).toBe("no-store");
+    expect(initLanzadera?.headers).toEqual({ "x-peticion-de-fondo": "1" });
+    expect(initLanzadera?.signal).toBeInstanceOf(AbortSignal);
+    const [urlTablero] = fetchFalso.mock.calls[1] ?? [];
+    expect(urlTablero).toBe("/desarrollo/api/confirmaciones");
     expect(PLAZO_CONFIRMACIONES_MS).toBe(3_000);
   });
 
@@ -175,29 +210,40 @@ describe("fetchConfirmaciones", () => {
 });
 
 describe("resolverConfirmacion y manejo de errores", () => {
-  it("resuelve la ruta base a partir del prefijo de clave aunque item.aplicacion sea otra", () => {
+  it("resuelve la ruta base a partir del prefijo de clave, incluida la cadena vacía de la Lanzadera", () => {
+    expect(baseDeConfirmacion("lanzadera:3")).toBe("");
     expect(baseDeConfirmacion("tablero:7")).toBe("/desarrollo");
     expect(baseDeConfirmacion("desconocida:7")).toBeNull();
   });
 
-  it("envía POST a confirmar y rechazar con credenciales del mismo origen y sin cabecera de fondo", async () => {
+  it("envía POST a confirmar y rechazar en la propia Lanzadera (base vacía) y en el tablero", async () => {
     const fetchFalso = vi.fn(
       async (_url: string, _init?: RequestInit) => new Response(null, { status: 200 }),
     );
     vi.stubGlobal("fetch", fetchFalso);
 
+    await resolverConfirmacion(ITEM_CAMPANA_LANZADERA, "confirmar");
+    await resolverConfirmacion(ITEM_CAMPANA_LANZADERA, "rechazar");
     await resolverConfirmacion(ITEM_CAMPANA, "confirmar");
     await resolverConfirmacion(ITEM_CAMPANA, "rechazar");
 
-    expect(fetchFalso).toHaveBeenCalledTimes(2);
-    const [urlConfirmar, initConfirmar] = fetchFalso.mock.calls[0] ?? [];
+    expect(fetchFalso).toHaveBeenCalledTimes(4);
+    expect(fetchFalso.mock.calls[0]?.[0]).toBe("/api/confirmaciones/3/confirmar");
+    expect(fetchFalso.mock.calls[0]?.[1]?.method).toBe("POST");
+    expect(fetchFalso.mock.calls[0]?.[1]?.credentials).toBe("same-origin");
+    expect(fetchFalso.mock.calls[0]?.[1]?.cache).toBe("no-store");
+    expect(fetchFalso.mock.calls[0]?.[1]?.headers).toBeUndefined();
+
+    expect(fetchFalso.mock.calls[1]?.[0]).toBe("/api/confirmaciones/3/rechazar");
+
+    const [urlConfirmar, initConfirmar] = fetchFalso.mock.calls[2] ?? [];
     expect(urlConfirmar).toBe("/desarrollo/api/confirmaciones/7/confirmar");
     expect(initConfirmar?.method).toBe("POST");
     expect(initConfirmar?.credentials).toBe("same-origin");
     expect(initConfirmar?.cache).toBe("no-store");
     expect(initConfirmar?.headers).toBeUndefined();
 
-    const [urlRechazar, initRechazar] = fetchFalso.mock.calls[1] ?? [];
+    const [urlRechazar, initRechazar] = fetchFalso.mock.calls[3] ?? [];
     expect(urlRechazar).toBe("/desarrollo/api/confirmaciones/7/rechazar");
     expect(initRechazar?.method).toBe("POST");
     expect(initRechazar?.credentials).toBe("same-origin");
@@ -268,9 +314,14 @@ describe("consultaDeConfirmaciones", () => {
     expect(normal.retry).toBe(false);
     expect(normal.gcTime).toBe(0);
 
-    const suplantada = consultaDeConfirmaciones(meBase({ suplantacion: SUPLANTACION }), {
-      tablero: true,
-    });
+    const adminSinTablero = consultaDeConfirmaciones(meBase({ esAdmin: true }), { tablero: false });
+    expect(adminSinTablero.enabled).toBe(true);
+    expect(adminSinTablero.queryKey).not.toEqual(normal.queryKey);
+
+    const suplantada = consultaDeConfirmaciones(
+      meBase({ esAdmin: true, suplantacion: SUPLANTACION }),
+      { tablero: true },
+    );
     expect(suplantada.enabled).toBe(false);
     expect(suplantada.queryKey).not.toEqual(normal.queryKey);
 

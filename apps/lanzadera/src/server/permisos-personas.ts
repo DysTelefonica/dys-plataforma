@@ -99,6 +99,7 @@ export async function escribirPermisos(
     idAplicacion: number;
     nuevo: PermisosMarcados | null;
     anterior: ValoresLegacy | null;
+    asistenteId?: number;
   },
 ): Promise<ValoresLegacy | null> {
   await sql`SELECT pg_advisory_xact_lock(hashtext(${`permisos:${p.correo}:${p.idAplicacion}`}))`.execute(
@@ -149,7 +150,12 @@ export async function escribirPermisos(
     actorId: p.actorId,
     accion: "permisos_cambiados",
     sujetoId: p.sujetoId,
-    detalle: { idAplicacion: p.idAplicacion, antes, despues },
+    detalle: {
+      idAplicacion: p.idAplicacion,
+      antes,
+      despues,
+      ...(p.asistenteId !== undefined ? { asistenteId: p.asistenteId } : {}),
+    },
   });
   return despues;
 }
