@@ -79,7 +79,7 @@ testConBase(titulo("ES01"), async ({ page: p, abrir }) => {
     // Choose type 18 (Certificados) and fill mandatory + specific fields + notes.
     await modal.getByLabel("Tipo de registro").selectOption("18");
     await modal.getByLabel("Asunto").fill("Prueba UAT certificado 2026");
-    await modal.getByLabel("Fecha", { exact: true }).fill("2026-04-15");
+    await modal.getByLabel(/^Fecha\b/).fill("2026-04-15");
     await juridicaCheckbox(modal, "TdE").check();
     await modal.getByLabel("Referencia", { exact: true }).fill("CRT-UAT-2026");
     await modal.getByLabel("Emisor / Autor", { exact: true }).fill("Entidad Prueba UAT");
@@ -422,7 +422,7 @@ testConBase(titulo("ES05"), async ({ page: p, abrir }) => {
     }
   });
 
-  await modal.getByLabel("Fecha", { exact: true }).fill("");
+  await modal.getByLabel(/^Fecha\b/).fill("");
   await modal.getByRole("button", { name: "Crear registro", exact: true }).click();
 
   // Verify mandatory field errors are displayed client-side without sending a POST.
@@ -555,7 +555,7 @@ testConBase(titulo("ES06"), async ({ page: p, abrir }) => {
     await expect(modal).toBeVisible();
     await modal.getByLabel("Tipo de registro").selectOption("18");
     await modal.getByLabel("Asunto").fill("Prueba UAT actuar como 2026");
-    await modal.getByLabel("Fecha", { exact: true }).fill("2026-04-20");
+    await modal.getByLabel(/^Fecha\b/).fill("2026-04-20");
     await juridicaCheckbox(modal, "TdE").check();
     await modal.getByLabel("Notas", { exact: true }).fill("Alta confirmada en modo actuar.");
 
