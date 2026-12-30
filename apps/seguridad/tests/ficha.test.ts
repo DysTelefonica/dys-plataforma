@@ -266,6 +266,7 @@ describe("GET /api/registros/:idTipo/:id with simulated DB", () => {
       ]);
       expect(ficha.relaciones).toEqual([
         {
+          idRelacion: 2,
           idTipo: 5,
           tipoAlias: "Buzón TE",
           idRegistro: 1,
@@ -274,6 +275,7 @@ describe("GET /api/registros/:idTipo/:id with simulated DB", () => {
           direccion: "destino",
         },
         {
+          idRelacion: 5,
           idTipo: 20,
           tipoAlias: "Planes",
           idRegistro: 2,

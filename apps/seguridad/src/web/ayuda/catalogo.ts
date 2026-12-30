@@ -107,7 +107,7 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
     id: "ficha-registro-y-adjuntos",
     titulo: "Ficha completa: edición en sitio, copia, baja segura, adjuntos y relaciones",
     resumen:
-      "Cómo consultar y editar en sitio cualquiera de los 21 tipos, copiar un registro a uno nuevo, eliminarlo de forma segura, descargar adjuntos y navegar entre registros relacionados.",
+      "Cómo consultar y editar en sitio cualquiera de los 21 tipos, copiar un registro a uno nuevo, eliminarlo de forma segura, subir, descargar o quitar adjuntos y gestionar relaciones bidireccionales.",
     categoria: "primeros-pasos",
     rutas: ["/registros/:idTipo/:id"],
     palabrasClave: [
@@ -120,9 +120,12 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
       "eliminar",
       "baja",
       "adjuntos",
+      "subir",
       "descargar",
+      "quitar",
       "cifrado",
       "relaciones",
+      "vincular",
       "documentacion",
       "ayuda documental",
       "solo lectura",
@@ -139,34 +142,42 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
       "Revise en la cabecera el tipo, el número de registro, el asunto, las fechas, la persona que registró el apunte y el estado de las cuatro entidades jurídicas («TdE», «TME», «TSOL», «TIS»).",
       "Pulse «Editar» para modificar el asunto, la fecha principal, las entidades jurídicas, los campos específicos y las notas directamente en la columna derecha, manteniendo visibles a la izquierda los documentos adjuntos y las relaciones.",
       "Pulse «Copiar registro» para crear un nuevo registro del mismo tipo con todos los campos de datos copiados literalmente (sin añadir prefijos al asunto ni copiar adjuntos ni relaciones).",
-      "Pulse «Eliminar» para borrar un registro sin dependencias; si todavía conserva documentos adjuntos o relaciones, la aplicación muestra el recuento exacto e impide la baja para evitar elementos huérfanos.",
-      "Consulte en la columna izquierda los documentos adjuntos (con distintivo «Cifrado» cuando corresponda), navegue a registros relacionados en ambos sentidos o descargue la documentación de ayuda del tipo.",
+      "En el panel izquierdo de «Documentos adjuntos», pulse «Subir adjunto» para arrastrar o seleccionar un archivo (hasta 25 MB), «Descargar» para abrirlo o «Quitar» para eliminar definitivamente tanto sus metadatos como el archivo guardado en el almacén.",
+      "En el panel izquierdo de «Registros relacionados», pulse «Añadir relación» para buscar registros en cualquiera de los 21 tipos y pulsar «Vincular», navegue a un registro relacionado pulsando su tarjeta o pulse «Quitar» para retirar el vínculo sin modificar los registros.",
+      "Pulse «Eliminar» en la cabecera para borrar un registro sin dependencias; si todavía conserva documentos adjuntos o relaciones, retírelos antes desde el panel izquierdo para desbloquear la baja segura.",
     ],
     contenido: [
       "La ficha valida antes de guardar que el asunto y la fecha principal estén informados, que haya al menos una entidad jurídica marcada y que cada campo respete la longitud máxima del tipo (por ejemplo, el límite de 255 caracteres en notas cuando aplica).",
-      "La eliminación de registros es definitiva y únicamente se permite cuando el registro no tiene documentos adjuntos ni relaciones asociadas; si se intenta eliminar un registro con dependencias, el sistema responde bloqueando la operación con el detalle de los elementos existentes.",
-      "Cuando un documento adjunto figura marcado como «Cifrado», la etiqueta ámbar le advierte de esa condición antes de iniciar la descarga. Si el almacén de documentos no está disponible temporalmente, la ficha mantiene accesibles todos los metadatos y relaciones.",
+      "Al subir un documento adjunto, la aplicación valida que el archivo no esté vacío, no supere los 25 MB y no repita el nombre de otro adjunto del mismo registro. Si el almacén de documentos no está disponible temporalmente, las acciones de subida, descarga y eliminación de adjuntos quedan deshabilitadas de forma segura mientras los metadatos y relaciones permanecen accesibles.",
+      "La eliminación de registros es definitiva y únicamente se permite cuando el registro no tiene documentos adjuntos ni relaciones asociadas; al retirar todas las dependencias desde el panel izquierdo, la baja del registro queda habilitada.",
+      "Cuando un documento adjunto figura marcado como «Cifrado», la etiqueta ámbar le advierte de esa condición antes de iniciar la descarga.",
     ],
     revisado: {
-      "src/web/PaginaFicha.tsx": "ca7c85ba0121",
-      "src/web/ficha/PanelContextoFicha.tsx": "1e91d2a22928",
+      "src/web/PaginaFicha.tsx": "170ad315d994",
+      "src/web/ficha/PanelContextoFicha.tsx": "233901f04017",
       "src/web/ficha/DatosFicha.tsx": "7bf18fdab631",
       "src/web/ficha/FormularioRegistro.tsx": "63130c6524d0",
       "src/web/ficha/ModalRegistro.tsx": "26e6816ec81d",
       "src/web/ficha/ModalEliminarRegistro.tsx": "c958aed5fbd6",
+      "src/web/ficha/ModalSubirAdjunto.tsx": "cba4b60b1cc6",
+      "src/web/ficha/ModalEliminarAdjunto.tsx": "72210515561e",
+      "src/web/ficha/ModalAnadirRelacion.tsx": "a1b98268178f",
+      "src/web/ficha/ModalEliminarRelacion.tsx": "f4bdb334977d",
     },
   },
   {
     id: "registros-con-relaciones",
-    titulo: "Registros con relaciones y exportación de vínculos",
+    titulo: "Registros con relaciones: consulta, alta, baja y exportación de vínculos",
     resumen:
-      "Cómo consultar todos los registros vinculados entre sí en los 21 tipos, explorar sus relaciones bidireccionales y adjuntos y exportar listados a Excel.",
+      "Cómo consultar todos los registros vinculados entre sí en los 21 tipos, añadir o quitar relaciones desde el panel derecho, revisar sus adjuntos y exportar listados a Excel.",
     categoria: "primeros-pasos",
     rutas: ["/relaciones"],
     palabrasClave: [
       "relaciones",
       "vinculos",
       "relacionados",
+      "vincular",
+      "quitar",
       "bidireccional",
       "adjuntos",
       "excel",
@@ -184,18 +195,20 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
       "Abra «Registros con relaciones» desde el menú lateral o desde la tarjeta correspondiente en «Inicio».",
       "Acote el listado mediante el cuadro de texto, el selector de los 21 tipos o los botones de entidades jurídicas («TdE», «TME», «TSOL», «TIS») y pulse «Filtrar».",
       "Pulse cualquier fila de la tabla izquierda para desplegar en el panel derecho sus registros relacionados en ambos sentidos y sus documentos adjuntos.",
+      "Desde el panel derecho, pulse «Añadir relación» para buscar y vincular otro registro de cualquiera de los 21 tipos, o pulse «Quitar» junto a un vínculo existente para eliminarlo sin borrar ninguno de los dos registros.",
       "Pulse «Abrir ficha principal» o cualquiera de las tarjetas relacionadas para abrir directamente la ficha completa de ese registro.",
       "Pulse «Exportar Excel» en la barra superior para exportar el listado general filtrado, o «Exportar relacionados» dentro del panel derecho para descargar únicamente los vínculos del registro seleccionado.",
     ],
     contenido: [
       "El listado principal reúne todos los registros distintos que participan en alguna relación, tanto si actúan como origen como si actúan como destino, ordenados por tipo y número de registro.",
+      "La aplicación impide relacionar un registro consigo mismo y evita duplicar un vínculo ya existente en cualquiera de los dos sentidos.",
       "Los libros Excel exportados incluyen las nueve columnas habituales: identificador de registro, identificador de tipo, nombre del tipo, asunto, fecha y las cuatro entidades jurídicas («TdE», «TME», «TSOL», «TIS»).",
       "Si el almacén de documentos no está disponible temporalmente, el panel derecho conserva la lista de adjuntos y sus fechas e indica que la descarga no está disponible en ese momento.",
     ],
     revisado: {
-      "src/web/PaginaRelaciones.tsx": "1bdcafb2bc4a",
+      "src/web/PaginaRelaciones.tsx": "be97fcc1cad6",
       "src/web/relaciones/BarraFiltrosRelaciones.tsx": "ebe96a28b8fb",
-      "src/web/relaciones/PanelDetalleRelaciones.tsx": "5893eccdb862",
+      "src/web/relaciones/PanelDetalleRelaciones.tsx": "f7bc78ca8296",
     },
   },
   {
@@ -265,12 +278,12 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
     ],
     contenido: [
       "El acceso a Seguridad se gestiona exclusivamente desde la Lanzadera. Si su cuenta no dispone de permiso en esta aplicación, solicítelo a quien administra la Lanzadera.",
-      "La aplicación distingue dos perfiles: «Administrador» y «Miembro de Seguridad». Ambos perfiles acceden al buscador unificado, a las búsquedas avanzadas por tipo, a la ficha completa con alta, edición en sitio, copia, baja segura y descarga de adjuntos, a «Registros con relaciones», a «Anexos inalcanzables», a la ayuda integrada y a los módulos comunes de «Catálogo de funciones» y «Mejoras y propuestas».",
-      "Cuando se entra desde la Lanzadera en modo «Ver como» otra persona, la aplicación muestra la franja superior de aviso, funciona estrictamente en solo lectura (ocultando los botones de alta, edición, copia y eliminación) y registra cada consulta en la auditoría.",
-      "Cuando se entra en modo «Actuar como» otra persona, cada operación de alta, edición, copia o eliminación exige marcar antes la casilla de confirmación explícita y queda auditada indicando quién actúa y en nombre de qué persona.",
+      "La aplicación distingue dos perfiles: «Administrador» y «Miembro de Seguridad». Ambos perfiles acceden al buscador unificado, a las búsquedas avanzadas por tipo, a la ficha completa con alta, edición en sitio, copia, baja segura y gestión de documentos adjuntos y relaciones, a «Registros con relaciones», a «Anexos inalcanzables», a la ayuda integrada y a los módulos comunes de «Catálogo de funciones» y «Mejoras y propuestas».",
+      "Cuando se entra desde la Lanzadera en modo «Ver como» otra persona, la aplicación muestra la franja superior de aviso, funciona estrictamente en solo lectura (ocultando los botones de alta, edición, copia, eliminación y gestión de adjuntos y relaciones) y registra cada consulta en la auditoría.",
+      "Cuando se entra en modo «Actuar como» otra persona, cada operación de escritura sobre registros, documentos adjuntos o relaciones exige marcar antes la casilla de confirmación explícita y queda auditada indicando quién actúa y en nombre de qué persona.",
     ],
     revisado: {
-      "src/web/App.tsx": "d6d601ddfd98",
+      "src/web/App.tsx": "22fbde440199",
     },
   },
   {
@@ -307,6 +320,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_SEGURIDAD: readonly NovedadAyuda[] = [
+  {
+    fecha: "2026-12",
+    titulo: "Subida y baja de documentos adjuntos y gestión de relaciones bidireccionales",
+    resumen:
+      "Ya puede subir y eliminar documentos adjuntos desde el panel izquierdo de la ficha, así como buscar y vincular o quitar registros relacionados tanto desde la ficha como desde «Registros con relaciones».",
+  },
   {
     fecha: "2026-12",
     titulo: "Alta, edición en sitio, copia literal y baja segura en los 21 tipos",

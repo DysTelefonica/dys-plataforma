@@ -2,7 +2,7 @@ import { z } from "zod";
 import { juridicasSchema } from "./buscador.js";
 import { esIdTipoValido } from "./tipos.js";
 
-const enteroPositivoParam = (etiqueta: string) =>
+export const enteroPositivoParam = (etiqueta: string) =>
   z
     .string()
     .regex(/^[1-9]\d*$/, `${etiqueta} no válido.`)
@@ -50,6 +50,7 @@ export const adjuntoFichaSchema = z.object({
 export type AdjuntoFicha = z.infer<typeof adjuntoFichaSchema>;
 
 export const relacionFichaSchema = z.object({
+  idRelacion: z.number().int(),
   idTipo: z.number().int(),
   tipoAlias: z.string(),
   idRegistro: z.number().int(),

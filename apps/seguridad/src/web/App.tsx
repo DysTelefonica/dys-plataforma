@@ -53,7 +53,7 @@ export function App() {
                 <Routes>
                   <Route path="/buscador" element={<PaginaBuscador me={me} />} />
                   <Route path="/registros/:idTipo/:id" element={<PaginaFicha me={me} />} />
-                  <Route path="/relaciones" element={<PaginaRelaciones />} />
+                  <Route path="/relaciones" element={<PaginaRelaciones me={me} />} />
                   <Route path="/anexos-inalcanzables" element={<PaginaInalcanzables />} />
                   <Route path="/ayuda" element={<PaginaAyuda me={me} />} />
                   <Route path="*" element={<Inicio me={me} />} />

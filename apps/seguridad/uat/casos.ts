@@ -259,6 +259,42 @@ export const CASOS: readonly CasoUat[] = [
       "En modo ver oculta los botones de escritura y muestra distintivo de solo lectura; en modo actuar bloquea el envío hasta marcar la confirmación explícita y envía X-Confirmar-Actuar: 1.",
   },
   {
+    id: "FA01",
+    titulo: "Subir y descargar adjunto desde el panel izquierdo de la ficha",
+    criterio:
+      "Sube un PDF desde el panel izquierdo (modales claro y oscuro), muestra el código en almacén (<IDTipo>_<IDAdjunto>.pdf), descarga los mismos bytes exactos y detecta duplicados (aviso y 409).",
+  },
+  {
+    id: "FA02",
+    titulo: "Quitar adjunto desde el panel izquierdo y desbloquear la baja segura",
+    criterio:
+      "Con un adjunto la baja del registro queda bloqueada (409); al quitar el adjunto desde el panel izquierdo (204) desaparece y el registro puede eliminarse limpiamente (204).",
+  },
+  {
+    id: "FA03",
+    titulo: "Añadir relación desde el panel izquierdo de la ficha mediante modal buscador",
+    criterio:
+      "Busca un registro certificado desde el modal, crea el vínculo (201), lo muestra en el panel izquierdo tras recargar y marca «Ya relacionado» al reabrir el buscador.",
+  },
+  {
+    id: "FA04",
+    titulo: "Añadir y quitar relación desde Registros con relaciones (/relaciones)",
+    criterio:
+      "En la vista dividida de /relaciones muestra «Añadir relación» y «Quitar» en el panel de detalle, permite añadir y quitar vínculos (201/204) y actualiza la vista.",
+  },
+  {
+    id: "FA05",
+    titulo: "Panel izquierdo con acciones de Fase 3 en modo oscuro y móvil (390 px)",
+    criterio:
+      "Mantiene el panel contextual a la izquierda de los datos en escritorio y renderiza sin desbordamiento horizontal en modo oscuro y móvil de 390 px.",
+  },
+  {
+    id: "FA06",
+    titulo: "Suplantación «Ver como» y «Actuar como» en relaciones y adjuntos",
+    criterio:
+      "En modo ver oculta los botones de escritura en ficha y /relaciones y rechaza POST/DELETE con 403; en modo actuar exige confirmación explícita y envía X-Confirmar-Actuar: 1.",
+  },
+  {
     id: "CA01",
     titulo: "Captura de ayuda de la pantalla Inicio",
     criterio: "Genera la captura inicio.webp para el catálogo de ayuda.",

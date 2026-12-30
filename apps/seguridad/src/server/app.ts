@@ -14,6 +14,7 @@ import Fastify, { type FastifyInstance, type FastifyRequest, LogController } fro
 import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { type Me, SUPLANTACION } from "../shared/me.js";
+import { registrarAdjuntosEscritura } from "./adjuntos-escritura.js";
 import { registrarAnexos } from "./anexos.js";
 import { registrarBuscador } from "./buscador.js";
 import type { Config } from "./config.js";
@@ -25,6 +26,7 @@ import { registrarFicha } from "./ficha.js";
 import { crearResolverIdentidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
 import { registrarInalcanzables } from "./inalcanzables.js";
 import { registrarRelaciones } from "./relaciones.js";
+import { registrarRelacionesEscritura } from "./relaciones-escritura.js";
 
 const RUTA_SALUD = "/api/healthz";
 const SIN_ACCESO = "No tiene acceso a Seguridad. Pídalo a quien administra la Lanzadera.";
@@ -162,8 +164,10 @@ export async function buildApp(
   registrarFicha(app, db, almacen);
   registrarEscritura(app, db, almacen);
   registrarAnexos(app, db, almacen);
+  registrarAdjuntosEscritura(app, db, almacen);
   registrarExportaciones(app, db);
   registrarRelaciones(app, db, almacen);
+  registrarRelacionesEscritura(app, db);
   registrarInalcanzables(app, db, almacen);
 
   if (web) {

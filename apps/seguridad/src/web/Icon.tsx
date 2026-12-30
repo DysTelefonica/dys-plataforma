@@ -9,6 +9,7 @@ const TRAZOS_SEGURIDAD = {
   paperclip:
     "M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5",
   trash: "M4 7h16 M10 11v6 M14 11v6 M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12 M9 7V4h6v3",
+  upload: "M12 15V3 M7 8l5-5 5 5 M5 19h14",
 } as const;
 
 const TRAZOS = { ...TRAZOS_COMUNES, ...TRAZOS_SEGURIDAD };
