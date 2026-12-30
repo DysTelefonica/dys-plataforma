@@ -1,4 +1,5 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createLogger } from "@dys/registro";
@@ -7,6 +8,17 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../src/server/app.js";
 import { loadConfig } from "../src/server/config.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "./ayudas.js";
+
+const SIN_SESION = { error: "Sesión no iniciada." };
+const SIN_ACCESO = {
+  error: "No tiene acceso a APGEDYS. Pídalo a quien administra la Lanzadera.",
+};
+const SUPLANTANDO = {
+  error:
+    "No se puede entrar en APGEDYS con este modo de ver o actuar como otra persona. Salga antes de ese modo en la Lanzadera.",
+  codigo: "suplantacion",
+};
+const OTRO_SITIO = { error: "Petición rechazada: viene de otro sitio." };
 
 let claves: Claves;
 let app: FastifyInstance;
@@ -43,6 +55,15 @@ beforeEach(async () => {
 });
 afterEach(() => app.close());
 
+const suplantacion = (modo: string) => ({
+  actor_id_lanzadera: "7",
+  actor_nombre: "Persona Prueba09",
+  modo,
+});
+
+const me = (pase?: string) =>
+  app.inject({ url: "/api/me", headers: pase ? { [CABECERA_PASE]: pase } : {} });
+
 describe("sin pase", () => {
   it("healthz es pública y devuelve commit sin despliegue si no se configura", async () => {
     const res = await app.inject({ url: "/api/healthz" });
@@ -58,6 +79,154 @@ describe("sin pase", () => {
       { status: "ok", commit: "abc1234", despliegue: "2026-12-30T10:00:00Z" },
     ]);
   });
+
+  it.each([
+    ["GET", "/api/me"],
+    ["GET", "/api/no-existe"],
+    ["GET", "/api"],
+    ["GET", "/%61pi/me"],
+    ["POST", "/api/me"],
+    ["POST", "/api/healthz"],
+  ] as const)("%s %s responde 401", async (method, url) => {
+    const res = await app.inject({ method, url });
+    expect([res.statusCode, res.json()]).toEqual([401, SIN_SESION]);
+  });
+
+  it.each([
+    ["GET", "http://web.invalid/api/me", 401],
+    ["HEAD", "http://web.invalid/api/me", 401],
+    ["GET", "http://web.invalid/api/healthz", 200],
+  ])("con la dirección entera, %s %s responde %i", async (metodo, objetivo, estado) => {
+    await app.listen({ host: "127.0.0.1", port: 0 });
+    const { port } = app.server.address() as { port: number };
+    const respuesta = await new Promise<string>((resolve, reject) => {
+      const socket = connect(port, "127.0.0.1");
+      let texto = "";
+      socket.on("data", (trozo) => {
+        texto += trozo;
+      });
+      socket.on("end", () => resolve(texto));
+      socket.on("error", reject);
+      socket.write(
+        `${metodo} ${objetivo} HTTP/1.1\r\nHost: web.invalid\r\nConnection: close\r\n\r\n`,
+      );
+    });
+    expect(respuesta.split("\r\n")[0]).toContain(` ${estado} `);
+  });
+});
+
+describe("con pase", () => {
+  it.each(["apgedys", "agedys-eco", "agedys-tec"] as const)(
+    "admite pase con audiencia %s (IDAplicacion 2 / 3 / unificada)",
+    async (aud) => {
+      const res = await me(await firmarPase(claves, { EsUsuarioTecnico: true }, { aud }));
+      expect([res.statusCode, res.json()]).toEqual([
+        200,
+        { nombre: "Persona Prueba01", rol: "tecnico", tablero: true },
+      ]);
+    },
+  );
+
+  it.each([
+    ["administrador", ["EsUsuarioAdministrador"]],
+    ["administrador", ["EsUsuarioAdministrador", "EsUsuarioEconomia", "EsUsuarioTecnico"]],
+    ["economia", ["EsUsuarioEconomia"]],
+    ["economia", ["EsUsuarioEconomia", "EsUsuarioCalidad", "EsUsuarioTecnico"]],
+    ["calidad", ["EsUsuarioCalidad"]],
+    ["calidad", ["EsUsuarioCalidad", "EsUsuarioSecretaria", "EsUsuarioTecnico"]],
+    ["secretaria", ["EsUsuarioSecretaria"]],
+    ["secretaria", ["EsUsuarioSecretaria", "EsUsuarioTecnico"]],
+    ["tecnico", ["EsUsuarioTecnico"]],
+  ])("como %s entra quien tiene %j", async (rol, permisos) => {
+    const res = await me(
+      await firmarPase(claves, Object.fromEntries(permisos.map((p) => [p, true]))),
+    );
+    expect([res.statusCode, res.json()]).toEqual([
+      200,
+      { nombre: "Persona Prueba01", rol, tablero: true },
+    ]);
+  });
+
+  it("quien es administrador general entra como administrador aunque tenga EsUsuarioSinAcceso", async () => {
+    const pase = await firmarPase(claves, { EsUsuarioSinAcceso: true }, { admin_general: true });
+    const res = await me(pase);
+    expect([res.statusCode, res.json()]).toEqual([
+      200,
+      { nombre: "Persona Prueba01", rol: "administrador", tablero: true },
+    ]);
+  });
+
+  it.each([
+    ["sin permisos", {}],
+    ["EsUsuarioSinAcceso solo", { EsUsuarioSinAcceso: true }],
+    [
+      "EsUsuarioSinAcceso con EsUsuarioTecnico",
+      { EsUsuarioSinAcceso: true, EsUsuarioTecnico: true },
+    ],
+    [
+      "EsUsuarioSinAcceso con EsUsuarioAdministrador",
+      { EsUsuarioSinAcceso: true, EsUsuarioAdministrador: true },
+    ],
+    ["EsUsuarioCalidadAvisos solo", { EsUsuarioCalidadAvisos: true }],
+  ])("rechaza 403 cuando entra %s", async (_caso, permisos) => {
+    const pase = await firmarPase(claves, permisos);
+    const res = await me(pase);
+    expect([res.statusCode, res.json()]).toEqual([403, SIN_ACCESO]);
+  });
+
+  it.each(["nc", "condor", "expedientes"])(
+    "rechaza 401 con pase de otra audiencia (%s)",
+    async (aud) => {
+      const pase = await firmarPase(claves, { EsUsuarioTecnico: true }, { aud });
+      const res = await me(pase);
+      expect([res.statusCode, res.json()]).toEqual([401, SIN_SESION]);
+    },
+  );
+
+  it("rechaza 401 con indicador de permiso desconocido en el pase", async () => {
+    const pase = await firmarPase(
+      claves,
+      {},
+      {
+        permisos: {
+          EsUsuarioAdministrador: false,
+          EsUsuarioCalidad: false,
+          EsUsuarioEconomia: false,
+          EsUsuarioSecretaria: false,
+          EsUsuarioTecnico: false,
+          EsUsuarioSinAcceso: false,
+          EsUsuarioCalidadAvisos: false,
+          EsIndicadorDesconocido: true,
+        },
+      },
+    );
+    const res = await me(pase);
+    expect([res.statusCode, res.json()]).toEqual([401, SIN_SESION]);
+  });
+
+  it("rechaza 401 con pase caducado o firma de otra clave", async () => {
+    const ahora = Math.floor(Date.now() / 1000);
+    const caducado = await firmarPase(
+      claves,
+      { EsUsuarioTecnico: true },
+      { iat: ahora - 120, exp: ahora - 60 },
+    );
+    expect((await me(caducado)).statusCode).toBe(401);
+
+    const otrasClaves = await crearClaves();
+    const otraFirma = await firmarPase(otrasClaves, { EsUsuarioTecnico: true });
+    expect((await me(otraFirma)).statusCode).toBe(401);
+  });
+
+  it.each(["ver", "actuar"] as const)("rechaza 403 suplantacion en modo %s", async (modo) => {
+    const pase = await firmarPase(
+      claves,
+      { EsUsuarioTecnico: true },
+      { suplantacion: suplantacion(modo) },
+    );
+    const res = await me(pase);
+    expect([res.statusCode, res.json()]).toEqual([403, SUPLANTANDO]);
+  });
 });
 
 describe("cabeceras y origen", () => {
@@ -67,6 +236,16 @@ describe("cabeceras y origen", () => {
     expect(res.headers["x-frame-options"]).toBe("DENY");
     expect(res.headers["referrer-policy"]).toBe("no-referrer");
     expect(res.headers["cache-control"]).toBe("no-store");
+  });
+
+  it("rechaza 403 en mutaciones desde otro sitio (exigirMismoOrigen)", async () => {
+    const pase = await firmarPase(claves, { EsUsuarioAdministrador: true });
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/me",
+      headers: { [CABECERA_PASE]: pase, "sec-fetch-site": "cross-site" },
+    });
+    expect([res.statusCode, res.json()]).toEqual([403, OTRO_SITIO]);
   });
 });
 
