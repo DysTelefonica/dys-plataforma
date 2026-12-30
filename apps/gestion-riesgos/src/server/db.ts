@@ -215,6 +215,14 @@ export type Database = {
     esultimaaccion: string | null;
     estado: string | null;
   };
+  "gestion_riesgos_legacy.tbriesgosplanmitigaciondetallereversa": {
+    idaccionmitigacion: number;
+    idedicion: number | null;
+    fechainicio: Date | null;
+    fechafinprevista: Date | null;
+    fechafinreal: Date | null;
+    estado: string | null;
+  };
   "gestion_riesgos_legacy.tbriesgosplancontingenciappal": {
     idcontingencia: number;
     idriesgo: number;
@@ -234,6 +242,14 @@ export type Database = {
     fechafinprevista: Date | null;
     fechafinreal: Date | null;
     esultimaaccion: string | null;
+    estado: string | null;
+  };
+  "gestion_riesgos_legacy.tbriesgosplancontingenciadetallereversa": {
+    idaccioncontingencia: number;
+    idedicion: number | null;
+    fechainicio: Date | null;
+    fechafinprevista: Date | null;
+    fechafinreal: Date | null;
     estado: string | null;
   };
   "gestion_riesgos_legacy.tbanexos": {

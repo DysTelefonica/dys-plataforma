@@ -135,11 +135,14 @@ export type EntradaPublicabilidadPlan = {
   estadoRiesgo: string | null;
   riesgoRetirado: boolean;
   totalAcciones: number;
+  /** Closing mode (E04-6/E04-7): when true, plans without actions are not required. */
+  esUltimaEdicion?: boolean;
 };
 
 /**
- * 2026-11-02 plan (PM/PC) publicability rule:
+ * 2026-11-02 plan (PM/PC) publicability rule (+ E04-6 closing mode):
  * - Published edition is NEVER incomplete.
+ * - Plan in closing mode (`esUltimaEdicion === true`) is NEVER incomplete.
  * - Plan under an Accepted or Retired risk is NEVER incomplete.
  * - Otherwise incomplete iff `totalAcciones === 0`.
  */
@@ -147,7 +150,7 @@ export function evaluarPublicabilidadPlan(entrada: EntradaPublicabilidadPlan): {
   incompleto: boolean;
   motivo: string | null;
 } {
-  if (entrada.publicada) return { incompleto: false, motivo: null };
+  if (entrada.publicada || entrada.esUltimaEdicion) return { incompleto: false, motivo: null };
   if (entrada.riesgoRetirado || esRiesgoAceptado(entrada.estadoRiesgo)) {
     return { incompleto: false, motivo: null };
   }
