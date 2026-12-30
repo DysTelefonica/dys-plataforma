@@ -34,9 +34,8 @@ declare module "@dys/identidad" {
 /**
  * Maps Lanzadera pass claims for Condor (`IDAplicacion = 23`) to an authorized role, or `null`
  * when `tieneAcceso(permisos, admin_general)` denies access (`403`). Explicitly rejects
- * `EsUsuarioSinAcceso`, missing permissions, and `EsUsuarioCalidadAvisos` alone (closing D-CON-01),
- * while preserving access as `tecnico` for any real user with another active flag (verified on
- * `a2w_condor`: 1 user with `EsUsuarioEconomia` only).
+ * `EsUsuarioSinAcceso`, missing permissions, and `EsUsuarioCalidadAvisos` alone, while mapping
+ * other active role flags to `tecnico`.
  */
 export function resolveCondorRole({ admin_general, permisos }: PaseVerificado): Me["rol"] | null {
   if (!tieneAcceso(permisos, admin_general)) return null;
