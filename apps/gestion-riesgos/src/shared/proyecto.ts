@@ -11,10 +11,14 @@ export const datosGeneralesProyectoSchema = z.object({
   responsableCalidad: z.string().nullable(),
   fechaInicioContrato: z.string().nullable(),
   fechaFinContrato: z.string().nullable(),
+  fechaPrevistaCierre: z.string().nullable().optional(),
+  fechaFirmaContrato: z.string().nullable().optional(),
   fechaCierre: z.string().nullable(),
   fechaMaxProximaPublicacion: z.string().nullable(),
   paraInformeAvisos: z.boolean(),
   enUte: z.boolean(),
+  requiereRiesgoDeBiblioteca: z.boolean().optional(),
+  ordinal: z.number().int().nullable().optional(),
   codigoDocumento: z.string().nullable(),
   correoRac: z.string().nullable(),
   elaborado: z.string().nullable(),
@@ -63,8 +67,17 @@ export const suministradorProyectoSchema = z.object({
 });
 export type SuministradorProyecto = z.infer<typeof suministradorProyectoSchema>;
 
+export const edicionActivaResumenSchema = z.object({
+  idEdicion: z.number().int(),
+  edicion: z.number().int(),
+  publicada: z.boolean(),
+});
+export type EdicionActivaResumen = z.infer<typeof edicionActivaResumenSchema>;
+
 export const datosProyectoRespuestaSchema = z.object({
   datosGenerales: datosGeneralesProyectoSchema,
+  edicionActiva: edicionActivaResumenSchema.nullable().optional(),
+  firmantes: z.array(z.string()).optional(),
   responsables: z.array(responsableProyectoSchema),
   riesgosOferta: z.array(riesgoOfertaSchema),
   suministradores: z.array(suministradorProyectoSchema),
