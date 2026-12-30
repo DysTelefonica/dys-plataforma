@@ -35,8 +35,6 @@ const TIPOHPS: Record<ClaveGrado, string> = {
   esa: "ESA",
 };
 
-const VALORES_GRADO = [...new Set(Object.values(GRADOS).flat())];
-
 const campoGradoDe = (clave: ClaveGrado) =>
   z
     .string()

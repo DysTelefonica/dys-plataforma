@@ -179,13 +179,13 @@ it("preset indicadores agrega contadores coherentes con la semilla", async () =>
     cuerpo.filas.map((f: { indicador: string; valor: number }) => [f.indicador, f.valor]),
   );
   expect(valores["Usuarios HPS activos"]).toBe(3);
-  expect(valores["Históricos"]).toBe(2);
+  expect(valores.Históricos).toBe(2);
   expect(valores["Personal SICA"]).toBe(1);
-  expect(valores["Subcontratas"]).toBe(1);
+  expect(valores.Subcontratas).toBe(1);
   expect(valores["Habilitaciones vigentes"]).toBe(4);
   expect(valores["Caducidades en 90 días"]).toBe(1);
   expect(valores["Expedientes con HPS"]).toBe(3);
-  expect(valores["Observaciones"]).toBe(2);
+  expect(valores.Observaciones).toBe(2);
 });
 
 it("las consultas requieren pase con acceso y preset conocido", async () => {
