@@ -7,6 +7,7 @@ import { Banner } from "./Banner";
 import { Cabecera } from "./Cabecera";
 import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
+import { PaginaConsultas } from "./PaginaConsultas";
 import { SesionCaducada } from "./SesionCaducada";
 import type { ModuloHps } from "./secciones";
 
@@ -41,6 +42,7 @@ export function App() {
                   </Suspense>
                 }
               />
+              <Route path="/consultas" element={<PaginaConsultas />} />
               <Route
                 path="*"
                 element={<Inicio me={me} modulo={modulo} onCambiarModulo={setModulo} />}
