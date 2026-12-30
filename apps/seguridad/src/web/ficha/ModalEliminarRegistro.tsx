@@ -57,6 +57,7 @@ export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
       return;
     }
     const alTecla = (evento: KeyboardEvent) => {
+      if (evento.defaultPrevented) return;
       if (evento.key === "Escape" && !isPending) onCerrar();
     };
     window.addEventListener("keydown", alTecla);
@@ -87,7 +88,10 @@ export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
         if (e.target === e.currentTarget && !mutacion.isPending) onCerrar();
       }}
       onKeyDown={(e) => {
-        if (e.key === "Escape" && !mutacion.isPending) onCerrar();
+        if (e.key === "Escape" && !mutacion.isPending) {
+          e.preventDefault();
+          onCerrar();
+        }
       }}
     >
       <div className="modal-caja modal-eliminar">
@@ -135,9 +139,11 @@ export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
             </div>
           )}
 
-          {errorApi && !esConflicto409 && (
+          {mutacion.error && !esConflicto409 && (
             <p className="note red" role="alert">
-              {errorApi.texto ?? "No se ha podido eliminar el registro. Inténtelo de nuevo."}
+              {errorApi
+                ? (errorApi.texto ?? "No se ha podido eliminar el registro. Inténtelo de nuevo.")
+                : "No se ha podido conectar con el servidor. Inténtelo de nuevo."}
             </p>
           )}
 

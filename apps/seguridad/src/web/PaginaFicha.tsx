@@ -281,9 +281,7 @@ export function PaginaFicha({ me }: { me: Me }) {
                 fichaInicial={ficha}
                 me={me}
                 guardando={mutacionEditar.isPending}
-                errorServidor={
-                  mutacionEditar.error instanceof ErrorApi ? mutacionEditar.error : null
-                }
+                errorServidor={mutacionEditar.error}
                 onGuardar={(_idTipo, cuerpo, confirmarActuar) =>
                   mutacionEditar.mutate({ cuerpo, confirmarActuar })
                 }

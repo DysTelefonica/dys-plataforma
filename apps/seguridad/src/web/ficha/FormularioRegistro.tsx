@@ -13,7 +13,7 @@ import {
   obtenerTipo,
   TIPOS_CERTIFICADOS,
 } from "../../shared/tipos";
-import { type ErrorApi, fetchOpcionesTipo } from "../api";
+import { ErrorApi, fetchOpcionesTipo } from "../api";
 import { type ClaveJuridica, JURIDICAS } from "../buscador/formato";
 
 export type ModoFormularioRegistro = "crear" | "copiar" | "editar";
@@ -27,7 +27,7 @@ export type PropsFormularioRegistro = {
   /** Authenticated user (enables explicit confirmation checkbox in `actuar` mode). */
   me: Me;
   guardando: boolean;
-  errorServidor?: ErrorApi | null;
+  errorServidor?: unknown;
   onGuardar: (idTipo: number, cuerpo: CuerpoEscrituraRegistro, confirmarActuar: boolean) => void;
   onCancelar: () => void;
   variante?: "en-sitio" | "modal";
@@ -124,10 +124,12 @@ export function FormularioRegistro({
     staleTime: 60_000,
   });
 
+  const errorApi = errorServidor instanceof ErrorApi ? errorServidor : null;
+
   const erroresVisibles = useMemo(() => {
     const combinados: Record<string, string> = {};
-    if (errorServidor?.erroresCampo) {
-      for (const [clave, mensaje] of Object.entries(errorServidor.erroresCampo)) {
+    if (errorApi?.erroresCampo) {
+      for (const [clave, mensaje] of Object.entries(errorApi.erroresCampo)) {
         if (!camposEditadosTrasError.has(clave)) combinados[clave] = mensaje;
       }
     }
@@ -135,9 +137,15 @@ export function FormularioRegistro({
       combinados[clave] = mensaje;
     }
     return combinados;
-  }, [errorServidor, erroresLocales, camposEditadosTrasError]);
+  }, [errorApi, erroresLocales, camposEditadosTrasError]);
 
-  const alertaSuperior = resumenLocal ?? errorServidor?.texto ?? null;
+  const mensajeErrorServidor = errorApi
+    ? (errorApi.texto ?? "No se ha podido guardar el registro. Inténtelo de nuevo.")
+    : errorServidor
+      ? "No se ha podido conectar con el servidor. Inténtelo de nuevo."
+      : null;
+
+  const alertaSuperior = resumenLocal ?? mensajeErrorServidor;
   const limiteNotas = maxLongitudNotas(tipo);
   const mostrarContadorNotas = tipo.notasMax !== undefined;
   const notasExcedidas = notas.length > limiteNotas;

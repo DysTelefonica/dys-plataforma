@@ -148,12 +148,12 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
       "Cuando un documento adjunto figura marcado como «Cifrado», la etiqueta ámbar le advierte de esa condición antes de iniciar la descarga. Si el almacén de documentos no está disponible temporalmente, la ficha mantiene accesibles todos los metadatos y relaciones.",
     ],
     revisado: {
-      "src/web/PaginaFicha.tsx": "a2c9089872c1",
+      "src/web/PaginaFicha.tsx": "ca7c85ba0121",
       "src/web/ficha/PanelContextoFicha.tsx": "1e91d2a22928",
       "src/web/ficha/DatosFicha.tsx": "7bf18fdab631",
-      "src/web/ficha/FormularioRegistro.tsx": "31f39501226c",
-      "src/web/ficha/ModalRegistro.tsx": "bc6820e187f3",
-      "src/web/ficha/ModalEliminarRegistro.tsx": "0e7a1d076d0d",
+      "src/web/ficha/FormularioRegistro.tsx": "63130c6524d0",
+      "src/web/ficha/ModalRegistro.tsx": "26e6816ec81d",
+      "src/web/ficha/ModalEliminarRegistro.tsx": "c958aed5fbd6",
     },
   },
   {

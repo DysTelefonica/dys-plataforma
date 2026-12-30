@@ -4,7 +4,7 @@ import { useNavigate } from "react-router";
 import type { CuerpoEscrituraRegistro } from "../../shared/escritura";
 import type { FichaRegistro } from "../../shared/ficha";
 import type { Me } from "../../shared/me";
-import { crearRegistro, ErrorApi } from "../api";
+import { crearRegistro } from "../api";
 import { Icon } from "../Icon";
 import { FormularioRegistro } from "./FormularioRegistro";
 
@@ -54,6 +54,7 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
       return;
     }
     const alTecla = (evento: KeyboardEvent) => {
+      if (evento.defaultPrevented) return;
       if (evento.key === "Escape" && !isPending) onCerrar();
     };
     window.addEventListener("keydown", alTecla);
@@ -81,7 +82,10 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
         if (e.target === e.currentTarget && !mutacion.isPending) onCerrar();
       }}
       onKeyDown={(e) => {
-        if (e.key === "Escape" && !mutacion.isPending) onCerrar();
+        if (e.key === "Escape" && !mutacion.isPending) {
+          e.preventDefault();
+          onCerrar();
+        }
       }}
     >
       <div className="modal-caja modal-registro">
@@ -108,7 +112,7 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
             fichaInicial={fichaInicial}
             me={me}
             guardando={mutacion.isPending}
-            errorServidor={mutacion.error instanceof ErrorApi ? mutacion.error : null}
+            errorServidor={mutacion.error}
             onGuardar={(idTipo, cuerpo, confirmarActuar) =>
               mutacion.mutate({ idTipo, cuerpo, confirmarActuar })
             }
