@@ -1,0 +1,135 @@
+import {
+  type ArticuloAyuda,
+  type CapturaAyuda,
+  coincideRutaAyuda,
+  type NovedadAyuda,
+  type SoporteAyuda,
+} from "@dys/ui/ayuda";
+import type { Me } from "../../shared/me";
+
+export type RolHps = Me["rol"];
+
+export const FUENTE_RUTAS = {
+  tipo: "react-router",
+  archivo: "src/web/App.tsx",
+  sinPermiso: [],
+} as const;
+
+const captura = (archivo: string, alt: string, pie: string): CapturaAyuda => ({
+  src: `${import.meta.env.BASE_URL}ayuda-capturas/${archivo}`,
+  alt,
+  pie,
+});
+
+export const ARTICULOS_HPS: readonly ArticuloAyuda<RolHps>[] = [
+  {
+    id: "primeros-pasos-inicio",
+    titulo: "Primeros pasos en HPS",
+    resumen:
+      "Cómo alternar entre HPS y Solicitudes en el menú lateral, usar el inicio y cambiar el tema.",
+    categoria: "primeros-pasos",
+    rutas: ["/"],
+    palabrasClave: ["inicio", "menu lateral", "solicitudes", "conmutador", "lanzadera", "tema"],
+    capturas: [
+      captura(
+        "inicio.webp",
+        "Pantalla de inicio de HPS con el conmutador de módulos, buscador unificado y paneles de acceso",
+        "La pantalla «Inicio», con el conmutador «HPS» y «Solicitudes» en el menú lateral y el buscador unificado.",
+      ),
+    ],
+    pasos: [
+      "Use el conmutador «HPS» y «Solicitudes» en la parte superior del menú lateral para alternar entre las secciones de personal habilitado y las de solicitudes.",
+      "Seleccione el ámbito en el bloque de búsqueda de «Inicio» para preparar consultas sobre personal activo, histórico, SICA, subcontratas o solicitudes.",
+      "Pulse la interrogación de la cabecera, o la tecla «?», para abrir la ayuda contextual de la pantalla actual.",
+      "Use el selector de tema de la cabecera para cambiar entre modo claro, modo oscuro o el ajuste del equipo.",
+    ],
+    contenido: [
+      "En «Inicio» dispone de una vista unificada de «Personal y habilitaciones» y «Solicitudes HPS», organizada en dos paneles de acceso rápido.",
+      "Las secciones marcadas como «Próximamente» muestran la estructura prevista de trabajo y se activarán de forma progresiva.",
+    ],
+    revisado: {
+      "src/web/Inicio.tsx": "f6252c5f97e8",
+      "src/web/Menu.tsx": "de2cc1726317",
+      "src/web/Cabecera.tsx": "4f3e0b9c708b",
+    },
+  },
+  {
+    id: "perfiles-y-acceso",
+    titulo: "Perfiles y acceso en HPS",
+    resumen: "Qué perfiles acceden a la aplicación: Administrador y Calidad en solo lectura.",
+    categoria: "explicacion",
+    rutas: ["/", "/ayuda"],
+    palabrasClave: ["perfiles", "roles", "permisos", "administrador", "calidad", "solo lectura"],
+    contenido: [
+      "El acceso a HPS se gestiona exclusivamente desde la Lanzadera. Si su cuenta no dispone de permiso en esta aplicación, solicítelo a quien administra la Lanzadera.",
+      "La aplicación admite dos perfiles: «Administrador», con acceso completo, y «Calidad (solo lectura)», orientado a la consulta y exportación sin permisos de modificación. El resto de perfiles no dispone de acceso a esta aplicación.",
+      "En esta primera fase, el acceso viendo o actuando como otra persona no está disponible: salga antes de ese modo en la Lanzadera para entrar en HPS.",
+    ],
+    revisado: {
+      "src/web/App.tsx": "5a8dee9640a0",
+    },
+  },
+  {
+    id: "referencia-centro-ayuda",
+    titulo: "Uso del Centro de Ayuda y atajos",
+    resumen: "Cómo buscar artículos, filtrar por categoría y usar el panel lateral de ayuda.",
+    categoria: "referencia",
+    rutas: ["/ayuda"],
+    palabrasClave: ["ayuda", "buscador", "atajo", "soporte", "mejoras", "propuestas"],
+    pasos: [
+      "Escriba una palabra clave en el buscador de «Centro de Ayuda» para localizar guías relacionadas.",
+      "Filtre por categoría («Primeros pasos», «Explicación» o «Referencia») para acotar los resultados.",
+      "Pulse «?» en cualquier pantalla para abrir o cerrar el panel de ayuda contextual; si lo prefiere, puede desactivar ese atajo desde el propio panel.",
+    ],
+    contenido: [
+      "En la parte inferior de «Centro de Ayuda» tiene acceso directo al canal de «Mejoras y propuestas» para comunicar incidencias o sugerir mejoras.",
+    ],
+    revisado: {
+      "src/web/PaginaAyuda.tsx": "ddc97e206565",
+    },
+  },
+];
+
+export const EXCEPCIONES_RUTAS: Readonly<Record<string, string>> = {};
+
+export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
+  "src/web/Icon.tsx": "Catálogo local de trazos SVG compartidos por la interfaz.",
+  "src/web/SesionCaducada.tsx": "Aviso transversal de sesión caducada común a toda la aplicación.",
+  "src/web/main.tsx": "Punto de entrada de React y montaje del cliente; sin interfaz propia.",
+};
+
+export const NOVEDADES_HPS: readonly NovedadAyuda[] = [
+  {
+    fecha: "2026-12",
+    titulo: "Armazón inicial unificado de HPS con ayuda integrada",
+    resumen:
+      "Ya dispone del acceso desde la Lanzadera para Administrador y Calidad (solo lectura), el conmutador lateral HPS y Solicitudes, el modo oscuro compartido y el Centro de Ayuda.",
+  },
+];
+
+export function soporteHps(tablero: boolean): SoporteAyuda {
+  return {
+    canal: "Mejoras y propuestas",
+    indicaciones: tablero
+      ? "Para avisar de un fallo o proponer una mejora, regístrela en el tablero de mejoras y propuestas indicando en qué pantalla estaba y qué esperaba ver."
+      : "Para avisar de un fallo o proponer una mejora, comuníquelo a quien administra HPS indicando en qué pantalla estaba y qué esperaba ver.",
+    ...(tablero
+      ? {
+          enlacePropuestas: {
+            destino: "/desarrollo/tareas/hps",
+            texto: "Abrir el tablero de mejoras y propuestas",
+          },
+        }
+      : {}),
+  };
+}
+
+const ETIQUETAS_PANTALLA: readonly [string, string][] = [
+  ["/", "Inicio"],
+  ["/ayuda", "Centro de Ayuda"],
+];
+
+export function etiquetaPantallaHps(pathname: string): string {
+  const encontrada = ETIQUETAS_PANTALLA.find(([patron]) => coincideRutaAyuda(patron, pathname));
+  return encontrada?.[1] ?? "HPS";
+}

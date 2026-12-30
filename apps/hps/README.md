@@ -1,11 +1,18 @@
 # hps-web
 
-HPS (Habilitación Personal de Seguridad y Solicitudes). La web unifica en una sola aplicación HPS y Solicitudes HPS (D111) y cuelga de `/hps/`; la puerta quita el prefijo, así que el servidor solo conoce `/api/...` y `/`.
+HPS (Habilitación Personal de Seguridad y Solicitudes). La web cuelga de `/hps/`; la puerta quita el prefijo, así que el servidor solo conoce `/api/...` y `/`.
 
 ## Cómo se entra
 
-Solo con el pase de la Lanzadera (aplicación `hps`, roles Administrador y Calidad en solo lectura): no hay inicio de sesión ni sesiones propias.
+Solo con el pase de la Lanzadera (aplicación `hps`, perfiles Administrador y Calidad en solo lectura): no hay inicio de sesión ni sesiones propias.
 
-## Estado
+## Comandos
 
-Carpeta inicial reservada para el desarrollo del primer MVP de solo lectura (servidor, interfaz, entrada por la Lanzadera, CI y UAT automática con Playwright), siguiendo el modelo común de `apps/expedientes`, `apps/no-conformidades` y `apps/seguridad`.
+```sh
+pnpm install
+pnpm --filter hps-web check
+pnpm --filter hps-web typecheck
+pnpm --filter hps-web test
+pnpm --filter hps-web build
+pnpm --filter hps-web uat
+```
