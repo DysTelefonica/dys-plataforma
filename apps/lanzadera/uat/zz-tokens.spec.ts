@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import {
   admin,
   azar,
+  cabecera,
   captura,
   caso,
   menu,
@@ -41,15 +42,45 @@ const valorDelToken = (p: Page) => p.locator("[data-valor-token]");
 const confirmacion = (p: Page) => p.getByRole("dialog", { name: "Confirme que es usted" });
 
 /** Crea un token por la API, como la persona, y devuelve lo que contesta el servidor (con su valor). */
-async function crearPorApi(quienEs: Persona, nombre: string, dias = 90) {
+async function crearPorApi(
+  quienEs: Persona,
+  nombre: string,
+  dias = 90,
+  ambitos = ["tablero.tareas:leer"],
+) {
   const cliente = await sesion(quienEs.email, quienEs.password);
   const r = await cliente.post("/api/tokens", {
-    data: { nombre, dias, ambitos: ["tablero.tareas:leer"], contrasena: quienEs.password },
+    data: { nombre, dias, ambitos, contrasena: quienEs.password },
   });
   expect(r.status(), "crear el token").toBe(201);
   const token = await r.json();
   await cliente.dispose();
   return token as { id: number; valor: string; nombre: string };
+}
+
+type RespuestaToken = {
+  status: number;
+  codigo?: string;
+  mensaje?: string;
+  confirmacionId?: number;
+};
+
+/** Una petición a la API con un token personal, como la CLI: sin Origin, sin Sec-Fetch-Site y sin cookies. */
+async function conToken(
+  valor: string,
+  metodo: "GET" | "POST",
+  ruta: string,
+  cuerpo?: unknown,
+): Promise<RespuestaToken> {
+  const r = await fetch(`${process.env.UAT_URL ?? ""}${ruta}`, {
+    method: metodo,
+    headers: {
+      Authorization: `Bearer ${valor}`,
+      ...(cuerpo === undefined ? {} : { "content-type": "application/json" }),
+    },
+    body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+  });
+  return { status: r.status, ...((await r.json()) as Omit<RespuestaToken, "status">) };
 }
 
 test.beforeAll(async () => {
@@ -166,10 +197,13 @@ caso("UAT-82", async ({ browser }) => {
   const { contexto, pagina } = await paginaConSesion(browser, persona, "/tokens");
   await pagina.getByRole("button", { name: "Crear token" }).click();
 
-  // Lo que todavía no está disponible sale apagado.
+  // Expedientes solo se ofrece en solo lectura: «Sin acceso» y «Leer», sin «Leer y cambiar».
   const expedientes = pagina.getByRole("group", { name: "Nivel de Expedientes" });
-  await expect(expedientes.getByRole("radio", { name: "Leer", exact: true })).toBeDisabled();
-  await expect(pagina.getByText("Todavía no").first()).toBeVisible();
+  await expect(expedientes.getByRole("radio")).toHaveCount(2);
+  await expect(expedientes.getByRole("radio", { name: "Leer", exact: true })).toBeEnabled();
+  await expect(expedientes.getByRole("radio", { name: "Leer y cambiar", exact: true })).toHaveCount(
+    0,
+  );
   await expect(
     pagina.getByText("Crear otros tokens, cambiar contraseñas ni actuar como otra persona."),
   ).toBeVisible();
@@ -239,6 +273,12 @@ caso("UAT-82", async ({ browser }) => {
 
 caso("UAT-83", async ({ browser }) => {
   const { contexto, pagina } = await paginaConSesion(browser, admin(), "/");
+  // Antes de simular nada: No Conformidades todavía no está disponible.
+  await pagina.goto("/tokens");
+  await pagina.getByRole("button", { name: "Crear token" }).click();
+  await expect(nivel(pagina, "No Conformidades", "Leer")).toBeDisabled();
+  await expect(pagina.getByText("Todavía no").first()).toBeVisible();
+
   // Con todo disponible, como cuando lo esté: el servidor ya lo rechaza hoy (lo prueban sus pruebas).
   await pagina.route("**/api/tokens/catalogo", async (ruta) => {
     const real = await ruta.fetch();
@@ -267,7 +307,8 @@ caso("UAT-83", async ({ browser }) => {
   await expect(aviso).toBeVisible();
   await nivel(pagina, "Permisos", "Sin acceso").check();
   await nivel(pagina, "Tablero de mejoras", "Leer y cambiar").check();
-  await nivel(pagina, "Expedientes", "Leer y cambiar").check();
+  await nivel(pagina, "Expedientes", "Leer").check();
+  await nivel(pagina, "No Conformidades", "Leer y cambiar").check();
   await expect(aviso).toHaveCount(0);
 
   await pagina.getByRole("button", { name: "Leer todo" }).click();
@@ -468,5 +509,144 @@ caso("UAT-88", async ({ browser }) => {
     expect(await sobra(pagina), `creado a ${ancho}`).toBeLessThanOrEqual(0);
     await captura(pagina, `UAT-88-creado-${ancho}`, [valorDelToken(pagina)]);
   }
+  await contexto.close();
+});
+
+caso("UAT-97", async ({ browser }) => {
+  const personaAdmin = admin();
+  const token = await crearPorApi(personaAdmin, `Alta por asistente ${azar()}`, 30, [
+    "personas.registro:cambiar",
+  ]);
+  const correo = `n${azar()}@ejemplo.invalid`;
+  const nombre = `Persona Asistente ${azar()}`;
+  const alta = await conToken(token.valor, "POST", "/api/admin/personas", { correo, nombre });
+  expect(alta.status, JSON.stringify(alta)).toBe(202);
+  expect(alta.codigo).toBe("confirmacion_pendiente");
+  expect(alta.mensaje).toBe("Esta operación requiere su confirmación en la Lanzadera.");
+  expect(alta.confirmacionId).toBeGreaterThan(0);
+  expect(JSON.stringify(alta)).not.toContain(token.valor.slice(8));
+
+  const { contexto, pagina } = await paginaConSesion(browser, personaAdmin, "/");
+  const lista = (await (await contexto.request.get("/api/personas")).json()) as {
+    personas: { email: string }[];
+  };
+  expect(lista.personas.map((p) => p.email)).not.toContain(correo);
+
+  const campana = cabecera(pagina).getByRole("button", { name: /1 pendiente de confirmar/ });
+  await expect(campana).toBeVisible();
+  await campana.click();
+  const panel = pagina.getByRole("region", { name: "Notificaciones" });
+  await expect(panel.getByRole("heading", { name: "Pendientes de confirmar" })).toBeVisible();
+  const texto = `Registrar a «${nombre}» (${correo}) en la Lanzadera mediante su asistente «${token.nombre}».`;
+  const fila = panel.getByRole("listitem").filter({ hasText: texto });
+  await expect(fila).toBeVisible();
+  await expect(panel).not.toContainText(token.valor.slice(8));
+  const pendientes = await (await contexto.request.get("/api/confirmaciones")).text();
+  expect(pendientes).toContain(texto);
+  expect(pendientes).not.toContain(token.valor.slice(8));
+  await captura(pagina, "UAT-97-campana-1280");
+
+  await fila.getByRole("button", { name: "Confirmar" }).click();
+  await expect(fila).toHaveCount(0);
+  await expect(
+    cabecera(pagina).getByRole("button", { name: /pendiente de confirmar/ }),
+  ).toHaveCount(0);
+  const tras = (await (await contexto.request.get("/api/personas")).json()) as {
+    personas: { email: string }[];
+  };
+  expect(tras.personas.map((p) => p.email)).toContain(correo);
+
+  // Una rechazada no se ejecuta.
+  const correoNo = `n${azar()}@ejemplo.invalid`;
+  const nombreNo = `Persona Rechazada ${azar()}`;
+  const otra = await conToken(token.valor, "POST", "/api/admin/personas", {
+    correo: correoNo,
+    nombre: nombreNo,
+  });
+  expect(otra.status).toBe(202);
+  await pagina.reload();
+  await expect(
+    cabecera(pagina).getByRole("button", { name: /1 pendiente de confirmar/ }),
+  ).toBeVisible();
+  await cabecera(pagina)
+    .getByRole("button", { name: /pendiente de confirmar/ })
+    .click();
+  const filaNo = panel.getByRole("listitem").filter({ hasText: `«${nombreNo}» (${correoNo})` });
+  await filaNo.getByRole("button", { name: "Rechazar" }).click();
+  await expect(filaNo).toHaveCount(0);
+  const despues = (await (await contexto.request.get("/api/personas")).json()) as {
+    personas: { email: string }[];
+  };
+  expect(despues.personas.map((p) => p.email)).not.toContain(correoNo);
+  expect(
+    sql(`SELECT estado FROM lanzadera.confirmaciones_pendientes WHERE id = ${otra.confirmacionId}`),
+  ).toBe("rechazada");
+  await contexto.close();
+});
+
+caso("UAT-98", async ({ browser }) => {
+  const personaAdmin = admin();
+  const token = await crearPorApi(personaAdmin, `Alta para aislar ${azar()}`, 30, [
+    "personas.registro:cambiar",
+  ]);
+  const correo = `n${azar()}@ejemplo.invalid`;
+  const nombre = `Persona Pendiente ${azar()}`;
+  const alta = await conToken(token.valor, "POST", "/api/admin/personas", { correo, nombre });
+  expect(alta.status, JSON.stringify(alta)).toBe(202);
+  const confId = alta.confirmacionId ?? 0;
+
+  const { contexto, pagina } = await paginaConSesion(browser, personaAdmin, "/");
+  await pagina.setViewportSize({ width: 1280, height: 900 });
+  const campana = cabecera(pagina).getByRole("button", { name: /1 pendiente de confirmar/ });
+  await expect(campana).toBeVisible();
+  await campana.click();
+  const panel = pagina.getByRole("region", { name: "Notificaciones" });
+  await expect(panel.getByText(`«${nombre}» (${correo})`)).toBeVisible();
+  await captura(pagina, "UAT-98-campana-1280");
+  await pagina.setViewportSize({ width: 390, height: 844 });
+  expect(await sobra(pagina), "campana a 390").toBeLessThanOrEqual(0);
+  await captura(pagina, "UAT-98-campana-390");
+  await pagina.setViewportSize({ width: 1280, height: 900 });
+
+  // Otra persona que no administra no ve confirmaciones ni puede pedirlas.
+  const otra = await paginaConSesion(browser, quien("PERSONA"), "/");
+  await expect(
+    cabecera(otra.pagina).getByRole("button", { name: /pendiente de confirmar/ }),
+  ).toHaveCount(0);
+  const ajena = await otra.contexto.request.get("/api/confirmaciones");
+  expect(ajena.status()).toBe(403);
+  expect(await ajena.json()).toEqual({
+    error: "Solo las personas administradoras pueden hacer esto.",
+  });
+  await otra.contexto.close();
+
+  // Con «Ver como» la administradora tampoco las ve ni puede resolverlas.
+  const inicio = await contexto.request.post("/api/suplantacion", {
+    headers: { "sec-fetch-site": "same-origin" },
+    data: { sujetoId: quien("APLICACION").id, motivo: MOTIVO, minutos: 15 },
+  });
+  expect(inicio.status()).toBe(201);
+  await pagina.goto("/");
+  await expect(
+    cabecera(pagina).getByRole("button", { name: /pendiente de confirmar/ }),
+  ).toHaveCount(0);
+  const durante = await contexto.request.get("/api/confirmaciones");
+  expect(durante.status()).toBe(403);
+  expect(await durante.json()).toEqual({
+    error: "Las confirmaciones no se pueden consultar ni resolver durante una suplantación.",
+  });
+  const confirma = await contexto.request.post(`/api/confirmaciones/${confId}/confirmar`, {
+    headers: { "sec-fetch-site": "same-origin" },
+  });
+  expect(confirma.status()).toBe(403);
+
+  const salida = await contexto.request.post("/api/suplantacion/salir", {
+    headers: { "sec-fetch-site": "same-origin" },
+  });
+  expect(salida.status()).toBe(200);
+  await pagina.goto("/");
+  await expect(
+    cabecera(pagina).getByRole("button", { name: /1 pendiente de confirmar/ }),
+  ).toBeVisible();
   await contexto.close();
 });
