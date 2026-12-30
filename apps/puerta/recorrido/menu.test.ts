@@ -8,7 +8,7 @@ import { ADMIN, type Entorno, levantar, type Peticion } from "./entorno.js";
  */
 const EXPEDIENTES = 19;
 const NO_CONFORMIDADES = 8;
-const CONDOR = 23;
+const CONTRATOS = 18;
 const NINGUNO = {
   EsUsuarioAdministrador: false,
   EsUsuarioCalidad: false,
@@ -61,11 +61,11 @@ beforeAll(async () => {
   const consulta = await registrar(NO_CONFORMIDADES, { EsUsuarioTecnico: true });
   soloCatalogo = consulta.cookie;
   idSoloCatalogo = consulta.id;
-  const sinPermiso = await registrar(CONDOR, { EsUsuarioTecnico: true });
+  const sinPermiso = await registrar(CONTRATOS, { EsUsuarioTecnico: true });
   ninguna = sinPermiso.cookie;
   correoNinguna = sinPermiso.correo;
   // Solo los avisos de calidad: no dan entrada a ninguna aplicación.
-  const rechazada = await registrar(CONDOR, { EsUsuarioCalidadAvisos: true });
+  const rechazada = await registrar(CONTRATOS, { EsUsuarioCalidadAvisos: true });
   sinAcceso = rechazada.cookie;
   correoSinAcceso = rechazada.correo;
 });
