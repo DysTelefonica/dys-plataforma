@@ -6,6 +6,7 @@ import {
   type NotaPase,
   type PaseVerificado,
   type ResolverIdentidad,
+  tieneAcceso,
 } from "@dys/identidad";
 import type { FastifyRequest } from "fastify";
 import type { Me } from "../shared/me.js";
@@ -32,17 +33,16 @@ declare module "@dys/identidad" {
 
 /**
  * Maps Lanzadera pass claims for Condor (`IDAplicacion = 23`) to an authorized role, or `null`
- * when access must be denied (`403`). Explicitly rejects `EsUsuarioSinAcceso`, missing permissions,
- * and secondary indicators (`EsUsuarioEconomia`, `EsUsuarioSecretaria`, `EsUsuarioCalidadAvisos`)
- * instead of defaulting to `tecnico` (D-CON-01).
+ * when `tieneAcceso(permisos, admin_general)` denies access (`403`). Explicitly rejects
+ * `EsUsuarioSinAcceso`, missing permissions, and `EsUsuarioCalidadAvisos` alone (closing D-CON-01),
+ * while preserving access as `tecnico` for any real user with another active flag (verified on
+ * `a2w_condor`: 1 user with `EsUsuarioEconomia` only).
  */
 export function resolveCondorRole({ admin_general, permisos }: PaseVerificado): Me["rol"] | null {
-  if (admin_general) return "administrador";
-  if (!permisos || permisos.EsUsuarioSinAcceso) return null;
-  if (permisos.EsUsuarioAdministrador) return "administrador";
-  if (permisos.EsUsuarioCalidad) return "calidad";
-  if (permisos.EsUsuarioTecnico) return "tecnico";
-  return null;
+  if (!tieneAcceso(permisos, admin_general)) return null;
+  if (admin_general || permisos?.EsUsuarioAdministrador) return "administrador";
+  if (permisos?.EsUsuarioCalidad) return "calidad";
+  return "tecnico";
 }
 
 /**

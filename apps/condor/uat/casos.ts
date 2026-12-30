@@ -18,7 +18,7 @@ export const CASOS: readonly CasoUat[] = [
   },
   {
     id: "EU03",
-    titulo: "Entrada sin permisos o con indicador ajeno rechazada con 403",
+    titulo: "Entrada sin permisos rechazada con 403",
     criterio: "Muestra aviso de falta de acceso a Condor y enlace a la Lanzadera.",
   },
   {

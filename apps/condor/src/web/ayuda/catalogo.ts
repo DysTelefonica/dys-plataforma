@@ -74,7 +74,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "En esta primera fase, el acceso viendo o actuando como otra persona no está disponible: salga antes de ese modo en la Lanzadera para entrar en Condor.",
     ],
     revisado: {
-      "src/web/App.tsx": "f65363760422",
+      "src/web/App.tsx": "2e32e4da6890",
     },
   },
   {

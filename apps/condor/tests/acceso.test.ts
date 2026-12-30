@@ -122,6 +122,8 @@ describe("con pase", () => {
     ["calidad", ["EsUsuarioCalidad"]],
     ["calidad", ["EsUsuarioCalidad", "EsUsuarioTecnico"]],
     ["tecnico", ["EsUsuarioTecnico"]],
+    ["tecnico", ["EsUsuarioEconomia"]],
+    ["tecnico", ["EsUsuarioSecretaria"]],
   ])("como %s entra quien tiene %j", async (rol, permisos) => {
     const res = await me(
       await firmarPase(claves, Object.fromEntries(permisos.map((p) => [p, true]))),
@@ -144,8 +146,6 @@ describe("con pase", () => {
   it.each([
     ["sin permisos (D-CON-01)", {}],
     ["solo avisos de calidad", { EsUsuarioCalidadAvisos: true }],
-    ["solo economía (D-CON-01)", { EsUsuarioEconomia: true }],
-    ["solo secretaría (D-CON-01)", { EsUsuarioSecretaria: true }],
     [
       "sin acceso explícito con Técnico (D-CON-01)",
       { EsUsuarioTecnico: true, EsUsuarioSinAcceso: true },

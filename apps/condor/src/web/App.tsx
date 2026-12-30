@@ -27,6 +27,7 @@ export function App() {
         <div className="shell">
           <Menu me={me} />
           <main id="main">
+            {caducada && <SesionCaducada />}
             <Routes>
               <Route
                 path="/ayuda"
@@ -36,15 +37,7 @@ export function App() {
                   </Suspense>
                 }
               />
-              <Route
-                path="*"
-                element={
-                  <>
-                    {caducada && <SesionCaducada />}
-                    <Inicio me={me} />
-                  </>
-                }
-              />
+              <Route path="*" element={<Inicio me={me} />} />
             </Routes>
           </main>
         </div>
