@@ -9,19 +9,19 @@ test(titulo("MU01"), async ({ page: p, abrir }) => {
     {
       sufijo: "-a-admin",
       permisos: { EsUsuarioAdministrador: true },
-      visibles: ["Solicitudes", "Peticiones a subcontratistas", "Consultas", "Administración"],
+      visibles: ["Peticiones a subcontratistas", "Consultas", "Administración"],
       ocultas: [],
     },
     {
       sufijo: "-b-calidad",
       permisos: { EsUsuarioCalidad: true },
-      visibles: ["Solicitudes", "Peticiones a subcontratistas", "Consultas"],
+      visibles: ["Peticiones a subcontratistas", "Consultas"],
       ocultas: ["Administración"],
     },
     {
       sufijo: "-c-tecnico",
       permisos: { EsUsuarioTecnico: true },
-      visibles: ["Solicitudes", "Consultas"],
+      visibles: ["Consultas"],
       ocultas: ["Peticiones a subcontratistas", "Administración"],
     },
   ] as const;
@@ -35,6 +35,9 @@ test(titulo("MU01"), async ({ page: p, abrir }) => {
       "aria-current",
       "page",
     );
+    await expect(
+      grupoGestion(p).getByRole("link", { name: "Solicitudes", exact: true }),
+    ).toHaveAttribute("href", "/condor/solicitudes");
 
     for (const nombre of perfil.visibles) {
       const entrada = grupoGestion(p).getByRole("button", {

@@ -3,6 +3,7 @@ import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router";
 import { SUPLANTACION } from "../shared/me";
 import { ErrorApi, fetchMe } from "./api";
+import { Banner } from "./Banner";
 import { Cabecera } from "./Cabecera";
 import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
@@ -10,6 +11,10 @@ import { SesionCaducada } from "./SesionCaducada";
 
 const PaginaAyuda = lazy(() =>
   import("./PaginaAyuda").then((modulo) => ({ default: modulo.PaginaAyuda })),
+);
+
+const PaginaSolicitudes = lazy(() =>
+  import("./PaginaSolicitudes").then((modulo) => ({ default: modulo.PaginaSolicitudes })),
 );
 
 export function App() {
@@ -23,22 +28,19 @@ export function App() {
         <a className="skip" href="#main">
           Saltar al contenido
         </a>
+        {me.suplantacion && <Banner sujeto={me.nombre} {...me.suplantacion} />}
         <Cabecera me={me} />
         <div className="shell">
           <Menu me={me} />
           <main id="main">
             {caducada && <SesionCaducada />}
-            <Routes>
-              <Route
-                path="/ayuda"
-                element={
-                  <Suspense fallback={<p role="status">Cargando ayuda…</p>}>
-                    <PaginaAyuda me={me} />
-                  </Suspense>
-                }
-              />
-              <Route path="*" element={<Inicio me={me} />} />
-            </Routes>
+            <Suspense fallback={<p role="status">Cargando pantalla…</p>}>
+              <Routes>
+                <Route path="/solicitudes" element={<PaginaSolicitudes me={me} />} />
+                <Route path="/ayuda" element={<PaginaAyuda me={me} />} />
+                <Route path="*" element={<Inicio me={me} />} />
+              </Routes>
+            </Suspense>
           </main>
         </div>
       </>

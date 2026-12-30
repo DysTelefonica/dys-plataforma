@@ -10,10 +10,15 @@ import {
 } from "@dys/registro";
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyRequest, LogController } from "fastify";
+import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { type Me, SUPLANTACION } from "../shared/me.js";
 import type { Config } from "./config.js";
+import { registrarControlSuplantacion } from "./control-suplantacion.js";
+import type { Database } from "./db.js";
+import { registrarExportaciones } from "./exportar.js";
 import { crearResolverIdentidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
+import { registrarSolicitudes } from "./solicitudes.js";
 
 const RUTA_SALUD = "/api/healthz";
 const SIN_ACCESO = "No tiene acceso a Condor. Pídalo a quien administra la Lanzadera.";
@@ -27,15 +32,17 @@ export type AppOptions = {
   logger: StructuredLogger;
   /** Directory with the compiled web assets. If omitted or missing index.html, static serving is skipped. */
   webRoot?: string;
+  /** Database pool for audit logging and read-only queries; without it, impersonation is rejected. Closed by the app. */
+  db?: Kysely<Database>;
 };
 
 export async function buildApp(
   config: Config,
-  { logger, webRoot }: AppOptions,
+  { logger, webRoot, db }: AppOptions,
 ): Promise<FastifyInstance> {
   const suplantando = new WeakSet<FastifyRequest>();
   // Fails fast before listening if Lanzadera JWKS are missing or invalid.
-  const resolverIdentidad = crearResolverIdentidad(config, (nota, request) => {
+  const resolverIdentidad = crearResolverIdentidad(config, db !== undefined, (nota, request) => {
     logger.warn("auth.pase", "Lanzadera pass note", { details: nota });
     // This reason is only emitted after pass verification succeeds.
     if (request && nota.motivo === SUPLANTACION_DESACTIVADA) suplantando.add(request);
@@ -45,6 +52,8 @@ export async function buildApp(
     loggerInstance: createFastifyLogger(logger),
     logController: sinDirecciones(new LogController({ disableRequestLogging: true })),
   });
+
+  if (db) app.addHook("onClose", () => db.destroy());
 
   const web = webRoot && existsSync(join(webRoot, "index.html")) ? webRoot : undefined;
 
@@ -74,7 +83,16 @@ export async function buildApp(
 
   // Log only opaque identifiers; never names or emails.
   registerObservability(app, logger, {
-    userFromRequest: ({ identidad }) => (identidad ? { id: identidad.usuarioId } : undefined),
+    userFromRequest: ({ identidad }) =>
+      identidad
+        ? {
+            id: identidad.usuarioId,
+            ...(identidad.suplantacion && {
+              actor_id: identidad.suplantacion.actor.id,
+              impersonation_mode: identidad.suplantacion.modo,
+            }),
+          }
+        : undefined,
   });
 
   // Defense-in-depth security headers.
@@ -100,6 +118,7 @@ export async function buildApp(
   });
 
   registrarAcceso(app, resolverIdentidad, []);
+  if (db) registrarControlSuplantacion(app, db);
   app.addHook("onRequest", async (request, reply) => {
     if (!request.identidad || request.identidad.tieneAcceso) return;
     if (request.routeOptions.url === RUTA_SALUD) return;
@@ -124,8 +143,17 @@ export async function buildApp(
       nombre: identidad.nombre,
       rol: identidad.rol,
       tablero: true,
+      ...(identidad.suplantacion && {
+        suplantacion: {
+          actor: identidad.suplantacion.actor.nombre,
+          modo: identidad.suplantacion.modo,
+        },
+      }),
     };
   });
+
+  registrarSolicitudes(app, db);
+  registrarExportaciones(app, db);
 
   if (web) {
     await app.register(fastifyStatic, { root: web });

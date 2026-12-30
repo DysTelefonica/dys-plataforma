@@ -37,13 +37,13 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       ),
     ],
     pasos: [
-      "Use el menú lateral para abrir «Inicio», consultar las próximas secciones disponibles para su perfil o entrar en «Ayuda».",
+      "Use el menú lateral para abrir «Inicio», «Solicitudes» o «Ayuda».",
       "Pulse la interrogación de la cabecera, o la tecla «?», para abrir la ayuda contextual de la pantalla actual.",
       "Use el selector de tema de la cabecera para cambiar entre modo claro, modo oscuro o el ajuste del equipo.",
       "Pulse el nombre de la aplicación, arriba a la izquierda, para cambiar a otra aplicación autorizada.",
     ],
     contenido: [
-      "En «Inicio» encontrará una vista general de las próximas pantallas de trabajo de Condor adaptadas a su perfil: «Solicitudes», «Peticiones a subcontratistas», «Consultas» y «Administración».",
+      "En «Inicio» encontrará una vista general de las pantallas de trabajo de Condor adaptadas a su perfil: «Solicitudes», «Peticiones a subcontratistas», «Consultas» y «Administración».",
       "Las secciones marcadas como «Próximamente» muestran la estructura prevista de trabajo y se activarán de forma progresiva.",
     ],
     revisado: {
@@ -69,12 +69,47 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
     ],
     contenido: [
       "El acceso a Condor se gestiona exclusivamente desde la Lanzadera. Si su cuenta no dispone de permiso en esta aplicación, solicítelo a quien administra la Lanzadera.",
-      "La aplicación distingue tres perfiles: «Administrador» (acceso completo, incluida «Administración»), «Calidad» (solicitudes, «Peticiones a subcontratistas» y «Consultas») y «Técnico» (solicitudes y «Consultas»).",
+      "La aplicación distingue tres perfiles: «Administrador» (acceso completo, incluida «Administración»), «Calidad» (solicitudes, «Peticiones a subcontratistas» y «Consultas») y «Técnico» (solicitudes de sus expedientes y «Consultas»).",
       "Los tres perfiles acceden a la ayuda integrada y a los módulos comunes de «Catálogo de funciones» y «Mejoras y propuestas».",
-      "En esta primera fase, el acceso viendo o actuando como otra persona no está disponible: salga antes de ese modo en la Lanzadera para entrar en Condor.",
+      "Cuando entra viendo a otra persona, la aplicación lo indica en la cabecera y solo permite consultar: no se puede guardar ningún cambio en ese modo.",
     ],
     revisado: {
-      "src/web/App.tsx": "2e32e4da6890",
+      "src/web/App.tsx": "62d4bd7ed8a8",
+    },
+  },
+  {
+    id: "solicitudes-buscador",
+    titulo: "Buscar solicitudes y ver su estado",
+    resumen:
+      "Cómo filtrar solicitudes, leer la lista de resultados y consultar la vista previa de cada una.",
+    categoria: "como-hacer",
+    rutas: ["/solicitudes"],
+    palabrasClave: [
+      "solicitudes",
+      "buscador",
+      "filtros",
+      "estado",
+      "vista previa",
+      "expediente",
+      "excel",
+    ],
+    pasos: [
+      "Escriba un código de solicitud, un código de expediente o un nemotécnico en el recuadro de búsqueda y pulse «Buscar».",
+      "Elija una bandeja de trabajo («Pendientes de mi perfil», «Revisión Calidad / RAC», «Desarrollo y modificación» o «Todas las solicitudes»).",
+      "Marque uno o varios tipos («PC», «PC_SUB», «CD_CA» o «CD_CA_SUB») y, si lo necesita, un estado concreto del flujo.",
+      "Pulse una fila de la lista para abrir la vista previa a la derecha: verá el progreso del flujo, el expediente, las personas responsables, los adjuntos y el siguiente hito.",
+      "Pulse «Exportar Excel» para descargar en una hoja de cálculo las solicitudes que muestran los filtros actuales.",
+    ],
+    contenido: [
+      "La lista está ordenada por fecha de creación descendente y muestra el código, el tipo, el estado del flujo, el expediente, el suministrador y los días que la solicitud lleva en su estado.",
+      "Si no hay resultados, la pantalla conserva los filtros aplicados y ofrece «Limpiar filtros» para volver a la vista inicial.",
+      "En esta fase la pantalla es de solo lectura: la ficha completa por bloques y la descarga de adjuntos se activan más adelante.",
+    ],
+    revisado: {
+      "src/web/PaginaSolicitudes.tsx": "7d8e5952ec21",
+      "src/web/solicitudes/RailFiltros.tsx": "e8bf1db4e822",
+      "src/web/solicitudes/ListaSolicitudes.tsx": "cccdd7acb70e",
+      "src/web/solicitudes/PanelVistaPrevia.tsx": "a907abe9ba5e",
     },
   },
   {
@@ -86,7 +121,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
     palabrasClave: ["ayuda", "buscador", "atajo", "soporte", "mejoras", "propuestas"],
     pasos: [
       "Escriba una palabra clave en el buscador de «Centro de Ayuda» para localizar guías relacionadas.",
-      "Filtre por categoría («Primeros pasos», «Explicación» o «Referencia») para acotar los resultados.",
+      "Filtre por categoría («Primeros pasos», «Cómo hacer», «Explicación» o «Referencia») para acotar los resultados.",
       "Pulse «?» en cualquier pantalla para abrir o cerrar el panel de ayuda contextual; si lo prefiere, puede desactivar ese atajo desde el propio panel.",
     ],
     contenido: [
@@ -101,6 +136,8 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
 export const EXCEPCIONES_RUTAS: Readonly<Record<string, string>> = {};
 
 export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
+  "src/web/Banner.tsx":
+    "Aviso transversal de suplantación compartido con el resto de aplicaciones.",
   "src/web/Icon.tsx": "Catálogo local de trazos SVG compartidos por la interfaz.",
   "src/web/SesionCaducada.tsx": "Aviso transversal de sesión caducada común a toda la aplicación.",
   "src/web/main.tsx": "Punto de entrada de React y montaje del cliente; sin interfaz propia.",
@@ -109,9 +146,9 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 export const NOVEDADES_CONDOR: readonly NovedadAyuda[] = [
   {
     fecha: "2026-12",
-    titulo: "Armazón inicial de Condor con ayuda integrada",
+    titulo: "Buscador de solicitudes con vista previa",
     resumen:
-      "Ya dispone del acceso desde la Lanzadera, la cabecera corporativa con modo oscuro compartido, el menú adaptado por perfil y el Centro de Ayuda.",
+      "Ya puede buscar solicitudes por código, expediente o tipo, filtrar por bandeja y estado, consultar la vista previa de cada una y exportar el resultado a Excel.",
   },
 ];
 
@@ -134,6 +171,7 @@ export function soporteCondor(tablero: boolean): SoporteAyuda {
 
 const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/", "Inicio"],
+  ["/solicitudes", "Solicitudes"],
   ["/ayuda", "Centro de Ayuda"],
 ];
 
