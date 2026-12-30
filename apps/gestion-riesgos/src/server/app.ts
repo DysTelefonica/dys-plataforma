@@ -18,6 +18,7 @@ import { registrarRutasBiblioteca } from "./biblioteca.js";
 import type { Config } from "./config.js";
 import { registrarControlSuplantacion } from "./control-suplantacion.js";
 import type { Database } from "./db.js";
+import { registrarRutasEdicionesEscritura } from "./ediciones-escritura.js";
 import { registrarRutasFichaRiesgo } from "./ficha-riesgo.js";
 import { registrarRutasGestiones } from "./gestiones.js";
 import { crearResolverIdentidad, esDeCalidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
@@ -143,6 +144,7 @@ export async function buildApp(
   registrarRutasBiblioteca(app, db);
   registrarRutasProyecto(app, db);
   registrarRutasProyectosEscritura(app, db);
+  registrarRutasEdicionesEscritura(app, db);
   registrarRutasTareas(app, db);
 
   if (web) {
