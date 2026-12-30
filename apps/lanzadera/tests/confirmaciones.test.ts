@@ -1050,7 +1050,7 @@ describe("POST /api/confirmaciones/:id/rechazar y bloqueo durante suplantación"
           id: tokenMarta.id,
           usuarioId: martaId,
           nombre: tokenMarta.nombre,
-          caducaEn: new Date(reloj.getTime() + 86_400_000),
+          caducaEn: new Date(ahora.getTime() + 86_400_000),
           ultimoUso: null,
           ultimoUsoIp: null,
           correo: MARTA,
@@ -1065,7 +1065,7 @@ describe("POST /api/confirmaciones/:id/rechazar y bloqueo durante suplantación"
           id: otroToken.id,
           usuarioId: martaId,
           nombre: "Otro token de lectura",
-          caducaEn: new Date(reloj.getTime() + 86_400_000),
+          caducaEn: new Date(ahora.getTime() + 86_400_000),
           ultimoUso: null,
           ultimoUsoIp: null,
           correo: MARTA,
@@ -1082,7 +1082,7 @@ describe("POST /api/confirmaciones/:id/rechazar y bloqueo durante suplantación"
         tokensPrueba.get(valor) ?? { ok: false, codigo: "token_desconocido" },
       anotarUso: async () => {},
     };
-    registrarConfirmaciones(appToken, { db: dbToken, ahora: () => reloj }, usoPrueba);
+    registrarConfirmaciones(appToken, { db: dbToken, ahora: () => ahora }, usoPrueba);
 
     try {
       const mismoToken = await appToken.inject({
