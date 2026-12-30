@@ -20,7 +20,7 @@ import { REPARTO_PROPIO } from "../../src/server/seed-personas.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
-const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: true });
+const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
 const HOY_SEMILLA = "2026-12-30";
 
 /** Publicación esperada como éxito; si falla, muestra el cuerpo de la respuesta en el error. */
@@ -102,16 +102,20 @@ async function prepararModoNormal(): Promise<void> {
     WHERE idedicion = 2
   `.execute(bd.db);
   await prepararEvidenciaSuministrador(2);
-  // Complete the contingency plan required by R004 in non-closing mode.
-  await sql`
+  // Complete the contingency plan required by R004 in non-closing mode (identity provides the ids).
+  const planPc = await sql<{ idcontingencia: number }>`
     INSERT INTO gestion_riesgos_legacy.tbriesgosplancontingenciappal
-      (idcontingencia, idriesgo, codcontingencia, disparadordelplan, estado)
-    VALUES (2, 5, 'PC-02', 'Desviación en la cobertura de pruebas integradas.', 'Definido')
+      (idriesgo, codcontingencia, disparadordelplan, estado)
+    VALUES (5, 'PC-02', 'Desviación en la cobertura de pruebas integradas.', 'Definido')
+    RETURNING idcontingencia
   `.execute(bd.db);
+  const idPlanPc = planPc.rows[0]?.idcontingencia;
+  if (typeof idPlanPc !== "number")
+    throw new Error("No se ha creado el plan de contingencia de prueba");
   await sql`
     INSERT INTO gestion_riesgos_legacy.tbriesgosplancontingenciadetalle
-      (idaccioncontingencia, idcontingencia, codaccion, accion, responsableaccion, fechafinprevista, estado)
-    VALUES (3, 2, 'AC-03', 'Activar entorno de pruebas alternativo.', 'Persona Prueba01', '2027-01-15', 'Planificada')
+      (idcontingencia, codaccion, accion, responsableaccion, fechafinprevista, estado)
+    VALUES (${idPlanPc}, 'AC-03', 'Activar entorno de pruebas alternativo.', 'Persona Prueba01', '2027-01-15', 'Planificada')
   `.execute(bd.db);
   await sql`
     INSERT INTO expedientes_legacy.tbsuministradores (idsuministrador, nombre, cif, consorciopropio)
@@ -137,7 +141,7 @@ describe("Fase 5B: publicar edición (BD)", () => {
     `.execute(bd.db);
     await sql`
       UPDATE gestion_riesgos_legacy.tbriesgos
-      SET hayerrorenriesgo = 'Sí', coloricono = 'rojo', nombreicono = 'aviso'
+      SET coloricono = 'rojo', nombreicono = 'aviso'
       WHERE idriesgo = 3
     `.execute(bd.db);
     await sql`
