@@ -4,8 +4,18 @@ Condor (gestión de solicitudes PC, CD_CA, CD_CA_SUB y PC_SUB, flujo de estados,
 
 ## Cómo se entra
 
-Solo con el pase de la Lanzadera (aplicación `condor`, `IDAplicacion = 23`): no hay inicio de sesión ni sesiones propias.
+Solo con el pase firmado de la Lanzadera (aplicación `condor`, `IDAplicacion = 23`, perfiles Administrador, Calidad y Técnico): no hay inicio de sesión ni sesiones propias.
 
-## Estado
+## Desarrollo y pruebas
 
-Carpeta inicial reservada para el desarrollo del primer MVP de solo lectura (servidor, interfaz, entrada por la Lanzadera, CI y UAT automática con Playwright), siguiendo el modelo común de `apps/expedientes`, `apps/no-conformidades`, `apps/seguridad` y `apps/hps`.
+Desde la raíz del monorepo:
+
+```sh
+pnpm install
+pnpm --filter condor-web dev
+pnpm --filter condor-web check
+pnpm --filter condor-web typecheck
+pnpm --filter condor-web test
+pnpm --filter condor-web build
+pnpm --filter condor-web uat
+```
