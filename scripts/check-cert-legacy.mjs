@@ -58,6 +58,8 @@ function autorizacionValida(autorizaciones, ruta, headSha) {
     (a) =>
       a &&
       a.autorizada_por === "saneamiento" &&
+      typeof a.motivo === "string" &&
+      a.motivo.trim() !== "" &&
       a.head_sha === headSha &&
       coincideGlob(a.ruta_glob, ruta),
   );

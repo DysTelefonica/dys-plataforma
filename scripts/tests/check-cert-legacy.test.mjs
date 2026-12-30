@@ -80,6 +80,21 @@ test("una entrada con autorizada_por distinto de saneamiento no autoriza", () =>
   assert.equal(r.exit, 2);
 });
 
+test("una entrada con motivo vacio no autoriza", () => {
+  const r = evaluar({
+    ficherosCambiados: ["apps/seguridad/src/server/migrador-legacy.ts"],
+    autorizaciones: [
+      {
+        ruta_glob: "apps/*/src/server/**/*legacy*.ts",
+        head_sha: SHA,
+        motivo: "   ",
+        autorizada_por: "saneamiento",
+      },
+    ],
+  });
+  assert.equal(r.exit, 2);
+});
+
 test("si el diff no se puede medir sale con 1", () => {
   assert.equal(evaluar({ ficherosCambiados: null }).exit, 1);
   assert.equal(evaluar({ ficherosCambiados: [] }).exit, 1);
