@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { POR_PAGINA_DEFECTO } from "../shared/buscador";
+import type { Me } from "../shared/me";
 import {
   type ConsultaRelaciones,
   construirQueryRelaciones,
@@ -68,7 +69,7 @@ function mensajeError(error: unknown): string {
 }
 
 /** Related Records Overview (`SEG-014`): Option A Split View with master list and right detail panel. */
-export function PaginaRelaciones() {
+export function PaginaRelaciones({ me }: { me: Me }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const filtros = useMemo(() => leerFiltrosRelacionesDeUrl(searchParams), [searchParams]);
 
@@ -77,6 +78,7 @@ export function PaginaRelaciones() {
   const [exportandoLista, setExportandoLista] = useState(false);
   const [exportandoDetalle, setExportandoDetalle] = useState(false);
   const [errorExportacion, setErrorExportacion] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   useEffect(() => {
     setBorrador(aBorrador(filtros));
@@ -210,6 +212,20 @@ export function PaginaRelaciones() {
         onLimpiar={alLimpiar}
         onExportar={() => void alExportarLista()}
       />
+
+      {aviso && (
+        <div className="note grn aviso-estado" role="status">
+          <span>{aviso}</span>
+          <button
+            type="button"
+            className="btn-icono-sutil"
+            onClick={() => setAviso(null)}
+            aria-label="Cerrar aviso"
+          >
+            <Icon nombre="x" tam="sm" />
+          </button>
+        </div>
+      )}
 
       {errorConsulta && (
         <p className="note red" role="alert">
@@ -397,11 +413,13 @@ export function PaginaRelaciones() {
         </section>
 
         <PanelDetalleRelaciones
+          me={me}
           detalle={seleccion ? detalleQuery.data : undefined}
           cargando={seleccion !== null && detalleQuery.isFetching}
           error={seleccion && detalleQuery.error ? mensajeError(detalleQuery.error) : undefined}
           exportandoDetalle={exportandoDetalle}
           onExportarDetalle={() => void alExportarDetalle()}
+          onAviso={setAviso}
           onCerrar={() => setSeleccion(null)}
         />
       </div>

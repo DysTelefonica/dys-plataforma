@@ -271,7 +271,7 @@ export function PaginaFicha({ me }: { me: Me }) {
       </header>
 
       <div className="ficha-columnas">
-        <PanelContextoFicha ficha={ficha} />
+        <PanelContextoFicha ficha={ficha} me={me} onAviso={setAviso} />
         {editando && !soloLectura ? (
           <div className="ficha-principal">
             <section className="ficha-bloque ficha-bloque-edicion" aria-label="Editar registro">

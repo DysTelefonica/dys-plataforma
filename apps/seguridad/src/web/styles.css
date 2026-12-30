@@ -1844,3 +1844,171 @@ a.item-relacion-btn {
     padding: 14px;
   }
 }
+
+/* Fase 3: Gestión de adjuntos y relaciones (Opción A) */
+.ficha-bloque-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ficha-bloque-cabecera h2 {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.ficha-relacion-item {
+  display: grid;
+  gap: 6px;
+}
+
+.ficha-relacion-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.relaciones-subacciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.modal-adjunto {
+  width: min(560px, 100%);
+  grid-template-rows: auto auto auto;
+}
+
+.zona-soltar {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 20px 16px;
+  border: 2px dashed var(--line-alta);
+  border-radius: var(--r);
+  background: var(--bg-alt);
+  color: var(--muted);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.zona-soltar.activa {
+  border-color: var(--pri);
+  background: var(--blu-t);
+  color: var(--blu);
+}
+
+.zona-soltar:focus-within {
+  border-color: var(--pri);
+}
+
+.sr-only:focus-visible + .zona-soltar {
+  outline: 3px solid var(--pri);
+  outline-offset: 2px;
+  border-color: var(--pri);
+}
+
+.zona-soltar-texto {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.archivo-seleccionado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-alt);
+}
+
+.archivo-seleccionado-datos {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.archivo-seleccionado-nombre {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.modal-relacion {
+  width: min(740px, 100%);
+  max-height: 88vh;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+
+.relacion-buscador-form {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(200px, 1.35fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.relacion-buscador-boton {
+  display: flex;
+  align-items: flex-end;
+}
+
+.relacion-candidatos-contenedor {
+  display: grid;
+  gap: 10px;
+  min-height: 120px;
+  overflow-y: auto;
+  align-content: start;
+  padding-right: 4px;
+}
+
+.relacion-candidatos {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.relacion-candidato-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.relacion-candidato-info {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.relacion-candidato-accion {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+@media (max-width: 720px) {
+  .relacion-buscador-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

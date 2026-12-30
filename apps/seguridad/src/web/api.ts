@@ -11,7 +11,15 @@ import {
   resumenRegistroSchema,
 } from "../shared/buscador";
 import { CABECERA_CONFIRMAR_ACTUAR, type CuerpoEscrituraRegistro } from "../shared/escritura";
-import { type FichaRegistro, fichaRegistroSchema } from "../shared/ficha";
+import { CABECERA_NOMBRE_ADJUNTO, type CuerpoCrearRelacion } from "../shared/fase3";
+import {
+  type AdjuntoFicha,
+  adjuntoFichaSchema,
+  type FichaRegistro,
+  fichaRegistroSchema,
+  type RelacionFicha,
+  relacionFichaSchema,
+} from "../shared/ficha";
 import { type RespuestaInalcanzables, respuestaInalcanzablesSchema } from "../shared/inalcanzables";
 import { type Me, meSchema } from "../shared/me";
 import {
@@ -176,6 +184,68 @@ export const eliminarRegistro = async (
   confirmarActuar?: boolean,
 ): Promise<void> => {
   await responder(`/api/registros/${idTipo}/${id}`, {
+    method: "DELETE",
+    headers: cabecerasEscritura(false, confirmarActuar),
+  });
+};
+
+export const crearRelacion = async (
+  idTipo: number,
+  id: number,
+  cuerpo: CuerpoCrearRelacion,
+  confirmarActuar?: boolean,
+): Promise<RelacionFicha> =>
+  relacionFichaSchema.parse(
+    await (
+      await responder(`/api/registros/${idTipo}/${id}/relaciones`, {
+        method: "POST",
+        headers: cabecerasEscritura(true, confirmarActuar),
+        body: JSON.stringify(cuerpo),
+      })
+    ).json(),
+  );
+
+export const eliminarRelacion = async (
+  idTipo: number,
+  id: number,
+  idRelacion: number,
+  confirmarActuar?: boolean,
+): Promise<void> => {
+  await responder(`/api/registros/${idTipo}/${id}/relaciones/${idRelacion}`, {
+    method: "DELETE",
+    headers: cabecerasEscritura(false, confirmarActuar),
+  });
+};
+
+export const subirAdjunto = async (
+  idTipo: number,
+  id: number,
+  archivo: File,
+  confirmarActuar?: boolean,
+): Promise<AdjuntoFicha> => {
+  const cabeceras: Record<string, string> = {
+    "content-type": "application/octet-stream",
+    [CABECERA_NOMBRE_ADJUNTO]: encodeURIComponent(archivo.name),
+  };
+  if (confirmarActuar) cabeceras[CABECERA_CONFIRMAR_ACTUAR] = "1";
+  return adjuntoFichaSchema.parse(
+    await (
+      await responder(`/api/registros/${idTipo}/${id}/adjuntos`, {
+        method: "POST",
+        headers: cabeceras,
+        body: archivo,
+      })
+    ).json(),
+  );
+};
+
+export const eliminarAdjunto = async (
+  idTipo: number,
+  id: number,
+  idAdjunto: number,
+  confirmarActuar?: boolean,
+): Promise<void> => {
+  await responder(`/api/registros/${idTipo}/${id}/adjuntos/${idAdjunto}`, {
     method: "DELETE",
     headers: cabecerasEscritura(false, confirmarActuar),
   });
