@@ -58,3 +58,31 @@ export const fetchConsulta = (
     `/api/consultas/${encodeURIComponent(preset)}?${new URLSearchParams(params)}`,
     esquemaResultado,
   );
+
+/** Returns the relative API route to export one rail query preset as `.xlsx`. */
+export const rutaExportarConsulta = (preset: string, params: Record<string, string>): string => {
+  const qs = new URLSearchParams(params).toString();
+  const base = `/api/consultas/${encodeURIComponent(preset)}/exportar.xlsx`;
+  return qs ? `${base}?${qs}` : base;
+};
+
+/** Downloads an `.xlsx` file from an API route, surfacing JSON error messages cleanly. */
+export async function descargarExcel(ruta: string, nombrePorDefecto: string): Promise<void> {
+  const respuesta = await responder(ruta);
+  const blob = await respuesta.blob();
+  const disposicion = respuesta.headers.get("content-disposition") ?? "";
+  const matchNombre = /filename="([^"]+)"/i.exec(disposicion);
+  const nombre = matchNombre?.[1] ?? nombrePorDefecto;
+
+  const urlObjeto = URL.createObjectURL(blob);
+  try {
+    const enlace = document.createElement("a");
+    enlace.href = urlObjeto;
+    enlace.download = nombre;
+    document.body.append(enlace);
+    enlace.click();
+    enlace.remove();
+  } finally {
+    URL.revokeObjectURL(urlObjeto);
+  }
+}
