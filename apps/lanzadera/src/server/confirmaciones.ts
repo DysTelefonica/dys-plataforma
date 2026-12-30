@@ -27,7 +27,7 @@ import type { Database } from "./db.js";
 import { editarPersona, rechazoDeCampos } from "./edicion-personas.js";
 import { correoParaPermisos, escribirPermisos, Rechazo } from "./permisos-personas.js";
 import type { Identidad } from "./suplantacion.js";
-import { responderError, type UsoTokens } from "./uso-tokens.js";
+import { requerirTokenAdmin, type UsoTokens } from "./uso-tokens.js";
 
 /*
  * Confirmaciones pendientes de operaciones de personas y permisos pedidas con un token personal: el servidor guarda la
@@ -413,15 +413,8 @@ export function registrarConfirmaciones(
     let usuarioId: number;
     let tokenId: number | null = null;
     if (request.tokenValor !== null) {
-      const token = await usoTokens.comprobar(request.tokenValor, request.ip);
-      if (!token.ok) {
-        await responderError(request, reply, token);
-        return;
-      }
-      if (!token.ficha.esAdministrador) {
-        return reply.code(403).send({ error: SOLO_ADMINISTRADORAS });
-      }
-      await usoTokens.anotarUso(request, token);
+      const token = await requerirTokenAdmin(usoTokens, request, reply);
+      if (!token) return;
       usuarioId = token.usuarioId;
       tokenId = token.id;
     } else {

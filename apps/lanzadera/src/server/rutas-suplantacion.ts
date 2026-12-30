@@ -10,6 +10,7 @@ import {
 } from "../shared/suplantacion.js";
 import type { AuthDeps } from "./auth.js";
 import type { Database } from "./db.js";
+import { tieneAmbito } from "./ordenes.js";
 import { activasLegacy, administradoresLegacy, personaLegacyDe } from "./permisos-legacy.js";
 import {
   anotarEvento,
@@ -23,6 +24,7 @@ import {
   requerirAdmin,
   rutaDe,
 } from "./suplantacion.js";
+import { requerirTokenAdmin, type UsoTokens } from "./uso-tokens.js";
 
 const LIMITE_HISTORIAL = 200;
 class YaEnCurso extends Error {}
@@ -79,7 +81,11 @@ function nota(request: FastifyRequest, detalle: Record<string, unknown>): void {
   if (request.auditoria) Object.assign(request.auditoria.detalle, detalle);
 }
 
-export function registrarSuplantacion(app: FastifyInstance, deps: AuthDeps): void {
+export function registrarSuplantacion(
+  app: FastifyInstance,
+  deps: AuthDeps,
+  usoTokens?: UsoTokens,
+): void {
   const { db, ahora } = deps;
 
   app.post("/api/suplantacion", async (request, reply) => {
@@ -273,8 +279,20 @@ export function registrarSuplantacion(app: FastifyInstance, deps: AuthDeps): voi
   });
 
   app.get("/api/personas", async (request, reply): Promise<{ personas: Persona[] } | undefined> => {
-    const identidad = await requerirAdmin(deps, request, reply);
-    if (!identidad) return undefined;
+    if (request.tokenValor != null) {
+      const token = await requerirTokenAdmin(usoTokens, request, reply, {
+        comprobarAmbitos: (a) =>
+          tieneAmbito(a, "personas", "datos", "leer") ||
+          tieneAmbito(a, "personas", "registro", "leer") ||
+          tieneAmbito(a, "permisos", "aplicaciones", "leer") ||
+          tieneAmbito(a, "permisos", "administracion-global", "leer"),
+      });
+      if (!token) return undefined;
+      reply.header("Cache-Control", "no-store");
+    } else {
+      const identidad = await requerirAdmin(deps, request, reply);
+      if (!identidad) return undefined;
+    }
     const filas = await db
       .selectFrom("usuarios")
       .select(["id", "nombre", "cargo", "email"])

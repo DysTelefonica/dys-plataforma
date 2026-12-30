@@ -399,14 +399,14 @@ describe("S5 y S6: ámbitos", () => {
     expect(await claves(jorge)).toEqual([]);
   });
 
-  it("el tablero está disponible y lo demás sale como «Todavía no»", async () => {
+  it("el tablero, Personas y Permisos están disponibles y el resto sale como «Todavía no»", async () => {
     const disponibles = (await catalogo(marta)).map((a) => [a.clave, a.disponible]);
     expect(disponibles).toEqual([
       ["tablero", true],
       ["expedientes", false],
       ["nc", false],
-      ["personas", false],
-      ["permisos", false],
+      ["personas", true],
+      ["permisos", true],
     ]);
   });
 
@@ -459,11 +459,18 @@ describe("S5 y S6: ámbitos", () => {
     expect((await cuenta(LUCIA)).fallos_login).toBe(0);
   });
 
-  it("quien administra tampoco puede crear un ámbito que todavía no está disponible", async () => {
-    for (const ambito of ["personas.datos:leer", "permisos.administracion-global:cambiar"]) {
+  it("quien administra puede crear ámbitos de Personas y Permisos, pero no los que todavía no están disponibles", async () => {
+    for (const ambito of ["expedientes.expedientes:leer", "nc.no-conformidades:leer"]) {
       expect((await crear(marta, MARTA, { ambitos: [ambito] })).statusCode).toBe(400);
     }
     expect(await filas()).toEqual([]);
+    const creadoAdmin = await creado(marta, MARTA, {
+      ambitos: ["personas.datos:leer", "permisos.administracion-global:cambiar"],
+    });
+    expect(creadoAdmin.ambitos).toEqual([
+      "personas.datos:leer",
+      "permisos.administracion-global:cambiar",
+    ]);
   });
 
   it("sin acceso a ninguna aplicación no se puede crear nada", async () => {

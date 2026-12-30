@@ -3,13 +3,15 @@ import { z } from "zod";
 import type { FichaPersona, Perfil } from "../shared/personas.js";
 import { type AuthDeps, requerirSesion } from "./auth.js";
 import { fichaDe, perfilDe } from "./ficha.js";
+import { tieneAmbito } from "./ordenes.js";
 import { Rechazo } from "./permisos-personas.js";
 import { requerirAdmin } from "./suplantacion.js";
+import { requerirTokenAdmin, type UsoTokens } from "./uso-tokens.js";
 
 const idSchema = z.object({ id: z.coerce.number().int().positive().max(2_147_483_647) });
 
 /** Solo lectura: ninguna de estas rutas escribe nada, ni siquiera auditoría propia. */
-export function registrarFicha(app: FastifyInstance, deps: AuthDeps): void {
+export function registrarFicha(app: FastifyInstance, deps: AuthDeps, usoTokens?: UsoTokens): void {
   const { db } = deps;
 
   const rechazar = (reply: FastifyReply, error: unknown) => {
@@ -19,8 +21,15 @@ export function registrarFicha(app: FastifyInstance, deps: AuthDeps): void {
 
   /** La ficha de cualquier persona con cuenta, para quien administra (global, no solo de una aplicación). */
   app.get("/api/admin/personas/:id/ficha", async (request, reply) => {
-    const identidad = await requerirAdmin(deps, request, reply);
-    if (!identidad) return;
+    if (request.tokenValor != null) {
+      const token = await requerirTokenAdmin(usoTokens, request, reply, {
+        comprobarAmbitos: (a) => tieneAmbito(a, "personas", "datos", "leer"),
+      });
+      if (!token) return;
+    } else {
+      const identidad = await requerirAdmin(deps, request, reply);
+      if (!identidad) return;
+    }
     const ids = idSchema.safeParse(request.params);
     if (!ids.success) return reply.code(400).send({ error: "Identificador no válido." });
     const cuenta = await db

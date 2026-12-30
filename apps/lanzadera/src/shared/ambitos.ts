@@ -80,7 +80,7 @@ export const AMBITOS: readonly AplicacionAmbito[] = [
     nombre: "Personas",
     leer: "Ver las fichas de las personas",
     cambiar: "Registrar, modificar y desactivar personas",
-    disponible: false,
+    disponible: true,
     soloAdministracion: true,
     partes: [
       { clave: "datos", nombre: "Datos de la persona", niveles: AMBOS },
@@ -92,7 +92,7 @@ export const AMBITOS: readonly AplicacionAmbito[] = [
     nombre: "Permisos",
     leer: "Ver qué permisos tiene cada persona",
     cambiar: "Dar y quitar permisos",
-    disponible: false,
+    disponible: true,
     soloAdministracion: true,
     partes: [
       { clave: "aplicaciones", nombre: "Permisos por aplicación", niveles: AMBOS },

@@ -166,24 +166,30 @@ export async function bloquearEdiciones(trx: Kysely<Database>): Promise<void> {
   await sql`SELECT pg_advisory_xact_lock(hashtext('editar-persona'))`.execute(trx);
 }
 
+export type EdicionPreparada = {
+  fila: Fila;
+  antes: DatosEditables;
+  nuevo: DatosEditables;
+  datosCambiados: (typeof CAMPOS_DE_DATOS)[number][];
+  cambiaAdministrador: boolean;
+  cambiaActivado: boolean;
+  sinCambios: boolean;
+};
+
 /**
- * Guarda los datos de una persona: `nuevo` sustituye a lo guardado siempre que `anterior` (lo que vio quien
- * administra) coincida con ello; si no, lanza un 409 con los datos actuales. Va dentro de la transacción de quien
- * llama. Un bloqueo único serializa todas las ediciones, porque la tabla no tiene índice de unicidad y porque
- * quitar la administración depende de las demás filas. Cada cambio se anota con los nombres de sus campos; la
- * administración y la activación, además, con su valor nuevo.
+ * Comprueba todas las precondiciones de una edición sin escribir todavía (bloqueando ediciones y la fila de la persona).
+ * Si `anterior` no coincide con lo guardado, lanza 409 con `{ actual }`.
  */
-export async function editarPersona(
+export async function comprobarPrecondicionesEdicion(
   trx: Kysely<Database>,
   p: {
-    momento: Date;
     actorId: number;
     sujetoId: number;
     anterior: DatosEditables;
     nuevo: DatosEditables;
     asistenteId?: number;
   },
-): Promise<DatosEditables> {
+): Promise<EdicionPreparada> {
   const cuenta = await trx
     .selectFrom("usuarios")
     .select("email")
@@ -209,8 +215,17 @@ export async function editarPersona(
   const datosCambiados = CAMPOS_DE_DATOS.filter(cambia);
   const cambiaAdministrador = nuevo.administrador !== antes.administrador;
   const cambiaActivado = nuevo.activado !== antes.activado;
-  // Guardar lo que ya había no es un cambio: ni se escribe ni se anota.
-  if (datosCambiados.length === 0 && !cambiaAdministrador && !cambiaActivado) return antes;
+  if (datosCambiados.length === 0 && !cambiaAdministrador && !cambiaActivado) {
+    return {
+      fila,
+      antes,
+      nuevo,
+      datosCambiados,
+      cambiaAdministrador,
+      cambiaActivado,
+      sinCambios: true,
+    };
+  }
 
   const esPropia = p.sujetoId === p.actorId;
   if (cambiaAdministrador && esPropia) throw new Rechazo(409, PROPIA_ADMINISTRACION);
@@ -229,6 +244,40 @@ export async function editarPersona(
 
   const repetidos = await camposRepetidos(trx, fila.correousuario, nuevo, cambia);
   if (Object.keys(repetidos).length > 0) throw rechazoDeCampos(409, repetidos);
+
+  return {
+    fila,
+    antes,
+    nuevo,
+    datosCambiados,
+    cambiaAdministrador,
+    cambiaActivado,
+    sinCambios: false,
+  };
+}
+
+/**
+ * Guarda los datos de una persona: `nuevo` sustituye a lo guardado siempre que `anterior` (lo que vio quien
+ * administra) coincida con ello; si no, lanza un 409 con los datos actuales. Va dentro de la transacción de quien
+ * llama. Un bloqueo único serializa todas las ediciones, porque la tabla no tiene índice de unicidad y porque
+ * quitar la administración depende de las demás filas. Cada cambio se anota con los nombres de sus campos; la
+ * administración y la activación, además, con su valor nuevo.
+ */
+export async function editarPersona(
+  trx: Kysely<Database>,
+  p: {
+    momento: Date;
+    actorId: number;
+    sujetoId: number;
+    anterior: DatosEditables;
+    nuevo: DatosEditables;
+    asistenteId?: number;
+  },
+): Promise<DatosEditables> {
+  const { fila, antes, nuevo, datosCambiados, cambiaAdministrador, cambiaActivado, sinCambios } =
+    await comprobarPrecondicionesEdicion(trx, p);
+  // Guardar lo que ya había no es un cambio: ni se escribe ni se anota.
+  if (sinCambios) return antes;
 
   const cambios = [
     ...datosCambiados.map((c) => sql`${sql.ref(COLUMNA[c])} = ${nuevo[c]}`),
@@ -296,7 +345,7 @@ export async function editarPersona(
     }
   }
 
-  if (cambia("nombre")) {
+  if (datosCambiados.includes("nombre")) {
     await trx
       .updateTable("usuarios")
       .set({ nombre: nuevo.nombre ?? "" })
