@@ -13,6 +13,7 @@ COPY apps/hps/package.json apps/hps/
 COPY paquetes/registro/package.json paquetes/registro/
 COPY paquetes/identidad/package.json paquetes/identidad/
 COPY paquetes/ui/package.json paquetes/ui/
+COPY paquetes/pruebas-pg/package.json paquetes/pruebas-pg/
 
 FROM base AS build
 RUN pnpm install --frozen-lockfile --filter hps-web...
