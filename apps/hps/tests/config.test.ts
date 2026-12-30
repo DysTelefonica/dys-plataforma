@@ -2,7 +2,7 @@ import { createLogger } from "@dys/registro";
 import { exportJWK } from "jose";
 import { describe, expect, it } from "vitest";
 import { buildApp } from "../src/server/app.js";
-import { loadConfig } from "../src/server/config.js";
+import { loadConfig, loadDatabaseUrl } from "../src/server/config.js";
 import { crearClaves } from "./ayudas.js";
 
 const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
@@ -35,6 +35,18 @@ it("APP_DESPLIEGUE se recorta y vacío queda sin definir", () => {
   expect(
     loadConfig({ NODE_ENV: "test", APP_DESPLIEGUE: " 2026-12-30T08:30:00Z " }).despliegue,
   ).toBe("2026-12-30T08:30:00Z");
+});
+
+it("DATABASE_URL es opcional al arrancar y obligatoria en loadDatabaseUrl", () => {
+  expect(loadConfig({ NODE_ENV: "test" }).databaseUrl).toBeUndefined();
+  expect(loadConfig({ NODE_ENV: "test", DATABASE_URL: "  " }).databaseUrl).toBeUndefined();
+  expect(
+    loadConfig({ NODE_ENV: "test", DATABASE_URL: " postgres://u@127.0.0.1/hps " }).databaseUrl,
+  ).toBe("postgres://u@127.0.0.1/hps");
+  expect(() => loadDatabaseUrl({})).toThrow();
+  expect(loadDatabaseUrl({ DATABASE_URL: "postgres://u@127.0.0.1/hps" })).toBe(
+    "postgres://u@127.0.0.1/hps",
+  );
 });
 
 describe("con claves que no valen", () => {

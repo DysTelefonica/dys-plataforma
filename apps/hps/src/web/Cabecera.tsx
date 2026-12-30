@@ -22,7 +22,14 @@ const SIN_AVISOS = {
   onLeer: () => {},
 };
 
-export const claveMarco = (me: Me) => ["marco", me.nombre, me.rol] as const;
+export const claveMarco = (me: Me) =>
+  [
+    "marco",
+    me.nombre,
+    me.rol,
+    me.suplantacion?.actor ?? null,
+    me.suplantacion?.modo ?? null,
+  ] as const;
 
 export function Cabecera({ me }: { me: Me }) {
   const { pathname } = useLocation();
