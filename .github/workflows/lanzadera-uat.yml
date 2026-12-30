@@ -38,10 +38,34 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter lanzadera-web build
       - run: pnpm --filter lanzadera-web exec playwright install --with-deps chromium
+      # La pila de letras del producto pide system-ui antes que Arial: sin fijarla, el runner de Linux elige una
+      # tipografía más ancha que Segoe UI y los casos que miden anchos fallan. Se fija Liberation Sans, métrica de Arial.
+      - name: Fijar la tipografía de reserva del navegador
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends fonts-liberation
+          mkdir -p "$HOME/.config/fontconfig"
+          cat > "$HOME/.config/fontconfig/fonts.conf" <<'XML'
+          <?xml version="1.0"?>
+          <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+          <fontconfig>
+            <match target="pattern">
+              <test qual="any" name="family"><string>system-ui</string></test>
+              <edit name="family" mode="assign" binding="strong"><string>Liberation Sans</string></edit>
+            </match>
+            <match target="pattern">
+              <test qual="any" name="family"><string>sans-serif</string></test>
+              <edit name="family" mode="assign" binding="strong"><string>Liberation Sans</string></edit>
+            </match>
+          </fontconfig>
+          XML
+          fc-cache -f
+          fc-match system-ui
       - run: pnpm --filter lanzadera-web uat
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lanzadera-uat-${{ github.event.pull_request.head.sha }}
           path: apps/lanzadera/uat/.resultados
+          include-hidden-files: true
           if-no-files-found: error
