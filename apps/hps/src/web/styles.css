@@ -450,3 +450,15 @@ a.btn {
     outline-offset: -3px;
   }
 }
+
+.vbar .vexit {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.quien-mira {
+  padding: 4px 18px;
+  background: var(--amb-t);
+  color: var(--amb);
+  overflow-wrap: anywhere;
+}

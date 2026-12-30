@@ -3,6 +3,7 @@ import { lazy, Suspense, useState } from "react";
 import { Route, Routes } from "react-router";
 import { SUPLANTACION } from "../shared/me";
 import { ErrorApi, fetchMe } from "./api";
+import { Banner } from "./Banner";
 import { Cabecera } from "./Cabecera";
 import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
@@ -25,10 +26,12 @@ export function App() {
         <a className="skip" href="#main">
           Saltar al contenido
         </a>
+        {me.suplantacion && <Banner sujeto={me.nombre} {...me.suplantacion} />}
         <Cabecera me={me} />
         <div className="shell">
           <Menu me={me} modulo={modulo} onCambiarModulo={setModulo} />
           <main id="main">
+            {caducada && <SesionCaducada />}
             <Routes>
               <Route
                 path="/ayuda"
@@ -40,12 +43,7 @@ export function App() {
               />
               <Route
                 path="*"
-                element={
-                  <>
-                    {caducada && <SesionCaducada />}
-                    <Inicio me={me} modulo={modulo} onCambiarModulo={setModulo} />
-                  </>
-                }
+                element={<Inicio me={me} modulo={modulo} onCambiarModulo={setModulo} />}
               />
             </Routes>
           </main>

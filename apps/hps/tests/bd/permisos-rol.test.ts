@@ -49,7 +49,7 @@ it.each([
   "INSERT INTO hpst_legacy.tbmotivohps (motivohps) VALUES ('x')",
   "UPDATE hpst_legacy.tbusuarios SET nombre = 'x'",
   "DELETE FROM hpst_legacy.tbusuarios",
-  "INSERT INTO solicitudes_hps_legacy.tbresponsables (nombre, correo) VALUES ('x', 'x@ejemplo.test')",
+  "INSERT INTO solicitudes_hps_legacy.tbresponsables (nombre, correo) VALUES ('x', 'x@ejemplo.invalid')",
   "UPDATE solicitudes_hps_legacy.tbsolicitudes SET estado = 'x'",
   "DELETE FROM solicitudes_hps_legacy.tbsolicitudes",
   "INSERT INTO solicitudes_hps_legacy.tbcorreosenviados (idcorreo, idsolicitud) VALUES (99, 1)",

@@ -50,7 +50,7 @@ export const ARTICULOS_HPS: readonly ArticuloAyuda<RolHps>[] = [
     revisado: {
       "src/web/Inicio.tsx": "f6252c5f97e8",
       "src/web/Menu.tsx": "de2cc1726317",
-      "src/web/Cabecera.tsx": "4f3e0b9c708b",
+      "src/web/Cabecera.tsx": "9d668541eb23",
     },
   },
   {
@@ -63,10 +63,10 @@ export const ARTICULOS_HPS: readonly ArticuloAyuda<RolHps>[] = [
     contenido: [
       "El acceso a HPS se gestiona exclusivamente desde la Lanzadera. Si su cuenta no dispone de permiso en esta aplicación, solicítelo a quien administra la Lanzadera.",
       "La aplicación admite dos perfiles: «Administrador», con acceso completo, y «Calidad (solo lectura)», orientado a la consulta y exportación sin permisos de modificación. El resto de perfiles no dispone de acceso a esta aplicación.",
-      "En esta primera fase, el acceso viendo o actuando como otra persona no está disponible: salga antes de ese modo en la Lanzadera para entrar en HPS.",
+      "Cuando se entra desde la Lanzadera en modo «Ver como» otra persona, la aplicación muestra una franja superior de aviso, funciona en solo lectura y registra cada consulta en la auditoría.",
     ],
     revisado: {
-      "src/web/App.tsx": "5a8dee9640a0",
+      "src/web/App.tsx": "92bcb0311cbb",
     },
   },
   {
@@ -93,6 +93,8 @@ export const ARTICULOS_HPS: readonly ArticuloAyuda<RolHps>[] = [
 export const EXCEPCIONES_RUTAS: Readonly<Record<string, string>> = {};
 
 export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
+  "src/web/Banner.tsx":
+    "Franja común de aviso cuando otra persona consulta o actúa en nombre de un usuario.",
   "src/web/Icon.tsx": "Catálogo local de trazos SVG compartidos por la interfaz.",
   "src/web/SesionCaducada.tsx": "Aviso transversal de sesión caducada común a toda la aplicación.",
   "src/web/main.tsx": "Punto de entrada de React y montaje del cliente; sin interfaz propia.",
