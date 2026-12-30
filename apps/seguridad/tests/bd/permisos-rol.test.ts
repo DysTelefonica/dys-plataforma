@@ -65,18 +65,72 @@ it.each(TIPOS_CERTIFICADOS)(
   },
 );
 
+it("permite INSERT (secuencia identidad), UPDATE y DELETE en tb0adjuntos", async () => {
+  const idInsertado = await bd.db.transaction().execute(async (trx) => {
+    await sql.raw(`SET LOCAL ROLE ${ROL}`).execute(trx);
+    const { rows } = await sql<{ id: number }>`
+      INSERT INTO seguridad_legacy.tb0adjuntos (
+        idregistro,
+        idtiporegistro,
+        fechaadjunto,
+        nombreadjuntolocal,
+        nombreadjunto,
+        adjuntoencriptado
+      )
+      VALUES (1, 13, timezone('Europe/Madrid', now())::timestamp(0), 'prueba.pdf', 'tmp_prueba', NULL)
+      RETURNING idadjunto::int AS id`.execute(trx);
+    const id = rows[0]?.id;
+    expect(id).toBeTypeOf("number");
+    expect(id).toBeGreaterThan(0);
+
+    await sql`
+      UPDATE seguridad_legacy.tb0adjuntos
+      SET nombreadjunto = ${`13_${String(id).padStart(5, "0")}.pdf`}
+      WHERE idadjunto = ${id}`.execute(trx);
+
+    await sql`
+      DELETE FROM seguridad_legacy.tb0adjuntos
+      WHERE idadjunto = ${id}`.execute(trx);
+
+    return id;
+  });
+  expect(idInsertado).toBeGreaterThan(0);
+});
+
+it("permite INSERT (secuencia identidad) y DELETE en tb0registrosrelacionados", async () => {
+  const idInsertado = await bd.db.transaction().execute(async (trx) => {
+    await sql.raw(`SET LOCAL ROLE ${ROL}`).execute(trx);
+    const { rows } = await sql<{ id: number }>`
+      INSERT INTO seguridad_legacy.tb0registrosrelacionados (
+        idtiporegistroarelacionar,
+        idregistroarelacionar,
+        idtiporegistrorelacionado,
+        idregistrorelacionado
+      )
+      VALUES (13, 1, 5, 1)
+      RETURNING idregistrorelacion::int AS id`.execute(trx);
+    const id = rows[0]?.id;
+    expect(id).toBeTypeOf("number");
+    expect(id).toBeGreaterThan(0);
+
+    await sql`
+      DELETE FROM seguridad_legacy.tb0registrosrelacionados
+      WHERE idregistrorelacion = ${id}`.execute(trx);
+
+    return id;
+  });
+  expect(idInsertado).toBeGreaterThan(0);
+});
+
 it.each([
   "SELECT 1 FROM seguridad_legacy.zzbaja_tb0tiporegistros",
   "SELECT 1 FROM seguridad_legacy.zzbaja_tbcorrespondencia",
+  "SELECT 1 FROM seguridad_legacy.zzbaja_tb0adjuntos",
+  "SELECT 1 FROM seguridad_legacy.zzbaja_tb0registrosrelacionados",
   "INSERT INTO seguridad_legacy.tblog (idlog, titulo) VALUES (1, 'x')",
   "UPDATE seguridad_legacy.tblog SET titulo = 'x'",
   "DELETE FROM seguridad_legacy.tblog",
-  "INSERT INTO seguridad_legacy.tb0adjuntos (idregistro, idtiporegistro, fechaadjunto) VALUES (1, 1, '2026-01-01')",
-  "UPDATE seguridad_legacy.tb0adjuntos SET nombreadjuntolocal = 'x'",
-  "DELETE FROM seguridad_legacy.tb0adjuntos",
-  "INSERT INTO seguridad_legacy.tb0registrosrelacionados (idtiporegistroarelacionar, idregistroarelacionar) VALUES (1, 1)",
   "UPDATE seguridad_legacy.tb0registrosrelacionados SET idregistrorelacionado = 2",
-  "DELETE FROM seguridad_legacy.tb0registrosrelacionados",
   "INSERT INTO seguridad_legacy.tb0tiporegistros (tiporegistro) VALUES ('x')",
   "UPDATE seguridad_legacy.tb0tiporegistros SET tiporegistro = 'x'",
   "DELETE FROM seguridad_legacy.tb0tiporegistros",

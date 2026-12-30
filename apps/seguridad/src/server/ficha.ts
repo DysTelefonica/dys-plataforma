@@ -117,6 +117,7 @@ export async function cargarFichaRegistro(
       const idRegistroDestino = esOrigen ? rel.reg_b : rel.reg_a;
       if (!idTipoDestino || !idRegistroDestino) return null;
       return {
+        idRelacion: rel.id_relacion,
         idTipo: idTipoDestino,
         idRegistro: idRegistroDestino,
         direccion: (esOrigen ? "origen" : "destino") as "origen" | "destino",
@@ -175,6 +176,7 @@ export async function cargarFichaRegistro(
     const tipoDest = obtenerTipo(d.idTipo);
     const detalle = detallesDestino.get(`${d.idTipo}:${d.idRegistro}`);
     return {
+      idRelacion: d.idRelacion,
       idTipo: d.idTipo,
       tipoAlias: tipoDest?.alias ?? `Tipo #${d.idTipo}`,
       idRegistro: d.idRegistro,
