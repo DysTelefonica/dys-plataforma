@@ -18,6 +18,7 @@ export const SECCIONES_CONDOR: readonly Entrada[] = [
     descripcion:
       "Consulte y tramite solicitudes PC, CD_CA, CD_CA_SUB y PC_SUB según su estado y perfil.",
     icono: "file",
+    ruta: "/solicitudes",
   },
   {
     nombre: "Peticiones a subcontratistas",

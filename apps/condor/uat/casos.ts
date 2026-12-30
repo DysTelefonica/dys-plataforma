@@ -101,7 +101,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "MU01",
     titulo: "Menú lateral y tarjetas por perfil (Administrador, Calidad y Técnico)",
     criterio:
-      "Muestra Inicio, secciones Próximamente según el perfil (Administración solo para Admin, Peticiones a subcontratistas para Admin y Calidad), Ayuda y módulos comunes.",
+      "Muestra Inicio y el enlace Solicitudes, secciones Próximamente según el perfil (Administración solo para Admin, Peticiones a subcontratistas para Admin y Calidad), Ayuda y módulos comunes.",
   },
   {
     id: "MU02",
@@ -128,5 +128,40 @@ export const CASOS: readonly CasoUat[] = [
     id: "CA01",
     titulo: "Captura de ayuda de la pantalla Inicio",
     criterio: "Genera la captura inicio.webp para el catálogo de ayuda.",
+  },
+  {
+    id: "SO01",
+    titulo: "Buscador de solicitudes con filtros, lista y vista previa",
+    criterio:
+      "Calidad ve 4 solicitudes pendientes, la primera seleccionada y la vista previa con expediente, suministrador, adjuntos, NC y siguiente hito.",
+  },
+  {
+    id: "SO02",
+    titulo: "Filtros de tipo y selección de otra solicitud",
+    criterio:
+      "Al elegir Todas y filtrar PC_SUB aparece solo PCSUB-2026-0031 y su vista previa al seleccionarla.",
+  },
+  {
+    id: "SO03",
+    titulo: "Búsqueda sin resultados y limpiar filtros",
+    criterio:
+      "Una búsqueda inexistente conserva el filtro, muestra el estado vacío y Limpiar filtros restaura la lista.",
+  },
+  {
+    id: "SO04",
+    titulo: "El Técnico solo ve solicitudes de sus expedientes",
+    criterio:
+      "En Todas ve 4 solicitudes de sus expedientes y no ve las de expedientes ajenos; en pendientes solo PCSUB-2026-0031.",
+  },
+  {
+    id: "SO05",
+    titulo: "Exportación Excel de las solicitudes filtradas",
+    criterio: "Pulse Exportar Excel descarga un libro xlsx con nombre solicitudes-condor.",
+  },
+  {
+    id: "SO06",
+    titulo: "Modo «Ver como» en solo lectura con franja de suplantación",
+    criterio:
+      "Viendo como otra persona muestra la franja de suplantación, la lista de solicitudes y no permite escrituras.",
   },
 ];
