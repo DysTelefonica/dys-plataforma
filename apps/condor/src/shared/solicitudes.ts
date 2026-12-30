@@ -36,7 +36,7 @@ export const consultaSolicitudesSchema = z.object({
     .optional()
     .transform((v) => v || undefined),
   tipos: csvTipos,
-  estado: z.coerce.number().int().min(1).max(9).optional().catch(undefined),
+  estado: z.coerce.number().int().min(1).max(9).optional(),
   bandeja: z.enum(BANDEJAS).default("pendientes"),
   soloAbiertas: z
     .string()
