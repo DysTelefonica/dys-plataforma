@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import type { Kysely } from "kysely";
+import type { Kysely, Selectable } from "kysely";
 import { z } from "zod";
 import type { AccionArbol, HistoricoEstadoRiesgo, PlanArbol } from "../shared/arbol.js";
 import {
@@ -40,7 +40,7 @@ const queryAnexosSchema = z.object({
   ambito: ambitoAnexoSchema.optional().default("todos"),
 });
 
-type ProyectoRow = Database["gestion_riesgos_legacy.tbproyectos"];
+type ProyectoRow = Selectable<Database["gestion_riesgos_legacy.tbproyectos"]>;
 
 type ResultadoAcceso =
   | { estado: 200; proyecto: ProyectoRow }
@@ -99,7 +99,7 @@ function clasificarAmbito(anexo: {
 }
 
 function mapearAnexo(
-  a: Database["gestion_riesgos_legacy.tbanexos"],
+  a: Selectable<Database["gestion_riesgos_legacy.tbanexos"]>,
   edicionPorId: ReadonlyMap<number, number>,
   codigoRiesgoPorId: ReadonlyMap<number, string>,
 ): AnexoItem {
@@ -255,7 +255,7 @@ async function cargarFichaRiesgo(
           .execute()
       : [];
 
-  const anexosUnicos = new Map<number, Database["gestion_riesgos_legacy.tbanexos"]>();
+  const anexosUnicos = new Map<number, Selectable<Database["gestion_riesgos_legacy.tbanexos"]>>();
   for (const a of anexosRiesgoDirectos) anexosUnicos.set(a.idanexo, a);
   for (const a of anexosAcciones) anexosUnicos.set(a.idanexo, a);
 
