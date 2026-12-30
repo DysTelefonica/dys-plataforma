@@ -36,6 +36,13 @@ const envSchema = z
       .string()
       .optional()
       .transform((value) => value?.trim() || undefined),
+    /** Root folder for annex files managed via `@dys/almacen-ficheros`. */
+    ANEXOS_FS_RAIZ: z
+      .string()
+      .optional()
+      .transform((value) => value?.trim() || undefined),
+    /** Maximum annex upload size in MB (bounded because multipart bodies are buffered). */
+    ANEXOS_MAX_MB: z.coerce.number().int().min(1).max(50).default(50),
   })
   .superRefine((env, ctx) => {
     if (!env.LANZADERA_JWKS && env.NODE_ENV !== "development" && env.NODE_ENV !== "test") {
@@ -56,6 +63,10 @@ export type Config = {
   jwks: { keys: Record<string, unknown>[] } | undefined;
   /** When omitted, the server still starts, but impersonation is rejected. */
   databaseUrl: string | undefined;
+  /** When omitted, annexes are listed but upload/download is unavailable (503). */
+  raizAnexos: string | undefined;
+  /** Maximum annex size in bytes. */
+  maxBytesAnexos: number;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -67,6 +78,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     despliegue: e.APP_DESPLIEGUE,
     jwks: e.LANZADERA_JWKS,
     databaseUrl: e.DATABASE_URL,
+    raizAnexos: e.ANEXOS_FS_RAIZ,
+    maxBytesAnexos: e.ANEXOS_MAX_MB * 1024 * 1024,
   };
 }
 

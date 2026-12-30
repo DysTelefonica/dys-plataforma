@@ -171,7 +171,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Desde el inspector del riesgo puede dar de alta planes de mitigación y contingencia si la ficha del riesgo está completa; desde cada plan puede editarlo, eliminarlo junto con sus acciones o añadir nuevas acciones con control de responsables autorizados y fechas; y desde cada acción puede editarla o eliminarla recalculando automáticamente el estado del plan.",
     ],
     revisado: {
-      "src/web/ArbolRiesgos.tsx": "31ba38b08c47",
+      "src/web/ArbolRiesgos.tsx": "47648d6bcfa3",
       "src/web/PlanesEditor.tsx": "197bcecba86b",
     },
   },
@@ -291,23 +291,71 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
   },
   {
     id: "consultar-anexos-gestion",
-    titulo: "Consultar los anexos y evidencias de una gestión",
+    titulo: "Gestionar los anexos y evidencias de una gestión",
     resumen:
-      "Listado en solo lectura de los documentos adjuntos por ámbito y sus distintivos de evidencia UTE o de suministrador.",
+      "Alta, descarga, renombrado en línea y eliminación de documentos adjuntos por ámbito, con distintivos de evidencia UTE y de suministrador.",
     categoria: "como-hacer",
     rutas: ["/gestiones/:id/anexos"],
-    palabrasClave: ["anexos", "evidencia", "ute", "suministrador", "documentos", "ambito"],
+    palabrasClave: [
+      "anexos",
+      "evidencia",
+      "ute",
+      "suministrador",
+      "documentos",
+      "ambito",
+      "subir",
+      "descargar",
+      "renombrar",
+      "eliminar",
+    ],
     pasos: [
-      "Pulse «Anexos del nodo» desde el árbol de riesgos o «Anexos» desde la ficha de un riesgo.",
+      "Pulse «Anexos del nodo» desde el árbol de riesgos o «Anexos» desde la ficha de un riesgo o el panel de publicación.",
       "Filtre por ámbito («Proyecto», «Edición», «Riesgo» o «Acción») o pulse «Ver todos los anexos del proyecto» para quitar el filtro del nodo actual.",
-      "Revise en la columna de evidencias los distintivos «Evidencia UTE» y «Evidencia suministrador».",
+      "En una edición activa y con permisos de edición, pulse «Subir anexo», elija el ámbito (Edición, Riesgo o Acción), escriba un título único y seleccione el fichero para guardarlo.",
+      "Utilice «Descargar» para obtener el fichero, «Renombrar» para actualizar su título en línea o «Eliminar» para retirarlo previa confirmación.",
     ],
     contenido: [
-      "Cada fila muestra la fecha, el título, el nombre de archivo, el ámbito al que pertenece y el enlace directo al riesgo cuando el anexo está asociado a uno.",
-      "En esta fase la consulta de anexos es de solo lectura.",
+      "No está permitido adjuntar anexos directamente a nivel de plan: si llega desde un plan de mitigación o contingencia, seleccione la edición, un riesgo o una acción concreta.",
+      "Los títulos de los anexos deben ser únicos dentro de su ámbito sin distinguir mayúsculas ni minúsculas, y el nombre del archivo en el almacén se asigna automáticamente.",
+      "Las ediciones publicadas, los proyectos cerrados y el modo «Ver como» muestran el listado únicamente en solo lectura, manteniendo disponible la descarga.",
     ],
     revisado: {
-      "src/web/AnexosGestion.tsx": "2561ed237979",
+      "src/web/AnexosGestion.tsx": "8db0b9cc109e",
+    },
+  },
+  {
+    id: "publicar-edicion-gestion",
+    titulo: "Preparar y revisar la publicación de una edición",
+    resumen:
+      "Propuesta y retirada de publicación, rechazo con motivo y notas de Calidad, informe de publicabilidad en vivo, evidencias UTE y de suministradores e historial.",
+    categoria: "como-hacer",
+    rutas: ["/gestiones/:id/publicacion"],
+    palabrasClave: [
+      "publicacion",
+      "proponer",
+      "rechazar",
+      "publicabilidad",
+      "evidencia ute",
+      "suministradores",
+      "sincronizar",
+      "notas de calidad",
+      "historial",
+      "ultima edicion",
+    ],
+    pasos: [
+      "Pulse «Publicación» desde la cabecera o el inspector de edición del árbol de riesgos y seleccione la edición que desea consultar.",
+      "Revise la pestaña «Informe de publicabilidad» para comprobar los requisitos de edición y pulsar directamente sobre cualquier riesgo bloqueante para corregirlo en su ficha.",
+      "Si el proyecto está en UTE o cuenta con suministradores, adjunte los acuerdos obligatorios desde las pestañas «Evidencia UTE» y «Suministradores» (utilizando «Sincronizar suministradores» si necesita actualizar la lista desde el expediente).",
+      "En «Estado y propuesta», pulse «Proponer publicación» cuando no existan bloqueos, o «Retirar propuesta» si necesita seguir editando la edición.",
+      "Con perfil de Calidad o Administrador, rechace propuestas pendientes indicando el motivo en «Estado y propuesta», registre observaciones internas en «Notas de Calidad» y consulte todos los eventos en «Historial».",
+    ],
+    contenido: [
+      "La propuesta de publicación comprueba en vivo todos los requisitos de publicabilidad. Cuando la edición figura marcada como última edición de cierre, quedan dispensados los controles de priorización y de planes de mitigación y contingencia, pero se mantienen los requisitos de evidencias y valoración.",
+      "La pestaña «Datos generales» muestra los firmantes vigentes del proyecto cuando la edición está activa y los firmantes congelados de la propia edición cuando ya está publicada.",
+      "Las pestañas «Notas de Calidad» y el rechazo de propuestas están reservados a Calidad y Administración. La ejecución definitiva de publicación permanecerá deshabilitada hasta su habilitación en la siguiente entrega.",
+    ],
+    revisado: {
+      "src/web/PublicacionGestion.tsx": "699d9c5125c4",
     },
   },
   {
@@ -429,7 +477,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Calidad y los administradores disponen además de los datos del proyecto, el alta de nuevas gestiones de riesgo, la biblioteca de riesgos, el informe indicador y el tablero de mejoras y propuestas.",
     ],
     revisado: {
-      "src/web/App.tsx": "dba22d57a485",
+      "src/web/App.tsx": "99d6ee6bbe48",
     },
   },
 ];
@@ -450,6 +498,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_GESTION_RIESGOS: readonly NovedadAyuda[] = [
+  {
+    fecha: "2026-12",
+    titulo: "Gestión completa de anexos, evidencias UTE/suministradores y panel de publicación",
+    resumen:
+      "Ya es posible subir, descargar, renombrar y eliminar anexos en la edición activa, gestionar las evidencias obligatorias de UTE y suministradores, consultar el informe de publicabilidad en vivo con enlaces a cada riesgo bloqueante, proponer o retirar publicaciones y, para Calidad y Administración, rechazar propuestas con motivo, guardar notas internas y revisar el historial de publicación.",
+  },
   {
     fecha: "2026-12",
     titulo: "Materializaciones de riesgos y modal unificado de decisión de no conformidad",
@@ -539,6 +593,7 @@ const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/gestiones/:id/riesgos/nuevo", "Nuevo riesgo"],
   ["/gestiones/:id/riesgos/:riesgoId", "Ficha completa del riesgo"],
   ["/gestiones/:id/anexos", "Anexos de la gestión"],
+  ["/gestiones/:id/publicacion", "Publicación de la edición"],
   ["/gestiones/:id/cambios", "Control de cambios"],
   ["/gestiones/:id/proyecto", "Datos del proyecto"],
   ["/cambios", "Control de cambios"],

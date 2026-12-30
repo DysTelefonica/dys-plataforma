@@ -1516,3 +1516,28 @@ label.campo > span:first-child {
     grid-column: auto;
   }
 }
+
+/* Fase 5A: Anexos editables y Publicación */
+.inline-rename-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.inline-rename-form input[type="text"],
+.inline-rename-form input[type="file"] {
+  min-width: 180px;
+  max-width: 300px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.pub-lista-errores {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}

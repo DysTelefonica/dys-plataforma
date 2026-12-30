@@ -59,6 +59,16 @@ export type Database = {
     idsuministrador: number;
     nombre: string | null;
     cif: string;
+    consorciopropio: string | null;
+  };
+  "expedientes_legacy.tbexpedientessuministradores": {
+    idexpedientesuministrador: number;
+    idexpediente: number;
+    idsuministrador: number;
+    idpadre: number | null;
+    descripcon: string | null;
+    contratistaprincipal: string | null;
+    subcontratista: string | null;
   };
   "expedientes_legacy.tbexpedientesresponsables": {
     idexpedienteresponsable: number;
@@ -126,10 +136,30 @@ export type Database = {
     explicacion: string | null;
   };
   "gestion_riesgos_legacy.tbproyectosedicionessuministradores": {
-    id: number;
+    id: Generated<number>;
     idedicion: number | null;
     idsuministrador: number;
     idanexo: number | null;
+  };
+  "gestion_riesgos_legacy.tblogpublicaciones": {
+    id: Generated<number>;
+    idedicion: number | null;
+    fechapreparadaparapublicar: Date | null;
+    usuariofechapreparadaparapublicar: string | null;
+    fechapreparadaparapublicarquitar: Date | null;
+    usuariofechapreparadaparapublicarquitar: string | null;
+    fechapublicacion: Date | null;
+    usuariofechapublicacion: string | null;
+    propuestarechazadaporcalidadfecha: Date | null;
+    propuestarechazadaporcalidadmotivo: string | null;
+    fecharegistro: Date | null;
+  };
+  "gestion_riesgos_legacy.tbproyectoedicionescorreorevision": {
+    idenviocorreotecnico: Generated<number>;
+    idedicion: number | null;
+    fechacorreorevision: Date | null;
+    usuariocalidad: string | null;
+    idcorreo: number | null;
   };
   "gestion_riesgos_legacy.tbriesgos": {
     idriesgo: Generated<number>;

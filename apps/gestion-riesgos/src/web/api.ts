@@ -1,3 +1,18 @@
+import {
+  type AnexoEliminadoResponse,
+  type AnexoMutadoResponse,
+  anexoEliminadoResponseSchema,
+  anexoMutadoResponseSchema,
+  type GuardarNotasCalidadBody,
+  type PublicacionContextoResponse,
+  type PublicacionMutadaResponse,
+  publicacionContextoResponseSchema,
+  publicacionMutadaResponseSchema,
+  type RechazarPublicacionBody,
+  type RenombrarAnexoBody,
+  type SincronizarSuministradoresResponse,
+  sincronizarSuministradoresResponseSchema,
+} from "../shared/anexos-publicacion";
 import { type ArbolRespuesta, arbolRespuestaSchema } from "../shared/arbol";
 import {
   type ActualizarBibliotecaBody,
@@ -110,12 +125,14 @@ export class ErrorApi extends Error {
   readonly estado: number;
   readonly codigo: string | undefined;
   readonly texto: string | undefined;
+  readonly errores: readonly string[] | undefined;
 
-  constructor(estado: number, codigo?: string, texto?: string) {
+  constructor(estado: number, codigo?: string, texto?: string, errores?: readonly string[]) {
     super(`Error ${estado}`);
     this.estado = estado;
     this.codigo = codigo;
     this.texto = texto;
+    this.errores = errores;
   }
 }
 
@@ -127,7 +144,10 @@ async function responder(ruta: string, opciones?: RequestInit): Promise<Response
   const respuesta = await fetch(urlApi(ruta), opciones);
   if (!respuesta.ok) {
     const cuerpo = await respuesta.json().catch(() => undefined);
-    throw new ErrorApi(respuesta.status, cuerpo?.codigo, cuerpo?.error);
+    const errores = Array.isArray(cuerpo?.errores)
+      ? cuerpo.errores.filter((e: unknown): e is string => typeof e === "string")
+      : undefined;
+    throw new ErrorApi(respuesta.status, cuerpo?.codigo, cuerpo?.error, errores);
   }
   return respuesta;
 }
@@ -150,6 +170,15 @@ async function enviar<T>(
     opciones.body = JSON.stringify(cuerpo);
   }
   const respuesta = await responder(ruta, opciones);
+  return esquema.parse(await respuesta.json());
+}
+
+async function enviarFormulario<T>(
+  ruta: string,
+  formulario: FormData,
+  esquema: { parse: (dato: unknown) => T },
+): Promise<T> {
+  const respuesta = await responder(ruta, { method: "POST", body: formulario });
   return esquema.parse(await respuesta.json());
 }
 
@@ -619,5 +648,135 @@ export const guardarDecisionNc = (
     `/api/gestiones/${idProyecto}/riesgos/${idRiesgo}/materializaciones/${idMat}/decision`,
     "PUT",
     decisionNcMutadaResponseSchema,
+    cuerpo,
+  );
+
+// Phase 5 Slice 5A: Anexos, UTE & Suministradores Evidence (CAP-12) and Publication (CAP-14)
+export const urlDescargarAnexo = (idProyecto: number, idAnexo: number): string =>
+  urlApi(`/api/gestiones/${idProyecto}/anexos/${idAnexo}/descargar`);
+
+export const subirAnexoGestion = (
+  idProyecto: number,
+  formulario: FormData,
+): Promise<AnexoMutadoResponse> =>
+  enviarFormulario(`/api/gestiones/${idProyecto}/anexos`, formulario, anexoMutadoResponseSchema);
+
+export const renombrarAnexoGestion = (
+  idProyecto: number,
+  idAnexo: number,
+  cuerpo: RenombrarAnexoBody,
+): Promise<AnexoMutadoResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/anexos/${idAnexo}`,
+    "PATCH",
+    anexoMutadoResponseSchema,
+    cuerpo,
+  );
+
+export const eliminarAnexoGestion = (
+  idProyecto: number,
+  idAnexo: number,
+): Promise<AnexoEliminadoResponse> =>
+  enviar(`/api/gestiones/${idProyecto}/anexos/${idAnexo}`, "DELETE", anexoEliminadoResponseSchema);
+
+export const fetchPublicacionGestion = (
+  idProyecto: number,
+  edicionId?: number,
+  signal?: AbortSignal,
+): Promise<PublicacionContextoResponse> => {
+  const qs = edicionId != null ? `?edicionId=${edicionId}` : "";
+  return pedir(
+    `/api/gestiones/${idProyecto}/publicacion${qs}`,
+    publicacionContextoResponseSchema,
+    signal,
+  );
+};
+
+export const subirEvidenciaUte = (
+  idProyecto: number,
+  fichero: File,
+  reemplazar = false,
+): Promise<AnexoMutadoResponse> => {
+  const form = new FormData();
+  form.set("fichero", fichero);
+  if (reemplazar) form.set("reemplazar", "true");
+  return enviarFormulario(
+    `/api/gestiones/${idProyecto}/publicacion/evidencia-ute`,
+    form,
+    anexoMutadoResponseSchema,
+  );
+};
+
+export const sincronizarSuministradoresPublicacion = (
+  idProyecto: number,
+): Promise<SincronizarSuministradoresResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/publicacion/suministradores/sincronizar`,
+    "POST",
+    sincronizarSuministradoresResponseSchema,
+    {},
+  );
+
+export const subirEvidenciaSuministrador = (
+  idProyecto: number,
+  idRegistro: number,
+  fichero: File,
+): Promise<AnexoMutadoResponse> => {
+  const form = new FormData();
+  form.set("fichero", fichero);
+  return enviarFormulario(
+    `/api/gestiones/${idProyecto}/publicacion/suministradores/${idRegistro}/evidencia`,
+    form,
+    anexoMutadoResponseSchema,
+  );
+};
+
+export const eliminarEvidenciaSuministrador = (
+  idProyecto: number,
+  idRegistro: number,
+): Promise<AnexoEliminadoResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/publicacion/suministradores/${idRegistro}/evidencia`,
+    "DELETE",
+    anexoEliminadoResponseSchema,
+  );
+
+export const proponerPublicacion = (idProyecto: number): Promise<PublicacionMutadaResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/publicacion/proponer`,
+    "POST",
+    publicacionMutadaResponseSchema,
+    {},
+  );
+
+export const quitarPropuestaPublicacion = (
+  idProyecto: number,
+): Promise<PublicacionMutadaResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/publicacion/quitar-propuesta`,
+    "POST",
+    publicacionMutadaResponseSchema,
+    {},
+  );
+
+export const rechazarPropuestaPublicacion = (
+  idProyecto: number,
+  cuerpo: RechazarPublicacionBody,
+): Promise<PublicacionMutadaResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/publicacion/rechazar`,
+    "POST",
+    publicacionMutadaResponseSchema,
+    cuerpo,
+  );
+
+export const guardarNotasCalidadPublicacion = (
+  idProyecto: number,
+  cuerpo: GuardarNotasCalidadBody,
+): Promise<PublicacionMutadaResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/publicacion/notas`,
+    "PUT",
+    publicacionMutadaResponseSchema,
     cuerpo,
   );

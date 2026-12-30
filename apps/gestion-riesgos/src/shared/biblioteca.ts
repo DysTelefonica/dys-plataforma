@@ -94,10 +94,38 @@ export const cabeceraProyectoSimpleSchema = z.object({
 });
 export type CabeceraProyectoSimple = z.infer<typeof cabeceraProyectoSimpleSchema>;
 
+export const accionAnexoDestinoSchema = z.object({
+  tipo: z.enum(["PM", "PC"]),
+  idAccion: z.number().int(),
+  codigo: z.string(),
+  descripcion: z.string(),
+});
+export type AccionAnexoDestino = z.infer<typeof accionAnexoDestinoSchema>;
+
+export const riesgoAnexoDestinoSchema = z.object({
+  idRiesgo: z.number().int(),
+  codigo: z.string(),
+  descripcion: z.string(),
+  acciones: z.array(accionAnexoDestinoSchema),
+});
+export type RiesgoAnexoDestino = z.infer<typeof riesgoAnexoDestinoSchema>;
+
 export const anexosRespuestaSchema = z.object({
   proyecto: cabeceraProyectoSimpleSchema,
   total: z.number().int(),
   anexos: z.array(anexoItemSchema),
+  edicionActiva: z
+    .object({
+      idEdicion: z.number().int(),
+      edicion: z.number().int(),
+      publicada: z.boolean(),
+    })
+    .nullable()
+    .optional(),
+  proyectoCerrado: z.boolean().optional(),
+  puedeEditar: z.boolean().optional(),
+  almacenDisponible: z.boolean().optional(),
+  riesgosEdicionActiva: z.array(riesgoAnexoDestinoSchema).optional(),
 });
 export type AnexosRespuesta = z.infer<typeof anexosRespuestaSchema>;
 

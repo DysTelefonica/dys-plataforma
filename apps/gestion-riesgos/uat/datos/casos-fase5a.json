@@ -1,0 +1,34 @@
+[
+  {
+    "id": "F501",
+    "area": "Anexos de gestión de riesgo",
+    "audiencia": "usuario",
+    "titulo": "Alta, renombrado en línea y eliminación de anexos en la edición activa",
+    "criterio": "DADA una gestión de riesgo con edición activa en /gestiones/1/anexos, CUANDO se sube un nuevo anexo, se renombra su título en línea y posteriormente se elimina con confirmación, ENTONCES la tabla refleja cada operación con enlaces de descarga y mensajes de confirmación claros.",
+    "ref": "src/web/AnexosGestion.tsx"
+  },
+  {
+    "id": "F502",
+    "area": "Publicación y evidencias (Técnico)",
+    "audiencia": "usuario",
+    "titulo": "Consulta del informe de publicabilidad, carga de evidencias UTE y de suministradores, y propuesta y retirada de publicación",
+    "criterio": "DADO un usuario Técnico en /gestiones/1/publicacion con un proyecto en UTE y un suministrador pendiente, CUANDO adjunta la evidencia UTE, sincroniza y adjunta la evidencia del suministrador, propone la publicación y posteriormente retira la propuesta, ENTONCES la edición pasa a publicable, registra la propuesta y la retirada y actualiza el estado visible.",
+    "ref": "src/web/PublicacionGestion.tsx"
+  },
+  {
+    "id": "F503",
+    "area": "Revisión y rechazo de publicación (Calidad)",
+    "audiencia": "usuario",
+    "titulo": "Rechazo de propuesta de publicación con motivo y guardado de notas de Calidad",
+    "criterio": "DADO un usuario de Calidad en /gestiones/1/publicacion con una edición propuesta para publicar, CUANDO rechaza la propuesta indicando un motivo y guarda notas internas en la pestaña Notas de Calidad, ENTONCES el estado cambia a Propuesta rechazada mostrando el motivo, el botón de ejecución definitiva aparece deshabilitado como próximamente y las notas quedan guardadas.",
+    "ref": "src/web/PublicacionGestion.tsx"
+  },
+  {
+    "id": "F504",
+    "area": "Informe de publicabilidad e historial",
+    "audiencia": "usuario",
+    "titulo": "Informe interactivo de publicabilidad con enlaces a riesgos bloqueantes e historial de publicación",
+    "criterio": "DADA una edición con riesgos bloqueantes e historial de eventos en /gestiones/1/publicacion, CUANDO se consultan las pestañas Informe de publicabilidad e Historial, ENTONCES se resaltan los riesgos bloqueantes con enlaces directos a su ficha y se muestra el historial cronológico de propuestas, rechazos y avisos de revisión.",
+    "ref": "src/web/PublicacionGestion.tsx"
+  }
+]
