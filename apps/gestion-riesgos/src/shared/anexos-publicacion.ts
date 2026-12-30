@@ -271,3 +271,25 @@ export const publicacionMutadaResponseSchema = z.object({
   propuestaEsUltimaEdicion: z.boolean(),
 });
 export type PublicacionMutadaResponse = z.infer<typeof publicacionMutadaResponseSchema>;
+
+/** Fase 5B (`GR-115`): Calidad publishes the active edition sending the last-edition mark it loaded. */
+export const publicarEdicionBodySchema = z.object({
+  propuestaEsUltimaEdicion: z.boolean(),
+});
+export type PublicarEdicionBody = z.infer<typeof publicarEdicionBodySchema>;
+
+export const nuevaEdicionPublicadaSchema = z.object({
+  idEdicion: z.number().int(),
+  edicion: z.number().int(),
+});
+
+export const publicarEdicionResponseSchema = z.object({
+  idEdicion: z.number().int(),
+  edicion: z.number().int(),
+  fechaPublicacion: z.string(),
+  esUltimaEdicion: z.boolean(),
+  cerradoProyecto: z.boolean(),
+  nombreArchivoInforme: z.string(),
+  nuevaEdicion: nuevaEdicionPublicadaSchema.nullable(),
+});
+export type PublicarEdicionResponse = z.infer<typeof publicarEdicionResponseSchema>;

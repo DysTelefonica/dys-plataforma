@@ -325,9 +325,9 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
   },
   {
     id: "publicar-edicion-gestion",
-    titulo: "Preparar y revisar la publicación de una edición",
+    titulo: "Preparar, revisar y ejecutar la publicación de una edición",
     resumen:
-      "Propuesta y retirada de publicación, rechazo con motivo y notas de Calidad, informe de publicabilidad en vivo, evidencias UTE y de suministradores e historial.",
+      "Propuesta y retirada de publicación, rechazo con motivo y notas de Calidad, informe de publicabilidad en vivo, evidencias UTE y de suministradores, historial y ejecución definitiva de la publicación.",
     categoria: "como-hacer",
     rutas: ["/gestiones/:id/publicacion"],
     palabrasClave: [
@@ -341,6 +341,9 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "notas de calidad",
       "historial",
       "ultima edicion",
+      "publicar",
+      "ejecutar publicacion",
+      "cierre",
     ],
     pasos: [
       "Pulse «Publicación» desde la cabecera o el inspector de edición del árbol de riesgos y seleccione la edición que desea consultar.",
@@ -348,14 +351,17 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Si el proyecto está en UTE o cuenta con suministradores, adjunte los acuerdos obligatorios desde las pestañas «Evidencia UTE» y «Suministradores» (utilizando «Sincronizar suministradores» si necesita actualizar la lista desde el expediente).",
       "En «Estado y propuesta», pulse «Proponer publicación» cuando no existan bloqueos, o «Retirar propuesta» si necesita seguir editando la edición.",
       "Con perfil de Calidad o Administrador, rechace propuestas pendientes indicando el motivo en «Estado y propuesta», registre observaciones internas en «Notas de Calidad» y consulte todos los eventos en «Historial».",
+      "Con perfil de Calidad o Administrador y una propuesta técnica pendiente, pulse «Ejecutar publicación» para publicar la edición de forma definitiva y atómica.",
     ],
     contenido: [
       "La propuesta de publicación comprueba en vivo todos los requisitos de publicabilidad. Cuando la edición figura marcada como última edición de cierre, quedan dispensados los controles de priorización y de planes de mitigación y contingencia, pero se mantienen los requisitos de evidencias y valoración.",
       "La pestaña «Datos generales» muestra los firmantes vigentes del proyecto cuando la edición está activa y los firmantes congelados de la propia edición cuando ya está publicada.",
-      "Las pestañas «Notas de Calidad» y el rechazo de propuestas están reservados a Calidad y Administración. La ejecución definitiva de publicación permanecerá deshabilitada hasta su habilitación en la siguiente entrega.",
+      "Las pestañas «Notas de Calidad», el rechazo de propuestas y la ejecución definitiva de la publicación están reservados a Calidad y Administración. El botón «Ejecutar publicación» solo aparece cuando la edición activa tiene una propuesta técnica pendiente y aún no está publicada.",
+      "La publicación comprueba de nuevo la marca de última edición con la que se cargó la pantalla: si ha cambiado mientras tanto, se rechaza sin modificar nada. Si la edición no es publicable, se muestra el informe interactivo con los bloqueos pendientes y no se escribe ningún dato.",
+      "Al publicar se guarda el informe de la edición y, en modo cierre, se cierran acciones y riesgos y se cierra la gestión de riesgo. Si la edición no es la última, se crea automáticamente la edición siguiente copiando riesgos, planes, acciones y suministradores.",
     ],
     revisado: {
-      "src/web/PublicacionGestion.tsx": "699d9c5125c4",
+      "src/web/PublicacionGestion.tsx": "6e32d5fc59b2",
     },
   },
   {
@@ -498,6 +504,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_GESTION_RIESGOS: readonly NovedadAyuda[] = [
+  {
+    fecha: "2026-12",
+    titulo: "Ejecución definitiva de la publicación de una edición por Calidad",
+    resumen:
+      "Calidad y Administración ya pueden ejecutar la publicación de una edición con propuesta técnica pendiente: se comprueba la marca de última edición y la publicabilidad, se genera y guarda el informe, se actualizan los estados de riesgos y acciones, se registra el historial y, según corresponda, se crea la edición siguiente o se cierra la gestión de riesgo.",
+  },
   {
     fecha: "2026-12",
     titulo: "Gestión completa de anexos, evidencias UTE/suministradores y panel de publicación",

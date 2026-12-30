@@ -3,6 +3,7 @@
 -- Las tres tablas caché del cliente legacy (`tbcachecontrolcambiosmeta`, `tbcachecontrolcambiosrow`, `tbcachepublicabilidadedicion`, D88) quedan excluidas.
 -- `correos_legacy.tbcorreosenviados` queda sin permiso en fase 1.
 -- `tests/bd/permisos-rol.test.ts` comprueba lo cerrado.
+-- Fase 5B (`GR-115`, publicar edición): solo se añaden las escrituras y secuencias que usa la publicación.
 GRANT USAGE ON SCHEMA gestionriesgos TO <rol>;
 GRANT SELECT, INSERT ON gestionriesgos.auditoria TO <rol>;
 GRANT USAGE ON SCHEMA gestion_riesgos_legacy, lanzadera_legacy, expedientes_legacy, agedys_legacy, agedo20_legacy, noconformidades_legacy, control_cambios_legacy TO <rol>;
@@ -15,3 +16,24 @@ GRANT SELECT ON agedys_legacy.tbproyectos TO <rol>;
 GRANT SELECT ON agedo20_legacy.tbdocumentos TO <rol>;
 GRANT SELECT ON noconformidades_legacy.tbnoconformidades TO <rol>;
 GRANT SELECT ON control_cambios_legacy.tbaplicacionesversiones, control_cambios_legacy.tbversioncambios, control_cambios_legacy.tbcambiodocumentos TO <rol>;
+-- Fase 5B: reversas de acciones (PK 1:1, solo en modo cierre).
+GRANT DELETE ON gestion_riesgos_legacy.tbriesgosplanmitigaciondetallereversa, gestion_riesgos_legacy.tbriesgosplancontingenciadetallereversa TO <rol>;
+GRANT INSERT (idaccionmitigacion, idedicion, fechainicio, fechafinprevista, fechafinreal) ON gestion_riesgos_legacy.tbriesgosplanmitigaciondetallereversa TO <rol>;
+GRANT INSERT (idaccioncontingencia, idedicion, fechainicio, fechafinprevista, fechafinreal) ON gestion_riesgos_legacy.tbriesgosplancontingenciadetallereversa TO <rol>;
+-- Fase 5B: cierre de acciones, estados de riesgos, edición publicada, proyecto y limpieza de marcadores.
+GRANT UPDATE (fechafinreal) ON gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle, gestion_riesgos_legacy.tbriesgosplancontingenciadetalle TO <rol>;
+GRANT UPDATE (estado, fechaestado, priorizacion, hayerrorenriesgo, coloricono) ON gestion_riesgos_legacy.tbriesgos TO <rol>;
+GRANT UPDATE (nombreicono) ON gestion_riesgos_legacy.tbriesgosplanmitigacionppal, gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle, gestion_riesgos_legacy.tbriesgosplancontingenciappal, gestion_riesgos_legacy.tbriesgosplancontingenciadetalle TO <rol>;
+GRANT UPDATE (fechaedicion, elaborado, revisado, aprobado, fechapublicacion, comentarios, permitidoimprimirexcel, fechamaxproximapublicacion, usuariocalidadrechazapropuesta, nombrearchivoinforme, iddocumentoagedo) ON gestion_riesgos_legacy.tbproyectosediciones TO <rol>;
+GRANT UPDATE (fechacierre, fechamaxproximapublicacion) ON gestion_riesgos_legacy.tbproyectos TO <rol>;
+-- Fase 5B: alta de la edición siguiente copiada, riesgos, planes, acciones, suministradores y log de publicación.
+GRANT INSERT (idproyecto, fechaedicion, edicion, elaborado, revisado, aprobado, permitidoimprimirexcel, propuestaesultimaedicion, fechamaxproximapublicacion) ON gestion_riesgos_legacy.tbproyectosediciones TO <rol>;
+GRANT INSERT (idedicion, codigounico, codigoriesgo, fechadetectado, detectadopor, entidaddetecta, plazo, calidad, coste, impactoglobal, vulnerabilidad, valoracion, mitigacion, contingencia, requiereplancontingencia, descripcion, causaraiz, estado, fechaestado, priorizacion, fechamaterializado, fecharetirado, fechacerrado, fechamitigacionaceptar, justificacionaceptacionriesgo, fechajustificacionaceptacionriesgo, fechaaprobacionaceptacionporcalidad, fecharechazoaceptacionporcalidad, justificacionretiroriesgo, fechajustificacionretiroriesgo, fechaaprobacionretiroporcalidad, fecharechazoretiroporcalidad, requiereriesgodebiblioteca, codriesgobiblioteca, riesgopendienteretipificacion, fechariesgopararetipificar, fechariesgoretipificado, origen, idriesgoprincipal) ON gestion_riesgos_legacy.tbriesgos TO <rol>;
+GRANT INSERT (idriesgo, codmitigacion, disparadordelplan, fechadeactivacion, fechadesactivacion) ON gestion_riesgos_legacy.tbriesgosplanmitigacionppal TO <rol>;
+GRANT INSERT (idmitigacion, codaccion, accion, responsableaccion, fechainicio, fechafinprevista, fechafinreal) ON gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle TO <rol>;
+GRANT INSERT (idriesgo, codcontingencia, disparadordelplan, fechadeactivacion, fechadesactivacion, estado) ON gestion_riesgos_legacy.tbriesgosplancontingenciappal TO <rol>;
+GRANT INSERT (idcontingencia, codaccion, accion, responsableaccion, fechainicio, fechafinprevista, fechafinreal) ON gestion_riesgos_legacy.tbriesgosplancontingenciadetalle TO <rol>;
+GRANT INSERT (idedicion, idsuministrador, idanexo) ON gestion_riesgos_legacy.tbproyectosedicionessuministradores TO <rol>;
+GRANT INSERT (idedicion, fechapreparadaparapublicar, usuariofechapreparadaparapublicar, fechapreparadaparapublicarquitar, usuariofechapreparadaparapublicarquitar, fechapublicacion, usuariofechapublicacion, propuestarechazadaporcalidadfecha, propuestarechazadaporcalidadmotivo, fecharegistro) ON gestion_riesgos_legacy.tblogpublicaciones TO <rol>;
+-- Fase 5B: secuencias de las identidades que la publicación inserta.
+GRANT USAGE ON SEQUENCE gestion_riesgos_legacy.tbproyectosediciones_idedicion_seq, gestion_riesgos_legacy.tbriesgos_idriesgo_seq, gestion_riesgos_legacy.tbriesgosplanmitigacionppal_idmitigacion_seq, gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle_idaccionmitigacion_seq, gestion_riesgos_legacy.tbriesgosplancontingenciappal_idcontingencia_seq, gestion_riesgos_legacy.tbriesgosplancontingenciadetalle_idaccioncontingencia_seq, gestion_riesgos_legacy.tbproyectosedicionessuministradores_id_seq, gestion_riesgos_legacy.tblogpublicaciones_id_seq TO <rol>;

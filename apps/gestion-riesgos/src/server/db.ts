@@ -205,7 +205,16 @@ export type Database = {
     diassinrespuestacalidadretipificacion: string | null;
     origen: string | null;
     hayerrorenriesgo: string | null;
+    nombrenododesc: string | null;
+    nombrenodoestado: string | null;
+    nombreicono: string | null;
+    coloricono: string | null;
     idriesgoprincipal: number | null;
+  };
+  "gestion_riesgos_legacy.tbconfiguracion": {
+    parametro: string;
+    valor: string | null;
+    descripcion: string | null;
   };
   "gestion_riesgos_legacy.tbriesgosaintegrar": {
     idriesgoext: Generated<number>;
@@ -228,6 +237,22 @@ export type Database = {
     requiereriesgodebiblioteca: string | null;
     codriesgobiblioteca: string | null;
     riesgopendienteretipificacion: string | null;
+  };
+  "gestion_riesgos_legacy.tbriesgosplanmitigaciondetallereversa": {
+    idaccionmitigacion: number;
+    idedicion: number | null;
+    fechainicio: Date | null;
+    fechafinprevista: Date | null;
+    fechafinreal: Date | null;
+    estado: string | null;
+  };
+  "gestion_riesgos_legacy.tbriesgosplancontingenciadetallereversa": {
+    idaccioncontingencia: number;
+    idedicion: number | null;
+    fechainicio: Date | null;
+    fechafinprevista: Date | null;
+    fechafinreal: Date | null;
+    estado: string | null;
   };
   "gestion_riesgos_legacy.tbriesgosplanmitigacionppal": {
     idmitigacion: Generated<number>;
