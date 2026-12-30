@@ -85,12 +85,19 @@ export function crearIdentidadLanzadera({
       jwks,
       aud: AUD,
       ahora,
+      // Esta aplicación comprueba los ámbitos del token en cada petición (`ambitos.ts`) y rechaza lo que un token no hace.
+      admiteTokens: true,
       // Los rechazos ya los anota el adaptador; aquí solo lo que un pase válido trae de más.
       alAnotar: (nota) => {
         if (nota.claimsDesconocidos) anotar(nota);
       },
     }),
-    aIdentidad: (pase) => ({ usuarioId: String(pase.sub), nombre: pase.nombre, pase }),
+    aIdentidad: (pase) => {
+      if (pase.token && pase.suplantacion) {
+        throw new Error("Un pase de token no puede llevar suplantación.");
+      }
+      return { usuarioId: String(pase.sub), nombre: pase.nombre, pase };
+    },
     suplantacionPermitida,
     alAnotar: (nota) => anotar(nota),
   });
@@ -129,7 +136,7 @@ export function crearIdentidadLanzadera({
   // La portada la mira quien aún no ha abierto la aplicación: nadie se da de alta ni se actualiza por mirarla.
   const sinRegistrar = (pase: PaseVerificado, perfil: Perfil) => {
     const usuarioId = `lanzadera-${pase.sub}`;
-    const s = pase.suplantacion;
+    const s = pase.token ? undefined : pase.suplantacion;
     return {
       usuarioId,
       nombre: pase.nombre,
@@ -138,6 +145,7 @@ export function crearIdentidadLanzadera({
       idLanzadera: pase.sub,
       usuarioRed: pase.usuario_red?.trim() || null,
       sinRegistrar: true as const,
+      ...(pase.token && { token: pase.token }),
       ...(s && {
         suplantacion: {
           actor: { id: `lanzadera-${s.actor_id_lanzadera}`, nombre: s.actor_nombre },
@@ -153,6 +161,10 @@ export function crearIdentidadLanzadera({
       const resuelta = await resolverPase(request);
       if (!resuelta) return null;
       const { pase } = resuelta;
+      if (pase.token && pase.suplantacion) {
+        anotar({ motivo: "token_con_suplantacion" });
+        return null;
+      }
       const perfil = perfilDelPase(pase);
       if (!perfil) {
         anotar({ motivo: "sin_acceso" });
@@ -167,7 +179,8 @@ export function crearIdentidadLanzadera({
         esAdmin: pase.admin_general,
         idLanzadera: pase.sub,
         usuarioRed: pase.usuario_red?.trim() || null,
-        ...(suplantacion && { suplantacion }),
+        ...(pase.token && { token: pase.token }),
+        ...(!pase.token && suplantacion && { suplantacion }),
       };
     },
     rutasPublicas: [],

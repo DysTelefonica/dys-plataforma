@@ -16,6 +16,7 @@ import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import type { AlmacenAnexos } from "./almacen-anexos/index.js";
 import { registrarAlta } from "./alta.js";
+import { registrarAmbitos } from "./ambitos.js";
 import { registrarAnexos } from "./anexos.js";
 import { registrarBusqueda } from "./busqueda.js";
 import { registrarBusquedaTecnica } from "./busqueda-tecnica.js";
@@ -50,6 +51,7 @@ import { userContextFromIdentity } from "./logging-identidad.js";
 import { registrarModificados } from "./modificados.js";
 import { registrarMostrarEstado } from "./mostrar-estado.js";
 import { adaptadorAvisoMvp, type PuertoAvisoCambioE2E } from "./notificar-e2e.js";
+import { registrarOrdenes, TODAS_LAS_ORDENES } from "./ordenes.js";
 import { registrarRegistrar } from "./registrar.js";
 import { registrarResumen } from "./resumen.js";
 import { registrarMe } from "./rutas-me.js";
@@ -239,6 +241,7 @@ export async function buildApp({
   registrarAcceso(app, identidad.resolverIdentidad, identidad.rutasPublicas, {
     alResolver: (request) => setTraceUser(userContextFromIdentity(request.identidad)),
   });
+  registrarAmbitos(app, TODAS_LAS_ORDENES);
 
   app.get(
     "/api/healthz",
@@ -251,6 +254,7 @@ export async function buildApp({
   identidad.registrar(app);
   registrarLimitesOperacion(app, ahora, limitesOperacion);
   registrarMe(app, ahora, lanzadera !== undefined);
+  registrarOrdenes(app);
   registrarMostrarEstado(app, db);
   registrarTareas(app, db, ahora);
   registrarResumen(app, db, ahora);
