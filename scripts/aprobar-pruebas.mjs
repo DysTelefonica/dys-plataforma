@@ -31,6 +31,11 @@ export const APLICACIONES = {
     // Solo la cadena que corre en las máquinas: `replica/` construye bases desechables.
     migraciones: "apps/seguridad/src/server/migrations/web",
   },
+  hps: {
+    imagen: "hps-web",
+    // Solo la cadena que corre en las máquinas: `replica/` construye bases desechables.
+    migraciones: "apps/hps/src/server/migrations/web",
+  },
 };
 
 const ejecutarReal = (programa, argumentos) =>
