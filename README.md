@@ -8,6 +8,7 @@ Aplicaciones web de una misma plataforma, en un solo repositorio: cada una se ve
 | [`apps/expedientes`](apps/expedientes/README.md) | Gestión de expedientes |
 | [`apps/no-conformidades`](apps/no-conformidades/README.md) | Gestión de no conformidades |
 | [`apps/gestion-riesgos`](apps/gestion-riesgos/README.md) | Gestión de riesgos |
+| [`apps/condor`](apps/condor/README.md) | Gestión de solicitudes Condor |
 | `paquetes/` | Código compartido: interfaz, registro, ficheros y base de datos de pruebas |
 
 ## Empezar

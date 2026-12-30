@@ -2,6 +2,12 @@
 
 Instrucciones para toda IA que trabaje en este repositorio.
 
+## Antes de integrar en main: UAT con evidencias
+
+- Lo que se integre en `main` con funcionalidad visual (`apps/<app>/src/web/**`, `apps/<app>/uat/**`, `apps/<app>/src/shared/**` o `paquetes/ui/**`) no se puede fusionar sin la UAT automática de navegador ejecutada sobre el SHA exacto de la PR y sin el informe y las capturas (snapshots) de esa ejecución enlazados como evidencia. No valen Vitest en verde ni una afirmación, ni capturas de otra ejecución o de otro commit.
+- La evidencia la aporta quien entrega en el cuerpo de la PR: SHA completo de 40 caracteres y enlace al informe o al artifact con las capturas.
+- La garantía vive en el repositorio: workflow `<app>-uat` en `.github/workflows/` y guard `scripts/check-uat.mjs` dentro de `limites`, ya en modo exigente (`UAT_GUARD_MODO=exigente`): si falta la evidencia, el check falla.
+
 <!-- personal-skills:slice:dys-plataforma @ v2ca31de -->
 
 ## Antes de nada: aquí solo hay código
@@ -33,9 +39,18 @@ Este repositorio es **público y lleva solo código**. Todo lo demás está en u
 - Un PR cambia una sola aplicación, salvo un paquete compartido o un cambio transversal, y entonces lo dice.
 - Datos de prueba siempre inventados y sin nombres que parezcan de personas («Persona Prueba01»). Correos `.invalid` o `.test`; si una regla exige el dominio corporativo, la parte local empieza por `prueba`, `uat` o `cert-`. Lo comprueba en parte `pnpm check:publico`: los nombres, revíselos usted.
 - Textos de la aplicación en castellano; código, identificadores y commits, en inglés.
+- La estructura y los permisos legacy certificados (réplicas `*legacy*`, migraciones, `esquema-legacy.json`, `permisos-rol.sql`, `grants-web.sql`, `ddl-*.sql`, el propio guard y su registro) solo cambian con autorización de SANEAMIENTO. Lo comprueba `pnpm check:cert-legacy`: la PR que los toca debe añadir en `scripts/autorizaciones-saneamiento.json` una entrada `{ "ruta_glob", "head_sha", "motivo", "autorizada_por": "saneamiento" }` con el `head_sha` exacto de la cabeza de la PR. Los datos inventados de UAT (`apps/*/uat/datos/*.sql`) quedan fuera.
+
+## UAT de navegador y cambios visuales
+
+- Toda PR que toque `apps/<app>/src/web/**`, `apps/<app>/uat/**`, `apps/<app>/src/shared/**` o `paquetes/ui/**` llega a la conformidad con el enlace a las capturas de la UAT ejecutada sobre ese commit y su SHA exacto de 40 caracteres. No cuentan Vitest en verde ni una afirmación.
+- La evidencia es el informe y las capturas de esa ejecución concreta: no valen capturas de otro commit ni de otra ejecución.
+- La garantía vive en el repositorio: el workflow `<app>-uat` ejecuta la UAT en CI y publica el informe y las capturas como artifact, y `scripts/check-uat.mjs`, dentro de `limites`, falla en modo exigente si falta la evidencia.
+- La evidencia se aporta en el cuerpo de la PR: SHA exacto probado, fecha y enlace al informe con sus capturas.
+- Las aplicaciones que todavía no tienen job `<app>-uat` mantienen la evidencia manual hasta que adoptan el mismo patrón.
 
 ## Comandos
 
 - Instalar: `pnpm install` en la raíz (un solo lockfile).
 - Trabajar en una aplicación: `pnpm --filter <nombre-del-paquete> <script>` (`check`, `typecheck`, `test`, `build`).
-- Antes de subir: `pnpm check:limites`, `pnpm check:publico` y `pnpm check:seguridad`.
+- Antes de subir: `pnpm check:limites`, `pnpm check:publico`, `pnpm check:seguridad` y `pnpm check:cert-legacy`.

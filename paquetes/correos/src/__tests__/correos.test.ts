@@ -36,9 +36,9 @@ it("en pruebas, solo a quien lo provoca y sin copia", () => {
   expect(destinatarios({ enPruebas: false }, "a", "b", "yo")).toEqual({ para: "a", copia: "b" });
 });
 
-it("añade una fila y no la lee: sin destinatario, NULL; el asunto, hasta 255", async () => {
-  const consultas: { sql: string; parameters: readonly unknown[] }[] = [];
-  const db = new Kysely<unknown>({
+/** Una base que no habla con nadie: solo guarda la consulta que se le pide. */
+function baseDePrueba(consultas: { sql: string; parameters: readonly unknown[] }[]) {
+  return new Kysely<unknown>({
     dialect: {
       createAdapter: () => new PostgresAdapter(),
       createDriver: () => new DummyDriver(),
@@ -49,6 +49,11 @@ it("añade una fila y no la lee: sin destinatario, NULL; el asunto, hasta 255", 
       consultas.push(query);
     },
   });
+}
+
+it("añade una fila y no la lee: sin destinatario, NULL; el asunto, hasta 255", async () => {
+  const consultas: { sql: string; parameters: readonly unknown[] }[] = [];
+  const db = baseDePrueba(consultas);
   await encolar(db, {
     aplicacion: "Prueba",
     originador: "prueba01",
@@ -73,6 +78,69 @@ it("añade una fila y no la lee: sin destinatario, NULL; el asunto, hasta 255", 
     0,
     "2026-12-28 10:00:00",
   ]);
+});
+
+describe("adjunto y edición", () => {
+  const correo = {
+    aplicacion: "Prueba",
+    originador: "prueba01",
+    para: "a@ejemplo.invalid",
+    copia: "",
+    oculta: "",
+    asunto: "Asunto",
+    cuerpo: "Cuerpo",
+    momento: "2026-12-28 10:00:00",
+  };
+
+  it("sin ellos, la fila es la de siempre: no se nombran `urladjunto` ni `idedicion`", async () => {
+    const consultas: { sql: string; parameters: readonly unknown[] }[] = [];
+    await encolar(baseDePrueba(consultas), correo);
+    expect(consultas[0]?.sql).not.toMatch(/urladjunto|idedicion/i);
+    expect(consultas[0]?.parameters).toEqual([
+      "Prueba",
+      "prueba01",
+      "a@ejemplo.invalid",
+      null,
+      null,
+      "Asunto",
+      "Cuerpo",
+      0,
+      "2026-12-28 10:00:00",
+    ]);
+  });
+
+  it("con ellos, van a `urladjunto` e `idedicion`, y sigue sin leerse la fila", async () => {
+    const consultas: { sql: string; parameters: readonly unknown[] }[] = [];
+    await encolar(baseDePrueba(consultas), {
+      ...correo,
+      urlAdjunto: "https://ejemplo.invalid/informe.pdf",
+      idEdicion: 42,
+    });
+    expect(consultas[0]?.sql).toMatch(/"urladjunto"/);
+    expect(consultas[0]?.sql).toMatch(/"idedicion"/);
+    expect(consultas[0]?.sql).not.toMatch(/returning/i);
+    expect(consultas[0]?.parameters).toEqual([
+      "Prueba",
+      "prueba01",
+      "a@ejemplo.invalid",
+      null,
+      null,
+      "Asunto",
+      "Cuerpo",
+      0,
+      "2026-12-28 10:00:00",
+      "https://ejemplo.invalid/informe.pdf",
+      42,
+    ]);
+  });
+
+  it("en NULL, también se nombran: un adjunto que se quita deja la columna vacía", async () => {
+    const consultas: { sql: string; parameters: readonly unknown[] }[] = [];
+    await encolar(baseDePrueba(consultas), { ...correo, urlAdjunto: null, idEdicion: null });
+    expect(consultas[0]?.sql).toMatch(/"urladjunto"/);
+    expect(consultas[0]?.sql).toMatch(/"idedicion"/);
+    expect(consultas[0]?.parameters.slice(-2)).toEqual([null, null]);
+  });
 });
 
 describe("una vez", () => {
