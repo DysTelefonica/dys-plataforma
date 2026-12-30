@@ -8,6 +8,17 @@ import {
   type CambiosRespuesta,
   cambiosRespuestaSchema,
 } from "../shared/biblioteca";
+import {
+  type ActualizarEdicionBody,
+  type EdicionActualizadaResponse,
+  type EdicionEliminadaResponse,
+  type EdicionReabiertaResponse,
+  edicionActualizadaResponseSchema,
+  edicionEliminadaResponseSchema,
+  edicionReabiertaResponseSchema,
+  type UltimaPublicacionResponse,
+  ultimaPublicacionResponseSchema,
+} from "../shared/ediciones-escritura";
 import { type FichaRiesgoRespuesta, fichaRiesgoRespuestaSchema } from "../shared/ficha-riesgo";
 import {
   type EstadoGestion,
@@ -266,4 +277,48 @@ export const eliminarRiesgoOferta = (
     `/api/gestiones/${idProyecto}/riesgos-oferta/${idRiesgoExt}`,
     "DELETE",
     riesgoOfertaEliminadoResponseSchema,
+  );
+
+export const actualizarEdicion = (
+  idProyecto: number,
+  idEdicion: number,
+  cuerpo: ActualizarEdicionBody,
+): Promise<EdicionActualizadaResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/ediciones/${idEdicion}`,
+    "PATCH",
+    edicionActualizadaResponseSchema,
+    cuerpo,
+  );
+
+export const marcarUltimaPublicacion = (
+  idProyecto: number,
+  idEdicion: number,
+  propuestaEsUltimaEdicion: boolean,
+): Promise<UltimaPublicacionResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/ediciones/${idEdicion}/ultima-publicacion`,
+    "PATCH",
+    ultimaPublicacionResponseSchema,
+    { propuestaEsUltimaEdicion },
+  );
+
+export const reabrirEdicion = (
+  idProyecto: number,
+  idEdicion: number,
+): Promise<EdicionReabiertaResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/ediciones/${idEdicion}/reabrir`,
+    "POST",
+    edicionReabiertaResponseSchema,
+  );
+
+export const eliminarEdicion = (
+  idProyecto: number,
+  idEdicion: number,
+): Promise<EdicionEliminadaResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/ediciones/${idEdicion}`,
+    "DELETE",
+    edicionEliminadaResponseSchema,
   );
