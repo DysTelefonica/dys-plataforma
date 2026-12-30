@@ -4,7 +4,7 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import { darPermisos } from "./permisos-rol.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
-/* Verifies that config/permisos-rol.sql enforces Phase 1 least privilege (closed GRANT list). */
+/* Verifies that config/permisos-rol.sql enforces Phase 2A least privilege (closed GRANT list). */
 
 const ROL = `gr_${randomBytes(6).toString("hex")}`;
 let bd: BdTemporal;
@@ -39,16 +39,37 @@ it("permite insertar y leer en gestionriesgos.auditoria y leer las tablas legacy
   await como("SELECT idexpediente FROM expedientes_legacy.tbexpedientes");
 });
 
+it("permite escribir en las tablas autorizadas de Fase 2A usando IDENTITY nativa", async () => {
+  await como(
+    `INSERT INTO gestion_riesgos_legacy.tbproyectos (proyecto, juridica) VALUES ('PRUEBA-PERM', 'J1')`,
+  );
+  await como(
+    `UPDATE gestion_riesgos_legacy.tbproyectos SET nombreproyecto = 'Actualizado' WHERE proyecto = 'PRUEBA-PERM'`,
+  );
+  await como(`DELETE FROM gestion_riesgos_legacy.tbproyectos WHERE proyecto = 'PRUEBA-PERM'`);
+  await como(`DELETE FROM gestion_riesgos_legacy.tbultimoproyecto WHERE idproyecto = -1`);
+  await como(`DELETE FROM gestion_riesgos_legacy.tbanexos WHERE idproyecto = -1`);
+  await como(
+    `DELETE FROM gestion_riesgos_legacy.tbproyectoedicionescorreorevision WHERE idedicion = -1`,
+  );
+});
+
 it.each([
   "UPDATE gestionriesgos.auditoria SET ruta = '/x'",
   "DELETE FROM gestionriesgos.auditoria",
   "SELECT 1 FROM gestion_riesgos_legacy.tbcachecontrolcambiosmeta",
   "SELECT 1 FROM gestion_riesgos_legacy.tbcachecontrolcambiosrow",
   "SELECT 1 FROM gestion_riesgos_legacy.tbcachepublicabilidadedicion",
-  "INSERT INTO gestion_riesgos_legacy.tbproyectos (proyecto) VALUES ('X')",
-  "UPDATE gestion_riesgos_legacy.tbproyectos SET proyecto = 'X'",
-  "DELETE FROM gestion_riesgos_legacy.tbproyectos",
   "INSERT INTO gestion_riesgos_legacy.tbriesgosnc (id) VALUES (1)",
+  "INSERT INTO gestion_riesgos_legacy.tbbibliotecariesgos (codigo) VALUES ('R-PR-99')",
+  "DELETE FROM gestion_riesgos_legacy.tbproyectosediciones WHERE idedicion = -1",
+  "INSERT INTO gestion_riesgos_legacy.tbultimoproyecto (idproyecto) VALUES (1)",
+  "UPDATE gestion_riesgos_legacy.tbultimoproyecto SET usuario = 'x' WHERE idproyecto = -1",
+  "INSERT INTO gestion_riesgos_legacy.tbanexos (titulo) VALUES ('X')",
+  "UPDATE gestion_riesgos_legacy.tbanexos SET titulo = 'X' WHERE idproyecto = -1",
+  "INSERT INTO gestion_riesgos_legacy.tbproyectoedicionescorreorevision (idedicion) VALUES (1)",
+  "UPDATE gestion_riesgos_legacy.tbproyectoedicionescorreorevision SET usuariocalidad = 'x' WHERE idedicion = -1",
+  "DELETE FROM agedo20_legacy.tbdocumentos",
   "SELECT 1 FROM correos_legacy.tbcorreosenviados",
   "INSERT INTO correos_legacy.tbcorreosenviados (asunto, cuerpohtml) VALUES ('x', 0)",
   "SELECT * FROM lanzadera_legacy.tbusuariosaplicaciones",

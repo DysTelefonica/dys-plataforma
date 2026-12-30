@@ -187,6 +187,7 @@ export async function comprobarPrecondicionesEdicion(
     sujetoId: number;
     anterior: DatosEditables;
     nuevo: DatosEditables;
+    asistenteId?: number;
   },
 ): Promise<EdicionPreparada> {
   const cuenta = await trx

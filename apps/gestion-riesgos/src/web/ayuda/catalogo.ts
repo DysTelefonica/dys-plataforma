@@ -11,7 +11,7 @@ export type RolRiesgos = Me["rol"];
 export const FUENTE_RUTAS = {
   tipo: "react-router",
   archivo: "src/web/App.tsx",
-  sinPermiso: ["SIN_PERMISO", "SIN_PERMISO_PROYECTO"],
+  sinPermiso: ["SIN_PERMISO", "SIN_PERMISO_PROYECTO", "SIN_PERMISO_NUEVA_GESTION"],
 } as const;
 
 export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
@@ -71,24 +71,67 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
   },
   {
     id: "buscar-gestiones-riesgo",
-    titulo: "Buscar gestiones de riesgo y abrir el último proyecto",
+    titulo: "Buscar, dar de alta y eliminar gestiones de riesgo",
     resumen:
-      "Cómo localizar un proyecto por expediente, jurídica o estado y exportar el listado a Excel.",
+      "Cómo localizar un proyecto por expediente, jurídica o estado, exportar el listado a Excel y, para Calidad, crear o eliminar gestiones.",
     categoria: "como-hacer",
     rutas: ["/gestiones"],
-    palabrasClave: ["gestiones", "buscador", "filtros", "excel", "ultimo proyecto"],
+    palabrasClave: [
+      "gestiones",
+      "buscador",
+      "filtros",
+      "excel",
+      "ultimo proyecto",
+      "nueva gestion",
+      "eliminar",
+    ],
     pasos: [
       "Escriba un código de expediente, nombre de proyecto, jurídica, cliente o código documental en el campo Buscar.",
       "Filtre por estado («Todas», «Activas» o «Cerradas») y pulse «Buscar» para actualizar la tabla.",
       "Pulse sobre el expediente o el nombre de cualquier fila para abrir su árbol de riesgos, o use «Exportar Excel» para descargar el listado filtrado.",
+      "Con perfil de Calidad o Administrador, pulse «Nueva gestión» para dar de alta una gestión o utilice «Editar» y «Eliminar» en cada fila.",
     ],
     contenido: [
       "Si accede con perfil Técnico, el listado muestra únicamente las gestiones de riesgo de los proyectos en los que consta como responsable o autorizado.",
+      "La eliminación de una gestión solicita confirmación explícita y retira de forma permanente el proyecto y sus ediciones, riesgos y planes asociados.",
       "Desde «Último proyecto» en el inicio o el menú lateral accederá directamente al árbol de la última gestión de riesgo consultada por su usuario.",
     ],
     revisado: {
-      "src/web/BuscadorGestiones.tsx": "8304deeefd4a",
+      "src/web/BuscadorGestiones.tsx": "05626cc89faf",
       "src/web/UltimoProyecto.tsx": "f652146f348f",
+    },
+  },
+  {
+    id: "alta-nueva-gestion-riesgo",
+    titulo: "Dar de alta una nueva gestión de riesgo",
+    resumen:
+      "Selección de expediente, carga automática de datos contractuales, asignación de firmas y creación de la primera edición.",
+    categoria: "como-hacer",
+    rutas: ["/gestiones/nueva"],
+    roles: ["calidad", "administrador"],
+    palabrasClave: [
+      "nueva gestion",
+      "alta",
+      "expediente",
+      "primera edicion",
+      "elaborado",
+      "revisado",
+      "aprobado",
+      "ute",
+    ],
+    pasos: [
+      "Acceda desde «Nueva gestión de riesgo» en Inicio o el menú lateral, o pulse «Nueva gestión» en el listado de gestiones.",
+      "Busque el expediente por código, título o identificador y pulse «Seleccionar» para rellenar automáticamente los datos derivados.",
+      "Revise el nombre del proyecto, los indicadores «Para informes y avisos» y «En UTE», y seleccione las personas responsables de Elaborado, Revisado y Aprobado.",
+      "Pulse «Guardar gestión de riesgo» para registrar el proyecto con su edición 1 y acceder directamente a su árbol de riesgos.",
+    ],
+    contenido: [
+      "Esta pantalla está reservada a los perfiles de Calidad y Administrador. La persona que elabora no puede coincidir con la persona que revisa, y el expediente debe contar con al menos un responsable autorizado.",
+      "Si el expediente ya dispone de una gestión de riesgo previa, deberá marcar «Para informes y avisos» como «No» para registrar una gestión adicional.",
+      "Use el botón «Actualizar desde expediente» si necesita recargar los datos más recientes del contrato antes de guardar.",
+    ],
+    revisado: {
+      "src/web/NuevaGestion.tsx": "6a6b238fc816",
     },
   },
   {
@@ -220,33 +263,36 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
   },
   {
     id: "consultar-datos-proyecto",
-    titulo: "Consultar los datos del proyecto, responsables, oferta y suministradores",
+    titulo: "Gestionar los datos del proyecto y los riesgos de oferta",
     resumen:
-      "Vista en cuatro pestañas reservada a Calidad y Administración con datos generales del expediente, responsables, riesgos de oferta y suministradores.",
+      "Vista en cuatro pestañas reservada a Calidad y Administración para editar datos generales, recargar desde expediente, gestionar riesgos de oferta en edición 1 y consultar responsables y suministradores.",
     categoria: "como-hacer",
     rutas: ["/gestiones/:id/proyecto"],
     roles: ["calidad", "administrador"],
     palabrasClave: [
       "proyecto",
       "datos generales",
+      "editar",
       "responsables",
       "riesgos de oferta",
+      "biblioteca",
       "suministradores",
       "evidencia",
       "trasladado",
     ],
     pasos: [
-      "Desde el árbol de riesgos de una gestión, pulse «Datos del proyecto» en la barra superior.",
-      "Alterne entre las pestañas «Datos generales», «Responsables», «Riesgos de oferta» y «Suministradores».",
-      "En «Riesgos de oferta», seleccione cualquier fila con «Ver detalle» para consultar su causa raíz y, si fue trasladado, pulse «Ir al riesgo trasladado» para abrir su ficha.",
-      "Pulse «Volver al árbol» para regresar a la gestión de riesgo.",
+      "Desde el árbol de riesgos o desde el listado de gestiones, acceda a «Datos del proyecto».",
+      "En «Datos generales», actualice los campos del proyecto o pulse «Actualizar desde expediente» y confirme con «Guardar cambios».",
+      "En «Riesgos de oferta», cuando la edición activa sea la edición 1 sin publicar, utilice «Nuevo riesgo de oferta», «Editar» o «Eliminar» para gestionar los riesgos y elegir su riesgo tipo desde la biblioteca.",
+      "Pulse «Ir al árbol de riesgos» para regresar a la gestión de riesgo.",
     ],
     contenido: [
-      "Esta pantalla está reservada a los perfiles de Calidad y Administrador y se ofrece en modo de solo lectura.",
+      "Esta pantalla está reservada a los perfiles de Calidad y Administrador. En modo «Ver como» se muestra únicamente para consulta con las acciones de escritura deshabilitadas.",
+      "La creación, edición y eliminación de riesgos de oferta solo está permitida en edición 1 activa sin publicar; al marcar un riesgo para traslado se genera automáticamente el riesgo vinculado en la edición.",
       "La pestaña «Suministradores» muestra los suministradores asociados por edición, el anexo vinculado y los distintivos de «Evidencia UTE» y «Evidencia suministrador».",
     ],
     revisado: {
-      "src/web/DatosProyecto.tsx": "9d33f8bcb6a4",
+      "src/web/DatosProyecto.tsx": "70e217cad705",
     },
   },
   {
@@ -282,7 +328,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Calidad y los administradores disponen además de los datos del proyecto, el alta de nuevas gestiones de riesgo, la biblioteca de riesgos, el informe indicador y el tablero de mejoras y propuestas.",
     ],
     revisado: {
-      "src/web/App.tsx": "776443a6e701",
+      "src/web/App.tsx": "79edcbcad936",
     },
   },
 ];
@@ -303,6 +349,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_GESTION_RIESGOS: readonly NovedadAyuda[] = [
+  {
+    fecha: "2026-12",
+    titulo: "Alta, edición y eliminación de gestiones de riesgo y riesgos de oferta",
+    resumen:
+      "Los perfiles de Calidad y Administrador ya pueden dar de alta nuevas gestiones desde expedientes, editar sus datos generales con recarga desde el expediente, eliminar gestiones con confirmación y gestionar los riesgos de oferta de la edición 1.",
+  },
   {
     fecha: "2026-12",
     titulo: "Datos del proyecto en cuatro pestañas y control de cambios global",
@@ -356,6 +408,7 @@ const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/", "Inicio"],
   ["/tareas", "Tareas pendientes"],
   ["/gestiones", "Gestiones de riesgo"],
+  ["/gestiones/nueva", "Nueva gestión de riesgo"],
   ["/gestiones/:id/arbol", "Árbol de riesgos"],
   ["/gestiones/:id/riesgos/:riesgoId", "Ficha completa del riesgo"],
   ["/gestiones/:id/anexos", "Anexos de la gestión"],

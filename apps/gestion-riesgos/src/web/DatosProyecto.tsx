@@ -1,8 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type FormEvent, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import type { RiesgoOferta } from "../shared/proyecto";
-import { ErrorApi, fetchDatosProyecto } from "./api";
+import type { Me } from "../shared/me";
+import type { DatosGeneralesProyecto, RiesgoOferta } from "../shared/proyecto";
+import type { SiNo } from "../shared/proyectos-escritura";
+import {
+  actualizarGestion,
+  actualizarRiesgoOferta,
+  crearRiesgoOferta,
+  ErrorApi,
+  eliminarRiesgoOferta,
+  fetchBiblioteca,
+  fetchDatosExpediente,
+  fetchDatosProyecto,
+} from "./api";
 
 type PestanaProyecto = "generales" | "responsables" | "oferta" | "suministradores";
 
@@ -13,17 +24,215 @@ const PESTANAS: readonly { id: PestanaProyecto; etiqueta: string }[] = [
   { id: "suministradores", etiqueta: "Suministradores" },
 ];
 
-export function DatosProyecto() {
+type FormularioProyecto = {
+  proyecto: string;
+  nombreProyecto: string;
+  juridica: string;
+  cliente: string;
+  codigoDocumento: string;
+  nombreUsuarioCalidad: string;
+  elaborado: string;
+  revisado: string;
+  aprobado: string;
+  paraInformeAvisos: SiNo;
+  enUte: SiNo;
+  correoRac: string;
+  fechaPrevistaCierre: string;
+  fechaFirmaContrato: string;
+};
+
+type FormularioRiesgoOferta = {
+  descripcion: string;
+  causaRaiz: string;
+  fechaDetectado: string;
+  trasladar: SiNo;
+  motivoNoIntegrado: string;
+  codRiesgoBiblioteca: string;
+  origen: string;
+};
+
+function formularioDesdeDatos(dg: DatosGeneralesProyecto): FormularioProyecto {
+  return {
+    proyecto: dg.codExp ?? "",
+    nombreProyecto: dg.nombreProyecto ?? "",
+    juridica: dg.juridica ?? "",
+    cliente: dg.cliente ?? "",
+    codigoDocumento: dg.codigoDocumento ?? "",
+    nombreUsuarioCalidad: dg.responsableCalidad ?? "",
+    elaborado: dg.elaborado ?? "",
+    revisado: dg.revisado ?? "",
+    aprobado: dg.aprobado ?? "",
+    paraInformeAvisos: dg.paraInformeAvisos ? "Sí" : "No",
+    enUte: dg.enUte ? "Sí" : "No",
+    correoRac: dg.correoRac ?? "",
+    fechaPrevistaCierre: dg.fechaPrevistaCierre ?? "",
+    fechaFirmaContrato: dg.fechaFirmaContrato ?? "",
+  };
+}
+
+function esRiesgoRetipificar(item: {
+  codigo: string;
+  tipo: string | null;
+  familia: string | null;
+}): boolean {
+  const texto = `${item.codigo} ${item.tipo ?? ""} ${item.familia ?? ""}`.toLowerCase();
+  return texto.includes("retipificar");
+}
+
+function fechaHoyIso(): string {
+  const ahora = new Date();
+  const y = ahora.getFullYear();
+  const m = String(ahora.getMonth() + 1).padStart(2, "0");
+  const d = String(ahora.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function DatosProyecto({ me }: { me: Me }) {
+  const queryClient = useQueryClient();
   const { id } = useParams();
   const idProyecto = Number(id);
   const valido = Number.isInteger(idProyecto) && idProyecto > 0;
   const [pestana, setPestana] = useState<PestanaProyecto>("generales");
   const [riesgoSeleccionadoId, setRiesgoSeleccionadoId] = useState<number | null>(null);
 
+  const modoConsulta = me.suplantacion?.modo === "ver";
+  const puedeEditar = me.rol !== "tecnico" && !modoConsulta;
+
+  // General data edit state.
+  const [formProyecto, setFormProyecto] = useState<FormularioProyecto | null>(null);
+  const [hayCambiosProyecto, setHayCambiosProyecto] = useState(false);
+  const [confirmarRecargaExp, setConfirmarRecargaExp] = useState(false);
+  const [recargandoExp, setRecargandoExp] = useState(false);
+  const [mensajeProyecto, setMensajeProyecto] = useState<string | null>(null);
+  const [errorProyecto, setErrorProyecto] = useState<string | null>(null);
+
+  // Offer risk CRUD state.
+  const [modoOferta, setModoOferta] = useState<
+    { tipo: "crear" } | { tipo: "editar"; riesgo: RiesgoOferta } | null
+  >(null);
+  const [formOferta, setFormOferta] = useState<FormularioRiesgoOferta>({
+    descripcion: "",
+    causaRaiz: "",
+    fechaDetectado: fechaHoyIso(),
+    trasladar: "Sí",
+    motivoNoIntegrado: "",
+    codRiesgoBiblioteca: "",
+    origen: "Oferta",
+  });
+  const [filtroBiblioteca, setFiltroBiblioteca] = useState("");
+  const [mensajeOferta, setMensajeOferta] = useState<string | null>(null);
+  const [errorOferta, setErrorOferta] = useState<string | null>(null);
+  const [pendienteEliminarOferta, setPendienteEliminarOferta] = useState<RiesgoOferta | null>(null);
+
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["datos-proyecto", idProyecto],
     queryFn: ({ signal }) => fetchDatosProyecto(idProyecto, signal),
     enabled: valido,
+  });
+
+  const { data: biblioteca } = useQuery({
+    queryKey: ["biblioteca-oferta", "activos"],
+    queryFn: ({ signal }) => fetchBiblioteca({ soloActivos: true }, signal),
+    enabled: modoOferta !== null,
+  });
+
+  useEffect(() => {
+    if (data?.datosGenerales && !hayCambiosProyecto) {
+      setFormProyecto(formularioDesdeDatos(data.datosGenerales));
+    }
+  }, [data, hayCambiosProyecto]);
+
+  const mutacionGuardarProyecto = useMutation({
+    mutationFn: (cuerpo: FormularioProyecto) =>
+      actualizarGestion(idProyecto, {
+        proyecto: cuerpo.proyecto.trim(),
+        nombreProyecto: cuerpo.nombreProyecto.trim(),
+        juridica: cuerpo.juridica.trim(),
+        cliente: cuerpo.cliente.trim() || null,
+        codigoDocumento: cuerpo.codigoDocumento.trim(),
+        nombreUsuarioCalidad: cuerpo.nombreUsuarioCalidad.trim(),
+        elaborado: cuerpo.elaborado.trim(),
+        revisado: cuerpo.revisado.trim(),
+        aprobado: cuerpo.aprobado.trim(),
+        paraInformeAvisos: cuerpo.paraInformeAvisos,
+        enUte: cuerpo.enUte,
+        correoRac: cuerpo.correoRac.trim() || null,
+        fechaPrevistaCierre: cuerpo.fechaPrevistaCierre.trim() || null,
+        fechaFirmaContrato: cuerpo.fechaFirmaContrato.trim() || null,
+      }),
+    onSuccess: () => {
+      setHayCambiosProyecto(false);
+      setErrorProyecto(null);
+      setMensajeProyecto("Datos del proyecto guardados correctamente.");
+      void queryClient.invalidateQueries({ queryKey: ["datos-proyecto", idProyecto] });
+      void queryClient.invalidateQueries({ queryKey: ["gestiones"] });
+    },
+    onError: (err) => {
+      setErrorProyecto(
+        err instanceof ErrorApi && err.texto
+          ? err.texto
+          : "No se han podido guardar los datos del proyecto.",
+      );
+    },
+  });
+
+  const mutacionGuardarOferta = useMutation({
+    mutationFn: async () => {
+      const payload = {
+        descripcion: formOferta.descripcion.trim(),
+        causaRaiz: formOferta.causaRaiz.trim() || null,
+        fechaDetectado: formOferta.fechaDetectado.trim(),
+        trasladar: formOferta.trasladar,
+        motivoNoIntegrado:
+          formOferta.trasladar === "No" ? formOferta.motivoNoIntegrado.trim() || null : null,
+        codRiesgoBiblioteca: formOferta.codRiesgoBiblioteca.trim() || null,
+        origen: formOferta.origen.trim() || "Oferta",
+      };
+      if (modoOferta?.tipo === "editar") {
+        return actualizarRiesgoOferta(idProyecto, modoOferta.riesgo.idRiesgoExt, payload);
+      }
+      return crearRiesgoOferta(idProyecto, payload);
+    },
+    onSuccess: (res) => {
+      const eraEdicion = modoOferta?.tipo === "editar";
+      setModoOferta(null);
+      setErrorOferta(null);
+      setRiesgoSeleccionadoId(res.idRiesgoExt);
+      setMensajeOferta(
+        eraEdicion
+          ? `Riesgo de oferta ${res.codRiesgo} actualizado correctamente.`
+          : `Riesgo de oferta ${res.codRiesgo} creado correctamente.`,
+      );
+      void queryClient.invalidateQueries({ queryKey: ["datos-proyecto", idProyecto] });
+      void queryClient.invalidateQueries({ queryKey: ["arbol", idProyecto] });
+    },
+    onError: (err) => {
+      setErrorOferta(
+        err instanceof ErrorApi && err.texto
+          ? err.texto
+          : "No se ha podido guardar el riesgo de oferta.",
+      );
+    },
+  });
+
+  const mutacionEliminarOferta = useMutation({
+    mutationFn: (idRiesgoExt: number) => eliminarRiesgoOferta(idProyecto, idRiesgoExt),
+    onSuccess: (_res, idRiesgoExt) => {
+      const cod = pendienteEliminarOferta?.codRiesgo ?? `OF-${idRiesgoExt}`;
+      setPendienteEliminarOferta(null);
+      setErrorOferta(null);
+      setMensajeOferta(`Riesgo de oferta ${cod} eliminado correctamente.`);
+      if (riesgoSeleccionadoId === idRiesgoExt) setRiesgoSeleccionadoId(null);
+      void queryClient.invalidateQueries({ queryKey: ["datos-proyecto", idProyecto] });
+      void queryClient.invalidateQueries({ queryKey: ["arbol", idProyecto] });
+    },
+    onError: (err) => {
+      setErrorOferta(
+        err instanceof ErrorApi && err.texto
+          ? err.texto
+          : "No se ha podido eliminar el riesgo de oferta.",
+      );
+    },
   });
 
   if (!valido) {
@@ -54,6 +263,191 @@ export function DatosProyecto() {
 
   const dg = data?.datosGenerales;
   const codigoProyecto = dg?.codExp ?? `Proyecto ${idProyecto}`;
+  const esEdicionUnoActiva =
+    data?.edicionActiva != null &&
+    data.edicionActiva.edicion === 1 &&
+    !data.edicionActiva.publicada;
+  const requiereBiblioteca = dg?.requiereRiesgoDeBiblioteca ?? true;
+
+  const opcionesFirmantes = Array.from(
+    new Set(
+      [
+        ...(data?.firmantes ?? []),
+        ...(data?.responsables.map((r) => r.nombre) ?? []),
+        dg?.elaborado ?? "",
+        dg?.revisado ?? "",
+        dg?.aprobado ?? "",
+        dg?.responsableCalidad ?? "",
+        formProyecto?.elaborado ?? "",
+        formProyecto?.revisado ?? "",
+        formProyecto?.aprobado ?? "",
+      ].filter((v) => v.trim().length > 0),
+    ),
+  ).sort((a, b) => a.localeCompare(b, "es"));
+
+  const bibliotecaElegible = (biblioteca?.elementos ?? []).filter((item) => {
+    if (!item.activo || esRiesgoRetipificar(item)) return false;
+    if (!filtroBiblioteca.trim()) return true;
+    const q = filtroBiblioteca.trim().toLowerCase();
+    return (
+      item.codigo.toLowerCase().includes(q) ||
+      item.descripcion.toLowerCase().includes(q) ||
+      (item.familia ?? "").toLowerCase().includes(q)
+    );
+  });
+
+  const actualizarCampoProyecto = <K extends keyof FormularioProyecto>(
+    campo: K,
+    valor: FormularioProyecto[K],
+  ) => {
+    if (!formProyecto) return;
+    setFormProyecto({ ...formProyecto, [campo]: valor });
+    setHayCambiosProyecto(true);
+    setMensajeProyecto(null);
+  };
+
+  const ejecutarRecargaExpediente = async () => {
+    if (!dg?.idExpediente || !formProyecto) return;
+    setConfirmarRecargaExp(false);
+    setRecargandoExp(true);
+    setErrorProyecto(null);
+    setMensajeProyecto(null);
+    try {
+      const fresco = await fetchDatosExpediente(dg.idExpediente);
+      setFormProyecto({
+        ...formProyecto,
+        proyecto: fresco.codExp,
+        juridica: fresco.juridicas || formProyecto.juridica,
+        codigoDocumento: fresco.codigoDocumentoSugerido,
+        nombreUsuarioCalidad: fresco.responsableCalidad ?? formProyecto.nombreUsuarioCalidad,
+        enUte: fresco.enUteSugerido ? "Sí" : "No",
+        fechaPrevistaCierre: fresco.fechaFinContrato ?? formProyecto.fechaPrevistaCierre,
+        fechaFirmaContrato: fresco.fechaFirmaContrato ?? formProyecto.fechaFirmaContrato,
+      });
+      setHayCambiosProyecto(true);
+      setMensajeProyecto(
+        "Campos actualizados desde el expediente. Pulse «Guardar cambios» para aplicarlos.",
+      );
+    } catch (err) {
+      setErrorProyecto(
+        err instanceof ErrorApi && err.texto
+          ? err.texto
+          : "No se han podido recargar los datos desde el expediente.",
+      );
+    } finally {
+      setRecargandoExp(false);
+    }
+  };
+
+  const solicitarRecargaExpediente = () => {
+    if (!puedeEditar || !dg?.idExpediente) return;
+    if (hayCambiosProyecto) {
+      setConfirmarRecargaExp(true);
+      return;
+    }
+    void ejecutarRecargaExpediente();
+  };
+
+  const guardarProyecto = (e: FormEvent) => {
+    e.preventDefault();
+    if (!puedeEditar || !formProyecto) return;
+
+    const errores: string[] = [];
+    if (!formProyecto.proyecto.trim()) errores.push("El código de expediente es obligatorio.");
+    if (!formProyecto.nombreProyecto.trim()) errores.push("El nombre del proyecto es obligatorio.");
+    if (!formProyecto.juridica.trim()) errores.push("La jurídica es obligatoria.");
+    if (!formProyecto.codigoDocumento.trim())
+      errores.push("El código de documento es obligatorio.");
+    if (!formProyecto.nombreUsuarioCalidad.trim()) {
+      errores.push("El responsable de Calidad es obligatorio.");
+    }
+    if (!formProyecto.elaborado.trim()) errores.push("La persona que elabora es obligatoria.");
+    if (!formProyecto.revisado.trim()) errores.push("La persona que revisa es obligatoria.");
+    if (!formProyecto.aprobado.trim()) errores.push("La persona que aprueba es obligatoria.");
+    if (
+      formProyecto.elaborado.trim() &&
+      formProyecto.revisado.trim() &&
+      formProyecto.elaborado.trim().toLowerCase() === formProyecto.revisado.trim().toLowerCase()
+    ) {
+      errores.push("La persona que elabora no puede ser la misma que revisa.");
+    }
+
+    if (errores.length > 0) {
+      setErrorProyecto(errores.join(" "));
+      return;
+    }
+
+    setErrorProyecto(null);
+    mutacionGuardarProyecto.mutate(formProyecto);
+  };
+
+  const abrirCrearOferta = () => {
+    setMensajeOferta(null);
+    setErrorOferta(null);
+    setPendienteEliminarOferta(null);
+    setFiltroBiblioteca("");
+    setFormOferta({
+      descripcion: "",
+      causaRaiz: "",
+      fechaDetectado: fechaHoyIso(),
+      trasladar: "Sí",
+      motivoNoIntegrado: "",
+      codRiesgoBiblioteca: "",
+      origen: "Oferta",
+    });
+    setModoOferta({ tipo: "crear" });
+  };
+
+  const abrirEditarOferta = (riesgo: RiesgoOferta) => {
+    setMensajeOferta(null);
+    setErrorOferta(null);
+    setPendienteEliminarOferta(null);
+    setFiltroBiblioteca("");
+    setFormOferta({
+      descripcion: riesgo.descripcion ?? "",
+      causaRaiz: riesgo.causaRaiz ?? "",
+      fechaDetectado: riesgo.fechaDetectado ?? fechaHoyIso(),
+      trasladar: riesgo.trasladar ? "Sí" : "No",
+      motivoNoIntegrado: riesgo.motivoNoIntegrado ?? "",
+      codRiesgoBiblioteca: riesgo.codRiesgoBiblioteca ?? "",
+      origen: riesgo.origen ?? "Oferta",
+    });
+    setModoOferta({ tipo: "editar", riesgo });
+  };
+
+  const guardarOferta = (e: FormEvent) => {
+    e.preventDefault();
+    if (!puedeEditar || !esEdicionUnoActiva) return;
+
+    const errores: string[] = [];
+    if (!formOferta.descripcion.trim()) {
+      errores.push("La descripción del riesgo de oferta es obligatoria.");
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(formOferta.fechaDetectado.trim())) {
+      errores.push("La fecha de detección es obligatoria.");
+    } else if (formOferta.fechaDetectado.trim() > fechaHoyIso()) {
+      errores.push("La fecha de detección no puede ser posterior a la fecha actual.");
+    }
+    if (formOferta.trasladar === "No" && !formOferta.motivoNoIntegrado.trim()) {
+      errores.push("Debe indicar el motivo de no integración cuando el riesgo no se traslada.");
+    }
+    if (requiereBiblioteca) {
+      if (!formOferta.codRiesgoBiblioteca.trim()) {
+        errores.push("Debe seleccionar un riesgo de la biblioteca.");
+      }
+      if (!formOferta.causaRaiz.trim()) {
+        errores.push("La causa raíz es obligatoria.");
+      }
+    }
+
+    if (errores.length > 0) {
+      setErrorOferta(errores.join(" "));
+      return;
+    }
+
+    setErrorOferta(null);
+    mutacionGuardarOferta.mutate();
+  };
 
   return (
     <div className="gestiones-page">
@@ -69,13 +463,13 @@ export function DatosProyecto() {
           <h1>Datos del proyecto</h1>
           <p className="sub">
             {dg
-              ? `${codigoProyecto} — ${dg.nombreProyecto} · Consulta en solo lectura para Calidad y Administración.`
+              ? `${codigoProyecto} — ${dg.nombreProyecto} · Gestión de datos del proyecto y riesgos de oferta para Calidad y Administración.`
               : "Información general del expediente, responsables, riesgos de oferta y suministradores."}
           </p>
         </div>
         <div className="page-actions">
-          <Link className="btn" to={`/gestiones/${idProyecto}/arbol`}>
-            Volver al árbol
+          <Link className="btn pri" to={`/gestiones/${idProyecto}/arbol`}>
+            Ir al árbol de riesgos
           </Link>
         </div>
       </header>
@@ -134,39 +528,15 @@ export function DatosProyecto() {
               className="tareas-grupos"
             >
               <section className="sec-box">
-                <h3>Identificación y expediente</h3>
+                <h3>Resumen contractual y situación</h3>
                 <dl className="kv three">
                   <div className="kv-item">
                     <dt>Código de expediente</dt>
                     <dd>{dg.codExp ?? "—"}</dd>
                   </div>
                   <div className="kv-item">
-                    <dt>Nombre del proyecto</dt>
-                    <dd>{dg.nombreProyecto}</dd>
-                  </div>
-                  <div className="kv-item">
                     <dt>Código de documento</dt>
                     <dd>{dg.codigoDocumento ?? "—"}</dd>
-                  </div>
-                  <div className="kv-item full">
-                    <dt>Título del expediente</dt>
-                    <dd>{dg.titulo ?? "—"}</dd>
-                  </div>
-                  <div className="kv-item">
-                    <dt>Jurídica</dt>
-                    <dd>{dg.juridica ?? "—"}</dd>
-                  </div>
-                  <div className="kv-item">
-                    <dt>Cliente</dt>
-                    <dd>{dg.cliente ?? "—"}</dd>
-                  </div>
-                  <div className="kv-item">
-                    <dt>Responsable de Calidad</dt>
-                    <dd>{dg.responsableCalidad ?? "—"}</dd>
-                  </div>
-                  <div className="kv-item">
-                    <dt>Correo RAC</dt>
-                    <dd>{dg.correoRac ?? "—"}</dd>
                   </div>
                   <div className="kv-item">
                     <dt>Indicadores del proyecto</dt>
@@ -179,12 +549,10 @@ export function DatosProyecto() {
                       </span>
                     </dd>
                   </div>
-                </dl>
-              </section>
-
-              <section className="sec-box">
-                <h3>Fechas contractuales y publicación</h3>
-                <dl className="kv three">
+                  <div className="kv-item full">
+                    <dt>Título del expediente</dt>
+                    <dd>{dg.titulo ?? "—"}</dd>
+                  </div>
                   <div className="kv-item">
                     <dt>Inicio de contrato</dt>
                     <dd>{dg.fechaInicioContrato ?? "—"}</dd>
@@ -204,23 +572,304 @@ export function DatosProyecto() {
                 </dl>
               </section>
 
-              <section className="sec-box">
-                <h3>Firmas del documento</h3>
-                <dl className="kv three">
-                  <div className="kv-item">
-                    <dt>Elaborado</dt>
-                    <dd>{dg.elaborado ?? "—"}</dd>
+              {modoConsulta && (
+                <p className="note amb" role="status">
+                  En modo «Ver como» solo se permite consultar; los campos de edición están
+                  deshabilitados.
+                </p>
+              )}
+
+              {formProyecto && (
+                <section className="sec-box" aria-label="Edición de datos del proyecto">
+                  <div className="tarea-bloque-head">
+                    <div>
+                      <h3>Editar datos del proyecto</h3>
+                      <p className="sub">
+                        Actualice los datos de identificación, indicadores y firmas de la edición
+                        activa.
+                      </p>
+                    </div>
+                    {dg.idExpediente != null && dg.idExpediente > 0 && (
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={!puedeEditar || recargandoExp}
+                        onClick={solicitarRecargaExpediente}
+                      >
+                        {recargandoExp ? "Actualizando…" : "Actualizar desde expediente"}
+                      </button>
+                    )}
                   </div>
-                  <div className="kv-item">
-                    <dt>Revisado</dt>
-                    <dd>{dg.revisado ?? "—"}</dd>
-                  </div>
-                  <div className="kv-item">
-                    <dt>Aprobado</dt>
-                    <dd>{dg.aprobado ?? "—"}</dd>
-                  </div>
-                </dl>
-              </section>
+
+                  {confirmarRecargaExp && (
+                    <div
+                      className="confirm-box warn"
+                      role="alertdialog"
+                      aria-label="Confirmar actualización desde expediente"
+                    >
+                      <p>
+                        <b>Tiene cambios sin guardar.</b> Si actualiza desde el expediente, se
+                        sobrescribirán los campos derivados del contrato. ¿Desea continuar?
+                      </p>
+                      <div className="form-actions">
+                        <button
+                          type="button"
+                          className="btn pri"
+                          onClick={() => void ejecutarRecargaExpediente()}
+                        >
+                          Confirmar actualización
+                        </button>
+                        <button
+                          type="button"
+                          className="btn"
+                          onClick={() => setConfirmarRecargaExp(false)}
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {mensajeProyecto && (
+                    <p className="note ok" role="status">
+                      {mensajeProyecto}
+                    </p>
+                  )}
+
+                  {errorProyecto && (
+                    <p className="note red" role="alert">
+                      <b>{errorProyecto}</b>
+                    </p>
+                  )}
+
+                  {formProyecto.paraInformeAvisos === "No" && (
+                    <p className="note amb" role="status">
+                      Al marcar «No» en <b>Para informes y avisos</b>, esta gestión quedará excluida
+                      de los informes y avisos periódicos.
+                    </p>
+                  )}
+
+                  <form
+                    onSubmit={guardarProyecto}
+                    className="tareas-grupos"
+                    aria-label="Formulario datos del proyecto"
+                  >
+                    <div className="form-grid">
+                      <div className="campo">
+                        <label htmlFor="dp-proyecto">Código de expediente</label>
+                        <input
+                          id="dp-proyecto"
+                          type="text"
+                          required
+                          disabled={!puedeEditar}
+                          value={formProyecto.proyecto}
+                          onChange={(e) => actualizarCampoProyecto("proyecto", e.target.value)}
+                        />
+                      </div>
+
+                      <div className="campo span-2">
+                        <label htmlFor="dp-nombre">Nombre del proyecto</label>
+                        <input
+                          id="dp-nombre"
+                          type="text"
+                          required
+                          disabled={!puedeEditar}
+                          value={formProyecto.nombreProyecto}
+                          onChange={(e) =>
+                            actualizarCampoProyecto("nombreProyecto", e.target.value)
+                          }
+                        />
+                      </div>
+
+                      <div className="campo">
+                        <label htmlFor="dp-juridica">Jurídica</label>
+                        <input
+                          id="dp-juridica"
+                          type="text"
+                          required
+                          disabled={!puedeEditar}
+                          value={formProyecto.juridica}
+                          onChange={(e) => actualizarCampoProyecto("juridica", e.target.value)}
+                        />
+                      </div>
+
+                      <div className="campo">
+                        <label htmlFor="dp-cliente">Cliente</label>
+                        <input
+                          id="dp-cliente"
+                          type="text"
+                          disabled={!puedeEditar}
+                          value={formProyecto.cliente}
+                          onChange={(e) => actualizarCampoProyecto("cliente", e.target.value)}
+                        />
+                      </div>
+
+                      <div className="campo">
+                        <label htmlFor="dp-codigo-doc">Código de documento</label>
+                        <input
+                          id="dp-codigo-doc"
+                          type="text"
+                          required
+                          disabled={!puedeEditar}
+                          value={formProyecto.codigoDocumento}
+                          onChange={(e) =>
+                            actualizarCampoProyecto("codigoDocumento", e.target.value)
+                          }
+                        />
+                      </div>
+
+                      <div className="campo">
+                        <label htmlFor="dp-calidad">Responsable de Calidad</label>
+                        <input
+                          id="dp-calidad"
+                          type="text"
+                          required
+                          disabled={!puedeEditar}
+                          value={formProyecto.nombreUsuarioCalidad}
+                          onChange={(e) =>
+                            actualizarCampoProyecto("nombreUsuarioCalidad", e.target.value)
+                          }
+                        />
+                      </div>
+
+                      <div className="campo">
+                        <label htmlFor="dp-correo-rac">Correo RAC</label>
+                        <input
+                          id="dp-correo-rac"
+                          type="email"
+                          disabled={!puedeEditar}
+                          value={formProyecto.correoRac}
+                          onChange={(e) => actualizarCampoProyecto("correoRac", e.target.value)}
+                        />
+                      </div>
+
+                      <div className="campo">
+                        <label htmlFor="dp-fecha-cierre">Fecha prevista de cierre</label>
+                        <input
+                          id="dp-fecha-cierre"
+                          type="date"
+                          disabled={!puedeEditar}
+                          value={formProyecto.fechaPrevistaCierre}
+                          onChange={(e) =>
+                            actualizarCampoProyecto("fechaPrevistaCierre", e.target.value)
+                          }
+                        />
+                      </div>
+
+                      <div className="campo">
+                        <label htmlFor="dp-informes">Para informes y avisos</label>
+                        <select
+                          id="dp-informes"
+                          disabled={!puedeEditar}
+                          value={formProyecto.paraInformeAvisos}
+                          onChange={(e) =>
+                            actualizarCampoProyecto("paraInformeAvisos", e.target.value as SiNo)
+                          }
+                        >
+                          <option value="Sí">Sí</option>
+                          <option value="No">No</option>
+                        </select>
+                      </div>
+
+                      <div className="campo">
+                        <label htmlFor="dp-ute">En UTE</label>
+                        <select
+                          id="dp-ute"
+                          disabled={!puedeEditar}
+                          value={formProyecto.enUte}
+                          onChange={(e) => actualizarCampoProyecto("enUte", e.target.value as SiNo)}
+                        >
+                          <option value="No">No</option>
+                          <option value="Sí">Sí</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="form-grid">
+                      <div className="campo">
+                        <label htmlFor="dp-elaborado">Elaborado</label>
+                        <select
+                          id="dp-elaborado"
+                          required
+                          disabled={!puedeEditar}
+                          value={formProyecto.elaborado}
+                          onChange={(e) => actualizarCampoProyecto("elaborado", e.target.value)}
+                        >
+                          <option value="">Seleccione una persona…</option>
+                          {opcionesFirmantes.map((nombre) => (
+                            <option key={nombre} value={nombre}>
+                              {nombre}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="campo">
+                        <label htmlFor="dp-revisado">Revisado</label>
+                        <select
+                          id="dp-revisado"
+                          required
+                          disabled={!puedeEditar}
+                          value={formProyecto.revisado}
+                          onChange={(e) => actualizarCampoProyecto("revisado", e.target.value)}
+                        >
+                          <option value="">Seleccione una persona…</option>
+                          {opcionesFirmantes.map((nombre) => (
+                            <option key={nombre} value={nombre}>
+                              {nombre}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="campo">
+                        <label htmlFor="dp-aprobado">Aprobado</label>
+                        <select
+                          id="dp-aprobado"
+                          required
+                          disabled={!puedeEditar}
+                          value={formProyecto.aprobado}
+                          onChange={(e) => actualizarCampoProyecto("aprobado", e.target.value)}
+                        >
+                          <option value="">Seleccione una persona…</option>
+                          {opcionesFirmantes.map((nombre) => (
+                            <option key={nombre} value={nombre}>
+                              {nombre}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="form-actions">
+                      <button
+                        type="submit"
+                        className="btn pri"
+                        disabled={!puedeEditar || mutacionGuardarProyecto.isPending}
+                      >
+                        {mutacionGuardarProyecto.isPending ? "Guardando…" : "Guardar cambios"}
+                      </button>
+                      {hayCambiosProyecto && puedeEditar && (
+                        <button
+                          type="button"
+                          className="btn"
+                          onClick={() => {
+                            setFormProyecto(formularioDesdeDatos(dg));
+                            setHayCambiosProyecto(false);
+                            setErrorProyecto(null);
+                            setMensajeProyecto(null);
+                          }}
+                        >
+                          Restablecer
+                        </button>
+                      )}
+                      <Link className="btn" to={`/gestiones/${idProyecto}/arbol`}>
+                        Ir al árbol de riesgos
+                      </Link>
+                    </div>
+                  </form>
+                </section>
+              )}
             </div>
           )}
 
@@ -286,6 +935,252 @@ export function DatosProyecto() {
               aria-labelledby="tab-proyecto-oferta"
               className="tareas-grupos"
             >
+              <div className="tarea-bloque-head">
+                <p className="sub">
+                  Seleccione un riesgo de oferta para consultar su detalle completo y, si ha sido
+                  trasladado, acceder directamente a su ficha.
+                </p>
+                {puedeEditar && esEdicionUnoActiva && (
+                  <button type="button" className="btn pri" onClick={abrirCrearOferta}>
+                    Nuevo riesgo de oferta
+                  </button>
+                )}
+              </div>
+
+              {modoConsulta && (
+                <p className="note amb" role="status">
+                  En modo «Ver como» solo se permite consultar; no puede crear, editar ni eliminar
+                  riesgos de oferta.
+                </p>
+              )}
+
+              {puedeEditar && !esEdicionUnoActiva && (
+                <p className="note info" role="status">
+                  La creación, edición y eliminación de riesgos de oferta solo están disponibles
+                  cuando la edición activa es la edición 1 sin publicar.
+                </p>
+              )}
+
+              {mensajeOferta && (
+                <p className="note ok" role="status">
+                  {mensajeOferta}
+                </p>
+              )}
+
+              {errorOferta && (
+                <p className="note red" role="alert">
+                  <b>{errorOferta}</b>
+                </p>
+              )}
+
+              {pendienteEliminarOferta && puedeEditar && esEdicionUnoActiva && (
+                <section
+                  className="confirm-box"
+                  role="alertdialog"
+                  aria-label="Confirmar eliminación de riesgo de oferta"
+                >
+                  <p>
+                    <b>
+                      ¿Desea eliminar el riesgo de oferta{" "}
+                      {pendienteEliminarOferta.codRiesgo ??
+                        `OF-${pendienteEliminarOferta.idRiesgoExt}`}
+                      ?
+                    </b>
+                  </p>
+                  <p>
+                    {pendienteEliminarOferta.idRiesgoTrasladado != null
+                      ? `También se eliminará el riesgo trasladado (${pendienteEliminarOferta.codigoRiesgoTrasladado ?? `#${pendienteEliminarOferta.idRiesgoTrasladado}`}) y sus anexos vinculados.`
+                      : "Esta acción eliminará el riesgo de oferta de forma permanente."}
+                  </p>
+                  <div className="form-actions">
+                    <button
+                      type="button"
+                      className="btn dng"
+                      disabled={mutacionEliminarOferta.isPending}
+                      onClick={() =>
+                        mutacionEliminarOferta.mutate(pendienteEliminarOferta.idRiesgoExt)
+                      }
+                    >
+                      {mutacionEliminarOferta.isPending ? "Eliminando…" : "Confirmar eliminación"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={mutacionEliminarOferta.isPending}
+                      onClick={() => setPendienteEliminarOferta(null)}
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </section>
+              )}
+
+              {modoOferta && puedeEditar && esEdicionUnoActiva && (
+                <section className="sec-box" aria-label="Formulario de riesgo de oferta">
+                  <h3>
+                    {modoOferta.tipo === "crear"
+                      ? "Nuevo riesgo de oferta"
+                      : `Editar riesgo de oferta (${modoOferta.riesgo.codRiesgo ?? `OF-${modoOferta.riesgo.idRiesgoExt}`})`}
+                  </h3>
+                  <form onSubmit={guardarOferta} className="tareas-grupos">
+                    <div className="form-grid two">
+                      <div className="campo">
+                        <label htmlFor="ro-filtro-bib">Filtrar biblioteca de riesgos</label>
+                        <input
+                          id="ro-filtro-bib"
+                          type="search"
+                          value={filtroBiblioteca}
+                          onChange={(e) => setFiltroBiblioteca(e.target.value)}
+                          placeholder="Buscar por código, familia o descripción…"
+                        />
+                      </div>
+
+                      <div className="campo">
+                        <label htmlFor="ro-biblioteca">
+                          Riesgo de biblioteca{requiereBiblioteca ? " (obligatorio)" : ""}
+                        </label>
+                        <select
+                          id="ro-biblioteca"
+                          required={requiereBiblioteca}
+                          value={formOferta.codRiesgoBiblioteca}
+                          onChange={(e) => {
+                            const codigo = e.target.value;
+                            const elegido = bibliotecaElegible.find((b) => b.codigo === codigo);
+                            setFormOferta((prev) => ({
+                              ...prev,
+                              codRiesgoBiblioteca: codigo,
+                              descripcion:
+                                prev.descripcion.trim() || !elegido
+                                  ? prev.descripcion
+                                  : elegido.descripcion,
+                            }));
+                          }}
+                        >
+                          <option value="">Seleccione un riesgo tipo…</option>
+                          {formOferta.codRiesgoBiblioteca &&
+                            !bibliotecaElegible.some(
+                              (b) => b.codigo === formOferta.codRiesgoBiblioteca,
+                            ) && (
+                              <option value={formOferta.codRiesgoBiblioteca}>
+                                {formOferta.codRiesgoBiblioteca}
+                              </option>
+                            )}
+                          {bibliotecaElegible.map((item) => (
+                            <option key={item.idRiesgoTipo} value={item.codigo}>
+                              {item.codigo} — {item.descripcion}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="campo full">
+                        <label htmlFor="ro-descripcion">Descripción</label>
+                        <textarea
+                          id="ro-descripcion"
+                          required
+                          value={formOferta.descripcion}
+                          onChange={(e) =>
+                            setFormOferta({ ...formOferta, descripcion: e.target.value })
+                          }
+                        />
+                      </div>
+
+                      <div className="campo full">
+                        <label htmlFor="ro-causa-raiz">
+                          Causa raíz{requiereBiblioteca ? " (obligatoria)" : ""}
+                        </label>
+                        <input
+                          id="ro-causa-raiz"
+                          type="text"
+                          required={requiereBiblioteca}
+                          value={formOferta.causaRaiz}
+                          onChange={(e) =>
+                            setFormOferta({ ...formOferta, causaRaiz: e.target.value })
+                          }
+                        />
+                      </div>
+
+                      <div className="campo">
+                        <label htmlFor="ro-fecha">Fecha detectado</label>
+                        <input
+                          id="ro-fecha"
+                          type="date"
+                          required
+                          max={fechaHoyIso()}
+                          value={formOferta.fechaDetectado}
+                          onChange={(e) =>
+                            setFormOferta({ ...formOferta, fechaDetectado: e.target.value })
+                          }
+                        />
+                      </div>
+
+                      <div className="campo">
+                        <label htmlFor="ro-origen">Origen</label>
+                        <input
+                          id="ro-origen"
+                          type="text"
+                          value={formOferta.origen}
+                          onChange={(e) => setFormOferta({ ...formOferta, origen: e.target.value })}
+                        />
+                      </div>
+
+                      <div className="campo">
+                        <label htmlFor="ro-trasladar">Trasladar al árbol de riesgos</label>
+                        <select
+                          id="ro-trasladar"
+                          value={formOferta.trasladar}
+                          onChange={(e) =>
+                            setFormOferta({ ...formOferta, trasladar: e.target.value as SiNo })
+                          }
+                        >
+                          <option value="Sí">Sí</option>
+                          <option value="No">No</option>
+                        </select>
+                      </div>
+
+                      {formOferta.trasladar === "No" && (
+                        <div className="campo full">
+                          <label htmlFor="ro-motivo">Motivo de no integración</label>
+                          <textarea
+                            id="ro-motivo"
+                            required
+                            value={formOferta.motivoNoIntegrado}
+                            onChange={(e) =>
+                              setFormOferta({ ...formOferta, motivoNoIntegrado: e.target.value })
+                            }
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="form-actions">
+                      <button
+                        type="submit"
+                        className="btn pri"
+                        disabled={mutacionGuardarOferta.isPending}
+                      >
+                        {mutacionGuardarOferta.isPending
+                          ? "Guardando…"
+                          : modoOferta.tipo === "crear"
+                            ? "Crear riesgo de oferta"
+                            : "Guardar riesgo de oferta"}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={mutacionGuardarOferta.isPending}
+                        onClick={() => {
+                          setModoOferta(null);
+                          setErrorOferta(null);
+                        }}
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </form>
+                </section>
+              )}
+
               {data.riesgosOferta.length === 0 ? (
                 <div className="empty-box" role="status">
                   <p>
@@ -295,10 +1190,6 @@ export function DatosProyecto() {
               ) : (
                 <>
                   <section className="tabla-bloque" aria-label="Listado de riesgos de oferta">
-                    <p className="sub">
-                      Seleccione un riesgo de oferta para consultar su detalle completo y, si ha
-                      sido trasladado, acceder directamente a su ficha.
-                    </p>
                     <div className="tabla-wrap">
                       <table className="tabla-datos">
                         <thead>
@@ -308,7 +1199,7 @@ export function DatosProyecto() {
                             <th scope="col">Origen</th>
                             <th scope="col">Descripción</th>
                             <th scope="col">Estado</th>
-                            <th scope="col">Detalle</th>
+                            <th scope="col">Acciones</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -340,14 +1231,39 @@ export function DatosProyecto() {
                                   )}
                                 </td>
                                 <td>
-                                  <button
-                                    type="button"
-                                    className={`btn tarea-accion${seleccionado ? " pri" : ""}`}
-                                    aria-pressed={seleccionado}
-                                    onClick={() => setRiesgoSeleccionadoId(r.idRiesgoExt)}
-                                  >
-                                    {seleccionado ? "Seleccionado" : "Ver detalle"}
-                                  </button>
+                                  <div className="acciones-celda">
+                                    <button
+                                      type="button"
+                                      className={`btn tarea-accion${seleccionado ? " pri" : ""}`}
+                                      aria-pressed={seleccionado}
+                                      onClick={() => setRiesgoSeleccionadoId(r.idRiesgoExt)}
+                                    >
+                                      {seleccionado ? "Seleccionado" : "Ver detalle"}
+                                    </button>
+                                    {puedeEditar && esEdicionUnoActiva && (
+                                      <>
+                                        <button
+                                          type="button"
+                                          className="btn tarea-accion"
+                                          onClick={() => abrirEditarOferta(r)}
+                                        >
+                                          Editar
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="btn tarea-accion dng-outline"
+                                          onClick={() => {
+                                            setPendienteEliminarOferta(r);
+                                            setModoOferta(null);
+                                            setMensajeOferta(null);
+                                            setErrorOferta(null);
+                                          }}
+                                        >
+                                          Eliminar
+                                        </button>
+                                      </>
+                                    )}
+                                  </div>
                                 </td>
                               </tr>
                             );
