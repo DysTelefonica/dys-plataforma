@@ -20,7 +20,7 @@
     "area": "Revisión y rechazo de publicación (Calidad)",
     "audiencia": "usuario",
     "titulo": "Rechazo de propuesta de publicación con motivo y guardado de notas de Calidad",
-    "criterio": "DADO un usuario de Calidad en /gestiones/1/publicacion con una edición propuesta para publicar, CUANDO rechaza la propuesta indicando un motivo y guarda notas internas en la pestaña Notas de Calidad, ENTONCES el estado cambia a Propuesta rechazada mostrando el motivo, el botón de ejecución definitiva aparece deshabilitado como próximamente y las notas quedan guardadas.",
+    "criterio": "DADO un usuario de Calidad en /gestiones/1/publicacion con una edición propuesta para publicar, CUANDO rechaza la propuesta indicando un motivo y guarda notas internas en la pestaña Notas de Calidad, ENTONCES el estado cambia a Propuesta rechazada mostrando el motivo, el botón de ejecución de publicación deja de ofrecerse al desaparecer la propuesta pendiente y las notas quedan guardadas.",
     "ref": "src/web/PublicacionGestion.tsx"
   },
   {

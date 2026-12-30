@@ -6,8 +6,10 @@ import {
   type GuardarNotasCalidadBody,
   type PublicacionContextoResponse,
   type PublicacionMutadaResponse,
+  type PublicarEdicionResponse,
   publicacionContextoResponseSchema,
   publicacionMutadaResponseSchema,
+  publicarEdicionResponseSchema,
   type RechazarPublicacionBody,
   type RenombrarAnexoBody,
   type SincronizarSuministradoresResponse,
@@ -812,6 +814,17 @@ export const quitarPropuestaPublicacion = (
     "POST",
     publicacionMutadaResponseSchema,
     {},
+  );
+
+export const publicarEdicion = (
+  idProyecto: number,
+  propuestaEsUltimaEdicion: boolean,
+): Promise<PublicarEdicionResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/publicacion/publicar`,
+    "POST",
+    publicarEdicionResponseSchema,
+    { propuestaEsUltimaEdicion },
   );
 
 export const rechazarPropuestaPublicacion = (

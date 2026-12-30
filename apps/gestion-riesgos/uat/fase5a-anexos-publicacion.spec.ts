@@ -593,9 +593,7 @@ test(titulo("F503"), async ({ page: p, abrir }) => {
   };
 
   await p.goto(`${puerta.url}/riesgos/gestiones/1/publicacion`);
-  await expect(
-    p.getByRole("button", { name: "Ejecutar publicación · Próximamente" }),
-  ).toBeDisabled();
+  await expect(p.getByRole("button", { name: "Ejecutar publicación" })).toBeEnabled();
 
   // 1. Reject proposal with reason
   await p.getByRole("button", { name: "Rechazar propuesta" }).click();
@@ -609,6 +607,7 @@ test(titulo("F503"), async ({ page: p, abrir }) => {
   await expect(
     p.getByText("Debe actualizarse la fecha fin prevista de la acción AM-02."),
   ).toBeVisible();
+  await expect(p.getByRole("button", { name: "Ejecutar publicación" })).toHaveCount(0);
   await captura(p, "F503", "-propuesta-rechazada");
 
   // 2. Save Quality notes

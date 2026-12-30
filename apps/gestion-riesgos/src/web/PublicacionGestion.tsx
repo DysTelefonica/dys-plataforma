@@ -14,6 +14,7 @@ import {
   fetchPublicacionGestion,
   guardarNotasCalidadPublicacion,
   proponerPublicacion,
+  publicarEdicion,
   quitarPropuestaPublicacion,
   rechazarPropuestaPublicacion,
   sincronizarSuministradoresPublicacion,
@@ -147,6 +148,30 @@ export function PublicacionGestion({ me }: { me: Me }) {
           ? err.texto
           : "No se ha podido retirar la propuesta de publicación.",
       );
+    },
+  });
+
+  const mutacionPublicar = useMutation({
+    mutationFn: (marcaUltimaEdicion: boolean) => publicarEdicion(idProyecto, marcaUltimaEdicion),
+    onSuccess: (res) => {
+      limpiarMensajes();
+      const mensajePublicacion = res.nuevaEdicion
+        ? `Publicación de la edición ${res.edicion} ejecutada correctamente. Se ha creado la edición ${res.nuevaEdicion.edicion}.`
+        : `Publicación de la edición ${res.edicion} ejecutada correctamente. La gestión de riesgo queda cerrada.`;
+      setMensaje(mensajePublicacion);
+      invalidarPublicacion();
+    },
+    onError: (err) => {
+      setMensaje(null);
+      if (err instanceof ErrorApi) {
+        setErrorAccion(err.texto ?? "No se ha podido ejecutar la publicación de la edición.");
+        if (err.errores && err.errores.length > 0) {
+          setErroresBloqueo(err.errores);
+          setPestana("publicabilidad");
+        }
+      } else {
+        setErrorAccion("No se ha podido ejecutar la publicación de la edición.");
+      }
     },
   });
 
@@ -487,16 +512,21 @@ export function PublicacionGestion({ me }: { me: Me }) {
                         Rechazar propuesta
                       </button>
                     )}
-                  {esCalidad && (
-                    <button
-                      type="button"
-                      className="btn pri"
-                      disabled
-                      title="La ejecución de publicación definitiva estará disponible en la fase 5B"
-                    >
-                      Ejecutar publicación · Próximamente
-                    </button>
-                  )}
+                  {esCalidad &&
+                    puedeEditarEdicion &&
+                    !data.edicion.publicada &&
+                    data.edicion.fechaPreparadaParaPublicar != null && (
+                      <button
+                        type="button"
+                        className="btn pri"
+                        disabled={mutacionPublicar.isPending}
+                        onClick={() =>
+                          mutacionPublicar.mutate(data.edicion.propuestaEsUltimaEdicion)
+                        }
+                      >
+                        {mutacionPublicar.isPending ? "Publicando…" : "Ejecutar publicación"}
+                      </button>
+                    )}
                 </div>
               </div>
 

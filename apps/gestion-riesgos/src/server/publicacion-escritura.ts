@@ -131,7 +131,7 @@ async function listarSuministradoresEdicionDetalle(
 }
 
 /** Loads all data required to evaluate live `EdicionPublicableSegunCierre` for one edition. */
-async function evaluarPublicabilidadEnBd(
+export async function evaluarPublicabilidadEnBd(
   db: Kysely<Database>,
   proyecto: ProyectoRow,
   edicion: EdicionRow,
@@ -592,6 +592,32 @@ async function subirEvidenciaUteDb(
   }
 }
 
+/** Lists supplier IDs eligible for the project expediente (consortium-proper parent suppliers). */
+export async function listarSuministradoresElegibles(
+  db: Kysely<Database>,
+  idExpediente: number | null,
+): Promise<number[]> {
+  if (idExpediente == null || idExpediente <= 0) return [];
+  const filas = await db
+    .selectFrom("expedientes_legacy.tbexpedientessuministradores as hijo")
+    .innerJoin(
+      "expedientes_legacy.tbexpedientessuministradores as padre",
+      "padre.idexpedientesuministrador",
+      "hijo.idpadre",
+    )
+    .innerJoin(
+      "expedientes_legacy.tbsuministradores as sp",
+      "sp.idsuministrador",
+      "padre.idsuministrador",
+    )
+    .select("hijo.idsuministrador")
+    .distinct()
+    .where("hijo.idexpediente", "=", idExpediente)
+    .where(sql<boolean>`lower(trim(coalesce(sp.consorciopropio, ''))) IN ('sí', 'si', 's')`)
+    .execute();
+  return filas.map((f) => f.idsuministrador);
+}
+
 async function sincronizarSuministradoresDb(
   db: Kysely<Database>,
   identidad: Identidad,
@@ -610,37 +636,19 @@ async function sincronizarSuministradoresDb(
   const idExpediente =
     proyecto.idexpediente != null && proyecto.idexpediente > 0 ? proyecto.idexpediente : null;
 
-  const [existentes, elegiblesRows, usuarioRed] = await Promise.all([
+  const [existentes, elegibles, usuarioRed] = await Promise.all([
     db
       .selectFrom("gestion_riesgos_legacy.tbproyectosedicionessuministradores")
       .select(["id", "idsuministrador"])
       .where("idedicion", "=", ultimaEdicion.idedicion)
       .execute(),
-    idExpediente != null
-      ? db
-          .selectFrom("expedientes_legacy.tbexpedientessuministradores as hijo")
-          .innerJoin(
-            "expedientes_legacy.tbexpedientessuministradores as padre",
-            "padre.idexpedientesuministrador",
-            "hijo.idpadre",
-          )
-          .innerJoin(
-            "expedientes_legacy.tbsuministradores as sp",
-            "sp.idsuministrador",
-            "padre.idsuministrador",
-          )
-          .select("hijo.idsuministrador")
-          .distinct()
-          .where("hijo.idexpediente", "=", idExpediente)
-          .where(sql<boolean>`lower(trim(coalesce(sp.consorciopropio, ''))) IN ('sí', 'si', 's')`)
-          .execute()
-      : Promise.resolve([]),
+    listarSuministradoresElegibles(db, idExpediente),
     resolverUsuarioRed(db, identidad),
   ]);
 
   const diff = calcularDiferenciaSuministradores(
     existentes.map((e) => ({ id: e.id, idSuministrador: e.idsuministrador })),
-    elegiblesRows.map((r) => r.idsuministrador),
+    elegibles,
   );
 
   const ahora = new Date();
