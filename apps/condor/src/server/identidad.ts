@@ -23,6 +23,11 @@ export type Identidad = IdentidadBase & {
   tieneAcceso: boolean;
   /** Null when the user has no Condor role granted (fail-closed, closes D-CON-01). */
   rol: Me["rol"] | null;
+  suplantacion?: {
+    actor: { id: string; nombre: string };
+    sujeto: { id: string; nombre: string };
+    modo: "ver" | "actuar";
+  };
 };
 
 declare module "@dys/identidad" {
@@ -51,6 +56,7 @@ export function resolveCondorRole({ admin_general, permisos }: PaseVerificado): 
  */
 export function crearResolverIdentidad(
   { jwks, nodeEnv }: Config,
+  hayAuditoria: boolean,
   anotar: (nota: NotaPase, request?: FastifyRequest) => void,
 ): ResolverIdentidad {
   if (!jwks) {
@@ -79,9 +85,19 @@ export function crearResolverIdentidad(
         nombre: pase.nombre,
         tieneAcceso: rol !== null,
         rol,
+        ...(pase.suplantacion && {
+          suplantacion: {
+            actor: {
+              id: String(pase.suplantacion.actor_id_lanzadera),
+              nombre: pase.suplantacion.actor_nombre,
+            },
+            sujeto: { id: String(pase.sub), nombre: pase.nombre },
+            modo: pase.suplantacion.modo,
+          },
+        }),
       };
     },
-    suplantacionPermitida: false,
+    suplantacionPermitida: hayAuditoria,
     alAnotar: anotar,
   });
 }

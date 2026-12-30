@@ -6,6 +6,8 @@ export const meSchema = z.object({
   rol: z.enum(["administrador", "calidad", "tecnico"]),
   /** Whether the user can access the "Mejoras y propuestas" board. */
   tablero: z.boolean(),
+  /** Present only when another user is viewing or acting on behalf of this user. */
+  suplantacion: z.object({ actor: z.string(), modo: z.enum(["ver", "actuar"]) }).optional(),
 });
 
 export type Me = z.infer<typeof meSchema>;
