@@ -12,6 +12,7 @@ Proxy nginx delante de la Lanzadera y de las aplicaciones. Es el único punto de
 | `PUERTA_RIESGOS`           | Dirección interna de Riesgos, que se sirve en `/riesgos/`                          |
 | `PUERTA_SEGURIDAD`         | Dirección interna de Seguridad, que se sirve en `/seguridad/`                      |
 | `PUERTA_HPS`               | Dirección interna de HPS, que se sirve en `/hps/`                                  |
+| `PUERTA_CONDOR`            | Dirección interna de Condor, que se sirve en `/condor/`                            |
 | `PUERTA_APGEDYS`           | Dirección interna de APGEDYS, que se sirve en `/apgedys/`                          |
 | `PUERTA_SERVICIOS_COMUNES` | Dirección interna de servicios comunes, que se sirve en `/desarrollo/`             |
 | `PUERTA_RESOLVER`          | DNS con el que se buscan las direcciones. Por defecto, el de Docker (`127.0.0.11`) |

@@ -9,6 +9,7 @@ map $ruta $aplicacion {
   "~^/riesgos(/|$)" riesgos;
   "~^/seguridad(/|$)" seguridad;
   "~^/hps(/|$)" hps;
+  "~^/condor(/|$)" condor;
   "~^/apgedys(/|$)" apgedys;
   "~^/desarrollo(/|$)" servicios-comunes;
 }
@@ -21,6 +22,7 @@ map $aplicacion $destino {
   riesgos "${PUERTA_RIESGOS}";
   seguridad "${PUERTA_SEGURIDAD}";
   hps "${PUERTA_HPS}";
+  condor "${PUERTA_CONDOR}";
   apgedys "${PUERTA_APGEDYS}";
   servicios-comunes "${PUERTA_SERVICIOS_COMUNES}";
 }
