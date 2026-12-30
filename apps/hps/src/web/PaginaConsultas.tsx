@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { ErrorApi, fetchConsulta } from "./api";
+import { descargarExcel, ErrorApi, fetchConsulta, rutaExportarConsulta } from "./api";
 import {
   GRADOS_POR_TIPO,
   POBLACIONES_WEB,
@@ -78,6 +78,8 @@ export function PaginaConsultas() {
     params: PARAMS_VACIOS,
   });
   const [aviso, setAviso] = useState<string | undefined>(undefined);
+  const [exportando, setExportando] = useState(false);
+  const [errorExportar, setErrorExportar] = useState<string | undefined>(undefined);
   const [, setSearchParams] = useSearchParams();
 
   const consulta = useQuery({
@@ -128,6 +130,25 @@ export function PaginaConsultas() {
     const url = `${location.origin}${location.pathname}#/consultas?preset=${ejecutar.preset}${qs ? `&${qs}` : ""}`;
     await navigator.clipboard.writeText(url);
     setAviso("Filtros copiados al portapapeles como URL.");
+  };
+
+  const exportarExcel = async () => {
+    setExportando(true);
+    setErrorExportar(undefined);
+    try {
+      await descargarExcel(
+        rutaExportarConsulta(ejecutar.preset, ejecutar.params),
+        `hps-consulta-${ejecutar.preset}.xlsx`,
+      );
+    } catch (e) {
+      setErrorExportar(
+        e instanceof ErrorApi && e.texto
+          ? e.texto
+          : "No se pudo exportar el resultado a Excel. Inténtelo de nuevo.",
+      );
+    } finally {
+      setExportando(false);
+    }
   };
 
   const resultado = consulta.data;
@@ -338,10 +359,10 @@ export function PaginaConsultas() {
               <button
                 type="button"
                 className="btn sm pri"
-                disabled
-                title="La exportación a Excel llega en la siguiente entrega"
+                onClick={exportarExcel}
+                disabled={!resultado || exportando}
               >
-                Exportar resultado a Excel
+                {exportando ? "Exportando…" : "Exportar resultado a Excel"}
               </button>
             </div>
           </div>
@@ -356,9 +377,11 @@ export function PaginaConsultas() {
               Complete los parámetros obligatorios antes de ejecutar la consulta.
             </p>
           )}
-          {error && (
+          {(error || errorExportar) && (
             <p className="note red" role="alert">
-              {error.texto ?? "La consulta no se pudo ejecutar. Inténtelo de nuevo."}
+              {errorExportar ??
+                error?.texto ??
+                "La consulta no se pudo ejecutar. Inténtelo de nuevo."}
             </p>
           )}
 

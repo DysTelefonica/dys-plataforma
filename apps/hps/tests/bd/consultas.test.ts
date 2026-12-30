@@ -1,9 +1,11 @@
+import { MAX_FILAS_EXPORTACION } from "@dys/excel";
 import { createLogger } from "@dys/registro";
 import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
 import { createDb, type Database } from "../../src/server/db.js";
+import { exportarResultadoXlsx } from "../../src/server/exportar.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
 import { type BdTemporal, crearBd, ejecutar } from "./pg.js";
 
@@ -210,5 +212,62 @@ it("el app sin base de datos no registra la ruta de consultas", async () => {
   const headers = await pase();
   const res = await sinBd.inject({ url: "/api/consultas/indicadores", headers });
   expect(res.statusCode).toBe(404);
+  const resExcel = await sinBd.inject({
+    url: "/api/consultas/indicadores/exportar.xlsx",
+    headers,
+  });
+  expect(resExcel.statusCode).toBe(404);
   await sinBd.close();
+});
+
+it("exportar.xlsx devuelve un libro XLSX válido para Administrador y Calidad", async () => {
+  for (const permisos of [{ EsUsuarioCalidad: true }, { EsUsuarioAdministrador: true }]) {
+    const res = await app.inject({
+      url: "/api/consultas/indicadores/exportar.xlsx",
+      headers: await pase(permisos),
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toBe(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
+    expect(res.headers["content-disposition"]).toBe(
+      'attachment; filename="hps-consulta-indicadores.xlsx"',
+    );
+    // XLSX files are ZIP containers starting with PK\x03\x04.
+    expect(res.rawPayload.subarray(0, 2).toString("ascii")).toBe("PK");
+    expect(res.rawPayload.length).toBeGreaterThan(500);
+  }
+});
+
+it("exportar.xlsx exige pase y rechaza presets desconocidos", async () => {
+  const sinPase = await app.inject({ url: "/api/consultas/indicadores/exportar.xlsx" });
+  expect(sinPase.statusCode).toBe(401);
+  const presetMalo = await app.inject({
+    url: "/api/consultas/inexistente/exportar.xlsx",
+    headers: await pase(),
+  });
+  expect(presetMalo.statusCode).toBe(400);
+});
+
+it("exportarResultadoXlsx rechaza con 400 cuando se supera MAX_FILAS_EXPORTACION", () => {
+  let codigo = 0;
+  let cuerpo: unknown;
+  const reply = {
+    code(c: number) {
+      codigo = c;
+      return this;
+    },
+    send(payload: unknown) {
+      cuerpo = payload;
+      return this;
+    },
+  };
+  const filas = Array.from({ length: MAX_FILAS_EXPORTACION + 1 }, (_, i) => ({ id: i }));
+  exportarResultadoXlsx(reply as never, "grado", {
+    titulo: "Exceso",
+    columnas: [{ id: "id", etiqueta: "ID" }],
+    filas,
+  });
+  expect(codigo).toBe(400);
+  expect((cuerpo as { error?: string }).error).toMatch(/10\.?000/);
 });
