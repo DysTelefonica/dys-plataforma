@@ -52,13 +52,13 @@ export const AMBITOS: readonly AplicacionAmbito[] = [
     nombre: "Expedientes",
     leer: "Buscar y ver expedientes",
     cambiar: "Modificar expedientes",
-    disponible: false,
+    disponible: true,
     soloAdministracion: false,
     partes: [
-      { clave: "expedientes", nombre: "Fichas de expediente", niveles: AMBOS },
-      { clave: "suministradores", nombre: "Suministradores", niveles: AMBOS },
-      { clave: "documentos", nombre: "Documentos", niveles: AMBOS },
-      { clave: "tareas", nombre: "Tareas pendientes", niveles: AMBOS },
+      { clave: "expedientes", nombre: "Fichas de expediente", niveles: ["leer"] },
+      { clave: "suministradores", nombre: "Suministradores", niveles: ["leer"] },
+      { clave: "documentos", nombre: "Documentos", niveles: ["leer"] },
+      { clave: "tareas", nombre: "Tareas pendientes", niveles: ["leer"] },
     ],
   },
   {

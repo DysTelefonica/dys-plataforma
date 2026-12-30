@@ -20,9 +20,10 @@ let admin = "";
 let administra: Persona;
 let consulta: Persona;
 let ajena: Persona;
+const tokensCreados: string[] = [];
 
 beforeAll(async () => {
-  e = await levantar("expedientes");
+  e = await levantar("expedientes", { conTokens: true });
   admin = await entrar(ADMIN.correo, ADMIN.clave);
   const de = (idAplicacion: number, permiso: Partial<typeof NINGUNO>) => [
     { idAplicacion, permisos: { ...NINGUNO, ...permiso } },
@@ -272,6 +273,54 @@ it("sin Sec-Fetch-Site, una escritura pasa con el Origin de la web y se rechaza 
   }
 });
 
+it("con token personal de solo lectura, la puerta da pase v2 a Expedientes, filtra /api/ordenes y bloquea escrituras y ámbitos no concedidos", async () => {
+  const crear = await con(admin, "/api/tokens", {
+    metodo: "POST",
+    cuerpo: {
+      nombre: "Asistente Expedientes",
+      dias: 30,
+      ambitos: ["expedientes.expedientes:leer", "expedientes.tareas:leer"],
+      contrasena: ADMIN.clave,
+    },
+  });
+  expect(crear.estado, crear.texto).toBe(201);
+  const { valor } = JSON.parse(crear.texto) as { id: number; valor: string };
+  tokensCreados.push(valor);
+  const conToken = (ruta: string, resto: Peticion = {}) =>
+    e.ir(ruta, { ...resto, cabeceras: { Authorization: `Bearer ${valor}`, ...resto.cabeceras } });
+
+  const yoToken = await conToken("/api/token/yo");
+  expect(yoToken.estado, yoToken.texto).toBe(200);
+  expect(JSON.parse(yoToken.texto).aplicaciones).toEqual([
+    { clave: "expedientes", nombre: "Expedientes", base: "/expedientes/" },
+  ]);
+
+  const ordenesRes = await conToken("/expedientes/api/ordenes");
+  expect(ordenesRes.estado, ordenesRes.texto).toBe(200);
+  const { ordenes } = JSON.parse(ordenesRes.texto) as {
+    ordenes: { nombre: string; parte: string; metodo: string }[];
+  };
+  expect(ordenes.map((o) => o.nombre)).toEqual(
+    expect.arrayContaining(["listar-expedientes", "ver-tareas"]),
+  );
+  expect(ordenes.every((o) => o.metodo === "GET")).toBe(true);
+  expect(ordenes.every((o) => o.parte === "expedientes" || o.parte === "tareas")).toBe(true);
+
+  expect((await conToken("/expedientes/api/expedientes")).estado).toBe(200);
+
+  // Sin el ámbito expedientes.suministradores:leer se rechaza con 403 token_sin_ambito.
+  const sinAmbito = await conToken("/expedientes/api/suministradores");
+  expect(sinAmbito.estado, sinAmbito.texto).toBe(403);
+  expect(JSON.parse(sinAmbito.texto).codigo).toBe("token_sin_ambito");
+
+  // Una escritura en Expedientes con token se rechaza con 403.
+  const escritura = await conToken("/expedientes/api/entidades/ejercitos", {
+    metodo: "POST",
+    cuerpo: { nombre: `Token ${randomBytes(6).toString("hex")}`, descripcion: "" },
+  });
+  expect(escritura.estado, escritura.texto).toBe(403);
+});
+
 it("al salir de la Lanzadera se sale también de Expedientes", async () => {
   const salida = await con(consulta.cookie, "/api/auth/logout", { metodo: "POST" });
   expect(salida.estado).toBe(204);
@@ -286,7 +335,7 @@ it("ningún registro lleva pases, cookies, claves ni correos", () => {
   expect(texto).not.toMatch(/eyJ[A-Za-z0-9_-]{20,}\./);
   const sesion = (cookie: string) => decodeURIComponent(cookie.split("=")[1] ?? "").split(".")[0];
   for (const dato of [
-    ...[...e.secretos, ADMIN.correo, sesion(admin)],
+    ...[...e.secretos, ADMIN.correo, sesion(admin), ...tokensCreados],
     ...[administra, consulta, ajena].flatMap((p) => [p.correo, p.clave, sesion(p.cookie)]),
   ]) {
     expect(dato).toBeTruthy();

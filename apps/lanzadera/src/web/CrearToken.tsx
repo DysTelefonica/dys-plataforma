@@ -13,7 +13,7 @@ import {
   ambitosElegidos,
   avisoRojo,
   leerTodo,
-  NIVELES_DE_APLICACION,
+  nivelesDeAplicacion,
   ponerAplicacion,
   ponerParte,
   resumenDe,
@@ -63,7 +63,7 @@ function FilaAplicacion({
       </div>
       <fieldset className="seg" disabled={!disponible}>
         <legend className="sr">Nivel de {aplicacion.nombre}</legend>
-        {NIVELES_DE_APLICACION.map(({ valor, etiqueta }) => (
+        {nivelesDeAplicacion(aplicacion).map(({ valor, etiqueta }) => (
           <label key={valor}>
             <input
               type="radio"

@@ -21,6 +21,7 @@ export type AplicacionConToken = {
  */
 export const APLICACIONES_CON_TOKEN: readonly AplicacionConToken[] = [
   { clave: "tablero", aud: AUD_SERVICIOS_COMUNES, nombre: "Desarrollo", base: "/desarrollo/" },
+  { clave: "expedientes", aud: "expedientes", nombre: "Expedientes", base: "/expedientes/" },
   { clave: "personas", aud: null, nombre: "Personas", base: "/" },
   { clave: "permisos", aud: null, nombre: "Permisos", base: "/" },
 ];

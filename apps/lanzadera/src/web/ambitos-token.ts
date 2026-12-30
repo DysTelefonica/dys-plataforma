@@ -17,6 +17,17 @@ export const NIVELES_DE_APLICACION: readonly { valor: Valor; etiqueta: string }[
   { valor: 2, etiqueta: "Leer y cambiar" },
 ];
 
+/** Los niveles que ofrece una aplicación entera: solo los que admite al menos una de sus partes. */
+export function nivelesDeAplicacion(
+  aplicacion: AplicacionAmbito,
+): { valor: Valor; etiqueta: string }[] {
+  return NIVELES_DE_APLICACION.filter(({ valor }) => {
+    if (valor === 0) return true;
+    if (valor === 1) return aplicacion.partes.some((p) => p.niveles.includes("leer"));
+    return aplicacion.partes.some((p) => p.niveles.includes("cambiar"));
+  });
+}
+
 const TEXTO: Record<Valor, string> = { 0: "sin acceso", 1: "leer", 2: "leer y cambiar" };
 
 /** Los valores que ofrece una parte: solo los niveles que tiene. */
@@ -77,7 +88,7 @@ export function valorDeAplicacion(
   seleccion: Seleccion,
 ): Valor | null {
   const actual = seleccion[aplicacion.clave] ?? {};
-  for (const valor of [0, 1, 2] as const) {
+  for (const { valor } of nivelesDeAplicacion(aplicacion)) {
     const esperado = ponerAplicacion(aplicacion, {}, valor)[aplicacion.clave] ?? {};
     if (aplicacion.partes.every((p) => (actual[p.clave] ?? 0) === esperado[p.clave])) return valor;
   }
