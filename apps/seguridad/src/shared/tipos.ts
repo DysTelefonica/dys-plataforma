@@ -10,6 +10,10 @@ export type CampoExtra = Readonly<{
   etiqueta: string;
   tipo: TipoCampoExtra;
   opcionesEstaticas?: readonly string[];
+  /** Maximum character length when it differs from the default legacy `varchar(255)`. */
+  maxLongitud?: number;
+  /** True for legacy `text` columns that accept multi-line input. */
+  multilinea?: boolean;
 }>;
 
 export type DefinicionTipo = Readonly<{
@@ -23,10 +27,16 @@ export type DefinicionTipo = Readonly<{
   pk: string;
   asunto: string;
   notas: string;
+  /** Maximum character length for `notas` when it differs from legacy `text` (e.g. `tbbuzonte.notasbuzonte` is `varchar(255)`). */
+  notasMax?: number;
   fecha: string;
   subtipo: string | null;
   campos: readonly CampoExtra[];
 }>;
+
+export const MAX_LONGITUD_TEXTO_DEFECTO = 255;
+export const MAX_LONGITUD_TEXTO_LARGO = 10_000;
+export const MAX_LONGITUD_NOTAS_DEFECTO = 20_000;
 
 /** Static correspondence delivery modes for ID 13 entry and exit ComboBoxes. */
 export const OPCIONES_MODO_CORRESPONDENCIA: readonly string[] = Object.freeze([
@@ -39,13 +49,38 @@ function campo(
   columna: string,
   etiqueta: string,
   tipo: TipoCampoExtra,
-  opcionesEstaticas?: readonly string[],
+  opciones?:
+    | readonly string[]
+    | {
+        opcionesEstaticas?: readonly string[];
+        maxLongitud?: number;
+        multilinea?: boolean;
+      },
 ): CampoExtra {
-  return Object.freeze(
-    opcionesEstaticas
-      ? { columna, etiqueta, tipo, opcionesEstaticas: Object.freeze([...opcionesEstaticas]) }
-      : { columna, etiqueta, tipo },
-  );
+  if (!opciones) return Object.freeze({ columna, etiqueta, tipo });
+  if (Array.isArray(opciones)) {
+    return Object.freeze({
+      columna,
+      etiqueta,
+      tipo,
+      opcionesEstaticas: Object.freeze([...opciones]),
+    });
+  }
+  const opts = opciones as {
+    opcionesEstaticas?: readonly string[];
+    maxLongitud?: number;
+    multilinea?: boolean;
+  };
+  return Object.freeze({
+    columna,
+    etiqueta,
+    tipo,
+    ...(opts.opcionesEstaticas
+      ? { opcionesEstaticas: Object.freeze([...opts.opcionesEstaticas]) }
+      : {}),
+    ...(opts.maxLongitud !== undefined ? { maxLongitud: opts.maxLongitud } : {}),
+    ...(opts.multilinea !== undefined ? { multilinea: opts.multilinea } : {}),
+  });
 }
 
 function definirTipo(def: DefinicionTipo): DefinicionTipo {
@@ -93,7 +128,10 @@ export const TIPOS_CERTIFICADOS: readonly DefinicionTipo[] = Object.freeze([
     campos: [
       campo("numeromatclasificadoreciboentrega", "N.º de recibo", "texto"),
       campo("destinatariomatclasificadoreciboentrega", "Destinatario", "texto"),
-      campo("expedientematclasificadoreciboentrega", "Expediente", "texto"),
+      campo("expedientematclasificadoreciboentrega", "Expediente", "texto", {
+        maxLongitud: MAX_LONGITUD_TEXTO_LARGO,
+        multilinea: true,
+      }),
       campo("clasificacion", "Clasificación", "lista"),
     ],
   }),
@@ -114,7 +152,10 @@ export const TIPOS_CERTIFICADOS: readonly DefinicionTipo[] = Object.freeze([
       campo("numeromatclasificadorecibotransporte", "N.º de recibo", "texto"),
       campo("remitentematclasificadorecibotransporte", "Remitente", "texto"),
       campo("destinatariomatclasificadorecibotransporte", "Destinatario", "texto"),
-      campo("expedientematclasificadorecibotransporte", "Expediente", "texto"),
+      campo("expedientematclasificadorecibotransporte", "Expediente", "texto", {
+        maxLongitud: MAX_LONGITUD_TEXTO_LARGO,
+        multilinea: true,
+      }),
       campo("clasificacion", "Clasificación", "lista"),
     ],
   }),
@@ -147,6 +188,7 @@ export const TIPOS_CERTIFICADOS: readonly DefinicionTipo[] = Object.freeze([
     pk: "idbuzonte",
     asunto: "asuntobuzonte",
     notas: "notasbuzonte",
+    notasMax: 255,
     fecha: "fechabuzonte",
     subtipo: null,
     campos: [
@@ -456,7 +498,7 @@ export const TIPOS_CERTIFICADOS: readonly DefinicionTipo[] = Object.freeze([
     subtipo: "clasificacionauditoria",
     campos: [
       campo("clasificacionauditoria", "Clasificación", "lista"),
-      campo("soportenormativa", "Soporte", "lista"),
+      campo("soportenormativa", "Soporte", "lista", { maxLongitud: 50 }),
       campo("nrefnormativa", "N.º de referencia", "texto"),
     ],
   }),
@@ -480,4 +522,12 @@ export function esIdTipoValido(id: number): boolean {
 
 export function obtenerCampoDeTipo(tipo: DefinicionTipo, columna: string): CampoExtra | undefined {
   return tipo.campos.find((c) => c.columna === columna);
+}
+
+export function maxLongitudCampo(campoExtra: CampoExtra): number {
+  return campoExtra.maxLongitud ?? MAX_LONGITUD_TEXTO_DEFECTO;
+}
+
+export function maxLongitudNotas(tipo: DefinicionTipo): number {
+  return tipo.notasMax ?? MAX_LONGITUD_NOTAS_DEFECTO;
 }
