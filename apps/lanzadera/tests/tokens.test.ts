@@ -399,11 +399,11 @@ describe("S5 y S6: ámbitos", () => {
     expect(await claves(jorge)).toEqual([]);
   });
 
-  it("el tablero, Personas y Permisos están disponibles y el resto sale como «Todavía no»", async () => {
+  it("el tablero, Expedientes, Personas y Permisos están disponibles y el resto sale como «Todavía no»", async () => {
     const disponibles = (await catalogo(marta)).map((a) => [a.clave, a.disponible]);
     expect(disponibles).toEqual([
       ["tablero", true],
-      ["expedientes", false],
+      ["expedientes", true],
       ["nc", false],
       ["personas", true],
       ["permisos", true],
