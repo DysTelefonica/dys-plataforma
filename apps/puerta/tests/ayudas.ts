@@ -133,6 +133,7 @@ export async function arrancarPuerta(ajustes: {
   seguridad?: string;
   hps?: string;
   condor?: string;
+  apgedys?: string;
   otra?: string;
   /** La carpeta de la tipografía, con estos ficheros: `{}` es una carpeta vacía; sin ella, la carpeta no existe. */
   letra?: Record<string, Buffer | string>;
@@ -158,6 +159,7 @@ export async function arrancarPuerta(ajustes: {
     ...(ajustes.seguridad ? ["-e", `PUERTA_SEGURIDAD=${ajustes.seguridad}`] : []),
     ...(ajustes.hps ? ["-e", `PUERTA_HPS=${ajustes.hps}`] : []),
     ...(ajustes.condor ? ["-e", `PUERTA_CONDOR=${ajustes.condor}`] : []),
+    ...(ajustes.apgedys ? ["-e", `PUERTA_APGEDYS=${ajustes.apgedys}`] : []),
     ...(volumen ? ["-v", `${volumen}:/etc/nginx/letra:ro`] : []),
     ...[...conOtra, inject("imagen")],
   );
