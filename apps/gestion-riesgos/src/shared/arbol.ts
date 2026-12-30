@@ -92,6 +92,16 @@ export const edicionDetalleSchema = z.object({
   idEdicion: z.number().int(),
   edicion: z.number().int(),
   publicada: z.boolean(),
+  esActiva: z.boolean().optional(),
+  esPrimeraEdicion: z.boolean().optional(),
+  esUltimaEdicion: z.boolean().optional(),
+  propuestaEsUltimaEdicion: z.boolean().optional(),
+  fechaPreparadaParaPublicar: z.string().nullable().optional(),
+  usuarioProponePublicar: z.string().nullable().optional(),
+  propuestaRechazadaFecha: z.string().nullable().optional(),
+  propuestaRechazadaMotivo: z.string().nullable().optional(),
+  idDocumentoAgedo: z.number().int().nullable().optional(),
+  tieneCambiosConEdicionAnterior: z.boolean().optional(),
   fechaEdicion: z.string().nullable(),
   fechaPublicacion: z.string().nullable(),
   fechaMaxProximaPublicacion: z.string().nullable(),
@@ -144,5 +154,6 @@ export const arbolRespuestaSchema = z.object({
   riesgos: z.array(riesgoArbolSchema),
   publicabilidad: resumenPublicabilidadSchema,
   totalAnexosProyecto: z.number().int(),
+  firmantes: z.array(z.string()).optional(),
 });
 export type ArbolRespuesta = z.infer<typeof arbolRespuestaSchema>;

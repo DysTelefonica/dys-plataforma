@@ -17,6 +17,7 @@ import type {
 } from "../shared/arbol.js";
 import type { Database } from "./db.js";
 import { esDeCalidad, type Identidad } from "./identidad.js";
+import { listarTecnicosDropdown } from "./proyectos-escritura.js";
 import {
   esAccionVencida,
   esRiesgoRetirado,
@@ -130,37 +131,46 @@ async function cargarArbol(
     .map((e) => e.idedicion);
   const edicionPorId = new Map(ediciones.map((e) => [e.idedicion, e.edicion]));
 
-  // Batch 2: all risks up to the selected edition (for both current tree & history), edition suppliers, and anexos.
-  const [todosLosRiesgos, suministradoresEdicion, anexosProyecto] = await Promise.all([
-    idsEdicionesHastaActual.length > 0
-      ? db
-          .selectFrom("gestion_riesgos_legacy.tbriesgos")
-          .selectAll()
-          .where("idedicion", "in", idsEdicionesHastaActual)
-          .execute()
-      : Promise.resolve([]),
-    db
-      .selectFrom("gestion_riesgos_legacy.tbproyectosedicionessuministradores")
-      .select(["id", "idsuministrador", "idanexo"])
-      .where("idedicion", "=", edicionActiva.idedicion)
-      .execute(),
-    db
-      .selectFrom("gestion_riesgos_legacy.tbanexos")
-      .select([
-        "idanexo",
-        "idproyecto",
-        "idedicion",
-        "idriesgo",
-        "evidenciaute",
-        "evidenciasuministrador",
-        "idaccionmitigacion",
-        "idaccioncontingencia",
-      ])
-      .where((eb) =>
-        eb.or([eb("idproyecto", "=", idProyecto), eb("idedicion", "=", edicionActiva.idedicion)]),
-      )
-      .execute(),
-  ]);
+  // Batch 2: all risks up to the selected edition (for both current tree & history), edition suppliers, anexos, changes flag, and signatories.
+  const [todosLosRiesgos, suministradoresEdicion, anexosProyecto, cambioConAnterior, firmantes] =
+    await Promise.all([
+      idsEdicionesHastaActual.length > 0
+        ? db
+            .selectFrom("gestion_riesgos_legacy.tbriesgos")
+            .selectAll()
+            .where("idedicion", "in", idsEdicionesHastaActual)
+            .execute()
+        : Promise.resolve([]),
+      db
+        .selectFrom("gestion_riesgos_legacy.tbproyectosedicionessuministradores")
+        .select(["id", "idsuministrador", "idanexo"])
+        .where("idedicion", "=", edicionActiva.idedicion)
+        .execute(),
+      db
+        .selectFrom("gestion_riesgos_legacy.tbanexos")
+        .select([
+          "idanexo",
+          "idproyecto",
+          "idedicion",
+          "idriesgo",
+          "evidenciaute",
+          "evidenciasuministrador",
+          "idaccionmitigacion",
+          "idaccioncontingencia",
+        ])
+        .where((eb) =>
+          eb.or([eb("idproyecto", "=", idProyecto), eb("idedicion", "=", edicionActiva.idedicion)]),
+        )
+        .execute(),
+      db
+        .selectFrom("gestion_riesgos_legacy.tbcambios")
+        .select("idcambio")
+        .where("idproyecto", "=", idProyecto)
+        .where("edicionfinal", "=", edicionActiva.edicion)
+        .limit(1)
+        .executeTakeFirst(),
+      listarTecnicosDropdown(db),
+    ]);
 
   const riesgosEdicion = todosLosRiesgos.filter((r) => r.idedicion === edicionActiva.idedicion);
   const idsRiesgo = riesgosEdicion.map((r) => r.idriesgo);
@@ -312,6 +322,10 @@ async function cargarArbol(
   }
 
   const publicada = edicionActiva.fechapublicacion != null;
+  const esUltimaEdicion = ediciones[0]?.idedicion === edicionActiva.idedicion;
+  const esPrimeraEdicion = ediciones[ediciones.length - 1]?.idedicion === edicionActiva.idedicion;
+  const esActiva = esUltimaEdicion && !publicada;
+  const propuestaEsUltimaEdicion = edicionActiva.propuestaesultimaedicion === -1;
   const enUte = esSi(proyecto.enute);
   const pubEdicion = evaluarPublicabilidadEdicion({
     publicada,
@@ -358,6 +372,7 @@ async function cargarArbol(
           estadoRiesgo: r.estado,
           riesgoRetirado: retirado,
           totalAcciones: acciones.length,
+          esUltimaEdicion: propuestaEsUltimaEdicion,
         });
         return {
           id: `PM|${p.idmitigacion}`,
@@ -382,6 +397,7 @@ async function cargarArbol(
           estadoRiesgo: r.estado,
           riesgoRetirado: retirado,
           totalAcciones: acciones.length,
+          esUltimaEdicion: propuestaEsUltimaEdicion,
         });
         return {
           id: `PC|${p.idcontingencia}`,
@@ -471,6 +487,16 @@ async function cargarArbol(
         idEdicion: edicionActiva.idedicion,
         edicion: edicionActiva.edicion,
         publicada,
+        esActiva,
+        esPrimeraEdicion,
+        esUltimaEdicion,
+        propuestaEsUltimaEdicion,
+        fechaPreparadaParaPublicar: fechaIso(edicionActiva.fechapreparadaparapublicar),
+        usuarioProponePublicar: edicionActiva.usuarioproponepublicar,
+        propuestaRechazadaFecha: fechaIso(edicionActiva.propuestarechazadaporcalidadfecha),
+        propuestaRechazadaMotivo: edicionActiva.propuestarechazadaporcalidadmotivo,
+        idDocumentoAgedo: edicionActiva.iddocumentoagedo,
+        tieneCambiosConEdicionAnterior: cambioConAnterior !== undefined,
         fechaEdicion: fechaIso(edicionActiva.fechaedicion),
         fechaPublicacion: fechaIso(edicionActiva.fechapublicacion),
         fechaMaxProximaPublicacion: fechaIso(
@@ -492,6 +518,7 @@ async function cargarArbol(
       riesgos,
       publicabilidad,
       totalAnexosProyecto: anexosProyecto.length,
+      firmantes,
     },
   };
 }
