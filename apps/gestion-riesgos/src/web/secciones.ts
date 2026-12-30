@@ -37,6 +37,7 @@ const NUEVA_GESTION: Entrada = {
   nombre: "Nueva gestión de riesgo",
   descripcion: "Alta de una nueva gestión de riesgo asociada a un expediente.",
   icono: "plus",
+  ruta: "/gestiones/nueva",
   restringida: true,
 };
 

@@ -57,6 +57,16 @@ a {
   border-color: var(--red-b);
   color: var(--red);
 }
+.note.ok {
+  background: var(--grn-t);
+  border-color: var(--grn-b);
+  color: var(--grn);
+}
+.note.info {
+  background: var(--blu-t);
+  border-color: var(--blu-b);
+  color: var(--blu);
+}
 .btn {
   display: inline-flex;
   align-items: center;
@@ -90,6 +100,24 @@ a {
   background: var(--pri-hover);
   border-color: var(--pri-hover);
   color: #fff;
+}
+.btn.dng {
+  background: var(--dng);
+  border-color: var(--dng);
+  color: #fff;
+}
+.btn.dng:hover:not(:disabled) {
+  opacity: 0.9;
+  color: #fff;
+}
+.btn.dng-outline {
+  background: var(--red-t);
+  border-color: var(--red-b);
+  color: var(--red);
+}
+.btn.dng-outline:hover:not(:disabled) {
+  border-color: var(--dng);
+  color: var(--red);
 }
 
 /* Shared shell overrides */
@@ -364,14 +392,22 @@ a.tarjeta:hover {
   color: var(--muted);
 }
 .campo input,
-.campo select {
-  height: 36px;
-  padding: 4px 10px;
+.campo select,
+.campo textarea {
+  padding: 6px 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
   color: var(--ink);
   font: inherit;
+}
+.campo input,
+.campo select {
+  height: 36px;
+}
+.campo textarea {
+  min-height: 76px;
+  resize: vertical;
 }
 .filtros-botones {
   display: flex;
@@ -1169,12 +1205,64 @@ a.tarjeta:hover {
   background: var(--gr-bg-alt);
 }
 
+/* Formularios de escritura y confirmaciones (Fase 2) */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+.form-grid.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.form-grid .campo.full {
+  grid-column: 1 / -1;
+}
+.form-grid .campo.span-2 {
+  grid-column: span 2;
+}
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.confirm-box {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--red-b);
+  border-radius: var(--r);
+  background: var(--red-t);
+  color: var(--red);
+}
+.confirm-box.warn {
+  border-color: var(--amb-b);
+  background: var(--amb-t);
+  color: var(--amb);
+}
+.acciones-celda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.campo-ayuda {
+  font-size: 12px;
+  color: var(--muted);
+}
+
 @media (max-width: 1100px) {
   .tarjetas {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 960px) {
+  .form-grid,
+  .form-grid.two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .form-grid .campo.span-2 {
+    grid-column: auto;
+  }
   .workspace {
     flex-direction: column;
     overflow: visible;
@@ -1226,6 +1314,13 @@ a.tarjeta:hover {
   .side :focus-visible {
     outline-offset: -3px;
   }
+}
+.campo input:disabled,
+.campo select:disabled,
+.campo textarea:disabled {
+  background: var(--bg-alt);
+  color: var(--muted);
+  cursor: not-allowed;
 }
 @media (max-width: 620px) {
   .tarjetas {

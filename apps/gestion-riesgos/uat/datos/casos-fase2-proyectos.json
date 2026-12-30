@@ -1,0 +1,34 @@
+[
+  {
+    "id": "F201",
+    "area": "Nueva gestión de riesgo",
+    "audiencia": "usuario",
+    "titulo": "Alta de nueva gestión de riesgo por Calidad y bloqueo para Técnico",
+    "criterio": "DADA una persona de Calidad en /gestiones/nueva, CUANDO busca y selecciona un expediente, completa firmas y guarda, ENTONCES se crea la gestión con edición 1 y enlace al árbol de riesgos; y si accede Técnico, ENTONCES recibe pantalla de acceso restringido.",
+    "ref": "src/web/NuevaGestion.tsx, src/web/App.tsx"
+  },
+  {
+    "id": "F202",
+    "area": "Datos del proyecto",
+    "audiencia": "usuario",
+    "titulo": "Edición de datos del proyecto y actualización desde expediente",
+    "criterio": "DADA una persona de Calidad en /gestiones/1/proyecto, CUANDO pulsa Actualizar desde expediente, modifica campos y guarda, ENTONCES persiste los cambios y muestra confirmación.",
+    "ref": "src/web/DatosProyecto.tsx"
+  },
+  {
+    "id": "F203",
+    "area": "Riesgos de oferta",
+    "audiencia": "usuario",
+    "titulo": "Alta con biblioteca, edición y eliminación de riesgos de oferta en edición 1",
+    "criterio": "DADA una gestión en edición 1 activa, CUANDO Calidad crea un riesgo de oferta eligiendo un riesgo tipo de biblioteca, lo edita y elimina otro riesgo de oferta con confirmación, ENTONCES el listado refleja cada operación.",
+    "ref": "src/web/DatosProyecto.tsx"
+  },
+  {
+    "id": "F204",
+    "area": "Gestiones de riesgo",
+    "audiencia": "usuario",
+    "titulo": "Eliminación de gestión con confirmación y bloqueo de mutaciones en modo Ver como",
+    "criterio": "DADA una persona de Calidad en /gestiones, CUANDO elimina una gestión tras confirmar, ENTONCES desaparece del listado; y en modo Ver como, ENTONCES se ocultan las acciones de alta y eliminación.",
+    "ref": "src/web/BuscadorGestiones.tsx"
+  }
+]

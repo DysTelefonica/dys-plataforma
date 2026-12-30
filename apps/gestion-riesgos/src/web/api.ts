@@ -24,6 +24,24 @@ import {
   datosProyectoRespuestaSchema,
 } from "../shared/proyecto";
 import {
+  type ActualizarGestionBody,
+  type ActualizarRiesgoOfertaBody,
+  type BuscarExpedientesResponse,
+  buscarExpedientesResponseSchema,
+  type CrearGestionBody,
+  type CrearRiesgoOfertaBody,
+  type DatosExpediente,
+  datosExpedienteSchema,
+  type GestionEliminadaResponse,
+  type GestionMutadaResponse,
+  gestionEliminadaResponseSchema,
+  gestionMutadaResponseSchema,
+  type RiesgoOfertaEliminadoResponse,
+  type RiesgoOfertaMutadoResponse,
+  riesgoOfertaEliminadoResponseSchema,
+  riesgoOfertaMutadoResponseSchema,
+} from "../shared/proyectos-escritura";
+import {
   type AlcanceTareas,
   type TareasRespuesta,
   type TareasResumen,
@@ -63,6 +81,21 @@ export const pedir = async <T>(
   esquema: { parse: (dato: unknown) => T },
   signal?: AbortSignal,
 ): Promise<T> => esquema.parse(await (await responder(ruta, { signal })).json());
+
+async function enviar<T>(
+  ruta: string,
+  metodo: "POST" | "PATCH" | "DELETE",
+  esquema: { parse: (dato: unknown) => T },
+  cuerpo?: unknown,
+): Promise<T> {
+  const opciones: RequestInit = { method: metodo };
+  if (cuerpo !== undefined) {
+    opciones.headers = { "content-type": "application/json" };
+    opciones.body = JSON.stringify(cuerpo);
+  }
+  const respuesta = await responder(ruta, opciones);
+  return esquema.parse(await respuesta.json());
+}
 
 export const fetchMe = (): Promise<Me> => pedir("/api/me", meSchema);
 
@@ -175,3 +208,62 @@ export const fetchCambiosGlobal = (
   const qs = q.trim() ? `?q=${encodeURIComponent(q.trim())}` : "";
   return pedir(`/api/cambios${qs}`, cambiosGlobalRespuestaSchema, signal);
 };
+
+export const buscarExpedientes = (
+  q = "",
+  signal?: AbortSignal,
+): Promise<BuscarExpedientesResponse> => {
+  const qs = q.trim() ? `?q=${encodeURIComponent(q.trim())}` : "";
+  return pedir(`/api/expedientes/buscar${qs}`, buscarExpedientesResponseSchema, signal);
+};
+
+export const fetchDatosExpediente = (
+  idExpediente: number,
+  signal?: AbortSignal,
+): Promise<DatosExpediente> =>
+  pedir(`/api/expedientes/${idExpediente}/datos`, datosExpedienteSchema, signal);
+
+export const crearGestion = (cuerpo: CrearGestionBody): Promise<GestionMutadaResponse> =>
+  enviar("/api/gestiones", "POST", gestionMutadaResponseSchema, cuerpo);
+
+export const actualizarGestion = (
+  idProyecto: number,
+  cuerpo: ActualizarGestionBody,
+): Promise<GestionMutadaResponse> =>
+  enviar(`/api/gestiones/${idProyecto}`, "PATCH", gestionMutadaResponseSchema, cuerpo);
+
+export const eliminarGestion = (idProyecto: number): Promise<GestionEliminadaResponse> =>
+  enviar(`/api/gestiones/${idProyecto}`, "DELETE", gestionEliminadaResponseSchema);
+
+export const crearRiesgoOferta = (
+  idProyecto: number,
+  cuerpo: CrearRiesgoOfertaBody,
+): Promise<RiesgoOfertaMutadoResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/riesgos-oferta`,
+    "POST",
+    riesgoOfertaMutadoResponseSchema,
+    cuerpo,
+  );
+
+export const actualizarRiesgoOferta = (
+  idProyecto: number,
+  idRiesgoExt: number,
+  cuerpo: ActualizarRiesgoOfertaBody,
+): Promise<RiesgoOfertaMutadoResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/riesgos-oferta/${idRiesgoExt}`,
+    "PATCH",
+    riesgoOfertaMutadoResponseSchema,
+    cuerpo,
+  );
+
+export const eliminarRiesgoOferta = (
+  idProyecto: number,
+  idRiesgoExt: number,
+): Promise<RiesgoOfertaEliminadoResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/riesgos-oferta/${idRiesgoExt}`,
+    "DELETE",
+    riesgoOfertaEliminadoResponseSchema,
+  );
