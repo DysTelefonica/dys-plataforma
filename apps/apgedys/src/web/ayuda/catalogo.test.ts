@@ -66,6 +66,20 @@ describe("catálogo de ayuda de APGEDYS", () => {
     expect(porAtajo).toContain("referencia-centro-ayuda");
   });
 
+  it("declara capturas web válidas bajo ayuda-capturas/*.webp", () => {
+    const conCapturas = ARTICULOS_APGEDYS.filter((a) => a.capturas && a.capturas.length > 0);
+    expect(conCapturas.length).toBeGreaterThanOrEqual(1);
+    const prefijo = `${import.meta.env.BASE_URL}ayuda-capturas/`;
+    for (const articulo of conCapturas) {
+      for (const captura of articulo.capturas ?? []) {
+        expect(captura.src.startsWith(prefijo)).toBe(true);
+        expect(captura.src.endsWith(".webp")).toBe(true);
+        expect(captura.alt.trim().length).toBeGreaterThan(0);
+        expect(captura.pie.trim().length).toBeGreaterThan(0);
+      }
+    }
+  });
+
   it("soporte incluye el enlace al tablero solo cuando me.tablero es verdadero", () => {
     expect(soporteApgedys(true).enlacePropuestas).toEqual({
       destino: "/desarrollo/tareas/apgedys",
