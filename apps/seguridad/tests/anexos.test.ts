@@ -81,6 +81,13 @@ describe("cabeceraDescarga RFC 5987 formatting", () => {
       "filename*=UTF-8''Informe%20%22evaluaci%C3%B3n%22%20%28100%25%29%27s.pdf",
     );
   });
+
+  it("strips forward slashes and backslashes from the ASCII filename fallback", () => {
+    const header = cabeceraDescarga("2026/02\\sub/oficio-entrada.pdf");
+    expect(header).toContain('attachment; filename="2026_02_sub_oficio-entrada.pdf"');
+    expect(header).not.toMatch(/filename="[^"]*[/\\][^"]*"/);
+    expect(header).toContain("filename*=UTF-8''2026%2F02%5Csub%2Foficio-entrada.pdf");
+  });
 });
 
 describe("attachment & contextual help download routes with real adaptadorAnexosFs", () => {
@@ -228,6 +235,17 @@ describe("attachment & contextual help download routes with real adaptadorAnexos
           rows: [{ id: 6, nombre_local: "malo.pdf", nombre_almacen: "../etc/passwd" }],
         };
       }
+      if (idAdj === 7) {
+        return {
+          rows: [
+            {
+              id: 7,
+              nombre_local: "carpeta/2026/oficio-entrada.pdf",
+              nombre_almacen: "13_00003.pdf",
+            },
+          ],
+        };
+      }
       return { rows: [] };
     });
 
@@ -279,6 +297,14 @@ describe("attachment & contextual help download routes with real adaptadorAnexos
     expect(resTraversal.statusCode).toBe(404);
     expect(resTraversal.body).not.toContain("passwd");
     expect(resTraversal.body).not.toContain(dirTemp);
+
+    // Slash-containing nombreadjuntolocal is sanitized in ASCII Content-Disposition fallback
+    const resSlash = await app.inject({ url: "/api/registros/13/1/adjuntos/7", headers });
+    expect(resSlash.statusCode).toBe(200);
+    expect(resSlash.headers["content-disposition"]).toContain(
+      'attachment; filename="carpeta_2026_oficio-entrada.pdf"',
+    );
+    expect(resSlash.headers["content-disposition"]).not.toMatch(/filename="[^"]*\/[^"]*"/);
   });
 
   it("streams contextual help doc from `documentos de ayuda/` with opaque audit log", async () => {

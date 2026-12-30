@@ -20,7 +20,7 @@ const codificar5987 = (nombre: string): string =>
 
 /** Safe ASCII fallback for clients ignoring `filename*`: strips quotes, slashes, percent, and non-ASCII. */
 const alternativaAscii = (nombre: string): string =>
-  [...nombre].map((c) => (/^[\x20-\x7e]$/.test(c) && !'"\\%'.includes(c) ? c : "_")).join("");
+  [...nombre].map((c) => (/^[\x20-\x7e]$/.test(c) && !'/"\\%'.includes(c) ? c : "_")).join("");
 
 export function cabeceraDescarga(nombre: string): string {
   return `attachment; filename="${alternativaAscii(nombre)}"; filename*=UTF-8''${codificar5987(nombre)}`;

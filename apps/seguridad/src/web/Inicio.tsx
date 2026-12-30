@@ -4,38 +4,28 @@ import { Icon } from "./Icon";
 import { CONSULTA_SEGURIDAD, type Entrada } from "./secciones";
 
 function Tarjeta({ entrada }: { entrada: Entrada }) {
-  const contenido = (
-    <>
+  return (
+    <Link className="tarjeta" to={entrada.ruta}>
       <span className="recuadro">
         <Icon nombre={entrada.icono} />
       </span>
       <span className="tx">
         <b>{entrada.nombre}</b>
         <span className="sub">{entrada.descripcion}</span>
-        {!entrada.ruta && <small>Próximamente</small>}
       </span>
-    </>
-  );
-
-  return entrada.ruta ? (
-    <Link className="tarjeta" to={entrada.ruta}>
-      {contenido}
     </Link>
-  ) : (
-    <button type="button" className="tarjeta" aria-disabled="true">
-      {contenido}
-    </button>
   );
 }
 
-/** Home screen: orientation banner and cards for Seguridad search and upcoming sections. */
+/** Home screen: orientation banner and live cards for all four Seguridad consultation sections. */
 export function Inicio({ me }: { me: Me }) {
   return (
     <>
       <h1>Inicio</h1>
       <p className="intro">
-        Bienvenido a Seguridad, {me.nombre}. Desde aquí puede consultar los registros de seguridad
-        con el buscador unificado, filtrar por tipo de registro o exportar listados a Excel.
+        Bienvenido a Seguridad, {me.nombre}. Desde aquí puede consultar los registros en los 21
+        tipos de Seguridad, revisar registros con relaciones, comprobar anexos inalcanzables y
+        exportar listados a Excel.
       </p>
       <section className="area" aria-labelledby="area-consulta">
         <h2 id="area-consulta">Consulta de Seguridad</h2>

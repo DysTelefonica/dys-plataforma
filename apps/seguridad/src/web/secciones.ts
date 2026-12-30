@@ -5,8 +5,7 @@ export type Entrada = {
   nombre: string;
   icono: NombreIcono;
   descripcion: string;
-  /** Only entries already implemented carry a route. */
-  ruta?: string;
+  ruta: string;
 };
 
 export const CONSULTA_SEGURIDAD: readonly Entrada[] = [
@@ -26,12 +25,16 @@ export const CONSULTA_SEGURIDAD: readonly Entrada[] = [
   },
   {
     nombre: "Registros con relaciones",
-    descripcion: "Explore vínculos entre proyectos, personas, instalaciones y autorizaciones.",
+    descripcion:
+      "Consulte los registros vinculados entre sí, revise sus relaciones y adjuntos y exporte listados a Excel.",
     icono: "book",
+    ruta: "/relaciones",
   },
   {
     nombre: "Anexos inalcanzables",
-    descripcion: "Revise documentación referenciada cuya ruta de archivo no está accesible.",
+    descripcion:
+      "Compruebe bajo demanda qué documentos adjuntos no están accesibles en el almacén y exporte el informe.",
     icono: "alert",
+    ruta: "/anexos-inalcanzables",
   },
 ];

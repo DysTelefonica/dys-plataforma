@@ -7,9 +7,9 @@ const grupoConsulta = (p: Page) => menu(p).getByRole("list", { name: "Consulta",
 const ACTIVAS = [
   { nombre: "Buscador unificado", href: "/seguridad/buscador" },
   { nombre: "Búsqueda avanzada por tipo", href: "/seguridad/buscador?modo=avanzada" },
+  { nombre: "Registros con relaciones", href: "/seguridad/relaciones" },
+  { nombre: "Anexos inalcanzables", href: "/seguridad/anexos-inalcanzables" },
 ] as const;
-
-const PROXIMAS = ["Registros con relaciones", "Anexos inalcanzables"] as const;
 
 test(titulo("MU01"), async ({ page: p, abrir }) => {
   const puerta = await abrir({});
@@ -29,17 +29,7 @@ test(titulo("MU01"), async ({ page: p, abrir }) => {
     await expect(tarjeta).toBeVisible();
     await expect(tarjeta).toHaveAttribute("href", href);
   }
-  for (const nombre of PROXIMAS) {
-    const entrada = grupoConsulta(p).getByRole("button", {
-      name: `${nombre} Próximamente`,
-      exact: true,
-    });
-    await expect(entrada).toBeVisible();
-    await expect(entrada).toHaveAttribute("aria-disabled", "true");
-    const tarjeta = p.getByRole("main").getByRole("button", { name: new RegExp(nombre) });
-    await expect(tarjeta).toBeVisible();
-    await expect(tarjeta).toHaveAttribute("aria-disabled", "true");
-  }
+  await expect(p.getByText("Próximamente")).toHaveCount(0);
   await expect(menu(p).getByRole("link", { name: "Ayuda", exact: true })).toBeVisible();
   await expect(menu(p).getByRole("link", { name: "Catálogo de funciones" })).toBeVisible();
   await expect(menu(p).getByRole("link", { name: "Mejoras y propuestas" })).toBeVisible();

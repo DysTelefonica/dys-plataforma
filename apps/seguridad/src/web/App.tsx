@@ -22,6 +22,14 @@ const PaginaFicha = lazy(() =>
   import("./PaginaFicha").then((modulo) => ({ default: modulo.PaginaFicha })),
 );
 
+const PaginaRelaciones = lazy(() =>
+  import("./PaginaRelaciones").then((modulo) => ({ default: modulo.PaginaRelaciones })),
+);
+
+const PaginaInalcanzables = lazy(() =>
+  import("./PaginaInalcanzables").then((modulo) => ({ default: modulo.PaginaInalcanzables })),
+);
+
 export function App() {
   const { pathname } = useLocation();
   const { data: me, error, refetch } = useQuery({ queryKey: ["me"], queryFn: fetchMe });
@@ -45,6 +53,8 @@ export function App() {
                 <Routes>
                   <Route path="/buscador" element={<PaginaBuscador />} />
                   <Route path="/registros/:idTipo/:id" element={<PaginaFicha />} />
+                  <Route path="/relaciones" element={<PaginaRelaciones />} />
+                  <Route path="/anexos-inalcanzables" element={<PaginaInalcanzables />} />
                   <Route path="/ayuda" element={<PaginaAyuda me={me} />} />
                   <Route path="*" element={<Inicio me={me} />} />
                 </Routes>

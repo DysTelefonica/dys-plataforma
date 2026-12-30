@@ -1379,3 +1379,140 @@ a.item-relacion-btn {
     grid-column: span 1;
   }
 }
+
+/* Registros con relaciones (Opción A: vista dividida con panel derecho) */
+.relaciones-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.relaciones-detalle-vacio {
+  align-content: center;
+}
+
+.relaciones-subcabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.relaciones-card-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+@media (max-width: 1080px) {
+  .relaciones-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Anexos inalcanzables (Opción A: tarjetas KPI + tabla bajo demanda) */
+.kpi-rejilla {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.kpi-tarjeta {
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: var(--sh);
+}
+
+.kpi-tarjeta.kpi-blu {
+  border-left-color: var(--blu);
+}
+
+.kpi-tarjeta.kpi-grn {
+  border-left-color: var(--grn);
+}
+
+.kpi-tarjeta.kpi-red {
+  border-left-color: var(--red);
+}
+
+.kpi-etiqueta {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.kpi-valor {
+  font-size: 28px;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.kpi-tarjeta.kpi-blu .kpi-valor {
+  color: var(--blu);
+}
+
+.kpi-tarjeta.kpi-grn .kpi-valor {
+  color: var(--grn);
+}
+
+.kpi-tarjeta.kpi-red .kpi-valor {
+  color: var(--red);
+}
+
+.tabla-registros.tabla-inalcanzables tbody tr {
+  cursor: default;
+}
+
+.inalcanzable-celda-principal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.inalcanzable-nombre {
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.inalcanzable-registro {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.inalcanzable-asunto {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.pill-motivo {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--red-b);
+  border-radius: 999px;
+  background: var(--red-t);
+  color: var(--red);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .kpi-rejilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

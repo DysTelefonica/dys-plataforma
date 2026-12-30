@@ -1,0 +1,149 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { adaptadorAnexosFs } from "@dys/almacen-ficheros";
+import { createLogger } from "@dys/registro";
+import ExcelJS from "exceljs";
+import type { FastifyInstance } from "fastify";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { buildApp } from "../../src/server/app.js";
+import { loadConfig } from "../../src/server/config.js";
+import { createDb, type Database } from "../../src/server/db.js";
+import { sembrar } from "../../src/server/seed-datos.js";
+import { respuestaInalcanzablesSchema } from "../../src/shared/inalcanzables.js";
+import { detalleRelacionesSchema, respuestaRelacionesSchema } from "../../src/shared/relaciones.js";
+import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
+import { type BdTemporal, crearBd } from "./pg.js";
+
+const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
+const MISMO_SITIO = { "sec-fetch-site": "same-origin" };
+
+async function leerHojaXlsx(buffer: Buffer): Promise<ExcelJS.CellValue[][]> {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(buffer as unknown as Parameters<ExcelJS.Workbook["xlsx"]["load"]>[0]);
+  const hoja = wb.worksheets[0];
+  if (!hoja) throw new Error("Workbook has no worksheet");
+  const filas: ExcelJS.CellValue[][] = [];
+  hoja.eachRow((row) => {
+    filas.push((row.values as ExcelJS.CellValue[]).slice(1));
+  });
+  return filas;
+}
+
+describe("related records overview and unreachable attachments over PostgreSQL", () => {
+  let bd: BdTemporal;
+  let claves: Claves;
+  let app: FastifyInstance;
+  let dirAnexos: string;
+
+  beforeEach(async () => {
+    bd = await crearBd(true);
+    await sembrar(bd.db);
+    dirAnexos = await mkdtemp(join(tmpdir(), "seguridad-bd-rel-anexos-"));
+    // Seed 3 of the 4 seeded attachments on disk so 1 (`21_00004.pdf`) is unreachable.
+    await writeFile(join(dirAnexos, "01_00001.pdf"), Buffer.from("ok1", "utf8"));
+    await writeFile(join(dirAnexos, "05_00002.pdf"), Buffer.from("ok2", "utf8"));
+    await writeFile(join(dirAnexos, "13_00003.pdf"), Buffer.from("ok3", "utf8"));
+
+    claves = await crearClaves();
+    app = await buildApp(loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }), {
+      logger,
+      db: createDb<Database>(bd.url, logger),
+      almacen: adaptadorAnexosFs(dirAnexos),
+    });
+  });
+
+  afterEach(async () => {
+    await app.close();
+    await bd.cerrar();
+    await rm(dirAnexos, { recursive: true, force: true });
+  });
+
+  const cabeceras = async () => ({
+    [CABECERA_PASE]: await firmarPase(claves),
+    ...MISMO_SITIO,
+  });
+
+  it("lists bidirectional related records, returns detail with jurídicas and exports 9-column Excel", async () => {
+    const headers = await cabeceras();
+
+    const resLista = await app.inject({ url: "/api/relaciones", headers });
+    expect(resLista.statusCode).toBe(200);
+    const lista = respuestaRelacionesSchema.parse(resLista.json());
+    // Seed has 4 bidirectional links across 8 distinct records.
+    expect(lista.total).toBe(8);
+    expect(lista.filas).toHaveLength(8);
+
+    const resDetalle = await app.inject({ url: "/api/relaciones/13/1", headers });
+    expect(resDetalle.statusCode).toBe(200);
+    const detalle = detalleRelacionesSchema.parse(resDetalle.json());
+    expect(detalle.registro.idTipo).toBe(13);
+    expect(detalle.almacenDisponible).toBe(true);
+    expect(detalle.relacionados).toEqual([
+      expect.objectContaining({ idTipo: 5, idRegistro: 1, direccion: "destino" }),
+    ]);
+    expect(detalle.adjuntos).toHaveLength(1);
+
+    const resExp = await app.inject({ url: "/api/relaciones/exportar.xlsx", headers });
+    expect(resExp.statusCode).toBe(200);
+    const filas = await leerHojaXlsx(resExp.rawPayload);
+    expect(filas[0]).toEqual([
+      "IDRegistro",
+      "IDTipoRegistro",
+      "Tipo",
+      "Asunto",
+      "Fecha",
+      "TdE",
+      "TME",
+      "TSOL",
+      "TIS",
+    ]);
+    expect(filas).toHaveLength(9);
+  });
+
+  it("detects unreachable attachments on demand and exports Excel without server path leakage", async () => {
+    const headers = await cabeceras();
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/anexos-inalcanzables/comprobar",
+      headers,
+    });
+    expect(res.statusCode).toBe(200);
+    const datos = respuestaInalcanzablesSchema.parse(res.json());
+    expect(datos.totalRevisados).toBe(4);
+    expect(datos.totalAccesibles).toBe(3);
+    expect(datos.totalInalcanzables).toBe(1);
+    expect(datos.elementos[0]).toEqual(
+      expect.objectContaining({
+        idAdjunto: 4,
+        idTipo: 21,
+        tipoAlias: "ENS",
+        tabla: "tbensserviciostelefonica",
+        idRegistro: 1,
+        nombreAlmacen: "21_00004.pdf",
+        motivo: "no-encontrado",
+      }),
+    );
+
+    const resExp = await app.inject({
+      url: "/api/anexos-inalcanzables/exportar.xlsx",
+      headers,
+    });
+    expect(resExp.statusCode).toBe(200);
+    const filas = await leerHojaXlsx(resExp.rawPayload);
+    expect(filas[0]).toEqual([
+      "NombreTabla",
+      "IDRegistro",
+      "Tipo",
+      "IDAdjunto",
+      "NombreAdjuntoLocal",
+      "CodigoAlmacen",
+      "FechaAdjunto",
+      "Cifrado",
+      "Motivo",
+    ]);
+    expect(filas).toHaveLength(2);
+    expect(JSON.stringify(filas)).not.toContain(dirAnexos);
+  });
+});
