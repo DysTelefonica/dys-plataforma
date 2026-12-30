@@ -1,5 +1,6 @@
 import {
   type ArticuloAyuda,
+  type CapturaAyuda,
   coincideRutaAyuda,
   type NovedadAyuda,
   type SoporteAyuda,
@@ -13,6 +14,12 @@ export const FUENTE_RUTAS = {
   archivo: "src/web/App.tsx",
   sinPermiso: [],
 } as const;
+
+const captura = (archivo: string, alt: string, pie: string): CapturaAyuda => ({
+  src: `${import.meta.env.BASE_URL}ayuda-capturas/${archivo}`,
+  alt,
+  pie,
+});
 
 export const ARTICULOS_APGEDYS: readonly ArticuloAyuda<RolApgedys>[] = [
   {
@@ -29,6 +36,13 @@ export const ARTICULOS_APGEDYS: readonly ArticuloAyuda<RolApgedys>[] = [
       "lanzadera",
       "navegacion",
       "tema",
+    ],
+    capturas: [
+      captura(
+        "inicio.webp",
+        "Pantalla de inicio de APGEDYS con el menú lateral unificado y los ámbitos técnico y económico",
+        "La pantalla «Inicio», con los bloques «Ámbito técnico», «Ámbito económico» y «Plataforma».",
+      ),
     ],
     pasos: [
       "Use el menú lateral para abrir «Inicio», consultar las áreas previstas en «Ámbito técnico» y «Ámbito económico» o acceder al bloque «Plataforma». Puede plegarlo a una barra de iconos con el botón situado junto al título «Menú».",
