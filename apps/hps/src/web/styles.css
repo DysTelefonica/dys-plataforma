@@ -462,3 +462,109 @@ a.btn {
   color: var(--amb);
   overflow-wrap: anywhere;
 }
+
+/* Rail of specialized queries (approved design 02-rail-consultas-lateral). */
+.consultas {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.rail {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 12px;
+}
+
+.rail-titulo {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.rail-lista {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.preset-btn {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.preset-btn:hover {
+  background: var(--bg-alt);
+}
+
+.preset-btn[aria-current="true"] {
+  background: var(--blu-t);
+  border-color: var(--blu-b);
+  font-weight: 600;
+}
+
+.rail-form {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+
+.results {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 12px;
+  min-width: 0;
+}
+
+.results-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.results-head h2 {
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+}
+
+.results-head .sub {
+  margin: 0;
+  color: var(--muted);
+}
+
+.results-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.tbl-wrap {
+  overflow-x: auto;
+}
+
+@media (max-width: 900px) {
+  .consultas {
+    grid-template-columns: 1fr;
+  }
+}
+.b-blu {
+  background: var(--blu-t);
+  color: var(--blu);
+  border-color: var(--blu-b);
+}
