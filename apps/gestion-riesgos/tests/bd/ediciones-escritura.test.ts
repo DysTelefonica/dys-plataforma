@@ -220,8 +220,8 @@ describe("Fase 2B (CAP-6): metadatos de edición, E04-7, GR-062 y GR-063 (BD)", 
   it("GR-062: reabre la última edición publicada, restaura fechafinreal, elimina reversas y NO toca agedo20_legacy", async () => {
     // Prepare agedo20_legacy document + closed published edition 3 (idEdicion = 2) + PM/PC actions & reverse rows.
     await sql`
-      INSERT INTO agedo20_legacy.tbdocumentos (iddocumento, titulo)
-      VALUES (777, 'Informe sintético de prueba')
+      INSERT INTO agedo20_legacy.tbdocumentos (iddocumento, codigo, titulo)
+      VALUES (777, 'DOC-PRUEBA-777', 'Informe sintético de prueba')
     `.execute(bd.db);
 
     await sql`
@@ -368,8 +368,8 @@ describe("Fase 2B (CAP-6): metadatos de edición, E04-7, GR-062 y GR-063 (BD)", 
 
   it("GR-063: elimina la última edición sin publicar, limpia huérfanos y reactiva la edición anterior sin tocar agedo20_legacy", async () => {
     await sql`
-      INSERT INTO agedo20_legacy.tbdocumentos (iddocumento, titulo)
-      VALUES (888, 'Informe edición anterior')
+      INSERT INTO agedo20_legacy.tbdocumentos (iddocumento, codigo, titulo)
+      VALUES (888, 'DOC-PRUEBA-888', 'Informe edición anterior')
     `.execute(bd.db);
     await sql`
       UPDATE gestion_riesgos_legacy.tbproyectosediciones
