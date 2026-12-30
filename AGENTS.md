@@ -34,6 +34,14 @@ Este repositorio es **público y lleva solo código**. Todo lo demás está en u
 - Datos de prueba siempre inventados y sin nombres que parezcan de personas («Persona Prueba01»). Correos `.invalid` o `.test`; si una regla exige el dominio corporativo, la parte local empieza por `prueba`, `uat` o `cert-`. Lo comprueba en parte `pnpm check:publico`: los nombres, revíselos usted.
 - Textos de la aplicación en castellano; código, identificadores y commits, en inglés.
 
+## UAT de navegador y cambios visuales
+
+- Toda PR que toque `apps/<app>/src/web/**`, `apps/<app>/uat/**`, `apps/<app>/src/shared/**` o `paquetes/ui/**` llega a la conformidad con el enlace a las capturas de la UAT ejecutada sobre ese commit y su SHA exacto de 40 caracteres. No cuentan Vitest en verde ni una afirmación.
+- La evidencia es el informe y las capturas de esa ejecución concreta: no valen capturas de otro commit ni de otra ejecución.
+- La garantía vive en el repositorio: el workflow `<app>-uat` ejecuta la UAT en CI y publica el informe y las capturas como artifact, y `scripts/check-uat.mjs`, dentro de `limites`, avisa cuando falta la evidencia.
+- Mientras el guard esté en modo de ensayo (`UAT_GUARD_MODO=ensayo`), la evidencia se aporta a mano en el cuerpo de la PR: SHA exacto probado, fecha y enlace al informe con sus capturas. El propietario decide cuándo pasa a `exigente`.
+- Las aplicaciones que todavía no tienen job `<app>-uat` mantienen la evidencia manual hasta que adoptan el mismo patrón.
+
 ## Comandos
 
 - Instalar: `pnpm install` en la raíz (un solo lockfile).
