@@ -1,8 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { type EstadoGestion, estadoGestionSchema } from "../shared/gestiones";
-import { ErrorApi, fetchGestiones, urlExportarGestiones } from "./api";
+import { type EstadoGestion, estadoGestionSchema, type GestionResumen } from "../shared/gestiones";
+import type { Me } from "../shared/me";
+import { ErrorApi, eliminarGestion, fetchGestiones, urlExportarGestiones } from "./api";
 
 const ESTADOS: readonly { valor: EstadoGestion; etiqueta: string }[] = [
   { valor: "todas", etiqueta: "Todas" },
@@ -10,7 +11,8 @@ const ESTADOS: readonly { valor: EstadoGestion; etiqueta: string }[] = [
   { valor: "cerradas", etiqueta: "Cerradas" },
 ];
 
-export function BuscadorGestiones() {
+export function BuscadorGestiones({ me }: { me: Me }) {
+  const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const qInicial = params.get("q") ?? "";
   const estadoParsed = estadoGestionSchema.safeParse(params.get("estado") ?? "todas");
@@ -18,10 +20,35 @@ export function BuscadorGestiones() {
 
   const [texto, setTexto] = useState(qInicial);
   const [estado, setEstado] = useState<EstadoGestion>(estadoInicial);
+  const [pendienteEliminar, setPendienteEliminar] = useState<GestionResumen | null>(null);
+  const [avisoExito, setAvisoExito] = useState<string | null>(null);
+  const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
+
+  const esCalidad = me.rol !== "tecnico";
+  const modoConsulta = me.suplantacion?.modo === "ver";
+  const puedeGestionar = esCalidad && !modoConsulta;
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["gestiones", qInicial, estadoInicial],
     queryFn: ({ signal }) => fetchGestiones(qInicial, estadoInicial, signal),
+  });
+
+  const mutacionEliminar = useMutation({
+    mutationFn: (idProyecto: number) => eliminarGestion(idProyecto),
+    onSuccess: (_res, idProyecto) => {
+      const nombre = pendienteEliminar?.nombreProyecto ?? `Proyecto ${idProyecto}`;
+      setPendienteEliminar(null);
+      setErrorEliminar(null);
+      setAvisoExito(`Gestión de riesgo «${nombre}» eliminada correctamente.`);
+      void queryClient.invalidateQueries({ queryKey: ["gestiones"] });
+    },
+    onError: (err) => {
+      setErrorEliminar(
+        err instanceof ErrorApi && err.texto
+          ? err.texto
+          : "No se ha podido eliminar la gestión de riesgo.",
+      );
+    },
   });
 
   const aplicarFiltros = (e: FormEvent) => {
@@ -54,6 +81,11 @@ export function BuscadorGestiones() {
           </p>
         </div>
         <div className="page-actions">
+          {puedeGestionar && (
+            <Link className="btn pri" to="/gestiones/nueva">
+              Nueva gestión
+            </Link>
+          )}
           <a
             className="btn"
             href={urlExportarGestiones(qInicial, estadoInicial)}
@@ -63,6 +95,65 @@ export function BuscadorGestiones() {
           </a>
         </div>
       </header>
+
+      {esCalidad && modoConsulta && (
+        <p className="note amb" role="status">
+          En modo «Ver como» solo se permite consultar; las acciones de alta, edición y eliminación
+          están deshabilitadas.
+        </p>
+      )}
+
+      {avisoExito && (
+        <p className="note ok" role="status">
+          {avisoExito}
+        </p>
+      )}
+
+      {errorEliminar && (
+        <p className="note red" role="alert">
+          <b>{errorEliminar}</b>
+        </p>
+      )}
+
+      {pendienteEliminar && puedeGestionar && (
+        <section
+          className="confirm-box"
+          role="alertdialog"
+          aria-label="Confirmar eliminación de gestión de riesgo"
+        >
+          <p>
+            <b>
+              ¿Desea eliminar la gestión de riesgo «{pendienteEliminar.proyecto} —{" "}
+              {pendienteEliminar.nombreProyecto}»?
+            </b>
+          </p>
+          <p>
+            Esta acción eliminará de forma permanente el proyecto y todas sus ediciones, riesgos,
+            planes, acciones y riesgos de oferta asociados.
+          </p>
+          <div className="form-actions">
+            <button
+              type="button"
+              className="btn dng"
+              disabled={mutacionEliminar.isPending}
+              onClick={() => mutacionEliminar.mutate(pendienteEliminar.idProyecto)}
+            >
+              {mutacionEliminar.isPending ? "Eliminando…" : "Confirmar eliminación"}
+            </button>
+            <button
+              type="button"
+              className="btn"
+              disabled={mutacionEliminar.isPending}
+              onClick={() => {
+                setPendienteEliminar(null);
+                setErrorEliminar(null);
+              }}
+            >
+              Cancelar
+            </button>
+          </div>
+        </section>
+      )}
 
       <form className="filtros-bar" onSubmit={aplicarFiltros} aria-label="Filtrar gestiones">
         <div className="campo grow">
@@ -137,6 +228,7 @@ export function BuscadorGestiones() {
                   <th scope="col">Riesgos activos</th>
                   <th scope="col">Estado</th>
                   <th scope="col">Último cambio</th>
+                  {esCalidad && <th scope="col">Acciones</th>}
                 </tr>
               </thead>
               <tbody>
@@ -179,6 +271,31 @@ export function BuscadorGestiones() {
                         <span className="tabla-sub">{g.usuarioUltimoCambio}</span>
                       )}
                     </td>
+                    {esCalidad && (
+                      <td>
+                        <div className="acciones-celda">
+                          <Link
+                            className="btn tarea-accion"
+                            to={`/gestiones/${g.idProyecto}/proyecto`}
+                          >
+                            {puedeGestionar ? "Editar" : "Consultar"}
+                          </Link>
+                          {puedeGestionar && (
+                            <button
+                              type="button"
+                              className="btn tarea-accion dng-outline"
+                              onClick={() => {
+                                setPendienteEliminar(g);
+                                setAvisoExito(null);
+                                setErrorEliminar(null);
+                              }}
+                            >
+                              Eliminar
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

@@ -31,7 +31,11 @@ export type Puerta = {
   pase: () => Promise<string | undefined>;
   sesionCerrada: boolean;
   apiCaida: boolean;
-  interceptarApi?: (rutaApp: string) => RespuestaSimuladaApi | undefined;
+  interceptarApi?: (
+    rutaApp: string,
+    metodo: string,
+    cuerpo?: string,
+  ) => RespuestaSimuladaApi | undefined;
   enviado: string | undefined;
   cerrar: () => void;
 };
@@ -85,8 +89,21 @@ export async function abrirPuerta(
       res.end('{"error":"Inicie sesión en la Lanzadera."}');
       return;
     }
+    let cuerpoBuf: Buffer | undefined;
     if (puerta.interceptarApi && rutaApp.startsWith("/api/")) {
-      const simulada = puerta.interceptarApi(rutaApp);
+      const metodo = req.method ?? "GET";
+      if (metodo !== "GET" && metodo !== "HEAD") {
+        const chunks: Buffer[] = [];
+        for await (const chunk of req) {
+          chunks.push(typeof chunk === "string" ? Buffer.from(chunk) : chunk);
+        }
+        cuerpoBuf = Buffer.concat(chunks);
+      }
+      const simulada = puerta.interceptarApi(
+        rutaApp,
+        metodo,
+        cuerpoBuf ? cuerpoBuf.toString("utf8") : undefined,
+      );
       if (simulada) {
         res.writeHead(simulada.estado, {
           "content-type": "application/json; charset=utf-8",
@@ -125,7 +142,11 @@ export async function abrirPuerta(
       res.writeHead(502, { "content-type": "text/html" });
       res.end("<html><h1>502 Bad Gateway</h1></html>");
     });
-    req.pipe(destino);
+    if (cuerpoBuf !== undefined) {
+      destino.end(cuerpoBuf);
+    } else {
+      req.pipe(destino);
+    }
   };
   const servidor = createServer((req, res) => void atender(req, res));
   await new Promise<void>((listo) => servidor.listen(0, "127.0.0.1", listo));
