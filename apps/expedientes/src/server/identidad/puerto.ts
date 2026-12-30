@@ -2,6 +2,9 @@ import type { IdentidadBase, ResolverIdentidad } from "@dys/identidad";
 import type { FastifyInstance } from "fastify";
 import type { Perfil } from "../../shared/perfil.js";
 
+/** La marca de un pase de token: cuál es, cómo se llama y los ámbitos que le valen aquí. */
+export type TokenIdentidad = { id: number; nombre: string; ambitos: readonly string[] };
+
 /** Lo que Expedientes añade a la identidad común de `@dys/identidad`. */
 export type Identidad = IdentidadBase & {
   perfil: Perfil;
@@ -15,6 +18,8 @@ export type Identidad = IdentidadBase & {
    * nadie, y los ids no son los de `expedientes.usuarios`. No se audita ni durante una suplantación.
    */
   sinRegistrar?: true;
+  /** Solo en el pase de un token personal (`v: 2`); nunca junto a una suplantación. */
+  readonly token?: TokenIdentidad;
 };
 
 /** Lo que da cada adaptador: el provisional o el del pase de la Lanzadera. */
