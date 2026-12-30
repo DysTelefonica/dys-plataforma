@@ -23,6 +23,13 @@ import { type BdTemporal, crearBd } from "./pg.js";
 const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
 const HOY_SEMILLA = "2026-12-30";
 
+/** Publicación esperada como éxito; si falla, muestra el cuerpo de la respuesta en el error. */
+function esperarPublicada(res: { statusCode: number; body: string }): void {
+  if (res.statusCode !== 200) {
+    throw new Error(`Publicación falló con ${res.statusCode}: ${res.body}`);
+  }
+}
+
 let bd: BdTemporal;
 let db: Kysely<Database>;
 let claves: Claves;
@@ -162,7 +169,7 @@ describe("Fase 5B: publicar edición (BD)", () => {
       headers: await cabecerasCalidad(),
       payload: { propuestaEsUltimaEdicion: true },
     });
-    expect(res.statusCode).toBe(200);
+    esperarPublicada(res);
     const hoy = hoyIsoReal();
     expect(res.json()).toMatchObject({
       idEdicion: 2,
@@ -292,7 +299,7 @@ describe("Fase 5B: publicar edición (BD)", () => {
       headers: await cabecerasCalidad(),
       payload: { propuestaEsUltimaEdicion: false },
     });
-    expect(res.statusCode).toBe(200);
+    esperarPublicada(res);
     const hoy = hoyIsoReal();
     const cuerpo = res.json();
     expect(cuerpo).toMatchObject({
@@ -502,7 +509,7 @@ describe("Fase 5B: publicar edición (BD)", () => {
       headers: await cabecerasCalidad(),
       payload: { propuestaEsUltimaEdicion: true },
     });
-    expect(res.statusCode).toBe(200);
+    esperarPublicada(res);
     const publicado = await db
       .selectFrom("gestion_riesgos_legacy.tbriesgos")
       .select(["priorizacion"])
