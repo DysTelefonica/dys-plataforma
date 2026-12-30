@@ -411,6 +411,7 @@ export function registrarConfirmaciones(
   app.get(RUTA_CONFIRMACION, async (request, reply) => {
     reply.header("Cache-Control", "no-store");
     let usuarioId: number;
+    let tokenId: number | null = null;
     if (request.tokenValor !== null) {
       const token = await usoTokens.comprobar(request.tokenValor, request.ip);
       if (!token.ok) {
@@ -422,6 +423,7 @@ export function registrarConfirmaciones(
       }
       await usoTokens.anotarUso(request, token);
       usuarioId = token.usuarioId;
+      tokenId = token.id;
     } else {
       const identidad = await sesionAdminPropia(request, reply);
       if (!identidad) return;
@@ -430,12 +432,15 @@ export function registrarConfirmaciones(
     const id = idConfirmacionDe(request);
     if (id === undefined) return reply.code(404).send({ error: NO_CONFIRMACION });
 
-    const fila = await db
+    let consulta = db
       .selectFrom("confirmaciones_pendientes")
       .select(["id", "orden", "texto", "estado", "creado_en", "caduca_en", "resuelto_en"])
       .where("id", "=", id)
-      .where("usuario_id", "=", usuarioId)
-      .executeTakeFirst();
+      .where("usuario_id", "=", usuarioId);
+    if (tokenId !== null) {
+      consulta = consulta.where("token_id", "=", tokenId);
+    }
+    const fila = await consulta.executeTakeFirst();
     if (!fila) return reply.code(404).send({ error: NO_CONFIRMACION });
 
     const momento = ahora();

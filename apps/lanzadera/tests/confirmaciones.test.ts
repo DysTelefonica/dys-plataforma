@@ -1,15 +1,17 @@
-import type { FastifyInstance } from "fastify";
+import Fastify, { type FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadDatabaseUrl } from "../src/server/config.js";
 import {
   crearConfirmacion,
+  registrarConfirmaciones,
   type SolicitudConfirmacion,
   textoDeConfirmacion,
 } from "../src/server/confirmaciones.js";
 import { createDb } from "../src/server/db.js";
 import { Rechazo } from "../src/server/permisos-personas.js";
 import { sembrar } from "../src/server/seed-datos.js";
+import type { Comprobado, UsoTokens } from "../src/server/uso-tokens.js";
 import type { DatosEditables, PermisosMarcados, ValoresLegacy } from "../src/shared/personas.js";
 import {
   CREDENCIALES,
@@ -991,5 +993,117 @@ describe("POST /api/confirmaciones/:id/rechazar y bloqueo durante suplantación"
       db.selectFrom("avisos_usuario").selectAll().where("usuario_id", "=", jorgeId).execute(),
     );
     expect(avisosJorge).toEqual([]);
+  });
+
+  it("con token personal, GET /api/confirmaciones/:id solo devuelve la confirmación al mismo token que la creó y da 404 a otro token de la misma persona administradora", async () => {
+    const otroTokenRes = await app.inject({
+      method: "POST",
+      url: "/api/tokens",
+      headers: marta,
+      payload: {
+        nombre: "Otro token de lectura",
+        dias: 30,
+        ambitos: [TAREAS_LEER],
+        password: CONTRASENA,
+      },
+    });
+    expect(otroTokenRes.statusCode, otroTokenRes.body).toBe(201);
+    const otroToken = otroTokenRes.json() as { id: number; valor: string };
+
+    const anterior = await datosActualesDe(marta, luciaId);
+    const creada = (
+      await pedirCrear(martaId, tokenMarta, {
+        orden: "editar-datos-persona",
+        sujetoId: luciaId,
+        datos: { anterior, nuevo: { ...anterior, telefono: "977 000 111" } },
+      })
+    ).json() as { confirmacionId: number };
+
+    const dbToken = createDb(loadDatabaseUrl());
+    const appToken = Fastify();
+    appToken.decorateRequest("identidad", null);
+    appToken.decorateRequest("tokenValor", null);
+    appToken.addHook("onRequest", async (req) => {
+      const auth = req.headers.authorization;
+      if (auth?.startsWith("Bearer ")) req.tokenValor = auth.slice("Bearer ".length);
+    });
+    const fichaAdmin = {
+      id: 1,
+      correo: MARTA,
+      nombre: "Marta",
+      usuarioRed: null,
+      esAdministrador: true,
+      activa: true,
+      fechaAlta: null,
+      fechaBaja: null,
+      fechaBloqueo: null,
+      matricula: null,
+      telefono: null,
+      movil: null,
+      responsable: null,
+    };
+    const tokensPrueba = new Map<string, Comprobado>([
+      [
+        "token-a",
+        {
+          ok: true,
+          id: tokenMarta.id,
+          usuarioId: martaId,
+          nombre: tokenMarta.nombre,
+          caducaEn: new Date(reloj.getTime() + 86_400_000),
+          ultimoUso: null,
+          ultimoUsoIp: null,
+          correo: MARTA,
+          ficha: fichaAdmin,
+          ambitos: [TAREAS_LEER],
+        },
+      ],
+      [
+        "token-b",
+        {
+          ok: true,
+          id: otroToken.id,
+          usuarioId: martaId,
+          nombre: "Otro token de lectura",
+          caducaEn: new Date(reloj.getTime() + 86_400_000),
+          ultimoUso: null,
+          ultimoUsoIp: null,
+          correo: MARTA,
+          ficha: fichaAdmin,
+          ambitos: [TAREAS_LEER],
+        },
+      ],
+    ]);
+    const usoPrueba: UsoTokens = {
+      activo: true,
+      aplicaciones: [],
+      versionMinima: "0.0.0",
+      comprobar: async (valor) =>
+        tokensPrueba.get(valor) ?? { ok: false, codigo: "token_desconocido" },
+      anotarUso: async () => {},
+    };
+    registrarConfirmaciones(appToken, { db: dbToken, ahora: () => reloj }, usoPrueba);
+
+    try {
+      const mismoToken = await appToken.inject({
+        method: "GET",
+        url: `/api/confirmaciones/${creada.confirmacionId}`,
+        headers: { authorization: "Bearer token-a" },
+      });
+      expect(mismoToken.statusCode, mismoToken.body).toBe(200);
+      expect(mismoToken.json().id).toBe(creada.confirmacionId);
+
+      const otroTokenLectura = await appToken.inject({
+        method: "GET",
+        url: `/api/confirmaciones/${creada.confirmacionId}`,
+        headers: { authorization: "Bearer token-b" },
+      });
+      expect(otroTokenLectura.statusCode, otroTokenLectura.body).toBe(404);
+      expect(otroTokenLectura.body).not.toContain(LUCIA);
+      expect(otroTokenLectura.body).not.toContain("Modificar");
+    } finally {
+      await appToken.close();
+      await dbToken.destroy();
+    }
   });
 });
