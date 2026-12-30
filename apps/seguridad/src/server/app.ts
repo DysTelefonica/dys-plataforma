@@ -19,6 +19,7 @@ import { registrarBuscador } from "./buscador.js";
 import type { Config } from "./config.js";
 import { registrarControlSuplantacion } from "./control-suplantacion.js";
 import type { Database } from "./db.js";
+import { registrarEscritura } from "./escritura.js";
 import { registrarExportaciones } from "./exportar.js";
 import { registrarFicha } from "./ficha.js";
 import { crearResolverIdentidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
@@ -159,6 +160,7 @@ export async function buildApp(
 
   registrarBuscador(app, db, almacen);
   registrarFicha(app, db, almacen);
+  registrarEscritura(app, db, almacen);
   registrarAnexos(app, db, almacen);
   registrarExportaciones(app, db);
   registrarRelaciones(app, db, almacen);

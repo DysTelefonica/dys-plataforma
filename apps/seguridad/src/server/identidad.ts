@@ -22,6 +22,8 @@ export type Identidad = IdentidadBase & {
   /** Without access, the user is authenticated but receives 403. */
   tieneAcceso: boolean;
   rol: Me["rol"];
+  /** Corporate network username from Lanzadera pass when available (`usuarioregistra` source). */
+  usuarioRed: string | null;
 };
 
 declare module "@dys/identidad" {
@@ -53,6 +55,7 @@ export function crearResolverIdentidad(
         nombre: "Persona de desarrollo",
         tieneAcceso: true,
         rol: "administrador",
+        usuarioRed: "desarrollo",
       },
     });
   }
@@ -69,6 +72,7 @@ export function crearResolverIdentidad(
       nombre: pase.nombre,
       tieneAcceso: tieneAcceso(pase.permisos, pase.admin_general),
       rol: resolveRole(pase),
+      usuarioRed: pase.usuario_red,
       ...(pase.suplantacion && {
         suplantacion: {
           actor: {
