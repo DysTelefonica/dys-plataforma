@@ -1,0 +1,627 @@
+import { expect, type Locator, type Page } from "@playwright/test";
+import { captura, testConBase, titulo } from "./ayudas.js";
+
+const panelContexto = (p: Page) =>
+  p.getByRole("complementary", { name: "Documentos adjuntos, relaciones y ayuda" });
+const columnaDatos = (p: Page) => p.locator(".ficha-principal");
+const dialogoRegistro = (p: Page) =>
+  p.getByRole("dialog", { name: /Nuevo registro de Seguridad|Copiar registro/ });
+const dialogoEliminar = (p: Page) => p.getByRole("dialog", { name: /Eliminar registro/ });
+const avisoEstado = (p: Page) => p.locator(".aviso-estado");
+
+function juridicaCheckbox(contenedor: Locator, etiqueta: "TdE" | "TME" | "TSOL" | "TIS"): Locator {
+  return contenedor
+    .locator("fieldset.campo-juridicas-grupo")
+    .getByRole("checkbox", { name: etiqueta, exact: true });
+}
+
+function extraerIdDeUrl(url: string, idTipo: number): number {
+  const match = new RegExp(`/seguridad/registros/${idTipo}/(\\d+)$`).exec(new URL(url).pathname);
+  expect(match).not.toBeNull();
+  return Number(match?.[1]);
+}
+
+async function crearRegistroApi(
+  p: Page,
+  baseUrl: string,
+  idTipo: number,
+  cuerpo: Record<string, unknown>,
+): Promise<number> {
+  const respuesta = await p.request.post(`${baseUrl}/seguridad/api/registros/${idTipo}`, {
+    headers: {
+      "content-type": "application/json",
+      "sec-fetch-site": "same-origin",
+    },
+    data: cuerpo,
+  });
+  expect(respuesta.status()).toBe(201);
+  const ficha = (await respuesta.json()) as { id: number };
+  return ficha.id;
+}
+
+async function borrarRegistroApi(
+  p: Page,
+  baseUrl: string,
+  idTipo: number,
+  id: number | undefined,
+  confirmarActuar = false,
+): Promise<void> {
+  if (id === undefined) return;
+  const respuesta = await p.request.delete(`${baseUrl}/seguridad/api/registros/${idTipo}/${id}`, {
+    headers: {
+      "sec-fetch-site": "same-origin",
+      ...(confirmarActuar ? { "x-confirmar-actuar": "1" } : {}),
+    },
+  });
+  expect([204, 404]).toContain(respuesta.status());
+}
+
+async function activarModoOscuro(p: Page): Promise<void> {
+  await p.locator("header.top").getByRole("button", { name: /Tema/i }).click();
+  await p.getByRole("menuitemradio", { name: "Oscuro" }).click();
+  await expect.poll(() => p.evaluate(() => document.documentElement.dataset.tema)).toBe("oscuro");
+}
+
+testConBase(titulo("ES01"), async ({ page: p, abrir }) => {
+  const { url } = await abrir({});
+  let nuevoId: number | undefined;
+  try {
+    await p.setViewportSize({ width: 1366, height: 768 });
+    await p.goto(`${url}/seguridad/buscador`);
+    await expect(p.getByRole("heading", { name: "Buscador unificado", level: 1 })).toBeVisible();
+
+    // Open create modal from unified search header.
+    await p.getByRole("button", { name: "Nuevo registro", exact: true }).click();
+    const modal = dialogoRegistro(p);
+    await expect(modal).toBeVisible();
+    await expect(modal.getByRole("heading", { name: "Nuevo registro de Seguridad" })).toBeVisible();
+
+    // Choose type 18 (Certificados) and fill mandatory + specific fields + notes.
+    await modal.getByLabel("Tipo de registro").selectOption("18");
+    await modal.getByLabel("Asunto").fill("Prueba UAT certificado 2026");
+    await modal.getByLabel("Fecha", { exact: true }).fill("2026-04-15");
+    await juridicaCheckbox(modal, "TdE").check();
+    await modal.getByLabel("Referencia", { exact: true }).fill("CRT-UAT-2026");
+    await modal.getByLabel("Emisor / Autor", { exact: true }).fill("Entidad Prueba UAT");
+    await modal.getByLabel("Destinatario", { exact: true }).fill("Seguridad Prueba");
+    await modal.getByLabel("Soporte", { exact: true }).fill("Digital");
+    await modal.getByLabel("Notas", { exact: true }).fill("Nota sintética de prueba UAT 2026.");
+
+    await captura(p, "ES01", "-modal-claro");
+
+    // Submit and verify HTTP 201, redirect to /registros/18/:nuevoId, and success banner.
+    const [respuesta] = await Promise.all([
+      p.waitForResponse(
+        (r) =>
+          r.request().method() === "POST" &&
+          new URL(r.url()).pathname === "/seguridad/api/registros/18",
+      ),
+      modal.getByRole("button", { name: "Crear registro", exact: true }).click(),
+    ]);
+    expect(respuesta.status()).toBe(201);
+
+    await expect(p).toHaveURL(/\/seguridad\/registros\/18\/\d+$/);
+    nuevoId = extraerIdDeUrl(p.url(), 18);
+    await expect(avisoEstado(p)).toContainText("Registro creado correctamente.");
+    await expect(
+      p.getByRole("heading", { name: `#${nuevoId} · Prueba UAT certificado 2026`, level: 1 }),
+    ).toBeVisible();
+
+    await captura(p, "ES01");
+
+    // Reload and verify every created field persisted in PostgreSQL.
+    await p.reload();
+    await expect(
+      p.getByRole("heading", { name: `#${nuevoId} · Prueba UAT certificado 2026`, level: 1 }),
+    ).toBeVisible();
+    await expect(p.locator(".ficha-cabecera")).toContainText("18 · Certificados");
+    await expect(p.locator(".ficha-cabecera")).toContainText("15/04/2026");
+    await expect(p.locator(".ficha-cabecera")).toContainText("TdE: Sí");
+    await expect(columnaDatos(p)).toContainText("CRT-UAT-2026");
+    await expect(columnaDatos(p)).toContainText("Entidad Prueba UAT");
+    await expect(columnaDatos(p)).toContainText("Seguridad Prueba");
+    await expect(columnaDatos(p)).toContainText("Digital");
+    await expect(columnaDatos(p)).toContainText("Nota sintética de prueba UAT 2026.");
+
+    // Verify create modal also renders cleanly in dark mode.
+    await p.goto(`${url}/seguridad/buscador`);
+    await activarModoOscuro(p);
+    await p.getByRole("button", { name: "Nuevo registro", exact: true }).click();
+    await expect(modal).toBeVisible();
+    await modal.getByLabel("Tipo de registro").selectOption("18");
+    await expect(modal.getByLabel("Referencia", { exact: true })).toBeVisible();
+    expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1366);
+    await captura(p, "ES01", "-modal-oscuro");
+    await p.keyboard.press("Escape");
+    await expect(modal).toHaveCount(0);
+  } finally {
+    await borrarRegistroApi(p, url, 18, nuevoId);
+  }
+});
+
+testConBase(titulo("ES02"), async ({ page: p, abrir }) => {
+  const { url } = await abrir({});
+  let nuevoId: number | undefined;
+  try {
+    nuevoId = await crearRegistroApi(p, url, 18, {
+      asunto: "Prueba UAT edicion inicial",
+      fecha: "2026-04-16",
+      juridicas: { tde: true, tme: false, tsol: false, tis: false },
+      notas: "Notas iniciales antes de editar.",
+      camposEspecificos: {
+        referenciacertificado: "CRT-UAT-EDIT-01",
+        emisorautorcertificado: "Entidad Prueba Inicial",
+        soportecertificado: "Papel",
+      },
+    });
+
+    await p.setViewportSize({ width: 1366, height: 768 });
+    await p.goto(`${url}/seguridad/registros/18/${nuevoId}`);
+    await expect(
+      p.getByRole("heading", { name: `#${nuevoId} · Prueba UAT edicion inicial`, level: 1 }),
+    ).toBeVisible();
+
+    // Enter Option A inline edit mode.
+    await p.getByRole("button", { name: "Editar", exact: true }).click();
+    const bloqueEdicion = p.locator(".ficha-bloque-edicion");
+    await expect(bloqueEdicion).toBeVisible();
+    await expect(p.locator(".pill-edicion")).toHaveText("Editando registro");
+    await expect(p.getByRole("button", { name: "Editar", exact: true })).toBeDisabled();
+    await expect(p.getByRole("button", { name: "Copiar registro", exact: true })).toBeDisabled();
+    await expect(p.getByRole("button", { name: "Eliminar", exact: true })).toBeDisabled();
+
+    // Verify Option A geometry: left context panel stays strictly to the left of the inline form.
+    await expect(panelContexto(p)).toBeVisible();
+    const cajaContexto = await panelContexto(p).boundingBox();
+    const cajaFormulario = await bloqueEdicion.boundingBox();
+    expect(cajaContexto).not.toBeNull();
+    expect(cajaFormulario).not.toBeNull();
+    expect((cajaContexto as { x: number }).x).toBeLessThan((cajaFormulario as { x: number }).x);
+    await captura(p, "ES02", "-claro");
+
+    // Verify inline edit in dark mode without horizontal overflow.
+    await activarModoOscuro(p);
+    expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1366);
+    await captura(p, "ES02", "-oscuro");
+
+    // Verify inline edit on 390 px mobile viewport without horizontal overflow.
+    await p.setViewportSize({ width: 390, height: 844 });
+    await expect(bloqueEdicion).toBeVisible();
+    await expect
+      .poll(() => p.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(390);
+    await captura(p, "ES02", "-movil");
+
+    // Restore desktop viewport, modify asunto + specific field + jurídica + notes, and save.
+    await p.setViewportSize({ width: 1366, height: 768 });
+    await bloqueEdicion.getByLabel("Asunto").fill("Prueba UAT edicion actualizada");
+    await juridicaCheckbox(bloqueEdicion, "TME").check();
+    await bloqueEdicion.getByLabel("Referencia", { exact: true }).fill("CRT-UAT-EDIT-02");
+    await bloqueEdicion.getByLabel("Soporte", { exact: true }).fill("Digital");
+    await bloqueEdicion
+      .getByLabel("Notas", { exact: true })
+      .fill("Notas actualizadas en edición en sitio UAT.");
+
+    const [respuesta] = await Promise.all([
+      p.waitForResponse(
+        (r) =>
+          r.request().method() === "PUT" &&
+          new URL(r.url()).pathname === `/seguridad/api/registros/18/${nuevoId}`,
+      ),
+      bloqueEdicion.getByRole("button", { name: "Guardar cambios", exact: true }).click(),
+    ]);
+    expect(respuesta.status()).toBe(200);
+
+    await expect(bloqueEdicion).toHaveCount(0);
+    await expect(avisoEstado(p)).toContainText("Cambios guardados correctamente.");
+    await expect(
+      p.getByRole("heading", { name: `#${nuevoId} · Prueba UAT edicion actualizada`, level: 1 }),
+    ).toBeVisible();
+
+    // Reload and verify updated values persisted cleanly.
+    await p.reload();
+    await expect(
+      p.getByRole("heading", { name: `#${nuevoId} · Prueba UAT edicion actualizada`, level: 1 }),
+    ).toBeVisible();
+    await expect(p.locator(".ficha-cabecera")).toContainText("TdE: Sí");
+    await expect(p.locator(".ficha-cabecera")).toContainText("TME: Sí");
+    await expect(columnaDatos(p)).toContainText("CRT-UAT-EDIT-02");
+    await expect(columnaDatos(p)).toContainText("Digital");
+    await expect(columnaDatos(p)).toContainText("Notas actualizadas en edición en sitio UAT.");
+    await captura(p, "ES02");
+  } finally {
+    await borrarRegistroApi(p, url, 18, nuevoId);
+  }
+});
+
+testConBase(titulo("ES03"), async ({ page: p, abrir }) => {
+  const { url } = await abrir({});
+  let copiaId: number | undefined;
+  try {
+    await p.setViewportSize({ width: 1366, height: 768 });
+    // Seeded record 13/1 has 1 attachment (oficio-entrada-01.pdf) and 1 relation (Buzón TE #1).
+    await p.goto(`${url}/seguridad/registros/13/1`);
+    await expect(
+      p.getByRole("heading", { name: "#1 · Oficio de entrada prueba 01", level: 1 }),
+    ).toBeVisible();
+    await expect(panelContexto(p)).toContainText("Documentos adjuntos (1)");
+    await expect(panelContexto(p)).toContainText("Registros relacionados (1)");
+
+    await p.getByRole("button", { name: "Copiar registro", exact: true }).click();
+    const modal = dialogoRegistro(p);
+    await expect(modal).toBeVisible();
+    await expect(modal.getByRole("heading", { name: "Copiar registro #1" })).toBeVisible();
+
+    // Verify informative copy notice and exact verbatim subject with NO prefix.
+    await expect(modal.getByRole("status")).toContainText("sin documentos adjuntos ni relaciones");
+    await expect(modal.getByRole("status")).toContainText("identificador distinto");
+    await expect(modal.getByLabel("Asunto")).toHaveValue("Oficio de entrada prueba 01");
+    await expect(modal.getByLabel("Referencia", { exact: true })).toHaveValue("COR-PRUEBA-001");
+    await expect(modal.getByLabel("Remitente", { exact: true })).toHaveValue("Organismo Prueba A");
+    await expect(modal.getByLabel("Notas", { exact: true })).toHaveValue(
+      "Correspondencia sintética 01.",
+    );
+
+    await captura(p, "ES03", "-modal");
+
+    const [respuesta] = await Promise.all([
+      p.waitForResponse(
+        (r) =>
+          r.request().method() === "POST" &&
+          new URL(r.url()).pathname === "/seguridad/api/registros/13",
+      ),
+      modal.getByRole("button", { name: "Crear copia", exact: true }).click(),
+    ]);
+    expect(respuesta.status()).toBe(201);
+
+    await expect(p).toHaveURL(/\/seguridad\/registros\/13\/\d+$/);
+    copiaId = extraerIdDeUrl(p.url(), 13);
+    expect(copiaId).not.toBe(1);
+
+    await expect(avisoEstado(p)).toContainText("Registro copiado correctamente.");
+    await expect(
+      p.getByRole("heading", { name: `#${copiaId} · Oficio de entrada prueba 01`, level: 1 }),
+    ).toBeVisible();
+    await expect(columnaDatos(p)).toContainText("COR-PRUEBA-001");
+    await expect(columnaDatos(p)).toContainText("Organismo Prueba A");
+    await expect(columnaDatos(p)).toContainText("Correo certificado");
+    await expect(columnaDatos(p)).toContainText("Correspondencia sintética 01.");
+
+    // Copied record must start with 0 attachments and 0 relations.
+    await expect(panelContexto(p)).toContainText("Documentos adjuntos (0)");
+    await expect(panelContexto(p)).toContainText("Registros relacionados (0)");
+    await captura(p, "ES03");
+
+    await p.reload();
+    await expect(
+      p.getByRole("heading", { name: `#${copiaId} · Oficio de entrada prueba 01`, level: 1 }),
+    ).toBeVisible();
+    await expect(panelContexto(p)).toContainText("Documentos adjuntos (0)");
+    await expect(panelContexto(p)).toContainText("Registros relacionados (0)");
+  } finally {
+    await borrarRegistroApi(p, url, 13, copiaId);
+  }
+});
+
+testConBase(titulo("ES04"), async ({ page: p, abrir }) => {
+  const { url } = await abrir({});
+  let temporalId: number | undefined;
+  try {
+    await p.setViewportSize({ width: 1366, height: 768 });
+
+    // Part A: Seeded record 5/1 has 1 attachment (consulta-buzon-01.pdf) and 1 relation (13/1).
+    await p.goto(`${url}/seguridad/registros/5/1`);
+    await expect(
+      p.getByRole("heading", {
+        name: "#1 · Consulta buzón seguridad industrial prueba 01",
+        level: 1,
+      }),
+    ).toBeVisible();
+
+    await p.getByRole("button", { name: "Eliminar", exact: true }).click();
+    const modalBloqueado = dialogoEliminar(p);
+    await expect(modalBloqueado).toBeVisible();
+    await expect(modalBloqueado.getByRole("alert")).toContainText(
+      "No se puede eliminar este registro porque tiene 1 documento adjunto y 1 relación.",
+    );
+    await expect(modalBloqueado.getByRole("alert")).toContainText(
+      "documentos adjuntos: 1; relaciones: 1",
+    );
+    await expect(
+      modalBloqueado.getByRole("button", { name: "Eliminar definitivamente", exact: true }),
+    ).toBeDisabled();
+    await captura(p, "ES04", "-bloqueada");
+
+    // Verify server-side 409 conflict enforcement directly as well.
+    const respuestaConflicto = await p.request.delete(`${url}/seguridad/api/registros/5/1`, {
+      headers: { "sec-fetch-site": "same-origin" },
+    });
+    expect(respuestaConflicto.status()).toBe(409);
+    const cuerpoConflicto = (await respuestaConflicto.json()) as {
+      codigo?: string;
+      adjuntos?: number;
+      relaciones?: number;
+    };
+    expect(cuerpoConflicto).toMatchObject({
+      codigo: "registro_con_dependencias",
+      adjuntos: 1,
+      relaciones: 1,
+    });
+
+    await modalBloqueado.getByRole("button", { name: "Cancelar", exact: true }).click();
+    await expect(modalBloqueado).toHaveCount(0);
+
+    // Part B: Create a clean record (0 attachments, 0 relations) and delete it via UI.
+    temporalId = await crearRegistroApi(p, url, 18, {
+      asunto: "Prueba UAT baja limpia 2026",
+      fecha: "2026-04-18",
+      juridicas: { tde: true, tme: false, tsol: false, tis: false },
+      notas: "Registro temporal para verificar baja segura.",
+      camposEspecificos: { referenciacertificado: "CRT-UAT-DEL-01" },
+    });
+
+    await p.goto(`${url}/seguridad/registros/18/${temporalId}`);
+    await expect(
+      p.getByRole("heading", { name: `#${temporalId} · Prueba UAT baja limpia 2026`, level: 1 }),
+    ).toBeVisible();
+    await expect(panelContexto(p)).toContainText("Documentos adjuntos (0)");
+    await expect(panelContexto(p)).toContainText("Registros relacionados (0)");
+
+    await p.getByRole("button", { name: "Eliminar", exact: true }).click();
+    const modalConfirmar = dialogoEliminar(p);
+    await expect(modalConfirmar).toBeVisible();
+    await expect(modalConfirmar.getByRole("alert")).toContainText("Esta acción es irreversible.");
+    const botonDefinitivo = modalConfirmar.getByRole("button", {
+      name: "Eliminar definitivamente",
+      exact: true,
+    });
+    await expect(botonDefinitivo).toBeEnabled();
+    await captura(p, "ES04", "-confirmacion");
+
+    const [respuestaBaja] = await Promise.all([
+      p.waitForResponse(
+        (r) =>
+          r.request().method() === "DELETE" &&
+          new URL(r.url()).pathname === `/seguridad/api/registros/18/${temporalId}`,
+      ),
+      botonDefinitivo.click(),
+    ]);
+    expect(respuestaBaja.status()).toBe(204);
+
+    // Verify redirect to /buscador?tipo=18 with success banner.
+    await expect(p).toHaveURL(/\/seguridad\/buscador\?tipo=18$/);
+    await expect(avisoEstado(p)).toContainText("Registro eliminado correctamente.");
+    await captura(p, "ES04");
+
+    // Verify navigating back to the deleted record returns not-found error.
+    await p.goto(`${url}/seguridad/registros/18/${temporalId}`);
+    await expect(p.locator(".ficha-pagina").getByRole("alert")).toContainText(
+      "No se ha encontrado el registro.",
+    );
+    temporalId = undefined;
+  } finally {
+    await borrarRegistroApi(p, url, 18, temporalId);
+  }
+});
+
+testConBase(titulo("ES05"), async ({ page: p, abrir }) => {
+  const { url } = await abrir({});
+  await p.setViewportSize({ width: 1366, height: 768 });
+  await p.goto(`${url}/seguridad/buscador`);
+  await p.getByRole("button", { name: "Nuevo registro", exact: true }).click();
+
+  const modal = dialogoRegistro(p);
+  await expect(modal).toBeVisible();
+  await modal.getByLabel("Tipo de registro").selectOption("5");
+
+  // Clear default date, keep asunto empty and zero jurídicas selected, then submit.
+  let enviosPost = 0;
+  p.on("request", (req) => {
+    if (req.method() === "POST" && new URL(req.url()).pathname === "/seguridad/api/registros/5") {
+      enviosPost += 1;
+    }
+  });
+
+  await modal.getByLabel("Fecha", { exact: true }).fill("");
+  await modal.getByRole("button", { name: "Crear registro", exact: true }).click();
+
+  // Verify mandatory field errors are displayed client-side without sending a POST.
+  await expect(
+    modal.locator(".campo-error", { hasText: "El asunto es obligatorio." }),
+  ).toBeVisible();
+  await expect(
+    modal.locator(".campo-error", { hasText: "La fecha principal es obligatoria." }),
+  ).toBeVisible();
+  await expect(
+    modal.locator(".campo-error", {
+      hasText: "Debe seleccionar al menos una entidad jurídica.",
+    }),
+  ).toBeVisible();
+  expect(enviosPost).toBe(0);
+  await captura(p, "ES05", "-validacion");
+
+  // Verify legacy varchar(255) counter and maxLength enforcement on notasbuzonte.
+  const contador = modal.locator(".campo-contador");
+  await expect(contador).toHaveText("0 / 255 caracteres");
+
+  const campoNotas = modal.getByLabel("Notas", { exact: true });
+  await expect(campoNotas).toHaveAttribute("maxlength", "255");
+  await campoNotas.fill("a".repeat(255));
+  await expect(contador).toHaveText("255 / 255 caracteres");
+  await campoNotas.press("x");
+  await expect(campoNotas).toHaveValue("a".repeat(255));
+  await expect(contador).toHaveText("255 / 255 caracteres");
+  await captura(p, "ES05");
+
+  // Verify server-side rejection when notas exceeds 255 characters on type 5.
+  const respuestaLarga = await p.request.post(`${url}/seguridad/api/registros/5`, {
+    headers: {
+      "content-type": "application/json",
+      "sec-fetch-site": "same-origin",
+    },
+    data: {
+      asunto: "Prueba UAT tope notas 255",
+      fecha: "2026-04-19",
+      juridicas: { tde: true, tme: false, tsol: false, tis: false },
+      notas: "a".repeat(256),
+      camposEspecificos: {},
+    },
+  });
+  expect(respuestaLarga.status()).toBe(400);
+  const cuerpoLarga = (await respuestaLarga.json()) as {
+    erroresCampo?: Record<string, string>;
+  };
+  expect(cuerpoLarga.erroresCampo?.notas).toContain("255 caracteres");
+
+  await modal.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await expect(modal).toHaveCount(0);
+});
+
+testConBase(titulo("ES06"), async ({ page: p, abrir }) => {
+  await p.setViewportSize({ width: 1366, height: 768 });
+
+  // Part A: Impersonation "ver" mode is strictly read-only.
+  const puertaVer = await abrir({
+    cambios: {
+      suplantacion: { actor_id_lanzadera: "7", actor_nombre: "Persona Prueba09", modo: "ver" },
+    },
+  });
+
+  await p.goto(`${puertaVer.url}/seguridad/buscador`);
+  await expect(p.getByRole("heading", { name: "Buscador unificado", level: 1 })).toBeVisible();
+  await expect(p.locator(".quien-mira")).toContainText("Persona Prueba09");
+  await expect(p.getByRole("button", { name: "Nuevo registro", exact: true })).toHaveCount(0);
+  await captura(p, "ES06", "-ver-buscador");
+
+  await p.goto(`${puertaVer.url}/seguridad/registros/13/1`);
+  await expect(
+    p.getByRole("heading", { name: "#1 · Oficio de entrada prueba 01", level: 1 }),
+  ).toBeVisible();
+  await expect(p.locator(".pill-lectura")).toHaveText("Solo lectura (viendo como otra persona)");
+  await expect(p.getByRole("button", { name: "Editar", exact: true })).toHaveCount(0);
+  await expect(p.getByRole("button", { name: "Copiar registro", exact: true })).toHaveCount(0);
+  await expect(p.getByRole("button", { name: "Eliminar", exact: true })).toHaveCount(0);
+  await captura(p, "ES06", "-ver-ficha");
+
+  const rechazoVer = await p.request.post(`${puertaVer.url}/seguridad/api/registros/18`, {
+    headers: {
+      "content-type": "application/json",
+      "sec-fetch-site": "same-origin",
+    },
+    data: {
+      asunto: "Intento en modo ver",
+      fecha: "2026-04-20",
+      juridicas: { tde: true, tme: false, tsol: false, tis: false },
+      notas: null,
+      camposEspecificos: {},
+    },
+  });
+  expect(rechazoVer.status()).toBe(403);
+
+  // Part B: Impersonation "actuar" mode requires explicit confirmation and X-Confirmar-Actuar: 1.
+  const puertaActuar = await abrir({
+    cambios: {
+      suplantacion: { actor_id_lanzadera: "7", actor_nombre: "Persona Prueba09", modo: "actuar" },
+    },
+  });
+
+  let creadoActuarId: number | undefined;
+  try {
+    // Unconfirmed API write in actuar mode must be rejected with 428.
+    const rechazoSinConfirmar = await p.request.post(
+      `${puertaActuar.url}/seguridad/api/registros/18`,
+      {
+        headers: {
+          "content-type": "application/json",
+          "sec-fetch-site": "same-origin",
+        },
+        data: {
+          asunto: "Intento sin confirmar",
+          fecha: "2026-04-20",
+          juridicas: { tde: true, tme: false, tsol: false, tis: false },
+          notas: null,
+          camposEspecificos: {},
+        },
+      },
+    );
+    expect(rechazoSinConfirmar.status()).toBe(428);
+
+    await p.goto(`${puertaActuar.url}/seguridad/buscador`);
+    await expect(p.locator(".quien-mira")).toContainText("Persona Prueba09");
+    await expect(p.locator(".quien-mira")).toContainText("Persona Prueba01");
+
+    await p.getByRole("button", { name: "Nuevo registro", exact: true }).click();
+    const modal = dialogoRegistro(p);
+    await expect(modal).toBeVisible();
+    await modal.getByLabel("Tipo de registro").selectOption("18");
+    await modal.getByLabel("Asunto").fill("Prueba UAT actuar como 2026");
+    await modal.getByLabel("Fecha", { exact: true }).fill("2026-04-20");
+    await juridicaCheckbox(modal, "TdE").check();
+    await modal.getByLabel("Notas", { exact: true }).fill("Alta confirmada en modo actuar.");
+
+    const botonCrear = modal.getByRole("button", { name: "Crear registro", exact: true });
+    await expect(botonCrear).toBeDisabled();
+
+    const checkConfirmar = modal.getByRole("checkbox", {
+      name: /Confirmo que deseo guardar estos cambios actuando en nombre de/,
+    });
+    await checkConfirmar.check();
+    await expect(botonCrear).toBeEnabled();
+    await captura(p, "ES06", "-actuar-modal");
+
+    const [respuestaCrear] = await Promise.all([
+      p.waitForResponse(
+        (r) =>
+          r.request().method() === "POST" &&
+          new URL(r.url()).pathname === "/seguridad/api/registros/18",
+      ),
+      botonCrear.click(),
+    ]);
+    expect(respuestaCrear.request().headers()["x-confirmar-actuar"]).toBe("1");
+    expect(respuestaCrear.status()).toBe(201);
+
+    await expect(p).toHaveURL(/\/seguridad\/registros\/18\/\d+$/);
+    creadoActuarId = extraerIdDeUrl(p.url(), 18);
+    await expect(avisoEstado(p)).toContainText("Registro creado correctamente.");
+    await expect(
+      p.getByRole("heading", {
+        name: `#${creadoActuarId} · Prueba UAT actuar como 2026`,
+        level: 1,
+      }),
+    ).toBeVisible();
+
+    // Clean up through the UI delete flow in actuar mode (also requiring explicit confirmation).
+    await p.getByRole("button", { name: "Eliminar", exact: true }).click();
+    const modalBorrar = dialogoEliminar(p);
+    await expect(modalBorrar).toBeVisible();
+    const botonBorrar = modalBorrar.getByRole("button", {
+      name: "Eliminar definitivamente",
+      exact: true,
+    });
+    await expect(botonBorrar).toBeDisabled();
+    await modalBorrar
+      .getByRole("checkbox", {
+        name: /Confirmo que deseo eliminar este registro actuando en nombre de/,
+      })
+      .check();
+    await expect(botonBorrar).toBeEnabled();
+
+    const [respuestaBorrar] = await Promise.all([
+      p.waitForResponse(
+        (r) =>
+          r.request().method() === "DELETE" &&
+          new URL(r.url()).pathname === `/seguridad/api/registros/18/${creadoActuarId}`,
+      ),
+      botonBorrar.click(),
+    ]);
+    expect(respuestaBorrar.request().headers()["x-confirmar-actuar"]).toBe("1");
+    expect(respuestaBorrar.status()).toBe(204);
+
+    await expect(p).toHaveURL(/\/seguridad\/buscador\?tipo=18$/);
+    await expect(avisoEstado(p)).toContainText("Registro eliminado correctamente.");
+    await captura(p, "ES06");
+    creadoActuarId = undefined;
+  } finally {
+    await borrarRegistroApi(p, puertaActuar.url, 18, creadoActuarId, true);
+  }
+});
