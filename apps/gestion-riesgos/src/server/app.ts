@@ -23,6 +23,7 @@ import { registrarRutasEstadosRiesgoEscritura } from "./estados-riesgo-escritura
 import { registrarRutasFichaRiesgo } from "./ficha-riesgo.js";
 import { registrarRutasGestiones } from "./gestiones.js";
 import { crearResolverIdentidad, esDeCalidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
+import { registrarRutasMaterializaciones } from "./materializaciones-escritura.js";
 import { registrarRutasPlanesEscritura } from "./planes-escritura.js";
 import { registrarRutasProyecto } from "./proyecto.js";
 import { registrarRutasProyectosEscritura } from "./proyectos-escritura.js";
@@ -145,6 +146,7 @@ export async function buildApp(
   registrarRutasArbol(app, db);
   registrarRutasRiesgosEscritura(app, db);
   registrarRutasEstadosRiesgoEscritura(app, db);
+  registrarRutasMaterializaciones(app, db);
   registrarRutasPlanesEscritura(app, db);
   registrarRutasFichaRiesgo(app, db);
   registrarRutasBiblioteca(app, db);

@@ -59,15 +59,17 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Si accede con perfil de Calidad o Administrador, alterne entre «Mis proyectos» y «Todos los proyectos» con el selector superior.",
       "Use las etiquetas de categoría para filtrar una bandeja concreta o consulte todas las categorías con elementos pendientes.",
       "En las categorías «Riesgos aceptados por visar» y «Riesgos retirados por visar», con perfil de Calidad o Administrador, pulse «Visar…» para aprobar o rechazar directamente desde la bandeja sin abrir la ficha.",
+      "En la categoría «Riesgos materializados por decidir», con perfil de Calidad o Administrador, pulse «Decidir NC…» para abrir el diálogo unificado y registrar si la materialización requiere vincular una no conformidad existente, no requiere NC o revocar una decisión previa.",
       "Pulse «Abrir árbol» o «Abrir ficha» en cualquier fila para ir directamente a la edición o al riesgo correspondiente.",
     ],
     contenido: [
       "Con perfil Técnico, la bandeja muestra cuatro categorías en sus proyectos autorizados: ediciones que requieren propuesta de publicación, ediciones propuestas rechazadas por Calidad, riesgos aceptados rechazados y riesgos retirados rechazados.",
       "Con perfil de Calidad o Administrador, la bandeja agrupa siete categorías: ediciones preparadas para publicar, ediciones caducadas, ediciones próximas a caducar, riesgos por retipificar, riesgos aceptados por visar, riesgos retirados por visar y riesgos materializados por decidir.",
-      "Al aprobar o rechazar un visado desde el diálogo modal de la bandeja, los contadores y las vistas del proyecto se actualizan automáticamente.",
+      "Al aprobar o rechazar un visado o al guardar una decisión de no conformidad desde los diálogos modales de la bandeja, los contadores y las vistas del proyecto se actualizan automáticamente.",
     ],
     revisado: {
-      "src/web/TareasPendientes.tsx": "c6cc37b033cc",
+      "src/web/TareasPendientes.tsx": "0afb8c771f3b",
+      "src/web/DecisionNcModal.tsx": "3437c808f6e4",
     },
   },
   {
@@ -278,17 +280,21 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Use la barra de apartados superior para desplazarse entre identificación y valoración, planes y acciones, aceptación y retirada, anexos e histórico de estados.",
       "En la edición activa y con permisos de edición, pulse «Editar riesgo» para modificar definición, valoración o mitigación en las tres pestañas y confirme con «Guardar cambios del riesgo».",
       "En «2. Planes de mitigación y contingencia», filtre por tipo (Todos, PM o PC) y utilice las acciones para dar de alta, editar o eliminar planes y sus acciones.",
-      "En «3. Aceptación, retirada y materializaciones», utilice los paneles interactivos para proponer o cancelar la aceptación o retirada del riesgo y, con perfil de Calidad o Administrador, aprobar, rechazar o deshacer el visado.",
+      "En «3. Aceptación, retirada y materializaciones», utilice los paneles interactivos para proponer o cancelar la aceptación o retirada del riesgo, materializarlo (asociando su plan de contingencia), editar la materialización vigente o volver a habilitarlo.",
+      "Con perfil de Calidad o Administrador, apruebe, rechace o deshaga visados de aceptación y retirada, o pulse «Decidir NC…» sobre una materialización registrada para indicar que no requiere no conformidad, vincular una no conformidad existente o revocar la decisión.",
     ],
     contenido: [
       "Al cambiar un riesgo marcado con el código R-PR-30 a otro código de la biblioteca, queda registrada automáticamente la fecha de retipificación y se bloquea la descripción al texto del catálogo.",
       "Solo se pueden crear o editar planes de mitigación y contingencia cuando la ficha del riesgo tiene cumplimentados todos sus datos obligatorios. El estado de cada plan se recalcula automáticamente a partir de las fechas de sus acciones (SinAcciones, Definido, Planificado, Activo o Finalizado) y las acciones con fecha fin prevista vencida sin fecha fin real se señalan para replanificación.",
       "La aceptación y la retirada requieren justificación y fecha válida no futura. Si Calidad rechaza una aceptación, deberá modificar la justificación antes de reenviarla. Al aprobar Calidad una retirada, se cierran automáticamente todas las acciones abiertas de PM y PC del riesgo; deshacer posteriormente esa aprobación devuelve el riesgo a RetiradoSinVisar sin reabrir acciones ya cerradas.",
-      "Cada alta, modificación, cambio de estado o eliminación actualiza la fecha y persona de último cambio y recalcula la fecha máxima de próxima publicación de la gestión.",
+      "Al materializar un riesgo se registra su fecha (no futura) y, si procede, el plan de contingencia asociado (preseleccionado automáticamente cuando el riesgo dispone de un único plan). Solo es editable la materialización vigente; al volver a habilitar el riesgo se recalcula su estado y queda registrado el evento de habilitación alternando en el historial cronológico. La creación directa de una nueva no conformidad desde Gestión de Riesgos no está disponible en esta fase.",
+      "Cada alta, modificación, cambio de estado, materialización o eliminación actualiza la fecha y persona de último cambio y recalcula la fecha máxima de próxima publicación de la gestión.",
     ],
     revisado: {
-      "src/web/FichaRiesgo.tsx": "e83d4c14b989",
+      "src/web/FichaRiesgo.tsx": "513515ac53ef",
       "src/web/EstadosRiesgoPanel.tsx": "be00612247c9",
+      "src/web/MaterializacionesPanel.tsx": "7bde8d2dea60",
+      "src/web/DecisionNcModal.tsx": "3437c808f6e4",
       "src/web/PlanesEditor.tsx": "197bcecba86b",
     },
   },
@@ -458,6 +464,12 @@ export const NOVEDADES_GESTION_RIESGOS: readonly NovedadAyuda[] = [
     titulo: "Ciclo de vida de ediciones: metadatos, última publicación, reapertura y borrado",
     resumen:
       "Desde el nodo de edición del árbol ya es posible editar los datos de la edición activa, indicar si es la última publicación (reservado al perfil Técnico), reabrir la última edición publicada y eliminar ediciones activas posteriores a la primera con confirmación (Calidad y Administración).",
+  },
+  {
+    fecha: "2026-12",
+    titulo: "Materializaciones de riesgos y modal unificado de decisión de no conformidad",
+    resumen:
+      "Ya es posible materializar riesgos en la edición activa con preselección automática del plan de contingencia, editar la materialización vigente, volver a habilitar riesgos materializados con historial cronológico alternante y, para Calidad y Administración, emitir, vincular o revocar decisiones de no conformidad desde la ficha del riesgo o la bandeja de Tareas pendientes.",
   },
   {
     fecha: "2026-12",

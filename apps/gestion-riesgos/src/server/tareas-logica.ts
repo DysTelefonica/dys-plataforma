@@ -64,6 +64,7 @@ export type FilaMaterializacionTarea = {
   idRiesgo: number;
   codigoRiesgo: string;
   fechaMaterializacion: string | null;
+  esMaterializacion?: boolean;
   estado: string | null;
   idNc: number | null;
   paraNc: string | null;
@@ -489,6 +490,7 @@ export function construirBandejaCalidad(entrada: {
   const materializacionesPorDecidir: ElementoTarea[] = [...entrada.materializaciones]
     .filter(
       (m) =>
+        m.esMaterializacion !== false &&
         m.fechaCierreProyecto == null &&
         m.fechaPublicacion == null &&
         m.idNc == null &&

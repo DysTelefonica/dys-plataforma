@@ -43,6 +43,17 @@ import {
   type UltimoProyecto,
   ultimoProyectoSchema,
 } from "../shared/gestiones";
+import {
+  type DecisionNcContextoResponse,
+  type DecisionNcMutadaResponse,
+  decisionNcContextoResponseSchema,
+  decisionNcMutadaResponseSchema,
+  type EditarMaterializacionBody,
+  type GuardarDecisionNcBody,
+  type MaterializacionMutadaResponse,
+  type MaterializarRiesgoBody,
+  materializacionMutadaResponseSchema,
+} from "../shared/materializaciones";
 import { type Me, meSchema } from "../shared/me";
 import {
   type AccionEliminadaResponse,
@@ -601,3 +612,67 @@ export const eliminarItemBiblioteca = (
   idRiesgoTipo: number,
 ): Promise<BibliotecaEliminadoRespuesta> =>
   enviar(`/api/biblioteca/${idRiesgoTipo}`, "DELETE", bibliotecaEliminadoRespuestaSchema);
+
+// Phase 4 Slice 4B: Risk Materializations & Unified Calidad NC Decision Modal (CAP-9)
+export const materializarRiesgo = (
+  idProyecto: number,
+  idRiesgo: number,
+  cuerpo: MaterializarRiesgoBody,
+): Promise<MaterializacionMutadaResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/riesgos/${idRiesgo}/materializaciones`,
+    "POST",
+    materializacionMutadaResponseSchema,
+    cuerpo,
+  );
+
+export const editarMaterializacionRiesgo = (
+  idProyecto: number,
+  idRiesgo: number,
+  idMat: number,
+  cuerpo: EditarMaterializacionBody,
+): Promise<MaterializacionMutadaResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/riesgos/${idRiesgo}/materializaciones/${idMat}`,
+    "PATCH",
+    materializacionMutadaResponseSchema,
+    cuerpo,
+  );
+
+export const quitarMaterializacionRiesgo = (
+  idProyecto: number,
+  idRiesgo: number,
+): Promise<MaterializacionMutadaResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/riesgos/${idRiesgo}/materializaciones/quitar`,
+    "POST",
+    materializacionMutadaResponseSchema,
+    {},
+  );
+
+export const fetchDecisionNcContexto = (
+  idProyecto: number,
+  idRiesgo: number,
+  idMat?: number | null,
+  signal?: AbortSignal,
+): Promise<DecisionNcContextoResponse> => {
+  const qs = idMat != null ? `?idMat=${idMat}` : "";
+  return pedir(
+    `/api/gestiones/${idProyecto}/riesgos/${idRiesgo}/materializaciones/decision${qs}`,
+    decisionNcContextoResponseSchema,
+    signal,
+  );
+};
+
+export const guardarDecisionNc = (
+  idProyecto: number,
+  idRiesgo: number,
+  idMat: number,
+  cuerpo: GuardarDecisionNcBody,
+): Promise<DecisionNcMutadaResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/riesgos/${idRiesgo}/materializaciones/${idMat}/decision`,
+    "PUT",
+    decisionNcMutadaResponseSchema,
+    cuerpo,
+  );
