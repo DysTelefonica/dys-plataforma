@@ -34,7 +34,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     revisado: {
       "src/web/Inicio.tsx": "236a6475c311",
       "src/web/Menu.tsx": "0539821db685",
-      "src/web/Cabecera.tsx": "42d812d5975c",
+      "src/web/Cabecera.tsx": "8efa2a083488",
     },
   },
   {

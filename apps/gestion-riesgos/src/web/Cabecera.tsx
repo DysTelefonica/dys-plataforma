@@ -73,6 +73,7 @@ export function Cabecera({ me }: { me: Me }) {
         />
       }
       avisos={SIN_AVISOS}
+      modoOscuro
       persona={{ nombre: me.nombre, detalle: ROLES[me.rol] }}
     />
   );
