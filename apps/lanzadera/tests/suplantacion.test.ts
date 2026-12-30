@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { loadDatabaseUrl } from "../src/server/config.js";
 import { createDb, type Database } from "../src/server/db.js";
 import { type ClavesPase, cargarClaves, crearClaves } from "../src/server/pase-claves.js";
+import { ipDe } from "../src/server/suplantacion.js";
 import { NINGUN_PERMISO } from "../src/shared/permisos.js";
 import {
   abrirAplicacion,
@@ -694,6 +695,12 @@ describe("auditoría de cada petición", () => {
     const { headers } = await martaVeComoLucia();
     await app.inject({ method: "GET", url: "/api/me", headers, remoteAddress: "10.1.2.3" });
     expect((await filas()).auditoria.at(-1)?.ip).toBe("10.1.2.3");
+  });
+
+  it("si la conexión ya no tiene dirección, la auditoría anota «desconocida» en vez de fallar", async () => {
+    expect(ipDe({ ip: undefined } as unknown as { ip: string })).toBe("desconocida");
+    expect(ipDe({ ip: "   " })).toBe("desconocida");
+    expect(ipDe({ ip: " 10.1.2.3 " })).toBe("10.1.2.3");
   });
 
   it("las peticiones anteriores o posteriores a la suplantación no se auditan", async () => {

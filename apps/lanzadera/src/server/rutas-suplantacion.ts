@@ -20,6 +20,7 @@ import {
   consultaSuplantaciones,
   type FilaSuplantacion,
   finalizar,
+  ipDe,
   modoDe,
   requerirAdmin,
   rutaDe,
@@ -149,7 +150,7 @@ export function registrarSuplantacion(
             suplantacion_id: id,
             metodo: request.method,
             ruta: rutaDe(request),
-            ip: request.ip,
+            ip: ipDe(request),
             resultado: 201,
             detalle: { modo: "ver", evento: "inicio", motivo, minutos },
           })
