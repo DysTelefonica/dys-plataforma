@@ -50,6 +50,12 @@ const TABLERO = {
   nombre: "Desarrollo",
   base: "/desarrollo/",
 };
+const EXPEDIENTES = {
+  clave: "expedientes",
+  aud: "expedientes",
+  nombre: "Expedientes",
+  base: "/expedientes/",
+};
 const PERSONAS = { clave: "personas", aud: null, nombre: "Personas", base: "/" };
 const PERMISOS = { clave: "permisos", aud: null, nombre: "Permisos", base: "/" };
 const TAREAS_LEER = "tablero.tareas:leer";
@@ -168,15 +174,15 @@ describe("TOKENS_VERSION_MINIMA", () => {
 });
 
 describe("la lista de aplicaciones que admiten tokens", () => {
-  it("la del código incluye tablero, Personas y Permisos, y es una lista válida", () => {
-    expect(APLICACIONES_CON_TOKEN).toEqual([TABLERO, PERSONAS, PERMISOS]);
+  it("la del código incluye tablero, Expedientes, Personas y Permisos, y es una lista válida", () => {
+    expect(APLICACIONES_CON_TOKEN).toEqual([TABLERO, EXPEDIENTES, PERSONAS, PERMISOS]);
     expect(validarAplicacionesConToken(APLICACIONES_CON_TOKEN)).toBe(APLICACIONES_CON_TOKEN);
   });
 
   it("una lista mal escrita impide arrancar", async () => {
     const mala: Record<string, Partial<typeof TABLERO>> = {
       "una clave que no está en el catálogo": { clave: "nada" },
-      "una clave no disponible todavía": { clave: "expedientes", aud: "expedientes" },
+      "una clave no disponible todavía": { clave: "nc", aud: "nc" },
       "un pase de una aplicación desconocida": { aud: "inventada" },
       "una base que no es un camino": { base: "https://ejemplo.invalid/desarrollo/" },
       "una base sin barra final": { base: "/desarrollo" },
@@ -762,10 +768,53 @@ describe("U5: el pase de un token", () => {
     const { valor } = await deLucia();
     await app.close();
     await abrir({ aplicacionesConToken: undefined }, false);
-    const res = await pase(valor, "expedientes");
+    const res = await pase(valor, "nc");
     expect(res.statusCode).toBe(401);
     expect(res.headers["x-puerta-token-codigo"]).toBe("token_no_admitido");
     expect(res.headers["x-lanzadera-pase"]).toBeUndefined();
+  });
+
+  it("con la lista del código, Expedientes recibe un pase v2 solo con sus ámbitos y /api/token/yo la ofrece", async () => {
+    await app.close();
+    await abrir({ aplicacionesConToken: undefined }, false);
+    const { valor, id } = await deLucia([
+      TAREAS_LEER,
+      "expedientes.expedientes:leer",
+      "expedientes.tareas:leer",
+    ]);
+    const respYo = await yo(valor);
+    expect(respYo.statusCode, respYo.body).toBe(200);
+    expect(respYo.json().aplicaciones).toEqual([
+      { clave: "tablero", nombre: "Desarrollo", base: "/desarrollo/" },
+      { clave: "expedientes", nombre: "Expedientes", base: "/expedientes/" },
+    ]);
+
+    const res = await pase(valor, "expedientes");
+    expect(res.statusCode, res.body).toBe(204);
+    expect(res.headers[CABECERA_ATENDIDO]).toBe("1");
+    const jwt = res.headers["x-lanzadera-pase"];
+    expect(typeof jwt).toBe("string");
+    const verificado = await verificar(jwt, true, "expedientes");
+    expect(verificado).toMatchObject({
+      ok: true,
+      pase: {
+        aud: "expedientes",
+        token: {
+          id,
+          nombre: "Asistente de prueba",
+          ambitos: ["expedientes.expedientes:leer", "expedientes.tareas:leer"],
+        },
+      },
+    });
+    const claims = JSON.parse(Buffer.from(String(jwt).split(".")[1] ?? "", "base64url").toString());
+    expect(claims.v).toBe(2);
+
+    // Un token sin ámbitos de Expedientes recibe token_sin_ambito al pedir pase para Expedientes.
+    const soloTablero = await deLucia([TAREAS_LEER]);
+    const sinAmbito = await pase(soloTablero.valor, "expedientes");
+    expect(sinAmbito.statusCode).toBe(401);
+    expect(sinAmbito.headers["x-puerta-token-codigo"]).toBe("token_sin_ambito");
+    expect(sinAmbito.headers["x-lanzadera-pase"]).toBeUndefined();
   });
 
   it("sin ningún ámbito en esa aplicación ahora, token_sin_ambito", async () => {

@@ -438,7 +438,11 @@ describe("S5 y S6: ámbitos", () => {
   });
 
   it.each([
-    ["otra aplicación que todavía no está disponible", ["expedientes.expedientes:leer"]],
+    ["otra aplicación que todavía no está disponible", ["nc.no-conformidades:leer"]],
+    [
+      "un nivel de Expedientes que todavía no se ofrece (solo lectura)",
+      ["expedientes.expedientes:cambiar"],
+    ],
     ["una de Personas sin administrar", ["personas.datos:leer"]],
     ["una de Permisos sin administrar", ["permisos.aplicaciones:cambiar"]],
     ["una aplicación que no existe", ["otra.cosa:leer"]],
@@ -459,8 +463,34 @@ describe("S5 y S6: ámbitos", () => {
     expect((await cuenta(LUCIA)).fallos_login).toBe(0);
   });
 
+  it("una persona con acceso a Expedientes puede crear ámbitos de solo lectura; sin acceso, se rechaza", async () => {
+    const exp = await creado(lucia, LUCIA, {
+      ambitos: [
+        "expedientes.expedientes:leer",
+        "expedientes.suministradores:leer",
+        "expedientes.documentos:leer",
+        "expedientes.tareas:leer",
+      ],
+    });
+    expect(exp.ambitos).toEqual([
+      "expedientes.expedientes:leer",
+      "expedientes.suministradores:leer",
+      "expedientes.documentos:leer",
+      "expedientes.tareas:leer",
+    ]);
+
+    // Quitamos Expedientes a Jorge (manteniendo acceso a otra app como Condor) y ya no puede pedir expedientes.*.
+    await conBd((db) =>
+      sql`DELETE FROM lanzadera_legacy.tbusuariosaplicacionespermisos
+        WHERE lower(btrim(correousuario)) = lower(${JORGE}) AND idaplicacion = 19`.execute(db),
+    );
+    const sinAcceso = await crear(jorge, JORGE, { ambitos: ["expedientes.expedientes:leer"] });
+    expect(sinAcceso.statusCode).toBe(400);
+    expect(sinAcceso.json().campo).toBe("ambitos");
+  });
+
   it("quien administra puede crear ámbitos de Personas y Permisos, pero no los que todavía no están disponibles", async () => {
-    for (const ambito of ["expedientes.expedientes:leer", "nc.no-conformidades:leer"]) {
+    for (const ambito of ["nc.no-conformidades:leer"]) {
       expect((await crear(marta, MARTA, { ambitos: [ambito] })).statusCode).toBe(400);
     }
     expect(await filas()).toEqual([]);

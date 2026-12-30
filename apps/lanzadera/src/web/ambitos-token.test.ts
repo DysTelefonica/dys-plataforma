@@ -5,6 +5,7 @@ import {
   avisoRojo,
   describirAmbitos,
   leerTodo,
+  nivelesDeAplicacion,
   ponerAplicacion,
   ponerParte,
   resumenDe,
@@ -15,8 +16,9 @@ import {
 } from "./ambitos-token";
 
 const tablero = AMBITOS.find((a) => a.clave === "tablero");
+const expedientes = AMBITOS.find((a) => a.clave === "expedientes");
 const personas = AMBITOS.find((a) => a.clave === "personas");
-if (!tablero || !personas) throw new Error("Falta una aplicación del catálogo");
+if (!tablero || !expedientes || !personas) throw new Error("Falta una aplicación del catálogo");
 const parte = (app: typeof tablero, clave: string) => {
   const p = app.partes.find((x) => x.clave === clave);
   if (!p) throw new Error(clave);
@@ -29,6 +31,8 @@ describe("niveles de cada parte", () => {
     expect(valoresDe(parte(tablero, "tareas"))).toEqual([0, 1, 2]);
     expect(valoresDe(parte(tablero, "aprobar"))).toEqual([0, 2]);
     expect(valoresDe(parte(tablero, "informes"))).toEqual([0, 1]);
+    expect(nivelesDeAplicacion(tablero).map((n) => n.valor)).toEqual([0, 1, 2]);
+    expect(nivelesDeAplicacion(expedientes).map((n) => n.valor)).toEqual([0, 1]);
   });
 });
 
@@ -104,12 +108,20 @@ describe("lo que se envía", () => {
     const elegidos = ambitosElegidos(AMBITOS, s);
     expect(
       elegidos.every(
-        (a) => a.startsWith("tablero.") || a.startsWith("personas.") || a.startsWith("permisos."),
+        (a) =>
+          a.startsWith("tablero.") ||
+          a.startsWith("expedientes.") ||
+          a.startsWith("personas.") ||
+          a.startsWith("permisos."),
       ),
     ).toBe(true);
-    expect(elegidos.some((a) => a.startsWith("expedientes.") || a.startsWith("nc."))).toBe(false);
+    expect(elegidos.some((a) => a.startsWith("nc."))).toBe(false);
     expect(valorDeAplicacion(tablero, s)).toBe(1);
+    expect(valorDeAplicacion(expedientes, s)).toBe(1);
     expect(valorDeAplicacion(personas, s)).toBe(1);
+    expect(
+      describirAmbitos(ambitosElegidos(AMBITOS, ponerAplicacion(expedientes, vacia, 1))),
+    ).toEqual(["Expedientes: leer"]);
   });
 });
 

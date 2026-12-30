@@ -306,7 +306,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Tokens.tsx": "b837b8131f91",
-      "src/web/CrearToken.tsx": "da6ce7151cb5",
+      "src/web/CrearToken.tsx": "e660e012674e",
       "src/server/tokens.ts": "80d669ece5b9",
       "src/shared/tokens.ts": "dd573d9b8230",
     },
