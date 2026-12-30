@@ -996,19 +996,7 @@ describe("POST /api/confirmaciones/:id/rechazar y bloqueo durante suplantación"
   });
 
   it("con token personal, GET /api/confirmaciones/:id solo devuelve la confirmación al mismo token que la creó y da 404 a otro token de la misma persona administradora", async () => {
-    const otroTokenRes = await app.inject({
-      method: "POST",
-      url: "/api/tokens",
-      headers: marta,
-      payload: {
-        nombre: "Otro token de lectura",
-        dias: 30,
-        ambitos: [TAREAS_LEER],
-        password: CONTRASENA,
-      },
-    });
-    expect(otroTokenRes.statusCode, otroTokenRes.body).toBe(201);
-    const otroToken = otroTokenRes.json() as { id: number; valor: string };
+    const otroToken = await crearTokenDe(marta, MARTA, "Otro token de lectura");
 
     const anterior = await datosActualesDe(marta, luciaId);
     const creada = (
