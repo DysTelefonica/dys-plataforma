@@ -733,7 +733,10 @@ export function ArbolRiesgos({ me }: { me: Me }) {
   const urlAnexosNodo =
     nodoActual.tipo === "riesgo"
       ? `/gestiones/${data.proyecto.idProyecto}/anexos?edicionId=${data.edicion.idEdicion}&riesgoId=${nodoActual.riesgo.idRiesgo}`
-      : `/gestiones/${data.proyecto.idProyecto}/anexos?edicionId=${data.edicion.idEdicion}`;
+      : nodoActual.tipo === "plan"
+        ? `/gestiones/${data.proyecto.idProyecto}/anexos?edicionId=${data.edicion.idEdicion}&ambito=plan`
+        : `/gestiones/${data.proyecto.idProyecto}/anexos?edicionId=${data.edicion.idEdicion}`;
+  const urlPublicacion = `/gestiones/${data.proyecto.idProyecto}/publicacion?edicionId=${data.edicion.idEdicion}`;
 
   const puedeEditarEdicion =
     !publicada &&
@@ -929,9 +932,9 @@ export function ArbolRiesgos({ me }: { me: Me }) {
           <Link className="btn" to={urlPriorizacion}>
             Priorización de riesgos
           </Link>
-          <button type="button" className="btn pri" disabled title="Disponible en fase de edición">
-            Publicación · Próximamente
-          </button>
+          <Link className="btn pri" to={urlPublicacion}>
+            Publicación
+          </Link>
         </div>
       </section>
 
@@ -1209,7 +1212,10 @@ export function ArbolRiesgos({ me }: { me: Me }) {
                       Editar edición
                     </button>
                   )}
-                  <Link className="btn pri" to={urlPriorizacion}>
+                  <Link className="btn pri" to={urlPublicacion}>
+                    Publicación
+                  </Link>
+                  <Link className="btn" to={urlPriorizacion}>
                     Priorización de riesgos
                   </Link>
                   {puedeEditarEdicion && (

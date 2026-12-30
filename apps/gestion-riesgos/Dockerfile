@@ -10,6 +10,7 @@ WORKDIR /app
 # required by pnpm to resolve the frozen lockfile.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/gestion-riesgos/package.json apps/gestion-riesgos/
+COPY paquetes/almacen-ficheros/package.json paquetes/almacen-ficheros/
 COPY paquetes/excel/package.json paquetes/excel/
 COPY paquetes/registro/package.json paquetes/registro/
 COPY paquetes/identidad/package.json paquetes/identidad/
@@ -18,6 +19,7 @@ COPY paquetes/pruebas-pg/package.json paquetes/pruebas-pg/
 
 FROM base AS build
 RUN pnpm install --frozen-lockfile --filter gestion-riesgos-web...
+COPY paquetes/almacen-ficheros paquetes/almacen-ficheros
 COPY paquetes/excel paquetes/excel
 COPY paquetes/registro paquetes/registro
 COPY paquetes/identidad paquetes/identidad
@@ -42,6 +44,8 @@ COPY --from=prod-deps /app/apps/gestion-riesgos/node_modules ./node_modules
 # Node reads "type": "module" to load dist/.
 COPY apps/gestion-riesgos/package.json ./
 # Workspace symlinks (node_modules/@dys/*) point to /app/paquetes/<pkg>.
+COPY --from=build /app/paquetes/almacen-ficheros/package.json /app/paquetes/almacen-ficheros/package.json
+COPY --from=build /app/paquetes/almacen-ficheros/dist /app/paquetes/almacen-ficheros/dist
 COPY --from=build /app/paquetes/registro/package.json /app/paquetes/registro/package.json
 COPY --from=build /app/paquetes/registro/dist /app/paquetes/registro/dist
 # @dys/excel (exceljs) and @dys/identidad (jose, zod) have their own runtime dependencies.

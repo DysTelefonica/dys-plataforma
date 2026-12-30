@@ -4,6 +4,7 @@ import fase2Proyectos from "./datos/casos-fase2-proyectos.json" with { type: "js
 import fase2bEdiciones from "./datos/casos-fase2b-ediciones.json" with { type: "json" };
 import fase4a from "./datos/casos-fase4a.json" with { type: "json" };
 import fase4b from "./datos/casos-fase4b.json" with { type: "json" };
+import fase5a from "./datos/casos-fase5a.json" with { type: "json" };
 import fichaBiblioteca from "./datos/casos-ficha-biblioteca.json" with { type: "json" };
 import planesPriorizacion from "./datos/casos-planes-priorizacion.json" with { type: "json" };
 import proyecto from "./datos/casos-proyecto.json" with { type: "json" };
@@ -22,4 +23,5 @@ export const CASOS = [
   ...planesPriorizacion,
   ...fase4a,
   ...fase4b,
+  ...fase5a,
 ];

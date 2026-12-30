@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import type { PuertoAlmacenAnexos } from "@dys/almacen-ficheros";
 import { esApi, exigirMismoOrigen, registrarAcceso } from "@dys/identidad";
 import {
   createFastifyLogger,
@@ -13,6 +14,8 @@ import Fastify, { type FastifyInstance, type FastifyRequest, LogController } fro
 import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { type Me, SUPLANTACION } from "../shared/me.js";
+import { crearCarpetaAnexos, registrarParserMultipart } from "./almacen-anexos.js";
+import { registrarRutasAnexosEscritura } from "./anexos-escritura.js";
 import { registrarRutasArbol } from "./arbol.js";
 import { registrarRutasBiblioteca } from "./biblioteca.js";
 import type { Config } from "./config.js";
@@ -27,6 +30,7 @@ import { registrarRutasMaterializaciones } from "./materializaciones-escritura.j
 import { registrarRutasPlanesEscritura } from "./planes-escritura.js";
 import { registrarRutasProyecto } from "./proyecto.js";
 import { registrarRutasProyectosEscritura } from "./proyectos-escritura.js";
+import { registrarRutasPublicacion } from "./publicacion-escritura.js";
 import { registrarRutasRiesgosEscritura } from "./riesgos-escritura.js";
 import { registrarRutasTareas } from "./tareas.js";
 
@@ -43,11 +47,13 @@ export type AppOptions = {
   webRoot?: string;
   /** Database pool for queries and impersonation audit; closed on app shutdown. */
   db?: Kysely<Database>;
+  /** Optional annex storage port override (defaults to `config.raizAnexos` via filesystem adapter). */
+  almacenAnexos?: PuertoAlmacenAnexos;
 };
 
 export async function buildApp(
   config: Config,
-  { logger, webRoot, db }: AppOptions,
+  { logger, webRoot, db, almacenAnexos }: AppOptions,
 ): Promise<FastifyInstance> {
   const suplantando = new WeakSet<FastifyRequest>();
   // Impersonation is enabled only when an audit database is wired in.
@@ -121,6 +127,13 @@ export async function buildApp(
   });
   app.addHook("onRequest", exigirMismoOrigen);
 
+  const carpetaAnexos = crearCarpetaAnexos({
+    raiz: config.raizAnexos,
+    almacen: almacenAnexos,
+    maxBytes: config.maxBytesAnexos,
+  });
+  registrarParserMultipart(app, config.maxBytesAnexos);
+
   app.get(
     RUTA_SALUD,
     async (): Promise<Health> => ({
@@ -148,7 +161,9 @@ export async function buildApp(
   registrarRutasEstadosRiesgoEscritura(app, db);
   registrarRutasMaterializaciones(app, db);
   registrarRutasPlanesEscritura(app, db);
-  registrarRutasFichaRiesgo(app, db);
+  registrarRutasFichaRiesgo(app, db, carpetaAnexos !== undefined);
+  registrarRutasAnexosEscritura(app, db, carpetaAnexos);
+  registrarRutasPublicacion(app, db, carpetaAnexos);
   registrarRutasBiblioteca(app, db);
   registrarRutasProyecto(app, db);
   registrarRutasProyectosEscritura(app, db);

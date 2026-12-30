@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { limpiarTemporales } from "@dys/almacen-ficheros";
 import { createLogger, prepararCierre } from "@dys/registro";
 import { buildApp } from "./app.js";
 import { loadConfig } from "./config.js";
@@ -45,6 +46,12 @@ try {
     outcome: "success",
     details: { port: config.port },
   });
+  if (config.raizAnexos) {
+    const temporales = await limpiarTemporales(config.raizAnexos);
+    if (temporales.borrados > 0 || temporales.fallidos > 0) {
+      logger.info("almacen.temporales", "Stale temporary files cleaned", { details: temporales });
+    }
+  }
 } catch (err) {
   logger.fatal("service.start", "Failed to start server", err, { details: { port: config.port } });
   process.exit(1);

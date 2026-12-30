@@ -181,6 +181,9 @@ importers:
 
   apps/gestion-riesgos:
     dependencies:
+      '@dys/almacen-ficheros':
+        specifier: workspace:*
+        version: link:../../paquetes/almacen-ficheros
       '@dys/excel':
         specifier: workspace:*
         version: link:../../paquetes/excel

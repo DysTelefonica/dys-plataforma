@@ -502,6 +502,7 @@ async function cargarAnexosGestion(
   identidad: Identidad,
   idProyecto: number,
   filtros: { edicionId?: number; riesgoId?: number; ambito: z.infer<typeof ambitoAnexoSchema> },
+  almacenDisponible: boolean,
 ): Promise<
   | { estado: 200; datos: AnexosRespuesta }
   | { estado: 403; error: string }
@@ -513,19 +514,23 @@ async function cargarAnexosGestion(
 
   const ediciones = await db
     .selectFrom("gestion_riesgos_legacy.tbproyectosediciones")
-    .select(["idedicion", "edicion"])
+    .select(["idedicion", "edicion", "fechapublicacion"])
     .where("idproyecto", "=", idProyecto)
+    .orderBy("edicion", "desc")
+    .orderBy("idedicion", "desc")
     .execute();
 
   const edicionPorId = new Map(ediciones.map((e) => [e.idedicion, e.edicion]));
   const idsEdiciones = ediciones.map((e) => e.idedicion);
+  const ultimaEdicion = ediciones[0] ?? null;
 
   const riesgos =
     idsEdiciones.length > 0
       ? await db
           .selectFrom("gestion_riesgos_legacy.tbriesgos")
-          .select(["idriesgo", "codigoriesgo", "idedicion"])
+          .select(["idriesgo", "codigoriesgo", "descripcion", "idedicion"])
           .where("idedicion", "in", idsEdiciones)
+          .orderBy("codigoriesgo", "asc")
           .execute()
       : [];
 
@@ -549,11 +554,73 @@ async function cargarAnexosGestion(
     consulta = consulta.where("idriesgo", "=", filtros.riesgoId);
   }
 
-  const filas = await consulta.orderBy("fechaanexo", "desc").orderBy("idanexo", "desc").execute();
+  const riesgosEdicionActivaRows = ultimaEdicion
+    ? riesgos.filter((r) => r.idedicion === ultimaEdicion.idedicion)
+    : [];
+  const idsRiesgosActivos = riesgosEdicionActivaRows.map((r) => r.idriesgo);
+
+  const [filas, accionesPmRows, accionesPcRows] = await Promise.all([
+    consulta.orderBy("fechaanexo", "desc").orderBy("idanexo", "desc").execute(),
+    idsRiesgosActivos.length > 0
+      ? db
+          .selectFrom("gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle as d")
+          .innerJoin(
+            "gestion_riesgos_legacy.tbriesgosplanmitigacionppal as p",
+            "p.idmitigacion",
+            "d.idmitigacion",
+          )
+          .select(["p.idriesgo", "d.idaccionmitigacion as idAccion", "d.codaccion", "d.accion"])
+          .where("p.idriesgo", "in", idsRiesgosActivos)
+          .orderBy("d.codaccion", "asc")
+          .execute()
+      : Promise.resolve([]),
+    idsRiesgosActivos.length > 0
+      ? db
+          .selectFrom("gestion_riesgos_legacy.tbriesgosplancontingenciadetalle as d")
+          .innerJoin(
+            "gestion_riesgos_legacy.tbriesgosplancontingenciappal as p",
+            "p.idcontingencia",
+            "d.idcontingencia",
+          )
+          .select(["p.idriesgo", "d.idaccioncontingencia as idAccion", "d.codaccion", "d.accion"])
+          .where("p.idriesgo", "in", idsRiesgosActivos)
+          .orderBy("d.codaccion", "asc")
+          .execute()
+      : Promise.resolve([]),
+  ]);
+
+  const accionesPorRiesgo = new Map<
+    number,
+    { tipo: "PM" | "PC"; idAccion: number; codigo: string; descripcion: string }[]
+  >();
+  for (const a of accionesPmRows) {
+    const lista = accionesPorRiesgo.get(a.idriesgo) ?? [];
+    lista.push({
+      tipo: "PM",
+      idAccion: a.idAccion,
+      codigo: a.codaccion?.trim() || `AM-${a.idAccion}`,
+      descripcion: a.accion?.trim() || "",
+    });
+    accionesPorRiesgo.set(a.idriesgo, lista);
+  }
+  for (const a of accionesPcRows) {
+    const lista = accionesPorRiesgo.get(a.idriesgo) ?? [];
+    lista.push({
+      tipo: "PC",
+      idAccion: a.idAccion,
+      codigo: a.codaccion?.trim() || `AC-${a.idAccion}`,
+      descripcion: a.accion?.trim() || "",
+    });
+    accionesPorRiesgo.set(a.idriesgo, lista);
+  }
 
   const mapeados = filas.map((a) => mapearAnexo(a, edicionPorId, codigoRiesgoPorId));
   const filtrados =
     filtros.ambito === "todos" ? mapeados : mapeados.filter((a) => a.ambito === filtros.ambito);
+
+  const proyectoCerrado = proyecto.fechacierre != null;
+  const esActiva =
+    ultimaEdicion != null && ultimaEdicion.fechapublicacion == null && !proyectoCerrado;
 
   return {
     estado: 200,
@@ -566,6 +633,22 @@ async function cargarAnexosGestion(
       },
       total: filtrados.length,
       anexos: filtrados,
+      edicionActiva: ultimaEdicion
+        ? {
+            idEdicion: ultimaEdicion.idedicion,
+            edicion: ultimaEdicion.edicion,
+            publicada: ultimaEdicion.fechapublicacion != null,
+          }
+        : null,
+      proyectoCerrado,
+      puedeEditar: esActiva && !identidad.suplantacion,
+      almacenDisponible,
+      riesgosEdicionActiva: riesgosEdicionActivaRows.map((r) => ({
+        idRiesgo: r.idriesgo,
+        codigo: r.codigoriesgo,
+        descripcion: r.descripcion?.trim() || "",
+        acciones: accionesPorRiesgo.get(r.idriesgo) ?? [],
+      })),
     },
   };
 }
@@ -616,7 +699,11 @@ async function cargarCambiosGestion(
   };
 }
 
-export function registrarRutasFichaRiesgo(app: FastifyInstance, db?: Kysely<Database>): void {
+export function registrarRutasFichaRiesgo(
+  app: FastifyInstance,
+  db?: Kysely<Database>,
+  almacenDisponible = false,
+): void {
   app.get("/api/gestiones/:id/riesgos/:riesgoId", async (request, reply) => {
     if (!db) return reply.code(503).send({ error: SIN_BASE });
     if (!request.identidad) throw new Error("Falta la identidad");
@@ -644,7 +731,13 @@ export function registrarRutasFichaRiesgo(app: FastifyInstance, db?: Kysely<Data
     if (!params.success || !query.success) {
       return reply.code(400).send({ error: "Los filtros de consulta de anexos no son válidos." });
     }
-    const res = await cargarAnexosGestion(db, request.identidad, params.data.id, query.data);
+    const res = await cargarAnexosGestion(
+      db,
+      request.identidad,
+      params.data.id,
+      query.data,
+      almacenDisponible,
+    );
     if (res.estado !== 200) return reply.code(res.estado).send({ error: res.error });
     return res.datos;
   });

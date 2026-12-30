@@ -18,6 +18,7 @@ import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
 import { NuevaGestion } from "./NuevaGestion";
 import { PriorizacionRiesgos } from "./PriorizacionRiesgos";
+import { PublicacionGestion } from "./PublicacionGestion";
 import { SesionCaducada } from "./SesionCaducada";
 import { TareasPendientes } from "./TareasPendientes";
 import { UltimoProyecto } from "./UltimoProyecto";
@@ -86,7 +87,8 @@ export function App() {
               <Route path="/gestiones/:id/priorizacion" element={<PriorizacionRiesgos me={me} />} />
               <Route path="/gestiones/:id/riesgos/nuevo" element={<NuevoRiesgo me={me} />} />
               <Route path="/gestiones/:id/riesgos/:riesgoId" element={<FichaRiesgo me={me} />} />
-              <Route path="/gestiones/:id/anexos" element={<AnexosGestion />} />
+              <Route path="/gestiones/:id/anexos" element={<AnexosGestion me={me} />} />
+              <Route path="/gestiones/:id/publicacion" element={<PublicacionGestion me={me} />} />
               <Route path="/gestiones/:id/cambios" element={<CambiosGestion />} />
               <Route
                 path="/gestiones/:id/proyecto"
