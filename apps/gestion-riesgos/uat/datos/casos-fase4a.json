@@ -1,0 +1,34 @@
+[
+  {
+    "id": "F401",
+    "area": "Aceptación de riesgos",
+    "audiencia": "usuario",
+    "titulo": "Propuesta técnica de aceptación y visado (aprobación y rechazo) por Calidad desde la ficha del riesgo",
+    "criterio": "DADO un riesgo activo en la edición vigente, CUANDO un técnico propone su aceptación con justificación y fecha válida, y posteriormente Calidad accede a la ficha del riesgo para rechazar, aprobar o retirar la aprobación, ENTONCES la ficha actualiza en tiempo real el estado (AceptadoSinVisar, AceptadoRechazado, Aceptado), registra las fechas y refresca la vista.",
+    "ref": "src/web/FichaRiesgo.tsx, src/web/EstadosRiesgoPanel.tsx"
+  },
+  {
+    "id": "F402",
+    "area": "Visado en bandeja de tareas",
+    "audiencia": "usuario",
+    "titulo": "Visado directo de riesgos aceptados y retirados pendientes desde la bandeja de Tareas pendientes",
+    "criterio": "DADA la bandeja de tareas pendientes de Calidad con riesgos aceptados por visar y retirados por visar, CUANDO se pulsa «Visar…» en cada fila y se aprueba o rechaza desde el diálogo modal, ENTONCES se ejecuta el visado sin abandonar la bandeja, se muestra el aviso de confirmación y se actualiza el listado y los contadores de tareas.",
+    "ref": "src/web/TareasPendientes.tsx"
+  },
+  {
+    "id": "F403",
+    "area": "Retirada y reactivación de riesgos",
+    "audiencia": "usuario",
+    "titulo": "Propuesta de retirada, aprobación por Calidad cerrando acciones abiertas y reactivación del riesgo",
+    "criterio": "DADO un riesgo activo con acciones abiertas en sus planes PM y PC, CUANDO se propone su retirada con fecha y justificación, Calidad aprueba la retirada cerrando automáticamente las acciones abiertas y posteriormente se reactiva el riesgo cancelando la retirada, ENTONCES la ficha refleja cada transición de estado, el cierre de acciones y la reactivación final.",
+    "ref": "src/web/FichaRiesgo.tsx, src/web/EstadosRiesgoPanel.tsx"
+  },
+  {
+    "id": "F404",
+    "area": "Biblioteca de riesgos",
+    "audiencia": "usuario",
+    "titulo": "Alta, edición, consulta de uso y eliminación en la Biblioteca de riesgos con protección de R-PR-30",
+    "criterio": "DADA la Biblioteca de riesgos para Calidad, CUANDO se da de alta un nuevo riesgo tipo con código automático R-PR-NN, se edita su descripción, se consulta su uso en proyectos y se elimina, ENTONCES las operaciones se reflejan en el catálogo mientras el código reservado R-PR-30 mantiene deshabilitadas la edición y la eliminación.",
+    "ref": "src/web/BibliotecaRiesgos.tsx"
+  }
+]

@@ -12,6 +12,7 @@ import {
   fetchFichaRiesgo,
   fetchOpcionesRiesgo,
 } from "./api";
+import { EstadosRiesgoPanel } from "./EstadosRiesgoPanel";
 import { FormularioRiesgo, invalidarCachesRiesgo } from "./FormularioRiesgo";
 import { esRiesgoCompletoParaPlan, FormularioAccion, FormularioPlan } from "./PlanesEditor";
 
@@ -809,6 +810,22 @@ export function FichaRiesgo({ me }: { me: Me }) {
 
       <section id="aceptacion" className="sec-box" aria-labelledby="tit-aceptacion">
         <h2 id="tit-aceptacion">3. Aceptación, retirada y materializaciones</h2>
+        <EstadosRiesgoPanel
+          me={me}
+          idProyecto={proyecto.idProyecto}
+          riesgo={riesgo}
+          fechaEdicion={edicion.fechaEdicion}
+          puedeEditar={puedeEditarRiesgo}
+          estrategiasMitigacion={opciones?.estrategiasMitigacion ?? []}
+          onExito={(msg) => {
+            setErrorAccion(null);
+            setMensajeAccion(msg);
+          }}
+          onError={(msg) => {
+            setErrorAccion(msg);
+          }}
+        />
+
         <dl className="kv">
           <div className="kv-item">
             <dt>Fecha de materialización</dt>
@@ -817,43 +834,6 @@ export function FichaRiesgo({ me }: { me: Me }) {
           <div className="kv-item">
             <dt>Fecha de cierre</dt>
             <dd>{riesgo.fechaCerrado ?? "—"}</dd>
-          </div>
-          <div className="kv-item full">
-            <dt>Justificación de aceptación</dt>
-            <dd>{riesgo.justificacionAceptacion ?? "—"}</dd>
-          </div>
-          <div className="kv-item">
-            <dt>Fecha solicitud / aprobación aceptación</dt>
-            <dd>
-              {[
-                riesgo.fechaJustificacionAceptacion &&
-                  `Solicitud: ${riesgo.fechaJustificacionAceptacion}`,
-                riesgo.fechaAprobacionAceptacion && `Aprobada: ${riesgo.fechaAprobacionAceptacion}`,
-                riesgo.fechaRechazoAceptacion && `Rechazada: ${riesgo.fechaRechazoAceptacion}`,
-              ]
-                .filter(Boolean)
-                .join(" · ") || "—"}
-            </dd>
-          </div>
-          <div className="kv-item">
-            <dt>Fecha retirada</dt>
-            <dd>{riesgo.fechaRetirado ?? "—"}</dd>
-          </div>
-          <div className="kv-item full">
-            <dt>Justificación de retirada</dt>
-            <dd>{riesgo.justificacionRetiro ?? "—"}</dd>
-          </div>
-          <div className="kv-item full">
-            <dt>Visado de retirada por Calidad</dt>
-            <dd>
-              {[
-                riesgo.fechaJustificacionRetiro && `Solicitud: ${riesgo.fechaJustificacionRetiro}`,
-                riesgo.fechaAprobacionRetiro && `Aprobada: ${riesgo.fechaAprobacionRetiro}`,
-                riesgo.fechaRechazoRetiro && `Rechazada: ${riesgo.fechaRechazoRetiro}`,
-              ]
-                .filter(Boolean)
-                .join(" · ") || "—"}
-            </dd>
           </div>
         </dl>
 

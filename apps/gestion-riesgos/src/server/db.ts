@@ -170,6 +170,9 @@ export type Database = {
     riesgopendienteretipificacion: string | null;
     fechariesgopararetipificar: Date | null;
     fechariesgoretipificado: Date | null;
+    diassinrespuestacalidadaceptacion: string | null;
+    diassinrespuestacalidadretiro: string | null;
+    diassinrespuestacalidadretipificacion: string | null;
     origen: string | null;
     hayerrorenriesgo: string | null;
     idriesgoprincipal: number | null;
@@ -256,7 +259,7 @@ export type Database = {
     idaccioncontingencia: number | null;
   };
   "gestion_riesgos_legacy.tbbibliotecariesgos": {
-    idriesgotipo: number;
+    idriesgotipo: Generated<number>;
     codigo: string | null;
     tipo: string | null;
     descripcion: string | null;

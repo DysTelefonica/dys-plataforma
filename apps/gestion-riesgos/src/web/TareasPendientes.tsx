@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { Me } from "../shared/me";
@@ -7,8 +7,22 @@ import {
   alcanceTareasSchema,
   type CategoriaTarea,
   type ClaveCategoriaTarea,
+  type ElementoTarea,
 } from "../shared/tareas";
-import { ErrorApi, fetchTareas } from "./api";
+import { ErrorApi, fetchTareas, visarAceptacionRiesgo, visarRetiradaRiesgo } from "./api";
+
+type TareaVisadoActiva = {
+  tipo: "aceptacion" | "retirada";
+  elemento: ElementoTarea;
+};
+
+function fechaHoyIso(): string {
+  const ahora = new Date();
+  const y = ahora.getFullYear();
+  const m = String(ahora.getMonth() + 1).padStart(2, "0");
+  const d = String(ahora.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
 
 function textoPendientes(total: number): string {
   return total === 1 ? "1 tarea pendiente" : `${total} tareas pendientes`;
@@ -17,10 +31,21 @@ function textoPendientes(total: number): string {
 function SeccionCategoria({
   categoria,
   mostrarResponsable,
+  puedeVisar,
+  onAbrirVisado,
 }: {
   categoria: CategoriaTarea;
   mostrarResponsable: boolean;
+  puedeVisar: boolean;
+  onAbrirVisado: (tarea: TareaVisadoActiva) => void;
 }) {
+  const tipoVisado: "aceptacion" | "retirada" | null =
+    categoria.clave === "RIESGOSACEPTADOSPORVISAR"
+      ? "aceptacion"
+      : categoria.clave === "RIESGOSRETIRADOSPORVISAR"
+        ? "retirada"
+        : null;
+
   return (
     <section
       className="sec-box tarea-bloque"
@@ -87,9 +112,20 @@ function SeccionCategoria({
                   </td>
                   <td>{el.detalle ?? "—"}</td>
                   <td>
-                    <Link className="btn tarea-accion" to={el.rutaDestino}>
-                      {el.tipoDestino === "ficha" ? "Abrir ficha" : "Abrir árbol"}
-                    </Link>
+                    <div className="acciones-celda">
+                      {puedeVisar && tipoVisado && el.idRiesgo != null && (
+                        <button
+                          type="button"
+                          className="btn pri tarea-accion"
+                          onClick={() => onAbrirVisado({ tipo: tipoVisado, elemento: el })}
+                        >
+                          Visar…
+                        </button>
+                      )}
+                      <Link className="btn tarea-accion" to={el.rutaDestino}>
+                        {el.tipoDestino === "ficha" ? "Abrir ficha" : "Abrir árbol"}
+                      </Link>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -102,7 +138,9 @@ function SeccionCategoria({
 }
 
 export function TareasPendientes({ me }: { me: Me }) {
+  const queryClient = useQueryClient();
   const esCalidadOAdmin = me.rol === "calidad" || me.rol === "administrador";
+  const puedeVisarEnBandeja = esCalidadOAdmin && !me.suplantacion;
   const alcanceDefecto: AlcanceTareas = me.rol === "administrador" ? "todas" : "mias";
   const [params, setParams] = useSearchParams();
   const alcanceParsed = alcanceTareasSchema.safeParse(params.get("alcance"));
@@ -110,10 +148,67 @@ export function TareasPendientes({ me }: { me: Me }) {
     esCalidadOAdmin && alcanceParsed.success ? alcanceParsed.data : alcanceDefecto;
 
   const [categoriaActiva, setCategoriaActiva] = useState<ClaveCategoriaTarea | "todas">("todas");
+  const [tareaVisado, setTareaVisado] = useState<TareaVisadoActiva | null>(null);
+  const [fechaVisado, setFechaVisado] = useState(fechaHoyIso);
+  const [mensajeVisado, setMensajeVisado] = useState<string | null>(null);
+  const [errorVisado, setErrorVisado] = useState<string | null>(null);
+
+  const hoy = fechaHoyIso();
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["tareas", me.rol, esCalidadOAdmin ? alcance : "mias"],
     queryFn: ({ signal }) => fetchTareas(esCalidadOAdmin ? alcance : undefined, signal),
+  });
+
+  const mutacionVisar = useMutation({
+    mutationFn: (entrada: { tarea: TareaVisadoActiva; accion: "aprobar" | "rechazar" }) => {
+      const idRiesgo = entrada.tarea.elemento.idRiesgo;
+      if (idRiesgo == null) {
+        throw new Error("Falta el identificador del riesgo para visar.");
+      }
+      if (entrada.tarea.tipo === "aceptacion") {
+        return visarAceptacionRiesgo(entrada.tarea.elemento.idProyecto, idRiesgo, {
+          accion: entrada.accion,
+          fecha: fechaVisado,
+        });
+      }
+      return visarRetiradaRiesgo(entrada.tarea.elemento.idProyecto, idRiesgo, {
+        accion: entrada.accion,
+        fecha: fechaVisado,
+      });
+    },
+    onSuccess: (res, vars) => {
+      const el = vars.tarea.elemento;
+      const tipoTxt = vars.tarea.tipo === "aceptacion" ? "Aceptación" : "Retirada";
+      const accionTxt = vars.accion === "aprobar" ? "aprobada" : "rechazada";
+      const cerradas = res.accionesCerradas ?? 0;
+      const detalleCerradas =
+        vars.tarea.tipo === "retirada" && vars.accion === "aprobar" && cerradas > 0
+          ? ` (${cerradas} ${cerradas === 1 ? "acción cerrada" : "acciones cerradas"})`
+          : "";
+
+      setTareaVisado(null);
+      setErrorVisado(null);
+      setMensajeVisado(
+        `${tipoTxt} de ${el.codigoRiesgo ?? "riesgo"} (${el.proyecto}) ${accionTxt} correctamente.${detalleCerradas}`,
+      );
+      void queryClient.invalidateQueries({ queryKey: ["tareas"] });
+      void queryClient.invalidateQueries({ queryKey: ["tareas-resumen"] });
+      void queryClient.invalidateQueries({ queryKey: ["arbol-riesgos", el.idProyecto] });
+      void queryClient.invalidateQueries({ queryKey: ["gestiones"] });
+      if (el.idRiesgo != null) {
+        void queryClient.invalidateQueries({
+          queryKey: ["ficha-riesgo", el.idProyecto, el.idRiesgo],
+        });
+      }
+    },
+    onError: (err) => {
+      setErrorVisado(
+        err instanceof ErrorApi && err.texto
+          ? err.texto
+          : "No se ha podido registrar la decisión de visado.",
+      );
+    },
   });
 
   const cambiarAlcance = (nuevo: AlcanceTareas) => {
@@ -122,6 +217,23 @@ export function TareasPendientes({ me }: { me: Me }) {
     if (nuevo === alcanceDefecto) next.delete("alcance");
     else next.set("alcance", nuevo);
     setParams(next);
+  };
+
+  const abrirModalVisado = (tarea: TareaVisadoActiva) => {
+    setErrorVisado(null);
+    setMensajeVisado(null);
+    setFechaVisado(fechaHoyIso());
+    setTareaVisado(tarea);
+  };
+
+  const ejecutarVisado = (accion: "aprobar" | "rechazar") => {
+    if (!tareaVisado) return;
+    if (!fechaVisado || fechaVisado > hoy) {
+      setErrorVisado(`La fecha de visado no puede ser posterior a hoy (${hoy}).`);
+      return;
+    }
+    setErrorVisado(null);
+    mutacionVisar.mutate({ tarea: tareaVisado, accion });
   };
 
   const mensajeError =
@@ -167,6 +279,117 @@ export function TareasPendientes({ me }: { me: Me }) {
           </fieldset>
         )}
       </header>
+
+      {mensajeVisado && (
+        <p className="note ok" role="status">
+          {mensajeVisado}
+        </p>
+      )}
+
+      {errorVisado && !tareaVisado && (
+        <p className="note red" role="alert">
+          <b>{errorVisado}</b>
+        </p>
+      )}
+
+      {tareaVisado && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-visado-titulo"
+        >
+          <div className="modal-panel">
+            <header className="modal-head">
+              <div>
+                <h2 id="modal-visado-titulo">
+                  {tareaVisado.tipo === "aceptacion"
+                    ? "Visar aceptación de riesgo"
+                    : "Visar retirada de riesgo"}
+                </h2>
+                <p className="sub">
+                  {tareaVisado.elemento.proyecto} — {tareaVisado.elemento.nombreProyecto} · Ed.{" "}
+                  {tareaVisado.elemento.edicion} · {tareaVisado.elemento.codigoRiesgo}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn"
+                disabled={mutacionVisar.isPending}
+                onClick={() => setTareaVisado(null)}
+              >
+                Cerrar
+              </button>
+            </header>
+
+            <dl className="kv">
+              <div className="kv-item">
+                <dt>Fecha de solicitud</dt>
+                <dd>{tareaVisado.elemento.fechaReferencia ?? "—"}</dd>
+              </div>
+              <div className="kv-item">
+                <dt>Riesgo</dt>
+                <dd>{tareaVisado.elemento.codigoRiesgo ?? "—"}</dd>
+              </div>
+              <div className="kv-item full">
+                <dt>Descripción / detalle</dt>
+                <dd>{tareaVisado.elemento.detalle ?? "—"}</dd>
+              </div>
+            </dl>
+
+            {tareaVisado.tipo === "retirada" && (
+              <p className="note amb" role="status">
+                Si aprueba la retirada, se cerrarán automáticamente todas las acciones abiertas de
+                los planes de mitigación y contingencia de este riesgo con la fecha de visado.
+              </p>
+            )}
+
+            {errorVisado && (
+              <p className="note red" role="alert">
+                <b>{errorVisado}</b>
+              </p>
+            )}
+
+            <div className="campo">
+              <label htmlFor="modal-visado-fecha">Fecha de visado *</label>
+              <input
+                id="modal-visado-fecha"
+                type="date"
+                max={hoy}
+                value={fechaVisado}
+                onChange={(e) => setFechaVisado(e.target.value)}
+              />
+            </div>
+
+            <div className="form-actions">
+              <button
+                type="button"
+                className="btn pri"
+                disabled={mutacionVisar.isPending}
+                onClick={() => ejecutarVisado("aprobar")}
+              >
+                {mutacionVisar.isPending ? "Guardando…" : "Aprobar"}
+              </button>
+              <button
+                type="button"
+                className="btn dng"
+                disabled={mutacionVisar.isPending}
+                onClick={() => ejecutarVisado("rechazar")}
+              >
+                {mutacionVisar.isPending ? "Guardando…" : "Rechazar"}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                disabled={mutacionVisar.isPending}
+                onClick={() => setTareaVisado(null)}
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {isLoading ? (
         <p role="status">Cargando tareas pendientes…</p>
@@ -231,6 +454,8 @@ export function TareasPendientes({ me }: { me: Me }) {
                   key={cat.clave}
                   categoria={cat}
                   mostrarResponsable={esCalidadOAdmin && alcance === "todas"}
+                  puedeVisar={puedeVisarEnBandeja}
+                  onAbrirVisado={abrirModalVisado}
                 />
               ))}
             </div>

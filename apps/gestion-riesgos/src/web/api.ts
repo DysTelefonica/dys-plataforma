@@ -1,13 +1,29 @@
 import { type ArbolRespuesta, arbolRespuestaSchema } from "../shared/arbol";
 import {
+  type ActualizarBibliotecaBody,
   type AmbitoAnexo,
   type AnexosRespuesta,
   anexosRespuestaSchema,
+  type BibliotecaEliminadoRespuesta,
+  type BibliotecaItem,
   type BibliotecaRespuesta,
+  type BibliotecaUsoRespuesta,
+  bibliotecaEliminadoRespuestaSchema,
+  bibliotecaItemSchema,
   bibliotecaRespuestaSchema,
+  bibliotecaUsoRespuestaSchema,
   type CambiosRespuesta,
+  type CrearBibliotecaBody,
   cambiosRespuestaSchema,
 } from "../shared/biblioteca";
+import {
+  type CancelarAceptacionBody,
+  type EstadoRiesgoMutadoResponse,
+  estadoRiesgoMutadoResponseSchema,
+  type ProponerAceptacionBody,
+  type ProponerRetiradaBody,
+  type VisarEstadoBody,
+} from "../shared/estados-riesgo";
 import { type FichaRiesgoRespuesta, fichaRiesgoRespuestaSchema } from "../shared/ficha-riesgo";
 import {
   type EstadoGestion,
@@ -438,3 +454,95 @@ export const guardarPriorizacion = (
     guardarPriorizacionResponseSchema,
     cuerpo,
   );
+
+// Phase 4 Slice 4A: Acceptance & Retirement (CAP-8)
+export const proponerAceptacionRiesgo = (
+  idProyecto: number,
+  idRiesgo: number,
+  cuerpo: ProponerAceptacionBody,
+): Promise<EstadoRiesgoMutadoResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/riesgos/${idRiesgo}/aceptacion`,
+    "POST",
+    estadoRiesgoMutadoResponseSchema,
+    cuerpo,
+  );
+
+export const cancelarAceptacionRiesgo = (
+  idProyecto: number,
+  idRiesgo: number,
+  cuerpo: CancelarAceptacionBody,
+): Promise<EstadoRiesgoMutadoResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/riesgos/${idRiesgo}/aceptacion`,
+    "DELETE",
+    estadoRiesgoMutadoResponseSchema,
+    cuerpo,
+  );
+
+export const visarAceptacionRiesgo = (
+  idProyecto: number,
+  idRiesgo: number,
+  cuerpo: VisarEstadoBody,
+): Promise<EstadoRiesgoMutadoResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/riesgos/${idRiesgo}/aceptacion/visar`,
+    "POST",
+    estadoRiesgoMutadoResponseSchema,
+    cuerpo,
+  );
+
+export const proponerRetiradaRiesgo = (
+  idProyecto: number,
+  idRiesgo: number,
+  cuerpo: ProponerRetiradaBody,
+): Promise<EstadoRiesgoMutadoResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/riesgos/${idRiesgo}/retirada`,
+    "POST",
+    estadoRiesgoMutadoResponseSchema,
+    cuerpo,
+  );
+
+export const cancelarRetiradaRiesgo = (
+  idProyecto: number,
+  idRiesgo: number,
+): Promise<EstadoRiesgoMutadoResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/riesgos/${idRiesgo}/retirada`,
+    "DELETE",
+    estadoRiesgoMutadoResponseSchema,
+  );
+
+export const visarRetiradaRiesgo = (
+  idProyecto: number,
+  idRiesgo: number,
+  cuerpo: VisarEstadoBody,
+): Promise<EstadoRiesgoMutadoResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/riesgos/${idRiesgo}/retirada/visar`,
+    "POST",
+    estadoRiesgoMutadoResponseSchema,
+    cuerpo,
+  );
+
+// Phase 4 Slice 4A: Biblioteca de Riesgos CRUD (CAP-13)
+export const fetchUsoBiblioteca = (
+  idRiesgoTipo: number,
+  signal?: AbortSignal,
+): Promise<BibliotecaUsoRespuesta> =>
+  pedir(`/api/biblioteca/${idRiesgoTipo}/uso`, bibliotecaUsoRespuestaSchema, signal);
+
+export const crearItemBiblioteca = (cuerpo: CrearBibliotecaBody): Promise<BibliotecaItem> =>
+  enviar("/api/biblioteca", "POST", bibliotecaItemSchema, cuerpo);
+
+export const actualizarItemBiblioteca = (
+  idRiesgoTipo: number,
+  cuerpo: ActualizarBibliotecaBody,
+): Promise<BibliotecaItem> =>
+  enviar(`/api/biblioteca/${idRiesgoTipo}`, "PUT", bibliotecaItemSchema, cuerpo);
+
+export const eliminarItemBiblioteca = (
+  idRiesgoTipo: number,
+): Promise<BibliotecaEliminadoRespuesta> =>
+  enviar(`/api/biblioteca/${idRiesgoTipo}`, "DELETE", bibliotecaEliminadoRespuestaSchema);
