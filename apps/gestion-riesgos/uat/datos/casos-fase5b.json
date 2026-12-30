@@ -1,0 +1,26 @@
+[
+  {
+    "id": "F505",
+    "area": "Ejecución de publicación (Calidad)",
+    "audiencia": "usuario",
+    "titulo": "Publicación definitiva de una edición con propuesta pendiente y creación de la edición siguiente",
+    "criterio": "DADA una edición activa con propuesta técnica pendiente y publicable en /gestiones/1/publicacion, CUANDO Calidad pulsa «Ejecutar publicación» enviando la marca de última edición cargada, ENTONCES la edición se publica, se muestra el mensaje de confirmación con la edición siguiente creada y el botón desaparece al recargar.",
+    "ref": "src/web/PublicacionGestion.tsx"
+  },
+  {
+    "id": "F506",
+    "area": "Guardias de publicación (Calidad)",
+    "audiencia": "usuario",
+    "titulo": "Rechazo de publicación por cambio de marca de última edición o por edición no publicable",
+    "criterio": "DADA una edición activa con propuesta pendiente en /gestiones/1/publicacion, CUANDO Calidad intenta publicar y el servidor rechaza por marca de última edición cambiada o por edición no publicable, ENTONCES se muestra el mensaje literal recibido, se listan los bloqueos y se abre el informe de publicabilidad sin escribir cambios.",
+    "ref": "src/web/PublicacionGestion.tsx"
+  },
+  {
+    "id": "F507",
+    "area": "Puerta de publicación en la interfaz",
+    "audiencia": "usuario",
+    "titulo": "El botón de ejecución de publicación solo aparece con propuesta técnica pendiente y perfil de Calidad",
+    "criterio": "DADA una edición activa sin propuesta técnica pendiente o un usuario con perfil Técnico en /gestiones/1/publicacion, CUANDO se consulta el panel de publicación, ENTONCES el botón «Ejecutar publicación» no está disponible; con propuesta pendiente y perfil de Calidad sí aparece.",
+    "ref": "src/web/PublicacionGestion.tsx"
+  }
+]

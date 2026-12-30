@@ -31,6 +31,7 @@ import { registrarRutasPlanesEscritura } from "./planes-escritura.js";
 import { registrarRutasProyecto } from "./proyecto.js";
 import { registrarRutasProyectosEscritura } from "./proyectos-escritura.js";
 import { registrarRutasPublicacion } from "./publicacion-escritura.js";
+import { registrarRutasPublicacionPublicar } from "./publicacion-publicar-rutas.js";
 import { registrarRutasRiesgosEscritura } from "./riesgos-escritura.js";
 import { registrarRutasTareas } from "./tareas.js";
 
@@ -164,6 +165,7 @@ export async function buildApp(
   registrarRutasFichaRiesgo(app, db, carpetaAnexos !== undefined);
   registrarRutasAnexosEscritura(app, db, carpetaAnexos);
   registrarRutasPublicacion(app, db, carpetaAnexos);
+  registrarRutasPublicacionPublicar(app, db, carpetaAnexos);
   registrarRutasBiblioteca(app, db);
   registrarRutasProyecto(app, db);
   registrarRutasProyectosEscritura(app, db);
