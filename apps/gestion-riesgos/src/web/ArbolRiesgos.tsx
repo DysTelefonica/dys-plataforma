@@ -17,10 +17,13 @@ import type {
   RiesgoArbol,
 } from "../shared/arbol";
 import type { Me } from "../shared/me";
+import { type TipoPlanRuta, tipoPlanARuta } from "../shared/planes-escritura";
 import {
   actualizarEdicion,
   ErrorApi,
+  eliminarAccionPlan,
   eliminarEdicion,
+  eliminarPlan,
   eliminarRiesgo,
   fetchArbol,
   fetchOpcionesRiesgo,
@@ -29,6 +32,7 @@ import {
   urlExportarArbol,
 } from "./api";
 import { invalidarCachesRiesgo } from "./FormularioRiesgo";
+import { esRiesgoCompletoParaPlan, FormularioAccion, FormularioPlan } from "./PlanesEditor";
 
 type Nodo =
   | { id: string; tipo: "edicion"; edicion: EdicionDetalle; children: Nodo[] }
@@ -185,6 +189,18 @@ function IconoPublicabilidad({ incompleto }: { incompleto: boolean }) {
   );
 }
 
+type EditorArbol =
+  | { modo: "crear-plan"; idRiesgo: number; tipo: TipoPlanRuta }
+  | { modo: "editar-plan"; idRiesgo: number; plan: PlanArbol }
+  | { modo: "crear-accion"; idRiesgo: number; plan: PlanArbol; fechaMaterializado: string | null }
+  | {
+      modo: "editar-accion";
+      idRiesgo: number;
+      plan: PlanArbol;
+      accion: AccionArbol;
+      fechaMaterializado: string | null;
+    };
+
 export function ArbolRiesgos({ me }: { me: Me }) {
   const { id } = useParams();
   const location = useLocation();
@@ -200,6 +216,16 @@ export function ArbolRiesgos({ me }: { me: Me }) {
   const [mensajeArbol, setMensajeArbol] = useState<string | null>(estadoNav?.mensaje ?? null);
   const [errorArbol, setErrorArbol] = useState<string | null>(null);
   const [riesgoPendienteEliminar, setRiesgoPendienteEliminar] = useState<RiesgoArbol | null>(null);
+  const [planPendienteEliminar, setPlanPendienteEliminar] = useState<{
+    idRiesgo: number;
+    plan: PlanArbol;
+  } | null>(null);
+  const [accionPendienteEliminar, setAccionPendienteEliminar] = useState<{
+    idRiesgo: number;
+    plan: PlanArbol;
+    accion: AccionArbol;
+  } | null>(null);
+  const [editorArbol, setEditorArbol] = useState<EditorArbol | null>(null);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["arbol-riesgos", idProyecto, edicionSolicitada ?? null, edicionIdSolicitada ?? null],
@@ -229,6 +255,64 @@ export function ArbolRiesgos({ me }: { me: Me }) {
         err instanceof ErrorApi && err.texto
           ? err.texto
           : "No se ha podido eliminar el riesgo seleccionado.",
+      );
+    },
+  });
+
+  const mutacionEliminarPlan = useMutation({
+    mutationFn: ({ idRiesgo, plan }: { idRiesgo: number; plan: PlanArbol }) =>
+      eliminarPlan(idProyecto, idRiesgo, tipoPlanARuta(plan.tipo), plan.idPlan),
+    onSuccess: (_res, { idRiesgo, plan }) => {
+      setPlanPendienteEliminar(null);
+      setEditorArbol(null);
+      setErrorArbol(null);
+      setMensajeArbol(`Plan ${plan.codigo} eliminado correctamente.`);
+      nodoObjetivoPendienteRef.current = `R|${idRiesgo}`;
+      invalidarCachesRiesgo(queryClient, idProyecto, idRiesgo);
+    },
+    onError: (err) => {
+      setPlanPendienteEliminar(null);
+      setErrorArbol(
+        err instanceof ErrorApi && err.texto
+          ? err.texto
+          : "No se ha podido eliminar el plan seleccionado.",
+      );
+    },
+  });
+
+  const mutacionEliminarAccion = useMutation({
+    mutationFn: ({
+      idRiesgo,
+      plan,
+      accion,
+    }: {
+      idRiesgo: number;
+      plan: PlanArbol;
+      accion: AccionArbol;
+    }) =>
+      eliminarAccionPlan(
+        idProyecto,
+        idRiesgo,
+        tipoPlanARuta(plan.tipo),
+        plan.idPlan,
+        accion.idAccion,
+      ),
+    onSuccess: (res, { idRiesgo, plan, accion }) => {
+      setAccionPendienteEliminar(null);
+      setEditorArbol(null);
+      setErrorArbol(null);
+      setMensajeArbol(
+        `Acción ${accion.codigo} eliminada correctamente (estado del plan: ${res.estadoPlan}).`,
+      );
+      nodoObjetivoPendienteRef.current = plan.id;
+      invalidarCachesRiesgo(queryClient, idProyecto, idRiesgo);
+    },
+    onError: (err) => {
+      setAccionPendienteEliminar(null);
+      setErrorArbol(
+        err instanceof ErrorApi && err.texto
+          ? err.texto
+          : "No se ha podido eliminar la acción seleccionada.",
       );
     },
   });
@@ -372,25 +456,8 @@ export function ArbolRiesgos({ me }: { me: Me }) {
     },
   });
 
-  // Initialize open nodes and selection whenever the loaded edition changes.
-  useEffect(() => {
-    if (!data) return;
-    const edId = data.edicion.id;
-    const primerRiesgo = data.riesgos.find((r) => !r.retirado) ?? data.riesgos[0];
-    const iniciales = new Set<string>([edId]);
-    if (primerRiesgo) {
-      iniciales.add(primerRiesgo.id);
-      for (const p of primerRiesgo.planes) iniciales.add(p.id);
-    }
-    setAbiertos(iniciales);
-    if (mantenerNodoEdicionRef.current) {
-      setSeleccionadoId(edId);
-      mantenerNodoEdicionRef.current = false;
-    } else {
-      setSeleccionadoId(primerRiesgo?.id ?? edId);
-    }
-    if (data.edicion.publicada) setSoloIncompletos(false);
-  }, [data]);
+  const ultimaEdicionInicializadaRef = useRef<string | null>(null);
+  const nodoObjetivoPendienteRef = useRef<string | null>(null);
 
   const raiz = useMemo(
     () => (data ? construirRaiz(data, mostrarRetirados) : null),
@@ -408,6 +475,66 @@ export function ArbolRiesgos({ me }: { me: Me }) {
     }
     return Array.from(base).sort((a, b) => a.localeCompare(b, "es"));
   }, [data?.firmantes, data?.edicion.elaborado, data?.edicion.revisado, data?.edicion.aprobado]);
+
+  // Initialize open nodes and selection when loading a different edition, or preserve selection across refetches.
+  useEffect(() => {
+    if (!data || !raiz) return;
+    const edId = data.edicion.id;
+    if (data.edicion.publicada) setSoloIncompletos(false);
+
+    if (ultimaEdicionInicializadaRef.current !== edId) {
+      ultimaEdicionInicializadaRef.current = edId;
+      nodoObjetivoPendienteRef.current = null;
+      const mantenerEdicion = mantenerNodoEdicionRef.current;
+      mantenerNodoEdicionRef.current = false;
+      const primerRiesgo = data.riesgos.find((r) => !r.retirado) ?? data.riesgos[0];
+      const iniciales = new Set<string>([edId]);
+      if (primerRiesgo) {
+        iniciales.add(primerRiesgo.id);
+        for (const p of primerRiesgo.planes) iniciales.add(p.id);
+      }
+      setAbiertos(iniciales);
+      setSeleccionadoId(mantenerEdicion ? edId : (primerRiesgo?.id ?? edId));
+      setEditorArbol(null);
+      setPlanPendienteEliminar(null);
+      setAccionPendienteEliminar(null);
+      setRiesgoPendienteEliminar(null);
+      return;
+    }
+
+    if (mantenerNodoEdicionRef.current) {
+      mantenerNodoEdicionRef.current = false;
+      setSeleccionadoId(edId);
+      return;
+    }
+
+    const objetivo = nodoObjetivoPendienteRef.current;
+    if (objetivo) {
+      const hallado = buscarConRuta(raiz, objetivo);
+      if (hallado) {
+        nodoObjetivoPendienteRef.current = null;
+        setAbiertos((prev) => {
+          const next = new Set(prev);
+          for (const ancestro of hallado.ruta) next.add(ancestro.id);
+          return next;
+        });
+        setSeleccionadoId(hallado.nodo.id);
+        return;
+      }
+    }
+
+    if (seleccionadoId && !buscarConRuta(raiz, seleccionadoId)) {
+      setSeleccionadoId(edId);
+    }
+  }, [data, raiz, seleccionadoId]);
+
+  const seleccionarNodo = (nuevoId: string) => {
+    setSeleccionadoId(nuevoId);
+    setEditorArbol(null);
+    setPlanPendienteEliminar(null);
+    setAccionPendienteEliminar(null);
+    setRiesgoPendienteEliminar(null);
+  };
 
   const publicada = data?.edicion.publicada ?? false;
   const filtroIncompletos = publicada ? false : soloIncompletos;
@@ -456,14 +583,14 @@ export function ArbolRiesgos({ me }: { me: Me }) {
       e.preventDefault();
       const sig = filas[idx + 1]?.dataset.id;
       if (sig) {
-        setSeleccionadoId(sig);
+        seleccionarNodo(sig);
         enfocar(sig);
       }
     } else if (e.key === "ArrowUp" && idx > 0) {
       e.preventDefault();
       const ant = filas[idx - 1]?.dataset.id;
       if (ant) {
-        setSeleccionadoId(ant);
+        seleccionarNodo(ant);
         enfocar(ant);
       }
     } else if (e.key === "ArrowRight") {
@@ -619,6 +746,21 @@ export function ArbolRiesgos({ me }: { me: Me }) {
     nodoActual.tipo === "riesgo" &&
     Boolean(opciones?.riesgosEliminablesIds.includes(nodoActual.riesgo.idRiesgo));
 
+  const fechaBaseProyecto =
+    opciones?.fechaBaseProyecto ??
+    data.ediciones
+      .map((e) => e.fechaEdicion)
+      .filter((f): f is string => Boolean(f))
+      .sort()[0] ??
+    data.edicion.fechaEdicion;
+
+  const nodoRiesgoPadre = rutaActual.find((n) => n.tipo === "riesgo");
+  const riesgoPadre = nodoRiesgoPadre?.tipo === "riesgo" ? nodoRiesgoPadre.riesgo : null;
+  const nodoPlanPadre = rutaActual.find((n) => n.tipo === "plan");
+  const planPadre = nodoPlanPadre?.tipo === "plan" ? nodoPlanPadre.plan : null;
+  const responsablesAutorizados = opciones?.responsablesAutorizados ?? [];
+  const urlPriorizacion = `/gestiones/${data.proyecto.idProyecto}/priorizacion?edicion=${data.edicion.edicion}`;
+
   const renderNodo = (nodo: Nodo) => {
     if (!coincideFiltro(nodo, busqueda, mostrarRetirados, filtroIncompletos, publicada)) {
       return null;
@@ -683,7 +825,7 @@ export function ArbolRiesgos({ me }: { me: Me }) {
             if (target.closest("[data-toggle]") && tieneHijos) {
               alternarAbierto(nodo.id);
             } else {
-              setSeleccionadoId(nodo.id);
+              seleccionarNodo(nodo.id);
             }
           }}
         >
@@ -784,9 +926,9 @@ export function ArbolRiesgos({ me }: { me: Me }) {
               Datos del proyecto
             </Link>
           )}
-          <button type="button" className="btn" disabled title="Disponible en fase de edición">
-            Priorización · Próximamente
-          </button>
+          <Link className="btn" to={urlPriorizacion}>
+            Priorización de riesgos
+          </Link>
           <button type="button" className="btn pri" disabled title="Disponible en fase de edición">
             Publicación · Próximamente
           </button>
@@ -956,6 +1098,75 @@ export function ArbolRiesgos({ me }: { me: Me }) {
             </div>
           )}
 
+          {planPendienteEliminar && (
+            <div
+              className="confirm-box"
+              role="alertdialog"
+              aria-label="Confirmar eliminación de plan"
+            >
+              <p>
+                <b>
+                  ¿Desea eliminar el plan {planPendienteEliminar.plan.codigo} («
+                  {planPendienteEliminar.plan.disparador || "Sin descripción"}»)?
+                </b>{" "}
+                Se eliminarán también todas sus acciones (
+                {planPendienteEliminar.plan.acciones.length}) y anexos vinculados. Esta acción no se
+                puede deshacer.
+              </p>
+              <div className="form-actions">
+                <button
+                  type="button"
+                  className="btn dng"
+                  disabled={mutacionEliminarPlan.isPending}
+                  onClick={() => mutacionEliminarPlan.mutate(planPendienteEliminar)}
+                >
+                  {mutacionEliminarPlan.isPending ? "Eliminando…" : "Confirmar eliminación"}
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setPlanPendienteEliminar(null)}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
+
+          {accionPendienteEliminar && (
+            <div
+              className="confirm-box"
+              role="alertdialog"
+              aria-label="Confirmar eliminación de acción"
+            >
+              <p>
+                <b>
+                  ¿Desea eliminar la acción {accionPendienteEliminar.accion.codigo} («
+                  {accionPendienteEliminar.accion.descripcion || "Sin descripción"}»)?
+                </b>{" "}
+                Se recalculará automáticamente el estado del plan padre. Esta acción no se puede
+                deshacer.
+              </p>
+              <div className="form-actions">
+                <button
+                  type="button"
+                  className="btn dng"
+                  disabled={mutacionEliminarAccion.isPending}
+                  onClick={() => mutacionEliminarAccion.mutate(accionPendienteEliminar)}
+                >
+                  {mutacionEliminarAccion.isPending ? "Eliminando…" : "Confirmar eliminación"}
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setAccionPendienteEliminar(null)}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
+
           {nodoActual.tipo === "edicion" && (
             <>
               <div className="det-head">
@@ -998,15 +1209,16 @@ export function ArbolRiesgos({ me }: { me: Me }) {
                       Editar edición
                     </button>
                   )}
-                  {puedeEditarMetadatos && (
-                    <button
-                      type="button"
+                  <Link className="btn pri" to={urlPriorizacion}>
+                    Priorización de riesgos
+                  </Link>
+                  {puedeEditarEdicion && (
+                    <Link
                       className="btn"
-                      disabled
-                      title="El alta de riesgos desde la edición estará disponible en la siguiente fase"
+                      to={`/gestiones/${data.proyecto.idProyecto}/riesgos/nuevo`}
                     >
-                      Nuevo riesgo · Próximamente
-                    </button>
+                      Nuevo riesgo
+                    </Link>
                   )}
                   {puedeEditarMetadatos && (
                     <button
@@ -1443,6 +1655,44 @@ export function ArbolRiesgos({ me }: { me: Me }) {
                   >
                     Abrir ficha completa
                   </Link>
+                  {puedeEditarEdicion && (
+                    <>
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={!esRiesgoCompletoParaPlan(nodoActual.riesgo)}
+                        onClick={() => {
+                          setMensajeArbol(null);
+                          setErrorArbol(null);
+                          setRiesgoPendienteEliminar(null);
+                          setEditorArbol({
+                            modo: "crear-plan",
+                            idRiesgo: nodoActual.riesgo.idRiesgo,
+                            tipo: "mitigacion",
+                          });
+                        }}
+                      >
+                        Nuevo plan de mitigación
+                      </button>
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={!esRiesgoCompletoParaPlan(nodoActual.riesgo)}
+                        onClick={() => {
+                          setMensajeArbol(null);
+                          setErrorArbol(null);
+                          setRiesgoPendienteEliminar(null);
+                          setEditorArbol({
+                            modo: "crear-plan",
+                            idRiesgo: nodoActual.riesgo.idRiesgo,
+                            tipo: "contingencia",
+                          });
+                        }}
+                      >
+                        Nuevo plan de contingencia
+                      </button>
+                    </>
+                  )}
                   {puedeEliminarSeleccionado && (
                     <button
                       type="button"
@@ -1450,6 +1700,7 @@ export function ArbolRiesgos({ me }: { me: Me }) {
                       onClick={() => {
                         setMensajeArbol(null);
                         setErrorArbol(null);
+                        setEditorArbol(null);
                         setRiesgoPendienteEliminar(nodoActual.riesgo);
                       }}
                     >
@@ -1458,6 +1709,32 @@ export function ArbolRiesgos({ me }: { me: Me }) {
                   )}
                 </div>
               </div>
+
+              {puedeEditarEdicion && !esRiesgoCompletoParaPlan(nodoActual.riesgo) && (
+                <p className="note amb" role="status">
+                  Complete antes todos los datos obligatorios de identificación y valoración del
+                  riesgo en su ficha completa para poder dar de alta planes de mitigación o
+                  contingencia.
+                </p>
+              )}
+
+              {editorArbol?.modo === "crear-plan" &&
+                editorArbol.idRiesgo === nodoActual.riesgo.idRiesgo && (
+                  <FormularioPlan
+                    key={`crear-plan-${nodoActual.riesgo.idRiesgo}-${editorArbol.tipo}`}
+                    idProyecto={data.proyecto.idProyecto}
+                    idRiesgo={nodoActual.riesgo.idRiesgo}
+                    tipo={editorArbol.tipo}
+                    onGuardado={(res) => {
+                      const prefijo = res.tipo === "mitigacion" ? "PM" : "PC";
+                      setEditorArbol(null);
+                      setErrorArbol(null);
+                      setMensajeArbol(`Plan ${res.codigo} creado correctamente.`);
+                      nodoObjetivoPendienteRef.current = `${prefijo}|${res.idPlan}`;
+                    }}
+                    onCancelar={() => setEditorArbol(null)}
+                  />
+                )}
 
               {incActual && nodoActual.riesgo.motivoIncompleto && (
                 <div className="alert-box err" role="status">
@@ -1567,7 +1844,100 @@ export function ArbolRiesgos({ me }: { me: Me }) {
                     </span>
                   </div>
                 </div>
+                {puedeEditarEdicion && riesgoPadre && (
+                  <div className="page-actions">
+                    <button
+                      type="button"
+                      className="btn pri"
+                      onClick={() => {
+                        setMensajeArbol(null);
+                        setErrorArbol(null);
+                        setPlanPendienteEliminar(null);
+                        setEditorArbol({
+                          modo: "crear-accion",
+                          idRiesgo: riesgoPadre.idRiesgo,
+                          plan: nodoActual.plan,
+                          fechaMaterializado: riesgoPadre.fechaMaterializado ?? null,
+                        });
+                      }}
+                    >
+                      Nueva acción
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => {
+                        setMensajeArbol(null);
+                        setErrorArbol(null);
+                        setPlanPendienteEliminar(null);
+                        setEditorArbol({
+                          modo: "editar-plan",
+                          idRiesgo: riesgoPadre.idRiesgo,
+                          plan: nodoActual.plan,
+                        });
+                      }}
+                    >
+                      Editar plan
+                    </button>
+                    <button
+                      type="button"
+                      className="btn dng-outline"
+                      onClick={() => {
+                        setMensajeArbol(null);
+                        setErrorArbol(null);
+                        setEditorArbol(null);
+                        setPlanPendienteEliminar({
+                          idRiesgo: riesgoPadre.idRiesgo,
+                          plan: nodoActual.plan,
+                        });
+                      }}
+                    >
+                      Eliminar plan
+                    </button>
+                  </div>
+                )}
               </div>
+
+              {editorArbol?.modo === "editar-plan" &&
+                editorArbol.plan.id === nodoActual.plan.id && (
+                  <FormularioPlan
+                    key={`editar-plan-${nodoActual.plan.id}`}
+                    idProyecto={data.proyecto.idProyecto}
+                    idRiesgo={editorArbol.idRiesgo}
+                    tipo={tipoPlanARuta(nodoActual.plan.tipo)}
+                    planExistente={nodoActual.plan}
+                    onGuardado={(res) => {
+                      setEditorArbol(null);
+                      setErrorArbol(null);
+                      setMensajeArbol(`Plan ${res.codigo} actualizado correctamente.`);
+                    }}
+                    onCancelar={() => setEditorArbol(null)}
+                  />
+                )}
+
+              {editorArbol?.modo === "crear-accion" &&
+                editorArbol.plan.id === nodoActual.plan.id && (
+                  <FormularioAccion
+                    key={`crear-accion-${nodoActual.plan.id}`}
+                    idProyecto={data.proyecto.idProyecto}
+                    idRiesgo={editorArbol.idRiesgo}
+                    idPlan={nodoActual.plan.idPlan}
+                    tipo={tipoPlanARuta(nodoActual.plan.tipo)}
+                    responsablesAutorizados={responsablesAutorizados}
+                    fechaBaseProyecto={fechaBaseProyecto}
+                    fechaMaterializado={editorArbol.fechaMaterializado}
+                    onGuardado={(res) => {
+                      const prefijo = res.tipo === "mitigacion" ? "PMA" : "PCA";
+                      setEditorArbol(null);
+                      setErrorArbol(null);
+                      setMensajeArbol(
+                        `Acción ${res.codigo} añadida correctamente (estado del plan: ${res.estadoPlan}).`,
+                      );
+                      nodoObjetivoPendienteRef.current = `${prefijo}|${res.idAccion}`;
+                    }}
+                    onCancelar={() => setEditorArbol(null)}
+                  />
+                )}
 
               {incActual && nodoActual.plan.motivoIncompleto && (
                 <div className="alert-box err" role="status">
@@ -1618,14 +1988,75 @@ export function ArbolRiesgos({ me }: { me: Me }) {
                     <span className="gr-badge ok">Sin bloqueos de publicación</span>
                     {nodoActual.accion.vencida ? (
                       <span className="gr-badge warn">
-                        Fecha prevista superada · Seguimiento en Tareas
+                        Necesita replanificación · Fecha prevista superada
                       </span>
                     ) : (
                       <span className="gr-badge neu">{nodoActual.accion.estado ?? "En plazo"}</span>
                     )}
                   </div>
                 </div>
+                {puedeEditarEdicion && riesgoPadre && planPadre && (
+                  <div className="page-actions">
+                    <button
+                      type="button"
+                      className="btn pri"
+                      onClick={() => {
+                        setMensajeArbol(null);
+                        setErrorArbol(null);
+                        setAccionPendienteEliminar(null);
+                        setEditorArbol({
+                          modo: "editar-accion",
+                          idRiesgo: riesgoPadre.idRiesgo,
+                          plan: planPadre,
+                          accion: nodoActual.accion,
+                          fechaMaterializado: riesgoPadre.fechaMaterializado ?? null,
+                        });
+                      }}
+                    >
+                      Editar acción
+                    </button>
+                    <button
+                      type="button"
+                      className="btn dng-outline"
+                      onClick={() => {
+                        setMensajeArbol(null);
+                        setErrorArbol(null);
+                        setEditorArbol(null);
+                        setAccionPendienteEliminar({
+                          idRiesgo: riesgoPadre.idRiesgo,
+                          plan: planPadre,
+                          accion: nodoActual.accion,
+                        });
+                      }}
+                    >
+                      Eliminar acción
+                    </button>
+                  </div>
+                )}
               </div>
+
+              {editorArbol?.modo === "editar-accion" &&
+                editorArbol.accion.id === nodoActual.accion.id && (
+                  <FormularioAccion
+                    key={`editar-accion-${nodoActual.accion.id}`}
+                    idProyecto={data.proyecto.idProyecto}
+                    idRiesgo={editorArbol.idRiesgo}
+                    idPlan={editorArbol.plan.idPlan}
+                    tipo={tipoPlanARuta(editorArbol.plan.tipo)}
+                    responsablesAutorizados={responsablesAutorizados}
+                    fechaBaseProyecto={fechaBaseProyecto}
+                    fechaMaterializado={editorArbol.fechaMaterializado}
+                    accionExistente={nodoActual.accion}
+                    onGuardado={(res) => {
+                      setEditorArbol(null);
+                      setErrorArbol(null);
+                      setMensajeArbol(
+                        `Acción ${res.codigo} actualizada correctamente (estado del plan: ${res.estadoPlan}).`,
+                      );
+                    }}
+                    onCancelar={() => setEditorArbol(null)}
+                  />
+                )}
 
               {nodoActual.accion.vencida && (
                 <div className="alert-box info">

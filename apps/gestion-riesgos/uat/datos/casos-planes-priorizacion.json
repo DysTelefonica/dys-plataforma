@@ -1,0 +1,26 @@
+[
+  {
+    "id": "F304",
+    "area": "Planes de mitigación y contingencia",
+    "audiencia": "usuario",
+    "titulo": "Alta, edición y eliminación de planes PM y PC desde el árbol y la ficha del riesgo",
+    "criterio": "DADO un riesgo completo en la edición activa, CUANDO se crea un plan de mitigación desde el árbol, se edita su denominación y se elimina un plan de contingencia con confirmación desde la ficha, ENTONCES el árbol y la ficha reflejan los códigos automáticos PM/PC, su estado calculado y los avisos de confirmación.",
+    "ref": "src/web/ArbolRiesgos.tsx, src/web/FichaRiesgo.tsx, src/web/PlanesEditor.tsx"
+  },
+  {
+    "id": "F305",
+    "area": "Acciones de planes",
+    "audiencia": "usuario",
+    "titulo": "Alta, validación de fechas/responsables, edición y eliminación de acciones de un plan",
+    "criterio": "DADO un plan PM en la edición activa, CUANDO se intenta guardar una acción con fecha de inicio sin fecha fin prevista o con fecha fin real futura, ENTONCES el formulario bloquea el guardado con aviso claro; al informar responsable autorizado y fechas válidas, la acción se crea con código AC001, muestra aviso de replanificación si la fecha prevista está vencida y permite editar y eliminar recalculando el estado del plan.",
+    "ref": "src/web/ArbolRiesgos.tsx, src/web/PlanesEditor.tsx"
+  },
+  {
+    "id": "F306",
+    "area": "Priorización de riesgos",
+    "audiencia": "usuario",
+    "titulo": "Priorización única 1..N de riesgos activos con referencia anterior, aviso de cierre y refresco del árbol",
+    "criterio": "DADA una edición activa con riesgos activos y prioridad de edición anterior, CUANDO se abre Priorización de riesgos desde el árbol, se intenta guardar con prioridades duplicadas (rechazado), se asigna una permutación válida 1..N y se guarda, ENTONCES se muestra el aviso de modo cierre cuando corresponde, se guarda la priorización sin autorrellenar la edición anterior y al volver al árbol se refleja el nuevo orden.",
+    "ref": "src/web/PriorizacionRiesgos.tsx, src/web/ArbolRiesgos.tsx"
+  }
+]

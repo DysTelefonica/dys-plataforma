@@ -44,14 +44,14 @@ const paramsRiesgoSchema = z.object({
   riesgoId: z.coerce.number().int().positive(),
 });
 
-type ProyectoRow = Selectable<Database["gestion_riesgos_legacy.tbproyectos"]>;
-type EdicionRow = Selectable<Database["gestion_riesgos_legacy.tbproyectosediciones"]>;
+export type ProyectoRow = Selectable<Database["gestion_riesgos_legacy.tbproyectos"]>;
+export type EdicionRow = Selectable<Database["gestion_riesgos_legacy.tbproyectosediciones"]>;
 
-function primerErrorZod(error: z.ZodError): string {
+export function primerErrorZod(error: z.ZodError): string {
   return error.issues[0]?.message ?? "Los datos enviados no son válidos.";
 }
 
-function parsearFechaLocal(iso: string | null | undefined): Date | null {
+export function parsearFechaLocal(iso: string | null | undefined): Date | null {
   if (!iso?.trim()) return null;
   const d = new Date(`${iso.trim()}T00:00:00`);
   return Number.isNaN(d.getTime()) ? null : d;
@@ -86,7 +86,7 @@ function normalizarMatrizValoracion(
   return resultado;
 }
 
-type ContextoProyecto =
+export type ContextoProyecto =
   | {
       estado: 200;
       proyecto: ProyectoRow;
@@ -98,7 +98,7 @@ type ContextoProyecto =
   | { estado: 403 | 404; error: string };
 
 /** Verifies role & project authorization (Calidad/Admin or Técnico assigned via `tbexpedientesresponsables`). */
-async function cargarContextoAutorizado(
+export async function cargarContextoAutorizado(
   db: Kysely<Database>,
   identidad: Identidad,
   idProyecto: number,
@@ -173,7 +173,10 @@ async function cargarContextoAutorizado(
 }
 
 /** Resolves `usuariored` from `lanzadera_legacy.tbusuariosaplicaciones` for edition update stamping. */
-async function resolverUsuarioRed(db: Kysely<Database>, identidad: Identidad): Promise<string> {
+export async function resolverUsuarioRed(
+  db: Kysely<Database>,
+  identidad: Identidad,
+): Promise<string> {
   const idNum = Number(identidad.usuarioId);
   if (Number.isInteger(idNum) && idNum > 0) {
     const row = await db
@@ -213,7 +216,7 @@ async function listarSuministradoresEdicion(
  * Stamps `tbproyectosediciones.fechaultimocambio` + `usuarioultimocambio` and recalculates
  * `fechamaxproximapublicacion` (`GR-153`) inside an active transaction.
  */
-async function registrarActualizacionEdicionTrx(
+export async function registrarActualizacionEdicionTrx(
   trx: Kysely<Database>,
   params: {
     proyecto: ProyectoRow;
@@ -423,6 +426,12 @@ async function cargarOpcionesRiesgo(
           { valor: "Transferir", explicacion: "Trasladar el impacto a un tercero" },
         ];
 
+  const fechaBaseProyecto =
+    ediciones
+      .map((e) => fechaIso(e.fechaedicion))
+      .filter((f): f is string => Boolean(f))
+      .sort()[0] ?? null;
+
   return {
     estado: 200,
     datos: {
@@ -456,6 +465,7 @@ async function cargarOpcionesRiesgo(
       totalNoRetirados: noRetirados.length,
       priorizacionesUsadas,
       riesgosEliminablesIds,
+      fechaBaseProyecto,
     },
   };
 }

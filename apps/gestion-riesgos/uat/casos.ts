@@ -3,6 +3,7 @@ import entrada from "./datos/casos-entrada.json" with { type: "json" };
 import fase2Proyectos from "./datos/casos-fase2-proyectos.json" with { type: "json" };
 import fase2bEdiciones from "./datos/casos-fase2b-ediciones.json" with { type: "json" };
 import fichaBiblioteca from "./datos/casos-ficha-biblioteca.json" with { type: "json" };
+import planesPriorizacion from "./datos/casos-planes-priorizacion.json" with { type: "json" };
 import proyecto from "./datos/casos-proyecto.json" with { type: "json" };
 import riesgosEscritura from "./datos/casos-riesgos-escritura.json" with { type: "json" };
 import tareas from "./datos/casos-tareas.json" with { type: "json" };
@@ -16,4 +17,5 @@ export const CASOS = [
   ...fase2Proyectos,
   ...fase2bEdiciones,
   ...riesgosEscritura,
+  ...planesPriorizacion,
 ];

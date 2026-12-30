@@ -436,6 +436,7 @@ async function cargarArbol(
       contingencia: r.contingencia,
       requierePlanContingencia: esSi(r.requiereplancontingencia),
       fechaDetectado: fechaIso(r.fechadetectado),
+      fechaMaterializado: fechaIso(r.fechamaterializado),
       detectadoPor: r.detectadopor,
       entidadDetecta: r.entidaddetecta,
       origen: r.origen,

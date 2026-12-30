@@ -29,6 +29,25 @@ import {
 } from "../shared/gestiones";
 import { type Me, meSchema } from "../shared/me";
 import {
+  type AccionEliminadaResponse,
+  type AccionMutadaResponse,
+  type AccionPlanBody,
+  type ActualizarPlanBody,
+  accionEliminadaResponseSchema,
+  accionMutadaResponseSchema,
+  type CrearPlanBody,
+  type GuardarPriorizacionBody,
+  type GuardarPriorizacionResponse,
+  guardarPriorizacionResponseSchema,
+  type PlanEliminadoResponse,
+  type PlanMutadoResponse,
+  type PriorizacionRespuesta,
+  planEliminadoResponseSchema,
+  planMutadoResponseSchema,
+  priorizacionRespuestaSchema,
+  type TipoPlanRuta,
+} from "../shared/planes-escritura";
+import {
   type CambiosGlobalRespuesta,
   cambiosGlobalRespuestaSchema,
   type DatosProyectoRespuesta,
@@ -365,4 +384,112 @@ export const eliminarRiesgo = (
     `/api/gestiones/${idProyecto}/riesgos/${idRiesgo}`,
     "DELETE",
     riesgoEliminadoResponseSchema,
+  );
+
+export const crearPlan = (
+  idProyecto: number,
+  idRiesgo: number,
+  cuerpo: CrearPlanBody,
+): Promise<PlanMutadoResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/riesgos/${idRiesgo}/planes`,
+    "POST",
+    planMutadoResponseSchema,
+    cuerpo,
+  );
+
+export const actualizarPlan = (
+  idProyecto: number,
+  idRiesgo: number,
+  tipo: TipoPlanRuta,
+  idPlan: number,
+  cuerpo: ActualizarPlanBody,
+): Promise<PlanMutadoResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/riesgos/${idRiesgo}/planes/${tipo}/${idPlan}`,
+    "PUT",
+    planMutadoResponseSchema,
+    cuerpo,
+  );
+
+export const eliminarPlan = (
+  idProyecto: number,
+  idRiesgo: number,
+  tipo: TipoPlanRuta,
+  idPlan: number,
+): Promise<PlanEliminadoResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/riesgos/${idRiesgo}/planes/${tipo}/${idPlan}`,
+    "DELETE",
+    planEliminadoResponseSchema,
+  );
+
+export const crearAccionPlan = (
+  idProyecto: number,
+  idRiesgo: number,
+  tipo: TipoPlanRuta,
+  idPlan: number,
+  cuerpo: AccionPlanBody,
+): Promise<AccionMutadaResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/riesgos/${idRiesgo}/planes/${tipo}/${idPlan}/acciones`,
+    "POST",
+    accionMutadaResponseSchema,
+    cuerpo,
+  );
+
+export const actualizarAccionPlan = (
+  idProyecto: number,
+  idRiesgo: number,
+  tipo: TipoPlanRuta,
+  idPlan: number,
+  idAccion: number,
+  cuerpo: AccionPlanBody,
+): Promise<AccionMutadaResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/riesgos/${idRiesgo}/planes/${tipo}/${idPlan}/acciones/${idAccion}`,
+    "PUT",
+    accionMutadaResponseSchema,
+    cuerpo,
+  );
+
+export const eliminarAccionPlan = (
+  idProyecto: number,
+  idRiesgo: number,
+  tipo: TipoPlanRuta,
+  idPlan: number,
+  idAccion: number,
+): Promise<AccionEliminadaResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/riesgos/${idRiesgo}/planes/${tipo}/${idPlan}/acciones/${idAccion}`,
+    "DELETE",
+    accionEliminadaResponseSchema,
+  );
+
+export const fetchPriorizacion = (
+  idProyecto: number,
+  edicion?: number,
+  signal?: AbortSignal,
+  edicionId?: number,
+): Promise<PriorizacionRespuesta> => {
+  const params = new URLSearchParams();
+  if (edicionId != null) params.set("edicionId", String(edicionId));
+  else if (edicion != null) params.set("edicion", String(edicion));
+  const qs = params.toString();
+  return pedir(
+    `/api/gestiones/${idProyecto}/priorizacion${qs ? `?${qs}` : ""}`,
+    priorizacionRespuestaSchema,
+    signal,
+  );
+};
+
+export const guardarPriorizacion = (
+  idProyecto: number,
+  cuerpo: GuardarPriorizacionBody,
+): Promise<GuardarPriorizacionResponse> =>
+  enviar(
+    `/api/gestiones/${idProyecto}/priorizacion`,
+    "PUT",
+    guardarPriorizacionResponseSchema,
+    cuerpo,
   );
