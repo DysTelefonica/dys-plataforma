@@ -15,6 +15,11 @@
       "development": "./src/origen.ts",
       "default": "./dist/origen.js"
     },
+    "./ordenes": {
+      "types": "./dist/ordenes.d.ts",
+      "development": "./src/ordenes.ts",
+      "default": "./dist/ordenes.js"
+    },
     "./pase-esquema": {
       "types": "./dist/pase-esquema.d.ts",
       "development": "./src/pase-esquema.ts",
