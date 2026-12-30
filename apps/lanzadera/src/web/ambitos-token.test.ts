@@ -101,8 +101,15 @@ describe("lo que se envía", () => {
 
   it("«Leer todo» solo toca lo disponible", () => {
     const s: Seleccion = leerTodo(AMBITOS);
-    expect(ambitosElegidos(AMBITOS, s).every((a) => a.startsWith("tablero."))).toBe(true);
+    const elegidos = ambitosElegidos(AMBITOS, s);
+    expect(
+      elegidos.every(
+        (a) => a.startsWith("tablero.") || a.startsWith("personas.") || a.startsWith("permisos."),
+      ),
+    ).toBe(true);
+    expect(elegidos.some((a) => a.startsWith("expedientes.") || a.startsWith("nc."))).toBe(false);
     expect(valorDeAplicacion(tablero, s)).toBe(1);
+    expect(valorDeAplicacion(personas, s)).toBe(1);
   });
 });
 
@@ -164,8 +171,11 @@ describe("el aviso rojo", () => {
     expect(avisoRojo(todo, parcial)).toBe(true);
   });
 
-  it("ni siquiera Personas se puede dar mientras no esté disponible", () => {
-    expect(avisoRojo(AMBITOS, ponerAplicacion(personas, vacia, 2))).toBe(false);
+  it("ni siquiera Personas se puede dar cuando está apagada en el catálogo", () => {
+    const personasApagada = { ...personas, disponible: false };
+    const catalogoApagado = AMBITOS.map((a) => (a.clave === "personas" ? personasApagada : a));
+    expect(avisoRojo(catalogoApagado, ponerAplicacion(personasApagada, vacia, 2))).toBe(false);
+    expect(avisoRojo(AMBITOS, ponerAplicacion(personas, vacia, 2))).toBe(true);
   });
 });
 

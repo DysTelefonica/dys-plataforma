@@ -446,8 +446,8 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Personas.tsx": "474dbdd4c3d8",
-      "src/server/rutas-personas.ts": "7a46fee7ffad",
-      "src/server/permisos-personas.ts": "b31403ab777a",
+      "src/server/rutas-personas.ts": "ca4c1db14681",
+      "src/server/permisos-personas.ts": "24462423d7bd",
     },
   },
   {
@@ -510,7 +510,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "src/web/DialogoSalida.tsx": "0e162e5d3469",
       "src/web/FormularioMotivo.tsx": "d55eb716980a",
       "src/web/SoloLectura.tsx": "a496373bf5fd",
-      "src/server/rutas-suplantacion.ts": "5b1a3efc9b80",
+      "src/server/rutas-suplantacion.ts": "162a7f64d685",
     },
   },
   {
@@ -539,7 +539,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Historial.tsx": "5626b31cd617",
-      "src/server/rutas-suplantacion.ts": "5b1a3efc9b80",
+      "src/server/rutas-suplantacion.ts": "162a7f64d685",
     },
   },
   {

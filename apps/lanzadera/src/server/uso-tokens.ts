@@ -1,3 +1,4 @@
+import { RUTA_ORDENES } from "@dys/identidad/ordenes";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { ambitosDe } from "../shared/ambitos.js";
 import { PREFIJO_DYS } from "../shared/tokens.js";
@@ -8,8 +9,29 @@ import { COOKIE, RENOVACION_MS } from "./sesiones.js";
 import { RUTA_PASE } from "./suplantacion.js";
 import { catalogoDe, huellaDe, retirarTokensDeDesactivada } from "./tokens.js";
 
-/** Lo único que un token abre en la Lanzadera, además de la pregunta de la puerta por el pase. */
+/** La ruta de identificación de un token personal en la Lanzadera. */
 export const RUTA_YO = "/api/token/yo";
+
+/**
+ * Las rutas públicas de la Lanzadera que admiten un token personal (método + patrón de Fastify; HEAD sigue a GET).
+ * Además, la pregunta interna de la puerta (`GET RUTA_PASE`) se admite por separado en el hook. Cualquier otra ruta
+ * (en especial confirmaciones de aprobación/rechazo, enlaces de acceso, tokens, suplantación, autenticación,
+ * contraseña y avisos) se rechaza antes de llegar al manejador con `403 token_no_admitido`.
+ */
+export const RUTAS_TOKEN_LANZADERA: ReadonlySet<string> = new Set([
+  `GET ${RUTA_YO}`,
+  `GET ${RUTA_ORDENES}`,
+  "GET /api/confirmaciones/:id",
+  "GET /api/personas",
+  "GET /api/admin/alta/opciones",
+  "GET /api/admin/personas/:id/ficha",
+  "GET /api/admin/personas/:id/datos",
+  "GET /api/admin/personas/:id/permisos",
+  "POST /api/admin/personas",
+  "PUT /api/admin/personas/:id/datos",
+  "PUT /api/admin/personas/:id/permisos/:idAplicacion",
+  "DELETE /api/admin/personas/:id/permisos/:idAplicacion",
+]);
 
 /**
  * Los errores de un token: cada uno con su estado y su mensaje. La puerta dice lo mismo con los mismos textos
@@ -148,10 +170,45 @@ export function responderError(
  *
  * - Un token con forma mala, o junto a la cookie de sesión, se rechaza: nunca se elige una de las dos credenciales ni
  *   se sigue como si no estuviera.
- * - Un token solo abre `RUTA_YO` y la pregunta de la puerta por el pase. Cualquier otra ruta, también la que se añada
+ * - Un token solo abre las rutas declaradas en `RUTAS_TOKEN_LANZADERA`. Cualquier otra ruta, también la que se añada
  *   mañana, lo rechaza aquí, sin mirar si existe: la respuesta no dice nada de él.
  * - Sin personas en `TOKENS_PERSONAS` todo token da el mismo error que uno desconocido.
  */
+/**
+ * Comprueba el token personal de la petición y exige administración global (y, si se indica, los ámbitos requeridos).
+ * Si `anotar` no es `false`, anota el uso del token tras superar las comprobaciones. En caso de rechazo responde con el
+ * error de token correspondiente y devuelve `null`.
+ */
+export async function requerirTokenAdmin(
+  uso: UsoTokens | undefined,
+  request: FastifyRequest,
+  reply: FastifyReply,
+  opciones?: {
+    comprobarAmbitos?: (ambitos: readonly string[]) => boolean;
+    anotar?: boolean;
+  },
+): Promise<Comprobado | null> {
+  if (!uso || request.tokenValor == null) {
+    await responderError(request, reply, { codigo: "token_no_admitido" });
+    return null;
+  }
+  const token = await uso.comprobar(request.tokenValor, request.ip);
+  if (!token.ok) {
+    await responderError(request, reply, token);
+    return null;
+  }
+  if (!token.ficha.esAdministrador) {
+    await responderError(request, reply, { codigo: "token_sin_ambito", id: token.id });
+    return null;
+  }
+  if (opciones?.comprobarAmbitos && !opciones.comprobarAmbitos(token.ambitos)) {
+    await responderError(request, reply, { codigo: "token_sin_ambito", id: token.id });
+    return null;
+  }
+  if (opciones?.anotar !== false) await uso.anotarUso(request, token);
+  return token;
+}
+
 export function crearUsoTokens(
   app: FastifyInstance,
   { db, ahora }: Pick<AuthDeps, "db" | "ahora">,
@@ -181,7 +238,11 @@ export function crearUsoTokens(
       if (ruta === undefined) return;
       return responderError(request, reply, { codigo: "token_desconocido" });
     }
-    if (ruta !== RUTA_YO && ruta !== RUTA_PASE) {
+    const metodo = request.method === "HEAD" ? "GET" : request.method;
+    const permitida =
+      (metodo === "GET" && ruta === RUTA_PASE) ||
+      (ruta !== undefined && RUTAS_TOKEN_LANZADERA.has(`${metodo} ${ruta}`));
+    if (!permitida) {
       return responderError(request, reply, { codigo: "token_no_admitido" });
     }
     request.tokenValor = credencial.valor;

@@ -144,7 +144,7 @@ export function registrarPase(
     if (!token.ok) return responderError(request, reply, token);
     const rechazo = (codigo: "token_no_admitido" | "token_sin_ambito") =>
       responderError(request, reply, { codigo, id: token.id });
-    const aplicacion = uso.aplicaciones.find((a) => a.aud === aud);
+    const aplicacion = uso.aplicaciones.find((a) => a.aud !== null && a.aud === aud);
     if (!aplicacion) return rechazo("token_no_admitido");
     const ambitos = token.ambitos.filter((a) => a.startsWith(`${aplicacion.clave}.`));
     if (ambitos.length === 0) return rechazo("token_sin_ambito");

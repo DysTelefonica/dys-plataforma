@@ -162,30 +162,41 @@ map $http_cookie $con_sesion {
   "~lanzadera_sid" 1;
 }
 
-# Lo único que un token abre en la propia Lanzadera. Va con «~» y anclas: en un «map» el literal no distingue mayúsculas.
-map $ruta $es_yo {
+# Las únicas rutas de la propia Lanzadera que admite un token personal (método y ruta exactos, sin descodificar).
+# Va con «~» y anclas porque en un «map» el literal no distingue mayúsculas.
+map "$request_method $ruta" $ruta_token_lanzadera {
   default 0;
-  "~^/api/token/yo$" 1;
+  "~^(GET|HEAD) /api/token/yo$" 1;
+  "~^(GET|HEAD) /api/ordenes$" 1;
+  "~^(GET|HEAD) /api/confirmaciones/[0-9]+$" 1;
+  "~^(GET|HEAD) /api/personas$" 1;
+  "~^(GET|HEAD) /api/admin/alta/opciones$" 1;
+  "~^(GET|HEAD) /api/admin/personas/[0-9]+/ficha$" 1;
+  "~^(GET|HEAD) /api/admin/personas/[0-9]+/datos$" 1;
+  "~^(GET|HEAD) /api/admin/personas/[0-9]+/permisos$" 1;
+  "~^POST /api/admin/personas$" 1;
+  "~^PUT /api/admin/personas/[0-9]+/datos$" 1;
+  "~^(PUT|DELETE) /api/admin/personas/[0-9]+/permisos/[0-9]+$" 1;
 }
 
 # Qué hace la puerta con la petición según su credencial. Vacío: no trae un token personal.
 #   mal, con_sesion: se rechaza aquí, sin preguntar a nadie;
-#   yo: a la Lanzadera, con el token, porque es ella quien lo comprueba (solo esa ruta);
-#   lanzadera_no_yo: cualquier otra ruta de la Lanzadera no admite tokens;
+#   lanzadera: a la Lanzadera, con el token, porque es ella quien lo comprueba (solo las rutas admitidas);
+#   lanzadera_no_admitida: cualquier otra ruta de la Lanzadera no admite tokens;
 #   pase: a una aplicación, y la Lanzadera da el pase de ese token o dice por qué no.
-map "$clase_token|$aplicacion|$es_yo|$con_sesion" $token_decision {
+map "$clase_token|$aplicacion|$ruta_token_lanzadera|$con_sesion" $token_decision {
   default "";
   "~^mal\|" mal;
   "~^bien\|[^|]*\|[01]\|1$" con_sesion;
-  "~^bien\|\|1\|0$" yo;
-  "~^bien\|\|" lanzadera_no_yo;
+  "~^bien\|\|1\|0$" lanzadera;
+  "~^bien\|\|" lanzadera_no_admitida;
   "~^bien\|[^|]+\|" pase;
 }
 
 # A la Lanzadera solo llega el token que ha de comprobar ella, y a ninguna aplicación llega nunca.
 map $token_decision $autorizacion_lanzadera {
   default "";
-  yo $http_authorization;
+  lanzadera $http_authorization;
 }
 map $token_decision $autorizacion_pase {
   default "";
@@ -198,7 +209,7 @@ map "$token_decision|$token_codigo" $token_error {
   default "";
   "mal|" token_mal_formado;
   "con_sesion|" token_con_sesion;
-  "lanzadera_no_yo|" token_no_admitido;
+  "lanzadera_no_admitida|" token_no_admitido;
   "pase|token_mal_formado" token_mal_formado;
   "pase|token_con_sesion" token_con_sesion;
   "pase|token_desconocido" token_desconocido;
@@ -271,8 +282,8 @@ server {
   }
 
   location / {
-    # Un token mal escrito, o junto a la sesión, o en una ruta de la Lanzadera que no es la suya: su error, nunca otra vía.
-    if ($token_decision ~ "^(mal|con_sesion|lanzadera_no_yo)$") {
+    # Un token mal escrito, o junto a la sesión, o en una ruta de la Lanzadera que no admite tokens: su error, nunca otra vía.
+    if ($token_decision ~ "^(mal|con_sesion|lanzadera_no_admitida)$") {
       rewrite ^ /-/token-error last;
     }
     if ($sin_instalar) {

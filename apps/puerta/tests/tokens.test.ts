@@ -68,8 +68,12 @@ let puerta: Puerta;
 /** La Lanzadera nueva: da el pase de un token bueno y dice por qué no a los demás. Con la cookie, como siempre. */
 const lanzaderaNueva: Falso["responder"] = (req, res) => {
   const autorizacion = req.headers.authorization ?? "";
-  if (req.url?.split("?")[0] === "/api/token/yo") return void res.end("yo");
-  if (req.url !== "/api/interno/pase") return void res.end("web de la Lanzadera");
+  const ruta = req.url?.split("?")[0] ?? "";
+  if (ruta === "/api/token/yo") return void res.end("yo");
+  if (ruta !== "/api/interno/pase") {
+    if (autorizacion.startsWith("Bearer dys_")) return void res.end(`${req.method} ${ruta}`);
+    return void res.end("web de la Lanzadera");
+  }
   const marca = /^Bearer dys_([A-Z]+)/.exec(autorizacion)?.[1];
   if (marca === "BUENO") {
     return void res.writeHead(204, { "x-lanzadera-pase": PASE, "x-puerta-token": "1" }).end();
@@ -345,8 +349,8 @@ describe("sesión y token a la vez", () => {
   });
 });
 
-describe("en las rutas de la Lanzadera, un token solo abre /api/token/yo", () => {
-  it("llega solo ahí, una sola vez, con la ruta y la consulta como las escribió quien llama", async () => {
+describe("en las rutas de la Lanzadera, un token solo abre las rutas declaradas", () => {
+  it("llega a /api/token/yo con la ruta y la consulta como las escribió quien llama", async () => {
     const r = await ir("/api/token/yo?x=1", [bearer(BUENO)]);
     expect(r).toMatchObject({ estado: 200, cuerpo: "yo" });
     const recibida = unica(lanzadera);
@@ -356,20 +360,67 @@ describe("en las rutas de la Lanzadera, un token solo abre /api/token/yo", () =>
   });
 
   it.each([
+    ["/api/ordenes", "GET"],
+    ["/api/confirmaciones/42", "GET"],
+    ["/api/personas", "GET"],
+    ["/api/admin/alta/opciones", "GET"],
+    ["/api/admin/personas/7/ficha", "GET"],
+    ["/api/admin/personas/7/datos", "GET"],
+    ["/api/admin/personas/7/permisos", "GET"],
+    ["/api/admin/personas", "POST"],
+    ["/api/admin/personas/7/datos", "PUT"],
+    ["/api/admin/personas/7/permisos/19", "PUT"],
+    ["/api/admin/personas/7/permisos/19", "DELETE"],
+  ])(
+    "%s %s: pasa a la Lanzadera con Authorization y ninguna aplicación recibe nada",
+    async (ruta, metodo) => {
+      const r = await ir(ruta, [bearer(BUENO)], metodo, metodo === "GET" ? "" : "{}");
+      expect(r).toMatchObject({ estado: 200, cuerpo: `${metodo} ${ruta}` });
+      const recibida = unica(lanzadera);
+      expect(recibida.metodo).toBe(metodo);
+      expect(recibida.url).toBe(ruta);
+      expect(valores(recibida, "Authorization")).toEqual([`Bearer ${BUENO}`]);
+      nadieRecibe_aplicaciones();
+    },
+  );
+
+  it.each([
     ["/api/me", "GET"],
+    ["/api/tokens", "GET"],
     ["/api/tokens", "POST"],
     ["/api/tokens/1/retirar", "POST"],
+    ["/api/suplantacion", "POST"],
+    ["/api/suplantacion/actuar", "POST"],
+    ["/api/suplantaciones", "GET"],
     ["/api/auth/login", "POST"],
+    ["/api/auth/logout", "POST"],
+    ["/api/contrasena", "POST"],
+    ["/api/avisos", "GET"],
+    ["/api/avisos/1/leido", "POST"],
+    ["/api/confirmaciones", "GET"],
+    ["/api/confirmaciones/1/confirmar", "POST"],
+    ["/api/confirmaciones/1/rechazar", "POST"],
+    ["/api/confirmaciones/abc", "GET"],
+    ["/api/confirmaciones/1", "POST"],
+    ["/api/admin/personas/1/enlace", "POST"],
+    ["/api/admin/personas/1/enlace-correo", "POST"],
+    ["/api/admin/personas", "GET"],
+    ["/api/admin/personas/1/datos", "DELETE"],
+    ["/api/admin/personas/1/permisos/19", "POST"],
+    ["/api/admin/personas/abc/datos", "GET"],
+    ["/api/personas", "POST"],
+    ["/api/token/yo", "POST"],
     ["/api/token/yo/", "GET"],
     ["/api/token/yo2", "GET"],
     ["/API/TOKEN/YO", "GET"],
     ["/api/Token/yo", "GET"],
+    ["/api/ordenes/", "GET"],
     ["/api/token", "GET"],
     ["/", "GET"],
   ])("%s %s: 403 token_no_admitido y la Lanzadera no recibe nada", async (ruta, metodo) => {
     const esperado = ["token_no_admitido", 403, ERRORES.NOADMITIDO?.[2] ?? ""] as const;
     comoError(
-      await ir(ruta, [bearer(BUENO), ...NAVEGADOR], metodo, metodo === "POST" ? "{}" : ""),
+      await ir(ruta, [bearer(BUENO), ...NAVEGADOR], metodo, metodo === "GET" ? "" : "{}"),
       esperado,
     );
     nadieRecibe();

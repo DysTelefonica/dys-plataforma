@@ -50,6 +50,8 @@ const TABLERO = {
   nombre: "Desarrollo",
   base: "/desarrollo/",
 };
+const PERSONAS = { clave: "personas", aud: null, nombre: "Personas", base: "/" };
+const PERMISOS = { clave: "permisos", aud: null, nombre: "Permisos", base: "/" };
 const TAREAS_LEER = "tablero.tareas:leer";
 const VINCULOS_CAMBIAR = "tablero.vinculos:cambiar";
 const INFORMES_LEER = "tablero.informes:leer";
@@ -166,8 +168,8 @@ describe("TOKENS_VERSION_MINIMA", () => {
 });
 
 describe("la lista de aplicaciones que admiten tokens", () => {
-  it("la del código es exactamente el tablero, y es una lista válida", () => {
-    expect(APLICACIONES_CON_TOKEN).toEqual([TABLERO]);
+  it("la del código incluye tablero, Personas y Permisos, y es una lista válida", () => {
+    expect(APLICACIONES_CON_TOKEN).toEqual([TABLERO, PERSONAS, PERMISOS]);
     expect(validarAplicacionesConToken(APLICACIONES_CON_TOKEN)).toBe(APLICACIONES_CON_TOKEN);
   });
 
@@ -186,7 +188,12 @@ describe("la lista de aplicaciones que admiten tokens", () => {
         caso,
       ).rejects.toThrow(/Aplicación con token/);
     }
+    await expect(
+      abrir({ aplicacionesConToken: [{ ...PERSONAS, base: "/personas/" }] }),
+      "una aplicación nativa con base distinta de /",
+    ).rejects.toThrow(/Aplicación con token/);
     await expect(abrir({ aplicacionesConToken: [TABLERO, TABLERO] })).rejects.toThrow(/repetida/);
+    await expect(abrir({ aplicacionesConToken: [PERSONAS, PERSONAS] })).rejects.toThrow(/repetida/);
   });
 });
 
@@ -965,7 +972,7 @@ describe("el token y la regla de mismo origen de las escrituras", () => {
   });
 });
 
-describe("U6 y U7: en la Lanzadera un token solo abre /api/token/yo", () => {
+describe("U6 y U7: en la Lanzadera un token solo abre las rutas declaradas", () => {
   /**
    * Las rutas registradas, tal como las lista Fastify en su árbol: cada línea es un tramo, con sus métodos si ahí acaba
    * una ruta; el camino entero es lo que suman los tramos de arriba. Los parámetros pasan a valer 1.
@@ -1008,7 +1015,12 @@ describe("U6 y U7: en la Lanzadera un token solo abre /api/token/yo", () => {
       ["POST", "/api/suplantacion/actuar"],
       ["POST", "/api/auth/login"],
       ["GET", "/api/me"],
+      ["GET", "/api/confirmaciones"],
+      ["POST", "/api/confirmaciones/1/confirmar"],
+      ["POST", "/api/confirmaciones/1/rechazar"],
+      ["POST", "/api/admin/personas/1/enlace"],
       ["GET", "/api/token/yo"],
+      ["GET", "/api/ordenes"],
       ["GET", "/api/interno/pase"],
     ]) {
       expect(rutas, String(esperada)).toContainEqual(esperada);
@@ -1018,6 +1030,24 @@ describe("U6 y U7: en la Lanzadera un token solo abre /api/token/yo", () => {
       "HEAD /api/token/yo",
       "GET /api/interno/pase",
       "HEAD /api/interno/pase",
+      "GET /api/ordenes",
+      "HEAD /api/ordenes",
+      "GET /api/confirmaciones/1",
+      "HEAD /api/confirmaciones/1",
+      "GET /api/personas",
+      "HEAD /api/personas",
+      "GET /api/admin/alta/opciones",
+      "HEAD /api/admin/alta/opciones",
+      "GET /api/admin/personas/1/ficha",
+      "HEAD /api/admin/personas/1/ficha",
+      "GET /api/admin/personas/1/datos",
+      "HEAD /api/admin/personas/1/datos",
+      "GET /api/admin/personas/1/permisos",
+      "HEAD /api/admin/personas/1/permisos",
+      "POST /api/admin/personas",
+      "PUT /api/admin/personas/1/datos",
+      "PUT /api/admin/personas/1/permisos/1",
+      "DELETE /api/admin/personas/1/permisos/1",
     ]);
     const antes = await todoElEsquema();
     let rechazadas = 0;

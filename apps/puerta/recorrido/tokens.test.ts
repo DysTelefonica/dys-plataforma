@@ -237,6 +237,101 @@ it("sin el ámbito, 403 token_sin_ambito; lo delicado con ámbito queda pendient
   ).toEqual([]);
 });
 
+it("personas y permisos de la Lanzadera: lectura, escritura en 202, puerta bloquea confirmar con token y la web aplica el cambio", async () => {
+  const { valor: tokenAdmin } = await crear("Asistente personas", [
+    "personas.datos:cambiar",
+    "personas.registro:leer",
+    "permisos.aplicaciones:cambiar",
+  ]);
+
+  const yo = await con(tokenAdmin, "/api/token/yo");
+  expect(yo.estado, yo.texto).toBe(200);
+  expect(json(yo).aplicaciones).toEqual([
+    { clave: "personas", nombre: "Personas", base: "/" },
+    { clave: "permisos", nombre: "Permisos", base: "/" },
+  ]);
+
+  const ordenesRes = await con(tokenAdmin, "/api/ordenes");
+  expect(ordenesRes.estado, ordenesRes.texto).toBe(200);
+  const { ordenes } = json(ordenesRes) as { ordenes: Orden[] };
+  expect(ordenes.map((o) => o.nombre)).toEqual(
+    expect.arrayContaining([
+      "listar-personas",
+      "ver-ficha-persona",
+      "ver-datos-persona",
+      "ver-permisos-persona",
+      "ver-opciones-alta",
+      "editar-datos-persona",
+      "cambiar-permisos-persona",
+      "quitar-permisos-persona",
+    ]),
+  );
+  expect(ordenes.map((o) => o.nombre)).not.toContain("alta-persona");
+  for (const o of ordenes.filter((x) => x.metodo !== "GET")) {
+    expect(o.confirmacionFuerte, o.nombre).toBe(true);
+  }
+
+  const listaPersonas = await con(tokenAdmin, "/api/personas");
+  expect(listaPersonas.estado, listaPersonas.texto).toBe(200);
+  const personas = json(listaPersonas).personas as { id: number; email: string }[];
+  const adminPersona = personas.find((p) => p.email === ADMIN.correo);
+  if (!adminPersona) throw new Error("No se encontró la persona administradora.");
+  const id = adminPersona.id;
+
+  const datosAntes = await con(tokenAdmin, `/api/admin/personas/${id}/datos`);
+  expect(datosAntes.estado, datosAntes.texto).toBe(200);
+  const anterior = json(datosAntes).datos;
+  const nuevo = { ...anterior, telefono: "910 555 001" };
+
+  // La escritura con token nunca aplica directamente: queda pendiente (202).
+  const pedida = await con(tokenAdmin, `/api/admin/personas/${id}/datos`, {
+    metodo: "PUT",
+    cuerpo: { anterior, nuevo },
+  });
+  expect(pedida.estado, pedida.texto).toBe(202);
+  const { codigo, confirmacionId } = json(pedida) as { codigo: string; confirmacionId: number };
+  expect(codigo).toBe("confirmacion_pendiente");
+  expect(json(await con(tokenAdmin, `/api/admin/personas/${id}/datos`)).datos.telefono).toBe(
+    anterior.telefono,
+  );
+
+  // La puerta rechaza listar, confirmar y rechazar confirmaciones con un token (403 token_no_admitido).
+  rechazo(await con(tokenAdmin, "/api/confirmaciones"), 403, "token_no_admitido");
+  rechazo(
+    await con(tokenAdmin, `/api/confirmaciones/${confirmacionId}/confirmar`, { metodo: "POST" }),
+    403,
+    "token_no_admitido",
+  );
+  rechazo(
+    await con(tokenAdmin, `/api/confirmaciones/${confirmacionId}/rechazar`, { metodo: "POST" }),
+    403,
+    "token_no_admitido",
+  );
+
+  // El token puede consultar el estado de su confirmación.
+  const consulta = await con(tokenAdmin, `/api/confirmaciones/${confirmacionId}`);
+  expect(consulta.estado, consulta.texto).toBe(200);
+  expect(json(consulta).estado).toBe("pendiente");
+
+  // La persona administradora confirma desde la web y el cambio se aplica.
+  const pendientes = await comoPersona("/api/confirmaciones");
+  expect(pendientes.estado, pendientes.texto).toBe(200);
+  expect((json(pendientes).confirmaciones as { id: number }[]).map((c) => c.id)).toContain(
+    confirmacionId,
+  );
+  const confirmada = await comoPersona(`/api/confirmaciones/${confirmacionId}/confirmar`, {
+    metodo: "POST",
+  });
+  expect(confirmada.estado, confirmada.texto).toBe(200);
+  expect(json(confirmada).estado).toBe("confirmada");
+  expect(json(await con(tokenAdmin, `/api/admin/personas/${id}/datos`)).datos.telefono).toBe(
+    "910 555 001",
+  );
+  expect(json(await con(tokenAdmin, `/api/confirmaciones/${confirmacionId}`)).estado).toBe(
+    "confirmada",
+  );
+});
+
 it("retirado en la web, la siguiente petición es 401 token_retirado; caducado, 401 token_caducado", async () => {
   const { id, valor } = await crear("Se retira", ["tablero.tareas:leer"]);
   expect((await con(valor, "/desarrollo/api/tareas")).estado).toBe(200);

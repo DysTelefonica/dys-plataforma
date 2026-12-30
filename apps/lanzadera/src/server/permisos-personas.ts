@@ -82,6 +82,44 @@ export async function correoParaPermisos(db: Kysely<Database>, correo: string): 
 }
 
 /**
+ * Comprueba las precondiciones de un cambio o retirada de permisos dentro de la transacción de quien llama, bloqueando
+ * la fila de la aplicación para esa persona. Devuelve los valores anteriores y los nuevos ya convertidos al formato
+ * legacy (`null` al quitar).
+ */
+export async function comprobarPrecondicionesPermisos(
+  trx: Kysely<Database>,
+  p: {
+    correo: string;
+    idAplicacion: number;
+    nuevo: PermisosMarcados | null;
+    anterior: ValoresLegacy | null;
+  },
+): Promise<{ antes: ValoresLegacy | null; despues: ValoresLegacy | null }> {
+  await sql`SELECT pg_advisory_xact_lock(hashtext(${`permisos:${p.correo}:${p.idAplicacion}`}))`.execute(
+    trx,
+  );
+  const { rows } = await sql<Fila>`
+    SELECT ${COLUMNAS} FROM lanzadera_legacy.tbusuariosaplicacionespermisos
+    WHERE correousuario = ${p.correo} AND idaplicacion = ${p.idAplicacion} FOR UPDATE`.execute(trx);
+  const antes = rows[0] ? valoresDe(rows[0]) : null;
+  if (!iguales(p.anterior, antes)) {
+    throw new Rechazo(409, CAMBIADOS, { actual: antes });
+  }
+  const marcados = p.nuevo;
+  const despues: ValoresLegacy | null = marcados && {
+    EsUsuarioAdministrador: marcados.EsUsuarioAdministrador ? "Sí" : "No",
+    EsUsuarioCalidad: marcados.EsUsuarioCalidad ? "Sí" : "No",
+    EsUsuarioEconomia: marcados.EsUsuarioEconomia ? "Sí" : "No",
+    EsUsuarioSecretaria: marcados.EsUsuarioSecretaria ? "Sí" : "No",
+    EsUsuarioTecnico: marcados.EsUsuarioTecnico ? "Sí" : "No",
+    EsUsuarioSinAcceso: "No",
+    EsUsuarioCalidadAvisos: marcados.EsUsuarioCalidadAvisos ? "Sí" : "No",
+  };
+  if (!despues && !antes) throw new Rechazo(409, SIN_FILA);
+  return { antes, despues };
+}
+
+/**
  * Deja los permisos de una persona en una aplicación: `nuevo` los guarda (los seis marcados y
  * `EsUsuarioSinAcceso` siempre «No») y `null` borra la fila. Exige que `anterior` (lo que vio quien administra,
  * o `null` si no había fila) coincida con lo guardado: nunca pisa algo que no se ha visto. Va dentro de la
@@ -102,31 +140,10 @@ export async function escribirPermisos(
     asistenteId?: number;
   },
 ): Promise<ValoresLegacy | null> {
-  await sql`SELECT pg_advisory_xact_lock(hashtext(${`permisos:${p.correo}:${p.idAplicacion}`}))`.execute(
-    trx,
-  );
-  const { rows } = await sql<Fila>`
-    SELECT ${COLUMNAS} FROM lanzadera_legacy.tbusuariosaplicacionespermisos
-    WHERE correousuario = ${p.correo} AND idaplicacion = ${p.idAplicacion} FOR UPDATE`.execute(trx);
-  const antes = rows[0] ? valoresDe(rows[0]) : null;
-  if (!iguales(p.anterior, antes)) {
-    throw new Rechazo(409, CAMBIADOS, { actual: antes });
-  }
-
-  const marcados = p.nuevo;
-  const despues: ValoresLegacy | null = marcados && {
-    EsUsuarioAdministrador: marcados.EsUsuarioAdministrador ? "Sí" : "No",
-    EsUsuarioCalidad: marcados.EsUsuarioCalidad ? "Sí" : "No",
-    EsUsuarioEconomia: marcados.EsUsuarioEconomia ? "Sí" : "No",
-    EsUsuarioSecretaria: marcados.EsUsuarioSecretaria ? "Sí" : "No",
-    EsUsuarioTecnico: marcados.EsUsuarioTecnico ? "Sí" : "No",
-    EsUsuarioSinAcceso: "No",
-    EsUsuarioCalidadAvisos: marcados.EsUsuarioCalidadAvisos ? "Sí" : "No",
-  };
+  const { antes, despues } = await comprobarPrecondicionesPermisos(trx, p);
   // Guardar lo que ya había no es un cambio: ni se escribe ni se anota.
   if (despues && iguales(antes, despues)) return antes;
   if (!despues) {
-    if (!antes) throw new Rechazo(409, SIN_FILA);
     await sql`DELETE FROM lanzadera_legacy.tbusuariosaplicacionespermisos
       WHERE correousuario = ${p.correo} AND idaplicacion = ${p.idAplicacion}`.execute(trx);
   } else if (antes) {

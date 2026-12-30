@@ -28,6 +28,7 @@ import { registrarConfirmaciones } from "./confirmaciones.js";
 import { registrarContrasena } from "./contrasena.js";
 import type { Database } from "./db.js";
 import type { ConfigEnlaceCorreo } from "./enlace-correo.js";
+import { registrarOrdenes } from "./ordenes.js";
 import { registrarPase } from "./pase.js";
 import type { ClavesPase } from "./pase-claves.js";
 import type { ProveedorResumen } from "./resumen.js";
@@ -184,8 +185,14 @@ export async function buildApp({
 
   // Las demás aplicaciones viven en subdominios del mismo sitio, y SameSite no las distingue: una escritura que el
   // navegador declara de otro origen se rechaza. Sin `Sec-Fetch-Site`, `Origin` tiene que ser el de la petición; sin
-  // ninguna de las dos, tampoco se admite. Va antes de todo lo que escribe: un rechazo no deja rastro en la base.
-  app.addHook("onRequest", exigirMismoOrigen);
+  // ninguna de las dos, tampoco se admite. Con un token personal sin cookie (la puerta y `uso-tokens` rechazan un token
+  // junto a la cookie de sesión), no es una sesión de navegador y se omite esta comprobación. Va antes de todo lo que
+  // escribe: un rechazo no deja rastro en la base.
+  app.addHook("onRequest", async (request, reply) =>
+    request.tokenValor !== null && request.headers.cookie === undefined
+      ? undefined
+      : exigirMismoOrigen(request, reply),
+  );
 
   // El control de suplantación va antes que cualquier ruta o plugin: sus hooks solo alcanzan lo registrado después.
   registrarControlSuplantacion(app, deps);
@@ -203,13 +210,14 @@ export async function buildApp({
   const bloqueo = crearBloqueoPorDireccion();
   registrarAuth(app, deps, entorno, limite, bloqueo, conTokens);
   registrarOlvido(app, deps, enlaceCorreo, trabajos);
-  registrarPersonas(app, deps, limite, bloqueo, enlaceCorreo);
-  registrarFicha(app, deps);
+  registrarPersonas(app, deps, limite, bloqueo, enlaceCorreo, usoTokens);
+  registrarFicha(app, deps, usoTokens);
   registrarAplicacionesAdmin(app, deps);
   registrarContrasena(app, deps, limite, bloqueo);
-  registrarSuplantacion(app, deps);
+  registrarSuplantacion(app, deps, usoTokens);
   registrarTokens(app, deps, limite, bloqueo, conTokens, new Set(tokensAmbitosApagados));
   registrarConfirmaciones(app, deps, usoTokens);
+  registrarOrdenes(app, usoTokens);
   registrarTokenYo(app, usoTokens);
   if (clavesPase) registrarPase(app, deps, clavesPase, usoTokens);
   registrarAvisos(app, deps);
