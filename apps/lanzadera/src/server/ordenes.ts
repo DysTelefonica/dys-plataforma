@@ -271,7 +271,7 @@ const DECLARACIONES: readonly Declaracion[] = [
     ],
     ejemplo: {
       cuerpo: {
-        correo: "nueva.persona@ejemplo.test",
+        correo: "persona.ejemplo@ejemplo.invalid",
         nombre: "Persona Nueva Ejemplo",
         telefono: "910 000 100",
       },
