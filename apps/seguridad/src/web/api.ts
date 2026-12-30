@@ -10,6 +10,7 @@ import {
   respuestaTiposSchema,
   resumenRegistroSchema,
 } from "../shared/buscador";
+import { CABECERA_CONFIRMAR_ACTUAR, type CuerpoEscrituraRegistro } from "../shared/escritura";
 import { type FichaRegistro, fichaRegistroSchema } from "../shared/ficha";
 import { type RespuestaInalcanzables, respuestaInalcanzablesSchema } from "../shared/inalcanzables";
 import { type Me, meSchema } from "../shared/me";
@@ -22,17 +23,32 @@ import {
   respuestaRelacionesSchema,
 } from "../shared/relaciones";
 
+export type DetallesErrorApi = {
+  adjuntos?: number;
+  relaciones?: number;
+};
+
 /** An API error response. */
 export class ErrorApi extends Error {
   readonly estado: number;
   readonly codigo: string | undefined;
   readonly texto: string | undefined;
+  readonly erroresCampo: Record<string, string> | undefined;
+  readonly detalles: DetallesErrorApi | undefined;
 
-  constructor(estado: number, codigo?: string, texto?: string) {
+  constructor(
+    estado: number,
+    codigo?: string,
+    texto?: string,
+    erroresCampo?: Record<string, string>,
+    detalles?: DetallesErrorApi,
+  ) {
     super(texto ?? `Error ${estado}`);
     this.estado = estado;
     this.codigo = codigo;
     this.texto = texto;
+    this.erroresCampo = erroresCampo;
+    this.detalles = detalles;
   }
 }
 
@@ -40,13 +56,48 @@ export class ErrorApi extends Error {
 export const urlApi = (ruta: string, base: string = import.meta.env.BASE_URL): string =>
   `${base.replace(/\/$/, "")}${ruta}`;
 
+function extraerErroresCampo(valor: unknown): Record<string, string> | undefined {
+  if (!valor || typeof valor !== "object" || Array.isArray(valor)) return undefined;
+  const resultado: Record<string, string> = {};
+  for (const [clave, mensaje] of Object.entries(valor as Record<string, unknown>)) {
+    if (typeof mensaje === "string" && mensaje.trim() !== "") {
+      resultado[clave] = mensaje;
+    }
+  }
+  return Object.keys(resultado).length > 0 ? resultado : undefined;
+}
+
+function extraerDetalles(cuerpo: unknown): DetallesErrorApi | undefined {
+  if (!cuerpo || typeof cuerpo !== "object" || Array.isArray(cuerpo)) return undefined;
+  const obj = cuerpo as Record<string, unknown>;
+  const detalles: DetallesErrorApi = {};
+  if (typeof obj.adjuntos === "number") detalles.adjuntos = obj.adjuntos;
+  if (typeof obj.relaciones === "number") detalles.relaciones = obj.relaciones;
+  return detalles.adjuntos !== undefined || detalles.relaciones !== undefined
+    ? detalles
+    : undefined;
+}
+
 async function responder(ruta: string, opciones?: RequestInit): Promise<Response> {
   const respuesta = await fetch(urlApi(ruta), opciones);
   if (!respuesta.ok) {
     const cuerpo = await respuesta.json().catch(() => undefined);
-    throw new ErrorApi(respuesta.status, cuerpo?.codigo, cuerpo?.error);
+    throw new ErrorApi(
+      respuesta.status,
+      typeof cuerpo?.codigo === "string" ? cuerpo.codigo : undefined,
+      typeof cuerpo?.error === "string" ? cuerpo.error : undefined,
+      extraerErroresCampo(cuerpo?.erroresCampo),
+      extraerDetalles(cuerpo),
+    );
   }
   return respuesta;
+}
+
+function cabecerasEscritura(conJson: boolean, confirmarActuar?: boolean): Record<string, string> {
+  const cabeceras: Record<string, string> = {};
+  if (conJson) cabeceras["content-type"] = "application/json";
+  if (confirmarActuar) cabeceras[CABECERA_CONFIRMAR_ACTUAR] = "1";
+  return cabeceras;
 }
 
 export const pedir = async <T>(
@@ -87,6 +138,48 @@ export const fetchFichaRegistro = (
   id: number,
   signal?: AbortSignal,
 ): Promise<FichaRegistro> => pedir(`/api/registros/${idTipo}/${id}`, fichaRegistroSchema, signal);
+
+export const crearRegistro = async (
+  idTipo: number,
+  cuerpo: CuerpoEscrituraRegistro,
+  confirmarActuar?: boolean,
+): Promise<FichaRegistro> =>
+  fichaRegistroSchema.parse(
+    await (
+      await responder(`/api/registros/${idTipo}`, {
+        method: "POST",
+        headers: cabecerasEscritura(true, confirmarActuar),
+        body: JSON.stringify(cuerpo),
+      })
+    ).json(),
+  );
+
+export const actualizarRegistro = async (
+  idTipo: number,
+  id: number,
+  cuerpo: CuerpoEscrituraRegistro,
+  confirmarActuar?: boolean,
+): Promise<FichaRegistro> =>
+  fichaRegistroSchema.parse(
+    await (
+      await responder(`/api/registros/${idTipo}/${id}`, {
+        method: "PUT",
+        headers: cabecerasEscritura(true, confirmarActuar),
+        body: JSON.stringify(cuerpo),
+      })
+    ).json(),
+  );
+
+export const eliminarRegistro = async (
+  idTipo: number,
+  id: number,
+  confirmarActuar?: boolean,
+): Promise<void> => {
+  await responder(`/api/registros/${idTipo}/${id}`, {
+    method: "DELETE",
+    headers: cabecerasEscritura(false, confirmarActuar),
+  });
+};
 
 export const urlDescargaAdjunto = (idTipo: number, id: number, idAdjunto: number): string =>
   urlApi(`/api/registros/${idTipo}/${id}/adjuntos/${idAdjunto}`);

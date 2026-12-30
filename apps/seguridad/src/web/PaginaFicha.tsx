@@ -1,10 +1,17 @@
-import { useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
+import type { CuerpoEscrituraRegistro } from "../shared/escritura";
+import type { Me } from "../shared/me";
 import { esIdTipoValido } from "../shared/tipos";
-import { ErrorApi, fetchFichaRegistro } from "./api";
+import { actualizarRegistro, ErrorApi, fetchFichaRegistro } from "./api";
 import { formatearFecha, JURIDICAS } from "./buscador/formato";
 import { DatosFicha } from "./ficha/DatosFicha";
+import { FormularioRegistro } from "./ficha/FormularioRegistro";
+import { ModalEliminarRegistro } from "./ficha/ModalEliminarRegistro";
+import { ModalRegistro } from "./ficha/ModalRegistro";
 import { PanelContextoFicha } from "./ficha/PanelContextoFicha";
+import { Icon } from "./Icon";
 
 const ENTERO_POSITIVO = /^[1-9]\d*$/;
 
@@ -13,9 +20,14 @@ function mensajeError(error: unknown): string {
   return "No se ha podido cargar la ficha del registro. Inténtelo de nuevo.";
 }
 
-/** Read-only typed record detail view for all 21 certified Seguridad types. */
-export function PaginaFicha() {
+/** Typed record detail view with Option A inline editing, verbatim copy, and safe delete. */
+export function PaginaFicha({ me }: { me: Me }) {
   const { idTipo: idTipoParam, id: idParam } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const soloLectura = me.suplantacion?.modo === "ver";
 
   const idTipoValido =
     idTipoParam !== undefined &&
@@ -28,11 +40,51 @@ export function PaginaFicha() {
   const id = idValido ? Number(idParam) : undefined;
   const parametrosValidos = idTipo !== undefined && id !== undefined;
 
+  const [editando, setEditando] = useState(false);
+  const [copiarAbierto, setCopiarAbierto] = useState(false);
+  const [eliminarAbierto, setEliminarAbierto] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+
   const fichaQuery = useQuery({
     queryKey: ["registro-ficha", idTipo, id],
     queryFn: ({ signal }) => fetchFichaRegistro(idTipo as number, id as number, signal),
     enabled: parametrosValidos,
   });
+
+  const mutacionEditar = useMutation({
+    mutationFn: ({
+      cuerpo,
+      confirmarActuar,
+    }: {
+      cuerpo: CuerpoEscrituraRegistro;
+      confirmarActuar: boolean;
+    }) => actualizarRegistro(idTipo as number, id as number, cuerpo, confirmarActuar),
+    onSuccess: async (actualizada) => {
+      queryClient.setQueryData(["registro-ficha", idTipo, id], actualizada);
+      await queryClient.invalidateQueries({ queryKey: ["registros"] });
+      setEditando(false);
+      setAviso("Cambios guardados correctamente.");
+    },
+  });
+
+  const { reset: reiniciarEdicion } = mutacionEditar;
+
+  // Reset modal/edit state when navigating to a different record (e.g. via a related record link).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: idTipo and id intentionally trigger reset on record change.
+  useEffect(() => {
+    setEditando(false);
+    setCopiarAbierto(false);
+    setEliminarAbierto(false);
+    reiniciarEdicion();
+  }, [idTipo, id, reiniciarEdicion]);
+
+  useEffect(() => {
+    const estado = location.state as { aviso?: string } | null;
+    if (estado?.aviso) {
+      setAviso(estado.aviso);
+      navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+    }
+  }, [location.pathname, location.search, location.state, navigate]);
 
   if (!parametrosValidos) {
     return (
@@ -112,17 +164,71 @@ export function PaginaFicha() {
         <span aria-current="page">Registro #{ficha.id}</span>
       </nav>
 
+      {aviso && (
+        <div className="note grn aviso-estado" role="status">
+          <span>{aviso}</span>
+          <button
+            type="button"
+            className="btn-icono-sutil"
+            onClick={() => setAviso(null)}
+            aria-label="Cerrar aviso"
+          >
+            <Icon nombre="x" tam="sm" />
+          </button>
+        </div>
+      )}
+
       <header className="ficha-cabecera">
         <div className="ficha-cabecera-top">
           <div className="ficha-insignias">
             <span className="insignia-tipo">
               {ficha.idTipo} · {ficha.tipoNombre}
             </span>
-            <span className="pill-lectura">Vista en solo lectura</span>
+            {soloLectura && (
+              <span className="pill-lectura">Solo lectura (viendo como otra persona)</span>
+            )}
+            {editando && !soloLectura && <span className="pill-edicion">Editando registro</span>}
           </div>
-          <Link to="/buscador" className="btn btn-compacto">
-            Volver al buscador
-          </Link>
+          <div className="ficha-acciones">
+            {!soloLectura && (
+              <>
+                <button
+                  type="button"
+                  className="btn pri btn-compacto"
+                  disabled={editando}
+                  onClick={() => {
+                    setAviso(null);
+                    mutacionEditar.reset();
+                    setEditando(true);
+                  }}
+                >
+                  <Icon nombre="edit" tam="sm" />
+                  <span>Editar</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-compacto"
+                  disabled={editando}
+                  onClick={() => setCopiarAbierto(true)}
+                >
+                  <Icon nombre="copy" tam="sm" />
+                  <span>Copiar registro</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-compacto btn-peligro-contorno"
+                  disabled={editando}
+                  onClick={() => setEliminarAbierto(true)}
+                >
+                  <Icon nombre="trash" tam="sm" />
+                  <span>Eliminar</span>
+                </button>
+              </>
+            )}
+            <Link to="/buscador" className="btn btn-compacto">
+              Volver al buscador
+            </Link>
+          </div>
         </div>
 
         <h1>
@@ -166,8 +272,51 @@ export function PaginaFicha() {
 
       <div className="ficha-columnas">
         <PanelContextoFicha ficha={ficha} />
-        <DatosFicha ficha={ficha} />
+        {editando && !soloLectura ? (
+          <div className="ficha-principal">
+            <section className="ficha-bloque ficha-bloque-edicion" aria-label="Editar registro">
+              <h2>Editar registro #{ficha.id}</h2>
+              <FormularioRegistro
+                modo="editar"
+                fichaInicial={ficha}
+                me={me}
+                guardando={mutacionEditar.isPending}
+                errorServidor={
+                  mutacionEditar.error instanceof ErrorApi ? mutacionEditar.error : null
+                }
+                onGuardar={(_idTipo, cuerpo, confirmarActuar) =>
+                  mutacionEditar.mutate({ cuerpo, confirmarActuar })
+                }
+                onCancelar={() => {
+                  mutacionEditar.reset();
+                  setEditando(false);
+                }}
+                variante="en-sitio"
+              />
+            </section>
+          </div>
+        ) : (
+          <DatosFicha ficha={ficha} />
+        )}
       </div>
+
+      {!soloLectura && (
+        <>
+          <ModalRegistro
+            abierto={copiarAbierto}
+            modo="copiar"
+            fichaInicial={ficha}
+            me={me}
+            onCerrar={() => setCopiarAbierto(false)}
+          />
+          <ModalEliminarRegistro
+            abierto={eliminarAbierto}
+            ficha={ficha}
+            me={me}
+            onCerrar={() => setEliminarAbierto(false)}
+          />
+        </>
+      )}
     </div>
   );
 }
