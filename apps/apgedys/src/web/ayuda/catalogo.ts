@@ -52,7 +52,7 @@ export const ARTICULOS_APGEDYS: readonly ArticuloAyuda<RolApgedys>[] = [
     resumen:
       "Qué perfiles acceden a la aplicación unificada: Administrador, Calidad, Economía, Secretaría y Técnico.",
     categoria: "explicacion",
-    rutas: ["/"],
+    rutas: ["/", "/ayuda"],
     palabrasClave: [
       "perfiles",
       "roles",
@@ -67,10 +67,30 @@ export const ARTICULOS_APGEDYS: readonly ArticuloAyuda<RolApgedys>[] = [
     contenido: [
       "El acceso a APGEDYS se gestiona exclusivamente desde la Lanzadera. Si su cuenta no dispone de permiso en esta aplicación, solicítelo a quien administra la Lanzadera.",
       "La aplicación reconoce cinco perfiles: «Administrador», «Calidad», «Economía», «Secretaría» y «Técnico». Todos consultan la aplicación unificada; las futuras operaciones de edición y visado quedarán acotadas a la capacidad de cada perfil.",
+      "Todos los perfiles autorizados acceden a la ayuda integrada y a los módulos comunes de «Catálogo de funciones» y «Mejoras y propuestas» en el bloque «Plataforma».",
       "En esta primera fase, el acceso viendo o actuando como otra persona no está disponible: salga antes de ese modo en la Lanzadera para entrar en APGEDYS.",
     ],
     revisado: {
-      "src/web/App.tsx": "8d5dd15bc155",
+      "src/web/App.tsx": "dae9d08e7605",
+    },
+  },
+  {
+    id: "referencia-centro-ayuda",
+    titulo: "Uso del Centro de Ayuda y atajos",
+    resumen: "Cómo buscar artículos, filtrar por categoría y usar el panel lateral de ayuda.",
+    categoria: "referencia",
+    rutas: ["/ayuda"],
+    palabrasClave: ["ayuda", "buscador", "atajo", "soporte", "mejoras", "propuestas"],
+    pasos: [
+      "Escriba una palabra clave en el buscador de «Centro de Ayuda» para localizar guías relacionadas.",
+      "Filtre por categoría («Primeros pasos», «Explicación» o «Referencia») para acotar los resultados.",
+      "Pulse «?» en cualquier pantalla para abrir o cerrar el panel de ayuda contextual; si lo prefiere, puede desactivar ese atajo desde el propio panel.",
+    ],
+    contenido: [
+      "En la parte inferior de «Centro de Ayuda» tiene acceso directo al canal de «Mejoras y propuestas» para comunicar incidencias o sugerir nuevas consultas.",
+    ],
+    revisado: {
+      "src/web/PaginaAyuda.tsx": "8e1d31755933",
     },
   },
 ];
@@ -88,7 +108,7 @@ export const NOVEDADES_APGEDYS: readonly NovedadAyuda[] = [
     fecha: "2026-12",
     titulo: "Armazón inicial de APGEDYS con ayuda integrada",
     resumen:
-      "Ya dispone del acceso desde la Lanzadera, la cabecera corporativa con modo oscuro compartido y el inicio con los ámbitos técnico y económico.",
+      "Ya dispone del acceso desde la Lanzadera, la cabecera corporativa con modo oscuro compartido, el menú lateral unificado de los ámbitos técnico y económico y el Centro de Ayuda.",
   },
 ];
 
@@ -109,7 +129,10 @@ export function soporteApgedys(tablero: boolean): SoporteAyuda {
   };
 }
 
-const ETIQUETAS_PANTALLA: readonly [string, string][] = [["/", "Inicio"]];
+const ETIQUETAS_PANTALLA: readonly [string, string][] = [
+  ["/", "Inicio"],
+  ["/ayuda", "Centro de Ayuda"],
+];
 
 export function etiquetaPantallaApgedys(pathname: string): string {
   const encontrada = ETIQUETAS_PANTALLA.find(([patron]) => coincideRutaAyuda(patron, pathname));

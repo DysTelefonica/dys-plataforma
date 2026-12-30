@@ -19,9 +19,9 @@ describe("catálogo de ayuda de APGEDYS", () => {
   });
 
   it.each(["administrador", "calidad", "economia", "secretaria", "tecnico"] as const)(
-    "%s tiene ayuda contextual en inicio",
+    "%s tiene ayuda contextual en inicio y en /ayuda",
     (rol) => {
-      for (const ruta of ["/"]) {
+      for (const ruta of ["/", "/ayuda"]) {
         const contextuales = articulosContextuales(ARTICULOS_APGEDYS, ruta, rol);
         expect(contextuales.length, `sin artículos en ${ruta} para ${rol}`).toBeGreaterThan(0);
       }
@@ -59,6 +59,11 @@ describe("catálogo de ayuda de APGEDYS", () => {
       rol: "economia",
     }).map((a) => a.id);
     expect(porPerfiles).toContain("perfiles-y-acceso");
+
+    const porAtajo = buscarArticulosAyuda(ARTICULOS_APGEDYS, "atajo", {
+      rol: "secretaria",
+    }).map((a) => a.id);
+    expect(porAtajo).toContain("referencia-centro-ayuda");
   });
 
   it("soporte incluye el enlace al tablero solo cuando me.tablero es verdadero", () => {
@@ -71,6 +76,7 @@ describe("catálogo de ayuda de APGEDYS", () => {
 
   it("etiquetaPantallaApgedys devuelve nombres legibles para las rutas", () => {
     expect(etiquetaPantallaApgedys("/")).toBe("Inicio");
+    expect(etiquetaPantallaApgedys("/ayuda")).toBe("Centro de Ayuda");
     expect(etiquetaPantallaApgedys("/otra")).toBe("APGEDYS");
   });
 });

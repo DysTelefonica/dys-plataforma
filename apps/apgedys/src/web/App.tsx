@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Route, Routes } from "react-router";
 import { SUPLANTACION } from "../shared/me";
 import { ErrorApi, fetchMe } from "./api";
@@ -7,6 +7,10 @@ import { Cabecera } from "./Cabecera";
 import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
 import { SesionCaducada } from "./SesionCaducada";
+
+const PaginaAyuda = lazy(() =>
+  import("./PaginaAyuda").then((modulo) => ({ default: modulo.PaginaAyuda })),
+);
 
 export function App() {
   const [plegado, setPlegado] = useState(false);
@@ -30,6 +34,14 @@ export function App() {
           <main id="main">
             {caducada && <SesionCaducada />}
             <Routes>
+              <Route
+                path="/ayuda"
+                element={
+                  <Suspense fallback={<p role="status">Cargando ayuda…</p>}>
+                    <PaginaAyuda me={me} />
+                  </Suspense>
+                }
+              />
               <Route path="*" element={<Inicio me={me} />} />
             </Routes>
           </main>
