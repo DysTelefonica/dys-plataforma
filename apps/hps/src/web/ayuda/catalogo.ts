@@ -109,12 +109,12 @@ export const ARTICULOS_HPS: readonly ArticuloAyuda<RolHps>[] = [
       "La consulta «Caducidades próximas» muestra las habilitaciones que caducan dentro de la ventana de días elegida, ordenadas de la más próxima a la más lejana, y no incluye las dadas de baja.",
       "El estado del curso de seguridad se toma del propio registro de la persona: «Vigente» si el curso está en vigor, «Caducado» si tiene fecha de curso sin vigor y «Pendiente» si lo requiere sin haberlo realizado.",
       "Las búsquedas de texto no distinguen mayúsculas de minúsculas ni acentos iniciales; puede buscar por fragmentos de nombre, apellidos o DNI.",
-      "La exportación del resultado a Excel llegará en la siguiente entrega de la aplicación.",
+      "Pulse «Exportar resultado a Excel» para descargar un libro .xlsx con el título de los filtros aplicados, las mismas columnas y hasta 10 000 registros.",
     ],
     revisado: {
-      "src/web/PaginaConsultas.tsx": "2b06f3a98db4",
+      "src/web/PaginaConsultas.tsx": "9940f7a8d20e",
       "src/web/consultas.ts": "43e3ac1d8345",
-      "src/web/api.ts": "6c03827fd5a9",
+      "src/web/api.ts": "d0bce334a53c",
     },
   },
   {

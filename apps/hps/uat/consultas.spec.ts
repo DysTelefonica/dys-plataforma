@@ -40,6 +40,17 @@ test(titulo("CO01"), async ({ page: p, abrir }) => {
     }),
   );
 
+  let rutaExcel = "";
+  await p.route("**/hps/api/consultas/grado/exportar.xlsx*", (ruta) => {
+    rutaExcel = ruta.request().url();
+    return ruta.fulfill({
+      status: 200,
+      contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      headers: { "content-disposition": 'attachment; filename="hps-consulta-grado.xlsx"' },
+      body: Buffer.from("PK\x03\x04"),
+    });
+  });
+
   await p.goto(`${url}/hps/`);
   await p
     .getByRole("navigation", { name: "Menú principal de HPS" })
@@ -59,6 +70,10 @@ test(titulo("CO01"), async ({ page: p, abrir }) => {
   await expect(p.getByRole("cell", { name: "Persona Prueba01" })).toBeVisible();
   await expect(p.getByText("● Secreto")).toBeVisible();
   await expect(p.getByText("● Vigente")).toBeVisible();
+  const botonExcel = p.getByRole("button", { name: "Exportar resultado a Excel" });
+  await expect(botonExcel).toBeEnabled();
+  await botonExcel.click();
+  await expect.poll(() => rutaExcel).toContain("/hps/api/consultas/grado/exportar.xlsx");
   await captura(p, "CO01");
 });
 

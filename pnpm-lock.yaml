@@ -196,6 +196,9 @@ importers:
 
   apps/hps:
     dependencies:
+      '@dys/excel':
+        specifier: workspace:*
+        version: link:../../paquetes/excel
       '@dys/identidad':
         specifier: workspace:*
         version: link:../../paquetes/identidad
