@@ -2,6 +2,12 @@
 
 Instrucciones para toda IA que trabaje en este repositorio.
 
+## Antes de integrar en main: UAT con evidencias
+
+- Lo que se integre en `main` con funcionalidad visual (`apps/<app>/src/web/**`, `apps/<app>/uat/**`, `apps/<app>/src/shared/**` o `paquetes/ui/**`) no se puede fusionar sin la UAT automática de navegador ejecutada sobre el SHA exacto de la PR y sin el informe y las capturas (snapshots) de esa ejecución enlazados como evidencia. No valen Vitest en verde ni una afirmación, ni capturas de otra ejecución o de otro commit.
+- La evidencia la aporta quien entrega en el cuerpo de la PR: SHA completo de 40 caracteres y enlace al informe o al artifact con las capturas.
+- La garantía vive en el repositorio: workflow `<app>-uat` en `.github/workflows/` y guard `scripts/check-uat.mjs` dentro de `limites` (en modo de ensayo hasta que el propietario decida pasarlo a exigente).
+
 <!-- personal-skills:slice:dys-plataforma @ v2ca31de -->
 
 ## Antes de nada: aquí solo hay código
