@@ -33,9 +33,10 @@ Este repositorio es **público y lleva solo código**. Todo lo demás está en u
 - Un PR cambia una sola aplicación, salvo un paquete compartido o un cambio transversal, y entonces lo dice.
 - Datos de prueba siempre inventados y sin nombres que parezcan de personas («Persona Prueba01»). Correos `.invalid` o `.test`; si una regla exige el dominio corporativo, la parte local empieza por `prueba`, `uat` o `cert-`. Lo comprueba en parte `pnpm check:publico`: los nombres, revíselos usted.
 - Textos de la aplicación en castellano; código, identificadores y commits, en inglés.
+- La estructura y los permisos legacy certificados (réplicas `*legacy*`, migraciones, `esquema-legacy.json`, `permisos-rol.sql`, `grants-web.sql`, `ddl-*.sql`, el propio guard y su registro) solo cambian con autorización de SANEAMIENTO. Lo comprueba `pnpm check:cert-legacy`: la PR que los toca debe añadir en `scripts/autorizaciones-saneamiento.json` una entrada `{ "ruta_glob", "head_sha", "motivo", "autorizada_por": "saneamiento" }` con el `head_sha` exacto de la cabeza de la PR. Los datos inventados de UAT (`apps/*/uat/datos/*.sql`) quedan fuera.
 
 ## Comandos
 
 - Instalar: `pnpm install` en la raíz (un solo lockfile).
 - Trabajar en una aplicación: `pnpm --filter <nombre-del-paquete> <script>` (`check`, `typecheck`, `test`, `build`).
-- Antes de subir: `pnpm check:limites`, `pnpm check:publico` y `pnpm check:seguridad`.
+- Antes de subir: `pnpm check:limites`, `pnpm check:publico`, `pnpm check:seguridad` y `pnpm check:cert-legacy`.
