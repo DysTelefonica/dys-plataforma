@@ -6,7 +6,7 @@ Instrucciones para toda IA que trabaje en este repositorio.
 
 - Lo que se integre en `main` con funcionalidad visual (`apps/<app>/src/web/**`, `apps/<app>/uat/**`, `apps/<app>/src/shared/**` o `paquetes/ui/**`) no se puede fusionar sin la UAT automática de navegador ejecutada sobre el SHA exacto de la PR y sin el informe y las capturas (snapshots) de esa ejecución enlazados como evidencia. No valen Vitest en verde ni una afirmación, ni capturas de otra ejecución o de otro commit.
 - La evidencia la aporta quien entrega en el cuerpo de la PR: SHA completo de 40 caracteres y enlace al informe o al artifact con las capturas.
-- La garantía vive en el repositorio: workflow `<app>-uat` en `.github/workflows/` y guard `scripts/check-uat.mjs` dentro de `limites` (en modo de ensayo hasta que el propietario decida pasarlo a exigente).
+- La garantía vive en el repositorio: workflow `<app>-uat` en `.github/workflows/` y guard `scripts/check-uat.mjs` dentro de `limites`, ya en modo exigente (`UAT_GUARD_MODO=exigente`): si falta la evidencia, el check falla.
 
 <!-- personal-skills:slice:dys-plataforma @ v2ca31de -->
 
@@ -45,8 +45,8 @@ Este repositorio es **público y lleva solo código**. Todo lo demás está en u
 
 - Toda PR que toque `apps/<app>/src/web/**`, `apps/<app>/uat/**`, `apps/<app>/src/shared/**` o `paquetes/ui/**` llega a la conformidad con el enlace a las capturas de la UAT ejecutada sobre ese commit y su SHA exacto de 40 caracteres. No cuentan Vitest en verde ni una afirmación.
 - La evidencia es el informe y las capturas de esa ejecución concreta: no valen capturas de otro commit ni de otra ejecución.
-- La garantía vive en el repositorio: el workflow `<app>-uat` ejecuta la UAT en CI y publica el informe y las capturas como artifact, y `scripts/check-uat.mjs`, dentro de `limites`, avisa cuando falta la evidencia.
-- Mientras el guard esté en modo de ensayo (`UAT_GUARD_MODO=ensayo`), la evidencia se aporta a mano en el cuerpo de la PR: SHA exacto probado, fecha y enlace al informe con sus capturas. El propietario decide cuándo pasa a `exigente`.
+- La garantía vive en el repositorio: el workflow `<app>-uat` ejecuta la UAT en CI y publica el informe y las capturas como artifact, y `scripts/check-uat.mjs`, dentro de `limites`, falla en modo exigente si falta la evidencia.
+- La evidencia se aporta en el cuerpo de la PR: SHA exacto probado, fecha y enlace al informe con sus capturas.
 - Las aplicaciones que todavía no tienen job `<app>-uat` mantienen la evidencia manual hasta que adoptan el mismo patrón.
 
 ## Comandos
