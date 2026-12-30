@@ -20,7 +20,7 @@ import { REPARTO_PROPIO } from "../../src/server/seed-personas.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
-const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
+const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: true });
 const HOY_SEMILLA = "2026-12-30";
 
 /** Publicación esperada como éxito; si falla, muestra el cuerpo de la respuesta en el error. */
