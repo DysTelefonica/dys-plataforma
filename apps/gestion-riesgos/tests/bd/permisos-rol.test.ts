@@ -4,7 +4,7 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import { darPermisos } from "./permisos-rol.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
-/* Verifies that config/permisos-rol.sql enforces Phase 2A least privilege (closed GRANT list). */
+/* Verifies that config/permisos-rol.sql enforces Phase 2B least privilege (closed GRANT list). */
 
 const ROL = `gr_${randomBytes(6).toString("hex")}`;
 let bd: BdTemporal;
@@ -39,7 +39,7 @@ it("permite insertar y leer en gestionriesgos.auditoria y leer las tablas legacy
   await como("SELECT idexpediente FROM expedientes_legacy.tbexpedientes");
 });
 
-it("permite escribir en las tablas autorizadas de Fase 2A usando IDENTITY nativa", async () => {
+it("permite escribir en las tablas autorizadas de Fase 2A y Fase 2B usando IDENTITY nativa", async () => {
   await como(
     `INSERT INTO gestion_riesgos_legacy.tbproyectos (proyecto, juridica) VALUES ('PRUEBA-PERM', 'J1')`,
   );
@@ -47,6 +47,19 @@ it("permite escribir en las tablas autorizadas de Fase 2A usando IDENTITY nativa
     `UPDATE gestion_riesgos_legacy.tbproyectos SET nombreproyecto = 'Actualizado' WHERE proyecto = 'PRUEBA-PERM'`,
   );
   await como(`DELETE FROM gestion_riesgos_legacy.tbproyectos WHERE proyecto = 'PRUEBA-PERM'`);
+  await como(`DELETE FROM gestion_riesgos_legacy.tbproyectosediciones WHERE idedicion = -1`);
+  await como(
+    `UPDATE gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle SET fechafinreal = NULL WHERE idaccionmitigacion = -1`,
+  );
+  await como(
+    `UPDATE gestion_riesgos_legacy.tbriesgosplancontingenciadetalle SET fechafinreal = NULL WHERE idaccioncontingencia = -1`,
+  );
+  await como(
+    `DELETE FROM gestion_riesgos_legacy.tbriesgosplanmitigaciondetallereversa WHERE idedicion = -1`,
+  );
+  await como(
+    `DELETE FROM gestion_riesgos_legacy.tbriesgosplancontingenciadetallereversa WHERE idedicion = -1`,
+  );
   await como(`DELETE FROM gestion_riesgos_legacy.tbultimoproyecto WHERE idproyecto = -1`);
   await como(`DELETE FROM gestion_riesgos_legacy.tbanexos WHERE idproyecto = -1`);
   await como(
@@ -62,7 +75,15 @@ it.each([
   "SELECT 1 FROM gestion_riesgos_legacy.tbcachepublicabilidadedicion",
   "INSERT INTO gestion_riesgos_legacy.tbriesgosnc (id) VALUES (1)",
   "INSERT INTO gestion_riesgos_legacy.tbbibliotecariesgos (codigo) VALUES ('R-PR-99')",
-  "DELETE FROM gestion_riesgos_legacy.tbproyectosediciones WHERE idedicion = -1",
+  "DELETE FROM gestion_riesgos_legacy.tbcambios WHERE idproyecto = -1",
+  "INSERT INTO gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle (idmitigacion) VALUES (1)",
+  "DELETE FROM gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle WHERE idaccionmitigacion = -1",
+  "INSERT INTO gestion_riesgos_legacy.tbriesgosplancontingenciadetalle (idcontingencia) VALUES (1)",
+  "DELETE FROM gestion_riesgos_legacy.tbriesgosplancontingenciadetalle WHERE idaccioncontingencia = -1",
+  "INSERT INTO gestion_riesgos_legacy.tbriesgosplanmitigaciondetallereversa (idaccionmitigacion) VALUES (1)",
+  "UPDATE gestion_riesgos_legacy.tbriesgosplanmitigaciondetallereversa SET estado = 'x' WHERE idedicion = -1",
+  "INSERT INTO gestion_riesgos_legacy.tbriesgosplancontingenciadetallereversa (idaccioncontingencia) VALUES (1)",
+  "UPDATE gestion_riesgos_legacy.tbriesgosplancontingenciadetallereversa SET estado = 'x' WHERE idedicion = -1",
   "INSERT INTO gestion_riesgos_legacy.tbultimoproyecto (idproyecto) VALUES (1)",
   "UPDATE gestion_riesgos_legacy.tbultimoproyecto SET usuario = 'x' WHERE idproyecto = -1",
   "INSERT INTO gestion_riesgos_legacy.tbanexos (titulo) VALUES ('X')",
