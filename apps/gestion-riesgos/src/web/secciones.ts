@@ -15,6 +15,7 @@ const TAREAS_PENDIENTES: Entrada = {
   nombre: "Tareas pendientes",
   descripcion: "Acciones de respuesta y seguimiento con vencimiento próximo.",
   icono: "clock",
+  ruta: "/tareas",
   destacada: true,
 };
 

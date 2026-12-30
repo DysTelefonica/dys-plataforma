@@ -32,9 +32,41 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Las pantallas aún en construcción figuran marcadas como «Próximamente» en el inicio y en el menú lateral.",
     ],
     revisado: {
-      "src/web/Inicio.tsx": "cf6d5d533e03",
-      "src/web/Menu.tsx": "5d54161016c7",
+      "src/web/Inicio.tsx": "236a6475c311",
+      "src/web/Menu.tsx": "0539821db685",
       "src/web/Cabecera.tsx": "42d812d5975c",
+    },
+  },
+  {
+    id: "consultar-tareas-pendientes",
+    titulo: "Consultar la bandeja de tareas pendientes",
+    resumen:
+      "Seguimiento por perfil de ediciones próximas a publicar, vencimientos, visados y decisiones pendientes.",
+    categoria: "como-hacer",
+    rutas: ["/tareas"],
+    palabrasClave: [
+      "tareas",
+      "pendientes",
+      "caducadas",
+      "publicar",
+      "visado",
+      "retipificar",
+      "materializados",
+      "rechazadas",
+    ],
+    pasos: [
+      "Acceda desde la tarjeta «Tareas pendientes» de la pantalla de Inicio o desde el menú lateral.",
+      "Si accede con perfil de Calidad o Administrador, alterne entre «Mis proyectos» y «Todos los proyectos» con el selector superior.",
+      "Use las etiquetas de categoría para filtrar una bandeja concreta o consulte todas las categorías con elementos pendientes.",
+      "Pulse «Abrir árbol» o «Abrir ficha» en cualquier fila para ir directamente a la edición o al riesgo correspondiente.",
+    ],
+    contenido: [
+      "Con perfil Técnico, la bandeja muestra cuatro categorías en sus proyectos autorizados: ediciones que requieren propuesta de publicación, ediciones propuestas rechazadas por Calidad, riesgos aceptados rechazados y riesgos retirados rechazados.",
+      "Con perfil de Calidad o Administrador, la bandeja agrupa siete categorías: ediciones preparadas para publicar, ediciones caducadas, ediciones próximas a caducar, riesgos por retipificar, riesgos aceptados por visar, riesgos retirados por visar y riesgos materializados por decidir.",
+      "En la pantalla de Inicio y en el menú lateral se muestra un indicador con el número actual de tareas pendientes y urgentes.",
+    ],
+    revisado: {
+      "src/web/TareasPendientes.tsx": "55f5a28b2c88",
     },
   },
   {
@@ -89,7 +121,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Las acciones nunca se marcan como incompletas en el árbol; si una fecha prevista está superada, se muestra únicamente un aviso informativo en el panel de detalle.",
     ],
     revisado: {
-      "src/web/ArbolRiesgos.tsx": "8ceb917a6fb7",
+      "src/web/ArbolRiesgos.tsx": "ca2276e9a213",
     },
   },
   {
@@ -198,7 +230,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Calidad y los administradores disponen además del alta de nuevas gestiones de riesgo, la biblioteca de riesgos, el informe indicador y el tablero de mejoras y propuestas.",
     ],
     revisado: {
-      "src/web/App.tsx": "54939824ea4e",
+      "src/web/App.tsx": "e2b3a837bffd",
     },
   },
 ];
@@ -219,6 +251,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_GESTION_RIESGOS: readonly NovedadAyuda[] = [
+  {
+    fecha: "2026-12",
+    titulo: "Bandeja de tareas pendientes por perfil e indicador en Inicio",
+    resumen:
+      "Nueva pantalla de tareas pendientes para Técnico, Calidad y Administrador con filtros por categoría, enlaces directos y contador en tiempo real en Inicio y el menú lateral.",
+  },
   {
     fecha: "2026-12",
     titulo: "Ficha completa del riesgo, anexos, control de cambios y biblioteca",
@@ -258,6 +296,7 @@ export function soporteGestionRiesgos(tablero: boolean): SoporteAyuda {
 
 const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/", "Inicio"],
+  ["/tareas", "Tareas pendientes"],
   ["/gestiones", "Gestiones de riesgo"],
   ["/gestiones/:id/arbol", "Árbol de riesgos"],
   ["/gestiones/:id/riesgos/:riesgoId", "Ficha completa del riesgo"],

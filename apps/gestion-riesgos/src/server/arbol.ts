@@ -39,6 +39,7 @@ const paramsSchema = z.object({
 
 const queryArbolSchema = z.object({
   edicion: z.coerce.number().int().positive().optional(),
+  edicionId: z.coerce.number().int().positive().optional(),
 });
 
 const LIBRO_RIESGOS: LibroXlsx = {
@@ -70,6 +71,7 @@ async function cargarArbol(
   identidad: Identidad,
   idProyecto: number,
   edicionSolicitada?: number,
+  edicionIdSolicitada?: number,
 ): Promise<ResultadoCarga> {
   // Batch 1: project header, editions list, and expediente responsibles (for Técnico authorization).
   const [proyecto, ediciones] = await Promise.all([
@@ -113,9 +115,11 @@ async function cargarArbol(
   }
 
   const edicionActiva =
-    edicionSolicitada != null
-      ? ediciones.find((e) => e.edicion === edicionSolicitada)
-      : ediciones[0];
+    edicionIdSolicitada != null
+      ? ediciones.find((e) => e.idedicion === edicionIdSolicitada)
+      : edicionSolicitada != null
+        ? ediciones.find((e) => e.edicion === edicionSolicitada)
+        : ediciones[0];
 
   if (!edicionActiva) {
     return { estado: 404, error: "No se ha encontrado la edición indicada en este proyecto." };
@@ -503,7 +507,13 @@ export function registrarRutasArbol(app: FastifyInstance, db?: Kysely<Database>)
         .code(400)
         .send({ error: "El identificador de proyecto o edición no es válido." });
     }
-    const res = await cargarArbol(db, request.identidad, params.data.id, query.data.edicion);
+    const res = await cargarArbol(
+      db,
+      request.identidad,
+      params.data.id,
+      query.data.edicion,
+      query.data.edicionId,
+    );
     if (res.estado !== 200) return reply.code(res.estado).send({ error: res.error });
     return res.datos;
   });
@@ -518,7 +528,13 @@ export function registrarRutasArbol(app: FastifyInstance, db?: Kysely<Database>)
         .code(400)
         .send({ error: "El identificador de proyecto o edición no es válido." });
     }
-    const res = await cargarArbol(db, request.identidad, params.data.id, query.data.edicion);
+    const res = await cargarArbol(
+      db,
+      request.identidad,
+      params.data.id,
+      query.data.edicion,
+      query.data.edicionId,
+    );
     if (res.estado !== 200) return reply.code(res.estado).send({ error: res.error });
 
     const { proyecto, edicion, riesgos } = res.datos;
