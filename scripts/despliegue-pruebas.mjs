@@ -60,6 +60,13 @@ export const CONSTRUCCION = {
     cacheScope: "seguridad",
     dependeDePaquetes: true,
   },
+  hps: {
+    imagen: APLICACIONES.hps.imagen,
+    context: ".",
+    dockerfile: "apps/hps/Dockerfile",
+    cacheScope: "hps",
+    dependeDePaquetes: true,
+  },
 };
 
 const COMPARTIDOS_PAQUETES = new Set(["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"]);

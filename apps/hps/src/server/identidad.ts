@@ -46,11 +46,12 @@ function resolveAccess({ admin_general, permisos }: PaseVerificado): {
 
 /**
  * With Lanzadera JWKS, only verified passes are accepted. Without them, a simulated identity is
- * used (rejected outside `development` and `test`). Impersonation is disabled until audit storage
- * is added in T5.2.
+ * used (rejected outside `development` and `test`). `hayAuditoria`: without audit storage,
+ * impersonation is rejected.
  */
 export function crearResolverIdentidad(
   { jwks, nodeEnv }: Config,
+  hayAuditoria: boolean,
   anotar: (nota: NotaPase, request?: FastifyRequest) => void,
 ): ResolverIdentidad {
   if (!jwks) {
@@ -79,9 +80,19 @@ export function crearResolverIdentidad(
         nombre: pase.nombre,
         tieneAcceso,
         rol,
+        ...(pase.suplantacion && {
+          suplantacion: {
+            actor: {
+              id: String(pase.suplantacion.actor_id_lanzadera),
+              nombre: pase.suplantacion.actor_nombre,
+            },
+            sujeto: { id: String(pase.sub), nombre: pase.nombre },
+            modo: pase.suplantacion.modo,
+          },
+        }),
       };
     },
-    suplantacionPermitida: false,
+    suplantacionPermitida: hayAuditoria,
     alAnotar: anotar,
   });
 }

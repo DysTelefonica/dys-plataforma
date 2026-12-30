@@ -136,9 +136,9 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
   },
   {
     id: "consultar-arbol-riesgos",
-    titulo: "Consultar el árbol de riesgos por edición",
+    titulo: "Consultar el árbol de riesgos y gestionar la edición",
     resumen:
-      "Navegación por los cuatro niveles jerárquicos, filtros de vista, reglas de publicabilidad y exportación a Excel.",
+      "Navegación por los cuatro niveles jerárquicos, filtros de vista, edición de metadatos, marca de última publicación, reapertura y borrado de ediciones.",
     categoria: "como-hacer",
     rutas: ["/gestiones/:id/arbol"],
     palabrasClave: [
@@ -151,20 +151,25 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "publicabilidad",
       "retirados",
       "excel",
+      "ultima publicacion",
+      "reabrir edicion",
+      "eliminar edicion",
     ],
     pasos: [
       "Seleccione la edición en el desplegable superior para alternar entre la edición activa y las ediciones históricas publicadas.",
       "Explore la jerarquía de cuatro niveles (Edición › Riesgo › Plan PM/PC › Acción) con el ratón o las teclas de flecha (↑ ↓ ← →).",
-      "Use los controles superiores del árbol para buscar texto, mostrar riesgos retirados, cambiar entre descripción y estado o filtrar solo elementos incompletos.",
-      "Consulte en el panel derecho la ruta del nodo, los detalles completos y el histórico de estados del riesgo hasta la edición seleccionada.",
+      "Al seleccionar el nodo de la edición activa, pulse «Editar edición» para modificar las firmas (Elaborado, Revisado y Aprobado), la próxima publicación, la entrega a cliente o los comentarios.",
+      "Si accede con perfil Técnico autorizado y la edición activa aún no está propuesta para publicación, utilice el selector «¿Es última publicación?» para activar o desactivar el modo cierre.",
+      "Con perfil de Calidad o Administrador, puede reabrir la última edición publicada («Reabrir edición») o eliminar una edición activa posterior a la primera («Eliminar edición») previa confirmación explícita.",
     ],
     contenido: [
-      "En una edición publicada nunca se muestran avisos de publicabilidad: se consulta siempre en modo histórico de solo lectura.",
-      "En una edición activa, los avisos de publicabilidad se evalúan en su propio nivel: la edición comprueba únicamente sus evidencias obligatorias, el riesgo comprueba sus campos obligatorios y los planes de mitigación o contingencia requieren al menos una acción salvo que el riesgo esté aceptado o retirado.",
-      "Las acciones nunca se marcan como incompletas en el árbol; si una fecha prevista está superada, se muestra únicamente un aviso informativo en el panel de detalle.",
+      "En una edición publicada nunca se muestran avisos de publicabilidad: se consulta siempre en modo histórico de solo lectura. Si se trata de la última edición del proyecto, Calidad o un administrador pueden reabrirla para devolverla al estado activo y restaurar las fechas de cierre de sus acciones.",
+      "La marca «¿Es última publicación?» solo puede modificarla un Técnico autorizado mientras la edición esté activa y no propuesta para publicación; en modo cierre no se exigen acciones en los planes ni priorización, y al publicar se cerrará el proyecto.",
+      "En una edición activa, los avisos de publicabilidad se evalúan en su propio nivel: la edición comprueba únicamente sus evidencias obligatorias, el riesgo comprueba sus campos obligatorios y los planes de mitigación o contingencia requieren al menos una acción salvo que el riesgo esté aceptado, retirado o en modo cierre.",
+      "En modo «Ver como» todas las acciones de escritura sobre la edición quedan deshabilitadas.",
     ],
     revisado: {
-      "src/web/ArbolRiesgos.tsx": "bd205671760b",
+      "src/web/ArbolRiesgos.tsx": "23b117e15c59",
     },
   },
   {
@@ -349,6 +354,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_GESTION_RIESGOS: readonly NovedadAyuda[] = [
+  {
+    fecha: "2026-12",
+    titulo: "Ciclo de vida de ediciones: metadatos, última publicación, reapertura y borrado",
+    resumen:
+      "Desde el nodo de edición del árbol ya es posible editar los datos de la edición activa, indicar si es la última publicación (reservado al perfil Técnico), reabrir la última edición publicada y eliminar ediciones activas posteriores a la primera con confirmación (Calidad y Administración).",
+  },
   {
     fecha: "2026-12",
     titulo: "Alta, edición y eliminación de gestiones de riesgo y riesgos de oferta",

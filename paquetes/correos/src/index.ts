@@ -54,6 +54,10 @@ export type Correo = {
   cuerpo: string;
   /** El día y la hora en Madrid, `AAAA-MM-DD HH:MM:SS`, como los guarda el Access. */
   momento: string;
+  /** Enlace al fichero que se adjunta (`correos_legacy.tbcorreosenviados.urladjunto`). Sin el campo, la fila es la de siempre. */
+  urlAdjunto?: string | null;
+  /** La edición a la que se refiere (`correos_legacy.tbcorreosenviados.idedicion`). Sin el campo, la fila es la de siempre. */
+  idEdicion?: number | null;
 };
 
 type Cola = {
@@ -67,14 +71,22 @@ type Cola = {
     cuerpo: string;
     cuerpohtml: number;
     fechagrabacion: string;
+    urladjunto: string | null;
+    idedicion: number | null;
   };
 };
 
 /**
  * Correo.cls:95-113. `cuerpohtml` va a 0 aunque el cuerpo sea HTML, como lo deja el Access. Sin `RETURNING`: el rol solo
  * puede añadir, no leer. No comprueba que haya destinatario ni asunto: eso es de quien llama.
+ *
+ * `urlAdjunto` e `idEdicion` solo se nombran si quien llama los da (aunque sea en `null`): quien no los usa, como No
+ * Conformidades, sigue dejando la misma fila que antes.
  */
 export async function encolar<DB>(db: Kysely<DB>, correo: Correo): Promise<void> {
+  const opcionales: { urladjunto?: string | null; idedicion?: number | null } = {};
+  if (correo.urlAdjunto !== undefined) opcionales.urladjunto = correo.urlAdjunto;
+  if (correo.idEdicion !== undefined) opcionales.idedicion = correo.idEdicion;
   await (db as unknown as Kysely<Cola>)
     .insertInto("correos_legacy.tbcorreosenviados")
     .values({
@@ -87,6 +99,7 @@ export async function encolar<DB>(db: Kysely<DB>, correo: Correo): Promise<void>
       cuerpo: correo.cuerpo,
       cuerpohtml: 0,
       fechagrabacion: correo.momento,
+      ...opcionales,
     })
     .execute();
 }
