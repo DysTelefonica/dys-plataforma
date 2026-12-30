@@ -58,15 +58,16 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Acceda desde la tarjeta «Tareas pendientes» de la pantalla de Inicio o desde el menú lateral.",
       "Si accede con perfil de Calidad o Administrador, alterne entre «Mis proyectos» y «Todos los proyectos» con el selector superior.",
       "Use las etiquetas de categoría para filtrar una bandeja concreta o consulte todas las categorías con elementos pendientes.",
+      "En las categorías «Riesgos aceptados por visar» y «Riesgos retirados por visar», con perfil de Calidad o Administrador, pulse «Visar…» para aprobar o rechazar directamente desde la bandeja sin abrir la ficha.",
       "Pulse «Abrir árbol» o «Abrir ficha» en cualquier fila para ir directamente a la edición o al riesgo correspondiente.",
     ],
     contenido: [
       "Con perfil Técnico, la bandeja muestra cuatro categorías en sus proyectos autorizados: ediciones que requieren propuesta de publicación, ediciones propuestas rechazadas por Calidad, riesgos aceptados rechazados y riesgos retirados rechazados.",
       "Con perfil de Calidad o Administrador, la bandeja agrupa siete categorías: ediciones preparadas para publicar, ediciones caducadas, ediciones próximas a caducar, riesgos por retipificar, riesgos aceptados por visar, riesgos retirados por visar y riesgos materializados por decidir.",
-      "En la pantalla de Inicio y en el menú lateral se muestra un indicador con el número actual de tareas pendientes y urgentes.",
+      "Al aprobar o rechazar un visado desde el diálogo modal de la bandeja, los contadores y las vistas del proyecto se actualizan automáticamente.",
     ],
     revisado: {
-      "src/web/TareasPendientes.tsx": "55f5a28b2c88",
+      "src/web/TareasPendientes.tsx": "c6cc37b033cc",
     },
   },
   {
@@ -239,11 +240,11 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     ],
     contenido: [
       "Cuando plazo, coste y calidad coinciden en el mismo nivel (Bajo, Medio o Alto), el impacto global sube automáticamente un nivel; los extremos Muy Bajo y Muy Alto se mantienen.",
-      "Si el riesgo tiene origen «Oferta», únicamente los perfiles de Calidad y Administrador pueden registrarlo.",
-      "En modo «Ver como» o en ediciones publicadas o proyectos cerrados, el alta de riesgos permanece deshabilitada.",
+      "El selector de biblioteca muestra únicamente los riesgos tipo activos, además del código R-PR-30 para riesgos pendientes de retipificación.",
+      "Si el riesgo tiene origen «Oferta», únicamente los perfiles de Calidad y Administrador pueden registrarlo. En modo «Ver como» o en ediciones publicadas o proyectos cerrados, el alta permanece deshabilitada.",
     ],
     revisado: {
-      "src/web/FormularioRiesgo.tsx": "a58a70658361",
+      "src/web/FormularioRiesgo.tsx": "9b3240b493d9",
     },
   },
   {
@@ -274,17 +275,20 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     ],
     pasos: [
       "Desde el árbol de riesgos, seleccione un riesgo y pulse «Abrir ficha completa».",
-      "Use la barra de apartados superior para desplazarse entre identificación y valoración, planes y acciones, aceptación y materializaciones, anexos e histórico de estados.",
+      "Use la barra de apartados superior para desplazarse entre identificación y valoración, planes y acciones, aceptación y retirada, anexos e histórico de estados.",
       "En la edición activa y con permisos de edición, pulse «Editar riesgo» para modificar definición, valoración o mitigación en las tres pestañas y confirme con «Guardar cambios del riesgo».",
-      "En el apartado «2. Planes de mitigación y contingencia», filtre por tipo (Todos, PM o PC) y utilice las acciones para dar de alta, editar o eliminar planes y sus acciones, comprobando las fechas y responsables autorizados.",
+      "En «2. Planes de mitigación y contingencia», filtre por tipo (Todos, PM o PC) y utilice las acciones para dar de alta, editar o eliminar planes y sus acciones.",
+      "En «3. Aceptación, retirada y materializaciones», utilice los paneles interactivos para proponer o cancelar la aceptación o retirada del riesgo y, con perfil de Calidad o Administrador, aprobar, rechazar o deshacer el visado.",
     ],
     contenido: [
       "Al cambiar un riesgo marcado con el código R-PR-30 a otro código de la biblioteca, queda registrada automáticamente la fecha de retipificación y se bloquea la descripción al texto del catálogo.",
       "Solo se pueden crear o editar planes de mitigación y contingencia cuando la ficha del riesgo tiene cumplimentados todos sus datos obligatorios. El estado de cada plan se recalcula automáticamente a partir de las fechas de sus acciones (SinAcciones, Definido, Planificado, Activo o Finalizado) y las acciones con fecha fin prevista vencida sin fecha fin real se señalan para replanificación.",
-      "Cada alta, modificación o eliminación actualiza la fecha y persona de último cambio y recalcula la fecha máxima de próxima publicación de la gestión.",
+      "La aceptación y la retirada requieren justificación y fecha válida no futura. Si Calidad rechaza una aceptación, deberá modificar la justificación antes de reenviarla. Al aprobar Calidad una retirada, se cierran automáticamente todas las acciones abiertas de PM y PC del riesgo; deshacer posteriormente esa aprobación devuelve el riesgo a RetiradoSinVisar sin reabrir acciones ya cerradas.",
+      "Cada alta, modificación, cambio de estado o eliminación actualiza la fecha y persona de último cambio y recalcula la fecha máxima de próxima publicación de la gestión.",
     ],
     revisado: {
-      "src/web/FichaRiesgo.tsx": "33b49363a69f",
+      "src/web/FichaRiesgo.tsx": "e83d4c14b989",
+      "src/web/EstadosRiesgoPanel.tsx": "be00612247c9",
       "src/web/PlanesEditor.tsx": "197bcecba86b",
     },
   },
@@ -330,23 +334,35 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
   },
   {
     id: "consultar-biblioteca-riesgos",
-    titulo: "Consultar la biblioteca de riesgos",
+    titulo: "Gestionar la biblioteca de riesgos",
     resumen:
-      "Catálogo maestro de riesgos de referencia con búsqueda por texto, familia y filtro de elementos activos.",
+      "Catálogo maestro de riesgos tipo para Calidad y Administración con búsqueda, alta con código automático R-PR-NN, edición, consulta de uso y eliminación protegida.",
     categoria: "como-hacer",
     rutas: ["/biblioteca"],
     roles: ["calidad", "administrador"],
-    palabrasClave: ["biblioteca", "catalogo", "familias", "riesgos tipo", "activos"],
+    palabrasClave: [
+      "biblioteca",
+      "catalogo",
+      "familias",
+      "riesgos tipo",
+      "activos",
+      "nuevo riesgo tipo",
+      "uso",
+      "R-PR-30",
+    ],
     pasos: [
       "Acceda desde «Biblioteca de riesgos» en la pantalla de Inicio o en el menú lateral.",
       "Escriba un texto en «Buscar», seleccione una familia o desmarque «Solo activos» para incluir riesgos inactivos y pulse «Buscar».",
+      "Pulse «Nuevo riesgo tipo» para dar de alta una nueva entrada indicando familia, descripción única y estado (Activo o Inactivo); el código R-PR-NN se asigna automáticamente.",
+      "En cada fila utilice «Ver uso» para comprobar en qué proyectos se referencia el código, «Editar» para actualizarlo o «Eliminar» si no está en uso ni reservado.",
     ],
     contenido: [
-      "La biblioteca de riesgos está reservada a los perfiles de Calidad y Administrador.",
-      "Permite localizar riesgos de referencia por código, tipo, familia o descripción en modo de solo lectura.",
+      "La gestión de la biblioteca de riesgos está reservada a los perfiles de Calidad y Administrador. En modo «Ver como» las acciones de alta, edición y eliminación permanecen deshabilitadas.",
+      "El código reservado R-PR-30 (pendiente de retipificación) no se puede modificar ni eliminar. Tampoco se puede eliminar un riesgo tipo que esté referenciado por riesgos existentes en algún proyecto.",
+      "Al marcar un riesgo tipo como «Inactivo», deja de aparecer en los selectores de alta de nuevos riesgos sin alterar los proyectos que ya lo referenciaban.",
     ],
     revisado: {
-      "src/web/BibliotecaRiesgos.tsx": "87a305a3fd11",
+      "src/web/BibliotecaRiesgos.tsx": "499cc7c10562",
     },
   },
   {
@@ -416,7 +432,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Calidad y los administradores disponen además de los datos del proyecto, el alta de nuevas gestiones de riesgo, la biblioteca de riesgos, el informe indicador y el tablero de mejoras y propuestas.",
     ],
     revisado: {
-      "src/web/App.tsx": "424ffe5a6f59",
+      "src/web/App.tsx": "dba22d57a485",
     },
   },
 ];
@@ -442,6 +458,12 @@ export const NOVEDADES_GESTION_RIESGOS: readonly NovedadAyuda[] = [
     titulo: "Ciclo de vida de ediciones: metadatos, última publicación, reapertura y borrado",
     resumen:
       "Desde el nodo de edición del árbol ya es posible editar los datos de la edición activa, indicar si es la última publicación (reservado al perfil Técnico), reabrir la última edición publicada y eliminar ediciones activas posteriores a la primera con confirmación (Calidad y Administración).",
+  },
+  {
+    fecha: "2026-12",
+    titulo: "Flujos de aceptación y retirada de riesgos, visado desde Tareas y CRUD de Biblioteca",
+    resumen:
+      "Ya es posible proponer y cancelar la aceptación o retirada de un riesgo desde su ficha, visar (aprobar, rechazar o deshacer) directamente desde la ficha o la bandeja de Tareas pendientes cerrando automáticamente acciones abiertas al aprobar retiradas, y dar de alta, editar, consultar uso y eliminar riesgos tipo en la Biblioteca de riesgos con protección de R-PR-30.",
   },
   {
     fecha: "2026-12",

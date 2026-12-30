@@ -95,7 +95,7 @@ export function App() {
               <Route path="/cambios" element={<CambiosGlobal />} />
               <Route
                 path="/biblioteca"
-                element={me.rol === "tecnico" ? SIN_PERMISO : <BibliotecaRiesgos />}
+                element={me.rol === "tecnico" ? SIN_PERMISO : <BibliotecaRiesgos me={me} />}
               />
               <Route path="/ultimo-proyecto" element={<UltimoProyecto />} />
               <Route

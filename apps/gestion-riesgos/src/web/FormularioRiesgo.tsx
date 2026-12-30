@@ -200,15 +200,21 @@ export function FormularioRiesgo({
     requiereBiblioteca && Boolean(itemBibliotecaSeleccionado) && !esRetipificar;
 
   const bibliotecaFiltrada = useMemo(() => {
+    const elegibles = opciones.biblioteca.filter(
+      (b) =>
+        b.activo ||
+        esCodigoRetip(b.codigo) ||
+        (esEdicion && b.codigo.toLowerCase() === form.codRiesgoBiblioteca.trim().toLowerCase()),
+    );
     const q = filtroBiblioteca.trim().toLowerCase();
-    if (!q) return opciones.biblioteca;
-    return opciones.biblioteca.filter(
+    if (!q) return elegibles;
+    return elegibles.filter(
       (b) =>
         b.codigo.toLowerCase().includes(q) ||
         b.descripcion.toLowerCase().includes(q) ||
         (b.familia ?? "").toLowerCase().includes(q),
     );
-  }, [opciones.biblioteca, filtroBiblioteca]);
+  }, [opciones.biblioteca, filtroBiblioteca, esEdicion, form.codRiesgoBiblioteca]);
 
   const opcionesDetectadoPor = useMemo(() => {
     const base =

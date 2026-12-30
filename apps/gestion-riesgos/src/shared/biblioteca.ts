@@ -20,6 +20,49 @@ export const bibliotecaRespuestaSchema = z.object({
 });
 export type BibliotecaRespuesta = z.infer<typeof bibliotecaRespuestaSchema>;
 
+export const bibliotecaActivoSchema = z.enum(["Sí", "No"]);
+export type BibliotecaActivo = z.infer<typeof bibliotecaActivoSchema>;
+
+export const crearBibliotecaBodySchema = z.object({
+  familia: z.string().trim().min(1, "La familia es obligatoria.").max(255),
+  descripcion: z.string().trim().min(1, "La descripción es obligatoria.").max(4000),
+  tipo: z.string().trim().max(255).nullable().optional(),
+  activo: bibliotecaActivoSchema.optional().default("Sí"),
+});
+export type CrearBibliotecaBody = z.infer<typeof crearBibliotecaBodySchema>;
+
+export const actualizarBibliotecaBodySchema = z.object({
+  familia: z.string().trim().min(1, "La familia es obligatoria.").max(255),
+  descripcion: z.string().trim().min(1, "La descripción es obligatoria.").max(4000),
+  tipo: z.string().trim().max(255).nullable().optional(),
+  activo: bibliotecaActivoSchema,
+});
+export type ActualizarBibliotecaBody = z.infer<typeof actualizarBibliotecaBodySchema>;
+
+export const bibliotecaUsoProyectoSchema = z.object({
+  idProyecto: z.number().int(),
+  proyecto: z.string(),
+  nombreProyecto: z.string(),
+  riesgos: z.number().int().nonnegative(),
+});
+export type BibliotecaUsoProyecto = z.infer<typeof bibliotecaUsoProyectoSchema>;
+
+export const bibliotecaUsoRespuestaSchema = z.object({
+  idRiesgoTipo: z.number().int(),
+  codigo: z.string(),
+  esReservadoRetipificacion: z.boolean(),
+  usadoEnRiesgos: z.number().int().nonnegative(),
+  proyectos: z.array(bibliotecaUsoProyectoSchema),
+});
+export type BibliotecaUsoRespuesta = z.infer<typeof bibliotecaUsoRespuestaSchema>;
+
+export const bibliotecaEliminadoRespuestaSchema = z.object({
+  eliminado: z.literal(true),
+  idRiesgoTipo: z.number().int(),
+  codigo: z.string(),
+});
+export type BibliotecaEliminadoRespuesta = z.infer<typeof bibliotecaEliminadoRespuestaSchema>;
+
 export const ambitoAnexoSchema = z.enum(["todos", "proyecto", "edicion", "riesgo", "accion"]);
 export type AmbitoAnexo = z.infer<typeof ambitoAnexoSchema>;
 
