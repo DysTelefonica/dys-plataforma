@@ -48,6 +48,23 @@ describe("sin opción", () => {
     expect(migrar().status).toBe(0);
     expect(await legacy()).toEqual(antes);
   });
+
+  it("seguridad.auditoria admite inserciones pero bloquea UPDATE, DELETE y TRUNCATE", async () => {
+    expect(migrar().status).toBe(0);
+    await sql`
+      INSERT INTO seguridad.auditoria (momento, actor_id, sujeto_id, modo, metodo, ruta, correlacion)
+      VALUES (now(), 7, 42, 'ver', 'GET', '/api/me', 'corr-prueba-1')`.execute(bd.db);
+
+    await expect(sql`UPDATE seguridad.auditoria SET ruta = '/otra'`.execute(bd.db)).rejects.toThrow(
+      "auditoria solo admite inserciones",
+    );
+    await expect(sql`DELETE FROM seguridad.auditoria`.execute(bd.db)).rejects.toThrow(
+      "auditoria solo admite inserciones",
+    );
+    await expect(sql`TRUNCATE seguridad.auditoria`.execute(bd.db)).rejects.toThrow(
+      "auditoria solo admite inserciones",
+    );
+  });
 });
 
 describe("con --replica", () => {

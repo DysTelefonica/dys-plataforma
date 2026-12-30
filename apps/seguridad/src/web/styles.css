@@ -1516,3 +1516,331 @@ a.item-relacion-btn {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Fase 2: Alta, copia, edición en sitio y baja segura (Opción A) */
+.buscador-cabecera {
+  flex-wrap: wrap;
+}
+
+.buscador-cabecera-acciones {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.aviso-estado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.btn-icono-sutil {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.btn-icono-sutil:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.ficha-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pill-edicion {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--amb-b);
+  border-radius: 999px;
+  background: var(--amb-t);
+  color: var(--amb);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.btn.dng {
+  background: var(--dng);
+  border-color: var(--dng);
+  color: #fff;
+}
+
+.btn.dng:disabled {
+  background: var(--bg-alt);
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.btn.dng:hover:not(:disabled) {
+  background: var(--dng-hover);
+  border-color: var(--dng-hover);
+  color: #fff;
+}
+
+.btn-peligro-contorno {
+  border-color: var(--red-b);
+  color: var(--red);
+}
+
+.btn-peligro-contorno:hover:not(:disabled) {
+  background: var(--red-t);
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.ficha-bloque-edicion {
+  border-color: var(--pri);
+}
+
+.formulario-registro {
+  display: grid;
+  gap: 16px;
+}
+
+.formulario-seccion {
+  display: grid;
+  gap: 10px;
+}
+
+.formulario-subtitulo {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.formulario-rejilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+
+.campo-completo {
+  grid-column: 1 / -1;
+}
+
+.campo-form textarea {
+  width: 100%;
+  min-height: 76px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-alta);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.campo-form input[aria-invalid="true"],
+.campo-form select[aria-invalid="true"],
+.campo-form textarea[aria-invalid="true"] {
+  border-color: var(--red);
+}
+
+.campo-obligatorio {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.campo-ayuda {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.campo-error {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--red);
+}
+
+.campo-etiqueta-con-contador {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.campo-contador {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.campo-contador.excedido {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.tipo-solo-lectura {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+}
+
+.campo-juridicas-grupo {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.campo-juridicas-grupo legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+
+.juridicas-pills-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pill-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid var(--line-alta);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.pill-check:hover {
+  border-color: var(--pri);
+  color: var(--pri);
+}
+
+.pill-check.activo {
+  background: var(--blu-t);
+  border-color: var(--pri);
+  color: var(--blu);
+}
+
+.pill-check input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--pri);
+  cursor: pointer;
+}
+
+.confirmacion-actuar {
+  padding: 10px 12px;
+  border: 1px solid var(--amb-b);
+  border-radius: 8px;
+  background: var(--amb-t);
+  color: var(--amb);
+}
+
+.confirmacion-actuar-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.confirmacion-actuar-label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  flex: none;
+  accent-color: var(--pri);
+}
+
+.formulario-pie {
+  display: grid;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.formulario-pie.fijo {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -16px -16px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border-radius: 0 0 var(--r) var(--r);
+  box-shadow: 0 -2px 8px color-mix(in srgb, var(--navy) 10%, transparent);
+  z-index: 5;
+}
+
+.formulario-pie-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.modal-registro {
+  width: min(760px, 100%);
+  max-height: 90vh;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.modal-cuerpo {
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.modal-eliminar {
+  width: min(540px, 100%);
+  grid-template-rows: auto auto auto;
+}
+
+.modal-cuerpo-eliminar {
+  display: grid;
+  gap: 12px;
+}
+
+.resumen-registro-eliminar {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-alt);
+}
+
+.asunto-eliminar {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.detalle-conflicto-baja {
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+@media (max-width: 720px) {
+  .formulario-rejilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .modal-fondo {
+    padding: 10px;
+  }
+  .modal-caja {
+    padding: 14px;
+  }
+}

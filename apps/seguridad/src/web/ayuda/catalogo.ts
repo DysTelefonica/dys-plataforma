@@ -43,8 +43,8 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
       "Pulse el nombre de la aplicación, arriba a la izquierda, para cambiar a otra aplicación autorizada.",
     ],
     contenido: [
-      "En «Inicio» encontrará acceso directo a las cuatro secciones de consulta de Seguridad: «Buscador unificado», «Búsqueda avanzada por tipo», «Registros con relaciones» y «Anexos inalcanzables».",
-      "Todas las pantallas funcionan en modo de solo lectura y respetan los permisos asignados desde la Lanzadera.",
+      "En «Inicio» encontrará acceso directo a las cuatro secciones de Seguridad: «Buscador unificado», «Búsqueda avanzada por tipo», «Registros con relaciones» y «Anexos inalcanzables».",
+      "Desde el buscador y la ficha puede consultar, dar de alta, editar, copiar y eliminar registros de los 21 tipos respetando los permisos asignados desde la Lanzadera.",
     ],
     revisado: {
       "src/web/Inicio.tsx": "75fcfdb68afa",
@@ -54,9 +54,9 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
   },
   {
     id: "buscador-unificado-y-avanzado",
-    titulo: "Buscador unificado, búsqueda avanzada por tipo y exportación a Excel",
+    titulo: "Buscador unificado, búsqueda avanzada por tipo, alta y exportación a Excel",
     resumen:
-      "Cómo buscar en los 21 tipos de Seguridad, desplegar filtros específicos, usar la vista rápida lateral y exportar listados a Excel.",
+      "Cómo buscar en los 21 tipos de Seguridad, desplegar filtros específicos, crear un nuevo registro, usar la vista rápida lateral y exportar listados a Excel.",
     categoria: "primeros-pasos",
     rutas: ["/buscador"],
     palabrasClave: [
@@ -70,6 +70,9 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
       "excel",
       "exportar",
       "catalogo",
+      "nuevo",
+      "alta",
+      "crear",
     ],
     capturas: [
       captura(
@@ -82,16 +85,18 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
       "Escriba palabras clave de asunto o notas, o un número de registro, en el cuadro principal y pulse «Buscar».",
       "Marque una o varias entidades jurídicas («TdE», «TME», «TSOL», «TIS») o despliegue «Más filtros» para acotar por asunto, notas o intervalo de fechas.",
       "Escoja uno de los 21 tipos en el selector (o desde el botón «Catálogo de tipos») para listar sus registros y desplegar automáticamente sus filtros específicos.",
+      "Pulse «Nuevo registro» en la cabecera para abrir el formulario de alta, escoger cualquiera de los 21 tipos, completar los campos obligatorios (asunto, fecha principal y al menos una entidad jurídica) y abrir directamente la ficha creada.",
       "Pulse cualquier fila de la tabla para abrir la vista rápida lateral con notas, campos específicos, adjuntos y registros relacionados.",
       "Pulse «Exportar Excel» para descargar el listado filtrado actual, o abra «Catálogo de tipos» para exportar los 21 tipos con su descripción.",
     ],
     contenido: [
       "Cuando no ha seleccionado ningún tipo ni ningún filtro, el buscador evita recorrer las 21 tablas completas y le pide indicar al menos un criterio o escoger un tipo concreto.",
       "La búsqueda de texto no distingue mayúsculas ni tildes. Los filtros de fechas incluyen el día completo indicado en «Fecha desde» y «Fecha hasta», excluyendo los registros sin fecha cuando alguno de los dos límites está activo.",
-      "Desde el panel lateral de vista rápida puede descargar los archivos adjuntos, abrir directamente cualquier registro relacionado o pulsar «Abrir ficha completa» para consultar el detalle íntegro.",
+      "Al abrir «Nuevo registro» con un tipo ya filtrado, el formulario preselecciona ese tipo automáticamente. Si cambia de tipo dentro del formulario, los campos específicos se adaptan al instante.",
+      "Desde el panel lateral de vista rápida puede descargar los archivos adjuntos, abrir directamente cualquier registro relacionado o pulsar «Abrir ficha completa» para consultar o editar el detalle íntegro.",
     ],
     revisado: {
-      "src/web/PaginaBuscador.tsx": "4938c6436965",
+      "src/web/PaginaBuscador.tsx": "64572bf7b86a",
       "src/web/buscador/BarraFiltros.tsx": "bab94850e2ed",
       "src/web/buscador/TablaResultados.tsx": "b1d828098c0c",
       "src/web/buscador/PanelVistaRapida.tsx": "88a5b717ae06",
@@ -100,14 +105,20 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
   },
   {
     id: "ficha-registro-y-adjuntos",
-    titulo: "Ficha completa de registro, adjuntos, relaciones y ayuda documental",
+    titulo: "Ficha completa: edición en sitio, copia, baja segura, adjuntos y relaciones",
     resumen:
-      "Cómo consultar en solo lectura los datos tipados de cualquiera de los 21 tipos, descargar documentos adjuntos, navegar entre registros relacionados y abrir guías contextuales.",
+      "Cómo consultar y editar en sitio cualquiera de los 21 tipos, copiar un registro a uno nuevo, eliminarlo de forma segura, descargar adjuntos y navegar entre registros relacionados.",
     categoria: "primeros-pasos",
     rutas: ["/registros/:idTipo/:id"],
     palabrasClave: [
       "ficha",
       "detalle",
+      "editar",
+      "edicion",
+      "copiar",
+      "copia",
+      "eliminar",
+      "baja",
       "adjuntos",
       "descargar",
       "cifrado",
@@ -126,19 +137,23 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
     pasos: [
       "Abra cualquier registro desde «Abrir ficha completa» en la vista rápida del buscador o desde un registro relacionado.",
       "Revise en la cabecera el tipo, el número de registro, el asunto, las fechas, la persona que registró el apunte y el estado de las cuatro entidades jurídicas («TdE», «TME», «TSOL», «TIS»).",
-      "Consulte en la columna izquierda los documentos adjuntos (con su nombre original, código interno, fecha y distintivo «Cifrado» cuando corresponda) y pulse «Descargar» para bajar cada archivo.",
-      "Navegue desde la misma columna izquierda a cualquier registro relacionado en ambos sentidos o descargue la documentación de ayuda asociada al tipo.",
-      "Revise en la columna derecha todos los campos específicos del tipo de registro y el bloque completo de notas.",
+      "Pulse «Editar» para modificar el asunto, la fecha principal, las entidades jurídicas, los campos específicos y las notas directamente en la columna derecha, manteniendo visibles a la izquierda los documentos adjuntos y las relaciones.",
+      "Pulse «Copiar registro» para crear un nuevo registro del mismo tipo con todos los campos de datos copiados literalmente (sin añadir prefijos al asunto ni copiar adjuntos ni relaciones).",
+      "Pulse «Eliminar» para borrar un registro sin dependencias; si todavía conserva documentos adjuntos o relaciones, la aplicación muestra el recuento exacto e impide la baja para evitar elementos huérfanos.",
+      "Consulte en la columna izquierda los documentos adjuntos (con distintivo «Cifrado» cuando corresponda), navegue a registros relacionados en ambos sentidos o descargue la documentación de ayuda del tipo.",
     ],
     contenido: [
-      "La ficha muestra la información íntegra de los 21 tipos de Seguridad en modo de solo lectura. Si un campo no tiene valor registrado, se muestra un guion («—»).",
-      "Cuando un documento adjunto figura marcado como «Cifrado», la etiqueta ámbar le advierte de esa condición antes de iniciar la descarga.",
-      "Si el almacén de documentos no está disponible temporalmente en el entorno, la ficha mantiene accesibles todos los metadatos y relaciones e indica que las descargas no están disponibles en ese momento.",
+      "La ficha valida antes de guardar que el asunto y la fecha principal estén informados, que haya al menos una entidad jurídica marcada y que cada campo respete la longitud máxima del tipo (por ejemplo, el límite de 255 caracteres en notas cuando aplica).",
+      "La eliminación de registros es definitiva y únicamente se permite cuando el registro no tiene documentos adjuntos ni relaciones asociadas; si se intenta eliminar un registro con dependencias, el sistema responde bloqueando la operación con el detalle de los elementos existentes.",
+      "Cuando un documento adjunto figura marcado como «Cifrado», la etiqueta ámbar le advierte de esa condición antes de iniciar la descarga. Si el almacén de documentos no está disponible temporalmente, la ficha mantiene accesibles todos los metadatos y relaciones.",
     ],
     revisado: {
-      "src/web/PaginaFicha.tsx": "08628121b0d3",
+      "src/web/PaginaFicha.tsx": "ca7c85ba0121",
       "src/web/ficha/PanelContextoFicha.tsx": "1e91d2a22928",
       "src/web/ficha/DatosFicha.tsx": "7bf18fdab631",
+      "src/web/ficha/FormularioRegistro.tsx": "63130c6524d0",
+      "src/web/ficha/ModalRegistro.tsx": "26e6816ec81d",
+      "src/web/ficha/ModalEliminarRegistro.tsx": "c958aed5fbd6",
     },
   },
   {
@@ -238,14 +253,24 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
       "/anexos-inalcanzables",
       "/ayuda",
     ],
-    palabrasClave: ["perfiles", "roles", "permisos", "administrador", "miembro", "lanzadera"],
+    palabrasClave: [
+      "perfiles",
+      "roles",
+      "permisos",
+      "administrador",
+      "miembro",
+      "lanzadera",
+      "ver como",
+      "actuar como",
+    ],
     contenido: [
       "El acceso a Seguridad se gestiona exclusivamente desde la Lanzadera. Si su cuenta no dispone de permiso en esta aplicación, solicítelo a quien administra la Lanzadera.",
-      "La aplicación distingue dos perfiles: «Administrador» y «Miembro de Seguridad». Ambos perfiles acceden al buscador unificado, a las búsquedas avanzadas por tipo, a la ficha completa de registros con descarga de adjuntos, a «Registros con relaciones», a «Anexos inalcanzables», a la ayuda integrada y a los módulos comunes de «Catálogo de funciones» y «Mejoras y propuestas».",
-      "Cuando se entra desde la Lanzadera en modo «Ver como» otra persona, la aplicación muestra una franja superior de aviso, funciona en solo lectura y registra cada consulta en la auditoría.",
+      "La aplicación distingue dos perfiles: «Administrador» y «Miembro de Seguridad». Ambos perfiles acceden al buscador unificado, a las búsquedas avanzadas por tipo, a la ficha completa con alta, edición en sitio, copia, baja segura y descarga de adjuntos, a «Registros con relaciones», a «Anexos inalcanzables», a la ayuda integrada y a los módulos comunes de «Catálogo de funciones» y «Mejoras y propuestas».",
+      "Cuando se entra desde la Lanzadera en modo «Ver como» otra persona, la aplicación muestra la franja superior de aviso, funciona estrictamente en solo lectura (ocultando los botones de alta, edición, copia y eliminación) y registra cada consulta en la auditoría.",
+      "Cuando se entra en modo «Actuar como» otra persona, cada operación de alta, edición, copia o eliminación exige marcar antes la casilla de confirmación explícita y queda auditada indicando quién actúa y en nombre de qué persona.",
     ],
     revisado: {
-      "src/web/App.tsx": "a757e4828e6c",
+      "src/web/App.tsx": "d6d601ddfd98",
     },
   },
   {
@@ -282,6 +307,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_SEGURIDAD: readonly NovedadAyuda[] = [
+  {
+    fecha: "2026-12",
+    titulo: "Alta, edición en sitio, copia literal y baja segura en los 21 tipos",
+    resumen:
+      "Ya puede dar de alta nuevos registros desde el buscador, editar en sitio manteniendo visibles adjuntos y relaciones a la izquierda, copiar registros a uno nuevo sin prefijos y eliminar de forma segura registros sin dependencias.",
+  },
   {
     fecha: "2026-12",
     titulo: "Registros con relaciones y comprobación bajo demanda de anexos inalcanzables",

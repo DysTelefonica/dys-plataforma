@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import {
   type ConsultaRegistros,
   construirQueryRegistros,
@@ -8,6 +8,7 @@ import {
   type OrdenRegistros,
   POR_PAGINA_DEFECTO,
 } from "../shared/buscador";
+import type { Me } from "../shared/me";
 import { esIdTipoValido } from "../shared/tipos";
 import {
   descargarExcel,
@@ -24,6 +25,8 @@ import { construirChipsFiltros } from "./buscador/formato";
 import { ModalCatalogoTipos } from "./buscador/ModalCatalogoTipos";
 import { PanelVistaRapida } from "./buscador/PanelVistaRapida";
 import { TablaResultados } from "./buscador/TablaResultados";
+import { ModalRegistro } from "./ficha/ModalRegistro";
+import { Icon } from "./Icon";
 
 function leerFiltrosDeUrl(params: URLSearchParams): ConsultaRegistros {
   const tipoCrudo = params.get("tipo");
@@ -100,10 +103,13 @@ function mensajeError(error: unknown): string {
 }
 
 /** Unified search + 21 type-specific advanced searches with Option C split-view quick preview. */
-export function PaginaBuscador() {
+export function PaginaBuscador({ me }: { me: Me }) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const modoAvanzada = searchParams.get("modo") === "avanzada";
   const filtros = useMemo(() => leerFiltrosDeUrl(searchParams), [searchParams]);
+  const soloLectura = me.suplantacion?.modo === "ver";
 
   const [borrador, setBorrador] = useState<BorradorFiltros>(() => aBorrador(filtros));
   const [masFiltrosAbierto, setMasFiltrosAbierto] = useState(
@@ -111,10 +117,20 @@ export function PaginaBuscador() {
       modoAvanzada || Boolean(filtros.asunto || filtros.notas || filtros.desde || filtros.hasta),
   );
   const [catalogoAbierto, setCatalogoAbierto] = useState(false);
+  const [crearAbierto, setCrearAbierto] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
   const [seleccion, setSeleccion] = useState<{ idTipo: number; id: number } | null>(null);
   const [exportandoRegistros, setExportandoRegistros] = useState(false);
   const [exportandoTipos, setExportandoTipos] = useState(false);
   const [errorExportacion, setErrorExportacion] = useState<string | null>(null);
+
+  useEffect(() => {
+    const estado = location.state as { aviso?: string } | null;
+    if (estado?.aviso) {
+      setAviso(estado.aviso);
+      navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+    }
+  }, [location.pathname, location.search, location.state, navigate]);
 
   useEffect(() => {
     setBorrador(aBorrador(filtros));
@@ -279,7 +295,33 @@ export function PaginaBuscador() {
               : "Consulte registros en los 21 tipos de Seguridad, filtre por campos específicos y abra la vista rápida lateral."}
           </p>
         </div>
+        {!soloLectura && (
+          <div className="buscador-cabecera-acciones">
+            <button
+              type="button"
+              className="btn pri btn-compacto"
+              onClick={() => setCrearAbierto(true)}
+            >
+              <Icon nombre="plus" tam="sm" />
+              <span>Nuevo registro</span>
+            </button>
+          </div>
+        )}
       </header>
+
+      {aviso && (
+        <div className="note grn aviso-estado" role="status">
+          <span>{aviso}</span>
+          <button
+            type="button"
+            className="btn-icono-sutil"
+            onClick={() => setAviso(null)}
+            aria-label="Cerrar aviso"
+          >
+            <Icon nombre="x" tam="sm" />
+          </button>
+        </div>
+      )}
 
       <BarraFiltros
         borrador={borrador}
@@ -353,6 +395,16 @@ export function PaginaBuscador() {
         onElegirTipo={alSeleccionarTipo}
         onExportarTipos={() => void alExportarTipos()}
       />
+
+      {!soloLectura && (
+        <ModalRegistro
+          abierto={crearAbierto}
+          modo="crear"
+          idTipoInicial={filtros.tipo}
+          me={me}
+          onCerrar={() => setCrearAbierto(false)}
+        />
+      )}
     </div>
   );
 }

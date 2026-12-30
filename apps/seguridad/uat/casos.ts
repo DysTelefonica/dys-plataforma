@@ -222,6 +222,43 @@ export const CASOS: readonly CasoUat[] = [
       "Registros con relaciones y Anexos inalcanzables en modo oscuro y móvil (390 px) sin desbordamiento horizontal.",
   },
   {
+    id: "ES01",
+    titulo: "Alta de nuevo registro desde el buscador en modal y persistencia tras recarga",
+    criterio:
+      "Desde el buscador abre el modal de alta en modo claro y oscuro, crea un registro tipado con campos obligatorios y específicos, redirige a la ficha con aviso y persiste tras recargar.",
+  },
+  {
+    id: "ES02",
+    titulo:
+      "Edición en sitio en ficha (Opción A) con panel contextual visible, modo oscuro y móvil",
+    criterio:
+      "Al pulsar Editar en la ficha el panel contextual permanece visible a la izquierda del formulario en sitio (claro, oscuro y móvil 390 px) y los cambios persisten tras recargar.",
+  },
+  {
+    id: "ES03",
+    titulo: "Copia literal de registro en modal sin prefijos ni adjuntos ni relaciones",
+    criterio:
+      "Copiar registro precarga el asunto exacto sin prefijos ni dependencias, muestra aviso informativo y crea un nuevo registro con distinto ID, mismos datos y 0 adjuntos y 0 relaciones.",
+  },
+  {
+    id: "ES04",
+    titulo: "Baja segura: bloqueo 409 con dependencias y eliminación limpia sin dependencias",
+    criterio:
+      "Impide eliminar registros con adjuntos o relaciones mostrando recuentos exactos (409) y elimina definitivamente registros sin dependencias (204) redirigiendo al buscador con aviso.",
+  },
+  {
+    id: "ES05",
+    titulo: "Validación de formulario y tope legacy de 255 caracteres en notas de Buzón TE",
+    criterio:
+      "El alta vacía exige asunto, fecha principal y al menos una entidad jurídica, y Buzón TE aplica el contador y tope de 255 caracteres en notas tanto en cliente como en servidor.",
+  },
+  {
+    id: "ES06",
+    titulo: "Suplantación en modo «Ver como» (solo lectura) y modo «Actuar como» con confirmación",
+    criterio:
+      "En modo ver oculta los botones de escritura y muestra distintivo de solo lectura; en modo actuar bloquea el envío hasta marcar la confirmación explícita y envía X-Confirmar-Actuar: 1.",
+  },
+  {
     id: "CA01",
     titulo: "Captura de ayuda de la pantalla Inicio",
     criterio: "Genera la captura inicio.webp para el catálogo de ayuda.",

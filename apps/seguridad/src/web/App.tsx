@@ -51,8 +51,8 @@ export function App() {
             <LimiteError resetKey={pathname}>
               <Suspense fallback={<p role="status">Cargando pantalla…</p>}>
                 <Routes>
-                  <Route path="/buscador" element={<PaginaBuscador />} />
-                  <Route path="/registros/:idTipo/:id" element={<PaginaFicha />} />
+                  <Route path="/buscador" element={<PaginaBuscador me={me} />} />
+                  <Route path="/registros/:idTipo/:id" element={<PaginaFicha me={me} />} />
                   <Route path="/relaciones" element={<PaginaRelaciones />} />
                   <Route path="/anexos-inalcanzables" element={<PaginaInalcanzables />} />
                   <Route path="/ayuda" element={<PaginaAyuda me={me} />} />
