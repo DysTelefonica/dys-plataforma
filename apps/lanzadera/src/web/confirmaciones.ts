@@ -8,7 +8,10 @@ import { ApiError, enviarResolucionConfirmacion, fetchConfirmacionesRuta } from 
  * Aplicaciones con flujo de confirmación explícita en la campana de la Lanzadera.
  * La consulta la hace el navegador directamente contra cada aplicación, nunca el servidor de la Lanzadera.
  */
-export const APLICACIONES_CON_CONFIRMACIONES = [{ clave: "tablero", base: "/desarrollo" }] as const;
+export const APLICACIONES_CON_CONFIRMACIONES = [
+  { clave: "lanzadera", base: "" },
+  { clave: "tablero", base: "/desarrollo" },
+] as const;
 
 export type AplicacionConConfirmaciones = {
   clave: string;
@@ -52,12 +55,13 @@ const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
  * Durante cualquier suplantación devuelve lista vacía: nunca se sondean confirmaciones ajenas.
  */
 export function aplicacionesConConfirmaciones(
-  me: Pick<Me, "aplicaciones" | "suplantacion">,
+  me: Pick<Me, "aplicaciones" | "esAdmin" | "suplantacion">,
   servicios: Pick<ServiciosComunes, "tablero">,
   catalogo: readonly AplicacionConConfirmaciones[] = APLICACIONES_CON_CONFIRMACIONES,
 ): AplicacionConConfirmaciones[] {
   if (me.suplantacion !== null) return [];
   return catalogo.filter((app) => {
+    if (app.clave === "lanzadera") return me.esAdmin;
     if (app.clave === "tablero") return servicios.tablero;
     return me.aplicaciones.some((a) => a.clave === app.clave && a.url !== null);
   });
@@ -119,7 +123,7 @@ export async function resolverConfirmacion(
   catalogo: readonly AplicacionConConfirmaciones[] = APLICACIONES_CON_CONFIRMACIONES,
 ): Promise<void> {
   const base = baseDeConfirmacion(item.clave, catalogo);
-  if (!base) {
+  if (base === null) {
     throw new Error("No se reconoce la aplicación de origen de esta confirmación.");
   }
   await enviarResolucionConfirmacion(base, item.id, accion);
@@ -144,7 +148,7 @@ export function mensajeErrorConfirmacion(error: unknown, accion: AccionConfirmac
 
 /** Configuración de consulta para TanStack Query; aislada por persona y desactivada durante suplantación. */
 export function consultaDeConfirmaciones(
-  me: Pick<Me, "usuario" | "aplicaciones" | "suplantacion">,
+  me: Pick<Me, "usuario" | "aplicaciones" | "esAdmin" | "suplantacion">,
   servicios: Pick<ServiciosComunes, "tablero">,
   catalogo: readonly AplicacionConConfirmaciones[] = APLICACIONES_CON_CONFIRMACIONES,
 ) {

@@ -103,7 +103,10 @@ export type AuditoriaAdministracionTable = {
     | "persona_activada"
     | "persona_desactivada"
     | "token_creado"
-    | "token_retirado";
+    | "token_retirado"
+    | "confirmacion_creada"
+    | "confirmacion_confirmada"
+    | "confirmacion_rechazada";
   sujeto_id: number;
   /** Nunca correos, nombres, tokens ni hashes. */
   detalle: Record<string, unknown>;
@@ -150,6 +153,25 @@ export type TokensPersonalesTable = {
   ultimo_uso_ip: string | null;
 };
 
+export type ConfirmacionesPendientesTable = {
+  id: Generated<number>;
+  usuario_id: number;
+  token_id: number;
+  token_nombre: string;
+  orden:
+    | "alta-persona"
+    | "editar-datos-persona"
+    | "cambiar-permisos-persona"
+    | "quitar-permisos-persona";
+  sujeto_id: number | null;
+  datos: Record<string, unknown>;
+  texto: string;
+  estado: Generated<"pendiente" | "confirmada" | "rechazada" | "caducada" | "obsoleta">;
+  creado_en: Date;
+  caduca_en: Date;
+  resuelto_en: Date | null;
+};
+
 export type Database = {
   usuarios: UsuariosTable;
   aplicaciones: AplicacionesTable;
@@ -162,6 +184,7 @@ export type Database = {
   entradas_aplicacion: EntradasAplicacionTable;
   accesos_sesion: AccesosSesionTable;
   tokens_personales: TokensPersonalesTable;
+  confirmaciones_pendientes: ConfirmacionesPendientesTable;
 };
 
 export type CreateDbOptions = {

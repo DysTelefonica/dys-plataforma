@@ -759,7 +759,7 @@ describe("S8: retirar", () => {
       /no admite borrados/,
     );
     await expect(
-      conBd((db) => sql`TRUNCATE lanzadera.tokens_personales`.execute(db)),
+      conBd((db) => sql`TRUNCATE lanzadera.tokens_personales CASCADE`.execute(db)),
     ).rejects.toThrow(/no admite borrados/);
     // Quitar a la persona tampoco se lleva sus tokens por delante.
     await expect(

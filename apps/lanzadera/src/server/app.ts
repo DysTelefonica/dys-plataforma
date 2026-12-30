@@ -24,6 +24,7 @@ import {
 } from "./aplicaciones-con-token.js";
 import { crearBloqueoPorDireccion, crearLimiteIp, type Entorno, registrarAuth } from "./auth.js";
 import { registrarAvisoDeErrores } from "./aviso-errores.js";
+import { registrarConfirmaciones } from "./confirmaciones.js";
 import { registrarContrasena } from "./contrasena.js";
 import type { Database } from "./db.js";
 import type { ConfigEnlaceCorreo } from "./enlace-correo.js";
@@ -208,6 +209,7 @@ export async function buildApp({
   registrarContrasena(app, deps, limite, bloqueo);
   registrarSuplantacion(app, deps);
   registrarTokens(app, deps, limite, bloqueo, conTokens, new Set(tokensAmbitosApagados));
+  registrarConfirmaciones(app, deps, usoTokens);
   registrarTokenYo(app, usoTokens);
   if (clavesPase) registrarPase(app, deps, clavesPase, usoTokens);
   registrarAvisos(app, deps);
