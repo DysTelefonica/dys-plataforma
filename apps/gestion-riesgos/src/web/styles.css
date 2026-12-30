@@ -1428,6 +1428,54 @@ label.campo > span:first-child {
   color: var(--ink);
   box-shadow: var(--sh);
 }
+.modal-panel-wide {
+  width: min(760px, 100%);
+}
+.mat-etiqueta {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.mat-decision-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.mat-decision-item {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--gr-bg-subtle);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mat-decision-item:hover {
+  border-color: var(--pri);
+}
+.mat-decision-item.activa {
+  border-color: var(--pri);
+  background: var(--blu-t);
+}
+.mat-decision-main {
+  display: grid;
+  gap: 2px;
+}
+.estado-card h4 {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
 .modal-head {
   display: flex;
   align-items: flex-start;

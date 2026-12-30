@@ -10,6 +10,7 @@ import {
   type ElementoTarea,
 } from "../shared/tareas";
 import { ErrorApi, fetchTareas, visarAceptacionRiesgo, visarRetiradaRiesgo } from "./api";
+import { DecisionNcModal } from "./DecisionNcModal";
 
 type TareaVisadoActiva = {
   tipo: "aceptacion" | "retirada";
@@ -33,11 +34,13 @@ function SeccionCategoria({
   mostrarResponsable,
   puedeVisar,
   onAbrirVisado,
+  onAbrirDecisionNc,
 }: {
   categoria: CategoriaTarea;
   mostrarResponsable: boolean;
   puedeVisar: boolean;
   onAbrirVisado: (tarea: TareaVisadoActiva) => void;
+  onAbrirDecisionNc: (elemento: ElementoTarea) => void;
 }) {
   const tipoVisado: "aceptacion" | "retirada" | null =
     categoria.clave === "RIESGOSACEPTADOSPORVISAR"
@@ -45,6 +48,7 @@ function SeccionCategoria({
       : categoria.clave === "RIESGOSRETIRADOSPORVISAR"
         ? "retirada"
         : null;
+  const esMaterializadosPorDecidir = categoria.clave === "RIESGOSMATERIALIZADOSPORDECIDIR";
 
   return (
     <section
@@ -122,6 +126,15 @@ function SeccionCategoria({
                           Visar…
                         </button>
                       )}
+                      {puedeVisar && esMaterializadosPorDecidir && el.idRiesgo != null && (
+                        <button
+                          type="button"
+                          className="btn pri tarea-accion"
+                          onClick={() => onAbrirDecisionNc(el)}
+                        >
+                          Decidir NC…
+                        </button>
+                      )}
                       <Link className="btn tarea-accion" to={el.rutaDestino}>
                         {el.tipoDestino === "ficha" ? "Abrir ficha" : "Abrir árbol"}
                       </Link>
@@ -149,6 +162,7 @@ export function TareasPendientes({ me }: { me: Me }) {
 
   const [categoriaActiva, setCategoriaActiva] = useState<ClaveCategoriaTarea | "todas">("todas");
   const [tareaVisado, setTareaVisado] = useState<TareaVisadoActiva | null>(null);
+  const [tareaDecisionNc, setTareaDecisionNc] = useState<ElementoTarea | null>(null);
   const [fechaVisado, setFechaVisado] = useState(fechaHoyIso);
   const [mensajeVisado, setMensajeVisado] = useState<string | null>(null);
   const [errorVisado, setErrorVisado] = useState<string | null>(null);
@@ -391,6 +405,19 @@ export function TareasPendientes({ me }: { me: Me }) {
         </div>
       )}
 
+      {tareaDecisionNc && tareaDecisionNc.idRiesgo != null && (
+        <DecisionNcModal
+          idProyecto={tareaDecisionNc.idProyecto}
+          idRiesgo={tareaDecisionNc.idRiesgo}
+          idMatInicial={tareaDecisionNc.idMaterializacion}
+          onCerrar={() => setTareaDecisionNc(null)}
+          onGuardado={(msg) => {
+            setErrorVisado(null);
+            setMensajeVisado(msg);
+          }}
+        />
+      )}
+
       {isLoading ? (
         <p role="status">Cargando tareas pendientes…</p>
       ) : error ? (
@@ -456,6 +483,11 @@ export function TareasPendientes({ me }: { me: Me }) {
                   mostrarResponsable={esCalidadOAdmin && alcance === "todas"}
                   puedeVisar={puedeVisarEnBandeja}
                   onAbrirVisado={abrirModalVisado}
+                  onAbrirDecisionNc={(el) => {
+                    setErrorVisado(null);
+                    setMensajeVisado(null);
+                    setTareaDecisionNc(el);
+                  }}
                 />
               ))}
             </div>

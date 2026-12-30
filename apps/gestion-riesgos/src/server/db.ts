@@ -270,7 +270,7 @@ export type Database = {
     activo: string | null;
   };
   "gestion_riesgos_legacy.tbriesgosmaterializaciones": {
-    id: number;
+    id: Generated<number>;
     idproyecto: number;
     codigoriesgo: string;
     fecha: Date | null;
@@ -320,6 +320,21 @@ export type Database = {
   "gestion_riesgos_legacy.tbvaloresposiblesmitigacion": {
     valores: string;
     explicacion: string | null;
+  };
+  "noconformidades_legacy.tbnoconformidades": {
+    idnoconformidad: number;
+    codigonoconformidad: string;
+    expediente: string;
+    proyecto: string | null;
+    descripcion: string | null;
+    fechaapertura: Date | null;
+    fechacierre: Date | null;
+    borrado: number;
+    idexpediente: number | null;
+    idproyecto: number | null;
+    codigoriesgo: string | null;
+    estado: string | null;
+    cerrada: string | null;
   };
 };
 

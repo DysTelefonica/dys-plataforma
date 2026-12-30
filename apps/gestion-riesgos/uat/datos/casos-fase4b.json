@@ -1,0 +1,26 @@
+[
+  {
+    "id": "F405",
+    "area": "Materialización de riesgos",
+    "audiencia": "usuario",
+    "titulo": "Materialización de un riesgo con preselección automática de plan de contingencia y edición de la materialización vigente",
+    "criterio": "DADO un riesgo activo con un único plan de contingencia en la edición vigente, CUANDO se pulsa «Materializar riesgo», se comprueba que el plan de contingencia aparece preseleccionado automáticamente, se confirma la materialización y posteriormente se edita la materialización vigente, ENTONCES la ficha cambia el estado a Materializado, registra el evento en el historial y refleja la fecha y plan actualizados.",
+    "ref": "src/web/FichaRiesgo.tsx, src/web/MaterializacionesPanel.tsx"
+  },
+  {
+    "id": "F406",
+    "area": "Habilitación de riesgos materializados",
+    "audiencia": "usuario",
+    "titulo": "Volver a habilitar un riesgo materializado registrando la alternancia en el historial",
+    "criterio": "DADO un riesgo en estado Materializado en la edición activa, CUANDO se pulsa «Volver a habilitar riesgo» y se confirma la operación, ENTONCES el riesgo abandona el estado Materializado, recalcula su estado y añade el evento «Habilitado» en el historial cronológico.",
+    "ref": "src/web/FichaRiesgo.tsx, src/web/MaterializacionesPanel.tsx"
+  },
+  {
+    "id": "F407",
+    "area": "Decisión de no conformidad de Calidad",
+    "audiencia": "usuario",
+    "titulo": "Modal unificado de decisión NC abierto desde la ficha del riesgo y desde Tareas pendientes (No requiere NC, Vincular NC existente y Revocar decisión)",
+    "criterio": "DADA una materialización persistida pendiente de decisión de no conformidad para Calidad, CUANDO se abre el modal «Decidir NC…» tanto desde la ficha del riesgo como desde la categoría «Riesgos materializados por decidir» en /tareas y se ejecutan las acciones «No requiere NC», «Vincular NC existente» y «Revocar decisión», ENTONCES el modal actualiza el estado y la fecha de decisión, muestra el aviso de creación directa no disponible y refresca la ficha y la bandeja de tareas.",
+    "ref": "src/web/DecisionNcModal.tsx, src/web/MaterializacionesPanel.tsx, src/web/TareasPendientes.tsx"
+  }
+]

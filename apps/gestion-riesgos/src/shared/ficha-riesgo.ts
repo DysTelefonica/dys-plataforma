@@ -11,6 +11,7 @@ export const materializacionRiesgoSchema = z.object({
   esMaterializacion: z.boolean(),
   idNc: z.number().int().nullable(),
   paraNc: z.boolean(),
+  paraNcTexto: z.string().nullable().optional(),
   fechaDecision: z.string().nullable(),
   estado: z.string().nullable(),
   idPlanContingencia: z.number().int().nullable(),

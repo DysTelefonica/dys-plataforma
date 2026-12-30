@@ -14,6 +14,7 @@ import {
 } from "./api";
 import { EstadosRiesgoPanel } from "./EstadosRiesgoPanel";
 import { FormularioRiesgo, invalidarCachesRiesgo } from "./FormularioRiesgo";
+import { MaterializacionesPanel } from "./MaterializacionesPanel";
 import { esRiesgoCompletoParaPlan, FormularioAccion, FormularioPlan } from "./PlanesEditor";
 
 type EditorPlanFicha =
@@ -826,50 +827,21 @@ export function FichaRiesgo({ me }: { me: Me }) {
           }}
         />
 
-        <dl className="kv">
-          <div className="kv-item">
-            <dt>Fecha de materialización</dt>
-            <dd>{riesgo.fechaMaterializado ?? "—"}</dd>
-          </div>
-          <div className="kv-item">
-            <dt>Fecha de cierre</dt>
-            <dd>{riesgo.fechaCerrado ?? "—"}</dd>
-          </div>
-        </dl>
-
-        <h3>Materializaciones registradas</h3>
-        {materializaciones.length === 0 ? (
-          <p className="sub">No constan materializaciones registradas para este riesgo.</p>
-        ) : (
-          <div className="tabla-wrap">
-            <table className="hist">
-              <thead>
-                <tr>
-                  <th scope="col">Fecha</th>
-                  <th scope="col">Edición</th>
-                  <th scope="col">Materialización</th>
-                  <th scope="col">Estado</th>
-                  <th scope="col">Para NC</th>
-                  <th scope="col">NC vinculada</th>
-                  <th scope="col">Fecha decisión</th>
-                </tr>
-              </thead>
-              <tbody>
-                {materializaciones.map((m) => (
-                  <tr key={m.id}>
-                    <td>{m.fecha ?? "—"}</td>
-                    <td>{m.edicion != null ? `Ed. ${m.edicion}` : `ID ${m.idEdicion}`}</td>
-                    <td>{m.esMaterializacion ? "Sí" : "No"}</td>
-                    <td>{m.estado ?? "—"}</td>
-                    <td>{m.paraNc ? "Sí" : "No"}</td>
-                    <td>{m.idNc != null ? `NC #${m.idNc}` : "—"}</td>
-                    <td>{m.fechaDecision ?? "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <MaterializacionesPanel
+          me={me}
+          idProyecto={proyecto.idProyecto}
+          riesgo={riesgo}
+          planesPc={planesPc}
+          materializaciones={materializaciones}
+          puedeEditar={puedeEditarRiesgo}
+          onExito={(msg) => {
+            setErrorAccion(null);
+            setMensajeAccion(msg);
+          }}
+          onError={(msg) => {
+            setErrorAccion(msg);
+          }}
+        />
 
         <h3>No conformidades vinculadas</h3>
         {ncsVinculadas.length === 0 ? (

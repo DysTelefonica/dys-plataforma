@@ -478,6 +478,7 @@ async function cargarFichaRiesgo(
         esMaterializacion: esSi(m.esmaterializacion),
         idNc: m.idnc,
         paraNc: esSi(m.paranc),
+        paraNcTexto: m.paranc,
         fechaDecision: fechaIso(m.fechadecison),
         estado: m.estado,
         idPlanContingencia: m.idplancontingencia,

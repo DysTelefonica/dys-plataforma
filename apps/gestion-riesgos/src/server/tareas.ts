@@ -9,7 +9,7 @@ import {
 } from "../shared/tareas.js";
 import type { Database } from "./db.js";
 import { esDeCalidad, type Identidad } from "./identidad.js";
-import { fechaIso, tecnicoAutorizadoEnProyecto } from "./publicabilidad.js";
+import { esSi, fechaIso, tecnicoAutorizadoEnProyecto } from "./publicabilidad.js";
 import {
   construirBandejaCalidad,
   construirBandejaTecnico,
@@ -313,6 +313,7 @@ async function calcularBandeja(
               "idedicion",
               "codigoriesgo",
               "fecha",
+              "esmaterializacion",
               "idnc",
               "paranc",
               "estado",
@@ -370,6 +371,7 @@ async function calcularBandeja(
 
   const materializaciones: FilaMaterializacionTarea[] = [];
   for (const m of materializacionesRaw) {
+    if (!esSi(m.esmaterializacion)) continue;
     const ed = edicionPorId.get(m.idedicion);
     if (!ed || ed.idProyecto !== m.idproyecto) continue;
     const riesgo = riesgoPorEdicionYCodigo.get(
@@ -389,6 +391,7 @@ async function calcularBandeja(
       idRiesgo: riesgo.idRiesgo,
       codigoRiesgo: m.codigoriesgo,
       fechaMaterializacion: fechaIso(m.fecha),
+      esMaterializacion: true,
       estado: m.estado,
       idNc: m.idnc,
       paraNc: m.paranc,

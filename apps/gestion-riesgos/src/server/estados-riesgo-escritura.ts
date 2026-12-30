@@ -516,11 +516,15 @@ async function proponerRetiradaDb(
     estado: nuevoEstado,
     valoracion: riesgo.valoracion,
   });
+  const estabaMaterializado =
+    riesgo.fechamaterializado != null ||
+    (riesgo.estado ?? "").trim().toLowerCase() === "materializado";
 
   const fechaMax = await db.transaction().execute(async (trx) => {
     await trx
       .updateTable("gestion_riesgos_legacy.tbriesgos")
       .set({
+        ...(estabaMaterializado ? { fechamaterializado: null } : {}),
         fecharetirado: fechaDate,
         justificacionretiroriesgo: body.justificacion.trim(),
         fechajustificacionretiroriesgo: fechaDate,
@@ -533,6 +537,23 @@ async function proponerRetiradaDb(
       })
       .where("idriesgo", "=", riesgo.idriesgo)
       .execute();
+
+    // Per Form_FormRiesgoRetirado.cls:171-180, proposing retirement on a Materializado risk
+    // atomically un-materializes it with an `esmaterializacion = 'No'` history row.
+    if (estabaMaterializado) {
+      await trx
+        .insertInto("gestion_riesgos_legacy.tbriesgosmaterializaciones")
+        .values({
+          idproyecto: idProyecto,
+          codigoriesgo: riesgo.codigoriesgo,
+          idedicion: ultimaEdicion.idedicion,
+          fecha: fechaDate,
+          esmaterializacion: "No",
+          idplancontingencia: null,
+          estado: nuevoEstado,
+        })
+        .execute();
+    }
 
     return registrarActualizacionEdicionTrx(trx, {
       proyecto,
