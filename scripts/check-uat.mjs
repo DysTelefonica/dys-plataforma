@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const RAIZ = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
 /** Aplicaciones cuya UAT ya está exigida en CI; las demás se informan sin contar como hallazgo. */
-export const APLICACIONES_OBLIGATORIAS = ["lanzadera"];
+export const APLICACIONES_OBLIGATORIAS = ["lanzadera", "seguridad"];
 
 /** Aplicaciones con carpeta uat/ propia. */
 export function appsConUat(raiz = RAIZ) {
