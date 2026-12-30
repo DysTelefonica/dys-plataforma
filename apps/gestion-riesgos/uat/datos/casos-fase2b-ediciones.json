@@ -1,0 +1,26 @@
+[
+  {
+    "id": "F205",
+    "area": "Edición de la gestión",
+    "audiencia": "usuario",
+    "titulo": "Cambio de la marca «¿Es última publicación?» reservado al Técnico (E04-7)",
+    "criterio": "DADO un Técnico autorizado en el inspector de una edición activa sin propuesta, CUANDO cambia «¿Es última publicación?» a «Sí», ENTONCES se guarda el cambio y se muestra el distintivo de modo cierre.",
+    "ref": "src/web/ArbolRiesgos.tsx"
+  },
+  {
+    "id": "F206",
+    "area": "Edición de la gestión",
+    "audiencia": "usuario",
+    "titulo": "Edición de metadatos de la edición por Calidad con la marca de última publicación bloqueada",
+    "criterio": "DADA una persona de Calidad en el inspector de la edición activa, CUANDO comprueba que «¿Es última publicación?» está deshabilitada y edita los datos de la edición, ENTONCES persisten los nuevos metadatos y se muestra confirmación.",
+    "ref": "src/web/ArbolRiesgos.tsx"
+  },
+  {
+    "id": "F207",
+    "area": "Edición de la gestión",
+    "audiencia": "usuario",
+    "titulo": "Reapertura de última edición publicada (GR-062) y eliminación de edición activa (GR-063) con confirmación",
+    "criterio": "DADA una persona de Calidad, CUANDO reabre la última edición publicada tras confirmar y cuando elimina una edición activa posterior a la primera tras confirmar, ENTONCES cada flujo solicita confirmación explícita y actualiza el estado de la edición.",
+    "ref": "src/web/ArbolRiesgos.tsx"
+  }
+]

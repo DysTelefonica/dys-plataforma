@@ -493,13 +493,13 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-82",
     titulo: "Por aplicación, por partes y «Personalizado»",
     criterio:
-      "DADA la pantalla de crear, CUANDO se elige «Leer» para una aplicación, ENTONCES aprobar queda sin acceso y el resto en leer sin verse «Personalizado»; con «Leer y cambiar» el resumen dice con claridad que incluye aprobar y rechazar, e informes queda en leer sin verse «Personalizado»; si se cambia una parte suelta, la aplicación pasa a «Personalizado» y el resumen enumera las partes; las aplicaciones todavía no disponibles salen apagadas con «Todavía no»; «Nunca podrá» dice crear otros tokens, cambiar contraseñas ni actuar como otra persona; y el token creado guarda exactamente esas partes.",
+      "DADA la pantalla de crear, CUANDO se elige «Leer» para una aplicación, ENTONCES aprobar queda sin acceso y el resto en leer sin verse «Personalizado»; con «Leer y cambiar» el resumen dice con claridad que incluye aprobar y rechazar, e informes queda en leer sin verse «Personalizado»; si se cambia una parte suelta, la aplicación pasa a «Personalizado» y el resumen enumera las partes; Expedientes, en solo lectura, solo ofrece «Sin acceso» y «Leer»; «Nunca podrá» dice crear otros tokens, cambiar contraseñas ni actuar como otra persona; y el token creado guarda exactamente esas partes.",
   },
   {
     id: "UAT-83",
     titulo: "Aviso rojo si el token puede cambiar personas o permisos",
     criterio:
-      "DADA una persona administradora y un catálogo con todo disponible, CUANDO elige «Leer y cambiar» en Personas o en Permisos, ENTONCES el resumen enseña el aviso rojo «Token muy potente», que no sale con «Leer» ni con «Leer y cambiar» en otras aplicaciones; «Leer todo» solo lee y «Quitar todo» lo deja todo sin acceso.",
+      "DADA una persona administradora, CUANDO abre la pantalla de crear antes de simular nada, ENTONCES No Conformidades sale apagada con «Todavía no»; y con todo disponible, CUANDO elige «Leer y cambiar» en Personas o en Permisos, ENTONCES el resumen enseña el aviso rojo «Token muy potente», que no sale con «Leer» ni con «Leer y cambiar» en otras aplicaciones ni con «Leer» en Expedientes; «Leer todo» solo lee y «Quitar todo» lo deja todo sin acceso.",
   },
   {
     id: "UAT-84",
@@ -542,5 +542,17 @@ export const CASOS: readonly Caso[] = [
     titulo: "El número de No Conformidades es de cada persona y nadie ve el de otra",
     criterio:
       "DADAS dos personas con dos números distintos en No Conformidades (una de Calidad y un técnico), CUANDO cada una abre el inicio, ENTONCES ve el suyo con la frase que envía la aplicación; y CUANDO una administradora empieza o termina «Ver como», pasa de «Ver como» a «Actuar como», caduca la sesión y entra otra persona, o la página guardada vuelve con «Atrás» tras entrar otra persona, ENTONCES nunca se ve en pantalla el número de la otra: mientras la aplicación no contesta no hay número, cada cambio vuelve a preguntar y, si la persona del navegador ya no es la de la página, la página se recarga; quedan las capturas del inicio y del menú de cada una a 1280 y 390 píxeles.",
+  },
+  {
+    id: "UAT-97",
+    titulo: "Una escritura pedida con token espera confirmación en la campana",
+    criterio:
+      "DADA una administradora global con un token de «personas.registro:cambiar», CUANDO pide el alta de una persona con el token, ENTONCES responde 202 con «confirmacion_pendiente» y la persona no se crea; la campana muestra «1 pendiente de confirmar» con el resumen que redacta el servidor (nombre, correo y nombre del token, nunca el valor), al confirmar la persona queda registrada y la pendiente desaparece, y al rechazar otra no se crea y queda rechazada.",
+  },
+  {
+    id: "UAT-98",
+    titulo: "Las confirmaciones pendientes no se ven desde otra persona ni con «Ver como»",
+    criterio:
+      "DADA una confirmación pendiente de la administradora, CUANDO otra persona que no administra entra o la administradora ve la Lanzadera como otra persona, ENTONCES la campana no la enseña y el servidor responde 403; al salir de «Ver como» vuelve a verse; y en pantalla de 390 píxeles la campana abierta no tiene desplazamiento horizontal y quedan las capturas.",
   },
 ];

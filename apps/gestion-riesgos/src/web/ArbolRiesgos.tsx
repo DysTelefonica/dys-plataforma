@@ -1,6 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   type CSSProperties,
+  type FormEvent,
   type KeyboardEvent,
   useEffect,
   useMemo,
@@ -16,7 +17,15 @@ import type {
   RiesgoArbol,
 } from "../shared/arbol";
 import type { Me } from "../shared/me";
-import { ErrorApi, fetchArbol, urlExportarArbol } from "./api";
+import {
+  actualizarEdicion,
+  ErrorApi,
+  eliminarEdicion,
+  fetchArbol,
+  marcarUltimaPublicacion,
+  reabrirEdicion,
+  urlExportarArbol,
+} from "./api";
 
 type Nodo =
   | { id: string; tipo: "edicion"; edicion: EdicionDetalle; children: Nodo[] }
@@ -176,6 +185,7 @@ function IconoPublicabilidad({ incompleto }: { incompleto: boolean }) {
 export function ArbolRiesgos({ me }: { me: Me }) {
   const { id } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
+  const queryClient = useQueryClient();
   const idProyecto = Number(id);
   const edicionParam = searchParams.get("edicion");
   const edicionIdParam = searchParams.get("edicionId");
@@ -196,8 +206,136 @@ export function ArbolRiesgos({ me }: { me: Me }) {
   const [abiertos, setAbiertos] = useState<Set<string>>(() => new Set());
   const [anchoArbol, setAnchoArbol] = useState<number>(44);
   const [arrastrando, setArrastrando] = useState(false);
+  const [editandoEdicion, setEditandoEdicion] = useState(false);
+  const [confirmandoAccion, setConfirmandoAccion] = useState<"reabrir" | "eliminar" | null>(null);
+  const [avisoEdicion, setAvisoEdicion] = useState<{ tipo: "ok" | "err"; texto: string } | null>(
+    null,
+  );
+  const [formEdicion, setFormEdicion] = useState({
+    elaborado: "",
+    revisado: "",
+    aprobado: "",
+    fechaMaxProximaPublicacion: "",
+    entregadoACliente: false,
+    comentarios: "",
+  });
   const arbolRef = useRef<HTMLDivElement>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
+  const mantenerNodoEdicionRef = useRef(false);
+
+  const invalidarTrasMutacion = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["arbol-riesgos", idProyecto] }),
+      queryClient.invalidateQueries({ queryKey: ["gestiones"] }),
+      queryClient.invalidateQueries({ queryKey: ["tareas"] }),
+      queryClient.invalidateQueries({ queryKey: ["tareas-resumen"] }),
+    ]);
+  };
+
+  const mutGuardarEdicion = useMutation({
+    mutationFn: (idEdicion: number) =>
+      actualizarEdicion(idProyecto, idEdicion, {
+        elaborado: formEdicion.elaborado,
+        revisado: formEdicion.revisado,
+        aprobado: formEdicion.aprobado,
+        fechaMaxProximaPublicacion: formEdicion.fechaMaxProximaPublicacion.trim() || null,
+        entregadoACliente: formEdicion.entregadoACliente,
+        comentarios: formEdicion.comentarios.trim() || null,
+      }),
+    onSuccess: async () => {
+      mantenerNodoEdicionRef.current = true;
+      setEditandoEdicion(false);
+      setAvisoEdicion({
+        tipo: "ok",
+        texto: "Los datos de la edición se han guardado correctamente.",
+      });
+      await invalidarTrasMutacion();
+    },
+    onError: (err) => {
+      setAvisoEdicion({
+        tipo: "err",
+        texto:
+          err instanceof ErrorApi && err.texto
+            ? err.texto
+            : "No se han podido guardar los datos de la edición.",
+      });
+    },
+  });
+
+  const mutUltimaPublicacion = useMutation({
+    mutationFn: ({ idEdicion, valor }: { idEdicion: number; valor: boolean }) =>
+      marcarUltimaPublicacion(idProyecto, idEdicion, valor),
+    onSuccess: async (res) => {
+      mantenerNodoEdicionRef.current = true;
+      setAvisoEdicion({
+        tipo: "ok",
+        texto: res.propuestaEsUltimaEdicion
+          ? "La edición queda marcada como última publicación (modo cierre)."
+          : "La edición queda marcada como publicación ordinaria.",
+      });
+      await invalidarTrasMutacion();
+    },
+    onError: (err) => {
+      setAvisoEdicion({
+        tipo: "err",
+        texto:
+          err instanceof ErrorApi && err.texto
+            ? err.texto
+            : "No se ha podido actualizar la marca de última publicación.",
+      });
+    },
+  });
+
+  const mutReabrirEdicion = useMutation({
+    mutationFn: (idEdicion: number) => reabrirEdicion(idProyecto, idEdicion),
+    onSuccess: async (res) => {
+      mantenerNodoEdicionRef.current = true;
+      setConfirmandoAccion(null);
+      setAvisoEdicion({
+        tipo: "ok",
+        texto: `La edición ${res.edicion} se ha reabierto como edición activa.`,
+      });
+      await invalidarTrasMutacion();
+    },
+    onError: (err) => {
+      setConfirmandoAccion(null);
+      setAvisoEdicion({
+        tipo: "err",
+        texto:
+          err instanceof ErrorApi && err.texto
+            ? err.texto
+            : "No se ha podido reabrir la edición seleccionada.",
+      });
+    },
+  });
+
+  const mutEliminarEdicion = useMutation({
+    mutationFn: (idEdicion: number) => eliminarEdicion(idProyecto, idEdicion),
+    onSuccess: async (res) => {
+      mantenerNodoEdicionRef.current = true;
+      setConfirmandoAccion(null);
+      setEditandoEdicion(false);
+      setAvisoEdicion({
+        tipo: "ok",
+        texto: `La edición ${res.edicionEliminada} se ha eliminado. La edición ${res.edicionActivaSiguiente} queda activa.`,
+      });
+      const next = new URLSearchParams(searchParams);
+      next.delete("edicionId");
+      next.set("edicion", String(res.edicionActivaSiguiente));
+      setSearchParams(next);
+      await invalidarTrasMutacion();
+    },
+    onError: (err) => {
+      setConfirmandoAccion(null);
+      setAvisoEdicion({
+        tipo: "err",
+        texto:
+          err instanceof ErrorApi && err.texto
+            ? err.texto
+            : "No se ha podido eliminar la edición seleccionada.",
+      });
+    },
+  });
 
   // Initialize open nodes and selection whenever the loaded edition changes.
   useEffect(() => {
@@ -210,7 +348,12 @@ export function ArbolRiesgos({ me }: { me: Me }) {
       for (const p of primerRiesgo.planes) iniciales.add(p.id);
     }
     setAbiertos(iniciales);
-    setSeleccionadoId(primerRiesgo?.id ?? edId);
+    if (mantenerNodoEdicionRef.current) {
+      setSeleccionadoId(edId);
+      mantenerNodoEdicionRef.current = false;
+    } else {
+      setSeleccionadoId(primerRiesgo?.id ?? edId);
+    }
     if (data.edicion.publicada) setSoloIncompletos(false);
   }, [data]);
 
@@ -218,6 +361,18 @@ export function ArbolRiesgos({ me }: { me: Me }) {
     () => (data ? construirRaiz(data, mostrarRetirados) : null),
     [data, mostrarRetirados],
   );
+
+  const opcionesFirmantes = useMemo(() => {
+    const base = new Set<string>(data?.firmantes ?? []);
+    for (const nombre of [
+      data?.edicion.elaborado,
+      data?.edicion.revisado,
+      data?.edicion.aprobado,
+    ]) {
+      if (nombre?.trim()) base.add(nombre.trim());
+    }
+    return Array.from(base).sort((a, b) => a.localeCompare(b, "es"));
+  }, [data?.firmantes, data?.edicion.elaborado, data?.edicion.revisado, data?.edicion.aprobado]);
 
   const publicada = data?.edicion.publicada ?? false;
   const filtroIncompletos = publicada ? false : soloIncompletos;
@@ -352,6 +507,62 @@ export function ArbolRiesgos({ me }: { me: Me }) {
     );
   }
 
+  const verComo = me.suplantacion?.modo === "ver";
+  const esCalidad = me.rol !== "tecnico";
+  const esUltimaEdicion =
+    data.edicion.esUltimaEdicion ?? data.ediciones[0]?.idEdicion === data.edicion.idEdicion;
+  const esPrimeraEdicion =
+    data.edicion.esPrimeraEdicion ??
+    data.ediciones[data.ediciones.length - 1]?.idEdicion === data.edicion.idEdicion;
+  const esActiva = data.edicion.esActiva ?? (esUltimaEdicion && !publicada);
+  const propuestaEsUltimaEdicion = data.edicion.propuestaEsUltimaEdicion ?? false;
+  const hayPropuesta = Boolean(data.edicion.fechaPreparadaParaPublicar);
+  const puedeEditarMetadatos = esActiva && !verComo;
+  const puedeCambiarUltimaMarca = me.rol === "tecnico" && !verComo && esActiva && !hayPropuesta;
+  const puedeReabrirEdicion = esCalidad && !verComo && publicada && esUltimaEdicion;
+  const puedeEliminarEdicion = esCalidad && !verComo && esActiva && !esPrimeraEdicion;
+
+  const abrirEditorEdicion = () => {
+    setFormEdicion({
+      elaborado: data.edicion.elaborado ?? "",
+      revisado: data.edicion.revisado ?? "",
+      aprobado: data.edicion.aprobado ?? "",
+      fechaMaxProximaPublicacion: data.edicion.fechaMaxProximaPublicacion ?? "",
+      entregadoACliente: data.edicion.entregadoACliente,
+      comentarios: data.edicion.comentarios ?? "",
+    });
+    setConfirmandoAccion(null);
+    setAvisoEdicion(null);
+    setEditandoEdicion(true);
+  };
+
+  const alGuardarEdicion = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (
+      formEdicion.elaborado.trim() &&
+      formEdicion.revisado.trim() &&
+      formEdicion.elaborado.trim().toLowerCase() === formEdicion.revisado.trim().toLowerCase()
+    ) {
+      setAvisoEdicion({
+        tipo: "err",
+        texto: "La persona que elabora no puede ser la misma que revisa.",
+      });
+      return;
+    }
+    setAvisoEdicion(null);
+    mutGuardarEdicion.mutate(data.edicion.idEdicion);
+  };
+
+  const motivoBloqueoUltimaMarca = verComo
+    ? "En modo «Ver como» solo se permite consultar; no puede modificar datos."
+    : esCalidad
+      ? "Solo el técnico puede cambiar si es la última publicación. Calidad puede rechazar la propuesta de publicación indicando que no es la última."
+      : !esActiva
+        ? "La edición no está activa: ya no se puede cambiar si es la última publicación."
+        : hayPropuesta
+          ? "La edición está propuesta para publicación: para cambiar si es la última publicación, quite antes la propuesta (o que Calidad la rechace)."
+          : "Si marca «Sí», se evalúa en modo cierre (no se exigen planes ni priorización) y al publicar se cerrará el proyecto.";
+
   const encontrado = buscarConRuta(raiz, seleccionadoId) ?? { nodo: raiz, ruta: [raiz] };
   const nodoActual = encontrado.nodo;
   const rutaActual = encontrado.ruta;
@@ -477,7 +688,11 @@ export function ArbolRiesgos({ me }: { me: Me }) {
               aria-label="Seleccionar edición"
               value={data.edicion.edicion}
               onChange={(e) => {
+                setEditandoEdicion(false);
+                setConfirmandoAccion(null);
+                setAvisoEdicion(null);
                 const next = new URLSearchParams(searchParams);
+                next.delete("edicionId");
                 next.set("edicion", e.target.value);
                 setSearchParams(next);
               }}
@@ -489,7 +704,11 @@ export function ArbolRiesgos({ me }: { me: Me }) {
               ))}
             </select>
             <span className={`gr-badge ${publicada ? "ok" : "info"}`}>
-              {publicada ? "Publicada · Solo lectura" : "Activa · Solo lectura (Fase 1)"}
+              {publicada
+                ? "Publicada · Solo lectura"
+                : verComo
+                  ? "Activa · Solo lectura (Ver como)"
+                  : "Activa"}
             </span>
           </div>
         </div>
@@ -653,6 +872,14 @@ export function ArbolRiesgos({ me }: { me: Me }) {
                     <span className={`gr-badge ${publicada ? "ok" : "info"}`}>
                       {publicada ? "Histórica de solo lectura" : "Edición activa"}
                     </span>
+                    {propuestaEsUltimaEdicion && (
+                      <span className="gr-badge warn">Última publicación (modo cierre)</span>
+                    )}
+                    {hayPropuesta && (
+                      <span className="gr-badge info">
+                        Propuesta para publicación ({nodoActual.edicion.fechaPreparadaParaPublicar})
+                      </span>
+                    )}
                     {publicada && nodoActual.edicion.fechaPublicacion ? (
                       <span className="gr-badge ok">
                         Publicada el {nodoActual.edicion.fechaPublicacion}
@@ -666,7 +893,158 @@ export function ArbolRiesgos({ me }: { me: Me }) {
                     )}
                   </div>
                 </div>
+                <div className="page-actions">
+                  {puedeEditarMetadatos && !editandoEdicion && (
+                    <button type="button" className="btn pri" onClick={abrirEditorEdicion}>
+                      Editar edición
+                    </button>
+                  )}
+                  {puedeEditarMetadatos && (
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled
+                      title="El alta de riesgos desde la edición estará disponible en la siguiente fase"
+                    >
+                      Nuevo riesgo · Próximamente
+                    </button>
+                  )}
+                  {puedeEditarMetadatos && (
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled
+                      title="La pantalla de publicación estará disponible en la fase de publicación"
+                    >
+                      Publicación · Próximamente
+                    </button>
+                  )}
+                  {puedeReabrirEdicion && (
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={mutReabrirEdicion.isPending}
+                      onClick={() => {
+                        setAvisoEdicion(null);
+                        setConfirmandoAccion("reabrir");
+                      }}
+                    >
+                      Reabrir edición
+                    </button>
+                  )}
+                  {puedeEliminarEdicion && (
+                    <button
+                      type="button"
+                      className="btn dng-outline"
+                      disabled={mutEliminarEdicion.isPending}
+                      onClick={() => {
+                        setAvisoEdicion(null);
+                        setEditandoEdicion(false);
+                        setConfirmandoAccion("eliminar");
+                      }}
+                    >
+                      Eliminar edición
+                    </button>
+                  )}
+                </div>
               </div>
+
+              {avisoEdicion && (
+                <div
+                  className={`alert-box ${avisoEdicion.tipo === "ok" ? "ok" : "err"}`}
+                  role={avisoEdicion.tipo === "err" ? "alert" : "status"}
+                >
+                  <span>{avisoEdicion.texto}</span>
+                </div>
+              )}
+
+              {confirmandoAccion === "reabrir" && (
+                <div
+                  className="confirm-box warn"
+                  role="alertdialog"
+                  aria-label="Confirmar reapertura de edición"
+                >
+                  <strong>
+                    ¿Desea realmente quitar la última publicación y convertir la edición{" "}
+                    {nodoActual.edicion.edicion} en la edición activa?
+                  </strong>
+                  <p>
+                    Se eliminará la fecha de publicación y el vínculo al informe publicado sin
+                    borrar el registro documental, se restaurarán las fechas de fin real de las
+                    acciones desde las tablas reversa y se reabrirá el proyecto si estaba cerrado.
+                  </p>
+                  <div className="form-actions">
+                    <button
+                      type="button"
+                      className="btn pri"
+                      disabled={mutReabrirEdicion.isPending}
+                      onClick={() => mutReabrirEdicion.mutate(nodoActual.edicion.idEdicion)}
+                    >
+                      {mutReabrirEdicion.isPending ? "Reabriendo…" : "Confirmar reapertura"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={mutReabrirEdicion.isPending}
+                      onClick={() => setConfirmandoAccion(null)}
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {confirmandoAccion === "eliminar" && (
+                <div
+                  className="confirm-box"
+                  role="alertdialog"
+                  aria-label="Confirmar eliminación de edición"
+                >
+                  <strong>
+                    ¿Desea realmente eliminar completamente la edición {nodoActual.edicion.edicion}?
+                  </strong>
+                  {nodoActual.edicion.tieneCambiosConEdicionAnterior && (
+                    <p>
+                      Aviso: se han registrado cambios en esta edición respecto a la edición
+                      anterior.
+                    </p>
+                  )}
+                  <p>
+                    Esta acción elimina permanentemente la edición activa, sus riesgos, planes,
+                    acciones y anexos asociados, y vuelve a activar la edición anterior.
+                  </p>
+                  <div className="form-actions">
+                    <button
+                      type="button"
+                      className="btn dng"
+                      disabled={mutEliminarEdicion.isPending}
+                      onClick={() => mutEliminarEdicion.mutate(nodoActual.edicion.idEdicion)}
+                    >
+                      {mutEliminarEdicion.isPending ? "Eliminando…" : "Confirmar eliminación"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={mutEliminarEdicion.isPending}
+                      onClick={() => setConfirmandoAccion(null)}
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {nodoActual.edicion.propuestaRechazadaFecha && (
+                <div className="alert-box warn" role="status">
+                  <span>
+                    <strong>
+                      Propuesta rechazada el {nodoActual.edicion.propuestaRechazadaFecha}:
+                    </strong>{" "}
+                    {nodoActual.edicion.propuestaRechazadaMotivo ??
+                      "Sin motivo detallado registrado."}
+                  </span>
+                </div>
+              )}
 
               {incActual && nodoActual.edicion.motivosIncompleto.length > 0 && (
                 <div className="alert-box err" role="status">
@@ -686,52 +1064,246 @@ export function ArbolRiesgos({ me }: { me: Me }) {
                 </div>
               )}
 
-              <section className="sec-box">
-                <h3>Datos de la edición</h3>
-                <dl className="kv three">
-                  <div className="kv-item">
-                    <dt>Fecha de edición</dt>
-                    <dd>{nodoActual.edicion.fechaEdicion ?? "—"}</dd>
-                  </div>
-                  <div className="kv-item">
-                    <dt>Próxima publicación</dt>
-                    <dd>{nodoActual.edicion.fechaMaxProximaPublicacion ?? "—"}</dd>
-                  </div>
-                  <div className="kv-item">
-                    <dt>Fin previsto expediente</dt>
-                    <dd>{data.proyecto.fechaPrevistaCierre ?? "—"}</dd>
-                  </div>
-                  <div className="kv-item">
-                    <dt>Elaborado por</dt>
-                    <dd>{nodoActual.edicion.elaborado ?? "—"}</dd>
-                  </div>
-                  <div className="kv-item">
-                    <dt>Revisado por</dt>
-                    <dd>{nodoActual.edicion.revisado ?? "—"}</dd>
-                  </div>
-                  <div className="kv-item">
-                    <dt>Aprobado por</dt>
-                    <dd>{nodoActual.edicion.aprobado ?? "—"}</dd>
-                  </div>
-                  <div className="kv-item">
-                    <dt>Entregado a cliente / RAC</dt>
-                    <dd>{nodoActual.edicion.entregadoACliente ? "Sí" : "No"}</dd>
-                  </div>
-                  <div className="kv-item">
-                    <dt>Suministradores en edición</dt>
-                    <dd>{nodoActual.edicion.suministradores}</dd>
-                  </div>
-                  <div className="kv-item">
-                    <dt>En UTE</dt>
-                    <dd>{data.proyecto.enUte ? "Sí" : "No"}</dd>
-                  </div>
-                  {nodoActual.edicion.comentarios && (
-                    <div className="kv-item full">
-                      <dt>Comentarios</dt>
-                      <dd>{nodoActual.edicion.comentarios}</dd>
+              {editandoEdicion ? (
+                <section className="sec-box">
+                  <h3>Editar datos de la edición</h3>
+                  <form className="form-grid" onSubmit={alGuardarEdicion}>
+                    <div className="campo">
+                      <label htmlFor="ed-elaborado">Elaborado por *</label>
+                      {opcionesFirmantes.length > 0 ? (
+                        <select
+                          id="ed-elaborado"
+                          aria-label="Elaborado por"
+                          value={formEdicion.elaborado}
+                          onChange={(e) =>
+                            setFormEdicion((prev) => ({ ...prev, elaborado: e.target.value }))
+                          }
+                          required
+                        >
+                          <option value="">Seleccione una persona…</option>
+                          {opcionesFirmantes.map((nombre) => (
+                            <option key={nombre} value={nombre}>
+                              {nombre}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          id="ed-elaborado"
+                          type="text"
+                          aria-label="Elaborado por"
+                          value={formEdicion.elaborado}
+                          onChange={(e) =>
+                            setFormEdicion((prev) => ({ ...prev, elaborado: e.target.value }))
+                          }
+                          required
+                        />
+                      )}
                     </div>
-                  )}
-                </dl>
+                    <div className="campo">
+                      <label htmlFor="ed-revisado">Revisado por *</label>
+                      {opcionesFirmantes.length > 0 ? (
+                        <select
+                          id="ed-revisado"
+                          aria-label="Revisado por"
+                          value={formEdicion.revisado}
+                          onChange={(e) =>
+                            setFormEdicion((prev) => ({ ...prev, revisado: e.target.value }))
+                          }
+                          required
+                        >
+                          <option value="">Seleccione una persona…</option>
+                          {opcionesFirmantes.map((nombre) => (
+                            <option key={nombre} value={nombre}>
+                              {nombre}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          id="ed-revisado"
+                          type="text"
+                          aria-label="Revisado por"
+                          value={formEdicion.revisado}
+                          onChange={(e) =>
+                            setFormEdicion((prev) => ({ ...prev, revisado: e.target.value }))
+                          }
+                          required
+                        />
+                      )}
+                    </div>
+                    <div className="campo">
+                      <label htmlFor="ed-aprobado">Aprobado por *</label>
+                      {opcionesFirmantes.length > 0 ? (
+                        <select
+                          id="ed-aprobado"
+                          aria-label="Aprobado por"
+                          value={formEdicion.aprobado}
+                          onChange={(e) =>
+                            setFormEdicion((prev) => ({ ...prev, aprobado: e.target.value }))
+                          }
+                          required
+                        >
+                          <option value="">Seleccione una persona…</option>
+                          {opcionesFirmantes.map((nombre) => (
+                            <option key={nombre} value={nombre}>
+                              {nombre}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          id="ed-aprobado"
+                          type="text"
+                          aria-label="Aprobado por"
+                          value={formEdicion.aprobado}
+                          onChange={(e) =>
+                            setFormEdicion((prev) => ({ ...prev, aprobado: e.target.value }))
+                          }
+                          required
+                        />
+                      )}
+                    </div>
+                    <label className="campo">
+                      <span>Próxima publicación</span>
+                      <input
+                        type="date"
+                        aria-label="Próxima publicación"
+                        value={formEdicion.fechaMaxProximaPublicacion}
+                        onChange={(e) =>
+                          setFormEdicion((prev) => ({
+                            ...prev,
+                            fechaMaxProximaPublicacion: e.target.value,
+                          }))
+                        }
+                      />
+                    </label>
+                    <label className="campo">
+                      <span>Entregado a cliente / RAC</span>
+                      <select
+                        aria-label="Entregado a cliente / RAC"
+                        value={formEdicion.entregadoACliente ? "Sí" : "No"}
+                        onChange={(e) =>
+                          setFormEdicion((prev) => ({
+                            ...prev,
+                            entregadoACliente: e.target.value === "Sí",
+                          }))
+                        }
+                      >
+                        <option value="No">No</option>
+                        <option value="Sí">Sí</option>
+                      </select>
+                    </label>
+                    <label className="campo full">
+                      <span>Comentarios</span>
+                      <textarea
+                        aria-label="Comentarios"
+                        rows={3}
+                        value={formEdicion.comentarios}
+                        onChange={(e) =>
+                          setFormEdicion((prev) => ({ ...prev, comentarios: e.target.value }))
+                        }
+                      />
+                    </label>
+                    <div className="form-actions campo full">
+                      <button
+                        type="submit"
+                        className="btn pri"
+                        disabled={mutGuardarEdicion.isPending}
+                      >
+                        {mutGuardarEdicion.isPending ? "Guardando…" : "Guardar cambios"}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={mutGuardarEdicion.isPending}
+                        onClick={() => {
+                          setEditandoEdicion(false);
+                          setAvisoEdicion(null);
+                        }}
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </form>
+                </section>
+              ) : (
+                <section className="sec-box">
+                  <h3>Datos de la edición</h3>
+                  <dl className="kv three">
+                    <div className="kv-item">
+                      <dt>{publicada ? "Fecha de edición" : "Fecha publicación anterior"}</dt>
+                      <dd>
+                        {(publicada
+                          ? nodoActual.edicion.fechaPublicacion
+                          : nodoActual.edicion.fechaEdicion) ?? "—"}
+                      </dd>
+                    </div>
+                    <div className="kv-item">
+                      <dt>Próxima publicación</dt>
+                      <dd>{nodoActual.edicion.fechaMaxProximaPublicacion ?? "—"}</dd>
+                    </div>
+                    <div className="kv-item">
+                      <dt>Fin previsto expediente</dt>
+                      <dd>{data.proyecto.fechaPrevistaCierre ?? "—"}</dd>
+                    </div>
+                    <div className="kv-item">
+                      <dt>Elaborado por</dt>
+                      <dd>{nodoActual.edicion.elaborado ?? "—"}</dd>
+                    </div>
+                    <div className="kv-item">
+                      <dt>Revisado por</dt>
+                      <dd>{nodoActual.edicion.revisado ?? "—"}</dd>
+                    </div>
+                    <div className="kv-item">
+                      <dt>Aprobado por</dt>
+                      <dd>{nodoActual.edicion.aprobado ?? "—"}</dd>
+                    </div>
+                    <div className="kv-item">
+                      <dt>Entregado a cliente / RAC</dt>
+                      <dd>{nodoActual.edicion.entregadoACliente ? "Sí" : "No"}</dd>
+                    </div>
+                    <div className="kv-item">
+                      <dt>Suministradores en edición</dt>
+                      <dd>{nodoActual.edicion.suministradores}</dd>
+                    </div>
+                    <div className="kv-item">
+                      <dt>En UTE</dt>
+                      <dd>{data.proyecto.enUte ? "Sí" : "No"}</dd>
+                    </div>
+                    {nodoActual.edicion.comentarios && (
+                      <div className="kv-item full">
+                        <dt>Comentarios</dt>
+                        <dd>{nodoActual.edicion.comentarios}</dd>
+                      </div>
+                    )}
+                  </dl>
+                </section>
+              )}
+
+              <section className="sec-box">
+                <h3>Alcance de publicación</h3>
+                <div className="form-grid two">
+                  <label className="campo">
+                    <span>¿Es última publicación?</span>
+                    <select
+                      aria-label="¿Es última publicación?"
+                      value={propuestaEsUltimaEdicion ? "Sí" : "No"}
+                      disabled={!puedeCambiarUltimaMarca || mutUltimaPublicacion.isPending}
+                      onChange={(e) => {
+                        setAvisoEdicion(null);
+                        mutUltimaPublicacion.mutate({
+                          idEdicion: nodoActual.edicion.idEdicion,
+                          valor: e.target.value === "Sí",
+                        });
+                      }}
+                    >
+                      <option value="No">No</option>
+                      <option value="Sí">Sí</option>
+                    </select>
+                    <span className="campo-ayuda">{motivoBloqueoUltimaMarca}</span>
+                  </label>
+                </div>
               </section>
             </>
           )}

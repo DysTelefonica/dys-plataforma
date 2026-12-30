@@ -1,0 +1,154 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import {
+	analizarWorkflowUat,
+	appsConUat,
+	appsPendientesDeWorkflow,
+	codigoDeSalida,
+	esExigente,
+	esRutaVisual,
+	hallazgosDeCobertura,
+	hallazgosDeEvidencia,
+} from "../check-uat.mjs";
+
+const APPS = ["lanzadera", "expedientes"];
+
+test("esRutaVisual reconoce las rutas visuales de una aplicación con uat/ y la interfaz compartida", () => {
+	assert.equal(esRutaVisual("apps/lanzadera/src/web/Home.tsx", APPS), true);
+	assert.equal(
+		esRutaVisual("apps/lanzadera/uat/zz-tokens.spec.ts", APPS),
+		true,
+	);
+	assert.equal(
+		esRutaVisual("apps/lanzadera/src/shared/ambitos.ts", APPS),
+		true,
+	);
+	assert.equal(esRutaVisual("paquetes/ui/src/Campana.tsx", APPS), true);
+	assert.equal(
+		esRutaVisual("apps/lanzadera/src/server/ordenes.ts", APPS),
+		false,
+	);
+	assert.equal(esRutaVisual("apps/seguridad/src/web/Home.tsx", APPS), false);
+	assert.equal(esRutaVisual("docs/lo-que-sea.md", APPS), false);
+});
+
+test("hallazgosDeEvidencia no pide nada si no hay cambios visuales", () => {
+	assert.deepEqual(
+		hallazgosDeEvidencia({
+			cambiados: ["apps/lanzadera/src/server/app.ts"],
+			cuerpo: "",
+			apps: APPS,
+		}),
+		[],
+	);
+});
+
+test("hallazgosDeEvidencia pide SHA de 40 y enlace a la evidencia en un cambio visual", () => {
+	const sinNada = hallazgosDeEvidencia({
+		cambiados: ["apps/lanzadera/src/web/Home.tsx"],
+		cuerpo: "UAT pasada",
+		apps: APPS,
+	});
+	assert.equal(sinNada.length, 2);
+
+	const sinEnlace = hallazgosDeEvidencia({
+		cambiados: ["paquetes/ui/src/Campana.tsx"],
+		cuerpo: `Probado en ${"a".repeat(40)}.`,
+		apps: APPS,
+	});
+	assert.equal(sinEnlace.length, 1);
+	assert.match(sinEnlace[0], /actions\/(?:runs|artifacts)/);
+
+	const completa = hallazgosDeEvidencia({
+		cambiados: ["apps/lanzadera/uat/zz-tokens.spec.ts"],
+		cuerpo: `UAT sobre ${"0123456789abcdef".repeat(2) + "01234567"} en https://github.com/DysTelefonica/dys-plataforma/actions/runs/52739081982`,
+		apps: APPS,
+	});
+	assert.deepEqual(completa, []);
+});
+
+test("en ensayo el guard avisa y no falla; en exigente falla con hallazgos", () => {
+	assert.equal(esExigente({ UAT_GUARD_MODO: "exigente" }), true);
+	assert.equal(esExigente({}), false);
+	assert.equal(esExigente({ UAT_GUARD_MODO: "ensayo" }), false);
+
+	assert.equal(codigoDeSalida(["falta algo"], false), 0);
+	assert.equal(codigoDeSalida(["falta algo"], true), 1);
+	assert.equal(codigoDeSalida([], true), 0);
+});
+
+test("el workflow lanzadera-uat cubre la UAT y todas sus acciones van fijadas por commit", () => {
+	const texto = readFileSync(
+		new URL("../../.github/workflows/lanzadera-uat.yml", import.meta.url),
+		"utf8",
+	);
+	const { dispara, publica } = analizarWorkflowUat(texto);
+	assert.equal(dispara, true);
+	assert.equal(publica, true);
+	assert.match(texto, /apps\/lanzadera\/src\/web\/\*\*/);
+	assert.match(texto, /apps\/lanzadera\/uat\/\*\*/);
+	assert.match(texto, /apps\/lanzadera\/src\/shared\/\*\*/);
+	assert.match(texto, /paquetes\/ui\/\*\*/);
+
+	const lineas = texto.split("\n");
+	const sueltas = lineas.filter(
+		(l) =>
+			/^\s*(?:- )?uses:/.test(l) &&
+			!/uses: [\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/.test(l),
+	);
+	assert.deepEqual(sueltas, []);
+
+	const indiceCheckout = lineas.findIndex((l) =>
+		l.includes("uses: actions/checkout@"),
+	);
+	assert.notEqual(indiceCheckout, -1);
+	const resto = lineas.slice(indiceCheckout + 1);
+	const fin = resto.findIndex((l) => /^\s*- /.test(l));
+	const paso = fin < 0 ? resto : resto.slice(0, fin);
+	assert.ok(paso.some((l) => /^\s+persist-credentials: false$/.test(l)));
+});
+
+test("el workflow seguridad-uat cubre la UAT y todas sus acciones van fijadas por commit", () => {
+	const texto = readFileSync(
+		new URL("../../.github/workflows/seguridad-uat.yml", import.meta.url),
+		"utf8",
+	);
+	const { dispara, publica } = analizarWorkflowUat(texto);
+	assert.equal(dispara, true);
+	assert.equal(publica, true);
+	assert.match(texto, /apps\/seguridad\/src\/web\/\*\*/);
+	assert.match(texto, /apps\/seguridad\/uat\/\*\*/);
+	assert.match(texto, /apps\/seguridad\/src\/shared\/\*\*/);
+	assert.match(texto, /paquetes\/ui\/\*\*/);
+
+	const lineas = texto.split("\n");
+	const sueltas = lineas.filter(
+		(l) =>
+			/^\s*(?:- )?uses:/.test(l) &&
+			!/uses: [\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/.test(l),
+	);
+	assert.deepEqual(sueltas, []);
+
+	const indiceCheckout = lineas.findIndex((l) =>
+		l.includes("uses: actions/checkout@"),
+	);
+	assert.notEqual(indiceCheckout, -1);
+	const resto = lineas.slice(indiceCheckout + 1);
+	const fin = resto.findIndex((l) => /^\s*- /.test(l));
+	const paso = fin < 0 ? resto : resto.slice(0, fin);
+	assert.ok(paso.some((l) => /^\s+persist-credentials: false$/.test(l)));
+});
+
+test("la cobertura exige lanzadera-uat y seguridad-uat y solo informa de las demás aplicaciones con uat/", () => {
+	const apps = appsConUat();
+	assert.ok(apps.includes("lanzadera"));
+	assert.ok(apps.includes("seguridad"));
+	assert.deepEqual(
+		hallazgosDeCobertura(undefined, ["lanzadera", "seguridad"]),
+		[],
+	);
+	const pendientes = appsPendientesDeWorkflow();
+	assert.equal(pendientes.includes("lanzadera"), false);
+	assert.equal(pendientes.includes("seguridad"), false);
+});
