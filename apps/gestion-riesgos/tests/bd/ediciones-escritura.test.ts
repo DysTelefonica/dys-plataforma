@@ -359,7 +359,7 @@ describe("Fase 2B (CAP-6): metadatos de edición, E04-7, GR-062 y GR-063 (BD)", 
     expect(Number(revPmCount.rows[0]?.n)).toBe(0);
     expect(Number(revPcCount.rows[0]?.n)).toBe(0);
 
-    // CRITICAL SANEAMIENTO RULE (b1dbf7b9 #3): agedo20_legacy.tbdocumentos MUST remain intact!
+    // External schema agedo20_legacy.tbdocumentos is strictly read-only and must remain intact.
     const agedoRow = await sql<{ iddocumento: number }>`
       SELECT iddocumento FROM agedo20_legacy.tbdocumentos WHERE iddocumento = 777
     `.execute(bd.db);

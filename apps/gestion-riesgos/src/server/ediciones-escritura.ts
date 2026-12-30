@@ -288,7 +288,7 @@ async function marcarUltimaPublicacionDb(
 
 /**
  * GR-062: Reopens the latest published edition inside a single PostgreSQL transaction
- * (`Proyecto.cls:1514-1567`, `Edicion.cls:3975-4120`, `Edicion.cls:2687-2836`, SANEAMIENTO `corr. b1dbf7b9`).
+ * (`Proyecto.cls:1514-1567`, `Edicion.cls:3975-4120`, `Edicion.cls:2687-2836`).
  * Restores `fechafinreal` from `*detallereversa`, deletes consumed `*detallereversa` rows, clears publication
  * columns (setting `iddocumentoagedo = NULL` without touching `agedo20_legacy.tbdocumentos`), and clears
  * `tbproyectos.fechacierre`.
@@ -418,7 +418,7 @@ async function reabrirEdicionDb(
       accionesPcRestauradas += 1;
     }
 
-    // 3. Delete consumed reverse rows (`Edicion.AbrirAccionesEliminarReversas:2810-2836`, authorized by corr. b1dbf7b9).
+    // 3. Delete consumed reverse rows (`Edicion.AbrirAccionesEliminarReversas:2810-2836`).
     const delPm = await trx
       .deleteFrom("gestion_riesgos_legacy.tbriesgosplanmitigaciondetallereversa")
       .where("idedicion", "=", idEdicion)
@@ -471,7 +471,7 @@ async function reabrirEdicionDb(
 
 /**
  * GR-063: Deletes the latest active (unpublished) non-first edition inside a single PostgreSQL transaction
- * (`Edicion.cls:2837-2913`, `GestionRiesgosEdicionDeleteDecisionService.cls:18-48`, SANEAMIENTO `corr. b1dbf7b9` #3 & #4).
+ * (`Edicion.cls:2837-2913`, `GestionRiesgosEdicionDeleteDecisionService.cls:18-48`).
  * Cleans orphan rows (`tbanexos`, `tbproyectoedicionescorreorevision`, `*detallereversa`), deletes the edition
  * (PG `ON DELETE CASCADE` removes child risks/plans/actions/suppliers/logs), and unpublishes the previous edition
  * without touching `agedo20_legacy.tbdocumentos`.
@@ -554,7 +554,7 @@ async function eliminarEdicionDb(
       .execute();
     const idsRiesgo = riesgosEdicion.map((r) => r.idriesgo);
 
-    // Clean orphan rows in tables without FK ON DELETE CASCADE (`corr. b1dbf7b9` #4).
+    // Clean orphan rows in tables without FK ON DELETE CASCADE.
     await trx
       .deleteFrom("gestion_riesgos_legacy.tbanexos")
       .where((eb) => {
