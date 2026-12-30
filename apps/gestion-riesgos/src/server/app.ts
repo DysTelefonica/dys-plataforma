@@ -21,6 +21,7 @@ import type { Database } from "./db.js";
 import { registrarRutasFichaRiesgo } from "./ficha-riesgo.js";
 import { registrarRutasGestiones } from "./gestiones.js";
 import { crearResolverIdentidad, esDeCalidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
+import { registrarRutasProyecto } from "./proyecto.js";
 import { registrarRutasTareas } from "./tareas.js";
 
 const RUTA_SALUD = "/api/healthz";
@@ -132,6 +133,7 @@ export async function buildApp(
   registrarRutasArbol(app, db);
   registrarRutasFichaRiesgo(app, db);
   registrarRutasBiblioteca(app, db);
+  registrarRutasProyecto(app, db);
   registrarRutasTareas(app, db);
 
   if (web) {

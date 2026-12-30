@@ -1138,6 +1138,44 @@ a.tarjeta:hover {
   white-space: nowrap;
 }
 
+/* Datos del proyecto */
+.proyecto-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.proyecto-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.proyecto-tab:hover {
+  color: var(--pri);
+}
+.proyecto-tab.activa {
+  color: var(--pri);
+  border-bottom-color: var(--pri);
+}
+.proyecto-tab.activa .cat-count {
+  background: var(--blu-t);
+  color: var(--pri);
+}
+.fila-seleccionada {
+  background: var(--gr-bg-alt);
+}
+
 @media (max-width: 1100px) {
   .tarjetas {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -44,6 +44,7 @@ const CONTROL_CAMBIOS: Entrada = {
   nombre: "Control de cambios",
   descripcion: "Historial y seguimiento de cambios en los planes de riesgo.",
   icono: "layers",
+  ruta: "/cambios",
 };
 
 const BIBLIOTECA_RIESGOS: Entrada = {

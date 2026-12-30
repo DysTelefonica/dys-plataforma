@@ -18,6 +18,12 @@ import {
 } from "../shared/gestiones";
 import { type Me, meSchema } from "../shared/me";
 import {
+  type CambiosGlobalRespuesta,
+  cambiosGlobalRespuestaSchema,
+  type DatosProyectoRespuesta,
+  datosProyectoRespuestaSchema,
+} from "../shared/proyecto";
+import {
   type AlcanceTareas,
   type TareasRespuesta,
   type TareasResumen,
@@ -155,3 +161,17 @@ export const fetchTareas = (
 
 export const fetchTareasResumen = (signal?: AbortSignal): Promise<TareasResumen> =>
   pedir("/api/tareas/resumen", tareasResumenSchema, signal);
+
+export const fetchDatosProyecto = (
+  idProyecto: number,
+  signal?: AbortSignal,
+): Promise<DatosProyectoRespuesta> =>
+  pedir(`/api/gestiones/${idProyecto}/proyecto`, datosProyectoRespuestaSchema, signal);
+
+export const fetchCambiosGlobal = (
+  q = "",
+  signal?: AbortSignal,
+): Promise<CambiosGlobalRespuesta> => {
+  const qs = q.trim() ? `?q=${encodeURIComponent(q.trim())}` : "";
+  return pedir(`/api/cambios${qs}`, cambiosGlobalRespuestaSchema, signal);
+};

@@ -11,7 +11,7 @@ export type RolRiesgos = Me["rol"];
 export const FUENTE_RUTAS = {
   tipo: "react-router",
   archivo: "src/web/App.tsx",
-  sinPermiso: ["SIN_PERMISO"],
+  sinPermiso: ["SIN_PERMISO", "SIN_PERMISO_PROYECTO"],
 } as const;
 
 export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
@@ -121,7 +121,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Las acciones nunca se marcan como incompletas en el árbol; si una fecha prevista está superada, se muestra únicamente un aviso informativo en el panel de detalle.",
     ],
     revisado: {
-      "src/web/ArbolRiesgos.tsx": "ca2276e9a213",
+      "src/web/ArbolRiesgos.tsx": "bd205671760b",
     },
   },
   {
@@ -219,6 +219,58 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     },
   },
   {
+    id: "consultar-datos-proyecto",
+    titulo: "Consultar los datos del proyecto, responsables, oferta y suministradores",
+    resumen:
+      "Vista en cuatro pestañas reservada a Calidad y Administración con datos generales del expediente, responsables, riesgos de oferta y suministradores.",
+    categoria: "como-hacer",
+    rutas: ["/gestiones/:id/proyecto"],
+    roles: ["calidad", "administrador"],
+    palabrasClave: [
+      "proyecto",
+      "datos generales",
+      "responsables",
+      "riesgos de oferta",
+      "suministradores",
+      "evidencia",
+      "trasladado",
+    ],
+    pasos: [
+      "Desde el árbol de riesgos de una gestión, pulse «Datos del proyecto» en la barra superior.",
+      "Alterne entre las pestañas «Datos generales», «Responsables», «Riesgos de oferta» y «Suministradores».",
+      "En «Riesgos de oferta», seleccione cualquier fila con «Ver detalle» para consultar su causa raíz y, si fue trasladado, pulse «Ir al riesgo trasladado» para abrir su ficha.",
+      "Pulse «Volver al árbol» para regresar a la gestión de riesgo.",
+    ],
+    contenido: [
+      "Esta pantalla está reservada a los perfiles de Calidad y Administrador y se ofrece en modo de solo lectura.",
+      "La pestaña «Suministradores» muestra los suministradores asociados por edición, el anexo vinculado y los distintivos de «Evidencia UTE» y «Evidencia suministrador».",
+    ],
+    revisado: {
+      "src/web/DatosProyecto.tsx": "9d33f8bcb6a4",
+    },
+  },
+  {
+    id: "consultar-control-cambios-global",
+    titulo: "Consultar el control de cambios global",
+    resumen:
+      "Registro consolidado de los cambios recientes en los planes de riesgo con búsqueda por texto y acceso directo al árbol de cada proyecto.",
+    categoria: "como-hacer",
+    rutas: ["/cambios"],
+    palabrasClave: ["cambios", "global", "historial", "ediciones", "seguimiento", "buscar"],
+    pasos: [
+      "Acceda desde «Control de cambios» en la pantalla de Inicio o en el menú lateral.",
+      "Escriba un texto en «Buscar» para filtrar por código de proyecto, nombre, riesgo, campo o descripción y pulse «Buscar».",
+      "Pulse sobre el proyecto de cualquier fila para abrir directamente su árbol de riesgos.",
+    ],
+    contenido: [
+      "El listado muestra hasta los 200 cambios más recientes ordenados por fecha de registro en modo de solo lectura.",
+      "Si accede con perfil Técnico, únicamente se muestran los cambios correspondientes a los proyectos en los que consta como responsable o autorizado.",
+    ],
+    revisado: {
+      "src/web/CambiosGlobal.tsx": "34e60e0c2a1e",
+    },
+  },
+  {
     id: "roles-y-permisos",
     titulo: "Perfiles y permisos en Gestión de Riesgos",
     resumen: "Qué ve y qué puede hacer cada perfil: Técnico, Calidad y Administrador.",
@@ -227,10 +279,10 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     palabrasClave: ["perfiles", "roles", "permisos", "tecnico", "calidad", "administrador"],
     contenido: [
       "Un perfil Técnico puede consultar sus tareas pendientes, el último proyecto, las gestiones de riesgo autorizadas y el control de cambios.",
-      "Calidad y los administradores disponen además del alta de nuevas gestiones de riesgo, la biblioteca de riesgos, el informe indicador y el tablero de mejoras y propuestas.",
+      "Calidad y los administradores disponen además de los datos del proyecto, el alta de nuevas gestiones de riesgo, la biblioteca de riesgos, el informe indicador y el tablero de mejoras y propuestas.",
     ],
     revisado: {
-      "src/web/App.tsx": "e2b3a837bffd",
+      "src/web/App.tsx": "776443a6e701",
     },
   },
 ];
@@ -251,6 +303,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_GESTION_RIESGOS: readonly NovedadAyuda[] = [
+  {
+    fecha: "2026-12",
+    titulo: "Datos del proyecto en cuatro pestañas y control de cambios global",
+    resumen:
+      "Nuevas pantallas de solo lectura para consultar datos generales, responsables, riesgos de oferta y suministradores del proyecto (Calidad y Administración), así como el control de cambios global con búsqueda.",
+  },
   {
     fecha: "2026-12",
     titulo: "Bandeja de tareas pendientes por perfil e indicador en Inicio",
@@ -302,6 +360,8 @@ const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/gestiones/:id/riesgos/:riesgoId", "Ficha completa del riesgo"],
   ["/gestiones/:id/anexos", "Anexos de la gestión"],
   ["/gestiones/:id/cambios", "Control de cambios"],
+  ["/gestiones/:id/proyecto", "Datos del proyecto"],
+  ["/cambios", "Control de cambios"],
   ["/biblioteca", "Biblioteca de riesgos"],
   ["/ultimo-proyecto", "Último proyecto"],
   ["/ayuda", "Centro de Ayuda"],
