@@ -62,6 +62,7 @@ export const riesgoArbolSchema = z.object({
   contingencia: z.string().nullable(),
   requierePlanContingencia: z.boolean(),
   fechaDetectado: z.string().nullable(),
+  fechaMaterializado: z.string().nullable().optional(),
   detectadoPor: z.string().nullable(),
   entidadDetecta: z.string().nullable(),
   origen: z.string().nullable(),

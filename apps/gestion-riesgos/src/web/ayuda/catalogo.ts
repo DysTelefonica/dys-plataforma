@@ -138,7 +138,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     id: "consultar-arbol-riesgos",
     titulo: "Consultar y gestionar el árbol de riesgos por edición",
     resumen:
-      "Navegación por los cuatro niveles jerárquicos, filtros de vista, reglas de publicabilidad, exportación a Excel y alta o eliminación de riesgos en la edición activa.",
+      "Navegación por los cuatro niveles jerárquicos, filtros de vista, reglas de publicabilidad, exportación a Excel y gestión de riesgos, planes, acciones y priorización en la edición activa.",
     categoria: "como-hacer",
     rutas: ["/gestiones/:id/arbol"],
     palabrasClave: [
@@ -147,7 +147,9 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "edicion",
       "mitigacion",
       "contingencia",
+      "planes",
       "acciones",
+      "priorizacion",
       "publicabilidad",
       "retirados",
       "excel",
@@ -158,15 +160,46 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Seleccione la edición en el desplegable superior para alternar entre la edición activa y las ediciones históricas publicadas.",
       "Explore la jerarquía de cuatro niveles (Edición › Riesgo › Plan PM/PC › Acción) con el ratón o las teclas de flecha (↑ ↓ ← →).",
       "Use los controles superiores del árbol para buscar texto, mostrar riesgos retirados, cambiar entre descripción y estado o filtrar solo elementos incompletos.",
-      "En una edición activa y con permisos de edición, pulse «Nuevo riesgo» para dar de alta un riesgo o seleccione un riesgo eliminable y pulse «Eliminar riesgo» confirmando la operación.",
+      "En una edición activa y con permisos de edición, gestione riesgos («Nuevo riesgo», «Eliminar riesgo»), planes de mitigación y contingencia, sus acciones y acceda a «Priorización de riesgos».",
     ],
     contenido: [
       "En una edición publicada nunca se muestran avisos de publicabilidad: se consulta siempre en modo histórico de solo lectura.",
       "En una edición activa, los avisos de publicabilidad se evalúan en su propio nivel: la edición comprueba únicamente sus evidencias obligatorias, el riesgo comprueba sus campos obligatorios y los planes de mitigación o contingencia requieren al menos una acción salvo que el riesgo esté aceptado o retirado.",
-      "Un riesgo solo puede eliminarse si ha nacido en la edición activa sin publicar, no procede de un riesgo de oferta y no tiene riesgos secundarios asociados. Al eliminar o modificar un riesgo se actualizan automáticamente el árbol y la bandeja de tareas pendientes.",
+      "Desde el inspector del riesgo puede dar de alta planes de mitigación y contingencia si la ficha del riesgo está completa; desde cada plan puede editarlo, eliminarlo junto con sus acciones o añadir nuevas acciones con control de responsables autorizados y fechas; y desde cada acción puede editarla o eliminarla recalculando automáticamente el estado del plan.",
     ],
     revisado: {
-      "src/web/ArbolRiesgos.tsx": "b0a3b12e19d5",
+      "src/web/ArbolRiesgos.tsx": "31ba38b08c47",
+      "src/web/PlanesEditor.tsx": "197bcecba86b",
+    },
+  },
+  {
+    id: "priorizar-riesgos-edicion",
+    titulo: "Priorizar los riesgos activos de una edición",
+    resumen:
+      "Asignación de un orden único del 1 al N a todos los riesgos activos de la edición con consulta de la prioridad anterior y aviso de modo cierre.",
+    categoria: "como-hacer",
+    rutas: ["/gestiones/:id/priorizacion"],
+    palabrasClave: [
+      "priorizacion",
+      "prioridad",
+      "orden",
+      "riesgos activos",
+      "edicion anterior",
+      "ultima edicion",
+      "cierre",
+    ],
+    pasos: [
+      "Acceda desde el botón «Priorización de riesgos» de la cabecera o del inspector de edición del árbol de riesgos.",
+      "Consulte la columna «Prioridad ed. anterior» como referencia de solo lectura y asigne un número único del 1 al total de riesgos activos (o utilice «Subir», «Bajar» y «Asignar orden secuencial»).",
+      "Pulse «Guardar priorización» para registrar el orden en bloque y regresar al árbol con los riesgos ordenados por su nueva prioridad.",
+    ],
+    contenido: [
+      "La tabla incluye todos los riesgos activos de la edición (incluidos los aceptados y materializados) y excluye los riesgos retirados. La prioridad de la edición anterior no se autorrellena nunca en la edición activa.",
+      "Para guardar es obligatorio asignar un número entero único entre 1 y el número total de riesgos activos, sin huecos ni duplicados.",
+      "Cuando la edición está marcada como última publicación de cierre, se muestra un aviso informativo indicando que la priorización queda dispensada al publicar y que usted puede revisar o actualizar el orden igualmente antes del cierre.",
+    ],
+    revisado: {
+      "src/web/PriorizacionRiesgos.tsx": "a09650971699",
     },
   },
   {
@@ -201,14 +234,14 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "En modo «Ver como» o en ediciones publicadas o proyectos cerrados, el alta de riesgos permanece deshabilitada.",
     ],
     revisado: {
-      "src/web/FormularioRiesgo.tsx": "79dfb8f67b09",
+      "src/web/FormularioRiesgo.tsx": "a58a70658361",
     },
   },
   {
     id: "consultar-ficha-completa-riesgo",
     titulo: "Consultar y editar la ficha completa de un riesgo",
     resumen:
-      "Detalle completo y edición en tres pestañas de valoración, mitigación y contingencia, además de planes, aceptación, retirada, materializaciones, anexos e histórico.",
+      "Detalle completo y edición en tres pestañas de valoración, mitigación y contingencia, gestión de planes PM/PC y acciones, además de aceptación, retirada, materializaciones, anexos e histórico.",
     categoria: "como-hacer",
     rutas: ["/gestiones/:id/riesgos/:riesgoId"],
     palabrasClave: [
@@ -219,6 +252,9 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "valoracion",
       "mitigacion",
       "contingencia",
+      "planes",
+      "acciones",
+      "replanificacion",
       "retipificacion",
       "aceptacion",
       "retirada",
@@ -231,15 +267,16 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Desde el árbol de riesgos, seleccione un riesgo y pulse «Abrir ficha completa».",
       "Use la barra de apartados superior para desplazarse entre identificación y valoración, planes y acciones, aceptación y materializaciones, anexos e histórico de estados.",
       "En la edición activa y con permisos de edición, pulse «Editar riesgo» para modificar definición, valoración o mitigación en las tres pestañas y confirme con «Guardar cambios del riesgo».",
-      "Si el riesgo cumple las condiciones de borrado, pulse «Eliminar riesgo» y confirme la acción para retirarlo junto con sus planes y anexos vinculados.",
+      "En el apartado «2. Planes de mitigación y contingencia», filtre por tipo (Todos, PM o PC) y utilice las acciones para dar de alta, editar o eliminar planes y sus acciones, comprobando las fechas y responsables autorizados.",
     ],
     contenido: [
       "Al cambiar un riesgo marcado con el código R-PR-30 a otro código de la biblioteca, queda registrada automáticamente la fecha de retipificación y se bloquea la descripción al texto del catálogo.",
-      "Si cambia la estrategia de mitigación desde «Aceptar» a otra estrategia, se limpian automáticamente la justificación y las fechas de aceptación al guardar.",
+      "Solo se pueden crear o editar planes de mitigación y contingencia cuando la ficha del riesgo tiene cumplimentados todos sus datos obligatorios. El estado de cada plan se recalcula automáticamente a partir de las fechas de sus acciones (SinAcciones, Definido, Planificado, Activo o Finalizado) y las acciones con fecha fin prevista vencida sin fecha fin real se señalan para replanificación.",
       "Cada alta, modificación o eliminación actualiza la fecha y persona de último cambio y recalcula la fecha máxima de próxima publicación de la gestión.",
     ],
     revisado: {
-      "src/web/FichaRiesgo.tsx": "4f843421757a",
+      "src/web/FichaRiesgo.tsx": "33b49363a69f",
+      "src/web/PlanesEditor.tsx": "197bcecba86b",
     },
   },
   {
@@ -370,7 +407,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Calidad y los administradores disponen además de los datos del proyecto, el alta de nuevas gestiones de riesgo, la biblioteca de riesgos, el informe indicador y el tablero de mejoras y propuestas.",
     ],
     revisado: {
-      "src/web/App.tsx": "52741984f2c2",
+      "src/web/App.tsx": "424ffe5a6f59",
     },
   },
 ];
@@ -391,6 +428,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_GESTION_RIESGOS: readonly NovedadAyuda[] = [
+  {
+    fecha: "2026-12",
+    titulo: "Gestión de planes de mitigación y contingencia, acciones y priorización de riesgos",
+    resumen:
+      "Ya es posible dar de alta, editar y eliminar planes PM y PC y sus acciones desde el árbol y la ficha del riesgo con recálculo automático del estado del plan y validación de responsables y fechas, así como priorizar en bloque los riesgos activos de la edición.",
+  },
   {
     fecha: "2026-12",
     titulo: "Alta, edición y eliminación de riesgos con valoración en vivo y retipificación",
@@ -458,6 +501,7 @@ const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/gestiones", "Gestiones de riesgo"],
   ["/gestiones/nueva", "Nueva gestión de riesgo"],
   ["/gestiones/:id/arbol", "Árbol de riesgos"],
+  ["/gestiones/:id/priorizacion", "Priorización de riesgos"],
   ["/gestiones/:id/riesgos/nuevo", "Nuevo riesgo"],
   ["/gestiones/:id/riesgos/:riesgoId", "Ficha completa del riesgo"],
   ["/gestiones/:id/anexos", "Anexos de la gestión"],

@@ -1,9 +1,25 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
+import type { AccionArbol, PlanArbol } from "../shared/arbol";
 import type { Me } from "../shared/me";
-import { ErrorApi, eliminarRiesgo, fetchFichaRiesgo, fetchOpcionesRiesgo } from "./api";
+import { type TipoPlanRuta, tipoPlanARuta } from "../shared/planes-escritura";
+import {
+  ErrorApi,
+  eliminarAccionPlan,
+  eliminarPlan,
+  eliminarRiesgo,
+  fetchFichaRiesgo,
+  fetchOpcionesRiesgo,
+} from "./api";
 import { FormularioRiesgo, invalidarCachesRiesgo } from "./FormularioRiesgo";
+import { esRiesgoCompletoParaPlan, FormularioAccion, FormularioPlan } from "./PlanesEditor";
+
+type EditorPlanFicha =
+  | { modo: "crear-plan"; tipo: TipoPlanRuta }
+  | { modo: "editar-plan"; plan: PlanArbol }
+  | { modo: "crear-accion"; plan: PlanArbol }
+  | { modo: "editar-accion"; plan: PlanArbol; accion: AccionArbol };
 
 export function FichaRiesgo({ me }: { me: Me }) {
   const { id, riesgoId } = useParams();
@@ -20,6 +36,13 @@ export function FichaRiesgo({ me }: { me: Me }) {
   const [confirmarEliminar, setConfirmarEliminar] = useState(false);
   const [mensajeAccion, setMensajeAccion] = useState<string | null>(estadoNav?.mensaje ?? null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
+  const [pestanaPlanes, setPestanaPlanes] = useState<"todos" | "PM" | "PC">("todos");
+  const [editorPlanFicha, setEditorPlanFicha] = useState<EditorPlanFicha | null>(null);
+  const [planPendienteEliminar, setPlanPendienteEliminar] = useState<PlanArbol | null>(null);
+  const [accionPendienteEliminar, setAccionPendienteEliminar] = useState<{
+    plan: PlanArbol;
+    accion: AccionArbol;
+  } | null>(null);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["ficha-riesgo", idProyecto, idRiesgo],
@@ -46,6 +69,50 @@ export function FichaRiesgo({ me }: { me: Me }) {
       setConfirmarEliminar(false);
       setErrorAccion(
         err instanceof ErrorApi && err.texto ? err.texto : "No se ha podido eliminar el riesgo.",
+      );
+    },
+  });
+
+  const mutacionEliminarPlan = useMutation({
+    mutationFn: (plan: PlanArbol) =>
+      eliminarPlan(idProyecto, idRiesgo, tipoPlanARuta(plan.tipo), plan.idPlan),
+    onSuccess: (_res, plan) => {
+      setPlanPendienteEliminar(null);
+      setEditorPlanFicha(null);
+      setErrorAccion(null);
+      setMensajeAccion(`Plan ${plan.codigo} eliminado correctamente.`);
+      invalidarCachesRiesgo(queryClient, idProyecto, idRiesgo);
+    },
+    onError: (err) => {
+      setPlanPendienteEliminar(null);
+      setErrorAccion(
+        err instanceof ErrorApi && err.texto ? err.texto : "No se ha podido eliminar el plan.",
+      );
+    },
+  });
+
+  const mutacionEliminarAccion = useMutation({
+    mutationFn: ({ plan, accion }: { plan: PlanArbol; accion: AccionArbol }) =>
+      eliminarAccionPlan(
+        idProyecto,
+        idRiesgo,
+        tipoPlanARuta(plan.tipo),
+        plan.idPlan,
+        accion.idAccion,
+      ),
+    onSuccess: (res, { accion }) => {
+      setAccionPendienteEliminar(null);
+      setEditorPlanFicha(null);
+      setErrorAccion(null);
+      setMensajeAccion(
+        `Acción ${accion.codigo} eliminada correctamente (estado del plan: ${res.estadoPlan}).`,
+      );
+      invalidarCachesRiesgo(queryClient, idProyecto, idRiesgo);
+    },
+    onError: (err) => {
+      setAccionPendienteEliminar(null);
+      setErrorAccion(
+        err instanceof ErrorApi && err.texto ? err.texto : "No se ha podido eliminar la acción.",
       );
     },
   });
@@ -101,6 +168,13 @@ export function FichaRiesgo({ me }: { me: Me }) {
     opciones?.idEdicionActiva === edicion.idEdicion;
   const puedeEliminarRiesgo =
     puedeEditarRiesgo && Boolean(opciones?.riesgosEliminablesIds.includes(riesgo.idRiesgo));
+  const fichaCompletaParaPlanes = esRiesgoCompletoParaPlan(riesgo);
+  const responsablesAutorizados = opciones?.responsablesAutorizados ?? [];
+  const fechaBaseProyecto = opciones?.fechaBaseProyecto ?? edicion.fechaEdicion;
+  const planesPm = planes.filter((p) => p.tipo === "PM");
+  const planesPc = planes.filter((p) => p.tipo === "PC");
+  const planesVisibles =
+    pestanaPlanes === "todos" ? planes : planes.filter((p) => p.tipo === pestanaPlanes);
 
   return (
     <div className="gestiones-page">
@@ -355,14 +429,169 @@ export function FichaRiesgo({ me }: { me: Me }) {
       </section>
 
       <section id="planes" className="sec-box" aria-labelledby="tit-planes">
-        <h2 id="tit-planes">2. Planes de mitigación y contingencia</h2>
-        {planes.length === 0 ? (
+        <div className="plan-head">
+          <h2 id="tit-planes">2. Planes de mitigación y contingencia</h2>
+          {puedeEditarRiesgo && (
+            <div className="plan-actions">
+              <button
+                type="button"
+                className="btn pri"
+                disabled={!fichaCompletaParaPlanes}
+                onClick={() => {
+                  setMensajeAccion(null);
+                  setErrorAccion(null);
+                  setPlanPendienteEliminar(null);
+                  setAccionPendienteEliminar(null);
+                  setEditorPlanFicha({ modo: "crear-plan", tipo: "mitigacion" });
+                }}
+              >
+                Nuevo plan de mitigación
+              </button>
+              <button
+                type="button"
+                className="btn"
+                disabled={!fichaCompletaParaPlanes}
+                onClick={() => {
+                  setMensajeAccion(null);
+                  setErrorAccion(null);
+                  setPlanPendienteEliminar(null);
+                  setAccionPendienteEliminar(null);
+                  setEditorPlanFicha({ modo: "crear-plan", tipo: "contingencia" });
+                }}
+              >
+                Nuevo plan de contingencia
+              </button>
+            </div>
+          )}
+        </div>
+
+        {puedeEditarRiesgo && !fichaCompletaParaPlanes && (
+          <p className="note amb" role="status">
+            Complete todos los datos obligatorios de identificación y valoración del riesgo antes de
+            dar de alta planes de mitigación o contingencia.
+          </p>
+        )}
+
+        <div className="proyecto-tabs" role="tablist" aria-label="Tipo de planes del riesgo">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pestanaPlanes === "todos"}
+            className={`proyecto-tab${pestanaPlanes === "todos" ? " activa" : ""}`}
+            onClick={() => setPestanaPlanes("todos")}
+          >
+            Todos <span className="cat-count">{planes.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pestanaPlanes === "PM"}
+            className={`proyecto-tab${pestanaPlanes === "PM" ? " activa" : ""}`}
+            onClick={() => setPestanaPlanes("PM")}
+          >
+            Planes de mitigación (PM) <span className="cat-count">{planesPm.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pestanaPlanes === "PC"}
+            className={`proyecto-tab${pestanaPlanes === "PC" ? " activa" : ""}`}
+            onClick={() => setPestanaPlanes("PC")}
+          >
+            Planes de contingencia (PC) <span className="cat-count">{planesPc.length}</span>
+          </button>
+        </div>
+
+        {editorPlanFicha?.modo === "crear-plan" && (
+          <FormularioPlan
+            key={`ficha-crear-plan-${editorPlanFicha.tipo}`}
+            idProyecto={proyecto.idProyecto}
+            idRiesgo={riesgo.idRiesgo}
+            tipo={editorPlanFicha.tipo}
+            onGuardado={(res) => {
+              setEditorPlanFicha(null);
+              setErrorAccion(null);
+              setMensajeAccion(`Plan ${res.codigo} creado correctamente.`);
+            }}
+            onCancelar={() => setEditorPlanFicha(null)}
+          />
+        )}
+
+        {planPendienteEliminar && (
+          <div
+            className="confirm-box"
+            role="alertdialog"
+            aria-label="Confirmar eliminación de plan"
+          >
+            <p>
+              <b>
+                ¿Desea eliminar el plan {planPendienteEliminar.codigo} («
+                {planPendienteEliminar.disparador || "Sin descripción"}»)?
+              </b>{" "}
+              Se eliminarán también todas sus acciones ({planPendienteEliminar.acciones.length}) y
+              anexos vinculados. Esta acción no se puede deshacer.
+            </p>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="btn dng"
+                disabled={mutacionEliminarPlan.isPending}
+                onClick={() => mutacionEliminarPlan.mutate(planPendienteEliminar)}
+              >
+                {mutacionEliminarPlan.isPending ? "Eliminando…" : "Confirmar eliminación"}
+              </button>
+              <button type="button" className="btn" onClick={() => setPlanPendienteEliminar(null)}>
+                Cancelar
+              </button>
+            </div>
+          </div>
+        )}
+
+        {accionPendienteEliminar && (
+          <div
+            className="confirm-box"
+            role="alertdialog"
+            aria-label="Confirmar eliminación de acción"
+          >
+            <p>
+              <b>
+                ¿Desea eliminar la acción {accionPendienteEliminar.accion.codigo} («
+                {accionPendienteEliminar.accion.descripcion || "Sin descripción"}»)?
+              </b>{" "}
+              Se recalculará automáticamente el estado del plan padre. Esta acción no se puede
+              deshacer.
+            </p>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="btn dng"
+                disabled={mutacionEliminarAccion.isPending}
+                onClick={() => mutacionEliminarAccion.mutate(accionPendienteEliminar)}
+              >
+                {mutacionEliminarAccion.isPending ? "Eliminando…" : "Confirmar eliminación"}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setAccionPendienteEliminar(null)}
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        )}
+
+        {planesVisibles.length === 0 ? (
           <p className="sub">
-            Este riesgo no tiene planes de mitigación ni de contingencia asociados.
+            {pestanaPlanes === "todos"
+              ? "Este riesgo no tiene planes de mitigación ni de contingencia asociados."
+              : pestanaPlanes === "PM"
+                ? "Este riesgo no tiene planes de mitigación asociados."
+                : "Este riesgo no tiene planes de contingencia asociados."}
           </p>
         ) : (
           <div className="planes-lista">
-            {planes.map((plan) => (
+            {planesVisibles.map((plan) => (
               <article key={plan.id} className="plan-card">
                 <header className="plan-head">
                   <div>
@@ -382,6 +611,112 @@ export function FichaRiesgo({ me }: { me: Me }) {
                     )}
                   </div>
                 </header>
+
+                {puedeEditarRiesgo && (
+                  <div className="plan-actions">
+                    <button
+                      type="button"
+                      className="btn pri tarea-accion"
+                      onClick={() => {
+                        setMensajeAccion(null);
+                        setErrorAccion(null);
+                        setPlanPendienteEliminar(null);
+                        setAccionPendienteEliminar(null);
+                        setEditorPlanFicha({ modo: "crear-accion", plan });
+                      }}
+                    >
+                      Nueva acción
+                    </button>
+                    <button
+                      type="button"
+                      className="btn tarea-accion"
+                      onClick={() => {
+                        setMensajeAccion(null);
+                        setErrorAccion(null);
+                        setPlanPendienteEliminar(null);
+                        setAccionPendienteEliminar(null);
+                        setEditorPlanFicha({ modo: "editar-plan", plan });
+                      }}
+                    >
+                      Editar plan
+                    </button>
+                    <button
+                      type="button"
+                      className="btn dng-outline tarea-accion"
+                      onClick={() => {
+                        setMensajeAccion(null);
+                        setErrorAccion(null);
+                        setEditorPlanFicha(null);
+                        setAccionPendienteEliminar(null);
+                        setPlanPendienteEliminar(plan);
+                      }}
+                    >
+                      Eliminar plan
+                    </button>
+                  </div>
+                )}
+
+                {editorPlanFicha?.modo === "editar-plan" && editorPlanFicha.plan.id === plan.id && (
+                  <FormularioPlan
+                    key={`ficha-editar-plan-${plan.id}`}
+                    idProyecto={proyecto.idProyecto}
+                    idRiesgo={riesgo.idRiesgo}
+                    tipo={tipoPlanARuta(plan.tipo)}
+                    planExistente={plan}
+                    onGuardado={(res) => {
+                      setEditorPlanFicha(null);
+                      setErrorAccion(null);
+                      setMensajeAccion(`Plan ${res.codigo} actualizado correctamente.`);
+                    }}
+                    onCancelar={() => setEditorPlanFicha(null)}
+                  />
+                )}
+
+                {editorPlanFicha?.modo === "crear-accion" &&
+                  editorPlanFicha.plan.id === plan.id && (
+                    <FormularioAccion
+                      key={`ficha-crear-accion-${plan.id}`}
+                      idProyecto={proyecto.idProyecto}
+                      idRiesgo={riesgo.idRiesgo}
+                      idPlan={plan.idPlan}
+                      tipo={tipoPlanARuta(plan.tipo)}
+                      responsablesAutorizados={responsablesAutorizados}
+                      fechaBaseProyecto={fechaBaseProyecto}
+                      fechaMaterializado={riesgo.fechaMaterializado}
+                      onGuardado={(res) => {
+                        setEditorPlanFicha(null);
+                        setErrorAccion(null);
+                        setMensajeAccion(
+                          `Acción ${res.codigo} añadida correctamente (estado del plan: ${res.estadoPlan}).`,
+                        );
+                      }}
+                      onCancelar={() => setEditorPlanFicha(null)}
+                    />
+                  )}
+
+                {editorPlanFicha?.modo === "editar-accion" &&
+                  editorPlanFicha.plan.id === plan.id && (
+                    <FormularioAccion
+                      key={`ficha-editar-accion-${editorPlanFicha.accion.id}`}
+                      idProyecto={proyecto.idProyecto}
+                      idRiesgo={riesgo.idRiesgo}
+                      idPlan={plan.idPlan}
+                      tipo={tipoPlanARuta(plan.tipo)}
+                      responsablesAutorizados={responsablesAutorizados}
+                      fechaBaseProyecto={fechaBaseProyecto}
+                      fechaMaterializado={riesgo.fechaMaterializado}
+                      accionExistente={editorPlanFicha.accion}
+                      onGuardado={(res) => {
+                        setEditorPlanFicha(null);
+                        setErrorAccion(null);
+                        setMensajeAccion(
+                          `Acción ${res.codigo} actualizada correctamente (estado del plan: ${res.estadoPlan}).`,
+                        );
+                      }}
+                      onCancelar={() => setEditorPlanFicha(null)}
+                    />
+                  )}
+
                 <dl className="kv">
                   <div className="kv-item">
                     <dt>Fecha de activación</dt>
@@ -406,6 +741,7 @@ export function FichaRiesgo({ me }: { me: Me }) {
                           <th scope="col">Fin prevista</th>
                           <th scope="col">Fin real</th>
                           <th scope="col">Estado</th>
+                          {puedeEditarRiesgo && <th scope="col">Acciones</th>}
                         </tr>
                       </thead>
                       <tbody>
@@ -418,11 +754,47 @@ export function FichaRiesgo({ me }: { me: Me }) {
                             <td>
                               {a.fechaFinPrevista ?? "—"}
                               {a.vencida && (
-                                <span className="tabla-sub">Fecha prevista superada</span>
+                                <span className="gr-badge warn">Necesita replanificación</span>
                               )}
                             </td>
                             <td>{a.fechaFinReal ?? "—"}</td>
                             <td>{a.estado ?? "—"}</td>
+                            {puedeEditarRiesgo && (
+                              <td>
+                                <div className="acciones-celda">
+                                  <button
+                                    type="button"
+                                    className="btn tarea-accion"
+                                    onClick={() => {
+                                      setMensajeAccion(null);
+                                      setErrorAccion(null);
+                                      setPlanPendienteEliminar(null);
+                                      setAccionPendienteEliminar(null);
+                                      setEditorPlanFicha({
+                                        modo: "editar-accion",
+                                        plan,
+                                        accion: a,
+                                      });
+                                    }}
+                                  >
+                                    Editar
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn dng-outline tarea-accion"
+                                    onClick={() => {
+                                      setMensajeAccion(null);
+                                      setErrorAccion(null);
+                                      setEditorPlanFicha(null);
+                                      setPlanPendienteEliminar(null);
+                                      setAccionPendienteEliminar({ plan, accion: a });
+                                    }}
+                                  >
+                                    Eliminar
+                                  </button>
+                                </div>
+                              </td>
+                            )}
                           </tr>
                         ))}
                       </tbody>

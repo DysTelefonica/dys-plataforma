@@ -152,6 +152,7 @@ export function invalidarCachesRiesgo(
 ): void {
   void queryClient.invalidateQueries({ queryKey: ["arbol-riesgos", idProyecto] });
   void queryClient.invalidateQueries({ queryKey: ["opciones-riesgo", idProyecto] });
+  void queryClient.invalidateQueries({ queryKey: ["priorizacion", idProyecto] });
   void queryClient.invalidateQueries({ queryKey: ["gestiones"] });
   void queryClient.invalidateQueries({ queryKey: ["tareas"] });
   void queryClient.invalidateQueries({ queryKey: ["tareas-resumen"] });

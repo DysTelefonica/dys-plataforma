@@ -21,6 +21,7 @@ import type { Database } from "./db.js";
 import { registrarRutasFichaRiesgo } from "./ficha-riesgo.js";
 import { registrarRutasGestiones } from "./gestiones.js";
 import { crearResolverIdentidad, esDeCalidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
+import { registrarRutasPlanesEscritura } from "./planes-escritura.js";
 import { registrarRutasProyecto } from "./proyecto.js";
 import { registrarRutasProyectosEscritura } from "./proyectos-escritura.js";
 import { registrarRutasRiesgosEscritura } from "./riesgos-escritura.js";
@@ -141,6 +142,7 @@ export async function buildApp(
   registrarRutasGestiones(app, db);
   registrarRutasArbol(app, db);
   registrarRutasRiesgosEscritura(app, db);
+  registrarRutasPlanesEscritura(app, db);
   registrarRutasFichaRiesgo(app, db);
   registrarRutasBiblioteca(app, db);
   registrarRutasProyecto(app, db);

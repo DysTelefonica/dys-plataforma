@@ -197,16 +197,17 @@ export type Database = {
     riesgopendienteretipificacion: string | null;
   };
   "gestion_riesgos_legacy.tbriesgosplanmitigacionppal": {
-    idmitigacion: number;
+    idmitigacion: Generated<number>;
     idriesgo: number;
     codmitigacion: string | null;
     disparadordelplan: string | null;
     fechadeactivacion: Date | null;
     fechadesactivacion: Date | null;
     estado: string | null;
+    nombreicono: string | null;
   };
   "gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle": {
-    idaccionmitigacion: number;
+    idaccionmitigacion: Generated<number>;
     idmitigacion: number;
     codaccion: string | null;
     accion: string | null;
@@ -216,18 +217,20 @@ export type Database = {
     fechafinreal: Date | null;
     esultimaaccion: string | null;
     estado: string | null;
+    nombreicono: string | null;
   };
   "gestion_riesgos_legacy.tbriesgosplancontingenciappal": {
-    idcontingencia: number;
+    idcontingencia: Generated<number>;
     idriesgo: number;
     codcontingencia: string | null;
     disparadordelplan: string | null;
     fechadeactivacion: Date | null;
     fechadesactivacion: Date | null;
     estado: string | null;
+    nombreicono: string | null;
   };
   "gestion_riesgos_legacy.tbriesgosplancontingenciadetalle": {
-    idaccioncontingencia: number;
+    idaccioncontingencia: Generated<number>;
     idcontingencia: number;
     codaccion: string | null;
     accion: string | null;
@@ -237,6 +240,7 @@ export type Database = {
     fechafinreal: Date | null;
     esultimaaccion: string | null;
     estado: string | null;
+    nombreicono: string | null;
   };
   "gestion_riesgos_legacy.tbanexos": {
     idanexo: Generated<number>;

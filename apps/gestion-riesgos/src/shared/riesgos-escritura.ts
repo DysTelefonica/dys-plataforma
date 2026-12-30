@@ -144,6 +144,7 @@ export const opcionesRiesgoRespuestaSchema = z.object({
   totalNoRetirados: z.number().int().nonnegative(),
   priorizacionesUsadas: z.array(z.number().int().positive()),
   riesgosEliminablesIds: z.array(z.number().int().positive()),
+  fechaBaseProyecto: z.string().nullable().optional(),
 });
 export type OpcionesRiesgoRespuesta = z.infer<typeof opcionesRiesgoRespuestaSchema>;
 
