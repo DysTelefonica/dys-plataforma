@@ -1,3 +1,4 @@
+// Synthetic data only: runs exclusively on disposable replica databases created by `replica/` (never shared or real databases).
 import { type Kysely, sql } from "kysely";
 import { exigirReplica } from "./migrator.js";
 
