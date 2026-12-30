@@ -61,6 +61,10 @@ it("una aplicación sin su ajuste no está: 404 sin preguntar a la Lanzadera, y 
     "/seguridad/",
     "/seguridad/api/healthz",
     "/seguridad/api/x",
+    "/hps",
+    "/hps/",
+    "/hps/api/healthz",
+    "/hps/api/x",
   ]) {
     expect((await pedir(puerta.puerto, "GET", ruta, [token])).estado).toBe(404);
   }
@@ -70,6 +74,7 @@ it("una aplicación sin su ajuste no está: 404 sin preguntar a la Lanzadera, y 
   expect(puerta.registros()).toContain("sin PUERTA_NO_CONFORMIDADES");
   expect(puerta.registros()).toContain("sin PUERTA_RIESGOS");
   expect(puerta.registros()).toContain("sin PUERTA_SEGURIDAD");
+  expect(puerta.registros()).toContain("sin PUERTA_HPS");
 
   const r = await pedir(puerta.puerto, "GET", "/expedientes/lista?a=1");
   expect(r.cuerpo).toContain("expedientes");

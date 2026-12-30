@@ -8,6 +8,7 @@ map $ruta $aplicacion {
   "~^/nc(/|$)" nc;
   "~^/riesgos(/|$)" riesgos;
   "~^/seguridad(/|$)" seguridad;
+  "~^/hps(/|$)" hps;
   "~^/desarrollo(/|$)" servicios-comunes;
 }
 
@@ -18,6 +19,7 @@ map $aplicacion $destino {
   nc "${PUERTA_NO_CONFORMIDADES}";
   riesgos "${PUERTA_RIESGOS}";
   seguridad "${PUERTA_SEGURIDAD}";
+  hps "${PUERTA_HPS}";
   servicios-comunes "${PUERTA_SERVICIOS_COMUNES}";
 }
 
