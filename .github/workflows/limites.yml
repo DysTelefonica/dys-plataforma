@@ -42,3 +42,9 @@ jobs:
       - run: node scripts/check-publico.mjs
       - run: node scripts/check-react.mjs
       - run: node scripts/check-seguridad.mjs
+      - if: github.event_name == 'pull_request'
+        run: git fetch --no-tags --depth=1 origin "$GITHUB_BASE_REF"
+      # En modo de ensayo: avisa de la evidencia que falta y no bloquea; se pasará a exigente cuando el propietario lo apruebe.
+      - run: node scripts/check-uat.mjs
+        env:
+          UAT_GUARD_MODO: ensayo
