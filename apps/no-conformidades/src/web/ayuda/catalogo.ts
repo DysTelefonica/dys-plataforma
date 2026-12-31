@@ -135,10 +135,10 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "La ficha tiene varias pestañas: los datos generales, las acciones correctivas con sus tareas, el control de eficacia, las replanificaciones, las notas y los documentos.",
       "El estado y las fechas de cierre se calculan solos, a partir de las tareas y del control de eficacia.",
       "«Informe Word» descarga su informe, y «Ver como página» la abre entera en otra pestaña, lista para leer o imprimir.",
-      "Si está vinculada a otra, la ficha enlaza con la original y enseña lo que esta tiene ahora: su estado, sus fechas de cierre, sus acciones y tareas, el control de eficacia, las notas y los documentos. Todo eso se cambia en la original. El informe Word y «Ver como página» llevan las acciones que se copiaron al crearla.",
+      "Si está vinculada a otra, la ficha enlaza con la original y enseña lo que esta tiene ahora: su estado, sus fechas de cierre, sus acciones y tareas, el control de eficacia, las notas y los documentos. Todo eso se cambia en la original; desde la vinculada solo se pueden añadir documentos a sus tareas, que se guardan en la original y no se admiten si está borrada. Con la original borrada, la ficha lo dice y enseña el estado que tendría si no lo estuviera. El informe Word y «Ver como página» llevan las acciones que se copiaron al crearla.",
     ],
     revisado: {
-      "src/web/Ficha.tsx": "8728c93f8b68",
+      "src/web/Ficha.tsx": "5864458b1294",
       "src/web/FichaPartes.tsx": "3dc33a4356eb",
       "src/web/VerPagina.tsx": "1a4cd3e53f2f",
     },
@@ -163,8 +163,8 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     ],
     revisado: {
       "src/web/Edicion.tsx": "51e3aec5fa63",
-      "src/web/EdicionAcciones.tsx": "1d12f5164e47",
-      "src/web/EdicionDocumentos.tsx": "834609a2c7c8",
+      "src/web/EdicionAcciones.tsx": "198826f94f77",
+      "src/web/EdicionDocumentos.tsx": "2ea71d4c8c40",
       "src/web/EdicionEficacia.tsx": "95cf6aea6c1c",
       "src/web/EdicionNotas.tsx": "be154cca50a8",
       "src/web/EnviarCorreo.tsx": "1507ad8c63e7",
@@ -217,9 +217,10 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     ],
     contenido: [
       "La causa raíz, la tipología, la entidad responsable, las acciones con sus tareas y el control de eficacia son los de la original: si cambian allí, la vinculada enseña lo nuevo. La original no cambia.",
+      "También se puede vincular a una borrada: se avisa antes de grabar. La nueva no nace borrada.",
     ],
     revisado: {
-      "src/web/Vinculada.tsx": "effc863d2c99",
+      "src/web/Vinculada.tsx": "a3adb9a9672c",
     },
   },
   {

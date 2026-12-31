@@ -392,16 +392,14 @@ function pintar(
 }
 
 describe("la pantalla", () => {
-  it("el botón lleva a su dirección, y no está para un técnico ni en una borrada", () => {
+  it("cada botón lleva a su dirección; un técnico no los tiene, y una borrada solo admite otra vinculada", () => {
     const enlaces = ['href="/proyecto/4/editar"', 'href="/proyecto/4/vinculada"'];
     const html = pintar("/proyecto/4", {});
     for (const enlace of enlaces) expect(html).toContain(enlace);
     const tecnico = pintar("/proyecto/4", { me: { ...CALIDAD, rol: "tecnico" } });
     const borrada = pintar("/proyecto/4", { nc: { estado: "BORRADA", motivoBorrado: "" } });
-    for (const enlace of enlaces) {
-      expect(tecnico).not.toContain(enlace);
-      expect(borrada).not.toContain(enlace);
-    }
+    for (const enlace of enlaces) expect(tecnico).not.toContain(enlace);
+    expect(enlaces.map((enlace) => borrada.includes(enlace))).toEqual([false, true]);
     expect(tecnico).not.toContain("Editar");
   });
 
