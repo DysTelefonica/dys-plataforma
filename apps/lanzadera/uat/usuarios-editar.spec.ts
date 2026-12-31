@@ -5,11 +5,11 @@ import {
   anonimo,
   aplicacionesAbiertas,
   aplicacionesCerradas,
-  azar,
   captura,
   caso,
   claveNueva,
   conAcceso,
+  correoNuevo,
   entrarPorLaPagina,
   menu,
   modificarFila,
@@ -971,7 +971,7 @@ async function elegirContrasenaDesdeElEnlace(pagina: Page, p: { nombre: string; 
 caso("UAT-51", async ({ browser }) => {
   const quien = await sesionAdmin();
   const pagina = await paginaAdmin(browser);
-  const correo = `p${azar()}@ejemplo.invalid`;
+  const correo = correoNuevo();
   const nombre = "Persona Prueba81";
   await pagina.getByRole("button", { name: "Registrar a una persona" }).click();
   const d = dialogoDeAlta(pagina);
@@ -1027,7 +1027,7 @@ caso("UAT-51", async ({ browser }) => {
 caso("UAT-52", async ({ browser }) => {
   const quien = await sesionAdmin();
   const pagina = await paginaAdmin(browser);
-  const correo = `p${azar()}@ejemplo.invalid`;
+  const correo = correoNuevo();
   const nombre = "Persona Prueba82";
   await pagina.getByRole("button", { name: "Registrar a una persona" }).click();
   const d = dialogoDeAlta(pagina);
@@ -1056,7 +1056,7 @@ caso("UAT-53", async ({ browser }) => {
   modificarFila(otra.email, "matricula = 'M-0083', usuariored = 'uprueba83'");
   const antes = (await personas(quien)).length;
   const pagina = await paginaAdmin(browser);
-  const correo = `p${azar()}@ejemplo.invalid`;
+  const correo = correoNuevo();
   await pagina.getByRole("button", { name: "Registrar a una persona" }).click();
   const d = dialogoDeAlta(pagina);
   await d.getByLabel("Correo electrónico").fill(correo);
@@ -1074,6 +1074,14 @@ caso("UAT-53", async ({ browser }) => {
   await expect(campo(d, "Usuario de red")).toHaveAttribute("aria-invalid", "true");
   // El mensaje no dice de quién es el usuario de red.
   await expect(d.locator("p.err")).toHaveText(["Ya hay otra persona con ese usuario de red."]);
+  // El nombre de otra persona, con otras mayúsculas y espacios, también se rechaza junto a su campo.
+  await campo(d, "Usuario de red").fill("uprueba84");
+  await d.getByLabel("Nombre y apellidos").fill(" PERSONA prueba83 ");
+  await d.getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(d.locator("p.err")).toHaveText(["Ya hay otra persona con ese nombre."]);
+  await expect(d.getByLabel("Nombre y apellidos")).toBeFocused();
+  await expect(d.getByLabel("Nombre y apellidos")).toHaveAttribute("aria-invalid", "true");
+  await captura(pagina, "UAT-53-nombre-repetido");
   // Se conserva lo escrito, incluidos los permisos marcados.
   await expect(campo(d, "Teléfono")).toHaveValue("900 000 084");
   await expect(d.getByText("Se darán permisos en 1 aplicación.")).toBeVisible();
@@ -1092,7 +1100,7 @@ caso("UAT-53", async ({ browser }) => {
   expect(sql(`SELECT count(*) FROM lanzadera.usuarios WHERE email = '${correo}'`)).toBe("0");
 
   // Corregido, se registra.
-  await campo(d, "Usuario de red").fill("uprueba84");
+  await d.getByLabel("Nombre y apellidos").fill("Persona Prueba84");
   await d.getByRole("button", { name: "Registrar", exact: true }).click();
   await expect(
     pagina.getByRole("dialog", { name: "Enlace de acceso para Persona Prueba84" }),
@@ -1135,7 +1143,7 @@ caso("UAT-54", async ({ browser }) => {
 
   // Un error lleva el foco al campo, que queda a la vista.
   await cuerpo.evaluate((e) => e.scrollTo(0, e.scrollHeight));
-  await d.getByLabel("Correo electrónico").fill(`p${azar()}@ejemplo.invalid`);
+  await d.getByLabel("Correo electrónico").fill(correoNuevo());
   await d.getByLabel("Nombre y apellidos").fill("Persona Prueba86");
   await campo(d, "Matrícula").fill("m-0085");
   await campo(d, "Usuario de red").fill("uprueba86");

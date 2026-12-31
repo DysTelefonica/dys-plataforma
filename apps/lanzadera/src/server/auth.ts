@@ -30,6 +30,8 @@ export type AuthDeps = {
   plazos: PlazosSesion;
   correo: CorreoLanzadera;
   cookieSegura?: boolean;
+  /** El dominio que se exige al correo de una persona nueva; sin él, no se comprueba. */
+  dominioCorreo?: string;
 };
 
 /** Lo que cambia en cada entorno y la web necesita saber; llega de la configuración. */
