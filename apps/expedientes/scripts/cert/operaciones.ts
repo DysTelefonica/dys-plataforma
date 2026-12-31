@@ -1083,8 +1083,8 @@ async function suministradores(run: Run, id: number): Promise<void> {
     "registra",
   );
   await comprobarArbol(
-    "mover a la raíz: roles de contratista (Sí/No) y la descripción no se toca",
-    [raiz(a1), raiz(propio), { s: a2, padre: null, cp: SI, sub: NO, desc: "Subcontratista" }],
+    "mover a la raíz: roles de contratista (Sí/No) y «Adjudicatario»",
+    [raiz(a1), raiz(propio), raiz(a2)],
     SI,
   );
 
