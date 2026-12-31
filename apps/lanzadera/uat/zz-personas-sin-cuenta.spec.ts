@@ -44,8 +44,8 @@ caso("UAT-99", async ({ browser }) => {
       const suya = fila(pagina, nombre);
       await expect(suya).toContainText(correo);
       await expect(suya).toContainText("Sin cuenta en la web");
-      // Solo la ficha: ni permisos, ni enlace de acceso, ni «Ver como».
-      await expect(suya.getByRole("button")).toHaveCount(1);
+      // La ficha y los permisos, solo para verlos: ni enlace de acceso ni «Ver como».
+      await expect(suya.getByRole("button")).toHaveText([/^Ficha/, /^Permisos/]);
     }
     await expect(fila(pagina, ACTIVA.nombre)).not.toContainText("Desactivada");
     await expect(fila(pagina, BAJA.nombre)).toContainText("Desactivada");
