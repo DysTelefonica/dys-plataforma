@@ -5,6 +5,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { sembrar } from "../src/server/seed-datos.js";
 import { CUERPO_VACIO } from "../src/shared/alta.js";
 import type { ResultadoBusqueda } from "../src/shared/busqueda.js";
+import { MENSAJES } from "../src/shared/cambiar-tipo.js";
+import { AM_GUARDADO_CON_PADRE } from "../src/shared/expediente-dominio.js";
 import type { Ficha, NodoSuministrador } from "../src/shared/ficha.js";
 import { crearApp, limpiarEstado, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
@@ -27,7 +29,6 @@ const CICLO_DOS = 9408; // empresas: A bajo B y B bajo A
 const CICLO_TRES = 9409; // empresas: A bajo B, B bajo C y C bajo A
 const REPETIDA = 9410; // empresas: A dos veces en la raíz y B dos veces bajo la primera A
 const AM_PROPIO = 9411;
-const SIN_PADRE = 9412; // un basado que no cuelga de nadie
 const CASOS: [string, number][] = [
   ["lote que es su propio padre", LOTE_PROPIO],
   ["basado que es su propio padre", BASADO_PROPIO],
@@ -39,7 +40,7 @@ const CASOS: [string, number][] = [
   ["empresa repetida en su nivel", REPETIDA],
   ["acuerdo marco que es su propio padre", AM_PROPIO],
 ];
-const IDS = [AM, LOTE, SIN_PADRE, ...CASOS.map(([, id]) => id)];
+const IDS = [AM, LOTE, ...CASOS.map(([, id]) => id)];
 const [A, B, C, D] = [9401, 9402, 9403, 9404];
 
 const LIMITE = { timeout: 10_000 };
@@ -107,7 +108,6 @@ beforeEach(async () => {
   await crear(AM, "am", null, "Acuerdo Marco");
   await crear(LOTE, "lote", AM, "Lote");
   await crear(AM_PROPIO, "am", AM_PROPIO, "Acuerdo Marco");
-  await crear(SIN_PADRE, "basado", null, DE_AM);
   await crear(LOTE_PROPIO, "lote", LOTE_PROPIO, "Lote");
   await crear(BASADO_PROPIO, "basado", BASADO_PROPIO, DE_LOTE);
   await crear(CRUZADO_LOTE, "lote", CRUZADO_BASADO, "Lote");
@@ -189,6 +189,9 @@ describe("abrir", LIMITE, () => {
     expect(ids((await pedir("GET", "/api/expedientes?q=zzinc")).json().items)).toEqual(IDS);
     const hijos = await pedir("GET", `/api/busqueda/hijos?id=${CRUZADO_LOTE}`);
     expect(ids(hijos.json().nodos)).toEqual([CRUZADO_BASADO]);
+    // Uno que es su propio padre no es hijo de sí mismo: si saliera, la búsqueda no abriría «Cambiar Tipo».
+    const propios = await pedir("GET", `/api/busqueda/hijos?id=${LOTE_PROPIO}`);
+    expect(propios.json().nodos).toEqual([]);
     expect(await foto()).toEqual(antes);
   });
 
@@ -331,11 +334,55 @@ describe("corregir desde la web", LIMITE, () => {
     ["un acuerdo marco que es su propio padre", AM_PROPIO, "lote", AM, "Lote"],
     ["un lote que es su propio padre", LOTE_PROPIO, "lote-de-acuerdo-marco", AM, "Lote"],
     ["un basado que es su propio padre", BASADO_PROPIO, "basado", LOTE, DE_LOTE],
-    ["un basado sin padre", SIN_PADRE, "basado", LOTE, DE_LOTE],
     ["el tipo anterior, eligiendo el mismo padre", TIPO_ANTERIOR, "basado", LOTE, DE_LOTE],
   ])("cambiar de padre: %s", async (_n, id, tipo, padre, texto) => {
     await cambiar(id, tipo, padre);
     expect(await cabecera(id)).toEqual([padre, texto]);
+  });
+
+  it("cambiar de padre: un basado que no tiene", async () => {
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET idexpedientepadre = NULL
+      WHERE idexpediente = ${TIPO_ANTERIOR}`.execute(bd.db);
+    await cambiar(TIPO_ANTERIOR, "basado", LOTE);
+    expect(await cabecera(TIPO_ANTERIOR)).toEqual([LOTE, DE_LOTE]);
+  });
+
+  it.each([
+    ["sin padre", null],
+    ["con un padre que no es acuerdo marco ni lote", CRUZADO_BASADO],
+    ["que es su propio padre", BASADO_PROPIO],
+  ])("un basado %s no se cambia mientras otros deriven de él; sin ellos, sí", async (_n, padre) => {
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET idexpedientepadre = ${padre}
+      WHERE idexpediente = ${BASADO_PROPIO}`.execute(bd.db);
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET idexpedientepadre = ${BASADO_PROPIO}
+      WHERE idexpediente = ${TIPO_ANTERIOR}`.execute(bd.db);
+    await sql`INSERT INTO expedientes_legacy.tbe2eenlaces (idexpediente, ordinale2e, fechaalta, idusuarioalta)
+      VALUES (${BASADO_PROPIO}, 1, '2026-01-01', 1)`.execute(bd.db);
+    const antes = await foto();
+    for (const [tipo, destino] of [["independiente", null] as const, ["basado", LOTE] as const]) {
+      const res = await cambiar(BASADO_PROPIO, tipo, destino, 409);
+      expect(res.json()).toEqual({ error: MENSAJES.derivadosBasado });
+    }
+    expect(await foto()).toEqual(antes);
+    const { rows } = await sql`SELECT idexpediente FROM expedientes_legacy.tbultimocambio
+      UNION ALL SELECT idexpediente FROM expedientes_legacy.tbe2ecola`.execute(bd.db);
+    expect(rows).toEqual([]);
+    // Lo que pide el mensaje: cambiar antes de padre al que deriva.
+    await cambiar(TIPO_ANTERIOR, "basado", LOTE);
+    await cambiar(BASADO_PROPIO, "basado", LOTE);
+    expect(await cabecera(BASADO_PROPIO)).toEqual([LOTE, DE_LOTE]);
+  });
+
+  it("un acuerdo marco con padre no se guarda, y el mensaje dice el camino para que siga siéndolo", async () => {
+    const antes = await foto();
+    const url = `/api/expedientes/${AM_PROPIO}`;
+    const res = await pedir("PUT", url, cuerpo(AM_PROPIO, "Otra"), 409);
+    expect(res.json()).toEqual({ error: AM_GUARDADO_CON_PADRE });
+    expect(await foto()).toEqual(antes);
+    await cambiar(AM_PROPIO, "independiente", null);
+    await cambiar(AM_PROPIO, "acuerdo-marco", null);
+    expect(await cabecera(AM_PROPIO)).toEqual([null, "Acuerdo Marco"]);
+    await guardar(AM_PROPIO, "Otra");
   });
 
   it("dos cruzados no se cambian ni se eliminan hasta corregir el basado, que deja libre al lote", async () => {

@@ -205,12 +205,15 @@ export function registrarCambiarTipo(
     const origen = origenDe(actual, padreActual);
     if (origen === null) throw new Rechazo(409, MENSAJES.sinTipoActual);
 
-    // CambiarTipo (:2623-2635): la lista de AM e individuales y la de Lotes miran los derivados.
+    // CambiarTipo (:2623-2635): la lista de AM e individuales y la de Lotes miran los derivados; la de Basados, no.
+    // La web también los mira en un basado sin padre, o cuyo padre no es un AM ni un Lote, para no dejarlos colgando.
     // Uno que es su propio padre no deriva de sí mismo: si contara, no se podría corregir.
-    if (origen !== "BasadoDeAM" && origen !== "BasadoDeLote") {
+    const esBasado = origen === "BasadoDeAM" || origen === "BasadoDeLote";
+    if (!esBasado || !(si(padreActual?.esam) || si(padreActual?.eslote))) {
       const derivados = await sql`SELECT 1 FROM expedientes_legacy.tbexpedientes
         WHERE idexpedientepadre = ${id} AND idexpediente <> ${id} LIMIT 1`.execute(trx);
       if (derivados.rows.length) {
+        if (esBasado) throw new Rechazo(409, MENSAJES.derivadosBasado);
         throw new Rechazo(409, origen === "Lote" ? MENSAJES.derivadosLote : MENSAJES.derivadosAM);
       }
     }
