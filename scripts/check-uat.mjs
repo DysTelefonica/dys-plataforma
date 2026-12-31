@@ -123,6 +123,7 @@ function cuerpoDePullRequest() {
 	}
 }
 
+/** Ficheros que cambia la PR, o null si git no puede calcularlos: no es lo mismo que no cambiar nada. */
 function archivosCambiados(raiz = RAIZ) {
 	const base = process.env.GITHUB_BASE_REF;
 	if (!base) return [];
@@ -139,7 +140,7 @@ function archivosCambiados(raiz = RAIZ) {
 			.map((linea) => linea.trim())
 			.filter(Boolean);
 	} catch {
-		return [];
+		return null;
 	}
 }
 
@@ -158,12 +159,13 @@ export function evaluar({ raiz = RAIZ, entorno = process.env } = {}) {
 	const hallazgos = hallazgosDeCobertura(raiz, apps);
 	const cuerpo = cuerpoDePullRequest();
 	if (cuerpo !== null) {
+		const cambiados = archivosCambiados(raiz);
 		hallazgos.push(
-			...hallazgosDeEvidencia({
-				cambiados: archivosCambiados(raiz),
-				cuerpo,
-				apps,
-			}),
+			...(cambiados === null
+				? [
+						`No se ha podido calcular qué ficheros cambia la PR frente a origin/${process.env.GITHUB_BASE_REF}: sin esa lista no se sabe si necesita evidencia de UAT.`,
+					]
+				: hallazgosDeEvidencia({ cambiados, cuerpo, apps })),
 		);
 	}
 	return {

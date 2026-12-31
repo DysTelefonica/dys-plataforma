@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import {
 	analizarWorkflowUat,
 	appsConUat,
@@ -76,6 +86,40 @@ test("en ensayo el guard avisa y no falla; en exigente falla con hallazgos", () 
 	assert.equal(codigoDeSalida(["falta algo"], false), 0);
 	assert.equal(codigoDeSalida(["falta algo"], true), 1);
 	assert.equal(codigoDeSalida([], true), 0);
+});
+
+test("si git no puede calcular los cambios de la PR, el guard lo dice y en exigente falla", () => {
+	const carpeta = mkdtempSync(join(tmpdir(), "check-uat-"));
+	try {
+		const evento = join(carpeta, "evento.json");
+		writeFileSync(evento, JSON.stringify({ pull_request: { body: "" } }));
+		const guard = (modo) =>
+			spawnSync(
+				process.execPath,
+				[fileURLToPath(new URL("../check-uat.mjs", import.meta.url))],
+				{
+					encoding: "utf8",
+					env: {
+						...process.env,
+						GITHUB_EVENT_NAME: "pull_request",
+						GITHUB_EVENT_PATH: evento,
+						GITHUB_BASE_REF: "rama-que-no-existe",
+						GITHUB_STEP_SUMMARY: "",
+						UAT_GUARD_MODO: modo,
+					},
+				},
+			);
+		const mensaje =
+			"No se ha podido calcular qué ficheros cambia la PR frente a origin/rama-que-no-existe: sin esa lista no se sabe si necesita evidencia de UAT.\n";
+		const exigente = guard("exigente");
+		assert.equal(exigente.stdout, `::error::${mensaje}`);
+		assert.equal(exigente.status, 1);
+		const ensayo = guard("ensayo");
+		assert.equal(ensayo.stdout, `::warning::${mensaje}`);
+		assert.equal(ensayo.status, 0);
+	} finally {
+		rmSync(carpeta, { recursive: true, force: true });
+	}
 });
 
 test("el workflow lanzadera-uat cubre la UAT y todas sus acciones van fijadas por commit", () => {
