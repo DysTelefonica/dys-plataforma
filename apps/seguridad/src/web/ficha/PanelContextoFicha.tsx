@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import type { AdjuntoFicha, FichaRegistro, RelacionFicha } from "../../shared/ficha";
 import type { Me } from "../../shared/me";
 import { urlDescargaAdjunto, urlDescargaAyuda } from "../api";
-import { formatearFecha } from "../buscador/formato";
+import { formatearFecha, textoOrigen } from "../buscador/formato";
 import { Icon } from "../Icon";
 import { ModalAnadirRelacion } from "./ModalAnadirRelacion";
 import { ModalEliminarAdjunto } from "./ModalEliminarAdjunto";
@@ -159,11 +159,7 @@ export function PanelContextoFicha({ ficha, me, onAviso }: Props) {
                   </span>
                   <span className="ficha-relacion-direccion">
                     <Icon nombre="link" tam="sm" />
-                    <span>
-                      {rel.direccion === "origen"
-                        ? "Vinculado desde este registro"
-                        : "Vinculado hacia este registro"}
-                    </span>
+                    <span>{textoOrigen(rel)}</span>
                   </span>
                 </Link>
                 {!soloLectura && (

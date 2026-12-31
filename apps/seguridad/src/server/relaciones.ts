@@ -32,6 +32,12 @@ const LIBRO_RELACIONES: LibroXlsx = {
   ],
 };
 
+/** The relations of one record also tell which of the two is the origin. */
+const LIBRO_RELACIONES_REGISTRO: LibroXlsx = {
+  ...LIBRO_RELACIONES,
+  columnas: [...LIBRO_RELACIONES.columnas, { cabecera: "Origen", tipo: "texto", ancho: 44 }],
+};
+
 function refColumna(aliasTabla: string, columna: string): RawBuilder<unknown> {
   return sql`${sql.raw(aliasTabla)}.${sql.ref(columna)}`;
 }
@@ -514,7 +520,7 @@ export function registrarRelaciones(
     },
   );
 
-  // SEG-014: 9-column Excel export of all records related to a single selected record.
+  // SEG-014: Excel export of all records related to a single selected record: the 9 columns and the origin.
   app.get<{ Params: { idTipo: string; id: string } }>(
     "/api/relaciones/:idTipo/:id/exportar.xlsx",
     async (request, reply) => {
@@ -539,7 +545,7 @@ export function registrarRelaciones(
           .send({ error: errorDeTope(detalle.relacionados.length, "registros relacionados") });
       }
 
-      const filas: FilaExportacionRelacion[] = detalle.relacionados.map((rel) => ({
+      const filas = detalle.relacionados.map((rel) => ({
         c0: rel.idRegistro,
         c1: rel.idTipo,
         c2: rel.tipo,
@@ -549,6 +555,10 @@ export function registrarRelaciones(
         c6: rel.juridicas.tme ? "Sí" : "No",
         c7: rel.juridicas.tsol ? "Sí" : "No",
         c8: rel.juridicas.tis ? "Sí" : "No",
+        c9:
+          rel.direccion === "origen"
+            ? `#${id} · ${tipo.nombre}`
+            : `#${rel.idRegistro} · ${rel.tipo}`,
       }));
 
       // D106: Audit log with IDs and counts only.
@@ -569,7 +579,7 @@ export function registrarRelaciones(
         reply,
         filas,
         `relacionados-${idTipo}-${id}-${hoy}.xlsx`,
-        LIBRO_RELACIONES,
+        LIBRO_RELACIONES_REGISTRO,
       );
     },
   );

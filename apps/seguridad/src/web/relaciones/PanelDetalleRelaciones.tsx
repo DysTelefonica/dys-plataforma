@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import type { Me } from "../../shared/me";
 import type { DetalleRelaciones, RelacionDetalleItem } from "../../shared/relaciones";
 import { urlDescargaAdjunto } from "../api";
-import { etiquetasJuridicas, formatearFecha } from "../buscador/formato";
+import { etiquetasJuridicas, formatearFecha, textoOrigen } from "../buscador/formato";
 import { ModalAnadirRelacion } from "../ficha/ModalAnadirRelacion";
 import { ModalEliminarRelacion } from "../ficha/ModalEliminarRelacion";
 import { Icon } from "../Icon";
@@ -197,11 +197,7 @@ export function PanelDetalleRelaciones({
                       <div className="relaciones-card-pie">
                         <span className="ficha-relacion-direccion">
                           <Icon nombre="link" tam="sm" />
-                          <span>
-                            {rel.direccion === "origen"
-                              ? "Vinculado desde este registro"
-                              : "Vinculado hacia este registro"}
-                          </span>
+                          <span>{textoOrigen(rel)}</span>
                         </span>
                         {jurRel.length > 0 && (
                           <span className="lista-juridicas">

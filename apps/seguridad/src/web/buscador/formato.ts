@@ -1,4 +1,5 @@
 import type { ConsultaRegistros, Juridicas, TipoCatalogo } from "../../shared/buscador";
+import type { RelacionFicha } from "../../shared/ficha";
 
 export const JURIDICAS = [
   { clave: "tde", etiqueta: "TdE", descripcion: "Telefónica de España" },
@@ -24,6 +25,15 @@ export function etiquetasJuridicas(j: Juridicas): string[] {
   if (j.tsol) activas.push("TSOL");
   if (j.tis) activas.push("TIS");
   return activas;
+}
+
+/** Tells which of the two related records is the origin, as seen from the record that lists the relation. */
+export function textoOrigen(
+  rel: Pick<RelacionFicha, "direccion" | "tipoAlias" | "idRegistro">,
+): string {
+  return rel.direccion === "origen"
+    ? "Vinculado desde este registro, que es el origen"
+    : `Vinculado hacia este registro. El origen es ${rel.tipoAlias} #${rel.idRegistro}`;
 }
 
 export type ChipFiltro = {

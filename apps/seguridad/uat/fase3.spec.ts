@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
+import ExcelJS from "exceljs";
 import { captura, testConBase, titulo } from "./ayudas.js";
 
 const panelContexto = (p: Page) =>
@@ -137,6 +138,11 @@ async function activarModoOscuro(p: Page): Promise<void> {
   await p.getByRole("menuitemradio", { name: "Oscuro" }).click();
   await expect.poll(() => p.evaluate(() => document.documentElement.dataset.tema)).toBe("oscuro");
 }
+
+const activarTema = (p: Page, tema: "claro" | "oscuro") =>
+  p.evaluate((valor) => {
+    document.documentElement.dataset.tema = valor;
+  }, tema);
 
 testConBase(titulo("FA01"), async ({ page: p, abrir }) => {
   const { url } = await abrir({});
@@ -1000,5 +1006,149 @@ testConBase(titulo("FA07"), async ({ page: p, abrir }) => {
     await captura(p, "FA07");
   } finally {
     await limpiarDependenciasYRegistroApi(p, url, 18, id);
+  }
+});
+
+testConBase(titulo("FA08"), async ({ page: p, abrir }) => {
+  const { url } = await abrir({});
+  const creados: Array<[number, number]> = [];
+  const crear = async (idTipo: number, asunto: string, tde: boolean) => {
+    const id = await crearRegistroApi(p, url, idTipo, {
+      asunto,
+      fecha: "2026-04-27",
+      juridicas: { tde, tme: !tde, tsol: false, tis: false },
+    });
+    creados.push([idTipo, id]);
+    return id;
+  };
+
+  try {
+    const origen = await crear(18, "Prueba UAT origen de la relación", true);
+    const candidatos: number[] = [];
+    for (let i = 0; i < 26; i++) candidatos.push(await crear(18, "Prueba UAT candidato", true));
+    await crear(18, "Prueba UAT candidato", false);
+    await crear(13, "Prueba UAT candidato", true);
+    const ultimo = candidatos.at(-1) as number;
+
+    await p.goto(`${url}/seguridad/registros/18/${origen}`);
+    await panelContexto(p).getByRole("button", { name: "Añadir relación", exact: true }).click();
+    const modal = dialogoAnadirRelacion(p);
+    const conteo = modal.getByRole("status");
+    const entidades = modal.getByRole("group", { name: "Entidad jurídica" });
+    const entidad = (name: string) => entidades.getByRole("radio", { name, exact: true });
+    const filas = modal.locator(".relacion-candidato-item");
+    const exportar = modal.getByRole("button", { name: "Exportar Excel" });
+    await expect(entidad("Todas")).toBeChecked();
+    await expect(exportar).toHaveCount(0);
+
+    // One criterion is enough, and they narrow each other: the entity leaves out the records with "No" in it.
+    await entidad("TME").check();
+    await expect(conteo).toContainText("Mostrando");
+    await entidad("Todas").check();
+    await expect(filas).toHaveCount(0);
+    await modal.getByLabel(/^Buscar registro/).fill("Prueba UAT candidato");
+    await modal.getByRole("button", { name: "Buscar", exact: true }).click();
+    await expect(conteo).toHaveText("Mostrando 1 a 25 de 28 registros");
+    await entidad("TdE").check();
+    await expect(conteo).toHaveText("Mostrando 1 a 25 de 27 registros");
+    await modal.getByLabel(/^Tipo de registro/).selectOption("18");
+    await expect(conteo).toHaveText("Mostrando 1 a 25 de 26 registros");
+    await captura(p, "FA08", "-claro");
+
+    // With the keyboard: the page stays until the next one arrives, which starts at the top and keeps the focus.
+    let soltar = () => {};
+    const retenida = new Promise<void>((sigue) => {
+      soltar = sigue;
+    });
+    await p.route("**/api/registros?*pagina=2*", async (ruta) => {
+      await retenida;
+      await ruta.continue();
+    });
+    const lista = modal.locator(".relacion-candidatos-contenedor");
+    await filas.last().scrollIntoViewIfNeeded();
+    expect(await lista.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+    const siguiente = modal.getByRole("button", { name: "Siguiente", exact: true });
+    await siguiente.press("Enter");
+    await expect(conteo).toHaveText("Buscando registros…");
+    await expect(filas).toHaveCount(25);
+    soltar();
+    await expect(conteo).toHaveText("Mostrando 26 a 26 de 26 registros");
+    await expect(filas).toHaveCount(1);
+    await expect(filas).toContainText(`#${ultimo} ·`);
+    await expect(siguiente).toBeFocused();
+    await expect(siguiente).toBeDisabled();
+    expect(await lista.evaluate((e) => e.scrollTop)).toBe(0);
+
+    // Another filter starts again at the first page.
+    await entidad("Todas").check();
+    await expect(conteo).toHaveText("Mostrando 1 a 25 de 27 registros");
+    await entidad("TdE").check();
+    await expect(conteo).toHaveText("Mostrando 1 a 25 de 26 registros");
+    await siguiente.click();
+    await expect(filas).toHaveCount(1);
+
+    // The record opens in another tab, and the dialog stays as it was.
+    const [pestana] = await Promise.all([
+      p.context().waitForEvent("page"),
+      filas
+        .getByRole("link", { name: `Abrir Certificados #${ultimo} en otra pestaña`, exact: true })
+        .click(),
+    ]);
+    await expect(pestana.getByRole("heading", { level: 1 })).toContainText(`#${ultimo} ·`);
+    expect(await pestana.evaluate(() => window.opener)).toBeNull();
+    await pestana.close();
+    await expect(conteo).toHaveText("Mostrando 26 a 26 de 26 registros");
+
+    // Excel: every result, not only this page; and the reason, if the server does not give it.
+    const rutaExcel = "**/api/registros/exportar.xlsx?*";
+    await p.route(rutaExcel, (ruta) =>
+      ruta.fulfill({ status: 400, json: { error: "Límite de prueba superado." } }),
+    );
+    await exportar.click();
+    await expect(modal.getByRole("alert")).toHaveText("Límite de prueba superado.");
+    await p.unroute(rutaExcel);
+    const [descarga] = await Promise.all([p.waitForEvent("download"), exportar.click()]);
+    await expect(modal.getByRole("alert")).toHaveCount(0);
+    const libro = new ExcelJS.Workbook();
+    await libro.xlsx.readFile(await descarga.path());
+    const ids = libro.getWorksheet("Registros")?.getColumn(1).values.slice(2);
+    expect(ids).toEqual(candidatos);
+
+    await activarTema(p, "oscuro");
+    await p.setViewportSize({ width: 390, height: 844 });
+    expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await modal.getByRole("button", { name: "Anterior", exact: true }).click();
+    await expect(filas).toHaveCount(25);
+    await captura(p, "FA08", "-oscuro-movil");
+    await siguiente.click();
+    await expect(filas).toHaveCount(1);
+    await p.setViewportSize({ width: 1366, height: 768 });
+    await activarTema(p, "claro");
+
+    // Relate the one of the second page: both records tell which one is the origin.
+    await filas.getByRole("button", { name: "Vincular", exact: true }).click();
+    await expect(modal).toHaveCount(0);
+    const relacionado = panelContexto(p).locator(`a[href="/seguridad/registros/18/${ultimo}"]`);
+    await expect(relacionado).toContainText("Vinculado desde este registro, que es el origen");
+    await captura(p, "FA08", "-origen");
+    await panelContexto(p)
+      .getByRole("button", { name: `Quitar relación con Certificados #${ultimo}` })
+      .click();
+    const quitar = dialogoEliminarRelacion(p);
+    await expect(quitar).toContainText("Vinculado desde este registro, que es el origen");
+    await p.keyboard.press("Escape");
+
+    await relacionado.click();
+    const elOrigenEs = `Vinculado hacia este registro. El origen es Certificados #${origen}`;
+    await expect(panelContexto(p)).toContainText(elOrigenEs);
+    await panelContexto(p)
+      .getByRole("button", { name: `Quitar relación con Certificados #${origen}` })
+      .click();
+    await expect(quitar).toContainText(elOrigenEs);
+    await captura(p, "FA08", "-quitar");
+    await quitar.getByRole("button", { name: "Quitar relación", exact: true }).click();
+    await expect(panelContexto(p)).toContainText("Registros relacionados (0)");
+  } finally {
+    for (const [idTipo, id] of creados) await limpiarDependenciasYRegistroApi(p, url, idTipo, id);
   }
 });

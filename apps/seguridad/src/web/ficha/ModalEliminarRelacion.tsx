@@ -1,7 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import type { RelacionFicha } from "../../shared/ficha";
 import type { Me } from "../../shared/me";
 import { ErrorApi, eliminarRelacion } from "../api";
+import { textoOrigen } from "../buscador/formato";
 import { Icon } from "../Icon";
 
 export type RelacionParaEliminar = {
@@ -10,6 +12,7 @@ export type RelacionParaEliminar = {
   tipoAlias: string;
   idRegistro: number;
   asunto: string | null;
+  direccion: RelacionFicha["direccion"];
 };
 
 type Props = {
@@ -119,6 +122,7 @@ export function ModalEliminarRelacion({
               </b>{" "}
               · {relacion.asunto || "(Sin asunto)"}
             </p>
+            <p className="intro">{textoOrigen(relacion)}</p>
           </div>
 
           <p className="note amb" role="status">

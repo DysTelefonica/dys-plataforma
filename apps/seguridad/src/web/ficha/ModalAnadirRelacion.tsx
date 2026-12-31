@@ -1,10 +1,17 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
-import type { FilaRegistro } from "../../shared/buscador";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Link } from "react-router";
+import type { ConsultaRegistros } from "../../shared/buscador";
 import type { Me } from "../../shared/me";
 import { TIPOS_CERTIFICADOS } from "../../shared/tipos";
-import { crearRelacion, ErrorApi, fetchRegistros } from "../api";
-import { formatearFecha } from "../buscador/formato";
+import {
+  crearRelacion,
+  descargarExcel,
+  ErrorApi,
+  fetchRegistros,
+  rutaExportarRegistros,
+} from "../api";
+import { type ClaveJuridica, formatearFecha, JURIDICAS } from "../buscador/formato";
 import { Icon } from "../Icon";
 
 export type RelacionExistenteClave = {
@@ -23,10 +30,10 @@ type Props = {
   onExito: (mensaje: string) => void;
 };
 
-type ConsultaCandidatos = {
-  tipo?: number;
-  q?: string;
-};
+type ConsultaCandidatos = Partial<ConsultaRegistros> & { pagina: number };
+
+const ENTIDADES: readonly { clave: ClaveJuridica | ""; etiqueta: string; descripcion?: string }[] =
+  [{ clave: "", etiqueta: "Todas" }, ...JURIDICAS];
 
 /** Reusable modal to search certified records and link one to the current record. */
 export function ModalAnadirRelacion({
@@ -44,10 +51,14 @@ export function ModalAnadirRelacion({
   const modoActuar = me.suplantacion?.modo === "actuar";
 
   const [tipoSeleccionado, setTipoSeleccionado] = useState<string>("");
+  const [entidad, setEntidad] = useState<ClaveJuridica | "">("");
   const [textoBusqueda, setTextoBusqueda] = useState<string>("");
   const [consulta, setConsulta] = useState<ConsultaCandidatos | null>(null);
   const [avisoFiltro, setAvisoFiltro] = useState<string | null>(null);
   const [confirmarActuar, setConfirmarActuar] = useState(false);
+  const [exportando, setExportando] = useState(false);
+  const [errorExportacion, setErrorExportacion] = useState<string | null>(null);
+  const listaRef = useRef<HTMLDivElement>(null);
 
   const clavesExistentes = useMemo(() => {
     const conjunto = new Set<string>();
@@ -58,19 +69,18 @@ export function ModalAnadirRelacion({
   }, [relacionesExistentes]);
 
   const busquedaQuery = useQuery({
-    queryKey: ["relacion-candidatos", consulta?.tipo, consulta?.q],
-    queryFn: ({ signal }) =>
-      fetchRegistros(
-        {
-          tipo: consulta?.tipo,
-          q: consulta?.q,
-          pagina: 1,
-          porPagina: 25,
-        },
-        signal,
-      ),
+    queryKey: ["relacion-candidatos", consulta],
+    queryFn: ({ signal }) => fetchRegistros(consulta ?? {}, signal),
     enabled: abierto && consulta !== null,
+    placeholderData: keepPreviousData,
   });
+
+  // Each new page is read from its top.
+  const { isPlaceholderData } = busquedaQuery;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a page already in memory arrives with the query itself.
+  useEffect(() => {
+    if (!isPlaceholderData) listaRef.current?.scrollTo(0, 0);
+  }, [consulta, isPlaceholderData]);
 
   const mutacion = useMutation({
     mutationFn: ({
@@ -107,6 +117,7 @@ export function ModalAnadirRelacion({
     if (!abierto) {
       reset();
       setTipoSeleccionado("");
+      setEntidad("");
       setTextoBusqueda("");
       setConsulta(null);
       setAvisoFiltro(null);
@@ -123,22 +134,53 @@ export function ModalAnadirRelacion({
 
   if (!abierto) return null;
 
-  const lanzarBusqueda = (tipoCrudo: string, textoCrudo: string) => {
+  const consultar = (siguiente: ConsultaCandidatos | null) => {
     mutacion.reset();
-    const tipo = tipoCrudo ? Number(tipoCrudo) : undefined;
-    const q = textoCrudo.trim() || undefined;
-    if (tipo === undefined && q === undefined) {
-      setConsulta(null);
-      setAvisoFiltro("Seleccione un tipo de registro o escriba un término de búsqueda.");
-      return;
-    }
+    setErrorExportacion(null);
     setAvisoFiltro(null);
-    setConsulta({ tipo, q });
+    setConsulta(siguiente);
+  };
+
+  /** Any of the three criteria is enough; together, they narrow each other. */
+  const filtrar = (tipoCrudo: string, juridica: ClaveJuridica | "") => {
+    const q = textoBusqueda.trim() || undefined;
+    const hayCriterio = Boolean(tipoCrudo || juridica || q);
+    consultar(
+      hayCriterio
+        ? {
+            tipo: tipoCrudo ? Number(tipoCrudo) : undefined,
+            q,
+            ...(juridica && { [juridica]: true }),
+            pagina: 1,
+          }
+        : null,
+    );
+    return hayCriterio;
   };
 
   const alEnviar = (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault();
-    lanzarBusqueda(tipoSeleccionado, textoBusqueda);
+    if (!filtrar(tipoSeleccionado, entidad)) {
+      setAvisoFiltro(
+        "Seleccione un tipo de registro o una entidad jurídica, o escriba un término de búsqueda.",
+      );
+    }
+  };
+
+  const alExportar = async () => {
+    if (!consulta) return;
+    setErrorExportacion(null);
+    setExportando(true);
+    try {
+      await descargarExcel(rutaExportarRegistros(consulta), "registros-seguridad.xlsx");
+    } catch (error) {
+      setErrorExportacion(
+        (error instanceof ErrorApi && error.texto) ||
+          "No se ha podido completar la operación. Inténtelo de nuevo.",
+      );
+    } finally {
+      setExportando(false);
+    }
   };
 
   const errorBusquedaTexto = busquedaQuery.error
@@ -154,7 +196,42 @@ export function ModalAnadirRelacion({
       : "No se ha podido conectar con el servidor. Inténtelo de nuevo."
     : null;
 
-  const filas: readonly FilaRegistro[] = busquedaQuery.data?.filas ?? [];
+  const respuesta = consulta ? busquedaQuery.data : undefined;
+  const filas = respuesta?.filas ?? [];
+  const total = respuesta?.total ?? 0;
+  const pagina = respuesta?.pagina ?? 1;
+  const porPagina = respuesta?.porPagina ?? 1;
+  const totalPaginas = Math.ceil(total / porPagina);
+  const buscando = consulta !== null && (busquedaQuery.isPending || isPlaceholderData);
+  const primera = (pagina - 1) * porPagina + 1;
+  const conteo = buscando
+    ? "Buscando registros…"
+    : !respuesta
+      ? ""
+      : filas.length === 0
+        ? "No se han encontrado registros con esos criterios."
+        : total === 1
+          ? "1 registro encontrado"
+          : `Mostrando ${primera.toLocaleString("es-ES")} a ${(primera + filas.length - 1).toLocaleString("es-ES")} de ${total.toLocaleString("es-ES")} registros`;
+
+  // Not «disabled»: the button that is pressed would lose the focus.
+  const botonPagina = (texto: string, destino: number) => {
+    const inactivo =
+      destino < 1 || destino > totalPaginas || buscando || consulta === null || isPending;
+    return (
+      <button
+        type="button"
+        className="btn btn-compacto"
+        aria-disabled={inactivo}
+        onClick={() => {
+          if (!inactivo) consultar({ ...consulta, pagina: destino });
+        }}
+      >
+        {texto}
+      </button>
+    );
+  };
+
   const idSelectTipo = `${prefijoId}-tipo`;
   const idInputBuscar = `${prefijoId}-q`;
 
@@ -203,12 +280,7 @@ export function ModalAnadirRelacion({
               onChange={(e) => {
                 const nuevoTipo = e.target.value;
                 setTipoSeleccionado(nuevoTipo);
-                if (nuevoTipo || textoBusqueda.trim()) {
-                  lanzarBusqueda(nuevoTipo, textoBusqueda);
-                } else {
-                  setConsulta(null);
-                  setAvisoFiltro(null);
-                }
+                filtrar(nuevoTipo, entidad);
               }}
             >
               <option value="">Todos los tipos</option>
@@ -238,9 +310,33 @@ export function ModalAnadirRelacion({
               <span>Buscar</span>
             </button>
           </div>
+
+          <fieldset className="campo-form campo-juridicas-grupo" disabled={mutacion.isPending}>
+            <legend className="etiqueta-grupo">Entidad jurídica</legend>
+            <div className="juridicas-pills-form">
+              {ENTIDADES.map((j) => (
+                <label
+                  key={j.clave}
+                  className={entidad === j.clave ? "pill-check activo" : "pill-check"}
+                  title={j.descripcion}
+                >
+                  <input
+                    type="radio"
+                    name={`${prefijoId}-entidad`}
+                    checked={entidad === j.clave}
+                    onChange={() => {
+                      setEntidad(j.clave);
+                      filtrar(tipoSeleccionado, j.clave);
+                    }}
+                  />
+                  <span>{j.etiqueta}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </form>
 
-        <div className="relacion-candidatos-contenedor">
+        <div className="relacion-candidatos-contenedor" ref={listaRef}>
           {avisoFiltro && (
             <p className="note blu" role="status">
               {avisoFiltro}
@@ -253,32 +349,39 @@ export function ModalAnadirRelacion({
             </p>
           )}
 
-          {errorMutacionTexto && (
-            <p className="note red" role="alert">
-              {errorMutacionTexto}
+          {errorExportacion && (
+            <p className="note amb" role="alert">
+              {errorExportacion}
             </p>
           )}
 
-          {consulta === null && !avisoFiltro ? (
-            <p className="intro">
-              Seleccione un tipo de registro o escriba un asunto, nota o número de registro y pulse
-              «Buscar» para localizar el registro que desea vincular.
-            </p>
-          ) : busquedaQuery.isFetching ? (
-            <p className="intro" role="status">
-              Buscando registros…
-            </p>
-          ) : filas.length === 0 ? (
-            <p className="intro">No se han encontrado registros con esos criterios.</p>
+          {consulta === null ? (
+            !avisoFiltro && (
+              <p className="intro">
+                Seleccione un tipo de registro o una entidad jurídica, o escriba un asunto, nota o
+                número de registro y pulse «Buscar», para localizar el registro que desea vincular.
+              </p>
+            )
           ) : (
             <>
-              <p className="resumen-conteo" role="status">
-                Mostrando <strong>{filas.length}</strong> de{" "}
-                <strong>
-                  {(busquedaQuery.data?.total ?? filas.length).toLocaleString("es-ES")}
-                </strong>{" "}
-                registros
-              </p>
+              <div className="toolbar-resultados">
+                <p className="resumen-conteo" role="status">
+                  {conteo}
+                </p>
+                {total > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-compacto"
+                    aria-disabled={buscando || exportando}
+                    onClick={() => {
+                      if (!buscando && !exportando) void alExportar();
+                    }}
+                  >
+                    <Icon nombre="download" tam="sm" />
+                    <span>{exportando ? "Exportando…" : "Exportar Excel"}</span>
+                  </button>
+                )}
+              </div>
               <ul className="relacion-candidatos">
                 {filas.map((fila) => {
                   const esActual = fila.idTipo === idTipoOrigen && fila.id === idRegistroOrigen;
@@ -301,6 +404,16 @@ export function ModalAnadirRelacion({
                         </span>
                       </div>
                       <div className="relacion-candidato-accion">
+                        <Link
+                          to={`/registros/${fila.idTipo}/${fila.id}`}
+                          target="_blank"
+                          rel="noopener"
+                          className="btn btn-compacto"
+                          aria-label={`Abrir ${fila.tipoAlias} #${fila.id} en otra pestaña`}
+                          title="Abrir en otra pestaña"
+                        >
+                          Abrir
+                        </Link>
                         {esActual ? (
                           <span className="pill-lectura">Registro actual</span>
                         ) : yaRelacionado ? (
@@ -332,6 +445,13 @@ export function ModalAnadirRelacion({
         </div>
 
         <div className="formulario-pie">
+          {/* Out of the list, which may be scrolled. */}
+          {errorMutacionTexto && (
+            <p className="note red" role="alert">
+              {errorMutacionTexto}
+            </p>
+          )}
+
           {modoActuar && (
             <div className="confirmacion-actuar">
               <label className="confirmacion-actuar-label">
@@ -349,6 +469,15 @@ export function ModalAnadirRelacion({
           )}
 
           <div className="formulario-pie-acciones">
+            {totalPaginas > 1 && (
+              <nav className="paginacion" aria-label="Paginación de resultados">
+                {botonPagina("Anterior", pagina - 1)}
+                <span className="paginacion-estado">
+                  Página <strong>{pagina}</strong> de <strong>{totalPaginas}</strong>
+                </span>
+                {botonPagina("Siguiente", pagina + 1)}
+              </nav>
+            )}
             <button
               type="button"
               className="btn btn-compacto"

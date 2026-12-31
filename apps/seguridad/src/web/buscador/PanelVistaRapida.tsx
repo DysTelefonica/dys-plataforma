@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import type { ResumenRegistro } from "../../shared/buscador";
 import { urlDescargaAdjunto } from "../api";
 import { Icon } from "../Icon";
-import { etiquetasJuridicas, formatearFecha } from "./formato";
+import { etiquetasJuridicas, formatearFecha, textoOrigen } from "./formato";
 
 type Props = {
   resumen: ResumenRegistro | undefined;
@@ -170,6 +170,7 @@ export function PanelVistaRapida({ resumen, cargando, error, onCerrar }: Props) 
                       </span>
                       <span className="item-meta">{formatearFecha(rel.fecha)}</span>
                     </Link>
+                    <span className="ficha-relacion-direccion">{textoOrigen(rel)}</span>
                   </li>
                 ))}
               </ul>

@@ -201,7 +201,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "RL02",
     titulo: "Exportación a Excel de 9 columnas desde Registros con relaciones y su detalle",
     criterio:
-      "Exportación a Excel de 9 columnas (IDRegistro..TIS) desde Registros con relaciones y desde los relacionados de un registro.",
+      "Exportación a Excel de 9 columnas (IDRegistro..TIS) desde Registros con relaciones y, con la columna Origen al final, desde los relacionados de un registro.",
   },
   {
     id: "RL03",
@@ -324,6 +324,12 @@ export const CASOS: readonly CasoUat[] = [
     titulo: "Subir varios adjuntos a la vez y reintentar solo el que falla",
     criterio:
       "Admite varios archivos en varias veces y arrastrándolos, indica en su fila el que está vacío, repetido o supera 50 MB sin parar los demás, y si el servidor falla con uno sigue con el resto y al reintentar no repite los ya subidos.",
+  },
+  {
+    id: "FA08",
+    titulo: "Elegir el registro que se relaciona entre varias páginas y ver cuál es el origen",
+    criterio:
+      "Filtra por una entidad jurídica, sola o con tipo y texto; recorre todas las páginas; abre un candidato en otra pestaña sin perder el diálogo; exporta a Excel todos los resultados; vincula uno de la segunda página y los dos registros dicen cuál es el origen y permiten quitar la relación.",
   },
   {
     id: "CA01",

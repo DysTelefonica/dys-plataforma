@@ -101,6 +101,23 @@ describe("related records overview and unreachable attachments over PostgreSQL",
     expect(filas).toHaveLength(9);
   });
 
+  it("tells the origin of each relation, in the last column, when exported from either record", async () => {
+    const headers = await cabeceras();
+    // Seeded relation: 5/1 is the origin and 13/1 the related record.
+    for (const [desde, otro] of [
+      ["5/1", [1, 13]],
+      ["13/1", [1, 5]],
+    ] as const) {
+      const res = await app.inject({ url: `/api/relaciones/${desde}/exportar.xlsx`, headers });
+      expect(res.statusCode).toBe(200);
+      const [cabecera, ...filas] = await leerHojaXlsx(res.rawPayload);
+      expect(cabecera?.slice(8)).toEqual(["TIS", "Origen"]);
+      expect(filas).toHaveLength(1);
+      expect(filas[0]?.slice(0, 2)).toEqual(otro);
+      expect(filas[0]?.[9]).toBe("#1 · BUZÓN TE_Seguridad_Industrial");
+    }
+  });
+
   it("detects unreachable attachments on demand and exports Excel without server path leakage", async () => {
     const headers = await cabeceras();
 

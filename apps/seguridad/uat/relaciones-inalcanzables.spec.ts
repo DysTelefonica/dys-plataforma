@@ -101,6 +101,7 @@ testConBase(titulo("RL01"), async ({ page: p, abrir }) => {
   await expect(enlaceRelacionado).toContainText(
     "#1 · Consulta buzón seguridad industrial prueba 01",
   );
+  await expect(enlaceRelacionado).toContainText("El origen es Buzón TE #1");
 
   await expect(panelDetalle(p)).toContainText("Documentos adjuntos (1)");
   await expect(panelDetalle(p)).toContainText("oficio-entrada-01.pdf");
@@ -143,7 +144,7 @@ testConBase(titulo("RL02"), async ({ page: p, abrir }) => {
   expect(cabecerasDeHoja(hojaLista)).toEqual(CABECERAS_RELACIONES);
   expect(hojaLista?.rowCount).toBe(9);
 
-  // Select Correspondencia #1 and export its related records to 9-column Excel.
+  // Select Correspondencia #1 and export its related records: the same 9 columns and the origin.
   await listadoRelaciones(p)
     .getByRole("button", { name: /Ver relaciones del registro 1 de Correspondencia/ })
     .click();
@@ -167,7 +168,7 @@ testConBase(titulo("RL02"), async ({ page: p, abrir }) => {
   expect(rutaDetalle).toBeTruthy();
   const { libro: libroDetalle } = await leerLibroDescargado(rutaDetalle as string);
   const hojaDetalle = libroDetalle.getWorksheet("Registros relacionados");
-  expect(cabecerasDeHoja(hojaDetalle)).toEqual(CABECERAS_RELACIONES);
+  expect(cabecerasDeHoja(hojaDetalle)).toEqual([...CABECERAS_RELACIONES, "Origen"]);
   expect(hojaDetalle?.rowCount).toBe(2);
   expect(hojaDetalle?.getRow(2).values).toEqual(
     expect.arrayContaining([
@@ -177,6 +178,7 @@ testConBase(titulo("RL02"), async ({ page: p, abrir }) => {
       "Consulta buzón seguridad industrial prueba 01",
       "Sí",
       "No",
+      "#1 · BUZÓN TE_Seguridad_Industrial",
     ]),
   );
 });
