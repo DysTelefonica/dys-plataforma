@@ -4,7 +4,7 @@ import type { Database } from "../db.js";
 /**
  * Puerto «dependencias externas del expediente»: lo que otras aplicaciones guardan sobre un
  * expediente y que, en el legacy, impide eliminarlo (`ExpedienteOperaciones.MotivoEliminarNoOK`,
- * :2203-2264). Cada aplicación tiene su propia base, así que Expedientes no las puede consultar
+ * :2438-2515). Cada aplicación tiene su propia base, así que Expedientes no las puede consultar
  * con sus propias tablas: el puerto separa la regla (qué bloquea y con qué mensaje, en
  * `eliminar.ts`) de cómo se leen esos datos (el adaptador).
  */
@@ -56,9 +56,9 @@ export type Aplicacion =
 
 /**
  * Lo que una aplicación guarda sobre el expediente: cuántas filas lo usan (en todas las tablas y columnas que
- * se comprueban, odd/tasks/eliminar-dependencias.md S2 y S3) y, para las cuatro aplicaciones que mira el Access,
- * el texto de cada elemento tal como lo lista `MotivoEliminarNoOK` (DPD, IDProyecto, «Nombre Apellido_1
- * Apellido_2», CodigoNoConformidad). Solo las que tienen filas.
+ * se comprueban, odd/tasks/eliminar-dependencias.md S2 y S3) y las líneas que da `MotivoEliminarNoOK`: el texto de
+ * cada elemento (DPD, IDProyecto, «Nombre Apellido_1 Apellido_2», CodigoNoConformidad) y, de E2E, cuántos enlaces
+ * activos y cuántas exportaciones pendientes. Solo las que tienen filas.
  */
 export type UsoAplicacion = {
   aplicacion: Aplicacion;

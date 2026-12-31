@@ -326,15 +326,17 @@
     "audiencia": "usuario",
     "origen": "solicitado",
     "titulo": "Convertir un expediente usando el buscador de padre muestra el mensaje de éxito y refresca las listas",
-    "criterio": "DADO un expediente individual seleccionado (EXP-2026-0116), CUANDO se abre «Cambiar Tipo», se elige «Convertir a Basado», se localiza el Acuerdo Marco EXP-2025-0004 con «Buscar padre» y se pulsa «Registrar», ENTONCES el expediente pasa a ser un contrato basado, aparece el aviso de éxito y las listas se refrescan.",
+    "criterio": "DADO un expediente individual seleccionado (EXP-2026-0116), CUANDO se abre «Cambiar Tipo», se elige «Convertir a Basado», se localiza el Acuerdo Marco EXP-2025-0004 con «Buscar padre» y se pulsa «Registrar», ENTONCES el buscador enseña todas las coincidencias con su tipo, códigos, título y fechas de inicio, fin y fin de garantía, y el expediente pasa a ser un contrato basado, aparece el aviso de éxito y las listas se refrescan.",
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de tramitadora.",
       "Selecciona EXP-2026-0116 en la primera lista y pulsa «Cambiar Tipo».",
       "Comprueba que «Tipo actual» indica «Expediente individual», elige «Convertir a Basado» y pulsa «Buscar padre».",
-      "Busca «EXP-2025-0004», selecciona la fila encontrada y pulsa «Registrar».",
+      "Busca «EXP-20» y cuenta las filas; son más de cincuenta.",
+      "Busca «EXP-2025-0004» y comprueba los datos de la fila, también con la ventana a 360 px de ancho.",
+      "Selecciona la fila encontrada y pulsa «Registrar».",
       "Comprueba el mensaje de éxito y que EXP-2026-0116 aparece ahora en la lista «Basados»."
     ],
-    "esperado": "Se cierra el diálogo, aparece el mensaje «Tipo cambiado: ahora es un Contrato basado.», se limpia la selección y EXP-2026-0116 pasa de la primera lista a la lista de Basados (bajo EXP-2025-0004).",
+    "esperado": "«EXP-20» da todos los expedientes que lo contienen. La fila de EXP-2025-0004 enseña su tipo (AM), el código largo con el Nº Exp. entre paréntesis, el título y las fechas «Inicio», «Fin» y «Fin de garantía», sin desplazamiento horizontal a 360 px. Al registrar se cierra el diálogo, aparece el mensaje «Tipo cambiado: ahora es un Contrato basado.», se limpia la selección y EXP-2026-0116 pasa de la primera lista a la lista de Basados (bajo EXP-2025-0004).",
     "ref": "00_EXPEDIENTES forms/Form_FormExpedienteCambioTipo.cls · src/web/CambiarTipo.tsx · src/server/cambiar-tipo.ts"
   },
   {
@@ -456,8 +458,8 @@
     "area": "Eliminar",
     "audiencia": "usuario",
     "origen": "solicitado",
-    "titulo": "Se rechaza eliminar un Acuerdo Marco o un Lote con derivados con el mensaje literal",
-    "criterio": "DADO un Acuerdo Marco con hijos (EXP-2025-0004) o un Lote con hijos (lote número 11), CUANDO se pulsa «Eliminar» y se confirma con «Sí», ENTONCES se rechaza la operación con el mensaje literal del legacy y el expediente no se borra.",
+    "titulo": "Se rechaza eliminar un Acuerdo Marco o un Lote con derivados y el aviso dice todos los motivos",
+    "criterio": "DADO un Acuerdo Marco con hijos (EXP-2025-0004) o un Lote con hijos que además usa AGEDYS (lote número 11), CUANDO se pulsa «Eliminar» y se confirma con «Sí», ENTONCES se rechaza la operación con todos los motivos a la vez, primero los derivados, y el expediente no se borra.",
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de tramitadora.",
       "Selecciona EXP-2025-0004, pulsa «Eliminar» y confirma con «Sí».",
@@ -465,7 +467,7 @@
       "Selecciona el lote número 11, pulsa «Eliminar» y confirma con «Sí».",
       "Comprueba el mensaje de error y que el lote 11 sigue en la lista."
     ],
-    "esperado": "En ambos casos aparece el mensaje «De este elemento derivan otros expedientes (Lotes o Basados). Elimínelos primero.» y ningún expediente se elimina.",
+    "esperado": "En ambos casos aparece «De este elemento derivan otros expedientes (Lotes o Basados). Elimínelos primero.»; en el lote 11, debajo, también «Este expediente se usa en otras aplicaciones y no se puede eliminar: AGEDYS (1 fila).» y «Este expediente está vinculado a los DPDs:» con DPD-UAT-0011-A. Ningún expediente se elimina.",
     "ref": "00_EXPEDIENTES classes/ExpedienteOperaciones.cls:2203-2264 (MotivoEliminarNoOK) · src/server/eliminar.ts"
   },
   {
@@ -474,7 +476,7 @@
     "audiencia": "usuario",
     "origen": "derivado",
     "titulo": "Se rechaza eliminar un expediente que usan otras aplicaciones y el mensaje dice cuáles y cuántas filas",
-    "criterio": "DADO un expediente individual (EXP-2026-0140) que usan AGEDYS (dos DPD) y HPS (un usuario), CUANDO se pulsa «Eliminar» y se confirma con «Sí», ENTONCES se rechaza la operación con un mensaje que nombra cada aplicación con su número de filas, seguido de los textos del legacy, y el expediente no se borra. (El Access solo muestra la primera aplicación y solo mira cuatro tablas: defecto anotado.)",
+    "criterio": "DADO un expediente individual (EXP-2026-0140) que usan AGEDYS (dos DPD) y HPS (un usuario), CUANDO se pulsa «Eliminar» y se confirma con «Sí», ENTONCES se rechaza la operación con un mensaje que nombra cada aplicación con su número de filas, seguido de los textos del legacy, y el expediente no se borra.",
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de tramitadora.",
       "Selecciona EXP-2026-0140 en la primera lista, pulsa «Eliminar» y confirma con «Sí».",
@@ -806,7 +808,7 @@
       "Comprueba con SQL que TbE2ECola y TbE2EEnlaces no tienen claves ajenas: docker exec <contenedor> psql -U postgres -d expedientes -c \"SELECT count(*) FROM pg_constraint WHERE contype = 'f' AND conrelid::regclass::text IN ('expedientes_legacy.tbe2ecola','expedientes_legacy.tbe2eenlaces');\"",
       "Ejecuta: node_modules/.bin/vitest run tests/eliminar-dependencias.test.ts -t \"bloquea solo lo vivo\""
     ],
-    "esperado": "Paso 1: 0 claves ajenas. Paso 2: pasan las 15 pruebas del bloque: enlace de baja con cola «Procesado» o «Fallido» se elimina y su histórico sigue igual; varias filas muertas a la vez se eliminan; un enlace activo bloquea con 409 y no cambia nada; una cola con estado «Pendiente», «Error», «Reintento», vacío, «procesado», «FALLIDO» o «Procesado » (con espacio) y una cola con estado nulo bloquean con 409 y no cambian nada; las dos mezclas bloquean y cuentan solo lo vivo («Automatización (1 fila)» y «Automatización (2 filas)»); el histórico o los enlaces activos de otro expediente no cuentan.",
+    "esperado": "Paso 1: 0 claves ajenas. Paso 2: pasan las 16 pruebas del bloque: enlace de baja con cola «Procesado» o «Fallido» se elimina y su histórico sigue igual; varias filas muertas a la vez se eliminan; un enlace activo bloquea con 409 y no cambia nada; una cola con estado «Pendiente», «Error», «Reintento», vacío, «procesado», «FALLIDO» o «Procesado » (con espacio) y una cola con estado nulo bloquean con 409 y no cambian nada; las dos mezclas bloquean y cuentan solo lo vivo («Automatización (1 fila)» y «Automatización (2 filas)») y dicen por separado los enlaces activos y las exportaciones pendientes, también detrás del motivo de los derivados; el histórico o los enlaces activos de otro expediente no cuentan.",
     "ref": "odd/tasks/eliminar-dependencias.md L4 y L5 · docs/defectos-legacy.md (Búsqueda de expedientes › Eliminar) · src/shared/e2e-gestor.ts (ESTADOS_IMPORTACION_TERMINALES) · src/server/dependencias-externas/real.ts · tests/eliminar-dependencias.test.ts"
   },
   {

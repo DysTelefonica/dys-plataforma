@@ -1,8 +1,10 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { Catalogo } from "../shared/catalogo";
+import type { Catalogo, Funcion, Resultados } from "../shared/catalogo";
 import { Cuestionario, ENLACE_CATALOGO } from "./Catalogo";
+import { CatalogoResultados } from "./CatalogoResultados";
 
 const DATOS: Catalogo = {
   version: "2030-001",
@@ -105,5 +107,73 @@ describe("el cuestionario cerrado: pantalla de la persona", () => {
     expect(html).not.toContain("Función de prueba");
     expect(html).not.toContain("<button");
     expect(html).not.toContain("<textarea");
+  });
+});
+
+describe("las funciones retiradas y las añadidas después del cierre", () => {
+  const [contestada, comentada, sinRespuesta] = DATOS.funciones as [Funcion, Funcion, Funcion];
+  const datos: Catalogo = {
+    ...DATOS,
+    funciones: [
+      {
+        ...contestada,
+        marca: "retirada",
+        preguntada: { nombre: "Nombre de antes", descripcion: "Texto de antes." },
+      },
+      {
+        ...comentada,
+        preguntada: { nombre: "Otro nombre", descripcion: comentada.descripcion },
+      },
+      { ...sinRespuesta, marca: "posterior" },
+    ],
+  };
+
+  const PREGUNTADA =
+    /<details[^>]*><summary>La descripción ha cambiado desde que se preguntó<\/summary><p>Nombre de antes\. Texto de antes\.<\/p><\/details>/g;
+
+  it("la pantalla marca la retirada con texto, enseña su respuesta y no cuenta la posterior", () => {
+    const html = pintar(datos).replaceAll("<!-- -->", "");
+    expect(html.match(/Ya no existe en el Access 2026-013/g)).toHaveLength(1);
+    expect(html).toContain("Ya no la utilizo");
+    expect(html).toContain("Respondió 1 de 2 funciones (50 %).");
+    expect(html.match(PREGUNTADA)).toHaveLength(1);
+    // Con la misma descripción, lo que ha cambiado es el nombre.
+    expect(html).toContain("<summary>El nombre ha cambiado desde que se preguntó</summary>");
+  });
+
+  it("los resultados marcan las dos y no enseñan recuentos de la posterior", () => {
+    const vacio = { queda: 0, depreca: 0, nose: 0, sinRespuesta: 1, comentarios: [] };
+    const resultados: Resultados = {
+      version: DATOS.version,
+      totalFunciones: 2,
+      personas: [],
+      funciones: [
+        { ...vacio, id: "EXP-101", depreca: 1, sinRespuesta: 0 },
+        { ...vacio, id: "EXP-102" },
+      ],
+    };
+    const client = new QueryClient();
+    client.setQueryData(["catalogo-resultados"], resultados);
+    client.setQueryData(["catalogo-contenido"], datos);
+    const me = {
+      ahora: "2030-01-01T00:00:00Z",
+      usuario: { id: "1", nombre: "Persona Prueba01" },
+      perfil: "Consulta",
+      esAdmin: true,
+      porLanzadera: false,
+      suplantacion: null,
+    } as const;
+    const html = renderToString(
+      createElement(QueryClientProvider, { client }, createElement(CatalogoResultados, { me })),
+    ).replaceAll("<!-- -->", "");
+    const fila = (id: string) => html.split("<tr").find((f) => f.includes(id)) ?? "";
+    expect(fila("EXP-101")).toContain("Ya no existe en el Access 2026-013");
+    expect(fila("EXP-101").match(/<td/g)).toHaveLength(5);
+    expect(fila("EXP-103")).toContain("Añadida después del cierre");
+    expect(fila("EXP-103")).toContain("No se preguntó");
+    expect(fila("EXP-103").match(/<td/g)).toHaveLength(1);
+    expect(html).toContain("2 de 2 funciones.");
+    expect(fila("EXP-101")).toMatch(PREGUNTADA);
+    expect(html.match(PREGUNTADA)).toHaveLength(1);
   });
 });

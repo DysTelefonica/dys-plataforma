@@ -17,6 +17,7 @@ import type { Config } from "./config.js";
 import { registrarControlSuplantacion } from "./control-suplantacion.js";
 import type { Database } from "./db.js";
 import { crearResolverIdentidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
+import { registrarSolicitudes } from "./solicitudes.js";
 
 const RUTA_SALUD = "/api/healthz";
 const SIN_ACCESO = "No tiene acceso a Condor. Pídalo a quien administra la Lanzadera.";
@@ -30,7 +31,7 @@ export type AppOptions = {
   logger: StructuredLogger;
   /** Directory with the compiled web assets. If omitted or missing index.html, static serving is skipped. */
   webRoot?: string;
-  /** Database for the impersonation audit; without it, impersonation is rejected. Closed by the app. */
+  /** Without it, impersonation is rejected and the listing answers 503. Closed by the app. */
   db?: Kysely<Database>;
 };
 
@@ -143,6 +144,8 @@ export async function buildApp(
       tablero: true,
     };
   });
+
+  registrarSolicitudes(app, db);
 
   if (web) {
     await app.register(fastifyStatic, { root: web });

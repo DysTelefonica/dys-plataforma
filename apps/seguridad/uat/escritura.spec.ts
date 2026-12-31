@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page, type Route } from "@playwright/test";
 import pg from "pg";
 import { captura, testConBase, titulo } from "./ayudas.js";
 
@@ -48,12 +48,18 @@ async function borrarRegistroApi(
   confirmarActuar = false,
 ): Promise<void> {
   if (id === undefined) return;
-  const respuesta = await p.request.delete(`${baseUrl}/seguridad/api/registros/${idTipo}/${id}`, {
-    headers: {
-      "sec-fetch-site": "same-origin",
-      ...(confirmarActuar ? { "x-confirmar-actuar": "1" } : {}),
-    },
-  });
+  const borrar = (recuentos = "") =>
+    p.request.delete(`${baseUrl}/seguridad/api/registros/${idTipo}/${id}${recuentos}`, {
+      headers: {
+        "sec-fetch-site": "same-origin",
+        ...(confirmarActuar ? { "x-confirmar-actuar": "1" } : {}),
+      },
+    });
+  let respuesta = await borrar();
+  if (respuesta.status() === 409) {
+    const { adjuntos, relaciones } = await respuesta.json();
+    respuesta = await borrar(`?adjuntos=${adjuntos}&relaciones=${relaciones}`);
+  }
   expect([204, 404]).toContain(respuesta.status());
 }
 
@@ -306,102 +312,126 @@ testConBase(titulo("ES03"), async ({ page: p, abrir }) => {
 
 testConBase(titulo("ES04"), async ({ page: p, abrir }) => {
   const { url } = await abrir({});
+  const api = `${url}/seguridad/api/registros`;
+  const mismoOrigen = { "sec-fetch-site": "same-origin" };
+  const crear = (idTipo: number, asunto: string) =>
+    crearRegistroApi(p, url, idTipo, {
+      asunto,
+      fecha: "2026-04-18",
+      juridicas: { tde: true, tme: false, tsol: false, tis: false },
+    });
+  const relacionar = async (origen: string, idTipoDestino: number, idRegistroDestino: number) => {
+    const respuesta = await p.request.post(`${api}/${origen}/relaciones`, {
+      headers: mismoOrigen,
+      data: { idTipoDestino, idRegistroDestino },
+    });
+    expect(respuesta.status()).toBe(201);
+  };
   let temporalId: number | undefined;
+  let relacionadoId: number | undefined;
+  let otroId: number | undefined;
   try {
     await p.setViewportSize({ width: 1366, height: 768 });
 
-    // Part A: Seeded record 5/1 has 1 attachment (consulta-buzon-01.pdf) and 1 relation (13/1).
-    await p.goto(`${url}/seguridad/registros/5/1`);
+    temporalId = await crear(18, "Prueba UAT baja completa 2026");
+    relacionadoId = await crear(5, "Prueba UAT registro relacionado");
+    otroId = await crear(13, "Prueba UAT otro relacionado");
+    const subida = await p.request.post(`${api}/18/${temporalId}/adjuntos`, {
+      headers: {
+        ...mismoOrigen,
+        "content-type": "application/octet-stream",
+        "x-nombre-archivo": "prueba-baja-completa.pdf",
+      },
+      data: Buffer.from("%PDF-1.4\nPrueba UAT baja completa\n%%EOF\n", "utf8"),
+    });
+    expect(subida.status()).toBe(201);
+    await relacionar(`18/${temporalId}`, 5, relacionadoId);
+
+    // Reach the record from the related one, whose page stays in memory.
+    await p.goto(`${url}/seguridad/registros/5/${relacionadoId}`);
+    await expect(panelContexto(p)).toContainText("Registros relacionados (1)");
+    await panelContexto(p).locator(`a[href="/seguridad/registros/18/${temporalId}"]`).click();
     await expect(
-      p.getByRole("heading", {
-        name: "#1 · Consulta buzón seguridad industrial prueba 01",
-        level: 1,
-      }),
+      p.getByRole("heading", { name: `#${temporalId} · Prueba UAT baja completa 2026`, level: 1 }),
     ).toBeVisible();
 
     await p.getByRole("button", { name: "Eliminar", exact: true }).click();
-    const modalBloqueado = dialogoEliminar(p);
-    await expect(modalBloqueado).toBeVisible();
-    await expect(modalBloqueado.getByRole("alert")).toContainText(
-      "No se puede eliminar este registro porque tiene 1 documento adjunto y 1 relación.",
+    const modal = dialogoEliminar(p);
+    const alerta = modal.getByRole("alert");
+    await expect(alerta).toContainText("Esta acción es irreversible.");
+    await expect(alerta).toContainText(
+      "Se eliminarán también 1 documento adjunto y 1 relación. Los registros relacionados se conservan.",
     );
-    await expect(modalBloqueado.getByRole("alert")).toContainText(
-      "documentos adjuntos: 1; relaciones: 1",
-    );
-    await expect(
-      modalBloqueado.getByRole("button", { name: "Eliminar definitivamente", exact: true }),
-    ).toBeDisabled();
-    await captura(p, "ES04", "-bloqueada");
+    await captura(p, "ES04", "-confirmacion");
 
-    // Verify server-side 409 conflict enforcement directly as well.
-    const respuestaConflicto = await p.request.delete(`${url}/seguridad/api/registros/5/1`, {
-      headers: { "sec-fetch-site": "same-origin" },
-    });
-    expect(respuestaConflicto.status()).toBe(409);
-    const cuerpoConflicto = (await respuestaConflicto.json()) as {
-      codigo?: string;
-      adjuntos?: number;
-      relaciones?: number;
-    };
-    expect(cuerpoConflicto).toMatchObject({
-      codigo: "registro_con_dependencias",
-      adjuntos: 1,
-      relaciones: 1,
-    });
-
-    await modalBloqueado.getByRole("button", { name: "Cancelar", exact: true }).click();
-    await expect(modalBloqueado).toHaveCount(0);
-
-    // Part B: Create a clean record (0 attachments, 0 relations) and delete it via UI.
-    temporalId = await crearRegistroApi(p, url, 18, {
-      asunto: "Prueba UAT baja limpia 2026",
-      fecha: "2026-04-18",
-      juridicas: { tde: true, tme: false, tsol: false, tis: false },
-      notas: "Registro temporal para verificar baja segura.",
-      camposEspecificos: { referenciacertificado: "CRT-UAT-DEL-01" },
-    });
-
-    await p.goto(`${url}/seguridad/registros/18/${temporalId}`);
-    await expect(
-      p.getByRole("heading", { name: `#${temporalId} · Prueba UAT baja limpia 2026`, level: 1 }),
-    ).toBeVisible();
-    await expect(panelContexto(p)).toContainText("Documentos adjuntos (0)");
-    await expect(panelContexto(p)).toContainText("Registros relacionados (0)");
-
-    await p.getByRole("button", { name: "Eliminar", exact: true }).click();
-    const modalConfirmar = dialogoEliminar(p);
-    await expect(modalConfirmar).toBeVisible();
-    await expect(modalConfirmar.getByRole("alert")).toContainText("Esta acción es irreversible.");
-    const botonDefinitivo = modalConfirmar.getByRole("button", {
+    // Meanwhile somebody else relates another record to it: nothing is deleted until the new counts are confirmed.
+    await relacionar(`13/${otroId}`, 18, temporalId);
+    const botonDefinitivo = modal.getByRole("button", {
       name: "Eliminar definitivamente",
       exact: true,
     });
-    await expect(botonDefinitivo).toBeEnabled();
-    await captura(p, "ES04", "-confirmacion");
+    const eliminar = async () => {
+      const [respuesta] = await Promise.all([
+        p.waitForResponse(
+          (r) =>
+            r.request().method() === "DELETE" &&
+            new URL(r.url()).pathname === `/seguridad/api/registros/18/${temporalId}`,
+        ),
+        botonDefinitivo.click(),
+      ]);
+      return { estado: respuesta.status(), consulta: new URL(respuesta.url()).search };
+    };
+    expect(await eliminar()).toEqual({ estado: 409, consulta: "?adjuntos=1&relaciones=1" });
+    await expect(alerta).toContainText("No se ha eliminado nada");
+    await expect(alerta).toContainText("Se eliminarán también 1 documento adjunto y 2 relaciones.");
+    await captura(p, "ES04", "-recuentos-nuevos");
+    // The panel behind shows them too, and a second click of a double click does nothing.
+    await expect(panelContexto(p)).toContainText("Registros relacionados (2)");
+    await expect(botonDefinitivo).toBeDisabled();
+    await modal.getByLabel("He revisado los recuentos nuevos").check();
+    // An answer lost on the way does not say whether the record was deleted, and here it was.
+    const cortes: ((ruta: Route) => Promise<void>)[] = [
+      (ruta) => ruta.abort(),
+      async (ruta) => {
+        expect((await ruta.fetch()).status()).toBe(204);
+        await ruta.fulfill({ status: 504, contentType: "text/html", body: "<h1>504</h1>" });
+      },
+    ];
+    const rutaBaja = `**/api/registros/18/${temporalId}?adjuntos=1&relaciones=2`;
+    for (const corte of cortes) {
+      await p.route(rutaBaja, corte, { times: 1 });
+      await botonDefinitivo.click();
+      const duda = modal.getByText("No se sabe si el registro se ha eliminado");
+      await expect(duda).toBeVisible();
+      await expect(modal).not.toContainText(/No se ha (podido eliminar|eliminado nada)/);
+    }
+    await captura(p, "ES04", "-sin-respuesta");
+    expect(await eliminar()).toEqual({ estado: 404, consulta: "?adjuntos=1&relaciones=2" });
 
-    const [respuestaBaja] = await Promise.all([
-      p.waitForResponse(
-        (r) =>
-          r.request().method() === "DELETE" &&
-          new URL(r.url()).pathname === `/seguridad/api/registros/18/${temporalId}`,
-      ),
-      botonDefinitivo.click(),
-    ]);
-    expect(respuestaBaja.status()).toBe(204);
-
-    // Verify redirect to /buscador?tipo=18 with success banner.
+    // It is no longer there: back to the search, saying so.
     await expect(p).toHaveURL(/\/seguridad\/buscador\?tipo=18$/);
-    await expect(avisoEstado(p)).toContainText("Registro eliminado correctamente.");
+    await expect(avisoEstado(p)).toContainText("El registro ya está eliminado.");
     await captura(p, "ES04");
 
-    // Verify navigating back to the deleted record returns not-found error.
+    // Back in the related record, without reloading: it is still there, and the relation is not.
+    await p.evaluate(() => window.history.go(-2));
+    await expect(
+      p.getByRole("heading", { name: `#${relacionadoId} · Prueba UAT registro relacionado` }),
+    ).toBeVisible();
+    await expect(panelContexto(p)).toContainText("Registros relacionados (0)");
+    await captura(p, "ES04", "-relacionado");
+    await p.goto(`${url}/seguridad/registros/13/${otroId}`);
+    await expect(panelContexto(p)).toContainText("Registros relacionados (0)");
+
+    // Verify opening the deleted record returns not-found error.
     await p.goto(`${url}/seguridad/registros/18/${temporalId}`);
     await expect(p.locator(".ficha-pagina").getByRole("alert")).toContainText(
       "No se ha encontrado el registro.",
     );
-    temporalId = undefined;
   } finally {
     await borrarRegistroApi(p, url, 18, temporalId);
+    await borrarRegistroApi(p, url, 5, relacionadoId);
+    await borrarRegistroApi(p, url, 13, otroId);
   }
 });
 
@@ -691,6 +721,52 @@ testConBase(titulo("ES07"), async ({ page: p, abrir, servidorConBase }) => {
   } finally {
     await base.end();
     await borrarRegistroApi(p, url, 18, id);
+  }
+});
+
+testConBase(titulo("ES08"), async ({ page: p, abrir }) => {
+  const { url } = await abrir({});
+  const sugerencias = (campo: Locator) =>
+    campo.evaluate((e) => [...((e as HTMLInputElement).list?.options ?? [])].map((o) => o.value));
+  const nuevo = "Organismo Prueba Nuevo";
+  let id: number | undefined;
+  try {
+    // In the filter, before there is the new value.
+    await p.goto(`${url}/seguridad/buscador?modo=avanzada&tipo=13`);
+    const filtro = p.getByLabel("Remitente", { exact: true });
+    await expect
+      .poll(() => sugerencias(filtro))
+      .toEqual(["Organismo Prueba A", "Seguridad Prueba"]);
+    expect(await sugerencias(p.getByLabel("Referencia", { exact: true }))).toEqual([]);
+
+    // In the form: one already used and a new one.
+    await p.getByRole("button", { name: "Nuevo registro", exact: true }).click();
+    const modal = dialogoRegistro(p);
+    const remitente = modal.getByLabel("Remitente", { exact: true });
+    await expect
+      .poll(() => sugerencias(remitente))
+      .toEqual(["Organismo Prueba A", "Seguridad Prueba"]);
+    await modal.getByLabel("Asunto").fill("Prueba UAT sugerencias");
+    await modal.getByLabel(/^Fecha\b/).fill("2026-04-21");
+    await juridicaCheckbox(modal, "TdE").check();
+    await modal.getByLabel("Destinatario", { exact: true }).fill("Seguridad Prueba");
+    await remitente.fill(nuevo);
+    await captura(p, "ES08", "-alta");
+    await modal.getByRole("button", { name: "Crear registro", exact: true }).click();
+    await expect(p).toHaveURL(/\/seguridad\/registros\/13\/\d+$/);
+    id = extraerIdDeUrl(p.url(), 13);
+
+    // Without reloading, the new value is already suggested, and part of it is enough to find the record.
+    await p.getByRole("link", { name: "Correspondencia", exact: true }).click();
+    await expect.poll(() => sugerencias(filtro)).toContain(nuevo);
+    await filtro.fill("prueba nuevo");
+    await p.getByRole("button", { name: "Buscar", exact: true }).click();
+    const resultados = p.getByRole("region", { name: "Resultados de búsqueda" });
+    await expect(resultados.locator("tbody tr")).toHaveCount(1);
+    await expect(resultados).toContainText("Prueba UAT sugerencias");
+    await captura(p, "ES08");
+  } finally {
+    await borrarRegistroApi(p, url, 13, id);
   }
 });
 

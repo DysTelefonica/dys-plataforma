@@ -12,7 +12,7 @@
     "area": "Tareas",
     "audiencia": "usuario",
     "titulo": "Replanificar una tarea",
-    "criterio": "DADA una tarea con fin previsto, CUANDO se cambia, ENTONCES se pide el motivo, que es obligatorio, y queda en «Replanificaciones»; si es anterior al inicio, se avisa sin impedirlo; y el contador del menú se pide otra vez; CUANDO se elimina la tarea, ENTONCES desaparece y el estado cambia.",
+    "criterio": "DADA una tarea con fin previsto, CUANDO se cambia, ENTONCES se pide el motivo, que es obligatorio, y queda en «Replanificaciones»; si es anterior al inicio, se avisa sin impedirlo; y el contador del menú se pide otra vez; CUANDO se quitan el inicio y el fin previsto, ENTONCES vuelve a estar registrada; CUANDO se elimina la tarea, ENTONCES desaparece y el estado cambia.",
     "ref": "NC-079; src/web/EdicionAcciones.tsx"
   },
   {

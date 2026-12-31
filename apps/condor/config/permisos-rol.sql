@@ -1,0 +1,10 @@
+-- Lista cerrada de permisos del rol de Condor en el PostgreSQL común: leer lo que usa la aplicación y anotar la auditoría. Ejecútelo después de las migraciones; se puede repetir.
+-- <rol> es el rol de la aplicación. No es el que ejecuta las migraciones: ese es dueño del esquema «condor», y un dueño podría borrar la auditoría.
+-- Lo que no está aquí no lo puede hacer.
+GRANT USAGE ON SCHEMA condor, condor_legacy, expedientes_legacy, lanzadera_legacy TO <rol>;
+GRANT INSERT (momento, actor_id, sujeto_id, modo, metodo, ruta, correlacion) ON condor.auditoria TO <rol>;
+GRANT SELECT (idsolicitud, idexpediente, tiposolicitud, codigosolicitud, idestadointerno, fechacreacion) ON condor_legacy.tbsolicitudes TO <rol>;
+GRANT SELECT (idestado, nombreestado) ON condor_legacy.tbestados TO <rol>;
+GRANT SELECT (idexpediente, codexp, nemotecnico, idresponsablecalidad) ON expedientes_legacy.tbexpedientes TO <rol>;
+GRANT SELECT (idexpediente, idusuario, esjefeproyecto) ON expedientes_legacy.tbexpedientesresponsables TO <rol>;
+GRANT SELECT (id, nombre) ON lanzadera_legacy.tbusuariosaplicaciones TO <rol>;
