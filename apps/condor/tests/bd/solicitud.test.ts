@@ -168,7 +168,7 @@ it("de una rechazada da la fecha, la persona y el motivo del rechazo vigente má
   const insertar = (id: number, motivo: string, rehabilitada: string | null) =>
     sql`INSERT INTO condor_legacy.tbcancelaciones (idsolicitud, idestadoanterior, motivo,
       fechacancelacion, usuariocancelacion, fecharehabilitacion)
-      VALUES (${id}, 2, ${motivo}, '2026-12-29', 'Persona Prueba09', ${rehabilitada})`.execute(
+      VALUES (${id}, 2, ${motivo}, '2026-12-27', 'Persona Prueba09', ${rehabilitada})`.execute(
       bd.db,
     );
   await insertar(1006, "Rehabilitada después", "2026-12-30");
@@ -180,9 +180,10 @@ it("de una rechazada da la fecha, la persona y el motivo del rechazo vigente má
       motivo: "Rechazada por Calidad (datos inventados).",
     },
   });
+  // Two open records: the highest number wins, even with an earlier date.
   await insertar(1006, "  Motivo nuevo ", null);
   expect((await resumen(1006)).rechazo).toEqual({
-    fecha: "2026-12-29T00:00:00",
+    fecha: "2026-12-27T00:00:00",
     usuario: "Persona Prueba09",
     motivo: "Motivo nuevo",
   });
