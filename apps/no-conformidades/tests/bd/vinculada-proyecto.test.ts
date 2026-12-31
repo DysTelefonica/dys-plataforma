@@ -1,12 +1,13 @@
 import { createLogger } from "@dys/registro";
 import type { FastifyInstance } from "fastify";
-import { type Kysely, sql } from "kysely";
+import { type Kysely, type RawBuilder, sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
 import { createDb, type Database } from "../../src/server/db.js";
 import { hoyEnMadrid } from "../../src/server/fechas.js";
 import { sembrar } from "../../src/server/seed-datos.js";
+import { fichaNcSchema } from "../../src/shared/ficha-proyecto.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -53,7 +54,7 @@ afterAll(async () => {
 });
 
 const llamar = async (
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "PUT",
   url: string,
   payload?: object,
   { sub = "3", permiso = "EsUsuarioCalidad", suplantacion }: Quien = {},
@@ -559,8 +560,8 @@ describe("lo que se guarda", () => {
         general: { causa: "Causa de ahora", descripcion: "Descripción de la vinculada" },
         notas: "Nota de ahora",
         acciones: [
-          { numero: 1, tareas: [{ numero: 4 }, { numero: 5 }] },
-          { numero: 2, tareas: [{ numero: 3 }] },
+          { numero: 2, tareas: [{ numero: null }, { numero: 4 }] },
+          { numero: 5, tareas: [{ numero: 3 }] },
         ],
       },
     });
@@ -595,5 +596,112 @@ describe("lo que se guarda", () => {
       creadas.some((c) => c.cuerpo.id === f.idnoconformidad),
     );
     expect(copiadas).toHaveLength(4);
+  });
+});
+
+// modNCVinculada.bas (2026-013): se lee de la original y no se guarda nada en la vinculada.
+describe("lo que enseña cuando la original ha cambiado después", () => {
+  const poner = (id: number, cambio: RawBuilder<unknown>) =>
+    sql`UPDATE noconformidades_legacy.tbnoconformidades SET ${cambio}
+      WHERE idnoconformidad = ${id}`.execute(db);
+  const ficha = async (id: number) =>
+    fichaNcSchema.parse((await llamar("GET", `/api/nc-proyecto/${id}`)).cuerpo);
+  const enLista = async (id: number, filtro = "") => {
+    const url = `/api/nc-proyecto?codigo=${await codigoDe(id)}${filtro}`;
+    const [fila] = (await llamar("GET", url)).cuerpo.items;
+    return fila && { estado: fila.estado, cierre: fila.cierre };
+  };
+  const pagina = async (id: number) => {
+    const headers = { [CABECERA_PASE]: await firmarPase(claves, { EsUsuarioCalidad: true }) };
+    return (await app.inject({ url: `/api/nc-proyecto/${id}/pagina`, headers })).body;
+  };
+  /** La vinculada queda planificada; la original tiene después otra acción y una tarea replanificada. */
+  const preparar = async () => {
+    const id = await conAcciones();
+    const { cuerpo } = await crear(id, ALTA);
+    const deLaNueva = await pagina(cuerpo.id);
+    const nueva = { accion: "Acción posterior", responsable: "", notas: "" };
+    expect((await llamar("POST", `/api/nc-proyecto/${id}/acciones`, nueva)).estado).toBe(201);
+    const tarea = (await ficha(id)).acciones.find((a) => a.numero === 5)?.tareas[0]?.id;
+    const ruta = `/api/nc-proyecto/${id}/tareas/${tarea}`;
+    for (const finPrevisto of ["2099-01-10", "2099-02-20"]) {
+      const { valores: base } = (await llamar("GET", `${ruta}/edicion`)).cuerpo;
+      const valores = { ...base, inicio: "2026-01-12", finPrevisto };
+      const cambio = await llamar("PUT", ruta, { base, valores, motivo: "Falta material" });
+      expect(cambio.estado).toBe(200);
+    }
+    return { id, vinculada: Number(cuerpo.id), deLaNueva };
+  };
+  /** Todas sus tareas acabadas, una por acción como mínimo, y sin control de eficacia. */
+  const cerrar = async (id: number) => {
+    await sql`INSERT INTO noconformidades_legacy.tbncaccionesrealizadas (idaccioncorrectiva)
+      SELECT idaccioncorrectiva FROM noconformidades_legacy.tbncaccioncorrectivas
+      WHERE idnoconformidad = ${id}`.execute(db);
+    await sql`UPDATE noconformidades_legacy.tbncaccionesrealizadas SET fechainicio = '2026-01-12',
+      fechafinprevista = '2026-03-20', fechafinreal = '2026-03-25'
+      WHERE idaccioncorrectiva IN (SELECT idaccioncorrectiva
+        FROM noconformidades_legacy.tbncaccioncorrectivas WHERE idnoconformidad = ${id})`.execute(
+      db,
+    );
+    await poner(id, sql`requierecontroleficacia = 'No'`);
+  };
+
+  it("sus acciones, fechas, estado y lo que falta son los de ahora; leer no escribe, y el correo no cambia", async () => {
+    const { id, vinculada, deLaNueva } = await preparar();
+    await poner(id, sql`causayanalisraiz = NULL`);
+    const antes = await todo();
+    const [suya, original] = [await ficha(vinculada), await ficha(id)];
+    expect(original.acciones.map((a) => a.texto)).toContain("Acción posterior");
+    expect(suya.acciones).toEqual(original.acciones);
+    expect(suya.general.cierrePrevisto).toBe("2099-02-20");
+    expect(suya.porCompletar).toEqual(["general", "acciones"]);
+    expect(suya.original?.estado).toBe("ACSSINTAREAS");
+    expect(await enLista(vinculada)).toEqual({ estado: "ACSSINTAREAS", cierre: null });
+    // Los filtros siguen con lo suyo (Form_FormNCProyectoGestion.cls:1061).
+    expect(await enLista(vinculada, `&estado=${suya.estado}`)).toBeDefined();
+    expect(await enLista(vinculada, "&estado=ACSSINTAREAS")).toBeUndefined();
+    await poner(id, sql`causayanalisraiz = 'Causa raíz'`);
+    expect(await pagina(vinculada)).toBe(deLaNueva);
+    await poner(id, sql`causayanalisraiz = NULL`);
+    expect(await todo()).toEqual(antes);
+  });
+
+  it("cerrada la original, su cierre, su motivo y ninguna marca; borrada la original, borrada en la lista", async () => {
+    const { id, vinculada } = await preparar();
+    await cerrar(id);
+    const suya = await ficha(vinculada);
+    expect(suya).toMatchObject({
+      original: { estado: "Cerrada" },
+      general: { cierre: "2026-03-25", motivoNoRequiere: "Motivo que no se copia" },
+      porCompletar: [],
+      eficacia: null,
+    });
+    expect(suya.estado).not.toBe("Cerrada");
+    expect(await enLista(vinculada)).toEqual({ estado: "Cerrada", cierre: "2026-03-25" });
+    await poner(id, sql`borrado = -1`);
+    expect(await enLista(vinculada)).toEqual({ estado: "BORRADA", cierre: "2026-03-25" });
+    // La vinculada no está borrada: se puede seguir cambiando.
+    const { estado, original } = await ficha(vinculada);
+    expect([estado === "BORRADA", original?.estado]).toEqual([false, "BORRADA"]);
+  });
+
+  it("borrada ella, su estado y su pestaña; si la original ya no existe, todo es suyo", async () => {
+    const { id, vinculada } = await preparar();
+    const copiadas = (await filas(ACCIONES)).filter((a) => a.idnoconformidad === vinculada);
+    await cerrar(id);
+    await poner(vinculada, sql`borrado = -1`);
+    expect(await enLista(vinculada)).toEqual({ estado: "BORRADA", cierre: null });
+    const borrada = await ficha(vinculada);
+    expect(borrada).toMatchObject({ estado: "BORRADA", porCompletar: [] });
+    // La suya requiere control; la original, ya no (FuncionesGenerales.bas:2089-2095).
+    expect(borrada.eficacia).not.toBeNull();
+    expect(borrada.acciones).toEqual((await ficha(id)).acciones);
+    await poner(vinculada, sql`borrado = 0, idncasociada = 99999`);
+    const suelta = await ficha(vinculada);
+    expect(suelta.original).toBeNull();
+    expect(suelta.acciones.map((a) => a.id).toSorted()).toEqual(
+      copiadas.map((a) => a.idaccioncorrectiva).toSorted(),
+    );
+    expect(await enLista(vinculada)).toEqual({ estado: suelta.estado, cierre: null });
   });
 });

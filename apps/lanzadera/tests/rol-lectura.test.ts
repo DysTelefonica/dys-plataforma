@@ -22,6 +22,7 @@ import {
   LUCIA,
   MARTA,
   nombreNuevo,
+  obligatorios,
   SESSION_SECRET,
 } from "./helpers.js";
 
@@ -114,6 +115,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
   it.each([
     "SELECT password FROM lanzadera_legacy.tbusuariosaplicaciones",
     "SELECT passincialplana FROM lanzadera_legacy.tbusuariosaplicaciones",
+    "SELECT observaciones FROM lanzadera_legacy.tbusuariosaplicaciones",
     "SELECT * FROM lanzadera_legacy.tbusuariosaplicaciones",
     "SELECT pass FROM lanzadera_legacy.tbaplicaciones",
     "SELECT * FROM lanzadera_legacy.tbaplicaciones",
@@ -174,7 +176,6 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
       "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET id = id + 1000",
       "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET permisosasignados = 0",
       "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET usuarioimborrable = -1",
-      "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET observaciones = 'x'",
     ]) {
       await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(/permission denied/);
     }
@@ -266,6 +267,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         payload: {
           correo,
           nombre: nombreNuevo(),
+          ...obligatorios(),
           permisos: [{ idAplicacion: 19, permisos: marcados("EsUsuarioTecnico") }],
         },
       });
@@ -366,9 +368,12 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
           method: "POST",
           url: "/api/admin/personas",
           headers: { cookie },
-          payload: { correo, nombre: nombreNuevo() },
+          payload: { correo, nombre: nombreNuevo(), ...obligatorios() },
         });
         expect(alta.statusCode).toBe(201);
+        // Como una fila antigua de Access, sin usuario de red: así se comprueba que el rol puede escribirlo.
+        await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones SET usuariored = NULL
+          WHERE correousuario = ${correo}`.execute(dueno);
         return { correo, id: alta.json().id as number };
       };
       await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones SET usuariored = 'uprueba01'
@@ -411,6 +416,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
                 "esadministrador",
                 "activado",
                 "fechabloqueo",
+                "observaciones",
               ].includes(k),
           ),
         );
@@ -434,6 +440,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         movil: "620 000 000",
         jefedelusuario: "uprueba01",
         esadministrador: "Sí",
+        observaciones: `Usuario actualizado por ${MARTA}`,
       });
       expect((await legacy(dependiente.correo)).jefedelusuario).toBe(`u${sufijo}`);
       expect((await guardar(persona.id, { administrador: false })).statusCode).toBe(200);
@@ -590,6 +597,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         telefono: "910 000 777",
         movil: "620 000 777",
         jefedelusuario: "uprueba01",
+        observaciones: `Usuario dado de Registrar por ${MARTA}`,
         password: null,
         passincialplana: null,
       });
@@ -598,8 +606,8 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         activa: true,
         esAdministrador: false,
       });
-      // Una instalación que aún no ha dado los permisos nuevos: el registro sencillo sigue funcionando.
-      const nuevas = "(matricula, usuariored, telefono, movil, jefedelusuario)";
+      // Una instalación sin permiso sobre los datos opcionales: el registro con los obligatorios sigue funcionando.
+      const nuevas = "(telefono, movil, jefedelusuario)";
       const tabla = "lanzadera_legacy.tbusuariosaplicaciones";
       await sql.raw(`REVOKE INSERT ${nuevas} ON ${tabla} FROM ${ROL}`).execute(dueno);
       try {
@@ -607,7 +615,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
           method: "POST",
           url: "/api/admin/personas",
           headers: { cookie: `${c?.name}=${c?.value}` },
-          payload: { correo: correoNuevo(), nombre: nombreNuevo() },
+          payload: { correo: correoNuevo(), nombre: nombreNuevo(), ...obligatorios() },
         });
         expect(sencillo.statusCode, sencillo.body).toBe(201);
       } finally {

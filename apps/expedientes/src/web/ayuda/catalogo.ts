@@ -135,7 +135,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "El botón «Ver informe» abre el informe completo de la lista de trabajo seleccionada, independientemente del resto de filtros aplicados en la bandeja.",
     ],
     revisado: {
-      "src/web/Bandeja.tsx": "f520adb40374",
+      "src/web/Bandeja.tsx": "51e3523b36db",
       "src/web/BandejaFiltros.tsx": "8f55b99a55a1",
       "src/web/BandejaTabla.tsx": "ca49c3951ef2",
     },
@@ -193,7 +193,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "En «Tipo de consulta», «Consulta Simple» exporta 13 columnas y «Consulta Completa» exporta todas las del expediente.",
     ],
     revisado: {
-      "src/web/Busqueda.tsx": "6ee2da95b825",
+      "src/web/Busqueda.tsx": "b6534f93b6b5",
       "src/web/BusquedaCriterios.tsx": "7a89062c32af",
       "src/web/BusquedaListas.tsx": "3a3076261526",
       "src/web/BusquedaSeleccion.tsx": "7ba609298a78",
@@ -227,7 +227,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "Los criterios elegidos permanecen en la dirección del navegador, de modo que «Volver a la búsqueda simplificada» en la ficha recupera exactamente la lista anterior.",
     ],
     revisado: {
-      "src/web/BusquedaTecnica.tsx": "f940105dafad",
+      "src/web/BusquedaTecnica.tsx": "43b24ff8c06a",
       "src/web/BusquedaTecnicaLista.tsx": "44f0c3b58f1f",
     },
   },

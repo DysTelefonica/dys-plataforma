@@ -13,6 +13,12 @@ const logger = createLogger({
   version: config.commit,
   level: config.logLevel,
 });
+if (config.dominioCorreo === undefined) {
+  logger.warn(
+    "dominio_correo.sin_definir",
+    "DOMINIO_CORREO is not set: the e-mail domain of new people is not checked",
+  );
+}
 const webRoot =
   process.env.NODE_ENV === "production" ? join(import.meta.dirname, "..", "web") : undefined;
 
@@ -33,6 +39,7 @@ const app = await buildApp({
   correo: config.correo,
   enlaceCorreo: config.enlaceCorreo,
   correoErrores: config.correoErrores,
+  dominioCorreo: config.dominioCorreo,
   logger,
 });
 pararConSenales(app);

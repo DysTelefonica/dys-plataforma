@@ -11,6 +11,7 @@ import {
   test,
 } from "@playwright/test";
 import { CASOS } from "./casos.js";
+import { DOMINIO_CORREO } from "./global-setup.js";
 
 /*
  * Lo que comparten los casos de acceso, contraseñas, altas y permisos.
@@ -106,14 +107,21 @@ export const marcar = (...cuales: Permiso[]): Marcados => ({
 });
 export type PermisosDeAlta = { idAplicacion: number; permisos: Marcados }[];
 
+/** El correo de una persona nueva, con el dominio que exige el servidor de estas pruebas. */
+export const correoNuevo = () => `p.${azar()}@${DOMINIO_CORREO}`;
+/** Los datos obligatorios de una persona nueva, además del correo y el nombre: distintos en cada llamada. */
+export const obligatorios = () => ({ matricula: `M-${azar()}`, usuarioRed: `u${azar()}` });
+
 /** Registra a una persona como lo hace la administradora, sin darle todavía forma de entrar. */
 export async function registrar(
   quien: APIRequestContext,
   nombre: string,
   permisos?: PermisosDeAlta,
 ): Promise<{ correo: string; id: number; nombre: string }> {
-  const correo = `p${azar()}@ejemplo.invalid`;
-  const r = await quien.post("/api/admin/personas", { data: { correo, nombre, permisos } });
+  const correo = correoNuevo();
+  const r = await quien.post("/api/admin/personas", {
+    data: { correo, nombre, ...obligatorios(), permisos },
+  });
   expect(r.status(), `registrar a ${nombre}`).toBe(201);
   const { id } = await r.json();
   return { correo, id, nombre };

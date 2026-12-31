@@ -11,7 +11,7 @@ import {
 } from "../shared/personas.js";
 import { anotarAdministracion } from "./auditoria-administracion.js";
 import type { Database } from "./db.js";
-import { esSi, filaActiva } from "./permisos-legacy.js";
+import { esSi, filaActiva, horaDeMadrid } from "./permisos-legacy.js";
 import { CORREO_REPETIDO, Rechazo } from "./permisos-personas.js";
 import { retirarTokensDe } from "./tokens.js";
 
@@ -261,13 +261,17 @@ export async function comprobarPrecondicionesEdicion(
  * administra) coincida con ello; si no, lanza un 409 con los datos actuales. Va dentro de la transacción de quien
  * llama. Un bloqueo único serializa todas las ediciones, porque la tabla no tiene índice de unicidad y porque
  * quitar la administración depende de las demás filas. Cada cambio se anota con los nombres de sus campos; la
- * administración y la activación, además, con su valor nuevo.
+ * administración y la activación, además, con su valor nuevo. Como en el Access, las observaciones de la fila dicen quién
+ * la ha actualizado y desactivar anota siempre el momento de esa desactivación:
+ * es lo único que mira el Access para no dejar entrar a la persona.
  */
 export async function editarPersona(
   trx: Kysely<Database>,
   p: {
     momento: Date;
     actorId: number;
+    /** El de la persona conectada. */
+    actorCorreo: string;
     sujetoId: number;
     anterior: DatosEditables;
     nuevo: DatosEditables;
@@ -285,8 +289,9 @@ export async function editarPersona(
     ...(cambiaActivado
       ? nuevo.activado
         ? [sql`activado = -1`, sql`fechabloqueo = NULL`]
-        : [sql`activado = 0`, sql`fechabloqueo = coalesce(fechabloqueo, ${p.momento})`]
+        : [sql`activado = 0`, sql`fechabloqueo = ${horaDeMadrid(p.momento)}`]
       : []),
+    sql`observaciones = ${`Usuario actualizado por ${p.actorCorreo}`}`,
   ];
   const actualizada = await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones
     SET ${sql.join(cambios)} WHERE correousuario = ${fila.correousuario}`.execute(trx);
@@ -355,7 +360,7 @@ export async function editarPersona(
   return nuevo;
 }
 
-export function rechazoDeCampos(estado: number, campos: ErroresDatos): Rechazo {
+export function rechazoDeCampos(estado: number, campos: Partial<Record<string, string>>): Rechazo {
   return new Rechazo(estado, Object.values(campos).join(" "), { campos });
 }
 

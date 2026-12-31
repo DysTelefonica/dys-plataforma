@@ -1,0 +1,320 @@
+{
+  "huella": "dd5b33438c298108028b8401fecff45d65bc6d9559e4dc22fbb4fa8e58068ebc",
+  "funciones": {
+    "CON-002": {
+      "comportamientos": {
+        "contador-pendientes": { "legacy": "src/forms/frm0Ppal.cls:292 @ 26be0a2", "pendiente": 445 },
+        "abrir-tareas-pendientes": { "legacy": "src/forms/frm0Ppal.cls:85 @ 26be0a2", "pendiente": 445 },
+        "abrir-buscador": { "legacy": "src/forms/frm0Ppal.cls:48 @ 26be0a2", "pendiente": 445 },
+        "abrir-peticiones": { "legacy": "src/forms/frm0Ppal.cls:380 @ 26be0a2", "pendiente": 445 },
+        "nueva-solicitud": { "legacy": "src/forms/frm0Ppal.cls:103 @ 26be0a2", "pendiente": 446 },
+        "opciones-administracion-solo-administrador": { "legacy": "src/forms/frm0Ppal.cls:160 @ 26be0a2", "pendiente": 448 }
+      }
+    },
+    "CON-003": {
+      "comportamientos": {
+        "manual-desde-menu-principal": { "legacy": "src/forms/frm0Ppal.cls:123 @ 26be0a2", "pendiente": 445 },
+        "manual-desde-menu-tecnico": { "legacy": "src/forms/frm0PpalTecnico.cls:34 @ 26be0a2", "pendiente": 445 },
+        "video-de-ayuda": { "legacy": "src/forms/frm0Ppal.cls:270 @ 26be0a2", "pendiente": 445 }
+      }
+    },
+    "CON-004": {
+      "comportamientos": {
+        "administrador-ve-como-tecnico": { "legacy": "src/forms/frm0Ppal.cls:228 @ 26be0a2", "pendiente": 445 },
+        "volver-a-la-sesion-propia": { "legacy": "src/forms/frm0PpalTecnico.cls:116 @ 26be0a2", "pendiente": 445 }
+      }
+    },
+    "CON-006": {
+      "comportamientos": {
+        "contador-pendientes-propias": { "legacy": "src/forms/frm0PpalTecnico.cls:155 @ 26be0a2", "pendiente": 445 },
+        "abrir-tareas-pendientes": { "legacy": "src/forms/frm0PpalTecnico.cls:11 @ 26be0a2", "pendiente": 445 },
+        "abrir-mis-solicitudes": { "legacy": "src/forms/frm0PpalTecnico.cls:80 @ 26be0a2", "pendiente": 445 },
+        "abrir-peticiones-en-consulta": { "legacy": "src/forms/frm0PpalTecnico.cls:203 @ 26be0a2", "pendiente": 445 }
+      }
+    },
+    "CON-007": {
+      "comportamientos": {
+        "por-desglosar": { "legacy": "src/forms/frmAltaSolicitud.cls:83 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-008": {
+      "comportamientos": {
+        "texto-en-codigo-nemotecnico-o-expediente": { "legacy": "src/classes/SolicitudServicio.cls:127 @ 26be0a2", "pendiente": 445 },
+        "pendientes-segun-perfil": { "legacy": "src/classes/SolicitudServicio.cls:103 @ 26be0a2", "pendiente": 445 },
+        "solo-mis-solicitudes": { "legacy": "src/classes/SolicitudServicio.cls:117 @ 26be0a2", "pendiente": 445 },
+        "tecnico-solo-ve-las-suyas": { "legacy": "src/forms/frmBuscarSolicitudes.cls:42 @ 26be0a2", "pendiente": 445 },
+        "filtro-responsable-tecnico": { "legacy": "src/classes/SolicitudServicio.cls:133 @ 26be0a2", "pendiente": 445 },
+        "filtro-responsable-calidad": { "legacy": "src/classes/SolicitudServicio.cls:138 @ 26be0a2", "pendiente": 445 },
+        "filtro-suministrador": { "legacy": "src/classes/SolicitudServicio.cls:143 @ 26be0a2", "pendiente": 445 },
+        "filtro-tipo": { "legacy": "src/classes/SolicitudServicio.cls:148 @ 26be0a2", "pendiente": 445 },
+        "filtro-estado": { "legacy": "src/classes/SolicitudServicio.cls:113 @ 26be0a2", "pendiente": 445 },
+        "quitar-filtros": { "legacy": "src/forms/frmBuscarSolicitudes.cls:205 @ 26be0a2", "pendiente": 445 },
+        "columnas-del-listado": { "legacy": "src/forms/frmBuscarSolicitudes.cls:85 @ 26be0a2", "pendiente": 445 },
+        "nombre-del-tipo": { "legacy": "src/classes/SolicitudServicio.cls:767 @ 26be0a2", "pendiente": 445 },
+        "responsable-tecnico-es-el-jefe-de-proyecto": { "legacy": "src/classes/SolicitudServicio.cls:235 @ 26be0a2", "pendiente": 445 },
+        "mas-recientes-primero": { "legacy": "src/classes/SolicitudServicio.cls:156 @ 26be0a2", "pendiente": 445 },
+        "abrir-solicitud": { "legacy": "src/forms/frmBuscarSolicitudes.cls:286 @ 26be0a2", "pendiente": 445 }
+      }
+    },
+    "CON-009": {
+      "comportamientos": {
+        "resumen": { "legacy": "src/classes/WorkflowServicio.cls:3099 @ 26be0a2", "pendiente": 445 },
+        "no-conformidad-asociada": { "legacy": "src/classes/WorkflowServicio.cls:3141 @ 26be0a2", "pendiente": 445 },
+        "contratistas-y-subsuministradores": { "legacy": "src/classes/ExpedienteServicio.cls:161 @ 26be0a2", "pendiente": 445 },
+        "decision-de-calidad": { "legacy": "src/classes/WorkflowServicio.cls:3125 @ 26be0a2", "pendiente": 445 },
+        "creada-por": { "legacy": "src/classes/WorkflowServicio.cls:3150 @ 26be0a2", "pendiente": 445 },
+        "tiempo-de-ciclo": { "legacy": "src/classes/SolicitudServicio.cls:338 @ 26be0a2", "pendiente": 445 },
+        "tiempo-por-estado": { "legacy": "src/classes/WorkflowServicio.cls:3282 @ 26be0a2", "pendiente": 445 },
+        "historial-de-estados": { "legacy": "src/classes/WorkflowServicio.cls:462 @ 26be0a2", "pendiente": 445 },
+        "rechazos-de-calidad": { "legacy": "src/classes/WorkflowServicio.cls:688 @ 26be0a2", "pendiente": 445 },
+        "hitos-del-rac": { "legacy": "src/classes/WorkflowServicio.cls:731 @ 26be0a2", "pendiente": 445 },
+        "descripcion-segun-perfil-y-cambios": { "legacy": "src/classes/WorkflowServicio.cls:169 @ 26be0a2", "pendiente": 445 },
+        "aviso-de-rechazada": { "legacy": "src/modules/CancelacionFormHelper.bas:65 @ 26be0a2", "pendiente": 445 },
+        "peticion-vinculada": { "legacy": "src/forms/frmGestionSolicitud.cls:1760 @ 26be0a2", "pendiente": 445 },
+        "documento-original-de-la-peticion": { "legacy": "src/forms/frmGestionSolicitud.cls:1775 @ 26be0a2", "pendiente": 445 },
+        "abrir-datos-especificos": { "legacy": "src/forms/frmGestionSolicitud.cls:305 @ 26be0a2", "pendiente": 445 },
+        "abrir-adjuntos": { "legacy": "src/forms/frmGestionSolicitud.cls:379 @ 26be0a2", "pendiente": 445 }
+      }
+    },
+    "CON-010": {
+      "comportamientos": {
+        "por-desglosar": { "legacy": "src/forms/frmGestionSolicitud.cls:507 @ 26be0a2", "pendiente": 447 }
+      }
+    },
+    "CON-011": {
+      "comportamientos": {
+        "por-desglosar": { "legacy": "src/forms/frmGestionSolicitud.cls:2468 @ 26be0a2", "pendiente": 447 }
+      }
+    },
+    "CON-012": {
+      "comportamientos": {
+        "por-desglosar": { "legacy": "src/forms/frmGestionSolicitud.cls:1885 @ 26be0a2", "pendiente": 447 }
+      }
+    },
+    "CON-014": {
+      "comportamientos": {
+        "consultar-y-descargar-adjuntos": { "legacy": "src/forms/frmGestionAdjuntos.cls:18 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/frmGestionAdjuntos.cls:90 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-015": {
+      "comportamientos": {
+        "todos-los-perfiles-ven-todas": { "legacy": "src/classes/PeticionSubBusqueda.cls:79 @ 26be0a2", "pendiente": 445 },
+        "filtro-subsuministrador": { "legacy": "src/classes/PeticionSubBusqueda.cls:83 @ 26be0a2", "pendiente": 445 },
+        "filtro-expediente": { "legacy": "src/classes/PeticionSubBusqueda.cls:84 @ 26be0a2", "pendiente": 445 },
+        "filtro-fechas-de-alta": { "legacy": "src/classes/PeticionSubBusqueda.cls:85 @ 26be0a2", "pendiente": 445 },
+        "filtro-resultado": { "legacy": "src/classes/PeticionSubBusqueda.cls:86 @ 26be0a2", "pendiente": 445 },
+        "filtro-vinculacion": { "legacy": "src/classes/PeticionSubBusqueda.cls:88 @ 26be0a2", "pendiente": 445 },
+        "filtro-responsable-calidad": { "legacy": "src/classes/PeticionSubBusqueda.cls:90 @ 26be0a2", "pendiente": 445 },
+        "rango-de-fechas-incorrecto": { "legacy": "src/classes/PeticionSubBuscadorServicio.cls:45 @ 26be0a2", "pendiente": 445 },
+        "filtros-solo-con-valores-en-uso": { "legacy": "src/modules/PeticionSubFormHelper.bas:361 @ 26be0a2", "pendiente": 445 },
+        "columnas-del-listado": { "legacy": "src/modules/PeticionSubFormHelper.bas:200 @ 26be0a2", "pendiente": 445 },
+        "mas-recientes-primero": { "legacy": "src/classes/PeticionSubBusqueda.cls:91 @ 26be0a2", "pendiente": 445 },
+        "ficha-en-consulta": { "legacy": "src/modules/PeticionSubFormHelper.bas:462 @ 26be0a2", "pendiente": 445 },
+        "abrir-documento": { "legacy": "src/forms/frmPeticionSub.cls:504 @ 26be0a2", "pendiente": 445 },
+        "abrir-solicitud-vinculada": { "legacy": "src/forms/frmPeticionSub.cls:637 @ 26be0a2", "pendiente": 445 },
+        "ver-expediente": { "legacy": "src/forms/frmPeticionSub.cls:396 @ 26be0a2", "pendiente": 445 },
+        "nueva-peticion": { "legacy": "src/forms/frmPeticionesSub.cls:267 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-016": {
+      "comportamientos": {
+        "por-desglosar": { "legacy": "src/forms/frmPeticionSub.cls:108 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-018": {
+      "comportamientos": {
+        "por-desglosar": { "legacy": "src/forms/frm0OtrosAdmin.cls:23 @ 26be0a2", "pendiente": 448 }
+      }
+    },
+    "CON-019": {
+      "comportamientos": {
+        "solo-expedientes-con-pecal": { "legacy": "src/classes/ExpedienteServicio.cls:52 @ 26be0a2", "pendiente": 445 },
+        "texto-en-nemotecnico-o-codigo": { "legacy": "src/classes/ExpedienteServicio.cls:55 @ 26be0a2", "pendiente": 445 },
+        "filtro-responsable-calidad": { "legacy": "src/classes/ExpedienteServicio.cls:60 @ 26be0a2", "pendiente": 445 },
+        "filtro-jefe-de-proyecto": { "legacy": "src/classes/ExpedienteServicio.cls:69 @ 26be0a2", "pendiente": 445 },
+        "columnas-del-listado": { "legacy": "src/forms/frmBuscarExpediente.cls:132 @ 26be0a2", "pendiente": 445 },
+        "mas-recientes-primero": { "legacy": "src/classes/ExpedienteServicio.cls:76 @ 26be0a2", "pendiente": 445 },
+        "consulta-solo-administrador": { "legacy": "src/forms/frm0OtrosAdmin.cls:23 @ 26be0a2", "pendiente": 445 },
+        "rac-asignado": { "legacy": "src/classes/ExpedienteServicio.cls:39 @ 26be0a2", "pendiente": 445 },
+        "ficha-del-expediente": { "legacy": "src/forms/frmDetalleExpediente.cls:55 @ 26be0a2", "pendiente": 445 }
+      }
+    },
+    "CON-020": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/frmVerLogCambios.cls:9 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/frmVerLogCambios.cls:36 @ 26be0a2", "pendiente": 448 }
+      }
+    },
+    "CON-021": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/frmVerLogErrores.cls:9 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/frmVerLogErrores.cls:38 @ 26be0a2", "pendiente": 448 }
+      }
+    },
+    "CON-022": {
+      "comportamientos": {
+        "por-desglosar": { "legacy": "src/forms/frmDatosPC.cls:156 @ 26be0a2", "pendiente": 447 }
+      }
+    },
+    "CON-024": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPC_Generales.cls:50 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPC_Generales.cls:32 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-025": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPC_Propuesta.cls:4 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPC_Propuesta.cls:4 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-026": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPC_Impacto.cls:4 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPC_Impacto.cls:4 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-027": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPC_AprobacionSuministrador.cls:18 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPC_AprobacionSuministrador.cls:18 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-028": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPC_DictamenRAC.cls:6 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPC_DictamenRAC.cls:6 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-029": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPC_DecisionFinal.cls:13 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPC_DecisionFinal.cls:13 @ 26be0a2", "pendiente": 447 }
+      }
+    },
+    "CON-030": {
+      "comportamientos": {
+        "por-desglosar": { "legacy": "src/forms/frmDatosPCSUB.cls:132 @ 26be0a2", "pendiente": 447 }
+      }
+    },
+    "CON-032": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPCSUB_Generales.cls:48 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPCSUB_Generales.cls:30 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-033": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPCSUB_Propuesta.cls:5 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPCSUB_Propuesta.cls:5 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-034": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPCSUB_Impacto.cls:12 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPCSUB_Impacto.cls:12 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-035": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPCSUB_AprobacionSuministrador.cls:19 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPCSUB_AprobacionSuministrador.cls:19 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-036": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPCSUB_DictamenRAC.cls:19 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPCSUB_DictamenRAC.cls:19 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-037": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPCSUB_DecisionFinal.cls:15 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPCSUB_DecisionFinal.cls:15 @ 26be0a2", "pendiente": 447 }
+      }
+    },
+    "CON-038": {
+      "comportamientos": {
+        "por-desglosar": { "legacy": "src/forms/frmDatosCDCA.cls:62 @ 26be0a2", "pendiente": 447 }
+      }
+    },
+    "CON-039": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCA_Generales.cls:44 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCA_Generales.cls:26 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-040": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCA_Propuesta.cls:10 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCA_Propuesta.cls:10 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-041": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCA_Impacto.cls:11 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCA_Impacto.cls:11 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-042": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCA_AprobacionSuministrador.cls:18 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCA_AprobacionSuministrador.cls:18 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-043": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCA_DictamenRAC.cls:8 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCA_DictamenRAC.cls:8 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-044": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCA_DecisionFinal.cls:10 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCA_DecisionFinal.cls:10 @ 26be0a2", "pendiente": 447 }
+      }
+    },
+    "CON-045": {
+      "comportamientos": {
+        "por-desglosar": { "legacy": "src/forms/frmDatosCDCASUB.cls:47 @ 26be0a2", "pendiente": 447 }
+      }
+    },
+    "CON-046": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_Generales.cls:45 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_Generales.cls:27 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-047": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_Propuesta.cls:6 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_Propuesta.cls:6 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-048": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_Impacto.cls:6 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_Impacto.cls:6 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-049": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_AprobacionSuministrador.cls:17 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_AprobacionSuministrador.cls:17 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-050": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_DictamenRAC.cls:7 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_DictamenRAC.cls:7 @ 26be0a2", "pendiente": 446 }
+      }
+    },
+    "CON-051": {
+      "comportamientos": {
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_DecisionFinal.cls:7 @ 26be0a2", "pendiente": 445 },
+        "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_DecisionFinal.cls:7 @ 26be0a2", "pendiente": 447 }
+      }
+    }
+  }
+}

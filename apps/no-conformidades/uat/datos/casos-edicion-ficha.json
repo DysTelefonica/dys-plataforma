@@ -92,7 +92,7 @@
     "area": "Control de eficacia",
     "audiencia": "usuario",
     "titulo": "No conforme y quitar el resultado",
-    "criterio": "DADA una pendiente de su control, CUANDO el resultado no es conforme, ENTONCES pregunta si se planifica una acción y abre su ventana; CUANDO se quita el resultado, ENTONCES lo pregunta y conserva la previsión.",
+    "criterio": "DADA una pendiente de su control, CUANDO el resultado no es conforme, ENTONCES pregunta si se planifica una acción y abre su ventana; CUANDO se quita el resultado, o se vacía la previsión y se graba, ENTONCES lo pregunta y conserva la previsión; sin resultado, vaciarla dice que no hay nada que guardar y que se conserva.",
     "ref": "src/web/EdicionEficacia.tsx"
   },
   {
@@ -124,7 +124,7 @@
     "area": "Documentos",
     "audiencia": "usuario",
     "titulo": "La única evidencia de una tarea terminada",
-    "criterio": "DADA una tarea terminada con un solo documento, CUANDO se intenta eliminar, ENTONCES el servidor lo impide y se lee por qué; con otro añadido a la tarea, sí se puede; y el título del que queda se puede cambiar.",
+    "criterio": "DADA una tarea terminada con un solo documento, CUANDO se intenta eliminar, ENTONCES el servidor lo impide y se lee por qué; con otro añadido a la tarea, sí se puede; y el título del que queda se puede cambiar; otro de la no conformidad no puede llamarse igual, y se lee en qué tarea está.",
     "ref": "src/web/EdicionDocumentos.tsx"
   },
   {

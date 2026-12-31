@@ -97,6 +97,13 @@ it("permite INSERT (secuencia identidad), UPDATE y DELETE en tb0adjuntos", async
   expect(idInsertado).toBeGreaterThan(0);
 });
 
+it("permite bloquear adjuntos y relaciones para borrar un registro", async () => {
+  await expect(
+    como(`LOCK TABLE seguridad_legacy.tb0adjuntos, seguridad_legacy.tb0registrosrelacionados
+      IN SHARE ROW EXCLUSIVE MODE`),
+  ).resolves.toBeDefined();
+});
+
 it("permite INSERT (secuencia identidad) y DELETE en tb0registrosrelacionados", async () => {
   const idInsertado = await bd.db.transaction().execute(async (trx) => {
     await sql.raw(`SET LOCAL ROLE ${ROL}`).execute(trx);
