@@ -57,6 +57,16 @@ it("si una migración falla, sale con 1 y no escribe la dirección de la base", 
   expect(stdout + stderr).not.toContain(bd.url);
 });
 
+it.each([
+  ["una dirección mal formada", "postgres://prueba:clave-inventada@127.0.0.1:puerto/x"],
+  ["un servidor que no responde", "postgres://prueba:clave-inventada@127.0.0.1:1/x"],
+])("con %s sale con 1 y no escribe la clave", (_caso, url) => {
+  const { status, stdout, stderr } = ejecutar({ ...bd, url }, "migrate.ts");
+  expect(status).toBe(1);
+  expect(stdout + stderr).toContain("Database migration failed");
+  expect(stdout + stderr).not.toContain("clave-inventada");
+});
+
 it("condor.auditoria admite inserciones y rechaza UPDATE, DELETE y TRUNCATE", async () => {
   expect(migrar().status).toBe(0);
   await sql`

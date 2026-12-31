@@ -3,7 +3,7 @@ import { Kysely, PostgresDialect } from "kysely";
 import pg from "pg";
 
 /** Pool-backed Kysely client that logs idle connection errors instead of crashing the process. */
-export function createDb<T = unknown>(databaseUrl: string, logger: StructuredLogger): Kysely<T> {
+export function createDb(databaseUrl: string, logger: StructuredLogger): Kysely<unknown> {
   const pool = new pg.Pool({ connectionString: databaseUrl });
   pool.on("error", (err) => {
     // 57P01: server closed an idle connection during shutdown; not an application error.
@@ -13,5 +13,5 @@ export function createDb<T = unknown>(databaseUrl: string, logger: StructuredLog
       dependency: { type: "database", target: "postgresql", operation: "pool" },
     });
   });
-  return new Kysely<T>({ dialect: new PostgresDialect({ pool }) });
+  return new Kysely<unknown>({ dialect: new PostgresDialect({ pool }) });
 }
