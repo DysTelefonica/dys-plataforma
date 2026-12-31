@@ -252,18 +252,26 @@ export function registrarInalcanzables(
   almacen?: PuertoAlmacenAnexos,
   ahora: () => Date = () => new Date(),
 ): void {
+  /** The check of the home page that is running: whoever asks meanwhile gets the same one. */
+  let recuentoEnCurso: ReturnType<typeof comprobarAnexosInalcanzables> | undefined;
+  const contar: typeof comprobarAnexosInalcanzables = (...argumentos) => {
+    recuentoEnCurso ??= comprobarAnexosInalcanzables(...argumentos).finally(() => {
+      recuentoEnCurso = undefined;
+    });
+    return recuentoEnCurso;
+  };
+
   /** Checks every attachment; when it cannot be known, it answers why and returns nothing. */
   const comprobar = async (
     request: FastifyRequest,
     reply: FastifyReply,
+    mirar = comprobarAnexosInalcanzables,
   ): Promise<RespuestaInalcanzables | undefined> => {
     if (!db) {
       reply.code(503).send({ error: SIN_BD });
       return;
     }
-    const resultado = almacen
-      ? await comprobarAnexosInalcanzables(db, almacen, ahora)
-      : { estado: 503 as const };
+    const resultado = almacen ? await mirar(db, almacen, ahora) : { estado: 503 as const };
     if (resultado.estado === 200) return resultado.datos;
     if (resultado.estado === 503) {
       reply.code(503).send({ error: SIN_ALMACEN });
@@ -278,7 +286,7 @@ export function registrarInalcanzables(
 
   // SEG-003: Only the counts, for the home page, which asks for them apart on opening.
   app.get("/api/anexos-inalcanzables/recuento", async (request, reply) => {
-    const datos = await comprobar(request, reply);
+    const datos = await comprobar(request, reply, contar);
     if (!datos) return reply;
     const { totalRevisados, totalAccesibles, totalInalcanzables } = datos;
     return { totalRevisados, totalAccesibles, totalInalcanzables };

@@ -213,6 +213,36 @@ describe("related records overview and unreachable attachments over PostgreSQL",
       ]);
     }
 
+    // Several people opening the home page at once share one check; the next one is new.
+    let miradas = 0;
+    let espera: Promise<unknown> | undefined;
+    const real = adaptadorAnexosFs(dirAnexos);
+    const contada = await buildApp(loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }), {
+      logger,
+      db: createDb<Database>(bd.url, logger),
+      almacen: {
+        ...real,
+        existe: async (clave) => {
+          miradas += 1;
+          await espera;
+          return real.existe(clave);
+        },
+      },
+    });
+    try {
+      const pedir = () => contada.inject({ url, headers: viendo });
+      expect((await pedir()).json()).toMatchObject({ totalInalcanzables: 1 });
+      const deUna = miradas;
+      expect(deUna).toBeGreaterThan(0);
+      // Slow enough for the three to arrive while the first one is still looking.
+      espera = new Promise((sigue) => setTimeout(sigue, 500));
+      const juntas = await Promise.all([pedir(), pedir(), pedir()]);
+      expect(juntas.map((r) => r.json().totalInalcanzables)).toEqual([1, 1, 1]);
+      expect(miradas).toBe(2 * deUna);
+    } finally {
+      await contada.close();
+    }
+
     await writeFile(join(dirAnexos, "21_00004.pdf"), Buffer.from("ok4", "utf8"));
     const ninguno = await app.inject({ url, headers: viendo });
     expect(ninguno.json()).toMatchObject({ totalInalcanzables: 0 });

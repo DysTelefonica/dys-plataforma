@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { AdjuntoFicha } from "../../shared/ficha";
 import type { Me } from "../../shared/me";
-import { ErrorApi, eliminarAdjunto } from "../api";
+import { CLAVE_RECUENTO_INALCANZABLES, ErrorApi, eliminarAdjunto } from "../api";
 import { FondoModal } from "../FondoModal";
 import { Icon } from "../Icon";
 
@@ -41,6 +41,7 @@ export function ModalEliminarAdjunto({
         queryClient.invalidateQueries({ queryKey: ["registros"] }),
         queryClient.invalidateQueries({ queryKey: ["relaciones"] }),
         queryClient.invalidateQueries({ queryKey: ["relaciones-detalle"] }),
+        queryClient.invalidateQueries({ queryKey: CLAVE_RECUENTO_INALCANZABLES }),
       ]);
       onCerrar();
       onExito("Documento adjunto eliminado correctamente.");

@@ -4,7 +4,7 @@ import { useNavigate } from "react-router";
 import { CODIGO_CONFLICTO_DEPENDENCIAS, type RecuentosBaja } from "../../shared/escritura";
 import type { FichaRegistro } from "../../shared/ficha";
 import type { Me } from "../../shared/me";
-import { ErrorApi, eliminarRegistro } from "../api";
+import { CLAVE_RECUENTO_INALCANZABLES, ErrorApi, eliminarRegistro } from "../api";
 import { FondoModal } from "../FondoModal";
 import { Icon } from "../Icon";
 
@@ -62,6 +62,7 @@ export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
         queryClient.invalidateQueries({ queryKey: ["registros"] }),
         queryClient.invalidateQueries({ queryKey: ["relaciones"] }),
         queryClient.invalidateQueries({ queryKey: ["relaciones-detalle"] }),
+        queryClient.invalidateQueries({ queryKey: CLAVE_RECUENTO_INALCANZABLES }),
       ]);
       onCerrar();
       navigate(`/buscador?tipo=${ficha.idTipo}`, {

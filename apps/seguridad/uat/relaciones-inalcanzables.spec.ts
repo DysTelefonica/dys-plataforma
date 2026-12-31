@@ -331,12 +331,14 @@ testConBase(titulo("RL06"), async ({ page: p, abrir, servidorConBase }) => {
   const base = new pg.Client({ connectionString: servidorConBase.databaseUrl });
   await base.connect();
   let peticiones = 0;
+  let caido = false;
   let soltar = () => {};
   const retenida = new Promise<void>((sigue) => {
     soltar = sigue;
   });
   await p.route("**/api/anexos-inalcanzables/recuento", async (ruta) => {
     peticiones += 1;
+    if (caido) return ruta.fulfill({ status: 503, json: { error: "Fallo de prueba." } });
     await retenida;
     await ruta.continue();
   });
@@ -370,14 +372,33 @@ testConBase(titulo("RL06"), async ({ page: p, abrir, servidorConBase }) => {
     await ir("Inicio");
     await expect(nombre).toHaveText("Anexos inalcanzables (2)");
     expect(peticiones).toBe(1);
-    await base.query(
-      "DELETE FROM seguridad_legacy.tb0adjuntos WHERE nombreadjunto = '13_99999.pdf'",
-    );
-    await ir("Ayuda");
-    await p.clock.fastForward("11:00");
+
+    // It is asked again after removing one here, and the focus is not lost with the button that opened the dialog.
+    await p.goto(`${url}/seguridad/registros/13/1`);
+    await ir("Inicio");
+    await expect(nombre).toHaveText("Anexos inalcanzables (2)");
+    expect(peticiones).toBe(2);
+    await p.goBack();
+    await p.getByRole("button", { name: "Quitar adjunto prueba-rl06.pdf" }).click();
+    await p.getByRole("button", { name: "Eliminar adjunto", exact: true }).click();
+    await expect(p.getByText("Documento adjunto eliminado correctamente.")).toBeVisible();
+    await expect(p.getByRole("main")).toBeFocused();
     await ir("Inicio");
     await expect(nombre).toHaveText("Anexos inalcanzables (1)");
-    expect(peticiones).toBe(2);
+    expect(peticiones).toBe(3);
+
+    // When it cannot be known it says so, and only until the next time.
+    await ir("Ayuda");
+    await p.clock.fastForward("11:00");
+    caido = true;
+    await ir("Inicio");
+    await expect(tarjeta).toContainText("No se ha podido comprobar cuántos hay.");
+    await expect(nombre).toHaveText("Anexos inalcanzables");
+    await ir("Ayuda");
+    caido = false;
+    await ir("Inicio");
+    await expect(nombre).toHaveText("Anexos inalcanzables (1)");
+    expect(peticiones).toBe(5);
 
     // Viewing as another person there is a number, but nothing to create.
     await expect(p.getByRole("button", { name: "Nuevo registro", exact: true })).toBeVisible();

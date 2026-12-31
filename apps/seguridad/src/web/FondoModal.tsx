@@ -39,8 +39,10 @@ export function FondoModal(props: HTMLAttributes<HTMLDivElement>) {
       document.removeEventListener("keydown", alTabular);
       // An open question inside would keep the focus from leaving.
       fondo.querySelector<HTMLDialogElement>("dialog:modal")?.close();
-      if (anterior instanceof HTMLElement && anterior.isConnected)
-        anterior.focus({ preventScroll: true });
+      // What opened it may be gone, as the button of what has just been removed: then, the content of the page.
+      const sigue = anterior !== document.body && anterior?.isConnected;
+      const vuelta = sigue ? anterior : document.getElementById("main");
+      if (vuelta instanceof HTMLElement) vuelta.focus({ preventScroll: true });
     };
   }, []);
 

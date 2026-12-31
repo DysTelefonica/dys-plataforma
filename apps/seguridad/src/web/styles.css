@@ -119,7 +119,8 @@ a.btn {
 .aviso-pruebas {
   position: sticky;
   top: var(--bh, 0px);
-  z-index: 50;
+  /* Under the menus of the header, which open over it. */
+  z-index: 40;
   padding: 4px 18px;
   border-bottom: 1px solid var(--blu-b);
   background: var(--blu-t);
@@ -127,7 +128,11 @@ a.btn {
   text-align: center;
 }
 .aviso-pruebas ~ .shell :is(.ficha-lateral, .vista-rapida) {
-  top: 46px;
+  top: calc(var(--bh, 0px) + 46px);
+}
+/* It only has the focus when what had it is gone. */
+main:focus {
+  outline: none;
 }
 .me,
 .me-datos {

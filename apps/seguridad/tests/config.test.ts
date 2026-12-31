@@ -48,6 +48,7 @@ it("ANEXOS_FS_RAIZ is optional, trimmed, and undefined when blank", () => {
 describe("ENTORNO_PRUEBAS", () => {
   it.each([
     [undefined, false],
+    ["", false],
     ["0", false],
     ["1", true],
   ])("con %j, entornoPruebas es %j", (ENTORNO_PRUEBAS, esperado) => {

@@ -42,7 +42,11 @@ const envSchema = z
       .optional()
       .transform((value) => value?.trim() || undefined),
     /** `1` where the data are not real: every page says so. */
-    ENTORNO_PRUEBAS: z.enum(["0", "1"]).default("0"),
+    ENTORNO_PRUEBAS: z
+      .string()
+      .default("")
+      .transform((value) => value.trim() || "0")
+      .pipe(z.enum(["0", "1"])),
   })
   .superRefine((env, ctx) => {
     if (!env.LANZADERA_JWKS && env.NODE_ENV !== "development" && env.NODE_ENV !== "test") {

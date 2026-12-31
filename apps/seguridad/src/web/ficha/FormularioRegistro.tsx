@@ -171,7 +171,7 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
   const elegido = idTipo === undefined ? undefined : obtenerTipo(idTipo);
   // Until a type is chosen, the common fields work as in any other; nothing specific to it is shown.
   const tipo: DefinicionTipo = elegido ?? primerTipo;
-  const tieneListas = useMemo(() => elegido?.campos.some(ofreceValoresUsados), [elegido]);
+  const tieneListas = useMemo(() => elegido?.campos.some(ofreceValoresUsados) ?? false, [elegido]);
   const modoActuar = me.suplantacion?.modo === "actuar";
 
   const opcionesQuery = useQuery({

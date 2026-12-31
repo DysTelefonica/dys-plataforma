@@ -1208,11 +1208,14 @@ testConBase(titulo("ES11"), async ({ page: p, abrir }) => {
   await expect(fondo).toHaveCount(0);
   await expect(boton("Catálogo de tipos")).toBeFocused();
 
-  // From Inicio no type comes chosen.
+  // From Inicio no type comes chosen, and nothing of any type is asked for.
+  const opciones: string[] = [];
+  p.on("request", (r) => r.url().endsWith("/opciones") && opciones.push(r.url()));
   await p.goto(`${url}/seguridad/`);
   await boton("Nuevo registro").click();
   await expect(modal.getByLabel("Tipo de registro").locator("option:checked")).toHaveText(
     "Seleccione un tipo",
   );
+  expect(opciones).toEqual([]);
   await captura(p, "ES11");
 });

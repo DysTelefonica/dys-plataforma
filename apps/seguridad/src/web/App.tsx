@@ -51,7 +51,7 @@ export function App() {
         )}
         <div className="shell">
           <Menu me={me} />
-          <main id="main">
+          <main id="main" tabIndex={-1}>
             {caducada && <SesionCaducada />}
             <LimiteError resetKey={pathname}>
               <Suspense fallback={<p role="status">Cargando pantalla…</p>}>

@@ -7,8 +7,6 @@ import { ModalRegistro } from "./ficha/ModalRegistro";
 import { Icon } from "./Icon";
 import { CONSULTA_SEGURIDAD, type Entrada, RUTA_INALCANZABLES } from "./secciones";
 
-const DIEZ_MINUTOS = 10 * 60_000;
-
 /** `recuento`: how many there are; `null` if it cannot be known, and nothing while it is not known yet. */
 function Tarjeta({ entrada, recuento }: { entrada: Entrada; recuento?: number | null }) {
   return (
@@ -35,10 +33,9 @@ export function Inicio({ me }: { me: Me }) {
   const recuento = useQuery({
     queryKey: CLAVE_RECUENTO_INALCANZABLES,
     queryFn: fetchRecuentoInalcanzables,
-    staleTime: DIEZ_MINUTOS,
-    gcTime: DIEZ_MINUTOS,
   });
-  const inalcanzables = recuento.isFetching ? undefined : recuento.data;
+  let inalcanzables: number | null | undefined;
+  if (!recuento.isFetching) inalcanzables = recuento.isError ? null : recuento.data;
 
   return (
     <>

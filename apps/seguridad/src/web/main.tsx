@@ -7,6 +7,7 @@ import { RouterProvider } from "react-router/dom";
 import "@dys/ui/variables.css";
 import "@dys/ui/comun.css";
 import { App } from "./App";
+import { CLAVE_RECUENTO_INALCANZABLES } from "./api";
 import "./styles.css";
 
 iniciarTema();
@@ -21,6 +22,11 @@ const cliente = new QueryClient({
     // Without connection a save fails and says so, instead of waiting in silence.
     mutations: { networkMode: "always" },
   },
+});
+// Checking the whole storage is slow: its count is kept ten minutes, whichever page brings it.
+cliente.setQueryDefaults(CLAVE_RECUENTO_INALCANZABLES, {
+  staleTime: 10 * 60_000,
+  gcTime: 10 * 60_000,
 });
 
 const enrutador = createBrowserRouter([{ path: "*", element: <App /> }], {

@@ -140,6 +140,21 @@ testConBase(titulo("MA07"), async ({ page: p, abrir }) => {
   await p.goto(`${normal.url}/seguridad/registros/13/1`);
   await expect(p.locator(".ficha-lateral")).toBeVisible();
   await captura(p, "MA07", "-claro");
+  // The menus of the header open over the strip.
+  for (const [boton, panel] of [
+    [/^Cambiar de aplicación/, ".apps-panel"],
+    ["Notificaciones", ".avisos-panel"],
+  ] as const) {
+    await p.getByRole("button", { name: boton }).click();
+    const abierto = p.locator(panel);
+    await expect(abierto).toBeVisible();
+    const tapado = await abierto.evaluate((e) => {
+      const { left, top, width } = e.getBoundingClientRect();
+      return !e.contains(document.elementFromPoint(left + width / 2, top + 12));
+    });
+    expect(tapado, panel).toBe(false);
+    await p.keyboard.press("Escape");
+  }
 
   // Both strips at once, one under the other, also after scrolling.
   await p.goto(`${viendo.url}/seguridad/registros/13/1`);
@@ -159,7 +174,12 @@ testConBase(titulo("MA07"), async ({ page: p, abrir }) => {
     await p.evaluate(() => window.scrollTo(0, 400));
     await expect(aviso).toBeInViewport({ ratio: 1 });
     const [arriba, abajo] = [await franja.boundingBox(), await aviso.boundingBox()];
+    const finFranjas = (abajo?.y ?? 0) + (abajo?.height ?? 0);
     expect(abajo?.y).toBeGreaterThanOrEqual((arriba?.y ?? 0) + (arriba?.height ?? 0));
+    if (width > 1000)
+      expect((await p.locator(".ficha-lateral").boundingBox())?.y).toBeGreaterThanOrEqual(
+        finFranjas,
+      );
     expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
 });

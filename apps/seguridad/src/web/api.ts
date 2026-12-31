@@ -320,12 +320,10 @@ export const comprobarAnexosInalcanzables = async (): Promise<RespuestaInalcanza
   );
 
 export const CLAVE_RECUENTO_INALCANZABLES = ["anexos-inalcanzables-recuento"];
-/** How many attachments are unreachable, or `null` if it cannot be known. */
-export const fetchRecuentoInalcanzables = (): Promise<number | null> =>
-  pedir("/api/anexos-inalcanzables/recuento", recuentoInalcanzablesSchema).then(
-    (recuento) => recuento.totalInalcanzables,
-    () => null,
-  );
+/** How many attachments are unreachable. */
+export const fetchRecuentoInalcanzables = async (): Promise<number> =>
+  (await pedir("/api/anexos-inalcanzables/recuento", recuentoInalcanzablesSchema))
+    .totalInalcanzables;
 
 export const RUTA_EXPORTAR_INALCANZABLES = "/api/anexos-inalcanzables/exportar.xlsx";
 
