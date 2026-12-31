@@ -27,6 +27,7 @@ const como = (orden: string) =>
 it.each([
   "SELECT count(*) FROM seguridad_legacy.tb0tiporegistros",
   "SELECT count(*) FROM seguridad_legacy.tb0adjuntos",
+  "SELECT nextval('seguridad_legacy.tb0adjuntos_idadjunto_seq')",
   "SELECT count(*) FROM seguridad_legacy.tb0registrosrelacionados",
   "SELECT count(*) FROM seguridad_legacy.tb0herramientadocayuda",
   "SELECT count(*) FROM seguridad_legacy.tblog",
