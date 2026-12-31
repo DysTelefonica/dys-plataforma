@@ -27,7 +27,7 @@ export const ARTICULOS_APGEDYS: readonly ArticuloAyuda<RolApgedys>[] = [
     ],
     revisado: {
       "src/web/Inicio.tsx": "6c8f103dd143",
-      "src/web/Cabecera.tsx": "5393c4955dff",
+      "src/web/Cabecera.tsx": "0524b42575bf",
     },
   },
   {

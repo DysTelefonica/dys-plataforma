@@ -19,6 +19,7 @@ export const APLICACIONES_OBLIGATORIAS = [
 	"apgedys",
 	"expedientes",
 	"no-conformidades",
+	"servicios-comunes",
 ];
 
 /** Aplicaciones con carpeta uat/ propia. */
@@ -110,22 +111,19 @@ export function appsPendientesDeWorkflow(raiz = RAIZ, apps = appsConUat(raiz)) {
 	);
 }
 
+/** Descripción de la PR, o null si el evento no se puede leer: no es lo mismo que una descripción vacía. */
 function cuerpoDePullRequest() {
-	const ruta = process.env.GITHUB_EVENT_PATH;
-	if (
-		process.env.GITHUB_EVENT_NAME !== "pull_request" ||
-		!ruta ||
-		!existsSync(ruta)
-	)
-		return null;
 	try {
-		const evento = JSON.parse(readFileSync(ruta, "utf8"));
+		const evento = JSON.parse(
+			readFileSync(process.env.GITHUB_EVENT_PATH ?? "", "utf8"),
+		);
 		return evento.pull_request?.body ?? "";
 	} catch {
 		return null;
 	}
 }
 
+/** Ficheros que cambia la PR, o null si git no puede calcularlos: no es lo mismo que no cambiar nada. */
 function archivosCambiados(raiz = RAIZ) {
 	const base = process.env.GITHUB_BASE_REF;
 	if (!base) return [];
@@ -142,7 +140,7 @@ function archivosCambiados(raiz = RAIZ) {
 			.map((linea) => linea.trim())
 			.filter(Boolean);
 	} catch {
-		return [];
+		return null;
 	}
 }
 
@@ -159,14 +157,21 @@ export function codigoDeSalida(hallazgos, exigente) {
 export function evaluar({ raiz = RAIZ, entorno = process.env } = {}) {
 	const apps = appsConUat(raiz);
 	const hallazgos = hallazgosDeCobertura(raiz, apps);
-	const cuerpo = cuerpoDePullRequest();
-	if (cuerpo !== null) {
+	const esPr = process.env.GITHUB_EVENT_NAME === "pull_request";
+	const cuerpo = esPr ? cuerpoDePullRequest() : null;
+	if (esPr && cuerpo === null) {
 		hallazgos.push(
-			...hallazgosDeEvidencia({
-				cambiados: archivosCambiados(raiz),
-				cuerpo,
-				apps,
-			}),
+			"No se ha podido leer el evento de la PR (GITHUB_EVENT_PATH): sin su descripción no se sabe si enlaza la evidencia de UAT.",
+		);
+	}
+	if (cuerpo !== null) {
+		const cambiados = archivosCambiados(raiz);
+		hallazgos.push(
+			...(cambiados === null
+				? [
+						`No se ha podido calcular qué ficheros cambia la PR frente a origin/${process.env.GITHUB_BASE_REF}: sin esa lista no se sabe si necesita evidencia de UAT.`,
+					]
+				: hallazgosDeEvidencia({ cambiados, cuerpo, apps })),
 		);
 	}
 	return {
