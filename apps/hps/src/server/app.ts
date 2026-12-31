@@ -19,6 +19,7 @@ import { registrarControlSuplantacion } from "./control-suplantacion.js";
 import type { Database } from "./db.js";
 import { exportarResultadoXlsx } from "./exportar.js";
 import { crearResolverIdentidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
+import { consultaPersonal } from "./personal.js";
 
 const RUTA_SALUD = "/api/healthz";
 const SIN_ACCESO = "No tiene acceso a HPS. Pídalo a quien administra la Lanzadera.";
@@ -168,6 +169,14 @@ export async function buildApp(
         const paramsLimpios: Record<string, string | undefined> = { ...query };
         const resultado = await ejecutarConsulta(db, params.preset, paramsLimpios);
         return exportarResultadoXlsx(reply, params.preset, resultado);
+      },
+    );
+
+    app.get<{ Querystring: Record<string, string> }>(
+      "/api/personal",
+      async ({ identidad, query }) => {
+        if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
+        return { filas: await consultaPersonal(db, { ...query }) };
       },
     );
   }
