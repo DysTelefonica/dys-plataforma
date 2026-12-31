@@ -27,6 +27,7 @@ const CICLO_DOS = 9408; // empresas: A bajo B y B bajo A
 const CICLO_TRES = 9409; // empresas: A bajo B, B bajo C y C bajo A
 const REPETIDA = 9410; // empresas: A dos veces en la raíz y B dos veces bajo la primera A
 const AM_PROPIO = 9411;
+const SIN_PADRE = 9412; // un basado que no cuelga de nadie
 const CASOS: [string, number][] = [
   ["lote que es su propio padre", LOTE_PROPIO],
   ["basado que es su propio padre", BASADO_PROPIO],
@@ -38,7 +39,7 @@ const CASOS: [string, number][] = [
   ["empresa repetida en su nivel", REPETIDA],
   ["acuerdo marco que es su propio padre", AM_PROPIO],
 ];
-const IDS = [AM, LOTE, ...CASOS.map(([, id]) => id)];
+const IDS = [AM, LOTE, SIN_PADRE, ...CASOS.map(([, id]) => id)];
 const [A, B, C, D] = [9401, 9402, 9403, 9404];
 
 const LIMITE = { timeout: 10_000 };
@@ -106,6 +107,7 @@ beforeEach(async () => {
   await crear(AM, "am", null, "Acuerdo Marco");
   await crear(LOTE, "lote", AM, "Lote");
   await crear(AM_PROPIO, "am", AM_PROPIO, "Acuerdo Marco");
+  await crear(SIN_PADRE, "basado", null, DE_AM);
   await crear(LOTE_PROPIO, "lote", LOTE_PROPIO, "Lote");
   await crear(BASADO_PROPIO, "basado", BASADO_PROPIO, DE_LOTE);
   await crear(CRUZADO_LOTE, "lote", CRUZADO_BASADO, "Lote");
@@ -329,6 +331,7 @@ describe("corregir desde la web", LIMITE, () => {
     ["un acuerdo marco que es su propio padre", AM_PROPIO, "lote", AM, "Lote"],
     ["un lote que es su propio padre", LOTE_PROPIO, "lote-de-acuerdo-marco", AM, "Lote"],
     ["un basado que es su propio padre", BASADO_PROPIO, "basado", LOTE, DE_LOTE],
+    ["un basado sin padre", SIN_PADRE, "basado", LOTE, DE_LOTE],
     ["el tipo anterior, eligiendo el mismo padre", TIPO_ANTERIOR, "basado", LOTE, DE_LOTE],
   ])("cambiar de padre: %s", async (_n, id, tipo, padre, texto) => {
     await cambiar(id, tipo, padre);
