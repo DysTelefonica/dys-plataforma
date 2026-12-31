@@ -329,10 +329,14 @@ test(titulo("AE07"), async ({ page: p, abrirConBase }) => {
   await expect(campo(p, "Tipo")).toHaveAccessibleDescription("Si lo cambia, conserva su número.");
   await campo(p, "Tipo").selectOption({ label: "Observación" });
   await boton(p, "Grabar").click();
-  await expect(p.getByRole("alert")).toContainText(
-    "En esta auditoría ya hay otra de tipo «Observación» con el número 1, así que no se puede cambiar el tipo. No se ha guardado nada.",
-  );
+  const repetida = "Ya existe la observación 1 en esta auditoría. No se ha guardado nada.";
+  await expect(dialogo(p)).toContainText(`${repetida} Puede cambiar el tipo con el siguiente`);
+  await expect(boton(p, "No grabar")).toBeFocused();
   await captura(p, "AE07", "-a-numero-repetido");
+  await p.keyboard.press("Escape");
+  await expect(dialogo(p)).toHaveCount(0);
+  await expect(p.locator(":focus")).toHaveText(repetida);
+  await expect(campo(p, "Tipo")).toHaveValue("OB");
   await campo(p, "Tipo").selectOption({ label: "Oportunidad de mejora" });
   await boton(p, "Grabar").click();
   await expect(hecho(p)).toHaveText("Grabada: oportunidad de mejora 1 de 2017_Interna");
@@ -356,6 +360,27 @@ test(titulo("AE07"), async ({ page: p, abrirConBase }) => {
   await boton(p, "Guardar y perderlo").click();
   await expect(hecho(p)).toContainText("Queda cerrada en su fecha de apertura.");
   await expect(estado(p)).toHaveText("Cerrada");
+
+  // Se confirma otro número, con lo demás que se ha escrito. Mientras tanto, alguien toma el que se enseñaba.
+  const { id: tercera } = await nuevaNcDe(p, auditoria);
+  await p.goto(`${url}/nc/nc-auditoria/${tercera}/editar`);
+  await campo(p, "Tipo").selectOption({ label: "Observación" });
+  await campo(p, "Descripción").fill("Lo que no se pierde.");
+  await boton(p, "Grabar").click();
+  await expect(boton(p, "Grabar con el número 2")).toBeVisible();
+  await nuevaNcDe(p, auditoria, { tipo: "OB" });
+  await boton(p, "Grabar con el número 2").click();
+  await expect(dialogo(p)).toContainText("y el siguiente número libre ya no es el 2.");
+  await expect(boton(p, "No grabar")).toBeFocused();
+  await p.setViewportSize({ width: 390, height: 800 });
+  await sinDesplazamiento(p, 390);
+  await captura(p, "AE07", "-e-ofrece-otro-390");
+  await p.emulateMedia({ colorScheme: "dark" });
+  await captura(p, "AE07", "-f-ofrece-otro-oscuro");
+  await p.keyboard.press("Shift+Tab");
+  await p.keyboard.press("Enter");
+  await expect(hecho(p)).toHaveText("Grabada: observación 3 de 2017_Interna");
+  await expect(p.locator("main")).toContainText("Lo que no se pierde.");
 
   // La 1 de la semilla tiene documentos.
   await p.goto(`${url}/nc/nc-auditoria/1/editar`);
