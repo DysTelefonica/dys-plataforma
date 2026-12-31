@@ -73,6 +73,7 @@ it.each([
   "SELECT 1 FROM gestion_riesgos_legacy.tbcachecontrolcambiosmeta",
   "SELECT 1 FROM gestion_riesgos_legacy.tbcachecontrolcambiosrow",
   "SELECT 1 FROM gestion_riesgos_legacy.tbcachepublicabilidadedicion",
+  "SELECT 1 FROM gestion_riesgos_legacy.tbvaloresposiblesmitigacion",
   "INSERT INTO gestion_riesgos_legacy.tbriesgosnc (id) VALUES (1)",
   "INSERT INTO gestion_riesgos_legacy.tbbibliotecariesgos (codigo) VALUES ('R-PR-99')",
   "DELETE FROM gestion_riesgos_legacy.tbcambios WHERE idproyecto = -1",
