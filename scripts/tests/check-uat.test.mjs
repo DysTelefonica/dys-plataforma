@@ -122,6 +122,45 @@ test("si git no puede calcular los cambios de la PR, el guard lo dice y en exige
 	}
 });
 
+test("si no se puede leer el evento de una PR, el guard lo dice y en exigente falla; en push sigue igual", () => {
+	const carpeta = mkdtempSync(join(tmpdir(), "check-uat-"));
+	try {
+		const roto = join(carpeta, "roto.json");
+		writeFileSync(roto, "{");
+		const guard = (evento, ruta, modo) =>
+			spawnSync(
+				process.execPath,
+				[fileURLToPath(new URL("../check-uat.mjs", import.meta.url))],
+				{
+					encoding: "utf8",
+					env: {
+						...process.env,
+						GITHUB_EVENT_NAME: evento,
+						GITHUB_EVENT_PATH: ruta,
+						GITHUB_BASE_REF: "",
+						GITHUB_STEP_SUMMARY: "",
+						UAT_GUARD_MODO: modo,
+					},
+				},
+			);
+		const mensaje =
+			"No se ha podido leer el evento de la PR (GITHUB_EVENT_PATH): sin su descripción no se sabe si enlaza la evidencia de UAT.\n";
+		for (const ruta of ["", join(carpeta, "no-existe.json"), roto]) {
+			const exigente = guard("pull_request", ruta, "exigente");
+			assert.equal(exigente.stdout, `::error::${mensaje}`, ruta);
+			assert.equal(exigente.status, 1, ruta);
+			const ensayo = guard("pull_request", ruta, "ensayo");
+			assert.equal(ensayo.stdout, `::warning::${mensaje}`, ruta);
+			assert.equal(ensayo.status, 0, ruta);
+			const push = guard("push", ruta, "exigente");
+			assert.equal(push.stdout, "", ruta);
+			assert.equal(push.status, 0, ruta);
+		}
+	} finally {
+		rmSync(carpeta, { recursive: true, force: true });
+	}
+});
+
 test("el workflow lanzadera-uat cubre la UAT y todas sus acciones van fijadas por commit", () => {
 	const texto = readFileSync(
 		new URL("../../.github/workflows/lanzadera-uat.yml", import.meta.url),

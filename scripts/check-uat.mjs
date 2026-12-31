@@ -107,16 +107,12 @@ export function appsPendientesDeWorkflow(raiz = RAIZ, apps = appsConUat(raiz)) {
 	);
 }
 
+/** Descripción de la PR, o null si el evento no se puede leer: no es lo mismo que una descripción vacía. */
 function cuerpoDePullRequest() {
-	const ruta = process.env.GITHUB_EVENT_PATH;
-	if (
-		process.env.GITHUB_EVENT_NAME !== "pull_request" ||
-		!ruta ||
-		!existsSync(ruta)
-	)
-		return null;
 	try {
-		const evento = JSON.parse(readFileSync(ruta, "utf8"));
+		const evento = JSON.parse(
+			readFileSync(process.env.GITHUB_EVENT_PATH ?? "", "utf8"),
+		);
 		return evento.pull_request?.body ?? "";
 	} catch {
 		return null;
@@ -157,7 +153,13 @@ export function codigoDeSalida(hallazgos, exigente) {
 export function evaluar({ raiz = RAIZ, entorno = process.env } = {}) {
 	const apps = appsConUat(raiz);
 	const hallazgos = hallazgosDeCobertura(raiz, apps);
-	const cuerpo = cuerpoDePullRequest();
+	const esPr = process.env.GITHUB_EVENT_NAME === "pull_request";
+	const cuerpo = esPr ? cuerpoDePullRequest() : null;
+	if (esPr && cuerpo === null) {
+		hallazgos.push(
+			"No se ha podido leer el evento de la PR (GITHUB_EVENT_PATH): sin su descripción no se sabe si enlaza la evidencia de UAT.",
+		);
+	}
 	if (cuerpo !== null) {
 		const cambiados = archivosCambiados(raiz);
 		hallazgos.push(
