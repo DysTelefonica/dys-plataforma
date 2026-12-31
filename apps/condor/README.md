@@ -12,6 +12,8 @@ Con `DATABASE_URL`, el servidor acepta «Ver como» y «Actuar como» y anota en
 
 `GET /api/solicitudes/opciones` da a Administración y Calidad las opciones de los filtros, con número y nombre: `tipos`, `estados`, `responsablesTecnicos`, `responsablesCalidad` y `suministradores`. Al Técnico le responde 403: en el Access no tiene filtros avanzados.
 
+`GET /api/solicitudes/:id` da el resumen de una solicitud, en solo lectura. Como en el Access, cualquier perfil abre cualquiera, también el Técnico. Las fechas van sin zona horaria, como están guardadas. Si el número no es válido responde 400; si la solicitud no existe, 404; y sin `DATABASE_URL`, 503.
+
 ## Desarrollo y pruebas
 
 Desde la raíz del monorepo:

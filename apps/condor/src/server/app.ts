@@ -17,6 +17,7 @@ import type { Config } from "./config.js";
 import { registrarControlSuplantacion } from "./control-suplantacion.js";
 import type { Database } from "./db.js";
 import { crearResolverIdentidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
+import { registrarSolicitud } from "./solicitud.js";
 import { registrarSolicitudes } from "./solicitudes.js";
 
 const RUTA_SALUD = "/api/healthz";
@@ -146,6 +147,7 @@ export async function buildApp(
   });
 
   registrarSolicitudes(app, db);
+  registrarSolicitud(app, db);
 
   if (web) {
     await app.register(fastifyStatic, { root: web });

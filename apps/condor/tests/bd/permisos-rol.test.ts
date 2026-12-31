@@ -36,6 +36,9 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
   const filtro = "/api/solicitudes?suministrador=1";
   const filtrada = await app.inject({ url: filtro, headers: { [CABECERA_PASE]: pase } });
   expect([filtrada.statusCode, filtrada.json().total]).toEqual([200, 2]);
+  const resumen = "/api/solicitudes/1006";
+  const rechazada = await app.inject({ url: resumen, headers: { [CABECERA_PASE]: pase } });
+  expect([rechazada.statusCode, rechazada.json().rechazada]).toEqual([200, true]);
   const calidad = await firmarPase(claves, { EsUsuarioCalidad: true }, { sub: "900002" });
   const deCalidad = { [CABECERA_PASE]: calidad };
   const opciones = await app.inject({ url: "/api/solicitudes/opciones", headers: deCalidad });
@@ -84,17 +87,22 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     GROUP BY c.oid, p`.execute(db);
   expect(Object.fromEntries(rows.map((r) => [`${r.permiso} ${r.tabla}`, r.columnas]))).toEqual({
     "INSERT condor.auditoria": "actor_id correlacion metodo modo momento ruta sujeto_id",
+    "SELECT condor_legacy.tbcancelaciones":
+      "fechacancelacion fecharehabilitacion idcancelacion idsolicitud motivo usuariocancelacion",
     "SELECT condor_legacy.tbestados": "idestado nombreestado orden",
+    "SELECT condor_legacy.tbrechazos": "esactivo idsolicitud",
     "SELECT condor_legacy.tbsolicitudes":
-      "codigosolicitud fechacreacion idestadointerno idexpediente idsolicitud tiposolicitud",
+      "codigosolicitud fechacreacion idestadointerno idexpediente idncasociada idsolicitud revisioncalidadestado tiposolicitud usuariocreacion",
     "SELECT expedientes_legacy.tbexpedientes":
       "codexp idexpediente idresponsablecalidad nemotecnico pecal",
     "SELECT expedientes_legacy.tbexpedientesresponsables": "esjefeproyecto idexpediente idusuario",
-    "SELECT expedientes_legacy.tbexpedientessuministradores": "idexpediente idsuministrador",
+    "SELECT expedientes_legacy.tbexpedientessuministradores":
+      "contratistaprincipal idexpediente idexpedientesuministrador idsuministrador subcontratista",
     "SELECT expedientes_legacy.tbsuministradores": "idsuministrador nemotecnico nombre",
     "SELECT lanzadera_legacy.tbusuariosaplicaciones": "correousuario fechabaja id nombre",
     "SELECT lanzadera_legacy.tbusuariosaplicacionespermisos":
       "correousuario esusuariocalidad idaplicacion",
+    "SELECT noconformidades_legacy.tbnoconformidades": "codigonoconformidad idnoconformidad",
   });
   const otros = await sql`SELECT has_table_privilege('condor.auditoria', 'TRIGGER') AS disparador,
     has_any_column_privilege('condor.auditoria', 'REFERENCES') AS referencias,

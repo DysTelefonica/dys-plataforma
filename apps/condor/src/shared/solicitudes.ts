@@ -14,7 +14,7 @@ const casilla = z
   .transform((v) => v === "true");
 
 /** Positive `integer` id of the legacy tables, digits only. */
-const numero = z
+export const numero = z
   .string()
   .regex(/^[1-9]\d*$/)
   .transform(Number)

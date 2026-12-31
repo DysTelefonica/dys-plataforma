@@ -13,7 +13,7 @@ import {
 import type { Database } from "./db.js";
 import type { Identidad } from "./identidad.js";
 
-const SIN_BD = "Ahora no se pueden consultar las solicitudes porque no hay base de datos.";
+export const SIN_BD = "Ahora no se pueden consultar las solicitudes porque no hay base de datos.";
 const SIN_FILTROS = "Los filtros avanzados no están disponibles para el perfil Técnico.";
 
 /** `tbestados` ids (`modEnumeradores.bas` at 26be0a2). */
@@ -78,6 +78,16 @@ function condiciones(consulta: ConsultaSolicitudes, identidad: Identidad): Condi
   return lista;
 }
 
+/** Project manager of the expediente `e`; with several, the one with the lowest user id. */
+export const RESPONSABLE_TECNICO = sql`(SELECT u.nombre
+  FROM expedientes_legacy.tbexpedientesresponsables r
+  JOIN lanzadera_legacy.tbusuariosaplicaciones u ON u.id = r.idusuario
+  WHERE r.idexpediente = e.idexpediente AND lower(r.esjefeproyecto) = 'sí'
+  ORDER BY u.id LIMIT 1)`;
+/** Quality manager of the expediente `e`. */
+export const RESPONSABLE_CALIDAD = sql`(SELECT u.nombre
+  FROM lanzadera_legacy.tbusuariosaplicaciones u WHERE u.id = e.idresponsablecalidad)`;
+
 async function listar(
   db: Kysely<Database>,
   consulta: ConsultaSolicitudes,
@@ -93,12 +103,8 @@ async function listar(
     sql<Omit<FilaSolicitud, "tipoNombre">>`SELECT s.idsolicitud AS id,
         s.idexpediente AS "idExpediente", est.nombreestado AS estado, s.tiposolicitud AS tipo,
         s.codigosolicitud AS codigo, e.nemotecnico,
-        (SELECT u.nombre FROM expedientes_legacy.tbexpedientesresponsables r
-          JOIN lanzadera_legacy.tbusuariosaplicaciones u ON u.id = r.idusuario
-          WHERE r.idexpediente = e.idexpediente AND lower(r.esjefeproyecto) = 'sí'
-          ORDER BY u.id LIMIT 1) AS "responsableTecnico",
-        (SELECT u.nombre FROM lanzadera_legacy.tbusuariosaplicaciones u
-          WHERE u.id = e.idresponsablecalidad) AS "responsableCalidad"
+        ${RESPONSABLE_TECNICO} AS "responsableTecnico",
+        ${RESPONSABLE_CALIDAD} AS "responsableCalidad"
       ${desde}
       ORDER BY s.fechacreacion DESC, s.idsolicitud DESC
       LIMIT ${consulta.porPagina} OFFSET ${(consulta.pagina - 1) * consulta.porPagina}`.execute(db),
