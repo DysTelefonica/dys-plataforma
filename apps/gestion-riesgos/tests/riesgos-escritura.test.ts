@@ -34,7 +34,7 @@ describe("esquemas Zod compartidos de escritura de riesgos", () => {
       coste: "Medio",
       calidad: "Medio",
       vulnerabilidad: "Medio",
-      mitigacion: "Mitigar",
+      mitigacion: "Reducir",
       priorizacion: "",
     });
     expect(body.idRiesgoPrincipal).toBeNull();

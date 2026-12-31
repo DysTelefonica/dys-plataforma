@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { juridicasSchema } from "./buscador.js";
+import type { FichaRegistro } from "./ficha.js";
 import {
   type DefinicionTipo,
   MAX_LONGITUD_TEXTO_DEFECTO,
@@ -12,6 +13,9 @@ export const CABECERA_CONFIRMAR_ACTUAR = "X-Confirmar-Actuar";
 
 /** Machine-readable code returned with `409 Conflict` when deleting a record with dependencies. */
 export const CODIGO_CONFLICTO_DEPENDENCIAS = "registro_con_dependencias";
+
+/** What the edit answers when nothing changes: nothing is written, as in the legacy application. */
+export const SIN_CAMBIOS = "Ningún cambio que registrar.";
 
 const PATRON_FECHA_ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -29,12 +33,19 @@ export function esFechaCalendarioValida(valor: string): boolean {
   );
 }
 
-/** Shared payload schema for `POST /api/registros/:idTipo` and `PUT /api/registros/:idTipo/:id`. */
+const conSaltosSimples = (texto: string) => texto.replace(/\r\n/g, "\n");
+/** Texts are stored as typed, with the line breaks the legacy application needs; blank ones, as NULL. */
+const aGuardar = (texto: string): string | null =>
+  texto.trim() === "" ? null : conSaltosSimples(texto).replace(/\n/g, "\r\n");
+
+/** The length that counts against the limit of the column. */
+export const longitudAlGuardar = (texto: string) => (aGuardar(texto) ?? "").length;
+
+/** Shared payload schema for `POST /api/registros/:idTipo`, also the shape of the edit form. */
 export const cuerpoEscrituraRegistroSchema = z.object({
   asunto: z
     .string({ error: "El asunto es obligatorio." })
-    .trim()
-    .min(1, "El asunto es obligatorio.")
+    .refine((v) => v.trim() !== "", "El asunto es obligatorio.")
     .max(
       MAX_LONGITUD_TEXTO_DEFECTO,
       `El asunto no puede superar los ${MAX_LONGITUD_TEXTO_DEFECTO} caracteres.`,
@@ -53,11 +64,7 @@ export const cuerpoEscrituraRegistroSchema = z.object({
     .string()
     .nullable()
     .optional()
-    .transform((v) => {
-      if (v === undefined || v === null) return null;
-      const limpia = v.trim();
-      return limpia === "" ? null : limpia;
-    }),
+    .transform((v) => aGuardar(v ?? "")),
   camposEspecificos: z.record(z.string(), z.string().nullable().optional()).optional().default({}),
 });
 
@@ -118,17 +125,19 @@ export function validarCuerpoParaTipo(
   const camposNormalizados: Record<string, string | null> = {};
   for (const campo of tipo.campos) {
     const crudo = base.camposEspecificos[campo.columna];
-    const texto = typeof crudo === "string" ? crudo.trim() : "";
-    if (texto === "") {
+    const escrito = typeof crudo === "string" ? crudo : "";
+    // The filters look for the values of a list without outer blanks.
+    const texto = aGuardar(campo.tipo === "lista" ? escrito.trim() : escrito);
+    if (texto === null) {
       camposNormalizados[campo.columna] = null;
       continue;
     }
     if (campo.tipo === "fecha") {
-      if (!esFechaCalendarioValida(texto)) {
+      if (!esFechaCalendarioValida(texto.trim())) {
         erroresCampo[`camposEspecificos.${campo.columna}`] =
           `${campo.etiqueta} debe tener un formato de fecha válido (AAAA-MM-DD).`;
       } else {
-        camposNormalizados[campo.columna] = texto;
+        camposNormalizados[campo.columna] = texto.trim();
       }
       continue;
     }
@@ -154,6 +163,101 @@ export function validarCuerpoParaTipo(
       juridicas: base.juridicas,
       notas: base.notas,
       camposEspecificos: camposNormalizados,
+    },
+  };
+}
+
+/** Payload of `PUT /api/registros/:idTipo/:id`: only what changes; a missing field stays as it is. */
+export const cuerpoEdicionRegistroSchema = z
+  .strictObject({
+    asunto: z.string(),
+    fecha: z.string().nullable(),
+    juridicas: juridicasSchema.partial(),
+    notas: z.string().nullable(),
+    camposEspecificos: z.record(z.string(), z.string().nullable()),
+  })
+  .partial();
+export type CuerpoEdicionRegistro = z.infer<typeof cuerpoEdicionRegistroSchema>;
+
+/** What the edit form shows of a record. */
+export type RegistroEditable = Pick<FichaRegistro, "asunto" | "fecha" | "juridicas" | "notas"> & {
+  camposEspecificos: Pick<FichaRegistro["camposEspecificos"][number], "columna" | "valor">[];
+};
+
+/** Also blanks where there is nothing. */
+const igual = (nuevo: string | null | undefined, actual: string | null | undefined) =>
+  conSaltosSimples(nuevo ?? "") === conSaltosSimples(actual ?? "") ||
+  (!actual && aGuardar(nuevo ?? "") === null);
+
+/** The fields of `edicion` that differ from `actual`. */
+function cambiosRespectoA(
+  actual: RegistroEditable,
+  edicion: CuerpoEdicionRegistro,
+): CuerpoEdicionRegistro {
+  const cambios: CuerpoEdicionRegistro = {};
+  if (edicion.asunto !== undefined && !igual(edicion.asunto, actual.asunto)) {
+    cambios.asunto = edicion.asunto;
+  }
+  if (edicion.fecha !== undefined && !igual(edicion.fecha?.trim(), actual.fecha)) {
+    cambios.fecha = edicion.fecha;
+  }
+  if (edicion.notas !== undefined && !igual(edicion.notas, actual.notas)) {
+    cambios.notas = edicion.notas;
+  }
+  const juridicas = Object.entries(edicion.juridicas ?? {}).filter(
+    ([clave, valor]) => valor !== actual.juridicas[clave as keyof typeof actual.juridicas],
+  );
+  if (juridicas.length > 0) cambios.juridicas = Object.fromEntries(juridicas);
+  const valores = new Map(actual.camposEspecificos.map((c) => [c.columna, c.valor]));
+  const campos = Object.entries(edicion.camposEspecificos ?? {}).filter(
+    ([columna, valor]) => !valores.has(columna) || !igual(valor, valores.get(columna)),
+  );
+  if (campos.length > 0) cambios.camposEspecificos = Object.fromEntries(campos);
+  return cambios;
+}
+
+export type ResultadoEdicion =
+  | { ok: true; cambios: CuerpoEdicionRegistro }
+  | { ok: false; error: string; erroresCampo: Record<string, string> };
+
+/**
+ * Validates an edit against the record it changes and returns only what changes, ready to be stored. The mandatory
+ * fields are checked on the whole record; the rest, only where the person has changed it.
+ */
+export function validarEdicion(
+  tipo: DefinicionTipo,
+  actual: RegistroEditable,
+  edicion: CuerpoEdicionRegistro,
+): ResultadoEdicion {
+  const cambios = cambiosRespectoA(actual, edicion);
+  if (Object.keys(cambios).length === 0) {
+    return { ok: false, error: SIN_CAMBIOS, erroresCampo: {} };
+  }
+  const sinTocar = (valor: string | null, valido: string) => (valor?.trim() ? valido : "");
+  const validacion = validarCuerpoParaTipo(tipo, {
+    asunto: cambios.asunto ?? sinTocar(actual.asunto, "sin cambios"),
+    fecha: cambios.fecha === undefined ? sinTocar(actual.fecha, "2000-01-01") : cambios.fecha,
+    juridicas: { ...actual.juridicas, ...cambios.juridicas },
+    notas: cambios.notas,
+    camposEspecificos: cambios.camposEspecificos,
+  });
+  if (!validacion.ok) return validacion;
+  const { datos } = validacion;
+  return {
+    ok: true,
+    cambios: {
+      ...cambios,
+      ...(cambios.asunto !== undefined && { asunto: datos.asunto }),
+      ...(cambios.fecha !== undefined && { fecha: datos.fecha }),
+      ...(cambios.notas !== undefined && { notas: datos.notas }),
+      ...(cambios.camposEspecificos && {
+        camposEspecificos: Object.fromEntries(
+          Object.keys(cambios.camposEspecificos).map((c) => [
+            c,
+            datos.camposEspecificos[c] ?? null,
+          ]),
+        ),
+      }),
     },
   };
 }

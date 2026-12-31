@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useId, useMemo, useState } from "react";
-import type { CuerpoEscrituraRegistro } from "../../shared/escritura";
-import { validarCuerpoParaTipo } from "../../shared/escritura";
+import type { CuerpoEdicionRegistro, CuerpoEscrituraRegistro } from "../../shared/escritura";
+import { longitudAlGuardar, validarCuerpoParaTipo, validarEdicion } from "../../shared/escritura";
 import type { FichaRegistro } from "../../shared/ficha";
 import type { Me } from "../../shared/me";
 import {
@@ -18,8 +18,7 @@ import { type ClaveJuridica, JURIDICAS } from "../buscador/formato";
 
 export type ModoFormularioRegistro = "crear" | "copiar" | "editar";
 
-export type PropsFormularioRegistro = {
-  modo: ModoFormularioRegistro;
+type PropsComunes = {
   /** Initial type ID for `crear`; ignored in `copiar`/`editar` where `fichaInicial.idTipo` is used. */
   idTipoInicial?: number;
   /** Source record when editing or copying verbatim. */
@@ -28,10 +27,26 @@ export type PropsFormularioRegistro = {
   me: Me;
   guardando: boolean;
   errorServidor?: unknown;
-  onGuardar: (idTipo: number, cuerpo: CuerpoEscrituraRegistro, confirmarActuar: boolean) => void;
   onCancelar: () => void;
   variante?: "en-sitio" | "modal";
 };
+
+export type PropsFormularioRegistro = PropsComunes &
+  (
+    | {
+        modo: "editar";
+        /** Only what the person has changed. */
+        onEditar: (cambios: CuerpoEdicionRegistro, confirmarActuar: boolean) => void;
+      }
+    | {
+        modo: "crear" | "copiar";
+        onGuardar: (
+          idTipo: number,
+          cuerpo: CuerpoEscrituraRegistro,
+          confirmarActuar: boolean,
+        ) => void;
+      }
+  );
 
 function fechaHoyIso(): string {
   const ahora = new Date();
@@ -75,17 +90,18 @@ function combinarOpcionesLista(
  * Shared typed form for creating, copying, and inline editing records across all 21 certified
  * Seguridad types.
  */
-export function FormularioRegistro({
-  modo,
-  idTipoInicial,
-  fichaInicial,
-  me,
-  guardando,
-  errorServidor,
-  onGuardar,
-  onCancelar,
-  variante = "en-sitio",
-}: PropsFormularioRegistro) {
+export function FormularioRegistro(props: PropsFormularioRegistro) {
+  const {
+    modo,
+    idTipoInicial,
+    me,
+    guardando,
+    errorServidor,
+    onCancelar,
+    variante = "en-sitio",
+  } = props;
+  // As it was on opening: if it is read again meanwhile, what others change is not taken for a change made here.
+  const [fichaInicial] = useState(props.fichaInicial);
   const prefijoId = useId();
   const primerTipo = TIPOS_CERTIFICADOS[0] as DefinicionTipo;
   const idTipoBase = fichaInicial?.idTipo ?? idTipoInicial ?? primerTipo.id;
@@ -148,7 +164,8 @@ export function FormularioRegistro({
   const alertaSuperior = resumenLocal ?? mensajeErrorServidor;
   const limiteNotas = maxLongitudNotas(tipo);
   const mostrarContadorNotas = tipo.notasMax !== undefined;
-  const notasExcedidas = notas.length > limiteNotas;
+  const longitudNotas = longitudAlGuardar(notas);
+  const notasExcedidas = longitudNotas > limiteNotas;
 
   const limpiarErrorCampo = (clave: string) => {
     setErroresLocales((prev) => {
@@ -197,7 +214,10 @@ export function FormularioRegistro({
       camposEspecificos,
     };
 
-    const validacion = validarCuerpoParaTipo(tipo, cuerpo);
+    const validacion =
+      modo === "editar" && fichaInicial
+        ? validarEdicion(tipo, fichaInicial, cuerpo as CuerpoEdicionRegistro)
+        : validarCuerpoParaTipo(tipo, cuerpo);
     if (!validacion.ok) {
       setErroresLocales(validacion.erroresCampo);
       setResumenLocal(validacion.error);
@@ -207,7 +227,9 @@ export function FormularioRegistro({
     setErroresLocales({});
     setResumenLocal(null);
     setCamposEditadosTrasError(new Set());
-    onGuardar(tipo.id, cuerpo, modoActuar && confirmarActuar);
+    const confirmado = modoActuar && confirmarActuar;
+    if (props.modo !== "editar") props.onGuardar(tipo.id, cuerpo, confirmado);
+    else if ("cambios" in validacion) props.onEditar(validacion.cambios, confirmado);
   };
 
   const textoBotonGuardar =
@@ -520,7 +542,7 @@ export function FormularioRegistro({
                 className={notasExcedidas ? "campo-contador excedido" : "campo-contador"}
                 aria-live="polite"
               >
-                {notas.length} / {limiteNotas} caracteres
+                {longitudNotas} / {limiteNotas} caracteres
               </span>
             )}
           </div>

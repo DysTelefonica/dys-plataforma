@@ -31,10 +31,11 @@ export const caso = (id: string, prueba: (n: { browser: Browser }) => Promise<vo
   test(`${c.id} ${c.titulo}`, prueba);
 };
 
-/** En JPEG, porque solo se miran: pesan menos que en PNG. `ocultar` tapa lo que no debe quedar en una imagen, como la dirección de un enlace de acceso. */
+/** En WebP, porque solo se miran: pesan menos que en PNG. `ocultar` tapa lo que no debe quedar en una imagen, como la dirección de un enlace de acceso. */
 export const captura = (p: Page, id: string, ocultar: Locator[] = []) =>
   p.screenshot({
-    path: join(import.meta.dirname, ".resultados", "capturas", `${id}.jpg`),
+    path: join(import.meta.dirname, ".resultados", "capturas", `${id}.webp`),
+    type: "webp",
     quality: 80,
     mask: ocultar,
     maskColor: "#6e7894",

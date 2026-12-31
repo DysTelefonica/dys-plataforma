@@ -23,3 +23,5 @@ pnpm --filter condor-web uat
 `test` necesita Docker: levanta un PostgreSQL desechable para `tests/bd/`. Sin Docker, `pnpm --filter condor-web exec vitest run --project sin-base`.
 
 `DATABASE_URL=… pnpm --filter condor-web db:migrate` crea o actualiza el esquema propio `condor`. No toca los esquemas `*_legacy`.
+
+`DATABASE_URL=… pnpm --filter condor-web db:migrate:replica` crea además una réplica vacía de las tablas legacy que usa Condor. Solo vale para bases desechables: se niega si la base lleva la marca `condor.base_comun` o si esos esquemas ya tienen tablas.

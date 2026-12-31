@@ -1330,3 +1330,11 @@ a.tarjeta:hover {
     grid-column: auto;
   }
 }
+
+/* The two person filters take the full width on narrow screens, however long the name. */
+@media (max-width: 900px) {
+  .filtros-bar .campo {
+    flex: 1 1 100%;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
