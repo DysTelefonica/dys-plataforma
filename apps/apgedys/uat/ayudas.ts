@@ -114,5 +114,24 @@ export async function captura(origen: Page | Locator, id: string, sufijo = ""): 
   });
 }
 
+export function constancia(
+  id: string,
+  p: Page,
+  puerta: Puerta,
+  me: { estado: number; cuerpo: string },
+): void {
+  let pase = "ninguno";
+  if (puerta.enviado) {
+    const datos = Buffer.from(puerta.enviado.split(".")[1] ?? "", "base64url").toString("utf8");
+    const { aud, admin_general, permisos, suplantacion } = JSON.parse(datos);
+    const activos = Object.keys(permisos).filter((k) => permisos[k]);
+    pase = `aud ${aud}, admin_general ${admin_general}, permisos: ${activos.join(", ") || "ninguno"}${suplantacion ? `, suplantación: ${suplantacion.modo}` : ""}`;
+  }
+  guardarSalida(
+    id,
+    `Dirección: ${new URL(p.url()).pathname}\nPase: ${pase}\nGET /apgedys/api/me: ${me.estado} ${me.cuerpo}\n`,
+  );
+}
+
 export const guardarSalida = (id: string, texto: string): void =>
   writeFileSync(join(EVIDENCIAS, `${id}.txt`), texto);
