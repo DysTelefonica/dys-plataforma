@@ -1,9 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { type EstadoGestion, estadoGestionSchema, type GestionResumen } from "../shared/gestiones";
 import type { Me } from "../shared/me";
 import { ErrorApi, eliminarGestion, fetchGestiones, urlExportarGestiones } from "./api";
+import { useEscritura } from "./ConfirmarActuar";
 
 const ESTADOS: readonly { valor: EstadoGestion; etiqueta: string }[] = [
   { valor: "todas", etiqueta: "Todas" },
@@ -33,7 +34,7 @@ export function BuscadorGestiones({ me }: { me: Me }) {
     queryFn: ({ signal }) => fetchGestiones(qInicial, estadoInicial, signal),
   });
 
-  const mutacionEliminar = useMutation({
+  const mutacionEliminar = useEscritura({
     mutationFn: (idProyecto: number) => eliminarGestion(idProyecto),
     onSuccess: (_res, idProyecto) => {
       const nombre = pendienteEliminar?.nombreProyecto ?? `Proyecto ${idProyecto}`;

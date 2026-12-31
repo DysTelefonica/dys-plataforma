@@ -74,6 +74,25 @@ export class ErrorApi extends Error {
   }
 }
 
+/** The person declined to write as someone else: nothing was sent. */
+export class EscrituraCancelada extends Error {
+  /** What had the focus when asked. */
+  readonly origen: Element | null;
+
+  constructor(origen: Element | null) {
+    super("Escritura cancelada");
+    this.origen = origen;
+  }
+}
+
+type Confirmacion = () => Promise<boolean>;
+let confirmarActuar: Confirmacion | null = null;
+
+/** Set only under «Actuar como»: every write asks through it before being sent. */
+export const registrarConfirmacion = (confirmacion: Confirmacion | null): void => {
+  confirmarActuar = confirmacion;
+};
+
 /** API paths are relative to the app base `/riesgos/`, stripped by the gateway. */
 export const urlApi = (ruta: string, base: string = import.meta.env.BASE_URL): string =>
   `${base.replace(/\/$/, "")}${ruta}`;
@@ -99,10 +118,16 @@ async function enviar<T>(
   esquema: { parse: (dato: unknown) => T },
   cuerpo?: unknown,
 ): Promise<T> {
-  const opciones: RequestInit = { method: metodo };
+  const headers: Record<string, string> = {};
+  const opciones: RequestInit = { method: metodo, headers };
   if (cuerpo !== undefined) {
-    opciones.headers = { "content-type": "application/json" };
+    headers["content-type"] = "application/json";
     opciones.body = JSON.stringify(cuerpo);
+  }
+  if (confirmarActuar) {
+    const origen = document.activeElement;
+    if (!(await confirmarActuar())) throw new EscrituraCancelada(origen);
+    headers["x-confirmar-actuar"] = "1";
   }
   const respuesta = await responder(ruta, opciones);
   return esquema.parse(await respuesta.json());

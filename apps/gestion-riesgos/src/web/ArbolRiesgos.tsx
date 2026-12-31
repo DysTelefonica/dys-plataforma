@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   type CSSProperties,
   type FormEvent,
@@ -26,6 +26,7 @@ import {
   reabrirEdicion,
   urlExportarArbol,
 } from "./api";
+import { useEscritura } from "./ConfirmarActuar";
 
 type Nodo =
   | { id: string; tipo: "edicion"; edicion: EdicionDetalle; children: Nodo[] }
@@ -232,7 +233,7 @@ export function ArbolRiesgos({ me }: { me: Me }) {
     ]);
   };
 
-  const mutGuardarEdicion = useMutation({
+  const mutGuardarEdicion = useEscritura({
     mutationFn: (idEdicion: number) =>
       actualizarEdicion(idProyecto, idEdicion, {
         elaborado: formEdicion.elaborado,
@@ -262,7 +263,7 @@ export function ArbolRiesgos({ me }: { me: Me }) {
     },
   });
 
-  const mutUltimaPublicacion = useMutation({
+  const mutUltimaPublicacion = useEscritura({
     mutationFn: ({ idEdicion, valor }: { idEdicion: number; valor: boolean }) =>
       marcarUltimaPublicacion(idProyecto, idEdicion, valor),
     onSuccess: async (res) => {
@@ -286,7 +287,7 @@ export function ArbolRiesgos({ me }: { me: Me }) {
     },
   });
 
-  const mutReabrirEdicion = useMutation({
+  const mutReabrirEdicion = useEscritura({
     mutationFn: (idEdicion: number) => reabrirEdicion(idProyecto, idEdicion),
     onSuccess: async (res) => {
       mantenerNodoEdicionRef.current = true;
@@ -309,7 +310,7 @@ export function ArbolRiesgos({ me }: { me: Me }) {
     },
   });
 
-  const mutEliminarEdicion = useMutation({
+  const mutEliminarEdicion = useEscritura({
     mutationFn: (idEdicion: number) => eliminarEdicion(idProyecto, idEdicion),
     onSuccess: async (res) => {
       mantenerNodoEdicionRef.current = true;
