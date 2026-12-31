@@ -6,7 +6,7 @@ Condor (gestión de solicitudes PC, CD_CA, CD_CA_SUB y PC_SUB, flujo de estados,
 
 Solo con el pase firmado de la Lanzadera (aplicación `condor`, `IDAplicacion = 23`, perfiles Administrador, Calidad y Técnico): no hay inicio de sesión ni sesiones propias.
 
-Con `DATABASE_URL`, el servidor acepta «Ver como» y «Actuar como» y anota cada petición en `condor.auditoria`. Sin ella, las rechaza.
+Con `DATABASE_URL`, el servidor acepta «Ver como» y «Actuar como» y anota en `condor.auditoria` cada petición a `/api` y cada escritura. Sin ella, las rechaza.
 
 ## Desarrollo y pruebas
 

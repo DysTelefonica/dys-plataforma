@@ -16,7 +16,7 @@ import { proveedor } from "../src/server/migrator.js";
 const PROHIBIDO =
   /\bdrop\b|(?<!\bbefore )\btruncate\b|\bdelete\s+from\b|\brename\b|\balter\s+(?:column\s+)?\S+\s+(?:set\s+data\s+)?type\b/i;
 
-/** Captures SQL statements executed by a migration without needing a live database. */
+/** Captures SQL statements, with their bound values, executed by a migration without needing a live database. */
 async function sentenciasDe(migrar: (db: Kysely<unknown>) => Promise<void>): Promise<string[]> {
   const sentencias: string[] = [];
   const db = new Kysely<unknown>({
@@ -27,7 +27,8 @@ async function sentenciasDe(migrar: (db: Kysely<unknown>) => Promise<void>): Pro
       createQueryCompiler: () => new PostgresQueryCompiler(),
     },
     log: ({ query }) => {
-      sentencias.push(query.sql);
+      const valores = query.parameters.length ? ` -- ${JSON.stringify(query.parameters)}` : "";
+      sentencias.push(query.sql + valores);
     },
   });
   await migrar(db);

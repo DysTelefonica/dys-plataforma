@@ -103,6 +103,17 @@ it("actuando y con la confirmación, el POST se atiende y queda anotado", async 
   expect(await filas()).toEqual([fila({ modo: "actuar", metodo: "POST", ruta: "/api/prueba" })]);
 });
 
+it("ver como alguien sin acceso a Condor responde 403 y también queda anotado", async () => {
+  const pase = await firmarPase(
+    claves,
+    {},
+    { suplantacion: { actor_id_lanzadera: "7", actor_nombre: "Persona Prueba09", modo: "ver" } },
+  );
+  const res = await app.inject({ url: "/api/me", headers: { [CABECERA_PASE]: pase } });
+  expect(res.statusCode).toBe(403);
+  expect(await filas()).toEqual([fila({})]);
+});
+
 it.each<[string, string, () => Promise<unknown>]>([
   ["no existe la tabla", "7", () => sql`DROP TABLE condor.auditoria`.execute(bd.db)],
   ["el identificador no cabe en la columna", "9999999999", async () => {}],
