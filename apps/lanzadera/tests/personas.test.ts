@@ -75,6 +75,16 @@ const filasLegacy = (correo: string) =>
       ).rows,
   );
 
+/** La fecha de alta tal como está guardada, sin pasar por la zona del proceso. */
+const fechaAltaDe = (correo: string) =>
+  conBd(
+    async (db) =>
+      (
+        await sql<{ alta: string }>`SELECT fechaalta::text AS alta
+          FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = ${correo}`.execute(db)
+      ).rows[0]?.alta,
+  );
+
 const insertarLegacy = (
   correo: string,
   {
@@ -158,7 +168,8 @@ describe("S1 · registrar a una persona", () => {
       usuarioimborrable: 0,
       permisosasignados: 0,
       passwordnuncacaduca: 0,
-      mantenerlanzaderaabierta: 0,
+      mantenerlanzaderaabierta: -1,
+      observaciones: `Usuario dado de Registrar por ${MARTA}`,
       paratareasprogramadas: 0,
       fechabaja: null,
       fechabloqueo: null,
@@ -166,8 +177,7 @@ describe("S1 · registrar a una persona", () => {
       passincialplana: null,
     });
     expect(filas[0]?.id).toEqual(expect.any(Number));
-    const alta_ = filas[0]?.fechaalta as Date;
-    expect(Math.abs(alta_.getTime() - ahora.getTime())).toBeLessThan(60_000);
+    expect(await fechaAltaDe(correo)).toBe("2030-03-01 11:00:00");
 
     const despues = await foto();
     const cuenta = despues.usuarios.find((u) => u.id === id);

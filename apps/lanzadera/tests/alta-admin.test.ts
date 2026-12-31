@@ -117,6 +117,8 @@ describe("alta de la persona administradora", () => {
         activado: -1,
         fechabaja: null,
         fechabloqueo: null,
+        mantenerlanzaderaabierta: -1,
+        observaciones: null,
         password: null,
         passincialplana: null,
       });

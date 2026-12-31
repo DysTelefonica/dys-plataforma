@@ -46,7 +46,7 @@ import {
 } from "./enlace-correo.js";
 import { crearEnlace, entregaDelEnlace, usarEnlace } from "./enlaces.js";
 import { tieneAmbito } from "./ordenes.js";
-import { personaLegacyDe } from "./permisos-legacy.js";
+import { fichaLegacyDe, personaLegacyDe } from "./permisos-legacy.js";
 import {
   comprobarPrecondicionesPermisos,
   correoParaPermisos,
@@ -204,6 +204,7 @@ export function registrarPersonas(
         registrarPersonaEnBd(trx, {
           alta: preparada.datos,
           actorId: identidad.actorId,
+          actorCorreo: identidad.actorCorreo,
           momento,
         }),
       );
@@ -475,6 +476,7 @@ export function registrarPersonas(
         editarPersona(trx, {
           momento,
           actorId: identidad.actorId,
+          actorCorreo: identidad.actorCorreo,
           sujetoId: ids.data.id,
           ...cuerpo.data,
         }),
@@ -553,6 +555,7 @@ export function registrarPersonas(
         const envio = await enviarEnlacePorCorreo(db, deps.correo, enlaceCorreo, {
           usuarioId: persona.id,
           actorId: identidad.actorId,
+          originador: (await fichaLegacyDe(db, identidad.actorCorreo))?.usuarioRed,
           ahora: ahora(),
         });
         if (envio.tipo === "limite") {
