@@ -59,8 +59,8 @@ afterAll(async () => {
 });
 
 const CALIDAD = { EsUsuarioCalidad: true };
-const pedir = async (url: string, permisos: object = CALIDAD) =>
-  app.inject({ url, headers: { [CABECERA_PASE]: await firmarPase(claves, permisos) } });
+const pedir = async (url: string, permisos: object = CALIDAD, cambios = {}) =>
+  app.inject({ url, headers: { [CABECERA_PASE]: await firmarPase(claves, permisos, cambios) } });
 
 describe("las auditorías", () => {
   const leer = async (consulta = "") => {
@@ -220,6 +220,19 @@ describe("las NC de auditoría", () => {
       { id: 3, nombre: "Persona Prueba03" },
       { id: 4, nombre: "Persona Prueba04" },
     ]);
+  });
+
+  const ACTUAR = { actor_id_lanzadera: "4", actor_nombre: "Persona Prueba04", modo: "actuar" };
+  it.each<[string, object, object, number]>([
+    ["de Calidad", CALIDAD, { sub: "3" }, 3],
+    ["que no está en la lista", { EsUsuarioAdministrador: true }, { sub: "5" }, 5],
+    ["por la que otra actúa", CALIDAD, { sub: "3", suplantacion: ACTUAR }, 3],
+  ])("empieza por las abiertas de la persona %s", async (_caso, permisos, cambios, responsable) => {
+    const { inicial, responsables } = (
+      await pedir("/api/nc-auditoria/opciones", permisos, cambios)
+    ).json();
+    expect(inicial).toEqual({ estado: "Abiertas", responsable });
+    expect(responsables.map((r: { id: number }) => r.id)).toEqual([3, 4]);
   });
 });
 

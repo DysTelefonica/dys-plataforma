@@ -20,6 +20,7 @@ import {
   fetchOpcionesNcAuditoria,
   fetchSeguimiento,
 } from "./api";
+import { BuscarExpediente } from "./BuscarExpediente";
 import { Celda, Estado } from "./BuscarTabla";
 import { conNombre, diasDesde, fecha } from "./definir-busqueda";
 import { useExportarExcel, useInformeWord } from "./ExportarExcel";
@@ -326,6 +327,15 @@ export function Seguimiento({
           campo(clave, etiqueta, [{ valor: "", texto: vacio }, ...valores]),
         )}
       </section>
+      {ambito === "proyecto" && valores.data && (
+        <BuscarExpediente
+          calidad={(comunes.find((c) => c.clave === "calidad")?.valores ?? []).map((o) => ({
+            id: Number(o.valor),
+            nombre: o.texto,
+          }))}
+          alElegir={(id) => filtrar({ expediente: String(id) })}
+        />
+      )}
       {chips.length > 0 && (
         <ul className="chips" aria-label="Filtros aplicados">
           {chips.map((c) => (

@@ -1,5 +1,6 @@
 import { type Kysely, sql } from "kysely";
 import { exigirReplica } from "./migrator.js";
+import { TABLAS_HISTORIAL } from "./seed-historial.js";
 import { TABLAS_SOLICITUDES } from "./seed-solicitudes.js";
 
 /*
@@ -207,6 +208,7 @@ const TABLAS: readonly TablaSemilla[] = [
   },
   { tabla: "noconformidades_legacy.tbnoconformidades", filas: NO_CONFORMIDADES },
   ...TABLAS_SOLICITUDES,
+  ...TABLAS_HISTORIAL,
 ];
 
 async function insertar(db: Kysely<unknown>, tabla: string, filas: readonly Fila[]): Promise<void> {

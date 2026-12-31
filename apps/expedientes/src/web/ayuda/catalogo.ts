@@ -282,13 +282,13 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     contenido: [
       "La cabecera muestra el código, el título, el estado, el tipo y el enlace de vuelta a la pantalla desde la que llegó («Volver a la bandeja», «Volver a la búsqueda» o «Volver a la búsqueda simplificada»).",
       "Durante la edición de «General» y «Entidades» dispone de alta rápida para añadir valores a los catálogos sin salir de la ficha, así como el alta de usuario técnico en «Entidades».",
-      "En «Entidades» también puede asignar varios responsables de calidad y de seguridad, indicar cuál es el principal o quitarlos; el principal se sincroniza con la pestaña «General».",
+      "En «Entidades» también puede asignar varios responsables de calidad y de seguridad, indicar cuál es el principal o quitarlos. La pestaña «General» solo los muestra: registrar la cabecera no los cambia.",
       "Las personas con perfil «Consulta», o quienes están en «Ver como», ven todas las pestañas en solo lectura.",
     ],
     revisado: {
       "src/web/Expediente.tsx": "d505b6c7f453",
       "src/web/FichaPestana.tsx": "45c9eb2c9728",
-      "src/web/FichaEdicion.tsx": "42a7c1832641",
+      "src/web/FichaEdicion.tsx": "2e9c50bd58ad",
       "src/web/FichaRegistrar.tsx": "fe6b5291b8c2",
       "src/web/FichaEntidades.tsx": "04f5c40132fc",
       "src/web/FichaSuministradores.tsx": "1d37cff958f8",

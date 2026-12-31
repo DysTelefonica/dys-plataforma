@@ -158,7 +158,8 @@ export function hayCambiosNc(valores: ValoresNcAuditoria, base: ValoresNcAuditor
   return CAMPOS_NC.some((c) => !igual(c, ahora[c], base[c]));
 }
 
-export type CambioNc = { base: ValoresNcAuditoria; valores: ValoresNcAuditoria };
+/** `numero`, el que se ha ofrecido y confirmado, si el suyo ya lo tenía otra de ese tipo. */
+export type CambioNc = { base: ValoresNcAuditoria; valores: ValoresNcAuditoria; numero?: string };
 
 /** Lo que se envía, o lo que falta o no vale. Un tipo antiguo vale si no se cambia. */
 export function comprobarEdicionNc(

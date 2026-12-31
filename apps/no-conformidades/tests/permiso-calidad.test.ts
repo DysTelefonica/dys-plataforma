@@ -40,7 +40,6 @@ const RUTAS = [
   "DELETE /api/nc-proyecto/1/tareas/1",
   "/api/nc-proyecto/1/vinculada",
   "POST /api/nc-proyecto/1/vinculada",
-  "/api/expedientes",
   "/api/auditorias",
   "POST /api/auditorias",
   "PUT /api/auditorias/1",
