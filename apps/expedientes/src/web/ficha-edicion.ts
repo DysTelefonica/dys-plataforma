@@ -69,8 +69,6 @@ export function formularioDe(ficha: Ficha): Formulario {
     idorganocontratacion: texto(e.idorganocontratacion),
     idejercito: texto(e.idejercito),
     idoficinaprograma: texto(e.idoficinaprograma),
-    idresponsablecalidad: texto(e.idresponsablecalidad),
-    idresponsableseguridad: texto(e.idresponsableseguridad),
     cods4h: g("cods4h"),
     npedido: g("npedido"),
     codproyecto: g("codproyecto"),
@@ -152,8 +150,6 @@ export function cuerpoDe(f: Formulario): { cuerpo: CuerpoRegistrar } | { error: 
       idorganocontratacion: idDe(f.idorganocontratacion),
       idejercito: idDe(f.idejercito),
       idoficinaprograma: idDe(f.idoficinaprograma),
-      idresponsablecalidad: idDe(f.idresponsablecalidad),
-      idresponsableseguridad: idDe(f.idresponsableseguridad),
     },
   };
 }
@@ -195,12 +191,6 @@ export function alAltaGeneral(
 
 /** Las opciones del combo Ordinal: «01» a «20» (`EstablecerCombos`, `Form_FormExpedienteGeneral.cls:566-568`). */
 export const ORDINALES = Array.from({ length: 20 }, (_, i) => String(i + 1).padStart(2, "0"));
-
-/** La opción «N/A» del responsable de seguridad (`:537`) y las personas con ese rol. */
-export const opcionesSeguridad = (edicion: DatosEdicion): OpcionCombo[] => [
-  { id: 0, nombre: "N/A" },
-  ...edicion.seguridad,
-];
 
 const AMBITOS = ["DEFENSA", "FUERA", "HPS"];
 

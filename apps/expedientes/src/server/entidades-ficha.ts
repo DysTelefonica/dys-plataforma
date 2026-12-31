@@ -118,39 +118,19 @@ async function nombreDeUsuario(trx: Trx, idUsuario: number): Promise<string> {
 }
 
 /**
- * Mantiene `tbexpedientesrespcalidad` / `tbexpedientesrespseguridad` sincronizada cuando se guarda la
- * cabecera desde `alta.ts` o `registrar.ts`. Solo inserta si el usuario existe en `lanzadera_legacy.tbusuariosaplicaciones`.
+ * La fila principal con que nace un expediente dado de alta (`AltaRespPrincipalDelDTO`); sin persona, ninguna.
+ * Solo se inserta si la persona existe en `lanzadera_legacy.tbusuariosaplicaciones`.
  */
-export async function sincronizarRespDesdeCabecera(
+export async function altaRespPrincipal(
   trx: Trx,
   idExpediente: number,
   tipo: TipoRespMulti,
   idUsuario: number | null,
 ): Promise<void> {
-  const cfg = CONFIG_RESP_MULTI[tipo];
-  if (idUsuario === null || idUsuario <= 0) {
-    await sql`DELETE FROM ${sql.table(cfg.tabla)}
-      WHERE idexpediente = ${idExpediente}`.execute(trx);
-    return;
-  }
-  const existeUsuario = await sql`SELECT 1 FROM lanzadera_legacy.tbusuariosaplicaciones
+  if (idUsuario === null) return;
+  await sql`INSERT INTO ${sql.table(CONFIG_RESP_MULTI[tipo].tabla)} (idexpediente, idusuario, esprincipal)
+    SELECT ${idExpediente}::int, id, -1 FROM lanzadera_legacy.tbusuariosaplicaciones
     WHERE id = ${idUsuario}`.execute(trx);
-  if (existeUsuario.rows.length === 0) return;
-
-  const existente = await sql<{ id: number }>`
-    SELECT ${sql.id(cfg.pk)} AS id FROM ${sql.table(cfg.tabla)}
-    WHERE idexpediente = ${idExpediente} AND idusuario = ${idUsuario}`.execute(trx);
-  if (existente.rows.length > 0) {
-    await sql`UPDATE ${sql.table(cfg.tabla)}
-      SET esprincipal = CASE WHEN idusuario = ${idUsuario} THEN -1 ELSE 0 END
-      WHERE idexpediente = ${idExpediente}`.execute(trx);
-  } else {
-    await sql`UPDATE ${sql.table(cfg.tabla)}
-      SET esprincipal = 0
-      WHERE idexpediente = ${idExpediente} AND esprincipal <> 0`.execute(trx);
-    await sql`INSERT INTO ${sql.table(cfg.tabla)} (idexpediente, idusuario, esprincipal)
-      VALUES (${idExpediente}, ${idUsuario}, -1)`.execute(trx);
-  }
 }
 
 /**
