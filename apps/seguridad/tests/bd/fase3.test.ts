@@ -656,6 +656,30 @@ describe("Phase-3 relations and attachments write API over PostgreSQL", () => {
       expect({ ...despues, adjuntos: [] }).toEqual({ ...antes, adjuntos: [] });
     });
 
+    it("answers a deadlock like a wait that ran out, without deleting", async () => {
+      await preparar();
+      const antes = await estado();
+      const deshecha = bd.db.transaction().execute(async (trx) => {
+        // The deletion locks attachments first and then waits here for the relations.
+        await sql`LOCK TABLE seguridad_legacy.tb0registrosrelacionados IN ROW EXCLUSIVE MODE`.execute(
+          trx,
+        );
+        const peticion = app.inject({
+          method: "DELETE",
+          url: `${URL_BORRAR}${CONFIRMADOS}`,
+          headers: await cabeceras(),
+        });
+        await Promise.race([peticion, new Promise((sigue) => setTimeout(sigue, 400))]);
+        await sql`LOCK TABLE seguridad_legacy.tb0adjuntos IN ROW EXCLUSIVE MODE`.execute(trx);
+        const res = await peticion;
+        expect(res.statusCode, res.body).toBe(503);
+        expect(res.json()).toEqual({ error: expect.stringContaining("Inténtelo de nuevo") });
+        throw new Error("rollback");
+      });
+      await expect(deshecha).rejects.toThrow("rollback");
+      expect(await estado()).toEqual(antes);
+    });
+
     it("keeps rows and files when the transaction fails", async () => {
       await preparar();
       // The record goes last: its attachments and relations are already deleted when this fails.
