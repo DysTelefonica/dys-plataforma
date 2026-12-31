@@ -9,7 +9,7 @@ const fixture = (nombre: string) =>
   readFileSync(join(import.meta.dirname, "fixtures", nombre), "utf8");
 
 /**
- * Shape of the 36 replicated tables in the certified DDL (`ddl-a2w_condor-20261230.sql`, SHA-256
+ * Shape of the 38 replicated tables in the certified DDL (`ddl-a2w_condor-20261230.sql`, SHA-256
  * b2e880ebce26dddede0d651c3d2279f81c3a9e536d41f1534105e8f4c8d076dc). Structure only, no rows.
  */
 const CERTIFICADO = JSON.parse(fixture("esquema-legacy.json"));

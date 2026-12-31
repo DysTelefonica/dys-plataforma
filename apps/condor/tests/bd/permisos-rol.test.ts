@@ -53,6 +53,13 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
   const opciones = await app.inject({ url: "/api/solicitudes/opciones", headers: deCalidad });
   expect(opciones.statusCode, opciones.body).toBe(200);
   expect(opciones.json().responsablesCalidad).toHaveLength(2);
+  const admin = await firmarPase(claves, { EsUsuarioAdministrador: true }, { sub: "900001" });
+  const expedientes = await app.inject({
+    url: "/api/expedientes?q=0412&responsableCalidad=900002&jefeProyecto=900003",
+    headers: { [CABECERA_PASE]: admin },
+  });
+  expect(expedientes.statusCode, expedientes.body).toBe(200);
+  expect(expedientes.json().total).toBe(1);
   const suplantacion = {
     actor_id_lanzadera: "900001",
     actor_nombre: "Persona Prueba01",
@@ -116,10 +123,12 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     "SELECT condor_legacy.tbvalidacionrevision":
       "comentarios fechaenvio fecharecepcion id idadjunto idsolicitud ordinal resultado usuario",
     "SELECT expedientes_legacy.tbexpedientes":
-      "codexp idexpediente idresponsablecalidad nemotecnico pecal",
+      "codexp fechafincontrato fechainiciocontrato idexpediente idresponsablecalidad nemotecnico pecal",
+    "SELECT expedientes_legacy.tbexpedientesracs": "idexpediente idrac",
     "SELECT expedientes_legacy.tbexpedientesresponsables": "esjefeproyecto idexpediente idusuario",
     "SELECT expedientes_legacy.tbexpedientessuministradores":
       "contratistaprincipal idexpediente idexpedientesuministrador idpadre idsuministrador subcontratista",
+    "SELECT expedientes_legacy.tbracs": "idrac rac",
     "SELECT expedientes_legacy.tbsuministradores":
       "consorciopropio idsuministrador nemotecnico nombre",
     "SELECT lanzadera_legacy.tbusuariosaplicaciones": "correousuario fechabaja id nombre",
