@@ -8,7 +8,7 @@ import { sembrar } from "../../src/server/seed-datos.js";
 import { REPARTO_PROPIO } from "../../src/server/seed-personas.js";
 import { CABECERA_PASE, crearClaves, firmarPase } from "../ayudas.js";
 import { conectarConRolRestringido } from "./permisos-rol.js";
-import { type BdTemporal, crearBd } from "./pg.js";
+import { type BdTemporal, bloqueando, crearBd } from "./pg.js";
 
 const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
 const RUTA = "/api/gestiones/1/riesgos-oferta";
@@ -144,5 +144,35 @@ describe("riesgos trasladados desde la oferta (BD)", () => {
     expect((await crear({ causaRaiz: "Transporte" })).statusCode).toBe(409);
     expect(await ofertas()).toHaveLength(1);
     expect(await riesgos()).toEqual([]);
+  });
+
+  it("da códigos distintos a dos altas simultáneas", async () => {
+    const respuestas = await bloqueando(
+      bd,
+      () => Promise.resolve(),
+      () => [crear(), crear({ causaRaiz: "Transporte" })],
+    );
+    expect(respuestas.map((r) => r.statusCode)).toEqual([201, 201]);
+    expect(respuestas.map((r) => r.json().codRiesgo).sort()).toEqual(["Re001", "Re002"]);
+    expect((await riesgos()).map((r) => r.codigounico).sort()).toEqual(["001R001", "001R002"]);
+  });
+
+  it("responde 409 sin cambios si otra sesión publica mientras esperan", async () => {
+    const { idRiesgoExt } = (await crear()).json();
+    const antes = [await riesgos(), await ofertas()];
+    const respuestas = await bloqueando(
+      bd,
+      (trx) =>
+        sql`UPDATE gestion_riesgos_legacy.tbproyectosediciones SET fechapublicacion = '2026-12-29'`.execute(
+          trx,
+        ),
+      () => [
+        crear({ causaRaiz: "Transporte" }),
+        editar(idRiesgoExt, { causaRaiz: "Transporte" }),
+        app.inject({ method: "DELETE", url: `${RUTA}/${idRiesgoExt}`, headers }),
+      ],
+    );
+    expect(respuestas.map((r) => r.statusCode)).toEqual([409, 409, 409]);
+    expect([await riesgos(), await ofertas()]).toEqual(antes);
   });
 });
