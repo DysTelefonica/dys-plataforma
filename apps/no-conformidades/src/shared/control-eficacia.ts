@@ -30,7 +30,7 @@ export const SIN_RESULTADO = { fecha: "", resultado: "", conforme: "" };
  */
 export function conservarPrevision(base: ValoresControl, valores: ValoresControl): ValoresControl {
   const { fechaPrevista, control } = base;
-  const vaciada = (fechaPrevista || control) && !valores.fechaPrevista && !valores.control;
+  const vaciada = (fechaPrevista || control) && !valores.fechaPrevista && !valores.control.trim();
   const escrito = (["fecha", "resultado", "conforme"] as const).some(
     (c) => valores[c] && valores[c] !== base[c],
   );
