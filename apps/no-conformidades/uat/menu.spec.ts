@@ -476,6 +476,7 @@ test(titulo("MU17"), async ({ page: p, abrir }) => {
     "Saltar al contenido",
     "Cambiar de aplicación. Está en No Conformidades",
     "Ayuda de esta pantalla",
+    "Tema: Como el equipo",
     "Notificaciones",
     "Inicio",
     BUSCAR,
