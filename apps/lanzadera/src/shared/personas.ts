@@ -164,6 +164,14 @@ export const perfilSchema = z.object({
 });
 export type Perfil = z.infer<typeof perfilSchema>;
 
+/** Los permisos guardados de una persona, solo para verlos, y lo que hace falta para decir qué significan. */
+export const permisosLecturaSchema = perfilSchema.pick({
+  administrador: true,
+  activado: true,
+  aplicaciones: true,
+});
+export type PermisosLectura = z.infer<typeof permisosLecturaSchema>;
+
 export const USUARIO_RED_MAX = 50;
 export const TEXTO_MAX = 255;
 
