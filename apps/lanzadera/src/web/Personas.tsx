@@ -11,6 +11,7 @@ import {
   TEXTO_MAX,
   USUARIO_RED_MAX,
   type ValoresLegacy,
+  validarCambios,
   validarDatos,
 } from "../shared/personas";
 import { MINUTOS_PERMITIDOS, type Persona } from "../shared/suplantacion";
@@ -206,8 +207,8 @@ function DialogoRegistrar({
 
   function enviar(e: FormEvent) {
     e.preventDefault();
-    // Las mismas reglas que al modificar. Del nombre se ocupa el servidor, con su mensaje de siempre.
-    const invalidos: Record<string, string> = validarDatos(
+    // Del nombre, y de si hacen falta la matrícula y el usuario de red, se ocupa el servidor, con sus mensajes.
+    const invalidos: Record<string, string> = validarCambios(
       datosDe(datos),
       datosDe(formularioVacio),
     );
@@ -257,14 +258,20 @@ function DialogoRegistrar({
             />
           </div>
           {CAMPOS_DE_TEXTO.filter((c) => c.campo !== "nombre").map(
-            ({ campo, etiqueta, maximo }) => (
+            ({ campo, etiqueta, obligatorio, maximo }) => (
               <CampoDeTexto
                 key={campo}
                 id={`${id}-${campo}`}
                 etiqueta={etiqueta}
+                obligatorio={obligatorio}
                 maximo={maximo}
                 valor={datos[campo]}
                 error={errores[campo]}
+                ayuda={
+                  obligatorio
+                    ? "Obligatorio, salvo que la persona ya esté en la Lanzadera de Access."
+                    : undefined
+                }
                 onCambio={(v) => cambiar(campo, v)}
               />
             ),
@@ -806,8 +813,8 @@ const CAMPOS_DE_TEXTO: {
   maximo: number;
 }[] = [
   { campo: "nombre", etiqueta: "Nombre", obligatorio: true, maximo: NOMBRE_MAX },
-  { campo: "matricula", etiqueta: "Matrícula", maximo: TEXTO_MAX },
-  { campo: "usuarioRed", etiqueta: "Usuario de red", maximo: USUARIO_RED_MAX },
+  { campo: "matricula", etiqueta: "Matrícula", obligatorio: true, maximo: TEXTO_MAX },
+  { campo: "usuarioRed", etiqueta: "Usuario de red", obligatorio: true, maximo: USUARIO_RED_MAX },
   { campo: "telefono", etiqueta: "Teléfono", maximo: TEXTO_MAX },
   { campo: "movil", etiqueta: "Móvil", maximo: TEXTO_MAX },
 ];

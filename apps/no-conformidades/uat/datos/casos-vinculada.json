@@ -38,5 +38,13 @@
     "titulo": "Mientras graba no se sale, aunque no se haya tocado nada",
     "criterio": "DADA el alta de una vinculada, que llega rellena, CUANDO se graba sin cambiar nada y se intenta salir por el menú o con «Atrás» antes de la respuesta, ENTONCES sigue en la pantalla y, al llegar la respuesta, dice que se ha creado, una sola vez.",
     "ref": "src/web/useFormulario.ts"
+  },
+  {
+    "id": "VI06",
+    "area": "Vinculadas",
+    "audiencia": "usuario",
+    "titulo": "La original cambia después de vincularla",
+    "criterio": "DADA una vinculada, CUANDO a la original se le añaden después un documento y una acción, ENTONCES la vinculada enseña los dos sin poder cambiarlos, el documento se descarga desde ella y la lista enseña el estado nuevo; si la vinculada se borra, su estado es «Borrada».",
+    "ref": "NC-058; src/server/ficha-proyecto.ts"
   }
 ]

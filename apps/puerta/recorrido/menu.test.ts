@@ -45,7 +45,14 @@ async function registrar(idAplicacion: number, permiso: Partial<typeof NINGUNO>)
   const correo = `p${randomBytes(8).toString("hex")}@ejemplo.invalid`;
   const password = `clave-${randomBytes(8).toString("hex")}`;
   const permisos = [{ idAplicacion, permisos: { ...NINGUNO, ...permiso } }];
-  const { id } = await administrar("/api/admin/personas", { correo, nombre: "Persona", permisos });
+  const unico = correo.split("@")[0];
+  const { id } = await administrar("/api/admin/personas", {
+    correo,
+    nombre: "Persona",
+    matricula: unico,
+    usuarioRed: unico,
+    permisos,
+  });
   const { token } = await administrar(`/api/admin/personas/${id}/enlace`);
   const uso = await e.ir("/api/acceso", { metodo: "POST", cuerpo: { token, password } });
   expect(uso.estado).toBe(204);

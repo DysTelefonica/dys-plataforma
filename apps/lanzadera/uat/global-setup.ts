@@ -102,7 +102,14 @@ export default async function preparar(): Promise<() => Promise<void>> {
     cookie = entrada.headers.getSetCookie()[0]?.split(";")[0] ?? "";
     const registrar = async (nombre: string) => {
       const correo = `p${azar()}@ejemplo.invalid`;
-      const { id } = await (await enviar("/api/admin/personas", { correo, nombre })).json();
+      const { id } = await (
+        await enviar("/api/admin/personas", {
+          correo,
+          nombre,
+          matricula: `M-${azar()}`,
+          usuarioRed: `u${azar()}`,
+        })
+      ).json();
       return { correo, id: id as number, nombre };
     };
     /** Una persona que puede entrar: elige su contraseña con un enlace, como en la aplicación. */
@@ -158,13 +165,18 @@ export default async function preparar(): Promise<() => Promise<void>> {
     app = arrancar({ TOKENS_PERSONAS: [admin.email, deAplicacion.email].map(idLegacy).join(",") });
     await lista();
 
-    modificar(admin.email, "usuariored = 'uprueba01'");
+    modificar(admin.email, "usuariored = 'uprueba01', matricula = 'M-0001'");
+    // Como una fila antigua de Access: sin matrícula ni usuario de red, que la ficha muestra como «Sin datos».
+    modificar(deAplicacion.email, "matricula = NULL, usuariored = NULL");
     // El móvil queda sin valor a propósito: la ficha lo muestra como «Sin datos».
     modificar(
       persona.email,
       "matricula = 'M-0002', telefono = '900 000 002', usuariored = 'uprueba02', fechaalta = '2029-02-01 09:00:00', jefedelusuario = 'uprueba01'",
     );
-    modificar(desactivada.correo, "activado = 0, fechabaja = '2029-03-15 00:00:00'");
+    modificar(
+      desactivada.correo,
+      "activado = 0, fechabaja = '2029-03-15 00:00:00', matricula = NULL, usuariored = NULL",
+    );
 
     process.env.UAT_URL = url;
     process.env.UAT_CONTENEDOR = contenedor;

@@ -384,15 +384,15 @@ it("en una vinculada, cada dato sale de la NC de la que lo saca el Access", asyn
   const nc = await ficha(16);
   expect(nc).toMatchObject({
     codigo: "NC0016",
-    // El suyo, porque su tarea aún está en plazo; el de la original va aparte.
+    // El suyo, porque su tarea aún está en plazo; el de la original, que es el que se ve, va aparte.
     estado: "ENEJECUCION",
     original: { id: 7, codigo: "NC0007", estado: "ENEJECUCIONFUERADEPLAZO" },
     general: {
       expediente: "PRUEBA DOS (EXP-PRUEBA-02)",
       descripcion: "Descripción de prueba de la NC 16.",
       concesion: "Concesión 16",
-      cierrePrevisto: dia(9),
-      // De la original (Form_FormNCProyectoGeneral.cls:580-590).
+      // De la original (Form_FormNCProyectoGeneral.cls:580-590 y 687).
+      cierrePrevisto: dia(-1),
       causa: "Causa 7",
       tipo: "Tipo de prueba 2",
       entidadResponsable: "Entidad 7",
@@ -402,9 +402,9 @@ it("en una vinculada, cada dato sale de la NC de la que lo saca el Access", asyn
     eficacia: { control: "Control 7" },
     notas: "Notas 7",
   });
-  // Las acciones son las suyas (Form_FormNCProyectoAcciones.cls:640), con sus propios documentos.
-  expect(nc.acciones.map((a) => a.id)).toEqual([161]);
-  expect(nc.acciones[0]?.tareas[0]?.documentos.map((d) => d.id)).toEqual([13]);
+  // Las acciones, con sus documentos, son las de la original (Form_FormNCProyectoAcciones.cls:640).
+  expect(nc.acciones.map((a) => a.id)).toEqual([71]);
+  expect(nc.acciones[0]?.tareas[0]?.documentos.map((d) => d.id)).toEqual([12]);
   expect(nc.replanificaciones.map((r) => r.id)).toEqual([11]);
   // Del fichero, solo el nombre.
   expect(nc.documentos).toEqual([

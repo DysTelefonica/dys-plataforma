@@ -45,6 +45,7 @@ import {
   type GuardarDocumento,
   partesDe,
   textoDe,
+  titulosDeNc,
 } from "./fichero-proyecto.js";
 import { type FilaTarea, textoHistorialReplanificacion } from "./historial.js";
 import { huellaTarea } from "./huella.js";
@@ -109,8 +110,8 @@ const valoresDe = (t: FilaTarea): ValoresTarea => ({
   notas: String(t.notas ?? ""),
 });
 
-/** El documento que llega con la tarea (D-31). */
-type Evidencia = { titulo: string; fichero: File; guardar: GuardarDocumento };
+/** El documento que llega con la tarea (D-31). `propuesto`: su título es el nombre del fichero, no lo ha escrito nadie. */
+type Evidencia = { titulo: string; propuesto: boolean; fichero: File; guardar: GuardarDocumento };
 
 /** Lo guardado ya no es la `base`. */
 export const tareaDistinta = (base: ValoresTarea, valores: ValoresTarea): boolean =>
@@ -130,7 +131,8 @@ type Guardada = { id: number; valores: ValoresTarea; documentos: number; motivo:
 /** Lo que se guarda, o todo lo que falta o no vale. Sin `guardada`, es un alta. */
 async function comprobar(
   trx: Transaction<Database>,
-  { origen, documentos }: ClaseNc,
+  { origen }: ClaseNc,
+  nc: number,
   accion: { id: number; responsable: string },
   peticion: Record<string, unknown>,
   responsables: PersonaElegible[],
@@ -181,9 +183,10 @@ async function comprobar(
     campos.evidencia = "Adjunte la evidencia";
   }
   if (evidencia) {
-    const suya = { de: "idar", id: guardada?.id ?? 0 } as const;
-    const { titulo, fichero } = evidencia;
-    const malos = await comprobarDocumento(trx, suya, titulo, fichero, 0, documentos.tabla);
+    const { titulo, propuesto, fichero } = evidencia;
+    // El propuesto solo se compara con los de su tarea: que otro se llame igual no impide terminarla.
+    const otros = titulosDeNc(origen, nc, propuesto ? (guardada?.id ?? 0) : undefined);
+    const malos = await comprobarDocumento(trx, otros, titulo, fichero);
     if (malos.titulo) campos.tituloEvidencia = malos.titulo;
     if (malos.fichero) campos.evidencia = malos.fichero;
   }
@@ -272,6 +275,7 @@ const crear =
     const comprobada = await comprobar(
       trx,
       clase,
+      nc,
       suAccion,
       peticion,
       responsables,
@@ -345,6 +349,7 @@ const editar =
     const comprobada = await comprobar(
       trx,
       clase,
+      nc,
       accion,
       peticion,
       responsables,
@@ -393,17 +398,20 @@ const editar =
 function leerCuerpo(cuerpo: unknown): {
   datos: unknown;
   titulo: string;
+  propuesto: boolean;
   fichero?: File | undefined;
 } {
-  if (!(cuerpo instanceof FormData)) return { datos: cuerpo, titulo: "" };
+  if (!(cuerpo instanceof FormData)) return { datos: cuerpo, titulo: "", propuesto: true };
   const fichero = ficheroDe(cuerpo, "evidencia");
   const { base } = partesDe(fichero?.name ?? "");
-  const titulo = textoDe(cuerpo, "tituloEvidencia").trim() || base.normalize("NFC").trim();
+  const nombre = base.normalize("NFC").trim();
+  const titulo = textoDe(cuerpo, "tituloEvidencia").trim() || nombre;
+  const propuesto = titulo === nombre;
   try {
-    return { datos: JSON.parse(textoDe(cuerpo, "datos")), titulo, fichero };
+    return { datos: JSON.parse(textoDe(cuerpo, "datos")), titulo, propuesto, fichero };
   } catch {
     // Lo mismo que si no hubiera llegado.
-    return { datos: undefined, titulo, fichero };
+    return { datos: undefined, titulo, propuesto, fichero };
   }
 }
 
@@ -430,7 +438,7 @@ export function rutasTareas(
   const guardar = async (
     { identidad, log }: FastifyRequest,
     id: number,
-    { titulo, fichero }: ReturnType<typeof leerCuerpo>,
+    { titulo, propuesto, fichero }: ReturnType<typeof leerCuerpo>,
     cambio: (responsables: PersonaElegible[], evidencia?: Evidencia) => Cambio,
   ): Promise<Respuesta> => {
     if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
@@ -442,7 +450,7 @@ export function rutasTareas(
     };
     if (!fichero) return conEvidencia();
     return conFichero(carpeta, db, log, fichero, clase.documentos, (guardarDocumento) =>
-      conEvidencia({ titulo, fichero, guardar: guardarDocumento }),
+      conEvidencia({ titulo, propuesto, fichero, guardar: guardarDocumento }),
     );
   };
 
