@@ -10,34 +10,55 @@ beforeAll(async () => {
 });
 afterAll(() => bd.cerrar());
 
-it("perder una conexión en mitad de una transacción solo hace fallar esa transacción", async () => {
-  const lineas: string[] = [];
-  const destino = { write: (linea: string) => void lineas.push(linea) };
-  const db = createDb(
-    bd.url,
-    createLogger({
-      serviceName: "prueba",
-      environment: "test",
-      stdout: destino,
-      stderr: destino,
-    }),
-  );
-  const sinAtender: unknown[] = [];
-  const alFallar = (error: unknown) => void sinAtender.push(error);
-  process.on("uncaughtException", alFallar);
-  try {
-    const cortada = db.transaction().execute(async (trx) => {
-      const { rows } = await sql<{ pid: number }>`SELECT pg_backend_pid() AS pid`.execute(trx);
-      await sql`SELECT pg_terminate_backend(${rows[0]?.pid})`.execute(bd.db);
-      // Sin ninguna consulta en curso: es cuando el error no tiene quien lo reciba.
-      await new Promise((sigue) => setTimeout(sigue, 300));
-      await sql`SELECT 1`.execute(trx);
-    });
-    await expect(cortada).rejects.toThrow();
-    expect(sinAtender).toEqual([]);
-    expect((await sql<{ n: number }>`SELECT 1 AS n`.execute(db)).rows).toEqual([{ n: 1 }]);
-  } finally {
-    process.off("uncaughtException", alFallar);
-    await db.destroy();
-  }
-});
+it.each([
+  ["parada", "SELECT 1"],
+  ["con una consulta en curso", "SELECT pg_sleep(5)"],
+])(
+  "perder una conexión %s en una transacción solo hace fallar esa transacción",
+  async (caso, consulta) => {
+    await sql`CREATE TABLE IF NOT EXISTS public.prueba_conexion (n int)`.execute(bd.db);
+    const lineas: string[] = [];
+    const destino = { write: (linea: string) => void lineas.push(linea) };
+    const db = createDb(
+      bd.url,
+      createLogger({
+        serviceName: "prueba",
+        environment: "test",
+        stdout: destino,
+        stderr: destino,
+      }),
+    );
+    const sinAtender: unknown[] = [];
+    const alFallar = (error: unknown) => void sinAtender.push(error);
+    process.on("uncaughtException", alFallar);
+    try {
+      const cortada = db.transaction().execute(async (trx) => {
+        const { rows } = await sql<{ pid: number }>`SELECT pg_backend_pid() AS pid`.execute(trx);
+        await sql`INSERT INTO public.prueba_conexion VALUES (1)`.execute(trx);
+        const cortar = async () => {
+          await new Promise((sigue) => setTimeout(sigue, 200));
+          await sql`SELECT pg_terminate_backend(${rows[0]?.pid})`.execute(bd.db);
+          await new Promise((sigue) => setTimeout(sigue, 300));
+        };
+        // Sin ninguna consulta en curso es cuando el error no tiene quien lo reciba.
+        if (caso === "parada") await cortar();
+        await Promise.all([
+          sql.raw(consulta).execute(trx),
+          caso === "parada" ? undefined : cortar(),
+        ]);
+      });
+      await expect(cortada).rejects.toThrow();
+      expect(sinAtender).toEqual([]);
+      // La siguiente responde, y de la cortada no ha quedado nada.
+      const { rows } = await sql`SELECT n FROM public.prueba_conexion`.execute(db);
+      expect(rows).toEqual([]);
+      const avisos = lineas.filter((linea) => linea.includes("dependency."));
+      expect(avisos).toHaveLength(1);
+      const { hostname, port, pathname } = new URL(bd.url);
+      for (const dato of [hostname, port, pathname.slice(1)]) expect(avisos[0]).not.toContain(dato);
+    } finally {
+      process.off("uncaughtException", alFallar);
+      await db.destroy();
+    }
+  },
+);
