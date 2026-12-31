@@ -8,7 +8,7 @@ on:
         description: Aplicación
         type: choice
         required: true
-        options: [lanzadera, puerta, expedientes, servicios-comunes, no-conformidades, gestion-riesgos, seguridad, hps]
+        options: [lanzadera, puerta, expedientes, servicios-comunes, no-conformidades, gestion-riesgos, seguridad, hps, condor]
       version:
         description: Versión publicada (sha-xxxxxxx)
         type: string
