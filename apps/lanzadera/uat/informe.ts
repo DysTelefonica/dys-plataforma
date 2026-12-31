@@ -20,7 +20,7 @@ export default class Informe implements Reporter {
     const filas = CASOS.map((c) => {
       const r = this.resultados.get(c.id);
       const estado = !r ? "NO EJECUTADO" : r.pasa ? "PASA" : "FALLA";
-      const suyas = fotos.filter((f) => f.startsWith(c.id));
+      const suyas = fotos.filter((f) => /^UAT-\d+/.exec(f)?.[0] === c.id);
       return `<section class="${estado === "PASA" ? "ok" : "ko"}"><h2>${c.id} · ${escapar(c.titulo)} <b>${estado}</b></h2>
 <p>${escapar(c.criterio)}</p>${r?.error ? `<pre>${escapar(r.error)}</pre>` : ""}
 ${suyas.map((f) => `<a href="capturas/${f}"><img src="capturas/${f}" alt="${escapar(c.titulo)}"></a>`).join("")}</section>`;

@@ -1,0 +1,220 @@
+import { createLogger } from "@dys/registro";
+import type { FastifyInstance } from "fastify";
+import { sql } from "kysely";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { buildApp } from "../../src/server/app.js";
+import { loadConfig } from "../../src/server/config.js";
+import { createDb, type Database } from "../../src/server/db.js";
+import { migrarReplica } from "../../src/server/migrator.js";
+import type { HistorialSolicitud } from "../../src/shared/historial.js";
+import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
+import { type BdTemporal, crearBd, ejecutar } from "./pg.js";
+
+const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
+const config = () => loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) });
+const DIA = 24 * 60;
+
+let bd: BdTemporal;
+let claves: Claves;
+let app: FastifyInstance;
+beforeEach(async () => {
+  bd = await crearBd();
+  expect((await migrarReplica(bd.db)).error).toBeUndefined();
+  expect(ejecutar(bd, "seed.ts").status).toBe(0);
+  claves = await crearClaves();
+  app = await buildApp(config(), { logger, db: createDb<Database>(bd.url, logger) });
+});
+afterEach(async () => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+  await app.close();
+  await bd.cerrar();
+});
+
+const pedir = async (id: number | string, permisos = { EsUsuarioTecnico: true }, servidor = app) =>
+  servidor.inject({
+    url: `/api/solicitudes/${id}/historial`,
+    headers: { [CABECERA_PASE]: await firmarPase(claves, permisos, { sub: "900003" }) },
+  });
+
+async function historial(id: number): Promise<HistorialSolicitud> {
+  const res = await pedir(id);
+  expect(res.statusCode, res.body).toBe(200);
+  return res.json();
+}
+
+const ejecutarSql = (orden: string) => sql.raw(orden).execute(bd.db);
+
+it("[CON-009/tiempo-por-estado] de una aprobada suma las visitas repetidas y da todos los estados", async () => {
+  const { tiempoCiclo, estados } = await historial(1005);
+  expect(tiempoCiclo).toEqual({ minutos: 86 * DIA, enCurso: false });
+  const dias = [1, 2, 20, 10, 3, 35, 15, 0, 0];
+  expect(estados.map((e) => e.minutos)).toEqual(dias.map((n) => n * DIA));
+  expect(estados.at(-1)?.nombre).toBe("Rechazado");
+  expect(estados.slice(3, 5).map((e) => e.detalle?.vueltas)).toEqual([null, 2]);
+});
+
+it("[CON-009/tiempo-de-ciclo] de una abierta cuenta hasta ahora en Madrid, con el servidor en otra zona", async () => {
+  vi.stubEnv("TZ", "America/New_York");
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-31T08:30:00Z") });
+  const abierta = await historial(1001);
+  expect(abierta.tiempoCiclo).toEqual({ minutos: 41 * DIA + 30, enCurso: true });
+});
+
+it("[CON-009/historial-de-estados] ordena los cambios por fecha y, en el mismo segundo, por número", async () => {
+  await ejecutarSql("DELETE FROM condor_legacy.tblogestados WHERE idsolicitud = 1003");
+  await ejecutarSql(`INSERT INTO condor_legacy.tblogestados
+    (idsolicitud, idestadoanterior, idestadonuevo, fechatransicion, usuariotransicion) VALUES
+    (1003, 2, 3, '2026-12-22 09:00', 'Persona Prueba08'),
+    (1003, 1, 2, '2026-12-21 09:00', 'Persona Prueba09'),
+    (1003, 3, 2, '2026-12-22 09:00', 'Persona Prueba08'),
+    (1003, 2, 3, '2026-12-22 09:00', 'Persona Prueba07'), (1003, 2, 3, NULL, 'Sin fecha')`);
+  const { estados } = await historial(1003);
+  expect(estados.slice(0, 2).map((e) => e.minutos)).toEqual([DIA, DIA]);
+  const fecha = "2026-12-22T09:00:00";
+  expect(estados[1]?.detalle).toMatchObject({ inicio: fecha, cerradoPor: "Persona Prueba07" });
+});
+
+it("[CON-009/historial-de-estados] las vueltas cuentan los rechazos activos o no, y la última con el RAC", async () => {
+  await ejecutarSql("UPDATE condor_legacy.tbsolicitudes SET idestadointerno = 7");
+  await ejecutarSql(`INSERT INTO condor_legacy.tbrechazos (idsolicitud, esactivo)
+    VALUES (1004, 0), (1002, 0)`);
+  // The Access does not read this table.
+  await ejecutarSql("INSERT INTO condor_legacy.tbhistorialrechazos (idsolicitud) VALUES (1004)");
+  await ejecutarSql(`INSERT INTO condor_legacy.tbvalidacionrevision (idsolicitud, ordinal)
+    VALUES (1004, 4), (1004, 3), (1004, NULL)`);
+  const { estados } = await historial(1004);
+  expect(estados.slice(0, 6).map((e) => e.detalle?.vueltas)).toEqual([null, null, 2, 2, 4, 4]);
+});
+
+it("[CON-009/rechazos-de-calidad] da todos los rechazos, activos o no, del más reciente al más antiguo", async () => {
+  await ejecutarSql(`INSERT INTO condor_legacy.tbrechazos
+    (idsolicitud, fecharechazo, motivoprincipal, comentarios, usuariorechazo, esactivo) VALUES
+    (1004, NULL, NULL, NULL, NULL, 0),
+    (1004, '2026-12-10 09:00', 'Antiguo', '', 'Persona Prueba09', 0),
+    (1004, '2026-12-20 18:30:15', 'Último', ' <b>Falta</b> & "plano"\r\nHoja 2\n', 'Persona Prueba08', 0),
+    (1004, '2026-12-18 09:00', 'Misma fecha', 'Otro', 'Persona Prueba09', 0),
+    (1004, NULL, 'Sin fecha', NULL, NULL, 0),
+    (1002, '2026-12-19 09:00', 'De otra solicitud', NULL, NULL, -1)`);
+  expect((await historial(1004)).rechazos).toEqual([
+    {
+      fecha: "2026-12-20T18:30:15",
+      autor: "Persona Prueba08",
+      motivo: "Último",
+      comentarios: ' <b>Falta</b> & "plano"\r\nHoja 2\n',
+    },
+    // On the same date, the last one recorded goes first.
+    {
+      fecha: "2026-12-18T09:00:00",
+      autor: "Persona Prueba09",
+      motivo: "Misma fecha",
+      comentarios: "Otro",
+    },
+    {
+      fecha: "2026-12-18T09:00:00",
+      autor: "Persona Prueba02",
+      motivo: "Falta actualizar el plano de la placa",
+      comentarios: "Se pide adjuntar el plano actualizado (datos inventados).",
+    },
+    {
+      fecha: "2026-12-10T09:00:00",
+      autor: "Persona Prueba09",
+      motivo: "Antiguo",
+      comentarios: "",
+    },
+    { fecha: null, autor: null, motivo: "Sin fecha", comentarios: null },
+    { fecha: null, autor: null, motivo: null, comentarios: null },
+  ]);
+  expect((await historial(1001)).rechazos).toEqual([]);
+});
+
+it("[CON-009/hitos-del-rac] el resultado es el que enseña el Access: APROBADO, COMENTARIOS o PENDIENTE", async () => {
+  await ejecutarSql(`INSERT INTO condor_legacy.tbvalidacionrevision (idsolicitud, ordinal, resultado)
+    VALUES (1004, 9, 'APROBADO'), (1004, 8, 'COMENTARIOS'), (1004, 7, 'PENDIENTE'),
+    (1004, 6, 'aprobado'), (1004, 5, 'Comentarios'), (1004, 4, NULL), (1004, 3, ''),
+    (1004, 2, 'RECHAZADO'), (1004, 1, 'APROBADO ')`);
+  expect((await historial(1004)).enviosRac.map((e) => e.resultado)).toEqual([
+    "APROBADO",
+    "COMENTARIOS",
+    "PENDIENTE",
+    "APROBADO",
+    "COMENTARIOS",
+    ...Array(4).fill("PENDIENTE"),
+  ]);
+});
+
+it("[CON-009/hitos-del-rac] ordena los envíos por vuelta, no por fecha, y da los datos como están guardados", async () => {
+  await ejecutarSql(`INSERT INTO condor_legacy.tbvalidacionrevision
+    (idsolicitud, ordinal, fechaenvio, fecharecepcion, comentarios, usuario, idadjunto) VALUES
+    (1004, NULL, '2026-12-30 09:00', NULL, NULL, NULL, NULL),
+    (1004, 1, '2026-12-29 09:00', NULL, '', 'Persona Prueba09', 0),
+    (1004, 2, '2026-12-03 10:20:30', '2026-12-04 09:00', '<i>Vea</i>\r\nel plano', 'Persona Prueba08', 4),
+    (1004, 2, NULL, NULL, NULL, 'Persona Prueba07', -1)`);
+  const pendiente = { envio: null, recepcion: null, resultado: "PENDIENTE", idAdjunto: null };
+  expect((await historial(1004)).enviosRac).toEqual([
+    { ...pendiente, vuelta: 2, usuario: "Persona Prueba07", observaciones: null },
+    {
+      vuelta: 2,
+      envio: "2026-12-03T10:20:30",
+      recepcion: "2026-12-04T09:00:00",
+      usuario: "Persona Prueba08",
+      resultado: "PENDIENTE",
+      observaciones: "<i>Vea</i>\r\nel plano",
+      idAdjunto: 4,
+    },
+    {
+      ...pendiente,
+      vuelta: 1,
+      envio: "2026-12-29T09:00:00",
+      usuario: "Persona Prueba09",
+      observaciones: "",
+    },
+    {
+      ...pendiente,
+      vuelta: null,
+      envio: "2026-12-30T09:00:00",
+      usuario: null,
+      observaciones: null,
+    },
+  ]);
+});
+
+it("[CON-009/historial-del-rac] cada envío lleva su número de vuelta, y sin envíos la lista va vacía", async () => {
+  expect((await historial(1005)).enviosRac).toEqual([
+    {
+      vuelta: 2,
+      envio: "2026-11-26T09:00:00",
+      recepcion: "2026-12-15T09:00:00",
+      usuario: "Persona Prueba02",
+      resultado: "APROBADO",
+      observaciones: null,
+      idAdjunto: null,
+    },
+    {
+      vuelta: 1,
+      envio: "2026-11-04T09:00:00",
+      recepcion: "2026-11-20T09:00:00",
+      usuario: "Persona Prueba02",
+      resultado: "COMENTARIOS",
+      observaciones: "Falta el ensayo (inventado).",
+      idAdjunto: 5,
+    },
+  ]);
+  expect((await historial(1001)).enviosRac).toEqual([]);
+});
+
+it("responde a los errores igual que el resumen", async () => {
+  await ejecutarSql("UPDATE condor_legacy.tbsolicitudes SET idexpediente = 999");
+  for (const id of [9999, 1002]) {
+    const res = await pedir(id);
+    expect([res.statusCode, res.json().error]).toEqual([404, "No se ha encontrado la solicitud."]);
+  }
+  const noValida = await pedir("abc");
+  const error = "El número de solicitud no es válido.";
+  expect([noValida.statusCode, noValida.json()]).toEqual([400, { error }]);
+  expect((await app.inject({ url: "/api/solicitudes/1001/historial" })).statusCode).toBe(401);
+  expect((await pedir(1001, { EsUsuarioTecnico: false })).statusCode).toBe(403);
+  const sinBd = await buildApp(config(), { logger });
+  expect((await pedir(1001, undefined, sinBd)).statusCode).toBe(503);
+  await sinBd.close();
+});
