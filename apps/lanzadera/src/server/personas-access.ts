@@ -1,7 +1,8 @@
 import { type Kysely, sql } from "kysely";
-import type { FichaPersona, PersonaSinCuenta } from "../shared/personas.js";
+import type { FichaPersona, PermisosLectura, PersonaSinCuenta } from "../shared/personas.js";
+import { aplicacionesSinFila } from "./aplicaciones-admin.js";
 import type { Database } from "./db.js";
-import { fichaDe } from "./ficha.js";
+import { type Cuenta, fichaDe, perfilDe } from "./ficha.js";
 import { esSi, filaActiva } from "./permisos-legacy.js";
 
 /** Sin cuenta en la web: ningún correo de `lanzadera.usuarios` coincide, sin contar mayúsculas ni espacios. */
@@ -51,14 +52,47 @@ export async function personasSinCuenta(db: Kysely<Database>): Promise<PersonaSi
   return [...personas.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 }
 
-/** La ficha de una persona sin cuenta, por el `id` de su fila de Access; `null` si no existe o ya tiene cuenta. */
-export async function fichaSinCuenta(
-  db: Kysely<Database>,
-  id: number,
-): Promise<FichaPersona | null> {
+/** Una persona sin cuenta, por el `id` de su fila de Access; `null` si no existe o ya tiene cuenta. */
+async function cuentaDeAccess(db: Kysely<Database>, id: number): Promise<Cuenta | null> {
   const { rows } = await sql<{ correousuario: string; nombre: string | null }>`
     SELECT a.correousuario, a.nombre FROM lanzadera_legacy.tbusuariosaplicaciones a
     WHERE a.id = ${id} AND ${SIN_CUENTA}`.execute(db);
   const fila = rows[0];
-  return fila ? fichaDe(db, { email: fila.correousuario, nombre: fila.nombre ?? "" }) : null;
+  return fila ? { email: fila.correousuario, nombre: fila.nombre ?? "" } : null;
+}
+
+/** La ficha de una persona sin cuenta; `null` como en `cuentaDeAccess`. */
+export async function fichaSinCuenta(
+  db: Kysely<Database>,
+  id: number,
+): Promise<FichaPersona | null> {
+  const cuenta = await cuentaDeAccess(db, id);
+  return cuenta && fichaDe(db, cuenta);
+}
+
+/**
+ * Los permisos guardados de una persona en cualquier estado, solo para verlos: con cuenta (`id` de la web) o sin ella
+ * (`id` de su fila de Access). Para cambiarlos sigue mandando `correoParaPermisos`. Enseña las mismas aplicaciones que
+ * la pantalla de cambiar permisos: ni las que no tienen fila en `tbaplicaciones` ni las que la web no conoce.
+ */
+export async function permisosGuardadosDe(
+  db: Kysely<Database>,
+  id: number,
+  conCuenta: boolean,
+): Promise<PermisosLectura | null> {
+  const cuenta = conCuenta
+    ? await db
+        .selectFrom("usuarios")
+        .select(["email", "nombre"])
+        .where("id", "=", id)
+        .executeTakeFirst()
+    : await cuentaDeAccess(db, id);
+  if (!cuenta) return null;
+  const { administrador, activado, aplicaciones } = await perfilDe(db, cuenta);
+  const sinFila = new Set((await aplicacionesSinFila(db)).map((a) => a.clave));
+  return {
+    administrador,
+    activado,
+    aplicaciones: aplicaciones.filter((a) => !sinFila.has(a.clave)),
+  };
 }
