@@ -24,7 +24,7 @@ const ID_APLICACION = 23;
 
 type Condicion = RawBuilder<unknown>;
 
-function errorDeConsulta({ issues }: ZodError): string {
+export function errorDeConsulta({ issues }: ZodError): string {
   const nombres = issues.flatMap((i) =>
     i.code === "unrecognized_keys" ? i.keys : i.path.slice(0, 1),
   );
@@ -41,7 +41,8 @@ const TEXTO = plegar(sql`concat_ws(' ', s.codigosolicitud, e.nemotecnico, e.code
 const conResponsable = (usuario: string): Condicion =>
   sql`EXISTS (SELECT 1 FROM expedientes_legacy.tbexpedientesresponsables r
     WHERE r.idexpediente = e.idexpediente AND r.idusuario::text = ${usuario})`;
-const conCalidad = (usuario: string): Condicion => sql`e.idresponsablecalidad::text = ${usuario}`;
+export const conCalidad = (usuario: string): Condicion =>
+  sql`e.idresponsablecalidad::text = ${usuario}`;
 
 /** A Técnico owns the expedientes where they are a responsable; other roles, those whose quality they manage. */
 const propias = ({ rol, usuarioId }: Identidad): Condicion =>
