@@ -948,6 +948,11 @@ testConBase(titulo("FA07"), async ({ page: p, abrir }) => {
     await modal.getByRole("button", { name: "Subir 3 adjuntos", exact: true }).click();
     // Meanwhile nobody leaves: the files still waiting would be lost without a word.
     await expect(fila("uno.pdf")).toContainText("Subiendo…");
+    await expect(modal.getByRole("button", { name: "Cancelar", exact: true })).toBeDisabled();
+    // It holds from the paint after that one on: sooner than any person, but not than this test.
+    await p.evaluate(
+      () => new Promise((sigue) => requestAnimationFrame(() => requestAnimationFrame(sigue))),
+    );
     const direccion = p.url();
     await p.evaluate(
       () =>
