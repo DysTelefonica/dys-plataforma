@@ -1,0 +1,18 @@
+[
+  {
+    "id": "BG01",
+    "area": "Gestiones",
+    "audiencia": "usuario",
+    "titulo": "Filtros por responsable del expediente y de Calidad",
+    "criterio": "DADA una persona de Calidad, CUANDO abre el buscador, ENTONCES ve las gestiones activas de las que es responsable; y CUANDO cambia o limpia los filtros, ENTONCES la tabla, la dirección y la exportación los respetan.",
+    "ref": "src/web/BuscadorGestiones.tsx, src/web/filtros-gestiones.ts, src/server/gestiones.ts"
+  },
+  {
+    "id": "BG02",
+    "area": "Gestiones",
+    "audiencia": "usuario",
+    "titulo": "Filtro inicial del perfil Técnico",
+    "criterio": "DADA una persona con perfil Técnico, CUANDO abre el buscador, ENTONCES empieza filtrado por ella como responsable del expediente y puede quitar el filtro para ver el resto de sus gestiones autorizadas.",
+    "ref": "src/web/BuscadorGestiones.tsx, src/web/filtros-gestiones.ts"
+  }
+]
