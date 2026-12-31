@@ -1664,7 +1664,7 @@ async function individual(run: Run): Promise<number> {
 
 // ── Cambiar tipo ─────────────────────────────────────────────────────────────────────────────────
 
-/** cambiar-tipo.ts (tests/cambiar-tipo.test.ts): solo cambian padre, banderas y Tipo; ordinal, nemotécnico y título no. */
+/** cambiar-tipo.ts (tests/cambiar-tipo.test.ts): solo cambian padre, banderas, Tipo y TipoInforme; ordinal, nemotécnico y título no. */
 async function cambiarTipo(run: Run, am: number, z: number): Promise<void> {
   const S = "cambiar-tipo";
   const url = `${URL_EXP(z)}/cambiar-tipo`;
@@ -1686,35 +1686,39 @@ async function cambiarTipo(run: Run, am: number, z: number): Promise<void> {
       cuerpo: { tipo: "lote" },
       nodo: "L",
       padre: null,
-      esperado: { ...banderas(NO, SI, NO, NO), tipo: "Lote" },
+      esperado: { ...banderas(NO, SI, NO, NO), tipo: "Lote", tipoinforme: "Lote" },
     },
     {
       nombre: "lote → lote de acuerdo marco",
       cuerpo: { tipo: "lote-de-acuerdo-marco", idpadre: am },
       nodo: "L",
       padre: am,
-      esperado: { ...banderas(NO, SI, NO, NO), tipo: "Lote" },
+      esperado: { ...banderas(NO, SI, NO, NO), tipo: "Lote", tipoinforme: "Lote" },
     },
     {
       nombre: "lote → acuerdo marco",
       cuerpo: { tipo: "acuerdo-marco" },
       nodo: "AM",
       padre: null,
-      esperado: { ...banderas(SI, NO, NO, NO), tipo: "Acuerdo Marco" },
+      esperado: { ...banderas(SI, NO, NO, NO), tipo: "Acuerdo Marco", tipoinforme: "AM" },
     },
     {
       nombre: "acuerdo marco → basado de AM",
       cuerpo: { tipo: "basado", idpadre: am },
       nodo: "B",
       padre: am,
-      esperado: { ...banderas(NO, NO, SI, NO), tipo: "Contrato Basado de AM" },
+      esperado: {
+        ...banderas(NO, NO, SI, NO),
+        tipo: "Contrato Basado de AM",
+        tipoinforme: "Basado",
+      },
     },
     {
       nombre: "basado → expediente independiente",
       cuerpo: { tipo: "independiente" },
       nodo: "C",
       padre: null,
-      esperado: { ...banderas(NO, NO, NO, SI), tipo: "Expediente individual" },
+      esperado: { ...banderas(NO, NO, NO, SI), tipo: "Expediente individual", tipoinforme: "C" },
     },
   ];
   for (const p of pasos) {
@@ -1737,7 +1741,7 @@ async function cambiarTipo(run: Run, am: number, z: number): Promise<void> {
     comprobarFila(
       run,
       S,
-      `TbExpedientes: ${p.nombre}: padre, banderas y Tipo; título, ordinal y nemotécnico intactos`,
+      `TbExpedientes: ${p.nombre}: padre, banderas, Tipo y TipoInforme; título, ordinal y nemotécnico intactos`,
       await plano(run, z),
       {
         idexpedientepadre: p.padre,
