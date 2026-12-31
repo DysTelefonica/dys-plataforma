@@ -320,6 +320,12 @@ export const CASOS: readonly CasoUat[] = [
       "En modo ver oculta los botones de escritura en ficha y /relaciones y rechaza POST/DELETE con 403; en modo actuar exige confirmación explícita y envía X-Confirmar-Actuar: 1.",
   },
   {
+    id: "FA08",
+    titulo: "Subida con el servidor ocupado por otras tres",
+    criterio:
+      "Con tres archivos a medio recibir, el modal dice que se están subiendo otros y que no se ha guardado, conserva el archivo elegido y, cuando termina una, se sube al volver a pulsar «Subir adjunto».",
+  },
+  {
     id: "CA01",
     titulo: "Captura de ayuda de la pantalla Inicio",
     criterio: "Genera la captura inicio.webp para el catálogo de ayuda.",

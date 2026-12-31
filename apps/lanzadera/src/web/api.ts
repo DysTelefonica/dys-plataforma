@@ -28,10 +28,12 @@ import {
   type PermisosMarcados,
   type PermisosPersona,
   type PersonaRegistrada,
+  type PersonaSinCuenta,
   perfilSchema,
   permisosGuardadosSchema,
   permisosPersonaSchema,
   personaRegistradaSchema,
+  personasSinCuentaSchema,
   type ValoresLegacy,
 } from "../shared/personas";
 import {
@@ -145,9 +147,10 @@ export async function cerrarSesion(): Promise<void> {
   await enviar("/api/auth/logout", { method: "POST" });
 }
 
-function enviarJson(url: string, cuerpo: unknown): Promise<Response> {
+function enviarJson(url: string, cuerpo: unknown, signal?: AbortSignal): Promise<Response> {
   return enviar(url, {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(cuerpo),
   });
@@ -160,6 +163,19 @@ export async function fetchPersonas(): Promise<Persona[]> {
 export async function fetchFicha(personaId: number): Promise<FichaPersona> {
   return fichaPersonaSchema.parse(
     await (await enviar(`/api/admin/personas/${personaId}/ficha`)).json(),
+  );
+}
+
+/** Quienes están en Access y no tienen cuenta en la web. */
+export async function fetchPersonasSinCuenta(): Promise<PersonaSinCuenta[]> {
+  return personasSinCuentaSchema.parse(
+    await (await enviar("/api/admin/personas-sin-cuenta")).json(),
+  ).personas;
+}
+
+export async function fetchFichaSinCuenta(idAccess: number): Promise<FichaPersona> {
+  return fichaPersonaSchema.parse(
+    await (await enviar(`/api/admin/personas-sin-cuenta/${idAccess}/ficha`)).json(),
   );
 }
 
@@ -272,8 +288,25 @@ export async function enviarEnlacePorCorreo(personaId: number): Promise<EnvioEnl
   );
 }
 
+const PLAZO_CONTRASENA_MS = 20_000;
+/** Lo que contesta la puerta cuando el servidor no responde: la petición pudo llegarle. */
+const DE_LA_PUERTA = [502, 503, 504];
+
+/** La petición salió y no se sabe si el servidor llegó a hacer el cambio. */
+export class ResultadoDesconocido extends Error {}
+
+/** Un `ApiError` dice que no ha cambiado y por qué; un `ResultadoDesconocido`, que no se sabe. */
 export async function cambiarContrasena(actual: string, nueva: string): Promise<void> {
-  await enviarJson("/api/contrasena", { actual, nueva });
+  if (!navigator.onLine) {
+    throw new ApiError(0, "No hay conexión. La contraseña no ha cambiado.");
+  }
+  try {
+    const plazo = AbortSignal.timeout(PLAZO_CONTRASENA_MS);
+    await enviarJson("/api/contrasena", { actual, nueva }, plazo);
+  } catch (error) {
+    if (error instanceof ApiError && !DE_LA_PUERTA.includes(error.status)) throw error;
+    throw new ResultadoDesconocido();
+  }
 }
 
 /** Quien usa el enlace no tiene sesión: el servidor responde 204 o el motivo del rechazo. */

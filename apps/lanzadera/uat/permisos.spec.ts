@@ -20,7 +20,7 @@ import {
 const CAMBIADOS =
   "Los permisos de esta aplicación han cambiado desde que se mostraron. Se muestran los valores actuales; revíselos y vuelva a intentarlo.";
 
-const lista = (p: Page) => p.getByRole("table", { name: "Personas con acceso a la Lanzadera" });
+const lista = (p: Page) => p.getByRole("table", { name: "Personas de la Lanzadera" });
 const fila = (p: Page, nombre: string) => lista(p).locator("tbody tr").filter({ hasText: nombre });
 const grupo = (d: Locator, aplicacion: string) =>
   d.getByRole("group", { name: aplicacion, exact: true });
