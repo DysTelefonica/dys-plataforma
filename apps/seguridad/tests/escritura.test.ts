@@ -330,6 +330,22 @@ describe("write routes without DB (auth, CSRF, param validation, 503)", () => {
     }
   });
 
+  it("returns 400 when a confirmed count is not a non-negative integer", async () => {
+    const headers = await conPase();
+    for (const nombre of ["adjuntos", "relaciones"]) {
+      for (const valor of ["-1", "1.5", "abc", "", "1e3", "%201", `1&${nombre}=2`]) {
+        const consulta = `${nombre}=${valor}`;
+        const res = await app.inject({
+          method: "DELETE",
+          url: `/api/registros/11/1?${consulta}`,
+          headers,
+        });
+        expect(res.statusCode, consulta).toBe(400);
+        expect(res.json()).toEqual({ error: `Parámetros no válidos: ${nombre}.` });
+      }
+    }
+  });
+
   it("returns 503 without DB on POST, PUT, and DELETE", async () => {
     const headers = await conPase();
     expect(
@@ -574,6 +590,7 @@ describe("write routes with simulated DB (CRUD, roles, impersonation, D106 audit
       if (sqlText.includes("FOR UPDATE")) {
         return { rows: estado.existe ? [{ id: 5 }] : [] };
       }
+      if (sqlText.includes("DELETE FROM")) return { rows: [] };
       if (sqlText.includes("FROM seguridad_legacy.tb0adjuntos")) {
         return { rows: [{ total: estado.adjuntos }] };
       }
@@ -603,7 +620,7 @@ describe("write routes with simulated DB (CRUD, roles, impersonation, D106 audit
       expect(eventos).toHaveLength(1);
       expect(eventos[0]).toMatchObject({
         user: { id: "42" },
-        details: { tipo_id: 11, registro_id: 5 },
+        details: { tipo_id: 11, registro_id: 5, adjuntos: 0, relaciones: 0 },
       });
 
       // Missing -> 404
