@@ -4,8 +4,17 @@ APGEDYS (aplicación unificada de **AGEDYS Técnico** y **AGEDYS ECO**, Decisió
 
 ## Cómo se entra
 
-Solo con el pase de la Lanzadera (aplicaciones `agedys-tec` y `agedys-eco`, `IDAplicacion = 2` y `3`): no hay inicio de sesión ni sesiones propias.
+Solo con el pase firmado de la Lanzadera (aplicaciones `agedys-eco`, `IDAplicacion = 2`, y `agedys-tec`, `IDAplicacion = 3`, o clave unificada `apgedys`; perfiles Administrador, Calidad, Economía, Secretaría y Técnico): no hay inicio de sesión ni sesiones propias.
 
-## Estado
+## Desarrollo y pruebas
 
-Carpeta inicial reservada para el desarrollo del primer MVP de solo lectura (servidor, interfaz, entrada por la Lanzadera, CI y UAT automática con Playwright), siguiendo el modelo común de `apps/expedientes`, `apps/no-conformidades`, `apps/seguridad`, `apps/hps` y `apps/condor`.
+Desde la raíz del monorepo:
+
+```sh
+pnpm install
+pnpm --filter apgedys-web dev
+pnpm --filter apgedys-web check
+pnpm --filter apgedys-web typecheck
+pnpm --filter apgedys-web test
+pnpm --filter apgedys-web build
+```
