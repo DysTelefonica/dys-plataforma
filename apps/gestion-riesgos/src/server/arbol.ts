@@ -24,13 +24,16 @@ import {
   esSi,
   evaluarPublicabilidadEdicion,
   evaluarPublicabilidadPlan,
-  evaluarPublicabilidadRiesgo,
   fechaHoraIso,
   fechaIso,
   ordenarRiesgos,
   resumirPublicabilidad,
   tecnicoAutorizadoEnProyecto,
 } from "./publicabilidad.js";
+import {
+  cargarCodigosConPlanAsociadoInvalido,
+  evaluarPublicabilidadRiesgo,
+} from "./publicabilidad-riesgo.js";
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";
 
@@ -65,6 +68,17 @@ type ResultadoCarga =
   | { estado: 200; datos: ArbolRespuesta }
   | { estado: 403; error: string }
   | { estado: 404; error: string };
+
+/** Groups rows by a numeric key, keeping their order. */
+function agruparPor<T>(filas: readonly T[], clave: (fila: T) => number): Map<number, T[]> {
+  const grupos = new Map<number, T[]>();
+  for (const fila of filas) {
+    const grupo = grupos.get(clave(fila));
+    if (grupo) grupo.push(fila);
+    else grupos.set(clave(fila), [fila]);
+  }
+  return grupos;
+}
 
 /** Loads the 4-level risk tree for a project edition using 4 batched queries (no legacy cache tables). */
 async function cargarArbol(
@@ -199,8 +213,8 @@ async function cargarArbol(
   const idsPm = planesPm.map((p) => p.idmitigacion);
   const idsPc = planesPc.map((p) => p.idcontingencia);
 
-  // Batch 4: PM and PC actions for those plans.
-  const [accionesPm, accionesPc] = await Promise.all([
+  // Batch 4: PM and PC actions for those plans, and materializations with an invalid plan.
+  const [accionesPm, accionesPc, codigosConPlanInvalido] = await Promise.all([
     idsPm.length > 0
       ? db
           .selectFrom("gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle")
@@ -219,6 +233,7 @@ async function cargarArbol(
           .orderBy("idaccioncontingencia", "asc")
           .execute()
       : Promise.resolve([]),
+    cargarCodigosConPlanAsociadoInvalido(db, idProyecto),
   ]);
 
   // Index anexos and edition evidence flags.
@@ -349,6 +364,9 @@ async function cargarArbol(
     planesPcPorRiesgo.set(p.idriesgo, lista);
   }
 
+  const filasPorPm = agruparPor(accionesPm, (a) => a.idmitigacion);
+  const filasPorPc = agruparPor(accionesPc, (a) => a.idcontingencia);
+
   const riesgosSinOrden: RiesgoArbol[] = riesgosEdicion.map((r) => {
     const retirado = esRiesgoRetirado(r);
     const retiradoSinVisar =
@@ -356,11 +374,17 @@ async function cargarArbol(
       r.fechaaprobacionretiroporcalidad == null &&
       r.fecharechazoretiroporcalidad == null;
     const pubRiesgo = evaluarPublicabilidadRiesgo({
-      publicada,
-      retirado,
-      hayErrorEnRiesgo: esSi(r.hayerrorenriesgo),
-      impactoGlobal: r.impactoglobal,
-      valoracion: r.valoracion,
+      edicionActiva: esActiva,
+      esUltimaEdicion: propuestaEsUltimaEdicion,
+      requiereBiblioteca: esSi(proyecto.requiereriesgodebiblioteca),
+      riesgo: r,
+      planesMitigacion: (planesPmPorRiesgo.get(r.idriesgo) ?? []).map(
+        (p) => filasPorPm.get(p.idmitigacion) ?? [],
+      ),
+      planesContingencia: (planesPcPorRiesgo.get(r.idriesgo) ?? []).map(
+        (p) => filasPorPc.get(p.idcontingencia) ?? [],
+      ),
+      planAsociadoInvalido: codigosConPlanInvalido.has(r.codigoriesgo),
     });
 
     const planes: PlanArbol[] = [
@@ -446,7 +470,7 @@ async function cargarArbol(
       retirado,
       retiradoSinVisar,
       incompleto: pubRiesgo.incompleto,
-      motivoIncompleto: pubRiesgo.motivo,
+      motivoIncompleto: pubRiesgo.motivos.join(" ") || null,
       anexos: anexosPorRiesgo.get(r.idriesgo) ?? 0,
       historico: historicoPorCodigo.get(r.codigoriesgo) ?? [],
       planes,

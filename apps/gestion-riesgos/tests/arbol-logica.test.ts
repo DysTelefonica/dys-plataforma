@@ -6,7 +6,6 @@ import {
   esSi,
   evaluarPublicabilidadEdicion,
   evaluarPublicabilidadPlan,
-  evaluarPublicabilidadRiesgo,
   fechaHoraIso,
   fechaIso,
   ordenarRiesgos,
@@ -60,16 +59,6 @@ describe("regla de publicabilidad 2026-11-02", () => {
     ).toEqual({ incompleto: false, motivos: [] });
 
     expect(
-      evaluarPublicabilidadRiesgo({
-        publicada: true,
-        retirado: false,
-        hayErrorEnRiesgo: true,
-        impactoGlobal: null,
-        valoracion: null,
-      }),
-    ).toEqual({ incompleto: false, motivo: null });
-
-    expect(
       evaluarPublicabilidadPlan({
         publicada: true,
         tipo: "PM",
@@ -99,58 +88,6 @@ describe("regla de publicabilidad 2026-11-02", () => {
       tieneEvidenciaSuministrador: true,
     });
     expect(completa).toEqual({ incompleto: false, motivos: [] });
-  });
-
-  it("un riesgo activo es incompleto si tiene error o le falta impacto global o valoración", () => {
-    expect(
-      evaluarPublicabilidadRiesgo({
-        publicada: false,
-        retirado: false,
-        hayErrorEnRiesgo: true,
-        impactoGlobal: "Alto",
-        valoracion: "Alto",
-      }).incompleto,
-    ).toBe(true);
-
-    expect(
-      evaluarPublicabilidadRiesgo({
-        publicada: false,
-        retirado: false,
-        hayErrorEnRiesgo: false,
-        impactoGlobal: null,
-        valoracion: "Alto",
-      }).incompleto,
-    ).toBe(true);
-
-    expect(
-      evaluarPublicabilidadRiesgo({
-        publicada: false,
-        retirado: false,
-        hayErrorEnRiesgo: false,
-        impactoGlobal: "Medio",
-        valoracion: "",
-      }).incompleto,
-    ).toBe(true);
-
-    expect(
-      evaluarPublicabilidadRiesgo({
-        publicada: false,
-        retirado: false,
-        hayErrorEnRiesgo: false,
-        impactoGlobal: "Medio",
-        valoracion: "Medio",
-      }),
-    ).toEqual({ incompleto: false, motivo: null });
-
-    expect(
-      evaluarPublicabilidadRiesgo({
-        publicada: false,
-        retirado: true,
-        hayErrorEnRiesgo: true,
-        impactoGlobal: null,
-        valoracion: null,
-      }),
-    ).toEqual({ incompleto: false, motivo: null });
   });
 
   it("un plan PM o PC en edición activa sin acciones es incompleto salvo riesgo Aceptado o Retirado", () => {

@@ -309,8 +309,7 @@ const ARBOL_ACTIVA: ArbolRespuesta = {
       retirado: false,
       retiradoSinVisar: false,
       incompleto: true,
-      motivoIncompleto:
-        "Faltan campos obligatorios de valoración (impacto global o valoración) para publicar la edición.",
+      motivoIncompleto: "Faltan datos generales en la ficha del riesgo. No tiene priorización.",
       anexos: 0,
       historico: [{ edicion: 3, fecha: "2026-12-22", estado: "Borrador", valoracion: null }],
       planes: [],
