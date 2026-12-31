@@ -25,6 +25,34 @@ export function crearBd(migrar: boolean) {
 
 export type BdTemporal = Awaited<ReturnType<typeof crearBd>>;
 
+/**
+ * Another session holds the lock on project 1 and runs `cambio` in it. Only when every request
+ * is waiting for a lock does it commit, so the requests always see the committed change.
+ */
+export async function bloqueando<T>(
+  bd: BdTemporal,
+  cambio: (trx: Kysely<unknown>) => Promise<unknown>,
+  peticiones: () => Promise<T>[],
+): Promise<T[]> {
+  const enCurso = await bd.db.transaction().execute(async (trx) => {
+    await sql`
+      SELECT 1 FROM gestion_riesgos_legacy.tbproyectos WHERE idproyecto = 1 FOR UPDATE
+    `.execute(trx);
+    await cambio(trx);
+    const lanzadas = peticiones();
+    for (let i = 0; i < 40; i++) {
+      const { rows } = await sql<{ n: number }>`
+        SELECT count(*)::int AS n FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event_type = 'Lock'
+      `.execute(trx);
+      if ((rows[0]?.n ?? 0) >= lanzadas.length) break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    return { lanzadas };
+  });
+  return Promise.all(enCurso.lanzadas);
+}
+
 /** Runs `src/server/<script>` against the temporary database, matching the `db:*` scripts. */
 export function ejecutar(bd: BdTemporal, guion: string, ...opciones: string[]) {
   const { status, stdout, stderr } = spawnSync(
