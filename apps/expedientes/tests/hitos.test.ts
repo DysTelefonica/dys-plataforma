@@ -367,6 +367,11 @@ describe("solo se sustituyen los hitos que la persona ha confirmado", () => {
     await vuelveAPreguntar(vistos);
   });
 
+  it("un hito igual pero con otro id no es el confirmado", async () => {
+    const [uno, ...resto] = await enPantalla(EXP, DIA);
+    await vuelveAPreguntar([{ ...uno, id: 999_999 }, ...resto]);
+  });
+
   it("si han desaparecido todos, se vuelve a preguntar con la lista vacía", async () => {
     const vistos = await enPantalla(EXP, DIA);
     await sql`DELETE FROM expedientes_legacy.tbexpedienteshitos
@@ -381,7 +386,14 @@ describe("solo se sustituyen los hitos que la persona ha confirmado", () => {
       await sql`UPDATE expedientes_legacy.tbexpedienteshitos SET importe = 77
         WHERE idhitoexpediente = ${vistos[0]?.id}`.execute(trx);
       const enCurso = alta(EXP, { ...NUEVO, sustituir: vistos }).then((r) => r);
-      await new Promise((seguir) => setTimeout(seguir, 300));
+      // Fuera de `trx`: dentro de una transacción, `pg_stat_activity` no se refresca.
+      const esperando = async () =>
+        (
+          await sql`SELECT 1 FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock'
+              AND query ILIKE '%DELETE FROM expedientes_legacy.tbexpedienteshitos%'`.execute(bd.db)
+        ).rows.length;
+      await expect.poll(esperando, { timeout: 5_000 }).toBe(1);
       return { respuesta: enCurso };
     });
     const res = await respuesta;
