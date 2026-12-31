@@ -14,7 +14,7 @@ const casilla = z
   .transform((v) => v === "true");
 
 /** Positive `integer` id of the legacy tables, digits only. */
-const numero = z
+export const numero = z
   .string()
   .regex(/^[1-9]\d*$/)
   .transform(Number)
@@ -59,14 +59,12 @@ export type FilaSolicitud = {
 
 export type Opcion<Id = number> = { id: Id; nombre: string };
 
-/**
- * `GET /api/solicitudes/opciones`: values of the advanced filters. The list of responsables de calidad is
- * missing: it needs `lanzadera_legacy.tbusuariosaplicacionespermisos`, which is not in the replica.
- */
+/** `GET /api/solicitudes/opciones`: values of the advanced filters. */
 export type OpcionesFiltros = {
   tipos: Opcion<string>[];
   estados: Opcion[];
   responsablesTecnicos: Opcion[];
+  responsablesCalidad: Opcion[];
   suministradores: Opcion[];
 };
 

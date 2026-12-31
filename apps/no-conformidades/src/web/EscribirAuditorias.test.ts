@@ -11,10 +11,15 @@ import { App } from "./App";
 import { EditarAuditoria, EliminarAuditoria } from "./AuditoriaVentanas";
 import type { ErrorApi } from "./api";
 import { borrarAuditoria, crearNcAuditoria, guardarNcAuditoria } from "./api-auditorias";
-import { crearDocumento, editarTarea, fetchEdicionAccion, grabarNota } from "./api-ficha";
+import {
+  borrarDocumento,
+  crearDocumento,
+  editarTarea,
+  fetchEdicionAccion,
+  grabarNota,
+} from "./api-ficha";
 import {
   abrirNc,
-  avisoSigueCerrada,
   conPropuesto,
   fraseEstado,
   impedimento,
@@ -328,10 +333,14 @@ describe("la ficha de una no conformidad de auditoría", () => {
     expect(en("documentos")).toContain("Los de la auditoría están en «Auditorías».");
   });
 
-  it("a una que no requiere acciones también se le pueden añadir, y dice por qué no tiene control", () => {
+  it("una que no requiere acciones enseña las que tiene, sin cambiarlas, y dice por qué tampoco tiene control", () => {
     const html = en("acciones", SIN_ACCION);
-    expect(html).toContain("Aun así se pueden añadir.");
-    expect(html).toContain("Añadir acción");
+    expect(leido(html)).toContain(
+      "En «General» dice que no requiere acciones correctivas: no se pueden añadir ni cambiar.",
+    );
+    expect(html).toContain("1. Corregir");
+    expect(html).not.toMatch(/Añadir|Editar la|Eliminar/);
+    expect(en("documentos", SIN_ACCION)).toContain("Añadir documento");
     expect(leido(en("eficacia", SIN_ACCION))).toContain(
       "No requiere acciones correctivas, así que no tiene control de eficacia. Se cambia en «General».",
     );
@@ -381,14 +390,11 @@ describe("lo que cambia con la clase", () => {
     expect(nombres("")).toEqual(["Persona Prueba03"]);
   });
 
-  it("las frases no hablan de proyecto, y la que no requiere acciones no se reabre", () => {
+  it("las frases no hablan de proyecto", () => {
     const frase = (estadoAntes: string, estado: string) =>
       fraseEstado({ estadoAntes, estado }, "nc-auditoria");
     expect(frase("ENEJECUCION", "Cerrada")).toBe("La no conformidad pasa a estar cerrada");
     expect(frase("Cerrada", "ENEJECUCION")).toBe("La no conformidad ha dejado de estar cerrada");
-    expect(avisoSigueCerrada({ estado: "Cerrada" }, true)).toBe(
-      "La no conformidad sigue cerrada, porque en «General» dice que no requiere acciones correctivas.",
-    );
     expect(preguntaDocumento("nc-auditoria")).toBe(
       "Se elimina también el fichero, salvo que lo use otro documento. No se puede deshacer.",
     );
@@ -470,6 +476,29 @@ describe("lo que se envía", () => {
     const visto = espiar(accion);
     expect(await fetchEdicionAccion(DE_AUDITORIA, 51)).toMatchObject({ huella: "7-abc" });
     expect(visto().ruta).toBe("GET /api/nc-auditoria/5/acciones/51/edicion");
+  });
+
+  it("lo que hay que confirmar se pregunta y, solo si se acepta, se repite confirmado", async () => {
+    const falta = { error: "Es la única.", codigo: "sin-confirmar", confirmar: "evidencia" };
+    const enviadas: (string | null)[] = [];
+    vi.stubGlobal("fetch", async (_url: string, { headers }: RequestInit) => {
+      const confirmado = new Headers(headers).get("X-Confirmar-Cambio");
+      enviadas.push(confirmado);
+      return confirmado
+        ? Response.json({ ficheroEliminado: true, aviso: null })
+        : Response.json(falta, { status: 409 });
+    });
+    const borrar = (si: boolean) => {
+      const preguntar = vi.fn(async () => si);
+      const hecho = borrarDocumento({ ...CALIDAD, preguntar } as Me, DE_AUDITORIA, 7, "Plan");
+      return { preguntar, hecho };
+    };
+    const no = borrar(false);
+    await expect(no.hecho).rejects.toMatchObject({ texto: "No se ha guardado ningún cambio." });
+    expect(no.preguntar).toHaveBeenCalledWith("Es la única.");
+    expect(enviadas).toEqual([null]);
+    await expect(borrar(true).hecho).resolves.toMatchObject({ ficheroEliminado: true });
+    expect(enviadas).toEqual([null, null, "evidencia"]);
   });
 
   it("un rechazo al eliminar trae lo que ha dicho el servidor", async () => {
