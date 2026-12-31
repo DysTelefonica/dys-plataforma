@@ -265,6 +265,12 @@ export const CASOS: readonly CasoUat[] = [
       "Un registro con una entidad jurídica vacía, hora en las fechas, espacios y saltos de línea muestra marcada la entidad vacía; guardar sin cambios lo dice y no escribe; al cambiar solo el asunto, el resto queda igual en la base.",
   },
   {
+    id: "ES12",
+    titulo: "Sin usuario de red no se guarda, y se dice por qué",
+    criterio:
+      "Quien no tiene usuario de red ve al crear y al editar un mensaje que dice qué hacer; no se escribe nada y lo que ha escrito sigue en el formulario.",
+  },
+  {
     id: "FA01",
     titulo: "Subir y descargar adjunto desde el panel izquierdo de la ficha",
     criterio:
