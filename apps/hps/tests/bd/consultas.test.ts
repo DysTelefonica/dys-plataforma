@@ -1,9 +1,11 @@
 import { MAX_FILAS_EXPORTACION } from "@dys/excel";
 import { createLogger } from "@dys/registro";
 import type { FastifyInstance } from "fastify";
+import { type Kysely, sql } from "kysely";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
+import { ejecutarConsulta } from "../../src/server/consultas.js";
 import { createDb, type Database } from "../../src/server/db.js";
 import { exportarResultadoXlsx } from "../../src/server/exportar.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
@@ -98,20 +100,104 @@ it("preset grado rechaza grados que no existen en tbhpsgrado y filtra ámbito", 
   expect(conAmbito.filas).toEqual([]);
 });
 
-it("preset caducidades devuelve solo habilitaciones dentro de la ventana, sin f_baja", async () => {
-  const { cuerpo } = await pedir("caducidades?poblacion=activo&dias=45", await pase());
-  expect(cuerpo.filas).toHaveLength(1);
-  expect(cuerpo.filas[0]).toMatchObject({
-    dni: "00000003C",
-    tipohps: "Nacional",
-    grado: "Reservado",
+/** 00:30 on 2030-03-11 in Madrid (still the 10th in UTC): expiry is compared by local day. */
+const HOY = new Date("2030-03-10T23:30:00Z");
+
+/** Adds staff around `HOY`; the seeded staff all expired before 2030 with `renovacion = 'No'`. */
+const sembrarCaducidades = async (db: Kysely<Database>) => {
+  await sql`
+    INSERT INTO hpst_legacy.tbusuarios (id, dni, nombre, f_baja) VALUES
+      (901, 'AYER', 'Persona', NULL), (902, 'HOY', 'Persona', NULL),
+      (903, 'LIMITE', 'Persona', NULL), (904, 'DESPUES', 'Persona', NULL),
+      (905, 'BAJA-PERSONA', 'Persona', '2029-01-01'), (906, 'BAJA-OTRA-HPS', 'Persona', NULL),
+      (907, 'BAJA-ESTA-HPS', 'Persona', NULL)`.execute(db);
+  await sql`
+    INSERT INTO hpst_legacy.tbhps (idusuario, tipohps, f_caducidad, grado, renovacion, f_baja) VALUES
+      (901, 'Nacional', '2030-03-10', 'Reservado', 'Sí', NULL),
+      (901, 'OTAN', '2030-03-01', 'Confidencial', 'Sí', NULL),
+      (902, 'Nacional', '2030-03-11', 'Reservado', 'Sí', NULL),
+      (903, 'Nacional', '2030-12-11 18:00', 'Reservado', 'Sí', NULL),
+      (904, 'Nacional', '2030-12-12', 'Reservado', 'Sí', NULL),
+      (905, 'Nacional', '2030-05-01', 'Reservado', 'Sí', NULL),
+      (905, 'OTAN', '2030-02-01', 'Confidencial', 'Sí', NULL),
+      (906, 'Nacional', '2030-05-01', 'Reservado', 'Sí', NULL),
+      (906, 'OTAN', '2030-02-01', 'Confidencial', 'Sí', '2030-01-01'),
+      (907, 'Nacional', '2030-05-01', 'Reservado', 'Sí', '2030-01-01')`.execute(db);
+  await sql`
+    INSERT INTO hpst_legacy.tbusuariossubcontratas (idsubcontrata, dni, nombre) VALUES
+      (911, 'S-AYER', 'Persona'), (912, 'S-HOY', 'Persona'),
+      (913, 'S-LIMITE', 'Persona'), (914, 'S-DESPUES', 'Persona')`.execute(db);
+  await sql`
+    INSERT INTO hpst_legacy.tbhpssubcontratas (idsubcontrata, tipohps, f_caducidad, grado) VALUES
+      (911, 'Nacional', '2030-03-10', 'Reservado'), (912, 'Nacional', '2030-03-11', 'Reservado'),
+      (913, 'Nacional', '2030-12-11 18:00', 'Reservado'), (914, 'Nacional', '2030-12-12', 'Reservado')`.execute(
+    db,
+  );
+};
+
+const conCaducidades = async (comprobar: (db: Kysely<Database>) => Promise<void>) => {
+  const db = createDb<Database>(bd.url, logger);
+  try {
+    await sembrarCaducidades(db);
+    await comprobar(db);
+  } finally {
+    await db.destroy();
+  }
+};
+
+const dniYDias = (r: { filas: Record<string, unknown>[] }) => r.filas.map((f) => [f.dni, f.dias]);
+
+it("caducidades próximas van de hoy a 9 meses, ambos incluidos, y excluyen a las personas de baja", async () => {
+  await conCaducidades(async (db) => {
+    const activo = await ejecutarConsulta(db, "caducidades", {}, HOY);
+    expect(dniYDias(activo)).toEqual([
+      ["HOY", 0],
+      ["LIMITE", 275],
+    ]);
+    expect(activo.titulo).toBe("Caducidades próximas · 9 meses");
+    const subcontratas = await ejecutarConsulta(
+      db,
+      "caducidades",
+      { poblacion: "subcontratas" },
+      HOY,
+    );
+    expect(dniYDias(subcontratas)).toEqual([
+      ["S-HOY", 0],
+      ["S-LIMITE", 275],
+    ]);
+    const unMes = await ejecutarConsulta(db, "caducidades", { meses: "1" }, HOY);
+    expect(unMes.titulo).toBe("Caducidades próximas · 1 mes");
+    expect(dniYDias(unMes)).toEqual([["HOY", 0]]);
   });
-  const { cuerpo: amplia } = await pedir("caducidades?poblacion=activo&dias=2000", await pase());
-  expect(amplia.filas).toHaveLength(4);
-  const fechas = amplia.filas.map((f: { f_caducidad: string }) => f.f_caducidad);
-  expect(fechas).toEqual([...fechas].sort());
-  const { cuerpo: sub } = await pedir("caducidades?poblacion=subcontratas&dias=2000", await pase());
-  expect(sub.filas.map((f: { dni: string }) => f.dni)).toEqual(["00000008H"]);
+});
+
+it("las caducadas se consultan aparte y excluyen a las personas de baja", async () => {
+  await conCaducidades(async (db) => {
+    const activo = await ejecutarConsulta(db, "caducidades", { situacion: "caducadas" }, HOY);
+    expect(dniYDias(activo)).toEqual([
+      ["AYER", -10],
+      ["AYER", -1],
+    ]);
+    expect(activo.titulo).toBe("Habilitaciones caducadas");
+    const subcontratas = await ejecutarConsulta(
+      db,
+      "caducidades",
+      { situacion: "caducadas", poblacion: "subcontratas" },
+      HOY,
+    );
+    expect(subcontratas.filas.map((f) => f.dni)).toEqual(["00000008H", "S-AYER"]);
+  });
+});
+
+it("los indicadores separan a punto de caducar y caducadas, y cuentan personas", async () => {
+  await conCaducidades(async (db) => {
+    const { filas } = await ejecutarConsulta(db, "indicadores", {}, HOY);
+    const valores = Object.fromEntries(filas.map((f) => [f.indicador, f.valor]));
+    // HOY, LIMITE, BAJA-PERSONA and BAJA-OTRA-HPS: this indicator only looks at the habilitation.
+    expect(valores["Personas con HPS a punto de caducar (9 meses)"]).toBe(4);
+    // AYER (two habilitations, one person), BAJA-PERSONA and the three seeded persons.
+    expect(valores["Personas con HPS caducada"]).toBe(5);
+  });
 });
 
 it("preset persona busca por DNI y por nombre en todas las poblaciones", async () => {
@@ -185,7 +271,6 @@ it("preset indicadores agrega contadores coherentes con la semilla", async () =>
   expect(valores["Personal SICA"]).toBe(1);
   expect(valores.Subcontratas).toBe(1);
   expect(valores["Habilitaciones vigentes"]).toBe(4);
-  expect(valores["Caducidades en 90 días"]).toBe(1);
   expect(valores["Expedientes con HPS"]).toBe(3);
   expect(valores.Observaciones).toBe(2);
 });
