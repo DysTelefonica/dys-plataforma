@@ -231,7 +231,10 @@ export function validarRiesgoOferta(entrada: EntradaValidacionRiesgoOferta): Res
 
   if (entrada.trasladar === "Sí" && entrada.existeDuplicadoEnRiesgosEdicion) {
     conflictoDuplicado = true;
-    errores.push("Ya existe un riesgo con la misma descripción en la edición activa del proyecto.");
+    const repetido = entrada.requiereRiesgoDeBiblioteca
+      ? "la misma descripción y causa raíz"
+      : "la misma descripción";
+    errores.push(`Ya existe un riesgo con ${repetido} en la edición activa del proyecto.`);
   }
 
   return { ok: errores.length === 0, errores, conflictoDuplicado };
