@@ -1,0 +1,269 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DYS v1",
+  "type": "object",
+  "properties": {
+    "@timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "dys": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        }
+      },
+      "required": ["schema_version"]
+    },
+    "ecs": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": "8.17.0"
+        }
+      },
+      "required": ["version"]
+    },
+    "log": {
+      "type": "object",
+      "properties": {
+        "level": {
+          "enum": ["DEBUG", "INFO", "WARN", "ERROR", "FATAL"]
+        }
+      },
+      "required": ["level"]
+    },
+    "service": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "environment": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["name", "environment"]
+    },
+    "correlation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(?:[0-9a-fA-F]{32}|[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})$"
+        }
+      },
+      "required": ["id"]
+    },
+    "event": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "enum": ["application", "error", "http", "dependency", "audit"]
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outcome": {
+          "enum": ["success", "failure"]
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "duration_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$"
+        }
+      },
+      "required": ["category", "action"]
+    },
+    "message": {
+      "type": "string"
+    },
+    "client": {
+      "type": "object",
+      "properties": {
+        "ip": {
+          "type": "string",
+          "anyOf": [
+            {
+              "format": "ipv4"
+            },
+            {
+              "format": "ipv6"
+            }
+          ]
+        }
+      },
+      "required": ["ip"]
+    },
+    "http": {
+      "type": "object",
+      "properties": {
+        "request": {
+          "type": "object",
+          "properties": {
+            "method": {
+              "type": "string",
+              "minLength": 1
+            },
+            "route": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": ["method"]
+        },
+        "response": {
+          "type": "object",
+          "properties": {
+            "status_code": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 599
+            }
+          },
+          "required": ["status_code"]
+        }
+      },
+      "required": ["request"]
+    },
+    "user": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "actor_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["id"]
+    },
+    "resource": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["type", "id"]
+    },
+    "dependency": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operation": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["type", "target", "operation"]
+    }
+  },
+  "required": ["@timestamp", "dys", "ecs", "log", "service", "correlation", "event", "message"],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "properties": {
+              "category": {
+                "const": "audit"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": ["resource"],
+        "properties": {
+          "event": {
+            "required": ["outcome"]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "properties": {
+              "category": {
+                "const": "http"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": ["http"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "properties": {
+              "category": {
+                "const": "dependency"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": ["dependency"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "properties": {
+              "action": {
+                "const": "request.end"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": ["http", "client"],
+        "properties": {
+          "event": {
+            "required": ["outcome", "duration", "duration_ms"]
+          }
+        }
+      }
+    }
+  ]
+}
