@@ -584,8 +584,6 @@ async function crearRiesgoDb(
     estado: estadoInicial,
     valoracion: validacion.valoracion,
   });
-  // The legacy stores whether the risk has a contingency plan (`Riesgo.cls:2592`): not yet.
-  const contingenciaFinal = body.contingencia?.trim() || "No";
 
   const retip = calcularEstadoRetipificacion({
     requiereBiblioteca,
@@ -606,7 +604,8 @@ async function crearRiesgoDb(
       codigounico: codigoUnico,
       codigoriesgo: codigoRiesgo,
       ...datosRiesgo,
-      contingencia: contingenciaFinal,
+      // Whether it has a contingency plan (`Riesgo.cls:2592`): a new risk has none yet.
+      contingencia: "No",
       requiereplancontingencia: requierePlanContingencia,
       causaraiz: body.causaRaiz?.trim() || null,
       estado: estadoInicial,

@@ -232,7 +232,6 @@ export const crearRiesgoBodySchema = z.object({
     ESTRATEGIAS_MITIGACION.map((e) => e.valor),
     z.string().trim().min(1, "La estrategia de mitigación es obligatoria.").max(15),
   ),
-  contingencia: z.string().trim().max(15).nullable().optional(),
   priorizacion: priorizacionInputSchema.optional().default(null),
 });
 export type CrearRiesgoBody = z.infer<typeof crearRiesgoBodySchema>;
