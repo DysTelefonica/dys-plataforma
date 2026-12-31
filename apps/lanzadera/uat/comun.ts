@@ -108,7 +108,7 @@ export const marcar = (...cuales: Permiso[]): Marcados => ({
 export type PermisosDeAlta = { idAplicacion: number; permisos: Marcados }[];
 
 /** El correo de una persona nueva, con el dominio que exige el servidor de estas pruebas. */
-export const correoNuevo = () => `prueba.${azar()}@${DOMINIO_CORREO}`;
+export const correoNuevo = () => `p.${azar()}@${DOMINIO_CORREO}`;
 /** Los datos obligatorios de una persona nueva, además del correo y el nombre: distintos en cada llamada. */
 export const obligatorios = () => ({ matricula: `M-${azar()}`, usuarioRed: `u${azar()}` });
 

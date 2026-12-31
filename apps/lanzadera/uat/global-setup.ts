@@ -104,7 +104,7 @@ export default async function preparar(): Promise<() => Promise<void>> {
     const entrada = await enviar("/api/auth/login", admin);
     cookie = entrada.headers.getSetCookie()[0]?.split(";")[0] ?? "";
     const registrar = async (nombre: string) => {
-      const correo = `prueba.${azar()}@${DOMINIO_CORREO}`;
+      const correo = `p.${azar()}@${DOMINIO_CORREO}`;
       const { id } = await (
         await enviar("/api/admin/personas", {
           correo,
