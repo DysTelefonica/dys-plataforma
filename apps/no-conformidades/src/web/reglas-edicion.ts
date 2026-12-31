@@ -31,7 +31,10 @@ export type Partida = {
 export const aFormulario = (v: ValoresNc): ValoresAlta =>
   Object.fromEntries(CAMPOS_ALTA.map((c) => [c, String(v[c] ?? "")])) as ValoresAlta;
 
-/** Sin responsable de Calidad se propone el del expediente. Si el expediente ya no existe, hay que elegir otro. */
+/**
+ * Sin responsable de Calidad o sin jefe de proyecto se propone el del expediente. Si el expediente ya no existe, hay que
+ * elegir otro.
+ */
 export function partir(
   base: ValoresNc,
   expediente: ExpedienteElegible | null,
@@ -39,8 +42,10 @@ export function partir(
 ): Partida {
   const puesto = aFormulario(base);
   if (!expediente) puesto.idExpediente = "";
-  else if (!puesto.responsableCalidad) {
-    puesto.responsableCalidad = cambiosDeExpediente(expediente, calidad).responsableCalidad ?? "";
+  else {
+    const { responsableCalidad = "", jefeProyecto = "" } = cambiosDeExpediente(expediente, calidad);
+    puesto.responsableCalidad ||= responsableCalidad;
+    puesto.jefeProyecto ||= jefeProyecto;
   }
   return { base, puesto };
 }
@@ -76,7 +81,9 @@ export const camposDe = (vinculada: boolean): CampoAlta[] =>
 export function hayCambios(valores: ValoresAlta, base: ValoresNc, vinculada: boolean): boolean {
   const antes = aFormulario(base);
   const ahora = aGuardar(valores, antes);
-  return camposDe(vinculada).some((c) => !igual(c, ahora[c], antes[c]));
+  // El jefe de proyecto que se propone cuenta también en una vinculada, aunque en ella no se elija.
+  const propuesto = !antes.jefeProyecto && ahora.jefeProyecto !== "";
+  return propuesto || camposDe(vinculada).some((c) => !igual(c, ahora[c], antes[c]));
 }
 
 const DE_UNA_LISTA: CampoAlta[] = [

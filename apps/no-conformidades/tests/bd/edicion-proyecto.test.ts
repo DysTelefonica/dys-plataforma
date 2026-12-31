@@ -22,6 +22,8 @@ beforeAll(async () => {
   bd = await crearBd(true);
   await sembrar(bd.db, "2026-03-15");
   db = bd.db.withTables<Database>();
+  await sql`INSERT INTO expedientes_legacy.tbexpedientes (idexpediente, codexp, titulo)
+    VALUES (31, 'EXP-PRUEBA-31', 'Sin jurídicas ni personas')`.execute(db);
   claves = await crearClaves();
   app = await buildApp(loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }), {
     logger,
@@ -138,6 +140,7 @@ const DE_HOY = {
   expediente: "EXP-PRUEBA-01",
   nemotecnico: "PRUEBA UNO",
   juridica: "Jurídica Prueba A",
+  juridicaexp: "Jurídica Prueba A",
   requiereacr: -1,
   causa: "Causa",
 };
@@ -265,17 +268,33 @@ describe("lo que se guarda", () => {
           "RequiereACR_Inicial:Falso|RequiereACR_Final:Verdadero",
           "CodExp_Inicial:EXP-ANTIGUO|CodExp_Final:EXP-PRUEBA-01",
           "Nemotecnico_Inicial:ANTIGUO|Nemotecnico_Final:PRUEBA UNO",
+          "JuridicaExp_Inicial:Jurídica de Expedientes|JuridicaExp_Final:Jurídica Prueba A",
           "CodConcesionAsociada_Inicial:Concesión|CodConcesionAsociada_Final:NULL",
         ].join("\r\n"),
       }),
     ]);
   });
 
-  it("con otro expediente, también la jurídica que mantiene Expedientes", async () => {
+  it("con otro expediente, sus datos", async () => {
     const id = await nueva();
     const antes = await fila(id);
     expect((await editar(id, { idExpediente: 2 })).estado).toBe(200);
     expect(await fila(id)).toEqual({ ...antes, ...DE_HOY, ...DEL_2 });
+  });
+
+  it("las dos jurídicas se quedan sin valor si el expediente ya no tiene ninguna", async () => {
+    const id = await nueva({ idexpediente: 31 });
+    expect((await editar(id, { causa: "Otra" })).estado).toBe(200);
+    expect(await fila(id)).toMatchObject({ juridica: null, juridicaexp: null });
+  });
+
+  it("sin jefe de proyecto, se guarda el que llega, y vacío se queda vacío", async () => {
+    const id = await nueva({ responsabletelefonica: null });
+    expect((await abrir(id)).valores.jefeProyecto).toBe("");
+    expect((await editar(id, { causa: "Otra" })).estado).toBe(200);
+    expect(await fila(id)).toMatchObject({ responsabletelefonica: null });
+    expect((await editar(id, { jefeProyecto: "prueba01" })).estado).toBe(200);
+    expect(await fila(id)).toMatchObject({ responsabletelefonica: "prueba01" });
   });
 
   it("de «Sí» a «No»: se vacía todo el control y se guarda el motivo", async () => {
@@ -464,6 +483,14 @@ describe("lo que se rechaza, sin guardar nada", () => {
     };
     await seRechaza(id, vacio, 400, mal(campos));
     expect((await editar(await nueva(), vacio)).estado).toBe(200);
+  });
+
+  it("un expediente que ya no existe: no se inventan sus datos", async () => {
+    const id = await nueva({ idexpediente: 999 });
+    const campos = { idExpediente: "Elija un expediente" };
+    await seRechaza(id, { causa: "Otra" }, 400, mal(campos));
+    const vinculada = await nueva({ idexpediente: 999, idncasociada: await nueva() });
+    await seRechaza(vinculada, { descripcion: "Otra" }, 400, mal(campos));
   });
 
   it("una borrada", async () => {
@@ -658,6 +685,37 @@ describe("una vinculada", () => {
       causa: antes.causa,
       responsabletelefonica: "prueba02",
     });
+  });
+
+  it("sin jefe de proyecto, toma el del expediente al guardar, aunque sea lo único; vacía no se puede dejar", async () => {
+    const { id } = await vincular({ responsabletelefonica: null });
+    const { id: sola } = await vincular({ responsabletelefonica: null });
+    await seRechaza(id, { causa: "Otra" }, 409, { error: "No hay cambios que guardar." });
+    expect((await editar(id, { descripcion: "Otra", jefeProyecto: "" })).estado).toBe(200);
+    expect(await fila(id)).toMatchObject({ responsabletelefonica: "prueba01" });
+    expect((await historial(id))[0]?.linea).toContain(
+      "RESPONSABLETELEFONICA_Inicial:NULL|RESPONSABLETELEFONICA_Final:prueba01",
+    );
+    // Lo que se propone al abrirla. Se guarda el del expediente, llegue lo que llegue.
+    expect((await editar(sola, { jefeProyecto: "prueba04" })).estado).toBe(200);
+    expect(await fila(sola)).toMatchObject({ responsabletelefonica: "prueba01" });
+  });
+
+  it("si el expediente tampoco tiene jefe de proyecto, no hay nada que guardar", async () => {
+    const { id } = await vincular({ responsabletelefonica: null, idexpediente: 31 });
+    await seRechaza(id, { jefeProyecto: "prueba04" }, 409, {
+      error: "No hay cambios que guardar.",
+    });
+    expect((await editar(id, { descripcion: "Otra" })).estado).toBe(200);
+    expect(await fila(id)).toMatchObject({ responsabletelefonica: null });
+  });
+
+  it("al cambiar la descripción se guarda como la de cualquier otra", async () => {
+    const { id } = await vincular({ descripcion: " Tal; 'cual' " });
+    expect((await editar(id, { concesion: "Otra" })).estado).toBe(200);
+    expect(await fila(id)).toMatchObject({ descripcion: " Tal; 'cual' " });
+    expect((await editar(id, { descripcion: " La 'nueva'; sigue " })).estado).toBe(200);
+    expect(await fila(id)).toMatchObject({ descripcion: "La nueva: sigue" });
   });
 
   it("no puede abrirse antes que la original, salvo que ya estuviera así", async () => {

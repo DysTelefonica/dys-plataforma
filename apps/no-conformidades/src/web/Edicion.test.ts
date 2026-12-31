@@ -95,6 +95,14 @@ describe("con qué empieza la edición", () => {
     expect(de({ ...BASE, responsableCalidad: "Otra" }).puesto.responsableCalidad).toBe("Otra");
   });
 
+  it("sin jefe de proyecto, con el del expediente, si lo tiene", () => {
+    const sinJefe = { ...BASE, jefeProyecto: "" };
+    expect(de(sinJefe).puesto.jefeProyecto).toBe("prueba01");
+    expect(de(sinJefe, { ...EXPEDIENTE, jefeProyecto: null }).puesto.jefeProyecto).toBe("");
+    expect(de(sinJefe, null).puesto.jefeProyecto).toBe("");
+    expect(de({ ...BASE, jefeProyecto: "prueba02" }).puesto.jefeProyecto).toBe("prueba02");
+  });
+
   it("si el expediente ya no existe, hay que elegir otro", () => {
     const { base, puesto } = de(BASE, null);
     expect(comprobarEdicion(puesto, base, false).errores).toEqual({
@@ -130,6 +138,19 @@ describe("lo que se graba", () => {
     const casi = { ...de(BASE).puesto, causa: " Causa\nde prueba " };
     expect(hayCambios(casi, BASE, false)).toBe(false);
     expect(hayCambios(de(ANTIGUA).puesto, ANTIGUA, false)).toBe(true);
+  });
+
+  it("el jefe de proyecto propuesto también es un cambio, y se envía; si se quita, no", () => {
+    const sinJefe = { ...BASE, jefeProyecto: "" };
+    const { puesto } = de(sinJefe);
+    for (const vinculada of [false, true]) {
+      expect(hayCambios(puesto, sinJefe, vinculada)).toBe(true);
+      expect(comprobarEdicion(puesto, sinJefe, vinculada).cambio?.valores).toEqual({
+        ...sinJefe,
+        jefeProyecto: "prueba01",
+      });
+    }
+    expect(hayCambios({ ...puesto, jefeProyecto: "" }, sinJefe, false)).toBe(false);
   });
 
   it("lo que no se ha tocado va como llegó", () => {
@@ -401,6 +422,16 @@ describe("la pantalla", () => {
     );
     expect(html).toContain("No tenía: se propone el del expediente.");
     expect(html).not.toMatch(/note red|aria-invalid|class="err"/);
+  });
+
+  it("dice que el jefe de proyecto se propone, solo si no tenía", () => {
+    const propuesto = "No tenía: se propone el del expediente.";
+    const valores = { ...BASE, jefeProyecto: "" };
+    const html = pintar("/proyecto/4/editar", { edicion: { valores } });
+    expect(html).toMatch(new RegExp(`id="alta-jefeProyecto-ayuda"[^>]*>${propuesto}`));
+    expect(html).toContain('<option value="prueba01" selected="">');
+    expect(html).not.toContain("Falta, pero se puede grabar sin él.");
+    expect(pintar("/proyecto/4/editar", {})).not.toContain(propuesto);
   });
 
   it("de una vinculada, lo de la original se ve y no se cambia", () => {

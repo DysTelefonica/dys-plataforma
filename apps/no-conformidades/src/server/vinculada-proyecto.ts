@@ -9,7 +9,11 @@ import type {
   RechazoAlta,
 } from "../shared/alta-proyecto.js";
 import { idSchema } from "../shared/nc-proyecto.js";
-import { CAMPOS_ALTA_VINCULADA, type InicioVinculada } from "../shared/vinculada-proyecto.js";
+import {
+  CAMPOS_ALTA_VINCULADA,
+  descripcionVinculada,
+  type InicioVinculada,
+} from "../shared/vinculada-proyecto.js";
 import { NUMERACION, SIN_BASE, SOLO_CALIDAD, siguienteCodigo } from "./alta-proyecto.js";
 import {
   type ColumnasNc,
@@ -116,6 +120,8 @@ function preparar(
 ): { fila: ColumnasNc } | { campos: RechazoAlta["campos"] } {
   const { campos: todos } = comprobar(peticion, SIN_LISTAS, expediente);
   const { detectadoPor } = peticion;
+  const descripcion = descripcionVinculada.safeParse(peticion.descripcion).data;
+  if (descripcion) delete todos.descripcion;
   if (detectadoPor && detectadoPor === original.detectadopor) delete todos.detectadoPor;
   // OP:46-73.
   const apertura = elegido(peticion, "fechaApertura");
@@ -130,11 +136,10 @@ function preparar(
   return {
     fila: {
       borrado: 0,
-      juridicaexp: expediente.juridicas || null,
       idncasociada: original.idnoconformidad,
       ...columnasPropias(
         {
-          descripcion: elegido(peticion, "descripcion"),
+          descripcion,
           fechaApertura: apertura,
           detectadoPor: String(detectadoPor),
           // Si el expediente no los tiene, se quedan sin valor.
