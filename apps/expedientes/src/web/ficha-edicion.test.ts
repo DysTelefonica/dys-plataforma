@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CUERPO_VACIO } from "../shared/alta";
 import type { Campo, Ficha } from "../shared/ficha";
-import type { DatosEdicion } from "../shared/registrar";
+import { type DatosEdicion, registrarSchema } from "../shared/registrar";
 import {
   alAltaGeneral,
   alElegirAmbito,
@@ -17,7 +17,6 @@ import {
   nemotecnicoDe,
   ORDINALES,
   opcionesAmbito,
-  opcionesSeguridad,
   parseImporte,
   ponerHoy,
   reglasOrdinal,
@@ -72,8 +71,6 @@ function ficha(general: Record<string, string | number | null> = {}): Ficha {
       idorganocontratacion: 2,
       idejercito: 3,
       idoficinaprograma: 4,
-      idresponsablecalidad: null,
-      idresponsableseguridad: 0,
       agedysaplica: "Sí",
       agedysgenerico: "No",
       postagedo: null,
@@ -133,8 +130,6 @@ describe("formularioDe: lo guardado, como lo muestra el legacy", () => {
       idorganocontratacion: "2",
       idejercito: "3",
       idoficinaprograma: "4",
-      idresponsablecalidad: "",
-      idresponsableseguridad: "0",
       cods4h: "S4H",
       npedido: "PED",
       codproyecto: "PROY",
@@ -170,13 +165,21 @@ describe("cuerpoDe: el cuerpo del PUT", () => {
         importecontratacion: 900,
         idgradoclasificacion: 1,
         idejercito: 3,
-        idresponsablecalidad: null,
-        idresponsableseguridad: 0,
         ambito: "DEFENSA",
         titulo: "Un título",
         postagedo: "Sí",
       },
     });
+  });
+
+  it("no lleva responsables de calidad ni de seguridad, y el servidor rechaza un cuerpo que los lleve", () => {
+    const r = cuerpoDe(base());
+    if ("error" in r) throw new Error(r.error);
+    expect(registrarSchema.safeParse(r.cuerpo).success).toBe(true);
+    for (const campo of ["idresponsablecalidad", "idresponsableseguridad"]) {
+      expect(r.cuerpo).not.toHaveProperty(campo);
+      expect(registrarSchema.safeParse({ ...r.cuerpo, [campo]: 7 }).success, campo).toBe(false);
+    }
   });
 
   it("un id vacío es null y AGEDYS sin elegir es null", () => {
@@ -344,13 +347,6 @@ describe("combos y botones", () => {
     expect(ORDINALES).toHaveLength(20);
     expect(ORDINALES[0]).toBe("01");
     expect(ORDINALES[19]).toBe("20");
-  });
-
-  it("el responsable de seguridad empieza por N/A (id 0)", () => {
-    expect(opcionesSeguridad(individual)).toEqual([
-      { id: 0, nombre: "N/A" },
-      { id: 7, nombre: "Persona 1" },
-    ]);
   });
 
   it("los ámbitos son Defensa, Fuera y HPS, y se conserva el guardado aunque cambie la caja", () => {
