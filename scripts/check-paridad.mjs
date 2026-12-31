@@ -1,12 +1,13 @@
 // Compuerta de paridad con el legacy, en construcción.
 // `apps/<app>/paridad.json` desglosa cada función del catálogo público en comportamientos, cada uno con su referencia
 // al legacy y, o las pruebas que lo cubren, o la issue donde está pendiente. El estado se calcula; no se escribe.
-// Por ahora solo comprueba que ese fichero está bien formado (R2).
+// Comprueba el fichero, el catálogo y las etiquetas de las pruebas.
 // En modo de aviso (por defecto) los hallazgos no hacen fallar; con PARIDAD_MODO=exigente, sí (código 1).
-// Lo que impide comprobar (modo o argumentos incorrectos) sale con 2 en los dos modos.
+// Lo que impide comprobar (sin Git, modo o argumentos incorrectos) sale con 2 en los dos modos.
 //
-// Límites: todavía no compara con el catálogo ni con la base, y no comprueba que las pruebas declaradas existan, se
-// ejecutaran ni pasaran: el estado que muestra es solo el declarado.
+// Límites: todavía no compara con la base ni mira qué issues cierra la PR, y no comprueba que las pruebas se ejecutaran
+// ni que pasaran, solo que hay una con su etiqueta: el estado que muestra es el declarado.
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +17,19 @@ const TIPOS = ["servidor", "navegador"];
 const FUNCION = /^[A-Z]+-\d+$/;
 const COMPORTAMIENTO = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const REFERENCIA_LEGACY = /^[^\s:@][^:@]*:[1-9]\d* @ \S(?:.*\S)?$/;
+// Solo la carpeta de catálogos: con otra ruta, una PR podría traer un catálogo recortado con su propia huella.
+const RUTA_CATALOGO = /^apps\/servicios-comunes\/catalogo\/[\w-][\w.-]*\.json$/;
+const CODIGO = /\.[cm]?[jt]sx?$/;
+const DE_PRUEBAS = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
+// Más amplia que la forma válida (`[ABC-001/caducada]`) para que una etiqueta mal escrita se vea y falle.
+const ETIQUETA = /\[\s*[A-Za-z]+-\d+\s*\/[^\]\r\n]*\]/g;
+// Heurística: prohíbe toda intercepción de Playwright, no solo la de `/api`, porque el patrón puede ser una variable o
+// no nombrar la API (`**/tareas/*`). No ve la intercepción hecha en un fichero auxiliar importado, la que llega por
+// desestructuración o corchetes, un `fetch` sustituido con `addInitScript`, ni un servidor de pruebas que sea falso.
+const INTERCEPTA = /\.\s*(?:route|routeFromHAR|routeWebSocket)\s*\(/;
+const DE_VITEST = /\bfrom\s*["']vitest["']/;
+// Una cadena (se conserva: puede llevar `//` o `/*` dentro) o un comentario.
+const CADENA_O_COMENTARIO = /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
 
 const esObjeto = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 const esTexto = (v) => typeof v === "string" && v.trim() !== "";
@@ -68,8 +82,8 @@ export function validarParidad(texto, fichero) {
     anotar("", "debe ser un objeto con «huella» y «funciones»");
     return { datos: null, hallazgos };
   }
-  sinDesconocidos("", json, ["huella", "funciones"]);
-  const datos = { huella: json.huella, funciones: new Map(), comportamientos: new Map() };
+  sinDesconocidos("", json, ["huella", "catalogo", "funciones"]);
+  const datos = { huella: json.huella, catalogo: json.catalogo, funciones: new Map(), comportamientos: new Map() };
   for (const [id, funcion] of Object.entries(json.funciones)) {
     if (!FUNCION.test(id)) anotar(id, "identificador de función no válido (ejemplo: ABC-001)");
     if (!esObjeto(funcion) || !esObjeto(funcion.comportamientos)) {
@@ -112,13 +126,84 @@ export function validarParidad(texto, fichero) {
   return { datos: hallazgos.length === 0 ? datos : null, hallazgos };
 }
 
-/** Estado calculado con lo declarado: sin ninguna prueba de navegador, una función nunca está hecha. */
+/** Estado calculado. R7: sin ninguna prueba de navegador, una función nunca está hecha. */
 export function estadoDeFuncion(comportamientos) {
   const probados = comportamientos.filter((c) => c.pruebas.length > 0);
   if (probados.length === 0) return "pendiente";
   const completa = probados.length === comportamientos.length;
   return completa && probados.some((c) => c.pruebas.includes("navegador")) ? "hecha" : "parcial";
 }
+
+/** R1: las funciones son exactamente las del catálogo y la huella coincide. */
+export function compararCatalogo(datos, textoCatalogo, fichero) {
+  let catalogo;
+  try {
+    catalogo = leerJson(textoCatalogo);
+  } catch (error) {
+    return [hallazgo("R1", fichero, "", `el catálogo ${error.message}`)];
+  }
+  const ids = Array.isArray(catalogo?.funciones) ? catalogo.funciones.map((f) => f?.id) : [];
+  if (ids.length === 0 || !ids.every(esTexto)) {
+    return [hallazgo("R1", fichero, "", "el catálogo no tiene funciones o alguna no tiene identificador")];
+  }
+  const hallazgos = [];
+  if (new Set(ids).size !== ids.length) hallazgos.push(hallazgo("R1", fichero, "", "el catálogo tiene funciones repetidas"));
+  if (catalogo.huella !== datos.huella) {
+    hallazgos.push(hallazgo("R1", fichero, "", "la huella no coincide con la del catálogo: revise el desglose"));
+  }
+  for (const id of ids) {
+    if (!datos.funciones.has(id)) hallazgos.push(hallazgo("R1", fichero, id, "está en el catálogo y falta en el fichero"));
+  }
+  for (const id of datos.funciones.keys()) {
+    if (!ids.includes(id)) hallazgos.push(hallazgo("R1", fichero, id, "no está en el catálogo"));
+  }
+  return hallazgos;
+}
+
+/** Etiquetas de un texto, sin corchetes y tal como están escritas. */
+export const etiquetasDe = (texto) => [...new Set([...texto.matchAll(ETIQUETA)].map(([e]) => e.slice(1, -1)))];
+
+const desconocida = (fichero, clave) => hallazgo("R4", fichero, "", `la etiqueta [${clave}] no existe en paridad.json`);
+const simulada = (fichero, clave) =>
+  hallazgo("R7", fichero, clave, "una prueba de navegador no puede interceptar peticiones (route, routeFromHAR)");
+
+const sinComentarios = (texto) => texto.replace(CADENA_O_COMENTARIO, (_, cadena) => cadena ?? " ");
+
+/**
+ * Etiquetas que cuentan para un tipo de prueba, o `null` si el fichero no es de pruebas.
+ * Es una heurística de texto. No ve si la prueba está omitida, si la cadena es de verdad el título de una prueba, ni
+ * si el código llega a ejecutarse. Una expresión regular con comillas o barras puede
+ * confundirla, y no reconoce una etiqueta compuesta al ejecutar o escrita en un fichero auxiliar.
+ */
+export function etiquetasDePrueba(texto, fichero) {
+  if (!DE_PRUEBAS.test(fichero)) return null;
+  const codigo = sinComentarios(texto);
+  return { tipo: DE_VITEST.test(codigo) ? "servidor" : "navegador", claves: etiquetasDe(codigo) };
+}
+
+/** R4 y R7 sobre un fichero de código. */
+export function revisarCodigo(texto, fichero, comportamientos) {
+  const hallazgos = [];
+  const deVitest = DE_VITEST.test(sinComentarios(texto));
+  for (const clave of etiquetasDe(texto)) {
+    const comportamiento = comportamientos.get(clave);
+    if (!comportamiento) hallazgos.push(desconocida(fichero, clave));
+    else if (comportamiento.pruebas.includes("navegador") && !deVitest && INTERCEPTA.test(texto)) {
+      hallazgos.push(simulada(fichero, clave));
+    }
+  }
+  return hallazgos;
+}
+
+function git(raiz, ...args) {
+  return execFileSync("git", args, {
+    cwd: raiz,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    maxBuffer: 64 * 1024 * 1024,
+  });
+}
+const lista = (salida) => salida.split("\0").filter(Boolean);
 
 function leerFichero(raiz, ruta) {
   try {
@@ -135,11 +220,30 @@ function comprobarArbol(raiz, app) {
   const { datos, hallazgos } = validarParidad(texto, fichero);
   const lineas = [];
   if (!datos) return { datos, hallazgos, lineas };
-  lineas.push(app);
+  const catalogo = datos.catalogo ?? `apps/servicios-comunes/catalogo/${app}.json`;
+  if (typeof catalogo !== "string" || !RUTA_CATALOGO.test(catalogo)) {
+    hallazgos.push(hallazgo("R1", fichero, "", "«catalogo» debe ser un fichero .json de apps/servicios-comunes/catalogo/"));
+  } else {
+    lineas.push(`${app} (catálogo ${catalogo})`);
+    hallazgos.push(...compararCatalogo(datos, leerFichero(raiz, catalogo) ?? "", fichero));
+  }
   for (const id of [...datos.funciones.keys()].sort()) {
     const suyos = datos.funciones.get(id);
     const probados = suyos.filter((c) => c.pruebas.length > 0).length;
     lineas.push(`  ${id}: ${estadoDeFuncion(suyos)} (${probados} de ${suyos.length} con pruebas declaradas)`);
+  }
+  const etiquetadas = { servidor: new Set(), navegador: new Set() };
+  for (const ruta of lista(git(raiz, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", `apps/${app}`))) {
+    const codigo = CODIGO.test(ruta) ? leerFichero(raiz, ruta) : null;
+    if (codigo === null) continue;
+    hallazgos.push(...revisarCodigo(codigo, ruta, datos.comportamientos));
+    const { tipo, claves } = etiquetasDePrueba(codigo, ruta) ?? { claves: [] };
+    for (const clave of claves) etiquetadas[tipo].add(clave);
+  }
+  for (const [clave, { pruebas }] of datos.comportamientos) {
+    for (const tipo of pruebas.filter((declarado) => !etiquetadas[declarado].has(clave))) {
+      hallazgos.push(hallazgo("R3", fichero, clave, `ningún fichero de pruebas de ${tipo} lleva su etiqueta [${clave}]`));
+    }
   }
   return { datos, hallazgos, lineas };
 }
