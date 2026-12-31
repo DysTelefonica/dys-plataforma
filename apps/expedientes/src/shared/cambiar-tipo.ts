@@ -75,6 +75,8 @@ export const MENSAJES = {
   // Defectos del legacy corregidos en la web (docs/defectos-legacy.md).
   propioPadre: "Un expediente no puede ser su propio padre",
   noDisponible: "El cambio de tipo elegido no está disponible para este tipo de expediente",
+  derivadosBasado:
+    "Este basado tiene derivados y su padre no es un Acuerdo Marco ni un Lote. Antes de cambiarlo, cambie de padre o elimine los expedientes que derivan de él",
   sinTipoActual: "El expediente no tiene un tipo que se pueda cambiar",
 } as const;
 

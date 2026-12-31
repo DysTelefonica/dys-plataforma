@@ -2,8 +2,8 @@ import { z } from "zod";
 import { enteroPositivoParam, paramsFichaRegistroSchema } from "./ficha.js";
 import { esIdTipoValido } from "./tipos.js";
 
-/** Maximum attachment size in bytes (25 MiB). */
-export const MAX_BYTES_ADJUNTO = 25 * 1024 * 1024;
+/** Maximum attachment size in bytes (50 MiB). */
+export const MAX_BYTES_ADJUNTO = 50 * 1024 * 1024;
 
 /** Maximum length for `tb0adjuntos.nombreadjuntolocal` (`varchar(255)`). */
 export const MAX_LONGITUD_NOMBRE_ADJUNTO = 255;
