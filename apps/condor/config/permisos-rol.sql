@@ -9,6 +9,7 @@ GRANT SELECT (idsolicitud, idestadoanterior, idestadonuevo, fechatransicion, usu
 GRANT SELECT (idsolicitud, esactivo, idrechazo, fecharechazo, motivoprincipal, comentarios, usuariorechazo) ON condor_legacy.tbrechazos TO <rol>;
 GRANT SELECT (idsolicitud, ordinal, id, fechaenvio, fecharecepcion, resultado, comentarios, usuario, idadjunto) ON condor_legacy.tbvalidacionrevision TO <rol>;
 GRANT SELECT (idcancelacion, idsolicitud, motivo, fechacancelacion, usuariocancelacion, fecharehabilitacion) ON condor_legacy.tbcancelaciones TO <rol>;
+GRANT SELECT (idpeticionsub, idexpediente, idsuministrador, tipopeticion, resultadoevaluacion, idsolicitud, fechacreacion) ON condor_legacy.tbpeticionessub TO <rol>;
 GRANT SELECT (idnoconformidad, codigonoconformidad) ON noconformidades_legacy.tbnoconformidades TO <rol>;
 GRANT SELECT (idexpediente, codexp, nemotecnico, idresponsablecalidad, pecal) ON expedientes_legacy.tbexpedientes TO <rol>;
 GRANT SELECT (idexpediente, idusuario, esjefeproyecto) ON expedientes_legacy.tbexpedientesresponsables TO <rol>;

@@ -39,6 +39,11 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
   const resumen = "/api/solicitudes/1006";
   const rechazada = await app.inject({ url: resumen, headers: { [CABECERA_PASE]: pase } });
   expect([rechazada.statusCode, rechazada.json().rechazada]).toEqual([200, true]);
+  const peticiones = await app.inject({
+    url: "/api/peticiones",
+    headers: { [CABECERA_PASE]: pase },
+  });
+  expect([peticiones.statusCode, peticiones.json().total]).toEqual([200, 3]);
   const calidad = await firmarPase(claves, { EsUsuarioCalidad: true }, { sub: "900002" });
   const deCalidad = { [CABECERA_PASE]: calidad };
   const opciones = await app.inject({ url: "/api/solicitudes/opciones", headers: deCalidad });
@@ -74,6 +79,7 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     "SELECT usuariored FROM lanzadera_legacy.tbusuariosaplicaciones",
     "SELECT esusuarioadministrador FROM lanzadera_legacy.tbusuariosaplicacionespermisos",
     "SELECT importecontratacion FROM expedientes_legacy.tbexpedientes",
+    "SELECT usuariocreacion FROM condor_legacy.tbpeticionessub",
   ]) {
     await expect(sql.raw(orden).execute(db), orden).rejects.toMatchObject({ code: "42501" });
   }
@@ -95,6 +101,8 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     "SELECT condor_legacy.tbestados": "esestadofinal idestado nombreestado orden",
     "SELECT condor_legacy.tblogestados":
       "fechatransicion idestadoanterior idestadonuevo idlogestado idsolicitud usuariotransicion",
+    "SELECT condor_legacy.tbpeticionessub":
+      "fechacreacion idexpediente idpeticionsub idsolicitud idsuministrador resultadoevaluacion tipopeticion",
     "SELECT condor_legacy.tbrechazos":
       "comentarios esactivo fecharechazo idrechazo idsolicitud motivoprincipal usuariorechazo",
     "SELECT condor_legacy.tbsolicitudes":

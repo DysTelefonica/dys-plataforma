@@ -20,6 +20,11 @@ export const numero = z
   .transform(Number)
   .refine((n) => n <= 2_147_483_647);
 
+export const paginacion = {
+  pagina: z.coerce.number().int().min(1).default(1),
+  porPagina: z.coerce.number().int().min(1).max(100).default(10),
+};
+
 /** Query of `GET /api/solicitudes`. Strict: an unknown parameter is rejected, never ignored. */
 export const consultaSolicitudesSchema = z.strictObject({
   // PostgreSQL text cannot hold NUL: reject it here instead of failing in SQL.
@@ -40,8 +45,7 @@ export const consultaSolicitudesSchema = z.strictObject({
   responsableTecnico: numero.optional(),
   responsableCalidad: numero.optional(),
   suministrador: numero.optional(),
-  pagina: z.coerce.number().int().min(1).default(1),
-  porPagina: z.coerce.number().int().min(1).max(100).default(10),
+  ...paginacion,
 });
 export type ConsultaSolicitudes = z.infer<typeof consultaSolicitudesSchema>;
 

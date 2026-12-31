@@ -16,6 +16,8 @@ Con `DATABASE_URL`, el servidor acepta «Ver como» y «Actuar como» y anota en
 
 `GET /api/solicitudes/:id/historial` da los tiempos y el historial de una solicitud, con el mismo acceso y los mismos errores. Las duraciones van en minutos, contados como en el Access. `tiempoCiclo.enCurso` indica si sigue abierta: entonces cuenta hasta la hora de Madrid, sea cual sea la zona del servidor. `estados` trae todos los del catálogo; `detalle` solo lo llevan los anteriores al actual. `rechazos` son los rechazos de Calidad, activos o no, del más reciente al más antiguo. `enviosRac` son los envíos al RAC, de la última vuelta a la primera; `resultado` es `APROBADO`, `COMENTARIOS` o `PENDIENTE`, e `idAdjunto` es el documento, si lo hay. Los textos van como están guardados, sin escapar: escápelos al mostrarlos.
 
+`GET /api/peticiones` lista las peticiones de sub-suministradores, de la más reciente a la más antigua. Como en el Access, todos los perfiles las ven todas, también el Técnico. Admite `subsuministrador`, `expediente` y `responsableCalidad` (números), `fechaDesde` y `fechaHasta` (`AAAA-MM-DD`, los dos días incluidos; vacía no filtra), `resultado` (`APROBADA` o `RECHAZADA`), `vinculacion` (`VINCULADA` o `PENDIENTE`), `pagina` y `porPagina`. Cualquier otro parámetro o valor responde 400, y sin `DATABASE_URL`, 503. Los valores van como están guardados: `idSolicitud` es nulo si la petición está pendiente de vincular.
+
 ## Desarrollo y pruebas
 
 Desde la raíz del monorepo:
