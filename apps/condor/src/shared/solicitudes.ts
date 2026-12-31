@@ -31,11 +31,11 @@ export const consultaSolicitudesSchema = z.strictObject({
   soloPendientes: casilla,
   soloMias: casilla,
   tipo: z.enum(Object.keys(NOMBRE_TIPO)).optional(),
-  /** One or more states: `3` or `3,8`. */
+  /** One or more of the nine states: `3` or `3,8`. */
   estado: z
     .string()
     .transform((v) => v.split(","))
-    .pipe(z.array(numero))
+    .pipe(z.array(numero).max(9))
     .optional(),
   responsableTecnico: numero.optional(),
   responsableCalidad: numero.optional(),
