@@ -1,6 +1,11 @@
 import type { FastifyInstance } from "fastify";
 import { type Kysely, sql } from "kysely";
-import type { DetalleEstado, HistorialSolicitud } from "../shared/historial.js";
+import type {
+  DetalleEstado,
+  EnvioRac,
+  HistorialSolicitud,
+  RechazoCalidad,
+} from "../shared/historial.js";
 import { numero } from "../shared/solicitudes.js";
 import type { Database } from "./db.js";
 import {
@@ -30,6 +35,8 @@ export type DatosHistorial = {
   numRechazos: number;
   /** Last round with the RAC; null if there is none. */
   ultimaVueltaRac: number | null;
+  rechazos: RechazoCalidad[];
+  enviosRac: EnvioRac[];
 };
 
 /** Clock time in Madrid, in the format of the stored dates, whatever the time zone of the server. */
@@ -83,10 +90,16 @@ export function calcularHistorial(datos: DatosHistorial, ahora: string): Histori
       minutos: Math.max(0, minutos.get(e.id) ?? 0),
       detalle: esAnterior(e) ? detalle(e.id) : null,
     })),
+    rechazos: datos.rechazos,
+    enviosRac: datos.enviosRac,
   };
 }
 
-/** Inside JSON, PostgreSQL writes dates in ISO 8601. Rejections come only from `tbrechazos`, as in the Access. */
+/**
+ * Inside JSON, PostgreSQL writes dates in ISO 8601. Rejections come only from `tbrechazos`, as in the Access.
+ * Lists: `RechazoRepositorio.bas:283`, `ValidacionRevisionRepositorio.bas:115` and `WorkflowServicio.cls:741`
+ * at 26be0a2. The Access leaves ties undefined; here the last one recorded goes first.
+ */
 async function leerDatos(db: Kysely<Database>, id: number): Promise<DatosHistorial | undefined> {
   const { rows } = await sql<DatosHistorial>`SELECT
       to_char(s.fechacreacion, 'YYYY-MM-DD"T"HH24:MI:SS') AS "fechaCreacion",
@@ -102,7 +115,20 @@ async function leerDatos(db: Kysely<Database>, id: number): Promise<DatosHistori
       (SELECT count(*)::int FROM condor_legacy.tbrechazos r
         WHERE r.idsolicitud = s.idsolicitud) AS "numRechazos",
       (SELECT max(v.ordinal) FROM condor_legacy.tbvalidacionrevision v
-        WHERE v.idsolicitud = s.idsolicitud) AS "ultimaVueltaRac"
+        WHERE v.idsolicitud = s.idsolicitud) AS "ultimaVueltaRac",
+      (SELECT coalesce(json_agg(json_build_object('fecha', r.fecharechazo, 'autor', r.usuariorechazo,
+          'motivo', r.motivoprincipal, 'comentarios', r.comentarios)
+          ORDER BY r.fecharechazo DESC NULLS LAST, r.idrechazo DESC), '[]')
+        FROM condor_legacy.tbrechazos r WHERE r.idsolicitud = s.idsolicitud) AS rechazos,
+      (SELECT coalesce(json_agg(json_build_object('vuelta', v.ordinal, 'envio', v.fechaenvio,
+          'recepcion', v.fecharecepcion, 'usuario', v.usuario,
+          'resultado', CASE WHEN upper(v.resultado) IN ('APROBADO', 'COMENTARIOS')
+            THEN upper(v.resultado) ELSE 'PENDIENTE' END,
+          'observaciones', v.comentarios,
+          'idAdjunto', CASE WHEN v.idadjunto > 0 THEN v.idadjunto END)
+          ORDER BY v.ordinal DESC NULLS LAST, v.id DESC), '[]')
+        FROM condor_legacy.tbvalidacionrevision v
+        WHERE v.idsolicitud = s.idsolicitud) AS "enviosRac"
     FROM condor_legacy.tbsolicitudes s
     JOIN expedientes_legacy.tbexpedientes e ON e.idexpediente = s.idexpediente
     WHERE s.idsolicitud = ${id}`.execute(db);

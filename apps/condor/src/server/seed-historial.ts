@@ -89,11 +89,17 @@ const CANCELACIONES: readonly Fila[] = [
   },
 ];
 
-/** Two rounds with the RAC: the first one rejected, the second one approved. */
+/** Two rounds with the RAC: the first one with remarks, the second one approved. */
 const VALIDACIONES = filasDe(
   ["id", "fechaenvio", "fecharecepcion", "resultado", "comentarios", "idadjunto"],
   [
-    ["2026-11-04 09:00:00", "2026-11-20 09:00:00", "RECHAZADO", "Falta el ensayo (inventado).", 5],
+    [
+      "2026-11-04 09:00:00",
+      "2026-11-20 09:00:00",
+      "COMENTARIOS",
+      "Falta el ensayo (inventado).",
+      5,
+    ],
     ["2026-11-26 09:00:00", "2026-12-15 09:00:00", "APROBADO", null, null],
   ],
 ).map((f) => ({ ...f, idsolicitud: 1005, ordinal: f.id ?? null, usuario: PERSONA }));

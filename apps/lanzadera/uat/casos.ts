@@ -585,4 +585,10 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADA una confirmación pendiente de la administradora, CUANDO otra persona que no administra entra o la administradora ve la Lanzadera como otra persona, ENTONCES la campana no la enseña y el servidor responde 403; al salir de «Ver como» vuelve a verse; y en pantalla de 390 píxeles la campana abierta no tiene desplazamiento horizontal y quedan las capturas.",
   },
+  {
+    id: "UAT-100",
+    titulo: "Quién usa una aplicación",
+    criterio:
+      "DADA una administradora global, CUANDO pulsa «Quién la usa» en una aplicación con versión web, ENTONCES ve una vez a cada persona con la sesión abierta que ha entrado en ella, con su nombre, su correo y su última entrada en hora de Madrid, y la frase que explica que no asegura que la estén usando en ese instante; quien ve o actúa como otra persona sale con su propio nombre y «Viendo como …» o «Actuando por …»; si no hay nadie, lo dice; en una aplicación que sigue en Access dice que se consulta en la Lanzadera de Access; quien no es administradora global recibe un 403; y a 390 píxeles no hay desplazamiento horizontal.",
+  },
 ];
