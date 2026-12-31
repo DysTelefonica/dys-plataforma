@@ -308,7 +308,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     revisado: {
       "src/web/Tokens.tsx": "b837b8131f91",
       "src/web/CrearToken.tsx": "e660e012674e",
-      "src/server/tokens.ts": "80d669ece5b9",
+      "src/server/tokens.ts": "12c6ecf1e888",
       "src/shared/tokens.ts": "dd573d9b8230",
     },
   },
@@ -449,8 +449,8 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Personas.tsx": "3744dfba43cc",
-      "src/server/rutas-personas.ts": "2cf5599f971c",
-      "src/server/permisos-personas.ts": "24462423d7bd",
+      "src/server/rutas-personas.ts": "fd94b69b17ba",
+      "src/server/permisos-personas.ts": "a4d171ef61c4",
     },
   },
   {
