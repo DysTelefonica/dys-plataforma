@@ -1738,20 +1738,12 @@ async function cambiarTipo(run: Run, am: number, z: number): Promise<void> {
 
 // ── E2E ──────────────────────────────────────────────────────────────────────────────────────────
 
-/** e2e.ts (tests/e2e.test.ts): enlazar y desvincular la familia; no registra último cambio ni encola en TbE2ECola (adaptador MVP). */
+/** e2e.ts (tests/e2e.test.ts): enlazar (encola la familia en TbE2ECola) y desvincular la familia; no registra último cambio. */
 async function e2e(run: Run, familia: number[]): Promise<void> {
   const S = "e2e";
   const [raiz, , hoja] = familia;
   if (raiz === undefined || hoja === undefined) throw new Interrumpido("Familia E2E incompleta");
   const url = (id: number) => `${URL_EXP(id)}/e2e`;
-  const colas = async () =>
-    Number(
-      (
-        await sql<{ n: string }>`SELECT count(*) AS n FROM expedientes_legacy.tbe2ecola`.execute(
-          run.db,
-        )
-      ).rows[0]?.n,
-    );
   const enlaces = () =>
     filas(
       run.db,
@@ -1774,7 +1766,8 @@ async function e2e(run: Run, familia: number[]): Promise<void> {
       )
     ).rows[0]?.v ?? 0,
   );
-  const cola0 = await colas();
+  const secuenciaCola = await ultimoValor(run, SECUENCIA_COLA);
+  const cabeceraPrevia = await cabecera(run.db, raiz);
 
   const desde = ahoraMadrid();
   const e = await ejecutar(
@@ -1823,12 +1816,37 @@ async function e2e(run: Run, familia: number[]): Promise<void> {
   );
   const estado = await peticion(run, "GET", url(raiz));
   comprobarFila(run, S, "GET e2e de la raíz: enlazado", cuerpoDe(estado), { enlazado: true });
+  // La fila que recogerá Automatización: la entrega, «Enviado» y HashUltimaExportacion no son de la web.
+  const encoladas = await colaDe(run, familia);
+  const fila = encoladas[0];
+  const difCola = diferencias(
+    fila && { ...fila, deteccion: enVentana(fila.deteccion, desde, hasta) },
+    {
+      idexpediente: raiz,
+      tipoorigen: "Auto",
+      estado: "Pendiente",
+      estadoimportacion: "Pendiente",
+      fechaprocesado: null,
+      idusuarioorigen: run.u0,
+      deteccion: "en-ventana",
+    },
+  );
   comprobar(
     run,
     S,
-    "no escribe TbE2ECola (adaptador MVP de la cola)",
-    (await colas()) === cola0,
-    `${cola0} → ${await colas()}`,
+    `enlazar: TbE2ECola gana una única fila de la raíz, Auto/Pendiente/Pendiente, FechaProcesado NULL e IDUsuarioOrigen=${run.u0}, con ordinal de su secuencia y HashDetectado`,
+    encoladas.length === 1 &&
+      difCola.length === 0 &&
+      Number(fila?.ordinale2e) > secuenciaCola &&
+      Number(fila?.largo_hash) > 0,
+    `filas ${encoladas.length}, ordinal ${fila?.ordinale2e}, previo ${secuenciaCola}, largo del hash ${fila?.largo_hash}; ${difCola.join("; ")}`,
+  );
+  comprobarIgual(
+    run,
+    S,
+    "enlazar: HashActual y HashUltimaExportacion de la raíz no cambian",
+    hashes(await cabecera(run.db, raiz)),
+    hashes(cabeceraPrevia),
   );
 
   const desde2 = ahoraMadrid();
@@ -1900,6 +1918,12 @@ const colaDe = (run: Run, ids: number[]) =>
         to_char(fechadeteccion, 'YYYY-MM-DD HH24:MI:SS') AS deteccion
       FROM expedientes_legacy.tbe2ecola WHERE idexpediente = ANY(${ids}::int[]) ORDER BY idcola`,
   );
+
+/** Los dos hashes de E2E de una cabecera de TbExpedientes. */
+const hashes = (c: Fila | undefined) => ({
+  hashactual: c?.hashactual ?? null,
+  hashultimaexportacion: c?.hashultimaexportacion ?? null,
+});
 
 /** Los enlaces de los expedientes dados, vivos y dados de baja. */
 const enlacesDe = (run: Run, ids: number[]) =>
@@ -2020,10 +2044,6 @@ async function gestorE2e(run: Run, familia: number[]): Promise<void> {
     },
   );
   const cabeceraX = await cabecera(run.db, raiz);
-  const hashes = (c: Fila | undefined) => ({
-    hashactual: c?.hashactual ?? null,
-    hashultimaexportacion: c?.hashultimaexportacion ?? null,
-  });
   comprobarIgual(
     run,
     S,

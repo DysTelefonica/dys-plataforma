@@ -437,12 +437,12 @@
     "titulo": "Renombrar una empresa avisa a E2E por familia y exporta si cambia el nombre; los demás campos no exportan nada",
     "audiencia": "desarrollo",
     "origen": "solicitado",
-    "criterio": "DADO la empresa «UAT emp familia E2E», usada por dos expedientes enlazados a E2E y por uno sin enlace, CUANDO se cambia su nombre o solo las mayúsculas del nombre, ENTONCES se encola una exportación por cada expediente enlazado de familias distintas; si se cambia solo el nemotécnico (que el JSON de E2E no lleva, así que su huella no cambia), el CIF, la dirección, el código postal, la ciudad o TramitadoraHPS, o se renombra una empresa sin expedientes, no se encola nada.",
+    "criterio": "DADO la empresa «UAT emp familia E2E», usada por dos expedientes enlazados a E2E y por uno sin enlace, CUANDO se cambia su nombre o solo las mayúsculas del nombre, ENTONCES se encola una exportación por cada expediente enlazado de familias distintas; ya entregado lo pendiente, si se cambia solo el nemotécnico (que el JSON de E2E no lleva, así que su huella no cambia), el CIF, la dirección, el código postal, la ciudad o TramitadoraHPS, o se renombra una empresa sin expedientes, no se encola nada.",
     "pasos": [
       "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
       "Anota el mayor idcola de tbe2ecola.",
       "PUT sobre la empresa de familia cambiando el nombre y consulta los expedientes encolados; repite con solo mayúsculas y con el control.",
-      "PUT cambiando solo el nemotécnico, el CIF, la dirección, el código postal, la ciudad y TramitadoraHPS, y renombrando la empresa libre, y consulta la cola."
+      "Simula la entrega de Automatización de lo pendiente de 99706 y 99707; PUT cambiando solo el nemotécnico, el CIF, la dirección, el código postal, la ciudad y TramitadoraHPS, y renombrando la empresa libre, y consulta la cola."
     ],
     "esperado": "Cada cambio de nombre o de mayúsculas encola los expedientes 99706 y 99707 (el 99708 no tiene enlace); la empresa de control encola el 99709; el cambio de nemotécnico, CIF, dirección, código postal, ciudad o TramitadoraHPS y el renombrado de una empresa sin expedientes no encolan nada (la web avisa al renombrar el nemotécnico, como el legacy, pero el JSON de E2E solo lleva el nombre y la huella no cambia). La web no escribe tbexpedientesconentidades.",
     "ref": "00_EXPEDIENTES classes/SuministradorOperaciones.cls:85-90 y :163-172 · 00_EXPEDIENTES classes/ExpedienteOperaciones.cls:736 y :797-803 (ResyncCatalogo) · docs/defectos-legacy.md (renombrado de solo mayúsculas)"
