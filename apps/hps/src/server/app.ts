@@ -177,11 +177,11 @@ export async function buildApp(
       return { indicadores: await contarIndicadores(db) };
     });
 
-    app.get<{ Params: { indicador: string } }>(
+    app.get<{ Params: { indicador: string }; Querystring: Record<string, string> }>(
       "/api/indicadores/:indicador",
-      async ({ identidad, params }) => {
+      async ({ identidad, params, query }) => {
         if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
-        return listarIndicador(db, params.indicador);
+        return listarIndicador(db, params.indicador, { ...query });
       },
     );
   }
