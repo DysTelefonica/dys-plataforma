@@ -205,8 +205,8 @@ const COLECCIONES: readonly Coleccion[] = [
  * Los miembros de la familia como `data[]`, en el orden del legacy: `Nz(OrdinalE2E, 2147483647)` e
  * IDExpediente. Responsables de calidad y seguridad y el responsable de cada fila se leen de
  * `lanzadera_legacy.tbusuariosaplicaciones` (la persona es de la Lanzadera); sin persona,
- * `null`. `gradoclasificacion` y `organocontratacion` van siempre a `null` (en la consulta del legacy
- * son `Null AS ...`).
+ * `null`. El grado de clasificación y el órgano de contratación van con su texto; sin valor, o si ya no están en
+ * su catálogo, `null`. Automatización genera el mismo JSON: un cambio aquí se publica a la vez que el suyo.
  */
 export async function cargarFamiliaE2E(db: Kysely<Database>, ids: number[]): Promise<MiembroE2E[]> {
   if (ids.length === 0) return [];
@@ -220,10 +220,13 @@ export async function cargarFamiliaE2E(db: Kysely<Database>, ids: number[]): Pro
   const cabeceras = await filas(
     sql`SELECT ${sql.join(columnas)},
         uc.correousuario AS correocalidad, uc.nombre AS nombrecalidad,
-        us.correousuario AS correoseguridad, us.nombre AS nombreseguridad
+        us.correousuario AS correoseguridad, us.nombre AS nombreseguridad,
+        g.gradoclasificacion, o.organocontratacion
       FROM ${sql.table(`${E}.tbexpedientes`)} e
       LEFT JOIN ${sql.table(L)} uc ON e.idresponsablecalidad = uc.id
       LEFT JOIN ${sql.table(L)} us ON e.idresponsableseguridad = us.id
+      LEFT JOIN ${sql.table(`${E}.tbgradosclasificacion`)} g ON g.idgradoclasificacion = e.idgradoclasificacion
+      LEFT JOIN ${sql.table(`${E}.tborganoscontratacion`)} o ON o.idorganocontratacion = e.idorganocontratacion
       WHERE e.idexpediente IN (${lista})
       ORDER BY coalesce(e.ordinale2e, ${ORDINAL_SIN_ASIGNAR}), e.idexpediente`,
     db,
@@ -236,8 +239,8 @@ export async function cargarFamiliaE2E(db: Kysely<Database>, ids: number[]): Pro
   return cabeceras.map((r) => {
     const miembro: MiembroE2E = {};
     for (const [clave, columna] of CABECERA) miembro[clave] = v(r, columna);
-    miembro.gradoclasificacion = null;
-    miembro.organocontratacion = null;
+    miembro.gradoclasificacion = v(r, "gradoclasificacion");
+    miembro.organocontratacion = v(r, "organocontratacion");
     miembro.responsableCalidad = {
       correousuario: v(r, "correocalidad"),
       nombre: v(r, "nombrecalidad"),
