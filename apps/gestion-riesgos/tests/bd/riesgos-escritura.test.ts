@@ -4,17 +4,18 @@ import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
-import { createDb, type Database } from "../../src/server/db.js";
 import { sembrar } from "../../src/server/seed-datos.js";
 import { REPARTO_PROPIO } from "../../src/server/seed-personas.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
-import { type BdTemporal, crearBd } from "./pg.js";
+import { conectarConRolRestringido } from "./permisos-rol.js";
+import { type BdTemporal, bloqueando, crearBd } from "./pg.js";
 
 const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
 
 let bd: BdTemporal;
 let claves: Claves;
 let app: FastifyInstance;
+let restringida: Awaited<ReturnType<typeof conectarConRolRestringido>>;
 
 beforeEach(async () => {
   bd = await crearBd(true);
@@ -29,14 +30,16 @@ beforeEach(async () => {
   `.execute(bd.db);
 
   claves = await crearClaves();
+  restringida = await conectarConRolRestringido(bd);
   app = await buildApp(loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }), {
     logger,
-    db: createDb<Database>(bd.url, logger),
+    db: restringida.db,
   });
 });
 
 afterEach(async () => {
   await app.close();
+  await restringida.retirarRol();
   await bd.cerrar();
 });
 

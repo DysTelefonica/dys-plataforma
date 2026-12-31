@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { type Kysely, type Selectable, sql } from "kysely";
+import { type Kysely, type Selectable, sql, type Transaction } from "kysely";
 import { z } from "zod";
 import { SUPLANTACION } from "../shared/me.js";
 import {
@@ -9,6 +9,7 @@ import {
   type OpcionesRiesgoRespuesta,
   type RiesgoMutadoResponse,
 } from "../shared/riesgos-escritura.js";
+import { conProyectoBloqueado } from "./bloqueo-proyecto.js";
 import type { Database } from "./db.js";
 import { esDeCalidad, type Identidad } from "./identidad.js";
 import { esRiesgoRetirado, esSi, fechaIso, tecnicoAutorizadoEnProyecto } from "./publicabilidad.js";
@@ -401,18 +402,10 @@ async function cargarOpcionesRiesgo(
     .filter((p): p is number => p != null && p > 0)
     .sort((a, b) => a - b);
 
-  const estrategiasMitigacion =
-    mitigacionesRows.length > 0
-      ? mitigacionesRows.map((m) => ({
-          valor: m.valores,
-          explicacion: m.explicacion?.trim() || null,
-        }))
-      : [
-          { valor: "Aceptar", explicacion: "Asumir el riesgo sin plan de mitigación" },
-          { valor: "Evitar", explicacion: "Eliminar la causa raíz del riesgo" },
-          { valor: "Mitigar", explicacion: "Reducir la probabilidad o el impacto" },
-          { valor: "Transferir", explicacion: "Trasladar el impacto a un tercero" },
-        ];
+  const estrategiasMitigacion = mitigacionesRows.map((m) => ({
+    valor: m.valores,
+    explicacion: m.explicacion?.trim() || null,
+  }));
 
   return {
     estado: 200,
@@ -467,14 +460,14 @@ async function buscarItemBiblioteca(
 }
 
 async function crearRiesgoDb(
-  db: Kysely<Database>,
+  trx: Transaction<Database>,
   identidad: Identidad,
   idProyecto: number,
   body: CrearRiesgoBody,
 ): Promise<
   { estado: 201; datos: RiesgoMutadoResponse } | { estado: 400 | 403 | 404 | 409; error: string }
 > {
-  const ctx = await cargarContextoAutorizado(db, identidad, idProyecto);
+  const ctx = await cargarContextoAutorizado(trx, identidad, idProyecto);
   if (ctx.estado !== 200) return ctx;
   const { proyecto, ediciones, ultimaEdicion, esEdicionActiva, responsablesAutorizados } = ctx;
 
@@ -491,8 +484,8 @@ async function crearRiesgoDb(
     itemBiblioteca,
     usuarioRed,
   ] = await Promise.all([
-    listarSuministradoresEdicion(db, ultimaEdicion.idedicion),
-    db
+    listarSuministradoresEdicion(trx, ultimaEdicion.idedicion),
+    trx
       .selectFrom("gestion_riesgos_legacy.tbriesgos")
       .select([
         "idriesgo",
@@ -507,18 +500,18 @@ async function crearRiesgoDb(
       .where("idedicion", "=", ultimaEdicion.idedicion)
       .execute(),
     idsEdicionesProyecto.length > 0
-      ? db
+      ? trx
           .selectFrom("gestion_riesgos_legacy.tbriesgosaintegrar")
           .select(["descripcion", "causaraiz", "trasladar", "idriesgo"])
           .where("idedicion", "in", idsEdicionesProyecto)
           .execute()
       : Promise.resolve([]),
-    db
+    trx
       .selectFrom("gestion_riesgos_legacy.tbriesgosvaloracion")
       .select(["impacto", "vulnerabilidad", "valoracion"])
       .execute(),
-    buscarItemBiblioteca(db, body.codRiesgoBiblioteca),
-    resolverUsuarioRed(db, identidad),
+    buscarItemBiblioteca(trx, body.codRiesgoBiblioteca),
+    resolverUsuarioRed(trx, identidad),
   ]);
 
   const ahora = new Date();
@@ -600,73 +593,66 @@ async function crearRiesgoDb(
   const codigoUnico = calcularCodigoUnico(proyecto.idproyecto, codigoRiesgo);
   const fechaDetectadoDate = parsearFechaLocal(body.fechaDetectado);
 
-  const creado = await db.transaction().execute(async (trx) => {
-    const insertado = await trx
-      .insertInto("gestion_riesgos_legacy.tbriesgos")
-      .values({
-        idedicion: ultimaEdicion.idedicion,
-        codigounico: codigoUnico,
-        codigoriesgo: codigoRiesgo,
-        fechadetectado: fechaDetectadoDate,
-        detectadopor: body.detectadoPor.trim(),
-        entidaddetecta: body.entidadDetecta,
-        plazo: body.plazo,
-        calidad: body.calidad,
-        coste: body.coste,
-        impactoglobal: validacion.impactoGlobal,
-        vulnerabilidad: body.vulnerabilidad,
-        valoracion: validacion.valoracion,
-        mitigacion: body.mitigacion.trim(),
-        contingencia: contingenciaFinal,
-        requiereplancontingencia: requierePlanContingencia,
-        descripcion: validacion.descripcionResuelta,
-        causaraiz: body.causaRaiz?.trim() || null,
-        estado: estadoInicial,
-        fechaestado: hoyIso,
-        priorizacion: body.priorizacion ?? null,
-        fechamaterializado: null,
-        fecharetirado: null,
-        fechacerrado: null,
-        fechamitigacionaceptar: null,
-        justificacionaceptacionriesgo: null,
-        fechajustificacionaceptacionriesgo: null,
-        fechaaprobacionaceptacionporcalidad: null,
-        fecharechazoaceptacionporcalidad: null,
-        justificacionretiroriesgo: null,
-        fechajustificacionretiroriesgo: null,
-        fechaaprobacionretiroporcalidad: null,
-        fecharechazoretiroporcalidad: null,
-        requiereriesgodebiblioteca: requiereBiblioteca ? "Sí" : "No",
-        codriesgobiblioteca: retip.codRiesgoBiblioteca,
-        riesgopendienteretipificacion: retip.riesgoPendienteRetipificacion,
-        fechariesgopararetipificar: parsearFechaLocal(retip.fechaRiesgoParaRetipificar),
-        fechariesgoretipificado: parsearFechaLocal(retip.fechaRiesgoRetipificado),
-        origen: body.origen,
-        hayerrorenriesgo: "No",
-        idriesgoprincipal: body.idRiesgoPrincipal ?? null,
-      })
-      .returning("idriesgo")
-      .executeTakeFirstOrThrow();
+  const insertado = await trx
+    .insertInto("gestion_riesgos_legacy.tbriesgos")
+    .values({
+      idedicion: ultimaEdicion.idedicion,
+      codigounico: codigoUnico,
+      codigoriesgo: codigoRiesgo,
+      fechadetectado: fechaDetectadoDate,
+      detectadopor: body.detectadoPor.trim(),
+      entidaddetecta: body.entidadDetecta,
+      plazo: body.plazo,
+      calidad: body.calidad,
+      coste: body.coste,
+      impactoglobal: validacion.impactoGlobal,
+      vulnerabilidad: body.vulnerabilidad,
+      valoracion: validacion.valoracion,
+      mitigacion: body.mitigacion.trim(),
+      contingencia: contingenciaFinal,
+      requiereplancontingencia: requierePlanContingencia,
+      descripcion: validacion.descripcionResuelta,
+      causaraiz: body.causaRaiz?.trim() || null,
+      estado: estadoInicial,
+      fechaestado: hoyIso,
+      priorizacion: body.priorizacion ?? null,
+      fechamaterializado: null,
+      fecharetirado: null,
+      fechacerrado: null,
+      fechamitigacionaceptar: null,
+      justificacionaceptacionriesgo: null,
+      fechajustificacionaceptacionriesgo: null,
+      fechaaprobacionaceptacionporcalidad: null,
+      fecharechazoaceptacionporcalidad: null,
+      justificacionretiroriesgo: null,
+      fechajustificacionretiroriesgo: null,
+      fechaaprobacionretiroporcalidad: null,
+      fecharechazoretiroporcalidad: null,
+      requiereriesgodebiblioteca: requiereBiblioteca ? "Sí" : "No",
+      codriesgobiblioteca: retip.codRiesgoBiblioteca,
+      riesgopendienteretipificacion: retip.riesgoPendienteRetipificacion,
+      fechariesgopararetipificar: parsearFechaLocal(retip.fechaRiesgoParaRetipificar),
+      fechariesgoretipificado: parsearFechaLocal(retip.fechaRiesgoRetipificado),
+      origen: body.origen,
+      hayerrorenriesgo: "No",
+      idriesgoprincipal: body.idRiesgoPrincipal ?? null,
+    })
+    .returning("idriesgo")
+    .executeTakeFirstOrThrow();
 
-    const fechaMax = await registrarActualizacionEdicionTrx(trx, {
-      proyecto,
-      ediciones,
-      edicionActiva: ultimaEdicion,
-      usuarioRed,
-      ahora,
-      hoyIso,
-    });
-
-    return {
-      idRiesgo: insertado.idriesgo,
-      fechaMaxProximaPublicacion: fechaMax,
-    };
+  const fechaMax = await registrarActualizacionEdicionTrx(trx, {
+    proyecto,
+    ediciones,
+    edicionActiva: ultimaEdicion,
+    usuarioRed,
+    ahora,
+    hoyIso,
   });
 
   return {
     estado: 201,
     datos: {
-      idRiesgo: creado.idRiesgo,
+      idRiesgo: insertado.idriesgo,
       idEdicion: ultimaEdicion.idedicion,
       codigoRiesgo,
       codigoUnico,
@@ -674,7 +660,7 @@ async function crearRiesgoDb(
       valoracion: validacion.valoracion,
       requierePlanContingencia: requierePlanContingencia === "Sí",
       riesgoPendienteRetipificacion: retip.riesgoPendienteRetipificacion === "Sí",
-      fechaMaxProximaPublicacion: creado.fechaMaxProximaPublicacion,
+      fechaMaxProximaPublicacion: fechaMax,
     },
   };
 }
@@ -704,7 +690,9 @@ export function registrarRutasRiesgosEscritura(app: FastifyInstance, db?: Kysely
     if (!body.success) {
       return reply.code(400).send({ error: primerErrorZod(body.error) });
     }
-    const res = await crearRiesgoDb(db, identidad, params.data.id, body.data);
+    const res = await conProyectoBloqueado(db, params.data.id, (trx) =>
+      crearRiesgoDb(trx, identidad, params.data.id, body.data),
+    );
     if (res.estado !== 201) return reply.code(res.estado).send({ error: res.error });
     return reply.code(201).send(res.datos);
   });
