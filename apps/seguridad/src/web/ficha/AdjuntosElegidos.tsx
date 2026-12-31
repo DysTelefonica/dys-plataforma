@@ -142,7 +142,9 @@ export function ListaAdjuntosElegidos({
 
   // Dropped beside the zone, the browser would open the file in place of the page.
   useEffect(() => {
-    const impedir = (evento: Event) => evento.preventDefault();
+    const impedir = (evento: globalThis.DragEvent) => {
+      if (evento.dataTransfer?.types.includes("Files")) evento.preventDefault();
+    };
     window.addEventListener("dragover", impedir);
     window.addEventListener("drop", impedir);
     return () => {

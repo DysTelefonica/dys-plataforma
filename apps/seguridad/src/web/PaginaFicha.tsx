@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link, type Location, useLocation, useNavigate, useParams } from "react-router";
 import type { CuerpoEdicionRegistro } from "../shared/escritura";
+import { sanearNombreLocalAdjunto } from "../shared/fase3";
 import type { Me } from "../shared/me";
 import { esIdTipoValido } from "../shared/tipos";
 import { actualizarRegistro, ErrorApi, fetchFichaRegistro } from "./api";
@@ -98,6 +99,17 @@ export function PaginaFicha({ me }: { me: Me }) {
     }
   }, [location.pathname, location.search, location.state, navigate]);
 
+  // Those that could be sent again and are already attached are no longer missing.
+  const adjuntos = fichaQuery.data?.adjuntos;
+  useEffect(() => {
+    const nombres = new Set(adjuntos?.map((a) => a.nombreLocal));
+    const falta = ({ nombre, rechazado }: ArchivoFallido) => {
+      const saneado = sanearNombreLocalAdjunto(nombre);
+      return rechazado || !saneado.ok || !nombres.has(saneado.nombre);
+    };
+    setFallidos((prev) => (prev.every(falta) ? prev : prev.filter(falta)));
+  }, [adjuntos]);
+
   if (!parametrosValidos) {
     return (
       <div className="ficha-pagina">
@@ -118,9 +130,6 @@ export function PaginaFicha({ me }: { me: Me }) {
     );
   }
 
-  // Those that could be sent again and are already attached are no longer missing.
-  const adjuntados = new Set(fichaQuery.data?.adjuntos.map((a) => a.nombreLocal));
-  const sinAdjuntar = fallidos.filter((f) => f.rechazado || !adjuntados.has(f.nombre));
   // Also when the record cannot be read: otherwise, nobody would know that it has been created.
   const avisos = (
     <>
@@ -138,14 +147,14 @@ export function PaginaFicha({ me }: { me: Me }) {
         </div>
       )}
 
-      {sinAdjuntar.length > 0 && (
+      {fallidos.length > 0 && (
         <div className="note amb" role="alert">
           <p>
             No se han podido adjuntar estos archivos. Puede subirlos con «Subir adjunto», en
             «Documentos adjuntos».
           </p>
           <ul className="ficha-lista">
-            {sinAdjuntar.map(({ nombre, motivo }, indice) => (
+            {fallidos.map(({ nombre, motivo }, indice) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: names may be repeated and the rows have no state.
               <li key={indice}>
                 <b>{nombre}</b>: {motivo}

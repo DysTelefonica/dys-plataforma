@@ -1007,6 +1007,8 @@ testConBase(titulo("ES10"), async ({ page: p, abrir }) => {
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4\nPrueba\n%%EOF\n"),
   });
+  // With the accent apart from its letter, as macOS names files; the server stores them together.
+  const FALLA = "fallo\u0301.pdf";
   const modal = dialogoRegistro(p);
   const entrada = modal.getByLabel(/Seleccionar archivos/);
   let id: number | undefined;
@@ -1050,13 +1052,14 @@ testConBase(titulo("ES10"), async ({ page: p, abrir }) => {
       soltar = r;
     });
     await p.route("**/api/registros/18/*/adjuntos", async (ruta) => {
-      if (ruta.request().headers()["x-nombre-archivo"] !== "falla.pdf") return ruta.continue();
+      if (ruta.request().headers()["x-nombre-archivo"] !== encodeURIComponent(FALLA))
+        return ruta.continue();
       await retenida;
       return ruta.fulfill({ status: 502, json: { error: "Fallo de prueba del almacén." } });
     });
     await p.getByRole("button", { name: "Copiar registro", exact: true }).click();
     await expect(modal.getByRole("listitem")).toHaveCount(0);
-    await entrada.setInputFiles([pdf("falla.pdf"), pdf("tres.pdf")]);
+    await entrada.setInputFiles([pdf(FALLA), pdf("tres.pdf")]);
     await modal.getByRole("checkbox", { name: /actuando en nombre de/ }).check();
     await p.evaluate(() => window.history.forward());
     await responder(p, "Guardar");
@@ -1068,13 +1071,17 @@ testConBase(titulo("ES10"), async ({ page: p, abrir }) => {
     await p.keyboard.press("Escape");
     await expect(modal).toBeVisible();
     await expect(preguntaSalir(p)).toHaveCount(0);
-    // A file dropped beside the zone does not make the browser open it.
+    // A file dropped beside the zone does not make the browser open it; text can still be dragged.
     expect(
       await modal.evaluate((m) => {
-        const evento = new DragEvent("drop", { bubbles: true, cancelable: true });
-        return m.dispatchEvent(evento);
+        const soltar = (dataTransfer: DataTransfer) =>
+          m.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer }));
+        const [archivo, texto] = [new DataTransfer(), new DataTransfer()];
+        archivo.items.add(new File(["Prueba"], "fuera.pdf"));
+        texto.setData("text/plain", "Prueba");
+        return { archivo: soltar(archivo), texto: soltar(texto) };
       }),
-    ).toBe(false);
+    ).toEqual({ archivo: false, texto: true });
     // The session expires meanwhile: the record cannot be read.
     const lectura = /\/api\/registros\/18\/\d+$/;
     await p.route(lectura, (ruta) => ruta.fulfill({ status: 401, json: { error: "Sin sesión." } }));
@@ -1088,7 +1095,7 @@ testConBase(titulo("ES10"), async ({ page: p, abrir }) => {
     expect(copiaId).not.toBe(id);
     const fallos = p.getByRole("alert").filter({ hasText: "No se han podido adjuntar" });
     await expect(fallos.getByRole("listitem")).toHaveText([
-      "falla.pdf: Fallo de prueba del almacén.",
+      `${FALLA}: Fallo de prueba del almacén.`,
     ]);
     await captura(p, "ES10", "-sin-sesion");
     await p.unroute(lectura);
@@ -1096,14 +1103,14 @@ testConBase(titulo("ES10"), async ({ page: p, abrir }) => {
     await expect(panelContexto(p)).toContainText("Documentos adjuntos (1)");
     await expect(fallos).toBeVisible();
     await expect(modal).toHaveCount(0);
-    expect(envios).toEqual(["registro 1", "falla.pdf 1", "tres.pdf 1"]);
+    expect(envios).toEqual(["registro 1", `${encodeURIComponent(FALLA)} 1`, "tres.pdf 1"]);
     await captura(p, "ES10");
 
     // Once it is attached from the panel, it is no longer said that it could not be.
     await p.unroute("**/api/registros/18/*/adjuntos");
     await panelContexto(p).getByRole("button", { name: "Subir adjunto", exact: true }).click();
     const subida = p.getByRole("dialog", { name: "Subir documento adjunto" });
-    await subida.getByLabel(/Seleccionar archivos/).setInputFiles([pdf("falla.pdf")]);
+    await subida.getByLabel(/Seleccionar archivos/).setInputFiles([pdf(FALLA)]);
     await subida.getByRole("checkbox", { name: /actuando en nombre de/ }).check();
     await subida.getByRole("button", { name: "Subir adjunto", exact: true }).click();
     await expect(panelContexto(p)).toContainText("Documentos adjuntos (2)");
