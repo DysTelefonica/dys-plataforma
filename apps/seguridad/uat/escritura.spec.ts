@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page, type Route } from "@playwright/test";
 import pg from "pg";
 import { captura, testConBase, titulo } from "./ayudas.js";
 
@@ -389,11 +389,28 @@ testConBase(titulo("ES04"), async ({ page: p, abrir }) => {
     await expect(panelContexto(p)).toContainText("Registros relacionados (2)");
     await expect(botonDefinitivo).toBeDisabled();
     await modal.getByLabel("He revisado los recuentos nuevos").check();
-    expect(await eliminar()).toEqual({ estado: 204, consulta: "?adjuntos=1&relaciones=2" });
+    // An answer lost on the way does not say whether the record was deleted, and here it was.
+    const cortes: ((ruta: Route) => Promise<void>)[] = [
+      (ruta) => ruta.abort(),
+      async (ruta) => {
+        expect((await ruta.fetch()).status()).toBe(204);
+        await ruta.fulfill({ status: 504, contentType: "text/html", body: "<h1>504</h1>" });
+      },
+    ];
+    const rutaBaja = `**/api/registros/18/${temporalId}?adjuntos=1&relaciones=2`;
+    for (const corte of cortes) {
+      await p.route(rutaBaja, corte, { times: 1 });
+      await botonDefinitivo.click();
+      const duda = modal.getByText("No se sabe si el registro se ha eliminado");
+      await expect(duda).toBeVisible();
+      await expect(modal).not.toContainText(/No se ha (podido eliminar|eliminado nada)/);
+    }
+    await captura(p, "ES04", "-sin-respuesta");
+    expect(await eliminar()).toEqual({ estado: 404, consulta: "?adjuntos=1&relaciones=2" });
 
-    // Verify redirect to /buscador?tipo=18 with success banner.
+    // It is no longer there: back to the search, saying so.
     await expect(p).toHaveURL(/\/seguridad\/buscador\?tipo=18$/);
-    await expect(avisoEstado(p)).toContainText("Registro eliminado correctamente.");
+    await expect(avisoEstado(p)).toContainText("El registro ya está eliminado.");
     await captura(p, "ES04");
 
     // Back in the related record, without reloading: it is still there, and the relation is not.

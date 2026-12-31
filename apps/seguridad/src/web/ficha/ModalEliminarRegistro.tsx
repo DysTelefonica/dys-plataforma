@@ -30,6 +30,15 @@ const esConflicto = (error: unknown): error is ErrorApi =>
   error.estado === 409 &&
   error.codigo === CODIGO_CONFLICTO_DEPENDENCIAS;
 
+/** The answer was lost or is not the application's: the deletion may have been committed. */
+const sinRespuestaSegura = (error: unknown): boolean =>
+  error instanceof ErrorApi
+    ? error.estado >= 500 && (!error.texto || error.estado === 500)
+    : error !== null;
+
+const yaNoExiste = (error: unknown): boolean =>
+  error instanceof ErrorApi && error.estado === 404 && error.texto !== undefined;
+
 /** Confirms the deletion of a record with the attachments and relations that go with it. */
 export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
   const navigate = useNavigate();
@@ -43,7 +52,13 @@ export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
 
   const mutacion = useMutation({
     mutationFn: ({ confirmado, ...recuentos }: RecuentosBaja & { confirmado: boolean }) =>
-      eliminarRegistro(ficha.idTipo, ficha.id, recuentos, confirmado),
+      eliminarRegistro(ficha.idTipo, ficha.id, recuentos, confirmado).then(
+        () => "Registro eliminado correctamente.",
+        (error) => {
+          if (!yaNoExiste(error)) throw error;
+          return "El registro ya está eliminado.";
+        },
+      ),
     onError: (error) => {
       if (!esConflicto(error)) return;
       const { adjuntos = 0, relaciones = 0 } = error.detalles ?? {};
@@ -53,7 +68,7 @@ export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
       setConfirmarRecuentos(false);
       queryClient.invalidateQueries({ queryKey: ["registro-ficha", ficha.idTipo, ficha.id] });
     },
-    onSuccess: async () => {
+    onSuccess: async (aviso) => {
       queryClient.removeQueries({ queryKey: ["registro-ficha", ficha.idTipo, ficha.id] });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["registro-ficha"] }),
@@ -64,7 +79,7 @@ export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
       ]);
       onCerrar();
       navigate(`/buscador?tipo=${ficha.idTipo}`, {
-        state: { aviso: "Registro eliminado correctamente." },
+        state: { aviso },
       });
     },
   });
@@ -139,7 +154,7 @@ export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
           </div>
 
           <div className="note red" role="alert">
-            {recuentosNuevos && (
+            {recuentosNuevos && !sinRespuestaSegura(mutacion.error) && (
               <p>
                 Los documentos adjuntos o las relaciones no coinciden con los que se mostraban. No
                 se ha eliminado nada: revise los recuentos nuevos.
@@ -160,9 +175,9 @@ export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
 
           {mutacion.error && !esConflicto(mutacion.error) && (
             <p className="note red" role="alert">
-              {errorApi
-                ? (errorApi.texto ?? "No se ha podido eliminar el registro. Inténtelo de nuevo.")
-                : "No se ha podido conectar con el servidor. Inténtelo de nuevo."}
+              {sinRespuestaSegura(mutacion.error)
+                ? "No se sabe si el registro se ha eliminado: no ha llegado la respuesta del servidor. Compruebe en el buscador si sigue ahí antes de repetir."
+                : (errorApi?.texto ?? "No se ha podido eliminar el registro. Inténtelo de nuevo.")}
             </p>
           )}
 

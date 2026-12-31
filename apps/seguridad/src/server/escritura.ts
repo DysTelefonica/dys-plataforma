@@ -71,7 +71,7 @@ const ESPERA_MAXIMA_BAJA = "3s";
 /** Lock wait that ran out, and deadlock: the transaction is rolled back and can be tried again. */
 const SIN_BLOQUEO = new Set(["55P03", "40P01"]);
 const GUARDANDO_A_LA_VEZ =
-  "No se ha eliminado nada: en este momento alguien está guardando un documento adjunto o una relación, en este registro o en otro, y hay que esperar a que termine. Inténtelo de nuevo en unos segundos.";
+  "No se ha eliminado nada: en este momento alguien está guardando este registro, o un documento adjunto o una relación de cualquier otro, y hay que esperar a que termine. Inténtelo de nuevo en unos segundos.";
 
 function mensajeConflictoDependencias(adjuntos: number, relaciones: number): string {
   const partes: string[] = [];
