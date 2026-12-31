@@ -9,7 +9,7 @@ const RESPUESTA_INDICADORES = {
   ],
   filas: [
     { indicador: "Usuarios HPS activos", valor: 3 },
-    { indicador: "Caducidades en 90 días", valor: 1 },
+    { indicador: "Personas con HPS a punto de caducar (9 meses)", valor: 1 },
   ],
 };
 
@@ -152,4 +152,39 @@ test(titulo("CO03"), async ({ page: p, abrir }) => {
   await expect(poblacion).toHaveValue("activo");
   expect(peticiones.at(-1)).toBe("?q=Prueba01&poblacion=activo");
   await captura(p, "CO03");
+});
+
+test(titulo("CO04"), async ({ page: p, abrir }) => {
+  const { url } = await abrir({ permisos: { EsUsuarioCalidad: true } });
+  await p.route("**/hps/api/consultas/indicadores*", (ruta) =>
+    ruta.fulfill({ json: RESPUESTA_INDICADORES }),
+  );
+  const peticiones: string[] = [];
+  await p.route("**/hps/api/consultas/caducidades*", (ruta) => {
+    peticiones.push(new URL(ruta.request().url()).search);
+    return ruta.fulfill({
+      json: {
+        titulo: "Caducidades",
+        columnas: [{ id: "persona", etiqueta: "Persona" }],
+        filas: [{ persona: "Persona Prueba01" }],
+      },
+    });
+  });
+
+  await p.goto(`${url}/hps/consultas`);
+  const rail = p.getByRole("complementary", { name: "Selector de consulta especializada" });
+  await rail.getByRole("button", { name: "2. Caducidades próximas" }).click();
+  await expect(rail.getByLabel("Meses hacia delante")).toHaveValue("9");
+  await rail.getByRole("button", { name: "Ejecutar consulta" }).click();
+  await expect.poll(() => peticiones).toEqual(["?poblacion=activo&situacion=proximas&meses=9"]);
+
+  await p.goto(
+    `${url}/hps/consultas?preset=caducidades&poblacion=subcontratas&situacion=caducadas`,
+  );
+  await expect(p.getByRole("cell", { name: "Persona Prueba01" })).toBeVisible();
+  await expect(rail.getByLabel("Población")).toHaveValue("subcontratas");
+  await expect(rail.getByLabel("Situación")).toHaveValue("caducadas");
+  await expect(rail.getByLabel("Meses hacia delante")).toHaveCount(0);
+  expect(peticiones.at(-1)).toBe("?poblacion=subcontratas&situacion=caducadas");
+  await captura(p, "CO04");
 });

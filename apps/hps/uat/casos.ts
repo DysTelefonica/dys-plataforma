@@ -150,6 +150,12 @@ export const CASOS: readonly CasoUat[] = [
       "Por nombre y DNI envía la población elegida con un único selector y el enlace copiado restaura formulario y resultado.",
   },
   {
+    id: "CO04",
+    titulo: "Caducidades próximas y caducadas en /consultas",
+    criterio:
+      "Envía 9 meses por defecto y la situación elegida; el enlace de «Caducadas» restaura el formulario y la petición.",
+  },
+  {
     id: "CA01",
     titulo: "Captura de ayuda de la pantalla Inicio",
     criterio: "Genera la captura inicio.webp para el catálogo de ayuda.",

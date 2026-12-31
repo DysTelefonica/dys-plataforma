@@ -21,7 +21,8 @@ const PARAMETROS_INICIALES: Parametros = {
   ue: "cualquiera",
   esa: "cualquiera",
   ambito: "",
-  dias: "90",
+  situacion: "proximas",
+  meses: "9",
   q: "",
   idexpediente: "",
   idempresa: "",
@@ -31,7 +32,7 @@ const PARAMETROS_INICIALES: Parametros = {
 /** Query-string parameters that each preset accepts; the rest are dropped. */
 const CAMPOS_POR_PRESET: Record<PresetId, readonly string[]> = {
   grado: ["poblacion", "nacional", "otan", "ue", "esa", "ambito"],
-  caducidades: ["poblacion", "dias"],
+  caducidades: ["poblacion", "situacion", "meses"],
   persona: ["q", "poblacion"],
   expediente: ["idexpediente"],
   empresa: ["idempresa"],
@@ -257,14 +258,27 @@ export function PaginaConsultas() {
               )}
               {preset === "caducidades" && (
                 <div className="fld">
-                  <label htmlFor="c-dias">Días hacia delante</label>
+                  <label htmlFor="c-situacion">Situación</label>
+                  <select
+                    id="c-situacion"
+                    value={parametros.situacion}
+                    onChange={(e) => setParametros({ ...parametros, situacion: e.target.value })}
+                  >
+                    <option value="proximas">A punto de caducar</option>
+                    <option value="caducadas">Caducadas</option>
+                  </select>
+                </div>
+              )}
+              {preset === "caducidades" && parametros.situacion !== "caducadas" && (
+                <div className="fld">
+                  <label htmlFor="c-meses">Meses hacia delante</label>
                   <input
-                    id="c-dias"
+                    id="c-meses"
                     type="number"
                     min={1}
-                    max={3650}
-                    value={parametros.dias}
-                    onChange={(e) => setParametros({ ...parametros, dias: e.target.value })}
+                    max={120}
+                    value={parametros.meses}
+                    onChange={(e) => setParametros({ ...parametros, meses: e.target.value })}
                   />
                 </div>
               )}
