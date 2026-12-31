@@ -53,7 +53,7 @@ test.beforeAll(async () => {
   const condor = { idAplicacion: APLICACION.condor, permisos: marcar("EsUsuarioCalidad") };
   conAmbas = await conAcceso(quien, "Persona Prueba71", [exp, nc, condor]);
   soloNc = await conAcceso(quien, "Persona Prueba72", [nc, condor]);
-  sinNada = await conAcceso(quien, "Persona Prueba73");
+  sinNada = await conAcceso(quien, "Persona Prueba90");
   calidad = await conAcceso(quien, "Persona Prueba87", [
     exp,
     { idAplicacion: APLICACION.noConformidades, permisos: marcar("EsUsuarioCalidad") },
