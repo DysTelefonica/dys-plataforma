@@ -60,15 +60,11 @@ export function Buscar({ me, caducada }: { me: Me; caducada: boolean }) {
           </>
         }
         trasRecuento={<AvisoRevisar consulta={BUSQUEDA_NC.leer(params, inicial).consulta} />}
-        recuento={({ jefe }, con, enfocar) =>
+        recuento={({ jefe }, enlazar) =>
           jefe !== undefined && jefe === inicial?.jefe
             ? {
                 sigue: " en las que usted es jefe de proyecto",
-                enlace: (
-                  <Link to={{ search: con({ jefe: undefined }).toString() }} onClick={enfocar}>
-                    Ver las de todos
-                  </Link>
-                ),
+                enlace: enlazar({ jefe: undefined }, "Ver las de todos"),
               }
             : {}
         }
