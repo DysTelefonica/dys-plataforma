@@ -314,6 +314,35 @@ describe("Fase 3 Slice 3A: CRUD de riesgos, valoración, retipificación, borrad
     expect(resCiclo.json().error).toContain("ciclo");
   });
 
+  it("guarda el estado calculado y no deja dar de alta un riesgo ya aceptado", async () => {
+    const alta = async (mitigacion: string) =>
+      app.inject({
+        method: "POST",
+        url: "/api/gestiones/1/riesgos",
+        headers: await cabecerasCalidad(),
+        // Whether there is a contingency plan is not for the client to say.
+        payload: payloadRiesgoValido({ mitigacion, contingencia: "Sí" }),
+      });
+    const leer = async () =>
+      (
+        await sql`SELECT estado, contingencia, requiereplancontingencia
+          FROM gestion_riesgos_legacy.tbriesgos ORDER BY idriesgo`.execute(bd.db)
+      ).rows;
+    const antes = await leer();
+    const rechazo = await alta("Aceptar");
+    expect([rechazo.statusCode, rechazo.json().error]).toEqual([
+      409,
+      "Se ha marcado como aceptado y no se ha justificado.",
+    ]);
+    expect(await leer()).toEqual(antes);
+    expect((await alta("Reducir")).statusCode).toBe(201);
+    expect((await leer()).at(-1)).toEqual({
+      estado: "Detectado",
+      contingencia: "No",
+      requiereplancontingencia: "Sí",
+    });
+  });
+
   it.each([
     ["Detectado", null, null],
     ["Planificado", null, "2027-01-15"],
@@ -403,7 +432,6 @@ describe("Fase 3 Slice 3A: CRUD de riesgos, valoración, retipificación, borrad
   });
 
   it("no deja aceptar desde la ficha y guardar sin cambios no escribe nada", async () => {
-    expect((await alta({ mitigacion: "Aceptar" })).statusCode).toBe(409);
     const { idRiesgo } = (await alta({})).json();
     let antes = await guardado();
     expect((await editar(idRiesgo)).json().error).toBe("Ningún cambio que guardar.");
