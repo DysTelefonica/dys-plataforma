@@ -125,7 +125,7 @@ export function generarInforme(opciones = {}) {
     const bloqueEvidencias = ficheros
       .map((f) => {
         const enlace = `evidencias/${encodeURIComponent(f)}`;
-        return f.endsWith(".jpg")
+        return f.endsWith(".webp")
           ? `<figure><a href="${enlace}" target="_blank"><img loading="lazy" src="${enlace}" alt="${escapar(f)}"></a><figcaption>${escapar(f)}</figcaption></figure>`
           : `<p class="txt"><a href="${enlace}" target="_blank">${escapar(f)}</a> (salida de la comprobación)</p>`;
       })

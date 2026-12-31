@@ -126,13 +126,13 @@ export async function abrirBusqueda(page: Page, consulta?: string) {
   await expect(page.locator(".bq-trio")).toBeVisible();
 }
 
-/** Contador de capturas por caso: `U05-1-slug.jpg`, `U05-2-slug.jpg`… */
+/** Contador de capturas por caso: `U05-1-slug.webp`, `U05-2-slug.webp`… */
 const contadores = new Map<string, number>();
 
 function siguienteRuta(id: string, slug: string): string {
   const n = (contadores.get(id) ?? 0) + 1;
   contadores.set(id, n);
-  return join(EVIDENCIAS, `${id}-${n}-${slug}.jpg`);
+  return join(EVIDENCIAS, `${id}-${n}-${slug}.webp`);
 }
 
 /** Tamaño de la ventana solo para la captura (`ancho` y `alto` en píxeles); después se restaura. */
