@@ -10,29 +10,47 @@ import { captura, test, titulo } from "./ayudas.js";
 
 const EXPEDIENTE_CANDIDATO: DatosExpediente = {
   idExpediente: 2,
-  codExp: "EXP-PRUEBA-02",
+  codExp: "4943/25",
   codExpLargo: "EXP-PRUEBA-02-2026",
   nemotecnico: "PRUEBA DOS",
   titulo: "Expediente sintético de prueba dos",
   codigoActividad: "ACT-02",
-  juridicas: "TSOL",
-  enUteSugerido: false,
-  codigoDocumentoSugerido: "GR-EXP-PRUEBA-02",
+  juridicas: "TSOL|EXTERNA",
+  enUteSugerido: true,
+  codigoDocumentoSugerido: "IS254943CCCENN",
+  nombreProyectoSugerido: "PRUEBA DOS (GR08)",
   responsableCalidad: "Persona Prueba03",
   responsablesCount: 2,
   responsablesAutorizados: ["Persona Prueba01", "Persona Prueba02"],
   fechaInicioContrato: "2026-08-01",
   fechaFinContrato: "2027-08-01",
-  fechaFirmaContrato: "2026-07-15",
+  fechaFirmaContrato: "2027-08-01",
   yaTieneGestion: false,
   idProyectoExistente: null,
-  siguienteOrdinal: 1,
+};
+
+const EXPEDIENTE_SIN_DATOS: DatosExpediente = {
+  ...EXPEDIENTE_CANDIDATO,
+  idExpediente: 3,
+  codExp: "ACT-03",
+  codExpLargo: null,
+  nemotecnico: null,
+  titulo: "Expediente sintético incompleto",
+  juridicas: "",
+  enUteSugerido: false,
+  codigoDocumentoSugerido: "",
+  nombreProyectoSugerido: "Expediente sintético incompleto",
+  responsableCalidad: null,
 };
 
 const BUSQUEDA_EXPEDIENTES: BuscarExpedientesResponse = {
-  total: 1,
+  total: 51,
   expedientes: [EXPEDIENTE_CANDIDATO],
   tecnicos: ["Persona Prueba01", "Persona Prueba02", "Persona Prueba03", "Persona Prueba04"],
+  responsablesCalidad: [
+    { id: 3, nombre: "Persona Prueba03" },
+    { id: 4, nombre: "Persona Prueba04" },
+  ],
 };
 
 const BIBLIOTECA_ACTIVA: BibliotecaRespuesta = {
@@ -129,10 +147,18 @@ function proyectoEdicionUno(): DatosProyectoRespuesta {
 test(titulo("F201"), async ({ page: p, abrir }) => {
   const puertaCalidad = await abrir({ permisos: { EsUsuarioCalidad: true } });
   let creadoPayload: Record<string, unknown> | null = null;
+  const busquedas: string[] = [];
 
   puertaCalidad.interceptarApi = (rutaApp, metodo, cuerpo) => {
     if (rutaApp.startsWith("/api/expedientes/buscar") && metodo === "GET") {
-      return { estado: 200, cuerpo: BUSQUEDA_EXPEDIENTES };
+      busquedas.push(rutaApp);
+      return {
+        estado: 200,
+        cuerpo:
+          new URLSearchParams(rutaApp.split("?")[1]).get("pagina") === "2"
+            ? { ...BUSQUEDA_EXPEDIENTES, expedientes: [EXPEDIENTE_SIN_DATOS] }
+            : BUSQUEDA_EXPEDIENTES,
+      };
     }
     if (rutaApp === "/api/gestiones" && metodo === "POST") {
       creadoPayload = JSON.parse(cuerpo ?? "{}") as Record<string, unknown>;
@@ -152,11 +178,29 @@ test(titulo("F201"), async ({ page: p, abrir }) => {
   await p.goto(`${puertaCalidad.url}/riesgos/gestiones/nueva`);
   await expect(p.getByRole("heading", { name: "Nueva gestión de riesgo", level: 1 })).toBeVisible();
 
-  await p.getByRole("searchbox", { name: "Buscar expediente" }).fill("EXP-PRUEBA-02");
+  await p.getByRole("searchbox", { name: "Buscar expediente" }).fill("PRUEBA");
   await p.getByRole("button", { name: "Buscar expedientes" }).click();
-  await p.getByRole("button", { name: "Seleccionar" }).click();
+  await p.getByLabel("Filtrar por responsable de Calidad").selectOption("Persona Prueba03");
+  await expect(p.getByText("Página 1 de 2 · 51 expedientes")).toBeVisible();
 
-  await expect(p.getByLabel("Código de expediente")).toHaveValue("EXP-PRUEBA-02");
+  // Second page: an expediente without most of its data leaves those fields empty.
+  await p.getByRole("button", { name: "Siguiente" }).click();
+  await p.locator("tr", { hasText: "ACT-03" }).getByRole("button").click();
+  expect(busquedas.at(-1)).toContain("pagina=2&q=PRUEBA&idResponsableCalidad=3");
+  await expect(p.getByLabel("Nombre del proyecto")).toHaveValue("Expediente sintético incompleto");
+  for (const vacio of ["Jurídica", "Código documento", "Responsable de Calidad"]) {
+    await expect(p.getByLabel(vacio, { exact: true })).toHaveValue("");
+  }
+  await captura(p.locator("main"), "F201", "-expediente-incompleto");
+
+  await p.getByRole("button", { name: "Anterior" }).click();
+  await p.locator("tr", { hasText: "4943/25" }).getByRole("button").click();
+  await expect(p.getByLabel("Código de expediente")).toHaveValue("4943/25");
+  await expect(p.getByLabel("Nombre del proyecto")).toHaveValue("PRUEBA DOS (GR08)");
+  await expect(p.getByLabel("Jurídica", { exact: true })).toHaveValue("TSOL|EXTERNA");
+  await expect(p.getByLabel("En UTE")).toHaveValue("Sí");
+  await expect(p.getByLabel("Código documento")).toHaveValue("IS254943CCCENN");
+  await captura(p.locator("main"), "F201", "-datos-derivados");
   await p.getByLabel("Elaborado").selectOption("Persona Prueba01");
   await p.getByLabel("Revisado").selectOption("Persona Prueba03");
   await p.getByLabel("Aprobado").selectOption("Persona Prueba04");
@@ -167,7 +211,13 @@ test(titulo("F201"), async ({ page: p, abrir }) => {
     "href",
     "/riesgos/gestiones/20/arbol",
   );
-  expect(creadoPayload).not.toBeNull();
+  expect(creadoPayload).toMatchObject({
+    nombreProyecto: "PRUEBA DOS (GR08)",
+    juridica: "TSOL|EXTERNA",
+    codigoDocumento: "IS254943CCCENN",
+    fechaPrevistaCierre: "2027-08-01",
+    fechaFirmaContrato: "2027-08-01",
+  });
   await captura(p, "F201", "-nueva-gestion");
 
   // Técnico must be blocked from /gestiones/nueva.
@@ -189,11 +239,7 @@ test(titulo("F202"), async ({ page: p, abrir }) => {
     if (rutaApp === "/api/expedientes/2/datos" && metodo === "GET") {
       return {
         estado: 200,
-        cuerpo: {
-          ...EXPEDIENTE_CANDIDATO,
-          juridicas: "TSOL, Empresa Externa",
-          enUteSugerido: true,
-        },
+        cuerpo: { ...EXPEDIENTE_CANDIDATO, fechaFinContrato: "2028-02-01" },
       };
     }
     if (rutaApp === "/api/gestiones/1" && metodo === "PATCH") {
@@ -218,9 +264,15 @@ test(titulo("F202"), async ({ page: p, abrir }) => {
   await expect(p.getByRole("heading", { name: "Datos del proyecto", level: 1 })).toBeVisible();
 
   await p.getByRole("button", { name: "Actualizar desde expediente" }).click();
-  await expect(p.getByLabel("Jurídica")).toHaveValue("TSOL, Empresa Externa");
-  await expect(p.getByLabel("En UTE")).toHaveValue("Sí");
+  await expect(p.getByLabel("Jurídica")).toHaveValue("TSOL|EXTERNA");
+  await expect(p.getByLabel("Fecha prevista de cierre")).toHaveValue("2028-02-01");
+  // The project keeps its own name, document code and UTE mark.
+  await expect(p.getByLabel("Nombre del proyecto")).toHaveValue("Proyecto Prueba Dos");
+  await expect(p.getByLabel("Código de documento")).toHaveValue("GR-EXP-PRUEBA-02");
+  await expect(p.getByLabel("En UTE")).toHaveValue("No");
+  await captura(p.locator("main"), "F202", "-recargado-expediente");
 
+  await p.getByLabel("En UTE").selectOption("Sí");
   await p.getByLabel("Nombre del proyecto").fill("Proyecto Prueba Dos Revisado");
   await p.getByRole("button", { name: "Guardar cambios" }).click();
   await expect(p.getByText("Datos del proyecto guardados correctamente.")).toBeVisible();

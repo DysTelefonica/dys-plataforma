@@ -168,7 +168,6 @@ describe("Fase 2 Slice 2A: expedientes, proyectos y riesgos de oferta (BD)", () 
     const exp2 = cuerpo.expedientes.find((e: { idExpediente: number }) => e.idExpediente === 2);
     expect(exp1.yaTieneGestion).toBe(true);
     expect(exp2.yaTieneGestion).toBe(false);
-    expect(exp2.codigoDocumentoSugerido).toBe("GR-EXP-PRUEBA-02");
 
     const resDatos = await app.inject({
       url: "/api/expedientes/2/datos",
@@ -188,6 +187,104 @@ describe("Fase 2 Slice 2A: expedientes, proyectos y riesgos de oferta (BD)", () 
       headers: await cabecerasTecnico(),
     });
     expect(resTec.statusCode).toBe(403);
+  });
+
+  const sembrarSuministradores = () =>
+    sql`
+      INSERT INTO expedientes_legacy.tbsuministradores (idsuministrador, nombre, cif, nemotecnico)
+      VALUES (101, 'Empresa Prueba C', 'B00000101', 'TDE'),
+             (102, 'Empresa Prueba D', 'B00000102', 'EXTERNA'),
+             (103, 'Empresa Prueba E', 'B00000103', NULL)
+    `.execute(bd.db);
+
+  it("deriva del expediente jurídica, UTE, código de documento, nombre y fecha de firma", async () => {
+    await sembrarSuministradores();
+    await sql`
+      INSERT INTO expedientes_legacy.tbexpedientes
+        (idexpediente, nemotecnico, titulo, codexp, ordinal, idresponsablecalidad, fechainiciocontrato, fechafincontrato, fechafirmacontrato)
+      VALUES (10, 'LOTE PRUEBA', 'Expediente sintético diez', '4943/25', '8', ${REPARTO_PROPIO.calidad1.id}, '2026-08-01', '2027-08-01', '2026-07-15')
+    `.execute(bd.db);
+    // Only root main contractors with a nemotécnico count, each one once.
+    await sql`
+      INSERT INTO expedientes_legacy.tbexpedientessuministradores
+        (idexpedientesuministrador, idexpediente, idsuministrador, idpadre, contratistaprincipal)
+      VALUES (101, 10, 101, NULL, 'Sí'), (102, 10, 102, NULL, 'Sí'), (103, 10, 102, NULL, 'Sí'),
+             (104, 10, 103, NULL, 'Sí'), (105, 10, 1, 101, 'Sí'), (106, 10, 2, NULL, 'No')
+    `.execute(bd.db);
+
+    const res = await app.inject({
+      url: "/api/expedientes/10/datos",
+      headers: await cabecerasCalidad(),
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      codExp: "4943/25",
+      juridicas: "TDE|EXTERNA",
+      enUteSugerido: true,
+      codigoDocumentoSugerido: "IS254943CCCENN",
+      nombreProyectoSugerido: "LOTE PRUEBA (GR08)",
+      responsableCalidad: REPARTO_PROPIO.calidad1.nombre,
+      fechaFinContrato: "2027-08-01",
+      fechaFirmaContrato: "2027-08-01",
+    });
+  });
+
+  it("deja sin proponer lo que el expediente no tiene y usa el título y el código de actividad", async () => {
+    await sql`
+      INSERT INTO expedientes_legacy.tbexpedientes (idexpediente, titulo, codigoactividad, codproyecto, ordinal)
+      VALUES (11, 'Expediente sintético once', 'ACT-11', 'PRY-11', '1')
+    `.execute(bd.db);
+    const res = await app.inject({
+      url: "/api/expedientes/11/datos",
+      headers: await cabecerasCalidad(),
+    });
+    expect(res.json()).toMatchObject({
+      codExp: "ACT-11",
+      juridicas: "",
+      enUteSugerido: false,
+      codigoDocumentoSugerido: "",
+      nombreProyectoSugerido: "Expediente sintético once",
+      responsableCalidad: null,
+      fechaFirmaContrato: null,
+    });
+  });
+
+  it("filtra los expedientes por responsable de Calidad y ofrece las personas de Calidad", async () => {
+    await sql`
+      INSERT INTO expedientes_legacy.tbexpedientes (idexpediente, titulo, idresponsablecalidad)
+      VALUES (12, 'Expediente sintético doce', ${REPARTO_PROPIO.calidad2.id})
+    `.execute(bd.db);
+    const headers = await cabecerasCalidad();
+    const buscar = async (qs: string) =>
+      (await app.inject({ url: `/api/expedientes/buscar?${qs}`, headers })).json();
+
+    const cuerpo = await buscar(`idResponsableCalidad=${REPARTO_PROPIO.calidad2.id}`);
+    expect(cuerpo.expedientes.map((e: { idExpediente: number }) => e.idExpediente)).toEqual([12]);
+    expect(cuerpo.responsablesCalidad).toContainEqual({
+      id: REPARTO_PROPIO.calidad2.id,
+      nombre: REPARTO_PROPIO.calidad2.nombre,
+    });
+    expect(cuerpo.responsablesCalidad.map((r: { id: number }) => r.id)).not.toContain(
+      REPARTO_PROPIO.tecnico1.id,
+    );
+    const combinado = await buscar(`idResponsableCalidad=${REPARTO_PROPIO.calidad1.id}&q=doce`);
+    expect(combinado).toMatchObject({ total: 0, expedientes: [] });
+  });
+
+  it("pagina todos los expedientes de 50 en 50 con el total real", async () => {
+    await sql`
+      INSERT INTO expedientes_legacy.tbexpedientes (idexpediente, titulo)
+      SELECT n, 'Lote paginado ' || n FROM generate_series(101, 151) AS n
+    `.execute(bd.db);
+    const headers = await cabecerasCalidad();
+    const pagina = async (n: number) =>
+      (await app.inject({ url: `/api/expedientes/buscar?q=paginado&pagina=${n}`, headers })).json();
+    const primera = await pagina(1);
+    expect(primera.total).toBe(51);
+    expect(primera.expedientes).toHaveLength(50);
+    const segunda = await pagina(2);
+    expect(segunda.total).toBe(51);
+    expect(segunda.expedientes.map((e: { idExpediente: number }) => e.idExpediente)).toEqual([101]);
   });
 
   it("crea, edita y elimina una gestión de riesgo con IDENTITY nativo y validaciones", async () => {
@@ -250,7 +347,7 @@ describe("Fase 2 Slice 2A: expedientes, proyectos y riesgos de oferta (BD)", () 
     });
     expect(resDup.statusCode).toBe(409);
 
-    // Allows additional project when paraInformeAvisos === "No" with (GR02).
+    // Allows an additional project when paraInformeAvisos === "No"; its ordinal only marks the node.
     const resAdicional = await app.inject({
       method: "POST",
       url: "/api/gestiones",
@@ -258,7 +355,18 @@ describe("Fase 2 Slice 2A: expedientes, proyectos y riesgos de oferta (BD)", () 
       payload: payloadGestionValida({ paraInformeAvisos: "No" }),
     });
     expect(resAdicional.statusCode).toBe(201);
-    expect(resAdicional.json().nombreProyecto).toBe("Proyecto Prueba Dos (GR02)");
+    expect(resAdicional.json().nombreProyecto).toBe("Proyecto Prueba Dos");
+    const { rows: adicional } = await sql`
+      SELECT nombreproyecto, nombreparanodo, ordinal FROM gestion_riesgos_legacy.tbproyectos
+      WHERE idproyecto = ${resAdicional.json().idProyecto}
+    `.execute(bd.db);
+    expect(adicional).toEqual([
+      {
+        nombreproyecto: "Proyecto Prueba Dos",
+        nombreparanodo: "Proyecto Prueba Dos (02)",
+        ordinal: 2,
+      },
+    ]);
 
     // Updates project preserving fecharegistroinicial and requiereriesgodebiblioteca.
     const resPatch = await app.inject({

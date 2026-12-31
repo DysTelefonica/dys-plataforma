@@ -316,17 +316,18 @@ export function DatosProyecto({ me }: { me: Me }) {
       const fresco = await fetchDatosExpediente(dg.idExpediente);
       setFormProyecto({
         ...formProyecto,
-        proyecto: fresco.codExp,
+        proyecto: fresco.codExp || formProyecto.proyecto,
         juridica: fresco.juridicas || formProyecto.juridica,
-        codigoDocumento: fresco.codigoDocumentoSugerido,
         nombreUsuarioCalidad: fresco.responsableCalidad ?? formProyecto.nombreUsuarioCalidad,
-        enUte: fresco.enUteSugerido ? "Sí" : "No",
-        fechaPrevistaCierre: fresco.fechaFinContrato ?? formProyecto.fechaPrevistaCierre,
-        fechaFirmaContrato: fresco.fechaFirmaContrato ?? formProyecto.fechaFirmaContrato,
+        fechaPrevistaCierre: fresco.fechaFinContrato ?? "",
+        // The project keeps its own name, document code, UTE mark and signature date.
+        nombreProyecto: formProyecto.nombreProyecto || fresco.nombreProyectoSugerido,
+        codigoDocumento: formProyecto.codigoDocumento || fresco.codigoDocumentoSugerido,
+        fechaFirmaContrato: formProyecto.fechaFirmaContrato || (fresco.fechaFirmaContrato ?? ""),
       });
       setHayCambiosProyecto(true);
       setMensajeProyecto(
-        "Campos actualizados desde el expediente. Pulse «Guardar cambios» para aplicarlos.",
+        "Campos actualizados desde el expediente. El nombre, el código de documento y «En UTE» conservan los de la gestión. Pulse «Guardar cambios» para aplicarlos.",
       );
     } catch (err) {
       setErrorProyecto(

@@ -105,6 +105,34 @@ describe("datos del proyecto y control de cambios global (BD)", () => {
     expect(resCalidad404.statusCode).toBe(404);
   });
 
+  it("sin jurídica guardada propone la del expediente, unida con «|»", async () => {
+    await sql`UPDATE gestion_riesgos_legacy.tbproyectos SET juridica = NULL WHERE idproyecto = 1`.execute(
+      bd.db,
+    );
+    await sql`
+      INSERT INTO expedientes_legacy.tbexpedientessuministradores
+        (idexpedientesuministrador, idexpediente, idsuministrador, contratistaprincipal)
+      VALUES (101, 1, 1, 'Sí'), (102, 1, 2, 'Sí')
+    `.execute(bd.db);
+    const res = await app.inject({
+      url: "/api/gestiones/1/proyecto",
+      headers: await cabecerasCalidad(),
+    });
+    expect(res.json().datosGenerales.juridica).toBe("PRUEBA-A|PRUEBA-B");
+  });
+
+  it("muestra una gestión que no tiene expediente", async () => {
+    await sql`UPDATE gestion_riesgos_legacy.tbproyectos SET idexpediente = NULL, juridica = NULL WHERE idproyecto = 1`.execute(
+      bd.db,
+    );
+    const res = await app.inject({
+      url: "/api/gestiones/1/proyecto",
+      headers: await cabecerasCalidad(),
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().datosGenerales).toMatchObject({ idExpediente: null, juridica: null });
+  });
+
   it("consulta /api/cambios con filtro de texto y acotado por autorización para Técnico", async () => {
     await sql`
       INSERT INTO gestion_riesgos_legacy.tbcambios

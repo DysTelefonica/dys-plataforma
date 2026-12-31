@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { CambiosGlobalRespuesta, DatosProyectoRespuesta } from "../shared/proyecto.js";
 import type { Database } from "./db.js";
 import { esDeCalidad, type Identidad } from "./identidad.js";
-import { listarTecnicosDropdown } from "./proyectos-escritura.js";
+import { cargarJuridicas, listarTecnicosDropdown } from "./proyectos-escritura.js";
 import {
   escaparLike,
   esSi,
@@ -56,7 +56,7 @@ async function cargarDatosProyecto(
   const edicionPorId = new Map(ediciones.map((e) => [e.idedicion, e.edicion]));
 
   // Batch 2: expediente details, jurí­dicas, responsables, offer risks, and suppliers.
-  const [expediente, juridicasRows, responsablesRows, riesgosOfertaRows, suministradoresRows] =
+  const [expediente, juridicasPorExp, responsablesRows, riesgosOfertaRows, suministradoresRows] =
     await Promise.all([
       idExpediente != null
         ? db
@@ -72,15 +72,7 @@ async function cargarDatosProyecto(
             .where("idexpediente", "=", idExpediente)
             .executeTakeFirst()
         : Promise.resolve(undefined),
-      idExpediente != null
-        ? db
-            .selectFrom("expedientes_legacy.tbexpedientesjuridicas as ej")
-            .innerJoin("expedientes_legacy.tbjuridicas as j", "j.idjuridica", "ej.idjuridica")
-            .select(["j.juridica", "ej.contratistaprincipal"])
-            .where("ej.idexpediente", "=", idExpediente)
-            .orderBy("j.juridica", "asc")
-            .execute()
-        : Promise.resolve([]),
+      cargarJuridicas(db, idExpediente != null ? [idExpediente] : []),
       idExpediente != null
         ? db
             .selectFrom("expedientes_legacy.tbexpedientesresponsables as r")
@@ -168,7 +160,8 @@ async function cargarDatosProyecto(
 
   const juridicaResuelta =
     proyecto.juridica?.trim() ||
-    (juridicasRows.length > 0 ? juridicasRows.map((j) => j.juridica).join(", ") : null);
+    (idExpediente != null ? juridicasPorExp.get(idExpediente) : undefined) ||
+    null;
 
   const ultimaEdicion = ediciones[0];
 

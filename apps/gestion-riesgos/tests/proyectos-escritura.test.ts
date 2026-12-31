@@ -25,7 +25,13 @@ const logger = createLogger({ serviceName: "prueba", environment: "test", enable
 
 describe("esquemas Zod compartidos de escritura de proyectos y riesgos de oferta", () => {
   it("valida búsqueda y datos derivados de expedientes", () => {
-    expect(buscarExpedientesQuerySchema.parse({ q: "  EXP-01  " })).toEqual({ q: "EXP-01" });
+    expect(buscarExpedientesQuerySchema.parse({ q: "  EXP-01  " })).toEqual({
+      q: "EXP-01",
+      pagina: 1,
+    });
+    expect(buscarExpedientesQuerySchema.safeParse({ idResponsableCalidad: "x" }).success).toBe(
+      false,
+    );
 
     const candidato = datosExpedienteSchema.parse({
       idExpediente: 10,
@@ -36,7 +42,8 @@ describe("esquemas Zod compartidos de escritura de proyectos y riesgos de oferta
       codigoActividad: "ACT-01",
       juridicas: "TSOL",
       enUteSugerido: false,
-      codigoDocumentoSugerido: "GR-EXP-PRUEBA-10",
+      codigoDocumentoSugerido: "IS2610CCCENN",
+      nombreProyectoSugerido: "PRUEBA DIEZ",
       responsableCalidad: "Persona Prueba03",
       responsablesCount: 2,
       responsablesAutorizados: ["Persona Prueba01", "Persona Prueba02"],
@@ -45,13 +52,13 @@ describe("esquemas Zod compartidos de escritura de proyectos y riesgos de oferta
       fechaFirmaContrato: "2026-05-15",
       yaTieneGestion: false,
       idProyectoExistente: null,
-      siguienteOrdinal: 1,
     });
 
     const resp = buscarExpedientesResponseSchema.parse({
       total: 1,
       expedientes: [candidato],
       tecnicos: ["Persona Prueba01", "Persona Prueba03"],
+      responsablesCalidad: [{ id: 3, nombre: "Persona Prueba03" }],
     });
     expect(resp.total).toBe(1);
   });

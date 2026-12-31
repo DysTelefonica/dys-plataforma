@@ -6,6 +6,7 @@ import {
   type ActualizarRiesgoOfertaBody,
   actualizarGestionBodySchema,
   actualizarRiesgoOfertaBodySchema,
+  type BuscarExpedientesQuery,
   type BuscarExpedientesResponse,
   buscarExpedientesQuerySchema,
   type CrearGestionBody,
@@ -13,6 +14,7 @@ import {
   crearGestionBodySchema,
   crearRiesgoOfertaBodySchema,
   type DatosExpediente,
+  EXPEDIENTES_POR_PAGINA,
   type ExpedienteCandidato,
   type GestionEliminadaResponse,
   type GestionMutadaResponse,
@@ -23,6 +25,8 @@ import { conProyectoBloqueado } from "./bloqueo-proyecto.js";
 import type { Database } from "./db.js";
 import { esDeCalidad } from "./identidad.js";
 import {
+  calcularCodigoDocumento,
+  calcularCodigoProyecto,
   calcularFechaMaxPrimeraEdicion,
   calcularNombreParaNodo,
   calcularNombreProyecto,
@@ -37,7 +41,18 @@ import {
 import { escaparLike, esSi, fechaIso } from "./publicabilidad.js";
 
 const ID_APLICACION_RIESGOS = 5;
-const LIMITE_EXPEDIENTES = 50;
+const COLUMNAS_EXPEDIENTE = [
+  "idexpediente",
+  "codexp",
+  "codexplargo",
+  "nemotecnico",
+  "ordinal",
+  "titulo",
+  "codigoactividad",
+  "fechainiciocontrato",
+  "fechafincontrato",
+  "idresponsablecalidad",
+] as const;
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";
 export const SOLO_VER_COMO =
@@ -128,19 +143,67 @@ export async function listarTecnicosDropdown(db: Kysely<Database>): Promise<stri
   return Array.from(new Set(todos.map((r) => r.nombre?.trim() ?? "").filter((n) => n.length > 0)));
 }
 
+/** People with the Calidad profile in Gestión de Riesgos, to filter expedientes by responsible. */
+async function listarResponsablesCalidad(
+  db: Kysely<Database>,
+): Promise<BuscarExpedientesResponse["responsablesCalidad"]> {
+  const filas = await db
+    .selectFrom("lanzadera_legacy.tbusuariosaplicaciones as u")
+    .innerJoin(
+      "lanzadera_legacy.tbusuariosaplicacionespermisos as p",
+      "p.correousuario",
+      "u.correousuario",
+    )
+    .select(["u.id", "u.nombre"])
+    .where("p.idaplicacion", "=", ID_APLICACION_RIESGOS)
+    .where("p.esusuariocalidad", "=", "Sí")
+    .orderBy("u.nombre", "asc")
+    .execute();
+  return filas.map((f) => ({ id: f.id, nombre: f.nombre?.trim() || `Usuario #${f.id}` }));
+}
+
+/** Legal entities per expediente: nemotécnicos of its root main contractors, joined with "|". */
+export async function cargarJuridicas(
+  db: Kysely<Database>,
+  idsExpediente: readonly number[],
+): Promise<Map<number, string>> {
+  if (idsExpediente.length === 0) return new Map();
+  const filas = await db
+    .selectFrom("expedientes_legacy.tbexpedientessuministradores as r")
+    .innerJoin(
+      "expedientes_legacy.tbsuministradores as s",
+      "s.idsuministrador",
+      "r.idsuministrador",
+    )
+    .select(["r.idexpediente", "r.idsuministrador", "s.nemotecnico"])
+    .where("r.idexpediente", "in", idsExpediente)
+    .where("r.idpadre", "is", null)
+    .where("r.contratistaprincipal", "=", "Sí")
+    .orderBy("r.idexpedientesuministrador", "asc")
+    .execute();
+  const porExpediente = new Map<number, Map<number, string>>();
+  for (const f of filas) {
+    const nemotecnico = f.nemotecnico?.trim();
+    if (!nemotecnico) continue;
+    const entidades = porExpediente.get(f.idexpediente) ?? new Map<number, string>();
+    entidades.set(f.idsuministrador, nemotecnico);
+    porExpediente.set(f.idexpediente, entidades);
+  }
+  return new Map([...porExpediente].map(([id, e]) => [id, [...e.values()].join("|")]));
+}
+
 async function enriquecerExpedientes(
   db: Kysely<Database>,
   filas: readonly {
     idexpediente: number;
     codexp: string | null;
     codexplargo: string | null;
-    codproyecto: string | null;
     nemotecnico: string | null;
+    ordinal: string | null;
     titulo: string | null;
     codigoactividad: string | null;
     fechainiciocontrato: Date | null;
     fechafincontrato: Date | null;
-    fechafirmacontrato: Date | null;
     idresponsablecalidad: number | null;
   }[],
 ): Promise<ExpedienteCandidato[]> {
@@ -153,20 +216,14 @@ async function enriquecerExpedientes(
     ),
   );
 
-  const [proyectosRows, juridicasRows, responsablesRows, calidadRows] = await Promise.all([
+  const [proyectosRows, juridicasPorExp, responsablesRows, calidadRows] = await Promise.all([
     db
       .selectFrom("gestion_riesgos_legacy.tbproyectos")
-      .select(["idproyecto", "idexpediente", "ordinal"])
+      .select(["idproyecto", "idexpediente"])
       .where("idexpediente", "in", ids)
       .orderBy("idproyecto", "asc")
       .execute(),
-    db
-      .selectFrom("expedientes_legacy.tbexpedientesjuridicas as ej")
-      .innerJoin("expedientes_legacy.tbjuridicas as j", "j.idjuridica", "ej.idjuridica")
-      .select(["ej.idexpediente", "j.juridica"])
-      .where("ej.idexpediente", "in", ids)
-      .orderBy("j.juridica", "asc")
-      .execute(),
+    cargarJuridicas(db, ids),
     db
       .selectFrom("expedientes_legacy.tbexpedientesresponsables as r")
       .leftJoin("lanzadera_legacy.tbusuariosaplicaciones as u", "u.id", "r.idusuario")
@@ -184,20 +241,12 @@ async function enriquecerExpedientes(
       : Promise.resolve([]),
   ]);
 
-  const proyectosPorExp = new Map<number, { idproyecto: number; ordinal: number | null }[]>();
+  // Rows come by ascending id, so the first project of each expediente is the one kept.
+  const proyectoPorExp = new Map<number, number>();
   for (const p of proyectosRows) {
-    if (p.idexpediente == null) continue;
-    const lista = proyectosPorExp.get(p.idexpediente) ?? [];
-    lista.push({ idproyecto: p.idproyecto, ordinal: p.ordinal });
-    proyectosPorExp.set(p.idexpediente, lista);
-  }
-
-  const juridicasPorExp = new Map<number, string[]>();
-  for (const j of juridicasRows) {
-    if (j.idexpediente == null) continue;
-    const lista = juridicasPorExp.get(j.idexpediente) ?? [];
-    if (j.juridica.trim()) lista.push(j.juridica.trim());
-    juridicasPorExp.set(j.idexpediente, lista);
+    if (p.idexpediente != null && !proyectoPorExp.has(p.idexpediente)) {
+      proyectoPorExp.set(p.idexpediente, p.idproyecto);
+    }
   }
 
   const responsablesPorExp = new Map<number, string[]>();
@@ -214,85 +263,75 @@ async function enriquecerExpedientes(
   }
 
   return filas.map((e) => {
-    const codExp = e.codexp?.trim() || e.codproyecto?.trim() || `EXP-${e.idexpediente}`;
-    const juridicas = (juridicasPorExp.get(e.idexpediente) ?? []).join(", ");
+    const juridicas = juridicasPorExp.get(e.idexpediente) ?? "";
     const responsables = responsablesPorExp.get(e.idexpediente) ?? [];
-    const existentes = proyectosPorExp.get(e.idexpediente) ?? [];
-    const maxOrdinal = existentes.reduce((acc, p) => Math.max(acc, p.ordinal ?? 1), 0);
-    const siguienteOrdinal =
-      existentes.length > 0 ? Math.max(maxOrdinal, existentes.length) + 1 : 1;
+    const idProyectoExistente = proyectoPorExp.get(e.idexpediente) ?? null;
 
     return {
       idExpediente: e.idexpediente,
-      codExp,
+      codExp: calcularCodigoProyecto(e),
       codExpLargo: e.codexplargo?.trim() || null,
       nemotecnico: e.nemotecnico?.trim() || null,
       titulo: e.titulo?.trim() || null,
       codigoActividad: e.codigoactividad?.trim() || null,
       juridicas,
       enUteSugerido: detectarEnUte(juridicas),
-      codigoDocumentoSugerido: `GR-${codExp}`,
+      codigoDocumentoSugerido: calcularCodigoDocumento(e.codexp),
+      nombreProyectoSugerido: calcularNombreProyecto(e),
       responsableCalidad:
         e.idresponsablecalidad != null ? (calidadPorId.get(e.idresponsablecalidad) ?? null) : null,
       responsablesCount: responsables.length,
       responsablesAutorizados: responsables,
       fechaInicioContrato: fechaIso(e.fechainiciocontrato),
       fechaFinContrato: fechaIso(e.fechafincontrato),
-      fechaFirmaContrato: fechaIso(e.fechafirmacontrato) ?? fechaIso(e.fechainiciocontrato),
-      yaTieneGestion: existentes.length > 0,
-      idProyectoExistente: existentes[0]?.idproyecto ?? null,
-      siguienteOrdinal,
+      // Projects have always stored the contract end date here; kept so that all rows agree.
+      fechaFirmaContrato: fechaIso(e.fechafincontrato),
+      yaTieneGestion: idProyectoExistente != null,
+      idProyectoExistente,
     };
   });
 }
 
 async function buscarExpedientesDb(
   db: Kysely<Database>,
-  q: string,
+  { q, idResponsableCalidad, pagina }: BuscarExpedientesQuery,
 ): Promise<BuscarExpedientesResponse> {
-  const [filas, tecnicos] = await Promise.all([
-    (() => {
-      let consulta = db
-        .selectFrom("expedientes_legacy.tbexpedientes")
-        .select([
-          "idexpediente",
-          "codexp",
-          "codexplargo",
-          "codproyecto",
-          "nemotecnico",
-          "titulo",
-          "codigoactividad",
-          "fechainiciocontrato",
-          "fechafincontrato",
-          "fechafirmacontrato",
-          "idresponsablecalidad",
-        ]);
-
-      if (q) {
-        const patron = `%${escaparLike(q)}%`;
-        const idNumerico = /^\d+$/.test(q) ? Number(q) : null;
-        consulta = consulta.where((eb) => {
-          const conds = [
-            sql<boolean>`codexp ILIKE ${patron} ESCAPE '\\'`,
-            sql<boolean>`codexplargo ILIKE ${patron} ESCAPE '\\'`,
-            sql<boolean>`codproyecto ILIKE ${patron} ESCAPE '\\'`,
-            sql<boolean>`nemotecnico ILIKE ${patron} ESCAPE '\\'`,
-            sql<boolean>`titulo ILIKE ${patron} ESCAPE '\\'`,
-          ];
-          if (idNumerico != null && Number.isSafeInteger(idNumerico)) {
-            conds.unshift(sql<boolean>`idexpediente = ${idNumerico}`);
-          }
-          return eb.or(conds);
-        });
+  let consulta = db.selectFrom("expedientes_legacy.tbexpedientes");
+  if (idResponsableCalidad != null) {
+    consulta = consulta.where("idresponsablecalidad", "=", idResponsableCalidad);
+  }
+  if (q) {
+    const patron = `%${escaparLike(q)}%`;
+    const idNumerico = /^\d+$/.test(q) ? Number(q) : null;
+    consulta = consulta.where((eb) => {
+      const conds = [
+        sql<boolean>`codexp ILIKE ${patron} ESCAPE '\\'`,
+        sql<boolean>`codexplargo ILIKE ${patron} ESCAPE '\\'`,
+        sql<boolean>`codproyecto ILIKE ${patron} ESCAPE '\\'`,
+        sql<boolean>`nemotecnico ILIKE ${patron} ESCAPE '\\'`,
+        sql<boolean>`titulo ILIKE ${patron} ESCAPE '\\'`,
+      ];
+      if (idNumerico != null && Number.isSafeInteger(idNumerico)) {
+        conds.unshift(sql<boolean>`idexpediente = ${idNumerico}`);
       }
+      return eb.or(conds);
+    });
+  }
 
-      return consulta.orderBy("idexpediente", "desc").limit(LIMITE_EXPEDIENTES).execute();
-    })(),
+  const [filas, { total }, tecnicos, responsablesCalidad] = await Promise.all([
+    consulta
+      .select(COLUMNAS_EXPEDIENTE)
+      .orderBy("idexpediente", "desc")
+      .limit(EXPEDIENTES_POR_PAGINA)
+      .offset((pagina - 1) * EXPEDIENTES_POR_PAGINA)
+      .execute(),
+    consulta.select(sql<number>`count(*)::int`.as("total")).executeTakeFirstOrThrow(),
     listarTecnicosDropdown(db),
+    listarResponsablesCalidad(db),
   ]);
 
   const expedientes = await enriquecerExpedientes(db, filas);
-  return { total: expedientes.length, expedientes, tecnicos };
+  return { total, expedientes, tecnicos, responsablesCalidad };
 }
 
 async function obtenerDatosExpedienteDb(
@@ -301,19 +340,7 @@ async function obtenerDatosExpedienteDb(
 ): Promise<DatosExpediente | null> {
   const fila = await db
     .selectFrom("expedientes_legacy.tbexpedientes")
-    .select([
-      "idexpediente",
-      "codexp",
-      "codexplargo",
-      "codproyecto",
-      "nemotecnico",
-      "titulo",
-      "codigoactividad",
-      "fechainiciocontrato",
-      "fechafincontrato",
-      "fechafirmacontrato",
-      "idresponsablecalidad",
-    ])
+    .select(COLUMNAS_EXPEDIENTE)
     .where("idexpediente", "=", idExpediente)
     .executeTakeFirst();
 
@@ -362,12 +389,11 @@ async function crearGestionDb(
   const maxOrdinal = proyectosExistentes.reduce((acc, p) => Math.max(acc, p.ordinal ?? 1), 0);
   const ordinal =
     proyectosExistentes.length > 0 ? Math.max(maxOrdinal, proyectosExistentes.length) + 1 : 1;
-  const nombreProyectoFinal = calcularNombreProyecto(body.nombreProyecto, ordinal);
 
   const validacion = validarDatosGestion({
     proyecto: body.proyecto,
     juridica: body.juridica,
-    nombreProyecto: nombreProyectoFinal,
+    nombreProyecto: body.nombreProyecto,
     codigoDocumento: body.codigoDocumento,
     nombreUsuarioCalidad: body.nombreUsuarioCalidad,
     elaborado: body.elaborado,
@@ -390,7 +416,7 @@ async function crearGestionDb(
   const fechaMaxDate = parsearFechaLocal(fechaMaxIso);
   const fechaPrevistaCierreDate = parsearFechaLocal(body.fechaPrevistaCierre);
   const nombreParaNodo = calcularNombreParaNodo(
-    nombreProyectoFinal,
+    body.nombreProyecto,
     body.paraInformeAvisos,
     ordinal,
   );
@@ -405,7 +431,7 @@ async function crearGestionDb(
       idexpediente: body.idExpediente,
       proyecto: body.proyecto,
       juridica: body.juridica,
-      nombreproyecto: nombreProyectoFinal,
+      nombreproyecto: body.nombreProyecto,
       cliente: body.cliente?.trim() || null,
       fechaprevistacierre: fechaPrevistaCierreDate,
       fechacierre: null,
@@ -464,7 +490,7 @@ async function crearGestionDb(
     datos: {
       idProyecto: proyectoInsertado.idproyecto,
       idEdicion: edicionInsertada.idedicion,
-      nombreProyecto: nombreProyectoFinal,
+      nombreProyecto: body.nombreProyecto,
       fechaMaxProximaPublicacion: fechaMaxIso,
     },
   };
@@ -1210,7 +1236,7 @@ export function registrarRutasProyectosEscritura(
     if (!parsed.success) {
       return reply.code(400).send({ error: primerErrorZod(parsed.error) });
     }
-    return buscarExpedientesDb(db, parsed.data.q);
+    return buscarExpedientesDb(db, parsed.data);
   });
 
   app.get("/api/expedientes/:idExpediente/datos", async (request, reply) => {

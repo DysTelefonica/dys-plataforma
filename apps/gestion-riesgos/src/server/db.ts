@@ -36,6 +36,7 @@ export type Database = {
     codexplargo: string | null;
     codproyecto: string | null;
     nemotecnico: string | null;
+    ordinal: string | null;
     titulo: string | null;
     codigoactividad: string | null;
     idorganocontratacion: number | null;
@@ -45,20 +46,18 @@ export type Database = {
     idresponsablecalidad: number | null;
     estado: string | null;
   };
-  "expedientes_legacy.tbexpedientesjuridicas": {
-    idexpedientejuridica: number;
-    idexpediente: number | null;
-    idjuridica: number | null;
+  "expedientes_legacy.tbexpedientessuministradores": {
+    idexpedientesuministrador: number;
+    idexpediente: number;
+    idsuministrador: number;
+    idpadre: number | null;
     contratistaprincipal: string | null;
-  };
-  "expedientes_legacy.tbjuridicas": {
-    idjuridica: number;
-    juridica: string;
   };
   "expedientes_legacy.tbsuministradores": {
     idsuministrador: number;
     nombre: string | null;
     cif: string;
+    nemotecnico: string | null;
   };
   "expedientes_legacy.tbexpedientesresponsables": {
     idexpedienteresponsable: number;

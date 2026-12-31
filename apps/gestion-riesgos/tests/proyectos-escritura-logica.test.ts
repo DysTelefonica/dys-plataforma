@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  calcularCodigoDocumento,
+  calcularCodigoProyecto,
   calcularFechaMaxPrimeraEdicion,
   calcularNombreParaNodo,
   calcularNombreProyecto,
@@ -13,18 +15,33 @@ import {
 } from "../src/server/proyectos-escritura-logica.js";
 
 describe("detectarEnUte", () => {
-  it("devuelve false para jurídicas internas TSOL, TME y TDE (sin distinguir mayúsculas)", () => {
+  it("devuelve false con una sola jurídica, sea interna o externa", () => {
     expect(detectarEnUte("TSOL")).toBe(false);
-    expect(detectarEnUte("tsol, tme / tde")).toBe(false);
-    expect(detectarEnUte("TSOL; TDE - TME")).toBe(false);
+    expect(detectarEnUte("Empresa Externa")).toBe(false);
     expect(detectarEnUte("")).toBe(false);
-    expect(detectarEnUte(null)).toBe(false);
   });
 
-  it("devuelve true cuando existe cualquier jurídica externa", () => {
-    expect(detectarEnUte("TSOL, Empresa Externa")).toBe(true);
-    expect(detectarEnUte("UTE Prueba")).toBe(true);
-    expect(detectarEnUte("TME-EXTERNA")).toBe(true);
+  it("con varias jurídicas, solo es UTE si alguna no es TDE, TSOL ni TME", () => {
+    expect(detectarEnUte("tsol|TME|TDE")).toBe(false);
+    expect(detectarEnUte("TSOL|Empresa Externa")).toBe(true);
+  });
+});
+
+describe("datos derivados del expediente", () => {
+  it("compone el código de documento solo cuando el expediente tiene la forma número/año", () => {
+    expect(calcularCodigoDocumento("4943/25")).toBe("IS254943CCCENN");
+    expect(calcularCodigoDocumento("EXP-PRUEBA-02")).toBe("");
+    expect(calcularCodigoDocumento(null)).toBe("");
+  });
+
+  it("toma el código de expediente, el de actividad o el largo, en ese orden", () => {
+    const exp = { codexp: "4943/25", codigoactividad: "ACT-01", codexplargo: "LARGO-01" };
+    expect(calcularCodigoProyecto(exp)).toBe("4943/25");
+    expect(calcularCodigoProyecto({ ...exp, codexp: null })).toBe("ACT-01");
+    expect(calcularCodigoProyecto({ ...exp, codexp: null, codigoactividad: " " })).toBe("LARGO-01");
+    expect(calcularCodigoProyecto({ codexp: null, codigoactividad: null, codexplargo: null })).toBe(
+      "",
+    );
   });
 });
 
@@ -35,11 +52,15 @@ describe("cálculo de fechas y nombres de proyecto", () => {
     expect(calcularFechaMaxPrimeraEdicion("2026-12-29", "2026-12-29")).toBe("2027-01-05");
   });
 
-  it("añade sufijo (GR0N) solo cuando ordinal > 1 sin duplicarlo", () => {
-    expect(calcularNombreProyecto("Proyecto Prueba", 1)).toBe("Proyecto Prueba");
-    expect(calcularNombreProyecto("Proyecto Prueba", 2)).toBe("Proyecto Prueba (GR02)");
-    expect(calcularNombreProyecto("Proyecto Prueba (GR02)", 2)).toBe("Proyecto Prueba (GR02)");
-    expect(calcularNombreProyecto("Proyecto Prueba", 12)).toBe("Proyecto Prueba (GR12)");
+  it("nombra el proyecto con el nemotécnico o el título y el ordinal del expediente", () => {
+    const exp = { nemotecnico: "PRUEBA", titulo: "Título de prueba", ordinal: null };
+    expect(calcularNombreProyecto(exp)).toBe("PRUEBA");
+    expect(calcularNombreProyecto({ ...exp, ordinal: "1" })).toBe("PRUEBA");
+    expect(calcularNombreProyecto({ ...exp, ordinal: "8" })).toBe("PRUEBA (GR08)");
+    expect(calcularNombreProyecto({ ...exp, ordinal: "Lote 8" })).toBe("PRUEBA");
+    expect(calcularNombreProyecto({ ...exp, nemotecnico: null, ordinal: "12" })).toBe(
+      "Título de prueba (GR12)",
+    );
   });
 
   it("calcula nombreParaNodo según paraInformeAvisos y ordinal", () => {

@@ -221,11 +221,15 @@ export const fetchCambiosGlobal = (
 };
 
 export const buscarExpedientes = (
-  q = "",
+  filtros: { q: string; idResponsableCalidad: string; pagina: number },
   signal?: AbortSignal,
 ): Promise<BuscarExpedientesResponse> => {
-  const qs = q.trim() ? `?q=${encodeURIComponent(q.trim())}` : "";
-  return pedir(`/api/expedientes/buscar${qs}`, buscarExpedientesResponseSchema, signal);
+  const params = new URLSearchParams({ pagina: String(filtros.pagina) });
+  if (filtros.q) params.set("q", filtros.q);
+  if (filtros.idResponsableCalidad) {
+    params.set("idResponsableCalidad", filtros.idResponsableCalidad);
+  }
+  return pedir(`/api/expedientes/buscar?${params}`, buscarExpedientesResponseSchema, signal);
 };
 
 export const fetchDatosExpediente = (

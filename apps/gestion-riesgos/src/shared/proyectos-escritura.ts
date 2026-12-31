@@ -13,8 +13,12 @@ export function esFechaIsoCalendarioValida(valor: string): boolean {
 export const siNoSchema = z.enum(["Sí", "No"]);
 export type SiNo = z.infer<typeof siNoSchema>;
 
+export const EXPEDIENTES_POR_PAGINA = 50;
+
 export const buscarExpedientesQuerySchema = z.object({
   q: z.string().trim().max(200).optional().default(""),
+  idResponsableCalidad: z.coerce.number().int().positive().max(32767).optional(),
+  pagina: z.coerce.number().int().positive().max(100_000).optional().default(1),
 });
 export type BuscarExpedientesQuery = z.infer<typeof buscarExpedientesQuerySchema>;
 
@@ -28,6 +32,7 @@ export const expedienteCandidatoSchema = z.object({
   juridicas: z.string(),
   enUteSugerido: z.boolean(),
   codigoDocumentoSugerido: z.string(),
+  nombreProyectoSugerido: z.string(),
   responsableCalidad: z.string().nullable(),
   responsablesCount: z.number().int().nonnegative(),
   responsablesAutorizados: z.array(z.string()),
@@ -36,7 +41,6 @@ export const expedienteCandidatoSchema = z.object({
   fechaFirmaContrato: z.string().nullable(),
   yaTieneGestion: z.boolean(),
   idProyectoExistente: z.number().int().nullable(),
-  siguienteOrdinal: z.number().int().positive(),
 });
 export type ExpedienteCandidato = z.infer<typeof expedienteCandidatoSchema>;
 
@@ -44,6 +48,7 @@ export const buscarExpedientesResponseSchema = z.object({
   total: z.number().int().nonnegative(),
   expedientes: z.array(expedienteCandidatoSchema),
   tecnicos: z.array(z.string()),
+  responsablesCalidad: z.array(z.object({ id: z.number().int(), nombre: z.string() })),
 });
 export type BuscarExpedientesResponse = z.infer<typeof buscarExpedientesResponseSchema>;
 

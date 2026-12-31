@@ -4,7 +4,7 @@
     "area": "Nueva gestión de riesgo",
     "audiencia": "usuario",
     "titulo": "Alta de nueva gestión de riesgo por Calidad y bloqueo para Técnico",
-    "criterio": "DADA una persona de Calidad en /gestiones/nueva, CUANDO busca y selecciona un expediente, completa firmas y guarda, ENTONCES se crea la gestión con edición 1 y enlace al árbol de riesgos; y si accede Técnico, ENTONCES recibe pantalla de acceso restringido.",
+    "criterio": "DADA una persona de Calidad en /gestiones/nueva, CUANDO busca, filtra por responsable de Calidad, pasa de página y selecciona un expediente, ENTONCES se proponen el nombre, las jurídicas, «En UTE» y el código de documento, y queda vacío lo que el expediente no tiene; CUANDO completa las firmas y guarda, ENTONCES se crea la gestión con edición 1 y enlace al árbol de riesgos; y si accede Técnico, ENTONCES recibe pantalla de acceso restringido.",
     "ref": "src/web/NuevaGestion.tsx, src/web/App.tsx"
   },
   {
@@ -12,7 +12,7 @@
     "area": "Datos del proyecto",
     "audiencia": "usuario",
     "titulo": "Edición de datos del proyecto y actualización desde expediente",
-    "criterio": "DADA una persona de Calidad en /gestiones/1/proyecto, CUANDO pulsa Actualizar desde expediente, modifica campos y guarda, ENTONCES persiste los cambios y muestra confirmación.",
+    "criterio": "DADA una persona de Calidad en /gestiones/1/proyecto, CUANDO pulsa Actualizar desde expediente, modifica campos y guarda, ENTONCES se recargan jurídicas, responsable y fecha prevista, se conservan el nombre, el código de documento y «En UTE» de la gestión, se guardan los cambios y se muestra confirmación.",
     "ref": "src/web/DatosProyecto.tsx"
   },
   {

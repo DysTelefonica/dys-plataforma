@@ -1,12 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { Link } from "react-router";
 import type { Me } from "../shared/me";
-import type {
-  DatosExpediente,
-  ExpedienteCandidato,
-  GestionMutadaResponse,
-  SiNo,
+import {
+  type DatosExpediente,
+  EXPEDIENTES_POR_PAGINA,
+  type GestionMutadaResponse,
+  type SiNo,
 } from "../shared/proyectos-escritura";
 import { buscarExpedientes, crearGestion, ErrorApi, fetchDatosExpediente } from "./api";
 
@@ -44,20 +44,14 @@ const FORMULARIO_VACIO: FormularioNuevaGestion = {
   fechaFirmaContrato: "",
 };
 
-function calcularNombreSugerido(exp: ExpedienteCandidato): string {
-  const base = exp.titulo || exp.nemotecnico || exp.codExp;
-  if (exp.siguienteOrdinal > 1) {
-    return `${base} (GR${String(exp.siguienteOrdinal).padStart(2, "0")})`;
-  }
-  return base;
-}
+const SIN_FILTROS = { q: "", idResponsableCalidad: "", pagina: 1 };
 
 export function NuevaGestion({ me }: { me: Me }) {
   const queryClient = useQueryClient();
   const modoConsulta = me.suplantacion?.modo === "ver";
 
   const [busqueda, setBusqueda] = useState("");
-  const [consultaActiva, setConsultaActiva] = useState("");
+  const [consulta, setConsulta] = useState(SIN_FILTROS);
   const [expediente, setExpediente] = useState<DatosExpediente | null>(null);
   const [form, setForm] = useState<FormularioNuevaGestion>(FORMULARIO_VACIO);
   const [errorValidacion, setErrorValidacion] = useState<string | null>(null);
@@ -66,8 +60,9 @@ export function NuevaGestion({ me }: { me: Me }) {
   const [recargandoExpediente, setRecargandoExpediente] = useState(false);
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ["expedientes-buscar", consultaActiva],
-    queryFn: ({ signal }) => buscarExpedientes(consultaActiva, signal),
+    queryKey: ["expedientes-buscar", consulta],
+    queryFn: ({ signal }) => buscarExpedientes(consulta, signal),
+    placeholderData: keepPreviousData,
   });
 
   const mutacionCrear = useMutation({
@@ -106,11 +101,11 @@ export function NuevaGestion({ me }: { me: Me }) {
     setErrorValidacion(null);
     setForm((prev) => ({
       proyecto: exp.codExp,
-      nombreProyecto: calcularNombreSugerido(exp),
+      nombreProyecto: exp.nombreProyectoSugerido,
       juridica: exp.juridicas,
       cliente: conservarFirmas ? prev.cliente : "",
       codigoDocumento: exp.codigoDocumentoSugerido,
-      nombreUsuarioCalidad: exp.responsableCalidad ?? me.nombre,
+      nombreUsuarioCalidad: exp.responsableCalidad ?? "",
       elaborado: conservarFirmas ? prev.elaborado : (exp.responsablesAutorizados[0] ?? ""),
       revisado: conservarFirmas ? prev.revisado : (exp.responsableCalidad ?? me.nombre),
       aprobado: conservarFirmas ? prev.aprobado : (exp.responsableCalidad ?? me.nombre),
@@ -124,7 +119,7 @@ export function NuevaGestion({ me }: { me: Me }) {
 
   const buscar = (e: FormEvent) => {
     e.preventDefault();
-    setConsultaActiva(busqueda.trim());
+    setConsulta({ ...consulta, q: busqueda.trim(), pagina: 1 });
   };
 
   const actualizarDesdeExpediente = async () => {
@@ -203,6 +198,8 @@ export function NuevaGestion({ me }: { me: Me }) {
     });
   };
 
+  const paginas = Math.max(1, Math.ceil((data?.total ?? 0) / EXPEDIENTES_POR_PAGINA));
+
   const mensajeErrorLista =
     error instanceof ErrorApi && error.texto
       ? error.texto
@@ -275,17 +272,38 @@ export function NuevaGestion({ me }: { me: Me }) {
               placeholder="Código de expediente, título o identificador…"
             />
           </div>
+          <div className="campo">
+            <label htmlFor="filtro-calidad">Filtrar por responsable de Calidad</label>
+            <select
+              id="filtro-calidad"
+              value={consulta.idResponsableCalidad}
+              onChange={(e) =>
+                setConsulta({
+                  q: busqueda.trim(),
+                  idResponsableCalidad: e.target.value,
+                  pagina: 1,
+                })
+              }
+            >
+              <option value="">Todos</option>
+              {(data?.responsablesCalidad ?? []).map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.nombre}
+                </option>
+              ))}
+            </select>
+          </div>
           <div className="filtros-botones">
             <button type="submit" className="btn pri">
               Buscar expedientes
             </button>
-            {consultaActiva && (
+            {(consulta.q || consulta.idResponsableCalidad) && (
               <button
                 type="button"
                 className="btn"
                 onClick={() => {
                   setBusqueda("");
-                  setConsultaActiva("");
+                  setConsulta(SIN_FILTROS);
                 }}
               >
                 Limpiar
@@ -331,7 +349,7 @@ export function NuevaGestion({ me }: { me: Me }) {
                       className={seleccionado ? "fila-seleccionada" : undefined}
                     >
                       <td>
-                        <strong>{exp.codExp}</strong>
+                        <strong>{exp.codExp || `#${exp.idExpediente}`}</strong>
                         {exp.nemotecnico && <span className="tabla-sub">{exp.nemotecnico}</span>}
                       </td>
                       <td>{exp.titulo ?? "—"}</td>
@@ -366,6 +384,30 @@ export function NuevaGestion({ me }: { me: Me }) {
             </table>
           </div>
         )}
+        {data && data.total > 0 && (
+          <nav className="form-actions" aria-label="Páginas de expedientes">
+            <button
+              type="button"
+              className="btn"
+              disabled={consulta.pagina <= 1}
+              onClick={() => setConsulta({ ...consulta, pagina: consulta.pagina - 1 })}
+            >
+              Anterior
+            </button>
+            <span role="status">
+              Página {consulta.pagina} de {paginas} · {data.total}{" "}
+              {data.total === 1 ? "expediente" : "expedientes"}
+            </span>
+            <button
+              type="button"
+              className="btn"
+              disabled={consulta.pagina >= paginas}
+              onClick={() => setConsulta({ ...consulta, pagina: consulta.pagina + 1 })}
+            >
+              Siguiente
+            </button>
+          </nav>
+        )}
       </section>
 
       {expediente && (
@@ -374,7 +416,7 @@ export function NuevaGestion({ me }: { me: Me }) {
             <div>
               <h2>2. Datos de la gestión de riesgo</h2>
               <p className="sub">
-                Expediente #{expediente.idExpediente} ({expediente.codExp}) ·{" "}
+                Expediente #{expediente.idExpediente} ({expediente.codExp || "sin código"}) ·{" "}
                 {expediente.responsablesCount} responsables autorizados.
               </p>
             </div>

@@ -21,18 +21,27 @@ function sumarDiasIso(iso: string, dias: number): string {
 }
 
 /**
- * Returns true if `juridica` contains any legal-entity token outside TSOL, TME, TDE (case-insensitive).
- * Tokens are split on commas, semicolons, slashes, whitespace, or hyphens.
+ * Returns true when several legal entities joined with "|" include one outside TSOL, TME, TDE.
+ * A single legal entity is never a joint venture, whoever it is.
  */
-export function detectarEnUte(juridica: string | null | undefined): boolean {
-  const texto = juridica?.trim();
-  if (!texto) return false;
-  const tokens = texto
-    .split(/[,;/\s-]+/)
-    .map((t) => t.trim().toUpperCase())
-    .filter((t) => t.length > 0);
-  if (tokens.length === 0) return false;
-  return tokens.some((token) => !JURIDICAS_INTERNAS.has(token));
+export function detectarEnUte(juridica: string): boolean {
+  const entidades = juridica.split("|");
+  return entidades.length > 1 && entidades.some((e) => !JURIDICAS_INTERNAS.has(e.toUpperCase()));
+}
+
+/** Document code from a `number/year` expediente code; empty when the code has another form. */
+export function calcularCodigoDocumento(codExp: string | null): string {
+  const [numero, anio] = (codExp ?? "").trim().split("/");
+  return anio === undefined ? "" : `IS${anio}${numero}CCCENN`;
+}
+
+/** Project code: expediente code, else activity code, else long code. */
+export function calcularCodigoProyecto(exp: {
+  codexp: string | null;
+  codigoactividad: string | null;
+  codexplargo: string | null;
+}): string {
+  return exp.codexp?.trim() || exp.codigoactividad?.trim() || exp.codexplargo?.trim() || "";
 }
 
 /** Computes max(fechaRegistro + 7 days, hoy + 7 days) as YYYY-MM-DD. */
@@ -43,13 +52,16 @@ export function calcularFechaMaxPrimeraEdicion(fechaRegistroIso: string, hoyIso:
   return desdeHoy;
 }
 
-/** Builds the project name with `(GR0N)` suffix when ordinal > 1. */
-export function calcularNombreProyecto(base: string, ordinal: number): string {
-  const limpio = base.trim();
-  if (ordinal <= 1) return limpio;
-  const sufijo = `(GR${String(ordinal).padStart(2, "0")})`;
-  if (limpio.endsWith(sufijo)) return limpio;
-  return `${limpio} ${sufijo}`;
+/** Project name: nemotécnico, else title, with `(GR0N)` when the expediente ordinal is not 1. */
+export function calcularNombreProyecto(exp: {
+  nemotecnico: string | null;
+  titulo: string | null;
+  ordinal: string | null;
+}): string {
+  const base = exp.nemotecnico?.trim() || exp.titulo?.trim() || "";
+  const ordinal = exp.ordinal?.trim() ?? "";
+  if (!base || !/^\d+$/.test(ordinal) || ordinal === "1") return base;
+  return `${base} (GR${String(Number(ordinal)).padStart(2, "0")})`;
 }
 
 /** Builds the tree-node display name based on `paraInformeAvisos` and `ordinal`. */

@@ -121,17 +121,19 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     ],
     pasos: [
       "Acceda desde «Nueva gestión de riesgo» en Inicio o el menú lateral, o pulse «Nueva gestión» en el listado de gestiones.",
-      "Busque el expediente por código, título o identificador y pulse «Seleccionar» para rellenar automáticamente los datos derivados.",
+      "Busque el expediente por código, título o identificador, o elija un responsable de Calidad para ver solo sus expedientes; use «Anterior» y «Siguiente» para recorrer la lista y pulse «Seleccionar» para rellenar los datos derivados.",
       "Revise el nombre del proyecto, los indicadores «Para informes y avisos» y «En UTE», y seleccione las personas responsables de Elaborado, Revisado y Aprobado.",
       "Pulse «Guardar gestión de riesgo» para registrar el proyecto con su edición 1 y acceder directamente a su árbol de riesgos.",
     ],
     contenido: [
       "Esta pantalla está reservada a los perfiles de Calidad y Administrador. La persona que elabora no puede coincidir con la persona que revisa, y el expediente debe contar con al menos un responsable autorizado.",
       "Si el expediente ya dispone de una gestión de riesgo previa, deberá marcar «Para informes y avisos» como «No» para registrar una gestión adicional.",
+      "Del expediente se proponen el código, el nombre del proyecto (el nemotécnico o, si no consta, el título), las jurídicas separadas por «|», «En UTE», el código de documento, el responsable de Calidad y la fecha prevista de cierre. Si el expediente no tiene alguno de esos datos, el campo queda vacío para que usted lo complete.",
+      "El código de documento solo se propone cuando el código del expediente tiene la forma número/año. «Cliente» y «Correo RAC» no se rellenan automáticamente: escríbalos usted.",
       "Use el botón «Actualizar desde expediente» si necesita recargar los datos más recientes del contrato antes de guardar.",
     ],
     revisado: {
-      "src/web/NuevaGestion.tsx": "6a6b238fc816",
+      "src/web/NuevaGestion.tsx": "2f1d61d11a18",
     },
   },
   {
@@ -293,11 +295,12 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     ],
     contenido: [
       "Esta pantalla está reservada a los perfiles de Calidad y Administrador. En modo «Ver como» se muestra únicamente para consulta con las acciones de escritura deshabilitadas.",
+      "«Actualizar desde expediente» recarga el código, las jurídicas, el responsable de Calidad y la fecha prevista de cierre. El nombre del proyecto, el código de documento y «En UTE» conservan los de la gestión; «Cliente» y «Correo RAC» no cambian.",
       "La creación, edición y eliminación de riesgos de oferta solo está permitida en edición 1 activa sin publicar; al marcar un riesgo para traslado se genera automáticamente el riesgo vinculado en la edición.",
       "La pestaña «Suministradores» muestra los suministradores asociados por edición, el anexo vinculado y los distintivos de «Evidencia UTE» y «Evidencia suministrador».",
     ],
     revisado: {
-      "src/web/DatosProyecto.tsx": "70e217cad705",
+      "src/web/DatosProyecto.tsx": "2dd65b45f449",
     },
   },
   {
