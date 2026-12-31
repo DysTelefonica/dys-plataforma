@@ -218,3 +218,36 @@ it("responde a los errores igual que el resumen", async () => {
   expect((await pedir(1001, undefined, sinBd)).statusCode).toBe(503);
   await sinBd.close();
 });
+
+it("los textos libres de rechazos y envíos al RAC no llegan al registro, ni siquiera con un 500", async () => {
+  await ejecutarSql(`INSERT INTO condor_legacy.tbrechazos
+    (idsolicitud, motivoprincipal, comentarios, usuariorechazo, esactivo)
+    VALUES (1004, 'centinela-1', 'centinela-2', 'centinela-3', -1)`);
+  await ejecutarSql(`INSERT INTO condor_legacy.tbvalidacionrevision
+    (idsolicitud, ordinal, comentarios, usuario) VALUES (1004, 1, 'centinela-4', 'centinela-5')`);
+  const lineas: string[] = [];
+  const sink = { write: (linea: string) => void lineas.push(linea) };
+  const registro = createLogger({
+    serviceName: "prueba",
+    environment: "test",
+    level: "DEBUG",
+    stdout: sink,
+    stderr: sink,
+  });
+  const db = createDb<Database>(bd.url, registro);
+  const conRegistro = await buildApp(config(), { logger: registro, db });
+  const bien = await pedir(1004, undefined, conRegistro);
+  expect(new Set(bien.body.match(/centinela-\d/g)).size).toBe(5);
+  // The message of PostgreSQL quotes the text that it cannot convert.
+  await ejecutarSql("ALTER TABLE condor_legacy.tbvalidacionrevision RENAME TO otra");
+  await ejecutarSql(`CREATE VIEW condor_legacy.tbvalidacionrevision AS SELECT id, idsolicitud,
+    ordinal, fechaenvio, fecharecepcion, resultado, usuario, comentarios,
+    comentarios::integer AS idadjunto FROM condor_legacy.otra WHERE idsolicitud = 1004`);
+  const leer = ejecutarSql("SELECT idadjunto FROM condor_legacy.tbvalidacionrevision");
+  await expect(leer).rejects.toThrow("centinela-4");
+  const mal = await pedir(1004, undefined, conRegistro);
+  await conRegistro.close();
+  expect([bien.statusCode, mal.statusCode]).toEqual([200, 500]);
+  expect(lineas.join("")).toContain("Unhandled error");
+  expect(lineas.join("") + mal.body).not.toContain("centinela");
+});

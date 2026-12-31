@@ -21,4 +21,6 @@ export type ResumenSolicitud = {
   rechazada: boolean;
   /** Null if it is not rejected or its rejection left no record. */
   rechazo: { fecha: string; usuario: string; motivo: string } | null;
+  /** Linked sub-supplier petition; the lowest number if there are several. */
+  idPeticion: number | null;
 };
