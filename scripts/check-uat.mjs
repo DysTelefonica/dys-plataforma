@@ -16,6 +16,7 @@ export const APLICACIONES_OBLIGATORIAS = [
 	"hps",
 	"condor",
 	"gestion-riesgos",
+	"expedientes",
 ];
 
 /** Aplicaciones con carpeta uat/ propia. */

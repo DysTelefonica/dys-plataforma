@@ -1,4 +1,4 @@
-# Auto-generado por propagate-team-skills.ps1 (catalog @ b49908099af33d0f6a350e3ac1abb2b79acacb6c).
+# Auto-generado por propagate-team-skills.ps1 (catalog @ b55c79e31aabd2156c425fe0e58df904732d487f).
 # La lista include_skills se regenera en cada corrida; los demas campos
 # se preservan del manifest previo para no pisar hand-edits del consumer.
 project_type: plataforma-codigo
@@ -7,7 +7,7 @@ tiers:
 overlays:
   - shared
 agents_md_path: AGENTS.md
-slice_block_sha256: 2ca31de3a12375d6823c04bc70d6c6e8ee5c6d3977c3ca892db432214f51484d
+slice_block_sha256: b794acd1e800f8fdd1cf05a7b22b803d21b1f04d9efd8ddf03f39739d17c6935
 include_skills:
   - documentacion-privada
 registry_skills:

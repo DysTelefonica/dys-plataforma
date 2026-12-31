@@ -64,6 +64,8 @@ export class StructuredLogger {
       fields.category ?? (err !== undefined ? "error" : "application");
 
     const event: StructuredLogEvent = {
+      dys: { schema_version: 1 },
+      ecs: { version: "8.17.0" },
       "@timestamp": this.now().toISOString(),
       log: { level },
       service: this.version
@@ -79,7 +81,9 @@ export class StructuredLogger {
           ? { code: fields.code }
           : {}),
         ...(fields.outcome ? { outcome: fields.outcome } : {}),
-        ...(durationMs !== undefined ? { duration_ms: durationMs } : {}),
+        ...(durationMs !== undefined
+          ? { duration_ms: durationMs, duration: Math.round(durationMs * 1_000_000) }
+          : {}),
       },
       message: sanitizeString(message),
     };
