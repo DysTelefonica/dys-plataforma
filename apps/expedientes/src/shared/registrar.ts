@@ -58,6 +58,7 @@ export const registrarSchema = z.strictObject({
   ambito: texto(10),
   aplicaestado: siNo,
   agedys: z.enum(AGEDYS).nullable(),
+  /** Solo informa: el servidor no lo lee, como `RellenarDTO`. */
   hpsaplica: siNo,
   codexp: texto(255),
   codexplargo: texto(255),

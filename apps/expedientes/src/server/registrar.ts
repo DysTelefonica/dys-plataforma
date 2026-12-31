@@ -31,7 +31,7 @@ import type { PuertoDependenciasExternas } from "./dependencias-externas/puerto.
 import { errorDeCuerpo } from "./expedientes.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { type PuertoAvisoCambioE2E, usuarioDeAviso } from "./notificar-e2e.js";
-import { sinEspacios } from "./texto.js";
+import { conSaltosCrLf, sinEspacios } from "./texto.js";
 import { registrarUltimoCambio } from "./ultimo-cambio.js";
 
 /*
@@ -57,6 +57,10 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  * Los responsables de calidad y de seguridad no se escriben nunca aquí (`Registrar`, :259-267 de la
  * versión 2026-013: en una edición conservan el valor guardado): ni sus columnas ni sus tablas. Solo
  * los cambia la pestaña Entidades (`entidades-ficha.ts`); la regla de PECAL usa el guardado.
+ *
+ * HPSAplica tampoco se elige: ningún `RellenarDTO` lee el combo (`Form_FormExpediente.cls:495-575`,
+ * `Form_FormExpedienteGeneral.cls:792-850`), así que queda lo guardado, salvo «Sí» en el ámbito HPS (:78) y
+ * «No» si estaba vacío (:1081). Lo que llegue en el cuerpo no cuenta.
  *
  * ContratistaPrincipal es la única columna que Registrar escribe sin «vacío = NULL»: se guarda tal como
  * llega en el DTO, incluida la cadena vacía (:402-406, comentario del operador 2026-10-16). El DTO la
@@ -151,15 +155,22 @@ const asignarFecha = (columna: string, dia: string | null): RawBuilder<unknown> 
     THEN ${col} ELSE ${dia}::timestamp END`;
 };
 
+/** Los cuadros de texto de varias líneas de la cabecera. */
+const MULTILINEA = ["objetocontrato", "observaciones"] as const;
+
 /**
  * Lo que el formulario entrega tras recortar cada cuadro de texto de Access (solo los espacios del
  * principio y del final): se hace antes de comparar y de validar, así que un texto de solo espacios es
- * vacío (y va a NULL). Los números, los ids y los combos no son texto escrito y no cambian.
+ * vacío (y va a NULL). Los números, los ids y los combos no son texto escrito y no cambian. En los campos
+ * de varias líneas los saltos quedan como CR+LF.
  */
-export const recortado = (cuerpo: CuerpoRegistrar): CuerpoRegistrar =>
-  Object.fromEntries(
+export function recortado(cuerpo: CuerpoRegistrar): CuerpoRegistrar {
+  const nuevo = Object.fromEntries(
     Object.entries(cuerpo).map(([k, v]) => [k, typeof v === "string" ? sinEspacios(v) : v]),
   ) as CuerpoRegistrar;
+  for (const k of MULTILINEA) nuevo[k] = conSaltosCrLf(nuevo[k]);
+  return nuevo;
+}
 
 /**
  * Un expediente con el mismo valor (`getExpedientePorCampo`, `getExpediente`): sin distinguir
@@ -208,6 +219,11 @@ export function registrarRegistrar(
     const guardada = bloqueada.rows[0]?.f;
     if (!guardada) throw new Rechazo(404, MENSAJES_REGISTRAR.noEncontrado);
     const inicial = cabeceraDe(guardada);
+    // Un texto que solo difiere en la clase de salto no se ha tocado: queda como estaba guardado.
+    for (const k of MULTILINEA) {
+      const guardado = t(inicial[k]);
+      if (conSaltosCrLf(guardado) === cuerpo[k]) cuerpo[k] = guardado;
+    }
 
     // Los combos limitan lo que se puede elegir (`LimitToList`): lo que no figura en ellos es un
     // cuerpo mal formado. El valor que el expediente ya tenía vale aunque el catálogo lo haya perdido.
@@ -235,7 +251,6 @@ export function registrarRegistrar(
       aplicaestado: cuerpo.aplicaestado,
       agedysaplica: agedys.aplica,
       agedysgenerico: agedys.generico,
-      hpsaplica: cuerpo.hpsaplica,
       codexp: cuerpo.codexp,
       codexplargo: cuerpo.codexplargo,
       importelicitacion: cuerpo.importelicitacion,

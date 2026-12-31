@@ -433,6 +433,8 @@ export function registrarAlta(
       ...responsables,
       ...BANDERAS_ALTA[tipoAlta],
       idexpedientepadre,
+      // No se elige (véase `registrar.ts`): el del padre en un derivado; vacío sin padre.
+      hpsaplica: t(padre?.hpsaplica),
       agedysaplica: agedys.aplica,
       agedysgenerico: agedys.generico,
       tipo: "",

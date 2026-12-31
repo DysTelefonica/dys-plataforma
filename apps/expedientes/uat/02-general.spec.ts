@@ -210,6 +210,7 @@ test(titulo("U65"), async ({ page }) => {
   await editar(page);
   await page.getByLabel("Ámbito", { exact: true }).selectOption("HPS");
   await expect(page.getByLabel("Aplica HPS", { exact: true })).toHaveValue("Sí");
+  await expect(page.getByLabel("Aplica HPS", { exact: true })).toHaveAttribute("readonly", "");
   await foto(page, "U65", "ambito-hps-marca-aplica-hps");
   await registrar(page);
   await expect(page.getByText("Expediente registrado.")).toBeVisible();
@@ -223,7 +224,6 @@ test(titulo("U66"), async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 112);
   await editar(page);
-  await page.getByLabel("Aplica HPS", { exact: true }).selectOption("Sí");
   await page.getByLabel("Post-AGEDO", { exact: true }).selectOption("No");
   await page.getByLabel("Tarea S4H", { exact: true }).selectOption("No");
   await page.getByLabel("Aplica estado", { exact: true }).selectOption("No");
@@ -232,7 +232,7 @@ test(titulo("U66"), async ({ page }) => {
   await registrar(page);
   await expect(page.getByText("Expediente registrado.")).toBeVisible();
   await page.reload();
-  await expect(valorCampo(page, "Aplica HPS")).toHaveText("Sí");
+  await expect(valorCampo(page, "Aplica HPS")).toHaveText("No");
   await expect(valorCampo(page, "Tarea S4H")).toHaveText("No");
   await expect(valorCampo(page, "Aplica estado")).toHaveText("No");
   await expect(valorCampo(page, "AGEDYS")).toHaveText("Sí, genérico (OTROS_COMERCIALES)");

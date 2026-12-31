@@ -201,10 +201,13 @@ export function opcionesAmbito(actual: string): string[] {
   return igual === -1 ? [...AMBITOS, actual] : AMBITOS.map((a, i) => (i === igual ? actual : a));
 }
 
-/** `Ambito_AfterUpdate` (`Form_FormExpedienteGeneral.cls:21-31`): el ámbito HPS marca «Aplica HPS». */
-export function alElegirAmbito(f: Formulario, ambito: string): Formulario {
-  return { ...f, ambito, ...(ambito === "HPS" ? { hpsaplica: "Sí" } : {}) };
-}
+/**
+ * El «Aplica HPS» que se va a guardar, solo lectura: «Sí» en el ámbito HPS
+ * (`Form_FormExpedienteGeneral.cls:21-31`) y, si no, lo guardado o lo heredado. El combo del legacy se puede
+ * cambiar a mano, pero `RellenarDTO` no lo lee y lo elegido se pierde.
+ */
+export const hpsAplicaVista = (f: Formulario): string =>
+  f.ambito.toLowerCase() === "hps" ? "Sí" : f.hpsaplica || "No";
 
 /** Los campos que tienen botón «Hoy» (`Form_FormExpedienteFechas.cls:7-48`). */
 export const CAMPOS_HOY = [

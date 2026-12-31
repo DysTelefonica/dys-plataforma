@@ -672,10 +672,19 @@ describe("recálculos que guarda Registrar", () => {
     expect(await fila(LOTE_B)).toMatchObject({ tipo: "Lote", tipoinforme: "Lote" });
   });
 
-  it("HPSAplica pasa a Sí en el ámbito HPS y, vacío, a No", async () => {
+  it("HPSAplica no se elige: queda lo guardado, Sí en el ámbito HPS y No si no había valor", async () => {
+    // Elegirlo sin más no es un cambio; con otro cambio, se guarda este y HPSAplica no se mueve.
+    await rechaza(IND, { hpsaplica: "Sí" }, 409, "Ningún cambio que guardar");
+    expect((await registrar(IND, { titulo: "T1", hpsaplica: "Sí" })).statusCode).toBe(200);
+    expect(await fila(IND)).toMatchObject({ titulo: "T1", hpsaplica: "No" });
+    // El ámbito HPS lo pone a Sí, y al salir de él se queda en Sí.
     expect((await registrar(IND, { ambito: "HPS", hpsaplica: "No" })).statusCode).toBe(200);
     expect((await fila(IND)).hpsaplica).toBe("Sí");
-    expect((await registrar(IND, { ambito: "Defensa", hpsaplica: "" })).statusCode).toBe(200);
+    expect((await registrar(IND, { ambito: "Defensa", hpsaplica: "No" })).statusCode).toBe(200);
+    expect(await fila(IND)).toMatchObject({ ambito: "Defensa", hpsaplica: "Sí" });
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET hpsaplica = NULL
+      WHERE idexpediente = ${IND}`.execute(bd.db);
+    expect((await registrar(IND, { titulo: "T2", hpsaplica: "Sí" })).statusCode).toBe(200);
     expect((await fila(IND)).hpsaplica).toBe("No");
   });
 
@@ -1366,6 +1375,28 @@ describe("recorte de espacios como un cuadro de texto de Access (L-T10)", () => 
     }
   });
 
+  it("los saltos de línea se guardan como CR+LF, sin duplicarlos; lo que no se toca queda como estaba", async () => {
+    const texto = { objetocontrato: "a\nb\r\nc\rd", observaciones: "uno\r\n\r\ndos" };
+    expect((await registrar(IND, texto)).statusCode).toBe(200);
+    expect(await fila(IND)).toMatchObject({
+      objetocontrato: "a\r\nb\r\nc\r\nd",
+      observaciones: "uno\r\n\r\ndos",
+    });
+    // El navegador devuelve LF al editar: el mismo texto no es un cambio.
+    await sql`DELETE FROM expedientes_legacy.tbultimocambio`.execute(bd.db);
+    avisos = [];
+    const navegador = { objetocontrato: "a\nb\nc\nd", observaciones: "uno\n\ndos" };
+    await rechaza(IND, navegador, 409, "Ningún cambio que guardar");
+
+    // Un texto guardado con LF: sin tocarlo no hay cambio, y registrar otro campo no lo reescribe.
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET observaciones = E'x\\ny'
+      WHERE idexpediente = ${IND}`.execute(bd.db);
+    const conLf = { ...navegador, observaciones: "x\ny" };
+    await rechaza(IND, conLf, 409, "Ningún cambio que guardar");
+    expect((await registrar(IND, { ...conLf, titulo: "T1" })).statusCode).toBe(200);
+    expect(await fila(IND)).toMatchObject({ titulo: "T1", observaciones: "x\ny" });
+  });
+
   it("conserva tabuladores, saltos de línea y otro espacio Unicode: solo se recortan los espacios", async () => {
     const res = await registrar(IND, {
       observaciones: " \tlínea 1\r\n\nlínea 3\t ",
@@ -1373,7 +1404,7 @@ describe("recorte de espacios como un cuadro de texto de Access (L-T10)", () => 
     });
     expect(res.statusCode, res.body).toBe(200);
     const f = await fila(IND);
-    expect(f.observaciones).toBe("\tlínea 1\r\n\nlínea 3\t");
+    expect(f.observaciones).toBe("\tlínea 1\r\n\r\nlínea 3\t");
     expect(f.objetocontrato).toBe("\u00a0objeto\u00a0");
   });
 
