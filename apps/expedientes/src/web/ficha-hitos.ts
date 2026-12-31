@@ -1,5 +1,5 @@
 import type { CuerpoHito } from "../shared/hitos";
-import { parseImporte } from "./ficha-edicion";
+import { FORMATO_IMPORTE, parseImporte } from "./ficha-edicion";
 
 /** Los controles del alta de un hito (`Form_FormExpedienteHitos`): Descripción, Fecha, F. Fin Garantía e Importe. */
 export type FormularioHito = {
@@ -23,7 +23,7 @@ export const HITO_VACIO: FormularioHito = {
  */
 export function cuerpoHito(f: FormularioHito): { cuerpo: CuerpoHito } | { error: string } {
   const importe = parseImporte(f.importe);
-  if (importe === undefined) return { error: "El importe no es un número válido." };
+  if (importe === undefined) return { error: `El importe ${FORMATO_IMPORTE}` };
   return {
     cuerpo: { descripcion: f.descripcion, fecha: f.fecha, finGarantia: f.finGarantia, importe },
   };
