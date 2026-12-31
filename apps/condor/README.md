@@ -8,7 +8,9 @@ Solo con el pase firmado de la Lanzadera (aplicación `condor`, `IDAplicacion = 
 
 Con `DATABASE_URL`, el servidor acepta «Ver como» y «Actuar como» y anota en `condor.auditoria` cada petición a `/api` y cada escritura, pero no los ficheros de la pantalla. Sin ella, las rechaza.
 
-`GET /api/solicitudes` admite `q`, `soloPendientes`, `soloMias`, `pagina` y `porPagina`. Cualquier otro parámetro o valor responde 400. El Técnico solo recibe las suyas. Necesita `DATABASE_URL`: sin ella responde 503. El rol de la base necesita los permisos de `config/permisos-rol.sql`.
+`GET /api/solicitudes` admite `q`, `soloPendientes`, `soloMias`, `pagina`, `porPagina` y los filtros avanzados: `tipo`, `estado` (uno o varios números: `3,8`), `responsableTecnico`, `responsableCalidad` y `suministrador` (números). Para no filtrar, omita el parámetro. Como en el Access, `soloPendientes` anula `estado`, y `soloMias`, siempre activo para el Técnico, anula los dos de responsable. Cualquier otro parámetro o valor responde 400. El Técnico solo recibe las suyas. Necesita `DATABASE_URL`: sin ella responde 503. El rol de la base necesita los permisos de `config/permisos-rol.sql`.
+
+`GET /api/solicitudes/opciones` da a Administración y Calidad las opciones de los filtros, con número y nombre: `tipos`, `estados`, `responsablesTecnicos` y `suministradores`. Al Técnico le responde 403: en el Access no tiene filtros avanzados. Falta la lista de responsables de calidad, porque la réplica no tiene `lanzadera_legacy.tbusuariosaplicacionespermisos`.
 
 ## Desarrollo y pruebas
 

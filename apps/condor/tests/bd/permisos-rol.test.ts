@@ -31,6 +31,13 @@ it("el rol de la aplicación puede listar, pero no escribir ni leer de más en l
   const pase = await firmarPase(claves, { EsUsuarioTecnico: true }, { sub: "900003" });
   const res = await app.inject({ url: "/api/solicitudes", headers: { [CABECERA_PASE]: pase } });
   expect([res.statusCode, res.json().total]).toEqual([200, 4]);
+  const filtro = "/api/solicitudes?suministrador=1";
+  const filtrada = await app.inject({ url: filtro, headers: { [CABECERA_PASE]: pase } });
+  expect([filtrada.statusCode, filtrada.json().total]).toEqual([200, 2]);
+  const calidad = await firmarPase(claves, { EsUsuarioCalidad: true }, { sub: "900002" });
+  const deCalidad = { [CABECERA_PASE]: calidad };
+  const opciones = await app.inject({ url: "/api/solicitudes/opciones", headers: deCalidad });
+  expect(opciones.statusCode, opciones.body).toBe(200);
   for (const orden of [
     "INSERT INTO condor_legacy.tbestados (idestado, nombreestado) VALUES (99, 'x')",
     "DELETE FROM expedientes_legacy.tbexpedientesresponsables",
@@ -51,12 +58,14 @@ it("el rol de la aplicación puede listar, pero no escribir ni leer de más en l
       ELSE has_column_privilege(c.oid, a.attnum, p) END
     GROUP BY c.oid, p`.execute(db);
   expect(Object.fromEntries(rows.map((r) => [`${r.permiso} ${r.tabla}`, r.columnas]))).toEqual({
-    "SELECT condor_legacy.tbestados": "idestado nombreestado",
+    "SELECT condor_legacy.tbestados": "idestado nombreestado orden",
     "SELECT condor_legacy.tbsolicitudes":
       "codigosolicitud fechacreacion idestadointerno idexpediente idsolicitud tiposolicitud",
     "SELECT expedientes_legacy.tbexpedientes":
-      "codexp idexpediente idresponsablecalidad nemotecnico",
+      "codexp idexpediente idresponsablecalidad nemotecnico pecal",
     "SELECT expedientes_legacy.tbexpedientesresponsables": "esjefeproyecto idexpediente idusuario",
-    "SELECT lanzadera_legacy.tbusuariosaplicaciones": "id nombre",
+    "SELECT expedientes_legacy.tbexpedientessuministradores": "idexpediente idsuministrador",
+    "SELECT expedientes_legacy.tbsuministradores": "idsuministrador nemotecnico nombre",
+    "SELECT lanzadera_legacy.tbusuariosaplicaciones": "fechabaja id nombre",
   });
 });
