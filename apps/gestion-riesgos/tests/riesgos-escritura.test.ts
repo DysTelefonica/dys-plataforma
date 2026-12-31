@@ -95,6 +95,7 @@ describe("guardias de rutas de escritura de riesgos sin base de datos", () => {
 
   const RUTAS_ESCRITURA: readonly (readonly ["POST" | "PUT" | "DELETE", string])[] = [
     ["POST", "/api/gestiones/1/riesgos"],
+    ["PUT", "/api/gestiones/1/riesgos/10"],
   ];
 
   beforeEach(async () => {

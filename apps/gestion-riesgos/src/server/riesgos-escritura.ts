@@ -3,6 +3,8 @@ import { type Kysely, type Selectable, sql, type Transaction } from "kysely";
 import { z } from "zod";
 import { SUPLANTACION } from "../shared/me.js";
 import {
+  type ActualizarRiesgoBody,
+  actualizarRiesgoBodySchema,
   CODIGO_BIBLIOTECA_RETIPIFICAR,
   type CrearRiesgoBody,
   crearRiesgoBodySchema,
@@ -20,6 +22,7 @@ import {
   calcularRequierePlanContingencia,
   esCodigoRetipificacion,
   evaluarEliminacionRiesgo,
+  limpiarCamposAceptacionSiNoAceptar,
   siguienteCodigoRiesgoEnEdicion,
   validarRiesgo,
 } from "./riesgos-logica.js";
@@ -34,6 +37,11 @@ export const ERROR_EDICION_NO_ACTIVA =
 
 const paramsProyectoSchema = z.object({
   id: z.coerce.number().int().positive(),
+});
+
+const paramsRiesgoSchema = z.object({
+  id: z.coerce.number().int().positive(),
+  riesgoId: z.coerce.number().int().positive(),
 });
 
 type ProyectoRow = Selectable<Database["gestion_riesgos_legacy.tbproyectos"]>;
@@ -665,6 +673,235 @@ async function crearRiesgoDb(
   };
 }
 
+async function actualizarRiesgoDb(
+  trx: Transaction<Database>,
+  identidad: Identidad,
+  idProyecto: number,
+  idRiesgo: number,
+  body: ActualizarRiesgoBody,
+): Promise<
+  { estado: 200; datos: RiesgoMutadoResponse } | { estado: 400 | 403 | 404 | 409; error: string }
+> {
+  const ctx = await cargarContextoAutorizado(trx, identidad, idProyecto);
+  if (ctx.estado !== 200) return ctx;
+  const { proyecto, ediciones, ultimaEdicion, esEdicionActiva, responsablesAutorizados } = ctx;
+
+  const existente = await trx
+    .selectFrom("gestion_riesgos_legacy.tbriesgos")
+    .selectAll()
+    .where("idriesgo", "=", idRiesgo)
+    .executeTakeFirst();
+
+  if (!existente) {
+    return { estado: 404, error: "No se ha encontrado el riesgo solicitado." };
+  }
+
+  const edicionDelRiesgo = ediciones.find((e) => e.idedicion === existente.idedicion);
+  if (!edicionDelRiesgo) {
+    return { estado: 404, error: "El riesgo solicitado no pertenece a esta gestión de riesgo." };
+  }
+
+  if (!esEdicionActiva || !ultimaEdicion || existente.idedicion !== ultimaEdicion.idedicion) {
+    return { estado: 409, error: ERROR_EDICION_NO_ACTIVA };
+  }
+
+  const idsEdicionesProyecto = ediciones.map((e) => e.idedicion);
+  const [
+    suministradoresEdicion,
+    riesgosEdicion,
+    ofertasProyecto,
+    matrizRows,
+    itemBiblioteca,
+    usuarioRed,
+  ] = await Promise.all([
+    listarSuministradoresEdicion(trx, ultimaEdicion.idedicion),
+    trx
+      .selectFrom("gestion_riesgos_legacy.tbriesgos")
+      .select([
+        "idriesgo",
+        "codigoriesgo",
+        "descripcion",
+        "causaraiz",
+        "estado",
+        "fecharetirado",
+        "priorizacion",
+        "idriesgoprincipal",
+      ])
+      .where("idedicion", "=", ultimaEdicion.idedicion)
+      .execute(),
+    idsEdicionesProyecto.length > 0
+      ? trx
+          .selectFrom("gestion_riesgos_legacy.tbriesgosaintegrar")
+          .select(["descripcion", "causaraiz", "trasladar", "idriesgo"])
+          .where("idedicion", "in", idsEdicionesProyecto)
+          .execute()
+      : Promise.resolve([]),
+    trx
+      .selectFrom("gestion_riesgos_legacy.tbriesgosvaloracion")
+      .select(["impacto", "vulnerabilidad", "valoracion"])
+      .execute(),
+    buscarItemBiblioteca(trx, body.codRiesgoBiblioteca),
+    resolverUsuarioRed(trx, identidad),
+  ]);
+
+  const ahora = new Date();
+  const hoyIso = fechaIso(ahora) ?? ahora.toISOString().slice(0, 10);
+  const requiereBiblioteca = esSi(proyecto.requiereriesgodebiblioteca);
+
+  const noRetirados = riesgosEdicion.filter((r) => !esRiesgoRetirado(r));
+  const padrePorId = new Map<number, number | null>(
+    riesgosEdicion.map((r) => [r.idriesgo, r.idriesgoprincipal]),
+  );
+  const ofertasNoTrasladadas = ofertasProyecto
+    .filter((o) => !esSi(o.trasladar) && o.idriesgo == null)
+    .map((o) => ({ descripcion: o.descripcion, causaRaiz: o.causaraiz }));
+
+  const validacion = validarRiesgo({
+    esCreacion: false,
+    esTecnico: !esDeCalidad(identidad),
+    requiereRiesgoDeBiblioteca: requiereBiblioteca,
+    idRiesgoActual: existente.idriesgo,
+    descripcion: body.descripcion,
+    causaRaiz: body.causaRaiz,
+    fechaDetectado: body.fechaDetectado,
+    hoyIso,
+    entidadDetecta: body.entidadDetecta,
+    detectadoPor: body.detectadoPor,
+    entidadDetectaAnterior: existente.entidaddetecta,
+    detectadoPorAnterior: existente.detectadopor,
+    responsablesAutorizados,
+    suministradoresEdicion,
+    plazo: body.plazo,
+    coste: body.coste,
+    calidad: body.calidad,
+    vulnerabilidad: body.vulnerabilidad,
+    mitigacion: body.mitigacion,
+    origen: body.origen,
+    codRiesgoBiblioteca: body.codRiesgoBiblioteca,
+    itemBiblioteca,
+    idRiesgoPrincipal: body.idRiesgoPrincipal,
+    riesgosMismaEdicionIds: new Set(riesgosEdicion.map((r) => r.idriesgo)),
+    padrePorId,
+    riesgosExistentesEdicion: riesgosEdicion.map((r) => ({
+      idRiesgo: r.idriesgo,
+      descripcion: r.descripcion,
+      causaRaiz: r.causaraiz,
+    })),
+    ofertasNoTrasladadas,
+    matrizValoracion: normalizarMatrizValoracion(matrizRows),
+    priorizacion: body.priorizacion,
+    priorizacionAnterior: existente.priorizacion,
+    totalNoRetirados: noRetirados.length,
+    priorizacionesUsadasPorOtros: noRetirados
+      .filter((r) => r.idriesgo !== existente.idriesgo)
+      .map((r) => r.priorizacion)
+      .filter((p): p is number => p != null),
+  });
+
+  if (!validacion.ok || !validacion.impactoGlobal || !validacion.valoracion) {
+    return {
+      estado: validacion.estadoHttp ?? 400,
+      error: validacion.errores.join(" "),
+    };
+  }
+
+  const aceptacion = limpiarCamposAceptacionSiNoAceptar(body.mitigacion, {
+    fechamitigacionaceptar: existente.fechamitigacionaceptar,
+    justificacionaceptacionriesgo: existente.justificacionaceptacionriesgo,
+    fechajustificacionaceptacionriesgo: existente.fechajustificacionaceptacionriesgo,
+    fechaaprobacionaceptacionporcalidad: existente.fechaaprobacionaceptacionporcalidad,
+    fecharechazoaceptacionporcalidad: existente.fecharechazoaceptacionporcalidad,
+  });
+
+  const estadoActual =
+    body.mitigacion.trim().toLowerCase() !== "aceptar" &&
+    existente.estado?.trim().toLowerCase() === "aceptado"
+      ? "Abierto"
+      : existente.estado?.trim() || "Abierto";
+
+  const requierePlanContingencia = calcularRequierePlanContingencia({
+    estado: estadoActual,
+    valoracion: validacion.valoracion,
+  });
+  const contingenciaFinal =
+    body.contingencia?.trim() ||
+    existente.contingencia?.trim() ||
+    (requierePlanContingencia === "Sí" ? "Pendiente" : "No requerida");
+
+  const retip = calcularEstadoRetipificacion({
+    requiereBiblioteca,
+    codigoAnterior: existente.codriesgobiblioteca,
+    codigoNuevo: esCodigoRetipificacion(body.codRiesgoBiblioteca)
+      ? CODIGO_BIBLIOTECA_RETIPIFICAR
+      : (itemBiblioteca?.codigo ?? body.codRiesgoBiblioteca),
+    fechaRetipificadoAnterior: fechaIso(existente.fechariesgoretipificado),
+    hoyIso,
+  });
+
+  const fechaDetectadoDate = parsearFechaLocal(body.fechaDetectado);
+
+  await trx
+    .updateTable("gestion_riesgos_legacy.tbriesgos")
+    .set({
+      fechadetectado: fechaDetectadoDate,
+      detectadopor: body.detectadoPor.trim(),
+      entidaddetecta: body.entidadDetecta,
+      plazo: body.plazo,
+      calidad: body.calidad,
+      coste: body.coste,
+      impactoglobal: validacion.impactoGlobal,
+      vulnerabilidad: body.vulnerabilidad,
+      valoracion: validacion.valoracion,
+      mitigacion: body.mitigacion.trim(),
+      contingencia: contingenciaFinal,
+      requiereplancontingencia: requierePlanContingencia,
+      descripcion: validacion.descripcionResuelta,
+      causaraiz: body.causaRaiz?.trim() || null,
+      estado: estadoActual,
+      fechaestado: hoyIso,
+      priorizacion: body.priorizacion ?? null,
+      fechamitigacionaceptar: aceptacion.fechamitigacionaceptar,
+      justificacionaceptacionriesgo: aceptacion.justificacionaceptacionriesgo,
+      fechajustificacionaceptacionriesgo: aceptacion.fechajustificacionaceptacionriesgo,
+      fechaaprobacionaceptacionporcalidad: aceptacion.fechaaprobacionaceptacionporcalidad,
+      fecharechazoaceptacionporcalidad: aceptacion.fecharechazoaceptacionporcalidad,
+      requiereriesgodebiblioteca: requiereBiblioteca ? "Sí" : "No",
+      codriesgobiblioteca: retip.codRiesgoBiblioteca,
+      riesgopendienteretipificacion: retip.riesgoPendienteRetipificacion,
+      fechariesgopararetipificar: parsearFechaLocal(retip.fechaRiesgoParaRetipificar),
+      fechariesgoretipificado: parsearFechaLocal(retip.fechaRiesgoRetipificado),
+      origen: body.origen,
+      hayerrorenriesgo: "No",
+      idriesgoprincipal: body.idRiesgoPrincipal ?? null,
+    })
+    .where("idriesgo", "=", existente.idriesgo)
+    .execute();
+
+  const fechaMax = await registrarActualizacionEdicionTrx(trx, {
+    proyecto,
+    ediciones,
+    edicionActiva: ultimaEdicion,
+    usuarioRed,
+    ahora,
+    hoyIso,
+  });
+
+  return {
+    estado: 200,
+    datos: {
+      idRiesgo: existente.idriesgo,
+      idEdicion: existente.idedicion,
+      codigoRiesgo: existente.codigoriesgo,
+      codigoUnico: existente.codigounico,
+      impactoGlobal: validacion.impactoGlobal,
+      valoracion: validacion.valoracion,
+      requierePlanContingencia: requierePlanContingencia === "Sí",
+      riesgoPendienteRetipificacion: retip.riesgoPendienteRetipificacion === "Sí",
+      fechaMaxProximaPublicacion: fechaMax,
+    },
+  };
+}
+
 export function registrarRutasRiesgosEscritura(app: FastifyInstance, db?: Kysely<Database>): void {
   app.get("/api/gestiones/:id/riesgos/opciones", async (request, reply) => {
     if (!request.identidad) throw new Error("Falta la identidad");
@@ -695,5 +932,26 @@ export function registrarRutasRiesgosEscritura(app: FastifyInstance, db?: Kysely
     );
     if (res.estado !== 201) return reply.code(res.estado).send({ error: res.error });
     return reply.code(201).send(res.datos);
+  });
+
+  app.put("/api/gestiones/:id/riesgos/:riesgoId", async (request, reply) => {
+    const identidad = obtenerIdentidadEscritura(request, reply);
+    if (!identidad) return;
+    const params = paramsRiesgoSchema.safeParse(request.params);
+    if (!params.success) {
+      return reply
+        .code(400)
+        .send({ error: "El identificador de proyecto o de riesgo no es válido." });
+    }
+    if (!db) return reply.code(503).send({ error: SIN_BASE });
+    const body = actualizarRiesgoBodySchema.safeParse(request.body);
+    if (!body.success) {
+      return reply.code(400).send({ error: primerErrorZod(body.error) });
+    }
+    const res = await conProyectoBloqueado(db, params.data.id, (trx) =>
+      actualizarRiesgoDb(trx, identidad, params.data.id, params.data.riesgoId, body.data),
+    );
+    if (res.estado !== 200) return reply.code(res.estado).send({ error: res.error });
+    return res.datos;
   });
 }
