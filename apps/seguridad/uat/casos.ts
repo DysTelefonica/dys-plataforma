@@ -242,9 +242,10 @@ export const CASOS: readonly CasoUat[] = [
   },
   {
     id: "ES04",
-    titulo: "Baja segura: bloqueo 409 con dependencias y eliminación limpia sin dependencias",
+    titulo:
+      "Baja de un registro con sus adjuntos y relaciones de una vez, tras confirmar los recuentos",
     criterio:
-      "Impide eliminar registros con adjuntos o relaciones mostrando recuentos exactos (409) y elimina definitivamente registros sin dependencias (204) redirigiendo al buscador con aviso.",
+      "Muestra cuántos adjuntos y relaciones se eliminarán con el registro; si han cambiado, no elimina nada (409) y muestra los nuevos; al confirmarlos lo elimina todo (204) y el registro relacionado sigue existiendo sin la relación.",
   },
   {
     id: "ES05",
@@ -265,6 +266,18 @@ export const CASOS: readonly CasoUat[] = [
       "Un registro con una entidad jurídica vacía, hora en las fechas, espacios y saltos de línea muestra marcada la entidad vacía; guardar sin cambios lo dice y no escribe; al cambiar solo el asunto, el resto queda igual en la base.",
   },
   {
+    id: "ES08",
+    titulo: "Valores ya usados como sugerencia en la ficha y en la búsqueda avanzada",
+    criterio:
+      "El alta y el filtro por tipo sugieren los valores ya usados de las columnas de texto con desplegable, admiten uno nuevo y, tras guardarlo, también lo sugieren; el filtro sigue buscando por una parte del valor.",
+  },
+  {
+    id: "ES09",
+    titulo: "Pregunta antes de salir de un formulario con cambios sin guardar",
+    criterio:
+      "Con cambios en edición, copia o alta, Cancelar y cambiar de página preguntan, y recargar lo pregunta el navegador; «Seguir editando» conserva lo escrito, «Salir sin guardar» no guarda y «Guardar» valida, guarda y sigue a la página pedida; sin cambios o tras guardar no se pregunta.",
+  },
+  {
     id: "ES12",
     titulo: "Sin usuario de red no se guarda, y se dice por qué",
     criterio:
@@ -278,9 +291,9 @@ export const CASOS: readonly CasoUat[] = [
   },
   {
     id: "FA02",
-    titulo: "Quitar adjunto desde el panel izquierdo y desbloquear la baja segura",
+    titulo: "Quitar un adjunto desde el panel izquierdo",
     criterio:
-      "Con un adjunto la baja del registro queda bloqueada (409); al quitar el adjunto desde el panel izquierdo (204) desaparece y el registro puede eliminarse limpiamente (204).",
+      "Al quitar el adjunto desde el panel izquierdo (204) desaparece de la ficha y el registro se elimina después sin adjuntos ni relaciones (204).",
   },
   {
     id: "FA03",

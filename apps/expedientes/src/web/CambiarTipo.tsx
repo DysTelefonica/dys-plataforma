@@ -12,6 +12,8 @@ import { ApiError, cambiarTipo, fetchPadres } from "./api";
 import { etiquetaDe } from "./BusquedaSeleccion";
 import {
   admitePadre,
+  codigoPadre,
+  fechasPadre,
   leerPadre,
   opcionesDe,
   padreElegible,
@@ -205,16 +207,18 @@ export function CambiarTipo({ nodo, conocidos, actuando, onCerrar, onHecho }: Pr
                         >
                           <span className="num">{c.id}</span>
                           <span>{NOMBRE_TIPO[c.tipo]}</span>
-                          <span className="num">{c.codigo}</span>
-                          <span className="bq-tx">{c.titulo}</span>
+                          <span className="num">{codigoPadre(c)}</span>
+                          <span className="ct-titulo">{c.titulo}</span>
+                          <span className="ct-fechas num">
+                            {fechasPadre(c).map((f) => (
+                              <span key={f}>{f}</span>
+                            ))}
+                          </span>
                         </button>
                       </li>
                     ))}
                   </ul>
                 ))}
-              {candidatos?.truncada && (
-                <p className="hint">Hay más resultados: afine la palabra clave.</p>
-              )}
             </section>
           )}
           {error && (

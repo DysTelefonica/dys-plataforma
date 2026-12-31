@@ -125,6 +125,18 @@ a.btn {
   color: var(--amb);
   overflow-wrap: anywhere;
 }
+/* Azul: ni el amarillo ni el rojo de la franja de «Ver como», debajo de la que se queda. */
+.aviso-pruebas {
+  position: sticky;
+  top: var(--bh, 0px);
+  /* Por debajo de los menús de la cabecera, que se abren encima. */
+  z-index: 40;
+  padding: 4px 18px;
+  border-bottom: 1px solid var(--blu-b);
+  background: var(--blu-t);
+  color: var(--blu);
+  text-align: center;
+}
 .top a {
   color: inherit;
   text-decoration: none;
@@ -1046,6 +1058,10 @@ a.tarjeta:hover {
 }
 html:has(.barra) {
   scroll-padding: calc(var(--bh) + 12px) 0 90px;
+}
+/* Tampoco el aviso de entorno de pruebas tapa lo que se enfoca. */
+html:has(.aviso-pruebas) {
+  scroll-padding-top: calc(var(--bh) + 46px);
 }
 @media (max-width: 760px) {
   .columnas {

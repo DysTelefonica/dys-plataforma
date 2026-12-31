@@ -452,7 +452,23 @@ test(titulo("AE09"), async ({ page: p, servidorConBase: { anexos }, abrirConBase
   await captura(p, "AE09", "-a-accion-y-tarea");
   await boton(p, "Editar la acción 1").click();
   await campo(p, "Acción correctiva").fill("Corregir el registro a mano");
+  await campo(p, "Responsable").selectOption("Otra persona: escribir su nombre");
+  const escrito = campo(p, "Nombre del responsable");
+  await expect(escrito).toBeFocused();
+  await escrito.fill("x".repeat(256));
+  await boton(p, "Grabar").click();
+  await expect(escrito).toHaveAccessibleDescription("No puede pasar de 255 caracteres");
+  await expect(escrito).toBeFocused();
+  await captura(p, "AE09", "-d-escrito");
+  await p.setViewportSize({ width: 390, height: 800 });
+  await sinDesplazamiento(p, 390);
+  await p.emulateMedia({ colorScheme: "dark" });
+  await captura(p, "AE09", "-e-escrito-390-oscuro");
+  await p.emulateMedia({ colorScheme: "light" });
+  await p.setViewportSize({ width: 1366, height: 768 });
+  await escrito.fill("Empresa de prueba");
   await grabar(p);
+  await expect(panel(p).getByRole("article")).toContainText("Empresa de prueba");
   await expect(panel(p)).toContainText("Corregir el registro a mano");
 
   await boton(p, "Editar la tarea 1.1").click();

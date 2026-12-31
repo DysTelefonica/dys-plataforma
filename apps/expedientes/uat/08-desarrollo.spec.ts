@@ -245,11 +245,13 @@ test(titulo("D06"), async ({ page }) => {
   await registrar(page);
   await registrado(page);
   await foto(page, "D06", "registrado");
-  reg.nota("Paso 2: objeto a NULL; saltos y tabulador conservados, espacios finales recortados");
+  reg.nota(
+    "Paso 2: objeto a NULL; saltos como CR+LF y tabulador conservado, espacios finales recortados",
+  );
   expect(
     psql(
       reg,
-      "SELECT objetocontrato IS NULL AS objeto_nulo, observaciones = E'Línea 1\\nLínea 2\\n\\tcon tabulador' AS saltos_y_tab_ok FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 108;",
+      "SELECT objetocontrato IS NULL AS objeto_nulo, observaciones = E'Línea 1\\r\\nLínea 2\\r\\n\\tcon tabulador' AS saltos_y_tab_ok FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 108;",
     ).filas,
   ).toEqual([["t", "t"]]);
   reg.nota("Paso 3: hito sin fin de garantía ni importe");

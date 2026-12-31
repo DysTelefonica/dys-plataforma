@@ -10,6 +10,7 @@ import {
   edicionAccionSchema,
   MENSAJES_ACCION,
   type RechazoAccion,
+  responsableEscrito,
   type ValoresAccion,
 } from "../shared/acciones-proyecto.js";
 import type { PersonaElegible } from "../shared/alta-proyecto.js";
@@ -60,14 +61,20 @@ export const noValida = (campos: Record<string, string>): Respuesta => ({
   cuerpo: { error: DATOS_NO_VALIDOS, campos },
 });
 
-/** El responsable pedido, entre los que se ofrecen. Uno antiguo que ya no se ofrece vale si no se cambia. */
+/**
+ * El responsable pedido, entre los que se ofrecen o, si es `libre`, escrito a mano; `mensaje`, por qué no vale. Uno
+ * antiguo que ya no se ofrece vale si no se cambia.
+ */
 export function elegirResponsable(
   responsables: PersonaElegible[],
   pedido: unknown,
   cambia: boolean,
-): { elegido?: PersonaElegible | undefined; rechazado: boolean } {
+  libre: boolean,
+): { elegido?: PersonaElegible | undefined; mensaje?: string | undefined } {
   const elegido = responsables.find(({ valor }) => valor.trim() === pedido);
-  return { elegido, rechazado: pedido !== "" && !elegido && cambia };
+  if (pedido === "" || elegido || !cambia) return { elegido };
+  if (!libre) return { mensaje: MENSAJES_ACCION.responsable };
+  return { mensaje: responsableEscrito.safeParse(pedido).error?.issues[0]?.message };
 }
 
 /** Una acción como la necesita su histórico; `undefined` si no existe. */
@@ -126,7 +133,7 @@ export async function leerLoDeSusTareas(
 /** Los valores que se guardan, o todo lo que falta o no vale. Sin `guardada`, es un alta. */
 async function comprobar(
   trx: Transaction<Database>,
-  { origen: { acciones, clave } }: ClaseNc,
+  { origen: { acciones, clave }, responsableLibre }: ClaseNc,
   nc: number,
   peticion: Record<string, unknown>,
   ofrecidos: PersonaElegible[],
@@ -142,12 +149,17 @@ async function comprobar(
     campos[campo] = MENSAJES_ACCION[campo];
   }
   const pedido = leido(peticion, "responsable");
-  // El que se propone vale aunque no se ofrezca: el de una NC de auditoría se puede escribir a mano.
+  // El que se propone vale siempre, tal como esté guardado en la NC de auditoría.
   const responsables = propuesto
     ? [...ofrecidos, { id: 0, valor: propuesto, nombre: propuesto }]
     : ofrecidos;
-  const { elegido, rechazado } = elegirResponsable(responsables, pedido, cambia("responsable"));
-  if (rechazado) campos.responsable = MENSAJES_ACCION.responsable;
+  const { elegido, mensaje } = elegirResponsable(
+    responsables,
+    pedido,
+    cambia("responsable"),
+    responsableLibre,
+  );
+  if (mensaje) campos.responsable = mensaje;
   // Una antigua que ya estaba sin responsable se puede cambiar en lo demás.
   if (propuesto !== undefined && pedido === "" && cambia("responsable")) {
     campos.responsable = SIN_RESPONSABLE;

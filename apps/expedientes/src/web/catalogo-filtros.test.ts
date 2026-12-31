@@ -100,6 +100,21 @@ describe("progreso", () => {
     expect(progreso(FUNCIONES, { "EXP-999": r("queda") }).respondidas).toBe(0);
   });
 
+  it("cuenta las retiradas y no las añadidas después del cierre, tampoco por área", () => {
+    const funciones = [
+      f("EXP-083", "a1", "Retirada", { marca: "retirada" }),
+      f("EXP-084", "a1", "Vigente"),
+      f("EXP-186", "a1", "Nueva", { marca: "posterior" }),
+    ];
+    const respuestas = { "EXP-083": r("queda"), "EXP-186": r("queda") };
+    expect(progreso(funciones, respuestas)).toEqual({ respondidas: 1, total: 2, porcentaje: 50 });
+    expect(progresoPorArea(funciones, respuestas)).toEqual({ a1: { respondidas: 1, total: 2 } });
+    expect(ids(filtrarFunciones(funciones, {}, { ...TODAS, estado: "pend" }))).toEqual([
+      "EXP-083",
+      "EXP-084",
+    ]);
+  });
+
   it("lo desglosa por área", () => {
     expect(progresoPorArea(FUNCIONES, RESPUESTAS)).toEqual({
       a1: { respondidas: 2, total: 2 },
