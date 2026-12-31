@@ -24,8 +24,8 @@ const CREADO_POR = {
 const MARCA_BASE_COMUN = "condor.base_comun";
 
 /**
- * Raised when the application refuses to build the replica in a database. Its message is fixed and
- * contains no data: it is the only error text surfaced by `migrate.ts`.
+ * Raised when the application refuses to build or seed the replica in a database. Its message is fixed and
+ * contains no data: it is the only error text surfaced by `migrate.ts` and `seed.ts`.
  */
 export class MigracionRechazada extends Error {}
 
@@ -61,15 +61,19 @@ async function replicaAplicada(db: Kysely<unknown>): Promise<string[]> {
   return aplicadas.rows.map((r) => r.name);
 }
 
-/** Fail-closed, read-only check: rejects shared databases or schemas with pre-existing foreign tables. */
-async function exigirBaseDesechable(db: Kysely<unknown>): Promise<void> {
+async function rechazarBaseComun(db: Kysely<unknown>): Promise<void> {
   const marca = await sql<{ valor: string | null }>`
     SELECT current_setting(${MARCA_BASE_COMUN}, true) AS valor`.execute(db);
   if ((marca.rows[0]?.valor || "off") !== "off") {
     throw new MigracionRechazada(
-      `La base lleva la marca de base común (${MARCA_BASE_COMUN}): la réplica solo sirve para bases desechables y no se ejecuta aquí.`,
+      `La base lleva la marca de base común (${MARCA_BASE_COMUN}): la réplica y la semilla solo sirven para bases desechables y no se ejecutan aquí.`,
     );
   }
+}
+
+/** Fail-closed, read-only check: rejects shared databases or schemas with pre-existing foreign tables. */
+async function exigirBaseDesechable(db: Kysely<unknown>): Promise<void> {
+  await rechazarBaseComun(db);
   const aplicadas = await replicaAplicada(db);
   const { rows } = await sql<{ esquema: string }>`
     SELECT DISTINCT s.nspname AS esquema FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace
@@ -81,6 +85,17 @@ async function exigirBaseDesechable(db: Kysely<unknown>): Promise<void> {
         `El esquema ${esquema} ya contiene tablas que la réplica no ha creado: solo construye bases desechables y no se ejecuta aquí.`,
       );
     }
+  }
+}
+
+/** Guard for seeding: the database is not shared and the replica created every legacy schema. */
+export async function exigirReplica(db: Kysely<unknown>): Promise<void> {
+  await rechazarBaseComun(db);
+  const aplicadas = await replicaAplicada(db);
+  if (!Object.values(CREADO_POR).every((migracion) => aplicadas.includes(migracion))) {
+    throw new MigracionRechazada(
+      "En esta base no consta que la réplica haya creado las tablas legacy: la semilla solo sirve para bases desechables y no se ejecuta aquí.",
+    );
   }
 }
 

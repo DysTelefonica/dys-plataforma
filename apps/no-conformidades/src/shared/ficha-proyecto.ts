@@ -106,8 +106,9 @@ export const comunesFicha = {
 
 /**
  * `GET /api/nc-proyecto/:id`: la ficha entera. En una vinculada, el Access enseña una parte de la original: causa,
- * tipo, entidad responsable, vehículo, si requiere control, fecha de cierre, `eficacia`, `notas`, `documentos` y
- * `replanificaciones`. Lo demás es suyo.
+ * tipo, entidad responsable, vehículo, si requiere control y por qué no, fechas de cierre, `porCompletar`, `acciones`,
+ * `eficacia`, `notas`, `documentos` y `replanificaciones`. Lo demás es suyo, también `estado`: el que se ve es el de
+ * `original`, salvo que esté borrada.
  */
 export const fichaNcSchema = z.object({
   id,
