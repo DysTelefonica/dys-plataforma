@@ -95,6 +95,9 @@ a {
   .top .brand {
     flex: none;
   }
+  .top nav {
+    margin-left: 8px;
+  }
   .enlace-largo {
     position: absolute;
     width: 1px;
