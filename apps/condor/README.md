@@ -10,7 +10,11 @@ Con `DATABASE_URL`, el servidor acepta «Ver como» y «Actuar como» y anota en
 
 `GET /api/solicitudes` admite `q`, `soloPendientes`, `soloMias`, `pagina`, `porPagina` y los filtros avanzados: `tipo`, `estado` (uno o varios números: `3,8`), `responsableTecnico`, `responsableCalidad` y `suministrador` (números). Para no filtrar, omita el parámetro. Como en el Access, `soloPendientes` anula `estado`, y `soloMias`, siempre activo para el Técnico, anula los dos de responsable. Cualquier otro parámetro o valor responde 400. El Técnico solo recibe las suyas. Necesita `DATABASE_URL`: sin ella responde 503. El rol de la base necesita los permisos de `config/permisos-rol.sql`.
 
-`GET /api/solicitudes/opciones` da a Administración y Calidad las opciones de los filtros, con número y nombre: `tipos`, `estados`, `responsablesTecnicos` y `suministradores`. Al Técnico le responde 403: en el Access no tiene filtros avanzados. Falta la lista de responsables de calidad, porque la réplica no tiene `lanzadera_legacy.tbusuariosaplicacionespermisos`.
+`GET /api/solicitudes/opciones` da a Administración y Calidad las opciones de los filtros, con número y nombre: `tipos`, `estados`, `responsablesTecnicos`, `responsablesCalidad` y `suministradores`. Al Técnico le responde 403: en el Access no tiene filtros avanzados.
+
+`GET /api/solicitudes/:id` da el resumen de una solicitud, en solo lectura. Como en el Access, cualquier perfil abre cualquiera, también el Técnico. Las fechas van sin zona horaria, como están guardadas. Si el número no es válido responde 400; si la solicitud no existe, 404; y sin `DATABASE_URL`, 503.
+
+`GET /api/solicitudes/:id/historial` da los tiempos y el historial de una solicitud, con el mismo acceso y los mismos errores. Las duraciones van en minutos, contados como en el Access. `tiempoCiclo.enCurso` indica si sigue abierta: entonces cuenta hasta la hora de Madrid, sea cual sea la zona del servidor. `estados` trae todos los del catálogo; `detalle` solo lo llevan los anteriores al actual.
 
 ## Desarrollo y pruebas
 

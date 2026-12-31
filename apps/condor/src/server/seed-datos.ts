@@ -51,12 +51,34 @@ const TRANSICIONES: readonly Fila[] = [1, 2, 3, 4, 5, 6, 7, 8].flatMap((origen):
   },
 ]);
 
-const USUARIOS: readonly Fila[] = [1, 2, 3, 4].map((n) => ({
+/** The last one is no longer active. */
+const USUARIOS: readonly Fila[] = [1, 2, 3, 4, 5].map((n) => ({
   id: 900000 + n,
   correousuario: `prueba0${n}@example.invalid`,
   nombre: `Persona Prueba0${n}`,
   usuariored: `PRUEBA0${n}`,
+  fechabaja: n === 5 ? "2026-01-31" : null,
 }));
+
+/** Condor is application 23. Calidad there: 2, 4 and the inactive 5; person 3 only has it in another one. */
+const PERMISOS: readonly Fila[] = [
+  {
+    correousuario: "prueba01@example.invalid",
+    idaplicacion: 23,
+    esusuarioadministrador: "Sí",
+    esusuariocalidad: "No",
+  },
+  { correousuario: "prueba02@example.invalid", idaplicacion: 23, esusuariocalidad: "Sí" },
+  {
+    correousuario: "prueba03@example.invalid",
+    idaplicacion: 23,
+    esusuariotecnico: "Sí",
+    esusuariocalidad: "No",
+  },
+  { correousuario: "prueba03@example.invalid", idaplicacion: 19, esusuariocalidad: "Sí" },
+  { correousuario: "prueba04@example.invalid", idaplicacion: 23, esusuariocalidad: "Sí" },
+  { correousuario: "prueba05@example.invalid", idaplicacion: 23, esusuariocalidad: "Sí" },
+];
 
 const EXPEDIENTES: readonly Fila[] = [
   {
@@ -194,6 +216,7 @@ const TABLAS: readonly TablaSemilla[] = [
   { tabla: "condor_legacy.tbestados", filas: ESTADOS },
   { tabla: "condor_legacy.tbtransiciones", filas: TRANSICIONES },
   { tabla: "lanzadera_legacy.tbusuariosaplicaciones", filas: USUARIOS, identidad: "id" },
+  { tabla: "lanzadera_legacy.tbusuariosaplicacionespermisos", filas: PERMISOS },
   { tabla: "expedientes_legacy.tbexpedientes", filas: EXPEDIENTES, identidad: "idexpediente" },
   { tabla: "expedientes_legacy.tbsuministradores", filas: SUMINISTRADORES },
   {

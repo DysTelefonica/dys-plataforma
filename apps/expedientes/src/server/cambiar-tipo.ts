@@ -12,6 +12,7 @@ import {
   type TipoCambio,
   type TipoOrigen,
 } from "../shared/cambiar-tipo.js";
+import { tipoInformeCalculado } from "../shared/expediente-dominio.js";
 import { idExpedienteSchema } from "../shared/ficha.js";
 import { esTramitador } from "../shared/perfil.js";
 import { contiene } from "./busqueda.js";
@@ -30,7 +31,8 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  *  - ExpedienteOperaciones.cls:1994-2083 (RegistrarCambioTipo): UPDATE de IDExpedientePadre, EsAM,
  *    EsLote, EsBasado, EsExpediente y TIpo (= TipoCalculadoTexto, FUNCIONES UTILES.bas:4836 y
  *    Entorno.cls:367-377) y RegistrarUltimoCambio, que corre tras confirmar. Ordinal, Nemotécnico
- *    y Título no se tocan.
+ *    y Título no se tocan. El legacy tampoco actualiza TipoInforme, que queda con el del tipo anterior hasta
+ *    que se registra la ficha: defecto; aquí se escribe el que corresponde.
  *
  * Tras confirmar avisa a E2E como el legacy (ExpedienteOperaciones.cls:2065-2074): NotificarCambioE2EPorFamilia
  * con el expediente (su familia nueva) y su padre anterior si cambió (la familia que deja), una vez por
@@ -234,7 +236,8 @@ export function registrarCambiarTipo(
     await sql`UPDATE expedientes_legacy.tbexpedientes
       SET idexpedientepadre = ${nuevo.idpadre}, esam = ${nuevo.banderas.esam},
           eslote = ${nuevo.banderas.eslote}, esbasado = ${nuevo.banderas.esbasado},
-          esexpediente = ${nuevo.banderas.esexpediente}, tipo = ${nuevo.tipo}
+          esexpediente = ${nuevo.banderas.esexpediente}, tipo = ${nuevo.tipo},
+          tipoinforme = ${tipoInformeCalculado(nuevo.banderas)}
       WHERE idexpediente = ${id}`.execute(trx);
     return {
       resultado: { id, tipo: nuevo.nodo, idpadre: nuevo.idpadre },

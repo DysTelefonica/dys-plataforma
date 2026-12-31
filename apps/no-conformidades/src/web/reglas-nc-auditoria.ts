@@ -102,8 +102,8 @@ export function avisoCierre(antes: string, ahora: string, acciones: number): str
   if (ahora !== "No" || antes === "No") return undefined;
   const suyas =
     acciones === 1
-      ? " La acción que ya tiene se conserva."
-      : ` Las ${acciones} acciones que ya tiene se conservan.`;
+      ? " La acción que ya tiene se conserva, pero no se podrá cambiar."
+      : ` Las ${acciones} acciones que ya tiene se conservan, pero no se podrán cambiar.`;
   return `Al grabar quedará cerrada en su fecha de apertura.${acciones > 0 ? suyas : ""}`;
 }
 

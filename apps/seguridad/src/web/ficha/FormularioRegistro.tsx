@@ -1,5 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  type RefObject,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { type Location, useBlocker, useHref } from "react-router";
 import type {
   CuerpoEdicionRegistro,
@@ -41,6 +49,8 @@ type PropsComunes = {
   errorServidor?: unknown;
   /** Leaves the form, once there is nothing to lose. */
   onCancelar: () => void;
+  /** To ask to leave from outside the form, as its Cancelar button does. */
+  salirRef?: RefObject<(() => void) | null>;
   variante?: "en-sitio" | "modal";
 };
 
@@ -127,6 +137,7 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
     guardando,
     errorServidor,
     onCancelar,
+    salirRef,
     variante = "en-sitio",
   } = props;
   // As it was on opening: if it is read again meanwhile, what others change is not taken for a change made here.
@@ -259,9 +270,12 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
   };
   const salir = () => {
     if (guardando) return;
-    if (hayCambios) setPreguntando(true);
+    // Escape reaches the form, not the question, when the focus is on neither.
+    if (preguntando || retenida) seguirEditando();
+    else if (hayCambios) setPreguntando(true);
     else onCancelar();
   };
+  useImperativeHandle(salirRef, () => salir);
 
   // `guardando` arrives on the next paint: until then, a second click would save again.
   const enviado = useRef(false);

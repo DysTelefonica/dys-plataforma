@@ -127,7 +127,7 @@ export function PaginaFicha({ me }: { me: Me }) {
     );
   }
 
-  if (fichaQuery.error) {
+  if (!fichaQuery.data) {
     return (
       <div className="ficha-pagina">
         <nav className="ficha-migas" aria-label="Ruta de navegación">
@@ -169,6 +169,20 @@ export function PaginaFicha({ me }: { me: Me }) {
         <span aria-hidden="true">›</span>
         <span aria-current="page">Registro #{ficha.id}</span>
       </nav>
+
+      {/* It could not be read again: what is being done with it is not taken away. */}
+      {fichaQuery.error && (
+        <div className="note red" role="alert">
+          <p>{mensajeError(fichaQuery.error)} Los datos que ve pueden no estar al día.</p>
+          <button
+            type="button"
+            className="btn btn-compacto"
+            onClick={() => void fichaQuery.refetch()}
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
 
       {aviso && (
         <div className="note grn aviso-estado" role="status">

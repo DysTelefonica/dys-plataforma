@@ -275,7 +275,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "ES09",
     titulo: "Pregunta antes de salir de un formulario con cambios sin guardar",
     criterio:
-      "Con cambios en edición, copia o alta, Cancelar y cambiar de página preguntan, y recargar lo pregunta el navegador; «Seguir editando» conserva lo escrito, «Salir sin guardar» no guarda y «Guardar» valida, guarda y sigue a la página pedida; sin cambios o tras guardar no se pregunta.",
+      "Con cambios en edición, copia o alta, Cancelar, Escape, clic fuera, la X y cambiar de página preguntan, y recargar lo pregunta el navegador; «Seguir editando» conserva lo escrito, «Salir sin guardar» no guarda y «Guardar» valida, guarda y sigue a la página pedida; sin cambios o tras guardar no se pregunta.",
   },
   {
     id: "ES12",

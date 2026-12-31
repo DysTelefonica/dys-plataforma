@@ -44,7 +44,7 @@
         "solo-mis-solicitudes": { "legacy": "src/classes/SolicitudServicio.cls:117 @ 26be0a2", "pruebas": ["servidor"] },
         "tecnico-solo-ve-las-suyas": { "legacy": "src/forms/frmBuscarSolicitudes.cls:42 @ 26be0a2", "pruebas": ["servidor"] },
         "filtro-responsable-tecnico": { "legacy": "src/classes/SolicitudServicio.cls:133 @ 26be0a2", "pruebas": ["servidor"] },
-        "filtro-responsable-calidad": { "legacy": "src/classes/SolicitudServicio.cls:138 @ 26be0a2", "pendiente": 445 },
+        "filtro-responsable-calidad": { "legacy": "src/classes/SolicitudServicio.cls:138 @ 26be0a2", "pruebas": ["servidor"] },
         "filtro-suministrador": { "legacy": "src/classes/SolicitudServicio.cls:143 @ 26be0a2", "pruebas": ["servidor"] },
         "filtro-tipo": { "legacy": "src/classes/SolicitudServicio.cls:148 @ 26be0a2", "pruebas": ["servidor"] },
         "filtro-estado": { "legacy": "src/classes/SolicitudServicio.cls:113 @ 26be0a2", "pruebas": ["servidor"] },
@@ -59,15 +59,18 @@
     "CON-009": {
       "comportamientos": {
         "resumen": { "legacy": "src/classes/WorkflowServicio.cls:3099 @ 26be0a2", "pendiente": 445 },
-        "no-conformidad-asociada": { "legacy": "src/classes/WorkflowServicio.cls:3141 @ 26be0a2", "pendiente": 445 },
-        "contratistas-y-subsuministradores": { "legacy": "src/classes/ExpedienteServicio.cls:161 @ 26be0a2", "pendiente": 445 },
-        "decision-de-calidad": { "legacy": "src/classes/WorkflowServicio.cls:3125 @ 26be0a2", "pendiente": 445 },
-        "creada-por": { "legacy": "src/classes/WorkflowServicio.cls:3150 @ 26be0a2", "pendiente": 445 },
-        "tiempo-de-ciclo": { "legacy": "src/classes/SolicitudServicio.cls:338 @ 26be0a2", "pendiente": 445 },
-        "tiempo-por-estado": { "legacy": "src/classes/WorkflowServicio.cls:3282 @ 26be0a2", "pendiente": 445 },
-        "historial-de-estados": { "legacy": "src/classes/WorkflowServicio.cls:462 @ 26be0a2", "pendiente": 445 },
+        "no-conformidad-asociada": { "legacy": "src/classes/WorkflowServicio.cls:3141 @ 26be0a2", "pruebas": ["servidor"] },
+        "contratistas-y-subsuministradores": { "legacy": "src/classes/ExpedienteServicio.cls:161 @ 26be0a2", "pruebas": ["servidor"] },
+        "decision-de-calidad": { "legacy": "src/classes/WorkflowServicio.cls:3125 @ 26be0a2", "pruebas": ["servidor"] },
+        "creada-por": { "legacy": "src/classes/WorkflowServicio.cls:3150 @ 26be0a2", "pruebas": ["servidor"] },
+        "tiempo-de-ciclo": { "legacy": "src/classes/SolicitudServicio.cls:338 @ 26be0a2", "pruebas": ["servidor"] },
+        "tiempo-por-estado": { "legacy": "src/classes/WorkflowServicio.cls:3282 @ 26be0a2", "pruebas": ["servidor"] },
+        "historial-de-estados": { "legacy": "src/classes/WorkflowServicio.cls:462 @ 26be0a2", "pruebas": ["servidor"] },
         "rechazos-de-calidad": { "legacy": "src/classes/WorkflowServicio.cls:688 @ 26be0a2", "pendiente": 445 },
         "hitos-del-rac": { "legacy": "src/classes/WorkflowServicio.cls:731 @ 26be0a2", "pendiente": 445 },
+        "motivo-del-rechazo-de-calidad": { "legacy": "src/forms/frmGestionSolicitud.cls:563 @ 26be0a2", "pendiente": 445 },
+        "cambios-tras-el-rechazo": { "legacy": "src/forms/frmGestionSolicitud.cls:598 @ 26be0a2", "pendiente": 445 },
+        "historial-del-rac": { "legacy": "src/forms/frmGestionSolicitud.cls:605 @ 26be0a2", "pendiente": 445 },
         "descripcion-segun-perfil-y-cambios": { "legacy": "src/classes/WorkflowServicio.cls:169 @ 26be0a2", "pendiente": 445 },
         "aviso-de-rechazada": { "legacy": "src/modules/CancelacionFormHelper.bas:65 @ 26be0a2", "pendiente": 445 },
         "peticion-vinculada": { "legacy": "src/forms/frmGestionSolicitud.cls:1760 @ 26be0a2", "pendiente": 445 },
@@ -78,6 +81,7 @@
     },
     "CON-010": {
       "comportamientos": {
+        "editar-motivo-del-rechazo": { "legacy": "src/forms/frmGestionSolicitud.cls:1456 @ 26be0a2", "pendiente": 447 },
         "por-desglosar": { "legacy": "src/forms/frmGestionSolicitud.cls:507 @ 26be0a2", "pendiente": 447 }
       }
     },
