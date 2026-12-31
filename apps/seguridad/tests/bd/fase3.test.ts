@@ -406,12 +406,25 @@ describe("Phase-3 relations and attachments write API over PostgreSQL", () => {
       ],
       ficheros: (await readdir(dirAnexos)).sort(),
     });
-    const conAlmacen = async (almacen?: PuertoAlmacenAnexos) =>
+    const conAlmacen = async (almacen?: PuertoAlmacenAnexos, registro = logger) =>
       buildApp(loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }), {
-        logger,
+        logger: registro,
         db: createDb<Database>(bd.url, logger),
         ...(almacen ? { almacen } : {}),
       });
+    const registroConCaptura = () => {
+      const lineas: string[] = [];
+      const destino = { write: (linea: string) => void lineas.push(linea) };
+      return {
+        lineas,
+        registro: createLogger({
+          serviceName: "prueba",
+          environment: "test",
+          stdout: destino,
+          stderr: destino,
+        }),
+      };
+    };
 
     it("deletes everything of that record in one step and nothing of the others", async () => {
       const { propios, relaciones } = await preparar();
@@ -523,6 +536,84 @@ describe("Phase-3 relations and attachments write API over PostgreSQL", () => {
       } finally {
         await sinAlmacen.close();
       }
+    });
+
+    it("answers 204 and logs only identifiers when a file cannot be removed", async () => {
+      const { propios } = await preparar();
+      const { lineas, registro } = registroConCaptura();
+      const [primero, segundo] = propios;
+      const real = adaptadorAnexosFs(dirAnexos);
+      const otra = await conAlmacen(
+        {
+          ...real,
+          borrar: async (clave) => {
+            if (clave === primero?.nombreAlmacen) {
+              throw new ErrorAlmacenAnexos("error-escritura", `cannot remove ${clave}`);
+            }
+            await real.borrar(clave);
+          },
+        },
+        registro,
+      );
+      try {
+        const res = await otra.inject({
+          method: "DELETE",
+          url: `${URL_BORRAR}${CONFIRMADOS}`,
+          headers: await cabeceras(),
+        });
+        expect(res.statusCode, res.body).toBe(204);
+      } finally {
+        await otra.close();
+      }
+      const { adjuntos, ficheros } = await estado();
+      expect(adjuntos.filter((a) => a.idtiporegistro === 11 && a.idregistro === 2)).toEqual([]);
+      expect(ficheros).toContain(primero?.nombreAlmacen);
+      expect(ficheros).not.toContain(segundo?.nombreAlmacen);
+
+      const texto = lineas.join("\n");
+      const huerfanos = lineas.filter((l) => l.includes("seguridad.adjunto.fichero_huerfano"));
+      expect(huerfanos).toHaveLength(1);
+      expect(huerfanos[0]).toContain(`"adjunto_id":${primero?.id}`);
+      const baja = lineas
+        .map((l) => JSON.parse(l))
+        .filter((l) => l.event?.action === "seguridad.registro.delete");
+      expect(baja).toHaveLength(1);
+      expect(baja[0].details).toEqual({ tipo_id: 11, registro_id: 2, adjuntos: 2, relaciones: 2 });
+      for (const a of propios) {
+        expect(texto).not.toContain(a.nombreAlmacen);
+        expect(texto).not.toContain(a.nombreLocal);
+      }
+    });
+
+    it("counts and deletes attachments without a stored file name, without calling the storage for them", async () => {
+      await sql`INSERT INTO seguridad_legacy.tb0adjuntos (idtiporegistro, idregistro, fechaadjunto, nombreadjunto)
+        VALUES (18, 2, '2026-01-01', NULL), (18, 2, '2026-01-01', ''), (18, 2, '2026-01-01', '  ')`.execute(
+        bd.db,
+      );
+      const borrados: string[] = [];
+      const real = adaptadorAnexosFs(dirAnexos);
+      const otra = await conAlmacen({
+        ...real,
+        borrar: async (clave) => void borrados.push(clave),
+      });
+      try {
+        const pedir = async (adjuntos: number) =>
+          otra.inject({
+            method: "DELETE",
+            url: `/api/registros/18/2?adjuntos=${adjuntos}`,
+            headers: await cabeceras(),
+          });
+        const sinContarlos = await pedir(0);
+        expect(sinContarlos.statusCode).toBe(409);
+        expect(sinContarlos.json()).toMatchObject({ adjuntos: 3, relaciones: 0 });
+        const res = await pedir(3);
+        expect(res.statusCode, res.body).toBe(204);
+      } finally {
+        await otra.close();
+      }
+      const { adjuntos } = await estado();
+      expect(adjuntos.filter((x) => x.idtiporegistro === 18 && x.idregistro === 2)).toEqual([]);
+      expect(borrados).toEqual([]);
     });
 
     it("waits for what the legacy application is still saving, and gives up without deleting", async () => {
