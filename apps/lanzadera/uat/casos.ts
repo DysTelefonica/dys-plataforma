@@ -162,7 +162,7 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-27",
     titulo: "Altas rechazadas",
     criterio:
-      "DADA una administradora global, CUANDO registra a una persona con un correo ya registrado (también con otras mayúsculas) o no válido, sin nombre, o sin matrícula ni usuario de red si no está ya en la Lanzadera de Access, ENTONCES el servidor lo rechaza con su mensaje y no se crea a nadie; y una persona que no es administradora no puede registrar a nadie.",
+      "DADA una administradora global, CUANDO registra a una persona con un correo ya registrado (también con otras mayúsculas) o no válido, sin nombre, o, si no está ya en la Lanzadera de Access, con un correo que no es corporativo o sin matrícula ni usuario de red, ENTONCES el servidor lo rechaza con su mensaje y no se crea a nadie; y una persona que no es administradora no puede registrar a nadie.",
   },
   {
     id: "UAT-28",
@@ -318,7 +318,7 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-53",
     titulo: "Un dato repetido en el alta no guarda nada",
     criterio:
-      "DADA una administradora global que registra a una persona con permisos y un usuario de red que ya tiene otra, CUANDO pulsa «Registrar», ENTONCES el error sale junto a ese campo sin decir de quién es, el foco va a él, lo escrito se conserva, no se crea ni cuenta, ni fila, ni permisos, ni enlace, y al corregirlo se registra; la ayuda de «Modificar» explica cómo cambiar el correo de una persona.",
+      "DADA una administradora global que registra a una persona con permisos y un usuario de red o un nombre que ya tiene otra, CUANDO pulsa «Registrar», ENTONCES el error sale junto a ese campo sin decir de quién es, el foco va a él, lo escrito se conserva, no se crea ni cuenta, ni fila, ni permisos, ni enlace, y al corregirlo se registra; la ayuda de «Modificar» explica cómo cambiar el correo de una persona.",
   },
   {
     id: "UAT-54",

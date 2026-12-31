@@ -16,6 +16,7 @@ import {
   limpiarSuplantaciones,
   login,
   MARTA,
+  nombreNuevo,
   obligatorios,
   ponerPersona,
   sesionDe,
@@ -284,7 +285,7 @@ describe("las fechas se guardan en hora de Madrid", () => {
       method: "POST",
       url: "/api/admin/personas",
       headers: { cookie },
-      payload: { correo, nombre: "Persona Prueba99", ...obligatorios() },
+      payload: { correo, nombre: nombreNuevo(), ...obligatorios() },
     });
     expect(alta.statusCode, alta.body).toBe(201);
     expect(await fechas(correo)).toEqual({ alta: enMadrid, bloqueo: null });

@@ -359,7 +359,7 @@ export async function editarPersona(
   return nuevo;
 }
 
-export function rechazoDeCampos(estado: number, campos: ErroresDatos): Rechazo {
+export function rechazoDeCampos(estado: number, campos: Partial<Record<string, string>>): Rechazo {
   return new Rechazo(estado, Object.values(campos).join(" "), { campos });
 }
 

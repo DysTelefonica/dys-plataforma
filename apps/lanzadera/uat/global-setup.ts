@@ -7,6 +7,8 @@ import { join } from "node:path";
 
 const RAIZ = join(import.meta.dirname, "..");
 const RESULTADOS = join(import.meta.dirname, ".resultados");
+/** Ficticio: el que se exige al correo de las personas nuevas en esta instalación. */
+export const DOMINIO_CORREO = "ejemplo.test";
 const azar = () => randomBytes(8).toString("hex");
 const docker = (...args: string[]) => execFileSync("docker", args, { encoding: "utf8" }).trim();
 
@@ -65,6 +67,7 @@ export default async function preparar(): Promise<() => Promise<void>> {
       DIRECCION_PUBLICA: `http://127.0.0.1:${puerto}`,
       // El aviso de errores inesperados, a una dirección inventada (UAT-89).
       CORREO_ERRORES: "errores@ejemplo.invalid",
+      DOMINIO_CORREO,
       // Dos aplicaciones con web: el botón de aplicaciones enseña las demás en Access.
       APLICACIONES_WEB: "expedientes=/expedientes/,nc=/no-conformidades/",
       MIGRAR_REPLICA: "1",
@@ -101,7 +104,7 @@ export default async function preparar(): Promise<() => Promise<void>> {
     const entrada = await enviar("/api/auth/login", admin);
     cookie = entrada.headers.getSetCookie()[0]?.split(";")[0] ?? "";
     const registrar = async (nombre: string) => {
-      const correo = `p${azar()}@ejemplo.invalid`;
+      const correo = `prueba.${azar()}@${DOMINIO_CORREO}`;
       const { id } = await (
         await enviar("/api/admin/personas", {
           correo,
