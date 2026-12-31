@@ -5,18 +5,26 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { ADMIN1, CONSULTA, crearApp, limpiarEstado, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
-const VERSION = "2026-011";
+const VERSION = "2026-013";
+/** La versión con la que se dieron las respuestas guardadas: poner al día el catálogo no la cambia. */
+const RESPONDIDA = "2026-011";
 const SOLO_LECTURA = { error: "Solo lectura: estás viendo como otra persona" };
 const SOLO_ADMIN = { error: "Solo las personas administradoras pueden hacer esto." };
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const MOTIVO = "Incidencia: no ve el expediente de su responsable";
 const MOTIVO_ACTUAR = "Reproducir el error con su perfil exacto";
 
-/** Las funciones del catálogo 2026-011 que se sacan del cuestionario (S8). */
+/** Las funciones que se sacan del cuestionario (S8). */
 const EXCLUIDAS = [
   ...[1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 15, 30, 31, 32, 38, 39, 40, 41, 43, 46, 48, 62],
   ...[63, 64, 73, 75, 76, 90, 95, 97, 109, 110, 114, 122, 129, 131, 163, 180, 184, 185],
 ].map((n) => `EXP-${String(n).padStart(3, "0")}`);
+
+/** Las que ya no existen en la 2026-013: el alta solo para HPS, los responsables en General y los lugares de ejecución. */
+const RETIRADAS = ["EXP-069", "EXP-070", "EXP-071", "EXP-072", "EXP-083", "EXP-096"];
+
+/** 143 de la 2026-011, menos las 6 retiradas, más las 15 que faltaban (EXP-186 a EXP-200). */
+const TOTAL = 152;
 
 const INICIO = new Date("2026-12-15T10:00:00Z");
 
@@ -106,14 +114,14 @@ const responder = async (
       funcion_id: funcion,
       decision,
       comentario,
-      version: VERSION,
+      version: RESPONDIDA,
       actualizada_en: INICIO,
     })
     .execute();
 const terminar = async (email: string) =>
   bd.db
     .insertInto("expedientes.catalogo_cierres")
-    .values({ usuario_id: await idDe(email), version: VERSION, terminado_en: INICIO })
+    .values({ usuario_id: await idDe(email), version: RESPONDIDA, terminado_en: INICIO })
     .execute();
 const conservar = async (email: string, funcion: string, decision: "queda" | "depreca") =>
   bd.db
@@ -123,7 +131,7 @@ const conservar = async (email: string, funcion: string, decision: "queda" | "de
       funcion_id: funcion,
       decision,
       comentario: "",
-      version: VERSION,
+      version: RESPONDIDA,
       respondida_en: INICIO,
       quitada_en: INICIO,
     })
@@ -147,13 +155,13 @@ const leer = (headers: Cabeceras | undefined, url = "/api/catalogo") =>
   app.inject({ method: "GET", url, ...(headers && { headers }) });
 
 describe("GET /api/catalogo", () => {
-  it("devuelve el cuestionario de la versión 2026-011 con sus 17 áreas y 143 funciones, sin respuestas", async () => {
+  it("devuelve el cuestionario de la versión 2026-013 con sus 17 áreas y 152 funciones, sin respuestas", async () => {
     const res = await leer(await sesionDe(app, TRAMITADORA));
     expect(res.statusCode).toBe(200);
     const cuerpo = res.json();
     expect(cuerpo).toMatchObject({ version: VERSION, respuestas: {}, terminado: false });
     expect(cuerpo.areas).toHaveLength(17);
-    expect(cuerpo.funciones).toHaveLength(143);
+    expect(cuerpo.funciones).toHaveLength(TOTAL);
     expect(cuerpo.areas[0]).toEqual({ id: "a1", nombre: "Avisos del menú principal" });
     expect(cuerpo.funciones[0]).toMatchObject({
       id: "EXP-008",
@@ -166,12 +174,15 @@ describe("GET /api/catalogo", () => {
     expect(cuerpo).not.toHaveProperty("excluidas");
   });
 
-  it("no sirve ninguna de las funciones excluidas por no ser funcionalidad real", async () => {
+  it("no sirve las funciones excluidas ni las retiradas, y no reutiliza sus identificadores", async () => {
     const cuerpo = (await leer(await sesionDe(app, TRAMITADORA))).json();
     const servidas = new Set(cuerpo.funciones.map((f: { id: string }) => f.id));
     expect(EXCLUIDAS).toHaveLength(42);
-    for (const id of EXCLUIDAS) expect(servidas.has(id)).toBe(false);
-    expect(servidas.size + EXCLUIDAS.length).toBe(185);
+    for (const id of [...EXCLUIDAS, ...RETIRADAS]) expect(servidas.has(id)).toBe(false);
+    // Ningún identificador se repite ni se reutiliza: entre las tres listas están todos, del 001 al 200.
+    expect([...servidas, ...EXCLUIDAS, ...RETIRADAS].sort()).toEqual(
+      Array.from({ length: 200 }, (_, i) => `EXP-${String(i + 1).padStart(3, "0")}`),
+    );
   });
 
   it("responde 401 sin sesión", async () => {
@@ -419,11 +430,15 @@ describe("GET /api/catalogo con respuestas", () => {
     expect((await leer(await sesionDe(app, ADMIN1))).json().terminado).toBe(true);
   });
 
-  it("no devuelve las respuestas de funciones que ya no están en el cuestionario", async () => {
+  it("no devuelve las respuestas de funciones que ya no están en el cuestionario, pero las conserva", async () => {
     await responder(TRAMITADORA, "EXP-001", "queda");
     await responder(TRAMITADORA, "EXP-008", "queda");
+    await responder(TRAMITADORA, "EXP-083", "depreca", "Ahora está en Entidades");
+    const antes = await nada();
+    expect(antes.respuestas).toHaveLength(3);
     const { respuestas } = (await leer(await sesionDe(app, TRAMITADORA))).json();
     expect(Object.keys(respuestas)).toEqual(["EXP-008"]);
+    expect(await nada()).toEqual(antes);
   });
 });
 
@@ -453,8 +468,8 @@ describe("GET /api/catalogo/resultados", () => {
     expect(res.statusCode).toBe(200);
     const r = res.json();
     expect(r.version).toBe(VERSION);
-    expect(r.totalFunciones).toBe(143);
-    expect(r.funciones).toHaveLength(143);
+    expect(r.totalFunciones).toBe(TOTAL);
+    expect(r.funciones).toHaveLength(TOTAL);
 
     const f = (id: string) => r.funciones.find((x: { id: string }) => x.id === id);
     expect(f("EXP-008")).toEqual({
@@ -546,7 +561,7 @@ describe("GET /api/catalogo/resultados.xlsx", () => {
         "Se depreca",
         null,
         "No",
-        VERSION,
+        RESPONDIDA,
       ],
       [
         consulta3,
@@ -556,7 +571,7 @@ describe("GET /api/catalogo/resultados.xlsx", () => {
         null,
         "Solo comento",
         "No",
-        VERSION,
+        RESPONDIDA,
       ],
       [
         tramitadora1,
@@ -566,7 +581,7 @@ describe("GET /api/catalogo/resultados.xlsx", () => {
         "Se queda",
         "La uso a diario",
         "Sí",
-        VERSION,
+        RESPONDIDA,
       ],
       [
         tramitadora1,
@@ -576,7 +591,7 @@ describe("GET /api/catalogo/resultados.xlsx", () => {
         "No lo sé",
         "No sé",
         "Sí",
-        VERSION,
+        RESPONDIDA,
       ],
     ]);
   });

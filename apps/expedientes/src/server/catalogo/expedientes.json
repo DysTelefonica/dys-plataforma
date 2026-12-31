@@ -1,8 +1,8 @@
 {
   "app": "expedientes",
   "nombre": "Expedientes",
-  "version": "2026-011",
-  "fecha": "2026-12-11",
+  "version": "2026-013",
+  "fecha": "2026-12-25",
   "areas": [
     {
       "id": "a1",
@@ -84,10 +84,28 @@
       "uso": "normal"
     },
     {
+      "id": "EXP-198",
+      "area": "a1",
+      "nombre": "Título de la ventana: versión, usuario y «Sólo lectura»",
+      "descripcion": "Indica la versión de la aplicación, el nombre del usuario y, si no es administrador, «(Sólo lectura)».",
+      "donde": "Título de las ventanas",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-200",
+      "area": "a1",
+      "nombre": "Menú principal: Cargar datos UAT",
+      "descripcion": "Carga los datos de la prueba de aceptación tras confirmar; el botón sólo se ve en el entorno de pruebas.",
+      "donde": "Menú principal › Cargar datos UAT",
+      "quien": "Todos los usuarios del entorno de pruebas",
+      "uso": "escaso"
+    },
+    {
       "id": "EXP-014",
       "area": "a2",
       "nombre": "Búsqueda por palabra clave",
-      "descripcion": "Escribiendo una palabra (y pulsando Intro o el botón de buscar) filtra los expedientes cuyo código corto o nemotécnico la contienen.",
+      "descripcion": "Escribiendo una palabra (y pulsando Intro o el botón de buscar) filtra los expedientes cuyo título o nemotécnico la contienen, o cuyo código o identificador es exactamente ese.",
       "donde": "Menú principal › Búsqueda de Expedientes › cuadro «palabra clave» (cabecera)",
       "quien": "Todos los usuarios",
       "uso": "normal"
@@ -105,7 +123,7 @@
       "id": "EXP-017",
       "area": "a2",
       "nombre": "Filtro por Nº de expediente",
-      "descripcion": "Elige un código de expediente de la lista (se rellena sólo con los expedientes vivos).",
+      "descripcion": "Elige un código de expediente de la lista, que contiene los de todos los expedientes.",
       "donde": "Menú principal › Búsqueda de Expedientes › lista «Nº EXP»",
       "quien": "Todos los usuarios",
       "uso": "normal"
@@ -195,7 +213,7 @@
       "id": "EXP-027",
       "area": "a2",
       "nombre": "Filtro por responsable de Calidad",
-      "descripcion": "Muestra los expedientes de un responsable de calidad.",
+      "descripcion": "Muestra los expedientes en los que una persona es responsable de calidad, sea o no la principal.",
       "donde": "Menú principal › Búsqueda de Expedientes › lista «CALIDAD»",
       "quien": "Todos los usuarios",
       "uso": "normal"
@@ -204,7 +222,7 @@
       "id": "EXP-028",
       "area": "a2",
       "nombre": "Filtro por responsable de Seguridad",
-      "descripcion": "Muestra los expedientes de un responsable de seguridad.",
+      "descripcion": "Muestra los expedientes en los que una persona es responsable de seguridad, sea o no la principal.",
       "donde": "Menú principal › Búsqueda de Expedientes › lista «T. SEG.»",
       "quien": "Todos los usuarios",
       "uso": "normal"
@@ -258,9 +276,9 @@
       "id": "EXP-037",
       "area": "a2",
       "nombre": "Última modificación",
-      "descripcion": "Texto que indica quién modificó el último expediente, cuál y cuándo.",
+      "descripcion": "Texto que indica el último cambio hecho por la propia persona: en qué expediente y cuándo.",
       "donde": "Menú principal › Búsqueda de Expedientes › pie de la pantalla",
-      "quien": "Todos los usuarios",
+      "quien": "Sólo administradores",
       "uso": "normal"
     },
     {
@@ -273,10 +291,37 @@
       "uso": "normal"
     },
     {
+      "id": "EXP-186",
+      "area": "a2",
+      "nombre": "Listas de la búsqueda: columna «Cambio»",
+      "descripcion": "Marca con «Sí» los expedientes con cambios pendientes de enviar a E2E.",
+      "donde": "Menú principal › Búsqueda de Expedientes › columna «Cambio» de las tres listas",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-194",
+      "area": "a2",
+      "nombre": "Vuelta a la búsqueda después de guardar la ficha",
+      "descripcion": "Al guardar un expediente se repite la búsqueda y se vuelven a seleccionar el Acuerdo Marco y el lote que estaban elegidos.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Registrar",
+      "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-195",
+      "area": "a2",
+      "nombre": "Elemento seleccionado: identificador y tipo",
+      "descripcion": "Muestra el identificador y el tipo (AM, C, LOTE o BASADO) del último expediente pulsado en las listas.",
+      "donde": "Menú principal › Búsqueda de Expedientes › «Elemento Seleccionado»",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
       "id": "EXP-044",
       "area": "a3",
       "nombre": "Búsqueda simplificada: palabra clave",
-      "descripcion": "Filtra por código corto o nemotécnico.",
+      "descripcion": "Filtra por título o nemotécnico que contengan la palabra, o por código o identificador exactos.",
       "donde": "Menú de técnicos › Búsqueda Simplificada › palabra clave",
       "quien": "Técnicos",
       "uso": "normal"
@@ -312,7 +357,7 @@
       "id": "EXP-050",
       "area": "a4",
       "nombre": "Informe Excel: Consulta Completa",
-      "descripcion": "Igual que la anterior pero con todos los datos de cada expediente; requiere actualizar antes los datos.",
+      "descripcion": "Igual que la anterior pero con todos los datos de cada expediente, leídos en el momento de exportar.",
       "donde": "Menú principal › Búsqueda de Expedientes › botón Excel › Consulta Completa",
       "quien": "Todos los usuarios",
       "uso": "normal"
@@ -393,7 +438,7 @@
       "id": "EXP-059",
       "area": "a5",
       "nombre": "Tarea: adjudicados TSOL sin código S4H",
-      "descripcion": "Expedientes adjudicados de TSOL sin CodS4H.",
+      "descripcion": "Expedientes adjudicados sin CodS4H en los que TSOL es contratista principal, sola o con otras empresas.",
       "donde": "Menú principal › Tareas pendientes",
       "quien": "Todos los usuarios",
       "uso": "normal"
@@ -453,48 +498,30 @@
       "uso": "normal"
     },
     {
-      "id": "EXP-069",
+      "id": "EXP-187",
       "area": "a6",
-      "nombre": "Alta de Expediente sólo para HPS",
-      "descripcion": "Pantalla simplificada para dar de alta un expediente exclusivamente de HPS: título, nemotécnico, código, clasificación, observaciones, lugares y empresas.",
-      "donde": "Menú principal › Alta AM/Lote/Exp › Alta de Expediente Sólo para HPS",
+      "nombre": "Alta: completar la ficha antes del primer «Registrar»",
+      "descripcion": "Permite añadir entidades, anualidades, empresas, anexos e hitos antes de guardar el expediente nuevo; se graba todo a la vez. Los responsables de calidad y de seguridad se añaden después de guardar.",
+      "donde": "Menú principal › Alta AM/Lote/Exp › ficha en blanco › Entidades, Empresas, Anexos e Hitos",
       "quien": "Sólo administradores",
       "uso": "normal"
     },
     {
-      "id": "EXP-070",
+      "id": "EXP-196",
       "area": "a6",
-      "nombre": "Alta HPS: lugares de ejecución",
-      "descripcion": "Añade o quita lugares de ejecución del nuevo expediente HPS.",
-      "donde": "Menú principal › Alta HPS › L.EJECUCIÓN",
+      "nombre": "Vuelta a la lista después de un alta",
+      "descripcion": "Al registrar un alta desde la búsqueda se actualizan las listas y se vuelven a seleccionar el Acuerdo Marco y el lote que estaban elegidos.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Alta / Alta Deriv. › Registrar",
       "quien": "Sólo administradores",
       "uso": "normal"
-    },
-    {
-      "id": "EXP-071",
-      "area": "a6",
-      "nombre": "Alta HPS: contratistas y subcontratistas",
-      "descripcion": "Añade o quita empresas contratistas y subcontratistas del nuevo expediente HPS.",
-      "donde": "Menú principal › Alta HPS › Contratistas / SubContratistas",
-      "quien": "Sólo administradores",
-      "uso": "normal"
-    },
-    {
-      "id": "EXP-072",
-      "area": "a6",
-      "nombre": "Alta HPS: botones «+» para crear nuevas empresas, lugares o clasificaciones",
-      "descripcion": "Cuatro botones «+» que en teoría crearían una empresa, lugar o clasificación nuevos desde el propio alta.",
-      "donde": "Menú principal › Alta HPS › botones «+»",
-      "quien": "Sólo administradores",
-      "uso": "sin_uso"
     },
     {
       "id": "EXP-074",
       "area": "a7",
       "nombre": "Ficha: Actualizar para informe",
-      "descripcion": "Vuelve a guardar las entidades del expediente (comerciales, CPV, responsables…) para que los informes salgan al día.",
-      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › icono «Actualizar para informe» (cabecera)",
-      "quien": "Sólo administradores",
+      "descripcion": "Vuelve a guardar la copia de las entidades del expediente (comerciales, PECAL, responsables…) que leen otras aplicaciones; los informes de Expedientes ya no dependen de ella.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › icono «Actualizar para informe» (pie)",
+      "quien": "Todos los usuarios",
       "uso": "normal"
     },
     {
@@ -528,7 +555,7 @@
       "id": "EXP-080",
       "area": "a7",
       "nombre": "General: Nº de lote / Nº de basado",
-      "descripcion": "Número de orden dentro del padre; avisa si ya está usado.",
+      "descripcion": "Número de orden dentro del padre; al elegirlo, avisa si ya está usado.",
       "donde": "Menú principal › Búsqueda de Expedientes › Detalle › General › Nº DE LOTE / Nº BASADO",
       "quien": "Sólo administradores",
       "uso": "normal"
@@ -548,15 +575,6 @@
       "nombre": "General: alta rápida de clasificación, organismo, oficina o ejército",
       "descripcion": "Botones «+» junto a cada lista para crear un valor nuevo sin salir de la ficha.",
       "donde": "Menú principal › Búsqueda de Expedientes › Detalle › General › botones «+»",
-      "quien": "Sólo administradores",
-      "uso": "normal"
-    },
-    {
-      "id": "EXP-083",
-      "area": "a7",
-      "nombre": "General: responsables de calidad y seguridad",
-      "descripcion": "Selección del responsable de calidad y del de seguridad del expediente.",
-      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › General",
       "quien": "Sólo administradores",
       "uso": "normal"
     },
@@ -606,6 +624,15 @@
       "uso": "normal"
     },
     {
+      "id": "EXP-193",
+      "area": "a7",
+      "nombre": "General: ordinal de E2E",
+      "descripcion": "Muestra el número de orden del expediente en E2E, sólo si tiene un enlace activo; no se puede modificar.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › General › Ordinal E2E (enlace activo)",
+      "quien": "Todos los usuarios",
+      "uso": "normal"
+    },
+    {
       "id": "EXP-089",
       "area": "a8",
       "nombre": "Fechas del expediente",
@@ -651,15 +678,6 @@
       "uso": "normal"
     },
     {
-      "id": "EXP-096",
-      "area": "a9",
-      "nombre": "Entidades: lugares de ejecución",
-      "descripcion": "Añadir o quitar lugares de ejecución.",
-      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Entidades › L.EJECUCIÓN",
-      "quien": "Sólo administradores",
-      "uso": "normal"
-    },
-    {
       "id": "EXP-098",
       "area": "a9",
       "nombre": "Entidades: PECAL del expediente",
@@ -680,9 +698,9 @@
     {
       "id": "EXP-100",
       "area": "a9",
-      "nombre": "Entidades: alta rápida de comercial, CPV, lugar, PECAL o RAC",
+      "nombre": "Entidades: alta rápida de comercial, CPV, PECAL o RAC",
       "descripcion": "Botones «+» que crean un valor nuevo del catálogo sin salir de la ficha.",
-      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Entidades › botones «+» de cada bloque",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Entidades › botones «+» de COMERCIALES, CPV'S, PECALES y RAC'S",
       "quien": "Sólo administradores",
       "uso": "normal"
     },
@@ -738,6 +756,15 @@
       "descripcion": "Ventana para fijar los tres indicadores del responsable y guardarlos.",
       "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Entidades › responsable",
       "quien": "Sólo administradores guarda",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-188",
+      "area": "a9",
+      "nombre": "Entidades: responsables de calidad y de seguridad",
+      "descripcion": "Añadir o quitar varios responsables de cada tipo y elegir cuál es el principal; el primero lo es sin preguntar.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Entidades › RESP. CALIDAD / RESP. SEGURIDAD",
+      "quien": "Sólo administradores",
       "uso": "normal"
     },
     {
@@ -807,7 +834,7 @@
       "id": "EXP-117",
       "area": "a11",
       "nombre": "Anexos: eliminar un documento",
-      "descripcion": "Elimina el vínculo del documento con el expediente tras confirmar.",
+      "descripcion": "Elimina el documento del expediente, con su archivo, tras confirmar.",
       "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Anexos › eliminar",
       "quien": "Sólo administradores",
       "uso": "normal"
@@ -906,7 +933,7 @@
       "id": "EXP-130",
       "area": "a12",
       "nombre": "Eliminar expediente",
-      "descripcion": "Elimina el expediente seleccionado (AM, lote o basado) tras confirmar; avisa si queda algún resto sin refrescar.",
+      "descripcion": "Elimina el expediente seleccionado tras confirmar. No lo permite si tiene derivados, si lo usa otra aplicación o si tiene un enlace o un envío a E2E pendiente. Avisa si no se ha podido refrescar la lista.",
       "donde": "Menú principal › Búsqueda de Expedientes › botón «Eliminar» de la lista",
       "quien": "Sólo administradores",
       "uso": "normal"
@@ -996,7 +1023,7 @@
       "id": "EXP-141",
       "area": "a13",
       "nombre": "Empresas: buscar y consultar",
-      "descripcion": "Busca por nombre y muestra el listado de empresas; permite ver el registro seleccionado.",
+      "descripcion": "Busca por nombre o CIF y muestra el listado de empresas; permite ver el registro seleccionado.",
       "donde": "Menú principal › Entidades › Empresas",
       "quien": "Todos los usuarios",
       "uso": "normal"
@@ -1014,7 +1041,7 @@
       "id": "EXP-143",
       "area": "a13",
       "nombre": "Empresas: eliminar",
-      "descripcion": "Elimina el registro seleccionado tras confirmar; no deja borrar si algún expediente lo usa o si es una opción estructural.",
+      "descripcion": "Elimina el registro seleccionado tras confirmar; no deja borrar si la empresa se usa en algún expediente, en HPS, en Solicitudes HPS o en Gestión de Riesgos.",
       "donde": "Menú principal › Entidades › Empresas › Eliminar",
       "quien": "Sólo administradores",
       "uso": "normal"
@@ -1182,10 +1209,19 @@
       "uso": "normal"
     },
     {
+      "id": "EXP-192",
+      "area": "a13",
+      "nombre": "Entidades: ver un registro en sólo lectura",
+      "descripcion": "Quien no es administrador puede abrir la ficha de cualquier registro, sin guardar cambios.",
+      "donde": "Menú principal › Entidades › cualquier listado › Editar (o doble clic)",
+      "quien": "Perfil Calidad",
+      "uso": "normal"
+    },
+    {
       "id": "EXP-162",
       "area": "a14",
       "nombre": "Usuarios registrados: buscar y consultar",
-      "descripcion": "Lista los usuarios activos de la Lanzadera (Id, Nombre, Correo) y permite buscar por nombre.",
+      "descripcion": "Lista los usuarios activos de la Lanzadera (Nombre, Correo) y permite buscar por nombre.",
       "donde": "Menú principal › Entidades › Usuarios Registrados",
       "quien": "Todos los usuarios",
       "uso": "normal"
@@ -1214,7 +1250,7 @@
       "nombre": "E2E: lista de enlaces y búsqueda",
       "descripcion": "Lista los expedientes enlazados con E2E; se puede ver activos, histórico o todos, y buscar por palabra.",
       "donde": "Menú principal › Entidades › Gestor E2E",
-      "quien": "Sólo administradores (y «Gestores», rol no asignado)",
+      "quien": "Sólo administradores",
       "uso": "normal"
     },
     {
@@ -1230,7 +1266,7 @@
       "id": "EXP-168",
       "area": "a15",
       "nombre": "E2E: Exportar a E2E ahora",
-      "descripcion": "Lanza de inmediato el envío de los cambios pendientes a E2E.",
+      "descripcion": "Pone en la cola de envío a E2E el expediente seleccionado con toda su familia, para que salga en el siguiente ciclo.",
       "donde": "Menú principal › Entidades › Gestor E2E › Exportar a E2E ahora",
       "quien": "Sólo administradores",
       "uso": "normal"
@@ -1266,7 +1302,7 @@
       "id": "EXP-172",
       "area": "a16",
       "nombre": "Comprobaciones al guardar: datos obligatorios y tipo",
-      "descripcion": "Antes de guardar se exige título, tipo coherente (AM, lote, basado o individual), código de expediente (salvo lotes), orden numérico, «Aplica AGEDYS» y «Aplica estado».",
+      "descripcion": "Antes de guardar se exige título, tipo coherente (AM, lote, basado o individual), código de expediente (salvo lotes), orden numérico, «Aplica AGEDYS» y «Aplica estado»; si está adjudicado y tiene PECAL, también un responsable de calidad.",
       "donde": "Ficha del expediente › Registrar",
       "quien": "Sólo administradores",
       "uso": "normal"
@@ -1284,7 +1320,7 @@
       "id": "EXP-174",
       "area": "a16",
       "nombre": "Comprobaciones al guardar: fechas irregulares",
-      "descripcion": "Si el expediente aplica estado, avisa de fechas incoherentes (p. ej. inicio de contrato sin fin, o certificación sin firma).",
+      "descripcion": "Si el expediente aplica estado, no deja guardar con fechas incoherentes (p. ej. inicio de contrato sin fin, o certificación sin firma).",
       "donde": "Ficha del expediente › Registrar",
       "quien": "Sólo administradores",
       "uso": "normal"
@@ -1292,9 +1328,9 @@
     {
       "id": "EXP-175",
       "area": "a16",
-      "nombre": "Comprobaciones AGEDYS: responsables obligatorios y no quitar AGEDYS",
-      "descripcion": "Para expedientes AGEDYS exige al menos un responsable con envío de correo y un jefe de proyecto; no deja desmarcar AGEDYS si ya tiene DPD vinculados.",
-      "donde": "Ficha del expediente › Entidades y General",
+      "nombre": "Comprobaciones AGEDYS: no quitar AGEDYS con DPD vinculados",
+      "descripcion": "No deja desmarcar AGEDYS si el expediente ya tiene DPD vinculados.",
+      "donde": "Ficha del expediente › General",
       "quien": "Sólo administradores",
       "uso": "normal"
     },
@@ -1353,11 +1389,56 @@
       "uso": "escaso"
     },
     {
+      "id": "EXP-189",
+      "area": "a16",
+      "nombre": "Puesta al día de los expedientes al cambiar un nombre en Entidades",
+      "descripcion": "Al cambiar el nombre de un valor de Entidades (salvo los CPV) se actualizan los expedientes que lo usan, incluido el PECAL de su cabecera.",
+      "donde": "Al guardar en Entidades (invisible para el usuario)",
+      "quien": "Automático",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-190",
+      "area": "a16",
+      "nombre": "Copia de las entidades de los expedientes al arrancar",
+      "descripcion": "Al abrir la aplicación se crea la copia de las entidades, que leen otras aplicaciones, para los expedientes que aún no la tienen.",
+      "donde": "Al arrancar (invisible para el usuario)",
+      "quien": "Automático",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-191",
+      "area": "a16",
+      "nombre": "Preferencia «Mostrar Estado» al arrancar",
+      "descripcion": "La primera vez que una persona abre la aplicación se guarda su preferencia «Mostrar Estado» con el valor «Sí».",
+      "donde": "Al arrancar (invisible para el usuario)",
+      "quien": "Automático",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-197",
+      "area": "a16",
+      "nombre": "Actualización de los contratistas en No Conformidades",
+      "descripcion": "Al cambiar los contratistas de un expediente, o el nombre de uno de ellos, se actualizan en sus no conformidades.",
+      "donde": "Al guardar las empresas del expediente o en Entidades › Empresas (invisible para el usuario)",
+      "quien": "Automático",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-199",
+      "area": "a16",
+      "nombre": "Correos: buzón del administrador y copia oculta",
+      "descripcion": "Los avisos de error se envían al buzón de administración configurado y todos los correos llevan la copia oculta configurada; si falta el buzón, se avisa al usuario.",
+      "donde": "Al enviar un correo (invisible para el usuario)",
+      "quien": "Automático",
+      "uso": "normal"
+    },
+    {
       "id": "EXP-183",
       "area": "a17",
       "nombre": "Botón de ayuda de cada pantalla",
       "descripcion": "Abre el PDF «Gestor de Expedientes - Presentación y usos v1» (el mismo para todas las pantallas).",
-      "donde": "Botón de ayuda (esquina superior derecha) de 35 pantallas",
+      "donde": "Botón de ayuda (esquina superior derecha) de 34 pantallas",
       "quien": "Todos los usuarios",
       "uso": "escaso"
     }
