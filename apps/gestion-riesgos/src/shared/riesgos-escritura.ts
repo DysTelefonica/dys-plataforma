@@ -12,6 +12,30 @@ export const ENTIDADES_DETECTA = ["Persona", "Empresa"] as const;
 export type EntidadDetecta = (typeof ENTIDADES_DETECTA)[number];
 export const entidadDetectaSchema = z.enum(ENTIDADES_DETECTA);
 
+/** Fixed list of the legacy, with its own explanations (`Entorno.cls:1889`): no table holds it. */
+export const ESTRATEGIAS_MITIGACION = [
+  {
+    valor: "Aceptar",
+    explicacion:
+      "Cuando decidimos Aceptar el riesgo y no hacer nada. Requiere una autorización por parte del RAC que se lleva a cabo por medio de Calidad",
+  },
+  {
+    valor: "Evitar",
+    explicacion:
+      "Cuando vamos a orientar todos nuestros planes futuros para intentar evitar el Riesgo.",
+  },
+  {
+    valor: "Reducir",
+    explicacion:
+      "Cuando vamos a orientar todos nuestros planes futuros para intentar reducir las posibilidades de que el Riesgo se produzca",
+  },
+  {
+    valor: "Transferir",
+    explicacion:
+      "Cuando decidimos que la gestión del trabajo con este riesgo lo va a llevar otra empresa",
+  },
+] as const;
+
 export const CODIGO_BIBLIOTECA_RETIPIFICAR = "R-PR-30";
 
 const ESCALA_A_NUM: Readonly<Record<string, number>> = {

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
-import type { CuerpoEscrituraRegistro } from "../shared/escritura";
+import type { CuerpoEdicionRegistro } from "../shared/escritura";
 import type { Me } from "../shared/me";
 import { esIdTipoValido } from "../shared/tipos";
 import { actualizarRegistro, ErrorApi, fetchFichaRegistro } from "./api";
@@ -56,7 +56,7 @@ export function PaginaFicha({ me }: { me: Me }) {
       cuerpo,
       confirmarActuar,
     }: {
-      cuerpo: CuerpoEscrituraRegistro;
+      cuerpo: CuerpoEdicionRegistro;
       confirmarActuar: boolean;
     }) => actualizarRegistro(idTipo as number, id as number, cuerpo, confirmarActuar),
     onSuccess: async (actualizada) => {
@@ -282,7 +282,7 @@ export function PaginaFicha({ me }: { me: Me }) {
                 me={me}
                 guardando={mutacionEditar.isPending}
                 errorServidor={mutacionEditar.error}
-                onGuardar={(_idTipo, cuerpo, confirmarActuar) =>
+                onEditar={(cuerpo, confirmarActuar) =>
                   mutacionEditar.mutate({ cuerpo, confirmarActuar })
                 }
                 onCancelar={() => {
