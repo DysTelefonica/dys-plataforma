@@ -822,7 +822,7 @@ describe("más reglas del alta", () => {
     expect(avisos).toEqual([]);
   });
 
-  it("un derivado adjudicado que hereda PECAL exige Responsable de Calidad (defecto del legacy corregido)", async () => {
+  it("un derivado adjudicado que hereda PECAL exige Responsable de Calidad, y el mensaje dice cómo seguir", async () => {
     const { cuerpo } = (await propuesta(`tipo=lote&padre=${AM}`)).json();
     const antes = await total();
     const res = await alta({
@@ -835,7 +835,8 @@ describe("más reglas del alta", () => {
     });
     expect(res.statusCode).toBe(409);
     expect(res.json()).toEqual({
-      error: "Expediente adjudicado con PECAL requiere un Responsable de Calidad",
+      error:
+        "Expediente adjudicado con PECAL requiere un Responsable de Calidad. Cree el expediente sin fecha de adjudicación, asigne el responsable en «Entidades» y registre después la adjudicación.",
     });
     expect(await total()).toBe(antes);
   });
@@ -926,6 +927,10 @@ describe("más reglas del alta", () => {
     for (const campo of ["idresponsablecalidad", "idresponsableseguridad"]) {
       const res = await alta({ ...AM_NUEVO, [campo]: TRAMITADORA1_ID.lanzadera });
       expect(res.statusCode, campo).toBe(400);
+      expect(res.json()).toEqual({
+        error:
+          "Esta pantalla está desactualizada y no se ha guardado nada. Recargue la página y vuelva a introducir los cambios.",
+      });
     }
     expect(await total()).toBe(antes);
     expect(avisos).toEqual([]);

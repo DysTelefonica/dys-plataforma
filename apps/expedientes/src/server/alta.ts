@@ -19,6 +19,7 @@ import {
   estadoTexto,
   fechaFinGarantia,
   finGarantiaDelFormulario,
+  MOTIVO_SIN_RESPONSABLE_CALIDAD,
   motivoNoOK,
   nemotecnicoCalculado,
   normalizarCabecera,
@@ -39,7 +40,7 @@ import {
 import { type Combos, cargarCombos } from "./catalogo-combos.js";
 import type { Database } from "./db.js";
 import { altaRespPrincipal, sincronizarCabeceraPecal } from "./entidades-ficha.js";
-import { errorDeConsulta } from "./expedientes.js";
+import { errorDeConsulta, errorDeCuerpo } from "./expedientes.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { type PuertoAvisoCambioE2E, usuarioDeAviso } from "./notificar-e2e.js";
 import { buscarDuplicados, recortado } from "./registrar.js";
@@ -198,10 +199,13 @@ function cuerpoDerivado(
   };
 }
 
+/** En el alta el responsable no se elige: hay que decir cómo se llega a tener el expediente adjudicado. */
+const SIN_RESPONSABLE_AL_CREAR = `${MOTIVO_SIN_RESPONSABLE_CALIDAD}. Cree el expediente sin fecha de adjudicación, asigne el responsable en «Entidades» y registre después la adjudicación.`;
+
 /**
- * `TienePECAL` del derivado: el PECAL que hereda del padre, sin «N/A». El legacy lo evalúa en el alta
- * sobre el expediente aún sin id y da «No» (`constructor.bas:4842-4843`); es un defecto
- * (`docs/defectos-legacy.md`) y la web aplica la regla con el PECAL heredado.
+ * `TienePECAL` del derivado: el PECAL que hereda del padre, sin «N/A», igual que al editar. El Access aplica la regla
+ * en el alta desde la 2026-013, pero ahí cuenta cualquier PECAL heredado, también «N/A»
+ * (`ExpedienteOperaciones.cls:1177-1178`), y al editar no (`Expediente.cls:1135-1137`).
  */
 async function padreTienePecal(trx: Trx, padre: number): Promise<boolean> {
   const { rows } = await sql<{ pecal: string }>`
@@ -442,8 +446,7 @@ export function registrarAlta(
 
     const reglasPadre = padre ? { esam: padre.esam, eslote: padre.eslote } : null;
     // «Adjudicado con PECAL requiere Responsable de Calidad» también en el alta, con el PECAL que el
-    // derivado hereda (defecto del legacy corregido, decisión del propietario 2026-12-17). Sin padre
-    // no hay PECAL todavía: las entidades se añaden después en la ficha.
+    // derivado hereda, como el Access. Sin padre no hay PECAL todavía: las entidades se añaden después en la ficha.
     const tienePecal =
       idexpedientepadre === null ? false : await padreTienePecal(trx, idexpedientepadre);
     const duplicados = await buscarDuplicados(trx, c);
@@ -454,7 +457,12 @@ export function registrarAlta(
       tienePecal,
       duplicados,
     });
-    if (motivo !== null) throw new Rechazo(409, motivo);
+    if (motivo !== null) {
+      throw new Rechazo(
+        409,
+        motivo === MOTIVO_SIN_RESPONSABLE_CALIDAD ? SIN_RESPONSABLE_AL_CREAR : motivo,
+      );
+    }
 
     let estado: string;
     try {
@@ -559,7 +567,7 @@ export function registrarAlta(
       return reply.code(403).send({ error: MENSAJES_ALTA.soloPerfil });
     }
     const cuerpo = altaSchema.safeParse(request.body);
-    if (!cuerpo.success) return reply.code(400).send({ error: errorDeConsulta(cuerpo.error) });
+    if (!cuerpo.success) return reply.code(400).send({ error: errorDeCuerpo(cuerpo.error) });
 
     try {
       const respuesta = await db.transaction().execute((trx) => aplicar(trx, cuerpo.data));

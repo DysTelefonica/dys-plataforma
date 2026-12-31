@@ -1097,7 +1097,12 @@ describe("el cuerpo es una frontera de confianza", () => {
       WHERE idexpediente = ${IND}`.execute(bd.db);
     for (const campo of ["idresponsablecalidad", "idresponsableseguridad"]) {
       for (const valor of [null, 0, TRAMITADORA1_ID.lanzadera]) {
-        await rechaza(IND, { observaciones: "x", [campo]: valor }, 400, /^Parámetros no válidos: /);
+        await rechaza(
+          IND,
+          { observaciones: "x", [campo]: valor },
+          400,
+          "Esta pantalla está desactualizada y no se ha guardado nada. Recargue la página y vuelva a introducir los cambios.",
+        );
       }
     }
     // Ni siquiera el que no tiene el rol o el «N/A» (0) guardado cambian: la cabecera no los escribe.

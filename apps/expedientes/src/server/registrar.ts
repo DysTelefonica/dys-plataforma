@@ -28,7 +28,7 @@ import {
 import { cargarCatalogos } from "./catalogo-combos.js";
 import type { Database } from "./db.js";
 import type { PuertoDependenciasExternas } from "./dependencias-externas/puerto.js";
-import { errorDeConsulta } from "./expedientes.js";
+import { errorDeCuerpo } from "./expedientes.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { type PuertoAvisoCambioE2E, usuarioDeAviso } from "./notificar-e2e.js";
 import { sinEspacios } from "./texto.js";
@@ -409,7 +409,7 @@ export function registrarRegistrar(
     const parsed = idExpedienteSchema.safeParse(request.params.id);
     if (!parsed.success) return reply.code(400).send({ error: MENSAJES_REGISTRAR.idNoValido });
     const cuerpo = registrarSchema.safeParse(request.body);
-    if (!cuerpo.success) return reply.code(400).send({ error: errorDeConsulta(cuerpo.error) });
+    if (!cuerpo.success) return reply.code(400).send({ error: errorDeCuerpo(cuerpo.error) });
     const id = parsed.data;
 
     try {
