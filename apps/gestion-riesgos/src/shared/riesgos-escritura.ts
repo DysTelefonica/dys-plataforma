@@ -69,7 +69,7 @@ export function buscarValoracionEnMatriz(
 
 /**
  * Computes `RequierePlanContingencia` (`Riesgo.cls:917`):
- * - `"No"` if state is Retirado or Aceptado.
+ * - `"No"` if state is exactly Retirado or Aceptado (approved by Calidad).
  * - `"Sí"` if state is Materializado or `valoracion` is `"Alto"` / `"Muy Alto"`.
  * - Otherwise `"No"`.
  */
@@ -78,7 +78,7 @@ export function calcularRequierePlanContingencia(entrada: {
   valoracion?: string | null;
 }): "Sí" | "No" {
   const estadoNorm = normalizarClave(entrada.estado);
-  if (estadoNorm.startsWith("retirado") || estadoNorm === "aceptado") return "No";
+  if (estadoNorm === "retirado" || estadoNorm === "aceptado") return "No";
   if (estadoNorm === "materializado") return "Sí";
   const valNorm = normalizarClave(entrada.valoracion);
   if (valNorm === "alto" || valNorm === "muy alto") return "Sí";
