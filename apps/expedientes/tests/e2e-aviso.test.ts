@@ -1,13 +1,9 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../src/server/app.js";
 import { crearAdaptadorAvisoE2E } from "../src/server/e2e-exportacion/index.js";
 import { generarJsonE2E } from "../src/server/e2e-json/index.js";
-import { adaptadorEntregaCarpeta } from "../src/server/entrega-e2e/carpeta.js";
 import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
 import { createLogger, type StructuredLogEvent } from "../src/server/logging/index.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
@@ -15,17 +11,15 @@ import { limpiarEstado, SESSION_SECRET, sesionDe, TRAMITADORA } from "./helpers.
 import { type BdTemporal, crearBd } from "./pg.js";
 
 /*
- * Aviso de cambio a E2E (NotifyChange, modNotifyChangeE2E.bas:50-135, con el contrato de entrega de
- * odd/tasks/e2e-exportador.md L13-L16): con la carpeta de entrada de E2E configurada, una escritura en
- * un expediente enlazado exporta la familia si su hash cambió: fila «Enviado» en TbE2ECola, fichero en
- * la carpeta, HashUltimaExportacion y HashActual de la raíz. Se prueba por la API (hitos) y con el
- * adaptador directamente para la concurrencia.
+ * Aviso de cambio a E2E (NotifyChange, modNotifyChangeE2E.bas:50-135): una escritura en un expediente
+ * enlazado encola la familia («Auto»/«Pendiente») si su hash difiere de HashUltimaExportacion de la raíz y,
+ * después, escribe HashActual de la raíz. La entrega y HashUltimaExportacion son de Automatización. Se
+ * prueba por la API (hitos) y con el adaptador directamente para la concurrencia.
  */
 
 let bd: BdTemporal;
 let app: FastifyInstance;
 let cookie: { cookie: string };
-let carpeta: string;
 let stderr: string[];
 
 const RAIZ = 9601;
@@ -64,23 +58,29 @@ async function enlazar(id: number, ordinal: number) {
 }
 
 const logSilencioso = { info: () => {}, error: () => {} };
-const avisador = () =>
-  crearAdaptadorAvisoE2E({
-    db: bd.db,
-    entrega: adaptadorEntregaCarpeta(carpeta),
-    ahora: () => INSTANTE,
+const avisador = () => crearAdaptadorAvisoE2E({ db: bd.db, ahora: () => INSTANTE });
+
+/** La entrega de Automatización: la última fila pendiente de la raíz queda «Enviado» y su hash, en la raíz. */
+const entregar = () =>
+  bd.db.transaction().execute(async (trx) => {
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET hashultimaexportacion = (
+        SELECT hashdetectado FROM expedientes_legacy.tbe2ecola
+        WHERE idexpediente = ${RAIZ} AND estado = 'Pendiente' ORDER BY idcola DESC LIMIT 1)
+      WHERE idexpediente = ${RAIZ}`.execute(trx);
+    await sql`UPDATE expedientes_legacy.tbe2ecola
+      SET estado = 'Enviado', fechaprocesado = '2026-12-14 11:05:00'
+      WHERE idexpediente = ${RAIZ} AND estado = 'Pendiente'`.execute(trx);
   });
 
 const eventos = (lineas: string[]): StructuredLogEvent[] =>
   lineas.map((linea) => JSON.parse(linea) as StructuredLogEvent);
 
-async function montar(opciones: { carpeta?: string } = {}): Promise<FastifyInstance> {
+async function montar(): Promise<FastifyInstance> {
   return buildApp({
     commit: "test",
     db: bd.db,
     sessionSecret: SESSION_SECRET,
     ahora: () => INSTANTE,
-    ...(opciones.carpeta !== undefined && { carpetaEntradaE2E: opciones.carpeta }),
     logger: createLogger({
       serviceName: "expedientes-web",
       environment: "test",
@@ -107,14 +107,17 @@ async function cola() {
       fechadeteccion: string;
       tipoorigen: string;
       estado: string;
-      fechaprocesado: string;
+      fechaprocesado: string | null;
       idusuarioorigen: number | null;
       jsongenerado: string;
+      errormessage: string | null;
       estadoimportacion: string;
+      fechaverificacion: string | null;
+      motivofallo: string | null;
     }>`SELECT idexpediente, ordinale2e, hashdetectado,
               to_char(fechadeteccion, 'YYYY-MM-DD HH24:MI:SS') AS fechadeteccion, tipoorigen, estado,
-              to_char(fechaprocesado, 'YYYY-MM-DD HH24:MI:SS') AS fechaprocesado, idusuarioorigen,
-              jsongenerado, estadoimportacion
+              fechaprocesado::text, idusuarioorigen, jsongenerado, errormessage, estadoimportacion,
+              fechaverificacion::text, motivofallo
        FROM expedientes_legacy.tbe2ecola ORDER BY idcola`.execute(bd.db)
   ).rows;
 }
@@ -159,101 +162,83 @@ beforeEach(async () => {
   await enlazar(RAIZ, 1);
   await enlazar(HIJO, 2);
   await sql`SELECT setval(${SECUENCIA}, 100, true)`.execute(bd.db);
-  carpeta = mkdtempSync(join(tmpdir(), "e2e-aviso-"));
   stderr = [];
-  app = await montar({ carpeta });
+  app = await montar();
   cookie = await sesionDe(app, TRAMITADORA);
 });
 afterEach(async () => {
   await app.close();
-  rmSync(carpeta, { recursive: true, force: true });
 });
 
-describe("Aviso de cambio con la exportación real", () => {
-  it("un cambio en un expediente enlazado exporta la familia: fila, fichero y hashes de la raíz", async () => {
+describe("Aviso de cambio", () => {
+  it("un cambio en un expediente enlazado encola la familia: fila Auto/Pendiente completa y HashActual de la raíz", async () => {
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET hashultimaexportacion = 'entregado'
+      WHERE idexpediente = ${RAIZ}`.execute(bd.db);
     // El aviso llega por un miembro que no es la raíz: la fila y los hashes son de la raíz.
     const res = await nuevoHito(HIJO, HITO_A);
     expect(res.statusCode, res.body).toBeLessThan(300);
-
-    const filas = await cola();
-    expect(filas).toHaveLength(1);
-    const fila = filas[0];
-    if (!fila) throw new Error("sin fila");
-    // IDUsuarioOrigen Null (el legacy pasa 0, ManualE2EExport.bas:134); ordinal de la secuencia.
-    expect(fila).toMatchObject({
-      idexpediente: RAIZ,
-      ordinale2e: 101,
-      tipoorigen: "Auto",
-      estado: "Enviado",
-      estadoimportacion: "Pendiente",
-      fechadeteccion: "2026-12-14 11:00:00",
-      fechaprocesado: "2026-12-14 11:00:00",
-      idusuarioorigen: null,
-    });
 
     const esperado = await generarJsonE2E(bd.db, FAMILIA, {
       generadoEn: INSTANTE,
       usuario: USUARIO,
       ordinal: 101,
     });
-    expect(fila.jsongenerado).toBe(esperado.json);
-    expect(fila.hashdetectado).toBe(esperado.hash);
     expect(esperado.json).toContain("Entrega");
-
-    const nombre = `${RAIZ}_101_20261214110000.json`;
-    expect(readdirSync(carpeta)).toEqual([nombre]);
-    const bytes = readFileSync(join(carpeta, nombre));
-    expect(bytes.equals(Buffer.from(esperado.json, "utf8"))).toBe(true);
-
+    expect(esperado.json).toContain(`"user": "${USUARIO}"`);
+    expect(await cola()).toEqual([
+      {
+        idexpediente: RAIZ,
+        ordinale2e: 101, // de la secuencia
+        hashdetectado: esperado.hash,
+        fechadeteccion: "2026-12-14 11:00:00",
+        tipoorigen: "Auto",
+        estado: "Pendiente",
+        fechaprocesado: null,
+        idusuarioorigen: null, // el legacy pasa 0 (ManualE2EExport.bas:134)
+        jsongenerado: esperado.json,
+        errormessage: null,
+        estadoimportacion: "Pendiente",
+        fechaverificacion: null,
+        motivofallo: null,
+      },
+    ]);
     expect(await hashes()).toEqual([
-      [RAIZ, esperado.hash, esperado.hash],
+      [RAIZ, "entregado", esperado.hash],
       [HIJO, null, null],
       [LIBRE, null, null],
     ]);
     expect(eventos(stderr)).toEqual([]);
   });
 
-  it("el meta.user del fichero entregado es el UsuarioRed del sujeto", async () => {
-    const res = await nuevoHito(HIJO, HITO_A);
-    expect(res.statusCode, res.body).toBeLessThan(300);
-
-    const [nombre] = readdirSync(carpeta);
-    const json = readFileSync(join(carpeta, nombre as string), "utf8");
-    expect(json).toContain(`"user": "${USUARIO}"`);
-    expect(json).not.toContain("expedientes-web");
-  });
-
-  it("otra escritura que no cambia lo exportado no vuelve a exportar", async () => {
+  it("entregada la fila por Automatización, un aviso sin cambios no encola nada, tampoco por un hijo", async () => {
     await nuevoHito(RAIZ, HITO_A);
-    const antes = { cola: await cola(), hashes: await hashes(), ficheros: readdirSync(carpeta) };
-    expect(antes.cola).toHaveLength(1);
+    expect(await cola()).toHaveLength(1);
+    await entregar();
+    const antes = { cola: await cola(), hashes: await hashes() };
+    expect(antes.cola[0]).toMatchObject({ estado: "Enviado" });
 
     // Mismo hito, misma fecha: se reescribe con otro id interno, pero el JSON es el mismo.
     const res = await nuevoHito(RAIZ, HITO_A);
     expect(res.statusCode, res.body).toBeLessThan(300);
+    await avisador().avisar({ expediente: HIJO, log: logSilencioso });
 
     expect(await cola()).toEqual(antes.cola);
     expect(await hashes()).toEqual(antes.hashes);
-    expect(readdirSync(carpeta)).toEqual(antes.ficheros);
   });
 
-  it("una escritura que cambia lo exportado registra una segunda fila con otro ordinal y hash", async () => {
+  it("dos cambios antes de la entrega dejan dos filas pendientes, con otro ordinal y otro hash", async () => {
     await nuevoHito(RAIZ, HITO_A);
     const res = await nuevoHito(HIJO, HITO_B);
     expect(res.statusCode, res.body).toBeLessThan(300);
 
     const filas = await cola();
     expect(filas.map((f) => [f.idexpediente, f.ordinale2e, f.estado])).toEqual([
-      [RAIZ, 101, "Enviado"],
-      [RAIZ, 102, "Enviado"],
+      [RAIZ, 101, "Pendiente"],
+      [RAIZ, 102, "Pendiente"],
     ]);
     expect(filas[1]?.hashdetectado).not.toBe(filas[0]?.hashdetectado);
-    expect(readdirSync(carpeta).sort()).toEqual([
-      `${RAIZ}_101_20261214110000.json`,
-      `${RAIZ}_102_20261214110000.json`,
-    ]);
     expect(await hashes()).toEqual([
-      [RAIZ, filas[1]?.hashdetectado, filas[1]?.hashdetectado],
+      [RAIZ, null, filas[1]?.hashdetectado],
       [HIJO, null, null],
       [LIBRE, null, null],
     ]);
@@ -267,7 +252,6 @@ describe("Aviso de cambio con la exportación real", () => {
     expect((await nuevoHito(HIJO, HITO_B)).statusCode).toBeLessThan(300);
 
     expect(await cola()).toEqual([]);
-    expect(readdirSync(carpeta)).toEqual([]);
     expect(await hashes()).toEqual([
       [RAIZ, null, null],
       [HIJO, null, null],
@@ -275,46 +259,44 @@ describe("Aviso de cambio con la exportación real", () => {
     ]);
   });
 
-  it("si la entrega falla: lo guardado se mantiene, sin fila, sin fichero, HashActual sin cambiar y un ERROR", async () => {
-    await app.close();
-    app = await montar({ carpeta: join(carpeta, "no-existe") });
-    cookie = await sesionDe(app, TRAMITADORA);
-    stderr.length = 0;
-
-    const res = await nuevoHito(RAIZ, HITO_A);
-    expect(res.statusCode, res.body).toBeLessThan(300);
+  it("si no se puede encolar: lo guardado se mantiene, sin fila, HashActual sin cambiar y un ERROR", async () => {
+    await sql`ALTER TABLE expedientes_legacy.tbe2ecola
+      ADD CONSTRAINT t_fallo CHECK (idexpediente <> ${sql.raw(String(RAIZ))})`.execute(bd.db);
+    try {
+      const res = await nuevoHito(RAIZ, HITO_A);
+      expect(res.statusCode, res.body).toBeLessThan(300);
+    } finally {
+      await sql`ALTER TABLE expedientes_legacy.tbe2ecola DROP CONSTRAINT t_fallo`.execute(bd.db);
+    }
 
     expect(await hitosDe(RAIZ)).toBe("1");
     expect(await cola()).toEqual([]);
-    expect(readdirSync(carpeta)).toEqual([]);
     expect(await hashes()).toEqual([
       [RAIZ, null, null],
       [HIJO, null, null],
       [LIBRE, null, null],
     ]);
     const errores = eventos(stderr).filter(
-      (e) => e.log.level === "ERROR" && e.message.includes("exportar a E2E el cambio"),
+      (e) => e.log.level === "ERROR" && e.message.includes("encolar para E2E el cambio"),
     );
     expect(errores).toHaveLength(1);
     expect(errores[0]?.details).toMatchObject({ expediente: RAIZ });
   });
 
-  it("dos avisos simultáneos de la misma familia exportan una sola vez", async () => {
-    // Un cambio ya confirmado y sin exportar; dos avisos a la vez por miembros distintos.
-    await sql`INSERT INTO expedientes_legacy.tbexpedienteshitos
-      (idexpediente, descripcion, fechahito) VALUES (${RAIZ}, 'Entrega', '2026-05-04')`.execute(
-      bd.db,
-    );
+  it("los avisos simultáneos de la misma familia se serializan: una fila cada uno, sin errores", async () => {
+    const errores: string[] = [];
+    const log = { info: () => {}, error: (_o: object, m: string) => errores.push(m) };
     const aviso = avisador();
-    const log = logSilencioso;
     await Promise.all([
       aviso.avisar({ expediente: RAIZ, log }),
       aviso.avisar({ expediente: HIJO, log }),
       aviso.avisar({ expediente: RAIZ, log }),
     ]);
 
-    expect(await cola()).toHaveLength(1);
-    expect(readdirSync(carpeta)).toHaveLength(1);
+    expect(errores).toEqual([]);
+    const filas = await cola();
+    expect(filas.map((f) => f.ordinale2e)).toEqual([101, 102, 103]);
+    expect(new Set(filas.map((f) => f.hashdetectado)).size).toBe(1);
   });
 
   it("un miembro de la familia sin ordinal recibe un nextval de la secuencia antes de exportar y el JSON no lleva OrdinalE2E null", async () => {
@@ -346,18 +328,6 @@ describe("Aviso de cambio con la exportación real", () => {
     expect(eventos(stderr)).toEqual([]);
   });
 
-  it("tras exportar por la raíz, un aviso por un hijo sin cambios no exporta nada", async () => {
-    await nuevoHito(RAIZ, HITO_A);
-    const antes = { cola: await cola(), hashes: await hashes(), ficheros: readdirSync(carpeta) };
-    expect(antes.cola).toHaveLength(1);
-
-    await avisador().avisar({ expediente: HIJO, log: logSilencioso });
-
-    expect(await cola()).toEqual(antes.cola);
-    expect(await hashes()).toEqual(antes.hashes);
-    expect(readdirSync(carpeta)).toEqual(antes.ficheros);
-  });
-
   it("un expediente que no existe no lanza ni escribe nada", async () => {
     const errores: string[] = [];
     await avisador().avisar({
@@ -366,7 +336,6 @@ describe("Aviso de cambio con la exportación real", () => {
     });
     expect(errores).toEqual([]);
     expect(await cola()).toEqual([]);
-    expect(readdirSync(carpeta)).toEqual([]);
     expect(await hashes()).toEqual([
       [RAIZ, null, null],
       [HIJO, null, null],
@@ -374,7 +343,7 @@ describe("Aviso de cambio con la exportación real", () => {
     ]);
   });
 
-  it("enlazar un miembro nuevo y dos avisos de la misma familia a la vez terminan sin error ni interbloqueo, con tantos ficheros como filas", async () => {
+  it("enlazar un miembro nuevo y dos avisos de la misma familia a la vez terminan sin error ni interbloqueo, con una fila cada uno", async () => {
     await crear(NUEVO, RAIZ);
     await sql`INSERT INTO expedientes_legacy.tbexpedienteshitos
       (idexpediente, descripcion, fechahito) VALUES (${RAIZ}, 'Entrega', '2026-05-04')`.execute(
@@ -393,25 +362,6 @@ describe("Aviso de cambio con la exportación real", () => {
     expect(errores).toEqual([]);
     expect(eventos(stderr)).toEqual([]);
     const filas = await cola();
-    expect(filas.length).toBeGreaterThanOrEqual(1);
-    expect(readdirSync(carpeta)).toHaveLength(filas.length);
-  });
-});
-
-describe("sin carpeta configurada", () => {
-  it("la aplicación mantiene el adaptador del MVP: no exporta ni escribe hashes", async () => {
-    await app.close();
-    app = await montar();
-    cookie = await sesionDe(app, TRAMITADORA);
-
-    const res = await nuevoHito(RAIZ, HITO_A);
-    expect(res.statusCode, res.body).toBeLessThan(300);
-
-    expect(await hitosDe(RAIZ)).toBe("1");
-    expect(await cola()).toEqual([]);
-    expect(readdirSync(carpeta)).toEqual([]);
-    expect((await hashes()).every(([, ultima, actual]) => ultima === null && actual === null)).toBe(
-      true,
-    );
+    expect(filas).toHaveLength(3);
   });
 });

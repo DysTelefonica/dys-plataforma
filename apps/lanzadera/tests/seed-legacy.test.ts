@@ -70,6 +70,8 @@ describe("la siembra escribe el catálogo, las personas y los permisos en la ré
     expect(filas.find((f) => f.idaplicacion === 2)).toMatchObject({
       nombreaplicacion: "AGEDYS ECO",
       enpruebas: "No",
+      ejecucionenoficina: "Sí",
+      coniconoenlanzadera: "Sí",
     });
     expect(filas.find((f) => f.idaplicacion === 3)).toMatchObject({
       nombreaplicacion: "AGEDYS TEC",

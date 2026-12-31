@@ -1,6 +1,3 @@
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -34,7 +31,6 @@ import { type BdTemporal, crearBd } from "./pg.js";
 let bd: BdTemporal;
 let app: FastifyInstance;
 let cookie: { cookie: string };
-let carpetas: string[] = [];
 
 const AM = 9501; // raíz de la familia
 const LOTE_A = 9502; // hijo de AM
@@ -82,14 +78,13 @@ async function enlazarDirecto(e: Enlace) {
   );
 }
 
-async function montar(opciones: { carpeta?: string } = {}): Promise<FastifyInstance> {
+async function montar(): Promise<FastifyInstance> {
   await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   return buildApp({
     commit: "test",
     db: bd.db,
     sessionSecret: SESSION_SECRET,
     ahora: () => INSTANTE,
-    ...(opciones.carpeta !== undefined && { carpetaEntradaE2E: opciones.carpeta }),
   });
 }
 
@@ -171,8 +166,6 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await app.close();
-  for (const c of carpetas) rmSync(c, { recursive: true, force: true });
-  carpetas = [];
 });
 
 /** Los cuatro enlaces del escenario de la lista: ids 1 a 4 (`idenlace`). */
@@ -522,20 +515,6 @@ describe("POST /api/expedientes/:id/e2e/exportar («Exportar a E2E ahora»)", ()
     expect(JSON.parse(fila?.jsongenerado ?? "{}").data).toHaveLength(4);
   });
 
-  it("con E2E_CARPETA_ENTRADA definida, tampoco entrega ningún fichero", async () => {
-    await app.close();
-    const carpeta = mkdtempSync(join(tmpdir(), "gestor-e2e-"));
-    carpetas.push(carpeta);
-    app = await montar({ carpeta });
-    cookie = await sesionDe(app, TRAMITADORA);
-    await vincularFamilia();
-    const res = await exportar(AM);
-    expect(res.statusCode, res.body).toBe(200);
-    expect(readdirSync(carpeta)).toEqual([]);
-    expect(await colaCompleta()).toHaveLength(1);
-    expect(await hashesYOrdinales()).not.toMatch(/"hashultimaexportacion":"/);
-  });
-
   it("sin enlace vivo: 409 «Expediente no vinculado a E2E» y no escribe nada", async () => {
     await rechaza(SIN_ENLACE, 409, MENSAJES_GESTOR_E2E.noVinculado);
     await enlazarDirecto({
@@ -833,6 +812,7 @@ describe("GET /api/e2e/cola (panel de cola)", () => {
       },
       ahora: {
         totales: { total: 0, pendiente: 0, enviado: 0, error: 0, auto: 0, manual: 0 },
+        esperaMinutos: null,
         filas: [],
       },
     });
@@ -954,14 +934,13 @@ async function vincularRaiz(id: number, ordinal: number) {
     bd.db,
   );
 }
-async function appEn(instante: Date, carpeta?: string) {
+async function appEn(instante: Date) {
   await app.close();
   app = await buildApp({
     commit: "test",
     db: bd.db,
     sessionSecret: SESSION_SECRET,
     ahora: () => instante,
-    ...(carpeta !== undefined && { carpetaEntradaE2E: carpeta }),
   });
   cookie = await sesionDe(app, TRAMITADORA);
 }
@@ -971,6 +950,41 @@ const filaCola = (ord: number) =>
     VALUES (${IND2}, ${ord}, '2026-12-01'::timestamp, 'Auto', 'Enviado', 'Procesado')`.execute(
     bd.db,
   );
+
+describe("espera de la fila pendiente más antigua", () => {
+  const encolada = (ordinal: number, deteccion: string, tipo: string, estado: string) =>
+    sql`INSERT INTO expedientes_legacy.tbe2ecola
+      (idexpediente, ordinale2e, fechadeteccion, tipoorigen, estado, estadoimportacion)
+      VALUES (${IND2}, ${ordinal}, ${deteccion}::timestamp, ${tipo}, ${estado}, 'Pendiente')`.execute(
+      bd.db,
+    );
+  const espera = async () => (await get("/api/e2e/cola")).json().ahora.esperaMinutos;
+
+  it("cuenta desde la más antigua de toda la cola, también «Batch» y fuera de las 50 que se listan", async () => {
+    await encolada(1, "2026-12-14 08:44:30", "Batch", "Pendiente");
+    await encolada(2, "2026-12-14 06:00:00", "Auto", "Enviado");
+    await encolada(3, "2026-12-14 06:00:00", "Auto", "Error");
+    for (let i = 0; i < FILAS_COLA_AHORA; i++) {
+      await encolada(100 + i, "2026-12-14 10:59:00", "Auto", "Pendiente");
+    }
+    const { ahora } = (await get("/api/e2e/cola")).json();
+    expect(ahora.filas.every((f: { ordinal: number }) => f.ordinal >= 100)).toBe(true);
+    expect(ahora.esperaMinutos).toBe(135);
+  });
+
+  it("sin pendientes es nula, y una fecha posterior a la del servidor cuenta como cero", async () => {
+    await encolada(1, "2026-12-14 06:00:00", "Auto", "Enviado");
+    expect(await espera()).toBeNull();
+    await encolada(2, "2026-12-14 11:00:30", "Auto", "Pendiente");
+    expect(await espera()).toBe(0);
+  });
+
+  it("cuenta el tiempo real aunque entre medias cambie la hora en Madrid", async () => {
+    await encolada(1, "2026-10-24 12:00:00", "Auto", "Pendiente"); // 10:00Z; de madrugada se retrasa una hora
+    await appEn(new Date("2026-10-25T11:00:00Z"));
+    expect(await espera()).toBe(25 * 60);
+  });
+});
 
 describe("Gestor E2E: pruebas del verificador (L9)", () => {
   it("S3 nextval, no MAX+1", async () => {
@@ -1012,10 +1026,7 @@ describe("Gestor E2E: pruebas del verificador (L9)", () => {
     expect(n.rows[0]?.n).toBe(0);
   });
 
-  it("S9 Desvincular: sin último cambio, cola ni fichero; «Actuar como» registra al sujeto; repetir da 409 sin cambios", async () => {
-    const carpeta = mkdtempSync(join(tmpdir(), "gestor-probe-"));
-    carpetas.push(carpeta);
-    await appEn(INSTANTE, carpeta);
+  it("S9 Desvincular: sin último cambio ni cola; «Actuar como» registra al sujeto; repetir da 409 sin cambios", async () => {
     await vincularRaiz(AM, 1);
     await enlazarDirecto({ idexpediente: BAS, alta: "2026-12-10 09:00:00", ordinal: 4 });
     const h = await suplantar("actuar");
@@ -1028,7 +1039,6 @@ describe("Gestor E2E: pruebas del verificador (L9)", () => {
       FROM expedientes_legacy.tbe2eenlaces`.execute(bd.db);
     expect(rows).toEqual([{ u: (await datosDe(TRAMITADORA)).id_lanzadera }]);
     expect(await colaCompleta()).toEqual([]);
-    expect(readdirSync(carpeta)).toEqual([]);
     const antes = await instantanea();
     expect((await post(`/api/expedientes/${AM}/e2e/desvincular`)).statusCode).toBe(409);
     expect(await instantanea()).toBe(antes);

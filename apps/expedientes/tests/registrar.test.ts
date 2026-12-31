@@ -934,8 +934,8 @@ describe("el aviso a E2E tras confirmar", () => {
     expect(avisos).toEqual([]);
   });
 
-  it("el adaptador del MVP no escribe nada y no rompe el guardado", async () => {
-    const mvp = await buildApp({
+  it("con el aviso real, un expediente sin enlazar no encola nada ni escribe hashes", async () => {
+    const real = await buildApp({
       commit: "test",
       db: bd.db,
       sessionSecret: SESSION_SECRET,
@@ -944,11 +944,11 @@ describe("el aviso a E2E tras confirmar", () => {
     try {
       const antes = await sql`SELECT hashactual, hashultimaexportacion
         FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ${IND}`.execute(bd.db);
-      const res = await mvp.inject({
+      const res = await real.inject({
         method: "PUT",
         url: url(IND),
-        headers: await sesionDe(mvp, TRAMITADORA),
-        payload: { ...BASE, titulo: "Con el MVP" },
+        headers: await sesionDe(real, TRAMITADORA),
+        payload: { ...BASE, titulo: "Con el aviso real" },
       });
       expect(res.statusCode, res.body).toBe(200);
       const despues = await sql`SELECT hashactual, hashultimaexportacion
@@ -957,7 +957,7 @@ describe("el aviso a E2E tras confirmar", () => {
       const cola = await sql`SELECT 1 FROM expedientes_legacy.tbe2ecola`.execute(bd.db);
       expect(cola.rows).toHaveLength(0);
     } finally {
-      await mvp.close();
+      await real.close();
     }
   });
 });
