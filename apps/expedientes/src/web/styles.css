@@ -2119,10 +2119,16 @@ tr.flag th[scope="row"] {
   border-radius: 8px;
   background: var(--surface);
 }
+/* La lista no tiene tope: lo que queda fuera de la vista no se pinta. */
+.ct-busca .ct-lista li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}
 .ct-fila {
   display: grid;
-  grid-template-columns: 56px 80px 120px 1fr;
-  gap: 8px;
+  grid-template-columns: 56px 80px minmax(0, 1fr);
+  gap: 4px 8px;
+  overflow-wrap: anywhere;
   width: 100%;
   padding: 6px 10px;
   border: 0;
@@ -2131,6 +2137,15 @@ tr.flag th[scope="row"] {
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+.ct-titulo,
+.ct-fechas {
+  grid-column: 1 / -1;
+}
+.ct-fechas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
 }
 .ct-fila:hover,
 .ct-fila:focus-visible {

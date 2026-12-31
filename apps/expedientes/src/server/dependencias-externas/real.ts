@@ -47,6 +47,8 @@ type Uso = {
   id: string;
   /** Qué filas cuentan como en uso, si no todas: el histórico de E2E no bloquea (L4). */
   vivo?: RawBuilder<boolean>;
+  /** Cómo cuenta el Access las filas de esta tabla, en singular y en plural, cuando las da por separado. */
+  unidad?: readonly [string, string];
   /** Columna con CodExp o CodS4H, solo donde el Access compara por código. */
   codigo?: string;
   /** Lo que lista el Access de esta tabla: la lista del puerto, por qué columna acierta, el texto y el orden. */
@@ -118,6 +120,7 @@ const USOS: readonly Uso[] = [
     tabla: "expedientes_legacy.tbe2eenlaces",
     id: "idexpediente",
     vivo: sql<boolean>`fechabaja IS NULL`,
+    unidad: ["enlace E2E activo", "enlaces E2E activos"],
   },
   {
     aplicacion: "Automatización",
@@ -126,6 +129,7 @@ const USOS: readonly Uso[] = [
     vivo: sql<boolean>`(estadoimportacion IS NULL OR estadoimportacion NOT IN (${sql.join(
       ESTADOS_IMPORTACION_TERMINALES,
     )}))`,
+    unidad: ["exportación E2E pendiente", "exportaciones E2E pendientes"],
   },
 ];
 
@@ -215,6 +219,7 @@ export function crearAdaptadorDependencias(
         };
         actual.filas += filas;
         actual.elementos.push(...elementos);
+        if (uso.unidad) actual.elementos.push(`${filas} ${uso.unidad[filas === 1 ? 0 : 1]}`);
         porAplicacion.set(uso.aplicacion, actual);
       }
       return [...porAplicacion.values()];

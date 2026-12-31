@@ -189,7 +189,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     ],
     contenido: [
       "Con permiso de tramitación (fuera de «Ver como»), cada lista ofrece además acciones sobre la fila seleccionada: alta derivada, «Cambio de tipo», «Eliminar» y enlace o desvinculación con E2E.",
-      "No se puede cambiar el tipo de un expediente que tenga derivados, ni eliminar un expediente que esté referenciado en otras aplicaciones o tenga derivados. En la parte inferior, las personas tramitadoras ven quién realizó la última modificación.",
+      "No se puede cambiar el tipo de un expediente que tenga derivados, ni eliminar un expediente que esté referenciado en otras aplicaciones o tenga derivados; el aviso indica todos los motivos. En «Cambio de tipo», «Buscar padre» muestra todos los expedientes que contienen la palabra clave, con su tipo, código, título y fechas. En la parte inferior, las personas tramitadoras ven quién realizó la última modificación.",
       "En «Tipo de consulta», «Consulta Simple» exporta 13 columnas y «Consulta Completa» exporta todas las del expediente.",
     ],
     revisado: {
@@ -197,7 +197,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "src/web/BusquedaCriterios.tsx": "7a89062c32af",
       "src/web/BusquedaListas.tsx": "3a3076261526",
       "src/web/BusquedaSeleccion.tsx": "7ba609298a78",
-      "src/web/CambiarTipo.tsx": "9d69c07cc395",
+      "src/web/CambiarTipo.tsx": "aa3d2921964c",
       "src/web/DialogoConsulta.tsx": "93c6a5c5c71d",
     },
   },
