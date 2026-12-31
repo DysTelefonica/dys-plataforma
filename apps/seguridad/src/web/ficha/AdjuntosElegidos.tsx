@@ -26,7 +26,8 @@ type Elegido = {
   estado: keyof typeof ESTADOS;
   motivo?: string | undefined;
 };
-export type ArchivoFallido = { nombre: string; motivo: string };
+/** `rechazado`: it did not even pass the checks here, so it was not sent. */
+export type ArchivoFallido = { nombre: string; motivo: string; rechazado?: boolean };
 
 const MAX_MB = Math.round(MAX_BYTES_ADJUNTO / (1024 * 1024));
 const SIN_EXISTENTES: readonly AdjuntoFicha[] = [];
@@ -87,7 +88,7 @@ export function useAdjuntosElegidos(existentes: readonly AdjuntoFicha[] = SIN_EX
     let subidos = elegidos.filter((e) => e.estado === "subido").length;
     const fallidos = elegidos.flatMap(({ clave, archivo }): ArchivoFallido[] => {
       const motivo = rechazos.get(clave);
-      return motivo ? [{ nombre: archivo.name, motivo }] : [];
+      return motivo ? [{ nombre: archivo.name, motivo, rechazado: true }] : [];
     });
     for (const { clave, archivo } of pendientes) {
       marcar(clave, "subiendo");
@@ -99,7 +100,7 @@ export function useAdjuntosElegidos(existentes: readonly AdjuntoFicha[] = SIN_EX
         const motivo =
           error instanceof ErrorApi
             ? (error.texto ?? "No se ha podido subir el documento adjunto. Inténtelo de nuevo.")
-            : "No se ha podido conectar con el servidor. Inténtelo de nuevo.";
+            : "Se ha perdido la conexión y no se sabe si el archivo ha llegado. Compruébelo en «Documentos adjuntos».";
         fallidos.push({ nombre: archivo.name, motivo });
         marcar(clave, "fallido", motivo);
       }
@@ -138,6 +139,17 @@ export function ListaAdjuntosElegidos({
   const entrada = useRef<HTMLInputElement>(null);
   const lista = useRef<HTMLUListElement>(null);
   const [arrastrando, setArrastrando] = useState(false);
+
+  // Dropped beside the zone, the browser would open the file in place of the page.
+  useEffect(() => {
+    const impedir = (evento: Event) => evento.preventDefault();
+    window.addEventListener("dragover", impedir);
+    window.addEventListener("drop", impedir);
+    return () => {
+      window.removeEventListener("dragover", impedir);
+      window.removeEventListener("drop", impedir);
+    };
+  }, []);
 
   const alSoltar = (evento: DragEvent<HTMLLabelElement>) => {
     evento.preventDefault();

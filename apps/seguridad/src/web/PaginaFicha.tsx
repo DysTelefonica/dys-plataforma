@@ -84,6 +84,7 @@ export function PaginaFicha({ me }: { me: Me }) {
     setEditando(false);
     setCopiarAbierto(false);
     setEliminarAbierto(false);
+    setAviso(null);
     setFallidos([]);
     reiniciarEdicion();
   }, [idTipo, id, reiniciarEdicion]);
@@ -117,6 +118,48 @@ export function PaginaFicha({ me }: { me: Me }) {
     );
   }
 
+  // Those that could be sent again and are already attached are no longer missing.
+  const adjuntados = new Set(fichaQuery.data?.adjuntos.map((a) => a.nombreLocal));
+  const sinAdjuntar = fallidos.filter((f) => f.rechazado || !adjuntados.has(f.nombre));
+  // Also when the record cannot be read: otherwise, nobody would know that it has been created.
+  const avisos = (
+    <>
+      {aviso && (
+        <div className="note grn aviso-estado" role="status">
+          <span>{aviso}</span>
+          <button
+            type="button"
+            className="btn-icono-sutil"
+            onClick={() => setAviso(null)}
+            aria-label="Cerrar aviso"
+          >
+            <Icon nombre="x" tam="sm" />
+          </button>
+        </div>
+      )}
+
+      {sinAdjuntar.length > 0 && (
+        <div className="note amb" role="alert">
+          <p>
+            No se han podido adjuntar estos archivos. Puede subirlos con «Subir adjunto», en
+            «Documentos adjuntos».
+          </p>
+          <ul className="ficha-lista">
+            {sinAdjuntar.map(({ nombre, motivo }, indice) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: names may be repeated and the rows have no state.
+              <li key={indice}>
+                <b>{nombre}</b>: {motivo}
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="btn btn-compacto" onClick={() => setFallidos([])}>
+            Cerrar
+          </button>
+        </div>
+      )}
+    </>
+  );
+
   if (fichaQuery.isPending) {
     return (
       <div className="ficha-pagina">
@@ -125,6 +168,7 @@ export function PaginaFicha({ me }: { me: Me }) {
             Buscador unificado
           </Link>
         </nav>
+        {avisos}
         <p className="intro" role="status">
           Cargando ficha del registro…
         </p>
@@ -140,6 +184,7 @@ export function PaginaFicha({ me }: { me: Me }) {
             Buscador unificado
           </Link>
         </nav>
+        {avisos}
         <p className="note red" role="alert">
           {mensajeError(fichaQuery.error)}
         </p>
@@ -189,39 +234,7 @@ export function PaginaFicha({ me }: { me: Me }) {
         </div>
       )}
 
-      {aviso && (
-        <div className="note grn aviso-estado" role="status">
-          <span>{aviso}</span>
-          <button
-            type="button"
-            className="btn-icono-sutil"
-            onClick={() => setAviso(null)}
-            aria-label="Cerrar aviso"
-          >
-            <Icon nombre="x" tam="sm" />
-          </button>
-        </div>
-      )}
-
-      {fallidos.length > 0 && (
-        <div className="note amb" role="alert">
-          <p>
-            No se han podido adjuntar estos archivos. Puede subirlos con «Subir adjunto», en
-            «Documentos adjuntos».
-          </p>
-          <ul className="ficha-lista">
-            {fallidos.map(({ nombre, motivo }, indice) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: names may be repeated and the list does not change.
-              <li key={indice}>
-                <b>{nombre}</b>: {motivo}
-              </li>
-            ))}
-          </ul>
-          <button type="button" className="btn btn-compacto" onClick={() => setFallidos([])}>
-            Cerrar
-          </button>
-        </div>
-      )}
+      {avisos}
 
       <header className="ficha-cabecera">
         <div className="ficha-cabecera-top">

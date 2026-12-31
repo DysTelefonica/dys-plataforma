@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { type Location, useNavigate } from "react-router";
 import type { CuerpoEscrituraRegistro } from "../../shared/escritura";
@@ -28,6 +28,8 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
 
   const adjuntos = useAdjuntosElegidos();
   const { vaciar } = adjuntos;
+  /** The record already created, while its files are uploaded. */
+  const [idCreado, setIdCreado] = useState<number | null>(null);
 
   const mutacion = useMutation({
     mutationFn: async ({
@@ -42,6 +44,7 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
     }) => {
       const creada = await crearRegistro(idTipo, cuerpo, confirmarActuar);
       // From here on nothing fails: the record is already there, and trying again would create another one.
+      if (adjuntos.pendientes.length > 0) setIdCreado(creada.id);
       const resultado = await adjuntos.subir(creada.idTipo, creada.id, confirmarActuar);
       return { creada, ...resultado };
     },
@@ -66,6 +69,7 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
     if (!abierto) {
       reset();
       vaciar();
+      setIdCreado(null);
       return;
     }
     const alTecla = (evento: KeyboardEvent) => {
@@ -110,7 +114,11 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
         <div className="modal-cabecera">
           <div>
             <h2 id="titulo-modal-registro">{titulo}</h2>
-            <p className="intro">{subtitulo}</p>
+            <p className="intro" role="status">
+              {idCreado === null
+                ? subtitulo
+                : `El registro #${idCreado} ya está creado. Se están subiendo sus documentos adjuntos: espere a que termine.`}
+            </p>
           </div>
           <button
             type="button"

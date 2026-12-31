@@ -270,8 +270,12 @@ testConBase(titulo("ES03"), async ({ page: p, abrir }) => {
     await expect(modal.getByRole("heading", { name: "Copiar registro #1" })).toBeVisible();
 
     // Verify informative copy notice and exact verbatim subject with NO prefix.
-    await expect(modal.getByRole("status")).toContainText("sin documentos adjuntos ni relaciones");
-    await expect(modal.getByRole("status")).toContainText("identificador distinto");
+    await expect(
+      modal.getByRole("status").filter({ hasText: "Se copian exactamente" }),
+    ).toContainText("sin documentos adjuntos ni relaciones");
+    await expect(
+      modal.getByRole("status").filter({ hasText: "Se copian exactamente" }),
+    ).toContainText("identificador distinto");
     await expect(modal.getByLabel("Asunto")).toHaveValue("Oficio de entrada prueba 01");
     await expect(modal.getByLabel("Referencia", { exact: true })).toHaveValue("COR-PRUEBA-001");
     await expect(modal.getByLabel("Remitente", { exact: true })).toHaveValue("Organismo Prueba A");
@@ -1059,13 +1063,24 @@ testConBase(titulo("ES10"), async ({ page: p, abrir }) => {
 
     // While they upload, nobody leaves.
     await expect(modal.getByRole("listitem").first()).toContainText("Subiendo…");
+    await expect(modal.getByRole("status")).toContainText([/El registro #\d+ ya está creado/]);
     await p.evaluate(() => window.history.forward());
     await p.keyboard.press("Escape");
     await expect(modal).toBeVisible();
     await expect(preguntaSalir(p)).toHaveCount(0);
+    // A file dropped beside the zone does not make the browser open it.
+    expect(
+      await modal.evaluate((m) => {
+        const evento = new DragEvent("drop", { bubbles: true, cancelable: true });
+        return m.dispatchEvent(evento);
+      }),
+    ).toBe(false);
+    // The session expires meanwhile: the record cannot be read.
+    const lectura = /\/api\/registros\/18\/\d+$/;
+    await p.route(lectura, (ruta) => ruta.fulfill({ status: 401, json: { error: "Sin sesión." } }));
     soltar();
 
-    // The record stays, and its page says what could not be attached.
+    // The record stays, and its page says what could not be attached, also if it cannot be read.
     await expect(avisoEstado(p)).toContainText(
       "Registro copiado correctamente. Se ha adjuntado 1 documento.",
     );
@@ -1075,11 +1090,23 @@ testConBase(titulo("ES10"), async ({ page: p, abrir }) => {
     await expect(fallos.getByRole("listitem")).toHaveText([
       "falla.pdf: Fallo de prueba del almacén.",
     ]);
+    await captura(p, "ES10", "-sin-sesion");
+    await p.unroute(lectura);
+    await p.getByRole("button", { name: "Reintentar", exact: true }).click();
     await expect(panelContexto(p)).toContainText("Documentos adjuntos (1)");
+    await expect(fallos).toBeVisible();
     await expect(modal).toHaveCount(0);
     expect(envios).toEqual(["registro 1", "falla.pdf 1", "tres.pdf 1"]);
     await captura(p, "ES10");
-    await fallos.getByRole("button", { name: "Cerrar", exact: true }).click();
+
+    // Once it is attached from the panel, it is no longer said that it could not be.
+    await p.unroute("**/api/registros/18/*/adjuntos");
+    await panelContexto(p).getByRole("button", { name: "Subir adjunto", exact: true }).click();
+    const subida = p.getByRole("dialog", { name: "Subir documento adjunto" });
+    await subida.getByLabel(/Seleccionar archivos/).setInputFiles([pdf("falla.pdf")]);
+    await subida.getByRole("checkbox", { name: /actuando en nombre de/ }).check();
+    await subida.getByRole("button", { name: "Subir adjunto", exact: true }).click();
+    await expect(panelContexto(p)).toContainText("Documentos adjuntos (2)");
     await expect(fallos).toHaveCount(0);
   } finally {
     await borrarRegistroApi(p, url, 18, id);
