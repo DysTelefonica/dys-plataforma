@@ -150,6 +150,7 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
     contenido: [
       "La ficha valida antes de guardar que el asunto y la fecha principal estén informados, que haya al menos una entidad jurídica marcada y que cada campo respete la longitud máxima del tipo (por ejemplo, el límite de 255 caracteres en notas cuando aplica). En un registro nuevo la fecha empieza vacía: indíquela usted.",
       "Al rellenar campos que suelen repetirse, como «Remitente», «Destinatario» o «Ubicación», se le sugieren los valores ya usados en ese tipo de registro. Puede elegir uno o escribir otro; una vez guardado, también se sugerirá.",
+      "Si ha cambiado algo en una edición, una copia o un alta y va a salir sin guardar, con «Cancelar» o cambiando de página, la aplicación le pregunta «¿Desea guardar los cambios antes de salir?». Pulse «Guardar» para guardarlos (si falta algún dato, seguirá en el formulario con el aviso), «Salir sin guardar» para descartarlos o «Seguir editando» para volver a lo que estaba escribiendo. Si cierra o recarga la pestaña, es el navegador quien le avisa.",
       "En registros antiguos puede haber una entidad jurídica sin indicar. La ficha la muestra marcada; las listas y los filtros solo tienen en cuenta las que constan como «Sí», así que ahí no aparece.",
       "Cada registro guarda el usuario de red de quien lo crea o lo edita por última vez. Si su cuenta no lo tiene, la aplicación se lo dice y no guarda nada: pida a la administración de la Lanzadera que lo complete.",
       "Un registro no puede tener relacionados dos registros con el mismo número, aunque sean de distinto tipo. Si lo intenta, la aplicación le explica por qué no se añade la relación.",
@@ -158,11 +159,12 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
       "Cuando un documento adjunto figura marcado como «Cifrado», la etiqueta ámbar le advierte de esa condición antes de iniciar la descarga.",
     ],
     revisado: {
-      "src/web/PaginaFicha.tsx": "8252edafa781",
+      "src/web/PaginaFicha.tsx": "1ea70e1c9ce8",
       "src/web/ficha/PanelContextoFicha.tsx": "233901f04017",
       "src/web/ficha/DatosFicha.tsx": "7bf18fdab631",
-      "src/web/ficha/FormularioRegistro.tsx": "1dbfb47f98d9",
-      "src/web/ficha/ModalRegistro.tsx": "2ff5c9eb158d",
+      "src/web/ficha/FormularioRegistro.tsx": "145329925c3b",
+      "src/web/ficha/PreguntaSalir.tsx": "b44a075a09a0",
+      "src/web/ficha/ModalRegistro.tsx": "8878dac05991",
       "src/web/ficha/ModalEliminarRegistro.tsx": "3f1a90f7c46a",
       "src/web/ficha/ModalSubirAdjunto.tsx": "cba4b60b1cc6",
       "src/web/ficha/ModalEliminarAdjunto.tsx": "72210515561e",
