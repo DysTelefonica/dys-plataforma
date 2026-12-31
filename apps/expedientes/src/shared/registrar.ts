@@ -48,7 +48,11 @@ export function opcionAgedys(aplica: string | null, generico: string | null): Op
   return g === "sí" ? "generico" : null;
 }
 
-/** Todos los campos de las pestañas General y Fechas; lo que el legacy llama «vacío» llega como `""` o `null`. */
+/**
+ * Todos los campos de las pestañas General y Fechas; lo que el legacy llama «vacío» llega como `""` o `null`.
+ * Los responsables de calidad y de seguridad no están: solo se gestionan en Entidades. El esquema es
+ * estricto, así que un cuerpo que los lleve se rechaza (400) sin escribir nada.
+ */
 export const registrarSchema = z.strictObject({
   // General
   ambito: texto(10),
@@ -67,9 +71,6 @@ export const registrarSchema = z.strictObject({
   idorganocontratacion: idCatalogo,
   idejercito: idCatalogo,
   idoficinaprograma: idCatalogo,
-  idresponsablecalidad: idCatalogo,
-  /** `0` es la opción «N/A» del combo (`Form_FormExpedienteGeneral.cls:537`): se guarda NULL. */
-  idresponsableseguridad: z.number().int().min(0).max(2_147_483_647).nullable(),
   cods4h: texto(255),
   npedido: texto(255),
   codproyecto: texto(255),

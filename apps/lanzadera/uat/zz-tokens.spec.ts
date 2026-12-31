@@ -5,6 +5,7 @@ import {
   cabecera,
   captura,
   caso,
+  correoNuevo,
   menu,
   obligatorios,
   type Persona,
@@ -518,7 +519,7 @@ caso("UAT-97", async ({ browser }) => {
   const token = await crearPorApi(personaAdmin, `Alta por asistente ${azar()}`, 30, [
     "personas.registro:cambiar",
   ]);
-  const correo = `n${azar()}@ejemplo.invalid`;
+  const correo = correoNuevo();
   const nombre = `Persona Asistente ${azar()}`;
   const alta = await conToken(token.valor, "POST", "/api/admin/personas", {
     correo,
@@ -562,7 +563,7 @@ caso("UAT-97", async ({ browser }) => {
   expect(tras.personas.map((p) => p.email)).toContain(correo);
 
   // Una rechazada no se ejecuta.
-  const correoNo = `n${azar()}@ejemplo.invalid`;
+  const correoNo = correoNuevo();
   const nombreNo = `Persona Rechazada ${azar()}`;
   const otra = await conToken(token.valor, "POST", "/api/admin/personas", {
     correo: correoNo,
@@ -595,7 +596,7 @@ caso("UAT-98", async ({ browser }) => {
   const token = await crearPorApi(personaAdmin, `Alta para aislar ${azar()}`, 30, [
     "personas.registro:cambiar",
   ]);
-  const correo = `n${azar()}@ejemplo.invalid`;
+  const correo = correoNuevo();
   const nombre = `Persona Pendiente ${azar()}`;
   const alta = await conToken(token.valor, "POST", "/api/admin/personas", {
     correo,

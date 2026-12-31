@@ -43,7 +43,7 @@ async function administrar(ruta: string, cuerpo?: unknown) {
   return r.texto ? JSON.parse(r.texto) : undefined;
 }
 async function registrar(nombre: string, idAplicacion: number): Promise<Persona> {
-  const correo = `prueba-${randomBytes(6).toString("hex")}@ejemplo.invalid`;
+  const correo = `prueba.${randomBytes(6).toString("hex")}@ejemplo.invalid`;
   const clave = `clave-${randomBytes(8).toString("hex")}`;
   const permisos = [{ idAplicacion, permisos: TECNICO }];
   const unico = correo.split("@")[0];

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Request types and their names, as in the Access. */
+/** Request types and their names. The Access shows them with a prefix and shorter `_SUB` names. */
 export const NOMBRE_TIPO: Record<string, string> = {
   PC: "Propuesta de Cambio",
   PC_SUB: "Propuesta de Cambio de subcontratista",
@@ -53,7 +53,6 @@ export type FilaSolicitud = {
   tipoNombre: string;
   codigo: string;
   nemotecnico: string | null;
-  codExpediente: string | null;
   responsableTecnico: string | null;
   responsableCalidad: string | null;
 };

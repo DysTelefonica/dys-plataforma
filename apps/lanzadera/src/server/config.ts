@@ -113,6 +113,20 @@ const correoErroresSchema = z
     return partes.join(";");
   });
 
+/** El dominio del correo de las personas nuevas, sin arroba. Vacío: no se comprueba. Mal escrito, impide arrancar. */
+const dominioCorreoSchema = z
+  .string()
+  .optional()
+  .transform((valor) => valor?.trim().toLowerCase() || undefined)
+  .pipe(
+    z
+      .string()
+      .regex(/^[a-z0-9]+(-+[a-z0-9]+)*(\.[a-z0-9]+(-+[a-z0-9]+)*)+$/, {
+        error: "DOMINIO_CORREO: un solo dominio, sin arroba y con al menos un punto",
+      })
+      .optional(),
+  );
+
 /**
  * Identificadores (`tbusuariosaplicaciones.id`) de las personas con tokens personales, separados por comas. Vacía o
  * sin definir: nadie, y la función no existe. Un valor mal escrito impide arrancar y no se repite en el mensaje.
@@ -210,6 +224,7 @@ const envSchema = z.object({
   ENLACE_POR_CORREO: z.string().optional(),
   DIRECCION_PUBLICA: direccionPublicaSchema,
   CORREO_ERRORES: correoErroresSchema,
+  DOMINIO_CORREO: dominioCorreoSchema,
   LOG_LEVEL: logLevelSchema,
   SERVICE_NAME: z.string().min(1).default("lanzadera-web"),
   SERVICE_ENV: z.string().min(1).optional(),
@@ -239,6 +254,8 @@ export type Config = {
   enlaceCorreo: { direccionPublica: string } | undefined;
   /** `CORREO_ERRORES`: a quién se avisa de los errores inesperados; sin definir, la función está apagada. */
   correoErrores: string | undefined;
+  /** `DOMINIO_CORREO`: el dominio que se exige al correo de una persona nueva; sin definir, no se comprueba. */
+  dominioCorreo: string | undefined;
   logLevel: "DEBUG" | "INFO" | "WARN" | "ERROR" | "FATAL";
   serviceName: string;
   serviceEnv: string;
@@ -289,6 +306,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
         ? { direccionPublica: parsed.DIRECCION_PUBLICA }
         : undefined,
     correoErrores: parsed.CORREO_ERRORES,
+    dominioCorreo: parsed.DOMINIO_CORREO,
     logLevel: parsed.LOG_LEVEL,
     serviceName: parsed.SERVICE_NAME,
     serviceEnv,

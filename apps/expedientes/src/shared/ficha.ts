@@ -77,8 +77,6 @@ export const edicionSchema = z.object({
   idorganocontratacion: z.number().int().nullable(),
   idejercito: z.number().int().nullable(),
   idoficinaprograma: z.number().int().nullable(),
-  idresponsablecalidad: z.number().int().nullable(),
-  idresponsableseguridad: z.number().int().nullable(),
   agedysaplica: z.string().nullable(),
   agedysgenerico: z.string().nullable(),
   postagedo: z.string().nullable(),
