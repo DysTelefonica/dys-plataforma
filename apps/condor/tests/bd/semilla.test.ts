@@ -32,18 +32,25 @@ async function filas(): Promise<Record<string, number>> {
   return cuenta;
 }
 
-it("siembra catálogos, personas, expedientes y solicitudes, y repetirla no cambia nada", async () => {
+it("siembra todas las tablas de prueba, y repetirla no cambia nada", async () => {
   await replica();
   expect(sembrar()).toMatchObject({ status: 0, stdout: "Semilla inventada lista.\n" });
   const sembradas = await filas();
   expect(sembradas).toEqual({
+    "condor_legacy.tbadjuntos": 6,
+    "condor_legacy.tbcancelaciones": 1,
     "condor_legacy.tbdatoscdca": 2,
     "condor_legacy.tbdatoscdcasub": 1,
     "condor_legacy.tbdatospc": 2,
     "condor_legacy.tbdatospcsub": 1,
     "condor_legacy.tbestados": 9,
+    "condor_legacy.tblogestados": 24,
+    "condor_legacy.tbpeticionessub": 3,
+    "condor_legacy.tbpeticionessubadjuntos": 1,
+    "condor_legacy.tbrechazos": 1,
     "condor_legacy.tbsolicitudes": 6,
     "condor_legacy.tbtransiciones": 16,
+    "condor_legacy.tbvalidacionrevision": 2,
     "expedientes_legacy.tbexpedientes": 4,
     "expedientes_legacy.tbexpedientesresponsables": 4,
     "expedientes_legacy.tbexpedientessuministradores": 5,
@@ -79,6 +86,24 @@ it("cada solicitud tiene sus datos en la tabla de su tipo y un expediente que ex
     { tipo: "PC", codigo: "PC-2026-0118" },
     { tipo: "CD_CA", codigo: "CDCA-2026-0074" },
   ]);
+});
+
+it("el historial de cada solicitud es continuo, sin huecos, y acaba en su estado actual", async () => {
+  await replica();
+  expect(sembrar().status).toBe(0);
+  const { rows } = await sql<{ id: number; actual: number; desde: number[]; hasta: number[] }>`
+    SELECT s.idsolicitud AS id, s.idestadointerno::int AS actual,
+      array_agg(l.idestadoanterior::int ORDER BY l.fechatransicion) AS desde,
+      array_agg(l.idestadonuevo::int ORDER BY l.fechatransicion) AS hasta
+    FROM condor_legacy.tbsolicitudes s
+    LEFT JOIN condor_legacy.tblogestados l
+      ON l.idsolicitud = s.idsolicitud AND l.fechatransicion > s.fechacreacion
+    GROUP BY s.idsolicitud`.execute(bd.db);
+  expect(rows).toHaveLength(6);
+  for (const { id, actual, desde, hasta } of rows) {
+    expect(desde, String(id)).toEqual([1, ...hasta.slice(0, -1)]);
+    expect(hasta.at(-1), String(id)).toBe(actual);
+  }
 });
 
 it("deja las identidades por delante de las filas sembradas", async () => {
@@ -123,8 +148,8 @@ it.each(["0001_condor_legacy", "0004_noconformidades_legacy"])(
 
 it("si falla la última tabla, no queda nada escrito", async () => {
   await replica();
-  await sql`ALTER TABLE condor_legacy.tbdatoscdcasub
-    ADD CONSTRAINT falla CHECK (iddatoscdcasub < 0)`.execute(bd.db);
+  await sql`ALTER TABLE condor_legacy.tbpeticionessubadjuntos
+    ADD CONSTRAINT falla CHECK (idpeticionsub < 0)`.execute(bd.db);
   const { status, stderr } = sembrar();
   expect(status).toBe(1);
   expect(stderr).toContain("Database seed failed");

@@ -10,7 +10,7 @@ import { ADMIN, type Entorno, levantar, type Peticion, VISITANTE } from "./entor
  * como otra persona… Los pasos van en orden y cada uno parte de lo que deja el anterior.
  */
 const EXPEDIENTES = 19;
-const CORREO = `p${randomBytes(8).toString("hex")}@ejemplo.invalid`;
+const CORREO = `prueba.${randomBytes(8).toString("hex")}@ejemplo.invalid`;
 const CLAVE = `clave-${randomBytes(8).toString("hex")}`;
 const NOMBRE = "Persona de prueba";
 const SEIS = {

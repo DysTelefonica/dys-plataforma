@@ -92,7 +92,7 @@ async function listar(
     sql<{ total: number }>`SELECT count(*)::int AS total ${desde}`.execute(db),
     sql<Omit<FilaSolicitud, "tipoNombre">>`SELECT s.idsolicitud AS id,
         s.idexpediente AS "idExpediente", est.nombreestado AS estado, s.tiposolicitud AS tipo,
-        s.codigosolicitud AS codigo, e.nemotecnico, e.codexp AS "codExpediente",
+        s.codigosolicitud AS codigo, e.nemotecnico,
         (SELECT u.nombre FROM expedientes_legacy.tbexpedientesresponsables r
           JOIN lanzadera_legacy.tbusuariosaplicaciones u ON u.id = r.idusuario
           WHERE r.idexpediente = e.idexpediente AND lower(r.esjefeproyecto) = 'sí'
@@ -109,7 +109,7 @@ async function listar(
   };
 }
 
-/** Same rows and order as the lists of `frmFiltrosAvanzadosSolicitudes` at 26be0a2. */
+/** Lists of `frmFiltrosAvanzadosSolicitudes` at 26be0a2: same rows and order, except the types, where the Access lacks PC_SUB. */
 async function listarOpciones(db: Kysely<Database>): Promise<OpcionesFiltros> {
   const [estados, responsablesTecnicos, responsablesCalidad, suministradores] = await Promise.all([
     sql<Opcion>`SELECT idestado AS id, nombreestado AS nombre
